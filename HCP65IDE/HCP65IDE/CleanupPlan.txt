@@ -84,6 +84,10 @@ T2. The scanning loops that are one of the helpers.  Of the 301 for loops with a
     and its start is one of four: "x = from" (105 of the 141; the call is given from), nothing (27; given x),
     "x++" (7; given x + 1) or "x--" (2; given x - 1).  A test in another order, with another bound than 0, or on
     a pointer (*sz) doesn't count.
+    Built 2026-11-28, 5a81e9b.  The script reported 141 (43, 32, 18, 12, 9, 8, 7, 6, 6; starts 105, 27, 7, 2) of 301
+    empty loops, and 160 left after it, none of the forms.  Not said above: after T1 the 141 are in 28 files, not
+    27, since FindIDENextLine and FindIDECommentStart took four of them to IDEText.cpp; T was also szBody, szFile,
+    szLines, szPiece.Text() and szScope.Text(); every loop's variable was a size, as the helpers' are.
 
 T3. The word at the caret.  IDETemplateParameter.cpp:426 and :1916, IDEConvertMacro.cpp:289 and
     IDEContextActions.cpp:565 each find the name the caret is in or just after with their own loops.
