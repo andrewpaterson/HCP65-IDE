@@ -427,8 +427,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	{
 		uiStart--;
 	}
-	uiStart = FindIDENameStart(szText, uiStart);
-	uiEnd = FindIDENameEnd(szText, uiStart);
+	FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd);
 	psDest->szType.AppendSubString(szText, uiStart, uiEnd);
 	uiLine = pEditor->FindLine(uiStart);
 	iLine = (int)uiLine;
@@ -1903,8 +1902,7 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 	{
 		uiStart--;
 	}
-	uiStart = FindIDENameStart(szText, uiStart);
-	uiEnd = FindIDENameEnd(szText, uiStart);
+	FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd);
 	szWord.Init();
 	szWord.AppendSubString(szText, uiStart, uiEnd);
 	uiLine = pEditor->FindLine(uiStart);

@@ -556,8 +556,7 @@ void CIDEContextActions::FindSyntax(SIDECaretContext* psDest, const char* szText
 	if (!psDest->bSymbol && !psDest->bSelection)
 	{
 		//The word the caret is on: a macro's use, or its #define's name.
-		uiWordStart = FindIDENameStart(szText, uiCaret);
-		uiWordEnd = FindIDENameEnd(szText, uiCaret);
+		FindIDEWordAt(szText, uiCaret, &uiWordStart, &uiWordEnd);
 		if (uiWordEnd > uiWordStart)
 		{
 			iWordColumn = psDest->iColumn - (int)(uiCaret - uiWordStart);
