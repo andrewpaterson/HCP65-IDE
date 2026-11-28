@@ -1158,7 +1158,7 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 	{
 		aszConflicts.Init();
 		FindConflicts(&sMove, iKind, szName.Text(), &aszConflicts);
-		bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&aszConflicts);
+		bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
 		aszConflicts.Kill();
 		bResult = bResult && Extract(&sMove, iKind, szName.Text(), szField.Text());
 	}

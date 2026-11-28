@@ -1153,7 +1153,7 @@ bool CIDEInlineVariable::ShowInline(void)
 		sInlining.Kill();
 		return false;
 	}
-	bResult = (sInlining.aszConflicts.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&sInlining.aszConflicts);
+	bResult = (sInlining.aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&sInlining.aszConflicts);
 	bResult = bResult && Inline(&sInlining);
 	sInlining.Kill();
 	return bResult;

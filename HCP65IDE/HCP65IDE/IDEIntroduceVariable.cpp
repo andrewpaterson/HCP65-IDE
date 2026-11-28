@@ -1622,7 +1622,7 @@ bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction,
 			mpcContent->GetChangeSignature()->SetExtraEdits(psIntroduction->szFileName.Text(), &aiStarts, &aiEnds, szName);
 			aszConflicts.Init();
 			mpcContent->GetChangeSignature()->FindConflicts(&sSignature, &sChange, &aszConflicts);
-			bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&aszConflicts);
+			bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
 			aszConflicts.Kill();
 			if (bResult)
 			{
@@ -2391,7 +2391,7 @@ bool CIDEIntroduceVariable::ShowIntroduce(int iKind)
 		msShown.bWholeFile = mpFileBox.IsNotNull() && mpFileBox->IsTicked();
 
 		//What replacing all of them could change is shown first: Cancel there introduces nothing.
-		if (!bAll || (msShown.aszWarnings.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&msShown.aszWarnings))
+		if (!bAll || (msShown.aszWarnings.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&msShown.aszWarnings))
 		{
 			szText.Init(mpNameField->GetText());
 			if (mpInitBox.IsNotNull())

@@ -2423,7 +2423,7 @@ bool CIDEConvertMacro::ShowConvert(void)
 	}
 	else if (bResult)
 	{
-		bResult = sMacro.bPossible && ((sMacro.aszConflicts.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&sMacro.aszConflicts));
+		bResult = sMacro.bPossible && ((sMacro.aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&sMacro.aszConflicts));
 		bResult = bResult && Convert(&sMacro);
 	}
 	szEnumName.Kill();

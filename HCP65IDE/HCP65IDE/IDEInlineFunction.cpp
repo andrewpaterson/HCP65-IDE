@@ -1965,7 +1965,7 @@ bool CIDEInlineFunction::ShowInline(void)
 	{
 		aszConflicts.Init();
 		FindConflicts(&sInlining, iMode, &aszConflicts);
-		bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&aszConflicts);
+		bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
 		aszConflicts.Kill();
 		bResult = bResult && Inline(&sInlining, iMode);
 	}

@@ -1022,7 +1022,7 @@ bool CIDEIntroduceTypedef::ShowIntroduce(void)
 			FindIncluders(&sTypedef);
 			aszAsked.Init();
 			ListIncluders(&sTypedef, &aszAsked);
-			if ((aszAsked.NumElements() > 0) && !mpcContent->GetChangeSignature()->ShowConflicts(&aszAsked))
+			if ((aszAsked.NumElements() > 0) && !mpcContent->GetConflicts()->ShowConflicts(&aszAsked))
 			{
 				bResult = false;
 				mpcContent->ShowStatus("Introduce Typedef: nothing was changed.");

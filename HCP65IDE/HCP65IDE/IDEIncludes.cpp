@@ -1985,7 +1985,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 					szName.Kill();
 				}
 			}
-			bCancelled = !mpcContent->GetChangeSignature()->ShowConflicts(&aszAsked);
+			bCancelled = !mpcContent->GetConflicts()->ShowConflicts(&aszAsked);
 			bResult = !bCancelled;
 			aszAsked.Kill();
 		}

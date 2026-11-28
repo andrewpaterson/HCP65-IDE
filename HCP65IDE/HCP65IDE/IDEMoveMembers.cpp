@@ -2593,7 +2593,7 @@ bool CIDEMoveMembers::ShowMove(bool bUp)
 	{
 		aszConflicts.Init();
 		FindConflicts(&sMove, &aszConflicts);
-		bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&aszConflicts);
+		bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
 		aszConflicts.Kill();
 		bResult = bResult && Move(&sMove);
 	}

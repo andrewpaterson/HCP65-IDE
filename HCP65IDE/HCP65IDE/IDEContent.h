@@ -71,6 +71,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDESafeDelete.h"
 #include "IDEIntroduceVariable.h"
 #include "IDEChangeSignature.h"
+#include "IDEConflicts.h"
 #include "IDEDefinitions.h"
 #include "IDEMoveMembers.h"
 #include "IDEMoveClass.h"
@@ -215,6 +216,7 @@ protected:
 	Ptr<CIDESafeDelete>			mpSafeDelete;		//Safe Delete.
 	Ptr<CIDEIntroduceVariable>	mpIntroduceVariable;	//Introduce Variable.
 	Ptr<CIDEChangeSignature>	mpChangeSignature;		//Change Signature.
+	Ptr<CIDEConflicts>			mpConflicts;			//Problems Detected, which the refactorings show.
 	Ptr<CIDEDefinitions>		mpDefinitions;			//Generate Definition and Declaration, Move Definition.
 	Ptr<CIDEMoveMembers>		mpMoveMembers;			//Pull Members Up, Push Members Down.
 	Ptr<CIDEMoveClass>			mpMoveClass;			//Move Class to Its Own Files.
@@ -372,6 +374,7 @@ public:
 	Ptr<CIDESafeDelete>		GetSafeDelete(void) const;
 	Ptr<CIDEIntroduceVariable>	GetIntroduceVariable(void) const;
 	Ptr<CIDEChangeSignature>	GetChangeSignature(void) const;
+	Ptr<CIDEConflicts>			GetConflicts(void) const;
 	Ptr<CIDEDefinitions>		GetDefinitions(void) const;
 	Ptr<CIDEMoveMembers>		GetMoveMembers(void) const;
 	Ptr<CIDEMoveClass>			GetMoveClass(void) const;

@@ -1616,7 +1616,7 @@ bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace,
 	}
 	aszConflicts.Init();
 	FindConflicts(psMove, szNew.Text(), &cFiles, &aszConflicts);
-	bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&aszConflicts);
+	bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
 	aszConflicts.Kill();
 	if (!bResult)
 	{

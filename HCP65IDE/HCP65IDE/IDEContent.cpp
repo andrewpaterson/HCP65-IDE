@@ -221,6 +221,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpSafeDelete);
 	M_Pointer(mpIntroduceVariable);
 	M_Pointer(mpChangeSignature);
+	M_Pointer(mpConflicts);
 	M_Pointer(mpDefinitions);
 	M_Pointer(mpMoveMembers);
 	M_Pointer(mpMoveClass);
@@ -469,6 +470,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpSafeDelete = OMalloc<CIDESafeDelete>(this);
 	mpIntroduceVariable = OMalloc<CIDEIntroduceVariable>(this);
 	mpChangeSignature = OMalloc<CIDEChangeSignature>(this);
+	mpConflicts = OMalloc<CIDEConflicts>(this);
 	mpDefinitions = OMalloc<CIDEDefinitions>(this);
 	mpMoveMembers = OMalloc<CIDEMoveMembers>(this);
 	mpMoveClass = OMalloc<CIDEMoveClass>(this);
@@ -1367,6 +1369,7 @@ Ptr<CIDEFileRename> CIDEContent::GetFileRename(void) const { return mpFileRename
 Ptr<CIDESafeDelete> CIDEContent::GetSafeDelete(void) const { return mpSafeDelete; }
 Ptr<CIDEIntroduceVariable> CIDEContent::GetIntroduceVariable(void) const { return mpIntroduceVariable; }
 Ptr<CIDEChangeSignature> CIDEContent::GetChangeSignature(void) const { return mpChangeSignature; }
+Ptr<CIDEConflicts> CIDEContent::GetConflicts(void) const { return mpConflicts; }
 Ptr<CIDEDefinitions> CIDEContent::GetDefinitions(void) const { return mpDefinitions; }
 Ptr<CIDEMoveMembers> CIDEContent::GetMoveMembers(void) const { return mpMoveMembers; }
 Ptr<CIDEMoveClass> CIDEContent::GetMoveClass(void) const { return mpMoveClass; }

@@ -20,7 +20,7 @@ definitions, `#include`s, macros, templates, namespaces, pointers and references
 | [`CIDETextEdits`] | One file's changes, given against its text as it is now and made as one edit of its editor. |
 | [`CIDEFileEdits`] | The changes to several files: each file's editor opened, not shown, when first asked for, and all applied as one undo group ([`CIDEFileEdits::Apply`]). |
 | [`CIDEFileEdits::CountErrors`] | The files' errors as they are and as they would be: a refactoring that can't tell by itself whether what it leaves compiles asks before and after, and does nothing if there would be more. |
-| [`CIDEChangeSignature::ShowConflicts`] | IntelliJ's Problems Detected, shared by the refactorings: what stands in the way, with Continue and Cancel, before anything changes. |
+| [`CIDEConflicts::ShowConflicts`] | IntelliJ's Problems Detected, shared by the refactorings: what stands in the way, with Continue and Cancel, before anything changes. |
 | [`SIDECaretContext`] | What is at the caret or selected, found once for Show Context Actions; each refactoring's `AddContextActions` offers itself from it ([`CIDEContextActions`]). |
 | [`CUndoLog`] | The undo across files (below). |
 

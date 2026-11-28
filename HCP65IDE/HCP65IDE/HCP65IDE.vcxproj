@@ -221,6 +221,7 @@
     <ClCompile Include="IDEDefinitions.cpp" />
     <ClCompile Include="IDEChangeSignatureDialog.cpp" />
     <ClCompile Include="IDEChangeSignature.cpp" />
+    <ClCompile Include="IDEConflicts.cpp" />
     <ClCompile Include="IDEIntroduceVariable.cpp" />
     <ClCompile Include="IDESafeDelete.cpp" />
     <ClCompile Include="IDEText.cpp" />
@@ -339,6 +340,7 @@
     <ClInclude Include="IDEDefinitions.h" />
     <ClInclude Include="IDEChangeSignatureDialog.h" />
     <ClInclude Include="IDEChangeSignature.h" />
+    <ClInclude Include="IDEConflicts.h" />
     <ClInclude Include="IDEIntroduceVariable.h" />
     <ClInclude Include="IDESafeDelete.h" />
     <ClInclude Include="IDEText.h" />

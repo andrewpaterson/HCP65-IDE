@@ -972,7 +972,7 @@ bool CIDEEncapsulateField::ShowEncapsulate(void)
 	{
 		aszConflicts.Init();
 		FindConflicts(&sEncapsulation, &aszConflicts);
-		bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&aszConflicts);
+		bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
 		aszConflicts.Kill();
 		bResult = bResult && Encapsulate(&sEncapsulation);
 	}

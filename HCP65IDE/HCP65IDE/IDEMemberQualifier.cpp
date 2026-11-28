@@ -700,7 +700,7 @@ bool CIDEMemberQualifier::Show(bool bStatic)
 		sChange.Kill();
 		return false;
 	}
-	bResult = (sChange.aszConflicts.NumElements() == 0) || mpcContent->GetChangeSignature()->ShowConflicts(&sChange.aszConflicts);
+	bResult = (sChange.aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&sChange.aszConflicts);
 	bResult = bResult && Change(&sChange);
 	sChange.Kill();
 	return bResult;

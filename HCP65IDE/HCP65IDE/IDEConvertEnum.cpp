@@ -995,7 +995,7 @@ bool CIDEConvertEnum::ConvertAtCaret(CChars* pszStatus, bool bWriteCasts)
 			aszAsked.Add(szLine.Text());
 			szLine.Kill();
 		}
-		bResult = mpcContent->GetChangeSignature()->ShowConflicts(&aszAsked);
+		bResult = mpcContent->GetConflicts()->ShowConflicts(&aszAsked);
 		aszAsked.Kill();
 		if (!bResult)
 		{
