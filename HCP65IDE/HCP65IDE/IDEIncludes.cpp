@@ -26,7 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/String.h"
 #include "StandardLib/Array.h"
 #include "IDEContent.h"
-#include "IDEDefinitions.h"
+#include "IDERefactorUnit.h"
 #include "IDERename.h"
 #include "IDESafeDelete.h"
 #include "IDEIncludes.h"

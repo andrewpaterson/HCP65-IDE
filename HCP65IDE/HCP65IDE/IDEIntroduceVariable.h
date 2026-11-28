@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/MenuContainer.h"
 #include "IDECodeModel.h"
 #include "IDERefactorUnit.h"
+#include "IDEChangeSignature.h"
 
 
 class CIDEContent;

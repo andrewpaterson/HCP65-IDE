@@ -25,7 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PointerFunctions.h"
 #include "CppCompilerLib/CPP65Type.h"
 #include "IDEContent.h"
-#include "IDEDefinitions.h"
+#include "IDERefactorUnit.h"
 #include "IDERename.h"
 #include "IDESafeDelete.h"
 #include "IDEConvertMacro.h"

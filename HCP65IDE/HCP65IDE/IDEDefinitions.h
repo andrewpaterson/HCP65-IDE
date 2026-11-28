@@ -53,31 +53,6 @@ struct SIDEFunction
 };
 
 
-//The edits a refactoring makes to several files' editors, each file's as one edit (CIDETextEdits) and all of them
-//as one undo group.  A file's editor is opened, not shown, when it is first asked for, so positions are the
-//editor's text's.
-class CIDEFileEdits
-{
-protected:
-	CIDEContent*						mpcContent;
-	CArrayChars							maszFiles;
-	CArrayTemplatePtr<CIDETextEdits>	mapcEdits;
-	CArrayChars							maszNotes;
-
-public:
-	void			Init(CIDEContent* pcContent);
-	void			Kill(void);
-
-	Ptr<CTextArea>	GetEditor(const char* szFileName);
-	const char*		GetText(const char* szFileName);
-	CIDETextEdits*	GetEdits(const char* szFileName);
-	size			NumFiles(void) const;
-	size			CountErrors(bool bEdited);
-	void			Apply(void);
-	bool			NoteOnce(const char* szNote);
-};
-
-
 //What a declaration and its definition are to each other, C++'s own refactorings (Refactorings.txt, 13 and 14, and
 //the first of Move, 3):
 //  - Generate Definition (Ctrl+Shift+D, as CLion's): a function declared and not defined is defined, with an empty

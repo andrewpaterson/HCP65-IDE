@@ -28,7 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDEMoveMembers.h"
-#include "IDEDefinitions.h"
+#include "IDERefactorUnit.h"
 #include "IDEChangeSignature.h"
 #include "IDEContextActions.h"
 #include "WindowLib/Table.h"

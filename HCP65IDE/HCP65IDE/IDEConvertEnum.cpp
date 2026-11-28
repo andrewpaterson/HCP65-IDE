@@ -29,7 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPP65Type.h"
 #include "IDEContent.h"
 #include "IDERename.h"
-#include "IDEDefinitions.h"
+#include "IDERefactorUnit.h"
 #include "IDEIncludes.h"
 #include "IDEChangeSignature.h"
 #include "IDEContextActions.h"

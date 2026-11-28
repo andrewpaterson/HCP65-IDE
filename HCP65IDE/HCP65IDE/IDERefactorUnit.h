@@ -30,6 +30,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDECodeModel.h"
 
 
+class CIDEContent;
+
+
 //One change to a text: what is from uiStart to uiEnd (nothing, for an insertion) becomes szText.
 struct SIDETextEdit
 {
@@ -60,6 +63,31 @@ public:
 	bool	Apply(Ptr<CTextArea> pEditor);
 	void	ApplyTo(const char* szText, CChars* pszDest);
 	size	AdjustPosition(size uiPosition);
+};
+
+
+//The edits a refactoring makes to several files' editors, each file's as one edit (CIDETextEdits) and all of them
+//as one undo group.  A file's editor is opened, not shown, when it is first asked for, so positions are the
+//editor's text's.
+class CIDEFileEdits
+{
+protected:
+	CIDEContent*						mpcContent;
+	CArrayChars							maszFiles;
+	CArrayTemplatePtr<CIDETextEdits>	mapcEdits;
+	CArrayChars							maszNotes;
+
+public:
+	void			Init(CIDEContent* pcContent);
+	void			Kill(void);
+
+	Ptr<CTextArea>	GetEditor(const char* szFileName);
+	const char*		GetText(const char* szFileName);
+	CIDETextEdits*	GetEdits(const char* szFileName);
+	size			NumFiles(void) const;
+	size			CountErrors(bool bEdited);
+	void			Apply(void);
+	bool			NoteOnce(const char* szNote);
 };
 
 

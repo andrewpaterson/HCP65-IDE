@@ -30,7 +30,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDECodeModel.h"
 #include "IDERefactorUnit.h"
 #include "IDEChangeSignature.h"
-#include "IDEDefinitions.h"
 
 
 class CIDEContent;

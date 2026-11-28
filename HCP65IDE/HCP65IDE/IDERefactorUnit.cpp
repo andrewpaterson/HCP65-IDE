@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSyntaxName.h"
 #include "IDERename.h"
 #include "CppCompilerLib/CPP65Type.h"
+#include "IDEContent.h"
 #include "IDERefactorUnit.h"
 #include "IDEOutline.h"
 
@@ -209,6 +210,232 @@ size CIDETextEdits::AdjustPosition(size uiPosition)
 		}
 	}
 	return uiAdjusted;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFileEdits::Init(CIDEContent* pcContent)
+{
+	mpcContent = pcContent;
+	maszFiles.Init();
+	mapcEdits.Init();
+	maszNotes.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Something an edit is made for once, however often it is asked for (a
+// class's forward declaration, that two members added need): true the
+// first time it is noted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFileEdits::NoteOnce(const char* szNote)
+{
+	if (maszNotes.GetIndex(szNote) != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return false;
+	}
+	maszNotes.Add(szNote);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFileEdits::Kill(void)
+{
+	size	i;
+
+	for (i = 0; i < mapcEdits.NumElements(); i++)
+	{
+		mapcEdits.GetPtr(i)->Kill();
+		free(mapcEdits.GetPtr(i));
+	}
+	maszNotes.Kill();
+	mapcEdits.Kill();
+	maszFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's editor, opened (not shown) if it isn't open.  NULL if it
+// can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CTextArea> CIDEFileEdits::GetEditor(const char* szFileName)
+{
+	Ptr<CIDEEditorTab>	pTab;
+
+	pTab = mpcContent->GetDocuments()->FindTab(szFileName);
+	if (pTab.IsNull())
+	{
+		pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, mpcContent->GetCodeModel()->FindProjectOfFile(szFileName), false);
+	}
+	return pTab.IsNotNull() ? (Ptr<CTextArea>)pTab->GetEditor() : Ptr<CTextArea>();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's text as its editor has it, NULL if it can't be opened.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEFileEdits::GetText(const char* szFileName)
+{
+	Ptr<CTextArea>	pEditor;
+
+	pEditor = GetEditor(szFileName);
+	return pEditor.IsNotNull() ? pEditor->GetText() : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The edits of a file, which is one of the files changed from now on.
+//
+//////////////////////////////////////////////////////////////////////////
+CIDETextEdits* CIDEFileEdits::GetEdits(const char* szFileName)
+{
+	CIDETextEdits*	pcEdits;
+	size			i;
+
+	for (i = 0; i < maszFiles.NumElements(); i++)
+	{
+		if (StringInsensitiveCompare(maszFiles.GetText(i), szFileName) == 0)
+		{
+			return mapcEdits.GetPtr(i);
+		}
+	}
+	pcEdits = NewMalloc<CIDETextEdits>();
+	pcEdits->Init();
+	maszFiles.Add(szFileName);
+	mapcEdits.Add(pcEdits);
+	return pcEdits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEFileEdits::NumFiles(void) const
+{
+	return maszFiles.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The errors the checks of the files to be changed have, as they are or
+// (bEdited) as they would be with the edits made: a refactoring that
+// can't tell by itself whether what it leaves compiles asks before and
+// after, and does nothing if there would be more.  Each file is checked
+// in its unit; a header's new text is every unit's while they are
+// checked, and a file's unit has its new text too if it is one of the
+// files.  A file that can't be parsed counts nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEFileEdits::CountErrors(bool bEdited)
+{
+	CIDECodeModel*	pcModel;
+	CArrayChars		aszTexts;
+	CChars			szNew;
+	CChars			szUnit;
+	const char*		szText;
+	size			uiErrors;
+	size			uiFile;
+	size			uiProject;
+	size			uiUnit;
+	size			i;
+	size			j;
+
+	pcModel = mpcContent->GetCodeModel();
+	aszTexts.Init();
+	for (i = 0; i < maszFiles.NumElements(); i++)
+	{
+		szNew.Init();
+		szText = GetText(maszFiles.GetText(i));
+		if (szText && bEdited)
+		{
+			mapcEdits.GetPtr(i)->ApplyTo(szText, &szNew);
+		}
+		else if (szText)
+		{
+			szNew.Append(szText);
+		}
+		aszTexts.Add(szNew.Text());
+		szNew.Kill();
+	}
+
+	pcModel->WaitForIndexing();
+	uiErrors = 0;
+	szUnit.Init();
+	for (i = 0; i < maszFiles.NumElements(); i++)
+	{
+		//The headers' texts again each time: checking a header gives the code model that header's text.
+		for (j = 0; bEdited && (j < maszFiles.NumElements()); j++)
+		{
+			if (CIDEIcons::GetFileType(maszFiles.GetText(j)) == IFT_Header)
+			{
+				pcModel->SetHeaderText(maszFiles.GetText(j), aszTexts.GetText(j));
+			}
+		}
+		uiUnit = MAX_SIZE;
+		if (bEdited && pcModel->GetIncluder(maszFiles.GetText(i), &uiProject, &szUnit) && (StringInsensitiveCompare(szUnit.Text(), maszFiles.GetText(i)) != 0))
+		{
+			for (j = 0; j < maszFiles.NumElements(); j++)
+			{
+				if (StringInsensitiveCompare(maszFiles.GetText(j), szUnit.Text()) == 0)
+				{
+					uiUnit = j;
+				}
+			}
+		}
+		uiFile = CountIDETrialErrors(pcModel, &mpcContent->GetDocuments(), maszFiles.GetText(i), bEdited ? aszTexts.GetText(i) : NULL, (uiUnit != MAX_SIZE) ? maszFiles.GetText(uiUnit) : NULL,
+									 (uiUnit != MAX_SIZE) ? aszTexts.GetText(uiUnit) : NULL);
+		uiErrors += (uiFile == MAX_SIZE) ? 0 : uiFile;
+	}
+	szUnit.Kill();
+	for (i = 0; bEdited && (i < maszFiles.NumElements()); i++)
+	{
+		szText = GetText(maszFiles.GetText(i));
+		if (szText && (CIDEIcons::GetFileType(maszFiles.GetText(i)) == IFT_Header))
+		{
+			pcModel->SetHeaderText(maszFiles.GetText(i), szText);
+		}
+	}
+	aszTexts.Kill();
+	return uiErrors;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every file's edits made, as one undo group.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFileEdits::Apply(void)
+{
+	Ptr<CTextArea>	pEditor;
+	size			i;
+
+	mpcContent->GetEdit()->BeginUndoGroup();
+	for (i = 0; i < maszFiles.NumElements(); i++)
+	{
+		pEditor = GetEditor(maszFiles.GetText(i));
+		if (pEditor.IsNotNull())
+		{
+			mapcEdits.GetPtr(i)->Apply(pEditor);
+		}
+	}
+	mpcContent->GetEdit()->EndUndoGroup();
 }
 
 

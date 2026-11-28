@@ -23,7 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "TemplateLib/TemplateStrings.h"
 #include "TemplateLib/TemplateText.h"
 #include "IDEContent.h"
-#include "IDEDefinitions.h"
+#include "IDERefactorUnit.h"
 #include "IDEFileTemplates.h"
 #include "IDETemplateVariables.h"
 #include "IDENewFile.h"
