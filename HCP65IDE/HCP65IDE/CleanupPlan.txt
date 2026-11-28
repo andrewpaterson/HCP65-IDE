@@ -45,6 +45,10 @@ T1. One home for the text helpers that exist.  They are declared in whichever fe
     With them: FindIDELineColumn, which is static and written twice (IDEConvertMacro.cpp:420,
     IDEMoveNamespace.cpp:360).  The two differ by one test: the second stops at the text's end.  The second is kept;
     for a place inside the text they are the same.
+    Built 2026-11-28, 5715ed2.  The counts held: IsIDENameChar in 28 other files and IDECodeModel.cpp, FindIDETextOffset
+    in 20, 289 times with its declaration.  Not said above: IDECodeModel.cpp's own declaration became an #include of
+    IDEText.h; the two statics lost "static"; the FindIDELineColumn kept has the banner of the one that went (it had
+    none).  The three files that had a static include IDERename.h, so needed nothing more.
 
 T2. The scanning loops that are one of the helpers.  Of the 301 for loops with an empty body, 141 are exactly one of
     nine forms, in 27 files:
