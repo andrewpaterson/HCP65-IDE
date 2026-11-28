@@ -92,6 +92,11 @@ T2. The scanning loops that are one of the helpers.  Of the 301 for loops with a
 T3. The word at the caret.  IDETemplateParameter.cpp:426 and :1916, IDEConvertMacro.cpp:289 and
     IDEContextActions.cpp:565 each find the name the caret is in or just after with their own loops.
     FindIDEWordAt (IDEFind.cpp:910) gives the same start and end in every case, with no name too.  Four sites.
+    Built 2026-11-28, 88ce782.  Four sites.  After T2 their loops were "x = FindIDENameStart(T, p); y =
+    FindIDENameEnd(T, x or p);", and those two lines became "FindIDEWordAt(T, p, &x, &y);".  Not said above: three
+    of the four (Template Parameter's two, Convert Macro's) step back a place first when the caret is just after a
+    name, and Convert Macro returns false there if there is no name; those lines are as they were.  They are now
+    what FindIDEWordAt does itself, so they could go, but that is more than the substitution.
 
 M. Things that are in the wrong class (the review's 3)
 
