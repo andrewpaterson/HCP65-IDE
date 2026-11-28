@@ -177,6 +177,12 @@ B3. The parsed files a refactoring keeps while it works.  GetUnit is the same 16
     CIDEMoveNamespace (GetUnit, KillUnits) and CIDEMoveMembers (GetUnit).  CIDEMoveMembers::KillUnits stays whole
     until B4, as it empties a second array too, so its eight calls inside CIDEMoveMembers stay as they are.
     B3 doesn't need B1: it can be built before it.
+    Built 2026-11-29, 74c0149.  The script reported 54 (32 and 22); Move Members' own KillUnits calls, 8, and the 11
+    callers in other classes are as they were.  The 28 "KillUnits()" in the six are the 22 and their Free's line.
+    Not said above: Move Members' Free keeps its KillUnits() (it empties mapcChecked too), so only its
+    "mapcUnits.Kill()" changed; its KillUnits' first loop is "mcUnits.Clear();".  The kept functions keep their
+    empty banners.  The Get and Clear bodies are Safe Delete's GetUnit and KillUnits as they were after M1.  The diff
+    was read after the build, not before: the build was started straight after the script.
 
 B4. Move Members' second cache.  Not mechanical: the one step with new logic in it, and so apart.
     CIDEMoveMembers::GetCheckedUnit (IDEMoveMembers.cpp:634) is an eighth copy of GetUnit over a second array,
