@@ -349,7 +349,7 @@ void CIDEChangeSignature::Init(CIDEContent* pcContent)
 {
 	PreInit();
 	mpcContent = pcContent;
-	mapcUnits.Init();
+	mcUnits.Init(pcContent);
 	mszExtraFile = NULL;
 	mpaiExtraStarts = NULL;
 	mpaiExtraEnds = NULL;
@@ -366,7 +366,7 @@ void CIDEChangeSignature::Class(void)
 {
 	CIDEFeature::Class();
 	M_Pointer(mpSignatureDialog);
-	U_Unknown(CArrayIDESignatureUnits, mapcUnits);
+	U_Unknown(CIDERefactorUnits, mcUnits);
 }
 
 
@@ -376,8 +376,7 @@ void CIDEChangeSignature::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEChangeSignature::Free(void)
 {
-	KillUnits();
-	mapcUnits.Kill();
+	mcUnits.Kill();
 }
 
 
@@ -612,49 +611,6 @@ bool CIDEChangeSignature::ShowChangeSignature(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file parsed (its unit, for a header), once for the signature being
-// found.  NULL if it can't be.
-//
-//////////////////////////////////////////////////////////////////////////
-CIDERefactorUnit* CIDEChangeSignature::GetUnit(const char* szFileName)
-{
-	CIDERefactorUnit*	pcUnit;
-	size				i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		pcUnit = mapcUnits.GetPtr(i);
-		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
-		{
-			return pcUnit->IsParsed() ? pcUnit : NULL;
-		}
-	}
-	pcUnit = NewMalloc<CIDERefactorUnit>();
-	pcUnit->Init();
-	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEChangeSignature::KillUnits(void)
-{
-	size	i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		mapcUnits.GetPtr(i)->Kill();
-		free(mapcUnits.GetPtr(i));
-	}
-	mapcUnits.ReInit();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A declaration or definition of a function named at psLocation: where
 // its parameters are, and each of them.  False, with why, if it can't be
 // changed there: a macro made it, or what declares the name isn't a
@@ -666,7 +622,7 @@ bool CIDEChangeSignature::AddSite(SIDESignature* psSignature, SIDELocation* psLo
 	CIDERefactorUnit*	pcUnit;
 	SIDESignatureSite*	psSite;
 
-	pcUnit = GetUnit(psLocation->szFileName.Text());
+	pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 	if (!pcUnit)
 	{
 		*pszWhyNot = "a file it is declared in couldn't be parsed";
@@ -1217,7 +1173,7 @@ void CIDEChangeSignature::AddConstruction(SIDESignature* psSignature, SIDELocati
 	uint8							uiKind;
 
 	pcModel = mpcContent->GetCodeModel();
-	pcUnit = GetUnit(psLocation->szFileName.Text());
+	pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 	if (!pcUnit)
 	{
 		return;
@@ -1302,7 +1258,7 @@ void CIDEChangeSignature::AddConstruction(SIDESignature* psSignature, SIDELocati
 				for (j = 0; j < asLocations.NumElements(); j++)
 				{
 					psUse = asLocations.Get(j);
-					pcOtherUnit = (psUse->uiRole == CPPIR_Reference) ? GetUnit(psUse->szFileName.Text()) : NULL;
+					pcOtherUnit = (psUse->uiRole == CPPIR_Reference) ? mcUnits.Get(psUse->szFileName.Text()) : NULL;
 					iUse = pcOtherUnit ? pcOtherUnit->FindTokenAt(psUse->iLine, psUse->iColumn) : -1;
 					pcMember = (iUse >= 0) ? pcOtherUnit->FindAncestor(pcOtherUnit->FindNodeOfTokens(iUse, iUse), CPPS_MemberInitializer) : NULL;
 					if (pcMember && ((CCPPSyntaxMemberInitializer*)pcMember)->mpcName && (((CCPPSyntaxMemberInitializer*)pcMember)->mpcName->miLastToken == iUse))
@@ -1387,7 +1343,7 @@ bool CIDEChangeSignature::AddCall(SIDESignature* psSignature, SIDELocation* psLo
 	int32						iToken;
 	size						i;
 
-	pcUnit = GetUnit(psLocation->szFileName.Text());
+	pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 	if (!pcUnit)
 	{
 		return false;
@@ -1638,7 +1594,7 @@ bool CIDEChangeSignature::FindSignature(SIDESignature* psDest, const char* szFil
 	}
 	szKey.Kill();
 	sTarget.Kill();
-	KillUnits();
+	mcUnits.Clear();
 
 	if (!szWhyNot && (psDest->apsSites.NumElements() == 0))
 	{

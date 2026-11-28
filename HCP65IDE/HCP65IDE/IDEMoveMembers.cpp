@@ -419,7 +419,7 @@ void CIDEMoveMembers::Init(CIDEContent* pcContent)
 {
 	PreInit();
 	mpcContent = pcContent;
-	mapcUnits.Init();
+	mcUnits.Init(pcContent);
 	mapcChecked.Init();
 	PostInit();
 }
@@ -433,7 +433,7 @@ void CIDEMoveMembers::Class(void)
 {
 	CIDEFeature::Class();
 	M_Pointer(mpDialog);
-	U_Unknown(CArrayTemplatePtr<CIDERefactorUnit>, mapcUnits);
+	U_Unknown(CIDERefactorUnits, mcUnits);
 	U_Unknown(CArrayTemplatePtr<CIDERefactorUnit>, mapcChecked);
 }
 
@@ -446,7 +446,7 @@ void CIDEMoveMembers::Free(void)
 {
 	KillUnits();
 	mapcChecked.Kill();
-	mapcUnits.Kill();
+	mcUnits.Kill();
 }
 
 
@@ -518,24 +518,7 @@ void CIDEMoveMembers::ShowQueuedPushDown(void) { ShowMove(false); }
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIDERefactorUnit* CIDEMoveMembers::GetUnit(const char* szFileName)
-{
-	CIDERefactorUnit*	pcUnit;
-	size				i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		pcUnit = mapcUnits.GetPtr(i);
-		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
-		{
-			return pcUnit->IsParsed() ? pcUnit : NULL;
-		}
-	}
-	pcUnit = NewMalloc<CIDERefactorUnit>();
-	pcUnit->Init();
-	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
-}
+CIDERefactorUnit* CIDEMoveMembers::GetUnit(const char* szFileName) { return mcUnits.Get(szFileName); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -546,12 +529,7 @@ void CIDEMoveMembers::KillUnits(void)
 {
 	size	i;
 
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		mapcUnits.GetPtr(i)->Kill();
-		free(mapcUnits.GetPtr(i));
-	}
-	mapcUnits.ReInit();
+	mcUnits.Clear();
 	for (i = 0; i < mapcChecked.NumElements(); i++)
 	{
 		mapcChecked.GetPtr(i)->Kill();
@@ -655,7 +633,7 @@ bool CIDEMoveMembers::ReadClass(const char* szKey, SIDEMoveClass* psDest)
 			{
 				continue;
 			}
-			pcUnit = GetUnit(psLocation->szFileName.Text());
+			pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 			pcClass = pcUnit ? pcUnit->FindAncestor(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_ClassSpecifier) : NULL;
 			if (pcClass && pcUnit->GetRange(pcClass, &psDest->sRange) &&
 				pcUnit->FindTokensIn(psDest->sRange.iLine, psDest->sRange.iColumn, psDest->sRange.iEndLine, psDest->sRange.iEndColumn, &iFirst, &iLast))
@@ -696,7 +674,7 @@ bool CIDEMoveMembers::ScanClass(SIDEMoveClass* psClass, int32 iAtToken, int32 iA
 	int32				i;
 	int32				j;
 
-	pcUnit = GetUnit(psClass->szFileName.Text());
+	pcUnit = mcUnits.Get(psClass->szFileName.Text());
 	if (!pcUnit || !pcUnit->FindTokensIn(psClass->sRange.iLine, psClass->sRange.iColumn, psClass->sRange.iEndLine, psClass->sRange.iEndColumn, &iFirst, &iLast))
 	{
 		return false;
@@ -781,7 +759,7 @@ bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText
 	size				i;
 	bool				bBlank;
 
-	pcUnit = GetUnit(psClass->szFileName.Text());
+	pcUnit = mcUnits.Get(psClass->szFileName.Text());
 	if (!pcUnit || !ScanClass(psClass, -1, iAccess, NULL, &iBoundary, &iClose))
 	{
 		return false;
@@ -1112,7 +1090,7 @@ int32 CIDEMoveMembers::FindMemberAccess(const char* szMemberKey)
 	asLocations.Init();
 	if (!szScope.Empty() && ReadClass(szScope.Text(), &sClass) && pcModel->GetSymbolLocations(szMemberKey, &asLocations, &uiKind))
 	{
-		pcUnit = GetUnit(sClass.szFileName.Text());
+		pcUnit = mcUnits.Get(sClass.szFileName.Text());
 		for (i = 0; pcUnit && (i < asLocations.NumElements()); i++)
 		{
 			psLocation = asLocations.Get(i);
@@ -1192,7 +1170,7 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 		{
 			continue;
 		}
-		pcUnit = GetUnit(psLocation->szFileName.Text());
+		pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 		if (!pcUnit)
 		{
 			psDest->szWhyNot.Set("a file it is declared in couldn't be parsed");
@@ -1965,7 +1943,7 @@ bool CIDEMoveMembers::MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcE
 			{
 				continue;
 			}
-			pcUnit = GetUnit(psLocation->szFileName.Text());
+			pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 			szText = pcEdits->GetText(psLocation->szFileName.Text());
 			sSite.Init();
 			szWhyNot = NULL;

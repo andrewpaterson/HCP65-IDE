@@ -39,7 +39,7 @@ void CIDEConvertPointer::Init(CIDEContent* pcContent)
 {
 	PreInit();
 	mpcContent = pcContent;
-	mapcUnits.Init();
+	mcUnits.Init(pcContent);
 	maszPendingFiles.Init();
 	maiPendingStarts.Init();
 	mszProblem.Init();
@@ -54,7 +54,7 @@ void CIDEConvertPointer::Init(CIDEContent* pcContent)
 void CIDEConvertPointer::Class(void)
 {
 	CIDEFeature::Class();
-	U_Unknown(CArrayIDEPointerUnits, mapcUnits);
+	U_Unknown(CIDERefactorUnits, mcUnits);
 	U_Unknown(CArrayChars, maszPendingFiles);
 	U_Unknown(CArrayInt, maiPendingStarts);
 	U_Unknown(CChars, mszProblem);
@@ -70,8 +70,7 @@ void CIDEConvertPointer::Free(void)
 	mszProblem.Kill();
 	maiPendingStarts.Kill();
 	maszPendingFiles.Kill();
-	KillUnits();
-	mapcUnits.Kill();
+	mcUnits.Kill();
 }
 
 
@@ -139,49 +138,6 @@ void CIDEConvertPointer::QueueToReference(void) { mpcContent->GetWindow()->Post(
 void CIDEConvertPointer::QueueToPointer(void) { mpcContent->GetWindow()->Post(this, &CIDEConvertPointer::ToPointerQueued); }
 void CIDEConvertPointer::ToReferenceQueued(void) { Convert(true); }
 void CIDEConvertPointer::ToPointerQueued(void) { Convert(false); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A file parsed (not checked), once for a conversion.  NULL if it can't
-// be.
-//
-//////////////////////////////////////////////////////////////////////////
-CIDERefactorUnit* CIDEConvertPointer::GetUnit(const char* szFileName)
-{
-	CIDERefactorUnit*	pcUnit;
-	size				i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		pcUnit = mapcUnits.GetPtr(i);
-		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
-		{
-			return pcUnit->IsParsed() ? pcUnit : NULL;
-		}
-	}
-	pcUnit = NewMalloc<CIDERefactorUnit>();
-	pcUnit->Init();
-	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEConvertPointer::KillUnits(void)
-{
-	size	i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		mapcUnits.GetPtr(i)->Kill();
-		free(mapcUnits.GetPtr(i));
-	}
-	mapcUnits.ReInit();
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -326,7 +282,7 @@ bool CIDEConvertPointer::ConvertUse(const char* szFileName, int32 iLine, int32 i
 	int32						iOperator;
 	bool						bBrackets;
 
-	pcUnit = GetUnit(szFileName);
+	pcUnit = mcUnits.Get(szFileName);
 	szText = pcFiles->GetText(szFileName);
 	iToken = (pcUnit && szText) ? pcUnit->FindTokenAt(iLine, iColumn) : -1;
 	if ((iToken == -1) || !GetTokenOffsets(pcUnit, szText, iToken, iToken, &uiStart, &uiEnd))
@@ -662,7 +618,7 @@ bool CIDEConvertPointer::ConvertParameter(CIDERefactorUnit* pcUnit, CCPPSyntax* 
 	for (i = 0; bResult && (i < sSignature.apsSites.NumElements()); i++)
 	{
 		psSite = sSignature.apsSites.GetPtr(i);
-		pcOther = GetUnit(psSite->szFileName.Text());
+		pcOther = mcUnits.Get(psSite->szFileName.Text());
 		if (!pcOther || (uiParameter >= psSite->asParameters.NumElements()))
 		{
 			bResult = Refuse("a declaration of its function can't be read", psSite->szFileName.Text(), psSite->iLine);
@@ -695,7 +651,7 @@ bool CIDEConvertPointer::ConvertParameter(CIDERefactorUnit* pcUnit, CCPPSyntax* 
 			continue;
 		}
 		psRange = psCall->asArguments.Get(uiParameter);
-		pcOther = GetUnit(psCall->szFileName.Text());
+		pcOther = mcUnits.Get(psCall->szFileName.Text());
 		szText = pcFiles->GetText(psCall->szFileName.Text());
 		if (!pcOther || !szText || !pcOther->FindTokensIn(psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &iFirst, &iLast))
 		{
@@ -794,7 +750,7 @@ bool CIDEConvertPointer::ConvertUsesIn(const char* szKey, const char* szFileName
 	mszProblem.Clear();
 	maszPendingFiles.ReInit();
 	maiPendingStarts.ReInit();
-	KillUnits();
+	mcUnits.Clear();
 	szText = pcFiles->GetText(szFileName);
 	asLocations.Init();
 	mpcContent->GetCodeModel()->GetSymbolLocations(szKey, &asLocations, &uiKind);
@@ -812,7 +768,7 @@ bool CIDEConvertPointer::ConvertUsesIn(const char* szKey, const char* szFileName
 		}
 	}
 	KillIDELocations(&asLocations);
-	KillUnits();
+	mcUnits.Clear();
 	bResult = (szText != NULL) && mszProblem.Empty();
 	if (!bResult)
 	{
@@ -884,7 +840,7 @@ bool CIDEConvertPointer::ConvertField(CIDERefactorUnit* pcUnit, CCPPSyntax* pcDe
 		{
 			continue;
 		}
-		pcUseUnit = GetUnit(psLocation->szFileName.Text());
+		pcUseUnit = mcUnits.Get(psLocation->szFileName.Text());
 		iToken = pcUseUnit ? pcUseUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn) : -1;
 		pcNode = (iToken != -1) ? pcUseUnit->FindNodeOfTokens(iToken, iToken) : NULL;
 		pcBound = pcNode ? (CCPPSyntaxMemberInitializer*)pcUseUnit->FindAncestor(pcNode, CPPS_MemberInitializer) : NULL;
@@ -956,7 +912,7 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	mszProblem.Clear();
 	maszPendingFiles.ReInit();
 	maiPendingStarts.ReInit();
-	KillUnits();
+	mcUnits.Clear();
 	szKey.Init();
 	szWhat.Init();
 	szDeclared.Init();
@@ -994,7 +950,7 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	}
 	else
 	{
-		pcUnit = GetUnit(szDeclared.Text());
+		pcUnit = mcUnits.Get(szDeclared.Text());
 		iToken = pcUnit ? pcUnit->FindTokenAt(iLine, iColumn) : -1;
 		pcNode = (iToken != -1) ? pcUnit->FindNodeOfTokens(iToken, iToken) : NULL;
 		pcParameter = pcNode ? pcUnit->FindAncestor(pcNode, CPPS_Parameter) : NULL;
@@ -1057,7 +1013,7 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	}
 	szMessage.Kill();
 	cFiles.Kill();
-	KillUnits();
+	mcUnits.Clear();
 	szDeclared.Kill();
 	szWhat.Kill();
 	szKey.Kill();

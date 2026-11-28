@@ -223,7 +223,7 @@ void CIDESafeDelete::Init(CIDEContent* pcContent)
 {
 	PreInit();
 	mpcContent = pcContent;
-	mapcUnits.Init();
+	mcUnits.Init(pcContent);
 	mbComments = false;
 	mbText = false;
 	PostInit();
@@ -241,7 +241,7 @@ void CIDESafeDelete::Class(void)
 	M_Pointer(mpCommentsBox);
 	M_Pointer(mpFilesBox);
 	M_Pointer(mpTextBox);
-	U_Unknown(CArrayIDERefactorUnits, mapcUnits);
+	U_Unknown(CIDERefactorUnits, mcUnits);
 	U_Bool(mbComments);
 	U_Bool(mbText);
 }
@@ -253,8 +253,7 @@ void CIDESafeDelete::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::Free(void)
 {
-	KillUnits();
-	mapcUnits.Kill();
+	mcUnits.Kill();
 }
 
 
@@ -345,49 +344,6 @@ void CIDESafeDelete::ShowQueuedSafeDelete(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file parsed (its unit, for a header), once for the deletion being
-// found.  NULL if it can't be.
-//
-//////////////////////////////////////////////////////////////////////////
-CIDERefactorUnit* CIDESafeDelete::GetUnit(const char* szFileName)
-{
-	CIDERefactorUnit*	pcUnit;
-	size				i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		pcUnit = mapcUnits.GetPtr(i);
-		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
-		{
-			return pcUnit->IsParsed() ? pcUnit : NULL;
-		}
-	}
-	pcUnit = NewMalloc<CIDERefactorUnit>();
-	pcUnit->Init();
-	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDESafeDelete::KillUnits(void)
-{
-	size	i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		mapcUnits.GetPtr(i)->Kill();
-		free(mapcUnits.GetPtr(i));
-	}
-	mapcUnits.ReInit();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // What is taken out for the declaration or definition of a symbol named
 // at psLocation, as the syntax tree has it:
 //   - a function's definition, all of it;
@@ -420,7 +376,7 @@ bool CIDESafeDelete::FindDeclarationRange(SIDELocation* psLocation, SIDEFileRang
 
 	*pbStatement = true;
 	*pbForward = false;
-	pcUnit = GetUnit(psLocation->szFileName.Text());
+	pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 	if (!pcUnit)
 	{
 		*pszWhyNot = "a file it is declared in couldn't be parsed";
@@ -901,7 +857,7 @@ bool CIDESafeDelete::FindDeletion(SIDESafeDeletion* psDest)
 		FindUsages(psDest);
 		SearchFiles(psDest);
 	}
-	KillUnits();
+	mcUnits.Clear();
 	FindEmptiedFiles(psDest);
 	return true;
 }

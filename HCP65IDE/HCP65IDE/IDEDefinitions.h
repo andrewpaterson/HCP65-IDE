@@ -78,7 +78,7 @@ class CIDEDefinitions : public CIDEFeature
 CONSTRUCTABLE(CIDEDefinitions);
 DESTRUCTABLE(CIDEDefinitions);
 protected:
-	CArrayTemplatePtr<CIDERefactorUnit>	mapcUnits;  //The files parsed for the function being looked at.
+	CIDERefactorUnits	mcUnits;  //The files parsed for the function being looked at.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -103,8 +103,6 @@ protected:
 	void				GenerateDeclarationCommand(void);
 	void				MoveDefinitionOutCommand(void);
 	void				MoveDefinitionInCommand(void);
-	CIDERefactorUnit*	GetUnit(const char* szFileName);
-	void				KillUnits(void);
 	bool				ReadFunction(SIDEFunction* psDest, const char* szOperation);
 	void				Refuse(const char* szOperation, SIDEFunction* psFunction, const char* szWhyNot);
 	bool				FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdits* pcEdits, int iFiles, CChars* pszFileName, size* puiAt, int* piWhere, CChars* pszBanner, const char** pszWhyNot);

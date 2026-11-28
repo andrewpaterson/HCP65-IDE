@@ -135,7 +135,7 @@ CONSTRUCTABLE(CIDEMoveMembers);
 DESTRUCTABLE(CIDEMoveMembers);
 protected:
 	Ptr<CDialog>						mpDialog;  //While it is shown.
-	CArrayTemplatePtr<CIDERefactorUnit>	mapcUnits;  //The files parsed for the move being found.
+	CIDERefactorUnits	mcUnits;  //The files parsed for the move being found.
 	CArrayTemplatePtr<CIDERefactorUnit>	mapcChecked;  //Those parsed and checked, for what an expression's type is.
 
 public:

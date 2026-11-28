@@ -63,7 +63,6 @@ struct SIDESafeDeletion
 };
 
 
-typedef CArrayTemplatePtr<CIDERefactorUnit>	CArrayIDERefactorUnits;
 
 
 //IntelliJ's Safe Delete (Alt+Delete; Refactorings.txt, 1): the symbol at the caret is taken out, with its declarations
@@ -89,7 +88,7 @@ protected:
 	Ptr<CCheckBox>			mpCommentsBox;
 	Ptr<CCheckBox>			mpFilesBox;  //"Delete files", where the class's files have nothing else.
 	Ptr<CCheckBox>			mpTextBox;
-	CArrayIDERefactorUnits	mapcUnits;  //The files parsed for the deletion being found.
+	CIDERefactorUnits	mcUnits;  //The files parsed for the deletion being found.
 	bool					mbComments;  //Search in comments and strings.
 	bool					mbText;  //Search for text occurrences.
 
@@ -118,8 +117,6 @@ protected:
 	bool				AddDeclarations(SIDESafeDeletion* psDeletion, const char* szKey);
 	void				FindUsages(SIDESafeDeletion* psDeletion);
 	void				SearchFiles(SIDESafeDeletion* psDeletion);
-	CIDERefactorUnit*	GetUnit(const char* szFileName);
-	void				KillUnits(void);
 	bool				FindDeclarationRange(SIDELocation* psLocation, SIDEFileRange* psDest, bool* pbStatement, bool* pbForward, const char** pszWhyNot);
 	bool				IsInRanges(SIDESafeDeletion* psDeletion, SIDELocation* psLocation);
 	void				ShowDeleteStatus(CChars* pszMessage, CChars* pszStatus);

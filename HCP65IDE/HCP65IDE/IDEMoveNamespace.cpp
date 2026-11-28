@@ -158,7 +158,7 @@ void CIDEMoveNamespace::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mbUsings = false;
-	mapcUnits.Init();
+	mcUnits.Init(pcContent);
 	PostInit();
 }
 
@@ -174,7 +174,7 @@ void CIDEMoveNamespace::Class(void)
 	M_Pointer(mpNamespaceField);
 	M_Pointer(mpUsingBox);
 	U_Bool(mbUsings);
-	U_Unknown(CArrayTemplatePtr<CIDERefactorUnit>, mapcUnits);
+	U_Unknown(CIDERefactorUnits, mcUnits);
 }
 
 
@@ -188,8 +188,7 @@ void CIDEMoveNamespace::Free(void)
 	{
 		mpcContent->GetWindow()->CancelPosted(this);
 	}
-	KillUnits();
-	mapcUnits.Kill();
+	mcUnits.Kill();
 }
 
 
@@ -249,41 +248,14 @@ void CIDEMoveNamespace::QueueMove(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIDERefactorUnit* CIDEMoveNamespace::GetUnit(const char* szFileName)
-{
-	CIDERefactorUnit*	pcUnit;
-	size				i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		pcUnit = mapcUnits.GetPtr(i);
-		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
-		{
-			return pcUnit->IsParsed() ? pcUnit : NULL;
-		}
-	}
-	pcUnit = NewMalloc<CIDERefactorUnit>();
-	pcUnit->Init();
-	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
-}
+CIDERefactorUnit* CIDEMoveNamespace::GetUnit(const char* szFileName) { return mcUnits.Get(szFileName); }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMoveNamespace::KillUnits(void)
-{
-	size	i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		mapcUnits.GetPtr(i)->Kill();
-		free(mapcUnits.GetPtr(i));
-	}
-	mapcUnits.ReInit();
-}
+void CIDEMoveNamespace::KillUnits(void) { mcUnits.Clear(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -718,7 +690,7 @@ bool CIDEMoveNamespace::FindSite(const char* szFileName, int32 iLine, int32 iCol
 	int32				iQualifier;
 	bool				bUnnamed;
 
-	pcUnit = GetUnit(szFileName);
+	pcUnit = mcUnits.Get(szFileName);
 	szText = pcUnit ? pcFiles->GetText(szFileName) : NULL;
 	iName = pcUnit ? pcUnit->FindTokenAt(iLine, iColumn) : -1;
 	pcNode = (iName >= 0) ? pcUnit->FindNodeOfTokens(iName, iName) : NULL;
@@ -1044,7 +1016,7 @@ void CIDEMoveNamespace::QualifyInside(SIDENamespaceMove* psMove, SIDENamespaceSi
 	bool				bVisible;
 	bool				bMoved;
 
-	pcUnit = GetUnit(psSite->szFileName.Text());
+	pcUnit = mcUnits.Get(psSite->szFileName.Text());
 	szText = pcFiles->GetText(psSite->szFileName.Text());
 	if (!pcUnit || !szText)
 	{
@@ -1505,7 +1477,7 @@ void CIDEMoveNamespace::FindTakers(SIDENamespaceMove* psMove, CIDEFileEdits* pcF
 	for (i = 0; i < asLocations.NumElements(); i++)
 	{
 		psLocation = asLocations.Get(i);
-		pcUnit = (psLocation->uiRole != CPPIR_Reference) ? GetUnit(psLocation->szFileName.Text()) : NULL;
+		pcUnit = (psLocation->uiRole != CPPIR_Reference) ? mcUnits.Get(psLocation->szFileName.Text()) : NULL;
 		pcNode = pcUnit ? pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn) : NULL;
 		pcNode = pcNode ? pcUnit->FindAncestor(pcNode, CPPS_Namespace) : NULL;
 		szText = pcUnit ? pcFiles->GetText(psLocation->szFileName.Text()) : NULL;
@@ -1709,7 +1681,7 @@ bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace,
 	}
 	asEdits.Kill();
 	cFiles.Kill();
-	KillUnits();
+	mcUnits.Clear();
 
 	pszStatus->Set("Moved ");
 	GetIDEScopedName(psMove->szKey.Text(), pszStatus);
@@ -1824,7 +1796,7 @@ void CIDEMoveNamespace::ShowMove(void)
 	if (!FindMove(&sMove))
 	{
 		mpcContent->ShowStatus("There is nothing at the caret to move to another namespace: a class, function, variable or typedef at namespace scope.");
-		KillUnits();
+		mcUnits.Clear();
 		sMove.Kill();
 		return;
 	}
@@ -1834,7 +1806,7 @@ void CIDEMoveNamespace::ShowMove(void)
 		szStatus.Append(sMove.szWhyNot)->Append('.');
 		mpcContent->ShowStatus(szStatus.Text());
 		szStatus.Kill();
-		KillUnits();
+		mcUnits.Clear();
 		sMove.Kill();
 		return;
 	}
@@ -1901,7 +1873,7 @@ void CIDEMoveNamespace::ShowMove(void)
 	mpUsingBox = NULL;
 	mpNamespaceField = NULL;
 	mpDialog = NULL;
-	KillUnits();
+	mcUnits.Clear();
 	sMove.Kill();
 }
 
@@ -2058,7 +2030,7 @@ bool CIDEMoveNamespace::FindBlockIn(const char* szFileName, const char* szNamesp
 		{
 			continue;
 		}
-		pcUnit = GetUnit(szFileName);
+		pcUnit = mcUnits.Get(szFileName);
 		szText = pcUnit ? pcFiles->GetText(szFileName) : NULL;
 		iName = pcUnit ? pcUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn) : -1;
 		pcNode = (iName >= 0) ? pcUnit->FindNodeOfTokens(iName, iName) : NULL;
@@ -2247,7 +2219,7 @@ void CIDEMoveNamespace::MoveUses(SIDENamespaceMove* psMove, const char* szKey, c
 		{
 			continue;
 		}
-		pcUnit = GetUnit(psLocation->szFileName.Text());
+		pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 		szText = pcFiles->GetText(psLocation->szFileName.Text());
 		iName = pcUnit ? pcUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn) : -1;
 		if (!szText || (iName < 0))
@@ -2335,7 +2307,7 @@ bool CIDEMoveNamespace::IsInlineNamespace(SIDENamespaceMove* psMove, CIDEFileEdi
 	{
 		//Each block's namespace name.
 		psLocation = asLocations.Get(i);
-		pcUnit = (psLocation->uiRole != CPPIR_Reference) ? GetUnit(psLocation->szFileName.Text()) : NULL;
+		pcUnit = (psLocation->uiRole != CPPIR_Reference) ? mcUnits.Get(psLocation->szFileName.Text()) : NULL;
 		iToken = pcUnit ? pcUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn) : -1;
 		pcNode = (iToken >= 0) ? pcUnit->FindAncestor(pcUnit->FindNodeOfTokens(iToken, iToken), CPPS_Namespace) : NULL;
 		bInline = pcNode && ((CCPPSyntaxNamespace*)pcNode)->mbInline;

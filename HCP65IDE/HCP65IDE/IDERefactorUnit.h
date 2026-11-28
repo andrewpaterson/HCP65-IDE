@@ -152,6 +152,23 @@ protected:
 };
 
 
+//The files a refactoring parses while it works (Refactorings.txt, F1): each parsed once, when it is first asked for
+//(Get), and kept until the refactoring is done with them (Clear).  A member of each refactoring that has them.
+class CIDERefactorUnits
+{
+protected:
+	CIDEContent*						mpcContent;  //Not held.
+	CArrayTemplatePtr<CIDERefactorUnit>	mapcUnits;
+
+public:
+	void				Init(CIDEContent* pcContent);
+	void				Kill(void);
+
+	CIDERefactorUnit*	Get(const char* szFileName);
+	void				Clear(void);
+};
+
+
 //A file's text, and its unit's, as a refactoring would leave them, for checking the file before they are changed
 //(CountIDETrialErrors).  A text that is NULL is the file's as it is.
 class CIDETrialTexts : public CIDEFileTexts

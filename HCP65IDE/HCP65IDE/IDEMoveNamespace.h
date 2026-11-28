@@ -135,7 +135,7 @@ protected:
 	Ptr<CCompletionField>				mpNamespaceField;  //Completing over the solution's namespaces.
 	Ptr<CCheckBox>						mpUsingBox;
 	bool								mbUsings;  //What the box was ticked as last.
-	CArrayTemplatePtr<CIDERefactorUnit>	mapcUnits;  //The files parsed for the move being found.
+	CIDERefactorUnits	mcUnits;  //The files parsed for the move being found.
 
 public:
 	void	Init(CIDEContent* pcContent);

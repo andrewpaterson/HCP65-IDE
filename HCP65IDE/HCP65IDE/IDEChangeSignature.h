@@ -171,7 +171,6 @@ struct SIDESignature
 };
 
 
-typedef CArrayTemplatePtr<CIDERefactorUnit>	CArrayIDESignatureUnits;
 
 
 //IntelliJ's Change Signature (Ctrl+F6; Refactorings.txt, 2): a function's parameters kept, removed, added, put in
@@ -202,7 +201,7 @@ CONSTRUCTABLE(CIDEChangeSignature);
 DESTRUCTABLE(CIDEChangeSignature);
 protected:
 	Ptr<CIDEChangeSignatureDialog>	mpSignatureDialog;  //While it is shown.
-	CArrayIDESignatureUnits	mapcUnits;  //The files parsed for the signature being found.
+	CIDERefactorUnits	mcUnits;  //The files parsed for the signature being found.
 	const char*				mszExtraFile;  //Edits made with the next change, as one edit with it (SetExtraEdits): each of
 	CArrayInt*				mpaiExtraStarts;  //these ranges of the file's text becomes mszExtraText.  Not held.
 	CArrayInt*				mpaiExtraEnds;
@@ -242,8 +241,6 @@ public:
 	void				FindLabels(SIDESignature* psSignature, ECPPTarget eTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions = false);
 	size				ChangeLabels(SIDESignature* psSignature, CArrayChars* paszOld, CArrayChars* paszNew, CArrayChars* paszOtherOld, CArrayChars* paszOtherNew);
 protected:
-	CIDERefactorUnit*	GetUnit(const char* szFileName);
-	void				KillUnits(void);
 	bool				AddSite(SIDESignature* psSignature, SIDELocation* psLocation, const char* szKey, const char** pszWhyNot);
 	bool				AddCall(SIDESignature* psSignature, SIDELocation* psLocation);
 	void				AddConstructions(SIDESignature* psSignature);

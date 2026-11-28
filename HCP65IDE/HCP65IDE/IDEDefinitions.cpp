@@ -97,7 +97,7 @@ void CIDEDefinitions::Init(CIDEContent* pcContent)
 {
 	PreInit();
 	mpcContent = pcContent;
-	mapcUnits.Init();
+	mcUnits.Init(pcContent);
 	PostInit();
 }
 
@@ -109,7 +109,7 @@ void CIDEDefinitions::Init(CIDEContent* pcContent)
 void CIDEDefinitions::Class(void)
 {
 	CIDEFeature::Class();
-	U_Unknown(CArrayTemplatePtr<CIDERefactorUnit>, mapcUnits);
+	U_Unknown(CIDERefactorUnits, mcUnits);
 }
 
 
@@ -119,8 +119,7 @@ void CIDEDefinitions::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDefinitions::Free(void)
 {
-	KillUnits();
-	mapcUnits.Kill();
+	mcUnits.Kill();
 }
 
 
@@ -208,49 +207,6 @@ void CIDEDefinitions::MoveDefinitionInCommand(void) { MoveDefinitionIn(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file parsed (its unit, for a header), once for the function being
-// looked at.  NULL if it can't be.
-//
-//////////////////////////////////////////////////////////////////////////
-CIDERefactorUnit* CIDEDefinitions::GetUnit(const char* szFileName)
-{
-	CIDERefactorUnit*	pcUnit;
-	size				i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		pcUnit = mapcUnits.GetPtr(i);
-		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
-		{
-			return pcUnit->IsParsed() ? pcUnit : NULL;
-		}
-	}
-	pcUnit = NewMalloc<CIDERefactorUnit>();
-	pcUnit->Init();
-	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDefinitions::KillUnits(void)
-{
-	size	i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		mapcUnits.GetPtr(i)->Kill();
-		free(mapcUnits.GetPtr(i));
-	}
-	mapcUnits.ReInit();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The function named at the caret, from its declaration, its definition
 // or a use of it: its declaration and its definition as they are
 // written.  False, with why, if there is no function there or one of
@@ -311,7 +267,7 @@ bool CIDEDefinitions::FindFunction(SIDEFunction* psDest, CChars* pszWhyNot)
 			szWhyNot = "it is declared in a file that isn't in the solution";
 			break;
 		}
-		pcUnit = GetUnit(psLocation->szFileName.Text());
+		pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 		if (!pcUnit)
 		{
 			szWhyNot = "a file it is declared in couldn't be parsed";
@@ -376,7 +332,7 @@ bool CIDEDefinitions::FindUndeclaredFunction(SIDEFunction* psDest)
 	bool							bRead;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	pcUnit = GetUnit(pTab->GetFileName());
+	pcUnit = mcUnits.Get(pTab->GetFileName());
 	if (!pcUnit)
 	{
 		return false;
@@ -784,7 +740,7 @@ bool CIDEDefinitions::FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdit
 	{
 		psDefined = asDefined.Get(uiSibling);
 		pszFileName->Set(psDefined->szFileName);
-		pcUnit = GetUnit(psDefined->szFileName.Text());
+		pcUnit = mcUnits.Get(psDefined->szFileName.Text());
 		szText = pcEdits->GetText(psDefined->szFileName.Text());
 		sSibling.Init();
 		if (!pcUnit || !szText || !mpcContent->GetChangeSignature()->ReadSite(pcUnit, psDefined, "", &sSibling, &szWhyNot))
@@ -1070,7 +1026,7 @@ bool CIDEDefinitions::GenerateDefinition(void)
 			sStale.Kill();
 			szFileName.Kill();
 			cEdits.Kill();
-			KillUnits();
+			mcUnits.Clear();
 			sFunction.Kill();
 			return true;
 		}
@@ -1095,7 +1051,7 @@ bool CIDEDefinitions::GenerateDefinition(void)
 		szFileName.Kill();
 		cEdits.Kill();
 	}
-	KillUnits();
+	mcUnits.Clear();
 	sFunction.Kill();
 	return bResult;
 }
@@ -1195,7 +1151,7 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 				if (psLocation->uiRole == CPPIR_Definition)
 				{
 					szHeader.Set(psLocation->szFileName);
-					pcUnit = GetUnit(psLocation->szFileName.Text());
+					pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 					pcClass = pcUnit ? pcUnit->FindAncestor(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_ClassSpecifier) : NULL;
 				}
 			}
@@ -1246,7 +1202,7 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 			}
 			aszRelated.Kill();
 			szText = szHeader.Empty() ? NULL : cEdits.GetText(szHeader.Text());
-			pcUnit = szText ? GetUnit(szHeader.Text()) : NULL;
+			pcUnit = szText ? mcUnits.Get(szHeader.Text()) : NULL;
 			if (!szText || !pcUnit)
 			{
 				szWhyNot = "the file that defines it has no header in the solution to declare it in";
@@ -1363,7 +1319,7 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 		szHeader.Kill();
 		cEdits.Kill();
 	}
-	KillUnits();
+	mcUnits.Clear();
 	sStale.Kill();
 	sFunction.Kill();
 	return bResult;
@@ -1485,7 +1441,7 @@ bool CIDEDefinitions::FindUndeclaredDefinition(SIDEFunction* psFunction, CIDEFil
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
 		szText = pcEdits->GetText(aszFiles.GetText(i));
-		pcUnit = szText ? GetUnit(aszFiles.GetText(i)) : NULL;
+		pcUnit = szText ? mcUnits.Get(aszFiles.GetText(i)) : NULL;
 		if (!pcUnit)
 		{
 			continue;
@@ -1965,7 +1921,7 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 			}
 			szFileName.Kill();
 			cEdits.Kill();
-			KillUnits();
+			mcUnits.Clear();
 			sFunction.Kill();
 			return bResult;
 		}
@@ -2018,7 +1974,7 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 		szFileName.Kill();
 		cEdits.Kill();
 	}
-	KillUnits();
+	mcUnits.Clear();
 	sFunction.Kill();
 	return bResult;
 }
@@ -2092,7 +2048,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 			}
 			szName.Kill();
 			cEdits.Kill();
-			KillUnits();
+			mcUnits.Clear();
 			sFunction.Kill();
 			return bResult;
 		}
@@ -2198,7 +2154,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 		}
 		cEdits.Kill();
 	}
-	KillUnits();
+	mcUnits.Clear();
 	sFunction.Kill();
 	return bResult;
 }

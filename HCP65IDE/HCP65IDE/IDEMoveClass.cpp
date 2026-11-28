@@ -163,7 +163,7 @@ void CIDEMoveClass::Init(CIDEContent* pcContent)
 	mpcContent = pcContent;
 	mpsMove = NULL;
 	mpsFunctionMove = NULL;
-	mapcUnits.Init();
+	mcUnits.Init(pcContent);
 	PostInit();
 }
 
@@ -182,7 +182,7 @@ void CIDEMoveClass::Class(void)
 	M_Pointer(mpError);
 	U_Pointer(mpsMove);
 	U_Pointer(mpsFunctionMove);
-	U_Unknown(CArrayTemplatePtr<CIDERefactorUnit>, mapcUnits);
+	U_Unknown(CIDERefactorUnits, mcUnits);
 	U_Unknown(CArrayChars, maszCreated);
 }
 
@@ -193,8 +193,7 @@ void CIDEMoveClass::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveClass::Free(void)
 {
-	KillUnits();
-	mapcUnits.Kill();
+	mcUnits.Kill();
 }
 
 
@@ -255,47 +254,6 @@ void CIDEMoveClass::QueueMove(void) { mpcContent->GetWindow()->Post(this, &CIDEM
 void CIDEMoveClass::ShowQueuedMove(void) { ShowMove(); }
 void CIDEMoveClass::QueueCopy(void) { mpcContent->GetWindow()->Post(this, &CIDEMoveClass::ShowQueuedCopy); }
 void CIDEMoveClass::ShowQueuedCopy(void) { ShowCopy(); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CIDERefactorUnit* CIDEMoveClass::GetUnit(const char* szFileName)
-{
-	CIDERefactorUnit*	pcUnit;
-	size				i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		pcUnit = mapcUnits.GetPtr(i);
-		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
-		{
-			return pcUnit->IsParsed() ? pcUnit : NULL;
-		}
-	}
-	pcUnit = NewMalloc<CIDERefactorUnit>();
-	pcUnit->Init();
-	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEMoveClass::KillUnits(void)
-{
-	size	i;
-
-	for (i = 0; i < mapcUnits.NumElements(); i++)
-	{
-		mapcUnits.GetPtr(i)->Kill();
-		free(mapcUnits.GetPtr(i));
-	}
-	mapcUnits.ReInit();
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -431,7 +389,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 			{
 				continue;
 			}
-			pcUnit = GetUnit(psLocation->szFileName.Text());
+			pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 			pcClass = pcUnit ? pcUnit->FindAncestor(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_ClassSpecifier) : NULL;
 			pcOuter = pcClass ? pcUnit->FindAncestor(pcClass, CPPS_SimpleDeclaration) : NULL;
 			pcOuter = pcOuter ? pcOuter : pcClass;
@@ -449,7 +407,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 	KillIDELocations(&asLocations);
 	if (!bFound)
 	{
-		KillUnits();
+		mcUnits.Clear();
 		return false;
 	}
 	GetIDEScopedName(psDest->szKey.Text(), &psDest->szName);
@@ -497,7 +455,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 				{
 					continue;
 				}
-				pcUnit = GetUnit(psLocation->szFileName.Text());
+				pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 				bFound = false;
 				if (pcUnit && ((uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate)))
 				{
@@ -603,7 +561,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 			psDest->szWhyNot.Append(" each name the other: their headers would each have to #include the other");
 		}
 	}
-	KillUnits();
+	mcUnits.Clear();
 	return true;
 }
 
@@ -1618,7 +1576,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	szNewSource.Kill();
 	szNewHeader.Kill();
 	cEdits.Kill();
-	KillUnits();
+	mcUnits.Clear();
 	return bResult;
 }
 
@@ -1869,7 +1827,7 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 		{
 			continue;
 		}
-		pcUnit = (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != MAX_SIZE) ? GetUnit(psLocation->szFileName.Text()) : NULL;
+		pcUnit = (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != MAX_SIZE) ? mcUnits.Get(psLocation->szFileName.Text()) : NULL;
 		pcSpecialisation = ((uiKind == CPPSK_VariableTemplate) && pcUnit) ? FindExplicitSpecialisation(pcUnit, psLocation) : NULL;
 		if (pcSpecialisation)
 		{
@@ -1965,7 +1923,7 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 		}
 	}
 	KillIDELocations(&asLocations);
-	KillUnits();
+	mcUnits.Clear();
 	mpcContent->GetMoveNamespace()->KillUnits();
 	return true;
 }
@@ -2212,7 +2170,7 @@ bool CIDEMoveClass::FindPrototypePlace(const char* szHeader, const char* szText,
 	asDeclared.Init();
 	asDefined.Init();
 	mpcContent->GetCodeModel()->FindSiblingFunctions("x", szHeader, &asDeclared, &asDefined);
-	pcUnit = GetUnit(szHeader);
+	pcUnit = mcUnits.Get(szHeader);
 	bFound = false;
 	for (i = asDeclared.NumElements(); pcUnit && !bFound && (i > 0); i--)
 	{
@@ -2542,7 +2500,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	KillIDEFileRanges(&asTaken);
 	KillIDEFileRanges(&asInserts);
 	cEdits.Kill();
-	KillUnits();
+	mcUnits.Clear();
 	mpcContent->GetMoveNamespace()->KillUnits();
 	szWhyNot.Kill();
 	return bResult;

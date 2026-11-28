@@ -136,7 +136,7 @@ protected:
 	Ptr<CLabel>							mpError;
 	SIDEClassMove*						mpsMove;  //The move the dialog is shown for.  Not held.
 	SIDEFunctionMove*					mpsFunctionMove;  //...or this one.
-	CArrayTemplatePtr<CIDERefactorUnit>	mapcUnits;  //The files parsed for the move being found.
+	CIDERefactorUnits	mcUnits;  //The files parsed for the move being found.
 	CArrayChars							maszCreated;  //The files made since BeginCreating, to stage when they are written.
 
 public:
@@ -186,8 +186,6 @@ protected:
 	void				AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget, const char* szOtherTarget, SIDEFunctionMove* psMove, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
 	void				AddInclude(const char* szFileName, const char* szBeside, const char* szIncluded, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
 	void				AddInsert(const char* szFileName, size uiAt, const char* szText, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts);
-	CIDERefactorUnit*	GetUnit(const char* szFileName);
-	void				KillUnits(void);
 	void				AddOutside(SIDEClassMove* psMove, const char* szFileName, SCPPSyntaxRange* psRange);
 	bool				IsMoved(SIDEClassMove* psMove, const char* szFileName, int32 iLine);
 	void				FindUsers(SIDEClassMove* psMove);

@@ -35,7 +35,6 @@ class CIDEContent;
 struct SIDECaretContext;
 
 
-typedef CArrayTemplatePtr<CIDERefactorUnit>	CArrayIDEPointerUnits;
 
 
 //A pointer made a reference, or a reference a pointer (Refactorings.txt, 17), for the parameter or the local
@@ -56,7 +55,7 @@ class CIDEConvertPointer : public CIDEFeature
 CONSTRUCTABLE(CIDEConvertPointer);
 DESTRUCTABLE(CIDEConvertPointer);
 protected:
-	CArrayIDEPointerUnits	mapcUnits;  //The files parsed for one conversion.
+	CIDERefactorUnits	mcUnits;  //The files parsed for one conversion.
 	CArrayChars				maszPendingFiles;  //Arguments that are a name alone, to be given a * or an &: one that is the
 	CArrayInt				maiPendingStarts;  //parameter itself (the function calls itself) is left as it is.
 	CChars					mszProblem;
@@ -78,8 +77,6 @@ public:
 protected:
 	void				ToReferenceQueued(void);
 	void				ToPointerQueued(void);
-	CIDERefactorUnit*	GetUnit(const char* szFileName);
-	void				KillUnits(void);
 	bool				Refuse(const char* szWhyNot, const char* szFileName = NULL, int32 iLine = -1);
 	bool				GetTokenOffsets(CIDERefactorUnit* pcUnit, const char* szText, int32 iFirstToken, int32 iLastToken, size* puiStart, size* puiEnd);
 	bool				RemoveToken(CIDERefactorUnit* pcUnit, const char* szText, int32 iToken, CIDETextEdits* pcEdits);

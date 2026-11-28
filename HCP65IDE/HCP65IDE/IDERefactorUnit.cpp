@@ -1337,3 +1337,69 @@ CCPPSemanticPass* CIDERefactorUnit::GetPass(void) { return &mcPass; }
 //Whether the file's build configuration compiles it with exceptions (CCPPCompileOptions::mbExceptions).
 bool CIDERefactorUnit::IsExceptions(void) const { return mcUnit.mcOptions.mbExceptions; }
 CSourceFile* CIDERefactorUnit::GetFile(void) { return mpcFile; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERefactorUnits::Init(CIDEContent* pcContent)
+{
+	mpcContent = pcContent;
+	mapcUnits.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERefactorUnits::Kill(void)
+{
+	Clear();
+	mapcUnits.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file parsed (not checked), once while the refactoring works.  NULL
+// if it can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+CIDERefactorUnit* CIDERefactorUnits::Get(const char* szFileName)
+{
+	CIDERefactorUnit*	pcUnit;
+	size				i;
+
+	for (i = 0; i < mapcUnits.NumElements(); i++)
+	{
+		pcUnit = mapcUnits.GetPtr(i);
+		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
+		{
+			return pcUnit->IsParsed() ? pcUnit : NULL;
+		}
+	}
+	pcUnit = NewMalloc<CIDERefactorUnit>();
+	pcUnit->Init();
+	mapcUnits.Add(pcUnit);
+	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files parsed are forgotten.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERefactorUnits::Clear(void)
+{
+	size	i;
+
+	for (i = 0; i < mapcUnits.NumElements(); i++)
+	{
+		mapcUnits.GetPtr(i)->Kill();
+		free(mapcUnits.GetPtr(i));
+	}
+	mapcUnits.ReInit();
+}
