@@ -67,9 +67,7 @@ bool IsIDEIdentifier(const char* szName)
 //////////////////////////////////////////////////////////////////////////
 size FindIDENextLine(const char* szText, size uiAt)
 {
-	for (; (szText[uiAt] != '\0') && (szText[uiAt] != '\n'); uiAt++)
-	{
-	}
+	uiAt = FindIDELineEnd(szText, uiAt);
 	return (szText[uiAt] == '\n') ? uiAt + 1 : uiAt;
 }
 
@@ -222,17 +220,11 @@ size FindIDECommentStart(const char* szText, size uiAt)
 	size	uiPrevious;
 	size	i;
 
-	for (uiStart = uiAt; (uiStart > 0) && (szText[uiStart - 1] != '\n'); uiStart--)
-	{
-	}
+	uiStart = FindIDELineStart(szText, uiAt);
 	while (uiStart > 0)
 	{
-		for (uiPrevious = uiStart - 1; (uiPrevious > 0) && (szText[uiPrevious - 1] != '\n'); uiPrevious--)
-		{
-		}
-		for (i = uiPrevious; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-		{
-		}
+		uiPrevious = FindIDELineStart(szText, uiStart - 1);
+		i = SkipIDEBlanks(szText, uiPrevious);
 		if ((szText[i] != '/') || (szText[i + 1] != '/'))
 		{
 			break;
@@ -243,12 +235,120 @@ size FindIDECommentStart(const char* szText, size uiAt)
 }
 
 
-size SkipIDESpacesBack(const char* szText, size ui)
+size SkipIDEWhiteSpaceBack(const char* szText, size ui)
 {
 	while ((ui > 0) && ((szText[ui - 1] == ' ') || (szText[ui - 1] == '\t') || (szText[ui - 1] == '\r') || (szText[ui - 1] == '\n')))
 	{
 		ui--;
 	}
 	return ui;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first place from uiAt that isn't a space or a tab.
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipIDEBlanks(const char* szText, size uiAt)
+{
+	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t'))
+	{
+		uiAt++;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first place from uiAt that isn't a space, a tab or a return.
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipIDEBlanksAndReturns(const char* szText, size uiAt)
+{
+	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r'))
+	{
+		uiAt++;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first place from uiAt that isn't a space, a tab, a return or a new
+// line.
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipIDEWhiteSpace(const char* szText, size uiAt)
+{
+	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'))
+	{
+		uiAt++;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The end of the line uiAt is on: its new line, or the text's end.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindIDELineEnd(const char* szText, size uiAt)
+{
+	while ((szText[uiAt] != '\0') && (szText[uiAt] != '\n'))
+	{
+		uiAt++;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The end of the name (letters, digits and underscores) from uiAt; uiAt
+// if there is none there.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindIDENameEnd(const char* szText, size uiAt)
+{
+	while (IsIDENameChar(szText[uiAt]))
+	{
+		uiAt++;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The start of the spaces and tabs before uiAt; uiAt if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipIDEBlanksBack(const char* szText, size uiAt)
+{
+	while ((uiAt > 0) && ((szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t')))
+	{
+		uiAt--;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The start of the name (letters, digits and underscores) that ends at
+// uiAt; uiAt if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindIDENameStart(const char* szText, size uiAt)
+{
+	while ((uiAt > 0) && IsIDENameChar(szText[uiAt - 1]))
+	{
+		uiAt--;
+	}
+	return uiAt;
 }
 

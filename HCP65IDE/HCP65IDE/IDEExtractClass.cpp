@@ -392,9 +392,7 @@ bool CIDEExtractClass::NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* p
 	}
 	//Its template<...>: what ends just before the class.
 	uiClass = FindIDETextOffset(szText, psMove->sClass.sRange.iLine, psMove->sClass.sRange.iColumn);
-	for (uiEnd = uiClass; (uiEnd > 0) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t') || (szText[uiEnd - 1] == '\r') || (szText[uiEnd - 1] == '\n')); uiEnd--)
-	{
-	}
+	uiEnd = SkipIDEWhiteSpaceBack(szText, uiClass);
 	if ((uiEnd == 0) || (szText[uiEnd - 1] != '>'))
 	{
 		return false;
@@ -422,9 +420,7 @@ bool CIDEExtractClass::NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* p
 			szPiece.SetLength(szPiece.Find('='));
 		}
 		szPiece.StripWhitespace();
-		for (j = szPiece.Length(); (j > 0) && IsIDENameChar(szPiece.Text()[j - 1]); j--)
-		{
-		}
+		j = FindIDENameStart(szPiece.Text(), szPiece.Length());
 		aszNames.Add(&szPiece.Text()[j]);
 		pszArguments->Append((i > 0) ? ", " : "");
 		pszArguments->Append(&szPiece.Text()[j]);
@@ -548,9 +544,7 @@ void CIDEExtractClass::AddInitCalls(SIDEMembersMove* psMove, const char* szField
 						if (!szStatement.StartsWith("PreInit(") && !szStatement.Contains("::Init("))
 						{
 							uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-							for (uiIndent = uiAt; (szText[uiIndent] == ' ') || (szText[uiIndent] == '\t'); uiIndent++)
-							{
-							}
+							uiIndent = SkipIDEBlanks(szText, uiAt);
 							szLine.Init();
 							szLine.AppendSubString(szText, uiAt, uiIndent);
 							szLine.Append(szField)->Append(".Init();\n");
@@ -563,9 +557,7 @@ void CIDEExtractClass::AddInitCalls(SIDEMembersMove* psMove, const char* szField
 					if (pcBody && !bPlaced && cUnit.GetTokensRange(pcBody->miLastToken, pcBody->miLastToken, &sRange))
 					{
 						uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-						for (uiIndent = uiAt; (szText[uiIndent] == ' ') || (szText[uiIndent] == '\t'); uiIndent++)
-						{
-						}
+						uiIndent = SkipIDEBlanks(szText, uiAt);
 						szLine.Init();
 						szLine.AppendSubString(szText, uiAt, uiIndent);
 						szLine.Append('\t')->Append(szField)->Append(".Init();\n");
@@ -860,9 +852,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 		{
 			bBases = bBases || ((szText[i] == ':') && (szText[i + 1] != ':') && (szText[i - 1] != ':'));
 		}
-		for (uiAt = uiBrace; (uiAt > 0) && ((szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t') || (szText[uiAt - 1] == '\r') || (szText[uiAt - 1] == '\n')); uiAt--)
-		{
-		}
+		uiAt = SkipIDEWhiteSpaceBack(szText, uiBrace);
 		szLine.Init(bBases ? ", public " : " : public ");
 		szLine.Append(szUsed);
 		cFiles.GetEdits(psMove->sClass.szFileName.Text())->Insert(uiAt, szLine.Text());

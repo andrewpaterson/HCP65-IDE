@@ -851,9 +851,7 @@ void CIDEIntroduceVariable::FindDeclarations(CIDERefactorUnit* pcUnit, CCPPSynta
 	psDest->uiDeclaration = 0;
 	if (pcUnit->GetTokensRange(pcBody->miFirstToken, pcBody->miFirstToken, &sRange))
 	{
-		for (uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn); (szText[uiEnd] != '\0') && (szText[uiEnd] != '\n'); uiEnd++)
-		{
-		}
+		uiEnd = FindIDELineEnd(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn));
 		psDest->uiDeclaration = (szText[uiEnd] == '\n') ? uiEnd + 1 : uiEnd;
 	}
 
@@ -879,9 +877,7 @@ void CIDEIntroduceVariable::FindDeclarations(CIDERefactorUnit* pcUnit, CCPPSynta
 			break;
 		}
 		psDest->bDeclarations = true;
-		for (uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn); (szText[uiEnd] != '\0') && (szText[uiEnd] != '\n'); uiEnd++)
-		{
-		}
+		uiEnd = FindIDELineEnd(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn));
 		psDest->uiDeclaration = (szText[uiEnd] == '\n') ? uiEnd + 1 : uiEnd;
 
 		//The first name it declares, if it starts its line's declaration: "CChars*		psz;" is lined up at psz.
@@ -1465,9 +1461,7 @@ bool CIDEIntroduceVariable::FindDefinePlace(const char* szText, size* puiAt)
 	uiFirstCode = 0;
 	for (uiLine = 0; szText[uiLine] != '\0'; uiLine = uiNext)
 	{
-		for (uiNext = uiLine; (szText[uiNext] != '\0') && (szText[uiNext] != '\n'); uiNext++)
-		{
-		}
+		uiNext = FindIDELineEnd(szText, uiLine);
 		uiNext = (szText[uiNext] == '\n') ? uiNext + 1 : uiNext;
 		for (i = uiLine; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || ((uiLine == 0) && ((uint8)szText[i] >= 0xef)); i++)
 		{
@@ -1488,9 +1482,7 @@ bool CIDEIntroduceVariable::FindDefinePlace(const char* szText, size* puiAt)
 		}
 		else if (szText[i] == '#')
 		{
-			for (i++; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-			{
-			}
+			i = SkipIDEBlanks(szText, i + 1);
 			if ((strncmp(&szText[i], "include", 7) == 0) || (strncmp(&szText[i], "define", 6) == 0))
 			{
 				*puiAt = uiNext;
@@ -1526,15 +1518,11 @@ static void WidenIDEToBrackets(const char* szText, size* puiStart, size* puiEnd)
 	{
 		return;
 	}
-	for (uiBefore = *puiStart - 1; (uiBefore > 0) && ((szText[uiBefore - 1] == ' ') || (szText[uiBefore - 1] == '\t')); uiBefore--)
-	{
-	}
+	uiBefore = SkipIDEBlanksBack(szText, *puiStart - 1);
 	if ((uiBefore > 0) && IsIDENameChar(szText[uiBefore - 1]))
 	{
 		//Only after return: a name before the brackets makes them a call's, or an if's or a while's.
-		for (uiWord = uiBefore; (uiWord > 0) && IsIDENameChar(szText[uiWord - 1]); uiWord--)
-		{
-		}
+		uiWord = FindIDENameStart(szText, uiBefore);
 		if ((uiBefore - uiWord != 6) || (strncmp(&szText[uiWord], "return", 6) != 0) || (uiBefore == *puiStart - 1))
 		{
 			return;
@@ -1714,9 +1702,7 @@ bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction,
 			if (bAfter)
 			{
 				//After an #include: two blank lines between them.
-				for (i = uiAt - 1; (i > 0) && (szText[i - 1] != '\n'); i--)
-				{
-				}
+				i = FindIDELineStart(szText, uiAt - 1);
 				for (; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '#'); i++)
 				{
 				}
@@ -2526,9 +2512,7 @@ size CIDEIntroduceVariable::AddInitAssignments(const char* szClassKey, const cha
 					if (pcBody && (bBeforeLast || cUnit.GetTokensRange(pcBody->miLastToken, pcBody->miLastToken, &sRange)))
 					{
 						uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-						for (uiIndent = uiAt; (szText[uiIndent] == ' ') || (szText[uiIndent] == '\t'); uiIndent++)
-						{
-						}
+						uiIndent = SkipIDEBlanks(szText, uiAt);
 						szLine.Init();
 						szLine.AppendSubString(szText, uiAt, uiIndent);
 						szLine.Append(bBeforeLast ? "" : "\t")->Append(szStatement)->Append('\n');

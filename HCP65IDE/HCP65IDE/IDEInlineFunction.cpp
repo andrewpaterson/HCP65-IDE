@@ -715,9 +715,7 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 					{
 						continue;
 					}
-					for (uiBefore = uiAt; (uiBefore > 0) && ((szText[uiBefore - 1] == ' ') || (szText[uiBefore - 1] == '\t')); uiBefore--)
-					{
-					}
+					uiBefore = SkipIDEBlanksBack(szText, uiAt);
 					if ((uiBefore > 0) && ((szText[uiBefore - 1] == '.') || (szText[uiBefore - 1] == '~') || ((uiBefore > 1) && (szText[uiBefore - 1] == '>') && (szText[uiBefore - 2] == '-')) ||
 						((uiBefore > 1) && (szText[uiBefore - 1] == ':') && (szText[uiBefore - 2] == ':'))))
 					{
@@ -767,9 +765,7 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 				szScope.SetLength(szScope.Find('='));
 			}
 			szScope.StripWhitespace();
-			for (j = szScope.Length(); (j > 0) && IsIDENameChar(szScope.Text()[j - 1]); j--)
-			{
-			}
+			j = FindIDENameStart(szScope.Text(), szScope.Length());
 			psDest->aszTemplateParameters.Add(&szScope.Text()[j]);
 			szScope.Kill();
 		}
@@ -1011,9 +1007,7 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 				psInline->uiDeclarations = FindIDETextOffset(szFile, sRange.iEndLine, sRange.iEndColumn);
 				psInline->bDeclarations = true;
 			}
-			for (uiAt = psInline->uiDeclarations; (szFile[uiAt] != '\0') && (szFile[uiAt] != '\n'); uiAt++)
-			{
-			}
+			uiAt = FindIDELineEnd(szFile, psInline->uiDeclarations);
 			psInline->uiDeclarations = (szFile[uiAt] == '\n') ? uiAt + 1 : uiAt;
 		}
 		for (iToken = pcFunction->miFirstToken; iToken <= pcFunction->miLastToken; iToken++)

@@ -781,9 +781,7 @@ void ReadIDEComment(const char* szText, size uiLength, size uiName, CChars* pszD
 	{
 		return;
 	}
-	for (uiLineStart = uiName; (uiLineStart > 0) && (szText[uiLineStart - 1] != '\n'); uiLineStart--)
-	{
-	}
+	uiLineStart = FindIDELineStart(szText, uiName);
 	uiStart = FindIDECommentStart(szText, uiName);
 	uiEnd = uiLineStart;
 	if (uiStart == uiLineStart)

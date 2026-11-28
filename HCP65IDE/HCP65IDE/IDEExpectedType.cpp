@@ -242,9 +242,7 @@ bool CIDEExpectedTypes::FindAssigned(const char* szText, size uiOperator)
 	size					uiEnd;
 	bool					bResult;
 
-	for (uiEnd = uiOperator; (uiEnd > 0) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t')); uiEnd--)
-	{
-	}
+	uiEnd = SkipIDEBlanksBack(szText, uiOperator);
 	if (!FindIDEChainStart(szText, uiEnd, &uiChain))
 	{
 		return false;
@@ -314,9 +312,7 @@ bool CIDEExpectedTypes::FindSwitched(const char* szText, size uiCase)
 	{
 		return false;
 	}
-	for (uiOpen = uiSwitch; (szText[uiOpen] == ' ') || (szText[uiOpen] == '\t'); uiOpen++)
-	{
-	}
+	uiOpen = SkipIDEBlanks(szText, uiSwitch);
 	if (szText[uiOpen] != '(')
 	{
 		return false;
@@ -373,9 +369,7 @@ bool CIDEExpectedTypes::Find(const char* szText, size uiLength, size uiExpressio
 	{
 		return false;
 	}
-	for (uiBefore = uiExpression; (uiBefore > 0) && ((szText[uiBefore - 1] == ' ') || (szText[uiBefore - 1] == '\t') || (szText[uiBefore - 1] == '\r') || (szText[uiBefore - 1] == '\n')); uiBefore--)
-	{
-	}
+	uiBefore = SkipIDEWhiteSpaceBack(szText, uiExpression);
 	if (uiBefore == 0)
 	{
 		return false;

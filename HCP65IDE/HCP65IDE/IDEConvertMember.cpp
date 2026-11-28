@@ -972,9 +972,7 @@ bool CIDEConvertMember::ToFunction(SIDESignature* psSignature, CIDEFileEdits* pc
 				if (pcNode && cClassUnit.GetRange(pcNode, &sClass))
 				{
 					uiEnd = Offset(szText, sClass.iEndLine, sClass.iEndColumn);
-					for (; (szText[uiEnd] != '\0') && (szText[uiEnd] != '\n'); uiEnd++)
-					{
-					}
+					uiEnd = FindIDELineEnd(szText, uiEnd);
 					//At the class's indent (a tab in, in a namespace's block).
 					uiStart = Offset(szText, sClass.iLine, 0);
 					szIndent.Init();

@@ -33,7 +33,14 @@ size	FindIDETextPosition(const char* szText, size uiLength, int32 iLine, int32 i
 void	FindIDELineColumn(const char* szText, size uiAt, int32* piLine, int32* piColumn);
 bool	FindIDEWordAt(const char* szText, size uiPosition, size* puiStart, size* puiEnd);
 size	FindIDECommentStart(const char* szText, size uiAt);
-size	SkipIDESpacesBack(const char* szText, size ui);
+size	SkipIDEWhiteSpaceBack(const char* szText, size ui);
+size	SkipIDEBlanks(const char* szText, size uiAt);
+size	SkipIDEBlanksAndReturns(const char* szText, size uiAt);
+size	SkipIDEWhiteSpace(const char* szText, size uiAt);
+size	FindIDELineEnd(const char* szText, size uiAt);
+size	FindIDENameEnd(const char* szText, size uiAt);
+size	SkipIDEBlanksBack(const char* szText, size uiAt);
+size	FindIDENameStart(const char* szText, size uiAt);
 
 
 #endif // __IDE_TEXT_H__

@@ -294,12 +294,8 @@ bool CIDEConvertMacro::FindWordAtCaret(CChars* pszWord, size* puiStart)
 	{
 		return false;
 	}
-	for (; (uiStart > 0) && IsIDENameChar(szText[uiStart - 1]); uiStart--)
-	{
-	}
-	for (uiEnd = uiStart; IsIDENameChar(szText[uiEnd]); uiEnd++)
-	{
-	}
+	uiStart = FindIDENameStart(szText, uiStart);
+	uiEnd = FindIDENameEnd(szText, uiStart);
 	pszWord->Clear();
 	pszWord->AppendSubString(szText, uiStart, uiEnd);
 	*puiStart = uiStart;
@@ -339,9 +335,7 @@ static size FindIDELogicalLine(const char* szText, size uiAt)
 	size	uiLine;
 	size	uiBefore;
 
-	for (uiLine = uiAt; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
-	{
-	}
+	uiLine = FindIDELineStart(szText, uiAt);
 	while (uiLine >= 2)
 	{
 		uiBefore = uiLine - 1;
@@ -353,9 +347,7 @@ static size FindIDELogicalLine(const char* szText, size uiAt)
 		{
 			break;
 		}
-		for (uiLine = uiBefore - 1; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
-		{
-		}
+		uiLine = FindIDELineStart(szText, uiBefore - 1);
 	}
 	return uiLine;
 }
@@ -372,16 +364,12 @@ static size FindIDEMacroDirective(const char* szText, size uiLine, size* puiName
 	size	p;
 	size	uiLength;
 
-	for (p = uiLine; (szText[p] == ' ') || (szText[p] == '\t'); p++)
-	{
-	}
+	p = SkipIDEBlanks(szText, uiLine);
 	if (szText[p] != '#')
 	{
 		return 0;
 	}
-	for (p++; (szText[p] == ' ') || (szText[p] == '\t'); p++)
-	{
-	}
+	p = SkipIDEBlanks(szText, p + 1);
 	*puiName = p;
 	for (uiLength = 0; (szText[p + uiLength] >= 'a') && (szText[p + uiLength] <= 'z'); uiLength++)
 	{
@@ -428,9 +416,7 @@ void CIDEConvertMacro::ReadDefine(const char* szText, size uiLine, size uiName, 
 	size	uiNext;
 
 	psDest->uiStart = uiLine;
-	for (p = uiName; IsIDENameChar(szText[p]); p++)
-	{
-	}
+	p = FindIDENameEnd(szText, uiName);
 	psDest->szName.Clear();
 	psDest->szName.AppendSubString(szText, uiName, p);
 	psDest->bFunction = (szText[p] == '(');
@@ -493,9 +479,7 @@ void CIDEConvertMacro::ReadDefine(const char* szText, size uiLine, size uiName, 
 		{
 			//The next line is this one's: one space for the line's end and what it starts with.
 			p += (szText[p + 1] == '\n') ? 2 : 3;
-			for (; (szText[p] == ' ') || (szText[p] == '\t'); p++)
-			{
-			}
+			p = SkipIDEBlanks(szText, p);
 			szBody.StripWhitespace();
 			szBody.Append(' ');
 		}
@@ -743,9 +727,7 @@ bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 					}
 
 					//Back over the gap to "define", over the gap to '#', and over the gap to the line's start.
-					for (p = uiAt; (p > 0) && ((szText[p - 1] == ' ') || (szText[p - 1] == '\t')); p--)
-					{
-					}
+					p = SkipIDEBlanksBack(szText, uiAt);
 					if ((p == uiAt) || (p < 6) || (strncmp(&szText[p - 6], "define", 6) != 0))
 					{
 						continue;
@@ -757,9 +739,7 @@ bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 					{
 						continue;
 					}
-					for (p--; (p > 0) && ((szText[p - 1] == ' ') || (szText[p - 1] == '\t')); p--)
-					{
-					}
+					p = SkipIDEBlanksBack(szText, p - 1);
 					if ((p > 0) && (szText[p - 1] != '\n'))
 					{
 						continue;
@@ -1122,12 +1102,8 @@ void CIDEConvertMacro::FindConstantConversion(SIDEMacro* psMacro)
 		cFile.Init();
 		if (pcTexts->GetFileText(psUse->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
-			for (uiBefore = psUse->uiStart; (uiBefore > 0) && ((szText[uiBefore - 1] == ' ') || (szText[uiBefore - 1] == '\t') || (szText[uiBefore - 1] == '\r') || (szText[uiBefore - 1] == '\n')); uiBefore--)
-			{
-			}
-			for (uiAfter = psUse->uiEnd; (szText[uiAfter] == ' ') || (szText[uiAfter] == '\t') || (szText[uiAfter] == '\r') || (szText[uiAfter] == '\n'); uiAfter++)
-			{
-			}
+			uiBefore = SkipIDEWhiteSpaceBack(szText, psUse->uiStart);
+			uiAfter = SkipIDEWhiteSpace(szText, psUse->uiEnd);
 			if (((uiBefore > 0) && (szText[uiBefore - 1] == '"')) || (szText[uiAfter] == '"'))
 			{
 				Refuse(psMacro, "a use joins it to another string", psUse);
@@ -1223,9 +1199,7 @@ static bool NextIDEBodyToken(const char* szBody, size* puiAt, CChars* pszToken)
 	size				uiEnd;
 	size				i;
 
-	for (p = *puiAt; (szBody[p] == ' ') || (szBody[p] == '\t'); p++)
-	{
-	}
+	p = SkipIDEBlanks(szBody, *puiAt);
 	pszToken->Clear();
 	if (szBody[p] == '\0')
 	{
@@ -1244,9 +1218,7 @@ static bool NextIDEBodyToken(const char* szBody, size* puiAt, CChars* pszToken)
 		}
 		if (!((szBody[p] >= '0') && (szBody[p] <= '9')))
 		{
-			for (uiEnd = p + 1; IsIDENameChar(szBody[uiEnd]); uiEnd++)
-			{
-			}
+			uiEnd = FindIDENameEnd(szBody, p + 1);
 		}
 	}
 	else
@@ -1695,9 +1667,7 @@ void CIDEConvertMacro::FindRun(SIDEMacro* psMacro)
 		uiFirst = psMacro->uiStart;
 		while (uiFirst > 0)
 		{
-			for (uiLine = uiFirst - 1; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
-			{
-			}
+			uiLine = FindIDELineStart(szText, uiFirst - 1);
 			uiDirective = FindIDEMacroDirective(szText, uiLine, &uiName, &uiAfter);
 			bConstant = (uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0);
 			if (bConstant)
@@ -1985,25 +1955,19 @@ void CIDEConvertMacro::AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArgu
 			{
 				pszDest->RemoveLastCharacter();
 			}
-			for (uiNext = p + 2; (szBody[uiNext] == ' ') || (szBody[uiNext] == '\t'); uiNext++)
-			{
-			}
+			uiNext = SkipIDEBlanks(szBody, p + 2);
 			bJoin = true;
 			continue;
 		}
 		else if (psMacro->bFunction && (szBody[p] == '#'))
 		{
-			for (; (szBody[uiNext] == ' ') || (szBody[uiNext] == '\t'); uiNext++)
-			{
-			}
+			uiNext = SkipIDEBlanks(szBody, uiNext);
 			bString = true;
 			continue;
 		}
 		else if (IsIDENameChar(szBody[p]) && !((szBody[p] >= '0') && (szBody[p] <= '9')))
 		{
-			for (; IsIDENameChar(szBody[uiNext]); uiNext++)
-			{
-			}
+			uiNext = FindIDENameEnd(szBody, uiNext);
 			szWord.Init();
 			szWord.AppendSubString(szBody, p, uiNext);
 			uiParameter = psMacro->bFunction ? psMacro->aszParameters.GetIndex(szWord.Text()) : ARRAY_ELEMENT_NOT_FOUND;
@@ -2092,9 +2056,7 @@ void CIDEConvertMacro::AppendExpanded(SIDEMacro* psMacro, const char* szText, CC
 			pszDest->Append(szText[p]);
 			continue;
 		}
-		for (; IsIDENameChar(szText[uiNext]); uiNext++)
-		{
-		}
+		uiNext = FindIDENameEnd(szText, uiNext);
 		if ((uiNext - p != uiNameLength) || (strncmp(&szText[p], psMacro->szName.Text(), uiNameLength) != 0))
 		{
 			pszDest->AppendSubString(szText, p, uiNext);
@@ -2103,9 +2065,7 @@ void CIDEConvertMacro::AppendExpanded(SIDEMacro* psMacro, const char* szText, CC
 		aszArguments.Init();
 		if (psMacro->bFunction)
 		{
-			for (q = uiNext; (szText[q] == ' ') || (szText[q] == '\t') || (szText[q] == '\r') || (szText[q] == '\n'); q++)
-			{
-			}
+			q = SkipIDEWhiteSpace(szText, uiNext);
 			if (szText[q] != '(')
 			{
 				pszDest->AppendSubString(szText, p, uiNext);

@@ -91,9 +91,7 @@ static void ExtendIDEDeletionAtEnd(const char* szText, size* puiStart, size uiEn
 	size	i;
 	bool	bBlank;
 
-	for (i = uiEnd; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || (szText[i] == '\n'); i++)
-	{
-	}
+	i = SkipIDEWhiteSpace(szText, uiEnd);
 	if (szText[i] != '\0')
 	{
 		return;
@@ -101,9 +99,7 @@ static void ExtendIDEDeletionAtEnd(const char* szText, size* puiStart, size uiEn
 	uiStart = *puiStart;
 	while (uiStart > 0)
 	{
-		for (uiPrevious = uiStart - 1; (uiPrevious > 0) && (szText[uiPrevious - 1] != '\n'); uiPrevious--)
-		{
-		}
+		uiPrevious = FindIDELineStart(szText, uiStart - 1);
 		bBlank = true;
 		for (i = uiPrevious; i < uiStart; i++)
 		{
@@ -130,16 +126,12 @@ static bool IsIDEIncludeLine(const char* szText, size uiLine, size* puiName, siz
 	size	i;
 	char	cClose;
 
-	for (i = uiLine; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-	{
-	}
+	i = SkipIDEBlanks(szText, uiLine);
 	if (szText[i] != '#')
 	{
 		return false;
 	}
-	for (i++; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-	{
-	}
+	i = SkipIDEBlanks(szText, i + 1);
 	if (strncmp(&szText[i], "include", 7) != 0)
 	{
 		return false;
@@ -954,9 +946,7 @@ bool CIDEMoveClass::FindIncludePlace(const char* szText, const char* szIncluded,
 		return false;
 	}
 	uiOpening = FindOpeningEnd(szText);
-	for (uiLine = uiOpening; (szText[uiLine] == ' ') || (szText[uiLine] == '\t') || (szText[uiLine] == '\r') || (szText[uiLine] == '\n'); uiLine++)
-	{
-	}
+	uiLine = SkipIDEWhiteSpace(szText, uiOpening);
 	if (strncmp(&szText[uiLine], "#ifndef", 7) == 0)
 	{
 		uiNext = FindIDENextLine(szText, uiLine);
@@ -1287,9 +1277,7 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 				uiAt += uiOldLength;
 				continue;
 			}
-			for (uiLineStart = uiAt; (uiLineStart > 0) && (szText.Text()[uiLineStart - 1] != '\n'); uiLineStart--)
-			{
-			}
+			uiLineStart = FindIDELineStart(szText.Text(), uiAt);
 			uiNext = FindIDENextLine(szText.Text(), uiAt);
 			if (!szNewName)
 			{
@@ -2279,9 +2267,7 @@ size CIDEMoveClass::FindEndPlace(const char* szText)
 	}
 	while (uiAt > 0)
 	{
-		for (uiPrevious = uiAt - 1; (uiPrevious > 0) && (szText[uiPrevious - 1] != '\n'); uiPrevious--)
-		{
-		}
+		uiPrevious = FindIDELineStart(szText, uiAt - 1);
 		bBlank = true;
 		for (i = uiPrevious; i < uiAt; i++)
 		{
@@ -2342,9 +2328,7 @@ static void TrimIDEBlockEdges(const char* szText, size* puiStart, size* puiEnd)
 	uiLine = *puiStart;
 	while ((uiLine > 0) && IsIDEBlankLineBefore(szText, uiLine))
 	{
-		for (uiLine--; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
-		{
-		}
+		uiLine = FindIDELineStart(szText, uiLine - 1);
 	}
 	if (uiLine > 0)
 	{
@@ -2356,9 +2340,7 @@ static void TrimIDEBlockEdges(const char* szText, size* puiStart, size* puiEnd)
 			*puiStart = uiLine;
 			while (szText[*puiEnd] != '\0')
 			{
-				for (uiAt = *puiEnd; (szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r'); uiAt++)
-				{
-				}
+				uiAt = SkipIDEBlanksAndReturns(szText, *puiEnd);
 				if (szText[uiAt] != '\n')
 				{
 					break;
@@ -2370,9 +2352,7 @@ static void TrimIDEBlockEdges(const char* szText, size* puiStart, size* puiEnd)
 	}
 
 	//The first line after it that isn't blank: a closing brace's?
-	for (uiAt = *puiEnd; (szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'); uiAt++)
-	{
-	}
+	uiAt = SkipIDEWhiteSpace(szText, *puiEnd);
 	if (szText[uiAt] == '}')
 	{
 		while ((*puiStart > 0) && IsIDEBlankLineBefore(szText, *puiStart))
@@ -2383,9 +2363,7 @@ static void TrimIDEBlockEdges(const char* szText, size* puiStart, size* puiEnd)
 		}
 		for (uiAt = *puiEnd; szText[uiAt] != '\0'; )
 		{
-			for (uiLine = uiAt; (szText[uiLine] == ' ') || (szText[uiLine] == '\t') || (szText[uiLine] == '\r'); uiLine++)
-			{
-			}
+			uiLine = SkipIDEBlanksAndReturns(szText, uiAt);
 			if (szText[uiLine] != '\n')
 			{
 				break;
@@ -2606,9 +2584,7 @@ void CIDEMoveClass::AppendNamespacedBlock(const char* szNamespace, const char* s
 
 	szMoved.Init();
 	AppendBlock(szText, psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &szMoved);
-	for (uiLine = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn); (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
-	{
-	}
+	uiLine = FindIDELineStart(szText, FindIDETextOffset(szText, psRange->iLine, psRange->iColumn));
 	for (uiStrip = 0; (szText[uiLine + uiStrip] == '\t') || (szText[uiLine + uiStrip] == ' '); uiStrip++)
 	{
 	}

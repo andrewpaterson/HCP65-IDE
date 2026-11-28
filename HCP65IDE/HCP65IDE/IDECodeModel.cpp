@@ -2847,16 +2847,12 @@ static size FindIDEDirective(const char* szText, size uiLineStart, size* puiName
 	size	p;
 	size	uiLength;
 
-	for (p = uiLineStart; (szText[p] == ' ') || (szText[p] == '\t'); p++)
-	{
-	}
+	p = SkipIDEBlanks(szText, uiLineStart);
 	if (szText[p] != '#')
 	{
 		return 0;
 	}
-	for (p++; (szText[p] == ' ') || (szText[p] == '\t'); p++)
-	{
-	}
+	p = SkipIDEBlanks(szText, p + 1);
 	*puiName = p;
 	for (uiLength = 0; (szText[p + uiLength] >= 'a') && (szText[p + uiLength] <= 'z'); uiLength++)
 	{

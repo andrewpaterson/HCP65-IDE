@@ -115,9 +115,7 @@ bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 	{
 		//From its name to its body's "{": what it starts as is by the word before its name.
 		uiName = FindIDETextPosition(szText, uiLength, psDefinition->iLine, psDefinition->iColumn);
-		for (i = uiName; (i > 0) && ((szText[i - 1] == ' ') || (szText[i - 1] == '\t')); i--)
-		{
-		}
+		i = SkipIDEBlanksBack(szText, uiName);
 		psChange = masChanges.Add();
 		psChange->eAccess = IsIDEWordBefore(szText, i, "class") ? IA_Private : IA_Public;
 		for (i = uiName; (i < uiLength) && (szText[i] != '{') && (szText[i] != ';'); i++)

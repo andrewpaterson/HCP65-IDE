@@ -361,9 +361,7 @@ size CIDEMoveNamespace::FindIndent(const char* szText, size uiLine)
 {
 	size	i;
 
-	for (i = uiLine; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-	{
-	}
+	i = SkipIDEBlanks(szText, uiLine);
 	return i - uiLine;
 }
 
@@ -2150,9 +2148,7 @@ void CIDEMoveNamespace::AppendReindented(const char* szText, size uiStrip, size 
 
 	for (uiLine = 0; szText[uiLine] != '\0'; uiLine = uiEnd)
 	{
-		for (uiEnd = uiLine; (szText[uiEnd] != '\0') && (szText[uiEnd] != '\n'); uiEnd++)
-		{
-		}
+		uiEnd = FindIDELineEnd(szText, uiLine);
 		if (szText[uiEnd] == '\n')
 		{
 			uiEnd++;

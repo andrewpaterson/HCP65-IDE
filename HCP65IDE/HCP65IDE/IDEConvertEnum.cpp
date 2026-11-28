@@ -221,9 +221,7 @@ bool CIDEConvertEnum::FindEnumKeyword(const char* szText, size uiName, size* pui
 {
 	size	i;
 
-	for (i = uiName; (i > 0) && ((szText[i - 1] == ' ') || (szText[i - 1] == '\t') || (szText[i - 1] == '\r') || (szText[i - 1] == '\n')); i--)
-	{
-	}
+	i = SkipIDEWhiteSpaceBack(szText, uiName);
 	if ((i < 4) || (i == uiName) || (strncmp(&szText[i - 4], "enum", 4) != 0) || ((i > 4) && IsIDENameChar(szText[i - 5])))
 	{
 		return false;
@@ -243,9 +241,7 @@ bool CIDEConvertEnum::IsQualified(const char* szText, size uiName, const char* s
 	size	i;
 	size	uiEnd;
 
-	for (i = uiName; (i > 0) && ((szText[i - 1] == ' ') || (szText[i - 1] == '\t')); i--)
-	{
-	}
+	i = SkipIDEBlanksBack(szText, uiName);
 	if ((i < 2) || (szText[i - 1] != ':') || (szText[i - 2] != ':'))
 	{
 		return false;
@@ -254,9 +250,7 @@ bool CIDEConvertEnum::IsQualified(const char* szText, size uiName, const char* s
 	{
 	}
 	uiEnd = i;
-	for (; (i > 0) && IsIDENameChar(szText[i - 1]); i--)
-	{
-	}
+	i = FindIDENameStart(szText, i);
 	return (uiEnd - i == strlen(szEnumName)) && (strncmp(&szText[i], szEnumName, uiEnd - i) == 0);
 }
 

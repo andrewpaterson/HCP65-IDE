@@ -762,17 +762,11 @@ size CIDEDefinitions::FindBannerStart(const char* szText, size uiDefinition)
 	size	uiPrevious;
 	size	i;
 
-	for (uiStart = uiDefinition; (uiStart > 0) && (szText[uiStart - 1] != '\n'); uiStart--)
-	{
-	}
+	uiStart = FindIDELineStart(szText, uiDefinition);
 	while (uiStart > 0)
 	{
-		for (uiPrevious = uiStart - 1; (uiPrevious > 0) && (szText[uiPrevious - 1] != '\n'); uiPrevious--)
-		{
-		}
-		for (i = uiPrevious; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-		{
-		}
+		uiPrevious = FindIDELineStart(szText, uiStart - 1);
+		i = SkipIDEBlanks(szText, uiPrevious);
 		if ((szText[i] != '/') || (szText[i + 1] != '/'))
 		{
 			break;
@@ -804,9 +798,7 @@ void CIDEDefinitions::AppendBanner(const char* szText, size uiDefinition, CChars
 	uiEnd = 0;
 	if (szText)
 	{
-		for (uiEnd = uiDefinition; (uiEnd > 0) && (szText[uiEnd - 1] != '\n'); uiEnd--)
-		{
-		}
+		uiEnd = FindIDELineStart(szText, uiDefinition);
 		uiStart = FindBannerStart(szText, uiDefinition);
 		bSaysNothing = (uiEnd > uiStart);
 		for (i = uiStart; bSaysNothing && (i < uiEnd); i++)
@@ -1450,9 +1442,7 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 			{
 				//Before the class's closing brace, unless a function is found to go after.
 				uiAt = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
-				for (; (uiAt > 0) && (szText[uiAt - 1] != '\n'); uiAt--)
-				{
-				}
+				uiAt = FindIDELineStart(szText, uiAt);
 				asDeclared.Init();
 				asDefined.Init();
 				pcModel->FindSiblingFunctions(sFunction.szKey.Text(), szHeader.Text(), &asDeclared, &asDefined);
@@ -1550,14 +1540,10 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 			if (bLast)
 			{
 				uiLineStart = FindIDETextOffset(szText, sLast.sAll.iLine, 0);
-				for (uiIndentEnd = uiLineStart; (szText[uiIndentEnd] == ' ') || (szText[uiIndentEnd] == '\t'); uiIndentEnd++)
-				{
-				}
+				uiIndentEnd = SkipIDEBlanks(szText, uiLineStart);
 				szLine.AppendSubString(szText, uiLineStart, uiIndentEnd);
 				uiNameColumn = FindIDEVisualColumn(szText, FindIDETextOffset(szText, sLast.sName.iLine, 0), FindIDETextOffset(szText, sLast.sName.iLine, sLast.sName.iColumn), 4);
-				for (uiAt = FindIDETextOffset(szText, sLast.sAll.iEndLine, sLast.sAll.iEndColumn); (szText[uiAt] != '\0') && (szText[uiAt] != '\n'); uiAt++)
-				{
-				}
+				uiAt = FindIDELineEnd(szText, FindIDETextOffset(szText, sLast.sAll.iEndLine, sLast.sAll.iEndColumn));
 				uiAt = (szText[uiAt] == '\n') ? uiAt + 1 : uiAt;
 			}
 			else if (bMember)
@@ -2377,9 +2363,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 			szInitialisers.StripWhitespace(true);
 
 			uiLineStart = FindIDETextOffset(szText, psDeclaration->sAll.iLine, 0);
-			for (i = uiLineStart; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-			{
-			}
+			i = SkipIDEBlanks(szText, uiLineStart);
 			szIndent.AppendSubString(szText, uiLineStart, i);
 			if (!szInitialisers.Empty())
 			{
@@ -2390,9 +2374,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 			//The declaration's ; (and nothing else: it isn't pure) becomes the body.
 			uiStart = FindIDETextOffset(szText, psDeclaration->sAfter.iEndLine, psDeclaration->sAfter.iEndColumn);
 			uiEnd = FindIDETextOffset(szText, psDeclaration->sAll.iEndLine, psDeclaration->sAll.iEndColumn);
-			for (; (szText[uiEnd] == ' ') || (szText[uiEnd] == '\t'); uiEnd++)
-			{
-			}
+			uiEnd = SkipIDEBlanks(szText, uiEnd);
 			if (szText[uiEnd] == ';')
 			{
 				uiEnd++;

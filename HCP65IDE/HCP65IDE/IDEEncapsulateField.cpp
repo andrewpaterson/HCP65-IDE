@@ -348,9 +348,7 @@ void CIDEEncapsulateField::ReadUses(SIDEEncapsulation* psDest)
 			if (psDest->bObject)
 			{
 				//An object: a member of it named (the . after it goes too), or its address taken.
-				for (uiAt = psUse->uiEnd; (szText[uiAt] == ' ') || (szText[uiAt] == '\t'); uiAt++)
-				{
-				}
+				uiAt = SkipIDEBlanks(szText, psUse->uiEnd);
 				if (pcParent && (pcParent->GetKind() == CPPS_MemberExpression) && (((CCPPSyntaxMemberExpression*)pcParent)->mpcObject == pcTop) && (pcTop == pcUse) && (szText[uiAt] == '.'))
 				{
 					psUse->iKind = IDE_FIELD_OBJECT_MEMBER;
@@ -765,9 +763,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 		for (uiEnd = strlen(szFile); (uiEnd > 0) && ((szFile[uiEnd - 1] == '\n') || (szFile[uiEnd - 1] == '\r') || (szFile[uiEnd - 1] == ' ') || (szFile[uiEnd - 1] == '\t')); uiEnd--)
 		{
 		}
-		for (uiStart = uiEnd; (uiStart > 0) && (szFile[uiStart - 1] != '\n'); uiStart--)
-		{
-		}
+		uiStart = FindIDELineStart(szFile, uiEnd);
 		szBody.Init();
 		szBody.AppendSubString(szFile, uiStart, uiEnd);
 		szLine.Insert(0, (szBody.EndsWith("}") && szBody.Contains("{") && szBody.Contains("::") && (szFile[uiStart] != '\t') && (szFile[uiStart] != '{')) ? "\n" : "\n\n\n");
@@ -784,12 +780,8 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 	if (bResult && psEncapsulation->bProtect && psEncapsulation->bPublic && szFile)
 	{
 		//Its declaration's line, as it is written.
-		for (uiStart = psEncapsulation->uiDeclaration; (uiStart > 0) && (szFile[uiStart - 1] != '\n'); uiStart--)
-		{
-		}
-		for (uiEnd = psEncapsulation->uiDeclarationEnd; (szFile[uiEnd] != '\0') && (szFile[uiEnd] != '\n'); uiEnd++)
-		{
-		}
+		uiStart = FindIDELineStart(szFile, psEncapsulation->uiDeclaration);
+		uiEnd = FindIDELineEnd(szFile, psEncapsulation->uiDeclarationEnd);
 		szLine.Init();
 		szLine.AppendSubString(szFile, uiStart, uiEnd);
 		szLine.Append('\n');
@@ -812,9 +804,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 				}
 				if (pcUnit->GetTokensRange(iFirst, iFirst, &sRange))
 				{
-					for (uiAt = FindIDETextOffset(szFile, sRange.iLine, sRange.iColumn); (szFile[uiAt] != '\0') && (szFile[uiAt] != '\n'); uiAt++)
-					{
-					}
+					uiAt = FindIDELineEnd(szFile, FindIDETextOffset(szFile, sRange.iLine, sRange.iColumn));
 					uiAt = (szFile[uiAt] == '\n') ? uiAt + 1 : uiAt;
 				}
 			}

@@ -170,12 +170,8 @@ size FindIDENameColumn(const char* szText, size uiAt)
 	{
 		return 0;
 	}
-	for (uiLineStart = uiAt - 1; (uiLineStart > 0) && (szText[uiLineStart - 1] != '\n'); uiLineStart--)
-	{
-	}
-	for (i = uiLineStart; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-	{
-	}
+	uiLineStart = FindIDELineStart(szText, uiAt - 1);
+	i = SkipIDEBlanks(szText, uiLineStart);
 	if ((szText[i] == '/') || (szText[i] == '{') || (szText[i] == '}'))
 	{
 		return 0;
@@ -222,16 +218,12 @@ void RealignIDEDeclaration(CChars* pszLines, size uiNameColumn)
 	uiLineStart = 0;
 	for (;;)
 	{
-		for (i = uiLineStart; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-		{
-		}
+		i = SkipIDEBlanks(szText, uiLineStart);
 		if ((szText[i] != '/') || (szText[i + 1] != '/'))
 		{
 			break;
 		}
-		for (; (szText[i] != '\0') && (szText[i] != '\n'); i++)
-		{
-		}
+		i = FindIDELineEnd(szText, i);
 		if (szText[i] == '\0')
 		{
 			return;
@@ -318,12 +310,8 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 	{
 		return;
 	}
-	for (uiLineStart = uiAt - 1; (uiLineStart > 0) && (szText[uiLineStart - 1] != '\n'); uiLineStart--)
-	{
-	}
-	for (i = uiLineStart; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-	{
-	}
+	uiLineStart = FindIDELineStart(szText, uiAt - 1);
+	i = SkipIDEBlanks(szText, uiLineStart);
 	if ((szText[i] == '/') || (szText[i] == '{') || (szText[i] == '}'))
 	{
 		return;
@@ -346,16 +334,12 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 	uiDeclaration = 0;
 	for (;;)
 	{
-		for (i = uiDeclaration; (szLines[i] == ' ') || (szLines[i] == '\t'); i++)
-		{
-		}
+		i = SkipIDEBlanks(szLines, uiDeclaration);
 		if ((szLines[i] != '/') || (szLines[i + 1] != '/'))
 		{
 			break;
 		}
-		for (; (szLines[i] != '\0') && (szLines[i] != '\n'); i++)
-		{
-		}
+		i = FindIDELineEnd(szLines, i);
 		if (szLines[i] == '\0')
 		{
 			return;
@@ -376,9 +360,7 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 	}
 
 	//To the end of its virtual or static, or of the lines before it; then tabs to the column.
-	for (i = uiDeclaration; (i > 0) && (szLines[i - 1] != '\n'); i--)
-	{
-	}
+	i = FindIDELineStart(szLines, uiDeclaration);
 	szNew.Init();
 	szNew.AppendSubString(szLines, 0, uiDeclaration);
 	AppendIDETabsTo(&szNew, FindIDEVisualColumn(szLines, i, uiDeclaration, 4), uiTypeColumn, 4);
@@ -838,9 +820,7 @@ bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText
 	{
 		while (uiAt > 0)
 		{
-			for (uiPrevious = uiAt - 1; (uiPrevious > 0) && (szText[uiPrevious - 1] != '\n'); uiPrevious--)
-			{
-			}
+			uiPrevious = FindIDELineStart(szText, uiAt - 1);
 			bBlank = true;
 			for (i = uiPrevious; i < uiAt; i++)
 			{
@@ -935,9 +915,7 @@ void CIDEMoveMembers::AddForwardDeclarations(SIDEMoveClass* psClass, const char*
 				{
 					//Declared as it is where it is: "struct SLevel".
 					uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-					for (; (uiName > 0) && ((szText[uiName - 1] == ' ') || (szText[uiName - 1] == '\t')); uiName--)
-					{
-					}
+					uiName = SkipIDEBlanksBack(szText, uiName);
 					bStruct = (uiName >= 6) && (memcmp(&szText[uiName - 6], "struct", 6) == 0);
 					bBelow = true;
 				}
@@ -950,12 +928,8 @@ void CIDEMoveMembers::AddForwardDeclarations(SIDEMoveClass* psClass, const char*
 				uiLine = FindIDETextOffset(szText, psClass->sRange.iLine, 0);
 				while (uiLine > 0)
 				{
-					for (uiPrevious = uiLine - 1; (uiPrevious > 0) && (szText[uiPrevious - 1] != '\n'); uiPrevious--)
-					{
-					}
-					for (uiAt = uiPrevious; (szText[uiAt] == ' ') || (szText[uiAt] == '\t'); uiAt++)
-					{
-					}
+					uiPrevious = FindIDELineStart(szText, uiLine - 1);
+					uiAt = SkipIDEBlanks(szText, uiPrevious);
 					if ((strncmp(&szText[uiAt], "//", 2) != 0) && (strncmp(&szText[uiAt], "template", 8) != 0))
 					{
 						break;
@@ -967,18 +941,14 @@ void CIDEMoveMembers::AddForwardDeclarations(SIDEMoveClass* psClass, const char*
 				for (uiAt = uiLine; (uiAt > 0) && ((szText[uiAt - 1] == '\n') || (szText[uiAt - 1] == '\r') || (szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t')); uiAt--)
 				{
 				}
-				for (uiPrevious = uiAt; (uiPrevious > 0) && (szText[uiPrevious - 1] != '\n'); uiPrevious--)
-				{
-				}
+				uiPrevious = FindIDELineStart(szText, uiAt);
 				bDeclarations = (uiAt > uiPrevious) && (szText[uiAt - 1] == ';') && ((strncmp(&szText[uiPrevious], "class ", 6) == 0) || (strncmp(&szText[uiPrevious], "struct ", 7) == 0)) &&
 								(memchr(&szText[uiPrevious], '{', uiAt - uiPrevious) == NULL) && (memchr(&szText[uiPrevious], ':', uiAt - uiPrevious) == NULL);
 				szForward.Init(bStruct ? "struct " : "class ");
 				szForward.Append(szWord)->Append(";\n");
 				if (bDeclarations)
 				{
-					for (uiLine = uiAt; (szText[uiLine] != '\0') && (szText[uiLine] != '\n'); uiLine++)
-					{
-					}
+					uiLine = FindIDELineEnd(szText, uiAt);
 					uiLine += (szText[uiLine] == '\n') ? 1 : 0;
 				}
 				else
@@ -1929,9 +1899,7 @@ void CIDEMoveMembers::AppendDeclarationText(SIDEMembersMove* psMove, SIDEMovedMe
 	}
 
 	uiLineStart = FindIDETextOffset(szText, psMember->sDeclared.iLine, 0);
-	for (i = uiLineStart; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-	{
-	}
+	i = SkipIDEBlanks(szText, uiLineStart);
 	szIndent.Init();
 	szIndent.AppendSubString(szText, uiLineStart, i);
 	szBody.Init();
@@ -2123,9 +2091,7 @@ void CIDEMoveMembers::AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass
 
 	uiStart = FindIDETextOffset(szText, psMember->sOutside.iLine, psMember->sOutside.iColumn);
 	uiEnd = FindIDETextOffset(szText, psMember->sOutside.iEndLine, psMember->sOutside.iEndColumn);
-	for (i = uiEnd; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-	{
-	}
+	i = SkipIDEBlanks(szText, uiEnd);
 	uiEnd = (szText[i] == ';') ? i + 1 : uiEnd;
 	uiName = FindIDETextOffset(szText, psMember->sOutsideName.iLine, psMember->sOutsideName.iColumn);
 	uiNameEnd = FindIDETextOffset(szText, psMember->sOutsideName.iEndLine, psMember->sOutsideName.iEndColumn);

@@ -261,14 +261,10 @@ bool CIDEContextActions::FindContext(SIDECaretContext* psDest)
 	}
 
 	szText = pEditor->GetText();
-	for (uiAt = pEditor->GetLineStart(uiLine); (szText[uiAt] == ' ') || (szText[uiAt] == '\t'); uiAt++)
-	{
-	}
+	uiAt = SkipIDEBlanks(szText, pEditor->GetLineStart(uiLine));
 	if (szText[uiAt] == '#')
 	{
-		for (uiAt++; (szText[uiAt] == ' ') || (szText[uiAt] == '\t'); uiAt++)
-		{
-		}
+		uiAt = SkipIDEBlanks(szText, uiAt + 1);
 		psDest->bInclude = (strncmp(&szText[uiAt], "include", 7) == 0);
 	}
 
@@ -392,9 +388,7 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 			if (mpcContent->GetFindInFiles()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
 			{
 				uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-				for (; (uiName > 0) && ((szText[uiName - 1] == ' ') || (szText[uiName - 1] == '\t')); uiName--)
-				{
-				}
+				uiName = SkipIDEBlanksBack(szText, uiName);
 				psDest->bPointer = (uiName > 0) && (szText[uiName - 1] == '*');
 				psDest->bReference = (uiName > 0) && (szText[uiName - 1] == '&') && ((uiName < 2) || (szText[uiName - 2] != '&'));
 			}
@@ -562,26 +556,18 @@ void CIDEContextActions::FindSyntax(SIDECaretContext* psDest, const char* szText
 	if (!psDest->bSymbol && !psDest->bSelection)
 	{
 		//The word the caret is on: a macro's use, or its #define's name.
-		for (uiWordStart = uiCaret; (uiWordStart > 0) && IsIDENameChar(szText[uiWordStart - 1]); uiWordStart--)
-		{
-		}
-		for (uiWordEnd = uiCaret; IsIDENameChar(szText[uiWordEnd]); uiWordEnd++)
-		{
-		}
+		uiWordStart = FindIDENameStart(szText, uiCaret);
+		uiWordEnd = FindIDENameEnd(szText, uiCaret);
 		if (uiWordEnd > uiWordStart)
 		{
 			iWordColumn = psDest->iColumn - (int)(uiCaret - uiWordStart);
 			psDest->bMacro = cUnit.FindExpansionTokens(psDest->iLine, iWordColumn, psDest->iLine, iWordColumn + (int)(uiWordEnd - uiWordStart), &iFirst, &iLast);
 			if (!psDest->bMacro)
 			{
-				for (uiAt = uiCaret - (size)psDest->iColumn; (szText[uiAt] == ' ') || (szText[uiAt] == '\t'); uiAt++)
-				{
-				}
+				uiAt = SkipIDEBlanks(szText, uiCaret - (size)psDest->iColumn);
 				if (szText[uiAt] == '#')
 				{
-					for (uiAt++; (szText[uiAt] == ' ') || (szText[uiAt] == '\t'); uiAt++)
-					{
-					}
+					uiAt = SkipIDEBlanks(szText, uiAt + 1);
 					if (strncmp(&szText[uiAt], "define", 6) == 0)
 					{
 						for (uiAt += 6; (szText[uiAt] == ' ') || (szText[uiAt] == '\t'); uiAt++)

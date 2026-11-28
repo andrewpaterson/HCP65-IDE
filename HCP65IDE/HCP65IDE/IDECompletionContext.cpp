@@ -217,7 +217,7 @@ bool FindIDEChainStart(const char* szText, size uiEnd, size* puiStart)
 	size	uiName;
 	bool	bPart;
 
-	i = SkipIDESpacesBack(szText, uiEnd);
+	i = SkipIDEWhiteSpaceBack(szText, uiEnd);
 	for (;;)
 	{
 		//A part: its indexings and its call's arguments, then its name; or a group, which only the first can be.
@@ -228,7 +228,7 @@ bool FindIDEChainStart(const char* szText, size uiEnd, size* puiStart)
 			{
 				return false;
 			}
-			i = SkipIDESpacesBack(szText, uiOpen);
+			i = SkipIDEWhiteSpaceBack(szText, uiOpen);
 		}
 		if ((i > 0) && (szText[i - 1] == ')'))
 		{
@@ -238,7 +238,7 @@ bool FindIDEChainStart(const char* szText, size uiEnd, size* puiStart)
 			}
 			i = uiOpen;
 			bPart = true;
-			uiName = SkipIDESpacesBack(szText, i);
+			uiName = SkipIDEWhiteSpaceBack(szText, i);
 			if ((uiName == 0) || !IsIDENameChar(szText[uiName - 1]))
 			{
 				//A group: nothing joins on before it.
@@ -266,14 +266,14 @@ bool FindIDEChainStart(const char* szText, size uiEnd, size* puiStart)
 		}
 
 		//What it is joined to, if anything.
-		uiName = SkipIDESpacesBack(szText, i);
+		uiName = SkipIDEWhiteSpaceBack(szText, i);
 		if ((uiName > 0) && (szText[uiName - 1] == '.'))
 		{
-			i = SkipIDESpacesBack(szText, uiName - 1);
+			i = SkipIDEWhiteSpaceBack(szText, uiName - 1);
 		}
 		else if ((uiName > 1) && (((szText[uiName - 2] == '-') && (szText[uiName - 1] == '>')) || ((szText[uiName - 2] == ':') && (szText[uiName - 1] == ':'))))
 		{
-			i = SkipIDESpacesBack(szText, uiName - 2);
+			i = SkipIDEWhiteSpaceBack(szText, uiName - 2);
 			if ((szText[uiName - 1] == ':') && ((i == 0) || !IsIDENameChar(szText[i - 1])))
 			{
 				//"::name": what is outside any scope.
@@ -457,9 +457,7 @@ bool FindIDECompletionContext(const char* szText, size uiLength, size uiCaret, S
 		return false;
 	}
 	psDest->uiCaret = uiCaret;
-	for (uiLineStart = uiCaret; (uiLineStart > 0) && (szText[uiLineStart - 1] != '\n'); uiLineStart--)
-	{
-	}
+	uiLineStart = FindIDELineStart(szText, uiCaret);
 
 	if (FindIDEIncludeName(szText, uiLineStart, uiCaret, &psDest->uiIncludeStart, &psDest->bSystemInclude, &bInclude))
 	{
@@ -490,7 +488,7 @@ bool FindIDECompletionContext(const char* szText, size uiLength, size uiCaret, S
 		return false;
 	}
 
-	uiBefore = SkipIDESpacesBack(szText, psDest->uiPrefixStart);
+	uiBefore = SkipIDEWhiteSpaceBack(szText, psDest->uiPrefixStart);
 	psDest->uiChainStart = uiBefore;
 	psDest->uiChainEnd = uiBefore;
 	if ((uiBefore > 0) && (szText[uiBefore - 1] == '.'))

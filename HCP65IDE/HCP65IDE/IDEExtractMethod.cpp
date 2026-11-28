@@ -1000,9 +1000,7 @@ static void RenameIDEWord(CChars* pszText, const char* szOld, const char* szNew)
 	for (szFound = strstr(szText, szOld); szFound; szFound = strstr(szFound + 1, szOld))
 	{
 		uiAt = (size)(szFound - szText);
-		for (uiBefore = uiAt; (uiBefore > 0) && ((szText[uiBefore - 1] == ' ') || (szText[uiBefore - 1] == '\t')); uiBefore--)
-		{
-		}
+		uiBefore = SkipIDEBlanksBack(szText, uiAt);
 		if (((uiAt > 0) && IsIDENameChar(szText[uiAt - 1])) || IsIDENameChar(szText[uiAt + uiOld]) || ((uiBefore > 0) && (szText[uiBefore - 1] == '.')) ||
 			((uiBefore > 1) && (szText[uiBefore - 1] == '>') && (szText[uiBefore - 2] == '-')) || ((uiBefore > 1) && (szText[uiBefore - 1] == ':') && (szText[uiBefore - 2] == ':')))
 		{
@@ -1732,9 +1730,7 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 	if (psExtraction->sFunction.bInClass)
 	{
 		uiAt = FindIDETextOffset(szText, psExtraction->sFunction.sAll.iLine, 0);
-		for (i = uiAt; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-		{
-		}
+		i = SkipIDEBlanks(szText, uiAt);
 		szMemberIndent.AppendSubString(szText, uiAt, i);
 	}
 	else
@@ -1786,9 +1782,7 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 
 	uiStart = FindIDETextOffset(szText, psExtraction->sFunction.sAll.iLine, psExtraction->sFunction.sAll.iColumn);
 	uiEnd = FindIDETextOffset(szText, psExtraction->sFunction.sAll.iEndLine, psExtraction->sFunction.sAll.iEndColumn);
-	for (; (szText[uiEnd] != '\0') && (szText[uiEnd] != '\n'); uiEnd++)
-	{
-	}
+	uiEnd = FindIDELineEnd(szText, uiEnd);
 	uiEnd = (szText[uiEnd] == '\n') ? uiEnd + 1 : uiEnd;
 	if (psExtraction->sFunction.bInClass)
 	{

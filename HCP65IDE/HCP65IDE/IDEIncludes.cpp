@@ -457,15 +457,11 @@ static bool IsIDELineOf(const char* szText, size uiLine, const char* szWord, siz
 {
 	size	uiLength;
 
-	for (; (szText[uiLine] == ' ') || (szText[uiLine] == '\t'); uiLine++)
-	{
-	}
+	uiLine = SkipIDEBlanks(szText, uiLine);
 	if ((szWord[0] == '#') && (szText[uiLine] == '#'))
 	{
 		szWord++;
-		for (uiLine++; (szText[uiLine] == ' ') || (szText[uiLine] == '\t'); uiLine++)
-		{
-		}
+		uiLine = SkipIDEBlanks(szText, uiLine + 1);
 	}
 	uiLength = strlen(szWord);
 	if ((strncmp(&szText[uiLine], szWord, uiLength) != 0) || IsIDENameChar(szText[uiLine + uiLength]))
@@ -497,9 +493,7 @@ static size FindIDEIncludeTop(const char* szText)
 	uiAt = 0;
 	for (;;)
 	{
-		for (; (szText[uiAt] == ' ') || (szText[uiAt] == '\t') || (szText[uiAt] == '\r') || (szText[uiAt] == '\n'); uiAt++)
-		{
-		}
+		uiAt = SkipIDEWhiteSpace(szText, uiAt);
 		if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '*'))
 		{
 			szEnd = strstr(&szText[uiAt + 2], "*/");
@@ -644,9 +638,7 @@ bool CIDEIncludes::AppendForwardDeclaration(const char* szKey, const char* szDec
 		{
 			//The word before its name.
 			uiAt = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-			for (; (uiAt > 0) && ((szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t')); uiAt--)
-			{
-			}
+			uiAt = SkipIDEBlanksBack(szText, uiAt);
 			if ((uiAt >= 5) && (strncmp(&szText[uiAt - 5], "class", 5) == 0) && ((uiAt == 5) || !IsIDENameChar(szText[uiAt - 6])))
 			{
 				szWord = "class";
@@ -1665,9 +1657,7 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 	if (aszDeclared.NumElements() > 0)
 	{
 		//The forward declarations the text has after its #includes, if any: these go before them.
-		for (uiAfter = uiPlace; (szText[uiAfter] == ' ') || (szText[uiAfter] == '\t') || (szText[uiAfter] == '\r') || (szText[uiAfter] == '\n'); uiAfter++)
-		{
-		}
+		uiAfter = SkipIDEWhiteSpace(szText, uiPlace);
 		if ((IsIDELineOf(szText, uiAfter, "class", &uiWord) || IsIDELineOf(szText, uiAfter, "struct", &uiWord)) && (strchr(&szText[uiAfter], ';') < strchr(&szText[uiAfter], '\n')) &&
 			(memchr(&szText[uiAfter], '{', (size)(strchr(&szText[uiAfter], ';') - &szText[uiAfter])) == NULL))
 		{

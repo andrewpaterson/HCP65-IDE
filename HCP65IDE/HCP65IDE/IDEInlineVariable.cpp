@@ -608,14 +608,10 @@ bool CIDEInlineVariable::Inline(SIDEInlining* psInlining, CChars* pszStatus)
 	ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
 
 	//The function's only declaration: the blank line that kept its declarations from its statements goes too.
-	for (i = uiStart; (i > 0) && ((szText[i - 1] == ' ') || (szText[i - 1] == '\t') || (szText[i - 1] == '\r') || (szText[i - 1] == '\n')); i--)
-	{
-	}
+	i = SkipIDEWhiteSpaceBack(szText, uiStart);
 	if ((i > 0) && (szText[i - 1] == '{') && (uiStart > 0) && (szText[uiStart - 1] == '\n'))
 	{
-		for (i = uiEnd; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r'); i++)
-		{
-		}
+		i = SkipIDEBlanksAndReturns(szText, uiEnd);
 		if (szText[i] == '\n')
 		{
 			uiEnd = i + 1;

@@ -3110,9 +3110,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 					else if (IsAllTabs(szText, k, uiEnd))
 					{
 						//Lined up with tabs, as a class's functions are: its name stays in its column if the type allows.
-						for (uiLine = uiStart; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
-						{
-						}
+						uiLine = FindIDELineStart(szText, uiStart);
 						AppendIDETabsTo(&szReturn, FindIDEVisualColumn(szText, uiLine, uiStart, 4) + psChange->szReturn.Length(), FindIDEVisualColumn(szText, uiLine, uiEnd, 4), 4);
 					}
 					else

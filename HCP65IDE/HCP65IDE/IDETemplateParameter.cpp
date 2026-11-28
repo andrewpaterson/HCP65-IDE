@@ -427,12 +427,8 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	{
 		uiStart--;
 	}
-	for (; (uiStart > 0) && IsIDENameChar(szText[uiStart - 1]); uiStart--)
-	{
-	}
-	for (uiEnd = uiStart; IsIDENameChar(szText[uiEnd]); uiEnd++)
-	{
-	}
+	uiStart = FindIDENameStart(szText, uiStart);
+	uiEnd = FindIDENameEnd(szText, uiStart);
 	psDest->szType.AppendSubString(szText, uiStart, uiEnd);
 	uiLine = pEditor->FindLine(uiStart);
 	iLine = (int)uiLine;
@@ -747,9 +743,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 			if (bMove && (psSite == psHeader) && !psSite->bInClass && !bInBlocks)
 			{
 				//The definition, in the declaration's place, two lines from what is above and below it.
-				for (uiLine = uiAllStart; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
-				{
-				}
+				uiLine = FindIDELineStart(szText, uiAllStart);
 				szArgument.Init();
 				if ((uiLine >= 1) && !((uiLine >= 2) && (szText[uiLine - 2] == '\n')))
 				{
@@ -760,9 +754,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 					szArgument.Append('\n');
 				}
 				szArgument.Append(szTemplate)->Append(szMoved);
-				for (j = uiAllEnd; (szText[j] == ' ') || (szText[j] == '\t') || (szText[j] == '\r'); j++)
-				{
-				}
+				j = SkipIDEBlanksAndReturns(szText, uiAllEnd);
 				if ((szText[j] == '\n') && (szText[j + 1] != '\n') && (szText[j + 1] != '\0'))
 				{
 					szArgument.Append("\n\n");
@@ -777,9 +769,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 			else
 			{
 				//template<class M> over it, at its own indent, and the type made M.
-				for (uiLine = uiAllStart; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
-				{
-				}
+				uiLine = FindIDELineStart(szText, uiAllStart);
 				szArgument.Init(szTemplate);
 				for (j = uiLine; (j < uiAllStart) && ((szText[j] == '\t') || (szText[j] == ' ')); j++)
 				{
@@ -822,9 +812,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 			if (pcNode && cClassUnit.GetRange(pcNode, &sClass))
 			{
 				uiEnd = FindIDETextOffset(szText, sClass.iEndLine, sClass.iEndColumn);
-				for (; (szText[uiEnd] != '\0') && (szText[uiEnd] != '\n'); uiEnd++)
-				{
-				}
+				uiEnd = FindIDELineEnd(szText, uiEnd);
 				szArgument.Init("\n\n");
 				szArgument.Append(szBanner)->Append(szTemplate)->Append(szMoved)->Append('\n');
 				cFiles.GetEdits(psHeader->szFileName.Text())->Insert((szText[uiEnd] == '\n') ? uiEnd + 1 : uiEnd, szArgument.Text());
@@ -1613,9 +1601,7 @@ static bool FindIDETemplateArguments(const char* szText, size uiAt, CArrayInt* p
 	int		iDepth;
 	int		iBrackets;
 
-	for (; (szText[uiAt] == ' ') || (szText[uiAt] == '\t'); uiAt++)
-	{
-	}
+	uiAt = SkipIDEBlanks(szText, uiAt);
 	if (szText[uiAt] != '<')
 	{
 		return false;
@@ -1917,12 +1903,8 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 	{
 		uiStart--;
 	}
-	for (; (uiStart > 0) && IsIDENameChar(szText[uiStart - 1]); uiStart--)
-	{
-	}
-	for (uiEnd = uiStart; IsIDENameChar(szText[uiEnd]); uiEnd++)
-	{
-	}
+	uiStart = FindIDENameStart(szText, uiStart);
+	uiEnd = FindIDENameEnd(szText, uiStart);
 	szWord.Init();
 	szWord.AppendSubString(szText, uiStart, uiEnd);
 	uiLine = pEditor->FindLine(uiStart);
@@ -2173,9 +2155,7 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 			{
 				uiStart = (size)aiStarts.GetValue(uiParameter);
 				uiEnd = (size)aiStarts.GetValue(uiParameter + 1);
-				for (; (szText[uiEnd] == ' ') || (szText[uiEnd] == '\t'); uiEnd++)
-				{
-				}
+				uiEnd = SkipIDEBlanks(szText, uiEnd);
 			}
 			else
 			{
@@ -2223,9 +2203,7 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 				{
 					continue;
 				}
-				for (uiEnd = j; IsIDENameChar(szText[uiEnd]); uiEnd++)
-				{
-				}
+				uiEnd = FindIDENameEnd(szText, j);
 				if ((uiEnd - j == psOwn->szParameter.Length()) && (strncmp(&szText[j], psOwn->szParameter.Text(), uiEnd - j) == 0))
 				{
 					bRemoved = false;

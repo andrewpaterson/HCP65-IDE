@@ -82,9 +82,7 @@ static bool IsIDEBlankOrCommentLine(const char* szText, size uiLine, bool bComme
 	size	i;
 	bool	bIs;
 
-	for (i = uiLine; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r'); i++)
-	{
-	}
+	i = SkipIDEBlanksAndReturns(szText, uiLine);
 	if (bComment)
 	{
 		bIs = (szText[i] == '/') && (szText[i + 1] == '/');
@@ -93,9 +91,7 @@ static bool IsIDEBlankOrCommentLine(const char* szText, size uiLine, bool bComme
 	{
 		bIs = (szText[i] == '\n') || (szText[i] == '\0');
 	}
-	for (; (szText[i] != '\0') && (szText[i] != '\n'); i++)
-	{
-	}
+	i = FindIDELineEnd(szText, i);
 	*puiNext = (szText[i] == '\n') ? i + 1 : i;
 	return bIs;
 }
@@ -110,9 +106,7 @@ static size FindIDEPreviousLine(const char* szText, size uiLine)
 {
 	size	i;
 
-	for (i = uiLine - 1; (i > 0) && (szText[i - 1] != '\n'); i--)
-	{
-	}
+	i = FindIDELineStart(szText, uiLine - 1);
 	return i;
 }
 
@@ -151,39 +145,29 @@ void ExtendIDEDeletion(const char* szText, size* puiStart, size* puiEnd, bool bS
 	uiEnd = *puiEnd;
 	if (bStatement)
 	{
-		for (uiAfter = uiEnd; (szText[uiAfter] == ' ') || (szText[uiAfter] == '\t'); uiAfter++)
-		{
-		}
+		uiAfter = SkipIDEBlanks(szText, uiEnd);
 		if (szText[uiAfter] == ';')
 		{
 			uiEnd = uiAfter + 1;
 		}
 	}
 
-	for (uiLineStart = uiStart; (uiLineStart > 0) && ((szText[uiLineStart - 1] == ' ') || (szText[uiLineStart - 1] == '\t')); uiLineStart--)
-	{
-	}
+	uiLineStart = SkipIDEBlanksBack(szText, uiStart);
 	bLineStart = (uiLineStart == 0) || (szText[uiLineStart - 1] == '\n');
-	for (uiAfter = uiEnd; (szText[uiAfter] == ' ') || (szText[uiAfter] == '\t') || (szText[uiAfter] == '\r'); uiAfter++)
-	{
-	}
+	uiAfter = SkipIDEBlanksAndReturns(szText, uiEnd);
 	bLineEnd = (szText[uiAfter] == '\n') || (szText[uiAfter] == '\0') || ((szText[uiAfter] == '/') && (szText[uiAfter + 1] == '/'));
 
 	if (!bLineStart || !bLineEnd)
 	{
 		//Other things are on its lines: what follows closes up.
-		for (; (szText[uiEnd] == ' ') || (szText[uiEnd] == '\t'); uiEnd++)
-		{
-		}
+		uiEnd = SkipIDEBlanks(szText, uiEnd);
 		*puiStart = uiStart;
 		*puiEnd = uiEnd;
 		return;
 	}
 
 	uiStart = uiLineStart;
-	for (uiEnd = uiAfter; (szText[uiEnd] != '\0') && (szText[uiEnd] != '\n'); uiEnd++)
-	{
-	}
+	uiEnd = FindIDELineEnd(szText, uiAfter);
 	if (szText[uiEnd] == '\n')
 	{
 		uiEnd++;

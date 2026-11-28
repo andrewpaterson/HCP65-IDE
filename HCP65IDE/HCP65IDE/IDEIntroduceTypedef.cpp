@@ -520,9 +520,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 			pcMember = NULL;
 			cUnit.GetTokensRange(pcScope->miFirstToken, pcScope->miFirstToken, &sRange);
 			uiAt = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-			for (; (szText[uiAt] != '\0') && (szText[uiAt] != '\n'); uiAt++)
-			{
-			}
+			uiAt = FindIDELineEnd(szText, uiAt);
 			uiAt = (szText[uiAt] == '\n') ? uiAt + 1 : uiAt;
 		}
 		else
@@ -557,9 +555,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		//A member's, or a statement's, indentation: one tab in from the brace of what it is in.
 		cUnit.GetTokensRange(pcScope->miLastToken, pcScope->miLastToken, &sRange);
 		uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-		for (i = uiAt; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-		{
-		}
+		i = SkipIDEBlanks(szText, uiAt);
 		psDest->szIndent.AppendSubString(szText, uiAt, i);
 		psDest->szIndent.Append('\t');
 	}
@@ -575,9 +571,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 			uiAt = FindIDENextLine(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
 			for (;;)
 			{
-				for (i = uiAt; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-				{
-				}
+				i = SkipIDEBlanks(szText, uiAt);
 				if ((strncmp(&szText[i], "public:", 7) == 0) || (strncmp(&szText[i], "protected:", 10) == 0) || (strncmp(&szText[i], "private:", 8) == 0) ||
 					((strncmp(&szText[i], "typedef", 7) == 0) && !IsIDENameChar(szText[i + 7])))
 				{
@@ -739,9 +733,7 @@ void CIDEIntroduceTypedef::AddReplacement(CIDETextEdits* pcEdits, const char* sz
 	{
 		//With the * or & after it, which the tabs follow.
 		szLine.AppendSubString(szText, uiEnd, uiStars);
-		for (uiLineStart = uiStart; (uiLineStart > 0) && (szText[uiLineStart - 1] != '\n'); uiLineStart--)
-		{
-		}
+		uiLineStart = FindIDELineStart(szText, uiStart);
 		uiColumn = FindIDEVisualColumn(szText, uiLineStart, uiStart, 4) + szLine.Length();
 		uiNextColumn = FindIDEVisualColumn(szText, uiLineStart, uiRunEnd, 4);
 		if (uiNextColumn > uiColumn)

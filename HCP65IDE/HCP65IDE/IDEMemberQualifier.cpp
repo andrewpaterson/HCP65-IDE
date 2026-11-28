@@ -219,9 +219,7 @@ bool CIDEMemberQualifier::IsDeclaredWith(const char* szKey, const char* szWord)
 		if (mpcContent->GetFindInFiles()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
 			uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-			for (uiLine = uiName; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
-			{
-			}
+			uiLine = FindIDELineStart(szText, uiName);
 			for (szFound = strstr(&szText[uiLine], szWord); szFound && ((size)(szFound - szText) + uiWord <= uiName) && !bHas; szFound = strstr(szFound + 1, szWord))
 			{
 				bHas = ((szFound == &szText[uiLine]) || !IsIDENameChar(szFound[-1])) && !IsIDENameChar(szFound[uiWord]);
