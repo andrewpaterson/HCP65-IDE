@@ -432,11 +432,7 @@ void CIDEChangeSignature::AddContextActions(SIDECaretContext* psContext)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEChangeSignature::CanChangeSignature(void)
 {
-	int		iLine;
-	int		iColumn;
-	uint8	uiRole;
-
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole);
+	return IsSymbolAtCaret();
 }
 
 

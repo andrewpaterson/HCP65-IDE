@@ -42,6 +42,9 @@ public:
 	void	Free(void) override;
 	bool	Save(CObjectWriter* pcFile) override;
 	bool	Load(CObjectReader* pcFile) override;
+
+	bool	IsSymbolAtCaret(void);
+	bool	HasActiveTab(void);
 };
 
 

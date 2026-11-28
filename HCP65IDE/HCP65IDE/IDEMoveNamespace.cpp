@@ -235,7 +235,7 @@ void CIDEMoveNamespace::AddContextActions(SIDECaretContext* psContext)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveNamespace::CanMove(void)
 {
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull();
+	return HasActiveTab();
 }
 
 

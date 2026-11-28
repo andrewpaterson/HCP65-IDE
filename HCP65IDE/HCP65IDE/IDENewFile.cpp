@@ -713,7 +713,7 @@ bool CIDENewFile::Create(const char* szTemplate, const char* szName, CTemplateVa
 //////////////////////////////////////////////////////////////////////////
 bool CIDENewFile::CanSaveAsTemplate(void)
 {
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull();
+	return HasActiveTab();
 }
 
 

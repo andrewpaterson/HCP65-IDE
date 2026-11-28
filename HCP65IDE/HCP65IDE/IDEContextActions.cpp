@@ -121,7 +121,7 @@ void CIDEContextActions::AddCommands(Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEContextActions::CanShow(void)
 {
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull();
+	return HasActiveTab();
 }
 
 

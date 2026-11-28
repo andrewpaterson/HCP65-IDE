@@ -1727,17 +1727,13 @@ void CIDENavigator::LinkPressed(CTextArea* pcEditor, size uiPosition)
 //////////////////////////////////////////////////////////////////////////
 bool CIDENavigator::CanGoToImplementation(void)
 {
-	int		iLine;
-	int		iColumn;
-	uint8	uiRole;
-
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole);
+	return IsSymbolAtCaret();
 }
 
 
 bool CIDENavigator::CanGoToSuperMethod(void)
 {
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull();
+	return HasActiveTab();
 }
 
 

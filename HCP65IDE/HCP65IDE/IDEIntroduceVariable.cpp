@@ -243,7 +243,7 @@ void CIDEIntroduceVariable::AddContextActions(SIDECaretContext* psContext)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIntroduceVariable::CanIntroduce(void)
 {
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull();
+	return HasActiveTab();
 }
 
 

@@ -498,11 +498,7 @@ void CIDEMoveMembers::AddContextActions(SIDECaretContext* psContext)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveMembers::CanMove(void)
 {
-	int		iLine;
-	int		iColumn;
-	uint8	uiRole;
-
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole);
+	return IsSymbolAtCaret();
 }
 
 

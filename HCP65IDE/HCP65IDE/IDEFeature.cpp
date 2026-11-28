@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "IDEContent.h"
 #include "IDEFeature.h"
 
 
@@ -34,4 +35,31 @@ void CIDEFeature::Free(void)
 
 bool CIDEFeature::Save(CObjectWriter* pcFile) { return false; }
 bool CIDEFeature::Load(CObjectReader* pcFile) { return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file is open and the caret is on a symbol: what most of the
+// refactorings' commands need to be enabled.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFeature::IsSymbolAtCaret(void)
+{
+	int		iLine;
+	int		iColumn;
+	uint8	uiRole;
+
+	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file is open.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFeature::HasActiveTab(void)
+{
+	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull();
+}
 

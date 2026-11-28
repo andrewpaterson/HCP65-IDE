@@ -305,11 +305,7 @@ void CIDESafeDelete::AddContextActions(SIDECaretContext* psContext)
 //////////////////////////////////////////////////////////////////////////
 bool CIDESafeDelete::CanSafeDelete(void)
 {
-	int		iLine;
-	int		iColumn;
-	uint8	uiRole;
-
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole);
+	return IsSymbolAtCaret();
 }
 
 

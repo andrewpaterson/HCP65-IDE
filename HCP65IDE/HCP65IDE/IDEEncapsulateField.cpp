@@ -191,11 +191,7 @@ void CIDEEncapsulateField::AddContextActions(SIDECaretContext* psContext)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEEncapsulateField::CanEncapsulate(void)
 {
-	int		iLine;
-	int		iColumn;
-	uint8	uiRole;
-
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole);
+	return IsSymbolAtCaret();
 }
 
 
