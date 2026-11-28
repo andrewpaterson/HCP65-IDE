@@ -146,6 +146,11 @@ B1. CIDEFeature.  71 classes derive from CObject and hold "CIDEContent* mpcConte
     Left as they are: the four settings pages (CSettingsPage is their base), CIDEEditCommands (CEditCommands is),
     and the four that are not objects (CIDEFileEdits, CIDELightTyper, CIDEExpectedTypes, CIDEExpressionTyper).
     CIDEScript stays a friend of the classes it is a friend of; a friend reaches what its class inherits.
+    Built 2026-11-29, 8b3b469.  72 classes, not 71: the 71 counted, all as the plan says (CIDEScript's Save and Load are
+    four lines each, not one), and CIDEConflicts, which M3 made a feature as the others are.  Not said above: each
+    header includes IDEFeature.h (70, two holding two classes); a definition's banner went with it (41 banners);
+    CIDEIncludes and CIDEMemberQualifier had only the field as protected, and their empty "protected:" went too.
+    CIDEFeature has no Init: each feature's sets mpcContent as before.  Its items are beside IDEResultsTabs'.
 
 B2. "Is there a symbol at the caret."  Ten functions have the same body, three locals and one line
     (CIDEConvertPointer::CanConvert, CIDEMoveMembers::CanMove, CIDESafeDelete::CanSafeDelete and seven more), and
