@@ -109,6 +109,10 @@ M1. Where a file's text comes from.  CIDEFileTexts (IDECodeModel.h:178) is "the 
       40  "GetFindInFiles()->GetFileText("                     ->  "GetDocuments()->GetFileText("
        3  Find in Files' own calls of GetFileText              ->  through the documents
     The other 38 uses of GetFindInFiles() are Find in Files itself and stay.
+    Built 2026-11-29, ae6e46e.  The counts held: 69, 40 and 3, and 38 left.  Not said above: one of the 69 is
+    "&pcContent->GetFindInFiles()" (IDEInlineFunction.cpp, a parameter, not the field); the body is in IDEDocuments.cpp
+    after the FindTab functions, unchanged but for its class's name, so it still asks for the documents through the
+    content; no file needed another #include.
 
 M2. CIDEFileEdits (the edits to several files, applied as one undo) is declared in IDEDefinitions.h:59 and defined
     from IDEDefinitions.cpp:96 (about 220 lines), though 33 files use it.  It uses nothing of CIDEDefinitions.  It
