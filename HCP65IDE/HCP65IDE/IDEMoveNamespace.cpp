@@ -357,27 +357,6 @@ static bool IsIDEBlank(const char* szText, size uiStart, size uiEnd)
 }
 
 
-static void FindIDELineColumn(const char* szText, size uiAt, int32* piLine, int32* piColumn)
-{
-	size	i;
-
-	*piLine = 0;
-	*piColumn = 0;
-	for (i = 0; (i < uiAt) && (szText[i] != '\0'); i++)
-	{
-		if (szText[i] == '\n')
-		{
-			(*piLine)++;
-			*piColumn = 0;
-		}
-		else
-		{
-			(*piColumn)++;
-		}
-	}
-}
-
-
 size CIDEMoveNamespace::FindIndent(const char* szText, size uiLine)
 {
 	size	i;

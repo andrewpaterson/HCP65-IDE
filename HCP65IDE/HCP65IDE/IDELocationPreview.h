@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "WindowLib/CodePreview.h"
 #include "IDEDocuments.h"
+#include "IDEText.h"
 
 
 class CIDEContent;
@@ -55,9 +56,6 @@ public:
 	void				PreviewHighlighted(const char* szFileName, CArrayHighlights* pacHighlights) override;
 	Ptr<CCodePreview>	GetPreview(void) const;
 };
-
-
-size FindIDETextPosition(const char* szText, size uiLength, int32 iLine, int32 iColumn);
 
 
 #endif // __IDE_LOCATION_PREVIEW_H__

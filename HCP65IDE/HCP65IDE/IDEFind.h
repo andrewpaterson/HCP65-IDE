@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/TextArea.h"
 #include "WindowLib/TextField.h"
+#include "IDEText.h"
 
 
 class CIDEContent;
@@ -184,9 +185,6 @@ protected:
 	bool	ShowBar(bool bReplace);
 	bool	Step(bool bNext);
 };
-
-
-bool FindIDEWordAt(const char* szText, size uiPosition, size* puiStart, size* puiEnd);
 
 
 #endif // __IDE_FIND_H__

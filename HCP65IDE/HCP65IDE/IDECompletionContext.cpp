@@ -202,16 +202,6 @@ static bool FindIDEBracketOpen(const char* szText, size uiClose, size* puiOpen)
 }
 
 
-static size SkipIDESpacesBack(const char* szText, size ui)
-{
-	while ((ui > 0) && ((szText[ui - 1] == ' ') || (szText[ui - 1] == '\t') || (szText[ui - 1] == '\r') || (szText[ui - 1] == '\n')))
-	{
-		ui--;
-	}
-	return ui;
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // Where the expression that ends at uiEnd starts, as far back as it is

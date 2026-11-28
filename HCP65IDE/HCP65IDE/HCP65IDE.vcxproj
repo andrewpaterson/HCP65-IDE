@@ -223,6 +223,7 @@
     <ClCompile Include="IDEChangeSignature.cpp" />
     <ClCompile Include="IDEIntroduceVariable.cpp" />
     <ClCompile Include="IDESafeDelete.cpp" />
+    <ClCompile Include="IDEText.cpp" />
     <ClCompile Include="IDERefactorUnit.cpp" />
     <ClCompile Include="IDEFileRename.cpp" />
     <ClCompile Include="IDERenameAssembly.cpp" />
@@ -340,6 +341,7 @@
     <ClInclude Include="IDEChangeSignature.h" />
     <ClInclude Include="IDEIntroduceVariable.h" />
     <ClInclude Include="IDESafeDelete.h" />
+    <ClInclude Include="IDEText.h" />
     <ClInclude Include="IDERefactorUnit.h" />
     <ClInclude Include="IDEFileRename.h" />
     <ClInclude Include="IDERenameAssembly.h" />
@@ -479,6 +481,7 @@
   <ItemGroup>
     <None Include="CodeTemplates.txt" />
     <None Include="CleanupPlan.txt" />
+    <None Include="CleanupPlan2.txt" />
     <None Include="ConfigurationsPlan.txt" />
     <None Include="Debugger65C64Plan.txt" />
     <None Include="DebuggerFPlan.txt" />

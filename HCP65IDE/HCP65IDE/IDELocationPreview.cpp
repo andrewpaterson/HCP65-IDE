@@ -82,36 +82,6 @@ bool CIDELocationPreview::Load(CObjectReader* pcFile) { return false; }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The position in szText of a line and column (both from 0); the end of
-// the line if it is shorter than the column, the end of the text if it
-// has fewer lines.
-//
-//////////////////////////////////////////////////////////////////////////
-size FindIDETextPosition(const char* szText, size uiLength, int32 iLine, int32 iColumn)
-{
-	const char*	szNewLine;
-	size		uiPosition;
-	size		uiLineEnd;
-
-	uiPosition = 0;
-	for (; iLine > 0; iLine--)
-	{
-		szNewLine = (const char*)memchr(&szText[uiPosition], '\n', uiLength - uiPosition);
-		if (szNewLine == NULL)
-		{
-			return uiLength;
-		}
-		uiPosition = (size)(szNewLine - szText) + 1;
-	}
-	szNewLine = (const char*)memchr(&szText[uiPosition], '\n', uiLength - uiPosition);
-	uiLineEnd = szNewLine ? (size)(szNewLine - szText) : uiLength;
-	uiPosition += (iColumn > 0) ? (size)iColumn : 0;
-	return (uiPosition < uiLineEnd) ? uiPosition : uiLineEnd;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The preview shows psLocation: its file's code at its place, the text
 // found coloured.  False, and it shows nothing, if the file couldn't be
 // read.

@@ -155,40 +155,6 @@ void SIDEMembersMove::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where the comment over what is at uiAt starts: the start of the first
-// of the // lines directly above the line it is on; that line's start if
-// there are none.
-//
-//////////////////////////////////////////////////////////////////////////
-size FindIDECommentStart(const char* szText, size uiAt)
-{
-	size	uiStart;
-	size	uiPrevious;
-	size	i;
-
-	for (uiStart = uiAt; (uiStart > 0) && (szText[uiStart - 1] != '\n'); uiStart--)
-	{
-	}
-	while (uiStart > 0)
-	{
-		for (uiPrevious = uiStart - 1; (uiPrevious > 0) && (szText[uiPrevious - 1] != '\n'); uiPrevious--)
-		{
-		}
-		for (i = uiPrevious; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-		{
-		}
-		if ((szText[i] != '/') || (szText[i + 1] != '/'))
-		{
-			break;
-		}
-		uiStart = uiPrevious;
-	}
-	return uiStart;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The column the names of a class's declarations are lined up in, by the
 // line above uiAt: the column its last run of tabs ends in, where that
 // is after something (a type).  0 if the line isn't such a declaration.

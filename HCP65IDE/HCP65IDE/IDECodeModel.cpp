@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CppParser.h"
 #include "IDETemplateVariables.h"
 #include "IDECodeModel.h"
+#include "IDEText.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2733,9 +2734,6 @@ bool CIDECodeModel::FindIncludeFile(size uiProject, const char* szIncluder, cons
 	aszDirectories.Kill();
 	return bFound;
 }
-
-
-bool IsIDENameChar(char c);
 
 
 //////////////////////////////////////////////////////////////////////////

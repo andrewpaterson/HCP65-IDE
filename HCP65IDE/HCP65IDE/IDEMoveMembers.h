@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDERefactorUnit.h"
 #include "IDEChangeSignature.h"
 #include "IDEDefinitions.h"
+#include "IDEText.h"
 
 
 class CIDEContent;
@@ -188,7 +189,6 @@ protected:
 };
 
 
-size FindIDECommentStart(const char* szText, size uiAt);
 size FindIDENameColumn(const char* szText, size uiAt);
 void RealignIDEDeclaration(CChars* pszLines, size uiNameColumn);
 void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt);

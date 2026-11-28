@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/MenuContainer.h"
 #include "IDECodeModel.h"
+#include "IDEText.h"
 #include "IDERefactorUnit.h"
 
 
@@ -128,9 +129,6 @@ protected:
 };
 
 
-size	FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn);
-size	FindIDENextLine(const char* szText, size uiAt);
-size	FindIDELineStart(const char* szText, size uiAt);
 void	ExtendIDEDeletion(const char* szText, size* puiStart, size* puiEnd, bool bStatement);
 
 

@@ -414,32 +414,6 @@ static void AppendIDETrimmed(CChars* pszDest, const char* szText, size uiStart, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The line and column (from 0) of a place in a text.
-//
-//////////////////////////////////////////////////////////////////////////
-static void FindIDELineColumn(const char* szText, size uiAt, int* piLine, int* piColumn)
-{
-	size	i;
-
-	*piLine = 0;
-	*piColumn = 0;
-	for (i = 0; i < uiAt; i++)
-	{
-		if (szText[i] == '\n')
-		{
-			(*piLine)++;
-			*piColumn = 0;
-		}
-		else
-		{
-			(*piColumn)++;
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A #define read from its file's text: its parameters, what it is
 // replaced by (the lines a \ joins made one, without its comment), the
 // // comment after it, and where it ends.  uiLine is where its line

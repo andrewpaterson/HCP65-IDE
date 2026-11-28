@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/XMLWriter.h"
 #include "WindowLib/CommandSet.h"
 #include "IDECodeModel.h"
+#include "IDEText.h"
 
 
 class CIDEContent;
@@ -143,11 +144,9 @@ protected:
 };
 
 
-bool IsIDEIdentifier(const char* szName);
 size FindIDENameInKey(const char* szKey, const char* szName);
 
 
-bool	IsIDENameChar(char c);
 void	AddIDEOccurrence(SIDELineCounter* psLines, size uiStart, bool bComment, CArrayIDENameOccurrences* pasDest);
 void	FindIDEWords(const char* szText, size uiStart, size uiEnd, const char* szName, size uiNameLength, bool bComment, SIDELineCounter* psLines, CArrayIDENameOccurrences* pasDest, bool bLayout = false);
 void	FindIDECppOccurrences(const char* szText, size uiLength, const char* szName, bool bCode, bool bComments, SIDELineCounter* psLines, CArrayIDENameOccurrences* pasDest, bool bLayout = false);

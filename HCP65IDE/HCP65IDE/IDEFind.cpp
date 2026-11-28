@@ -903,44 +903,6 @@ Ptr<CTextField> CIDEFindBar::GetReplaceField(void) const { return mpReplaceField
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The word (letters, digits and underscores) uiPosition is in or at an
-// end of.  False if it is at none.
-//
-//////////////////////////////////////////////////////////////////////////
-bool FindIDEWordAt(const char* szText, size uiPosition, size* puiStart, size* puiEnd)
-{
-	size	uiStart;
-	size	uiEnd;
-	char	c;
-
-	uiStart = uiPosition;
-	while (uiStart > 0)
-	{
-		c = szText[uiStart - 1];
-		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
-		{
-			break;
-		}
-		uiStart--;
-	}
-	uiEnd = uiPosition;
-	for (;;)
-	{
-		c = szText[uiEnd];
-		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
-		{
-			break;
-		}
-		uiEnd++;
-	}
-	*puiStart = uiStart;
-	*puiEnd = uiEnd;
-	return uiEnd > uiStart;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFind::Init(CIDEContent* pcContent)

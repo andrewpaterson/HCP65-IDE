@@ -73,16 +73,6 @@ static const char* gaszIDEKeywords[] =
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsIDENameChar(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void AddIDEOccurrence(SIDELineCounter* psLines, size uiStart, bool bComment, CArrayIDENameOccurrences* pasDest)
 {
 	SIDENameOccurrence*	psOccurrence;
@@ -1425,33 +1415,6 @@ void CIDERename::WriteSettings(CXMLWriter* pcWriter)
 	pcWriter->Attribute(IDE_RENAME_TYPE_TEXT_ATTRIBUTE, mabText[1]);
 	pcWriter->Attribute(IDE_RENAME_FILES_ATTRIBUTE, mbFiles);
 	pcWriter->End();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A C++ identifier: a letter or underscore then letters, digits and
-// underscores.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsIDEIdentifier(const char* szName)
-{
-	size	i;
-	char	c;
-
-	if ((szName == NULL) || (szName[0] == '\0'))
-	{
-		return false;
-	}
-	for (i = 0; szName[i] != '\0'; i++)
-	{
-		c = szName[i];
-		if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_') || ((i > 0) && (c >= '0') && (c <= '9'))))
-		{
-			return false;
-		}
-	}
-	return true;
 }
 
 
