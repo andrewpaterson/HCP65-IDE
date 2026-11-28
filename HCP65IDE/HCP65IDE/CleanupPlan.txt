@@ -129,6 +129,11 @@ M3. Problems Detected.  CIDEChangeSignature::ShowConflicts (IDEChangeSignature.c
     refactorings show before they change anything.  It uses only the content and its own dialog pointer.  It moves
     to a class of its own, CIDEConflicts, reached through the content as the features are; 14 call sites change
     name, and refactoring.md's row for it.  The least of the steps; the user decided it is done (question 1).
+    Built 2026-11-29, 322a5b9.  14 sites, as counted (13 in 12 files through GetChangeSignature(), and Change Signature's
+    own).  The class is IDEConflicts.h and .cpp, items of the project beside IDEChangeSignature's; the method keeps
+    its name, ShowConflicts, and the calls are "mpcContent->GetConflicts()->ShowConflicts(".  With it went Change
+    Signature's mpDialog (only Problems Detected used it) and IDE_SIGNATURE_CONFLICTS_SHOWN.  It is made beside
+    Change Signature in the content and posts nothing, so it isn't in Kill's CancelPosted list.
 
 B. A base class for the features (the review's 2)
 
