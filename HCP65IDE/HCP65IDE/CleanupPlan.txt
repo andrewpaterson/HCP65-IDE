@@ -156,6 +156,10 @@ B2. "Is there a symbol at the caret."  Ten functions have the same body, three l
     (CIDEConvertPointer::CanConvert, CIDEMoveMembers::CanMove, CIDESafeDelete::CanSafeDelete and seven more), and
     five more are "is there an active tab".  CIDEFeature gets IsSymbolAtCaret and HasActiveTab, and the fifteen
     bodies become one call.  The functions keep their names: commands name them as their enabled checks.
+    Built 2026-11-29, cb2cae7.  10 and 5, as counted, in 14 classes (CIDENavigator has one of each).  Not said above:
+    ten more functions are one line with the active tab's body ("bool CIDEFind::HasEditor(void) { return ...; }",
+    in Bookmarks, Completion, Diffs, Find, Hierarchy, Marks, QuickInfo, Recent, Structure, TemplateInterface); the
+    plan counted the five written over three lines, so these are as they were.
 
 B3. The parsed files a refactoring keeps while it works.  GetUnit is the same 16 lines in seven classes
     (CIDEConvertPointer, CIDEDefinitions, CIDEMoveMembers, CIDESafeDelete, CIDEMoveNamespace, CIDEChangeSignature,
