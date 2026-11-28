@@ -344,7 +344,7 @@ size CIDEReformat::ReformatExplorerSelection(void)
 		//A file is opened only if it changes: its text is read first, as its editor has it or from the disk.
 		cFile.Init();
 		bChanges = false;
-		if (mpcContent->GetFindInFiles()->GetFileText(aszFiles.GetText(i), &cFile, &szText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(aszFiles.GetText(i), &cFile, &szText, &uiLength))
 		{
 			cFormatter.Init();
 			SetBanner(&cFormatter);

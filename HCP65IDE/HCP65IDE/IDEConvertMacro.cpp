@@ -536,7 +536,7 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 	bool						bCaret;
 
 	pcModel = mpcContent->GetCodeModel();
-	pcTexts = &mpcContent->GetFindInFiles();
+	pcTexts = &mpcContent->GetDocuments();
 	uiNameLength = strlen(szName);
 	*puiDefines = 0;
 	szArgument.Init();
@@ -705,7 +705,7 @@ bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 		mszDefineName.Set(szName);
 		muiDefineIndexings = pcModel->NumIndexings();
 		mbDefineFound = false;
-		pcTexts = &mpcContent->GetFindInFiles();
+		pcTexts = &mpcContent->GetDocuments();
 		for (i = 0; !mbDefineFound && (i < pcModel->NumProjectFiles()); i++)
 		{
 			szFileName = pcModel->GetProjectFile(i);
@@ -819,7 +819,7 @@ bool CIDEConvertMacro::ReadDefineInfo(SIDELocation* psDefine, CChars* pszDeclara
 
 	cFile.Init();
 	bResult = false;
-	if (mpcContent->GetFindInFiles()->GetFileText(psDefine->szFileName.Text(), &cFile, &szText, &uiLength))
+	if (mpcContent->GetDocuments()->GetFileText(psDefine->szFileName.Text(), &cFile, &szText, &uiLength))
 	{
 		uiName = FindIDETextPosition(szText, uiLength, psDefine->iLine, psDefine->iColumn);
 		bResult = ReadIDEDeclaration(szText, uiLength, uiName, (size)psDefine->iLength, 0, pszDeclaration, &uiNameInDest, NULL);
@@ -981,7 +981,7 @@ size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText)
 	bool			bHeader;
 
 	pcModel = mpcContent->GetCodeModel();
-	pcTexts = &mpcContent->GetFindInFiles();
+	pcTexts = &mpcContent->GetDocuments();
 	aszFiles.Init();
 	aszFiles.Add(psMacro->szFileName.Text());
 	for (i = 0; (i < psMacro->asUses.NumElements()) && (aszFiles.NumElements() < IDE_MACRO_CHECKED_FILES); i++)
@@ -1042,7 +1042,7 @@ bool CIDEConvertMacro::CheckConverted(SIDEMacro* psMacro, size uiStart, size uiE
 
 	cFile.Init();
 	bResult = false;
-	if (mpcContent->GetFindInFiles()->GetFileText(psMacro->szFileName.Text(), &cFile, &szText, &uiLength))
+	if (mpcContent->GetDocuments()->GetFileText(psMacro->szFileName.Text(), &cFile, &szText, &uiLength))
 	{
 		szNew.Init();
 		szNew.AppendSubString(szText, 0, uiStart);
@@ -1088,7 +1088,7 @@ void CIDEConvertMacro::FindConstantConversion(SIDEMacro* psMacro)
 	bool				bString;
 
 	pcModel = mpcContent->GetCodeModel();
-	pcTexts = &mpcContent->GetFindInFiles();
+	pcTexts = &mpcContent->GetDocuments();
 	if (psMacro->szBody.Empty())
 	{
 		Refuse(psMacro, "it has no value");
@@ -1288,7 +1288,7 @@ void CIDEConvertMacro::FindFunctionConversion(SIDEMacro* psMacro)
 	bool				bParameter;
 
 	pcModel = mpcContent->GetCodeModel();
-	pcTexts = &mpcContent->GetFindInFiles();
+	pcTexts = &mpcContent->GetDocuments();
 	uiParameters = psMacro->aszParameters.NumElements();
 	if (psMacro->bVariadic)
 	{
@@ -1660,7 +1660,7 @@ void CIDEConvertMacro::FindRun(SIDEMacro* psMacro)
 		return;
 	}
 	cFile.Init();
-	if (mpcContent->GetFindInFiles()->GetFileText(psMacro->szFileName.Text(), &cFile, &szText, &uiLength))
+	if (mpcContent->GetDocuments()->GetFileText(psMacro->szFileName.Text(), &cFile, &szText, &uiLength))
 	{
 		//Up to the run's first line, then down it.
 		uiFirst = psMacro->uiStart;

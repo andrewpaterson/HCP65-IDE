@@ -262,7 +262,7 @@ static const char* GetIDEInlineText(CIDEContent* pcContent, const char* szFileNa
 	const char*		szText;
 	size			uiLength;
 
-	pcTexts = &pcContent->GetFindInFiles();
+	pcTexts = &pcContent->GetDocuments();
 	szText = NULL;
 	return pcTexts->GetFileText(szFileName, pcFile, &szText, &uiLength) ? szText : NULL;
 }
@@ -845,7 +845,7 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 	cFile.Init();
 	cUnit.Init();
 	szFile = GetIDEInlineText(mpcContent, psCall->szFileName.Text(), &cFile);
-	bResult = szFile && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psCall->szFileName.Text(), bChecked);
+	bResult = szFile && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psCall->szFileName.Text(), bChecked);
 	pcCall = NULL;
 	pcCallee = NULL;
 	if (bResult)
@@ -1179,7 +1179,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 	}
 	szFile = psDefinition ? GetIDEInlineText(mpcContent, psDefinition->szFileName.Text(), &cFile) : NULL;
 	cUnit.Init();
-	if (psDest->bPossible && (!szFile || !cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psDefinition->szFileName.Text(), true) || !cUnit.IsChecked()))
+	if (psDest->bPossible && (!szFile || !cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), true) || !cUnit.IsChecked()))
 	{
 		Refuse(psDest, "the file it is defined in doesn't compile as it is");
 	}

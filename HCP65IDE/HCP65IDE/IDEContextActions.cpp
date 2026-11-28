@@ -367,7 +367,7 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 
 			//One that overrides is virtual without saying so: "Fill(SLevel* psLevel) override;".
 			cFile.Init();
-			if (mpcContent->GetFindInFiles()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
+			if (mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
 			{
 				for (uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn); (szText[uiName] != '\0') && (szText[uiName] != ';') && (szText[uiName] != '{'); uiName++)
 				{
@@ -385,7 +385,7 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 			//What is written before its name: "CVat* pcVat", "SLevel& sLevel".
 			bRead = true;
 			cFile.Init();
-			if (mpcContent->GetFindInFiles()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
+			if (mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
 			{
 				uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
 				uiName = SkipIDEBlanksBack(szText, uiName);
@@ -474,7 +474,7 @@ void CIDEContextActions::FindSyntax(SIDECaretContext* psDest, const char* szText
 	bool							bSelected;
 
 	cUnit.Init();
-	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), psDest->szFileName.Text(), false))
+	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psDest->szFileName.Text(), false))
 	{
 		cUnit.Kill();
 		return;

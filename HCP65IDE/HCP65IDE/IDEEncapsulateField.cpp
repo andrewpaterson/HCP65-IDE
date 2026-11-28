@@ -266,7 +266,7 @@ void CIDEEncapsulateField::ReadUses(SIDEEncapsulation* psDest)
 	bool							bStatement;
 
 	pcModel = mpcContent->GetCodeModel();
-	pcTexts = &mpcContent->GetFindInFiles();
+	pcTexts = &mpcContent->GetDocuments();
 	asLocations.Init();
 	pcModel->GetSymbolLocations(psDest->szKey.Text(), &asLocations, &uiKind);
 	aszFiles.Init();
@@ -436,7 +436,7 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 	uint8							uiKind;
 
 	pcModel = mpcContent->GetCodeModel();
-	pcTexts = &mpcContent->GetFindInFiles();
+	pcTexts = &mpcContent->GetDocuments();
 	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
 	{
 		return false;

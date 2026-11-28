@@ -51,6 +51,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_EDITS_POLL	20
 #define IDE_PREVIEW_TOKENS		1000000		//A file highlighted for a preview, not a tab, has one of this many change counts, from
 #define IDE_PREVIEW_FIRST_TOKEN	(MAX_SIZE - IDE_PREVIEW_TOKENS)	//this one up: no editor is changed so often.
+#define IDE_FIND_FILE_MAXIMUM			(8 MB)	//Bigger files aren't searched.
+#define IDE_FIND_BINARY_CHECK			4096	//A file with a zero in its first bytes isn't text, and isn't searched.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -819,6 +821,37 @@ Ptr<CIDEEditorTab> CIDEDocuments::FindTab(CCodeEditor* pcEditor)
 		}
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's text: as its editor has it if it is open (pcFile isn't used),
+// else read into pcFile.  False if it can't be read, is too big or isn't
+// text.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDocuments::GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	CFileUtil			cFileUtil;
+	size				uiCheck;
+
+	pTab = mpcContent->GetDocuments()->FindTab(szFileName);
+	if (pTab.IsNotNull())
+	{
+		*pszText = pTab->GetEditor()->GetText();
+		*puiLength = strlen(*pszText);
+		return true;
+	}
+	if ((cFileUtil.Size(szFileName) > IDE_FIND_FILE_MAXIMUM) || !pcFile->Read(szFileName))
+	{
+		return false;
+	}
+	*pszText = pcFile->Text();
+	*puiLength = (size)pcFile->Length();
+	uiCheck = (*puiLength < IDE_FIND_BINARY_CHECK) ? *puiLength : IDE_FIND_BINARY_CHECK;
+	return memchr(*pszText, '\0', uiCheck) == NULL;
 }
 
 

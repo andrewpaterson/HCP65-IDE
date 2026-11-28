@@ -118,7 +118,7 @@ typedef CArrayTemplatePtr<CIDEDocumentAnchor>	CArrayIDEDocumentAnchors;
 
 //The open files: each in its editor tab (CIDEEditorTab), opened from Solution Explorer, a place found or a script,
 //saved, closed, coloured and indexed again from the editor as it changes; and the caret's place in the active one.
-class CIDEDocuments : public CObject
+class CIDEDocuments : public CObject, public CIDEFileTexts
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEDocuments);
@@ -182,6 +182,7 @@ public:
 	Ptr<CIDEEditorTab>	FindTab(CDockPane* pcPane);
 	Ptr<CIDEEditorTab>	FindTab(CCodeEditor* pcEditor);
 	Ptr<CIDEEditorTab>	FindTab(CTextArea* pcEditor);
+	bool				GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) override;
 	void				RequestHighlight(Ptr<CIDEEditorTab> pTab);
 	void				HighlightPreview(CIDEPreviewAsker* pcAsker, const char* szFileName, const char* szText);
 	void				ForgetPreviewAsker(CIDEPreviewAsker* pcAsker);

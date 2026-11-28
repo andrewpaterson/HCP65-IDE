@@ -686,7 +686,7 @@ CIDERefactorUnit* CIDEChangeSignature::GetUnit(const char* szFileName)
 	pcUnit = NewMalloc<CIDERefactorUnit>();
 	pcUnit->Init();
 	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, false) ? pcUnit : NULL;
+	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
 }
 
 
@@ -1531,7 +1531,7 @@ void CIDEChangeSignature::FindOldParameters(SIDESignature* psSignature)
 	psSite = psSignature->apsSites.GetPtr(0);
 	GetIDESymbolName(psSignature->szKey.Text(), &psSignature->szOldName);
 	cFile.Init();
-	if (mpcContent->GetFindInFiles()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength))
+	if (mpcContent->GetDocuments()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength))
 	{
 		if (psSite->bReturn)
 		{
@@ -2647,7 +2647,7 @@ bool CIDEChangeSignature::AppendCaretLabel(CChars* pszDest)
 	}
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	cUnit.Init();
-	bResult = cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), pTab->GetFileName(), true, eTarget) && cUnit.AppendFunctionLabel(iLine, iColumn, pszDest);
+	bResult = cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true, eTarget) && cUnit.AppendFunctionLabel(iLine, iColumn, pszDest);
 	cUnit.Kill();
 	return bResult;
 }
@@ -2694,7 +2694,7 @@ void CIDEChangeSignature::FindLabels(SIDESignature* psSignature, ECPPTarget eTar
 				iColumn = (int)(psSite->uiNewName - pTab->GetEditor()->GetLineStart(uiLine));
 			}
 			cUnit.Init();
-			if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), psSite->szFileName.Text(), true, eTarget))
+			if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psSite->szFileName.Text(), true, eTarget))
 			{
 				cUnit.AppendFunctionLabel(iLine, iColumn, &szLabel);
 			}
@@ -2768,7 +2768,7 @@ size CIDEChangeSignature::ChangeLabels(SIDESignature* psSignature, CArrayChars* 
 				}
 				szText = pTab.IsNotNull() ? pTab->GetEditor()->GetText() : NULL;
 			}
-			else if (!mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+			else if (!mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 			{
 				szText = NULL;
 			}
@@ -2891,7 +2891,7 @@ bool CIDEChangeSignature::UnifyNames(CChars* pszStatus)
 			continue;
 		}
 		cFile.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
 			for (j = 0; j < psSite->asParameters.NumElements(); j++)
 			{

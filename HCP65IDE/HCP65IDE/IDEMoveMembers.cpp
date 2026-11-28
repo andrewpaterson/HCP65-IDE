@@ -546,7 +546,7 @@ CIDERefactorUnit* CIDEMoveMembers::GetUnit(const char* szFileName)
 	pcUnit = NewMalloc<CIDERefactorUnit>();
 	pcUnit->Init();
 	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, false) ? pcUnit : NULL;
+	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
 }
 
 
@@ -595,7 +595,7 @@ CIDERefactorUnit* CIDEMoveMembers::GetCheckedUnit(const char* szFileName)
 	pcUnit = NewMalloc<CIDERefactorUnit>();
 	pcUnit->Init();
 	mapcChecked.Add(pcUnit);
-	return (pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, true) && pcUnit->IsChecked()) ? pcUnit : NULL;
+	return (pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, true) && pcUnit->IsChecked()) ? pcUnit : NULL;
 }
 
 

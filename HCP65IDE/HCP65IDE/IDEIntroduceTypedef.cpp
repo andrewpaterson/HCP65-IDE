@@ -355,7 +355,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	psDest->szFileName.Set(pTab->GetFileName());
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	cUnit.Init();
-	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), pTab->GetFileName(), false))
+	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), false))
 	{
 		cUnit.Kill();
 		return Refuse(psDest, "the file couldn't be parsed (it must be one of the solution's)");
@@ -661,7 +661,7 @@ void CIDEIntroduceTypedef::FindIncluders(SIDETypedef* psTypedef)
 	}
 	pcModel = mpcContent->GetCodeModel();
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	cGraph.Init(pcModel, &mpcContent->GetFindInFiles());
+	cGraph.Init(pcModel, &mpcContent->GetDocuments());
 	iHeader = cGraph.Get(psTypedef->szFileName.Text());
 	iSpan = (int32)psTypedef->aszTokens.NumElements() - 1;
 	aszSeen.Init();
@@ -677,10 +677,10 @@ void CIDEIntroduceTypedef::FindIncluders(SIDETypedef* psTypedef)
 		//Only a file whose text has the type's first word is worth parsing.
 		cFile.Init();
 		szText = NULL;
-		if (mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength) && szText && strstr(szText, psTypedef->aszTokens.GetText(0)))
+		if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength) && szText && strstr(szText, psTypedef->aszTokens.GetText(0)))
 		{
 			cUnit.Init();
-			if (cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), szFileName, false))
+			if (cUnit.Parse(pcModel, &mpcContent->GetDocuments(), szFileName, false))
 			{
 				for (iToken = 0; (size)(iToken + iSpan) < cUnit.GetTokeniser()->NumTokens(); iToken++)
 				{

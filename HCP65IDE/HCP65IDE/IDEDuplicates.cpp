@@ -407,7 +407,7 @@ bool CIDEDuplicates::FindWhat(CChars* pszWhyNot)
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	mcUnit.Init();
 	mbParsed = true;
-	if (!mcUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), mszWhatFile.Text(), false) || !mcUnit.GetTree()->GetRoot())
+	if (!mcUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), mszWhatFile.Text(), false) || !mcUnit.GetTree()->GetRoot())
 	{
 		pszWhyNot->Set("the file isn't a project's, or can't be parsed");
 		return false;
@@ -497,7 +497,7 @@ bool CIDEDuplicates::FindSelected(int32 iFirst, int32 iLast, CChars* pszWhyNot)
 		szText.Init();
 		cFile.Init();
 		szFileText = NULL;
-		if (mcUnit.GetTokensRange(iFirst, iLast, &sRange) && mpcContent->GetFindInFiles()->GetFileText(mszWhatFile.Text(), &cFile, &szFileText, &uiLength) && szFileText)
+		if (mcUnit.GetTokensRange(iFirst, iLast, &sRange) && mpcContent->GetDocuments()->GetFileText(mszWhatFile.Text(), &cFile, &szFileText, &uiLength) && szFileText)
 		{
 			AppendIDERangeText(szFileText, &sRange, &szText);
 		}
@@ -952,7 +952,7 @@ void CIDEDuplicates::SearchFile(const char* szFileName)
 	bool				bMight;
 
 	cFile.Init();
-	bMight = mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength) && szText && MightBeIn(szText);
+	bMight = mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength) && szText && MightBeIn(szText);
 	cFile.Kill();
 	if (!bMight)
 	{
@@ -964,7 +964,7 @@ void CIDEDuplicates::SearchFile(const char* szFileName)
 		return;
 	}
 	cUnit.Init();
-	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, false) && cUnit.GetTree()->GetRoot())
+	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) && cUnit.GetTree()->GetRoot())
 	{
 		SearchUnit(&cUnit, szFileName);
 	}

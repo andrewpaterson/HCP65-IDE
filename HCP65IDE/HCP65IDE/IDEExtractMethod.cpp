@@ -667,7 +667,7 @@ bool CIDEExtractMethod::FindExtraction(SIDEExtraction* psDest)
 	psDest->szFileName.Set(pTab->GetFileName());
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	cUnit.Init();
-	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), pTab->GetFileName(), true) || !cUnit.IsChecked())
+	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true) || !cUnit.IsChecked())
 	{
 		cUnit.Kill();
 		return Refuse(psDest, "the file doesn't compile as it is: the compiler has to say how the selection uses its variables");
@@ -1275,7 +1275,7 @@ size CIDEExtractMethod::FindDuplicates(SIDEExtraction* psExtraction, CArrayIDEEx
 	cUnit.Init();
 	uiLine = pEditor->FindLine(psExtraction->uiStart);
 	uiEndLine = pEditor->FindLine(psExtraction->uiEnd);
-	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), psExtraction->szFileName.Text(), false) || !cUnit.GetTree()->GetRoot() ||
+	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psExtraction->szFileName.Text(), false) || !cUnit.GetTree()->GetRoot() ||
 		!cUnit.FindTokensIn((int)uiLine, (int)(psExtraction->uiStart - pEditor->GetLineStart(uiLine)), (int)uiEndLine, (int)(psExtraction->uiEnd - pEditor->GetLineStart(uiEndLine)), &iFirst, &iLast))
 	{
 		cUnit.Kill();

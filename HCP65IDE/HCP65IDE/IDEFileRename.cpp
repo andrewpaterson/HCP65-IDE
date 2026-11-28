@@ -607,7 +607,7 @@ bool CIDEFileRename::AddLinkEdits(CArrayIDEFileRenames* pasRenames, CArrayChars*
 	for (i = 0; (i < aszPages.NumElements()) && bResult; i++)
 	{
 		cFile.Init();
-		if (!mpcContent->GetFindInFiles()->GetFileText(aszPages.GetText(i), &cFile, &szText, &uiLength))
+		if (!mpcContent->GetDocuments()->GetFileText(aszPages.GetText(i), &cFile, &szText, &uiLength))
 		{
 			cFile.Kill();
 			continue;
@@ -698,7 +698,7 @@ bool CIDEFileRename::SearchFiles(CArrayChars* paszOldNames, bool bComments, bool
 			continue;
 		}
 		cFile.Init();
-		if (!mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+		if (!mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			cFile.Kill();
 			continue;
@@ -914,7 +914,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 	for (i = 0; i < pasRenames->NumElements(); i++)
 	{
 		uiBefore = asIncludes.NumElements();
-		mpcContent->GetCodeModel()->FindIncludesOf(pasRenames->Get(i)->szOldPath.Text(), &mpcContent->GetFindInFiles(), &asIncludes);
+		mpcContent->GetCodeModel()->FindIncludesOf(pasRenames->Get(i)->szOldPath.Text(), &mpcContent->GetDocuments(), &asIncludes);
 		for (j = uiBefore; j < asIncludes.NumElements(); j++)
 		{
 			aiIncludeRenames.Add((int)i);

@@ -377,7 +377,7 @@ bool CIDETemplateInterface::FindDeclaration(const char* szFileName, int32 iLine,
 	}
 	cFile.Init();
 	szText = NULL;
-	if (!psDeclared || !mpcContent->GetFindInFiles()->GetFileText(psDeclared->szFileName.Text(), &cFile, &szText, &uiLength) || !szText)
+	if (!psDeclared || !mpcContent->GetDocuments()->GetFileText(psDeclared->szFileName.Text(), &cFile, &szText, &uiLength) || !szText)
 	{
 		cFile.Kill();
 		KillIDELocations(&asLocations);
@@ -512,7 +512,7 @@ bool CIDETemplateInterface::FindInterface(SIDETemplateInterface* psDest)
 	uiCaret = pEditor->GetCaretPosition();
 	uiLine = pEditor->FindLine(uiCaret);
 	pcTemplate = NULL;
-	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), pTab->GetFileName(), true))
+	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true))
 	{
 		pcTemplate = FindIDEOuterTemplate(cUnit.FindNodeAt((int)uiLine, (int)(uiCaret - pEditor->GetLineStart(uiLine))));
 
@@ -938,7 +938,7 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 		szScope.Kill();
 	}
 	bResult = (paszClasses->NumElements() > 0);
-	cGraph.Init(pcModel, &mpcContent->GetFindInFiles());
+	cGraph.Init(pcModel, &mpcContent->GetDocuments());
 	asInserts.Init();
 	aszInsertTexts.Init();
 	for (i = 0; bResult && (i < paszClasses->NumElements()); i++)

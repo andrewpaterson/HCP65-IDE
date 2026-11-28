@@ -634,7 +634,7 @@ bool CIDEIncludes::AppendForwardDeclaration(const char* szKey, const char* szDec
 			continue;
 		}
 		cFile.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(szDeclared, &cFile, &szText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(szDeclared, &cFile, &szText, &uiLength))
 		{
 			//The word before its name.
 			uiAt = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
@@ -692,7 +692,7 @@ bool CIDEIncludes::FindUsedMacro(CIDEIncludeGraph* pcGraph, int iInclude, const 
 			continue;
 		}
 		cFile.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(pcGraph->GetFileName(aiFiles.GetValue(i)), &cFile, &szFile, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(pcGraph->GetFileName(aiFiles.GetValue(i)), &cFile, &szFile, &uiLength))
 		{
 			for (uiLine = 0; (szFile[uiLine] != '\0') && !bFound; uiLine = FindIDENextLine(szFile, uiLine))
 			{
@@ -908,7 +908,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 		return false;
 	}
 	pcModel = mpcContent->GetCodeModel();
-	pcTexts = &mpcContent->GetFindInFiles();
+	pcTexts = &mpcContent->GetDocuments();
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	psDest->szFileName.Set(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	bHeader = CIDEIcons::GetFileType(psDest->szFileName.Text()) == IFT_Header;
@@ -1125,7 +1125,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 		return;
 	}
 	pcModel = mpcContent->GetCodeModel();
-	cGraph.Init(pcModel, &mpcContent->GetFindInFiles());
+	cGraph.Init(pcModel, &mpcContent->GetDocuments());
 	iFile = cGraph.Get(psPlan->szFileName.Text());
 	aiCut.Init();
 	aiKept.Init();
@@ -1291,7 +1291,7 @@ void CIDEIncludes::OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszL
 		szDirectory.Kill();
 	}
 
-	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles());
+	cGraph.Init(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
 	pOrderer = OMalloc<COrderer>();
 	pLibraries = OMalloc<CArray<CString>>();
 	for (i = 0; i < paszLibraries->NumElements(); i++)
@@ -1754,7 +1754,7 @@ bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFil
 //////////////////////////////////////////////////////////////////////////
 size CIDEIncludes::CountErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText)
 {
-	return CountIDETrialErrors(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, szText, szUnit, szUnitText);
+	return CountIDETrialErrors(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, szText, szUnit, szUnitText);
 }
 
 
@@ -1792,7 +1792,7 @@ size CIDEIncludes::CountPlanErrors(SIDEIncludePlan* psPlan, const char* szText)
 	if (pcModel->GetIncluder(psPlan->szFileName.Text(), &uiProject, &szUnit) && (StringInsensitiveCompare(szUnit.Text(), psPlan->szFileName.Text()) != 0))
 	{
 		cFile.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(szUnit.Text(), &cFile, &szUnitText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(szUnit.Text(), &cFile, &szUnitText, &uiLength))
 		{
 			cUnitEdits.Init();
 			bUnit = MakeDependantEdits(psPlan, szUnit.Text(), szUnitText, &cUnitEdits);

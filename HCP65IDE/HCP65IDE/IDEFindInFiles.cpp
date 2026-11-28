@@ -29,8 +29,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_FIND_STEP_MILLISECONDS		8		//How long a step of the dialog's search goes on for.
 #define IDE_FIND_LINE_LENGTH			200		//The most of a line a result shows.
 #define IDE_FIND_LINE_BEFORE			60		//Of a long line, how much is shown before the text found.
-#define IDE_FIND_FILE_MAXIMUM			(8 MB)	//Bigger files aren't searched.
-#define IDE_FIND_BINARY_CHECK			4096	//A file with a zero in its first bytes isn't text, and isn't searched.
 #define IDE_FIND_RESULTS_MAXIMUM		10000	//The most results the Find tool window lists.
 #define IDE_FIND_SETTINGS_TAG			"FindInFiles"
 #define IDE_FIND_SCOPE_ATTRIBUTE			"Scope"
@@ -896,37 +894,6 @@ void CIDEFindInFiles::ListDirectory(const char* szDirectory)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file's text: as its editor has it if it is open (pcFile isn't used),
-// else read into pcFile.  False if it can't be read, is too big or isn't
-// text.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEFindInFiles::GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength)
-{
-	Ptr<CIDEEditorTab>	pTab;
-	CFileUtil			cFileUtil;
-	size				uiCheck;
-
-	pTab = mpcContent->GetDocuments()->FindTab(szFileName);
-	if (pTab.IsNotNull())
-	{
-		*pszText = pTab->GetEditor()->GetText();
-		*puiLength = strlen(*pszText);
-		return true;
-	}
-	if ((cFileUtil.Size(szFileName) > IDE_FIND_FILE_MAXIMUM) || !pcFile->Read(szFileName))
-	{
-		return false;
-	}
-	*pszText = pcFile->Text();
-	*puiLength = (size)pcFile->Length();
-	uiCheck = (*puiLength < IDE_FIND_BINARY_CHECK) ? *puiLength : IDE_FIND_BINARY_CHECK;
-	return memchr(*pszText, '\0', uiCheck) == NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Every place the text is in the file, added to the places found and,
 // for the dialog, to pcDest (NULL for none) with its line.
 //
@@ -950,7 +917,7 @@ void CIDEFindInFiles::SearchFile(size uiFile, CFindInFilesItems* pcDest)
 	}
 
 	cFile.Init();
-	if (!GetFileText(maszFiles.GetText(uiFile), &cFile, &szText, &uiLength))
+	if (!mpcContent->GetDocuments()->GetFileText(maszFiles.GetText(uiFile), &cFile, &szText, &uiLength))
 	{
 		cFile.Kill();
 		return;
@@ -1088,7 +1055,7 @@ bool CIDEFindInFiles::FindPreviewText(SFindInFilesItem* psItem, CChars* pszText)
 		return false;
 	}
 	cFile.Init();
-	bResult = GetFileText(maszFiles.GetText(masPlaces.Get(psItem->uiData)->uiFile), &cFile, &szText, &uiLength);
+	bResult = mpcContent->GetDocuments()->GetFileText(maszFiles.GetText(masPlaces.Get(psItem->uiData)->uiFile), &cFile, &szText, &uiLength);
 	if (bResult)
 	{
 		pszText->Append(szText, uiLength);
@@ -1253,7 +1220,7 @@ void CIDEFindInFiles::ShowResults(bool bKeepSelected)
 		//Replace in Files' results say what each becomes, from the file's text as it is.
 		cFile.Init();
 		szFileText = NULL;
-		bFileText = mpSearch->mbFoundReplacing && GetFileText(szFile, &cFile, &szFileText, &uiFileLength);
+		bFileText = mpSearch->mbFoundReplacing && mpcContent->GetDocuments()->GetFileText(szFile, &cFile, &szFileText, &uiFileLength);
 		for (j = i; j < i + uiCount; j++)
 		{
 			psPlace = mpSearch->masFound.Get(j);

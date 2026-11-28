@@ -289,7 +289,7 @@ CIDERefactorUnit* CIDEMoveClass::GetUnit(const char* szFileName)
 	pcUnit = NewMalloc<CIDERefactorUnit>();
 	pcUnit->Init();
 	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, false) ? pcUnit : NULL;
+	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
 }
 
 

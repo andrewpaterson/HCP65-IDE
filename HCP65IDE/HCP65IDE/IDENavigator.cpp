@@ -1244,7 +1244,7 @@ bool CIDENavigator::FindCaretFunction(CChars* pszKey, uint8* puiKind)
 
 	cUnit.Init();
 	bFound = false;
-	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), pTab->GetFileName(), false))
+	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), false))
 	{
 		pcNode = cUnit.FindNodeAt(iLine, iColumn);
 		pcFunction = pcNode ? (CCPPSyntaxFunctionDefinition*)cUnit.FindAncestor(pcNode, CPPS_FunctionDefinition) : NULL;
@@ -1453,7 +1453,7 @@ bool CIDENavigator::FindTypeOf(const char* szKey, uint8 uiKind, CChars* pszTypeK
 				continue;
 			}
 			cUnit.Init();
-			if (cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psLocation->szFileName.Text(), false) &&
+			if (cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false) &&
 				cUnit.FindDeclaredTypeName(psLocation->iLine, psLocation->iColumn, &sRange))
 			{
 				bFound = pcModel->GetSymbolAt(psLocation->szFileName.Text(), sRange.iLine, sRange.iColumn, pszTypeKey, &uiTypeKind);

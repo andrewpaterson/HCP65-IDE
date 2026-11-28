@@ -111,7 +111,7 @@ bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 		}
 	}
 	cFile.Init();
-	if (psDefinition && pcContent->GetFindInFiles()->GetFileText(psDefinition->szFileName.Text(), &cFile, &szText, &uiLength))
+	if (psDefinition && pcContent->GetDocuments()->GetFileText(psDefinition->szFileName.Text(), &cFile, &szText, &uiLength))
 	{
 		//From its name to its body's "{": what it starts as is by the word before its name.
 		uiName = FindIDETextPosition(szText, uiLength, psDefinition->iLine, psDefinition->iColumn);

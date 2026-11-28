@@ -274,7 +274,7 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 				}
 			}
 		}
-		uiFile = CountIDETrialErrors(pcModel, &mpcContent->GetFindInFiles(), maszFiles.GetText(i), bEdited ? aszTexts.GetText(i) : NULL, (uiUnit != MAX_SIZE) ? maszFiles.GetText(uiUnit) : NULL,
+		uiFile = CountIDETrialErrors(pcModel, &mpcContent->GetDocuments(), maszFiles.GetText(i), bEdited ? aszTexts.GetText(i) : NULL, (uiUnit != MAX_SIZE) ? maszFiles.GetText(uiUnit) : NULL,
 									 (uiUnit != MAX_SIZE) ? aszTexts.GetText(uiUnit) : NULL);
 		uiErrors += (uiFile == MAX_SIZE) ? 0 : uiFile;
 	}
@@ -462,7 +462,7 @@ CIDERefactorUnit* CIDEDefinitions::GetUnit(const char* szFileName)
 	pcUnit = NewMalloc<CIDERefactorUnit>();
 	pcUnit->Init();
 	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, false) ? pcUnit : NULL;
+	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
 }
 
 

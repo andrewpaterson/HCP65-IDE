@@ -2010,7 +2010,7 @@ void CIDEScript::RunEditStep(const char* szStep)
 		size				i;
 
 		cUnit.Init();
-		if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), pTab->GetFileName(), true))
+		if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true))
 		{
 			pcErrors = cUnit.GetPass()->GetErrors();
 			printf("Check errors: %d\n", (int)pcErrors->NumErrors());
@@ -2043,7 +2043,7 @@ void CIDEScript::RunEditStep(const char* szStep)
 		cFileUtil.SplitPath(pTab->GetFileName(), &szName, &szDirectory);
 		uiDirectory = szDirectory.Length() + 1;
 		asIncludes.Init();
-		printf("Includes of %s: %d\n", szName.Text(), (int)mpcContent->GetCodeModel()->FindIncludesOf(pTab->GetFileName(), &mpcContent->GetFindInFiles(), &asIncludes));
+		printf("Includes of %s: %d\n", szName.Text(), (int)mpcContent->GetCodeModel()->FindIncludesOf(pTab->GetFileName(), &mpcContent->GetDocuments(), &asIncludes));
 		for (i = 0; i < asIncludes.NumElements(); i++)
 		{
 			psInclude = asIncludes.Get(i);

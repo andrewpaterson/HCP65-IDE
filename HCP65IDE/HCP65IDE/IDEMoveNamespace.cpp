@@ -273,7 +273,7 @@ CIDERefactorUnit* CIDEMoveNamespace::GetUnit(const char* szFileName)
 	pcUnit = NewMalloc<CIDERefactorUnit>();
 	pcUnit->Init();
 	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, false) ? pcUnit : NULL;
+	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
 }
 
 
@@ -2186,7 +2186,7 @@ bool CIDEMoveNamespace::FindUsingDeclaration(SIDELocation* psUse, CIDEFileEdits*
 
 	szText = pcFiles->GetText(psUse->szFileName.Text());
 	cUnit.Init();
-	bFound = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), psUse->szFileName.Text(), false);
+	bFound = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psUse->szFileName.Text(), false);
 	iToken = bFound ? cUnit.FindTokenAt(psUse->iLine, psUse->iColumn) : -1;
 	iToken = (iToken >= 0) ? FindQualifier(&cUnit, iToken) : -1;
 	bFound = (iToken >= 1) && cUnit.IsToken(iToken - 1, "using") && !cUnit.IsToken(iToken, "namespace") && cUnit.GetTokensRange(iToken - 1, iToken - 1, &sRange);

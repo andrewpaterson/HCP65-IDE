@@ -712,7 +712,7 @@ bool CIDERename::SearchRenameFiles(const char* szName, bool bComments, bool bTex
 		}
 
 		cFile.Init();
-		if (!mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+		if (!mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			cFile.Kill();
 			continue;
@@ -1017,7 +1017,7 @@ size CIDERename::ApplyAssemblyRename(SIDEAssemblyRename* psRename, CIDEFileEdits
 		cFile.Init();
 		asEdits.Init();
 		psRename->uiUnsure = 0;
-		if (mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			FindIDEAssemblyEdits(szText, uiLength, psRename, false, &asEdits);
 		}
@@ -1207,7 +1207,7 @@ size CIDERename::RenameAssemblyOf(SIDERenameTarget* psTarget, const char* szNewN
 		//Looked in as it is first, so only files that have the name are opened.
 		cFile.Init();
 		asEdits.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			FindIDEAssemblyEdits(szText, uiLength, &sRename, bComments, &asEdits);
 		}

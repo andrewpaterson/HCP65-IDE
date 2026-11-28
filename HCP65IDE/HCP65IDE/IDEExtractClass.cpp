@@ -523,7 +523,7 @@ void CIDEExtractClass::AddInitCalls(SIDEMembersMove* psMove, const char* szField
 				psLocation = asLocations.Get(j);
 				szText = (psLocation->uiRole == CPPIR_Definition) ? pcFiles->GetText(psLocation->szFileName.Text()) : NULL;
 				cUnit.Init();
-				if (szText && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psLocation->szFileName.Text(), false))
+				if (szText && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
 				{
 					iToken = cUnit.FindTokenAt(psLocation->iLine, psLocation->iColumn);
 					pcNode = (iToken != -1) ? cUnit.FindNodeOfTokens(iToken, iToken) : NULL;

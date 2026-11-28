@@ -216,7 +216,7 @@ bool CIDEMemberQualifier::IsDeclaredWith(const char* szKey, const char* szWord)
 			continue;
 		}
 		cFile.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
 			uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
 			uiLine = FindIDELineStart(szText, uiName);
@@ -287,7 +287,7 @@ void CIDEMemberQualifier::FindBodyUses(SIDEQualifierChange* psDest, SIDESignatur
 
 	pcModel = mpcContent->GetCodeModel();
 	cUnit.Init();
-	if (!cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psSite->szFileName.Text(), true))
+	if (!cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psSite->szFileName.Text(), true))
 	{
 		cUnit.Kill();
 		return;
@@ -482,7 +482,7 @@ bool CIDEMemberQualifier::Find(bool bStatic, SIDEQualifierChange* psDest)
 	{
 		psSite = psDest->sSignature.apsSites.GetPtr(i);
 		cFile.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
 			szAfter.Init();
 			szAfter.AppendSubString(szText, FindIDETextOffset(szText, psSite->sAfter.iLine, psSite->sAfter.iColumn), FindIDETextOffset(szText, psSite->sAfter.iEndLine, psSite->sAfter.iEndColumn));
@@ -601,7 +601,7 @@ bool CIDEMemberQualifier::Change(SIDEQualifierChange* psChange, CChars* pszStatu
 		psCall = psChange->sSignature.apsCalls.GetPtr(i);
 		szText = cFiles.GetText(psCall->szFileName.Text());
 		cUnit.Init();
-		if (szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), psCall->szFileName.Text(), false))
+		if (szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psCall->szFileName.Text(), false))
 		{
 			iToken = cUnit.FindTokenAt(psCall->iLine, psCall->iColumn);
 			pcNode = (iToken != -1) ? cUnit.FindNodeOfTokens(iToken, iToken) : NULL;

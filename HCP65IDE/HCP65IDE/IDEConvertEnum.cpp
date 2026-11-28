@@ -285,7 +285,7 @@ void CIDEConvertEnum::FindUses(const char* szEnumeratorKey, const char* szEnumer
 		}
 		cFile.Init();
 		szText = NULL;
-		if (!mpcContent->GetFindInFiles()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength) || !szText)
+		if (!mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength) || !szText)
 		{
 			Refuse(psDest, "a file that names one of its enumerators can't be read", psLocation->szFileName.Text());
 			cFile.Kill();
@@ -392,7 +392,7 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 	cFile.Init();
 	szText = NULL;
 	pcSpecifier = NULL;
-	if (psDefined && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), szEnumFile.Text(), false) && mpcContent->GetFindInFiles()->GetFileText(szEnumFile.Text(), &cFile, &szText, &uiLength) && szText)
+	if (psDefined && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), szEnumFile.Text(), false) && mpcContent->GetDocuments()->GetFileText(szEnumFile.Text(), &cFile, &szText, &uiLength) && szText)
 	{
 		pcNode = cUnit.FindNodeAt(psDefined->iLine, psDefined->iColumn);
 		pcSpecifier = pcNode ? (CCPPSyntaxEnumSpecifier*)cUnit.FindAncestor(pcNode, CPPS_EnumSpecifier) : NULL;
@@ -440,7 +440,7 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 			cFile.Kill();
 			cFile.Init();
 			szText = NULL;
-			if (!mpcContent->GetFindInFiles()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength) || !szText || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE))
+			if (!mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength) || !szText || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE))
 			{
 				Refuse(psDest, "it is declared in a file that isn't one of the solution's", psLocation->szFileName.Text(), psLocation->iLine);
 				continue;
@@ -620,7 +620,7 @@ void CIDEConvertEnum::FindFileCasts(const char* szFileName, SIDEEnumConversion* 
 	cUnit.Init();
 	cUnit.SetRecordedEnum(psDest->szKey.Text());
 	szText = NULL;
-	if (!mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength) || !szText || !cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, true))
+	if (!mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength) || !szText || !cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, true))
 	{
 		cUnit.Kill();
 		cFile.Kill();
@@ -759,7 +759,7 @@ void CIDEConvertEnum::FindCasts(SIDEEnumConversion* psDest)
 		return;
 	}
 	pcModel = mpcContent->GetCodeModel();
-	cGraph.Init(pcModel, &mpcContent->GetFindInFiles());
+	cGraph.Init(pcModel, &mpcContent->GetDocuments());
 	aszSeen.Init();
 	for (j = 0; j < psDest->aszEnumFiles.NumElements(); j++)
 	{

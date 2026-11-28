@@ -394,7 +394,7 @@ size CIDEIntroduceVariable::FindCandidates(CArrayChars* paszTexts)
 	pEditor = pTab->GetEditor();
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	cUnit.Init();
-	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), pTab->GetFileName(), false))
+	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), false))
 	{
 		uiCaret = pEditor->GetCaretPosition();
 		uiLine = pEditor->FindLine(uiCaret);
@@ -480,7 +480,7 @@ bool CIDEIntroduceVariable::FindCaretExpressionType(CChars* pszExpression, CChar
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	bFound = false;
 	cUnit.Init();
-	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), pTab->GetFileName(), true))
+	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true))
 	{
 		uiCaret = pEditor->GetCaretPosition();
 		uiLine = pEditor->FindLine(uiCaret);
@@ -1087,7 +1087,7 @@ bool CIDEIntroduceVariable::FindIntroduction(SIDEIntroduction* psDest)
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 
 	cUnit.Init();
-	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), pTab->GetFileName(), true))
+	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true))
 	{
 		cUnit.Kill();
 		Refuse(psDest, "the file couldn't be parsed (it must be one of the solution's)");
@@ -2492,7 +2492,7 @@ size CIDEIntroduceVariable::AddInitAssignments(const char* szClassKey, const cha
 				uiInits++;
 				szText = pcFiles ? pcFiles->GetText(psLocation->szFileName.Text()) : NULL;
 				cUnit.Init();
-				if (szText && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psLocation->szFileName.Text(), false))
+				if (szText && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
 				{
 					iToken = cUnit.FindTokenAt(psLocation->iLine, psLocation->iColumn);
 					pcNode = (iToken != -1) ? cUnit.FindNodeOfTokens(iToken, iToken) : NULL;

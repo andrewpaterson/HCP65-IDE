@@ -360,7 +360,7 @@ bool CIDEConvertMember::ToMemberCall(SIDESignature* psSignature, SIDESignatureCa
 	szText = pcFiles->GetText(psCall->szFileName.Text());
 	psRange = psCall->asArguments.Get(0);
 	cUnit.Init();
-	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), psCall->szFileName.Text(), false);
+	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psCall->szFileName.Text(), false);
 	iToken = bResult ? cUnit.FindTokenAt(psCall->iLine, psCall->iColumn) : -1;
 	//Its namespace before its name (Geometry::Area) goes too: a member is named through its object.
 	iQualifier = (iToken >= 0) ? mpcContent->GetMoveNamespace()->FindQualifier(&cUnit, iToken) : -1;
@@ -489,7 +489,7 @@ bool CIDEConvertMember::ToMember(SIDESignature* psSignature, CIDEFileEdits* pcFi
 	szKey.Init();
 	bPointer = false;
 	bConst = false;
-	bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psDefinition->szFileName.Text(), false);
+	bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), false);
 	pcNode = (bResult && cUnit.FindTokensIn(psFirst->sAll.iLine, psFirst->sAll.iColumn, psFirst->sAll.iEndLine, psFirst->sAll.iEndColumn, &iFirst, &iLast)) ? cUnit.FindNodeOfTokens(iFirst, iLast) : NULL;
 	pcParameter = (CCPPSyntaxParameter*)cUnit.FindAncestor(pcNode, CPPS_Parameter);
 	if (!pcParameter || !pcParameter->mpcDeclarator || !pcParameter->mpcSpecifiers || (pcParameter->mpcDeclarator->NumPointers() != 1) ||
@@ -778,7 +778,7 @@ bool CIDEConvertMember::ToFunctionCall(SIDESignature* psSignature, SIDESignature
 		   ((psCall->iLine < psDefinition->sBody.iEndLine) || ((psCall->iLine == psDefinition->sBody.iEndLine) && (psCall->iColumn < psDefinition->sBody.iEndColumn)));
 	szText = pcFiles->GetText(psCall->szFileName.Text());
 	cUnit.Init();
-	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), psCall->szFileName.Text(), false);
+	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psCall->szFileName.Text(), false);
 	iToken = bResult ? cUnit.FindTokenAt(psCall->iLine, psCall->iColumn) : -1;
 	pcNode = (iToken != -1) ? cUnit.FindNodeOfTokens(iToken, iToken) : NULL;
 	for (; pcNode && (pcNode->GetKind() != CPPS_IdExpression) && (pcNode->GetKind() != CPPS_MemberExpression); pcNode = pcNode->mpcParent)
@@ -963,7 +963,7 @@ bool CIDEConvertMember::ToFunction(SIDESignature* psSignature, CIDEFileEdits* pc
 			{
 				psLocation = asLocations.Get(uiAt);
 				if ((psLocation->uiRole != CPPIR_Definition) || (StringInsensitiveCompare(psLocation->szFileName.Text(), psSite->szFileName.Text()) != 0) ||
-					!cClassUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psLocation->szFileName.Text(), false))
+					!cClassUnit.Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
 				{
 					continue;
 				}
@@ -1012,7 +1012,7 @@ bool CIDEConvertMember::ToFunction(SIDESignature* psSignature, CIDEFileEdits* pc
 					break;
 				}
 			}
-			bResult = cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psSite->szFileName.Text(), false) && ToFunctionBody(&cUnit, psSite, szClassKey.Text(), szParameter.Text(), pcFiles);
+			bResult = cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psSite->szFileName.Text(), false) && ToFunctionBody(&cUnit, psSite, szClassKey.Text(), szParameter.Text(), pcFiles);
 		}
 		szRest.Kill();
 	}

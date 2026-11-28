@@ -451,7 +451,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	//The function it is named in: its definition, or a declaration of it.
 	cUnit.Init();
 	bFound = false;
-	if (cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), szFileName, false))
+	if (cUnit.Parse(pcModel, &mpcContent->GetDocuments(), szFileName, false))
 	{
 		iToken = cUnit.FindTokenAt(iLine, iColumn);
 		pcNode = (iToken != -1) ? cUnit.FindNodeOfTokens(iToken, iToken) : NULL;
@@ -538,7 +538,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 		aiStarts.Init();
 		aiTypenames.Init();
 		cFile.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength) && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psSite->szFileName.Text(), false))
+		if (mpcContent->GetDocuments()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength) && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psSite->szFileName.Text(), false))
 		{
 			FindTypePlaces(psDest, &cUnit, psSite->szFileName.Text(), szText, &psSite->sParameters, &aiStarts, &aiTypenames);
 		}
@@ -700,7 +700,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 		cUnit.Init();
 		aiStarts.Init();
 		aiTypenames.Init();
-		bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psDefinition->szFileName.Text(), false);
+		bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), false);
 		if (bResult)
 		{
 			FindTypePlaces(psExtraction, &cUnit, psDefinition->szFileName.Text(), szText, &psDefinition->sAll, &aiStarts, &aiTypenames);
@@ -733,7 +733,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 		cUnit.Init();
 		aiStarts.Init();
 		aiTypenames.Init();
-		bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psSite->szFileName.Text(), false);
+		bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psSite->szFileName.Text(), false);
 		if (bResult)
 		{
 			FindTypePlaces(psExtraction, &cUnit, psSite->szFileName.Text(), szText, &psSite->sAll, &aiStarts, &aiTypenames);
@@ -802,7 +802,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 		{
 			psLocation = asLocations.Get(i);
 			if ((psLocation->uiRole != CPPIR_Definition) || (StringInsensitiveCompare(psLocation->szFileName.Text(), psHeader->szFileName.Text()) != 0) ||
-				!cClassUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psLocation->szFileName.Text(), false))
+				!cClassUnit.Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
 			{
 				continue;
 			}
@@ -1204,7 +1204,7 @@ const char* CIDETemplateParameter::GetClassProblem(SIDETemplateExtraction* psExt
 	szProblem = NULL;
 	uiName = strlen(szName);
 	cFile.Init();
-	if (mpcContent->GetFindInFiles()->GetFileText(psExtraction->szClassFile.Text(), &cFile, &szText, &uiLength))
+	if (mpcContent->GetDocuments()->GetFileText(psExtraction->szClassFile.Text(), &cFile, &szText, &uiLength))
 	{
 		szClass.Init();
 		AppendIDERangeText(szText, &psExtraction->sClass, &szClass);
@@ -1293,7 +1293,7 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 	cFiles.Init(mpcContent);
 	szText = cFiles.GetText(psExtraction->szClassFile.Text());
 	cUnit.Init();
-	bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), psExtraction->szClassFile.Text(), false);
+	bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psExtraction->szClassFile.Text(), false);
 
 	//Its members' definitions outside it, in their files' order.
 	asRanges.Init();
@@ -1380,7 +1380,7 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 		cOther.Init();
 		sSite.Init();
 		szWhyNot = NULL;
-		if (!szOther || !cOther.Parse(pcModel, &mpcContent->GetFindInFiles(), psDefinition->szFileName.Text(), false) ||
+		if (!szOther || !cOther.Parse(pcModel, &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), false) ||
 			!mpcContent->GetChangeSignature()->ReadSite(&cOther, psDefinition, aszDefinitionKeys.GetText(uiBefore), &sSite, &szWhyNot) || !sSite.bBody)
 		{
 			szProblem = "one of its members' definitions can't be read (a macro makes it)";
@@ -1723,7 +1723,7 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 	memset(&sRange, 0, sizeof(SCPPSyntaxRange));
 	cUnit.Init();
 	pcClass = NULL;
-	if (bResult && cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), szFileName.Text(), false))
+	if (bResult && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), szFileName.Text(), false))
 	{
 		iToken = cUnit.FindTokenAt(iLine, iColumn);
 		pcNode = (iToken != -1) ? cUnit.FindNodeOfTokens(iToken, iToken) : NULL;
@@ -1916,7 +1916,7 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 	//The template the caret's name is a parameter of, and the class template that is, or that its member is of.
 	cUnit.Init();
 	bResult = false;
-	if (cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), szFileName, false))
+	if (cUnit.Parse(pcModel, &mpcContent->GetDocuments(), szFileName, false))
 	{
 		iToken = cUnit.FindTokenAt((int)uiLine, (int)(uiStart - pEditor->GetLineStart(uiLine)));
 		pcNode = (iToken != -1) ? cUnit.FindNodeOfTokens(iToken, iToken) : NULL;
@@ -2021,7 +2021,7 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 			pcOther = NewMalloc<CIDERefactorUnit>();
 			pcOther->Init();
 			pcTemplate = NULL;
-			if (szText && pcOther->Parse(pcModel, &mpcContent->GetFindInFiles(), psLocation->szFileName.Text(), false))
+			if (szText && pcOther->Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
 			{
 				iToken = pcOther->FindTokenAt(psLocation->iLine, psLocation->iColumn);
 				pcNode = (iToken != -1) ? pcOther->FindNodeOfTokens(iToken, iToken) : NULL;

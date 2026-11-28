@@ -371,7 +371,7 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 	}
 
 	cUnit.Init();
-	if (!cUnit.Parse(pcModel, &mpcContent->GetFindInFiles(), pTab->GetFileName(), true) || !cUnit.IsChecked())
+	if (!cUnit.Parse(pcModel, &mpcContent->GetDocuments(), pTab->GetFileName(), true) || !cUnit.IsChecked())
 	{
 		cUnit.Kill();
 		return Refuse(psDest, "its file doesn't compile as it is: the compiler has to say how it is used");
@@ -803,7 +803,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 				pcUnit->Init();
 				apcUnits.Add(pcUnit);
 				aszFiles.Add(psLocation->szFileName.Text());
-				if ((pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE) || !pcUnit->Parse(pcModel, &mpcContent->GetFindInFiles(), psLocation->szFileName.Text(), true) || !pcUnit->IsChecked())
+				if ((pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE) || !pcUnit->Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), true) || !pcUnit->IsChecked())
 				{
 					szWhy.Init(GetIDEFileNamePart(psLocation->szFileName.Text()));
 					szWhy.Append(", which names it, isn't the solution's or doesn't compile as it is");
@@ -816,7 +816,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 			pcUnit = apcUnits.GetPtr(j);
 			cFile.Init();
 			szText = NULL;
-			mpcContent->GetFindInFiles()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength);
+			mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength);
 			iToken = pcUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn);
 			pcNode = (iToken != -1) ? pcUnit->FindNodeOfTokens(iToken, iToken) : NULL;
 			szWhy.Init();

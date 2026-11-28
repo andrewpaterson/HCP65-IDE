@@ -377,7 +377,7 @@ CIDERefactorUnit* CIDESafeDelete::GetUnit(const char* szFileName)
 	pcUnit = NewMalloc<CIDERefactorUnit>();
 	pcUnit->Init();
 	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetFindInFiles(), szFileName, false) ? pcUnit : NULL;
+	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
 }
 
 
@@ -768,7 +768,7 @@ void CIDESafeDelete::FindUsages(SIDESafeDeletion* psDeletion)
 			}
 			cFile.Init();
 			asEdits.Init();
-			if (mpcContent->GetFindInFiles()->GetFileText(pcModel->GetProjectFile(i), &cFile, &szText, &uiLength))
+			if (mpcContent->GetDocuments()->GetFileText(pcModel->GetProjectFile(i), &cFile, &szText, &uiLength))
 			{
 				FindIDEAssemblyEdits(szText, uiLength, &sRename, false, &asEdits);
 			}
@@ -829,12 +829,12 @@ void CIDESafeDelete::SearchFiles(SIDESafeDeletion* psDeletion)
 		cFile.Init();
 		asOccurrences.Init();
 		sLocation.szFileName.Init(szFileName);
-		if (((eType == IFT_CPP) || (eType == IFT_C) || (eType == IFT_Header)) && mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+		if (((eType == IFT_CPP) || (eType == IFT_C) || (eType == IFT_Header)) && mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			sLines.Init(szText);
 			FindIDECppOccurrences(szText, uiLength, szName.Text(), mbText, mbComments, &sLines, &asOccurrences);
 		}
-		else if (mbText && IsIDERenameTextFile(szFileName) && mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+		else if (mbText && IsIDERenameTextFile(szFileName) && mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			sLines.Init(szText);
 			FindIDEWords(szText, 0, uiLength, szName.Text(), szName.Length(), false, &sLines, &asOccurrences);
@@ -953,7 +953,7 @@ char* CIDESafeDelete::PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDes
 	{
 		psRange = psDeletion->asRanges.Get(i);
 		cFile.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(psRange->szFileName.Text(), &cFile, &szText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(psRange->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
 			uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
 			uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
@@ -1319,7 +1319,7 @@ void CIDESafeDelete::FindEmptiedFiles(SIDESafeDeletion* psDeletion)
 	for (uiFile = 0; uiFile < aszFiles.NumElements(); uiFile++)
 	{
 		cFile.Init();
-		if (mpcContent->GetFindInFiles()->GetFileText(aszFiles.GetText(uiFile), &cFile, &szText, &uiLength))
+		if (mpcContent->GetDocuments()->GetFileText(aszFiles.GetText(uiFile), &cFile, &szText, &uiLength))
 		{
 			//The file's ranges in order, one inside or against another joined to it (as Delete takes them out).
 			asTextRanges.Init();
@@ -1451,7 +1451,7 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion)
 		//Its #includes, out of the files that stay.
 		asLocations.Init();
 		aszUsers.Init();
-		pcModel->FindIncludesOf(szFileName, &mpcContent->GetFindInFiles(), &asLocations);
+		pcModel->FindIncludesOf(szFileName, &mpcContent->GetDocuments(), &asLocations);
 		for (j = 0; j < asLocations.NumElements(); j++)
 		{
 			if (psDeletion->aszFiles.GetIndex(asLocations.Get(j)->szFileName.Text()) == ARRAY_ELEMENT_NOT_FOUND)
@@ -1507,7 +1507,7 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion)
 		else
 		{
 			cFile.Init();
-			if (mpcContent->GetFindInFiles()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+			if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 			{
 				szContent.Set(szText);
 			}
