@@ -67,7 +67,7 @@ void CIDEConfigurations::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConfigurations::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_String(mszRunConfiguration);
 	U_String(mszConfiguration);
 	M_Pointer(mpRunConfigurations);
@@ -90,14 +90,6 @@ void CIDEConfigurations::Free(void)
 		mpRunConfigurations->GetSelectionEvent()->Remove(this);
 	}
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEConfigurations::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEConfigurations::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

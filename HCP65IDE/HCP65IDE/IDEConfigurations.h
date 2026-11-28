@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CONFIGURATIONS_H__
 #define __IDE_CONFIGURATIONS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/ComboBox.h"
 #include "WindowLib/CommandSet.h"
@@ -36,13 +37,12 @@ class CIDEContent;
 //The toolbar's run configuration, as IntelliJ IDEA has them: the workspace's run configurations (CRunConfiguration),
 //the one chosen and Edit Configurations.  The one chosen says which build configuration is built and debugged, each
 //solution's of that name, and the code model parses as its solution configuration.
-class CIDEConfigurations : public CObject
+class CIDEConfigurations : public CIDEFeature
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEConfigurations);
 DESTRUCTABLE(CIDEConfigurations);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	CChars						mszRunConfiguration;	//The chosen run configuration's name; empty if none.
 	CChars						mszConfiguration;	//The name of the build configuration it builds; empty if none has it.
 	Ptr<CComboBox>				mpRunConfigurations;  //Each run configuration, then Edit Configurations.
@@ -52,8 +52,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	Ptr<CComboBox>		CreateComboBox(void);

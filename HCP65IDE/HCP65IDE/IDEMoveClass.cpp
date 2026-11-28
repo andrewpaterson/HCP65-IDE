@@ -174,7 +174,7 @@ void CIDEMoveClass::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveClass::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	M_Pointer(mpNameField);
 	M_Pointer(mpHeaderField);
@@ -196,14 +196,6 @@ void CIDEMoveClass::Free(void)
 	KillUnits();
 	mapcUnits.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEMoveClass::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEMoveClass::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

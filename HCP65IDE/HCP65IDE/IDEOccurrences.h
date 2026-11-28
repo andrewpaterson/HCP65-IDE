@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_OCCURRENCES_H__
 #define __IDE_OCCURRENCES_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/CommandSet.h"
 #include "IDESteppable.h"
@@ -33,12 +34,11 @@ class CIDEContent;
 //Next and Previous Occurrence (Control+Alt+Down and Up), as IntelliJ IDEA's: the steppable tool window with the keys
 //steps, keeping them; from a source editor, the one steppable tool window that can be seen and has something to step
 //to steps, and the editor it opens has the keys.  None, or more than one, and the status line says so.
-class CIDEOccurrences : public CObject
+class CIDEOccurrences : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEOccurrences);
 DESTRUCTABLE(CIDEOccurrences);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	CChars			mszAutoscrollFile;  //Where the active editor's caret was when the results windows were last told,
 	int32			miAutoscrollLine;   //for Autoscroll from Source.
 
@@ -46,8 +46,6 @@ public:
 	void			Init(CIDEContent* pcContent);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			AddCommands(Ptr<CCommandSet> pCommands);
 	void			Poll(void);

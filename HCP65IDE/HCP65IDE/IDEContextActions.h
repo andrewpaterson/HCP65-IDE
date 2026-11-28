@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CONTEXT_ACTIONS_H__
 #define __IDE_CONTEXT_ACTIONS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
@@ -93,20 +94,17 @@ struct SIDECaretContext
 //on a member function that isn't static or virtual, Convert Pointer to Reference on a variable that is a pointer,
 //Extract Method on statements selected in a function's body, and so on; Rename where there is anything to rename.
 //Where there is nothing, the status line says so.
-class CIDEContextActions : public CObject
+class CIDEContextActions : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEContextActions);
 DESTRUCTABLE(CIDEContextActions);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CMenuContainer>	mpPopup;  //Made when it is first shown.
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	bool				CanShow(void);

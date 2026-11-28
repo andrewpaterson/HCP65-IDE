@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_RESULTS_PANE_H__
 #define __IDE_RESULTS_PANE_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/TreeContainer.h"
 #include "WindowLib/ScrollPane.h"
@@ -109,12 +110,11 @@ public:
 //the command that Delete runs in the tree too (SetDeleteCommand: Bookmarks' Remove Bookmark).
 //
 //Whatever lets go of a pane before the IDE closes calls Detach first.
-class CIDEResultsPane : public CObject
+class CIDEResultsPane : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEResultsPane);
 DESTRUCTABLE(CIDEResultsPane);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds what holds the pane.
 	CIDEResultsSource*	mpcSource;  //Not held: it holds the pane.
 	Ptr<CTreeContainer>	mpTree;
 	Ptr<CScrollPane>	mpScrollPane;
@@ -142,8 +142,6 @@ public:
 	void	Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, const char* szNoun, bool bSelectOnOpen);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	Ptr<CTreeContainer>	GetTree(void) const;
 	Ptr<CComponent>		GetComponent(void) const;

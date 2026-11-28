@@ -64,7 +64,7 @@ void CIDEAskClaude::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEAskClaude::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpClaudePane);
 	M_Pointer(mpClaudeTool);
 	M_Pointer(mpClaudeMenu);
@@ -97,14 +97,6 @@ void CIDEAskClaude::Free(void)
 	mszAskedDirectory.Kill();
 	mszFolder.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEAskClaude::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEAskClaude::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

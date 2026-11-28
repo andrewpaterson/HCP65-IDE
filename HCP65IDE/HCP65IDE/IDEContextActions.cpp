@@ -90,7 +90,7 @@ void CIDEContextActions::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEContextActions::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpPopup);
 }
 
@@ -102,14 +102,6 @@ void CIDEContextActions::Class(void)
 void CIDEContextActions::Free(void)
 {
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEContextActions::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEContextActions::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

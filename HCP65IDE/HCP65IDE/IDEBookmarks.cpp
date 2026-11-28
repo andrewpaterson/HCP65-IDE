@@ -56,7 +56,7 @@ void CIDEBookmarks::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBookmarks::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CArrayIDEBookmarks, masBookmarks);
 	U_Unknown(CArrayInt, maiListed);
 	M_Pointer(mpPane);
@@ -84,10 +84,6 @@ void CIDEBookmarks::Free(void)
 	maiListed.Kill();
 	masBookmarks.Kill();
 }
-
-
-bool CIDEBookmarks::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEBookmarks::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

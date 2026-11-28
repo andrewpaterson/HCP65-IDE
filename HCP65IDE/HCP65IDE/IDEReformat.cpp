@@ -53,14 +53,12 @@ void CIDEReformat::Init(CIDEContent* pcContent)
 
 void CIDEReformat::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Data(size[CFC_NumChanges], mauiCounts);
 }
 
 
 void CIDEReformat::Free(void) {}
-bool CIDEReformat::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEReformat::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

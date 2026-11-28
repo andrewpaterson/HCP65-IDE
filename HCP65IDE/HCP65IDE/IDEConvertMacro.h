@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CONVERT_MACRO_H__
 #define __IDE_CONVERT_MACRO_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "WindowLib/CheckBox.h"
@@ -135,12 +136,11 @@ struct SIDEMacro
 //
 //Classes a macro makes from a text included more than once (as ARRAY_BLOCK made BaseLib's arrays) are T6's, and not
 //this; BaseLib's are real templates now (CommonLibraries' ArrayTemplatesPlan.txt).
-class CIDEConvertMacro : public CObject
+class CIDEConvertMacro : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEConvertMacro);
 DESTRUCTABLE(CIDEConvertMacro);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>	mpDialog;  //While it is shown.
 
 	//The name FindDefine was asked for last and what it found, while the index is as it was then.
@@ -155,8 +155,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

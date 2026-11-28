@@ -44,7 +44,7 @@ void CIDEEdit::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEEdit::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CUndoLog, mcUndoLog);
 	U_Bool(mbLogUndoing);
 	U_Unknown(CRevealingUndo, mcUndo);
@@ -64,14 +64,6 @@ void CIDEEdit::Free(void)
 	mcUndo.Kill();
 	mcUndoLog.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEEdit::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEEdit::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

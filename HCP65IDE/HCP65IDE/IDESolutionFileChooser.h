@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_SOLUTION_FILE_CHOOSER_H__
 #define __IDE_SOLUTION_FILE_CHOOSER_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/ListContainer.h"
@@ -37,12 +38,11 @@ class CIDEContent;
 //Choose shows it over a window (a dialog's, where a dialog's button opens it), with a file selected to begin with if
 //one is given.  OK, or a file double clicked or entered, chooses the selected file: only a file, and only one whose
 //name ends as asked (".h" for a header), will do.
-class CIDESolutionFileChooser : public CObject
+class CIDESolutionFileChooser : public CIDEFeature
 {
 CONSTRUCTABLE(CIDESolutionFileChooser);
 DESTRUCTABLE(CIDESolutionFileChooser);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>			mpDialog;  //While it is shown.
 	Ptr<CSolutionExplorer>	mpExplorer;
 	CChars					mszExtensions;  //What a file's name must end with, separated by ';'; empty for any file.
@@ -51,8 +51,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	bool	Choose(Ptr<CWindow> pOwner, const char* szTitle, const char* szExtensions, const char* szSelected, CChars* pszDest);
 

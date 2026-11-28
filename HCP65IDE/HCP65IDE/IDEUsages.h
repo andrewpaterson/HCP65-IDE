@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_USAGES_H__
 #define __IDE_USAGES_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/TreeContainer.h"
 #include "WindowLib/TabbedContainer.h"
@@ -138,12 +139,11 @@ struct SIDEUsageRow;
 //All References (Shift+F12) shows its declarations and definition there too.  Control+B on a declaration shows the
 //usages in a popup under the caret.  The tree is a results pane's (CIDEResultsPane), which opens and steps through
 //the usages: a line's node's data is its usage's index in what was found, and one.
-class CIDEUsages : public CObject, public CIDESteppable, public CIDEResultsSource, public CIDEResultsTabsOwner
+class CIDEUsages : public CIDEFeature, public CIDESteppable, public CIDEResultsSource, public CIDEResultsTabsOwner
 {
 CONSTRUCTABLE(CIDEUsages);
 DESTRUCTABLE(CIDEUsages);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CIDEResultsTabs>	mpTabs;  //A tab for each search, its page the search's results pane, and the pin: the tabs Find and Hierarchy have.
 	Ptr<CIDEUsagesSearch>	mpSearch;  //The search whose tab is chosen (the tabs', as what it is): never NULL once the tool window is made.
 	Ptr<CDockPane>		mpUsagesTool;
@@ -163,8 +163,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	void				AddEditorItems(Ptr<CMenuContainer> pMenu);

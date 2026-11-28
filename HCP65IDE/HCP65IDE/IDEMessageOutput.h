@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/TextArea.h"
 #include "IDEBuildPane.h"
@@ -61,12 +62,11 @@ typedef CArrayTemplate<SIDEOutputMessage>	CArrayIDEOutputMessages;
 //"<file>(<line>,<column>): ..." or "<file>(<line>): ...", MSVC's, or "<file>:<line>:<column>: error: ...", GCC's.
 //Its file is a full path, or a name found in the code model's files (the one next to the unit being compiled, as
 //"Kernel.cpp (1/12)" says, if more than one has it).  The Build and Indexing tabs have one each.
-class CIDEMessageOutput : public CObject
+class CIDEMessageOutput : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEMessageOutput);
 DESTRUCTABLE(CIDEMessageOutput);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CIDEBuildPane>	mpPane;
 	Ptr<CInputAction>	mpJumpAction;  //F4 in the tab opens the message the caret is on.
 	Ptr<CIDEOutputMenu>	mpMenu;  //The tab's context menu.
@@ -77,8 +77,6 @@ public:
 	void			Init(CIDEContent* pcContent, Ptr<CIDEBuildPane> pPane, const char* szNoun);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			Clear(void);
 	bool			HasMessages(void);

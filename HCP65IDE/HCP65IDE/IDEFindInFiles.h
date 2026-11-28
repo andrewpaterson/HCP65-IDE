@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_FIND_IN_FILES_H__
 #define __IDE_FIND_IN_FILES_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/TextSearch.h"
@@ -127,13 +128,12 @@ public:
 //
 //The search is a little at a time (SearchSome): a directory's files are listed, or a file is searched, until the time
 //is up, so the dialog is never kept from the keys.
-class CIDEFindInFiles : public CObject, public CFindInFilesSearcher, public CIDESteppable, public CIDEResultsSource, public CIDEPreviewAsker, public CIDEResultsTabsOwner
+class CIDEFindInFiles : public CIDEFeature, public CFindInFilesSearcher, public CIDESteppable, public CIDEResultsSource, public CIDEPreviewAsker, public CIDEResultsTabsOwner
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEFindInFiles);
 DESTRUCTABLE(CIDEFindInFiles);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CFindInFilesDialog>	mpDialog;  //While Find in Files is shown.
 
 	//What was typed last, and how.
@@ -170,8 +170,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void					AddCommands(Ptr<CCommandSet> pCommands);
 	void					AddEditItems(Ptr<CMenuContainer> pMenu);

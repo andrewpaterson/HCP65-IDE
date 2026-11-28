@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_DEBUGGING_H__
 #include "IDEUserFile.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/CommandSet.h"
@@ -43,13 +44,12 @@ class CIDEContent;
 //The Debug menu (and Visual Studio's keys) debugging the HCP65 emulator at the instruction level, see CIDEDebugger:
 //the Debug tab under the editor shows its disassembly and registers, and breakpoints are set in the editors'
 //gutters.  It also runs HCP65_IDE_DEBUG's script (CIDEScript's commands), which waits for the debugger.
-class CIDEDebugging : public CObject, public CIDEUserPart
+class CIDEDebugging : public CIDEFeature, public CIDEUserPart
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEDebugging);
 DESTRUCTABLE(CIDEDebugging);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds it.
 	Ptr<CMenuContainer>			mpDebugMenu;
 	Ptr<CDialog>				mpDialog;  //The address or port asked for, while it's shown.
 	Ptr<CIDEDebugView>			mpDebugView;  //The Debug tab,
@@ -70,8 +70,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void				SetDefaultEmulator(EBuildToolchain eToolchain, const char* szExecutable, const char* szDirectory);
 	bool				StopDebugging(void);

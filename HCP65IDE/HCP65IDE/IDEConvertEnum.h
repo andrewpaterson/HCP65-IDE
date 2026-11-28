@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CONVERT_ENUM_H__
 #define __IDE_CONVERT_ENUM_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
@@ -83,12 +84,11 @@ struct SIDEEnumConversion
 //(question 58): off, an enum whose values are used as integers is refused, with the places it would need them.
 //Refused: an enum with no name, one that is an enum class already, a declaration or an enumerator's use that a
 //macro makes, a file that isn't one of the solutions'.  One undo across the files.
-class CIDEConvertEnum : public CObject
+class CIDEConvertEnum : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEConvertEnum);
 DESTRUCTABLE(CIDEConvertEnum);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>	mpDialog;  //While it is shown.
 	bool			mbWriteCasts;  //The dialog's tick, as last chosen: casts are written where its values are used as integers.
 
@@ -96,8 +96,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

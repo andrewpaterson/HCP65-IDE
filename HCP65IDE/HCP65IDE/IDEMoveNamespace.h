@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/CommandSet.h"
@@ -125,12 +126,11 @@ struct SIDENamespaceMove
 //names things of the old namespace without their namespace: they are qualified where the new namespace can't see
 //them.  Problems Detected comes first: the new namespace has the name already; functions of the old namespace that
 //take the class (argument dependent lookup won't find them from it any more).
-class CIDEMoveNamespace : public CObject
+class CIDEMoveNamespace : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEMoveNamespace);
 DESTRUCTABLE(CIDEMoveNamespace);
 protected:
-	CIDEContent*						mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>						mpDialog;  //While it is shown.
 	Ptr<CCompletionField>				mpNamespaceField;  //Completing over the solution's namespaces.
 	Ptr<CCheckBox>						mpUsingBox;
@@ -141,8 +141,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

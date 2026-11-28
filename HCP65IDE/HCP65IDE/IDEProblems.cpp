@@ -54,7 +54,7 @@ void CIDEProblems::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEProblems::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpTabs);
 	M_Pointer(mpFilePane);
 	M_Pointer(mpProjectPane);
@@ -99,8 +99,6 @@ void CIDEProblems::Free(void)
 // The tab isn't saved: it is made from the editors and the build.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEProblems::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEProblems::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

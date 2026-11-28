@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_RECENT_H__
 #include "BaseLib/ArrayChars.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/MenuContainer.h"
 #include "IDEChooser.h"
@@ -83,12 +84,11 @@ enum EIDERecentChooser
 //
 //The recent files are the workspace's user's, kept in its .hcp65user (a part of CIDEUserFile) where settings are
 //kept; the places edited, as Back's, are the session's.
-class CIDERecent : public CObject, public CIDEUserPart
+class CIDERecent : public CIDEFeature, public CIDEUserPart
 {
 CONSTRUCTABLE(CIDERecent);
 DESTRUCTABLE(CIDERecent);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds it.
 	CArrayIDERecentFiles		masFiles;  //The most recently shown first.
 	CArrayChars					maszClosed;  //The files of tabs that were closed, the last closed last.
 	CQueueIDENavigationPlaces	masEdits;  //Where the text was edited, the last last.
@@ -108,8 +108,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddNavigateItems(Ptr<CMenuContainer> pMenu);

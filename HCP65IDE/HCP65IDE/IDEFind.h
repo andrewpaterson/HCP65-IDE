@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_FIND_H__
 #include "BaseLib/TextSearch.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/Button.h"
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/CommandSet.h"
@@ -57,12 +58,11 @@ class CXMLWriter;
 //current match, then on to the next) and Replace All (every match as one edit: one undo puts them all back).
 //
 //After the file is edited it searches again at the next tick (Update): the highlights are of the text as it is.
-class CIDEFindBar : public CObject
+class CIDEFindBar : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEFindBar);
 DESTRUCTABLE(CIDEFindBar);
 protected:
-	CIDEContent*		mpcContent;  //Not held.
 	CIDEEditorTab*		mpcTab;  //Not held: the tab holds this.
 	Ptr<CGridContainer>	mpBar;  //What the tab's upper strip holds while it is open.
 	Ptr<CGridContainer>	mpReplaceRow;
@@ -95,8 +95,6 @@ public:
 	void			Init(CIDEContent* pcContent, CIDEEditorTab* pcTab);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			Open(bool bReplace);
 	void			Close(void);
@@ -142,12 +140,11 @@ protected:
 //bar's matches, or with the bar closed look for what was last searched for from the caret; Find Word at Caret
 //(Control+F3) looks for the word the caret is in.  It keeps what every bar shares, written with the settings: Match
 //Case, Words and Regex, and what was last searched for.
-class CIDEFind : public CObject
+class CIDEFind : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEFind);
 DESTRUCTABLE(CIDEFind);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	CChars			mszLast;  //What was last searched for, for Find Next with no bar open.
 	bool			mbMatchCase;
 	bool			mbWords;
@@ -157,8 +154,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditItems(Ptr<CMenuContainer> pMenu);

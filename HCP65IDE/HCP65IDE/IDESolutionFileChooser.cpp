@@ -49,7 +49,7 @@ void CIDESolutionFileChooser::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutionFileChooser::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	M_Pointer(mpExplorer);
 	U_Unknown(CChars, mszExtensions);
@@ -64,10 +64,6 @@ void CIDESolutionFileChooser::Free(void)
 {
 	mszExtensions.Kill();
 }
-
-
-bool CIDESolutionFileChooser::Save(CObjectWriter* pcFile) { return false; }
-bool CIDESolutionFileChooser::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_PASTE_HISTORY_H__
 #define __IDE_PASTE_HISTORY_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/PasteHistoryDialog.h"
 
@@ -34,20 +35,17 @@ class CIDEContent;
 //the keys were pressed in.  Every text in the IDE cuts and copies into the one history, and pastes from it.
 //
 //The dialog is watched by the script (CIDEScript::WatchDialog), so a check can answer it.
-class CIDEPasteHistory : public CObject, public CClipboardChooser
+class CIDEPasteHistory : public CIDEFeature, public CClipboardChooser
 {
 CONSTRUCTABLE(CIDEPasteHistory);
 DESTRUCTABLE(CIDEPasteHistory);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds it.
 	Ptr<CPasteHistoryDialog>	mpDialog;  //NULL until it is first shown.
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	bool	ChooseContent(Ptr<CWindow> pOwner, Ptr<CClipboardHistory> pHistory, CChars* pszDest) override;
 	Ptr<CPasteHistoryDialog>	GetDialog(void) const;

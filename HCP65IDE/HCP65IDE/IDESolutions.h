@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_SOLUTIONS_H__
 #define __IDE_SOLUTIONS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/FileChooser.h"
 #include "WindowLib/CommandSet.h"
@@ -40,13 +41,12 @@ class CIDEContent;
 //The solutions open: File's Open Project/Solution, Add Solution, Close Solution and Recent Solutions, Solution
 //Explorer's Set as Startup Solution and Remove, the workspace they make (kept beside them), the git repositories their
 //files are in, and the settings files kept beside the startup solution.
-class CIDESolutions : public CObject
+class CIDESolutions : public CIDEFeature
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDESolutions);
 DESTRUCTABLE(CIDESolutions);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CMenuContainer>		mpRecentMenu;  //File, Recent Solutions: an item for each, or one saying there are none.
 	Ptr<CSolutionExplorer>	mpExplorer;  //The solutions' projects, folders and files.
 	Ptr<CDockPane>			mpExplorerTool;
@@ -63,8 +63,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void					AddFileItems(Ptr<CMenuContainer> pFile);
 	void					CreateExplorerPane(SDockPlace* psPlace);

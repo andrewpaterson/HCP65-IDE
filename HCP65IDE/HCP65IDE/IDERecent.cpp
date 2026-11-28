@@ -65,7 +65,7 @@ void CIDERecent::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDERecent::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CArrayIDERecentFiles, masFiles);
 	U_Unknown(CArrayChars, maszClosed);
 	U_Unknown(CQueueIDENavigationPlaces, masEdits);
@@ -109,10 +109,6 @@ void CIDERecent::Free(void)
 	maszClosed.Kill();
 	masFiles.Kill();
 }
-
-
-bool CIDERecent::Save(CObjectWriter* pcFile) { return false; }
-bool CIDERecent::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

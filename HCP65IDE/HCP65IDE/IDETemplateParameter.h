@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_TEMPLATE_PARAMETER_H__
 #define __IDE_TEMPLATE_PARAMETER_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "WindowLib/CommandSet.h"
@@ -88,20 +89,17 @@ struct SIDETemplateExtraction
 //template is used gives the parameter one argument, the argument takes its place throughout the template and the
 //parameter goes, from each template<...> and from every use (CIDETemplateParameter::RemoveParameter).  A function
 //template's can't be: its arguments aren't written at its calls.
-class CIDETemplateParameter : public CObject
+class CIDETemplateParameter : public CIDEFeature
 {
 CONSTRUCTABLE(CIDETemplateParameter);
 DESTRUCTABLE(CIDETemplateParameter);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>	mpDialog;  //While it is shown.
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

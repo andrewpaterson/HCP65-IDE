@@ -47,7 +47,7 @@ void CIDECaretUsages::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDECaretUsages::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpTab);
 	U_Size(muiCaret);
 	U_Size(muiChanges);
@@ -70,8 +70,6 @@ void CIDECaretUsages::Free(void)
 // What is shown is for the session only.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDECaretUsages::Save(CObjectWriter* pcFile) { return false; }
-bool CIDECaretUsages::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

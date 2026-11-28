@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_STRUCTURE_PANE_H__
 #include "BaseLib/ArrayInt.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/TreeContainer.h"
@@ -38,12 +39,11 @@ class CIDEEditorTab;
 //caret moves (Update, at each tick).  A click or Enter on a row puts the caret on its entry's name, in the editor.
 //Typing finds a row.  Its menu sorts the entries of each node by name, in place of the order they are in the file,
 //and leaves fields out; both are kept with the settings (CIDEStructure has them).
-class CIDEStructurePane : public CObject
+class CIDEStructurePane : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEStructurePane);
 DESTRUCTABLE(CIDEStructurePane);
 protected:
-	CIDEContent*			mpcContent;  //Not held.
 	Ptr<CTreeContainer>		mpTree;  //A node's data is its entry in the outline.
 	Ptr<CScrollPane>		mpScrollPane;
 	Ptr<CMenuContainer>		mpMenu;
@@ -59,8 +59,6 @@ public:
 	void				Init(CIDEContent* pcContent);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				Update(Ptr<CIDEEditorTab> pTab);
 	void				SetSortByName(bool bSortByName);

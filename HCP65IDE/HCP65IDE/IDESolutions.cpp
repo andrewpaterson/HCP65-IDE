@@ -83,7 +83,7 @@ void CIDESolutions::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutions::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpRecentMenu);
 	M_Pointer(mpExplorer);
 	M_Pointer(mpExplorerTool);
@@ -116,14 +116,6 @@ void CIDESolutions::Free(void)
 	mszRecentFile.Kill();
 	mcRecent.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDESolutions::Save(CObjectWriter* pcFile) { return false; }
-bool CIDESolutions::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -136,7 +136,7 @@ void CIDEEncapsulateField::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEEncapsulateField::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 }
 
@@ -148,14 +148,6 @@ void CIDEEncapsulateField::Class(void)
 void CIDEEncapsulateField::Free(void)
 {
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEEncapsulateField::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEEncapsulateField::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

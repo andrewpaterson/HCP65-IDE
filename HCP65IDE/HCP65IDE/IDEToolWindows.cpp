@@ -69,7 +69,7 @@ void CIDEToolWindows::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEToolWindows::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CArrayIDEHiddenToolWindows, masHidden);
 	U_String(mszLast);
 }
@@ -85,10 +85,6 @@ void CIDEToolWindows::Free(void)
 	ForgetHidden();
 	masHidden.Kill();
 }
-
-
-bool CIDEToolWindows::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEToolWindows::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

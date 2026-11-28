@@ -45,7 +45,7 @@ void CIDELocationPreview::Init(CIDEContent* pcContent, Ptr<CCodePreview> pPrevie
 //////////////////////////////////////////////////////////////////////////
 void CIDELocationPreview::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpPreview);
 	U_Size(muiPreviewChanges);
 }
@@ -70,14 +70,6 @@ void CIDELocationPreview::Detach(void)
 {
 	mpcContent->GetDocuments()->ForgetPreviewAsker(this);
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDELocationPreview::Save(CObjectWriter* pcFile) { return false; }
-bool CIDELocationPreview::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

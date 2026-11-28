@@ -286,7 +286,7 @@ void CIDEInlineFunction::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEInlineFunction::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 }
 
@@ -298,14 +298,6 @@ void CIDEInlineFunction::Class(void)
 void CIDEInlineFunction::Free(void)
 {
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEInlineFunction::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEInlineFunction::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

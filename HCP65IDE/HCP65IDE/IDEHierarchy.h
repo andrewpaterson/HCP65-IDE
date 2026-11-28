@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_HIERARCHY_H__
 #define __IDE_HIERARCHY_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/DockManager.h"
 #include "WindowLib/MenuContainer.h"
@@ -122,12 +123,11 @@ public:
 //Each tab is a results pane (CIDEResultsPane): the preview shows the selected row's place, enter or a double click
 //goes there (a row's chevron and the left and right keys open and close it), Rerun makes it again from the index,
 //and Next and Previous Occurrence step through its rows.  Alt+8 shows the window with the keys in its tree.
-class CIDEHierarchy : public CObject, public CIDEResultsTabsOwner, public CIDEResultsSource, public CIDESteppable
+class CIDEHierarchy : public CIDEFeature, public CIDEResultsTabsOwner, public CIDEResultsSource, public CIDESteppable
 {
 CONSTRUCTABLE(CIDEHierarchy);
 DESTRUCTABLE(CIDEHierarchy);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CIDEResultsTabs>	mpTabs;
 	Ptr<CDockPane>			mpTool;
 	Ptr<CIDEResultsPane>	mpExpandedPane;  //A row of this pane was opened and its rows aren't found yet: found at the next tick.
@@ -138,8 +138,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddNavigateItems(Ptr<CMenuContainer> pMenu);

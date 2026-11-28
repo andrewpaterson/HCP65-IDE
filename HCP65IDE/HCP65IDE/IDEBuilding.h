@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_BUILDING_H__
 #define __IDE_BUILDING_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayChars.h"
 #include "WindowLib/Window.h"
@@ -43,13 +44,12 @@ class CIDEContent;
 //step after another while the IDE goes on, the Build tab's output and progress, and the HCP65 listings the last build
 //wrote, shown in the editors' gutters.  The Build tab's messages are gone to as IntelliJ IDEA's Build window's are
 //(CIDEMessageOutput).
-class CIDEBuilding : public CObject, public CIDESteppable
+class CIDEBuilding : public CIDEFeature, public CIDESteppable
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEBuilding);
 DESTRUCTABLE(CIDEBuilding);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds it.
 	CSolutionBuild				mcBuild;			//The build running, or the last.
 	CArrayInt					maiBuildOrder;		//The solutions a build builds, in order.
 	CCPP65ListingIndex			mcListings;			//The last HCP65 build's listings, given to the open files.
@@ -67,8 +67,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void				CreatePane(SDockPlace* psPlace);
 	void				AddCommands(Ptr<CCommandSet> pCommands);

@@ -75,7 +75,7 @@ void CIDEBuilding::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CSolutionBuild, mcBuild);
 	U_Unknown(CArrayInt, maiBuildOrder);
 	U_Unknown(CCPP65ListingIndex, mcListings);
@@ -105,14 +105,6 @@ void CIDEBuilding::Free(void)
 	maiBuildOrder.Kill();
 	mcListings.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEBuilding::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEBuilding::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

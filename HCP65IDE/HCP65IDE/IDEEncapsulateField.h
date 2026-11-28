@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_ENCAPSULATE_FIELD_H__
 #define __IDE_ENCAPSULATE_FIELD_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "WindowLib/CheckBox.h"
@@ -111,20 +112,17 @@ struct SIDEEncapsulation
 //("GetBox()->Get()"), and its address is the getter.  A place that uses it another way (its address taken, a
 //reference bound to it, a ++ inside an expression) stays as it is and is shown first, as Problems Detected: it
 //won't compile if the field is made protected.
-class CIDEEncapsulateField : public CObject
+class CIDEEncapsulateField : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEEncapsulateField);
 DESTRUCTABLE(CIDEEncapsulateField);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>		mpDialog;  //While it is shown.
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

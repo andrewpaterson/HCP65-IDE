@@ -88,7 +88,7 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDebugMenu);
 	M_Pointer(mpDialog);
 	M_Pointer(mpDebugView);
@@ -125,14 +125,6 @@ void CIDEDebugging::Free(void)
 	maszImageCardPaths.Kill();
 	maszImageFiles.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDebugging::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEDebugging::Load(CObjectReader* pcFile) { return false; }
 
 
 //Debug's items, in order.

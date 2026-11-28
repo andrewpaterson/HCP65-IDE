@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_MEMBER_QUALIFIER_H__
 #define __IDE_MEMBER_QUALIFIER_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "WindowLib/CommandSet.h"
@@ -63,19 +64,14 @@ struct SIDEQualifierChange
 //    where what names the object does nothing else.  Refused if it is virtual or overrides, or if a body uses
 //    its object: a field or a member function that isn't static, or this.
 //The files changed are checked as they would be, and nothing is changed if they have more errors than they had.
-class CIDEMemberQualifier : public CObject
+class CIDEMemberQualifier : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEMemberQualifier);
 DESTRUCTABLE(CIDEMemberQualifier);
-protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
-
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

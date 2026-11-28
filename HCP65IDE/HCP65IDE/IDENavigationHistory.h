@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/QueueTemplate.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/MenuContainer.h"
@@ -59,12 +60,11 @@ struct SIDEPlaceChange;
 //where it left on Back, as does a move of the caret far from where it had stayed (a click, Control+End) or another
 //tab chosen; either clears Forward.  Back goes to the last place, putting where it was on Forward, and reopens its
 //file if it was closed.  It is kept for the session only.
-class CIDENavigationHistory : public CObject
+class CIDENavigationHistory : public CIDEFeature
 {
 CONSTRUCTABLE(CIDENavigationHistory);
 DESTRUCTABLE(CIDENavigationHistory);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds it.
 	CQueueIDENavigationPlaces	masBack;  //The oldest first.
 	CQueueIDENavigationPlaces	masForward;  //The nearest last.
 	SIDENavigationPlace			msSettled;  //Where the caret last stayed put, if mbSettled.
@@ -79,8 +79,6 @@ public:
 	void			Init(CIDEContent* pcContent);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			AddCommands(Ptr<CCommandSet> pCommands);
 	void			AddNavigateItems(Ptr<CMenuContainer> pMenu);

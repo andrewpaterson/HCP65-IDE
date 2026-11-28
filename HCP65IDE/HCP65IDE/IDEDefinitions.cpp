@@ -108,7 +108,7 @@ void CIDEDefinitions::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDefinitions::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CArrayTemplatePtr<CIDERefactorUnit>, mapcUnits);
 }
 
@@ -122,14 +122,6 @@ void CIDEDefinitions::Free(void)
 	KillUnits();
 	mapcUnits.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDefinitions::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEDefinitions::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

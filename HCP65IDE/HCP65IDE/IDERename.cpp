@@ -286,7 +286,7 @@ void CIDERename::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDERename::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpRenameDialog);
 	M_Pointer(mpRenameField);
 	M_Pointer(mpRenameError);
@@ -312,14 +312,6 @@ void CIDERename::Free(void)
 	maszClassFiles.Kill();
 	msRenameTarget.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDERename::Save(CObjectWriter* pcFile) { return false; }
-bool CIDERename::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

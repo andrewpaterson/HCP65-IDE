@@ -44,7 +44,7 @@ void CIDEOccurrences::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEOccurrences::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_String(mszAutoscrollFile);
 	U_Int32(miAutoscrollLine);
 }
@@ -65,8 +65,6 @@ void CIDEOccurrences::Free(void)
 // Nothing is saved.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEOccurrences::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEOccurrences::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

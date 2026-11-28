@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_EXTRACT_METHOD_H__
 #define __IDE_EXTRACT_METHOD_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "WindowLib/CommandSet.h"
@@ -144,12 +145,11 @@ typedef CArrayTemplatePtr<SIDEExtractDuplicate>	CArrayIDEExtractDuplicates;
 //after the function it came from, with the class's name (and a class template's template<...>) written as that
 //function writes them (T4); const if that function is.  A function of no class gets one defined just before it.  From
 //a function template the new function is a template of the same parameters, and the call names them.
-class CIDEExtractMethod : public CObject
+class CIDEExtractMethod : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEExtractMethod);
 DESTRUCTABLE(CIDEExtractMethod);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>		mpDialog;  //While it is shown.
 	Ptr<CTextField>		mpNameField;
 	Ptr<CLabel>			mpSignature;
@@ -162,8 +162,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

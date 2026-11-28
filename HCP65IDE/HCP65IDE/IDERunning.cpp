@@ -48,7 +48,7 @@ void CIDERunning::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDERunning::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CProcess, mcProcess);
 	M_Pointer(mpRunPane);
 	M_Pointer(mpRunTool);
@@ -66,14 +66,6 @@ void CIDERunning::Free(void)
 {
 	mcProcess.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDERunning::Save(CObjectWriter* pcFile) { return false; }
-bool CIDERunning::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_ASK_CLAUDE_H__
 #define __IDE_ASK_CLAUDE_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Window.h"
 #include "IDEOutputMenu.h"
@@ -57,13 +58,12 @@ enum EIDEClaudeDirectory
 //The folder it is started in is a setting (EIDEClaudeDirectory, Settings' Claude page): it is where Claude Code looks
 //for its CLAUDE.md and keeps its conversations, so a request sent from another folder than the last starts a new
 //conversation.
-class CIDEAskClaude : public CObject
+class CIDEAskClaude : public CIDEFeature
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEAskClaude);
 DESTRUCTABLE(CIDEAskClaude);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	Ptr<CIDEClaudePane>	mpClaudePane;  //The Claude tab,
 	Ptr<CDockPane>		mpClaudeTool;  //and its tool window.
 	Ptr<CIDEOutputMenu>	mpClaudeMenu;  //The conversation's context menu.
@@ -77,8 +77,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	bool					AskClaude(const char* szRequest);
 	bool					IsClaudeRunning(void);

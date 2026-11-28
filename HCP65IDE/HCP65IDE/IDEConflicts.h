@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_CONFLICTS_H__
 #include "BaseLib/ArrayChars.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Dialog.h"
 
@@ -32,20 +33,17 @@ class CIDEContent;
 //IntelliJ's Problems Detected, shared by the refactorings: what stands in the way of one, a line each, with Continue
 //and Cancel, before anything changes.
 //Design page: Docs/ide/design/refactoring.md
-class CIDEConflicts : public CObject
+class CIDEConflicts : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEConflicts);
 DESTRUCTABLE(CIDEConflicts);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>	mpDialog;  //Problems Detected, while it is shown.
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	bool	ShowConflicts(CArrayChars* paszConflicts);
 };

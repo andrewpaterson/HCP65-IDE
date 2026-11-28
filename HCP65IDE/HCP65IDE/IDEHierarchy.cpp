@@ -164,7 +164,7 @@ void CIDEHierarchy::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEHierarchy::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpTabs);
 	M_Pointer(mpTool);
 	M_Pointer(mpExpandedPane);
@@ -192,10 +192,6 @@ void CIDEHierarchy::Free(void)
 		}
 	}
 }
-
-
-bool CIDEHierarchy::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEHierarchy::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

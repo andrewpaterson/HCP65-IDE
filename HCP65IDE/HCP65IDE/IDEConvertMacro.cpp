@@ -153,7 +153,7 @@ void CIDEConvertMacro::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertMacro::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	U_String(mszDefineName);
 	U_String(mszDefineFile);
@@ -173,14 +173,6 @@ void CIDEConvertMacro::Free(void)
 	mszDefineFile.Kill();
 	mszDefineName.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEConvertMacro::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEConvertMacro::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

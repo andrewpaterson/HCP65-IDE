@@ -128,7 +128,7 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 //////////////////////////////////////////////////////////////////////////
 void CIDEResultsPane::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Pointer(mpcSource);
 	M_Pointer(mpTree);
 	M_Pointer(mpScrollPane);
@@ -194,8 +194,6 @@ void CIDEResultsPane::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEResultsPane::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEResultsPane::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

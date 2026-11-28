@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_LOCATION_PREVIEW_H__
 #define __IDE_LOCATION_PREVIEW_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/CodePreview.h"
 #include "IDEDocuments.h"
 #include "IDEText.h"
@@ -34,12 +35,11 @@ class CIDEContent;
 //only taken again when the file isn't the one shown or its editor has changed it since; it is then given to the edits
 //thread to be coloured as an editor is, a moment after.  Whoever holds it calls Detach before the IDE closes, or
 //before letting it go: the edits thread may have a file of its still to colour.
-class CIDELocationPreview : public CObject, public CIDEPreviewAsker
+class CIDELocationPreview : public CIDEFeature, public CIDEPreviewAsker
 {
 CONSTRUCTABLE(CIDELocationPreview);
 DESTRUCTABLE(CIDELocationPreview);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds what holds this.
 	Ptr<CCodePreview>	mpPreview;
 	size				muiPreviewChanges;  //The previewed file's editor's change count when its text was taken, MAX_SIZE if it wasn't open.
 
@@ -47,8 +47,6 @@ public:
 	void				Init(CIDEContent* pcContent, Ptr<CCodePreview> pPreview);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	bool				ShowLocation(SIDELocation* psLocation);
 	void				Clear(void);

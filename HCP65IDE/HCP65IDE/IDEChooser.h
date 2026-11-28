@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CHOOSER_H__
 #define __IDE_CHOOSER_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/ChooserPopup.h"
 #include "IDECodeModel.h"
 #include "IDEIcons.h"
@@ -40,12 +41,11 @@ class CIDEContent;
 //the opens: under the active editor's caret (OpenAtCaret) or at a point of the window (OpenAt).  A chooser begun
 //again forgets the places it had.  A chooser that doesn't go to what is chosen itself (SetGoesToChosen) leaves that
 //to whoever hears its chosen event (GetChosenPlace).
-class CIDEChooser : public CObject
+class CIDEChooser : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEChooser);
 DESTRUCTABLE(CIDEChooser);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds what holds this.
 	Ptr<CChooserPopup>			mpPopup;  //From Begin on.
 	Ptr<CIDELocationPreview>	mpPreview;  //If it has a preview.
 	CArrayIDELocations			masPlaces;  //A row's item's data is its place's index.
@@ -62,8 +62,6 @@ public:
 	void			Init(CIDEContent* pcContent);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			Begin(const char* szTitle, bool bFilter, bool bPreview, const char* szButton);
 	void			AddHeading(const char* szName);

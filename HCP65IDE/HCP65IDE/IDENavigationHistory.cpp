@@ -89,7 +89,7 @@ void CIDENavigationHistory::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDENavigationHistory::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CQueueIDENavigationPlaces, masBack);
 	U_Unknown(CQueueIDENavigationPlaces, masForward);
 	U_Unknown(SIDENavigationPlace, msSettled);
@@ -120,8 +120,6 @@ void CIDENavigationHistory::Free(void)
 // The history is for the session only.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDENavigationHistory::Save(CObjectWriter* pcFile) { return false; }
-bool CIDENavigationHistory::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

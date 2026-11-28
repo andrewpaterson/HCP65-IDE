@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_MOVE_CLASS_H__
 #define __IDE_MOVE_CLASS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "WindowLib/CommandSet.h"
@@ -121,14 +122,13 @@ struct SIDEFunctionMove
 //text names, where they don't already (each named for the thing it declares: include what you use).  One in a
 //namespace goes into a block of its namespace there (or one of its own); a variable template goes whole, with its
 //explicit specialisations after it.  A static function is refused.
-class CIDEMoveClass : public CObject
+class CIDEMoveClass : public CIDEFeature
 {
 friend class CIDEExtractClass;
 friend class CIDETemplateInterface;
 CONSTRUCTABLE(CIDEMoveClass);
 DESTRUCTABLE(CIDEMoveClass);
 protected:
-	CIDEContent*						mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>						mpDialog;  //While it is shown.
 	Ptr<CTextField>						mpNameField;
 	Ptr<CCompletionField>				mpHeaderField;  //Move to File's: mpNameField, completing.
@@ -143,8 +143,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

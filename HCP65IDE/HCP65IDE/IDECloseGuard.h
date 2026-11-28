@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_CLOSE_GUARD_H__
 #include "BaseLib/ArrayChars.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/MessageDialog.h"
 #include "WindowLib/DockPane.h"
@@ -44,12 +45,11 @@ enum EIDEAfterSave
 //a solution closing or another opening (ApproveLettingGo), and the IDE exiting (RequestExit, the window's close
 //approver).  The asking is done at the next tick (a dialog can't be shown from the input that closes them), then what
 //was asked for.
-class CIDECloseGuard : public CObject
+class CIDECloseGuard : public CIDEFeature
 {
 CONSTRUCTABLE(CIDECloseGuard);
 DESTRUCTABLE(CIDECloseGuard);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds the guard.
 	int32			miAfterSave;  //EIDEAfterSave asked to save before, -1 for nothing.
 	bool			mbCloseConfirmed;  //Saved or dropped: closing doesn't ask (for good while exiting).
 	CArrayChars		maszSaveFiles;  //The files with changes asked about.
@@ -62,8 +62,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	bool	PaneClosing(CDockPane* pcPane);
 	bool	RequestExit(void);

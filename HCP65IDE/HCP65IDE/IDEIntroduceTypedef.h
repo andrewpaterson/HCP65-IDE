@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_INTRODUCE_TYPEDEF_H__
 #define __IDE_INTRODUCE_TYPEDEF_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayInt.h"
 #include "WindowLib/CheckBox.h"
@@ -88,12 +89,11 @@ struct SIDETypedef
 //solution's that reach the header through their #includes; they are listed, with how many places each has, before
 //anything is changed, and they are compiled with the name first: a place before the #include, or one where the
 //same words are another type, stops it.  It is one undo across the files.
-class CIDEIntroduceTypedef : public CObject
+class CIDEIntroduceTypedef : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEIntroduceTypedef);
 DESTRUCTABLE(CIDEIntroduceTypedef);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>		mpDialog;  //While it is shown.
 	Ptr<CTextField>		mpNameField;
 	Ptr<CLabel>			mpError;
@@ -106,8 +106,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

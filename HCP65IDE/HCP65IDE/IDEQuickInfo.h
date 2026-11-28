@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_QUICK_INFO_H__
 #define __IDE_QUICK_INFO_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/InfoPopup.h"
 #include "WindowLib/MenuContainer.h"
@@ -85,12 +86,11 @@ enum EIDEQuickInfo
 //
 //The popups are CInfoPopups, which take no keys; what they say is read from the declaring file's text
 //(ReadIDESymbolInfo).  Poll, called each window tick, follows the pointer and the caret.
-class CIDEQuickInfo : public CObject
+class CIDEQuickInfo : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEQuickInfo);
 DESTRUCTABLE(CIDEQuickInfo);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CInfoPopup>			mpLinkPopup;  //The declaration of the name Control is held over.
 	Ptr<CInfoPopup>			mpInfoPopup;  //Parameter Info or Type Info, over the caret's line.
 	Ptr<CIDEChooser>		mpDefinitions;  //Quick Definition's.
@@ -144,8 +144,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddViewItems(Ptr<CMenuContainer> pMenu);

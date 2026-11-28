@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_OUTPUT_MENU_H__
 #define __IDE_OUTPUT_MENU_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/TextArea.h"
 #include "WindowLib/MenuContainer.h"
@@ -35,12 +36,11 @@ class CIDEContent;
 //application's, which act on the text with the keys), Copy All (the whole text, whatever is selected), then what its
 //owner adds: commands of the menu's own (AddOwnCommand: they have no keys, any given are only shown) or the
 //application's (AddCommand), such as Jump to Source, Clear All and Stop.
-class CIDEOutputMenu : public CObject
+class CIDEOutputMenu : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEOutputMenu);
 DESTRUCTABLE(CIDEOutputMenu);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds what holds the menu.
 	Ptr<CTextArea>		mpText;
 	Ptr<CCommandSet>	mpCommands;
 	Ptr<CMenuContainer>	mpMenu;
@@ -49,8 +49,6 @@ public:
 	void				Init(CIDEContent* pcContent, Ptr<CTextArea> pText);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	Ptr<CMenuContainer>	GetMenu(void) const;
 	void				AddCommand(Ptr<CCommand> pCommand);

@@ -399,7 +399,7 @@ void CIDEUsages::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEUsages::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpTabs);
 	M_Pointer(mpSearch);
 	M_Pointer(mpUsagesTool);
@@ -436,14 +436,6 @@ void CIDEUsages::Free(void)
 	msPopupFound.Kill();
 	mszDirectory.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEUsages::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEUsages::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

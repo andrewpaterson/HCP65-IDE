@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_INCLUDES_H__
 #define __IDE_INCLUDES_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayInt.h"
@@ -145,19 +146,14 @@ protected:
 //The files that got a name through an #include that goes are other files than the one asked about: what each is
 //given is shown first (as IntelliJ's Problems Detected), and Cancel changes nothing.  Each is given its #include
 //after the last of the library it is of, its own #includes left in their order.
-class CIDEIncludes : public CObject
+class CIDEIncludes : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEIncludes);
 DESTRUCTABLE(CIDEIncludes);
-protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
-
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

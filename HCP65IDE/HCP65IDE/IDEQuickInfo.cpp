@@ -96,7 +96,7 @@ void CIDEQuickInfo::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEQuickInfo::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpLinkPopup);
 	M_Pointer(mpInfoPopup);
 	M_Pointer(mpDefinitions);
@@ -164,10 +164,6 @@ void CIDEQuickInfo::Free(void)
 	mszInfoName.Kill();
 	mszLinkName.Kill();
 }
-
-
-bool CIDEQuickInfo::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEQuickInfo::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

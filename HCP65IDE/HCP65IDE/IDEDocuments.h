@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextDocument.h"
 #include "BaseLib/TextFile.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "StandardLib/Array.h"
 #include "WindowLib/ScrollPane.h"
@@ -118,13 +119,12 @@ typedef CArrayTemplatePtr<CIDEDocumentAnchor>	CArrayIDEDocumentAnchors;
 
 //The open files: each in its editor tab (CIDEEditorTab), opened from Solution Explorer, a place found or a script,
 //saved, closed, coloured and indexed again from the editor as it changes; and the caret's place in the active one.
-class CIDEDocuments : public CObject, public CIDEFileTexts
+class CIDEDocuments : public CIDEFeature, public CIDEFileTexts
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEDocuments);
 DESTRUCTABLE(CIDEDocuments);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds it.
 	CArray<CIDEEditorTab>		maTabs;
 	Ptr<CIDEEditorTab>			mpActive;			//The selected tab's file, NULL if none is open.
 	size						muiIndexings;		//The code model's indexings the tabs have seen (NumIndexings).
@@ -137,8 +137,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	void				AddDocumentItems(Ptr<CMenuContainer> pMenu);

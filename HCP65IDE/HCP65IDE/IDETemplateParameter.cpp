@@ -93,7 +93,7 @@ void CIDETemplateParameter::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDETemplateParameter::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 }
 
@@ -105,14 +105,6 @@ void CIDETemplateParameter::Class(void)
 void CIDETemplateParameter::Free(void)
 {
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDETemplateParameter::Save(CObjectWriter* pcFile) { return false; }
-bool CIDETemplateParameter::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -80,7 +80,7 @@ void CIDEDocuments::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDocuments::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Embedded(maTabs);
 	M_Pointer(mpActive);
 	U_Size(muiIndexings);
@@ -114,14 +114,6 @@ void CIDEDocuments::Free(void)
 	}
 	masPreviews.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDocuments::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEDocuments::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

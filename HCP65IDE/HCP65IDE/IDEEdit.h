@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_EDIT_H__
 #define __IDE_EDIT_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/UndoLog.h"
 #include "WindowLib/MenuContainer.h"
@@ -58,12 +59,11 @@ public:
 //Undo doesn't undo what can't be seen (CRevealingUndo): an edit in a file that isn't the one active, or that its
 //editor is scrolled away from, is shown by the first press, the status line saying to press again, and undone by the
 //next.
-class CIDEEdit : public CObject, public CRevealingUndoHost, public CTextUndoPresser
+class CIDEEdit : public CIDEFeature, public CRevealingUndoHost, public CTextUndoPresser
 {
 CONSTRUCTABLE(CIDEEdit);
 DESTRUCTABLE(CIDEEdit);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CMenuContainer>		mpEditMenu;
 	Ptr<CIDEEditCommands>	mpEditCommands;
 	CUndoLog				mcUndoLog;  //Every open file's edits in the order they were made, by file name.
@@ -74,8 +74,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	Ptr<CMenuContainer>	CreateEditMenu(void);

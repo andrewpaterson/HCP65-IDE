@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CARET_USAGES_H__
 #define __IDE_CARET_USAGES_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "IDEEditorTab.h"
 
@@ -35,12 +36,11 @@ class CIDEContent;
 //where it is declared in the write colour (CTextArea::SetOccurrenceRanges).  They go when the caret leaves them or the
 //text is edited, and come again only once the index has the edited text (it is given it a pause after the edits;
 //CIDEEditorTab::IsIndexCurrent).  A selection hides them; the selected text's own occurrences show instead.
-class CIDECaretUsages : public CObject
+class CIDECaretUsages : public CIDEFeature
 {
 CONSTRUCTABLE(CIDECaretUsages);
 DESTRUCTABLE(CIDECaretUsages);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CIDEEditorTab>	mpTab;  //The tab watched: the active one when last looked at.
 	size				muiCaret;  //Its caret then, MAX_SIZE for none.
 	size				muiChanges;  //Its editor's change count then.
@@ -51,8 +51,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	int64	Poll(int64 iNow);
 

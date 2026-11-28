@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_SAFE_DELETE_H__
 #define __IDE_SAFE_DELETE_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "WindowLib/Dialog.h"
@@ -79,12 +80,11 @@ typedef CArrayTemplatePtr<CIDERefactorUnit>	CArrayIDERefactorUnits;
 //were between it and what follows; one declarator of several ("int a, b;") or an enumerator goes with its comma.
 //It can't be deleted (the status line says why) if a declaration of it is made by a macro or left out by the
 //configuration, is in a file that isn't in the solution, or is a parameter (Change Signature's).
-class CIDESafeDelete : public CObject
+class CIDESafeDelete : public CIDEFeature
 {
 CONSTRUCTABLE(CIDESafeDelete);
 DESTRUCTABLE(CIDESafeDelete);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>			mpDialog;  //While one is shown.
 	Ptr<CCheckBox>			mpCommentsBox;
 	Ptr<CCheckBox>			mpFilesBox;  //"Delete files", where the class's files have nothing else.
@@ -97,8 +97,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

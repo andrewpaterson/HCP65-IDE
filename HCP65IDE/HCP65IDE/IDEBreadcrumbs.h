@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_BREADCRUMBS_H__
 #include "BaseLib/ArrayInt.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/Button.h"
 #include "WindowLib/FillContainer.h"
 #include "WindowLib/GridContainer.h"
@@ -37,12 +38,11 @@ class CIDEEditorTab;
 //from the tab's outline ("CShape > Move"): its namespace, its class, its function.  A press on one puts the caret on
 //its name and opens a chooser of what is beside it (CIDEStructure::ShowSiblings).  They follow the caret, and the outline as the edits thread parses it again (Update, at each tick of the
 //active tab): they are made again only when what the caret is in has changed.
-class CIDEBreadcrumbs : public CObject
+class CIDEBreadcrumbs : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEBreadcrumbs);
 DESTRUCTABLE(CIDEBreadcrumbs);
 protected:
-	CIDEContent*		mpcContent;  //Not held.
 	CIDEEditorTab*		mpcTab;  //Not held: the tab holds this.
 	Ptr<CGridContainer>	mpRow;  //What the tab's lower strip holds.
 	CArray<CButton>		maButtons;  //One for each entry, outermost first.
@@ -54,8 +54,6 @@ public:
 	void			Init(CIDEContent* pcContent, CIDEEditorTab* pcTab);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			Update(void);
 	Ptr<CComponent>	GetComponent(void) const;
@@ -73,12 +71,11 @@ protected:
 //namespace, a class, a function's definition) is scrolled out of sight, its first line is kept at the top of the
 //view, over the code, the outermost first and at most IDE_STICKY_LINES of them.  A press on one puts the caret on
 //its name.  They follow the scrolling and the outline (Update, at each tick of the active tab).
-class CIDEStickyLines : public CObject
+class CIDEStickyLines : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEStickyLines);
 DESTRUCTABLE(CIDEStickyLines);
 protected:
-	CIDEContent*		mpcContent;  //Not held.
 	CIDEEditorTab*		mpcTab;  //Not held: the tab holds this.
 	Ptr<CFillContainer>	mpPanel;  //Laid over the top of the tab's view while there are lines to show.
 	Ptr<CGridContainer>	mpRows;
@@ -93,8 +90,6 @@ public:
 	void			Init(CIDEContent* pcContent, CIDEEditorTab* pcTab);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			Update(void);
 	void			Hide(void);

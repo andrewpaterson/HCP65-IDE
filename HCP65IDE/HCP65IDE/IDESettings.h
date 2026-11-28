@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_SETTINGS_H__
 #include "BaseLib/Chars.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/SettingsDialog.h"
@@ -52,12 +53,11 @@ class CMarkupTag;
 //it when OK closes the dialog.  They apply straight away.  How the IDE was left (Find Usages' groups) is kept in
 //another file of theirs: each part of the IDE reads and writes its own in it (ReadSettings and WriteSettings).  The
 //IDE's script (CIDEScript) watches the dialogs for its checks, through the keymap page's watcher.
-class CIDESettings : public CObject, public CKeymapPageWatcher
+class CIDESettings : public CIDEFeature, public CKeymapPageWatcher
 {
 CONSTRUCTABLE(CIDESettings);
 DESTRUCTABLE(CIDESettings);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds it.
 	CChars						mszKeymapFile;  //Empty if the keys aren't kept.
 	CChars						mszSettingsFile;  //Empty if how the IDE was left isn't kept.
 	Ptr<CSettingsDialog>		mpDialog;  //While it's shown.
@@ -76,8 +76,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	ReadKeymap(const char* szFile);

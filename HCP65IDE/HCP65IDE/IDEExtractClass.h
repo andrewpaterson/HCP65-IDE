@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_EXTRACT_CLASS_H__
 #define __IDE_EXTRACT_CLASS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/Dialog.h"
@@ -60,12 +61,11 @@ struct SIDECaretContext;
 //What stands in the way is shown first (Problems Detected), as Pull Members Up's: a member that uses one of the
 //class's that isn't going with it, and the rest.  One undo empties the new files and puts everything back, as Move
 //Class's does.
-class CIDEExtractClass : public CObject
+class CIDEExtractClass : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEExtractClass);
 DESTRUCTABLE(CIDEExtractClass);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>		mpDialog;  //While it is shown.
 	Ptr<CTextField>		mpNameField;
 	Ptr<CTextField>		mpFieldField;
@@ -77,8 +77,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

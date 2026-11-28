@@ -65,7 +65,7 @@ void CIDECompletion::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDECompletion::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpPopup);
 	U_Int32(miFileIcon);
 	U_Data(int32[IST_Count], maiSymbolIcons);
@@ -116,10 +116,6 @@ void CIDECompletion::Detach(void)
 	mcParse.Init(mpcContent);
 	muiAsked = 0;
 }
-
-
-bool CIDECompletion::Save(CObjectWriter* pcFile) { return false; }
-bool CIDECompletion::Load(CObjectReader* pcFile) { return false; }
 
 
 void CIDECompletion::KillEntries(void)

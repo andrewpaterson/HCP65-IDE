@@ -61,7 +61,7 @@ void CIDEBreadcrumbs::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBreadcrumbs::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Pointer(mpcTab);
 	M_Pointer(mpRow);
 	M_Embedded(maButtons);
@@ -87,10 +87,6 @@ void CIDEBreadcrumbs::Free(void)
 	}
 	maiEntries.Kill();
 }
-
-
-bool CIDEBreadcrumbs::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEBreadcrumbs::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -310,7 +306,7 @@ void CIDEStickyLines::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 //////////////////////////////////////////////////////////////////////////
 void CIDEStickyLines::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Pointer(mpcTab);
 	M_Pointer(mpPanel);
 	M_Pointer(mpRows);
@@ -331,10 +327,6 @@ void CIDEStickyLines::Free(void)
 {
 	maiEntries.Kill();
 }
-
-
-bool CIDEStickyLines::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEStickyLines::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

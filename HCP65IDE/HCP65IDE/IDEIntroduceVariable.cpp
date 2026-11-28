@@ -158,7 +158,7 @@ void CIDEIntroduceVariable::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEIntroduceVariable::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	M_Pointer(mpNameField);
 	M_Pointer(mpError);
@@ -185,14 +185,6 @@ void CIDEIntroduceVariable::Free(void)
 	masCandidates.Kill();
 	msShown.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEIntroduceVariable::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEIntroduceVariable::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

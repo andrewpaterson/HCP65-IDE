@@ -110,7 +110,7 @@ void CIDEConvertEnum::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertEnum::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	U_Bool(mbWriteCasts);
 }
@@ -123,10 +123,6 @@ void CIDEConvertEnum::Class(void)
 void CIDEConvertEnum::Free(void)
 {
 }
-
-
-bool CIDEConvertEnum::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEConvertEnum::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

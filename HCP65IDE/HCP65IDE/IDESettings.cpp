@@ -73,7 +73,7 @@ void CIDESettings::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDESettings::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_String(mszKeymapFile);
 	U_String(mszSettingsFile);
 	U_Bool(mbKeyRepeat);
@@ -113,8 +113,6 @@ char* CIDESettings::GetKeymapFile(void) { return mszKeymapFile.Text(); }
 void CIDESettings::WatchDialog(Ptr<CDialog> pDialog) { mpcContent->GetScript()->WatchDialog(pDialog); }
 void CIDESettings::StopWatchingDialog(void) { mpcContent->GetScript()->StopWatchingDialog(); }
 void CIDESettings::ShowCaptureWhenDrawn(CKeymapPage* pcPage) { mpcContent->GetScript()->SetDialogDrawnCall(pcPage, &CKeymapPage::ShowCapture); }
-bool CIDESettings::Save(CObjectWriter* pcFile) { return false; }
-bool CIDESettings::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

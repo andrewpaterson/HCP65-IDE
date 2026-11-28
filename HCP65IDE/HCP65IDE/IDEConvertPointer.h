@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CONVERT_POINTER_H__
 #define __IDE_CONVERT_POINTER_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
@@ -50,12 +51,11 @@ typedef CArrayTemplatePtr<CIDERefactorUnit>	CArrayIDEPointerUnits;
 //NULL; a local variable with no initialiser.  Either way: a function that is named without being called (a pointer
 //to it wouldn't fit), a use or an argument a macro makes.  The files changed are checked as they would be, and
 //nothing is changed if they have more errors than they had.
-class CIDEConvertPointer : public CObject
+class CIDEConvertPointer : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEConvertPointer);
 DESTRUCTABLE(CIDEConvertPointer);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	CArrayIDEPointerUnits	mapcUnits;  //The files parsed for one conversion.
 	CArrayChars				maszPendingFiles;  //Arguments that are a name alone, to be given a * or an &: one that is the
 	CArrayInt				maiPendingStarts;  //parameter itself (the function calls itself) is left as it is.
@@ -65,8 +65,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

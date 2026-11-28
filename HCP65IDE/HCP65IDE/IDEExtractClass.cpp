@@ -57,7 +57,7 @@ void CIDEExtractClass::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractClass::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	M_Pointer(mpNameField);
 	M_Pointer(mpFieldField);
@@ -73,14 +73,6 @@ void CIDEExtractClass::Class(void)
 void CIDEExtractClass::Free(void)
 {
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEExtractClass::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEExtractClass::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

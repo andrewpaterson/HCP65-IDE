@@ -42,7 +42,7 @@ void CIDEUserFile::Init(CIDEContent* pcContent)
 
 void CIDEUserFile::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CArrayIDEUserParts, mapcParts);
 }
 
@@ -51,10 +51,6 @@ void CIDEUserFile::Free(void)
 {
 	mapcParts.Kill();
 }
-
-
-bool CIDEUserFile::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEUserFile::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -53,7 +53,7 @@ void CIDEConvertPointer::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertPointer::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CArrayIDEPointerUnits, mapcUnits);
 	U_Unknown(CArrayChars, maszPendingFiles);
 	U_Unknown(CArrayInt, maiPendingStarts);
@@ -73,14 +73,6 @@ void CIDEConvertPointer::Free(void)
 	KillUnits();
 	mapcUnits.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEConvertPointer::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEConvertPointer::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

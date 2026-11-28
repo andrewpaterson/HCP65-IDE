@@ -131,7 +131,7 @@ void CIDEDuplicates::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDuplicates::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	U_Enum(meScope);
 	U_String(mszDirectory);
@@ -1908,8 +1908,6 @@ size CIDEDuplicates::NumBlockStatements(size uiBlock)
 }
 
 
-bool CIDEDuplicates::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEDuplicates::Load(CObjectReader* pcFile) { return false; }
 bool CIDEDuplicates::IsSearching(void) const { return mbSearching; }
 EIDEScope CIDEDuplicates::GetScope(void) const { return meScope; }
 char* CIDEDuplicates::GetDirectory(void) { return mszDirectory.Text(); }

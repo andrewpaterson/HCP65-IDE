@@ -66,7 +66,7 @@ void CIDEStructurePane::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEStructurePane::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpTree);
 	M_Pointer(mpScrollPane);
 	M_Pointer(mpMenu);
@@ -93,10 +93,6 @@ void CIDEStructurePane::Free(void)
 	mpMenu->GetItemClickEvent()->Remove(this);
 	maiEntryNodes.Kill();
 }
-
-
-bool CIDEStructurePane::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEStructurePane::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

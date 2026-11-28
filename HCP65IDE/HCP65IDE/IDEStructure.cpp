@@ -48,7 +48,7 @@ void CIDEStructure::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEStructure::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpChooser);
 	M_Pointer(mpPrompt);
 	U_Bool(mbBreadcrumbs);
@@ -69,14 +69,6 @@ void CIDEStructure::Free(void)
 		mpPrompt->GetAcceptedEvent()->Remove(this);
 	}
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEStructure::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEStructure::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

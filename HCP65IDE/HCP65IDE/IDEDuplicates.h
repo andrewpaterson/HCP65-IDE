@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_DUPLICATES_H__
 #define __IDE_DUPLICATES_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
@@ -122,13 +123,12 @@ typedef CArrayTemplate<SIDEDuplicateGroup>	CArrayIDEDuplicateGroups;
 //window lists what was found: a group for each part of what was looked for, each of its places under it, which opens
 //it (a results pane, CIDEResultsPane: a place's node's data is its index in masPlaces, and one).  Their places follow
 //their files' edits, and Next and Previous Occurrence step through them.
-class CIDEDuplicates : public CObject, public CIDESteppable, public CIDEResultsSource
+class CIDEDuplicates : public CIDEFeature, public CIDESteppable, public CIDEResultsSource
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEDuplicates);
 DESTRUCTABLE(CIDEDuplicates);
 protected:
-	CIDEContent*					mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>					mpDialog;  //While it is shown.
 
 	//The settings: the dialog's and the Settings page's.
@@ -182,8 +182,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void					AddCommands(Ptr<CCommandSet> pCommands);
 	void					AddEditItems(Ptr<CMenuContainer> pMenu);

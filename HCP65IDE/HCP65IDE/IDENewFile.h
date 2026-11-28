@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_NEW_FILE_H__
 #include "BaseLib/ArrayChars.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/Dialog.h"
@@ -57,12 +58,11 @@ struct SIDENewPlace
 //value.  The files are made, added to the project and its filters and to the CMakeLists.txt that list the files
 //beside them, staged in git and opened; one undo takes them away.  A name a file of the solution has already is
 //refused.  Save File as Template (File) makes a Files template of the file in the editor.
-class CIDENewFile : public CObject
+class CIDENewFile : public CIDEFeature
 {
 CONSTRUCTABLE(CIDENewFile);
 DESTRUCTABLE(CIDENewFile);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CMenuContainer>		mpFileMenu;  //File, New: filled as it opens.
 	Ptr<CMenuContainer>		mpPopupMenu;  //Alt+Insert's.
 	CArrayChars				maszTemplates;  //The Files templates the menus show, by item.
@@ -71,8 +71,6 @@ public:
 	void				Init(CIDEContent* pcContent);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	Ptr<CMenuContainer>	GetFileMenu(void) const;

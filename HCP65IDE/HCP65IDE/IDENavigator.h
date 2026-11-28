@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_NAVIGATOR_H__
 #define __IDE_NAVIGATOR_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
@@ -60,13 +61,12 @@ class CIDEContent;
 
 
 //Design page: Docs/ide/design/navigation.md
-class CIDENavigator : public CObject, public CGoToSearcher, public CIDEUserPart
+class CIDENavigator : public CIDEFeature, public CGoToSearcher, public CIDEUserPart
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDENavigator);
 DESTRUCTABLE(CIDENavigator);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CMenuContainer>	mpNavigateMenu;
 	Ptr<CGoToDialog>	mpGoTo;  //While Go to Class, File or Symbol is shown.
 	CChars				mszGoToPattern;  //What was typed in Go to last.
@@ -84,8 +84,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	Ptr<CMenuContainer>	CreateNavigateMenu(void);

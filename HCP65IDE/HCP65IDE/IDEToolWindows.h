@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/DockPane.h"
 #include "WindowLib/MenuContainer.h"
@@ -61,12 +62,11 @@ typedef CArrayTemplate<SIDEHiddenToolWindow>	CArrayIDEHiddenToolWindows;
 //
 //Jump to Last Tool Window (no key of its own: IntelliJ IDEA's F12 is Go to Definition here) shows the tool window
 //that last had the keys, one hidden since too, and gives them back to it.
-class CIDEToolWindows : public CObject
+class CIDEToolWindows : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEToolWindows);
 DESTRUCTABLE(CIDEToolWindows);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds it.
 	CArrayIDEHiddenToolWindows	masHidden;  //Hide All's: the panes it hid, in the order they were hidden.
 	CChars						mszLast;  //The tool pane that last had the keys (its ID), empty for none.
 
@@ -74,8 +74,6 @@ public:
 	void		Init(CIDEContent* pcContent);
 	void		Class(void) override;
 	void		Free(void) override;
-	bool		Save(CObjectWriter* pcFile) override;
-	bool		Load(CObjectReader* pcFile) override;
 
 	void		AddCommands(Ptr<CCommandSet> pCommands);
 	void		AddViewItems(Ptr<CMenuContainer> pMenu);

@@ -50,7 +50,7 @@ void CIDEOutputMenu::Init(CIDEContent* pcContent, Ptr<CTextArea> pText)
 //////////////////////////////////////////////////////////////////////////
 void CIDEOutputMenu::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpText);
 	M_Pointer(mpCommands);
 	M_Pointer(mpMenu);
@@ -58,8 +58,6 @@ void CIDEOutputMenu::Class(void)
 
 
 void CIDEOutputMenu::Free(void) {}
-bool CIDEOutputMenu::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEOutputMenu::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

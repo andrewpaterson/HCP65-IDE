@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_COMPLETION_H__
 #define __IDE_COMPLETION_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/ChooserPopup.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/MenuContainer.h"
@@ -100,12 +101,11 @@ typedef CArrayTemplate<SIDECompletionEntry>	CArrayIDECompletionEntries;
 //the selected entry in place of what was typed of it, and Tab in place of the whole name the caret is in; a function
 //is written with its brackets, the caret between them if it has parameters, and Parameter Info shown; Escape, a press
 //elsewhere, or the caret leaving the name closes it.  Complete Code with one entry left writes it at once.
-class CIDECompletion : public CObject
+class CIDECompletion : public CIDEFeature
 {
 CONSTRUCTABLE(CIDECompletion);
 DESTRUCTABLE(CIDECompletion);
 protected:
-	CIDEContent*				mpcContent;  //Not held: the content holds this.
 	Ptr<CChooserPopup>			mpPopup;  //Made when first opened.
 	int32						miFileIcon;
 	int32						maiSymbolIcons[IST_Count];
@@ -129,8 +129,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditItems(Ptr<CMenuContainer> pMenu);

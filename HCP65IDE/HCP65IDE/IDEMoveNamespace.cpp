@@ -169,7 +169,7 @@ void CIDEMoveNamespace::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveNamespace::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	M_Pointer(mpNamespaceField);
 	M_Pointer(mpUsingBox);
@@ -191,14 +191,6 @@ void CIDEMoveNamespace::Free(void)
 	KillUnits();
 	mapcUnits.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEMoveNamespace::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEMoveNamespace::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

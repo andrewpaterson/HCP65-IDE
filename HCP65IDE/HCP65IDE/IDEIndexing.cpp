@@ -44,7 +44,7 @@ void CIDEIndexing::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEIndexing::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpPane);
 	M_Pointer(mpMessages);
 	M_Pointer(mpTool);
@@ -67,8 +67,6 @@ void CIDEIndexing::Free(void)
 // The tab isn't saved.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEIndexing::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEIndexing::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

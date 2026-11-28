@@ -68,7 +68,7 @@ void CIDEFindBar::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Pointer(mpcTab);
 	M_Pointer(mpBar);
 	M_Pointer(mpReplaceRow);
@@ -121,10 +121,6 @@ void CIDEFindBar::Free(void)
 	masMatches.Kill();
 	mcSearch.Kill();
 }
-
-
-bool CIDEFindBar::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEFindBar::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -923,7 +919,7 @@ void CIDEFind::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFind::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_String(mszLast);
 	U_Bool(mbMatchCase);
 	U_Bool(mbWords);
@@ -939,10 +935,6 @@ void CIDEFind::Free(void)
 {
 	mszLast.Kill();
 }
-
-
-bool CIDEFind::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEFind::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

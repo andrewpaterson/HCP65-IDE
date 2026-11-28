@@ -236,7 +236,7 @@ void CIDESafeDelete::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	M_Pointer(mpCommentsBox);
 	M_Pointer(mpFilesBox);
@@ -256,14 +256,6 @@ void CIDESafeDelete::Free(void)
 	KillUnits();
 	mapcUnits.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDESafeDelete::Save(CObjectWriter* pcFile) { return false; }
-bool CIDESafeDelete::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

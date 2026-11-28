@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_RENAME_H__
 #define __IDE_RENAME_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/TextField.h"
@@ -90,12 +91,11 @@ struct SIDELineCounter
 //IntelliJ's, it can also search the solution's files for the name in comments and strings, and as text the index
 //doesn't have (code a configuration leaves out, macro bodies, the projects' .txt and .md files); each search is
 //remembered apart for types and for everything else.
-class CIDERename : public CObject
+class CIDERename : public CIDEFeature
 {
 CONSTRUCTABLE(CIDERename);
 DESTRUCTABLE(CIDERename);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>		mpRenameDialog;  //While Rename is shown.
 	Ptr<CTextField>		mpRenameField;
 	Ptr<CLabel>			mpRenameError;
@@ -112,8 +112,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pMenu);

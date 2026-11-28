@@ -104,7 +104,7 @@ void CIDEIntroduceTypedef::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEIntroduceTypedef::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	M_Pointer(mpNameField);
 	M_Pointer(mpError);
@@ -122,14 +122,6 @@ void CIDEIntroduceTypedef::Class(void)
 void CIDEIntroduceTypedef::Free(void)
 {
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEIntroduceTypedef::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEIntroduceTypedef::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

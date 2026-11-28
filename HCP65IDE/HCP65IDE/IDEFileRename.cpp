@@ -126,7 +126,7 @@ void CIDEFileRename::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFileRename::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	M_Pointer(mpNameField);
 	M_Pointer(mpRelatedBox);
@@ -148,14 +148,6 @@ void CIDEFileRename::Free(void)
 {
 	mszFileName.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEFileRename::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEFileRename::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -151,7 +151,7 @@ void CIDEFindInFiles::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindInFiles::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	U_String(mszText);
 	U_String(mszDirectory);
@@ -209,8 +209,6 @@ void CIDEFindInFiles::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEFindInFiles::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEFindInFiles::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -85,7 +85,7 @@ void CIDEDebugWindows::Init(CIDEContent* pcContent, CIDEDebugger* pcDebugger)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugWindows::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CIDEDebugStop, mcStop);
 	M_Pointer(mpCallStack);
 	M_Pointer(mpCallStackTool);
@@ -149,10 +149,6 @@ void CIDEDebugWindows::Free(void)
 	}
 	mcStop.Kill();
 }
-
-
-bool CIDEDebugWindows::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEDebugWindows::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

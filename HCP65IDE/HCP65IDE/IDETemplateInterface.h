@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_TEMPLATE_INTERFACE_H__
 #define __IDE_TEMPLATE_INTERFACE_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
@@ -82,12 +83,11 @@ struct SIDETemplateInterface
 //    functions marked override, and each #includes the template's header if it doesn't reach it; the files are
 //    checked as they would be first.  Each such class has a virtual table then.
 //Otherwise nothing else is changed: the classes the template is used with are left as they are.
-class CIDETemplateInterface : public CObject
+class CIDETemplateInterface : public CIDEFeature
 {
 CONSTRUCTABLE(CIDETemplateInterface);
 DESTRUCTABLE(CIDETemplateInterface);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>			mpDialog;  //While it is shown.
 	Ptr<CComboBox>			mpKindBox;
 	Ptr<CCheckBox>			mpDeriveBox;
@@ -99,8 +99,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

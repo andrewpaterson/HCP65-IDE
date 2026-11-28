@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_MOVE_MEMBERS_H__
 #define __IDE_MOVE_MEMBERS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "WindowLib/CommandSet.h"
@@ -124,7 +125,7 @@ struct SIDEMembersMove
 //isn't going with it; one the class to has already; a private one the class's others still use; pushed down, one
 //that is used from outside the classes it goes to (a use through an object of one of those classes, x.Seal() where
 //x is a CDrum, is no use of the class's: the object's type is asked of a kept check of the file).
-class CIDEMoveMembers : public CObject
+class CIDEMoveMembers : public CIDEFeature
 {
 friend class CIDEExtractClass;
 friend class CIDETemplateInterface;
@@ -133,7 +134,6 @@ friend class CIDEIntroduceVariable;
 CONSTRUCTABLE(CIDEMoveMembers);
 DESTRUCTABLE(CIDEMoveMembers);
 protected:
-	CIDEContent*						mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>						mpDialog;  //While it is shown.
 	CArrayTemplatePtr<CIDERefactorUnit>	mapcUnits;  //The files parsed for the move being found.
 	CArrayTemplatePtr<CIDERefactorUnit>	mapcChecked;  //Those parsed and checked, for what an expression's type is.
@@ -142,8 +142,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

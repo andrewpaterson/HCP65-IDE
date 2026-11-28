@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_GIT_STATUS_H__
 #define __IDE_GIT_STATUS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/Button.h"
 #include "WindowLib/GridContainer.h"
@@ -37,13 +38,12 @@ class CIDEContent;
 //change bars in the editors' gutters, a click on which shows the change's old lines with Rollback and Show Diff.
 //The statuses are read again now and then, and when the window is activated.
 //Design page: Docs/ide/design/git.md
-class CIDEGitStatus : public CObject
+class CIDEGitStatus : public CIDEFeature
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEGitStatus);
 DESTRUCTABLE(CIDEGitStatus);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	CGitRepositories			mcGit;				//The repositories the solution's files are in.
 	int64						miGitStatusTime;	//When the statuses were last read, 0 to read them now.
 	Ptr<CLabel>					mpBranchLabel;		//On the toolbar.
@@ -63,8 +63,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	CGitRepositories*	GetGit(void);
 	Ptr<CLabel>			CreateBranchLabel(void);

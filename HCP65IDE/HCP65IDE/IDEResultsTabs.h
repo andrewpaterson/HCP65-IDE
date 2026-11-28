@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_RESULTS_TABS_H__
 #define __IDE_RESULTS_TABS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/TabbedContainer.h"
 #include "IDEResultsPane.h"
 
@@ -72,12 +73,11 @@ public:
 //as it is and a new tab is made.  A pinned tab's name has IDE_RESULTS_PINNED_PREFIX before it.  The window always has
 //a tab, empty until something is found, and its tab bar is only shown with more than one.  A new tab's pane has the
 //settings of the one before it (the preview, its share).
-class CIDEResultsTabs : public CObject
+class CIDEResultsTabs : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEResultsTabs);
 DESTRUCTABLE(CIDEResultsTabs);
 protected:
-	CIDEContent*				mpcContent;  //Not held.
 	CIDEResultsTabsOwner*		mpcOwner;  //Not held: it holds this.
 	Ptr<CTabbedContainer>		mpTabs;
 	CArray<CIDEResultsSearch>	maSearches;
@@ -88,8 +88,6 @@ public:
 	void	Init(CIDEContent* pcContent, CIDEResultsTabsOwner* pcOwner, const char* szEmptyName);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	Ptr<CIDEResultsSearch>	AddSearch(void);
 	void					RemoveSearch(Ptr<CIDEResultsSearch> pSearch, bool bKeepOne);

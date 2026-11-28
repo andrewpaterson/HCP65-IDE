@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_RUNNING_H__
 #define __IDE_RUNNING_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "ThreadLib/Process.h"
 #include "WindowLib/Button.h"
@@ -37,13 +38,12 @@ class CIDEContent;
 //Runs the chosen run configuration's external tool without the debugger, as IntelliJ IDEA's Run does: the toolbar's
 //Start (Stop while it runs) and the Run tab, which shows what the tool writes and, along its bottom, that it is running
 //(blue) or has exited well (green) or not (red).  The tool is stopped when the IDE closes.
-class CIDERunning : public CObject
+class CIDERunning : public CIDEFeature
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDERunning);
 DESTRUCTABLE(CIDERunning);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	CProcess			mcProcess;
 	Ptr<CIDEBuildPane>	mpRunPane;
 	Ptr<CDockPane>		mpRunTool;
@@ -54,8 +54,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void			CreatePane(SDockPlace* psPlace);
 	void			AddCommands(Ptr<CCommandSet> pCommands);

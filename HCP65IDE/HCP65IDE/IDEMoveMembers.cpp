@@ -431,7 +431,7 @@ void CIDEMoveMembers::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveMembers::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	U_Unknown(CArrayTemplatePtr<CIDERefactorUnit>, mapcUnits);
 	U_Unknown(CArrayTemplatePtr<CIDERefactorUnit>, mapcChecked);
@@ -448,14 +448,6 @@ void CIDEMoveMembers::Free(void)
 	mapcChecked.Kill();
 	mapcUnits.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEMoveMembers::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEMoveMembers::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

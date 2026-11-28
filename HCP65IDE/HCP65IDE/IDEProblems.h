@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_PROBLEMS_H__
 #define __IDE_PROBLEMS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/DockManager.h"
 #include "WindowLib/TabbedContainer.h"
@@ -40,12 +41,11 @@ class CIDEEditorTab;
 //by file (from the Build tab's messages, CIDEMessageOutput), cleared while a build runs.  Each is a results pane: a
 //double click, enter or Jump to Source (F4) opens a problem's place, and Next and Previous Occurrence step through
 //the tab shown.  The status line's tick keeps them up to date (Update).
-class CIDEProblems : public CObject, public CIDEResultsSource, public CIDESteppable
+class CIDEProblems : public CIDEFeature, public CIDEResultsSource, public CIDESteppable
 {
 CONSTRUCTABLE(CIDEProblems);
 DESTRUCTABLE(CIDEProblems);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CTabbedContainer>	mpTabs;
 	Ptr<CIDEResultsPane>	mpFilePane;
 	Ptr<CIDEResultsPane>	mpProjectPane;
@@ -68,8 +68,6 @@ public:
 	void				Init(CIDEContent* pcContent);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				CreatePane(SDockPlace* psPlace);
 	bool				Update(void);

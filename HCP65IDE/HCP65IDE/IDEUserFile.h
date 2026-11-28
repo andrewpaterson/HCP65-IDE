@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 
 
 class CIDEContent;
@@ -55,20 +56,17 @@ typedef CArrayTemplate<CIDEUserPart*>	CArrayIDEUserParts;
 //		<Breakpoint File="D:\...\Start.asm" Line="42" Enabled="true"/>
 //		<Bookmark File="D:\...\Shapes.cpp" Line="12" Mnemonic="1"/>
 //	</UserSettings>
-class CIDEUserFile : public CObject
+class CIDEUserFile : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEUserFile);
 DESTRUCTABLE(CIDEUserFile);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	CArrayIDEUserParts	mapcParts;  //Not held: the content holds them too.
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddPart(CIDEUserPart* pcPart);
 	void	GetFileName(CChars* pszDest);

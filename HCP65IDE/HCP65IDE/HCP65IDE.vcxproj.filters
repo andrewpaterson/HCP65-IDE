@@ -246,6 +246,9 @@
     <ClCompile Include="IDEResultsTabs.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEFeature.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEResultsPane.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -597,6 +600,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEResultsTabs.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEFeature.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEResultsPane.h">

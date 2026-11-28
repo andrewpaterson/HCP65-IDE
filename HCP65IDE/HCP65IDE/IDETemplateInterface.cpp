@@ -96,7 +96,7 @@ void CIDETemplateInterface::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDETemplateInterface::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	M_Pointer(mpKindBox);
 	M_Pointer(mpDeriveBox);
@@ -113,10 +113,6 @@ void CIDETemplateInterface::Class(void)
 void CIDETemplateInterface::Free(void)
 {
 }
-
-
-bool CIDETemplateInterface::Save(CObjectWriter* pcFile) { return false; }
-bool CIDETemplateInterface::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

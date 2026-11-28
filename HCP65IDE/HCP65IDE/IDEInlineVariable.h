@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_INLINE_VARIABLE_H__
 #define __IDE_INLINE_VARIABLE_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayInt.h"
 #include "WindowLib/CommandSet.h"
@@ -96,20 +97,17 @@ struct SIDEConstantInlining
 //What stands in the way is shown first (Problems Detected): a value that does something (a call, an assignment) and
 //would be done more than once, or not at all; a variable the value reads that is changed between the value and a
 //use of it.
-class CIDEInlineVariable : public CObject
+class CIDEInlineVariable : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEInlineVariable);
 DESTRUCTABLE(CIDEInlineVariable);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>	mpDialog;  //A constant's, while it is shown.
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

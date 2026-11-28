@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_MARKS_H__
 #define __IDE_MARKS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/CodeEditor.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/MenuContainer.h"
@@ -62,12 +63,11 @@ class CIDEEditorTab;
 //overridden in a derived class has another (v), one that does both a third (x), and so has a class with derived
 //classes (v).  A press on a mark goes there: Go to Super Method, Go to Implementation(s), or for both Go to Related
 //Symbol.  They are worked out from the file's outline and the index, when both have the file as it is (Poll).
-class CIDEMarks : public CObject
+class CIDEMarks : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEMarks);
 DESTRUCTABLE(CIDEMarks);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 
 	//The scroll bar's marks of the changed lines: the tab they were last made for, and its bars then.
 	Ptr<CIDEEditorTab>	mpChangesTab;
@@ -88,8 +88,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddNavigateItems(Ptr<CMenuContainer> pMenu);

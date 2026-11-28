@@ -62,7 +62,7 @@ void CIDENavigator::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDENavigator::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpNavigateMenu);
 	M_Pointer(mpGoTo);
 	M_Pointer(mpTargets);
@@ -92,14 +92,6 @@ void CIDENavigator::Free(void)
 	maszRecentClasses.Kill();
 	mszGoToPattern.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDENavigator::Save(CObjectWriter* pcFile) { return false; }
-bool CIDENavigator::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

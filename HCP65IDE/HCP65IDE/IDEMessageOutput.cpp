@@ -67,7 +67,7 @@ void CIDEMessageOutput::Init(CIDEContent* pcContent, Ptr<CIDEBuildPane> pPane, c
 //////////////////////////////////////////////////////////////////////////
 void CIDEMessageOutput::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpPane);
 	M_Pointer(mpJumpAction);
 	M_Pointer(mpMenu);
@@ -103,8 +103,6 @@ void CIDEMessageOutput::Free(void)
 // The messages aren't saved.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEMessageOutput::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEMessageOutput::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

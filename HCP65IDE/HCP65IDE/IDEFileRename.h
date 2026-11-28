@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayInt.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/XMLWriter.h"
@@ -77,12 +78,11 @@ typedef CArrayTemplate<SIDEFileEdit>	CArrayIDEFileEdits;
 //renamed with git mv.  The #includes' edits are one undo group, and the files edited are saved.  A file's related
 //files are the ones a class's Rename takes with it: the same stem in the same directory, or the stem and an _ part
 //(Preprocessor.h's are Preprocessor.cpp, Preprocessor_Linux.cpp and Preprocessor_Windows.cpp).
-class CIDEFileRename : public CObject
+class CIDEFileRename : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEFileRename);
 DESTRUCTABLE(CIDEFileRename);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>		mpDialog;  //While Rename File is shown.
 	Ptr<CTextField>		mpNameField;
 	Ptr<CCheckBox>		mpRelatedBox;  //NULL if the file has no related files.
@@ -98,8 +98,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddDocumentItems(Ptr<CMenuContainer> pMenu);

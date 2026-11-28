@@ -364,7 +364,7 @@ void CIDEChangeSignature::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEChangeSignature::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpSignatureDialog);
 	U_Unknown(CArrayIDESignatureUnits, mapcUnits);
 }
@@ -379,14 +379,6 @@ void CIDEChangeSignature::Free(void)
 	KillUnits();
 	mapcUnits.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEChangeSignature::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEChangeSignature::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

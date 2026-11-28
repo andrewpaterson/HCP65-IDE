@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_BOOKMARKS_H__
 #include "BaseLib/ArrayInt.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/CodeEditor.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/DockManager.h"
@@ -68,12 +69,11 @@ typedef CArrayTemplate<SIDEBookmark>	CArrayIDEBookmarks;
 //They are the workspace's user's: kept in its .hcp65user (CIDEUserFile) and read when it opens.  They move with
 //their lines as their files are edited (AdjustPlaces): the gutter at once, the list and the file a moment after the
 //edits stop.
-class CIDEBookmarks : public CObject, public CIDEUserPart, public CIDEResultsSource
+class CIDEBookmarks : public CIDEFeature, public CIDEUserPart, public CIDEResultsSource
 {
 CONSTRUCTABLE(CIDEBookmarks);
 DESTRUCTABLE(CIDEBookmarks);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	CArrayIDEBookmarks		masBookmarks;  //In the order they were made.
 	CArrayInt				maiListed;  //The list's order: by file, then line.  A result's data is its place here and one.
 	Ptr<CIDEResultsPane>	mpPane;
@@ -87,8 +87,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddNavigateItems(Ptr<CMenuContainer> pMenu);

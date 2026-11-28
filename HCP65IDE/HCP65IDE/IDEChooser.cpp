@@ -55,7 +55,7 @@ void CIDEChooser::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEChooser::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpPopup);
 	M_Pointer(mpPreview);
 	U_Unknown(CArrayIDELocations, masPlaces);
@@ -89,14 +89,6 @@ void CIDEChooser::Free(void)
 	mcChosen.Kill();
 	KillIDELocations(&masPlaces);
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEChooser::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEChooser::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

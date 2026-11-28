@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_INLINE_FUNCTION_H__
 #define __IDE_INLINE_FUNCTION_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
@@ -173,20 +174,17 @@ struct SIDEFunctionInlining
 //an argument that does something and would be written more than once, or not at all; a member that isn't
 //public named where the call is outside the class; one of its variables' names that the function it goes into uses;
 //and, where it is to be taken out, a place it is named without being called.
-class CIDEInlineFunction : public CObject
+class CIDEInlineFunction : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEInlineFunction);
 DESTRUCTABLE(CIDEInlineFunction);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CDialog>		mpDialog;  //While it is shown.
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	bool	ShowInline(void);
 	bool	FindInlining(SIDEFunctionInlining* psDest);

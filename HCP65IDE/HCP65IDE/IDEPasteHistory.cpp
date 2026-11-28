@@ -45,7 +45,7 @@ void CIDEPasteHistory::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEPasteHistory::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 }
 
@@ -68,8 +68,6 @@ void CIDEPasteHistory::Free(void)
 // What is shown is for the session only.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEPasteHistory::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEPasteHistory::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

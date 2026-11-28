@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_INDEXING_H__
 #define __IDE_INDEXING_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/DockManager.h"
 #include "IDEBuildPane.h"
@@ -35,12 +36,11 @@ class CIDEContent;
 //built, then green, or red if some units had problems), over what they couldn't include, each once, and how long
 //it took.  It follows each indexing the code model starts.  Its problems name files by their full paths, and are gone
 //to as the Build tab's messages are (CIDEMessageOutput).
-class CIDEIndexing : public CObject, public CIDESteppable
+class CIDEIndexing : public CIDEFeature, public CIDESteppable
 {
 CONSTRUCTABLE(CIDEIndexing);
 DESTRUCTABLE(CIDEIndexing);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CIDEBuildPane>	mpPane;
 	Ptr<CIDEMessageOutput>	mpMessages;  //Its problems.
 	Ptr<CDockPane>		mpTool;
@@ -51,8 +51,6 @@ public:
 	void				Init(CIDEContent* pcContent);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				CreatePane(SDockPlace* psPlace);
 	bool				Update(void);

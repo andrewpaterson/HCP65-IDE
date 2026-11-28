@@ -64,7 +64,7 @@ void CIDEGitStatus::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEGitStatus::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Unknown(CGitRepositories, mcGit);
 	U_Int64(miGitStatusTime);
 	M_Pointer(mpBranchLabel);
@@ -97,14 +97,6 @@ void CIDEGitStatus::Free(void)
 	//A git status still being read is stopped.
 	mcGit.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEGitStatus::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEGitStatus::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

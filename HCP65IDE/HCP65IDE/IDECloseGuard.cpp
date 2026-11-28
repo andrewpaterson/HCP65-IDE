@@ -50,7 +50,7 @@ void CIDECloseGuard::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDECloseGuard::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Int32(miAfterSave);
 	U_Bool(mbCloseConfirmed);
 	U_Unknown(CArrayChars, maszSaveFiles);
@@ -71,14 +71,6 @@ void CIDECloseGuard::Free(void)
 	maszCloseIDs.Kill();
 	maszSaveFiles.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDECloseGuard::Save(CObjectWriter* pcFile) { return false; }
-bool CIDECloseGuard::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

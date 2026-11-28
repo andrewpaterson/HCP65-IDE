@@ -81,7 +81,7 @@ void CIDENewFile::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDENewFile::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpFileMenu);
 	M_Pointer(mpPopupMenu);
 	U_Unknown(CArrayChars, maszTemplates);
@@ -114,8 +114,6 @@ void CIDENewFile::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDENewFile::Save(CObjectWriter* pcFile) { return false; }
-bool CIDENewFile::Load(CObjectReader* pcFile) { return false; }
 Ptr<CMenuContainer> CIDENewFile::GetFileMenu(void) const { return mpFileMenu; }
 
 

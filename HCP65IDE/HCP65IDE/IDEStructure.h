@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_STRUCTURE_H__
 #define __IDE_STRUCTURE_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/PromptPopup.h"
@@ -49,12 +50,11 @@ class CXMLWriter;
 //
 //It also keeps each editor's breadcrumbs (CIDEBreadcrumbs) and sticky lines (CIDEStickyLines) up to date as the
 //window ticks (Poll), and has the settings that say whether editors show them (both, until turned off).
-class CIDEStructure : public CObject
+class CIDEStructure : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEStructure);
 DESTRUCTABLE(CIDEStructure);
 protected:
-	CIDEContent*		mpcContent;  //Not held: the content holds it.
 	Ptr<CIDEChooser>	mpChooser;  //File Structure's, made when it is first shown.
 	Ptr<CPromptPopup>	mpPrompt;  //Go to Line's, made when it is first shown.
 	bool				mbBreadcrumbs;  //The settings': an editor shows what its caret is in, under its code.
@@ -66,8 +66,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	CreatePane(SDockPlace* psPlace);

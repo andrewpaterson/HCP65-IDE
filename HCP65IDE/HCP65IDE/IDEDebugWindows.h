@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_DEBUG_WINDOWS_H__
 #include "BaseLib/ArrayChars.h"
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Array.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/DockPane.h"
@@ -58,12 +59,11 @@ class CIDEContent;
 //caret in a dialog: Reevaluate, Add Watch.  A data tip shows the value of the name the pointer rests on in the editor
 //while stopped, opened like a Locals row.  Values are typed into the Value column; Hexadecimal Display shows integers in
 //hexadecimal everywhere.
-class CIDEDebugWindows : public CObject, public CIDEUserPart
+class CIDEDebugWindows : public CIDEFeature, public CIDEUserPart
 {
 CONSTRUCTABLE(CIDEDebugWindows);
 DESTRUCTABLE(CIDEDebugWindows);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	CIDEDebugStop			mcStop;
 	Ptr<CTreeTable>			mpCallStack;
 	Ptr<CDockPane>			mpCallStackTool;
@@ -94,8 +94,6 @@ public:
 	void			Init(CIDEContent* pcContent, CIDEDebugger* pcDebugger);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			CreatePanes(SDockPlace* psPlace);
 	void			AddCommands(Ptr<CCommandSet> pCommands);

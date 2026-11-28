@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CHANGE_SIGNATURE_H__
 #define __IDE_CHANGE_SIGNATURE_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "WindowLib/Dialog.h"
@@ -195,12 +196,11 @@ typedef CArrayTemplatePtr<CIDERefactorUnit>	CArrayIDESignatureUnits;
 //where it is overloaded or isn't a member.  Where the solution has assembly and builds for a processor, each changed
 //function's label is asked of the compiler before and after (for that processor: an int is 2 bytes on one and 4 on the
 //other), and the assembly's labels are changed from the one to the other.
-class CIDEChangeSignature : public CObject
+class CIDEChangeSignature : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEChangeSignature);
 DESTRUCTABLE(CIDEChangeSignature);
 protected:
-	CIDEContent*			mpcContent;  //Not held: the content holds it.
 	Ptr<CIDEChangeSignatureDialog>	mpSignatureDialog;  //While it is shown.
 	CArrayIDESignatureUnits	mapcUnits;  //The files parsed for the signature being found.
 	const char*				mszExtraFile;  //Edits made with the next change, as one edit with it (SetExtraEdits): each of
@@ -212,8 +212,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_SCRIPT_H__
 #define __IDE_SCRIPT_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "StandardLib/MemberCall.h"
 #include "WindowLib/Dialog.h"
@@ -53,12 +54,11 @@ class CComponentInput;
 //saved to that PNG once drawn, and with HCP65_IDE_DIALOG_ANSWER (or the snapshot) it is answered with that button's
 //caption, Cancel if none is given.
 //Design page: Docs/ide/design/checks.md
-class CIDEScript : public CObject
+class CIDEScript : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEScript);
 DESTRUCTABLE(CIDEScript);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds the script.
 	Ptr<CDialog>	mpDialog;  //The dialog being watched.
 	Ptr<CDialog>	mpOuterDialog;  //The one that opened it, watched again once it closes; NULL if none did.
 	int32			miDialogTicks;
@@ -74,8 +74,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	bool		IsCommand(const char* szCommand);
 	void		RunCommand(const char* szCommand);

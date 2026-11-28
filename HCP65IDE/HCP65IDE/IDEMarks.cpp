@@ -49,7 +49,7 @@ void CIDEMarks::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMarks::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	M_Pointer(mpChangesTab);
 	U_Size(muiChangesBars);
 	U_Bool(mbChangesDue);
@@ -70,10 +70,6 @@ void CIDEMarks::Free(void)
 {
 	masUsages.Kill();
 }
-
-
-bool CIDEMarks::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEMarks::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_DEFINITIONS_H__
 #define __IDE_DEFINITIONS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "WindowLib/CommandSet.h"
@@ -72,20 +73,17 @@ struct SIDEFunction
 //    a class's short functions, more go under it.  A function outside any class that a header declares is defined
 //    in that header, inline, and stays declared where it was.
 //Each is one undo.  The status line says what was done, or why it can't be.
-class CIDEDefinitions : public CObject
+class CIDEDefinitions : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEDefinitions);
 DESTRUCTABLE(CIDEDefinitions);
 protected:
-	CIDEContent*						mpcContent;  //Not held: the content holds it.
 	CArrayTemplatePtr<CIDERefactorUnit>	mapcUnits;  //The files parsed for the function being looked at.
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);

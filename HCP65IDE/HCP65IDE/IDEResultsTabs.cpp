@@ -94,7 +94,7 @@ void CIDEResultsTabs::Init(CIDEContent* pcContent, CIDEResultsTabsOwner* pcOwner
 //////////////////////////////////////////////////////////////////////////
 void CIDEResultsTabs::Class(void)
 {
-	U_Pointer(mpcContent);
+	CIDEFeature::Class();
 	U_Pointer(mpcOwner);
 	M_Pointer(mpTabs);
 	M_Embedded(maSearches);
@@ -118,10 +118,6 @@ void CIDEResultsTabs::Free(void)
 	}
 	mszEmptyName.Kill();
 }
-
-
-bool CIDEResultsTabs::Save(CObjectWriter* pcFile) { return false; }
-bool CIDEResultsTabs::Load(CObjectReader* pcFile) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

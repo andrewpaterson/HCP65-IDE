@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_DIFFS_H__
 #define __IDE_DIFFS_H__
 #include "StandardLib/Object.h"
+#include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
 #include "WindowLib/FileChooser.h"
 #include "WindowLib/Dialog.h"
@@ -36,13 +37,12 @@ class CIDEContent;
 //IntelliJ IDEA's diff viewer: a file compared with its last commit (Git, Compare with HEAD), a branch or a revision,
 //or with another file (File, Compare with File), side by side in a document tab of its own.  A diff follows its
 //files: edits in their editors, and new commits.
-class CIDEDiffs : public CObject
+class CIDEDiffs : public CIDEFeature
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEDiffs);
 DESTRUCTABLE(CIDEDiffs);
 protected:
-	CIDEContent*	mpcContent;  //Not held: the content holds it.
 	Ptr<CMenuContainer>	mpGitMenu;
 	Ptr<CMenuContainer>	mpDiffMenu;  //The diff tabs' context menu, NULL until one is opened.
 	CChars			mszQueuedCommand;  //The name of the command to run at the next tick.
@@ -55,8 +55,6 @@ public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 
 	Ptr<CMenuContainer>	CreateGitMenu(void);
 	void				AddFileItems(Ptr<CMenuContainer> pFile);
