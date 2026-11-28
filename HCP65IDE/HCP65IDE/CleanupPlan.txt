@@ -119,6 +119,11 @@ M2. CIDEFileEdits (the edits to several files, applied as one undo) is declared 
     moves, unchanged, beside CIDETextEdits in IDERefactorUnit.h and .cpp (no new project file).  Of the 23 files that
     include IDEDefinitions.h, 19 use nothing else of it; they include IDERefactorUnit.h instead.  IDEDefinitions.h
     also brings in IDEChangeSignature.h, so the compiler says which of the 19 need that named too.
+    Built 2026-11-29, 9875b0a.  The counts held: 33 files (31 and IDEDefinitions'), 23 that include IDEDefinitions.h, 19
+    of them for CIDEFileEdits alone; the code moved is 224 lines, the same bytes.  Not said above: six of the 19
+    already included IDERefactorUnit.h and only lost the line; none of the 19 needed IDEChangeSignature.h, but
+    IDEIntroduceVariable.h, which names its SIDESignature, did (it had it from IDEContent.h's earlier includes);
+    IDERefactorUnit.h declares CIDEContent and IDERefactorUnit.cpp includes IDEContent.h, for the code moved.
 
 M3. Problems Detected.  CIDEChangeSignature::ShowConflicts (IDEChangeSignature.cpp:509) is the dialog 13 other
     refactorings show before they change anything.  It uses only the content and its own dialog pointer.  It moves
