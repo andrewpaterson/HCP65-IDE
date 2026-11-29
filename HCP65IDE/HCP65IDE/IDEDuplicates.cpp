@@ -325,7 +325,7 @@ bool CIDEDuplicates::ShowDialog(void)
 	}
 
 	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Find Duplicates");
-	pWhat = OMalloc<CLabel>(mpcContent->GetWindow(), mpcContent->GetDimFont(), mszWhat.Text());
+	pWhat = mpDialog->GetForm()->CreateLabel(mszWhat.Text(), true);  //The dialog's: one of the main window's isn't drawn in it.
 	mpDialog->AddEditor("Of:", pWhat);
 	pScope = mpDialog->AddComboBox("Scope:", aszScopes, uiScopes, iSelected);
 	pDirectory = mpDialog->AddTextField("Directory:", szDirectory.Text());
