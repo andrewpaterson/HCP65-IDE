@@ -137,8 +137,8 @@ Checked by: TestWindowLib for P0 and P1; for P0 and P2 the whole of IDEChecks.py
 CleanupPlan.txt's steps are.  The checks' "command:" and "clickmenu:" steps run these commands as a user does.
 
 
-W. Dialogs watched from one place (R3, the dialogs).  Outlined.
-----------------------------------------------------------------
+W. Dialogs watched from one place (R3, the dialogs).  Planned (question 5 decided).
+-----------------------------------------------------------------------------------
 
 What is there.  A check answers and snapshots the dialogs a feature shows (CIDEScript::WatchDialog,
 IDEScript.cpp:4939, which does nothing in a run that isn't scripted).  For that, every feature calls it on the line
@@ -157,6 +157,38 @@ To find out before it has steps:
     ChooserClosed; CIDEChangeSignatureDialog and the two configurations dialogs, which hold a CDialog);
   - a dialog shown over a dialog (WatchDialog keeps the outer one, mpOuterDialog): that the order of the calls
     stays what the script needs.
+
+What was found (2026-11-29, by reading; counted again: 46 WatchDialog calls in 35 files, 28 StopWatchingDialog):
+  - Every one of the 46 watches a CDialog, 10 of them through a wrapper's GetDialog() (Problems Detected's message
+    dialog, Go to, Find in Files, Paste History, Settings, the close guard's question, Export's, Change Signature's
+    and the two configurations dialogs).  So "the dialogs that aren't a CDialog" are none of these.
+  - What isn't watched is the six CFileChoosers the IDE shows (Open and Add Solution, Compare with File, Export to
+    Text File, the Claude page's folder, Find in Files' directory): a check can't answer them, and none shows one.
+    CIDEChooser's ChooserOpened and ChooserClosed are for the popup chooser of places, not a dialog, and stay.
+  - Why some stop and some don't: no reason in the code.  Of the 36 sites with a Show beside them, 19 stop and 17
+    don't (Problems Detected, Safe Delete's two, Inline's, Convert Macro's two, Encapsulate, Introduce Variable,
+    Move Members, Extract Method's duplicates, the debugger's three, the diffs' two, Template Parameter); a stop
+    comes 4 to 31 lines after its Show, after another dialog sometimes (Problems Detected).  One that doesn't stop
+    leaves the script watching a closed dialog, which the next WatchDialog keeps as its "outer" one and its stop
+    watches again: harmless, as a closed dialog isn't ticked, but it keeps the dialog alive and makes
+    IsWatchingDialog true when nothing is.  Watching on show and stopping on close does for all of them, and keeps
+    the order the script answers in, which is the order the dialogs are shown.
+  - WindowLib already has the interface: CDialogWatcher (KeyGiver.h: WatchDialog, StopWatchingDialog), which the
+    keymap page (CKeymapPageWatcher, adding ShowCaptureWhenDrawn) and its key giver call round their own dialogs, and
+    CIDESettings passes to the script.  The keymap page watches Settings again after Add Shortcut closes, because
+    watching Add Shortcut replaced it: with the stop restoring the outer one, that line goes too.
+  - Find in Files gives its dialog its own ticker only if the script isn't watching (the script's ticker calls Find in
+    Files' DialogTick): with the watch inside Show, it always sets its ticker and the script's replaces it when watched.
+
+The steps (not a go-ahead; question 5 decided):
+W1. WL: SDialogLook has a CDialogWatcher* (NULL for none, as every program but the IDE has it).  CDialog::Show calls
+    its WatchDialog just before the dialog is shown and its StopWatchingDialog once it has closed.  The key giver's and
+    the keymap page's own calls go, and the keymap page's watching Settings again.  Its test, in TestDialog.cpp: a
+    watcher told of a dialog shown and closed, and of one shown over it, in order.
+W2. IDE: the script is the content's look's watcher (CIDEScript is a CKeymapPageWatcher, the settings' adapter's two
+    plain calls going; ShowCaptureWhenDrawn stays).  The 46 WatchDialog and 28 StopWatchingDialog calls go; Find in
+    Files sets its ticker always.  The six file choosers come to be watched with the rest.  Checked by the whole of
+    IDEChecks.py, whose output should be as before but where a check's dialog is now stopped watching sooner.
 
 
 D. A form of rows as a component (R6, and what was behind it).  Planned in outline; its design questions are open.
@@ -449,8 +481,8 @@ What was found (2026-11-29, by reading; none of it a choice for the user):
     move.  The others are put somewhere by hand (a tab's header, a preview): CreateLabel.
 
 
-E. The checks' settings out of the program's start (R3, the environment).  Outlined.
-------------------------------------------------------------------------------------
+E. The checks' settings out of the program's start (R3, the environment).  Planned (question 6 decided).
+--------------------------------------------------------------------------------------------------------
 
 What is there.  A scripted run is told what to do by environment variables.  CIDEApp::Setup (IDEApp.cpp:280) is
 343 lines, most of them "if (getenv(...) != NULL)" blocks that open files, set configurations, wait for the index
@@ -465,9 +497,38 @@ the script owns, and the features ask the script.
 To find out: which blocks use Setup's own locals or come between two things Setup does; which of the features'
 variables are read at a time that matters (before the settings are read, say).
 
+What was found (2026-11-29, by reading):
+  - Setup (IDEApp.cpp, 345 lines) is three parts: the window and tick set up from SNAPSHOT, VERIFY_REDRAW,
+    VERIFY_LAYOUT, whether the run is scripted and SAVE_LAYOUT, before the content exists; then, once the content is
+    set up, the settings read and the window sized, one run of script blocks from RECENT_OPEN to CLAUDE (238 lines,
+    nothing of Setup's own between them); then the input, the keymap and the script keyboard.  The run of blocks uses
+    the content (46 times), the window (twice) and nine of Setup's locals (aszOpen, i, iNode, szCompare, szTyped,
+    pDiff, szPath, iLine, iColumn), which go with it.  So it moves whole.
+  - No feature's variable is read at a time that matters: an environment variable is the same all run, so read at
+    the start or when its dialog is shown it is the same.  Outside IDEApp.cpp and the script the features read 14:
+    the nine *_EDITS (Building's, Change Signature's, the run configurations', and the five settings pages' in
+    IDESettings.cpp), CLEANUP (twice, Building), RECENT and SYSTEM_OPEN (Solutions); HCP65IDERef.cpp's main reads the
+    reference screen's six before the window is made, and stays.
+  - 65 variables are read; gaszIDEScriptVariables, which says whether a run is scripted, lists 47.  Of the 18 it
+    doesn't: EMULATOR, 65C64_EMULATOR, the VERIFY and PRESENT ones and the reference screen's (CONTINUOUS, FRAMES,
+    FRAME_INTERVAL) are left out on purpose (checks.md says so); SETTINGS and KEYMAP name files, SAVE_LAYOUT and
+    SYSTEM_OPEN change how a run behaves; CLEANUP, DUPLICATES_EDITS, TEMPLATE_EDITS and FIND_DIRECTORY only change a
+    script step, and never drive a run alone.  HCP65-IDE's CLAUDE.md says any HCP65_IDE_* variable makes a run
+    scripted, which isn't so.
 
-S. The script runner as a table (R1).  Outlined, and the biggest.
------------------------------------------------------------------
+The steps (not a go-ahead; question 6 decided):
+E1. IDE: CIDEScript::RunStartup, the run of script blocks moved from Setup unchanged, with its nine locals; Setup calls
+    it where they were.  A move.  Checked by the whole of IDEChecks.py.
+E2. IDE: the script reads the features' 14 variables once, into a struct it owns (SIDEScriptVariables), and Building,
+    Change Signature, the run configurations, Settings and Solutions ask it (CIDEScript::GetEdits(kind) and the like)
+    rather than calling getenv.  Checked by the checks that set them.
+    The struct says of each variable whether it makes a run scripted, and gaszIDEScriptVariables is made from it; the
+    18 not listed stay so (question 6), and HCP65-IDE's CLAUDE.md is corrected to say the listed variables, not any,
+    make a run scripted.
+
+
+S. The script runner as a table (R1).  S1 planned (questions 7, 8), S2 as written.
+----------------------------------------------------------------------------------
 
 What is there (IDEScript.cpp, 5,239 lines).  A step is run by five functions, each an if chain that hands what it
 doesn't take to the next: RunCommand (:197) takes "edit:" steps to RunEditStep (:1920), which falls to
@@ -546,9 +607,38 @@ To find out: which branches use a local declared at the top of their chain (they
 need it declared again in their function); whether a table this long stays in IDEScript.cpp or the steps'
 functions go into files by what they drive (the editor, the usages, the tool windows).
 
+What was found (2026-11-29, by reading, after S0 took four steps out): 221 branches (RunCommand 68, RunEditStep 44,
+RunUsagesStep 24, RunOutputStep 14, RunViewStep 71; counted as the lines at the chain's own indent that begin "if ("
+or "else if ("), 49 of which use a local declared at the top of their chain:
+  - RunEditStep's and RunViewStep's pTab is the active tab, found once before the chain: 29 branches use it, and
+    "&& pTab.IsNotNull()" in a branch's test is what S1's "needs a tab" is.  The row's flag says it; the function is
+    given the tab.
+  - The others are scratch, a counter or a line's text used inside one branch (RunViewStep's i in 8, uiLine in 7,
+    pEditor in 8, szLine in 5, uiEnd in 4; RunUsagesStep's i in 6, pMenu in 2; RunCommand's uiTab in 1; one each of
+    iNode, szTyped, bFound): each function declares its own.
+  - RunOutputStep declares its locals after its first branch, which runs RunProblemsStep and returns; nothing else
+    differs.
+  - IDEScript.cpp is now 5,249 lines.  The chains are already the steps' groups by what they drive: commands of the
+    IDE, the editor, the usages and hierarchy, the output tool windows, the views; S1's table would list them in that
+    order whichever file their functions are in (question 7).
+  - 15 of RunCommand's branches (20 names: rename, safedelete, the introduces, pullmembersup, pushmembersdown, the
+    extracts, convertmacro, encapsulatefield, introducetypedef, inlinevariable, copyclass, moveclass,
+    changesignature) only show a feature's dialog; 45 uses in 32 checks.  They stay steps (question 8).
 
-G. The signature's model apart from Change Signature (R4).  Outlined.
----------------------------------------------------------------------
+S1 as it now stands (questions 7 and 8 decided; not a go-ahead):
+    A table, SIDEScriptStep { name, kind (whole or prefix), needs a tab, the member function }, one array for each
+    chain in the chain's order, the lookup asking the arrays in the order the chains do (command, edit, usages,
+    output, view).  A step's function is void Step(const char* szStep, Ptr<CIDEEditorTab> pTab), given the whole step
+    and the tab (NULL where the row needs none); its body is the branch's, unchanged, with the scratch locals it uses
+    declared in it.  A branch that answers to several names is one function with a row for each name.  The functions
+    go into IDEScriptCommands.cpp, IDEScriptEdit.cpp, IDEScriptUsages.cpp, IDEScriptOutput.cpp and IDEScriptView.cpp,
+    items of HCP65IDE.vcxproj and its .filters (CMakeLists' sources come from it); gaszIDEScriptCommands goes, made
+    from the table.  Checked by the whole of IDEChecks.py, each check's output as before; S0's checks reach the
+    steps no check reached before.
+
+
+G. The signature's model apart from Change Signature (R4).  Planned (questions 9, 10).
+--------------------------------------------------------------------------------------
 
 What is there.  CIDEChangeSignature (IDEChangeSignature.cpp, 3,255 lines) is two things.  One is the model of a
 function's signature: the SIDESignature structs, FindSignature and the ten functions under it (ReadSite, AddSite,
@@ -562,6 +652,28 @@ twenty others use.
 To find out: the functions both halves call (AppendPlace, the extra edits); whether the labels go with the model
 or with the assembly renaming (IDERenameAssembly); the class's name.  Best done after B3 and M3 of CleanupPlan.txt
 are built, as both change this class.
+
+What was found (2026-11-29, by reading; CleanupPlan.txt's B3 and M3 are built): IDEChangeSignature.cpp is 3,132 lines.
+  - The model is FindSignature and the ten functions under it (ReadSite, AddSite, AddCall, AddConstructions,
+    AddConstruction, AddInitializer, AddBareObject, TakesArguments, FindOldParameters), and uses one field, the parsed
+    files (mcUnits).  It calls nothing of the refactoring's: the refactoring calls it.  So no function is called by
+    both halves: AppendPlace, AppendSiteParameters, AppendNewSignature and the extra edits (SetExtraEdits,
+    IsInExtraEdits and their four fields) are the refactoring's alone.
+  - Outside, 13 files use the class: ReadSite 15 times, FindSignature 7, PrintSignature once (the model's); FindLabels
+    4, HasAssembly, ChangeLabels and AppendCaretLabel once each (the labels'); the rest are the refactoring's (Change and
+    FindConflicts twice, SetExtraEdits twice, ShowChangeSignature, ParseChange, AppendNewSignature, UnifyNames).
+  - The labels (FindLabels, ChangeLabels, HasAssembly, GetAssemblyTarget, FindAssemblyFileTarget, AppendCaretLabel)
+    use no field and none of the model's functions: they take a signature and work out, or change, the compiler's
+    labels for it in hand-written assembly, per processor.  Convert Member uses them (5 calls) and Change, and the
+    script's printlabel.  IDERenameAssembly is what Rename changes in hand-written assembly, its labels and comments.
+
+The steps (not a go-ahead; questions 9 and 10 decided):
+G1. IDE: the model becomes a feature of its own (CIDESignatures, question 10), in IDESignatures.h and .cpp, items of
+    the project: the eleven functions and PrintSignature moved unchanged, with mcUnits, and the SIDESignature structs;
+    the content makes it and has GetSignatures.  The 23 calls of them from other files (ReadSite 15, FindSignature 7,
+    PrintSignature 1) go through it; Change Signature calls it as they do.
+G2. IDE: the six label functions go into CIDERenameAssembly (question 9), unchanged; their 8 calls follow.
+Checked by the whole of IDEChecks.py, each a move.
 
 
 L. Refactorings that are one long function (R2).  Recorded, with how it would be gone about.
@@ -804,3 +916,37 @@ Questions for the user
    serving the labels.  Not a go-ahead to build it.
 
 4. L: is the one trial on RemoveParameter wanted?
+
+5. Decided (the user, 2026-11-29: "The dialog's look (Recommended)"): W's one place is the dialog's look.  SDialogLook
+   carries a CDialogWatcher (WindowLib's, which the keymap page uses already); CDialog::Show tells it before a dialog
+   is shown and after it closes.  The IDE's look's watcher is its script, every other program's NULL; the 46
+   WatchDialog and 28 StopWatchingDialog calls go, every dialog is stopped watching when it closes, and the six file
+   choosers come to be watched too.  The others considered: a hook on CWindow::ShowModal, for every modal window
+   (the IDE has none that isn't a CDialog, and a window knows nothing of the buttons to answer); keeping the calls
+   and adding the 17 missing stops.  Not a go-ahead to build it.
+
+6. Decided (the user, 2026-11-29: "Keep the list, fix CLAUDE.md (Recommended)"): which variables make a run scripted
+   stays as gaszIDEScriptVariables has it (47 of 65; a variable that only changes a script step, names a file or is
+   for checking doesn't drive a run); E2's struct records it of each variable, and HCP65-IDE's CLAUDE.md, which says
+   any HCP65_IDE_* variable does, is corrected.  The other considered: any variable but the checking-only ones
+   scripting a run, as CLAUDE.md says, so SETTINGS, KEYMAP, SAVE_LAYOUT or SYSTEM_OPEN alone would.  Not a go-ahead
+   to build it.
+
+7. Decided (the user, 2026-11-29: "A file per chain (Recommended)"): S1's step functions go into a file for each of the
+   five chains, by what they drive (IDEScriptCommands.cpp, IDEScriptEdit.cpp, IDEScriptUsages.cpp, IDEScriptOutput.cpp,
+   IDEScriptView.cpp, items of the project); IDEScript.cpp keeps the class, the table and the dialog watching.  The
+   other considered: everything in IDEScript.cpp, about 5,300 lines.  Not a go-ahead to build it.
+
+8. Decided (the user, 2026-11-29: "Keep them (Recommended)"): the 20 step names that only show a refactoring's dialog
+   stay steps, moved by S1 as rows like the rest.  They show the dialog from the script's tick without the command's
+   enabled check or its post.  The other considered: the 32 checks that use them moved to command:Refactor.<Name> and
+   the 15 rows dropped before S1.  Not a go-ahead to build it.
+
+9. Decided (the user, 2026-11-29: "With the assembly renaming (Recommended)"): G2's six label functions go into
+   CIDERenameAssembly, which is already what Rename changes in hand-written assembly's labels and comments; the
+   signature's model stays plain C++.  The others considered: with the model, as they take a signature; left in Change
+   Signature.  Not a go-ahead to build it.
+
+10. Decided (the user, 2026-11-29: "CIDESignatures (Recommended)"): G1's class is CIDESignatures, in IDESignatures.h
+   and .cpp, reached by GetSignatures(), named for what it keeps and finds as CIDEUsages and CIDEDefinitions are.  The
+   others considered: CIDESignatureModel, CIDESignatureFinder.  Not a go-ahead to build it.
