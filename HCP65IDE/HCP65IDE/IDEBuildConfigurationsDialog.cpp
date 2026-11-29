@@ -297,7 +297,7 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	Ptr<CGridContainer>		pLeft;
 	Ptr<CGridContainer>		pButtons;
 	Ptr<CGridContainer>		pForm;
-	Ptr<CGridContainer>		pHead;
+	Ptr<CForm>				pHead;
 	Ptr<CGridContainer>		pRight;
 	Ptr<CLabel>				pLabel;
 	Ptr<CFillContainer>		pGap;
@@ -354,12 +354,10 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	mpError = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");
 	mpError->SetAlignment(CSH_Left, CSV_Center);
 
-	pHead = OMalloc<CGridContainer>(pWindow);
-	pHead->SetAlignment(CSH_Stretch, CSV_Top);
-	iRow = 0;
-	AddFormRow(pHead, &iRow, "Name", mpName, NULL);
-	AddFormRow(pHead, &iRow, "Toolchain", mpToolchain, NULL);
-	AddFormRow(pHead, &iRow, "Project", mpProject, NULL);
+	pHead = OMalloc<CForm>(pWindow, psLook);
+	pHead->AddRow("Name", mpName);
+	pHead->AddRow("Toolchain", mpToolchain);
+	pHead->AddRow("Project", mpProject);
 
 	//A page for each kind of options, as high as its rows need however high the dialog is (a scroll pane lays its
 	//content out at the view's size on an axis it has no desired size on), and an empty one for a configuration
@@ -450,12 +448,11 @@ void CIDEBuildConfigurationsDialog::AddOptionRows(Ptr<CGridContainer> pPage, int
 	Ptr<CWindow>		pWindow;
 	SDialogLook*		psLook;
 	const SBuildOption*	psOption;
-	Ptr<CGridContainer>	pSection;
+	Ptr<CForm>			pSection;
 	Ptr<CButton>		pButton;
 	Ptr<CComboBox>		pPlace;
 	const char*			szSection;
 	size				i;
-	int32				iRow;
 	bool				bFirst;
 
 	pWindow = mpDialog->GetWindow();
@@ -472,7 +469,6 @@ void CIDEBuildConfigurationsDialog::AddOptionRows(Ptr<CGridContainer> pPage, int
 	}
 	szSection = NULL;
 	bFirst = true;
-	iRow = 0;
 	for (i = 0; i < NumBuildOptions(); i++)
 	{
 		psOption = GetBuildOption(i);
@@ -490,8 +486,8 @@ void CIDEBuildConfigurationsDialog::AddOptionRows(Ptr<CGridContainer> pPage, int
 				AddPageRow(pPage, piPageRow, pButton, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 				maSectionButtons.Add(pButton);
 			}
-			pSection = OMalloc<CGridContainer>(pWindow);
-			pSection->SetAlignment(CSH_Stretch, CSV_Top);
+			pSection = OMalloc<CForm>(pWindow, psLook);
+			pSection->SetLabelWidth(IDE_BUILD_DIALOG_LABEL_WIDTH);
 			if (szSection != NULL)
 			{
 				maSections.Add(pSection);
@@ -508,13 +504,12 @@ void CIDEBuildConfigurationsDialog::AddOptionRows(Ptr<CGridContainer> pPage, int
 				AddPageRow(pPage, piPageRow, pSection, psLook->pcTheme->GetMetric(TM_DialogRowGap));
 			}
 			bFirst = false;
-			iRow = 0;
 		}
 		if (szSection != NULL)
 		{
 			maiOptionSections.SetValue(i, (int)maSections.NumElements() - 1);
 		}
-		AddOptionRow(pSection, &iRow, i);
+		AddOptionRow(pSection, i);
 	}
 }
 
@@ -527,7 +522,7 @@ void CIDEBuildConfigurationsDialog::AddOptionRows(Ptr<CGridContainer> pPage, int
 // comes to.  The widgets are kept by the option's index.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CGridContainer> pForm, int32* piRow, size uiOption)
+void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CForm> pForm, size uiOption)
 {
 	Ptr<CWindow>		pWindow;
 	SDialogLook*		psLook;
@@ -536,6 +531,7 @@ void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CGridContainer> pForm, int3
 	Ptr<CTextField>		pField;
 	Ptr<CComboBox>		pChoice;
 	Ptr<CLabel>			pTotal;
+	int32				iRow;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -546,7 +542,8 @@ void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CGridContainer> pForm, int3
 		pCheck->SetAlignment(CSH_Left, CSV_Center);
 		maiEditors.SetValue(uiOption, (int)maChecks.NumElements());
 		maChecks.Add(pCheck);
-		AddFormRow(pForm, piRow, NULL, pCheck, maPlaces.Get(uiOption));
+		iRow = pForm->AddRow(NULL, pCheck);
+		pForm->AddPair(iRow, NULL, maPlaces.Get(uiOption));
 	}
 	else if (psOption->szChoices != NULL)
 	{
@@ -554,14 +551,16 @@ void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CGridContainer> pForm, int3
 		pChoice->SetAlignment(CSH_Stretch, CSV_Center);
 		maiEditors.SetValue(uiOption, (int)maChoices.NumElements());
 		maChoices.Add(pChoice);
-		AddFormRow(pForm, piRow, psOption->szLabel, pChoice, maPlaces.Get(uiOption), IDE_BUILD_DIALOG_LABEL_WIDTH);
+		iRow = pForm->AddRow(psOption->szLabel, pChoice);
+		pForm->AddPair(iRow, NULL, maPlaces.Get(uiOption));
 	}
 	else
 	{
 		pField = CreateField();
 		maiEditors.SetValue(uiOption, (int)maFields.NumElements());
 		maFields.Add(pField);
-		AddFormRow(pForm, piRow, psOption->szLabel, pField, maPlaces.Get(uiOption), IDE_BUILD_DIALOG_LABEL_WIDTH);
+		iRow = pForm->AddRow(psOption->szLabel, pField);
+		pForm->AddPair(iRow, NULL, maPlaces.Get(uiOption));
 	}
 	if (psOption->bAdds)
 	{
@@ -569,7 +568,7 @@ void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CGridContainer> pForm, int3
 		pTotal->SetAlignment(CSH_Left, CSV_Center);
 		maiTotals.SetValue(uiOption, (int)maTotals.NumElements());
 		maTotals.Add(pTotal);
-		AddFormRow(pForm, piRow, NULL, pTotal, NULL);
+		pForm->AddRow(NULL, pTotal);
 	}
 }
 
@@ -677,53 +676,6 @@ size CIDEBuildConfigurationsDialog::GetKind(void)
 	bKind = GetBuildOptionKind(szPlatform.Text(), &eKind);
 	szPlatform.Kill();
 	return bKind ? (size)eKind : (size)BOK_NumKinds;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A label and its editor, as CDialog's own rows are, and what goes on the
-// right of them if anything does.  Without a label the editor is across
-// both its columns.  The label is as wide as its text needs, or
-// iLabelWidth.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEBuildConfigurationsDialog::AddFormRow(Ptr<CGridContainer> pForm, int32* piRow, const char* szLabel, Ptr<CComponent> pEditor, Ptr<CComponent> pPlace, int32 iLabelWidth)
-{
-	Ptr<CWindow>		pWindow;
-	SDialogLook*		psLook;
-	Ptr<CLabel>			pLabel;
-	Ptr<CFillContainer>	pGap;
-
-	pWindow = mpDialog->GetWindow();
-	psLook = mpDialog->GetLook();
-	if (*piRow > 0)
-	{
-		pGap = OMalloc<CFillContainer>(pWindow);
-		pGap->SetDesiredSize(1, psLook->pcTheme->GetMetric(TM_DialogRowGap));
-		pForm->AddComponent(pGap, 0, *piRow);
-		(*piRow)++;
-	}
-	if (szLabel)
-	{
-		pLabel = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), szLabel);
-		pLabel->SetDesiredSize((iLabelWidth > 0) ? iLabelWidth : pLabel->GetRequiredSize().x + psLook->pcTheme->GetMetric(TM_DialogLabelGap), -1);
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
-		pForm->AddComponent(pLabel, 0, *piRow);
-		pForm->AddComponent(pEditor, 1, *piRow, 1, 1, 1, 0);
-	}
-	else
-	{
-		pForm->AddComponent(pEditor, 0, *piRow, pPlace.IsNotNull() ? 2 : 4, 1, 1, 0);
-	}
-	if (pPlace.IsNotNull())
-	{
-		pGap = OMalloc<CFillContainer>(pWindow);
-		pGap->SetDesiredSize(IDE_BUILD_DIALOG_GAP, 1);
-		pForm->AddComponent(pGap, 2, *piRow);
-		pForm->AddComponent(pPlace, 3, *piRow);
-	}
-	(*piRow)++;
 }
 
 

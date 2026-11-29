@@ -144,9 +144,8 @@ public:
 
 protected:
 	Ptr<CComponent>		CreateBody(void);
-	void				AddFormRow(Ptr<CGridContainer> pForm, int32* piRow, const char* szLabel, Ptr<CComponent> pEditor, Ptr<CComponent> pPlace, int32 iLabelWidth = -1);
 	void				AddOptionRows(Ptr<CGridContainer> pPage, int32* piPageRow, bool bProgram, EBuildOptionKind eKind);
-	void				AddOptionRow(Ptr<CGridContainer> pForm, int32* piRow, size uiOption);
+	void				AddOptionRow(Ptr<CForm> pForm, size uiOption);
 	void				AddPageRow(Ptr<CGridContainer> pPage, int32* piPageRow, Ptr<CComponent> pComponent, int32 iGap);
 	void				ShowSection(size uiSection);
 	void				ToggleSection(size uiSection);
