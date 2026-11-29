@@ -690,6 +690,18 @@ Questions for the user
    and are in D9 and D10's pictures.  How the breakouts are drawn wasn't looked at when this was asked.  The
    other considered: the form told the gap.  Not a go-ahead to build it.
 
+3g. Decided (the user, 2026-11-29: "Make the rows 4 pixels apart passed in as a parameter somewhere meaningfil if
+   possible", then, of where, "A CForm setting the pages pass"), asked before D4: the settings pages' rows are 4 pixels
+   apart, where they touch today, and the pages say so: CForm::SetRowGap, the theme's TM_DialogRowGap unless set, which
+   the four pages give 4.  The pages grow by 4 pixels a row (the Editor page 28, Duplicates and Claude 12; File
+   Templates' editor 8 shorter).  The others considered: the theme's metric alone, the pages saying nothing (it was
+   recommended); a metric of the form's own (TM_FormRowGap).  First put as: the form's 4 (recommended) or the rows
+   touching, by a setting the pages give 0.
+3h. Decided (the user, 2026-11-29: "Right part, 12 (Recommended)"): the Claude page's "..." Browse button is the Folder
+   row's right part, 12 pixels after the field (3f), where it is 8 in a grid of its own today; that grid and
+   IDE_CLAUDE_PAGE_GAP go, and the field is 4 pixels narrower.  The other considered: the field and button kept as a
+   grid of their own, 8 apart, as the row's editor.
+
 3e. Decided (the user, 2026-11-29: "Yes"): a row of a CForm may have more than one label and editor.  A pair after
    the first goes in the next three columns (gap, label, editor), and each column of labels lines up down the
    form.  A row's right part (Build Configurations', Board Configuration's) is a second pair with no label, so
