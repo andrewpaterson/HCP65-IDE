@@ -47,7 +47,7 @@ protected:
 	Ptr<CTextField>		mpFolder;
 	Ptr<CButton>		mpBrowse;  //Beside the folder: chooses it.
 	Ptr<CFileChooser>	mpChooser;  //While the folder is being chosen.
-	Ptr<CGridContainer>	mpBody;
+	Ptr<CForm>			mpBody;
 
 public:
 	void			Init(CIDEContent* pcContent, Ptr<CDialog> pDialog);
@@ -67,7 +67,6 @@ public:
 	Ptr<CButton>	GetBrowseButton(void) const;
 
 protected:
-	Ptr<CLabel>		CreateLabel(const char* szText);
 };
 
 

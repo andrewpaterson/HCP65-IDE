@@ -149,20 +149,6 @@ Ptr<CComponent> CIDEFileTemplatesPage::GetFirstEditor(void) const { return mpLis
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CLabel> CIDEFileTemplatesPage::CreateLabel(const char* szText)
-{
-	Ptr<CLabel>	pLabel;
-
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szText);
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
-	return pLabel;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A button, with a gap in the column after it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -192,17 +178,23 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	Ptr<CWindow>			pWindow;
 	SDialogLook*			psLook;
 	Ptr<CGridContainer>		pBody;
-	Ptr<CGridContainer>		pTop;
+	Ptr<CForm>				pTop;
 	Ptr<CGridContainer>		pLeft;
 	Ptr<CGridContainer>		pRight;
+	Ptr<CForm>				pRows;
 	Ptr<CGridContainer>		pButtons;
 	Ptr<CFillContainer>		pGap;
 	SInsets					sInsets;
 	EIDETemplateTab			aeTabs[] = { ITT_Files, ITT_Includes, ITT_Code };
 	size					i;
+	int32					iRow;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
+
+	//The template chosen's rows, whose CreateLabel makes the page's labels.
+	pRows = OMalloc<CForm>(pWindow, psLook);
+	pRows->SetRowGap(SETTINGS_PAGE_ROW_GAP);
 
 	//Scheme and author.
 	mpScheme = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
@@ -212,21 +204,9 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	mpScheme->SetAlignment(CSH_Left, CSV_Center);
 	mpAuthor = OMalloc<CTextField>(pWindow, psLook->pcTheme, mcTemplates.GetAuthor());
 	mpAuthor->SetAlignment(CSH_Stretch, CSV_Center);
-	pTop = OMalloc<CGridContainer>(pWindow);
-	pTop->SetAlignment(CSH_Stretch, CSV_Top);
-	pTop->AddComponent(CreateLabel("Scheme:"), 0, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_TEMPLATES_PAGE_GAP, 1);
-	pTop->AddComponent(pGap, 1, 0);
-	pTop->AddComponent(mpScheme, 2, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_TEMPLATES_PAGE_GAP * 4, 1);
-	pTop->AddComponent(pGap, 3, 0);
-	pTop->AddComponent(CreateLabel("Author (empty for git's user.name):"), 4, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_TEMPLATES_PAGE_GAP, 1);
-	pTop->AddComponent(pGap, 5, 0);
-	pTop->AddComponent(mpAuthor, 6, 0, 1, 1, 1, 0);
+	pTop = OMalloc<CForm>(pWindow, psLook);
+	iRow = pTop->AddRow("Scheme:", mpScheme);
+	pTop->AddPair(iRow, "Author (empty for git's user.name):", mpAuthor);
 
 	//The tabs choose the list's templates: their pages are empty.
 	mpTabs = OMalloc<CTabbedContainer>(pWindow, psLook->pcTheme);
@@ -271,25 +251,23 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	mpFileName->SetAlignment(CSH_Stretch, CSV_Center);
 	mpEditor = OMalloc<CCodeEditor>(pWindow, psLook->pcTheme, mpcContent->GetCodeFamily(), "");
 	mpEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpError = CreateLabel("");
+	mpError = pRows->CreateLabel("", false);
 	mpVariables = OMalloc<CLabel>(pWindow, mpcContent->GetDimFont(), "");
 	mpVariables->SetAlignment(CSH_Left, CSV_Top);
 	pRight = OMalloc<CGridContainer>(pWindow);
 	pRight->SetAlignment(CSH_Stretch, CSV_Stretch);
-	pRight->AddComponent(CreateLabel("Name:"), 0, 0);
-	pRight->AddComponent(mpName, 1, 0, 1, 1, 1, 0);
-	pRight->AddComponent(CreateLabel("Extension:"), 0, 1);
-	pRight->AddComponent(mpExtension, 1, 1, 1, 1, 1, 0);
-	pRight->AddComponent(CreateLabel("File name:"), 0, 2);
-	pRight->AddComponent(mpFileName, 1, 2, 1, 1, 1, 0);
+	pRows->AddRow("Name:", mpName);
+	pRows->AddRow("Extension:", mpExtension);
+	pRows->AddRow("File name:", mpFileName);
+	pRight->AddComponent(pRows, 0, 0, 1, 1, 1, 0);
 	pGap = OMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(1, IDE_TEMPLATES_PAGE_GAP);
-	pRight->AddComponent(pGap, 0, 3);
-	pRight->AddComponent(mpEditor, 0, 4, 2, 1, 1, 1);
-	pRight->AddComponent(mpError, 0, 5, 2, 1, 1, 0);
-	pRight->AddComponent(mpVariables, 0, 6, 2, 1, 1, 0);
+	pRight->AddComponent(pGap, 0, 1);
+	pRight->AddComponent(mpEditor, 0, 2, 1, 1, 1, 1);
+	pRight->AddComponent(mpError, 0, 3, 1, 1, 1, 0);
+	pRight->AddComponent(mpVariables, 0, 4, 1, 1, 1, 0);
 
-	mpStatus = CreateLabel("");
+	mpStatus = pRows->CreateLabel("", false);
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(pTop, 0, 0, 3, 1, 1, 0);

@@ -26,7 +26,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEEditorPage.h"
 
 
-#define IDE_EDITOR_PAGE_GAP		8
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -38,7 +37,6 @@ void CIDEEditorPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 {
 	Ptr<CWindow>		pWindow;
 	SDialogLook*		psLook;
-	Ptr<CFillContainer>	pGap;
 	Ptr<CIDESettings>	pSettings;
 
 	PreInit();
@@ -63,22 +61,16 @@ void CIDEEditorPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpWheelZoom = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Change the font size with Control+Mouse Wheel", pSettings->IsWheelZoom());
 	mpWheelZoom->SetAlignment(CSH_Left, CSV_Center);
 
-	mpBody = OMalloc<CGridContainer>(pWindow);
-	mpBody->SetAlignment(CSH_Stretch, CSV_Top);
-	mpBody->AddComponent(mpBreadcrumbs, 0, 0, 3, 1, 1, 0);
-	mpBody->AddComponent(mpStickyLines, 0, 1, 3, 1, 1, 0);
-	mpBody->AddComponent(mpToolTips, 0, 2, 3, 1, 1, 0);
-	mpBody->AddComponent(mpKeyRepeat, 0, 3, 3, 1, 1, 0);
-	mpBody->AddComponent(CreateLabel("Held before repeating (milliseconds):"), 0, 4);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_EDITOR_PAGE_GAP, 1);
-	mpBody->AddComponent(pGap, 1, 4);
-	mpBody->AddComponent(mpRepeatDelay, 2, 4, 1, 1, 1, 0);
-	mpBody->AddComponent(CreateLabel("Repeats a second:"), 0, 5);
-	mpBody->AddComponent(mpRepeatRate, 2, 5, 1, 1, 1, 0);
-	mpBody->AddComponent(CreateLabel("Code font size (pixels):"), 0, 6);
-	mpBody->AddComponent(mpFontSize, 2, 6, 1, 1, 1, 0);
-	mpBody->AddComponent(mpWheelZoom, 0, 7, 3, 1, 1, 0);
+	mpBody = OMalloc<CForm>(pWindow, psLook);
+	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
+	mpBody->AddRow(NULL, mpBreadcrumbs);
+	mpBody->AddRow(NULL, mpStickyLines);
+	mpBody->AddRow(NULL, mpToolTips);
+	mpBody->AddRow(NULL, mpKeyRepeat);
+	mpBody->AddRow("Held before repeating (milliseconds):", mpRepeatDelay);
+	mpBody->AddRow("Repeats a second:", mpRepeatRate);
+	mpBody->AddRow("Code font size (pixels):", mpFontSize);
+	mpBody->AddRow(NULL, mpWheelZoom);
 	PostInit();
 }
 
@@ -111,20 +103,6 @@ void CIDEEditorPage::Class(void)
 void CIDEEditorPage::Free(void)
 {
 	CSettingsPage::Free();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CLabel> CIDEEditorPage::CreateLabel(const char* szText)
-{
-	Ptr<CLabel>	pLabel;
-
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szText);
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
-	return pLabel;
 }
 
 

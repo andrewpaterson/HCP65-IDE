@@ -50,7 +50,7 @@ protected:
 	Ptr<CTextField>		mpFontSize;
 	Ptr<CCheckBox>		mpWheelZoom;
 	Ptr<CDialog>		mpDialog;
-	Ptr<CGridContainer>	mpBody;
+	Ptr<CForm>			mpBody;
 
 public:
 	void			Init(CIDEContent* pcContent, Ptr<CDialog> pDialog);
@@ -67,7 +67,6 @@ public:
 	void			ApplyEdits(const char* szEdits);
 
 protected:
-	Ptr<CLabel>		CreateLabel(const char* szText);
 	Ptr<CTextField>	CreateNumberField(uint32 uiNumber);
 	static uint32	ReadNumber(const char* szText, uint32 uiMinimum, uint32 uiMaximum, uint32 uiWas);
 };

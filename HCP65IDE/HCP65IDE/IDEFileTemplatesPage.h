@@ -93,7 +93,6 @@ public:
 protected:
 	Ptr<CComponent>		CreateBody(void);
 	Ptr<CButton>		CreateButton(Ptr<CGridContainer> pButtons, int32 iColumn, const char* szCaption);
-	Ptr<CLabel>			CreateLabel(const char* szText);
 	void				ShowList(const char* szSelect, bool bTemplate = true);
 	void				ShowTemplate(void);
 	void				ShowErrorAndColours(void);

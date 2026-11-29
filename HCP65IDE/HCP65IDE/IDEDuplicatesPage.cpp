@@ -26,7 +26,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEDuplicatesPage.h"
 
 
-#define IDE_DUPLICATES_PAGE_GAP		8
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -37,7 +36,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 void CIDEDuplicatesPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 {
 	Ptr<CWindow>		pWindow;
-	Ptr<CFillContainer>	pGap;
 	Ptr<CIDEDuplicates>	pDuplicates;
 	SDialogLook*		psLook;
 	CChars				szNumber;
@@ -63,17 +61,12 @@ void CIDEDuplicatesPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpLiterals->SetAlignment(CSH_Left, CSV_Center);
 	mpLiterals->SetTicked(pDuplicates->IsLiteralsFree());
 
-	mpBody = OMalloc<CGridContainer>(pWindow);
-	mpBody->SetAlignment(CSH_Stretch, CSV_Top);
-	mpBody->AddComponent(CreateLabel("Smallest run of a function's statements listed:"), 0, 0, 3, 1, 1, 0);
-	mpBody->AddComponent(CreateLabel("Statements (and those inside them):"), 0, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_DUPLICATES_PAGE_GAP, 1);
-	mpBody->AddComponent(pGap, 1, 1);
-	mpBody->AddComponent(mpStatements, 2, 1, 1, 1, 1, 0);
-	mpBody->AddComponent(CreateLabel("Tokens:"), 0, 2);
-	mpBody->AddComponent(mpTokens, 2, 2, 1, 1, 1, 0);
-	mpBody->AddComponent(mpLiterals, 0, 3, 3, 1, 1, 0);
+	mpBody = OMalloc<CForm>(pWindow, psLook);
+	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
+	mpBody->AddRow(NULL, mpBody->CreateLabel("Smallest run of a function's statements listed:", false));
+	mpBody->AddRow("Statements (and those inside them):", mpStatements);
+	mpBody->AddRow("Tokens:", mpTokens);
+	mpBody->AddRow(NULL, mpLiterals);
 	PostInit();
 }
 
@@ -101,20 +94,6 @@ void CIDEDuplicatesPage::Class(void)
 void CIDEDuplicatesPage::Free(void)
 {
 	CSettingsPage::Free();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CLabel> CIDEDuplicatesPage::CreateLabel(const char* szText)
-{
-	Ptr<CLabel>	pLabel;
-
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szText);
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
-	return pLabel;
 }
 
 

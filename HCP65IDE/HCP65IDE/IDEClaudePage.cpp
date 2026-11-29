@@ -26,7 +26,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEClaudePage.h"
 
 
-#define IDE_CLAUDE_PAGE_GAP		8
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -37,8 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 void CIDEClaudePage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 {
 	Ptr<CWindow>		pWindow;
-	Ptr<CFillContainer>	pGap;
-	Ptr<CGridContainer>	pFolderRow;
+	int32				iFolderRow;
 	Ptr<CIDEAskClaude>	pAskClaude;
 	SDialogLook*		psLook;
 	size				i;
@@ -64,25 +62,14 @@ void CIDEClaudePage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpBrowse->SetAlignment(CSH_Right, CSV_Center);
 	mpBrowse->GetClickEvent()->Add(this, &CIDEClaudePage::BrowseClicked);
 	mpChooser = NULL;
-	pFolderRow = OMalloc<CGridContainer>(pWindow);
-	pFolderRow->SetAlignment(CSH_Stretch, CSV_Center);
-	pFolderRow->AddComponent(mpFolder, 0, 0, 1, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_CLAUDE_PAGE_GAP, 1);
-	pFolderRow->AddComponent(pGap, 1, 0);
-	pFolderRow->AddComponent(mpBrowse, 2, 0);
 
-	mpBody = OMalloc<CGridContainer>(pWindow);
-	mpBody->SetAlignment(CSH_Stretch, CSV_Top);
-	mpBody->AddComponent(CreateLabel("Claude Code is started in:"), 0, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_CLAUDE_PAGE_GAP, 1);
-	mpBody->AddComponent(pGap, 1, 0);
-	mpBody->AddComponent(mpDirectory, 2, 0, 1, 1, 1, 0);
-	mpBody->AddComponent(CreateLabel("Folder:"), 0, 1);
-	mpBody->AddComponent(pFolderRow, 2, 1, 1, 1, 1, 0);
-	mpBody->AddComponent(CreateLabel("Folder is for \"The folder below\"; one that isn't a full path is from the startup solution's folder."), 0, 2, 3, 1, 1, 0);
-	mpBody->AddComponent(CreateLabel("Wherever it is started, Claude can also work in the repositories of the open solutions' projects."), 0, 3, 3, 1, 1, 0);
+	mpBody = OMalloc<CForm>(pWindow, psLook);
+	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
+	mpBody->AddRow("Claude Code is started in:", mpDirectory);
+	iFolderRow = mpBody->AddRow("Folder:", mpFolder);
+	mpBody->AddPair(iFolderRow, NULL, mpBrowse);
+	mpBody->AddRow(NULL, mpBody->CreateLabel("Folder is for \"The folder below\"; one that isn't a full path is from the startup solution's folder.", false));
+	mpBody->AddRow(NULL, mpBody->CreateLabel("Wherever it is started, Claude can also work in the repositories of the open solutions' projects.", false));
 	PostInit();
 }
 
@@ -115,20 +102,6 @@ void CIDEClaudePage::Free(void)
 		mpBrowse->GetClickEvent()->Remove(this);
 	}
 	CSettingsPage::Free();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CLabel> CIDEClaudePage::CreateLabel(const char* szText)
-{
-	Ptr<CLabel>	pLabel;
-
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szText);
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
-	return pLabel;
 }
 
 

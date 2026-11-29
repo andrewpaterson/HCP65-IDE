@@ -44,7 +44,7 @@ protected:
 	Ptr<CTextField>		mpStatements;
 	Ptr<CTextField>		mpTokens;
 	Ptr<CCheckBox>		mpLiterals;
-	Ptr<CGridContainer>	mpBody;
+	Ptr<CForm>			mpBody;
 
 public:
 	void			Init(CIDEContent* pcContent, Ptr<CDialog> pDialog);
@@ -60,7 +60,6 @@ public:
 	void			ApplyEdits(const char* szEdits);
 
 protected:
-	Ptr<CLabel>		CreateLabel(const char* szText);
 };
 
 
