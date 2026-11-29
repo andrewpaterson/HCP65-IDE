@@ -17,6 +17,23 @@ It is outlined, not planned: what each part would do is written, and what must b
 written is listed with it.  Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise; CCL is
 CommonLibraries/Libraries/CppCompilerLib.  Checked against the code on 2026-11-29 at HCP65-IDE 643cbdb.
 
+FIRST, WHEN THIS PLAN IS TAKEN UP AGAIN: go through the report very thoroughly again (the user, 2026-11-29: "We're
+going to come back to analysis later but please leave a note in AnalysisPlan.txt to go through the report very
+thoroughly again").  The first pass missed the plan's major issue, agents writing the same functions and patterns
+again (part R was added only when the user pointed it out), though the report covers it.  So, before any step is
+written:
+  - Read the report and all five sets of notes whole, every entry, not only the report's summary tables.
+  - For each fault or pattern they name, say where the plan catches it (a part and an inspection), or why it is left
+    out; list what isn't caught.
+  - Rank by the user's goal (faults and bad patterns agents bring into this code) and by measuring this code for it,
+    as part R's script did; use the report's evidence grades for how to detect a fault, not for whether to.  The
+    duplication evidence was graded weak, and the report gives the reason: token-based clone detectors under-report
+    the same job written in other text.
+  - Check every decision against every part it touches (question 8 widened the scope to the code already there,
+    and the duplication check wasn't changed with it).
+  - Look again at each "what the IDE has already" item for what it really does (Find Duplicates was listed as
+    there, but it only starts from the caret).
+
 
 What the literature says, for this IDE
 --------------------------------------
@@ -216,11 +233,7 @@ B4. Change inspections (part C supplies the before and after).
   SupersededKept: a function whose callers fell to none in the change, or to one forwarding call; a new if wrapped
     round statements the change kept unchanged; Old and New variants of one name with one unused.  Measured (Ebrahimi:
     29% guard-and-go).  Fix: Safe Delete, Inline Function.
-  ReinventedHelper: a function the change added that is a near duplicate of one the workspace has; a loop the change
-    added that does what a container's own function does.  Measured, narrowly (Huang, one repository; Tran's loops).
-    How: a fingerprint of each function's body, its own names and literals free (CIDEDuplicateMatcher's rule), kept
-    for the workspace, and a token-bag index for near ones (SourcererCC; NiCad's 70% at six lines is the studies'
-    definition).  Fix: Replace with Call (part D).
+  ReinventedHelper and RepeatedPattern on a change: part R's, R4.
   AddedUnused: an entity the change added that nothing calls, or only a test does.
   TestTampering: the change edits a test's expected value or takes out an assert while it also changes the code
     tested; a literal added to the code that is a test's expected value.  Benchmark only (ImpossibleBench: Claude
@@ -229,6 +242,74 @@ B4. Change inspections (part C supplies the before and after).
   ChangeSummary (a report, not underlines): lines added and removed against this repository's usual, calls to
     project functions per line added (GitClear's "function connectivity"), complexity per function before and after
     (He: complexity up 42% and warnings 30% after Cursor came into a project, and staying up).
+
+
+R. Repetition: the same functions and patterns written again.  Outlined.
+
+The user (2026-11-29): the plan "doesn't seem to catch the major LLM code issue which is repeatedly re-implementing
+the same functions and patterns".  It had one change inspection for it (ReinventedHelper, step 7), which looked only
+at what a change added and only for whole functions.  With all code taken to be agent-written (question 8), the
+repetition already in the code is the agents' too, so this part looks at the whole workspace as well as each change.
+
+The literature: agent pull requests 1.87 times as redundant as human ones (Huang, one Python repository, by
+embeddings); AI C++ at Google with about twice the loops and 0.4 times the library calls (Tran); copied lines up and
+moved lines down across the industry (GitClear, vendor, by period only); agents add rather than restructure
+(Ebrahimi).  The redundancy that marks agent code is often the same job in different text, which a clone detector
+that compares tokens under-reports (the report's maintainability section).
+
+Measured here 2026-11-29, roughly: a script over house-style .cpp (a function is a column 0 header, "{" and "}"
+alone; comments taken out, lower-case names, which are variables in the house style, and literals made alike,
+capitalised names, which are functions and types, kept; Tests and Checks/Input left out):
+
+                        functions   with a 6-statement run   lines in such runs   whole bodies the same
+                                    also in another function                      (>= 30 tokens)
+  CommonLibraries          28,986      1,317 (4.5%)             13,416 of 286,349    789 in 293 groups
+  and HCP65-IDE
+  HCP65-IDE alone           3,680        239 (6.5%)              2,548 of  64,666    133 in  43 groups
+  CppCompilerLib alone      5,332        150 (2.8%)              1,435 of  67,152     51 in  22 groups
+
+It finds only text the same but for names and literals, so it is a floor; and some of what it finds is only the same
+shape (a Kill that kills its members looks like every other one), so not all of it is repetition.  What it shows:
+  - Patterns, not only functions.  The run most repeated in HCP65-IDE is the refactorings' way in: find what is at
+    the caret; if it can't be done, build "Can't <verb> <name>: <why>.", show it on the status line, kill, return
+    false; else a dialog titled "<Verb> <name>" (12 functions in 11 files: CIDEEncapsulateField::ShowEncapsulate,
+    CIDEIntroduceTypedef::ShowIntroduce, CIDEInlineVariable::ShowInline ...).
+  - Copied functions: CIDEChangeSignatureDialog::AddFormRow and CIDERunConfigurationsDialog::AddFormRow (206
+    tokens, the same; CleanupPlan2's D, the form component, found these by reading); CIDECodeModel::FindClassBases
+    and FindClassDerived; CIDEProblemList::IsSameFile and IndexLib's IsPageExampleFile; HasOperatorFunction in both
+    CCPP65TypeChecker and CCPP65IRFrontEnd; IsCLinkage in both CCPPIndex and CCPPUnit.
+  - A function written once per type: BaseLib's vectors (SIntVec4, SInt16Vec4, SInt64Vec4 ...: Print, Minimize,
+    MinMax in up to 20 functions), which a template would be.
+
+R1. Locate Duplicates over a scope (IntelliJ's Locate Duplicates looks at the whole scope; the IDE's Find
+    Duplicates, CIDEDuplicates, only for the code at the caret).  Every group of functions and runs of statements in
+    the scope that are the same but for their own names (CIDEDuplicateMatcher's rule, with the semantic pass's
+    resolved names in place of the script's guess at which are variables), and optionally literals.  The groups
+    ranked by tokens times places, in the Duplicates tool window.  It needs a fingerprint of each function's runs of
+    statements, kept for the workspace beside the index (hashed windows, as CP-Miner and the script do), made as each
+    unit is indexed and again for each edited file.
+R2. Near ones: functions and runs that are the same but for an edit or two (copied and then changed), by
+    token-bag similarity over the same fingerprints (SourcererCC; NiCad's 70% at 6 lines is the clone studies'
+    definition).
+R3. Repeated patterns, the same job in other text: functions whose resolved calls to the project's functions go in
+    the same order with the same tests between them (the refactorings' way in above is FindX, ShowStatus, Kill,
+    OMalloc<CDialog>, SetOKCaption, Show).  Mined from the index as frequent call sequences (Engler's deviant
+    behaviour, the other way round: here what is common is the finding), each one in N or more functions offered as
+    a helper to write.  Less precise than R1, so a report (Info), not underlines.
+R4. On a change (C: a Claude tab turn, the uncommitted change, the end-of-turn hook with -changes):
+    ReinventedHelper, a function or run the change added that R1 or R2 matches with one already there, given with
+    the place of the one already there; RepeatedPattern, code the change added that is one of R3's patterns.  The
+    gate for repetition, terminal sessions included.
+R5. Before writing: hcp65index -similar <file:line or a function's name> lists the functions most like it, so an
+    agent can look before it writes, and a line in the CLAUDE.md files says to.  Agents use a tool their rules file
+    names (Gloaguen: 1.6 to 2.5 times a task) but a tool offered doesn't ensure it is used (Semgrep), so R4 is still
+    the gate.
+R6. The fixes (part D): Replace with Call; Merge Duplicates (choose the one to keep, the others become calls to it,
+    Safe Delete the rest); Extract Method from a group (extract from one place, replace every place of the group, as
+    Extract Method already replaces the duplicates it finds); for a function written once per type, the template
+    refactorings (Docs/ide/refactoring/templates.md) where they fit.
+R7. Measured (part M): the share of lines in repeated runs, per repository over time and per change, beside
+    GitClear's "function connectivity".
 
 
 C. Changes: the before and after.  Outlined.
@@ -253,6 +334,7 @@ D. The refactorings the fixes need.  Outlined.
   - Replace with Call: a duplicate of an existing function, or a run of statements equal to one, becomes a call to it
     (Extract Method's replacing of duplicates, from the other side), then Safe Delete takes out the copy if nothing
     else calls it.
+  - Merge Duplicates and Extract Method from a group: R6.
   - Add Kill: a member's Kill added to the class's Kill, in reverse order of its Init.
   - Fix All in Scope: one inspection's fixes over a scope, in CIDEConflicts' preview, one undo group.
   None of the fixes adds a guard: adding guards is the defensive habit the studies find in agent edits, and whether
@@ -281,7 +363,7 @@ E. The agent loop.  Outlined.
     10 s for HCP65Kernal's 782 units, 25 s for HCP65ModPlay.sln: code-model.md, Speed), so it is for the end of a
     turn or before a commit, not each edit: an end-of-turn (Stop) hook in a repository's .claude/settings.json that
     runs it with -changes and gives Claude what it prints, and a line in the CLAUDE.md files saying to run it before
-    committing.  Which repositories get the hook, and whether it blocks on errors, is the user's to say when step 6
+    committing.  Which repositories get the hook, and whether it blocks on errors, is the user's to say when step 7
     is reached.
   - No model dismisses an inspection's result.  A model may rank or explain one; only the user or a fix removes it
     (Evident; Xiong and Zhang).
@@ -311,26 +393,30 @@ Steps, once the questions are answered.  Each is a commit or a few, with its che
   1. The framework (A): an inspection, the profile, suppression, local inspections on the edits thread into
      Problems' Current File and the underlines.  The compiler's warnings (missing override, the 16 bit ones the check
      raises) wrapped as inspections, so they can be turned off.
-  2. B1's unused, include and house-rule inspections, with their fixes (Safe Delete, Change Signature, Rename, Add
+  2. R1: the workspace's fingerprints and Locate Duplicates over a scope; R6's Replace with Call and Merge
+     Duplicates.  (Second, as the user's "major" issue: question 10.)
+  3. B1's unused, include and house-rule inspections, with their fixes (Safe Delete, Change Signature, Rename, Add
      #include).
-  3. B2: the 16 bit warnings raised by the check (CCL, coordinated with the SemanticLayerPlan session).
-  4. Inspect Code with a scope and Inspection Results; the global unused inspections; IgnoredResult's caller counts.
-  5. hcp65index -inspect (E, "From the command line"): the workspace's inspections without a window, printed in the
-     compiler's form; a line in the repositories' CLAUDE.md files.
-  6. C: a Claude turn's before and after; Claude's changes tab; SupersededKept, AddedUnused, TestTampering,
-     ChangeSummary; hcp65index -inspect -changes, and the end-of-turn hook that runs it.
-  7. The workspace's fingerprints; ReinventedHelper; Replace with Call.
-  8. B3, as question 2 is answered (recommended: KillPaths and UninitialisedLocal by data flow over the tree, with
+  4. B2: the 16 bit warnings raised by the check (CCL, coordinated with the SemanticLayerPlan session).
+  5. Inspect Code with a scope and Inspection Results; the global unused inspections; IgnoredResult's caller counts.
+  6. hcp65index -inspect (E, "From the command line"): the workspace's inspections without a window, printed in the
+     compiler's form; hcp65index -similar (R5); a line in the repositories' CLAUDE.md files.
+  7. C: a Claude turn's before and after; Claude's changes tab; SupersededKept, AddedUnused, TestTampering,
+     ChangeSummary, and R4's ReinventedHelper; hcp65index -inspect -changes, and the end-of-turn hook that runs it.
+  8. R2's near duplicates and R3's repeated patterns (RepeatedPattern on a change with them); R6's Extract Method
+     from a group.
+  9. B3, as question 2 is answered (recommended: KillPaths and UninitialisedLocal by data flow over the tree, with
      what calls do to their arguments; a graph only if a later check needs it).
-  9. M's counts and the replay.
-  10. The rest of E, once DocsPlan H4 is built.
+  10. M's counts, R7's repetition share, and the replay.
+  11. The rest of E, once DocsPlan H4 is built.
 
 To find out before steps can be written:
   - Which 16 bit warnings the Current File tab shows today (run a 65 file with each of the five).
   - What a local inspection pass adds to a pause in typing (the check is 47 ms in a BaseLib file and 1.7 s in
     IDEUsages.cpp: code-model.md, Code completion).
   - What indexing HEAD's text again costs, for the uncommitted change.
-  - What the workspace's fingerprints cost in memory and time, on the ModPlay workspace.
+  - What the workspace's fingerprints cost in memory and time, on the ModPlay workspace, and what they add to
+    indexing; how many groups R1 finds there, and how many are only the same shape (the Kill bodies).
   - The member prefix table, from the code base's own members.
 
 
@@ -369,8 +455,8 @@ Asked one at a time, the recommended option first.
      a check needs what is reached first (UnboundedIndex's dominating test).  Value ranges for bounds come last, if at
      all: the static tools measured on C find 9 to 29% of such faults (CASTLE), and none found the proven integer
      faults in one study (Blain).
-     DEFERRED 2026-11-29 (the user: "come back to this question when necessary"): asked again when step 8 (B3) is
-     reached, with what steps 1 to 7 have measured (step 7 then; renumbered when the command line step went in).
+     DEFERRED 2026-11-29 (the user: "come back to this question when necessary"): asked again when step 9 (B3) is
+     reached, with what steps 1 to 8 have measured (renumbered as steps went in before it).
   3. Suppression: IntelliJ's "//noinspection Name" comment (recommended), or only the profile.
      Found 2026-11-29: the code has no suppression of any kind today (no NOLINT, noinspection or #pragma warning in
      CommonLibraries/Libraries, HCP65-IDE or HCP65).  A comment is what an agent can add to silence a result, so
@@ -472,3 +558,8 @@ Asked one at a time, the recommended option first.
      67 to 68% of programs still right; Dai: secure-code techniques that delete the vulnerable lines).
      DECIDED 2026-11-29: the first option ("(1)"): a Send to Claude button on Claude's changes; an inspection may be
      made to send automatically later, once M shows Claude fixes its results correctly.
+ 10. Where part R goes in the order of work.  (a) Second, straight after the framework: R1's Locate Duplicates over
+     a scope and Merge Duplicates first, R4's change inspection with the other change inspections (recommended: it is
+     the user's major issue, Find Duplicates' matcher is already built, and the measurements above show the
+     workspace has the repetition now).  (b) Where ReinventedHelper was, after the change inspections.
+     DECIDED 2026-11-29: (a) ("(a)").
