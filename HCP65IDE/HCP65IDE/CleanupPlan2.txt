@@ -292,11 +292,29 @@ D1. WL: CForm, with a test of its own in TestWindowLib (rows' places and sizes, 
       it moved up by its height and its gap) and shown again where it was, the first row hidden taking the next
       one's gap.
 
+    D1 built 2026-11-29, CommonLibraries fa90acd51, to the design above, which the user approved ("Build D1 to this
+    design").  Not said above: SDialogLook moved from Dialog.h to Form.h (Dialog.h includes it, so no user of it
+    changed), as Dialog.h must include Form.h for D2; SetLabelWidth's width replaces the label's text and gap, as
+    Build Configurations' does.  A part already in the grid only has its cell changed when the form is placed again,
+    so adding a right part doesn't take the focus off the row's editor.  TestForm.cpp: TestFormRows, TestFormPairs,
+    TestFormRightParts and TestFormHiddenRows (144 assertions), the form held at its own height above a filler as a
+    dialog's is (a grid with no weighted row centres its rows in spare height); with the first-row gap rule broken
+    they fail.  TestWindowLib 24362 passed, 0 failed.  Every program that uses WindowLib builds; LogiCim's checks,
+    the 13 debugger checks on the emulator and the IDE's checks are as after P0.
 D2. WL: CDialog's form is a CForm.  Its Add functions call the form's; its own AddRow and AddDivider go.  Proved by
     TestDialog.cpp's 8 tests passing unchanged, then every program that has a dialog built and its checks run
     (the IDE, LogiCim, the emulators).  One difference to settle here: CDialog paints its gap rows in the dialog's
     background and the IDE's copies leave theirs empty; a dialog's window is already that colour, so empty gaps
     should show the same.
+    Built 2026-11-29, CommonLibraries 4fab2e930.  The dialog's grid of form and buttons is kept (mpLayout), so SetBody
+    swaps the body in for the form there; the form's first editor has the focus unless SetFirstEditor or a body says
+    otherwise (SetBody(..., NULL) still means none).  TestDialog.cpp's tests, unchanged, pass (now nine with P0's);
+    TestWindowLib 24362 passed, 0 failed.  Every program builds; LogiCim's checks, the debugger checks on the
+    emulator and the IDE's checks are as after P0.  Pictures: every check that answers a dialog (124) was run with a
+    snapshot of its own (HCP65_IDE_DIALOG_SNAPSHOT per check, by a wrapper; no check changed), before and after:
+    122 of 123 pictures are the same pixels, and Find Duplicates' differs only in the temporary folder's name in its
+    Directory field, which is another each run.  The empty gaps show the dialog's colour as the painted ones did.
+    LogiCim's and the emulator's dialogs weren't pictured: they are built with CDialog's same functions.
 D3. IDE: Run Configurations' and Change Signature's forms are CForms.  Their two AddFormRow functions go; 14 calls
     become the form's AddRow.
 D4. IDE: the Editor, Duplicates and Claude pages are CForms, and File Templates' three rows and its top bar (a
