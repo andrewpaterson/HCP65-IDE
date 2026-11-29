@@ -32,6 +32,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "IndexLib/PageExamples.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
+#include "CppCompilerLib/CPPProofDump.h"
 
 
 #define HCP65_INDEX_EXIT_OK			0
@@ -39,19 +40,26 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #define HCP65_INDEX_EXIT_USAGE		2
 
 
-//The solutions' index, which with -progress says on stderr each unit it has indexed, relative to -root.
+//The solutions' index, which with -progress says on stderr each unit it has indexed, relative to -root, and with
+//-dumps writes what each unit's preprocessor and parser made (CCPPProofDump), for CppCompilerLib's
+//ConsolidationPlan.txt step 10-0.
 class CHCP65Index : public CWorkspaceIndex
 {
 protected:
 	const char*		mszRoot;
 	size			muiRootLength;
 	bool			mbProgress;
+	const char*		mszDumps;
+	const char*		mszDumpsFull;
 
 public:
 	void			SetProgress(const char* szRoot, bool bProgress);
+	void			SetDumps(const char* szDumps, const char* szFull);
 
 protected:
+	const char*		Shown(const char* szFileName);
 	void			UnitIndexed(const char* szFileName, size uiIndexed, size uiToIndex) override;
+	void			UnitParsed(const char* szFileName, CParsedUnit* pcUnit) override;
 };
 
 
@@ -71,33 +79,87 @@ void CHCP65Index::SetProgress(const char* szRoot, bool bProgress)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With szDumps (NULL for none) each unit's tokens and syntax tree are
+// written there (CCPPProofDump::WriteUnit), as hashes, and in full for
+// the units whose dumps' names have szFull in them ("*" for every unit,
+// NULL for none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CHCP65Index::SetDumps(const char* szDumps, const char* szFull)
+{
+	mszDumps = szDumps;
+	mszDumpsFull = szFull;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file relative to the root when it is under it, else as given.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CHCP65Index::Shown(const char* szFileName)
+{
+	if ((muiRootLength > 0) && (memcmp(szFileName, mszRoot, muiRootLength) == 0))
+	{
+		if ((szFileName[muiRootLength] == '/') || (szFileName[muiRootLength] == '\\'))
+		{
+			return &szFileName[muiRootLength + 1];
+		}
+		else if ((mszRoot[muiRootLength - 1] == '/') || (mszRoot[muiRootLength - 1] == '\\'))
+		{
+			return &szFileName[muiRootLength];
+		}
+	}
+	return szFileName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // "hcp65index: indexed 412 of 1830: CommonLibraries/.../Chars.cpp", on
 // stderr so stdout stays the summary and the problems.
 //
 //////////////////////////////////////////////////////////////////////////
 void CHCP65Index::UnitIndexed(const char* szFileName, size uiIndexed, size uiToIndex)
 {
-	const char*		szShown;
-
 	if (!mbProgress)
 	{
 		return;
 	}
-
-	szShown = szFileName;
-	if ((muiRootLength > 0) && (memcmp(szFileName, mszRoot, muiRootLength) == 0))
-	{
-		if ((szFileName[muiRootLength] == '/') || (szFileName[muiRootLength] == '\\'))
-		{
-			szShown = &szFileName[muiRootLength + 1];
-		}
-		else if ((mszRoot[muiRootLength - 1] == '/') || (mszRoot[muiRootLength - 1] == '\\'))
-		{
-			szShown = &szFileName[muiRootLength];
-		}
-	}
-	fprintf(stderr, "hcp65index: indexed %d of %d: %s\n", (int)uiIndexed, (int)uiToIndex, szShown);
+	fprintf(stderr, "hcp65index: indexed %d of %d: %s\n", (int)uiIndexed, (int)uiToIndex, Shown(szFileName));
 	fflush(stderr);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With -dumps the unit's dump, named by its file relative to the root
+// with each folder separator an underscore, so that units of the same
+// name in two projects don't meet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHCP65Index::UnitParsed(const char* szFileName, CParsedUnit* pcUnit)
+{
+	CChars	szName;
+	CChars	szErrors;
+	bool	bFull;
+
+	if (mszDumps == NULL)
+	{
+		return;
+	}
+	szName.Init(Shown(szFileName));
+	szName.Replace('/', '_');
+	szName.Replace('\\', '_');
+	bFull = (mszDumpsFull != NULL) && ((StringCompare(mszDumpsFull, "*") == 0) || (StrIStr(szName.Text(), mszDumpsFull) != NULL));
+	szErrors.Init();
+	CCPPProofDump::WriteUnit(mszDumps, szName.Text(), pcUnit->mpcUnit->GetTokens(), &pcUnit->mcTree, bFull, &szErrors);
+	if (!szErrors.Empty())
+	{
+		fprintf(stderr, "hcp65index: %s", szErrors.Text());
+	}
+	szErrors.Kill();
+	szName.Kill();
 }
 
 
@@ -107,12 +169,18 @@ void CHCP65Index::UnitIndexed(const char* szFileName, size uiIndexed, size uiToI
 //////////////////////////////////////////////////////////////////////////
 static void PrintUsage(void)
 {
-	printf("hcp65index -root <folder> -out <file> [-problems] [-progress] [-config <name>] [-libc65 <directory>] <solution.sln>...\n");
+	printf("hcp65index -root <folder> -out <file> [-problems] [-progress] [-config <name>] [-libc65 <directory>] [-threads <n>] [-dumps <folder> [-dumpsfull <text>]] <solution.sln>...\n");
 	printf("  Indexes the solutions' C++ together, as the IDE does (in the build configuration -config names, \"Release|GCC-x64\",\n");
 	printf("  else each solution's first), and writes the\n");
 	printf("  symbol table: one line a symbol, <key> TAB <kind> TAB <file> TAB <line>, the file relative to -root.\n");
 	printf("  Only symbols declared under -root are written.  -problems lists what the units couldn't include.\n");
 	printf("  -progress prints each unit to stderr as it is indexed: \"hcp65index: indexed 412 of 1830: <file>\".\n");
+	printf("  -dumps writes each unit's preprocessed tokens and syntax tree to the folder as hashes (<file>.dump, its\n");
+	printf("  folders joined by _), and in full those whose names have -dumpsfull's text in them (* for all): a proof that\n");
+	printf("  a change to the preprocessor or the parser\n");
+	printf("  changed nothing (CppCompilerLib's CCPPProofDump), with -threads 1 so that the header cache is filled in the\n");
+	printf("  same order each run (on 8 threads a header included again may or may not show as skipped lines).\n");
+	printf("  -threads sets how many threads index the units (8 by default).\n");
 	printf("  A solution whose configuration is the W65C816's or the 65C64's is indexed as hcp65build compiles it, with\n");
 	printf("  Libc65's headers: those of the Libc65 project its configuration builds; if it builds none, -libc65's, or\n");
 	printf("  HCP65\\Libraries\\Libc65 found above the first solution.\n");
@@ -199,7 +267,7 @@ static void InitIndex(CWorkspaceIndex* pcIndex, CBuildWorkspace* pcWorkspace, co
 // references to code (HCP65/Website/DocsPlan.txt D1).
 //
 //////////////////////////////////////////////////////////////////////////
-static int IndexSolutions(const char* szRoot, const char* szOut, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, bool bProblems, bool bProgress)
+static int IndexSolutions(const char* szRoot, const char* szOut, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, bool bProblems, bool bProgress, const char* szDumps, const char* szDumpsFull, int iThreads)
 {
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
@@ -216,6 +284,8 @@ static int IndexSolutions(const char* szRoot, const char* szOut, const char* szC
 	{
 		InitIndex(&cIndex, &cWorkspace, szConfiguration, szLibc65, paszSolutions);
 		cIndex.SetProgress(szRoot, bProgress);
+		cIndex.SetDumps(szDumps, szDumpsFull);
+		cIndex.SetThreads(iThreads);
 		if (cIndex.IsMissingSystemDirectories())
 		{
 			fprintf(stderr, "hcp65index: warning: some of the compiler's own headers aren't on this machine.\n");
@@ -401,6 +471,9 @@ int __cdecl main(int argc, char* argv[])
 	const char*		szFiles;
 	const char*		szLibc65;
 	const char*		szConfiguration;
+	const char*		szDumps;
+	const char*		szDumpsFull;
+	int				iThreads;
 	bool			bProblems;
 	bool			bProgress;
 	bool			bUsage;
@@ -417,6 +490,9 @@ int __cdecl main(int argc, char* argv[])
 	szFiles = NULL;
 	szLibc65 = NULL;
 	szConfiguration = NULL;
+	szDumps = NULL;
+	szDumpsFull = NULL;
+	iThreads = 0;
 	bProblems = false;
 	bProgress = false;
 	bUsage = false;
@@ -449,6 +525,18 @@ int __cdecl main(int argc, char* argv[])
 		else if ((StringCompare(argv[i], "-config") == 0) && (i + 1 < argc))
 		{
 			szConfiguration = argv[++i];
+		}
+		else if ((StringCompare(argv[i], "-dumps") == 0) && (i + 1 < argc))
+		{
+			szDumps = argv[++i];
+		}
+		else if ((StringCompare(argv[i], "-threads") == 0) && (i + 1 < argc))
+		{
+			iThreads = atoi(argv[++i]);
+		}
+		else if ((StringCompare(argv[i], "-dumpsfull") == 0) && (i + 1 < argc))
+		{
+			szDumpsFull = argv[++i];
 		}
 		else if (StringCompare(argv[i], "-problems") == 0)
 		{
@@ -490,7 +578,7 @@ int __cdecl main(int argc, char* argv[])
 	}
 	else if (!bUsage && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
 	{
-		iResult = IndexSolutions(szRoot, szOut, szConfiguration, szLibc65, &aszArguments, bProblems, bProgress);
+		iResult = IndexSolutions(szRoot, szOut, szConfiguration, szLibc65, &aszArguments, bProblems, bProgress, szDumps, szDumpsFull, iThreads);
 	}
 	else
 	{

@@ -113,6 +113,7 @@ protected:
 	CMutex						mcIndexMutex;			//The index and the counts.
 	CWorkerThreadJobs			mcJobs;
 	bool						mbJobs;
+	int							miThreads;				//The worker threads StartIndexing runs (SetThreads).
 	CArrayWorkspaceIndexJobs	mapsJobs;
 	size						muiIndexed;
 	size						muiIndexings;			//How many times the index has been started (StartIndexing).
@@ -138,6 +139,7 @@ public:
 	void			Kill(void);
 
 	void			SetConfiguration(const char* szConfiguration);
+	void			SetThreads(int iThreads);
 	virtual void	Reset(void);
 	char*			GetConfiguration(void);
 	void			AddSystemDirectory(const char* szDirectory);
@@ -183,6 +185,7 @@ public:
 protected:
 	virtual void			WaitForProjectUsers(bool bForget);
 	virtual void			UnitIndexed(const char* szFileName, size uiIndexed, size uiToIndex);
+	virtual void			UnitParsed(const char* szFileName, CParsedUnit* pcUnit);
 	void					GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
 	SWorkspaceIndexJob*		FindIncluder(const char* szFileName);
 	CTranslationUnit*		AddUnit(size uiProject, const char* szFileName);

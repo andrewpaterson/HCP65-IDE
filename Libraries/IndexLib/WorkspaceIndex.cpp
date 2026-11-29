@@ -136,6 +136,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mcIndex.Init();
 	mcIndexMutex.Init();
 	mbJobs = false;
+	miThreads = WORKSPACE_INDEX_THREADS;
 	mapsJobs.Init();
 	muiIndexed = 0;
 	muiIndexings = 0;
@@ -361,6 +362,7 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 	cParser.Init(&pcDest->mcTokeniser, &pcDest->mcTree);
 	cParser.Parse();
 	cParser.Kill();
+	UnitParsed(szFileName, pcDest);
 	return true;
 }
 
@@ -694,7 +696,7 @@ void CWorkspaceIndex::StartIndexing(void)
 		mcIndexMutex.Unlock();
 	}
 
-	mcJobs.Init(WORKSPACE_INDEX_THREADS);
+	mcJobs.Init(miThreads);
 	mbJobs = true;
 	for (i = 0; i < mapsJobs.NumElements(); i++)
 	{
@@ -852,6 +854,18 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	aszErrors.Kill();
 	cGathered.Kill();
 	szErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A unit is preprocessed and parsed into pcUnit (ParseUnit), on the
+// thread that parsed it.  Nothing is done with it here; a program can
+// look at what was made (hcp65index -dumps).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::UnitParsed(const char* szFileName, CParsedUnit* pcUnit)
+{
 }
 
 
@@ -1268,6 +1282,21 @@ void CWorkspaceIndex::AddGCCDefines(CConfig* pcConfig)
 	{
 		pcConfig->AddDefine(gaszGCCDefines[i]);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The worker threads the units are indexed on (WORKSPACE_INDEX_THREADS
+// unless set).  One indexes them in their order, so the header cache is
+// filled in the same order every time (hcp65index -threads 1, for a
+// dump that must be the same from run to run).  Set it before
+// StartIndexing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::SetThreads(int iThreads)
+{
+	miThreads = (iThreads > 0) ? iThreads : WORKSPACE_INDEX_THREADS;
 }
 
 
