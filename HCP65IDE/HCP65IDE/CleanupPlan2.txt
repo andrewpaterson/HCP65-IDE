@@ -327,6 +327,19 @@ D4. IDE: the Editor, Duplicates and Claude pages are CForms, and File Templates'
     row of two pairs, Scheme and Author).  The four CreateLabel functions go, and the pages' own gap columns and
     gap defines: their labels are 12 pixels from their editors as a dialog's are, where they were 8 (decided,
     question 3d).
+    Built 2026-11-29, HCP65-IDE 643fea4 with CommonLibraries 03b153537 (CForm::SetRowGap, SETTINGS_PAGE_ROW_GAP in
+    SettingsDialog.h, the fixed editor rule).  The four CreateLabel functions (17 calls) went: their rows are the
+    forms', and the labels put by hand (File Templates' error and status lines, Duplicates' and Claude's lines across)
+    are a form's CreateLabel.  The Editor, Duplicates and Claude pages' gap defines went; IDE_TEMPLATES_PAGE_GAP stays,
+    as File Templates' other gaps (under the top bar, between the list and its buttons) use it.  Different from the
+    plan: the pages' rows are now 4 apart where they touched (question 3g, the pages passing it), the Claude page's
+    Browse is the Folder row's right part (3h) and the combo above ends with the Folder field (3i), and File
+    Templates' Name, Extension and File name labels were against their fields (0, not 6): they are now 12 from them,
+    and its top bar 12 after each label and before Author (24), Scheme keeping its width (3j).  Pictures: the pages
+    can't be pictured in a scripted run (it pictures Settings as it opens, on Keymap), so before and after were taken
+    on the unscripted IDE in Xephyr, Settings opened and each page clicked (the user chose it): only the decided
+    moves, and 3i's combo.  IDEChecks.py as after S0; every other dialog's picture as D3's; every program builds,
+    LogiCim's and the debugger checks pass.
 D5. IDE: Build Configurations' rows.  Each folding section is a grid today (maSections), taken off its page when
     folded.  With rows that hide there are two ways, settled when D5 is designed: each section a CForm of its
     own, as now, or a page one CForm whose section folds by hiding its rows.  Either way the rows have a label
@@ -701,6 +714,24 @@ Questions for the user
    row's right part, 12 pixels after the field (3f), where it is 8 in a grid of its own today; that grid and
    IDE_CLAUDE_PAGE_GAP go, and the field is 4 pixels narrower.  The other considered: the field and button kept as a
    grid of their own, 8 apart, as the row's editor.
+
+3i. Decided (the user, 2026-11-29: "Keep it (Recommended)"), seen in D4's pictures: with Browse the Folder row's right
+   part (3h), the Claude page's "Claude Code is started in" combo box above it ends where the Folder field ends, 56
+   pixels short of the button's right edge where it reached it before.  A row's editor stays in its column.  The
+   others considered: the field and button kept as one editor; CForm spanning a row's last editor to the form's
+   edge, which would make Board Configuration's combo boxes change width as their breakouts come and go.
+3j. Decided (the user, 2026-11-29: "No share unless it stretches (Recommended)"), asked in D4: an editor that doesn't
+   stretch (as a grid has it: not aligned to stretch and with a desired width) and is followed on its row by a pair
+   with a label takes no spare width, so the next pair follows it 12 pixels on (File Templates' Scheme, then
+   Author).  Rows of one pair are as they were.  As first built it was any editor not its row's last; a section of
+   Build Configurations with only check boxes and their places would then have had no spare width and been
+   centred, so a right part after an editor doesn't count.  The others considered: Author's label moving mid-bar as
+   the spare width is shared; the top bar left a grid with its 6 and 24 pixel gaps.
+3k. Decided (the user, 2026-11-29: "A CForm per section (Recommended)"), D5's design: each folding section of Build
+   Configurations, and its Name, Toolchain and Project head, is a CForm (labels IDE_BUILD_DIALOG_LABEL_WIDTH wide,
+   the places right parts), as each section is a grid today; a page stays a grid of headings and sections, and a
+   section folds by being taken off it.  The other considered: a page one CForm whose sections fold by HideRow,
+   which would need a gap per row (12 before the project's own heading, 4 before a section, none under a heading).
 
 3e. Decided (the user, 2026-11-29: "Yes"): a row of a CForm may have more than one label and editor.  A pair after
    the first goes in the next three columns (gap, label, editor), and each column of labels lines up down the
