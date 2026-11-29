@@ -240,6 +240,58 @@ What the emulator's three ask of it besides (read 2026-11-29, when they came int
 D1. WL: CForm, with a test of its own in TestWindowLib (rows' places and sizes, as TestDialog.cpp asserts them: it
     compares no pictures; and a row hidden, the rows under it moved up, and shown again where it was).  Nothing
     uses it yet.
+    D1's design (2026-11-29; shown to the user before it is written):
+      CForm : CGridContainer, in WL Form.h and Form.cpp, made with OMalloc<CForm>(pWindow, psLook): the look's theme
+      and dim font are what it draws labels with, so a form needs no dialog.  A row is a record the form keeps
+      (SFormRow: the components it put on the row, each with its column and span, and the gap above it), not a
+      component.
+        int32               AddRow(const char* szLabel, Ptr<CComponent> pEditor)
+                            A row of one pair, as CDialog's AddRow: szLabel's label in column 0 as wide as its text
+                            and TM_DialogLabelGap (or the labels' width, SetLabelWidth), the editor in column 1
+                            taking the rest (weight 1).  szLabel "" is a label of no text (the editor in the editors'
+                            column, as AddEditor("") is today); NULL is no label, the editor across every column.
+                            A gap row of TM_DialogRowGap above it but for the first.  Returns the row's number.
+        void                AddPair(int32 iRow, const char* szLabel, Ptr<CComponent> pEditor)
+                            Another pair beside row iRow's last (question 3e): a gap of TM_DialogLabelGap, the
+                            label, the editor; pair k's are columns 3k-1, 3k and 3k+1, so each column of labels
+                            lines up down the form.  With NULL it is the row's right part: the editor in the label's
+                            column and the editor's, not stretched (weight 0).  Called while the dialog is shown it
+                            is put on at once (Board Configuration's breakouts).
+        bool                RemovePair(int32 iRow, Ptr<CComponent> pEditor)
+                            The pair whose editor it is (its label and gap with it) taken off the row.
+        Ptr<CTextField>     AddTextField(const char* szLabel, const char* szText)
+        Ptr<CCheckBox>      AddCheckBox(const char* szLabel, bool bTicked)
+        Ptr<CComboBox>      AddComboBox(const char* szLabel, const char** aszItems, size uiNumItems, int iSelected)
+        void                AddDivider(const char* szTitle)
+                            As CDialog's are now (their bodies move here, D2).
+        Ptr<CLabel>         AddText(const char* szText, bool bDim)
+                            A row that is a line of text in the dialog's font or the dim font, in the editors'
+                            column; returned so it can be changed (an error line).
+        Ptr<CLabel>         CreateLabel(const char* szText, bool bDim)
+                            A label as the form's are, left aligned and centred down its cell, for one put by hand.
+        void                SetLabelWidth(int32 iWidth)
+                            Every first label this wide (Build Configurations' IDE_BUILD_DIALOG_LABEL_WIDTH); -1, as
+                            it starts, for as wide as its text and the gap.  Before the rows are added.
+        void                HideRow(int32 iRow)
+        void                ShowRow(int32 iRow)
+        bool                IsRowShown(int32 iRow)
+                            A hidden row's components, and its gap, are out of the grid, and it takes no room; shown,
+                            they go back in their cells.  The gap rule and the focus are as found above.
+        int32               NumRows(void)
+        Ptr<CComponent>     GetFirstEditor(void)
+                            The first editor added that can take the focus, for whoever shows the form.
+      The gaps are empty fillers (CFillContainer), not canvases painted in the dialog's colour: what is behind shows,
+      the dialog's colour in a dialog, the main window's panel on the controllers' list (D11).
+      CDialog in D2: mpForm is a Ptr<CForm>; AddTextField, AddCheckBox, AddComboBox, AddEditor and AddDivider call
+      the form's (AddEditor is AddRow); AddRow, AddDivider's body and miRows go; mpFirstEditor is the form's first
+      editor unless SetFirstEditor or SetBody says otherwise; SetBody as found above.  A GetForm gives the form, for
+      AddText and AddPair.
+      Its test, TestForm.cpp: the rows' places and sizes as TestDialog.cpp asserts them (a label's width, the editor's
+      x and width, the gaps), a row across the form, a row of three pairs and the columns lining up, a right part put
+      on and taken off, the label width set, AddText's line in the editors' column, and a row hidden (the rows under
+      it moved up by its height and its gap) and shown again where it was, the first row hidden taking the next
+      one's gap.
+
 D2. WL: CDialog's form is a CForm.  Its Add functions call the form's; its own AddRow and AddDivider go.  Proved by
     TestDialog.cpp's 8 tests passing unchanged, then every program that has a dialog built and its checks run
     (the IDE, LogiCim, the emulators).  One difference to settle here: CDialog paints its gap rows in the dialog's
@@ -287,6 +339,27 @@ To find out before D1:
   - hiding: what the focus does when the row that has it is hidden, and whether a hidden first row's gap is the
     next row's to lose (the first row shown has no gap above it);
   - which of the 33 labels are rows.
+What was found (2026-11-29, by reading; none of it a choice for the user):
+  - An empty column.  CGridContainer gives a column no component sits only in no size and no weight; a component
+    spanning it shares what it needs and its weight among the spanned columns that have weight, or gives them to
+    the last (CalculateTracks).  So a row across the form can span every column: the form keeps how many columns its
+    rows use and spans its rows across that many, spanning them again when a row with more pairs is added.
+  - SetBody stays the dialog's.  A dialog has either rows or a body: SetBody takes the form out of the dialog's
+    grid cell and puts the body there, as it empties the form today.  The form knows nothing of bodies.
+  - The file chooser.  Its two rows with labels (File Name, Files of Type) are a form's: a label width given (the
+    widest label's), the row gap 4 (half TM_FileChooserGap, which is TM_DialogRowGap's 4).  But between Look In and
+    them is the list, a row that takes the height, with gaps of 8, and Look In's toolbar sits against its combo box
+    with no gap.  Those are bends: the chooser stays as it is, and D7 is the Find in Files dialog only.
+  - Hiding.  A component taken out of its grid is forgotten by the focus (CComponent::LetGo, CFocus::Forget):
+    nothing has it after.  A row hidden while it has the focus does the same; that is what Build Configurations'
+    folding does today, so nothing a user sees changes.  The gap above a row is the row's, and is in the grid only
+    while a shown row is above it: hiding the first row takes the next shown row's gap too, and showing it puts it
+    back.
+  - The labels.  The four CreateLabel functions have 17 calls, as counted.  The inline ones are D6's to count again
+    one by one; what D1 needs from them is their two forms.  Most are a line in a dialog (an error line, a note)
+    given to CDialog::AddEditor("", pLabel): a label of "" makes column 0 no wider, so the line sits in the editors'
+    column, lined up under them, not across the form.  So AddText puts its line there too, or every such line would
+    move.  The others are put somewhere by hand (a tab's header, a preview): CreateLabel.
 
 
 E. The checks' settings out of the program's start (R3, the environment).  Outlined.
@@ -338,6 +411,23 @@ S0. The 12 steps no check uses (question 2, which says why for each).  Before S1
         that uses undo.  Each is shown to pass on the code as it is, and to fail with its step's branch broken;
       - templateinterface with nothing after it: left, as its forms with an argument run every line it does;
       - group, endgroup, menu and indextemplates: taken out, with their names in IDEScript.h's list.
+    Built 2026-11-29, 9dfc821.  The user, asked whether any of the four is run by hand: "Nope, none are run by hand".
+    The checks: move-members-push-down-dialog, introduce-parameter-dialog (Introduce Field's dialog a second step of
+    it, typing miTwice as the name it suggests is taken), extract-interface-dialog, extract-class-dialog (its field's
+    name typed too), each beside its sister; redo in find-bar-replace, as redo, a line printed and undo again, so what
+    it prints after is as it was (three steps, not one); and rename-file-search.  No fixture had a text file of a
+    project naming a file, so the text search had nothing to find (question 2a): MakeRenameFileTextCopy writes
+    Notes.txt, naming Engine.h, into its own copy of Input/RenameFile and makes it an item of that copy's
+    Engine.vcxproj, and the check, renamefilesearch:ct then renamefile:Motor.h, sees the note and Commented.cpp's
+    comment changed and "1 in comments and strings, 1 text occurrence in 8 files" on the status line.  All pass on
+    the code as it is.  With each step's branch broken (its name changed in its strcmp, in a build of its own, the
+    source put back before the checks ran) each fails: the five dialog checks wait for a dialog that never comes, to
+    the run's limit, find-bar-replace and rename-file-search miss their lines.  A check whose dialog never comes
+    ends the whole run with Python's TimeoutExpired after 300 s: as it was, not mended here.  Taken out: the four
+    branches, indextemplates: from gaszIDEScriptCommands (75 names now), group, endgroup and menu from IDEScript.h's
+    and IDEApp.cpp's lists; SetIndexTemplates and IsIndexingTemplates have no caller now (question 2's IndexLib
+    question, left).  IDEChecks.py: 591 checks (586 and five new), 590 pass, move-function-completion fails as after
+    P0; the native explorer passes.
 S1. A table of step name and the member function that runs it, in the order the chains ask in, and one function
     that finds a step's row: a name ending in a colon matches as a prefix, any other whole.  Each branch's body
     becomes a function, unchanged: it is still given the whole step and still reads it by index.  A row says
@@ -531,6 +621,13 @@ Questions for the user
          SetIndexTemplates and IsIndexingTemplates have no caller.)
    B: keep all twelve, moved on trust.  S1 moves their bodies unchanged, so only their rows in the table are new.
    C: take all twelve out.  Cheapest, and it would take out the only hooks to five things worth checking.
+
+2a. Decided (the user, 2026-11-29: "1."), asked while S0 was built: renamefilesearch:'s check gives its own copy of
+   Input/RenameFile a text file (Notes.txt, naming Engine.h, an item of the copy's Engine.vcxproj), so the search for
+   text occurrences has something to find.  No fixture had a project's .txt or .md naming a file.  The others
+   considered: Notes.txt in Input/RenameFile itself, which 15 of the 16 checks that copy it would see (their project
+   files' lines and the dialog's counts, with its text search ticked as it starts, would change); and checking only
+   the comments half (renamefilesearch:c-), leaving the text search unchecked.
 
 3. Decided (the user, 2026-11-29: "Plan the form component"): D is a form component in WindowLib, not two
    helpers moved.  It was first put as where AddFormRow and CreateLabel should go (on CDialog, in the IDE, one of
