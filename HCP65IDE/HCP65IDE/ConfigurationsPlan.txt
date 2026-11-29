@@ -1337,8 +1337,9 @@ Questions (the user's, one at a time)
    if trial W1 passes) and read by both builders, the IDE's GCC build and CMake (C13).  HCP65IDE first, which has the
    configuration for MSVC already; HCP65Emulator and HCP65Sculpt after.
    One way means one description, not one builder: the IDE's GCC build and CMake both stay (question 6 kept CMake,
-   for its sanitizer builds, LTO and Ninja), neither with a list of its own, so they can't differ in what they
-   build.  The costs set out before it was chosen: every file compiled twice unless objects are shared (C13-2 and
+   for its sanitizer builds, LTO and Ninja; Ninja was dropped on 2026-11-29, the user's "Remove all dependencies on
+   ninja", as it saved only its no-op time over Makefiles), neither with a list of its own, so they can't differ in
+   what they build.  The costs set out before it was chosen: every file compiled twice unless objects are shared (C13-2 and
    C13-4); the CMake targets stay, since the checks run them; two projects gain a configuration they haven't on any
    system; more configurations in the lists and the solutions' rows.  The other considered: the three programs left
    as targets only CMake has, their mains and libraries by hand.

@@ -7,7 +7,7 @@
 #
 # From the folder the HCP65-IDE repository and CommonLibraries are in:
 #
-#   cmake -S HCP65-IDE/HCP65IDE -B build/HCP65IDE -G Ninja -DCMAKE_BUILD_TYPE=Debug
+#   cmake -S HCP65-IDE/HCP65IDE -B build/HCP65IDE -DCMAKE_BUILD_TYPE=Debug
 #   cmake --build build/HCP65IDE
 #   cd HCP65-IDE/HCP65IDE/HCP65IDE && ../../../build/HCP65IDE/HCP65IDE [Project.vcxproj]
 #
