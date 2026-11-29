@@ -368,6 +368,14 @@ D6. IDE: the 33 places that write a label out.  Each is read: a line of text tha
     fonts; IDEChecks.py as after S0.
 D7. WL: CFileChooser's rows, if they fit without bending the form; and the Find in Files dialog's File mask and
     Replace with, a row of two pairs, with its own CreateGap going if nothing else uses it.
+    Built 2026-11-29, CommonLibraries 96b4b621b.  The file chooser stays as it is: it doesn't fit without bending the form
+    (what was found before D1).  Find in Files' row is a CForm (mpMaskRow): File mask, and Replace with added as a
+    second pair by SetReplacing; mpReplaceRow and the filler went.  CreateGap stays: the dialog's other gaps use it.
+    What moved (question 3l, kept): the File mask field 4 pixels right, and in Replace in Files Replace with follows
+    it 12 on, its field taking the rest.  Pictures: the find dialog's from the checks, and the replacing one's from
+    replace-in-files-dialog run through the snapshot wrapper with Cancel as its answer (no check changed), before
+    and after; every other dialog's picture as D6's.  TestWindowLib 24402 passed, 0 failed; every program builds,
+    LogiCim's and the debugger checks pass, IDEChecks.py as after S0.
 D8. IDE: the scopes offered are listed by a loop over CIDEScope::IsOffered in four places (IDEDuplicates.cpp:305,
     IDEUsages.cpp:1195 and :1281, IDEFindInFiles.cpp:442); the first two are the same lines.  CIDEScope lists them.
     Nothing to do with forms: it was D's third helper and stays here.
@@ -751,6 +759,12 @@ Questions for the user
    the places right parts), as each section is a grid today; a page stays a grid of headings and sections, and a
    section folds by being taken off it.  The other considered: a page one CForm whose sections fold by HideRow,
    which would need a gap per row (12 before the project's own heading, 4 before a section, none under a heading).
+
+3l. Decided (the user, 2026-11-29: "Keep it (Recommended)"), seen in D7's pictures: Find in Files' File mask and
+   Replace with row as a CForm row of two pairs.  The File mask field is 12 from its label, 4 further right; in Replace
+   in Files "Replace with:" follows the File mask field 12 pixels on and its field takes the rest, where a quarter of
+   the spare width sat between them before.  The other considered: the row left a grid, 8 pixel gaps and the quarter
+   gap, and D7 dropped for the dialog.
 
 3e. Decided (the user, 2026-11-29: "Yes"): a row of a CForm may have more than one label and editor.  A pair after
    the first goes in the next three columns (gap, label, editor), and each column of labels lines up down the
