@@ -112,6 +112,21 @@ P2. IDE: CIDEContent::Setup tells the set its window (SetPostWindow, beside SetC
     46 functions and their declarations.  Nothing a user sees changes: a posted command runs at the same tick its
     Queue function's Post did, on the same window (the content's).  As now, whether it is enabled is asked when it
     is run, not again at the tick.
+    Built 2026-11-29, 926d2a5, from the list the user approved ("Build P2 as shown").  The counts differed: 36 one-line
+    Queue functions (35 above), the same at 273a571; 32 named only by a command (31), and the four left are
+    CIDEIntroduceVariable::PostIntroduce, CIDEConfigurations::RequestEditDialog (called by code), CIDEResultsPane::Export
+    (the pane's own command) and CIDEClaudePage::BrowseClicked (a button's click).  Of the 32: 14 name the real function
+    (28 functions go); 14 name the one between, which stays (14 go), as 11 pass an argument and 3 call one a command
+    can't name (UnifyNames and RemoveParameter take an optional CChars*, ReformatExplorerSelection returns a size); 4
+    named the real one already (4 go).  46 functions and 46 declarations, as the plan said, from 32 commands.  The
+    functions kept keep their names (ToReferenceQueued and the like).  With them CleanupReview2's A1: Solutions' 9 and
+    Diffs' 5 commands are AddPosted, each naming its branch's function; QueueCommand, RunQueuedCommand and
+    mszQueuedCommand go from both, and Set as Startup Solution, Set as Startup Project and Remove Solution's branches,
+    which read Solution Explorer's selection, are three new functions (SetSelectedStartupSolution and so on).  So 46
+    commands are posted.  Banners left over nothing went; Move Members' over its two kept functions says they are
+    posted.  The one thing a user could see: two of Solutions' (or Diffs') commands run before one tick both run, where
+    the chain ran the last.  IDEChecks.py: 585 and the native explorer pass, move-function-completion fails as after
+    P0; each check's output is as P1's but for the known variance (a parallel build's order, Rename's tab order).
 
 Checked by: TestWindowLib for P0 and P1; for P0 and P2 the whole of IDEChecks.py against a baseline, as
 CleanupPlan.txt's steps are.  The checks' "command:" and "clickmenu:" steps run these commands as a user does.
