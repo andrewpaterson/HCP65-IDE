@@ -483,6 +483,7 @@
     <None Include="Docs\ide\design\checks.md" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="AnalysisPlan.txt" />
     <None Include="CodeTemplates.txt" />
     <None Include="CleanupPlan.txt" />
     <None Include="CleanupPlan2.txt" />

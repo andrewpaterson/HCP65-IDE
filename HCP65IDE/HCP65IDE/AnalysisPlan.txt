@@ -1,0 +1,460 @@
+Code analysis and refactoring for AI-written code (plan, started 2026-11-29)
+===========================================================================
+
+The user (2026-11-29): "Find me literature on C++ code analysis (in the context of the HCP65 IDE) with a particular
+focus on picking up issues and bad patterns caused or introduced by AI coding", then "read that report for me and
+plan an analysis and refactoring tool for the IDE".
+
+The literature is ../../../reports/Cpp analysis for AI written code.md (from /home/andrew/Codaphela/reports), with
+its five sets of notes in ../../../research_notes/Cpp analysis for AI written code/.  A source named below by its
+first author is in that report, with its link and how far it was checked.  Several of the report's figures were read
+through a page summariser: check a figure in the paper before a decision rests on it.
+
+Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are the
+user's, asked one at a time.
+
+It is outlined, not planned: what each part would do is written, and what must be found out before steps can be
+written is listed with it.  Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise; CCL is
+CommonLibraries/Libraries/CppCompilerLib.  Checked against the code on 2026-11-29 at HCP65-IDE 643cbdb.
+
+
+What the literature says, for this IDE
+--------------------------------------
+
+Five findings shape the design.  The first four have measurements behind them; the fifth is the industrial
+experience reports'.
+
+  1. Report what a change brought in, not everything there is.  The studies that measure AI code count the issues
+     present after a change and not before it (Liu, "Debt Behind the AI Boom": 484,366 issues from 302,579 AI
+     commits, 22.7% still there at HEAD).  Facebook's fix rate went from near zero in batch runs to over 70% at diff
+     time, with the same analysis (Distefano).  Google shows results on changed lines by default (Tricorder).
+
+  2. Look at values, not style.  AI-written C++ looks as clean as human C++ to cppcheck and clang-tidy, or cleaner,
+     but sanitizers fire on it several times as often: signed overflow and heap and stack overflow (Mahmud, 9.3%
+     against 2.6%).  Generated C++ fails at run time mostly out of bounds (Nogueira, 60%).  The most common fault in
+     agent code that works but is unsafe is a missing or wrong guard before a memory operation (SecRepoBench).  Pattern
+     tools found none of the proven integer and allocation-size faults in one study (Blain, vendor-authored).
+
+  3. The agent's residue is cross-file.  Agents find the right file but don't delete the old code: 29% of
+     test-passing patches wrap it in a guard instead (Ebrahimi).  They write a helper the code base already has
+     (Huang: agent pull requests 1.87 times as redundant), write loops where the library has a call (Tran, Google: 2.0
+     times the loops, 0.4 times the library use), and leave unused variables, parameters and includes (Liu; Tran:
+     include and header findings 1.15 times human).  A tool that sees one file can't see any of these.  This IDE has
+     the index that can.
+
+  4. The IDE detects, the agent repairs, a mechanical gate decides.  Models told exactly what is wrong fix most of
+     it (Fu: 55.5% with the analyser's text, 19.3% without); asked to find their own faults they do poorly (Dolcetti:
+     F1 under 0.3).  Letting a model rule a warning false hides real bugs (Evident).  An edit rejected at once is
+     worth more than a tool the agent may call (SWE-agent's lint gate: 18.0% resolved against 15.0%; Semgrep: tools
+     offered "don't ensure they're actually used").  Rounds of feedback stop paying after three or four (Blyth).
+
+  5. Noise kills a checker.  Developers accept up to 5% false positives, few 20% (Christakis and Bird); Google allows
+     none in a check that stops a build, and puts a checker that is "not useful" 10% of the time on probation
+     (Sadowski; Tricorder).  The message is the check: "If people don't understand an error, they label it false"
+     (Bessey).
+
+Where the literature has nothing, this code base is on its own: no study of LLMs getting a 16 bit int wrong, none of
+agent-written C++ without the STL, none of lifetime faults (dangling, use after free, Init/Kill) in AI C++.  The checks
+below for those are extrapolations, marked so, and the IDE is placed to measure them (part M).
+
+
+What the IDE has already (checked 2026-11-29)
+---------------------------------------------
+
+  - The index (CCPPIndex): every symbol's places, each with its role (declaration, definition, reference) and usage
+    (call, read, write, base, field type ...), and the function or class it is in.  CIDECodeModel::FindCallers,
+    FindReferences, FindOverriders.  Enough for every "nothing uses it" and "N of M callers do" check.
+  - The checked parse on the edits thread (CCPPCheck, CCPPSemanticPass::GetWarnings), shown in the Problems pane's
+    Current File tab after each pause in typing (CIDEProblems, CIDECodeModel::CheckEditedFile).
+  - The 16 bit int warnings (CCL CCPPWarnings): a conversion or product that loses bits, arithmetic widened after it
+    overflowed, a shift by the width or more, an always-true comparison, a loop counter narrower than its bound.  But
+    only ComparisonRange (from CCPP65TypeChecker) and a global's initialiser (CCPPGlobals) are raised by the check;
+    ConversionOverflow, WideningArithmetic, ShiftCount, NarrowMultiply and LoopCounterWidth are raised by the IR front
+    end (CPP65IRFrontEnd*.cpp), so they are seen only in a build's messages (the Project tab), not as you type.
+    (By grep of GetWarner; not yet run to confirm.)
+  - The missing-override warning (mbWarnMissingOverride).
+  - Find Duplicates (CIDEDuplicateMatcher): runs of tokens equal but for the function's own names and, optionally,
+    literals; Extract Method replaces the duplicates it finds with calls.
+  - Optimise #includes (CIDEIncludes, CIDECodeModel::FindNeeds): unused includes, includes that only give classes
+    named by pointer become forward declarations.
+  - The refactorings a fix can be: Safe Delete, Change Signature (remove a parameter), Inline Function, Inline
+    Variable, Rename, Extract Method, Move.  Their shared preview, CIDEConflicts (IntelliJ's Problems Detected).
+  - Show Context Actions (Alt+Enter, CIDEContextActions): where a quick-fix is offered.
+  - The scroll bar's marks and the text area's underline layers (IDEMarks, the Problems plan's editor marks).
+  - IDEScope: IntelliJ's scopes, for Find Usages and Find in Files.
+  - The Claude tab: CClaudeStream::GetChangedFiles lists every file an Edit, Write or MultiEdit changed, and
+    CIDEAskClaude reads them again as one undo group.  The mode is acceptEdits, so a shell command is refused and
+    every change Claude makes is one of those.  So the IDE knows the before and after of each Claude turn exactly.
+  - GitLib: the change against HEAD.
+  - hcp65index: a workspace indexed without a window, as the IDE indexes it.
+  - The compiler's IR has basic blocks, liveness and value ranges with null tests (CCL IRBlock, IRLiveness,
+    IROptimiserRanges), but only for the 65 targets, and only when code is made.
+  - Two records of reviews by reading, to measure checks against: CCL SmellCheckFindings.txt (106 findings,
+    2026-11-21) and CleanupReview2.txt (F1 to F14).
+
+
+The design
+----------
+
+A. Inspections, as IntelliJ IDEA's.  Outlined.
+
+An inspection is a named check (IntelliJ's short names: "UnusedParameter") with
+  - a default severity: Error, Warning, Weak Warning, Info (IntelliJ's), shown in Problems and as underlines;
+  - a kind, by what it needs and so when it can run:
+      local:  one file, its syntax and the index (run on the edits thread with the check, as you type);
+      global: the whole workspace's index (run by Inspect Code, not as you type: "unused" needs every usage);
+      change: a change's before and after (run on a Claude turn and on the uncommitted change; part C);
+  - a message written as an instruction: what is wrong, what to do, where the convention is written.  The same text
+    goes to the user and to Claude (finding 4; OpenAI's and Factory's custom lints);
+  - quick-fixes, each an existing refactoring where there is one, offered in Show Context Actions and in the
+    results' menu, and "Fix all in scope" through CIDEConflicts' preview;
+  - suppression by a comment on the line or the declaration, as IntelliJ's "//noinspection UnusedParameter"
+    (question 3).
+
+A profile turns inspections on and off and sets severities.  It is the solution's, not the user's (Tricorder:
+project customisation, not user customisation), so Claude working on the solution is held to the same one (question
+4).
+
+Where the results show:
+  - Problems' Current File tab: the local inspections beside the compiler's errors and warnings.
+  - Code > Inspect Code... with a scope (IDEScope: file, project, solution, workspace, uncommitted, a range of
+    commits, the Claude tab's last turn): IntelliJ's Inspection Results, a results pane tab grouped by inspection then
+    file.
+  - Claude's changes (part C): what the turn brought in, after each turn.
+  - Settings > Editor > Inspections: the profile (WindowLib's form, CleanupPlan2's D, once built).
+
+Where the code lives (question 1).  What each part needs, which decides it (the user asked 2026-11-29):
+  - Per file (B1's syntax checks, B2, B3): the checked unit only, its syntax and types.  The unit is compiled with
+    the build configuration's include directories, defines, target and options, which IndexLib makes into the
+    compiler's input (CWorkspaceIndex from BuildLib and VisualStudioLib).  So it needs the build's configuration,
+    not the IDE's, and could live in CommonLibraries.
+  - Across the workspace (unused anywhere, N of M callers, fingerprints): CCPPIndex (CCL) filled for the whole
+    workspace, which only IndexLib does.
+  - On a change (B4, C): git (GitLib) and Claude's turns (ClaudeLib), both HCP65-IDE's.
+  - The fixes: the IDE's refactorings, which edit in its editors.  IDE only.
+  - The profile and suppressions: the analyser's own file and comments; nothing of the IDE's.
+Everything that would run the inspections (the IDE, hcp65index, hcp65build) is in HCP65-IDE, and nothing in
+CommonLibraries asks for them today.  The recommendation: one library beside IndexLib (InspectionLib), its per-file
+part depending only on CCL and BaseLib so it can move down to CommonLibraries if a program there ever wants it; what
+the compiler itself should say in a build (the 16 bit warnings, B2) stays in CCL and is wrapped as inspections.  It
+keeps the inspections out of CCL, which other sessions restructure under proofs (SemanticLayerPlan,
+ConsolidationPlan).
+
+
+B. The inspections, by what they need.  Outlined.
+
+Each says what it finds, the evidence (measured / measured, not C++ / benchmark only / anecdotal / extrapolation), how,
+and its fix.  The first stage is B1; the order is in "Order of work".
+
+B1. Syntax and index, local (the cheap tier; high precision expected).
+
+  UnusedLocal, UnusedParameter, UnusedPrivateMember, UnusedStaticFunction.  Measured: the top rules in agent commits
+    after broad exception handling (Liu: 5.8% unused variables or parameters, 5.0% unused argument); more in AI than
+    human functions (Cotroneo); at parity at Google (Tran 0.97).  How: no read or call place in the index.  Not for an
+    override, a function whose address is taken, or a parameter a function-pointer type needs.  Fix: Safe Delete;
+    Change Signature (remove the parameter).
+  UnresolvedName.  Measured: missing include is 56.6% of generated C++'s compile errors, undeclared names 12.9%
+    (Nogueira).  The compiler already says so; the inspection adds the fixes: Add #include (the header the index
+    says declares it) and the nearest real names (De-Hallucinator: the wrong name is a good search key).
+  IncludeHygiene: an unused #include (Optimise #includes already finds it), a symbol reached only through another
+    header's #include, a function defined (not inline) in a header.  Measured for C++: 98.95% of Google's coupling
+    findings are these two clang-tidy checks (Tran).  Fix: Optimise #includes; Add #include; Move to File.
+  StubBody: a body that is empty, only returns a constant, or only has a TODO, outside an interface's defaults.
+    Lightly measured (Tambon: incomplete generation 9.57%).  Weak Warning.
+  NoEffectStatement, SelfAssignment, IdenticalBranches, SwappedArguments (arguments named like another parameter of
+    the call).  Measured, not C++: Codex wrote known single-statement bugs up to twice as often as the fix (Jesse);
+    "useless statements" 6.6% of hallucinations (Liu F.).
+  StaleCommentName: a name in a comment, shaped as a function or a class (CFoo, Foo(), CFoo::Bar), that the index
+    can't find.  Measured on Linux, not AI code (ReCite: 869 stale references, 50 of 75 patches accepted).  This
+    repository's comments name code all the time, so it should find real staleness after renames by hand or by an
+    agent.
+
+  The house rules (CommonLibraries/CLAUDE.md "Rules for the code"), as project rules (Engler, OSDI 2000: rules
+  written by those who know the system):
+  MemberPrefix: a member's prefix doesn't follow its type (mc a class, ms a struct, mpc a pointer to a class, msz a
+    CChars, mi an int, mb a bool ...; the table to be read from the code base, question 5).  Convention drift is
+    partly measured (Watanabe: style was 23.4% of the revisions merged Claude Code pull requests needed).  Fix: Rename.
+  HouseCalls: strcmp where StringCompare is the rule, new/delete where NewMalloc and SafeKill are, and the rest of
+    the rules' list.  Fix: replace the call.
+  ObjectRules: a class holding a Ptr, a CObject or a collection that isn't a CObject; a Ptr field not declared in
+    Class().  These are bugs the collector can't see, so Error.
+  InitKillMembers: a member Init in Init and not Kill in Kill, or Kill in an order other than the reverse of Init; a
+    member Init twice.  Extrapolation: agents added double free and use after free in multi-file C/C++ tasks
+    (SecureVibeBench), but nobody has studied the Init/Kill idiom.  Fix: Add Kill (a new quick-fix, part D).
+
+B2. Integer width (the 65 targets; the platform gap).
+
+  The 16 bit warnings raised by the check, not only by the IR front end: move ConversionOverflow, WideningArithmetic,
+  ShiftCount, NarrowMultiply and LoopCounterWidth to the type checker's places, so a 65 configuration shows them as
+  you type.  Measured on 32 and 64 bit hosts: signed overflow about 8 times as common in AI C++ (Mahmud); integer
+  overflow mistakes more likely with an assistant (Perry); overflow in allocation sizes is what pattern tools miss
+  (Blain).  That an agent trained on 32 bit int code gets 16 bit int wrong is extrapolation; no study looked.  This is
+  CCL work: the SemanticLayerPlan session restructures the check, so coordinate before touching it.
+  Portability (question 6): a project built for the host and a 65 target (BaseLib is) is indexed for one
+  configuration.  An inspection could check a host-configured file's arithmetic as the 65 target types it.
+
+B3. Control flow within a function (the data-flow tier).
+
+  Needs a control-flow graph and a small data-flow framework (Møller and Schwartzbach's lattices; CLion's per-function
+  analysis with summaries; Cppcheck's value flow over its own tree).  Question 2 is how.
+  UnguardedParameter: a parameter dereferenced, indexed with or divided by with no test of it first, warned only where
+    a caller in the index passes something that may be null or out of range (Infer Pulse's latent and manifest rule;
+    otherwise every function warns).  Measured, not C++: over 90% of robustness faults are a missing check, 70% of
+    them on the function's first line (Li); the missing guard leads SecRepoBench's unsafe-but-working outputs.
+  (UncheckedAllocation, an allocator's result used before a null test, is left out: question 7.)
+  UnboundedIndex: an index with no bounds test dominating it, i+1 and i-1 in loops first.  Measured: 60% of generated
+    C++'s run time errors (Nogueira).
+  UninitialisedLocal; KillPaths: a local Init with no Kill on some return path, Kill twice on a path, used after Kill.
+    The second is extrapolation (above).
+  IgnoredResult: a function's bool result ignored where most callers test it (Engler's "bugs as deviant behaviour":
+    a MAY belief seen in N of M places; the index counts the callers).  Measured in AI C as unchecked return values
+    (LLM-CSEC), without a human baseline.  Weak Warning, and only with high support (Amann: mined API rules are
+    imprecise).
+
+B4. Change inspections (part C supplies the before and after).
+
+  SupersededKept: a function whose callers fell to none in the change, or to one forwarding call; a new if wrapped
+    round statements the change kept unchanged; Old and New variants of one name with one unused.  Measured (Ebrahimi:
+    29% guard-and-go).  Fix: Safe Delete, Inline Function.
+  ReinventedHelper: a function the change added that is a near duplicate of one the workspace has; a loop the change
+    added that does what a container's own function does.  Measured, narrowly (Huang, one repository; Tran's loops).
+    How: a fingerprint of each function's body, its own names and literals free (CIDEDuplicateMatcher's rule), kept
+    for the workspace, and a token-bag index for near ones (SourcererCC; NiCad's 70% at six lines is the studies'
+    definition).  Fix: Replace with Call (part D).
+  AddedUnused: an entity the change added that nothing calls, or only a test does.
+  TestTampering: the change edits a test's expected value or takes out an assert while it also changes the code
+    tested; a literal added to the code that is a test's expected value.  Benchmark only (ImpossibleBench: Claude
+    models changed the tests in over 79% of their cheating cases); in real repositories agents delete tests less
+    than people (Milanese).  TestLib's Assert* calls are what to look for.
+  ChangeSummary (a report, not underlines): lines added and removed against this repository's usual, calls to
+    project functions per line added (GitClear's "function connectivity"), complexity per function before and after
+    (He: complexity up 42% and warnings 30% after Cursor came into a project, and staying up).
+
+
+C. Changes: the before and after.  Outlined.
+
+  - A Claude turn.  When CIDEAskClaude sends a request, the code model notes the facts the change inspections compare
+    for the files open and the files indexed: each function's callers, each function's fingerprint, each test's
+    asserts.  When the turn finishes and the changed files are read again and indexed, the change inspections run on
+    the changed files and what their changes reach (callers of what changed: the Just-in-Time ordering, nearest first).
+    The results are a "Claude's changes" tab; the changed lines are already marked (IDEMarks).
+  - The uncommitted change.  The same against HEAD, from GitLib: IntelliJ's commit check "Analyze code" (it runs the
+    inspections on the files to be committed and lists only new problems).  It needs HEAD's facts: from a snapshot
+    kept when the index was built from the files, or HEAD's text indexed again (cost to be measured).
+  - A range of commits: the same between two commits, for work the terminal sessions committed.
+  - No provenance: all code is taken to be agent-written (question 8), so who made a change isn't kept or asked.
+
+
+D. The refactorings the fixes need.  Outlined.
+
+  Existing, as they are: Safe Delete, Change Signature, Inline Function, Inline Variable, Rename, Optimise #includes,
+  Move to File, Extract Method.  New:
+  - Add #include: the header the index says declares the name, in the file's include order.
+  - Replace with Call: a duplicate of an existing function, or a run of statements equal to one, becomes a call to it
+    (Extract Method's replacing of duplicates, from the other side), then Safe Delete takes out the copy if nothing
+    else calls it.
+  - Add Kill: a member's Kill added to the class's Kill, in reverse order of its Init.
+  - Fix All in Scope: one inspection's fixes over a scope, in CIDEConflicts' preview, one undo group.
+  None of the fixes adds a guard: adding guards is the defensive habit the studies find in agent edits, and whether
+  a test belongs is a judgement (finding 3).  UnguardedParameter's fix is to show the caller.
+
+
+E. The agent loop.  Outlined.
+
+  - After a Claude turn, its change inspections are offered to Claude as the next request, verbatim: inspection,
+    place, message, fix (Fu).  At most three rounds of it (Blyth), then the user.  Automatically or by a button is
+    question 9.
+  - Whole operations for Claude, not places: Claude asking the running IDE to Rename, Safe Delete or Change Signature,
+    and to list a file's problems (JetBrains' get_file_problems).  A location-only language server made agents miss
+    call sites in renames (Xu).  This is DocsPlan.txt H4 (the index over MCP, served by the running IDE: DocsPlan
+    decision 18), not built; E waits for it.
+  - A gate.  Claude Code's hooks can run a command after each edit and block it, giving its text back to Claude.  The
+    command would ask the running IDE (H4 again), since indexing the workspace cold for each edit takes seconds to
+    minutes.  Errors only; warnings go in the turn's report.
+  - No model dismisses an inspection's result.  A model may rank or explain one; only the user or a fix removes it
+    (Evident; Xiong and Zhang).
+
+
+M. Measuring the inspections.  Outlined.
+
+  - Per inspection, kept in the user's settings: results shown, fixed (by its fix, or the line changed later:
+    BitsAI-CR's "outdated rate"), suppressed.  One suppressed more than one time in ten is looked at (Tricorder's
+    probation).  Not split by author (question 8): the code is the agents', so the counts are the evidence the
+    literature lacks for agent-written C++, 16 bit int and Init/Kill.
+  - A rule mined from the code (IgnoredResult's "N of M callers") is shown to the user to confirm before it is
+    enforced, since the majority it is mined from is the agents' habit (question 8).
+  - Replay: for each commit in the repositories' history that fixed a fault, does the inspection flag the code before
+    the commit and not after (KNighter's test of a checker)?  The fixes for SmellCheckFindings.txt and CleanupReview2.txt
+    findings are the first corpus.
+  - Each inspection's checks (Checks/IDEChecks.py, fixtures in Checks/Input) have code it must flag and code like it
+    it must not.
+
+
+Order of work
+-------------
+
+Steps, once the questions are answered.  Each is a commit or a few, with its checks, and a design page
+(Docs/ide/design/inspections.md) and a user page (Docs/ide/inspections.md) from the first.
+
+  1. The framework (A): an inspection, the profile, suppression, local inspections on the edits thread into
+     Problems' Current File and the underlines.  The compiler's warnings (missing override, the 16 bit ones the check
+     raises) wrapped as inspections, so they can be turned off.
+  2. B1's unused, include and house-rule inspections, with their fixes (Safe Delete, Change Signature, Rename, Add
+     #include).
+  3. B2: the 16 bit warnings raised by the check (CCL, coordinated with the SemanticLayerPlan session).
+  4. Inspect Code with a scope and Inspection Results; the global unused inspections; IgnoredResult's caller counts.
+  5. C: a Claude turn's before and after; Claude's changes tab; SupersededKept, AddedUnused, TestTampering,
+     ChangeSummary.
+  6. The workspace's fingerprints; ReinventedHelper; Replace with Call.
+  7. B3, as question 2 is answered (recommended: KillPaths and UninitialisedLocal by data flow over the tree, with
+     what calls do to their arguments; a graph only if a later check needs it).
+  8. M's counts and the replay.
+  9. E, once DocsPlan H4 is built.
+
+To find out before steps can be written:
+  - Which 16 bit warnings the Current File tab shows today (run a 65 file with each of the five).
+  - What a local inspection pass adds to a pause in typing (the check is 47 ms in a BaseLib file and 1.7 s in
+    IDEUsages.cpp: code-model.md, Code completion).
+  - What indexing HEAD's text again costs, for the uncommitted change.
+  - What the workspace's fingerprints cost in memory and time, on the ModPlay workspace.
+  - The member prefix table, from the code base's own members.
+
+
+Questions for the user
+----------------------
+
+Asked one at a time, the recommended option first.
+
+  1. Where the inspections live (see "Where the code lives" in A).  (a) One library beside IndexLib
+     (InspectionLib), its per-file part depending only on CCL and BaseLib, the compiler's own warnings staying in
+     CCL (recommended).  (b) Split now: the per-file checks in CommonLibraries (in CCL, or a library beside it), the
+     workspace and change checks beside IndexLib.  (c) In the IDE only.
+     DECIDED 2026-11-29: (a) ("Go with (a) your recommendation").  HCP65-IDE/Libraries/InspectionLib, with
+     Tests/TestInspectionLib; the per-file part includes nothing but CCL's and BaseLib's headers.
+  2. How B3 gets a control-flow graph.  (a) A graph over CCL's typed syntax tree, with a small lattice framework,
+     in InspectionLib's per-file part (question 1), for host and 65 code alike (recommended).  (b) The IR's blocks,
+     dominators, liveness and ranges (CCL IRBlock, IRDominators, IRLiveness, IROptimiserRanges).
+     Found 2026-11-29: CPPT_Host is "only checked (CCPPSemanticPass): never generated" (CPPTarget.h), so (b) has no
+     graph for host code, which is the IDE, CommonLibraries on x64 and most of what agents write here; it would mean
+     making IR at each pause in typing, and its places are the lowered code's (after the front end's conversions and
+     calls are expanded), so a warning's place and wording have to be worked back to the source.  (a) is new code (a
+     block per statement run, edges for if, loops, switch, break, continue, return and goto, which CCPPCheck's
+     CheckJump and SwitchJumps already walk), but it sees the code as written, as CLion's and Cppcheck's do.
+     The user asked what (a) costs and whether it is worth it (2026-11-29).  Counted that day by grep: 1 goto and 12
+     try or catch in 810,000 lines of .cpp (CommonLibraries/Libraries and HCP65-IDE), so the code is structured, and
+     about 6,850 locals are Init in a function.  A text heuristic (a local's Init, then a return before its Kill) found
+     600 such returns; both looked at were not faults (SDebugBreakpoint has no Kill; IDEConvertPointer.cpp's
+     asLocations is killed by KillIDELocations(&asLocations)).  So what a path check is worth rests on knowing what a
+     call does to its arguments (a summary from the callee, or the index), more than on the graph.
+     A third way, (c): data flow directed by the syntax tree, with no graph: the state merged after an if or a switch,
+     a loop's body walked again until its state stops changing, break, continue and return carrying their states out
+     (as Java's definite assignment is specified).  It works because the code is structured; a function with a goto
+     is skipped.  It needs no graph, but the framework and the knowledge of calls cost the same.
+     Recommended now: none of them yet.  B1, B2 and B4 need no graph and have the most evidence; B3 starts later with
+     KillPaths and UninitialisedLocal done as (c), measured on the 600 returns above, and a graph (a) is built only if
+     a check needs what is reached first (UnboundedIndex's dominating test).  Value ranges for bounds come last, if at
+     all: the static tools measured on C find 9 to 29% of such faults (CASTLE), and none found the proven integer
+     faults in one study (Blain).
+     DEFERRED 2026-11-29 (the user: "come back to this question when necessary"): asked again when step 7 (B3) is
+     reached, with what steps 1 to 6 have measured.
+  3. Suppression: IntelliJ's "//noinspection Name" comment (recommended), or only the profile.
+     Found 2026-11-29: the code has no suppression of any kind today (no NOLINT, noinspection or #pragma warning in
+     CommonLibraries/Libraries, HCP65-IDE or HCP65).  A comment is what an agent can add to silence a result, so
+     with (a) a suppression a change adds is itself a change inspection's result (SuppressionAdded), shown in
+     Claude's changes and counted in M.
+     The user (2026-11-29): suppression by statement is wanted, but a comment may break how the parser works.
+     Checked that day: comments never reach the parser.  CPreprocessorParser skips them (SkipCStyleComment,
+     SkipCPPStyleComment) and records each as byte offsets (SPPComment) in its file's CSourceFile::GetComments, for
+     every file tokenised (CCPPPreprocessor), which is what the highlighter's comments come from (CCPPHighlighter::
+     AddComments).  So a suppression would be read by InspectionLib from that list after the check: a comment starting
+     "noinspection" names inspections, and applies to the statement or declaration whose first token is the next
+     after it (a token's place is a byte offset too).  Tokens, macros, the grammar and the build are untouched.
+     The other ways, for the record: (c) an attribute, [[hcp65::suppress("UnusedParameter")]], parsed as C++, but g++
+     and MSVC warn of an attribute they don't know; (d) a file beside the solution of suppressions, each an
+     inspection and the symbol key of the function or class it is in, so it survives edits and Rename can keep it, but
+     what is suppressed can't be seen in the code.
+     DECIDED 2026-11-29: (a) ("(a) is fine then"), read from CSourceFile::GetComments, the parser untouched.
+  4. Where the profile is kept: beside the solution, shared (recommended), or in the user's settings.
+     Found 2026-11-29: BaseLib.vcxproj is in 50 solutions, so a profile per solution would inspect one file by
+     whichever solution is open.
+     DECIDED 2026-11-29: one file per repository, found by walking up the folders from the file inspected, the
+     nearest one winning (as .clang-tidy and .editorconfig are; not IntelliJ's), so a subfolder (third-party code,
+     test fixtures) can have its own.  Its name and form are part of step 1.
+  5. MemberPrefix's table: read from the code base and written down for the user to settle, or the user's own.
+     Read 2026-11-29 from 8,605 members declared "Type<tabs>mName;" in the headers of CommonLibraries/Libraries and
+     HCP65-IDE (Checks/Input left out), by the type as written (a typedef not followed):
+       a prefix is m, then p for each pointer, then a for an array or an array class, then the type's letters:
+         c   a class (963 of mc), or a char (12: mcPattern)
+         s   a struct (287 of ms), and 13 classes (msColour is a CImageColourARGB)
+         e   an enum (264 of 266)
+         b   bool (961 of 962)
+         i   a signed int: int32, int, int64 (and 83 size: miNumElements)
+         ui  an unsigned int: size (371), uint32, lsize, uint16
+         lli int64 (30)
+         f   a float (165), or a function pointer (mfCallback)
+         sz  a CChars (470) or a char* (55) or a char array (18)
+         v   void (mpv 38)
+         h   a handle (HWND, Vulkan's)
+         p   a Ptr<> (1,012 of 1,015 mp)
+       mpc 1,098 of 1,111 a pointer to a class; mas, mapc, masz, mai: arrays of structs, class pointers, strings,
+       ints.  Exceptions by this count: about 150 of 8,605 (under 2%), many of them typedefs the text can't see
+       through; the inspection uses the type checker's types, so it would see through them.
+     To settle: size as mi (83) as well as mui (371); ms on a class.
+     DECIDED 2026-11-29: (a), this table; at first only members a change adds are flagged, Inspect Code lists the
+     existing ones; size as mi and ms on a class are accepted both ways until the user rules on them.
+  6. Portability: check host-configured files' arithmetic as a 65 target types it, for projects built for both.
+     Found 2026-11-29 (corrected the same day: a grep of the .vcxproj files alone missed their sheets): every
+     CommonLibraries library imports Common.props, which imports HCP65Compile.props with its Debug|HCP65C816 and
+     Debug|HCP65C64 groups, so each has the 65 toolchains' configurations (CVcxConfiguration::IsToolchain); and the
+     HCP65 programs' solutions build them for the W65C816 (HCP65ModPlay.sln: Release|HCP65C816 builds BaseLib, from its
+     Release|Win32 settings).  So the IDE can tell for itself that a file is built for the W65C816 too: its project
+     is built by an open solution's HCP65 solution configuration.  (The 65 suites choose their libraries in their own
+     code, gaszTestBaseLib65Libraries in TestProject65.cpp, which the IDE doesn't read.)  The catchers there are now
+     (CommonLibraries/CLAUDE.md): the BASELIB_SIZE16 host build with -Wconversion, the warnings a 65 suite prints
+     as it compiles, the front end's widening and loop-counter warnings; "No catcher sees a wrap within one width".
+     A second check as the W65C816 is a second preprocess, parse and type check of the file (its defines differ),
+     about the check's time again.
+     Options: (a) a file whose project an open solution builds in an HCP65 configuration is checked as that target
+     too, by Inspect Code and the change inspections only, not at each pause in typing (recommended); (b) the same, as
+     you type too; (c) no: the 16 bit warnings only when the workspace's configuration is a 65's, and the catchers as
+     now.
+     The user (2026-11-29): "The checks only happen for the selected configuration.  Does that tie up with your
+     recommendation?"  It doesn't: the index, the check, Find Usages and every refactoring see the code as the
+     selected configuration compiles it (code-model.md: an #if the configuration leaves out isn't indexed), and (a)
+     and (b) would show problems from a configuration that isn't selected, in code the rest of the IDE may not see.
+     Recommended now: (c).  Every inspection runs for the selected configuration only; the 16 bit ones show when it
+     is a 65's.  To check a change as the W65C816, select its configuration.
+     DECIDED 2026-11-29: (c) ("(c)").
+  7. UncheckedAllocation: does this code base want the null test after NewMalloc and malloc, or do they never return
+     null here?
+     Found 2026-11-29, by a text count (an assignment from malloc, Malloc or NewMalloc<>, and an if testing the
+     variable within three lines): 22 of 215 malloc, 21 of 62 Malloc, 7 of 246 NewMalloc tested, about 50 of 523.
+     NewMalloc (BaseLib/ConstructorCall.h) memsets what malloc gave without testing it, so a caller's test comes too
+     late.  On the HCP65, Libc65's malloc is CBankMallocator::Malloc, "NULL if no bank (or run) the source gives holds
+     it"; address 0 is probably ordinary memory on the W65C816, so NewMalloc's memset would write over it rather than
+     stop (not checked against the memory map).
+     DECIDED 2026-11-29: left out ("(c)").  Recorded for the user, not part of this plan: NewMalloc doesn't test
+     malloc's result before its memset, which on the HCP65 may write over low memory when the heap is full.
+  8. Provenance: kept in .hcp65user in the IDE's own form (recommended), or as Agent Trace records.
+     Found 2026-11-29: most code here is written by Claude Code sessions in terminals, which the IDE sees only as
+     files changed on disk, and commits carry no Co-Authored-By line; Claude Code's own records of this folder's
+     sessions are 41 files, 371 MB.
+     The user asked: "What if you assume all code is agent written?"  Then:
+       - no provenance is kept, and C's provenance and the "Written by Claude" scope go;
+       - a change is what the inspections compare, whoever made it: a Claude tab turn, the uncommitted change against
+         HEAD, or a range of commits.  The uncommitted change covers the terminal sessions' work without reading
+         their records;
+       - M counts each inspection's results without a split by author: what it measures is this code, which is the
+         agents';
+       - a convention mined from the code (IgnoredResult's "N of M callers", the prefix table) is the agents' habit,
+         bad ones too (most allocations untested, question 7), so a mined rule is shown to the user to confirm before
+         it is enforced; the user's written rules (the CLAUDE.md files) are the authority.
+     DECIDED 2026-11-29: "Yes, assume all code is agent-written", with the four consequences above.
+  9. Findings back to Claude after a turn: offered with a button (recommended at first), or sent automatically.
+     Noted 2026-11-29 (after question 8): this is the Claude tab's turns only.  The terminal sessions, where most of
+     the code is written, get the inspections' results only through E's gate and tools (DocsPlan H4), or by the user
+     running Inspect Code on the uncommitted change.  The risk of sending automatically: no one looks between rounds,
+     and a warning is cheapest to silence by taking out what it is about (LintEval: up to 90.4% of alerts gone but
+     67 to 68% of programs still right; Dai: secure-code techniques that delete the vulnerable lines).
+     DECIDED 2026-11-29: the first option ("(1)"): a Send to Claude button on Claude's changes; an inspection may be
+     made to send automatically later, once M shows Claude fixes its results correctly.

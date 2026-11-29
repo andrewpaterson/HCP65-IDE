@@ -820,6 +820,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <None Include="AnalysisPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="CodeTemplates.txt">
       <Filter>Plans</Filter>
     </None>
