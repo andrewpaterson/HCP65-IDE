@@ -45,8 +45,11 @@ dock's with the IDE's items added ([`CIDEContent::DocumentMenuCreated`]).  A men
 ([`CMenuItem::GetClickEvent`]), so nothing in the content dispatches on which item was clicked.  View is made each
 time it opens, from the dock's tool windows ([`CIDEContent::ViewMenuOpening`]).
 
-A command that shows a dialog doesn't show it from the key press: it posts itself to the window ([`CWindow::Post`],
-as [`CIDERename::QueueRename`] does) and shows it after the input has been handled.
+A command that shows a dialog doesn't show it from the key press: it is added posted ([`CCommandSet::AddPosted`]), so
+its run is made at the window's next tick, after the input has been handled.  [`CIDEContent::Setup`] tells the set the
+window once ([`CCommandSet::SetPostWindow`]), and each feature's `AddCommands` names the function that shows the
+dialog itself.  A dialog shown from input anyway is logged by [`CWindow::ShowModal`], and every check fails on that
+line ([Checks](checks.md)).
 
 ## Where state lives
 
@@ -179,6 +182,8 @@ the startup solution's folder, its repository, or a folder chosen).  That folder
   so the content's one click handler and its 25 or so menu members went (CommonLibraries ebf5fc141, HCP65-IDE
   831c5f8).
 - View is made from the dock's tool windows (the user, 2026-11-06), so a new tool window needs no menu code.
+- A command that shows a dialog is added posted (the user, 2026-11-28, CleanupPlan2 P): the 46 functions that only
+  posted the real one, and Solution Explorer's and the diffs' chains that ran a queued command by its name, went.
 - Solution Explorer belongs to [`CIDESolutions`] (the user, 2026-11-06): its making, docking, menu and refreshes
   (HCP65-IDE d5d919c).
 - Commands are named strings, not enumerators, so menus, keymaps and scripts name them the same way.

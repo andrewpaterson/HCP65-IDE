@@ -62,9 +62,15 @@ they change how a run is checked, not what drives it.  A scripted run:
 [`CIDEScript`] runs the steps (`HCP65_IDE_EDIT`, and the IDE's commands in `HCP65_IDE_DEBUG`); the debugger's
 commands are [`CIDEDebugging::SetDebugScript`]'s and its windows' [`CIDEDebugging::RunWindowsScript`]'s, so each
 part's script lives beside the part.  A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]) and answered
-by the caption of the button named in `HCP65_IDE_DIALOG_ANSWER`, after `HCP65_IDE_DIALOG_KEYS` are typed into it.
+by the caption of the button named in `HCP65_IDE_DIALOG_ANSWER`, after `HCP65_IDE_DIALOG_KEYS` are typed into it;
+when the keys posted calls to the dialog's window (a button that opens a chooser), it is answered once those have
+run, and what has its focus is printed again then.
 Printing is the script's job too: menus, keys, tabs, files on disk, the status line, the Call Stack and each
 debugger window.
+
+Every check forbids the line [`CWindow::ShowModal`] logs for a dialog shown while the window is handling input
+("was shown from input to"), as a dialog must be shown from a tick.  The checks' own input comes through the window's
+input functions as a person's does, so a dialog a check's key or click would show from input fails that check.
 
 ## Fixtures, and the user's files
 
