@@ -93,6 +93,14 @@ P1. WL: a command can be added as a posted one (question 1).
     Its test, in TestWindowLib beside the menu's: a posted command hasn't run when Run returns and has after
     RunPosted; run twice, it has run once; disabled, nothing is posted; AddPosted on a set with no window says so
     and the command runs at once; a command added with Add runs at once as now.
+    Built 2026-11-29, CommonLibraries 9c7ae14ca.  Different from the above: the command and the set hold the window by
+    a Weak<CWindow> (question 1c), and CCommand::Free cancels its posted run only while that is still set; a posted
+    command whose window has been freed runs at once.  The run is CCommand::RunNow, posted on the command itself, so
+    CancelPosted(command) takes back only its own.  TestMenu.cpp's TestMenuPostedCommands (72 assertions) has, beside
+    the cases above, the bool and CCommand* forms, a command removed with its run posted (nothing left posted, and
+    with the cancel taken out of Free it fails there), and a window freed before its posted command.  TestWindowLib
+    24218 passed, 0 failed.  The IDE's checks, LogiCim's, the debugger checks on the emulator built with it and the
+    other programs' builds are as after P0 (move-function-completion's one line the only failure).
 
 P2. IDE: CIDEContent::Setup tells the set its window (SetPostWindow, beside SetCommands), the 31 commands are
     added with AddPosted, and their Queue functions go.  At each line that adds one, "Add" becomes "AddPosted" and
@@ -462,6 +470,18 @@ Questions for the user
    said to be kept by the input reader; that was wrong, as the checks' input doesn't come through the reader, and
    P0 says where it is kept.  The other considered: no check, the rule staying one that is only written down.
    Not a go-ahead to build it.
+
+1c. Decided (the user, 2026-11-29: "Use the weak pointer (1)"), asked while P1 was being built: a posted command
+   holds its window by a Weak<CWindow> (W_Pointer), and so does the set its post window; a command's Free takes its
+   posted run back (CWindow::CancelPosted) if that pointer is still set.  A weak pointer is NULL before the Free of
+   any object freed with its object (StandardLib's weak-references.md), so the Free touches no window that is going,
+   in whatever order they go; one that stays has nothing left posted on a freed command.  P1 as first written gave
+   the command a plain pointer and the Free the cancel, which is safe only while windows go after their commands (as
+   the IDE's are: a component holds its window by a Nes pointer).  The others considered: that plain pointer; only
+   CCommandSet::Remove taking the run back, leaving a dangling call when a set goes another way while its window
+   stays (the first recommendation, from the rule "a Free must not touch other objects", which was too broad: that
+   is the combo box's, whose menu is held by neither kind of pointer); a Nes pointer, which would keep a window
+   alive while any posted command of it is.
 
 2. Decided (the user, 2026-11-28: "record it as: seven checked, one left alone, four removed"): of the 12 steps no
    check uses, seven get a check before S1, one is left as it is and four are taken out (S0; A below).  Not a
