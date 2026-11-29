@@ -317,6 +317,12 @@ D2. WL: CDialog's form is a CForm.  Its Add functions call the form's; its own A
     LogiCim's and the emulator's dialogs weren't pictured: they are built with CDialog's same functions.
 D3. IDE: Run Configurations' and Change Signature's forms are CForms.  Their two AddFormRow functions go; 14 calls
     become the form's AddRow.
+    Built 2026-11-29, 33d507f.  14 calls, as counted (10 in Run Configurations, 2 and 2 in Change Signature's two
+    forms); the two AddFormRow functions were the same body and both went.  Run Configurations' form had a weighted
+    filler under its rows to keep them at the top: the CForm sits over that filler in a grid of its own (pRight).
+    IDEChecks.py as after S0 (move-function-completion the one failure); the pictures of every dialog a check
+    answers are D2's (122 of 123 the same, Find Duplicates' temporary folder the other), Run Configurations' and
+    Change Signature's among them.
 D4. IDE: the Editor, Duplicates and Claude pages are CForms, and File Templates' three rows and its top bar (a
     row of two pairs, Scheme and Author).  The four CreateLabel functions go, and the pages' own gap columns and
     gap defines: their labels are 12 pixels from their editors as a dialog's are, where they were 8 (decided,
