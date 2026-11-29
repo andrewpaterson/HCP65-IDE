@@ -211,12 +211,12 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	Ptr<CGridContainer>		pBody;
 	Ptr<CGridContainer>		pLeft;
 	Ptr<CGridContainer>		pButtons;
-	Ptr<CGridContainer>		pForm;
+	Ptr<CForm>				pForm;
+	Ptr<CGridContainer>		pRight;
 	Ptr<CGridContainer>		pLoad;
 	Ptr<CLabel>				pAt;
 	Ptr<CFillContainer>		pGap;
 	SInsets					sInsets;
-	int32					iRow;
 	size					i;
 
 	pWindow = mpDialog->GetWindow();
@@ -289,69 +289,31 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	mpError = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");
 	mpError->SetAlignment(CSH_Left, CSV_Center);
 
-	pForm = OMalloc<CGridContainer>(pWindow);
-	pForm->SetAlignment(CSH_Stretch, CSV_Top);
-	iRow = 0;
-	AddFormRow(pForm, &iRow, "Name", mpName);
-	AddFormRow(pForm, &iRow, "Build configuration", mpBuildConfiguration);
-	AddFormRow(pForm, &iRow, "Tool", mpTool);
-	AddFormRow(pForm, &iRow, "Working directory", mpDirectory);
-	AddFormRow(pForm, &iRow, "Arguments", mpArguments);
-	AddFormRow(pForm, &iRow, "Load first", pLoad);
-	AddFormRow(pForm, &iRow, "Card", mpCard);
-	AddFormRow(pForm, &iRow, "", mpCardPrograms);
-	AddFormRow(pForm, &iRow, "Stored in", mpStored);
-	AddFormRow(pForm, &iRow, NULL, mpError);
+	pForm = OMalloc<CForm>(pWindow, psLook);
+	pForm->AddRow("Name", mpName);
+	pForm->AddRow("Build configuration", mpBuildConfiguration);
+	pForm->AddRow("Tool", mpTool);
+	pForm->AddRow("Working directory", mpDirectory);
+	pForm->AddRow("Arguments", mpArguments);
+	pForm->AddRow("Load first", pLoad);
+	pForm->AddRow("Card", mpCard);
+	pForm->AddRow("", mpCardPrograms);
+	pForm->AddRow("Stored in", mpStored);
+	pForm->AddRow(NULL, mpError);
 
 	//What is left over goes under the rows, which keeps them at the top.
+	pRight = OMalloc<CGridContainer>(pWindow);
+	pRight->AddComponent(pForm, 0, 0, 1, 1, 1, 0);
 	pGap = OMalloc<CFillContainer>(pWindow);
-	pForm->AddComponent(pGap, 0, iRow, 2, 1, 1, 1);
+	pRight->AddComponent(pGap, 0, 1, 1, 1, 1, 1);
 
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(pLeft, 0, 0, 1, 1, 0, 1);
 	pGap = OMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(IDE_RUN_DIALOG_GAP, 1);
 	pBody->AddComponent(pGap, 1, 0);
-	pBody->AddComponent(pForm, 2, 0, 1, 1, 1, 1);
+	pBody->AddComponent(pRight, 2, 0, 1, 1, 1, 1);
 	return pBody;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A label and its editor, as CDialog's own rows are.  Without a label the
-// editor is across both columns.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDERunConfigurationsDialog::AddFormRow(Ptr<CGridContainer> pForm, int32* piRow, const char* szLabel, Ptr<CComponent> pEditor)
-{
-	Ptr<CWindow>		pWindow;
-	SDialogLook*		psLook;
-	Ptr<CLabel>			pLabel;
-	Ptr<CFillContainer>	pGap;
-
-	pWindow = mpDialog->GetWindow();
-	psLook = mpDialog->GetLook();
-	if (*piRow > 0)
-	{
-		pGap = OMalloc<CFillContainer>(pWindow);
-		pGap->SetDesiredSize(1, psLook->pcTheme->GetMetric(TM_DialogRowGap));
-		pForm->AddComponent(pGap, 0, *piRow);
-		(*piRow)++;
-	}
-	if (szLabel)
-	{
-		pLabel = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), szLabel);
-		pLabel->SetDesiredSize(pLabel->GetRequiredSize().x + psLook->pcTheme->GetMetric(TM_DialogLabelGap), -1);
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
-		pForm->AddComponent(pLabel, 0, *piRow);
-		pForm->AddComponent(pEditor, 1, *piRow, 1, 1, 1, 0);
-	}
-	else
-	{
-		pForm->AddComponent(pEditor, 0, *piRow, 2, 1, 1, 0);
-	}
-	(*piRow)++;
 }
 
 

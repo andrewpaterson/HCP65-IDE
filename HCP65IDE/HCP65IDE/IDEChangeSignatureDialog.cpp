@@ -227,44 +227,6 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateButtonGap(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A label and its editor, as CDialog's own rows are.  Without a label the
-// editor is across both columns.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEChangeSignatureDialog::AddFormRow(Ptr<CGridContainer> pForm, int32* piRow, const char* szLabel, Ptr<CComponent> pEditor)
-{
-	Ptr<CWindow>		pWindow;
-	SDialogLook*		psLook;
-	Ptr<CLabel>			pLabel;
-	Ptr<CFillContainer>	pGap;
-
-	pWindow = mpDialog->GetWindow();
-	psLook = mpDialog->GetLook();
-	if (*piRow > 0)
-	{
-		pGap = OMalloc<CFillContainer>(pWindow);
-		pGap->SetDesiredSize(1, psLook->pcTheme->GetMetric(TM_DialogRowGap));
-		pForm->AddComponent(pGap, 0, *piRow);
-		(*piRow)++;
-	}
-	if (szLabel)
-	{
-		pLabel = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), szLabel);
-		pLabel->SetDesiredSize(pLabel->GetRequiredSize().x + psLook->pcTheme->GetMetric(TM_DialogLabelGap), -1);
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
-		pForm->AddComponent(pLabel, 0, *piRow);
-		pForm->AddComponent(pEditor, 1, *piRow, 1, 1, 1, 0);
-	}
-	else
-	{
-		pForm->AddComponent(pEditor, 0, *piRow, 2, 1, 1, 0);
-	}
-	(*piRow)++;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The function's name and what it returns across the top; the
 // parameters' table with its buttons under it; the signature as it would
 // be, and what is wrong with it, across the bottom.
@@ -275,23 +237,20 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 	Ptr<CWindow>			pWindow;
 	SDialogLook*			psLook;
 	Ptr<CGridContainer>		pBody;
-	Ptr<CGridContainer>		pTop;
+	Ptr<CForm>				pTop;
 	Ptr<CGridContainer>		pMiddle;
 	Ptr<CGridContainer>		pButtons;
-	Ptr<CGridContainer>		pBottom;
+	Ptr<CForm>				pBottom;
 	Ptr<CFillContainer>		pGap;
-	int32					iRow;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
 
 	mpFunction = CreateField();
 	mpReturn = CreateField();
-	pTop = OMalloc<CGridContainer>(pWindow);
-	pTop->SetAlignment(CSH_Stretch, CSV_Top);
-	iRow = 0;
-	AddFormRow(pTop, &iRow, "Name", mpFunction);
-	AddFormRow(pTop, &iRow, "Return type", mpReturn);
+	pTop = OMalloc<CForm>(pWindow, psLook);
+	pTop->AddRow("Name", mpFunction);
+	pTop->AddRow("Return type", mpReturn);
 
 	//The parameters: a row each, edited where they are.
 	mpTable = OMalloc<CTable>(pWindow, psLook->pcTheme);
@@ -328,11 +287,9 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 	mpPreview->SetAlignment(CSH_Left, CSV_Center);
 	mpError = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");
 	mpError->SetAlignment(CSH_Left, CSV_Center);
-	pBottom = OMalloc<CGridContainer>(pWindow);
-	pBottom->SetAlignment(CSH_Stretch, CSV_Top);
-	iRow = 0;
-	AddFormRow(pBottom, &iRow, NULL, mpPreview);
-	AddFormRow(pBottom, &iRow, NULL, mpError);
+	pBottom = OMalloc<CForm>(pWindow, psLook);
+	pBottom->AddRow(NULL, mpPreview);
+	pBottom->AddRow(NULL, mpError);
 
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(pTop, 0, 0, 1, 1, 1, 0);

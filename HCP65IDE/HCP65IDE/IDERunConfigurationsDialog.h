@@ -96,7 +96,6 @@ public:
 
 protected:
 	Ptr<CComponent>		CreateBody(void);
-	void				AddFormRow(Ptr<CGridContainer> pForm, int32* piRow, const char* szLabel, Ptr<CComponent> pEditor);
 	Ptr<CTextField>		CreateField(void);
 	void				ShowList(void);
 	void				ShowSelected(void);
