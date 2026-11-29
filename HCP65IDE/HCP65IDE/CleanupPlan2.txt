@@ -441,7 +441,7 @@ D11. HCP65 emulator: the controllers' list is a CForm of two rows.
      and after.  What moved: Board Configuration's breakouts are 12 from their combo box, the combo boxes 12
      narrower (3f); SNES Mapping's pairs 12 closer, the fields wider (3f), and, not decided, the 4 pixel gap its grid
      had after its last row of fields is gone, so the controller's picture and the buttons are 4 higher and the
-     dialog 4 shorter; the controllers' list the same pixels (its gap was painted in the panel's colour, the form's
+     dialog 4 shorter (the user, told: "doesn't matter"); the controllers' list the same pixels (its gap was painted in the panel's colour, the form's
      is empty over that panel).  The 3D picture turns and the shell's cursor blinks, so those differ between any two
      pictures.  The emulator builds; the 13 W65C816 debugger checks pass on it.
      At the end (2026-11-29): the IDE's solution (HCP65IDE.sln) and CommonLibraries' TestWindowLib.sln build with
@@ -449,7 +449,7 @@ D11. HCP65 emulator: the controllers' list is a CForm of two rows.
      changed (WindowLib's components.md and input.md, CommonLibraries 00b7d8cce; the IDE's architecture.md and
      checks.md, 1da3e3c).  Their references to code weren't resolved: the five solutions' index, run capped but on 8
      threads beside another session's work, squeezed the machine and was stopped, and the user said leave it ("Not
-     now").  architecture.md named CIDERename::QueueRename, which had gone before this plan; its sentence is rewritten.
+     now", and later "We'll get to it when there is more memory").  architecture.md named CIDERename::QueueRename, which had gone before this plan; its sentence is rewritten.
 
 Checked by: TestWindowLib for D1 and D2; D9 to D11 as they say.  For D3 to D6 the whole of IDEChecks.py against a
 baseline; the checks
