@@ -56,6 +56,10 @@ void CIDEScript::Init(CIDEContent* pcContent)
 	mpDialog = NULL;
 	mpOuterDialog = NULL;
 	miDialogTicks = 0;
+	mbDialogKeyed = false;
+	mbDialogWaited = false;
+	mbOuterKeyed = false;
+	mbOuterWaited = false;
 	mpcKeyboard = NULL;
 	mpcKeyboardInput = NULL;
 	muiSpans = 0;
@@ -77,6 +81,10 @@ void CIDEScript::Class(void)
 	M_Pointer(mpDialog);
 	M_Pointer(mpOuterDialog);
 	U_Int32(miDialogTicks);
+	U_Bool(mbDialogKeyed);
+	U_Bool(mbDialogWaited);
+	U_Bool(mbOuterKeyed);
+	U_Bool(mbOuterWaited);
 	U_Pointer(mpcKeyboard);
 	U_Pointer(mpcKeyboardInput);
 	U_Size(muiSpans);
@@ -4907,9 +4915,13 @@ void CIDEScript::WatchDialog(Ptr<CDialog> pDialog)
 	{
 		//A dialog opened from the watched one (a chooser its button opens): that one is watched again afterwards.
 		mpOuterDialog = mpDialog;
+		mbOuterKeyed = mbDialogKeyed;
+		mbOuterWaited = mbDialogWaited;
 	}
 	mpDialog = pDialog;
 	miDialogTicks = 0;
+	mbDialogKeyed = false;
+	mbDialogWaited = false;
 	mpDialog->SetTicker(this, &CIDEScript::DialogTick);
 }
 
@@ -4928,7 +4940,11 @@ void CIDEScript::StopWatchingDialog(void)
 	{
 		mpDialog->ClearTicker();
 		mpDialog = mpOuterDialog;
+		mbDialogKeyed = mbOuterKeyed;
+		mbDialogWaited = mbOuterWaited;
 		mpOuterDialog = NULL;
+		mbOuterKeyed = false;
+		mbOuterWaited = false;
 	}
 }
 
@@ -4990,7 +5006,26 @@ void CIDEScript::DialogTick(void)
 		sDrawn.Call(this);
 		return;
 	}
-	PressDialogKeys(pWindow);
+	if (!mbDialogKeyed)
+	{
+		PressDialogKeys(pWindow);
+		mbDialogKeyed = true;
+	}
+	if ((pWindow->NumPosted() > 0) && (miDialogTicks < 20000))
+	{
+		//What its keys did is done at the window's next tick (a button that opens a chooser posts it): answered after.
+		mbDialogWaited = true;
+		pWindow->RequestTick(5);
+		return;
+	}
+	if (mbDialogWaited)
+	{
+		//Where its keys left it, now that what they posted has run (a field the chooser filled).
+		PrintDialogFocus(pWindow);
+		fflush(stdout);
+		mbDialogWaited = false;
+	}
+	mbDialogKeyed = false;
 	szAnswer = getenv("HCP65_IDE_DIALOG_ANSWER");
 	if (szAnswer == NULL)
 	{
@@ -5054,11 +5089,7 @@ void CIDEScript::PressDialogKeys(Ptr<CWindow> pWindow)
 {
 	CArrayChars			aszKeys;
 	CArrayChars			aszDialogs;
-	Ptr<CComponent>		pFocussed;
 	Ptr<CGoToDialog>	pGoTo;
-	CCompletionField*	pcCompleting;
-	CTreeContainer*		pcTree;
-	CChars				szNode;
 	size				i;
 	size				j;
 	bool				bTaken;
@@ -5127,33 +5158,51 @@ void CIDEScript::PressDialogKeys(Ptr<CWindow> pWindow)
 			pWindow->InputCommand(aszKeys.Get(i)->Equals("backtab") ? CIC_BackTab : CIC_Tab, true);
 		}
 		PrintPasteHistoryDialog(pWindow);
-		pFocussed = pWindow->GetFocus()->GetFocussedComponent();
-		printf("Focus: %s\n", pFocussed.IsNotNull() ? pFocussed.ClassName() : "(none)");
-		if (pFocussed.IsNotNull() && (strcmp(pFocussed.ClassName(), "CCompletionField") == 0))
-		{
-			pcCompleting = (CCompletionField*)&pFocussed;
-			printf("Field [%s]", pcCompleting->GetText());
-			if (pcCompleting->IsCompleting())
-			{
-				printf(" completes:");
-				for (j = 0; j < pcCompleting->NumCompletions(); j++)
-				{
-					printf("%s%s%s", (j == 0) ? " " : ", ", ((int32)j == pcCompleting->GetMenu()->GetSelected()) ? "*" : "", pcCompleting->GetCompletion(j));
-				}
-			}
-			printf("\n");
-		}
-		else if (pFocussed.IsNotNull() && (strcmp(pFocussed.ClassName(), "CTreeContainer") == 0))
-		{
-			//A tree's selected node.
-			pcTree = (CTreeContainer*)&pFocussed;
-			szNode.Init();
-			printf("Tree [%s]\n", (pcTree->GetSelectedNode() != TREE_NO_NODE) ? pcTree->GetNodeText(pcTree->GetSelectedNode(), &szNode) : "");
-			szNode.Kill();
-		}
+		PrintDialogFocus(pWindow);
 	}
 	fflush(stdout);
 	aszKeys.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What has the focus in the dialog, and a completion field's text and
+// completions or a tree's selected node, as after each of its keys.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::PrintDialogFocus(Ptr<CWindow> pWindow)
+{
+	Ptr<CComponent>		pFocussed;
+	CCompletionField*	pcCompleting;
+	CTreeContainer*		pcTree;
+	CChars				szNode;
+	size				j;
+
+	pFocussed = pWindow->GetFocus()->GetFocussedComponent();
+	printf("Focus: %s\n", pFocussed.IsNotNull() ? pFocussed.ClassName() : "(none)");
+	if (pFocussed.IsNotNull() && (strcmp(pFocussed.ClassName(), "CCompletionField") == 0))
+	{
+		pcCompleting = (CCompletionField*)&pFocussed;
+		printf("Field [%s]", pcCompleting->GetText());
+		if (pcCompleting->IsCompleting())
+		{
+			printf(" completes:");
+			for (j = 0; j < pcCompleting->NumCompletions(); j++)
+			{
+				printf("%s%s%s", (j == 0) ? " " : ", ", ((int32)j == pcCompleting->GetMenu()->GetSelected()) ? "*" : "", pcCompleting->GetCompletion(j));
+			}
+		}
+		printf("\n");
+	}
+	else if (pFocussed.IsNotNull() && (strcmp(pFocussed.ClassName(), "CTreeContainer") == 0))
+	{
+		//A tree's selected node.
+		pcTree = (CTreeContainer*)&pFocussed;
+		szNode.Init();
+		printf("Tree [%s]\n", (pcTree->GetSelectedNode() != TREE_NO_NODE) ? pcTree->GetNodeText(pcTree->GetSelectedNode(), &szNode) : "");
+		szNode.Kill();
+	}
 }
 
 

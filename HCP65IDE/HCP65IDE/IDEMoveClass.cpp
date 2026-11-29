@@ -2756,6 +2756,19 @@ void CIDEMoveClass::HeaderTyped(CTextField* pcField)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The button beside Move to File's field was clicked: the chooser is
+// shown at the dialog's next tick, not from the click (CWindow::
+// ShowModal).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::ChooseHeaderClicked(void)
+{
+	mpDialog->GetWindow()->Post(this, &CIDEMoveClass::ChooseHeader);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The button beside Move to File's field: the chooser of the solutions'
 // files, on the header the field names (or the file in the editor), and
 // the header chosen in it goes in the field.
@@ -2846,13 +2859,14 @@ bool CIDEMoveClass::ShowFunctionMove(SIDEFunctionMove* psMove)
 	pRow = NULL;
 	mpNameField = mpHeaderField;
 	mpHeaderField->GetChangeEvent()->Add(this, &CIDEMoveClass::HeaderTyped);
-	mpChooseButton->GetClickEvent()->Add(this, &CIDEMoveClass::ChooseHeader);
+	mpChooseButton->GetClickEvent()->Add(this, &CIDEMoveClass::ChooseHeaderClicked);
 
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEMoveClass::ApproveFunctionMove);
 	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(560);
+	mpDialog->GetWindow()->CancelPosted(this);
 	szName.Init(bResult ? mpNameField->GetText() : "");
 	mpDialog->ClearApprover();
 	mpcContent->GetScript()->StopWatchingDialog();

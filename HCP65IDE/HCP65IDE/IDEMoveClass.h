@@ -173,6 +173,7 @@ protected:
 	void				AppendMovedBlock(const char* szText, const char* szFileName, SCPPSyntaxRange* psRange, SIDERenameTarget* psTarget, const char* szOldName, const char* szNewName, CChars* pszDest);
 	bool				ApproveFunctionMove(void);
 	void	HeaderTyped(CTextField* pcField);
+	void	ChooseHeaderClicked(void);
 	void	ChooseHeader(void);
 	void	AppendHeaderText(const char* szPath, CChars* pszDest);
 	bool				ShowFunctionMove(SIDEFunctionMove* psMove);

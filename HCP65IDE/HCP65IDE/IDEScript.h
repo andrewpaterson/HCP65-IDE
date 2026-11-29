@@ -62,6 +62,10 @@ protected:
 	Ptr<CDialog>	mpDialog;  //The dialog being watched.
 	Ptr<CDialog>	mpOuterDialog;  //The one that opened it, watched again once it closes; NULL if none did.
 	int32			miDialogTicks;
+	bool			mbDialogKeyed;  //The watched dialog has been given its keys and waits for what they posted (DialogTick).
+	bool			mbDialogWaited;  //It waited a tick or more for them: its focus is printed again once they've run.
+	bool			mbOuterKeyed;  //mbDialogKeyed of mpOuterDialog, while the dialog it opened is watched.
+	bool			mbOuterWaited;  //mbDialogWaited of mpOuterDialog.
 	CProgramDeviceDetail*	mpcKeyboard;  //Not held: the keyboard whose keys the steps press:, release: and tap: press, NULL for none.
 	CComponentInput*		mpcKeyboardInput;  //Not held: what hears it.
 	size			muiAnswered;  //Dialogs answered (DialogTick), for the debug script's answered:<n>.
@@ -121,6 +125,7 @@ public:
 	void	PressKey(const char* szKey, bool bDown);
 	void	PrintPasteHistoryDialog(Ptr<CWindow> pWindow);
 	void	PressDialogKeys(Ptr<CWindow> pWindow);
+	void	PrintDialogFocus(Ptr<CWindow> pWindow);
 	template<class M, class O>
 	void	SetDialogDrawnCall(O* pcObject, void(M::*fFunction)(void));
 	size	NumAnsweredDialogs(void) const;
