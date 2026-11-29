@@ -63,6 +63,20 @@ P0. WL: a dialog shown from input says so (question 1b).  CWindow::ShowModal's c
     a fault that is there today.  They are listed and put to the user, not mended unasked; those that are
     commands with no Queue function are mended by P2's AddPosted.  The run finds what the checks do, no more: a
     dialog no check shows from input stays unfound until a person does it.
+    Built 2026-11-29, CommonLibraries f218ac318 and HCP65-IDE c95e047.  The window counts itself in miInputDepth in
+    the five functions; ShowModal logs "The dialog [<title>] was shown from input to [<owner>]: show it from a tick
+    (CWindow::Post)" if its owner, a window the owner floats over, or a tool window of either is handling input
+    (CWindow::IsInputBelow), and shows the dialog all the same; every check forbids "was shown from input to [".
+    RepeatInput (a held key given again) isn't marked, as the plan names five.  TestDialog.cpp's
+    TestDialogShownFromInput: 30 assertions, and with InputCommand's mark taken out it fails at the click.
+    TestWindowLib 24146 passed, 0 failed (24116 before).  IDEChecks.py: the baseline was 586 checks, all passing
+    but build-options-built once (its build's image not written yet when it stopped waiting; it passed twice
+    alone), and the native explorer; after P0, 585 and the native explorer pass, and one fails on the new line:
+      move-function-completion: "Choose the Header" shown from input to "Move ReadGauge to File".  The button
+      beside Move to File's header field calls CIDEMoveClass::ChooseHeader from its click event, and that shows the
+      solution file chooser.  Not a command, so not P2's; not mended (put to the user).
+    LogiCim builds and its checks pass; the HCP65 emulator (both programs), the tester, WindowInputTester and
+    HCP65 Sculpt build; the IDE's 13 W65C816 debugger checks pass on the emulator built with P0.
 
 P1. WL: a command can be added as a posted one (question 1).
       - CCommandSet::SetPostWindow(Ptr<CWindow>): the window the set's posted commands post to.  A program says
