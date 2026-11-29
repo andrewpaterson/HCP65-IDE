@@ -345,14 +345,11 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	pLeft->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
 	mpName = CreateField();
-	mpToolchain = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");
-	mpToolchain->SetAlignment(CSH_Left, CSV_Center);
+	mpToolchain = mpDialog->GetForm()->CreateLabel("", false);
 	mpProject = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
 	mpProject->SetAlignment(CSH_Stretch, CSV_Center);
-	mpNote = OMalloc<CLabel>(pWindow, psLook->pcDimFont, "");
-	mpNote->SetAlignment(CSH_Left, CSV_Center);
-	mpError = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");
-	mpError->SetAlignment(CSH_Left, CSV_Center);
+	mpNote = mpDialog->GetForm()->CreateLabel("", true);
+	mpError = mpDialog->GetForm()->CreateLabel("", false);
 
 	pHead = OMalloc<CForm>(pWindow, psLook);
 	pHead->AddRow("Name", mpName);
@@ -372,13 +369,11 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 			//A page is a column: a heading, the program's options, a heading, the project's own.  The options are in
 			//grids of their own, a section's under the heading that folds it.
 			iRow = 0;
-			pLabel = OMalloc<CLabel>(pWindow, psLook->pcDimFont, "");
-			pLabel->SetAlignment(CSH_Left, CSV_Center);
+			pLabel = mpDialog->GetForm()->CreateLabel("", true);
 			maPrograms.Add(pLabel);
 			AddPageRow(pForm, &iRow, pLabel, 0);
 			AddOptionRows(pForm, &iRow, true, (EBuildOptionKind)iKind);
-			pLabel = OMalloc<CLabel>(pWindow, psLook->pcDimFont, "");
-			pLabel->SetAlignment(CSH_Left, CSV_Center);
+			pLabel = mpDialog->GetForm()->CreateLabel("", true);
 			maOwns.Add(pLabel);
 			AddPageRow(pForm, &iRow, pLabel, IDE_BUILD_DIALOG_GAP);
 			AddOptionRows(pForm, &iRow, false, (EBuildOptionKind)iKind);
@@ -564,8 +559,7 @@ void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CForm> pForm, size uiOption
 	}
 	if (psOption->bAdds)
 	{
-		pTotal = OMalloc<CLabel>(pWindow, psLook->pcDimFont, "");
-		pTotal->SetAlignment(CSH_Left, CSV_Center);
+		pTotal = mpDialog->GetForm()->CreateLabel("", true);
 		maiTotals.SetValue(uiOption, (int)maTotals.NumElements());
 		maTotals.Add(pTotal);
 		pForm->AddRow(NULL, pTotal);

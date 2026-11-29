@@ -268,8 +268,7 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	mpLoadAddress = OMalloc<CTextField>(pWindow, psLook->pcTheme, "");
 	mpLoadAddress->SetColumns(8);
 	mpLoadAddress->SetAlignment(CSH_Left, CSV_Center);
-	pAt = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), " At ");
-	pAt->SetAlignment(CSH_Left, CSV_Center);
+	pAt = mpDialog->GetForm()->CreateLabel(" At ", false);
 	pLoad = OMalloc<CGridContainer>(pWindow);
 	pLoad->SetAlignment(CSH_Stretch, CSV_Center);
 	pLoad->AddComponent(mpLoadFile, 0, 0, 1, 1, 1, 0);
@@ -286,8 +285,7 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	mpStored->SetAlignment(CSH_Stretch, CSV_Center);
 	mpStored->AddItem(IDE_RUN_DIALOG_PRIVATE);
 
-	mpError = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");
-	mpError->SetAlignment(CSH_Left, CSV_Center);
+	mpError = mpDialog->GetForm()->CreateLabel("", false);
 
 	pForm = OMalloc<CForm>(pWindow, psLook);
 	pForm->AddRow("Name", mpName);
@@ -532,18 +530,15 @@ void CIDERunConfigurationsDialog::ShowCard(void)
 		szLine.Set("Image: ");
 		szLine.Append(cCard.GetImageText());
 	}
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szLine.Text());
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
+	pLabel = mpDialog->GetForm()->CreateLabel(szLine.Text(), false);
 	mpCardPrograms->AddComponent(pLabel, 0, iRow++, 2, 1, 1, 0);
 	for (i = 0; i < cCard.NumPrograms(); i++)
 	{
 		szLine.Set(cCard.GetProgramPath(i));
 		szLine.Append("   ");
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szLine.Text());
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
+		pLabel = mpDialog->GetForm()->CreateLabel(szLine.Text(), false);
 		mpCardPrograms->AddComponent(pLabel, 0, iRow);
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), cCard.GetProgramFileText(i));
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
+		pLabel = mpDialog->GetForm()->CreateLabel(cCard.GetProgramFileText(i), false);
 		mpCardPrograms->AddComponent(pLabel, 1, iRow++, 1, 1, 1, 0);
 	}
 	szLine.Kill();

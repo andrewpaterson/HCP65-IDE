@@ -1283,7 +1283,6 @@ bool CIDEFileRename::ShowRenameFile(const char* szFileName)
 	size					i;
 	bool					bResult;
 	bool					bRelated;
-	Ptr<CLabel>				pRelated;
 
 	if (!IsRenamable(szFileName))
 	{
@@ -1321,17 +1320,13 @@ bool CIDEFileRename::ShowRenameFile(const char* szFileName)
 			szRelatedName.Kill();
 		}
 		mpRelatedBox = mpDialog->AddCheckBox("Rename related files", mbRelated);
-		pRelated = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), szRelated.Text());
-		pRelated->SetAlignment(CSH_Left, CSV_Center);
-		mpDialog->AddEditor("", pRelated);
-		pRelated = NULL;
+		mpDialog->GetForm()->AddText(szRelated.Text(), true);
 		szRelated.Kill();
 	}
 	aszRelated.Kill();
 	mpCommentsBox = mpDialog->AddCheckBox("Search in comments and strings", mbComments);
 	mpTextBox = mpDialog->AddCheckBox("Search for text occurrences", mbText);
-	mpError = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpDialog->AddEditor("", mpError);
+	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEFileRename::ApproveRenameFile);
 	szPrompt.Kill();

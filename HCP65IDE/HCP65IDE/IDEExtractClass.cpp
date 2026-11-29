@@ -1106,8 +1106,7 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 	pMembers->SetVisibleRows((sMove.apsMembers.NumElements() < 12) ? (int32)sMove.apsMembers.NumElements() : 12);
 	pMembers->SetAlignment(CSH_Stretch, CSV_Top);
 	mpDialog->AddEditor(NULL, pMembers);
-	mpError = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpDialog->AddEditor("", mpError);
+	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEExtractClass::ApproveName);
 	mpcContent->GetScript()->WatchDialog(mpDialog);

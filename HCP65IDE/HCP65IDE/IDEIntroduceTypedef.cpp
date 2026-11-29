@@ -969,8 +969,7 @@ bool CIDEIntroduceTypedef::ShowIntroduce(void)
 	mpsShown = &sTypedef;
 	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Introduce Typedef");
 	mpNameField = mpDialog->AddTextField("Name:", "");
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), sTypedef.szType.Text());
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
+	pLabel = mpDialog->GetForm()->CreateLabel(sTypedef.szType.Text(), true);
 	mpDialog->AddEditor("Type:", pLabel);
 	pLabel = NULL;
 	mpAllBox = NULL;
@@ -988,8 +987,7 @@ bool CIDEIntroduceTypedef::ShowIntroduce(void)
 		//Never ticked until it is asked for: it changes files that aren't in the editor.
 		mpIncludersBox = mpDialog->AddCheckBox("And in the files that #include this one (they are listed first)", false);
 	}
-	mpError = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpDialog->AddEditor("", mpError);
+	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEIntroduceTypedef::ApproveName);
 	mpcContent->GetScript()->WatchDialog(mpDialog);

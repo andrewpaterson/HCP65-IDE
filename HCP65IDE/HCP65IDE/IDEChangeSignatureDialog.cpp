@@ -283,10 +283,8 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 	pMiddle->AddComponent(pGap, 0, 1);
 	pMiddle->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
-	mpPreview = OMalloc<CLabel>(pWindow, psLook->pcDimFont, "");
-	mpPreview->SetAlignment(CSH_Left, CSV_Center);
-	mpError = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");
-	mpError->SetAlignment(CSH_Left, CSV_Center);
+	mpPreview = mpDialog->GetForm()->CreateLabel("", true);
+	mpError = mpDialog->GetForm()->CreateLabel("", false);
 	pBottom = OMalloc<CForm>(pWindow, psLook);
 	pBottom->AddRow(NULL, mpPreview);
 	pBottom->AddRow(NULL, mpError);

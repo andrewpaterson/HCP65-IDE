@@ -2329,8 +2329,7 @@ bool CIDEIntroduceVariable::ShowIntroduce(int iKind)
 	szText.Init(msShown.szType);
 	szText.Append("  =  ");
 	szText.Append(msShown.szExpression);
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), szText.Text());
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
+	pLabel = mpDialog->GetForm()->CreateLabel(szText.Text(), true);
 	mpDialog->AddEditor("Type:", pLabel);
 	pLabel = NULL;
 	szText.Kill();
@@ -2365,8 +2364,7 @@ bool CIDEIntroduceVariable::ShowIntroduce(int iKind)
 		//The expression names parameters: one it is all the uses of can go.
 		mpRemoveBox = mpDialog->AddCheckBox("Remove the parameters only it uses", mbRemoveParameters);
 	}
-	mpError = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpDialog->AddEditor("", mpError);
+	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEIntroduceVariable::ApproveName);
 

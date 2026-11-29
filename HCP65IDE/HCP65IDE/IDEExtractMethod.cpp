@@ -1493,7 +1493,6 @@ void CIDEExtractMethod::AppendDuplicateCall(SIDEExtraction* psExtraction, SIDEEx
 bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplicates)
 {
 	Ptr<CTable>				pTable;
-	Ptr<CLabel>				pLabel;
 	SIDEExtractDuplicate*	psDuplicate;
 	CChars					szText;
 	size					i;
@@ -1503,10 +1502,7 @@ bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplica
 	szText.Init();
 	szText.Append((uint32)papsDuplicates->NumElements())->Append((papsDuplicates->NumElements() == 1) ? " other place in the file is written the same.  Make it a call too?" :
 																								  " other places in the file are written the same.  Make them calls too?");
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetTheme()->GetFont(), szText.Text());
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
-	mpDialog->AddEditor("", pLabel);
-	pLabel = NULL;
+	mpDialog->GetForm()->AddText(szText.Text(), false);
 	szText.Kill();
 	pTable = OMalloc<CTable>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
 	pTable->AddColumn("Replace", TCK_Tick, 0);
@@ -1979,7 +1975,6 @@ bool CIDEExtractMethod::ShowExtract(void)
 {
 	SIDEExtraction				sExtraction;
 	CArrayIDEExtractDuplicates	apsDuplicates;
-	Ptr<CLabel>					pLabel;
 	CChars						szText;
 	bool						bResult;
 
@@ -2006,8 +2001,7 @@ bool CIDEExtractMethod::ShowExtract(void)
 	mpNameField = mpDialog->AddTextField("Name:", "");
 	szText.Init();
 	AppendSignature(&sExtraction, "...", true, &szText);
-	mpSignature = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), szText.Text());
-	mpSignature->SetAlignment(CSH_Left, CSV_Center);
+	mpSignature = mpDialog->GetForm()->CreateLabel(szText.Text(), true);
 	mpDialog->AddEditor("Signature:", mpSignature);
 	szText.Kill();
 
@@ -2028,14 +2022,10 @@ bool CIDEExtractMethod::ShowExtract(void)
 	else if (!sExtraction.szClassKey.Empty())
 	{
 		//A check box can't be shown that can't be ticked: it says why there is none.
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "It can't be static: it uses its object.");
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
-		mpDialog->AddEditor("", pLabel);
-		pLabel = NULL;
+		mpDialog->GetForm()->AddText("It can't be static: it uses its object.", true);
 	}
 	TickChanged(NULL);
-	mpError = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpDialog->AddEditor("", mpError);
+	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEExtractMethod::ApproveName);
 	mpcContent->GetScript()->WatchDialog(mpDialog);

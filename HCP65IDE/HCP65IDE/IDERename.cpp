@@ -433,7 +433,6 @@ bool CIDERename::ShowRename(void)
 	CFileUtil			cFileUtil;
 	CChars				szFiles;
 	CChars				szFileName;
-	Ptr<CLabel>			pFiles;
 	size				i;
 
 	sTarget.Init();
@@ -480,10 +479,7 @@ bool CIDERename::ShowRename(void)
 		//A template's body names it and other classes' members by one name: they can only be renamed together.
 		szFiles.Init();
 		AppendRenamedWith(&sTarget, &szFiles);
-		pFiles = OMalloc<CLabel>(mpRenameDialog->GetWindow(), mpcContent->GetDimFont(), szFiles.Text());
-		pFiles->SetAlignment(CSH_Left, CSV_Center);
-		mpRenameDialog->AddEditor("", pFiles);
-		pFiles = NULL;
+		mpRenameDialog->GetForm()->AddText(szFiles.Text(), true);
 		szFiles.Kill();
 	}
 	mpCommentsBox = mpRenameDialog->AddCheckBox("Search in comments and strings", mabComments[sTarget.bType]);
@@ -504,14 +500,10 @@ bool CIDERename::ShowRename(void)
 			szFileName.Kill();
 		}
 		mpFilesBox = mpRenameDialog->AddCheckBox("Rename files", mbFiles);
-		pFiles = OMalloc<CLabel>(mpRenameDialog->GetWindow(), mpcContent->GetDimFont(), szFiles.Text());
-		pFiles->SetAlignment(CSH_Left, CSV_Center);
-		mpRenameDialog->AddEditor("", pFiles);
-		pFiles = NULL;
+		mpRenameDialog->GetForm()->AddText(szFiles.Text(), true);
 		szFiles.Kill();
 	}
-	mpRenameError = OMalloc<CLabel>(mpRenameDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpRenameDialog->AddEditor("", mpRenameError);
+	mpRenameError = mpRenameDialog->GetForm()->AddText("", true);
 	mpRenameDialog->SetOKCaption("Refactor");
 	mpRenameDialog->SetApprover(this, &CIDERename::ApproveRename);
 	szPrompt.Kill();

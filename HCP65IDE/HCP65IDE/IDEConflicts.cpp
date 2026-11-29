@@ -67,7 +67,6 @@ void CIDEConflicts::Free(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEConflicts::ShowConflicts(CArrayChars* paszConflicts)
 {
-	Ptr<CLabel>	pLabel;
 	CChars		szMore;
 	size		i;
 	bool		bContinue;
@@ -75,21 +74,16 @@ bool CIDEConflicts::ShowConflicts(CArrayChars* paszConflicts)
 	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Problems Detected");
 	for (i = 0; (i < paszConflicts->NumElements()) && (i < IDE_SIGNATURE_CONFLICTS_SHOWN); i++)
 	{
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetTheme()->GetFont(), paszConflicts->GetText(i));
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
-		mpDialog->AddEditor("", pLabel);
+		mpDialog->GetForm()->AddText(paszConflicts->GetText(i), false);
 	}
 	if (paszConflicts->NumElements() > IDE_SIGNATURE_CONFLICTS_SHOWN)
 	{
 		szMore.Init("... and ");
 		szMore.Append((uint32)(paszConflicts->NumElements() - IDE_SIGNATURE_CONFLICTS_SHOWN));
 		szMore.Append(" more.");
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), szMore.Text());
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
-		mpDialog->AddEditor("", pLabel);
+		mpDialog->GetForm()->AddText(szMore.Text(), true);
 		szMore.Kill();
 	}
-	pLabel = NULL;
 	mpDialog->SetOKCaption("Continue");
 	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bContinue = mpDialog->Show(760);

@@ -2848,8 +2848,7 @@ bool CIDEMoveClass::ShowFunctionMove(SIDEFunctionMove* psMove)
 	mpHeaderField->GetChangeEvent()->Add(this, &CIDEMoveClass::HeaderTyped);
 	mpChooseButton->GetClickEvent()->Add(this, &CIDEMoveClass::ChooseHeader);
 
-	mpError = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpDialog->AddEditor("", mpError);
+	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEMoveClass::ApproveFunctionMove);
 	mpcContent->GetScript()->WatchDialog(mpDialog);
@@ -3137,8 +3136,7 @@ bool CIDEMoveClass::ShowCopy(void)
 	szName.Init();
 	GetIDESymbolName(sMove.szKey.Text(), &szName);
 	mpNameField = mpDialog->AddTextField("New name:", szName.Text());
-	mpError = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpDialog->AddEditor("", mpError);
+	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEMoveClass::ApproveCopy);
 	mpcContent->GetScript()->WatchDialog(mpDialog);
@@ -3213,8 +3211,7 @@ bool CIDEMoveClass::ShowMove(void)
 	szMessage.Kill();
 	mpsMove = &sMove;
 	mpNameField = mpDialog->AddTextField(sMove.szSource.Empty() ? "Header (.h):" : "Files (.h and .cpp):", sMove.szStem.Text());
-	mpError = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpDialog->AddEditor("", mpError);
+	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEMoveClass::ApproveMove);
 	mpcContent->GetScript()->WatchDialog(mpDialog);

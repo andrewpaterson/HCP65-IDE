@@ -1469,7 +1469,6 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 	SIDESafeDeletion	sDeletion;
 	CChars				szMessage;
 	CChars				szFiles;
-	Ptr<CLabel>			pLabel;
 	size				i;
 	bool				bResult;
 	bool				bDelete;
@@ -1499,10 +1498,7 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 	szMessage.Append(sDeletion.szName);
 	szMessage.Append("'?");
 	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Safe Delete");
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetTheme()->GetFont(), szMessage.Text());
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
-	mpDialog->AddEditor("", pLabel);
-	pLabel = NULL;
+	mpDialog->GetForm()->AddText(szMessage.Text(), false);
 	mpCommentsBox = mpDialog->AddCheckBox("Search in comments and strings", mbComments);
 	mpTextBox = mpDialog->AddCheckBox("Search for text occurrences", mbText);
 	mpFilesBox = NULL;
@@ -1553,10 +1549,7 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 		AppendUsages(&sDeletion, &szMessage);
 		szMessage.Append(".");
 		mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Usages Detected");
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetTheme()->GetFont(), szMessage.Text());
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
-		mpDialog->AddEditor("", pLabel);
-		pLabel = NULL;
+		mpDialog->GetForm()->AddText(szMessage.Text(), false);
 		mpDialog->AddExtraButton("View Usages");
 		mpDialog->SetOKCaption("Delete Anyway");
 		szMessage.Kill();

@@ -1092,8 +1092,7 @@ bool CIDETemplateInterface::Show(void)
 		szText.Init();
 		AppendMember(&sInterface, i, &szText);
 		szText.Replace("\t", " ");
-		pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetTheme()->GetFont(), szText.Text());
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
+		pLabel = mpDialog->GetForm()->CreateLabel(szText.Text(), false);
 		szText.Set(sInterface.aszMemberParameters.GetText(i));
 		szText.Append(":");
 		mpDialog->AddEditor(szText.Text(), pLabel);
@@ -1106,8 +1105,7 @@ bool CIDETemplateInterface::Show(void)
 	mpNameField = mpDialog->AddTextField("Class's name:", szText.Text());
 	szText.Kill();
 	mpDeriveBox = mpDialog->AddCheckBox("Make the classes it is used with derive from it (each has a virtual table then)", false);
-	mpError = OMalloc<CLabel>(mpDialog->GetWindow(), mpcContent->GetDimFont(), "");
-	mpDialog->AddEditor("", mpError);
+	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Write");
 	mpDialog->SetApprover(this, &CIDETemplateInterface::Approve);
 	mpcContent->GetScript()->WatchDialog(mpDialog);
