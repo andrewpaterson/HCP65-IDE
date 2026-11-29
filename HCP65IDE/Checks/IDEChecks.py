@@ -6066,6 +6066,9 @@ def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutput
 			aszProblems.append('no line (in order) matching: ' + szExpected)
 			break
 		iLine += 1
+	#A dialog shown while the window is handling input (a key, a click, a menu item) rather than from a tick is logged by
+	#CWindow::ShowModal: every check fails on one.
+	aszForbidden = aszForbidden + [r'was shown from input to \[']
 	if os.environ.get('HCP65_IDE_VERIFY_REDRAW'):
 		#Every partial paint is checked against drawing all of the window; one that differed is logged.
 		aszForbidden = aszForbidden + [r'A partial paint of']
