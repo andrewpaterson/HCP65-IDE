@@ -1,0 +1,531 @@
+Cleaning up the IDE's own code: what isn't mechanical (plan, started 2026-11-28)
+===============================================================================
+
+The user (2026-11-28): "Now looking at the non-mechanical fix issues...", then "Start adding them to a
+CleanupPlan2.txt."  CleanupPlan.txt plans what is mechanical (its steps T, M and B) and records the rest as R1 to R7
+and "Checked and left out".  This file takes that rest up.  It is a second file because another session builds the
+first and writes into it as it goes.
+
+Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are the
+user's, asked one at a time.
+
+It is started, not finished.  Each part says how far it has been looked into:
+  - planned:   its steps are written and its figures counted;
+  - outlined:  what would be done is known, and what must be found out before steps can be written is listed;
+  - recorded:  what is there, and no more.
+
+Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise; WL is CommonLibraries/Libraries/WindowLib.
+Line numbers are as of 273a571.  Figures were counted on 2026-11-28 by the patterns given with them; count again
+before building.
+
+Three parts (P, W, D) need a change in WindowLib first.  CommonLibraries is another repository with other programs
+on it (LogiCim, the emulators): what is added there is something a program asks for, so nothing else changes, and it
+has its test in CommonLibraries/Tests/TestWindowLib.
+
+
+P. Commands that post themselves (R5).  Planned.
+------------------------------------------------
+
+What is there.  A command whose function shows a dialog can't be run from a menu's click while the menu's popup is
+open, so its function posts the real one to the window, to run at the next tick.  35 functions in the IDE are that
+one line and nothing else:
+
+    void CIDEMoveMembers::QueuePullUp(void)
+    {
+        mpcContent->GetWindow()->Post(this, &CIDEMoveMembers::ShowQueuedPullUp);
+    }
+
+31 of the 35 are named only as a command's function (CCommandSet::Add); the other four are also called by code and
+stay.  CWindow::Post takes a function that returns nothing and takes nothing, so where the real function returns
+bool or takes an argument there is a second one-line function between them.  What the 31 post to:
+
+    15   a function that only calls the real one, with no argument (ShowQueuedEncapsulate calls ShowEncapsulate)
+    11   a function that only calls the real one with an argument (ToReferenceQueued calls Convert(true))
+     5   the real function
+
+(CleanupPlan.txt says 52 Queue functions: that was every Post call in the IDE.  There are 56 Post calls; 35 are in
+functions of this one-line shape.)
+
+P0. WL: a dialog shown from input says so (question 1b).  CWindow::ShowModal's comment says to call it from a
+    tick, not from input, and nothing checks it.  The window knows while it is handling an input, and ShowModal
+    logs an error if it is called then.
+    Where the window learns it matters.  Input a person gives is read by CComponentInput::Update and given to
+    CWindow::Input.  A scripted run reads none: the checks' steps call CWindow::InputCommand, InputKeys,
+    InputPrintable and PointerMoved themselves, from a tick.  Marked only in Update, no check would ever reach
+    it.  So it is marked in the window's own input functions, those four and Input, which both ways come
+    through.  A dialog a check's step shows from inside one of them is one a person's key or click would show
+    from input.
+    Its test, in TestWindowLib beside the dialog's: ShowModal from an input listener logs the error; from a tick,
+    from a posted call and from a dialog's ticker it doesn't.
+    Then the whole of IDEChecks.py, before P1.  Only 116 of its checks forbid "ERROR" in what the IDE prints, so
+    the message is made a line every check forbids (Check in IDEChecks.py, as it forbids "A partial paint of" in
+    every check when asked to): a dialog shown from input then fails the check that shows it.  Each one found is
+    a fault that is there today.  They are listed and put to the user, not mended unasked; those that are
+    commands with no Queue function are mended by P2's AddPosted.  The run finds what the checks do, no more: a
+    dialog no check shows from input stays unfound until a person does it.
+
+P1. WL: a command can be added as a posted one (question 1).
+      - CCommandSet::SetPostWindow(Ptr<CWindow>): the window the set's posted commands post to.  A program says
+        it once, in so many words; it isn't taken from CWindow::SetCommands, which a dialog may be given the same
+        set by (CGoToDialog does).
+      - CCommandSet::AddPosted, in the three forms Add has (a function that returns nothing, one that returns
+        bool, one that takes the command): Add, and the command is told it is posted and given the set's window.
+        Before the set has a window it is an error said in the log, and the command is as an Add's.
+      - CCommand::Run, for a posted command that is enabled, posts its own run to that window in place of making
+        it.  The run is made at the window's next RunPosted, as a call posted by hand is, and a command run twice
+        before then runs once (CWindow::Post already leaves out a call it has).  A command that takes itself as an
+        argument is still given itself.  A command freed with its run posted takes it back
+        (CWindow::CancelPosted).
+    Its test, in TestWindowLib beside the menu's: a posted command hasn't run when Run returns and has after
+    RunPosted; run twice, it has run once; disabled, nothing is posted; AddPosted on a set with no window says so
+    and the command runs at once; a command added with Add runs at once as now.
+
+P2. IDE: CIDEContent::Setup tells the set its window (SetPostWindow, beside SetCommands), the 31 commands are
+    added with AddPosted, and their Queue functions go.  At each line that adds one, "Add" becomes "AddPosted" and
+    the function named changes; the rest of the line stays (most end "->SetEnabledCheck(...)").
+      15: the command's function is the real one (a command may have a function that returns bool); the Queue
+          function and the one between both go.  30 functions.
+      11: the command's function is the one that passes the argument; the Queue function goes.  11 functions.
+       5: the command's function is the real one; the Queue function goes.  5 functions.
+    46 functions and their declarations.  Nothing a user sees changes: a posted command runs at the same tick its
+    Queue function's Post did, on the same window (the content's).  As now, whether it is enabled is asked when it
+    is run, not again at the tick.
+
+Checked by: TestWindowLib for P0 and P1; for P0 and P2 the whole of IDEChecks.py against a baseline, as
+CleanupPlan.txt's steps are.  The checks' "command:" and "clickmenu:" steps run these commands as a user does.
+
+
+W. Dialogs watched from one place (R3, the dialogs).  Outlined.
+----------------------------------------------------------------
+
+What is there.  A check answers and snapshots the dialogs a feature shows (CIDEScript::WatchDialog,
+IDEScript.cpp:4939, which does nothing in a run that isn't scripted).  For that, every feature calls it on the line
+before it shows a dialog: 46 calls outside the script, in front of 44 Show calls.  28 calls of StopWatchingDialog
+follow some of them.  Every one of the IDE's dialogs is made with the content's one SDialogLook
+(CIDEContent::GetDialogLook).
+
+What would be done.  The look, which every dialog already has, carries a call made when a dialog made with it is
+about to be shown (WL: SDialogLook, CDialog::Show).  The content sets it once to the script's WatchDialog.  The 46
+calls go.
+
+To find out before it has steps:
+  - why 28 of the sites stop watching and the rest don't, and whether a call made when a dialog closes does for
+    all of them;
+  - the dialogs that aren't a CDialog (the file choosers, which tell the script through ChooserOpened and
+    ChooserClosed; CIDEChangeSignatureDialog and the two configurations dialogs, which hold a CDialog);
+  - a dialog shown over a dialog (WatchDialog keeps the outer one, mpOuterDialog): that the order of the calls
+    stays what the script needs.
+
+
+D. A form of rows as a component (R6, and what was behind it).  Planned in outline; its design questions are open.
+----------------------------------------------------------------------------------------------------------------
+
+How it came to this.  D began as two copied helpers, AddFormRow and CreateLabel, and where to put them.  The user
+asked (2026-11-29) "Is there a Form view panel that contains (conceptually) rows?".  There isn't, and that is why
+the helpers were copied; the user then said "Plan the form component".
+
+What is there.  WindowLib has no form.  "A form of rows" is a convention inside CDialog (WL Dialog.cpp): a plain
+CGridContainer (mpForm), a count of rows (miRows) and the rules in AddRow (:233) and AddDivider (:337): a gap row
+between rows, the label in column 0 as wide as its text and TM_DialogLabelGap, the editor in column 1 taking the
+rest, an editor with no label across both, the first editor that takes the focus remembered.  AddTextField,
+AddCheckBox and AddComboBox make an editor and call AddRow.  The rows can only be on the dialog's one form: a dialog
+whose form is something of its own (SetBody) has none.  So whoever wants rows anywhere else writes the convention
+again on a grid of their own:
+
+    who                                        how                                              rows
+    IDE  Run Configurations dialog             its AddFormRow (IDERunConfigurationsDialog.cpp:326)  10
+    IDE  Change Signature dialog               the same body (IDEChangeSignatureDialog.cpp:234)      4, in two grids
+    IDE  Build Configurations dialog           its own AddFormRow (:691): four columns, with         7 calls, most
+                                               something on the row's right and a set label width    in a loop
+    IDE  Editor, Duplicates, Claude pages      by hand: label, an 8 pixel gap column, editor;        about 14
+                                               check boxes and notes across all three
+    IDE  File Templates page                   by hand, among other things (8 labels)                some
+    WL   CFileChooser                          by hand, "every label as wide as the widest"          a few
+    HCP65 emulator (HCP65/HCP65-Emulator/HCP65Emulator; steps D9 to D11, question 3c):
+         Board Configuration dialog            its own mpRows, miNumRows and AddRowGap: label,      a row a
+                                               combo box, and a third part put on the row and       socket
+                                               taken off it as the combo box changes
+         SNES Mapping dialog                   MakeFields: label, field, gap, three times a row     12 pairs
+         the controllers' list (main window)   label, combo box; in a window that isn't a dialog    2
+
+Whether that is all of them (the user, 2026-11-29: "Have you caught every location in the IDE that uses a form like
+structure?").  The table was first made from two things measured: who uses the dialog's row and label gaps
+outside CDialog, and who has an AddFormRow or a CreateLabel.  It was then searched for by its shape: in every
+function of the IDE and of WindowLib, every grid on which a label and something else are put on one row.  That
+finds 18 such rows in 11 functions of 10 IDE files and 9 functions of WindowLib.  Read one by one:
+  - forms, all in the table already: the three dialogs, the Editor, Duplicates and Claude pages, the file
+    chooser, CDialog itself.  File Templates' is three rows (Name, Extension, File name) over its editor.
+  - not forms, and not for CForm: the Find bar and Replace bar (a bar of controls), the git change's popup (a
+    label and two buttons), the breadcrumbs, the prompt popup, a combo box's own inside; and the rows of lists
+    and tables, whose functions are also called AddRow (CFindInFilesDialog, CFileChooser, CPasteHistoryDialog,
+    CKeymapPage, and CTable's in five refactorings' dialogs).
+  - a third thing the search turned up, which the form as planned doesn't serve: a label and its editor as a
+    pair, with other pairs beside it on the same row.  File Templates' top bar (Scheme, Author:
+    IDEFileTemplatesPage.cpp:217-229), WindowLib's Find in Files dialog (File mask, Replace with:
+    FindInFilesDialog.cpp:393-409, with a CreateGap of its own), and the emulator's SNES Mapping.  Question 3e.
+The search knows a label by how it is made or named.  A form whose labels are something else, or one laid out in
+a container that isn't a grid, it would miss; none is known.
+The 38 dialogs the IDE makes with CDialog, whose 102 rows are made by CDialog's own functions in 26 files, are
+forms already and come with D2.
+
+Also there: a label in the dialog's font at the left is made by four copied CreateLabel functions in the settings
+pages (17 calls) and written out in 33 more places in the IDE's dialogs (19 in the dialog's font, 14 in its dim
+font).  Many of the 33 are a line of text given to CDialog::AddEditor as a row.
+
+What would be built.  A component in WindowLib, here called CForm (question 3b), that is a form of rows wherever
+it is put: in a dialog, a tab, a settings page.  As the plan has it until the questions say otherwise:
+  - it is a grid with a row count and the look (theme and dim font), as CBarContainer and 20 more of WindowLib's
+    components are grids (decided, question 3a);
+  - one gap between a label and its editor and one before a further pair, both TM_DialogLabelGap, 12 pixels,
+    and neither settable (decided, questions 3d and 3f);
+  - AddRow(label, editor) by CDialog's rules; a row may have more pairs of label and editor beside the first,
+    and a pair with no label is "something on the row's right" (decided, question 3e); the labels' column may
+    be given a width (Build Configurations', the file chooser's);
+  - AddTextField, AddCheckBox, AddComboBox and AddDivider, as CDialog's are;
+  - AddText(text, dim or not): a row that is a line of text; CreateLabel(text, dim or not) for a label put
+    somewhere by hand;
+  - the first editor that takes the focus, for whoever shows the form;
+  - a row can be hidden and shown again (the user, 2026-11-29: "include hiding of rows in the plan").  WindowLib's
+    components have no hidden state (no SetVisible in CComponent or CGridContainer): what is hidden today is
+    taken out of its grid and put back, as Build Configurations does with a folded section's grid
+    (IDEBuildConfigurationsDialog.cpp:629) and Board Configuration with a row's breakouts.  So the form keeps,
+    for each row, what it put there (label, editor, right part, the gap before it) and where; HideRow takes them
+    out of the grid and ShowRow puts them back in their cells.  The form is still a grid (3a): a row is a record
+    the form keeps, not a component.  A hidden row takes no room, and the gap goes with it.
+What the emulator's three ask of it besides (read 2026-11-29, when they came into the plan):
+  - AddRow says which row it made, and a row's right part can be put on and taken off later (Board
+    Configuration keeps each combo box's row and adds and removes its breakouts there);
+  - a form may be in a window that isn't a dialog, on another background (the controllers' list is on the main
+    window's panel colour): so its gaps are empty, not painted in the dialog's colour, and it needs the theme
+    and the dim font but no dialog;
+  - more than one label and editor on a row (SNES Mapping has three pairs a row): decided, question 3e.
+
+D1. WL: CForm, with a test of its own in TestWindowLib (rows' places and sizes, as TestDialog.cpp asserts them: it
+    compares no pictures; and a row hidden, the rows under it moved up, and shown again where it was).  Nothing
+    uses it yet.
+D2. WL: CDialog's form is a CForm.  Its Add functions call the form's; its own AddRow and AddDivider go.  Proved by
+    TestDialog.cpp's 8 tests passing unchanged, then every program that has a dialog built and its checks run
+    (the IDE, LogiCim, the emulators).  One difference to settle here: CDialog paints its gap rows in the dialog's
+    background and the IDE's copies leave theirs empty; a dialog's window is already that colour, so empty gaps
+    should show the same.
+D3. IDE: Run Configurations' and Change Signature's forms are CForms.  Their two AddFormRow functions go; 14 calls
+    become the form's AddRow.
+D4. IDE: the Editor, Duplicates and Claude pages are CForms, and File Templates' three rows and its top bar (a
+    row of two pairs, Scheme and Author).  The four CreateLabel functions go, and the pages' own gap columns and
+    gap defines: their labels are 12 pixels from their editors as a dialog's are, where they were 8 (decided,
+    question 3d).
+D5. IDE: Build Configurations' rows.  Each folding section is a grid today (maSections), taken off its page when
+    folded.  With rows that hide there are two ways, settled when D5 is designed: each section a CForm of its
+    own, as now, or a page one CForm whose section folds by hiding its rows.  Either way the rows have a label
+    width and a right part, and the dialog's AddFormRow goes.  The part most likely to ask something more of the
+    form.
+D6. IDE: the 33 places that write a label out.  Each is read: a line of text that is a dialog's row becomes
+    AddText; one put somewhere by hand becomes CreateLabel.
+D7. WL: CFileChooser's rows, if they fit without bending the form; and the Find in Files dialog's File mask and
+    Replace with, a row of two pairs, with its own CreateGap going if nothing else uses it.
+D8. IDE: the scopes offered are listed by a loop over CIDEScope::IsOffered in four places (IDEDuplicates.cpp:305,
+    IDEUsages.cpp:1195 and :1281, IDEFindInFiles.cpp:442); the first two are the same lines.  CIDEScope lists them.
+    Nothing to do with forms: it was D's third helper and stays here.
+
+D9.  HCP65 emulator: Board Configuration's rows are a CForm.  Its mpRows, miNumRows and AddRowGap go; a socket's
+     row is AddRow, and its breakouts are the row's right part.
+D10. HCP65 emulator: SNES Mapping's MakeFields is a CForm of three pairs a row.
+D11. HCP65 emulator: the controllers' list is a CForm of two rows.
+     D9 to D11 are HCP65's commits, after D2.  The emulator has no checks of its dialogs (its only scripted
+     settings are HCP65_EMULATOR_SECONDS, _TRACE and _VERIFY_REDRAW), so each is proved by a picture of it
+     before and after, taken as the user's recipe for real input has it (an isolated X server, asked for
+     first), and compared: the same pixels, or the difference said and put to the user.
+
+Checked by: TestWindowLib for D1 and D2; D9 to D11 as they say.  For D3 to D6 the whole of IDEChecks.py against a
+baseline; the checks
+answer and print these dialogs but compare no picture of one (HCP65_IDE_DIALOG_SNAPSHOT is in no check), so each
+changed dialog is also looked at once, before and after, by its snapshot.
+
+To find out before D1:
+  - whether a row across the whole form can span columns that no row uses (a form with no right parts has two
+    columns, one with them four): what CGridContainer does with an empty column;
+  - whether CDialog::SetBody, which empties the form and puts one component in it, stays the dialog's or is the
+    form's;
+  - what the file chooser needs that the list above doesn't have;
+  - hiding: what the focus does when the row that has it is hidden, and whether a hidden first row's gap is the
+    next row's to lose (the first row shown has no gap above it);
+  - which of the 33 labels are rows.
+
+
+E. The checks' settings out of the program's start (R3, the environment).  Outlined.
+------------------------------------------------------------------------------------
+
+What is there.  A scripted run is told what to do by environment variables.  CIDEApp::Setup (IDEApp.cpp:280) is
+343 lines, most of them "if (getenv(...) != NULL)" blocks that open files, set configurations, wait for the index
+and so on, in an order that matters.  getenv is called with 39 different names in IDEApp.cpp, 7 in IDEScript.cpp,
+6 in HCP65IDERef.cpp, 5 in IDESettings.cpp and one or two in six more files.
+
+What would be done.  Setup makes the window and the content, and the blocks become the script's: one function of
+CIDEScript, called from Setup, with the blocks in the order they are in.  That is close to a move.  Then the
+variables read in the features (a directory for Find in Files, the settings' file) are read once into one struct
+the script owns, and the features ask the script.
+
+To find out: which blocks use Setup's own locals or come between two things Setup does; which of the features'
+variables are read at a time that matters (before the settings are read, say).
+
+
+S. The script runner as a table (R1).  Outlined, and the biggest.
+-----------------------------------------------------------------
+
+What is there (IDEScript.cpp, 5,239 lines).  A step is run by five functions, each an if chain that hands what it
+doesn't take to the next: RunCommand (:197) takes "edit:" steps to RunEditStep (:1920), which falls to
+RunUsagesStep (:3282), then RunOutputStep (:3637), then RunViewStep (:3844).  Counted by their branches:
+
+                     lines   branches   step names   more than one name   need a tab   read szStep[n]
+    RunCommand         699       69          75               4                0              18
+    RunEditStep      1,351       44          95              27                8              23
+    RunUsagesStep      266       24          26               2                0              14
+    RunOutputStep      196       15          13               2                0               6
+    RunViewStep        998       74          81               3               15              31
+                               ----        ----             ----
+                                226         290               38
+
+A name ending in a colon is a prefix and takes an argument ("replace:<line>|<old>|<new>"); the others are whole.
+The prefixes are matched with their lengths counted by hand, and the argument is read from that index.
+gaszIDEScriptCommands (:45) lists RunCommand's names a second time (76 entries to the chain's 75; the one over
+isn't looked into).  38 branches answer to more than one name
+and ask again inside which it was ("includes" prints what Optimise #includes found, "optimiseincludes" does it).
+"Save all if gbIDEScriptRenameSaves" is written 30 times.
+
+What would be done, in two stages, after the steps no check uses are settled.
+S0. The 12 steps no check uses (question 2, which says why for each).  Before S1, so that S1 is proved for every
+    step it moves:
+      - checks written for seven: pushmembersdown, introduceparameter (with introducefield as a step of it),
+        extractinterface, extractclass, each its checked sister's check with the name changed; renamefilesearch:,
+        in a check that renames a file with the text occurrences search on; redo, as one more step in a check
+        that uses undo.  Each is shown to pass on the code as it is, and to fail with its step's branch broken;
+      - templateinterface with nothing after it: left, as its forms with an argument run every line it does;
+      - group, endgroup, menu and indextemplates: taken out, with their names in IDEScript.h's list.
+S1. A table of step name and the member function that runs it, in the order the chains ask in, and one function
+    that finds a step's row: a name ending in a colon matches as a prefix, any other whole.  Each branch's body
+    becomes a function, unchanged: it is still given the whole step and still reads it by index.  A row says
+    whether the step needs a tab.  The table is the list of names; gaszIDEScriptCommands goes.  The five chains
+    go.  Close to mechanical: 226 bodies moved, each with the locals its block declares.
+S2. Each function is given its argument (what follows the prefix) in place of the whole step, and the indexes
+    counted by hand go with the lengths.  The branches for more than one name become a function for each name,
+    over the one that does the work.  Saving after a refactoring becomes one function.  This is rewriting, a few
+    functions at a time, each proved by the checks that use its steps.
+
+Checked by: every check runs through it, so the whole of IDEChecks.py proves S1, for the steps the checks use.
+12 of the 290 names are in no check's list of steps (found by splitting every string in IDEChecks.py at its commas;
+a step a check builds from pieces would be missed, and none was seen):
+  - six are a second name on a branch whose other name is checked, told apart inside by one character of the
+    step: introducefield and introduceparameter (introduceconstant is checked), pushmembersdown (pullmembersup),
+    extractinterface and extractclass (extractsuperclass), templateinterface with nothing after it (its forms with
+    an argument are checked);
+  - six are branches of their own, each one to four lines: indextemplates:, and of the edit: steps redo,
+    renamefilesearch:, group, endgroup and menu.  IDEScript.h's list of the edits names redo, group, endgroup and
+    menu.
+(This file first said 26: that count looked for "edit:" before each name, and HCP65_IDE_EDIT's steps are written
+without it.)  A step no check uses can't be proved by the checks: question 2.
+
+Seen while looking into the twelve, and not yet weighed: about twenty of RunCommand's names only show a feature's
+dialog (rename, safedelete, extractsuperclass and so on), which "command:Refactor.<Name>" does too; one check
+shows Introduce Field's dialog that way.  The checks could use the one way, and those twenty rows go.
+
+To find out: which branches use a local declared at the top of their chain (they
+need it declared again in their function); whether a table this long stays in IDEScript.cpp or the steps'
+functions go into files by what they drive (the editor, the usages, the tool windows).
+
+
+G. The signature's model apart from Change Signature (R4).  Outlined.
+---------------------------------------------------------------------
+
+What is there.  CIDEChangeSignature (IDEChangeSignature.cpp, 3,255 lines) is two things.  One is the model of a
+function's signature: the SIDESignature structs, FindSignature and the ten functions under it (ReadSite, AddSite,
+AddCall, AddConstructions and so on), and the labels' functions (FindLabels, ChangeLabels, HasAssembly).  Twenty
+other files use it.  The other is the refactoring: its dialog, ParseChange, FindProblem, FindConflicts, Change.
+The parsed files (mapcUnits; CleanupPlan.txt's B3) are used by the model alone: FindSignature and what is under it.
+
+What would be done.  The model becomes a class of its own, with files of its own, that the refactoring and the
+twenty others use.
+
+To find out: the functions both halves call (AppendPlace, the extra edits); whether the labels go with the model
+or with the assembly renaming (IDERenameAssembly); the class's name.  Best done after B3 and M3 of CleanupPlan.txt
+are built, as both change this class.
+
+
+L. Refactorings that are one long function (R2).  Recorded, with how it would be gone about.
+--------------------------------------------------------------------------------------------
+
+38 functions are over 200 lines and 148 over 100.  The longest that aren't the script's:
+
+    486 lines, 56 locals   CIDETemplateParameter::RemoveParameter   IDETemplateParameter.cpp:1844
+    412        50          CIDEExtractClass::Extract                IDEExtractClass.cpp:595
+    347                    CIDEExtractMethod::Extract               IDEExtractMethod.cpp:1564
+    344        32          CIDEConvertMacro::FindFunctionConversion IDEConvertMacro.cpp:1306
+    328        39          CIDETemplateParameter::ExtractClass      IDETemplateParameter.cpp:1253
+    320        42          CIDETemplateParameter::Extract           IDETemplateParameter.cpp:617
+    312        36          CIDEMoveClass::Move                      IDEMoveClass.cpp:1333
+
+RemoveParameter is five phases joined by "if (bResult)", each 50 to 120 lines, then the Kill calls for what they
+made.  One would be mended by a function for each phase and the locals they share in a struct with Init and Kill,
+as the SIDE... structs are.
+
+Not planned as steps: there is no one change to make to them all, and each is as safe as its checks are thorough.
+What is proposed is one trial, RemoveParameter, to see what it costs and whether the result reads better
+(question 4), and after that a function is split when it is next being changed for another reason.
+
+
+V. The libraries (R6).  Recorded.
+---------------------------------
+
+  - VisualStudioLib/VcxProject.cpp: RemoveIncludes (:1407), AddIncludesBeside (:1731) and RenameIncludes (:1862)
+    each find an element by its Include=" attribute in the file's text and then its line's start and its end, the
+    same way (:1456 and :1780 are the same for 19 lines); RenameItem, AddItemBeside and RemoveItem do again.  One
+    function that finds the element would serve them.  Tests/TestVisualStudioLib has their tests.
+  - BuildLib: CBuildConfiguration (BuildConfiguration.h:123) and CBuildPlain (BuildPlain.h:83) each hold the same
+    ten flags, two of them named the opposite way round (mbMathTables and mbNoMathTables, mbWarnMissingOverride
+    and mbNoOverrideWarning).  One struct of the flags would serve both.
+  - BuildLib: CBuildPlain::ParseOption (BuildPlain.cpp:211) is a 286 line chain of options, each asking for its
+    value the same way.
+  - GitLib: CGitRepository::IsTracked gives git the arguments RunOnPath would for ("ls-files",
+    "--error-unmatch").  This one is mechanical after all: its body becomes that one call.
+
+
+K. The checks' own script (R6).  Recorded.
+------------------------------------------
+
+Checks/IDEChecks.py is 6,156 lines, 5,200 of them one list of the checks (567 on 2026-11-28).  154 steps wait a
+fixed time (wait:1500 is 59 of them, wait:6000 13): a check that waits too little fails on a slow day and one that
+waits too much costs the time on every run.  What would mend them: the list in files by what is checked, and waits
+for the thing waited for (as waitindex waits for the index).
+
+
+Small things
+------------
+
+  - IsIDEIncludeLine is the name of two different static functions (IDEFileRename.cpp:459, IDEMoveClass.cpp:128).
+    One is renamed for what it asks.
+
+
+The order proposed
+------------------
+
+P, then W (small, and both start in WindowLib).  Then D, which is a component to design and no longer small.
+Then S1 with E (both are how the checks drive the IDE, and S1 is the biggest gain here).  Then S2 a part at a
+time.  G after CleanupPlan.txt's B3 and M3.  L's one trial whenever; V and K as they come up.
+
+
+Questions for the user
+----------------------
+
+1. Decided (the user, 2026-11-28: "Yes", to "Shall P use AddPosted?"): a command is told it is posted by how it is
+   added, CCommandSet::AddPosted, and the set is told its window once, CCommandSet::SetPostWindow (P1, P2; C
+   below).  Not a go-ahead to build it.  How it was come to:
+   The question as first put had two choices, A and B.  The user asked "Is there another better solution for how
+   is a command told it is posted?".  Looking found two faults in the choices first given, and a third choice:
+     - 31 of the 33 lines that add these commands are "pCommands->Add(...)->SetEnabledCheck(...);", and
+       SetEnabledCheck returns nothing, so a SetPosted can't be put on the end of the line as A said;
+     - CGoToDialog gives the program's command set to its own dialog's window (WL GoToDialog.cpp:61), so a set that
+       took its window from CWindow::SetCommands, as B meant, would have it changed under it.
+   C (chosen): it is said in how the command is added.  CCommandSet::AddPosted, in Add's three forms, adds a
+     command that is posted; the set is told the window posted commands post to, once and in so many words
+     (CCommandSet::SetPostWindow, in CIDEContent::Setup beside SetCommands), and gives it to each command it adds
+     posted, so a command needn't know its set.  At each of the 31 lines "Add" becomes "AddPosted" and the
+     function named becomes the real one; nothing else on the line changes.  AddPosted before the set has a window
+     is an error said in the log, and the command runs as an Add's would.
+   A: CCommand::SetPosted(Ptr<CWindow>), given the window where the command is made.  Each of the 31 lines becomes
+     three (the command kept in a variable), or SetEnabledCheck and its like are made to return the command.
+   B: the set learns its window from CWindow::SetCommands.  Not sound, for the reason above.
+   Looked at and not offered:
+     - showing a dialog from input, so nothing is posted at all.  CComponentInput::Update (WL
+       ComponentInput.cpp:1674) reads a batch of events and gives each to the window; a dialog shown from one of
+       them reads the next batch into the same place.  That can be mended there, but every input handler that
+       leads to a command (a menu's item, a button, a key) would then go on running after the dialog closed, with
+       what it was working on changed under it: a fault in one place traded for a kind of fault anywhere.
+     - posting every command, so none is told.  A command would run after the keys typed later in the same batch
+       (paste and then a letter would put the letter first).
+
+1b. Decided (the user, 2026-11-28: "Sounds like the check should be added."): CWindow::ShowModal says in the log
+   when it is called while input is being handled, as a step before P1 (P0).  Each dialog the IDE's checks then
+   show from input is a fault there today, listed and put to the user.  When the question was put, the mark was
+   said to be kept by the input reader; that was wrong, as the checks' input doesn't come through the reader, and
+   P0 says where it is kept.  The other considered: no check, the rule staying one that is only written down.
+   Not a go-ahead to build it.
+
+2. Decided (the user, 2026-11-28: "record it as: seven checked, one left alone, four removed"): of the 12 steps no
+   check uses, seven get a check before S1, one is left as it is and four are taken out (S0; A below).  Not a
+   go-ahead to build it.  How it was come to: the user asked of the first form of the question "Take a closer
+   look and see if you can give me a more solid suggestion".  Looked into one by one, they aren't one kind of
+   thing, so one answer for all twelve was the wrong question.  None is built from pieces by a check, and four
+   were never in a check since they were written (pushmembersdown, indextemplates:, renamefilesearch:, endgroup,
+   by git log -S).  Not asked: whether the user runs any of the four by hand; if so they stay.
+   A (chosen): by what each is.
+     Seven get a check before S1, because five of them are the only way a check reaches something of the IDE's
+     that no check covers today.  These are holes in the checks, not only in the script:
+       - pushmembersdown, introduceparameter, extractinterface, extractclass: each shows a dialog that no check
+         shows by any route (their commands, Refactor.PushMembersDown and the rest, are in no check either).
+         Their sisters' dialogs are checked (move-members-dialog shows Pull Members Up's), so each check is its
+         sister's with the name changed and what the dialog answers.
+       - renamefilesearch:: Rename File's search for text occurrences is run by no check.  Its search in comments
+         is, through the dialog (rename-file-dialog); the seven checks that use renamefile: all run with both
+         searches off, since this step is what turns them on.
+       - introducefield: its dialog is checked, through command:Refactor.IntroduceField, and its branch through
+         introduceconstant.  It goes into introduceparameter's check as one more step, at no cost.
+       - redo: the editor's own redo, the other half of undo, which eight checks use.  One more step in one of
+         those.
+     One needs nothing: templateinterface with nothing after it.  It finds and prints, and its three forms with an
+     argument, which are checked, do exactly that first and then write.  Every line it runs they run.
+     Four are taken out, with their rows in IDEScript.h's list:
+       - group, endgroup: begin and end an undo group.  In no check since the script was made a class of its own
+         (9eaae8e).  Undo groups are checked by every refactoring's check that undoes it.
+       - menu: opens the Edit menu at a fixed place.  printmenus (8 checks) and clickmenu: (31) do it by name.
+       - indextemplates:: turns off the index checking templates in their own words, which is on.  It is the only
+         caller of CWorkspaceIndex::SetIndexTemplates, and came with it in one commit (8a0e01b).  Nothing throws
+         the switch.  (Whether IndexLib keeps the switch is then a question of its own: with the step gone,
+         SetIndexTemplates and IsIndexingTemplates have no caller.)
+   B: keep all twelve, moved on trust.  S1 moves their bodies unchanged, so only their rows in the table are new.
+   C: take all twelve out.  Cheapest, and it would take out the only hooks to five things worth checking.
+
+3. Decided (the user, 2026-11-29: "Plan the form component"): D is a form component in WindowLib, not two
+   helpers moved.  It was first put as where AddFormRow and CreateLabel should go (on CDialog, in the IDE, one of
+   each, or only the copies taken out), with both on CDialog recommended.  The user asked to clarify, and then:
+   "Is there a Form view panel that contains (conceptually) rows?".  There was none, which was the cause of the
+   copies; the choices put then were the form component (recommended), the two helpers on CDialog, or helpers
+   now and the form later.  Not a go-ahead to build it.  Its own questions follow, to be asked one at a time.
+
+3a. Decided (the user, 2026-11-29: "A grid"): the form is a grid, CForm deriving from CGridContainer, and a row
+   is cells in it, as it is in CDialog now.  A section that folds is a form of its own.  The other considered: a
+   form that holds row objects which can be hidden, shown, taken out or disabled one at a time; nothing in the
+   IDE asks for it yet.  Asked because the user's own words were a panel that "contains (conceptually) rows".
+   Not a go-ahead to build it.
+
+3b. Decided (the user, 2026-11-29: "CForm."): the component is CForm.  No class in CommonLibraries, the IDE,
+   LogiCim or HCP65 has "Form" as a word of its name.  The others considered: CFormContainer, as WindowLib's
+   layouts are named, and CFormPanel, nearest the user's own "Form view panel", which would be WindowLib's only
+   panel.
+
+3c. Decided (the user, 2026-11-29: "the emulator's three hand-built forms should be done as steps of this plan"):
+   they are steps D9 to D11, in HCP65's repository, after CDialog has the form.  The plan had recommended
+   designing for them and recording them for later.  Read when they came in: Board Configuration doesn't show
+   and hide rows, as this file had it; a row's third part comes and goes, which a grid does.  SNES Mapping is
+   pairs beside each other (question 3e).  Not a go-ahead to build them.
+
+3d. Decided (the user, 2026-11-29: "The form's 12 (recommended): every form in the IDE is spaced alike, and the
+   form has one gap to know about.  The pages' editors move 4 pixels to the right"): a form's labels are
+   TM_DialogLabelGap (12 pixels) from their editors everywhere; the settings pages lose their own 8 (File
+   Templates' 6), and their gap columns and defines go.  A change a user can see, and meant.  The other
+   considered: the form told its gap, the pages keeping 8.  Not a go-ahead to build it.
+
+3f. Decided (the user, 2026-11-29: "12"): the gap before a pair that isn't the row's first, and so before a
+   row's right part, is TM_DialogLabelGap, 12 pixels, in every form; the form has no setting for it.  Build
+   Configurations stays as it is (12 today); SNES Mapping's pairs come 12 closer (24 today); Board
+   Configuration's breakouts move 12 from their combo box (none today).  The emulator's two changes can be seen
+   and are in D9 and D10's pictures.  How the breakouts are drawn wasn't looked at when this was asked.  The
+   other considered: the form told the gap.  Not a go-ahead to build it.
+
+3e. Decided (the user, 2026-11-29: "Yes"): a row of a CForm may have more than one label and editor.  A pair after
+   the first goes in the next three columns (gap, label, editor), and each column of labels lines up down the
+   form.  A row's right part (Build Configurations', Board Configuration's) is a second pair with no label, so
+   the form has one idea, not two.  SNES Mapping (D10), File Templates' top bar (with D4) and the Find in Files
+   dialog's mask and replace fields (with D7) can be forms.  It was first recommended that pairs be left out;
+   that changed when the emulator's forms came into the plan (3c).  The other considered: left out, CreateLabel
+   serving the labels.  Not a go-ahead to build it.
+
+4. L: is the one trial on RemoveParameter wanted?
