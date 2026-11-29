@@ -345,6 +345,14 @@ D5. IDE: Build Configurations' rows.  Each folding section is a grid today (maSe
     own, as now, or a page one CForm whose section folds by hiding its rows.  Either way the rows have a label
     width and a right part, and the dialog's AddFormRow goes.  The part most likely to ask something more of the
     form.
+    Built 2026-11-29, HCP65-IDE 354b64f with CommonLibraries cb9bc4903 (question 3j's rule narrowed: a fixed editor
+    keeps its share before a right part).  Question 3k: a CForm per section, and the head (Name, Toolchain, Project)
+    one too; a section's form has SetLabelWidth(IDE_BUILD_DIALOG_LABEL_WIDTH) and each option's place is its row's
+    right part.  7 AddFormRow calls, as counted (3 in the head, 4 in AddOptionRow), and the function went; the page
+    stays a grid (AddPageRow) and folding a section still takes its form off it.  IDE_BUILD_DIALOG_GAP stays for the
+    dialog's other gaps.  Nothing more was asked of the form than 3j's narrowing.  IDEChecks.py as after S0; every
+    dialog's picture the same as D4's, Build Configurations' option rows (check boxes and fields with their places,
+    build-options-save) among them; every program builds and LogiCim's and the debugger checks pass.
 D6. IDE: the 33 places that write a label out.  Each is read: a line of text that is a dialog's row becomes
     AddText; one put somewhere by hand becomes CreateLabel.
 D7. WL: CFileChooser's rows, if they fit without bending the form; and the Find in Files dialog's File mask and
