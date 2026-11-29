@@ -513,7 +513,7 @@ void CIDEBuilding::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	pCommands->Add("Build.Build", "Build", "Control+F9", Ptr<CImageCel>(), this, &CIDEBuilding::Build);
 	pCommands->Add("Build.RebuildAll", "Rebuild All", "", Ptr<CImageCel>(), this, &CIDEBuilding::RebuildAll);
-	pCommands->Add("Build.EditConfigurations", "Edit Build Configurations...", "", Ptr<CImageCel>(), this, &CIDEBuilding::RequestEditDialog)->SetEnabledCheck(this, &CIDEBuilding::CanEditConfigurations);
+	pCommands->AddPosted("Build.EditConfigurations", "Edit Build Configurations...", "", Ptr<CImageCel>(), this, &CIDEBuilding::ShowEditDialog)->SetEnabledCheck(this, &CIDEBuilding::CanEditConfigurations);
 }
 
 
@@ -542,18 +542,6 @@ Ptr<CMenuContainer> CIDEBuilding::CreateBuildMenu(void)
 bool CIDEBuilding::CanEditConfigurations(void)
 {
 	return mpcContent->GetSolutions()->IsSolutionOpen() && !mcBuild.IsRunning();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The dialog waits for the next tick: one can't be shown from an input
-// listener (see CWindow::ShowModal).
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEBuilding::RequestEditDialog(void)
-{
-	mpcContent->GetWindow()->Post(this, &CIDEBuilding::ShowEditDialog);
 }
 
 

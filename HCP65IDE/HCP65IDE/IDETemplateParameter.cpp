@@ -115,8 +115,8 @@ void CIDETemplateParameter::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDETemplateParameter::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.ExtractTemplateParameter", "Extract Template Parameter...", "", Ptr<CImageCel>(), this, &CIDETemplateParameter::QueueExtract)->SetEnabledCheck(this, &CIDETemplateParameter::CanExtract);
-	pCommands->Add("Refactor.RemoveTemplateParameter", "Remove Template Parameter", "", Ptr<CImageCel>(), this, &CIDETemplateParameter::QueueRemove)->SetEnabledCheck(this, &CIDETemplateParameter::CanExtract);
+	pCommands->AddPosted("Refactor.ExtractTemplateParameter", "Extract Template Parameter...", "", Ptr<CImageCel>(), this, &CIDETemplateParameter::ShowExtract)->SetEnabledCheck(this, &CIDETemplateParameter::CanExtract);
+	pCommands->AddPosted("Refactor.RemoveTemplateParameter", "Remove Template Parameter", "", Ptr<CImageCel>(), this, &CIDETemplateParameter::RemoveQueued)->SetEnabledCheck(this, &CIDETemplateParameter::CanExtract);
 }
 
 
@@ -168,9 +168,6 @@ bool CIDETemplateParameter::CanExtract(void)
 }
 
 
-void CIDETemplateParameter::QueueExtract(void) { mpcContent->GetWindow()->Post(this, &CIDETemplateParameter::ShowQueuedExtract); }
-void CIDETemplateParameter::ShowQueuedExtract(void) { ShowExtract(); }
-void CIDETemplateParameter::QueueRemove(void) { mpcContent->GetWindow()->Post(this, &CIDETemplateParameter::RemoveQueued); }
 void CIDETemplateParameter::RemoveQueued(void) { RemoveParameter(); }
 
 

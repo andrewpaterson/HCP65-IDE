@@ -199,7 +199,7 @@ void CIDEMoveNamespace::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveNamespace::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.MoveToNamespace", "Move to Namespace...", "", Ptr<CImageCel>(), this, &CIDEMoveNamespace::QueueMove)->SetEnabledCheck(this, &CIDEMoveNamespace::CanMove);
+	pCommands->AddPosted("Refactor.MoveToNamespace", "Move to Namespace...", "", Ptr<CImageCel>(), this, &CIDEMoveNamespace::ShowMove)->SetEnabledCheck(this, &CIDEMoveNamespace::CanMove);
 }
 
 
@@ -235,12 +235,6 @@ void CIDEMoveNamespace::AddContextActions(SIDECaretContext* psContext)
 bool CIDEMoveNamespace::CanMove(void)
 {
 	return HasActiveTab();
-}
-
-
-void CIDEMoveNamespace::QueueMove(void)
-{
-	mpcContent->GetWindow()->Post(this, &CIDEMoveNamespace::ShowMove);
 }
 
 

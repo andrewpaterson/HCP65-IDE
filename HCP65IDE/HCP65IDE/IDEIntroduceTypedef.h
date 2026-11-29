@@ -111,7 +111,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanIntroduce(void);
-	void	QueueIntroduce(void);
 	bool	ShowIntroduce(void);
 	bool	FindTypedef(SIDETypedef* psDest);
 	const char*	GetNameProblem(SIDETypedef* psTypedef, const char* szName);
@@ -121,7 +120,6 @@ public:
 	char*	PrintIncluders(SIDETypedef* psTypedef, CChars* pszDest);
 
 protected:
-	void	ShowQueuedIntroduce(void);
 	bool	ApproveName(void);
 	bool	Refuse(SIDETypedef* psDest, const char* szWhyNot);
 	bool	IsTypeToken(CIDERefactorUnit* pcUnit, int32 iToken);

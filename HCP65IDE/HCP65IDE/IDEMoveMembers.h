@@ -147,8 +147,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanMove(void);
-	void	QueuePullUp(void);
-	void	QueuePushDown(void);
 	bool	ShowMove(bool bUp);
 	bool	FindMove(bool bUp, SIDEMembersMove* psDest);
 	bool	ParseSpec(SIDEMembersMove* psMove, const char* szSpec, CChars* pszProblem);

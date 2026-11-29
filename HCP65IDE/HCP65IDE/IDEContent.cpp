@@ -531,6 +531,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	//What the keys, menus and toolbar run (see CCommandSet), before the menus and toolbar are made from them.
 	mpCommands = OMalloc<CCommandSet>();
 	pWindow->SetCommands(mpCommands);
+	mpCommands->SetPostWindow(pWindow);  //A command that shows a dialog runs at the window's next tick (AddPosted).
 	AddCommands();
 
 	//Solution Explorer on the left.

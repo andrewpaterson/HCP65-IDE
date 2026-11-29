@@ -43,7 +43,6 @@ void CIDEDiffs::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mpGitMenu = NULL;
-	mszQueuedCommand.Init();
 	mpDialog = NULL;
 	mpFileChooser = NULL;
 	maDiffTabs.Init();
@@ -62,7 +61,6 @@ void CIDEDiffs::Class(void)
 	CIDEFeature::Class();
 	M_Pointer(mpGitMenu);
 	M_Pointer(mpDiffMenu);
-	U_String(mszQueuedCommand);
 	M_Pointer(mpDialog);
 	M_Pointer(mpFileChooser);
 	M_Embedded(maDiffTabs);
@@ -73,13 +71,10 @@ void CIDEDiffs::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An object's memory is freed without its destructor running, so it
-// takes itself off what it listens to.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDiffs::Free(void)
 {
-	mszQueuedCommand.Kill();
 }
 
 
@@ -866,11 +861,11 @@ void CIDEDiffs::AddFileItems(Ptr<CMenuContainer> pFile)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDiffs::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Git.CompareWithHead", "Compare with HEAD", "", Ptr<CImageCel>(), this, &CIDEDiffs::QueueCommand);
-	pCommands->Add("Git.CompareWithBranch", "Compare with Branch...", "", Ptr<CImageCel>(), this, &CIDEDiffs::QueueCommand);
-	pCommands->Add("Git.CompareWithRevision", "Compare with Revision...", "", Ptr<CImageCel>(), this, &CIDEDiffs::QueueCommand);
-	pCommands->Add("File.CompareWithFile", "Compare with File...", "", Ptr<CImageCel>(), this, &CIDEDiffs::QueueCommand);
-	pCommands->Add("Edit.CompareWithClipboard", "Compare with Clipboard", "", Ptr<CImageCel>(), this, &CIDEDiffs::QueueCommand)->SetEnabledCheck(this, &CIDEDiffs::CanCompareWithClipboard);
+	pCommands->AddPosted("Git.CompareWithHead", "Compare with HEAD", "", Ptr<CImageCel>(), this, &CIDEDiffs::CompareWithHead);
+	pCommands->AddPosted("Git.CompareWithBranch", "Compare with Branch...", "", Ptr<CImageCel>(), this, &CIDEDiffs::ShowCompareWithBranchDialog);
+	pCommands->AddPosted("Git.CompareWithRevision", "Compare with Revision...", "", Ptr<CImageCel>(), this, &CIDEDiffs::ShowCompareWithRevisionDialog);
+	pCommands->AddPosted("File.CompareWithFile", "Compare with File...", "", Ptr<CImageCel>(), this, &CIDEDiffs::ShowCompareWithFileDialog);
+	pCommands->AddPosted("Edit.CompareWithClipboard", "Compare with Clipboard", "", Ptr<CImageCel>(), this, &CIDEDiffs::CompareWithClipboard)->SetEnabledCheck(this, &CIDEDiffs::CanCompareWithClipboard);
 }
 
 
@@ -882,46 +877,4 @@ void CIDEDiffs::AddCommands(Ptr<CCommandSet> pCommands)
 void CIDEDiffs::AddEditorItems(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.CompareWithClipboard"));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A command's keys or menu item: what it does is done at the next tick,
-// outside the input, as it can show a dialog.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDiffs::QueueCommand(CCommand* pcCommand)
-{
-	mszQueuedCommand.Set(pcCommand->GetName());
-	mpcContent->GetWindow()->Post(this, &CIDEDiffs::RunQueuedCommand);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDiffs::RunQueuedCommand(void)
-{
-	if (mszQueuedCommand.Equals("Git.CompareWithHead"))
-	{
-		CompareWithHead();
-	}
-	else if (mszQueuedCommand.Equals("Git.CompareWithBranch"))
-	{
-		ShowCompareWithBranchDialog();
-	}
-	else if (mszQueuedCommand.Equals("Git.CompareWithRevision"))
-	{
-		ShowCompareWithRevisionDialog();
-	}
-	else if (mszQueuedCommand.Equals("File.CompareWithFile"))
-	{
-		ShowCompareWithFileDialog();
-	}
-	else if (mszQueuedCommand.Equals("Edit.CompareWithClipboard"))
-	{
-		CompareWithClipboard();
-	}
 }

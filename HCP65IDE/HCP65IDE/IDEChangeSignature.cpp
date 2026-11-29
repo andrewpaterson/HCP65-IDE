@@ -388,8 +388,8 @@ void CIDEChangeSignature::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEChangeSignature::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.ChangeSignature", "Change Signature...", "Control+F6", Ptr<CImageCel>(), this, &CIDEChangeSignature::QueueChangeSignature)->SetEnabledCheck(this, &CIDEChangeSignature::CanChangeSignature);
-	pCommands->Add("Refactor.UnifyParameterNames", "Unify Parameter Names", "", Ptr<CImageCel>(), this, &CIDEChangeSignature::QueueUnifyNames)->SetEnabledCheck(this, &CIDEChangeSignature::CanChangeSignature);
+	pCommands->AddPosted("Refactor.ChangeSignature", "Change Signature...", "Control+F6", Ptr<CImageCel>(), this, &CIDEChangeSignature::ShowChangeSignature)->SetEnabledCheck(this, &CIDEChangeSignature::CanChangeSignature);
+	pCommands->AddPosted("Refactor.UnifyParameterNames", "Unify Parameter Names", "", Ptr<CImageCel>(), this, &CIDEChangeSignature::UnifyNamesQueued)->SetEnabledCheck(this, &CIDEChangeSignature::CanChangeSignature);
 }
 
 
@@ -432,28 +432,6 @@ void CIDEChangeSignature::AddContextActions(SIDECaretContext* psContext)
 bool CIDEChangeSignature::CanChangeSignature(void)
 {
 	return IsSymbolAtCaret();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The dialog is shown at the next tick: ShowModal can't be called from
-// the input that asks for it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEChangeSignature::QueueChangeSignature(void)
-{
-	mpcContent->GetWindow()->Post(this, &CIDEChangeSignature::ShowQueuedChangeSignature);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEChangeSignature::ShowQueuedChangeSignature(void)
-{
-	ShowChangeSignature();
 }
 
 
@@ -2717,7 +2695,6 @@ size CIDEChangeSignature::ChangeLabels(SIDESignature* psSignature, CArrayChars* 
 }
 
 
-void CIDEChangeSignature::QueueUnifyNames(void) { mpcContent->GetWindow()->Post(this, &CIDEChangeSignature::UnifyNamesQueued); }
 void CIDEChangeSignature::UnifyNamesQueued(void) { UnifyNames(); }
 
 

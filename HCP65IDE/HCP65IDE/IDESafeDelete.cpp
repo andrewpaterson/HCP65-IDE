@@ -265,7 +265,7 @@ void CIDESafeDelete::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.SafeDelete", "Safe Delete...", "Alt+Delete", Ptr<CImageCel>(), this, &CIDESafeDelete::QueueSafeDelete)->SetEnabledCheck(this, &CIDESafeDelete::CanSafeDelete);
+	pCommands->AddPosted("Refactor.SafeDelete", "Safe Delete...", "Alt+Delete", Ptr<CImageCel>(), this, &CIDESafeDelete::ShowSafeDelete)->SetEnabledCheck(this, &CIDESafeDelete::CanSafeDelete);
 }
 
 
@@ -317,28 +317,6 @@ void CIDESafeDelete::SetSearches(bool bComments, bool bText)
 {
 	mbComments = bComments;
 	mbText = bText;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The dialogs are shown at the next tick: ShowModal can't be called from
-// the input that asks for it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDESafeDelete::QueueSafeDelete(void)
-{
-	mpcContent->GetWindow()->Post(this, &CIDESafeDelete::ShowQueuedSafeDelete);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDESafeDelete::ShowQueuedSafeDelete(void)
-{
-	ShowSafeDelete();
 }
 
 

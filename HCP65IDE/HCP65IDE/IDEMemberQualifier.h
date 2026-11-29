@@ -77,8 +77,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanChange(void);
-	void	QueueMakeConst(void);
-	void	QueueMakeStatic(void);
 	bool	Show(bool bStatic);
 	bool	Find(bool bStatic, SIDEQualifierChange* psDest);
 	bool	Change(SIDEQualifierChange* psChange, CChars* pszStatus = NULL);

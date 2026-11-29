@@ -93,7 +93,6 @@ public:
 	size				NumBuilds(void) const;
 
 protected:
-	void				RequestEditDialog(void);
 	void				ShowEditDialog(void);
 	void				SaveEdits(CIDEBuildConfigurationsDialog* pcDialog, CBuildWorkspaceSolution* pcSolution);
 	void				FindUnbuiltConfigurations(CArrayChars* paszFiles, CArrayChars* paszNames);

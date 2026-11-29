@@ -81,8 +81,8 @@ void CIDEConvertPointer::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertPointer::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.PointerToReference", "Convert Pointer to Reference", "", Ptr<CImageCel>(), this, &CIDEConvertPointer::QueueToReference)->SetEnabledCheck(this, &CIDEConvertPointer::CanConvert);
-	pCommands->Add("Refactor.ReferenceToPointer", "Convert Reference to Pointer", "", Ptr<CImageCel>(), this, &CIDEConvertPointer::QueueToPointer)->SetEnabledCheck(this, &CIDEConvertPointer::CanConvert);
+	pCommands->AddPosted("Refactor.PointerToReference", "Convert Pointer to Reference", "", Ptr<CImageCel>(), this, &CIDEConvertPointer::ToReferenceQueued)->SetEnabledCheck(this, &CIDEConvertPointer::CanConvert);
+	pCommands->AddPosted("Refactor.ReferenceToPointer", "Convert Reference to Pointer", "", Ptr<CImageCel>(), this, &CIDEConvertPointer::ToPointerQueued)->SetEnabledCheck(this, &CIDEConvertPointer::CanConvert);
 }
 
 
@@ -134,8 +134,6 @@ bool CIDEConvertPointer::CanConvert(void)
 }
 
 
-void CIDEConvertPointer::QueueToReference(void) { mpcContent->GetWindow()->Post(this, &CIDEConvertPointer::ToReferenceQueued); }
-void CIDEConvertPointer::QueueToPointer(void) { mpcContent->GetWindow()->Post(this, &CIDEConvertPointer::ToPointerQueued); }
 void CIDEConvertPointer::ToReferenceQueued(void) { Convert(true); }
 void CIDEConvertPointer::ToPointerQueued(void) { Convert(false); }
 

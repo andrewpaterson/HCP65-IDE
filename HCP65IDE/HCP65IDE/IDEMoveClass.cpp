@@ -204,8 +204,8 @@ void CIDEMoveClass::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveClass::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.MoveClass", "Move...", "F6", Ptr<CImageCel>(), this, &CIDEMoveClass::QueueMove)->SetEnabledCheck(this, &CIDEMoveClass::CanMove);
-	pCommands->Add("Refactor.CopyClass", "Copy Class...", "", Ptr<CImageCel>(), this, &CIDEMoveClass::QueueCopy)->SetEnabledCheck(this, &CIDEMoveClass::CanMove);
+	pCommands->AddPosted("Refactor.MoveClass", "Move...", "F6", Ptr<CImageCel>(), this, &CIDEMoveClass::ShowMove)->SetEnabledCheck(this, &CIDEMoveClass::CanMove);
+	pCommands->AddPosted("Refactor.CopyClass", "Copy Class...", "", Ptr<CImageCel>(), this, &CIDEMoveClass::ShowCopy)->SetEnabledCheck(this, &CIDEMoveClass::CanMove);
 }
 
 
@@ -248,12 +248,6 @@ bool CIDEMoveClass::CanMove(void)
 {
 	return IsSymbolAtCaret();
 }
-
-
-void CIDEMoveClass::QueueMove(void) { mpcContent->GetWindow()->Post(this, &CIDEMoveClass::ShowQueuedMove); }
-void CIDEMoveClass::ShowQueuedMove(void) { ShowMove(); }
-void CIDEMoveClass::QueueCopy(void) { mpcContent->GetWindow()->Post(this, &CIDEMoveClass::ShowQueuedCopy); }
-void CIDEMoveClass::ShowQueuedCopy(void) { ShowCopy(); }
 
 
 //////////////////////////////////////////////////////////////////////////

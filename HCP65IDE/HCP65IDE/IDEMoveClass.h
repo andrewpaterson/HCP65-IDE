@@ -153,12 +153,10 @@ public:
 	bool	RemoveCreatedFile(const char* szPath);
 	bool	RecreateFile(const char* szPath, const char* szBeside, const char* szContent);
 	bool	CreateNewFile(const char* szPath, CVcxProject* pcProject, const char* szFilter, const char* szListBeside);
-	void	QueueMove(void);
 	bool	ShowMove(void);
 	bool	FindMove(SIDEClassMove* psDest, bool bCopy = false);
 	bool	FindProblem(SIDEClassMove* psMove, const char* szStem, CChars* pszDest);
 	bool	Move(SIDEClassMove* psMove, const char* szStem, CChars* pszStatus = NULL, const char* szCopyName = NULL);
-	void	QueueCopy(void);
 	bool	ShowCopy(void);
 	bool	FindCopyProblem(SIDEClassMove* psMove, const char* szNewName, CChars* pszStem, CChars* pszDest);
 	char*	PrintMove(SIDEClassMove* psMove, CChars* pszDest);
@@ -170,9 +168,7 @@ public:
 	char*	PrintFunctionMove(SIDEFunctionMove* psMove, CChars* pszDest);
 
 protected:
-	void				ShowQueuedMove(void);
 	bool				ApproveMove(void);
-	void				ShowQueuedCopy(void);
 	bool				ApproveCopy(void);
 	void				AppendMovedBlock(const char* szText, const char* szFileName, SCPPSyntaxRange* psRange, SIDERenameTarget* psTarget, const char* szOldName, const char* szNewName, CChars* pszDest);
 	bool				ApproveFunctionMove(void);

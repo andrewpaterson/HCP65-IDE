@@ -121,7 +121,7 @@ void CIDESettings::ShowCaptureWhenDrawn(CKeymapPage* pcPage) { mpcContent->GetSc
 //////////////////////////////////////////////////////////////////////////
 void CIDESettings::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("File.Settings", "Settings...", "Control+Alt+S", Ptr<CImageCel>(), this, &CIDESettings::RequestDialog);
+	pCommands->AddPosted("File.Settings", "Settings...", "Control+Alt+S", Ptr<CImageCel>(), this, &CIDESettings::ShowDialog);
 	pCommands->Add("View.IncreaseFontSize", "Increase Font Size", "Control+=", Ptr<CImageCel>(), this, &CIDESettings::IncreaseFontSize);
 	pCommands->Add("View.DecreaseFontSize", "Decrease Font Size", "Control+-", Ptr<CImageCel>(), this, &CIDESettings::DecreaseFontSize);
 	pCommands->Add("View.ResetFontSize", "Reset Font Size", "Control+0", Ptr<CImageCel>(), this, &CIDESettings::ResetFontSize);
@@ -489,17 +489,6 @@ uint32 CIDESettings::GetKeyRepeatDelay(void) const { return muiKeyRepeatDelay; }
 uint32 CIDESettings::GetKeyRepeatRate(void) const { return muiKeyRepeatRate; }
 uint32 CIDESettings::GetCodeFontSize(void) const { return muiCodeFontSize; }
 bool CIDESettings::IsWheelZoom(void) const { return mbWheelZoom; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A dialog can't be shown from the keys or a menu item's input action.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDESettings::RequestDialog(void)
-{
-	mpcContent->GetWindow()->Post(this, &CIDESettings::ShowDialog);
-}
 
 
 //////////////////////////////////////////////////////////////////////////

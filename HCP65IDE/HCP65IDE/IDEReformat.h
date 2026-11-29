@@ -61,9 +61,6 @@ public:
 	bool	CanReformatExplorerSelection(void);
 
 protected:
-	void	QueueReformat(void);
-	void	QueueExplorerReformat(void);
-	void	ReformatQueued(void);
 	void	ExplorerReformatQueued(void);
 	bool	IsReformatted(const char* szFileName);
 	void	SetBanner(CCodeFormatter* pcFormatter);

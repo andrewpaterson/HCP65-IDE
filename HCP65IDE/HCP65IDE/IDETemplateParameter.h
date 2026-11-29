@@ -105,7 +105,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanExtract(void);
-	void	QueueExtract(void);
 	bool	ShowExtract(void);
 	bool	FindExtraction(SIDETemplateExtraction* psDest);
 	bool	HasOtherUse(SIDESignature* psSignature);
@@ -113,12 +112,10 @@ public:
 	bool	Extract(SIDETemplateExtraction* psExtraction, const char* szName, CChars* pszStatus = NULL);
 	const char*	GetClassProblem(SIDETemplateExtraction* psExtraction, const char* szName, const char* szTemplateName);
 	bool	ExtractClass(SIDETemplateExtraction* psExtraction, const char* szName, const char* szTemplateName, CChars* pszStatus = NULL);
-	void	QueueRemove(void);
 	bool	RemoveParameter(CChars* pszStatus = NULL);
 	bool	FoldNameClass(const char* szClassKey, CChars* pszName);
 
 protected:
-	void	ShowQueuedExtract(void);
 	void	RemoveQueued(void);
 	bool	Refuse(SIDETemplateExtraction* psDest, const char* szWhyNot);
 	void	FindTypePlaces(SIDETemplateExtraction* psExtraction, CIDERefactorUnit* pcUnit, const char* szFileName, const char* szText, SCPPSyntaxRange* psRange, CArrayInt* paiStarts, CArrayInt* paiTypenames);

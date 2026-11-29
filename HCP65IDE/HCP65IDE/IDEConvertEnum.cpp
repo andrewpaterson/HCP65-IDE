@@ -132,7 +132,7 @@ void CIDEConvertEnum::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertEnum::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.EnumToEnumClass", "Convert Enum to Enum Class...", "", Ptr<CImageCel>(), this, &CIDEConvertEnum::QueueConvert)->SetEnabledCheck(this, &CIDEConvertEnum::CanConvert);
+	pCommands->AddPosted("Refactor.EnumToEnumClass", "Convert Enum to Enum Class...", "", Ptr<CImageCel>(), this, &CIDEConvertEnum::ShowConvert)->SetEnabledCheck(this, &CIDEConvertEnum::CanConvert);
 }
 
 
@@ -168,14 +168,6 @@ bool CIDEConvertEnum::CanConvert(void)
 {
 	return IsSymbolAtCaret();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEConvertEnum::QueueConvert(void) { mpcContent->GetWindow()->Post(this, &CIDEConvertEnum::ConvertQueued); }
-void CIDEConvertEnum::ConvertQueued(void) { ShowConvert(); }
 
 
 //////////////////////////////////////////////////////////////////////////

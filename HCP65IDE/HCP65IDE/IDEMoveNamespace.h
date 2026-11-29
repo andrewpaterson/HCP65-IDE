@@ -146,7 +146,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanMove(void);
-	void	QueueMove(void);
 	void	ShowMove(void);
 	void	NamespaceTyped(CTextField* pcField);
 

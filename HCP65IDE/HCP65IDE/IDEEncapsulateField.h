@@ -128,7 +128,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanEncapsulate(void);
-	void	QueueEncapsulate(void);
 	bool	ShowEncapsulate(void);
 	bool	FindEncapsulation(SIDEEncapsulation* psDest);
 	const char*	GetProblem(SIDEEncapsulation* psEncapsulation);
@@ -137,7 +136,6 @@ public:
 	char*	PrintEncapsulation(SIDEEncapsulation* psEncapsulation, CChars* pszDest);
 
 protected:
-	void	ShowQueuedEncapsulate(void);
 	bool	Refuse(SIDEEncapsulation* psDest, const char* szWhyNot);
 	void	ReadUses(SIDEEncapsulation* psDest);
 	bool	IsReplaced(SIDEEncapsulation* psEncapsulation, SIDEFieldUse* psUse);

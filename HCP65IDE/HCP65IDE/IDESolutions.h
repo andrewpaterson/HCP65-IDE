@@ -54,7 +54,6 @@ protected:
 	Ptr<CFileChooser>		mpFileChooser;  //The solution to open or add, while it's shown.
 	CRecentFiles			mcRecent;			//The solutions and workspaces opened last.
 	CChars					mszRecentFile;		//Where they are kept, empty if they aren't.
-	CChars					mszQueuedCommand;	//The name of the command to run at the next tick.
 	CChars					mszQueuedOpen;		//A recent one chosen, opened at the next tick (OpenQueuedSolution).
 	bool					mbAlwaysSelect;		//Solution Explorer selects the file of the editor shown.
 	bool					mbSingleClick;		//Solution Explorer opens a file with one click.
@@ -118,8 +117,9 @@ protected:
 	void				LetGoOfWorkspace(void);
 	CRecentFiles*		GetRecent(void);
 	void				OpenQueuedSolution(void);
-	void				QueueCommand(CCommand* pcCommand);
-	void				RunQueuedCommand(void);
+	void				SetSelectedStartupSolution(void);
+	void				SetSelectedStartupProject(void);
+	void				RemoveSelectedSolution(void);
 	void				RecentItemClicked(CMenuItem* pcItem);
 };
 

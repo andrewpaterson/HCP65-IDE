@@ -216,8 +216,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanChangeSignature(void);
-	void	QueueChangeSignature(void);
-	void	QueueUnifyNames(void);
 	bool	UnifyNames(CChars* pszStatus = NULL);
 	bool	ShowChangeSignature(void);
 	bool	IsUnchanged(SIDESignature* psSignature, SIDESignatureChange* psChange);
@@ -233,7 +231,6 @@ public:
 	char*	PrintSignature(SIDESignature* psSignature, CChars* pszDest);
 
 protected:
-	void				ShowQueuedChangeSignature(void);
 	void				UnifyNamesQueued(void);
 public:
 	bool				ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, const char* szKey, SIDESignatureSite* psSite, const char** pszWhyNot);

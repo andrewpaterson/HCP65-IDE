@@ -122,7 +122,7 @@ void CIDETemplateInterface::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDETemplateInterface::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.TemplateInterface", "Write Template's Interface...", "", Ptr<CImageCel>(), this, &CIDETemplateInterface::QueueShow)->SetEnabledCheck(this, &CIDETemplateInterface::CanWrite);
+	pCommands->AddPosted("Refactor.TemplateInterface", "Write Template's Interface...", "", Ptr<CImageCel>(), this, &CIDETemplateInterface::Show)->SetEnabledCheck(this, &CIDETemplateInterface::CanWrite);
 }
 
 
@@ -155,8 +155,6 @@ void CIDETemplateInterface::AddContextActions(SIDECaretContext* psContext)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDETemplateInterface::CanWrite(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
-void CIDETemplateInterface::QueueShow(void) { mpcContent->GetWindow()->Post(this, &CIDETemplateInterface::ShowQueued); }
-void CIDETemplateInterface::ShowQueued(void) { Show(); }
 
 
 //////////////////////////////////////////////////////////////////////////

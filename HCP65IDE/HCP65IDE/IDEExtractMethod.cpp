@@ -178,7 +178,7 @@ void CIDEExtractMethod::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractMethod::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.ExtractMethod", "Extract Method...", "Control+Alt+M", Ptr<CImageCel>(), this, &CIDEExtractMethod::QueueExtract)->SetEnabledCheck(this, &CIDEExtractMethod::CanExtract);
+	pCommands->AddPosted("Refactor.ExtractMethod", "Extract Method...", "Control+Alt+M", Ptr<CImageCel>(), this, &CIDEExtractMethod::ShowExtract)->SetEnabledCheck(this, &CIDEExtractMethod::CanExtract);
 }
 
 
@@ -218,10 +218,6 @@ bool CIDEExtractMethod::CanExtract(void)
 
 	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->GetActiveTab()->GetEditor()->GetSelection(&uiStart, &uiEnd);
 }
-
-
-void CIDEExtractMethod::QueueExtract(void) { mpcContent->GetWindow()->Post(this, &CIDEExtractMethod::ShowQueuedExtract); }
-void CIDEExtractMethod::ShowQueuedExtract(void) { ShowExtract(); }
 
 
 //////////////////////////////////////////////////////////////////////////

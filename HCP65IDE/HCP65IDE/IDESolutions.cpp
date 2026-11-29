@@ -66,7 +66,6 @@ void CIDESolutions::Init(CIDEContent* pcContent)
 	mpExplorerTool = NULL;
 	mpExplorerMenu = NULL;
 	mpFileChooser = NULL;
-	mszQueuedCommand.Init();
 	mcRecent.Init();
 	mszRecentFile.Init();
 	mszQueuedOpen.Init();
@@ -89,7 +88,6 @@ void CIDESolutions::Class(void)
 	M_Pointer(mpExplorerTool);
 	M_Pointer(mpExplorerMenu);
 	M_Pointer(mpFileChooser);
-	U_String(mszQueuedCommand);
 	U_Unknown(CRecentFiles, mcRecent);
 	U_String(mszRecentFile);
 	U_String(mszQueuedOpen);
@@ -111,7 +109,6 @@ void CIDESolutions::Free(void)
 	{
 		mpExplorer->GetTree()->GetActivationEvent()->Remove(this);
 	}
-	mszQueuedCommand.Kill();
 	mszQueuedOpen.Kill();
 	mszRecentFile.Kill();
 	mcRecent.Kill();
@@ -1096,15 +1093,15 @@ void CIDESolutions::ExplorerActivated(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutions::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("File.OpenSolution", "Open Project/Solution...", "", mpcContent->GetFolderIcon(), this, &CIDESolutions::QueueCommand);
-	pCommands->Add("File.AddSolution", "Add Solution...", "", Ptr<CImageCel>(), this, &CIDESolutions::QueueCommand);
-	pCommands->Add("File.CloseSolution", "Close Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::QueueCommand);
-	pCommands->Add("File.ClearRecentSolutions", "Clear Recent Solutions", "", Ptr<CImageCel>(), this, &CIDESolutions::QueueCommand);
-	pCommands->Add("Explorer.SetStartupSolution", "Set as Startup Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::QueueCommand);
-	pCommands->Add("Explorer.SetStartupProject", "Set as Startup Project", "", Ptr<CImageCel>(), this, &CIDESolutions::QueueCommand)->SetEnabledCheck(this, &CIDESolutions::CanSetStartupProject);
-	pCommands->Add("Explorer.RemoveSolution", "Remove Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::QueueCommand);
-	pCommands->Add("Explorer.ProjectProperties", "Properties...", "", Ptr<CImageCel>(), this, &CIDESolutions::QueueCommand)->SetEnabledCheck(this, &CIDESolutions::CanShowProjectProperties);
-	pCommands->Add("Explorer.OpenWithSystemProgram", "Open with System Program", "", Ptr<CImageCel>(), this, &CIDESolutions::QueueCommand)->SetEnabledCheck(this, &CIDESolutions::CanOpenWithSystemProgram);
+	pCommands->AddPosted("File.OpenSolution", "Open Project/Solution...", "", mpcContent->GetFolderIcon(), this, &CIDESolutions::ShowOpenSolutionDialog);
+	pCommands->AddPosted("File.AddSolution", "Add Solution...", "", Ptr<CImageCel>(), this, &CIDESolutions::ShowAddSolutionDialog);
+	pCommands->AddPosted("File.CloseSolution", "Close Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::CloseSelectedSolution);
+	pCommands->AddPosted("File.ClearRecentSolutions", "Clear Recent Solutions", "", Ptr<CImageCel>(), this, &CIDESolutions::ClearRecentSolutions);
+	pCommands->AddPosted("Explorer.SetStartupSolution", "Set as Startup Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::SetSelectedStartupSolution);
+	pCommands->AddPosted("Explorer.SetStartupProject", "Set as Startup Project", "", Ptr<CImageCel>(), this, &CIDESolutions::SetSelectedStartupProject)->SetEnabledCheck(this, &CIDESolutions::CanSetStartupProject);
+	pCommands->AddPosted("Explorer.RemoveSolution", "Remove Solution", "", Ptr<CImageCel>(), this, &CIDESolutions::RemoveSelectedSolution);
+	pCommands->AddPosted("Explorer.ProjectProperties", "Properties...", "", Ptr<CImageCel>(), this, &CIDESolutions::ShowProjectProperties)->SetEnabledCheck(this, &CIDESolutions::CanShowProjectProperties);
+	pCommands->AddPosted("Explorer.OpenWithSystemProgram", "Open with System Program", "", Ptr<CImageCel>(), this, &CIDESolutions::OpenWithSystemProgram)->SetEnabledCheck(this, &CIDESolutions::CanOpenWithSystemProgram);
 	pCommands->Add("View.SolutionExplorer", "Solution Explorer", "Alt+1", Ptr<CImageCel>(), this, &CIDESolutions::ShowActiveFileInExplorer);
 	pCommands->Add("Explorer.AlwaysSelectOpenedFile", "Always Select Opened File", "", Ptr<CImageCel>(), this, &CIDESolutions::ToggleAlwaysSelect)->SetCheckedCheck(this, &CIDESolutions::IsAlwaysSelect);
 	pCommands->Add("Explorer.OpenFilesWithSingleClick", "Open Files with Single Click", "", Ptr<CImageCel>(), this, &CIDESolutions::ToggleSingleClick)->SetCheckedCheck(this, &CIDESolutions::IsSingleClick);
@@ -1331,65 +1328,42 @@ void CIDESolutions::AddFileItems(Ptr<CMenuContainer> pFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A command's keys or menu item: what it does is done at the next tick,
-// outside the input, as it can show a dialog.
+// Solution Explorer's Set as Startup Solution, for the solution of the
+// node selected.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDESolutions::QueueCommand(CCommand* pcCommand)
+void CIDESolutions::SetSelectedStartupSolution(void)
 {
-	mszQueuedCommand.Set(pcCommand->GetName());
-	mpcContent->GetWindow()->Post(this, &CIDESolutions::RunQueuedCommand);
+	SetStartupSolution(mpExplorer->GetNodeSolution(mpExplorer->GetTree()->GetSelectedNode()));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Solution Explorer's Set as Startup Project, for the project selected.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDESolutions::RunQueuedCommand(void)
+void CIDESolutions::SetSelectedStartupProject(void)
 {
 	SSolutionExplorerNode*	psNode;
 
-	if (mszQueuedCommand.Equals("File.OpenSolution"))
+	psNode = mpExplorer->GetNode(mpExplorer->GetTree()->GetSelectedNode());
+	if (psNode && (psNode->eType == SENT_Project))
 	{
-		ShowOpenSolutionDialog();
+		SetStartupProject(psNode->uiSolution, psNode->uiProject);
 	}
-	else if (mszQueuedCommand.Equals("File.AddSolution"))
-	{
-		ShowAddSolutionDialog();
-	}
-	else if (mszQueuedCommand.Equals("File.CloseSolution"))
-	{
-		CloseSelectedSolution();
-	}
-	else if (mszQueuedCommand.Equals("File.ClearRecentSolutions"))
-	{
-		ClearRecentSolutions();
-	}
-	else if (mszQueuedCommand.Equals("Explorer.SetStartupSolution"))
-	{
-		SetStartupSolution(mpExplorer->GetNodeSolution(mpExplorer->GetTree()->GetSelectedNode()));
-	}
-	else if (mszQueuedCommand.Equals("Explorer.SetStartupProject"))
-	{
-		psNode = mpExplorer->GetNode(mpExplorer->GetTree()->GetSelectedNode());
-		if (psNode && (psNode->eType == SENT_Project))
-		{
-			SetStartupProject(psNode->uiSolution, psNode->uiProject);
-		}
-	}
-	else if (mszQueuedCommand.Equals("Explorer.RemoveSolution"))
-	{
-		RemoveSolution(mpExplorer->GetNodeSolution(mpExplorer->GetTree()->GetSelectedNode()));
-	}
-	else if (mszQueuedCommand.Equals("Explorer.ProjectProperties"))
-	{
-		ShowProjectProperties();
-	}
-	else if (mszQueuedCommand.Equals("Explorer.OpenWithSystemProgram"))
-	{
-		OpenWithSystemProgram();
-	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Solution Explorer's Remove Solution, for the solution of the node
+// selected.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESolutions::RemoveSelectedSolution(void)
+{
+	RemoveSolution(mpExplorer->GetNodeSolution(mpExplorer->GetTree()->GetSelectedNode()));
 }
 
 

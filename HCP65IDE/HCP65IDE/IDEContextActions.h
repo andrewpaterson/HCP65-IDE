@@ -108,14 +108,12 @@ public:
 
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	bool				CanShow(void);
-	void				QueueShow(void);
 	bool				Show(void);
 	bool				FindContext(SIDECaretContext* psDest);
 	size				FindActions(SIDECaretContext* psDest);
 	Ptr<CMenuContainer>	GetPopup(void) const;
 
 protected:
-	void	ShowQueued(void);
 	void	FindSymbol(SIDECaretContext* psDest);
 	void	FindSyntax(SIDECaretContext* psDest, const char* szText, size uiCaret);
 	bool	IsStatement(CCPPSyntax* pcNode);

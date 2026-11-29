@@ -160,7 +160,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanConvert(void);
-	void	QueueConvert(void);
 	bool	ShowConvert(void);
 	bool	ShowInline(bool* pbMacro);
 	bool	FindMacro(SIDEMacro* psDest);
@@ -176,7 +175,6 @@ public:
 	char*	PrintMacro(SIDEMacro* psMacro, CChars* pszDest);
 
 protected:
-	void	ShowQueuedConvert(void);
 	bool	Refuse(SIDEMacro* psMacro, const char* szWhyNot, SIDEMacroUse* psUse = NULL);
 	bool	FindWordAtCaret(CChars* pszWord, size* puiStart);
 	void	ReadDefine(const char* szText, size uiLine, size uiName, SIDEMacro* psDest);

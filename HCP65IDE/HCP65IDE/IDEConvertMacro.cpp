@@ -182,7 +182,7 @@ void CIDEConvertMacro::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertMacro::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.ConvertMacro", "Convert Macro...", "", Ptr<CImageCel>(), this, &CIDEConvertMacro::QueueConvert)->SetEnabledCheck(this, &CIDEConvertMacro::CanConvert);
+	pCommands->AddPosted("Refactor.ConvertMacro", "Convert Macro...", "", Ptr<CImageCel>(), this, &CIDEConvertMacro::ShowConvert)->SetEnabledCheck(this, &CIDEConvertMacro::CanConvert);
 }
 
 
@@ -237,10 +237,6 @@ bool CIDEConvertMacro::CanConvert(void)
 	szWord.Kill();
 	return bWord;
 }
-
-
-void CIDEConvertMacro::QueueConvert(void) { mpcContent->GetWindow()->Post(this, &CIDEConvertMacro::ShowQueuedConvert); }
-void CIDEConvertMacro::ShowQueuedConvert(void) { ShowConvert(); }
 
 
 //////////////////////////////////////////////////////////////////////////

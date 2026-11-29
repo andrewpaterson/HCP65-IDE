@@ -69,8 +69,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanConvert(void);
-	void	QueueToMember(void);
-	void	QueueToFunction(void);
 	bool	Convert(bool bToMember, CChars* pszStatus = NULL);
 
 protected:

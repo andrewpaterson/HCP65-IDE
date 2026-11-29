@@ -82,9 +82,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanExtract(void);
-	void	QueueSuperclass(void);
-	void	QueueInterface(void);
-	void	QueueDelegate(void);
 	bool	ShowExtract(int iKind);
 	bool	FindExtraction(SIDEMembersMove* psDest);
 	bool	ParseMembers(SIDEMembersMove* psMove, const char* szMembers, const char* szAbstract, CChars* pszProblem);

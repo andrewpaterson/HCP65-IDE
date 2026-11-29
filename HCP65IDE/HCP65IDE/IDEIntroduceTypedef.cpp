@@ -131,7 +131,7 @@ void CIDEIntroduceTypedef::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEIntroduceTypedef::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.IntroduceTypedef", "Introduce Typedef...", "Control+Alt+K", Ptr<CImageCel>(), this, &CIDEIntroduceTypedef::QueueIntroduce)->SetEnabledCheck(this, &CIDEIntroduceTypedef::CanIntroduce);
+	pCommands->AddPosted("Refactor.IntroduceTypedef", "Introduce Typedef...", "Control+Alt+K", Ptr<CImageCel>(), this, &CIDEIntroduceTypedef::ShowIntroduce)->SetEnabledCheck(this, &CIDEIntroduceTypedef::CanIntroduce);
 }
 
 
@@ -170,10 +170,6 @@ bool CIDEIntroduceTypedef::CanIntroduce(void)
 
 	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->GetActiveTab()->GetEditor()->GetSelection(&uiStart, &uiEnd);
 }
-
-
-void CIDEIntroduceTypedef::QueueIntroduce(void) { mpcContent->GetWindow()->Post(this, &CIDEIntroduceTypedef::ShowQueuedIntroduce); }
-void CIDEIntroduceTypedef::ShowQueuedIntroduce(void) { ShowIntroduce(); }
 
 
 //////////////////////////////////////////////////////////////////////////

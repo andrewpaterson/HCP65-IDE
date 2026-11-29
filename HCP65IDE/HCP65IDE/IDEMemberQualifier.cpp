@@ -97,8 +97,8 @@ void CIDEMemberQualifier::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMemberQualifier::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.MakeConst", "Make Member Function const", "", Ptr<CImageCel>(), this, &CIDEMemberQualifier::QueueMakeConst)->SetEnabledCheck(this, &CIDEMemberQualifier::CanChange);
-	pCommands->Add("Refactor.MakeStatic", "Make Member Function static", "", Ptr<CImageCel>(), this, &CIDEMemberQualifier::QueueMakeStatic)->SetEnabledCheck(this, &CIDEMemberQualifier::CanChange);
+	pCommands->AddPosted("Refactor.MakeConst", "Make Member Function const", "", Ptr<CImageCel>(), this, &CIDEMemberQualifier::MakeConstQueued)->SetEnabledCheck(this, &CIDEMemberQualifier::CanChange);
+	pCommands->AddPosted("Refactor.MakeStatic", "Make Member Function static", "", Ptr<CImageCel>(), this, &CIDEMemberQualifier::MakeStaticQueued)->SetEnabledCheck(this, &CIDEMemberQualifier::CanChange);
 }
 
 
@@ -146,8 +146,6 @@ bool CIDEMemberQualifier::CanChange(void)
 }
 
 
-void CIDEMemberQualifier::QueueMakeConst(void) { mpcContent->GetWindow()->Post(this, &CIDEMemberQualifier::MakeConstQueued); }
-void CIDEMemberQualifier::QueueMakeStatic(void) { mpcContent->GetWindow()->Post(this, &CIDEMemberQualifier::MakeStaticQueued); }
 void CIDEMemberQualifier::MakeConstQueued(void) { Show(false); }
 void CIDEMemberQualifier::MakeStaticQueued(void) { Show(true); }
 

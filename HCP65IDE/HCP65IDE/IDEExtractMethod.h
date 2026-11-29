@@ -167,7 +167,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanExtract(void);
-	void	QueueExtract(void);
 	bool	ShowExtract(void);
 	bool	FindExtraction(SIDEExtraction* psDest);
 	const char*	GetNameProblem(SIDEExtraction* psExtraction, const char* szName);
@@ -180,7 +179,6 @@ public:
 	char*	PrintExtraction(SIDEExtraction* psExtraction, CChars* pszDest);
 
 protected:
-	void	ShowQueuedExtract(void);
 	bool	ApproveName(void);
 	bool	Refuse(SIDEExtraction* psDest, const char* szWhyNot);
 	bool	FindFunction(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, const char* szText, SIDEExtraction* psDest);

@@ -82,9 +82,9 @@ void CIDEExtractClass::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractClass::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.ExtractSuperclass", "Extract Superclass...", "", Ptr<CImageCel>(), this, &CIDEExtractClass::QueueSuperclass)->SetEnabledCheck(this, &CIDEExtractClass::CanExtract);
-	pCommands->Add("Refactor.ExtractInterface", "Extract Interface...", "", Ptr<CImageCel>(), this, &CIDEExtractClass::QueueInterface)->SetEnabledCheck(this, &CIDEExtractClass::CanExtract);
-	pCommands->Add("Refactor.ExtractClass", "Extract Class...", "", Ptr<CImageCel>(), this, &CIDEExtractClass::QueueDelegate)->SetEnabledCheck(this, &CIDEExtractClass::CanExtract);
+	pCommands->AddPosted("Refactor.ExtractSuperclass", "Extract Superclass...", "", Ptr<CImageCel>(), this, &CIDEExtractClass::ShowQueuedSuperclass)->SetEnabledCheck(this, &CIDEExtractClass::CanExtract);
+	pCommands->AddPosted("Refactor.ExtractInterface", "Extract Interface...", "", Ptr<CImageCel>(), this, &CIDEExtractClass::ShowQueuedInterface)->SetEnabledCheck(this, &CIDEExtractClass::CanExtract);
+	pCommands->AddPosted("Refactor.ExtractClass", "Extract Class...", "", Ptr<CImageCel>(), this, &CIDEExtractClass::ShowQueuedDelegate)->SetEnabledCheck(this, &CIDEExtractClass::CanExtract);
 }
 
 
@@ -127,9 +127,6 @@ bool CIDEExtractClass::CanExtract(void)
 }
 
 
-void CIDEExtractClass::QueueSuperclass(void) { mpcContent->GetWindow()->Post(this, &CIDEExtractClass::ShowQueuedSuperclass); }
-void CIDEExtractClass::QueueInterface(void) { mpcContent->GetWindow()->Post(this, &CIDEExtractClass::ShowQueuedInterface); }
-void CIDEExtractClass::QueueDelegate(void) { mpcContent->GetWindow()->Post(this, &CIDEExtractClass::ShowQueuedDelegate); }
 void CIDEExtractClass::ShowQueuedSuperclass(void) { ShowExtract(IDE_EXTRACT_SUPERCLASS); }
 void CIDEExtractClass::ShowQueuedInterface(void) { ShowExtract(IDE_EXTRACT_INTERFACE); }
 void CIDEExtractClass::ShowQueuedDelegate(void) { ShowExtract(IDE_EXTRACT_DELEGATE); }

@@ -159,7 +159,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanOptimise(void);
-	void	QueueOptimise(void);
 	bool	FindPlan(SIDEIncludePlan* psDest);
 	bool	Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus = NULL);
 	char*	PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest);

@@ -103,7 +103,6 @@ public:
 	void	ShowCaptureWhenDrawn(CKeymapPage* pcPage) override;
 
 protected:
-	void	RequestDialog(void);
 	void	ShowDialog(void);
 	void	ReadKeyRepeat(CMarkupTag* pcSettings);
 	void	ReadCodeFont(CMarkupTag* pcSettings);

@@ -69,8 +69,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanConvert(void);
-	void	QueueToReference(void);
-	void	QueueToPointer(void);
 	bool	Convert(bool bToReference, CChars* pszStatus = NULL);
 	bool	ConvertUsesIn(const char* szKey, const char* szFileName, size uiStart, size uiEnd, bool bToReference, CIDEFileEdits* pcFiles, CChars* pszWhyNot);
 

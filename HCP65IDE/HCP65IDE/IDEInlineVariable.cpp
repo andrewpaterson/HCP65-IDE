@@ -114,7 +114,7 @@ void CIDEInlineVariable::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEInlineVariable::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.InlineVariable", "Inline...", "Control+Alt+N", Ptr<CImageCel>(), this, &CIDEInlineVariable::QueueInline)->SetEnabledCheck(this, &CIDEInlineVariable::CanInline);
+	pCommands->AddPosted("Refactor.InlineVariable", "Inline...", "Control+Alt+N", Ptr<CImageCel>(), this, &CIDEInlineVariable::ShowInline)->SetEnabledCheck(this, &CIDEInlineVariable::CanInline);
 }
 
 
@@ -155,10 +155,6 @@ bool CIDEInlineVariable::CanInline(void)
 	//A macro's name is no symbol of the index: any name may be one.
 	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && (mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) || mpcContent->GetConvertMacro()->CanConvert());
 }
-
-
-void CIDEInlineVariable::QueueInline(void) { mpcContent->GetWindow()->Post(this, &CIDEInlineVariable::ShowQueuedInline); }
-void CIDEInlineVariable::ShowQueuedInline(void) { ShowInline(); }
 
 
 //////////////////////////////////////////////////////////////////////////

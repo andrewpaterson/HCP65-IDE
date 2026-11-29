@@ -69,16 +69,13 @@ void CIDEReformat::Free(void) {}
 //////////////////////////////////////////////////////////////////////////
 void CIDEReformat::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Edit.ReformatCode", "Reformat Code", "Control+Alt+L", Ptr<CImageCel>(), this, &CIDEReformat::QueueReformat)->SetEnabledCheck(this, &CIDEReformat::CanReformatActiveFile);
-	pCommands->Add("Explorer.ReformatCode", "Reformat Code", "", Ptr<CImageCel>(), this, &CIDEReformat::QueueExplorerReformat)->SetEnabledCheck(this, &CIDEReformat::CanReformatExplorerSelection);
+	pCommands->AddPosted("Edit.ReformatCode", "Reformat Code", "Control+Alt+L", Ptr<CImageCel>(), this, &CIDEReformat::ReformatActiveFile)->SetEnabledCheck(this, &CIDEReformat::CanReformatActiveFile);
+	pCommands->AddPosted("Explorer.ReformatCode", "Reformat Code", "", Ptr<CImageCel>(), this, &CIDEReformat::ExplorerReformatQueued)->SetEnabledCheck(this, &CIDEReformat::CanReformatExplorerSelection);
 }
 
 
 void CIDEReformat::AddEditItems(Ptr<CMenuContainer> pMenu) { pMenu->AddItem(mpcContent->GetCommands()->Find("Edit.ReformatCode")); }
 void CIDEReformat::AddExplorerItems(Ptr<CMenuContainer> pMenu) { pMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.ReformatCode")); }
-void CIDEReformat::QueueReformat(void) { mpcContent->GetWindow()->Post(this, &CIDEReformat::ReformatQueued); }
-void CIDEReformat::QueueExplorerReformat(void) { mpcContent->GetWindow()->Post(this, &CIDEReformat::ExplorerReformatQueued); }
-void CIDEReformat::ReformatQueued(void) { ReformatActiveFile(); }
 void CIDEReformat::ExplorerReformatQueued(void) { ReformatExplorerSelection(); }
 
 

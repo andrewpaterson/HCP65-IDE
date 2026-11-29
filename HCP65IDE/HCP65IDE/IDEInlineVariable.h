@@ -113,7 +113,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanInline(void);
-	void	QueueInline(void);
 	bool	ShowInline(void);
 	bool	FindInlining(SIDEInlining* psDest);
 	bool	Inline(SIDEInlining* psInlining, CChars* pszStatus = NULL);
@@ -125,7 +124,6 @@ public:
 	char*	PrintConstantInlining(SIDEConstantInlining* psInlining, CChars* pszDest);
 
 protected:
-	void	ShowQueuedInline(void);
 	bool	Refuse(SIDEInlining* psDest, const char* szWhyNot, int32 iLine = -1);
 	void	FindValueConflicts(CIDERefactorUnit* pcUnit, SCPPSyntaxRange* psValue, int32 iLastUseLine, size uiUses, bool bEffects, SIDEInlining* psDest);
 };

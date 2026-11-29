@@ -101,7 +101,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanConvert(void);
-	void	QueueConvert(void);
 	bool	FindConversion(SIDEEnumConversion* psDest);
 	void	FindCasts(SIDEEnumConversion* psDest);
 	bool	Convert(SIDEEnumConversion* psConversion, CChars* pszStatus = NULL);
@@ -110,7 +109,6 @@ public:
 	char*	PrintConversion(SIDEEnumConversion* psConversion, CChars* pszDest);
 
 protected:
-	void	ConvertQueued(void);
 	bool	Refuse(SIDEEnumConversion* psDest, const char* szWhyNot, const char* szFileName = NULL, int32 iLine = -1);
 	bool	FindEnumKeyword(const char* szText, size uiName, size* puiKeywordEnd);
 	bool	IsQualified(const char* szText, size uiName, const char* szEnumName);

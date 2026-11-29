@@ -101,7 +101,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanSafeDelete(void);
-	void	QueueSafeDelete(void);
 	bool	ShowSafeDelete(void);
 	bool	FindDeletion(SIDESafeDeletion* psDest);
 	bool	Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus = NULL);
@@ -112,7 +111,6 @@ public:
 	char*	PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDest);
 
 protected:
-	void				ShowQueuedSafeDelete(void);
 	bool				Plan(SIDESafeDeletion* psDeletion);
 	bool				AddDeclarations(SIDESafeDeletion* psDeletion, const char* szKey);
 	void				FindUsages(SIDESafeDeletion* psDeletion);

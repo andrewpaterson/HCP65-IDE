@@ -456,8 +456,8 @@ void CIDEMoveMembers::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveMembers::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.PullMembersUp", "Pull Members Up...", "", Ptr<CImageCel>(), this, &CIDEMoveMembers::QueuePullUp)->SetEnabledCheck(this, &CIDEMoveMembers::CanMove);
-	pCommands->Add("Refactor.PushMembersDown", "Push Members Down...", "", Ptr<CImageCel>(), this, &CIDEMoveMembers::QueuePushDown)->SetEnabledCheck(this, &CIDEMoveMembers::CanMove);
+	pCommands->AddPosted("Refactor.PullMembersUp", "Pull Members Up...", "", Ptr<CImageCel>(), this, &CIDEMoveMembers::ShowQueuedPullUp)->SetEnabledCheck(this, &CIDEMoveMembers::CanMove);
+	pCommands->AddPosted("Refactor.PushMembersDown", "Push Members Down...", "", Ptr<CImageCel>(), this, &CIDEMoveMembers::ShowQueuedPushDown)->SetEnabledCheck(this, &CIDEMoveMembers::CanMove);
 }
 
 
@@ -503,12 +503,11 @@ bool CIDEMoveMembers::CanMove(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A menu's item is clicked while its popup is open: the dialog is shown
-// once the popup has gone.
+// Pull Members Up's and Push Members Down's commands, posted (see
+// AddCommands): the dialog is shown at the next tick, once a menu's popup
+// has gone.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEMoveMembers::QueuePullUp(void) { mpcContent->GetWindow()->Post(this, &CIDEMoveMembers::ShowQueuedPullUp); }
-void CIDEMoveMembers::QueuePushDown(void) { mpcContent->GetWindow()->Post(this, &CIDEMoveMembers::ShowQueuedPushDown); }
 void CIDEMoveMembers::ShowQueuedPullUp(void) { ShowMove(true); }
 void CIDEMoveMembers::ShowQueuedPushDown(void) { ShowMove(false); }
 

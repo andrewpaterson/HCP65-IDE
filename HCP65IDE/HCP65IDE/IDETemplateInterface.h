@@ -104,7 +104,6 @@ public:
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanWrite(void);
-	void	QueueShow(void);
 	bool	Show(void);
 	bool	FindInterface(SIDETemplateInterface* psDest);
 	const char*	GetProblem(SIDETemplateInterface* psInterface, int iKind, const char* szName);
@@ -112,7 +111,6 @@ public:
 	char*	PrintInterface(SIDETemplateInterface* psInterface, CChars* pszDest);
 
 protected:
-	void	ShowQueued(void);
 	bool	Approve(void);
 	bool	Refuse(SIDETemplateInterface* psDest, const char* szWhyNot);
 	void	AddMember(SIDETemplateInterface* psDest, const char* szParameter, const char* szName, int iCalled, const char* szFileName, int32 iLine, int32 iColumn);

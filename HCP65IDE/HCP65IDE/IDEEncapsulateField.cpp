@@ -157,7 +157,7 @@ void CIDEEncapsulateField::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEEncapsulateField::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.EncapsulateField", "Encapsulate Field...", "", Ptr<CImageCel>(), this, &CIDEEncapsulateField::QueueEncapsulate)->SetEnabledCheck(this, &CIDEEncapsulateField::CanEncapsulate);
+	pCommands->AddPosted("Refactor.EncapsulateField", "Encapsulate Field...", "", Ptr<CImageCel>(), this, &CIDEEncapsulateField::ShowEncapsulate)->SetEnabledCheck(this, &CIDEEncapsulateField::CanEncapsulate);
 }
 
 
@@ -193,10 +193,6 @@ bool CIDEEncapsulateField::CanEncapsulate(void)
 {
 	return IsSymbolAtCaret();
 }
-
-
-void CIDEEncapsulateField::QueueEncapsulate(void) { mpcContent->GetWindow()->Post(this, &CIDEEncapsulateField::ShowQueuedEncapsulate); }
-void CIDEEncapsulateField::ShowQueuedEncapsulate(void) { ShowEncapsulate(); }
 
 
 //////////////////////////////////////////////////////////////////////////

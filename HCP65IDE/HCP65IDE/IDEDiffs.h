@@ -45,7 +45,6 @@ DESTRUCTABLE(CIDEDiffs);
 protected:
 	Ptr<CMenuContainer>	mpGitMenu;
 	Ptr<CMenuContainer>	mpDiffMenu;  //The diff tabs' context menu, NULL until one is opened.
-	CChars			mszQueuedCommand;  //The name of the command to run at the next tick.
 	Ptr<CDialog>	mpDialog;  //The branch or revision asked for, while it's shown.
 	Ptr<CFileChooser>	mpFileChooser;  //The file to compare with, while it's shown.
 	CArray<CIDEDiffTab>			maDiffTabs;			//A tab for each diff shown.
@@ -89,8 +88,6 @@ protected:
 	bool				ShowDiffTab(Ptr<CIDEDiffTab> pDiff);
 	bool				ReadDiffSide(CIDEDiffSide* pcSide, CChars* pszDest);
 	void				MakeDiffTitle(CIDEDiffSide* pcSide, CIDEDiffSide* pcOther, CChars* pszDest);
-	void				QueueCommand(CCommand* pcCommand);
-	void				RunQueuedCommand(void);
 };
 
 

@@ -75,8 +75,8 @@ void CIDEConvertMember::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertMember::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.FunctionToMember", "Convert Function to Member Function", "", Ptr<CImageCel>(), this, &CIDEConvertMember::QueueToMember)->SetEnabledCheck(this, &CIDEConvertMember::CanConvert);
-	pCommands->Add("Refactor.MemberToFunction", "Convert Member Function to Function", "", Ptr<CImageCel>(), this, &CIDEConvertMember::QueueToFunction)->SetEnabledCheck(this, &CIDEConvertMember::CanConvert);
+	pCommands->AddPosted("Refactor.FunctionToMember", "Convert Function to Member Function", "", Ptr<CImageCel>(), this, &CIDEConvertMember::ToMemberQueued)->SetEnabledCheck(this, &CIDEConvertMember::CanConvert);
+	pCommands->AddPosted("Refactor.MemberToFunction", "Convert Member Function to Function", "", Ptr<CImageCel>(), this, &CIDEConvertMember::ToFunctionQueued)->SetEnabledCheck(this, &CIDEConvertMember::CanConvert);
 }
 
 
@@ -121,8 +121,6 @@ bool CIDEConvertMember::CanConvert(void)
 }
 
 
-void CIDEConvertMember::QueueToMember(void) { mpcContent->GetWindow()->Post(this, &CIDEConvertMember::ToMemberQueued); }
-void CIDEConvertMember::QueueToFunction(void) { mpcContent->GetWindow()->Post(this, &CIDEConvertMember::ToFunctionQueued); }
 void CIDEConvertMember::ToMemberQueued(void) { Convert(true); }
 void CIDEConvertMember::ToFunctionQueued(void) { Convert(false); }
 

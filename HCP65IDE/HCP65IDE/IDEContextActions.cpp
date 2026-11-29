@@ -111,7 +111,7 @@ void CIDEContextActions::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEContextActions::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.ContextActions", "Show Context Actions", "Alt+Enter", Ptr<CImageCel>(), this, &CIDEContextActions::QueueShow)->SetEnabledCheck(this, &CIDEContextActions::CanShow);
+	pCommands->AddPosted("Refactor.ContextActions", "Show Context Actions", "Alt+Enter", Ptr<CImageCel>(), this, &CIDEContextActions::Show)->SetEnabledCheck(this, &CIDEContextActions::CanShow);
 }
 
 
@@ -125,8 +125,6 @@ bool CIDEContextActions::CanShow(void)
 }
 
 
-void CIDEContextActions::QueueShow(void) { mpcContent->GetWindow()->Post(this, &CIDEContextActions::ShowQueued); }
-void CIDEContextActions::ShowQueued(void) { Show(); }
 Ptr<CMenuContainer> CIDEContextActions::GetPopup(void) const { return mpPopup; }
 
 

@@ -325,7 +325,7 @@ void CIDEIncludes::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEIncludes::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	pCommands->Add("Refactor.OptimiseIncludes", "Optimise #includes", "Control+Alt+O", Ptr<CImageCel>(), this, &CIDEIncludes::QueueOptimise)->SetEnabledCheck(this, &CIDEIncludes::CanOptimise);
+	pCommands->AddPosted("Refactor.OptimiseIncludes", "Optimise #includes", "Control+Alt+O", Ptr<CImageCel>(), this, &CIDEIncludes::OptimiseQueued)->SetEnabledCheck(this, &CIDEIncludes::CanOptimise);
 }
 
 
@@ -369,9 +369,6 @@ bool CIDEIncludes::CanOptimise(void)
 	eType = CIDEIcons::GetFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	return (eType == IFT_CPP) || (eType == IFT_C) || (eType == IFT_Header);
 }
-
-
-void CIDEIncludes::QueueOptimise(void) { mpcContent->GetWindow()->Post(this, &CIDEIncludes::OptimiseQueued); }
 
 
 //////////////////////////////////////////////////////////////////////////
