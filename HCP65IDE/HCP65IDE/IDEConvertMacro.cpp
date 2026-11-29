@@ -278,15 +278,10 @@ bool CIDEConvertMacro::FindWordAtCaret(CChars* pszWord, size* puiStart)
 	{
 		uiStart = pEditor->GetCaretPosition();
 	}
-	if (!IsIDENameChar(szText[uiStart]) && (uiStart > 0) && IsIDENameChar(szText[uiStart - 1]))
-	{
-		uiStart--;
-	}
-	if (!IsIDENameChar(szText[uiStart]))
+	if (!FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd))
 	{
 		return false;
 	}
-	FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd);
 	pszWord->Clear();
 	pszWord->AppendSubString(szText, uiStart, uiEnd);
 	*puiStart = uiStart;

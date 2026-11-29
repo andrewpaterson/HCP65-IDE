@@ -415,10 +415,6 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	{
 		uiStart = pEditor->GetCaretPosition();
 	}
-	if (!IsIDENameChar(szText[uiStart]) && (uiStart > 0) && IsIDENameChar(szText[uiStart - 1]))
-	{
-		uiStart--;
-	}
 	FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd);
 	psDest->szType.AppendSubString(szText, uiStart, uiEnd);
 	uiLine = pEditor->FindLine(uiStart);
@@ -1889,10 +1885,6 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 	if (!pEditor->GetSelection(&uiStart, &uiEnd))
 	{
 		uiStart = pEditor->GetCaretPosition();
-	}
-	if (!IsIDENameChar(szText[uiStart]) && (uiStart > 0) && IsIDENameChar(szText[uiStart - 1]))
-	{
-		uiStart--;
 	}
 	FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd);
 	szWord.Init();
