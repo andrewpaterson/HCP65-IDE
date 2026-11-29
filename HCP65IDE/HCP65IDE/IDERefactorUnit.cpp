@@ -1343,10 +1343,11 @@ CSourceFile* CIDERefactorUnit::GetFile(void) { return mpcFile; }
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDERefactorUnits::Init(CIDEContent* pcContent)
+void CIDERefactorUnits::Init(CIDEContent* pcContent, bool bChecked)
 {
 	mpcContent = pcContent;
 	mapcUnits.Init();
+	mbChecked = bChecked;
 }
 
 
@@ -1363,8 +1364,8 @@ void CIDERefactorUnits::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file parsed (not checked), once while the refactoring works.  NULL
-// if it can't be.
+// A file parsed (and checked, if these were made checked), once while
+// the refactoring works.  NULL if it can't be.
 //
 //////////////////////////////////////////////////////////////////////////
 CIDERefactorUnit* CIDERefactorUnits::Get(const char* szFileName)
@@ -1377,13 +1378,13 @@ CIDERefactorUnit* CIDERefactorUnits::Get(const char* szFileName)
 		pcUnit = mapcUnits.GetPtr(i);
 		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
 		{
-			return pcUnit->IsParsed() ? pcUnit : NULL;
+			return (mbChecked ? pcUnit->IsChecked() : pcUnit->IsParsed()) ? pcUnit : NULL;
 		}
 	}
 	pcUnit = NewMalloc<CIDERefactorUnit>();
 	pcUnit->Init();
 	mapcUnits.Add(pcUnit);
-	return pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) ? pcUnit : NULL;
+	return (pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, mbChecked) && (!mbChecked || pcUnit->IsChecked())) ? pcUnit : NULL;
 }
 
 

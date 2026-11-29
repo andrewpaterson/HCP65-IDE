@@ -136,7 +136,7 @@ DESTRUCTABLE(CIDEMoveMembers);
 protected:
 	Ptr<CDialog>						mpDialog;  //While it is shown.
 	CIDERefactorUnits	mcUnits;  //The files parsed for the move being found.
-	CArrayTemplatePtr<CIDERefactorUnit>	mapcChecked;  //Those parsed and checked, for what an expression's type is.
+	CIDERefactorUnits	mcChecked;  //Those parsed and checked, for what an expression's type is.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -167,7 +167,6 @@ protected:
 	bool				ShowDialog(SIDEMembersMove* psMove);
 	CIDERefactorUnit*	GetUnit(const char* szFileName);
 	void				KillUnits(void);
-	CIDERefactorUnit*	GetCheckedUnit(const char* szFileName);
 	bool				IsUsedThrough(SIDELocation* psLocation, CArrayChars* paszClasses);
 	bool				ReadClass(const char* szKey, SIDEMoveClass* psDest);
 	void				ReadMembers(SIDEMembersMove* psMove, const char* szCaretKey);

@@ -420,7 +420,7 @@ void CIDEMoveMembers::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mcUnits.Init(pcContent);
-	mapcChecked.Init();
+	mcChecked.Init(pcContent, true);
 	PostInit();
 }
 
@@ -434,7 +434,7 @@ void CIDEMoveMembers::Class(void)
 	CIDEFeature::Class();
 	M_Pointer(mpDialog);
 	U_Unknown(CIDERefactorUnits, mcUnits);
-	U_Unknown(CArrayTemplatePtr<CIDERefactorUnit>, mapcChecked);
+	U_Unknown(CIDERefactorUnits, mcChecked);
 }
 
 
@@ -444,8 +444,7 @@ void CIDEMoveMembers::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveMembers::Free(void)
 {
-	KillUnits();
-	mapcChecked.Kill();
+	mcChecked.Kill();
 	mcUnits.Kill();
 }
 
@@ -527,41 +526,8 @@ CIDERefactorUnit* CIDEMoveMembers::GetUnit(const char* szFileName) { return mcUn
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveMembers::KillUnits(void)
 {
-	size	i;
-
 	mcUnits.Clear();
-	for (i = 0; i < mapcChecked.NumElements(); i++)
-	{
-		mapcChecked.GetPtr(i)->Kill();
-		free(mapcChecked.GetPtr(i));
-	}
-	mapcChecked.ReInit();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The file parsed and checked, so its expressions have types.  NULL if
-// it can't be.
-//
-//////////////////////////////////////////////////////////////////////////
-CIDERefactorUnit* CIDEMoveMembers::GetCheckedUnit(const char* szFileName)
-{
-	CIDERefactorUnit*	pcUnit;
-	size				i;
-
-	for (i = 0; i < mapcChecked.NumElements(); i++)
-	{
-		pcUnit = mapcChecked.GetPtr(i);
-		if (StringInsensitiveCompare(pcUnit->GetFileName(), szFileName) == 0)
-		{
-			return pcUnit->IsChecked() ? pcUnit : NULL;
-		}
-	}
-	pcUnit = NewMalloc<CIDERefactorUnit>();
-	pcUnit->Init();
-	mapcChecked.Add(pcUnit);
-	return (pcUnit->Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, true) && pcUnit->IsChecked()) ? pcUnit : NULL;
+	mcChecked.Clear();
 }
 
 
@@ -581,7 +547,7 @@ bool CIDEMoveMembers::IsUsedThrough(SIDELocation* psLocation, CArrayChars* paszC
 	CChars							szType;
 	bool							bThrough;
 
-	pcUnit = GetCheckedUnit(psLocation->szFileName.Text());
+	pcUnit = mcChecked.Get(psLocation->szFileName.Text());
 	pcMember = pcUnit ? (CCPPSyntaxMemberExpression*)pcUnit->FindAncestor(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_MemberExpression) : NULL;
 	psType = (pcMember && pcMember->mpcObject) ? pcUnit->GetPass()->GetType(pcMember->mpcObject) : NULL;
 	if (psType && pcMember->mbArrow && psType->IsPointer())

@@ -153,15 +153,17 @@ protected:
 
 
 //The files a refactoring parses while it works (Refactorings.txt, F1): each parsed once, when it is first asked for
-//(Get), and kept until the refactoring is done with them (Clear).  A member of each refactoring that has them.
+//(Get), and kept until the refactoring is done with them (Clear).  A member of each refactoring that has them.  Made
+//checked (Init's bChecked), each is checked too, for its expressions' types, and is NULL where it couldn't be.
 class CIDERefactorUnits
 {
 protected:
 	CIDEContent*						mpcContent;  //Not held.
 	CArrayTemplatePtr<CIDERefactorUnit>	mapcUnits;
+	bool								mbChecked;  //Each parsed and checked, not only parsed.
 
 public:
-	void				Init(CIDEContent* pcContent);
+	void				Init(CIDEContent* pcContent, bool bChecked = false);
 	void				Kill(void);
 
 	CIDERefactorUnit*	Get(const char* szFileName);
