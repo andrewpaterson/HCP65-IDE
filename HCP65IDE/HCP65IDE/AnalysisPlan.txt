@@ -271,6 +271,18 @@ E. The agent loop.  Outlined.
   - A gate.  Claude Code's hooks can run a command after each edit and block it, giving its text back to Claude.  The
     command would ask the running IDE (H4 again), since indexing the workspace cold for each edit takes seconds to
     minutes.  Errors only; warnings go in the turn's report.
+  - From the command line (the user, 2026-11-29: added as a step, so Claude Code in a terminal, where most of the
+    code is written, can use the inspections without H4 or a running IDE).  hcp65index runs InspectionLib as the IDE
+    does (question 1):
+        hcp65index -inspect <solution or workspace> -config "<configuration>" [-changes] [-errors]
+    prints each result as the compiler's diagnostics are, "file:line:col: warning: [UnusedParameter] message", which
+    Claude reads and the IDE's Build pane opens, and exits non-zero on an error.  -changes is only what the
+    uncommitted change against HEAD brought in (C); -errors only the errors.  It costs a cold index each run (about
+    10 s for HCP65Kernal's 782 units, 25 s for HCP65ModPlay.sln: code-model.md, Speed), so it is for the end of a
+    turn or before a commit, not each edit: an end-of-turn (Stop) hook in a repository's .claude/settings.json that
+    runs it with -changes and gives Claude what it prints, and a line in the CLAUDE.md files saying to run it before
+    committing.  Which repositories get the hook, and whether it blocks on errors, is the user's to say when step 6
+    is reached.
   - No model dismisses an inspection's result.  A model may rank or explain one; only the user or a fix removes it
     (Evident; Xiong and Zhang).
 
@@ -303,13 +315,15 @@ Steps, once the questions are answered.  Each is a commit or a few, with its che
      #include).
   3. B2: the 16 bit warnings raised by the check (CCL, coordinated with the SemanticLayerPlan session).
   4. Inspect Code with a scope and Inspection Results; the global unused inspections; IgnoredResult's caller counts.
-  5. C: a Claude turn's before and after; Claude's changes tab; SupersededKept, AddedUnused, TestTampering,
-     ChangeSummary.
-  6. The workspace's fingerprints; ReinventedHelper; Replace with Call.
-  7. B3, as question 2 is answered (recommended: KillPaths and UninitialisedLocal by data flow over the tree, with
+  5. hcp65index -inspect (E, "From the command line"): the workspace's inspections without a window, printed in the
+     compiler's form; a line in the repositories' CLAUDE.md files.
+  6. C: a Claude turn's before and after; Claude's changes tab; SupersededKept, AddedUnused, TestTampering,
+     ChangeSummary; hcp65index -inspect -changes, and the end-of-turn hook that runs it.
+  7. The workspace's fingerprints; ReinventedHelper; Replace with Call.
+  8. B3, as question 2 is answered (recommended: KillPaths and UninitialisedLocal by data flow over the tree, with
      what calls do to their arguments; a graph only if a later check needs it).
-  8. M's counts and the replay.
-  9. E, once DocsPlan H4 is built.
+  9. M's counts and the replay.
+  10. The rest of E, once DocsPlan H4 is built.
 
 To find out before steps can be written:
   - Which 16 bit warnings the Current File tab shows today (run a 65 file with each of the five).
@@ -355,8 +369,8 @@ Asked one at a time, the recommended option first.
      a check needs what is reached first (UnboundedIndex's dominating test).  Value ranges for bounds come last, if at
      all: the static tools measured on C find 9 to 29% of such faults (CASTLE), and none found the proven integer
      faults in one study (Blain).
-     DEFERRED 2026-11-29 (the user: "come back to this question when necessary"): asked again when step 7 (B3) is
-     reached, with what steps 1 to 6 have measured.
+     DEFERRED 2026-11-29 (the user: "come back to this question when necessary"): asked again when step 8 (B3) is
+     reached, with what steps 1 to 7 have measured (step 7 then; renumbered when the command line step went in).
   3. Suppression: IntelliJ's "//noinspection Name" comment (recommended), or only the profile.
      Found 2026-11-29: the code has no suppression of any kind today (no NOLINT, noinspection or #pragma warning in
      CommonLibraries/Libraries, HCP65-IDE or HCP65).  A comment is what an agent can add to silence a result, so
