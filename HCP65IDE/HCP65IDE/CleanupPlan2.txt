@@ -704,6 +704,18 @@ Not planned as steps: there is no one change to make to them all, and each is as
 What is proposed is one trial, RemoveParameter, to see what it costs and whether the result reads better
 (question 4), and after that a function is split when it is next being changed for another reason.
 
+The trial, built 2026-11-29 (the user: "Have a go at splitting RemoveParameter into one function per phase, see if it
+is better"): RemoveParameter (476 lines, 56 locals, counted again) is now 42 lines and 3 locals, running five
+functions in turn, each going on only if the one before found what it needs: FindRemovedParameter (79 lines, 16
+locals), FindOwnTemplates (143, 24), FindRemovedArguments (107, 19), MakeRemovalEdits (60, 9) and ApplyRemoval (57,
+7).  What the phases hand on is SIDEParameterRemoval (14 fields, Init and Kill, in the .cpp beside SIDEOwnTemplate),
+so the Kill calls that ended the function are its Kill.  The bodies are the phases' as they were, the shared locals
+read through the struct.  It costs about 70 lines more (the struct, its Init and Kill, five banners).  Better: each
+phase is named and says what it needs and makes; a phase's problem is set where it is found; the longest function
+has 24 locals, not 56.  Not done: FindOwnTemplates is still two loops (the declarations, then each one's
+template<...>), which could be two functions.  Checked by the whole of IDEChecks.py, 591 pass (extract-template-
+assembly, template-fold and template-remove are the checks that remove a parameter).
+
 
 V. The libraries (R6).  Recorded.
 ---------------------------------
@@ -922,7 +934,8 @@ Questions for the user
    that changed when the emulator's forms came into the plan (3c).  The other considered: left out, CreateLabel
    serving the labels.  Not a go-ahead to build it.
 
-4. L: is the one trial on RemoveParameter wanted?
+4. Decided (the user, 2026-11-29: "Have a go at splitting RemoveParameter into one function per phase, see if it is
+   better", then "and the RemoveParameter split if appropriate"): the trial is built, see L.
 
 5. Decided (the user, 2026-11-29: "The dialog's look (Recommended)"): W's one place is the dialog's look.  SDialogLook
    carries a CDialogWatcher (WindowLib's, which the keymap page uses already); CDialog::Show tells it before a dialog

@@ -35,6 +35,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 class CIDEContent;
 struct SIDECaretContext;
+struct SIDEParameterRemoval;
 
 
 //What Extract Template Parameter found at the caret: a type named in a function, or in a class outside its
@@ -117,6 +118,11 @@ public:
 
 protected:
 	void	RemoveQueued(void);
+	bool	FindRemovedParameter(SIDEParameterRemoval* psRemoval);
+	void	FindOwnTemplates(SIDEParameterRemoval* psRemoval);
+	bool	FindRemovedArguments(SIDEParameterRemoval* psRemoval);
+	bool	MakeRemovalEdits(SIDEParameterRemoval* psRemoval);
+	void	ApplyRemoval(SIDEParameterRemoval* psRemoval, CChars* pszMessage);
 	bool	Refuse(SIDETemplateExtraction* psDest, const char* szWhyNot);
 	void	FindTypePlaces(SIDETemplateExtraction* psExtraction, CIDERefactorUnit* pcUnit, const char* szFileName, const char* szText, SCPPSyntaxRange* psRange, CArrayInt* paiStarts, CArrayInt* paiTypenames);
 	void	AppendReplaced(SIDETemplateExtraction* psExtraction, const char* szName, const char* szText, size uiStart, size uiEnd, CArrayInt* paiStarts, CArrayInt* paiTypenames, CChars* pszDest);

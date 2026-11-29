@@ -953,7 +953,6 @@ bool CIDETemplateParameter::ShowExtract(void)
 		pTemplateName = mpDialog->AddTextField("The class template's name:", sExtraction.szSuggestedClass.Text());
 	}
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(480);
 	szName.Init(pName->GetText());
 	szTemplateName.Init(pTemplateName.IsNotNull() ? pTemplateName->GetText() : "");
@@ -1797,6 +1796,84 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What Remove Template Parameter finds, phase by phase (RemoveParameter),
+// and the edits it makes.
+//
+//////////////////////////////////////////////////////////////////////////
+struct SIDEParameterRemoval
+{
+	CChars					szWord;			//The parameter's name at the caret.
+	CChars					szClassKey;		//The class template it is a parameter of.
+	size					uiParameter;	//Its index in the template<...>,
+	size					uiParameters;	//of these many.
+	CArrayIDELocations		asDeclared;		//The class's declarations, and its members'.
+	CArrayChars				aszMemberKeys;	//Its member functions and variables.
+	CArrayIDEOwnTemplates	asOwn;			//Each template<...> that is the template's own.
+	CArrayChars				aszRemovedFiles;	//Each argument for it that goes: the file,
+	CArrayInt				aiRemovedStarts;	//where it starts
+	CArrayInt				aiRemovedEnds;		//and ends.
+	CChars					szArgument;		//What every use gives it.
+	size					uiUses;			//The uses outside the template's own declarations.
+	CIDEFileEdits			cFiles;
+	CChars					szProblem;		//Why it can't be, once something says so.
+
+	void	Init(CIDEContent* pcContent);
+	void	Kill(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEParameterRemoval::Init(CIDEContent* pcContent)
+{
+	szWord.Init();
+	szClassKey.Init();
+	uiParameter = MAX_SIZE;
+	uiParameters = 0;
+	asDeclared.Init();
+	aszMemberKeys.Init();
+	asOwn.Init();
+	aszRemovedFiles.Init();
+	aiRemovedStarts.Init();
+	aiRemovedEnds.Init();
+	szArgument.Init();
+	uiUses = 0;
+	cFiles.Init(pcContent);
+	szProblem.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEParameterRemoval::Kill(void)
+{
+	size	i;
+
+	szProblem.Kill();
+	cFiles.Kill();
+	szArgument.Kill();
+	aiRemovedEnds.Kill();
+	aiRemovedStarts.Kill();
+	aszRemovedFiles.Kill();
+	for (i = 0; i < asOwn.NumElements(); i++)
+	{
+		asOwn.Get(i)->szParameter.Kill();
+		asOwn.Get(i)->szFileName.Kill();
+	}
+	asOwn.Kill();
+	aszMemberKeys.Kill();
+	KillIDELocations(&asDeclared);
+	szClassKey.Kill();
+	szWord.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Remove Template Parameter (Refactorings.txt, 20, the inverse of Extract
 // Template Parameter), for the class template's parameter the caret is
 // on: if every place the template is used gives the parameter the same
@@ -1810,72 +1887,84 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 // (FoldNameClass), in the same undo.  The status says what was done, or
 // why nothing was.
 //
+// It is five phases, each going on only if the one before found what it
+// needs: the parameter, the template's own declarations, the uses'
+// arguments, the edits checked, and the edits made.
+//
 //////////////////////////////////////////////////////////////////////////
 bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 {
-	CIDECodeModel*					pcModel;
-	CIDEFileEdits					cFiles;
-	CIDEFileEdits					cFolded;
-	CChars							szWas;
-	CIDERefactorUnit				cUnit;
-	CIDERefactorUnit*				pcOther;
-	Ptr<CTextArea>					pEditor;
-	CArrayIDEOwnTemplates			asOwn;
-	CArrayIDEFileRanges				asRanges;
-	CArrayIDELocations				asLocations;
-	CArrayIDELocations				asDeclared;
-	CArrayChars						aszKeys;
-	CArrayChars						aszMemberKeys;
-	CArrayChars						aszRemovedFiles;
-	CArrayInt						aiRemovedStarts;
-	CArrayInt						aiRemovedEnds;
-	CArrayInt						aiStarts;
-	CArrayInt						aiEnds;
-	SIDEOwnTemplate*				psOwn;
-	SIDELocation*					psLocation;
-	CCPPSyntax*						pcNode;
-	CCPPSyntaxTemplateDeclaration*	pcTemplate;
-	CCPPSyntaxTypeParameter*		pcParameter;
-	SCPPSyntaxRange					sRange;
-	SCPPSyntaxRange					sToken;
-	CChars							szWord;
-	CChars							szClassKey;
-	CChars							szKey;
-	CChars							szScope;
-	CChars							szArgument;
-	CChars							szOne;
-	CChars							szProblem;
-	CChars							szMessage;
-	const char*						szFileName;
-	const char*						szText;
-	size							uiStart;
-	size							uiEnd;
-	size							uiLine;
-	size							uiParameter;
-	size							uiParameters;
-	size							uiOpen;
-	size							uiClose;
-	size							uiUses;
-	size							uiBefore;
-	size							uiLabels;
-	size							uiUnsure;
-	size							i;
-	size							j;
-	size							k;
-	int32							iToken;
-	int32							iFirst;
-	int32							iLast;
-	uint8							uiKind;
-	bool							bResult;
-	bool							bOwn;
-	bool							bRemoved;
+	SIDEParameterRemoval	sRemoval;
+	CChars					szMessage;
+	bool					bResult;
 
 	if (!CanExtract())
 	{
 		return false;
 	}
-	pcModel = mpcContent->GetCodeModel();
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	sRemoval.Init(mpcContent);
+	szMessage.Init();
+	bResult = FindRemovedParameter(&sRemoval);
+	if (bResult)
+	{
+		FindOwnTemplates(&sRemoval);
+		bResult = FindRemovedArguments(&sRemoval);
+	}
+	if (bResult)
+	{
+		bResult = MakeRemovalEdits(&sRemoval);
+	}
+	if (bResult)
+	{
+		ApplyRemoval(&sRemoval, &szMessage);
+	}
+	else
+	{
+		szMessage.Append("Can't remove the template parameter ")->Append(sRemoval.szWord)->Append(": ")->Append(sRemoval.szProblem);
+	}
+	if (pszStatus)
+	{
+		pszStatus->Set(szMessage);
+	}
+	else
+	{
+		mpcContent->ShowStatus(szMessage.Text());
+	}
+	szMessage.Kill();
+	sRemoval.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Remove Template Parameter's first phase: the template the caret's name
+// is a parameter of (its index and how many it has), and the class
+// template that is, or that its member is of.  False, with the problem,
+// if there isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::FindRemovedParameter(SIDEParameterRemoval* psRemoval)
+{
+	CIDECodeModel*					pcModel;
+	CIDERefactorUnit				cUnit;
+	Ptr<CTextArea>					pEditor;
+	CCPPSyntax*						pcNode;
+	CCPPSyntaxTemplateDeclaration*	pcTemplate;
+	CCPPSyntaxTypeParameter*		pcParameter;
+	SCPPSyntaxRange					sToken;
+	const char*						szFileName;
+	const char*						szText;
+	size							uiStart;
+	size							uiEnd;
+	size							uiLine;
+	size							i;
+	int32							iToken;
+	uint8							uiKind;
+	bool							bResult;
+
+	pcModel = mpcContent->GetCodeModel();
 	szFileName = mpcContent->GetDocuments()->GetActiveTab()->GetFileName();
 	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
 	szText = pEditor->GetText();
@@ -1884,17 +1973,9 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 		uiStart = pEditor->GetCaretPosition();
 	}
 	FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd);
-	szWord.Init();
-	szWord.AppendSubString(szText, uiStart, uiEnd);
+	psRemoval->szWord.AppendSubString(szText, uiStart, uiEnd);
 	uiLine = pEditor->FindLine(uiStart);
-	szProblem.Init();
-	szClassKey.Init();
-	szArgument.Init();
-	uiParameter = MAX_SIZE;
-	uiParameters = 0;
-	uiUses = 0;
 
-	//The template the caret's name is a parameter of, and the class template that is, or that its member is of.
 	cUnit.Init();
 	bResult = false;
 	if (cUnit.Parse(pcModel, &mpcContent->GetDocuments(), szFileName, false))
@@ -1907,31 +1988,31 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 			for (i = 0; i < pcTemplate->macpParameters.NumElements(); i++)
 			{
 				pcParameter = (CCPPSyntaxTypeParameter*)pcTemplate->macpParameters.GetPtr(i);
-				if ((pcParameter->GetKind() == CPPS_TypeParameter) && cUnit.IsToken(pcParameter->miName, szWord.Text()))
+				if ((pcParameter->GetKind() == CPPS_TypeParameter) && cUnit.IsToken(pcParameter->miName, psRemoval->szWord.Text()))
 				{
-					uiParameter = i;
-					uiParameters = pcTemplate->macpParameters.NumElements();
+					psRemoval->uiParameter = i;
+					psRemoval->uiParameters = pcTemplate->macpParameters.NumElements();
 				}
 			}
-			if (uiParameter != MAX_SIZE)
+			if (psRemoval->uiParameter != MAX_SIZE)
 			{
 				break;
 			}
 			pcTemplate = (CCPPSyntaxTemplateDeclaration*)cUnit.FindAncestor(pcTemplate->mpcParent, CPPS_TemplateDeclaration);
 		}
-		if (pcTemplate && (uiParameter != MAX_SIZE) && pcTemplate->mpcDeclaration)
+		if (pcTemplate && (psRemoval->uiParameter != MAX_SIZE) && pcTemplate->mpcDeclaration)
 		{
 			//What it declares: "class CName", or a member "... CName<M>::Name(".
 			iToken = pcTemplate->mpcDeclaration->miFirstToken;
 			if ((cUnit.IsToken(iToken, "class") || cUnit.IsToken(iToken, "struct")) && cUnit.GetTokensRange(iToken + 1, iToken + 1, &sToken))
 			{
-				bResult = pcModel->GetSymbolAt(szFileName, sToken.iLine, sToken.iColumn, &szClassKey, &uiKind) && (uiKind == CPPSK_ClassTemplate);
+				bResult = pcModel->GetSymbolAt(szFileName, sToken.iLine, sToken.iColumn, &psRemoval->szClassKey, &uiKind) && (uiKind == CPPSK_ClassTemplate);
 			}
 			else
 			{
 				for (; (iToken < pcTemplate->mpcDeclaration->miLastToken) && !cUnit.IsToken(iToken, "(") && !bResult; iToken++)
 				{
-					bResult = cUnit.GetTokensRange(iToken, iToken, &sToken) && pcModel->GetSymbolAt(szFileName, sToken.iLine, sToken.iColumn, &szClassKey, &uiKind) && (uiKind == CPPSK_ClassTemplate);
+					bResult = cUnit.GetTokensRange(iToken, iToken, &sToken) && pcModel->GetSymbolAt(szFileName, sToken.iLine, sToken.iColumn, &psRemoval->szClassKey, &uiKind) && (uiKind == CPPSK_ClassTemplate);
 				}
 			}
 		}
@@ -1939,351 +2020,422 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 	cUnit.Kill();
 	if (!bResult)
 	{
-		szProblem.Set((uiParameter == MAX_SIZE) ? "The caret isn't on a template's parameter." :
-					  "Only a class template's parameter can be removed: a function template's arguments aren't written at its calls.");
+		psRemoval->szProblem.Set((psRemoval->uiParameter == MAX_SIZE) ? "The caret isn't on a template's parameter." :
+								 "Only a class template's parameter can be removed: a function template's arguments aren't written at its calls.");
 	}
+	return bResult;
+}
 
-	//Every declaration that is the template's: the class, and its members' definitions outside it.
-	asOwn.Init();
-	asDeclared.Init();
-	cFiles.Init(mpcContent);
-	aszMemberKeys.Init();
-	uiLabels = 0;
-	if (bResult)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Remove Template Parameter's second phase: every declaration that is the
+// template's, the class and its members' definitions outside it (with
+// its member functions and variables), and of those each template<...>
+// that is the template's own: where it is, what it declares, and where
+// the parameter and its name are in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
+{
+	CIDECodeModel*					pcModel;
+	CIDERefactorUnit*				pcOther;
+	CArrayIDEFileRanges				asRanges;
+	CArrayIDELocations				asLocations;
+	CArrayChars						aszKeys;
+	SIDEOwnTemplate*				psOwn;
+	SIDELocation*					psLocation;
+	CCPPSyntax*						pcNode;
+	CCPPSyntaxTemplateDeclaration*	pcTemplate;
+	CCPPSyntaxTypeParameter*		pcParameter;
+	SCPPSyntaxRange					sRange;
+	SCPPSyntaxRange					sToken;
+	CChars							szScope;
+	const char*						szText;
+	size							uiStart;
+	size							uiParameter;
+	size							uiParameters;
+	size							i;
+	size							j;
+	int32							iToken;
+	int32							iFirst;
+	int32							iLast;
+	uint8							uiKind;
+	bool							bOwn;
+
+	pcModel = mpcContent->GetCodeModel();
+	uiParameter = psRemoval->uiParameter;
+	uiParameters = psRemoval->uiParameters;
+	asLocations.Init();
+	pcModel->GetSymbolLocations(psRemoval->szClassKey.Text(), &asLocations, &uiKind);
+	for (i = 0; i < asLocations.NumElements(); i++)
 	{
-		asLocations.Init();
-		pcModel->GetSymbolLocations(szClassKey.Text(), &asLocations, &uiKind);
-		for (i = 0; i < asLocations.NumElements(); i++)
+		psLocation = asLocations.Get(i);
+		szText = psRemoval->cFiles.GetText(psLocation->szFileName.Text());
+		uiStart = szText ? FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn) : 0;
+		if ((psLocation->uiRole != CPPIR_Reference) || ((uiStart >= 3) && (szText[uiStart - 1] == '~') && (szText[uiStart - 2] == ':')))
 		{
-			psLocation = asLocations.Get(i);
-			szText = cFiles.GetText(psLocation->szFileName.Text());
-			uiStart = szText ? FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn) : 0;
-			if ((psLocation->uiRole != CPPIR_Reference) || ((uiStart >= 3) && (szText[uiStart - 1] == '~') && (szText[uiStart - 2] == ':')))
-			{
-				//The class, a declaration of it ahead, or its destructor's definition.
-				memcpy(asDeclared.Add(), psLocation, sizeof(SIDELocation));
-				asDeclared.Get(asDeclared.NumElements() - 1)->szFileName.Init(psLocation->szFileName);
-			}
-			if (psLocation->uiRole == CPPIR_Definition)
-			{
-				//Its members: what is declared from there on that is the template's.
-				asRanges.Init();
-				asRanges.Add()->Init(psLocation->szFileName.Text(), psLocation->iLine, 0, 0x7fffffff, 0);
-				aszKeys.Init();
-				pcModel->FindSymbolsDeclaredIn(&asRanges, &aszKeys);
-				for (j = 0; j < aszKeys.NumElements(); j++)
-				{
-					szScope.Init();
-					GetIDESymbolScope(aszKeys.GetText(j), &szScope);
-					if (szScope.Equals(szClassKey.Text()))
-					{
-						pcModel->GetSymbolLocations(aszKeys.GetText(j), &asDeclared, &uiKind);
-						if ((uiKind == CPPSK_Function) || (uiKind == CPPSK_Variable))
-						{
-							aszMemberKeys.AddIfUnique(aszKeys.GetText(j));
-						}
-					}
-					szScope.Kill();
-				}
-				aszKeys.Kill();
-				KillIDEFileRanges(&asRanges);
-			}
+			//The class, a declaration of it ahead, or its destructor's definition.
+			memcpy(psRemoval->asDeclared.Add(), psLocation, sizeof(SIDELocation));
+			psRemoval->asDeclared.Get(psRemoval->asDeclared.NumElements() - 1)->szFileName.Init(psLocation->szFileName);
 		}
-		KillIDELocations(&asLocations);
-
-		for (i = 0; bResult && (i < asDeclared.NumElements()); i++)
+		if (psLocation->uiRole == CPPIR_Definition)
 		{
-			psLocation = asDeclared.Get(i);
-			if (psLocation->uiRole == CPPIR_Reference)
+			//Its members: what is declared from there on that is the template's.
+			asRanges.Init();
+			asRanges.Add()->Init(psLocation->szFileName.Text(), psLocation->iLine, 0, 0x7fffffff, 0);
+			aszKeys.Init();
+			pcModel->FindSymbolsDeclaredIn(&asRanges, &aszKeys);
+			for (j = 0; j < aszKeys.NumElements(); j++)
 			{
-				continue;
-			}
-			szText = cFiles.GetText(psLocation->szFileName.Text());
-			pcOther = NewMalloc<CIDERefactorUnit>();
-			pcOther->Init();
-			pcTemplate = NULL;
-			if (szText && pcOther->Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
-			{
-				iToken = pcOther->FindTokenAt(psLocation->iLine, psLocation->iColumn);
-				pcNode = (iToken != -1) ? pcOther->FindNodeOfTokens(iToken, iToken) : NULL;
-				pcTemplate = (CCPPSyntaxTemplateDeclaration*)pcOther->FindAncestor(pcNode, CPPS_TemplateDeclaration);
-				//The outermost that has the template's number of parameters: a member's own template<...> is inside it.
-				for (pcNode = pcTemplate ? pcTemplate->mpcParent : NULL; pcNode; pcNode = pcNode->mpcParent)
+				szScope.Init();
+				GetIDESymbolScope(aszKeys.GetText(j), &szScope);
+				if (szScope.Equals(psRemoval->szClassKey.Text()))
 				{
-					if (pcNode->GetKind() == CPPS_TemplateDeclaration)
+					pcModel->GetSymbolLocations(aszKeys.GetText(j), &psRemoval->asDeclared, &uiKind);
+					if ((uiKind == CPPSK_Function) || (uiKind == CPPSK_Variable))
 					{
-						pcTemplate = (CCPPSyntaxTemplateDeclaration*)pcNode;
+						psRemoval->aszMemberKeys.AddIfUnique(aszKeys.GetText(j));
 					}
 				}
+				szScope.Kill();
 			}
-			if (pcTemplate && (pcTemplate->macpParameters.NumElements() == uiParameters) && pcTemplate->mpcDeclaration &&
-				pcOther->GetRange(pcTemplate, &sRange) && pcOther->GetTokensRange(pcTemplate->mpcDeclaration->miFirstToken, pcTemplate->mpcDeclaration->miFirstToken, &sToken))
-			{
-				uiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-				bOwn = false;
-				for (j = 0; j < asOwn.NumElements(); j++)
-				{
-					bOwn |= (asOwn.Get(j)->uiStart == uiStart) && (StringInsensitiveCompare(asOwn.Get(j)->szFileName.Text(), psLocation->szFileName.Text()) == 0);
-				}
-				if (!bOwn)
-				{
-					psOwn = asOwn.Add();
-					psOwn->szFileName.Init(psLocation->szFileName);
-					psOwn->uiStart = uiStart;
-					psOwn->uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
-					psOwn->uiHeaderEnd = FindIDETextOffset(szText, sToken.iLine, sToken.iColumn);
-					psOwn->bMember = !pcOther->IsToken(pcTemplate->mpcDeclaration->miFirstToken, "class") && !pcOther->IsToken(pcTemplate->mpcDeclaration->miFirstToken, "struct");
-					pcParameter = (CCPPSyntaxTypeParameter*)pcTemplate->macpParameters.GetPtr(uiParameter);
-					psOwn->szParameter.Init();
-					pcOther->AppendTokens(pcParameter->miName, pcParameter->miName, &psOwn->szParameter);
-					iFirst = pcParameter->miFirstToken;
-					iLast = pcParameter->miLastToken;
-					if (uiParameter + 1 < uiParameters)
-					{
-						//To the next parameter: its comma with it.
-						iLast = pcTemplate->macpParameters.GetPtr(uiParameter + 1)->miFirstToken - 1;
-					}
-					else if (uiParameter > 0)
-					{
-						iFirst = pcTemplate->macpParameters.GetPtr(uiParameter - 1)->miLastToken + 1;
-					}
-					pcOther->GetTokensRange(iFirst, iFirst, &sToken);
-					psOwn->uiParameterStart = FindIDETextOffset(szText, sToken.iLine, sToken.iColumn);
-					if (uiParameter + 1 < uiParameters)
-					{
-						pcOther->GetTokensRange(iLast + 1, iLast + 1, &sToken);
-						psOwn->uiParameterEnd = FindIDETextOffset(szText, sToken.iLine, sToken.iColumn);
-					}
-					else
-					{
-						pcOther->GetTokensRange(iLast, iLast, &sToken);
-						psOwn->uiParameterEnd = FindIDETextOffset(szText, sToken.iEndLine, sToken.iEndColumn);
-					}
-				}
-			}
-			pcOther->Kill();
-			free(pcOther);
+			aszKeys.Kill();
+			KillIDEFileRanges(&asRanges);
 		}
 	}
+	KillIDELocations(&asLocations);
 
-	//Every place the template is named: its argument for the parameter, which goes, and outside its own
-	//declarations must be one argument.
-	aszRemovedFiles.Init();
-	aiRemovedStarts.Init();
-	aiRemovedEnds.Init();
-	if (bResult)
+	for (i = 0; i < psRemoval->asDeclared.NumElements(); i++)
 	{
-		asLocations.Init();
-		pcModel->GetSymbolLocations(szClassKey.Text(), &asLocations, &uiKind);
-		szOne.Init();
-		GetIDESymbolName(szClassKey.Text(), &szOne);
-		for (i = 0; bResult && (i < asLocations.NumElements()); i++)
+		psLocation = psRemoval->asDeclared.Get(i);
+		if (psLocation->uiRole == CPPIR_Reference)
 		{
-			psLocation = asLocations.Get(i);
-			szText = cFiles.GetText(psLocation->szFileName.Text());
-			if (!szText)
+			continue;
+		}
+		szText = psRemoval->cFiles.GetText(psLocation->szFileName.Text());
+		pcOther = NewMalloc<CIDERefactorUnit>();
+		pcOther->Init();
+		pcTemplate = NULL;
+		if (szText && pcOther->Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
+		{
+			iToken = pcOther->FindTokenAt(psLocation->iLine, psLocation->iColumn);
+			pcNode = (iToken != -1) ? pcOther->FindNodeOfTokens(iToken, iToken) : NULL;
+			pcTemplate = (CCPPSyntaxTemplateDeclaration*)pcOther->FindAncestor(pcNode, CPPS_TemplateDeclaration);
+			//The outermost that has the template's number of parameters: a member's own template<...> is inside it.
+			for (pcNode = pcTemplate ? pcTemplate->mpcParent : NULL; pcNode; pcNode = pcNode->mpcParent)
 			{
-				continue;
+				if (pcNode->GetKind() == CPPS_TemplateDeclaration)
+				{
+					pcTemplate = (CCPPSyntaxTemplateDeclaration*)pcNode;
+				}
 			}
-			uiStart = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
+		}
+		if (pcTemplate && (pcTemplate->macpParameters.NumElements() == uiParameters) && pcTemplate->mpcDeclaration &&
+			pcOther->GetRange(pcTemplate, &sRange) && pcOther->GetTokensRange(pcTemplate->mpcDeclaration->miFirstToken, pcTemplate->mpcDeclaration->miFirstToken, &sToken))
+		{
+			uiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
 			bOwn = false;
-			for (j = 0; j < asOwn.NumElements(); j++)
+			for (j = 0; j < psRemoval->asOwn.NumElements(); j++)
 			{
-				psOwn = asOwn.Get(j);
-				bOwn |= (uiStart >= psOwn->uiStart) && (uiStart < psOwn->uiEnd) && (StringInsensitiveCompare(psOwn->szFileName.Text(), psLocation->szFileName.Text()) == 0);
-			}
-			aiStarts.Init();
-			aiEnds.Init();
-			if (!FindIDETemplateArguments(szText, uiStart + szOne.Length(), &aiStarts, &aiEnds, &uiOpen, &uiClose) || (aiStarts.NumElements() != uiParameters))
-			{
-				if (!bOwn)
-				{
-					szProblem.Set("It is named without its arguments in ");
-					szProblem.Append(GetIDEFileNamePart(psLocation->szFileName.Text()))->Append(" at line ")->Append((int32)(psLocation->iLine + 1))->Append('.');
-					bResult = false;
-				}
-				aiEnds.Kill();
-				aiStarts.Kill();
-				continue;
+				bOwn |= (psRemoval->asOwn.Get(j)->uiStart == uiStart) && (StringInsensitiveCompare(psRemoval->asOwn.Get(j)->szFileName.Text(), psLocation->szFileName.Text()) == 0);
 			}
 			if (!bOwn)
 			{
-				szKey.Init();
-				szKey.AppendSubString(szText, (size)aiStarts.GetValue(uiParameter), (size)aiEnds.GetValue(uiParameter));
-				szKey.StripWhitespace();
-				if (uiUses == 0)
+				psOwn = psRemoval->asOwn.Add();
+				psOwn->szFileName.Init(psLocation->szFileName);
+				psOwn->uiStart = uiStart;
+				psOwn->uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+				psOwn->uiHeaderEnd = FindIDETextOffset(szText, sToken.iLine, sToken.iColumn);
+				psOwn->bMember = !pcOther->IsToken(pcTemplate->mpcDeclaration->miFirstToken, "class") && !pcOther->IsToken(pcTemplate->mpcDeclaration->miFirstToken, "struct");
+				pcParameter = (CCPPSyntaxTypeParameter*)pcTemplate->macpParameters.GetPtr(uiParameter);
+				psOwn->szParameter.Init();
+				pcOther->AppendTokens(pcParameter->miName, pcParameter->miName, &psOwn->szParameter);
+				iFirst = pcParameter->miFirstToken;
+				iLast = pcParameter->miLastToken;
+				if (uiParameter + 1 < uiParameters)
 				{
-					szArgument.Set(szKey);
+					//To the next parameter: its comma with it.
+					iLast = pcTemplate->macpParameters.GetPtr(uiParameter + 1)->miFirstToken - 1;
 				}
-				else if (!szArgument.Equals(szKey.Text()))
+				else if (uiParameter > 0)
 				{
-					szProblem.Set("It isn't given one argument everywhere: ");
-					szProblem.Append(szArgument)->Append(" and ")->Append(szKey)->Append(" (")->Append(GetIDEFileNamePart(psLocation->szFileName.Text()))->Append(" line ")->Append((int32)(psLocation->iLine + 1))->Append(").");
-					bResult = false;
+					iFirst = pcTemplate->macpParameters.GetPtr(uiParameter - 1)->miLastToken + 1;
 				}
-				szKey.Kill();
-				uiUses++;
+				pcOther->GetTokensRange(iFirst, iFirst, &sToken);
+				psOwn->uiParameterStart = FindIDETextOffset(szText, sToken.iLine, sToken.iColumn);
+				if (uiParameter + 1 < uiParameters)
+				{
+					pcOther->GetTokensRange(iLast + 1, iLast + 1, &sToken);
+					psOwn->uiParameterEnd = FindIDETextOffset(szText, sToken.iLine, sToken.iColumn);
+				}
+				else
+				{
+					pcOther->GetTokensRange(iLast, iLast, &sToken);
+					psOwn->uiParameterEnd = FindIDETextOffset(szText, sToken.iEndLine, sToken.iEndColumn);
+				}
 			}
-			//The argument out: all of <...> if it is the only one, else with its comma.
-			if (uiParameters == 1)
+		}
+		pcOther->Kill();
+		free(pcOther);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Remove Template Parameter's third phase: every place the template is
+// named, its argument for the parameter, which goes, and which outside
+// the template's own declarations must be one argument.  False, with the
+// problem, if a use has no arguments, two uses give it different ones,
+// or nothing uses it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::FindRemovedArguments(SIDEParameterRemoval* psRemoval)
+{
+	CArrayIDELocations	asLocations;
+	CArrayInt			aiStarts;
+	CArrayInt			aiEnds;
+	SIDEOwnTemplate*	psOwn;
+	SIDELocation*		psLocation;
+	CChars				szKey;
+	CChars				szOne;
+	const char*			szText;
+	size				uiStart;
+	size				uiEnd;
+	size				uiOpen;
+	size				uiClose;
+	size				uiParameter;
+	size				uiParameters;
+	size				i;
+	size				j;
+	uint8				uiKind;
+	bool				bOwn;
+	bool				bResult;
+
+	uiParameter = psRemoval->uiParameter;
+	uiParameters = psRemoval->uiParameters;
+	bResult = true;
+	asLocations.Init();
+	mpcContent->GetCodeModel()->GetSymbolLocations(psRemoval->szClassKey.Text(), &asLocations, &uiKind);
+	szOne.Init();
+	GetIDESymbolName(psRemoval->szClassKey.Text(), &szOne);
+	for (i = 0; bResult && (i < asLocations.NumElements()); i++)
+	{
+		psLocation = asLocations.Get(i);
+		szText = psRemoval->cFiles.GetText(psLocation->szFileName.Text());
+		if (!szText)
+		{
+			continue;
+		}
+		uiStart = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
+		bOwn = false;
+		for (j = 0; j < psRemoval->asOwn.NumElements(); j++)
+		{
+			psOwn = psRemoval->asOwn.Get(j);
+			bOwn |= (uiStart >= psOwn->uiStart) && (uiStart < psOwn->uiEnd) && (StringInsensitiveCompare(psOwn->szFileName.Text(), psLocation->szFileName.Text()) == 0);
+		}
+		aiStarts.Init();
+		aiEnds.Init();
+		if (!FindIDETemplateArguments(szText, uiStart + szOne.Length(), &aiStarts, &aiEnds, &uiOpen, &uiClose) || (aiStarts.NumElements() != uiParameters))
+		{
+			if (!bOwn)
 			{
-				uiStart = uiOpen;
-				uiEnd = uiClose + 1;
+				psRemoval->szProblem.Set("It is named without its arguments in ");
+				psRemoval->szProblem.Append(GetIDEFileNamePart(psLocation->szFileName.Text()))->Append(" at line ")->Append((int32)(psLocation->iLine + 1))->Append('.');
+				bResult = false;
 			}
-			else if (uiParameter + 1 < uiParameters)
-			{
-				uiStart = (size)aiStarts.GetValue(uiParameter);
-				uiEnd = (size)aiStarts.GetValue(uiParameter + 1);
-				uiEnd = SkipIDEBlanks(szText, uiEnd);
-			}
-			else
-			{
-				uiStart = (size)aiEnds.GetValue(uiParameter - 1);
-				uiEnd = (size)aiEnds.GetValue(uiParameter);
-			}
-			aszRemovedFiles.Add(psLocation->szFileName.Text());
-			aiRemovedStarts.Add((int)uiStart);
-			aiRemovedEnds.Add((int)uiEnd);
 			aiEnds.Kill();
 			aiStarts.Kill();
+			continue;
 		}
-		szOne.Kill();
-		KillIDELocations(&asLocations);
-		if (bResult && (uiUses == 0))
+		if (!bOwn)
 		{
-			szProblem.Set("Nothing uses the template: there is no argument to put in the parameter's place.");
-			bResult = false;
-		}
-	}
-
-	if (bResult)
-	{
-		for (i = 0; i < aiRemovedStarts.NumElements(); i++)
-		{
-			cFiles.GetEdits(aszRemovedFiles.GetText(i))->Replace((size)aiRemovedStarts.GetValue(i), (size)aiRemovedEnds.GetValue(i), "");
-		}
-		for (i = 0; i < asOwn.NumElements(); i++)
-		{
-			psOwn = asOwn.Get(i);
-			szText = cFiles.GetText(psOwn->szFileName.Text());
-			if (uiParameters == 1)
+			szKey.Init();
+			szKey.AppendSubString(szText, (size)aiStarts.GetValue(uiParameter), (size)aiEnds.GetValue(uiParameter));
+			szKey.StripWhitespace();
+			if (psRemoval->uiUses == 0)
 			{
-				//No template any more; a member defined in a header is inline, as every file that has it defines it.
-				cFiles.GetEdits(psOwn->szFileName.Text())->Replace(psOwn->uiStart, psOwn->uiHeaderEnd, (psOwn->bMember && (CIDEIcons::GetFileType(psOwn->szFileName.Text()) == IFT_Header)) ? "inline " : "");
+				psRemoval->szArgument.Set(szKey);
 			}
-			else
+			else if (!psRemoval->szArgument.Equals(szKey.Text()))
 			{
-				cFiles.GetEdits(psOwn->szFileName.Text())->Replace(psOwn->uiParameterStart, psOwn->uiParameterEnd, "");
+				psRemoval->szProblem.Set("It isn't given one argument everywhere: ");
+				psRemoval->szProblem.Append(psRemoval->szArgument)->Append(" and ")->Append(szKey)->Append(" (")->Append(GetIDEFileNamePart(psLocation->szFileName.Text()))->Append(" line ")->Append((int32)(psLocation->iLine + 1))->Append(").");
+				bResult = false;
 			}
-			//The parameter's name, where it isn't in an argument that goes.
-			for (j = psOwn->uiHeaderEnd; j < psOwn->uiEnd; j++)
-			{
-				if (!IsIDENameChar(szText[j]) || IsIDENameChar(szText[j - 1]))
-				{
-					continue;
-				}
-				uiEnd = FindIDENameEnd(szText, j);
-				if ((uiEnd - j == psOwn->szParameter.Length()) && (strncmp(&szText[j], psOwn->szParameter.Text(), uiEnd - j) == 0))
-				{
-					bRemoved = false;
-					for (k = 0; k < aiRemovedStarts.NumElements(); k++)
-					{
-						bRemoved |= (j >= (size)aiRemovedStarts.GetValue(k)) && (j < (size)aiRemovedEnds.GetValue(k)) && (StringInsensitiveCompare(aszRemovedFiles.GetText(k), psOwn->szFileName.Text()) == 0);
-					}
-					if (!bRemoved)
-					{
-						cFiles.GetEdits(psOwn->szFileName.Text())->Replace(j, uiEnd, szArgument.Text());
-					}
-				}
-				j = uiEnd;
-			}
+			szKey.Kill();
+			psRemoval->uiUses++;
 		}
-		uiBefore = cFiles.CountErrors(false);
-		if (cFiles.CountErrors(true) > uiBefore)
+		//The argument out: all of <...> if it is the only one, else with its comma.
+		if (uiParameters == 1)
 		{
-			szProblem.Set("The code doesn't compile without it.");
-			bResult = false;
+			uiStart = uiOpen;
+			uiEnd = uiClose + 1;
 		}
-	}
-
-	szMessage.Init();
-	if (bResult)
-	{
-		mpcContent->GetEdit()->BeginUndoGroup();
-		for (i = 0; (uiParameters == 1) && (i < aszMemberKeys.NumElements()); i++)
+		else if (uiParameter + 1 < uiParameters)
 		{
-			//It was the template's only parameter: hand written assembly's labels for its functions lose the
-			//instance's argument ("_CTankTemplate__T_C6CGauge__Level" is "_CTankTemplate__Level").
-			uiLabels += mpcContent->GetRename()->MoveAssembly(aszMemberKeys.GetText(i), szClassKey.Text(), &cFiles, &uiUnsure, true);
-		}
-		cFiles.Apply();
-		szOne.Init();
-		GetIDESymbolName(szClassKey.Text(), &szOne);
-		szMessage.Append("Removed the template parameter ")->Append(szWord)->Append(" from ")->Append(szOne)->Append(": it is ")->Append(szArgument);
-		if (uiUses == 1)
-		{
-			szMessage.Append(" in the one place the template is used.");
+			uiStart = (size)aiStarts.GetValue(uiParameter);
+			uiEnd = (size)aiStarts.GetValue(uiParameter + 1);
+			uiEnd = SkipIDEBlanks(szText, uiEnd);
 		}
 		else
 		{
-			szMessage.Append(" in all ")->Append((uint32)uiUses)->Append(" places the template is used.");
+			uiStart = (size)aiEnds.GetValue(uiParameter - 1);
+			uiEnd = (size)aiEnds.GetValue(uiParameter);
 		}
-		if (uiLabels > 0)
-		{
-			szMessage.Append("  ")->Append((uint32)uiLabels)->Append((uiLabels == 1) ? " label in assembly changed." : " labels in assembly changed.");
-		}
-		szOne.Kill();
-
-		//A template no longer: the class that was its name gives it the name back.
-		szOne.Init();
-		if ((uiParameters == 1) && FoldNameClass(szClassKey.Text(), &szOne))
-		{
-			//Its labels in assembly have the name it has again.
-			szScope.Init();
-			szWas.Init();
-			GetIDESymbolScope(szClassKey.Text(), &szScope);
-			GetIDESymbolName(szClassKey.Text(), &szWas);
-			cFolded.Init(mpcContent);
-			if (mpcContent->GetRename()->RenameTypeInAssembly(szWas.Text(), szOne.Text(), szScope.Text(), &cFolded) > 0)
-			{
-				cFolded.Apply();
-			}
-			cFolded.Kill();
-			szWas.Kill();
-			szScope.Kill();
-			szMessage.Append("  It is ")->Append(szOne)->Append(" again, which was the class that was its name.");
-		}
-		szOne.Kill();
-		mpcContent->GetEdit()->EndUndoGroup();
+		psRemoval->aszRemovedFiles.Add(psLocation->szFileName.Text());
+		psRemoval->aiRemovedStarts.Add((int)uiStart);
+		psRemoval->aiRemovedEnds.Add((int)uiEnd);
+		aiEnds.Kill();
+		aiStarts.Kill();
 	}
-	else
+	szOne.Kill();
+	KillIDELocations(&asLocations);
+	if (bResult && (psRemoval->uiUses == 0))
 	{
-		szMessage.Append("Can't remove the template parameter ")->Append(szWord)->Append(": ")->Append(szProblem);
+		psRemoval->szProblem.Set("Nothing uses the template: there is no argument to put in the parameter's place.");
+		bResult = false;
 	}
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
-	szMessage.Kill();
-	aiRemovedEnds.Kill();
-	aiRemovedStarts.Kill();
-	aszRemovedFiles.Kill();
-	aszMemberKeys.Kill();
-	cFiles.Kill();
-	KillIDELocations(&asDeclared);
-	for (i = 0; i < asOwn.NumElements(); i++)
-	{
-		asOwn.Get(i)->szParameter.Kill();
-		asOwn.Get(i)->szFileName.Kill();
-	}
-	asOwn.Kill();
-	szArgument.Kill();
-	szClassKey.Kill();
-	szProblem.Kill();
-	szWord.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Remove Template Parameter's fourth phase: the edits, not yet made.  The
+// uses' arguments go; the parameter goes from each of the template's own
+// template<...> (all of it if it was the only one), and the argument
+// takes its name's place where it isn't in an argument that goes.  False,
+// with the problem, if the code doesn't compile with them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
+{
+	CIDEFileEdits*		pcFiles;
+	SIDEOwnTemplate*	psOwn;
+	const char*			szText;
+	size				uiEnd;
+	size				uiBefore;
+	size				i;
+	size				j;
+	size				k;
+	bool				bRemoved;
+
+	pcFiles = &psRemoval->cFiles;
+	for (i = 0; i < psRemoval->aiRemovedStarts.NumElements(); i++)
+	{
+		pcFiles->GetEdits(psRemoval->aszRemovedFiles.GetText(i))->Replace((size)psRemoval->aiRemovedStarts.GetValue(i), (size)psRemoval->aiRemovedEnds.GetValue(i), "");
+	}
+	for (i = 0; i < psRemoval->asOwn.NumElements(); i++)
+	{
+		psOwn = psRemoval->asOwn.Get(i);
+		szText = pcFiles->GetText(psOwn->szFileName.Text());
+		if (psRemoval->uiParameters == 1)
+		{
+			//No template any more; a member defined in a header is inline, as every file that has it defines it.
+			pcFiles->GetEdits(psOwn->szFileName.Text())->Replace(psOwn->uiStart, psOwn->uiHeaderEnd, (psOwn->bMember && (CIDEIcons::GetFileType(psOwn->szFileName.Text()) == IFT_Header)) ? "inline " : "");
+		}
+		else
+		{
+			pcFiles->GetEdits(psOwn->szFileName.Text())->Replace(psOwn->uiParameterStart, psOwn->uiParameterEnd, "");
+		}
+		//The parameter's name, where it isn't in an argument that goes.
+		for (j = psOwn->uiHeaderEnd; j < psOwn->uiEnd; j++)
+		{
+			if (!IsIDENameChar(szText[j]) || IsIDENameChar(szText[j - 1]))
+			{
+				continue;
+			}
+			uiEnd = FindIDENameEnd(szText, j);
+			if ((uiEnd - j == psOwn->szParameter.Length()) && (strncmp(&szText[j], psOwn->szParameter.Text(), uiEnd - j) == 0))
+			{
+				bRemoved = false;
+				for (k = 0; k < psRemoval->aiRemovedStarts.NumElements(); k++)
+				{
+					bRemoved |= (j >= (size)psRemoval->aiRemovedStarts.GetValue(k)) && (j < (size)psRemoval->aiRemovedEnds.GetValue(k)) && (StringInsensitiveCompare(psRemoval->aszRemovedFiles.GetText(k), psOwn->szFileName.Text()) == 0);
+				}
+				if (!bRemoved)
+				{
+					pcFiles->GetEdits(psOwn->szFileName.Text())->Replace(j, uiEnd, psRemoval->szArgument.Text());
+				}
+			}
+			j = uiEnd;
+		}
+	}
+	uiBefore = pcFiles->CountErrors(false);
+	if (pcFiles->CountErrors(true) > uiBefore)
+	{
+		psRemoval->szProblem.Set("The code doesn't compile without it.");
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Remove Template Parameter's last phase: the edits made, as one undo,
+// with hand written assembly's labels for the template's functions where
+// it was its only parameter, and the class that was its name folded back
+// into it; what was done in pszMessage (initialised).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDETemplateParameter::ApplyRemoval(SIDEParameterRemoval* psRemoval, CChars* pszMessage)
+{
+	CIDEFileEdits	cFolded;
+	CChars			szOne;
+	CChars			szScope;
+	CChars			szWas;
+	size			uiLabels;
+	size			uiUnsure;
+	size			i;
+
+	uiLabels = 0;
+	mpcContent->GetEdit()->BeginUndoGroup();
+	for (i = 0; (psRemoval->uiParameters == 1) && (i < psRemoval->aszMemberKeys.NumElements()); i++)
+	{
+		//It was the template's only parameter: hand written assembly's labels for its functions lose the
+		//instance's argument ("_CTankTemplate__T_C6CGauge__Level" is "_CTankTemplate__Level").
+		uiLabels += mpcContent->GetRename()->MoveAssembly(psRemoval->aszMemberKeys.GetText(i), psRemoval->szClassKey.Text(), &psRemoval->cFiles, &uiUnsure, true);
+	}
+	psRemoval->cFiles.Apply();
+	szOne.Init();
+	GetIDESymbolName(psRemoval->szClassKey.Text(), &szOne);
+	pszMessage->Append("Removed the template parameter ")->Append(psRemoval->szWord)->Append(" from ")->Append(szOne)->Append(": it is ")->Append(psRemoval->szArgument);
+	if (psRemoval->uiUses == 1)
+	{
+		pszMessage->Append(" in the one place the template is used.");
+	}
+	else
+	{
+		pszMessage->Append(" in all ")->Append((uint32)psRemoval->uiUses)->Append(" places the template is used.");
+	}
+	if (uiLabels > 0)
+	{
+		pszMessage->Append("  ")->Append((uint32)uiLabels)->Append((uiLabels == 1) ? " label in assembly changed." : " labels in assembly changed.");
+	}
+	szOne.Kill();
+
+	//A template no longer: the class that was its name gives it the name back.
+	szOne.Init();
+	if ((psRemoval->uiParameters == 1) && FoldNameClass(psRemoval->szClassKey.Text(), &szOne))
+	{
+		//Its labels in assembly have the name it has again.
+		szScope.Init();
+		szWas.Init();
+		GetIDESymbolScope(psRemoval->szClassKey.Text(), &szScope);
+		GetIDESymbolName(psRemoval->szClassKey.Text(), &szWas);
+		cFolded.Init(mpcContent);
+		if (mpcContent->GetRename()->RenameTypeInAssembly(szWas.Text(), szOne.Text(), szScope.Text(), &cFolded) > 0)
+		{
+			cFolded.Apply();
+		}
+		cFolded.Kill();
+		szWas.Kill();
+		szScope.Kill();
+		pszMessage->Append("  It is ")->Append(szOne)->Append(" again, which was the class that was its name.");
+	}
+	szOne.Kill();
+	mpcContent->GetEdit()->EndUndoGroup();
 }
