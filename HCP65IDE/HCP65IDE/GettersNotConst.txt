@@ -43,6 +43,14 @@ back what breaks) can be run again over what it frees.
   1. CChars::Text (and CCharsImmutable's) has no const overload: char* Text(void) only.  221 getters' first error is
      calling it, GetName's family among them.  A const char* Text(void) const beside it would free those that only
      read the text; those that return its char* would need to return const char*, and their callers to take it.
+     Being done (the user, 2026-11-19: a const Text beside the char* one, and the getters it held back const,
+     returning const char*, a library at a time).  CChars and CCharsImmutable have the const Text, and these
+     libraries' getters are done, each with its callers: BaseLib, StandardLib, SupportLib, WindowLib, InputLib,
+     MicroprocessorLib, VulkanLib, GerberLib, EmulatorDebugLib, KicadLib and CppCompilerLib (CommonLibraries);
+     Assembler65Lib, DeviceRomLib and TestHCP65Lib (HCP65); VisualStudioLib (HCP65-IDE).  Nothing since 2026-11-20.
+     Left: BuildLib, GitLib, ClaudeLib, TemplateLib and HCP65IDE (HCP65-IDE); LogicimLib, KicadImporterLib's own
+     getters and LogiCim (LogiCim); the GetConnectionName family (CComponentView, CTunnelView).  Then the loop run
+     again over what they free.
   2. Ptr<>'s operator-> isn't const: 169 getters' first error (C2678).  You ruled out a const operator-> and
      operator& on 2026-11-17 (it skipped the copy constructor's memory management), so these stay unless Ptr<> is
      given another way to read through a const Ptr.
