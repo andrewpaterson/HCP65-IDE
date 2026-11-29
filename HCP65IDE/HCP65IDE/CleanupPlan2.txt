@@ -399,6 +399,19 @@ D11. HCP65 emulator: the controllers' list is a CForm of two rows.
      before and after, taken as the user's recipe for real input has it (an isolated X server, asked for
      first), and compared: the same pixels, or the difference said and put to the user.
 
+     Built 2026-11-29, HCP65 4a751e3 (D9), 0ac755f (D10) and 13eae13 (D11).  D9: Board Configuration's mpRows is a
+     CForm, the picture a row across it, a socket's label and combo box a row (AddRow's number kept in
+     maiComboRows), its breakouts AddPair'd and RemovePair'd as the combo box changes; miNumRows, AddRowGap and
+     BOARD_CONFIGURATION_COLUMNS went.  D10: MakeFields is a CForm, SNES_MAPPING_COLUMNS pairs a row: four, not the
+     three said above.  D11: the controllers' list is a CForm on the main window's panel, given the app's look.
+     Pictures (the user allowed Xephyr for all three): the emulator unscripted on Xephyr :5, given a machine with an
+     LCD and SNES Board and a VIA Board with two breakouts so the controllers' list and the breakouts show, before
+     and after.  What moved: Board Configuration's breakouts are 12 from their combo box, the combo boxes 12
+     narrower (3f); SNES Mapping's pairs 12 closer, the fields wider (3f), and, not decided, the 4 pixel gap its grid
+     had after its last row of fields is gone, so the controller's picture and the buttons are 4 higher and the
+     dialog 4 shorter; the controllers' list the same pixels (its gap was painted in the panel's colour, the form's
+     is empty over that panel).  The 3D picture turns and the shell's cursor blinks, so those differ between any two
+     pictures.  The emulator builds; the 13 W65C816 debugger checks pass on it.
 Checked by: TestWindowLib for D1 and D2; D9 to D11 as they say.  For D3 to D6 the whole of IDEChecks.py against a
 baseline; the checks
 answer and print these dialogs but compare no picture of one (HCP65_IDE_DIALOG_SNAPSHOT is in no check), so each
