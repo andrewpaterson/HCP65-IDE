@@ -77,6 +77,7 @@ public:
 	static const char*	GetScopeName(EIDEScope eScope);
 	static bool			FindScope(const char* szName, EIDEScope* peScope);
 	static bool			IsOffered(CIDEContent* pcContent, EIDEScope eScope);
+	static size			ListOffered(CIDEContent* pcContent, EIDEScope* paeDest, const char** paszNames = NULL);
 };
 
 

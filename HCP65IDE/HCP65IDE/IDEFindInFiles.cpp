@@ -431,26 +431,20 @@ bool CIDEFindInFiles::CreateFind(bool bReplace)
 	//A tab for each scope there is to choose, saying what it would look in now.
 	mbReplacing = bReplace;
 	mpDialog = OMalloc<CFindInFilesDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), bReplace ? "Replace in Files" : "Find in Files", this, mpcContent->GetMatchFont(), mpcContent->GetCodeFamily());
-	muiDialogScopes = 0;
+	muiDialogScopes = CIDEScope::ListOffered(mpcContent, maeDialogScopes);
 	cScope.Init();
-	for (i = 0; i < IS_Count; i++)
+	for (i = 0; i < muiDialogScopes; i++)
 	{
-		if (!CIDEScope::IsOffered(mpcContent, (EIDEScope)i))
+		if (maeDialogScopes[i] == IS_Directory)
 		{
-			continue;
-		}
-		maeDialogScopes[muiDialogScopes] = (EIDEScope)i;
-		muiDialogScopes++;
-		if (i == IS_Directory)
-		{
-			mpDialog->AddDirectoryScope(aszTabs[i], szDirectory.Text());
+			mpDialog->AddDirectoryScope(aszTabs[maeDialogScopes[i]], szDirectory.Text());
 		}
 		else
 		{
-			cScope.Capture(mpcContent, (EIDEScope)i, "");
+			cScope.Capture(mpcContent, maeDialogScopes[i], "");
 			szDescription.Init();
 			cScope.AppendDescription(mpcContent, &szDescription);
-			mpDialog->AddScope(aszTabs[i], szDescription.Text());
+			mpDialog->AddScope(aszTabs[maeDialogScopes[i]], szDescription.Text());
 			szDescription.Kill();
 		}
 	}

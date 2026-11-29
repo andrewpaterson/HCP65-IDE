@@ -1184,19 +1184,13 @@ bool CIDEUsages::ShowSettings(void)
 	int					iSelected;
 	bool				bResult;
 
-	uiScopes = 0;
+	uiScopes = CIDEScope::ListOffered(mpcContent, aeScopes, aszScopes);
 	iSelected = 0;
-	for (i = 0; i < IS_Count; i++)
+	for (i = 0; i < uiScopes; i++)
 	{
-		if (CIDEScope::IsOffered(mpcContent, (EIDEScope)i))
+		if (aeScopes[i] == meScope)
 		{
-			if ((EIDEScope)i == meScope)
-			{
-				iSelected = (int)uiScopes;
-			}
-			aeScopes[uiScopes] = (EIDEScope)i;
-			aszScopes[uiScopes] = CIDEScope::GetScopeName((EIDEScope)i);
-			uiScopes++;
+			iSelected = (int)i;
 		}
 	}
 	szDirectory.Init(mszDirectory);
@@ -1267,21 +1261,16 @@ void CIDEUsages::OpenScopeMenu(void)
 		mpScopeMenu->GetItemClickEvent()->Add(this, &CIDEUsages::ScopeMenuClicked);
 	}
 	mpScopeMenu->RemoveAllItems();
-	uiScopes = 0;
-	for (i = 0; i < IS_Count; i++)
+	uiScopes = CIDEScope::ListOffered(mpcContent, maeMenuScopes);
+	for (i = 0; i < uiScopes; i++)
 	{
-		if (CIDEScope::IsOffered(mpcContent, (EIDEScope)i))
+		szText.Init(CIDEScope::GetScopeName(maeMenuScopes[i]));
+		if (mpSearch->mcScope.GetScope() == maeMenuScopes[i])
 		{
-			szText.Init(CIDEScope::GetScopeName((EIDEScope)i));
-			if (mpSearch->mcScope.GetScope() == (EIDEScope)i)
-			{
-				szText.Append("  (shown)");
-			}
-			mpScopeMenu->AddItem(szText.Text());
-			szText.Kill();
-			maeMenuScopes[uiScopes] = (EIDEScope)i;
-			uiScopes++;
+			szText.Append("  (shown)");
 		}
+		mpScopeMenu->AddItem(szText.Text());
+		szText.Kill();
 	}
 
 	//Right of the button whose command it is.

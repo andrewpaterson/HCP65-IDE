@@ -370,6 +370,35 @@ bool CIDEScope::IsOffered(CIDEContent* pcContent, EIDEScope eScope)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The scopes to choose now (IsOffered), in their order, in paeDest (room
+// for IS_Count), and their names in paszNames if it is given.  Returns
+// how many there are.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEScope::ListOffered(CIDEContent* pcContent, EIDEScope* paeDest, const char** paszNames)
+{
+	size	i;
+	size	uiScopes;
+
+	uiScopes = 0;
+	for (i = 0; i < IS_Count; i++)
+	{
+		if (IsOffered(pcContent, (EIDEScope)i))
+		{
+			paeDest[uiScopes] = (EIDEScope)i;
+			if (paszNames)
+			{
+				paszNames[uiScopes] = GetScopeName((EIDEScope)i);
+			}
+			uiScopes++;
+		}
+	}
+	return uiScopes;
+}
+
+
 void CIDEScope::SetScope(EIDEScope eScope) { meScope = eScope; }  //The kind alone: what was captured is kept.
 EIDEScope CIDEScope::GetScope(void) const { return meScope; }
 char* CIDEScope::GetDirectory(void) { return mszDirectory.Text(); }

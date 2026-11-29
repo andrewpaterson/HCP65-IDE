@@ -302,19 +302,13 @@ bool CIDEDuplicates::ShowDialog(void)
 	}
 	szWhyNot.Kill();
 
-	uiScopes = 0;
+	uiScopes = CIDEScope::ListOffered(mpcContent, aeScopes, aszScopes);
 	iSelected = 0;
-	for (i = 0; i < IS_Count; i++)
+	for (i = 0; i < uiScopes; i++)
 	{
-		if (CIDEScope::IsOffered(mpcContent, (EIDEScope)i))
+		if (aeScopes[i] == meScope)
 		{
-			if ((EIDEScope)i == meScope)
-			{
-				iSelected = (int)uiScopes;
-			}
-			aeScopes[uiScopes] = (EIDEScope)i;
-			aszScopes[uiScopes] = CIDEScope::GetScopeName((EIDEScope)i);
-			uiScopes++;
+			iSelected = (int)i;
 		}
 	}
 	szDirectory.Init(mszDirectory);
