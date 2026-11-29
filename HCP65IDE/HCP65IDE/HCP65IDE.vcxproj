@@ -486,6 +486,7 @@
     <None Include="CodeTemplates.txt" />
     <None Include="CleanupPlan.txt" />
     <None Include="CleanupPlan2.txt" />
+    <None Include="CleanupReview2.txt" />
     <None Include="ConfigurationsPlan.txt" />
     <None Include="Debugger65C64Plan.txt" />
     <None Include="DebuggerFPlan.txt" />
