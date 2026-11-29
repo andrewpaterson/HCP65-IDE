@@ -478,6 +478,21 @@ def MakeRenameFileCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'RenameFile.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeRenameFileTextCopy():
+	#MakeRenameFileCopy's, with a text file of Engine.vcxproj's, Notes.txt, that names Engine.h: what Rename File's
+	#search for text occurrences finds.  Only this copy has it, so the other checks of Input/RenameFile don't see it.
+	asCopy = MakeRenameFileCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	open(os.path.join(szFolder, 'Notes.txt'), 'w', newline='').write('The engine is declared in Engine.h.\n')
+	szProject = os.path.join(szFolder, 'Engine.vcxproj')
+	abProject = open(szProject, 'rb').read()
+	abItem = b'    <ClInclude Include="EngineCache.h" />\r\n'
+	if abProject.count(abItem) != 1:
+		sys.exit('IDEChecks: no one EngineCache.h item in ' + szProject)
+	open(szProject, 'wb').write(abProject.replace(abItem, abItem + b'    <None Include="Notes.txt" />\r\n'))
+	return asCopy
+
+
 def MakeRenameDigitCopy():
 	#A copy of Input/RenameDigit (C65Core in 65Core.h and 65Core.cpp, C65CoreCycles in 65CoreCycles.h), to rename in.
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
@@ -1221,6 +1236,13 @@ CHECKS = [
 		[r'^Status: Renamed Engine\.h to Motor\.h: 7 #includes in 7 files, 2 projects\.$',
 		 r'^Project files: Commented\.cpp Engine\.cpp Engine_Linux\.cpp .* Motor\.h EngineCache\.h', r'^#include "Motor\.h"$'],
 		[r'Rename stopped', r'more file']),
+	('rename-file-search', dict(MakeRenameFileTextCopy(), **{
+		#Rename File with both its searches on (renamefilesearch:ct): Engine.h in Commented.cpp's comment and in
+		#Notes.txt, a text file of the project, become Motor.h.
+		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'DEBUG': 'edit:renamefilesearch:ct,edit:renamefile:Motor.h,printstatus,printdiskfile:Notes.txt,printdiskfile:Commented.cpp'}),
+		[r'^Status: Renamed Engine\.h to Motor\.h: 7 #includes, 1 in comments and strings, 1 text occurrence in 8 files, 2 projects\.$',
+		 r'^Disk file Notes\.txt:$', r'^The engine is declared in Motor\.h\.$', r'^Disk file Commented\.cpp:$', r'^//#include "Motor\.h"$'],
+		[r'Rename stopped', r'declared in Engine\.h']),
 	('rename-file-undo', dict(MakeRenameFileCopy(), **{
 		#Undo Across Files undoes all of Rename File (step 4): the files renamed back on the disk, in the projects and in
 		#Engine.h's tab, the #includes as they were, saved.  The first press shows a file it changed; the second undoes.
@@ -2166,6 +2188,12 @@ CHECKS = [
 		[r'^Dialog \[Pull Members Up from CDrum\] answered OK$', r'^Status: Pulled Spare\(\) up from CDrum to CVessel\.$',
 		 r'^Dialog \[Pull Members Up from CDrum\] answered OK$', r'^Dialog \[Problems Detected\] answered Cancel$'],
 		[r'Pulled Fill']),
+	('move-members-push-down-dialog', dict(MakeMoveMembersCopy(), **{
+		#Push Members Down's dialog, as Pull Members Up's: the member at the caret is the one ticked, and Refactor moves it.
+		'WAIT_INDEX': '1', 'OPEN': 'Vessel.h', 'CARET': '13:16', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK|OK',
+		'DEBUG': 'pushmembersdown,answered:1,printstatus'}),
+		[r'^Dialog \[Push Members Down from CVessel\] answered OK$', r'^Status: Pushed Vent\(\) down from CVessel to CDrum, CKeg\.$'],
+		[]),
 	('move-namespace-class', dict(MakeNamespacesCopy(), **{
 		#Move to Namespace (Refactorings.txt 21): CPoint from Geometry to a new namespace Shapes, alone (Area, which takes
 		#it, not ticked to go with it).  Problems Detected says Geometry's Area takes it (argument dependent lookup).  Its declaration and its members' definitions in
@@ -2789,6 +2817,14 @@ CHECKS = [
 		[r'^Dialog \[Introduce Constant\] answered OK$', r'^Status: Introduced the constant VALUE = 4: 1 occurrence replaced\.$',
 		 r"^Status: Can't introduce it: the expression isn't a constant: it names a variable or does something\.$"],
 		[]),
+	('introduce-parameter-dialog', dict(MakeIntroduceVariableCopy(), **{
+		#Introduce Parameter's and Introduce Field's dialogs, as Introduce Constant's: the parameter takes the name
+		#suggested, the field one typed (the one suggested is taken).
+		'WAIT_INDEX': '1', 'OPEN': 'Calc.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': '|type:miTwice', 'DIALOG_ANSWER': 'OK|OK',
+		'DEBUG': 'edit:selecttext:67:19-67:20,introduceparameter,answered:1,printstatus,edit:selecttext:69:14-69:25,introducefield,answered:2,printstatus'}),
+		[r'^Dialog \[Introduce Parameter\] answered OK$', r'^Status: Introduced the parameter int iValue = 4: 1 occurrence replaced\.$',
+		 r'^Dialog \[Introduce Field\] answered OK$', r'^Status: Introduced the field int miTwice = miScale \* 2: 2 occurrences replaced\.$'],
+		[]),
 	('introduce-typedef', dict(MakeIntroduceTypedefCopy(), **{
 		#Introduce Typedef: CList<SItem> is written three times in the header.  The typedef goes two blank lines
 		#before the class that first writes it (and the comment over that), written as typedefs are here, and each
@@ -3220,6 +3256,19 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'CARET': '20:8', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:CBarrel', 'DIALOG_ANSWER': 'OK',
 		'DEBUG': 'extractsuperclass,answered:1,printstatus'}),
 		[r'^Dialog \[Extract Superclass from CDrum\] answered OK$', r'^Status: Extracted the superclass CBarrel from CDrum: 1 member, in Barrel\.h and Barrel\.cpp\.$'],
+		[]),
+	('extract-interface-dialog', dict(MakeMoveMembersCopy(), **{
+		#Extract Interface's dialog, as Extract Superclass's: the new interface's name typed, and Refactor extracts it.
+		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'CARET': '20:8', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:IBarrel', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'extractinterface,answered:1,printstatus'}),
+		[r'^Dialog \[Extract Interface from CDrum\] answered OK$', r'^Status: Extracted the interface IBarrel from CDrum: 1 member, in IBarrel\.h\.$'],
+		[]),
+	('extract-class-dialog', dict(MakeMoveMembersCopy(), **{
+		#Extract Class's dialog, as Extract Superclass's: the new class's name and its field's typed, and Refactor extracts
+		#it.
+		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'CARET': '20:8', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'type:CBarrel,tab,type:mcBarrel', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'extractclass,answered:1,printstatus'}),
+		[r'^Dialog \[Extract Class from CDrum\] answered OK$', r'^Status: Extracted the class CBarrel from CDrum: 1 member, in Barrel\.h and Barrel\.cpp\.$'],
 		[]),
 	('extract-superclass-template', dict(MakeMoveMembersCopy(), **{
 		#From a class template, where what moves names the template's parameter: the new class is a template of the
@@ -5081,19 +5130,20 @@ CHECKS = [
 		 r'^Find bar: closed, 0 marks$', r'Shapes\.cpp \(focus\) line 10: \[int CCircle::Area\(void\)\]'], []),
 	('find-bar-replace', {
 		#Replace (Control+R): the bar with a second row.  Replace changes the current match and goes on to the next;
-		#Replace All changes every match as one edit, which one undo puts back, and the status line says how many.
+		#Replace All changes every match as one edit, which one undo puts back (and a redo again), and the status line
+		#says how many.
 		#With Regex the replacement's $1 and $2 are the match's groups, and a group the expression hasn't replaces
 		#nothing.  Opened with more than a line selected, In Selection is ticked and only what was selected is
 		#searched: the field keeps what it had.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '1:1',
 		'DEBUG': 'command:Edit.Replace,edit:findbar:text:miSide,edit:findbar:replace:miEdge,edit:printfindbar,edit:findbar:replaceone,edit:printfindbar,edit:printline:23,'
-		         'edit:findbar:replaceall,edit:printfindbar,edit:printline:23,printstatus,edit:undo,edit:printline:23,edit:undo,edit:printline:23,'
+		         'edit:findbar:replaceall,edit:printfindbar,edit:printline:23,printstatus,edit:undo,edit:printline:23,edit:undo,edit:printline:23,edit:redo,edit:printline:23,edit:undo,'
 		         'edit:findbar:regex,edit:findbar:text:C(\\w+)::(\\w+),edit:findbar:replace:$2_$1,edit:findbar:replaceall,edit:printline:4,edit:printline:27,printstatus,'
 		         'edit:findbar:text:D(r)aw,edit:findbar:replace:$3,edit:findbar:replaceall,printstatus,'
 		         'edit:caret:6:1,edit:selectto:13:1,command:Edit.Replace,edit:printfindbar,edit:findbar:regex,edit:findbar:text:mi,edit:findbar:replace:m_,edit:printfindbar,edit:findbar:replaceall,edit:printline:12,edit:printline:23'},
 		[r'^Find bar: \[miSide\] 1 of 2 replace \[miEdge\], 1 marks$', r'^Find bar: \[miSide\] 1 of 1 replace \[miEdge\], 1 marks$', r'^Line 23: \[\treturn miEdge \* miSide;\]$',
 		 r'^Find bar: \[miSide\] 0 results replace \[miEdge\], 0 marks$', r'^Line 23: \[\treturn miEdge \* miEdge;\]$', r'^Status line: Replaced 1 occurrence\.$',
-		 r'^Line 23: \[\treturn miEdge \* miSide;\]$', r'^Line 23: \[\treturn miSide \* miSide;\]$',
+		 r'^Line 23: \[\treturn miEdge \* miSide;\]$', r'^Line 23: \[\treturn miSide \* miSide;\]$', r'^Line 23: \[\treturn miEdge \* miSide;\]$',
 		 r'^Line 4: \[void Draw_Circle\(void\)\]$', r'^Line 27: \[void Draw_RoundedSquare\(void\)\]$', r'^Status line: Replaced 6 occurrences\.$',
 		 r"^Status line: Nothing was replaced: The replacement names group \$3, which the pattern doesn't have\.$",
 		 r'^Find bar: \[D\(r\)aw\] 0 results regex selection replace \[\$3\], 0 marks$', r'^Find bar: \[mi\] 1 of 2 selection replace \[m_\], 1 marks$',

@@ -463,8 +463,8 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 			if (getenv("HCP65_IDE_EDIT") != NULL)
 			{
 				//A comma separated list of edits: open:<file>, type:<text>, undo, redo (Edit, Undo and Redo),
-				//undoall, redoall (Ctrl+Z and Ctrl+Shift+Z in an editor, across files), group and endgroup (the edits between as one),
-				//menu (Edit opened), explorer (Alt+1, the active file selected in Solution Explorer), renamable (what
+				//undoall, redoall (Ctrl+Z and Ctrl+Shift+Z in an editor, across files),
+				//explorer (Alt+1, the active file selected in Solution Explorer), renamable (what
 				//Rename would rename at the caret), rename:<name> (renamed, without its dialog), renamesearch:<c|-><t|-> (its
 				//searches in comments and for text), printincludes (the #includes that find the active file), printcheckerrors (the
 				//active file checked as a refactoring checks it, and the check's errors),

@@ -40,7 +40,7 @@ class CComponentInput;
 //How the IDE is driven to check it, from the command line's environment and the debug script, all in one place:
 //
 //  HCP65_IDE_EDIT        a comma separated list of edits (RunEditStep): open:<file>, type:<text>, undo, redo, undoall,
-//                        redoall, group, endgroup, menu, explorer, renamable, rename:<name>, usages and print.
+//                        redoall, explorer, renamable, rename:<name>, usages and print.
 //  HCP65_IDE_GOTO        <tab>:<pattern>, Go to's results printed and the first opened (RunGoTo).
 //  HCP65_IDE_STARTUP_PROJECT  <solution>:<project>, a solution's startup project set and each solution's printed.
 //  HCP65_IDE_FIND        <scope>:<options>:<text>, Find in Files' results printed, the first opened and all of them
