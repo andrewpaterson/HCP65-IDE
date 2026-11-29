@@ -191,6 +191,13 @@ B4. Move Members' second cache.  Not mechanical: the one step with new logic in 
     second one, mcChecked.  GetCheckedUnit goes (it has one call, :670) and KillUnits becomes two Clears.
     Before it is built the checks that reach GetCheckedUnit are found (a line printed there and a run of the
     checks), so it is known which ones prove the step; if none do, one is written first.
+    Built 2026-11-29, 12649be.  Two checks reach GetCheckedUnit (a line printed there, the whole of IDEChecks.py run):
+    move-members-push-down (Main.cpp asked for four times) and move-members-push-down-abstract (Drum.cpp and
+    Vessel.cpp twice, Vessel.h once), so both use the cache as well as fill it; the first's conflict line ("main uses
+    Seal() ... which CVessel won't have") is there only if the file is checked.  Both pass, their output as the
+    baseline's, and no check was written.  The flag is Init's bChecked, false unless given, so the seven Inits are as
+    B3 left them; Get asks IsChecked rather than IsParsed of a file it has, and parses with the check and asks
+    IsChecked of one it hasn't.  Move Members' Free is "mcChecked.Kill(); mcUnits.Kill();", each a Clear and a Kill.
 
 
 How each step is checked
