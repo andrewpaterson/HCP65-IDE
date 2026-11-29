@@ -355,6 +355,17 @@ D5. IDE: Build Configurations' rows.  Each folding section is a grid today (maSe
     build-options-save) among them; every program builds and LogiCim's and the debugger checks pass.
 D6. IDE: the 33 places that write a label out.  Each is read: a line of text that is a dialog's row becomes
     AddText; one put somewhere by hand becomes CreateLabel.
+    Built 2026-11-29, c62cce4 and c393c34.  The count differed: 39 labels written out in the IDE's dialogs, not 33 (the
+    settings pages, D4's, and the windows that aren't dialogs, the breadcrumbs, the Claude tab, the Find bar and
+    git's status, not counted); the user said go on with the 37 that are a form's (2 are rows of the configuration
+    dialogs' lists).  19, each a line given to CDialog::AddEditor("", label), are CForm::AddText through the dialog's
+    GetForm (a label put back in a local only to be set NULL now isn't); 17 are the form's CreateLabel: the editors
+    of labelled rows (Signature:, Type: twice, Template Interface's), and those put by hand or across D3's and D5's
+    forms (Change Signature's preview and error, Run Configurations' error, At and card lines, Build
+    Configurations' toolchain, note, error, headings and totals).  The 37th, Find Duplicates' Of:, was made on the
+    main window, not the dialog's, and so wasn't drawn: the user said fix it in D6 (c393c34), and the dialog now says
+    what it searches for.  Every dialog's picture as D5's (Find Duplicates' after c393c34 but for its line), the same
+    fonts; IDEChecks.py as after S0.
 D7. WL: CFileChooser's rows, if they fit without bending the form; and the Find in Files dialog's File mask and
     Replace with, a row of two pairs, with its own CreateGap going if nothing else uses it.
 D8. IDE: the scopes offered are listed by a loop over CIDEScope::IsOffered in four places (IDEDuplicates.cpp:305,
