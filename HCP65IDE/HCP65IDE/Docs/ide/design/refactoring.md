@@ -16,11 +16,12 @@ definitions, `#include`s, macros, templates, namespaces, pointers and references
 |---|---|
 | [`CIDECodeModel`] | What is at the caret and everywhere it is named: [`CIDECodeModel::FindRenameTarget`], [`CIDECodeModel::GetSymbolLocations`], [`CIDECodeModel::FindNeeds`] (what a file needs declared), [`CIDECodeModel::FindIncludesOf`] ... |
 | [`CIDERefactorUnit`] | One file parsed as its project builds it, from its editor's text (a header in a unit that includes it), with its syntax tree to find the node at a place, and if asked a kept check of it ([`CCPPSemanticPass`]): the type of any expression, the type written as C++, and how a variable is changed where it is used ([`CCPPSemanticPass::FindChanges`]). |
+| [`CIDERefactorUnits`] | The files a refactoring parses while it works: each parsed once, when it is first asked for ([`CIDERefactorUnits::Get`]), and kept until the refactoring is done with them ([`CIDERefactorUnits::Clear`]).  A member of each refactoring that has them, not a base: Move Members has two, the second made checked, for the types of its expressions. |
 | [`CIDERefactorUnit::AppendDeclaredType`] | A variable's or function's type copied from its declaration, so [`uint32`] and [`size`] stay what they are: the compiler's types have no typedefs in them. |
 | [`CIDETextEdits`] | One file's changes, given against its text as it is now and made as one edit of its editor. |
 | [`CIDEFileEdits`] | The changes to several files: each file's editor opened, not shown, when first asked for, and all applied as one undo group ([`CIDEFileEdits::Apply`]). |
 | [`CIDEFileEdits::CountErrors`] | The files' errors as they are and as they would be: a refactoring that can't tell by itself whether what it leaves compiles asks before and after, and does nothing if there would be more. |
-| [`CIDEConflicts::ShowConflicts`] | IntelliJ's Problems Detected, shared by the refactorings: what stands in the way, with Continue and Cancel, before anything changes. |
+| [`CIDEConflicts::ShowConflicts`] | IntelliJ's Problems Detected, shared by the refactorings: what stands in the way, with Continue and Cancel, before anything changes.  A feature of its own, [`CIDEConflicts`] ([`CIDEContent::GetConflicts`]), not Change Signature's. |
 | [`SIDECaretContext`] | What is at the caret or selected, found once for Show Context Actions; each refactoring's `AddContextActions` offers itself from it ([`CIDEContextActions`]). |
 | [`CUndoLog`] | The undo across files (below). |
 

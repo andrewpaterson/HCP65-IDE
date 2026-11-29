@@ -8,8 +8,11 @@ each reaches the others, and what they share, through the content's getters.
 
 [`CIDEApp`] makes the window and its content and runs it (`HCP65IDE_Linux.cpp` and `HCP65IDE_Windows.cpp` are the two
 `main`s; `HCP65IDERef.cpp` is the reference build, drawn into memory for the [checks](checks.md)).  The content is
-a StandardLib [`CObject`]; so is each feature, held by the content in a [`Ptr`].  A feature is given the content
-when it is made (`Init(CIDEContent*)`) and keeps it as a plain pointer, not held: the content holds it.
+a StandardLib [`CObject`], and each feature a [`CIDEFeature`], held by the content in a [`Ptr`].  A feature is given
+the content when it is made (`Init(CIDEContent*)`) and keeps it as a plain pointer, not held: the content holds it.
+[`CIDEFeature`] is that pointer and what every feature would otherwise write for itself: it saves nothing (its `Save`
+and `Load` are false), and it answers the two enabled checks most commands have, [`CIDEFeature::IsSymbolAtCaret`] and
+[`CIDEFeature::HasActiveTab`].  Each feature still has its own `Init`, which sets the pointer.
 
 One class per feature, in its own `IDE*.cpp`: [`CIDERename`], [`CIDEUsages`], [`CIDEDocuments`], [`CIDENavigator`],
 [`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 58 in all, among
@@ -169,6 +172,9 @@ the startup solution's folder, its repository, or a folder chosen).  That folder
   content had of other features moved to them (the build to [`CIDEBuilding`], git to [`CIDEGitStatus`], diffs to
   [`CIDEDiffs`], the configuration to [`CIDEConfigurations`]), each feature has its own dialogs, and the `friend`
   lines went but [`CIDEScript`]'s.  Built 2026-11-06 (HCP65-IDE a0679e5 to 831c5f8).
+- The features share a base, [`CIDEFeature`] (2026-11-29, the user's cleanup of the IDE's code): the content's
+  pointer, the `Save` and `Load` each wrote returning false, and the caret checks fifteen commands had each written.
+  It is no more than that: the content still makes, holds and names each feature.
 - A menu item has its own click event, and each class adds and handles its own menu items (the user, 2026-11-06),
   so the content's one click handler and its 25 or so menu members went (CommonLibraries ebf5fc141, HCP65-IDE
   831c5f8).
