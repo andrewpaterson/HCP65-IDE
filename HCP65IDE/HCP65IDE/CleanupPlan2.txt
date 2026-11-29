@@ -78,6 +78,11 @@ P0. WL: a dialog shown from input says so (question 1b).  CWindow::ShowModal's c
     LogiCim builds and its checks pass; the HCP65 emulator (both programs), the tester, WindowInputTester and
     HCP65 Sculpt build; the IDE's 13 W65C816 debugger checks pass on the emulator built with P0.
 
+    Mended 2026-11-29, e0b171b (question 1d): Move to File's ... button posts ChooseHeader to the dialog's window,
+    taken back when the dialog closes.  The checks' script typed a dialog's keys and answered it in one tick, so
+    move-function-completion then hung waiting for the chooser: DialogTick now answers a dialog once what its keys
+    posted has run, and prints its focus again then (PrintDialogFocus, as after each key), so the check sees the
+    field the chooser filled; the check and what it expects are as they were.  All 591 checks pass.
 P1. WL: a command can be added as a posted one (question 1).
       - CCommandSet::SetPostWindow(Ptr<CWindow>): the window the set's posted commands post to.  A program says
         it once, in so many words; it isn't taken from CWindow::SetCommands, which a dialog may be given the same
@@ -380,6 +385,11 @@ D8. IDE: the scopes offered are listed by a loop over CIDEScope::IsOffered in fo
     IDEUsages.cpp:1195 and :1281, IDEFindInFiles.cpp:442); the first two are the same lines.  CIDEScope lists them.
     Nothing to do with forms: it was D's third helper and stays here.
 
+    Built 2026-11-29, 7512d6c.  CIDEScope::ListOffered(content, scopes, names) fills the scopes offered now, and
+    their names if asked, and says how many.  Four loops, as counted: Find Duplicates' and Find Usages' settings
+    dialogs (the same lines; each still finds its selected scope among those listed), Find Usages' scope menu and
+    Find in Files' tabs; none asks IsOffered itself now.  IDEChecks.py all 591 passing (with P0's mend, e0b171b);
+    each check's output as D7's but for the known variance.
 D9.  HCP65 emulator: Board Configuration's rows are a CForm.  Its mpRows, miNumRows and AddRowGap go; a socket's
      row is AddRow, and its breakouts are the row's right part.
 D10. HCP65 emulator: SNES Mapping's MakeFields is a CForm of three pairs a row.
@@ -632,6 +642,12 @@ Questions for the user
        what it was working on changed under it: a fault in one place traded for a kind of fault anywhere.
      - posting every command, so none is told.  A command would run after the keys typed later in the same batch
        (paste and then a letter would put the letter first).
+
+1d. Decided (the user, 2026-11-29: "Post it (Recommended)", then "Fix the script too (Recommended)"): P0's one dialog
+   shown from input, Move to File's chooser, is posted from its button's click; and as that left
+   move-function-completion waiting for a chooser the script had already answered past, the script's DialogTick
+   waits for the calls a dialog's keys posted before answering it.  The others considered: leaving it failing,
+   recorded in CleanupReview2.txt.
 
 1b. Decided (the user, 2026-11-28: "Sounds like the check should be added."): CWindow::ShowModal says in the log
    when it is called while input is being handled, as a step before P1 (P0).  Each dialog the IDE's checks then
