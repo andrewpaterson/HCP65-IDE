@@ -5,8 +5,8 @@ The user (2026-11-29): "Find me literature on C++ code analysis (in the context 
 focus on picking up issues and bad patterns caused or introduced by AI coding", then "read that report for me and
 plan an analysis and refactoring tool for the IDE".
 
-The literature is ../../../reports/Cpp analysis for AI written code.md (from /home/andrew/Codaphela/reports), with
-its five sets of notes in ../../../research_notes/Cpp analysis for AI written code/.  A source named below by its
+The literature is HCP65-IDE's reports/Cpp analysis for AI written code.md, with its five sets of notes in
+reports/Cpp analysis for AI written code/ beside it.  A source named below by its
 first author is in that report, with its link and how far it was checked.  Several of the report's figures were read
 through a page summariser: check a figure in the paper before a decision rests on it.
 
