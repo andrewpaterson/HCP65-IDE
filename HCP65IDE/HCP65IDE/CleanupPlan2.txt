@@ -444,6 +444,13 @@ D11. HCP65 emulator: the controllers' list is a CForm of two rows.
      dialog 4 shorter; the controllers' list the same pixels (its gap was painted in the panel's colour, the form's
      is empty over that panel).  The 3D picture turns and the shell's cursor blinks, so those differ between any two
      pictures.  The emulator builds; the 13 W65C816 debugger checks pass on it.
+     At the end (2026-11-29): the IDE's solution (HCP65IDE.sln) and CommonLibraries' TestWindowLib.sln build with
+     MSBuild (VS 2019 under Wine, Release, MSVC-x64, from git archive copies), no errors.  The design pages say what
+     changed (WindowLib's components.md and input.md, CommonLibraries 00b7d8cce; the IDE's architecture.md and
+     checks.md, 1da3e3c).  Their references to code weren't resolved: the five solutions' index, run capped but on 8
+     threads beside another session's work, squeezed the machine and was stopped, and the user said leave it ("Not
+     now").  architecture.md named CIDERename::QueueRename, which had gone before this plan; its sentence is rewritten.
+
 Checked by: TestWindowLib for D1 and D2; D9 to D11 as they say.  For D3 to D6 the whole of IDEChecks.py against a
 baseline; the checks
 answer and print these dialogs but compare no picture of one (HCP65_IDE_DIALOG_SNAPSHOT is in no check), so each
