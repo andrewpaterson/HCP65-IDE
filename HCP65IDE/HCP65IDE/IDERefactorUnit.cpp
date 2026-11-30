@@ -1007,6 +1007,50 @@ bool CIDETrialTexts::GetFileText(const char* szFileName, CTextFile* pcFile, cons
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A line of code (szCode, without its line end) given before the token at
+// uiToken: a statement, or a body's } (bIn: the line is a level further
+// in than the token's).  Where code shares the token's line (a one-line
+// body, { miA = 0; }), the line is broken before the token and the token
+// goes on to a line of its own; it isn't put before all of the line
+// (CleanupPlan3 R14).
+//
+//////////////////////////////////////////////////////////////////////////
+void InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToken, const char* szCode, bool bIn)
+{
+	CChars	szPrefix;
+	CChars	szIndent;
+	CChars	szLine;
+	size	uiAt;
+
+	szPrefix.Init();
+	szIndent.Init();
+	uiAt = FindIDELineBefore(szText, uiToken, &szPrefix, &szIndent);
+	szLine.Init();
+	if (szPrefix.Empty())
+	{
+		szLine.AppendSubString(szText, uiAt, SkipIDEBlanks(szText, uiAt));
+		szLine.Append(bIn ? "\t" : "")->Append(szCode)->Append('\n');
+	}
+	else
+	{
+		//The blanks before the token go with the break.
+		szLine.Append('\n')->Append(szIndent)->Append('\t')->Append(szCode)->Append('\n');
+		szLine.Append(szIndent)->Append(bIn ? "" : "\t");
+		pcEdits->Replace(SkipIDEBlanksBack(szText, uiAt), uiAt, szLine.Text());
+		szLine.Kill();
+		szIndent.Kill();
+		szPrefix.Kill();
+		return;
+	}
+	pcEdits->Insert(uiAt, szLine.Text());
+	szLine.Kill();
+	szIndent.Kill();
+	szPrefix.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The errors a file's check has (its preprocessing's and its parse's
 // too), with szText as its text (as it is, if NULL) and szUnitText as the
 // text of szUnit, the unit it is parsed in.  MAX_SIZE if it can't be

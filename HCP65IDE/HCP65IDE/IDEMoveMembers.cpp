@@ -713,9 +713,11 @@ bool CIDEMoveMembers::ScanClass(SIDEMoveClass* psClass, int32 iAtToken, int32 iA
 // and *puiAt is in it.  False if the class can't be read.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText, int32 iAccess, size* puiAt, CChars* pszBefore, bool bLastPart)
+bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText, int32 iAccess, size* puiAt, CChars* pszBefore, bool bLastPart, CChars* pszAfter)
 {
 	CIDERefactorUnit*	pcUnit;
+	CChars				szPrefix;
+	CChars				szSuffix;
 	SCPPSyntaxRange		sRange;
 	int32				iBoundary;
 	int32				iClose;
@@ -739,8 +741,25 @@ bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText
 	{
 		return false;
 	}
-	uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-	if (iBoundary < 0)
+
+	//Before the token, on a line of its own: where code shares the token's line (class C {};), the line is broken
+	//there, not the lines put before all of it (CleanupPlan3 R14).
+	szPrefix.Init();
+	szSuffix.Init();
+	uiAt = FindIDELineBefore(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), &szPrefix, &szSuffix);
+	if (pszAfter)
+	{
+		pszAfter->Append(szSuffix);
+	}
+	if (!szPrefix.Empty())
+	{
+		pszBefore->Append(szPrefix);
+		if (iBoundary < 0)
+		{
+			pszBefore->Append(szSuffix)->Append(gaszIDEAccess[iAccess])->Append(":\n");
+		}
+	}
+	else if (iBoundary < 0)
 	{
 		pszBefore->Append('\n');
 		pszBefore->AppendSubString(szText, uiAt, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
@@ -764,6 +783,8 @@ bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText
 			uiAt = uiPrevious;
 		}
 	}
+	szSuffix.Kill();
+	szPrefix.Kill();
 	*puiAt = uiAt;
 	return true;
 }
@@ -979,6 +1000,7 @@ bool CIDEMoveMembers::AddMember(const char* szClassKey, int32 iAccess, const cha
 	SIDEMoveClass		sClass;
 	CArrayChars			aszLines;
 	CChars				szBefore;
+	CChars				szAfter;
 	CChars				szLine;
 	const char*			szText;
 	size				uiAt;
@@ -988,6 +1010,7 @@ bool CIDEMoveMembers::AddMember(const char* szClassKey, int32 iAccess, const cha
 
 	sClass.Init();
 	szBefore.Init();
+	szAfter.Init();
 	bResult = ReadClass(szClassKey, &sClass);
 	szText = bResult ? pcEdits->GetText(sClass.szFileName.Text()) : NULL;
 	bField = false;
@@ -997,7 +1020,7 @@ bool CIDEMoveMembers::AddMember(const char* szClassKey, int32 iAccess, const cha
 		bField = FindLastFieldPlace(&sClass, szText, -1, &uiAt);
 		iAccess = sClass.bStruct ? IDE_ACCESS_PUBLIC : IDE_ACCESS_PROTECTED;
 	}
-	bResult = szText && (bField || FindInsertPlace(&sClass, szText, iAccess, &uiAt, &szBefore, bLastPart));
+	bResult = szText && (bField || FindInsertPlace(&sClass, szText, iAccess, &uiAt, &szBefore, bLastPart, &szAfter));
 	if (bResult)
 	{
 		//Each of its lines (it may be several declarations) lined up with the declaration above where it goes.
@@ -1018,9 +1041,11 @@ bool CIDEMoveMembers::AddMember(const char* szClassKey, int32 iAccess, const cha
 			}
 		}
 		aszLines.Kill();
+		szBefore.Append(szAfter);
 		pcEdits->GetEdits(sClass.szFileName.Text())->Insert(uiAt, szBefore.Text());
 		AddForwardDeclarations(&sClass, szText, szDeclaration, pcEdits);
 	}
+	szAfter.Kill();
 	szBefore.Kill();
 	sClass.Kill();
 	KillUnits();

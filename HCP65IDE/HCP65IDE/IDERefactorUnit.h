@@ -195,6 +195,7 @@ public:
 
 
 size	CountIDETrialErrors(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText);
+void	InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToken, const char* szCode, bool bIn);
 
 
 //Finds whether an expression does something: a call, new, delete, throw, ++, --, an assignment.

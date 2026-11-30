@@ -76,6 +76,7 @@ struct SIDEIntroduction
 	size					uiAnchorAll;		//occurrence alone and for all of them...
 	bool					bStatementOne;		//...or the statement is the expression itself, and becomes the assignment.
 	bool					bStatementAll;
+	bool					bOneLineBody;		//The function's first statement is on its { line (CleanupPlan3 R14).
 	size					uiDeclaration;		//Where the declaration's line goes: after the function's declarations, or at its body's start.
 	bool					bDeclarations;		//The function has declarations at its start.
 	CChars					szIndent;			//A statement's indentation in the function's body.

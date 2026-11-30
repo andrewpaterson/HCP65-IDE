@@ -653,6 +653,22 @@ def MakeIntroduceVariableMoreCopy():
 	return asCopy
 
 
+def MakeIntroduceVariableOneLineCopy():
+	#A copy of Input/IntroduceVariable where CCalc::Init is on one line (Calc.cpp:8), five lines fewer before the rest
+	#(CleanupPlan3 R14).
+	asCopy = MakeIntroduceVariableCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	def Edit(szName, szOld, szNew):
+		szPath = os.path.join(szFolder, szName)
+		with open(szPath, newline='') as cFile:
+			szText = cFile.read()
+		assert szOld in szText
+		with open(szPath, 'w', newline='') as cFile:
+			cFile.write(szText.replace(szOld, szNew, 1))
+	Edit('Calc.cpp', 'void CCalc::Init(void)\n{\n\tmuiCount = 0;\n\tmiScale = 1;\n\tmszName = 0;\n}', 'void CCalc::Init(void) { muiCount = 0; miScale = 1; mszName = 0; }')
+	return asCopy
+
+
 def MakeIntroduceVariableCopy():
 	#A copy of Input/IntroduceVariable (CCalc, whose Total has expressions written more than once, and CStack<M>), to
 	#introduce variables in.
@@ -738,6 +754,25 @@ def MakeDefinitionsMoreCopy():
 	return asCopy
 
 
+def MakeDefinitionsOneLineCopy():
+	#A copy of Input/Definitions where Valve.h has CCap, a class on one line declaring Size (class CCap { public: int
+	#Size(void); };), and Valve.cpp defines CCap::Width, which it doesn't declare (CleanupPlan3 R14).
+	asCopy = MakeDefinitionsCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	def Edit(szName, szOld, szNew):
+		szPath = os.path.join(szFolder, szName)
+		with open(szPath, newline='') as cFile:
+			szText = cFile.read()
+		assert szOld in szText
+		with open(szPath, 'w', newline='') as cFile:
+			cFile.write(szText.replace(szOld, szNew, 1))
+	Edit('Valve.h', '};\n\n\n#endif', '};\n\n\nclass CCap { public: int Size(void); };\n\n\n#endif')
+	with open(os.path.join(szFolder, 'Valve.cpp'), 'a', newline='') as cFile:
+		cFile.write('\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+			'int CCap::Width(void)\n{\n\treturn 1;\n}\n')
+	return asCopy
+
+
 def MakeDefinitionsCopy(asTemplates=[]):
 	#A copy of Input/Definitions (CTank, with functions declared and not defined, defined in the class, and defined
 	#outside it; CStore, a class template; functions outside any class), to make declarations and definitions in.
@@ -760,6 +795,23 @@ def MakeMoveMembersRackCopy():
 	szText = szText.replace('\tint\t\tDepth(void) { return miDepth; }\n', '\tint\t\tDepth(void) { return miDepth; }\n\tCRack*\tNext(void);\n', 1)
 	with open(szPath, 'w', newline='') as cFile:
 		cFile.write(szText)
+	return asCopy
+
+
+def MakeMoveMembersOneLineCopy():
+	#A copy of Input/MoveMembers where Drum.h has CTiny, a class on one line (class CTiny : public CVessel {};), and
+	#CDrum::Init is on one line (CleanupPlan3 R14).
+	asCopy = MakeMoveMembersCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	def Edit(szName, szOld, szNew):
+		szPath = os.path.join(szFolder, szName)
+		with open(szPath, newline='') as cFile:
+			szText = cFile.read()
+		assert szOld in szText
+		with open(szPath, 'w', newline='') as cFile:
+			cFile.write(szText.replace(szOld, szNew, 1))
+	Edit('Drum.h', '\n\n\n#endif', '\n\n\nclass CTiny : public CVessel {};\n\n\n#endif')
+	Edit('Drum.cpp', 'void CDrum::Init(int iVolume)\n{\n\tCVessel::Init(iVolume);\n\tmiLevel = 0;\n}', 'void CDrum::Init(int iVolume) { CVessel::Init(iVolume); miLevel = 0; }')
 	return asCopy
 
 
@@ -810,6 +862,22 @@ def MakeIntroduceTypedefMoreCopy():
 		cFile.write(szBanner + 'int Length(const char* sz)\n{\n\tchar*\tszEnd;\n\tint*\tpiA, iB;\n\n\tszEnd = (char*)sz;\n\tpiA = &iB;\n\tiB = 0;\n\treturn (int)(szEnd - sz) + *piA;\n}\n' +
 			szBanner + 'unsigned char Low(int iA)\n{\n\treturn (unsigned char)iA;\n}\n' +
 			szBanner + 'namespace NTypes\n{\nshort Half(short sA)\n{\n\treturn sA / 2;\n}\n}\n\n\nshort Twice(short sA)\n{\n\treturn sA * 2;\n}\n')
+	return asCopy
+
+
+def MakeIntroduceTypedefOneLineCopy():
+	#A copy of Input/IntroduceTypedef where Types.h has Head, a function template on one line whose body writes M*
+	#(Types.h:50) (CleanupPlan3 R14).
+	asCopy = MakeIntroduceTypedefCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	def Edit(szName, szOld, szNew):
+		szPath = os.path.join(szFolder, szName)
+		with open(szPath, newline='') as cFile:
+			szText = cFile.read()
+		assert szOld in szText
+		with open(szPath, 'w', newline='') as cFile:
+			cFile.write(szText.replace(szOld, szNew, 1))
+	Edit('Types.h', '\n\n\n#endif', '\n\n\ntemplate<class M>\nM Head(M* p) { M* pHead = p; return *pHead; }\n\n\n#endif')
 	return asCopy
 
 
@@ -2437,6 +2505,13 @@ CHECKS = [
 		 r'^Status: Pulled 2 members up from CDrum to CVessel\.$', r'^Status: Pulled Roll\(\) up from CDrum to CVessel\.$',
 		 r'^14\|\tvoid\t\t\tSeal\(void\);$', r'^15\|\tvirtual void\tRoll\(void\) =0;$', r'^16\|\};$', r'^12\|\tint\t\tmiLevel;$', r'^21\|\tvoid\tRoll\(void\) override;$', r'^35 lines$'],
 		[]),
+	('definitions-one-line-class', dict(MakeDefinitionsOneLineCopy(), **{
+		#Generate Declaration in a class on one line: its line is broken before its }, the declaration inside it
+		#(CleanupPlan3 R14: it went after the class).
+		'WAIT_INDEX': '1', 'OPEN': 'Valve.cpp', 'CARET': '48:12',
+		'DEBUG': 'edit:renamesearch:---s,edit:generatedeclaration,printdisklines:Valve.h'}),
+		[r'^Status: Declared CCap::Width in Valve\.h\.$', r'^\d+\|class CCap \{ public: int Size\(void\); ?$', r'^\d+\|\tint\t+Width\(void\);$', r'^\d+\|\};$'],
+		[r'\};\tint']),
 	('definitions-namespace', dict(MakeDefinitionsMoreCopy(), **{
 		#Generate Definition of Pipes::Measure: outside the namespace's blocks it is written with the namespace's name,
 		#and so is what it returns; Generate Declaration of Taps::Drain: in a block of Taps in the header (CleanupPlan3
@@ -2487,6 +2562,20 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:pullup:CRackBase|Next(),printdisklines:Rack.h'}),
 		[r'^Status: Pulled Next\(\) up from CRack to CRackBase\.$', r'^\d+\|class CRack;$', r'^\d+\|class CRackBase$', r'^\d+\|\tCRack\*\tNext\(void\);$', r'^\d+\|class CRack : public CRackBase$'],
 		[]),
+	('move-members-one-line-class', dict(MakeMoveMembersOneLineCopy(), **{
+		#Push Members Down into a class on one line: the line is broken after its {, the member's part and the member
+		#before its } (CleanupPlan3 R14: they went before the whole line, and the class was written again).
+		'WAIT_INDEX': '1', 'OPEN': 'Vessel.h', 'CARET': '8:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:pushdownanyway:CTiny|miVolume,printdisklines:Drum.h'}),
+		[r'^\d+\|class CTiny : public CVessel \{$', r'^\d+\|protected:$', r'^\d+\|\tint\t+miVolume;$', r'^\d+\|\};$'],
+		[r'CVessel \{protected', r'^\d+\|class CTiny.*\n.*class CTiny']),
+	('extract-class-one-line-init', dict(MakeMoveMembersOneLineCopy(), **{
+		#Extract Class where Init is on one line: its call of the new field's Init goes on a line of its own inside it
+		#(CleanupPlan3 R14: it went before the line, outside the function).
+		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'CARET': '12:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:extractclass:CGauge|mcGauge|miLevel,printdisklines:Drum.cpp'}),
+		[r'^\d+\|void CDrum::Init\(int iVolume\) \{ CVessel::Init\(iVolume\);$', r'^\d+\|\tmcGauge\.Init\(\);$', r'^\d+\|\tmcGauge\.miLevel = 0; \}$'],
+		[r'^\d+\|mcGauge\.Init']),
 	('move-members-push-down-abstract', dict(MakeMoveMembersCopy(), **{
 		#Kept abstract: the class keeps the function pure virtual, so nothing that uses it is in the way; a class that
 		#overrides it already keeps its own.  A field that the class's own functions use can't go.
@@ -3206,6 +3295,14 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:3:14-3:15,edit:introduceconstant:SEVEN,printdisklines:Bom.cpp'}),
 		[r'^Status: Introduced the constant SEVEN = 7', r'^1\|.{1,3}#define SEVEN\t7$'],
 		[r'^1\|#define', r'^\d+\|.+int Bom']),
+	('introduce-field-one-line-init', dict(MakeIntroduceVariableOneLineCopy(), **{
+		#Introduce Field assigned in an Init on one line: the assignment goes on a line of its own before its }, and a
+		#local in a one-line body is refused (CleanupPlan3 R14: the assignment went before the line, and a local's
+		#declaration and assignment outside the function).
+		'WAIT_INDEX': '1', 'OPEN': 'Calc.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:8:50-8:51,edit:introduce:iOne,edit:selecttext:61:29-61:40,edit:introducefieldinit:miDouble,printdisklines:Calc.cpp'}),
+		[r"the function's body is on its \{ line", r'^8\|void CCalc::Init\(void\) \{ muiCount = 0; miScale = 1; mszName = 0;$', r'^9\|\tmiDouble = ', r'^10\|\}$'],
+		[r'^\d+\|miDouble =']),
 	('introduce-constant-file', dict(MakeIntroduceVariableCopy(), **{
 		#Introduce Constant for every occurrence in the file, when that is asked for: the number is in more functions
 		#than the one it is selected in.
@@ -3336,6 +3433,13 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Types.h',
 		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:9:2-9:4,edit:typedef:PItem,edit:selecttext:9:10-9:11,edit:typedef:TItem,printdisklines:Types.h'}),
 		[r'^Status: Introduced typedef M TItem: ', r'^8\|public:$', r'^9\|\ttypedef M\tTItem;$', r'^10\|\ttypedef TItem\*\tPItem;$'],
+		[]),
+	('introduce-typedef-one-line-body', dict(MakeIntroduceTypedefOneLineCopy(), **{
+		#Introduce Typedef in a function template on one line: the line is broken after its {, the typedef on a line of
+		#its own at the body's start (CleanupPlan3 R14: it went after the function).
+		'WAIT_INDEX': '1', 'OPEN': 'Types.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:50:16-50:18,edit:typedefone:PItem,printdisklines:Types.h'}),
+		[r'^Status: Introduced typedef M\* PItem', r'^\d+\|M Head\(M\* p\) \{$', r'^\d+\|\ttypedef M\*\tPItem;$', r'^\d+\|\tPItem pHead = p; return \*pHead; \}$'],
 		[]),
 	('introduce-typedef-template-top', dict(MakeIntroduceTypedefCopy(), **{
 		#A class template's typedef goes at the top of the class, after the access that starts it, even where the

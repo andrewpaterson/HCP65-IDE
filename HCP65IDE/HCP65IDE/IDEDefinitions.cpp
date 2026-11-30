@@ -1216,10 +1216,13 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 	CChars				szBlock;
 	CChars				szLastKey;
 	CChars				szLastScope;
+	CChars				szBreak;
+	CChars				szBreakIndent;
 	const char*			szWhyNot;
 	const char*			szText;
 	const char*			szDefinitionText;
 	size				uiAt;
+	size				uiClose;
 	size				uiLineStart;
 	size				uiNameColumn;
 	size				uiReturnEnd;
@@ -1261,7 +1264,10 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 		}
 		szHeader.Init();
 		szLine.Init();
+		szBreak.Init();
+		szBreakIndent.Init();
 		uiAt = 0;
+		uiClose = MAX_SIZE;
 		uiNameColumn = 0;
 		bLast = false;
 		szDefinitionText = szWhyNot ? NULL : cEdits.GetText(psDefinition->szFileName.Text());
@@ -1295,9 +1301,12 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 			}
 			else
 			{
-				//Before the class's closing brace, unless a function is found to go after.
-				uiAt = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
-				uiAt = FindIDELineStart(szText, uiAt);
+				//Before the class's closing brace, unless a function is found to go after; where code shares the
+				//brace's line, the line is broken there (CleanupPlan3 R14).
+				for (uiClose = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn); (uiClose > 0) && (szText[uiClose] != '}'); uiClose--)
+				{
+				}
+				uiAt = FindIDELineBefore(szText, uiClose, &szBreak, &szBreakIndent);
 				asDeclared.Init();
 				asDefined.Init();
 				pcModel->FindSiblingFunctions(sFunction.szKey.Text(), szHeader.Text(), &asDeclared, &asDefined);
@@ -1418,6 +1427,11 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 				AppendIDERangeText(szDefinitionText, &psDefinition->sReturn, &szReturn);
 				szReturn.StripWhitespace();
 			}
+			if (bLast && bMember && (FindIDELineEnd(szText, FindIDETextOffset(szText, sLast.sAll.iEndLine, sLast.sAll.iEndColumn)) > uiClose))
+			{
+				//The last function shares the class's closing line: before the brace, the line broken there.
+				bLast = false;
+			}
 			if (bLast)
 			{
 				uiLineStart = FindIDETextOffset(szText, sLast.sAll.iLine, 0);
@@ -1426,6 +1440,10 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 				uiNameColumn = FindIDEVisualColumn(szText, FindIDETextOffset(szText, sLast.sName.iLine, 0), FindIDETextOffset(szText, sLast.sName.iLine, sLast.sName.iColumn), 4);
 				uiAt = FindIDELineEnd(szText, FindIDETextOffset(szText, sLast.sAll.iEndLine, sLast.sAll.iEndColumn));
 				uiAt = (szText[uiAt] == '\n') ? uiAt + 1 : uiAt;
+			}
+			else if (bMember && !szBreak.Empty())
+			{
+				szLine.Append(szBreakIndent)->Append('\t');
 			}
 			else if (bMember)
 			{
@@ -1466,6 +1484,11 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 			{
 				szLine.Append("\n\n");
 			}
+			if (bMember && !bLast && !szBreak.Empty())
+			{
+				szLine.Insert(0, szBreak.Text());
+				szLine.Append(szBreakIndent);
+			}
 			cEdits.GetEdits(szHeader.Text())->Insert(uiAt, szLine.Text());
 			if (!cEdits.Apply())
 			{
@@ -1492,6 +1515,8 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 		sLast.Kill();
 		KillIDELocations(&asClass);
 		szScope.Kill();
+		szBreakIndent.Kill();
+		szBreak.Kill();
 		szLine.Kill();
 		szHeader.Kill();
 		cEdits.Kill();

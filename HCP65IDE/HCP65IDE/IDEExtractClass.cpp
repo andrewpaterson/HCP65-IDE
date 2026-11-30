@@ -484,8 +484,6 @@ void CIDEExtractClass::AddInitCalls(SIDEMembersMove* psMove, const char* szField
 	CChars							szLine;
 	CChars							szStatement;
 	const char*						szText;
-	size							uiAt;
-	size							uiIndent;
 	size							i;
 	size							j;
 	size							k;
@@ -532,12 +530,9 @@ void CIDEExtractClass::AddInitCalls(SIDEMembersMove* psMove, const char* szField
 						AppendIDERangeText(szText, &sRange, &szStatement);
 						if (!szStatement.StartsWith("PreInit(") && !szStatement.Contains("::Init("))
 						{
-							uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-							uiIndent = SkipIDEBlanks(szText, uiAt);
-							szLine.Init();
-							szLine.AppendSubString(szText, uiAt, uiIndent);
-							szLine.Append(szField)->Append(".Init();\n");
-							pcFiles->GetEdits(psLocation->szFileName.Text())->Insert(uiAt, szLine.Text());
+							szLine.Init(szField);
+							szLine.Append(".Init();");
+							InsertIDELineBefore(pcFiles->GetEdits(psLocation->szFileName.Text()), szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), szLine.Text(), false);
 							szLine.Kill();
 							bPlaced = true;
 						}
@@ -545,12 +540,9 @@ void CIDEExtractClass::AddInitCalls(SIDEMembersMove* psMove, const char* szField
 					}
 					if (pcBody && !bPlaced && cUnit.GetTokensRange(pcBody->miLastToken, pcBody->miLastToken, &sRange))
 					{
-						uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-						uiIndent = SkipIDEBlanks(szText, uiAt);
-						szLine.Init();
-						szLine.AppendSubString(szText, uiAt, uiIndent);
-						szLine.Append('\t')->Append(szField)->Append(".Init();\n");
-						pcFiles->GetEdits(psLocation->szFileName.Text())->Insert(uiAt, szLine.Text());
+						szLine.Init(szField);
+						szLine.Append(".Init();");
+						InsertIDELineBefore(pcFiles->GetEdits(psLocation->szFileName.Text()), szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), szLine.Text(), true);
 						szLine.Kill();
 					}
 				}

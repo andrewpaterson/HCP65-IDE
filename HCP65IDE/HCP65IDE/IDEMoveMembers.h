@@ -173,7 +173,7 @@ protected:
 	bool				ScanClass(SIDEMoveClass* psClass, int32 iAtToken, int32 iAccess, int32* piAccessAt, int32* piBoundaryToken, int32* piCloseToken);
 	void				AddForwardDeclarations(SIDEMoveClass* psClass, const char* szText, const char* szDeclaration, CIDEFileEdits* pcEdits);
 	bool				FindLastFieldPlace(SIDEMoveClass* psClass, const char* szText, int32 iAccess, size* puiAt);
-	bool				FindInsertPlace(SIDEMoveClass* psClass, const char* szText, int32 iAccess, size* puiAt, CChars* pszBefore, bool bLastPart = false);
+	bool				FindInsertPlace(SIDEMoveClass* psClass, const char* szText, int32 iAccess, size* puiAt, CChars* pszBefore, bool bLastPart = false, CChars* pszAfter = NULL);
 	void				FindSourceFile(SIDEMoveClass* psClass, CChars* pszDest);
 	bool				IsChosen(SIDEMembersMove* psMove, const char* szKey, bool bAbstractToo);
 	void				AppendMemberKeyIn(SIDEMovedMember* psMember, const char* szClassKey, CChars* pszDest);

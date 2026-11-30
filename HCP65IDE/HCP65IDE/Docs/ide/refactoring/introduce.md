@@ -25,7 +25,8 @@ occurrences may not all be the same value.
   the template's arguments decide it.
 - As the house style has locals, it is declared with the function's other declarations at the top of its body,
   its name lined up with theirs (they are moved over if its type is longer), and assigned on a line before the
-  statement that first uses it.  A statement that is only the expression becomes the assignment.
+  statement that first uses it.  A statement that is only the expression becomes the assignment.  In a function whose
+  body is on its `{` line (`{ return iA * 2; }`) it is refused: give the statements lines of their own first.
 
 ```{.cpp .no-check}
 // Before: Ctrl+Alt+V on pcTank->GetLevel() * 2, named iLevel, both occurrences replaced

@@ -604,3 +604,60 @@ bool ContainsIDEScopedName(const char* szText, const char* szName)
 	}
 	return false;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where whole lines go before the token at uiToken (a class's or a
+// body's }): its line's start, if only blanks are before it there;
+// otherwise the token itself, the line broken there: *pszPrefix ("\n")
+// goes before the lines and *pszSuffix (the line's indentation) after
+// them, so class CDrum : public CVessel {}; is class CDrum : public
+// CVessel {, the lines, }; (CleanupPlan3 R14).
+//
+//////////////////////////////////////////////////////////////////////////
+size FindIDELineBefore(const char* szText, size uiToken, CChars* pszPrefix, CChars* pszSuffix)
+{
+	size	uiLine;
+
+	uiLine = FindIDELineStart(szText, uiToken);
+	pszPrefix->Clear();
+	pszSuffix->Clear();
+	if (SkipIDEBlanks(szText, uiLine) >= uiToken)
+	{
+		return uiLine;
+	}
+	pszPrefix->Append('\n');
+	pszSuffix->AppendSubString(szText, uiLine, SkipIDEBlanks(szText, uiLine));
+	return uiToken;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where whole lines go after the token that ends at uiToken (a class's or
+// a body's {): the next line's start, if only blanks (or a // comment)
+// follow it there; otherwise just after it, the line broken there:
+// *pszPrefix ("\n") goes before the lines and *pszSuffix (the line's
+// indentation and one tab) after them, before the code that shared the
+// line (CleanupPlan3 R14).
+//
+//////////////////////////////////////////////////////////////////////////
+size FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChars* pszSuffix)
+{
+	size	uiAt;
+	size	uiLine;
+
+	pszPrefix->Clear();
+	pszSuffix->Clear();
+	uiAt = SkipIDEBlanks(szText, uiToken);
+	if ((szText[uiAt] == '\0') || (szText[uiAt] == '\n') || (szText[uiAt] == '\r') || ((szText[uiAt] == '/') && (szText[uiAt + 1] == '/')))
+	{
+		return FindIDENextLine(szText, uiToken);
+	}
+	uiLine = FindIDELineStart(szText, uiToken);
+	pszPrefix->Append('\n');
+	pszSuffix->AppendSubString(szText, uiLine, SkipIDEBlanks(szText, uiLine));
+	pszSuffix->Append('\t');
+	return uiToken;
+}

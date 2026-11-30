@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_TEXT_H__
 #define __IDE_TEXT_H__
 #include "BaseLib/PrimitiveTypes.h"
+#include "BaseLib/Chars.h"
 
 
 //What the features ask of a file's text, by a place in it: names, lines and the white space between.
@@ -48,6 +49,8 @@ bool	StartsWithIDEWord(const char* szText, const char* szWord);
 bool	IsIDECompoundText(const char* szText);
 size	SkipIDEByteOrderMark(const char* szText);
 bool	ContainsIDEScopedName(const char* szText, const char* szName);
+size	FindIDELineBefore(const char* szText, size uiToken, CChars* pszPrefix, CChars* pszSuffix);
+size	FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChars* pszSuffix);
 
 
 //What SkipIDENonCode stepped over.

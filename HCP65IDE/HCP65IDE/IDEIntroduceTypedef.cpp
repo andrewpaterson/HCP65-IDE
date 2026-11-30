@@ -54,6 +54,9 @@ void SIDETypedef::Init(void)
 	uiSelected = 0;
 	aiTypedefAt.Init();
 	szIndent.Init();
+	szBreak.Init();
+	szBreakIndent.Init();
+	uiBreakBlanks = 0;
 	aszUsed.Init();
 	aszTokens.Init();
 	bHeader = false;
@@ -74,6 +77,8 @@ void SIDETypedef::Kill(void)
 	aszOtherFiles.Kill();
 	aszTokens.Kill();
 	aszUsed.Kill();
+	szBreakIndent.Kill();
+	szBreak.Kill();
 	szIndent.Kill();
 	aiTypedefAt.Kill();
 	aiEnds.Kill();
@@ -579,9 +584,8 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		{
 			pcMember = NULL;
 			cUnit.GetTokensRange(pcScope->miFirstToken, pcScope->miFirstToken, &sRange);
-			uiAt = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-			uiAt = FindIDELineEnd(szText, uiAt);
-			uiAt = (szText[uiAt] == '\n') ? uiAt + 1 : uiAt;
+			uiAt = FindIDELineAfter(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), &psDest->szBreak, &psDest->szBreakIndent);
+			psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipIDEBlanks(szText, uiAt) - uiAt;
 		}
 		else
 		{
@@ -657,8 +661,9 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		}
 		if ((iToken <= pcScope->miLastToken) && cUnit.GetTokensRange(iToken, iToken, &sRange))
 		{
-			uiAt = FindIDENextLine(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
-			for (;;)
+			uiAt = FindIDELineAfter(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), &psDest->szBreak, &psDest->szBreakIndent);
+			psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipIDEBlanks(szText, uiAt) - uiAt;
+			for (; psDest->szBreak.Empty(); )
 			{
 				i = SkipIDEBlanks(szText, uiAt);
 				if ((strncmp(&szText[i], "public:", 7) == 0) || (strncmp(&szText[i], "protected:", 10) == 0) || (strncmp(&szText[i], "private:", 8) == 0) ||
@@ -899,7 +904,17 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 				uiTypedefAt = FindIDELineStart(szText, (size)psTypedef->aiStarts.GetValue(i));
 			}
 		}
-		pcEdits->Insert(uiTypedefAt, szLine.Text());
+		if ((psTypedef->iPlace != IDE_TYPEDEF_FILE) && !psTypedef->szBreak.Empty() && (uiTypedefAt == (size)psTypedef->aiTypedefAt.GetValue(uiFirst)))
+		{
+			//A body or class of one line: broken after its {, the blanks there with it.
+			szLine.Insert(0, psTypedef->szBreak.Text());
+			szLine.Append(psTypedef->szBreakIndent);
+			pcEdits->Replace(uiTypedefAt, uiTypedefAt + psTypedef->uiBreakBlanks, szLine.Text());
+		}
+		else
+		{
+			pcEdits->Insert(uiTypedefAt, szLine.Text());
+		}
 		szLine.Kill();
 		for (i = uiFirst; i <= uiLast; i++)
 		{

@@ -423,6 +423,16 @@ R14. Inserts "at the start of the line" break one-line bodies and classes.  [c]
     and AddInitAssignments (2501), and Introduce Typedef the same.  The step: one function that gives the place to
     insert a line inside a body or class (before its } or after its {, breaking the line when code shares it), used by
     each; a check for each with a one-line body or class.
+    Built 2026-11-30.  IDEText's FindIDELineBefore (a line before a } or a statement: its line's start, or the token
+    with the line broken there) and FindIDELineAfter (after a {), and IDERefactorUnit's InsertIDELineBefore, which
+    writes a line of code so (taking the blanks before the token with the break).  Used by FindInsertPlace (and so
+    Add Member's refactorings and Pull Up, Push Down), Generate Declaration's member (also where the last member
+    shares the } line), Extract Class's AddInitCalls, Introduce Field's AddInitAssignments and Introduce Typedef's
+    function and class places.  Introduce Variable in a one-line body is refused instead (its declaration, assignment
+    and indentation would each need the break): "the function's body is on its { line" (a kind check, so Extract
+    Method, which shares its analysis, is untouched).  Checks move-members-one-line-class,
+    extract-class-one-line-init, definitions-one-line-class, introduce-field-one-line-init (with the refusal) and
+    introduce-typedef-one-line-body, each failing on the old code.  introduce.md says so.
 
 R15. Convert Member and Convert Pointer.  [c unless said]
     Function to Member: unqualified names in the body can come to mean a member of the same name, silently [l]; Member

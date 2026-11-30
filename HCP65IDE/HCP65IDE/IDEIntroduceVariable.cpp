@@ -53,6 +53,7 @@ void SIDEIntroduction::Init(void)
 	uiAnchorAll = 0;
 	bStatementOne = false;
 	bStatementAll = false;
+	bOneLineBody = false;
 	uiDeclaration = 0;
 	bDeclarations = false;
 	szIndent.Init();
@@ -771,6 +772,22 @@ void CIDEIntroduceVariable::FindOccurrences(CIDERefactorUnit* pcUnit, CCPPSyntax
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a body's first statement is on its { line.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsOneLineBody(CIDERefactorUnit* pcUnit, CCPPSyntaxCompoundStatement* pcBody)
+{
+	SCPPSyntaxRange	sBrace;
+	SCPPSyntaxRange	sFirst;
+
+	return pcBody && (pcBody->GetKind() == CPPS_CompoundStatement) && (pcBody->macpStatements.NumElements() > 0) &&
+		   pcUnit->GetTokensRange(pcBody->miFirstToken, pcBody->miFirstToken, &sBrace) && pcUnit->GetRange(pcBody->macpStatements.GetPtr(0), &sFirst) &&
+		   (sBrace.iLine == sFirst.iLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a statement is a case's or a label's (case 1: iX = 2;).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1210,6 +1227,7 @@ bool CIDEIntroduceVariable::FindIntroduction(SIDEIntroduction* psDest)
 		if (psDest->bPossible)
 		{
 			FindDeclarations(&cUnit, (CCPPSyntaxCompoundStatement*)pcFunction->mpcBody, szText, psDest);
+			psDest->bOneLineBody = IsOneLineBody(&cUnit, (CCPPSyntaxCompoundStatement*)pcFunction->mpcBody);
 
 			//Every name the function writes, its parameters' too.
 			for (i = pcFunction->miFirstToken; i <= pcFunction->miLastToken; i++)
@@ -1292,6 +1310,11 @@ const char* CIDEIntroduceVariable::GetKindProblem(SIDEIntroduction* psIntroducti
 	if ((iKind == IDE_INTRODUCE_FIELD) && psIntroduction->szClassKey.Empty())
 	{
 		return "the expression isn't in a member function of a class of the solution";
+	}
+	if ((iKind == IDE_INTRODUCE_VARIABLE) && psIntroduction->bOneLineBody)
+	{
+		//Its declaration and its assignment would go before the line, outside the function (CleanupPlan3 R14).
+		return "the function's body is on its { line: give its statements lines of their own first";
 	}
 	if ((iKind == IDE_INTRODUCE_CONSTANT) && !psIntroduction->bConstant)
 	{
@@ -2585,11 +2608,8 @@ size CIDEIntroduceVariable::AddInitAssignments(const char* szClassKey, const cha
 	SCPPSyntaxRange					sRange;
 	CChars							szScope;
 	CChars							szName;
-	CChars							szLine;
 	CChars							szLast;
 	const char*						szText;
-	size							uiAt;
-	size							uiIndent;
 	size							uiInits;
 	size							i;
 	size							j;
@@ -2651,13 +2671,7 @@ size CIDEIntroduceVariable::AddInitAssignments(const char* szClassKey, const cha
 					}
 					if (pcBody && (bBeforeLast || cUnit.GetTokensRange(pcBody->miLastToken, pcBody->miLastToken, &sRange)))
 					{
-						uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-						uiIndent = SkipIDEBlanks(szText, uiAt);
-						szLine.Init();
-						szLine.AppendSubString(szText, uiAt, uiIndent);
-						szLine.Append(bBeforeLast ? "" : "\t")->Append(szStatement)->Append('\n');
-						pcFiles->GetEdits(psLocation->szFileName.Text())->Insert(uiAt, szLine.Text());
-						szLine.Kill();
+						InsertIDELineBefore(pcFiles->GetEdits(psLocation->szFileName.Text()), szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), szStatement, !bBeforeLast);
 					}
 				}
 				cUnit.Kill();
