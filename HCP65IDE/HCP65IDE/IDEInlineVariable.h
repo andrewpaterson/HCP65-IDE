@@ -126,6 +126,7 @@ public:
 protected:
 	bool	Refuse(SIDEInlining* psDest, const char* szWhyNot, int32 iLine = -1);
 	void	FindValueConflicts(CIDERefactorUnit* pcUnit, SCPPSyntaxRange* psValue, int32 iLastUseLine, size uiUses, bool bEffects, SIDEInlining* psDest);
+	int32	FindLoopAround(CIDERefactorUnit* pcUnit, CCPPSyntax* pcUse, CCPPSyntax* pcValue);
 };
 
 

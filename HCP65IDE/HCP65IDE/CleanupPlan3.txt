@@ -261,6 +261,13 @@ R5. Inline Variable.  [c]
     2. A unary value under a unary or binary operator isn't bracketed (IsWrapped, 221-224): int iNeg = -iA; iB = -iNeg;
        gives iB = --iA; (compiles, and decrements iA); iSum/iV with iV = *p gives iSum/*p (a comment opens).  [me]
     3. A value with effects used once in a loop runs every pass (uses counted, not executions).  [l]
+    Built 2026-11-30.  1: an assignment that isn't an expression statement directly in a block (an if's, a loop's or a
+    case's statement) is refused, "it is given its value in a statement that doesn't always run".  2: a unary value is
+    bracketed under a unary operator, and under a binary one but as the whole right of an assignment (IsAssignedWhole,
+    shared with the binary rule): -(-iA), iB/(*piB).  3: a value that does something used in a loop it isn't in
+    (FindLoopAround: for, range for, while, do) is a conflict, "would be done each time the loop at line N runs".
+    Checks inline-variable-if-statement, inline-variable-unary and inline-variable-loop, each failing on the old code.
+    IDEChecks.py 610 pass with R6, the native explorer passes.
 
 R6. Encapsulate Field.  [c]
     1. A compound assignment's value isn't bracketed (690-693): miLevel *= iA + iB; gives SetLevel(GetLevel() * iA +

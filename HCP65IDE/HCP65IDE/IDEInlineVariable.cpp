@@ -177,10 +177,29 @@ bool CIDEInlineVariable::Refuse(SIDEInlining* psDest, const char* szWhyNot, int3
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the use is the whole of the right of an assignment (or of a
+// comma), where what is written needs no parentheses.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsAssignedWhole(CCPPSyntax* pcBinary, CCPPSyntax* pcUse)
+{
+	ECppTokens	eOperator;
+
+	eOperator = ((CCPPSyntaxBinaryExpression*)pcBinary)->meOperator;
+	return ((eOperator == CT_Assignment) || (eOperator == CT_Comma) || (eOperator == CT_AssignmentAdd) || (eOperator == CT_AssignmentSubtract) || (eOperator == CT_AssignmentMultiply) ||
+			(eOperator == CT_AssignmentDivide) || (eOperator == CT_AssignmentModulus) || (eOperator == CT_AssignmentBitwiseAnd) || (eOperator == CT_AssignmentBitwiseOr) ||
+			(eOperator == CT_AssignmentBitwiseXor) || (eOperator == CT_AssignmentLeftShift) || (eOperator == CT_AssignmentRightShift)) &&
+		   (((CCPPSyntaxBinaryExpression*)pcBinary)->mpcRight == pcUse);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a value needs parentheses where it is written in place of a
 // use of the variable: one made with an operator (iA + iB, a ? b : c)
 // inside another operator's expression, or a member's or an element's
-// object; one made with a unary operator or a cast as an object.
+// object; one made with a unary operator or a cast as an object, and one
+// made with a unary operator under another operator.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEInlineVariable::IsWrapped(CCPPSyntax* pcValue, CCPPSyntax* pcUse)
@@ -188,7 +207,6 @@ bool CIDEInlineVariable::IsWrapped(CCPPSyntax* pcValue, CCPPSyntax* pcUse)
 	CCPPSyntax*	pcParent;
 	ECPPSyntax	eValue;
 	ECPPSyntax	eParent;
-	ECppTokens	eOperator;
 	bool		bObject;
 
 	if (pcValue->GetKind() == CPPS_ParenthesisedExpression)
@@ -209,20 +227,56 @@ bool CIDEInlineVariable::IsWrapped(CCPPSyntax* pcValue, CCPPSyntax* pcUse)
 	{
 		if (eParent == CPPS_BinaryExpression)
 		{
-			//What is assigned is the whole of the right of an assignment.
-			eOperator = ((CCPPSyntaxBinaryExpression*)pcParent)->meOperator;
-			return !(((eOperator == CT_Assignment) || (eOperator == CT_Comma) || (eOperator == CT_AssignmentAdd) || (eOperator == CT_AssignmentSubtract) || (eOperator == CT_AssignmentMultiply) ||
-					  (eOperator == CT_AssignmentDivide) || (eOperator == CT_AssignmentModulus) || (eOperator == CT_AssignmentBitwiseAnd) || (eOperator == CT_AssignmentBitwiseOr) ||
-					  (eOperator == CT_AssignmentBitwiseXor) || (eOperator == CT_AssignmentLeftShift) || (eOperator == CT_AssignmentRightShift)) &&
-					 (((CCPPSyntaxBinaryExpression*)pcParent)->mpcRight == pcUse));
+			return !IsAssignedWhole(pcParent, pcUse);
 		}
 		return bObject || (eParent == CPPS_UnaryExpression) || (eParent == CPPS_CastExpression) || (eParent == CPPS_ConditionalExpression);
+	}
+	if ((eValue == CPPS_UnaryExpression) && ((eParent == CPPS_UnaryExpression) || ((eParent == CPPS_BinaryExpression) && !IsAssignedWhole(pcParent, pcUse))))
+	{
+		//-iA under - or /: written bare, "--iA" and "iSum/*p" are other tokens (CleanupPlan3 R5).
+		return true;
 	}
 	if ((eValue == CPPS_UnaryExpression) || (eValue == CPPS_CastExpression) || (eValue == CPPS_NewExpression))
 	{
 		return bObject;
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line of the loop (for, while, do) a use is in that the value isn't
+// in, from 0: written there, the value would be done each time it runs.
+// -1 if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEInlineVariable::FindLoopAround(CIDERefactorUnit* pcUnit, CCPPSyntax* pcUse, CCPPSyntax* pcValue)
+{
+	CCPPSyntax*		pcParent;
+	CCPPSyntax*		pcOther;
+	SCPPSyntaxRange	sRange;
+	ECPPSyntax		eKind;
+	bool			bAroundValue;
+
+	for (pcParent = pcUse->mpcParent; pcParent; pcParent = pcParent->mpcParent)
+	{
+		bAroundValue = false;
+		for (pcOther = pcValue; pcOther && !bAroundValue; pcOther = pcOther->mpcParent)
+		{
+			bAroundValue = (pcOther == pcParent);
+		}
+		if (bAroundValue)
+		{
+			return -1;
+		}
+		eKind = pcParent->GetKind();
+		if ((eKind == CPPS_ForStatement) || (eKind == CPPS_RangeForStatement) || (eKind == CPPS_WhileStatement) || (eKind == CPPS_DoStatement))
+		{
+			return pcUnit->GetRange(pcParent, &sRange) ? sRange.iLine : 0;
+		}
+	}
+	return -1;
 }
 
 
@@ -333,6 +387,8 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 	int								iColumn;
 	int32							iToken;
 	int32							iLastUseLine;
+	int32							iLoopLine;
+	CChars							szLoop;
 	size							i;
 	uint8							uiRole;
 	uint8							uiKind;
@@ -375,6 +431,7 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 	pcStatement = NULL;
 	psDest->bPossible = true;
 	iLastUseLine = -1;
+	iLoopLine = -1;
 	for (i = 0; psDest->bPossible && (i < asLocations.NumElements()); i++)
 	{
 		psLocation = asLocations.Get(i);
@@ -478,6 +535,12 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 	{
 		pcValue = pcAssign->mpcRight;
 		pcStatement = pcAssign->mpcParent;
+		if (!pcStatement || (pcStatement->GetKind() != CPPS_ExpressionStatement) || !pcStatement->mpcParent || (pcStatement->mpcParent->GetKind() != CPPS_CompoundStatement))
+		{
+			//An if's, a loop's or a case's statement runs only sometimes, and taken out would leave the if its next
+			//statement (CleanupPlan3 R5).
+			Refuse(psDest, "it is given its value in a statement that doesn't always run (an if's, a loop's or a case's)");
+		}
 	}
 	else if (psDest->bPossible)
 	{
@@ -520,6 +583,10 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 			psDest->aiUseStarts.Add((int)FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
 			psDest->aiUseEnds.Add((int)FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn));
 			psDest->aiUseWrapped.Add(IsWrapped(pcValue, pcUse) ? 1 : 0);
+			if (iLoopLine < 0)
+			{
+				iLoopLine = FindLoopAround(&cUnit, pcUse, pcValue);
+			}
 		}
 	}
 	if (psDest->bPossible)
@@ -554,6 +621,14 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 		cEffects.mbEffects = false;
 		cEffects.Look(pcValue);
 		FindValueConflicts(&cUnit, &sValue, iLastUseLine, apcUses.NumElements(), cEffects.mbEffects, psDest);
+		if (cEffects.mbEffects && (iLoopLine >= 0))
+		{
+			//Used once, but each time a loop runs (CleanupPlan3 R5).
+			szLoop.Init("Its value does something (a call, an assignment), which would be done each time the loop at line ");
+			szLoop.Append(iLoopLine + 1)->Append(" runs.");
+			psDest->aszConflicts.Add(szLoop.Text());
+			szLoop.Kill();
+		}
 	}
 	apcUses.Kill();
 	cUnit.Kill();

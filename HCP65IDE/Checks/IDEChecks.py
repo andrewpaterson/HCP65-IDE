@@ -659,6 +659,19 @@ def MakeMoveMembersCopy(szLicence=None, asTemplates=[]):
 	return {'SOLUTION': os.path.join(szFolder, 'MoveMembers.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeInlineVariableMoreCopy():
+	#A copy of Input/InlineVariable with FlowIf, whose iX is given its value only by an if's statement (Flow.cpp:94);
+	#FlowUnary, whose iNeg and iV have unary values used under - and / (:108, :109); and FlowLoop, whose iOnce is a
+	#call used once, in a loop (:123) (CleanupPlan3 R5).
+	asCopy = MakeInlineVariableCopy()
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Flow.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'int FlowIf(bool bReady)\n{\n\tint\tiX;\n\n\tif (bReady)\n\t\tiX = 5;\n\treturn Scale(iX);\n}\n' +
+			szBanner + 'int FlowUnary(int iA, int* piB)\n{\n\tint\tiNeg = -iA;\n\tint\tiV = *piB;\n\tint\tiB;\n\n\tiB = -iNeg;\n\treturn iB/iV;\n}\n' +
+			szBanner + 'int FlowLoop(int iA)\n{\n\tint\tiOnce = Scale(iA);\n\tint\ti;\n\tint\tiSum;\n\n\tiSum = 0;\n\tfor (i = 0; i < iA; i++)\n\t{\n\t\tiSum += iOnce;\n\t}\n\treturn iSum;\n}\n')
+	return asCopy
+
+
 def MakeInlineVariableCopy():
 	#A copy of Input/InlineVariable (Flow.cpp: functions whose variables have one value, a value that is a call, a
 	#value whose variable is changed, and variables that can't be inlined), to inline variables in.
@@ -2807,6 +2820,27 @@ CHECKS = [
 		 r'^Inline Variable: iOnce = \[Scale\(iA \+ 1\)\], 1 uses, 0 in parentheses, given by its declaration$', r'^Status: Inlined iOnce: 1 use\.$', r'^Status: Inlined iScaled: 2 uses\.$',
 		 r'^23\|int FlowCall\(int iA\)$', r'^24\|\{$', r'^25\|\treturn Scale\(iA\) \+ Scale\(iA\) \+ Scale\(iA \+ 1\);$', r'^26\|\}$'],
 		[r'Inlined iFirst']),
+	('inline-variable-if-statement', dict(MakeInlineVariableMoreCopy(), **{
+		#Inline Variable where the one assignment is an if's statement: it doesn't always run, so it can't be (CleanupPlan3
+		#R5: it was inlined as if it always ran, and deleting it gave the if the next statement, return Scale(5)).
+		'WAIT_INDEX': '1', 'OPEN': 'Flow.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:94:6,edit:inlinevariable,printdisklines:Flow.cpp'}),
+		[r"it is given its value in a statement that doesn't always run", r'^96\|\tif \(bReady\)$', r'^97\|\t\tiX = 5;$', r'^98\|\treturn Scale\(iX\);$'],
+		[r'^Status: Inlined iX', r'Scale\(5\)']),
+	('inline-variable-unary', dict(MakeInlineVariableMoreCopy(), **{
+		#Inline Variable of unary values under another operator: bracketed, or - -iA would be --iA and /*p a comment
+		#(CleanupPlan3 R5).
+		'WAIT_INDEX': '1', 'OPEN': 'Flow.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:109:6,edit:inlinevariable,edit:caret:108:6,edit:inlinevariable,printdisklines:Flow.cpp'}),
+		[r'^Status: Inlined iV: 1 use\.$', r'^Status: Inlined iNeg: 1 use\.$', r'^108\|\tint\tiB;$', r'^110\|\tiB = -\(-iA\);$', r'^111\|\treturn iB/\(\*piB\);$'],
+		[r'--iA', r'/\*piB']),
+	('inline-variable-loop', dict(MakeInlineVariableMoreCopy(), **{
+		#Inline Variable of a call used once, in a loop: it would be made each time the loop runs (CleanupPlan3 R5: uses
+		#were counted, not how often they run).
+		'WAIT_INDEX': '1', 'OPEN': 'Flow.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:123:6,edit:inlinevariable,printdisklines:Flow.cpp'}),
+		[r'^Conflict: Its value does something \(a call, an assignment\), which would be done each time the loop at line 128 runs\.$', r'^123\|\tint\tiOnce = Scale\(iA\);$'],
+		[r'^Status: Inlined iOnce']),
 	('inline-variable-refused', dict(MakeInlineVariableCopy(), **{
 		#What can't be inlined, and why (the compiler says how each is changed).
 		'WAIT_INDEX': '1', 'OPEN': 'Flow.cpp',
