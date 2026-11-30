@@ -888,6 +888,16 @@ def MakeMacrosCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Macros.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeEnumsEffectsCopy():
+	#A copy of Input/Enums where Use.cpp has UseFlagArray, whose aeFlags[i++] |= EF_Write (Use.cpp:71) steps i in its
+	#left side (CleanupPlan3 R9).
+	asCopy = MakeEnumsCopy()
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Use.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'int UseFlagArray(int i)\n{\n\tEFlag\taeFlags[2];\n\n\taeFlags[0] = EF_Read;\n\taeFlags[i++] |= EF_Write;\n\treturn i;\n}\n')
+	return asCopy
+
+
 def MakeEnumsCopy():
 	#A copy of Input/Enums, to make enums enum classes in: EMode and ELevel in Modes.h, EState in CMotor, and what
 	#names their enumerators in Modes.cpp and Use.cpp (ELevel's as an integer too).
@@ -3884,6 +3894,13 @@ CHECKS = [
 		 r'^34\|\teFlags = EFlag::EF_Read;$', r'^35\|\teFlags = \(EFlag\)\(\(int\)eFlags \| \(int\)EFlag::EF_Write\);$', r'^36\|\teFlags = \(EFlag\)\(\(int\)eFlags \| \(int\)EFlag::EF_Read\);$',
 		 r'^37\|\treturn \(\(int\)eFlags & \(int\)EFlag::EF_Write\) \? 1 : 0;$', r'^41\|enum EStep$', r'^57\|\teStep\+\+;$'],
 		[]),
+	('enum-class-compound-effects', dict(MakeEnumsEffectsCopy(), **{
+		#Convert Enum to Enum Class where a |= of it has a left side that does something (aeFlags[i++]): written out it
+		#would step i twice, so it is refused (CleanupPlan3 R9: it was written aeFlags[i++] = (EFlag)((int)aeFlags[i++] | ...)).
+		'WAIT_INDEX': '1', 'OPEN': 'Modes.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:39:7,edit:enumtoclass,printdisklines:Modes.h,printdisklines:Use.cpp'}),
+		[r"what its left side does done twice \(Use\.cpp line 71\)", r'^39\|enum EFlag$', r'^71\|\taeFlags\[i\+\+\] \|= EF_Write;$'],
+		[r'enum class EFlag', r'i\+\+\] = ']),
 	('pointer-parameter', dict(MakePointersCopy(), **{
 		#Convert Pointer to Reference on a parameter: its * a & in every declaration and definition of its function
 		#and of the function that overrides it, p->x made p.x, (*p).x made p.x, *p made p, p given on made &p, and

@@ -591,6 +591,7 @@ void CIDEConvertEnum::FindFileCasts(const char* szFileName, SIDEEnumConversion* 
 	SCPPSyntaxRange				sLeft;
 	CTextFile					cFile;
 	CChars						szEnum;
+	CIDEEffectFinder			cEffects;
 	CChars						szCast;
 	CChars						szOperator;
 	const char*					szText;
@@ -656,6 +657,17 @@ void CIDEConvertEnum::FindFileCasts(const char* szFileName, SIDEEnumConversion* 
 		default:
 			//An operator: each operand that is the enum's value.
 			bCompound = pcBinary && IsCompoundAssignment(pcBinary->meOperator, aeCompound, sizeof(aeCompound) / sizeof(ECppTokens));
+			if (bCompound && pcPass->IsRecordedEnum(pcPass->GetType(pcBinary->mpcLeft)))
+			{
+				//Written out, the left side is written twice: what it does would be done twice (CleanupPlan3 R9).
+				cEffects.mbEffects = false;
+				cEffects.Look(pcBinary->mpcLeft);
+				if (cEffects.mbEffects)
+				{
+					Refuse(psDest, "a compound assignment to it would be written out, and what its left side does done twice", szFileName, sRange.iLine);
+					break;
+				}
+			}
 			if (bCompound && pcPass->IsRecordedEnum(pcPass->GetType(pcBinary->mpcLeft)) && cUnit.GetRange(pcBinary->mpcLeft, &sLeft) &&
 				cUnit.GetTokensRange(pcBinary->mpcLeft->miLastToken + 1, pcBinary->mpcLeft->miLastToken + 1, &sRange))
 			{

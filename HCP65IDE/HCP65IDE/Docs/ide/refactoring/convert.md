@@ -91,7 +91,8 @@ eFlags = (EFlags)((int)eFlags | (int)EFlags::FLAG_B);      // was: eFlags |= FLA
 ```
 
 The places are shown first.  Unticked, an enum whose values are used as integers is refused, with the places it would
-need.  `++` and `--` on its value have no cast, so they refuse it.  Refused too: an enum with no name, one that is an
+need.  `++` and `--` on its value have no cast, so they refuse it, and so does a `|=` (or another compound assignment)
+whose left side does something (`aeFlags[i++] |= FLAG_B`): written out, it would be done twice.  Refused too: an enum with no name, one that is an
 enum class already, a declaration or use a macro makes, a file that isn't one of the solutions'.
 
 ## Make Member Function const

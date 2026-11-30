@@ -329,6 +329,9 @@ R8. Introduce Variable, Field and Constant.  [c unless said]
 R9. Convert Enum to Enum Class: e |= X is written out by copying the left side's text, so its effects run twice
     (FindFileCasts, IDEConvertEnum.cpp:659-676): aeFlags[i++] |= EF_Read; gives aeFlags[i++] = (EFlag)((int)aeFlags[i++]
     | ...).  Compiles.  Fix: refuse when CIDEEffectFinder finds effects in the left side.  [c]
+    Built 2026-11-30.  As planned: "a compound assignment to it would be written out, and what its left side does
+    done twice".  Check enum-class-compound-effects (aeFlags[i++] |= EF_Write), failing on the old code.  convert.md
+    says so.
 
 R10. Move to Namespace.  [c unless said]
     1. "Functions that take it" matches the class's key by substring (FindTakers, IDEMoveNamespace.cpp:1492, strstr):
