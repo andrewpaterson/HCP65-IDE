@@ -504,9 +504,20 @@ P1. An item whose name has an & is never found in its project, and Rename File s
     New File "Q&A.cpp" makes a .vcxproj Visual Studio and MSBuild refuse.  AddVcxSetting doesn't escape a " in a
     Condition where AddVcxProperty does (needs a " in a configuration name).  No project in the five repositories has an
     & today (805 files searched).  Visual Studio also writes %25, %3b and the like for some characters, which VSL
-    doesn't decode [?]. The step: decode each found value (UnescapeVcxValue) before comparing (3 sites), escape when
-    writing (4), Move Class acts on a false; TestVisualStudioLib tests with an & in a name.  With A8's one "find the
-    element by its Include".
+    doesn't decode [?].
+    Decided 2026-11-30 (in place of escaping): the IDE refuses such names instead of handling them.  The set is what
+    breaks a project file's XML (& < > ") and what MSBuild writes as %XX, which VSL doesn't decode (; % $ @ ' ? *).
+    1. A new name with one of them is refused wherever the IDE makes a file (New File, Rename File, Move and Copy
+       Class, Extract Class and Interface, Move to File's new header), before anything changes; one check, called by
+       each.
+    2. A file whose name already has one (from Visual Studio, a checkout) isn't edited in the projects: Rename File,
+       Safe Delete's file deletion and Move Class refuse it, so the project can't be left naming a file that's gone.
+       Opening and building it stay as they are.
+    3. VisualStudioLib's RenameIncludes returns false when no item matched (it returned true, which is how Rename File
+       said it was done); a VSL change, so its tests and every program on it run.
+    No escaping or %XX decoding is written, and the [?] goes with it.  Checks: New File and Rename File to Q&A.cpp
+    refused; Rename File of an existing Q&A.cpp refused, the project unchanged; TestVisualStudioLib: RenameIncludes of
+    a name it doesn't have is false.
 
 P2. Configuration names are written raw into project files.  [c]
     CIDEBuildConfigurationsDialog::FindProblem forbids only a second |, = and a leading ~; BuildOptionEdits ->
