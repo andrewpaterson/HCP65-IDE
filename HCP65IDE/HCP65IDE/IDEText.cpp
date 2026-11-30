@@ -513,3 +513,53 @@ bool StartsWithIDEWord(const char* szText, const char* szWord)
 	uiLength = strlen(szWord);
 	return (strncmp(szText, szWord, uiLength) == 0) && !IsIDENameChar(szText[uiLength]);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what is written is more than one thing: it has an operator
+// outside any brackets ("iA + 1", "-iA", "a ? b : c"; not "pc->mi",
+// "Get(1, 2)", "asz[i]").
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDECompoundText(const char* szText)
+{
+	size	i;
+	size	uiLength;
+	size	uiNext;
+	int		iDepth;
+	char	c;
+
+	iDepth = 0;
+	uiLength = strlen(szText);
+	for (i = 0; szText[i] != '\0'; i++)
+	{
+		c = szText[i];
+		uiNext = i;
+		if (SkipIDENonCode(szText, uiLength, &uiNext) != IDE_SKIPPED_NOTHING)
+		{
+			i = uiNext - 1;
+		}
+		else if ((c == '(') || (c == '['))
+		{
+			iDepth++;
+		}
+		else if ((c == ')') || (c == ']'))
+		{
+			iDepth--;
+		}
+		else if ((c == '-') && (szText[i + 1] == '>'))
+		{
+			i++;
+		}
+		else if ((c == ':') && (szText[i + 1] == ':'))
+		{
+			i++;
+		}
+		else if ((iDepth == 0) && (strchr("+-*/%<>=&|^?:,!~", c) != NULL))
+		{
+			return true;
+		}
+	}
+	return false;
+}

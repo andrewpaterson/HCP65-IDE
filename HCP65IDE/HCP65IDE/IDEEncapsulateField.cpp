@@ -78,6 +78,7 @@ void SIDEEncapsulation::Init(void)
 	szClassKey.Init();
 	szType.Init();
 	bObject = false;
+	bStatic = false;
 	bPublic = false;
 	szFileName.Init();
 	uiDeclaration = 0;
@@ -481,6 +482,14 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 			cUnit.GetTokensRange(pcDeclaration->mpcSpecifiers->miFirstToken, pcName->miFirstToken - 1, &sRange);
 			AppendIDERangeText(szText, &sRange, &psDest->szType);
 			psDest->szType.StripWhitespace();
+			while (StartsWithIDEWord(psDest->szType.Text(), "static") || StartsWithIDEWord(psDest->szType.Text(), "mutable"))
+			{
+				//What the field is, not what its getter gives: a static field's getter and setter are static
+				//(CleanupPlan3 R6).
+				psDest->bStatic |= StartsWithIDEWord(psDest->szType.Text(), "static");
+				psDest->szType.RemoveFromStart(StartsWithIDEWord(psDest->szType.Text(), "static") ? 6 : 7);
+				psDest->szType.StripWhitespace();
+			}
 			if (pcDeclaration->mpcSpecifiers->mpcType && (pcDeclarator->macpPrefix.NumElements() == 0))
 			{
 				for (iToken = pcDeclaration->mpcSpecifiers->mpcType->miFirstToken; cUnit.IsToken(iToken, "struct") || cUnit.IsToken(iToken, "class"); iToken++)
@@ -556,7 +565,15 @@ const char* CIDEEncapsulateField::GetProblem(SIDEEncapsulation* psEncapsulation)
 	szKey.Append(" const");
 	bTaken = bTaken || (psEncapsulation->bGetter && mpcContent->GetCodeModel()->HasSymbol(szKey.Text()));
 	szKey.Kill();
-	return bTaken ? "The class has a function of the getter's name already." : NULL;
+	if (bTaken)
+	{
+		return "The class has a function of the getter's name already.";
+	}
+	szKey.Init(psEncapsulation->szClassKey);
+	szKey.Append("::")->Append(psEncapsulation->szSetter)->Append('(')->Append(psEncapsulation->szType)->Append(')');
+	bTaken = psEncapsulation->bSetter && mpcContent->GetCodeModel()->HasSymbol(szKey.Text());
+	szKey.Kill();
+	return bTaken ? "The class has a function of the setter's name already." : NULL;
 }
 
 
@@ -653,6 +670,8 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 	int32				iLast;
 	bool				bResult;
 	bool				bTemplates;
+	bool				bCompound;
+	bool				bLabelled;
 
 	if (!psEncapsulation->bPossible || GetProblem(psEncapsulation))
 	{
@@ -688,8 +707,10 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 			cFiles.GetEdits(psUse->szFileName.Text())->Insert(psUse->uiValueEnd, ")");
 			break;
 		case IDE_FIELD_COMPOUND:
-			szText.Append(psEncapsulation->szSetter)->Append('(')->Append(psUse->szObject)->Append(psEncapsulation->szGetter)->Append("() ")->Append(psUse->szOperator)->Append(' ');
-			cFiles.GetEdits(psUse->szFileName.Text())->Insert(psUse->uiValueEnd, ")");
+			//miLevel *= iA + iB is SetLevel(GetLevel() * (iA + iB)) (CleanupPlan3 R6).
+			bCompound = IsIDECompoundText(psUse->szValue.Text());
+			szText.Append(psEncapsulation->szSetter)->Append('(')->Append(psUse->szObject)->Append(psEncapsulation->szGetter)->Append("() ")->Append(psUse->szOperator)->Append(bCompound ? " (" : " ");
+			cFiles.GetEdits(psUse->szFileName.Text())->Insert(psUse->uiValueEnd, bCompound ? "))" : ")");
 			break;
 		default:
 			szText.Append(psUse->szObject)->Append(psEncapsulation->szSetter)->Append('(')->Append(psUse->szObject)->Append(psEncapsulation->szGetter)->Append("() ")->Append(psUse->szOperator)->Append(" 1)");
@@ -703,7 +724,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 	//The getter and the setter: declared in the class and defined, a line each, at the bottom of the class's source
 	//file, where the one-line functions are; in the class, as its short functions are written, if it has no source
 	//file or is a template.  A getter of a value is const (one of an object gives a pointer the caller changes it
-	//through, and isn't).
+	//through, and isn't; one of a static field is static).
 	szSource.Init();
 	szScoped.Init();
 	sClass.Init();
@@ -720,8 +741,8 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 	bTemplates = true;
 	if (psEncapsulation->bGetter)
 	{
-		szText.Append('\t')->Append(psEncapsulation->szType)->Append(psEncapsulation->bObject ? "*\t" : "\t")->Append(psEncapsulation->szGetter)->Append(psEncapsulation->bObject ? "(void)" : "(void) const");
-		szLine.Append(psEncapsulation->szType)->Append(psEncapsulation->bObject ? "* " : " ")->Append(szScoped)->Append("::")->Append(psEncapsulation->szGetter)->Append(psEncapsulation->bObject ? "(void)" : "(void) const");
+		szText.Append(psEncapsulation->bStatic ? "\tstatic " : "\t")->Append(psEncapsulation->szType)->Append(psEncapsulation->bObject ? "*\t" : "\t")->Append(psEncapsulation->szGetter)->Append((psEncapsulation->bObject || psEncapsulation->bStatic) ? "(void)" : "(void) const");
+		szLine.Append(psEncapsulation->szType)->Append(psEncapsulation->bObject ? "* " : " ")->Append(szScoped)->Append("::")->Append(psEncapsulation->szGetter)->Append((psEncapsulation->bObject || psEncapsulation->bStatic) ? "(void)" : "(void) const");
 		szBody.Init(" { ");
 		bTemplates = mpcContent->GetFileTemplates()->ApplyCode(IDE_TEMPLATE_GETTER_BODY, &szBody, "FIELD", psEncapsulation->szName.Text(), "IS_OBJECT", psEncapsulation->bObject ? "true" : "", NULL);
 		szBody.Append(" }\n");
@@ -731,7 +752,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 	}
 	if (psEncapsulation->bSetter)
 	{
-		szText.Append("\tvoid\t")->Append(psEncapsulation->szSetter)->Append('(')->Append(psEncapsulation->szType)->Append(' ')->Append(psEncapsulation->szParameter)->Append(")");
+		szText.Append(psEncapsulation->bStatic ? "\tstatic void\t" : "\tvoid\t")->Append(psEncapsulation->szSetter)->Append('(')->Append(psEncapsulation->szType)->Append(' ')->Append(psEncapsulation->szParameter)->Append(")");
 		szLine.Append("void ")->Append(szScoped)->Append("::")->Append(psEncapsulation->szSetter)->Append('(')->Append(psEncapsulation->szType)->Append(' ')->Append(psEncapsulation->szParameter)->Append(")");
 		szBody.Init(" { ");
 		bTemplates = bTemplates && mpcContent->GetFileTemplates()->ApplyCode(IDE_TEMPLATE_SETTER_BODY, &szBody, "FIELD", psEncapsulation->szName.Text(), "PARAMETER", psEncapsulation->szParameter.Text(), NULL);
@@ -781,6 +802,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 			//After the class's {.
 			pcUnit = pcMembers->GetUnit(psEncapsulation->szFileName.Text());
 			uiAt = 0;
+			bLabelled = false;
 			if (pcUnit && pcUnit->FindTokensIn(sClass.sRange.iLine, sClass.sRange.iColumn, sClass.sRange.iEndLine, sClass.sRange.iEndColumn, &iFirst, &iLast))
 			{
 				for (; (iFirst <= iLast) && !pcUnit->IsToken(iFirst, "{"); iFirst++)
@@ -791,12 +813,20 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 					uiAt = FindIDELineEnd(szFile, FindIDETextOffset(szFile, sRange.iLine, sRange.iColumn));
 					uiAt = (szFile[uiAt] == '\n') ? uiAt + 1 : uiAt;
 				}
+
+				//The members after it keep the access they had: the class's own, unless they start with theirs
+				//(CleanupPlan3 R6).
+				bLabelled = (pcUnit->IsToken(iFirst + 1, "public") || pcUnit->IsToken(iFirst + 1, "protected") || pcUnit->IsToken(iFirst + 1, "private")) && pcUnit->IsToken(iFirst + 2, ":");
 			}
 			pcMembers->KillUnits();
 			if (uiAt > 0)
 			{
 				szLine.Insert(0, "protected:\n");
 				szLine.Append("\n");
+				if (!bLabelled)
+				{
+					szLine.Append(sClass.bStruct ? "public:\n" : "private:\n");
+				}
 				cFiles.GetEdits(psEncapsulation->szFileName.Text())->Insert(uiAt, szLine.Text());
 			}
 		}

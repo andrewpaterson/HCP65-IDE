@@ -276,6 +276,15 @@ R6. Encapsulate Field.  [c]
        after it and the new GetLevel and SetLevel become protected (773-805): struct STank { int miLevel; int miCount;
        };
     3. static and mutable are copied into the getter's type; only the getter's name is checked for a clash.  [l]
+    Built 2026-11-30.  1: a compound assignment's value that is more than one thing is bracketed, SetLevel(GetLevel() *
+    (iA + iB)) (IsIDECompoundText, moved to IDEText from Inline Function, skips literals by SkipIDENonCode).  2: the
+    protected part made at the start of a class or struct whose first member has no access label is followed by the
+    class's own (public: for a struct, private: for a class).  3: static and mutable aren't the getter's type; a static
+    field's getter and setter are static, and the getter isn't const (IntelliJ's); the setter's name and parameter
+    are checked for a clash too.  Checks encapsulate-field-struct, encapsulate-field-static and
+    encapsulate-field-setter-taken, each failing on the old code.  The setter of siTanks is SetTanks(int value): the
+    parameter's name doesn't know the si prefix, which isn't this step's.  IDEChecks.py 610 pass, the native explorer
+    passes.
 
 R7. Introduce Typedef.  [c]
     1. A place after const or volatile isn't refused (IsTypeAt, IDEIntroduceTypedef.cpp:254-283): with char* selected,

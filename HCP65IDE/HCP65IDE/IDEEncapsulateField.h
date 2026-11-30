@@ -80,6 +80,7 @@ struct SIDEEncapsulation
 	CChars				szClassKey;
 	CChars				szType;				//As its declaration writes it: "int", "char*", "CBox".
 	bool				bObject;			//Its type is a class's: its getter gives a pointer to it, and it has no setter.
+	bool				bStatic;			//It is static: so are its getter (not const) and setter.
 	bool				bPublic;
 	CChars				szFileName;			//Its class's file,
 	size				uiDeclaration;		//and its declaration's statement there.

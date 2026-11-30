@@ -45,6 +45,7 @@ int		SkipIDENonCode(const char* szText, size uiLength, size* pui);
 bool	IsIDECharacterStart(const char* szText, size uiAt);
 bool	ContainsIDEWord(const char* szText, const char* szWord);
 bool	StartsWithIDEWord(const char* szText, const char* szWord);
+bool	IsIDECompoundText(const char* szText);
 
 
 //What SkipIDENonCode stepped over.

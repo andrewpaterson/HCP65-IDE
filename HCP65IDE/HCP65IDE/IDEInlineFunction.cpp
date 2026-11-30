@@ -160,59 +160,6 @@ static const char*	gaszIDEInlineSpecifiers[] = { "static ", "inline ", "virtual 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether what is written is more than one thing: it has an operator
-// outside any brackets ("iA + 1", "-iA", "a ? b : c"; not "pc->mi",
-// "Get(1, 2)", "asz[i]").
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDECompoundText(const char* szText)
-{
-	size	i;
-	int		iDepth;
-	char	c;
-
-	iDepth = 0;
-	for (i = 0; szText[i] != '\0'; i++)
-	{
-		c = szText[i];
-		if ((c == '"') || (c == '\''))
-		{
-			for (i++; (szText[i] != '\0') && (szText[i] != c); i++)
-			{
-				i += (szText[i] == '\\') ? 1 : 0;
-			}
-			if (szText[i] == '\0')
-			{
-				break;
-			}
-		}
-		else if ((c == '(') || (c == '['))
-		{
-			iDepth++;
-		}
-		else if ((c == ')') || (c == ']'))
-		{
-			iDepth--;
-		}
-		else if ((c == '-') && (szText[i + 1] == '>'))
-		{
-			i++;
-		}
-		else if ((c == ':') && (szText[i + 1] == ':'))
-		{
-			i++;
-		}
-		else if ((iDepth == 0) && (strchr("+-*/%<>=&|^?:,!~", c) != NULL))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The statement a call inside a bigger expression can be taken out of,
 // its statements written before it: one that always makes the call, and
 // once.  NULL if there is none: the call is after && or ||, in an arm of

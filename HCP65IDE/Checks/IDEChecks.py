@@ -763,6 +763,24 @@ def MakeInlineFunctionMoreCopy():
 	return asCopy
 
 
+def MakeEncapsulateTankCopy():
+	#A copy of Input/EncapsulateField with STank, a struct with no access labels: miLevel, miCount, the static siTanks
+	#and SetCount (Dial.h:36-43); UseTank multiplies miLevel by a sum and reads siTanks (Dial.cpp:53, 54)
+	#(CleanupPlan3 R6).
+	asCopy = MakeEncapsulateFieldCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szHeader = os.path.join(szFolder, 'Dial.h')
+	with open(szHeader, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('};\n\n\n#endif', '};\n\n\nstruct STank\n{\n\tint\t\tmiLevel;\n\tint\t\tmiCount;\n\tstatic int\tsiTanks;\n\n\tvoid\tSetCount(int iCount) { miCount = iCount; }\n};\n\n\n#endif')
+	with open(szHeader, 'w', newline='') as cFile:
+		cFile.write(szText)
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(szFolder, 'Dial.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'int STank::siTanks = 0;\n' + szBanner + 'int UseTank(STank* psTank, int iA, int iB)\n{\n\tpsTank->miLevel *= iA + iB;\n\treturn psTank->miLevel + STank::siTanks;\n}\n')
+	return asCopy
+
+
 def MakeEncapsulateFieldCopy():
 	#A copy of Input/EncapsulateField (CDial, whose public fields a function outside it reads, assigns, adds to,
 	#steps and takes the addresses of; CKnob, which has a protected part), to encapsulate fields in.
@@ -3466,6 +3484,30 @@ CHECKS = [
 		 r'^31\|\tiRead = cOther\.GetValue\(\) \* pcDial->GetValue\(\);$', r'^32\|\tpiStep = &pcDial->miStep;$',
 		 r'^38\|$', r'^39\|$', r'^40\|int CDial::GetValue\(void\) const \{ return miValue; \}$', r'^41\|void CDial::SetValue\(int iValue\) \{ miValue = iValue; \}$', r'^41 lines$'],
 		[r'^Conflict']),
+	('encapsulate-field-struct', dict(MakeEncapsulateTankCopy(), **{
+		#Encapsulate Field in a struct with no access labels: after the protected part made at its start the rest is
+		#public again; and a *= of a sum gives the setter the getter's value times the bracketed sum (CleanupPlan3 R6:
+		#the rest became protected, and the sum lost its brackets).
+		'WAIT_INDEX': '1', 'OPEN': 'Dial.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:38:8,edit:encapsulate:gsp,printdisklines:Dial.h,printdisklines:Dial.cpp'}),
+		[r'^Status: Encapsulated STank::miLevel: GetLevel and SetLevel, ', r'^36\|struct STank$', r'^37\|\{$', r'^38\|protected:$', r'^39\|\tint\t\tmiLevel;$', r'^40\|$', r'^41\|public:$',
+		 r'^42\|\tint\t\tmiCount;$', r'^53\|\tpsTank->SetLevel\(psTank->GetLevel\(\) \* \(iA \+ iB\)\);$'],
+		[r'^Conflict', r'overlap']),
+	('encapsulate-field-static', dict(MakeEncapsulateTankCopy(), **{
+		#Encapsulate Field of a static field: its getter and setter are static, and the getter isn't const; static isn't
+		#their type (CleanupPlan3 R6: static int was the getter's type, and it was const).
+		'WAIT_INDEX': '1', 'OPEN': 'Dial.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:40:14,edit:encapsulate:gsp,printdisklines:Dial.h,printdisklines:Dial.cpp'}),
+		[r'^Status: Encapsulated STank::siTanks: GetTanks and SetTanks, ', r'^\d+\|\tstatic int\tGetTanks\(void\)', r'^\d+\|\tstatic void\tSetTanks\(int \w+\)',
+		 r'^54\|\treturn psTank->miLevel \+ STank::GetTanks\(\);$'],
+		[r'GetTanks\(void\) const', r'static static', r'\(static int']),
+	('encapsulate-field-setter-taken', dict(MakeEncapsulateTankCopy(), **{
+		#Encapsulate Field where the class has a function of the setter's name and parameter: refused, as for the
+		#getter's (CleanupPlan3 R6: only the getter's was checked, and a second SetCount was written).
+		'WAIT_INDEX': '1', 'OPEN': 'Dial.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:39:8,edit:encapsulate:gsp,printdisklines:Dial.h'}),
+		[r"The class has a function of the setter's name already\.", r'^39\|\tint\t\tmiCount;$'],
+		[r'^Status: Encapsulated', r'SetCount\(int iCount\);']),
 	('encapsulate-field-object', dict(MakeEncapsulateFieldCopy(), **{
 		#A field that is an object has a getter that gives a pointer to it, and no setter: a member named through it
 		#goes through the getter, and its address is the getter.  And a field of a class that has a protected part
