@@ -1,5 +1,9 @@
-Cleaning up the IDE's own code: what a second look found (record, 2026-11-28)
-=============================================================================
+Cleaning up the IDE's own code: what a second look found (record, 2026-11-28; done 2026-11-30)
+==============================================================================================
+
+Done (2026-11-30): every finding here was checked again against the code and taken into CleanupPlan3.txt, which has
+the steps, the corrected figures and the user's answers; its section N says what this record's "Not read" became.  This
+file is kept as the record and isn't added to.
 
 The user (2026-11-28): "Now with everything you know in CleanupPlan2.txt (and CleanupPlan.txt) do another thorough
 look through the IDE code and see what else needs to be cleaned up or was missed by those plans."
@@ -255,3 +259,12 @@ CIDEFindBar; CIDEHierarchy's Build; BL's BuildPlain bodies, BuildOptionEdits' Ap
 CommandBuild; VSL's solution reader; IXL's DocsSite and MarkdownSpans' later half; IDERefactorUnit.cpp from line
 800; CIDEEditorTab's bodies; the Go to dialog's search; the two configuration dialogs' CreateBody.  The 27
 refactoring classes were read by nobody again: the first look and the whole-code checks are all they have had.
+
+
+Done
+----
+
+2026-11-30: taken up whole by CleanupPlan3.txt (read against the code at 38f40f0, committed in f59892a, its
+questions answered in 1441472).  What still holds of F, A, M and G is there, as steps or outlined parts; what didn't
+hold (A1, A2's variable list, F3's reach, F6's width, several counts) is said there.  Nothing here is to be built from.
+
