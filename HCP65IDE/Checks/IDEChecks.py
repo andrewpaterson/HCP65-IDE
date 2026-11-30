@@ -682,6 +682,19 @@ def MakeInlineVariableCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'InlineVariable.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeIntroduceTypedefMoreCopy():
+	#A copy of Input/IntroduceTypedef where Types.cpp has Length, with const char* sz, char* szEnd and int* piA, iB
+	#(Types.cpp:33-36); Low, returning unsigned char (:49); and Half in namespace NTypes and Twice outside it, both of
+	#short (:59-71) (CleanupPlan3 R7).
+	asCopy = MakeIntroduceTypedefCopy()
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Types.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'int Length(const char* sz)\n{\n\tchar*\tszEnd;\n\tint*\tpiA, iB;\n\n\tszEnd = (char*)sz;\n\tpiA = &iB;\n\tiB = 0;\n\treturn (int)(szEnd - sz) + *piA;\n}\n' +
+			szBanner + 'unsigned char Low(int iA)\n{\n\treturn (unsigned char)iA;\n}\n' +
+			szBanner + 'namespace NTypes\n{\nshort Half(short sA)\n{\n\treturn sA / 2;\n}\n}\n\n\nshort Twice(short sA)\n{\n\treturn sA * 2;\n}\n')
+	return asCopy
+
+
 def MakeIntroduceTypedefCopy():
 	#A copy of Input/IntroduceTypedef (CList, a class template whose members' types name its parameter; CItems, which
 	#writes CList<SItem> and unsigned long long several times), to introduce typedefs in.
@@ -3023,6 +3036,41 @@ CHECKS = [
 		 r'^Introduce Typedef: \[M\*\], 3 places, in its class$', r'^Status: Introduced typedef M\* PItem: 3 places replaced\.$',
 		 r'^8\|public:$', r'^9\|\ttypedef M\*\tPItem;$', r'^10\|\tPItem\tmpFirst;$', r'^11\|\tint\t\tmiCount;$', r'^13\|\tPItem\tGet\(int iIndex\) \{ return mpFirst; \}$', r'^14\|\tPItem\tLast\(void\);$',
 		 r'^23\|M\* CList<M>::Last\(void\)$', r'^24\|\{$', r'^25\|\ttypedef M\*\tPLast;$', r'^26\|\tPLast\tpLast;$'],
+		[]),
+	('introduce-typedef-const-pointer', dict(MakeIntroduceTypedefMoreCopy(), **{
+		#Introduce Typedef of char*: after const it is a pointer to const, which a name for char* can't be, so that place
+		#stays (CleanupPlan3 R7: it became const PChar sz, a const pointer).
+		'WAIT_INDEX': '1', 'OPEN': 'Types.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:35:2-35:7,edit:typedef:PChar,printdisklines:Types.cpp'}),
+		[r'^Status: Introduced typedef char\* PChar: 2 places replaced\.$', r'^\d+\|int Length\(const char\* sz\)$', r'^\d+\|\tPChar\tszEnd;$', r'^\d+\|\tszEnd = \(PChar\)sz;$'],
+		[r'const PChar']),
+	('introduce-typedef-several-declarators', dict(MakeIntroduceTypedefMoreCopy(), **{
+		#Introduce Typedef of int* in int* piA, iB: a name for int* there would make iB a pointer too (CleanupPlan3 R7).
+		'WAIT_INDEX': '1', 'OPEN': 'Types.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:36:2-36:6,edit:typedef:PInt,printdisklines:Types.cpp'}),
+		[r"a pointer type of a declaration of several names", r'^36\|\tint\*\tpiA, iB;$'],
+		[r'PInt']),
+	('introduce-typedef-longer-type', dict(MakeIntroduceTypedefMoreCopy(), **{
+		#Introduce Typedef of unsigned, selected in unsigned char: it is a part of a longer type (CleanupPlan3 R7: another
+		#place was replaced, giving UByte char).
+		'WAIT_INDEX': '1', 'OPEN': 'Types.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:49:1-49:9,edit:typedef:UByte,printdisklines:Types.cpp'}),
+		[r"it is a part of a longer type", r'^49\|unsigned char Low\(int iA\)$', r'^51\|\treturn \(unsigned char\)iA;$'],
+		[r'UByte']),
+	('introduce-typedef-namespaces', dict(MakeIntroduceTypedefMoreCopy(), **{
+		#Introduce Typedef of short, first written in a namespace and then outside it: the typedef goes before the
+		#namespace, where every place sees it (CleanupPlan3 R7: it went in the namespace).
+		'WAIT_INDEX': '1', 'OPEN': 'Types.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:61:1-61:6,edit:typedef:Short16,printdisklines:Types.cpp'}),
+		[r'^Status: Introduced typedef short Short16: 4 places replaced\.$', r'^\d+\|typedef short\tShort16;$', r'^\d+\|namespace NTypes$', r'^\d+\|Short16 Half\(Short16 sA\)$',
+		 r'^\d+\|Short16 Twice\(Short16 sA\)$'],
+		[]),
+	('introduce-typedef-template-uses', dict(MakeIntroduceTypedefCopy(), **{
+		#A class template's typedef of a type its leading typedefs write: before them, as they are written with it now
+		#(CleanupPlan3 R7: it went after them, after the typedef that uses it).
+		'WAIT_INDEX': '1', 'OPEN': 'Types.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:9:2-9:4,edit:typedef:PItem,edit:selecttext:9:10-9:11,edit:typedef:TItem,printdisklines:Types.h'}),
+		[r'^Status: Introduced typedef M TItem: ', r'^8\|public:$', r'^9\|\ttypedef M\tTItem;$', r'^10\|\ttypedef TItem\*\tPItem;$'],
 		[]),
 	('introduce-typedef-template-top', dict(MakeIntroduceTypedefCopy(), **{
 		#A class template's typedef goes at the top of the class, after the access that starts it, even where the

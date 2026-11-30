@@ -256,6 +256,54 @@ bool CIDEIntroduceTypedef::IsSameTokens(CIDERefactorUnit* pcUnit, CArrayChars* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the type's tokens make a pointer or a reference (int*, char&):
+// its * or & is a declarator's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceTypedef::IsPointerType(CArrayChars* paszTokens)
+{
+	size	i;
+
+	for (i = 0; i < paszTokens->NumElements(); i++)
+	{
+		if (paszTokens->Get(i)->Equals("*") || paszTokens->Get(i)->Equals("&") || paszTokens->Get(i)->Equals("&&"))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the tokens are in a declaration of more than one declarator
+// (int* q, n;): a pointer type made one name there would make the others
+// pointers too (CleanupPlan3 R7).  A parameter is a declaration of its
+// own.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceTypedef::IsInSeveralDeclarators(CIDERefactorUnit* pcUnit, int32 iFirst, int32 iLast)
+{
+	CCPPSyntax*	pcNode;
+
+	for (pcNode = pcUnit->FindNodeOfTokens(iFirst, iLast); pcNode; pcNode = pcNode->mpcParent)
+	{
+		if ((pcNode->GetKind() == CPPS_Parameter) || pcUnit->IsExpression(pcNode))
+		{
+			return false;
+		}
+		if (pcNode->GetKind() == CPPS_SimpleDeclaration)
+		{
+			return ((CCPPSyntaxSimpleDeclaration*)pcNode)->macpDeclarators.NumElements() > 1;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the type is written at a token of the unit's own file: its
 // tokens, not a macro's, and not a part of a longer name or type.
 //
@@ -284,9 +332,23 @@ bool CIDEIntroduceTypedef::IsTypeAt(CIDERefactorUnit* pcUnit, CArrayChars* paszT
 		return false;
 	}
 	if (pcUnit->IsToken(iToken + iSpan + 1, "::") || (!pcUnit->IsToken(iToken + iSpan, ">") && pcUnit->IsToken(iToken + iSpan + 1, "<")) ||
-		((iSpan == 0) && pcUnit->IsToken(iToken + 1, "(")) || pcUnit->IsToken(iToken + iSpan + 1, "long") || pcUnit->IsToken(iToken + iSpan + 1, "int"))
+		((iSpan == 0) && pcUnit->IsToken(iToken + 1, "(")) || pcUnit->IsToken(iToken + iSpan + 1, "long") || pcUnit->IsToken(iToken + iSpan + 1, "int") ||
+		pcUnit->IsToken(iToken + iSpan + 1, "char") || pcUnit->IsToken(iToken + iSpan + 1, "short") || pcUnit->IsToken(iToken + iSpan + 1, "double"))
 	{
+		//unsigned of unsigned char, long of long double too (CleanupPlan3 R7).
 		return false;
+	}
+	if (IsPointerType(paszTokens))
+	{
+		//const char* is a pointer to const: const PChar is a const pointer, and const int& is int& (CleanupPlan3 R7).
+		if ((iToken > 0) && (pcUnit->IsToken(iToken - 1, "const") || pcUnit->IsToken(iToken - 1, "volatile")))
+		{
+			return false;
+		}
+		if (IsInSeveralDeclarators(pcUnit, iToken, iToken + iSpan))
+		{
+			return false;
+		}
 	}
 	return true;
 }
@@ -308,6 +370,12 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	CCPPSyntax*						pcParent;
 	CCPPSyntax*						pcScope;
 	CCPPSyntax*						pcMember;
+	CCPPSyntax*						pcNamespace;
+	CCPPSyntax*						pcFirstNamespace;
+	CCPPSyntax*						pcTop;
+	CArrayInt						aiTopAt;
+	bool							bSelectedPlace;
+	bool							bNamespaces;
 	CCPPSyntaxTemplateDeclaration*	pcTemplate;
 	CCPPSyntaxFunctionDefinition*	pcFunction;
 	SPreprocessedToken*				psSource;
@@ -489,6 +557,10 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	//Every place it is written there, in this file and not by a macro, and where the typedef would go for each.
 	psDest->bPossible = true;
 	psDest->bHeader = (psDest->iPlace == IDE_TYPEDEF_FILE) && IsIDEHeaderName(pTab->GetFileName());
+	bSelectedPlace = false;
+	bNamespaces = false;
+	pcFirstNamespace = NULL;
+	aiTopAt.Init();
 	for (iToken = iScopeFirst; iToken + (iLast - iFirst) <= iScopeLast; iToken++)
 	{
 		if (!IsTypeAt(&cUnit, &psDest->aszTokens, iToken) || !cUnit.GetTokensRange(iToken, iToken + (iLast - iFirst), &sRange))
@@ -524,19 +596,48 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 			}
 			uiAt = FindIDECommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
 		}
+
+		//Its namespace, and the thing of the file's own it is in: where every place sees a typedef if the places
+		//are in different namespaces (CleanupPlan3 R7).
+		pcNamespace = cUnit.FindAncestor(pcParent, CPPS_Namespace);
+		if (psDest->aiStarts.NumElements() == 0)
+		{
+			pcFirstNamespace = pcNamespace;
+		}
+		bNamespaces |= (pcNamespace != pcFirstNamespace);
+		for (pcTop = pcParent; pcTop->mpcParent && (pcTop->mpcParent->GetKind() != CPPS_TranslationUnit); pcTop = pcTop->mpcParent)
+		{
+		}
+		aiTopAt.Add(cUnit.GetRange(pcTop, &sRange) ? (int)FindIDECommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn)) : (int)uiAt);
+
 		cUnit.GetTokensRange(iToken, iToken + (iLast - iFirst), &sRange);
 		if (iToken == iFirst)
 		{
 			psDest->uiSelected = psDest->aiStarts.NumElements();
+			bSelectedPlace = true;
 		}
 		psDest->aiStarts.Add((int)FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
 		psDest->aiEnds.Add((int)FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn));
 		psDest->aiTypedefAt.Add((int)uiAt);
 		iToken += iLast - iFirst;
 	}
-	if (psDest->aiStarts.NumElements() == 0)
+	if (bNamespaces && (psDest->iPlace == IDE_TYPEDEF_FILE))
+	{
+		for (i = 0; i < psDest->aiTypedefAt.NumElements(); i++)
+		{
+			psDest->aiTypedefAt.SetValue(i, aiTopAt.GetValue(i));
+		}
+	}
+	aiTopAt.Kill();
+	psSource = cUnit.GetTokeniser()->GetSource(cUnit.GetTokeniser()->Get((size)iFirst));
+	if (!bSelectedPlace && ((psSource->pcFile != cUnit.GetFile()) || (psSource->iExpansion != -1)))
 	{
 		Refuse(psDest, "a macro makes the selection");
+	}
+	else if (!bSelectedPlace)
+	{
+		//unsigned of unsigned char; char* after const (CleanupPlan3 R7: another place was replaced).
+		Refuse(psDest, "the selection can't be named where it is: it is a part of a longer type, a pointer type after const or volatile, or a pointer type of a declaration of several names");
 	}
 	else if (psDest->iPlace != IDE_TYPEDEF_FILE)
 	{
@@ -756,6 +857,7 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 	const char*		szProblem;
 	const char*		szText;
 	size			uiFirst;
+	size			uiTypedefAt;
 	size			uiLast;
 	size			uiPlaces;
 	size			uiFiles;
@@ -787,7 +889,17 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 		szLine.Append(szName);
 		szLine.Append((psTypedef->iPlace == IDE_TYPEDEF_FILE) ? ";\n\n\n" : ";\n");
 		pcEdits = cFiles.GetEdits(psTypedef->szFileName.Text());
-		pcEdits->Insert((size)psTypedef->aiTypedefAt.GetValue(uiFirst), szLine.Text());
+		uiTypedefAt = (size)psTypedef->aiTypedefAt.GetValue(uiFirst);
+		for (i = uiFirst; i <= uiLast; i++)
+		{
+			if ((size)psTypedef->aiStarts.GetValue(i) < uiTypedefAt)
+			{
+				//A place in the typedefs at a class's top that it goes after: it goes before that typedef, which is
+				//written with it now (CleanupPlan3 R7).
+				uiTypedefAt = FindIDELineStart(szText, (size)psTypedef->aiStarts.GetValue(i));
+			}
+		}
+		pcEdits->Insert(uiTypedefAt, szLine.Text());
 		szLine.Kill();
 		for (i = uiFirst; i <= uiLast; i++)
 		{

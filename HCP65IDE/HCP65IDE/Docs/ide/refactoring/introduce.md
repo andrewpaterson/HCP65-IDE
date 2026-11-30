@@ -114,7 +114,12 @@ token for token, can be given the name too (**Replace all N occurrences**).
 
 - The typedef is written as the house style writes them, `typedef CArrayTemplate<SIDEThing>	CArrayThings;`, two
   blank lines before whatever in the file first uses it (a function or a class, with the comment over it).  It
-  goes before the first of the places it replaces, since a place before it couldn't use it.
+  goes before the first of the places it replaces, since a place before it couldn't use it; where the places are in
+  different namespaces, before the outermost thing of the file the first is in, where all of them see it.
+- A place where the name would be another type isn't one: a pointer type after `const` or `volatile` (`const char*`
+  is a pointer to const, a `const PChar` a const pointer), a pointer type in a declaration of several names
+  (`int* piA, iB;`), and a part of a longer type (`unsigned` of `unsigned char`).  A selection that is such a place
+  is refused.
 - A type that names a template's parameter can only be named where the parameter is: in a class template, the
   typedef is a member of the class, at the top of the class with its other typedefs (after its opening brace and
   the `public:` that starts it), and the places are those in the class; in a function template, it is the

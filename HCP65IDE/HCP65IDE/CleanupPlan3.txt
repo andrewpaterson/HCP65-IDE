@@ -295,6 +295,15 @@ R7. Introduce Typedef.  [c]
        is replaced (FindTypedef 491-495, Introduce 768); unsigned char with unsigned selected becomes Name char.
     4. A class-scope typedef is inserted after leading typedef lines that are themselves rewritten to use it (527-559);
        a file-scope one inside a namespace while places outside it use it (474-479).
+    Built 2026-11-30.  IsTypeAt: a pointer type (a *, & or && in it) after const or volatile isn't a place
+    (IsPointerType), nor one in a declaration of several declarators (IsInSeveralDeclarators: a parameter is its own);
+    a sign or size keyword before char, short or double isn't one either.  A selection that isn't a place is refused,
+    "the selection can't be named where it is: ..." (and "a macro makes the selection" only where a macro does).
+    Places in different namespaces put a file-scope typedef before the outermost thing the first is in.  A class
+    template's typedef goes before a leading typedef that has a place being replaced (decided in Introduce, by the
+    places it replaces: with one replaced, it goes after them, as introduce-typedef-template-top says).  Checks
+    introduce-typedef-const-pointer, -several-declarators, -longer-type, -namespaces and -template-uses, each failing
+    on the old code.  introduce.md says so.
 
 R8. Introduce Variable, Field and Constant.  [c unless said]
     1. An expression in a leading declaration's initializer: the variable is declared after the declaration that uses it
