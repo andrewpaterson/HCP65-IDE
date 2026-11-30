@@ -569,6 +569,31 @@ def MakeSafeDeleteCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'SafeDelete.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeIntroduceVariableMoreCopy():
+	#A copy of Input/IntroduceVariable where Calc.cpp has Decl, whose first declaration's value is iA * iB + 1
+	#(Calc.cpp:165); Pick, returning iA * 7 under a case label (:182); Cast, static_cast<int>(f * 2.0f) (:194); Ratio,
+	#100 / ((3 + 4) * 2) (:204); and Long, (1 + 2) over two lines (:214-215); and Bom.cpp, a unit with a byte order mark
+	#and no #include (CleanupPlan3 R8).
+	asCopy = MakeIntroduceVariableCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(szFolder, 'Calc.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'int Decl(int iA, int iB)\n{\n\tint\tiSum = iA * iB + 1;\n\tint\tiOther;\n\n\tiOther = iSum;\n\treturn iOther;\n}\n' +
+			szBanner + 'int Pick(int iKind, int iA)\n{\n\tswitch (iKind)\n\t{\n\tcase 1:\n\t\treturn iA * 7;\n\t}\n\treturn 0;\n}\n' +
+			szBanner + 'int Cast(float f)\n{\n\treturn static_cast<int>(f * 2.0f);\n}\n' +
+			szBanner + 'int Ratio(int iA)\n{\n\treturn 100 / ((3 + 4) * 2) + iA;\n}\n' +
+			szBanner + 'int Long(int iA)\n{\n\treturn iA + (1 +\n\t\t2);\n}\n')
+	with open(os.path.join(szFolder, 'Bom.cpp'), 'wb') as cFile:
+		cFile.write(b'\xef\xbb\xbfint Bom(int iA)\n{\n\treturn iA * 7 + 1;\n}\n')
+	szProject = os.path.join(szFolder, 'IntroduceVariable.vcxproj')
+	with open(szProject, 'rb') as cFile:
+		abText = cFile.read()
+	abText = abText.replace(b'<ClCompile Include="Calc.cpp" />', b'<ClCompile Include="Bom.cpp" />\r\n    <ClCompile Include="Calc.cpp" />')
+	with open(szProject, 'wb') as cFile:
+		cFile.write(abText)
+	return asCopy
+
+
 def MakeIntroduceVariableCopy():
 	#A copy of Input/IntroduceVariable (CCalc, whose Total has expressions written more than once, and CStack<M>), to
 	#introduce variables in.
@@ -2941,6 +2966,49 @@ CHECKS = [
 		 r'^1\|#include "Calc\.h"$', r'^2\|$', r'^3\|$', r'^4\|#define DOUBLE\t2$', r'^5\|#define VALUE\t4$', r'^6\|',
 		 r'\tiResult = Scaled\(iExtra\) \+ miScale \* DOUBLE;$', r'\tif \(GetCount\(\) > VALUE\)$', r'\t\tiResult \+= miScale \* DOUBLE;$'],
 		[]),
+	('introduce-variable-in-declaration', dict(MakeIntroduceVariableMoreCopy(), **{
+		#Introduce Variable of an expression in the value of a declaration at the body's start: declared with its value
+		#before that declaration (CleanupPlan3 R8: it was declared after it, and assigned before it).
+		'WAIT_INDEX': '1', 'OPEN': 'Calc.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:165:13-165:20,edit:introduce:iProduct,printdisklines:Calc.cpp'}),
+		[r'^165\|\tint\tiProduct = iA \* iB;$', r'^166\|\tint\tiSum = iProduct \+ 1;$', r'^167\|\tint\tiOther;$', r'^168\|$', r'^169\|\tiOther = iSum;$'],
+		[r'^\d+\|\tiProduct = ', r'overlap']),
+	('introduce-variable-case', dict(MakeIntroduceVariableMoreCopy(), **{
+		#Introduce Variable under a case label: assigned after the label, where it runs (CleanupPlan3 R8: it was assigned
+		#before the label, where it never ran).
+		'WAIT_INDEX': '1', 'OPEN': 'Calc.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:182:10-182:16,edit:introduce:iSeven,printdisklines:Calc.cpp'}),
+		[r'^\d+\|\tcase 1:$', r'^\d+\|\t\tiSeven = iA \* 7;$', r'^\d+\|\t\treturn iSeven;$'],
+		[r'^\d+\|\tiSeven = iA \* 7;$']),
+	('introduce-variable-cast', dict(MakeIntroduceVariableMoreCopy(), **{
+		#Introduce Variable in a cast's brackets: they stay, a template's > not being an operator (CleanupPlan3 R8: they
+		#were taken, giving static_cast<int>fDouble).
+		'WAIT_INDEX': '1', 'OPEN': 'Calc.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:194:26-194:34,edit:introduce:fDouble,printdisklines:Calc.cpp'}),
+		[r'^\d+\|\treturn static_cast<int>\(fDouble\);$'],
+		[r'>fDouble']),
+	('introduce-constant-brackets', dict(MakeIntroduceVariableMoreCopy(), **{
+		#Introduce Constant of (3 + 4) * 2: more than one thing though it starts with a bracket, so its #define is
+		#bracketed; and an expression over two lines (Long's, three lines down after SEVENS's #define) is one line in
+		#its #define (CleanupPlan3 R8).
+		'WAIT_INDEX': '1', 'OPEN': 'Calc.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:204:16-204:27,edit:introduceconstant:SEVENS,edit:selecttext:217:14-218:5,edit:introduceconstant:THREE,printdisklines:Calc.cpp'}),
+		[r'^\d+\|#define SEVENS\t\(\(3 \+ 4\) \* 2\)$', r'^\d+\|#define THREE\t\(1 \+ 2\)$', r'^\d+\|\treturn 100 / SEVENS \+ iA;$', r'^\d+\|\treturn iA \+ THREE;$'],
+		[r'#define SEVENS\t\(3']),
+	('introduce-constant-define-taken', dict(MakeIntroduceVariableMoreCopy(), **{
+		#Introduce Constant with the name of a #define: refused, the index knowing no macros (CleanupPlan3 R8: a second
+		##define of __CALC_H__ was written).
+		'WAIT_INDEX': '1', 'OPEN': 'Calc.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:204:16-204:27,edit:introduceconstant:__CALC_H__,printdisklines:Calc.cpp'}),
+		[r'A #define has that name already\.'],
+		[r'^Status: Introduced the constant', r'^\d+\|#define __CALC_H__']),
+	('introduce-constant-byte-order-mark', dict(MakeIntroduceVariableMoreCopy(), **{
+		#Introduce Constant in a file with a byte order mark and no #include: the #define goes after the mark (printed
+		#as one character or three) (CleanupPlan3 R8: it went before it).
+		'WAIT_INDEX': '1', 'OPEN': 'Bom.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:3:14-3:15,edit:introduceconstant:SEVEN,printdisklines:Bom.cpp'}),
+		[r'^Status: Introduced the constant SEVEN = 7', r'^1\|.{1,3}#define SEVEN\t7$'],
+		[r'^1\|#define', r'^\d+\|.+int Bom']),
 	('introduce-constant-file', dict(MakeIntroduceVariableCopy(), **{
 		#Introduce Constant for every occurrence in the file, when that is asked for: the number is in more functions
 		#than the one it is selected in.

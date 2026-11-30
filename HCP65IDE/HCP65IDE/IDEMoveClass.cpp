@@ -716,7 +716,7 @@ size CIDEMoveClass::FindOpeningEnd(const char* szText)
 	uiAt = 0;
 	for (;;)
 	{
-		for (i = uiAt; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || (szText[i] == '\n') || ((uiAt == 0) && ((uint8)szText[i] >= 0xef)); i++)
+		for (i = (uiAt == 0) ? SkipIDEByteOrderMark(szText) : uiAt; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || (szText[i] == '\n'); i++)
 		{
 		}
 		if ((szText[i] == '/') && (szText[i + 1] == '/'))

@@ -771,6 +771,31 @@ void CIDEIntroduceVariable::FindOccurrences(CIDERefactorUnit* pcUnit, CCPPSyntax
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a statement is a case's or a label's (case 1: iX = 2;).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsLabelled(CCPPSyntax* pcStatement)
+{
+	return pcStatement->mpcParent && ((pcStatement->mpcParent->GetKind() == CPPS_CaseStatement) || (pcStatement->mpcParent->GetKind() == CPPS_LabelStatement));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether only spaces and tabs are before uiAt on its line.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDEBlankBefore(const char* szText, size uiAt)
+{
+	size	uiLine;
+
+	uiLine = FindIDELineStart(szText, uiAt);
+	return SkipIDEBlanks(szText, uiLine) >= uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The statement the variable is assigned before, for the occurrences
 // from uiFirst to uiLast of papcNodes: the statement, directly in the
 // innermost block that all of them are in, that the first of them is
@@ -782,6 +807,7 @@ CCPPSyntax* CIDEIntroduceVariable::FindAnchor(CArraySyntax* papcNodes, size uiFi
 	CCPPSyntax*	pcBlock;
 	CCPPSyntax*	pcNode;
 	CCPPSyntax*	pcStatement;
+	CCPPSyntax*	pcLabelled;
 	size		i;
 	bool		bInAll;
 
@@ -811,6 +837,29 @@ CCPPSyntax* CIDEIntroduceVariable::FindAnchor(CArraySyntax* papcNodes, size uiFi
 	while (pcStatement->mpcParent != pcBlock)
 	{
 		pcStatement = pcStatement->mpcParent;
+	}
+
+	//Under a case's or a label's: the statement it labels, which runs when the case is jumped to; before the label
+	//it never would (CleanupPlan3 R8).
+	for (;;)
+	{
+		if (pcStatement->GetKind() == CPPS_CaseStatement)
+		{
+			pcLabelled = ((CCPPSyntaxCaseStatement*)pcStatement)->mpcStatement;
+		}
+		else if (pcStatement->GetKind() == CPPS_LabelStatement)
+		{
+			pcLabelled = ((CCPPSyntaxLabelStatement*)pcStatement)->mpcStatement;
+		}
+		else
+		{
+			break;
+		}
+		if (!pcLabelled)
+		{
+			break;
+		}
+		pcStatement = pcLabelled;
 	}
 	return pcStatement;
 }
@@ -1127,7 +1176,12 @@ bool CIDEIntroduceVariable::FindIntroduction(SIDEIntroduction* psDest)
 		else
 		{
 			pcAnchor = FindAnchor(&apcNodes, psDest->uiSelected, psDest->uiSelected);
-			if (pcAnchor && cUnit.GetRange(pcAnchor, &sRange))
+			if (pcAnchor && IsLabelled(pcAnchor) && cUnit.GetRange(pcAnchor, &sRange) && !IsIDEBlankBefore(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn)))
+			{
+				//A statement on a case's line: an assignment before the line would be before the case.
+				Refuse(psDest, "the statement it is in is on a case's or a label's line");
+			}
+			else if (pcAnchor && cUnit.GetRange(pcAnchor, &sRange))
 			{
 				psDest->uiAnchorOne = FindIDETextOffset(szText, sRange.iLine, 0);
 				psDest->bStatementOne = (pcAnchor->GetKind() == CPPS_ExpressionStatement) && (((CCPPSyntaxExpressionStatement*)pcAnchor)->mpcExpression == apcNodes.GetPtr(psDest->uiSelected));
@@ -1137,7 +1191,11 @@ bool CIDEIntroduceVariable::FindIntroduction(SIDEIntroduction* psDest)
 				Refuse(psDest, "the statement it is in is made by a macro");
 			}
 			pcAnchor = FindAnchor(&apcNodes, 0, apcNodes.NumElements() - 1);
-			if (pcAnchor && cUnit.GetRange(pcAnchor, &sRange))
+			if (pcAnchor && IsLabelled(pcAnchor) && cUnit.GetRange(pcAnchor, &sRange) && !IsIDEBlankBefore(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn)))
+			{
+				Refuse(psDest, "a statement it is in is on a case's or a label's line");
+			}
+			else if (pcAnchor && cUnit.GetRange(pcAnchor, &sRange))
 			{
 				psDest->uiAnchorAll = FindIDETextOffset(szText, sRange.iLine, 0);
 				psDest->bStatementAll = (pcAnchor->GetKind() == CPPS_ExpressionStatement) && (((CCPPSyntaxExpressionStatement*)pcAnchor)->mpcExpression == apcNodes.GetPtr(0));
@@ -1181,8 +1239,9 @@ bool CIDEIntroduceVariable::FindIntroduction(SIDEIntroduction* psDest)
 //////////////////////////////////////////////////////////////////////////
 const char* CIDEIntroduceVariable::GetNameProblem(SIDEIntroduction* psIntroduction, const char* szName, int iKind)
 {
-	CChars	szKey;
-	bool	bTaken;
+	CChars			szKey;
+	SIDELocation	sDefine;
+	bool			bTaken;
 
 	if (!IsIDEIdentifier(szName))
 	{
@@ -1207,6 +1266,15 @@ const char* CIDEIntroduceVariable::GetNameProblem(SIDEIntroduction* psIntroducti
 		if (bTaken)
 		{
 			return (iKind == IDE_INTRODUCE_FIELD) ? "The class has that name already." : "Something has that name already.";
+		}
+	}
+	if (iKind == IDE_INTRODUCE_CONSTANT)
+	{
+		//The index knows no macros: a second #define would redefine the first (CleanupPlan3 R8).
+		if (mpcContent->GetConvertMacro()->FindDefine(szName, &sDefine))
+		{
+			sDefine.szFileName.Kill();
+			return "A #define has that name already.";
 		}
 	}
 	return NULL;
@@ -1450,12 +1518,14 @@ bool CIDEIntroduceVariable::FindDefinePlace(const char* szText, size* puiAt)
 
 	bFound = false;
 	bComment = false;
-	uiFirstCode = 0;
+
+	//After a byte order mark, not before it (CleanupPlan3 R8).
+	uiFirstCode = SkipIDEByteOrderMark(szText);
 	for (uiLine = 0; szText[uiLine] != '\0'; uiLine = uiNext)
 	{
 		uiNext = FindIDELineEnd(szText, uiLine);
 		uiNext = (szText[uiNext] == '\n') ? uiNext + 1 : uiNext;
-		for (i = uiLine; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r') || ((uiLine == 0) && ((uint8)szText[i] >= 0xef)); i++)
+		for (i = (uiLine == 0) ? SkipIDEByteOrderMark(szText) : uiLine; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '\r'); i++)
 		{
 		}
 		if (bComment)
@@ -1496,6 +1566,46 @@ bool CIDEIntroduceVariable::FindDefinePlace(const char* szText, size* puiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the > at uiAt closes a template's arguments: its < is after a
+// name (static_cast<int>, CList<SItem>), not a comparison's.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDETemplateClose(const char* szText, size uiAt)
+{
+	int		iDepth;
+	size	uiBefore;
+
+	iDepth = 0;
+	for (;;)
+	{
+		if (szText[uiAt] == '>')
+		{
+			iDepth++;
+		}
+		else if (szText[uiAt] == '<')
+		{
+			iDepth--;
+			if (iDepth == 0)
+			{
+				uiBefore = SkipIDEBlanksBack(szText, uiAt);
+				return (uiBefore > 0) && IsIDENameChar(szText[uiBefore - 1]);
+			}
+		}
+		else if ((szText[uiAt] == ';') || (szText[uiAt] == '{') || (szText[uiAt] == '}') || (szText[uiAt] == '\n'))
+		{
+			return false;
+		}
+		if (uiAt == 0)
+		{
+			return false;
+		}
+		uiAt--;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An occurrence a name takes the place of, with the brackets round it if
 // they hold only it and are an expression's (not a call's, a cast's or
 // an if's): "(pcCalc->miScale + 7) * iWidth" is "iScale * iWidth".
@@ -1524,6 +1634,11 @@ static void WidenIDEToBrackets(const char* szText, size* puiStart, size* puiEnd)
 	{
 		return;
 	}
+	else if ((uiBefore > 0) && (szText[uiBefore - 1] == '>') && IsIDETemplateClose(szText, uiBefore - 1))
+	{
+		//static_cast<int>(f * 2.0f): the cast's brackets (CleanupPlan3 R8).
+		return;
+	}
 	(*puiStart)--;
 	(*puiEnd)++;
 }
@@ -1548,6 +1663,7 @@ bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction,
 	CArrayInt			aiEnds;
 	STextRange*			psOccurrence;
 	CChars				szMessage;
+	CChars				szOneLine;
 	CChars				szLine;
 	CChars				szRemoved;
 	CChars				szProblemText;
@@ -1706,19 +1822,36 @@ bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction,
 			szLine.Append("#define ");
 			szLine.Append(szName);
 			szLine.Append('\t');
-			bStatement = false;
+			//On one line: a #define ends at its line's end (CleanupPlan3 R8).
+			szOneLine.Init();
 			for (i = 0; i < psIntroduction->szExpression.Length(); i++)
 			{
-				bStatement = bStatement || !(IsIDENameChar(psIntroduction->szExpression.Text()[i]) || (psIntroduction->szExpression.Text()[i] == '.'));
+				if ((psIntroduction->szExpression.Text()[i] == '\r') || (psIntroduction->szExpression.Text()[i] == '\n'))
+				{
+					while (szOneLine.EndsWith(" ") || szOneLine.EndsWith("\t"))
+					{
+						szOneLine.RemoveLastCharacter();
+					}
+					szOneLine.Append(' ');
+					for (; (psIntroduction->szExpression.Text()[i + 1] == ' ') || (psIntroduction->szExpression.Text()[i + 1] == '\t') || (psIntroduction->szExpression.Text()[i + 1] == '\r') || (psIntroduction->szExpression.Text()[i + 1] == '\n'); i++)
+					{
+					}
+				}
+				else
+				{
+					szOneLine.Append(psIntroduction->szExpression.Text()[i]);
+				}
 			}
-			if (bStatement && (psIntroduction->szExpression.Text()[0] != '"') && (psIntroduction->szExpression.Text()[0] != '\'') && (psIntroduction->szExpression.Text()[0] != '('))
+			if (IsIDECompoundText(szOneLine.Text()))
 			{
-				szLine.Append('(')->Append(psIntroduction->szExpression)->Append(')');
+				//(A + B) * C is more than one thing though it starts with a bracket (CleanupPlan3 R8).
+				szLine.Append('(')->Append(szOneLine)->Append(')');
 			}
 			else
 			{
-				szLine.Append(psIntroduction->szExpression);
+				szLine.Append(szOneLine);
 			}
+			szOneLine.Kill();
 			bStatement = false;
 			szLine.Append("\n");
 			if (!bAfter)
@@ -2091,6 +2224,7 @@ bool CIDEIntroduceVariable::Introduce(SIDEIntroduction* psIntroduction, const ch
 	size				i;
 	bool				bStatement;
 	bool				bUniform;
+	bool				bInDeclarations;
 
 	szProblem = psIntroduction->bPossible ? GetNameProblem(psIntroduction, szName, iKind) : "It can't be introduced.";
 	pTab = mpcContent->GetDocuments()->FindTab(psIntroduction->szFileName.Text());
@@ -2151,21 +2285,28 @@ bool CIDEIntroduceVariable::Introduce(SIDEIntroduction* psIntroduction, const ch
 			}
 		}
 	}
+	//In one of the declarations at the body's start (int iA = iB * 2;): declared with its value before that one,
+	//which uses it (CleanupPlan3 R8: it was declared after it).
+	bInDeclarations = psIntroduction->bDeclarations && (uiAnchor < psIntroduction->uiDeclaration);
 	szLine.Init(psIntroduction->szIndent);
 	szLine.Append(psIntroduction->szType);
 	AppendIDETabsTo(&szLine, uiTypeEnd, uiNameColumn, IDE_TAB_WIDTH);
 	szLine.Append(szName);
+	if (bInDeclarations)
+	{
+		szLine.Append(" = ")->Append(psIntroduction->szExpression);
+	}
 	szLine.Append(";\n");
 	if (!psIntroduction->bDeclarations)
 	{
 		szLine.Append("\n");
 	}
-	cEdits.Insert(psIntroduction->uiDeclaration, szLine.Text());
+	cEdits.Insert(bInDeclarations ? uiAnchor : psIntroduction->uiDeclaration, szLine.Text());
 	szLine.Kill();
 
 	//The assignment, before the statement; or the statement itself.
 	uiCaret = uiAnchor;
-	if (!bStatement)
+	if (!bStatement && !bInDeclarations)
 	{
 		szLine.Init();
 		szLine.AppendSubString(pEditor->GetText(), uiAnchor, uiAnchor);

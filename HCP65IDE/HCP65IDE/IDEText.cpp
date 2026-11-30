@@ -563,3 +563,15 @@ bool IsIDECompoundText(const char* szText)
 	}
 	return false;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Past a UTF-8 byte order mark at the text's start: 3 if it has one, 0
+// if not.
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipIDEByteOrderMark(const char* szText)
+{
+	return (((uint8)szText[0] == 0xef) && ((uint8)szText[1] == 0xbb) && ((uint8)szText[2] == 0xbf)) ? 3 : 0;
+}

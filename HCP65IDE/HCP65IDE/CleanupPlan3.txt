@@ -316,6 +316,14 @@ R8. Introduce Variable, Field and Constant.  [c unless said]
     5. A #define of the same name isn't seen (HasSymbol knows no macros, 1195), so a second #define redefines it [l]; a
        multi-line expression writes a broken #define; with a UTF-8 byte order mark the #define goes before it (1458; the
        same >= 0xef test in IDEMoveClass.cpp:719).
+    Built 2026-11-30.  1: an expression in one of the declarations at the body's start is declared with its value
+    before that declaration.  2: FindAnchor goes into a case's or a label's statement; one on the label's own line is
+    refused (only there: a one-line function's body isn't).  3: WidenIDEToBrackets doesn't take a cast's brackets
+    (IsIDETemplateClose).  4: a #define is bracketed by IsIDECompoundText, not by its first character.  5: a name a
+    #define has is refused (CIDEConvertMacro::FindDefine); an expression over lines is one line in its #define;
+    SkipIDEByteOrderMark (IDEText) tests the three bytes, here and in Move Class (R11's 5), and the #define goes after
+    the mark.  Checks introduce-variable-in-declaration, -case, -cast, introduce-constant-brackets, -define-taken and
+    -byte-order-mark, each failing on the old code.  introduce.md says so.
     (One-line bodies: R14.)
 
 R9. Convert Enum to Enum Class: e |= X is written out by copying the left side's text, so its effects run twice

@@ -61,8 +61,9 @@ own) assigns it at the end of the class's `Init` instead.
 ## Introduce Constant
 
 **Ctrl+Alt+C.**  An expression that names no variable and calls nothing becomes a `#define`, as the house style
-writes constants, after the file's last `#define` or `#include`, in brackets if it is more than one thing.  Its
-name is suggested in capitals (`MAX_LEVEL`).
+writes constants, after the file's last `#define` or `#include`, on one line, in brackets if it is more than one
+thing (`(A + B) * C` too).  Its name is suggested in capitals (`MAX_LEVEL`); a name a `#define` has already is
+refused.
 
 **Replace all N occurrences in the file** (not ticked to begin with) replaces the expression wherever the file
 writes it, not only in the function.
