@@ -742,6 +742,8 @@ G2. IDE: the six label functions go into CIDERenameAssembly (question 9), unchan
     printlabel, 7 outside (the plan's 8 was its own figures, 4 and three ones, miscounted).  Each checked by the whole
     of IDEChecks.py, 591 pass, the native explorer passes.  refactoring.md's table has CIDESignatures, and its
     assembly paragraph CIDERenameAssembly.
+    After W to G (2026-11-30): HCP65IDE.sln and CommonLibraries' TestWindowLib.sln build with MSBuild (VS 2019 under
+    Wine, Release, MSVC-x64, from git archive copies of HEAD), no errors.
 Checked by the whole of IDEChecks.py, each a move.
 
 
