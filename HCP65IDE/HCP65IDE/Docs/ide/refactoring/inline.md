@@ -16,10 +16,12 @@ Refused:
 - a variable that is assigned more than once, or changed some other way: `++`, `+=`, its address taken, bound to a
   reference that isn't const, or a function that isn't const called on it (the compiler says which);
 - one declared with others in one declaration;
-- one used before it has its value, or assigned in a block its uses are outside.
+- one used before it has its value, or assigned in a block its uses are outside;
+- one assigned by a statement that doesn't always run (an `if`'s, a loop's or a `case`'s).
 
 Problems Detected first: a value that does something (a call, an assignment) and would be done more than once, or
-not at all; a variable the value reads that is changed between the value and a use of it.
+not at all, or each time a loop it is used in runs; a variable the value reads that is changed between the value
+and a use of it.
 
 ## Inline a constant
 
