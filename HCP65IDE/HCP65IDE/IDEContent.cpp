@@ -200,6 +200,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpDimFont);
 	U_Pointer(msDialogLook.pcTheme);
 	U_Pointer(msDialogLook.pcDimFont);
+	U_Pointer(msDialogLook.pcWatcher);
 	M_Pointer(mpMenuBar);
 	M_Pointer(mpCommands);
 	M_Pointer(mpViewMenu);
@@ -419,8 +420,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 
 	//The dialogs share the window's theme: they have the same colour format.
 	mpDimFont = mpFontColours->GetFont(mpTheme->GetColour(TC_DimText));
-	msDialogLook.pcTheme = &mpTheme;
-	msDialogLook.pcDimFont = &mpDimFont;
+	msDialogLook.Init(&mpTheme, &mpDimFont);
 	mpFolderIcon = CJewelImageGenerator::CreateFolder(mpTheme->GetColour(TC_Icon), &cFormat);
 	mpFileIcon = CJewelImageGenerator::CreateFile(mpTheme->GetColour(TC_Icon), &cFormat);
 
