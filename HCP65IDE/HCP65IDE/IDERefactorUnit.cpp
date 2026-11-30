@@ -436,10 +436,11 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 	szUnit.Init();
 	for (i = 0; i < maszFiles.NumElements(); i++)
 	{
-		//The headers' texts again each time: checking a header gives the code model that header's text.
+		//The headers' texts again each time: checking a header gives the code model that header's text.  Not one whose
+		//text couldn't be had: it would be "" and not be set back (CleanupPlan3 R18).
 		for (j = 0; bEdited && (j < maszFiles.NumElements()); j++)
 		{
-			if (CIDEIcons::GetFileType(maszFiles.GetText(j)) == IFT_Header)
+			if ((CIDEIcons::GetFileType(maszFiles.GetText(j)) == IFT_Header) && GetText(maszFiles.GetText(j)))
 			{
 				pcModel->SetHeaderText(maszFiles.GetText(j), aszTexts.GetText(j));
 			}

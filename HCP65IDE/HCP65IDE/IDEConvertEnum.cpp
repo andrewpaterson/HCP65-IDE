@@ -1036,7 +1036,11 @@ bool CIDEConvertEnum::ShowConvert(void)
 	pCasts = mpDialog->AddCheckBox("Write casts where its values are used as integers", mbWriteCasts);
 	mpDialog->SetOKCaption("Refactor");
 	bResult = mpDialog->Show(480);
-	mbWriteCasts = pCasts->IsTicked();
+	if (bResult)
+	{
+		//Cancel leaves the tick as it was (CleanupPlan3 R18).
+		mbWriteCasts = pCasts->IsTicked();
+	}
 	pCasts = NULL;
 	mpDialog = NULL;
 	return bResult && ConvertAtCaret(NULL, mbWriteCasts);

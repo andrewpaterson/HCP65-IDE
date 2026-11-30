@@ -511,6 +511,18 @@ def MakeRenameDigitCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'RenameDigit.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeRenameAssemblyCommentCopy():
+	#A copy of Input/RenameAssembly whose EngineW65C816.asm has a comment that names Mix (CleanupPlan3 R18).
+	asCopy = MakeRenameAssemblyCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'EngineW65C816.asm')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('_CEngine__Mix__Fi:', '; Mix mixes the fuel.\n_CEngine__Mix__Fi:', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	return asCopy
+
+
 def MakeRenameAssemblyCopy():
 	#A copy of Input/RenameAssembly (CEngine, its W65C816 assembly naming it as the compiler labels it), to rename in.
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
@@ -4225,6 +4237,13 @@ CHECKS = [
 		 r'^Focus: CCheckBox$', r'^Dialog \[Convert ELevel to Enum Class\] answered OK$',
 		 r"^Status line: Can't make ELevel an enum class: its values are used as integers, and casts aren't to be written: Use\.cpp line 16 and 4 other places\.$"],
 		[r'^Dialog \[Problems Detected\]']),
+	('enum-to-class-cancel-keeps-tick', dict(MakeEnumsCopy(), **{
+		#The dialog's tick taken off and Cancel: the tick is as it was the next time, so casts are written (CleanupPlan3
+		#R18: Cancel kept the tick's change, and ELevel was refused).
+		'WAIT_INDEX': '1', 'OPEN': 'Modes.h', 'CARET': '13:7', 'SETTINGS': MakeSettingsFile(), 'DIALOG_KEYS': 'space||', 'DIALOG_ANSWER': 'Cancel|OK|OK',
+		'DEBUG': 'edit:renamesearch:---s,command:Refactor.EnumToEnumClass,answered:1,printstatus,command:Refactor.EnumToEnumClass,answered:3,printstatus'}),
+		[r'^Dialog \[Convert ELevel to Enum Class\] answered Cancel$', r'^Status line: Made ELevel an enum class: 5 uses of its enumerators given its name, in 3 files; casts written at 5 places\.$'],
+		[r"casts aren't to be written"]),
 	('enum-to-class-casts-shown', dict(MakeEnumsCopy(), **{
 		#The command shows where casts are written before it changes anything: Cancel there changes nothing, Continue
 		#does it.
@@ -4588,6 +4607,12 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '13:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Blend,printdiskfile:EngineW65C816.asm'}),
 		[r'^Status: Renamed Mix to Blend: .*1 assembly label fits this overload and another: left, check by hand\.$', r'^_CEngine__Mix__Fi:$'],
 		[r'_CEngine__Blend']),
+	('rename-assembly-unsure-once', dict(MakeRenameAssemblyCommentCopy(), **{
+		#A label that fits two overloads, in a file with something else of the rename to change (a comment that names
+		#it): counted once, not by both looks at the file (CleanupPlan3 R18: said 2).
+		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '13:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Blend,printdiskfile:EngineW65C816.asm'}),
+		[r'^Status: Renamed Mix to Blend: .*1 assembly label fits this overload and another: left, check by hand\.$'],
+		[r'2 assembly labels fit']),
 	('rename-assembly-function', dict(MakeRenameAssemblyCopy(), **{
 		#A function outside a class: its label, its parameter list as it was.
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '32:6', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:MotorCount,printdiskfile:EngineW65C816.asm'}),

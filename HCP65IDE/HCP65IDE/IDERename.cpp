@@ -1169,9 +1169,11 @@ size CIDERename::RenameAssemblyOf(SIDERenameTarget* psTarget, const char* szNewN
 			continue;
 		}
 
-		//Looked in as it is first, so only files that have the name are opened.
+		//Looked in as it is first, so only files that have the name are opened.  The labels that fit an overload are
+		//counted once, by the scan the file is changed by, or this one if it isn't (CleanupPlan3 R18: both counted).
 		cFile.Init();
 		asEdits.Init();
+		sRename.uiUnsure = 0;
 		if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			FindIDEAssemblyEdits(szText, uiLength, &sRename, bComments, &asEdits);
@@ -1181,8 +1183,10 @@ size CIDERename::RenameAssemblyOf(SIDERenameTarget* psTarget, const char* szNewN
 		KillIDEAssemblyEdits(&asEdits);
 		if (uiFile == MAX_SIZE)
 		{
+			*puiUnsure += sRename.uiUnsure;
 			continue;
 		}
+		sRename.uiUnsure = 0;
 
 		pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
 		asEdits.Init();
@@ -1199,8 +1203,8 @@ size CIDERename::RenameAssemblyOf(SIDERenameTarget* psTarget, const char* szNewN
 			}
 		}
 		KillIDEAssemblyEdits(&asEdits);
+		*puiUnsure += sRename.uiUnsure;
 	}
-	*puiUnsure = sRename.uiUnsure;
 	sRename.Kill();
 	return uiEdits;
 }

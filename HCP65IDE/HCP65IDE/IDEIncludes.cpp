@@ -1652,6 +1652,10 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 		{
 			if (!szAdded.Empty())
 			{
+				if ((uiPlace > 0) && (szText[uiPlace - 1] != '\n'))
+				{
+					szAdded.Insert(0, '\n');
+				}
 				pcEdits->Insert(uiPlace, szAdded.Text());
 				szAdded.Clear();
 			}
@@ -1668,6 +1672,11 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 	}
 	if (!szAdded.Empty())
 	{
+		if ((uiPlace > 0) && (szText[uiPlace - 1] != '\n'))
+		{
+			//After a last line with no line end: on a line of its own, not joined to it (CleanupPlan3 R18).
+			szAdded.Insert(0, '\n');
+		}
 		pcEdits->Insert(uiPlace, szAdded.Text());
 	}
 	szAdded.Kill();
