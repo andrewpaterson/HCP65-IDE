@@ -853,6 +853,9 @@
     <None Include="CleanupPlan2.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="CleanupPlan3.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="CleanupReview2.txt">
       <Filter>Plans</Filter>
     </None>

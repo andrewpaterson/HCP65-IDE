@@ -1,0 +1,820 @@
+Cleaning up the IDE's own code: what a third look found, faults first (plan, started 2026-11-30)
+==============================================================================================
+
+The user (2026-11-30): "Please go through the review and use it to look for problems in the source code being very
+thorough.  Create a plan CleanupPlan3.txt from the result."
+
+CleanupReview2.txt (2026-11-28) is a record of what a second look found by reading.  This plan goes through it again
+against the code as it is now (HCP65-IDE 38f40f0, CommonLibraries 101c37fcd and after), after CleanupPlan.txt and
+CleanupPlan2.txt were built, checks each of its findings, and looks further where it hadn't: the 27 refactoring
+classes (its section N says nobody read them again), the parts it lists as not read, and what the two plans changed on
+2026-11-29 and 30.  Six readers took a part each; nothing was built or run by any of them.
+
+Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are the
+user's, asked one at a time.
+
+How far each finding is to be trusted.  Each ends with one of:
+  [me]  looked up again in the code while this plan was written, after a reader reported it;
+  [c]   checked by the reader in the code itself (read through, or counted with the script named);
+  [l]   likely: the reader traced it by reading but not to the end, or the input wasn't confirmed;
+  [?]   possible: suspected, not traced.
+No fault here was made to happen: every one is from reading.  Before a fault's step is built, a check is written that
+shows it (fails on the code as it is) and the step is proved by that check passing and the whole of IDEChecks.py
+still passing.  A check is never changed to make a step pass.
+
+Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise; BL, VSL, IXL, TL, GL, CDL are HCP65-IDE/Libraries'
+BuildLib, VisualStudioLib, IndexLib, TemplateLib, GitLib, ClaudeLib; WL is CommonLibraries/Libraries/WindowLib.  Line
+numbers are as of 38f40f0: go by the functions' names.  The readers' scripts and full reports' working files are in the
+session's scratchpad (review3/), which a reboot clears; what matters from them is here.
+
+The parts, in the order proposed:
+  H.  Hangs and freed memory: what can lose a user's work by stopping the IDE.            (faults, 5 steps)
+  R.  Refactorings that write wrong code: one cause under many, then each refactoring.      (faults, 18 steps)
+  P.  Projects and files written wrong.                                                    (faults, 8 steps)
+  W.  Wrong results and misleading messages.                                               (faults, 14 steps)
+  C.  Rare crashes and reads out of bounds.                                                (faults, 1 step)
+  A.  Copies of one body, counted again (CleanupReview2's A and M).                         (mechanical, 19 steps)
+  X.  Dead code and comments that no longer fit.                                           (mechanical, 3 steps)
+  G.  Classes that are several things, and other design (CleanupReview2's G).                (design, outlined)
+  N.  Looked for and not found; not read.
+Questions for the user at the end (1 to 16, all open).
+
+What the review said that no longer holds, or changed:
+  - Done since by CleanupPlan2: A1 (P2), A2's variable list and CLAUDE.md (E2).  The rest of the review holds.
+  - Figures corrected: CIDEQuickInfo has 44 fields (not 45), CBuildConfiguration 27 (not 26), CIDEDocuments'
+    edits-thread part 14 functions (not 13), the results windows 8,168 lines (not 7,837), AddCommands 50 (not 51),
+    AddEditorItems 27 (not 28), Read/WriteSettings 11 each (not 13), the dead functions about 68 (not 47), "1 usage"/"2
+    usages" 113 (not 112), range-to-offsets 83 pairs in 19 files (not 80 in 18).
+  - F3 is real but can't be reached (W10).  F6 is narrower than said (W13).
+
+
+H. Hangs and freed memory
+-------------------------
+
+H1. Completion in a header waits for itself, and the IDE hangs (F1).  [me]
+    The completion's job runs on the edits thread (CIDEExpressionTyper::Job, handed over by CIDECodeModel::RunEditsJob
+    -> mcEdits.Run).  For a header an indexed unit includes, CIDERefactorUnit::Parse sets the header's trial text
+    (pcModel->SetHeaderText), and Job sets it back at its end (IDEExpressionTyper.cpp:356).  SetHeaderText (IXL
+    WorkspaceIndex.cpp:923) first calls WaitForProjectUsers(false), which CIDECodeModel overrides to WaitForEditedFiles
+    -> mcEdits.Wait(); CWorkerThreadJobs::Wait loops while muiUnfinished > 0, and the job lowers it only after it
+    returns (ThreadLib WorkerThreadJobs.cpp:48, :51).  The job waits on itself, twice over.  No thread check, flag or
+    timeout prevents it.
+    Met by: a header open in an editor, which an indexed .cpp includes, once indexing has finished; "x." or "x->" typed
+    (or Complete Code after one).  The list says "working" for ever and highlighting stops; the window then freezes at
+    its first wait for the edits thread (Find Usages, Rename, Go to, closing an edited tab, Reindex All, a refactoring's
+    check) and closing the IDE hangs too (CIDECompletion::Detach -> WaitForEditsThread).  The process has to be killed;
+    unsaved edits are lost.  All nine completion checks open a .cpp (Vehicle.cpp).
+    The step: question 1 chooses how; then a completion check that opens a header (it hangs on the code as it is, so it
+    is run first with a short time limit, as S0's were).
+    Also: CIDEDocuments' GiveEditedTabs and the window thread's Parse of a .cpp wait only for indexing, not the edits
+    thread, so they can see a header's trial "(expr)" text the job has set: a race the chosen fix should close too.
+
+H2. The debugger's line tables are read again under a live session, and its stopped frames point into freed records
+    (F2).  [me: no IsDebugging test in ReadLineTables or its callers]
+    CIDEDebugging::ReadLineTables (IDEDebugging.cpp:1422) clears every table at once (CIDEDebugger::ClearLineTables ->
+    CAsm65DebugInfo::Clear frees each SAsm65DebugFunction).  Still pointing into them while stopped: CIDEDebugStop's
+    frames (each psFunction), msLeaving, msReturned and CIDEDebugger::mpsAtCallFunction; the stop isn't walked again, as
+    nothing it watches changes.  They are read by CIDEDebugStop::GetLocals (a Call Stack row clicked), Evaluate (the
+    data tip, Watch, QuickWatch) and stepping at an inlined call: reads of freed memory.  Data breakpoints and watch
+    values keep a records pointer and a type index, so they show a wrong type after a rebuild, not freed memory.  And
+    each table read rebinds the breakpoints and sends the new build's addresses to an emulator running the old program.
+    Callers, none asking IsDebugging: a build finishing (IDEBuilding.cpp:381; Build has no enabled check while
+    debugging); the toolbar's run configuration combo, not disabled while debugging (IDEConfigurations.cpp:208,
+    ShowConfiguration); and every CIDESolutions::WorkspaceChanged, through ShowConfigurations -> ShowConfiguration: 14
+    callers, among them Rename File, New File, Extract Class, Move Class, Safe Delete, an undo across files and the
+    build configurations' edits.  So a file renamed while stopped at a breakpoint, then a variable hovered, reads freed
+    memory.  Choosing "Edit Configurations..." on the combo rereads the tables too, even when nothing was built.
+    The step: question 2 chooses how; a debugger check that builds (or renames a file) while stopped, then prints the
+    locals and the breakpoints sent.
+
+H3. A renamed open file's anchor is left behind, its places stop following its edits, and a later file of the old name
+    can free it while it is listened to (F4).  [c]
+    CIDEFileRename::MoveFile (SetFileName's one caller) tells the tab and the undo log.  The tab's CIDEDocumentAnchor
+    keeps its own name (mszFile), so CIDEDocuments::DocumentChanged looks up the old name, finds no tab and returns
+    before AdjustPlaces and CIDERecent::FileEdited: for the rest of the tab's life nothing in the renamed file follows
+    its edits (Back and Forward, Find Usages', Find in Files' and Duplicates' places, bookmarks, recent places) and its
+    edits are no edit locations.  RemoveAnchor matches the tab's new name, so the anchor is never taken off.  Rename A.h
+    to B.h while open, make a new A.h and open it: B's edits are reported as A's and move A's places; closing A's tab
+    finds the stale anchor first and SafeKills it while B's editor still lists it, so B's next keystroke calls a freed
+    object. Nothing else that keeps a file's name follows a rename either: the navigation history's places, CIDERecent's
+    files, closed files and edit locations (and the .hcp65user written from them), bookmarks (gone from the tab, kept on
+    disk under the old name), source breakpoints (glyphs gone, unbound), the results windows' file lists, and
+    CIDEDocuments::mszFileName.  (Counted: "renam" in IDENavigationHistory, IDERecent, IDEBookmarks, IDEDebugging,
+    IDEDebugger, IDEUsages, IDEFindInFiles, IDEDuplicates, IDEProblems, IDEHierarchy: no hit in any.)
+    H3a.  The anchor holds its tab, not a name (or MoveFile renames it); RemoveAnchor matches the tab.  Mechanical; a
+          check that renames an open file, edits above a bookmark and prints the bookmark's line.  (G1's
+          CIDEDocumentAnchors is where this would live if that split is built first.)
+    H3b.  A FileRenamed(from, to) fan-out beside AdjustPlaces, called by MoveFile, for history, recent, bookmarks and
+          breakpoints (7 to 9 functions); question 3 for breakpoints and the results windows.
+
+H4. Posted calls that can outlive what they call (F5, and WL's batch).  [c]
+    H4a.  Not taken back: CIDEResultsPane::Export posts ShowQueuedExport on the pane (IDEResultsPane.cpp:1185) and a
+          pane is freed when its tab closes; CIDERecent (3 posts) and CIDEHierarchy (1) aren't in CIDEContent::Free's
+          list (they live as long as the content, so can't be reached today).  22 of Free's 33 CancelPosted lines name
+          features that post nothing since P2 (Reformat, SafeDelete, ChangeSignature, MoveMembers, MoveClass,
+          InlineVariable, IntroduceTypedef, ExtractMethod, ExtractClass, EncapsulateField, Includes, ConvertMacro,
+          ConvertPointer, ConvertEnum, TemplateInterface, MemberQualifier, ConvertMember, TemplateParameter,
+          ContextActions, Building, Diffs, Settings), and CancelPosted(this) too.  The step: CancelPosted(this) in
+          CIDEResultsPane::Free, the two missing lines, the 23 dead ones out.  Mechanical.
+    H4b.  WL CWindow::RunPostedAt (Window.cpp:1650) copies masPosted into a local and calls each in turn; CancelPosted
+          searches only masPosted, so a call that frees an object can't take back that object's later call in the same
+          batch (a posted Close Solution, then a posted Export or Paste from History on what it freed).  Low: two inputs
+          in one batch, which a scripted run can make.  The step: run posted calls off masPosted one at a time (or mark
+          cancelled ones in the batch), with a TestWindowLib test; every WindowLib program built and checked.
+
+H5. Detach is called for none of the results tabs and choosers, though IDEResultsPane.h:112 says whatever lets go of a
+    pane calls it first.  [c]
+    CIDEContent::Free calls only mpCompletion->Detach().  CIDEHierarchy::Detach (CIDEResultsTabs::Detach's only caller),
+    CIDENavigator::Detach and CIDEQuickInfo::Detach ("the chooser's preview lets go of the edits thread") have no
+    caller; Usages', Find in Files' and Hierarchy's tabs, Bookmarks' and Duplicates' panes and the two choosers are left
+    registered as preview askers at closing.  What that does at closing isn't traced [?].  The step: trace it, then call
+    each Detach from Free (or drop the rule and the functions).
+
+
+R. Refactorings that write wrong code
+-------------------------------------
+
+Most of these write code that compiles and does something else, or code that doesn't compile, into the user's files.
+Four causes are under many of them; R1 is the one to build first, as it turns a group of silent corruptions into
+refusals.
+
+R1. Edits that overlap are written run together, silently.  [me]
+    CIDETextEdits::Replace (IDERefactorUnit.cpp:67) keeps edits sorted by start alone and accepts any range; Apply and
+    ApplyTo write each edit's text after the last and move on to the furthest end, so an edit inside another (a renamed
+    parameter inside a call's arguments that are replaced whole) writes both texts one after the other and loses the
+    original between.  Two edits at one offset are written in the order added (Replace's "<=").  R2's 1-3, R5's 1 and 2,
+    R9 and R13 come from it.
+    The step: Replace refuses a range that intersects one it has (an insert at another's start or end isn't an overlap),
+    logs it, and CIDEFileEdits says the edits couldn't be made; each refactoring then refuses with "its edits overlap"
+    rather than garbling.  A TestBuildLib-style test isn't possible here: a check of IDEChecks.py for Change Signature's
+    recursive case (R2's 1) shows it refusing, and the whole of IDEChecks.py shows no refactoring that passes today
+    overlaps.  Question 4: refuse, or compose (an inner edit applied into the outer's text).
+
+R2. Change Signature and Unify Parameter Names.  [c]
+    1. A renamed parameter used inside a call of the function: body renames and the call's whole-argument replace
+       overlap (Change, IDEChangeSignature.cpp:1446-1491): int Fact(int n) { ... n*Fact(n-1) } with the declaration's iN
+       gives Fact(iNn - 1).  Forwarding overrides (CBase::Draw(iX)) the same.  Fix: rename inside each call's argument
+       text; drop rename places inside a call's sArguments.
+    2. Nested calls (Max(Max(a,b),c)) get two overlapping argument replaces: with a new parameter of value 0,
+       Max(Max(a, b), c, 0a, b, 0).  Fix: build the outer's argument text with the inner's edit applied.
+    3. Introduce Parameter's extra edits overlap Change's renames and call edits (IsInExtraEdits is asked only by
+       FindConflicts): int Scale(int i) { Log(i); return i*3; } gives return iScalediValue;.  Fix: Change skips renames
+       and calls inside the extra edits.
+    4. The status says "It is now X" though RenameSymbol's result is ignored; a return type on its own line loses its
+       line break.  [l]
+    5. NormaliseIDEParameterType moves a leading "const" by prefix (strncmp 5, no word-end test): const_iterator becomes
+       "_iteratorconst", so "There is another f with these parameters" misses an overload taking one (:748, :767).
+       Mechanical.
+    A check each for 1 to 3 (two of them refused by R1 until this step).
+
+R3. Convert Macro and Inline Macro: the macro scanner.  [c]
+    SkipIDELiteral (IDEConvertMacro.cpp:293) runs from any ' to the next ' or the line's end, and the number branches of
+    ReadDefine, AppendExpansion and NextIDEBodyToken stop at ': a digit separator breaks it, and no comment is skipped.
+    #define SCALE(x,y) ((x)*1'000+(y)): Inline leaves (y) unreplaced (compiles if a y is in scope); #define BIG 1'000 //
+    a thousand: Inline All writes x = 1'000 // a thousand + iOffset; and deletes the #define.  In a use (FindUses,
+    AppendExpanded) a 1'000 argument, or a ) or , in a comment, runs the arguments past the use's ).  Inline does no
+    compile check.  Convert Macro to enum checks only the caret macro's uses' files, not the run's others (969-976).
+    Fix: the macro scanner skips literals, numbers and comments by A16's one skipper (FindIDECppOccurrences already
+    handles separators); CountErrors over every file the run touches.  Checks: SCALE and BIG above.
+
+R4. Inline Function.  [c]
+    1. The moved declarations are written after the statement that uses them when the call is the first statement after
+       the declarations (the house layout): Inline replaces the statement, then inserts at the same offset (R1's order):
+       i = 3; i *= 2; miLevel = i;<tab>int<tab>i;  Doesn't compile.  Fix: add the declarations' inserts first.
+    2. Nested calls of a function whose body is one return are both replaced (KeepNestedCalls is skipped with
+       bExpression, 1295): Min(Min(a,b),c) gives Min(a, b) < c ? Min(a, b) : ca < b ? a : b.
+    3. StartsWith("operator") and Contains("virtual") where a whole word is meant (1168, 1194).  [l]
+
+R5. Inline Variable.  [c]
+    1. An assignment that is the unbraced body of an if, for or while is inlined as if it always ran, and deleting it
+       hands the body to the next statement (FindInlining's FindAncestor to the compound statement,
+       IDEInlineVariable.cpp:496): int iX; if (bReady)<nl>iX = 5;<nl>Use(iX); gives if (bReady)<nl>Use(5);.  Silent.
+       Fix: the statement's own parent must be the compound statement.
+    2. A unary value under a unary or binary operator isn't bracketed (IsWrapped, 221-224): int iNeg = -iA; iB = -iNeg;
+       gives iB = --iA; (compiles, and decrements iA); iSum/iV with iV = *p gives iSum/*p (a comment opens).  [me]
+    3. A value with effects used once in a loop runs every pass (uses counted, not executions).  [l]
+
+R6. Encapsulate Field.  [c]
+    1. A compound assignment's value isn't bracketed (690-693): miLevel *= iA + iB; gives SetLevel(GetLevel() * iA +
+       iB).
+    2. With no protected part, "protected:" and the field go after the {, with no access label after them, so the fields
+       after it and the new GetLevel and SetLevel become protected (773-805): struct STank { int miLevel; int miCount;
+       };
+    3. static and mutable are copied into the getter's type; only the getter's name is checked for a clash.  [l]
+
+R7. Introduce Typedef.  [c]
+    1. A place after const or volatile isn't refused (IsTypeAt, IDEIntroduceTypedef.cpp:254-283): with char* selected,
+       void f(const char* sz) becomes const PChar sz (char* const); const int& r becomes int&.
+    2. A pointer type in a declaration of several declarators changes the others: int* q, n; becomes IntPtr q, n; (n a
+       pointer now).
+    3. When the selected token isn't one of the places (int of unsigned int), uiSelected stays 0 and an unselected place
+       is replaced (FindTypedef 491-495, Introduce 768); unsigned char with unsigned selected becomes Name char.
+    4. A class-scope typedef is inserted after leading typedef lines that are themselves rewritten to use it (527-559);
+       a file-scope one inside a namespace while places outside it use it (474-479).
+
+R8. Introduce Variable, Field and Constant.  [c unless said]
+    1. An expression in a leading declaration's initializer: the variable is declared after the declaration that uses it
+       (FindDeclarations 850-873, FindIntroduction 1129).
+    2. Under a case label the assignment goes before the label, where it never runs (FindAnchor 789-815).  Silent.
+    3. WidenIDEToBrackets (1523) counts a template's closing > as an operator: static_cast<int>(f*2.0f) becomes
+       static_cast<int>fValue.
+    4. Introduce Constant brackets only when the text doesn't start with (: (A+B)*C gives #define NAME (A + B) * C, and
+       100 / NAME changes meaning (1710-1717).  Silent.
+    5. A #define of the same name isn't seen (HasSymbol knows no macros, 1195), so a second #define redefines it [l]; a
+       multi-line expression writes a broken #define; with a UTF-8 byte order mark the #define goes before it (1458; the
+       same >= 0xef test in IDEMoveClass.cpp:719).
+    (One-line bodies: R14.)
+
+R9. Convert Enum to Enum Class: e |= X is written out by copying the left side's text, so its effects run twice
+    (FindFileCasts, IDEConvertEnum.cpp:659-676): aeFlags[i++] |= EF_Read; gives aeFlags[i++] = (EFlag)((int)aeFlags[i++]
+    | ...).  Compiles.  Fix: refuse when CIDEEffectFinder finds effects in the left side.  [c]
+
+R10. Move to Namespace.  [c unless said]
+    1. "Functions that take it" matches the class's key by substring (FindTakers, IDEMoveNamespace.cpp:1492, strstr):
+       Geometry::CPoint matches Draw(Geometry::CPointList&), and every taker is ticked by default.
+    2. A friend declaration's place becomes a site and the climb stops at the enclosing class, which is then moved or
+       written twice; a whole extern "C" {} block is taken the same way (FindSite 698-702).  [l]
+    3. MoveSite (1113-1126) applies edits inside a site walking backwards over an array not sorted by offset.
+    4. FindNeighbourBlock (1976) underflows when the { is on line 0 (C1).
+
+R11. Move Class, Copy Class and Move to File.  [c unless said]
+    1. A class in a namespace is written into the new files with no namespace (FindMove refuses only a class scope; Move
+       1349-1402 writes no namespace block): F6 on Geo::CCircle makes a global CCircle; Copy checks HasSymbol
+       ("Geo::CCircle2") but makes a global one.
+    2. Move to File's #include goes after the moved block in an empty header (AddInsert at one offset); the old
+       include's folder is reused for any target header (FindIncludePlace 860-867: ../Maths/Geometry.h for
+       Util/Geometry.h); FindEndPlace inserts before the last #endif even in a .cpp ending in #ifdef _WIN32 ... #endif.
+    3. Conditional and trailing .inl #includes are copied to the new file's top unconditionally; a header that only
+       declares the class ahead gets the new #include, which can make a cycle.  [l]
+    4. Junk left on failure: files are made and written into the .vcxproj, .filters and CMakeLists.txt before the
+       templates are applied and the editors opened; a later failure leaves empty files in the projects with no message,
+       and skips the model's reset (P6).
+    5. With a byte order mark, the same >= 0xef test as R8's 5 (IDEMoveClass.cpp:719).
+
+R12. Pull Members Up, Push Members Down and the definitions.  [c unless said]
+    1. Push Down: the targets' own overriders keep "override" when the base's declaration is removed (Move 2145-2149,
+       2214-2239; MarkOverriders runs only for bAbstract).  Doesn't compile.  [l]
+    2. Pull Up never calls AddForwardDeclarations: CDrum* Clone(); pulled into CBase names a class declared below it.
+       [l]
+    3. Generate and Move Definition: a free function in a namespace is defined or declared outside it (AppendDefinition,
+       IDEDefinitions.cpp:865-867; GenerateDeclaration 1191-1232, 1288; szClassQualifier is built only for members):
+       namespace NS { void Foo(int); } gets a global void Foo(int) {}: a link error.
+    4. Generate Declaration on a static free function declares it non-static in the header (doesn't compile); Move
+       Definition into Class drops = 0 from a pure virtual that has a definition (the class silently stops being
+       abstract, 2055-2104); a definition put in a header beside an inline sibling gets no inline [l]; a hidden friend
+       moved out is qualified CFoo::operator== [l].
+
+R13. Extract Method.  [c unless said]
+    1. The type is taken as the specifiers up to the name, so in int iX, iY; iY's type is "int iX," (FindVariables
+       467-472).
+    2. Range-for, catch and condition variables are dropped as parameters [l]; with code before the selection on its
+       line, that code is repeated (FindExtraction 738-740); "pass by pointer" renames by word inside strings and
+       comments (RenameIDEWord 974-1004); duplicates that overlap each other are both replaced (R1) [l]; the name is
+       checked against this file's tokens only, so a base's virtual can be overridden silently [l].
+
+R14. Inserts "at the start of the line" break one-line bodies and classes.  [c]
+    Many refactorings put an insert at the start of the line holding the statement, the } or the {; where other code
+    shares the line it lands outside the function or class.  FindInsertPlace (IDEMoveMembers.cpp:742-748), with no
+    access part, copies everything before the } on its line as "indent": class CDrum : public CVessel {}; gives class
+    CDrum : public CVessel {public:<nl><tab>void Seal();<nl>class CDrum : public CVessel {};.  Through AddMember it
+    reaches Extract Method, Introduce Field, Encapsulate Field and Convert Member; GenerateDeclaration
+    (IDEDefinitions.cpp:1167, 1268), Extract Class's AddInitCalls (535, 548), Introduce Variable on a one-line function
+    and AddInitAssignments (2501), and Introduce Typedef the same.  The step: one function that gives the place to
+    insert a line inside a body or class (before its } or after its {, breaking the line when code shares it), used by
+    each; a check for each with a one-line body or class.
+
+R15. Convert Member and Convert Pointer.  [c unless said]
+    Function to Member: unqualified names in the body can come to mean a member of the same name, silently [l]; Member
+    to Function under using namespace ns defines a global function while ns::Depth is declared [l].  Recursive and
+    chained calls make overlapping edits (R1), always refused with a misleading message.  Reference to Pointer puts *
+    after / (a/r becomes a/*r, ConvertUse 425).  EndsWith decides "is the constructor" (IDEConvertMember.cpp:676; also
+    IDEMemberQualifier.cpp:295), so CBox::Box() is one and CTabText::Text() isn't a member Make Const sees.  ToMember
+    leaks szScope on three Refuse paths (429, 454, 458, 463).  ToFunction can parse one unit twice, and IXL ParseUnit
+    (WorkspaceIndex.cpp:327) re-Inits mcTree without its Kill [?].
+
+R16. Remove Template Parameter replaces the parameter's name by a text scan, in comments and string literals too
+    (MakeRemovalEdits).  A changed literal still compiles.  FindOwnTemplates casts a parameter to
+    CCPPSyntaxTypeParameter without asking its kind (a non-type parameter of a partial specialization gives a garbage
+    token index).  [c]
+
+R17. Names given that are keywords.  [c]
+    Only Rename refuses a keyword (its list is static to IDERename.cpp); Extract Method, Introduce Variable, Change
+    Signature (parameter and function), Extract Class (twice), Encapsulate Field, Introduce Typedef, Template Parameter
+    and Move Namespace accept one, so Extract Method named "int" writes code that doesn't compile.  And Rename's list
+    lacks the alternative tokens (and, or, not...), which the tokeniser has, so renaming to "or" is accepted.  The step:
+    IsIDEKeyword beside IsIDEIdentifier, from A13's one list, at the 11 places.
+
+R18. Smaller: Template Interface lists a member twice for calls with different argument counts [l]; Safe Delete counts
+    banner comments it would delete as usages; Rename counts its assembly's uiUnsure twice (IDERename.cpp:1189-1218);
+    Optimise Includes joins an added #include onto a last line with no new line (1637-1671); Convert Enum keeps the
+    dialog's tick on Cancel (1023); CIDEFileEdits::CountErrors sets a header's trial text to "" when GetText gives NULL
+    and doesn't set it back.  [c]
+
+
+P. Projects and files written wrong
+-----------------------------------
+
+P1. An item whose name has an & is never found in its project, and Rename File silently leaves the project naming a file
+    that's gone (F7).  [me]
+    BaseLib's XML reader decodes &amp; and the rest, so CVcxItem::GetInclude holds "Q&A.cpp"; VSL's RenameIncludes,
+    RemoveIncludes and AddIncludesBeside (VcxProject.cpp) find Include=" by strstr and compare the raw "Q&amp;A.cpp"
+    with it: never equal.  RenameIncludes then returns true when nothing changed, so Rename File moves the file, counts
+    the project renamed and the next build fails with no message.  RemoveItem and AddItemBeside return false and Move
+    Class ignores both (IDEMoveClass.cpp ~930, ~1009, ~1113), so a moved class's new file is silently not added.  And
+    names are written unescaped (RenameIncludes, AddIncludesBeside, CVcxProject::AddElement's Include and Filter), so
+    New File "Q&A.cpp" makes a .vcxproj Visual Studio and MSBuild refuse.  AddVcxSetting doesn't escape a " in a
+    Condition where AddVcxProperty does (needs a " in a configuration name).  No project in the five repositories has an
+    & today (805 files searched).  Visual Studio also writes %25, %3b and the like for some characters, which VSL
+    doesn't decode [?]. The step: decode each found value (UnescapeVcxValue) before comparing (3 sites), escape when
+    writing (4), Move Class acts on a false; TestVisualStudioLib tests with an & in a name.  With A8's one "find the
+    element by its Include".
+
+P2. Configuration names are written raw into project files.  [c]
+    CIDEBuildConfigurationsDialog::FindProblem forbids only a second |, = and a leading ~; BuildOptionEdits ->
+    AddVcxProjectConfiguration -> RenameVcxConfigurationLines writes the name unescaped into <ProjectConfiguration
+    Include>, every Condition and <Configuration>.  "Q&A|x64" makes a project MSBuild refuses; a ' ends the MSBuild
+    string in every Condition.  The step: FindProblem refuses & < > " ' (as Visual Studio refuses some), or the names
+    are escaped; question 5.
+
+P3. Build Configurations' edits.  [c]
+    1. A Fast-only edit is overwritten by a later Release-only edit of the same option (Changed, BuildOptionEdits.cpp
+       908-921, matches Fast's still-shared condition though mbEdited is set).
+    2. Fast's own configuration is copied from Release on disk before Release's edits are written (Apply 1567-1574,
+       ApplyProject 1402), so Fast gets the old values.
+    3. A copy of a configuration shows the disk's values, not the dialog's edits, and typing the shown value again is
+       dropped.  [l]
+    TestBuildLib tests for 1 and 2.
+
+P4. Run Configurations' edits.  [c unless said]
+    1. "Stored in" changed and OK: the load path is saved relative to the wrong folder.  Keep
+       (IDERunConfigurationsDialog. cpp:665-702) runs twice on OK (Approve at 848, then after Show at 987); the first
+       Store converts the path without writing it back to the field, the second adds the old text again, and Store
+       returns early as the place hasn't changed (604).  Seen when the workspace's file isn't in the solution's folder.
+    2. An At address typed $C000 silently becomes 0 when another row is selected (Keep 688's strtoul; Approve checks
+       only the current row); an empty build configuration takes the previous row's (SelectBuildConfiguration 641-657)
+       [l].
+    3. A shared run configuration's relative Tool and Directory are resolved from the workspace's folder
+       (CIDEDebugging::ResolveRunPath), where BL's GetRunConfigurationDirectory and building.md say a shared one's paths
+       are its solution's; Store rebases only Card and Loads.  [l]  Question 6.
+
+P5. BL CommandBuild runs a Makefile project's command line through the shell raw (AddMakefileCommand, CommandBuild.cpp
+    106-122): CVcxProject::ExpandMacros isn't called, so $(SolutionDir) is the shell's command substitution; on Windows
+    its quotes are escaped for MSVCRT, not cmd.exe [l].  The step: expand the macros first; a TestBuildLib test.  [c]
+
+P6. Refactorings that change the disk before they know they can finish.  [c unless said]
+    1. Safe Delete's "delete files" takes the file's #includes out everywhere and closes its tab before
+       RemoveCreatedFile tries the delete (DeleteFiles 1373-1409): if the delete fails, unsaved edits are lost, the
+       class stays in a header nobody includes, and the status says it was deleted.
+    2. Rename File and Rename class apply and save every edit before MoveFile; on Windows a case-only rename always
+       fails (!Exists(szTo) is false for the same file, which FindProblem allows: IDEFileRename.cpp:304-310, 365), so
+       #includes name files that don't exist; RenameClass then remaps to paths not moved and leaves the class's header
+       unsaved.  Any other failed move does the same on Linux.
+    3. Move and Copy Class (R11's 4), and AddToListFiles (1209-1238), which edits CMakeLists.txt by file name alone and
+       copies the whole line, so add_executable(App main.cpp Shapes.cpp) gets a second add_executable; its undo takes
+       out every line naming that file name [l].
+    The step: each does what can fail first (the move, the delete) and changes the rest only after; a case-only rename
+    on Windows is done in two moves.
+
+P7. The scripted run's user file (F14).  [c]
+    CIDEUserFile::Write has 8 callers; Bookmarks (Changed, Poll), the debug windows (WatchRenamed, AddWatch) and
+    SaveBreakpoints don't ask whether settings are kept, and CIDERecent's and CIDENavigator's WriteUser return early
+    when they aren't, so in a scripted run a bookmark, breakpoint or watch change rewrites <workspace>.hcp65user without
+    its RecentFile, RecentClass and RecentSymbol tags, and keeps the run's own bookmarks and breakpoints.  The checks
+    are safe today (they work on copies); a hand-run scripted session, or a check on a real solution
+    (HCP65Kernal.hcp65user exists), would lose them.  Question 7 (G8 is the design route).
+
+P8. GL: git's error text is kept (CGitCommand::GetErrors) but read only by TestGitLib, so a failed git mv gives no
+    reason; IsTracked writes RunOnPath out (CleanupPlan2 V); SetIDETemplateAuthor's "&& cGit.Succeeded()" repeats what
+    Run returns.  The step: the five waiting commands share one RunGit (A19) that logs git's errors.  [c]
+
+
+W. Wrong results and misleading messages
+----------------------------------------
+
+W1. Text appended before GetIDESymbolName is wiped (and leaked).  [me]
+    GetIDESymbolName (IDECodeModel.cpp:996) Inits its destination (directly, or through SplitIDESymbolKey), where its
+    sisters GetIDEScopedName and GetIDESymbolScope append; 62 calls.  Callers that append first lose it:
+    CIDEConvertMember::ToMember (562-563: the inner namespace qualifier is dropped from the definition it writes, when
+    the definition's namespace block is outside the class's), CIDEMoveNamespace::FindConflicts (1430-1431: "X already."
+    for "NS has a X already."), CIDETemplateInterface::Write (858-860: with several classes the status names only the
+    last).  The step: it appends; the callers that need it empty Init first.  A check for Template Interface with two
+    classes.
+
+W2. Problems' rows for GCC's messages are the whole output line (F9).  [c]
+    CIDEProblems::UpdateProject reads each line again and looks for MSVC's "): ", though CIDEMessageOutput::
+    ParseMessageLine already parses GCC's file:line:col: error: text; "fatal error: " is stripped in neither.  GCC's
+    link errors (A.cpp:(.text+0x9): undefined reference, collect2: error:) may match neither form, so a build that fails
+    only at link would say "No problems in the last build" [?].  The step: SIDEOutputMessage keeps the text the parser
+    found; UpdateProject uses it.
+
+W3. Completion's scanners and digit separators (F10).  [c]
+    v.at(1'000).| : FindIDEBracketOpen (backwards) takes the ' for a character's start, so no completion at all, not
+    even the parse's.  p->Find(")")->| : ParseIDEChain (forwards) counts a bracket in a string, so the light typer gives
+    nothing (the parse still answers).  The step: the two scanners use A16's skipper (or, mechanically, ParseIDEChain
+    skips quotes and FindIDEBracketOpen skips a ' after a digit).  The other scanners' differences are A16's.
+
+W4. The keyword lists disagree, so completion lacks seven words (F11) and Rename accepts alternative tokens (R17).  [c]
+    Completion (68 words) lacks asm, char16_t, char32_t, export, thread_local, typeid, wchar_t; the results' colours
+    (72) lack asm, export, thread_local; Rename (73) is CppCompilerLib's reserved words exactly; Markdown (75) adds
+    final and override.  A13 is the one list; question 8.
+
+W5. The templates page colours by first letters (F8).  [c]
+    CIDEFileTemplatesPage::ShowErrorAndColours matches its ten directive names as prefixes and runs on over lower case
+    letters; TL's LexDirective takes whole words and, but for else, end and break, wants a "(" after.  So #ifndef,
+    #ifdef, #endif, #if defined(X) and #include "x.h" are coloured as directives though they are text: the IDE's own
+    Include Guard Open and Close, C++ Class Source and C++ Source show it.  A third copy is IsIDETemplateDirectiveAt
+    (IDENewFile). Question 9.
+
+W6. The results windows that keep no settings, scroll once, never rerun or don't follow edits (F12).  [c]
+                     kept settings  autoscroll   rerun        follows edits  steppable
+      Usages         yes            yes          yes          yes            yes
+      Find in Files  yes            yes          yes          yes            yes
+      Duplicates     yes            yes          yes          yes            yes
+      Hierarchy      no             yes          yes          no             yes
+      Bookmarks      no             yes          always dim   yes            no
+      Problems       no             toggles once always dim   no             yes
+    Hierarchy is autoscrolled with places that don't follow edits, so it picks wrong rows and opens old lines.  Their
+    toggles still write the settings file with nothing of theirs.  The step: the three get a settings tag each;
+    Problems' two panes join Poll's list; Hierarchy joins AdjustPlaces; Rerun hidden where it can't run.  Question 10
+    (G3 is the design route that would make these agree for good).
+
+W7. Find bar.  [c]
+    1. "In Selection" drifts: CIDEFindBar::Update (IDEFind.cpp:400-415) moves only the scope's end, by the change in the
+       text's length, so an edit before the scope shifts the text under a start that stays, and Replace All replaces
+       text before the selection; ReplaceAll (761-764) can wrap the end when the scope is empty.  Wrong edits.
+    2. GetReplacement (654) searches again with the match's end as the text's end, so fo\B silently replaces nothing;
+       Replace All stops at 100000 matches and says that is all.
+
+W8. Find Duplicates: Cancel leaves the cancelled selection in mszWhat, meKind and masStatements, so Rerun searches for
+    it (ShowDialog 273-341); places found during a running search don't follow edits (AdjustPlaces returns if !mbFound,
+    1734).  [c]
+
+W9. IXL.  [c unless said]
+    1. MarkdownSpans' FindFence takes any line that starts with three or more backticks for a fence, even an inline
+       span: Docs/ide/documentation.md:52 does, so its lines 53-76 are never scanned for references, are coloured as
+       code, and would be missed by -examples.  <!-- inside a code span opens a comment (180-189).
+    2. DocsSite's ResolveSnippet doesn't strip :section, so Rename File misses --8<-- "Test.cpp:example".
+    3. The GCC version folder is built from the number, not the folder's name (FindGCCHeaderDirectories:
+       szParent.Append(iNewest)), so "4.9.2" gives ".../4" [?].
+    4. PageExamples checks a page's examples with the host's sizes (CPPT_Host) though the page's project may be HCP65's;
+       nothing says it's meant.  Question 11.
+
+W10. CIDEUsages::HasSteps uses mpSearch twice before asking whether it is null (F3): not reachable (mpSearch is never
+    NULL once the pane is made, and the one caller asks the pane is shown); the test goes first.  One line.  [c]
+
+W11. Quick Info shows "__forceinline int" as a type: AppendIDEDeclaredType's words before a type (IDESymbolInfo.cpp)
+    lack __inline and __forceinline, which the other two such lists have.  [l]  With A13's lists.
+
+W12. The data tip (500 ms, CIDEDebugWindows::PollDataTip) asks no other popup, so with Quick Documentation open it can
+    open a second one; Quick Info's tip (600 ms) yields to any.  [?]  G12.
+
+W13. The project files' map is filled with no lock, its flag set before the fill (F6, narrower than reported).  [c]
+    The edits thread reads it only through the completion job's Parse; Ask fills it on the window thread first, and
+    every WorkspaceChanged(true) waits for the edits thread.  SetStartupSolution and SetStartupProject call
+    WorkspaceChanged (false), which forgets the map without waiting: a job parsing then may read while the window thread
+    refills it.  The step: the flag set after the fill; WorkspaceChanged waits for the edits thread before forgetting
+    (or the two startup changes don't forget, as they change no items).  Mechanical.
+
+W14. Small.  [c]
+    Bookmarks' ShowList (empty) and Find in Files' ShowResults (nothing found) return after BeginShow without EndShow,
+    so the toolbar isn't refreshed and the preview cleared stays cleared; CIDEDebugWindows::DebuggingStarted shows
+    Locals twice; CIDENavigator::GoToTypeDeclaration parses the type's file twice (FindTypeOf, :1492, :1530);
+    CIDEReformat formats each changed file twice.
+
+
+C. Rare crashes and reads out of bounds
+---------------------------------------
+
+C1. Each a check of a bound.  [c]
+    1. Optimise Includes, MakeEdits (IDEIncludes.cpp:1650-1651): with no ; after uiAfter (a header ending in class CFoo,
+       mid-edit, then Ctrl+Alt+O) strchr gives NULL, "NULL < p" is true and memchr is given a huge length.
+    2. Move to Namespace's FindNeighbourBlock (1976): FindIDELineStart(szText, FindIDELineStart(...) - 1) underflows
+       when the { is on line 0.
+    3. Remove Template Parameter's FindOwnTemplates: the cast in R16.
+    4. Rename's RenameSymbol (802-810) checks the line against NumLines but not the column, so a closed file that shrank
+       on disk is read past its end.
+    5. Not traced: FindTab(...)->GetEditor() with no null test where a file is opened just before (IDEFileRename.cpp,
+       IDEChangeSignature.cpp:1527, IDERename.cpp:723).  [?]
+
+
+A. Copies of one body (CleanupReview2's A and M, counted again)
+---------------------------------------------------------------
+
+Each is mechanical unless it says otherwise; each is checked by the whole of IDEChecks.py (and TestWindowLib, the
+libraries' tests, where those are touched).  Proposed names follow the house's: free functions Verb+IDE+Noun, members
+CIDEx::Verb.
+
+A1. Say what was done: on the status line or into pszStatus.  31 copies in 21 files: five whole functions with one body
+    (ShowChangeStatus, CIDEFileRename::ShowRenameStatus, ShowDeleteStatus, ShowIntroduceStatus, CIDERename::
+    ShowRenameStatus, all Append), two that Set (ShowMoveStatus, ShowMessage), 24 written inline with Set.  ->
+    CIDEContent::ShowStatus(szText, pszStatus).  Mechanical if every caller's pszStatus starts empty (the script's does;
+    not traced for every caller).
+A2. The symbol at the caret: CIDENavigator::FindCaretSymbol is written out again in 12 functions (Convert Enum, Convert
+    Pointer, Definitions, Encapsulate Field, Inline Variable twice, Move Class twice, Move Members, Move Namespace, Safe
+    Delete, CIDESignatures::FindSignature in part).  -> CIDEFeature::FindCaretSymbol(pszKey, puiKind, puiRole = NULL).
+    GetActiveTab().IsNotNull()/IsNull() 60 in 38 files (55 could be HasActiveTab); GetActiveTab()->GetEditor() 14 in 11
+    beside CIDEDocuments::GetEditor; OpenFileTab 11 calls, 8 working out the project first and 7 of those asking FindTab
+    first -> OpenFileTab(szFileName, bShow) that finds the project itself.
+A3. The editor's text, else the disk's: 5 copies (CIDEFileLines::AppendLine and Read, CIDEDiffs::ReadDiffSide,
+    CIDEEdit::KeepCreatedTexts, CIDELocationPreview::ShowLocation, CIDEDebugWindows::GetSourceLines).  ->
+    CIDEDocuments::ReadFileText(szFileName, pszDest, puiChanges = NULL), with no limits (GetFileText's 8 MB and NUL
+    limits would change what a diff, a preview or the debugger's source shows).  GetFileText reaches itself through
+    mpcContent->GetDocuments().
+A4. Places: SIDELocation has no Init: memset in 20 places (19 then iContainer = -1), filled by hand in 8, memcpy'd with
+    a fresh Init in 9 (IDECodeModel.cpp:104 is a move), iContainer = -1 written 27 times.  ->
+    SIDELocation::Init(szFileName = ""), Init(psSource), Kill.  And a range to two offsets, each scanning from the
+    text's start: 83 pairs in 19 files -> FindIDERangeOffsets (IDEText.h) and CIDERefactorUnit::GetTokensOffsets (20
+    sites in 10 files; ConvertMember's TokenOffsets and ConvertPointer's GetTokenOffsets are one body).
+    FindIDETextOffset (289 uses) and FindIDETextPosition (9) answer the same for text with no NUL: one is the other.
+    "Comes before", written 34 times in 15 files -> ComesBeforeIDEPlace (G4's only part worth doing).
+A5. Symbol kinds: "class or class template" 37 in 20 files (IXL 3), "function or function template" 29 in 21 ->
+    IsCPPClassKind and IsCPPFunctionKind in CppCompilerLib's CPPSymbol.h (a CommonLibraries change; IXL uses them too)
+    or IsIDE...Kind in IDECodeModel.h.  IDEHierarchy.cpp's two statics go.
+A6. The model's walks: FindClassBases and FindClassDerived are one function with a word changed; FindImplementations
+    and FindSuperMethods share a breadth-first walk and an overrides loop; IsDerivedClass is a fifth (with a depth cap
+    of 32); CCPPIndex::AddClosure does the walk and is protected.  -> CIDECodeModel::FindClassClosure(pcClass, bBases,
+    paiDest), or AddClosure public (CommonLibraries; it includes the start class).  And a symbol's or file's index by
+    scanning every one, three times each (FindSymbolIndex, FindCallees writing it out again, IDECodeModelCompletion.cpp:
+    189; FindSymbolsIn, FindSiblingFunctions, FindNeeds) where CCPPIndex hashes both -> public FindSymbolIndex and
+    FindFileIndex that don't add (the file side ignores case today and the hash doesn't: not mechanical there).
+A7. What kind of file: CIDEIcons::GetFileType has 49 calls (3 for an icon); "C or C++" 13; extensions tested by hand in
+    7 more places and IXL's IsIndexedSourceFile, which disagree on .hh, .hxx, .cc and .cxx.  -> FindIDEFileType in
+    IDEText with one list.  Not mechanical: question 12 chooses the list.
+A8. VSL's text editing: five static helpers are one body under two names (VcxPropertySetting.cpp:45-127, VcxSetting.cpp
+    52-140: escape, unescape, a line's start, after a line, the indent) -> one copy each; reading the file into a string
+    7 times beside the static ReadVcxText; "does the file use returns" 5 times; FindVcxElementLines exists, static, and
+    is V's one finder by Include (P1 uses it); "Configuration|Platform" split at its bar by hand 25 times (the IDE at
+    the last bar, the libraries at the first: they differ only for a name of two bars, which the dialog refuses) ->
+    SplitVcxConfigurationName.  The .sln's row parsed twice handles errors two ways: not mechanical.  (CleanupPlan2's V
+    is this part's first half.)
+A9. ReadVcxXMLFile (VSL) is written out 7 more times (4 in the IDE, 3 in BL; 6 ask whether the file exists first, which
+    it doesn't, so it would log a missing file) -> an Exists-first form, best in BaseLib's CXMLFile.
+A10. The step parsers: seven ApplyEdits (441 lines, 64 branches, 46 counted-length prefixes, 42 &sz[n] reads) and WL's
+    CKeymapPage::ApplyEdits (74 lines), the same shell each; the "check" branch the same in three dialogs.  ->
+    FindIDEStepArgument(szStep, szPrefix) in IDEText.h, giving what follows the prefix or NULL, which takes away every
+    counted length (WindowLib its own).  The debugger's script (RunDebugScript 18 names, RunWindowsScript 9) would take
+    S1's table with a row of its own (polled, bool; 7 rows only while stopped): question 13.  The Duplicates page's
+    "literals:" ticks on "on" where the Editor page's ticks on "true".
+A11. The content's lists: CIDEContent::Tick's "keep the soonest" is written 12 times there and twice more (Diffs,
+    Documents) -> ChooseIDESoonerWait(iSoonest, iWait).  (The lists of features themselves, AddCommands 50,
+    AddEditorItems 27, AddContextActions 21 (the same 20 refactorings in another order), Read/WriteSettings 11,
+    CreatePane 12, AdjustPlaces 6, each in an order that matters but AdjustPlaces', are left: H4a takes the CancelPosted
+    list's dead lines out, and G3 would take the results windows' out of six of them.)
+A12. "1 usage"/"2 usages" chosen by hand 113 times in 35 files beside two private helpers (IDEUsages'
+     AppendIDEUsageCount,
+    CIDEProblems::AppendCount) -> AppendIDECount(pszDest, uiCount, szOne, szMany).  Per site: many are inside a printf.
+A13. C++'s keywords: four lists (completion 68, rename 73, the results' colours 72, IXL's Markdown 75; the 9 words they
+    differ on: asm, char16_t, char32_t, export, final, override, thread_local, typeid, wchar_t) and three lists of the
+    words before a type (CIDERefactorUnit::AppendDeclaredTypeOf 13, gaszIDENotReturned 9, AppendIDEDeclaredType 9).  ->
+    one list from CppCompilerLib's tokeniser table (NumCPPKeywords, IsCPPKeyword; final and override marked contextual,
+    which Rename must not refuse).  Fixes W4, R17's list and W11.  Question 8.
+A14. Results trees: a title node written 4 times and a file's group 5 times (Bookmarks, Duplicates, Find in Files,
+    Problems, Usages) -> CIDEResultsPane::AddTitle and AddFileGroup, each opened; each keeps its own detail text.
+A15. Places with a most (Back, Forward, edit locations), one queue type handled by three copies of its lines
+    (CIDENavigationHistory, CIDERecent) -> CIDENavigationPlaces (Init, Kill, Clear, Push(place, most), AdjustPlaces,
+    HasFile); each caller keeps its own "same as the last" test (one ignores case, one doesn't).
+A16. Strings, characters and comments skipped: 9 functions in 8 files (CIDEClassAccess::Read, FindIDELineComment,
+    FindIDELineState, AddIDECommentPlaces, FindIDECppOccurrences, FindIDELineColours, SkipIDENonCode, AppendIDEOneLine,
+    SkipIDELiteral), 2 knowing digit separators, 1 raw strings.  -> SkipIDENonCode (which knows separators and escapes)
+    to IDEText with raw strings added, and a backward form; each scanner uses it for its skip step.  Fixes R3, W3 and:
+    FindIDELineColours shows 1'000; // x as a character to the line's end; FindIDELineComment misses a /* after 1'000,
+    so #includes inside the comment count as includes.  Not wholly mechanical: each scanner's answer changes where it
+    was wrong.
+A17. Smaller copies, each mechanical:
+    - CIDEDefinitions::FindBannerStart is FindIDECommentStart but for a parameter's name [me] (2 calls).
+    - FindIDEDirective (IDECodeModel.cpp:2845) and FindIDEMacroDirective (IDEConvertMacro.cpp:344): one body, 6 uses.
+    - CIDEFileRename::FindEditedFile and CIDERename::FindRenameFile: one 24-line body, 8 uses; OpenFileTab(x,
+      FindProjectOfFile(x), false) written 7 times (A2).
+    - The static KillIDEIncludes(CArrayIDELocations*) in IDEFileRename.cpp is KillIDELocations, and shares its name with
+      the public KillIDEIncludes(CArrayIDEIncludes*).
+    - CIDEConvertMember::Refuse and CIDEConvertPointer::Refuse: one 12-line body.
+    - CreateField, the same 9 lines in the three CForm dialogs (12 calls) -> WL (CForm or CDialog).
+    - CIDESafeDelete::Delete and FindEmptiedFiles repeat 30 lines of "the file's ranges in order, joined";
+      CIDEMoveClass:: Move and MoveFunction 19 lines of "merge overlapping ranges" -> MergeIDEFileRanges.
+    - IsSameFile (IDEProblemList.cpp:242) and IXL's IsPageExampleFile: one 22-line path compare.  Three rules for "the
+      same file" in all (exact, case-insensitive, case and separator folded).
+    - The debugger: StartDebugging, StepInto and AttachDebugger's shared statements -> PrepareDebugging and
+      ShowDebugging; ChooseTool's three ends -> ChooseRunDirectory; ReadLineTables' three loops ->
+      ReadCardLineTables(EBuildProgram) with GetCardPrograms public.  The two copies of each debugger colour
+      (IDEDebugging.cpp:38-39, IDEDebugWindows.cpp 38-39).
+    - IXL: the Markdown fence walk three times, blank-after tested three ways (MarkdownSpans, MarkdownHighlighter,
+      PageExamples) -> SMarkdownFence and StepFence; IndexPage repeats IndexPages' setting up and down -> Start and
+      StopResolving; the newest version folder found three times (W9's 3 is under it); "add each folder that exists"
+      three times; IsNewerVersion and IsNewerMinGWVersion near copies.
+    - TL: CTemplateText::EvaluateCall finds its method in a table of 19, then again by 21 strcmp and 4 letter peeks ->
+      an enum and a switch.
+    - IDEIcons: the image made and finished four times, the circle twice, 36 numbers in glyph code -> BeginIcon,
+      FinishIcon, AddCircle and glyph tables.
+    - CMarkupTag::GetBoolAttribute is called nowhere, "true" compared by hand 24 times in 13 files, with defaults and
+      case that GetBoolAttribute wouldn't keep -> ReadIDEBoolAttribute(pcTag, szName, bDefault).
+A18. Which project a file is in: three answers (CIDECodeModel::FindProjectOfFile's map, 43 calls; CSolutionExplorer::
+    FindFileProject's walk, 5; IXL's FindItemProject, 1) that differ on case and paths; "no project" is
+    SOLUTION_EXPLORER_NO_PROJECT 5 times and a bare MAX_SIZE about 36.  -> the map in IXL, the Explorer's five onto it
+    (changes case on Linux: per site), one name for "no project" in WorkspaceIndex.h.  After W13.
+A19. GL: the five commands of CGitRepository that wait, and SetIDETemplateAuthor, are the same nine lines round their
+    arguments -> RunGit (P8).  BL: the HCP65 compile options are spelt three or four ways each (23 to 39 mentions in 5
+    to 12 files), SetOwnOption matching six by counted lengths: recorded, not a step until the options' table is
+    designed.
+
+
+X. Dead code and comments that no longer fit
+--------------------------------------------
+
+X1. Dead functions: about 68, 172 lines, named nowhere but their declaration and definition (a script over every
+    member declaration in the IDE, its libraries, hcp65build and hcp65index, against every .cpp, .h, .inc, .py and .md
+    in HCP65-IDE with comments and strings taken out; a use is any name but the declaration and a column-0 definition,
+    so the script's steps and &C::F in tables count; names two classes share sorted by the caller's type; virtual
+    overrides called through CommonLibraries' bases left out).  [c]
+    - 50 under 49 names, among them CIDEDocuments::FindSymbolAtCaret, CIDEMoveNamespace::HasUsingDirective,
+      CIDEDebugger's GetEmulator, NumDataBreakpoints, GetDataBreakpoint, NumLineTables and GetLineTable, CIDEFindBar's
+      five getters, CIDEQuickInfo's IsDocumentationPinned, NumDocumentationLinks and GetDefinitionsChooser, BL's
+      CBuild::IsRebuild, CBuildOptionEdits::GetOwnCondition and CGCCBuild::IsDebugConfiguration, IXL's
+      AddSystemDirectory, SetIndexTemplates and IsIndexingTemplates (no caller since S0; mbIndexTemplates is then always
+      true), VSL's NumProperties and GetTypeGuid, and about 30 one-line getters.
+    - 12 found by type: another class's function of the name is the one used (CIDEStructure::GetChooser, CIDEDebugging::
+      GetDebugger, CIDEContent::GetExplorerTool, CSolutionBuild::GetProgress, CIDESolutions::GetRecent, CBuildPlain::
+      GetToolchain, CIDEMoveNamespace::GetUnit (B3 kept it for callers there are none of now), CIDERecent::NumEdits,
+      CIDETextEdits::NumEdits, CIDEUsages::NumSearches and SetPinned, CIDEFileRename::SetSearches).
+    - The debugger's WriteSourceBreakpoints(const char*) and ReadSourceBreakpoints(const char*), 37 lines.
+    - GetIDEOutlineKindName, IsIDECompletionKeyword; CIDEHierarchy::AppendName (declared, never defined); the field
+      CIDEFindInFiles::mbReplacing (written in three places and IDEScript.cpp, read nowhere) [me];
+      BUILD_CONFIGURATIONS_TAG and IDE_VALUES_COLUMNS.
+    - The Detach functions are H5's, not this step's.
+    The step: each taken out, a commit for the IDE and one for each library; the script's list kept in the step's note.
+    Before taking a getter out, ask whether a check might want it (question 14).
+X2. Comments that no longer fit.  [c]
+    - BL BuildConfiguration.cpp:31-33 and :270-271 give the new platform names as the old ones (the old were "Release|
+      W65C816", "Release|65C64", "Release|GCC").
+    - 15 comments still speak of the configurations' file that is gone: BuildConfiguration.h's class comment (its
+      attributes, <Image>, <Executable>, <Module>, <Load>, <Lines>, "relative to the configurations' file"),
+      BuildConfiguration.cpp:747, :765, :803, :904, :920, :942, BuildWorkspace.cpp:734, :1651,
+      BuildConfigurationProject. cpp:43, BuildPlain.h:60-72, IDEDebugging.cpp:193, :1335.
+    - CDL JSONDocument.h:61 and Docs/ide/design/architecture.md:151 say BaseLib's JSON parser doesn't read bare true,
+      false and null: it has since CommonLibraries 8fa8afd07 (2026-11-20); it still doesn't read \u.
+    - "At the instruction level" and "the HCP65 emulator" (IDEDebugging.h:44, IDEDebugger.h:133), for a debugger that
+      steps lines and serves two emulators.
+    - Names that are wrong: IDEConvertPointer.h:43 (CIDEChangeSignature::FindSignature is CIDESignatures' since G1),
+      IDEScript.h:86 (CIDEContent::RunDebugScript is CIDEDebugging's), IDECloseGuard.h:34 (CIDEContent::AskToSave is
+      CIDECloseGuard's); IDERefactorUnit.cpp:928 and IDEIndexing.h:47 name CIDECodeModel for CWorkspaceIndex's own.
+X3. Banners over the wrong function.  [c]
+    IDEDocuments.cpp:356 (belongs over UpdateEditedTabs, :518), :1325 (over GetActiveTab, :856), IDESolutions.cpp:787
+    (says what CIDEGitStatus does now), BL BuildWorkspace.cpp:1061 (over AddSolution, :1187), IDEDebugging.cpp:1694
+    (over nothing); seven left by B1 over another banner (IDEProblems.cpp:97, IDEMessageOutput.cpp:101,
+    IDEOccurrences.cpp:63, IDEPasteHistory.cpp:66, IDEIndexing.cpp:65, IDENavigationHistory.cpp:118,
+    IDECaretUsages.cpp:68); empty banners over another (IDEFindInFiles.cpp:207, IDEResultsPane.cpp:192).
+
+
+G. Classes that are several things, and other design (CleanupReview2's G)
+------------------------------------------------------------------------
+
+Outlined: each part says what it found by a function-by-field table (a script that lists, for one class, each member
+function and the fields it uses and the members it calls, then the groups and the calls across them), and what a split
+would be, in CleanupPlan2 G's way (move the parts whole; the content makes a feature and has its getter).  Before any is
+built, its steps are written and its questions asked.  In the readers' order of worth:
+
+G1. The results windows (G3).  Six owners, 8,168 lines, wired by hand into lists that disagree (W6's table, and: clear
+    on closing the solution lacks Problems; AdjustPlaces lacks Hierarchy and Problems; Poll in the tick lacks Hierarchy
+    and Problems; the script's pane-by-name chain has all six).  CIDEResultsPane already has ReadSettings and
+    WriteSettings. 21 casts Ptr<CIDE*Search>((CIDE*Search*)&...) (8 Find in Files, 7 Hierarchy, 6 Usages).  Proposed: an
+    interface CIDEResultsWindow beside CIDESteppable (GetResultsPane, Clear, AdjustPlaces, Poll, Read/WriteSettings,
+    defaulting to the pane's own) and one list on the content; a typed FindSearch for each owner (21 casts become 3).
+    Ends W6 for good.
+G2. The workspace's user file (G8).  Its name is worked out by CIDEDebugging::GetUserSettingsFileName; 8 writes in 5
+    files decided three ways (P7).  Proposed: the name in CIDEUserFile; the parts call Changed(), and CIDEUserFile
+    writes once on a debounce with one keeping test and flushes at LetGo.
+G3. The templates (G10): TL exports its directive test (or the spans it lexes), and the page and Save File as Template
+    use it (W5); the page's store work (copy into the scheme, duplicate, rename with the children) as CIDEFileTemplates'
+    members; each template carries its variables' text (AppendVariables' chain goes); the project's properties file read
+    once, not once an attribute.
+G4. CIDEDocuments (G1): three parts that share almost nothing: the tabs (34 functions), the edits thread's traffic (14,
+    280 lines), the places that follow edits (6, and CIDEDocumentAnchor).  The places as CIDEDocumentAnchors, a feature
+    keyed by tab (H3a's home; 2 outside calls), owning AdjustPlaces' list.  The edits thread's part splits cleanly but
+    moves 66 calls in 36 files (UpdateEditedTabsNow 50 of them): left unless wanted.
+G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by value: the session (32 functions), the
+    stack (7), breakpoints (31), line tables (19), line stepping (10); the client is every part's.  The line tables
+    split cleanly as CIDELineTables, a member class (8 outside calls; their 5 calls to bind the breakpoints go up to the
+    debugger's wrappers): where H2's fix belongs.  Breakpoints next, as CIDEBreakpoints (22 outside calls; a feature if
+    it takes CIDEDebugging's breakpoint half, about 220 lines, with the gutter's drawing shared).  CIDEDebugStop moves
+    from CIDEDebugWindows to CIDEDebugging, beside the debugger.  "Watch" has three meanings: the data breakpoints'
+    CanWatch becomes CanBreakOnData in the IDE (about 13 uses).  Leave line stepping and the stack where they are.
+G6. CIDEDuplicates (G1): the search engine (24 functions, 747 lines, 18 fields) as a member class CIDEDuplicateSearch
+    beside CIDEDuplicateMatcher; no outside call changes; IDEDuplicates.cpp about 1,100 lines.
+G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, the engine as a member class, and the
+    Find tool window as CIDEFindWindow, a feature (about 17 outside calls); the dialog stays CIDEFindInFiles.  Rerun and
+    Replace would no longer depend on the dialog (they refuse while it's open today, why unwritten).
+G8. Strings and comments skipped by one function: A16.
+G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibraries' raw-text reader and pairs its sources
+    with CVcxProject's by position (IsCompiled), so a comment, an &amp; or single quotes would shift the answers [?] ->
+    sources from the CVcxProject items; CIDEBuilding::SaveEdits' rule for run configurations when build configurations
+    change into CBuildWorkspace (hcp65build and BL's tests reach it); one function to put a program on its card (two
+    today, IDEDebugging.cpp:387 and BuildCommandLine.cpp:943); one build-order driver later.
+G10. CIDERecent (G1): the Switcher (13 functions) as CIDESwitcher, a feature; the edit locations into
+     CIDENavigationHistory
+    (A15); AddFilePlace and OpenChooser as CIDEChooser's.  4 outside calls change.
+G11. CIDEQuickInfo (G1): five popups that share no state (link, parameter and type info, quick definition, quick
+    documentation, the tool tip) as four features or four member classes, with one SIDEEditorPlace for its five "tab,
+    place, change count" records; G12's single tip rule with it (W12).
+G12. The Editor page's settings (G7): Go to Line (4 functions, 1 field, 1 call) from CIDEStructure to CIDENavigator; one
+    OK writes the settings file once, not three times; optionally one owner of the <Editor> tag.
+G13. Reading a declaration (G5): measure Complete Code by Type first (up to 250 symbols, then 60 again, each reading and
+    scanning its file from the first byte); a per-fill cache of file texts and line starts if it costs.
+G14. Checking a unit (G13): question 11 decides PageExamples' target; one "a unit's problems in one file" in IXL used by
+    the IDE.
+Left: CBuildConfiguration's debugging set-up as a struct (it only names the copy); GitLib's and ClaudeLib's commands as
+one class in CommonLibraries (G9: do P8 instead); one type for a line across the IDE (G4: the boundaries with WindowLib
+and CppCompilerLib keep the casts).
+
+
+N. Looked for and not found; not read
+-------------------------------------
+
+Not found:
+  - Other deadlocks: no wait, SetHeaderText, ProcessEditedFiles, TakeEditedFiles, RunEditsJob, StartIndexing or Reset is
+    made while the index's or the projects' mutex is held (a script over the IDE and IXL); StartIndexing and Reset wait
+    for the edits thread before the index jobs; the index jobs' hooks don't wait; BL's build thread is only joined.
+    H1's two are the only ones.
+  - Other threads with shared state: only the index jobs and the edits thread; the expression typer's hand-over
+    (Waiting, Running, Answered) is sound.  Not traced: GetIncluder on the edits thread.
+  - Hand-built XML outside VSL: none (12 sites, all VSL; everything else uses CXMLWriter, which escapes).
+  - Fields never set: only a breakpoint's bEnabled (question 15).
+  - An undo group begun and not ended on an early return: none (all 8 pairs).
+  - Members used before a null test: F3's alone (W10).
+  - What the two plans changed on 2026-11-29 and 30: clean.  CIDESignatures (9ad43fe) and CIDERenameAssembly (3a18169)
+    compared line for line with the old; the RemoveParameter split (c49f47c): every shared local an initialised field,
+    the phases' chain the old bResult chain, the undo group paired; the step tables (e240672) compared by a script with
+    the old chains (each row's name, kind, length and order; no prefix row hides a later one).  Scripted checks only:
+    the script keeps one outer dialog, so a third nested dialog loses the first; since W1 an outer dialog resumes with
+    the inner's tick count and isn't keyed again; CForm::RemovePair leaves mpFirstEditor on a removed editor (nothing
+    calls RemovePair with the first).
+  - Clean when read: IDEEditorTab.cpp, the Duplicates matcher, the Hierarchy's Build, the Go to matcher, Build
+    Configurations' CreateBody and Cancel, CodeFormatter.cpp from FindDeclaration on, XML escaping in BL and VSL, the
+    .sln's line ends.
+Not read: BL's BuildOptionsMSVC.inc table, VSL's VcxPropertySetting.cpp but for its helpers, IDEChooser's own search,
+and the 210 script steps' bodies one by one (their move was compared as a whole).
+
+
+Proposed order
+--------------
+
+H1 and H2 first: each stops the IDE or reads freed memory in ordinary use.  Then R1 (one change, and the refactorings it
+catches refuse rather than garble), then the R steps a refactoring at a time, each with a check of its own; H3, P1, P6,
+W1, W7 as they come, being wrong edits or wrong files too.  The rest of P, W and C after.  A and X when a file they
+touch is next being changed, or as a sweep the user asks for; G's parts only when the user chooses, each planned first.
+
+Each fault's step is proved by a check written first, which fails (or, for a hang, times out under a short limit) on
+the code as it is and passes after; the whole of IDEChecks.py (591 now) passes as before.  A WindowLib, IndexLib or
+CommonLibraries change is finished only when every program on it builds and passes what it has.
+
+
+Questions for the user
+----------------------
+
+1. H1: how should completion's job stop waiting for itself?  Options: (a) a header's trial text given to the parse alone
+   (ParseUnit or the preprocessor told it), so the edits thread changes no shared text: the most work (IXL and
+   CppCompilerLib, the header cache passed over for that header) and it also closes the race in H1; (b) a SetHeaderText
+   that doesn't wait, for a caller that is already the projects' user (the job), and the window thread's Parse waiting
+   for the edits thread: about 4 sites; (c) WaitForEditedFiles returns at once on the edits thread itself (its thread
+   recorded when the pool starts it): one function, the race left; (d) no checked parse in a header that has an
+   includer: mechanical, but member completion in headers is then only the light typer's.  Recommended: (a), or (b) now
+   and (a) later.
+2. H2: what should happen to the debugger's tables while debugging?  Options: (a) as Visual Studio: while a session is
+   live the tables are marked due and read when it ends; the toolbar's run configuration is disabled; Build while
+   debugging asks to stop first (or builds without rebinding); (b) read them again and walk the stop again (the frames'
+   pointers then fit, but the old program is still given the new build's addresses); (c) refuse builds and configuration
+   changes while debugging.  Recommended: (a).
+3. H3b: when a file is renamed, should its breakpoints bind by either name until the next build (its .debug files name
+   the old path), and should the results windows' lists follow it (IntelliJ's usage views do), or keep the old name?
+   Recommended: breakpoints by either name; results follow.
+4. R1: when two edits overlap, should the refactoring refuse, or should the edits be composed (an inner edit applied
+   into the outer one's text)?  Refusing is one change and safe; composing is what R2's 1 and 2 need to succeed and is
+   each refactoring's own work.  Recommended: refuse in R1, and compose in R2 where the refactoring knows the nesting.
+5. P2: configuration names with & < > " ': refuse them in the dialog, or escape them in the files?  Recommended: refuse
+   (Visual Studio refuses several), and escape anyway when writing.
+6. P4's 3: which folder is a shared run configuration's Tool and Directory relative to: its solution's (as BL and
+   building.md say) or the workspace file's (as the debugger resolves them)?  Recommended: the solution's, and Store
+   rebases them as it does Card and Loads.
+7. P7: in a scripted run, what should the user file keep?  Options: (a) a part that declines to write keeps its tags as
+   last read (scripted runs leave it as it was); (b) Recent and Navigator write what they read even when not keeping;
+   (c) every write asks whether settings are kept (the bookmarks checks would then need HCP65_IDE_SAVE_LAYOUT).
+   Recommended: (a), or G2's one writer if that is built.
+8. A13: the one keyword list: the standard's words only, or MSVC's and GCC's extensions (__int64, __declspec...) and the
+   alternative tokens too?  Recommended: the standard's 73 and the alternative tokens, final and override marked
+   contextual; extensions left out of completion.
+9. W5 and G3: should the templates page colour from TL's own lexer (one list; the page asks TL), or match whole words
+   and the bracket itself (mechanical, still a second list)?  Recommended: TL's.
+10. W6: which of the results windows' differences are meant?  Hierarchy as a snapshot (IntelliJ's hierarchy doesn't
+   follow edits), Rerun shown but dim on Bookmarks and Problems?  Recommended: settings kept by all, Problems
+   autoscrolled, Hierarchy following edits, Rerun hidden where it can't run; and G1 (the one interface) to keep them so.
+11. W9's 4: should a page's examples be checked for the page's project's target (an HCP65 page as the W65C816 builds it)
+   or the host's?  Recommended: the project's target, as the other three checks of a unit do.
+12. A7: one list of file kinds: which extensions are headers (.h .hpp .hh .hxx .inl?) and which are sources (.cpp .c
+   .cc .cxx?)  Recommended: all of them, as GetFileType and IsIndexedSourceFile together have.
+13. A10: should the debugger's script (RunDebugScript, RunWindowsScript) become a table as S1 made the IDE's, with a row
+   type of its own (a step polled until done, some only while stopped)?  Recommended: yes, after FindIDEStepArgument.
+14. X1: take out the dead getters as well as the dead functions, or keep getters a check may want later?  Recommended:
+   take out what nothing calls; a check that wants one adds it back.
+15. F13: a breakpoint's bEnabled is never false: build IntelliJ's Enable/Disable Breakpoint (the rest already works:
+   SendBreakpoints, the glyph, the user file), or take the field out?  Recommended: build it.
+16. Source breakpoints don't follow edits (SIDESourceBreakpoint::uiLine is in no AdjustPlaces list), so a line typed
+   above one moves it to another statement at the next ShowBreakpoints.  Should they, as Visual Studio's and IntelliJ's
+   do?  Recommended: yes, in AdjustPlaces' list.
