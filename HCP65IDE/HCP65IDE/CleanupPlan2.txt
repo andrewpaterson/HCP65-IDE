@@ -189,6 +189,22 @@ W2. IDE: the script is the content's look's watcher (CIDEScript is a CKeymapPage
     plain calls going; ShowCaptureWhenDrawn stays).  The 46 WatchDialog and 28 StopWatchingDialog calls go; Find in
     Files sets its ticker always.  The six file choosers come to be watched with the rest.  Checked by the whole of
     IDEChecks.py, whose output should be as before but where a check's dialog is now stopped watching sooner.
+    Built 2026-11-30: W1 CommonLibraries 101c37fcd, HCP65 20abb38, LogiCim 3087a1d, HCP65-Sculpt e92e489, HCP65-IDE
+    440397b; W2 HCP65-IDE 789d367.  SDialogLook had no Init and 19 places filled its two fields in by hand (13 in
+    TestWindowLib, the IDE, LogiCim, the emulator, Sculpt and Sculpt's test window), so a watcher field would have been
+    garbage in each (question 11): SDialogLook::Init sets it NULL and the 19 call it.  CDialogWatcher moved from
+    KeyGiver.h to Dialog.h; CKeyGiver::SetDialog lost its watcher (LogiCim's call with it); CKeymapPageWatcher keeps
+    only ShowCaptureWhenDrawn and no longer derives from CDialogWatcher, and the script, not the settings' adapter, is
+    the CDialogWatcher (W2's "CIDEScript is a CKeymapPageWatcher" read as that: the keymap page asks the settings for
+    Add Shortcut, the look's watcher watches it).  Counted again: 45 WatchDialog and 27 StopWatchingDialog calls in
+    the features; the plan's 46 and 28 were those and the settings' adapter's two one-line functions, which went too.
+    IsWatchingDialog lost its one caller, Find in Files, and went.  The script's one outer dialog is as it was.  TestDialog's
+    TestDialogWatched: an outer dialog whose ticker shows an inner, told "watch Outer, watch Inner, close Inner, stop,
+    close Outer, stop".  W1 alone leaves the IDE's keymap dialogs unwatched, so W1 and W2 were checked together:
+    TestWindowLib 24,414 pass (12 more), TestSculptLib 548; the IDE, LogiCim, the emulator, the tester,
+    WindowInputTester and Sculpt build; IDEChecks.py 591 pass, as before, the native explorer passes, the emulator's
+    debugger checks and LogiCim's checks pass.  components.md (the CDialog section, a decision), the IDE's checks.md
+    and editing.md say so.
 
 
 D. A form of rows as a component (R6, and what was behind it).  Planned in outline; its design questions are open.
@@ -970,3 +986,17 @@ Questions for the user
 10. Decided (the user, 2026-11-29: "CIDESignatures (Recommended)"): G1's class is CIDESignatures, in IDESignatures.h
    and .cpp, reached by GetSignatures(), named for what it keeps and finds as CIDEUsages and CIDEDefinitions are.  The
    others considered: CIDESignatureModel, CIDESignatureFinder.  Not a go-ahead to build it.
+
+11. Decided (the user, 2026-11-30: "SDialogLook::Init (Recommended)"), asked while W1 was built: SDialogLook has an
+   Init(pcTheme, pcDimFont), which sets the watcher NULL, and the 19 places that filled a look in by hand call it.
+   The other considered: an assignment of the watcher beside the two at each place.
+
+12. Decided (the user, 2026-11-30: "The 11 checks' only (Recommended)"), asked while E2 was counted: the struct holds
+   the 11 HCP65_IDE_* variables the features read (eight *_EDITS, CLEANUP, RECENT, SYSTEM_OPEN), not 14; HOME,
+   USERNAME and USER, the system's, stay read where they are.  The other considered: all 14.
+
+13. Decided (the user, 2026-11-30: "Go on, drop claudemenu (Recommended)"), asked while S1 was counted: the chains
+   are 210 branches and 284 rows (RunOutputStep is four parts, and RunUsagesStep's link to it no branch), and
+   gaszIDEScriptCommands' claudemenu, which RunCommand has no branch for, goes with the list.  Five rows are
+   prefixes without a colon (pullable, pushable, pullup, pushdown, makeconst), as their compares are.  The other
+   considered: a claudemenu row that does nothing.
