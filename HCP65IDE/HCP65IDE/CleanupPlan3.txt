@@ -37,7 +37,7 @@ The parts, in the order proposed:
   X.  Dead code and comments that no longer fit.                                           (mechanical, 3 steps)
   G.  Classes that are several things, and other design (CleanupReview2's G).                (design, outlined)
   N.  Looked for and not found; not read.
-Questions for the user at the end (1 to 16, all open).
+Questions for the user at the end (1 to 16, all decided 2026-11-30).
 
 What the review said that no longer holds, or changed:
   - Done since by CleanupPlan2: A1 (P2), A2's variable list and CLAUDE.md (E2).  The rest of the review holds.
@@ -769,52 +769,88 @@ CommonLibraries change is finished only when every program on it builds and pass
 Questions for the user
 ----------------------
 
-1. H1: how should completion's job stop waiting for itself?  Options: (a) a header's trial text given to the parse alone
-   (ParseUnit or the preprocessor told it), so the edits thread changes no shared text: the most work (IXL and
-   CppCompilerLib, the header cache passed over for that header) and it also closes the race in H1; (b) a SetHeaderText
-   that doesn't wait, for a caller that is already the projects' user (the job), and the window thread's Parse waiting
-   for the edits thread: about 4 sites; (c) WaitForEditedFiles returns at once on the edits thread itself (its thread
-   recorded when the pool starts it): one function, the race left; (d) no checked parse in a header that has an
-   includer: mechanical, but member completion in headers is then only the light typer's.  Recommended: (a), or (b) now
-   and (a) later.
-2. H2: what should happen to the debugger's tables while debugging?  Options: (a) as Visual Studio: while a session is
-   live the tables are marked due and read when it ends; the toolbar's run configuration is disabled; Build while
-   debugging asks to stop first (or builds without rebinding); (b) read them again and walk the stop again (the frames'
-   pointers then fit, but the old program is still given the new build's addresses); (c) refuse builds and configuration
-   changes while debugging.  Recommended: (a).
-3. H3b: when a file is renamed, should its breakpoints bind by either name until the next build (its .debug files name
-   the old path), and should the results windows' lists follow it (IntelliJ's usage views do), or keep the old name?
-   Recommended: breakpoints by either name; results follow.
-4. R1: when two edits overlap, should the refactoring refuse, or should the edits be composed (an inner edit applied
-   into the outer one's text)?  Refusing is one change and safe; composing is what R2's 1 and 2 need to succeed and is
-   each refactoring's own work.  Recommended: refuse in R1, and compose in R2 where the refactoring knows the nesting.
-5. P2: configuration names with & < > " ': refuse them in the dialog, or escape them in the files?  Recommended: refuse
-   (Visual Studio refuses several), and escape anyway when writing.
-6. P4's 3: which folder is a shared run configuration's Tool and Directory relative to: its solution's (as BL and
-   building.md say) or the workspace file's (as the debugger resolves them)?  Recommended: the solution's, and Store
-   rebases them as it does Card and Loads.
-7. P7: in a scripted run, what should the user file keep?  Options: (a) a part that declines to write keeps its tags as
-   last read (scripted runs leave it as it was); (b) Recent and Navigator write what they read even when not keeping;
-   (c) every write asks whether settings are kept (the bookmarks checks would then need HCP65_IDE_SAVE_LAYOUT).
-   Recommended: (a), or G2's one writer if that is built.
-8. A13: the one keyword list: the standard's words only, or MSVC's and GCC's extensions (__int64, __declspec...) and the
-   alternative tokens too?  Recommended: the standard's 73 and the alternative tokens, final and override marked
-   contextual; extensions left out of completion.
-9. W5 and G3: should the templates page colour from TL's own lexer (one list; the page asks TL), or match whole words
-   and the bracket itself (mechanical, still a second list)?  Recommended: TL's.
-10. W6: which of the results windows' differences are meant?  Hierarchy as a snapshot (IntelliJ's hierarchy doesn't
-   follow edits), Rerun shown but dim on Bookmarks and Problems?  Recommended: settings kept by all, Problems
-   autoscrolled, Hierarchy following edits, Rerun hidden where it can't run; and G1 (the one interface) to keep them so.
-11. W9's 4: should a page's examples be checked for the page's project's target (an HCP65 page as the W65C816 builds it)
-   or the host's?  Recommended: the project's target, as the other three checks of a unit do.
-12. A7: one list of file kinds: which extensions are headers (.h .hpp .hh .hxx .inl?) and which are sources (.cpp .c
-   .cc .cxx?)  Recommended: all of them, as GetFileType and IsIndexedSourceFile together have.
-13. A10: should the debugger's script (RunDebugScript, RunWindowsScript) become a table as S1 made the IDE's, with a row
-   type of its own (a step polled until done, some only while stopped)?  Recommended: yes, after FindIDEStepArgument.
-14. X1: take out the dead getters as well as the dead functions, or keep getters a check may want later?  Recommended:
-   take out what nothing calls; a check that wants one adds it back.
-15. F13: a breakpoint's bEnabled is never false: build IntelliJ's Enable/Disable Breakpoint (the rest already works:
-   SendBreakpoints, the glyph, the user file), or take the field out?  Recommended: build it.
-16. Source breakpoints don't follow edits (SIDESourceBreakpoint::uiLine is in no AdjustPlaces list), so a line typed
-   above one moves it to another statement at the next ShowBreakpoints.  Should they, as Visual Studio's and IntelliJ's
-   do?  Recommended: yes, in AdjustPlaces' list.
+1. Decided (the user, 2026-11-30: "(a) The parse alone sees it"): H1's header text is given to the one parse that
+   wants it (ParseUnit or the preprocessor told it, the header cache passed over for that file), so the edits thread
+   changes no shared text and SetHeaderText is no longer called from it; this also closes the race in which a
+   window-thread parse could see the trial text.  It changes IndexLib and CppCompilerLib's preprocessor, where another
+   session works: its plan is read first.  The others considered: (b) a SetHeaderText that doesn't wait, used by the
+   job, with the window thread's parses waiting for the edits thread; (c) WaitForEditedFiles returning at once on the
+   edits thread; (d) no checked parse in a header that has an includer.  Not a go-ahead to build it.
+2. Decided (the user, 2026-11-30: "(a) As Visual Studio (Recommended)"): while a debugging session is live the line
+   tables are only marked due and are read when it ends; the toolbar's run configuration combo is disabled while
+   debugging; Build while debugging asks whether to stop debugging first, as Visual Studio does (the option said "or
+   builds without rebinding": taken as Visual Studio's question, since the answer was "As Visual Studio").  A workspace
+   change while stopped no longer touches the tables.  The others considered: (b) read them again and walk the stop
+   again (the old program still given the new addresses); (c) refuse builds and configuration changes while debugging.
+   Not a go-ahead to build it.
+3. Decided (the user, 2026-11-30: "Both follow (Recommended)"): with H3b, a renamed file's source breakpoints take its
+   new name and bind by either the new or the old name until the next build replaces the .debug files; the results
+   windows' file lists take the new name, as IntelliJ's usage views do.  The others considered: breakpoints follow and
+   the results stay a snapshot; breakpoints renamed but unbound until rebuilt; neither.  Not a go-ahead to build it.
+4. Decided (the user, 2026-11-30: "Refuse, compose in R2 (Recommended)"): CIDETextEdits refuses an edit that overlaps
+   one it has (edits that only touch at an end don't overlap), so a refactoring that would garble refuses with "its
+   edits overlap"; then Change Signature (R2), which knows where its calls nest, builds an outer call's text with the
+   inner edits applied, so recursive and nested calls succeed.  The others considered: refuse only; compose in the edit
+   list itself.  Not a go-ahead to build it.
+5. Decided (the user, 2026-11-30: "Refuse and escape (Recommended)"): Build Configurations refuses & < > " ' in a
+   configuration's name, saying why, and the project writer escapes what it writes anyway.  The others considered:
+   refuse only; escape only (a ' would still end a Condition's string).  Not a go-ahead to build it.
+6. Decided (the user, 2026-11-30: "Its solution's folder (Recommended)"): a shared run configuration's Tool and
+   Directory are relative to its solution's folder, as building.md ("its paths are relative to the solution's folder",
+   checked) and BL's GetRunConfigurationDirectory have it for the Card and Loads: the debugger resolves them through it,
+   and the Run Configurations dialog rebases them too when Stored in changes; a private one's stay the workspace
+   file's.  The other considered: the workspace file's folder, with building.md and BL changed to match.  Not a go-ahead
+   to build it.
+7. Decided (the user, 2026-11-30: "One writer for the file"): P7 is built as G2: the parts of the user file only say
+   they changed (CIDEUserFile::Changed); CIDEUserFile writes once, on a short delay, with one test of whether settings
+   are kept, and flushes at closing (LetGo); its name is worked out in CIDEUserFile, not the debugger.  So G2 is planned
+   as P7's step.  Still to settle when it is planned: in a scripted run, whether the bookmark checks that print the user
+   file (printuserfile) set HCP65_IDE_SAVE_LAYOUT or the one writer writes bookmarks and breakpoints regardless as now.
+   The others considered: a declining part's tags kept as last read; no writes at all in a scripted run.  Not a go-ahead
+   to build it.
+8. Decided (the user, 2026-11-30: "Also the extensions"): A13's one list, from CppCompilerLib's tokeniser table, holds
+   the standard's 73 reserved words, the 11 alternative tokens, and MSVC's and GCC's extension keywords (__int64,
+   __declspec, __forceinline, __attribute__ and the rest the tokeniser knows), all coloured, offered by completion and
+   refused as new names; final and override are marked contextual: coloured and offered, never refused (they are
+   legal names).  Which extensions: those the tokeniser's table has, counted when the step is planned.  The others
+   considered: the standard's and the alternative tokens without the extensions; the standard's alone.  Not a go-ahead
+   to build it.
+9. Decided (the user, 2026-11-30: "Ask TemplateLib's lexer (Recommended)"): TL gives the spans its own lexer finds
+   (a public function over its protected Lex), the File Templates page colours those and its own list goes, and Save
+   File as Template uses the same to know what to escape.  The other considered: the page matching whole words and the
+   "(" itself.  Not a go-ahead to build it.
+10. Decided (the user, 2026-11-30: "All alike, by one interface (Recommended)"): all six results windows keep their
+   settings, Problems autoscrolls from source, Hierarchy and Problems follow edits, Bookmarks is steppable, and Rerun is
+   hidden where its source can't rerun; done as G1, one CIDEResultsWindow interface and one list on the content, so W6
+   is built as G1's step.  The others considered: the same gaps patched one by one without the interface; Hierarchy
+   kept as a snapshot.  Not a go-ahead to build it.
+11. Decided (the user, 2026-11-30: "The page's project's target (Recommended)"): a page's examples are checked for
+   the page's project's target, the unit's meTarget, as the index checks every other unit (checked: PageExamples.cpp:506
+   passes CPPT_Host where WorkspaceIndex.cpp:898 passes pcUnit->meTarget).  HCP65 pages whose examples then report
+   problems are fixed in the pages.  The other considered: the host's, written down.  Not a go-ahead to build it.
+12. Decided (the user, 2026-11-30: "All of them (Recommended)"): A7's one test (FindIDEFileType, in IDEText) takes
+   headers .h .hpp .hh .hxx .inl, C++ sources .cpp .cc .cxx and C sources .c: the union of today's lists (checked:
+   GetFileType has .cpp .cc .cxx .c .h .hpp .hxx .inl, IXL's IsIndexedSourceFile .cpp .cc .cxx .c, IsIDEHeaderFile .h
+   .hpp .hh .inl).  The others considered: GetFileType's list; the common ones only.  Not a go-ahead to build it.
+13. Decided (the user, 2026-11-30: "Yes, after the argument helper (Recommended)"): first FindIDEStepArgument (A10),
+   then the debugger's script as a table of its own rows {name, prefix, when (any or stopped), polled function} for its
+   27 names, sharing the name test with the IDE's FindIDEScriptStep; a malformed window step says so.  The five names no
+   check uses (bp:, toggle, restart, printbreakpoints, break) get checks first, as S0's did, so the table is proved for
+   every row.  The others considered: only the argument helper; leave it.  Not a go-ahead to build it.
+14. Decided (the user, 2026-11-30: "Everything nothing calls (Recommended)"): X1 takes out all the functions nothing
+   calls, the one-line getters too, and mbIndexTemplates becomes the constant it is; a check or step that later wants a
+   getter adds it back; the script's list is kept in the step's Built note.  The script is run again when the step is
+   built (the code will have changed).  The others considered: the bodies only, keeping the getters; leave them.  Not
+   a go-ahead to build it.
+15. Decided (the user, 2026-11-30: "Build Enable/Disable (Recommended)"): a breakpoint can be disabled without being
+   removed, as IntelliJ's and Visual Studio's can: a command flips the one at the caret (in the gutter's and the
+   editor's menus), a disabled one is drawn hollow, and the rest (the user file, SendBreakpoints, the protocol's enabled
+   field) already works.  The command's name, menu place and gesture are to be copied from IntelliJ when the step is
+   planned (the question named them from memory, not checked).  A debugger check disables one and runs past it.  The
+   others considered: remove the flag; leave it.  Not a go-ahead to build it.
+16. Decided (the user, 2026-11-30: "Yes, they follow edits (Recommended)"): source breakpoints join the places that
+   follow edits (CIDEDocuments::AdjustPlaces' list, or G4's CIDEDocumentAnchors'), so a breakpoint stays on its
+   statement as lines are added or removed above it, and the user file saves where it is now.  What happens to one
+   whose line is deleted is to be copied from IntelliJ when the step is planned (the question said it goes with the
+   line, from memory, not checked).  The other considered: leave them at fixed line numbers.  Not a go-ahead to build
+   it.
