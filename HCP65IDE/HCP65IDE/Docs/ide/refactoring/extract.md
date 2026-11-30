@@ -11,7 +11,7 @@ written where they were.
 |---|---|
 | Name | The new function's name. |
 | Signature | The function as it will be declared, changing as the ticks change. |
-| Pass what it changes by pointer | Ticked to begin with: a variable the statements change, that is used afterwards, is passed by pointer, as the house style does (`int* piLow`), and its uses in the moved statements are rewritten (`*piLow`, `psOther->`).  Unticked, by reference (`int& iLow`).  A selected expression keeps references. |
+| Pass what it changes by pointer | Ticked to begin with: a variable the statements change, that is used afterwards, is passed by pointer, as the house style does (`int* piLow`), and its uses in the moved statements are rewritten (`*piLow`, `psOther->`), not its name in a comment or a string.  Unticked, by reference (`int& iLow`).  A selected expression keeps references. |
 | Static | Makes a member function static.  Only where it uses nothing of the object; not ticked to begin with. |
 
 ### What it is given and gives back
@@ -33,7 +33,8 @@ A selection that ends by returning becomes `return Name(...);`.  One that return
 by `break`, `continue` or `goto`, is refused: it has more than one way out.  A `throw` is no way out of that kind: the
 exception leaves the new function as it left the statements, so a selection that returns and ends with a `throw`
 (`if (a) return 1; throw E();`) is extracted, and called as `return Name(...);`.  In a handler, the handler's
-parameter is given to the new function as a local would be.
+parameter is given to the new function as a local would be.  Statements that start after another statement on
+their line are refused: that one would be written again with the call.
 
 ### Where it goes
 

@@ -468,7 +468,21 @@ void CIDEExtractMethod::FindVariables(CIDERefactorUnit* pcUnit, CCPPSyntaxFuncti
 				{
 					continue;
 				}
-				AppendIDERangeText(szText, &sRange, &sVariable.szBefore);
+				if (pcDeclaration && (pcDeclaration->macpDeclarators.NumElements() > 1) && (pcDeclaration->macpDeclarators.GetPtr(0) != pcInit) &&
+					pcUnit->GetTokensRange(pcSpecifiers->miFirstToken, pcSpecifiers->miLastToken, &sRange))
+				{
+					//Not the first of its declaration (int iX, iY;): the specifiers and its own * or &, not the
+					//declarators before it (CleanupPlan3 R13: iY's type was "int iX,").
+					AppendIDERangeText(szText, &sRange, &sVariable.szBefore);
+					if ((pcDeclarator->miFirstToken < pcName->miFirstToken) && pcUnit->GetTokensRange(pcDeclarator->miFirstToken, pcName->miFirstToken - 1, &sRange))
+					{
+						AppendIDERangeText(szText, &sRange, &sVariable.szBefore);
+					}
+				}
+				else
+				{
+					AppendIDERangeText(szText, &sRange, &sVariable.szBefore);
+				}
 				sVariable.szBefore.StripWhitespace();
 				if ((pcDeclarator->miLastToken > pcName->miLastToken) && pcUnit->GetTokensRange(pcName->miLastToken + 1, pcDeclarator->miLastToken, &sRange))
 				{
@@ -733,6 +747,11 @@ bool CIDEExtractMethod::FindExtraction(SIDEExtraction* psDest)
 		{
 			Refuse(psDest, "the selection isn't an expression, or whole statements of one block");
 		}
+		else if (SkipIDEBlanks(szText, FindIDETextOffset(szText, sRange.iLine, 0)) < FindIDETextOffset(szText, sRange.iLine, sRange.iColumn))
+		{
+			//The line's code before it would be written again with the call (CleanupPlan3 R13).
+			Refuse(psDest, "the statements start after other code on their line");
+		}
 		else
 		{
 			psDest->uiStart = FindIDETextOffset(szText, sRange.iLine, 0);
@@ -968,29 +987,46 @@ bool CIDEExtractMethod::FindObjectUse(SIDEExtraction* psDest, const char* szText
 //////////////////////////////////////////////////////////////////////////
 //
 // A word of a text made another, where it stands alone and isn't a
-// member's name (after . or -> or ::).
+// member's name (after . or -> or ::), nor in a comment or a string
+// (CleanupPlan3 R13).
 //
 //////////////////////////////////////////////////////////////////////////
 static void RenameIDEWord(CChars* pszText, const char* szOld, const char* szNew)
 {
 	CChars		szResult;
 	const char*	szText;
-	const char*	szFound;
 	size		uiOld;
 	size		uiFrom;
 	size		uiAt;
+	size		uiNext;
 	size		uiBefore;
+	size		uiLength;
 
 	uiOld = strlen(szOld);
 	szText = pszText->Text();
+	uiLength = pszText->Length();
 	szResult.Init();
 	uiFrom = 0;
-	for (szFound = strstr(szText, szOld); szFound; szFound = strstr(szFound + 1, szOld))
+	for (uiAt = 0; uiAt < uiLength; uiAt = uiNext)
 	{
-		uiAt = (size)(szFound - szText);
+		uiNext = uiAt;
+		if (SkipIDENonCode(szText, uiLength, &uiNext) != IDE_SKIPPED_NOTHING)
+		{
+			continue;
+		}
+		if (!IsIDENameChar(szText[uiAt]))
+		{
+			uiNext = uiAt + 1;
+			continue;
+		}
+		uiNext = FindIDENameEnd(szText, uiAt);
+		if ((uiNext - uiAt != uiOld) || (strncmp(&szText[uiAt], szOld, uiOld) != 0))
+		{
+			continue;
+		}
 		uiBefore = SkipIDEBlanksBack(szText, uiAt);
-		if (((uiAt > 0) && IsIDENameChar(szText[uiAt - 1])) || IsIDENameChar(szText[uiAt + uiOld]) || ((uiBefore > 0) && (szText[uiBefore - 1] == '.')) ||
-			((uiBefore > 1) && (szText[uiBefore - 1] == '>') && (szText[uiBefore - 2] == '-')) || ((uiBefore > 1) && (szText[uiBefore - 1] == ':') && (szText[uiBefore - 2] == ':')))
+		if (((uiBefore > 0) && (szText[uiBefore - 1] == '.')) || ((uiBefore > 1) && (szText[uiBefore - 1] == '>') && (szText[uiBefore - 2] == '-')) ||
+			((uiBefore > 1) && (szText[uiBefore - 1] == ':') && (szText[uiBefore - 2] == ':')))
 		{
 			continue;
 		}

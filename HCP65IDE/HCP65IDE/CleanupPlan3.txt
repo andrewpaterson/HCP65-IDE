@@ -406,6 +406,12 @@ R13. Extract Method.  [c unless said]
        line, that code is repeated (FindExtraction 738-740); "pass by pointer" renames by word inside strings and
        comments (RenameIDEWord 974-1004); duplicates that overlap each other are both replaced (R1) [l]; the name is
        checked against this file's tokens only, so a base's virtual can be overridden silently [l].
+    Built 2026-11-30.  1: a declarator after the first of its declaration takes the specifiers and its own * or &.
+    2: statements that start after another statement on their line are refused ("the statements start after other
+    code on their line"); RenameIDEWord walks the text with SkipIDENonCode, so a name in a comment or a string isn't
+    renamed.  Overlapping duplicates are R1's refusal now.  The [l] items (range-for, catch and condition variables as
+    parameters; a base's virtual's name) aren't built.  Checks extract-method-declarators, -after-code and
+    -pointers-text, each failing on the old code.  extract.md says so.
 
 R14. Inserts "at the start of the line" break one-line bodies and classes.  [c]
     Many refactorings put an insert at the start of the line holding the statement, the } or the {; where other code

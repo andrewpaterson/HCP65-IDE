@@ -823,6 +823,19 @@ def MakeIntroduceTypedefCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'IntroduceTypedef.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeExtractMethodMoreCopy():
+	#A copy of Input/ExtractMethod where Mix.cpp has Pair, whose int iX, iY; are set by the statements at Mix.cpp:173-174;
+	#Guard, whose iA = iA + 1; iA = iA * 3; has a statement after another on its line (:185); and Count, whose iCount is
+	#named in a comment and a string in the statements at :198-199 (CleanupPlan3 R13).
+	asCopy = MakeExtractMethodCopy()
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Mix.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'int Pair(int iA)\n{\n\tint\tiX, iY;\n\n\tiX = iA;\n\tiY = iA * 2;\n\treturn iX + iY;\n}\n' +
+			szBanner + 'int Guard(int iA)\n{\n\tiA = iA + 1; iA = iA * 3;\n\treturn iA;\n}\n' +
+			szBanner + 'int Count(int iCount)\n{\n\tconst char*\tszName;\n\n\tiCount = iCount + 1;\t//iCount steps\n\tszName = "iCount";\n\treturn iCount + szName[0];\n}\n')
+	return asCopy
+
+
 def MakeExtractMethodCopy():
 	#A copy of Input/ExtractMethod (CMix, whose functions have statements that read, change and return variables in
 	#every way; CPile, a class template; Larger, a function template), to extract methods in.
@@ -3412,6 +3425,27 @@ CHECKS = [
 		 r'^70\|\t\*piHigh = iA \+ 1;$', r'^99\|\tSwapped\(psPoint, &sOther\);$', r'^100\|\tpsPoint->iX = sOther\.iY;$', r'^109\|void CMix::Swapped\(SPoint\* psPoint, SPoint\* psOther\)$',
 		 r'^111\|\tpsOther->iX = psPoint->iX \+ miBase;$', r'^112\|\tpsOther->iY = psPoint->iY;$'],
 		[]),
+	('extract-method-declarators', dict(MakeExtractMethodMoreCopy(), **{
+		#Extract Method of statements that set iX and iY, declared together (int iX, iY;): each is given as an int
+		#(CleanupPlan3 R13: iY's type was int iX,).
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:173:1-174:15,edit:extract:Set,printdisklines:Mix.cpp'}),
+		[r'^Status: Extracted void Set\(int iA, int& iX, int& iY\)\.$'],
+		[r'iX,&']),
+	('extract-method-after-code', dict(MakeExtractMethodMoreCopy(), **{
+		#Extract Method of a statement after another on its line: refused, as that one would be written again with the
+		#call (CleanupPlan3 R13).
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:185:15-185:27,edit:extract:Tripled,printdisklines:Mix.cpp'}),
+		[r'the statements start after other code on their line', r'^185\|\tiA = iA \+ 1; iA = iA \* 3;$'],
+		[r'^Status: Extracted', r'Tripled']),
+	('extract-method-pointers-text', dict(MakeExtractMethodMoreCopy(), **{
+		#Extract Method by pointer: a name in a comment or a string isn't a use, and is left (CleanupPlan3 R13: it was
+		#renamed there too).
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:198:1-199:20,edit:extractpointers:Stepped,printdisklines:Mix.cpp'}),
+		[r'^Status: Extracted ', r'//iCount steps$', r'= "iCount";$'],
+		[r'//\*?piCount', r'"\*?piCount"']),
 	('extract-method-static', dict(MakeExtractMethodCopy(), **{
 		#Static, where the selection uses nothing of its object: declared static in the class, and not const.  Where
 		#it uses a field it can't be, and is as it would be without.
