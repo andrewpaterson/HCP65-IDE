@@ -40,9 +40,13 @@ it reporting 0 by 0 there.
 
 ## A scripted run
 
-Any variable in the IDE's list of script variables (`gaszIDEScriptVariables` in [`HCP65IDE/IDEApp.cpp`]) makes a
-run scripted.  `HCP65_IDE_EMULATOR`, the `VERIFY` variables and the reference screen's own options aren't in it:
-they change how a run is checked, not what drives it.  A scripted run:
+A variable the IDE's table of script variables (`gasIDEScriptVariables` in [`HCP65IDE/IDEScript.cpp`], asked by
+[`IsIDEScriptedRun`]) marks as scripting a run makes it scripted.  Its other 18 don't: `HCP65_IDE_EMULATOR`, the
+`VERIFY` variables and the reference screen's own options change how a run is checked, and the settings and keymap
+files, the system program, saving the layout and four that only change a script step (Clean Up's, two settings
+pages' edits, Find in Files' directory) don't drive a run alone.  The variables the features read (a dialog's
+edits, Clean Up's, the recent file's, the system program) are read once by the script, [`SIDEScriptVariables`]
+([`CIDEScript::GetVariables`]).  A scripted run:
 
 - has the platform's keyboard and mouse but takes no input from them: what is typed while its window has the focus
   would go into the files it edits, and a check saves them;

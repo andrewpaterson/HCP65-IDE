@@ -308,9 +308,9 @@ void CIDEConfigurations::ShowEditDialog(void)
 	}
 	pcWorkspace = mpcContent->GetWorkspace();
 	mpDialog = OMalloc<CIDERunConfigurationsDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), pcWorkspace, mszRunConfiguration.Text());
-	if (getenv("HCP65_IDE_RUN_EDITS") != NULL)
+	if (mpcContent->GetScript()->GetVariables()->szRunEdits != NULL)
 	{
-		mpDialog->ApplyEdits(getenv("HCP65_IDE_RUN_EDITS"));
+		mpDialog->ApplyEdits(mpcContent->GetScript()->GetVariables()->szRunEdits);
 	}
 	if (mpDialog->Show())
 	{

@@ -32,82 +32,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEApp.h"
 
 
-//The environment variables that script the IDE for checking it (see CIDEApp::Setup).  HCP65_IDE_EMULATOR isn't one: it
-//only says which emulator to run.
-static const char*	gaszIDEScriptVariables[] =
-{
-	"HCP65_IDE_ADD",
-	"HCP65_IDE_KEYMAP_EDITS",
-	"HCP65_IDE_ATTACH",
-	"HCP65_IDE_BUILD",
-	"HCP65_IDE_BUILD_EDITS",
-	"HCP65_IDE_SIGNATURE_EDITS",
-	"HCP65_IDE_CARET",
-	"HCP65_IDE_CHANGE",
-	"HCP65_IDE_CLAUDE",
-	"HCP65_IDE_CLAUDE_EDITS",
-	"HCP65_IDE_CLAUDE_EXECUTABLE",
-	"HCP65_IDE_CLOSE",
-	"HCP65_IDE_CLOSE_SOLUTION",
-	"HCP65_IDE_COMPARE",
-	"HCP65_IDE_CONFIGURATION",
-	"HCP65_IDE_DEBUG",
-	"HCP65_IDE_DEFINITION",
-	"HCP65_IDE_DIALOG_ANSWER",
-	"HCP65_IDE_DIALOG_KEYS",
-	"HCP65_IDE_DIALOG_SNAPSHOT",
-	"HCP65_IDE_DOCK",
-	"HCP65_IDE_EDIT",
-	"HCP65_IDE_EDITOR_EDITS",
-	"HCP65_IDE_EXPAND",
-	"HCP65_IDE_GOTO",
-	"HCP65_IDE_STARTUP_PROJECT",
-	"HCP65_IDE_FIND",
-	"HCP65_IDE_FIND_MASK",
-	"HCP65_IDE_FIND_REPLACE",
-	"HCP65_IDE_LISTING",
-	"HCP65_IDE_OPEN",
-	"HCP65_IDE_RECENT",
-	"HCP65_IDE_RECENT_OPEN",
-	"HCP65_IDE_REFERENCES",
-	"HCP65_IDE_EDITS_DELAY",
-	"HCP65_IDE_REMOVE",
-	"HCP65_IDE_REOPEN",
-	"HCP65_IDE_RUN_EDITS",
-	"HCP65_IDE_SAVE",
-	"HCP65_IDE_SCROLL",
-	"HCP65_IDE_SNAPSHOT",
-	"HCP65_IDE_SNAPSHOT_TICKS",
-	"HCP65_IDE_STARTUP",
-	"HCP65_IDE_SYSTEM_ROOT",
-	"HCP65_IDE_TYPE",
-	"HCP65_IDE_TYPE_AFTER",
-	"HCP65_IDE_WAIT_INDEX",
-	NULL
-};
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the IDE is being scripted for checking.  A scripted run doesn't
-// save the window layout (or the open solution) for the next time,
-// unless HCP65_IDE_SAVE_LAYOUT says to: a check that saves it is checking
-// that.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDEScripted(void)
-{
-	size	i;
-
-	for (i = 0; gaszIDEScriptVariables[i] != NULL; i++)
-	{
-		if (getenv(gaszIDEScriptVariables[i]) != NULL)
-		{
-			return true;
-		}
-	}
-	return false;
-}
 
 
 //The emulators a configuration is debugged in when its run configuration doesn't name one, in the HCP65 repository
@@ -179,7 +103,7 @@ void GetIDERecentFile(CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 static void GetIDEUsersOwnFile(CChars* pszDest, const char* szFile, const char* szVariable)
 {
-	if ((getenv(szVariable) == NULL) && IsIDEScripted())
+	if ((getenv(szVariable) == NULL) && IsIDEScriptedRun())
 	{
 		pszDest->Init();
 		return;
@@ -285,7 +209,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 	//A scripted run's commands are for it whatever window the platform's focus is in: another program's window coming
 	//to the front (a second run of the checks, the person at the machine) mustn't make it ignore them, as an inactive
 	//window does.
-	if (IsIDEScripted())
+	if (IsIDEScriptedRun())
 	{
 		mpWindow->SetKeepsActive(true);
 		//Nor does it use the system's clipboard: its copies would replace what the person has on theirs, and what they
@@ -294,7 +218,9 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 	}
 
 	mpContent = OMalloc<CIDEContent>();
-	mpContent->SetKeepSettings(!IsIDEScripted() || (getenv("HCP65_IDE_SAVE_LAYOUT") != NULL));
+	//A scripted run doesn't save the window layout (or the open solution) for the next time, unless HCP65_IDE_SAVE_LAYOUT
+	//says to: a check that saves it is checking that.
+	mpContent->SetKeepSettings(!IsIDEScriptedRun() || (getenv("HCP65_IDE_SAVE_LAYOUT") != NULL));
 	pTick->SetContent(mpContent);
 	mbValid = mpContent->Setup(mpWindow, "Resources/InterVariable.ttf", "Resources/JetBrainsMonoNL-Regular.ttf");
 	if (mbValid)
@@ -319,7 +245,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		mbValid = mpInput->Read((char*)szInputDirectory);
 		//A scripted run has the platform's keyboard and mouse but takes no input from them: what is typed while its window
 		//has the focus would go into the files it edits, and a check saves them.
-		if (IsIDEScripted())
+		if (IsIDEScriptedRun())
 		{
 			pcNativeInput->AddDevicesTo(mpInput->GetDevices());
 		}
@@ -332,7 +258,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		mbInputs = true;
 		mcComponentInput.AddKeyboards();
 		mcComponentInput.AddMice();
-		if (IsIDEScripted())
+		if (IsIDEScriptedRun())
 		{
 			AddScriptKeyboard();
 		}

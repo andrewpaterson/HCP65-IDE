@@ -45,6 +45,105 @@ static bool			gbIDEScriptClassFiles = false;  //rename: renames a type's files t
 static const char*	gaszIDEScriptCommands[] = { "goto:", "find:", "printfind", "printfindparts", "printfindpreview", "printfindtoolbar", "findtool:", "resultsmenu:", "resultsmenuclick:", "resultsselect:", "claudemenu", "diffmenu", "printdifftext", "replace:", "findoptions:", "findselect:", "printstartup", "printworkspace", "printuserfile", "rename", "safedelete", "introducevariable", "introducefield", "introduceconstant", "introduceparameter", "changesignature", "pullmembersup", "pushmembersdown", "moveclass", "copyclass", "inlinevariable", "introducetypedef", "extractmethod", "extractsuperclass", "extractinterface", "extractclass", "encapsulatefield", "convertmacro", "extracttemplateparameter", "closetab", "closeall", "exit", "gotosource", "switchfile", "printtabs", "tabmenu", "contextmenu", "edit:", "printmenus", "clickmenu:", "command:", "printkeys", "printbuttons", "printdiffs", "printgit", "printconfig", "printrun", "printsystem", "printkeymap", "printkeyrepeat", "printfontsize", "printsettings", "printproblems", "printindexing", "printbuild", "printstatus", "printrunconfigurations", "printexplorer", "printprojectfiles", "printdiskfile:", "printdisklines:", "printedits", "printspans", "configuration:", "waitindex" };
 
 
+//Every environment variable the IDE reads for checking it, and whether it scripts a run (IsIDEScriptedRun): a run
+//scripted takes no native input, keeps its window active and its clipboard to itself, and doesn't save its layout.
+//The last 18 don't: they name a file or a program, change what a script step does, or check drawing, and none drives
+//a run alone (CleanupPlan2.txt question 6).
+struct SIDEScriptVariable
+{
+	const char*	szName;
+	bool		bScripts;
+};
+static const SIDEScriptVariable	gasIDEScriptVariables[] =
+{
+	{ "HCP65_IDE_ADD", true },
+	{ "HCP65_IDE_KEYMAP_EDITS", true },
+	{ "HCP65_IDE_ATTACH", true },
+	{ "HCP65_IDE_BUILD", true },
+	{ "HCP65_IDE_BUILD_EDITS", true },
+	{ "HCP65_IDE_SIGNATURE_EDITS", true },
+	{ "HCP65_IDE_CARET", true },
+	{ "HCP65_IDE_CHANGE", true },
+	{ "HCP65_IDE_CLAUDE", true },
+	{ "HCP65_IDE_CLAUDE_EDITS", true },
+	{ "HCP65_IDE_CLAUDE_EXECUTABLE", true },
+	{ "HCP65_IDE_CLOSE", true },
+	{ "HCP65_IDE_CLOSE_SOLUTION", true },
+	{ "HCP65_IDE_COMPARE", true },
+	{ "HCP65_IDE_CONFIGURATION", true },
+	{ "HCP65_IDE_DEBUG", true },
+	{ "HCP65_IDE_DEFINITION", true },
+	{ "HCP65_IDE_DIALOG_ANSWER", true },
+	{ "HCP65_IDE_DIALOG_KEYS", true },
+	{ "HCP65_IDE_DIALOG_SNAPSHOT", true },
+	{ "HCP65_IDE_DOCK", true },
+	{ "HCP65_IDE_EDIT", true },
+	{ "HCP65_IDE_EDITOR_EDITS", true },
+	{ "HCP65_IDE_EXPAND", true },
+	{ "HCP65_IDE_GOTO", true },
+	{ "HCP65_IDE_STARTUP_PROJECT", true },
+	{ "HCP65_IDE_FIND", true },
+	{ "HCP65_IDE_FIND_MASK", true },
+	{ "HCP65_IDE_FIND_REPLACE", true },
+	{ "HCP65_IDE_LISTING", true },
+	{ "HCP65_IDE_OPEN", true },
+	{ "HCP65_IDE_RECENT", true },
+	{ "HCP65_IDE_RECENT_OPEN", true },
+	{ "HCP65_IDE_REFERENCES", true },
+	{ "HCP65_IDE_EDITS_DELAY", true },
+	{ "HCP65_IDE_REMOVE", true },
+	{ "HCP65_IDE_REOPEN", true },
+	{ "HCP65_IDE_RUN_EDITS", true },
+	{ "HCP65_IDE_SAVE", true },
+	{ "HCP65_IDE_SCROLL", true },
+	{ "HCP65_IDE_SNAPSHOT", true },
+	{ "HCP65_IDE_SNAPSHOT_TICKS", true },
+	{ "HCP65_IDE_STARTUP", true },
+	{ "HCP65_IDE_SYSTEM_ROOT", true },
+	{ "HCP65_IDE_TYPE", true },
+	{ "HCP65_IDE_TYPE_AFTER", true },
+	{ "HCP65_IDE_WAIT_INDEX", true },
+	{ "HCP65_IDE_EMULATOR", false },			//which emulator runs a W65C816 program
+	{ "HCP65_IDE_65C64_EMULATOR", false },		//and a 65C64 one
+	{ "HCP65_IDE_SETTINGS", false },			//a settings file in the user's place
+	{ "HCP65_IDE_KEYMAP", false },				//a keymap file in the user's place
+	{ "HCP65_IDE_SAVE_LAYOUT", false },			//a scripted run saves its layout after all
+	{ "HCP65_IDE_SYSTEM_OPEN", false },			//the program Open with System Program runs
+	{ "HCP65_IDE_CLEANUP", false },				//Clean Up's boxes printed, and all ticked: a script step's
+	{ "HCP65_IDE_DUPLICATES_EDITS", false },	//the Duplicates page's edits: a script step's
+	{ "HCP65_IDE_TEMPLATE_EDITS", false },		//the File Templates page's edits: a script step's
+	{ "HCP65_IDE_FIND_DIRECTORY", false },		//Find in Files' directory: a script step's
+	{ "HCP65_IDE_VERIFY_REDRAW", false },		//partial paints checked against whole ones
+	{ "HCP65_IDE_VERIFY_LAYOUT", false },		//layouts checked every paint
+	{ "HCP65_IDE_VERIFY_PRESENT", false },		//the reference screen's presents checked (HCP65IDERef.cpp)
+	{ "HCP65_IDE_PRESENT_HASH", false },		//the reference screen's presents hashed
+	{ "HCP65_IDE_PRESENT_HASH_AREA", false },	//within an area
+	{ "HCP65_IDE_CONTINUOUS", false },			//the reference screen drawing without stopping
+	{ "HCP65_IDE_FRAMES", false },				//for so many frames
+	{ "HCP65_IDE_FRAME_INTERVAL", false },		//so far apart
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the IDE is being scripted for checking: one of the variables
+// that script a run is set.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDEScriptedRun(void)
+{
+	size	i;
+
+	for (i = 0; i < sizeof(gasIDEScriptVariables) / sizeof(SIDEScriptVariable); i++)
+	{
+		if (gasIDEScriptVariables[i].bScripts && (getenv(gasIDEScriptVariables[i].szName) != NULL))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -68,6 +167,7 @@ void CIDEScript::Init(CIDEContent* pcContent)
 	muiKeyed = 0;
 	msDialogDrawn.Clear();
 	PostInit();
+	ReadVariables();
 }
 
 
@@ -92,6 +192,7 @@ void CIDEScript::Class(void)
 	U_Size(muiAnswered);
 	U_Size(muiKeyed);
 	U_Unknown(SMemberCall, msDialogDrawn);
+	U_Unknown(SIDEScriptVariables, msVariables);
 }
 
 
@@ -103,6 +204,31 @@ void CIDEScript::Free(void)
 {
 	StopWatchingDialog();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The environment's variables the features ask the script for, read
+// once: they don't change during a run.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ReadVariables(void)
+{
+	msVariables.szKeymapEdits = getenv("HCP65_IDE_KEYMAP_EDITS");
+	msVariables.szTemplateEdits = getenv("HCP65_IDE_TEMPLATE_EDITS");
+	msVariables.szDuplicatesEdits = getenv("HCP65_IDE_DUPLICATES_EDITS");
+	msVariables.szClaudeEdits = getenv("HCP65_IDE_CLAUDE_EDITS");
+	msVariables.szEditorEdits = getenv("HCP65_IDE_EDITOR_EDITS");
+	msVariables.szBuildEdits = getenv("HCP65_IDE_BUILD_EDITS");
+	msVariables.szSignatureEdits = getenv("HCP65_IDE_SIGNATURE_EDITS");
+	msVariables.szRunEdits = getenv("HCP65_IDE_RUN_EDITS");
+	msVariables.szCleanup = getenv("HCP65_IDE_CLEANUP");
+	msVariables.szRecent = getenv("HCP65_IDE_RECENT");
+	msVariables.szSystemOpen = getenv("HCP65_IDE_SYSTEM_OPEN");
+}
+
+
+SIDEScriptVariables* CIDEScript::GetVariables(void) { return &msVariables; }
 
 
 //////////////////////////////////////////////////////////////////////////

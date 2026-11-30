@@ -512,25 +512,25 @@ void CIDESettings::ShowDialog(void)
 	mpDialog->AddPage(mpClaudePage);
 	mpEditorPage = OMalloc<CIDEEditorPage>(mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpEditorPage);
-	if (getenv("HCP65_IDE_KEYMAP_EDITS") != NULL)
+	if (mpcContent->GetScript()->GetVariables()->szKeymapEdits != NULL)
 	{
-		mpKeymapPage->ApplyEdits(getenv("HCP65_IDE_KEYMAP_EDITS"));
+		mpKeymapPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szKeymapEdits);
 	}
-	if (getenv("HCP65_IDE_TEMPLATE_EDITS") != NULL)
+	if (mpcContent->GetScript()->GetVariables()->szTemplateEdits != NULL)
 	{
-		mpTemplatesPage->ApplyEdits(getenv("HCP65_IDE_TEMPLATE_EDITS"));
+		mpTemplatesPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szTemplateEdits);
 	}
-	if (getenv("HCP65_IDE_DUPLICATES_EDITS") != NULL)
+	if (mpcContent->GetScript()->GetVariables()->szDuplicatesEdits != NULL)
 	{
-		mpDuplicatesPage->ApplyEdits(getenv("HCP65_IDE_DUPLICATES_EDITS"));
+		mpDuplicatesPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szDuplicatesEdits);
 	}
-	if (getenv("HCP65_IDE_CLAUDE_EDITS") != NULL)
+	if (mpcContent->GetScript()->GetVariables()->szClaudeEdits != NULL)
 	{
-		mpClaudePage->ApplyEdits(getenv("HCP65_IDE_CLAUDE_EDITS"));
+		mpClaudePage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szClaudeEdits);
 	}
-	if (getenv("HCP65_IDE_EDITOR_EDITS") != NULL)
+	if (mpcContent->GetScript()->GetVariables()->szEditorEdits != NULL)
 	{
-		mpEditorPage->ApplyEdits(getenv("HCP65_IDE_EDITOR_EDITS"));
+		mpEditorPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szEditorEdits);
 	}
 	bOK = mpDialog->Show();
 	szProblem.Init(mpTemplatesPage->GetKeepProblem());

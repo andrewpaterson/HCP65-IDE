@@ -37,6 +37,26 @@ class CIDEChooser;
 class CProgramDeviceDetail;
 class CComponentInput;
 
+//What a scripted run's environment tells the IDE's features, read once by the script (CIDEScript::ReadVariables), each
+//NULL if it isn't set: the edits each dialog or settings page makes as it is shown (ApplyEdits), Clean Up's boxes
+//printed and with "all" ticked, a file of the run's own for the recent solutions, and the program Open with System
+//Program runs.
+struct SIDEScriptVariables
+{
+	const char*	szKeymapEdits;		//HCP65_IDE_KEYMAP_EDITS
+	const char*	szTemplateEdits;	//HCP65_IDE_TEMPLATE_EDITS
+	const char*	szDuplicatesEdits;	//HCP65_IDE_DUPLICATES_EDITS
+	const char*	szClaudeEdits;		//HCP65_IDE_CLAUDE_EDITS
+	const char*	szEditorEdits;		//HCP65_IDE_EDITOR_EDITS
+	const char*	szBuildEdits;		//HCP65_IDE_BUILD_EDITS
+	const char*	szSignatureEdits;	//HCP65_IDE_SIGNATURE_EDITS
+	const char*	szRunEdits;			//HCP65_IDE_RUN_EDITS
+	const char*	szCleanup;			//HCP65_IDE_CLEANUP
+	const char*	szRecent;			//HCP65_IDE_RECENT
+	const char*	szSystemOpen;		//HCP65_IDE_SYSTEM_OPEN
+};
+
+
 //How the IDE is driven to check it, from the command line's environment and the debug script, all in one place:
 //
 //  HCP65_IDE_EDIT        a comma separated list of edits (RunEditStep): open:<file>, type:<text>, undo, redo, undoall,
@@ -74,12 +94,14 @@ protected:
 	SMemberCall	msDialogDrawn;  //SetDialogDrawnCall\'s, not set if there is none.
 	size			muiSpans;  //The active editor's spans when printspans last looked.
 	CIDEChooser*			mpcChooser;  //Not held: the chooser of places that is open (CIDEChooser::OpenAt), NULL for none.
+	SIDEScriptVariables		msVariables;
 
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
 
+	SIDEScriptVariables*	GetVariables(void);
 	void		RunStartup(CArrayChars* paszSolutions);
 	bool		IsCommand(const char* szCommand);
 	void		RunCommand(const char* szCommand);
@@ -130,6 +152,9 @@ public:
 	template<class M, class O>
 	void	SetDialogDrawnCall(O* pcObject, void(M::*fFunction)(void));
 	size	NumAnsweredDialogs(void) const;
+
+protected:
+	void	ReadVariables(void);
 };
 
 
@@ -146,6 +171,9 @@ void CIDEScript::SetDialogDrawnCall(O* pcObject, void(M::*fFunction)(void))
 	msDialogDrawn.Init(pcObject, fFunction);
 }
 
+
+
+bool IsIDEScriptedRun(void);
 
 #endif // __IDE_SCRIPT_H__
 

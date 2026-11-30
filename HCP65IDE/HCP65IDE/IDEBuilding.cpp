@@ -568,9 +568,9 @@ void CIDEBuilding::ShowEditDialog(void)
 		return;
 	}
 	mpDialog = OMalloc<CIDEBuildConfigurationsDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), &pcSolution->mcSolution, pcSolution->GetStartupProjectName(), mpcContent->GetBuildConfigurations()->GetConfigurationName());
-	if (getenv("HCP65_IDE_BUILD_EDITS") != NULL)
+	if (mpcContent->GetScript()->GetVariables()->szBuildEdits != NULL)
 	{
-		mpDialog->ApplyEdits(getenv("HCP65_IDE_BUILD_EDITS"));
+		mpDialog->ApplyEdits(mpcContent->GetScript()->GetVariables()->szBuildEdits);
 	}
 	bOK = mpDialog->Show();
 	bCleanUp = StringCompare(mpDialog->GetDialog()->GetClicked(), IDE_BUILD_DIALOG_CLEAN_UP) == 0;
@@ -887,8 +887,8 @@ void CIDEBuilding::ShowCleanUpDialog(void)
 		szLabel.Set("");
 		cFileUtil.GetFileName(&szLabel, aszFiles.GetText(i));
 		szLabel.Append(": ")->Append(aszNames.GetText(i));
-		maCleanUpBoxes.Add(mpCleanUp->AddCheckBox(szLabel.Text(), (getenv("HCP65_IDE_CLEANUP") != NULL) && (strcmp(getenv("HCP65_IDE_CLEANUP"), "all") == 0)));
-		if (getenv("HCP65_IDE_CLEANUP") != NULL)
+		maCleanUpBoxes.Add(mpCleanUp->AddCheckBox(szLabel.Text(), (mpcContent->GetScript()->GetVariables()->szCleanup != NULL) && (strcmp(mpcContent->GetScript()->GetVariables()->szCleanup, "all") == 0)));
+		if (mpcContent->GetScript()->GetVariables()->szCleanup != NULL)
 		{
 			printf("Clean up: %s\n", szLabel.Text());
 			fflush(stdout);

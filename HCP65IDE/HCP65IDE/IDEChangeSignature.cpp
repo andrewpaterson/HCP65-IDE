@@ -551,9 +551,9 @@ bool CIDEChangeSignature::ShowChangeSignature(void)
 
 	bResult = false;
 	mpSignatureDialog = OMalloc<CIDEChangeSignatureDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), this, &sSignature);
-	if (getenv("HCP65_IDE_SIGNATURE_EDITS") != NULL)
+	if (mpcContent->GetScript()->GetVariables()->szSignatureEdits != NULL)
 	{
-		mpSignatureDialog->ApplyEdits(getenv("HCP65_IDE_SIGNATURE_EDITS"));
+		mpSignatureDialog->ApplyEdits(mpcContent->GetScript()->GetVariables()->szSignatureEdits);
 	}
 	if (mpSignatureDialog->Show())
 	{

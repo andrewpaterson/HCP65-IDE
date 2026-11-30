@@ -51,7 +51,9 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
 - `cmake -S HCP65IDE -B ../build/HCP65IDERelease -DCMAKE_BUILD_TYPE=Release`, then `cmake --build`.  Targets:
   `HCP65IDE` (a window), `HCP65IDERef` (draws into memory; the checks use it), `hcp65build` and `hcp65index`.
 - Run it from `HCP65IDE/HCP65IDE`: with no argument it reopens the last solution; a `.sln` or `.vcxproj`
-  argument opens that.  Any `HCP65_IDE_*` environment variable makes a run scripted (no native input).
+  argument opens that.  The `HCP65_IDE_*` environment variables `gasIDEScriptVariables` (`IDEScript.cpp`) marks as
+  scripting a run make it scripted (no native input); the others it lists name a file or a program, change what a
+  script step does, or check drawing, and don't.
 - Checks: `cd HCP65IDE/Checks && python3 IDEChecks.py [check names]`.  They run `HCP65IDERef` and restore
   the user's recent-files and layout files.  Delete `Checks/__pycache__` if a run leaves it.
 - The debugger checks run `../build/HCP65EmulatorRelease/HCP65EmulatorRef` and `../build/X65C64Emulator` on

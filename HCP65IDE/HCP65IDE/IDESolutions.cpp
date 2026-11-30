@@ -921,7 +921,7 @@ void CIDESolutions::ReadFileTemplates(const char* szFileName)
 void CIDESolutions::WriteRecent(void)
 {
 	//A scripted run writes the recent solutions only to a file of its own (HCP65_IDE_RECENT).
-	if (!mszRecentFile.Empty() && (mpcContent->IsKeepingSettings() || (getenv("HCP65_IDE_RECENT") != NULL)) && !mcRecent.Write(mszRecentFile.Text()))
+	if (!mszRecentFile.Empty() && (mpcContent->IsKeepingSettings() || (mpcContent->GetScript()->GetVariables()->szRecent != NULL)) && !mcRecent.Write(mszRecentFile.Text()))
 	{
 		gcLogger.Error2(__METHOD__, " Could not write [", mszRecentFile.Text(), "].", NULL);
 	}
@@ -1405,7 +1405,7 @@ bool CIDESolutions::OpenWithSystemProgram(void)
 		mpcContent->ShowStatus("Select a file in Solution Explorer to open it with the system's program.");
 		return false;
 	}
-	szProgram = getenv("HCP65_IDE_SYSTEM_OPEN");
+	szProgram = mpcContent->GetScript()->GetVariables()->szSystemOpen;
 #ifdef _WIN32
 	bStarted = (INT_PTR)ShellExecuteA(NULL, "open", szProgram ? szProgram : szFile.Text(), szProgram ? szFile.Text() : NULL, NULL, SW_SHOWNORMAL) > 32;
 #else
