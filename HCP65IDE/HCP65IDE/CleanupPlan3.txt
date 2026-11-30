@@ -387,6 +387,17 @@ R12. Pull Members Up, Push Members Down and the definitions.  [c unless said]
        Definition into Class drops = 0 from a pure virtual that has a definition (the class silently stops being
        abstract, 2055-2104); a definition put in a header beside an inline sibling gets no inline [l]; a hidden friend
        moved out is qualified CFoo::operator== [l].
+    Built 2026-11-30.  1: a pushed-down function's own overriders under the class lose override where nothing between
+    them and the class has the function after the move (its own, or a pushed copy) and the class overrode none above
+    (UnmarkOrphanedOverriders; MarkOverride takes bMark).  2: Pull Up declares ahead what a pulled member names below
+    the base (AddForwardDeclarations, as Add Member).  3: Generate Definition writes a namespace's function, and its
+    return type if the namespace's (IsNamespaceType), with the namespace's name where the definition goes outside its
+    blocks (IsInNamespaceAt), Move Definition out too; Generate Declaration goes after the header's last function only
+    if that is of the same namespace, else in a block of its own.  4: Generate Declaration refuses a static function,
+    Move Definition into Class a pure virtual (IsWrittenBeforeName).  A hidden friend moved out is refused too, but
+    the caret finds no symbol for one (the index has none), so it has no check; "inline beside an inline sibling" [l]
+    isn't built.  Checks move-members-push-down-override, move-members-pull-up-declares-ahead, definitions-namespace
+    and definitions-refused-static-pure, each failing on the old code.  members.md and definitions.md say so.
 
 R13. Extract Method.  [c unless said]
     1. The type is taken as the specifiers up to the name, so in int iX, iY; iY's type is "int iX," (FindVariables

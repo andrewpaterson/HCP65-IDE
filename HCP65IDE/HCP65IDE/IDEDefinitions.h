@@ -106,7 +106,10 @@ protected:
 	bool				ReadFunction(SIDEFunction* psDest, const char* szOperation);
 	void				Refuse(const char* szOperation, SIDEFunction* psFunction, const char* szWhyNot);
 	bool				FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdits* pcEdits, int iFiles, CChars* pszFileName, size* puiAt, int* piWhere, CChars* pszBanner, const char** pszWhyNot);
-	void				AppendDefinition(SIDEFunction* psFunction, const char* szDeclarationText, const char* szBanner, const char* szPrefix, const char* szInitialisers, const char* szBody, CChars* pszDest);
+	bool				IsWrittenBeforeName(SIDESignatureSite* psSite, const char* szText, const char* szWord);
+	bool				IsInNamespaceAt(const char* szFileName, const char* szText, size uiAt);
+	bool				IsNamespaceType(const char* szNamespace, const char* szType);
+	void				AppendDefinition(SIDEFunction* psFunction, const char* szDeclarationText, const char* szBanner, const char* szPrefix, const char* szInitialisers, const char* szBody, CChars* pszDest, bool bInNamespace = false);
 	bool				PutDefinition(SIDEFunction* psFunction, CIDEFileEdits* pcEdits, int iFiles, const char* szPrefix, const char* szInitialisers, const char* szBody, CChars* pszFileName, size* puiAt, const char** pszWhyNot);
 	bool				FindUndefinedNamesake(CIDERefactorUnit* pcUnit, CArrayIDELocations* pasDeclared, CArrayIDELocations* pasDefined, SCPPSyntaxRange* psClass, const char* szOwnName, SIDESignatureSite* psDest);
 	bool				FindUndeclaredDefinition(SIDEFunction* psFunction, CIDEFileEdits* pcEdits, SIDESignatureSite* psDest);

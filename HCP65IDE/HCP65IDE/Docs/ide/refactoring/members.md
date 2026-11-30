@@ -22,13 +22,16 @@ The members move to the base class:
 - a function defined outside the class has its definition renamed for the base class and moved to the file the base
   class's functions are defined in;
 - a field goes after the base class's last field;
+- a class a member names that the base class's file declares only below the base class (one that derives from it)
+  is declared ahead of it (`class CRack;`);
 - **Make abstract**: the base class gets the function pure virtual, and the class keeps it, marked `override`.
 
 ## Push Members Down
 
 The members move to the classes that derive from it (all of them, or those ticked): each gets the declaration, and a
 copy of a definition outside the class under its own name, unless it has that function already (it overrides it).
-**Keep abstract**: the class keeps the function, pure virtual.
+A class's own that overrides nothing once it is gone (no class between it and the class has the function, and the
+class didn't override one above) loses its `override`.  **Keep abstract**: the class keeps the function, pure virtual.
 
 ## Templates
 

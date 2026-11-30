@@ -717,6 +717,27 @@ def WriteSchemeTemplates(szFolder, asTemplates):
 	open(os.path.join(szTemplates, 'Templates.xml'), 'w', newline='').write(szIndex + '</FileTemplates>\n')
 
 
+def MakeDefinitionsMoreCopy():
+	#A copy of Input/Definitions where CValve has a hidden friend, FlowOf (Valve.h:15), and Valve.h namespace Pipes's
+	#Measure, declared and not defined (:23); Valve.cpp defines Taps::Drain in a block (Valve.cpp:50) and the static
+	#Leak (:61), declared nowhere; and Tank.cpp defines the pure virtual CTank::Vent (Tank.cpp:72) (CleanupPlan3 R12).
+	asCopy = MakeDefinitionsCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szPath = os.path.join(szFolder, 'Valve.h')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('\tint\t\t\t\tTurn(int iAngle, bool bFast) const;\n', '\tint\t\t\t\tTurn(int iAngle, bool bFast) const;\n\tfriend int\t\tFlowOf(const CValve& cValve) { return cValve.miFlow; }\n', 1)
+	szText = szText.replace('};\n\n\n#endif', '};\n\n\nnamespace Pipes\n{\n\ttypedef int\tTFlow;\n\n\tTFlow\tMeasure(int iAmount);\n}\n\n\n#endif', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(szFolder, 'Valve.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'namespace Taps\n{\n\tint Drain(int iAmount)\n\t{\n\t\treturn iAmount;\n\t}\n}\n' + szBanner + 'static int Leak(int i)\n{\n\treturn i;\n}\n')
+	with open(os.path.join(szFolder, 'Tank.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'void CTank::Vent(void)\n{\n}\n')
+	return asCopy
+
+
 def MakeDefinitionsCopy(asTemplates=[]):
 	#A copy of Input/Definitions (CTank, with functions declared and not defined, defined in the class, and defined
 	#outside it; CStore, a class template; functions outside any class), to make declarations and definitions in.
@@ -727,6 +748,19 @@ def MakeDefinitionsCopy(asTemplates=[]):
 	shutil.copytree(os.path.join(HERE, 'Input', 'Definitions'), szFolder)
 	WriteSchemeTemplates(szFolder, asTemplates)
 	return {'SOLUTION': os.path.join(szFolder, 'Definitions.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+def MakeMoveMembersRackCopy():
+	#A copy of Input/MoveMembers where CRack declares CRack* Next(void) (Rack.h:21), which names the class below its
+	#base (CleanupPlan3 R12).
+	asCopy = MakeMoveMembersCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Rack.h')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('\tint\t\tDepth(void) { return miDepth; }\n', '\tint\t\tDepth(void) { return miDepth; }\n\tCRack*\tNext(void);\n', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	return asCopy
 
 
 def MakeMoveMembersCopy(szLicence=None, asTemplates=[]):
@@ -2390,6 +2424,25 @@ CHECKS = [
 		 r'^Status: Pulled 2 members up from CDrum to CVessel\.$', r'^Status: Pulled Roll\(\) up from CDrum to CVessel\.$',
 		 r'^14\|\tvoid\t\t\tSeal\(void\);$', r'^15\|\tvirtual void\tRoll\(void\) =0;$', r'^16\|\};$', r'^12\|\tint\t\tmiLevel;$', r'^21\|\tvoid\tRoll\(void\) override;$', r'^35 lines$'],
 		[]),
+	('definitions-namespace', dict(MakeDefinitionsMoreCopy(), **{
+		#Generate Definition of Pipes::Measure: outside the namespace's blocks it is written with the namespace's name,
+		#and so is what it returns; Generate Declaration of Taps::Drain: in a block of Taps in the header (CleanupPlan3
+		#R12: both were global functions, a link error).
+		'WAIT_INDEX': '1', 'OPEN': 'Valve.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:23:9,edit:generatedefinition,edit:open:Valve.cpp,edit:caret:50:7,edit:generatedeclaration,printdisklines:Valve.h,printdisklines:Valve.cpp'}),
+		[r'^Disk lines Valve\.h:$', r'^\d+\|namespace Taps$', r'^\d+\|\{$', r'^\d+\|\tint\tDrain\(int iAmount\);$', r'^\d+\|\}$',
+		 r'^Disk lines Valve\.cpp:$', r'^\d+\|Pipes::TFlow Pipes::Measure\(int iAmount\)$'],
+		[r'^\d+\|TFlow Measure', r'^\d+\|int\tDrain']),
+	('definitions-refused-static-pure', dict(MakeDefinitionsMoreCopy(), **{
+		#Generate Declaration of a static function: refused, its own file's alone; Move Definition into Class of a pure
+		#virtual's definition: refused, as it would lose its = 0 (CleanupPlan3 R12).  (A hidden friend, FlowOf, isn't
+		#a symbol the caret finds, so Move Definition out of Class can't be asked of it.)
+		'WAIT_INDEX': '1', 'OPEN': 'Valve.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:61:13,edit:generatedeclaration,edit:open:Tank.cpp,edit:caret:72:14,edit:movedefinitionin,'
+		         'printdisklines:Valve.h,printdisklines:Tank.h'}),
+		[r"it is static: only its own file can call it", r"it is pure virtual: a definition in the class can't say so",
+		 r'^15\|\tfriend int\t\tFlowOf\(const CValve& cValve\) \{ return cValve\.miFlow; \}$', r'^\d+\|\tvirtual void\tVent\(void\) =0;$'],
+		[r'Leak\(int i\);', r'CValve::FlowOf']),
 	('move-members-push-down', dict(MakeMoveMembersCopy(), **{
 		#Push Members Down: the classes that derive from the class each get the member and a copy of its definition
 		#under their own name, in the file their functions are defined in.  A use through the class itself stands in
@@ -2407,6 +2460,20 @@ CHECKS = [
 		 r'^79\|void CKeg::Vent\(void\)$', r'^82\|\}$', r'^83\|$', r'^84\|$', r'^85\|/{74}$', r'^89\|void CDrum::Seal\(void\)$', r'^91\|\tmiVolume\+\+;$', r'^92\|\}$', r'^93\|$', r'^94\|$', r'^95\|/{74}$',
 		 r'^99\|void CKeg::Seal\(void\)$', r'^102 lines$'],
 		[r'Main\.cpp line 18', r'CVessel::Seal']),
+	('move-members-push-down-override', dict(MakeMoveMembersCopy(), **{
+		#Push Members Down of the virtual Vent with its body: CDrum gets a copy, and CKeg's own Vent overrides nothing
+		#now, so it isn't marked override (CleanupPlan3 R12: it kept override, which doesn't compile).
+		'WAIT_INDEX': '1', 'OPEN': 'Vessel.h', 'CARET': '13:16',
+		'DEBUG': 'edit:renamesearch:---s,edit:pushdownanyway:*|Vent(),printdisklines:Drum.h'}),
+		[r'^Status: Pushed Vent\(\) down from CVessel to CDrum, CKeg\.$', r'^\d+\|\tvirtual void\tVent\(void\);$', r'^\d+\|class CKeg : public CVessel$', r'^\d+\|\tvoid\tVent\(void\);$'],
+		[r'Vent\(void\) override']),
+	('move-members-pull-up-declares-ahead', dict(MakeMoveMembersRackCopy(), **{
+		#Pull Members Up of Next, which names CRack, below the base it goes to: CRack is declared ahead of CRackBase
+		#(CleanupPlan3 R12: it wasn't, and the base named a class not yet declared).
+		'WAIT_INDEX': '1', 'OPEN': 'Rack.h', 'CARET': '21:10',
+		'DEBUG': 'edit:renamesearch:---s,edit:pullup:CRackBase|Next(),printdisklines:Rack.h'}),
+		[r'^Status: Pulled Next\(\) up from CRack to CRackBase\.$', r'^\d+\|class CRack;$', r'^\d+\|class CRackBase$', r'^\d+\|\tCRack\*\tNext\(void\);$', r'^\d+\|class CRack : public CRackBase$'],
+		[]),
 	('move-members-push-down-abstract', dict(MakeMoveMembersCopy(), **{
 		#Kept abstract: the class keeps the function pure virtual, so nothing that uses it is in the way; a class that
 		#overrides it already keeps its own.  A field that the class's own functions use can't go.

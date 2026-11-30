@@ -1871,10 +1871,11 @@ bool CIDEMoveMembers::IsDeclaredVirtual(SIDEMovedMember* psMember, const char* s
 // its parameters and what follows them ("int Fill(int iAmount) const
 // override;"), unless it is marked already (or final): it has come to
 // override one of a base class.  False if it isn't declared in a class of
-// the solution's, or was marked.
+// the solution's, or was marked.  With bMark false its override is taken
+// away instead: what it overrode has gone (CleanupPlan3 R12).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEMoveMembers::MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcEdits)
+bool CIDEMoveMembers::MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcEdits, bool bMark)
 {
 	CIDECodeModel*		pcModel;
 	CArrayIDELocations	asLocations;
@@ -1888,6 +1889,7 @@ bool CIDEMoveMembers::MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcE
 	const char*			szText;
 	size				uiStart;
 	size				uiEnd;
+	size				uiWord;
 	size				i;
 	uint8				uiKind;
 	bool				bMarked;
@@ -1918,9 +1920,21 @@ bool CIDEMoveMembers::MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcE
 				uiEnd = FindIDETextOffset(szText, sSite.sAfter.iEndLine, sSite.sAfter.iEndColumn);
 				szAfter.Init();
 				szAfter.AppendSubString(szText, uiStart, uiEnd);
-				if (!szAfter.Contains("override") && !szAfter.Contains("final"))
+				if (bMark && !szAfter.Contains("override") && !szAfter.Contains("final"))
 				{
 					pcEdits->GetEdits(psLocation->szFileName.Text())->Insert(uiEnd, " override");
+					bMarked = true;
+				}
+				uiWord = (size)szAfter.Find("override");
+				if (!bMark && (uiWord < szAfter.Length()))
+				{
+					uiWord += uiStart;
+					uiEnd = uiWord + 8;
+					while ((uiWord > uiStart) && ((szText[uiWord - 1] == ' ') || (szText[uiWord - 1] == '\t')))
+					{
+						uiWord--;
+					}
+					pcEdits->GetEdits(psLocation->szFileName.Text())->Replace(uiWord, uiEnd, "");
 					bMarked = true;
 				}
 				szAfter.Kill();
@@ -1936,6 +1950,95 @@ bool CIDEMoveMembers::MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcE
 	//The files parsed are as they were before the edits: they aren't kept for whoever asks next.
 	KillUnits();
 	return bMarked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function pushed down out of its class: each class under it that has
+// its own of the function overrides nothing any more, and loses its
+// override, unless a class between them has the function after the move
+// (its own, or the one pushed into it) or the class it leaves overrode
+// one above.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::UnmarkOrphanedOverriders(SIDEMovedMember* psMember, SIDEMembersMove* psMove, CIDEFileEdits* pcEdits)
+{
+	CIDECodeModel*	pcModel;
+	CArrayChars		aszDerived;
+	CArrayChars		aszBases;
+	CArrayChars		aszGetting;
+	CChars			szKey;
+	size			i;
+	size			j;
+	bool			bOverrides;
+
+	pcModel = mpcContent->GetCodeModel();
+
+	//Above the class: it overrode one there, which what is under it still overrides.
+	aszBases.Init();
+	pcModel->FindClassBases(psMove->sClass.szKey.Text(), true, &aszBases);
+	bOverrides = false;
+	for (i = 0; !bOverrides && (i < aszBases.NumElements()); i++)
+	{
+		szKey.Init();
+		AppendMemberKeyIn(psMember, aszBases.GetText(i), &szKey);
+		bOverrides = pcModel->HasSymbol(szKey.Text());
+		szKey.Kill();
+	}
+	aszBases.Kill();
+	if (bOverrides)
+	{
+		return;
+	}
+
+	//The classes it is pushed into (that have none of their own).
+	aszGetting.Init();
+	for (i = 0; i < psMove->asTargets.NumElements(); i++)
+	{
+		if (psMove->asTargets.Get(i)->bChosen)
+		{
+			aszGetting.Add(psMove->asTargets.Get(i)->szKey.Text());
+		}
+	}
+
+	aszDerived.Init();
+	pcModel->FindClassDerived(psMove->sClass.szKey.Text(), true, &aszDerived);
+	for (i = 0; i < aszDerived.NumElements(); i++)
+	{
+		szKey.Init();
+		AppendMemberKeyIn(psMember, aszDerived.GetText(i), &szKey);
+		if (!pcModel->HasSymbol(szKey.Text()))
+		{
+			szKey.Kill();
+			continue;
+		}
+		szKey.Kill();
+		aszBases.Init();
+		pcModel->FindClassBases(aszDerived.GetText(i), true, &aszBases);
+		bOverrides = false;
+		for (j = 0; !bOverrides && (j < aszBases.NumElements()); j++)
+		{
+			if (aszDerived.GetIndex(aszBases.GetText(j)) == ARRAY_ELEMENT_NOT_FOUND)
+			{
+				continue;
+			}
+			szKey.Init();
+			AppendMemberKeyIn(psMember, aszBases.GetText(j), &szKey);
+			bOverrides = pcModel->HasSymbol(szKey.Text()) || (aszGetting.GetIndex(aszBases.GetText(j)) != ARRAY_ELEMENT_NOT_FOUND);
+			szKey.Kill();
+		}
+		aszBases.Kill();
+		if (!bOverrides)
+		{
+			szKey.Init();
+			AppendMemberKeyIn(psMember, aszDerived.GetText(i), &szKey);
+			MarkOverride(szKey.Text(), pcEdits, false);
+			szKey.Kill();
+		}
+	}
+	aszDerived.Kill();
+	aszGetting.Kill();
 }
 
 
@@ -2173,6 +2276,12 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 			RetypeIDEDeclaration(&szDeclaration, szToText, uiAt);
 			RealignIDEDeclaration(&szDeclaration, FindIDENameColumn(szToText, uiAt));
 			AddIDEMoveInsert(&asInserts, psTo->szFileName.Text(), uiAt, psMember->iAccess, szBefore.Text())->Append(szDeclaration);
+			if (psMove->bUp)
+			{
+				//A class it names that the base's file declares only below the base (one that derives from it) is
+				//declared ahead there too, as Add Member does (CleanupPlan3 R12).
+				AddForwardDeclarations(psTo, szToText, szDeclaration.Text(), &cEdits);
+			}
 			szDeclaration.Kill();
 			szBefore.Kill();
 
@@ -2208,6 +2317,13 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 		{
 			MarkOverriders(psMember, psMove->bUp ? psMove->asTargets.Get(psMove->uiTarget)->szKey.Text() : psMove->sClass.szKey.Text(),
 						   (psMove->bUp && !psMember->bAbstract) ? psMove->sClass.szKey.Text() : NULL, &cEdits);
+		}
+
+		//Down with its body: the classes under it whose own overrides nothing now (nothing between them and the class
+		//it leaves has it, and the class didn't override one above) aren't marked override (CleanupPlan3 R12).
+		if (bResult && !psMove->bUp && psMember->bFunction && !psMember->bAbstract)
+		{
+			UnmarkOrphanedOverriders(psMember, psMove, &cEdits);
 		}
 
 		//Out of its class, unless it goes up abstract (it stays) or stays abstract (pure).

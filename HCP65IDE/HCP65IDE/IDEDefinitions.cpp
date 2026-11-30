@@ -825,6 +825,82 @@ bool CIDEDefinitions::FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdit
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a word (static, friend) is written before a function's name
+// where it is declared or defined.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDefinitions::IsWrittenBeforeName(SIDESignatureSite* psSite, const char* szText, const char* szWord)
+{
+	CChars	szStart;
+	bool	bWritten;
+
+	if (!szText)
+	{
+		return false;
+	}
+	szStart.Init();
+	szStart.AppendSubString(szText, FindIDETextOffset(szText, psSite->sAll.iLine, psSite->sAll.iColumn), FindIDETextOffset(szText, psSite->sName.iLine, psSite->sName.iColumn));
+	bWritten = ContainsIDEWord(szStart.Text(), szWord);
+	szStart.Kill();
+	return bWritten;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a place in a file (its text szText) is in a namespace's block.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDefinitions::IsInNamespaceAt(const char* szFileName, const char* szText, size uiAt)
+{
+	CIDERefactorUnit*	pcUnit;
+	CCPPSyntax*			pcNode;
+	int32				iLine;
+	int32				iColumn;
+
+	pcUnit = mcUnits.Get(szFileName);
+	FindIDELineColumn(szText, uiAt, &iLine, &iColumn);
+	pcNode = pcUnit ? pcUnit->FindNodeAt(iLine, iColumn) : NULL;
+	return pcNode && ((pcNode->GetKind() == CPPS_Namespace) || (pcUnit->FindAncestor(pcNode, CPPS_Namespace) != NULL));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function's return type, as written ("TLength", "CPoint*"),
+// names something of szNamespace ("Geometry::"): it needs its name
+// before the function's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDefinitions::IsNamespaceType(const char* szNamespace, const char* szType)
+{
+	CChars	szKey;
+	size	uiStart;
+	size	uiEnd;
+	bool	bResult;
+
+	for (uiStart = 0; (szType[uiStart] != '\0') && !IsIDENameChar(szType[uiStart]); uiStart++)
+	{
+	}
+	if (StartsWithIDEWord(&szType[uiStart], "const"))
+	{
+		uiStart = SkipIDEBlanks(szType, uiStart + 5);
+	}
+	uiEnd = FindIDENameEnd(szType, uiStart);
+	if ((uiEnd == uiStart) || (szType[uiEnd] == ':'))
+	{
+		return false;
+	}
+	szKey.Init(szNamespace);
+	szKey.AppendSubString(szType, uiStart, uiEnd);
+	bResult = mpcContent->GetCodeModel()->HasSymbol(szKey.Text());
+	szKey.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function's definition as it is written outside its class, from where
 // it is declared (szDeclarationText is that file's text): the comment
 // over it, its class template's template<...> and its own, szPrefix
@@ -834,10 +910,12 @@ bool CIDEDefinitions::FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdit
 // initialisers, and its body (an empty one if szBody is NULL).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDefinitions::AppendDefinition(SIDEFunction* psFunction, const char* szDeclarationText, const char* szBanner, const char* szPrefix, const char* szInitialisers, const char* szBody, CChars* pszDest)
+void CIDEDefinitions::AppendDefinition(SIDEFunction* psFunction, const char* szDeclarationText, const char* szBanner, const char* szPrefix, const char* szInitialisers, const char* szBody, CChars* pszDest, bool bInNamespace)
 {
 	SIDESignatureSite*	psDeclared;
 	CChars				szPart;
+	CChars				szNamespace;
+	CChars				szScope;
 
 	psDeclared = psFunction->bDeclaration ? &psFunction->sDeclaration : &psFunction->sDefinition;
 	pszDest->Append(szBanner);
@@ -850,11 +928,30 @@ void CIDEDefinitions::AppendDefinition(SIDEFunction* psFunction, const char* szD
 		pszDest->Append(psDeclared->szOwnTemplate)->Append('\n');
 	}
 	pszDest->Append(szPrefix ? szPrefix : "");
+	//A function of a namespace's, not a class's, defined outside the namespace's blocks (not bInNamespace): with the
+	//namespace's name, and so is what it returns if that is the namespace's (CleanupPlan3 R12: it was defined as a
+	//global function, a link error).
+	szNamespace.Init();
+	if (!psDeclared->bInClass && !bInNamespace)
+	{
+		szScope.Init();
+		GetIDESymbolScope(psFunction->szKey.Text(), &szScope);
+		GetIDEScopedName(szScope.Text(), &szNamespace);
+		szScope.Kill();
+		if (!szNamespace.Empty())
+		{
+			szNamespace.Append("::");
+		}
+	}
 	if (psDeclared->bReturn)
 	{
 		szPart.Init();
 		AppendIDERangeText(szDeclarationText, &psDeclared->sReturn, &szPart);
 		szPart.StripWhitespace();
+		if (!szNamespace.Empty() && IsNamespaceType(szNamespace.Text(), szPart.Text()))
+		{
+			pszDest->Append(szNamespace);
+		}
 		pszDest->Append(szPart)->Append(' ');
 		szPart.Kill();
 	}
@@ -864,8 +961,16 @@ void CIDEDefinitions::AppendDefinition(SIDEFunction* psFunction, const char* szD
 	}
 	else
 	{
-		AppendIDERangeText(szDeclarationText, &psDeclared->sName, pszDest);
+		szPart.Init();
+		AppendIDERangeText(szDeclarationText, &psDeclared->sName, &szPart);
+		if (szPart.Find("::") >= szPart.Length())
+		{
+			pszDest->Append(szNamespace);
+		}
+		pszDest->Append(szPart);
+		szPart.Kill();
 	}
+	szNamespace.Kill();
 	pszDest->Append('(');
 	AppendParameters(psDeclared, szDeclarationText, false, pszDest);
 	pszDest->Append(')');
@@ -937,7 +1042,7 @@ bool CIDEDefinitions::PutDefinition(SIDEFunction* psFunction, CIDEFileEdits* pcE
 		//After what is before it: on a line of its own, two blank lines down.
 		szDefinition.Append(((*puiAt > 0) && (szText[*puiAt - 1] != '\n')) ? "\n\n\n" : "\n\n");
 	}
-	AppendDefinition(psFunction, szDeclarationText, szBanner.Text(), szPrefix, szInitialisers, szBody, &szDefinition);
+	AppendDefinition(psFunction, szDeclarationText, szBanner.Text(), szPrefix, szInitialisers, szBody, &szDefinition, IsInNamespaceAt(pszFileName->Text(), szText, *puiAt));
 	if (iWhere == IDE_PLACE_BEFORE)
 	{
 		szDefinition.Append("\n\n");
@@ -1107,6 +1212,10 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 	CChars				szLine;
 	CChars				szReturn;
 	CChars				szMessage;
+	CChars				szNamespace;
+	CChars				szBlock;
+	CChars				szLastKey;
+	CChars				szLastScope;
 	const char*			szWhyNot;
 	const char*			szText;
 	const char*			szDefinitionText;
@@ -1145,6 +1254,11 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 		}
 
 		cEdits.Init(mpcContent);
+		if (!szWhyNot && IsWrittenBeforeName(psDefinition, cEdits.GetText(psDefinition->szFileName.Text()), "static"))
+		{
+			//Its own file's alone: a header's declaration of it would be a function no file defines (CleanupPlan3 R12).
+			szWhyNot = "it is static: only its own file can call it";
+		}
 		szHeader.Init();
 		szLine.Init();
 		uiAt = 0;
@@ -1278,6 +1392,25 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 		}
 		else if (!szWhyNot && szDefinitionText && szText)
 		{
+			//A function of a namespace's: after the last function only if that is of the same namespace.
+			szNamespace.Init();
+			if (!bMember)
+			{
+				GetIDEScopedName(szScope.Text(), &szNamespace);
+			}
+			if (!bMember && bLast)
+			{
+				szLastKey.Init();
+				szLastScope.Init();
+				if (pcModel->GetSymbolAt(szHeader.Text(), sLast.sName.iLine, sLast.sName.iColumn, &szLastKey, &uiKind))
+				{
+					GetIDESymbolScope(szLastKey.Text(), &szLastScope);
+				}
+				bLast = szLastScope.Equals(szScope);
+				szLastScope.Kill();
+				szLastKey.Kill();
+			}
+
 			//The declaration's line: indented and lined up as the last function's is, or one tab in a class.
 			szReturn.Init();
 			if (psDefinition->bReturn)
@@ -1318,6 +1451,17 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 			szLine.Append(psDefinition->szQualifiers);
 			szLine.Append(";\n");
 			szReturn.Kill();
+			if (!szNamespace.Empty() && !bLast)
+			{
+				//In a block of its namespace of its own (CleanupPlan3 R12: it was declared outside it).
+				szBlock.Init();
+				mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace.Text(), 0, "\t", 0, true, &szBlock);
+				szBlock.Append('\t')->Append(szLine);
+				mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace.Text(), 0, "\t", 0, false, &szBlock);
+				szLine.Set(szBlock);
+				szBlock.Kill();
+			}
+			szNamespace.Kill();
 			if (!bLast && !bMember)
 			{
 				szLine.Append("\n\n");
@@ -1882,7 +2026,7 @@ bool CIDEDefinitions::MoveFunctionToHeader(SIDEFunction* psFunction, CIDEFileEdi
 	{
 		szDefinition.Append(((uiAt > 0) && (szHeaderText[uiAt - 1] != '\n')) ? "\n\n\n" : "\n\n");
 	}
-	AppendDefinition(&sWritten, szText, szBanner.Text(), "inline ", NULL, szOutside.Text(), &szDefinition);
+	AppendDefinition(&sWritten, szText, szBanner.Text(), "inline ", NULL, szOutside.Text(), &szDefinition, IsInNamespaceAt(pszFileName->Text(), szHeaderText, uiAt));
 	if (iWhere == IDE_PLACE_BEFORE)
 	{
 		szDefinition.Append("\n\n");
@@ -1976,6 +2120,11 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 		if (!szWhyNot && !szText)
 		{
 			szWhyNot = "its file couldn't be opened";
+		}
+		if (!szWhyNot && IsWrittenBeforeName(psDefinition, szText, "friend"))
+		{
+			//A hidden friend isn't the class's member: outside, CFoo::operator== would be (CleanupPlan3 R12).
+			szWhyNot = "it is a friend, not a member of the class";
 		}
 		if (!szWhyNot)
 		{
@@ -2113,6 +2262,12 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 		else if (!sFunction.bDefinition)
 		{
 			szWhyNot = "it has no definition";
+		}
+		else if (psDeclaration->bPure)
+		{
+			//A pure virtual with a definition: defined in the class it would lose its = 0, and the class would stop
+			//being abstract (CleanupPlan3 R12).
+			szWhyNot = "it is pure virtual: a definition in the class can't say so";
 		}
 		cEdits.Init(mpcContent);
 		szText = szWhyNot ? NULL : cEdits.GetText(psDeclaration->szFileName.Text());

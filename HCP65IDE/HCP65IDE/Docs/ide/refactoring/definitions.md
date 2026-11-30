@@ -9,7 +9,9 @@ These keep a function's declaration and its definition in step, and move a defin
 its class's other functions are defined in, in the class's order (after the definition of the function declared
 before it), under a [banner](../templates.md#the-templates) like theirs, two blank lines apart.  If none of the
 class's functions is defined outside it, it goes at the end of its header's `.cpp`.  A class template's member goes
-under its `template<...>` in the header, before its `#endif`.
+under its `template<...>` in the header, before its `#endif`.  A function of a namespace's defined outside the
+namespace's blocks is written with the namespace's name, and so is what it returns if that is the namespace's
+(`Pipes::TFlow Pipes::Measure(int iAmount)`).
 
 ```{.cpp .no-check}
 // Tank.h: Ctrl+Shift+D on Drain
@@ -33,7 +35,9 @@ int CTank::Drain(int iAmount)
 ## Generate Declaration
 
 On a function that is defined and not declared: it is declared in its class, after its other functions and lined up
-with them, or, for a function of no class, in the header of its source file.
+with them, or, for a function of no class, in the header of its source file: after the last function of its
+namespace there, or in a block of its namespace of its own.  A `static` function is its own file's alone, and is
+refused.
 
 ## Bringing them back into step
 
@@ -60,4 +64,5 @@ source file instead, without its `inline`, and declared in the header.
 The other way: the definition goes into the class.  One statement of 60 characters or fewer stays on the
 declaration's line, as the house style writes a class's short functions
 (`int GetLevel(void) const { return miLevel; }`); more go under it as a block.  A function of no class that a header
-declares is defined in that header, `inline`, and stays declared where it was.
+declares is defined in that header, `inline`, and stays declared where it was.  A pure virtual function's definition
+is refused: in the class it would lose its `= 0`.
