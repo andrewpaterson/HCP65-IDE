@@ -1099,11 +1099,11 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 		aszNewLabels.Init();
 		aszOtherOldLabels.Init();
 		aszOtherNewLabels.Init();
-		bLabels = mpcContent->GetChangeSignature()->HasAssembly();
+		bLabels = mpcContent->GetRenameAssembly()->HasAssembly();
 		if (bLabels)
 		{
-			mpcContent->GetChangeSignature()->FindLabels(&sSignature, CPPT_W65C816, false, &aszOldLabels, true);
-			mpcContent->GetChangeSignature()->FindLabels(&sSignature, CPPT_65C64, false, &aszOtherOldLabels, true);
+			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CPPT_W65C816, false, &aszOldLabels, true);
+			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CPPT_65C64, false, &aszOtherOldLabels, true);
 			for (i = 0; i < sSignature.apsSites.NumElements(); i++)
 			{
 				psSite = sSignature.apsSites.GetPtr(i);
@@ -1118,8 +1118,8 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 		uiLabels = 0;
 		if (bLabels)
 		{
-			mpcContent->GetChangeSignature()->FindLabels(&sSignature, CPPT_W65C816, true, &aszNewLabels, true);
-			mpcContent->GetChangeSignature()->FindLabels(&sSignature, CPPT_65C64, true, &aszOtherNewLabels, true);
+			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CPPT_W65C816, true, &aszNewLabels, true);
+			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CPPT_65C64, true, &aszOtherNewLabels, true);
 
 			//Only a label that is this function's: it has its name in it.
 			szName.Init("_");
@@ -1136,7 +1136,7 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 				}
 			}
 			szName.Kill();
-			uiLabels = mpcContent->GetChangeSignature()->ChangeLabels(&sSignature, &aszOldLabels, &aszNewLabels, &aszOtherOldLabels, &aszOtherNewLabels);
+			uiLabels = mpcContent->GetRenameAssembly()->ChangeLabels(&sSignature, &aszOldLabels, &aszNewLabels, &aszOtherOldLabels, &aszOtherNewLabels);
 		}
 		aszOtherNewLabels.Kill();
 		aszOtherOldLabels.Kill();

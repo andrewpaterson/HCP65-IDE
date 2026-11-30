@@ -122,7 +122,6 @@ public:
 	bool	IsUnchanged(SIDESignature* psSignature, SIDESignatureChange* psChange);
 	void	SetExtraEdits(const char* szFileName, CArrayInt* paiStarts, CArrayInt* paiEnds, const char* szText);
 	bool	IsInExtraEdits(const char* szFileName, int32 iLine, int32 iColumn);
-	bool	AppendCaretLabel(CChars* pszDest);
 	bool	ParseChange(SIDESignature* psSignature, const char* szSpec, SIDESignatureChange* psDest, CChars* pszProblem);
 	bool	FindProblem(SIDESignature* psSignature, SIDESignatureChange* psChange, CChars* pszProblem);
 	void	FindConflicts(SIDESignature* psSignature, SIDESignatureChange* psChange, CArrayChars* paszDest);
@@ -132,16 +131,11 @@ public:
 protected:
 	void				UnifyNamesQueued(void);
 public:
-	bool				HasAssembly(void) const;
-	void				FindLabels(SIDESignature* psSignature, ECPPTarget eTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions = false);
-	size				ChangeLabels(SIDESignature* psSignature, CArrayChars* paszOld, CArrayChars* paszNew, CArrayChars* paszOtherOld, CArrayChars* paszOtherNew);
 protected:
 	void				AppendSiteParameters(SIDESignature* psSignature, SIDESignatureSite* psSite, bool bFirst, CArrayIDENewParameters* pasNew, const char* szText, CChars* pszDest);
 	void				AppendCallArguments(SIDESignature* psSignature, SIDESignatureCall* psCall, CArrayIDENewParameters* pasNew, const char* szText, CChars* pszDest);
 	void	AppendCallValue(SIDESignature* psSignature, SIDESignatureCall* psCall, SIDENewParameter* psNew, const char* szText, CChars* pszDest);
 	void				ShowChangeStatus(CChars* pszMessage, CChars* pszStatus);
-	bool				GetAssemblyTarget(ECPPTarget* peTarget);
-	ECPPTarget			FindAssemblyFileTarget(const char* szFileName, const char* szText);
 };
 
 

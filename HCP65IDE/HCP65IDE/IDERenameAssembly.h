@@ -23,6 +23,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayChars.h"
+#include "CppCompilerLib/CPPTarget.h"
+#include "IDEFeature.h"
 
 
 //What Rename changes in hand written assembly (RenameFile.txt's assembly step): a C++ name in the compiler's labels
@@ -86,5 +88,31 @@ void	KillIDEAssemblyEdits(CArrayIDEAssemblyEdits* pasEdits);
 bool	IsIDEAssemblyFile(const char* szFileName);
 bool	IsIDELayoutPrefix(const char* szToken, size uiLength, const char* szName, size uiNameLength);
 
+
+
+class CIDEContent;
+struct SIDESignature;
+
+
+//The labels the compiler gives a function in hand written assembly, for each processor (Change Signature's and
+//Convert Member's, who change what they are): whether the solution has assembly and which processor its
+//configuration builds for, the labels of a function's signature as it is or once changed, and the assembly changed
+//from the one to the other.
+class CIDERenameAssembly : public CIDEFeature
+{
+CONSTRUCTABLE(CIDERenameAssembly);
+DESTRUCTABLE(CIDERenameAssembly);
+public:
+	void		Init(CIDEContent* pcContent);
+
+	bool		HasAssembly(void) const;
+	bool		AppendCaretLabel(CChars* pszDest);
+	void		FindLabels(SIDESignature* psSignature, ECPPTarget eTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions = false);
+	size		ChangeLabels(SIDESignature* psSignature, CArrayChars* paszOld, CArrayChars* paszNew, CArrayChars* paszOtherOld, CArrayChars* paszOtherNew);
+
+protected:
+	bool		GetAssemblyTarget(ECPPTarget* peTarget);
+	ECPPTarget	FindAssemblyFileTarget(const char* szFileName, const char* szText);
+};
 
 #endif // __IDE_RENAME_ASSEMBLY_H__

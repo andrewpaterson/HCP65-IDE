@@ -1137,274 +1137,6 @@ void CIDEChangeSignature::ShowChangeStatus(CChars* pszMessage, CChars* pszStatus
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the solution has hand written assembly, and its build
-// configuration is for a processor (*peTarget), whose labels the caret's
-// label is asked for.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEChangeSignature::GetAssemblyTarget(ECPPTarget* peTarget)
-{
-	CBuildConfiguration*	pcConfiguration;
-
-	pcConfiguration = mpcContent->GetBuildConfigurations()->HasConfiguration() ? mpcContent->GetBuildConfigurations()->GetConfiguration() : NULL;
-	if (!pcConfiguration || !pcConfiguration->IsHCP65())
-	{
-		return false;
-	}
-	*peTarget = pcConfiguration->GetTarget();
-	return HasAssembly();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the solution has hand written assembly: its labels are looked
-// to whatever build configuration is selected.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEChangeSignature::HasAssembly(void) const
-{
-	CIDECodeModel*	pcModel;
-	size			i;
-	bool			bAssembly;
-
-	pcModel = mpcContent->GetCodeModel();
-	bAssembly = false;
-	for (i = 0; !bAssembly && (i < pcModel->NumProjectFiles()); i++)
-	{
-		bAssembly = IsIDEAssemblyFile(pcModel->GetProjectFile(i));
-	}
-	return bAssembly;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The processor an assembly file is written for, where a label is
-// spelled one way for both and becomes two: by its name ("65C64",
-// "W65C816"), or by what only the W65C816 has in its text; else the
-// selected build configuration's, or the W65C816.
-//
-//////////////////////////////////////////////////////////////////////////
-ECPPTarget CIDEChangeSignature::FindAssemblyFileTarget(const char* szFileName, const char* szText)
-{
-	CChars		szName;
-	ECPPTarget	eTarget;
-	bool		bSmall;
-	bool		bLarge;
-
-	szName.Init(GetIDEFileNamePart(szFileName));
-	szName.UpperCase();
-	bSmall = szName.Contains("65C64") || szName.Contains("6502") || szName.Contains("65C02");
-	bLarge = szName.Contains("816");
-	szName.Kill();
-	if (bSmall != bLarge)
-	{
-		return bSmall ? CPPT_65C64 : CPPT_W65C816;
-	}
-	if (szText && (strstr(szText, "\trtl") || strstr(szText, "\tjsl") || strstr(szText, "\trep") || strstr(szText, "\tsep")))
-	{
-		return CPPT_W65C816;
-	}
-	return GetAssemblyTarget(&eTarget) ? eTarget : CPPT_W65C816;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The label the compiler gives the function whose declaration's or
-// definition's name the caret is on, for the build configuration's
-// processor.  False if the configuration isn't for one, or no function
-// is declared there.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEChangeSignature::AppendCaretLabel(CChars* pszDest)
-{
-	CIDERefactorUnit	cUnit;
-	Ptr<CIDEEditorTab>	pTab;
-	ECPPTarget			eTarget;
-	int					iLine;
-	int					iColumn;
-	uint8				uiRole;
-	bool				bResult;
-
-	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	if (pTab.IsNull() || !GetAssemblyTarget(&eTarget) || !mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole))
-	{
-		return false;
-	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	cUnit.Init();
-	bResult = cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true, eTarget) && cUnit.AppendFunctionLabel(iLine, iColumn, pszDest);
-	cUnit.Kill();
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The label of each symbol changed, asked of the compiler where the
-// symbol is first declared, or with bDefinitions where it is defined (for
-// a change that moves its declaration; a kept check of that file for eTarget), into
-// paszDest, one for each site (empty where it has none): as it is now
-// (bNew false), or as it is once the change is made, with the file
-// parsed from its editor's text and the name found where it now is.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEChangeSignature::FindLabels(SIDESignature* psSignature, ECPPTarget eTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions)
-{
-	CIDERefactorUnit	cUnit;
-	SIDESignatureSite*	psSite;
-	Ptr<CIDEEditorTab>	pTab;
-	CChars				szLabel;
-	size				uiLine;
-	size				i;
-	int					iLine;
-	int					iColumn;
-
-	if (bNew)
-	{
-		mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	}
-	for (i = 0; i < psSignature->apsSites.NumElements(); i++)
-	{
-		psSite = psSignature->apsSites.GetPtr(i);
-		szLabel.Init();
-		if (bDefinitions ? psSite->bDefinition : psSite->bFirst)
-		{
-			iLine = psSite->iLine;
-			iColumn = psSite->iColumn;
-			pTab = mpcContent->GetDocuments()->FindTab(psSite->szFileName.Text());
-			if (bNew && pTab.IsNotNull())
-			{
-				uiLine = pTab->GetEditor()->FindLine(psSite->uiNewName);
-				iLine = (int)uiLine;
-				iColumn = (int)(psSite->uiNewName - pTab->GetEditor()->GetLineStart(uiLine));
-			}
-			cUnit.Init();
-			if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psSite->szFileName.Text(), true, eTarget))
-			{
-				cUnit.AppendFunctionLabel(iLine, iColumn, &szLabel);
-			}
-			cUnit.Kill();
-		}
-		paszDest->Add(szLabel.Text());
-		szLabel.Kill();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Each symbol's old label changed to its new one in the solution's
-// assembly, where they differ: every place it is written as a whole
-// label, in each file's editor (opened, not shown, if it isn't open and
-// has one).  The labels are one processor's (paszOld to paszNew, by
-// site) and the other's (paszOtherOld to paszOtherNew), whatever build
-// configuration is selected: where the two spell the old label
-// differently each becomes its own, and where they spell it the same
-// and the new ones differ, it becomes the one of the processor its file
-// is written for (FindAssemblyFileTarget; paszOld's are the W65C816's).
-// The number of places changed.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDEChangeSignature::ChangeLabels(SIDESignature* psSignature, CArrayChars* paszOld, CArrayChars* paszNew, CArrayChars* paszOtherOld, CArrayChars* paszOtherNew)
-{
-	CIDECodeModel*		pcModel;
-	CIDETextEdits		cEdits;
-	CTextFile			cFile;
-	Ptr<CIDEEditorTab>	pTab;
-	CArrayChars*		paszFrom;
-	CArrayChars*		paszTo;
-	const char*			szFileName;
-	const char*			szText;
-	const char*			szFound;
-	const char*			szOld;
-	size				uiLength;
-	size				uiOldLength;
-	size				uiAt;
-	size				uiChanged;
-	size				uiInFile;
-	size				uiSite;
-	size				i;
-	size				j;
-	int					iPass;
-	bool				bOther;
-	bool				bSecond;
-
-	pcModel = mpcContent->GetCodeModel();
-	uiChanged = 0;
-	for (i = 0; i < pcModel->NumProjectFiles(); i++)
-	{
-		szFileName = pcModel->GetProjectFile(i);
-		if (!IsIDEAssemblyFile(szFileName))
-		{
-			continue;
-		}
-
-		//Looked in as it is first, so only a file that has one of the labels is opened; then its editor is changed.
-		for (iPass = 0; iPass < 2; iPass++)
-		{
-			cFile.Init();
-			cEdits.Init();
-			pTab = mpcContent->GetDocuments()->FindTab(szFileName);
-			if (iPass == 1)
-			{
-				if (pTab.IsNull())
-				{
-					pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, pcModel->FindProjectOfFile(szFileName), false);
-				}
-				szText = pTab.IsNotNull() ? pTab->GetEditor()->GetText() : NULL;
-			}
-			else if (!mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
-			{
-				szText = NULL;
-			}
-			uiInFile = 0;
-			bOther = szText && (FindAssemblyFileTarget(szFileName, szText) != CPPT_W65C816);
-			for (j = 0; szText && (j < 2 * psSignature->apsSites.NumElements()); j++)
-			{
-				//Each site's label for the file's own processor, then for the other where that is spelled differently.
-				uiSite = j / 2;
-				bSecond = ((j & 1) != 0);
-				paszFrom = (bOther != bSecond) ? paszOtherOld : paszOld;
-				paszTo = (bOther != bSecond) ? paszOtherNew : paszNew;
-				szOld = paszFrom->GetText(uiSite);
-				uiOldLength = paszFrom->Get(uiSite)->Length();
-				if ((uiOldLength == 0) || paszTo->Get(uiSite)->Empty() || paszFrom->Get(uiSite)->Equals(paszTo->GetText(uiSite)) ||
-					(bSecond && paszOld->Get(uiSite)->Equals(paszOtherOld->GetText(uiSite))))
-				{
-					continue;
-				}
-				for (szFound = strstr(szText, szOld); szFound; szFound = strstr(szFound + 1, szOld))
-				{
-					uiAt = (size)(szFound - szText);
-					if (((uiAt == 0) || !IsIDENameChar(szText[uiAt - 1])) && !IsIDENameChar(szText[uiAt + uiOldLength]))
-					{
-						cEdits.Replace(uiAt, uiAt + uiOldLength, paszTo->GetText(uiSite));
-						uiInFile++;
-					}
-				}
-			}
-			if ((iPass == 1) && (uiInFile > 0) && pTab.IsNotNull())
-			{
-				cEdits.Apply(pTab->GetEditor());
-				uiChanged += uiInFile;
-			}
-			cEdits.Kill();
-			cFile.Kill();
-			if (uiInFile == 0)
-			{
-				break;
-			}
-		}
-	}
-	return uiChanged;
-}
-
-
 void CIDEChangeSignature::UnifyNamesQueued(void) { UnifyNames(); }
 
 
@@ -1614,13 +1346,13 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 	uiLabels = 0;
 
 	//The labels the assembly names them by, as they are now: both processors', whatever is selected.
-	bLabels = HasAssembly();
+	bLabels = mpcContent->GetRenameAssembly()->HasAssembly();
 	aszOldLabels.Init();
 	aszOtherOldLabels.Init();
 	if (bLabels)
 	{
-		FindLabels(psSignature, CPPT_W65C816, false, &aszOldLabels);
-		FindLabels(psSignature, CPPT_65C64, false, &aszOtherOldLabels);
+		mpcContent->GetRenameAssembly()->FindLabels(psSignature, CPPT_W65C816, false, &aszOldLabels);
+		mpcContent->GetRenameAssembly()->FindLabels(psSignature, CPPT_65C64, false, &aszOtherOldLabels);
 	}
 
 	//Every file's editor first: nothing is changed unless all can be.
@@ -1780,9 +1512,9 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 		{
 			aszNewLabels.Init();
 			aszOtherNewLabels.Init();
-			FindLabels(psSignature, CPPT_W65C816, true, &aszNewLabels);
-			FindLabels(psSignature, CPPT_65C64, true, &aszOtherNewLabels);
-			uiLabels = ChangeLabels(psSignature, &aszOldLabels, &aszNewLabels, &aszOtherOldLabels, &aszOtherNewLabels);
+			mpcContent->GetRenameAssembly()->FindLabels(psSignature, CPPT_W65C816, true, &aszNewLabels);
+			mpcContent->GetRenameAssembly()->FindLabels(psSignature, CPPT_65C64, true, &aszOtherNewLabels);
+			uiLabels = mpcContent->GetRenameAssembly()->ChangeLabels(psSignature, &aszOldLabels, &aszNewLabels, &aszOtherOldLabels, &aszOtherNewLabels);
 			aszOtherNewLabels.Kill();
 			aszNewLabels.Kill();
 		}

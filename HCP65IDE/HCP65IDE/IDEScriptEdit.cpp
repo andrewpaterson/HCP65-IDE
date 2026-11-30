@@ -1377,7 +1377,7 @@ void CIDEScript::EditPrintlabel(const char*, Ptr<CIDEEditorTab>)
 	CChars	szLabel;
 
 	szLabel.Init();
-	printf("Label: %s\n", mpcContent->GetChangeSignature()->AppendCaretLabel(&szLabel) ? szLabel.Text() : "none");
+	printf("Label: %s\n", mpcContent->GetRenameAssembly()->AppendCaretLabel(&szLabel) ? szLabel.Text() : "none");
 	szLabel.Kill();
 }
 

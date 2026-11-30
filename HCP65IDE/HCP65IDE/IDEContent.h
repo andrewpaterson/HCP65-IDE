@@ -216,6 +216,7 @@ protected:
 	Ptr<CIDEFileRename>			mpFileRename;		//Rename File.
 	Ptr<CIDESafeDelete>			mpSafeDelete;		//Safe Delete.
 	Ptr<CIDEIntroduceVariable>	mpIntroduceVariable;	//Introduce Variable.
+	Ptr<CIDERenameAssembly>		mpRenameAssembly;		//The labels hand written assembly names functions by.
 	Ptr<CIDESignatures>			mpSignatures;			//What a function's declarations, definitions and calls are (Change Signature's and others').
 	Ptr<CIDEChangeSignature>	mpChangeSignature;		//Change Signature.
 	Ptr<CIDEConflicts>			mpConflicts;			//Problems Detected, which the refactorings show.
@@ -376,6 +377,7 @@ public:
 	Ptr<CIDESafeDelete>		GetSafeDelete(void) const;
 	Ptr<CIDEIntroduceVariable>	GetIntroduceVariable(void) const;
 	Ptr<CIDESignatures>			GetSignatures(void) const;
+	Ptr<CIDERenameAssembly>		GetRenameAssembly(void) const;
 	Ptr<CIDEChangeSignature>	GetChangeSignature(void) const;
 	Ptr<CIDEConflicts>			GetConflicts(void) const;
 	Ptr<CIDEDefinitions>		GetDefinitions(void) const;

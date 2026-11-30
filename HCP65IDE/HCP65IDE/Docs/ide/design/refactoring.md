@@ -70,8 +70,9 @@ its kind ([`EIDEAssemblyRename`]).  An overloaded function's label is changed on
 this overload and no other; one that could be another's is left, and counted on the status line.  A function inside
 `extern "C"` is labelled by its name alone (the index flags its declarations).  Rename finds labels as written, for
 either processor.  Change Signature, and Convert Function to Member Function and back, ask the compiler for a
-function's label before and after ([`CIDERefactorUnit::AppendFunctionLabel`], [`CIDEChangeSignature::FindLabels`]),
-for both processors whatever configuration is chosen.
+function's label before and after ([`CIDERefactorUnit::AppendFunctionLabel`], [`CIDERenameAssembly::FindLabels`]),
+for both processors whatever configuration is chosen, and change the assembly from the one to the other
+([`CIDERenameAssembly::ChangeLabels`]), a feature of its own beside Rename's assembly edits.
 
 **A class's files.**  A type with a one letter prefix whose files have its stem is renamed with them when Rename's
 "Rename files" tick is on (below).
