@@ -1109,7 +1109,6 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEExtractClass::ApproveName);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(560);
 	szName.Init(bResult ? mpNameField->GetText() : "");
 	szField.Init((bResult && mpFieldField.IsNotNull()) ? mpFieldField->GetText() : "");
@@ -1124,7 +1123,6 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 	}
 	pMembers = NULL;
 	mpDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpNameField = NULL;
 	mpFieldField = NULL;
 	mpError = NULL;

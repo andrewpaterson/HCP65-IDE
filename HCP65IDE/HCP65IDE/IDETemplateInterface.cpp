@@ -1108,13 +1108,11 @@ bool CIDETemplateInterface::Show(void)
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Write");
 	mpDialog->SetApprover(this, &CIDETemplateInterface::Approve);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(560);
 	iKind = (int)mpKindBox->GetSelected();
 	bDerive = mpDeriveBox->IsTicked();
 	szText.Init(mpNameField->GetText());
 	mpDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpKindBox = NULL;
 	mpDeriveBox = NULL;
 	mpNameField = NULL;

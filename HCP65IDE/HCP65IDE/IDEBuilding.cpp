@@ -572,9 +572,7 @@ void CIDEBuilding::ShowEditDialog(void)
 	{
 		mpDialog->ApplyEdits(getenv("HCP65_IDE_BUILD_EDITS"));
 	}
-	mpcContent->GetScript()->WatchDialog(mpDialog->GetDialog());
 	bOK = mpDialog->Show();
-	mpcContent->GetScript()->StopWatchingDialog();
 	bCleanUp = StringCompare(mpDialog->GetDialog()->GetClicked(), IDE_BUILD_DIALOG_CLEAN_UP) == 0;
 	if (bOK || bCleanUp)
 	{
@@ -898,9 +896,7 @@ void CIDEBuilding::ShowCleanUpDialog(void)
 	}
 	szLabel.Kill();
 	mpCleanUp->SetOKCaption("Remove");
-	mpcContent->GetScript()->WatchDialog(mpCleanUp);
 	bOK = mpCleanUp->Show();
-	mpcContent->GetScript()->StopWatchingDialog();
 
 	uiRemoved = 0;
 	if (bOK && !mpcContent->IsKeepingSettings())

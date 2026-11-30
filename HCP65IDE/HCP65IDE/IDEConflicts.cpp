@@ -85,7 +85,6 @@ bool CIDEConflicts::ShowConflicts(CArrayChars* paszConflicts)
 		szMore.Kill();
 	}
 	mpDialog->SetOKCaption("Continue");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bContinue = mpDialog->Show(760);
 	mpDialog = NULL;
 	return bContinue;

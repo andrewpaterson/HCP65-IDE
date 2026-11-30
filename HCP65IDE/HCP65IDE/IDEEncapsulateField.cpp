@@ -929,7 +929,6 @@ bool CIDEEncapsulateField::ShowEncapsulate(void)
 	pInside = mpDialog->AddCheckBox("The class's own functions use them too", sEncapsulation.bInside);
 	pProtect = mpDialog->AddCheckBox("Make the field protected", sEncapsulation.bProtect);
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(520);
 	if (bResult)
 	{

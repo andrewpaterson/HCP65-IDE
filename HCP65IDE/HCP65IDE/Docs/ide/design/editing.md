@@ -75,8 +75,8 @@ includer's parse reached.
 The history, its dialog and Paste from History are WindowLib's
 ([Input](../../libraries/windowlib/input.md#clipboard-history-and-paste-from-history)).  The IDE's part is
 [`CIDEPasteHistory`], the history's [`CClipboardChooser`]: it shows WindowLib's [`CPasteHistoryDialog`] over
-whichever window asked (the IDE's, or a dialog whose field had the keys), its preview in the code font, and has the
-script watch it ([`CIDEScript::WatchDialog`]) so a check can answer it.  Every text in the IDE cuts and copies into
+whichever window asked (the IDE's, or a dialog whose field had the keys), its preview in the code font; the script
+watches it, as it does every dialog ([`CIDEScript::WatchDialog`]), so a check can answer it.  Every text in the IDE cuts and copies into
 the one history.  Scripted runs detach the clipboard ([`CClipboard::SetDetached`]), so a check never touches what
 the person at the machine copied.
 

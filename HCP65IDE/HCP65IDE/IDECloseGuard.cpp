@@ -225,10 +225,8 @@ void CIDECloseGuard::AskToSave(void)
 	}
 	mpSaveDialog->GetDialog()->SetOKCaption("Save");
 	mpSaveDialog->GetDialog()->AddExtraButton("Don't Save");
-	mpcContent->GetScript()->WatchDialog(mpSaveDialog->GetDialog());
 	bSave = mpSaveDialog->Show();
 	szClicked.Init(mpSaveDialog->GetClicked());
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpSaveDialog = NULL;
 
 	if (bSave || szClicked.Equals("Don't Save"))

@@ -328,7 +328,6 @@ bool CIDEDuplicates::ShowDialog(void)
 	szDirectory.Kill();
 
 	bResult = false;
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	if (mpDialog->Show(520))
 	{
 		iSelected = pScope->GetSelected();
@@ -339,7 +338,6 @@ bool CIDEDuplicates::ShowDialog(void)
 	{
 		StopSearch();
 	}
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpDialog = NULL;
 	return bResult;
 }

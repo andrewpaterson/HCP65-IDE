@@ -524,9 +524,7 @@ bool CIDENewFile::ShowNewDialog(const char* szTemplate)
 		szLabel.Kill();
 	}
 	pDialog->SetOKCaption("Create");
-	mpcContent->GetScript()->WatchDialog(pDialog);
 	bResult = pDialog->Show(480);
-	mpcContent->GetScript()->StopWatchingDialog();
 
 	cValues.Kill();
 	cValues.Init();
@@ -754,9 +752,7 @@ bool CIDENewFile::SaveAsTemplateCommand(void)
 	pDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Save File as Template");
 	pName = pDialog->AddTextField("Template name:", szName.Text());
 	pDialog->SetOKCaption("Save");
-	mpcContent->GetScript()->WatchDialog(pDialog);
 	bResult = pDialog->Show(420);
-	mpcContent->GetScript()->StopWatchingDialog();
 	szName.Set(pName->GetText());
 	pName = NULL;
 	pDialog = NULL;

@@ -2864,12 +2864,10 @@ bool CIDEMoveClass::ShowFunctionMove(SIDEFunctionMove* psMove)
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEMoveClass::ApproveFunctionMove);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(560);
 	mpDialog->GetWindow()->CancelPosted(this);
 	szName.Init(bResult ? mpNameField->GetText() : "");
 	mpDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpHeaderField->GetChangeEvent()->Remove(this);
 	mpChooseButton->GetClickEvent()->Remove(this);
 	mpHeaderField = NULL;
@@ -3153,11 +3151,9 @@ bool CIDEMoveClass::ShowCopy(void)
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEMoveClass::ApproveCopy);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(560);
 	szName.Set(bResult ? mpNameField->GetText() : "");
 	mpDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpNameField = NULL;
 	mpError = NULL;
 	mpDialog = NULL;
@@ -3228,11 +3224,9 @@ bool CIDEMoveClass::ShowMove(void)
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEMoveClass::ApproveMove);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(560);
 	szStem.Init(bResult ? mpNameField->GetText() : "");
 	mpDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpNameField = NULL;
 	mpError = NULL;
 	mpDialog = NULL;

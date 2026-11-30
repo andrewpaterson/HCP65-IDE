@@ -1089,7 +1089,6 @@ bool CIDEInlineVariable::ShowInlineConstant(bool* pbConstant)
 	aszModes[1] = "This use only";
 	pMode = mpDialog->AddComboBox("Inline:", aszModes, (sInlining.uiCaretUse != MAX_SIZE) ? 2 : 1, 0);
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(480);
 	bThisOnly = bResult && (pMode->GetSelected() == 1);
 	pMode = NULL;

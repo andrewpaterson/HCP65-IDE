@@ -61,7 +61,9 @@ they change how a run is checked, not what drives it.  A scripted run:
 
 [`CIDEScript`] runs the steps (`HCP65_IDE_EDIT`, and the IDE's commands in `HCP65_IDE_DEBUG`); the debugger's
 commands are [`CIDEDebugging::SetDebugScript`]'s and its windows' [`CIDEDebugging::RunWindowsScript`]'s, so each
-part's script lives beside the part.  A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]) and answered
+part's script lives beside the part.  A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]: the script is
+the watcher of the content's dialog look, [`SDialogLook`], which [`CDialog::Show`] tells as each dialog is shown and
+once it has closed, so no feature asks for it, and one shown over another is watched until it closes) and answered
 by the caption of the button named in `HCP65_IDE_DIALOG_ANSWER`, after `HCP65_IDE_DIALOG_KEYS` are typed into it;
 when the keys posted calls to the dialog's window (a button that opens a chooser), it is answered once those have
 run, and what has its focus is printed again then.

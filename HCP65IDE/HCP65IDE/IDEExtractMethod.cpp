@@ -1523,7 +1523,6 @@ bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplica
 	pTable->SelectCell(0, 0);
 	mpDialog->AddEditor(NULL, pTable);
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bOK = mpDialog->Show(560);
 	for (i = 0; bOK && (i < papsDuplicates->NumElements()); i++)
 	{
@@ -2028,11 +2027,9 @@ bool CIDEExtractMethod::ShowExtract(void)
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEExtractMethod::ApproveName);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(640);
 	szText.Init(bResult ? mpNameField->GetText() : "");
 	mpDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	if (mpPointersBox.IsNotNull())
 	{
 		mpPointersBox->GetChangeEvent()->Remove(this);

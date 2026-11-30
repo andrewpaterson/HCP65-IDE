@@ -555,7 +555,6 @@ bool CIDEChangeSignature::ShowChangeSignature(void)
 	{
 		mpSignatureDialog->ApplyEdits(getenv("HCP65_IDE_SIGNATURE_EDITS"));
 	}
-	mpcContent->GetScript()->WatchDialog(mpSignatureDialog->GetDialog());
 	if (mpSignatureDialog->Show())
 	{
 		sChange.Init();

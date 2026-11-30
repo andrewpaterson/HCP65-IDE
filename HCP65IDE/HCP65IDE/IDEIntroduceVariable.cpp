@@ -2369,7 +2369,6 @@ bool CIDEIntroduceVariable::ShowIntroduce(int iKind)
 	mpDialog->SetApprover(this, &CIDEIntroduceVariable::ApproveName);
 
 	bResult = false;
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	if (mpDialog->Show(480))
 	{
 		bAll = false;

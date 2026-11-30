@@ -2388,7 +2388,6 @@ bool CIDEConvertMacro::ShowConvert(void)
 		szMessage.Kill();
 	}
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(560);
 	bEnum = bResult && pEnum.IsNotNull() && pEnum->IsTicked();
 	szEnumName.Init(pEnumName.IsNotNull() ? pEnumName->GetText() : "");
@@ -2447,7 +2446,6 @@ bool CIDEConvertMacro::ShowInline(bool* pbMacro)
 	aszModes[IDE_MACRO_INLINE_THIS] = "This use only";
 	pMode = mpDialog->AddComboBox("Inline:", aszModes, (sMacro.iCaretUse != -1) ? 2 : 1, IDE_MACRO_INLINE_ALL);
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(480);
 	iMode = bResult ? pMode->GetSelected() : IDE_MACRO_INLINE_ALL;
 	pMode = NULL;

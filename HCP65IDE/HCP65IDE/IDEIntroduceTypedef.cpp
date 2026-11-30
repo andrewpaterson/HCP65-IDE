@@ -990,7 +990,6 @@ bool CIDEIntroduceTypedef::ShowIntroduce(void)
 	mpError = mpDialog->GetForm()->AddText("", true);
 	mpDialog->SetOKCaption("Refactor");
 	mpDialog->SetApprover(this, &CIDEIntroduceTypedef::ApproveName);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(480);
 	if (bResult)
 	{
@@ -1022,7 +1021,6 @@ bool CIDEIntroduceTypedef::ShowIntroduce(void)
 		szText.Kill();
 	}
 	mpDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpNameField = NULL;
 	mpError = NULL;
 	mpAllBox = NULL;

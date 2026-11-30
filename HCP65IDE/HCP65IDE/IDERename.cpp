@@ -509,7 +509,6 @@ bool CIDERename::ShowRename(void)
 	szPrompt.Kill();
 
 	bResult = false;
-	mpcContent->GetScript()->WatchDialog(mpRenameDialog);
 	if (mpRenameDialog->Show(480))
 	{
 		//The searches are remembered for the next type, or the next anything else.
@@ -529,7 +528,6 @@ bool CIDERename::ShowRename(void)
 		szNewName.Kill();
 	}
 	mpRenameDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpRenameField = NULL;
 	mpRenameError = NULL;
 	mpCommentsBox = NULL;

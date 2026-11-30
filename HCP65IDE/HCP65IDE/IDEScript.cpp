@@ -4926,9 +4926,6 @@ void CIDEScript::WatchDialog(Ptr<CDialog> pDialog)
 }
 
 
-bool CIDEScript::IsWatchingDialog(void) const { return mpDialog.IsNotNull(); }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The dialog shown has gone.

@@ -186,7 +186,6 @@ bool CIDEDiffs::ShowCompareWithBranchDialog(void)
 	szChosen.Init();
 	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Branch");
 	pcBox = &mpDialog->AddComboBox("Branch", aszItems, aszBranches.NumElements(), iSelected);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	if (mpDialog->Show(IDE_DIFF_DIALOG_WIDTH) && (pcBox->GetSelectedText() != NULL))
 	{
 		szChosen.Append(pcBox->GetSelectedText());
@@ -222,7 +221,6 @@ bool CIDEDiffs::ShowCompareWithRevisionDialog(void)
 	szChosen.Init();
 	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Revision");
 	pcField = &mpDialog->AddTextField("Revision", "HEAD~1");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	if (mpDialog->Show(IDE_DIFF_DIALOG_WIDTH))
 	{
 		szChosen.Append(pcField->GetText());

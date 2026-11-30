@@ -106,12 +106,10 @@ char* CIDESettings::GetKeymapFile(void) { return mszKeymapFile.Text(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The keymap page's dialogs are watched by the IDE's script, for its
-// checks (see CKeymapPageWatcher).
+// A check's capture:<keys> shows Add Shortcut once the settings dialog is
+// drawn, from the IDE's script (see CKeymapPageWatcher).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDESettings::WatchDialog(Ptr<CDialog> pDialog) { mpcContent->GetScript()->WatchDialog(pDialog); }
-void CIDESettings::StopWatchingDialog(void) { mpcContent->GetScript()->StopWatchingDialog(); }
 void CIDESettings::ShowCaptureWhenDrawn(CKeymapPage* pcPage) { mpcContent->GetScript()->SetDialogDrawnCall(pcPage, &CKeymapPage::ShowCapture); }
 
 
@@ -534,9 +532,7 @@ void CIDESettings::ShowDialog(void)
 	{
 		mpEditorPage->ApplyEdits(getenv("HCP65_IDE_EDITOR_EDITS"));
 	}
-	mpcContent->GetScript()->WatchDialog(mpDialog->GetDialog());
 	bOK = mpDialog->Show();
-	mpcContent->GetScript()->StopWatchingDialog();
 	szProblem.Init(mpTemplatesPage->GetKeepProblem());
 	mpKeymapPage = NULL;
 	mpTemplatesPage = NULL;

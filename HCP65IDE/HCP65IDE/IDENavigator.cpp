@@ -358,13 +358,11 @@ bool CIDENavigator::ShowGoTo(size uiTab)
 		return false;
 	}
 	bResult = false;
-	mpcContent->GetScript()->WatchDialog(mpGoTo->GetDialog());
 	if (mpGoTo->Show())
 	{
 		bResult = OpenGoToChoice();
 	}
 	mszGoToPattern.Set(mpGoTo->GetPattern());
-	mpcContent->GetScript()->StopWatchingDialog();
 	ReleaseGoTo();
 	return bResult;
 }

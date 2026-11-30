@@ -366,15 +366,10 @@ bool CIDEFindInFiles::ShowFind(bool bReplace)
 	{
 		return false;
 	}
-	mpcContent->GetScript()->WatchDialog(mpDialog->GetDialog());
-	if (!mpcContent->GetScript()->IsWatchingDialog())
-	{
-		mpDialog->GetDialog()->SetTicker(this, &CIDEFindInFiles::DialogTick);  //A watched dialog's ticks are the script's, which calls DialogTick.
-	}
+	mpDialog->GetDialog()->SetTicker(this, &CIDEFindInFiles::DialogTick);  //A check's script, watching the dialog, replaces it with its own, which calls DialogTick.
 	eResult = mpDialog->Show();
 	mpDialog->GetDialog()->ClearTicker();
 	mpcContent->GetDocuments()->ForgetPreviewAsker(this);
-	mpcContent->GetScript()->StopWatchingDialog();
 
 	mszText.Set(mpDialog->GetText());
 	mszDirectory.Set(mpDialog->GetDirectory());
@@ -1609,9 +1604,7 @@ size CIDEFindInFiles::ReplaceAllFound(bool bAsk)
 		mpReplaceDialog = OMalloc<CMessageDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Replace in Files", szQuestion.Text());
 		szQuestion.Kill();
 		mpReplaceDialog->GetDialog()->SetOKCaption("Replace");
-		mpcContent->GetScript()->WatchDialog(mpReplaceDialog->GetDialog());
 		bReplace = mpReplaceDialog->Show();
-		mpcContent->GetScript()->StopWatchingDialog();
 		mpReplaceDialog = NULL;
 		if (!bReplace)
 		{

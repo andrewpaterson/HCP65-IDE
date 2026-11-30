@@ -52,7 +52,7 @@ class CMarkupTag;
 //File, Settings, and the keys a user has changed, which are read from a file of theirs as the IDE starts and written to
 //it when OK closes the dialog.  They apply straight away.  How the IDE was left (Find Usages' groups) is kept in
 //another file of theirs: each part of the IDE reads and writes its own in it (ReadSettings and WriteSettings).  The
-//IDE's script (CIDEScript) watches the dialogs for its checks, through the keymap page's watcher.
+//IDE's script (CIDEScript) shows the keymap page's Add Shortcut for its checks, through the page's watcher.
 class CIDESettings : public CIDEFeature, public CKeymapPageWatcher
 {
 CONSTRUCTABLE(CIDESettings);
@@ -98,8 +98,6 @@ public:
 	void	DecreaseFontSize(void);
 	void	ResetFontSize(void);
 
-	void	WatchDialog(Ptr<CDialog> pDialog) override;
-	void	StopWatchingDialog(void) override;
 	void	ShowCaptureWhenDrawn(CKeymapPage* pcPage) override;
 
 protected:

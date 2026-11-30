@@ -1332,7 +1332,6 @@ bool CIDEFileRename::ShowRenameFile(const char* szFileName)
 	szPrompt.Kill();
 
 	bResult = false;
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	if (mpDialog->Show(560))
 	{
 		bRelated = mpRelatedBox.IsNotNull() ? mpRelatedBox->IsTicked() : mbRelated;
@@ -1351,7 +1350,6 @@ bool CIDEFileRename::ShowRenameFile(const char* szFileName)
 		szNewName.Kill();
 	}
 	mpDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpNameField = NULL;
 	mpRelatedBox = NULL;
 	mpCommentsBox = NULL;

@@ -50,11 +50,12 @@ class CComponentInput;
 //                        (RunCommand): goto:<tab>[:<pattern>], rename, closetab, closeall, exit, gotosource,
 //                        switchfile, printtabs, tabmenu and contextmenu.
 //
-//A dialog the IDE shows (Go to, Rename, Save Changes) is watched (WatchDialog): with HCP65_IDE_DIALOG_SNAPSHOT set it is
-//saved to that PNG once drawn, and with HCP65_IDE_DIALOG_ANSWER (or the snapshot) it is answered with that button's
-//caption, Cancel if none is given.
+//A dialog the IDE shows (Go to, Rename, Save Changes) is watched (WatchDialog), the script being the watcher of the
+//content's dialog look (SDialogLook, which CDialog::Show tells as a dialog is shown and once it has closed): with
+//HCP65_IDE_DIALOG_SNAPSHOT set it is saved to that PNG once drawn, and with HCP65_IDE_DIALOG_ANSWER (or the snapshot)
+//it is answered with that button's caption, Cancel if none is given.
 //Design page: Docs/ide/design/checks.md
-class CIDEScript : public CIDEFeature
+class CIDEScript : public CIDEFeature, public CDialogWatcher
 {
 CONSTRUCTABLE(CIDEScript);
 DESTRUCTABLE(CIDEScript);
@@ -117,9 +118,8 @@ public:
 	void		ClickPaneTool(Ptr<CIDEResultsPane> pPane, const char* szCaption);
 	void		RunDockMove(const char* szMove);
 
-	void	WatchDialog(Ptr<CDialog> pDialog);
-	void	StopWatchingDialog(void);
-	bool	IsWatchingDialog(void) const;
+	void	WatchDialog(Ptr<CDialog> pDialog) override;
+	void	StopWatchingDialog(void) override;
 	void	DialogTick(void);
 	void	SetKeyboard(CProgramDeviceDetail* pcKeyboard, CComponentInput* pcInput);
 	void	PressKey(const char* szKey, bool bDown);

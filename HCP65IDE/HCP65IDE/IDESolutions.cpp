@@ -623,9 +623,7 @@ bool CIDESolutions::ShowProjectProperties(void)
 	pDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szText.Text());
 	pLicence = pDialog->AddComboBox("Licence of its new files:", aszLicences, 3, iSelected);
 	pDocsSite = pDialog->AddTextField("Its pages' website (mkdocs.yml):", szDocsSite.Text());
-	mpcContent->GetScript()->WatchDialog(pDialog);
 	bResult = pDialog->Show(420);
-	mpcContent->GetScript()->StopWatchingDialog();
 	iSelected = pLicence->GetSelected();
 	szText.Set(pDocsSite->GetText());
 	pDocsSite = NULL;

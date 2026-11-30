@@ -186,10 +186,8 @@ bool CIDESolutionFileChooser::Choose(Ptr<CWindow> pOwner, const char* szTitle, c
 	mpDialog->SetOKCaption("Choose");
 	mpDialog->SetResizable(IDE_FILE_CHOOSER_WIDTH / 2, IDE_FILE_CHOOSER_HEIGHT / 2);
 	mpDialog->SetApprover(this, &CIDESolutionFileChooser::Approve);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(IDE_FILE_CHOOSER_WIDTH, IDE_FILE_CHOOSER_HEIGHT);
 	mpDialog->ClearApprover();
-	mpcContent->GetScript()->StopWatchingDialog();
 	pTree->GetActivationEvent()->Remove(this);
 
 	//However it was closed, only a file that can be chosen is.

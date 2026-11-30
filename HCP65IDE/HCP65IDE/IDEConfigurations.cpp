@@ -312,7 +312,6 @@ void CIDEConfigurations::ShowEditDialog(void)
 	{
 		mpDialog->ApplyEdits(getenv("HCP65_IDE_RUN_EDITS"));
 	}
-	mpcContent->GetScript()->WatchDialog(mpDialog->GetDialog());
 	if (mpDialog->Show())
 	{
 		szSelected.Init(mpDialog->GetSelectedName());
@@ -335,7 +334,6 @@ void CIDEConfigurations::ShowEditDialog(void)
 		}
 		szSelected.Kill();
 	}
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpDialog = NULL;
 }
 

@@ -1209,14 +1209,12 @@ bool CIDEUsages::ShowSettings(void)
 	szDirectory.Kill();
 
 	bResult = false;
-	mpcContent->GetScript()->WatchDialog(mpSettingsDialog);
 	if (mpSettingsDialog->Show(520))
 	{
 		iSelected = pScope->GetSelected();
 		SetScopeSettings(((iSelected >= 0) && ((size)iSelected < uiScopes)) ? aeScopes[iSelected] : IS_Solution, pDirectory->GetText(), pDeclarations->IsTicked());
 		bResult = FindUsages(mbDeclarations);
 	}
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpSettingsDialog = NULL;
 	return bResult;
 }

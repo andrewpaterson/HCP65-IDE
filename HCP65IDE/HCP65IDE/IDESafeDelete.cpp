@@ -1519,7 +1519,6 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 
 	bDelete = false;
 	bFiles = true;
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	if (mpDialog->Show(480))
 	{
 		bDelete = true;
@@ -1553,7 +1552,6 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 		mpDialog->AddExtraButton("View Usages");
 		mpDialog->SetOKCaption("Delete Anyway");
 		szMessage.Kill();
-		mpcContent->GetScript()->WatchDialog(mpDialog);
 		bDelete = mpDialog->Show(480);
 		if (!bDelete && (strcmp(mpDialog->GetClicked(), "View Usages") == 0))
 		{

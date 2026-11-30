@@ -719,7 +719,6 @@ bool CIDEDebugging::ShowAddressDialog(const char* szTitle, const char* szLabel, 
 	bResult = false;
 	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle);
 	pcField = &mpDialog->AddTextField(szLabel, szDefault);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	if (mpDialog->Show(IDE_DEBUG_DIALOG_WIDTH))
 	{
 		szText = pcField->GetText();
@@ -782,7 +781,6 @@ bool CIDEDebugging::ShowNewDataBreakpointDialog(void)
 	pcWhere = &mpDialog->AddTextField("Address or expression", "");
 	pBytes = mpDialog->AddComboBox("Bytes at an address", aszBytes, 4, 0);
 	pReads = mpDialog->AddCheckBox("Stop when read too", false);
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	if (mpDialog->Show(IDE_DEBUG_DIALOG_WIDTH))
 	{
 		szWhere.Init(pcWhere->GetText());

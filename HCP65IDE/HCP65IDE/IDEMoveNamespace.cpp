@@ -1842,9 +1842,7 @@ void CIDEMoveNamespace::ShowMove(void)
 		mpDialog->AddEditor(NULL, pTakers);
 	}
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bShown = mpDialog->Show(480);
-	mpcContent->GetScript()->StopWatchingDialog();
 	if (bShown)
 	{
 		mbUsings = mpUsingBox->IsTicked();

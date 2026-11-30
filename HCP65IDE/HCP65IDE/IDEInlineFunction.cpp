@@ -1948,7 +1948,6 @@ bool CIDEInlineFunction::ShowInline(void)
 	aszModes[2] = "This call only";
 	pMode = mpDialog->AddComboBox("Inline:", aszModes, sInlining.bSelectedCall ? 3 : 2, sInlining.bSelectedCall ? IDE_INLINE_THIS : IDE_INLINE_ALL_AND_DELETE);
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(480);
 	iMode = bResult ? pMode->GetSelected() : IDE_INLINE_ALL;
 	pMode = NULL;

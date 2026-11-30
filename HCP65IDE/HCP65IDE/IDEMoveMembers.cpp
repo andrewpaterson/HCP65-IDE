@@ -2459,7 +2459,6 @@ bool CIDEMoveMembers::ShowDialog(SIDEMembersMove* psMove)
 	mpDialog->AddEditor(NULL, pMembers);
 	pBox = NULL;
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bOK = mpDialog->Show(560);
 	if (bOK)
 	{

@@ -837,7 +837,6 @@ void CIDEDebugWindows::ShowQuickWatch(void)
 		mpQuickWatch->SetResizable(IDE_QUICK_WATCH_WIDTH, IDE_QUICK_WATCH_HEIGHT);
 		ShowQuick();
 		mcStop.Fetch();
-		mpcContent->GetScript()->WatchDialog(mpQuickWatch);
 		if (mpQuickWatch->Show(IDE_QUICK_WATCH_WIDTH, IDE_QUICK_WATCH_HEIGHT))
 		{
 			AddWatch(0, pField->GetText());

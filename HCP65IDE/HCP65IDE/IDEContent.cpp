@@ -461,6 +461,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 
 	//The features split out of the content, before the panes and menus they make.
 	mpScript = OMalloc<CIDEScript>(this);
+	msDialogLook.pcWatcher = &mpScript;  //Every dialog the IDE shows is the script's to watch for a check.
 	mpCloseGuard = OMalloc<CIDECloseGuard>(this);
 	mpEdit = OMalloc<CIDEEdit>(this);
 	mpNavigator = OMalloc<CIDENavigator>(this);

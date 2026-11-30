@@ -1228,10 +1228,8 @@ bool CIDEResultsPane::ShowExport(void)
 	mpExportDialog = OMalloc<CMessageDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Export Results", szMessage.Text());
 	mpExportDialog->GetDialog()->SetOKCaption("Save to File...");
 	mpExportDialog->GetDialog()->AddExtraButton("Copy to Clipboard");
-	mpcContent->GetScript()->WatchDialog(mpExportDialog->GetDialog());
 	bSave = mpExportDialog->Show();
 	szClicked.Init(mpExportDialog->GetClicked());
-	mpcContent->GetScript()->StopWatchingDialog();
 	mpExportDialog = NULL;
 
 	bResult = false;

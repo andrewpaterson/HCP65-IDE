@@ -1019,9 +1019,7 @@ bool CIDEConvertEnum::ShowConvert(void)
 	szTitle.Kill();
 	pCasts = mpDialog->AddCheckBox("Write casts where its values are used as integers", mbWriteCasts);
 	mpDialog->SetOKCaption("Refactor");
-	mpcContent->GetScript()->WatchDialog(mpDialog);
 	bResult = mpDialog->Show(480);
-	mpcContent->GetScript()->StopWatchingDialog();
 	mbWriteCasts = pCasts->IsTicked();
 	pCasts = NULL;
 	mpDialog = NULL;
