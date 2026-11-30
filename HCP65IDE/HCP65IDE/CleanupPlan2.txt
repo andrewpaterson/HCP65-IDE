@@ -548,6 +548,16 @@ E2. IDE: the script reads the features' 14 variables once, into a struct it owns
     The struct says of each variable whether it makes a run scripted, and gaszIDEScriptVariables is made from it; the
     18 not listed stay so (question 6), and HCP65-IDE's CLAUDE.md is corrected to say the listed variables, not any,
     make a run scripted.
+    Built 2026-11-30.  E1, 467c4ea: CIDEScript::RunStartup(paszSolutions), the 241 lines from RECENT_OPEN to CLAUDE moved
+    unchanged but mpWindow and mpContent read through the content, with the nine locals; Setup keeps its own szPath.
+    The run opens the solutions in every run, not only a scripted one, so RunStartup is "the run's start" and its
+    banner says which variables it reads in which order; Setup's banner says what is left to it.  IDEChecks.py 591
+    pass.  E2, 77d884e: counted again, the features read 11 of the checks' variables, not 14 (question 12): eight *_EDITS,
+    CLEANUP, RECENT, SYSTEM_OPEN.  The script reads them once into SIDEScriptVariables (CIDEScript::ReadVariables, in
+    Init; GetVariables), and Building, Change Signature, the run configurations, Settings and Solutions ask it.  All
+    65 variables are a table in IDEScript.cpp (gasIDEScriptVariables: name, whether it scripts a run), the 47 that did
+    and the 18 that didn't, each of those with why; IsIDEScriptedRun asks it, and IDEApp.cpp's list and IsIDEScripted
+    went.  HCP65-IDE's CLAUDE.md and checks.md say which variables script a run.  IDEChecks.py 591 pass.
 
 
 S. The script runner as a table (R1).  S1 planned (questions 7, 8), S2 as written.
@@ -658,6 +668,25 @@ S1 as it now stands (questions 7 and 8 decided; not a go-ahead):
     items of HCP65IDE.vcxproj and its .filters (CMakeLists' sources come from it); gaszIDEScriptCommands goes, made
     from the table.  Checked by the whole of IDEChecks.py, each check's output as before; S0's checks reach the
     steps no check reached before.
+    Built 2026-11-30, e240672, by a script (the five chains read, each branch's test parsed and rebuilt to be sure it is
+    only compares of the step with names, and perhaps the active tab): 210 functions and 284 rows (question 13),
+    Command 68 functions and 74 rows, Edit 44 and 97, Usages 23 and 26, Output 4 and 9, View 71 and 78; 23 rows need a
+    file open.  A row's kind is its compare's, strncmp or strcmp, not whether its name ends in a colon: five
+    prefixes have none.  Lookup asks the rows in the chains' order and passes over a row needing a file when none is
+    open, as the chains fell through.  Two tables, not one: the command chain stood alone (RunCommand took only its
+    own; edit: is a row of it that calls RunEditStep), so FindCommandStep has its rows, which IsCommand asks too, and
+    FindEditStep the edit, usages, output and view rows in that order.  The tables are function-local statics (a
+    file-scope table can't name the protected step functions).  A step function is void Name(const char* szStep,
+    Ptr<CIDEEditorTab> pTab), given the whole step and the active tab always (a branch used it with or without its
+    row's flag), a parameter it doesn't use unnamed (-Wextra).  Its name is the chain's and the step's,
+    EditRename, ViewPrintcrumbs; the one taking usagepreview: beside usagepreview is UsagesUsagepreviewArg.  A
+    branch's leading comment is its function's banner, with the names it answers to; the chain's locals it uses are
+    declared in it with its own.  RunOutputStep was four parts, not a chain: problems:, outputmenuclick: and
+    claudemenu each a function, and OutputTab the five tab prefixes' shared work, its "return false" a return.  The
+    four rename flags and CountScrollMarks, which the step files use, are no longer static, declared in
+    IDEScript.h.  IDEScript.cpp is now 2,485 lines; the files are IDEScriptCommands.cpp (1,207), IDEScriptEdit.cpp
+    (1,691), IDEScriptUsages.cpp (464), IDEScriptOutput.cpp (282) and IDEScriptView.cpp (1,542).  IDEChecks.py 591
+    pass, the native explorer passes.  CLAUDE.md and checks.md say where the steps are.
 
 
 G. The signature's model apart from Change Signature (R4).  Planned (questions 9, 10).
@@ -1000,3 +1029,8 @@ Questions for the user
    gaszIDEScriptCommands' claudemenu, which RunCommand has no branch for, goes with the list.  Five rows are
    prefixes without a colon (pullable, pushable, pullup, pushdown, makeconst), as their compares are.  The other
    considered: a claudemenu row that does nothing.
+
+14. Decided (the user, 2026-11-30: "A free function (Recommended)"), asked while G was built: AppendPlace, which both
+   halves call (PrintSignature, moved with the model, and FindConflicts four times), so not the refactoring's alone
+   as G's findings said, is AppendIDEPlace, a free function in IDESignatures beside AppendIDERangeText, which the
+   model uses too.  The other considered: a member of CIDESignatures that FindConflicts calls through.
