@@ -60,6 +60,7 @@ public:
 	CRunConfiguration*	GetRunConfiguration(void);
 	char*			GetRunConfigurationName(void);
 	void			SetRunConfigurationName(const char* szName);
+	void			SetRunConfigurationChoosable(bool bChoosable);
 	bool			SetConfiguration(const char* szConfiguration);
 	CBuildConfiguration*	GetConfiguration(void);
 	char*			GetConfigurationName(void);

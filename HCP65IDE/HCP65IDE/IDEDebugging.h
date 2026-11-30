@@ -66,6 +66,9 @@ protected:
 	CArrayChars					maszImageCardPaths;	//OS.SYS), and each one's file on the card, "" if not checked.
 	int64						miDebugScriptTime;	//When the debugger was last seen not running, for a scripted break.
 	int64						miDebugScriptWait;	//When a scripted wait started, 0 if none is.
+	bool						mbLineTablesDue;	//The line tables are to be read when the session ends: they were
+	size						muiLineTableReads;	//asked for while it was live (ReadLineTables).  Reads, for checking.
+	bool						mbSessionSeen;		//Debugging when it was last polled (CheckSession).
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
@@ -73,6 +76,7 @@ public:
 
 	void				SetDefaultEmulator(EBuildToolchain eToolchain, const char* szExecutable, const char* szDirectory);
 	bool				StopDebugging(void);
+	bool				IsDebugging(void) const;
 	bool				StepOver(void);
 	bool				StepOut(void);
 	void				GlyphClicked(CCodeEditor* pcEditor, size uiLine);
@@ -94,6 +98,7 @@ public:
 	void				PollDebugger(Ptr<CWindow> pWindow);
 
 protected:
+	void				CheckSession(void);
 	void				UpdateDebugView(bool bKeepCaret);
 	void				RunDebugScript(void);
 	bool				ChooseEmulator(bool bLaunch);

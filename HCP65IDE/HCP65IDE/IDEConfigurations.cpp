@@ -401,4 +401,19 @@ Ptr<CComboBox> CIDEConfigurations::GetRunConfigurationBox(void) const { return m
 //////////////////////////////////////////////////////////////////////////
 void CIDEConfigurations::SetConfigurationName(const char* szName) { mszConfiguration.Set(szName); }
 void CIDEConfigurations::SetRunConfigurationName(const char* szName) { mszRunConfiguration.Set(szName); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The toolbar's run configuration can't be chosen while debugging, as
+// Visual Studio's can't (CIDEDebugging::CheckSession).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEConfigurations::SetRunConfigurationChoosable(bool bChoosable)
+{
+	if (mpRunConfigurations.IsNotNull())
+	{
+		mpRunConfigurations->SetEnabled(bChoosable);
+	}
+}
 bool CIDEConfigurations::HasConfiguration(void) const { return !mszConfiguration.Empty(); }

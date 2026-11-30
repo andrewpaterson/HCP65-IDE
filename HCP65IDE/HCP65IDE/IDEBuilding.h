@@ -26,6 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/MenuContainer.h"
+#include "WindowLib/MessageDialog.h"
 #include "IDEBuildConfigurationsDialog.h"
 #include "WindowLib/DockManager.h"
 #include "WindowLib/CommandSet.h"
@@ -56,6 +57,8 @@ protected:
 	Ptr<CDockPane>				mpBuildTool;
 	Ptr<CIDEBuildConfigurationsDialog>	mpDialog;  //While it's shown.
 	Ptr<CDialog>				mpCleanUp;			//Clean Up's, while it's shown...
+	Ptr<CMessageDialog>			mpStopDialog;		//Build's "stop debugging?", while it's shown,
+	bool						mbStopRebuild;		//and whether it is a Rebuild All's.
 	CArray<CCheckBox>			maCleanUpBoxes;		//...and its box for each configuration offered.
 	Ptr<CIDEBuildPane>			mpBuildPane;
 	Ptr<CIDEMessageOutput>		mpMessages;  //The Build tab's messages.
@@ -77,6 +80,7 @@ public:
 	const char*			GetLibc65Directory(void);
 	bool				Build(void);
 	bool				RebuildAll(void);
+	void				AskToStopDebugging(void);
 	void				StopBuild(void);
 	bool				IsBuilding(void);
 	void				ShowListingAfterBuild(size uiLine);

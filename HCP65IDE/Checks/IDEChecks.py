@@ -313,6 +313,15 @@ def DebuggingChecks(P):
 		#Stopped at a breakpoint: Call Stack's calls, Locals the innermost's parameters and locals.
 		['^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:37$'] + DebugCallStack(P) +
 		[r'^Locals:$', r'^pcCounter = ' + P['POINTER'] + r' \[CCounter\*\]$', r'^iDepth = 0 \[int\]$', r'^iBelow = 0 \[int\]$'], [r'\?\?\?', r' \*$']),
+	('debug-tables-while-stopped' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,printlinetables,configuration:' + P['RELEASE'].replace('Release', 'Debug') +
+		',printlinetables,printcallstack,stop,wait:500,printlinetables'),
+		#The configuration chosen while stopped: its line tables are read once the session ends, not while the stop's
+		#calls point into them (CleanupPlan3 H2).
+		[r'^Line tables: read \d+, due no$', r'^Line tables: read \d+, due yes$'] + DebugCallStack(P) + [r'^Line tables: read \d+, due no$'], [r'\?\?\?']),
+	('debug-build-while-stopped' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,wait:1500,command:Build.Build,answered:1,printstopped,stop'), **{'DIALOG_ANSWER': 'Cancel'}),
+		#Build while debugging asks whether to stop debugging first, as Visual Studio does; Cancel leaves it stopped
+		#(CleanupPlan3 H2).
+		[r'^Dialog \[Build\] answered Cancel$', '^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:37$'], [r'\?\?\?']),
 	('debug-frames' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,frame:5,wait:500,printcallstack,print:Locals,open:Locals:cCounter,wait:300,print:Locals,'
 		'frame:3,wait:500,print:Locals,print:Autos'),
 		#A call chosen in Call Stack: its arrow, its locals, an object opened (an enum, a float); Autos of its line.

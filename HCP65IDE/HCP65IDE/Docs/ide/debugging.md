@@ -30,7 +30,8 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 
 A step is one instruction when the disassembly has the keys, and one source line in a source file.
 
-F5 debugs what was last built: build first (Ctrl+F9).
+F5 debugs what was last built: build first (Ctrl+F9).  While debugging, Build asks whether to stop debugging
+first, and the toolbar's run configuration can't be changed, as in Visual Studio.
 
 ## What debugging starts
 

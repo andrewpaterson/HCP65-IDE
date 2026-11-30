@@ -78,6 +78,9 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	maszImageCardPaths.Init();
 	miDebugScriptTime = 0;
 	miDebugScriptWait = 0;
+	mbLineTablesDue = false;
+	muiLineTableReads = 0;
+	mbSessionSeen = false;
 	PostInit();
 }
 
@@ -105,6 +108,9 @@ void CIDEDebugging::Class(void)
 	U_Unknown(CArrayChars, maszImageCardPaths);
 	U_Int64(miDebugScriptTime);
 	U_Int64(miDebugScriptWait);
+	U_Bool(mbLineTablesDue);
+	U_Size(muiLineTableReads);
+	U_Bool(mbSessionSeen);
 }
 
 
@@ -899,6 +905,7 @@ void CIDEDebugging::PollDebugger(Ptr<CWindow> pWindow)
 	bool		bChanged;
 	bool		bStopped;
 
+	CheckSession();
 	mpWindows->Poll(GetDebugTickCount());
 	if (!mcDebugger.IsDebugging())
 	{
@@ -928,11 +935,40 @@ void CIDEDebugging::PollDebugger(Ptr<CWindow> pWindow)
 	mpWindows->Poll(GetDebugTickCount());
 
 	RunDebugScript();
+	CheckSession();
 	if (mcDebugger.IsDebugging() || (maszDebugScript.NumElements() != 0))
 	{
 		pWindow->RequestTick(IDE_DEBUG_POLL);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As a debugging session starts, the toolbar's run configuration can't be
+// chosen; as it ends it can again, and the line tables asked for while it
+// was live are read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::CheckSession(void)
+{
+	bool	bDebugging;
+
+	bDebugging = mcDebugger.IsDebugging();
+	if (bDebugging == mbSessionSeen)
+	{
+		return;
+	}
+	mbSessionSeen = bDebugging;
+	mpcContent->GetBuildConfigurations()->SetRunConfigurationChoosable(!bDebugging);
+	if (!bDebugging && mbLineTablesDue)
+	{
+		ReadLineTables();
+	}
+}
+
+
+bool CIDEDebugging::IsDebugging(void) const { return mcDebugger.IsDebugging(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -957,7 +993,9 @@ void CIDEDebugging::UpdateDebugView(bool bKeepCaret)
 // based), built (until HCP65_IDE_BUILD's build has finished),
 // answered:<n> (until the script has answered n dialogs),
 // wait:<milliseconds>, printbreakpoints (each source breakpoint, the line
-// it is bound to and its addresses), printstopped (whether it is
+// it is bound to and its addresses), printlinetables (how many times the
+// line tables were read, and whether a read waits for the session to end),
+// printstopped (whether it is
 // stopped, the program address as the target writes it and the source
 // line shown, then the Debug tab's status), and the debugger's windows'
 // (RunWindowsScript).  Each but bp, buildtab, line, built, answered,
@@ -1190,6 +1228,12 @@ void CIDEDebugging::RunDebugScript(void)
 		PrintSourceBreakpoints();
 		bDone = true;
 	}
+	else if (strcmp(szCommand, "printlinetables") == 0)
+	{
+		printf("Line tables: read %u, due %s\n", (unsigned int)muiLineTableReads, mbLineTablesDue ? "yes" : "no");
+		fflush(stdout);
+		bDone = true;
+	}
 	else if (strcmp(szCommand, "printstopped") == 0)
 	{
 		szAddress.Init();
@@ -1416,7 +1460,11 @@ void CIDEDebugging::CheckCardImages(const char* szCard, CArrayChars* paszLines)
 // the workspace's other solutions that the kernal runs (on a card) bind
 // theirs too, each in its own space and process, and the drivers it
 // loads (its own, or other solutions') once they are loaded, where they
-// are.
+// are.  While a session is live they are only marked due, and are read
+// once it ends (CheckSession): the stopped frames and the inline-call
+// state point into the tables read, and the emulator runs the program
+// they were read for, as Visual Studio keeps them until debugging stops
+// (CleanupPlan3 H2).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::ReadLineTables(void)
@@ -1428,6 +1476,13 @@ void CIDEDebugging::ReadLineTables(void)
 	size					uiOther;
 	size					i;
 
+	if (mcDebugger.IsDebugging())
+	{
+		mbLineTablesDue = true;
+		return;
+	}
+	mbLineTablesDue = false;
+	muiLineTableReads++;
 	mcDebugger.ClearLineTables();
 	maszImageFiles.ReInit();
 	maszImageCardPaths.ReInit();

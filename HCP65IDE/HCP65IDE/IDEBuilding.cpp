@@ -65,6 +65,8 @@ void CIDEBuilding::Init(CIDEContent* pcContent)
 	mszLibc65.Init();
 	muiListingToShow = MAX_SIZE;
 	muiBuilds = 0;
+	mpStopDialog = NULL;
+	mbStopRebuild = false;
 	PostInit();
 }
 
@@ -84,6 +86,8 @@ void CIDEBuilding::Class(void)
 	M_Pointer(mpBuildTool);
 	M_Pointer(mpDialog);
 	M_Pointer(mpCleanUp);
+	M_Pointer(mpStopDialog);
+	U_Bool(mbStopRebuild);
 	M_Embedded(maCleanUpBoxes);
 	U_Size(muiBuildStep);
 	U_String(mszLibc65);
@@ -141,11 +145,18 @@ const char* CIDEBuilding::GetLibc65Directory(void) { return mszLibc65.Text(); }
 //////////////////////////////////////////////////////////////////////////
 //
 // Build: what isn't up to date is built (a GCC or MSVC build can tell; an
-// HCP65 build compiles everything).
+// HCP65 build compiles everything).  While debugging it asks first
+// (AskToStopDebugging).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEBuilding::Build(void)
 {
+	if (mpcContent->GetDebugging()->IsDebugging())
+	{
+		mbStopRebuild = false;
+		mpcContent->GetWindow()->Post(this, &CIDEBuilding::AskToStopDebugging);
+		return false;
+	}
 	return StartBuild(false);
 }
 
@@ -158,7 +169,38 @@ bool CIDEBuilding::Build(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEBuilding::RebuildAll(void)
 {
+	if (mpcContent->GetDebugging()->IsDebugging())
+	{
+		mbStopRebuild = true;
+		mpcContent->GetWindow()->Post(this, &CIDEBuilding::AskToStopDebugging);
+		return false;
+	}
 	return StartBuild(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Build or Rebuild All while debugging, from the tick after (a dialog is
+// shown from a tick): as Visual Studio, it asks whether to stop debugging;
+// stopped, the build starts.  A build while debugging would rebind the
+// breakpoints to the new program's addresses in the old program running
+// (CleanupPlan3 H2).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::AskToStopDebugging(void)
+{
+	bool	bStop;
+
+	mpStopDialog = OMalloc<CMessageDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Build", "Do you want to stop debugging?");
+	mpStopDialog->GetDialog()->SetOKCaption("Stop Debugging");
+	bStop = mpStopDialog->Show();
+	mpStopDialog = NULL;
+	if (bStop)
+	{
+		mpcContent->GetDebugging()->StopDebugging();
+		StartBuild(mbStopRebuild);
+	}
 }
 
 
