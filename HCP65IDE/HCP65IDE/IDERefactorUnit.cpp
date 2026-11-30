@@ -68,7 +68,8 @@ void CIDETextEdits::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Kept in the order of where they start, one added later after those
-// that start at the same place.  One the same as an edit given (its
+// that start at the same place, but an insert before a range replaced
+// that starts where it is.  One the same as an edit given (its
 // range and text) is made once, and two deletions that overlap are one
 // of what both delete.  One that overlaps an edit already given
 // (a range inside another's, or two that cross; edits that only touch, an
@@ -119,6 +120,11 @@ void CIDETextEdits::Replace(size uiStart, size uiEnd, const char* szText)
 	}
 	for (i = 0; (i < masEdits.NumElements()) && (masEdits.Get(i)->uiStart <= uiStart); i++)
 	{
+		if ((uiStart == uiEnd) && (masEdits.Get(i)->uiStart == uiStart) && (masEdits.Get(i)->uiEnd > uiStart))
+		{
+			//An insert at a replaced range's start goes before what replaces it (CleanupPlan3 R4).
+			break;
+		}
 	}
 	sEdit.uiStart = uiStart;
 	sEdit.uiEnd = uiEnd;

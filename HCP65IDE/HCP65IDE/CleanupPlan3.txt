@@ -244,6 +244,14 @@ R4. Inline Function.  [c]
     2. Nested calls of a function whose body is one return are both replaced (KeepNestedCalls is skipped with
        bExpression, 1295): Min(Min(a,b),c) gives Min(a, b) < c ? Min(a, b) : ca < b ? a : b.
     3. StartsWith("operator") and Contains("virtual") where a whole word is meant (1168, 1194).  [l]
+    Built 2026-11-30.  1: in CIDETextEdits an insert at a replaced range's start now goes before the range, whatever
+    the order they were given in (so every refactoring's declarations-then-statement case is right, not only Inline's).
+    2: ComposeNestedCalls writes an inner call's expression, bracketed, into its outer call's argument, shortest first,
+    and the inner call has no edit of its own (bComposed); Min(Min(a, b), c) is composed, not refused by R1.  3:
+    StartsWithIDEWord and ContainsIDEWord (IDEText); the code model's FindSignature (it is an operator) and Convert
+    Member had the same operator test and use it too.  Checks inline-function-first-statement, inline-function-nested
+    and inline-function-keyword-names (operatorTwice, virtualScale), each failing on the old code.  IDEChecks.py 604
+    pass, the native explorer passes.
 
 R5. Inline Variable.  [c]
     1. An assignment that is the unbraced body of an if, for or while is inlined as if it always ran, and deleting it

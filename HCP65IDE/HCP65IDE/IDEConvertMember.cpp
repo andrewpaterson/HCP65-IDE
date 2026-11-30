@@ -858,7 +858,7 @@ bool CIDEConvertMember::ToFunction(SIDESignature* psSignature, CIDEFileEdits* pc
 	{
 		Refuse("it isn't a member function of a class (a class template's can't be)");
 	}
-	else if (psSignature->szOldName.Equals(szClassName.Text()) || psSignature->szOldName.StartsWith("~") || psSignature->szOldName.StartsWith("operator"))
+	else if (psSignature->szOldName.Equals(szClassName.Text()) || psSignature->szOldName.StartsWith("~") || StartsWithIDEWord(psSignature->szOldName.Text(), "operator"))
 	{
 		bResult = Refuse("a constructor, a destructor or an operator can't be");
 	}

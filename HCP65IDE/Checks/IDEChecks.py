@@ -726,6 +726,30 @@ def MakeInlineFunctionCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'InlineFunction.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeInlineFunctionMoreCopy():
+	#A copy of Input/InlineFunction with Triple (statements and a variable of its own) called as the first statement of
+	#UseTriple, which declares nothing (Pump.cpp:177); Twice called in a call of itself (UseNested, :187); and
+	#operatorTwice and virtualScale, whose names only start with or hold a keyword, called in UseNamed (:217)
+	#(CleanupPlan3 R4).
+	asCopy = MakeInlineFunctionCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szHeader = os.path.join(szFolder, 'Pump.h')
+	with open(szHeader, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('void\tReport(CPump* pcPump, int iWhat);\n', 'void\tReport(CPump* pcPump, int iWhat);\nint\t\tTriple(int iValue);\nint\t\toperatorTwice(int iA);\nint\t\tvirtualScale(int iA);\n')
+	with open(szHeader, 'w', newline='') as cFile:
+		cFile.write(szText)
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(szFolder, 'Pump.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'int Triple(int iValue)\n{\n\tint\tiResult;\n\n\tiResult = iValue * 3;\n\treturn iResult;\n}\n' +
+			szBanner + 'int UseTriple(void)\n{\n\treturn Triple(4);\n}\n' +
+			szBanner + 'int UseNested(int iA)\n{\n\treturn Twice(Twice(iA) + 1);\n}\n' +
+			szBanner + 'int operatorTwice(int iA)\n{\n\treturn iA + iA;\n}\n' +
+			szBanner + 'int virtualScale(int iA)\n{\n\treturn iA * 4;\n}\n' +
+			szBanner + 'int UseNamed(int iA)\n{\n\treturn operatorTwice(iA) + virtualScale(iA);\n}\n')
+	return asCopy
+
+
 def MakeEncapsulateFieldCopy():
 	#A copy of Input/EncapsulateField (CDial, whose public fields a function outside it reads, assigns, adds to,
 	#steps and takes the addresses of; CKnob, which has a protected part), to encapsulate fields in.
@@ -3259,6 +3283,27 @@ CHECKS = [
 		 r'^114\|\tint\t\t\tiTotal;$', r'^115\|\tint\t\t\tiNext;$', r'^116\|$', r'^117\|\tcOther\.Init\(3\);$', r'^118\|\tiNext = cOther\.miCount \+ 2;$', r'^119\|\tcOther\.miCount = iNext;$',
 		 r'^122\|\tcOther\.Kind\(\);$', r'^123\|\tcOther\.miLimit = iTotal;$', r'^125\|\tiTotal = cSlot\.miUsed \* sizeof\(long\);$', r'^149 lines$'],
 		[r'Report\(']),
+	('inline-function-first-statement', dict(MakeInlineFunctionMoreCopy(), **{
+		#Inline Function at a call that is the first statement of a function that declares nothing: the function's own
+		#variable is declared at the start, before the statements (CleanupPlan3 R4: it was written after them).
+		'WAIT_INDEX': '1', 'OPEN': 'Pump.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:177:9,edit:inlinefunction:this,printdisklines:Pump.cpp'}),
+		[r'^Status: Inlined Triple: 1 call', r'^175\|int UseTriple\(void\)$', r'^176\|\{$', r'^177\|\tint\tiResult;$', r'^178\|$', r'^179\|\tiResult = 4 \* 3;$'],
+		[r'iResult;\tint', r'overlap']),
+	('inline-function-nested', dict(MakeInlineFunctionMoreCopy(), **{
+		#Inline Function of a function that is one expression, called in the arguments of a call of itself: the inner
+		#call's expression is written in the outer's (CleanupPlan3 R4: both calls were replaced, overlapping).
+		'WAIT_INDEX': '1', 'OPEN': 'Pump.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:187:9,edit:inlinefunction:keep,printdisklines:Pump.cpp'}),
+		[r'^Status: Inlined Twice: 4 calls', r'^187\|\treturn \(\(iA \* 2\) \+ 1\) \* 2;$'],
+		[r'overlap', r'^187\|.*Twice']),
+	('inline-function-keyword-names', dict(MakeInlineFunctionMoreCopy(), **{
+		#Inline Function of functions whose names start with operator or hold virtual: neither is an operator or virtual
+		#(CleanupPlan3 R4: both were refused).
+		'WAIT_INDEX': '1', 'OPEN': 'Pump.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:217:9,edit:inlinefunction:this,edit:caret:217:22,edit:inlinefunction:this,printdisklines:Pump.cpp'}),
+		[r'^Status: Inlined operatorTwice: 1 call', r'^Status: Inlined virtualScale: 1 call', r'^217\|\treturn \(iA \+ iA\) \+ \(?iA \* 4\)?;$'],
+		[r'an operator', r'it is virtual']),
 	('inline-function-refused', dict(MakeInlineFunctionCopy(), **{
 		#What can't be inlined: a virtual function, one that returns part of the way through.  A member that isn't public named where the call is outside the class is a conflict: nothing is
 		#inlined.  And one call alone, at the caret: the function stays.

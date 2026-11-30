@@ -475,3 +475,41 @@ int SkipIDENonCode(const char* szText, size uiLength, size* pui)
 	}
 	return IDE_SKIPPED_NOTHING;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szText has szWord as a whole word: no name's character just
+// before or after it ("virtual", not in "virtualScale").
+//
+//////////////////////////////////////////////////////////////////////////
+bool ContainsIDEWord(const char* szText, const char* szWord)
+{
+	const char*	szAt;
+	size		uiLength;
+
+	uiLength = strlen(szWord);
+	for (szAt = strstr(szText, szWord); szAt; szAt = strstr(szAt + 1, szWord))
+	{
+		if (((szAt == szText) || !IsIDENameChar(szAt[-1])) && !IsIDENameChar(szAt[uiLength]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szText starts with szWord as a whole word ("operator" in
+// "operator+" and "operator int", not in "operatorTwice").
+//
+//////////////////////////////////////////////////////////////////////////
+bool StartsWithIDEWord(const char* szText, const char* szWord)
+{
+	size	uiLength;
+
+	uiLength = strlen(szWord);
+	return (strncmp(szText, szWord, uiLength) == 0) && !IsIDENameChar(szText[uiLength]);
+}

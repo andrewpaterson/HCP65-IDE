@@ -58,6 +58,7 @@ void SIDEInlineCall::Init(void)
 	szIndent.Init();
 	szAssigned.Init();
 	bWrapped = false;
+	bComposed = false;
 	uiDeclarations = 0;
 	bDeclarations = false;
 	aszNames.Init();
@@ -1165,7 +1166,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 	{
 		Refuse(psDest, "it isn't defined in the solution");
 	}
-	else if (!psDefinition->bReturn || psDefinition->szOwnName.StartsWith("operator") || psDefinition->szOwnName.StartsWith("~"))
+	else if (!psDefinition->bReturn || StartsWithIDEWord(psDefinition->szOwnName.Text(), "operator") || psDefinition->szOwnName.StartsWith("~"))
 	{
 		Refuse(psDest, "it is a constructor, a destructor or an operator");
 	}
@@ -1191,7 +1192,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 				AppendIDERangeText(szSite, &psSite->sAll, &szText);
 				uiAt = szText.Find('(');
 				szText.SetLength((uiAt < szText.Length()) ? uiAt : szText.Length());
-				if (szText.Contains("virtual"))
+				if (ContainsIDEWord(szText.Text(), "virtual"))
 				{
 					Refuse(psDest, "it is virtual");
 				}
@@ -1304,6 +1305,98 @@ void CIDEInlineFunction::KeepNestedCalls(SIDEFunctionInlining* psDest)
 			}
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function that is one expression, called in the arguments of another
+// call of it that is inlined too (Min(Min(a, b), c)): the inner call's
+// expression is written in the outer's argument, innermost first, and
+// the inner call has no edit of its own; two would overlap (CleanupPlan3
+// R4).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::ComposeNestedCalls(SIDEFunctionInlining* psInlining, int iMode, CIDEFileEdits* pcFiles, const char* szDefinition)
+{
+	SIDEInlineCall*	psCall;
+	SIDEInlineCall*	psOther;
+	SIDEInlineCall*	psOuter;
+	CArrayInt		aiOrder;
+	CChars			szValue;
+	CChars			szWritten;
+	CChars*			pszArgument;
+	const char*		szFile;
+	size			uiAt;
+	size			i;
+	size			j;
+	size			k;
+
+	if (!psInlining->bExpression || !szDefinition)
+	{
+		return;
+	}
+
+	//Shortest first: a call is written in its outer after its own inner calls are written in it.
+	aiOrder.Init();
+	for (i = 0; i < psInlining->apsCalls.NumElements(); i++)
+	{
+		psCall = psInlining->apsCalls.GetPtr(i);
+		psCall->bComposed = false;
+		for (j = 0; (j < aiOrder.NumElements()) && ((psInlining->apsCalls.GetPtr((size)aiOrder.GetValue(j))->uiEnd - psInlining->apsCalls.GetPtr((size)aiOrder.GetValue(j))->uiStart) <= (psCall->uiEnd - psCall->uiStart)); j++)
+		{
+		}
+		aiOrder.InsertAt((int)i, j);
+	}
+	for (i = 0; i < aiOrder.NumElements(); i++)
+	{
+		psCall = psInlining->apsCalls.GetPtr((size)aiOrder.GetValue(i));
+		if (!IsInlined(psInlining, psCall, iMode))
+		{
+			continue;
+		}
+		szFile = pcFiles->GetText(psCall->szFileName.Text());
+
+		//The smallest call inlined that it is inside.
+		psOuter = NULL;
+		for (j = 0; szFile && (j < psInlining->apsCalls.NumElements()); j++)
+		{
+			psOther = psInlining->apsCalls.GetPtr(j);
+			if ((psOther != psCall) && (psOther->uiStart <= psCall->uiStart) && (psCall->uiEnd <= psOther->uiEnd) && ((psOther->uiEnd - psOther->uiStart) > (psCall->uiEnd - psCall->uiStart)) &&
+				(StringInsensitiveCompare(psOther->szFileName.Text(), psCall->szFileName.Text()) == 0) && IsInlined(psInlining, psOther, iMode) &&
+				(!psOuter || ((psOther->uiEnd - psOther->uiStart) < (psOuter->uiEnd - psOuter->uiStart))))
+			{
+				psOuter = psOther;
+			}
+		}
+		if (!psOuter)
+		{
+			continue;
+		}
+
+		//Its expression, bracketed, in place of the call where the outer's argument has it as it is written.
+		szWritten.Init();
+		szWritten.AppendSubString(szFile, psCall->uiStart, psCall->uiEnd);
+		for (k = 0; k < psOuter->aszArguments.NumElements(); k++)
+		{
+			pszArgument = psOuter->aszArguments.Get(k);
+			uiAt = (size)pszArgument->Find(szWritten.Text());
+			if (uiAt < pszArgument->Length())
+			{
+				szValue.Init();
+				AppendBody(psInlining, psCall, szDefinition, psInlining->uiValue, psInlining->uiValueEnd, &szValue);
+				szValue.Insert(0, "(");
+				szValue.Append(')');
+				pszArgument->Remove(uiAt, uiAt + szWritten.Length());
+				pszArgument->Insert(uiAt, szValue.Text());
+				szValue.Kill();
+				psCall->bComposed = true;
+				break;
+			}
+		}
+		szWritten.Kill();
+	}
+	aiOrder.Kill();
 }
 
 
@@ -1597,6 +1690,7 @@ bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CCh
 	aszHoistTexts.Init();
 	aszHoisted.Init();
 	szDefinition = cFiles.GetText(psInlining->szFileName.Text());
+	ComposeNestedCalls(psInlining, iMode, &cFiles, szDefinition);
 	uiInlined = 0;
 	uiStayed = 0;
 	for (i = 0; szDefinition && (i < psInlining->apsCalls.NumElements()); i++)
@@ -1609,6 +1703,12 @@ bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CCh
 		if (!IsInlined(psInlining, psCall, iMode))
 		{
 			uiStayed++;
+			continue;
+		}
+		if (psCall->bComposed)
+		{
+			//Written in the call whose arguments it is in.
+			uiInlined++;
 			continue;
 		}
 		szFile = cFiles.GetText(psCall->szFileName.Text());
