@@ -226,6 +226,16 @@ R3. Convert Macro and Inline Macro: the macro scanner.  [c]
     compile check.  Convert Macro to enum checks only the caret macro's uses' files, not the run's others (969-976).
     Fix: the macro scanner skips literals, numbers and comments by A16's one skipper (FindIDECppOccurrences already
     handles separators); CountErrors over every file the run touches.  Checks: SCALE and BIG above.
+    Built 2026-11-30.  SkipIDENonCode moved from IDESymbolInfo.cpp to IDEText (the one skipper A16 means): a ' after a
+    name's or number's character is a separator unless that is an encoding prefix (L'x', u8'x'; IsIDECharacterStart),
+    and a raw string (R"x(...)x") runs to its delimiter.  Convert Macro's SkipIDELiteral steps over a separator as one
+    character; its number loops (NextIDEBodyToken, AppendExpansion) take a separator into the number; the use argument
+    loops (FindUses, AppendExpanded) skip comments (SkipIDEComment).  Convert to Enum gathers the files that use any
+    #define of the run and CountErrors checks them too.  Checks: macro-inline-separators (SEP_SCALE with 1'000 in its
+    body and in an argument, a ) and , in an argument's comment; SEP_BIG 1'000 //a thousand), and macro-enum-run-uses
+    (Liquid.cpp, a unit of its own, uses only KIND_LIQUID as auto then given an int; Flags.cpp would not do, being the
+    unit the header is checked in), each failing on the old code.  The rest of A16 (FindIDECppOccurrences and the other
+    scanners on SkipIDENonCode) is A16's.  IDEChecks.py 601 pass, the native explorer passes.
 
 R4. Inline Function.  [c]
     1. The moved declarations are written after the statement that uses them when the call is the first statement after

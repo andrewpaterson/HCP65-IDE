@@ -33,9 +33,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_CALL_LINES			60		//The lines before the caret read to find the call it is in.
 #define IDE_CALL_BRACKETS		64
 
-#define IDE_SKIPPED_NOTHING		0
-#define IDE_SKIPPED_COMMENT		1
-#define IDE_SKIPPED_LITERAL		2
 
 
 //The brackets a name is inside: where the part it is in starts (after the bracket, or the last comma or semicolon
@@ -111,57 +108,6 @@ void KillIDESymbolInfos(CArrayIDESymbolInfos* pasInfos)
 		pasInfos->Get(i)->Kill();
 	}
 	pasInfos->Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A comment, a string or a character at *pui is stepped over: which it
-// was, IDE_SKIPPED_NOTHING if none starts there.
-//
-//////////////////////////////////////////////////////////////////////////
-static int SkipIDENonCode(const char* szText, size uiLength, size* pui)
-{
-	size	i;
-	char	cQuote;
-
-	i = *pui;
-	if ((szText[i] == '/') && (i + 1 < uiLength) && (szText[i + 1] == '/'))
-	{
-		while ((i < uiLength) && (szText[i] != '\n'))
-		{
-			i++;
-		}
-		*pui = i;
-		return IDE_SKIPPED_COMMENT;
-	}
-	if ((szText[i] == '/') && (i + 1 < uiLength) && (szText[i + 1] == '*'))
-	{
-		i += 2;
-		while ((i + 1 < uiLength) && !((szText[i] == '*') && (szText[i + 1] == '/')))
-		{
-			i++;
-		}
-		*pui = (i + 2 < uiLength) ? i + 2 : uiLength;
-		return IDE_SKIPPED_COMMENT;
-	}
-	if ((szText[i] == '"') || (szText[i] == '\''))
-	{
-		//A digit separator (1'000) isn't a character's start.
-		if ((szText[i] == '\'') && (i > 0) && isdigit((unsigned char)szText[i - 1]) && (i + 1 < uiLength) && isdigit((unsigned char)szText[i + 1]))
-		{
-			return IDE_SKIPPED_NOTHING;
-		}
-		cQuote = szText[i];
-		i++;
-		while ((i < uiLength) && (szText[i] != cQuote) && (szText[i] != '\n'))
-		{
-			i += ((szText[i] == '\\') && (i + 1 < uiLength)) ? 2 : 1;
-		}
-		*pui = (i < uiLength) ? i + 1 : uiLength;
-		return IDE_SKIPPED_LITERAL;
-	}
-	return IDE_SKIPPED_NOTHING;
 }
 
 

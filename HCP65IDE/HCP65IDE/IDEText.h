@@ -41,6 +41,14 @@ size	FindIDELineEnd(const char* szText, size uiAt);
 size	FindIDENameEnd(const char* szText, size uiAt);
 size	SkipIDEBlanksBack(const char* szText, size uiAt);
 size	FindIDENameStart(const char* szText, size uiAt);
+int		SkipIDENonCode(const char* szText, size uiLength, size* pui);
+bool	IsIDECharacterStart(const char* szText, size uiAt);
+
+
+//What SkipIDENonCode stepped over.
+#define IDE_SKIPPED_NOTHING		0
+#define IDE_SKIPPED_COMMENT		1
+#define IDE_SKIPPED_LITERAL		2
 
 
 #endif // __IDE_TEXT_H__

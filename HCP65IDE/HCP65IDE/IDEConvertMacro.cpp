@@ -287,6 +287,29 @@ bool CIDEConvertMacro::FindWordAtCaret(CChars* pszWord, size* puiStart)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Past the comment that starts at uiAt (a // to its line's end, a /* to
+// its */); uiAt if none does.
+//
+//////////////////////////////////////////////////////////////////////////
+static size SkipIDEComment(const char* szText, size uiAt)
+{
+	if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '/'))
+	{
+		return FindIDELineEnd(szText, uiAt);
+	}
+	if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '*'))
+	{
+		for (uiAt += 2; (szText[uiAt] != '\0') && !((szText[uiAt] == '*') && (szText[uiAt + 1] == '/')); uiAt++)
+		{
+		}
+		return (szText[uiAt] != '\0') ? uiAt + 2 : uiAt;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Past a string or character literal that starts at uiAt.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -294,6 +317,11 @@ static size SkipIDELiteral(const char* szText, size uiAt)
 {
 	char	cQuote;
 
+	if ((szText[uiAt] == '\'') && !IsIDECharacterStart(szText, uiAt))
+	{
+		//A digit separator (1'000), part of its number (CleanupPlan3 R3).
+		return uiAt + 1;
+	}
 	cQuote = szText[uiAt];
 	for (uiAt++; (szText[uiAt] != '\0') && (szText[uiAt] != cQuote) && (szText[uiAt] != '\n'); uiAt++)
 	{
@@ -612,7 +640,12 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 				uiStart = p + 1;
 				for (p++; (szText[p] != '\0') && (iDepth > 0); p++)
 				{
-					if ((szText[p] == '"') || (szText[p] == '\''))
+					if (SkipIDEComment(szText, p) > p)
+					{
+						//A comment's ) or , isn't the use's (CleanupPlan3 R3).
+						p = SkipIDEComment(szText, p) - 1;
+					}
+					else if ((szText[p] == '"') || (szText[p] == '\''))
 					{
 						p = SkipIDELiteral(szText, p) - 1;
 					}
@@ -945,12 +978,13 @@ bool CIDEConvertMacro::AppendValueType(CIDERefactorUnit* pcUnit, CCPPSyntax* pcE
 //////////////////////////////////////////////////////////////////////////
 //
 // The errors of the checks of the macro's file and the files that use it
-// (the first IDE_MACRO_CHECKED_FILES of them), with szNewText as the
+// (the first IDE_MACRO_CHECKED_FILES of them) and paszMore's (the files
+// that use the other #defines changed with it), with szNewText as the
 // macro's file's text (as it is, if NULL).  A file that can't be parsed
 // counts nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText)
+size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayChars* paszMore)
 {
 	CIDECodeModel*	pcModel;
 	CIDEFileTexts*	pcTexts;
@@ -972,6 +1006,13 @@ size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText)
 		if (aszFiles.GetIndex(psMacro->asUses.Get(i)->szFileName.Text()) == ARRAY_ELEMENT_NOT_FOUND)
 		{
 			aszFiles.Add(psMacro->asUses.Get(i)->szFileName.Text());
+		}
+	}
+	for (i = 0; paszMore && (i < paszMore->NumElements()) && (aszFiles.NumElements() < IDE_MACRO_CHECKED_FILES); i++)
+	{
+		if (aszFiles.GetIndex(paszMore->GetText(i)) == ARRAY_ELEMENT_NOT_FOUND)
+		{
+			aszFiles.Add(paszMore->GetText(i));
 		}
 	}
 
@@ -1014,7 +1055,7 @@ size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText)
 // their checks have no more errors than they have.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEConvertMacro::CheckConverted(SIDEMacro* psMacro, size uiStart, size uiEnd, const char* szConverted)
+bool CIDEConvertMacro::CheckConverted(SIDEMacro* psMacro, size uiStart, size uiEnd, const char* szConverted, CArrayChars* paszMore)
 {
 	CTextFile	cFile;
 	CChars		szNew;
@@ -1031,8 +1072,8 @@ bool CIDEConvertMacro::CheckConverted(SIDEMacro* psMacro, size uiStart, size uiE
 		szNew.AppendSubString(szText, 0, uiStart);
 		szNew.Append(szConverted)->Append('\n');
 		szNew.Append(&szText[uiEnd]);
-		uiBefore = CountErrors(psMacro, NULL);
-		bResult = CountErrors(psMacro, szNew.Text()) <= uiBefore;
+		uiBefore = CountErrors(psMacro, NULL, paszMore);
+		bResult = CountErrors(psMacro, szNew.Text(), paszMore) <= uiBefore;
 		szNew.Kill();
 	}
 	cFile.Kill();
@@ -1195,7 +1236,7 @@ static bool NextIDEBodyToken(const char* szBody, size* puiAt, CChars* pszToken)
 	}
 	else if (IsIDENameChar(szBody[p]))
 	{
-		for (; IsIDENameChar(szBody[uiEnd]) || (szBody[uiEnd] == '.'); uiEnd++)
+		for (; IsIDENameChar(szBody[uiEnd]) || (szBody[uiEnd] == '.') || ((szBody[uiEnd] == '\'') && IsIDENameChar(szBody[uiEnd + 1])); uiEnd++)
 		{
 		}
 		if (!((szBody[p] >= '0') && (szBody[p] <= '9')))
@@ -1840,11 +1881,15 @@ bool CIDEConvertMacro::ConvertToEnum(SIDEMacro* psMacro, const char* szEnumName,
 {
 	CIDEFileEdits		cFiles;
 	SIDEMacroConstant*	psConstant;
+	SIDEMacro			sOther;
+	CArrayChars			aszRunFiles;
 	CChars				szEnum;
 	CChars				szMessage;
 	size				uiStart;
 	size				uiEnd;
+	size				uiDefines;
 	size				i;
+	size				j;
 	bool				bCounting;
 	bool				bResult;
 
@@ -1879,8 +1924,21 @@ bool CIDEConvertMacro::ConvertToEnum(SIDEMacro* psMacro, const char* szEnumName,
 	uiStart = psMacro->asRun.Get(0)->uiStart;
 	uiEnd = psMacro->asRun.Get(psMacro->asRun.NumElements() - 1)->uiEnd;
 
+	//The files that use any #define of the run are checked, not only the caret's (CleanupPlan3 R3).
+	aszRunFiles.Init();
+	for (i = 0; i < psMacro->asRun.NumElements(); i++)
+	{
+		sOther.Init();
+		FindUses(psMacro->asRun.Get(i)->szName.Text(), &sOther, &uiDefines);
+		for (j = 0; j < sOther.asUses.NumElements(); j++)
+		{
+			aszRunFiles.AddIfUnique(sOther.asUses.Get(j)->szFileName.Text());
+		}
+		sOther.Kill();
+	}
 	szMessage.Init();
-	bResult = CheckConverted(psMacro, uiStart, uiEnd, szEnum.Text());
+	bResult = CheckConverted(psMacro, uiStart, uiEnd, szEnum.Text(), &aszRunFiles);
+	aszRunFiles.Kill();
 	if (!bResult)
 	{
 		szMessage.Append("Can't make an enum of ")->Append(psMacro->szName)->Append(" and the #defines with it: the code that uses them doesn't compile with them enumerators.");
@@ -2003,8 +2061,8 @@ void CIDEConvertMacro::AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArgu
 		}
 		else if (IsIDENameChar(szBody[p]))
 		{
-			//A number: its letters aren't names.
-			for (; IsIDENameChar(szBody[uiNext]) || (szBody[uiNext] == '.'); uiNext++)
+			//A number: its letters aren't names, and a ' between its digits is a separator (1'000).
+			for (; IsIDENameChar(szBody[uiNext]) || (szBody[uiNext] == '.') || ((szBody[uiNext] == '\'') && IsIDENameChar(szBody[uiNext + 1])); uiNext++)
 			{
 			}
 			pszDest->AppendSubString(szBody, p, uiNext);
@@ -2073,7 +2131,11 @@ void CIDEConvertMacro::AppendExpanded(SIDEMacro* psMacro, const char* szText, CC
 			uiStart = q + 1;
 			for (q++; (szText[q] != '\0') && (iDepth > 0); q++)
 			{
-				if ((szText[q] == '"') || (szText[q] == '\''))
+				if (SkipIDEComment(szText, q) > q)
+				{
+					q = SkipIDEComment(szText, q) - 1;
+				}
+				else if ((szText[q] == '"') || (szText[q] == '\''))
 				{
 					q = SkipIDELiteral(szText, q) - 1;
 				}

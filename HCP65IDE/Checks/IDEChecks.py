@@ -748,6 +748,40 @@ def MakeIncludesCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Includes.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeSeparatorMacrosCopy():
+	#A copy of Input/Macros with SEP_SCALE, whose body has a digit separator, and SEP_BIG, a separated number with a
+	#comment after it (Macros.h lines 39, 40), and UseSeparators using them, once with a separated argument and a comment
+	#holding ) and , (Use.cpp lines 53, 54) (CleanupPlan3 R3).
+	asCopy = MakeMacrosCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szHeader = os.path.join(szFolder, 'Macros.h')
+	with open(szHeader, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('\n\n\n#endif', "\n#define SEP_SCALE(x, y)\t((x) * 1'000 + (y))\n#define SEP_BIG\t\t\t1'000\t//a thousand\n\n\n#endif")
+	with open(szHeader, 'w', newline='') as cFile:
+		cFile.write(szText)
+	with open(os.path.join(szFolder, 'Use.cpp'), 'a', newline='') as cFile:
+		cFile.write("\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n"
+			"int UseSeparators(int iA, int iB)\n{\n\tint\tiX;\n\n\tiX = SEP_SCALE(iA, iB) + SEP_BIG + iB;\n\tiX = SEP_SCALE(1'000, iB /* a ) comment, */);\n\treturn iX;\n}\n")
+	return asCopy
+
+
+def MakeEnumRunMacrosCopy():
+	#A copy of Input/Macros with Liquid.cpp, which uses KIND_LIQUID, not KIND_SOLID, in a way only an int can be: auto,
+	#then assigned an int.  It is a unit of its own after Flags.cpp, the unit Macros.h is checked in (CleanupPlan3 R3).
+	asCopy = MakeMacrosCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	with open(os.path.join(szFolder, 'Liquid.cpp'), 'w', newline='') as cFile:
+		cFile.write('#include "Macros.h"\n\n\nint UseLiquid(void)\n{\n\tauto\tiKind = KIND_LIQUID;\n\n\tiKind = 7;\n\treturn iKind;\n}\n')
+	szProject = os.path.join(szFolder, 'Macros.vcxproj')
+	with open(szProject, 'rb') as cFile:
+		abText = cFile.read()
+	abText = abText.replace(b'<ClCompile Include="Use.cpp" />', b'<ClCompile Include="Liquid.cpp" />\r\n    <ClCompile Include="Use.cpp" />')
+	with open(szProject, 'wb') as cFile:
+		cFile.write(abText)
+	return asCopy
+
+
 def MakeMacrosCopy():
 	#A copy of Input/Macros, to convert and inline macros in: Macros.h #defines values (a number, an expression of
 	#another, a string, a float), a run of whole numbers, names an #if and an #ifdef use, and macros with parameters
@@ -3479,6 +3513,26 @@ CHECKS = [
 		 r'^22\|#define ADD\(a, b\)\t\ta \+ b$', r'^26\|inline int TWICE\(int x\) \{ return \(\(x\) \+ \(x\)\); \}$', r'^27\|inline int LONGER\(int a, int b\) \{ return \(\(a\) \+ \(b\)\); \}$',
 		 r'^\d+\|inline void CLEAR\(SUnit\* p\) \{ \(p\)->miCount = 0; \(p\)->miKind = KIND_NONE; \}$'],
 		[r"can't be"]),
+	('macro-inline-separators', dict(MakeSeparatorMacrosCopy(), **{
+		#Inline Macro where numbers have digit separators: a ' between digits is no character's start, so the body's
+		#parameters after it are replaced and a comment after it isn't the body, and a use's argument may have one; a )
+		#or , in a comment in a use's arguments is neither (CleanupPlan3 R3: the body ran to the line's end from the ',
+		#taking (y) and the comment with it).
+		'WAIT_INDEX': '1', 'OPEN': 'Use.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:53:28,edit:macroinline:all,edit:caret:53:8,edit:macroinline:this,edit:caret:54:8,edit:macroinline:this,'
+		         'printdisklines:Use.cpp,printdisklines:Macros.h'}),
+		[r'^Status: Inlined the macro SEP_BIG at 1 use and took its #define out\.$', r'^Status: Inlined the macro SEP_SCALE here\.$', r'^Status: Inlined the macro SEP_SCALE here\.$',
+		 r"^53\|\tiX = \(\(iA\) \* 1'000 \+ \(iB\)\) \+ \(?1'000\)? \+ iB;$", r"^54\|\tiX = \(\(1'000\) \* 1'000 \+ \(iB /\* a \) comment, \*/\)\);$",
+		 r"^39\|#define SEP_SCALE\(x, y\)\t\(\(x\) \* 1'000 \+ \(y\)\)$"],
+		[r'a thousand \+', r'^5[34]\|.*\(y\)', r'^\d+\|.*SEP_BIG']),
+	('macro-enum-run-uses', dict(MakeEnumRunMacrosCopy(), **{
+		#Convert to Enum checks the files that use any #define of the run: Liquid.cpp uses only KIND_LIQUID, as an int
+		#an enumerator can't be (auto, then given an int), so the run isn't converted (CleanupPlan3 R3: only the
+		#caret's KIND_SOLID's files were checked, and the enum broke Liquid.cpp).
+		'WAIT_INDEX': '1', 'OPEN': 'Macros.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:13:10,edit:macroenum:EKind,printdisklines:Macros.h'}),
+		[r"^Status: Can't make an enum of KIND_SOLID and the #defines with it: ", r'^13\|#define KIND_SOLID\t1$'],
+		[r'^\d+\|enum']),
 	('macro-inline', dict(MakeMacrosCopy(), **{
 		#Inline Macro: every use replaced by what the preprocessor makes of it and the #define taken out (a use in
 		#another's argument with it), or only the use at the caret (a string made of its argument; a macro of several

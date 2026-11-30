@@ -352,3 +352,126 @@ size FindIDENameStart(const char* szText, size uiAt)
 	return uiAt;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the name that ends at uiAt is a literal's encoding prefix (u8,
+// u, U, L) with nothing of a name before it, or (bRaw) a raw string's (R,
+// u8R, uR, UR, LR).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDELiteralPrefix(const char* szText, size uiAt, bool bRaw)
+{
+	static const char*	aszPrefixes[] = { "u8", "u", "U", "L" };
+	static const char*	aszRawPrefixes[] = { "R", "u8R", "uR", "UR", "LR" };
+	const char**		aszList;
+	size				uiStart;
+	size				uiLength;
+	size				uiNum;
+	size				i;
+
+	uiStart = FindIDENameStart(szText, uiAt);
+	uiLength = uiAt - uiStart;
+	aszList = bRaw ? aszRawPrefixes : aszPrefixes;
+	uiNum = bRaw ? 5 : 4;
+	for (i = 0; i < uiNum; i++)
+	{
+		if ((strlen(aszList[i]) == uiLength) && (strncmp(&szText[uiStart], aszList[i], uiLength) == 0))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the ' at uiAt starts a character: not after a name's or a
+// number's character (1'000, 0xFF'FF: a digit separator), unless that is
+// an encoding prefix (L'x', u8'x').
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDECharacterStart(const char* szText, size uiAt)
+{
+	return (uiAt == 0) || !IsIDENameChar(szText[uiAt - 1]) || IsIDELiteralPrefix(szText, uiAt, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A comment, a string or a character at *pui (before uiLength) is stepped
+// over: which it was, IDE_SKIPPED_NOTHING if none starts there.  A ' after
+// a number's digit is a digit separator (1'000, 0xFF'FF), not a character;
+// a raw string (R"x(...)x") runs to its delimiter, lines and quotes in
+// it.  The one rule for every scanner of the IDE's that steps over what
+// isn't code (CleanupPlan3 A16).
+//
+//////////////////////////////////////////////////////////////////////////
+int SkipIDENonCode(const char* szText, size uiLength, size* pui)
+{
+	size	i;
+	size	uiDelimiter;
+	size	uiDelimiterLength;
+	char	cQuote;
+
+	i = *pui;
+	if (i >= uiLength)
+	{
+		return IDE_SKIPPED_NOTHING;
+	}
+	if ((szText[i] == '/') && (i + 1 < uiLength) && (szText[i + 1] == '/'))
+	{
+		while ((i < uiLength) && (szText[i] != '\n'))
+		{
+			i++;
+		}
+		*pui = i;
+		return IDE_SKIPPED_COMMENT;
+	}
+	if ((szText[i] == '/') && (i + 1 < uiLength) && (szText[i + 1] == '*'))
+	{
+		i += 2;
+		while ((i + 1 < uiLength) && !((szText[i] == '*') && (szText[i + 1] == '/')))
+		{
+			i++;
+		}
+		*pui = (i + 2 < uiLength) ? i + 2 : uiLength;
+		return IDE_SKIPPED_COMMENT;
+	}
+	if ((szText[i] == '\'') && !IsIDECharacterStart(szText, i))
+	{
+		return IDE_SKIPPED_NOTHING;
+	}
+	if ((szText[i] == '"') && (i > 0) && IsIDENameChar(szText[i - 1]) && IsIDELiteralPrefix(szText, i, true))
+	{
+		uiDelimiter = i + 1;
+		for (i = uiDelimiter; (i < uiLength) && (szText[i] != '(') && (i - uiDelimiter < 16); i++)
+		{
+		}
+		uiDelimiterLength = i - uiDelimiter;
+		for (; i < uiLength; i++)
+		{
+			if ((szText[i] == ')') && (i + uiDelimiterLength + 1 < uiLength + 1) && (strncmp(&szText[i + 1], &szText[uiDelimiter], uiDelimiterLength) == 0) &&
+				(szText[i + 1 + uiDelimiterLength] == '"'))
+			{
+				*pui = i + uiDelimiterLength + 2;
+				return IDE_SKIPPED_LITERAL;
+			}
+		}
+		*pui = uiLength;
+		return IDE_SKIPPED_LITERAL;
+	}
+	if ((szText[i] == '"') || (szText[i] == '\''))
+	{
+		cQuote = szText[i];
+		i++;
+		while ((i < uiLength) && (szText[i] != cQuote) && (szText[i] != '\n'))
+		{
+			i += ((szText[i] == '\\') && (i + 1 < uiLength)) ? 2 : 1;
+		}
+		*pui = (i < uiLength) ? i + 1 : uiLength;
+		return IDE_SKIPPED_LITERAL;
+	}
+	return IDE_SKIPPED_NOTHING;
+}
