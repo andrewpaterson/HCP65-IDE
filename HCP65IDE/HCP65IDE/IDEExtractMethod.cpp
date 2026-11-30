@@ -1861,7 +1861,22 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 		uiDuplicates++;
 	}
 	aiTaken.Kill();
-	cFiles.Apply();
+	if (!cFiles.Apply())
+	{
+		szMessage.Init("Can't extract ");
+		AppendSignature(psExtraction, szName, true, &szMessage);
+		szMessage.Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+		szMessage.Kill();
+		szCall.Kill();
+		szMemberIndent.Kill();
+		szDefinition.Kill();
+		szBanner.Kill();
+		szSelected.Kill();
+		szBody.Kill();
+		cFiles.Kill();
+		return false;
+	}
 
 	szMessage.Init("Extracted ");
 	AppendSignature(psExtraction, szName, true, &szMessage);

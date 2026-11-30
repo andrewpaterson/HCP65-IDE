@@ -613,6 +613,16 @@ bool CIDEInlineVariable::Inline(SIDEInlining* psInlining, CChars* pszStatus)
 		ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
 		cEdits.Replace(uiStart, uiEnd, "");
 	}
+	if (cEdits.HasOverlap())
+	{
+		cEdits.Kill();
+		szWrapped.Kill();
+		szMessage.Init("Can't inline ");
+		szMessage.Append(psInlining->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+		szMessage.Kill();
+		return false;
+	}
 	cEdits.Apply(pTab->GetEditor());
 	cEdits.Kill();
 	szWrapped.Kill();
@@ -998,6 +1008,11 @@ bool CIDEInlineVariable::InlineConstant(SIDEConstantInlining* psInlining, bool b
 	else
 	{
 		szMessage.Append("Can't inline ")->Append(psInlining->szName)->Append(": ")->Append(!psInlining->bPossible ? psInlining->szWhyNot.Text() : ((bThisOnly && (psInlining->uiCaretUse == MAX_SIZE)) ? "the caret isn't on a use of it" : "a file it is in couldn't be opened"))->Append('.');
+	}
+	if (bResult && cFiles.HasOverlap())
+	{
+		szMessage.Append("Can't inline ")->Append(psInlining->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		bResult = false;
 	}
 	if (bResult)
 	{

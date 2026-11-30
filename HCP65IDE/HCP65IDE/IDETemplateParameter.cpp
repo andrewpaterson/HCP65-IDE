@@ -870,7 +870,12 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 		uiBefore = cFiles.CountErrors(false);
 		bResult = cFiles.CountErrors(true) <= uiBefore;
 	}
-	if (bResult)
+	if (bResult && cFiles.HasOverlap())
+	{
+		szMessage.Append("Can't extract a template parameter from ")->Append(psExtraction->szType)->Append(" in ")->Append(psExtraction->sSignature.szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		bResult = false;
+	}
+	else if (bResult)
 	{
 		cFiles.Apply();
 		szMessage.Append("Extracted the template parameter ")->Append(szName)->Append(" from ")->Append(psExtraction->szType)->Append(" in ")->Append(psExtraction->sSignature.szName);
@@ -1511,7 +1516,12 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 		szPiece.Kill();
 		szScope.Kill();
 	}
-	if (bResult)
+	if (bResult && cFiles.HasOverlap())
+	{
+		szMessage.Append("Can't extract a template parameter from ")->Append(psExtraction->szType)->Append(" in ")->Append(szClassName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		bResult = false;
+	}
+	else if (bResult)
 	{
 		cFiles.Apply();
 		szMessage.Append("Extracted the template parameter ")->Append(szName)->Append(" from ")->Append(psExtraction->szType)->Append(" in ")->Append(szClassName)->Append(": ")->Append(szClassName);
@@ -1782,7 +1792,10 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 	}
 	if (bResult)
 	{
-		cFiles.Apply();
+		bResult = cFiles.Apply();
+	}
+	if (bResult)
+	{
 		pszName->Set(szName);
 	}
 	cFiles.Kill();
@@ -2362,6 +2375,12 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 			}
 			j = uiEnd;
 		}
+	}
+	if (pcFiles->HasOverlap())
+	{
+		psRemoval->szProblem.Set(IDE_EDITS_OVERLAP);
+		psRemoval->szProblem.Append('.');
+		return false;
 	}
 	uiBefore = pcFiles->CountErrors(false);
 	if (pcFiles->CountErrors(true) > uiBefore)

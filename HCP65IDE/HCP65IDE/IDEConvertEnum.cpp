@@ -903,9 +903,13 @@ bool CIDEConvertEnum::Convert(SIDEEnumConversion* psConversion, CChars* pszStatu
 			szMessage.Append((uint32)(uiAfter - uiBefore))->Append((uiAfter - uiBefore == 1) ? " error" : " errors")->Append(").");
 		}
 	}
+	if (bResult && !cFiles.Apply())
+	{
+		szMessage.Append("Can't make ")->Append(psConversion->szName)->Append(" an enum class: ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		bResult = false;
+	}
 	if (bResult)
 	{
-		cFiles.Apply();
 		szMessage.Append("Made ")->Append(psConversion->szName)->Append(" an enum class: ")->Append((uint32)uiUses);
 		szMessage.Append((uiUses == 1) ? " use of its enumerators given its name, in " : " uses of its enumerators given its name, in ");
 		i = CountIDEEnumFiles(&psConversion->aszEnumFiles, &psConversion->aszUseFiles);

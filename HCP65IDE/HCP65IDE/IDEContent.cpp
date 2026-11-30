@@ -852,6 +852,25 @@ void CIDEContent::ShowStatus(const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a refactoring did, or why it didn't: into pszStatus if it is given
+// (the script's, which prints it), else on the status line.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEContent::ShowStatus(const char* szText, CChars* pszStatus)
+{
+	if (pszStatus)
+	{
+		pszStatus->Set(szText);
+	}
+	else
+	{
+		ShowStatus(szText);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CIDEContent::GetStatus(void) { return mpStatusBar->GetMessage(); }

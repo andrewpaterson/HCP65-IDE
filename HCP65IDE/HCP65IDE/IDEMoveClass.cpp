@@ -1294,6 +1294,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	size				j;
 	uint8				uiKind;
 	bool				bTemplates;
+	bool				bOverlap;
 	bool				bMerged;
 	bool				bResult;
 
@@ -1503,6 +1504,8 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 		szSourceText.Kill();
 		szHeaderText.Kill();
 	}
+	bOverlap = bResult && cEdits.HasOverlap();
+	bResult = bResult && !bOverlap;
 	if (!bResult)
 	{
 		EndCreating(false);
@@ -1547,6 +1550,13 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 		{
 			mpcContent->ShowStatus(szMessage.Text());
 		}
+		szMessage.Kill();
+	}
+	else if (bOverlap)
+	{
+		szMessage.Init(szCopyName ? "Can't copy " : "Can't move ");
+		szMessage.Append(psMove->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	else if (!bTemplates)
@@ -2465,6 +2475,21 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		for (i = 0; i < asInserts.NumElements(); i++)
 		{
 			cEdits.GetEdits(asInserts.Get(i)->szFileName.Text())->Insert(asInserts.Get(i)->uiStart, aszTexts.GetText(i));
+		}
+		if (cEdits.HasOverlap())
+		{
+			szMessage.Init("Can't move ");
+			szMessage.Append(psMove->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+			mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+			szMessage.Kill();
+			aszTexts.Kill();
+			KillIDEFileRanges(&asTaken);
+			KillIDEFileRanges(&asInserts);
+			cEdits.Kill();
+			mcUnits.Clear();
+			mpcContent->GetMoveNamespace()->KillUnits();
+			szWhyNot.Kill();
+			return false;
 		}
 		cEdits.Apply();
 

@@ -590,6 +590,23 @@ def MakeChangeSignatureCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'ChangeSignature.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeRecursiveSignatureCopy():
+	#A copy of Input/ChangeSignature with Fact, which calls itself with its parameter: declared with iN in Paint.h
+	#(line 27) and defined with n in Paint.cpp, so a rename of n is inside the call's arguments (CleanupPlan3 R1).
+	asCopy = MakeChangeSignatureCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szHeader = os.path.join(szFolder, 'Paint.h')
+	with open(szHeader, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('int\t\tNext(void);\n', 'int\t\tNext(void);\nint\t\tFact(int iN);\n')
+	with open(szHeader, 'w', newline='') as cFile:
+		cFile.write(szText)
+	with open(os.path.join(szFolder, 'Paint.cpp'), 'a', newline='') as cFile:
+		cFile.write('\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n'
+			'//////////////////////////////////////////////////////////////////////////\nint Fact(int n)\n{\n\treturn (n <= 1) ? 1 : n * Fact(n - 1);\n}\n')
+	return asCopy
+
+
 def WriteSchemeTemplates(szFolder, asTemplates):
 	#A Workspace scheme of file and code templates beside a solution: asTemplates are (tab, name, text), or for a Files
 	#template (tab, name, text, extension, file name), each a .ft in szFolder's fileTemplates and listed in its
@@ -1729,6 +1746,15 @@ CHECKS = [
 		 r'^11\|\tint\t\t\t\tMix\(int iRed, int iGreen, int iBlue\);$', r'^19\|int CBrush::Mix\(int iRed, int iGreen, int iBlue\)$', r'^23\|\tiTotal = iRed \+ iGreen \* 2;$',
 		 r'^24\|\treturn iTotal \+ iBlue \+ iRed;$'],
 		[]),
+	('unify-parameter-names-recursive', dict(MakeRecursiveSignatureCopy(), **{
+		#A parameter renamed where the function calls itself with it: the rename is inside the call's arguments, which
+		#are written again, and the two edits would overlap, so the refactoring makes none and says so, where it used to
+		#write Fact(iNn - 1) (CleanupPlan3 R1).
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:27:7,edit:unifynames,printdisklines:Paint.cpp'}),
+		[r"^Status: Can't change Fact's signature: its edits would overlap, which it can't make yet: nothing was changed\.$",
+		 r'^\d+\|\treturn \(n <= 1\) \? 1 : n \* Fact\(n - 1\);$'],
+		[r'iNn', r'^Status: Unified']),
 	('unify-parameter-names-definition', dict(MakeChangeSignatureCopy(), **{
 		#From the definition, the declaration takes the definition's names.
 		'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp',

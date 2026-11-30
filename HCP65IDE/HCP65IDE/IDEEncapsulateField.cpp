@@ -807,6 +807,16 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 		ExtendIDEDeletion(szFile, &uiStart, &uiEnd, true);
 		cFiles.GetEdits(psEncapsulation->szFileName.Text())->Replace(uiStart, uiEnd, "");
 	}
+	if (bResult && cFiles.HasOverlap())
+	{
+		szMessage.Init("Can't encapsulate ");
+		GetIDEScopedName(psEncapsulation->szKey.Text(), &szMessage);
+		szMessage.Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+		szMessage.Kill();
+		cFiles.Kill();
+		return false;
+	}
 	if (bResult)
 	{
 		cFiles.Apply();

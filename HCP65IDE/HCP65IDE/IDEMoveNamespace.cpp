@@ -1531,6 +1531,7 @@ bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace,
 	size					j;
 	bool					bAfterUsing;
 	bool					bResult;
+	bool					bApplied;
 
 	pcModel = mpcContent->GetCodeModel();
 	szNew.Init(szNamespace);
@@ -1668,7 +1669,7 @@ bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace,
 		uiLabels += mpcContent->GetRename()->MoveAssembly(psMove->aszWith.GetText(i), szNew.Text(), &cFiles, &uiMore);
 		uiUnsure += uiMore;
 	}
-	cFiles.Apply();
+	bApplied = cFiles.Apply();
 	for (i = 0; i < asEdits.NumElements(); i++)
 	{
 		asEdits.Get(i)->Kill();
@@ -1676,6 +1677,15 @@ bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace,
 	asEdits.Kill();
 	cFiles.Kill();
 	mcUnits.Clear();
+	if (!bApplied)
+	{
+		pszStatus->Set("Can't move ");
+		GetIDEScopedName(psMove->szKey.Text(), pszStatus);
+		pszStatus->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		aszUsingFiles.Kill();
+		szNew.Kill();
+		return false;
+	}
 
 	pszStatus->Set("Moved ");
 	GetIDEScopedName(psMove->szKey.Text(), pszStatus);

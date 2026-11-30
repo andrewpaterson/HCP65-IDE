@@ -1835,6 +1835,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	bool			bUnordered;
 	bool			bReordered;
 	bool			bCancelled;
+	bool			bOverlap;
 
 	cFiles.Init(mpcContent);
 	szText = cFiles.GetText(psPlan->szFileName.Text());
@@ -1941,6 +1942,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	}
 	bResult = szText && ((uiRemoved + uiForward + psPlan->aszAdded.NumElements() + psPlan->aszDeclared.NumElements() + (bReordered ? 1 : 0)) > 0);
 	bCancelled = false;
+	bOverlap = false;
 	aszEdited.Init();
 	if (bResult)
 	{
@@ -1978,14 +1980,19 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 			bResult = !bCancelled;
 			aszAsked.Kill();
 		}
-		if (bResult)
+		if (bResult && !cFiles.Apply())
 		{
-			cFiles.Apply();
+			bOverlap = true;
+			bResult = false;
 		}
 	}
 
 	szMessage.Init();
-	if (bCancelled)
+	if (bOverlap)
+	{
+		szMessage.Append("Can't optimise the #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(": ")->Append(IDE_EDITS_OVERLAP);
+	}
+	else if (bCancelled)
 	{
 		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are left as they were");
 	}

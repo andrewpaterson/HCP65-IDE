@@ -821,6 +821,11 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 			szMessage.Append(": they don't compile with it (a place is before the #include, or the words are another type there).");
 		}
 	}
+	if (bResult && cFiles.HasOverlap())
+	{
+		szMessage.Append("Can't introduce typedef ")->Append(szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		bResult = false;
+	}
 	if (bResult)
 	{
 		cFiles.Apply();

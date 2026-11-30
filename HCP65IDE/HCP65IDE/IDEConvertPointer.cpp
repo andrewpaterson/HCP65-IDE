@@ -982,6 +982,11 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	}
 
 	szMessage.Init();
+	if (bResult && cFiles.HasOverlap())
+	{
+		mszProblem.Set(IDE_EDITS_OVERLAP);
+		bResult = false;
+	}
 	if (bResult)
 	{
 		cFiles.Apply();

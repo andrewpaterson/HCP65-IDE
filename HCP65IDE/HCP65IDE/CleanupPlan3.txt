@@ -176,6 +176,20 @@ R1. Edits that overlap are written run together, silently.  [me]
     rather than garbling.  A TestBuildLib-style test isn't possible here: a check of IDEChecks.py for Change Signature's
     recursive case (R2's 1) shows it refusing, and the whole of IDEChecks.py shows no refactoring that passes today
     overlaps.  Question 4: refuse, or compose (an inner edit applied into the outer's text).
+    Built 2026-11-30 (question 4: refuse).  CIDETextEdits::Replace keeps an edit that intersects one it has (an insert
+    inside a range, two that cross) out and remembers it (HasOverlap); Apply then changes nothing; CIDEFileEdits::
+    HasOverlap, and Apply is false.  Two exceptions found by the checks, not overlaps in meaning: the same edit given
+    twice is made once, and two deletions that overlap are one deletion of both (Extract Template Parameter's class
+    deletes neighbouring members, each with a line end: the old Apply happened to delete the union, and refusing it
+    failed extract-template-assembly).  Each of the 36 refactorings' Apply calls (CIDEFileEdits or CIDETextEdits) refuses
+    on an overlap with "Can't <do it> <what>: its edits would overlap, which it can't make yet: nothing was changed."
+    (IDE_EDITS_OVERLAP), cleaning up as its own failure does: some test HasOverlap before their success block, some
+    take Apply's result; New File, Reformat and the folded class's assembly edits can't overlap and are left.  Change
+    Signature now makes every file's edits before it applies any, so an overlap in one file changes none; Unify
+    Parameter Names shows Change's reason when it fails.  CIDEContent::ShowStatus(szText, pszStatus), A1's function, is
+    added for the refusals.  Check unify-parameter-names-recursive (Fact(n - 1) with the declaration's iN): it wrote
+    Fact(iNn - 1) to disk, and now refuses and leaves the file; R2 makes it succeed.  IDEChecks.py 597 pass, the native
+    explorer passes.  refactoring.md says so.
 
 R2. Change Signature and Unify Parameter Names.  [c]
     1. A renamed parameter used inside a call of the function: body renames and the call's whole-argument replace

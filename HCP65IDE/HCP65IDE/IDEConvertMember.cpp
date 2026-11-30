@@ -1091,6 +1091,11 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 			bResult = Refuse(bToMember ? "the code doesn't compile with it a member function" : "the code doesn't compile with it a function: it uses what only its class's functions may, or what its class names for itself");
 		}
 	}
+	if (bResult && cFiles.HasOverlap())
+	{
+		mszProblem.Set(IDE_EDITS_OVERLAP);
+		bResult = false;
+	}
 	if (bResult)
 	{
 		//Hand written assembly names it by the compiler's label, which has its class and its parameters in it: the

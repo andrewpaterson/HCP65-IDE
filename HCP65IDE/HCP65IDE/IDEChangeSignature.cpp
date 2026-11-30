@@ -1258,17 +1258,20 @@ bool CIDEChangeSignature::UnifyNames(CChars* pszStatus)
 		}
 		szMessage.Init();
 		bResult = Change(&sSignature, &sChange, &szMessage);
-		szMessage.Kill();
 		sChange.Kill();
-		szMessage.Init(bResult ? "Unified the names of " : "Couldn't unify the names of ");
-		szMessage.Append(sSignature.szName)->Append("'s parameters");
-		if (bResult)
+		if (bResult || szMessage.Empty())
 		{
-			szMessage.Append(": ")->Append((uint32)uiDifferent)->Append((uiDifferent == 1) ? " was named differently, and is as it is named here now." : " were named differently, and are as they are named here now.");
-		}
-		else
-		{
-			szMessage.Append('.');
+			szMessage.Kill();
+			szMessage.Init(bResult ? "Unified the names of " : "Couldn't unify the names of ");
+			szMessage.Append(sSignature.szName)->Append("'s parameters");
+			if (bResult)
+			{
+				szMessage.Append(": ")->Append((uint32)uiDifferent)->Append((uiDifferent == 1) ? " was named differently, and is as it is named here now." : " were named differently, and are as they are named here now.");
+			}
+			else
+			{
+				szMessage.Append('.');
+			}
 		}
 		ShowChangeStatus(&szMessage, pszStatus);
 		szMessage.Kill();
@@ -1307,7 +1310,9 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 	CIDECodeModel*			pcModel;
 	CArrayChars				aszFiles;
 	CArrayIDELocations		asLocations;
-	CIDETextEdits			cEdits;
+	CArrayTemplatePtr<CIDETextEdits>	apcEdits;
+	CIDETextEdits*			pcEdits;
+	bool					bOverlap;
 	Ptr<CIDEEditorTab>		pTab;
 	Ptr<CTextArea>			pEditor;
 	SIDESignatureSite*		psSite;
@@ -1391,16 +1396,19 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 	if (bOpened)
 	{
 		mpcContent->GetEdit()->BeginUndoGroup();
+		apcEdits.Init();
 		for (uiFile = 0; uiFile < aszFiles.NumElements(); uiFile++)
 		{
 			pEditor = mpcContent->GetDocuments()->FindTab(aszFiles.GetText(uiFile))->GetEditor();
 			szText = pEditor->GetText();
-			cEdits.Init();
+			pcEdits = NewMalloc<CIDETextEdits>();
+			pcEdits->Init();
+			apcEdits.Add(pcEdits);
 			if (mszExtraFile && (StringInsensitiveCompare(mszExtraFile, aszFiles.GetText(uiFile)) == 0))
 			{
 				for (i = 0; i < mpaiExtraStarts->NumElements(); i++)
 				{
-					cEdits.Replace((size)mpaiExtraStarts->GetValue(i), (size)mpaiExtraEnds->GetValue(i), mszExtraText);
+					pcEdits->Replace((size)mpaiExtraStarts->GetValue(i), (size)mpaiExtraEnds->GetValue(i), mszExtraText);
 				}
 			}
 			for (i = 0; i < psSignature->apsSites.NumElements(); i++)
@@ -1412,7 +1420,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 				}
 				szNew.Init();
 				AppendSiteParameters(psSignature, psSite, psSite->bFirst, pasNew, szText, &szNew);
-				cEdits.Replace(FindIDETextOffset(szText, psSite->sParameters.iLine, psSite->sParameters.iColumn), FindIDETextOffset(szText, psSite->sParameters.iEndLine, psSite->sParameters.iEndColumn), szNew.Text());
+				pcEdits->Replace(FindIDETextOffset(szText, psSite->sParameters.iLine, psSite->sParameters.iColumn), FindIDETextOffset(szText, psSite->sParameters.iEndLine, psSite->sParameters.iEndColumn), szNew.Text());
 				szNew.Kill();
 
 				//What it returns, the white space that was before its name kept (one space if there was none).
@@ -1438,7 +1446,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 					{
 						szReturn.AppendSubString(szText, k, uiEnd);
 					}
-					cEdits.Replace(uiStart, uiEnd, szReturn.Text());
+					pcEdits->Replace(uiStart, uiEnd, szReturn.Text());
 					szReturn.Kill();
 				}
 
@@ -1464,7 +1472,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 							if ((psLocation->uiRole == CPPIR_Reference) && (StringInsensitiveCompare(psLocation->szFileName.Text(), aszFiles.GetText(uiFile)) == 0) &&
 								(strncmp(&szText[uiStart], szOldName.Text(), szOldName.Length()) == 0))
 							{
-								cEdits.Replace(uiStart, uiStart + szOldName.Length(), psNew->szName.Text());
+								pcEdits->Replace(uiStart, uiStart + szOldName.Length(), psNew->szName.Text());
 							}
 						}
 						KillIDELocations(&asLocations);
@@ -1486,7 +1494,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 					szNew.Insert(0, "(");
 					szNew.Append(')');
 				}
-				cEdits.Replace(FindIDETextOffset(szText, psCall->sArguments.iLine, psCall->sArguments.iColumn), FindIDETextOffset(szText, psCall->sArguments.iEndLine, psCall->sArguments.iEndColumn), szNew.Text());
+				pcEdits->Replace(FindIDETextOffset(szText, psCall->sArguments.iLine, psCall->sArguments.iColumn), FindIDETextOffset(szText, psCall->sArguments.iEndLine, psCall->sArguments.iEndColumn), szNew.Text());
 				szNew.Kill();
 			}
 			//Where each one's name is once the edits are made: for its new label, and for renaming the function.
@@ -1495,7 +1503,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 				psSite = psSignature->apsSites.GetPtr(i);
 				if (StringInsensitiveCompare(psSite->szFileName.Text(), aszFiles.GetText(uiFile)) == 0)
 				{
-					psSite->uiNewName = cEdits.AdjustPosition(FindIDETextOffset(szText, psSite->iLine, psSite->iColumn));
+					psSite->uiNewName = pcEdits->AdjustPosition(FindIDETextOffset(szText, psSite->iLine, psSite->iColumn));
 				}
 			}
 			if (!psChange->szName.Empty() && (StringInsensitiveCompare(psSignature->apsSites.GetPtr(0)->szFileName.Text(), aszFiles.GetText(uiFile)) == 0))
@@ -1503,8 +1511,38 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 				uiName = psSignature->apsSites.GetPtr(0)->uiNewName;
 				bNameFound = true;
 			}
-			cEdits.Apply(pEditor);
-			cEdits.Kill();
+		}
+
+		//Every file's edits are made only if none overlap (CIDETextEdits::Replace): a renamed parameter in a call's
+		//arguments, a call in another's, would otherwise be garbled.
+		bOverlap = false;
+		for (uiFile = 0; uiFile < apcEdits.NumElements(); uiFile++)
+		{
+			bOverlap = bOverlap || apcEdits.GetPtr(uiFile)->HasOverlap();
+		}
+		for (uiFile = 0; uiFile < apcEdits.NumElements(); uiFile++)
+		{
+			pcEdits = apcEdits.GetPtr(uiFile);
+			if (!bOverlap)
+			{
+				pcEdits->Apply(mpcContent->GetDocuments()->FindTab(aszFiles.GetText(uiFile))->GetEditor());
+			}
+			pcEdits->Kill();
+			free(pcEdits);
+		}
+		apcEdits.Kill();
+		if (bOverlap)
+		{
+			mpcContent->GetEdit()->EndUndoGroup();
+			szMessage.Init("Can't change ");
+			szMessage.Append(psSignature->szName)->Append("'s signature: ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+			ShowChangeStatus(&szMessage, pszStatus);
+			szMessage.Kill();
+			aszOtherOldLabels.Kill();
+			aszOldLabels.Kill();
+			aszFiles.Kill();
+			mszExtraFile = NULL;
+			return false;
 		}
 
 		//The assembly's labels, from what they were to what the compiler gives the functions now.

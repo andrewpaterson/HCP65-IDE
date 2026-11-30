@@ -1582,6 +1582,7 @@ bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CCh
 	size				j;
 	size				k;
 	bool				bDeleted;
+	bool				bOverlap;
 	bool				bFound;
 
 	if (!psInlining->bPossible)
@@ -1821,9 +1822,24 @@ bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CCh
 			cFiles.GetEdits(psSite->szFileName.Text())->Replace(uiStart, uiEnd, "");
 		}
 	}
+	bOverlap = false;
 	if (szDefinition && ((uiInlined > 0) || bDeleted))
 	{
-		cFiles.Apply();
+		bOverlap = !cFiles.Apply();
+	}
+	if (bOverlap)
+	{
+		szMessage.Init("Can't inline ");
+		szMessage.Append(psInlining->sSignature.szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+		szMessage.Kill();
+		aszHoisted.Kill();
+		aszHoistTexts.Kill();
+		KillIDEFileRanges(&asHoists);
+		aszInsertTexts.Kill();
+		KillIDEFileRanges(&asInserts);
+		cFiles.Kill();
+		return false;
 	}
 
 	szMessage.Init("Inlined ");

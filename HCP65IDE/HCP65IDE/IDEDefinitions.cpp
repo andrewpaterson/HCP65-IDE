@@ -1014,35 +1014,54 @@ bool CIDEDefinitions::GenerateDefinition(void)
 			szText = cEdits.GetText(szFileName.Text());
 			MatchSite(&sStale, szText, &sFunction.sDeclaration, cEdits.GetText(sFunction.sDeclaration.szFileName.Text()), false, cEdits.GetEdits(szFileName.Text()));
 			uiAt = FindIDETextOffset(szText, sStale.sName.iLine, sStale.sName.iColumn);
-			cEdits.Apply();
-			ShowDefinition(szFileName.Text(), uiAt);
-			szMessage.Init("Changed ");
-			szMessage.Append(sFunction.szName);
-			szMessage.Append("'s definition in ");
-			szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
-			szMessage.Append(" to match its declaration.");
-			mpcContent->ShowStatus(szMessage.Text());
-			szMessage.Kill();
-			sStale.Kill();
-			szFileName.Kill();
-			cEdits.Kill();
-			mcUnits.Clear();
-			sFunction.Kill();
-			return true;
+			if (!cEdits.Apply())
+			{
+				Refuse("generate a definition", &sFunction, IDE_EDITS_OVERLAP);
+				sStale.Kill();
+				szFileName.Kill();
+				cEdits.Kill();
+				mcUnits.Clear();
+				sFunction.Kill();
+				return false;
+			}
+			else
+			{
+				ShowDefinition(szFileName.Text(), uiAt);
+				szMessage.Init("Changed ");
+				szMessage.Append(sFunction.szName);
+				szMessage.Append("'s definition in ");
+				szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
+				szMessage.Append(" to match its declaration.");
+				mpcContent->ShowStatus(szMessage.Text());
+				szMessage.Kill();
+				sStale.Kill();
+				szFileName.Kill();
+				cEdits.Kill();
+				mcUnits.Clear();
+				sFunction.Kill();
+				return true;
+			}
 		}
 		sStale.Kill();
 		bResult = !szWhyNot && PutDefinition(&sFunction, &cEdits, IDE_FILES_ANY, NULL, NULL, NULL, &szFileName, &uiAt, &szWhyNot);
 		if (bResult)
 		{
-			cEdits.Apply();
-			ShowDefinition(szFileName.Text(), uiAt);
-			szMessage.Init("Defined ");
-			szMessage.Append(sFunction.szName);
-			szMessage.Append(" in ");
-			szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
-			szMessage.Append(".");
-			mpcContent->ShowStatus(szMessage.Text());
-			szMessage.Kill();
+			if (!cEdits.Apply())
+			{
+				Refuse("generate a definition", &sFunction, IDE_EDITS_OVERLAP);
+				bResult = false;
+			}
+			else
+			{
+				ShowDefinition(szFileName.Text(), uiAt);
+				szMessage.Init("Defined ");
+				szMessage.Append(sFunction.szName);
+				szMessage.Append(" in ");
+				szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
+				szMessage.Append(".");
+				mpcContent->ShowStatus(szMessage.Text());
+				szMessage.Kill();
+			}
 		}
 		else
 		{
@@ -1240,15 +1259,22 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 			//The class declares it as it was before its definition was edited: that declaration is changed to match.
 			MatchSite(&sStale, szText, psDefinition, szDefinitionText, true, cEdits.GetEdits(szHeader.Text()));
 			uiAt = FindIDETextOffset(szText, sStale.sName.iLine, sStale.sName.iColumn);
-			cEdits.Apply();
-			ShowDefinition(szHeader.Text(), uiAt);
-			szMessage.Init("Changed ");
-			szMessage.Append(sFunction.szName);
-			szMessage.Append("'s declaration in ");
-			szMessage.Append(GetIDEFileNamePart(szHeader.Text()));
-			szMessage.Append(" to match its definition.");
-			mpcContent->ShowStatus(szMessage.Text());
-			szMessage.Kill();
+			if (!cEdits.Apply())
+			{
+				Refuse("generate a declaration", &sFunction, IDE_EDITS_OVERLAP);
+				bResult = false;
+			}
+			else
+			{
+				ShowDefinition(szHeader.Text(), uiAt);
+				szMessage.Init("Changed ");
+				szMessage.Append(sFunction.szName);
+				szMessage.Append("'s declaration in ");
+				szMessage.Append(GetIDEFileNamePart(szHeader.Text()));
+				szMessage.Append(" to match its definition.");
+				mpcContent->ShowStatus(szMessage.Text());
+				szMessage.Kill();
+			}
 		}
 		else if (!szWhyNot && szDefinitionText && szText)
 		{
@@ -1297,15 +1323,22 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 				szLine.Append("\n\n");
 			}
 			cEdits.GetEdits(szHeader.Text())->Insert(uiAt, szLine.Text());
-			cEdits.Apply();
-			ShowDefinition(szHeader.Text(), uiAt);
-			szMessage.Init("Declared ");
-			szMessage.Append(sFunction.szName);
-			szMessage.Append(" in ");
-			szMessage.Append(GetIDEFileNamePart(szHeader.Text()));
-			szMessage.Append(".");
-			mpcContent->ShowStatus(szMessage.Text());
-			szMessage.Kill();
+			if (!cEdits.Apply())
+			{
+				Refuse("generate a declaration", &sFunction, IDE_EDITS_OVERLAP);
+				bResult = false;
+			}
+			else
+			{
+				ShowDefinition(szHeader.Text(), uiAt);
+				szMessage.Init("Declared ");
+				szMessage.Append(sFunction.szName);
+				szMessage.Append(" in ");
+				szMessage.Append(GetIDEFileNamePart(szHeader.Text()));
+				szMessage.Append(".");
+				mpcContent->ShowStatus(szMessage.Text());
+				szMessage.Kill();
+			}
 		}
 		else
 		{
@@ -1906,14 +1939,21 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 			bResult = MoveFunctionToSource(&sFunction, &cEdits, &szFileName, &szWhyNot);
 			if (bResult)
 			{
-				cEdits.Apply();
-				szMessage.Init("Moved ");
-				szMessage.Append(sFunction.szName);
-				szMessage.Append("'s definition out of its header, to ");
-				szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
-				szMessage.Append(".");
-				mpcContent->ShowStatus(szMessage.Text());
-				szMessage.Kill();
+				if (!cEdits.Apply())
+				{
+					Refuse("move the definition", &sFunction, IDE_EDITS_OVERLAP);
+					bResult = false;
+				}
+				else
+				{
+					szMessage.Init("Moved ");
+					szMessage.Append(sFunction.szName);
+					szMessage.Append("'s definition out of its header, to ");
+					szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
+					szMessage.Append(".");
+					mpcContent->ShowStatus(szMessage.Text());
+					szMessage.Kill();
+				}
 			}
 			else
 			{
@@ -1955,14 +1995,21 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 		{
 			//In the class: what follows its parameters stays, and a ; is where its initialisers and body were.
 			cEdits.GetEdits(psDefinition->szFileName.Text())->Replace(FindIDETextOffset(szText, psDefinition->sAfter.iEndLine, psDefinition->sAfter.iEndColumn), FindIDETextOffset(szText, psDefinition->sBody.iEndLine, psDefinition->sBody.iEndColumn), ";");
-			cEdits.Apply();
-			szMessage.Init("Moved ");
-			szMessage.Append(sFunction.szName);
-			szMessage.Append("'s definition out of its class, to ");
-			szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
-			szMessage.Append(".");
-			mpcContent->ShowStatus(szMessage.Text());
-			szMessage.Kill();
+			if (!cEdits.Apply())
+			{
+				Refuse("move the definition", &sFunction, IDE_EDITS_OVERLAP);
+				bResult = false;
+			}
+			else
+			{
+				szMessage.Init("Moved ");
+				szMessage.Append(sFunction.szName);
+				szMessage.Append("'s definition out of its class, to ");
+				szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
+				szMessage.Append(".");
+				mpcContent->ShowStatus(szMessage.Text());
+				szMessage.Kill();
+			}
 		}
 		else
 		{
@@ -2031,16 +2078,23 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 			bResult = MoveFunctionToHeader(&sFunction, &cEdits, &szName, &szWhyNot);
 			if (bResult)
 			{
-				cEdits.Apply();
-				szMessage.Init("Moved ");
-				szMessage.Append(sFunction.szName);
-				szMessage.Append("'s definition into its header, ");
-				szMessage.Append(GetIDEFileNamePart(szName.Text()));
-				szMessage.Append(", from ");
-				szMessage.Append(GetIDEFileNamePart(psDefinition->szFileName.Text()));
-				szMessage.Append(".");
-				mpcContent->ShowStatus(szMessage.Text());
-				szMessage.Kill();
+				if (!cEdits.Apply())
+				{
+					Refuse("move the definition", &sFunction, IDE_EDITS_OVERLAP);
+					bResult = false;
+				}
+				else
+				{
+					szMessage.Init("Moved ");
+					szMessage.Append(sFunction.szName);
+					szMessage.Append("'s definition into its header, ");
+					szMessage.Append(GetIDEFileNamePart(szName.Text()));
+					szMessage.Append(", from ");
+					szMessage.Append(GetIDEFileNamePart(psDefinition->szFileName.Text()));
+					szMessage.Append(".");
+					mpcContent->ShowStatus(szMessage.Text());
+					szMessage.Kill();
+				}
 			}
 			else
 			{
@@ -2132,15 +2186,21 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 			uiEnd = FindIDETextOffset(szDefinitionText, psDefinition->sAll.iEndLine, psDefinition->sAll.iEndColumn);
 			ExtendIDEDeletion(szDefinitionText, &uiStart, &uiEnd, true);
 			cEdits.GetEdits(psDefinition->szFileName.Text())->Replace(uiStart, uiEnd, "");
-			cEdits.Apply();
-
-			szMessage.Init("Moved ");
-			szMessage.Append(sFunction.szName);
-			szMessage.Append("'s definition into its class, from ");
-			szMessage.Append(GetIDEFileNamePart(psDefinition->szFileName.Text()));
-			szMessage.Append(".");
-			mpcContent->ShowStatus(szMessage.Text());
-			szMessage.Kill();
+			if (!cEdits.Apply())
+			{
+				Refuse("move the definition", &sFunction, IDE_EDITS_OVERLAP);
+				bResult = false;
+			}
+			else
+			{
+				szMessage.Init("Moved ");
+				szMessage.Append(sFunction.szName);
+				szMessage.Append("'s definition into its class, from ");
+				szMessage.Append(GetIDEFileNamePart(psDefinition->szFileName.Text()));
+				szMessage.Append(".");
+				mpcContent->ShowStatus(szMessage.Text());
+				szMessage.Kill();
+			}
 			szIndent.Kill();
 			szInitialisers.Kill();
 			szInClass.Kill();

@@ -864,6 +864,16 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 			aszClasses.Kill();
 		}
 	}
+	if (bResult && cFiles.HasOverlap())
+	{
+		szMessage.Set("Can't write the interface: ");
+		szMessage.Append(IDE_EDITS_OVERLAP)->Append('.');
+		if (bDerive && (iKind == IDE_INTERFACE_CLASS))
+		{
+			szDerived.Kill();
+		}
+		bResult = false;
+	}
 	if (bResult)
 	{
 		cFiles.Apply();

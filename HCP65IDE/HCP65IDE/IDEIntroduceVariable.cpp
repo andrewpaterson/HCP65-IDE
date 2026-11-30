@@ -1758,9 +1758,10 @@ bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction,
 				uiReplaced++;
 			}
 		}
-		if (bResult)
+		if (bResult && !cFiles.Apply())
 		{
-			cFiles.Apply();
+			szProblem = IDE_EDITS_OVERLAP;
+			bResult = false;
 		}
 		cFiles.Kill();
 	}
@@ -2205,6 +2206,15 @@ bool CIDEIntroduceVariable::Introduce(SIDEIntroduction* psIntroduction, const ch
 
 	//The caret on the name in the assignment: where the statement was, after what was put in before it.
 	uiCaret = bStatement ? cEdits.AdjustPosition(uiCaret) : cEdits.AdjustPosition(uiAnchor) - (strlen(szName) + 3 + psIntroduction->szExpression.Length() + 2);
+	if (cEdits.HasOverlap())
+	{
+		cEdits.Kill();
+		szMessage.Init("Can't introduce ");
+		szMessage.Append(szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		ShowIntroduceStatus(&szMessage, pszStatus);
+		szMessage.Kill();
+		return false;
+	}
 	cEdits.Apply(pEditor);
 	cEdits.Kill();
 	pEditor->SetCaretPosition(uiCaret);

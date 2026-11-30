@@ -624,7 +624,12 @@ bool CIDEMemberQualifier::Change(SIDEQualifierChange* psChange, CChars* pszStatu
 		}
 	}
 	szMessage.Init();
-	if (bResult)
+	if (bResult && cFiles.HasOverlap())
+	{
+		szMessage.Append("Can't make ")->Append(psChange->sSignature.szName)->Append(psChange->bStatic ? " static: " : " const: ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		bResult = false;
+	}
+	else if (bResult)
 	{
 		cFiles.Apply();
 		szMessage.Append("Made ")->Append(psChange->sSignature.szName)->Append(psChange->bStatic ? " static" : " const");

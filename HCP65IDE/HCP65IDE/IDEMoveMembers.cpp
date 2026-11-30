@@ -2268,6 +2268,22 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 			psInsert = asInserts.Get(i);
 			cEdits.GetEdits(psInsert->szFileName.Text())->Insert(psInsert->uiAt, psInsert->szText.Text());
 		}
+		if (cEdits.HasOverlap())
+		{
+			szMessage.Init(psMove->bUp ? "Can't pull the members up: " : "Can't push the members down: ");
+			szMessage.Append(IDE_EDITS_OVERLAP)->Append('.');
+			ShowMoveStatus(&szMessage, pszStatus);
+			szMessage.Kill();
+			for (i = 0; i < asInserts.NumElements(); i++)
+			{
+				asInserts.Get(i)->szText.Kill();
+			}
+			asInserts.Kill();
+			szLast.Kill();
+			cEdits.Kill();
+			KillUnits();
+			return false;
+		}
 		cEdits.Apply();
 
 		szMessage.Init(psMove->bUp ? "Pulled " : "Pushed ");

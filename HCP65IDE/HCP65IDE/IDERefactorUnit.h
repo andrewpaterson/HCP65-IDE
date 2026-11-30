@@ -46,12 +46,13 @@ typedef CArrayTemplate<SIDETextEdit>	CArrayIDETextEdits;
 
 
 //The changes a refactoring makes to one file's text, given in any order by where they are in the text as it is now,
-//and made as one edit of its editor (Apply), so one undo takes all of them back.  They mustn't overlap; two
-//insertions at one place go in the order they were added.
+//and made as one edit of its editor (Apply), so one undo takes all of them back.  They mustn't overlap: one that does
+//isn't kept and none are made (HasOverlap); two insertions at one place go in the order they were added.
 class CIDETextEdits
 {
 protected:
 	CArrayIDETextEdits	masEdits;
+	bool				mbOverlap;	//An edit was given that overlaps one before it: it wasn't kept, and none are made.
 
 public:
 	void	Init(void);
@@ -60,10 +61,16 @@ public:
 	void	Replace(size uiStart, size uiEnd, const char* szText);
 	void	Insert(size uiAt, const char* szText);
 	size	NumEdits(void) const;
+	bool	HasOverlap(void) const;
 	bool	Apply(Ptr<CTextArea> pEditor);
 	void	ApplyTo(const char* szText, CChars* pszDest);
 	size	AdjustPosition(size uiPosition);
 };
+
+
+//What a refactoring says when its edits overlap (CIDEFileEdits::Apply is false, HasOverlap true), after "Can't <do
+//it>: ", before its full stop.
+#define IDE_EDITS_OVERLAP	"its edits would overlap, which it can't make yet: nothing was changed"
 
 
 //The edits a refactoring makes to several files' editors, each file's as one edit (CIDETextEdits) and all of them
@@ -86,7 +93,8 @@ public:
 	CIDETextEdits*	GetEdits(const char* szFileName);
 	size			NumFiles(void) const;
 	size			CountErrors(bool bEdited);
-	void			Apply(void);
+	bool			HasOverlap(void);
+	bool			Apply(void);
 	bool			NoteOnce(const char* szNote);
 };
 

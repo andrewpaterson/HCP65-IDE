@@ -1763,9 +1763,17 @@ bool CIDEConvertMacro::Convert(SIDEMacro* psMacro, CChars* pszStatus)
 		szText.Append('\n');
 		cFiles.GetEdits(psMacro->szFileName.Text())->Replace(psMacro->uiStart, psMacro->uiEnd, szText.Text());
 		szText.Kill();
-		cFiles.Apply();
-		szMessage.Init("Converted the macro ");
-		szMessage.Append(psMacro->szName)->Append(psMacro->bFunction ? (psMacro->szConverted.StartsWith("template") ? " to a function template." : " to a function.") : " to a constant.");
+		if (cFiles.Apply())
+		{
+			szMessage.Init("Converted the macro ");
+			szMessage.Append(psMacro->szName)->Append(psMacro->bFunction ? (psMacro->szConverted.StartsWith("template") ? " to a function template." : " to a function.") : " to a constant.");
+		}
+		else
+		{
+			szMessage.Init("Can't convert the macro ");
+			szMessage.Append(psMacro->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+			bResult = false;
+		}
 		ShowMessage(&szMessage, pszStatus);
 		szMessage.Kill();
 	}
@@ -1885,7 +1893,14 @@ bool CIDEConvertMacro::ConvertToEnum(SIDEMacro* psMacro, const char* szEnumName,
 		{
 			szEnum.Append('\n');
 			cFiles.GetEdits(psMacro->szFileName.Text())->Replace(uiStart, uiEnd, szEnum.Text());
-			cFiles.Apply();
+			if (!cFiles.Apply())
+			{
+				szMessage.Append("Can't convert the #defines to an enum: ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+				bResult = false;
+			}
+		}
+		if (bResult)
+		{
 			szMessage.Append("Converted ")->Append((uint32)psMacro->asRun.NumElements())->Append((psMacro->asRun.NumElements() == 1) ? " #define to the enum " : " #defines to the enum ");
 			szMessage.Append((szEnumName[0] != '\0') ? szEnumName : "(unnamed)")->Append('.');
 		}
@@ -2220,7 +2235,15 @@ bool CIDEConvertMacro::Inline(SIDEMacro* psMacro, int iMode, CChars* pszStatus)
 	{
 		cFiles.GetEdits(psMacro->szFileName.Text())->Replace(psMacro->uiStart, psMacro->uiEnd, "");
 	}
-	cFiles.Apply();
+	if (!cFiles.Apply())
+	{
+		cFiles.Kill();
+		szMessage.Init("Can't inline the macro ");
+		szMessage.Append(psMacro->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		ShowMessage(&szMessage, pszStatus);
+		szMessage.Kill();
+		return false;
+	}
 	cFiles.Kill();
 
 	szMessage.Init("Inlined the macro ");

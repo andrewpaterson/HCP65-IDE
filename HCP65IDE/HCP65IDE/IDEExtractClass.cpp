@@ -619,6 +619,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 	uint8				uiKind;
 	bool				bTemplate;
 	bool				bTemplates;
+	bool				bOverlap;
 	bool				bInline;
 	bool				bFieldPut;
 	bool				bBases;
@@ -904,6 +905,8 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 	bResult = bTemplates && (uiMoved > 0) && pcMoveClass->CreateFile(szNewHeader.Text(), psMove->sClass.szFileName.Text());
 	bResult = bResult && (szNewSource.Empty() || pcMoveClass->CreateFile(szNewSource.Text(), szSourceFile.Text()));
 	bResult = bResult && cFiles.GetText(szNewHeader.Text()) && (szNewSource.Empty() || cFiles.GetText(szNewSource.Text()));
+	bOverlap = bResult && cFiles.HasOverlap();
+	bResult = bResult && !bOverlap;
 	if (!bResult)
 	{
 		pcMoveClass->EndCreating(false);
@@ -953,6 +956,13 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 		{
 			mpcContent->ShowStatus(szMessage.Text());
 		}
+		szMessage.Kill();
+	}
+	else if (bOverlap)
+	{
+		szMessage.Init((iKind == IDE_EXTRACT_SUPERCLASS) ? "Can't extract a superclass: " : ((iKind == IDE_EXTRACT_INTERFACE) ? "Can't extract an interface: " : "Can't extract a class: "));
+		szMessage.Append(IDE_EDITS_OVERLAP)->Append('.');
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	else if (!bTemplates)

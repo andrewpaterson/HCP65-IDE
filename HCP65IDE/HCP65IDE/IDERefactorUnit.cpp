@@ -45,6 +45,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 void CIDETextEdits::Init(void)
 {
 	masEdits.Init();
+	mbOverlap = false;
 }
 
 
@@ -67,14 +68,55 @@ void CIDETextEdits::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Kept in the order of where they start, one added later after those
-// that start at the same place.
+// that start at the same place.  One the same as an edit given (its
+// range and text) is made once, and two deletions that overlap are one
+// of what both delete.  One that overlaps an edit already given
+// (a range inside another's, or two that cross; edits that only touch, an
+// insert at another's start or end, don't) isn't kept, and the edits are
+// then made nowhere (Apply): written one after the other, both would be
+// garbled (CleanupPlan3 R1).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDETextEdits::Replace(size uiStart, size uiEnd, const char* szText)
 {
 	SIDETextEdit	sEdit;
+	SIDETextEdit*	psOther;
 	size			i;
 
+	for (i = 0; i < masEdits.NumElements(); i++)
+	{
+		psOther = masEdits.Get(i);
+		if ((psOther->uiStart == uiStart) && (psOther->uiEnd == uiEnd) && (uiStart != uiEnd) && psOther->szText.Equals(szText))
+		{
+			//The same edit given again (two parts of a refactoring changing one place the same way): made once.
+			return;
+		}
+		if ((szText[0] == '\0') && psOther->szText.Empty() && (uiStart < uiEnd) && (psOther->uiStart < psOther->uiEnd) && (uiStart < psOther->uiEnd) && (psOther->uiStart < uiEnd))
+		{
+			//Two deletions that overlap (neighbours each taking a line's end with them): what both delete goes.
+			psOther->uiStart = (uiStart < psOther->uiStart) ? uiStart : psOther->uiStart;
+			psOther->uiEnd = (uiEnd > psOther->uiEnd) ? uiEnd : psOther->uiEnd;
+			return;
+		}
+		if ((uiStart < psOther->uiEnd) && (psOther->uiStart < uiEnd))
+		{
+			//Two ranges that share text.
+			mbOverlap = true;
+		}
+		else if ((uiStart == uiEnd) && (psOther->uiStart < uiStart) && (uiStart < psOther->uiEnd))
+		{
+			//An insert inside a range replaced.
+			mbOverlap = true;
+		}
+		else if ((psOther->uiStart == psOther->uiEnd) && (uiStart < psOther->uiStart) && (psOther->uiStart < uiEnd))
+		{
+			mbOverlap = true;
+		}
+	}
+	if (mbOverlap)
+	{
+		return;
+	}
 	for (i = 0; (i < masEdits.NumElements()) && (masEdits.Get(i)->uiStart <= uiStart); i++)
 	{
 	}
@@ -112,6 +154,15 @@ size CIDETextEdits::NumEdits(void) const
 // there are none or the editor wouldn't take it.
 //
 //////////////////////////////////////////////////////////////////////////
+bool CIDETextEdits::HasOverlap(void) const { return mbOverlap; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The edits made as one edit of the editor.  False if there were none, or
+// some overlapped (Replace): then nothing is changed.
+//
+//////////////////////////////////////////////////////////////////////////
 bool CIDETextEdits::Apply(Ptr<CTextArea> pEditor)
 {
 	CChars			szNew;
@@ -122,7 +173,7 @@ bool CIDETextEdits::Apply(Ptr<CTextArea> pEditor)
 	size			i;
 	bool			bResult;
 
-	if (masEdits.NumElements() == 0)
+	if ((masEdits.NumElements() == 0) || mbOverlap)
 	{
 		return false;
 	}
@@ -418,14 +469,40 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every file's edits made, as one undo group.
+// Whether a file's edits overlapped, so none can be made.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEFileEdits::Apply(void)
+bool CIDEFileEdits::HasOverlap(void)
+{
+	size	i;
+
+	for (i = 0; i < mapcEdits.NumElements(); i++)
+	{
+		if (mapcEdits.GetPtr(i)->HasOverlap())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every file's edits made, as one undo group.  False, with nothing
+// changed, if a file's edits overlapped (CIDETextEdits::Replace): the
+// refactoring says it can't, rather than garble the code.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFileEdits::Apply(void)
 {
 	Ptr<CTextArea>	pEditor;
 	size			i;
 
+	if (HasOverlap())
+	{
+		return false;
+	}
 	mpcContent->GetEdit()->BeginUndoGroup();
 	for (i = 0; i < maszFiles.NumElements(); i++)
 	{
@@ -436,6 +513,7 @@ void CIDEFileEdits::Apply(void)
 		}
 	}
 	mpcContent->GetEdit()->EndUndoGroup();
+	return true;
 }
 
 
