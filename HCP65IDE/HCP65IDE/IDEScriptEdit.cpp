@@ -1405,14 +1405,14 @@ void CIDEScript::EditChangeable(const char* szStep, Ptr<CIDEEditorTab>)
 	bAnyway = (strncmp(szStep, "changesignatureanyway:", 22) == 0);
 	szSpec = bAnyway ? &szStep[22] : ((szStep[15] == ':') ? &szStep[16] : NULL);
 	sSignature.Init();
-	if (!mpcContent->GetChangeSignature()->FindSignature(&sSignature))
+	if (!mpcContent->GetSignatures()->FindSignature(&sSignature))
 	{
 		printf("Change Signature: nothing at the caret\n");
 	}
 	else
 	{
 		szPrinted.Init();
-		printf("%s", mpcContent->GetChangeSignature()->PrintSignature(&sSignature, &szPrinted));
+		printf("%s", mpcContent->GetSignatures()->PrintSignature(&sSignature, &szPrinted));
 		szPrinted.Kill();
 		if (sSignature.bChangeable && szSpec)
 		{

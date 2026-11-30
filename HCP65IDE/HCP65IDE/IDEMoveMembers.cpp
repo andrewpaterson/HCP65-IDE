@@ -1144,7 +1144,7 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 		szWhyNot = NULL;
 		if (psDest->bFunction)
 		{
-			if (!mpcContent->GetChangeSignature()->ReadSite(pcUnit, psLocation, szKey, bInClass ? &psDest->sDeclaration : &psDest->sDefinition, &szWhyNot))
+			if (!mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, szKey, bInClass ? &psDest->sDeclaration : &psDest->sDefinition, &szWhyNot))
 			{
 				psDest->szWhyNot.Set(szWhyNot);
 				continue;
@@ -1912,7 +1912,7 @@ bool CIDEMoveMembers::MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcE
 			szText = pcEdits->GetText(psLocation->szFileName.Text());
 			sSite.Init();
 			szWhyNot = NULL;
-			if (pcUnit && szText && mpcContent->GetChangeSignature()->ReadSite(pcUnit, psLocation, szFunctionKey, &sSite, &szWhyNot))
+			if (pcUnit && szText && mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, szFunctionKey, &sSite, &szWhyNot))
 			{
 				uiStart = FindIDETextOffset(szText, sSite.sAfter.iLine, sSite.sAfter.iColumn);
 				uiEnd = FindIDETextOffset(szText, sSite.sAfter.iEndLine, sSite.sAfter.iEndColumn);

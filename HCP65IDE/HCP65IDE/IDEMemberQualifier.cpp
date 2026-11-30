@@ -422,7 +422,7 @@ bool CIDEMemberQualifier::Find(bool bStatic, SIDEQualifierChange* psDest)
 
 	pcModel = mpcContent->GetCodeModel();
 	psDest->bStatic = bStatic;
-	if (!mpcContent->GetChangeSignature()->FindSignature(&psDest->sSignature))
+	if (!mpcContent->GetSignatures()->FindSignature(&psDest->sSignature))
 	{
 		return false;
 	}

@@ -274,7 +274,7 @@ bool CIDEDefinitions::FindFunction(SIDEFunction* psDest, CChars* pszWhyNot)
 			break;
 		}
 		sSite.Init();
-		if (!mpcContent->GetChangeSignature()->ReadSite(pcUnit, psLocation, psDest->szKey.Text(), &sSite, &szWhyNot))
+		if (!mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, psDest->szKey.Text(), &sSite, &szWhyNot))
 		{
 			sSite.Kill();
 		}
@@ -366,7 +366,7 @@ bool CIDEDefinitions::FindUndeclaredFunction(SIDEFunction* psDest)
 	sLocation.uiUsage = 0;
 	sLocation.iContainer = -1;
 	szWhyNot = NULL;
-	bRead = !szScope.Empty() && mpcContent->GetChangeSignature()->ReadSite(pcUnit, &sLocation, "", &psDest->sDefinition, &szWhyNot) && psDest->sDefinition.bBody;
+	bRead = !szScope.Empty() && mpcContent->GetSignatures()->ReadSite(pcUnit, &sLocation, "", &psDest->sDefinition, &szWhyNot) && psDest->sDefinition.bBody;
 	if (bRead)
 	{
 		psDest->szKey.Set(szScope);
@@ -743,7 +743,7 @@ bool CIDEDefinitions::FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdit
 		pcUnit = mcUnits.Get(psDefined->szFileName.Text());
 		szText = pcEdits->GetText(psDefined->szFileName.Text());
 		sSibling.Init();
-		if (!pcUnit || !szText || !mpcContent->GetChangeSignature()->ReadSite(pcUnit, psDefined, "", &sSibling, &szWhyNot))
+		if (!pcUnit || !szText || !mpcContent->GetSignatures()->ReadSite(pcUnit, psDefined, "", &sSibling, &szWhyNot))
 		{
 			*pszWhyNot = "the definition it would go beside couldn't be read";
 		}
@@ -1173,7 +1173,7 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 					psLocation = asDeclared.Get(i - 1);
 					if ((psLocation->iLine >= sRange.iLine) && (psLocation->iLine <= sRange.iEndLine))
 					{
-						bLast = mpcContent->GetChangeSignature()->ReadSite(pcUnit, psLocation, "", &sLast, &szWhyNot);
+						bLast = mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, "", &sLast, &szWhyNot);
 						if (!bLast)
 						{
 							sLast.Kill();
@@ -1224,7 +1224,7 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 				pcModel->FindSiblingFunctions(sFunction.szKey.Text(), szHeader.Text(), &asDeclared, &asDefined);
 				for (i = asDeclared.NumElements(); !bLast && (i > 0); i--)
 				{
-					if (mpcContent->GetChangeSignature()->ReadSite(pcUnit, asDeclared.Get(i - 1), "", &sLast, &szWhyNot))
+					if (mpcContent->GetSignatures()->ReadSite(pcUnit, asDeclared.Get(i - 1), "", &sLast, &szWhyNot))
 					{
 						bLast = true;
 					}
@@ -1352,7 +1352,7 @@ bool CIDEDefinitions::FindUndefinedNamesake(CIDERefactorUnit* pcUnit, CArrayIDEL
 			continue;
 		}
 		sSite.Init();
-		if (mpcContent->GetChangeSignature()->ReadSite(pcUnit, psLocation, "", &sSite, &szWhyNot) && !sSite.bBody && !sSite.bPure && sSite.szOwnName.Equals(szOwnName))
+		if (mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, "", &sSite, &szWhyNot) && !sSite.bBody && !sSite.bPure && sSite.szOwnName.Equals(szOwnName))
 		{
 			uiFound++;
 			if (uiFound == 1)
@@ -1490,7 +1490,7 @@ bool CIDEDefinitions::FindUndeclaredDefinition(SIDEFunction* psFunction, CIDEFil
 			sLocation.uiUsage = 0;
 			sLocation.iContainer = -1;
 			sSite.Init();
-			if (mpcContent->GetChangeSignature()->ReadSite(pcUnit, &sLocation, "", &sSite, &szWhyNot) && sSite.bBody && !sSite.bInClass)
+			if (mpcContent->GetSignatures()->ReadSite(pcUnit, &sLocation, "", &sSite, &szWhyNot) && sSite.bBody && !sSite.bInClass)
 			{
 				uiFound++;
 				if (uiFound == 1)

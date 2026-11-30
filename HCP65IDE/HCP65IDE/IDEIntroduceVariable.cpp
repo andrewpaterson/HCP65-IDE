@@ -1585,7 +1585,7 @@ bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction,
 		sChange.Init();
 		aiStarts.Init();
 		aiEnds.Init();
-		if (!mpcContent->GetChangeSignature()->FindSignature(&sSignature, psIntroduction->szFileName.Text(), psIntroduction->iFunctionLine, psIntroduction->iFunctionColumn) || !sSignature.bChangeable)
+		if (!mpcContent->GetSignatures()->FindSignature(&sSignature, psIntroduction->szFileName.Text(), psIntroduction->iFunctionLine, psIntroduction->iFunctionColumn) || !sSignature.bChangeable)
 		{
 			szProblem = "its function's signature can't be changed";
 			bResult = false;

@@ -30,85 +30,12 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPHighlighter.h"
 #include "IDECodeModel.h"
 #include "IDERefactorUnit.h"
+#include "IDESignatures.h"
 
 
 class CIDEContent;
 struct SIDECaretContext;
 class CIDEChangeSignatureDialog;
-
-
-//A parameter as one declaration or definition of the function writes it.  Ranges are lines and columns from 0 in
-//its file, ends exclusive, as the syntax tree gives them.
-struct SIDEWrittenParameter
-{
-	SCPPSyntaxRange	sAll;		//All of it, its default value too.
-	SCPPSyntaxRange	sName;		//Its name; empty (its end is its start) where it has none.
-	SCPPSyntaxRange	sDefault;	//From its = to the end of its default value; empty if it has none.
-	bool			bName;
-	bool			bDefault;
-	CChars			szKey;		//Its symbol's key in the index, empty if it has no name: its uses in the body are found by it.
-};
-
-
-typedef CArrayTemplate<SIDEWrittenParameter>	CArrayIDEWrittenParameters;
-typedef CArrayTemplate<SCPPSyntaxRange>			CArrayIDESyntaxRanges;
-
-
-//A declaration or a definition of the function, or of one changed with it (an override, a member of its family).
-struct SIDESignatureSite
-{
-	CChars						szFileName;
-	CChars						szKey;			//The symbol it declares.
-	int32						iLine;			//Of the function's name in it, from 0.
-	int32						iColumn;
-	SCPPSyntaxRange				sParameters;	//From after its parameters' ( to its ).
-	SCPPSyntaxRange				sReturn;		//What it returns, as it writes it: from its type to its name ("const char*	").
-	bool						bReturn;		//It writes one (a constructor doesn't).
-	bool						bDefinition;
-	bool						bFirst;			//It is where its symbol is first declared: a new default value is written here.
-	CChars						szLabel;		//Where it is first declared: the label hand written assembly names its symbol by, as it was.
-	size						uiNewName;		//Where its name is in its file's text once the change is made.
-
-	//The rest of what it writes, for making a declaration or a definition from another (CIDEDefinitions).
-	SCPPSyntaxRange				sAll;			//All of it: the declaration with its ; or the definition, with a template<...> of its own.
-	SCPPSyntaxRange				sName;			//Its name as it writes it: "Init", "CFoo::Init".
-	SCPPSyntaxRange				sAfter;			//From its parameters' ) to the end of what follows them (const, override).
-	SCPPSyntaxRange				sBody;			//A definition's body, from its { to its }.
-	bool						bBody;
-	bool						bInClass;		//It is written in its class.
-	bool						bPure;			//= 0.
-	CChars						szOwnName;		//Its own name: "Init", "operator==", "~CFoo".
-	CChars						szQualifiers;	//What follows its parameters that a definition outside its class writes too: " const".
-	CChars						szOwnTemplate;	//Its own template<...>, if it has one: a function template's, or a class template's member's outside it.
-	CChars						szClassQualifier;	//In its class: what its name is written after outside it, "NS::CFoo::", "CBox<M, I>::".
-	CChars						szClassTemplate;	//...and the template<...> a class template's member is written under there; empty if it isn't one's.
-	CArrayIDEWrittenParameters	asParameters;
-
-	void	Init(void);
-	void	Kill(void);
-};
-
-
-//A call of the function (or of one changed with it).
-struct SIDESignatureCall
-{
-	CChars					szFileName;
-	int32					iLine;			//Of the function's name in it, from 0.
-	int32					iColumn;
-	SCPPSyntaxRange			sArguments;		//From after its arguments' ( to its ).
-	CArrayIDESyntaxRanges	asArguments;
-	CArrayInt				aiEffects;		//Whether each argument does something (a call, an assignment, ++, new): taking it out takes that out.
-	bool					bValueUsed;		//What it returns is used: it isn't a statement by itself.
-	bool					bBare;			//An object made with no brackets ("CBox cBox;", "new CBox"): sArguments is the empty place
-											//they would go, and arguments it is given are written in ( ).
-
-	void	Init(void);
-	void	Kill(void);
-};
-
-
-typedef CArrayTemplatePtr<SIDESignatureSite>	CArrayIDESignatureSites;
-typedef CArrayTemplatePtr<SIDESignatureCall>	CArrayIDESignatureCalls;
 
 
 //A parameter of the function as it is to be.
@@ -145,30 +72,6 @@ struct SIDESignatureChange
 };
 
 
-//What Change Signature found for the function at the caret: every place it is declared, defined and called, and
-//where it is named without being called.
-struct SIDESignature
-{
-	CChars					szKey;
-	CChars					szName;			//With its scopes: "CFoo::Init".
-	bool					bChangeable;
-	CChars					szWhyNot;
-	size					uiOverrides;	//The functions changed with it: what overrides it and what it overrides,
-	size					uiFamily;		//and what a template's body calls with it by one name (Refactorings.txt, T2).
-	CChars					szFamily;
-	CArrayIDESignatureSites	apsSites;		//The first is the declaration the dialog shows.
-	CArrayIDESignatureCalls	apsCalls;
-	CArrayIDELocations		asOtherUses;	//Where it is named but not called: its address taken, a pointer to it.
-	CArrayChars				aszOldTypes;	//The first declaration's parameters, for showing: each one's type,
-	CArrayChars				aszOldNames;	//its name,
-	CArrayChars				aszOldDefaults;	//and its default value.
-	CChars					szOldReturn;	//What the first declaration says it returns, empty if it says nothing (a constructor).
-	CChars					szOldName;		//Its name alone: "Init".
-	CArrayChars				aszOverloads;	//The functions of its name in its scope, by their keys (its own too).
-
-	void	Init(void);
-	void	Kill(void);
-};
 
 
 
@@ -201,7 +104,6 @@ CONSTRUCTABLE(CIDEChangeSignature);
 DESTRUCTABLE(CIDEChangeSignature);
 protected:
 	Ptr<CIDEChangeSignatureDialog>	mpSignatureDialog;  //While it is shown.
-	CIDERefactorUnits	mcUnits;  //The files parsed for the signature being found.
 	const char*				mszExtraFile;  //Edits made with the next change, as one edit with it (SetExtraEdits): each of
 	CArrayInt*				mpaiExtraStarts;  //these ranges of the file's text becomes mszExtraText.  Not held.
 	CArrayInt*				mpaiExtraEnds;
@@ -210,7 +112,6 @@ protected:
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
-	void	Free(void) override;
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
@@ -219,7 +120,6 @@ public:
 	bool	UnifyNames(CChars* pszStatus = NULL);
 	bool	ShowChangeSignature(void);
 	bool	IsUnchanged(SIDESignature* psSignature, SIDESignatureChange* psChange);
-	bool	FindSignature(SIDESignature* psDest, const char* szFileName = NULL, int iAtLine = -1, int iAtColumn = -1);
 	void	SetExtraEdits(const char* szFileName, CArrayInt* paiStarts, CArrayInt* paiEnds, const char* szText);
 	bool	IsInExtraEdits(const char* szFileName, int32 iLine, int32 iColumn);
 	bool	AppendCaretLabel(CChars* pszDest);
@@ -228,25 +128,14 @@ public:
 	void	FindConflicts(SIDESignature* psSignature, SIDESignatureChange* psChange, CArrayChars* paszDest);
 	bool	Change(SIDESignature* psSignature, SIDESignatureChange* psChange, CChars* pszStatus = NULL);
 	void	AppendNewSignature(SIDESignature* psSignature, SIDESignatureChange* psChange, CChars* pszDest);
-	char*	PrintSignature(SIDESignature* psSignature, CChars* pszDest);
 
 protected:
 	void				UnifyNamesQueued(void);
 public:
-	bool				ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, const char* szKey, SIDESignatureSite* psSite, const char** pszWhyNot);
 	bool				HasAssembly(void) const;
 	void				FindLabels(SIDESignature* psSignature, ECPPTarget eTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions = false);
 	size				ChangeLabels(SIDESignature* psSignature, CArrayChars* paszOld, CArrayChars* paszNew, CArrayChars* paszOtherOld, CArrayChars* paszOtherNew);
 protected:
-	bool				AddSite(SIDESignature* psSignature, SIDELocation* psLocation, const char* szKey, const char** pszWhyNot);
-	bool				AddCall(SIDESignature* psSignature, SIDELocation* psLocation);
-	void				AddConstructions(SIDESignature* psSignature);
-	void				AddConstruction(SIDESignature* psSignature, SIDELocation* psLocation);
-	bool				AddInitializer(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, CCPPSyntax* pcInitializer, const char* szFileName);
-	bool				AddBareObject(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, int32 iLastToken, const char* szFileName);
-	bool				TakesArguments(SIDESignature* psSignature, size uiArguments);
-	void				FindOldParameters(SIDESignature* psSignature);
-	void				AppendPlace(const char* szFileName, int32 iLine, CChars* pszDest);
 	void				AppendSiteParameters(SIDESignature* psSignature, SIDESignatureSite* psSite, bool bFirst, CArrayIDENewParameters* pasNew, const char* szText, CChars* pszDest);
 	void				AppendCallArguments(SIDESignature* psSignature, SIDESignatureCall* psCall, CArrayIDENewParameters* pasNew, const char* szText, CChars* pszDest);
 	void	AppendCallValue(SIDESignature* psSignature, SIDESignatureCall* psCall, SIDENewParameter* psNew, const char* szText, CChars* pszDest);
@@ -257,7 +146,6 @@ protected:
 
 
 void KillIDENewParameters(CArrayIDENewParameters* pasParameters);
-void AppendIDERangeText(const char* szText, SCPPSyntaxRange* psRange, CChars* pszDest);
 void NormaliseIDEParameterType(const char* szType, CChars* pszDest);
 
 

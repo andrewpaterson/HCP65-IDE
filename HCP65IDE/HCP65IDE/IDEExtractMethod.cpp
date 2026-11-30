@@ -275,7 +275,7 @@ bool CIDEExtractMethod::FindFunction(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctio
 	sLocation.uiFlags = 0;
 	sLocation.uiUsage = 0;
 	sLocation.iContainer = -1;
-	bRead = mpcContent->GetChangeSignature()->ReadSite(pcUnit, &sLocation, szKey.Text(), &psDest->sFunction, &szWhyNot);
+	bRead = mpcContent->GetSignatures()->ReadSite(pcUnit, &sLocation, szKey.Text(), &psDest->sFunction, &szWhyNot);
 	sLocation.szFileName.Kill();
 	if (!bRead)
 	{

@@ -454,7 +454,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 				if (pcUnit && ((uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate)))
 				{
 					sSite.Init();
-					bFound = mpcContent->GetChangeSignature()->ReadSite(pcUnit, psLocation, "", &sSite, &szWhyNot);
+					bFound = mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, "", &sSite, &szWhyNot);
 					sRange = sSite.sAll;
 					sSite.Kill();
 				}
@@ -1838,7 +1838,7 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 		if (pcUnit && psDest->bFunction)
 		{
 			sSite.Init();
-			bRead = mpcContent->GetChangeSignature()->ReadSite(pcUnit, psLocation, "", &sSite, &szWhyNot);
+			bRead = mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, "", &sSite, &szWhyNot);
 			sRange = sSite.sAll;
 			bBody = sSite.bBody;
 			sSite.Kill();
@@ -2169,7 +2169,7 @@ bool CIDEMoveClass::FindPrototypePlace(const char* szHeader, const char* szText,
 	for (i = asDeclared.NumElements(); pcUnit && !bFound && (i > 0); i--)
 	{
 		sSite.Init();
-		if (mpcContent->GetChangeSignature()->ReadSite(pcUnit, asDeclared.Get(i - 1), "", &sSite, &szWhyNot) && !sSite.bBody && !sSite.bInClass && sSite.szOwnTemplate.Empty())
+		if (mpcContent->GetSignatures()->ReadSite(pcUnit, asDeclared.Get(i - 1), "", &sSite, &szWhyNot) && !sSite.bBody && !sSite.bInClass && sSite.szOwnTemplate.Empty())
 		{
 			*puiAt = FindIDENextLine(szText, FindIDETextOffset(szText, sSite.sAll.iEndLine, sSite.sAll.iEndColumn));
 			bFound = true;

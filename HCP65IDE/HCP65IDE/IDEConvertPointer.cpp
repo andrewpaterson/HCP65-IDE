@@ -574,7 +574,7 @@ bool CIDEConvertPointer::ConvertParameter(CIDERefactorUnit* pcUnit, CCPPSyntax* 
 	pcName = pcNode ? ((CCPPSyntaxDeclarator*)pcNode)->GetName() : NULL;
 	sSignature.Init();
 	if (!pcName || !pcName->GetLast() || !pcUnit->GetTokensRange(pcName->GetLast()->miFirstToken, pcName->GetLast()->miFirstToken, &sRange) ||
-		!mpcContent->GetChangeSignature()->FindSignature(&sSignature, pcUnit->GetFileName(), sRange.iLine, sRange.iColumn))
+		!mpcContent->GetSignatures()->FindSignature(&sSignature, pcUnit->GetFileName(), sRange.iLine, sRange.iColumn))
 	{
 		sSignature.Kill();
 		return Refuse("its function can't be read");

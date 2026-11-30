@@ -1059,7 +1059,7 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 	sSignature.Init();
 	cFiles.Init(mpcContent);
 	szMessage.Init();
-	bFound = mpcContent->GetChangeSignature()->FindSignature(&sSignature);
+	bFound = mpcContent->GetSignatures()->FindSignature(&sSignature);
 	bResult = bFound;
 	if (!bFound)
 	{

@@ -465,7 +465,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 		}
 		pcName = pcDeclarator ? pcDeclarator->GetName() : NULL;
 		bFound = pcName && pcName->GetLast() && cUnit.GetTokensRange(pcName->GetLast()->miFirstToken, pcName->GetLast()->miFirstToken, &sRange) &&
-				 mpcContent->GetChangeSignature()->FindSignature(&psDest->sSignature, szFileName, sRange.iLine, sRange.iColumn);
+				 mpcContent->GetSignatures()->FindSignature(&psDest->sSignature, szFileName, sRange.iLine, sRange.iColumn);
 		if (!bFound && !pcDeclarator)
 		{
 			//Not in a function: in a class, then, which is what becomes a template.
@@ -1365,7 +1365,7 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 		sSite.Init();
 		szWhyNot = NULL;
 		if (!szOther || !cOther.Parse(pcModel, &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), false) ||
-			!mpcContent->GetChangeSignature()->ReadSite(&cOther, psDefinition, aszDefinitionKeys.GetText(uiBefore), &sSite, &szWhyNot) || !sSite.bBody)
+			!mpcContent->GetSignatures()->ReadSite(&cOther, psDefinition, aszDefinitionKeys.GetText(uiBefore), &sSite, &szWhyNot) || !sSite.bBody)
 		{
 			szProblem = "one of its members' definitions can't be read (a macro makes it)";
 			bResult = false;
@@ -1426,7 +1426,7 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 				}
 				sSite.Init();
 				szWhyNot = NULL;
-				if (!mpcContent->GetChangeSignature()->ReadSite(&cUnit, psLocation, aszKeys.GetText(i), &sSite, &szWhyNot))
+				if (!mpcContent->GetSignatures()->ReadSite(&cUnit, psLocation, aszKeys.GetText(i), &sSite, &szWhyNot))
 				{
 					szProblem = "one of its constructors can't be read (a macro makes it)";
 					bResult = false;

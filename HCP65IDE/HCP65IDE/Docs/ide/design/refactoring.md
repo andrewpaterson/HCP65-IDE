@@ -22,6 +22,7 @@ definitions, `#include`s, macros, templates, namespaces, pointers and references
 | [`CIDEFileEdits`] | The changes to several files: each file's editor opened, not shown, when first asked for, and all applied as one undo group ([`CIDEFileEdits::Apply`]). |
 | [`CIDEFileEdits::CountErrors`] | The files' errors as they are and as they would be: a refactoring that can't tell by itself whether what it leaves compiles asks before and after, and does nothing if there would be more. |
 | [`CIDEConflicts::ShowConflicts`] | IntelliJ's Problems Detected, shared by the refactorings: what stands in the way, with Continue and Cancel, before anything changes.  A feature of its own, [`CIDEConflicts`] ([`CIDEContent::GetConflicts`]), not Change Signature's. |
+| [`CIDESignatures::FindSignature`] | A function's signature as the code has it ([`SIDESignature`]): every declaration and definition of it and of what changes with it, every call, and where it is named without being called.  Change Signature changes what it finds; Convert Member, Introduce Parameter and the definitions' refactorings read it, or one declaration ([`CIDESignatures::ReadSite`]).  A feature of its own ([`CIDEContent::GetSignatures`]), not Change Signature's. |
 | [`SIDECaretContext`] | What is at the caret or selected, found once for Show Context Actions; each refactoring's `AddContextActions` offers itself from it ([`CIDEContextActions`]). |
 | [`CUndoLog`] | The undo across files (below). |
 

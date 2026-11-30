@@ -1134,7 +1134,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 
 	pcModel = mpcContent->GetCodeModel();
 	psSignature = &psDest->sSignature;
-	if (!mpcContent->GetChangeSignature()->FindSignature(psSignature))
+	if (!mpcContent->GetSignatures()->FindSignature(psSignature))
 	{
 		return false;
 	}

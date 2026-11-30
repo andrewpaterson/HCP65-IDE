@@ -216,6 +216,9 @@
     <ClCompile Include="IDEChangeSignature.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDESignatures.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEConflicts.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -585,6 +588,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEChangeSignature.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDESignatures.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEConflicts.h">
