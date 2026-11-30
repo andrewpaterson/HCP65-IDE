@@ -450,43 +450,11 @@ R15. Convert Member and Convert Pointer.  [c unless said]
     built).  The [l] items and the [?] ones (ToFunction parsing twice, IXL's ParseUnit re-Init, an IndexLib change)
     aren't built.  Checks pointer-reference-divided, convert-member-recursive and qualifier-const-member-name, each
     failing on the old code.
-    Built 2026-11-30.  Reference to Pointer brackets a use after / (a/(*r), not a/*r, a comment) and after & for a
-    pointer made a reference.  IsIDEConstructorName (IDEText): the scope's own name, without template arguments, is the
-    name, for Convert Member and Make Const/Static (CBox::Box is a member, CTabText::Text too).  ToMember frees its
-    scope on its three refusals.  Convert Member tests for an overlap before its trial compile, so a recursive or
-    chained call is refused as "its edits would overlap", not "doesn't compile" (composing them, as R2 does, isn't
-    built).  The [l] items and the [?] ones (ToFunction parsing twice, IXL's ParseUnit re-Init, an IndexLib change)
-    aren't built.  Checks pointer-reference-divided, convert-member-recursive and qualifier-const-member-name, each
-    failing on the old code.
-    Built 2026-11-30.  Reference to Pointer brackets a use after / (a/(*r), not a/*r, a comment) and after & for a
-    pointer made a reference.  IsIDEConstructorName (IDEText): the scope's own name, without template arguments, is the
-    name, for Convert Member and Make Const/Static (CBox::Box is a member, CTabText::Text too).  ToMember frees its
-    scope on its three refusals.  Convert Member tests for an overlap before its trial compile, so a recursive or
-    chained call is refused as "its edits would overlap", not "doesn't compile" (composing them, as R2 does, isn't
-    built).  The [l] items and the [?] ones (ToFunction parsing twice, IXL's ParseUnit re-Init, an IndexLib change)
-    aren't built.  Checks pointer-reference-divided, convert-member-recursive and qualifier-const-member-name, each
-    failing on the old code.
-    Built 2026-11-30.  Reference to Pointer brackets a use after / (a/(*r), not a/*r, a comment) and after & for a
-    pointer made a reference.  IsIDEConstructorName (IDEText): the scope's own name, without template arguments, is the
-    name, for Convert Member and Make Const/Static (CBox::Box is a member, CTabText::Text too).  ToMember frees its
-    scope on its three refusals.  Convert Member tests for an overlap before its trial compile, so a recursive or
-    chained call is refused as "its edits would overlap", not "doesn't compile" (composing them, as R2 does, isn't
-    built).  The [l] items and the [?] ones (ToFunction parsing twice, IXL's ParseUnit re-Init, an IndexLib change)
-    aren't built.  Checks pointer-reference-divided, convert-member-recursive and qualifier-const-member-name, each
-    failing on the old code.
 
 R16. Remove Template Parameter replaces the parameter's name by a text scan, in comments and string literals too
     (MakeRemovalEdits).  A changed literal still compiles.  FindOwnTemplates casts a parameter to
     CCPPSyntaxTypeParameter without asking its kind (a non-type parameter of a partial specialization gives a garbage
     token index).  [c]
-    Built 2026-11-30.  MakeRemovalEdits steps over comments and strings by SkipIDENonCode; FindOwnTemplates takes a
-    template only where the parameter at that place is a type's.  Check template-remove-text (//M is held and "M"
-    left), failing on the old code; the partial specialisation has no check (no fixture has one).  templates.md says
-    so.
-    Built 2026-11-30.  MakeRemovalEdits steps over comments and strings by SkipIDENonCode; FindOwnTemplates takes a
-    template only where the parameter at that place is a type's.  Check template-remove-text (//M is held and "M"
-    left), failing on the old code; the partial specialisation has no check (no fixture has one).  templates.md says
-    so.
     Built 2026-11-30.  MakeRemovalEdits steps over comments and strings by SkipIDENonCode; FindOwnTemplates takes a
     template only where the parameter at that place is a type's.  Check template-remove-text (//M is held and "M"
     left), failing on the old code; the partial specialisation has no check (no fixture has one).  templates.md says
@@ -498,13 +466,6 @@ R17. Names given that are keywords.  [c]
     and Move Namespace accept one, so Extract Method named "int" writes code that doesn't compile.  And Rename's list
     lacks the alternative tokens (and, or, not...), which the tokeniser has, so renaming to "or" is accepted.  The step:
     IsIDEKeyword beside IsIDEIdentifier, from A13's one list, at the 11 places.
-    Built 2026-11-30.  Rename's list moved to IDEText with the alternative tokens added (and, or, not, ...);
-    IsIDEKeyword, and IsIDEName (an identifier and not a keyword) at each place a new name is checked: Rename,
-    Extract Method, Introduce Variable, Change Signature (parameter and function), Extract Class (class and field),
-    Encapsulate Field (getter and setter), Introduce Typedef, Template Interface, Template Parameter (three), Move
-    to Namespace and Convert Macro's enum.  A13 makes the list the tokeniser's (a CommonLibraries change, left to it).
-    Checks names-keywords (Extract Method named int and or) and introduce-keyword-name (class), each failing on the
-    old code; Rename's own refusal is the dialog's, which a script's rename: skips, so it has none.
     Built 2026-11-30.  Rename's list moved to IDEText with the alternative tokens added (and, or, not, ...);
     IsIDEKeyword, and IsIDEName (an identifier and not a keyword) at each place a new name is checked: Rename,
     Extract Method, Introduce Variable, Change Signature (parameter and function), Extract Class (class and field),
