@@ -29,6 +29,11 @@ bool	IsIDENameChar(char c);
 bool	IsIDEIdentifier(const char* szName);
 bool	IsIDEKeyword(const char* szName);
 bool	IsIDEName(const char* szName);
+bool	HasIDEUnsafeFileChar(const char* szFileName);
+
+
+//Why a file name is refused: the projects' files can't name it (CleanupPlan3 P1).
+#define IDE_UNSAFE_FILE_NAME	"a project can't name a file with & < > \" ; % $ @ ' ? or * in its name"
 size	FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn);
 size	FindIDENextLine(const char* szText, size uiAt);
 size	FindIDELineStart(const char* szText, size uiAt);

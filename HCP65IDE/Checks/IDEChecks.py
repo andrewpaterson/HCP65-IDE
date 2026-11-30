@@ -827,6 +827,22 @@ def MakeMoveMembersOneLineCopy():
 	return asCopy
 
 
+def MakeMoveMembersAmpersandCopy():
+	#A copy of Input/MoveMembers with Q&A.h, an item of the project written Q&amp;A.h, as Visual Studio would (CleanupPlan3
+	#P1).
+	asCopy = MakeMoveMembersCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	with open(os.path.join(szFolder, 'Q&A.h'), 'w', newline='') as cFile:
+		cFile.write('int\tgiAnswer;\n')
+	szProject = os.path.join(szFolder, 'MoveMembers.vcxproj')
+	with open(szProject, 'rb') as cFile:
+		abText = cFile.read()
+	abText = abText.replace(b'<ClInclude Include="Rack.h" />', b'<ClInclude Include="Rack.h" />\r\n    <ClInclude Include="Q&amp;A.h" />')
+	with open(szProject, 'wb') as cFile:
+		cFile.write(abText)
+	return asCopy
+
+
 def MakeMoveMembersCopy(szLicence=None, asTemplates=[]):
 	#A copy of Input/MoveMembers (CVessel and the CDrum and CKeg that derive from it, with functions defined in and
 	#outside their classes, fields, and what uses what; CBox and CCrate, class templates), to move members in.  Its
@@ -3007,6 +3023,20 @@ CHECKS = [
 		'DEBUG': 'clickmenu:File/New/C++ Class...,answered:1,printstatus'}),
 		[r'^Status: New: a file of the solution is called Drum\.h already\.$'],
 		[r'^Status: Made']),
+	('new-file-unsafe-name', dict(MakeMoveMembersCopy(), **{
+		#New with a name that has an &: refused, as a project can't name the file (CleanupPlan3 P1: the .vcxproj was
+		#written Include="Q&A.h", which Visual Studio can't read).
+		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'DIALOG_KEYS': 'type:Q&A', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'clickmenu:File/New/C++ Header...,answered:1,printstatus,printprojectfiles'}),
+		[r"^Status: New: Q&A\.h: a project can't name a file with & < > \" ; % \$ @ ' \? or \* in its name\.$", r'^Project files: '],
+		[r'Q&A\.h\b(?!:)', r'^Status: Made']),
+	('rename-file-unsafe-name', dict(MakeMoveMembersAmpersandCopy(), **{
+		#Rename File to a name with an &, and of a file whose name has one: both refused, the project as it was
+		#(CleanupPlan3 P1: the second moved the file and left the project naming Q&A.h, saying it had renamed it).
+		'WAIT_INDEX': '1', 'OPEN': 'Drum.h',
+		'DEBUG': 'edit:renamefile:Q&B.h,edit:open:Q&A.h,edit:renamefile:QandA.h,printprojectfiles'}),
+		[r"Q&B\.h: a project can't name a file with &", r"Q&A\.h: a project can't name a file with &", r'^Project files: .*Q&A\.h'],
+		[r'QandA\.h', r'Q&B\.h(?!:)']),
 	('new-asks-variables', dict(MakeMoveMembersCopy(None, [('Files', 'C++ Header', '// ${DESCRIPTION}\n#parse("Include Guard Open")\n#parse("Include Guard Close")\n', 'h', '${NAME}')]), **{
 		#A Workspace scheme's C++ Header that uses ${DESCRIPTION}, which nothing gives: New's dialog has a field for
 		#it after the name, and the file has what is written in it.

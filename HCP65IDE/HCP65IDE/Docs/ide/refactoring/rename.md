@@ -94,4 +94,6 @@ The status line says what it did: "Renamed Preprocessor.h to CPPPreprocessor.h a
 #includes in 13 files, 2 projects."
 
 It refuses a name that isn't a file name, one taken on disk or in a project, and a file that isn't one of
-the solutions'.
+the solutions'.  It refuses a name with `&`, `<`, `>`, `"`, `;`, `%`, `$`, `@`, `'`, `?` or `*` in it, new or
+old: a project file can't name such a file as the IDE edits it, so it would be left naming one that's gone.  Such a
+file is opened and built as any other; it is renamed outside the IDE.

@@ -613,6 +613,12 @@ bool CIDENewFile::Create(const char* szTemplate, const char* szName, CTemplateVa
 			pszStatus->Set("New: the ");
 			pszStatus->Append(aszFiles.GetText(i))->Append(" template's file name can't be made from the name.");
 		}
+		else if (HasIDEUnsafeFileChar(szFileName.Text()))
+		{
+			pszStatus->Set("New: ");
+			pszStatus->Append(szFileName)->Append(": ")->Append(IDE_UNSAFE_FILE_NAME)->Append('.');
+			bResult = false;
+		}
 		else if (cFileUtil.Exists(szPath.Text()) || IsNamedInSolution(szFileName.Text()) || aszPaths.Contains(szPath.Text()))
 		{
 			pszStatus->Set("New: a file of the solution is called ");

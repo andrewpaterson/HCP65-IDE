@@ -744,3 +744,29 @@ bool IsIDEName(const char* szName)
 {
 	return IsIDEIdentifier(szName) && !IsIDEKeyword(szName);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file's name (not its folders: those aren't in the projects'
+// items) has a character the IDE won't write in a project: & < > " break
+// a .vcxproj's XML, and ; % $ @ ' ? * are written %XX by MSBuild, which
+// VisualStudioLib doesn't read.  The IDE refuses such names rather than
+// escape them (CleanupPlan3 P1).
+//
+//////////////////////////////////////////////////////////////////////////
+bool HasIDEUnsafeFileChar(const char* szFileName)
+{
+	const char*	szName;
+	const char*	szAt;
+
+	szName = szFileName;
+	for (szAt = szFileName; *szAt != '\0'; szAt++)
+	{
+		if ((*szAt == '/') || (*szAt == '\\'))
+		{
+			szName = szAt + 1;
+		}
+	}
+	return strpbrk(szName, "&<>\";%$@'?*") != NULL;
+}

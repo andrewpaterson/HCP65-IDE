@@ -688,6 +688,13 @@ bool CIDEMoveClass::FindProblem(SIDEClassMove* psMove, const char* szStem, CChar
 		pszDest->Set("the files' name is letters, digits, _ and -, without an extension");
 		return true;
 	}
+	if (HasIDEUnsafeFileChar(psMove->szHeader.Text()) || HasIDEUnsafeFileChar(psMove->szSource.Text()))
+	{
+		//The new files go in the projects beside the class's, whose items can't be found (CleanupPlan3 P1).
+		pszDest->Set(GetIDEFileNamePart(HasIDEUnsafeFileChar(psMove->szHeader.Text()) ? psMove->szHeader.Text() : psMove->szSource.Text()));
+		pszDest->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
+		return true;
+	}
 	szPath.Init();
 	AppendNewPath(psMove->szHeader.Text(), szStem, ".h", &szPath);
 	bProblem = cFileUtil.Exists(szPath.Text());

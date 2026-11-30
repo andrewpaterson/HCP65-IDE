@@ -247,6 +247,12 @@ bool CIDEExtractClass::FindProblem(SIDEMembersMove* psMove, int iKind, const cha
 	{
 		pszDest->Set("no member is chosen");
 	}
+	else if (HasIDEUnsafeFileChar(psMove->sClass.szFileName.Text()))
+	{
+		//Its files go in the projects beside the class's header, whose item can't be found (CleanupPlan3 P1).
+		pszDest->Set(GetIDEFileNamePart(psMove->sClass.szFileName.Text()));
+		pszDest->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
+	}
 	else if (!IsIDEName(szName))
 	{
 		pszDest->Set("the new class's name isn't a name");

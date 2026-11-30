@@ -122,7 +122,7 @@ public:
 protected:
 	bool					ReadProject(CMarkupTag* pcProject);
 	bool					ReadFilters(CMarkupTag* pcProject);
-	bool					RenameIncludes(const char* szFileName, CArrayChars* paszIncludes, const char* szNewName);
+	bool					RenameIncludes(const char* szFileName, CArrayChars* paszIncludes, const char* szNewName, bool bRequired);
 	bool					AddIncludesBeside(const char* szFileName, CArrayChars* paszIncludes, const char* szNewName, bool bWhole);
 	bool					AddElement(const char* szFileName, const char* szElement, const char* szInclude, const char* szFilter);
 	bool					RemoveIncludes(const char* szFileName, CArrayChars* paszIncludes);

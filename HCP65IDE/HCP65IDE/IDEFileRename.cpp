@@ -293,6 +293,13 @@ bool CIDEFileRename::FindProblem(CArrayIDEFileRenames* pasRenames, CChars* pszDe
 			pszDest->Append(szOldName);
 			pszDest->Append(" is already called that");
 		}
+		else if (HasIDEUnsafeFileChar(psRename->szNewName.Text()) || HasIDEUnsafeFileChar(szOldName.Text()))
+		{
+			//A name the projects can't name, new or old: its items wouldn't be found, and the project would be left
+			//naming a file that's gone (CleanupPlan3 P1).
+			pszDest->Append(HasIDEUnsafeFileChar(szOldName.Text()) ? szOldName.Text() : psRename->szNewName.Text());
+			pszDest->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
+		}
 		else if (pcModel->FindProjectOfFile(psRename->szOldPath.Text()) == MAX_SIZE)
 		{
 			pszDest->Append(szOldName);

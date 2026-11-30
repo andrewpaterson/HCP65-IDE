@@ -1238,10 +1238,10 @@ bool CVcxProject::RenameItem(const char* szOldPath, const char* szNewName)
 	szFileName.Init(mszFileName);
 	szFilters.Init(mszFileName);
 	szFilters.Append(".filters");
-	bResult = RenameIncludes(szFileName.Text(), &aszIncludes, szNewName);
+	bResult = RenameIncludes(szFileName.Text(), &aszIncludes, szNewName, true);
 	if (bResult && mbFilters)
 	{
-		bResult = RenameIncludes(szFilters.Text(), &aszIncludes, szNewName);
+		bResult = RenameIncludes(szFilters.Text(), &aszIncludes, szNewName, false);
 	}
 	szFilters.Kill();
 	aszIncludes.Kill();
@@ -1856,10 +1856,11 @@ bool CVcxProject::AddIncludesBeside(const char* szFileName, CArrayChars* paszInc
 // Each Include="..." in szFileName's text whose value is one of
 // paszIncludes (any case) given szNewName in place of its file name, its
 // directories kept as written, and the file written if anything changed.
-// False if it can't be read or written.
+// False if it can't be read or written, or (bRequired) none of them is in
+// it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CVcxProject::RenameIncludes(const char* szFileName, CArrayChars* paszIncludes, const char* szNewName)
+bool CVcxProject::RenameIncludes(const char* szFileName, CArrayChars* paszIncludes, const char* szNewName, bool bRequired)
 {
 	CTextFile	cFile;
 	CChars		szText;
@@ -1921,7 +1922,9 @@ bool CVcxProject::RenameIncludes(const char* szFileName, CArrayChars* paszInclud
 		uiStart = uiEnd + 1;
 	}
 
-	bResult = true;
+	//None of the items found where they must be (the .vcxproj; a .filters may leave an item out): nothing was renamed,
+	//and that isn't success (CleanupPlan3 P1: it was, and Rename File said it had renamed the project's item).
+	bResult = bChanged || !bRequired;
 	if (bChanged)
 	{
 		cFile.Init();

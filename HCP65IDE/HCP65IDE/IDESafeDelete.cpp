@@ -1276,8 +1276,9 @@ void CIDESafeDelete::FindEmptiedFiles(SIDESafeDeletion* psDeletion)
 					j++;
 				}
 			}
-			if (IsIDEFileEmptied(szText, &asTextRanges))
+			if (IsIDEFileEmptied(szText, &asTextRanges) && !HasIDEUnsafeFileChar(aszFiles.GetText(uiFile)))
 			{
+				//A file the projects can't name stays, emptied: its items couldn't be taken out (CleanupPlan3 P1).
 				psDeletion->aszFiles.Add(aszFiles.GetText(uiFile));
 			}
 			asTextRanges.Kill();

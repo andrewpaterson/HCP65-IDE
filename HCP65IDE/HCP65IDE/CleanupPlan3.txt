@@ -518,6 +518,18 @@ P1. An item whose name has an & is never found in its project, and Rename File s
     No escaping or %XX decoding is written, and the [?] goes with it.  Checks: New File and Rename File to Q&A.cpp
     refused; Rename File of an existing Q&A.cpp refused, the project unchanged; TestVisualStudioLib: RenameIncludes of
     a name it doesn't have is false.
+    Built 2026-11-30.  HasIDEUnsafeFileChar and IDE_UNSAFE_FILE_NAME (IDEText; the file's own name only: a folder
+    such as O'Brien isn't in the items).  New File refuses the name; Rename File the new name or the old; Move Class a
+    class whose header or source has one; Extract Class a class whose header has one (the new files go in the
+    projects beside them); Safe Delete leaves such a file, emptied, rather than delete it.  Move and Copy Class's own
+    names were letters, digits, _ and - already, and Extract Class's are the class's.  VSL's RenameIncludes takes
+    bRequired: false when the .vcxproj has none of the items (not the .filters, which may leave an item out).
+    TestVisualStudioLib's RenameAmpersand (a Q&amp;A.cpp item's rename is false, the file unchanged) fails on the old
+    library, 521 pass with it; checks new-file-unsafe-name and rename-file-unsafe-name fail on the old code (the
+    rename said "Renamed Q&A.h to QandA.h: ... 1 project" and the project still named Q&A.h).  The IDE, hcp65build
+    and hcp65index built; IDEChecks.py 650 pass, TestIndexLib 306 pass; TestBuildLib, run from a copy with no HCP65
+    beside it, has the same 70 failures (Libc65 not there) with the old library as with this one, 1153 passing.
+    rename.md and templates.md say so.
 
 P2. Configuration names are written raw into project files.  [c]
     CIDEBuildConfigurationsDialog::FindProblem forbids only a second |, = and a leading ~; BuildOptionEdits ->

@@ -22,7 +22,8 @@ The dialog asks for the name, and for any variable the template uses that has no
 
 The files are written, added to the project and its filters, added to any `CMakeLists.txt` that lists the
 files beside them, staged in git, and opened.  One undo takes them all away again.  A name another file of
-the solution already has is refused.
+the solution already has is refused, and so is one with `&`, `<`, `>`, `"`, `;`, `%`, `$`, `@`, `'`, `?` or `*`
+in it, which a project file can't name.
 
 On a class in the editor, Alt+Insert also offers [Copy Class...](refactoring/move.md#copy-class).
 

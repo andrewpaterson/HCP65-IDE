@@ -316,6 +316,50 @@ static void ProjectPath(CVcxProject* pcProject, const char* szName, CChars* pszD
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An item whose name has an & (written Q&amp;A.cpp in the .vcxproj, read
+// as Q&A.cpp) isn't found by the edits, which compare the written text:
+// renaming it is false and the project is as it was, where it was true
+// with nothing changed and Rename File said it had renamed the item
+// (CleanupPlan3 P1; the IDE refuses such names, so this is what is left).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVcxProjectRenameAmpersand(void)
+{
+	CVcxProject	cProject;
+	CTextFile	cFile;
+	CTextFile	cAfter;
+	CChars		szPath;
+	CFileUtil	cFileUtil;
+	SLogConfig	sLogConfig;
+
+	cFileUtil.RemoveDir("Output" _FS_ "RenameAmpersand");
+	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "RenameAmpersand"));
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "RenameItem" _FS_ "Before", "Output" _FS_ "RenameAmpersand"));
+	cFile.Init();
+	AssertTrue(cFile.Read("Output" _FS_ "RenameAmpersand" _FS_ "RenameLib" _FS_ "RenameLib.vcxproj"));
+	cFile.mcText.Replace("Include=\"EngineCache.cpp\"", "Include=\"Q&amp;A.cpp\"");
+	AssertTrue(cFile.Write("Output" _FS_ "RenameAmpersand" _FS_ "RenameLib" _FS_ "RenameLib.vcxproj"));
+
+	cProject.Init();
+	AssertTrue(cProject.Read("Output" _FS_ "RenameAmpersand" _FS_ "RenameLib" _FS_ "RenameLib.vcxproj"));
+	AssertNotNull(cProject.FindItem("ClCompile", "Q&A.cpp"));
+	ProjectPath(&cProject, "Q&A.cpp", &szPath);
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cProject.RenameItem(szPath.Text(), "QandA.cpp"));
+	gcLogger.SetConfig(&sLogConfig);
+	szPath.Kill();
+	cProject.Kill();
+
+	cAfter.Init();
+	AssertTrue(cAfter.Read("Output" _FS_ "RenameAmpersand" _FS_ "RenameLib" _FS_ "RenameLib.vcxproj"));
+	AssertString(cFile.mcText.Text(), cAfter.mcText.Text());
+	cAfter.Kill();
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Items renamed in a copy of Input/RenameItem/Before: only the Include
 // values naming them change, in the .vcxproj and its .filters, the rest
 // of each file byte for byte as it was (Input/RenameItem/Expected).  An
@@ -1240,6 +1284,7 @@ void TestVcxProject(void)
 	TestVcxProjectMacros();
 	TestVcxProjectBad();
 	TestVcxProjectRenameItem();
+	TestVcxProjectRenameAmpersand();
 	TestVcxProjectAddItemBeside();
 	TestVcxProjectAddItem();
 	TestVcxProjectExcludedFromBuild();
