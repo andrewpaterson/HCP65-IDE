@@ -5600,6 +5600,15 @@ CHECKS = [
 		         'edit:selectto:77:200,edit:key:type:\tCVehicle::,edit:printline:77,edit:printcompletion,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,'
 		         'edit:key:type:\t::,edit:printline:77,edit:printcompletion,edit:key:escape'},
 		[r'^Completion: scope \[\] 3 rows$', r'^  > Park\(CVehicle\* pcVehicle\) \| int$', r'^    Find\(int iSerial\) \| CVehicle\*$', r'^    giSpaces \| int$', r'^Completion: member \[\] 8 rows$', r'^  > meKind \| EVehicleKind$', r'^    Init\(EVehicleKind eKind\) \| void$', r'^    GetSpeed\(\) \| int$', r'^    SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    GetWheel\(int iIndex\) \| CWheel\*$', r'^    GetSpare\(\) \| WheelPointer$', r'^    Count\(\) \| int$', r'^Completion: scope \[\] 8 rows$', r'^  > meKind \| EVehicleKind$', r'^    Init\(EVehicleKind eKind\) \| void$', r'^    GetSpeed\(\) \| int$', r'^    SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    GetWheel\(int iIndex\) \| CWheel\*$', r'^    GetSpare\(\) \| WheelPointer$', r'^    Count\(\) \| int$', r'^Completion: scope \[\] 8 rows$', r'^  > CTruck$', r'^    CVehicle$', r'^    CWheel$', r'^    EVehicleKind$', r'^    WheelPointer$', r'^    CHolder$', r'^    Garage$', r'^    Drive\(CVehicle\* pcVehicle, CTruck cTruck, CHolder<CVehicle> cHeld\) \| int$'], [r'ERROR', r'miSerial']),
+	('completion-header', {
+		#Member completion in a header an indexed unit includes: the checked parse is of the unit with the header's
+		#text as it is in the editor, given to that parse alone (CleanupPlan3 H1: it used to be set for everyone, from
+		#the edits thread, which waited for itself and hung the IDE).  Reindex All after it waits for the edits thread.
+		'SOLUTION': COMPLETION, 'WAIT_INDEX': '1', 'OPEN': 'Vehicle.h', 'CARET': '47:1',
+		'DEBUG': 'edit:caret:47:1,edit:selectto:47:200,edit:key:type:\tCWheel*\tGetWheel(int iIndex) { return macWheels[0].,edit:printline:47,'
+		         'edit:printcompletion,edit:key:escape,edit:reindexall,edit:printline:47'},
+		[r'^Line 47: \[\tCWheel\*\tGetWheel\(int iIndex\) \{ return macWheels\[0\]\.\]$', r'^Completion: member \[\] 3 rows$', r'^  > miPressure \| int$', r'^    Inflate\(int iPressure\) \| void$',
+		 r'^    GetPressure\(\) \| int$'], [r'ERROR']),
 	('completion-access', {
 		#In a member function of CTruck, which CVehicle is a base of: its own members and CVehicle's public and
 		#protected ones, by name and through "this", and never CVehicle's private ones.  Names that start with what

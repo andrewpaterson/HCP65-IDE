@@ -50,6 +50,7 @@ public:
 	bool				mbContents;	//Its contents were given, not read from its file.
 	CCPPCompileOptions	mcOptions;	//How its project's build configuration compiles it: a check of it is made with them,
 	ECPPTarget			meTarget;	//and for what it compiles it for (the host unless it is an HCP65 configuration).
+	CHeaderFile*		mpcHeaderText;	//A header it was preprocessed with from text of its own (ParseUnit's szHeaderText), NULL for none.
 
 	void	Init(void);
 	void	Kill(void);
@@ -175,7 +176,7 @@ public:
 	bool			IndexPage(const char* szFileName, const char* szText);
 	size			NumPages(void);
 	size			FindItemProject(const char* szFileName);
-	bool			ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors);
+	bool			ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors, const char* szHeaderFile = NULL, const char* szHeaderText = NULL);
 	void			GetPageFiles(CArrayChars* paszDest);
 	bool			IsPage(const char* szFileName);
 	size			GetPageReferences(const char* szFileName, CArrayPageReferences* pasDest);

@@ -68,6 +68,19 @@ H1. Completion in a header waits for itself, and the IDE hangs (F1).  [me]
     is run first with a short time limit, as S0's were).
     Also: CIDEDocuments' GiveEditedTabs and the window thread's Parse of a .cpp wait only for indexing, not the edits
     thread, so they can see a header's trial "(expr)" text the job has set: a race the chosen fix should close too.
+    Built 2026-11-30 (question 1's (a)).  CommonLibraries: CCPPPreprocessor::SetFileOverride (where an #include finds
+    the shared header, a file of its name with the caller's text is preprocessed in its place, and the header cache is
+    off while one is set, as a cached header could hold the shared one's tokens); CProject::ProcessUnit passes it on.
+    IXL: CWorkspaceIndex::ParseUnit takes the header's name and text, makes the private CHeaderFile (CParsedUnit::
+    mpcHeaderText, freed after the tokens in CParsedUnit::Kill) and preprocesses with it.  IDE: CIDERefactorUnit::Parse's
+    header branch gives the text to ParseUnit instead of SetHeaderText, on any thread; the completion job no longer
+    sets the header's text back (szHeaderText went).  So the edits thread changes no shared text, and no parse sees
+    another's trial text.  No window-thread caller relied on Parse leaving the text set (each refactoring calls
+    UpdateEditedTabsNow first, which sets an edited header's text for indexing): the checks say so.  Check
+    completion-header (Vehicle.h, macWheels[0].): it timed out on the code as it was ("3 rows, working", then Reindex
+    All never returned), and passes.  IDEChecks.py 592 pass, the native explorer passes, TestIndexLib 306 pass,
+    TestCppCompilerLib 278,332 run and none failed (from HEAD archives with the change).  code-model.md says how a
+    header is parsed now.
 
 H2. The debugger's line tables are read again under a live session, and its stopped frames point into freed records
     (F2).  [me: no IsDebugging test in ReadLineTables or its callers]

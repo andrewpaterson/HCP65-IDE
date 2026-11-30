@@ -43,7 +43,6 @@ struct SIDETypeQuestion
 	CChars			szAfter;
 	bool			bArrow;
 	bool			bHeader;
-	CChars			szHeaderText;
 	CChars			szUnit;
 	CChars			szUnitText;
 	bool			bUnitText;

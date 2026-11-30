@@ -140,7 +140,11 @@ at once (built 2026-11-26, [`HCP65IDE/NextIDEWork.txt`]'s item 5; the user page 
 - The kept parse ([`CIDEExpressionTyper`]) checks the file on the edits thread ([`CIDECodeModel::RunEditsJob`]) with
   the expression put in brackets where it was written and the line finished, so nothing unfinished is left for the
   parser: IntelliJ's dummy name done the other way round.  Where the light path had nothing, the list opens empty
-  with a note that it is working, and closes if the parse has nothing either.
+  with a note that it is working, and closes if the parse has nothing either.  In a header it is a parse of a unit
+  that includes it, the header's text given to that parse alone ([`CWorkspaceIndex::ParseUnit`], which has the
+  preprocessor read it in the header's place: [`CCPPPreprocessor::SetFileOverride`]): set for everyone
+  ([`CWorkspaceIndex::SetHeaderText`]), from the edits thread, it waited for the edits thread's own jobs, this one
+  among them, and the IDE hung (CleanupPlan3 H1).
 
 The list ([`CIDECompletion`]) is WindowLib's [`CChooserPopup`] driven by the editor, which keeps the keys; it only
 grows ([`CChooserPopup::ItemsChanged`] keeps the selection).  The index has no access, so [`CIDEClassAccess`] reads

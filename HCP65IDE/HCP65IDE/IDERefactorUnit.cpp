@@ -477,7 +477,8 @@ void CIDERefactorUnit::Kill(void)
 // szFileName (a full path, one of the workspace's projects' files)
 // parsed from the text pcTexts has for it: its editor's if it is open.
 // A header is parsed in the unit that included it when it was indexed,
-// that unit's text from pcTexts too.  With bCheck its expressions are
+// that unit's text from pcTexts too, the header's text given to this
+// parse alone.  With bCheck its expressions are
 // typed, in a check that is kept.  False if it isn't in a project, its
 // text can't be had, or nothing of it is in the unit (the unit no longer
 // includes it).  The check is for what the file's build configuration
@@ -516,8 +517,10 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, con
 	eType = CIDEIcons::GetFileType(szFileName);
 	if (bResult && (eType == IFT_Header) && pcModel->GetIncluder(szFileName, &uiUnitProject, &szUnit) && (StringInsensitiveCompare(szUnit.Text(), szFileName) != 0))
 	{
-		pcModel->SetHeaderText(szFileName, szText);
-		bResult = pcTexts->GetFileText(szUnit.Text(), &cUnitFile, &szUnitText, &uiLength) && pcModel->ParseUnit(uiUnitProject, szUnit.Text(), szUnitText, &mcUnit, &mszErrors);
+		//The header's text is given to this parse alone: the index and other parses keep theirs, and this can run on the
+		//edits thread (code completion's checked parse), which mustn't wait for the projects' other users as setting a
+		//header's text for everyone does (CWorkspaceIndex::SetHeaderText).
+		bResult = pcTexts->GetFileText(szUnit.Text(), &cUnitFile, &szUnitText, &uiLength) && pcModel->ParseUnit(uiUnitProject, szUnit.Text(), szUnitText, &mcUnit, &mszErrors, szFileName, szText);
 		mpcFile = bResult ? pcModel->FindFileInUnit(&mcUnit, szFileName) : NULL;
 	}
 	else if (bResult)

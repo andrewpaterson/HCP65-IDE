@@ -52,6 +52,7 @@ void CParsedUnit::Init(void)
 	mbContents = false;
 	mcOptions = *GetDefaultCPPCompileOptions();
 	meTarget = CPPT_Host;
+	mpcHeaderText = NULL;
 }
 
 
@@ -79,6 +80,13 @@ void CParsedUnit::Kill(void)
 		}
 		mpcUnit->Unload();
 		mpcUnit = NULL;
+	}
+	if (mpcHeaderText)
+	{
+		//After the tokens, which point into it.
+		mpcHeaderText->Kill();
+		free(mpcHeaderText);
+		mpcHeaderText = NULL;
 	}
 }
 
@@ -320,15 +328,19 @@ void CWorkspaceIndex::SetLibc65Directory(const char* szDirectory)
 // with the compile options its build configuration has (CBuildConfiguration
 // ::SetCompileOptions), its project's own in place of them where it has
 // any (SetOwnOptions), and its target (an int is 16 bits to the W65C816)
-// for checking it.  False if the project isn't
+// for checking it.  With szHeaderFile, the header of that name is
+// preprocessed from szHeaderText wherever the unit includes it, in this
+// parse alone (pcDest keeps the text): an editor's text of a header, which
+// the index and other parses don't see.  False if the project isn't
 // loaded.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors)
+bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors, const char* szHeaderFile, const char* szHeaderText)
 {
 	CProject*				pcProject;
 	CCPPParser				cParser;
 	CBuildConfiguration*	pcConfiguration;
+	CHeaderFile*			pcHeader;
 
 	pcDest->mpcUnit = AddUnit(uiProject, szFileName);
 	if (pcDest->mpcUnit == NULL)
@@ -353,8 +365,21 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 			SetOwnOptions(uiProject, &pcDest->mcOptions);
 		}
 	}
+	pcHeader = (szHeaderFile && szHeaderText) ? pcProject->GetIncludeFile((char*)szHeaderFile) : NULL;
 	mcProjectsMutex.Unlock();
-	pcProject->ProcessUnit(pcDest->mpcUnit, mszConfiguration.Text(), pszErrors);
+	if (pcDest->mpcHeaderText)
+	{
+		pcDest->mpcHeaderText->Kill();
+		free(pcDest->mpcHeaderText);
+		pcDest->mpcHeaderText = NULL;
+	}
+	if (pcHeader)
+	{
+		pcDest->mpcHeaderText = NewMalloc<CHeaderFile>();
+		pcDest->mpcHeaderText->Init(pcHeader->FullName(), pcHeader->IsSystemFile());
+		pcDest->mpcHeaderText->SetContents(szHeaderText);
+	}
+	pcProject->ProcessUnit(pcDest->mpcUnit, mszConfiguration.Text(), pszErrors, NULL, pcHeader, pcDest->mpcHeaderText);
 
 	pcDest->mcTokeniser.Tokenise(pcDest->mpcUnit->GetTokens());
 	pcDest->mcTree.Init(&pcDest->mcTokeniser);

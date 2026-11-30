@@ -57,7 +57,6 @@ void SIDETypeQuestion::Init(CIDECodeModel* pcInModel)
 	szAfter.Init();
 	bArrow = false;
 	bHeader = false;
-	szHeaderText.Init();
 	szUnit.Init();
 	szUnitText.Init();
 	bUnitText = false;
@@ -71,7 +70,6 @@ void SIDETypeQuestion::Kill(void)
 	szKey.Kill();
 	szUnitText.Kill();
 	szUnit.Kill();
-	szHeaderText.Kill();
 	szAfter.Kill();
 	szExpression.Kill();
 	szBefore.Kill();
@@ -159,7 +157,6 @@ size CIDEExpressionTyper::Ask(Ptr<CIDEEditorTab> pTab, size uiStart, size uiEnd,
 		(StringInsensitiveCompare(psQuestion->szUnit.Text(), pTab->GetFileName()) != 0))
 	{
 		psQuestion->bHeader = true;
-		psQuestion->szHeaderText.Set(szText);
 		pUnitTab = mpcContent->GetDocuments()->FindTab(psQuestion->szUnit.Text());
 		if (pUnitTab.IsNotNull())
 		{
@@ -323,7 +320,8 @@ bool CIDEExpressionTyper::TypeGroup(SIDETypeQuestion* psQuestion, const char* sz
 // On the edits thread: the question answered.  The expression in
 // brackets is typed; if "->" follows it and it is a class, not a pointer
 // to one, a call of the class's operator-> is typed in its place.  A
-// header is left with its own text in the code model again.
+// header's text, with the expression in it, is given to its unit's parse
+// alone (CIDERefactorUnit::Parse): nothing is set for the index to see.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExpressionTyper::Job(void* pvData)
@@ -350,10 +348,6 @@ void CIDEExpressionTyper::Job(void* pvData)
 	if (bResult)
 	{
 		psQuestion->szKey.Set(szKey);
-	}
-	if (psQuestion->bHeader)
-	{
-		psQuestion->pcModel->SetHeaderText(psQuestion->szFileName.Text(), psQuestion->szHeaderText.Text());
 	}
 	szKey.Kill();
 	szGroup.Kill();
