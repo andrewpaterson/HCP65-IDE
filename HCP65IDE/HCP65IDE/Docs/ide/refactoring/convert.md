@@ -17,7 +17,10 @@ field call those instead.
 
 They are declared at the end of the class's public part and defined on one line each at the bottom of the class's
 `.cpp`, where the one-line functions are, the getter `const`; in the class itself where it has no `.cpp` or is a
-template.  Their bodies come from the [Getter Body and Setter Body templates](../templates.md#the-templates).
+template.  For a `static` field both are `static` (and the getter not `const`).  Their bodies come from the
+[Getter Body and Setter Body templates](../templates.md#the-templates).  A name the class has a function of already
+(with the setter's parameter, for the setter) is refused.  Made protected, the field goes to the end of the class's
+protected part, or to one made at its start, after which the class's own access goes on (`public:` in a struct).
 
 ```{.cpp .no-check}
 int CTank::GetLevel(void) const { return miLevel; }
@@ -26,7 +29,7 @@ void CTank::SetLevel(int iLevel) { miLevel = iLevel; }
 
 How each place uses the field is the compiler's answer: a read becomes the getter; all of what an `=` assigns becomes
 the setter; a `+=` or `++` that is a statement by itself becomes the setter of the getter's value changed
-(`SetLevel(GetLevel() + 2)`).  A field that is an object has a getter that gives a pointer to it and no setter, as
+(`SetLevel(GetLevel() + 2)`, `SetLevel(GetLevel() * (iA + iB))` for a `*=` of a sum).  A field that is an object has a getter that gives a pointer to it and no setter, as
 functions here give objects: a member named through it goes through the getter (`GetBox()->Get()`).
 
 A place that uses the field another way (its address taken, a reference bound to it, a `++` inside an expression)
