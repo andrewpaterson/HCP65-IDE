@@ -707,7 +707,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 //////////////////////////////////////////////////////////////////////////
 const char* CIDEIntroduceTypedef::GetNameProblem(SIDETypedef* psTypedef, const char* szName)
 {
-	if (!IsIDEIdentifier(szName))
+	if (!IsIDEName(szName))
 	{
 		return "It isn't a name.";
 	}

@@ -742,7 +742,7 @@ const char* CIDETemplateInterface::GetProblem(SIDETemplateInterface* psInterface
 			return "A class can ask for functions only: the template needs a data member.";
 		}
 	}
-	if (!IsIDEIdentifier(szName))
+	if (!IsIDEName(szName))
 	{
 		return "The class's name isn't a name.";
 	}

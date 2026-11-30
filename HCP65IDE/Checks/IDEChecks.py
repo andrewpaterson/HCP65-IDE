@@ -3594,6 +3594,19 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:198:1-199:20,edit:extractpointers:Stepped,printdisklines:Mix.cpp'}),
 		[r'^Status: Extracted ', r'//iCount steps$', r'= "iCount";$'],
 		[r'//\*?piCount', r'"\*?piCount"']),
+	('names-keywords', dict(MakeExtractMethodMoreCopy(), **{
+		#A name given that is a keyword, or an alternative token (or): refused, as Rename refuses one (CleanupPlan3 R17:
+		#Extract Method named int wrote code that doesn't compile).
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:173:1-174:15,edit:extract:int,edit:selecttext:173:1-174:15,edit:extract:or,printdisklines:Mix.cpp'}),
+		[r"^Status: Extract Method: It isn't a name\.$", r"^Status: Extract Method: It isn't a name\.$", r'^\d+\|\tiX = iA;$'],
+		[r'^Status: Extracted', r'void int\(', r'void or\(']),
+	('introduce-keyword-name', dict(MakeIntroduceVariableCopy(), **{
+		#Introduce Variable and Introduce Typedef named with a keyword: refused (CleanupPlan3 R17).
+		'WAIT_INDEX': '1', 'OPEN': 'Calc.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:66:29-66:40,edit:introduce:class,printdisklines:Calc.cpp'}),
+		[r"^Status: Introduce Variable: It isn't a name\.$", r'^66\|'],
+		[r'^Status: Introduced', r'\bclass = ']),
 	('extract-method-static', dict(MakeExtractMethodCopy(), **{
 		#Static, where the selection uses nothing of its object: declared static in the class, and not const.  Where
 		#it uses a field it can't be, and is as it would be without.

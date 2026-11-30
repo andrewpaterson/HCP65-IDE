@@ -555,7 +555,7 @@ const char* CIDETemplateParameter::GetProblem(SIDETemplateExtraction* psExtracti
 	size				uiLength;
 	size				i;
 
-	if (!IsIDEIdentifier(szName))
+	if (!IsIDEName(szName))
 	{
 		return "The parameter's name isn't a name.";
 	}
@@ -1178,11 +1178,11 @@ const char* CIDETemplateParameter::GetClassProblem(SIDETemplateExtraction* psExt
 	size		uiLength;
 	size		uiName;
 
-	if (!IsIDEIdentifier(szName))
+	if (!IsIDEName(szName))
 	{
 		return "The parameter's name isn't a name.";
 	}
-	if (!IsIDEIdentifier(szTemplateName))
+	if (!IsIDEName(szTemplateName))
 	{
 		return "The template's name isn't a name.";
 	}

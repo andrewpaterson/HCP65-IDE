@@ -586,7 +586,7 @@ bool CIDEChangeSignature::FindProblem(SIDESignature* psSignature, SIDESignatureC
 			szProblem = "A new parameter needs a type and a name.";
 		}
 		szName = (psNew->szName.Empty() && (psNew->iOld >= 0)) ? psSignature->aszOldNames.GetText((size)psNew->iOld) : psNew->szName.Text();
-		if (!szProblem && !psNew->szName.Empty() && !IsIDEIdentifier(psNew->szName.Text()))
+		if (!szProblem && !psNew->szName.Empty() && !IsIDEName(psNew->szName.Text()))
 		{
 			pszProblem->Set("A parameter's name isn't a name: ");
 			pszProblem->Append(psNew->szName);
@@ -604,7 +604,7 @@ bool CIDEChangeSignature::FindProblem(SIDESignature* psSignature, SIDESignatureC
 		aszNames.Add(szName);
 	}
 	aszNames.Kill();
-	if (!szProblem && !psChange->szName.Empty() && !IsIDEIdentifier(psChange->szName.Text()))
+	if (!szProblem && !psChange->szName.Empty() && !IsIDEName(psChange->szName.Text()))
 	{
 		szProblem = "The function's name isn't a name.";
 	}

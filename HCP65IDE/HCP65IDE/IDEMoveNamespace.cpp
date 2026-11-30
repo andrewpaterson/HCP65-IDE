@@ -1597,7 +1597,7 @@ bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace,
 		szNew.Kill();
 		return false;
 	}
-	if (!szNew.Empty() && (!IsIDEIdentifier(szNew.Text()) && !szNew.Contains("::")))
+	if (!szNew.Empty() && (!IsIDEName(szNew.Text()) && !szNew.Contains("::")))
 	{
 		pszStatus->Set("Move to Namespace: a namespace is names separated by ::.");
 		szNew.Kill();

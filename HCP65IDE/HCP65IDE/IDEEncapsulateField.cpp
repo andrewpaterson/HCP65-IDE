@@ -553,7 +553,7 @@ const char* CIDEEncapsulateField::GetProblem(SIDEEncapsulation* psEncapsulation)
 	{
 		return "A field that is an object has no setter: its getter gives a pointer to it.";
 	}
-	if ((psEncapsulation->bGetter && !IsIDEIdentifier(psEncapsulation->szGetter.Text())) || (psEncapsulation->bSetter && !IsIDEIdentifier(psEncapsulation->szSetter.Text())))
+	if ((psEncapsulation->bGetter && !IsIDEName(psEncapsulation->szGetter.Text())) || (psEncapsulation->bSetter && !IsIDEName(psEncapsulation->szSetter.Text())))
 	{
 		return "The getter's or the setter's name isn't a name.";
 	}

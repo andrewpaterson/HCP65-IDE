@@ -247,7 +247,7 @@ bool CIDEExtractClass::FindProblem(SIDEMembersMove* psMove, int iKind, const cha
 	{
 		pszDest->Set("no member is chosen");
 	}
-	else if (!IsIDEIdentifier(szName))
+	else if (!IsIDEName(szName))
 	{
 		pszDest->Set("the new class's name isn't a name");
 	}
@@ -262,7 +262,7 @@ bool CIDEExtractClass::FindProblem(SIDEMembersMove* psMove, int iKind, const cha
 		szKey.Init(psMove->sClass.szKey);
 		szKey.Append("::");
 		szKey.Append(szField);
-		if (!IsIDEIdentifier(szField))
+		if (!IsIDEName(szField))
 		{
 			pszDest->Set("the field's name isn't a name");
 		}

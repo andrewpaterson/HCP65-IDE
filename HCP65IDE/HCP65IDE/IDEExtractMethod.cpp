@@ -818,7 +818,7 @@ bool CIDEExtractMethod::FindExtraction(SIDEExtraction* psDest)
 //////////////////////////////////////////////////////////////////////////
 const char* CIDEExtractMethod::GetNameProblem(SIDEExtraction* psExtraction, const char* szName)
 {
-	if (!IsIDEIdentifier(szName))
+	if (!IsIDEName(szName))
 	{
 		return "It isn't a name.";
 	}

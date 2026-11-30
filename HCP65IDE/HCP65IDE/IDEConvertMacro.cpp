@@ -1841,7 +1841,7 @@ const char* CIDEConvertMacro::GetEnumProblem(SIDEMacro* psMacro, const char* szE
 	{
 		return "It isn't a #define of a whole number.";
 	}
-	if ((szEnumName[0] != '\0') && !IsIDEIdentifier(szEnumName))
+	if ((szEnumName[0] != '\0') && !IsIDEName(szEnumName))
 	{
 		return "The enum's name isn't a name.";
 	}

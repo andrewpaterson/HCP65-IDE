@@ -1261,7 +1261,7 @@ const char* CIDEIntroduceVariable::GetNameProblem(SIDEIntroduction* psIntroducti
 	SIDELocation	sDefine;
 	bool			bTaken;
 
-	if (!IsIDEIdentifier(szName))
+	if (!IsIDEName(szName))
 	{
 		return "It isn't a name.";
 	}

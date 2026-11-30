@@ -56,19 +56,6 @@ struct SIDEPlace
 
 
 
-//C++'s keywords, which a name can't be.
-static const char* gaszIDEKeywords[] =
-{
-	"alignas", "alignof", "asm", "auto", "bool", "break", "case", "catch", "char", "char16_t", "char32_t", "class",
-	"const", "constexpr", "const_cast", "continue", "decltype", "default", "delete", "do", "double", "dynamic_cast",
-	"else", "enum", "explicit", "export", "extern", "false", "float", "for", "friend", "goto", "if", "inline", "int",
-	"long", "mutable", "namespace", "new", "noexcept", "nullptr", "operator", "private", "protected", "public",
-	"register", "reinterpret_cast", "return", "short", "signed", "sizeof", "static", "static_assert", "static_cast",
-	"struct", "switch", "template", "this", "thread_local", "throw", "true", "try", "typedef", "typeid", "typename",
-	"union", "unsigned", "using", "virtual", "void", "volatile", "wchar_t", "while",
-};
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -550,7 +537,6 @@ bool CIDERename::ShowRename(void)
 bool CIDERename::ApproveRename(void)
 {
 	const char*	szName;
-	size		i;
 	const char*	szProblem;
 	CChars		szNewKey;
 	size		uiNameStart;
@@ -559,16 +545,13 @@ bool CIDERename::ApproveRename(void)
 
 	szName = mpRenameField->GetText();
 	szProblem = NULL;
-	if (!IsIDEIdentifier(szName))
+	if (!IsIDEName(szName))
 	{
 		szProblem = "Not a C++ name.";
 	}
-	for (i = 0; (szProblem == NULL) && (i < sizeof(gaszIDEKeywords) / sizeof(char*)); i++)
+	if ((szProblem == NULL) && IsIDEKeyword(szName))
 	{
-		if (strcmp(szName, gaszIDEKeywords[i]) == 0)
-		{
-			szProblem = "A C++ keyword can't be a name.";
-		}
+		szProblem = "A C++ keyword can't be a name.";
 	}
 	if ((szProblem == NULL) && msRenameTarget.szName.Equals(szName))
 	{
