@@ -57,6 +57,23 @@ struct SIDEScriptVariables
 };
 
 
+class CIDEScript;
+class CIDEEditorTab;
+
+
+//A step of the script, a row of its tables (CIDEScript::FindCommandStep and FindEditStep): the name a step is, or
+//with bPrefix starts with (an argument follows); whether it needs a file open (without one a later row may take the
+//step); and the function that runs it, given the whole step and the active tab.
+typedef void (CIDEScript::*FIDEScriptStep)(const char* szStep, Ptr<CIDEEditorTab> pTab);
+struct SIDEScriptStep
+{
+	const char*		szName;
+	bool			bPrefix;
+	bool			bTab;
+	FIDEScriptStep	fStep;
+};
+
+
 //How the IDE is driven to check it, from the command line's environment and the debug script, all in one place:
 //
 //  HCP65_IDE_EDIT        a comma separated list of edits (RunEditStep): open:<file>, type:<text>, undo, redo, undoall,
@@ -114,9 +131,6 @@ public:
 	const char*	GetCommandName(Ptr<CButton> pButton);
 	void		ClickMenu(const char* szPath);
 	void		RunEditStep(const char* szStep);
-	void		RunUsagesStep(const char* szStep);
-	void		RunViewStep(const char* szStep);
-	bool		RunOutputStep(const char* szStep);
 	void		RunProblemsStep(const char* szStep);
 	void		ClickEditor(int32 iClicks, const char* szPlace);
 	void		ClickGutter(bool bShift, bool bChangeBar, const char* szLine);
@@ -155,6 +169,230 @@ public:
 
 protected:
 	void	ReadVariables(void);
+
+protected:
+	const SIDEScriptStep*	FindCommandStep(const char* szCommand);
+	const SIDEScriptStep*	FindEditStep(const char* szStep, bool bFile);
+
+	//IDEScriptCommands.cpp's.
+	void	CommandEdit(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandGoto(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandFind(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandReplace(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandFindoptions(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandFindselect(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintstartup(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintuserfile(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintworkspace(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintfindpreview(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintfindtoolbar(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandFindtool(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandResultsmenu(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandResultsselect(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandResultsmenuclick(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintfindparts(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintfind(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandRename(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandSafedelete(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandIntroducefield(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandIntroducevariable(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPullmembersup(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandExtractsuperclass(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandExtracttemplateparameter(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandConvertmacro(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandEncapsulatefield(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandExtractmethod(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandIntroducetypedef(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandInlinevariable(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandCopyclass(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandMoveclass(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandChangesignature(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandClosetab(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandCloseall(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandExit(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandGotosource(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandSwitchfile(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintmenus(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintkeys(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintbuttons(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandCommand(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandClickmenu(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintdiffs(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintdifftext(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintprojectfiles(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintdisklines(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintgit(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintedits(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintspans(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandConfiguration(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandWaitindex(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintconfig(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintkeymap(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintproblems(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintindexing(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintfontsize(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintkeyrepeat(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintsettings(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintbuild(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintstatus(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintrunconfigurations(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintsystem(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintrun(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintexplorer(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrinttabs(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandTabmenu(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandDiffmenu(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandContextmenu(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+
+	//IDEScriptEdit.cpp's.
+	void	EditOpen(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditReplace(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditType(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditUndo(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditRedo(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditRenamefilesearch(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditRenamefile(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditPrintcheckerrors(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditPrintincludes(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditRenamesearch(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditSelecttext(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditGeneratedefinition(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditPullable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMovablefunction(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditExtractsuperclass(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditRemovetemplateparameter(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditTemplateparameter(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditInlinableconstant(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditUnifynames(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditContextactions(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditFunctiontomember(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMakeconst(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditTemplateinterface(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditEnumtoclassNocasts(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditConvertableenum(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditPointertoreference(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMacro(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditIncludes(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditEncapsulable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditInlinablefunction(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditExtractable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditTypedefable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditInlinable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMovablenamespace(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditCopyclass(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMovableclass(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditPrintlabel(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditChangeable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroducecandidates(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroducefield(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroducible(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditSafedeletesearch(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditSafedeletable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditRenamable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+
+	//IDEScriptUsages.cpp's.
+	void	UsagesUsages(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagepreview(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagepreviewArg(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagesingleclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagescope(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesDuplicates(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesDuplicatescope(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesDuplicatesize(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesPrintduplicatesettings(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesDuplicateopen(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagesonly(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagescopemenu(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagescopemenuArg(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagetabs(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesFindtabs(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesFindtab(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagetab(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsageclosetab(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagetoolbar(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagetool(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsageparts(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesUsagegroups(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesFocus(const char* szStep, Ptr<CIDEEditorTab> pTab);
+
+	//IDEScriptOutput.cpp's.
+	void	OutputProblems(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	OutputOutputmenuclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	OutputClaudemenu(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	OutputTab(const char* szStep, Ptr<CIDEEditorTab> pTab);
+
+	//IDEScriptView.cpp's.
+	void	ViewPrintchooser(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintcrumbs(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintstructure(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintfindbar(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintline(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewSelectto(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintmarks(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintproblemmarks(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewOverrideclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewGotolist(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintclipboard(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintfindselected(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrinthierarchy(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewHierarchyexpand(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewHierarchytool(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrinthierarchytoolbar(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewHierarchytabs(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintinfo(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPointer(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewLinkhover(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintcompletion(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewTiphover(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewDocpress(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrinttoolwindows(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintrecent(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewSwitcherHold(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewSwitcherClose(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewSwitcherRelease(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintbookmarks(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewScroll(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintprompt(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintoutline(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewChooserbutton(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewClaudeclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewClaudetype(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintclaude(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintselected(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPresseditor(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintrows(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewTimeusagetree(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintpopup(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrinthistory(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintoccurrences(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPress(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewRelease(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewTap(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintview(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintclipboardhistory(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewKeys(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintbox(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewExtend(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewShrink(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintcaretusages(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintselection(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewSelect(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewKey(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewExplorer(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewExplorerselect(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewCaret(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewDoubleclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewTripleclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewControlclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewGutterclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewShiftgutterclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewChangebarclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewDragtext(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewReindexall(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewSaveall(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewUndoall(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewRedoall(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrint(const char* szStep, Ptr<CIDEEditorTab> pTab);
 };
 
 
@@ -174,6 +412,15 @@ void CIDEScript::SetDialogDrawnCall(O* pcObject, void(M::*fFunction)(void))
 
 
 bool IsIDEScriptedRun(void);
+
+
+//What the step files share with IDEScript.cpp (IDEScriptCommands.cpp and the others): the rename steps' searches
+//(renamesearch:), and a count of a tab's scroll bar's marks of one source.
+extern bool	gbIDEScriptFileComments;
+extern bool	gbIDEScriptFileText;
+extern bool	gbIDEScriptRenameSaves;
+extern bool	gbIDEScriptClassFiles;
+size		CountScrollMarks(Ptr<CIDEEditorTab> pTab, uint16 uiSource);
 
 #endif // __IDE_SCRIPT_H__
 

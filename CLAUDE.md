@@ -60,9 +60,10 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   TestHCP65Lib's `Output/BootCard.img`: build both and run TestHCP65Lib first, and rebuild both after a change to the
   debug protocol or records, or the checks wait for an emulator that doesn't answer.
 - A scripted run by hand exits only when `HCP65_IDE_SNAPSHOT` is set; `HCP65_IDE_SNAPSHOT_TICKS` (40000 for the
-  git status) lets work done on the tick show in it.  The script steps are `gaszIDEScriptCommands` in
-  `IDEScript.cpp`; editor steps start `edit:`.  Results shown from the index in its order differ between runs: sort
-  them (`SortIDELocations`) before printing.
+  git status) lets work done on the tick show in it.  The script steps are the tables in `IDEScript.cpp`
+  (`CIDEScript::FindCommandStep`, `FindEditStep`), their functions in `IDEScriptCommands.cpp`, `IDEScriptEdit.cpp`,
+  `IDEScriptUsages.cpp`, `IDEScriptOutput.cpp` and `IDEScriptView.cpp`; editor steps start `edit:`.  Results shown
+  from the index in its order differ between runs: sort them (`SortIDELocations`) before printing.
 - A test run from a private copy of its folder needs its siblings linked beside it (TestBuildLib reads
   `../../TestVisualStudioLib`) and an `Output` folder.
 - Library tests build with CMake as in CommonLibraries (`cmake -S Tests/TestBuildLib -B

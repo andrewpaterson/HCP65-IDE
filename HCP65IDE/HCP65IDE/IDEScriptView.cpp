@@ -1,0 +1,1542 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "BaseLib/Timer.h"
+#include "StandardLib/ClassDefines.h"
+#include "SupportLib/PNGWriter.h"
+#include "WindowLib/CompletionField.h"
+#include "WindowLib/TreeContainer.h"
+#include "IDEContent.h"
+#include "WindowLib/ComponentInput.h"
+#include "InputLib/ProgramDeviceDetail.h"
+#include "WindowLib/ComponentInput.h"
+#include "IDERefactorUnit.h"
+#include "IDEScript.h"
+
+
+//HCP65_IDE_EDIT's steps the others don't take, the last of CIDEScript::FindEditStep's tables: what is printed, the
+//pointer, keys and the rest.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printchooser.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintchooser(const char*, Ptr<CIDEEditorTab>)
+{
+	PrintChooser();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printcrumbs, crumbclick:<...>, printsticky, stickyclick:<...> (with a file open):
+// The active editor's breadcrumbs ("Breadcrumbs: CShape > Move") and sticky lines ("Sticky lines: [...] [...]"),
+// as they are once the window has ticked; crumbclick:<n> and stickyclick:<n> press one, from 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintcrumbs(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	CChars	szShown;
+
+	pTab->GetOutline();
+	mpcContent->GetWindow()->Layout();
+	mpcContent->GetStructure()->Poll();
+	szShown.Init();
+	if (strcmp(szStep, "printcrumbs") == 0)
+	{
+		if (pTab->GetBreadcrumbs().IsNotNull())
+		{
+			pTab->GetBreadcrumbs()->Print(&szShown);
+		}
+		printf("Breadcrumbs: %s\n", pTab->GetBreadcrumbs().IsNotNull() ? szShown.Text() : "off");
+	}
+	else if (strcmp(szStep, "printsticky") == 0)
+	{
+		if (pTab->GetStickyLines().IsNotNull())
+		{
+			pTab->GetStickyLines()->Print(&szShown);
+		}
+		printf("Sticky lines: %s\n", pTab->GetStickyLines().IsNotNull() ? szShown.Text() : "off");
+	}
+	else if ((szStep[0] == 'c') && pTab->GetBreadcrumbs().IsNotNull())
+	{
+		mpcContent->GetWindow()->Layout();
+		pTab->GetBreadcrumbs()->Click((size)atoi(&szStep[11]));
+	}
+	else if ((szStep[0] == 's') && pTab->GetStickyLines().IsNotNull())
+	{
+		pTab->GetStickyLines()->Click((size)atoi(&szStep[12]));
+	}
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printstructure, structureclick:<...>, structure:sort, structure:fields:
+// The Structure tool window's tree as it is once the window has ticked ("Structure: 3 rows" and a line for
+// each row, "> " before the selected one); structureclick:<row> as a click on a row, from 0; structure:sort and
+// structure:fields as its menu's items.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintstructure(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEStructure>	pStructure;
+	CChars				szShown;
+
+	pStructure = mpcContent->GetStructure();
+	if (strcmp(szStep, "structure:sort") == 0)
+	{
+		pStructure->SetStructureSettings(!pStructure->GetStructurePane()->IsSortByName(), pStructure->GetStructurePane()->IsShowFields());
+	}
+	else if (strcmp(szStep, "structure:fields") == 0)
+	{
+		pStructure->SetStructureSettings(pStructure->GetStructurePane()->IsSortByName(), !pStructure->GetStructurePane()->IsShowFields());
+	}
+	if (pTab.IsNotNull())
+	{
+		pTab->GetOutline();
+	}
+	mpcContent->GetWindow()->Layout();
+	pStructure->Poll();
+	if (strcmp(szStep, "printstructure") == 0)
+	{
+		szShown.Init();
+		pStructure->GetStructurePane()->Print(&szShown);
+		printf("%s", szShown.Text());
+		szShown.Kill();
+		fflush(stdout);
+	}
+	else if (szStep[9] == 'c')
+	{
+		pStructure->GetStructurePane()->ActivateRow(atoi(&szStep[15]));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printfindbar, findbar:<...> (with a file open):
+// The active editor's Find bar as it is once the window has ticked ("Find bar: [text] 2 of 5 case", or "Find
+// bar: closed"), with its marks on the scroll bar counted; findbar:text:<text> and findbar:replace:<text> set
+// its fields as if typed, findbar:case, :words, :regex and :selection click its ticks, findbar:replaceone and
+// findbar:replaceall its buttons.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintfindbar(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEFindBar>	pBar;
+	CChars				szShown;
+
+	pBar = pTab->GetFindBar();
+	mpcContent->GetWindow()->Layout();
+	mpcContent->GetFind()->Poll();
+	if (strcmp(szStep, "printfindbar") == 0)
+	{
+		szShown.Init();
+		if (pBar.IsNotNull())
+		{
+			pBar->Print(&szShown);
+		}
+		else
+		{
+			szShown.Append("Find bar: closed");
+		}
+		printf("%s, %d marks\n", szShown.Text(), (int)CountScrollMarks(pTab, IDE_FIND_MARKS));
+		szShown.Kill();
+		fflush(stdout);
+	}
+	else if (pBar.IsNull())
+	{
+	}
+	else if (strncmp(szStep, "findbar:text:", 13) == 0)
+	{
+		pBar->SetFindText(&szStep[13]);
+	}
+	else if (strncmp(szStep, "findbar:replace:", 16) == 0)
+	{
+		pBar->SetReplaceText(&szStep[16]);
+	}
+	else if (strcmp(szStep, "findbar:replaceone") == 0)
+	{
+		pBar->ReplaceCurrent();
+	}
+	else if (strcmp(szStep, "findbar:replaceall") == 0)
+	{
+		pBar->ReplaceAll();
+	}
+	else if (pBar->GetTick(&szStep[8]).IsNotNull())
+	{
+		pBar->GetTick(&szStep[8])->Toggle();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printline:<...> (with a file open):
+// printline:<line>: that line of the active editor's text, from 1, as "Line 23: [its text]".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintline(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CTextArea>	pEditor;
+	CChars			szLine;
+	size			uiLine;
+
+	pEditor = pTab->GetEditor();
+	uiLine = (size)atoi(&szStep[10]);
+	szLine.Init();
+	if ((uiLine >= 1) && (uiLine <= pEditor->NumLines()))
+	{
+		szLine.Append(&pEditor->GetText()[pEditor->GetLineStart(uiLine - 1)], pEditor->GetLineEnd(uiLine - 1) - pEditor->GetLineStart(uiLine - 1));
+	}
+	printf("Line %d: [%s]\n", (int)uiLine, szLine.Text());
+	szLine.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// selectto:<...> (with a file open):
+// selectto:<line>:<column>: the active editor's text selected from its caret to that place, both from 1.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewSelectto(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CTextArea>	pEditor;
+	const char*		szColumn;
+	size			uiTo;
+
+	pEditor = pTab->GetEditor();
+	szColumn = strchr(&szStep[9], ':');
+	uiTo = pTab->FindPosition(atoi(&szStep[9]) - 1, szColumn ? atoi(&szColumn[1]) - 1 : 0);
+	pEditor->Select(pEditor->GetCaretPosition(), uiTo);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printmarks (with a file open):
+// The active editor's line marks, once the window has ticked: "Marks: 3 usages kept, overrides 12[^] 23[v],
+// 7 scroll marks": the usages kept highlighted, its gutter's override column and its scroll bar's marks.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintmarks(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	SCodeEditorGlyph*	psIcon;
+	size				uiLine;
+
+	pTab->GetOutline();
+	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetWindow()->Layout();
+	mpcContent->GetMarks()->Poll();
+	printf("Marks: %d usages kept, overrides", mpcContent->GetMarks()->HasKeptUsages(pTab) ? (int)mpcContent->GetMarks()->NumKeptUsages() : 0);
+	for (uiLine = 0; uiLine < pTab->GetEditor()->NumLines(); uiLine++)
+	{
+		psIcon = pTab->GetCodeEditor()->GetLineIcon(IDE_GUTTER_OVERRIDES, uiLine);
+		if (psIcon)
+		{
+			printf(" %d[%c]", (int)uiLine + 1, psIcon->cGlyph);
+		}
+	}
+	printf(", %d scroll marks\n", (int)(CountScrollMarks(pTab, IDE_USAGES_MARKS) + CountScrollMarks(pTab, IDE_CHANGE_ADDED_MARKS) + CountScrollMarks(pTab, IDE_CHANGE_MODIFIED_MARKS) + CountScrollMarks(pTab, IDE_CHANGE_REMOVED_MARKS)));
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printproblemmarks (with a file open):
+// The active editor's problems' marks: "Problem marks: 2 error, 1 warning scroll marks", then "Underlined
+// errors: [giMissing] [;]" and "Underlined warnings: [Get]", the text each underline is under.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintproblemmarks(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CTextArea>	pProblemEditor;
+	STextRange*		psRange;
+	CChars			szUnder;
+	size			uiLayer;
+	size			j;
+	int				k;
+
+	pProblemEditor = pTab->GetEditor();
+	printf("Problem marks: %d error, %d warning scroll marks\n", (int)CountScrollMarks(pTab, IDE_PROBLEM_ERROR_MARKS), (int)CountScrollMarks(pTab, IDE_PROBLEM_WARNING_MARKS));
+	for (k = 0; k < 2; k++)
+	{
+		printf("Underlined %s:", (k == 0) ? "errors" : "warnings");
+		uiLayer = pTab->GetProblemLayer(k == 1);
+		for (j = 0; (uiLayer != MAX_SIZE) && (j < pProblemEditor->NumHighlightRanges(uiLayer)); j++)
+		{
+			psRange = pProblemEditor->GetHighlightRange(uiLayer, j);
+			szUnder.Init();
+			szUnder.AppendSubString(pProblemEditor->GetText(), psRange->uiStart, psRange->uiEnd);
+			printf(" [%s]", szUnder.Text());
+			szUnder.Kill();
+		}
+		printf("\n");
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// overrideclick:<...> (with a file open):
+// overrideclick:<line>: as a press on the gutter's override mark beside that line, from 1.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewOverrideclick(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	SInt32Vec2	sIcon;
+
+	sIcon.Init(IDE_GUTTER_OVERRIDES, atoi(&szStep[14]) - 1);
+	mpcContent->GetMarks()->IconClicked(&pTab->GetCodeEditor(), sIcon);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// gotolist:<...>:
+// gotolist:<tab>:<pattern>: as HCP65_IDE_GOTO, here: the Go to dialog's results for the pattern on that tab are
+// printed, with what its preview shows, and the first is chosen.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewGotolist(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	RunGoTo(&szStep[9]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printclipboard:
+// What the clipboard has as text.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintclipboard(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szClip;
+
+	szClip.Init();
+	mpcContent->GetWindow()->GetClipboard()->GetText(&szClip);
+	printf("Clipboard:\n%s\n", szClip.Text());
+	szClip.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printfindselected:
+// The Find tool window's selected row.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintfindselected(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars				szLine;
+	Ptr<CTreeContainer>	pFindTree;
+
+	pFindTree = mpcContent->GetFindInFiles()->GetFindTree();
+	szLine.Init();
+	if (pFindTree.IsNotNull() && (pFindTree->GetSelectedNode() != TREE_NO_NODE))
+	{
+		pFindTree->GetNodeText(pFindTree->GetSelectedNode(), &szLine);
+	}
+	printf("Find selected: %s\n", szLine.Text());
+	szLine.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printhierarchy:
+// The Hierarchy tool window's chosen tab: "Hierarchy: Type: CShape (class hierarchy)" and its rows that can be
+// seen, the selected one after a '>', a closed one with rows after a '+'.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrinthierarchy(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szShown;
+
+	szShown.Init();
+	mpcContent->GetHierarchy()->Print(&szShown);
+	printf("%s", szShown.Text());
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// hierarchyexpand:<...>:
+// hierarchyexpand:<name>: the first closed row with that name opened, as its chevron's press opens it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewHierarchyexpand(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	if (!mpcContent->GetHierarchy()->ExpandRow(&szStep[16]))
+	{
+		printf("No hierarchy row [%s] to open.\n", &szStep[16]);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// hierarchytool:<...>:
+// hierarchytool:<caption>: that button of the Hierarchy tool window's toolbar clicked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewHierarchytool(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	ClickPaneTool(mpcContent->GetHierarchy()->GetResultsPane(), &szStep[14]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printhierarchytoolbar.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrinthierarchytoolbar(const char*, Ptr<CIDEEditorTab>)
+{
+	PrintPaneToolbar(mpcContent->GetHierarchy()->GetResultsPane());
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// hierarchytabs:
+// The Hierarchy tool window's tabs, the chosen one after a '>'.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewHierarchytabs(const char*, Ptr<CIDEEditorTab>)
+{
+	size					i;
+	Ptr<CTabbedContainer>	pTabs;
+
+	pTabs = mpcContent->GetHierarchy()->GetTabs()->GetTabs();
+	printf("Hierarchy tabs:");
+	for (i = 0; i < pTabs->NumTabs(); i++)
+	{
+		printf("%s %s%s", (i > 0) ? "," : "", (pTabs->GetTab(i) == pTabs->GetSelected()) ? ">" : "", pTabs->GetTab(i)->GetText());
+	}
+	printf("\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printinfo:
+// The name underlined as a link with its declaration, and the popup over the caret's line: "Link: [Area] ...",
+// "Info: parameters" and its rows, what is bold in square brackets; then Quick Documentation
+// ("Documentation: [Area]" and its lines, what goes somewhere in square brackets) and the tool tip of the name
+// the pointer rests on ("Tip: [Area] ...").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintinfo(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szShown;
+
+	mpcContent->GetQuickInfo()->Poll(GetDebugTickCount());
+	szShown.Init();
+	mpcContent->GetQuickInfo()->Print(&szShown);
+	printf("%s", szShown.Text());
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pointer:<...>:
+// pointer:<line>:<column>, from 1: the pointer put over the active editor's character there, which should be
+// in view, as a person would move it (nothing pressed).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPointer(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	int32	x;
+	int32	y;
+
+	if (FindEditorPoint(&szStep[8], false, &x, &y))
+	{
+		mpcContent->GetWindow()->PointerMoved(x, y);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// linkhover:<...> (with a file open):
+// linkhover:<line>:<column>, from 1: as Control held with the pointer on that character; linkhover:off lets go.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewLinkhover(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CTextArea>	pEditor;
+	size			uiLine;
+
+	if (strcmp(&szStep[10], "off") == 0)
+	{
+		mpcContent->GetQuickInfo()->HoldLink(false);
+	}
+	else if (strchr(&szStep[10], ':') != NULL)
+	{
+		pEditor = pTab->GetEditor();
+		uiLine = (size)(atoi(&szStep[10]) - 1);
+		if (uiLine < pEditor->NumLines())
+		{
+			mpcContent->GetQuickInfo()->HoldLink(true);
+			mpcContent->GetQuickInfo()->ShowLinkAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(&szStep[10], ':') + 1) - 1));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printcompletion:
+// Completion's list: "Completion: member [Get] 2 rows" and its rows, the selected one marked
+// (CIDECompletion::Print), as it is once it has followed what was typed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintcompletion(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szShown;
+
+	mpcContent->GetCompletion()->Poll();
+	szShown.Init();
+	mpcContent->GetCompletion()->Print(&szShown);
+	printf("%s", szShown.Text());
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// tiphover:<...> (with a file open):
+// tiphover:<line>:<column>, from 1: as the pointer resting on that character; tiphover:off takes it away.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewTiphover(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CTextArea>	pEditor;
+	size			uiLine;
+
+	if (strcmp(&szStep[9], "off") == 0)
+	{
+		mpcContent->GetQuickInfo()->HoldTip(false);
+	}
+	else if (strchr(&szStep[9], ':') != NULL)
+	{
+		pEditor = pTab->GetEditor();
+		uiLine = (size)(atoi(&szStep[9]) - 1);
+		if (uiLine < pEditor->NumLines())
+		{
+			mpcContent->GetQuickInfo()->HoldTip(true);
+			mpcContent->GetQuickInfo()->ShowTipAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(&szStep[9], ':') + 1) - 1));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// docpress:<...>:
+// docpress:<n>: as a press on the nth part of Quick Documentation that goes somewhere, from 0 (where the
+// symbol is declared; the pages follow).  It is acted on at the next tick, as a press is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewDocpress(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	if (!mpcContent->GetQuickInfo()->PressDocumentationLink((size)atoi(&szStep[9])))
+	{
+		printf("Quick Documentation has no part %s to press\n", &szStep[9]);
+	}
+	else
+	{
+		mpcContent->GetQuickInfo()->Poll(GetDebugTickCount());
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printtoolwindows:
+// The tool windows, where each is and which has the keys, the docked groups' places and sizes, the last to
+// have had the keys and what Hide All Tool Windows hid (CIDEToolWindows::Print).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrinttoolwindows(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szShown;
+
+	szShown.Init();
+	mpcContent->GetToolWindows()->Print(&szShown);
+	printf("%s", szShown.Text());
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printrecent:
+// The recent files, most recent first, and the edit locations: "Recent files: Shapes.cpp, Main.cpp:1 (closed)",
+// "Edit locations: 2 at 1".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintrecent(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szShown;
+
+	szShown.Init();
+	mpcContent->GetRecent()->Print(&szShown);
+	printf("%s", szShown.Text());
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// switcher:hold:
+// The Switcher as Control+Tab with Control held: it stays open (command:Window.Switcher then steps it on).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewSwitcherHold(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetRecent()->OpenSwitcher(false, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// switcher:close:
+// Delete in the Switcher: the selected row's file is closed (at the next tick) and the Switcher stays open.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewSwitcherClose(const char*, Ptr<CIDEEditorTab>)
+{
+	if (!mpcContent->GetRecent()->CloseSwitcherFile())
+	{
+		printf("Switcher: nothing to close\n");
+		fflush(stdout);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// switcher:release:
+// Control let go: the Switcher's selected row is chosen.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewSwitcherRelease(const char*, Ptr<CIDEEditorTab>)
+{
+	if (mpcContent->GetRecent()->GetChooser().IsNotNull() && mpcContent->GetRecent()->GetChooser()->IsOpen())
+	{
+		mpcContent->GetRecent()->GetChooser()->GetPopup()->ChooseSelected();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printbookmarks:
+// The bookmarks as the Bookmarks tool window lists them ("Bookmarks: 2", "  Shapes.cpp:12 [1]"), then the
+// active editor's gutter's bookmark column ("Bookmark gutter: 4[ ] 12[1]") and how many marks its scroll bar has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintbookmarks(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	CChars				szShown;
+	SCodeEditorGlyph*	psIcon;
+	size				uiLine;
+
+	mpcContent->GetWindow()->Layout();
+	mpcContent->GetBookmarks()->Poll(GetDebugTickCount());
+	szShown.Init();
+	mpcContent->GetBookmarks()->Print(&szShown);
+	printf("%s", szShown.Text());
+	szShown.Kill();
+	if (pTab.IsNotNull())
+	{
+		printf("Bookmark gutter:");
+		for (uiLine = 0; uiLine < pTab->GetEditor()->NumLines(); uiLine++)
+		{
+			psIcon = pTab->GetCodeEditor()->GetLineIcon(IDE_GUTTER_BOOKMARKS, uiLine);
+			if (psIcon)
+			{
+				printf(" %d[%c]", (int)uiLine + 1, psIcon->cGlyph);
+			}
+		}
+		printf(", %d marks\n", (int)CountScrollMarks(pTab, IDE_BOOKMARK_MARKS));
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// scroll:<...>:
+// scroll:<line>: the active editor's view scrolled so that line is its first, and laid out so.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewScroll(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	CInt32Rect	cLine;
+
+	if (pTab.IsNotNull() && pTab->GetEditor()->GetLineBounds((size)(atoi(&szStep[7]) - 1), &cLine))
+	{
+		pTab->GetPane()->SetScrollPosition(0, cLine.GetTop());
+		mpcContent->GetWindow()->Layout();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printprompt:
+// The prompt that is open, Go to Line's or a bookmark's mnemonic's: "Prompt: <caption> [<text>] <what is
+// wrong>", or "Prompt: none" if neither is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintprompt(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CPromptPopup>	pPrompt;
+
+	pPrompt = mpcContent->GetStructure()->GetPrompt();
+	if (pPrompt.IsNull() || !pPrompt->IsOpen())
+	{
+		pPrompt = mpcContent->GetBookmarks()->GetPrompt();
+	}
+	if (pPrompt.IsNull() || !pPrompt->IsOpen())
+	{
+		printf("Prompt: none\n");
+	}
+	else
+	{
+		printf("Prompt: %s [%s] %s\n", pPrompt->GetCaption(), pPrompt->GetText(), pPrompt->GetProblem());
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printoutline (with a file open):
+// What the active file declares, parsed now if it has been edited: "Outline: 12 entries" and a line for each
+// (CIDEOutline::Print), or "Outline: none" if it couldn't be parsed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintoutline(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	CIDEOutline*	pcOutline;
+	CChars			szOutline;
+
+	pcOutline = pTab->GetOutline();
+	if (pcOutline == NULL)
+	{
+		printf("Outline: none\n");
+	}
+	else
+	{
+		szOutline.Init();
+		pcOutline->Print(&szOutline);
+		printf("Outline: %d entries\n%s", (int)pcOutline->NumEntries(), szOutline.Text());
+		szOutline.Kill();
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// chooserbutton:
+// The open chooser's button clicked ("Open in Find Window").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewChooserbutton(const char*, Ptr<CIDEEditorTab>)
+{
+	if (mpcChooser && mpcChooser->IsOpen() && mpcChooser->GetPopup()->GetButton().IsNotNull())
+	{
+		mpcChooser->GetPopup()->GetButton()->Click();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// claudeclick:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewClaudeclick(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	ClickClaude(&szStep[12]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// claudetype:<...>:
+// Typed to whatever has the keys, as a keyboard types: nothing is given them first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewClaudetype(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	const char*	szTyped;
+
+	for (szTyped = &szStep[11]; *szTyped != '\0'; szTyped++)
+	{
+		mpcContent->GetWindow()->InputPrintable(*szTyped, true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printclaude.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintclaude(const char*, Ptr<CIDEEditorTab>)
+{
+	PrintClaude();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printselected:
+// The Find Usages tree's selected row, as "Selected: <its text>", or "Selected: none".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintselected(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTreeContainer>	pTree;
+	CChars				szNode;
+
+	pTree = mpcContent->GetUsages()->GetUsagesTree();
+	szNode.Init();
+	if (pTree->GetSelectedNode() != TREE_NO_NODE)
+	{
+		pTree->GetNodeText(pTree->GetSelectedNode(), &szNode);
+	}
+	printf("Selected: %s\n", szNode.Empty() ? "none" : szNode.Text());
+	szNode.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// presseditor (with a file open):
+// The pointer moved over the active editor, near the bottom of its view and away from a popup under the caret,
+// and what a press there does to the popups done (CFocus::FocusClick): "Pressed: the editor", or what else was
+// under the pointer.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPresseditor(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	CInt32Rect		cBounds;
+	Ptr<CComponent>	pUnder;
+
+	mpcContent->GetWindow()->Layout();
+	pTab->GetPane()->GetActualBounds(&cBounds);
+	mpcContent->GetWindow()->PointerMoved((cBounds.GetLeft() + cBounds.GetRight()) / 2, cBounds.GetBottom() - 12);
+	pUnder = mpcContent->GetWindow()->GetFocus()->GetMouseOverComponent();
+	printf("Pressed: %s\n", (pUnder.IsNotNull() && pUnder->IsWithin(pTab->GetEditor())) ? "the editor" : "something else");
+	mpcContent->GetWindow()->ClosePopupsOutside(pUnder);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printrows:
+// How many of the Find Usages tree's nodes can be seen (those in open nodes), as "Rows: <count>".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintrows(const char*, Ptr<CIDEEditorTab>)
+{
+	printf("Rows: %d\n", (int)mpcContent->GetUsages()->GetUsagesTree()->NumRows());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// timeusagetree:
+// How long the Find Usages tree takes with every node open, to measure the tree by: "Usage tree: 20006 rows,
+// open 1700 ms, layout 1200 ms, paint 1300 ms, scroll 900 ms": from every node closed (and painted so), every
+// node opened, the window laid out, the window painted, then the last row shown (laid out and painted again).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewTimeusagetree(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTreeContainer>	pTree;
+	int64				iStart;
+	int64				iOpened;
+	int64				iLaidOut;
+	int64				iPainted;
+	int64				iScrolled;
+
+	pTree = mpcContent->GetUsages()->GetUsagesTree();
+	pTree->CollapseAll();
+	mpcContent->GetWindow()->Layout();
+	mpcContent->GetWindow()->PaintNow();
+	iStart = GetDebugTickCount();
+	pTree->ExpandAll();
+	iOpened = GetDebugTickCount();
+	mpcContent->GetWindow()->Layout();
+	iLaidOut = GetDebugTickCount();
+	mpcContent->GetWindow()->PaintNow();
+	iPainted = GetDebugTickCount();
+	pTree->ShowRow(pTree->NumRows() - 1);
+	mpcContent->GetWindow()->Layout();
+	mpcContent->GetWindow()->PaintNow();
+	iScrolled = GetDebugTickCount();
+	printf("Usage tree: %d rows, open %d ms, layout %d ms, paint %d ms, scroll %d ms\n", (int)pTree->NumRows(), (int)(iOpened - iStart), (int)(iLaidOut - iOpened), (int)(iPainted - iLaidOut), (int)(iScrolled - iPainted));
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printpopup:
+// Control+B's usages chooser's rows, "Popup: <title> | <File.cpp:367>  <line> | ...", with how tall its rows'
+// view and its rows are; or a menu's rows, "Popup: <row> | <row> ..."; or "Popup: none" if none is open.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintpopup(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CMenuContainer>	pPopup;
+	Ptr<CIDEChooser>	pUsages;
+	Ptr<CChooserPopup>	pChooser;
+	size				i;
+
+	pUsages = mpcContent->GetUsages()->GetUsagesPopup();
+	if (pUsages.IsNotNull() && pUsages->IsOpen())
+	{
+		pChooser = pUsages->GetPopup();
+		printf("Popup: %s", pChooser->GetTitle());
+		for (i = 0; i < pChooser->NumRows(); i++)
+		{
+			printf(" | %s  %s", pChooser->GetRowItem(i)->szLocation.Text(), pChooser->GetRowItem(i)->szName.Text());
+		}
+		printf("\n");
+		mpcContent->GetWindow()->Layout();
+		printf("Popup height: %d %s, the rows %d\n", pChooser->GetList()->GetParent()->GetActualSize().y,
+			   (pChooser->GetList()->GetParent()->GetActualSize().y < pChooser->GetList()->GetActualSize().y) ? "scrolling" : "all shown", pChooser->GetList()->GetActualSize().y);
+		fflush(stdout);
+		return;
+	}
+
+	//Introduce Variable's expressions.
+	pPopup = mpcContent->GetIntroduceVariable()->GetChooser();
+	if (pPopup.IsNull() || !pPopup->IsOpen())
+	{
+		//Or Show Context Actions' refactorings.
+		pPopup = mpcContent->GetContextActions()->GetPopup();
+	}
+	if (pPopup.IsNull() || !pPopup->IsOpen())
+	{
+		printf("Popup: none\n");
+	}
+	else
+	{
+		printf("Popup:");
+		for (i = 0; i < pPopup->NumItems(); i++)
+		{
+			printf("%s %s", (i > 0) ? " |" : "", pPopup->GetItem(i)->GetText());
+		}
+		printf("\n");
+		if (pPopup->GetParent().IsNotNull())
+		{
+			//What holds the menu (a scroll pane once its height is limited), as the window lays it out, and the menu:
+			//"Popup height: 300 scrolling, the menu 2394".
+			mpcContent->GetWindow()->Layout();
+			printf("Popup height: %d %s, the menu %d\n", pPopup->GetParent()->GetActualSize().y, (pPopup->GetParent()->GetActualSize().y < pPopup->GetActualSize().y) ? "scrolling" : "all shown", pPopup->GetActualSize().y);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printhistory:
+// Back and Forward's places: "History: back [Calculator.cpp:367, ...] forward [...]".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrinthistory(const char*, Ptr<CIDEEditorTab>)
+{
+	CChars	szHistory;
+
+	szHistory.Init();
+	mpcContent->GetNavigationHistory()->Print(&szHistory);
+	printf("History: %s\n", szHistory.Text());
+	szHistory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printoccurrences:
+// The active editor's selected text's other occurrences, as they are drawn: "Occurrences: <n> at <line>:<column>
+// ...", lines and columns from 1, columns in bytes.  They are found at a tick after the selection changes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintoccurrences(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CTextArea>	pEditor;
+	size			i;
+
+	if (pTab.IsNotNull())
+	{
+		pEditor = pTab->GetEditor();
+		printf("Occurrences: %d at", (int)pEditor->NumOccurrences());
+		for (i = 0; i < pEditor->NumOccurrences(); i++)
+		{
+			PrintPlace(pEditor, pEditor->GetOccurrence(i)->uiStart);
+		}
+		printf("\n");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// press:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPress(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	PressKey(&szStep[6], true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// release:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewRelease(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	PressKey(&szStep[8], false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// tap:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewTap(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	PressKey(&szStep[4], true);
+	PressKey(&szStep[4], false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printview (with a file open):
+// The lines of the active editor that are in view, and the caret's: "View: lines <first> to <last>, caret line
+// <line>", from 1.  A line is in view if any of it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintview(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CTextArea>	pEditor;
+	size			uiLine;
+	CInt32Rect		cView;
+	CInt32Rect		cLine;
+	size			uiFirst;
+	size			uiLast;
+
+	//Laid out as the next paint would lay it out: only if something has asked for it.
+	pEditor = pTab->GetEditor();
+	if (mpcContent->GetWindow()->IsLayoutDirty())
+	{
+		mpcContent->GetWindow()->Layout();
+	}
+	uiFirst = 0;
+	uiLast = 0;
+	if (pEditor->GetScrollView(&cView))
+	{
+		for (uiLine = 0; uiLine < pEditor->NumLines(); uiLine++)
+		{
+			if (pEditor->GetLineBounds(uiLine, &cLine) && (pEditor->GetPosition().y + cLine.GetBottom() > cView.GetTop()) && (pEditor->GetPosition().y + cLine.GetTop() < cView.GetBottom()))
+			{
+				uiFirst = (uiFirst == 0) ? uiLine + 1 : uiFirst;
+				uiLast = uiLine + 1;
+			}
+		}
+	}
+	printf("View: lines %d to %d, caret line %d\n", (int)uiFirst, (int)uiLast, (int)pEditor->FindLine(pEditor->GetCaretPosition()) + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printclipboardhistory:
+// The clipboard's history, newest first: "Clipboard history: <n>" and each entry as " [<text>]".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintclipboardhistory(const char*, Ptr<CIDEEditorTab>)
+{
+	size					i;
+	Ptr<CClipboardHistory>	pHistory;
+
+	pHistory = mpcContent->GetPasteHistory()->GetHistory();
+	printf("Clipboard history: %d", (int)pHistory->NumEntries());
+	for (i = 0; i < pHistory->NumEntries(); i++)
+	{
+		printf(" [%s]", pHistory->GetText(i));
+	}
+	printf("\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// keys:<...>:
+// keys:<keys>, a command's keys ("Alt+Shift+Cursor Down"), as pressing them runs what they are bound to.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewKeys(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetWindow()->InputKeys(&szStep[5]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printbox (with a file open):
+// The active editor's box selection, each row's range as "[text]", or "Box: none".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintbox(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	CChars			szLine;
+	size			i;
+	CArrayTextRange	asRanges;
+	STextRange*		psRange;
+
+	if (!pTab->GetEditor()->IsBox())
+	{
+		printf("Box: none\n");
+	}
+	else
+	{
+		asRanges.Init();
+		pTab->GetEditor()->GetBoxRanges(&asRanges);
+		printf("Box:");
+		for (i = 0; i < asRanges.NumElements(); i++)
+		{
+			psRange = asRanges.Get(i);
+			szLine.Init();
+			szLine.AppendSubString(pTab->GetEditor()->GetText(), psRange->uiStart, psRange->uiEnd);
+			printf(" [%s]", szLine.Text());
+			szLine.Kill();
+		}
+		printf("\n");
+		asRanges.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extend (with a file open):
+// Extend Selection in the active editor, as Control+W: with the syntax parsed now if it is behind the text.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewExtend(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	pTab->GetEditor()->ExtendSelection();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// shrink (with a file open).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewShrink(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	pTab->GetEditor()->ShrinkSelection();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printcaretusages:
+// The usages of the symbol at the active editor's caret highlighted in it (CIDECaretUsages): "Caret usages: <n> at
+// <line>:<column> ...", lines and columns from 1, columns in bytes, "w" after where it is declared.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintcaretusages(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CTextArea>	pEditor;
+	size			i;
+
+	if (pTab.IsNotNull())
+	{
+		STextOccurrenceRange*	psRange;
+
+		pEditor = pTab->GetEditor();
+		printf("Caret usages: %d at", (int)pEditor->NumOccurrenceRanges());
+		for (i = 0; i < pEditor->NumOccurrenceRanges(); i++)
+		{
+			psRange = pEditor->GetOccurrenceRange(i);
+			PrintPlace(pEditor, psRange->uiStart);
+			printf("%s", psRange->bWrite ? "w" : "");
+		}
+		printf("\n");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printselection:
+// The active editor's selected text, as "Selection: [<text>] on line <caret's line, from 1>", or
+// "Selection: none", and the line its caret line highlight is on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintselection(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	CChars	szSelected;
+	size	uiStart;
+	size	uiEnd;
+
+	szSelected.Init();
+	if (pTab.IsNotNull() && pTab->GetEditor()->GetSelection(&uiStart, &uiEnd))
+	{
+		szSelected.AppendSubString(pTab->GetEditor()->GetText(), uiStart, uiEnd);
+		printf("Selection: [%s] on line %d, caret line %d\n", szSelected.Text(), (int)pTab->GetEditor()->FindLine(uiEnd) + 1, (int)pTab->GetEditor()->GetCaretLine() + 1);
+	}
+	else
+	{
+		printf("Selection: none\n");
+	}
+	szSelected.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// select:<...>:
+// select:<node>, from 0 in the order "usages" prints them: that row of the Find Usages tree selected.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewSelect(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetUsages()->GetUsagesTree()->SelectNode(atoi(&szStep[7]));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// key:<...>:
+// key:f4, key:space, key:enter, key:escape, key:down, key:up, key:documentend or key:documenthome: what the key gives (Jump to
+// Source for F4, Control+End and Control+Home in an editor) to the focussed component and its parents.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewKey(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	size	i;
+
+	if (strcmp(&szStep[4], "f4") == 0)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_JumpToSource, true);
+	}
+	else if (strncmp(&szStep[4], "type:", 5) == 0)
+	{
+		//key:type:<characters>, each typed as its key would.
+		//Completion sees each, as it does at the tick after each key.
+		for (i = 9; szStep[i] != '\0'; i++)
+		{
+			mpcContent->GetWindow()->InputPrintable(szStep[i], true);
+			mpcContent->GetCompletion()->Poll();
+		}
+	}
+	else if (strcmp(&szStep[4], "space") == 0)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_Space, true);
+	}
+	else if (strcmp(&szStep[4], "enter") == 0)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_Enter, true);
+	}
+	else if (strcmp(&szStep[4], "backspace") == 0)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_Backspace, true);
+	}
+	else if (strcmp(&szStep[4], "escape") == 0)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_ClearSelection, true);
+	}
+	else if (strcmp(&szStep[4], "down") == 0)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_Down, true);
+	}
+	else if (strcmp(&szStep[4], "up") == 0)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_Up, true);
+	}
+	else if (strcmp(&szStep[4], "documentend") == 0)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_DocumentEnd, true);
+	}
+	else if (strcmp(&szStep[4], "documenthome") == 0)
+	{
+		mpcContent->GetWindow()->InputCommand(CIC_DocumentHome, true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// explorer.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewExplorer(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetSolutions()->ShowActiveFileInExplorer();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// explorerselect:<...>:
+// explorerselect:<text>: the first node of Solution Explorer showing it selected (a project, by its name).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewExplorerselect(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	int32	iNode;
+	CChars	szLine;
+	bool	bFound;
+
+	for (iNode = 0; iNode < mpcContent->GetExplorer()->GetTree()->NumNodes(); iNode++)
+	{
+		szLine.Init();
+		mpcContent->GetExplorer()->GetTree()->GetNodeText(iNode, &szLine);
+		bFound = szLine.Equals(&szStep[15]);
+		szLine.Kill();
+		if (bFound)
+		{
+			mpcContent->GetExplorer()->GetTree()->SelectNode(iNode);
+			break;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// caret:<...>:
+// caret:<line>:<column>, from 1, as HCP65_IDE_CARET.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewCaret(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	if (strchr(&szStep[6], ':') != NULL)
+	{
+		mpcContent->GetDocuments()->SetCaretPlace(atoi(&szStep[6]) - 1, atoi(strchr(&szStep[6], ':') + 1) - 1);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// doubleclick:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewDoubleclick(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	ClickEditor(2, &szStep[12]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// tripleclick:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewTripleclick(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	ClickEditor(3, &szStep[12]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// controlclick:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewControlclick(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	ControlClickEditor(&szStep[13]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// gutterclick:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewGutterclick(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	ClickGutter(false, false, &szStep[12]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// shiftgutterclick:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewShiftgutterclick(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	ClickGutter(true, false, &szStep[17]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// changebarclick:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewChangebarclick(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	ClickGutter(false, true, &szStep[15]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// dragtext:<...>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewDragtext(const char* szStep, Ptr<CIDEEditorTab>)
+{
+	DragText(&szStep[9]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// reindexall:
+// As saving a header does: everything indexed again, waited for, then the open files' edits.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewReindexall(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetDocuments()->ReindexAll();
+	mpcContent->GetCodeModel()->WaitForIndexing();
+	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// saveall:
+// Every edited file saved, so printdisklines shows what the editors have.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewSaveall(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetDocuments()->SaveAllFiles();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// undoall.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewUndoall(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetEdit()->PressUndo(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// redoall.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewRedoall(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetEdit()->PressUndo(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// print.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrint(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CMenuContainer>	pMenu;
+	Ptr<CTextArea>		pEditor;
+	CChars				szLine;
+	size				uiLine;
+	size				uiEnd;
+	size				i;
+
+	pMenu = mpcContent->GetEdit()->GetEditMenu();
+	printf("Edit menu:");
+	for (i = 0; i < pMenu->NumItems(); i++)
+	{
+		if (pMenu->GetItem(i)->GetCommand().IsNotNull())
+		{
+			pMenu->GetItem(i)->SetEnabled(pMenu->GetItem(i)->GetCommand()->IsEnabled());
+		}
+		printf(" %s%s", pMenu->GetItem(i)->GetText(), pMenu->GetItem(i)->IsEnabled() ? "" : "(disabled)");
+	}
+	printf("\n");
+	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
+	{
+		pEditor = mpcContent->GetDocuments()->GetTab(i)->GetEditor();
+		uiLine = pEditor->FindLine(pEditor->GetCaretPosition());
+		uiEnd = pEditor->GetLineEnd(uiLine);
+		szLine.Init();
+		szLine.AppendSubString(pEditor->GetText(), pEditor->GetLineStart(uiLine), uiEnd);
+		printf("%s%s%s line %d: [%s]\n", mpcContent->GetDocuments()->GetTab(i)->GetFileName(), mpcContent->GetDocuments()->GetTab(i)->IsModified() ? " *" : "", (mpcContent->GetWindow()->GetFocus()->GetFocussedComponent() == pEditor) ? " (focus)" : "", (int)uiLine + 1, szLine.Text());
+		szLine.Kill();
+	}
+	fflush(stdout);
+}

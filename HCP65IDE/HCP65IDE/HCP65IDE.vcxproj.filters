@@ -303,6 +303,21 @@
     <ClCompile Include="IDEScript.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEScriptCommands.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEScriptEdit.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEScriptUsages.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEScriptOutput.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEScriptView.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEClaudePane.cpp">
       <Filter>Source</Filter>
     </ClCompile>

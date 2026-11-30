@@ -250,6 +250,11 @@
     <ClCompile Include="IDESettings.cpp" />
     <ClCompile Include="IDERunning.cpp" />
     <ClCompile Include="IDEScript.cpp" />
+    <ClCompile Include="IDEScriptCommands.cpp" />
+    <ClCompile Include="IDEScriptEdit.cpp" />
+    <ClCompile Include="IDEScriptUsages.cpp" />
+    <ClCompile Include="IDEScriptOutput.cpp" />
+    <ClCompile Include="IDEScriptView.cpp" />
     <ClCompile Include="IDEGit.cpp" />
     <ClCompile Include="IDEDebugger.cpp" />
     <ClCompile Include="IDEDebugView.cpp" />

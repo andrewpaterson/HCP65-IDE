@@ -63,7 +63,12 @@ edits, Clean Up's, the recent file's, the system program) are read once by the s
   (waiting while the debugger's script or Claude is still running) and closed ([`CIDEWindowTick::SetSnapshot`]).
   IDEChecks.py sets it, three ticks, for every run.
 
-[`CIDEScript`] runs the steps (`HCP65_IDE_EDIT`, and the IDE's commands in `HCP65_IDE_DEBUG`); the debugger's
+[`CIDEScript`] runs the steps (`HCP65_IDE_EDIT`, and the IDE's commands in `HCP65_IDE_DEBUG`).  Each step is a row
+of a table, its name (whole, or a prefix an argument follows), whether it needs a file open, and the function that
+runs it: the IDE's commands are [`CIDEScript::FindCommandStep`]'s, and `HCP65_IDE_EDIT`'s steps
+[`CIDEScript::FindEditStep`]'s, the editor's, the usages', the output tabs' and the rest in turn, with their functions
+in a file for each (`IDEScriptCommands.cpp`, `IDEScriptEdit.cpp`, `IDEScriptUsages.cpp`, `IDEScriptOutput.cpp`,
+`IDEScriptView.cpp`).  A step that needs a file open, given with none, is looked for further on.  The debugger's
 commands are [`CIDEDebugging::SetDebugScript`]'s and its windows' [`CIDEDebugging::RunWindowsScript`]'s, so each
 part's script lives beside the part.  A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]: the script is
 the watcher of the content's dialog look, [`SDialogLook`], which [`CDialog::Show`] tells as each dialog is shown and
