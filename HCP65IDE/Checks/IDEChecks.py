@@ -1115,6 +1115,24 @@ def MakeConstructorsCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Constructors.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakePointersMoreCopy():
+	#A copy of Input/Pointers where Vat.cpp has Ratio, whose reference iRef is divided by (Vat.cpp:137, 139), and
+	#Chain, which calls itself with its SLevel* (:147), declared in Vat.h (CleanupPlan3 R15).
+	asCopy = MakePointersCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szPath = os.path.join(szFolder, 'Vat.h')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('int\t\tDepth(SLevel* psLevel);\n', 'int\t\tDepth(SLevel* psLevel);\nint\t\tChain(SLevel* psLevel, int iTimes);\n', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+	with open(os.path.join(szFolder, 'Vat.cpp'), 'a', newline='') as cFile:
+		cFile.write(szBanner + 'int Ratio(int iA)\n{\n\tint&\tiRef = iA;\n\n\treturn 100/iRef;\n}\n' +
+			szBanner + 'int Chain(SLevel* psLevel, int iTimes)\n{\n\treturn (iTimes > 0) ? Chain(psLevel, iTimes - 1) : psLevel->miDepth;\n}\n')
+	return asCopy
+
+
 def MakePointersCopy():
 	#A copy of Input/Pointers, to make pointers references in and back: CVat's functions take SLevel by pointer and
 	#by reference (one overridden, one that calls itself, one that tests its pointer, one that steps it), and Use
@@ -1124,6 +1142,19 @@ def MakePointersCopy():
 	szFolder = os.path.join(szRoot, 'Pointers')
 	shutil.copytree(os.path.join(HERE, 'Input', 'Pointers'), szFolder)
 	return {'SOLUTION': os.path.join(szFolder, 'Pointers.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+def MakeQualifiersNameCopy():
+	#A copy of Input/Qualifiers where Meter.h has CTabText, whose Show calls Text, a member whose name ends its class's
+	#(Meter.h:46) (CleanupPlan3 R15).
+	asCopy = MakeQualifiersCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Meter.h')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('};\n\n\n#endif', '};\n\n\nclass CTabText\n{\npublic:\n\tint\tmiSize;\n\n\tint\tText(void) { miSize++; return miSize; }\n\tint\tShow(void) { return Text(); }\n};\n\n\n#endif', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	return asCopy
 
 
 def MakeQualifiersCopy():
@@ -4260,6 +4291,27 @@ CHECKS = [
 		 r'^30\|\tmsLevel->miDepth = iDepth;$', r'^31\|\tthis->msLevel->miMark = iDepth;$', r'^44\|\tsCopy = \*pcProbe->msLevel;$',
 		 r'^45\|\tpcProbe->msLevel->miMark = cOther\.msLevel->miDepth \+ sCopy\.miMark;$', r'^46\|\treturn Mark\(pcProbe->msLevel\) \+ \(cOther\.msLevel\)->miMark;$'],
 		[]),
+	('pointer-reference-divided', dict(MakePointersMoreCopy(), **{
+		#Reference to Pointer of iRef, which 100/iRef divides by: its use is bracketed, 100/(*iRef), not 100/*iRef, a
+		#comment's start (CleanupPlan3 R15).
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:137:8,edit:referencetopointer,printdisklines:Vat.cpp'}),
+		[r'^Status: Converted the variable iRef to a pointer', r'^\d+\|\treturn 100/\(\*iRef\);$'],
+		[r'100/\*']),
+	('convert-member-recursive', dict(MakePointersMoreCopy(), **{
+		#Function to Member of Chain, which calls itself: its edits overlap, and that is why it is refused (CleanupPlan3
+		#R15: the trial compile of what was left said it doesn't compile).
+		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:147:6,edit:functiontomember'}),
+		[r'its edits would overlap'],
+		[r"doesn't compile"]),
+	('qualifier-const-member-name', dict(MakeQualifiersNameCopy(), **{
+		#Make Member Function const of Show, which calls Text: Text is a member, not CTabText's constructor though its
+		#class's name ends with it, and isn't const (CleanupPlan3 R15: it was taken for the constructor and not seen).
+		'WAIT_INDEX': '1', 'OPEN': 'Meter.h', 'CARET': '46:7',
+		'DEBUG': 'edit:renamesearch:---s,edit:makeconst'}),
+		[r"^Conflict: It calls Text, which isn't const"],
+		[r'^Status: Made CTabText::Show const']),
 	('qualifier-const', dict(MakeQualifiersCopy(), **{
 		#Make Member Function const: const after its parameters in its declaration and definition, and in the function
 		#that overrides it.  What a body does that a const function can't is a conflict and nothing is changed: a

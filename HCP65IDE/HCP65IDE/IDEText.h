@@ -50,6 +50,7 @@ bool	IsIDECompoundText(const char* szText);
 size	SkipIDEByteOrderMark(const char* szText);
 bool	ContainsIDEScopedName(const char* szText, const char* szName);
 size	FindIDELineBefore(const char* szText, size uiToken, CChars* pszPrefix, CChars* pszSuffix);
+bool	IsIDEConstructorName(const char* szScope, const char* szName);
 size	FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChars* pszSuffix);
 
 

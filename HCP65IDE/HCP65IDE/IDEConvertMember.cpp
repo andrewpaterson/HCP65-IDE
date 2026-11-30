@@ -451,15 +451,18 @@ bool CIDEConvertMember::ToMember(SIDESignature* psSignature, CIDEFileEdits* pcFi
 		}
 		if (psSite->asParameters.NumElements() == 0)
 		{
+			szScope.Kill();
 			return Refuse("it has no parameter to be its object");
 		}
 		if (psSite->asParameters.Get(0)->bDefault)
 		{
+			szScope.Kill();
 			return Refuse("its first parameter has a default value");
 		}
 	}
 	if (uiDefinitions != 1)
 	{
+		szScope.Kill();
 		return Refuse((uiDefinitions == 0) ? "it isn't defined in the solution" : "it is defined more than once");
 	}
 	if (!psDeclared)
@@ -673,7 +676,7 @@ bool CIDEConvertMember::ToFunctionBody(CIDERefactorUnit* pcUnit, SIDESignatureSi
 		szName.Init();
 		GetIDESymbolScope(szKey, &szScope);
 		GetIDESymbolName(szKey, &szName);
-		bMember = (aszClasses.GetIndex(szScope.Text()) != ARRAY_ELEMENT_NOT_FOUND) && !szScope.EndsWith(szName.Text());
+		bMember = (aszClasses.GetIndex(szScope.Text()) != ARRAY_ELEMENT_NOT_FOUND) && !IsIDEConstructorName(szScope.Text(), szName.Text());
 		szName.Kill();
 		szScope.Kill();
 		asLocations.Init();
@@ -1083,6 +1086,12 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 	{
 		bResult = bToMember ? ToMember(&sSignature, &cFiles, &szMessage, &uiCalls) : ToFunction(&sSignature, &cFiles, &szMessage, &uiCalls);
 	}
+	if (bResult && cFiles.HasOverlap())
+	{
+		//Before the trial compile, which would be of edits left out and say it doesn't compile (CleanupPlan3 R15).
+		mszProblem.Set(IDE_EDITS_OVERLAP);
+		bResult = false;
+	}
 	if (bResult)
 	{
 		uiBefore = cFiles.CountErrors(false);
@@ -1090,11 +1099,6 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 		{
 			bResult = Refuse(bToMember ? "the code doesn't compile with it a member function" : "the code doesn't compile with it a function: it uses what only its class's functions may, or what its class names for itself");
 		}
-	}
-	if (bResult && cFiles.HasOverlap())
-	{
-		mszProblem.Set(IDE_EDITS_OVERLAP);
-		bResult = false;
 	}
 	if (bResult)
 	{

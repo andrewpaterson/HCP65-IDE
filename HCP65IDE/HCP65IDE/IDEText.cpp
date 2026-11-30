@@ -661,3 +661,39 @@ size FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChar
 	pszSuffix->Append('\t');
 	return uiToken;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a member of szScope ("NS::CBox<M>") named szName is its
+// constructor or destructor: the scope's own name, without its template
+// arguments, is the name ("CBox", "~CBox"), not only its end ("Box" of
+// CBox) (CleanupPlan3 R15).
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDEConstructorName(const char* szScope, const char* szName)
+{
+	const char*	szOwn;
+	const char*	szAt;
+	size		uiLength;
+	int			iDepth;
+
+	szOwn = szScope;
+	iDepth = 0;
+	for (szAt = szScope; *szAt != '\0'; szAt++)
+	{
+		iDepth += (*szAt == '<') ? 1 : ((*szAt == '>') ? -1 : 0);
+		if ((iDepth == 0) && (szAt[0] == ':') && (szAt[1] == ':'))
+		{
+			szOwn = szAt + 2;
+		}
+	}
+	for (uiLength = 0; IsIDENameChar(szOwn[uiLength]); uiLength++)
+	{
+	}
+	if (szName[0] == '~')
+	{
+		szName++;
+	}
+	return (uiLength > 0) && (strlen(szName) == uiLength) && (strncmp(szOwn, szName, uiLength) == 0);
+}

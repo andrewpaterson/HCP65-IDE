@@ -292,7 +292,7 @@ void CIDEMemberQualifier::FindBodyUses(SIDEQualifierChange* psDest, SIDESignatur
 		szName.Init();
 		GetIDESymbolScope(szKey, &szScope);
 		GetIDESymbolName(szKey, &szName);
-		bMember = (aszClasses.GetIndex(szScope.Text()) != ARRAY_ELEMENT_NOT_FOUND) && !szScope.EndsWith(szName.Text());
+		bMember = (aszClasses.GetIndex(szScope.Text()) != ARRAY_ELEMENT_NOT_FOUND) && !IsIDEConstructorName(szScope.Text(), szName.Text());
 		szName.Kill();
 		szScope.Kill();
 		asLocations.Init();
