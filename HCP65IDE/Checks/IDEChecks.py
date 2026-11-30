@@ -592,18 +592,24 @@ def MakeChangeSignatureCopy():
 
 def MakeRecursiveSignatureCopy():
 	#A copy of Input/ChangeSignature with Fact, which calls itself with its parameter: declared with iN in Paint.h
-	#(line 27) and defined with n in Paint.cpp, so a rename of n is inside the call's arguments (CleanupPlan3 R1).
+	#(line 27) and defined with n in Paint.cpp, so a rename of n is inside the call's arguments (CleanupPlan3 R1); Sum
+	#(line 28), which Sum3 calls in a call of itself (Paint.cpp:114); and Scale (line 30), whose body uses its parameter
+	#outside i * 3 and in it (Paint.cpp:124, 128), called by UseScale (CleanupPlan3 R2).
 	asCopy = MakeChangeSignatureCopy()
 	szFolder = os.path.dirname(asCopy['SOLUTION'])
 	szHeader = os.path.join(szFolder, 'Paint.h')
 	with open(szHeader, newline='') as cFile:
 		szText = cFile.read()
-	szText = szText.replace('int\t\tNext(void);\n', 'int\t\tNext(void);\nint\t\tFact(int iN);\n')
+	szText = szText.replace('int\t\tNext(void);\n', 'int\t\tNext(void);\nint\t\tFact(int iN);\nint\t\tSum(int iA, int iB);\nint\t\tSum3(int iA, int iB, int iC);\n'
+		'int\t\tScale(int iValue);\nint\t\tUseScale(void);\n')
 	with open(szHeader, 'w', newline='') as cFile:
 		cFile.write(szText)
 	with open(os.path.join(szFolder, 'Paint.cpp'), 'a', newline='') as cFile:
 		cFile.write('\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n'
 			'//////////////////////////////////////////////////////////////////////////\nint Fact(int n)\n{\n\treturn (n <= 1) ? 1 : n * Fact(n - 1);\n}\n')
+		szBanner = '\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n'
+		cFile.write(szBanner + 'int Sum(int iA, int iB)\n{\n\treturn iA + iB;\n}\n' + szBanner + 'int Sum3(int iA, int iB, int iC)\n{\n\treturn Sum(Sum(iA, iB), iC);\n}\n' +
+			szBanner + 'int Scale(int i)\n{\n\tif (i < 0)\n\t{\n\t\treturn 0;\n\t}\n\treturn i * 3;\n}\n' + szBanner + 'int UseScale(void)\n{\n\treturn Scale(2);\n}\n')
 	return asCopy
 
 
@@ -1748,13 +1754,28 @@ CHECKS = [
 		[]),
 	('unify-parameter-names-recursive', dict(MakeRecursiveSignatureCopy(), **{
 		#A parameter renamed where the function calls itself with it: the rename is inside the call's arguments, which
-		#are written again, and the two edits would overlap, so the refactoring makes none and says so, where it used to
-		#write Fact(iNn - 1) (CleanupPlan3 R1).
+		#are written again, and is made in what they are written as (CleanupPlan3 R2; R1 refused it, where it used to
+		#write Fact(iNn - 1)).
 		'WAIT_INDEX': '1', 'OPEN': 'Paint.h',
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:27:7,edit:unifynames,printdisklines:Paint.cpp'}),
-		[r"^Status: Can't change Fact's signature: its edits would overlap, which it can't make yet: nothing was changed\.$",
-		 r'^\d+\|\treturn \(n <= 1\) \? 1 : n \* Fact\(n - 1\);$'],
-		[r'iNn', r'^Status: Unified']),
+		[r"^Status: Unified the names of Fact's parameters: 1 was named differently, and is as it is named here now\.$",
+		 r'^92\|int Fact\(int iN\)$', r'^94\|\treturn \(iN <= 1\) \? 1 : iN \* Fact\(iN - 1\);$'],
+		[r'iNn', r'overlap']),
+	('change-signature-nested-call', dict(MakeRecursiveSignatureCopy(), **{
+		#A parameter added to a function called in a call of itself: the inner call's new arguments are in the outer's
+		#(CleanupPlan3 R2: they overlapped, and were written Sum(Sum(iA, iB), iC, 0iA, iB, 0)).
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:28:7,edit:changesignature:0;1;+int|iC|0|,printdisklines:Paint.cpp'}),
+		[r"^Status: Changed Sum's signature: ", r'^114\|\treturn Sum\(Sum\(iA, iB, 0\), iC, 0\);$'],
+		[r'overlap', r'0iA']),
+	('introduce-parameter-renamed', dict(MakeRecursiveSignatureCopy(), **{
+		#Introduce Parameter where the definition names its parameter otherwise than the declaration: the expression
+		#is the new parameter, and the parameter isn't renamed inside it (CleanupPlan3 R2: they overlapped, and were
+		#written iScalediValue).
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:128:9-128:14,edit:introduceparameter:iScaled,printdisklines:Paint.h,printdisklines:Paint.cpp'}),
+		[r'^Status: Introduced the parameter int iScaled', r'^128\|\treturn iScaled;$', r'^138\|\treturn Scale\(2, '],
+		[r'iScaled[A-Za-z]', r'[A-Za-z]iScaled', r'overlap']),
 	('unify-parameter-names-definition', dict(MakeChangeSignatureCopy(), **{
 		#From the definition, the declaration takes the definition's names.
 		'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp',

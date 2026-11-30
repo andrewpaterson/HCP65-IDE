@@ -207,6 +207,15 @@ R2. Change Signature and Unify Parameter Names.  [c]
        "_iteratorconst", so "There is another f with these parameters" misses an overload taking one (:748, :767).
        Mechanical.
     A check each for 1 to 3 (two of them refused by R1 until this step).
+    Built 2026-11-30.  Change works out each file's call ranges first.  An edit inside a call (a rename, an extra edit
+    of Introduce Parameter, an inner call) goes into the call's own list and is applied to the argument text as it is
+    written again (AppendIDEEditedRangeText), so nothing overlaps; calls are rewritten innermost first, an inner one into
+    its outer's list.  Renames inside the extra edits are skipped (IsInExtraOffsets).  4: the status uses RenameSymbol's
+    result, and the return type's white space includes line ends.  5: NormaliseIDEParameterType moves const only as a
+    whole word.  Checks: unify-parameter-names-recursive now expects the rename to be made, Fact(iN - 1) (R1's refusal
+    deliberately changed to success); change-signature-nested-call (Sum(Sum(iA, iB, 0), iC, 0)) and
+    introduce-parameter-renamed (return iScaled;), each shown failing (refused as overlapping) on R1's Change Signature.
+    IDEChecks.py 599 pass, the native explorer passes.
 
 R3. Convert Macro and Inline Macro: the macro scanner.  [c]
     SkipIDELiteral (IDEConvertMacro.cpp:293) runs from any ' to the next ' or the line's end, and the number branches of

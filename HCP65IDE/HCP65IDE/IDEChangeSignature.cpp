@@ -143,7 +143,13 @@ void NormaliseIDEParameterType(const char* szType, CChars* pszDest)
 	CChars	szPacked;
 	size	i;
 	size	uiEnd;
+	bool	bConst;
 
+	//A const that starts it is a word of its own as it is written: const_iterator starts with no const.
+	for (i = 0; (szType[i] == ' ') || (szType[i] == '\t') || (szType[i] == '\r') || (szType[i] == '\n'); i++)
+	{
+	}
+	bConst = (strncmp(&szType[i], "const", 5) == 0) && !IsIDENameChar(szType[i + 5]);
 	szPacked.Init();
 	for (i = 0; szType[i] != '\0'; i++)
 	{
@@ -157,7 +163,7 @@ void NormaliseIDEParameterType(const char* szType, CChars* pszDest)
 		//Nothing before it to be const: "const" alone starts no type.
 		pszDest->Append(szPacked);
 	}
-	else if (strncmp(szPacked.Text(), "const", 5) == 0)
+	else if (bConst)
 	{
 		for (uiEnd = 5; (uiEnd < szPacked.Length()) && (szPacked.Text()[uiEnd] != '*') && (szPacked.Text()[uiEnd] != '&'); uiEnd++)
 		{
@@ -297,6 +303,27 @@ void CIDEChangeSignature::SetExtraEdits(const char* szFileName, CArrayInt* paiSt
 	mpaiExtraStarts = paiStarts;
 	mpaiExtraEnds = paiEnds;
 	mszExtraText = szText;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether [uiStart, uiEnd), in the file of the extra edits (bInFile), is
+// inside what one of them replaces.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEChangeSignature::IsInExtraOffsets(bool bInFile, size uiStart, size uiEnd)
+{
+	size	i;
+
+	for (i = 0; bInFile && (i < mpaiExtraStarts->NumElements()); i++)
+	{
+		if (((size)mpaiExtraStarts->GetValue(i) <= uiStart) && (uiEnd <= (size)mpaiExtraEnds->GetValue(i)))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -996,13 +1023,140 @@ static bool IsIDESimpleArgument(const char* szArgument)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The calls' argument ranges (with their calls' indexes) put in order of
+// their length, the shortest first: a call inside another's arguments is
+// before it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SortIDECallsBySize(CArrayInt* paiStarts, CArrayInt* paiEnds, CArrayInt* paiOrder)
+{
+	size	i;
+	size	j;
+	int		iStart;
+	int		iEnd;
+	int		iOrder;
+
+	for (i = 1; i < paiStarts->NumElements(); i++)
+	{
+		iStart = paiStarts->GetValue(i);
+		iEnd = paiEnds->GetValue(i);
+		iOrder = paiOrder->GetValue(i);
+		for (j = i; (j > 0) && (paiEnds->GetValue(j - 1) - paiStarts->GetValue(j - 1) > iEnd - iStart); j--)
+		{
+			paiStarts->SetValue(j, paiStarts->GetValue(j - 1));
+			paiEnds->SetValue(j, paiEnds->GetValue(j - 1));
+			paiOrder->SetValue(j, paiOrder->GetValue(j - 1));
+		}
+		paiStarts->SetValue(j, iStart);
+		paiEnds->SetValue(j, iEnd);
+		paiOrder->SetValue(j, iOrder);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The text of psRange of szText, with the edits of pasInner that are in
+// it made (NULL for none): the outermost of them, an edit inside one
+// taken being already in its text.  A call's arguments as they are once
+// a rename in them, or a call in them, is made (CleanupPlan3 R2).
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendIDEEditedRangeText(const char* szText, SCPPSyntaxRange* psRange, CArrayIDETextEdits* pasInner, CChars* pszDest)
+{
+	SIDETextEdit*	psEdit;
+	SIDETextEdit*	psNext;
+	size			uiStart;
+	size			uiEnd;
+	size			uiAt;
+	size			i;
+
+	uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
+	uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
+	uiAt = uiStart;
+	while (pasInner)
+	{
+		psNext = NULL;
+		for (i = 0; i < pasInner->NumElements(); i++)
+		{
+			psEdit = pasInner->Get(i);
+			if ((psEdit->uiStart >= uiAt) && (psEdit->uiEnd <= uiEnd) && (!psNext || (psEdit->uiStart < psNext->uiStart) || ((psEdit->uiStart == psNext->uiStart) && (psEdit->uiEnd > psNext->uiEnd))))
+			{
+				psNext = psEdit;
+			}
+		}
+		if (!psNext)
+		{
+			break;
+		}
+		pszDest->AppendSubString(szText, uiAt, psNext->uiStart);
+		pszDest->Append(psNext->szText);
+		uiAt = (psNext->uiEnd > uiAt) ? psNext->uiEnd : uiAt;
+		if (psNext->uiEnd == psNext->uiStart)
+		{
+			//An insert: what follows it is next, past it.
+			if (uiAt >= uiEnd)
+			{
+				break;
+			}
+			pszDest->Append(szText[uiAt]);
+			uiAt++;
+		}
+	}
+	if (uiEnd > uiAt)
+	{
+		pszDest->AppendSubString(szText, uiAt, uiEnd);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit of [uiStart, uiEnd) kept as one to be made inside a call's
+// arguments, not as one of the file's edits.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddIDEInnerEdit(CArrayIDETextEdits* pasInner, size uiStart, size uiEnd, const char* szText)
+{
+	SIDETextEdit*	psEdit;
+
+	psEdit = pasInner->Add();
+	psEdit->uiStart = uiStart;
+	psEdit->uiEnd = uiEnd;
+	psEdit->szText.Init(szText);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of the range of paiStarts and paiEnds that [uiStart, uiEnd)
+// is inside (and is not), MAX_SIZE if none.
+//
+//////////////////////////////////////////////////////////////////////////
+static size FindIDEOuterRange(size uiStart, size uiEnd, CArrayInt* paiStarts, CArrayInt* paiEnds)
+{
+	size	i;
+
+	for (i = 0; i < paiStarts->NumElements(); i++)
+	{
+		if (((size)paiStarts->GetValue(i) <= uiStart) && (uiEnd <= (size)paiEnds->GetValue(i)) && !(((size)paiStarts->GetValue(i) == uiStart) && ((size)paiEnds->GetValue(i) == uiEnd)))
+		{
+			return i;
+		}
+	}
+	return MAX_SIZE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A new parameter's value in one call: its szCallValue, with the call's
 // argument for each old parameter it names put in (aiValueStarts), in
 // brackets if it is more than a name; a parameter the call leaves to its
 // default value has that.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEChangeSignature::AppendCallValue(SIDESignature* psSignature, SIDESignatureCall* psCall, SIDENewParameter* psNew, const char* szText, CChars* pszDest)
+void CIDEChangeSignature::AppendCallValue(SIDESignature* psSignature, SIDESignatureCall* psCall, SIDENewParameter* psNew, const char* szText, CArrayIDETextEdits* pasInner, CChars* pszDest)
 {
 	CChars	szArgument;
 	size	uiAt;
@@ -1017,7 +1171,7 @@ void CIDEChangeSignature::AppendCallValue(SIDESignature* psSignature, SIDESignat
 		szArgument.Init();
 		if (uiParameter < psCall->asArguments.NumElements())
 		{
-			AppendIDERangeText(szText, psCall->asArguments.Get(uiParameter), &szArgument);
+			AppendIDEEditedRangeText(szText, psCall->asArguments.Get(uiParameter), pasInner, &szArgument);
 		}
 		else if (uiParameter < psSignature->aszOldDefaults.NumElements())
 		{
@@ -1051,7 +1205,7 @@ void CIDEChangeSignature::AppendCallValue(SIDESignature* psSignature, SIDESignat
 // function's) stay at the end.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESignatureCall* psCall, CArrayIDENewParameters* pasNew, const char* szText, CChars* pszDest)
+void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESignatureCall* psCall, CArrayIDENewParameters* pasNew, const char* szText, CArrayIDETextEdits* pasInner, CChars* pszDest)
 {
 	CArrayChars			aszArguments;
 	CArrayInt			aiGiven;
@@ -1070,7 +1224,7 @@ void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESi
 		szArgument.Init();
 		if ((psNew->iOld >= 0) && ((size)psNew->iOld < psCall->asArguments.NumElements()))
 		{
-			AppendIDERangeText(szText, psCall->asArguments.Get((size)psNew->iOld), &szArgument);
+			AppendIDEEditedRangeText(szText, psCall->asArguments.Get((size)psNew->iOld), pasInner, &szArgument);
 			aiGiven.Add(1);
 		}
 		else if (psNew->iOld >= 0)
@@ -1081,7 +1235,7 @@ void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESi
 		}
 		else if (!psNew->szCallValue.Empty())
 		{
-			AppendCallValue(psSignature, psCall, psNew, szText, &szArgument);
+			AppendCallValue(psSignature, psCall, psNew, szText, pasInner, &szArgument);
 			aiGiven.Add(1);
 		}
 		else
@@ -1095,7 +1249,7 @@ void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESi
 	for (j = uiOld; j < psCall->asArguments.NumElements(); j++)
 	{
 		szArgument.Init();
-		AppendIDERangeText(szText, psCall->asArguments.Get(j), &szArgument);
+		AppendIDEEditedRangeText(szText, psCall->asArguments.Get(j), pasInner, &szArgument);
 		aszArguments.Add(szArgument.Text());
 		aiGiven.Add(1);
 		szArgument.Kill();
@@ -1313,6 +1467,13 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 	CArrayTemplatePtr<CIDETextEdits>	apcEdits;
 	CIDETextEdits*			pcEdits;
 	bool					bOverlap;
+	CArrayIDETextEdits		asInner;
+	CArrayInt				aiCallStarts;
+	CArrayInt				aiCallEnds;
+	CArrayInt				aiOrder;
+	size					uiCall;
+	size					uiOuter;
+	bool					bInExtra;
 	Ptr<CIDEEditorTab>		pTab;
 	Ptr<CTextArea>			pEditor;
 	SIDESignatureSite*		psSite;
@@ -1404,11 +1565,37 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 			pcEdits = NewMalloc<CIDETextEdits>();
 			pcEdits->Init();
 			apcEdits.Add(pcEdits);
-			if (mszExtraFile && (StringInsensitiveCompare(mszExtraFile, aszFiles.GetText(uiFile)) == 0))
+
+			//Where this file's calls' arguments are: an edit inside them is made in the call's new arguments, not as
+			//one of its own, as the two would overlap (CleanupPlan3 R2).
+			aiCallStarts.Init();
+			aiCallEnds.Init();
+			aiOrder.Init();
+			asInner.Init();
+			for (i = 0; i < psSignature->apsCalls.NumElements(); i++)
 			{
-				for (i = 0; i < mpaiExtraStarts->NumElements(); i++)
+				psCall = psSignature->apsCalls.GetPtr(i);
+				if (StringInsensitiveCompare(psCall->szFileName.Text(), aszFiles.GetText(uiFile)) == 0)
 				{
-					pcEdits->Replace((size)mpaiExtraStarts->GetValue(i), (size)mpaiExtraEnds->GetValue(i), mszExtraText);
+					aiCallStarts.Add((int)FindIDETextOffset(szText, psCall->sArguments.iLine, psCall->sArguments.iColumn));
+					aiCallEnds.Add((int)FindIDETextOffset(szText, psCall->sArguments.iEndLine, psCall->sArguments.iEndColumn));
+					aiOrder.Add((int)i);
+				}
+			}
+
+			//Introduce Parameter's: what it replaces is written so, a call or a rename in it not at all.
+			bInExtra = mszExtraFile && (StringInsensitiveCompare(mszExtraFile, aszFiles.GetText(uiFile)) == 0);
+			for (i = 0; bInExtra && (i < mpaiExtraStarts->NumElements()); i++)
+			{
+				uiStart = (size)mpaiExtraStarts->GetValue(i);
+				uiEnd = (size)mpaiExtraEnds->GetValue(i);
+				if (FindIDEOuterRange(uiStart, uiEnd, &aiCallStarts, &aiCallEnds) != MAX_SIZE)
+				{
+					AddIDEInnerEdit(&asInner, uiStart, uiEnd, mszExtraText);
+				}
+				else
+				{
+					pcEdits->Replace(uiStart, uiEnd, mszExtraText);
 				}
 			}
 			for (i = 0; i < psSignature->apsSites.NumElements(); i++)
@@ -1428,7 +1615,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 				{
 					uiStart = FindIDETextOffset(szText, psSite->sReturn.iLine, psSite->sReturn.iColumn);
 					uiEnd = FindIDETextOffset(szText, psSite->sReturn.iEndLine, psSite->sReturn.iEndColumn);
-					for (k = uiEnd; (k > uiStart) && ((szText[k - 1] == ' ') || (szText[k - 1] == '\t')); k--)
+					for (k = uiEnd; (k > uiStart) && ((szText[k - 1] == ' ') || (szText[k - 1] == '\t') || (szText[k - 1] == '\r') || (szText[k - 1] == '\n')); k--)
 					{
 					}
 					szReturn.Init(psChange->szReturn);
@@ -1470,9 +1657,16 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 							psLocation = asLocations.Get(k);
 							uiStart = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
 							if ((psLocation->uiRole == CPPIR_Reference) && (StringInsensitiveCompare(psLocation->szFileName.Text(), aszFiles.GetText(uiFile)) == 0) &&
-								(strncmp(&szText[uiStart], szOldName.Text(), szOldName.Length()) == 0))
+								(strncmp(&szText[uiStart], szOldName.Text(), szOldName.Length()) == 0) && !IsInExtraOffsets(bInExtra, uiStart, uiStart + szOldName.Length()))
 							{
-								pcEdits->Replace(uiStart, uiStart + szOldName.Length(), psNew->szName.Text());
+								if (FindIDEOuterRange(uiStart, uiStart + szOldName.Length(), &aiCallStarts, &aiCallEnds) != MAX_SIZE)
+								{
+									AddIDEInnerEdit(&asInner, uiStart, uiStart + szOldName.Length(), psNew->szName.Text());
+								}
+								else
+								{
+									pcEdits->Replace(uiStart, uiStart + szOldName.Length(), psNew->szName.Text());
+								}
 							}
 						}
 						KillIDELocations(&asLocations);
@@ -1480,23 +1674,43 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 					szOldName.Kill();
 				}
 			}
-			for (i = 0; i < psSignature->apsCalls.NumElements(); i++)
+			//The calls innermost first, so a call in another's arguments is in them as it is to be.
+			SortIDECallsBySize(&aiCallStarts, &aiCallEnds, &aiOrder);
+			for (uiCall = 0; uiCall < aiOrder.NumElements(); uiCall++)
 			{
-				psCall = psSignature->apsCalls.GetPtr(i);
-				if (StringInsensitiveCompare(psCall->szFileName.Text(), aszFiles.GetText(uiFile)) != 0)
+				psCall = psSignature->apsCalls.GetPtr((size)aiOrder.GetValue(uiCall));
+				uiStart = (size)aiCallStarts.GetValue(uiCall);
+				uiEnd = (size)aiCallEnds.GetValue(uiCall);
+				if (IsInExtraOffsets(bInExtra, uiStart, uiEnd))
 				{
 					continue;
 				}
 				szNew.Init();
-				AppendCallArguments(psSignature, psCall, pasNew, szText, &szNew);
+				AppendCallArguments(psSignature, psCall, pasNew, szText, &asInner, &szNew);
 				if (psCall->bBare && !szNew.Empty())
 				{
 					szNew.Insert(0, "(");
 					szNew.Append(')');
 				}
-				pcEdits->Replace(FindIDETextOffset(szText, psCall->sArguments.iLine, psCall->sArguments.iColumn), FindIDETextOffset(szText, psCall->sArguments.iEndLine, psCall->sArguments.iEndColumn), szNew.Text());
+				uiOuter = FindIDEOuterRange(uiStart, uiEnd, &aiCallStarts, &aiCallEnds);
+				if (uiOuter != MAX_SIZE)
+				{
+					AddIDEInnerEdit(&asInner, uiStart, uiEnd, szNew.Text());
+				}
+				else
+				{
+					pcEdits->Replace(uiStart, uiEnd, szNew.Text());
+				}
 				szNew.Kill();
 			}
+			for (i = 0; i < asInner.NumElements(); i++)
+			{
+				asInner.Get(i)->szText.Kill();
+			}
+			asInner.Kill();
+			aiOrder.Kill();
+			aiCallEnds.Kill();
+			aiCallStarts.Kill();
 			//Where each one's name is once the edits are made: for its new label, and for renaming the function.
 			for (i = 0; i < psSignature->apsSites.NumElements(); i++)
 			{
@@ -1568,7 +1782,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 			if (pcModel->FindRenameTarget(psSignature->apsSites.GetPtr(0)->szFileName.Text(), (int)uiLine, (int)(uiName - pEditor->GetLineStart(uiLine)), &sTarget) && sTarget.bRenamable)
 			{
 				szMessage.Init();
-				mpcContent->GetRename()->RenameSymbol(&sTarget, psChange->szName.Text(), NULL, &szMessage);
+				bNameFound = mpcContent->GetRename()->RenameSymbol(&sTarget, psChange->szName.Text(), NULL, &szMessage);
 				szMessage.Kill();
 			}
 			sTarget.Kill();
