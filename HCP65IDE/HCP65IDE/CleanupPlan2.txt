@@ -137,8 +137,8 @@ Checked by: TestWindowLib for P0 and P1; for P0 and P2 the whole of IDEChecks.py
 CleanupPlan.txt's steps are.  The checks' "command:" and "clickmenu:" steps run these commands as a user does.
 
 
-W. Dialogs watched from one place (R3, the dialogs).  Planned (question 5 decided).
------------------------------------------------------------------------------------
+W. Dialogs watched from one place (R3, the dialogs).  Built (questions 5, 11).
+------------------------------------------------------------------------------
 
 What is there.  A check answers and snapshots the dialogs a feature shows (CIDEScript::WatchDialog,
 IDEScript.cpp:4939, which does nothing in a run that isn't scripted).  For that, every feature calls it on the line
@@ -504,8 +504,8 @@ What was found (2026-11-29, by reading; none of it a choice for the user):
     move.  The others are put somewhere by hand (a tab's header, a preview): CreateLabel.
 
 
-E. The checks' settings out of the program's start (R3, the environment).  Planned (question 6 decided).
---------------------------------------------------------------------------------------------------------
+E. The checks' settings out of the program's start (R3, the environment).  Built (questions 6, 12).
+---------------------------------------------------------------------------------------------------
 
 What is there.  A scripted run is told what to do by environment variables.  CIDEApp::Setup (IDEApp.cpp:280) is
 343 lines, most of them "if (getenv(...) != NULL)" blocks that open files, set configurations, wait for the index
@@ -560,8 +560,8 @@ E2. IDE: the script reads the features' 14 variables once, into a struct it owns
     went.  HCP65-IDE's CLAUDE.md and checks.md say which variables script a run.  IDEChecks.py 591 pass.
 
 
-S. The script runner as a table (R1).  S1 planned (questions 7, 8), S2 as written.
-----------------------------------------------------------------------------------
+S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2 as written.
+------------------------------------------------------------------------------------
 
 What is there (IDEScript.cpp, 5,239 lines).  A step is run by five functions, each an if chain that hands what it
 doesn't take to the next: RunCommand (:197) takes "edit:" steps to RunEditStep (:1920), which falls to
@@ -689,8 +689,8 @@ S1 as it now stands (questions 7 and 8 decided; not a go-ahead):
     pass, the native explorer passes.  CLAUDE.md and checks.md say where the steps are.
 
 
-G. The signature's model apart from Change Signature (R4).  Planned (questions 9, 10).
---------------------------------------------------------------------------------------
+G. The signature's model apart from Change Signature (R4).  Built (questions 9, 10, 14, 15).
+--------------------------------------------------------------------------------------------
 
 What is there.  CIDEChangeSignature (IDEChangeSignature.cpp, 3,255 lines) is two things.  One is the model of a
 function's signature: the SIDESignature structs, FindSignature and the ten functions under it (ReadSite, AddSite,
@@ -725,11 +725,28 @@ G1. IDE: the model becomes a feature of its own (CIDESignatures, question 10), i
     the content makes it and has GetSignatures.  The 23 calls of them from other files (ReadSite 15, FindSignature 7,
     PrintSignature 1) go through it; Change Signature calls it as they do.
 G2. IDE: the six label functions go into CIDERenameAssembly (question 9), unchanged; their 8 calls follow.
+    Built 2026-11-30.  G1, 9ad43fe: CIDESignatures (IDESignatures.h, .cpp, items of the project), a feature the
+    content makes (GetSignatures).  Counted again, the model is FindSignature and nine under it (the list above names
+    nine; "ten" was wrong), so eleven member functions with PrintSignature, all moved unchanged but their class's
+    name, with mcUnits, the file-scope gaszIDENotReturned and CountIDEKeyParameters, and the model's structs
+    (SIDEWrittenParameter, SIDESignatureSite, SIDESignatureCall, SIDESignature, their typedefs, Init and Kill);
+    SIDENewParameter and SIDESignatureChange stay Change Signature's.  AppendPlace, called by PrintSignature and four
+    times by FindConflicts, is AppendIDEPlace (question 14); AppendIDERangeText, which the model and a dozen files
+    use, moved with it.  IDEChangeSignature.h includes IDESignatures.h, so what includes it sees them still.  Change
+    Signature's two FindSignature calls and the 23 outside (ReadSite 15, FindSignature 7, PrintSignature 1) go
+    through GetSignatures(); its Free, which only killed mcUnits, went.  IDEChangeSignature.cpp is 1,842 lines from
+    3,132.  G2, 3a18169: there was no CIDERenameAssembly, only IDERenameAssembly's structs and free functions, and the
+    six use the content (question 15): CIDERenameAssembly is a feature in those files (GetRenameAssembly), the six its
+    members unchanged.  IDERenameAssembly.h is included by IDECodeModel.h, so it declares SIDESignature ahead rather
+    than include IDESignatures.h.  Their calls: Change Signature's own 6, Convert Member's 6 and the script's
+    printlabel, 7 outside (the plan's 8 was its own figures, 4 and three ones, miscounted).  Each checked by the whole
+    of IDEChecks.py, 591 pass, the native explorer passes.  refactoring.md's table has CIDESignatures, and its
+    assembly paragraph CIDERenameAssembly.
 Checked by the whole of IDEChecks.py, each a move.
 
 
-L. Refactorings that are one long function (R2).  Recorded, with how it would be gone about.
---------------------------------------------------------------------------------------------
+L. Refactorings that are one long function (R2).  Recorded; its trial, RemoveParameter, built.
+----------------------------------------------------------------------------------------------
 
 38 functions are over 200 lines and 148 over 100.  The longest that aren't the script's:
 
@@ -1034,3 +1051,9 @@ Questions for the user
    halves call (PrintSignature, moved with the model, and FindConflicts four times), so not the refactoring's alone
    as G's findings said, is AppendIDEPlace, a free function in IDESignatures beside AppendIDERangeText, which the
    model uses too.  The other considered: a member of CIDESignatures that FindConflicts calls through.
+
+15. Decided (the user, 2026-11-30: "New CIDERenameAssembly feature (Recommended)"), asked while G2 was built: no class
+   CIDERenameAssembly existed, and the six label functions use the content (its code model, documents and build
+   configurations), so CIDERenameAssembly is a new feature in IDERenameAssembly.h and .cpp beside the free functions,
+   made by the content, the six its members.  The others considered: free functions given the content; into
+   CIDESignatures after all.
