@@ -450,11 +450,23 @@ R15. Convert Member and Convert Pointer.  [c unless said]
     built).  The [l] items and the [?] ones (ToFunction parsing twice, IXL's ParseUnit re-Init, an IndexLib change)
     aren't built.  Checks pointer-reference-divided, convert-member-recursive and qualifier-const-member-name, each
     failing on the old code.
+    Built 2026-11-30.  Reference to Pointer brackets a use after / (a/(*r), not a/*r, a comment) and after & for a
+    pointer made a reference.  IsIDEConstructorName (IDEText): the scope's own name, without template arguments, is the
+    name, for Convert Member and Make Const/Static (CBox::Box is a member, CTabText::Text too).  ToMember frees its
+    scope on its three refusals.  Convert Member tests for an overlap before its trial compile, so a recursive or
+    chained call is refused as "its edits would overlap", not "doesn't compile" (composing them, as R2 does, isn't
+    built).  The [l] items and the [?] ones (ToFunction parsing twice, IXL's ParseUnit re-Init, an IndexLib change)
+    aren't built.  Checks pointer-reference-divided, convert-member-recursive and qualifier-const-member-name, each
+    failing on the old code.
 
 R16. Remove Template Parameter replaces the parameter's name by a text scan, in comments and string literals too
     (MakeRemovalEdits).  A changed literal still compiles.  FindOwnTemplates casts a parameter to
     CCPPSyntaxTypeParameter without asking its kind (a non-type parameter of a partial specialization gives a garbage
     token index).  [c]
+    Built 2026-11-30.  MakeRemovalEdits steps over comments and strings by SkipIDENonCode; FindOwnTemplates takes a
+    template only where the parameter at that place is a type's.  Check template-remove-text (//M is held and "M"
+    left), failing on the old code; the partial specialisation has no check (no fixture has one).  templates.md says
+    so.
 
 R17. Names given that are keywords.  [c]
     Only Rename refuses a keyword (its list is static to IDERename.cpp); Extract Method, Introduce Variable, Change

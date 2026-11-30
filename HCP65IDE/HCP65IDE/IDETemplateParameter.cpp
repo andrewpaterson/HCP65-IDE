@@ -2144,7 +2144,9 @@ void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
 				}
 			}
 		}
+		//The parameter must be a type's, as the removed one is: a partial specialisation's may be a value (CleanupPlan3 R16).
 		if (pcTemplate && (pcTemplate->macpParameters.NumElements() == uiParameters) && pcTemplate->mpcDeclaration &&
+			(pcTemplate->macpParameters.GetPtr(uiParameter)->GetKind() == CPPS_TypeParameter) &&
 			pcOther->GetRange(pcTemplate, &sRange) && pcOther->GetTokensRange(pcTemplate->mpcDeclaration->miFirstToken, pcTemplate->mpcDeclaration->miFirstToken, &sToken))
 		{
 			uiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
@@ -2353,9 +2355,15 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 		{
 			pcFiles->GetEdits(psOwn->szFileName.Text())->Replace(psOwn->uiParameterStart, psOwn->uiParameterEnd, "");
 		}
-		//The parameter's name, where it isn't in an argument that goes.
+		//The parameter's name, where it isn't in an argument that goes, nor in a comment or a string (CleanupPlan3 R16).
 		for (j = psOwn->uiHeaderEnd; j < psOwn->uiEnd; j++)
 		{
+			uiEnd = j;
+			if (SkipIDENonCode(szText, psOwn->uiEnd, &uiEnd) != IDE_SKIPPED_NOTHING)
+			{
+				j = uiEnd - 1;
+				continue;
+			}
 			if (!IsIDENameChar(szText[j]) || IsIDENameChar(szText[j - 1]))
 			{
 				continue;

@@ -1168,6 +1168,19 @@ def MakeQualifiersCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Qualifiers.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeTemplatesTextCopy():
+	#A copy of Input/Templates where CLone::Hold names its parameter M in a comment and a string (Pair.h:47, 48)
+	#(CleanupPlan3 R16).
+	asCopy = MakeTemplatesCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Pair.h')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('\tmp = p;\n}', '\tmp = p;\t//M is held\n\tconst char*\tszName = "M";\n}', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	return asCopy
+
+
 def MakeTemplatesCopy():
 	#A copy of Input/Templates, to extract template parameters in: functions that take a CGauge by pointer (one a
 	#header declares, one a class's, one virtual, one of its file alone), one that has a CGauge only in its body,
@@ -4426,6 +4439,13 @@ CHECKS = [
 		 r'^\d+\|	CPipe\(CGauge\* pcGauge, int iCount = 2\) : CPipeTemplate<CGauge>\(pcGauge, iCount\) \{\}$', r'^\d+\|\};$',
 		 r'^1\|#include "Tank\.h"$', r'^8\|int UseTank\(void\)$', r'^10\|\tCTank\tcTank;$', r'^16 lines$'],
 		[r'^\d+\|[a-z ]*CTank::']),
+	('template-remove-text', dict(MakeTemplatesTextCopy(), **{
+		#Remove Template Parameter where its name is in a comment and a string: they are left (CleanupPlan3 R16: they
+		#were given the argument too).
+		'WAIT_INDEX': '1', 'OPEN': 'Pair.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:45:22,edit:removetemplateparameter,printdisklines:Pair.h'}),
+		[r'^Status: Removed the template parameter M from CLone', r'^\d+\|\tmp = p;\t//M is held$', r'^\d+\|\tconst char\*\tszName = "M";$'],
+		[r'CGauge is held', r'"CGauge"']),
 	('template-remove', dict(MakeTemplatesCopy(), **{
 		#Remove Template Parameter: a class template's parameter that every use gives one argument.  The only
 		#parameter of a template: the class is a template no longer, its member defined outside it is inline, and

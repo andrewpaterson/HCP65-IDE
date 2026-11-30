@@ -71,8 +71,8 @@ pointer to its own class, given to a pointer to the name).
 ## Remove Template Parameter
 
 Refactor, Remove Template Parameter, on a class template's parameter: if every place the template is used gives the
-parameter one argument, the argument takes its place throughout the template, and the parameter goes from each
-`template<...>` and every use.  A class that only named the template's instance (`class CTank : public
+parameter one argument, the argument takes its place throughout the template (not in its comments or strings),
+and the parameter goes from each `template<...>` and every use.  A class that only named the template's instance (`class CTank : public
 CTankTemplate<CGauge>`) gives the class its name back.  The labels in hand written assembly lose the argument again.
 
 A function template's parameter can't be removed: its arguments aren't written at its calls.
