@@ -340,6 +340,15 @@ R10. Move to Namespace.  [c unless said]
        written twice; a whole extern "C" {} block is taken the same way (FindSite 698-702).  [l]
     3. MoveSite (1113-1126) applies edits inside a site walking backwards over an array not sorted by offset.
     4. FindNeighbourBlock (1976) underflows when the { is on line 0 (C1).
+    Built 2026-11-30.  1: ContainsIDEScopedName (IDEText) for the takers: the class's whole name, not a longer one.
+    The "ticked by default" is the dialog's (question 63) and stays.  2: a site whose declaration has friend before its
+    name, in a class, is refused, and one in an extern "C" { } block.  3: MoveSite applies a site's inner edits
+    last-offset first.  4: FindNeighbourBlock doesn't go before the file's start.  Checks
+    move-namespace-takers-whole-name and move-namespace-extern-c fail on the old code.  The friend: in the fixture the
+    index doesn't make a friend declaration one of the function's declarations, so it never became a site; the guard
+    stays, without a check.  move-namespace-first-line-block passes on the old code too (the underflow did no visible
+    harm there), so it holds the behaviour, not the fault.  3 has no check: no fixture gave edits out of order.
+    namespaces.md says so.
 
 R11. Move Class, Copy Class and Move to File.  [c unless said]
     1. A class in a namespace is written into the new files with no namespace (FindMove refuses only a class scope; Move

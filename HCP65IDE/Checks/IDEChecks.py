@@ -520,6 +520,32 @@ def MakeRenameAssemblyCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'RenameAssembly.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeNamespacesMoreCopy():
+	#A copy of Input/Namespaces where Shapes.h's Geometry has Count, which takes a CPointList, not a CPoint (Shapes.h:24),
+	#and Drawing has CPen, whose friend declaration names Plot (:43), and an extern "C" block with Erase (:48); and
+	#Top.cpp, a unit whose first line opens a namespace block, {, and a Geometry block after it with giMove (Top.cpp:8)
+	#(CleanupPlan3 R10).
+	asCopy = MakeNamespacesCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szHeader = os.path.join(szFolder, 'Shapes.h')
+	with open(szHeader, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('\textern int\tgiCount;\n', '\textern int\tgiCount;\n\tclass CPointList;\n\tTLength\tCount(CPointList* pcList);\n')
+	szText = szText.replace('\textern "C" void\tClear(void);\n', '\textern "C" void\tClear(void);\n\n\tclass CPen\n\t{\n\t\tfriend void\tPlot(Geometry::CPoint* pcPoint);\n\t};\n\n'
+		'\textern "C"\n\t{\n\t\tvoid\tErase(void);\n\t}\n')
+	with open(szHeader, 'w', newline='') as cFile:
+		cFile.write(szText)
+	with open(os.path.join(szFolder, 'Top.cpp'), 'w', newline='') as cFile:
+		cFile.write('namespace Shapes {\nint\tgiTop = 1;\n}\n\n\nnamespace Geometry\n{\nint\tgiMove = 2;\n}\n')
+	szProject = os.path.join(szFolder, 'Namespaces.vcxproj')
+	with open(szProject, 'rb') as cFile:
+		abText = cFile.read()
+	abText = abText.replace(b'<ClCompile Include="Use.cpp" />', b'<ClCompile Include="Top.cpp" />\r\n    <ClCompile Include="Use.cpp" />')
+	with open(szProject, 'wb') as cFile:
+		cFile.write(abText)
+	return asCopy
+
+
 def MakeNamespacesCopy():
 	#A copy of Input/Namespaces (Geometry's CPoint, TLength, Area, giCount and Detail::Twice; Drawing::Plot; Main.cpp
 	#names them through a using-directive, a using-declaration and qualified names), to move things between namespaces.
@@ -2404,6 +2430,27 @@ CHECKS = [
 		 r'^14\|\tShapes::CPoint\t\t\t\tcPoint;$', r'^15\|\tShapes::CPoint\tcOther;$',
 		 r'^5\|_Shapes__CPoint__Sum:$', r'^7\|_Geometry__Area__FPC14Shapes__CPoint:$', r'^8\|\t\tjsr _Shapes__CPoint__Sum$', r'^13\|_Drawing__Plot__FPC14Shapes__CPoint:$'],
 		[r'^\d+\|.*Geometry::CPoint']),
+	('move-namespace-takers-whole-name', dict(MakeNamespacesMoreCopy(), **{
+		#Move to Namespace of CPoint: Count takes a CPointList, whose name only starts with CPoint's, so it isn't a
+		#function that takes it (CleanupPlan3 R10: it was, and went with it).
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:10:9,edit:movablenamespace'}),
+		[r'Area'],
+		[r'Count']),
+	('move-namespace-extern-c', dict(MakeNamespacesMoreCopy(), **{
+		#Move to Namespace of Erase, in an extern "C" block: refused, as the whole block would be moved (CleanupPlan3
+		#R10).
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:48:9,edit:movetonamespace:Shapes,printdisklines:Shapes.h'}),
+		[r'a declaration of it is in an extern "C" block', r'^46\|\textern "C"$', r'^48\|\t\tvoid\tErase\(void\);$'],
+		[r'^Status: Moved', r'namespace Shapes']),
+	('move-namespace-first-line-block', dict(MakeNamespacesMoreCopy(), **{
+		#Move to Namespace of giMove to Shapes in a file whose first line opens Shapes's block (namespace Shapes {): the
+		#block before is read without going before the file's start (CleanupPlan3 R10).
+		'WAIT_INDEX': '1', 'OPEN': 'Top.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:8:6,edit:movetonamespace:Shapes,printdisklines:Top.cpp'}),
+		[r'^Move to Namespace status: Moved', r'^1\|namespace Shapes \{$', r'giMove = 2;'],
+		[]),
 	('move-namespace-class-with', dict(MakeNamespacesCopy(), **{
 		#Move to Namespace of a class offers its old namespace's functions that take it, ticked, to go with it
 		#(question 63): Area goes to Shapes with CPoint, into the same block, its definition Shapes::Area and its call

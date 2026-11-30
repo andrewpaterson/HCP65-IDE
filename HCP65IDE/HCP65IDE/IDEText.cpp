@@ -575,3 +575,32 @@ size SkipIDEByteOrderMark(const char* szText)
 {
 	return (((uint8)szText[0] == 0xef) && ((uint8)szText[1] == 0xbb) && ((uint8)szText[2] == 0xbf)) ? 3 : 0;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szText names szName ("Geometry::CPoint") as the whole of a
+// name: not a part of a longer one (Geometry::CPointList), and not a
+// scope of one (Geometry::CPoint::SPart) or inside one (N::Geometry::
+// CPoint) (CleanupPlan3 R10).
+//
+//////////////////////////////////////////////////////////////////////////
+bool ContainsIDEScopedName(const char* szText, const char* szName)
+{
+	const char*	szAt;
+	size		uiLength;
+	bool		bStart;
+	bool		bEnd;
+
+	uiLength = strlen(szName);
+	for (szAt = strstr(szText, szName); szAt; szAt = strstr(szAt + 1, szName))
+	{
+		bStart = (szAt == szText) || (!IsIDENameChar(szAt[-1]) && (szAt[-1] != ':'));
+		bEnd = !IsIDENameChar(szAt[uiLength]) && (szAt[uiLength] != ':');
+		if (bStart && bEnd)
+		{
+			return true;
+		}
+	}
+	return false;
+}

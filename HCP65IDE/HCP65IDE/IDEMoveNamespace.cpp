@@ -667,6 +667,26 @@ void CIDEMoveNamespace::AppendBlockLines(const char* szNamespace, size uiFrom, c
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether friend is written in a member's declaration before its name.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsFriendDeclaration(CIDERefactorUnit* pcUnit, int32 iFirst, int32 iName)
+{
+	int32	i;
+
+	for (i = iFirst; i < iName; i++)
+	{
+		if (pcUnit->IsToken(i, "friend"))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A declaration of what moves, at a place the index has for it: its
 // text's range (with the comment over it) and the namespace blocks it is
 // in, or, written outside them, its qualifier.  False, with why, if it
@@ -698,7 +718,19 @@ bool CIDEMoveNamespace::FindSite(const char* szFileName, int32 iLine, int32 iCol
 	pcDeclaration = pcNode;
 	while (pcDeclaration->mpcParent && (pcDeclaration->mpcParent->GetKind() != CPPS_Namespace) && (pcDeclaration->mpcParent->GetKind() != CPPS_TranslationUnit))
 	{
+		if ((pcDeclaration->mpcParent->GetKind() == CPPS_ClassSpecifier) && IsFriendDeclaration(pcUnit, pcDeclaration->miFirstToken, iName))
+		{
+			//A friend declaration: the class it is in isn't moved with it (CleanupPlan3 R10).
+			pszWhyNot->Set("a declaration of it is a friend's, in a class");
+			return false;
+		}
 		pcDeclaration = pcDeclaration->mpcParent;
+		if ((pcDeclaration->GetKind() == CPPS_LinkageSpecification) && pcUnit->IsToken(pcDeclaration->miFirstToken + 2, "{"))
+		{
+			//extern "C" { ... }: the whole block isn't moved with it.
+			pszWhyNot->Set("a declaration of it is in an extern \"C\" block");
+			return false;
+		}
 	}
 	if (!pcUnit->GetRange(pcDeclaration, &sRange))
 	{
@@ -1086,6 +1118,7 @@ void CIDEMoveNamespace::MoveSite(SIDENamespaceSite* psSite, const char* szOld, c
 	CChars				szLine;
 	const char*			szFile;
 	size				uiShared;
+	size				uiLast;
 	size				uiLevels;
 	size				uiStart;
 	size				uiEnd;
@@ -1107,23 +1140,35 @@ void CIDEMoveNamespace::MoveSite(SIDENamespaceSite* psSite, const char* szOld, c
 		return;
 	}
 
-	//Its text, with the edits inside it.
+	//Its text, with the edits inside it, the last first so the others' offsets hold: the edits aren't in the order of
+	//where they are (CleanupPlan3 R10).
 	szMoved.Init();
 	szMoved.AppendSubString(szFile, psSite->uiStart, psSite->uiEnd);
-	for (i = pasDest->NumElements(); i > 0; i--)
+	for (;;)
 	{
-		psEdit = pasDest->Get(i - 1);
-		if ((StringInsensitiveCompare(psEdit->szFileName.Text(), psSite->szFileName.Text()) == 0) && (psEdit->uiStart >= psSite->uiStart) && (psEdit->uiEnd <= psSite->uiEnd))
+		uiLast = MAX_SIZE;
+		for (i = 0; i < pasDest->NumElements(); i++)
 		{
-			szText.Init();
-			szText.AppendSubString(szMoved.Text(), 0, psEdit->uiStart - psSite->uiStart);
-			szText.Append(psEdit->szText);
-			szText.Append(&szMoved.Text()[psEdit->uiEnd - psSite->uiStart]);
-			szMoved.Set(szText);
-			szText.Kill();
-			psEdit->Kill();
-			pasDest->RemoveAt(i - 1);
+			psEdit = pasDest->Get(i);
+			if ((StringInsensitiveCompare(psEdit->szFileName.Text(), psSite->szFileName.Text()) == 0) && (psEdit->uiStart >= psSite->uiStart) && (psEdit->uiEnd <= psSite->uiEnd) &&
+				((uiLast == MAX_SIZE) || (psEdit->uiStart >= pasDest->Get(uiLast)->uiStart)))
+			{
+				uiLast = i;
+			}
 		}
+		if (uiLast == MAX_SIZE)
+		{
+			break;
+		}
+		psEdit = pasDest->Get(uiLast);
+		szText.Init();
+		szText.AppendSubString(szMoved.Text(), 0, psEdit->uiStart - psSite->uiStart);
+		szText.Append(psEdit->szText);
+		szText.Append(&szMoved.Text()[psEdit->uiEnd - psSite->uiStart]);
+		szMoved.Set(szText);
+		szText.Kill();
+		psEdit->Kill();
+		pasDest->RemoveAt(uiLast);
 	}
 
 	//The namespaces the old blocks and the new namespace share.
@@ -1489,7 +1534,7 @@ void CIDEMoveNamespace::FindTakers(SIDENamespaceMove* psMove, CIDEFileEdits* pcF
 		szParameters = strchr(aszKeys.GetText(i), '(');
 		szScope.Init();
 		GetIDESymbolScope(aszKeys.GetText(i), &szScope);
-		if (szParameters && szScope.Equals(psMove->szNamespace) && strstr(szParameters, psMove->szKey.Text()))
+		if (szParameters && szScope.Equals(psMove->szNamespace) && ContainsIDEScopedName(szParameters, psMove->szKey.Text()))
 		{
 			paszDest->AddIfUnique(aszKeys.GetText(i));
 		}
@@ -1981,8 +2026,9 @@ size CIDEMoveNamespace::FindNeighbourBlock(const char* szText, size uiStart, siz
 					break;
 				}
 			}
-			if ((iDepth == 0) && (uiAt > 0))
+			if ((iDepth == 0) && (uiAt > 0) && (FindIDELineStart(szText, uiAt) > 0))
 			{
+				//The namespace's line, before its { line: none if the { is on the file's first line (CleanupPlan3 R10).
 				uiAt = FindIDELineStart(szText, FindIDELineStart(szText, uiAt) - 1);
 				uiAt += FindIndent(szText, uiAt);
 				if ((strncmp(&szText[uiAt], szOpen.Text(), szOpen.Length()) == 0) && !IsIDENameChar(szText[uiAt + szOpen.Length()]))

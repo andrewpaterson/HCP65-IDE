@@ -12,7 +12,7 @@ function, a variable, a class, function, alias or variable template, or a namesp
 |---|---|
 | Namespace (empty for the global one) | The namespace to go to, `A::B`, starting as the one it is in, selected.  It completes over the solution's namespaces as you type.  Empty, or `::`, is the global namespace. |
 | Add using-declarations in source files instead of qualifying | Where a source file's uses would have to be qualified, it gets one `using New::X;` instead, and its uses are left as they are. |
-| Functions that take it | For a class: its old namespace's functions and operators that take it, ticked, to move with it (below). |
+| Functions that take it | For a class: its old namespace's functions and operators that take it (a parameter of the class itself, not of one whose name starts with its), ticked, to move with it (below). |
 
 ### Its declarations
 
@@ -112,7 +112,8 @@ so nothing changes.
 
 ### Refused
 
-What is declared in an unnamed or inline namespace, a class's member, and a function's own declarations.
+What is declared in an unnamed or inline namespace, a class's member, and a function's own declarations; and what a
+declaration of is a friend's, in a class, or in an `extern "C"` block, which would be moved with it.
 
 ## Move to File in a namespace
 
