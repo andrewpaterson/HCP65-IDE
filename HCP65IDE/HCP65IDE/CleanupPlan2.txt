@@ -23,8 +23,8 @@ on it (LogiCim, the emulators): what is added there is something a program asks 
 has its test in CommonLibraries/Tests/TestWindowLib.
 
 
-P. Commands that post themselves (R5).  Planned.
-------------------------------------------------
+P. Commands that post themselves (R5).  Built (questions 1, 1b, 1c, 1d).
+------------------------------------------------------------------------
 
 What is there.  A command whose function shows a dialog can't be run from a menu's click while the menu's popup is
 open, so its function posts the real one to the window, to run at the next tick.  35 functions in the IDE are that
@@ -207,8 +207,8 @@ W2. IDE: the script is the content's look's watcher (CIDEScript is a CKeymapPage
     and editing.md say so.
 
 
-D. A form of rows as a component (R6, and what was behind it).  Planned in outline; its design questions are open.
-----------------------------------------------------------------------------------------------------------------
+D. A form of rows as a component (R6, and what was behind it).  Built (questions 3 to 3l).
+------------------------------------------------------------------------------------------
 
 How it came to this.  D began as two copied helpers, AddFormRow and CreateLabel, and where to put them.  The user
 asked (2026-11-29) "Is there a Form view panel that contains (conceptually) rows?".  There isn't, and that is why
