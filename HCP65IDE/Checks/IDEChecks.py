@@ -546,6 +546,39 @@ def MakeNamespacesMoreCopy():
 	return asCopy
 
 
+def MakeNamespacesFilesCopy():
+	#A copy of Input/Namespaces where Drawing.h #includes Constants.h only #ifdef SHAPES_EXTRA and its Geometry block
+	#has CBrush (Drawing.h:12), with Width defined in Drawing.cpp's Geometry block; Shapes.h declares CBrush ahead
+	#(class CBrush;); and the project has Util/Tools.h, empty, and Util/Tools.cpp, which ends with an #ifdef _WIN32
+	#block (CleanupPlan3 R11).
+	asCopy = MakeNamespacesCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	def Edit(szName, szOld, szNew):
+		szPath = os.path.join(szFolder, szName)
+		with open(szPath, newline='') as cFile:
+			szText = cFile.read()
+		assert szOld in szText
+		with open(szPath, 'w', newline='') as cFile:
+			cFile.write(szText.replace(szOld, szNew, 1))
+	Edit('Drawing.h', '#define __DRAWING_H__\n', '#define __DRAWING_H__\n#ifdef SHAPES_EXTRA\n#include "Constants.h"\n#endif\n')
+	Edit('Drawing.h', '\tint\tHalf(int i);\n', '\tint\tHalf(int i);\n\n\tclass CBrush\n\t{\n\tpublic:\n\t\tint\tmiWidth;\n\n\t\tint\tWidth(void);\n\t};\n')
+	Edit('Drawing.cpp', '\t\treturn i / 2;\n\t}\n', '\t\treturn i / 2;\n\t}\n\n\n\t//////////////////////////////////////////////////////////////////////////\n\t//\n\t//\n'
+		'\t//////////////////////////////////////////////////////////////////////////\n\tint CBrush::Width(void)\n\t{\n\t\treturn miWidth;\n\t}\n')
+	Edit('Shapes.h', '\tTLength\tArea(CPoint* pcPoint);\n', '\tTLength\tArea(CPoint* pcPoint);\n\tclass CBrush;\n')
+	os.makedirs(os.path.join(szFolder, 'Util'))
+	open(os.path.join(szFolder, 'Util', 'Tools.h'), 'w').close()
+	with open(os.path.join(szFolder, 'Util', 'Tools.cpp'), 'w', newline='') as cFile:
+		cFile.write('#ifdef _WIN32\nint\tgiWindows = 1;\n#endif\n')
+	szProject = os.path.join(szFolder, 'Namespaces.vcxproj')
+	with open(szProject, 'rb') as cFile:
+		abText = cFile.read()
+	abText = abText.replace(b'<ClCompile Include="Use.cpp" />', b'<ClCompile Include="Use.cpp" />\r\n    <ClCompile Include="Util\\Tools.cpp" />')
+	abText = abText.replace(b'<ClInclude Include="Shapes.h" />', b'<ClInclude Include="Shapes.h" />\r\n    <ClInclude Include="Util\\Tools.h" />')
+	with open(szProject, 'wb') as cFile:
+		cFile.write(abText)
+	return asCopy
+
+
 def MakeNamespacesCopy():
 	#A copy of Input/Namespaces (Geometry's CPoint, TLength, Area, giCount and Detail::Twice; Drawing::Plot; Main.cpp
 	#names them through a using-directive, a using-declaration and qualified names), to move things between namespaces.
@@ -2530,6 +2563,33 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,command:Refactor.MoveToNamespace,answered:1,printstatus'}),
 		[r'^Field \[Det\] completes: Geometry::Detail$', r'^Field \[Det\] completes: \*Geometry::Detail$', r'^Field \[Geometry::Detail\]$',
 		 r'^Status: Moved Geometry::Area to Geometry::Detail: 1 use; 1 label in assembly changed\.$'],
+		[]),
+	('move-class-namespace', dict(MakeNamespacesFilesCopy(), **{
+		#Move Class of Geometry::CBrush: in the new files it is in Geometry's blocks, as it and its definition were
+		#(CleanupPlan3 R11: it was written with no namespace, a global CBrush); the #include Drawing.h makes only #ifdef
+		#SHAPES_EXTRA isn't the new header's.
+		'WAIT_INDEX': '1', 'OPEN': 'Drawing.h', 'CARET': '12:9',
+		'DEBUG': 'edit:renamesearch:---s,edit:moveclass:Brush,printdisklines:Brush.h,printdisklines:Brush.cpp'}),
+		[r'^Status: Moved Geometry::CBrush to Brush\.h and Brush\.cpp', r'^Disk lines Brush\.h:$', r'^\d+\|namespace Geometry$', r'^\d+\|\{$', r'^\d+\|\tclass CBrush$',
+		 r'^Disk lines Brush\.cpp:$', r'^\d+\|namespace Geometry$', r'^\d+\|\tint CBrush::Width\(void\)$'],
+		[r'Constants\.h']),
+	('move-class-declared-ahead', dict(MakeNamespacesFilesCopy(), **{
+		#Move Class of Geometry::CBrush: Shapes.h only declares it ahead, and isn't given the new header's #include
+		#(CleanupPlan3 R11: it was, which can make a cycle).
+		'WAIT_INDEX': '1', 'OPEN': 'Drawing.h', 'CARET': '12:9',
+		'DEBUG': 'edit:renamesearch:---s,edit:moveclass:Brush,printdisklines:Shapes.h'}),
+		[r'^Status: Moved Geometry::CBrush', r'^\d+\|\tclass CBrush;$'],
+		[r'#include "Brush\.h"']),
+	('move-function-other-folder', dict(MakeNamespacesFilesCopy(), **{
+		#Move to File of Area to Util/Tools.h, which is empty: its #include of Shapes.h before the prototype, and by
+		#the path from Util; Tools.cpp's ends with an #ifdef block, and the definition goes after it; Main.cpp's
+		##include of it is by its path, not Shapes.h's #include's (CleanupPlan3 R11: the #include went after the
+		#prototype, the definition inside #ifdef _WIN32, and Main.cpp got #include "Tools.h").
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '21:10',
+		'DEBUG': 'edit:renamesearch:---s,edit:movablefunction,edit:movefunction:Tools.h,printdisklines:Util/Tools.h,printdisklines:Util/Tools.cpp,printdisklines:Main.cpp'}),
+		[r'^Move to File: moved$', r'^Disk lines Util/Tools\.h:$', r'^1\|#include "\.\./Shapes\.h"$', r'^\d+\|\tTLength\tArea\(CPoint\* pcPoint\);$',
+		 r'^Disk lines Util/Tools\.cpp:$', r'^\d+\|#include "Tools\.h"$', r'^\d+\|#endif$', r'^\d+\|Geometry::TLength Geometry::Area\(CPoint\* pcPoint\)$',
+		 r'^Disk lines Main\.cpp:$', r'^\d+\|#include "Util/Tools\.h"$'],
 		[]),
 	('move-function-namespace', dict(MakeNamespacesCopy(), **{
 		#Move to File of a function in a namespace (Refactorings.txt 21 g): Area's prototype goes into Drawing.h's

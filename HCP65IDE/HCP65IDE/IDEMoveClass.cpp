@@ -601,6 +601,12 @@ void CIDEMoveClass::FindUsers(SIDEClassMove* psMove)
 			{
 				continue;
 			}
+			if (aszKeys.Get(i)->Equals(psMove->szKey.Text()) && (asLocations.Get(j)->uiRole == CPPIR_Declaration))
+			{
+				//class CFoo;: a file that declares it ahead doesn't need its header, and an #include of it there
+				//could make a cycle (CleanupPlan3 R11).
+				continue;
+			}
 			if (StringInsensitiveCompare(asLocations.Get(j)->szFileName.Text(), psMove->szHeader.Text()) == 0)
 			{
 				psMove->bHeaderUses = true;
@@ -764,6 +770,78 @@ void CIDEMoveClass::AppendBlock(const char* szText, int32 iLine, int32 iColumn, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The text in szNamespace's blocks ("A::B": namespace A { namespace B {
+// ... } }), as a new file has them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::WrapInNamespace(const char* szNamespace, CChars* pszBody)
+{
+	CChars	szWrapped;
+
+	szWrapped.Init();
+	mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace, 0, "\t", 0, true, &szWrapped);
+	szWrapped.Append(*pszBody);
+	mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace, 0, "\t", 0, false, &szWrapped);
+	pszBody->Set(szWrapped);
+	szWrapped.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a range of a file is in a namespace's block (not at the file's
+// level, written with the namespace's name).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveClass::IsInNamespaceBlock(SIDEFileRange* psRange)
+{
+	CIDERefactorUnit*	pcUnit;
+	CCPPSyntax*			pcNode;
+
+	pcUnit = mcUnits.Get(psRange->szFileName.Text());
+	pcNode = pcUnit ? pcUnit->FindNodeAt(psRange->iLine, psRange->iColumn) : NULL;
+	return pcNode && (pcUnit->FindAncestor(pcNode, CPPS_Namespace) != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file's first code is an include guard: #ifndef, then a
+// #define.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool HasIDEIncludeGuard(const char* szText)
+{
+	size	uiAt;
+
+	uiAt = SkipIDEByteOrderMark(szText);
+	for (;;)
+	{
+		uiAt = SkipIDEWhiteSpace(szText, uiAt);
+		if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '/'))
+		{
+			uiAt = FindIDENextLine(szText, uiAt);
+		}
+		else if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '*'))
+		{
+			uiAt = strstr(&szText[uiAt + 2], "*/") ? (size)(strstr(&szText[uiAt + 2], "*/") - szText) + 2 : strlen(szText);
+		}
+		else
+		{
+			break;
+		}
+	}
+	if (strncmp(&szText[uiAt], "#ifndef", 7) != 0)
+	{
+		return false;
+	}
+	uiAt = SkipIDEWhiteSpace(szText, FindIDENextLine(szText, uiAt));
+	return strncmp(&szText[uiAt], "#define", 7) == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file's #include lines, as it writes them.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -773,11 +851,37 @@ void CIDEMoveClass::AppendIncludes(const char* szText, CChars* pszDest)
 	size	uiNext;
 	size	uiName;
 	size	uiNameEnd;
+	size	uiAt;
+	int		iDepth;
+	int		iGuard;
+	bool	bCode;
 
-	for (uiLine = 0; szText[uiLine] != '\0'; uiLine = uiNext)
+	//Those the file always makes, before its code: not one in an #if (but its include guard's), nor one after the
+	//code (a .inl at its end) (CleanupPlan3 R11).
+	iGuard = HasIDEIncludeGuard(szText) ? 1 : 0;
+	iDepth = 0;
+	bCode = false;
+	for (uiLine = 0; (szText[uiLine] != '\0') && !bCode; uiLine = uiNext)
 	{
 		uiNext = FindIDENextLine(szText, uiLine);
-		if (IsIDEIncludeLine(szText, uiLine, &uiName, &uiNameEnd))
+		uiAt = SkipIDEBlanks(szText, (uiLine == 0) ? SkipIDEByteOrderMark(szText) : uiLine);
+		if (szText[uiAt] == '#')
+		{
+			uiAt = SkipIDEBlanks(szText, uiAt + 1);
+			if (strncmp(&szText[uiAt], "if", 2) == 0)
+			{
+				iDepth++;
+			}
+			else if (strncmp(&szText[uiAt], "endif", 5) == 0)
+			{
+				iDepth--;
+			}
+		}
+		else if ((szText[uiAt] != '\n') && (szText[uiAt] != '\r') && (szText[uiAt] != '\0') && (szText[uiAt] != '/'))
+		{
+			bCode = true;
+		}
+		if ((iDepth == iGuard) && IsIDEIncludeLine(szText, uiLine, &uiName, &uiNameEnd))
 		{
 			pszDest->AppendSubString(szText, uiLine, uiNext);
 			if (!pszDest->EndsWith("\n"))
@@ -961,6 +1065,7 @@ void CIDEMoveClass::EndCreating(bool bWritten)
 {
 	CGitRepository*	pcRepository;
 	size			i;
+	bool			bCreated;
 
 	for (i = 0; bWritten && (i < maszCreated.NumElements()); i++)
 	{
@@ -970,8 +1075,15 @@ void CIDEMoveClass::EndCreating(bool bWritten)
 			pcRepository->Add(maszCreated.GetText(i));
 		}
 	}
+	bCreated = maszCreated.NumElements() > 0;
 	maszCreated.ReInit();
 	mpcContent->GetEdit()->EndUndoGroup();
+	if (!bWritten && bCreated)
+	{
+		//Not written: the files made are taken away again, out of the projects too, not left empty in them
+		//(CleanupPlan3 R11).
+		mpcContent->GetEdit()->UndoLastLogGroup();
+	}
 }
 
 
@@ -1270,6 +1382,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	SIDEFileRange*		psRange;
 	SIDEFileRange*		psOther;
 	CChars				szOldName;
+	CChars				szNamespace;
 	CChars				szNewHeader;
 	CChars				szNewSource;
 	CChars				szHeaderText;
@@ -1294,6 +1407,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	size				j;
 	uint8				uiKind;
 	bool				bTemplates;
+	bool				bSourceInNamespace;
 	bool				bOverlap;
 	bool				bMerged;
 	bool				bResult;
@@ -1357,6 +1471,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 
 		szSourceIncludes.Init();
 		szSourceBody.Init();
+		bSourceInNamespace = false;
 		if (szOldSource)
 		{
 			AppendIncludes(szOldSource, &szSourceIncludes);
@@ -1387,6 +1502,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 				sRange.iEndLine = psRange->iEndLine;
 				sRange.iEndColumn = psRange->iEndColumn;
 				AppendMovedBlock(szOldSource, psRange->szFileName.Text(), &sRange, psTarget, szOldName.Text(), szCopyName, &szSourceBody);
+				bSourceInNamespace |= IsInNamespaceBlock(psRange);
 				uiStart = FindIDETextOffset(szOldSource, psRange->iLine, psRange->iColumn);
 				uiEnd = FindIDETextOffset(szOldSource, psRange->iEndLine, psRange->iEndColumn);
 				ExtendIDEDeletion(szOldSource, &uiStart, &uiEnd, true);
@@ -1396,6 +1512,20 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 			}
 			uiOutside++;
 		}
+		//In the class's namespace's blocks, as in the old files: the class, and the definitions that were in a block
+		//(not those written with the namespace's name) (CleanupPlan3 R11).
+		szNamespace.Init();
+		GetIDESymbolScope(psMove->szKey.Text(), &szNamespace);
+		if (!szNamespace.Empty())
+		{
+			WrapInNamespace(szNamespace.Text(), &szHeaderBody);
+			if (bSourceInNamespace)
+			{
+				WrapInNamespace(szNamespace.Text(), &szSourceBody);
+			}
+		}
+		szNamespace.Kill();
+
 		szHeaderText.Init();
 		szSourceText.Init();
 		szClassName = szCopyName ? szCopyName : szOldName.Text();
@@ -1571,6 +1701,15 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 		{
 			mpcContent->ShowStatus(szMessage.Text());
 		}
+		szMessage.Kill();
+	}
+	else
+	{
+		//The new files couldn't be made (one of their names is a file already) or opened: said, not silent
+		//(CleanupPlan3 R11).
+		szMessage.Init(szCopyName ? "Can't copy " : "Can't move ");
+		szMessage.Append(psMove->szName)->Append(": its new files couldn't be made or opened.");
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	KillIDEFileRanges(&asTaken);
@@ -2040,6 +2179,7 @@ bool CIDEMoveClass::FindFunctionProblem(SIDEFunctionMove* psMove, const char* sz
 void CIDEMoveClass::AddInsert(const char* szFileName, size uiAt, const char* szText, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts)
 {
 	size	i;
+	size	uiInclude;
 
 	for (i = 0; i < pasInserts->NumElements(); i++)
 	{
@@ -2047,7 +2187,19 @@ void CIDEMoveClass::AddInsert(const char* szFileName, size uiAt, const char* szT
 		{
 			if (!paszTexts->Get(i)->Contains(szText))
 			{
-				paszTexts->Get(i)->Append(szText);
+				if (strncmp(szText, "#include", 8) == 0)
+				{
+					//An #include goes with the #includes at the start, before the code given there (an empty file's
+					//only place) (CleanupPlan3 R11).
+					for (uiInclude = 0; strncmp(&paszTexts->Get(i)->Text()[uiInclude], "#include", 8) == 0; uiInclude = FindIDENextLine(paszTexts->Get(i)->Text(), uiInclude))
+					{
+					}
+					paszTexts->Get(i)->Insert(uiInclude, szText);
+				}
+				else
+				{
+					paszTexts->Get(i)->Append(szText);
+				}
 			}
 			return;
 		}
@@ -2060,6 +2212,20 @@ void CIDEMoveClass::AddInsert(const char* szFileName, size uiAt, const char* szT
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether two files are in one folder ("" is in none).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsInSameFolder(const char* szPath, const char* szOther)
+{
+	size	uiFolder;
+
+	uiFolder = GetIDEFileNamePart(szPath) - szPath;
+	return (szPath[0] != '\0') && (uiFolder == (size)(GetIDEFileNamePart(szOther) - szOther)) && (MemICmp(szPath, szOther, uiFolder) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file given an #include of a header, if it has none: beside its
 // #include of szBeside (written as that one is), or after its last.
 //
@@ -2067,6 +2233,8 @@ void CIDEMoveClass::AddInsert(const char* szFileName, size uiAt, const char* szT
 void CIDEMoveClass::AddInclude(const char* szFileName, const char* szBeside, const char* szIncluded, CIDEFileEdits* pcEdits, CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts)
 {
 	CChars		szLine;
+	CChars		szFolder;
+	CChars		szRelative;
 	const char*	szText;
 	size		uiAt;
 
@@ -2076,7 +2244,27 @@ void CIDEMoveClass::AddInclude(const char* szFileName, const char* szBeside, con
 		return;
 	}
 	szLine.Init();
-	FindIncludePlace(szText, szBeside, GetIDEFileNamePart(szIncluded), &uiAt, &szLine);
+	if (IsInSameFolder(szBeside, szIncluded))
+	{
+		FindIncludePlace(szText, szBeside, GetIDEFileNamePart(szIncluded), &uiAt, &szLine);
+	}
+	else
+	{
+		//In another folder than szBeside: the path from the file's folder, not szBeside's #include's (CleanupPlan3 R11).
+		FindIncludePlace(szText, "", GetIDEFileNamePart(szIncluded), &uiAt, &szLine);
+		if (!szLine.Empty())
+		{
+			szFolder.Init(szFileName);
+			szFolder.SetLength((GetIDEFileNamePart(szFileName) > szFileName) ? GetIDEFileNamePart(szFileName) - szFileName - 1 : 0);
+			szRelative.Init();
+			MakeRelativePath(szFolder.Text(), szIncluded, &szRelative);
+			szRelative.Replace('\\', '/');
+			szLine.Set("#include \"");
+			szLine.Append(szRelative)->Append("\"\n");
+			szRelative.Kill();
+			szFolder.Kill();
+		}
+	}
 	if (!szLine.Empty())
 	{
 		AddInsert(szFileName, uiAt, szLine.Text(), pasInserts, paszTexts);
@@ -2207,8 +2395,10 @@ size CIDEMoveClass::FindEndPlace(const char* szText)
 	bool	bBlank;
 
 	uiAt = strlen(szText);
-	for (uiLine = uiAt; uiLine > 0; uiLine--)
+	for (uiLine = uiAt; (uiLine > 0) && HasIDEIncludeGuard(szText); uiLine--)
 	{
+		//Before the include guard's #endif: a file without one may end with another's (#ifdef _WIN32 ... #endif),
+		//which its code isn't in (CleanupPlan3 R11).
 		if (((uiLine == 1) || (szText[uiLine - 2] == '\n')) && (strncmp(&szText[uiLine - 1], "#endif", 6) == 0))
 		{
 			uiAt = uiLine - 1;

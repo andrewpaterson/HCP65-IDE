@@ -315,6 +315,18 @@ void CIDEEdit::AppendUndoWhere(bool bRedo, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The newest group undone, unseen: a refactoring that failed after it
+// made files takes them away again (CleanupPlan3 R11).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEEdit::UndoLastLogGroup(void)
+{
+	return UndoLogGroup(mcUndoLog.FindUndoGroup(), false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Undoes the steps of uiGroup not undone yet, newest first, each in its
 // own file.  A file edited since (its text isn't as the step left it)
 // isn't changed: its later edits would go too.  A file Rename File

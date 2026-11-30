@@ -16,14 +16,18 @@ source file, a source file of its own, in the directories of the files it leaves
 stem (`Header (.h):` or `Files (.h and .cpp):`), suggested from the class's name without its `C`.
 
 - The new header is written from the [C++ Header template](../templates.md#the-templates): the licence, an include
-  guard, the old header's `#include`s, the class with the comment over it, and what the old header defines outside the
-  class (a class template's members, inline ones).
+  guard, the old header's `#include`s (those it always makes: not one in an `#if`, nor one after its code, a `.inl`
+  at its end), the class with the comment over it, and what the old header defines outside the class (a class
+  template's members, inline ones).
 - The new source file is written from the C++ Source template: the new header's `#include`, the old source's
   `#include`s, and the members' definitions with the comments over them.
+- A class in a namespace is in that namespace's blocks in the new files, as it was in the old (and its definitions,
+  where they were in a block; one written with the namespace's name goes as it is).
 - They go out of the old files.
 - The new header is `#include`d where the class is needed: by the old header if what stays there names the class;
   otherwise by each file that names the class or one of its members, beside its `#include` of the old header
-  (written as that one is, with its directories) or after its last `#include`.
+  (written as that one is, with its directories) or after its last `#include`.  A file that only declares the class
+  ahead (`class CPoint;`) doesn't need it, and isn't given it: it could make a cycle.
 - If the class names something that stays in the old header (its base class), the new header `#include`s the old one.
   If each needs the other, the class can't be moved until one of them is declared ahead by hand.
 - The new files are added to every project the old ones are in, beside them, and to any `CMakeLists.txt` that lists
@@ -43,12 +47,13 @@ folder beside it; Down and Enter take one.  The **...** button beside it opens a
 files.  A header whose name another of the solution's files has is written with its path.
 
 - Its declarations (prototypes, an `extern`) go to that header, after the last function it declares, or before its
-  `#endif`.
-- Its definition goes to the end of that header's source file; or, if a header defined it (`inline`, a function
-  template), to that header.
+  include guard's `#endif`.
+- Its definition goes to the end of that header's source file (after any `#if` block it ends with); or, if a header
+  defined it (`inline`, a function template), to that header.
 - The files that name it `#include` the header it has gone to, beside their `#include` of the one it left, and the
   files it goes to `#include` the headers that declare what its text names, where they don't already (each named for
-  the thing it declares: include what you use).
+  the thing it declares: include what you use).  An `#include` of a header in another folder than the one beside it
+  is its path from the file (`#include "Util/Tools.h"`); in an empty file the `#include`s come before the code.
 
 **In a namespace**: what is declared in a namespace's block goes into the target's block of the same namespace (or of
 the outermost part of it the target has, the rest opened inside it), or a block of its own at the end.  A definition

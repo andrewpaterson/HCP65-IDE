@@ -87,6 +87,7 @@ public:
 	void				PressUndo(bool bRedo) override;
 	bool				CanPressUndo(bool bRedo) override;
 	void				BeginUndoGroup(void);
+	bool				UndoLastLogGroup(void);
 	void				EndUndoGroup(void);
 
 protected:

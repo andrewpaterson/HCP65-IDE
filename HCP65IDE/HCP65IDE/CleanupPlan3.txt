@@ -363,6 +363,17 @@ R11. Move Class, Copy Class and Move to File.  [c unless said]
        templates are applied and the editors opened; a later failure leaves empty files in the projects with no message,
        and skips the model's reset (P6).
     5. With a byte order mark, the same >= 0xef test as R8's 5 (IDEMoveClass.cpp:719).
+    Built 2026-11-30.  1: the new files are written in the class's namespace's blocks (WrapInNamespace, the
+    namespace's AppendBlockLines); the source's only where its definitions were in a block.  2: an #include of a
+    header in another folder than the old include's is its path from the file (MakeRelativePath); an #include given
+    at one place with code goes before it (AddInsert); FindEndPlace uses the last #endif only with an include guard
+    (HasIDEIncludeGuard).  3: AppendIncludes takes only the #includes before the code and outside an #if (the guard's
+    apart); a file that only declares the class ahead isn't a user.  4: on failure the new files are taken away by
+    undoing the creating group (CIDEEdit::UndoLastLogGroup), and a failure with no reason says "its new files
+    couldn't be made or opened"; the model's reset is P6's.  5 was built with R8.  Checks move-class-namespace (on
+    CBrush: CPoint can't move, what stays in Shapes.h naming it), move-class-declared-ahead and
+    move-function-other-folder, each failing on the old code; 4 has no check (no fixture fails after making the
+    files).  move.md says so.
 
 R12. Pull Members Up, Push Members Down and the definitions.  [c unless said]
     1. Push Down: the targets' own overriders keep "override" when the base's declaration is removed (Move 2145-2149,
