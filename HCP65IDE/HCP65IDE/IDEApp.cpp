@@ -243,53 +243,23 @@ static void GetIDEUserFile(CChars* pszDest, const char* szFile, const char* szVa
 //
 // The window and its content, with paszSolutions open (a workspace, or
 // solutions opened together, the first the startup one), or nothing if it
-// is empty.  The recent solutions are read (HCP65_IDE_RECENT, the file
-// they're in, and HCP65_IDE_RECENT_OPEN, one opened, for checking).  The
-// devices are
-// described by the XML in szInputDirectory; pcNativeInput (the platform's
-// keyboard and mouse) is added to them.  Run fails if anything here did.
-// HCP65_IDE_ADD (a solution added), HCP65_IDE_STARTUP and HCP65_IDE_REMOVE
-// (a solution made the startup one, or removed, by its place),
-// HCP65_IDE_CLOSE_SOLUTION (the solution of the file named closed, as File,
-// Close Solution with it selected),
-// HCP65_IDE_SNAPSHOT, HCP65_IDE_CONFIGURATION, HCP65_IDE_EXPAND,
-// HCP65_IDE_OPEN, HCP65_IDE_DOCK, HCP65_IDE_CLOSE, HCP65_IDE_SCROLL, HCP65_IDE_CHANGE, HCP65_IDE_SAVE, HCP65_IDE_COMPARE,
-// HCP65_IDE_TYPE_AFTER,
-// HCP65_IDE_WAIT_INDEX, HCP65_IDE_EDITS_DELAY (milliseconds the thread
-// working out edits waits before each start, to check what waits for it),
-// HCP65_IDE_CARET=line:column (1 based), HCP65_IDE_TYPE,
-// HCP65_IDE_REFERENCES, HCP65_IDE_DEFINITION, HCP65_IDE_REOPEN,
-// HCP65_IDE_DEBUG (CIDEContent::SetDebugScript's commands),
-// HCP65_IDE_RUN_EDITS (CIDERunConfigurationsDialog::ApplyEdits),
-// HCP65_IDE_EDITOR_EDITS (CIDEEditorPage::ApplyEdits),
-// HCP65_IDE_BUILD_EDITS (CIDEBuildConfigurationsDialog::ApplyEdits),
-// HCP65_IDE_ATTACH (a port to attach the debugger to) and
-// HCP65_IDE_CLAUDE (a request sent to Claude Code), and
-// HCP65_IDE_CLAUDE_EXECUTABLE (a program run in Claude Code's place) are for
-// checking it: a snapshot of the window, every folder expanded, files
-// opened (a comma separated list, each in a tab), the
-// editor scrolled down that many pixels, the indexing finished, the caret
-// put somewhere, HCP65_IDE_TYPE's text typed there, every file saved, compared with
-// its last commit, then Find All
-// References, Go to Definition and another solution or project opened.
+// is empty, and what a scripted run's environment asks for
+// (CIDEScript::RunStartup).  The recent solutions are read (HCP65_IDE_RECENT,
+// the file they're in, for checking).  The devices are described by the
+// XML in szInputDirectory; pcNativeInput (the platform's keyboard and
+// mouse) is added to them.  Run fails if anything here did.  HCP65_IDE_SNAPSHOT
+// (HCP65_IDE_SNAPSHOT_TICKS), HCP65_IDE_VERIFY_REDRAW,
+// HCP65_IDE_VERIFY_LAYOUT and HCP65_IDE_SAVE_LAYOUT are read here, before
+// the content is made.
 // Call it once the app is in the root: the objects made here are only
 // held through it, and an object no root reaches is freed as soon as
 // the last stack pointer to it goes.
-//
 //////////////////////////////////////////////////////////////////////////
 bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativeInput, const char* szInputDirectory, CArrayChars* paszSolutions)
 {
 	Ptr<CIDEWindowTick>		pTick;
-	int32					iNode;
-	int						iLine;
-	int						iColumn;
-	const char*				szTyped;
-	const char*				szCompare;
-	Ptr<CIDEDiffTab>		pDiff;
 	Ptr<CClearCanvasDraw>	pBackground;
-	CArrayChars				aszOpen;
 	CChars					szPath;
-	size					i;
 
 	pTick = OMalloc<CIDEWindowTick>();
 	if (getenv("HCP65_IDE_SNAPSHOT") != NULL)
@@ -341,250 +311,9 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		mpContent->GetSettings()->ReadSettings(szPath.Text());  //How the user left the IDE.
 		szPath.Kill();
 
-		//Sized first: what the checks below scroll to depends on the size.
+		//Sized first: what the checks scroll to depends on the size (CIDEScript::RunStartup).
 		mpWindow->SetWindowSize(1280, 800);
-		if (getenv("HCP65_IDE_RECENT_OPEN") != NULL)
-		{
-			//As File, Recent Solutions: the one of that number (0 the latest), opened at the first tick.
-			mpContent->GetSolutions()->OpenRecentSolution((size)atoi(getenv("HCP65_IDE_RECENT_OPEN")));
-		}
-		//With no solution named, the one open when the IDE was last closed.
-		if (mpContent->GetSolutions()->OpenSolutions(paszSolutions) || ((paszSolutions->NumElements() == 0) && (getenv("HCP65_IDE_RECENT_OPEN") == NULL) && mpContent->GetSolutions()->OpenLastSolution()))
-		{
-			if (getenv("HCP65_IDE_ADD") != NULL)
-			{
-				//As File, Add Solution: another solution opened with those open.
-				mpContent->GetSolutions()->AddSolution(getenv("HCP65_IDE_ADD"));
-			}
-			if (getenv("HCP65_IDE_STARTUP") != NULL)
-			{
-				//As a solution's Set as Startup Solution, by its place in Solution Explorer (0 based).
-				mpContent->GetSolutions()->SetStartupSolution((size)atoi(getenv("HCP65_IDE_STARTUP")));
-			}
-			if (getenv("HCP65_IDE_STARTUP_PROJECT") != NULL)
-			{
-				//As a project's Set as Startup Project: <solution>:<project>, the solution by its place in Solution
-				//Explorer (0 based) and the project by its name.  Each solution's startup project is printed.
-				mpContent->GetScript()->SetStartupProject(getenv("HCP65_IDE_STARTUP_PROJECT"));
-			}
-			if (getenv("HCP65_IDE_REMOVE") != NULL)
-			{
-				//As a solution's Remove Solution.
-				mpContent->GetSolutions()->RemoveSolution((size)atoi(getenv("HCP65_IDE_REMOVE")));
-			}
-			if (getenv("HCP65_IDE_CONFIGURATION") != NULL)
-			{
-				mpContent->GetBuildConfigurations()->SetConfiguration(getenv("HCP65_IDE_CONFIGURATION"));
-			}
-			if (getenv("HCP65_IDE_EDITS_DELAY") != NULL)
-			{
-				mpContent->GetCodeModel()->SetEditsDelay(atoi(getenv("HCP65_IDE_EDITS_DELAY")));
-			}
-			if (getenv("HCP65_IDE_WAIT_INDEX") != NULL)
-			{
-				mpContent->GetCodeModel()->WaitForIndexing();
-			}
-			if (getenv("HCP65_IDE_EXPAND") != NULL)
-			{
-				mpContent->GetExplorer()->GetTree()->ExpandAll();
-			}
-			if (getenv("HCP65_IDE_OPEN") != NULL)
-			{
-				//Each of a comma separated list, in its own tab; the last stays selected.
-				aszOpen.Init();
-				aszOpen.Split(getenv("HCP65_IDE_OPEN"), ',');
-				for (i = 0; i < aszOpen.NumElements(); i++)
-				{
-					iNode = mpContent->GetExplorer()->FindFileNode(aszOpen.GetText(i));
-					if (iNode != TREE_NO_NODE)
-					{
-						mpContent->GetExplorer()->GetTree()->SelectNode(iNode);
-						mpContent->GetSolutions()->ExplorerActivated();
-					}
-				}
-				aszOpen.Kill();
-			}
-			if (getenv("HCP65_IDE_DOCK") != NULL)
-			{
-				//A comma separated list of moves, each as a pane's window position menu does it: float:<pane>,
-				//dock:<pane>, autohide:<pane>, hide:<pane>, document:<pane>, show:<pane>, and reset.  Panes are named
-				//by their IDs in the layout file (SolutionExplorer, FindUsages, Build, Indexing, Debug, Claude).
-				aszOpen.Init();
-				aszOpen.Split(getenv("HCP65_IDE_DOCK"), ',');
-				for (i = 0; i < aszOpen.NumElements(); i++)
-				{
-					mpContent->GetScript()->RunDockMove(aszOpen.GetText(i));
-				}
-				aszOpen.Kill();
-			}
-			if (getenv("HCP65_IDE_CLOSE") != NULL)
-			{
-				//Each of a comma separated list of open files' names is closed, as its tab's cross does.
-				aszOpen.Init();
-				aszOpen.Split(getenv("HCP65_IDE_CLOSE"), ',');
-				for (i = 0; i < aszOpen.NumElements(); i++)
-				{
-					iNode = mpContent->GetExplorer()->FindFileNode(aszOpen.GetText(i));
-					szPath.Init();
-					if ((iNode != TREE_NO_NODE) && mpContent->GetExplorer()->GetNodeFilePath(iNode, &szPath))
-					{
-						mpContent->GetDocuments()->CloseFile(szPath.Text());
-					}
-					szPath.Kill();
-				}
-				aszOpen.Kill();
-			}
-			if (getenv("HCP65_IDE_CLOSE_SOLUTION") != NULL)
-			{
-				//As File, Close Solution with a file's node selected in Solution Explorer: its solution is closed.
-				iNode = mpContent->GetExplorer()->FindFileNode(getenv("HCP65_IDE_CLOSE_SOLUTION"));
-				if (iNode != TREE_NO_NODE)
-				{
-					mpContent->GetExplorer()->GetTree()->SelectNode(iNode);
-					mpContent->GetSolutions()->CloseSelectedSolution();
-				}
-			}
-			if ((getenv("HCP65_IDE_CARET") != NULL) && (sscanf(getenv("HCP65_IDE_CARET"), "%d:%d", &iLine, &iColumn) == 2))
-			{
-				mpContent->GetDocuments()->SetCaretPlace(iLine - 1, iColumn - 1);
-			}
-			if ((getenv("HCP65_IDE_TYPE") != NULL) && mpContent->GetDocuments()->FocusActiveEditor())
-			{
-				for (szTyped = getenv("HCP65_IDE_TYPE"); *szTyped != '\0'; szTyped++)
-				{
-					mpWindow->InputPrintable(*szTyped, true);
-				}
-			}
-			if (getenv("HCP65_IDE_CLAUDE_EXECUTABLE") != NULL)
-			{
-				//A stand-in for Claude Code, so the Claude tab is checked without asking Claude anything.
-				SetClaudeExecutable(getenv("HCP65_IDE_CLAUDE_EXECUTABLE"));
-			}
-			if (getenv("HCP65_IDE_EDIT") != NULL)
-			{
-				//A comma separated list of edits: open:<file>, type:<text>, undo, redo (Edit, Undo and Redo),
-				//undoall, redoall (Ctrl+Z and Ctrl+Shift+Z in an editor, across files),
-				//explorer (Alt+1, the active file selected in Solution Explorer), renamable (what
-				//Rename would rename at the caret), rename:<name> (renamed, without its dialog), renamesearch:<c|-><t|-> (its
-				//searches in comments and for text), printincludes (the #includes that find the active file), printcheckerrors (the
-				//active file checked as a refactoring checks it, and the check's errors),
-				//renamefile:<name> and renamefilerelated:<name> (Rename File on the active file, with its related files), usages (Alt+F7, the tree printed), usagegroups:<tpc> (Find Usages grouped by usage type, project and class, or none of them),
-				//focus:usages (its tree focussed), select:<node> (its row of that node selected), printselected (the
-				//selected row printed), printselection (the active editor's selected text and caret line), printhistory
-				//(Back and Forward's places), printpopup (Control+B's usages popup), key:<f4|space|enter|escape|documentend|documenthome> (what the key
-				//gives, Jump to Source for F4), claudeclick:<request|conversation|send|stop|new> (that part of the Claude
-				//tab pressed, through the window), claudetype:<text> (typed to whatever has the keys), printclaude (where
-				//the Claude tab's parts are, which has the keys, and its texts) and printchooser (the open chooser of
-				//places: its title, its rows with the selected one marked, its filter and its preview's file).
-				//What each open file's caret line then is is printed.
-				aszOpen.Init();
-				aszOpen.Split(getenv("HCP65_IDE_EDIT"), ',');
-				for (i = 0; i < aszOpen.NumElements(); i++)
-				{
-					mpContent->GetScript()->RunEditStep(aszOpen.GetText(i));
-				}
-				aszOpen.Kill();
-				mpContent->GetScript()->RunEditStep("print");
-			}
-			if (getenv("HCP65_IDE_GOTO") != NULL)
-			{
-				//<tab>:<pattern>, as Navigate's Class (0), File (1) or Symbol (2) with the pattern typed: the best
-				//results are printed and the first opened.
-				mpContent->GetScript()->RunGoTo(getenv("HCP65_IDE_GOTO"));
-			}
-			if (getenv("HCP65_IDE_FIND") != NULL)
-			{
-				//<scope>:<options>:<text>, as Find in Files in the solution (0), the active file's project (1),
-				//HCP65_IDE_FIND_DIRECTORY (2), the startup solution (3), the current file (4) or the open files (5), with Match case (c), Words (w)
-				//and Regex (r) or none (-), HCP65_IDE_FIND_MASK the file mask, and with HCP65_IDE_FIND_REPLACE as Replace in Files: the first results and
-				//the preview are printed, the first opened, and all of them listed in the Find tool window.
-				mpContent->GetScript()->RunFind(getenv("HCP65_IDE_FIND"));
-			}
-			if ((getenv("HCP65_IDE_CHANGE") != NULL) && mpContent->GetDocuments()->GetActiveTab().IsNotNull())
-			{
-				//The change at the line (from 1) shown, as clicking its change bar does; ",rollback" or ",diff" then
-				//presses its button.
-				szCompare = getenv("HCP65_IDE_CHANGE");
-				mpContent->GetGitStatus()->QueueChange((size)(atoi(szCompare) - 1), (strstr(szCompare, ",rollback") != NULL) ? 1 : ((strstr(szCompare, ",diff") != NULL) ? 2 : 0));
-			}
-			if (getenv("HCP65_IDE_SAVE") != NULL)
-			{
-				//As Control+Shift+S: every changed file is saved.
-				mpContent->GetDocuments()->SaveAllFiles();
-			}
-			if (getenv("HCP65_IDE_COMPARE") != NULL)
-			{
-				//As Git, Compare with HEAD (or "revision:<revision>", or "file:<path>" as File, Compare with File): the
-				//selected file's changes in a tab of their own.
-				szCompare = getenv("HCP65_IDE_COMPARE");
-				if (strncmp(szCompare, "revision:", 9) == 0)
-				{
-					mpContent->GetDiffs()->CompareWithRevision(&szCompare[9]);
-				}
-				else if (strncmp(szCompare, "file:", 5) == 0)
-				{
-					mpContent->GetDiffs()->CompareWithFile(&szCompare[5]);
-				}
-				else
-				{
-					mpContent->GetDiffs()->CompareWithHead();
-				}
-
-				//HCP65_IDE_TYPE_AFTER's text typed into the compared file's editor, then the diff selected again: the
-				//diff follows the edit.
-				pDiff = mpContent->GetDiffs()->GetActiveDiff();
-				if ((getenv("HCP65_IDE_TYPE_AFTER") != NULL) && pDiff.IsNotNull())
-				{
-					mpContent->GetDocuments()->OpenFile(pDiff->GetSide(TDS_Right)->mszFile.Text());
-					mpContent->GetDocuments()->FocusActiveEditor();
-					for (szTyped = getenv("HCP65_IDE_TYPE_AFTER"); *szTyped != '\0'; szTyped++)
-					{
-						mpWindow->InputPrintable(*szTyped, true);
-					}
-					mpContent->GetDock()->Show(pDiff->GetDockPane());
-				}
-			}
-			if (getenv("HCP65_IDE_REFERENCES") != NULL)
-			{
-				mpContent->FindReferences();
-			}
-			if (getenv("HCP65_IDE_DEFINITION") != NULL)
-			{
-				mpContent->GoToDefinition();
-			}
-			if (getenv("HCP65_IDE_REOPEN") != NULL)
-			{
-				//Another solution or project opened, as File, Open Project/Solution does: the open files are closed.
-				mpContent->GetSolutions()->OpenSolution(getenv("HCP65_IDE_REOPEN"));
-			}
-			if ((getenv("HCP65_IDE_SCROLL") != NULL) && mpContent->GetDocuments()->GetEditorPane().IsNotNull())
-			{
-				mpContent->GetDocuments()->GetEditorPane()->SetScrollPosition(0, atoi(getenv("HCP65_IDE_SCROLL")));
-			}
-			if (getenv("HCP65_IDE_LISTING") != NULL)
-			{
-				//The code of the line (from 1) of the selected file is shown once it is built, as clicking its mark does.
-				mpContent->GetBuilding()->ShowListingAfterBuild((size)(atoi(getenv("HCP65_IDE_LISTING")) - 1));
-			}
-			if (getenv("HCP65_IDE_BUILD") != NULL)
-			{
-				//As Control+F9: the chosen configuration is built, its output in the Build tab.
-				mpContent->GetBuilding()->Build();
-			}
-			if (getenv("HCP65_IDE_ATTACH") != NULL)
-			{
-				mpContent->GetDebugging()->AttachDebugger(atoi(getenv("HCP65_IDE_ATTACH")));
-			}
-			if (getenv("HCP65_IDE_DEBUG") != NULL)
-			{
-				mpContent->GetDebugging()->SetDebugScript(getenv("HCP65_IDE_DEBUG"));
-			}
-			if (getenv("HCP65_IDE_CLAUDE") != NULL)
-			{
-				//As typed in the Claude tab and sent, from where the caret and selection are.
-				mpContent->GetAskClaude()->AskClaude(getenv("HCP65_IDE_CLAUDE"));
-			}
-		}
+		mpContent->GetScript()->RunStartup(paszSolutions);
 
 		mpInput = OMalloc<CInput>((CNativeInput*)NULL);
 		mbValid = mpInput->Read((char*)szInputDirectory);

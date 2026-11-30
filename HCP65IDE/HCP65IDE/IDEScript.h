@@ -80,6 +80,7 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
+	void		RunStartup(CArrayChars* paszSolutions);
 	bool		IsCommand(const char* szCommand);
 	void		RunCommand(const char* szCommand);
 	void		WarnUnsaved(void);
