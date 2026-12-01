@@ -162,10 +162,8 @@ bool CIDEMarks::StepChange(bool bNext)
 	else
 	{
 		psBar = pEditor->GetChangeBar((size)iFound);
-		memset(&sLocation, 0, sizeof(SIDELocation));
-		sLocation.szFileName.Init(pTab->GetFileName());
+		sLocation.Init(pTab->GetFileName());
 		sLocation.iLine = (int32)((psBar->uiStartLine < uiLines) ? psBar->uiStartLine : uiLines - 1);
-		sLocation.iContainer = -1;
 		bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation, false);
 		sLocation.szFileName.Kill();
 	}

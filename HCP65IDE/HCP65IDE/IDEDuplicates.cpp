@@ -1678,12 +1678,10 @@ bool CIDEDuplicates::GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SID
 		return false;
 	}
 	psPlace = masPlaces.Get((size)iData - 1);
-	memset(psDest, 0, sizeof(SIDELocation));
-	psDest->szFileName.Init(maszFiles.GetText(psPlace->uiFile));
+	psDest->Init(maszFiles.GetText(psPlace->uiFile));
 	psDest->iLine = psPlace->iLine;
 	psDest->iColumn = psPlace->iColumn;
 	psDest->iLength = (psPlace->iEndLine == psPlace->iLine) ? (psPlace->iEndColumn - psPlace->iColumn) : 0;
-	psDest->iContainer = -1;
 	return true;
 }
 

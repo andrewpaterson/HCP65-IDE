@@ -375,11 +375,9 @@ bool CIDEProblems::GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDEL
 	}
 	psProblem = pcProblems->Get((size)iData - 1);
 	szFile = (pcPane == &mpFilePane) ? mszShownFile.Text() : maszProjectFiles.GetText((size)iData - 1);
-	memset(psDest, 0, sizeof(SIDELocation));
-	psDest->szFileName.Init(szFile);
+	psDest->Init(szFile);
 	psDest->iLine = psProblem->iLine;
 	psDest->iColumn = psProblem->iColumn;
-	psDest->iContainer = -1;
 	return true;
 }
 

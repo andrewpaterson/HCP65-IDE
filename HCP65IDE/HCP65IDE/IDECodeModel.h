@@ -58,6 +58,10 @@ struct SIDELocation
 	uint8	uiFlags;	//CPPIF_AMBIGUOUS.
 	uint8	uiUsage;	//ECPPUsageType.
 	int32	iContainer;	//The index's symbol of the class or function it is in, -1 if neither.
+
+	void	Init(const char* szFileName = "");
+	void	Init(SIDELocation* psSource);
+	void	Kill(void);
 };
 
 

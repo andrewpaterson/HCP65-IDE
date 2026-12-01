@@ -352,14 +352,11 @@ bool CIDEDefinitions::FindUndeclaredFunction(SIDEFunction* psDest)
 	pcUnit->AppendTokens(pcName->miFirstToken, pcName->GetLast()->miFirstToken - 2, &szScope);
 	szScope.Replace(" ", "");
 
-	sLocation.szFileName.Init(pTab->GetFileName());
+	sLocation.Init(pTab->GetFileName());
 	sLocation.iLine = sLast.iLine;
 	sLocation.iColumn = sLast.iColumn;
 	sLocation.iLength = sLast.iEndColumn - sLast.iColumn;
 	sLocation.uiRole = CPPIR_Definition;
-	sLocation.uiFlags = 0;
-	sLocation.uiUsage = 0;
-	sLocation.iContainer = -1;
 	szWhyNot = NULL;
 	bRead = !szScope.Empty() && mpcContent->GetSignatures()->ReadSite(pcUnit, &sLocation, "", &psDest->sDefinition, &szWhyNot) && psDest->sDefinition.bBody;
 	if (bRead)
@@ -1678,14 +1675,11 @@ bool CIDEDefinitions::FindUndeclaredDefinition(SIDEFunction* psFunction, CIDEFil
 			{
 				continue;
 			}
-			sLocation.szFileName.Init(aszFiles.GetText(i));
+			sLocation.Init(aszFiles.GetText(i));
 			sLocation.iLine = iLine;
 			sLocation.iColumn = (int32)(uiName - uiLineStart);
 			sLocation.iLength = (int32)psDeclaration->szOwnName.Length();
 			sLocation.uiRole = CPPIR_Definition;
-			sLocation.uiFlags = 0;
-			sLocation.uiUsage = 0;
-			sLocation.iContainer = -1;
 			sSite.Init();
 			if (mpcContent->GetSignatures()->ReadSite(pcUnit, &sLocation, "", &sSite, &szWhyNot) && sSite.bBody && !sSite.bInClass)
 			{

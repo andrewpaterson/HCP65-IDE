@@ -1305,8 +1305,7 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 					break;
 				}
 				psDefinition = asDefinitions.Add();
-				memcpy(psDefinition, psLocation, sizeof(SIDELocation));
-				psDefinition->szFileName.Init(psLocation->szFileName);
+				psDefinition->Init(psLocation);
 				aszDefinitionKeys.Add(aszKeys.GetText(i));
 			}
 		}
@@ -1326,8 +1325,7 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 		if ((uiStart >= 3) && (szOther[uiStart - 1] == '~') && (szOther[uiStart - 2] == ':') && (szOther[uiStart - 3] == ':'))
 		{
 			psDefinition = asDefinitions.Add();
-			memcpy(psDefinition, psLocation, sizeof(SIDELocation));
-			psDefinition->szFileName.Init(psLocation->szFileName);
+			psDefinition->Init(psLocation);
 			psDefinition->uiRole = CPPIR_Definition;
 			psDefinition->iLength = (int32)szClassName.Length();
 			aszDefinitionKeys.Add(psExtraction->szClassKey.Text());
@@ -2068,8 +2066,7 @@ void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
 		if ((psLocation->uiRole != CPPIR_Reference) || ((uiStart >= 3) && (szText[uiStart - 1] == '~') && (szText[uiStart - 2] == ':')))
 		{
 			//The class, a declaration of it ahead, or its destructor's definition.
-			memcpy(psRemoval->asDeclared.Add(), psLocation, sizeof(SIDELocation));
-			psRemoval->asDeclared.Get(psRemoval->asDeclared.NumElements() - 1)->szFileName.Init(psLocation->szFileName);
+			psRemoval->asDeclared.Add()->Init(psLocation);
 		}
 		if (psLocation->uiRole == CPPIR_Definition)
 		{

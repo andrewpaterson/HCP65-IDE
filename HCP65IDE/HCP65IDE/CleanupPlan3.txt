@@ -850,6 +850,11 @@ A4. Places: SIDELocation has no Init: memset in 20 places (19 then iContainer = 
     sites in 10 files; ConvertMember's TokenOffsets and ConvertPointer's GetTokenOffsets are one body).
     FindIDETextOffset (289 uses) and FindIDETextPosition (9) answer the same for text with no NUL: one is the other.
     "Comes before", written 34 times in 15 files -> ComesBeforeIDEPlace (G4's only part worth doing).
+    Built 2026-12-01 in four commits.  Places: SIDELocation::Init(szFileName), Init(psSource) and Kill; the 20 memsets
+    (19 with iContainer = -1 after them, and SymbolInfo's, which sets it from its source at once), the 8 copies by
+    memcpy (the move, MoveIDELocation, stays), and six of the eight filled by hand (the navigator's two get their
+    names elsewhere) are Init; KillIDELocations Kills.  GetFileText finds its tab as itself (A3's).  IDEChecks.py
+    passes (663).
 A5. Symbol kinds: "class or class template" 37 in 20 files (IXL 3), "function or function template" 29 in 21 ->
     IsCPPClassKind and IsCPPFunctionKind in CppCompilerLib's CPPSymbol.h (a CommonLibraries change; IXL uses them too)
     or IsIDE...Kind in IDECodeModel.h.  IDEHierarchy.cpp's two statics go.

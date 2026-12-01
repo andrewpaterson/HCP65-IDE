@@ -134,9 +134,7 @@ SIDEHierarchyNode* CIDEHierarchySearch::AddNode(int32 iParent, const char* szKey
 	psNode->szName.Init();
 	GetIDEScopedName(szKey, &psNode->szName);
 	psNode->szDetail.Init();
-	memset(&psNode->sPlace, 0, sizeof(SIDELocation));
-	psNode->sPlace.szFileName.Init();
-	psNode->sPlace.iContainer = -1;
+	psNode->sPlace.Init();
 	psNode->iParent = iParent;
 	psNode->bChildrenFound = true;
 	psNode->bExpanded = true;
@@ -1262,8 +1260,7 @@ bool CIDEHierarchy::GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDE
 	{
 		return false;
 	}
-	memcpy(psDest, &psNode->sPlace, sizeof(SIDELocation));
-	psDest->szFileName.Init(psNode->sPlace.szFileName);
+	psDest->Init(&psNode->sPlace);
 	return true;
 }
 

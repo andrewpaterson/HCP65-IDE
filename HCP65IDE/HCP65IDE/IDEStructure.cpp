@@ -208,14 +208,11 @@ uint8 CIDEStructure::GetEntrySymbolKind(SIDEOutlineEntry* psEntry)
 //////////////////////////////////////////////////////////////////////////
 void CIDEStructure::GetEntryLocation(Ptr<CIDEEditorTab> pTab, SIDEOutlineEntry* psEntry, SIDELocation* psDest)
 {
-	psDest->szFileName.Init(pTab->GetFileName());
+	psDest->Init(pTab->GetFileName());
 	psDest->iLine = psEntry->sName.iLine;
 	psDest->iColumn = psEntry->sName.iColumn;
 	psDest->iLength = (psEntry->sName.iEndLine == psEntry->sName.iLine) ? (psEntry->sName.iEndColumn - psEntry->sName.iColumn) : 0;
 	psDest->uiRole = psEntry->bDefinition ? CPPIR_Definition : CPPIR_Declaration;
-	psDest->uiFlags = 0;
-	psDest->uiUsage = 0;
-	psDest->iContainer = -1;
 }
 
 
@@ -636,14 +633,10 @@ bool CIDEStructure::GoToLine(const char* szPlace)
 		uiColumn = uiLength + 1;
 	}
 
-	sLocation.szFileName.Init(pTab->GetFileName());
+	sLocation.Init(pTab->GetFileName());
 	sLocation.iLine = (int32)uiLine - 1;
 	sLocation.iColumn = (int32)uiColumn - 1;
-	sLocation.iLength = 0;
 	sLocation.uiRole = CPPIR_Reference;
-	sLocation.uiFlags = 0;
-	sLocation.uiUsage = 0;
-	sLocation.iContainer = -1;
 	bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation, false);
 	sLocation.szFileName.Kill();
 	return bResult;

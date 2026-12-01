@@ -479,10 +479,8 @@ bool CIDEBookmarks::Step(bool bNext)
 	}
 	else
 	{
-		memset(&sLocation, 0, sizeof(SIDELocation));
-		sLocation.szFileName.Init(pTab->GetFileName());
+		sLocation.Init(pTab->GetFileName());
 		sLocation.iLine = psPlace->iLine;
-		sLocation.iContainer = -1;
 		bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation, false);
 		sLocation.szFileName.Kill();
 	}
@@ -520,10 +518,8 @@ bool CIDEBookmarks::GoToMnemonic(char cMnemonic)
 		return false;
 	}
 	psBookmark = masBookmarks.Get((size)iBookmark);
-	memset(&sLocation, 0, sizeof(SIDELocation));
-	sLocation.szFileName.Init(psBookmark->szFile);
+	sLocation.Init(psBookmark->szFile.Text());
 	sLocation.iLine = psBookmark->iLine;
-	sLocation.iContainer = -1;
 	bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation, false);
 	sLocation.szFileName.Kill();
 	return bResult;
@@ -794,11 +790,9 @@ bool CIDEBookmarks::GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDE
 		return false;
 	}
 	psBookmark = masBookmarks.Get((size)maiListed.GetValue((size)iData - 1));
-	memset(psDest, 0, sizeof(SIDELocation));
-	psDest->szFileName.Init(psBookmark->szFile);
+	psDest->Init(psBookmark->szFile.Text());
 	psDest->iLine = psBookmark->iLine;
 	psDest->iColumn = 0;
-	psDest->iContainer = -1;
 	return true;
 }
 

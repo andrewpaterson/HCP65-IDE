@@ -477,11 +477,9 @@ void CIDERecent::AddFilePlace(const char* szFile, int32 iLine, int32 iColumn)
 	{
 		szWhere.Append(szFile, (size)(szName - szFile) - 1);
 	}
-	memset(&sLocation, 0, sizeof(SIDELocation));
-	sLocation.szFileName.Init(szFile);
+	sLocation.Init(szFile);
 	sLocation.iLine = iLine;
 	sLocation.iColumn = iColumn;
-	sLocation.iContainer = -1;
 	mpChooser->AddPlace(szName, szWhere.Text(), mpChooser->GetFileIcon(szFile), &sLocation);
 	sLocation.szFileName.Kill();
 	szWhere.Kill();
@@ -629,11 +627,9 @@ bool CIDERecent::ShowRecentLocations(void)
 		szWhere.Init(GetIDEFileNamePart(psPlace->szFile.Text()));
 		szWhere.Append(':');
 		szWhere.Append((int32)(psPlace->iLine + 1));
-		memset(&sLocation, 0, sizeof(SIDELocation));
-		sLocation.szFileName.Init(psPlace->szFile);
+		sLocation.Init(psPlace->szFile.Text());
 		sLocation.iLine = psPlace->iLine;
 		sLocation.iColumn = psPlace->iColumn;
-		sLocation.iContainer = -1;
 		mpChooser->AddPlace(szName.Text(), szWhere.Text(), mpChooser->GetFileIcon(psPlace->szFile.Text()), &sLocation);
 		sLocation.szFileName.Kill();
 		szWhere.Kill();
@@ -748,9 +744,7 @@ bool CIDERecent::OpenSwitcher(bool bBackward, bool bHeld, size uiSelected)
 			{
 				mpChooser->AddHeading("Tool Windows");
 			}
-			memset(&sLocation, 0, sizeof(SIDELocation));
-			sLocation.szFileName.Init();
-			sLocation.iContainer = -1;
+			sLocation.Init();
 			mpChooser->AddPlace(pPane->GetTitle(), "", -1, &sLocation);
 			sLocation.szFileName.Kill();
 			iTool = (int)i;
@@ -914,9 +908,7 @@ bool CIDERecent::ShowSelectIn(void)
 	BeginChooser(IRC_SelectIn, "Select In", false, false, NULL);
 	for (i = 0; i < 2; i++)
 	{
-		memset(&sLocation, 0, sizeof(SIDELocation));
-		sLocation.szFileName.Init();
-		sLocation.iContainer = -1;
+		sLocation.Init();
 		mpChooser->AddPlace(aszTargets[i], "", -1, &sLocation);
 		sLocation.szFileName.Kill();
 	}
@@ -1057,11 +1049,9 @@ bool CIDERecent::ReopenClosedTab(void)
 		{
 			iFile = FindFile(szFile.Text());
 			psFile = (iFile >= 0) ? masFiles.Get((size)iFile) : NULL;
-			memset(&sLocation, 0, sizeof(SIDELocation));
-			sLocation.szFileName.Init(szFile);
+			sLocation.Init(szFile.Text());
 			sLocation.iLine = psFile ? psFile->iLine : 0;
 			sLocation.iColumn = psFile ? psFile->iColumn : 0;
-			sLocation.iContainer = -1;
 			bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation);
 			sLocation.szFileName.Kill();
 		}
@@ -1090,11 +1080,9 @@ bool CIDERecent::GoToEdit(size uiEdit)
 	bool					bResult;
 
 	psPlace = masEdits.Get(uiEdit);
-	memset(&sLocation, 0, sizeof(SIDELocation));
-	sLocation.szFileName.Init(psPlace->szFile);
+	sLocation.Init(psPlace->szFile.Text());
 	sLocation.iLine = psPlace->iLine;
 	sLocation.iColumn = psPlace->iColumn;
-	sLocation.iContainer = -1;
 	bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation);
 	sLocation.szFileName.Kill();
 	if (bResult)

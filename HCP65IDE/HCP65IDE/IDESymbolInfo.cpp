@@ -66,9 +66,7 @@ void SIDESymbolInfo::Init(void)
 	uiName = 0;
 	uiNameLength = 0;
 	szWhere.Init();
-	memset(&sPlace, 0, sizeof(SIDELocation));
-	sPlace.szFileName.Init();
-	sPlace.iContainer = -1;
+	sPlace.Init();
 	aszParameters.Init();
 }
 
@@ -905,8 +903,7 @@ bool ReadIDESymbolDocumentation(CIDEContent* pcContent, const char* szKey, SIDES
 					continue;
 				}
 				psPage = psDest->asPages.Add();
-				memset(psPage, 0, sizeof(SIDELocation));
-				psPage->szFileName.Init(psLocation->szFileName);
+				psPage->Init(psLocation->szFileName.Text());
 				psPage->iLine = -1;
 			}
 			if ((psPage->iLine < 0) || (psLocation->iLine < psPage->iLine) || ((psLocation->iLine == psPage->iLine) && (psLocation->iColumn < psPage->iColumn)))

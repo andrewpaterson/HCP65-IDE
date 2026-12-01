@@ -849,7 +849,7 @@ bool CIDEDocuments::GetFileText(const char* szFileName, CTextFile* pcFile, const
 	CFileUtil			cFileUtil;
 	size				uiCheck;
 
-	pTab = mpcContent->GetDocuments()->FindTab(szFileName);
+	pTab = FindTab(szFileName);
 	if (pTab.IsNotNull())
 	{
 		*pszText = pTab->GetEditor()->GetText();

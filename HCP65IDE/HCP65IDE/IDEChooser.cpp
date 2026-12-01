@@ -221,8 +221,7 @@ size CIDEChooser::AddPlace(const char* szName, const char* szWhere, int32 iIcon,
 	CChars			szDefault;
 
 	psPlace = masPlaces.Add();
-	memcpy(psPlace, psLocation, sizeof(SIDELocation));
-	psPlace->szFileName.Init(psLocation->szFileName);
+	psPlace->Init(psLocation);
 
 	if (szWhere == NULL)
 	{

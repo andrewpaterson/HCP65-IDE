@@ -267,14 +267,11 @@ bool CIDEExtractMethod::FindFunction(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctio
 	}
 	szKey.Init();
 	pcModel->GetSymbolAt(psDest->szFileName.Text(), sRange.iLine, sRange.iColumn, &szKey, &uiKind);
-	sLocation.szFileName.Init(psDest->szFileName);
+	sLocation.Init(psDest->szFileName.Text());
 	sLocation.iLine = sRange.iLine;
 	sLocation.iColumn = sRange.iColumn;
 	sLocation.iLength = sRange.iEndColumn - sRange.iColumn;
 	sLocation.uiRole = CPPIR_Definition;
-	sLocation.uiFlags = 0;
-	sLocation.uiUsage = 0;
-	sLocation.iContainer = -1;
 	bRead = mpcContent->GetSignatures()->ReadSite(pcUnit, &sLocation, szKey.Text(), &psDest->sFunction, &szWhyNot);
 	sLocation.szFileName.Kill();
 	if (!bRead)

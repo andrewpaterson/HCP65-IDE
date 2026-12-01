@@ -254,11 +254,9 @@ void CIDEMessageOutput::Open(SIDEOutputMessage* psMessage, bool bKeepKeys)
 	pOutput = mpPane->GetOutputArea();
 	muiStepLine = psMessage->uiOutputLine;
 	pOutput->Select(pOutput->GetLineStart(psMessage->uiOutputLine), pOutput->GetLineEnd(psMessage->uiOutputLine));
-	memset(&sLocation, 0, sizeof(SIDELocation));
-	sLocation.szFileName.Init(psMessage->szFile);
+	sLocation.Init(psMessage->szFile.Text());
 	sLocation.iLine = psMessage->iLine - 1;
 	sLocation.iColumn = (psMessage->iColumn > 0) ? psMessage->iColumn - 1 : 0;
-	sLocation.iContainer = -1;
 	if (mpcContent->GetDocuments()->OpenLocation(&sLocation))
 	{
 		mpcContent->GetDocuments()->SelectWordAtCaret();

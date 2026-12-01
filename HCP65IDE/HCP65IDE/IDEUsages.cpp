@@ -522,8 +522,7 @@ bool CIDEUsages::FindAt(const char* szFileName, int iLine, int iColumn, bool bDe
 	}
 	if (psDeclared)
 	{
-		memcpy(&psDest->sDeclaration, psDeclared, sizeof(SIDELocation));
-		psDest->sDeclaration.szFileName.Init(psDeclared->szFileName);
+		psDest->sDeclaration.Init(psDeclared);
 		psDest->bDeclared = true;
 	}
 
@@ -1341,8 +1340,7 @@ bool CIDEUsages::GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELoc
 		return false;
 	}
 	psLocation = &pSearch->msFound.asUsages.Get((size)iData - 1)->sLocation;
-	memcpy(psDest, psLocation, sizeof(SIDELocation));
-	psDest->szFileName.Init(psLocation->szFileName);
+	psDest->Init(psLocation);
 	return true;
 }
 
@@ -1362,8 +1360,7 @@ bool CIDEUsages::GetDeclarationLocation(CIDEResultsPane* pcPane, SIDELocation* p
 	{
 		return false;
 	}
-	memcpy(psDest, &pSearch->msFound.sDeclaration, sizeof(SIDELocation));
-	psDest->szFileName.Init(pSearch->msFound.sDeclaration.szFileName);
+	psDest->Init(&pSearch->msFound.sDeclaration);
 	return true;
 }
 

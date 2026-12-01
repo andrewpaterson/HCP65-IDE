@@ -517,12 +517,10 @@ bool CIDEFindInFiles::GetPlaceLocation(CArrayChars* paszFiles, SIDEFindPlace* ps
 	{
 		return false;
 	}
-	memset(psDest, 0, sizeof(SIDELocation));
-	psDest->szFileName.Init(paszFiles->GetText(psPlace->uiFile));
+	psDest->Init(paszFiles->GetText(psPlace->uiFile));
 	psDest->iLine = psPlace->iLine;
 	psDest->iColumn = psPlace->iColumn;
 	psDest->iLength = psPlace->iLength;
-	psDest->iContainer = -1;
 	return true;
 }
 

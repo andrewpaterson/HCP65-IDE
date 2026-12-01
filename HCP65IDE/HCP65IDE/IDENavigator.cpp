@@ -1611,14 +1611,8 @@ bool CIDENavigator::GoToRelatedSymbol(void)
 		if (bOther)
 		{
 			mpTargets->AddHeading((CIDEIcons::GetFileType(szOther.Text()) == IFT_Header) ? "Header" : "Source");
-			sFile.szFileName.Init(szOther);
-			sFile.iLine = 0;
-			sFile.iColumn = 0;
-			sFile.iLength = 0;
+			sFile.Init(szOther.Text());
 			sFile.uiRole = CPPIR_Declaration;
-			sFile.uiFlags = 0;
-			sFile.uiUsage = 0;
-			sFile.iContainer = -1;
 			mpTargets->AddPlace(GetIDEFileNamePart(szOther.Text()), "", mpTargets->GetFileIcon(szOther.Text()), &sFile);
 			sFile.szFileName.Kill();
 		}

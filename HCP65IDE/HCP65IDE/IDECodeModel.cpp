@@ -35,6 +35,36 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A place in szFileName at its start: nothing else known of it, in no
+// class or function (CleanupPlan3 A4: memset, then the name, then
+// iContainer = -1, written out 20 times).
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDELocation::Init(const char* szFileName)
+{
+	memset(this, 0, sizeof(SIDELocation));
+	this->szFileName.Init(szFileName);
+	iContainer = -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy of psSource, with a name of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDELocation::Init(SIDELocation* psSource)
+{
+	memcpy(this, psSource, sizeof(SIDELocation));
+	szFileName.Init(psSource->szFileName);
+}
+
+
+void SIDELocation::Kill(void) { szFileName.Kill(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void KillIDELocations(CArrayIDELocations* pasLocations)
@@ -43,7 +73,7 @@ void KillIDELocations(CArrayIDELocations* pasLocations)
 
 	for (i = 0; i < pasLocations->NumElements(); i++)
 	{
-		pasLocations->Get(i)->szFileName.Kill();
+		pasLocations->Get(i)->Kill();
 	}
 	pasLocations->Kill();
 }
@@ -1926,9 +1956,7 @@ void CIDECodeModel::AddCall(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psCa
 		}
 		else
 		{
-			memset(&psRelation->sPlace, 0, sizeof(SIDELocation));
-			psRelation->sPlace.szFileName.Init();
-			psRelation->sPlace.iContainer = -1;
+			psRelation->sPlace.Init();
 		}
 	}
 	CopyLocation(psCall, psRelation->asCalls.Add());

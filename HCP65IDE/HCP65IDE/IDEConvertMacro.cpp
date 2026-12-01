@@ -786,13 +786,11 @@ bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 	{
 		return false;
 	}
-	memset(psDest, 0, sizeof(SIDELocation));
-	psDest->szFileName.Init(mszDefineFile);
+	psDest->Init(mszDefineFile.Text());
 	psDest->iLine = miDefineLine;
 	psDest->iColumn = miDefineColumn;
 	psDest->iLength = (int32)uiNameLength;
 	psDest->uiRole = CPPIR_Definition;
-	psDest->iContainer = -1;
 	return true;
 }
 
