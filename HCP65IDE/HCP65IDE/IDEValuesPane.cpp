@@ -228,7 +228,7 @@ bool CIDEValuesPane::ToggleDataBreakpoint(const char* szPath)
 //////////////////////////////////////////////////////////////////////////
 SCPP65DebugValue* CIDEValuesPane::GetWatchable(int32 iNode)
 {
-	if ((iNode < 0) || ((size)iNode >= masValues.NumElements()) || !mpcStop->CanWatch(masValues.Get(iNode)))
+	if ((iNode < 0) || ((size)iNode >= masValues.NumElements()) || !mpcStop->CanBreakOnData(masValues.Get(iNode)))
 	{
 		return NULL;
 	}

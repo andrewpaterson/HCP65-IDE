@@ -129,7 +129,7 @@ public:
 	void				GetAutos(const char* szSource, CIDEDebugRoots* pcRoots);
 	void				Evaluate(const char* szExpression, SIDEDebugRoot* psRoot);
 	bool				Write(SCPP65DebugValue* psValue, const char* szText);
-	bool				CanWatch(SCPP65DebugValue* psValue);
+	bool				CanBreakOnData(SCPP65DebugValue* psValue);
 	SIDEDataBreakpoint*	FindDataBreakpoint(SCPP65DebugValue* psValue);
 	bool				AddDataBreakpoint(const char* szName, SCPP65DebugValue* psValue, bool bReads);
 

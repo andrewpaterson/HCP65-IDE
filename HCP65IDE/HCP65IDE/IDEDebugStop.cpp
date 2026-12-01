@@ -529,11 +529,11 @@ void CIDEDebugStop::Evaluate(const char* szExpression, SIDEDebugRoot* psRoot)
 // and the emulator takes data breakpoints.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugStop::CanWatch(SCPP65DebugValue* psValue)
+bool CIDEDebugStop::CanBreakOnData(SCPP65DebugValue* psValue)
 {
 	SAsm65DebugType*	psType;
 
-	if (!psValue->pcRecords || !psValue->bInMemory || (psValue->uiArrayCount != 0) || !mpcDebugger->CanWatch())
+	if (!psValue->pcRecords || !psValue->bInMemory || (psValue->uiArrayCount != 0) || !mpcDebugger->CanBreakOnData())
 	{
 		return false;
 	}
@@ -555,7 +555,7 @@ SIDEDataBreakpoint* CIDEDebugStop::FindDataBreakpoint(SCPP65DebugValue* psValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A data breakpoint on the value (CanWatch), named szName, in its space
+// A data breakpoint on the value (CanBreakOnData), named szName, in its space
 // and its process there, with its type and its bytes as they are now (if
 // they have been read).
 //
@@ -567,7 +567,7 @@ bool CIDEDebugStop::AddDataBreakpoint(const char* szName, SCPP65DebugValue* psVa
 	uint64				uiNow;
 	size				i;
 
-	if (!CanWatch(psValue))
+	if (!CanBreakOnData(psValue))
 	{
 		return false;
 	}

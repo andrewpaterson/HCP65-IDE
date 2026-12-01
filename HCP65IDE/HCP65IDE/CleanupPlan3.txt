@@ -1334,6 +1334,10 @@ G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by v
     CIDEDebugWindows', which is given a pointer to it in its Init (in place of the debugger it only passed on) and
     loses its GetStop; CIDEDebugging's GetStop is the stop's own.  debugger.md says whose it is.  No behaviour
     changes: no new check.  IDEChecks.py passes (690).
+    e built 2026-12-01: the IDE's CanWatch, whether a data breakpoint can be had (the debugger's, the stop's for a
+    value, the New Data Breakpoint command's check), is CanBreakOnData: 10 uses in 7 files.  The client library's
+    CanWatch (the emulator's DEBUG_CAN_ flag) keeps its name; "watch" in the IDE is a Watch window's expression.
+    No behaviour changes: no new check.  IDEChecks.py passes (690).
 G6. CIDEDuplicates (G1): the search engine (24 functions, 747 lines, 18 fields) as a member class CIDEDuplicateSearch
     beside CIDEDuplicateMatcher; no outside call changes; IDEDuplicates.cpp about 1,100 lines.
 G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, the engine as a member class, and the

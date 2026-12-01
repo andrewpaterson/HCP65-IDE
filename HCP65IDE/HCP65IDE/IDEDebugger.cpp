@@ -934,10 +934,11 @@ bool CIDEDebugger::Restart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The emulator takes data breakpoints.
+// The emulator takes data breakpoints (the client's CanWatch: in the IDE
+// a watch is a Watch window's expression).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::CanWatch(void)
+bool CIDEDebugger::CanBreakOnData(void)
 {
 	return mbClient && mcClient.CanWatch();
 }

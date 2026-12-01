@@ -215,7 +215,7 @@ public:
 	bool					StepLine(bool bOver);
 	bool					Restart(void);
 
-	bool					CanWatch(void);
+	bool					CanBreakOnData(void);
 	uint32					GetSpaceProcess(EAsm65StackSpace eSpace);
 	uint32					GetBreakpointSpace(void) const;
 

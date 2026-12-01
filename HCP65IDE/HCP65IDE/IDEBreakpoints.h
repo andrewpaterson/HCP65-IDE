@@ -94,7 +94,7 @@ protected:
 	bool					ShowNewBreakpointDialog(void);
 	bool					ShowNewDataBreakpointDialog(void);
 	bool					BreakOnData(const char* szWhere, uint32 uiBytes, bool bReads);
-	bool					CanWatch(void);
+	bool					CanBreakOnData(void);
 	void					Changed(void);
 	void					Bind(SIDESourceBreakpoint* psBreakpoint);
 };

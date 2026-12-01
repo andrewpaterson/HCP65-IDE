@@ -474,7 +474,7 @@ void CIDEBreakpoints::AddCommands(Ptr<CCommandSet> pCommands)
 
 	pCommands->Add("Debug.ToggleBreakpoint", "Toggle Breakpoint", "F9", pNoIcon, this, &CIDEBreakpoints::ToggleBreakpoint);
 	pCommands->Add("Debug.NewBreakpoint", "New Breakpoint at Address...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewBreakpointDialog);
-	pCommands->Add("Debug.NewDataBreakpoint", "New Data Breakpoint...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewDataBreakpointDialog)->SetEnabledCheck(this, &CIDEBreakpoints::CanWatch);
+	pCommands->Add("Debug.NewDataBreakpoint", "New Data Breakpoint...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewDataBreakpointDialog)->SetEnabledCheck(this, &CIDEBreakpoints::CanBreakOnData);
 	pCommands->Add("Debug.DeleteBreakpoints", "Delete All Breakpoints", "", pNoIcon, this, &CIDEBreakpoints::DeleteAllBreakpoints);
 }
 
@@ -715,11 +715,12 @@ bool CIDEBreakpoints::BreakOnData(const char* szWhere, uint32 uiBytes, bool bRea
 
 //////////////////////////////////////////////////////////////////////////
 //
+// New Data Breakpoint is there while the emulator takes data breakpoints.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEBreakpoints::CanWatch(void)
+bool CIDEBreakpoints::CanBreakOnData(void)
 {
-	return mpcDebugger && mpcDebugger->CanWatch();
+	return mpcDebugger && mpcDebugger->CanBreakOnData();
 }
 
 
