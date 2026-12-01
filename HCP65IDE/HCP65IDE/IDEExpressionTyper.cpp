@@ -298,7 +298,7 @@ bool CIDEExpressionTyper::TypeGroup(SIDETypeQuestion* psQuestion, const char* sz
 		pcGroup = NULL;
 		for (pcNode = cUnit.FindNodeAt(iLine, iColumn); pcNode; pcNode = pcNode->mpcParent)
 		{
-			if (!cUnit.GetRange(pcNode, &sRange) || (sRange.iLine != iLine) || (sRange.iColumn != iColumn) || (sRange.iEndLine > iEndLine) || ((sRange.iEndLine == iEndLine) && (sRange.iEndColumn > iEndColumn)))
+			if (!cUnit.GetRange(pcNode, &sRange) || (sRange.iLine != iLine) || (sRange.iColumn != iColumn) || ComesBeforeIDEPlace(iEndLine, iEndColumn, sRange.iEndLine, sRange.iEndColumn))
 			{
 				break;
 			}

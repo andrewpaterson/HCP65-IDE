@@ -246,8 +246,8 @@ void CIDETemplateParameter::FindTypePlaces(SIDETemplateExtraction* psExtraction,
 		{
 			psLocation = asLocations.Get(i);
 			if ((psLocation->uiRole != CPPIR_Reference) || (StringInsensitiveCompare(psLocation->szFileName.Text(), szFileName) != 0) ||
-				(psLocation->iLine < psRange->iLine) || ((psLocation->iLine == psRange->iLine) && (psLocation->iColumn < psRange->iColumn)) ||
-				(psLocation->iLine > psRange->iEndLine) || ((psLocation->iLine == psRange->iEndLine) && (psLocation->iColumn >= psRange->iEndColumn)))
+				ComesBeforeIDEPlace(psLocation->iLine, psLocation->iColumn, psRange->iLine, psRange->iColumn) ||
+				!ComesBeforeIDEPlace(psLocation->iLine, psLocation->iColumn, psRange->iEndLine, psRange->iEndColumn))
 			{
 				continue;
 			}

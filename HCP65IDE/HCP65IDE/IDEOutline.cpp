@@ -418,11 +418,11 @@ int32 CIDEOutline::FindEntryAt(int iLine, int iColumn)
 	for (i = 0; i < masEntries.NumElements(); i++)
 	{
 		psEntry = masEntries.Get(i);
-		if ((psEntry->sRange.iLine > iLine) || ((psEntry->sRange.iLine == iLine) && (psEntry->sRange.iColumn > iColumn)))
+		if (ComesBeforeIDEPlace(iLine, iColumn, psEntry->sRange.iLine, psEntry->sRange.iColumn))
 		{
 			break;
 		}
-		if ((psEntry->sRange.iEndLine > iLine) || ((psEntry->sRange.iEndLine == iLine) && (psEntry->sRange.iEndColumn > iColumn)))
+		if (ComesBeforeIDEPlace(iLine, iColumn, psEntry->sRange.iEndLine, psEntry->sRange.iEndColumn))
 		{
 			iFound = (int32)i;
 		}

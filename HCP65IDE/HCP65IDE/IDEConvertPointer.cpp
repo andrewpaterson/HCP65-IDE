@@ -582,7 +582,7 @@ bool CIDEConvertPointer::ConvertParameter(CIDERefactorUnit* pcUnit, CCPPSyntax* 
 		for (j = 0; (StringInsensitiveCompare(psSite->szFileName.Text(), pcUnit->GetFileName()) == 0) && (j < psSite->asParameters.NumElements()); j++)
 		{
 			psRange = &psSite->asParameters.Get(j)->sAll;
-			if (((iLine > psRange->iLine) || ((iLine == psRange->iLine) && (iColumn >= psRange->iColumn))) && ((iLine < psRange->iEndLine) || ((iLine == psRange->iEndLine) && (iColumn < psRange->iEndColumn))))
+			if (!ComesBeforeIDEPlace(iLine, iColumn, psRange->iLine, psRange->iColumn) && ComesBeforeIDEPlace(iLine, iColumn, psRange->iEndLine, psRange->iEndColumn))
 			{
 				uiParameter = j;
 				pszWhat->Append("the parameter ");

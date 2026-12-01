@@ -42,6 +42,7 @@ bool	RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo);
 #define IDE_UNSAFE_FILE_NAME	"a project can't name a file with & < > \" ; % $ @ ' ? or * in its name"
 size	FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn);
 void	FindIDERangeOffsets(const char* szText, SCPPSyntaxRange* psRange, size* puiStart, size* puiEnd);
+bool	ComesBeforeIDEPlace(int32 iLine, int32 iColumn, int32 iOtherLine, int32 iOtherColumn);
 size	FindIDENextLine(const char* szText, size uiAt);
 size	FindIDELineStart(const char* szText, size uiAt);
 void	FindIDELineColumn(const char* szText, size uiAt, int32* piLine, int32* piColumn);

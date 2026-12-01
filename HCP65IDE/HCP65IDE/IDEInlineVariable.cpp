@@ -332,7 +332,7 @@ void CIDEInlineVariable::FindValueConflicts(CIDERefactorUnit* pcUnit, SCPPSyntax
 			{
 				psLocation = asLocations.Get(j);
 				if ((psLocation->uiUsage == CPPUT_Write) && (StringInsensitiveCompare(psLocation->szFileName.Text(), psDest->szFileName.Text()) == 0) &&
-					((psLocation->iLine > psValue->iEndLine) || ((psLocation->iLine == psValue->iEndLine) && (psLocation->iColumn >= psValue->iEndColumn))) && (psLocation->iLine <= iLastUseLine))
+					(!ComesBeforeIDEPlace(psLocation->iLine, psLocation->iColumn, psValue->iEndLine, psValue->iEndColumn)) && (psLocation->iLine <= iLastUseLine))
 				{
 					szLine.Init();
 					GetIDESymbolName(aszKeys.GetText(i), &szLine);
@@ -562,7 +562,7 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 				Refuse(psDest, "a macro uses it");
 				break;
 			}
-			if ((sRange.iLine < sValue.iEndLine) || ((sRange.iLine == sValue.iEndLine) && (sRange.iColumn < sValue.iEndColumn)))
+			if (ComesBeforeIDEPlace(sRange.iLine, sRange.iColumn, sValue.iEndLine, sValue.iEndColumn))
 			{
 				Refuse(psDest, "it is used before it has its value", sRange.iLine);
 				break;

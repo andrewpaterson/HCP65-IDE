@@ -861,6 +861,9 @@ A4. Places: SIDELocation has no Init: memset in 20 places (19 then iContainer = 
     expression, stay); CIDERefactorUnit::GetTokensOffsets is Convert Member's and Convert Pointer's one body (16
     calls).  The sites that ask GetTokensRange first are now that and FindIDERangeOffsets, and are left so.
     IDEChecks.py passes (663).
+    Comes before: ComesBeforeIDEPlace (IDEText) for 36 comparisons in 15 files, <, <=, > and >= (<= and >= are not
+    before with the places swapped); Bookmarks' sort compares a file and then a line, which isn't a place, and stays.
+    IDEChecks.py passes (663).
 A5. Symbol kinds: "class or class template" 37 in 20 files (IXL 3), "function or function template" 29 in 21 ->
     IsCPPClassKind and IsCPPFunctionKind in CppCompilerLib's CPPSymbol.h (a CommonLibraries change; IXL uses them too)
     or IsIDE...Kind in IDECodeModel.h.  IDEHierarchy.cpp's two statics go.

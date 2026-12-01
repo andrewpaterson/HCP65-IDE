@@ -1263,7 +1263,7 @@ void CIDEMoveMembers::ReadMembers(SIDEMembersMove* psMove, const char* szCaretKe
 				for (uiAt = 0; uiAt < psMove->apsMembers.NumElements(); uiAt++)
 				{
 					psOther = psMove->apsMembers.GetPtr(uiAt);
-					if ((psOther->sDeclared.iLine > psMember->sDeclared.iLine) || ((psOther->sDeclared.iLine == psMember->sDeclared.iLine) && (psOther->sDeclared.iColumn > psMember->sDeclared.iColumn)))
+					if (ComesBeforeIDEPlace(psMember->sDeclared.iLine, psMember->sDeclared.iColumn, psOther->sDeclared.iLine, psOther->sDeclared.iColumn))
 					{
 						break;
 					}

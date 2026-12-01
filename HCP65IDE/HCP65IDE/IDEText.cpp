@@ -145,6 +145,18 @@ size FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a line and column comes before another (CleanupPlan3 A4: 31
+// comparisons wrote it out, with <, <=, > and >=).
+//
+//////////////////////////////////////////////////////////////////////////
+bool ComesBeforeIDEPlace(int32 iLine, int32 iColumn, int32 iOtherLine, int32 iOtherColumn)
+{
+	return (iLine < iOtherLine) || ((iLine == iOtherLine) && (iColumn < iOtherColumn));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where a range starts and ends in szText, the text scanned once
 // (CleanupPlan3 A4: each offset was found from the text's start).
 //

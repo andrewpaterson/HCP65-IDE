@@ -1473,11 +1473,11 @@ void SIDEFileRange::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool SIDEFileRange::Has(const char* szFile, int32 iAtLine, int32 iAtColumn)
 {
-	if ((iAtLine < iLine) || ((iAtLine == iLine) && (iAtColumn < iColumn)))
+	if (ComesBeforeIDEPlace(iAtLine, iAtColumn, iLine, iColumn))
 	{
 		return false;
 	}
-	if ((iAtLine > iEndLine) || ((iAtLine == iEndLine) && (iAtColumn >= iEndColumn)))
+	if (!ComesBeforeIDEPlace(iAtLine, iAtColumn, iEndLine, iEndColumn))
 	{
 		return false;
 	}
@@ -1777,8 +1777,8 @@ size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* p
 				{
 					continue;
 				}
-				bIn = !((psLocation->iLine < psRange->iLine) || ((psLocation->iLine == psRange->iLine) && (psLocation->iColumn < psRange->iColumn)) ||
-						(psLocation->iLine > psRange->iEndLine) || ((psLocation->iLine == psRange->iEndLine) && (psLocation->iColumn >= psRange->iEndColumn)));
+				bIn = !(ComesBeforeIDEPlace(psLocation->iLine, psLocation->iColumn, psRange->iLine, psRange->iColumn) ||
+						!ComesBeforeIDEPlace(psLocation->iLine, psLocation->iColumn, psRange->iEndLine, psRange->iEndColumn));
 			}
 		}
 		if (bIn)
@@ -2390,7 +2390,7 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 		for (uiAt = uiFirst; uiAt < pasDeclared->NumElements(); uiAt++)
 		{
 			psOther = pasDeclared->Get(uiAt);
-			if ((psOther->iLine > sDeclared.iLine) || ((psOther->iLine == sDeclared.iLine) && (psOther->iColumn > sDeclared.iColumn)))
+			if (ComesBeforeIDEPlace(sDeclared.iLine, sDeclared.iColumn, psOther->iLine, psOther->iColumn))
 			{
 				break;
 			}

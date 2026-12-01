@@ -342,7 +342,7 @@ bool CIDEDefinitions::FindUndeclaredFunction(SIDEFunction* psDest)
 	{
 		return false;
 	}
-	if ((iLine < sName.iLine) || ((iLine == sName.iLine) && (iColumn < sName.iColumn)) || (iLine > sName.iEndLine) || ((iLine == sName.iEndLine) && (iColumn > sName.iEndColumn)))
+	if (ComesBeforeIDEPlace(iLine, iColumn, sName.iLine, sName.iColumn) || ComesBeforeIDEPlace(sName.iEndLine, sName.iEndColumn, iLine, iColumn))
 	{
 		return false;
 	}

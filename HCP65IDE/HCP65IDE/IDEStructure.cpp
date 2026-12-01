@@ -458,11 +458,11 @@ int32 FindIDEStepPlace(CArrayIDEStepPlaces* pasPlaces, int32 iLine, int32 iColum
 	for (i = 0; i < pasPlaces->NumElements(); i++)
 	{
 		psPlace = pasPlaces->Get(i);
-		if (bNext && ((psPlace->iLine > iLine) || ((psPlace->iLine == iLine) && (psPlace->iColumn > iColumn))))
+		if (bNext && ComesBeforeIDEPlace(iLine, iColumn, psPlace->iLine, psPlace->iColumn))
 		{
 			return (int32)i;
 		}
-		if (!bNext && ((psPlace->iLine < iLine) || ((psPlace->iLine == iLine) && (psPlace->iEndColumn < iColumn))))
+		if (!bNext && ComesBeforeIDEPlace(psPlace->iLine, psPlace->iEndColumn, iLine, iColumn))
 		{
 			iFound = (int32)i;
 		}

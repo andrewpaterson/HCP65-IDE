@@ -837,15 +837,15 @@ bool CIDERefactorUnit::IsTokenFrom(int32 iToken, int iLine, int iColumn, int iEn
 		*piLine = psSource->iLine;
 		*piColumn = psSource->iColumn;
 		*piBy = -1;
-		return (psSource->pcFile == mpcFile) && ((psSource->iLine > iLine) || ((psSource->iLine == iLine) && (psSource->iColumn >= iColumn))) &&
-			   ((psSource->iLine < iEndLine) || ((psSource->iLine == iEndLine) && (psSource->iColumn < iEndColumn)));
+		return (psSource->pcFile == mpcFile) && !ComesBeforeIDEPlace(psSource->iLine, psSource->iColumn, iLine, iColumn) &&
+			   (ComesBeforeIDEPlace(psSource->iLine, psSource->iColumn, iEndLine, iEndColumn));
 	}
 	pcTokens = mcUnit.mpcUnit->GetTokens();
 	for (iExpansion = psSource->iExpansion; iExpansion != -1; iExpansion = psExpansion->iParent)
 	{
 		psExpansion = pcTokens->GetExpansion((size)iExpansion);
-		if ((psExpansion->pcFile == mpcFile) && ((psExpansion->iLine > iLine) || ((psExpansion->iLine == iLine) && (psExpansion->iColumn >= iColumn))) &&
-			((psExpansion->iLine < iEndLine) || ((psExpansion->iLine == iEndLine) && (psExpansion->iColumn < iEndColumn))))
+		if ((psExpansion->pcFile == mpcFile) && !ComesBeforeIDEPlace(psExpansion->iLine, psExpansion->iColumn, iLine, iColumn) &&
+			(ComesBeforeIDEPlace(psExpansion->iLine, psExpansion->iColumn, iEndLine, iEndColumn)))
 		{
 			*piLine = psExpansion->iLine;
 			*piColumn = psExpansion->iColumn;
@@ -1121,12 +1121,12 @@ bool CIDERefactorUnit::FindTokensIn(int iLine, int iColumn, int iEndLine, int iE
 			continue;
 		}
 		iTokenEnd = psSource->iColumn + (int32)psSource->uiLength;
-		bStartsIn = ((psSource->iLine > iLine) || ((psSource->iLine == iLine) && (psSource->iColumn >= iColumn))) &&
-					((psSource->iLine < iEndLine) || ((psSource->iLine == iEndLine) && (psSource->iColumn < iEndColumn)));
-		bEndsIn = ((psSource->iLine > iLine) || ((psSource->iLine == iLine) && (iTokenEnd > iColumn))) &&
-				  ((psSource->iLine < iEndLine) || ((psSource->iLine == iEndLine) && (iTokenEnd <= iEndColumn)));
-		bStartsBeforeEnd = (psSource->iLine < iEndLine) || ((psSource->iLine == iEndLine) && (psSource->iColumn < iEndColumn));
-		bEndsAfterStart = (psSource->iLine > iLine) || ((psSource->iLine == iLine) && (iTokenEnd > iColumn));
+		bStartsIn = !ComesBeforeIDEPlace(psSource->iLine, psSource->iColumn, iLine, iColumn) &&
+					(ComesBeforeIDEPlace(psSource->iLine, psSource->iColumn, iEndLine, iEndColumn));
+		bEndsIn = ComesBeforeIDEPlace(iLine, iColumn, psSource->iLine, iTokenEnd) &&
+				  (!ComesBeforeIDEPlace(iEndLine, iEndColumn, psSource->iLine, iTokenEnd));
+		bStartsBeforeEnd = ComesBeforeIDEPlace(psSource->iLine, psSource->iColumn, iEndLine, iEndColumn);
+		bEndsAfterStart = ComesBeforeIDEPlace(iLine, iColumn, psSource->iLine, iTokenEnd);
 		if (bStartsBeforeEnd && bEndsAfterStart && (!bStartsIn || !bEndsIn))
 		{
 			//Cut by an end of the range.

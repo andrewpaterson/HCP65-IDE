@@ -1417,8 +1417,8 @@ void CIDEDuplicates::RemoveContainedPlaces(void)
 			}
 			psOtherGroup = masGroups.Get(psOther->uiGroup);
 			bInside = (psOtherGroup->iFirstToken <= psGroup->iFirstToken) && (psOtherGroup->iLastToken >= psGroup->iLastToken) &&
-					  ((psOther->iLine < psPlace->iLine) || ((psOther->iLine == psPlace->iLine) && (psOther->iColumn <= psPlace->iColumn))) &&
-					  ((psOther->iEndLine > psPlace->iEndLine) || ((psOther->iEndLine == psPlace->iEndLine) && (psOther->iEndColumn >= psPlace->iEndColumn)));
+					  (!ComesBeforeIDEPlace(psPlace->iLine, psPlace->iColumn, psOther->iLine, psOther->iColumn)) &&
+					  (!ComesBeforeIDEPlace(psOther->iEndLine, psOther->iEndColumn, psPlace->iEndLine, psPlace->iEndColumn));
 		}
 		if (bInside)
 		{

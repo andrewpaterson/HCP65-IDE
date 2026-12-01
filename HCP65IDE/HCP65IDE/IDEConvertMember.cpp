@@ -745,8 +745,8 @@ bool CIDEConvertMember::ToFunctionCall(SIDESignature* psSignature, SIDESignature
 
 	//In its own body: this is the parameter there.
 	bOwn = (StringInsensitiveCompare(psCall->szFileName.Text(), psDefinition->szFileName.Text()) == 0) &&
-		   ((psCall->iLine > psDefinition->sBody.iLine) || ((psCall->iLine == psDefinition->sBody.iLine) && (psCall->iColumn >= psDefinition->sBody.iColumn))) &&
-		   ((psCall->iLine < psDefinition->sBody.iEndLine) || ((psCall->iLine == psDefinition->sBody.iEndLine) && (psCall->iColumn < psDefinition->sBody.iEndColumn)));
+		   (!ComesBeforeIDEPlace(psCall->iLine, psCall->iColumn, psDefinition->sBody.iLine, psDefinition->sBody.iColumn)) &&
+		   (ComesBeforeIDEPlace(psCall->iLine, psCall->iColumn, psDefinition->sBody.iEndLine, psDefinition->sBody.iEndColumn));
 	szText = pcFiles->GetText(psCall->szFileName.Text());
 	cUnit.Init();
 	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psCall->szFileName.Text(), false);

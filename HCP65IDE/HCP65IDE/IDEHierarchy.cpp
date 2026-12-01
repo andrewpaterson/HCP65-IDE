@@ -886,7 +886,7 @@ static bool IsIDECallBefore(SIDECallRelation* psLeft, SIDECallRelation* psRight)
 	{
 		return iCompare < 0;
 	}
-	return (psLeftCall->iLine < psRightCall->iLine) || ((psLeftCall->iLine == psRightCall->iLine) && (psLeftCall->iColumn < psRightCall->iColumn));
+	return ComesBeforeIDEPlace(psLeftCall->iLine, psLeftCall->iColumn, psRightCall->iLine, psRightCall->iColumn);
 }
 
 

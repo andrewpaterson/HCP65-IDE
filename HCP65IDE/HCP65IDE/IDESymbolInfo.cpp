@@ -906,7 +906,7 @@ bool ReadIDESymbolDocumentation(CIDEContent* pcContent, const char* szKey, SIDES
 				psPage->Init(psLocation->szFileName.Text());
 				psPage->iLine = -1;
 			}
-			if ((psPage->iLine < 0) || (psLocation->iLine < psPage->iLine) || ((psLocation->iLine == psPage->iLine) && (psLocation->iColumn < psPage->iColumn)))
+			if ((psPage->iLine < 0) || ComesBeforeIDEPlace(psLocation->iLine, psLocation->iColumn, psPage->iLine, psPage->iColumn))
 			{
 				psPage->iLine = psLocation->iLine;
 				psPage->iColumn = psLocation->iColumn;

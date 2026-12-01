@@ -545,7 +545,7 @@ bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation
 			//From its =, the token before it.
 			iEquals = pcParameter->mpcDefault->miFirstToken - 1;
 			psWritten->sDefault = sRange;
-			if (sRange.iEndLine > psWritten->sAll.iEndLine || ((sRange.iEndLine == psWritten->sAll.iEndLine) && (sRange.iEndColumn > psWritten->sAll.iEndColumn)))
+			if (ComesBeforeIDEPlace(psWritten->sAll.iEndLine, psWritten->sAll.iEndColumn, sRange.iEndLine, sRange.iEndColumn))
 			{
 				psWritten->sAll.iEndLine = sRange.iEndLine;
 				psWritten->sAll.iEndColumn = sRange.iEndColumn;
