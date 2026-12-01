@@ -32,7 +32,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The variables every Files and Includes template has (SetIDETemplateFileVariables).
-#define IDE_TEMPLATES_FILE_VARIABLES	"NAME, FILE_NAME, HEADER_FILENAME, INCLUDE_GUARD, DIRECTORY, CLASS_NAME, CLASS_STEM, PROJECT_NAME, LICENCE, USER, AUTHOR, DATE, TIME, YEAR, MONTH, DAY, HOUR, MINUTE, MONTH_NAME_SHORT, MONTH_NAME_FULL, DAY_NAME_SHORT, DAY_NAME_FULL, PRODUCT_NAME, NAMESPACES_OPEN, NAMESPACES_CLOSE"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -446,35 +445,9 @@ void CIDEFileTemplatesPage::ShowErrorAndColours(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFileTemplatesPage::AppendVariables(SIDEFileTemplate* psTemplate, CChars* pszDest)
 {
-	if (!psTemplate)
+	if (psTemplate)
 	{
-		return;
-	}
-	pszDest->Append("Variables: ");
-	if (psTemplate->eTab != ITT_Code)
-	{
-		pszDest->Append(IDE_TEMPLATES_FILE_VARIABLES);
-		pszDest->Append((psTemplate->eTab == ITT_Files) ? ", and from a refactoring INCLUDES and BODY." : ".");
-	}
-	else if (psTemplate->szName.Equals(IDE_TEMPLATE_NEW_FUNCTION_BODY))
-	{
-		pszDest->Append("FUNCTION_NAME, BODY (each line ended).");
-	}
-	else if (psTemplate->szName.Equals(IDE_TEMPLATE_GETTER_BODY))
-	{
-		pszDest->Append("FIELD, IS_OBJECT (true for a getter of an object, which gives its address).");
-	}
-	else if (psTemplate->szName.Equals(IDE_TEMPLATE_SETTER_BODY))
-	{
-		pszDest->Append("FIELD, PARAMETER.");
-	}
-	else if (psTemplate->szName.Equals(IDE_TEMPLATE_INTERFACE_COMMENT))
-	{
-		pszDest->Append("INDENT, PARAMETER, MEMBERS (a list, for #foreach).");
-	}
-	else
-	{
-		pszDest->Append("none.");
+		pszDest->Append("Variables: ")->Append(mcTemplates.GetVariables(psTemplate->eTab, psTemplate->szName.Text()));
 	}
 }
 
@@ -513,7 +486,7 @@ char* CIDEFileTemplatesPage::GetSelectedName(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFileTemplatesPage::IsChanged(SIDEFileTemplate* psTemplate)
 {
-	return (meScheme != ITS_BuiltIn) && (mcTemplates.Find(psTemplate->eTab, psTemplate->szName.Text(), meScheme) != NULL);
+	return mcTemplates.HasOwn(psTemplate, meScheme);
 }
 
 
@@ -525,7 +498,7 @@ bool CIDEFileTemplatesPage::IsChanged(SIDEFileTemplate* psTemplate)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFileTemplatesPage::HasUnder(SIDEFileTemplate* psTemplate)
 {
-	return (meScheme > ITS_BuiltIn) && (mcTemplates.Get(psTemplate->eTab, psTemplate->szName.Text(), (EIDETemplateScheme)(meScheme - 1)) != NULL);
+	return mcTemplates.HasUnder(psTemplate, meScheme);
 }
 
 
@@ -537,30 +510,7 @@ bool CIDEFileTemplatesPage::HasUnder(SIDEFileTemplate* psTemplate)
 //////////////////////////////////////////////////////////////////////////
 SIDEFileTemplate* CIDEFileTemplatesPage::TakeSelected(void)
 {
-	SIDEFileTemplate*	psTemplate;
-	CChars				szName;
-	CChars				szExtension;
-	CChars				szFileName;
-	CChars				szParent;
-	CChars				szText;
-
-	psTemplate = GetSelected();
-	if (!psTemplate || (psTemplate->eScheme == meScheme))
-	{
-		return psTemplate;
-	}
-	szName.Init(psTemplate->szName);
-	szExtension.Init(psTemplate->szExtension);
-	szFileName.Init(psTemplate->szFileName);
-	szParent.Init(psTemplate->szParent);
-	szText.Init(psTemplate->szText);
-	psTemplate = mcTemplates.Set(meScheme, meTab, szName.Text(), szExtension.Text(), szFileName.Text(), szParent.Text(), szText.Text());
-	szText.Kill();
-	szParent.Kill();
-	szFileName.Kill();
-	szExtension.Kill();
-	szName.Kill();
-	return psTemplate;
+	return mcTemplates.TakeOwn(GetSelected(), meScheme);
 }
 
 
@@ -571,14 +521,7 @@ SIDEFileTemplate* CIDEFileTemplatesPage::TakeSelected(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFileTemplatesPage::MakeUniqueName(const char* szName, CChars* pszDest)
 {
-	int	i;
-
-	pszDest->Set(szName);
-	for (i = 2; mcTemplates.Get(meTab, pszDest->Text()); i++)
-	{
-		pszDest->Set(szName);
-		pszDest->Append(' ')->Append(i);
-	}
+	mcTemplates.MakeUniqueName(meTab, szName, pszDest);
 }
 
 
@@ -677,9 +620,6 @@ void CIDEFileTemplatesPage::TextChanged(void)
 void CIDEFileTemplatesPage::NameChanged(void)
 {
 	SIDEFileTemplate*	psTemplate;
-	SIDEFileTemplate*	psChild;
-	CChars				szOld;
-	size				i;
 
 	psTemplate = GetSelected();
 	if (mbUpdating || !psTemplate)
@@ -697,18 +637,8 @@ void CIDEFileTemplatesPage::NameChanged(void)
 		return;
 	}
 	mpStatus->SetText("");
-	szOld.Init(psTemplate->szName);
-	psTemplate->szName.Set(mpName->GetText());
-	for (i = 0; i < mcTemplates.NumTemplates(); i++)
-	{
-		psChild = mcTemplates.GetTemplate(i);
-		if ((psChild->eTab == meTab) && psChild->szParent.Equals(szOld))
-		{
-			psChild->szParent.Set(mpName->GetText());
-		}
-	}
+	mcTemplates.Rename(psTemplate, mpName->GetText());
 	maszRows.Get((size)mpList->GetSelected())->Set(mpName->GetText());
-	szOld.Kill();
 }
 
 
@@ -793,27 +723,15 @@ void CIDEFileTemplatesPage::CopyClicked(CButton* pcButton)
 {
 	SIDEFileTemplate*	psTemplate;
 	CChars				szName;
-	CChars				szExtension;
-	CChars				szFileName;
-	CChars				szText;
 
 	psTemplate = GetSelected();
 	if (!psTemplate)
 	{
 		return;
 	}
-	szName.Init(psTemplate->szName);
-	szName.Append(" Copy");
-	szExtension.Init(psTemplate->szExtension);
-	szFileName.Init(psTemplate->szFileName);
-	szText.Init(psTemplate->szText);
-	MakeUniqueName(szName.Text(), &szName);
-	mcTemplates.Set(meScheme, meTab, szName.Text(), szExtension.Text(), szFileName.Text(), "", szText.Text());
+	szName.Init(mcTemplates.Duplicate(psTemplate, meScheme)->szName);
 	mpStatus->SetText("");
 	SelectName(szName.Text());
-	szText.Kill();
-	szFileName.Kill();
-	szExtension.Kill();
 	szName.Kill();
 }
 

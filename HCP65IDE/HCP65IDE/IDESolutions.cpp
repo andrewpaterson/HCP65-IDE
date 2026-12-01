@@ -579,6 +579,7 @@ bool CIDESolutions::CanShowProjectProperties(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDESolutions::ShowProjectProperties(void)
 {
+	SIDEProjectProperties	sProperties;
 	static const char*		aszLicences[] = { IDE_LICENCE_LGPL, IDE_LICENCE_AGPL, IDE_LICENCE_NONE };
 	SSolutionExplorerNode*	psNode;
 	CVcxSolutionProject*	pcSolutionProject;
@@ -608,10 +609,11 @@ bool CIDESolutions::ShowProjectProperties(void)
 		return false;
 	}
 	szFile.Init(pcProject->GetFileName());
-	szLicence.Init();
-	ReadIDEProjectLicence(szFile.Text(), &szLicence);
-	szDocsSite.Init();
-	ReadIDEProjectDocsSite(szFile.Text(), &szDocsSite);
+	sProperties.Init();
+	sProperties.Read(szFile.Text());
+	szLicence.Init(sProperties.szLicence);
+	szDocsSite.Init(sProperties.szDocsSite);
+	sProperties.Kill();
 	iSelected = 0;
 	for (i = 0; i < 3; i++)
 	{

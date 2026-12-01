@@ -1264,6 +1264,13 @@ G3. The templates (G10): TL exports its directive test (or the spans it lexes), 
     use it (W5); the page's store work (copy into the scheme, duplicate, rename with the children) as CIDEFileTemplates'
     members; each template carries its variables' text (AppendVariables' chain goes); the project's properties file read
     once, not once an attribute.
+    Built 2026-12-01.  TL's directive test the page and Save File as Template use was W5's (FindSpans).  The page's
+    store work is CIDEFileTemplates': HasOwn, HasUnder, TakeOwn (the scheme's own copy), MakeUniqueName, Rename (with
+    the tab's children) and Duplicate.  Each built-in template carries what its text can use (a column of the
+    table, GetVariables), one added to a tab the tab's: the page's chain of names goes.  SIDEProjectProperties reads
+    a project's .hcp65project once for its licence and its DocsSite (the Properties dialog read it twice); the two
+    single readers go.  No behaviour changes: no new check; the templates' and properties' checks show none.
+    editing.md names SIDEProjectProperties.  IDEChecks.py passes (690).
 G4. CIDEDocuments (G1): three parts that share almost nothing: the tabs (34 functions), the edits thread's traffic (14,
     280 lines), the places that follow edits (6, and CIDEDocumentAnchor).  The places as CIDEDocumentAnchors, a feature
     keyed by tab (H3a's home; 2 outside calls), owning AdjustPlaces' list.  The edits thread's part splits cleanly but

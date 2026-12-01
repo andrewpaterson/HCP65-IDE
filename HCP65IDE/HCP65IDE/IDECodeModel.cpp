@@ -662,7 +662,7 @@ bool CIDECodeModel::FindDocsSite(CChars* pszMkdocsFile)
 	size			i;
 	CVcxProject*	pcProject;
 	CFileUtil		cFileUtil;
-	CChars			szSite;
+	SIDEProjectProperties	sProperties;
 	bool			bFound;
 
 	if (CWorkspaceIndex::FindDocsSite(pszMkdocsFile))
@@ -670,21 +670,20 @@ bool CIDECodeModel::FindDocsSite(CChars* pszMkdocsFile)
 		return true;
 	}
 	bFound = false;
-	szSite.Init();
+	sProperties.Init();
 	for (i = 0; (i < mpcWorkspace->NumProjects()) && !bFound; i++)
 	{
 		pcProject = mpcWorkspace->GetSolutionProject(i)->GetProject();
-		szSite.Clear();
-		if ((pcProject != NULL) && (ReadIDEProjectDocsSite(pcProject->GetFileName(), &szSite)[0] != '\0'))
+		if ((pcProject != NULL) && sProperties.Read(pcProject->GetFileName()) && !sProperties.szDocsSite.Empty())
 		{
 			pszMkdocsFile->Set(pcProject->GetDirectory());
-			cFileUtil.AppendToPath(pszMkdocsFile, szSite.Text());
+			cFileUtil.AppendToPath(pszMkdocsFile, sProperties.szDocsSite.Text());
 			cFileUtil.FixSeparators(pszMkdocsFile);
 			cFileUtil.FullPath(pszMkdocsFile);
 			bFound = cFileUtil.Exists(pszMkdocsFile->Text());
 		}
 	}
-	szSite.Kill();
+	sProperties.Kill();
 	if (!bFound)
 	{
 		pszMkdocsFile->Clear();

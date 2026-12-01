@@ -27,7 +27,16 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEFileTemplates.h"
 
 
-//The built-in templates: tab, name, extension, file name, parent, text.
+//What a template's text can use (the Templates page shows it under the text): a file's, an include's, a code
+//template's own.  A template added to a tab has the tab's (GetVariables).
+#define IDE_TEMPLATE_FILE_VARIABLE_NAMES	"NAME, FILE_NAME, HEADER_FILENAME, INCLUDE_GUARD, DIRECTORY, CLASS_NAME, CLASS_STEM, PROJECT_NAME, LICENCE, USER, AUTHOR, DATE, TIME, YEAR, MONTH, DAY, HOUR, MINUTE, MONTH_NAME_SHORT, MONTH_NAME_FULL, DAY_NAME_SHORT, DAY_NAME_FULL, PRODUCT_NAME, NAMESPACES_OPEN, NAMESPACES_CLOSE"
+#define IDE_TEMPLATE_FILES_VARIABLES		IDE_TEMPLATE_FILE_VARIABLE_NAMES ", and from a refactoring INCLUDES and BODY."
+#define IDE_TEMPLATE_INCLUDES_VARIABLES		IDE_TEMPLATE_FILE_VARIABLE_NAMES "."
+#define IDE_TEMPLATE_CODE_VARIABLES			"none."
+
+
+//The built-in templates: tab, name, extension, file name, parent, text, and what the text can use (CleanupPlan3 G3:
+//each carries its own; the page had a chain of names).
 struct SIDEBuiltInTemplate
 {
 	EIDETemplateTab	eTab;
@@ -36,6 +45,7 @@ struct SIDEBuiltInTemplate
 	const char*		szFileName;
 	const char*		szParent;
 	const char*		szText;
+	const char*		szVariables;
 };
 
 
@@ -56,7 +66,8 @@ static const SIDEBuiltInTemplate gasIDEBuiltInTemplates[] =
 		"};\n"
 		"\n"
 		"\n"
-		"#parse(\"Include Guard Close\")\n" },
+		"#parse(\"Include Guard Close\")\n",
+		IDE_TEMPLATE_FILES_VARIABLES },
 	{ ITT_Files, "C++ Class Source", "cpp", "${CLASS_STEM}", "C++ Class",
 		"## New's C++ Class's source file, made with its header.\n"
 		"#parse(\"File Header\")\n"
@@ -78,7 +89,8 @@ static const SIDEBuiltInTemplate gasIDEBuiltInTemplates[] =
 		"//////////////////////////////////////////////////////////////////////////\n"
 		"void ${CLASS_NAME}::Kill(void)\n"
 		"{\n"
-		"}\n" },
+		"}\n",
+		IDE_TEMPLATE_FILES_VARIABLES },
 	{ ITT_Files, "C++ Header", "h", "${NAME}", "",
 		"## A new header.  A refactoring gives ${INCLUDES} (its #includes, each line ended) and ${BODY} (the class, and what\n"
 		"## it defines outside the class); New gives neither.\n"
@@ -88,13 +100,15 @@ static const SIDEBuiltInTemplate gasIDEBuiltInTemplates[] =
 		"\n"
 		"$!{BODY}\n"
 		"\n"
-		"#parse(\"Include Guard Close\")\n" },
+		"#parse(\"Include Guard Close\")\n",
+		IDE_TEMPLATE_FILES_VARIABLES },
 	{ ITT_Files, "C++ Source", "cpp", "${NAME}", "",
 		"## A new source file: its header's #include, then a refactoring's ${INCLUDES} and ${BODY} (its definitions, each\n"
 		"## after two blank lines).\n"
 		"#parse(\"File Header\")\n"
 		"#include \"${HEADER_FILENAME}\"\n"
-		"$!{INCLUDES}$!{BODY}" },
+		"$!{INCLUDES}$!{BODY}",
+		IDE_TEMPLATE_FILES_VARIABLES },
 	{ ITT_Includes, "File Header", "", "", "",
 		"## The licence comment a new file starts with: the project's licence (its properties), or none.\n"
 		"#if ($LICENCE == \"LGPL 3\" || $LICENCE == \"AGPL 3\")\n"
@@ -123,35 +137,43 @@ static const SIDEBuiltInTemplate gasIDEBuiltInTemplates[] =
 		"along with Codaphela ${PROJECT_NAME}.  If not, see <http://www.gnu.org/licenses/>.\n"
 		"\n"
 		"** ------------------------------------------------------------------------ **/\n"
-		"#end\n" },
+		"#end\n",
+		IDE_TEMPLATE_INCLUDES_VARIABLES },
 	{ ITT_Includes, "Include Guard Open", "", "", "",
 		"#ifndef ${INCLUDE_GUARD}\n"
-		"#define ${INCLUDE_GUARD}\n" },
+		"#define ${INCLUDE_GUARD}\n",
+		IDE_TEMPLATE_INCLUDES_VARIABLES },
 	{ ITT_Includes, "Include Guard Close", "", "", "",
-		"#endif // ${INCLUDE_GUARD}\n" },
+		"#endif // ${INCLUDE_GUARD}\n",
+		IDE_TEMPLATE_INCLUDES_VARIABLES },
 	{ ITT_Code, "Definition Banner", "", "", "",
 		"//////////////////////////////////////////////////////////////////////////\n"
 		"//\n"
 		"//\n"
-		"//////////////////////////////////////////////////////////////////////////\n" },
+		"//////////////////////////////////////////////////////////////////////////\n",
+		IDE_TEMPLATE_CODE_VARIABLES },
 	{ ITT_Code, "New Function Body", "", "", "",
 		"## What goes between a new function's braces: Generate Definition's (nothing), Extract Method's (${BODY}, the\n"
 		"## statements taken out, each line ended).  ${FUNCTION_NAME}, ${CLASS_NAME} and ${RETURN_TYPE} can be used too.\n"
-		"$!{BODY}" },
+		"$!{BODY}",
+		"FUNCTION_NAME, BODY (each line ended)." },
 	{ ITT_Code, "Getter Body", "", "", "",
 		"## Encapsulate Field's getter: the one statement between its braces.  ${FIELD} is the field, ${IS_OBJECT} true where\n"
 		"## the getter gives a pointer to it (a field that is an object).\n"
-		"return #if($IS_OBJECT)&#end${FIELD};" },
+		"return #if($IS_OBJECT)&#end${FIELD};",
+		"FIELD, IS_OBJECT (true for a getter of an object, which gives its address)." },
 	{ ITT_Code, "Setter Body", "", "", "",
 		"## Encapsulate Field's setter: the one statement between its braces.\n"
-		"${FIELD} = ${PARAMETER};" },
+		"${FIELD} = ${PARAMETER};",
+		"FIELD, PARAMETER." },
 	{ ITT_Code, "Template Interface Comment", "", "", "",
 		"## Write Template's Interface: what a template needs of a parameter, over the template.  ${PARAMETER} is the\n"
 		"## parameter, ${MEMBERS} the members it must have (each one's declaration), ${INDENT} the template's indent.\n"
 		"${INDENT}//${PARAMETER} must have:\n"
 		"#foreach ($MEMBER in $MEMBERS)\n"
 		"${INDENT}//\t${MEMBER};\n"
-		"#end\n" },
+		"#end\n",
+		"INDENT, PARAMETER, MEMBERS (a list, for #foreach)." },
 };
 
 
@@ -736,6 +758,26 @@ bool CIDEFileTemplates::IsBuiltIn(EIDETemplateTab eTab, const char* szName) { re
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a template's text can use: a built-in one's own, or its tab's.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEFileTemplates::GetVariables(EIDETemplateTab eTab, const char* szName)
+{
+	size	i;
+
+	for (i = 0; i < sizeof(gasIDEBuiltInTemplates) / sizeof(SIDEBuiltInTemplate); i++)
+	{
+		if ((gasIDEBuiltInTemplates[i].eTab == eTab) && (strcmp(gasIDEBuiltInTemplates[i].szName, szName) == 0))
+		{
+			return gasIDEBuiltInTemplates[i].szVariables;
+		}
+	}
+	return (eTab == ITT_Files) ? IDE_TEMPLATE_FILES_VARIABLES : (eTab == ITT_Includes) ? IDE_TEMPLATE_INCLUDES_VARIABLES : IDE_TEMPLATE_CODE_VARIABLES;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A template applied with values, appended to pszDest.  False, with why
 // (GetError: "Definition Banner: Line 2, column 1: #if has no #end"), if
 // there is no template of that name or it has an error; pszDest is then
@@ -828,4 +870,135 @@ bool CIDEFileTemplates::GetInclude(const char* szName, CChars* pszDest)
 	}
 	pszDest->Append(psTemplate->szText);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the Templates page does to a scheme's templates (CleanupPlan3 G3:
+// the page did it itself).  Whether the scheme has the template of its
+// own (changed or added), and whether a scheme under it has it (so
+// resetting gives that back, and it can't be removed or renamed).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFileTemplates::HasOwn(SIDEFileTemplate* psTemplate, EIDETemplateScheme eScheme)
+{
+	return (eScheme != ITS_BuiltIn) && (Find(psTemplate->eTab, psTemplate->szName.Text(), eScheme) != NULL);
+}
+
+
+bool CIDEFileTemplates::HasUnder(SIDEFileTemplate* psTemplate, EIDETemplateScheme eScheme)
+{
+	return (eScheme > ITS_BuiltIn) && (Get(psTemplate->eTab, psTemplate->szName.Text(), (EIDETemplateScheme)(eScheme - 1)) != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scheme's own entry for a template, made from the one it has now
+// if it hasn't one: what an edit in the scheme changes.
+//
+//////////////////////////////////////////////////////////////////////////
+SIDEFileTemplate* CIDEFileTemplates::TakeOwn(SIDEFileTemplate* psTemplate, EIDETemplateScheme eScheme)
+{
+	CChars	szName;
+	CChars	szExtension;
+	CChars	szFileName;
+	CChars	szParent;
+	CChars	szText;
+
+	if (!psTemplate || (psTemplate->eScheme == eScheme))
+	{
+		return psTemplate;
+	}
+	szName.Init(psTemplate->szName);
+	szExtension.Init(psTemplate->szExtension);
+	szFileName.Init(psTemplate->szFileName);
+	szParent.Init(psTemplate->szParent);
+	szText.Init(psTemplate->szText);
+	psTemplate = Set(eScheme, psTemplate->eTab, szName.Text(), szExtension.Text(), szFileName.Text(), szParent.Text(), szText.Text());
+	szText.Kill();
+	szParent.Kill();
+	szFileName.Kill();
+	szExtension.Kill();
+	szName.Kill();
+	return psTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szName, or with a number after it, so no template of the tab has it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFileTemplates::MakeUniqueName(EIDETemplateTab eTab, const char* szName, CChars* pszDest)
+{
+	CChars	szWanted;
+	int		i;
+
+	szWanted.Init(szName);
+	pszDest->Set(szWanted);
+	for (i = 2; Get(eTab, pszDest->Text()); i++)
+	{
+		pszDest->Set(szWanted);
+		pszDest->Append(' ')->Append(i);
+	}
+	szWanted.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A template renamed, and the templates of its tab it is the parent of
+// with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFileTemplates::Rename(SIDEFileTemplate* psTemplate, const char* szName)
+{
+	SIDEFileTemplate*	psChild;
+	CChars				szOld;
+	size				i;
+
+	szOld.Init(psTemplate->szName);
+	psTemplate->szName.Set(szName);
+	for (i = 0; i < masTemplates.NumElements(); i++)
+	{
+		psChild = masTemplates.Get(i);
+		if ((psChild->eTab == psTemplate->eTab) && psChild->szParent.Equals(szOld))
+		{
+			psChild->szParent.Set(szName);
+		}
+	}
+	szOld.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy of a template, the scheme's, under a name of its own ("C++
+// Class Copy"), with no parent.
+//
+//////////////////////////////////////////////////////////////////////////
+SIDEFileTemplate* CIDEFileTemplates::Duplicate(SIDEFileTemplate* psTemplate, EIDETemplateScheme eScheme)
+{
+	SIDEFileTemplate*	psCopy;
+	EIDETemplateTab		eTab;
+	CChars				szName;
+	CChars				szExtension;
+	CChars				szFileName;
+	CChars				szText;
+
+	eTab = psTemplate->eTab;
+	szName.Init(psTemplate->szName);
+	szName.Append(" Copy");
+	szExtension.Init(psTemplate->szExtension);
+	szFileName.Init(psTemplate->szFileName);
+	szText.Init(psTemplate->szText);
+	MakeUniqueName(eTab, szName.Text(), &szName);
+	psCopy = Set(eScheme, eTab, szName.Text(), szExtension.Text(), szFileName.Text(), "", szText.Text());
+	szText.Kill();
+	szFileName.Kill();
+	szExtension.Kill();
+	szName.Kill();
+	return psCopy;
 }

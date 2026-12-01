@@ -121,6 +121,13 @@ public:
 	SIDEFileTemplate*	Set(EIDETemplateScheme eScheme, EIDETemplateTab eTab, const char* szName, const char* szExtension, const char* szFileName, const char* szParent, const char* szText);
 	bool				Remove(EIDETemplateScheme eScheme, EIDETemplateTab eTab, const char* szName);
 	bool				IsBuiltIn(EIDETemplateTab eTab, const char* szName);
+	const char*			GetVariables(EIDETemplateTab eTab, const char* szName);
+	bool				HasOwn(SIDEFileTemplate* psTemplate, EIDETemplateScheme eScheme);
+	bool				HasUnder(SIDEFileTemplate* psTemplate, EIDETemplateScheme eScheme);
+	SIDEFileTemplate*	TakeOwn(SIDEFileTemplate* psTemplate, EIDETemplateScheme eScheme);
+	void				MakeUniqueName(EIDETemplateTab eTab, const char* szName, CChars* pszDest);
+	void				Rename(SIDEFileTemplate* psTemplate, const char* szName);
+	SIDEFileTemplate*	Duplicate(SIDEFileTemplate* psTemplate, EIDETemplateScheme eScheme);
 
 	bool				Apply(EIDETemplateTab eTab, const char* szName, CTemplateValues* pcValues, CChars* pszDest);
 	bool				ApplyCode(const char* szName, CChars* pszDest, ...);

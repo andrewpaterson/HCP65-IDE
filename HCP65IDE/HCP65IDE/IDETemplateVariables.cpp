@@ -63,67 +63,61 @@ char* AppendIDEProjectPropertiesFile(const char* szProjectFile, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One of a project's properties (an attribute of its properties file's
-// root), added to pszDest; false if it hasn't it.
+// A project's properties, from its properties file read once
+// (CleanupPlan3 G3: it was read again for each attribute): the licence
+// its files are written with (<HCP65Project Licence="None"/>, LGPL 3 if
+// it says none), and the mkdocs.yml of the website its pages are part of
+// (DocsSite, relative to the project's folder, for a workspace without
+// one as an item: CIDECodeModel::FindDocsSite), empty if it says none.
+// False if it has no properties file.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ReadIDEProjectProperty(const char* szProjectFile, const char* szAttribute, CChars* pszDest)
+void SIDEProjectProperties::Init(void)
+{
+	szLicence.Init(IDE_LICENCE_DEFAULT);
+	szDocsSite.Init();
+}
+
+
+void SIDEProjectProperties::Kill(void)
+{
+	szDocsSite.Kill();
+	szLicence.Kill();
+}
+
+
+bool SIDEProjectProperties::Read(const char* szProjectFile)
 {
 	CXMLFile	cFile;
 	CChars		szPath;
 	CMarkupTag*	pcRoot;
 	char*		szValue;
+	bool		bResult;
 
+	szLicence.Set(IDE_LICENCE_DEFAULT);
+	szDocsSite.Set("");
 	szPath.Init();
-	szValue = NULL;
 	AppendIDEProjectPropertiesFile(szProjectFile, &szPath);
 	cFile.Init();
+	bResult = false;
 	if (ReadVcxXMLFileIfThere(&cFile, szPath.Text()))
 	{
 		pcRoot = cFile.mcMarkup.mpcDoc->GetRootTag();
-		if (pcRoot && (strcmp(pcRoot->GetName(), IDE_PROJECT_PROPERTIES_TAG) == 0))
+		bResult = pcRoot && (strcmp(pcRoot->GetName(), IDE_PROJECT_PROPERTIES_TAG) == 0);
+		if (bResult)
 		{
-			szValue = pcRoot->GetAttribute(szAttribute);
+			szValue = pcRoot->GetAttribute(IDE_PROJECT_LICENCE_ATTRIBUTE);
+			if (szValue && (szValue[0] != '\0'))
+			{
+				szLicence.Set(szValue);
+			}
+			szValue = pcRoot->GetAttribute(IDE_PROJECT_DOCS_SITE_ATTRIBUTE);
+			szDocsSite.Set(szValue ? szValue : "");
 		}
-	}
-	if (szValue && (szValue[0] != '\0'))
-	{
-		pszDest->Append(szValue);
 	}
 	cFile.Kill();
 	szPath.Kill();
-	return szValue && (szValue[0] != '\0');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The licence a project's files are written with: its properties file's
-// (<HCP65Project Licence="None"/>), or LGPL 3 if it has none.
-//
-//////////////////////////////////////////////////////////////////////////
-char* ReadIDEProjectLicence(const char* szProjectFile, CChars* pszDest)
-{
-	if (!ReadIDEProjectProperty(szProjectFile, IDE_PROJECT_LICENCE_ATTRIBUTE, pszDest))
-	{
-		pszDest->Append(IDE_LICENCE_DEFAULT);
-	}
-	return pszDest->Text();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The mkdocs.yml of the website a project's pages are part of, as its
-// properties file says (DocsSite, relative to the project's folder), for
-// a workspace without one as an item (CIDECodeModel::FindDocsSite).
-// Nothing is added if it says none.
-//
-//////////////////////////////////////////////////////////////////////////
-char* ReadIDEProjectDocsSite(const char* szProjectFile, CChars* pszDest)
-{
-	ReadIDEProjectProperty(szProjectFile, IDE_PROJECT_DOCS_SITE_ATTRIBUTE, pszDest);
-	return pszDest->Text();
+	return bResult;
 }
 
 
@@ -283,7 +277,7 @@ void SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName,
 	CChars				szStem;
 	CChars				szDirectory;
 	CChars				sz;
-	CChars				szLicence;
+	SIDEProjectProperties	sProperties;
 	const char*			szName;
 	const char*			szDot;
 	const char*			szUser;
@@ -320,14 +314,13 @@ void SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName,
 	}
 
 	//The project's.
-	szLicence.Init(IDE_LICENCE_DEFAULT);
+	sProperties.Init();
 	if (pcProject)
 	{
 		pcDest->Set("PROJECT_NAME", pcProject->GetName());
-		szLicence.Clear();
-		ReadIDEProjectLicence(pcProject->GetFileName(), &szLicence);
+		sProperties.Read(pcProject->GetFileName());
 	}
-	pcDest->Set("LICENCE", szLicence.Text());
+	pcDest->Set("LICENCE", sProperties.szLicence.Text());
 
 	szUser = getenv("USERNAME");
 	szUser = szUser ? szUser : getenv("USER");
@@ -337,7 +330,7 @@ void SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName,
 	{
 		pcDest->Set("AUTHOR", pcContent->GetFileTemplates()->GetAuthor());
 	}
-	else if (!szLicence.Equals(IDE_LICENCE_NONE))
+	else if (!sProperties.szLicence.Equals(IDE_LICENCE_NONE))
 	{
 		SetIDETemplateAuthor(szDirectory.Empty() ? "." : szDirectory.Text(), szUser, pcDest);
 	}
@@ -345,7 +338,7 @@ void SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName,
 	pcDest->Set("PRODUCT_NAME", "HCP65 IDE");
 	pcDest->Set("NAMESPACES_OPEN", "");
 	pcDest->Set("NAMESPACES_CLOSE", "");
-	szLicence.Kill();
+	sProperties.Kill();
 	szDirectory.Kill();
 	sz.Kill();
 	szStem.Kill();

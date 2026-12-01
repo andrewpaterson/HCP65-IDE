@@ -134,7 +134,7 @@ a scheme's away ([`CIDEFileTemplates::Remove`]) gives the one under it back, as 
   and class's names, the guard, the project, the directory, the dates, the author (Settings' field, else git's
   user.name) and the project's licence.
 - A project's licence is kept in a file of the IDE's beside its `.vcxproj`, `#!text <Project>.hcp65project`
-  ([`ReadIDEProjectLicence`], [`WriteIDEProjectProperties`]), as the `.vcxproj.user` is the user's own: LGPL 3
+  ([`SIDEProjectProperties`], [`WriteIDEProjectProperties`]), as the `.vcxproj.user` is the user's own: LGPL 3
   unless set, chosen in the project's Properties.  The checks' projects have `#!text Licence="None"`, as their
   files have no licence comment.
 - The refactorings that make files (Move Class, Copy Class, Extract Superclass, Interface and Class) write them
