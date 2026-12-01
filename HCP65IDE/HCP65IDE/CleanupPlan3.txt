@@ -984,6 +984,15 @@ A16. Strings, characters and comments skipped: 9 functions in 8 files (CIDEClass
     FindIDELineColours shows 1'000; // x as a character to the line's end; FindIDELineComment misses a /* after 1'000,
     so #includes inside the comment count as includes.  Not wholly mechanical: each scanner's answer changes where it
     was wrong.
+    Built 2026-12-01.  SkipIDENonCode was IDEText's already, with raw strings and separators (R3).  Now the results'
+    line colours, FindIDELineComment, Class Access's body, completion's line state (a block comment closed before the
+    caret is code after it), Move Class's comment places and Rename's strings (a raw string is one) step over by it.
+    Checks results-coloured-separator (1'000; then a comment: the number and the comment coloured) and
+    includes-in-comment-after-separator (an #include in a /* opened after 1'000 isn't listed), failing on the old code.
+    Convert Macro's SkipIDELiteral stays: it knows separators (R3) and reads text to its NUL, which SkipIDENonCode, by
+    a length, can't, and it stops at an unclosed string's line end where SkipIDENonCode steps past it (a #define's
+    lines would join).  AppendIDEOneLine used it already; the backward form is W3's, in FindIDEBracketOpen.
+    IDEChecks.py passes (673).
 A17. Smaller copies, each mechanical:
     - CIDEDefinitions::FindBannerStart is FindIDECommentStart but for a parameter's name [me] (2 calls).
     - FindIDEDirective (IDECodeModel.cpp:2845) and FindIDEMacroDirective (IDEConvertMacro.cpp:344): one body, 6 uses.

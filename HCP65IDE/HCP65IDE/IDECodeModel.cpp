@@ -2481,32 +2481,30 @@ typedef CArrayTemplate<SIDEIncludeDirective>	CArrayIDEIncludeDirectives;
 //////////////////////////////////////////////////////////////////////////
 //
 // Where the next comment starts on a line from uiStart (before uiEnd),
-// past any string or character literal: MAX_SIZE if none.  pbBlock says
-// if it is a /* comment, rather than a // one.
+// past any string or character literal (SkipIDENonCode's: CleanupPlan3
+// A16, a digit separator was taken for a character's quote, which hid a
+// /* after it): MAX_SIZE if none.  pbBlock says if it is a /* comment,
+// rather than a // one.
 //
 //////////////////////////////////////////////////////////////////////////
 static size FindIDELineComment(const char* szText, size uiStart, size uiEnd, bool* pbBlock)
 {
 	size	i;
-	char	cQuote;
+	size	uiSkipped;
+	int		iSkipped;
 
 	for (i = uiStart; i + 1 < uiEnd; i++)
 	{
-		if ((szText[i] == '"') || (szText[i] == '\''))
-		{
-			cQuote = szText[i];
-			for (i++; (i < uiEnd) && (szText[i] != cQuote); i++)
-			{
-				if (szText[i] == '\\')
-				{
-					i++;
-				}
-			}
-		}
-		else if ((szText[i] == '/') && ((szText[i + 1] == '/') || (szText[i + 1] == '*')))
+		uiSkipped = i;
+		iSkipped = SkipIDENonCode(szText, uiEnd, &uiSkipped);
+		if (iSkipped == IDE_SKIPPED_COMMENT)
 		{
 			*pbBlock = (szText[i + 1] == '*');
 			return i;
+		}
+		if (iSkipped == IDE_SKIPPED_LITERAL)
+		{
+			i = uiSkipped - 1;
 		}
 	}
 	return MAX_SIZE;

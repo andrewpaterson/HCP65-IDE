@@ -35,36 +35,33 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 static char FindIDELineState(const char* szText, size uiLineStart, size uiCaret)
 {
 	size	i;
-	char	cQuote;
+	size	uiSkipped;
+	int		iSkipped;
 
-	cQuote = 0;
+	//What is stepped over as every scanner steps over it (SkipIDENonCode: CleanupPlan3 A16): a raw string too, and a
+	//block comment closed before the caret is code after it.
 	for (i = uiLineStart; i < uiCaret; i++)
 	{
-		if (cQuote != 0)
+		uiSkipped = i;
+		iSkipped = SkipIDENonCode(szText, uiCaret, &uiSkipped);
+		if (iSkipped == IDE_SKIPPED_COMMENT)
 		{
-			if ((szText[i] == '\\') && (i + 1 < uiCaret))
+			if ((szText[i + 1] == '/') || (uiSkipped >= uiCaret))
 			{
-				i++;
+				return '/';
 			}
-			else if (szText[i] == cQuote)
-			{
-				cQuote = 0;
-			}
+			i = uiSkipped - 1;
 		}
-		else if ((szText[i] == '"') || (szText[i] == '\''))
+		else if (iSkipped == IDE_SKIPPED_LITERAL)
 		{
-			//A digit separator (1'000) starts no character.
-			if (!((szText[i] == '\'') && (i > uiLineStart) && isdigit((unsigned char)szText[i - 1])))
+			if ((uiSkipped >= uiCaret) && !((uiSkipped - 1 > i) && (szText[uiSkipped - 1] == szText[i])))
 			{
-				cQuote = szText[i];
+				return szText[i];
 			}
-		}
-		else if ((szText[i] == '/') && (i + 1 < uiCaret) && ((szText[i + 1] == '/') || (szText[i + 1] == '*')))
-		{
-			return '/';
+			i = uiSkipped - 1;
 		}
 	}
-	return cQuote;
+	return 0;
 }
 
 

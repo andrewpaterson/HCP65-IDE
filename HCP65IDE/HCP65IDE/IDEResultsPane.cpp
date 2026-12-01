@@ -400,7 +400,7 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 	size			i;
 	size			j;
 	ECPPHighlight	eKind;
-	char			cQuote;
+	int				iSkipped;
 
 	uiFound = 0;
 	i = 0;
@@ -429,35 +429,20 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 	{
 		j = i;
 		eKind = CPPH_Identifier;
-		if ((szLine[i] == '/') && (i + 1 < uiLength) && (szLine[i + 1] == '/'))
+		iSkipped = SkipIDENonCode(szLine, uiLength, &j);
+		if (iSkipped == IDE_SKIPPED_COMMENT)
 		{
-			j = uiLength;
 			eKind = CPPH_Comment;
 		}
-		else if ((szLine[i] == '/') && (i + 1 < uiLength) && (szLine[i + 1] == '*'))
+		else if (iSkipped == IDE_SKIPPED_LITERAL)
 		{
-			j = i + 2;
-			while ((j + 1 < uiLength) && !((szLine[j] == '*') && (szLine[j + 1] == '/')))
-			{
-				j++;
-			}
-			j = (j + 2 <= uiLength) ? j + 2 : uiLength;
-			eKind = CPPH_Comment;
-		}
-		else if ((szLine[i] == '"') || (szLine[i] == '\''))
-		{
-			cQuote = szLine[i];
-			j = i + 1;
-			while ((j < uiLength) && (szLine[j] != cQuote))
-			{
-				j += ((szLine[j] == '\\') && (j + 1 < uiLength)) ? 2 : 1;
-			}
-			j = (j < uiLength) ? j + 1 : uiLength;
-			eKind = (cQuote == '"') ? CPPH_String : CPPH_Character;
+			//A comment, a string, a raw string or a character, as every scanner steps over them (CleanupPlan3 A16: a
+			//digit separator was taken for a character's quote, which ran to the line's end).
+			eKind = (szLine[i] == '\'') ? CPPH_Character : CPPH_String;
 		}
 		else if ((szLine[i] >= '0') && (szLine[i] <= '9'))
 		{
-			while ((j < uiLength) && (IsIDENameChar(szLine[j]) || (szLine[j] == '.')))
+			while ((j < uiLength) && (IsIDENameChar(szLine[j]) || (szLine[j] == '.') || ((szLine[j] == '\'') && (j + 1 < uiLength) && IsIDENameChar(szLine[j + 1]))))
 			{
 				j++;
 			}

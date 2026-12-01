@@ -1084,6 +1084,20 @@ def MakeIncludesCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Includes.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeIncludesSeparatorCopy():
+	#A copy of Input/Includes (MakeIncludesCopy) whose Tank.h has, after its #includes, a #define of 1'000 with a /*
+	#after it on its line, and an #include "Pipe.h" in that comment (CleanupPlan3 A16).
+	asCopy = MakeIncludesCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Tank.h')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szOld = '#include "Units.h"\n'
+	assert szOld in szText
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText.replace(szOld, szOld + "#define TANK_LITRES 1'000 /*\n#include \"Pipe.h\"\n*/\n", 1))
+	return asCopy
+
+
 def MakeSeparatorMacrosCopy():
 	#A copy of Input/Macros with SEP_SCALE, whose body has a digit separator, and SEP_BIG, a separated number with a
 	#comment after it (Macros.h lines 39, 40), and UseSeparators using them, once with a separated argument and a comment
@@ -1186,6 +1200,18 @@ def MakeQuickInfoForceinlineCopy():
 	shutil.copytree(os.path.join(HERE, 'Input', 'QuickInfo'), szFolder)
 	with open(os.path.join(szFolder, 'Paint.cpp'), 'a', newline='') as cFile:
 		cFile.write('\n\n__forceinline int PaintClamp(int i)\n{\n\treturn i;\n}\n')
+	return {'SOLUTION': os.path.join(szFolder, 'QuickInfo.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+def MakeQuickInfoSeparatorCopy():
+	#A copy of Input/QuickInfo whose Paint.cpp ends with a number with a digit separator and a comment on its line
+	#(CleanupPlan3 A16).
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'QuickInfo')
+	shutil.copytree(os.path.join(HERE, 'Input', 'QuickInfo'), szFolder)
+	with open(os.path.join(szFolder, 'Paint.cpp'), 'a', newline='') as cFile:
+		cFile.write("\n\nint giPaintThousand = 1'000;  //Paint\n")
 	return {'SOLUTION': os.path.join(szFolder, 'QuickInfo.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
@@ -4177,6 +4203,11 @@ CHECKS = [
 		 r"^Encapsulate Field: CDial::miRange can't be: it is declared with others in one declaration$", r'^Encapsulate Field: no field$', r'^Dial\.h|^Dialog \[Encapsulate CDial::miValue\] answered Cancel$',
 		 r'^15\|\tint\t\tmiStep;$', r'^36 lines$'],
 		[r'^Status: Encapsulated']),
+	('includes-in-comment-after-separator', dict(MakeIncludesSeparatorCopy(), **{
+		#An #include in a comment opened after a digit separator (1'000 /*) is no #include (CleanupPlan3 A16: the ' was
+		#taken for a character's quote, which hid the /*, so the #include was listed).
+		'WAIT_INDEX': '1', 'OPEN': 'Tank.h', 'DEBUG': 'edit:renamesearch:---s,edit:includes'}),
+		[r'^Optimise #includes: Tank\.h$', r'^  "Units\.h" \(line 6\): kept'], [r'"Pipe\.h"']),
 	('includes-optimise', dict(MakeIncludesCopy(), **{
 		#Optimise #includes on a header: the #include nothing it names comes from goes, the one only a class named as
 		#a pointer comes from becomes the class's forward declaration, the one whose macro it uses stays, and the files
@@ -6830,6 +6861,12 @@ CHECKS = [
 		[r'^Go to \[recfil\]: 1 results', r'^  Recent Files  \[Navigate  Ctrl\+E\]', r'^Go to preview: none$', r'^Chooser: Recent Files$', r'^  >Shapes\.cpp \| ',
 		 r'^Go to \[\]: 2\d\d results', r'^Go to \[typhie\]: 1 results', r'^  Type Hierarchy  \[Navigate  Ctrl\+H\]', r'^Hierarchy: Type: CCircle \(class hierarchy\)$',
 		 r'^Go to \[quickdef\]: 1 results', r'^  Quick Definition  \[View  Ctrl\+Shift\+I\]', r"^Status line: Quick Definition isn.t available here\.$"], [r'ERROR']),
+	('results-coloured-separator', dict(MakeQuickInfoSeparatorCopy(), **{
+		#A number's digit separator (1'000) is the number's, not a character's quote, and the comment after it is one
+		#(CleanupPlan3 A16: the line was a character from the ' to its end).
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp', 'CARET': '1:1', 'DIALOG_ANSWER': 'Open in Find Window',
+		'DEBUG': 'find:0:Thousand,answered:1,printfindparts'}),
+		[r"^    \{d:\d+: \}\{k:int\} giPaint\{m:Thousand\} = \{n:1'000\};  \{c://Paint\}$"], [r'ERROR', r'\{\?:']),
 	('results-coloured-rows', {
 		#A result's line is coloured as code where its own text says how: keywords, numbers, strings, comments and a
 		#directive, round the text found, which keeps the match font; the line's number is dim.

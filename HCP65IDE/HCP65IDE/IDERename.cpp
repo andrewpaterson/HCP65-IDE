@@ -118,6 +118,19 @@ void FindIDEWords(const char* szText, size uiStart, size uiEnd, const char* szNa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Past the string or character literal at uiAt (SkipIDENonCode), into
+// *puiEnd; false if none starts there (a digit separator).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool FindIDELiteralEnd(const char* szText, size uiLength, size uiAt, size* puiEnd)
+{
+	*puiEnd = uiAt;
+	return SkipIDENonCode(szText, uiLength, puiEnd) == IDE_SKIPPED_LITERAL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where a C or C++ file names szName: as an identifier in its code
 // (bCode), and as a word in its comments, strings and character literals
 // (bComments).  The file isn't preprocessed: code an #if leaves out is
@@ -161,20 +174,23 @@ void FindIDECppOccurrences(const char* szText, size uiLength, const char* szName
 			}
 			i = szEnd ? j + 2 : uiLength;
 		}
-		else if ((c == '"') || (c == '\''))
+		else if (((c == '"') || (c == '\'')) && FindIDELiteralEnd(szText, uiLength, i, &k))
 		{
-			for (j = i + 1; (j < uiLength) && (szText[j] != c) && (szText[j] != '\n'); j++)
+			//To its closing quote, or the end of its line (a raw string's to its delimiter, lines and quotes in it), as
+			//every scanner steps over it (CleanupPlan3 A16).
+			if ((k - 1 > i) && (szText[k - 1] == c))
 			{
-				if ((szText[j] == '\\') && (j + 1 < uiLength))
-				{
-					j++;
-				}
+				j = k - 1;
+			}
+			else
+			{
+				j = ((k > i + 1) && (szText[k - 1] == '\n')) ? k - 1 : k;
 			}
 			if (bComments)
 			{
 				FindIDEWords(szText, i + 1, j, szName, uiNameLength, true, psLines, pasDest, bLayout);
 			}
-			i = ((j < uiLength) && (szText[j] == c)) ? j + 1 : j;
+			i = k;
 		}
 		else if (((c >= '0') && (c <= '9')) || ((c == '.') && (cNext >= '0') && (cNext <= '9')))
 		{

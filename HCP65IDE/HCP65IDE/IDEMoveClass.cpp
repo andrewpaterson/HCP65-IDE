@@ -3084,20 +3084,18 @@ static void AddIDECommentPlaces(const char* szText, size uiStart, size uiEnd, co
 	size						uiNameLength;
 	size						i;
 	size						j;
-	char						cQuote;
+	size						uiSkipped;
 
 	uiNameLength = strlen(szName);
 	sLines.Init(szText);
 	asFound.Init();
 	for (i = uiStart; i < uiEnd; i++)
 	{
-		if ((szText[i] == '"') || (szText[i] == '\''))
+		uiSkipped = i;
+		if (((szText[i] == '"') || (szText[i] == '\'')) && (SkipIDENonCode(szText, uiEnd, &uiSkipped) == IDE_SKIPPED_LITERAL))
 		{
-			cQuote = szText[i];
-			for (i++; (i < uiEnd) && (szText[i] != cQuote) && (szText[i] != '\n'); i++)
-			{
-				i += ((szText[i] == '\\') && (i + 1 < uiEnd)) ? 1 : 0;
-			}
+			//(As every scanner steps over them: CleanupPlan3 A16.)
+			i = uiSkipped - 1;
 		}
 		else if ((szText[i] == '/') && (szText[i + 1] == '/'))
 		{

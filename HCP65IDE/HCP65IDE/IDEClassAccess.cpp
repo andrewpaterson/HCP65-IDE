@@ -91,7 +91,7 @@ bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 	size				uiWord;
 	int					iDepth;
 	uint8				uiKind;
-	char				cQuote;
+	size				uiSkipped;
 
 	mszClass.Set(szClass);
 	mszFileName.Set("");
@@ -128,35 +128,13 @@ bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 
 			//Its body: the access words of its own level, a string's and a comment's text left alone.
 			iDepth = 1;
-			cQuote = 0;
 			for (i = muiBodyStart; (i < uiLength) && (iDepth > 0); i++)
 			{
-				if (cQuote != 0)
+				//(As every scanner steps over them: CleanupPlan3 A16, a digit separator was a character's quote.)
+				uiSkipped = i;
+				if (SkipIDENonCode(szText, uiLength, &uiSkipped) != IDE_SKIPPED_NOTHING)
 				{
-					if ((szText[i] == '\\') && (i + 1 < uiLength))
-					{
-						i++;
-					}
-					else if ((szText[i] == cQuote) || (szText[i] == '\n'))
-					{
-						cQuote = 0;
-					}
-				}
-				else if ((szText[i] == '"') || (szText[i] == '\''))
-				{
-					cQuote = szText[i];
-				}
-				else if ((szText[i] == '/') && (i + 1 < uiLength) && (szText[i + 1] == '/'))
-				{
-					for (; (i < uiLength) && (szText[i] != '\n'); i++)
-					{
-					}
-				}
-				else if ((szText[i] == '/') && (i + 1 < uiLength) && (szText[i + 1] == '*'))
-				{
-					for (i += 2; (i + 1 < uiLength) && !((szText[i] == '*') && (szText[i + 1] == '/')); i++)
-					{
-					}
+					i = uiSkipped - 1;
 				}
 				else if (szText[i] == '{')
 				{
