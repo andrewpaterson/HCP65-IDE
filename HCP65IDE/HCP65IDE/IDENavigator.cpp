@@ -840,7 +840,7 @@ bool CIDENavigator::OpenProjectFile(const char* szFileName)
 	size	uiProject;
 
 	uiProject = mpcContent->GetCodeModel()->FindProjectOfFile(szFileName);
-	if ((uiProject == MAX_SIZE) && mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if ((uiProject == MAX_SIZE) && HasActiveTab())
 	{
 		uiProject = mpcContent->GetDocuments()->GetActiveTab()->GetProject();
 	}
@@ -993,7 +993,7 @@ bool CIDENavigator::GoToSource(void)
 	CChars	szFile;
 	bool	bResult;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		return false;
 	}
@@ -1035,7 +1035,7 @@ bool CIDENavigator::CanGoToSource(void)
 	uint8			uiRole;
 	bool			bResult;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		return false;
 	}
@@ -1093,7 +1093,7 @@ bool CIDENavigator::FindHeaderSource(CChars* pszDest)
 	size				i;
 	bool				bFound;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		return false;
 	}
@@ -1160,31 +1160,6 @@ bool CIDENavigator::FindHeaderSource(CChars* pszDest)
 void CIDENavigator::AddEditorItems(Ptr<CMenuContainer> pMenu)
 {
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.GoToSource"));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The symbol named at the active editor's caret (CIDEDocuments::
-// FindSymbolPlace), once the index has what was typed: its key and kind.
-// False if none is.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDENavigator::FindCaretSymbol(CChars* pszKey, uint8* puiKind)
-{
-	Ptr<CIDEEditorTab>	pTab;
-	int					iLine;
-	int					iColumn;
-	uint8				uiRole;
-
-	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	if (pTab.IsNull())
-	{
-		return false;
-	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	return mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) &&
-		   mpcContent->GetCodeModel()->GetSymbolAt(pTab->GetFileName(), iLine, iColumn, pszKey, puiKind);
 }
 
 

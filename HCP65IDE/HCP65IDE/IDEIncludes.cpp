@@ -362,7 +362,7 @@ bool CIDEIncludes::CanOptimise(void)
 {
 	EIDEFileType	eType;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		return false;
 	}

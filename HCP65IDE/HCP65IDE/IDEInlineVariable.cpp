@@ -153,7 +153,7 @@ bool CIDEInlineVariable::CanInline(void)
 	uint8	uiRole;
 
 	//A macro's name is no symbol of the index: any name may be one.
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && (mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) || mpcContent->GetConvertMacro()->CanConvert());
+	return HasActiveTab() && (mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) || mpcContent->GetConvertMacro()->CanConvert());
 }
 
 
@@ -383,14 +383,11 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 	SCPPSyntaxRange					sRange;
 	SCPPSyntaxRange					sValue;
 	const char*						szText;
-	int								iLine;
-	int								iColumn;
 	int32							iToken;
 	int32							iLastUseLine;
 	int32							iLoopLine;
 	CChars							szLoop;
 	size							i;
-	uint8							uiRole;
 	uint8							uiKind;
 	uint8							uiChanges;
 	bool							bInBlock;
@@ -401,8 +398,7 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) || !pcModel->GetSymbolAt(pTab->GetFileName(), iLine, iColumn, &psDest->szKey, &uiKind) || (uiKind != CPPSK_Variable))
+	if (!FindCaretSymbol(&psDest->szKey, &uiKind) || (uiKind != CPPSK_Variable))
 	{
 		return false;
 	}
@@ -827,7 +823,6 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 	int										iLine;
 	int										iColumn;
 	int32									iToken;
-	uint8									uiRole;
 	uint8									uiKind;
 	bool									bConst;
 
@@ -837,8 +832,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) || !pcModel->GetSymbolAt(pTab->GetFileName(), iLine, iColumn, &psDest->szKey, &uiKind) ||
+	if (!FindCaretSymbol(&psDest->szKey, &uiKind, NULL, &iLine, &iColumn) ||
 		((uiKind != CPPSK_Variable) && (uiKind != CPPSK_Field)) || (psDest->szKey.Text()[0] == '@'))
 	{
 		return false;

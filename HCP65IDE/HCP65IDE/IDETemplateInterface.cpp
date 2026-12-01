@@ -154,7 +154,7 @@ void CIDETemplateInterface::AddContextActions(SIDECaretContext* psContext)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDETemplateInterface::CanWrite(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
+bool CIDETemplateInterface::CanWrite(void) { return HasActiveTab(); }
 
 
 //////////////////////////////////////////////////////////////////////////

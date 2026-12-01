@@ -1143,7 +1143,7 @@ bool CIDESignatures::FindSignature(SIDESignature* psDest, const char* szFileName
 	size				j;
 	bool				bFound;
 
-	if (!szFileName && mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!szFileName && !HasActiveTab())
 	{
 		return false;
 	}

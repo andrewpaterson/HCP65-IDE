@@ -93,7 +93,7 @@ void CIDEMarks::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 }
 
 
-bool CIDEMarks::HasEditor(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
+bool CIDEMarks::HasEditor(void) { return HasActiveTab(); }
 
 
 //////////////////////////////////////////////////////////////////////////

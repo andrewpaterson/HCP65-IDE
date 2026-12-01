@@ -223,7 +223,7 @@ bool CIDEConvertMacro::CanConvert(void)
 	size			uiStart;
 	bool			bWord;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		return false;
 	}
@@ -268,7 +268,7 @@ bool CIDEConvertMacro::FindWordAtCaret(CChars* pszWord, size* puiStart)
 	size			uiStart;
 	size			uiEnd;
 
-	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
+	pEditor = mpcContent->GetDocuments()->GetEditor();
 	szText = pEditor->GetText();
 	if (!pEditor->GetSelection(&uiStart, &uiEnd))
 	{
@@ -808,7 +808,7 @@ bool CIDEConvertMacro::FindDefineAtCaret(CChars* pszName, SIDELocation* psDest)
 {
 	size	uiStart;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull() || !FindWordAtCaret(pszName, &uiStart))
+	if (!HasActiveTab() || !FindWordAtCaret(pszName, &uiStart))
 	{
 		return false;
 	}

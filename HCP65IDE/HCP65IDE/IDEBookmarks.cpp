@@ -160,7 +160,7 @@ void CIDEBookmarks::RemoveSelectedBookmark(void)
 }
 
 
-bool CIDEBookmarks::HasEditor(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
+bool CIDEBookmarks::HasEditor(void) { return HasActiveTab(); }
 
 
 //////////////////////////////////////////////////////////////////////////

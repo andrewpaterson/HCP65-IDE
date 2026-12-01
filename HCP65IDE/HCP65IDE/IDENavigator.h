@@ -122,7 +122,6 @@ public:
 	bool				FindTypeOf(const char* szKey, uint8 uiKind, CChars* pszTypeKey);
 	bool				CanGoToImplementation(void);
 	bool				CanGoToSuperMethod(void);
-	bool				FindCaretSymbol(CChars* pszKey, uint8* puiKind);
 	bool				FindCaretFunction(CChars* pszKey, uint8* puiKind);
 	bool				GoToTargets(const char* szWhat, const char* szOf, CArrayIDETargets* pasTargets);
 	Ptr<CIDEChooser>	GetTargetsChooser(void) const;

@@ -44,6 +44,7 @@ public:
 	bool	Load(CObjectReader* pcFile) override;
 
 	bool	IsSymbolAtCaret(void);
+	bool	FindCaretSymbol(CChars* pszKey, uint8* puiKind, uint8* puiRole = NULL, int* piLine = NULL, int* piColumn = NULL);
 	bool	HasActiveTab(void);
 };
 

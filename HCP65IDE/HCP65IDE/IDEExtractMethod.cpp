@@ -216,7 +216,7 @@ bool CIDEExtractMethod::CanExtract(void)
 	size	uiStart;
 	size	uiEnd;
 
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->GetActiveTab()->GetEditor()->GetSelection(&uiStart, &uiEnd);
+	return HasActiveTab() && mpcContent->GetDocuments()->GetEditor()->GetSelection(&uiStart, &uiEnd);
 }
 
 

@@ -148,6 +148,26 @@ bool CIDEDocuments::OpenFile(const char* szFileName, size uiProject)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The editor of szFileName, opened in the project the code model has it
+// in if it isn't open (CleanupPlan3 A2: eight callers worked the project
+// out, and seven asked FindTab first, which OpenFileTab does).
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, bool bShow)
+{
+	Ptr<CIDEEditorTab>	pTab;
+
+	pTab = FindTab(szFileName);
+	if (pTab.IsNotNull())
+	{
+		return pTab;
+	}
+	return OpenFileTab(szFileName, mpcContent->GetCodeModel()->FindProjectOfFile(szFileName), bShow);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The editor of szFileName, read into a document pane if it isn't open.
 // Without bShow the pane isn't put anywhere, for a layout being read to
 // place.  NULL if the file can't be read.

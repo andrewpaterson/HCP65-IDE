@@ -55,6 +55,49 @@ bool CIDEFeature::IsSymbolAtCaret(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The symbol named at the active editor's caret (CIDEDocuments::
+// FindSymbolPlace), once the index has what was typed: its key, its kind
+// and, for those given, what the name is there (puiRole) and where it is
+// (piLine, piColumn).  False if none is.
+// Every refactoring finds what it works on so (CleanupPlan3 A2: 11 of them
+// wrote it out again).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFeature::FindCaretSymbol(CChars* pszKey, uint8* puiKind, uint8* puiRole, int* piLine, int* piColumn)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	int					iLine;
+	int					iColumn;
+	uint8				uiRole;
+
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNull())
+	{
+		return false;
+	}
+	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) || !mpcContent->GetCodeModel()->GetSymbolAt(pTab->GetFileName(), iLine, iColumn, pszKey, puiKind))
+	{
+		return false;
+	}
+	if (puiRole)
+	{
+		*puiRole = uiRole;
+	}
+	if (piLine)
+	{
+		*piLine = iLine;
+	}
+	if (piColumn)
+	{
+		*piColumn = iColumn;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a file is open.
 //
 //////////////////////////////////////////////////////////////////////////

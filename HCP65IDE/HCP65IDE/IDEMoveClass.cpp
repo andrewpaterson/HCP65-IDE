@@ -339,24 +339,15 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 	CChars					szPrefix;
 	CChars					szOwnName;
 	const char*				szWhyNot;
-	int						iLine;
-	int						iColumn;
 	size					uiOthers;
 	size					i;
 	size					j;
-	uint8					uiRole;
 	uint8					uiKind;
 	bool					bFound;
 
 	pcModel = mpcContent->GetCodeModel();
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
-	{
-		return false;
-	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	szKey.Init();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) ||
-		!pcModel->GetSymbolAt(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), iLine, iColumn, &szKey, &uiKind))
+	if (!FindCaretSymbol(&szKey, &uiKind))
 	{
 		szKey.Kill();
 		return false;
@@ -1908,24 +1899,15 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 	SCPPSyntaxRange			sRange;
 	CChars					szScope;
 	const char*				szWhyNot;
-	int						iLine;
-	int						iColumn;
 	int32					iFirst;
 	int32					iLast;
 	size					i;
-	uint8					uiRole;
 	uint8					uiKind;
 	bool					bRead;
 	bool					bBody;
 
 	pcModel = mpcContent->GetCodeModel();
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
-	{
-		return false;
-	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) ||
-		!pcModel->GetSymbolAt(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), iLine, iColumn, &psDest->szKey, &uiKind) ||
+	if (!FindCaretSymbol(&psDest->szKey, &uiKind) ||
 		((uiKind != CPPSK_Function) && (uiKind != CPPSK_FunctionTemplate) && (uiKind != CPPSK_Variable) && (uiKind != CPPSK_VariableTemplate)))
 	{
 		return false;

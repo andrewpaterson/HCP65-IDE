@@ -204,7 +204,7 @@ void CIDEQuickInfo::AddViewItems(Ptr<CMenuContainer> pMenu)
 }
 
 
-bool CIDEQuickInfo::HasEditor(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
+bool CIDEQuickInfo::HasEditor(void) { return HasActiveTab(); }
 
 
 //////////////////////////////////////////////////////////////////////////

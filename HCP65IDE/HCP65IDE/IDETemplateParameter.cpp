@@ -159,7 +159,7 @@ bool CIDETemplateParameter::CanExtract(void)
 {
 	EIDEFileType	eType;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		return false;
 	}
@@ -406,7 +406,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	pcModel = mpcContent->GetCodeModel();
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	szFileName = mpcContent->GetDocuments()->GetActiveTab()->GetFileName();
-	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
+	pEditor = mpcContent->GetDocuments()->GetEditor();
 	szText = pEditor->GetText();
 	if (!pEditor->GetSelection(&uiStart, &uiEnd))
 	{
@@ -1958,7 +1958,7 @@ bool CIDETemplateParameter::FindRemovedParameter(SIDEParameterRemoval* psRemoval
 
 	pcModel = mpcContent->GetCodeModel();
 	szFileName = mpcContent->GetDocuments()->GetActiveTab()->GetFileName();
-	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
+	pEditor = mpcContent->GetDocuments()->GetEditor();
 	szText = pEditor->GetText();
 	if (!pEditor->GetSelection(&uiStart, &uiEnd))
 	{

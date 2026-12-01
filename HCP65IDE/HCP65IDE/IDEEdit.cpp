@@ -665,5 +665,5 @@ Ptr<CComponent> CIDEEditCommands::GetDefaultTarget(void)
 	{
 		return NULL;
 	}
-	return mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
+	return mpcContent->GetDocuments()->GetEditor();
 }

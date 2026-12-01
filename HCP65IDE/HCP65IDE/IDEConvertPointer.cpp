@@ -900,7 +900,6 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	int					iLine;
 	int					iColumn;
 	int32				iToken;
-	uint8				uiRole;
 	uint8				uiKind;
 	bool				bResult;
 	bool				bParameter;
@@ -911,7 +910,6 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 		return false;
 	}
 	pcModel = mpcContent->GetCodeModel();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	mszProblem.Clear();
 	maszPendingFiles.ReInit();
 	maiPendingStarts.ReInit();
@@ -925,8 +923,7 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	cFiles.Init(mpcContent);
 
 	//Where it is declared: its parameter, or its declarator with its value.
-	bResult = mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) &&
-			  pcModel->GetSymbolAt(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), iLine, iColumn, &szKey, &uiKind) &&
+	bResult = FindCaretSymbol(&szKey, &uiKind) &&
 			  ((uiKind == CPPSK_Parameter) || (uiKind == CPPSK_Variable) || (uiKind == CPPSK_Field));
 	bField = bResult && (uiKind == CPPSK_Field);
 	if (bResult)

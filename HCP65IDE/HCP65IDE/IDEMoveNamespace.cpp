@@ -787,26 +787,17 @@ bool CIDEMoveNamespace::FindMove(SIDENamespaceMove* psDest)
 	CChars					szWhyNot;
 	CChars					szMemberScope;
 	const char*				szClassText;
-	int						iLine;
-	int						iColumn;
 	int32					iStartLine;
 	int32					iStartColumn;
 	int32					iEndLine;
 	int32					iEndColumn;
 	size					i;
 	size					j;
-	uint8					uiRole;
 	uint8					uiKind;
 	bool					bMember;
 
 	pcModel = mpcContent->GetCodeModel();
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
-	{
-		return false;
-	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) ||
-		!pcModel->GetSymbolAt(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), iLine, iColumn, &psDest->szKey, &psDest->uiKind))
+	if (!FindCaretSymbol(&psDest->szKey, &psDest->uiKind))
 	{
 		return false;
 	}

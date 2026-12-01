@@ -977,7 +977,7 @@ void CIDEFind::AddEditItems(Ptr<CMenuContainer> pMenu)
 }
 
 
-bool CIDEFind::HasEditor(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
+bool CIDEFind::HasEditor(void) { return HasActiveTab(); }
 
 
 //////////////////////////////////////////////////////////////////////////

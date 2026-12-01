@@ -151,7 +151,7 @@ void CIDERecent::AddWindowItems(Ptr<CMenuContainer> pMenu)
 }
 
 
-bool CIDERecent::HasEditor(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
+bool CIDERecent::HasEditor(void) { return HasActiveTab(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -451,9 +451,9 @@ bool CIDERecent::OpenChooser(size uiSelected)
 	sSize = mpcContent->GetWindow()->GetCanvas()->GetActualSize();
 	sPosition.Init(sSize.x / 4, sSize.y / 6);
 	pOwner = mpcContent->GetWindow()->GetFocus()->GetFocussedComponent();
-	if (pOwner.IsNull() && mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if (pOwner.IsNull() && HasActiveTab())
 	{
-		pOwner = mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
+		pOwner = mpcContent->GetDocuments()->GetEditor();
 	}
 	return mpChooser->OpenAt(sPosition, pOwner, uiSelected);
 }

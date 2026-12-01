@@ -330,11 +330,7 @@ Ptr<CTextArea> CIDEFileEdits::GetEditor(const char* szFileName)
 {
 	Ptr<CIDEEditorTab>	pTab;
 
-	pTab = mpcContent->GetDocuments()->FindTab(szFileName);
-	if (pTab.IsNull())
-	{
-		pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, mpcContent->GetCodeModel()->FindProjectOfFile(szFileName), false);
-	}
+	pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, false);
 	return pTab.IsNotNull() ? (Ptr<CTextArea>)pTab->GetEditor() : Ptr<CTextArea>();
 }
 

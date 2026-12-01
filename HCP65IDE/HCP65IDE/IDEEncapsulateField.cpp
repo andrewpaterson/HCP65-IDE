@@ -414,21 +414,12 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 	const char*						szText;
 	size							uiLength;
 	size							i;
-	int								iLine;
-	int								iColumn;
 	int32							iToken;
-	uint8							uiRole;
 	uint8							uiKind;
 
 	pcModel = mpcContent->GetCodeModel();
 	pcTexts = &mpcContent->GetDocuments();
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
-	{
-		return false;
-	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) ||
-		!pcModel->GetSymbolAt(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), iLine, iColumn, &psDest->szKey, &uiKind) || (uiKind != CPPSK_Field))
+	if (!FindCaretSymbol(&psDest->szKey, &uiKind) || (uiKind != CPPSK_Field))
 	{
 		return false;
 	}

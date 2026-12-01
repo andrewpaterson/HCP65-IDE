@@ -321,7 +321,7 @@ bool CIDERename::FindRenameTarget(SIDERenameTarget* psDest)
 	SIDELocation*	psLocation;
 	size			i;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		return false;
 	}
@@ -334,7 +334,7 @@ bool CIDERename::FindRenameTarget(SIDERenameTarget* psDest)
 	{
 		return false;
 	}
-	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
+	pEditor = mpcContent->GetDocuments()->GetEditor();
 	if (!pEditor->GetSelection(&uiStart, &uiEnd))
 	{
 		return true;
@@ -618,11 +618,7 @@ size CIDERename::FindRenameFile(CArrayChars* paszFiles, const char* szFileName)
 			return uiFile;
 		}
 	}
-	pTab = mpcContent->GetDocuments()->FindTab(szFileName);
-	if (pTab.IsNull())
-	{
-		pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, mpcContent->GetCodeModel()->FindProjectOfFile(szFileName), false);
-	}
+	pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, false);
 	if (pTab.IsNull())
 	{
 		return MAX_SIZE;

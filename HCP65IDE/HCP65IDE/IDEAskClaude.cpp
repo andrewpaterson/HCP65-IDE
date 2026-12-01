@@ -291,7 +291,7 @@ bool CIDEAskClaude::GetSolutionDirectory(CChars* pszDirectory)
 	{
 		pszDirectory->Append(mpcContent->GetSolutions()->GetStartupFile());
 	}
-	else if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	else if (HasActiveTab())
 	{
 		pszDirectory->Append(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	}
@@ -385,11 +385,11 @@ void CIDEAskClaude::AppendClaudeContext(CChars* pszRequest)
 	size			uiFirst;
 	size			uiLast;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		return;
 	}
-	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
+	pEditor = mpcContent->GetDocuments()->GetEditor();
 
 	szFile.Init(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	cFileUtil.FullPath(&szFile);

@@ -239,7 +239,7 @@ void CIDEHierarchy::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 }
 
 
-bool CIDEHierarchy::HasEditor(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
+bool CIDEHierarchy::HasEditor(void) { return HasActiveTab(); }
 
 
 //////////////////////////////////////////////////////////////////////////

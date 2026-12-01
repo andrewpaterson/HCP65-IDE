@@ -470,7 +470,7 @@ void CIDEBuilding::ReadListings(CArrayChars* paszLines)
 	szDirectory.Kill();
 
 	SetListings(true);
-	if ((muiListingToShow != MAX_SIZE) && mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if ((muiListingToShow != MAX_SIZE) && HasActiveTab())
 	{
 		mpcContent->GetDocuments()->GetActiveTab()->ToggleListing(muiListingToShow);
 		muiListingToShow = MAX_SIZE;

@@ -1313,22 +1313,13 @@ bool CIDEMoveMembers::FindMove(bool bUp, SIDEMembersMove* psDest)
 	SIDEMoveClass	sTarget;
 	CChars			szKey;
 	CChars			szClass;
-	int				iLine;
-	int				iColumn;
 	size			i;
-	uint8			uiRole;
 	uint8			uiKind;
 
 	pcModel = mpcContent->GetCodeModel();
 	psDest->bUp = bUp;
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
-	{
-		return false;
-	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	szKey.Init();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) ||
-		!pcModel->GetSymbolAt(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), iLine, iColumn, &szKey, &uiKind))
+	if (!FindCaretSymbol(&szKey, &uiKind))
 	{
 		szKey.Kill();
 		return false;

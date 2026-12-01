@@ -1209,7 +1209,7 @@ void CIDEDebugging::RunDebugScript(void)
 	}
 	else if (strncmp(szCommand, "line:", 5) == 0)
 	{
-		if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+		if (HasActiveTab())
 		{
 			ToggleSourceBreakpoint(mpcContent->GetDocuments()->GetActiveTab(), (size)(atoi(&szCommand[5]) - 1));
 		}

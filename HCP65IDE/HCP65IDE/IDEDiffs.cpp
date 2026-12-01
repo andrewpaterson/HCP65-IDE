@@ -455,7 +455,7 @@ bool CIDEDiffs::CompareWithClipboard(void)
 }
 
 
-bool CIDEDiffs::CanCompareWithClipboard(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
+bool CIDEDiffs::CanCompareWithClipboard(void) { return HasActiveTab(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -718,7 +718,7 @@ void CIDEDiffs::HighlightDiffSide(Ptr<CDiffView> pView, ETextDiffSide eSide, siz
 //////////////////////////////////////////////////////////////////////////
 Ptr<CIDEEditorTab> CIDEDiffs::GetComparedTab(void)
 {
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if (HasActiveTab())
 	{
 		return mpcContent->GetDocuments()->GetActiveTab();
 	}

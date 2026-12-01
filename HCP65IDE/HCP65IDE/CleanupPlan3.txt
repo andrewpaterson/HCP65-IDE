@@ -827,6 +827,13 @@ A2. The symbol at the caret: CIDENavigator::FindCaretSymbol is written out again
     GetActiveTab().IsNotNull()/IsNull() 60 in 38 files (55 could be HasActiveTab); GetActiveTab()->GetEditor() 14 in 11
     beside CIDEDocuments::GetEditor; OpenFileTab 11 calls, 8 working out the project first and 7 of those asking FindTab
     first -> OpenFileTab(szFileName, bShow) that finds the project itself.
+    Built 2026-12-01.  CIDEFeature::FindCaretSymbol (the navigator's, moved; it gives the role, line and column too,
+    which Inline Constant reads): 11 of the 12 use it (Convert Pointer's too), and their FindSymbolPlace locals and the
+    tab tests just before it go; Signatures' part takes a place as well as the caret, and stays.  HasActiveTab in 50
+    places (the other five are the content's, the feature's own and IDEEdit's commands', which aren't features);
+    CIDEDocuments::GetEditor for all 14; and CIDEDocuments::OpenFileTab(szFileName, bShow) for the eight that worked
+    out the project (OpenFileTab gives an open file's tab already, so the FindTab before it goes too).  The first whole
+    run caught Inline Constant's line and column left unset (inline-constant failed); IDEChecks.py passes (663).
 A3. The editor's text, else the disk's: 5 copies (CIDEFileLines::AppendLine and Read, CIDEDiffs::ReadDiffSide,
     CIDEEdit::KeepCreatedTexts, CIDELocationPreview::ShowLocation, CIDEDebugWindows::GetSourceLines).  ->
     CIDEDocuments::ReadFileText(szFileName, pszDest, puiChanges = NULL), with no limits (GetFileText's 8 MB and NUL

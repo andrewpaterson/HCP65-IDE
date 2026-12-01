@@ -1519,11 +1519,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 		{
 			continue;
 		}
-		pTab = mpcContent->GetDocuments()->FindTab(szFileName);
-		if (pTab.IsNull())
-		{
-			pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, pcModel->FindProjectOfFile(szFileName), false);
-		}
+		pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, false);
 		bOpened = pTab.IsNotNull();
 		if (bOpened)
 		{

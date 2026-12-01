@@ -333,9 +333,6 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 	size						uiAt;
 	size						uiEnd;
 	size						i;
-	int							iLine;
-	int							iColumn;
-	uint8						uiRole;
 	uint8						uiKind;
 
 	pcModel = mpcContent->GetCodeModel();
@@ -344,9 +341,8 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	szKey.Init();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) || !pcModel->GetSymbolAt(pTab->GetFileName(), iLine, iColumn, &szKey, &uiKind) ||
+	if (!FindCaretSymbol(&szKey, &uiKind) ||
 		((uiKind != CPPSK_Enum) && (uiKind != CPPSK_Enumerator)))
 	{
 		szKey.Kill();

@@ -152,7 +152,7 @@ void CIDECompletion::AddEditItems(Ptr<CMenuContainer> pMenu)
 }
 
 
-bool CIDECompletion::HasEditor(void) { return mpcContent->GetDocuments()->GetActiveTab().IsNotNull(); }
+bool CIDECompletion::HasEditor(void) { return HasActiveTab(); }
 
 
 //////////////////////////////////////////////////////////////////////////

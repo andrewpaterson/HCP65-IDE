@@ -496,11 +496,7 @@ size CIDEFileRename::FindEditedFile(CArrayChars* paszFiles, const char* szFileNa
 			return uiFile;
 		}
 	}
-	pTab = mpcContent->GetDocuments()->FindTab(szFileName);
-	if (pTab.IsNull())
-	{
-		pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, mpcContent->GetCodeModel()->FindProjectOfFile(szFileName), false);
-	}
+	pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, false);
 	if (pTab.IsNull())
 	{
 		return MAX_SIZE;
@@ -1170,7 +1166,7 @@ bool CIDEFileRename::GetMenuFile(CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFileRename::RenameActiveFile(void)
 {
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if (HasActiveTab())
 	{
 		QueueRenameFile(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	}
@@ -1203,7 +1199,7 @@ void CIDEFileRename::RenameMenuFile(void)
 
 bool CIDEFileRename::CanRenameActiveFile(void)
 {
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && IsRenamable(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	return HasActiveTab() && IsRenamable(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 }
 
 

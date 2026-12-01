@@ -797,19 +797,14 @@ void CIDESafeDelete::SearchFiles(SIDESafeDeletion* psDeletion)
 //////////////////////////////////////////////////////////////////////////
 bool CIDESafeDelete::FindDeletion(SIDESafeDeletion* psDest)
 {
-	int		iLine;
-	int		iColumn;
-	uint8	uiRole;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		return false;
 	}
 
 	//The index is brought up to date with the editors first.
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) ||
-		!mpcContent->GetCodeModel()->GetSymbolAt(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), iLine, iColumn, &psDest->szKey, &psDest->uiKind))
+	if (!FindCaretSymbol(&psDest->szKey, &psDest->uiKind))
 	{
 		return false;
 	}
@@ -989,11 +984,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 		{
 			continue;
 		}
-		pTab = mpcContent->GetDocuments()->FindTab(psRange->szFileName.Text());
-		if (pTab.IsNull())
-		{
-			pTab = mpcContent->GetDocuments()->OpenFileTab(psRange->szFileName.Text(), mpcContent->GetCodeModel()->FindProjectOfFile(psRange->szFileName.Text()), false);
-		}
+		pTab = mpcContent->GetDocuments()->OpenFileTab(psRange->szFileName.Text(), false);
 		bOpened = pTab.IsNotNull();
 		if (bOpened)
 		{
@@ -1368,11 +1359,7 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion)
 		KillIDELocations(&asLocations);
 		for (j = 0; j < aszUsers.NumElements(); j++)
 		{
-			pTab = mpcContent->GetDocuments()->FindTab(aszUsers.GetText(j));
-			if (pTab.IsNull())
-			{
-				pTab = mpcContent->GetDocuments()->OpenFileTab(aszUsers.GetText(j), pcModel->FindProjectOfFile(aszUsers.GetText(j)), false);
-			}
+			pTab = mpcContent->GetDocuments()->OpenFileTab(aszUsers.GetText(j), false);
 			if (pTab.IsNull())
 			{
 				continue;

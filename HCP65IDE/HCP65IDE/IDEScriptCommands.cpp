@@ -545,7 +545,7 @@ void CIDEScript::CommandChangesignature(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandClosetab(const char*, Ptr<CIDEEditorTab>)
 {
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if (HasActiveTab())
 	{
 		mpcContent->GetDock()->Close(mpcContent->GetDocuments()->GetActiveTab()->GetDockPane());
 	}
@@ -841,7 +841,7 @@ void CIDEScript::CommandPrintdisklines(const char* szCommand, Ptr<CIDEEditorTab>
 void CIDEScript::CommandPrintgit(const char*, Ptr<CIDEEditorTab>)
 {
 	printf("Git: branch [%s] change popup %s\n", mpcContent->GetGitStatus()->GetBranchLabel()->GetText(), mpcContent->GetGitStatus()->GetChangePopup().IsNotNull() ? "open" : "closed");
-	if (mpcContent->GetGitStatus()->GetChangePopup().IsNotNull() && mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if (mpcContent->GetGitStatus()->GetChangePopup().IsNotNull() && HasActiveTab())
 	{
 		//"Git: change popup 0 right of the code's left": the popup's left less the gutter's right, which stays at
 		//the view's left when the code is scrolled sideways.
@@ -877,9 +877,9 @@ void CIDEScript::CommandPrintspans(const char*, Ptr<CIDEEditorTab>)
 {
 	size	uiSpans;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if (HasActiveTab())
 	{
-		uiSpans = mpcContent->GetDocuments()->GetActiveTab()->GetEditor()->NumSpans();
+		uiSpans = mpcContent->GetDocuments()->GetEditor()->NumSpans();
 		printf("Spans: %s\n", (uiSpans == muiSpans) ? "same" : "changed");
 		muiSpans = uiSpans;
 		fflush(stdout);
@@ -1185,7 +1185,7 @@ void CIDEScript::CommandPrinttabs(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandTabmenu(const char*, Ptr<CIDEEditorTab> pTab)
 {
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && mpcContent->GetDocuments()->GetActiveTab()->GetDockPane()->GetGroup().IsNotNull())
+	if (HasActiveTab() && mpcContent->GetDocuments()->GetActiveTab()->GetDockPane()->GetGroup().IsNotNull())
 	{
 		Ptr<CDockGroup>		pGroup;
 		Ptr<CTabComponent>	pTab;
@@ -1236,8 +1236,8 @@ void CIDEScript::CommandDiffmenu(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandContextmenu(const char*, Ptr<CIDEEditorTab>)
 {
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if (HasActiveTab())
 	{
-		mpcContent->GetDocuments()->GetActiveTab()->GetEditor()->OpenContextMenu(mpcContent->GetDocuments()->GetActiveTab()->GetEditor()->GetContextMenuPosition());
+		mpcContent->GetDocuments()->GetEditor()->OpenContextMenu(mpcContent->GetDocuments()->GetEditor()->GetContextMenuPosition());
 	}
 }

@@ -1239,7 +1239,7 @@ void CIDESolutions::WriteSettings(CXMLWriter* pcWriter)
 bool CIDESolutions::ShowActiveFileInExplorer(void)
 {
 	mpcContent->GetDock()->Activate(mpExplorerTool);
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpExplorer->GetTree());
 		return false;
@@ -1269,7 +1269,7 @@ bool CIDESolutions::ShowFileInExplorer(Ptr<CIDEEditorTab> pTab)
 		mpcContent->GetWindow()->Layout();
 		pTree->ShowRow(pTree->FindNodeRow(iNode));
 	}
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if (HasActiveTab())
 	{
 		mpcContent->GetDock()->Activate(mpcContent->GetDocuments()->GetActiveTab()->GetDockPane());
 	}

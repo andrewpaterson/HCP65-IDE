@@ -150,6 +150,7 @@ public:
 	void				RemoveTab(Ptr<CIDEEditorTab> pTab);
 	bool				OpenFile(const char* szFileName, size uiProject = SOLUTION_EXPLORER_NO_PROJECT);
 	Ptr<CIDEEditorTab>	OpenFileTab(const char* szFileName, size uiProject, bool bShow);
+	Ptr<CIDEEditorTab>	OpenFileTab(const char* szFileName, bool bShow);
 	void				CloseAllFiles(void);
 	bool				SaveFile(Ptr<CIDEEditorTab> pTab);
 	bool				SaveActiveFile(void);

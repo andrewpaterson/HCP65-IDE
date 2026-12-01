@@ -1174,7 +1174,7 @@ size CIDERenameAssembly::ChangeLabels(SIDESignature* psSignature, CArrayChars* p
 			{
 				if (pTab.IsNull())
 				{
-					pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, pcModel->FindProjectOfFile(szFileName), false);
+					pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, false);
 				}
 				szText = pTab.IsNotNull() ? pTab->GetEditor()->GetText() : NULL;
 			}

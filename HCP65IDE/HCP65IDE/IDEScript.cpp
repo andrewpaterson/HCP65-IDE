@@ -438,7 +438,7 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 			//the preview are printed, the first opened, and all of them listed in the Find tool window.
 			mpcContent->GetScript()->RunFind(getenv("HCP65_IDE_FIND"));
 		}
-		if ((getenv("HCP65_IDE_CHANGE") != NULL) && mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+		if ((getenv("HCP65_IDE_CHANGE") != NULL) && HasActiveTab())
 		{
 			//The change at the line (from 1) shown, as clicking its change bar does; ",rollback" or ",diff" then
 			//presses its button.
@@ -705,7 +705,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "contextmenu", false, false, &CIDEScript::CommandContextmenu },
 	};
 
-	return FindIDEScriptStep(asSteps, sizeof(asSteps) / sizeof(SIDEScriptStep), szCommand, mpcContent->GetDocuments()->GetActiveTab().IsNotNull());
+	return FindIDEScriptStep(asSteps, sizeof(asSteps) / sizeof(SIDEScriptStep), szCommand, HasActiveTab());
 }
 
 
@@ -1618,7 +1618,7 @@ void CIDEScript::RunGoTo(const char* szGoTo)
 	if (pGoTo->Approve())
 	{
 		mpcContent->GetNavigator()->OpenGoToChoice();
-		if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+		if (HasActiveTab())
 		{
 			printf("Opened %s\n", mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 		}
@@ -1814,7 +1814,7 @@ void CIDEScript::PrintClaude(void)
 	{
 		szKeys = "conversation";
 	}
-	else if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && pFocus->IsWithin(mpcContent->GetDocuments()->GetActiveTab()->GetPane()))
+	else if (HasActiveTab() && pFocus->IsWithin(mpcContent->GetDocuments()->GetActiveTab()->GetPane()))
 	{
 		szKeys = "editor";
 	}
@@ -1870,7 +1870,7 @@ void CIDEScript::ClickGutter(bool bShift, bool bChangeBar, const char* szLine)
 	int32			x;
 	int32			y;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull() || (atoi(szLine) < 1))
+	if (!HasActiveTab() || (atoi(szLine) < 1))
 	{
 		return;
 	}
@@ -1914,11 +1914,11 @@ bool CIDEScript::FindEditorPoint(const char* szPlace, bool bGap, int32* px, int3
 	size			uiLine;
 	size			uiPosition;
 
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull() || (strchr(szPlace, ':') == NULL) || (atoi(szPlace) < 1))
+	if (!HasActiveTab() || (strchr(szPlace, ':') == NULL) || (atoi(szPlace) < 1))
 	{
 		return false;
 	}
-	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
+	pEditor = mpcContent->GetDocuments()->GetEditor();
 	uiLine = (size)(atoi(szPlace) - 1);
 	if (!pEditor->GetLineBounds(uiLine, &cLine))
 	{

@@ -236,7 +236,7 @@ void CIDEGitStatus::ShowBranch(void)
 	}
 
 	pcRepository = NULL;
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	if (HasActiveTab())
 	{
 		pcRepository = mcGit.FindRepository(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	}

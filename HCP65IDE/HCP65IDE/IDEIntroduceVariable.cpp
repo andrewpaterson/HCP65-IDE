@@ -2431,7 +2431,7 @@ bool CIDEIntroduceVariable::ShowIntroduce(int iKind)
 	}
 
 	//Nothing selected: the expressions at the caret are offered, or the only one taken.
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && !mpcContent->GetDocuments()->GetActiveTab()->GetEditor()->GetSelection(&uiStart, &uiEnd))
+	if (HasActiveTab() && !mpcContent->GetDocuments()->GetEditor()->GetSelection(&uiStart, &uiEnd))
 	{
 		aszCandidates.Init();
 		uiCandidates = FindCandidates(&aszCandidates);

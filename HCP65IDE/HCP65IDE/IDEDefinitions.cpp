@@ -195,7 +195,7 @@ void CIDEDefinitions::AddContextActions(SIDECaretContext* psContext)
 bool CIDEDefinitions::CanChange(void)
 {
 	//A member defined that its class doesn't declare is no symbol at all, and Generate Declaration is for it.
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull();
+	return HasActiveTab();
 }
 
 
@@ -221,21 +221,16 @@ bool CIDEDefinitions::FindFunction(SIDEFunction* psDest, CChars* pszWhyNot)
 	CIDERefactorUnit*	pcUnit;
 	SIDESignatureSite	sSite;
 	const char*			szWhyNot;
-	int					iLine;
-	int					iColumn;
-	uint8				uiRole;
 	uint8				uiKind;
 	size				i;
 
 	pcModel = mpcContent->GetCodeModel();
-	if (mpcContent->GetDocuments()->GetActiveTab().IsNull())
+	if (!HasActiveTab())
 	{
 		pszWhyNot->Set("there is no file open");
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
-	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) ||
-		!pcModel->GetSymbolAt(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), iLine, iColumn, &psDest->szKey, &uiKind))
+	if (!FindCaretSymbol(&psDest->szKey, &uiKind))
 	{
 		if (FindUndeclaredFunction(psDest))
 		{
@@ -1064,7 +1059,7 @@ void CIDEDefinitions::ShowDefinition(const char* szFileName, size uiAt)
 {
 	Ptr<CIDEEditorTab>	pTab;
 
-	pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, mpcContent->GetCodeModel()->FindProjectOfFile(szFileName), true);
+	pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, true);
 	if (pTab.IsNotNull())
 	{
 		pTab->GetEditor()->SetCaretPosition(uiAt);

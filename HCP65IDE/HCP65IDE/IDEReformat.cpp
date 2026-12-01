@@ -96,7 +96,7 @@ bool CIDEReformat::IsReformatted(const char* szFileName)
 
 bool CIDEReformat::CanReformatActiveFile(void)
 {
-	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull() && IsReformatted(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	return HasActiveTab() && IsReformatted(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 }
 
 
