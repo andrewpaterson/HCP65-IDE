@@ -1931,7 +1931,7 @@ bool CIDEDuplicates::IsLiteralsFree(void) const { return mbLiteralsFree; }
 size CIDEDuplicates::GetMinimumStatements(void) const { return muiMinimumStatements; }
 size CIDEDuplicates::GetMinimumTokens(void) const { return muiMinimumTokens; }
 Ptr<CTreeContainer> CIDEDuplicates::GetTree(void) { return mpPane.IsNotNull() ? mpPane->GetTree() : Ptr<CTreeContainer>(); }
-Ptr<CIDEResultsPane> CIDEDuplicates::GetResultsPane(void) const { return mpPane; }
+Ptr<CIDEResultsPane> CIDEDuplicates::GetResultsPane(void) { return mpPane; }
 Ptr<CDockPane> CIDEDuplicates::GetTool(void) const { return mpTool; }
 Ptr<CDockPane> CIDEDuplicates::GetSteppablePane(void) const { return mpTool; }
 const char* CIDEDuplicates::GetSteppableName(void) { return "Duplicates"; }
@@ -1972,3 +1972,6 @@ void CIDEDuplicates::Detach(void)
 		mpPane->Detach();
 	}
 }
+
+
+const char* CIDEDuplicates::GetResultsWindowName(void) { return "duplicates"; }

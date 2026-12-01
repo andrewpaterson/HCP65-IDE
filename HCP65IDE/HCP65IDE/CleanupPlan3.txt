@@ -1217,6 +1217,20 @@ G1. The results windows (G3).  Six owners, 8,168 lines, wired by hand into lists
     interface CIDEResultsWindow beside CIDESteppable (GetResultsPane, Clear, AdjustPlaces, Poll, Read/WriteSettings,
     defaulting to the pane's own) and one list on the content; a typed FindSearch for each owner (21 casts become 3).
     Ends W6 for good.
+    Steps (written 2026-12-01; question 10 decided what they do, so none is open):
+      a. CIDEResultsWindow (IDEResultsPane.h): GetResultsWindowName and GetResultsPane, Clear, and AdjustPlaces, Poll,
+         ReadSettings and WriteSettings doing nothing unless a window has its own; the six owners are it, with the
+         functions they had; CIDEContent::GetResultsWindows the one list, used by closing the solution, the documents'
+         AdjustPlaces, the tick's Poll, the settings' read and write and the script's pane by name.  Problems gets Clear.
+      b. Hierarchy, Bookmarks and Problems keep their panes' settings (a tag each, as the other three).
+      c. Hierarchy and Problems follow edits (AdjustPlaces, and Poll to show them again), and Problems' Autoscroll from
+         Source stays on once toggled.
+      d. Bookmarks is steppable (Next and Previous Occurrence).
+      e. Rerun is hidden where the window's source can't rerun.
+      f. A typed FindSearch for each owner with tabs: the 21 casts become 3.
+    Each a commit, its checks failing on the code before it.
+    a built 2026-12-01: as above; Problems' Clear shows "Nothing has been built yet" so the Build tab's old messages
+    aren't read again.  Check problems-cleared-on-close, failing on the old code.
 G2. The workspace's user file (G8).  Its name is worked out by CIDEDebugging::GetUserSettingsFileName; 8 writes in 5
     files decided three ways (P7).  Proposed: the name in CIDEUserFile; the parts call Changed(), and CIDEUserFile
     writes once on a debounce with one keeping test and flushes at LetGo.

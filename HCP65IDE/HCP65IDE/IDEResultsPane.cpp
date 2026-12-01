@@ -44,6 +44,10 @@ bool CIDEResultsSource::GetDeclarationLocation(CIDEResultsPane* pcPane, SIDELoca
 
 
 bool CIDEResultsSource::CanRerunResults(CIDEResultsPane* pcPane) { return false; }
+void CIDEResultsWindow::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) {}
+int64 CIDEResultsWindow::Poll(int64 iNow) { return -1; }
+void CIDEResultsWindow::ReadSettings(CMarkupTag* pcSettings) {}
+void CIDEResultsWindow::WriteSettings(CXMLWriter* pcWriter) {}
 void CIDEResultsSource::RerunResults(CIDEResultsPane* pcPane) {}
 
 

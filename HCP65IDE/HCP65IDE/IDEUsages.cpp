@@ -1765,3 +1765,6 @@ void CIDEUsages::Detach(void)
 		mpTabs->Detach();
 	}
 }
+
+
+const char* CIDEUsages::GetResultsWindowName(void) { return "usages"; }

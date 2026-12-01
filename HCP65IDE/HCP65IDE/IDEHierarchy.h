@@ -123,7 +123,7 @@ public:
 //Each tab is a results pane (CIDEResultsPane): the preview shows the selected row's place, enter or a double click
 //goes there (a row's chevron and the left and right keys open and close it), Rerun makes it again from the index,
 //and Next and Previous Occurrence step through its rows.  Alt+8 shows the window with the keys in its tree.
-class CIDEHierarchy : public CIDEFeature, public CIDEResultsTabsOwner, public CIDEResultsSource, public CIDESteppable
+class CIDEHierarchy : public CIDEFeature, public CIDEResultsTabsOwner, public CIDEResultsSource, public CIDESteppable, public CIDEResultsWindow
 {
 CONSTRUCTABLE(CIDEHierarchy);
 DESTRUCTABLE(CIDEHierarchy);
@@ -135,6 +135,7 @@ protected:
 	bool					mbShowing;  //The tree is being made: its rows opening aren't the user's doing.
 
 public:
+	const char*			GetResultsWindowName(void) override;
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
@@ -142,7 +143,7 @@ public:
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddNavigateItems(Ptr<CMenuContainer> pMenu);
 	void	CreatePane(SDockPlace* psPlace);
-	void	Clear(void);
+	void	Clear(void) override;
 	void	Detach(void);
 	void	FileRenamed(const char* szFrom, const char* szTo);
 	bool	HasEditor(void);
@@ -166,7 +167,7 @@ public:
 
 	Ptr<CDockPane>			GetTool(void) const;
 	Ptr<CIDEResultsTabs>	GetTabs(void) const;
-	Ptr<CIDEResultsPane>	GetResultsPane(void);
+	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
 	Ptr<CIDEHierarchySearch>	GetSearch(void);
 	void					Print(CChars* pszDest);
 	bool					ExpandRow(const char* szName);

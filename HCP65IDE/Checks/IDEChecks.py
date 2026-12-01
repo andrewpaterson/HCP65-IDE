@@ -5132,6 +5132,12 @@ CHECKS = [
 		'DEBUG': 'edit:problems:project,command:Build.Build,wait:6000,edit:problems:project,edit:problemsopen:project:1,edit:print'}),
 		[r'^Problems tab: Project$', r'^Nothing has been built yet$', r'^Problems tab: Project$', r'^Kernel\.cpp  \d+ errors, 1 warning$',
 		 r"isn't declared override \[Get\]  3:45$", r'^Problems\.h  1 error$', r'Kernel\.cpp \(focus\) line \d+: '], [r'^Nothing has been built yet$.*\n.*Kernel']),
+	('problems-cleared-on-close', dict(MakeProblemsKernel(), **{
+		#Closing the solution clears the Project tab, as it clears the other results windows (CleanupPlan3 G1: Problems
+		#was left out of the list that clears them, and kept the closed solution's build).
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'command:Build.Build,wait:6000,edit:problems:project,command:File.CloseSolution,wait:500,edit:problems:project'}),
+		[r'^Problems tab: Project$', r'^Kernel\.cpp  \d+ errors', r'^Problems tab: Project$', r'^Nothing has been built yet$'], []),
 	('usages-access-filters', {
 		#Show Read Access and Show Write Access, both on to start with: off, a field's usages that read it, or write it, are
 		#left out of the tree, whose first row says how many are hidden.

@@ -951,6 +951,8 @@ int64 CIDEContent::UpdateStatusLine(int64 iNow)
 //////////////////////////////////////////////////////////////////////////
 void CIDEContent::Tick(Ptr<CWindow> pWindow)
 {
+	CIDEResultsWindow*	apcWindows[IDE_NUM_RESULTS_WINDOWS];
+	size				uiWindows;
 	size				i;
 	Ptr<CIDEEditorTab>	pTab;
 	int64				iNow;
@@ -1007,18 +1009,17 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	//The symbol at a caret that stays put has its usages in the file highlighted.
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpCaretUsages->Poll(iNow));
 
-	//Find Usages' lines are shown as they are now once the edits that moved them have stopped.
-	iSoonest = ChooseIDESoonerWait(iSoonest, mpUsages->Poll(iNow));
-	iSoonest = ChooseIDESoonerWait(iSoonest, mpFindInFiles->Poll(iNow));
+	//The results windows' places are shown as they are now once the edits that moved them have stopped; Bookmarks' are
+	//listed and written then; Find Duplicates searches a little at each tick.
+	uiWindows = GetResultsWindows(apcWindows);
+	for (i = 0; i < uiWindows; i++)
+	{
+		iSoonest = ChooseIDESoonerWait(iSoonest, apcWindows[i]->Poll(iNow));
+	}
 
 	//The recent files are written with the user's file a while after they change.
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpRecent->Poll(iNow));
 
-	//Bookmarks that edits moved are shown where they are, and listed and written once the edits stop.
-	iSoonest = ChooseIDESoonerWait(iSoonest, mpBookmarks->Poll(iNow));
-
-	//Find Duplicates searches a little at each tick, and shows its places as they are now once edits have stopped.
-	iSoonest = ChooseIDESoonerWait(iSoonest, mpDuplicates->Poll(iNow));
 	if (iSoonest >= 0)
 	{
 		pWindow->RequestTick((uint32)iSoonest);
@@ -1352,6 +1353,25 @@ Ptr<CIDEReformat> CIDEContent::GetReformat(void) const { return mpReformat; }
 Ptr<CIDENavigationHistory> CIDEContent::GetNavigationHistory(void) const { return mpNavigationHistory; }
 Ptr<CIDEIndexing> CIDEContent::GetIndexing(void) const { return mpIndexing; }
 Ptr<CIDEProblems> CIDEContent::GetProblems(void) const { return mpProblems; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The results tool windows, IDE_NUM_RESULTS_WINDOWS of them, in apcDest:
+// what is asked of them all is asked of each of these (CleanupPlan3 G1).
+// How many.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEContent::GetResultsWindows(CIDEResultsWindow** apcDest)
+{
+	apcDest[0] = &mpUsages;
+	apcDest[1] = &mpFindInFiles;
+	apcDest[2] = &mpDuplicates;
+	apcDest[3] = &mpHierarchy;
+	apcDest[4] = &mpBookmarks;
+	apcDest[5] = &mpProblems;
+	return IDE_NUM_RESULTS_WINDOWS;
+}
 Ptr<CImageCel> CIDEContent::GetProblemIcon(bool bWarning) { return maProblemIcons.Get(bWarning ? 1 : 0); }
 Ptr<CIDERename> CIDEContent::GetRename(void) const { return mpRename; }
 Ptr<CIDEFileRename> CIDEContent::GetFileRename(void) const { return mpFileRename; }

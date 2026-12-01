@@ -54,6 +54,7 @@ size	FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 
 class CIDEContent;
 class CIDEResultsPane;
+struct SIDEPlaceChange;
 
 
 //Whatever fills a results pane with its tree (Find Usages, Find in Files): it knows where each result is.
@@ -71,6 +72,32 @@ public:
 	//Whether what was looked for can be looked for again, and doing so (the pane's Rerun).
 	virtual bool	CanRerunResults(CIDEResultsPane* pcPane);
 	virtual void	RerunResults(CIDEResultsPane* pcPane);
+};
+
+
+//A results tool window (Find Usages', Find in Files', Find Duplicates', the Hierarchy's, Bookmarks', Problems'): what
+//every one of them does, which the content asks of them all through one list (CIDEContent::GetResultsWindows), so none
+//is left out of one (CleanupPlan3 G1: they were wired by hand into lists that disagreed).  The defaults do nothing.
+class CIDEResultsWindow
+{
+public:
+	//The script's name for it ("usages", "find", "duplicates", "hierarchy", "bookmarks", "problems"), and its pane
+	//shown.
+	virtual const char*				GetResultsWindowName(void) =0;
+	virtual Ptr<CIDEResultsPane>	GetResultsPane(void) =0;
+
+	//The solutions have gone, and the places found in them.
+	virtual void	Clear(void) =0;
+
+	//An edit of the open file szFile: the places found in it move with their text.
+	virtual void	AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+
+	//Each tick: milliseconds until it should be looked at again, -1 if not until something changes.
+	virtual int64	Poll(int64 iNow);
+
+	//Its part of the settings' file (CIDESettings).
+	virtual void	ReadSettings(CMarkupTag* pcSettings);
+	virtual void	WriteSettings(CXMLWriter* pcWriter);
 };
 
 

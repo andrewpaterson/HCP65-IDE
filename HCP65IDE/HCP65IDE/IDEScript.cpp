@@ -1032,29 +1032,19 @@ bool CIDEScript::ClickMenuItem(Ptr<CMenuContainer> pMenu, const char* szItem)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CIDEResultsPane> CIDEScript::FindResultsPane(const char* szWindow)
 {
-	if (strncmp(szWindow, "usages", 6) == 0)
+	CIDEResultsWindow*	apcWindows[IDE_NUM_RESULTS_WINDOWS];
+	size				uiWindows;
+	size				i;
+	const char*			szName;
+
+	uiWindows = mpcContent->GetResultsWindows(apcWindows);
+	for (i = 0; i < uiWindows; i++)
 	{
-		return mpcContent->GetUsages()->GetResultsPane();
-	}
-	if (strncmp(szWindow, "find", 4) == 0)
-	{
-		return mpcContent->GetFindInFiles()->GetResultsPane();
-	}
-	if (strncmp(szWindow, "duplicates", 10) == 0)
-	{
-		return mpcContent->GetDuplicates()->GetResultsPane();
-	}
-	if (strncmp(szWindow, "hierarchy", 9) == 0)
-	{
-		return mpcContent->GetHierarchy()->GetResultsPane();
-	}
-	if (strncmp(szWindow, "bookmarks", 9) == 0)
-	{
-		return mpcContent->GetBookmarks()->GetResultsPane();
-	}
-	if (strncmp(szWindow, "problems", 8) == 0)
-	{
-		return mpcContent->GetProblems()->GetFilePane();
+		szName = apcWindows[i]->GetResultsWindowName();
+		if ((strncmp(szWindow, szName, strlen(szName)) == 0) && ((szWindow[strlen(szName)] == '\0') || (szWindow[strlen(szName)] == ':')))
+		{
+			return apcWindows[i]->GetResultsPane();
+		}
 	}
 	return NULL;
 }

@@ -150,6 +150,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_GO_TO_ACTION		3
 
 
+#define IDE_NUM_RESULTS_WINDOWS	6		//Find Usages, Find in Files, Find Duplicates, the Hierarchy, Bookmarks, Problems.
+
+
 //The IDE's window's content: the menu bar and toolbar along the top, and under them Visual Studio's docking (see
 //CDockManager): the open files and diffs are documents in the document well, and Solution Explorer, Find Usages
 //(with Find All References), Build, Debug and Claude are tool windows docked around it, which can be moved, resized, tabbed together,
@@ -370,6 +373,7 @@ public:
 	Ptr<CIDEReformat>		GetReformat(void) const;
 	Ptr<CIDEIndexing>		GetIndexing(void) const;
 	Ptr<CIDEProblems>		GetProblems(void) const;
+	size					GetResultsWindows(CIDEResultsWindow** apcDest);
 	Ptr<CIDERename>			GetRename(void) const;
 	Ptr<CIDEFileRename>		GetFileRename(void) const;
 	Ptr<CIDESafeDelete>		GetSafeDelete(void) const;

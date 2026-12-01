@@ -41,7 +41,7 @@ class CIDEEditorTab;
 //by file (from the Build tab's messages, CIDEMessageOutput), cleared while a build runs.  Each is a results pane: a
 //double click, enter or Jump to Source (F4) opens a problem's place, and Next and Previous Occurrence step through
 //the tab shown.  The status line's tick keeps them up to date (Update).
-class CIDEProblems : public CIDEFeature, public CIDEResultsSource, public CIDESteppable
+class CIDEProblems : public CIDEFeature, public CIDEResultsSource, public CIDESteppable, public CIDEResultsWindow
 {
 CONSTRUCTABLE(CIDEProblems);
 DESTRUCTABLE(CIDEProblems);
@@ -65,6 +65,7 @@ protected:
 	CIDEProblemList			mcProject;  //The last build's problems, by file then place.
 
 public:
+	const char*			GetResultsWindowName(void) override;
 	void				Init(CIDEContent* pcContent);
 	void				Class(void) override;
 	void				Free(void) override;
@@ -74,6 +75,8 @@ public:
 	void				FileRenamed(const char* szFrom, const char* szTo);
 	Ptr<CDockPane>		GetTool(void) const;
 	Ptr<CIDEResultsPane>	GetFilePane(void) const;
+	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
+	void				Clear(void) override;
 	Ptr<CIDEResultsPane>	GetProjectPane(void) const;
 	void				ShowFileTab(bool bFile);
 	bool				IsFileTabShown(void);

@@ -691,18 +691,21 @@ bool CIDESolutions::CanSetStartupProject(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutions::LetGoOfWorkspace(void)
 {
+	CIDEResultsWindow*	apcWindows[IDE_NUM_RESULTS_WINDOWS];
+	size				uiWindows;
+	size				i;
 	mpcContent->SaveLayout();
 
 	mpcContent->GetBuilding()->StopBuild();
 	mpcContent->GetBuilding()->SetListings(false);
 	mpcContent->GetRecent()->LetGo();
 	mpcContent->GetDocuments()->CloseAllFiles();
-	mpcContent->GetUsages()->Clear();
-	mpcContent->GetFindInFiles()->Clear();
-	mpcContent->GetDuplicates()->Clear();
-	mpcContent->GetBookmarks()->Clear();
+	uiWindows = mpcContent->GetResultsWindows(apcWindows);
+	for (i = 0; i < uiWindows; i++)
+	{
+		apcWindows[i]->Clear();
+	}
 	mpcContent->GetRecent()->Clear();
-	mpcContent->GetHierarchy()->Clear();
 
 	mpcContent->GetCodeModel()->Kill();
 	mpcContent->GetWorkspace()->Clear();

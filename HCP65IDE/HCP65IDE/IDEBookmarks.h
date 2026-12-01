@@ -69,7 +69,7 @@ typedef CArrayTemplate<SIDEBookmark>	CArrayIDEBookmarks;
 //They are the workspace's user's: kept in its .hcp65user (CIDEUserFile) and read when it opens.  They move with
 //their lines as their files are edited (AdjustPlaces): the gutter at once, the list and the file a moment after the
 //edits stop.
-class CIDEBookmarks : public CIDEFeature, public CIDEUserPart, public CIDEResultsSource
+class CIDEBookmarks : public CIDEFeature, public CIDEUserPart, public CIDEResultsSource, public CIDEResultsWindow
 {
 CONSTRUCTABLE(CIDEBookmarks);
 DESTRUCTABLE(CIDEBookmarks);
@@ -84,6 +84,7 @@ protected:
 	bool					mbMarksDue;  //A tab's scroll bar marks couldn't be placed: its lines weren't laid out.
 
 public:
+	const char*			GetResultsWindowName(void) override;
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
@@ -117,13 +118,13 @@ public:
 	int32			FindMnemonic(char cMnemonic);
 	void			ShowBookmarks(Ptr<CIDEEditorTab> pTab);
 	void			IconClicked(CCodeEditor* pcEditor, SInt32Vec2 sIcon);
-	void			AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	void			AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
 	void			FileRenamed(const char* szFrom, const char* szTo);
 	void			Detach(void);
-	int64			Poll(int64 iNow);
-	void			Clear(void);
+	int64			Poll(int64 iNow) override;
+	void			Clear(void) override;
 	void			Print(CChars* pszDest);
-	Ptr<CIDEResultsPane>	GetResultsPane(void) const;
+	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
 	Ptr<CDockPane>			GetTool(void) const;
 	Ptr<CPromptPopup>		GetPrompt(void) const;
 

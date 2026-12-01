@@ -1542,11 +1542,16 @@ void CIDEDocuments::DocumentChanged(const char* szFileName, STextDocumentChange*
 //////////////////////////////////////////////////////////////////////////
 void CIDEDocuments::AdjustPlaces(const char* szFileName, SIDEPlaceChange* psChange)
 {
+	CIDEResultsWindow*	apcWindows[IDE_NUM_RESULTS_WINDOWS];
+	size				uiWindows;
+	size				i;
+
 	mpcContent->GetNavigationHistory()->AdjustPlaces(szFileName, psChange);
-	mpcContent->GetUsages()->AdjustPlaces(szFileName, psChange);
-	mpcContent->GetFindInFiles()->AdjustPlaces(szFileName, psChange);
-	mpcContent->GetDuplicates()->AdjustPlaces(szFileName, psChange);
-	mpcContent->GetBookmarks()->AdjustPlaces(szFileName, psChange);
+	uiWindows = mpcContent->GetResultsWindows(apcWindows);
+	for (i = 0; i < uiWindows; i++)
+	{
+		apcWindows[i]->AdjustPlaces(szFileName, psChange);
+	}
 	mpcContent->GetRecent()->AdjustPlaces(szFileName, psChange);
 }
 

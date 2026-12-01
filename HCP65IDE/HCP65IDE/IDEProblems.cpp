@@ -379,6 +379,26 @@ bool CIDEProblems::Step(bool bNext, bool bKeepKeys) { return GetShownPane()->Ste
 
 
 Ptr<CDockPane> CIDEProblems::GetTool(void) const { return mpTool; }
+//////////////////////////////////////////////////////////////////////////
+//
+// The solutions have gone: the last build's problems go from the Project
+// tab (the Current File tab follows the editor, whose tabs have closed).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEProblems::Clear(void)
+{
+	mcProject.Clear();
+	maszProjectFiles.ReInit();
+	if (mpProjectPane.IsNotNull())
+	{
+		//Shown as empty for the build it showed, so it isn't read again from the Build tab until the next build.
+		ShowProblems(mpProjectPane, &mcProject, &maszProjectFiles, NULL, "Nothing has been built yet");
+	}
+}
+
+
+//The pane the script names "problems": the Current File tab's.
+Ptr<CIDEResultsPane> CIDEProblems::GetResultsPane(void) { return mpFilePane; }
 Ptr<CIDEResultsPane> CIDEProblems::GetFilePane(void) const { return mpFilePane; }
 Ptr<CIDEResultsPane> CIDEProblems::GetProjectPane(void) const { return mpProjectPane; }
 void CIDEProblems::ShowFileTab(bool bFile) { mpTabs->Select(bFile ? mpFileTab : mpProjectTab); }
@@ -399,3 +419,6 @@ void CIDEProblems::FileRenamed(const char* szFrom, const char* szTo)
 		RenameIDEFileName(maszProjectFiles.Get(i), szFrom, szTo);
 	}
 }
+
+
+const char* CIDEProblems::GetResultsWindowName(void) { return "problems"; }

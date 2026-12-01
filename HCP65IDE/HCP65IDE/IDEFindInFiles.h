@@ -128,7 +128,7 @@ public:
 //
 //The search is a little at a time (SearchSome): a directory's files are listed, or a file is searched, until the time
 //is up, so the dialog is never kept from the keys.
-class CIDEFindInFiles : public CIDEFeature, public CFindInFilesSearcher, public CIDESteppable, public CIDEResultsSource, public CIDEPreviewAsker, public CIDEResultsTabsOwner
+class CIDEFindInFiles : public CIDEFeature, public CFindInFilesSearcher, public CIDESteppable, public CIDEResultsSource, public CIDEPreviewAsker, public CIDEResultsTabsOwner, public CIDEResultsWindow
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEFindInFiles);
@@ -166,6 +166,7 @@ protected:
 	Ptr<CFileChooser>		mpDirectoryChooser;  //While the dialog's directory is being chosen.
 
 public:
+	const char*			GetResultsWindowName(void) override;
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
@@ -199,15 +200,15 @@ public:
 	void					PreviewHighlighted(const char* szFileName, CArrayHighlights* pacHighlights) override;
 	void					DialogTick(void);
 
-	void					Clear(void);
-	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	void					Clear(void) override;
+	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
 	void					FileRenamed(const char* szFrom, const char* szTo);
 	void					Detach(void);
-	void					ReadSettings(CMarkupTag* pcSettings);
-	void					WriteSettings(CXMLWriter* pcWriter);
-	int64					Poll(int64 iNow);
+	void					ReadSettings(CMarkupTag* pcSettings) override;
+	void					WriteSettings(CXMLWriter* pcWriter) override;
+	int64					Poll(int64 iNow) override;
 	Ptr<CTreeContainer>		GetFindTree(void);
-	Ptr<CIDEResultsPane>	GetResultsPane(void);
+	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
 	Ptr<CDockPane>			GetTool(void) const;
 
 	Ptr<CDockPane>			GetSteppablePane(void) const override;

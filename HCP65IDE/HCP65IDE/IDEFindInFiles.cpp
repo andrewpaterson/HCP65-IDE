@@ -1807,3 +1807,6 @@ void CIDEFindInFiles::Detach(void)
 		mpTabs->Detach();
 	}
 }
+
+
+const char* CIDEFindInFiles::GetResultsWindowName(void) { return "find"; }

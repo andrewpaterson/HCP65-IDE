@@ -123,7 +123,7 @@ typedef CArrayTemplate<SIDEDuplicateGroup>	CArrayIDEDuplicateGroups;
 //window lists what was found: a group for each part of what was looked for, each of its places under it, which opens
 //it (a results pane, CIDEResultsPane: a place's node's data is its index in masPlaces, and one).  Their places follow
 //their files' edits, and Next and Previous Occurrence step through them.
-class CIDEDuplicates : public CIDEFeature, public CIDESteppable, public CIDEResultsSource
+class CIDEDuplicates : public CIDEFeature, public CIDESteppable, public CIDEResultsSource, public CIDEResultsWindow
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEDuplicates);
@@ -179,6 +179,7 @@ protected:
 	Ptr<CDockPane>					mpTool;
 
 public:
+	const char*			GetResultsWindowName(void) override;
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
@@ -201,16 +202,16 @@ public:
 	bool					IsLiteralsFree(void) const;
 	size					GetMinimumStatements(void) const;
 	size					GetMinimumTokens(void) const;
-	void					ReadSettings(CMarkupTag* pcSettings);
-	void					WriteSettings(CXMLWriter* pcWriter);
+	void					ReadSettings(CMarkupTag* pcSettings) override;
+	void					WriteSettings(CXMLWriter* pcWriter) override;
 
-	void					Clear(void);
-	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	void					Clear(void) override;
+	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
 	void					FileRenamed(const char* szFrom, const char* szTo);
 	void					Detach(void);
-	int64					Poll(int64 iNow);
+	int64					Poll(int64 iNow) override;
 	Ptr<CTreeContainer>		GetTree(void);
-	Ptr<CIDEResultsPane>	GetResultsPane(void) const;
+	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
 	Ptr<CDockPane>			GetTool(void) const;
 
 	Ptr<CDockPane>			GetSteppablePane(void) const override;

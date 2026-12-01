@@ -1402,3 +1402,6 @@ void CIDEHierarchy::FileRenamed(const char* szFrom, const char* szTo)
 		}
 	}
 }
+
+
+const char* CIDEHierarchy::GetResultsWindowName(void) { return "hierarchy"; }

@@ -159,6 +159,9 @@ void CIDESettings::ReadKeymap(const char* szFile)
 //////////////////////////////////////////////////////////////////////////
 void CIDESettings::ReadSettings(const char* szFile)
 {
+	CIDEResultsWindow*	apcWindows[IDE_NUM_RESULTS_WINDOWS];
+	size				uiWindows;
+	size				i;
 	CXMLFile	cFile;
 	CFileUtil	cFileUtil;
 	CMarkupTag*	pcRoot;
@@ -172,9 +175,11 @@ void CIDESettings::ReadSettings(const char* szFile)
 	pcRoot = ReadVcxXMLFile(&cFile, szFile) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
 	if (pcRoot && (StringCompare(pcRoot->GetName(), IDE_SETTINGS_TAG) == 0))
 	{
-		mpcContent->GetUsages()->ReadSettings(pcRoot);
-		mpcContent->GetFindInFiles()->ReadSettings(pcRoot);
-		mpcContent->GetDuplicates()->ReadSettings(pcRoot);
+		uiWindows = mpcContent->GetResultsWindows(apcWindows);
+		for (i = 0; i < uiWindows; i++)
+		{
+			apcWindows[i]->ReadSettings(pcRoot);
+		}
 		mpcContent->GetRename()->ReadSettings(pcRoot);
 		mpcContent->GetFileRename()->ReadSettings(pcRoot);
 		mpcContent->GetFileTemplates()->ReadSettings(pcRoot);
@@ -202,6 +207,9 @@ void CIDESettings::ReadSettings(const char* szFile)
 //////////////////////////////////////////////////////////////////////////
 bool CIDESettings::WriteSettings(void)
 {
+	CIDEResultsWindow*	apcWindows[IDE_NUM_RESULTS_WINDOWS];
+	size				uiWindows;
+	size				i;
 	CXMLWriter	cWriter;
 	CFileUtil	cFileUtil;
 	bool		bResult;
@@ -213,9 +221,11 @@ bool CIDESettings::WriteSettings(void)
 	cFileUtil.TouchDir(mszSettingsFile.Text(), true);
 	cWriter.Init();
 	cWriter.Begin(IDE_SETTINGS_TAG);
-	mpcContent->GetUsages()->WriteSettings(&cWriter);
-	mpcContent->GetFindInFiles()->WriteSettings(&cWriter);
-	mpcContent->GetDuplicates()->WriteSettings(&cWriter);
+	uiWindows = mpcContent->GetResultsWindows(apcWindows);
+	for (i = 0; i < uiWindows; i++)
+	{
+		apcWindows[i]->WriteSettings(&cWriter);
+	}
 	mpcContent->GetRename()->WriteSettings(&cWriter);
 	mpcContent->GetFileRename()->WriteSettings(&cWriter);
 	mpcContent->GetFileTemplates()->WriteSettings(&cWriter);

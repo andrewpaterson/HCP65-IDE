@@ -140,7 +140,7 @@ struct SIDEUsageRow;
 //All References (Shift+F12) shows its declarations and definition there too.  Control+B on a declaration shows the
 //usages in a popup under the caret.  The tree is a results pane's (CIDEResultsPane), which opens and steps through
 //the usages: a line's node's data is its usage's index in what was found, and one.
-class CIDEUsages : public CIDEFeature, public CIDESteppable, public CIDEResultsSource, public CIDEResultsTabsOwner
+class CIDEUsages : public CIDEFeature, public CIDESteppable, public CIDEResultsSource, public CIDEResultsTabsOwner, public CIDEResultsWindow
 {
 CONSTRUCTABLE(CIDEUsages);
 DESTRUCTABLE(CIDEUsages);
@@ -161,6 +161,7 @@ protected:
 	bool				mbShowWrite;  //Usages that write one are.
 
 public:
+	const char*			GetResultsWindowName(void) override;
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
 	void	Free(void) override;
@@ -174,11 +175,11 @@ public:
 	bool				ShowUsagesPopup(void);
 	Ptr<CIDEChooser>	GetUsagesPopup(void) const;
 	bool				ShowUsages(void);
-	void				Clear(void);
-	void				AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	void				Clear(void) override;
+	void				AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
 	void					FileRenamed(const char* szFrom, const char* szTo);
 	void					Detach(void);
-	int64				Poll(int64 iNow);
+	int64				Poll(int64 iNow) override;
 	void				SetGrouping(uint8 uiGrouping);
 	void				SetAccessShown(bool bRead, bool bWrite);
 	void				SetScopeSettings(EIDEScope eScope, const char* szDirectory, bool bDeclarations);
@@ -189,10 +190,10 @@ public:
 	void				ScopeMenuClicked(CMenuItem* pcItem);
 	Ptr<CMenuContainer>	GetScopeMenu(void) const;
 	Ptr<CTabbedContainer>	GetTabs(void);
-	void				ReadSettings(CMarkupTag* pcSettings);
-	void				WriteSettings(CXMLWriter* pcWriter);
+	void				ReadSettings(CMarkupTag* pcSettings) override;
+	void				WriteSettings(CXMLWriter* pcWriter) override;
 	Ptr<CTreeContainer>	GetUsagesTree(void);
-	Ptr<CIDEResultsPane>	GetResultsPane(void);
+	Ptr<CIDEResultsPane>	GetResultsPane(void) override;
 	Ptr<CDockPane>		GetTool(void) const;
 
 	Ptr<CDockPane>		GetSteppablePane(void) const override;

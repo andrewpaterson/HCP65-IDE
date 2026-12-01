@@ -904,7 +904,7 @@ void CIDEBookmarks::Print(CChars* pszDest)
 }
 
 
-Ptr<CIDEResultsPane> CIDEBookmarks::GetResultsPane(void) const { return mpPane; }
+Ptr<CIDEResultsPane> CIDEBookmarks::GetResultsPane(void) { return mpPane; }
 Ptr<CDockPane> CIDEBookmarks::GetTool(void) const { return mpTool; }
 Ptr<CPromptPopup> CIDEBookmarks::GetPrompt(void) const { return mpPrompt; }
 
@@ -947,3 +947,6 @@ void CIDEBookmarks::Detach(void)
 		mpPane->Detach();
 	}
 }
+
+
+const char* CIDEBookmarks::GetResultsWindowName(void) { return "bookmarks"; }
