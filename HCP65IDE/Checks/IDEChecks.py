@@ -309,6 +309,16 @@ def DebuggingChecks(P):
 	#The debugger's checks on Input/Debugging built for processor P (DEBUGGING_W65C816, DEBUGGING_65C64): written once,
 	#run on each.
 	return [
+	('debug-breakpoints-toggle' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,edit:caret:39:5,toggle,printbreakpoints,stop'),
+		#Toggle Breakpoint while stopped adds one on the caret's line; printbreakpoints lists each with the line it is
+		#bound to and its address (CleanupPlan3 A10: the script's rows each have a check).
+		[r'^Breakpoint: Debugging\.cpp:37 -> 37 at \$[0-9A-F]{6}$', r'^Breakpoint: Debugging\.cpp:39 -> 39 at \$[0-9A-F]{6}$'], [r'\?\?\?']),
+	('debug-address-breakpoint' + P['SUFFIX'], MakeDebugging(P, 'bp:012345,printbreakpoints'),
+		#A breakpoint by address (bp:, in hexadecimal) is the debugger's, apart from the source breakpoints.
+		[r'^Address breakpoint: \$012345$'], [r'^Breakpoint: ']),
+	('debug-restart' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,out,stopped,wait:1500,printstopped,restart,stopped,wait:1500,printstopped,stop'),
+		#Restart from a stop after the breakpoint runs the program again from its start, to the breakpoint.
+		[r'^Stopped: yes, .*Debugging\.cpp:39$', r'^Stopped: yes, .*Debugging\.cpp:37$', r'^Debug status: Stopped at a breakpoint'], [r'\?\?\?']),
 	('debug-call-stack' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,printstopped,printcallstack,print:Locals,stop'),
 		#Stopped at a breakpoint: Call Stack's calls, Locals the innermost's parameters and locals.
 		['^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:37$'] + DebugCallStack(P) +
@@ -5533,6 +5543,14 @@ CHECKS = [
 		[r'^Problems tab: Project$', r'^Shapes\.cpp  1 error$', r'^  a problem GCC found  4:9$'],
 		[r'^  .*Shapes\.cpp:4:9', r'^  .*fatal error']),
 ] + DebuggingChecks(DEBUGGING_W65C816) + DebuggingChecks(DEBUGGING_65C64) + [
+	('debug-malformed-step', MakeDebugging(DEBUGGING_W65C816, 'frame:1:2,print:Locals:x,printbreakpoints'),
+		#A window's step with the wrong parts says so and is passed over (CleanupPlan3 A10, question 13: before debugging
+		#it waited for a stop that never came).
+		[r"^Debug script: \[1:2\] isn't frame:<n>$", r"^Debug script: \[Locals:x\] isn't print:<window>$"], []),
+	('debug-break', MakeDebugging(DEBUGGING_W65C816, 'start,wait:2500,break,printstopped,stop'),
+		#Break All while running stops where it is: after the program, in the kernal, which has no source (the W65C816's
+		#only: the 65C64's session ends with its program, so there is nothing running to break) (CleanupPlan3 A10).
+		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, :0$', r'^Debug status: Broke in at '], []),
 	('menus', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:4', 'DEBUG': 'printmenus,clickmenu:View/Nope'},
 		[r'^Menu File: New>, Save File as Template\.\.\., Open Project/Solution\.\.\., Add Solution\.\.\., Close Solution, Recent Solutions>, Clear Recent Solutions, Save \[Ctrl\+S\], Save All \[Ctrl\+Shift\+S\], Compare with File\.\.\., Settings\.\.\. \[Ctrl\+Alt\+S\], Exit$',

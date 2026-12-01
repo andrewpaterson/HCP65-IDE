@@ -1026,7 +1026,9 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // For checking: each source breakpoint, the line it is bound to and its
-// addresses ("Breakpoint: File.cpp:12 -> 12 at $012345").
+// addresses ("Breakpoint: File.cpp:12 -> 12 at $012345"), then each of
+// the debugger's breakpoints by address, a bp: step's and a source
+// breakpoint's ("Address breakpoint: $012345").
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::PrintSourceBreakpoints(void)
@@ -1053,113 +1055,91 @@ void CIDEDebugging::PrintSourceBreakpoints(void)
 		szDirectory.Kill();
 		szName.Kill();
 	}
+	for (i = 0; i < mcDebugger.NumBreakpoints(); i++)
+	{
+		printf("Address breakpoint: $%06X%s\n", (unsigned int)mcDebugger.GetBreakpoint(i)->uiAddress, mcDebugger.GetBreakpoint(i)->bEnabled ? "" : " (disabled)");
+	}
 	fflush(stdout);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The debugger's windows' script commands, done at once: printcallstack;
-// print:<window> (Locals, Autos, Watch1-4, QuickWatch, DataTip: each value
-// shown, CIDEValuesPane::Print); watch:<n>:<expression> (added to Watch
-// n); frame:<n> (the call chosen in Call Stack, 0 the innermost);
-// open:<window>:<path> (a value opened, "cSquare/CShape"); set:<window>:
-// <path>:<text> (typed into its Value); hex (Hexadecimal Display
-// toggled); datatip:<line>:<column> (the data tip there in the active
-// editor, 1 based).  False if szCommand isn't one.
+// The debugger's script's step szCommand's row, NULL if it is none
+// (CleanupPlan3 A10, question 13: its 28 names were an if chain, and the
+// windows' a second).  The rows are in the order they are looked for;
+// the IDE's own steps (CIDEScript::IsCommand) are asked before these.
+// The windows' steps, done at once: printcallstack; print:<window>
+// (Locals, Autos, Watch1-4, QuickWatch, DataTip: each value shown,
+// CIDEValuesPane::Print); watch:<n>:<expression> (added to Watch n);
+// frame:<n> (the call chosen in Call Stack, 0 the innermost);
+// open:<window>:<path> (a value opened, "cSquare/CShape");
+// set:<window>:<path>:<text> (typed into its Value);
+// databreak:<window>:<path>; hex (Hexadecimal Display toggled);
+// datatip:<line>:<column> (the data tip there in the active editor, 1
+// based).  One with the wrong number of parts says so.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugging::RunWindowsScript(const char* szCommand)
+const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 {
-	Ptr<CIDEValuesPane>	pPane;
-	Ptr<CIDEEditorTab>	pTab;
-	CArrayChars			aszParts;
-	CChars				sz;
-	bool				bResult;
+	static const SIDEDebugStep	asSteps[] =
+	{
+		{ "bp:", true, IDSW_Any, &CIDEDebugging::ScriptBp },
+		{ "wait:", true, IDSW_Any, &CIDEDebugging::ScriptWait },
+		{ "buildtab", false, IDSW_Any, &CIDEDebugging::ScriptBuildtab },
+		{ "line:", true, IDSW_Any, &CIDEDebugging::ScriptLine },
+		{ "stopped", false, IDSW_Any, &CIDEDebugging::ScriptStopped },
+		{ "built", false, IDSW_Any, &CIDEDebugging::ScriptBuilt },
+		{ "printbreakpoints", false, IDSW_Any, &CIDEDebugging::ScriptPrintbreakpoints },
+		{ "printlinetables", false, IDSW_Any, &CIDEDebugging::ScriptPrintlinetables },
+		{ "printstopped", false, IDSW_Any, &CIDEDebugging::ScriptPrintstopped },
+		{ "printcallstack", false, IDSW_Any, &CIDEDebugging::ScriptPrintcallstack },
+		{ "print:", true, IDSW_Any, &CIDEDebugging::ScriptPrint },
+		{ "watch:", true, IDSW_Any, &CIDEDebugging::ScriptWatch },
+		{ "frame:", true, IDSW_Any, &CIDEDebugging::ScriptFrame },
+		{ "open:", true, IDSW_Any, &CIDEDebugging::ScriptOpen },
+		{ "set:", true, IDSW_Any, &CIDEDebugging::ScriptSet },
+		{ "databreak:", true, IDSW_Any, &CIDEDebugging::ScriptDatabreak },
+		{ "hex", false, IDSW_Any, &CIDEDebugging::ScriptHex },
+		{ "datatip:", true, IDSW_Any, &CIDEDebugging::ScriptDatatip },
+		{ "answered:", true, IDSW_Any, &CIDEDebugging::ScriptAnswered },
+		{ "break", false, IDSW_Any, &CIDEDebugging::ScriptBreak },
+		{ "start", false, IDSW_Any, &CIDEDebugging::ScriptStart },
+		{ "into", false, IDSW_StoppedOrIdle, &CIDEDebugging::ScriptInto },
+		{ "over", false, IDSW_Stopped, &CIDEDebugging::ScriptOver },
+		{ "out", false, IDSW_Stopped, &CIDEDebugging::ScriptOut },
+		{ "continue", false, IDSW_Stopped, &CIDEDebugging::ScriptContinue },
+		{ "restart", false, IDSW_Stopped, &CIDEDebugging::ScriptRestart },
+		{ "stop", false, IDSW_Stopped, &CIDEDebugging::ScriptStop },
+		{ "toggle", false, IDSW_Stopped, &CIDEDebugging::ScriptToggle },
+	};
+	size	i;
 
-	aszParts.Init();
-	aszParts.Split(szCommand, ':');
-	bResult = true;
-	sz.Init();
-	if (strcmp(szCommand, "printcallstack") == 0)
+	for (i = 0; i < sizeof(asSteps) / sizeof(SIDEDebugStep); i++)
 	{
-		mpWindows->PrintCallStack(&sz);
-		printf("Call Stack:\n%s", sz.Text());
-	}
-	else if ((aszParts.NumElements() == 2) && (strcmp(aszParts.GetText(0), "print") == 0))
-	{
-		pPane = mpWindows->GetPane(aszParts.GetText(1));
-		if (pPane.IsNotNull())
+		if (IsIDEScriptStepNamed(szCommand, asSteps[i].szName, asSteps[i].bPrefix))
 		{
-			pPane->Print(&sz);
-		}
-		printf("%s:\n%s", aszParts.GetText(1), sz.Text());
-	}
-	else if ((aszParts.NumElements() >= 3) && (strcmp(aszParts.GetText(0), "watch") == 0))
-	{
-		mpWindows->AddWatch((size)(atoi(aszParts.GetText(1)) - 1), strchr(&szCommand[6], ':') + 1);
-	}
-	else if ((aszParts.NumElements() == 2) && (strcmp(aszParts.GetText(0), "frame") == 0))
-	{
-		mpWindows->ChooseFrame((size)atoi(aszParts.GetText(1)));
-	}
-	else if ((aszParts.NumElements() == 3) && (strcmp(aszParts.GetText(0), "open") == 0))
-	{
-		pPane = mpWindows->GetPane(aszParts.GetText(1));
-		if (pPane.IsNull() || !pPane->Open(aszParts.GetText(2)))
-		{
-			printf("Not opened: %s\n", aszParts.GetText(2));
+			return &asSteps[i];
 		}
 	}
-	else if ((aszParts.NumElements() == 4) && (strcmp(aszParts.GetText(0), "set") == 0))
-	{
-		pPane = mpWindows->GetPane(aszParts.GetText(1));
-		if (pPane.IsNull() || !pPane->WriteValue(aszParts.GetText(2), aszParts.GetText(3)))
-		{
-			printf("Not written: %s = %s\n", aszParts.GetText(2), aszParts.GetText(3));
-		}
-	}
-	else if ((aszParts.NumElements() == 3) && (strcmp(aszParts.GetText(0), "databreak") == 0))
-	{
-		pPane = mpWindows->GetPane(aszParts.GetText(1));
-		if (pPane.IsNull() || !pPane->ToggleDataBreakpoint(aszParts.GetText(2)))
-		{
-			printf("No data breakpoint: %s\n", aszParts.GetText(2));
-		}
-	}
-	else if (strcmp(szCommand, "hex") == 0)
-	{
-		mpWindows->ToggleHexadecimal();
-	}
-	else if ((aszParts.NumElements() == 3) && (strcmp(aszParts.GetText(0), "datatip") == 0))
-	{
-		pTab = mpcContent->GetDocuments()->GetActiveTab();
-		if (pTab.IsNull() || !mpWindows->ShowDataTip(pTab, pTab->FindPosition(atoi(aszParts.GetText(1)) - 1, atoi(aszParts.GetText(2)) - 1)))
-		{
-			printf("No data tip at %s:%s\n", aszParts.GetText(1), aszParts.GetText(2));
-		}
-	}
-	else
-	{
-		bResult = false;
-	}
-	fflush(stdout);
-	sz.Kill();
-	aszParts.Kill();
-	return bResult;
+	return NULL;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The debugger's script's first step, as its row says (FindDebugStep):
+// taken off once it is done, else asked again at the next poll.  A step
+// that waits for the debugger to be stopped waits; one that is no row
+// waits too, and is passed over once it is stopped.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::RunDebugScript(void)
 {
-	char*	szCommand;
-	bool	bDone;
-	CChars	szScriptCommand;
-	CChars	szAddress;
+	const SIDEDebugStep*	psStep;
+	char*					szCommand;
+	bool					bDone;
+	CChars					szScriptCommand;
 
 	if (maszDebugScript.NumElements() == 0)
 	{
@@ -1171,7 +1151,6 @@ void CIDEDebugging::RunDebugScript(void)
 	}
 
 	szCommand = maszDebugScript.GetText(0);
-	bDone = false;
 
 	//The IDE's own commands (not the debugger's) are the script's; they're done at once, and may show a dialog, so
 	//they're taken off the list first.
@@ -1183,127 +1162,305 @@ void CIDEDebugging::RunDebugScript(void)
 		szScriptCommand.Kill();
 		return;
 	}
-	if (strncmp(szCommand, "bp:", 3) == 0)
-	{
-		mcDebugger.AddBreakpoint((uint32)strtoul(&szCommand[3], NULL, 16));
-		UpdateDebugView(true);
-		bDone = true;
-	}
-	else if (strncmp(szCommand, "wait:", 5) == 0)
-	{
-		//The debugger is polled meanwhile.
-		if (miDebugScriptWait == 0)
-		{
-			miDebugScriptWait = GetDebugTickCount();
-		}
-		if (GetDebugTickCount() - miDebugScriptWait >= atoi(&szCommand[5]))
-		{
-			miDebugScriptWait = 0;
-			bDone = true;
-		}
-	}
-	else if (strcmp(szCommand, "buildtab") == 0)
-	{
-		mpcContent->GetDock()->Show(mpcContent->GetBuilding()->GetBuildTool());
-		bDone = true;
-	}
-	else if (strncmp(szCommand, "line:", 5) == 0)
-	{
-		if (HasActiveTab())
-		{
-			ToggleSourceBreakpoint(mpcContent->GetDocuments()->GetActiveTab(), (size)(atoi(&szCommand[5]) - 1));
-		}
-		bDone = true;
-	}
-	else if (strcmp(szCommand, "stopped") == 0)
+
+	psStep = FindDebugStep(szCommand);
+	if (psStep == NULL)
 	{
 		bDone = mcDebugger.IsStopped();
 	}
-	else if (strcmp(szCommand, "built") == 0)
+	else if ((psStep->eWhen == IDSW_Any) || mcDebugger.IsStopped() || ((psStep->eWhen == IDSW_StoppedOrIdle) && !mcDebugger.IsDebugging()))
 	{
-		bDone = !mpcContent->GetBuilding()->IsBuilding();
+		bDone = (this->*psStep->fStep)(psStep->bPrefix ? &szCommand[strlen(psStep->szName)] : "");
 	}
-	else if (strcmp(szCommand, "printbreakpoints") == 0)
+	else
 	{
-		PrintSourceBreakpoints();
-		bDone = true;
+		bDone = false;
 	}
-	else if (strcmp(szCommand, "printlinetables") == 0)
-	{
-		printf("Line tables: read %u, due %s\n", (unsigned int)muiLineTableReads, mbLineTablesDue ? "yes" : "no");
-		fflush(stdout);
-		bDone = true;
-	}
-	else if (strcmp(szCommand, "printstopped") == 0)
-	{
-		szAddress.Init();
-		mcDebugger.AppendAddress(&szAddress, mcDebugger.GetProgramAddress());
-		printf("Stopped: %s, %s, %s:%u\n", mcDebugger.IsStopped() ? "yes" : "no", szAddress.Text(), mszStoppedFile.Text(), (unsigned int)muiStoppedLine);
-		printf("Debug status: %s\n", mcDebugger.GetStatus());
-		fflush(stdout);
-		szAddress.Kill();
-		bDone = true;
-	}
-	else if (RunWindowsScript(szCommand))
-	{
-		bDone = true;
-	}
-	else if (strncmp(szCommand, "answered:", 9) == 0)
-	{
-		bDone = mpcContent->GetScript()->NumAnsweredDialogs() >= (size)atoi(&szCommand[9]);
-	}
-	else if (strcmp(szCommand, "break") == 0)
-	{
-		if ((mcDebugger.GetState() == IDS_Running) && (GetDebugTickCount() - miDebugScriptTime >= IDE_DEBUG_SCRIPT_BREAK))
-		{
-			bDone = BreakAll();
-		}
-	}
-	else if (strcmp(szCommand, "start") == 0)
-	{
-		if (!mcDebugger.IsDebugging())
-		{
-			StartDebugging();
-			bDone = true;
-		}
-	}
-	else if (mcDebugger.IsStopped() || (!mcDebugger.IsDebugging() && (strcmp(szCommand, "into") == 0)))
-	{
-		bDone = true;
-		if (strcmp(szCommand, "into") == 0)
-		{
-			StepInto();
-		}
-		else if (strcmp(szCommand, "over") == 0)
-		{
-			StepOver();
-		}
-		else if (strcmp(szCommand, "out") == 0)
-		{
-			StepOut();
-		}
-		else if (strcmp(szCommand, "continue") == 0)
-		{
-			StartDebugging();
-		}
-		else if (strcmp(szCommand, "restart") == 0)
-		{
-			RestartDebugging();
-		}
-		else if (strcmp(szCommand, "stop") == 0)
-		{
-			StopDebugging();
-		}
-		else if (strcmp(szCommand, "toggle") == 0)
-		{
-			ToggleBreakpoint();
-		}
-	}
-
 	if (bDone)
 	{
 		maszDebugScript.Remove((size)0);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rows' steps (FindDebugStep), each true once it is done.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptBp(const char* szArgument)
+{
+	mcDebugger.AddBreakpoint((uint32)strtoul(szArgument, NULL, 16));
+	UpdateDebugView(true);
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptWait(const char* szArgument)
+{
+	//The debugger is polled meanwhile.
+	if (miDebugScriptWait == 0)
+	{
+		miDebugScriptWait = GetDebugTickCount();
+	}
+	if (GetDebugTickCount() - miDebugScriptWait >= atoi(szArgument))
+	{
+		miDebugScriptWait = 0;
+		return true;
+	}
+	return false;
+}
+
+
+bool CIDEDebugging::ScriptBuildtab(const char* szArgument)
+{
+	mpcContent->GetDock()->Show(mpcContent->GetBuilding()->GetBuildTool());
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptLine(const char* szArgument)
+{
+	if (HasActiveTab())
+	{
+		ToggleSourceBreakpoint(mpcContent->GetDocuments()->GetActiveTab(), (size)(atoi(szArgument) - 1));
+	}
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptStopped(const char* szArgument) { return mcDebugger.IsStopped(); }
+bool CIDEDebugging::ScriptBuilt(const char* szArgument) { return !mpcContent->GetBuilding()->IsBuilding(); }
+
+
+bool CIDEDebugging::ScriptPrintbreakpoints(const char* szArgument)
+{
+	PrintSourceBreakpoints();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptPrintlinetables(const char* szArgument)
+{
+	printf("Line tables: read %u, due %s\n", (unsigned int)muiLineTableReads, mbLineTablesDue ? "yes" : "no");
+	fflush(stdout);
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptPrintstopped(const char* szArgument)
+{
+	CChars	szAddress;
+
+	szAddress.Init();
+	mcDebugger.AppendAddress(&szAddress, mcDebugger.GetProgramAddress());
+	printf("Stopped: %s, %s, %s:%u\n", mcDebugger.IsStopped() ? "yes" : "no", szAddress.Text(), mszStoppedFile.Text(), (unsigned int)muiStoppedLine);
+	printf("Debug status: %s\n", mcDebugger.GetStatus());
+	fflush(stdout);
+	szAddress.Kill();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptPrintcallstack(const char* szArgument)
+{
+	CChars	sz;
+
+	sz.Init();
+	mpWindows->PrintCallStack(&sz);
+	printf("Call Stack:\n%s", sz.Text());
+	fflush(stdout);
+	sz.Kill();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptPrint(const char* szArgument)
+{
+	Ptr<CIDEValuesPane>	pPane;
+	CChars				sz;
+
+	if (strchr(szArgument, ':'))
+	{
+		return SayMalformedStep("print:<window>", szArgument);
+	}
+	sz.Init();
+	pPane = mpWindows->GetPane(szArgument);
+	if (pPane.IsNotNull())
+	{
+		pPane->Print(&sz);
+	}
+	printf("%s:\n%s", szArgument, sz.Text());
+	fflush(stdout);
+	sz.Kill();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptWatch(const char* szArgument)
+{
+	const char*	szExpression;
+
+	szExpression = strchr(szArgument, ':');
+	if (szExpression == NULL)
+	{
+		return SayMalformedStep("watch:<n>:<expression>", szArgument);
+	}
+	mpWindows->AddWatch((size)(atoi(szArgument) - 1), szExpression + 1);
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptFrame(const char* szArgument)
+{
+	if (strchr(szArgument, ':'))
+	{
+		return SayMalformedStep("frame:<n>", szArgument);
+	}
+	mpWindows->ChooseFrame((size)atoi(szArgument));
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptOpen(const char* szArgument)
+{
+	Ptr<CIDEValuesPane>	pPane;
+	CArrayChars			aszParts;
+
+	aszParts.Init();
+	aszParts.Split(szArgument, ':');
+	if (aszParts.NumElements() != 2)
+	{
+		aszParts.Kill();
+		return SayMalformedStep("open:<window>:<path>", szArgument);
+	}
+	pPane = mpWindows->GetPane(aszParts.GetText(0));
+	if (pPane.IsNull() || !pPane->Open(aszParts.GetText(1)))
+	{
+		printf("Not opened: %s\n", aszParts.GetText(1));
+		fflush(stdout);
+	}
+	aszParts.Kill();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptSet(const char* szArgument)
+{
+	Ptr<CIDEValuesPane>	pPane;
+	CArrayChars			aszParts;
+
+	aszParts.Init();
+	aszParts.Split(szArgument, ':');
+	if (aszParts.NumElements() != 3)
+	{
+		aszParts.Kill();
+		return SayMalformedStep("set:<window>:<path>:<text>", szArgument);
+	}
+	pPane = mpWindows->GetPane(aszParts.GetText(0));
+	if (pPane.IsNull() || !pPane->WriteValue(aszParts.GetText(1), aszParts.GetText(2)))
+	{
+		printf("Not written: %s = %s\n", aszParts.GetText(1), aszParts.GetText(2));
+		fflush(stdout);
+	}
+	aszParts.Kill();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptDatabreak(const char* szArgument)
+{
+	Ptr<CIDEValuesPane>	pPane;
+	CArrayChars			aszParts;
+
+	aszParts.Init();
+	aszParts.Split(szArgument, ':');
+	if (aszParts.NumElements() != 2)
+	{
+		aszParts.Kill();
+		return SayMalformedStep("databreak:<window>:<path>", szArgument);
+	}
+	pPane = mpWindows->GetPane(aszParts.GetText(0));
+	if (pPane.IsNull() || !pPane->ToggleDataBreakpoint(aszParts.GetText(1)))
+	{
+		printf("No data breakpoint: %s\n", aszParts.GetText(1));
+		fflush(stdout);
+	}
+	aszParts.Kill();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptHex(const char* szArgument)
+{
+	mpWindows->ToggleHexadecimal();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptDatatip(const char* szArgument)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	CArrayChars			aszParts;
+
+	aszParts.Init();
+	aszParts.Split(szArgument, ':');
+	if (aszParts.NumElements() != 2)
+	{
+		aszParts.Kill();
+		return SayMalformedStep("datatip:<line>:<column>", szArgument);
+	}
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNull() || !mpWindows->ShowDataTip(pTab, pTab->FindPosition(atoi(aszParts.GetText(0)) - 1, atoi(aszParts.GetText(1)) - 1)))
+	{
+		printf("No data tip at %s:%s\n", aszParts.GetText(0), aszParts.GetText(1));
+		fflush(stdout);
+	}
+	aszParts.Kill();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptAnswered(const char* szArgument) { return mpcContent->GetScript()->NumAnsweredDialogs() >= (size)atoi(szArgument); }
+
+
+bool CIDEDebugging::ScriptBreak(const char* szArgument)
+{
+	return (mcDebugger.GetState() == IDS_Running) && (GetDebugTickCount() - miDebugScriptTime >= IDE_DEBUG_SCRIPT_BREAK) && BreakAll();
+}
+
+
+bool CIDEDebugging::ScriptStart(const char* szArgument)
+{
+	if (mcDebugger.IsDebugging())
+	{
+		return false;
+	}
+	StartDebugging();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptInto(const char* szArgument) { StepInto(); return true; }
+bool CIDEDebugging::ScriptOver(const char* szArgument) { StepOver(); return true; }
+bool CIDEDebugging::ScriptOut(const char* szArgument) { StepOut(); return true; }
+bool CIDEDebugging::ScriptContinue(const char* szArgument) { StartDebugging(); return true; }
+bool CIDEDebugging::ScriptRestart(const char* szArgument) { RestartDebugging(); return true; }
+bool CIDEDebugging::ScriptStop(const char* szArgument) { StopDebugging(); return true; }
+bool CIDEDebugging::ScriptToggle(const char* szArgument) { ToggleBreakpoint(); return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A step of the debugger's script with the wrong number of parts: said,
+// and taken off (it was passed over without a word).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::SayMalformedStep(const char* szWhat, const char* szArgument)
+{
+	printf("Debug script: [%s] isn't %s\n", szArgument, szWhat);
+	fflush(stdout);
+	return true;
 }
 
 

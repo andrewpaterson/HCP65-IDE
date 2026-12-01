@@ -935,6 +935,14 @@ A10. The step parsers: seven ApplyEdits (441 lines, 64 branches, 46 counted-leng
     (after Approve, which sets the error it prints).  The Duplicates page's "literals:on" is left as the checks write
     it.  IDEChecks.py passes (663), TestWindowLib (24454), and every WindowLib program built, LogiCim's checks and
     TestSculptLib (548) passing.
+    The debugger's script, as question 13 says: first a check for each name none used, which pass on the chain as it
+    was (debug-breakpoints-toggle and debug-address-breakpoint (printbreakpoints now lists the breakpoints by address
+    too), debug-restart, on both processors, and debug-break, the W65C816's only: the 65C64's session ends with its
+    program, so nothing runs to break).  Then CIDEDebugging::FindDebugStep's table of 28 rows {name, prefix, when
+    (any, stopped, or stopped or idle for into), its Script function}, the windows' steps among them; the name test is
+    IsIDEScriptStepNamed, which FindIDEScriptStep asks too.  A window's step with the wrong parts says so
+    (debug-malformed-step: on the old code it waited for a stop that never came, and timed out).  The 57 debugging
+    checks pass, and IDEChecks.py (671).
 A11. The content's lists: CIDEContent::Tick's "keep the soonest" is written 12 times there and twice more (Diffs,
     Documents) -> ChooseIDESoonerWait(iSoonest, iWait).  (The lists of features themselves, AddCommands 50,
     AddEditorItems 27, AddContextActions 21 (the same 20 refactorings in another order), Read/WriteSettings 11,

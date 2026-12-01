@@ -65,6 +65,7 @@ class CIDEEditorTab;
 //with bPrefix starts with (an argument follows); whether it needs a file open (without one a later row may take the
 //step); and the function that runs it, given the whole step and the active tab.
 typedef void (CIDEScript::*FIDEScriptStep)(const char* szStep, Ptr<CIDEEditorTab> pTab);
+bool IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix);
 struct SIDEScriptStep
 {
 	const char*		szName;

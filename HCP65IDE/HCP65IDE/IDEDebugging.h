@@ -39,6 +39,28 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+class CIDEDebugging;
+
+
+//When a row of the debugger's script runs: at once, once the debugger is stopped, or then or before debugging starts.
+enum EIDEDebugStepWhen
+{
+	IDSW_Any,
+	IDSW_Stopped,
+	IDSW_StoppedOrIdle,
+};
+
+
+//A row of the debugger's script: its name (the whole step, or with bPrefix what it starts with), when it runs, and
+//what does it, given what follows the name; true once the step is done (until then it is asked again each poll).
+typedef bool (CIDEDebugging::*FIDEDebugStep)(const char* szArgument);
+struct SIDEDebugStep
+{
+	const char*			szName;
+	bool				bPrefix;
+	EIDEDebugStepWhen	eWhen;
+	FIDEDebugStep		fStep;
+};
 
 
 //The Debug menu (and Visual Studio's keys) debugging the HCP65 emulator at the instruction level, see CIDEDebugger:
@@ -120,7 +142,36 @@ protected:
 	bool				StepInto(void);
 	bool				ToggleBreakpoint(void);
 	bool				ToggleSourceBreakpoint(Ptr<CIDEEditorTab> pTab, size uiLine);
-	bool				RunWindowsScript(const char* szCommand);
+	const SIDEDebugStep*	FindDebugStep(const char* szCommand);
+	bool				ScriptBp(const char* szArgument);
+	bool				ScriptWait(const char* szArgument);
+	bool				ScriptBuildtab(const char* szArgument);
+	bool				ScriptLine(const char* szArgument);
+	bool				ScriptStopped(const char* szArgument);
+	bool				ScriptBuilt(const char* szArgument);
+	bool				ScriptPrintbreakpoints(const char* szArgument);
+	bool				ScriptPrintlinetables(const char* szArgument);
+	bool				ScriptPrintstopped(const char* szArgument);
+	bool				ScriptPrintcallstack(const char* szArgument);
+	bool				ScriptPrint(const char* szArgument);
+	bool				ScriptWatch(const char* szArgument);
+	bool				ScriptFrame(const char* szArgument);
+	bool				ScriptOpen(const char* szArgument);
+	bool				ScriptSet(const char* szArgument);
+	bool				ScriptDatabreak(const char* szArgument);
+	bool				ScriptHex(const char* szArgument);
+	bool				ScriptDatatip(const char* szArgument);
+	bool				ScriptAnswered(const char* szArgument);
+	bool				ScriptBreak(const char* szArgument);
+	bool				ScriptStart(const char* szArgument);
+	bool				ScriptInto(const char* szArgument);
+	bool				ScriptOver(const char* szArgument);
+	bool				ScriptOut(const char* szArgument);
+	bool				ScriptContinue(const char* szArgument);
+	bool				ScriptRestart(const char* szArgument);
+	bool				ScriptStop(const char* szArgument);
+	bool				ScriptToggle(const char* szArgument);
+	bool				SayMalformedStep(const char* szWhat, const char* szArgument);
 	void				ShowLineArrow(Ptr<CCodeEditor> pEditor, uint32 uiLine, ARGB32 sColour);
 	void				ShowStoppedLine(bool bWasStopped);
 	bool				IsDisassemblyFocussed(void);

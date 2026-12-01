@@ -595,6 +595,19 @@ void CIDEScript::RunCommand(const char* szCommand)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a scripted step is a row's: the whole step is its name, or
+// with bPrefix starts with it.  The IDE's steps' tables and the
+// debugger's script's ask it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix)
+{
+	return bPrefix ? (strncmp(szStep, szName, strlen(szName)) == 0) : (strcmp(szStep, szName) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The row of a table of steps that szStep is: a row's name is the whole
 // step, or with bPrefix what it starts with; a row that needs a file
 // open (bTab) is passed over when none is (bFile false), and a later one
@@ -607,7 +620,7 @@ static const SIDEScriptStep* FindIDEScriptStep(const SIDEScriptStep* asSteps, si
 
 	for (i = 0; i < uiNumSteps; i++)
 	{
-		if ((!asSteps[i].bTab || bFile) && (asSteps[i].bPrefix ? (strncmp(szStep, asSteps[i].szName, strlen(asSteps[i].szName)) == 0) : (strcmp(szStep, asSteps[i].szName) == 0)))
+		if ((!asSteps[i].bTab || bFile) && IsIDEScriptStepNamed(szStep, asSteps[i].szName, asSteps[i].bPrefix))
 		{
 			return &asSteps[i];
 		}
