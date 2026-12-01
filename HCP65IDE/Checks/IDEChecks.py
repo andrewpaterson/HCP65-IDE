@@ -3694,6 +3694,13 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:173:1-174:15,edit:extract:int,edit:selecttext:173:1-174:15,edit:extract:or,printdisklines:Mix.cpp'}),
 		[r"^Status: Extract Method: It isn't a name\.$", r"^Status: Extract Method: It isn't a name\.$", r'^\d+\|\tiX = iA;$'],
 		[r'^Status: Extracted', r'void int\(', r'void or\(']),
+	('names-keyword-extensions', dict(MakeExtractMethodMoreCopy(), **{
+		#A name given that is an extension keyword the tokeniser knows (__int64): refused; final, contextual, is a name
+		#(CleanupPlan3 W4: the IDE's list was the standard's words only).
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:selecttext:173:1-174:15,edit:extract:__int64,printstatus,edit:selecttext:173:1-174:15,edit:extract:final,printdisklines:Mix.cpp'}),
+		[r"^Status: Extract Method: It isn't a name\.$", r'^Status: Extracted ', r'\bfinal\('],
+		[r'void __int64\(']),
 	('introduce-keyword-name', dict(MakeIntroduceVariableCopy(), **{
 		#Introduce Variable and Introduce Typedef named with a keyword: refused (CleanupPlan3 R17).
 		'WAIT_INDEX': '1', 'OPEN': 'Calc.cpp',
@@ -6500,7 +6507,7 @@ CHECKS = [
 		         'edit:printcompletion,edit:key:escape,edit:caret:56:1,edit:selectto:56:200,edit:key:type:\tthis->,edit:printline:56,edit:printcompletion,'
 		         'edit:key:escape,edit:caret:56:1,edit:selectto:56:200,edit:key:type:\tS,command:Edit.CompleteCode,edit:printline:56,edit:printcompletion,'
 		         'edit:key:escape'},
-		[r'^Completion: name \[mi\] 2 rows$', r'^  > miLoad \| int$', r'^    miSpeed \| int$', r'^Completion: member \[\] 14 rows$', r'^  > miLoad \| int$', r'^    Load\(int iWeight\) \| void$', r'^    GetLoad\(\) \| int$', r'^    macWheels \| CWheel\[VEHICLE_WHEELS\]$', r'^    miSpeed \| int$', r'^    meKind \| EVehicleKind$', r'^    Init\(EVehicleKind eKind\) \| void$', r'^    GetSpeed\(\) \| int$', r'^    SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    GetWheel\(int iIndex\) \| CWheel\*$', r'^    GetSpare\(\) \| WheelPointer$', r'^    Count\(\) \| int$', r'^    Service\(\) \| void$', r'^Completion: name \[S\] 14 rows$', r'^  > SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    Service\(\) \| void$', r'^    short$', r'^    switch$', r'^    miSpeed \| int$', r'^    GetSpeed\(\) \| int$', r'^    GetSpare\(\) \| WheelPointer$'], [r'ERROR', r'miSerial', r'Scrap']),
+		[r'^Completion: name \[mi\] 2 rows$', r'^  > miLoad \| int$', r'^    miSpeed \| int$', r'^Completion: member \[\] 14 rows$', r'^  > miLoad \| int$', r'^    Load\(int iWeight\) \| void$', r'^    GetLoad\(\) \| int$', r'^    macWheels \| CWheel\[VEHICLE_WHEELS\]$', r'^    miSpeed \| int$', r'^    meKind \| EVehicleKind$', r'^    Init\(EVehicleKind eKind\) \| void$', r'^    GetSpeed\(\) \| int$', r'^    SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    GetWheel\(int iIndex\) \| CWheel\*$', r'^    GetSpare\(\) \| WheelPointer$', r'^    Count\(\) \| int$', r'^    Service\(\) \| void$', r'^Completion: name \[S\] 18 rows$', r'^  > SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    Service\(\) \| void$', r'^    short$', r'^    switch$', r'^    miSpeed \| int$', r'^    GetSpeed\(\) \| int$', r'^    GetSpare\(\) \| WheelPointer$'], [r'ERROR', r'miSerial', r'Scrap']),
 	('completion-name', {
 		#Complete Code (Control+Space) on a name: what is in scope that it matches, the function's parameters and
 		#locals first, then what is outside (an enum's enumerators by themselves), then the language's words.  With
@@ -6514,7 +6521,14 @@ CHECKS = [
 		         'edit:printcompletion,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tGarage::Pa,command:Edit.CompleteCode,edit:printline:77,'
 		         'edit:printcompletion,edit:printinfo,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tzq,command:Edit.CompleteCode,'
 		         'edit:printline:77,edit:printcompletion,printstatus,edit:key:escape'},
-		[r'^Completion: name \[i\] 4 rows$', r'^  > iDistance \| int$', r'^    if$', r'^    inline$', r'^    int$', r'^Completion: name \[pc\] 2 rows$', r'^  > pcVehicle \| CVehicle\*$', r'^    pcWheel \| CWheel\*$', r'^Completion: name \[VK\] 3 rows$', r'^  > VK_Car \| EVehicleKind$', r'^    VK_Truck \| EVehicleKind$', r'^    EVehicleKind$', r'^Line 77: \[\	iDistance\]$', r'^Completion: none$', r'^Line 77: \[\	Garage::Park\(\)\]$', r'^Completion: none$', r'^Info: parameters$', r'^  \[CVehicle\* pcVehicle\]$', r'^Line 77: \[\	zq\]$', r'^Completion: none$', r'^Status line: Nothing is known to complete what is at the caret\.$'], [r'ERROR']),
+		[r'^Completion: name \[i\] 11 rows$', r'^  > iDistance \| int$', r'^    if$', r'^    inline$', r'^    int$', r'^Completion: name \[pc\] 2 rows$', r'^  > pcVehicle \| CVehicle\*$', r'^    pcWheel \| CWheel\*$', r'^Completion: name \[VK\] 3 rows$', r'^  > VK_Car \| EVehicleKind$', r'^    VK_Truck \| EVehicleKind$', r'^    EVehicleKind$', r'^Line 77: \[\	iDistance\]$', r'^Completion: none$', r'^Line 77: \[\	Garage::Park\(\)\]$', r'^Completion: none$', r'^Info: parameters$', r'^  \[CVehicle\* pcVehicle\]$', r'^Line 77: \[\	zq\]$', r'^Completion: none$', r'^Status line: Nothing is known to complete what is at the caret\.$'], [r'ERROR']),
+	('completion-keyword-words', {
+		#The language's words offered are the tokeniser's: thread_local and wchar_t, which it lacked (CleanupPlan3 W4);
+		#with one match it is written at once.  wchar matches its other spelling, __wchar_t, too.
+		'SOLUTION': COMPLETION, 'WAIT_INDEX': '1', 'OPEN': 'Vehicle.cpp', 'CARET': '77:1',
+		'DEBUG': 'edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tthread_l,command:Edit.CompleteCode,edit:printline:77,'
+		         'edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\twchar,command:Edit.CompleteCode,edit:printcompletion,edit:key:escape'},
+		[r'^Line 77: \[\tthread_local\]$', r'^  (> |  )wchar_t$'], []),
 	('completion-keys', {
 		#The editor keeps the keys.  What is typed after the list opens filters it; Up and Down move through it,
 		#round its ends, and Page Down goes to its end; the caret moving back inside the name filters by less, and

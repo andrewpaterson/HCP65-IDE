@@ -74,9 +74,6 @@ typedef CArrayTemplate<SIDEChainLink>	CArrayIDEChainLinks;
 bool	FindIDECompletionContext(const char* szText, size uiLength, size uiCaret, SIDECompletionContext* psDest);
 bool	FindIDEChainStart(const char* szText, size uiEnd, size* puiStart);
 bool	ParseIDEChain(const char* szText, size uiStart, size uiEnd, CArrayIDEChainLinks* pasDest);
-bool	IsIDECompletionKeyword(const char* szText, size uiLength);
-size	NumIDECompletionKeywords(void);
-const char*	GetIDECompletionKeyword(size uiIndex);
 
 
 #endif // __IDE_COMPLETION_CONTEXT_H__

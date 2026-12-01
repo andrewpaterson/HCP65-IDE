@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <ctype.h>
 #include <string.h>
+#include "CppCompilerLib/CppTokeniser.h"
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
@@ -753,9 +754,10 @@ void CIDECompletion::FillKeywords(void)
 {
 	size	i;
 
-	for (i = 0; i < NumIDECompletionKeywords(); i++)
+	//The tokeniser's words, so the IDE's lists agree (CleanupPlan3 W4).
+	for (i = 0; i < NumCPPKeywords(); i++)
 	{
-		AddEntry(GetIDECompletionKeyword(i), "", -1, GetIDECompletionKeyword(i), ICW_Name, "");
+		AddEntry(GetCPPKeyword(i), "", -1, GetCPPKeyword(i), ICW_Name, "");
 	}
 }
 

@@ -24,40 +24,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDECompletionContext.h"
 
 
-//What can be written wherever a name can: the language's own words.
-static const char*	gaszIDECompletionKeywords[] =
-{
-	"alignas", "alignof", "auto", "bool", "break", "case", "catch", "char", "class", "const", "constexpr", "const_cast", "continue", "decltype", "default", "delete", "do",
-	"double", "dynamic_cast", "else", "enum", "explicit", "extern", "false", "final", "float", "for", "friend", "goto", "if", "inline", "int", "long", "mutable", "namespace",
-	"new", "noexcept", "nullptr", "operator", "override", "private", "protected", "public", "register", "reinterpret_cast", "return", "short", "signed", "sizeof", "static",
-	"static_assert", "static_cast", "struct", "switch", "template", "this", "throw", "true", "try", "typedef", "typename", "union", "unsigned", "using", "virtual", "void",
-	"volatile", "while"
-};
-
-
-size NumIDECompletionKeywords(void) { return sizeof(gaszIDECompletionKeywords) / sizeof(const char*); }
-const char* GetIDECompletionKeyword(size uiIndex) { return gaszIDECompletionKeywords[uiIndex]; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsIDECompletionKeyword(const char* szText, size uiLength)
-{
-	size	i;
-
-	for (i = 0; i < NumIDECompletionKeywords(); i++)
-	{
-		if ((strlen(gaszIDECompletionKeywords[i]) == uiLength) && (strncmp(gaszIDECompletionKeywords[i], szText, uiLength) == 0))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // What the text from its line's start to uiCaret leaves the caret in: 0

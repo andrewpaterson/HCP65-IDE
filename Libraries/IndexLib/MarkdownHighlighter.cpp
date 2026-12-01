@@ -21,21 +21,9 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include <ctype.h>
 #include "BaseLib/ArrayInt.h"
+#include "CppCompilerLib/CppTokeniser.h"
 #include "MarkdownSpans.h"
 #include "MarkdownHighlighter.h"
-
-
-//C++'s keywords, which a ```cpp block shows as keywords.
-static const char*	gaszMarkdownCppKeywords[] =
-{
-	"alignas", "alignof", "asm", "auto", "bool", "break", "case", "catch", "char", "char16_t", "char32_t", "class",
-	"const", "const_cast", "constexpr", "continue", "decltype", "default", "delete", "do", "double", "dynamic_cast",
-	"else", "enum", "explicit", "export", "extern", "false", "final", "float", "for", "friend", "goto", "if", "inline",
-	"int", "long", "mutable", "namespace", "new", "noexcept", "nullptr", "operator", "override", "private", "protected",
-	"public", "register", "reinterpret_cast", "return", "short", "signed", "sizeof", "static", "static_assert",
-	"static_cast", "struct", "switch", "template", "this", "thread_local", "throw", "true", "try", "typedef", "typeid",
-	"typename", "union", "unsigned", "using", "virtual", "void", "volatile", "wchar_t", "while"
-};
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -392,16 +380,8 @@ bool CMarkdownHighlighter::IsCppFence(const char* szInfo, int iLength)
 //////////////////////////////////////////////////////////////////////////
 bool CMarkdownHighlighter::IsCppKeyword(const char* szWord, int iLength)
 {
-	size	i;
-
-	for (i = 0; i < sizeof(gaszMarkdownCppKeywords) / sizeof(const char*); i++)
-	{
-		if (((int)strlen(gaszMarkdownCppKeywords[i]) == iLength) && (memcmp(gaszMarkdownCppKeywords[i], szWord, iLength) == 0))
-		{
-			return true;
-		}
-	}
-	return false;
+	//The tokeniser's words, final and override too (CleanupPlan3 W4: the IDE's lists agree).
+	return IsCPPKeyword(szWord, (size)iLength, true);
 }
 
 

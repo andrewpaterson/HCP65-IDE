@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "CppCompilerLib/CppTokeniser.h"
 #include "StandardLib/ClassDefines.h"
 #include "BaseLib/TextFile.h"
 #include "IDEContent.h"
@@ -362,18 +363,10 @@ struct SIDERowRange
 //////////////////////////////////////////////////////////////////////////
 size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDest, size uiMaximum)
 {
-	static const char*	aszKeywords[] = { "alignas", "alignof", "auto", "bool", "break", "case", "catch", "char", "char16_t", "char32_t", "class", "const", "const_cast", "constexpr",
-										  "continue", "decltype", "default", "delete", "do", "double", "dynamic_cast", "else", "enum", "explicit", "extern", "false", "final", "float",
-										  "for", "friend", "goto", "if", "inline", "int", "long", "mutable", "namespace", "new", "noexcept", "nullptr", "operator", "override",
-										  "private", "protected", "public", "register", "reinterpret_cast", "return", "short", "signed", "sizeof", "static", "static_assert",
-										  "static_cast", "struct", "switch", "template", "this", "throw", "true", "try", "typedef", "typeid", "typename", "union", "unsigned",
-										  "using", "virtual", "void", "volatile", "wchar_t", "while" };
 	size			uiFound;
 	size			i;
 	size			j;
-	size			k;
 	ECPPHighlight	eKind;
-	bool			bKeyword;
 	char			cQuote;
 
 	uiFound = 0;
@@ -443,12 +436,7 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 			{
 				j++;
 			}
-			bKeyword = false;
-			for (k = 0; (k < sizeof(aszKeywords) / sizeof(const char*)) && !bKeyword; k++)
-			{
-				bKeyword = (strlen(aszKeywords[k]) == j - i) && (memcmp(aszKeywords[k], &szLine[i], j - i) == 0);
-			}
-			if (bKeyword)
+			if (IsCPPKeyword(&szLine[i], j - i, true))
 			{
 				eKind = CPPH_Keyword;
 			}

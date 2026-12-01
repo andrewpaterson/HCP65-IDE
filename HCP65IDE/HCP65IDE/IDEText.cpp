@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "CppCompilerLib/CppTokeniser.h"
 #include "IDEText.h"
 
 
@@ -699,38 +700,17 @@ bool IsIDEConstructorName(const char* szScope, const char* szName)
 }
 
 
-//C++'s keywords and alternative tokens (and, or, not...), which a name can't be (CleanupPlan3 R17; A13 makes it the
-//tokeniser's table).
-static const char* gaszIDEKeywords[] =
-{
-	"alignas", "alignof", "asm", "auto", "bool", "break", "case", "catch", "char", "char16_t", "char32_t", "class",
-	"const", "constexpr", "const_cast", "continue", "decltype", "default", "delete", "do", "double", "dynamic_cast",
-	"else", "enum", "explicit", "export", "extern", "false", "float", "for", "friend", "goto", "if", "inline", "int",
-	"long", "mutable", "namespace", "new", "noexcept", "nullptr", "operator", "private", "protected", "public",
-	"register", "reinterpret_cast", "return", "short", "signed", "sizeof", "static", "static_assert", "static_cast",
-	"struct", "switch", "template", "this", "thread_local", "throw", "true", "try", "typedef", "typeid", "typename",
-	"union", "unsigned", "using", "virtual", "void", "volatile", "wchar_t", "while",
-	"and", "and_eq", "bitand", "bitor", "compl", "not", "not_eq", "or", "or_eq", "xor", "xor_eq",
-};
-
-
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szName is one of C++'s keywords or alternative tokens.
+// Whether szName is one of the words the tokeniser knows, which a name
+// can't be: C++'s keywords, its alternative tokens (and, or, not...) and
+// MSVC's and GCC's extension keywords; not final and override, which are
+// legal names (CleanupPlan3 R17, W4).
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsIDEKeyword(const char* szName)
 {
-	size	i;
-
-	for (i = 0; i < sizeof(gaszIDEKeywords) / sizeof(char*); i++)
-	{
-		if (strcmp(szName, gaszIDEKeywords[i]) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	return IsCPPKeyword(szName, strlen(szName), false);
 }
 
 

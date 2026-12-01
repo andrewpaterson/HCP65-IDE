@@ -667,6 +667,15 @@ W4. The keyword lists disagree, so completion lacks seven words (F11) and Rename
     Completion (68 words) lacks asm, char16_t, char32_t, export, thread_local, typeid, wchar_t; the results' colours
     (72) lack asm, export, thread_local; Rename (73) is CppCompilerLib's reserved words exactly; Markdown (75) adds
     final and override.  A13 is the one list; question 8.
+    Built 2026-12-01 as A13's first part: CppCompilerLib's NumCPPKeywords, GetCPPKeyword, IsCPPKeywordContextual and
+    IsCPPKeyword, from the tokeniser's table (its 73 standard words, the 11 alternative tokens, 30 extensions and 13
+    other spellings), then final and override, contextual.  Completion offers them all, the results' colours and
+    Markdown's colour them all, and IsIDEKeyword refuses all but final and override; the IDE's four lists go (and
+    IsIDECompletionKeyword, which nothing called).  TestCppCompilerLib's TestCppTokeniserKeywordList (6643 pass in
+    TestCppTokeniser).  Checks names-keyword-extensions (Extract Method named __int64 refused, final taken) and
+    completion-keyword-words (thread_l completes; wchar_t is offered), failing on the old code.  Two checks' counts
+    changed with it, as question 8 has the extensions offered: completion-name's [i] 4 rows is 11 (_inline, __int8
+    ...), completion-access's [S] 14 is 18 (__stdcall ...).  IDEChecks.py passes (661).
 
 W5. The templates page colours by first letters (F8).  [c]
     CIDEFileTemplatesPage::ShowErrorAndColours matches its ten directive names as prefixes and runs on over lower case
