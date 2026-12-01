@@ -42,6 +42,18 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tab's search as the CIDEFindSearch it is: the one cast of the tabs'
+// searches (CleanupPlan3 G1: each use cast it).
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CIDEFindSearch> AsIDEFindSearch(Ptr<CIDEResultsSearch> pSearch)
+{
+	return Ptr<CIDEFindSearch>((CIDEFindSearch*)&pSearch);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindSearch::Init(Ptr<CIDEResultsPane> pPane)
@@ -235,7 +247,7 @@ void CIDEFindInFiles::AddEditItems(Ptr<CMenuContainer> pMenu)
 void CIDEFindInFiles::CreatePane(SDockPlace* psPlace)
 {
 	mpTabs = OMalloc<CIDEResultsTabs>(mpcContent, this, "Find");
-	mpSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&mpTabs->AddSearch());
+	mpSearch = AsIDEFindSearch(mpTabs->AddSearch());
 	mpTool = mpcContent->GetDock()->AddPane(IDE_FIND_ID, "Find", NULL, mpTabs->GetComponent(), DPK_Tool, psPlace);
 }
 
@@ -280,7 +292,7 @@ Ptr<CIDEResultsSearch> CIDEFindInFiles::CreateResultsSearch(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindInFiles::ResultsSearchChosen(Ptr<CIDEResultsSearch> pSearch)
 {
-	mpSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&pSearch);
+	mpSearch = AsIDEFindSearch(pSearch);
 	if (mpSearch.IsNotNull() && mpSearch->mbMoved)
 	{
 		mpSearch->mbMoved = false;
@@ -524,7 +536,7 @@ bool CIDEFindInFiles::GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SI
 {
 	Ptr<CIDEFindSearch>	pSearch;
 
-	pSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&mpTabs->FindSearch(pcPane));
+	pSearch = AsIDEFindSearch(mpTabs->FindSearch(pcPane));
 	if (pSearch.IsNull() || (iData <= 0) || ((size)iData > pSearch->masFound.NumElements()))
 	{
 		return false;
@@ -585,7 +597,7 @@ size CIDEFindInFiles::OpenInFindWindow(bool bRerun, bool bReplace)
 	if (!bRerun)
 	{
 		//A new find: what it is found with is kept with its tab, for Rerun and for what each is replaced with.
-		mpSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&mpTabs->GetSearchForNew());
+		mpSearch = AsIDEFindSearch(mpTabs->GetSearchForNew());
 		mpSearch->mcFoundScope.Capture(mpcContent, meScope, mszDirectory.Text());
 		mpSearch->mszFoundText.Set(mszText);
 		mpSearch->mszFoundMask.Set(mszFileMask);
@@ -669,7 +681,7 @@ bool CIDEFindInFiles::CanRerunResults(CIDEResultsPane* pcPane)
 {
 	Ptr<CIDEFindSearch>	pSearch;
 
-	pSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&mpTabs->FindSearch(pcPane));
+	pSearch = AsIDEFindSearch(mpTabs->FindSearch(pcPane));
 	return pSearch.IsNotNull() && pSearch->mbFound && !pSearch->mszFoundText.Empty() && mpDialog.IsNull();
 }
 
@@ -678,7 +690,7 @@ void CIDEFindInFiles::RerunResults(CIDEResultsPane* pcPane)
 {
 	if (CanRerunResults(pcPane))
 	{
-		mpSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&mpTabs->FindSearch(pcPane));
+		mpSearch = AsIDEFindSearch(mpTabs->FindSearch(pcPane));
 		OpenInFindWindow(true, mpSearch->mbFoundReplacing);
 	}
 }
@@ -1250,7 +1262,7 @@ void CIDEFindInFiles::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange
 	//Every tab's results, shown or not: one not shown is made again when its tab is chosen.
 	for (uiSearch = 0; mpTabs.IsNotNull() && (uiSearch < mpTabs->NumSearches()); uiSearch++)
 	{
-		pSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&mpTabs->GetSearch(uiSearch));
+		pSearch = AsIDEFindSearch(mpTabs->GetSearch(uiSearch));
 		if (!pSearch->mbFound)
 		{
 			continue;
@@ -1320,7 +1332,7 @@ void CIDEFindInFiles::Clear(void)
 
 	for (i = 0; mpTabs.IsNotNull() && (i < mpTabs->NumSearches()); i++)
 	{
-		pSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&mpTabs->GetSearch(i));
+		pSearch = AsIDEFindSearch(mpTabs->GetSearch(i));
 		pSearch->maszFoundFiles.ReInit();
 		pSearch->masFound.ReInit();
 		pSearch->mbFound = false;
@@ -1780,7 +1792,7 @@ void CIDEFindInFiles::FileRenamed(const char* szFrom, const char* szTo)
 
 	for (uiSearch = 0; mpTabs.IsNotNull() && (uiSearch < mpTabs->NumSearches()); uiSearch++)
 	{
-		pSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&mpTabs->GetSearch(uiSearch));
+		pSearch = AsIDEFindSearch(mpTabs->GetSearch(uiSearch));
 		for (uiFile = 0; uiFile < pSearch->maszFoundFiles.NumElements(); uiFile++)
 		{
 			if (RenameIDEFileName(pSearch->maszFoundFiles.Get(uiFile), szFrom, szTo))

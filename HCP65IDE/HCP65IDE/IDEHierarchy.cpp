@@ -33,6 +33,18 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tab's search as the CIDEHierarchySearch it is: the one cast of the tabs'
+// searches (CleanupPlan3 G1: each use cast it).
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CIDEHierarchySearch> AsIDEHierarchySearch(Ptr<CIDEResultsSearch> pSearch)
+{
+	return Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&pSearch);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The scope of a symbol's key, appended: "CFoo" for "CFoo::Init(int)",
 // nothing for one with none.
 //
@@ -546,7 +558,7 @@ bool CIDEHierarchy::Show(EIDEHierarchyKind eKind, EIDEHierarchyMode eMode, const
 	{
 		return false;
 	}
-	pSearch = Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->GetSearchForNew());
+	pSearch = AsIDEHierarchySearch(mpTabs->GetSearchForNew());
 	pSearch->meKind = eKind;
 	pSearch->meMode = eMode;
 	pSearch->mszKey.Set(szKey);
@@ -1180,7 +1192,7 @@ void CIDEHierarchy::NodeExpanded(CTreeContainer* pcTree, int32 iNode)
 	iData = pcTree->GetNodeData(iNode);
 	for (i = 0; i < mpTabs->NumSearches(); i++)
 	{
-		pSearch = Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->GetSearch(i));
+		pSearch = AsIDEHierarchySearch(mpTabs->GetSearch(i));
 		if ((&pSearch->mpPane->GetTree() == pcTree) && (iData > 0) && ((size)iData <= pSearch->masNodes.NumElements()) && !pSearch->masNodes.Get((size)iData - 1)->bChildrenFound)
 		{
 			mpExpandedPane = pSearch->mpPane;
@@ -1227,7 +1239,7 @@ void CIDEHierarchy::ExpandPending(void)
 	{
 		return;
 	}
-	pSearch = Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->FindSearch(&pPane));
+	pSearch = AsIDEHierarchySearch(mpTabs->FindSearch(&pPane));
 	if (pSearch.IsNull() || (iData <= 0) || ((size)iData > pSearch->masNodes.NumElements()) || pSearch->masNodes.Get((size)iData - 1)->bChildrenFound)
 	{
 		return;
@@ -1249,7 +1261,7 @@ bool CIDEHierarchy::GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDE
 	Ptr<CIDEHierarchySearch>	pSearch;
 	SIDEHierarchyNode*			psNode;
 
-	pSearch = mpTabs.IsNotNull() ? Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->FindSearch(pcPane)) : Ptr<CIDEHierarchySearch>();
+	pSearch = mpTabs.IsNotNull() ? AsIDEHierarchySearch(mpTabs->FindSearch(pcPane)) : Ptr<CIDEHierarchySearch>();
 	if (pSearch.IsNull() || (iData <= 0) || ((size)iData > pSearch->masNodes.NumElements()))
 	{
 		return false;
@@ -1268,7 +1280,7 @@ bool CIDEHierarchy::CanRerunResults(CIDEResultsPane* pcPane)
 {
 	Ptr<CIDEHierarchySearch>	pSearch;
 
-	pSearch = mpTabs.IsNotNull() ? Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->FindSearch(pcPane)) : Ptr<CIDEHierarchySearch>();
+	pSearch = mpTabs.IsNotNull() ? AsIDEHierarchySearch(mpTabs->FindSearch(pcPane)) : Ptr<CIDEHierarchySearch>();
 	return pSearch.IsNotNull() && pSearch->mbShown;
 }
 
@@ -1277,7 +1289,7 @@ void CIDEHierarchy::RerunResults(CIDEResultsPane* pcPane)
 {
 	Ptr<CIDEHierarchySearch>	pSearch;
 
-	pSearch = mpTabs.IsNotNull() ? Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->FindSearch(pcPane)) : Ptr<CIDEHierarchySearch>();
+	pSearch = mpTabs.IsNotNull() ? AsIDEHierarchySearch(mpTabs->FindSearch(pcPane)) : Ptr<CIDEHierarchySearch>();
 	if (pSearch.IsNotNull() && pSearch->mbShown)
 	{
 		mpcContent->GetDocuments()->UpdateEditedTabsNow();
@@ -1295,7 +1307,7 @@ bool CIDEHierarchy::Step(bool bNext, bool bKeepKeys) { return GetSearch()->mpPan
 
 Ptr<CDockPane> CIDEHierarchy::GetTool(void) const { return mpTool; }
 Ptr<CIDEResultsTabs> CIDEHierarchy::GetTabs(void) const { return mpTabs; }
-Ptr<CIDEHierarchySearch> CIDEHierarchy::GetSearch(void) { return mpTabs.IsNotNull() ? Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->GetSearch()) : Ptr<CIDEHierarchySearch>(); }
+Ptr<CIDEHierarchySearch> CIDEHierarchy::GetSearch(void) { return mpTabs.IsNotNull() ? AsIDEHierarchySearch(mpTabs->GetSearch()) : Ptr<CIDEHierarchySearch>(); }
 Ptr<CIDEResultsPane> CIDEHierarchy::GetResultsPane(void) { return GetSearch().IsNotNull() ? GetSearch()->mpPane : Ptr<CIDEResultsPane>(); }
 
 
@@ -1398,7 +1410,7 @@ void CIDEHierarchy::FileRenamed(const char* szFrom, const char* szTo)
 
 	for (uiSearch = 0; mpTabs.IsNotNull() && (uiSearch < mpTabs->NumSearches()); uiSearch++)
 	{
-		pSearch = Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->GetSearch(uiSearch));
+		pSearch = AsIDEHierarchySearch(mpTabs->GetSearch(uiSearch));
 		for (i = 0; i < pSearch->masNodes.NumElements(); i++)
 		{
 			RenameIDEFileName(&pSearch->masNodes.Get(i)->sPlace.szFileName, szFrom, szTo);
@@ -1464,7 +1476,7 @@ void CIDEHierarchy::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
 
 	for (i = 0; mpTabs.IsNotNull() && (i < mpTabs->NumSearches()); i++)
 	{
-		pSearch = Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->GetSearch(i));
+		pSearch = AsIDEHierarchySearch(mpTabs->GetSearch(i));
 		for (j = 0; j < pSearch->masNodes.NumElements(); j++)
 		{
 			psNode = pSearch->masNodes.Get(j);

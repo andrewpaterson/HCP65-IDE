@@ -102,6 +102,18 @@ typedef CArrayTemplate<SIDEUsageRow>	CArrayIDEUsageRows;
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tab's search as the CIDEUsagesSearch it is: the one cast of the tabs'
+// searches (CleanupPlan3 G1: each use cast it).
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CIDEUsagesSearch> AsIDEUsagesSearch(Ptr<CIDEResultsSearch> pSearch)
+{
+	return Ptr<CIDEUsagesSearch>((CIDEUsagesSearch*)&pSearch);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A place's usage type group: its definition's, a declaration's, or that
 // of how a reference uses its symbol.
 //
@@ -448,7 +460,7 @@ void CIDEUsages::Free(void)
 void CIDEUsages::CreatePane(SDockPlace* psPlace)
 {
 	mpTabs = OMalloc<CIDEResultsTabs>(mpcContent, this, "Find Usages");
-	mpSearch = Ptr<CIDEUsagesSearch>((CIDEUsagesSearch*)&mpTabs->AddSearch());
+	mpSearch = AsIDEUsagesSearch(mpTabs->AddSearch());
 	mpUsagesTool = mpcContent->GetDock()->AddPane(IDE_USAGES_ID, "Find Usages", NULL, mpTabs->GetComponent(), DPK_Tool, psPlace);
 }
 
@@ -570,7 +582,7 @@ bool CIDEUsages::FindUsages(bool bDeclarations)
 	}
 
 	//In the tab shown, unless it is pinned: then in a new one.
-	mpSearch = Ptr<CIDEUsagesSearch>((CIDEUsagesSearch*)&mpTabs->GetSearchForNew());
+	mpSearch = AsIDEUsagesSearch(mpTabs->GetSearchForNew());
 	mpSearch->SetFound(&sFound);
 	mpSearch->mcScope.Capture(mpcContent, meScope, mszDirectory.Text());
 	mpTabs->SetName(mpSearch, mpSearch->msFound.szName.Text());
@@ -1073,7 +1085,7 @@ Ptr<CIDEResultsSearch> CIDEUsages::CreateResultsSearch(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEUsages::ResultsSearchChosen(Ptr<CIDEResultsSearch> pSearch)
 {
-	mpSearch = Ptr<CIDEUsagesSearch>((CIDEUsagesSearch*)&pSearch);
+	mpSearch = AsIDEUsagesSearch(pSearch);
 	if (mpSearch.IsNotNull() && (mpSearch->mbStale || mpSearch->mbMoved))
 	{
 		ShowUsages(true);
@@ -1089,13 +1101,13 @@ void CIDEUsages::ResultsSearchChosen(Ptr<CIDEResultsSearch> pSearch)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CIDEUsagesSearch> CIDEUsages::FindSearch(CIDEResultsPane* pcPane)
 {
-	return Ptr<CIDEUsagesSearch>((CIDEUsagesSearch*)&mpTabs->FindSearch(pcPane));
+	return AsIDEUsagesSearch(mpTabs->FindSearch(pcPane));
 }
 
 
 Ptr<CIDEUsagesSearch> CIDEUsages::GetUsagesSearch(size uiIndex)
 {
-	return Ptr<CIDEUsagesSearch>((CIDEUsagesSearch*)&mpTabs->GetSearch(uiIndex));
+	return AsIDEUsagesSearch(mpTabs->GetSearch(uiIndex));
 }
 
 
@@ -1659,7 +1671,7 @@ void CIDEUsages::Clear(void)
 		{
 			mpTabs->RemoveSearch(mpTabs->GetSearch(mpTabs->NumSearches() - 1), false);
 		}
-		mpSearch = Ptr<CIDEUsagesSearch>((CIDEUsagesSearch*)&mpTabs->AddSearch());
+		mpSearch = AsIDEUsagesSearch(mpTabs->AddSearch());
 	}
 }
 

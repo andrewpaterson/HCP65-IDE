@@ -1245,6 +1245,10 @@ G1. The results windows (G3).  Six owners, 8,168 lines, wired by hand into lists
     e built 2026-12-01: CIDEResultsSource::RerunsResults (false unless the source can ever look again: Usages, Find
     in Files, Duplicates, the Hierarchy); the pane makes Rerun only for those.  Check results-rerun-hidden, failing
     on the old code.
+    f built 2026-12-01: each of Find in Files, the Hierarchy and Find Usages has one function with the cast
+    (AsIDEFindSearch, AsIDEHierarchySearch, AsIDEUsagesSearch): 24 casts (G1c's AdjustPlaces added one) become 3.
+    Mechanical, no check.  d, e and f were built together and the whole suite run once for them: IDEChecks.py passes
+    (689).
 G2. The workspace's user file (G8).  Its name is worked out by CIDEDebugging::GetUserSettingsFileName; 8 writes in 5
     files decided three ways (P7).  Proposed: the name in CIDEUserFile; the parts call Changed(), and CIDEUserFile
     writes once on a debounce with one keeping test and flushes at LetGo.
