@@ -68,7 +68,7 @@ void CIDERecent::Class(void)
 	CIDEFeature::Class();
 	U_Unknown(CArrayIDERecentFiles, masFiles);
 	U_Unknown(CArrayChars, maszClosed);
-	U_Unknown(CQueueIDENavigationPlaces, masEdits);
+	U_Unknown(CIDENavigationPlaces, masEdits);
 	U_Size(muiEdit);
 	M_Pointer(mpChooser);
 	U_Enum(meChooser);
@@ -91,18 +91,12 @@ void CIDERecent::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDERecent::Free(void)
 {
-	size	i;
-
 	if (mpChooser.IsNotNull())
 	{
 		mpChooser->GetChosenEvent()->Remove(this);
 		mpChooser->GetButtonClickEvent()->Remove(this);
 	}
 	RemoveAll();
-	for (i = 0; i < masEdits.NumElements(); i++)
-	{
-		masEdits.Get(i)->Kill();
-	}
 	mszSwitcherClose.Kill();
 	maiChoices.Kill();
 	masEdits.Kill();
@@ -313,13 +307,7 @@ void CIDERecent::FileEdited(const char* szFile, SIDEPlaceChange* psChange)
 	psPlace = (masEdits.NumElements() > 0) ? masEdits.Back() : NULL;
 	if ((psPlace == NULL) || !psPlace->szFile.Equals(szFile) || (psPlace->iLine > iLine + IDE_RECENT_EDIT_LINES) || (iLine > psPlace->iLine + IDE_RECENT_EDIT_LINES))
 	{
-		if (masEdits.NumElements() >= IDE_RECENT_EDITS)
-		{
-			masEdits.Front()->Kill();
-			masEdits.Pop();
-		}
-		psPlace = masEdits.Push();
-		psPlace->Init();
+		psPlace = masEdits.PushPlace(NULL, IDE_RECENT_EDITS);
 		psPlace->szFile.Set(szFile);
 		psPlace->uiProject = mpcContent->GetCodeModel()->FindProjectOfFile(szFile);
 	}
@@ -336,17 +324,7 @@ void CIDERecent::FileEdited(const char* szFile, SIDEPlaceChange* psChange)
 //////////////////////////////////////////////////////////////////////////
 void CIDERecent::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
 {
-	SIDENavigationPlace*	psPlace;
-	size					i;
-
-	for (i = 0; i < masEdits.NumElements(); i++)
-	{
-		psPlace = masEdits.Get(i);
-		if (psPlace->szFile.Equals(szFile))
-		{
-			AdjustIDEPlace(&psPlace->iLine, &psPlace->iColumn, psChange);
-		}
-	}
+	masEdits.AdjustPlaces(szFile, psChange);
 }
 
 
@@ -375,15 +353,9 @@ void CIDERecent::LetGo(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDERecent::Clear(void)
 {
-	size	i;
-
 	RemoveAll();
 	maszClosed.ReInit();
-	for (i = 0; i < masEdits.NumElements(); i++)
-	{
-		masEdits.Get(i)->Kill();
-	}
-	masEdits.ReInit();
+	masEdits.Clear();
 	muiEdit = 0;
 	mbDirty = false;
 	mbLettingGo = false;
@@ -560,16 +532,7 @@ bool CIDERecent::ShowRecentFiles(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDERecent::IsEdited(const char* szFile)
 {
-	size	i;
-
-	for (i = 0; i < masEdits.NumElements(); i++)
-	{
-		if (masEdits.Get(i)->szFile.Equals(szFile))
-		{
-			return true;
-		}
-	}
-	return false;
+	return masEdits.HasFile(szFile);
 }
 
 
@@ -1251,10 +1214,7 @@ void CIDERecent::FileRenamed(const char* szFrom, const char* szTo)
 	{
 		RenameIDEFileName(maszClosed.Get(i), szFrom, szTo);
 	}
-	for (i = 0; i < masEdits.NumElements(); i++)
-	{
-		RenameIDEFileName(&masEdits.Get(i)->szFile, szFrom, szTo);
-	}
+	masEdits.RenameFile(szFrom, szTo);
 }
 
 

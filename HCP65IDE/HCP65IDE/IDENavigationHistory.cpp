@@ -64,6 +64,103 @@ void SIDENavigationPlace::Set(SIDENavigationPlace* psPlace)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The places killed, then the queue.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENavigationPlaces::Kill(void)
+{
+	size	i;
+
+	for (i = 0; i < NumElements(); i++)
+	{
+		Get(i)->Kill();
+	}
+	CQueueIDENavigationPlaces::Kill();
+}
+
+
+void CIDENavigationPlaces::Clear(void)
+{
+	Kill();
+	Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A place added last, a copy of psPlace (an empty one if it is NULL),
+// the first dropped if there are uiMost already.
+//
+//////////////////////////////////////////////////////////////////////////
+SIDENavigationPlace* CIDENavigationPlaces::PushPlace(SIDENavigationPlace* psPlace, size uiMost)
+{
+	SIDENavigationPlace*	psNew;
+
+	if (NumElements() >= uiMost)
+	{
+		Front()->Kill();
+		Pop();
+	}
+	psNew = Push();
+	if (psPlace)
+	{
+		psNew->Init(psPlace);
+	}
+	else
+	{
+		psNew->Init();
+	}
+	return psNew;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit of the open file szFile: its places move with their text.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENavigationPlaces::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
+{
+	size	i;
+
+	for (i = 0; i < NumElements(); i++)
+	{
+		if (Get(i)->szFile.Equals(szFile))
+		{
+			AdjustIDEPlace(&Get(i)->iLine, &Get(i)->iColumn, psChange);
+		}
+	}
+}
+
+
+bool CIDENavigationPlaces::HasFile(const char* szFile)
+{
+	size	i;
+
+	for (i = 0; i < NumElements(); i++)
+	{
+		if (Get(i)->szFile.Equals(szFile))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+void CIDENavigationPlaces::RenameFile(const char* szFrom, const char* szTo)
+{
+	size	i;
+
+	for (i = 0; i < NumElements(); i++)
+	{
+		RenameIDEFileName(&Get(i)->szFile, szFrom, szTo);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDENavigationHistory::Init(CIDEContent* pcContent)
@@ -90,8 +187,8 @@ void CIDENavigationHistory::Init(CIDEContent* pcContent)
 void CIDENavigationHistory::Class(void)
 {
 	CIDEFeature::Class();
-	U_Unknown(CQueueIDENavigationPlaces, masBack);
-	U_Unknown(CQueueIDENavigationPlaces, masForward);
+	U_Unknown(CIDENavigationPlaces, masBack);
+	U_Unknown(CIDENavigationPlaces, masForward);
 	U_Unknown(SIDENavigationPlace, msSettled);
 	U_Bool(mbSettled);
 	U_Unknown(SIDENavigationPlace, msLast);
@@ -110,8 +207,8 @@ void CIDENavigationHistory::Free(void)
 {
 	msLast.Kill();
 	msSettled.Kill();
-	KillPlaces(&masForward);
-	KillPlaces(&masBack);
+	masForward.Kill();
+	masBack.Kill();
 }
 
 
@@ -444,20 +541,14 @@ void CIDENavigationHistory::Push(SIDENavigationPlace* psPlace, bool bClearForwar
 
 	if (bClearForward)
 	{
-		KillPlaces(&masForward);
-		masForward.Init();
+		masForward.Clear();
 	}
 	psTail = masBack.Back();
 	if (psTail && psTail->szFile.EqualsIgnoreCase(psPlace->szFile) && (psTail->iLine == psPlace->iLine))
 	{
 		return;
 	}
-	if (masBack.NumElements() >= IDE_NAVIGATION_MAXIMUM)
-	{
-		masBack.Front()->Kill();
-		masBack.Pop();
-	}
-	masBack.Push()->Init(psPlace);
+	masBack.PushPlace(psPlace, IDE_NAVIGATION_MAXIMUM);
 }
 
 
@@ -469,16 +560,8 @@ void CIDENavigationHistory::Push(SIDENavigationPlace* psPlace, bool bClearForwar
 //////////////////////////////////////////////////////////////////////////
 void CIDENavigationHistory::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
 {
-	size	i;
-
-	for (i = 0; i < masBack.NumElements(); i++)
-	{
-		AdjustPlace(masBack.Get(i), szFile, psChange);
-	}
-	for (i = 0; i < masForward.NumElements(); i++)
-	{
-		AdjustPlace(masForward.Get(i), szFile, psChange);
-	}
+	masBack.AdjustPlaces(szFile, psChange);
+	masForward.AdjustPlaces(szFile, psChange);
 	AdjustPlace(&msSettled, szFile, psChange);
 	AdjustPlace(&msLast, szFile, psChange);
 }
@@ -490,22 +573,6 @@ void CIDENavigationHistory::AdjustPlace(SIDENavigationPlace* psPlace, const char
 	{
 		AdjustIDEPlace(&psPlace->iLine, &psPlace->iColumn, psChange);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDENavigationHistory::KillPlaces(CQueueIDENavigationPlaces* pasPlaces)
-{
-	size	i;
-
-	for (i = 0; i < pasPlaces->NumElements(); i++)
-	{
-		pasPlaces->Get(i)->Kill();
-	}
-	pasPlaces->Kill();
 }
 
 
@@ -554,16 +621,8 @@ void CIDENavigationHistory::PrintPlaces(CQueueIDENavigationPlaces* pasPlaces, CC
 //////////////////////////////////////////////////////////////////////////
 void CIDENavigationHistory::FileRenamed(const char* szFrom, const char* szTo)
 {
-	size	i;
-
-	for (i = 0; i < masBack.NumElements(); i++)
-	{
-		RenameIDEFileName(&masBack.Get(i)->szFile, szFrom, szTo);
-	}
-	for (i = 0; i < masForward.NumElements(); i++)
-	{
-		RenameIDEFileName(&masForward.Get(i)->szFile, szFrom, szTo);
-	}
+	masBack.RenameFile(szFrom, szTo);
+	masForward.RenameFile(szFrom, szTo);
 	RenameIDEFileName(&msSettled.szFile, szFrom, szTo);
 	RenameIDEFileName(&msLast.szFile, szFrom, szTo);
 }

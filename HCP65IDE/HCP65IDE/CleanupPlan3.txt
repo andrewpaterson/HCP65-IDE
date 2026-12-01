@@ -974,6 +974,9 @@ A14. Results trees: a title node written 4 times and a file's group 5 times (Boo
 A15. Places with a most (Back, Forward, edit locations), one queue type handled by three copies of its lines
     (CIDENavigationHistory, CIDERecent) -> CIDENavigationPlaces (Init, Kill, Clear, Push(place, most), AdjustPlaces,
     HasFile); each caller keeps its own "same as the last" test (one ignores case, one doesn't).
+    Built 2026-12-01.  CIDENavigationPlaces, the queue with what the three did by hand: Kill (its places too), Clear,
+    PushPlace (a copy, or an empty place, the first dropped at the most), AdjustPlaces, HasFile and RenameFile; Back's,
+    Forward's and the edit locations are it.  Each keeps its own "same as the last" test.  IDEChecks.py passes (671).
 A16. Strings, characters and comments skipped: 9 functions in 8 files (CIDEClassAccess::Read, FindIDELineComment,
     FindIDELineState, AddIDECommentPlaces, FindIDECppOccurrences, FindIDELineColours, SkipIDENonCode, AppendIDEOneLine,
     SkipIDELiteral), 2 knowing digit separators, 1 raw strings.  -> SkipIDENonCode (which knows separators and escapes)

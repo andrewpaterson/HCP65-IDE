@@ -53,6 +53,21 @@ struct SIDENavigationPlace
 typedef CQueueTemplate<SIDENavigationPlace>	CQueueIDENavigationPlaces;
 
 
+struct SIDEPlaceChange;
+//Places kept with a most, the oldest dropped: Back's and Forward's, and the edit locations (CleanupPlan3 A15: three
+//copies of these lines).  Each keeper says for itself when a place is the same as its last.
+class CIDENavigationPlaces : public CQueueIDENavigationPlaces
+{
+public:
+	void					Kill(void);
+	void					Clear(void);
+	SIDENavigationPlace*	PushPlace(SIDENavigationPlace* psPlace, size uiMost);
+	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	bool					HasFile(const char* szFile);
+	void					RenameFile(const char* szFrom, const char* szTo);
+};
+
+
 class CIDEContent;
 struct SIDEPlaceChange;
 //IntelliJ IDEA's Back and Forward (Control+Alt+Left and Right): the places the caret was, as a browser's history.  A
@@ -65,8 +80,8 @@ class CIDENavigationHistory : public CIDEFeature
 CONSTRUCTABLE(CIDENavigationHistory);
 DESTRUCTABLE(CIDENavigationHistory);
 protected:
-	CQueueIDENavigationPlaces	masBack;  //The oldest first.
-	CQueueIDENavigationPlaces	masForward;  //The nearest last.
+	CIDENavigationPlaces		masBack;  //The oldest first.
+	CIDENavigationPlaces		masForward;  //The nearest last.
 	SIDENavigationPlace			msSettled;  //Where the caret last stayed put, if mbSettled.
 	bool						mbSettled;
 	SIDENavigationPlace			msLast;  //Where it was when last looked at, since miLastChange, if mbLast.
@@ -110,7 +125,6 @@ protected:
 	bool			Go(SIDENavigationPlace* psPlace);
 	void			Arrived(void);
 	void			AdjustPlace(SIDENavigationPlace* psPlace, const char* szFile, SIDEPlaceChange* psChange);
-	void			KillPlaces(CQueueIDENavigationPlaces* pasPlaces);
 	void			PrintPlaces(CQueueIDENavigationPlaces* pasPlaces, CChars* pszDest);
 };
 
