@@ -201,7 +201,6 @@ CVcxSolutionProjectConfiguration* CVcxSolutionProject::FindConfiguration(const c
 }
 
 
-const char* CVcxSolutionProject::GetTypeGuid(void) const { return mszTypeGuid.Text(); }
 const char* CVcxSolutionProject::GetName(void) const { return mszName.Text(); }
 const char* CVcxSolutionProject::GetPath(void) const { return mszPath.Text(); }
 const char* CVcxSolutionProject::GetFullPath(void) const { return mszFullPath.Text(); }

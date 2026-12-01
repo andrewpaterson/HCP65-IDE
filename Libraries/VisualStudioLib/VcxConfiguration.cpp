@@ -213,5 +213,4 @@ void CVcxConfiguration::SetBase(CVcxConfiguration* pcBase) { mpcBase = pcBase; }
 const char* CVcxConfiguration::GetName(void) const { return mszName.Text(); }
 const char* CVcxConfiguration::GetConfiguration(void) const { return mszConfiguration.Text(); }
 const char* CVcxConfiguration::GetPlatform(void) const { return mszPlatform.Text(); }
-size CVcxConfiguration::NumProperties(void) { return mcProperties.NumElements(); }
 

@@ -83,7 +83,6 @@ public:
 	char*		GetOwnProperty(const char* szName);
 	bool		IsToolchain(void) const;
 	void		SetBase(CVcxConfiguration* pcBase);
-	size		NumProperties(void);
 	void		AddSource(const char* szName, const char* szFile, const char* szCondition, const char* szValue);
 	size		NumSources(void) const;
 	CVcxSettingSource*	GetSource(size uiIndex);

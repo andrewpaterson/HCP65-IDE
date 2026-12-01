@@ -78,7 +78,6 @@ public:
 
 	bool								Load(const char* szSolutionDirectory);
 
-	const char*							GetTypeGuid(void) const;
 	const char*							GetName(void) const;
 	const char*							GetPath(void) const;
 	const char*							GetFullPath(void) const;
