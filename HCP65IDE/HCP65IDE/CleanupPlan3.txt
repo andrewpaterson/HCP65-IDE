@@ -1270,6 +1270,10 @@ G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by v
     it takes CIDEDebugging's breakpoint half, about 220 lines, with the gutter's drawing shared).  CIDEDebugStop moves
     from CIDEDebugWindows to CIDEDebugging, beside the debugger.  "Watch" has three meanings: the data breakpoints'
     CanWatch becomes CanBreakOnData in the IDE (about 13 uses).  Leave line stepping and the stack where they are.
+    Settled (the user, 2026-12-01: "Feature, model and UI (more elegant)"): CIDEBreakpoints is a feature owning the
+    breakpoints' model (out of CIDEDebugger) and their UI (out of CIDEDebugging: the gutter, toggling, the Breakpoints
+    window), the gutter's drawing shared with the debugger's arrows.  The other considered: a member class of the
+    debugger, model only.
 G6. CIDEDuplicates (G1): the search engine (24 functions, 747 lines, 18 fields) as a member class CIDEDuplicateSearch
     beside CIDEDuplicateMatcher; no outside call changes; IDEDuplicates.cpp about 1,100 lines.
 G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, the engine as a member class, and the
@@ -1287,8 +1291,13 @@ G10. CIDERecent (G1): the Switcher (13 functions) as CIDESwitcher, a feature; th
 G11. CIDEQuickInfo (G1): five popups that share no state (link, parameter and type info, quick definition, quick
     documentation, the tool tip) as four features or four member classes, with one SIDEEditorPlace for its five "tab,
     place, change count" records; G12's single tip rule with it (W12).
+    Settled (the user, 2026-12-01: "Separate features (more elegant)"): each popup a feature of its own, owning its
+    commands, reached from the content.  The other considered: member classes of CIDEQuickInfo.
 G12. The Editor page's settings (G7): Go to Line (4 functions, 1 field, 1 call) from CIDEStructure to CIDENavigator; one
     OK writes the settings file once, not three times; optionally one owner of the <Editor> tag.
+    Settled (the user, 2026-12-01: "One owner (more elegant)"): one class owns <Editor> and its attributes, and
+    breadcrumbs, sticky lines and Go to Line ask it; OK writes the settings file once.  The other considered: each
+    feature keeping its own attributes.
 G13. Reading a declaration (G5): measure Complete Code by Type first (up to 250 symbols, then 60 again, each reading and
     scanning its file from the first byte); a per-fill cache of file texts and line starts if it costs.
 G14. Checking a unit (G13): question 11 decides PageExamples' target; one "a unit's problems in one file" in IXL used by
