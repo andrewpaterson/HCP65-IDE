@@ -82,13 +82,13 @@ void CIDEScript::CommandFind(const char* szCommand, Ptr<CIDEEditorTab>)
 	mpcContent->GetFindInFiles()->meScope = GetScriptScope(&szCommand[5]);
 	if (strchr(&szCommand[5], ':') != NULL)
 	{
-		mpcContent->GetFindInFiles()->mszText.Set(strchr(&szCommand[5], ':') + 1);
+		mpcContent->GetFindInFiles()->msQuery.szText.Set(strchr(&szCommand[5], ':') + 1);
 	}
 	if (getenv("HCP65_IDE_FIND_DIRECTORY") != NULL)
 	{
 		mpcContent->GetFindInFiles()->mszDirectory.Set(getenv("HCP65_IDE_FIND_DIRECTORY"));
 	}
-	mpcContent->GetFindInFiles()->mszFileMask.Set((getenv("HCP65_IDE_FIND_MASK") != NULL) ? getenv("HCP65_IDE_FIND_MASK") : "");
+	mpcContent->GetFindInFiles()->msQuery.szFileMask.Set((getenv("HCP65_IDE_FIND_MASK") != NULL) ? getenv("HCP65_IDE_FIND_MASK") : "");
 	mpcContent->GetFindInFiles()->ShowFind();
 }
 
@@ -105,10 +105,10 @@ void CIDEScript::CommandReplace(const char* szCommand, Ptr<CIDEEditorTab>)
 	mpcContent->GetFindInFiles()->meScope = GetScriptScope(&szCommand[8]);
 	if (strchr(&szCommand[8], ':') != NULL)
 	{
-		mpcContent->GetFindInFiles()->mszText.Set(strchr(&szCommand[8], ':') + 1);
+		mpcContent->GetFindInFiles()->msQuery.szText.Set(strchr(&szCommand[8], ':') + 1);
 	}
 	mpcContent->GetFindInFiles()->mszReplace.Set((getenv("HCP65_IDE_FIND_REPLACE") != NULL) ? getenv("HCP65_IDE_FIND_REPLACE") : "");
-	mpcContent->GetFindInFiles()->mszFileMask.Set((getenv("HCP65_IDE_FIND_MASK") != NULL) ? getenv("HCP65_IDE_FIND_MASK") : "");
+	mpcContent->GetFindInFiles()->msQuery.szFileMask.Set((getenv("HCP65_IDE_FIND_MASK") != NULL) ? getenv("HCP65_IDE_FIND_MASK") : "");
 	mpcContent->GetFindInFiles()->ShowFind(true);
 }
 
@@ -121,9 +121,9 @@ void CIDEScript::CommandReplace(const char* szCommand, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandFindoptions(const char* szCommand, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetFindInFiles()->mbMatchCase = strchr(&szCommand[12], 'c') != NULL;
-	mpcContent->GetFindInFiles()->mbWholeWords = strchr(&szCommand[12], 'w') != NULL;
-	mpcContent->GetFindInFiles()->mbRegex = strchr(&szCommand[12], 'r') != NULL;
+	mpcContent->GetFindInFiles()->msQuery.bMatchCase = strchr(&szCommand[12], 'c') != NULL;
+	mpcContent->GetFindInFiles()->msQuery.bWholeWords = strchr(&szCommand[12], 'w') != NULL;
+	mpcContent->GetFindInFiles()->msQuery.bRegex = strchr(&szCommand[12], 'r') != NULL;
 }
 
 

@@ -69,12 +69,8 @@ void CIDEFindSearch::Init(Ptr<CIDEResultsPane> pPane)
 	mbFoundSearch = false;
 	mbFoundReplacing = false;
 	mszFoundReplace.Init();
-	mszFoundText.Init();
-	mszFoundMask.Init();
+	msFoundQuery.Init();
 	mcFoundScope.Init();
-	mbFoundMatchCase = false;
-	mbFoundWholeWords = false;
-	mbFoundRegex = false;
 	PostInit();
 }
 
@@ -92,12 +88,8 @@ void CIDEFindSearch::Class(void)
 	U_Bool(mbFoundSearch);
 	U_Bool(mbFoundReplacing);
 	U_String(mszFoundReplace);
-	U_String(mszFoundText);
-	U_String(mszFoundMask);
+	U_Unknown(SIDEFindQuery, msFoundQuery);
 	U_Unknown(CIDEScope, mcFoundScope);
-	U_Bool(mbFoundMatchCase);
-	U_Bool(mbFoundWholeWords);
-	U_Bool(mbFoundRegex);
 }
 
 
@@ -108,8 +100,7 @@ void CIDEFindSearch::Free(void)
 		mcFoundSearch.Kill();
 	}
 	mcFoundScope.Kill();
-	mszFoundMask.Kill();
-	mszFoundText.Kill();
+	msFoundQuery.Kill();
 	mszFoundReplace.Kill();
 	mszFoundTitle.Kill();
 	masFound.Kill();
@@ -124,6 +115,66 @@ bool CIDEFindSearch::Load(CObjectReader* pcFile) { return false; }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing looked for yet: no text, as it is, every file.
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEFindQuery::Init(void)
+{
+	szText.Init();
+	bMatchCase = false;
+	bWholeWords = false;
+	bRegex = false;
+	szFileMask.Init();
+}
+
+
+void SIDEFindQuery::Kill(void)
+{
+	szFileMask.Kill();
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// psOther's, or the dialog's (its scope, directory and replacement are
+// kept apart).
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEFindQuery::Set(SIDEFindQuery* psOther)
+{
+	szText.Set(psOther->szText);
+	bMatchCase = psOther->bMatchCase;
+	bWholeWords = psOther->bWholeWords;
+	bRegex = psOther->bRegex;
+	szFileMask.Set(psOther->szFileMask);
+}
+
+
+void SIDEFindQuery::Set(SFindInFilesQuery* psQuery)
+{
+	szText.Set(psQuery->szText ? psQuery->szText : "");
+	bMatchCase = psQuery->bMatchCase;
+	bWholeWords = psQuery->bWholeWords;
+	bRegex = psQuery->bRegex;
+	szFileMask.Set(psQuery->szFileMask ? psQuery->szFileMask : "");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The search for it: pcSearch is made (Kill it).
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEFindQuery::InitSearch(CTextSearch* pcSearch)
+{
+	pcSearch->Init(szText.Text(), bMatchCase, bWholeWords, bRegex);
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -132,11 +183,9 @@ void CIDEFindInFiles::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mpDialog = NULL;
-	mszText.Init();
+	msQuery.Init();
 	mszDirectory.Init();
 	meScope = IS_Solution;
-	mbMatchCase = false;
-	mbWholeWords = false;
 	mbSearch = false;
 	mcScope.Init();
 	muiDialogScopes = 0;
@@ -147,8 +196,6 @@ void CIDEFindInFiles::Init(CIDEContent* pcContent)
 	mpTabs = NULL;
 	mpSearch = NULL;
 	mpTool = NULL;
-	mbRegex = false;
-	mszFileMask.Init();
 	mszReplace.Init();
 	mszSearchMask.Init();
 	PostInit();
@@ -164,11 +211,9 @@ void CIDEFindInFiles::Class(void)
 {
 	CIDEFeature::Class();
 	M_Pointer(mpDialog);
-	U_String(mszText);
+	U_Unknown(SIDEFindQuery, msQuery);
 	U_String(mszDirectory);
 	U_Enum(meScope);
-	U_Bool(mbMatchCase);
-	U_Bool(mbWholeWords);
 	U_Unknown(CTextSearch, mcSearch);
 	U_Bool(mbSearch);
 	U_Unknown(CIDEScope, mcScope);
@@ -181,8 +226,6 @@ void CIDEFindInFiles::Class(void)
 	M_Pointer(mpTabs);
 	M_Pointer(mpSearch);
 	M_Pointer(mpTool);
-	U_Bool(mbRegex);
-	U_String(mszFileMask);
 	U_String(mszReplace);
 	U_String(mszSearchMask);
 	M_Pointer(mpReplaceDialog);
@@ -204,13 +247,12 @@ void CIDEFindInFiles::Free(void)
 	}
 	mszSearchMask.Kill();
 	mszReplace.Kill();
-	mszFileMask.Kill();
 	masPlaces.Kill();
 	maszDirectories.Kill();
 	maszFiles.Kill();
 	mcScope.Kill();
 	mszDirectory.Kill();
-	mszText.Kill();
+	msQuery.Kill();
 }
 
 
@@ -374,13 +416,13 @@ bool CIDEFindInFiles::ShowFind(bool bReplace)
 	mpDialog->GetDialog()->ClearTicker();
 	mpcContent->GetEditedFiles()->ForgetPreviewAsker(this);
 
-	mszText.Set(mpDialog->GetText());
+	msQuery.szText.Set(mpDialog->GetText());
 	mszDirectory.Set(mpDialog->GetDirectory());
 	meScope = (mpDialog->GetScope() < muiDialogScopes) ? maeDialogScopes[mpDialog->GetScope()] : IS_Solution;
-	mbMatchCase = mpDialog->IsMatchCase();
-	mbWholeWords = mpDialog->IsWholeWords();
-	mbRegex = mpDialog->IsRegex();
-	mszFileMask.Set(mpDialog->GetFileMask());
+	msQuery.bMatchCase = mpDialog->IsMatchCase();
+	msQuery.bWholeWords = mpDialog->IsWholeWords();
+	msQuery.bRegex = mpDialog->IsRegex();
+	msQuery.szFileMask.Set(mpDialog->GetFileMask());
 	if (bReplace)
 	{
 		mszReplace.Set(mpDialog->GetReplaceText());
@@ -445,8 +487,8 @@ bool CIDEFindInFiles::CreateFind(bool bReplace)
 		}
 	}
 	cScope.Kill();
-	mpDialog->SetOptions(mbMatchCase, mbWholeWords, mbRegex);
-	mpDialog->SetFileMask(mszFileMask.Text());
+	mpDialog->SetOptions(msQuery.bMatchCase, msQuery.bWholeWords, msQuery.bRegex);
+	mpDialog->SetFileMask(msQuery.szFileMask.Text());
 	if (bReplace)
 	{
 		mpDialog->SetReplacing(mszReplace.Text());
@@ -477,7 +519,7 @@ void CIDEFindInFiles::GetInitialText(CChars* pszDest)
 		pszDest->AppendSubString(pEditor->GetText(), uiStart, uiEnd);
 		return;
 	}
-	pszDest->Append(mszText);
+	pszDest->Append(msQuery.szText);
 }
 
 
@@ -590,7 +632,7 @@ size CIDEFindInFiles::OpenInFindWindow(bool bRerun, bool bReplace)
 	size			i;
 	bool			bMore;
 
-	if (mpTabs.IsNull() || (bRerun ? (mpSearch.IsNull() || mpSearch->mszFoundText.Empty()) : mszText.Empty()))
+	if (mpTabs.IsNull() || (bRerun ? (mpSearch.IsNull() || mpSearch->msFoundQuery.szText.Empty()) : msQuery.szText.Empty()))
 	{
 		return 0;
 	}
@@ -599,23 +641,19 @@ size CIDEFindInFiles::OpenInFindWindow(bool bRerun, bool bReplace)
 		//A new find: what it is found with is kept with its tab, for Rerun and for what each is replaced with.
 		mpSearch = AsIDEFindSearch(mpTabs->GetSearchForNew());
 		mpSearch->mcFoundScope.Capture(mpcContent, meScope, mszDirectory.Text());
-		mpSearch->mszFoundText.Set(mszText);
-		mpSearch->mszFoundMask.Set(mszFileMask);
-		mpSearch->mbFoundMatchCase = mbMatchCase;
-		mpSearch->mbFoundWholeWords = mbWholeWords;
-		mpSearch->mbFoundRegex = mbRegex;
+		mpSearch->msFoundQuery.Set(&msQuery);
 		mpSearch->mbFoundReplacing = bReplace;
 		mpSearch->mszFoundReplace.Set(bReplace ? mszReplace.Text() : "");
-		mpTabs->SetName(mpSearch, mszText.Text());
+		mpTabs->SetName(mpSearch, msQuery.szText.Text());
 	}
 	mcScope.Copy(&mpSearch->mcFoundScope);
-	StartSearch(mpSearch->mszFoundText.Text(), mpSearch->mbFoundMatchCase, mpSearch->mbFoundWholeWords, mpSearch->mbFoundRegex, mpSearch->mszFoundMask.Text());
+	StartSearch(&mpSearch->msFoundQuery);
 
 	if (mpSearch->mbFoundSearch)
 	{
 		mpSearch->mcFoundSearch.Kill();
 	}
-	mpSearch->mcFoundSearch.Init(mpSearch->mszFoundText.Text(), mpSearch->mbFoundMatchCase, mpSearch->mbFoundWholeWords, mpSearch->mbFoundRegex);
+	mpSearch->msFoundQuery.InitSearch(&mpSearch->mcFoundSearch);
 	mpSearch->mbFoundSearch = true;
 	bMore = true;
 	while (bMore && (masPlaces.NumElements() < IDE_FIND_RESULTS_MAXIMUM))
@@ -643,7 +681,7 @@ size CIDEFindInFiles::OpenInFindWindow(bool bRerun, bool bReplace)
 	}
 
 	mpSearch->mszFoundTitle.Set(mpSearch->mbFoundReplacing ? "Replace '" : "Occurrences of '");
-	mpSearch->mszFoundTitle.Append(mpSearch->mszFoundText);
+	mpSearch->mszFoundTitle.Append(mpSearch->msFoundQuery.szText);
 	if (mpSearch->mbFoundReplacing)
 	{
 		mpSearch->mszFoundTitle.Append("' with '");
@@ -682,7 +720,7 @@ bool CIDEFindInFiles::CanRerunResults(CIDEResultsPane* pcPane)
 	Ptr<CIDEFindSearch>	pSearch;
 
 	pSearch = AsIDEFindSearch(mpTabs->FindSearch(pcPane));
-	return pSearch.IsNotNull() && pSearch->mbFound && !pSearch->mszFoundText.Empty() && mpDialog.IsNull();
+	return pSearch.IsNotNull() && pSearch->mbFound && !pSearch->msFoundQuery.szText.Empty() && mpDialog.IsNull();
 }
 
 
@@ -703,8 +741,13 @@ void CIDEFindInFiles::RerunResults(CIDEResultsPane* pcPane)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindInFiles::FindStart(SFindInFilesQuery* psQuery)
 {
+	SIDEFindQuery	sQuery;
+
 	mcScope.Capture(mpcContent, (psQuery->uiScope < muiDialogScopes) ? maeDialogScopes[psQuery->uiScope] : IS_Solution, psQuery->szDirectory);
-	StartSearch(psQuery->szText, psQuery->bMatchCase, psQuery->bWholeWords, psQuery->bRegex, psQuery->szFileMask);
+	sQuery.Init();
+	sQuery.Set(psQuery);
+	StartSearch(&sQuery);
+	sQuery.Kill();
 }
 
 
@@ -785,15 +828,15 @@ bool CIDEFindInFiles::FindStep(CFindInFilesItems* pcDest)
 // list, and nothing found yet.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEFindInFiles::StartSearch(const char* szText, bool bMatchCase, bool bWholeWords, bool bRegex, const char* szFileMask)
+void CIDEFindInFiles::StartSearch(SIDEFindQuery* psQuery)
 {
 	if (mbSearch)
 	{
 		mcSearch.Kill();
 	}
-	mcSearch.Init(szText, bMatchCase, bWholeWords, bRegex);
+	psQuery->InitSearch(&mcSearch);
 	mbSearch = true;
-	mszSearchMask.Set(szFileMask ? szFileMask : "");
+	mszSearchMask.Set(psQuery->szFileMask);
 	maszFiles.ReInit();
 	maszDirectories.ReInit();
 	masPlaces.ReInit();
@@ -1365,13 +1408,13 @@ void CIDEFindInFiles::ReadSettings(CMarkupTag* pcSettings)
 	{
 		mszDirectory.Set(szValue);
 	}
-	mbMatchCase = ReadIDEBoolAttribute(pcTag, IDE_FIND_MATCH_CASE_ATTRIBUTE, false);
-	mbWholeWords = ReadIDEBoolAttribute(pcTag, IDE_FIND_WORDS_ATTRIBUTE, false);
-	mbRegex = ReadIDEBoolAttribute(pcTag, IDE_FIND_REGEX_ATTRIBUTE, false);
+	msQuery.bMatchCase = ReadIDEBoolAttribute(pcTag, IDE_FIND_MATCH_CASE_ATTRIBUTE, false);
+	msQuery.bWholeWords = ReadIDEBoolAttribute(pcTag, IDE_FIND_WORDS_ATTRIBUTE, false);
+	msQuery.bRegex = ReadIDEBoolAttribute(pcTag, IDE_FIND_REGEX_ATTRIBUTE, false);
 	szValue = pcTag->GetStringAttribute(IDE_FIND_FILE_MASK_ATTRIBUTE);
 	if (szValue)
 	{
-		mszFileMask.Set(szValue);
+		msQuery.szFileMask.Set(szValue);
 	}
 	if (mpSearch.IsNotNull())
 	{
@@ -1385,10 +1428,10 @@ void CIDEFindInFiles::WriteSettings(CXMLWriter* pcWriter)
 	pcWriter->Begin(IDE_FIND_SETTINGS_TAG);
 	pcWriter->Attribute(IDE_FIND_SCOPE_ATTRIBUTE, CIDEScope::GetScopeName(meScope));
 	pcWriter->Attribute(IDE_FIND_DIRECTORY_ATTRIBUTE, mszDirectory.Text());
-	pcWriter->Attribute(IDE_FIND_MATCH_CASE_ATTRIBUTE, mbMatchCase);
-	pcWriter->Attribute(IDE_FIND_WORDS_ATTRIBUTE, mbWholeWords);
-	pcWriter->Attribute(IDE_FIND_REGEX_ATTRIBUTE, mbRegex);
-	pcWriter->Attribute(IDE_FIND_FILE_MASK_ATTRIBUTE, mszFileMask.Text());
+	pcWriter->Attribute(IDE_FIND_MATCH_CASE_ATTRIBUTE, msQuery.bMatchCase);
+	pcWriter->Attribute(IDE_FIND_WORDS_ATTRIBUTE, msQuery.bWholeWords);
+	pcWriter->Attribute(IDE_FIND_REGEX_ATTRIBUTE, msQuery.bRegex);
+	pcWriter->Attribute(IDE_FIND_FILE_MASK_ATTRIBUTE, msQuery.szFileMask.Text());
 	if (mpSearch.IsNotNull())
 	{
 		mpSearch->mpPane->WriteSettings(pcWriter);
@@ -1584,7 +1627,7 @@ size CIDEFindInFiles::ReplaceAllFound(bool bAsk)
 	{
 		szQuestion.Init("Replace ");
 		AppendIDECount(&szQuestion, mpSearch->masFound.NumElements(), " occurrence of '", " occurrences of '");
-		szQuestion.Append(mszText);
+		szQuestion.Append(msQuery.szText);
 		szQuestion.Append("' with '");
 		szQuestion.Append(mpSearch->mszFoundReplace);
 		szQuestion.Append("' in ");

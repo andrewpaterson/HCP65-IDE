@@ -1342,16 +1342,16 @@ void CIDEScript::RunFind(const char* szFind)
 	}
 	pFindInFiles = mpcContent->GetFindInFiles();
 	pFindInFiles->meScope = GetScriptScope(szFind);
-	pFindInFiles->mbMatchCase = (memchr(szOptions, 'c', (size)(szText - szOptions)) != NULL);
-	pFindInFiles->mbWholeWords = (memchr(szOptions, 'w', (size)(szText - szOptions)) != NULL);
-	pFindInFiles->mbRegex = (memchr(szOptions, 'r', (size)(szText - szOptions)) != NULL);
-	pFindInFiles->mszFileMask.Set((getenv("HCP65_IDE_FIND_MASK") != NULL) ? getenv("HCP65_IDE_FIND_MASK") : "");
+	pFindInFiles->msQuery.bMatchCase = (memchr(szOptions, 'c', (size)(szText - szOptions)) != NULL);
+	pFindInFiles->msQuery.bWholeWords = (memchr(szOptions, 'w', (size)(szText - szOptions)) != NULL);
+	pFindInFiles->msQuery.bRegex = (memchr(szOptions, 'r', (size)(szText - szOptions)) != NULL);
+	pFindInFiles->msQuery.szFileMask.Set((getenv("HCP65_IDE_FIND_MASK") != NULL) ? getenv("HCP65_IDE_FIND_MASK") : "");
 	bReplace = getenv("HCP65_IDE_FIND_REPLACE") != NULL;
 	if (bReplace)
 	{
 		pFindInFiles->mszReplace.Set(getenv("HCP65_IDE_FIND_REPLACE"));
 	}
-	pFindInFiles->mszText.Set(&szText[1]);
+	pFindInFiles->msQuery.szText.Set(&szText[1]);
 	if (getenv("HCP65_IDE_FIND_DIRECTORY") != NULL)
 	{
 		pFindInFiles->mszDirectory.Set(getenv("HCP65_IDE_FIND_DIRECTORY"));

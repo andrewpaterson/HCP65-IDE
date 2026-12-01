@@ -62,6 +62,25 @@ struct SIDEFindPlace
 typedef CArrayTemplate<SIDEFindPlace>	CArrayIDEFindPlaces;
 
 
+//What Find in Files looks for, and how: the text, whatever its case unless bMatchCase, as whole words with bWholeWords,
+//or as a regular expression with bRegex, in the files szFileMask lets through (IsIDEFileMaskMatch).  The last typed,
+//each Find tool window tab's, and a search's (CleanupPlan3 G7: these were spelt out field by field).
+struct SIDEFindQuery
+{
+	CChars	szText;
+	bool	bMatchCase;
+	bool	bWholeWords;
+	bool	bRegex;
+	CChars	szFileMask;
+
+	void	Init(void);
+	void	Kill(void);
+	void	Set(SIDEFindQuery* psOther);
+	void	Set(SFindInFilesQuery* psQuery);
+	void	InitSearch(CTextSearch* pcSearch);
+};
+
+
 //One Find in Files, in a tab of the Find tool window: its results pane (CIDEResultsSearch's), the files it found the
 //text in and where, its tree's first row, what it was found with (the text, how it had to match, the file mask and
 //the scope, for Rerun and for what a result is replaced with), whether it is Replace in Files' and with what, and
@@ -81,12 +100,8 @@ public:
 	bool					mbFoundSearch;  //mcFoundSearch is made.
 	bool					mbFoundReplacing;  //The results are Replace in Files': each shows what it becomes.
 	CChars					mszFoundReplace;  //With this.
-	CChars					mszFoundText;  //What was looked for, and how, for Rerun.
-	CChars					mszFoundMask;
+	SIDEFindQuery			msFoundQuery;  //What was looked for, and how, and where, for Rerun.
 	CIDEScope				mcFoundScope;
-	bool					mbFoundMatchCase;
-	bool					mbFoundWholeWords;
-	bool					mbFoundRegex;
 
 	void	Init(Ptr<CIDEResultsPane> pPane);
 	void	Class(void) override;
@@ -137,13 +152,9 @@ protected:
 	Ptr<CFindInFilesDialog>	mpDialog;  //While Find in Files is shown.
 
 	//What was typed last, and how.
-	CChars					mszText;
+	SIDEFindQuery			msQuery;
 	CChars					mszDirectory;
 	EIDEScope				meScope;
-	bool					mbMatchCase;
-	bool					mbWholeWords;
-	bool					mbRegex;
-	CChars					mszFileMask;
 	CChars					mszReplace;  //What Replace in Files last replaced with.
 
 	//The search under way: the dialog's, or Open in Find Window's.
@@ -230,7 +241,7 @@ protected:
 	void				GetInitialText(CChars* pszDest);
 	void				GetInitialDirectory(CChars* pszDest);
 	size				FindDialogScope(EIDEScope eScope);
-	void				StartSearch(const char* szText, bool bMatchCase, bool bWholeWords, bool bRegex, const char* szFileMask);
+	void				StartSearch(SIDEFindQuery* psQuery);
 	bool				SearchSome(CFindInFilesItems* pcDest);
 	void				ListDirectory(const char* szDirectory);
 	void				SearchFile(size uiFile, CFindInFilesItems* pcDest);

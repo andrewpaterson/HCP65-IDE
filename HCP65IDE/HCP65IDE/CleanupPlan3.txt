@@ -1354,6 +1354,19 @@ G6. CIDEDuplicates (G1): the search engine (24 functions, 747 lines, 18 fields) 
 G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, the engine as a member class, and the
     Find tool window as CIDEFindWindow, a feature (about 17 outside calls); the dialog stays CIDEFindInFiles.  Rerun and
     Replace would no longer depend on the dialog (they refuse while it's open today, why unwritten).
+    Investigated 2026-12-01: the query is the last typed (mszText, mbMatchCase, mbWholeWords, mbRegex, mszFileMask),
+    StartSearch's five parameters, each tab's found fields (mszFoundText and four more) and WindowLib's
+    SFindInFilesQuery.  Rerun and Replace refuse while the dialog is open because the dialog's Show runs a nested
+    loop, so the Find tool window can still be clicked, and Open in Find Window searches with the same CTextSearch,
+    files and places as the dialog's preview search: it would pull them from under the dialog.  Built in three:
+    a the query, b the engine (each of the dialog and the window with its own), c the Find tool window as
+    CIDEFindWindow, then Rerun and Replace with the dialog open (a check, failing first).
+    a built 2026-12-01: SIDEFindQuery (szText, bMatchCase, bWholeWords, bRegex, szFileMask; Init, Kill, Set from
+    another or from the dialog's SFindInFilesQuery, InitSearch for a CTextSearch) is the last typed (msQuery), each
+    tab's (CIDEFindSearch's msFoundQuery) and StartSearch's one parameter; the scope, directory and replacement stay
+    apart (the last typed's is an EIDEScope and a directory, a tab's a captured CIDEScope).  The scripts set
+    msQuery's fields.  No behaviour changes: no new check.  The 21 find and replace checks pass; IDEChecks.py passes
+    (690).
 G8. Strings and comments skipped by one function: A16.
 G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibraries' raw-text reader and pairs its sources
     with CVcxProject's by position (IsCompiled), so a comment, an &amp; or single quotes would shift the answers [?] ->
