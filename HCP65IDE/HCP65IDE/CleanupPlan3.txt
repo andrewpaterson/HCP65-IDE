@@ -704,6 +704,7 @@ W6. The results windows that keep no settings, scroll once, never rerun or don't
     toggles still write the settings file with nothing of theirs.  The step: the three get a settings tag each;
     Problems' two panes join Poll's list; Hierarchy joins AdjustPlaces; Rerun hidden where it can't run.  Question 10
     (G3 is the design route that would make these agree for good).
+    Not built here: question 10 makes it G1's step, and G isn't in this round.
 
 W7. Find bar.  [c]
     1. "In Selection" drifts: CIDEFindBar::Update (IDEFind.cpp:400-415) moves only the scope's end, by the change in the
@@ -758,6 +759,7 @@ W11. Quick Info shows "__forceinline int" as a type: AppendIDEDeclaredType's wor
 
 W12. The data tip (500 ms, CIDEDebugWindows::PollDataTip) asks no other popup, so with Quick Documentation open it can
     open a second one; Quick Info's tip (600 ms) yields to any.  [?]  G12.
+    Not built here: it is G12's, and G isn't in this round.
 
 W13. The project files' map is filled with no lock, its flag set before the fill (F6, narrower than reported).  [c]
     The edits thread reads it only through the completion job's Parse; Ask fills it on the window thread first, and
