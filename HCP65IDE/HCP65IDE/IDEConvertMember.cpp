@@ -1163,14 +1163,7 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 		szMessage.Set("Can't convert ");
 		szMessage.Append(bFound ? sSignature.szName.Text() : "what is at the caret")->Append(bToMember ? " to a member function: " : " to a function: ")->Append(mszProblem)->Append('.');
 	}
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	cFiles.Kill();
 	sSignature.Kill();

@@ -188,7 +188,6 @@ protected:
 	bool	CheckConverted(SIDEMacro* psMacro, size uiStart, size uiEnd, const char* szConverted, CArrayChars* paszMore = NULL);
 	void	AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArguments, CChars* pszDest);
 	void	AppendExpanded(SIDEMacro* psMacro, const char* szText, CChars* pszDest);
-	void	ShowMessage(CChars* pszMessage, CChars* pszStatus);
 };
 
 

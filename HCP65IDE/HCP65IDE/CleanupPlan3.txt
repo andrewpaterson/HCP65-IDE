@@ -815,6 +815,12 @@ A1. Say what was done: on the status line or into pszStatus.  31 copies in 21 fi
     ShowRenameStatus, all Append), two that Set (ShowMoveStatus, ShowMessage), 24 written inline with Set.  ->
     CIDEContent::ShowStatus(szText, pszStatus).  Mechanical if every caller's pszStatus starts empty (the script's does;
     not traced for every caller).
+    Built 2026-12-01.  The 24 inline copies and the seven functions' 25 calls are CIDEContent::ShowStatus, which Sets,
+    and the functions go.  Traced: each refactoring writes its status once on each path (Change Signature's and Safe
+    Delete's file loops stop at the first file that won't open), and its callers give an empty string, but one: a
+    class's Rename gives Rename File its own status first, which Rename File's appends to, so Rename File's three
+    are CIDEContent::AppendStatus.  ShowStatus can't append for all: the script prints a plan into a string and
+    gives the refactoring the same one (PrintPlan, then Optimise).  IDEChecks.py passes (663).
 A2. The symbol at the caret: CIDENavigator::FindCaretSymbol is written out again in 12 functions (Convert Enum, Convert
     Pointer, Definitions, Encapsulate Field, Inline Variable twice, Move Class twice, Move Members, Move Namespace, Safe
     Delete, CIDESignatures::FindSignature in part).  -> CIDEFeature::FindCaretSymbol(pszKey, puiKind, puiRole = NULL).

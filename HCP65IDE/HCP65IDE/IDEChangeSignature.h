@@ -136,7 +136,6 @@ protected:
 	void				AppendSiteParameters(SIDESignature* psSignature, SIDESignatureSite* psSite, bool bFirst, CArrayIDENewParameters* pasNew, const char* szText, CChars* pszDest);
 	void				AppendCallArguments(SIDESignature* psSignature, SIDESignatureCall* psCall, CArrayIDENewParameters* pasNew, const char* szText, CArrayIDETextEdits* pasInner, CChars* pszDest);
 	void	AppendCallValue(SIDESignature* psSignature, SIDESignatureCall* psCall, SIDENewParameter* psNew, const char* szText, CArrayIDETextEdits* pasInner, CChars* pszDest);
-	void				ShowChangeStatus(CChars* pszMessage, CChars* pszStatus);
 };
 
 

@@ -1679,14 +1679,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 			szMessage.Append((uiIncludes == 1) ? " #include added" : " #includes added");
 		}
 		szMessage.Append(".");
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage.Text());
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	else if (bOverlap)
@@ -1700,14 +1693,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	{
 		szMessage.Init(szCopyName ? "Copy Class: " : "Move Class: ");
 		szMessage.Append(mpcContent->GetFileTemplates()->GetError())->Append('.');
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage.Text());
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	else
@@ -2702,14 +2688,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		szMessage.Append(": ");
 		szMessage.Append((uint32)cEdits.NumFiles());
 		szMessage.Append((cEdits.NumFiles() == 1) ? " file changed." : " files changed.");
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage.Text());
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	aszTexts.Kill();

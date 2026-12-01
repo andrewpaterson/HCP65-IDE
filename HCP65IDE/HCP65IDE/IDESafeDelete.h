@@ -117,7 +117,6 @@ protected:
 	void				SearchFiles(SIDESafeDeletion* psDeletion);
 	bool				FindDeclarationRange(SIDELocation* psLocation, SIDEFileRange* psDest, bool* pbStatement, bool* pbForward, const char** pszWhyNot);
 	bool				IsInRanges(SIDESafeDeletion* psDeletion, SIDELocation* psLocation);
-	void				ShowDeleteStatus(CChars* pszMessage, CChars* pszStatus);
 	void				AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest);
 };
 

@@ -1901,14 +1901,7 @@ bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CCh
 		szMessage.Append(" left as they were");
 	}
 	szMessage.Append(bDeleted ? "; the function is taken out." : ".");
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	aszHoisted.Kill();
 	aszHoistTexts.Kill();

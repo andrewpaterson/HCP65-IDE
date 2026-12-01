@@ -193,7 +193,6 @@ protected:
 	void		FindOccurrences(CIDERefactorUnit* pcUnit, CCPPSyntax* pcBody, CCPPSyntax* pcSelected, const char* szText, SIDEIntroduction* psDest, CArraySyntax* papcNodes);
 	CCPPSyntax*	FindAnchor(CArraySyntax* papcNodes, size uiFirst, size uiLast);
 	void		FindDeclarations(CIDERefactorUnit* pcUnit, CCPPSyntaxCompoundStatement* pcBody, const char* szText, SIDEIntroduction* psDest);
-	void		ShowIntroduceStatus(CChars* pszMessage, CChars* pszStatus);
 };
 
 

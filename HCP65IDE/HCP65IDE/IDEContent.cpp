@@ -850,7 +850,8 @@ void CIDEContent::ShowStatus(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 //
 // What a refactoring did, or why it didn't: into pszStatus if it is given
-// (the script's, which prints it), else on the status line.
+// (the script's, which prints it), else on the status line.  Every
+// refactoring says it so (CleanupPlan3 A1: 31 copies of these lines).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEContent::ShowStatus(const char* szText, CChars* pszStatus)
@@ -858,6 +859,25 @@ void CIDEContent::ShowStatus(const char* szText, CChars* pszStatus)
 	if (pszStatus)
 	{
 		pszStatus->Set(szText);
+	}
+	else
+	{
+		ShowStatus(szText);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As ShowStatus, but after what pszStatus has: Rename File's, which a
+// class's Rename gives its own status first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEContent::AppendStatus(const char* szText, CChars* pszStatus)
+{
+	if (pszStatus)
+	{
+		pszStatus->Append(szText);
 	}
 	else
 	{

@@ -1011,14 +1011,7 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 		}
 		szMessage.Append("Can't convert ")->Append(szWhat.Empty() ? "what is at the caret" : szWhat.Text())->Append(bToReference ? " to a reference: " : " to a pointer: ")->Append(mszProblem)->Append('.');
 	}
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	cFiles.Kill();
 	mcUnits.Clear();

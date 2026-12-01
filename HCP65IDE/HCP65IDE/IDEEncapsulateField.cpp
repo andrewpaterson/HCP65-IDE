@@ -860,28 +860,14 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 		szMessage.Append(", ");
 		szMessage.Append((uint32)uiChanged);
 		szMessage.Append((uiChanged == 1) ? " place changed." : " places changed.");
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage);
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	else if (!bTemplates)
 	{
 		szMessage.Init("Encapsulate Field: ");
 		szMessage.Append(mpcContent->GetFileTemplates()->GetError())->Append('.');
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage);
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	cFiles.Kill();

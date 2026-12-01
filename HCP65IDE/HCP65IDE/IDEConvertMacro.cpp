@@ -1765,23 +1765,6 @@ void CIDEConvertMacro::FindConversion(SIDEMacro* psMacro)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEConvertMacro::ShowMessage(CChars* pszMessage, CChars* pszStatus)
-{
-	if (pszStatus)
-	{
-		pszStatus->Set(*pszMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(pszMessage->Text());
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The macro's #define made what FindConversion found, as one undo.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1815,7 +1798,7 @@ bool CIDEConvertMacro::Convert(SIDEMacro* psMacro, CChars* pszStatus)
 			szMessage.Append(psMacro->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
 			bResult = false;
 		}
-		ShowMessage(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	cFiles.Kill();
@@ -1964,7 +1947,7 @@ bool CIDEConvertMacro::ConvertToEnum(SIDEMacro* psMacro, const char* szEnumName,
 		}
 		cFiles.Kill();
 	}
-	ShowMessage(&szMessage, pszStatus);
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	szEnum.Kill();
 	return bResult;
@@ -2302,7 +2285,7 @@ bool CIDEConvertMacro::Inline(SIDEMacro* psMacro, int iMode, CChars* pszStatus)
 		cFiles.Kill();
 		szMessage.Init("Can't inline the macro ");
 		szMessage.Append(psMacro->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
-		ShowMessage(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 		return false;
 	}
@@ -2318,7 +2301,7 @@ bool CIDEConvertMacro::Inline(SIDEMacro* psMacro, int iMode, CChars* pszStatus)
 	{
 		szMessage.Append(" at ")->Append((uint32)uiInlined)->Append((uiInlined == 1) ? " use" : " uses")->Append(" and took its #define out.");
 	}
-	ShowMessage(&szMessage, pszStatus);
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	return true;
 }

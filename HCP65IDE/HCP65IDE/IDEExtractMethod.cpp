@@ -1615,14 +1615,7 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 	{
 		szMessage.Init("Extract Method: ");
 		szMessage.Append(szProblem);
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage);
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 		return false;
 	}
@@ -1661,14 +1654,7 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 	{
 		szMessage.Init("Extract Method: ");
 		szMessage.Append(szWhyNot)->Append('.');
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage);
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 		szWhyNot.Kill();
 		szSelected.Kill();
@@ -1722,14 +1708,7 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 	{
 		szMessage.Init("Extract Method: ");
 		szMessage.Append(mpcContent->GetFileTemplates()->GetError())->Append('.');
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage);
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 		szBanner.Kill();
 		szApplied.Kill();
@@ -1921,14 +1900,7 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 	{
 		szMessage.Append("  ")->Append((uint32)uiDuplicates)->Append((uiDuplicates == 1) ? " other place it was written is a call of it too." : " other places it was written are calls of it too.");
 	}
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	szCall.Kill();
 	szMemberIndent.Kill();

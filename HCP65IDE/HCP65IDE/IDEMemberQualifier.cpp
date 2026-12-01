@@ -648,14 +648,7 @@ bool CIDEMemberQualifier::Change(SIDEQualifierChange* psChange, CChars* pszStatu
 	{
 		szMessage.Append("Can't make ")->Append(psChange->sSignature.szName)->Append(psChange->bStatic ? " static" : " const")->Append(": the code doesn't compile with it so.");
 	}
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	cFiles.Kill();
 	return bResult;

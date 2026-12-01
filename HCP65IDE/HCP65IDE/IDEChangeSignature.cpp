@@ -1275,23 +1275,6 @@ void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESi
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEChangeSignature::ShowChangeStatus(CChars* pszMessage, CChars* pszStatus)
-{
-	if (pszStatus)
-	{
-		pszStatus->Append(pszMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(pszMessage->Text());
-	}
-}
-
-
 void CIDEChangeSignature::UnifyNamesQueued(void) { UnifyNames(); }
 
 
@@ -1334,7 +1317,7 @@ bool CIDEChangeSignature::UnifyNames(CChars* pszStatus)
 	{
 		szMessage.Init(sSignature.szWhyNot.Empty() ? "There is no function at the caret." : "Can't unify its parameters' names: ");
 		szMessage.Append(sSignature.szWhyNot)->Append(sSignature.szWhyNot.Empty() ? "" : ".");
-		ShowChangeStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 		sSignature.Kill();
 		return false;
@@ -1396,7 +1379,7 @@ bool CIDEChangeSignature::UnifyNames(CChars* pszStatus)
 	{
 		szMessage.Init("The parameters of ");
 		szMessage.Append(sSignature.szName)->Append(" have the same names wherever it is declared and defined.");
-		ShowChangeStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	else
@@ -1428,7 +1411,7 @@ bool CIDEChangeSignature::UnifyNames(CChars* pszStatus)
 				szMessage.Append('.');
 			}
 		}
-		ShowChangeStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	aszNames.Kill();
@@ -1551,7 +1534,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 			szMessage.Init("Change Signature stopped: ");
 			szMessage.Append(szFileName);
 			szMessage.Append(" couldn't be opened.");
-			ShowChangeStatus(&szMessage, pszStatus);
+			mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 			szMessage.Kill();
 		}
 	}
@@ -1752,7 +1735,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 			mpcContent->GetEdit()->EndUndoGroup();
 			szMessage.Init("Can't change ");
 			szMessage.Append(psSignature->szName)->Append("'s signature: ")->Append(IDE_EDITS_OVERLAP)->Append('.');
-			ShowChangeStatus(&szMessage, pszStatus);
+			mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 			szMessage.Kill();
 			aszOtherOldLabels.Kill();
 			aszOldLabels.Kill();
@@ -1822,7 +1805,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 		{
 			szMessage.Append("  It is now ")->Append(psChange->szName)->Append(".");
 		}
-		ShowChangeStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	aszOtherOldLabels.Kill();

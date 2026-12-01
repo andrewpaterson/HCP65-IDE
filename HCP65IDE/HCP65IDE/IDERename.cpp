@@ -818,7 +818,7 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 		szMessage.Init("Rename stopped: ");
 		szMessage.Append(szChanged);
 		szMessage.Append(" has changed since it was indexed.  Save it and try again once it has been indexed.");
-		ShowRenameStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	else
@@ -901,7 +901,7 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 			szMessage.Append("  ");
 			AppendRenamedWith(psTarget, &szMessage);
 		}
-		ShowRenameStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 
@@ -1226,24 +1226,6 @@ void CIDERename::AppendRenamedWith(SIDERenameTarget* psTarget, CChars* pszDest)
 	pszDest->Append(" names it and ");
 	pszDest->Append(psTarget->szFamily);
 	pszDest->Append(" by one name: renamed together.");
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What Rename did, on the status line, or appended to pszStatus.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDERename::ShowRenameStatus(CChars* pszMessage, CChars* pszStatus)
-{
-	if (pszStatus)
-	{
-		pszStatus->Append(pszMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(pszMessage->Text());
-	}
 }
 
 

@@ -708,14 +708,7 @@ bool CIDEInlineVariable::Inline(SIDEInlining* psInlining, CChars* pszStatus)
 	szMessage.Append(": ");
 	szMessage.Append((uint32)psInlining->aiUseStarts.NumElements());
 	szMessage.Append((psInlining->aiUseStarts.NumElements() == 1) ? " use." : " uses.");
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage.Text());
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	return true;
 }
@@ -1097,14 +1090,7 @@ bool CIDEInlineVariable::InlineConstant(SIDEConstantInlining* psInlining, bool b
 		szMessage.Append("Inlined ")->Append(psInlining->szName)->Append(" = ")->Append(psInlining->szValue)->Append(": ")->Append((uint32)uiUses)->Append((uiUses == 1) ? " use" : " uses");
 		szMessage.Append(bThisOnly ? "; the constant stays." : ", and the constant is taken out.");
 	}
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	cFiles.Kill();
 	return bResult;

@@ -180,7 +180,6 @@ protected:
 	void				AppendDeclarationText(SIDEMembersMove* psMove, SIDEMovedMember* psMember, SIDEMoveClass* psTo, CIDEFileEdits* pcEdits, CChars* pszDest);
 	void				AppendPureText(SIDEMovedMember* psMember, const char* szText, CChars* pszDest);
 	void				AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szText, CChars* pszDest);
-	void				ShowMoveStatus(CChars* pszMessage, CChars* pszStatus);
 };
 
 

@@ -953,24 +953,6 @@ void CIDESafeDelete::AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What was done, on the status line, or appended to pszStatus.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDESafeDelete::ShowDeleteStatus(CChars* pszMessage, CChars* pszStatus)
-{
-	if (pszStatus)
-	{
-		pszStatus->Append(pszMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(pszMessage->Text());
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The deletion made, whatever uses it: each file's ranges taken out of
 // its editor (opened, not shown, if it isn't open) as one edit, and all
 // the files' as one undo group.  Nothing is saved.  False if a file
@@ -1022,7 +1004,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			szMessage.Init("Safe Delete stopped: ");
 			szMessage.Append(psRange->szFileName);
 			szMessage.Append(" couldn't be opened.");
-			ShowDeleteStatus(&szMessage, pszStatus);
+			mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 			szMessage.Kill();
 		}
 	}
@@ -1104,7 +1086,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			AppendUsages(psDeletion, &szMessage);
 			szMessage.Append(".");
 		}
-		ShowDeleteStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	aszFiles.Kill();

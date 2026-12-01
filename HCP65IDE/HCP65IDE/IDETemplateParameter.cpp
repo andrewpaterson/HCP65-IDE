@@ -893,14 +893,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 	{
 		szMessage.Append("Can't extract a template parameter from ")->Append(psExtraction->szType)->Append(" in ")->Append(psExtraction->sSignature.szName)->Append(": the code doesn't compile with it a template.");
 	}
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	szNamespace.Kill();
 	sDefinitionSite.Kill();
@@ -1540,14 +1533,7 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 	{
 		szMessage.Append("Can't extract a template parameter from ")->Append(psExtraction->szType)->Append(" in ")->Append(szClassName)->Append(": ")->Append(szProblem ? szProblem : "its class can't be read")->Append('.');
 	}
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	szNameClass.Kill();
 	szAfter.Kill();
@@ -1936,14 +1922,7 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 	{
 		szMessage.Append("Can't remove the template parameter ")->Append(sRemoval.szWord)->Append(": ")->Append(sRemoval.szProblem);
 	}
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	sRemoval.Kill();
 	return bResult;

@@ -2057,14 +2057,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		szMessage.Append("; ")->Append((uint32)uiNeeded)->Append(" kept that nothing named here comes from: the file doesn't compile without ")->Append((uiNeeded == 1) ? "it" : "them");
 	}
 	szMessage.Append('.');
-	if (pszStatus)
-	{
-		pszStatus->Set(szMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(szMessage.Text());
-	}
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	aszEdited.Kill();
 	cFiles.Kill();

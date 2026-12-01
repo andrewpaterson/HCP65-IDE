@@ -1942,14 +1942,14 @@ bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction,
 			szMessage.Append(", and ")->Append(szRemoved)->Append(" removed");
 		}
 		szMessage.Append('.');
-		ShowIntroduceStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	}
 	else if (szProblem)
 	{
 		szMessage.Append("Can't introduce it: ");
 		szMessage.Append(szProblem);
 		szMessage.Append(".");
-		ShowIntroduceStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	}
 	szMessage.Kill();
 	szProblemText.Kill();
@@ -2198,23 +2198,6 @@ char* CIDEIntroduceVariable::PrintIntroduction(SIDEIntroduction* psIntroduction,
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEIntroduceVariable::ShowIntroduceStatus(CChars* pszMessage, CChars* pszStatus)
-{
-	if (pszStatus)
-	{
-		pszStatus->Append(pszMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(pszMessage->Text());
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The variable introduced, as one edit of the file's editor: declared
 // with the function's declarations (their names moved over to its column
 // if its type is longer than theirs allow), assigned before the statement
@@ -2256,14 +2239,14 @@ bool CIDEIntroduceVariable::Introduce(SIDEIntroduction* psIntroduction, const ch
 		mszNameProblem.Set("Can't introduce it: ");
 		mszNameProblem.Append(GetKindProblem(psIntroduction, iKind));
 		mszNameProblem.Append(".");
-		ShowIntroduceStatus(&mszNameProblem, pszStatus);
+		mpcContent->ShowStatus(mszNameProblem.Text(), pszStatus);
 		return false;
 	}
 	if (szProblem || pTab.IsNull())
 	{
 		szMessage.Init("Introduce Variable: ");
 		szMessage.Append(szProblem ? szProblem : "The file isn't open.");
-		ShowIntroduceStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 		return false;
 	}
@@ -2375,7 +2358,7 @@ bool CIDEIntroduceVariable::Introduce(SIDEIntroduction* psIntroduction, const ch
 		cEdits.Kill();
 		szMessage.Init("Can't introduce ");
 		szMessage.Append(szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
-		ShowIntroduceStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 		return false;
 	}
@@ -2400,7 +2383,7 @@ bool CIDEIntroduceVariable::Introduce(SIDEIntroduction* psIntroduction, const ch
 		szMessage.Append((uint32)uiReplaced);
 		szMessage.Append(uiReplaced == 1 ? " occurrence replaced." : " occurrences replaced.");
 	}
-	ShowIntroduceStatus(&szMessage, pszStatus);
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	return true;
 }

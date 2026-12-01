@@ -748,25 +748,6 @@ bool CIDEFileRename::SearchFiles(CArrayChars* paszOldNames, bool bComments, bool
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What Rename File did, on the status line, or appended to pszStatus (a
-// class's Rename says it with its own).
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEFileRename::ShowRenameStatus(CChars* pszMessage, CChars* pszStatus)
-{
-	if (pszStatus)
-	{
-		pszStatus->Append(pszMessage);
-	}
-	else
-	{
-		mpcContent->ShowStatus(pszMessage->Text());
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A type's files (RenameFile.txt, "Which files are a class's"): the
 // stem is the type's name without its one letter prefix (CPreprocessor's
 // is Preprocessor, C65Instruction's 65Instruction); the file the index has it declared or defined in, if
@@ -901,7 +882,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 	{
 		szMessage.Insert(0, "Can't rename: ");
 		szMessage.Append('.');
-		ShowRenameStatus(&szMessage, pszStatus);
+		mpcContent->AppendStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 		return false;
 	}
@@ -963,7 +944,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 		szMessage.Append("Rename stopped: ");
 		szMessage.Append(szChanged);
 		szMessage.Append(" has changed since it was searched.");
-		ShowRenameStatus(&szMessage, pszStatus);
+		mpcContent->AppendStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 		szChanged.Kill();
 		asEdits.Kill();
@@ -1092,7 +1073,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 		szMessage.Append((int)aiProjects.NumElements());
 		szMessage.Append(aiProjects.NumElements() == 1 ? " project." : " projects.");
 	}
-	ShowRenameStatus(&szMessage, pszStatus);
+	mpcContent->AppendStatus(szMessage.Text(), pszStatus);
 
 	szMessage.Kill();
 	szChanged.Kill();

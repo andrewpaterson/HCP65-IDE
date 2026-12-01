@@ -946,14 +946,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 			szMessage.Append("; ")->Append((uint32)uiLeft)->Append((uiLeft == 1) ? " label that may be an overload's left" : " labels that may be an overload's left");
 		}
 		szMessage.Append(".");
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage);
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	else if (bOverlap)
@@ -967,14 +960,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 	{
 		szMessage.Init((iKind == IDE_EXTRACT_SUPERCLASS) ? "Extract Superclass: " : ((iKind == IDE_EXTRACT_INTERFACE) ? "Extract Interface: " : "Extract Class: "));
 		szMessage.Append(mpcContent->GetFileTemplates()->GetError())->Append('.');
-		if (pszStatus)
-		{
-			pszStatus->Set(szMessage);
-		}
-		else
-		{
-			mpcContent->ShowStatus(szMessage.Text());
-		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	szSourceText.Kill();

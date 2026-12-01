@@ -2414,7 +2414,7 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 		{
 			szMessage.Init(psMove->bUp ? "Can't pull the members up: " : "Can't push the members down: ");
 			szMessage.Append(IDE_EDITS_OVERLAP)->Append('.');
-			ShowMoveStatus(&szMessage, pszStatus);
+			mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 			szMessage.Kill();
 			for (i = 0; i < asInserts.NumElements(); i++)
 			{
@@ -2460,7 +2460,7 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 			szMessage.Append("; ")->Append((uint32)uiLeft)->Append((uiLeft == 1) ? " label that may be an overload's left" : " labels that may be an overload's left");
 		}
 		szMessage.Append(".");
-		ShowMoveStatus(&szMessage, pszStatus);
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
 	for (i = 0; i < asInserts.NumElements(); i++)
@@ -2473,23 +2473,6 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 	cEdits.Kill();
 	KillUnits();
 	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEMoveMembers::ShowMoveStatus(CChars* pszMessage, CChars* pszStatus)
-{
-	if (pszStatus)
-	{
-		pszStatus->Set(pszMessage->Text());
-	}
-	else
-	{
-		mpcContent->ShowStatus(pszMessage->Text());
-	}
 }
 
 
