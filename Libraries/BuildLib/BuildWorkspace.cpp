@@ -1053,13 +1053,6 @@ char* CBuildWorkspace::GetFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Opens the solution (or project) szFile in the workspace: the startup
-// solution if it is the first.  Its index (also if it couldn't be read:
-// see mbRead), or MAX_SIZE if it is already open.
-//
-//////////////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether the solution's project is an application: a project that was
 // read and isn't a static library (as a build tells them apart, see
 // CBuild::GetProjects), by its first configuration.  Libc65, the HCP65's
@@ -1175,6 +1168,9 @@ bool CBuildWorkspaceSolution::SetStartupProject(size uiProject)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Opens the solution (or project) szFile in the workspace: the startup
+// solution if it is the first.  Its index (also if it couldn't be read:
+// see mbRead), or MAX_SIZE if it is already open.
 //
 //////////////////////////////////////////////////////////////////////////
 size CBuildWorkspace::AddSolution(const char* szFile)

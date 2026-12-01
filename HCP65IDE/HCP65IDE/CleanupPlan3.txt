@@ -1197,6 +1197,9 @@ X3. Banners over the wrong function.  [c]
     (over nothing); seven left by B1 over another banner (IDEProblems.cpp:97, IDEMessageOutput.cpp:101,
     IDEOccurrences.cpp:63, IDEPasteHistory.cpp:66, IDEIndexing.cpp:65, IDENavigationHistory.cpp:118,
     IDECaretUsages.cpp:68); empty banners over another (IDEFindInFiles.cpp:207, IDEResultsPane.cpp:192).
+    Built 2026-12-01.  UpdateEditedTabs', GetActiveTab's and AddSolution's comments are over them; IDESolutions' and
+    IDEDebugging's over nothing, B1's seven and the two empty ones over another banner taken out.  (IDEBuilding's empty
+    banner over its getters is how a group of one-line getters is laid out, and stays.)  Comments only.
 
 
 G. Classes that are several things, and other design (CleanupReview2's G)

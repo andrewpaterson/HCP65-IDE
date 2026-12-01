@@ -405,15 +405,6 @@ void CIDEDocuments::ReindexAll(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each tick: what the edits thread made is shown, then the tabs whose
-// text has been left alone for a moment since an edit are given to it,
-// to be highlighted and indexed again (from one parse).  Returns how many
-// milliseconds until a tab might be due or the thread is to be looked at
-// again, -1 for never.
-//
-//////////////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////
-//
 // A file a preview shows is highlighted by the edits thread, as an edited
 // tab is, from szText (the preview's): what it makes is given to the
 // asker's PreviewHighlighted at a later UpdateEditedTabs.  A file an
@@ -563,6 +554,11 @@ bool CIDEDocuments::IsHighlightingPreview(void) const { return masPreviews.NumEl
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each tick: what the edits thread made is shown, then the tabs whose
+// text has been left alone for a moment since an edit are given to it,
+// to be highlighted and indexed again (from one parse).  Returns how many
+// milliseconds until a tab might be due or the thread is to be looked at
+// again, -1 for never.
 //
 //////////////////////////////////////////////////////////////////////////
 int64 CIDEDocuments::UpdateEditedTabs(int64 iNow)
@@ -944,6 +940,11 @@ Ptr<CTextArea> CIDEDocuments::GetEditor(void) { return mpActive.IsNotNull() ? mp
 Ptr<CScrollPane> CIDEDocuments::GetEditorPane(void) { return mpActive.IsNotNull() ? mpActive->GetPane() : Ptr<CScrollPane>(); }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The tab whose file was selected last, NULL if none is (a diff is).
+//
+//////////////////////////////////////////////////////////////////////////
 Ptr<CIDEEditorTab> CIDEDocuments::GetActiveTab(void) const { return mpActive; }
 
 
@@ -1397,11 +1398,6 @@ void CIDEFileLines::Read(const char* szFileName)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The tab whose file was selected last, NULL if none is (a diff is).
-//
-//////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////
 //
 // The editor in front, NULL for none (a diff is): its file is the most
