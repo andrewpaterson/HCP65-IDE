@@ -160,7 +160,6 @@ static void WorkspaceIndexJob(void* pvData)
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 {
-	mbIndexTemplates = true;
 	mpcWorkspace = pcWorkspace;
 	mszConfiguration.Init();
 	maszSystemDirectories.Init();
@@ -954,7 +953,7 @@ void CWorkspaceIndex::GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCP
 	CCPPSemanticPass	cPass;
 
 	cPass.Init();
-	cPass.SetTemplatesAsThemselves(mbIndexTemplates);
+	cPass.SetTemplatesAsThemselves(true);
 	cPass.SetOptions(&pcUnit->mcOptions);
 	cPass.Check(&pcUnit->mcTree, pcUnit->meTarget);
 	CCPPIndex::Gather(&pcUnit->mcTokeniser, &pcUnit->mcTree, pcDest, &cPass, pcIndexed);
@@ -1047,16 +1046,6 @@ void CWorkspaceIndex::ReindexAll(void)
 	mcHeaderCache.Init();
 	StartIndexing();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the index checks each template in its own words too (see
-// mbIndexTemplates).  It is what the next indexing does.
-//
-//////////////////////////////////////////////////////////////////////////
-void CWorkspaceIndex::SetIndexTemplates(bool bIndexTemplates) { mbIndexTemplates = bIndexTemplates; }
-bool CWorkspaceIndex::IsIndexingTemplates(void) const { return mbIndexTemplates; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1397,7 +1386,6 @@ void CWorkspaceIndex::Reset(void)
 
 char* CWorkspaceIndex::GetConfiguration(void) { return mszConfiguration.Text(); }
 size CWorkspaceIndex::NumIndexings(void) const { return muiIndexings; }
-void CWorkspaceIndex::AddSystemDirectory(const char* szDirectory) { maszSystemDirectories.Add(szDirectory); }
 CArrayChars* CWorkspaceIndex::GetSystemDirectories(void) { return &maszSystemDirectories; }
 bool CWorkspaceIndex::IsMissingSystemDirectories(void) const { return mbSystemDirectoriesMissing; }
 CCPPIndex* CWorkspaceIndex::GetIndex(void) { return &mcIndex; }

@@ -146,7 +146,6 @@ protected:
 	size						muiProblemUnits;		//How many units had any.
 	int64						miIndexStart;			//When the index was started (GetDebugTickCount),
 	int64						miIndexEnd;				//and when its last unit was done, -1 until then.
-	bool						mbIndexTemplates;		//The index checks each template in its own words too: what a template nothing instantiates names is in it.
 
 	CArrayWorkspacePages		mapsPages;				//The workspace's documentation pages (with mcIndexMutex).
 	bool						mbPagesIndexed;			//Their references are resolved; false from StartIndexing until then.
@@ -167,7 +166,6 @@ public:
 	void			SetThreads(int iThreads);
 	virtual void	Reset(void);
 	char*			GetConfiguration(void);
-	void			AddSystemDirectory(const char* szDirectory);
 	void			AddDefaultSystemDirectories(void);
 	void			SetLibc65Directory(const char* szDirectory);
 	CArrayChars*	GetSystemDirectories(void);
@@ -184,8 +182,6 @@ public:
 	void			SetHeaderText(const char* szFileName, const char* szText);
 	bool			GetIncluder(const char* szFileName, size* puiProject, CChars* pszUnit);
 	void			ReindexAll(void);
-	void			SetIndexTemplates(bool bIndexTemplates);
-	bool			IsIndexingTemplates(void) const;
 	CCPPIndex*		GetIndex(void);
 
 	void			IndexUnit(SWorkspaceIndexJob* psJob);
