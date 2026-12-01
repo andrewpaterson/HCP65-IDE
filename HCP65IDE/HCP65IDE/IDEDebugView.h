@@ -65,8 +65,6 @@ public:
 
 	Ptr<CComponent>		GetComponent(void) const;
 	Ptr<CTextArea>		GetDisassembly(void) const;
-	const char*			GetRegistersText(void);
-	const char*			GetDisassemblyText(void);
 
 protected:
 	void				UpdateRegisters(CIDEDebugger* pcDebugger);

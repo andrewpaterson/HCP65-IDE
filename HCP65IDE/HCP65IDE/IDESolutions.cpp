@@ -837,7 +837,6 @@ bool CIDESolutions::GetSettingsBaseFile(CChars* pszDest)
 
 
 
-CRecentFiles* CIDESolutions::GetRecent(void) { return &mcRecent; }
 
 
 //////////////////////////////////////////////////////////////////////////

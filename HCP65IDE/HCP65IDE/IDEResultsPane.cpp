@@ -1077,7 +1077,6 @@ void CIDEResultsPane::ToggleAutoscroll(void)
 }
 
 
-void CIDEResultsPane::SetAutoscrollFromSource(bool bAutoscroll) { mbAutoscroll = bAutoscroll; RefreshToolbar(); }
 bool CIDEResultsPane::IsAutoscrollFromSource(void) { return mbAutoscroll; }
 
 
@@ -1384,6 +1383,5 @@ Ptr<CComponent> CIDEResultsPane::GetComponent(void) const { return mpPanel; }
 Ptr<CCommandSet> CIDEResultsPane::GetCommands(void) const { return mpCommands; }
 Ptr<CToolbar> CIDEResultsPane::GetToolbar(void) const { return mpToolbar; }
 Ptr<CCodePreview> CIDEResultsPane::GetPreview(void) const { return mpPreview; }
-Ptr<CSplitContainer> CIDEResultsPane::GetSplit(void) const { return mpSplit; }
 bool CIDEResultsPane::IsPreviewShown(void) { return mpSplit->IsSecondShown(); }
 

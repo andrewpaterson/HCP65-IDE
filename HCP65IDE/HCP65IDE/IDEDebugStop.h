@@ -123,7 +123,6 @@ public:
 	void				SetHexadecimal(bool bHexadecimal);
 	bool				IsHexadecimal(void);
 	CCPP65DebugValues*	GetValues(void);
-	CIDEDebugMemory*	GetMemory(void);
 	CIDEDebugger*		GetDebugger(void);
 
 	void				GetLocals(CIDEDebugRoots* pcRoots);

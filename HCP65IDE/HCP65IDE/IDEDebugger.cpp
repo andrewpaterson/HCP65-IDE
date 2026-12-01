@@ -1911,8 +1911,6 @@ void CIDEDebugger::BindSourceBreakpoint(SIDESourceBreakpoint* psBreakpoint)
 }
 
 
-size CIDEDebugger::NumLineTables(void) const { return muiLineTables; }
-CAsm65LineTable* CIDEDebugger::GetLineTable(size uiIndex) { return (uiIndex < muiLineTables) ? macDebugInfos[uiIndex].GetLines() : NULL; }
 CAsm65DebugInfo* CIDEDebugger::GetDebugInfo(size uiIndex) { return (uiIndex < muiLineTables) ? &macDebugInfos[uiIndex] : NULL; }
 size CIDEDebugger::NumSourceBreakpoints(void) const { return masSourceBreakpoints.NumElements(); }
 SIDESourceBreakpoint* CIDEDebugger::GetSourceBreakpoint(size uiIndex) { return masSourceBreakpoints.SafeGet(uiIndex); }
@@ -2424,36 +2422,9 @@ bool CIDEDebugger::IsDebugging(void) const { return mbStarting || mbClient; }
 bool CIDEDebugger::IsStopped(void) const { return GetState() == IDS_Stopped; }
 char* CIDEDebugger::GetStatus(void) { return mszStatus.Text(); }
 CDebugClient* CIDEDebugger::GetClient(void) { return mbClient ? &mcClient : NULL; }
-char* CIDEDebugger::GetEmulator(void) { return mszEmulator.Text(); }
 size CIDEDebugger::NumBreakpoints(void) const { return masBreakpoints.NumElements(); }
 SIDEBreakpoint* CIDEDebugger::GetBreakpoint(size uiIndex) { return masBreakpoints.Get(uiIndex); }
-size CIDEDebugger::NumDataBreakpoints(void) const { return masDataBreakpoints.NumElements(); }
 uint32 CIDEDebugger::GetBreakpointSpace(void) const { return muiBreakpointSpace; }
-SIDEDataBreakpoint* CIDEDebugger::GetDataBreakpoint(size uiIndex) { return masDataBreakpoints.Get(uiIndex); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The source breakpoints, to the per-user file beside the solution:
-//
-//	<UserSettings>
-//		<Breakpoint File="D:\...\Start.asm" Line="42" Enabled="true"/>
-//	</UserSettings>
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::WriteSourceBreakpoints(const char* szFileName)
-{
-	CXMLWriter	cWriter;
-	bool		bResult;
-
-	cWriter.Init();
-	cWriter.Begin(IDE_USER_SETTINGS_TAG);
-	WriteSourceBreakpoints(&cWriter);
-	cWriter.End();
-	bResult = cWriter.Write(szFileName);
-	cWriter.Kill();
-	return bResult;
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2478,28 +2449,6 @@ void CIDEDebugger::WriteSourceBreakpoints(CXMLWriter* pcWriter)
 		pcWriter->Attribute("Enabled", psBreakpoint->bEnabled ? "true" : "false");
 		pcWriter->End();
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The source breakpoints WriteSourceBreakpoints wrote, in place of these,
-// bound with the line tables there are.  False, with none, if the file
-// isn't there or isn't one.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::ReadSourceBreakpoints(const char* szFileName)
-{
-	CXMLFile		cFile;
-	CMarkupTag*		pcRoot;
-	bool			bResult;
-
-	cFile.Init();
-	pcRoot = ReadVcxXMLFileIfThere(&cFile, szFileName) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
-	bResult = pcRoot && (StringCompare(pcRoot->GetName(), IDE_USER_SETTINGS_TAG) == 0);
-	ReadSourceBreakpoints(bResult ? pcRoot : NULL);
-	cFile.Kill();
-	return bResult;
 }
 
 

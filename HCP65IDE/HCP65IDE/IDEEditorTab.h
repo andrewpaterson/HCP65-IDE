@@ -163,7 +163,6 @@ public:
 
 	void				SetListings(CCPP65ListingIndex* pcListings);
 	bool				ToggleListing(size uiLine);
-	Ptr<CLineZones>		GetZones(void) const;
 
 	void				SetBaseText(const char* szText, size uiLength, const char* szHead);
 	void				ClearBaseText(void);
@@ -190,7 +189,6 @@ public:
 	void				Reload(const char* szText);
 	bool				IsModified(void);
 	void				ForgetModified(void);
-	bool				UsesCarriageReturns(void);
 	void				ShowModified(void);
 };
 

@@ -201,7 +201,6 @@ protected:
 	void	NodeExpanded(CTreeContainer* pcTree, int32 iNode);
 	void	RowActivated(CListContainer* pcList);
 	void	ExpandPending(void);
-	void	AppendName(CChars* pszDest);
 };
 
 

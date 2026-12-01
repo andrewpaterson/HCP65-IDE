@@ -83,7 +83,6 @@ void AppendIDETokens(CCPPTokeniser* pcTokeniser, int32 iFirstToken, int32 iLastT
 }
 
 
-const char* GetIDEOutlineKindName(EIDEOutlineKind eKind) { return gaszIDEOutlineKinds[eKind]; }
 
 
 //////////////////////////////////////////////////////////////////////////

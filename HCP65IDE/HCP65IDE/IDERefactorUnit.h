@@ -60,7 +60,6 @@ public:
 
 	void	Replace(size uiStart, size uiEnd, const char* szText);
 	void	Insert(size uiAt, const char* szText);
-	size	NumEdits(void) const;
 	bool	HasOverlap(void) const;
 	bool	Apply(Ptr<CTextArea> pEditor);
 	void	ApplyTo(const char* szText, CChars* pszDest);

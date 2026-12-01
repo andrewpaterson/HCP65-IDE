@@ -310,9 +310,6 @@ public:
 	bool				LoadLayout(void);
 	bool				GetLayoutFileName(CChars* pszDest);
 	Ptr<CDockManager>	GetDock(void) const;
-	Ptr<CDockPane>		GetExplorerTool(void);
-	Ptr<CDockPane>		GetDebugTool(void);
-	Ptr<CDockPane>		GetClaudeTool(void);
 	CIDECodeModel*		GetCodeModel(void);
 	CIDEFileTemplates*	GetFileTemplates(void);
 
@@ -346,7 +343,6 @@ public:
 	Ptr<CIDEDocuments>		GetDocuments(void) const;
 	Ptr<CIDESolutions>		GetSolutions(void) const;
 	Ptr<CIDEBuilding>		GetBuilding(void) const;
-	Ptr<CIDEOccurrences>	GetOccurrences(void) const;
 	Ptr<CIDENavigationHistory>	GetNavigationHistory(void) const;
 	Ptr<CIDEConfigurations>	GetBuildConfigurations(void) const;
 	Ptr<CIDERunning>		GetRunning(void) const;

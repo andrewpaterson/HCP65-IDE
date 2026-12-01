@@ -168,8 +168,6 @@ public:
 	bool	IsInfoShown(void);
 	bool	HideDocumentation(void);
 	bool	IsDocumentationShown(void);
-	bool	IsDocumentationPinned(void) const;
-	size	NumDocumentationLinks(void) const;
 	bool	PressDocumentationLink(size uiLink);
 	bool	ShowTipAt(Ptr<CIDEEditorTab> pTab, size uiPosition);
 	void	HoldTip(bool bHeld);
@@ -179,7 +177,6 @@ public:
 	bool	IsToolTips(void) const;
 	void	Print(CChars* pszDest);
 
-	Ptr<CIDEChooser>	GetDefinitionsChooser(void) const;
 
 protected:
 	void	PollLink(void);

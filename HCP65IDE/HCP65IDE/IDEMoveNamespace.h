@@ -167,11 +167,9 @@ public:
 	bool	FindUsingDeclaration(SIDELocation* psUse, CIDEFileEdits* pcFiles, size* puiStart, size* puiEnd);
 
 protected:
-	CIDERefactorUnit*	GetUnit(const char* szFileName);
 	void				FindBlocks(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcNode, CArrayIDENamespaceBlocks* pasDest, bool* pbUnnamed);
 	void				FindScopeAt(CIDERefactorUnit* pcUnit, const char* szText, int32 iToken, CChars* pszDest);
 	void				NamespaceOf(const char* szKey, CChars* pszDest);
-	bool				HasUsingDirective(CIDERefactorUnit* pcUnit, int32 iBefore, const char* szNamespace);
 	void				FindUsingDirectives(CIDERefactorUnit* pcUnit, int32 iBefore, CArrayChars* paszDest);
 	void				AppendShortestQualifier(CIDERefactorUnit* pcUnit, int32 iName, const char* szFrom, const char* szTo, CChars* pszDest);
 	size				FindNeighbourBlock(const char* szText, size uiStart, size uiEnd, CArrayChars* paszNew, size uiShared);

@@ -427,23 +427,11 @@ int32 CIDEChooser::GetSymbolIcon(uint8 uiKind)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The place chosen, NULL if none was since it was last opened.
-//
-//////////////////////////////////////////////////////////////////////////
-SIDELocation* CIDEChooser::GetChosenPlace(void)
-{
-	return ((miChosen < 0) || ((size)miChosen >= masPlaces.NumElements())) ? NULL : masPlaces.Get((size)miChosen);
-}
-
-
 void CIDEChooser::SetSelectName(bool bSelectName) { mbSelectName = bSelectName; }  //The place's name (its length) is selected when it is gone to.
 void CIDEChooser::SetGoesToChosen(bool bGoesToChosen) { mbGoesToChosen = bGoesToChosen; }
 void CIDEChooser::SetOpensAbove(bool bOpensAbove) { mpPopup->SetOpensAbove(bOpensAbove); }
 void CIDEChooser::SetSortMatches(bool bSortMatches) { mpPopup->SetSortMatches(bSortMatches); }
 bool CIDEChooser::IsOpen(void) { return mpPopup.IsNotNull() && mpPopup->IsOpen(); }
-size CIDEChooser::NumPlaces(void) const { return masPlaces.NumElements(); }
 SIDELocation* CIDEChooser::GetPlace(size uiIndex) { return masPlaces.Get(uiIndex); }
 int32 CIDEChooser::GetChosenIndex(void) const { return miChosen; }
 Ptr<CChooserPopup> CIDEChooser::GetPopup(void) const { return mpPopup; }

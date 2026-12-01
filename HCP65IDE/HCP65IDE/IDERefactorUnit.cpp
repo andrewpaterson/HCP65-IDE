@@ -145,16 +145,6 @@ void CIDETextEdits::Insert(size uiAt, const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDETextEdits::NumEdits(void) const
-{
-	return masEdits.NumElements();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The edits made in pEditor as one: the text from the first's start to
 // the last's end is replaced by what it is with them all made.  False if
 // there are none or the editor wouldn't take it.

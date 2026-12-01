@@ -904,8 +904,6 @@ void CIDEBookmarks::Print(CChars* pszDest)
 }
 
 
-size CIDEBookmarks::NumBookmarks(void) const { return masBookmarks.NumElements(); }
-SIDEBookmark* CIDEBookmarks::GetBookmark(size uiIndex) { return masBookmarks.Get(uiIndex); }
 Ptr<CIDEResultsPane> CIDEBookmarks::GetResultsPane(void) const { return mpPane; }
 Ptr<CDockPane> CIDEBookmarks::GetTool(void) const { return mpTool; }
 Ptr<CPromptPopup> CIDEBookmarks::GetPrompt(void) const { return mpPrompt; }

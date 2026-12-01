@@ -25,7 +25,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_VALUES_NAME_WIDTH	180
 #define IDE_VALUES_VALUE_WIDTH	240
 #define IDE_VALUES_TYPE_WIDTH	140
-#define IDE_VALUES_COLUMNS		3		//Name, Value and Type.
 #define IDE_VALUES_SEPARATOR	'/'		//Between the names of a value's path.
 #define IDE_VALUES_BREAK_WHEN_CHANGED	1	//The context menu's item.
 
@@ -622,7 +621,6 @@ void CIDEValuesPane::PrintNode(int32 iNode, size uiDepth, CChars* pszDest)
 
 
 Ptr<CComponent> CIDEValuesPane::GetComponent(void) const { return mpTable; }
-Ptr<CTreeTable> CIDEValuesPane::GetTable(void) const { return mpTable; }
 CComponentEvent<CIDEValuesPane>* CIDEValuesPane::GetWrittenEvent(void) { return &mcWritten; }
 CComponentEvent<CIDEValuesPane>* CIDEValuesPane::GetRenamedEvent(void) { return &mcRenamed; }
 int32 CIDEValuesPane::GetEditedRoot(void) const { return miEditedRoot; }

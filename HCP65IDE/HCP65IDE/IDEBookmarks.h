@@ -113,8 +113,6 @@ public:
 	bool	GoToBookmark8(void);
 	bool	GoToBookmark9(void);
 
-	size			NumBookmarks(void) const;
-	SIDEBookmark*	GetBookmark(size uiIndex);
 	int32			FindBookmark(const char* szFile, int32 iLine);
 	int32			FindMnemonic(char cMnemonic);
 	void			ShowBookmarks(Ptr<CIDEEditorTab> pTab);

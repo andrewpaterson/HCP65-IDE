@@ -82,7 +82,6 @@ public:
 	void								Print(CChars* pszDest);
 
 	Ptr<CComponent>						GetComponent(void) const;
-	Ptr<CTreeTable>						GetTable(void) const;
 	CComponentEvent<CIDEValuesPane>*	GetWrittenEvent(void);
 	CComponentEvent<CIDEValuesPane>*	GetRenamedEvent(void);
 	int32								GetEditedRoot(void) const;

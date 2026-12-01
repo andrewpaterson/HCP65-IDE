@@ -250,7 +250,6 @@ void CIDEBreadcrumbs::Print(CChars* pszDest)
 
 
 Ptr<CComponent> CIDEBreadcrumbs::GetComponent(void) const { return mpRow; }
-size CIDEBreadcrumbs::NumCrumbs(void) const { return maiEntries.NumElements(); }
 
 
 //////////////////////////////////////////////////////////////////////////

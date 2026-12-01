@@ -1385,7 +1385,6 @@ void CIDEScript::RunFind(const char* szFind)
 		printf("Opened %s %d:%d\n", GetIDEFileNamePart(mpcContent->GetDocuments()->GetActiveTab()->GetFileName()), iLine + 1, iColumn + 1);
 	}
 	pFindInFiles->mpDialog = NULL;
-	pFindInFiles->mbReplacing = false;
 	pFind = NULL;
 
 	iStart = GetDebugTickCount();

@@ -181,7 +181,6 @@ public:
 	int64				Poll(int64 iNow);
 	void				SetGrouping(uint8 uiGrouping);
 	void				SetAccessShown(bool bRead, bool bWrite);
-	void				SetPinned(bool bPinned);
 	void				SetScopeSettings(EIDEScope eScope, const char* szDirectory, bool bDeclarations);
 	EIDEScope			GetScope(void) const;
 	bool				ShowSettings(void);
@@ -189,11 +188,9 @@ public:
 	void				OpenScopeMenu(void);
 	void				ScopeMenuClicked(CMenuItem* pcItem);
 	Ptr<CMenuContainer>	GetScopeMenu(void) const;
-	size				NumSearches(void);
 	Ptr<CTabbedContainer>	GetTabs(void);
 	void				ReadSettings(CMarkupTag* pcSettings);
 	void				WriteSettings(CXMLWriter* pcWriter);
-	uint8				GetGrouping(void) const;
 	Ptr<CTreeContainer>	GetUsagesTree(void);
 	Ptr<CIDEResultsPane>	GetResultsPane(void);
 	Ptr<CDockPane>		GetTool(void) const;

@@ -219,7 +219,6 @@ public:
 	void					SetOwnProgram(const char* szProgram);
 	void					SetCard(const char* szCard);
 	bool					GetOwnProcess(uint32* puiProcess);
-	char*					GetEmulator(void);
 	void					TakeMessages(CArrayChars* paszDest);
 
 	bool					Start(bool bBreakAtStart);
@@ -242,8 +241,6 @@ public:
 	SIDEDataBreakpoint*		AddDataBreakpoint(const char* szName, uint32 uiAddress, uint32 uiBytes, uint32 uiSpace, uint32 uiProcess, bool bReads);
 	SIDEDataBreakpoint*		FindDataBreakpoint(uint32 uiAddress, uint32 uiSpace);
 	void					RemoveDataBreakpoint(SIDEDataBreakpoint* psBreakpoint);
-	size					NumDataBreakpoints(void) const;
-	SIDEDataBreakpoint*		GetDataBreakpoint(size uiIndex);
 	bool					CanWatch(void);
 	uint32					GetSpaceProcess(EAsm65StackSpace eSpace);
 	uint32					GetBreakpointSpace(void) const;
@@ -252,8 +249,6 @@ public:
 	bool					AddLineTable(const char* szProgram, bool bOwnSpace);
 	bool					AddProcessLineTable(const char* szProgram, const char* szSpace, const char* szProcess);
 	bool					AddModuleLineTable(const char* szProgram, const char* szSpace, const char* szModule);
-	size					NumLineTables(void) const;
-	CAsm65LineTable*		GetLineTable(size uiIndex);
 	CAsm65DebugInfo*		GetDebugInfo(size uiIndex);
 	bool					FindSourceLine(uint32 uiAddress, CChars* pszFile, uint32* puiLine);
 	bool					GetStoppedLine(CChars* pszFile, uint32* puiLine);
@@ -272,10 +267,8 @@ public:
 	size					RenameSourceBreakpoints(const char* szFrom, const char* szTo);
 	size					NumSourceBreakpoints(void) const;
 	SIDESourceBreakpoint*	GetSourceBreakpoint(size uiIndex);
-	bool					WriteSourceBreakpoints(const char* szFileName);
 	void					WriteSourceBreakpoints(CXMLWriter* pcWriter);
 	void					ReadSourceBreakpoints(CMarkupTag* pcRoot);
-	bool					ReadSourceBreakpoints(const char* szFileName);
 
 	bool					Poll(CArrayChars* paszOutput);
 

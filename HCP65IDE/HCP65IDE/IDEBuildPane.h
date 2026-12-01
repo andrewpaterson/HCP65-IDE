@@ -65,7 +65,6 @@ public:
 	Ptr<CComponent>		GetComponent(void) const;
 	const char*			GetOutput(void);
 	Ptr<CTextArea>		GetOutputArea(void) const;
-	Ptr<CProgressBar>	GetProgressBar(void) const;
 };
 
 

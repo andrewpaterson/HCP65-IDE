@@ -103,7 +103,6 @@ public:
 	void	AddDocumentItems(Ptr<CMenuContainer> pMenu);
 	void	QueueRenameFile(const char* szFileName);
 	bool	ShowRenameFile(const char* szFileName);
-	void	SetSearches(bool bComments, bool bText);
 	void	ReadSettings(CMarkupTag* pcSettings);
 	void	WriteSettings(CXMLWriter* pcWriter);
 

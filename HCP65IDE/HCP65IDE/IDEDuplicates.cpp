@@ -1925,7 +1925,6 @@ size CIDEDuplicates::NumBlockStatements(size uiBlock)
 }
 
 
-bool CIDEDuplicates::IsSearching(void) const { return mbSearching; }
 EIDEScope CIDEDuplicates::GetScope(void) const { return meScope; }
 char* CIDEDuplicates::GetDirectory(void) { return mszDirectory.Text(); }
 bool CIDEDuplicates::IsLiteralsFree(void) const { return mbLiteralsFree; }
@@ -1934,7 +1933,6 @@ size CIDEDuplicates::GetMinimumTokens(void) const { return muiMinimumTokens; }
 Ptr<CTreeContainer> CIDEDuplicates::GetTree(void) { return mpPane.IsNotNull() ? mpPane->GetTree() : Ptr<CTreeContainer>(); }
 Ptr<CIDEResultsPane> CIDEDuplicates::GetResultsPane(void) const { return mpPane; }
 Ptr<CDockPane> CIDEDuplicates::GetTool(void) const { return mpTool; }
-size CIDEDuplicates::NumPlaces(void) const { return masPlaces.NumElements(); }
 Ptr<CDockPane> CIDEDuplicates::GetSteppablePane(void) const { return mpTool; }
 const char* CIDEDuplicates::GetSteppableName(void) { return "Duplicates"; }
 bool CIDEDuplicates::HasSteps(void) { return mbFound && (masPlaces.NumElements() > 0) && mpPane.IsNotNull(); }

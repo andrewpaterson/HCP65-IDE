@@ -109,7 +109,6 @@ protected:
 	void					ClaudeStopClicked(void);
 	void					ClaudeNewClicked(void);
 	void					ShowClaudeTab(void);
-	const CClaudeCommand*	GetClaude(void) const;
 };
 
 

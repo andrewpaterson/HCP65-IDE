@@ -108,11 +108,9 @@ public:
 	void				ShowAllBreakpoints(void);
 	void				FileRenamed(const char* szFrom, const char* szTo);
 	void				AddEditorItems(Ptr<CMenuContainer> pMenu);
-	Ptr<CIDEDebugWindows>	GetWindows(void) const;
 	bool				AttachDebugger(int iPort);
 	void				SetDebugScript(const char* szCommands);
 	bool				IsDebugScriptRunning(void) const;
-	CIDEDebugger*		GetDebugger(void);
 	Ptr<CDockPane>		GetTool(void) const;
 	void				CreatePane(SDockPlace* psPlace);
 	bool				ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CChars* pszArguments, CChars* pszMessage);
@@ -184,7 +182,6 @@ protected:
 	bool				AddDataBreakpoint(const char* szWhere, uint32 uiBytes, bool bReads);
 	bool				CanWatch(void);
 	bool				ShowAttachDialog(void);
-	Ptr<CIDEDebugView>	GetDebugView(void) const;
 	void				DeleteAllBreakpoints(void);
 };
 

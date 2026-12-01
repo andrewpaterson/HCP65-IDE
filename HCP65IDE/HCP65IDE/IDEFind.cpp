@@ -903,11 +903,6 @@ void CIDEFindBar::Print(CChars* pszDest)
 
 bool CIDEFindBar::IsOpen(void) const { return mbOpen; }
 bool CIDEFindBar::IsReplacing(void) const { return mbReplacing; }
-const char* CIDEFindBar::GetFindText(void) { return mpFindField->GetText(); }
-size CIDEFindBar::NumMatches(void) const { return masMatches.NumElements(); }
-size CIDEFindBar::GetCurrent(void) const { return muiCurrent; }
-Ptr<CTextField> CIDEFindBar::GetFindField(void) const { return mpFindField; }
-Ptr<CTextField> CIDEFindBar::GetReplaceField(void) const { return mpReplaceField; }
 
 
 //////////////////////////////////////////////////////////////////////////

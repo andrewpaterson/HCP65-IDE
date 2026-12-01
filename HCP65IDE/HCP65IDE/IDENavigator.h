@@ -124,7 +124,6 @@ public:
 	bool				CanGoToSuperMethod(void);
 	bool				FindCaretFunction(CChars* pszKey, uint8* puiKind);
 	bool				GoToTargets(const char* szWhat, const char* szOf, CArrayIDETargets* pasTargets);
-	Ptr<CIDEChooser>	GetTargetsChooser(void) const;
 	void				Detach(void);
 
 protected:

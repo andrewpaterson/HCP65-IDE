@@ -57,7 +57,6 @@ public:
 
 	void			Update(void);
 	Ptr<CComponent>	GetComponent(void) const;
-	size			NumCrumbs(void) const;
 	bool			Click(size uiCrumb);
 	void			Print(CChars* pszDest);
 

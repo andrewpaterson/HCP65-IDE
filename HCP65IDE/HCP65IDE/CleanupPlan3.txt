@@ -1142,6 +1142,35 @@ X1. Dead functions: about 68, 172 lines, named nowhere but their declaration and
     - The Detach functions are H5's, not this step's.
     The step: each taken out, a commit for the IDE and one for each library; the script's list kept in the step's note.
     Before taking a getter out, ask whether a check might want it (question 14).
+    Built 2026-12-01 as question 14 decided, with the script written again (build/cleanup3tools/deadfuncs.py: the
+    reviewers' wasn't kept; C++ uses counted in HCP65-IDE alone, as no other repository includes its libraries, pages
+    and scripts everywhere) and its list checked by the callers' types.  Taken out, 61 by removefuncs.py:
+    CIDEAskClaude::GetClaude, CIDEBookmarks::NumBookmarks, CIDEBookmarks::GetBookmark,
+    CIDEBreadcrumbs::NumCrumbs, CIDEBuildPane::GetProgressBar, CIDEChooser::NumPlaces,
+    CIDEChooser::GetChosenPlace, CIDEClaudePage::GetBrowseButton, CIDEContent::GetDebugTool,
+    CIDEContent::GetClaudeTool, CIDEContent::GetOccurrences, CIDEDebugStop::GetMemory,
+    CIDEDebugView::GetRegistersText, CIDEDebugView::GetDisassemblyText, CIDEDebugger::GetEmulator,
+    CIDEDebugger::NumDataBreakpoints, CIDEDebugger::GetDataBreakpoint, CIDEDebugger::NumLineTables,
+    CIDEDebugger::GetLineTable, CIDEDebugging::GetWindows, CIDEDebugging::GetDebugView,
+    CIDEDocuments::FindSymbolAtCaret, CIDEDuplicates::IsSearching, CIDEDuplicates::NumPlaces,
+    CIDEEditorTab::GetZones, CIDEEditorTab::UsesCarriageReturns, CIDEFindBar::GetFindText,
+    CIDEFindBar::NumMatches, CIDEFindBar::GetCurrent, CIDEFindBar::GetFindField, CIDEFindBar::GetReplaceField,
+    CIDEFindInFiles::NumFound, CIDEMoveNamespace::HasUsingDirective, CIDENavigationHistory::NumForward,
+    CIDENavigator::GetTargetsChooser, CIDEQuickInfo::IsDocumentationPinned,
+    CIDEQuickInfo::NumDocumentationLinks, CIDEQuickInfo::GetDefinitionsChooser,
+    CIDEResultsPane::SetAutoscrollFromSource, CIDEResultsPane::GetSplit, CIDEUsages::GetGrouping,
+    CIDEValuesPane::GetTable, CBuild::IsRebuild, CBuildOptionEdits::GetOwnCondition,
+    CGCCBuild::IsDebugConfiguration, CWorkspaceIndex::AddSystemDirectory, CWorkspaceIndex::SetIndexTemplates,
+    CWorkspaceIndex::IsIndexingTemplates, CVcxConfiguration::NumProperties, CVcxSolutionProject::GetTypeGuid,
+    CIDEStructure::GetChooser, CIDEDebugging::GetDebugger, CIDEContent::GetExplorerTool,
+    CIDESolutions::GetRecent, CBuildPlain::GetToolchain, CIDEMoveNamespace::GetUnit, CIDERecent::NumEdits,
+    CIDETextEdits::NumEdits, CIDEUsages::NumSearches, CIDEUsages::SetPinned, CIDEFileRename::SetSearches.
+    By hand: the debugger's WriteSourceBreakpoints(const char*) and ReadSourceBreakpoints(const char*),
+    GetIDEOutlineKindName, CIDEHierarchy::AppendName's declaration, CIDEFindInFiles::mbReplacing (and its writes in
+    IDEScript.cpp and Class), BUILD_CONFIGURATIONS_TAG and IDE_VALUES_COLUMNS; mbIndexTemplates is the true it always
+    was.  IsIDECompletionKeyword was gone already.  CSolutionBuild::GetProgress stays: TestBuildLib calls it.
+    Commits: BuildLib's, IndexLib's, VisualStudioLib's and the IDE's.  IDEChecks.py passes (681), TestIndexLib (334),
+    TestVisualStudioLib (533) and TestBuildLib (1246); hcp65build and hcp65index build.
 X2. Comments that no longer fit.  [c]
     - BL BuildConfiguration.cpp:31-33 and :270-271 give the new platform names as the old ones (the old were "Release|
       W65C816", "Release|65C64", "Release|GCC").

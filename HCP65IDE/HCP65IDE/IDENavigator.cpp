@@ -1721,5 +1721,4 @@ void CIDENavigator::Detach(void)
 }
 
 
-Ptr<CIDEChooser> CIDENavigator::GetTargetsChooser(void) const { return mpTargets; }
 

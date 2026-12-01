@@ -1390,19 +1390,6 @@ bool CIDEFileRename::ApproveRenameFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Rename File's searches, as the script's renamefilesearch step sets
-// them.  Not written to the settings.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEFileRename::SetSearches(bool bComments, bool bText)
-{
-	mbComments = bComments;
-	mbText = bText;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Rename File's part of how the IDE was left, in the settings' file (see
 // CIDESettings): its ticks, <RenameFile RenameRelated="true" .../>.  One
 // the file doesn't say stays as it is.

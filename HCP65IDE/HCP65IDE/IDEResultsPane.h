@@ -162,7 +162,6 @@ public:
 	bool				Step(bool bNext, bool bKeepKeys);
 	void				ShowSelected(void);
 	bool				AutoscrollFromSource(const char* szFileName, int32 iLine);
-	void				SetAutoscrollFromSource(bool bAutoscroll);
 	bool				IsAutoscrollFromSource(void);
 	size				AppendShownText(CChars* pszDest);
 	bool				ShowExport(void);
@@ -187,7 +186,6 @@ public:
 	void				SetPreviewShown(bool bShown);
 	bool				IsPreviewShown(void);
 	Ptr<CCodePreview>	GetPreview(void) const;
-	Ptr<CSplitContainer>	GetSplit(void) const;
 	void				ShowPreview(void);
 	void				ReadSettings(CMarkupTag* pcTag);
 	void				CopySettings(Ptr<CIDEResultsPane> pSource);

@@ -1244,9 +1244,6 @@ bool CIDEContent::LoadLayout(void)
 
 
 Ptr<CDockManager> CIDEContent::GetDock(void) const { return mpDock; }
-Ptr<CDockPane> CIDEContent::GetExplorerTool(void) { return mpSolutions->GetExplorerTool(); }
-Ptr<CDockPane> CIDEContent::GetDebugTool(void) { return mpDebugging->GetTool(); }
-Ptr<CDockPane> CIDEContent::GetClaudeTool(void) { return mpAskClaude->GetTool(); }
 
 
 CIDECodeModel* CIDEContent::GetCodeModel(void) { return &mcCodeModel; }
@@ -1352,7 +1349,6 @@ Ptr<CIDECompletion> CIDEContent::GetCompletion(void) const { return mpCompletion
 Ptr<CIDEHierarchy> CIDEContent::GetHierarchy(void) const { return mpHierarchy; }
 Ptr<CIDEDuplicates> CIDEContent::GetDuplicates(void) const { return mpDuplicates; }
 Ptr<CIDEReformat> CIDEContent::GetReformat(void) const { return mpReformat; }
-Ptr<CIDEOccurrences> CIDEContent::GetOccurrences(void) const { return mpOccurrences; }
 Ptr<CIDENavigationHistory> CIDEContent::GetNavigationHistory(void) const { return mpNavigationHistory; }
 Ptr<CIDEIndexing> CIDEContent::GetIndexing(void) const { return mpIndexing; }
 Ptr<CIDEProblems> CIDEContent::GetProblems(void) const { return mpProblems; }

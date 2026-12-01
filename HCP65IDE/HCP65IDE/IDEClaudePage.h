@@ -64,7 +64,6 @@ public:
 	void			ApplyEdits(const char* szEdits);
 	void			BrowseClicked(void);
 	void			ChooseFolder(void);
-	Ptr<CButton>	GetBrowseButton(void) const;
 
 protected:
 };

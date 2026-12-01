@@ -113,7 +113,6 @@ public:
 
 	size			NumBack(void) const;
 	SIDENavigationPlace*	GetBackPlace(size uiIndex);
-	size			NumForward(void) const;
 	void			Print(CChars* pszDest);
 
 protected:

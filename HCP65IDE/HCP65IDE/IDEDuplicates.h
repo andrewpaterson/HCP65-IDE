@@ -192,7 +192,6 @@ public:
 	bool					TakeWhat(void);
 	void					PutWhatBack(const char* szFile, int32 iLine, int32 iColumn, int32 iEndLine, int32 iEndColumn);
 	bool					Start(bool bRerun, bool bWait);
-	bool					IsSearching(void) const;
 	void					WaitForSearch(void);
 
 	void					SetSettings(EIDEScope eScope, const char* szDirectory, bool bLiteralsFree);
@@ -213,7 +212,6 @@ public:
 	Ptr<CTreeContainer>		GetTree(void);
 	Ptr<CIDEResultsPane>	GetResultsPane(void) const;
 	Ptr<CDockPane>			GetTool(void) const;
-	size					NumPlaces(void) const;
 
 	Ptr<CDockPane>			GetSteppablePane(void) const override;
 	const char*				GetSteppableName(void) override;

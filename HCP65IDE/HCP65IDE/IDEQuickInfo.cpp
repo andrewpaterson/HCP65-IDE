@@ -1778,11 +1778,8 @@ void CIDEQuickInfo::Print(CChars* pszDest)
 
 
 bool CIDEQuickInfo::IsDocumentationShown(void) { return mpDocumentationTab.IsNotNull() && mpDocumentation->IsShown(); }
-bool CIDEQuickInfo::IsDocumentationPinned(void) const { return mbDocumentationPinned; }
-size CIDEQuickInfo::NumDocumentationLinks(void) const { return masDocumentationLinks.NumElements(); }
 bool CIDEQuickInfo::IsTipShown(void) { return mpTipTab.IsNotNull() && mpTip->IsShown(); }
 bool CIDEQuickInfo::IsToolTips(void) const { return mbToolTips; }
 bool CIDEQuickInfo::IsLinkShown(void) { return mpLinkTab.IsNotNull() && mpLinkPopup->IsShown(); }
 bool CIDEQuickInfo::IsInfoShown(void) { return (meInfo != IQI_None) && mpInfoPopup->IsShown(); }
-Ptr<CIDEChooser> CIDEQuickInfo::GetDefinitionsChooser(void) const { return mpDefinitions; }
 

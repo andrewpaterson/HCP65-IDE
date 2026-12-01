@@ -1235,22 +1235,6 @@ bool CIDEDocuments::FindSymbolPlace(int* piLine, int* piColumn, uint8* puiRole)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The symbol named at the active editor's caret (FindSymbolPlace): its
-// key and every place it is named.  False if there is none.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDocuments::FindSymbolAtCaret(CArrayIDELocations* pasDest, CChars* pszKey)
-{
-	int		iLine;
-	int		iColumn;
-	uint8	uiRole;
-
-	return FindSymbolPlace(&iLine, &iColumn, &uiRole) && mpcContent->GetCodeModel()->FindReferences(mpActive->GetFileName(), iLine, iColumn, pasDest, pszKey);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The text of a file's line (0 based) appended to pszDest, as its editor
 // has it if it is open, else as it is on the disk; without the white
 // space at its ends, tabs as spaces.

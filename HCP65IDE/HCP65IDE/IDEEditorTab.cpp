@@ -1099,9 +1099,7 @@ bool UsesIDECarriageReturns(const char* szText)
 }
 
 
-bool CIDEEditorTab::UsesCarriageReturns(void) { return mbCarriageReturns; }
 void CIDEEditorTab::SetDockPane(Ptr<CDockPane> pPane) { mpDockPane = pPane; }
-Ptr<CLineZones> CIDEEditorTab::GetZones(void) const { return mpZones; }
 Ptr<CTextArea> CIDEEditorTab::GetEditor(void) const { return mpEditor; }
 Ptr<CCodeEditor> CIDEEditorTab::GetCodeEditor(void) const { return mpCodeEditor; }
 Ptr<CScrollPane> CIDEEditorTab::GetPane(void) const { return mpPane; }

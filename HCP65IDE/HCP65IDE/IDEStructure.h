@@ -75,7 +75,6 @@ public:
 	Ptr<CIDEStructurePane>	GetStructurePane(void) const;
 	Ptr<CDockPane>	GetTool(void) const;
 	bool	ShowSiblings(Ptr<CIDEEditorTab> pTab, int32 iEntry, SInt32Vec2 sPosition);
-	Ptr<CIDEChooser>	GetChooser(void) const;
 	void	AddNavigateItems(Ptr<CMenuContainer> pMenu);
 	bool	ShowFileStructure(void);
 	bool	NextMethod(void);

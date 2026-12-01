@@ -644,5 +644,4 @@ size CIDEDebugStop::GetSelectedFrame(void) const { return muiSelected; }
 SAsm65StackFrame* CIDEDebugStop::GetSelected(void) { return masFrames.SafeGet(muiSelected); }
 bool CIDEDebugStop::IsHexadecimal(void) { return mbHexadecimal; }
 CCPP65DebugValues* CIDEDebugStop::GetValues(void) { return &mcValues; }
-CIDEDebugMemory* CIDEDebugStop::GetMemory(void) { return &mcMemory; }
 CIDEDebugger* CIDEDebugStop::GetDebugger(void) { return mpcDebugger; }

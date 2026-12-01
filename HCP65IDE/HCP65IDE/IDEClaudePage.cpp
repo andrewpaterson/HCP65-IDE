@@ -222,7 +222,6 @@ void CIDEClaudePage::ChooseFolder(void)
 }
 
 
-Ptr<CButton> CIDEClaudePage::GetBrowseButton(void) const { return mpBrowse; }
 bool CIDEClaudePage::Save(CObjectWriter* pcFile) { return false; }
 bool CIDEClaudePage::Load(CObjectReader* pcFile) { return false; }
 const char* CIDEClaudePage::GetTitle(void) const { return "Claude"; }

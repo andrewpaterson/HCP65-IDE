@@ -1475,9 +1475,6 @@ bool CIDEDebugging::SayMalformedStep(const char* szWhat, const char* szArgument)
 }
 
 
-CIDEDebugger* CIDEDebugging::GetDebugger(void) { return &mcDebugger; }
-Ptr<CIDEDebugWindows> CIDEDebugging::GetWindows(void) const { return mpWindows; }
-Ptr<CIDEDebugView> CIDEDebugging::GetDebugView(void) const { return mpDebugView; }
 Ptr<CDockPane> CIDEDebugging::GetTool(void) const { return mpDebugTool; }
 
 

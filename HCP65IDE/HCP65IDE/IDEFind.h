@@ -109,12 +109,7 @@ public:
 	size			ReplaceAll(void);
 
 	void			SetFindText(const char* szText);
-	const char*		GetFindText(void);
 	void			SetReplaceText(const char* szText);
-	size			NumMatches(void) const;
-	size			GetCurrent(void) const;
-	Ptr<CTextField>	GetFindField(void) const;
-	Ptr<CTextField>	GetReplaceField(void) const;
 	Ptr<CCheckBox>	GetTick(const char* szName);
 	void			Print(CChars* pszDest);
 

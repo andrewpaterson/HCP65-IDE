@@ -145,7 +145,6 @@ protected:
 	bool					mbRegex;
 	CChars					mszFileMask;
 	CChars					mszReplace;  //What Replace in Files last replaced with.
-	bool					mbReplacing;  //The dialog shown is Replace in Files'.
 
 	//The search under way: the dialog's, or Open in Find Window's.
 	CTextSearch				mcSearch;
@@ -210,7 +209,6 @@ public:
 	Ptr<CTreeContainer>		GetFindTree(void);
 	Ptr<CIDEResultsPane>	GetResultsPane(void);
 	Ptr<CDockPane>			GetTool(void) const;
-	size					NumFound(void);
 
 	Ptr<CDockPane>			GetSteppablePane(void) const override;
 	const char*				GetSteppableName(void) override;

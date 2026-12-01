@@ -153,7 +153,6 @@ void CIDEStructure::SetStructureSettings(bool bSortByName, bool bShowFields)
 
 Ptr<CIDEStructurePane> CIDEStructure::GetStructurePane(void) const { return mpPane; }
 Ptr<CDockPane> CIDEStructure::GetTool(void) const { return mpTool; }
-Ptr<CIDEChooser> CIDEStructure::GetChooser(void) const { return mpChooser; }
 
 
 //////////////////////////////////////////////////////////////////////////

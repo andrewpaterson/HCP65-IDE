@@ -77,9 +77,7 @@ public:
 	bool			IsOpen(void);
 	void			Detach(void);
 
-	size			NumPlaces(void) const;
 	SIDELocation*	GetPlace(size uiIndex);
-	SIDELocation*	GetChosenPlace(void);
 	int32			GetChosenIndex(void) const;
 	int32			GetFileIcon(const char* szFileName);
 	int32			GetSymbolIcon(uint8 uiKind);

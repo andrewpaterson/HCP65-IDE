@@ -140,7 +140,6 @@ public:
 
 	size				NumFiles(void) const;
 	SIDERecentFile*		GetFile(size uiIndex);
-	size				NumEdits(void) const;
 	Ptr<CIDEChooser>	GetChooser(void) const;
 	void				Print(CChars* pszDest);
 

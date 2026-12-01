@@ -115,7 +115,6 @@ protected:
 	bool				CanOpenWithSystemProgram(void);
 	bool				OpenWithSystemProgram(void);
 	void				LetGoOfWorkspace(void);
-	CRecentFiles*		GetRecent(void);
 	void				OpenQueuedSolution(void);
 	void				SetSelectedStartupSolution(void);
 	void				SetSelectedStartupProject(void);

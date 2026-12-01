@@ -1099,20 +1099,6 @@ Ptr<CIDEUsagesSearch> CIDEUsages::GetUsagesSearch(size uiIndex)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// Pin Tab, as IntelliJ's: the next Find Usages leaves a pinned tab as it
-// is and shows what it finds in a new one.  A pinned tab's name has a pin
-// before it.  The tabs keep it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEUsages::SetPinned(bool bPinned)
-{
-	mpTabs->SetPinned(bPinned);
-}
-
-
-size CIDEUsages::NumSearches(void) { return mpTabs->NumSearches(); }
 Ptr<CTabbedContainer> CIDEUsages::GetTabs(void) { return mpTabs->GetTabs(); }
 
 
@@ -1597,7 +1583,6 @@ void CIDEUsages::WriteSettings(CXMLWriter* pcWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 CIDEUsages::GetGrouping(void) const { return muiGrouping; }
 Ptr<CTreeContainer> CIDEUsages::GetUsagesTree(void) { return mpSearch.IsNotNull() ? mpSearch->mpPane->GetTree() : Ptr<CTreeContainer>(); }
 Ptr<CIDEResultsPane> CIDEUsages::GetResultsPane(void) { return mpSearch->mpPane; }
 Ptr<CDockPane> CIDEUsages::GetTool(void) const { return mpUsagesTool; }

@@ -1192,7 +1192,6 @@ void CIDERecent::Print(CChars* pszDest)
 
 size CIDERecent::NumFiles(void) const { return masFiles.NumElements(); }
 SIDERecentFile* CIDERecent::GetFile(size uiIndex) { return masFiles.Get(uiIndex); }
-size CIDERecent::NumEdits(void) const { return masEdits.NumElements(); }
 Ptr<CIDEChooser> CIDERecent::GetChooser(void) const { return mpChooser; }
 
 

@@ -138,7 +138,6 @@ void CIDEFindInFiles::Init(CIDEContent* pcContent)
 	mbRegex = false;
 	mszFileMask.Init();
 	mszReplace.Init();
-	mbReplacing = false;
 	mszSearchMask.Init();
 	PostInit();
 }
@@ -173,7 +172,6 @@ void CIDEFindInFiles::Class(void)
 	U_Bool(mbRegex);
 	U_String(mszFileMask);
 	U_String(mszReplace);
-	U_Bool(mbReplacing);
 	U_String(mszSearchMask);
 	M_Pointer(mpReplaceDialog);
 	M_Pointer(mpDirectoryChooser);
@@ -390,7 +388,6 @@ bool CIDEFindInFiles::ShowFind(bool bReplace)
 		bResult = OpenFindChoice();
 	}
 	mpDialog = NULL;
-	mbReplacing = false;
 	if (eResult == FIFR_FindWindow)
 	{
 		bResult = OpenInFindWindow(false, bReplace) > 0;
@@ -424,7 +421,6 @@ bool CIDEFindInFiles::CreateFind(bool bReplace)
 	GetInitialDirectory(&szDirectory);
 
 	//A tab for each scope there is to choose, saying what it would look in now.
-	mbReplacing = bReplace;
 	mpDialog = OMalloc<CFindInFilesDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), bReplace ? "Replace in Files" : "Find in Files", this, mpcContent->GetMatchFont(), mpcContent->GetCodeFamily());
 	muiDialogScopes = CIDEScope::ListOffered(mpcContent, maeDialogScopes);
 	cScope.Init();
@@ -1775,7 +1771,6 @@ Ptr<CFindInFilesDialog> CIDEFindInFiles::GetFind(void) const { return mpDialog; 
 Ptr<CTreeContainer> CIDEFindInFiles::GetFindTree(void) { return mpSearch.IsNotNull() ? mpSearch->mpPane->GetTree() : Ptr<CTreeContainer>(); }
 Ptr<CIDEResultsPane> CIDEFindInFiles::GetResultsPane(void) { return mpSearch.IsNotNull() ? mpSearch->mpPane : Ptr<CIDEResultsPane>(); }
 Ptr<CDockPane> CIDEFindInFiles::GetTool(void) const { return mpTool; }
-size CIDEFindInFiles::NumFound(void) { return mpSearch.IsNotNull() ? mpSearch->masFound.NumElements() : 0; }
 
 
 //////////////////////////////////////////////////////////////////////////

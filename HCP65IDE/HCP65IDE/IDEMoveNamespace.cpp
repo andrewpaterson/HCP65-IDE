@@ -242,13 +242,6 @@ bool CIDEMoveNamespace::CanMove(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIDERefactorUnit* CIDEMoveNamespace::GetUnit(const char* szFileName) { return mcUnits.Get(szFileName); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CIDEMoveNamespace::KillUnits(void) { mcUnits.Clear(); }
 
 
@@ -455,25 +448,6 @@ int32 CIDEMoveNamespace::FindQualifier(CIDERefactorUnit* pcUnit, int32 iName)
 		}
 		iFirst -= 2;
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the file has using namespace szNamespace; at its top level
-// before the token iBefore.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEMoveNamespace::HasUsingDirective(CIDERefactorUnit* pcUnit, int32 iBefore, const char* szNamespace)
-{
-	CArrayChars	aszOpened;
-	bool		bFound;
-
-	aszOpened.Init();
-	FindUsingDirectives(pcUnit, iBefore, &aszOpened);
-	bFound = aszOpened.Contains(szNamespace);
-	aszOpened.Kill();
-	return bFound;
 }
 
 

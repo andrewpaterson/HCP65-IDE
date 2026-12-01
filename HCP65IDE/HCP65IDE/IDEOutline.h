@@ -100,7 +100,6 @@ public:
 
 
 void AppendIDETokens(CCPPTokeniser* pcTokeniser, int32 iFirstToken, int32 iLastToken, CChars* pszDest, bool bDeclaration = false);
-const char* GetIDEOutlineKindName(EIDEOutlineKind eKind);
 
 
 #endif // __IDE_OUTLINE_H__
