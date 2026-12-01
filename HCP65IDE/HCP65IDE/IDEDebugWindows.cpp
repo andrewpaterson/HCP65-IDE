@@ -47,14 +47,14 @@ static const char*	gaszIDEWatchCommands[IDE_DEBUG_WATCHES] = { "Debug.Watch1", "
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDebugWindows::Init(CIDEContent* pcContent, CIDEDebugger* pcDebugger)
+void CIDEDebugWindows::Init(CIDEContent* pcContent, CIDEDebugStop* pcStop)
 {
 	CColourFormatHelper	cFormat;
 	size				ui;
 
 	PreInit();
 	mpcContent = pcContent;
-	mcStop.Init(pcDebugger);
+	mpcStop = pcStop;
 	maWatches.Init();
 	maWatchTools.Init();
 	for (ui = 0; ui < IDE_DEBUG_WATCHES; ui++)
@@ -84,7 +84,7 @@ void CIDEDebugWindows::Init(CIDEContent* pcContent, CIDEDebugger* pcDebugger)
 void CIDEDebugWindows::Class(void)
 {
 	CIDEFeature::Class();
-	U_Unknown(CIDEDebugStop, mcStop);
+	U_Unknown(CIDEDebugStop*, mpcStop);
 	M_Pointer(mpCallStack);
 	M_Pointer(mpCallStackTool);
 	M_Pointer(mpLocals);
@@ -145,7 +145,6 @@ void CIDEDebugWindows::Free(void)
 	{
 		maszWatches[ui].Kill();
 	}
-	mcStop.Kill();
 }
 
 
@@ -200,7 +199,7 @@ Ptr<CIDEValuesPane> CIDEDebugWindows::CreateValuesPane(bool bWatch)
 {
 	Ptr<CIDEValuesPane>	pPane;
 
-	pPane = OMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), &mcStop, bWatch);
+	pPane = OMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, bWatch);
 	pPane->GetWrittenEvent()->Add(this, &CIDEDebugWindows::ValueWritten);
 	return pPane;
 }
@@ -297,7 +296,7 @@ void CIDEDebugWindows::Poll(int64 iNow)
 {
 	size	ui;
 
-	if (mcStop.Update())
+	if (mpcStop->Update())
 	{
 		ShowAll();
 	}
@@ -321,7 +320,7 @@ void CIDEDebugWindows::Poll(int64 iNow)
 		ShowQuickWatch();
 	}
 	PollDataTip(iNow);
-	mcStop.Fetch();
+	mpcStop->Fetch();
 }
 
 
@@ -355,7 +354,7 @@ void CIDEDebugWindows::ShowAll(void)
 		}
 	}
 	mpcContent->GetBreakpoints()->ShowGutters();
-	mcStop.Fetch();
+	mpcStop->Fetch();
 }
 
 
@@ -374,17 +373,17 @@ void CIDEDebugWindows::ShowCallStack(void)
 	pTree = mpCallStack->GetTree();
 	pTree->RemoveAllNodes();
 	szText.Init();
-	for (ui = 0; ui < mcStop.NumFrames(); ui++)
+	for (ui = 0; ui < mpcStop->NumFrames(); ui++)
 	{
 		szText.Clear();
-		mcStop.AppendFrame(ui, &szText);
-		pArrow = (ui == 0) ? mpCurrentArrow : ((ui == mcStop.GetSelectedFrame()) ? mpChosenArrow : mpNoArrow);
+		mpcStop->AppendFrame(ui, &szText);
+		pArrow = (ui == 0) ? mpCurrentArrow : ((ui == mpcStop->GetSelectedFrame()) ? mpChosenArrow : mpNoArrow);
 		pTree->AddNode(TREE_NO_NODE, szText.Text(), pArrow, (int64)ui);
 	}
 	szText.Kill();
-	if (mcStop.NumFrames() > 0)
+	if (mpcStop->NumFrames() > 0)
 	{
-		pTree->SelectNode((int32)mcStop.GetSelectedFrame());
+		pTree->SelectNode((int32)mpcStop->GetSelectedFrame());
 	}
 }
 
@@ -398,7 +397,7 @@ void CIDEDebugWindows::ShowLocals(void)
 	CIDEDebugRoots	cRoots;
 
 	cRoots.Init();
-	mcStop.GetLocals(&cRoots);
+	mpcStop->GetLocals(&cRoots);
 	mpLocals->Show(&cRoots);
 	cRoots.Kill();
 }
@@ -417,10 +416,10 @@ void CIDEDebugWindows::ShowAutos(void)
 
 	cRoots.Init();
 	szSource.Init();
-	uiFrame = mcStop.GetSelectedFrame();
-	if (mcStop.IsStopped() && GetSourceLines(mcStop.GetFrameFile(uiFrame), mcStop.GetFrameLine(uiFrame), &szSource))
+	uiFrame = mpcStop->GetSelectedFrame();
+	if (mpcStop->IsStopped() && GetSourceLines(mpcStop->GetFrameFile(uiFrame), mpcStop->GetFrameLine(uiFrame), &szSource))
 	{
-		mcStop.GetAutos(szSource.Text(), &cRoots);
+		mpcStop->GetAutos(szSource.Text(), &cRoots);
 	}
 	mpAutos->Show(&cRoots);
 	szSource.Kill();
@@ -442,7 +441,7 @@ void CIDEDebugWindows::ShowWatch(size uiWatch)
 	cRoots.Init();
 	for (ui = 0; ui < maszWatches[uiWatch].NumElements(); ui++)
 	{
-		mcStop.Evaluate(maszWatches[uiWatch].GetText(ui), cRoots.Add(maszWatches[uiWatch].GetText(ui)));
+		mpcStop->Evaluate(maszWatches[uiWatch].GetText(ui), cRoots.Add(maszWatches[uiWatch].GetText(ui)));
 	}
 	maWatches.Get(uiWatch)->Show(&cRoots);
 	cRoots.Kill();
@@ -472,7 +471,7 @@ void CIDEDebugWindows::Evaluate(const char* szExpression, Ptr<CIDEValuesPane> pP
 	CIDEDebugRoots	cRoots;
 
 	cRoots.Init();
-	mcStop.Evaluate(szExpression, cRoots.Add(szExpression));
+	mpcStop->Evaluate(szExpression, cRoots.Add(szExpression));
 	pPane->Show(&cRoots);
 	cRoots.Kill();
 }
@@ -610,7 +609,7 @@ void CIDEDebugWindows::DebuggingStarted(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugWindows::SteppingOut(void)
 {
-	mcStop.SteppingOut();
+	mpcStop->SteppingOut();
 }
 
 
@@ -624,13 +623,13 @@ bool CIDEDebugWindows::GetChosenLine(CChars* pszFile, uint32* puiLine)
 {
 	size	uiFrame;
 
-	uiFrame = mcStop.GetSelectedFrame();
-	if (!mcStop.IsStopped() || (uiFrame == 0) || (mcStop.GetFrameLine(uiFrame) == 0))
+	uiFrame = mpcStop->GetSelectedFrame();
+	if (!mpcStop->IsStopped() || (uiFrame == 0) || (mpcStop->GetFrameLine(uiFrame) == 0))
 	{
 		return false;
 	}
-	pszFile->Set(mcStop.GetFrameFile(uiFrame));
-	*puiLine = mcStop.GetFrameLine(uiFrame);
+	pszFile->Set(mpcStop->GetFrameFile(uiFrame));
+	*puiLine = mpcStop->GetFrameLine(uiFrame);
 	return true;
 }
 
@@ -663,17 +662,17 @@ bool CIDEDebugWindows::ChooseFrame(size uiFrame)
 	Ptr<CIDEEditorTab>	pTab;
 	const char*			szFile;
 
-	if (!mcStop.SelectFrame(uiFrame))
+	if (!mpcStop->SelectFrame(uiFrame))
 	{
 		return false;
 	}
-	szFile = mcStop.GetFrameFile(uiFrame);
+	szFile = mpcStop->GetFrameFile(uiFrame);
 	if ((szFile[0] != '\0') && mpcContent->GetDocuments()->OpenFile(szFile))
 	{
 		pTab = mpcContent->GetDocuments()->FindTab(szFile);
 		if (pTab.IsNotNull())
 		{
-			pTab->SetCaretPlace((int)mcStop.GetFrameLine(uiFrame) - 1, 0);
+			pTab->SetCaretPlace((int)mpcStop->GetFrameLine(uiFrame) - 1, 0);
 		}
 	}
 	ShowAll();
@@ -734,7 +733,7 @@ void CIDEDebugWindows::WatchRenamed(CIDEValuesPane* pcPane)
 	}
 	szName.Kill();
 	ShowWatch(uiWatch);
-	mcStop.Fetch();
+	mpcStop->Fetch();
 	mpcContent->GetUserFile()->Changed();
 }
 
@@ -752,7 +751,7 @@ bool CIDEDebugWindows::AddWatch(size uiWatch, const char* szExpression)
 	}
 	maszWatches[uiWatch].Add(szExpression);
 	ShowWatch(uiWatch);
-	mcStop.Fetch();
+	mpcStop->Fetch();
 	mpcContent->GetDock()->Show(maWatchTools.Get(uiWatch));
 	mpcContent->GetUserFile()->Changed();
 	return true;
@@ -807,7 +806,7 @@ void CIDEDebugWindows::ShowQuickWatch(void)
 
 	mszQuickExpression.Clear();
 	GetEditorExpression(&mszQuickExpression);
-	mpQuickPane = OMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), &mcStop, false);
+	mpQuickPane = OMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, false);
 	mpQuickPane->GetWrittenEvent()->Add(this, &CIDEDebugWindows::ValueWritten);
 	do
 	{
@@ -819,7 +818,7 @@ void CIDEDebugWindows::ShowQuickWatch(void)
 		mpQuickWatch->SetCancelCaption("Close");
 		mpQuickWatch->SetResizable(IDE_QUICK_WATCH_WIDTH, IDE_QUICK_WATCH_HEIGHT);
 		ShowQuick();
-		mcStop.Fetch();
+		mpcStop->Fetch();
 		if (mpQuickWatch->Show(IDE_QUICK_WATCH_WIDTH, IDE_QUICK_WATCH_HEIGHT))
 		{
 			AddWatch(0, pField->GetText());
@@ -929,11 +928,11 @@ bool CIDEDebugWindows::ShowDataTip(Ptr<CIDEEditorTab> pTab, size uiPosition)
 	mszTipExpression.AppendSubString(pEditor->GetText(), uiStart, uiEnd);
 	cRoots.Init();
 	psRoot = cRoots.Add(mszTipExpression.Text());
-	mcStop.Evaluate(mszTipExpression.Text(), psRoot);
+	mpcStop->Evaluate(mszTipExpression.Text(), psRoot);
 	bValue = psRoot->bValue;
 	if (bValue)
 	{
-		mpTipPane = OMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), &mcStop, false);
+		mpTipPane = OMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, false);
 		mpTipPane->GetWrittenEvent()->Add(this, &CIDEDebugWindows::ValueWritten);
 		mpTipPane->Show(&cRoots);
 		mpTipTab = pTab;
@@ -946,7 +945,7 @@ bool CIDEDebugWindows::ShowDataTip(Ptr<CIDEEditorTab> pTab, size uiPosition)
 			cLine.Init(0, 0, 0, 0);
 		}
 		mpcContent->GetWindow()->OpenPopup(mpTipPane->GetComponent(), SInt32Vec2(mpcContent->GetWindow()->GetFocus()->GetPointer().x, cBounds.GetTop() + cLine.GetBottom()), pEditor);
-		mcStop.Fetch();
+		mpcStop->Fetch();
 	}
 	cRoots.Kill();
 	return bValue;
@@ -977,7 +976,7 @@ void CIDEDebugWindows::HideDataTip(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugWindows::ToggleHexadecimal(void)
 {
-	mcStop.SetHexadecimal(!mcStop.IsHexadecimal());
+	mpcStop->SetHexadecimal(!mpcStop->IsHexadecimal());
 	ShowAll();
 	return true;
 }
@@ -1031,7 +1030,7 @@ void CIDEDebugWindows::PrintCallStack(CChars* pszDest)
 	szText.Init();
 	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
 	{
-		pszDest->Append((iNode == 0) ? "=> " : (((size)iNode == mcStop.GetSelectedFrame()) ? "-> " : "   "));
+		pszDest->Append((iNode == 0) ? "=> " : (((size)iNode == mpcStop->GetSelectedFrame()) ? "-> " : "   "));
 		szText.Clear();
 		pszDest->Append(pTree->GetNodeText(iNode, &szText))->AppendNewLine();
 	}
@@ -1110,6 +1109,5 @@ bool CIDEDebugWindows::ShowWatch1Tool(void) { mpcContent->GetDock()->Show(maWatc
 bool CIDEDebugWindows::ShowWatch2Tool(void) { mpcContent->GetDock()->Show(maWatchTools.Get(1)); return true; }
 bool CIDEDebugWindows::ShowWatch3Tool(void) { mpcContent->GetDock()->Show(maWatchTools.Get(2)); return true; }
 bool CIDEDebugWindows::ShowWatch4Tool(void) { mpcContent->GetDock()->Show(maWatchTools.Get(3)); return true; }
-bool CIDEDebugWindows::IsStopped(void) { return mcStop.IsStopped(); }
-bool CIDEDebugWindows::IsHexadecimal(void) { return mcStop.IsHexadecimal(); }
-CIDEDebugStop* CIDEDebugWindows::GetStop(void) { return &mcStop; }
+bool CIDEDebugWindows::IsStopped(void) { return mpcStop->IsStopped(); }
+bool CIDEDebugWindows::IsHexadecimal(void) { return mpcStop->IsHexadecimal(); }

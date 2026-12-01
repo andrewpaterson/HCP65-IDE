@@ -53,7 +53,7 @@ class CIDEContent;
 
 //The debugger's windows (DebuggerPlan.txt E, decision 2: Visual Studio's), docked tool windows with the Debug tab,
 //hidden until they are shown from Debug > Windows (and Call Stack and Locals as debugging starts), each showing the
-//stop as it is now (CIDEDebugStop) and empty while the emulator runs:
+//stop as it is now (CIDEDebugStop, CIDEDebugging's) and empty while the emulator runs:
 //
 //Call Stack: a row per call, "modplay.exe!Scale(SPoint* psPoint = 0x012345, int iBy = 2) Line 5", the innermost with a
 //yellow arrow.  Enter or a double click on one chooses it: its line is shown in the editor, with a green arrow in the
@@ -70,7 +70,7 @@ class CIDEDebugWindows : public CIDEFeature, public CIDEUserPart
 CONSTRUCTABLE(CIDEDebugWindows);
 DESTRUCTABLE(CIDEDebugWindows);
 protected:
-	CIDEDebugStop			mcStop;
+	CIDEDebugStop*			mpcStop;  //CIDEDebugging's, beside its debugger.
 	Ptr<CTreeTable>			mpCallStack;
 	Ptr<CDockPane>			mpCallStackTool;
 	Ptr<CIDEValuesPane>		mpLocals;
@@ -97,7 +97,7 @@ protected:
 	int64					miRestTime;			//and since when.
 
 public:
-	void			Init(CIDEContent* pcContent, CIDEDebugger* pcDebugger);
+	void			Init(CIDEContent* pcContent, CIDEDebugStop* pcStop);
 	void			Class(void) override;
 	void			Free(void) override;
 
@@ -110,7 +110,6 @@ public:
 	void			DebuggingStarted(void);
 	void			SteppingOut(void);
 	bool			GetChosenLine(CChars* pszFile, uint32* puiLine);
-	CIDEDebugStop*	GetStop(void);
 
 	bool			ChooseFrame(size uiFrame);
 	bool			AddWatch(size uiWatch, const char* szExpression);

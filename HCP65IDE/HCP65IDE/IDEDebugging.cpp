@@ -59,7 +59,8 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	mcDebugger.Init();
 	mcDebugger.SetBreakpoints(&mpcContent->GetBreakpoints());
 	mpcContent->GetBreakpoints()->SetDebugger(&mcDebugger);
-	mpWindows = OMalloc<CIDEDebugWindows>(pcContent, &mcDebugger);
+	mcStop.Init(&mcDebugger);
+	mpWindows = OMalloc<CIDEDebugWindows>(pcContent, &mcStop);
 	maszDefaultEmulators.Init();
 	maszDefaultEmulatorDirectories.Init();
 	for (i = 0; i < BT_NumToolchains; i++)
@@ -95,6 +96,7 @@ void CIDEDebugging::Class(void)
 	M_Pointer(mpDebugTool);
 	M_Pointer(mpWindows);
 	U_Unknown(CIDEDebugger, mcDebugger);
+	U_Unknown(CIDEDebugStop, mcStop);
 	U_Unknown(CArrayChars, maszDefaultEmulators);
 	U_Unknown(CArrayChars, maszDefaultEmulatorDirectories);
 	U_String(mszStoppedFile);
@@ -126,6 +128,7 @@ void CIDEDebugging::Free(void)
 		mpcContent->GetBreakpoints()->SetDebugger(NULL);
 	}
 	mszStoppedFile.Kill();
+	mcStop.Kill();
 	mcDebugger.Kill();
 	maszDefaultEmulatorDirectories.Kill();
 	maszDefaultEmulators.Kill();
@@ -1636,8 +1639,8 @@ void CIDEDebugging::SetDefaultEmulator(EBuildToolchain eToolchain, const char* s
 
 //////////////////////////////////////////////////////////////////////////
 //
-// For CIDEBreakpoints: the Debug tab, the stop's evaluator.
+// For CIDEBreakpoints: the Debug tab, and the stop (its evaluator).
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CIDEDebugView> CIDEDebugging::GetDebugView(void) const { return mpDebugView; }
-CIDEDebugStop* CIDEDebugging::GetStop(void) { return mpWindows->GetStop(); }
+CIDEDebugStop* CIDEDebugging::GetStop(void) { return &mcStop; }

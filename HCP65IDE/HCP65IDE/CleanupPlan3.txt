@@ -1330,6 +1330,10 @@ G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by v
     Debug tab.  CIDEDebugging lends it ShowAddressDialog, UpdateDebugView, GetDebugView and GetStop; the
     breakpoint colour and the dialogs' width are in IDEDebugging.h.  There is no Breakpoints window to move (the
     plan's guess).  debugger.md says so.  No behaviour changes: no new check.  IDEChecks.py passes (690).
+    d built 2026-12-01: CIDEDebugStop is CIDEDebugging's (mcStop, beside mcDebugger, killed before it), not
+    CIDEDebugWindows', which is given a pointer to it in its Init (in place of the debugger it only passed on) and
+    loses its GetStop; CIDEDebugging's GetStop is the stop's own.  debugger.md says whose it is.  No behaviour
+    changes: no new check.  IDEChecks.py passes (690).
 G6. CIDEDuplicates (G1): the search engine (24 functions, 747 lines, 18 fields) as a member class CIDEDuplicateSearch
     beside CIDEDuplicateMatcher; no outside call changes; IDEDuplicates.cpp about 1,100 lines.
 G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, the engine as a member class, and the

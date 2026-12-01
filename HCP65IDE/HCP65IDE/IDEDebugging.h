@@ -82,6 +82,7 @@ protected:
 	Ptr<CDockPane>				mpDebugTool;  //and its tool window.
 	Ptr<CIDEDebugWindows>		mpWindows;  //Call Stack, Locals, Autos and the Watches.
 	CIDEDebugger				mcDebugger;
+	CIDEDebugStop				mcStop;		//The stop as it is now: the frames and their values (the windows show it).
 	CArrayChars					maszDefaultEmulators;		//By EBuildToolchain: a run configuration's tool when it hasn't one ("" for none).
 	CArrayChars					maszDefaultEmulatorDirectories;
 	CChars						mszStoppedFile;		//The source file the debugger is stopped in, and its line

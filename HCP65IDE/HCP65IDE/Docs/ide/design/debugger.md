@@ -99,8 +99,8 @@ of the walk).  Step Into from there enters it without running anything; Step Ove
 
 ## A stop: walking the stack
 
-At each stop [`CIDEDebugStop`] walks the stack, works out each call's line, and makes the values each window shows,
-all read through [`CIDEDebugMemory`], the client's page cache as the walker's memory.  When memory it missed comes,
+At each stop [`CIDEDebugStop`] ([`CIDEDebugging`]'s, beside the debugger) walks the stack, works out each call's
+line, and makes the values each window shows, all read through [`CIDEDebugMemory`], the client's page cache as the walker's memory.  When memory it missed comes,
 it walks and shows again ([`CIDEDebugStop::Update`]).
 
 - **The registers** are matched to the records' by name ([`CIDEDebugger::GetStackRegisters`]), so the walker needs
