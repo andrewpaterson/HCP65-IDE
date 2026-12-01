@@ -266,6 +266,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpIndexing);
 	M_Pointer(mpProblems);
 	M_Pointer(mpDocuments);
+	M_Pointer(mpDocumentAnchors);
 	M_Pointer(mpSolutions);
 	M_Pointer(mpBuilding);
 	M_Pointer(mpBuildConfigurations);
@@ -513,6 +514,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpPasteHistory = OMalloc<CIDEPasteHistory>(this);
 	mpIndexing = OMalloc<CIDEIndexing>(this);
 	mpProblems = OMalloc<CIDEProblems>(this);
+	mpDocumentAnchors = OMalloc<CIDEDocumentAnchors>(this);
 	mpDocuments = OMalloc<CIDEDocuments>(this);
 	mpSolutions = OMalloc<CIDESolutions>(this);
 	mpBuilding = OMalloc<CIDEBuilding>(this);
@@ -1135,7 +1137,7 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 	mpEdit->FileClosed(pTab->GetFileName());
 	if (pTab->IsModified())
 	{
-		mpDocuments->RestorePlaces(pTab);
+		mpDocumentAnchors->RestorePlaces(pTab);
 		mpDocuments->ReindexDiscarded(pTab);
 	}
 	mpDocuments->RemoveTab(pTab);
@@ -1310,6 +1312,7 @@ Ptr<CStatusBar> CIDEContent::GetStatusBar(void) const { return mpStatusBar; }
 Ptr<CIDEBuilding> CIDEContent::GetBuilding(void) const { return mpBuilding; }
 Ptr<CIDESolutions> CIDEContent::GetSolutions(void) const { return mpSolutions; }
 Ptr<CIDEDocuments> CIDEContent::GetDocuments(void) const { return mpDocuments; }
+Ptr<CIDEDocumentAnchors> CIDEContent::GetDocumentAnchors(void) const { return mpDocumentAnchors; }
 
 
 //////////////////////////////////////////////////////////////////////////

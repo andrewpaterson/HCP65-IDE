@@ -1602,7 +1602,7 @@ Ptr<CDockPane> CIDEUsages::GetTool(void) const { return mpUsagesTool; }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An edit of the open file szFile (CIDEDocuments::DocumentChanged): the
+// An edit of the open file szFile (CIDEDocumentAnchors::DocumentChanged): the
 // usages in it, the tree's and the popup's, move with their text, so one
 // gone to after lines were put in above it is still where its name is.
 // The tree's lines say where they were until Poll shows them again.

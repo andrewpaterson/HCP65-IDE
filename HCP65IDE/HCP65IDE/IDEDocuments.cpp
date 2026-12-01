@@ -66,8 +66,6 @@ void CIDEDocuments::Init(CIDEContent* pcContent)
 	maTabs.Init();
 	mpActive = NULL;
 	muiIndexings = 0;
-	mapcAnchors.Init();
-	mbReloading = false;
 	masPreviews.Init();
 	muiPreviewToken = 0;
 	PostInit();
@@ -84,8 +82,6 @@ void CIDEDocuments::Class(void)
 	M_Embedded(maTabs);
 	M_Pointer(mpActive);
 	U_Size(muiIndexings);
-	U_Unknown(CArrayIDEDocumentAnchors, mapcAnchors);
-	U_Bool(mbReloading);
 	U_Unknown(CArrayIDEPreviewRequests, masPreviews);
 	U_Size(muiPreviewToken);
 }
@@ -99,15 +95,6 @@ void CIDEDocuments::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDocuments::Free(void)
 {
-	size				i;
-	CIDEDocumentAnchor*	pcAnchor;
-
-	for (i = 0; i < mapcAnchors.NumElements(); i++)
-	{
-		pcAnchor = mapcAnchors.GetPtr(i);
-		SafeKill(pcAnchor);
-	}
-	mapcAnchors.Kill();
 	while (masPreviews.NumElements() > 0)
 	{
 		RemovePreview(0);
@@ -273,7 +260,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 	mpcContent->GetGitStatus()->ReadGitBase(pTab);
 	mpcContent->GetGitStatus()->UpdateChangeBars(pTab);
 	pPane->SetTabFont(GetGitStateFont(mpcContent->GetFontColours(), pTab->GetGitState()));
-	AddAnchor(pTab);
+	mpcContent->GetDocumentAnchors()->Add(pTab);
 	return pTab;
 }
 
@@ -1429,159 +1416,8 @@ void CIDEDocuments::RemoveTab(Ptr<CIDEEditorTab> pTab)
 	{
 		mpActive = NULL;
 	}
-	RemoveAnchor(pTab);
+	mpcContent->GetDocumentAnchors()->Remove(pTab);
 	maTabs.Remove(pTab);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDocumentAnchor::Init(CIDEDocuments* pcDocuments, CIDEEditorTab* pcTab)
-{
-	mpcDocuments = pcDocuments;
-	mpcTab = pcTab;
-}
-
-
-void CIDEDocumentAnchor::Kill(void)
-{
-	mpcTab = NULL;
-}
-
-
-void CIDEDocumentAnchor::DocumentChanged(STextDocumentChange* psChange)
-{
-	//The tab's name as it is now, which a rename changes.
-	mpcDocuments->DocumentChanged(mpcTab->GetFileName(), psChange);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A file opened in a tab: its edits are told to DocumentChanged.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDocuments::AddAnchor(Ptr<CIDEEditorTab> pTab)
-{
-	CIDEDocumentAnchor*	pcAnchor;
-
-	pcAnchor = NewMalloc<CIDEDocumentAnchor>();
-	pcAnchor->Init(this, &pTab);
-	mapcAnchors.Add(pcAnchor);
-	pTab->GetEditor()->AddDocumentListener(pcAnchor);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A file's tab is closing: the places in it keep their lines.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDocuments::RemoveAnchor(Ptr<CIDEEditorTab> pTab)
-{
-	size				i;
-	CIDEDocumentAnchor*	pcAnchor;
-
-	for (i = 0; i < mapcAnchors.NumElements(); i++)
-	{
-		pcAnchor = mapcAnchors.GetPtr(i);
-		if (pcAnchor->mpcTab == &pTab)
-		{
-			pTab->GetEditor()->RemoveDocumentListener(pcAnchor);
-			mapcAnchors.RemoveAt(i);
-			SafeKill(pcAnchor);
-			return;
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An edit of the open file szFileName, after its text has changed: the
-// places kept in the file, the navigation history's and Find Usages',
-// move with their text (AdjustIDEPlace).  The line the edit starts on
-// starts where it did, and for text put in so does its last line, which
-// say where on their lines the edit is.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDocuments::DocumentChanged(const char* szFileName, STextDocumentChange* psChange)
-{
-	Ptr<CIDEEditorTab>	pTab;
-	SIDEPlaceChange		sChange;
-
-	pTab = FindTab(szFileName);
-	if (mbReloading || pTab.IsNull())
-	{
-		return;
-	}
-	sChange.psChange = psChange;
-	sChange.paiLines = NULL;
-	sChange.iColumn = (int32)(psChange->uiStart - pTab->GetEditor()->GetLineStart(psChange->uiLine));
-	sChange.iLastLength = 0;
-	if (psChange->eChange == TDC_Inserted)
-	{
-		sChange.iLastLength = (int32)(psChange->uiEnd - pTab->GetEditor()->GetLineStart(psChange->LastLine()));
-	}
-	AdjustPlaces(szFileName, &sChange);
-	mpcContent->GetRecent()->FileEdited(szFileName, &sChange);
-	if (pTab->GetFindBar().IsNotNull())
-	{
-		pTab->GetFindBar()->DocumentChanged(psChange);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Everything that keeps places in szFileName moves them as psChange
-// says.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDocuments::AdjustPlaces(const char* szFileName, SIDEPlaceChange* psChange)
-{
-	CIDEResultsWindow*	apcWindows[IDE_NUM_RESULTS_WINDOWS];
-	size				uiWindows;
-	size				i;
-
-	mpcContent->GetNavigationHistory()->AdjustPlaces(szFileName, psChange);
-	uiWindows = mpcContent->GetResultsWindows(apcWindows);
-	for (i = 0; i < uiWindows; i++)
-	{
-		apcWindows[i]->AdjustPlaces(szFileName, psChange);
-	}
-	mpcContent->GetRecent()->AdjustPlaces(szFileName, psChange);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A file's tab is closing with edits that weren't saved: the places kept
-// in it, which followed those edits, go back to where they are in the
-// file as it is on the disk.  A place on a line the edits changed goes to
-// the start of what that line was; one on a line they added goes to the
-// line it was added at.  Nothing moves if the file can't be read.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDocuments::RestorePlaces(Ptr<CIDEEditorTab> pTab)
-{
-	CTextFile		cFile;
-	CArrayInt		aiLines;
-	SIDEPlaceChange	sChange;
-
-	cFile.Init();
-	if (cFile.Read(pTab->GetFileName()))
-	{
-		aiLines.Init();
-		MakeIDESavedLines(pTab->GetEditor()->GetText(), cFile.Text(), &aiLines);
-		memset(&sChange, 0, sizeof(SIDEPlaceChange));
-		sChange.paiLines = &aiLines;
-		AdjustPlaces(pTab->GetFileName(), &sChange);
-		aiLines.Kill();
-	}
-	cFile.Kill();
 }
 
 
@@ -1641,21 +1477,6 @@ void MakeIDESavedLines(const char* szEdited, const char* szSaved, CArrayInt* pai
 	}
 	cProducer.Kill();
 	cDiff.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A tab's text read again from its file, which changed on the disk: all
-// of its text is replaced, which would take every place kept in it to
-// its end, so they keep their lines.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDocuments::ReloadTab(Ptr<CIDEEditorTab> pTab, const char* szText)
-{
-	mbReloading = true;
-	pTab->Reload(szText);
-	mbReloading = false;
 }
 
 

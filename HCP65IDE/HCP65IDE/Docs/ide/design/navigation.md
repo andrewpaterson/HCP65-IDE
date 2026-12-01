@@ -52,9 +52,10 @@ Everything that opens a place goes through [`CIDEDocuments::OpenLocation`] or [`
 tell [`CIDENavigationHistory`], so every jump is on Back.  Back and Forward are the session's: a hundred places, a
 move of ten lines or more from where the caret had stayed for a second counting as one.  Places kept by the
 history, Find Usages, Find in Files, Duplicates, the bookmarks and the recent places follow their files' edits:
-[`CIDEDocuments::DocumentChanged`] calls each one's `#!text AdjustPlaces` by name, and each moves its places with
+[`CIDEDocumentAnchors::DocumentChanged`] calls each one's `#!text AdjustPlaces` (the results windows' through their one
+list, [`CIDEContent::GetResultsWindows`]), and each moves its places with
 [`AdjustIDEPlace`].  When a tab is closed with edits that weren't saved, the places go back to
-where they are in the file on the disk ([`CIDEDocuments::RestorePlaces`]): the edited text and the file are diffed
+where they are in the file on the disk ([`CIDEDocumentAnchors::RestorePlaces`]): the edited text and the file are diffed
 ([`MakeIDESavedLines`]) and each place's line is looked up, since an edit that took lines out doesn't say enough to
 be run backwards.  The file is indexed again from the disk too ([`CIDEDocuments::ReindexDiscarded`]).
 
@@ -133,7 +134,7 @@ workspace's `.hcp65user` ([`CIDEUserFile`]), which several features write a part
 [`CIDERecent`] keeps the files shown in editors, most recent first and closed ones too, and the places edited (an
 edit within three lines of the last is the same place).  It hears of the editor in front from
 [`CIDEDocuments::SetActiveTab`], which every change of the active tab goes through, of a closing tab from
-[`CIDEContent::PaneClosed`], and of edits from [`CIDEDocuments::DocumentChanged`].  The fifty most recent files are
+[`CIDEContent::PaneClosed`], and of edits from [`CIDEDocumentAnchors::DocumentChanged`].  The fifty most recent files are
 written to the `.hcp65user` two seconds after they change, only where settings are kept
 ([`CIDEContent::IsKeepingSettings`]), so a check on a solution in the repository leaves no file beside it.
 

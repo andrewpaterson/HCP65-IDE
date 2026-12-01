@@ -546,7 +546,7 @@ void CIDENavigationHistory::Push(SIDENavigationPlace* psPlace, bool bClearForwar
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An edit of the open file szFile (CIDEDocuments::DocumentChanged): the
+// An edit of the open file szFile (CIDEDocumentAnchors::DocumentChanged): the
 // places in it move with their text.
 //
 //////////////////////////////////////////////////////////////////////////

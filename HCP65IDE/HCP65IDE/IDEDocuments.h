@@ -101,22 +101,6 @@ struct SIDEPreviewRequest
 typedef CArrayTemplate<SIDEPreviewRequest>	CArrayIDEPreviewRequests;
 
 
-//Told an open file's edits, so the places kept in it (the navigation history's, Find Usages') stay on the same text.
-class CIDEDocumentAnchor : public CTextDocumentListener
-{
-public:
-	CIDEDocuments*	mpcDocuments;
-	CIDEEditorTab*	mpcTab;		//Its tab, not its name: a file renamed while it is open is still its tab's (CleanupPlan3 H3).
-
-	void	Init(CIDEDocuments* pcDocuments, CIDEEditorTab* pcTab);
-	void	Kill(void);
-	void	DocumentChanged(STextDocumentChange* psChange) override;
-};
-
-
-typedef CArrayTemplatePtr<CIDEDocumentAnchor>	CArrayIDEDocumentAnchors;
-
-
 //The open files: each in its editor tab (CIDEEditorTab), opened from Solution Explorer, a place found or a script,
 //saved, closed, coloured and indexed again from the editor as it changes; and the caret's place in the active one.
 class CIDEDocuments : public CIDEFeature, public CIDEFileTexts
@@ -128,8 +112,6 @@ protected:
 	CArray<CIDEEditorTab>		maTabs;
 	Ptr<CIDEEditorTab>			mpActive;			//The selected tab's file, NULL if none is open.
 	size						muiIndexings;		//The code model's indexings the tabs have seen (NumIndexings).
-	CArrayIDEDocumentAnchors	mapcAnchors;		//One for each open file.
-	bool						mbReloading;		//A tab's text is being read again: the places in it keep their lines.
 	CArrayIDEPreviewRequests	masPreviews;		//The files previews show that are to be, or are being, highlighted.
 	size						muiPreviewToken;	//The last request's.
 
@@ -161,7 +143,6 @@ public:
 	void				UpdateEditedTabsNow(void);
 	void				ReindexAll(void);
 	void				ReindexDiscarded(Ptr<CIDEEditorTab> pTab);
-	void				RestorePlaces(Ptr<CIDEEditorTab> pTab);
 	bool				CloseFile(const char* szFileName);
 	Ptr<CTextArea>		GetEditor(void);
 	Ptr<CScrollPane>	GetEditorPane(void);
@@ -188,13 +169,8 @@ public:
 	void				HighlightPreview(CIDEPreviewAsker* pcAsker, const char* szFileName, const char* szText);
 	void				ForgetPreviewAsker(CIDEPreviewAsker* pcAsker);
 	bool				IsHighlightingPreview(void) const;
-	void				ReloadTab(Ptr<CIDEEditorTab> pTab, const char* szText);
-	void				DocumentChanged(const char* szFileName, STextDocumentChange* psChange);
 
 protected:
-	void				AddAnchor(Ptr<CIDEEditorTab> pTab);
-	void				RemoveAnchor(Ptr<CIDEEditorTab> pTab);
-	void				AdjustPlaces(const char* szFileName, SIDEPlaceChange* psChange);
 	int64				GiveEditedTabs(int64 iNow, bool bNow);
 	void				AddEditedFile(size uiProject, const char* szFileName, const char* szText, size uiChanges, bool bHighlight, bool bIndex, bool bEdited, CArrayIDEEditedFiles* papsFiles);
 	bool				TakeEditedFiles(bool bWait);

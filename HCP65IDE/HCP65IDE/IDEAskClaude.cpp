@@ -575,7 +575,7 @@ bool CIDEAskClaude::ReloadClaudeFile(Ptr<CIDEEditorTab> pTab)
 		return false;
 	}
 
-	mpcContent->GetDocuments()->ReloadTab(pTab, cFile.Text());
+	mpcContent->GetDocumentAnchors()->ReloadTab(pTab, cFile.Text());
 	cFile.Kill();
 	mpcContent->GetGitStatus()->GitFileSaved(pTab->GetFileName());
 	szNote.Append(" read again.");

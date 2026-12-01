@@ -1747,7 +1747,7 @@ void CIDEDuplicates::SetMinimums(size uiStatements, size uiTokens)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An edit of the open file szFile (CIDEDocuments::DocumentChanged): the
+// An edit of the open file szFile (CIDEDocumentAnchors::DocumentChanged): the
 // places in it, found so far, move with their text.  The tree's lines say where they
 // were until Poll shows them again.
 //

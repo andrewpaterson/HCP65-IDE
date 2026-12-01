@@ -618,7 +618,7 @@ void CIDEBookmarks::IconClicked(CCodeEditor* pcEditor, SInt32Vec2 sIcon)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An edit of the open file szFile (CIDEDocuments::DocumentChanged): its
+// An edit of the open file szFile (CIDEDocumentAnchors::DocumentChanged): its
 // bookmarks move with their lines.  The gutter shows them where they are
 // at once; the list and the user's file catch up when the edits stop
 // (Poll).

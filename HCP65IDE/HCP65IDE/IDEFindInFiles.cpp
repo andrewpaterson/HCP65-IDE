@@ -1246,7 +1246,7 @@ bool CIDEFindInFiles::HasSteps(void) { return mpSearch.IsNotNull() && mpSearch->
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An edit of the open file szFile (CIDEDocuments::DocumentChanged): the
+// An edit of the open file szFile (CIDEDocumentAnchors::DocumentChanged): the
 // tree's results in it move with their text.  The tree's lines say where
 // they were until Poll shows them again.
 //

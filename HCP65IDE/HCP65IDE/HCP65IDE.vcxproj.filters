@@ -276,6 +276,9 @@
     <ClCompile Include="IDEOccurrences.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEDocumentAnchors.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDECloseGuard.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -648,6 +651,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEOccurrences.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEDocumentAnchors.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDESteppable.h">

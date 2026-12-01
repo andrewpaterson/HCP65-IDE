@@ -97,6 +97,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEDuplicates.h"
 #include "IDEReformat.h"
 #include "IDEOccurrences.h"
+#include "IDEDocumentAnchors.h"
 #include "IDENavigationHistory.h"
 #include "IDECaretUsages.h"
 #include "IDEPasteHistory.h"
@@ -264,6 +265,7 @@ protected:
 	Ptr<CIDEIndexing>			mpIndexing;			//The Indexing tab.
 	Ptr<CIDEProblems>			mpProblems;			//The Problems tab.
 	Ptr<CIDEDocuments>			mpDocuments;		//The open files' tabs.
+	Ptr<CIDEDocumentAnchors>	mpDocumentAnchors;	//The places in the open files that follow their edits.
 	Ptr<CIDESolutions>			mpSolutions;		//Opening, adding and removing solutions, and the recent ones.
 	Ptr<CIDEBuilding>			mpBuilding;			//Build, its menu and tab, and the listings.
 	Ptr<CIDEConfigurations>		mpBuildConfigurations;	//The toolbar's run configuration, and the build configuration it builds.
@@ -344,6 +346,7 @@ public:
 	Ptr<CMenuContainer>		CreateEditorMenu(void);
 	Ptr<CIDEScript>			GetScript(void) const;
 	Ptr<CIDEDocuments>		GetDocuments(void) const;
+	Ptr<CIDEDocumentAnchors>	GetDocumentAnchors(void) const;
 	Ptr<CIDESolutions>		GetSolutions(void) const;
 	Ptr<CIDEBuilding>		GetBuilding(void) const;
 	Ptr<CIDENavigationHistory>	GetNavigationHistory(void) const;

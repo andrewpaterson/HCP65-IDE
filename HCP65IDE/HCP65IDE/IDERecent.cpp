@@ -285,7 +285,7 @@ void CIDERecent::FileClosed(Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An edit of an open file (CIDEDocuments::DocumentChanged), after the
+// An edit of an open file (CIDEDocumentAnchors::DocumentChanged), after the
 // places have followed it: where it ended is a place edited, the last one
 // again if it is near it.  Last Edit Location starts from the newest.
 //
