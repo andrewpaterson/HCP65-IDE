@@ -143,6 +143,7 @@ void CIDEMessageOutput::KillMessages(CArrayIDEOutputMessages* pasMessages)
 
 	for (i = 0; i < pasMessages->NumElements(); i++)
 	{
+		pasMessages->Get(i)->szText.Kill();
 		pasMessages->Get(i)->szFile.Kill();
 	}
 	pasMessages->Kill();
@@ -360,6 +361,7 @@ size CIDEMessageOutput::FindMessages(CArrayIDEOutputMessages* pasDest)
 	int32				iLine;
 	int32				iColumn;
 	EIDEMessageKind		eKind;
+	const char*			szText;
 	size				i;
 	size				uiFound;
 
@@ -376,11 +378,12 @@ size CIDEMessageOutput::FindMessages(CArrayIDEOutputMessages* pasDest)
 			szUnit.Clear();
 			FindMessageFile(szName.Text(), NULL, &szUnit);
 		}
-		else if (ParseMessageLine(aszLines.GetText(i), &szName, &iLine, &iColumn, &eKind) && FindMessageFile(szName.Text(), szUnit.Text(), &szPath))
+		else if (ParseMessageLine(aszLines.GetText(i), &szName, &iLine, &iColumn, &eKind, &szText) && FindMessageFile(szName.Text(), szUnit.Text(), &szPath))
 		{
 			psMessage = pasDest->Add();
 			psMessage->uiOutputLine = i;
 			psMessage->szFile.Init(szPath);
+			psMessage->szText.Init(szText);
 			psMessage->iLine = iLine;
 			psMessage->iColumn = iColumn;
 			psMessage->eKind = eKind;
@@ -462,19 +465,47 @@ bool CIDEMessageOutput::FindMessageFile(const char* szName, const char* szUnit, 
 // "<file>(<line>): ...", MSVC's, or "<file>:<line>:<column>: <kind>: ..."
 // or "<file>:<line>: <kind>: ...", GCC's (its kind is error, fatal
 // error, warning or note).  The file, line, column (1 if there isn't one)
-// and kind of it.
+// and kind of it, and (pszText, if given) what it says after them
+// (CleanupPlan3 W2: Problems looked for MSVC's "): " in GCC's lines
+// again, and showed them whole).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEMessageOutput::ParseMessageLine(const char* szLine, CChars* pszFile, int32* piLine, int32* piColumn, EIDEMessageKind* peKind)
+bool CIDEMessageOutput::ParseMessageLine(const char* szLine, CChars* pszFile, int32* piLine, int32* piColumn, EIDEMessageKind* peKind, const char** pszText)
 {
 	const char*	szMessage;
 
 	if (ParseBracketedPlace(szLine, pszFile, piLine, piColumn, &szMessage) || ParseColonPlace(szLine, pszFile, piLine, piColumn, &szMessage))
 	{
 		*peKind = FindKind(szMessage);
+		if (pszText)
+		{
+			*pszText = SkipKind(szMessage);
+		}
 		return true;
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A message's text after its kind: "fatal error: ", "error: ",
+// "warning: ", "note: " (and the HCP65 compiler's "Warning: ", "Error: ").
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEMessageOutput::SkipKind(const char* szMessage)
+{
+	static const char*	aszKinds[] = { "fatal error: ", "error: ", "Error: ", "warning: ", "Warning: ", "note: " };
+	size				i;
+
+	for (i = 0; i < sizeof(aszKinds) / sizeof(aszKinds[0]); i++)
+	{
+		if (strncmp(szMessage, aszKinds[i], strlen(aszKinds[i])) == 0)
+		{
+			return szMessage + strlen(aszKinds[i]);
+		}
+	}
+	return szMessage;
 }
 
 

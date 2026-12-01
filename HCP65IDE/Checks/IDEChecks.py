@@ -1142,6 +1142,18 @@ def MakeDocsCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Docs.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'SYSTEM_OPEN': os.path.join(szFolder, 'Open.sh')}
 
 
+def MakeDocsGCCErrorCopy():
+	#A copy of Input/Docs (MakeDocsCopy) whose Site's build command prints a problem in Shapes.cpp as GCC would, with
+	#its kind fatal error (CleanupPlan3 W2).
+	asCopy = MakeDocsCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Site', 'Site.vcxproj')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szOld = 'echo ../Docs/shapes.md:4:9: error: a problem the website build found'
+	assert szOld in szText
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText.replace(szOld, 'echo Shapes.cpp:4:9: fatal error: a problem GCC found'))
+	return asCopy
 
 
 
@@ -5469,6 +5481,13 @@ CHECKS = [
 		#A Makefile project is built by its build command, its output the build's: Site's prints a problem as GCC would.
 		'WAIT_INDEX': '1', 'CONFIGURATION': 'Debug|GCC-x64', 'DEBUG': 'command:Build.Build,wait:200,printbuild'}),
 		[r'Building Site: echo', r'^\.\./Docs/shapes\.md:4:9: error: a problem the website build found$', r'build succeeded'], [r'MSVC builds need Windows']),
+	('docs-build-problems', dict(MakeDocsGCCErrorCopy(), **{
+		#The Project tab after a build whose problem is GCC's form (file:line:column: fatal error: text): its row is
+		#the text and its place (CleanupPlan3 W2: it was the whole output line, as only MSVC's "): " was looked for).
+		'WAIT_INDEX': '1', 'CONFIGURATION': 'Debug|GCC-x64', 'DEBUG': 'command:Build.Build,wait:200,edit:problems:project'}),
+		[r'^Problems tab: Project$', r'^Shapes\.cpp  1 error$', r'^  a problem GCC found  4:9$'],
+		[r'^  .*Shapes\.cpp:4:9', r'^  .*fatal error']),
+] + DebuggingChecks(DEBUGGING_W65C816) + DebuggingChecks(DEBUGGING_65C64) + [
 	('menus', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:4', 'DEBUG': 'printmenus,clickmenu:View/Nope'},
 		[r'^Menu File: New>, Save File as Template\.\.\., Open Project/Solution\.\.\., Add Solution\.\.\., Close Solution, Recent Solutions>, Clear Recent Solutions, Save \[Ctrl\+S\], Save All \[Ctrl\+Shift\+S\], Compare with File\.\.\., Settings\.\.\. \[Ctrl\+Alt\+S\], Exit$',

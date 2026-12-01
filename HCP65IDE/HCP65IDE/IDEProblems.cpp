@@ -211,10 +211,8 @@ void CIDEProblems::UpdateProject(void)
 	Ptr<CIDEBuilding>		pBuilding;
 	CArrayIDEOutputMessages	asMessages;
 	SIDEOutputMessage*		psMessage;
-	CArrayChars				aszLines;
 	CArrayChars				aszFiles;
 	CIDEProblemList			cFileProblems;
-	const char*				szLine;
 	const char*				szMessage;
 	size					i;
 	size					j;
@@ -244,12 +242,10 @@ void CIDEProblems::UpdateProject(void)
 	maszProjectFiles.ReInit();
 
 	asMessages.Init();
-	aszLines.Init();
 	aszFiles.Init();
 	if (muiShownBuild > 0)
 	{
 		pBuilding->GetMessages()->FindMessages(&asMessages);
-		aszLines.Split(pBuilding->GetBuildPane()->GetOutput(), '\n');
 		for (i = 0; i < asMessages.NumElements(); i++)
 		{
 			aszFiles.AddIfUnique(asMessages.Get(i)->szFile.Text());
@@ -265,17 +261,8 @@ void CIDEProblems::UpdateProject(void)
 			{
 				continue;
 			}
-			szLine = aszLines.GetText(psMessage->uiOutputLine);
-			szMessage = strstr(szLine, "): ");
-			szMessage = szMessage ? szMessage + 3 : szLine;
-			if ((strncmp(szMessage, "Warning: ", 9) == 0) || (strncmp(szMessage, "warning: ", 9) == 0))
-			{
-				szMessage += 9;
-			}
-			else if (strncmp(szMessage, "error: ", 7) == 0)
-			{
-				szMessage += 7;
-			}
+			//The text the output's parser found, after the message's place and kind, GCC's as MSVC's.
+			szMessage = psMessage->szText.Text();
 			cFileProblems.Add(psMessage->iLine - 1, (psMessage->iColumn > 0) ? psMessage->iColumn - 1 : 0, psMessage->eKind == IMK_Warning, szMessage);
 		}
 		cFileProblems.Sort();
@@ -288,7 +275,6 @@ void CIDEProblems::UpdateProject(void)
 	}
 	ShowProblems(mpProjectPane, &mcProject, &maszProjectFiles, NULL, (muiShownBuild == 0) ? "Nothing has been built yet" : "No problems in the last build");
 	aszFiles.Kill();
-	aszLines.Kill();
 	CIDEMessageOutput::KillMessages(&asMessages);
 }
 

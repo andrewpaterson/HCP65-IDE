@@ -647,6 +647,11 @@ W2. Problems' rows for GCC's messages are the whole output line (F9).  [c]
     link errors (A.cpp:(.text+0x9): undefined reference, collect2: error:) may match neither form, so a build that fails
     only at link would say "No problems in the last build" [?].  The step: SIDEOutputMessage keeps the text the parser
     found; UpdateProject uses it.
+    Built 2026-12-01.  SIDEOutputMessage keeps its text after its place and its kind (ParseMessageLine's pszText,
+    SkipKind: fatal error, error, warning, note); Problems' Project tab uses it and reads the output no more.  Check
+    docs-build-problems (a Makefile project's build prints Shapes.cpp:4:9: fatal error: ...: the row is the text),
+    failing on the old code (the row was the whole line).  The link errors [?] aren't changed: neither form is theirs.
+    IDEChecks.py passes (661).
 
 W3. Completion's scanners and digit separators (F10).  [c]
     v.at(1'000).| : FindIDEBracketOpen (backwards) takes the ' for a character's start, so no completion at all, not

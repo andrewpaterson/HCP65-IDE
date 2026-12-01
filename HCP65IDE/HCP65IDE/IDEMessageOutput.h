@@ -50,6 +50,7 @@ struct SIDEOutputMessage
 	int32			iLine;  //From 1.
 	int32			iColumn;  //From 1, 1 if it doesn't say.
 	EIDEMessageKind	eKind;
+	CChars			szText;  //What it says, after its place and its kind ("error: ", "fatal error: ", "warning: ").
 };
 
 
@@ -87,7 +88,8 @@ public:
 	Ptr<CIDEOutputMenu>	GetMenu(void) const;
 
 	static void		KillMessages(CArrayIDEOutputMessages* pasMessages);
-	static bool		ParseMessageLine(const char* szLine, CChars* pszFile, int32* piLine, int32* piColumn, EIDEMessageKind* peKind);
+	static bool		ParseMessageLine(const char* szLine, CChars* pszFile, int32* piLine, int32* piColumn, EIDEMessageKind* peKind, const char** pszText = NULL);
+	static const char*	SkipKind(const char* szMessage);
 	static bool		ParseUnitLine(const char* szLine, CChars* pszName);
 
 protected:
