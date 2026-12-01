@@ -106,6 +106,9 @@ subset of Apache Velocity, so a template written for IntelliJ or CLion works her
   ([`STemplateExpression`]), or gives an error with its line and column.  A word after `#` that isn't a directive
   is text, so `#!text #include "x.h"` and `#!text #ifndef` pass through; a C++ `#!text #else` or `#!text #end` is
   written `\#else`.
+- [`CTemplateText::FindSpans`] gives what its lexer reads (references, directives' words, comments, and where it
+  stopped with an error), so the File and Code Templates page colours, and Save File as Template escapes, just
+  what the engine would read, with no list of its own.
 - A line with only directives and comments on it is taken out with its line end (Velocity 2's "lines"), so a
   template can have its `#!text #if` on lines of their own.
 - [`CTemplateText::Evaluate`] applies it with [`CTemplateValues`] (strings and lists, a `#!text #foreach`'s

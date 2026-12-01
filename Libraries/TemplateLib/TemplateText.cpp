@@ -42,6 +42,7 @@ void CTemplateText::Init(void)
 	mpcParser = NULL;
 	mbParsed = false;
 	miDepth = 0;
+	muiErrorToken = TEMPLATE_NONE;
 }
 
 
@@ -290,12 +291,7 @@ bool CTemplateText::Parse(const char* szText)
 	size					uiStopToken;
 	bool					bResult;
 
-	mszSource.Set(szText ? szText : "");
-	mszPool.Clear();
-	masNodes.ReInit();
-	masExpressions.ReInit();
-	mszError.Clear();
-	muiRoot = TEMPLATE_NONE;
+	Reset(szText);
 	asTokens.Init();
 	bResult = Lex(0, mszSource.Length(), false, &asTokens);
 	if (bResult)
@@ -307,6 +303,142 @@ bool CTemplateText::Parse(const char* szText)
 	asTokens.Kill();
 	mbParsed = bResult;
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szText as the source, nothing read of it yet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTemplateText::Reset(const char* szText)
+{
+	mszSource.Set(szText ? szText : "");
+	mszPool.Clear();
+	masNodes.ReInit();
+	masExpressions.ReInit();
+	mszError.Clear();
+	muiRoot = TEMPLATE_NONE;
+	mbParsed = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What szText has that the lexer reads, in order: its references (one
+// in a directive's brackets too, and in a string there), its directives'
+// words, its comments, and each '#' or '$' it stopped at with an error,
+// after which it reads on.  So the IDE colours and escapes what this
+// reads, and not a list of its own (CleanupPlan3 W5: it matched #ifndef,
+// #endif and #include "x.h" as directives, which are text).  False if
+// there was an error (GetError has the first).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTemplateText::FindSpans(const char* szText, CArrayTemplateSpans* pasDest)
+{
+	CArrayTemplateTokens	asTokens;
+	STemplateToken*			psToken;
+	STemplateExpression*	psExpression;
+	CChars					szFirstError;
+	const char*				sz;
+	size					uiFrom;
+	size					uiEnd;
+	size					uiReferenceEnd;
+	size					i;
+	size					j;
+	bool					bResult;
+	bool					bLexed;
+
+	Reset(szText);
+	sz = mszSource.Text();
+	szFirstError.Init();
+	bResult = true;
+	uiFrom = 0;
+	for (;;)
+	{
+		asTokens.Init();
+		muiErrorToken = TEMPLATE_NONE;
+		bLexed = Lex(uiFrom, mszSource.Length(), false, &asTokens);
+		for (i = 0; i < asTokens.NumElements(); i++)
+		{
+			psToken = asTokens.Get(i);
+			if (psToken->eKind == TT_Comment)
+			{
+				AddSpan(pasDest, TS_Comment, psToken->uiStart, psToken->uiEnd);
+			}
+			else if (psToken->eKind == TT_Reference)
+			{
+				AddSpan(pasDest, TS_Reference, psToken->uiStart, psToken->uiEnd);
+			}
+			else if (psToken->eKind == TT_Directive)
+			{
+				//#word or #{word}, then the references in its brackets (the outermost of each).
+				uiEnd = psToken->uiStart + 1;
+				uiEnd += (sz[uiEnd] == '{') ? 1 : 0;
+				while ((sz[uiEnd] >= 'a') && (sz[uiEnd] <= 'z'))
+				{
+					uiEnd++;
+				}
+				uiEnd += (sz[uiEnd] == '}') ? 1 : 0;
+				AddSpan(pasDest, TS_Directive, psToken->uiStart, uiEnd);
+				uiReferenceEnd = uiEnd;
+				if ((psToken->eDirective == TD_Set) || (psToken->eDirective == TD_Foreach))
+				{
+					//#set($name = ...) and #foreach($name in ...): its name, which isn't an expression.
+					for (j = uiEnd; (sz[j] != '$') && (j < psToken->uiEnd); j++)
+					{
+					}
+					for (uiReferenceEnd = j + 1; (uiReferenceEnd < psToken->uiEnd) && (((sz[uiReferenceEnd] >= 'a') && (sz[uiReferenceEnd] <= 'z')) || ((sz[uiReferenceEnd] >= 'A') && (sz[uiReferenceEnd] <= 'Z')) || ((sz[uiReferenceEnd] >= '0') && (sz[uiReferenceEnd] <= '9')) || (sz[uiReferenceEnd] == '_')); uiReferenceEnd++)
+					{
+					}
+					AddSpan(pasDest, TS_Reference, j, uiReferenceEnd);
+				}
+				for (j = 0; j < masExpressions.NumElements(); j++)
+				{
+					psExpression = masExpressions.Get(j);
+					if ((psExpression->eKind == TE_Reference) && (psExpression->uiStart >= uiReferenceEnd) && (psExpression->uiEnd <= psToken->uiEnd) && (psExpression->uiEnd > psExpression->uiStart))
+					{
+						AddSpan(pasDest, TS_Reference, psExpression->uiStart, psExpression->uiEnd);
+						uiReferenceEnd = psExpression->uiEnd;
+					}
+				}
+			}
+		}
+		asTokens.Kill();
+		if (bLexed || (muiErrorToken == TEMPLATE_NONE) || (muiErrorToken < uiFrom))
+		{
+			break;
+		}
+		if (bResult)
+		{
+			szFirstError.Set(mszError);
+		}
+		bResult = false;
+		AddSpan(pasDest, TS_Error, muiErrorToken, muiErrorToken + 1);
+		mszError.Clear();
+		uiFrom = muiErrorToken + 1;
+	}
+	if (!bResult)
+	{
+		mszError.Set(szFirstError);
+	}
+	szFirstError.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTemplateText::AddSpan(CArrayTemplateSpans* pasDest, ETemplateSpan eKind, size uiStart, size uiEnd)
+{
+	STemplateSpan*	psSpan;
+
+	psSpan = pasDest->Add();
+	psSpan->eKind = eKind;
+	psSpan->uiStart = uiStart;
+	psSpan->uiEnd = uiEnd;
 }
 
 
@@ -404,6 +536,10 @@ bool CTemplateText::Lex(size uiStart, size uiEnd, bool bInString, CArrayTemplate
 			{
 				mpcParser->PopPosition();
 				bResult = mszError.Empty();
+				if (!bResult)
+				{
+					muiErrorToken = uiPos;
+				}
 				mpcParser->StepRight();
 			}
 		}
@@ -412,6 +548,10 @@ bool CTemplateText::Lex(size uiStart, size uiEnd, bool bInString, CArrayTemplate
 			mpcParser->PushPosition();
 			bDirective = false;
 			bResult = LexDirective(&sDirective, &bDirective);
+			if (!bResult)
+			{
+				muiErrorToken = uiPos;
+			}
 			if (bResult && bDirective)
 			{
 				mpcParser->PassPosition();

@@ -50,6 +50,7 @@ void CIDEFileTemplatesPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	meScheme = mcTemplates.GetDirectory(ITS_Workspace)[0] != '\0' ? ITS_Workspace : ITS_Default;
 	meTab = ITT_Files;
 	maszRows.Init();
+	masColoured.Init();
 	mbUpdating = false;
 	mszKeepProblem.Init();
 	mpBody = CreateBody();
@@ -128,6 +129,7 @@ void CIDEFileTemplatesPage::Free(void)
 		mpCopy->GetClickEvent()->Remove(this);
 		mpReset->GetClickEvent()->Remove(this);
 	}
+	masColoured.Kill();
 	maszRows.Kill();
 	mszKeepProblem.Kill();
 	mcTemplates.Kill();
@@ -399,73 +401,39 @@ void CIDEFileTemplatesPage::ShowTemplate(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFileTemplatesPage::ShowErrorAndColours(void)
 {
-	static const char*	aszDirectives[] = { "#set", "#if", "#elseif", "#else", "#end", "#foreach", "#parse", "#include", "#break", "#{" };
 	Ptr<CTextArea>		pArea;
 	Ptr<CWindowTheme>	pTheme;
 	CTemplateText		cText;
+	STemplateSpan*		psSpan;
 	const char*			sz;
 	size				i;
-	size				j;
-	size				k;
 
 	pArea = mpEditor->GetTextArea();
 	pTheme = mpDialog->GetLook()->pcTheme;
 	sz = pArea->GetText();
 	pArea->ClearSpans();
-	for (i = 0; sz[i] != '\0'; i++)
+
+	//What TemplateLib's lexer reads, so a #ifndef or a #include "x.h", which are text, aren't coloured as directives
+	//(CleanupPlan3 W5).
+	cText.Init();
+	masColoured.ReInit();
+	cText.FindSpans(sz, &masColoured);
+	for (i = 0; i < masColoured.NumElements(); i++)
 	{
-		if ((sz[i] == '#') && ((sz[i + 1] == '#') || (sz[i + 1] == '*')))
+		psSpan = masColoured.Get(i);
+		if (psSpan->eKind == TS_Comment)
 		{
-			//A comment, to the end of its line or its *#.
-			for (j = i + 2; (sz[j] != '\0') && ((sz[i + 1] == '#') ? (sz[j] != '\n') : !((sz[j - 1] == '*') && (sz[j] == '#'))); j++)
-			{
-			}
-			j += ((sz[i + 1] == '*') && (sz[j] != '\0')) ? 1 : 0;
-			pArea->AddSpan(i, j - i, pTheme->GetColour(TC_DimText));
-			i = j - 1;
+			pArea->AddSpan(psSpan->uiStart, psSpan->uiEnd - psSpan->uiStart, pTheme->GetColour(TC_DimText));
 		}
-		else if (sz[i] == '#')
+		else if (psSpan->eKind == TS_Directive)
 		{
-			for (k = 0; k < sizeof(aszDirectives) / sizeof(char*); k++)
-			{
-				j = strlen(aszDirectives[k]);
-				if (strncmp(&sz[i], aszDirectives[k], j) == 0)
-				{
-					for (j += i; ((sz[j] >= 'a') && (sz[j] <= 'z')) || (sz[j] == '}'); j++)
-					{
-					}
-					pArea->AddSpan(i, j - i, pTheme->GetColour(TC_BrightText));
-					i = j - 1;
-					break;
-				}
-			}
+			pArea->AddSpan(psSpan->uiStart, psSpan->uiEnd - psSpan->uiStart, pTheme->GetColour(TC_BrightText));
 		}
-		else if ((sz[i] == '$') && ((sz[i + 1] == '{') || (sz[i + 1] == '!') || ((sz[i + 1] >= 'A') && (sz[i + 1] <= 'Z')) || ((sz[i + 1] >= 'a') && (sz[i + 1] <= 'z')) || (sz[i + 1] == '_')))
+		else if (psSpan->eKind == TS_Reference)
 		{
-			j = i + 1;
-			if (sz[j] == '!')
-			{
-				j++;
-			}
-			if (sz[j] == '{')
-			{
-				for (; (sz[j] != '\0') && (sz[j] != '}') && (sz[j] != '\n'); j++)
-				{
-				}
-				j += (sz[j] == '}') ? 1 : 0;
-			}
-			else
-			{
-				for (; ((sz[j] >= 'A') && (sz[j] <= 'Z')) || ((sz[j] >= 'a') && (sz[j] <= 'z')) || ((sz[j] >= '0') && (sz[j] <= '9')) || (sz[j] == '_'); j++)
-				{
-				}
-			}
-			pArea->AddSpan(i, j - i, pTheme->GetColour(TC_Accent));
-			i = j - 1;
+			pArea->AddSpan(psSpan->uiStart, psSpan->uiEnd - psSpan->uiStart, pTheme->GetColour(TC_Accent));
 		}
 	}
-
-	cText.Init();
 	mpError->SetText(cText.Parse(sz) ? "" : cText.GetError());
 	cText.Kill();
 }
@@ -935,6 +903,8 @@ void CIDEFileTemplatesPage::ApplyEdits(const char* szEdits)
 	CArrayChars			aszEdits;
 	CChars				szText;
 	SIDEFileTemplate*	psTemplate;
+	STemplateSpan*		psSpan;
+	const char*			szShown;
 	EIDETemplateTab		aeTabs[] = { ITT_Files, ITT_Includes, ITT_Code };
 	size				i;
 	size				j;
@@ -1009,6 +979,19 @@ void CIDEFileTemplatesPage::ApplyEdits(const char* szEdits)
 		else if (strcmp(sz, "reset") == 0)
 		{
 			ResetClicked(NULL);
+		}
+		else if (strcmp(sz, "colours") == 0)
+		{
+			//What the editor's text is coloured as: "[#if] directive".
+			szShown = mpEditor->GetTextArea()->GetText();
+			for (j = 0; j < masColoured.NumElements(); j++)
+			{
+				psSpan = masColoured.Get(j);
+				if (psSpan->eKind != TS_Error)
+				{
+					printf("Templates colour: [%.*s] %s\n", (int)(psSpan->uiEnd - psSpan->uiStart), &szShown[psSpan->uiStart], (psSpan->eKind == TS_Directive) ? "directive" : (psSpan->eKind == TS_Comment) ? "comment" : "reference");
+				}
+			}
 		}
 		else if (strcmp(sz, "show") == 0)
 		{

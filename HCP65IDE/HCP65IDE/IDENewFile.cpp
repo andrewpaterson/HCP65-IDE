@@ -854,34 +854,6 @@ bool CIDENewFile::SaveAsTemplate(const char* szFileName, const char* szText, con
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the source at sz starts a word that Velocity would take as a
-// directive or a comment after a '#'.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDETemplateDirectiveAt(const char* sz)
-{
-	static const char*	aszWords[] = { "set", "if", "elseif", "else", "end", "foreach", "parse", "include", "break" };
-	size				i;
-	size				uiLength;
-
-	if ((sz[0] == '#') || (sz[0] == '*') || (sz[0] == '{'))
-	{
-		return true;
-	}
-	for (i = 0; i < sizeof(aszWords) / sizeof(char*); i++)
-	{
-		uiLength = strlen(aszWords[i]);
-		if ((strncmp(sz, aszWords[i], uiLength) == 0) && !IsIDENameChar(sz[uiLength]))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Each whole word szWord in pszText made szReplacement.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -930,30 +902,42 @@ static bool ReplaceIDETemplateWord(CChars* pszText, const char* szWord, const ch
 //////////////////////////////////////////////////////////////////////////
 void CIDENewFile::MakeTemplateText(const char* szText, const char* szStem, CChars* pszDest, bool* pbClass)
 {
-	CChars		szGuard;
-	CChars		szWord;
-	const char*	szIfndef;
-	size		i;
-	char		c;
-	char		cNext;
+	CChars				szGuard;
+	CChars				szWord;
+	CTemplateText		cText;
+	CArrayTemplateSpans	asSpans;
+	const char*			szIfndef;
+	size				i;
+	size				uiSpan;
+	bool				bStarts;
+	char				c;
 
+	//A $ or # that starts what TemplateLib's lexer reads (a reference, a directive, a comment, or what it can't read)
+	//is escaped, as is one after a \ (CleanupPlan3 W5: a list of its own escaped #if defined(X), which is text).
+	cText.Init();
+	asSpans.Init();
+	cText.FindSpans(szText, &asSpans);
+	uiSpan = 0;
 	for (i = 0; szText[i] != '\0'; i++)
 	{
 		c = szText[i];
-		cNext = szText[i + 1];
-		if ((c == '$') && ((cNext == '{') || (cNext == '!') || IsIDENameChar(cNext) || ((i > 0) && (szText[i - 1] == '\\'))))
+		while ((uiSpan < asSpans.NumElements()) && (asSpans.Get(uiSpan)->uiStart < i))
 		{
-			pszDest->Append("\\$");
+			uiSpan++;
 		}
-		else if ((c == '#') && (IsIDETemplateDirectiveAt(&szText[i + 1]) || ((i > 0) && (szText[i - 1] == '\\'))))
+		bStarts = (uiSpan < asSpans.NumElements()) && (asSpans.Get(uiSpan)->uiStart == i);
+		if (((c == '$') || (c == '#')) && (bStarts || ((i > 0) && (szText[i - 1] == '\\'))))
 		{
-			pszDest->Append("\\#");
+			pszDest->Append('\\');
+			pszDest->Append(c);
 		}
 		else if (c != '\r')
 		{
 			pszDest->Append(c);
 		}
 	}
+	asSpans.Kill();
+	cText.Kill();
 
 	//The guard: the name after the first #ifndef.
 	szGuard.Init();

@@ -266,6 +266,62 @@ void TestTemplateTextParse(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The spans as one string: "kind[text] ...".
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTemplateSpans(const char* szExpected, bool bExpected, const char* szText)
+{
+	static const char*	aszKinds[] = { "reference", "directive", "comment", "error" };
+	CTemplateText		cText;
+	CArrayTemplateSpans	asSpans;
+	CChars				sz;
+	STemplateSpan*		psSpan;
+	size				i;
+	bool				bResult;
+
+	cText.Init();
+	asSpans.Init();
+	bResult = cText.FindSpans(szText, &asSpans);
+	sz.Init();
+	for (i = 0; i < asSpans.NumElements(); i++)
+	{
+		psSpan = asSpans.Get(i);
+		sz.Append(i > 0 ? " " : "");
+		sz.Append(aszKinds[psSpan->eKind]);
+		sz.Append("[");
+		sz.AppendSubString(&szText[psSpan->uiStart], psSpan->uiEnd - psSpan->uiStart);
+		sz.Append("]");
+	}
+	AssertString(szExpected, sz.Text());
+	AssertBool(bExpected, bResult);
+	sz.Kill();
+	asSpans.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindSpans: what the lexer reads, which the IDE colours and escapes
+// (CleanupPlan3 W5).  C++'s #ifndef, #endif, #if defined(X) and #include
+// "x.h" are text; a reference in a directive's brackets, or in a string
+// there, is one; after an error it reads on.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTemplateTextFindSpans(void)
+{
+	AssertTemplateSpans("", true, "#ifndef X\n#define X\n#if defined(X)\n#include \"x.h\"\n#endif\n");
+	AssertTemplateSpans("directive[#if] reference[$A] reference[${B.toUpperCase()}] directive[#{else}] comment[## c] directive[#end]", true,
+		"#if ($A)\nx ${B.toUpperCase()} #{else}y\n## c\n#end\n");
+	AssertTemplateSpans("directive[#parse] reference[$NAME] reference[$!C]", true, "#parse(\"File $NAME\")\n$!C $5 \\$D \\#if(1)");
+	AssertTemplateSpans("comment[#* a\nb *#] directive[#set] reference[$x] reference[$y]", true, "#* a\nb *##set($x = $y)");
+	AssertTemplateSpans("reference[$A] error[#] reference[$B]", false, "$A #if(1 +) $B");
+	AssertTemplateSpans("error[$] reference[$C]", false, "${A $C");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTemplateTextFindMissing(void)
@@ -339,6 +395,7 @@ void TestTemplateText(void)
 	TestTemplateTextForeach();
 	TestTemplateTextParse();
 	TestTemplateTextFindMissing();
+	TestTemplateTextFindSpans();
 
 	TestStatistics();
 }

@@ -153,6 +153,26 @@ struct STemplateToken
 };
 
 
+//What a template's text has that its lexer reads (FindSpans): a reference, a directive's word (#if, #{else}), a
+//comment, or where it found an error (a '#' or '$' that starts something it can't read).
+enum ETemplateSpan
+{
+	TS_Reference,
+	TS_Directive,
+	TS_Comment,
+	TS_Error,
+};
+
+
+struct STemplateSpan
+{
+	ETemplateSpan	eKind;
+	size			uiStart;
+	size			uiEnd;
+};
+
+
+typedef CArrayTemplate<STemplateSpan>		CArrayTemplateSpans;
 typedef CArrayTemplate<STemplateNode>		CArrayTemplateNodes;
 typedef CArrayTemplate<STemplateExpression>	CArrayTemplateExpressions;
 typedef CArrayTemplate<STemplateToken>		CArrayTemplateTokens;
@@ -187,6 +207,7 @@ protected:
 	CTextParser*				mpcParser;			//While parsing: the source, or the part of it (a string's) being read.
 	bool						mbParsed;
 	int							miDepth;			//#parse's: how many includes this one is inside.
+	size						muiErrorToken;		//Where the token Lex stopped at with an error starts.
 
 public:
 	void	Init(void);
@@ -196,8 +217,11 @@ public:
 	bool	Evaluate(CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CChars* pszDest);
 	void	FindMissing(CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, CArrayChars* paszDest);
 	char*	GetError(void);
+	bool	FindSpans(const char* szText, CArrayTemplateSpans* pasDest);
 
 protected:
+	void	Reset(const char* szText);
+	void	AddSpan(CArrayTemplateSpans* pasDest, ETemplateSpan eKind, size uiStart, size uiEnd);
 	bool	Error(size uiPos, const char* szMessage);
 	void	FindLineColumn(size uiPos, size* puiLine, size* puiColumn);
 	size	AddName(const char* szName, size uiLength);

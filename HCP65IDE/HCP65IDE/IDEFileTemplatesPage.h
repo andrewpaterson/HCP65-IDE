@@ -55,6 +55,7 @@ protected:
 	EIDETemplateScheme			meScheme;
 	EIDETemplateTab				meTab;
 	CArrayChars					maszRows;  //The name of each row of the list.
+	CArrayTemplateSpans			masColoured;  //What the editor's text was coloured by, as TemplateLib's lexer read it.
 	bool						mbUpdating;  //The page is being filled, not changed by the user.
 	CChars						mszKeepProblem;  //Why OK couldn't keep the templates, or empty.
 	Ptr<CComponent>				mpBody;

@@ -683,6 +683,14 @@ W5. The templates page colours by first letters (F8).  [c]
     #ifdef, #endif, #if defined(X) and #include "x.h" are coloured as directives though they are text: the IDE's own
     Include Guard Open and Close, C++ Class Source and C++ Source show it.  A third copy is IsIDETemplateDirectiveAt
     (IDENewFile). Question 9.
+    Built 2026-12-01 as question 9 says: TemplateLib's CTemplateText::FindSpans gives what its lexer reads
+    (references, a directive's word, comments, and where it stopped with an error, after which it reads on; a
+    reference in a directive's brackets or its strings, and #set's and #foreach's variable, too).  The page colours
+    those, and Save File as Template escapes a $ or # that starts one; its list and IsIDETemplateDirectiveAt go.
+    TestTemplateLib's TestTemplateTextFindSpans (341 pass).  Checks save-file-as-template-directives (#if defined(X)
+    and #endif kept, #if(1) and #else escaped, and New gives them back), failing on the old code (\#if defined);
+    settings-templates-colours (a colours step the page's edits gained, so it has no old run to fail).
+    IDEChecks.py passes (661).
 
 W6. The results windows that keep no settings, scroll once, never rerun or don't follow edits (F12).  [c]
                      kept settings  autoscroll   rerun        follows edits  steppable

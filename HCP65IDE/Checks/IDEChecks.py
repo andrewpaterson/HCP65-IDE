@@ -874,6 +874,18 @@ def MakeMoveMembersCopy(szLicence=None, asTemplates=[]):
 	return {'SOLUTION': os.path.join(szFolder, 'MoveMembers.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeMoveMembersDirectivesCopy():
+	#A copy of Input/MoveMembers whose Drum.h ends with C++'s #if defined(X), #if(1) and #else, before its guard's
+	##endif (CleanupPlan3 W5).
+	asCopy = MakeMoveMembersCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Drum.h')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	assert '#endif // __DRUM_H__' in szText
+	szText = szText.replace('#endif // __DRUM_H__', '#if defined(DRUM_EXTRA)\n#endif\n#if(1)\n#else\n#endif\n\n\n#endif // __DRUM_H__', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	return asCopy
 
 
 def MakeInlineVariableMoreCopy():
@@ -3104,6 +3116,15 @@ CHECKS = [
 		 r'^1\|#ifndef \$\{INCLUDE_GUARD\}$', r'^2\|#define \$\{INCLUDE_GUARD\}$', r'^6\|class \$\{CLASS_NAME\} : public CVessel$', r'^27\|class CKeg : public CVessel$',
 		 r'^Status: Made Tun\.h from the Drum template\.$', r'^1\|#ifndef __TUN_H__$', r'^6\|class CTun : public CVessel$'],
 		[r'^Status: New:', r'Save File as Template:']),
+	('save-file-as-template-directives', dict(MakeMoveMembersDirectivesCopy(), **{
+		#Save File as Template escapes the # of what TemplateLib reads (#if(1), #else) and not C++'s #if defined(X),
+		##ifndef or #endif, which are text to it; New from the template gives them back as they were (CleanupPlan3 W5:
+		#a list of its own escaped #if followed by anything).
+		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'DIALOG_KEYS': '|type:CTun', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'command:File.SaveAsTemplate,answered:1,printdisklines:fileTemplates/Files/Drum.h.ft,clickmenu:File/New/Drum...,answered:2,printstatus,printdisklines:Tun.h'}),
+		[r'^\d+\|#if defined\(DRUM_EXTRA\)$', r'^\d+\|\\#if\(1\)$', r'^\d+\|\\#else$', r'^\d+\|#endif // \$\{INCLUDE_GUARD\}$',
+		 r'^Status: Made Tun\.h from the Drum template\.$', r'^\d+\|#if defined\(DRUM_EXTRA\)$', r'^\d+\|#if\(1\)$', r'^\d+\|#else$', r'^\d+\|#endif // __TUN_H__$'],
+		[r'^\d+\|\\#if defined', r'^\d+\|\\#endif', r'^Status: New:']),
 	('new-header', dict(MakeMoveMembersCopy(), **{
 		#New C++ Header: one file named as written, from the C++ Header template.
 		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'DIALOG_KEYS': 'type:Pump', 'DIALOG_ANSWER': 'OK',
@@ -5544,6 +5565,16 @@ CHECKS = [
 		 r'^Templates selected: Getter Body, error \[\], status \[A built-in template can.t be removed: Reset gives it back as it was\.\]$',
 		 r'^Dialog \[Settings\] answered Cancel$'],
 		[r'^Templates: kept']),
+	('settings-templates-colours', dict(MakeDefinitionsCopy(), **{
+		#The template's text is coloured as TemplateLib reads it: its directives' words, references (one in a directive's
+		#brackets too) and comments; C++'s #ifndef and #include "x.h" are text (CleanupPlan3 W5: the page matched
+		#directives by their first letters).
+		'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Cancel',
+		'TEMPLATE_EDITS': 'tab:Code;select:New Function Body;text:#ifndef X\n#if ($BODY)\nx ${NAME.toUpperCase()}\n#else\n## note\n#end\n#include "x.h"\n;colours',
+		'DEBUG': 'clickmenu:File/Settings...,answered:1'}),
+		[r'^Templates colour: \[#if\] directive$', r'^Templates colour: \[\$BODY\] reference$', r'^Templates colour: \[\$\{NAME\.toUpperCase\(\)\}\] reference$',
+		 r'^Templates colour: \[#else\] directive$', r'^Templates colour: \[## note\] comment$', r'^Templates colour: \[#end\] directive$'],
+		[r'^Templates colour: \[#ifndef', r'^Templates colour: \[#include']),
 	('settings-templates-keep', dict(MakeDefinitionsCopy(), **{
 		#OK keeps the Workspace scheme's change: its fileTemplates beside the solution have it, and Generate Definition
 		#writes it.
