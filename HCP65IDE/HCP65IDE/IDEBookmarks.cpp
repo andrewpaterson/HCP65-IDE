@@ -274,7 +274,7 @@ void CIDEBookmarks::Changed(const char* szFile, const char* szOtherFile)
 	}
 	mbMoved = false;
 	ShowList(true);
-	mpcContent->GetUserFile()->Write();
+	mpcContent->GetUserFile()->Changed();
 }
 
 
@@ -681,7 +681,7 @@ int64 CIDEBookmarks::Poll(int64 iNow)
 	}
 	mbMoved = false;
 	ShowList(true);
-	mpcContent->GetUserFile()->Write();
+	mpcContent->GetUserFile()->Changed();
 	return -1;
 }
 

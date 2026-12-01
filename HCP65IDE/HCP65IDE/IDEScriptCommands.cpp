@@ -162,8 +162,9 @@ void CIDEScript::CommandPrintuserfile(const char*, Ptr<CIDEEditorTab>)
 	CTextFile	cUserFile;
 	CChars		szUserFile;
 
-	//The recent files are written a while after they change: now, for the check.
+	//The user's file is written a while after its parts change: now, for the check (when settings are kept).
 	mpcContent->GetRecent()->Poll(GetDebugTickCount() + IDE_RECENT_WRITE);
+	mpcContent->GetUserFile()->LetGo();
 	szUserFile.Init();
 	mpcContent->GetUserFile()->GetFileName(&szUserFile);
 	cUserFile.Init();

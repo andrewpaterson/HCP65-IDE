@@ -1020,6 +1020,9 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	//The recent files are written with the user's file a while after they change.
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpRecent->Poll(iNow));
 
+	//The user's file is written once its parts' changes have stopped (CleanupPlan3 G2).
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpUserFile->Poll(iNow));
+
 	if (iSoonest >= 0)
 	{
 		pWindow->RequestTick((uint32)iSoonest);

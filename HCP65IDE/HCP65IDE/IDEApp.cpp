@@ -387,6 +387,11 @@ bool CIDEApp::Run(void)
 		mpContent->SaveLayout();
 		mpContent->GetSolutions()->RememberOpenSolution();
 
+		//What the user's file keeps that changed since it was written is written now (CleanupPlan3 G2), the recent files'
+		//waiting changes with it.
+		mpContent->GetRecent()->Poll(GetDebugTickCount() + IDE_RECENT_WRITE);
+		mpContent->GetUserFile()->LetGo();
+
 		//The emulator is quit while nothing is being freed: as its window goes Windows activates this one.
 		mpContent->GetDebugging()->StopDebugging();
 	}

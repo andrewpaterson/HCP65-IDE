@@ -101,7 +101,9 @@ The debugger's checks build `Checks/Input/Debugging` (a class, a recursive funct
 and a float) for each processor and debug it in its emulator: the W65C816's in `HCP65EmulatorRef`, the HCP65
 Emulator drawn into memory, as the start up program of a sparse copy of TestHCP65Lib's boot card (so TestHCP65Lib
 must have run); the 65C64's in the X65C64 Emulator, a console program.  Each run starts from nothing (no build, no
-saved breakpoints or watches: a saved `.hcp65user` would turn a breakpoint the script sets off again).  The checks
+saved breakpoints or watches: a saved `.hcp65user` would turn a breakpoint the script sets off again).  A scripted
+run writes no `.hcp65user` unless it keeps its settings (`HCP65_IDE_SAVE_LAYOUT`): the checks that read one back set
+it.  The checks
 are written once, `DebuggingChecks(P)`, with what differs between the processors (the solution, the emulator, how a
 pointer and an address print) in a table, and run on both.  See [The Debugger](debugger.md).
 

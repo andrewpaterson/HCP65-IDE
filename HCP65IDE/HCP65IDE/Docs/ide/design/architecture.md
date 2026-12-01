@@ -65,7 +65,7 @@ What a feature keeps between runs it reads and writes itself:
 |---|---|---|
 | How the IDE was left (Find Usages' groups, Rename's search ticks) | The user's settings file | Each feature's `ReadSettings` and `WriteSettings` ([`CIDESettings`]). |
 | The user's keys | The user's keymap file | [`CCommandSet`], only the commands that differ. |
-| Breakpoints, bookmarks, recent files | `<workspace>.hcp65user` beside the workspace | Each a part of [`CIDEUserFile`] (`AddPart`), written whole when one changes. |
+| Breakpoints, bookmarks, recent files | `<workspace>.hcp65user` beside the workspace | Each a part of [`CIDEUserFile`] (`AddPart`) that says when it changes (`Changed`); the file is written whole once the changes stop, and at once when the solution is let go of, only when the IDE keeps its settings. |
 | The layout and the files open | `<solution>.layout.user` | [`CIDEContent::SaveLayout`], [`CIDEContent::LoadLayout`]. |
 | The solutions open together, startup solution, run configurations | `<solution>.hcp65workspace` | [`CBuildWorkspace`]. |
 | Build configurations for the HCP65 | The solution's rows and the projects' HCP65 groups | [`CBuildConfiguration::ReadProject`], [`CBuildConfigurations`]; Edit Build Configurations writes them with [`CBuildOptionEdits`], and g++'s options in the projects' and sheets' GCC-x64 groups the same way. |

@@ -24,7 +24,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/XMLWriter.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
+#include "IDEDebugger.h"
 #include "IDEUserFile.h"
+
+
+#define IDE_USER_SETTINGS_EXTENSION	".hcp65user"	//The per-user file beside the workspace file, or the solution.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -36,6 +40,8 @@ void CIDEUserFile::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mapcParts.Init();
+	mbChanged = false;
+	miChanged = 0;
 	PostInit();
 }
 
@@ -44,6 +50,8 @@ void CIDEUserFile::Class(void)
 {
 	CIDEFeature::Class();
 	U_Unknown(CArrayIDEUserParts, mapcParts);
+	U_Bool(mbChanged);
+	U_Int64(miChanged);
 }
 
 
@@ -73,7 +81,16 @@ void CIDEUserFile::AddPart(CIDEUserPart* pcPart)
 //////////////////////////////////////////////////////////////////////////
 void CIDEUserFile::GetFileName(CChars* pszDest)
 {
-	mpcContent->GetDebugging()->GetUserSettingsFileName(pszDest);
+	CFileUtil	cFileUtil;
+
+	//(CleanupPlan3 G2: the debugger worked it out.)
+	if (!mpcContent->GetSolutions()->GetSettingsBaseFile(pszDest))
+	{
+		pszDest->Set("");
+		return;
+	}
+	cFileUtil.RemoveExtension(pszDest);
+	pszDest->Append(IDE_USER_SETTINGS_EXTENSION);
 }
 
 
@@ -101,6 +118,7 @@ bool CIDEUserFile::Read(void)
 	{
 		(*mapcParts.Get(i))->ReadUser(bResult ? pcRoot : NULL);
 	}
+	mbChanged = false;
 	cFile.Kill();
 	szFileName.Kill();
 	return bResult;
@@ -109,8 +127,8 @@ bool CIDEUserFile::Read(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A part has changed: the file is written, each part its own.  Not
-// without a solution open.
+// The file written, each part its own: when the IDE keeps its settings
+// and a solution is open.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEUserFile::Write(void)
@@ -120,7 +138,8 @@ bool CIDEUserFile::Write(void)
 	size		i;
 	bool		bResult;
 
-	if (!mpcContent->GetSolutions()->IsSolutionOpen())
+	mbChanged = false;
+	if (!mpcContent->IsKeepingSettings() || !mpcContent->GetSolutions()->IsSolutionOpen())
 	{
 		return false;
 	}
@@ -144,3 +163,52 @@ bool CIDEUserFile::Write(void)
 	return bResult;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A part's tags have changed: the file is written once the changes stop
+// (Poll), or when the solution is let go of (LetGo).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUserFile::Changed(void)
+{
+	mbChanged = true;
+	miChanged = GetDebugTickCount();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each tick: the file written once the parts' changes have stopped for
+// IDE_USER_FILE_WRITE.  Milliseconds until it should be looked at again,
+// -1 if not until something changes.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CIDEUserFile::Poll(int64 iNow)
+{
+	if (!mbChanged)
+	{
+		return -1;
+	}
+	if (iNow - miChanged < IDE_USER_FILE_WRITE)
+	{
+		return IDE_USER_FILE_WRITE - (iNow - miChanged);
+	}
+	Write();
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The solution is being let go of (or the IDE closed): what has changed
+// is written now, while the parts still have it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUserFile::LetGo(void)
+{
+	if (mbChanged)
+	{
+		Write();
+	}
+}

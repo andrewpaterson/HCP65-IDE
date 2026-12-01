@@ -735,7 +735,7 @@ void CIDEDebugWindows::WatchRenamed(CIDEValuesPane* pcPane)
 	szName.Kill();
 	ShowWatch(uiWatch);
 	mcStop.Fetch();
-	mpcContent->GetUserFile()->Write();
+	mpcContent->GetUserFile()->Changed();
 }
 
 
@@ -754,7 +754,7 @@ bool CIDEDebugWindows::AddWatch(size uiWatch, const char* szExpression)
 	ShowWatch(uiWatch);
 	mcStop.Fetch();
 	mpcContent->GetDock()->Show(maWatchTools.Get(uiWatch));
-	mpcContent->GetUserFile()->Write();
+	mpcContent->GetUserFile()->Changed();
 	return true;
 }
 

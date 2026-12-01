@@ -115,7 +115,6 @@ public:
 	Ptr<CDockPane>		GetTool(void) const;
 	void				CreatePane(SDockPlace* psPlace);
 	bool				ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CChars* pszArguments, CChars* pszMessage);
-	void				GetUserSettingsFileName(CChars* pszDest);
 	Ptr<CMenuContainer>	CreateDebugMenu(void);
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	void				PollDebugger(Ptr<CWindow> pWindow);

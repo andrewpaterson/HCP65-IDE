@@ -26,6 +26,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEFeature.h"
 
 
+#define IDE_USER_FILE_WRITE		500		//Milliseconds after a part last changed before the file is written.
+
+
 class CIDEContent;
 class CMarkupTag;
 class CXMLWriter;
@@ -50,7 +53,10 @@ typedef CArrayTemplate<CIDEUserPart*>	CArrayIDEUserParts;
 //The per-user file beside the workspace file (or the solution, if there isn't one), <workspace>.hcp65user: what a
 //user leaves in a workspace that isn't the workspace's own, as Visual Studio's .suo.  Several features each keep a
 //part of it (AddPart): the breakpoints, the bookmarks, the recent files.  It is read when a solution opens (Read:
-//each part takes its own) and written whole whenever a part has changed (Write: each part writes its own).
+//each part takes its own).  A part that changes says so (Changed); the file is then written whole, each part its own,
+//once the changes have stopped for IDE_USER_FILE_WRITE (Poll), or at once when the solution is let go of (LetGo),
+//and only when the IDE keeps its settings (a scripted run doesn't unless told to).  CleanupPlan3 P7 and G2: eight
+//writes in five files each decided whether to write, so a bookmark rewrote the file without the recent files.
 //
 //	<UserSettings>
 //		<Breakpoint File="D:\...\Start.asm" Line="42" Enabled="true"/>
@@ -62,6 +68,8 @@ CONSTRUCTABLE(CIDEUserFile);
 DESTRUCTABLE(CIDEUserFile);
 protected:
 	CArrayIDEUserParts	mapcParts;  //Not held: the content holds them too.
+	bool				mbChanged;  //A part has changed since the file was written or read,
+	int64				miChanged;  //the last time at this (GetDebugTickCount).
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -71,6 +79,11 @@ public:
 	void	AddPart(CIDEUserPart* pcPart);
 	void	GetFileName(CChars* pszDest);
 	bool	Read(void);
+	void	Changed(void);
+	int64	Poll(int64 iNow);
+	void	LetGo(void);
+
+protected:
 	bool	Write(void);
 };
 

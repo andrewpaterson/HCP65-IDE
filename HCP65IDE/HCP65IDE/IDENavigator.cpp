@@ -466,10 +466,7 @@ void CIDENavigator::RememberGoTo(size uiTab, size uiSymbol)
 		{
 			paszRecent->Remove((size)0);
 		}
-		if (mpcContent->IsKeepingSettings())
-		{
-			mpcContent->GetUserFile()->Write();
-		}
+		mpcContent->GetUserFile()->Changed();
 	}
 	szKey.Kill();
 }
@@ -555,10 +552,6 @@ void CIDENavigator::WriteUser(CXMLWriter* pcWriter)
 {
 	size	i;
 
-	if (!mpcContent->IsKeepingSettings())
-	{
-		return;
-	}
 	for (i = 0; i < maszRecentClasses.NumElements(); i++)
 	{
 		pcWriter->Begin(IDE_RECENT_CLASS_TAG);

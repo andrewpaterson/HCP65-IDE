@@ -699,6 +699,7 @@ void CIDESolutions::LetGoOfWorkspace(void)
 	mpcContent->GetBuilding()->StopBuild();
 	mpcContent->GetBuilding()->SetListings(false);
 	mpcContent->GetRecent()->LetGo();
+	mpcContent->GetUserFile()->LetGo();
 	mpcContent->GetDocuments()->CloseAllFiles();
 	uiWindows = mpcContent->GetResultsWindows(apcWindows);
 	for (i = 0; i < uiWindows; i++)

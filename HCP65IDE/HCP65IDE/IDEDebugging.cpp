@@ -33,7 +33,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_DEBUG_POLL				20		//Milliseconds between looks at the debugger while debugging.
 #define IDE_DEBUG_SCRIPT_BREAK		300		//Milliseconds a scripted break lets it run first.
 #define IDE_DEBUG_DIALOG_WIDTH		360
-#define IDE_USER_SETTINGS_EXTENSION	".hcp65user"	//The per-user file beside the solution: its breakpoints.
 #define IDE_BREAKPOINT_COLOUR		Set32BitColour((uint8)0xE5, (uint8)0x51, (uint8)0x4F)	//Visual Studio's breakpoint red.
 
 
@@ -1816,33 +1815,13 @@ void CIDEDebugging::ShowAllBreakpoints(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The per-user file beside the workspace file (or the solution if there
-// isn't one): <workspace>.hcp65user.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDebugging::GetUserSettingsFileName(CChars* pszDest)
-{
-	CFileUtil	cFileUtil;
-
-	if (!mpcContent->GetSolutions()->GetSettingsBaseFile(pszDest))
-	{
-		pszDest->Set("");
-		return;
-	}
-	cFileUtil.RemoveExtension(pszDest);
-	pszDest->Append(IDE_USER_SETTINGS_EXTENSION);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The source breakpoints have changed: the per-user file is written,
-// when a solution is open (CIDEUserFile).
+// The source breakpoints have changed: so has the per-user file
+// (CIDEUserFile).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::SaveBreakpoints(void)
 {
-	mpcContent->GetUserFile()->Write();
+	mpcContent->GetUserFile()->Changed();
 }
 
 

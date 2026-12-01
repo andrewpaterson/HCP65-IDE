@@ -330,16 +330,17 @@ void CIDERecent::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The workspace is about to close its files: the user's file is written
-// with the open ones' carets where they are (WriteUser), and the tabs'
-// closing isn't remembered as the user's (until Clear).
+// The workspace is about to close its files: the user's file has changed,
+// to be written with the open ones' carets where they are (WriteUser:
+// CIDESolutions::LetGoOfWorkspace has it written before the tabs close),
+// and the tabs' closing isn't remembered as the user's (until Clear).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDERecent::LetGo(void)
 {
-	if ((masFiles.NumElements() > 0) && mpcContent->IsKeepingSettings())
+	if (masFiles.NumElements() > 0)
 	{
-		mpcContent->GetUserFile()->Write();
+		mpcContent->GetUserFile()->Changed();
 	}
 	mbDirty = false;
 	mbLettingGo = true;
@@ -380,10 +381,7 @@ int64 CIDERecent::Poll(int64 iNow)
 		return IDE_RECENT_WRITE - (iNow - miDirty);
 	}
 	mbDirty = false;
-	if (mpcContent->IsKeepingSettings())
-	{
-		mpcContent->GetUserFile()->Write();
-	}
+	mpcContent->GetUserFile()->Changed();
 	return -1;
 }
 
@@ -1109,10 +1107,6 @@ void CIDERecent::WriteUser(CXMLWriter* pcWriter)
 	int					iLine;
 	int					iColumn;
 
-	if (!mpcContent->IsKeepingSettings())
-	{
-		return;
-	}
 	for (i = 0; i < masFiles.NumElements(); i++)
 	{
 		//An open one's caret is where it is now.

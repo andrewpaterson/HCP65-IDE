@@ -369,9 +369,9 @@ def DebuggingChecks(P):
 		 r'^Locals:$', r'^cCounter = \{\.\.\.\} \[CCounter\]$', r'^iTotal = 0 \[int\]$',
 		 r'^Locals:$', r'^cCounter = \{\.\.\.\} \[CCounter\]$', r'^  miCount = 0 \[int\]$', r'^  meColour = EC_Green \[EColour\]$', r'^  mfScale = 1\.5 \[float\]$',
 		 r'^Locals:$', r'^pcCounter = ', r'^iDepth = 3 \[int\]$', r'^Autos:$', r'^iBelow = ', r'^pcCounter = ', r'^iDepth = 3 \[int\]$'], [r'\?\?\?']),
-	('debug-watch' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,watch:1:gaiValues,watch:1:gszName,watch:1:pcCounter->meColour,watch:1:gaiValues[iDepth + 2] + 1,'
+	('debug-watch' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,wait:1500,watch:1:gaiValues,watch:1:gszName,watch:1:pcCounter->meColour,watch:1:gaiValues[iDepth + 2] + 1,'
 		'watch:1:nope,watch:2:gfScale,wait:500,open:Watch1:gaiValues,wait:300,print:Watch1,print:Watch2,hex,wait:300,print:Locals,hex,'
-		'set:Watch1:gaiValues/[3]:9,set:Watch1:gaiValues/[2]:x,wait:500,print:Watch1,printuserfile'),
+		'set:Watch1:gaiValues/[3]:9,set:Watch1:gaiValues/[2]:x,wait:500,print:Watch1,printuserfile'), SAVE_LAYOUT='1'),
 		#Watches typed in: values, an array opened, errors; Hexadecimal Display; a value written; kept in the .hcp65user.
 		[r'^Watch1:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$', r'^  \[0\] = 3 \[int\]$', r'^  \[3\] = 1 \[int\]$', r'^gszName = ' + P['TEXT_POINTER'] + r' "Debugging" \[const char\*\]$',
 		 r'^pcCounter->meColour = EC_Green \[EColour\]$', r'^gaiValues\[iDepth \+ 2\] \+ 1 = 5 \[int\]$', r'^nope = nope is undefined \[\]$', r'^ =  \[\]$',
@@ -6366,7 +6366,7 @@ CHECKS = [
 		#says what it wants of anything else.  Next and Previous Bookmark (F2, Shift+F2) go through the file's, round
 		#its ends; Control+3 goes to bookmark 3 from another file.  They move with their lines as the file is edited,
 		#and are written in the workspace's user's file.
-		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'SAVE_LAYOUT': '1', 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
 		'DEBUG': 'edit:printbookmarks,command:Bookmarks.Toggle,edit:printbookmarks,edit:caret:23:3,command:Bookmarks.ToggleMnemonic,edit:printprompt,edit:key:type:xx,edit:key:enter,edit:printprompt,'
 		         'edit:key:backspace,edit:key:backspace,edit:key:type:3,edit:key:enter,edit:printprompt,edit:printbookmarks,edit:caret:4:1,command:Bookmarks.Toggle,edit:printbookmarks,'
 		         'command:Bookmarks.Next,edit:print,command:Bookmarks.Next,edit:print,command:Bookmarks.Next,edit:print,command:Bookmarks.Previous,edit:print,'
@@ -6411,10 +6411,17 @@ CHECKS = [
 		'DEBUG': 'findselect:3,resultsmenu:find,resultsmenuclick:find:Replace Selected,printstatus,printfind,resultsmenu:usages,resultsmenu:hierarchy,resultsmenu:duplicates,resultsmenu:problems'},
 		[r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Replace All, Replace Selected$', r'^Status line: Replaced 2 occurrences in 1 file\.  Save All keeps them\.$',
 		 r"^Replace 'Area' with 'Size' in the solution  1 match in 1 file$", r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\)$', r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\)$', r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\)$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All$'], [r'ERROR']),
+	('user-file-not-kept', dict(MakeNavigationCopy('  <RecentFile File="{folder}/Shapes.h" Line="6" Column="2"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="12"/>\n'), **{
+		#A run that keeps no settings writes nothing of the user's file: a bookmark toggled doesn't rewrite it, and the
+		#recent files in it stay (CleanupPlan3 P7 and G2, question 7: bookmarks, breakpoints and watches wrote it anyway,
+		#without the recent files, whose parts wrote nothing then).
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
+		'DEBUG': 'edit:caret:5:1,command:Bookmarks.Toggle,wait:3000,printuserfile'}),
+		[r'^User file:$', r'<RecentFile File="\S*Shapes\.h" Line="6" Column="2"/>', r'<Bookmark File="\S*Shapes\.cpp" Line="12"/>'], [r'Shapes\.h" Line="5"']),
 	('bookmarks-read', dict(MakeNavigationCopy('  <Breakpoint File="{folder}/Start.asm" Line="42" Enabled="true"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="16" Mnemonic="A"/>\n  <Bookmark File="{folder}/Shapes.h" Line="6"/>\n'), **{
 		#A workspace's bookmarks are read from its user's file when it opens, beside the breakpoints that are there;
 		#a mnemonic given to another line leaves the line that had it, and both parts are written again.
-		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '4:1',
+		'SAVE_LAYOUT': '1', 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '4:1',
 		'DEBUG': 'edit:printbookmarks,command:Bookmarks.ToggleMnemonic,edit:key:type:a,edit:key:enter,edit:printbookmarks,printuserfile'}),
 		[r'^Bookmarks: 2$', r'^  Shapes\.cpp:16 \[A\]$', r'^  Shapes\.h:6$', r'^Bookmark gutter: 16\[A\], 1 marks$',
 		 r'^Bookmarks: 2$', r'^  Shapes\.cpp:4 \[A\]$', r'^  Shapes\.h:6$', r'^Bookmark gutter: 4\[A\], 1 marks$',

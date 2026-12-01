@@ -1252,6 +1252,14 @@ G1. The results windows (G3).  Six owners, 8,168 lines, wired by hand into lists
 G2. The workspace's user file (G8).  Its name is worked out by CIDEDebugging::GetUserSettingsFileName; 8 writes in 5
     files decided three ways (P7).  Proposed: the name in CIDEUserFile; the parts call Changed(), and CIDEUserFile
     writes once on a debounce with one keeping test and flushes at LetGo.
+    Built 2026-12-01 as P7's step, question 7 and its leftover settled: CIDEUserFile works out its name
+    (GetUserSettingsFileName is gone from the debugger); the parts (bookmarks, the debugger's breakpoints and watches,
+    the recent files, Go to's recent classes and symbols) call Changed; the file is written once the changes have
+    stopped for IDE_USER_FILE_WRITE (Poll, in the tick), at once when the solution is let go of and as the IDE closes
+    (LetGo), and only when settings are kept: the recent files' and Go to's own keeping tests are gone.  The checks
+    that read the file back (bookmarks, bookmarks-read, debug-watch) set SAVE_LAYOUT, their expectations as they were.
+    architecture.md and checks.md say so.  Check user-file-not-kept (a scripted run toggles a bookmark: the file,
+    with recent files in it, stays as it was), failing on the old code.  IDEChecks.py passes (690).
 G3. The templates (G10): TL exports its directive test (or the spans it lexes), and the page and Save File as Template
     use it (W5); the page's store work (copy into the scheme, duplicate, rename with the children) as CIDEFileTemplates'
     members; each template carries its variables' text (AppendVariables' chain goes); the project's properties file read
