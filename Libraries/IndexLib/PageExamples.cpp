@@ -503,7 +503,9 @@ bool CPageExamples::Check(CWorkspaceIndex* pcIndex, size uiProject, const char* 
 			AddErrors(pasDest, cUnit.mcTree.GetErrors(), i, szUnitFile.Text());
 			cPass.Init();
 			cPass.SetOptions(&cUnit.mcOptions);
-			cPass.Check(&cUnit.mcTree, CPPT_Host, false);
+			//For the page's project's target, as the index checks its other units (CleanupPlan3 W9: the host's, so an HCP65
+			//page's int was 4 bytes).
+			cPass.Check(&cUnit.mcTree, cUnit.meTarget, false);
 			AddErrors(pasDest, cPass.GetErrors(), i, szUnitFile.Text());
 			cPass.Kill();
 		}

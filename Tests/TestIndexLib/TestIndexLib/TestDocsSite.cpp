@@ -66,6 +66,18 @@ void TestDocsSiteMap(void)
 	TestDocsSiteFull(TEST_DOCS_SITE_FOLDER "Site" _FS_ "Other" _FS_ "Snippet.txt", &szExpected);
 	AssertString(szExpected.Text(), szResult.Text());
 	AssertFalse(cSite.ResolveSnippet(TEST_DOCS_SITE_HOME, "Missing.txt", &szResult));
+
+	//A snippet's :section or :lines isn't its file's (CleanupPlan3 W9).
+	AssertTrue(cSite.ResolveSnippet(TEST_DOCS_SITE_HOME, "Snippet.txt:example", &szResult));
+	AssertString(szExpected.Text(), szResult.Text());
+	AssertTrue(cSite.ResolveSnippet(TEST_DOCS_SITE_HOME, "Snippet.txt:3:9", &szResult));
+	AssertString(szExpected.Text(), szResult.Text());
+	CDocsSite::GetSnippetPath("code/Test.cpp:example", &szResult);
+	AssertString("code/Test.cpp", szResult.Text());
+	CDocsSite::GetSnippetPath("C:\\code\\Test.cpp", &szResult);
+	AssertString("C:\\code\\Test.cpp", szResult.Text());
+	CDocsSite::GetSnippetPath("C:Test.cpp:2:4", &szResult);
+	AssertString("C:Test.cpp", szResult.Text());
 	cSite.Kill();
 
 	//Without a map a link is relative to its page's folder.
@@ -118,6 +130,18 @@ void TestDocsSiteLinks(void)
 	cSpans.Scan("Code `[a](b.md)` and [c](d.md).\n```\n[e](f.md)\n```\n");
 	AssertSize(1, cSpans.NumLinks());
 	AssertString("d.md", cSpans.GetLink(0)->szTarget.Text());
+	cSpans.Kill();
+
+	//A line that starts with a code span of backticks isn't a fence, and a <!-- in a code span opens no comment
+	//(CleanupPlan3 W9: the lines after either were taken for code or a comment).
+	cSpans.Init();
+	cSpans.Scan("```` ```{.cpp} ```` is written.\n[g](h.md)\nA `<!--` is written.\n[i](j.md)\n");
+	AssertSize(2, cSpans.NumLinks());
+	if (cSpans.NumLinks() == 2)
+	{
+		AssertString("h.md", cSpans.GetLink(0)->szTarget.Text());
+		AssertString("j.md", cSpans.GetLink(1)->szTarget.Text());
+	}
 	cSpans.Kill();
 }
 

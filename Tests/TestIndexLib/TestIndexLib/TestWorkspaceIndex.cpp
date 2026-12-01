@@ -3,6 +3,7 @@
 #include "BaseLib/StringHelper.h"
 #include "BuildLib/BuildWorkspace.h"
 #include "IndexLib/WorkspaceIndex.h"
+#include "IndexLib/SystemHeaders.h"
 #include "TestLib/Assert.h"
 
 
@@ -349,6 +350,65 @@ void TestWorkspaceIndexSourceFiles(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// GCC's headers' folders are of its newest version, by its numbers, named
+// as its folder is (CleanupPlan3 W9: 4.9.2's were looked for in 4).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexGCCVersions(void)
+{
+	AssertTrue(CompareGCCVersions("13", "9") > 0);
+	AssertTrue(CompareGCCVersions("4.10", "4.9.2") > 0);
+	AssertTrue(CompareGCCVersions("4.9.2", "4.9") > 0);
+	AssertTrue(CompareGCCVersions("4.9", "4.9.2") < 0);
+	AssertInt(0, CompareGCCVersions("13", "13"));
+
+#ifdef LINUX_GNU
+	static const char*	aszFolders[] = { "usr/include/c++/4.9.2", "usr/include/x86_64-linux-gnu/c++/4.9.2", "usr/lib/gcc/x86_64-linux-gnu/4.9.2/include", "usr/lib/gcc/x86_64-linux-gnu/4.4" };
+	CFileUtil			cFileUtil;
+	CArrayChars			aszFound;
+	CChars				szRoot;
+	CChars				szFolder;
+	const char*			szOldRoot;
+	size				i;
+
+	szRoot.Init("Output" _FS_ "GCCRoot");
+	cFileUtil.FullPath(&szRoot);
+	cFileUtil.RemoveDir(szRoot.Text());
+	for (i = 0; i < sizeof(aszFolders) / sizeof(char*); i++)
+	{
+		szFolder.Init(szRoot);
+		szFolder.Append('/');
+		szFolder.Append(aszFolders[i]);
+		AssertTrue(cFileUtil.TouchDir(szFolder.Text(), false));
+		szFolder.Kill();
+	}
+	szOldRoot = getenv("HCP65_IDE_SYSTEM_ROOT");
+	setenv("HCP65_IDE_SYSTEM_ROOT", szRoot.Text(), 1);
+	aszFound.Init();
+	AssertTrue(FindGCCHeaderDirectories(&aszFound));
+	AssertTrue(aszFound.NumElements() >= 3);
+	if (aszFound.NumElements() >= 3)
+	{
+		AssertTrue(strstr(aszFound.GetText(0), "usr/include/c++/4.9.2") != NULL);
+		AssertTrue(strstr(aszFound.GetText(2), "x86_64-linux-gnu/4.9.2/include") != NULL);
+	}
+	aszFound.Kill();
+	if (szOldRoot)
+	{
+		setenv("HCP65_IDE_SYSTEM_ROOT", szOldRoot, 1);
+	}
+	else
+	{
+		unsetenv("HCP65_IDE_SYSTEM_ROOT");
+	}
+	cFileUtil.RemoveDir(szRoot.Text());
+	szRoot.Kill();
+#endif
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndex(void)
@@ -360,6 +420,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexConfiguration();
 	TestWorkspaceIndexTarget();
 	TestWorkspaceIndexRuntime();
+	TestWorkspaceIndexGCCVersions();
 
 	TestStatistics();
 }

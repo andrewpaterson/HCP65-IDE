@@ -429,6 +429,39 @@ bool FindSystemHeaderDirectories(CArrayChars* paszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// GCC versions' folders' names compared by their numbers, each in turn
+// (4.10 is newer than 4.9.2, 13 than 9): <0, 0 or >0.
+//
+//////////////////////////////////////////////////////////////////////////
+int CompareGCCVersions(const char* szLeft, const char* szRight)
+{
+	long	lLeft;
+	long	lRight;
+	char*	szEnd;
+
+	while ((*szLeft != '\0') || (*szRight != '\0'))
+	{
+		lLeft = strtol(szLeft, &szEnd, 10);
+		szLeft = szEnd;
+		lRight = strtol(szRight, &szEnd, 10);
+		szRight = szEnd;
+		if (lLeft != lRight)
+		{
+			return (lLeft < lRight) ? -1 : 1;
+		}
+		if ((*szLeft != '.') || (*szRight != '.'))
+		{
+			return (*szLeft == '.') ? 1 : (*szRight == '.') ? -1 : 0;
+		}
+		szLeft++;
+		szRight++;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // GCC's own headers for Linux on this machine, added to paszDest in g++'s
 // order: the newest GCC's C++ library, GCC's own, then the C library's.
 // False if GCC isn't here (as on Windows, where a GCC configuration isn't
@@ -443,9 +476,9 @@ bool FindGCCHeaderDirectories(CArrayChars* paszDest)
 	CArrayChars	aszFound;
 	CChars		szRoot;
 	CChars		szName;
-	CChars		szParent;  //Then the version.
+	CChars		szParent;
+	CChars		szNewest;  //The newest version's folder's name.
 	CChars		szPath;
-	int			iNewest;
 	size		i;
 	bool		bFound;
 
@@ -454,31 +487,31 @@ bool FindGCCHeaderDirectories(CArrayChars* paszDest)
 	szPath.Append(LINUX_GCC_DIRECTORY);
 	szName.Init();
 	szParent.Init();
+	szNewest.Init();
 	aszFound.Init();
 	if (cFileUtil.IsDirectory(szPath.Text()))
 	{
 		cFileUtil.FindAllDirectories(szPath.Text(), &aszFound);
 	}
-	iNewest = 0;
+	//The folder of the newest version, by its numbers (13 over 9, 4.10 over 4.9.2), named as it is (CleanupPlan3 W9:
+	//the folder was made from the first number, so 4.9.2's was 4).
 	for (i = 0; i < aszFound.NumElements(); i++)
 	{
 		szName.Set("");
 		szParent.Set("");
 		cFileUtil.SplitPath(aszFound.GetText(i), &szName, &szParent);
-		if (atoi(szName.Text()) > iNewest)
+		if ((szName.Text()[0] >= '1') && (szName.Text()[0] <= '9') && (szNewest.Empty() || (CompareGCCVersions(szName.Text(), szNewest.Text()) > 0)))
 		{
-			iNewest = atoi(szName.Text());
+			szNewest.Set(szName);
 		}
 	}
 	aszFound.Kill();
-	szParent.Set("");
-	szParent.Append(iNewest);
 
-	bFound = iNewest > 0;
+	bFound = !szNewest.Empty();
 	for (i = 0; bFound && (gaszLinuxGCCDirectories[i] != NULL); i++)
 	{
 		szName.Set(gaszLinuxGCCDirectories[i]);
-		szName.Replace("%", szParent.Text());
+		szName.Replace("%", szNewest.Text());
 		szName.Insert(0, szRoot.Text());
 		if (cFileUtil.IsDirectory(szName.Text()))
 		{
@@ -490,6 +523,7 @@ bool FindGCCHeaderDirectories(CArrayChars* paszDest)
 			gcLogger.Info2(__METHOD__, " GCC's headers [", szName.Text(), "] aren't there.", NULL);
 		}
 	}
+	szNewest.Kill();
 	szParent.Kill();
 	szName.Kill();
 	szPath.Kill();

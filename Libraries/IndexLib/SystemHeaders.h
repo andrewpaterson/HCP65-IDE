@@ -25,6 +25,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 bool FindSystemHeaderDirectories(CArrayChars* paszDest);
 bool FindGCCHeaderDirectories(CArrayChars* paszDest);
+int CompareGCCVersions(const char* szLeft, const char* szRight);
 
 
 #endif // __SYSTEM_HEADERS_H__

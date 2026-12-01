@@ -326,26 +326,32 @@ bool CDocsSite::ResolveLink(const char* szPage, const char* szTarget, CChars* ps
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file a snippet's path names: in the first of the snippets' folders
-// that has it.  False if none has (or there is no map).
+// The file a snippet's path names (without its :section or :lines,
+// CleanupPlan3 W9): in the first of the snippets' folders that has it.
+// False if none has (or there is no map).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDocsSite::ResolveSnippet(const char* szPage, const char* szPath, CChars* pszDest)
 {
 	CFileUtil	cFileUtil;
+	CChars		szFile;
 	size		i;
 
+	szFile.Init();
+	GetSnippetPath(szPath, &szFile);
 	for (i = 0; i < maszSnippetFolders.NumElements(); i++)
 	{
 		pszDest->Set(maszSnippetFolders.GetText(i));
-		cFileUtil.AppendToPath(pszDest, szPath);
+		cFileUtil.AppendToPath(pszDest, szFile.Text());
 		cFileUtil.FixSeparators(pszDest);
 		cFileUtil.FullPath(pszDest);
 		if (cFileUtil.Exists(pszDest->Text()) && !cFileUtil.IsDirectory(pszDest->Text()))
 		{
+			szFile.Kill();
 			return true;
 		}
 	}
+	szFile.Kill();
 	pszDest->Clear();
 	return false;
 }
@@ -375,6 +381,33 @@ void CDocsSite::GetLinkPath(const char* szTarget, CChars* pszDest)
 	uiLength = strcspn(szTarget, "#?");
 	pszDest->Clear();
 	pszDest->AppendSubString(szTarget, uiLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A snippet's path without its section or lines (Test.cpp:example,
+// Test.cpp:3:9): what follows the first ':' after its last folder (not a
+// drive's).
+//
+//////////////////////////////////////////////////////////////////////////
+void CDocsSite::GetSnippetPath(const char* szTarget, CChars* pszDest)
+{
+	const char*	szName;
+	const char*	szColon;
+	const char*	szBack;
+
+	szName = strrchr(szTarget, '/');
+	szBack = strrchr(szTarget, '\\');
+	szName = (szBack && (!szName || (szBack > szName))) ? szBack : szName;
+	szName = szName ? szName + 1 : szTarget;
+	if ((szName == szTarget) && (szTarget[0] != '\0') && (szTarget[1] == ':'))
+	{
+		szName += 2;
+	}
+	szColon = strchr(szName, ':');
+	pszDest->Clear();
+	pszDest->AppendSubString(szTarget, szColon ? (size)(szColon - szTarget) : strlen(szTarget));
 }
 
 

@@ -55,6 +55,52 @@ static bool IsMarkdownBlank(const char* szText, int iStart, int iEnd)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a <!-- is in szText[iStart, iLength), not in a code span (a run
+// of backticks to the next run as long), -1 if there isn't one
+// (CleanupPlan3 W9: one in `<!--` opened a comment).
+//
+//////////////////////////////////////////////////////////////////////////
+static int FindMarkdownCommentOpen(const char* szText, int iLength, int iStart)
+{
+	int		i;
+	int		j;
+	int		iRun;
+	int		iClose;
+	int		iFound;
+
+	for (i = iStart; i < iLength; i++)
+	{
+		if (szText[i] == '`')
+		{
+			for (iRun = 0; (i + iRun < iLength) && (szText[i + iRun] == '`'); iRun++)
+			{
+			}
+			//The run that closes it, as long as it; without one the backticks are text.
+			iFound = -1;
+			for (j = i + iRun; (j < iLength) && (iFound < 0); j++)
+			{
+				if (szText[j] == '`')
+				{
+					for (iClose = 0; (j + iClose < iLength) && (szText[j + iClose] == '`'); iClose++)
+					{
+					}
+					iFound = (iClose == iRun) ? j : -1;
+					j += iClose - 1;
+				}
+			}
+			i = (iFound >= 0) ? iFound + iRun - 1 : i + iRun - 1;
+		}
+		else if ((i + 4 <= iLength) && (memcmp(&szText[i], "<!--", 4) == 0))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where szFind is in szText[iStart, iLength), -1 if it isn't.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -177,7 +223,7 @@ void CMarkdownSpans::Scan(const char* szText)
 			if (!bInComment)
 			{
 				iStart = 0;
-				while ((iStart = FindMarkdownText(szVisible.Text(), iLength, iStart, "<!--")) >= 0)
+				while ((iStart = FindMarkdownCommentOpen(szVisible.Text(), iLength, iStart)) >= 0)
 				{
 					iClose = FindMarkdownText(szVisible.Text(), iLength, iStart + 4, "-->");
 					if (iClose < 0)
@@ -281,11 +327,15 @@ void CMarkdownSpans::ScanLine(int iLine, const char* szLine, const char* szVisib
 //
 // The length of the fence that starts the line (three or more backticks
 // or tildes after white space), 0 if none does; *piAfter is where it ends.
+// A backtick fence's line has no other backtick (CommonMark's 4.5), so a
+// line that starts with a code span (```` ```cpp ````) isn't one
+// (CleanupPlan3 W9).
 //
 //////////////////////////////////////////////////////////////////////////
 int CMarkdownSpans::FindFence(const char* szLine, int iLength, char* pcFence, int* piAfter)
 {
 	int		i;
+	int		j;
 	int		iStart;
 
 	for (i = 0; (i < iLength) && IsMarkdownSpace(szLine[i]); i++)
@@ -300,6 +350,16 @@ int CMarkdownSpans::FindFence(const char* szLine, int iLength, char* pcFence, in
 	{
 	}
 	*piAfter = i;
+	if (*pcFence == '`')
+	{
+		for (j = i; j < iLength; j++)
+		{
+			if (szLine[j] == '`')
+			{
+				return 0;
+			}
+		}
+	}
 	return (i - iStart >= 3) ? (i - iStart) : 0;
 }
 

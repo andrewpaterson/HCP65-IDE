@@ -737,6 +737,13 @@ W9. IXL.  [c unless said]
        szParent.Append(iNewest)), so "4.9.2" gives ".../4" [?].
     4. PageExamples checks a page's examples with the host's sizes (CPPT_Host) though the page's project may be HCP65's;
        nothing says it's meant.  Question 11.
+    Built 2026-12-01.  1: a backtick fence's line has no other backtick (CommonMark), so documentation.md:52 is text;
+    a <!-- in a code span opens no comment (FindMarkdownCommentOpen).  2: CDocsSite::GetSnippetPath takes a snippet's
+    :section or :lines off, for ResolveSnippet and Rename File.  3: the newest GCC folder is chosen by its numbers
+    (CompareGCCVersions: 4.10 over 4.9.2, 13 over 9) and used by its name.  4: as question 11 says, an example is
+    checked for its unit's target; the website's examples (hcp65index -examples, 18 pages) give no errors before or
+    after, so no page needed fixing.  TestIndexLib: the docs site's snippet, fence and comment tests and
+    TestWorkspaceIndexGCCVersions (329 pass), 7 failing with the three files as they were.  IDEChecks.py passes (663).
 
 W10. CIDEUsages::HasSteps uses mpSearch twice before asking whether it is null (F3): not reachable (mpSearch is never
     NULL once the pane is made, and the one caller asks the pane is shown); the test goes first.  One line.  [c]

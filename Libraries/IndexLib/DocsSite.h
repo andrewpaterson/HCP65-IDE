@@ -65,6 +65,7 @@ public:
 
 	static bool	IsLocalLink(const char* szTarget);
 	static void	GetLinkPath(const char* szTarget, CChars* pszDest);
+	static void	GetSnippetPath(const char* szTarget, CChars* pszDest);
 
 protected:
 	void		ReadSnippetFolders(CMarkupTag* pcRoot, const char* szWebsite);

@@ -632,8 +632,15 @@ bool CIDEFileRename::AddLinkEdits(CArrayIDEFileRenames* pasRenames, CArrayChars*
 					continue;
 				}
 
-				//The file's name ends the link's path (before any #anchor).
-				CDocsSite::GetLinkPath(psLink->szTarget.Text(), &szPath);
+				//The file's name ends the link's path (before any #anchor, or a snippet's :section).
+				if (psLink->bSnippet)
+				{
+					CDocsSite::GetSnippetPath(psLink->szTarget.Text(), &szPath);
+				}
+				else
+				{
+					CDocsSite::GetLinkPath(psLink->szTarget.Text(), &szPath);
+				}
 				uiSlash = szPath.FindFromEnd('/');
 				uiName = (uiSlash == ARRAY_ELEMENT_NOT_FOUND) ? 0 : uiSlash + 1;
 				uiFile = FindEditedFile(paszFiles, aszPages.GetText(i));
