@@ -20,6 +20,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/TextFile.h"
+#include "VcxText.h"
 #include "VcxPropertySetting.h"
 
 
@@ -40,25 +41,6 @@ struct SVcxPropertyPlace
 	size	uiValue;		//its value,
 	size	uiValueEnd;		//and the '<' of </Name>.
 };
-
-
-static void EscapeVcxPropertyValue(const char* szValue, CChars* pszDest)
-{
-	pszDest->Set(szValue);
-	pszDest->Replace("&", "&amp;");
-	pszDest->Replace("<", "&lt;");
-	pszDest->Replace(">", "&gt;");
-}
-
-
-static void UnescapeVcxPropertyValue(CChars* pszValue)
-{
-	pszValue->Replace("&lt;", "<");
-	pszValue->Replace("&gt;", ">");
-	pszValue->Replace("&quot;", "\"");
-	pszValue->Replace("&apos;", "'");
-	pszValue->Replace("&amp;", "&");
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -84,46 +66,10 @@ static void GetVcxAttribute(const char* szText, size uiTag, size uiTagEnd, const
 		if (szEnd && ((size)(szEnd - szText) < uiTagEnd))
 		{
 			pszDest->AppendSubString(szFound, szEnd);
-			UnescapeVcxPropertyValue(pszDest);
+			UnescapeVcxValue(pszDest);
 		}
 	}
 	szFind.Kill();
-}
-
-
-static size StartOfVcxPropertyLine(const char* szText, size uiAt)
-{
-	while ((uiAt > 0) && (szText[uiAt - 1] != '\n'))
-	{
-		uiAt--;
-	}
-	return uiAt;
-}
-
-
-static size AfterVcxPropertyLine(const char* szText, size uiAt)
-{
-	while ((szText[uiAt] != '\0') && (szText[uiAt] != '\n'))
-	{
-		uiAt++;
-	}
-	return (szText[uiAt] == '\n') ? uiAt + 1 : uiAt;
-}
-
-
-static void GetVcxPropertyIndent(const char* szText, size uiAt, CChars* pszDest)
-{
-	size	uiStart;
-	size	uiEnd;
-
-	uiStart = StartOfVcxPropertyLine(szText, uiAt);
-	uiEnd = uiStart;
-	while ((szText[uiEnd] == ' ') || (szText[uiEnd] == '\t'))
-	{
-		uiEnd++;
-	}
-	pszDest->Set("");
-	pszDest->AppendSubString(szText, uiStart, uiEnd);
 }
 
 
@@ -264,8 +210,8 @@ static void RemoveVcxProperty(CChars* pszText, SVcxPropertyPlace* psPlace, const
 	size				uiStart;
 	size				uiEnd;
 
-	uiStart = StartOfVcxPropertyLine(pszText->Text(), psPlace->uiProperty);
-	uiEnd = AfterVcxPropertyLine(pszText->Text(), psPlace->uiValueEnd);
+	uiStart = StartOfVcxLine(pszText->Text(), psPlace->uiProperty);
+	uiEnd = AfterVcxLine(pszText->Text(), psPlace->uiValueEnd);
 	pszText->Remove(uiStart, uiEnd);
 
 	if (FindVcxPropertyGroup(pszText->Text(), psPlace->uiGroup, &sGroup) && (sGroup.uiGroup == psPlace->uiGroup) && !HasVcxPropertyElements(pszText->Text(), &sGroup))
@@ -274,7 +220,7 @@ static void RemoveVcxProperty(CChars* pszText, SVcxPropertyPlace* psPlace, const
 		GetVcxAttribute(pszText->Text(), sGroup.uiGroup, sGroup.uiGroupTagEnd, "Label", &szLabel);
 		if (szLabel.Empty())
 		{
-			pszText->Remove(StartOfVcxPropertyLine(pszText->Text(), sGroup.uiGroup), AfterVcxPropertyLine(pszText->Text(), sGroup.uiGroupEnd));
+			pszText->Remove(StartOfVcxLine(pszText->Text(), sGroup.uiGroup), AfterVcxLine(pszText->Text(), sGroup.uiGroupEnd));
 		}
 		szLabel.Kill();
 	}
@@ -328,9 +274,9 @@ static bool AddVcxProperty(CChars* pszText, const char* szCondition, const char*
 	}
 
 	szEscaped.Init();
-	EscapeVcxPropertyValue(szValue, &szEscaped);
+	EscapeVcxValue(szValue, &szEscaped);
 	szCondEscaped.Init();
-	EscapeVcxPropertyValue(szCondition, &szCondEscaped);
+	EscapeVcxValue(szCondition, &szCondEscaped);
 	szCondEscaped.Replace("\"", "&quot;");
 	bOwnCondition = !bConfiguration && (szCondition[0] != '\0');
 	szIndent.Init();
@@ -338,8 +284,8 @@ static bool AddVcxProperty(CChars* pszText, const char* szCondition, const char*
 	if (sFound.bGroup)
 	{
 		//Last in the group: before its closing tag's line, a level in from it.
-		GetVcxPropertyIndent(pszText->Text(), sFound.uiGroup, &szIndent);
-		uiAt = StartOfVcxPropertyLine(pszText->Text(), sFound.uiGroupEnd);
+		GetVcxIndent(pszText->Text(), sFound.uiGroup, &szIndent);
+		uiAt = StartOfVcxLine(pszText->Text(), sFound.uiGroupEnd);
 		szLine.Append(szIndent)->Append(VCX_PROPERTY_INDENT)->Append("<")->Append(szName);
 	}
 	else
@@ -361,11 +307,11 @@ static bool AddVcxProperty(CChars* pszText, const char* szCondition, const char*
 			szEscaped.Kill();
 			return false;
 		}
-		uiAt = StartOfVcxPropertyLine(pszText->Text(), (size)(szAt - pszText->Text()));
+		uiAt = StartOfVcxLine(pszText->Text(), (size)(szAt - pszText->Text()));
 		szIndent.Set((strncmp(szAt, "</Project>", 10) == 0) ? VCX_PROPERTY_INDENT : "");
 		if (szIndent.Empty())
 		{
-			GetVcxPropertyIndent(pszText->Text(), (size)(szAt - pszText->Text()), &szIndent);
+			GetVcxIndent(pszText->Text(), (size)(szAt - pszText->Text()), &szIndent);
 		}
 		szLine.Append(szIndent)->Append(VCX_PROPERTY_GROUP)->Append(">")->Append(szNewLine);
 		szLine.Append(szIndent)->Append(VCX_PROPERTY_INDENT)->Append("<")->Append(szName);
@@ -402,15 +348,12 @@ bool SetVcxProperty(const char* szFileName, const char* szCondition, const char*
 	bool				bResult;
 	bool				bWrite;
 
-	cFile.Init();
-	if (!cFile.Read(szFileName))
+	szText.Init();
+	if (!ReadVcxText(szFileName, &szText))
 	{
-		cFile.Kill();
+		szText.Kill();
 		return false;
 	}
-	szText.Init();
-	szText.AppendSubString(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
 	if (szCondition == NULL)
 	{
 		szCondition = "";
@@ -435,7 +378,7 @@ bool SetVcxProperty(const char* szFileName, const char* szCondition, const char*
 	}
 	else
 	{
-		EscapeVcxPropertyValue(szValue, &szEscaped);
+		EscapeVcxValue(szValue, &szEscaped);
 		if (sPlace.bProperty && szOld.Equals(szEscaped))
 		{
 			bWrite = false;
@@ -447,7 +390,7 @@ bool SetVcxProperty(const char* szFileName, const char* szCondition, const char*
 		}
 		else
 		{
-			bResult = AddVcxProperty(&szText, szCondition, szName, szValue, bConfiguration, szText.Contains("\r\n") ? "\r\n" : "\n");
+			bResult = AddVcxProperty(&szText, szCondition, szName, szValue, bConfiguration, FindVcxNewLine(szText.Text()));
 		}
 	}
 	szOld.Kill();
@@ -484,7 +427,7 @@ bool GetVcxProperty(const char* szFileName, const char* szCondition, const char*
 	{
 		pszValue->Set("");
 		pszValue->AppendSubString(cFile.Text(), sPlace.uiValue, sPlace.uiValueEnd);
-		UnescapeVcxPropertyValue(pszValue);
+		UnescapeVcxValue(pszValue);
 	}
 	cFile.Kill();
 	return sPlace.bProperty;

@@ -36,6 +36,9 @@
     <ClCompile Include="VcxSetting.cpp">
       <Filter>Source\Solution</Filter>
     </ClCompile>
+    <ClCompile Include="VcxText.cpp">
+      <Filter>Source\Solution</Filter>
+    </ClCompile>
     <ClCompile Include="VcxSolutionRows.cpp">
       <Filter>Source\Solution</Filter>
     </ClCompile>
@@ -72,6 +75,9 @@
       <Filter>Source\Solution</Filter>
     </ClInclude>
     <ClInclude Include="VcxSetting.h">
+      <Filter>Source\Solution</Filter>
+    </ClInclude>
+    <ClInclude Include="VcxText.h">
       <Filter>Source\Solution</Filter>
     </ClInclude>
     <ClInclude Include="VcxSolutionRows.h">

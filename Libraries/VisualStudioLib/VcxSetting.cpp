@@ -20,6 +20,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/TextFile.h"
+#include "VcxText.h"
 #include "VcxSetting.h"
 
 
@@ -46,35 +47,6 @@ struct SVcxSettingPlace
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Text as an element's: & < and > as their entities.
-//
-//////////////////////////////////////////////////////////////////////////
-static void EscapeVcxValue(const char* szValue, CChars* pszDest)
-{
-	pszDest->Set(szValue);
-	pszDest->Replace("&", "&amp;");
-	pszDest->Replace("<", "&lt;");
-	pszDest->Replace(">", "&gt;");
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An element's text as it was written: its entities as their characters.
-//
-//////////////////////////////////////////////////////////////////////////
-static void UnescapeVcxValue(CChars* pszValue)
-{
-	pszValue->Replace("&lt;", "<");
-	pszValue->Replace("&gt;", ">");
-	pszValue->Replace("&quot;", "\"");
-	pszValue->Replace("&apos;", "'");
-	pszValue->Replace("&amp;", "&");
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The first of szFind in szText from uiFrom and before uiBefore; MAX_SIZE
 // if there is none.
 //
@@ -85,57 +57,6 @@ static size FindVcxText(const char* szText, const char* szFind, size uiFrom, siz
 
 	szFound = strstr(&szText[uiFrom], szFind);
 	return (szFound && ((size)(szFound - szText) < uiBefore)) ? (size)(szFound - szText) : MAX_SIZE;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The start of the line uiAt is in.
-//
-//////////////////////////////////////////////////////////////////////////
-static size StartOfVcxLine(const char* szText, size uiAt)
-{
-	while ((uiAt > 0) && (szText[uiAt - 1] != '\n'))
-	{
-		uiAt--;
-	}
-	return uiAt;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The start of the line after the one uiAt is in.
-//
-//////////////////////////////////////////////////////////////////////////
-static size AfterVcxLine(const char* szText, size uiAt)
-{
-	while ((szText[uiAt] != '\0') && (szText[uiAt] != '\n'))
-	{
-		uiAt++;
-	}
-	return (szText[uiAt] == '\n') ? uiAt + 1 : uiAt;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The indent of the line uiAt is in: its spaces and tabs.
-//
-//////////////////////////////////////////////////////////////////////////
-static void GetVcxIndent(const char* szText, size uiAt, CChars* pszDest)
-{
-	size	uiStart;
-	size	uiEnd;
-
-	uiStart = StartOfVcxLine(szText, uiAt);
-	uiEnd = uiStart;
-	while ((szText[uiEnd] == ' ') || (szText[uiEnd] == '\t'))
-	{
-		uiEnd++;
-	}
-	pszDest->Set("");
-	pszDest->AppendSubString(szText, uiStart, uiEnd);
 }
 
 
@@ -409,15 +330,12 @@ bool SetVcxSetting(const char* szFileName, const char* szCondition, const char* 
 	CChars				szOld;
 	bool				bResult;
 
-	cFile.Init();
-	if (!cFile.Read(szFileName))
+	szText.Init();
+	if (!ReadVcxText(szFileName, &szText))
 	{
-		cFile.Kill();
+		szText.Kill();
 		return false;
 	}
-	szText.Init();
-	szText.AppendSubString(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
 	if (szCondition == NULL)
 	{
 		szCondition = "";
@@ -459,7 +377,7 @@ bool SetVcxSetting(const char* szFileName, const char* szCondition, const char* 
 		}
 		else
 		{
-			bResult = AddVcxSetting(&szText, szCondition, szTool, szName, szValue, szText.Contains("\r\n") ? "\r\n" : "\n");
+			bResult = AddVcxSetting(&szText, szCondition, szTool, szName, szValue, FindVcxNewLine(szText.Text()));
 		}
 	}
 	szOld.Kill();

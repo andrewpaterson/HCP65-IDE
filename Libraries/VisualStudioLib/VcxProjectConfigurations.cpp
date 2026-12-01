@@ -20,32 +20,13 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/TextFile.h"
+#include "VcxText.h"
 #include "VcxProjectConfigurations.h"
 
 
 #define VCX_CONFIGURATION_ENTRY		"<ProjectConfiguration Include=\""
 #define VCX_CONFIGURATION_BOTH		"'$(Configuration)|$(Platform)'=='"
 #define VCX_CONFIGURATION_NAME		"'$(Configuration)'=='"
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool ReadVcxText(const char* szFileName, CChars* pszText)
-{
-	CTextFile	cFile;
-	bool		bResult;
-
-	cFile.Init();
-	bResult = cFile.Read(szFileName);
-	if (bResult)
-	{
-		pszText->AppendSubString(cFile.Text(), (size)cFile.Length());
-	}
-	cFile.Kill();
-	return bResult;
-}
 
 
 static bool WriteVcxText(const char* szFileName, CChars* pszText)
@@ -216,7 +197,7 @@ bool AddVcxProjectConfiguration(const char* szFileName, const char* szNew, const
 			szLines.AppendSubString(szText.Text(), uiStart, uiEnd);
 			if (!szLines.EndsWith('\n'))
 			{
-				szLines.Insert(0, szText.Contains("\r\n") ? "\r\n" : "\n");
+				szLines.Insert(0, FindVcxNewLine(szText.Text()));
 			}
 			RenameVcxConfigurationLines(&szLines, szNew, szCopied);
 			szText.Insert(uiEnd, szLines.Text());

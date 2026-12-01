@@ -27,6 +27,7 @@
     <ClCompile Include="VcxPath.cpp" />
     <ClCompile Include="VcxPropertySetting.cpp" />
     <ClCompile Include="VcxSetting.cpp" />
+    <ClCompile Include="VcxText.cpp" />
     <ClCompile Include="VcxSolutionRows.cpp" />
     <ClCompile Include="VcxProjectConfigurations.cpp" />
     <ClCompile Include="VcxSolutionProject.cpp" />
@@ -41,6 +42,7 @@
     <ClInclude Include="VcxPath.h" />
     <ClInclude Include="VcxPropertySetting.h" />
     <ClInclude Include="VcxSetting.h" />
+    <ClInclude Include="VcxText.h" />
     <ClInclude Include="VcxSolutionRows.h" />
     <ClInclude Include="VcxProjectConfigurations.h" />
     <ClInclude Include="VcxSolutionProject.h" />

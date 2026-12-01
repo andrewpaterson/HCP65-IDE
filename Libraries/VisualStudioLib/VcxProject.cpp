@@ -22,6 +22,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "VcxText.h"
 #include "VcxPath.h"
 #include "VcxProject.h"
 
@@ -1423,15 +1424,12 @@ bool CVcxProject::RemoveIncludes(const char* szFileName, CArrayChars* paszInclud
 	bool		bRemoved;
 	bool		bResult;
 
-	cFile.Init();
-	if (!cFile.Read(szFileName))
+	szText.Init();
+	if (!ReadVcxText(szFileName, &szText))
 	{
-		cFile.Kill();
+		szText.Kill();
 		return false;
 	}
-	szText.Init();
-	szText.AppendSubString(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
 
 	bRemoved = false;
 	uiStart = 0;
@@ -1641,16 +1639,13 @@ bool CVcxProject::AddElement(const char* szFileName, const char* szElement, cons
 	size		uiAt;
 	bool		bResult;
 
-	cFile.Init();
-	if (!cFile.Read(szFileName))
+	szText.Init();
+	if (!ReadVcxText(szFileName, &szText))
 	{
-		cFile.Kill();
+		szText.Kill();
 		return false;
 	}
-	szText.Init();
-	szText.AppendSubString(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
-	szNewLine = strstr(szText.Text(), "\r\n") ? "\r\n" : "\n";
+	szNewLine = FindVcxNewLine(szText.Text());
 
 	szLine.Init("    <");
 	szLine.Append(szElement)->Append(" Include=\"")->Append(szInclude)->Append('"');
@@ -1748,15 +1743,12 @@ bool CVcxProject::AddIncludesBeside(const char* szFileName, CArrayChars* paszInc
 	bool		bFound;
 	bool		bResult;
 
-	cFile.Init();
-	if (!cFile.Read(szFileName))
+	szText.Init();
+	if (!ReadVcxText(szFileName, &szText))
 	{
-		cFile.Kill();
+		szText.Kill();
 		return false;
 	}
-	szText.Init();
-	szText.AppendSubString(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
 
 	bFound = false;
 	uiStart = 0;
@@ -1874,15 +1866,12 @@ bool CVcxProject::RenameIncludes(const char* szFileName, CArrayChars* paszInclud
 	bool		bChanged;
 	bool		bResult;
 
-	cFile.Init();
-	if (!cFile.Read(szFileName))
+	szText.Init();
+	if (!ReadVcxText(szFileName, &szText))
 	{
-		cFile.Kill();
+		szText.Kill();
 		return false;
 	}
-	szText.Init();
-	szText.AppendSubString(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
 
 	bChanged = false;
 	uiStart = 0;

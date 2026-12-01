@@ -22,6 +22,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "VcxText.h"
 #include "VcxSolutionRows.h"
 
 
@@ -69,22 +70,18 @@ struct SVcxSolutionRow
 //////////////////////////////////////////////////////////////////////////
 bool CVcxSolutionLines::Read(const char* szFileName)
 {
-	CTextFile	cFile;
 	CChars		szText;
 	size		i;
 
 	maszLines.Init();
 	mbCarriageReturns = false;
 	mbLastLineEnded = false;
-	cFile.Init();
-	if (!cFile.Read(szFileName))
+	szText.Init();
+	if (!ReadVcxText(szFileName, &szText))
 	{
-		cFile.Kill();
+		szText.Kill();
 		return false;
 	}
-	szText.Init();
-	szText.AppendSubString(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
 	mbCarriageReturns = szText.Contains("\r\n");
 	mbLastLineEnded = szText.EndsWith('\n');
 	if (mbLastLineEnded)
