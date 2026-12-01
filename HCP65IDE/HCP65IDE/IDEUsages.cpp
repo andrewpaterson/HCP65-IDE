@@ -504,7 +504,7 @@ bool CIDEUsages::FindAt(const char* szFileName, int iLine, int iColumn, bool bDe
 	SIDEUsage*			psUsage;
 	size				i;
 
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	asLocations.Init();
 	szKey.Init();
 	if (!mpcContent->GetCodeModel()->FindReferences(szFileName, iLine, iColumn, &asLocations, &szKey))
@@ -607,7 +607,7 @@ bool CIDEUsages::IsOnOwnDeclaration(void) const
 	int		iColumn;
 	uint8	uiRole;
 
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	return mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) && (uiRole != CPPIR_Reference);
 }
 

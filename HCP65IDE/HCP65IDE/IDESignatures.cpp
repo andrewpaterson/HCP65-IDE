@@ -1146,7 +1146,7 @@ bool CIDESignatures::FindSignature(SIDESignature* psDest, const char* szFileName
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	if (szFileName)
 	{
 		//The function named at a place, not at the caret (Introduce Parameter's).

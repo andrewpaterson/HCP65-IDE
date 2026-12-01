@@ -1625,7 +1625,7 @@ bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CCh
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cFiles.Init(mpcContent);
 	asInserts.Init();
 	aszInsertTexts.Init();

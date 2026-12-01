@@ -316,7 +316,7 @@ bool CIDEQuickInfo::ShowLinkAt(Ptr<CIDEEditorTab> pTab, size uiPosition)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	uiLine = pEditor->FindLine(uiStart);
 	szKey.Init();
 	sInfo.Init();
@@ -642,7 +642,7 @@ bool CIDEQuickInfo::UpdateParameterInfo(bool bSay, const char* szKey)
 		}
 		else
 		{
-			mpcContent->GetDocuments()->UpdateEditedTabsNow();
+			mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 			uiLine = pEditor->FindLine(uiNameStart);
 			szFound.Init();
 			uiKind = 0;
@@ -1020,7 +1020,7 @@ bool CIDEQuickInfo::FindDocumented(Ptr<CIDEEditorTab> pTab, size uiPosition, SID
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	uiLine = pEditor->FindLine(uiStart);
 	szKey.Init();
 	bResult = mpcContent->GetCodeModel()->GetSymbolAt(pTab->GetFileName(), (int)uiLine, (int)(uiStart - pEditor->GetLineStart(uiLine)), &szKey, &uiKind) &&

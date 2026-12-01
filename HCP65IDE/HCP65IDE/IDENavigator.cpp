@@ -126,7 +126,7 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 	}
 	if (uiTab != IDE_GO_TO_FILE)
 	{
-		mpcContent->GetDocuments()->UpdateEditedTabsNow();
+		mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 		pcCodeModel->FindGoToSymbols(pcMatcher, uiTab == IDE_GO_TO_CLASS, maiGoToSymbolIcons, pcDest);
 		if (pcMatcher->IsEmpty())
 		{
@@ -1185,7 +1185,7 @@ bool CIDENavigator::FindCaretFunction(CChars* pszKey, uint8* puiKind)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 
 	//The file's outline knows the function a place is in, between its tokens too: the symbol is its name's last part.
 	pcOutline = pTab->GetOutline();

@@ -113,7 +113,7 @@ public:
 //data is its result's index, and one).  Their places follow their files' edits, and Next and Previous Occurrence step
 //through them.
 //
-//The preview is coloured as an editor is, by the edits thread (CIDEDocuments::HighlightPreview), a moment after it is
+//The preview is coloured as an editor is, by the edits thread (CIDEEditedFiles::HighlightPreview), a moment after it is
 //shown: the dialog's ticks ask for what it made.
 //
 //The text can be a regular expression (Regex: BaseLib's CRegex; one that isn't is said to be wrong, where the count

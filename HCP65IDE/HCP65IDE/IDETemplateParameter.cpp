@@ -404,7 +404,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 		return false;
 	}
 	pcModel = mpcContent->GetCodeModel();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	szFileName = mpcContent->GetDocuments()->GetActiveTab()->GetFileName();
 	pEditor = mpcContent->GetDocuments()->GetEditor();
 	szText = pEditor->GetText();
@@ -1663,7 +1663,7 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 	bool						bResult;
 
 	pcModel = mpcContent->GetCodeModel();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	aszDerived.Init();
 	pcModel->FindClassDerived(szClassKey, false, &aszDerived);
 	szFileName.Init();
@@ -1895,7 +1895,7 @@ bool CIDETemplateParameter::RemoveParameter(CChars* pszStatus)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	sRemoval.Init(mpcContent);
 	szMessage.Init();
 	bResult = FindRemovedParameter(&sRemoval);

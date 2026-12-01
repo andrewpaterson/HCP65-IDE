@@ -664,7 +664,7 @@ bool CIDEExtractMethod::FindExtraction(SIDEExtraction* psDest)
 	}
 	pEditor = pTab->GetEditor();
 	psDest->szFileName.Set(pTab->GetFileName());
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cUnit.Init();
 	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true) || !cUnit.IsChecked())
 	{

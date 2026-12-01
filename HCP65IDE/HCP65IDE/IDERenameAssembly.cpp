@@ -1055,7 +1055,7 @@ bool CIDERenameAssembly::AppendCaretLabel(CChars* pszDest)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cUnit.Init();
 	bResult = cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true, eTarget) && cUnit.AppendFunctionLabel(iLine, iColumn, pszDest);
 	cUnit.Kill();
@@ -1086,7 +1086,7 @@ void CIDERenameAssembly::FindLabels(SIDESignature* psSignature, ECPPTarget eTarg
 
 	if (bNew)
 	{
-		mpcContent->GetDocuments()->UpdateEditedTabsNow();
+		mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	}
 	for (i = 0; i < psSignature->apsSites.NumElements(); i++)
 	{

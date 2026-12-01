@@ -1292,7 +1292,7 @@ void CIDEHierarchy::RerunResults(CIDEResultsPane* pcPane)
 	pSearch = mpTabs.IsNotNull() ? AsIDEHierarchySearch(mpTabs->FindSearch(pcPane)) : Ptr<CIDEHierarchySearch>();
 	if (pSearch.IsNotNull() && pSearch->mbShown)
 	{
-		mpcContent->GetDocuments()->UpdateEditedTabsNow();
+		mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 		Build(pSearch);
 		ShowTree(pSearch, (int64)pSearch->miSubject + 1);
 	}

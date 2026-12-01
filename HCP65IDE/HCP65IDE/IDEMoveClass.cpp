@@ -1506,7 +1506,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	bool				bResult;
 
 	pcModel = mpcContent->GetCodeModel();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cEdits.Init(mpcContent);
 	szText = cEdits.GetText(psMove->szHeader.Text());
 	szOldSource = psMove->szSource.Empty() ? NULL : cEdits.GetText(psMove->szSource.Text());
@@ -2577,7 +2577,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	SIDENamespaceSite	sNamespaceSite;
 	CChars				szWhyNot;
 
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	szWhyNot.Init();
 	cEdits.Init(mpcContent);
 	asInserts.Init();

@@ -385,7 +385,7 @@ size CIDEIntroduceVariable::FindCandidates(CArrayChars* paszTexts)
 		return 0;
 	}
 	pEditor = pTab->GetEditor();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cUnit.Init();
 	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), false))
 	{
@@ -470,7 +470,7 @@ bool CIDEIntroduceVariable::FindCaretExpressionType(CChars* pszExpression, CChar
 		return false;
 	}
 	pEditor = pTab->GetEditor();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	bFound = false;
 	cUnit.Init();
 	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true))
@@ -1142,7 +1142,7 @@ bool CIDEIntroduceVariable::FindIntroduction(SIDEIntroduction* psDest)
 	}
 	pEditor = pTab->GetEditor();
 	psDest->szFileName.Set(pTab->GetFileName());
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 
 	cUnit.Init();
 	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true))

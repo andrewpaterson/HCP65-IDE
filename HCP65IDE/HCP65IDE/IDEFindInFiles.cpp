@@ -372,7 +372,7 @@ bool CIDEFindInFiles::ShowFind(bool bReplace)
 	mpDialog->GetDialog()->SetTicker(this, &CIDEFindInFiles::DialogTick);  //A check's script, watching the dialog, replaces it with its own, which calls DialogTick.
 	eResult = mpDialog->Show();
 	mpDialog->GetDialog()->ClearTicker();
-	mpcContent->GetDocuments()->ForgetPreviewAsker(this);
+	mpcContent->GetEditedFiles()->ForgetPreviewAsker(this);
 
 	mszText.Set(mpDialog->GetText());
 	mszDirectory.Set(mpDialog->GetDirectory());
@@ -1059,7 +1059,7 @@ void CIDEFindInFiles::FindPreviewShown(SFindInFilesItem* psItem, Ptr<CTextArea> 
 {
 	if (bNewText && (psItem->uiData < masPlaces.NumElements()) && mpDialog.IsNotNull())
 	{
-		mpcContent->GetDocuments()->HighlightPreview(this, maszFiles.GetText(masPlaces.Get(psItem->uiData)->uiFile), pPreview->GetText());
+		mpcContent->GetEditedFiles()->HighlightPreview(this, maszFiles.GetText(masPlaces.Get(psItem->uiData)->uiFile), pPreview->GetText());
 		mpDialog->GetDialog()->GetWindow()->RequestTick(0);
 	}
 }
@@ -1089,10 +1089,10 @@ void CIDEFindInFiles::PreviewHighlighted(const char* szFileName, CArrayHighlight
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindInFiles::DialogTick(void)
 {
-	if (mpDialog.IsNotNull() && mpcContent->GetDocuments()->IsHighlightingPreview())
+	if (mpDialog.IsNotNull() && mpcContent->GetEditedFiles()->IsHighlightingPreview())
 	{
-		mpcContent->GetDocuments()->UpdateEditedTabs(GetDebugTickCount());
-		if (mpcContent->GetDocuments()->IsHighlightingPreview())
+		mpcContent->GetEditedFiles()->UpdateEditedTabs(GetDebugTickCount());
+		if (mpcContent->GetEditedFiles()->IsHighlightingPreview())
 		{
 			mpDialog->GetDialog()->GetWindow()->RequestTick(20);
 		}
@@ -1813,7 +1813,7 @@ void CIDEFindInFiles::FileRenamed(const char* szFrom, const char* szTo)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindInFiles::Detach(void)
 {
-	mpcContent->GetDocuments()->ForgetPreviewAsker(this);
+	mpcContent->GetEditedFiles()->ForgetPreviewAsker(this);
 	if (mpTabs.IsNotNull())
 	{
 		mpTabs->Detach();

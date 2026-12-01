@@ -98,6 +98,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEReformat.h"
 #include "IDEOccurrences.h"
 #include "IDEDocumentAnchors.h"
+#include "IDEEditedFiles.h"
 #include "IDENavigationHistory.h"
 #include "IDECaretUsages.h"
 #include "IDEPasteHistory.h"
@@ -266,6 +267,7 @@ protected:
 	Ptr<CIDEProblems>			mpProblems;			//The Problems tab.
 	Ptr<CIDEDocuments>			mpDocuments;		//The open files' tabs.
 	Ptr<CIDEDocumentAnchors>	mpDocumentAnchors;	//The places in the open files that follow their edits.
+	Ptr<CIDEEditedFiles>		mpEditedFiles;		//The open files' traffic with the code model's edits thread.
 	Ptr<CIDESolutions>			mpSolutions;		//Opening, adding and removing solutions, and the recent ones.
 	Ptr<CIDEBuilding>			mpBuilding;			//Build, its menu and tab, and the listings.
 	Ptr<CIDEConfigurations>		mpBuildConfigurations;	//The toolbar's run configuration, and the build configuration it builds.
@@ -347,6 +349,7 @@ public:
 	Ptr<CIDEScript>			GetScript(void) const;
 	Ptr<CIDEDocuments>		GetDocuments(void) const;
 	Ptr<CIDEDocumentAnchors>	GetDocumentAnchors(void) const;
+	Ptr<CIDEEditedFiles>		GetEditedFiles(void) const;
 	Ptr<CIDESolutions>		GetSolutions(void) const;
 	Ptr<CIDEBuilding>		GetBuilding(void) const;
 	Ptr<CIDENavigationHistory>	GetNavigationHistory(void) const;

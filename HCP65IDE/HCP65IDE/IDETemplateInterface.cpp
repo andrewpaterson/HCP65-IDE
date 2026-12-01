@@ -501,7 +501,7 @@ bool CIDETemplateInterface::FindInterface(SIDETemplateInterface* psDest)
 		return false;
 	}
 	pEditor = pTab->GetEditor();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cUnit.Init();
 	uiCaret = pEditor->GetCaretPosition();
 	uiLine = pEditor->FindLine(uiCaret);

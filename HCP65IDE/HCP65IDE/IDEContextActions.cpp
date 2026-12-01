@@ -228,7 +228,7 @@ bool CIDEContextActions::FindContext(SIDECaretContext* psDest)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	pEditor = pTab->GetEditor();
 	psDest->szFileName.Set(pTab->GetFileName());
 	eType = FindIDEFileType(pTab->GetFileName());

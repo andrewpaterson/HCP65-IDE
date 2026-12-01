@@ -252,7 +252,7 @@ void CIDEScript::ViewPrintmarks(const char*, Ptr<CIDEEditorTab> pTab)
 	size				uiLine;
 
 	pTab->GetOutline();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	mpcContent->GetWindow()->Layout();
 	mpcContent->GetMarks()->Poll();
 	printf("Marks: %d usages kept, overrides", mpcContent->GetMarks()->HasKeptUsages(pTab) ? (int)mpcContent->GetMarks()->NumKeptUsages() : 0);
@@ -1463,9 +1463,9 @@ void CIDEScript::ViewDragtext(const char* szStep, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewReindexall(const char*, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetDocuments()->ReindexAll();
+	mpcContent->GetEditedFiles()->ReindexAll();
 	mpcContent->GetCodeModel()->WaitForIndexing();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 }
 
 

@@ -628,7 +628,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 	pcModel = mpcContent->GetCodeModel();
 	pcMembers = &mpcContent->GetMoveMembers();
 	pcMoveClass = &mpcContent->GetMoveClass();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	SetTarget(psMove, iKind, szName);
 	uiLabels = 0;
 	uiLeft = 0;

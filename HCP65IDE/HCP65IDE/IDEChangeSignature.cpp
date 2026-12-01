@@ -1754,7 +1754,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 		//labels are renamed as Rename renames them.
 		if (bNameFound)
 		{
-			mpcContent->GetDocuments()->UpdateEditedTabsNow();
+			mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 			pNameTab = mpcContent->GetDocuments()->FindTab(psSignature->apsSites.GetPtr(0)->szFileName.Text());
 		}
 		if (bNameFound && pNameTab.IsNotNull())

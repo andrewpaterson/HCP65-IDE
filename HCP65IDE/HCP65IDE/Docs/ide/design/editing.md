@@ -51,7 +51,7 @@ and the index has the tab's text ([`CIDEEditorTab::IsIndexCurrent`]), it finds t
 ([`CIDEDocuments::FindSymbolPlace`]) and its places in this file only ([`CIDECodeModel::FindFileReferences`], not
 the overrides'), and gives them to the editor; declarations and definitions are drawn in the write colour.  Moving
 the caret within them keeps them; moving off, another tab or an edit clears them.  The index has a tab's text when
-the change count the edits thread last merged ([`CIDEEditorTab::Indexed`], from [`CIDEDocuments::TakeEditedFiles`])
+the change count the edits thread last merged ([`CIDEEditorTab::Indexed`], from [`CIDEEditedFiles::TakeEditedFiles`])
 is the editor's; while the solution is indexing nothing is looked up.  A selection hides them and shows the
 selected text's own occurrences.
 
@@ -66,7 +66,7 @@ own ranges (inside a string or a comment the parser has no nodes).  Lines and co
 highlights are, so a file's carriage returns don't matter.
 
 When the ranges are behind the text, the tab raises [`CIDEEditorTab::GetSyntaxBehindEvent`] and the documents work
-the edited tabs out there and then ([`CIDEDocuments::UpdateEditedTabsNow`]), on the UI thread, as Find Usages does:
+the edited tabs out there and then ([`CIDEEditedFiles::UpdateEditedTabsNow`]), on the UI thread, as Find Usages does:
 the user's choice was to parse on demand rather than fall back to the text's ranges.  A header gives only what its
 includer's parse reached.
 

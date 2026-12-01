@@ -27,7 +27,7 @@ definitions, `#include`s, macros, templates, namespaces, pointers and references
 | [`CUndoLog`] | The undo across files (below). |
 
 A refactoring runs in the same order every time: the edited tabs are indexed first
-([`CIDEDocuments::UpdateEditedTabsNow`]), so the index has what the editors have; what is to change is found from
+([`CIDEEditedFiles::UpdateEditedTabsNow`]), so the index has what the editors have; what is to change is found from
 the index and the refactor unit; the dialog asks what is the user's to say; conflicts are shown; the edits are
 worked out for every file, checked where the refactoring can't otherwise know the code still compiles, and applied
 as one group; the status line says what was done.  Nothing changes if a file's editor no longer has the text that

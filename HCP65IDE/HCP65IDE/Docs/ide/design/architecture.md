@@ -15,7 +15,7 @@ and `Load` are false), and it answers the two enabled checks most commands have,
 [`CIDEFeature::HasActiveTab`].  Each feature still has its own `Init`, which sets the pointer.
 
 One class per feature, in its own `IDE*.cpp`: [`CIDERename`], [`CIDEUsages`], [`CIDEDocuments`], [`CIDENavigator`],
-[`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 58 in all, among
+[`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 60 in all, among
 them one for each refactoring.  The content's header lists them with a line each.  The getters are of two kinds:
 
 | Getters | For |
@@ -99,8 +99,10 @@ Problems) are all one [`CIDEResultsPane`], a tree with a preview and IntelliJ's 
 per search are [`CIDEResultsTabs`].  Their keys, Hide All and Jump to Last are [`CIDEToolWindows`]'.
 
 An open file is a [`CIDEEditorTab`] (a [`CCodeEditor`] with its file, project and git state), and the tabs are
-[`CIDEDocuments`]'.  A refactoring that changes a file that isn't open opens its editor without showing it
-([`CIDEDocuments::OpenFileTab`]), so every change is made in an editor and can be undone there.
+[`CIDEDocuments`]'; the places in them that follow their edits are [`CIDEDocumentAnchors`]', and their traffic with
+the code model's edits thread is [`CIDEEditedFiles`]'.  A refactoring that changes a file that isn't open opens its
+editor without showing it ([`CIDEDocuments::OpenFileTab`]), so every change is made in an editor and can be undone
+there.
 
 ## Solutions and projects
 

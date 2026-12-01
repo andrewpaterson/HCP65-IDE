@@ -17,7 +17,7 @@ window, the Go to dialog and Find in Files came before it; the plan made them us
 
 Every command that works on the symbol at the caret finds it with [`CIDEDocuments::FindSymbolPlace`], so they all
 agree where that is, and asks [`CIDECodeModel::GetSymbolAt`] for its key and kind.  Before a command that needs the
-index to have the editor's text (Find Usages, Rename, Go to), [`CIDEDocuments::UpdateEditedTabsNow`] gives the
+index to have the editor's text (Find Usages, Rename, Go to), [`CIDEEditedFiles::UpdateEditedTabsNow`] gives the
 edited tabs to the edits thread at once rather than after its pause; [`CIDEEditorTab::IsIndexCurrent`] says whether
 a tab's text is what the index has.
 
@@ -57,7 +57,7 @@ list, [`CIDEContent::GetResultsWindows`]), and each moves its places with
 [`AdjustIDEPlace`].  When a tab is closed with edits that weren't saved, the places go back to
 where they are in the file on the disk ([`CIDEDocumentAnchors::RestorePlaces`]): the edited text and the file are diffed
 ([`MakeIDESavedLines`]) and each place's line is looked up, since an edit that took lines out doesn't say enough to
-be run backwards.  The file is indexed again from the disk too ([`CIDEDocuments::ReindexDiscarded`]).
+be run backwards.  The file is indexed again from the disk too ([`CIDEEditedFiles::ReindexDiscarded`]).
 
 Control+click is the text area's link press ([`CTextArea::SetLinkEvent`]): Control and button one, which used to
 start a selection drag, is the link's, and [`CIDENavigator::LinkPressed`] puts the caret on the name and goes where
@@ -213,7 +213,7 @@ Find in Files is WindowLib's [`CFindInFilesDialog`], whose searcher ([`CFindInFi
 [`CIDEFindInFiles`].  The search is a step at a time between the dialog's ticks ([`CIDEFindInFiles::SearchSome`]),
 starting again with each character typed, so typing never waits.  Each result row is a grid of its own, the line on
 the left and its file on the right, each shrinking in proportion to its width, rather than columns of a table (the
-user, 2026-11-11).  The preview is coloured by the edits thread ([`CIDEDocuments::HighlightPreview`]), and the
+user, 2026-11-11).  The preview is coloured by the edits thread ([`CIDEEditedFiles::HighlightPreview`]), and the
 dialog's ticks ask for what it made.  Replace in Files edits the files in their editors, all as one undo group
 ([`CIDEEdit::BeginUndoGroup`]), and leaves them for Save All, as Rename does.  A result whose text has changed
 since it was found is left.

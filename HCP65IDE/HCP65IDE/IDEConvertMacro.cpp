@@ -781,7 +781,7 @@ bool CIDEConvertMacro::FindDefineAtCaret(CChars* pszName, SIDELocation* psDest)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	return FindDefine(pszName->Text(), psDest);
 }
 
@@ -835,7 +835,7 @@ bool CIDEConvertMacro::FindMacro(SIDEMacro* psDest)
 	{
 		return false;
 	}
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	szWord.Init();
 	bFound = FindWordAtCaret(&szWord, &uiStart);
 	if (bFound)

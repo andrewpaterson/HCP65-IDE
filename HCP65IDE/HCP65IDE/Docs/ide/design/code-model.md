@@ -103,7 +103,7 @@ The index is built from the files on disk; an open file with edits is indexed ag
 
 1. A tab notices its editor changed (its change count).  Once it has been left alone for 400 ms
    ([`CIDEEditorTab::TakeEdits`]), or at once before Rename, Find Usages, Go to or a refactoring asks the index
-   ([`CIDEDocuments::UpdateEditedTabsNow`]), a copy of its text is given to the edits thread
+   ([`CIDEEditedFiles::UpdateEditedTabsNow`]), a copy of its text is given to the edits thread
    ([`CIDECodeModel::ProcessEditedFiles`]).
 2. The thread parses the file once and makes everything from that parse: the highlights, the syntax ranges, the
    outline (breadcrumbs, File Structure), the index's places for the file (its old ones forgotten), and the

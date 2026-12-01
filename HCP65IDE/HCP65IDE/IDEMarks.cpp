@@ -260,7 +260,7 @@ bool CIDEMarks::HighlightUsages(void)
 		return false;
 	}
 	ClearUsages();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	asLocations.Init();
 	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) || !mpcContent->GetCodeModel()->FindFileReferences(pTab->GetFileName(), iLine, iColumn, &asLocations) || (asLocations.NumElements() == 0))
 	{

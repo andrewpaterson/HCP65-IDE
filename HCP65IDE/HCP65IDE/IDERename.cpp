@@ -343,7 +343,7 @@ bool CIDERename::FindRenameTarget(SIDERenameTarget* psDest)
 	}
 
 	//The index is brought up to date with the editors first.
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 
 	if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iStartColumn, &uiRole) ||
 		!mpcContent->GetCodeModel()->FindRenameTarget(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), iLine, iStartColumn, psDest))

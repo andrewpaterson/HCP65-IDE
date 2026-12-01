@@ -430,7 +430,7 @@ bool CIDEDuplicates::FindWhat(CChars* pszWhyNot)
 	int32							iFirst;
 	int32							iLast;
 
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	mcUnit.Init();
 	mbParsed = true;
 	if (!mcUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), mszWhatFile.Text(), false) || !mcUnit.GetTree()->GetRoot())

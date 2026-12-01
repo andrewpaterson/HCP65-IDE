@@ -2211,7 +2211,7 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 	pcModel = mpcContent->GetCodeModel();
 	uiLabels = 0;
 	uiLeft = 0;
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cEdits.Init(mpcContent);
 	asInserts.Init();
 	szLast.Init();

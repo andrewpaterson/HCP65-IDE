@@ -1289,6 +1289,12 @@ G4. CIDEDocuments (G1): three parts that share almost nothing: the tabs (34 func
     CIDEDocumentAnchor, now its), DocumentChanged, AdjustPlaces, RestorePlaces and ReloadTab, with mapcAnchors and
     mbReloading, out of CIDEDocuments; the content's RestorePlaces and Ask Claude's ReloadTab reach it.  navigation.md
     and the comments name it.  No behaviour changes: no new check.  IDEChecks.py passes (690).
+    b built 2026-12-01 as the user chose: CIDEEditedFiles (IDEEditedFiles.h, .cpp), a feature: the 13 functions and
+    their 3 fields, with CIDEPreviewAsker and SIDEPreviewRequest, out of CIDEDocuments; it reaches the tabs through
+    its NumTabs, GetTab and FindTab, and a tab's syntax-behind event calls its UpdateEditedTabsNow.  51 calls now
+    GetEditedFiles()'s, and the content's three.  The pages and comments name it; architecture.md says the tabs, their
+    anchors and their edits traffic are three features.  No behaviour changes: no new check.  IDEChecks.py passes
+    (690).
 G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by value: the session (32 functions), the
     stack (7), breakpoints (31), line tables (19), line stepping (10); the client is every part's.  The line tables
     split cleanly as CIDELineTables, a member class (8 outside calls; their 5 calls to bind the breakpoints go up to the

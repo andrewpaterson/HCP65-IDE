@@ -242,6 +242,7 @@
     <ClCompile Include="IDEPasteHistory.cpp" />
     <ClCompile Include="IDEOccurrences.cpp" />
     <ClCompile Include="IDEDocumentAnchors.cpp" />
+    <ClCompile Include="IDEEditedFiles.cpp" />
     <ClCompile Include="IDECloseGuard.cpp" />
     <ClCompile Include="IDEDocuments.cpp" />
     <ClCompile Include="IDESolutions.cpp" />
@@ -369,6 +370,7 @@
     <ClInclude Include="IDEPasteHistory.h" />
     <ClInclude Include="IDEOccurrences.h" />
     <ClInclude Include="IDEDocumentAnchors.h" />
+    <ClInclude Include="IDEEditedFiles.h" />
     <ClInclude Include="IDESteppable.h" />
     <ClInclude Include="IDEDebugger.h" />
     <ClInclude Include="IDEDebugView.h" />

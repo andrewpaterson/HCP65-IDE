@@ -68,7 +68,7 @@ void CIDELocationPreview::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDELocationPreview::Detach(void)
 {
-	mpcContent->GetDocuments()->ForgetPreviewAsker(this);
+	mpcContent->GetEditedFiles()->ForgetPreviewAsker(this);
 }
 
 
@@ -99,7 +99,7 @@ bool CIDELocationPreview::ShowLocation(SIDELocation* psLocation)
 		}
 		mpPreview->SetCode(psLocation->szFileName.Text(), szFile.Text());
 		muiPreviewChanges = uiChanges;
-		mpcContent->GetDocuments()->HighlightPreview(this, psLocation->szFileName.Text(), szFile.Text());
+		mpcContent->GetEditedFiles()->HighlightPreview(this, psLocation->szFileName.Text(), szFile.Text());
 		szFile.Kill();
 	}
 

@@ -898,7 +898,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 	}
 	pcModel = mpcContent->GetCodeModel();
 	pcTexts = &mpcContent->GetDocuments();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	psDest->szFileName.Set(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	bHeader = FindIDEFileType(psDest->szFileName.Text()) == IFT_Header;
 

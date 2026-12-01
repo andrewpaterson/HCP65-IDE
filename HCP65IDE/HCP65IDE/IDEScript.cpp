@@ -1455,10 +1455,10 @@ void CIDEScript::PrintPanePreview(Ptr<CIDEResultsPane> pPane)
 		printf("Preview: none\n");
 		return;
 	}
-	for (i = 0; (i < 2000) && mpcContent->GetDocuments()->IsHighlightingPreview(); i++)
+	for (i = 0; (i < 2000) && mpcContent->GetEditedFiles()->IsHighlightingPreview(); i++)
 	{
 		ThreadSleep(5);
-		mpcContent->GetDocuments()->UpdateEditedTabs(GetDebugTickCount());
+		mpcContent->GetEditedFiles()->UpdateEditedTabs(GetDebugTickCount());
 	}
 	pCode = pPane->GetPreview()->GetTextArea();
 	uiLine = pCode->FindLine(pCode->GetCaretPosition());
@@ -2220,9 +2220,9 @@ void CIDEScript::DialogTick(void)
 		//Find in Files searches between ticks: all of it is found, and its preview coloured, before the dialog is
 		//saved and answered.
 		mpcContent->GetFindInFiles()->GetFind()->Finish();
-		bHighlighting = mpcContent->GetDocuments()->IsHighlightingPreview();
+		bHighlighting = mpcContent->GetEditedFiles()->IsHighlightingPreview();
 		mpcContent->GetFindInFiles()->DialogTick();
-		if (mpcContent->GetDocuments()->IsHighlightingPreview() && (miDialogTicks < 20000))
+		if (mpcContent->GetEditedFiles()->IsHighlightingPreview() && (miDialogTicks < 20000))
 		{
 			pWindow->RequestTick(5);
 			return;

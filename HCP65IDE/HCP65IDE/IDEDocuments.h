@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/CommandSet.h"
 #include "IDECodeModel.h"
 #include "IDEEditorTab.h"
+#include "IDEEditedFiles.h"
 #include "SolutionExplorer.h"
 
 
@@ -77,30 +78,6 @@ struct SIDEPlaceChange
 };
 
 
-//Whatever previews a file's code (Find in Files' dialog, a results pane) and wants it coloured as an editor is.
-class CIDEPreviewAsker
-{
-public:
-	//The file it asked to be highlighted has been: it is coloured if it is still what is shown.
-	virtual void	PreviewHighlighted(const char* szFileName, CArrayHighlights* pacHighlights) =0;
-};
-
-
-//A file a preview shows, to be highlighted by the edits thread (CIDEDocuments::HighlightPreview): who asked, the file
-//and its text until it is given to the thread, and what the thread's file is known by after (its change count).
-struct SIDEPreviewRequest
-{
-	CIDEPreviewAsker*	pcAsker;	//NULL once it no longer wants it.
-	CChars				szFileName;
-	CChars				szText;
-	size				uiToken;
-	bool				bGiven;
-};
-
-
-typedef CArrayTemplate<SIDEPreviewRequest>	CArrayIDEPreviewRequests;
-
-
 //The open files: each in its editor tab (CIDEEditorTab), opened from Solution Explorer, a place found or a script,
 //saved, closed, coloured and indexed again from the editor as it changes; and the caret's place in the active one.
 class CIDEDocuments : public CIDEFeature, public CIDEFileTexts
@@ -111,9 +88,6 @@ DESTRUCTABLE(CIDEDocuments);
 protected:
 	CArray<CIDEEditorTab>		maTabs;
 	Ptr<CIDEEditorTab>			mpActive;			//The selected tab's file, NULL if none is open.
-	size						muiIndexings;		//The code model's indexings the tabs have seen (NumIndexings).
-	CArrayIDEPreviewRequests	masPreviews;		//The files previews show that are to be, or are being, highlighted.
-	size						muiPreviewToken;	//The last request's.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -139,10 +113,6 @@ public:
 	bool				SaveActiveFile(void);
 	bool				SaveAllFiles(void);
 	bool				SetCaretPlace(int iLine, int iColumn);
-	int64				UpdateEditedTabs(int64 iNow);
-	void				UpdateEditedTabsNow(void);
-	void				ReindexAll(void);
-	void				ReindexDiscarded(Ptr<CIDEEditorTab> pTab);
 	bool				CloseFile(const char* szFileName);
 	Ptr<CTextArea>		GetEditor(void);
 	Ptr<CScrollPane>	GetEditorPane(void);
@@ -166,17 +136,8 @@ public:
 	bool				GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) override;
 	bool				ReadFileText(const char* szFileName, CChars* pszDest, size* puiChanges = NULL);
 	void				RequestHighlight(Ptr<CIDEEditorTab> pTab);
-	void				HighlightPreview(CIDEPreviewAsker* pcAsker, const char* szFileName, const char* szText);
-	void				ForgetPreviewAsker(CIDEPreviewAsker* pcAsker);
-	bool				IsHighlightingPreview(void) const;
 
 protected:
-	int64				GiveEditedTabs(int64 iNow, bool bNow);
-	void				AddEditedFile(size uiProject, const char* szFileName, const char* szText, size uiChanges, bool bHighlight, bool bIndex, bool bEdited, CArrayIDEEditedFiles* papsFiles);
-	bool				TakeEditedFiles(bool bWait);
-	void				GivePreviews(CArrayIDEEditedFiles* papsFiles);
-	bool				TakePreview(SIDEEditedFile* psFile);
-	void				RemovePreview(size uiIndex);
 };
 
 

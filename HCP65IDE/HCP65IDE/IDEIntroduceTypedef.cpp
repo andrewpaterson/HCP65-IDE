@@ -400,7 +400,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	}
 	pEditor = pTab->GetEditor();
 	psDest->szFileName.Set(pTab->GetFileName());
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cUnit.Init();
 	if (!cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), false))
 	{
@@ -740,7 +740,7 @@ void CIDEIntroduceTypedef::FindIncluders(SIDETypedef* psTypedef)
 		return;
 	}
 	pcModel = mpcContent->GetCodeModel();
-	mpcContent->GetDocuments()->UpdateEditedTabsNow();
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cGraph.Init(pcModel, &mpcContent->GetDocuments());
 	iHeader = cGraph.Get(psTypedef->szFileName.Text());
 	iSpan = (int32)psTypedef->aszTokens.NumElements() - 1;

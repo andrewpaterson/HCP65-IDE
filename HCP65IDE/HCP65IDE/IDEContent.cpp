@@ -267,6 +267,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpProblems);
 	M_Pointer(mpDocuments);
 	M_Pointer(mpDocumentAnchors);
+	M_Pointer(mpEditedFiles);
 	M_Pointer(mpSolutions);
 	M_Pointer(mpBuilding);
 	M_Pointer(mpBuildConfigurations);
@@ -515,6 +516,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpIndexing = OMalloc<CIDEIndexing>(this);
 	mpProblems = OMalloc<CIDEProblems>(this);
 	mpDocumentAnchors = OMalloc<CIDEDocumentAnchors>(this);
+	mpEditedFiles = OMalloc<CIDEEditedFiles>(this);
 	mpDocuments = OMalloc<CIDEDocuments>(this);
 	mpSolutions = OMalloc<CIDESolutions>(this);
 	mpBuilding = OMalloc<CIDEBuilding>(this);
@@ -800,7 +802,7 @@ bool CIDEContent::GoToDefinition(void)
 	{
 		return false;
 	}
-	mpDocuments->UpdateEditedTabsNow();
+	mpEditedFiles->UpdateEditedTabsNow();
 	if (!mpDocuments->FindSymbolPlace(&iLine, &iColumn, &uiRole) || !mcCodeModel.FindDefinition(mpDocuments->GetActiveTab()->GetFileName(), iLine, iColumn, &sLocation))
 	{
 		//Not a symbol of the index's: a macro's name goes to its #define.
@@ -979,7 +981,7 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 		}
 		pTab->ShowModified();
 	}
-	iSoonest = ChooseIDESoonerWait(iSoonest, mpDocuments->UpdateEditedTabs(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpEditedFiles->UpdateEditedTabs(iNow));
 	iSoonest = ChooseIDESoonerWait(iSoonest, UpdateStatusLine(iNow));
 
 	//Each editor's breadcrumbs and sticky lines follow its caret, its scrolling and its outline.
@@ -1138,7 +1140,7 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 	if (pTab->IsModified())
 	{
 		mpDocumentAnchors->RestorePlaces(pTab);
-		mpDocuments->ReindexDiscarded(pTab);
+		mpEditedFiles->ReindexDiscarded(pTab);
 	}
 	mpDocuments->RemoveTab(pTab);
 }
@@ -1313,6 +1315,7 @@ Ptr<CIDEBuilding> CIDEContent::GetBuilding(void) const { return mpBuilding; }
 Ptr<CIDESolutions> CIDEContent::GetSolutions(void) const { return mpSolutions; }
 Ptr<CIDEDocuments> CIDEContent::GetDocuments(void) const { return mpDocuments; }
 Ptr<CIDEDocumentAnchors> CIDEContent::GetDocumentAnchors(void) const { return mpDocumentAnchors; }
+Ptr<CIDEEditedFiles> CIDEContent::GetEditedFiles(void) const { return mpEditedFiles; }
 
 
 //////////////////////////////////////////////////////////////////////////
