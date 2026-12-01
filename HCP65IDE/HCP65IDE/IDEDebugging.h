@@ -39,6 +39,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+#define IDE_DEBUG_DIALOG_WIDTH		360
+#define IDE_BREAKPOINT_COLOUR		Set32BitColour((uint8)0xE5, (uint8)0x51, (uint8)0x4F)	//Visual Studio's breakpoint red.
+
 class CIDEDebugging;
 
 
@@ -102,12 +105,8 @@ public:
 	bool				IsDebugging(void) const;
 	bool				StepOver(void);
 	bool				StepOut(void);
-	void				GlyphClicked(CCodeEditor* pcEditor, size uiLine);
 	void				ReadLineTables(void);
 	void				ReadCardLineTables(EBuildProgram eProgram);
-	void				ShowBreakpoints(Ptr<CIDEEditorTab> pTab);
-	void				ShowAllBreakpoints(void);
-	void				FileRenamed(const char* szFrom, const char* szTo);
 	void				AddEditorItems(Ptr<CMenuContainer> pMenu);
 	bool				AttachDebugger(int iPort);
 	void				SetDebugScript(const char* szCommands);
@@ -118,32 +117,31 @@ public:
 	Ptr<CMenuContainer>	CreateDebugMenu(void);
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	void				PollDebugger(Ptr<CWindow> pWindow);
+	void				ShowArrows(Ptr<CIDEEditorTab> pTab);
+	void				UpdateDebugView(bool bKeepCaret);
+	bool				ShowAddressDialog(const char* szTitle, const char* szLabel, const char* szDefault, bool bHex, uint32* puiValue);
+	Ptr<CIDEDebugView>	GetDebugView(void) const;
+	CIDEDebugStop*		GetStop(void);
 
 protected:
 	void				CheckSession(void);
-	void				UpdateDebugView(bool bKeepCaret);
 	void				RunDebugScript(void);
 	bool				ChooseEmulator(bool bLaunch);
 	void				ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDirectory, CChars* pszArguments);
 	bool				PrepareDebugging(bool bLaunch);
 	void				ShowDebugging(void);
 	bool				ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChars* pszMessage, CArrayChars* paszLines);
-	void				SaveBreakpoints(void);
 	void				WriteUser(CXMLWriter* pcWriter) override;
 	void				ReadUser(CMarkupTag* pcRoot) override;
 	void				ShowDebugMessages(void);
 	void				ResolveEmulatorPath(const char* szPath, CChars* pszDest);
 	void				AddImageLineTable(const char* szFile, const char* szSpace, const char* szCardPath);
 	void				CheckCardImages(const char* szCard, CArrayChars* paszLines);
-	void				PrintSourceBreakpoints(void);
 	void				ResolveRunPath(CRunConfiguration* pcRun, const char* szPath, CChars* pszDest);
-	bool				ShowAddressDialog(const char* szTitle, const char* szLabel, const char* szDefault, bool bHex, uint32* puiValue);
 	bool				StartDebugging(void);
 	bool				RestartDebugging(void);
 	bool				BreakAll(void);
 	bool				StepInto(void);
-	bool				ToggleBreakpoint(void);
-	bool				ToggleSourceBreakpoint(Ptr<CIDEEditorTab> pTab, size uiLine);
 	const SIDEDebugStep*	FindDebugStep(const char* szCommand);
 	bool				ScriptBp(const char* szArgument);
 	bool				ScriptWait(const char* szArgument);
@@ -177,12 +175,7 @@ protected:
 	void				ShowLineArrow(Ptr<CCodeEditor> pEditor, uint32 uiLine, ARGB32 sColour);
 	void				ShowStoppedLine(bool bWasStopped);
 	bool				IsDisassemblyFocussed(void);
-	bool				ShowNewBreakpointDialog(void);
-	bool				ShowNewDataBreakpointDialog(void);
-	bool				AddDataBreakpoint(const char* szWhere, uint32 uiBytes, bool bReads);
-	bool				CanWatch(void);
 	bool				ShowAttachDialog(void);
-	void				DeleteAllBreakpoints(void);
 };
 
 

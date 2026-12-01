@@ -223,7 +223,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 	//The right button: Rename and Refactor.
 	pTab->GetEditor()->SetContextMenu(mpcContent->GetEditorMenu());
 	pTab->GetCodeEditor()->GetChangeBarClickEvent()->Add(&mpcContent->GetGitStatus(), &CIDEGitStatus::ChangeBarClicked);
-	pTab->GetCodeEditor()->GetGlyphClickEvent()->Add(&mpcContent->GetDebugging(), &CIDEDebugging::GlyphClicked);
+	pTab->GetCodeEditor()->GetGlyphClickEvent()->Add(&mpcContent->GetBreakpoints(), &CIDEBreakpoints::GlyphClicked);
 	pTab->GetEditor()->GetUndoEvent()->Add(&mpcContent->GetEdit(), &CIDEEdit::EditorUndoChanged);
 	pTab->GetEditor()->SetUndoPresser(&mpcContent->GetEdit());
 
@@ -241,7 +241,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 	pTab->GetEditor()->AddInputAction(CIC_LineUp, &mpcContent->GetQuickInfo(), &CIDEQuickInfo::ScrollAction)->SetGoesFirst(true);
 	pTab->GetEditor()->AddInputAction(CIC_LineDown, &mpcContent->GetQuickInfo(), &CIDEQuickInfo::ScrollAction)->SetGoesFirst(true);
 	mpcContent->GetCompletion()->AddEditorActions(pTab->GetEditor());
-	mpcContent->GetDebugging()->ShowBreakpoints(pTab);
+	mpcContent->GetBreakpoints()->ShowGutter(pTab);
 	mpcContent->GetBookmarks()->ShowBookmarks(pTab);
 	mpcContent->GetGitStatus()->ReadGitBase(pTab);
 	mpcContent->GetGitStatus()->UpdateChangeBars(pTab);
@@ -1272,7 +1272,7 @@ void CIDEDocuments::FileRenamed(const char* szFrom, const char* szTo)
 	mpcContent->GetNavigationHistory()->FileRenamed(szFrom, szTo);
 	mpcContent->GetRecent()->FileRenamed(szFrom, szTo);
 	mpcContent->GetBookmarks()->FileRenamed(szFrom, szTo);
-	mpcContent->GetDebugging()->FileRenamed(szFrom, szTo);
+	mpcContent->GetBreakpoints()->FileRenamed(szFrom, szTo);
 	mpcContent->GetUsages()->FileRenamed(szFrom, szTo);
 	mpcContent->GetFindInFiles()->FileRenamed(szFrom, szTo);
 	mpcContent->GetDuplicates()->FileRenamed(szFrom, szTo);

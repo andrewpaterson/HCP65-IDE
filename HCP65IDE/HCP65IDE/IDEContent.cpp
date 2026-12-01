@@ -528,6 +528,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpDebugging = OMalloc<CIDEDebugging>(this);
 
 	//What is kept in the workspace's per-user file, in the order it is written.
+	mpUserFile->AddPart(&mpBreakpoints);
 	mpUserFile->AddPart(&mpDebugging);
 	mpUserFile->AddPart(&mpBookmarks);
 	mpUserFile->AddPart(&mpRecent);
@@ -1129,7 +1130,7 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 	}
 	mpGitStatus->TabClosing(pTab);
 	pTab->GetCodeEditor()->GetChangeBarClickEvent()->Remove(&mpGitStatus);
-	pTab->GetCodeEditor()->GetGlyphClickEvent()->Remove(&mpDebugging);
+	pTab->GetCodeEditor()->GetGlyphClickEvent()->Remove(&mpBreakpoints);
 	pTab->GetCodeEditor()->GetIconClickEvent()->Remove(&mpBookmarks);
 	pTab->GetCodeEditor()->GetIconClickEvent()->Remove(&mpMarks);
 	mpMarks->TabClosed(pTab);

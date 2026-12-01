@@ -21,20 +21,31 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_BREAKPOINTS_H__
 #define __IDE_BREAKPOINTS_H__
 #include "StandardLib/Object.h"
+#include "StandardLib/Pointer.h"
+#include "WindowLib/CodeEditor.h"
+#include "WindowLib/CommandSet.h"
+#include "WindowLib/Dialog.h"
 #include "IDEFeature.h"
 #include "IDEDebugger.h"
+#include "IDEUserFile.h"
+
+
+class CIDEEditorTab;
 
 
 //The breakpoints (CleanupPlan3 G5, the user's choice: a feature with their model and their UI): at an address, on
 //data, on a source file's line.  They outlive a debugging session (the data breakpoints but for theirs); CIDEDebugger
 //sends them to the emulator whenever they change (BreakpointsChanged) and binds the source ones through its line
-//tables (BindSourceBreakpoint).
-class CIDEBreakpoints : public CIDEFeature
+//tables (BindSourceBreakpoint).  Their UI is here too: the editors' glyph columns (ShowGutter; the debugger's arrows
+//over them are CIDEDebugging's ShowArrows), F9 and the Debug menu's breakpoint commands, and their part of the per-user
+//file.
+class CIDEBreakpoints : public CIDEFeature, public CIDEUserPart
 {
 CONSTRUCTABLE(CIDEBreakpoints);
 DESTRUCTABLE(CIDEBreakpoints);
 protected:
 	CIDEDebugger*				mpcDebugger;
+	Ptr<CDialog>				mpDialog;  //New Data Breakpoint, while it's shown.
 	CArrayIDEBreakpoints		masBreakpoints;
 	CArrayIDEDataBreakpoints	masDataBreakpoints;
 	CArrayIDESourceBreakpoints	masSourceBreakpoints;
@@ -68,7 +79,22 @@ public:
 	SIDEDataBreakpoint*		GetDataBreakpoint(size uiIndex);
 	void					ClearDataBreakpoints(void);
 
+	void					AddCommands(Ptr<CCommandSet> pCommands);
+	void					ShowGutter(Ptr<CIDEEditorTab> pTab);
+	void					ShowGutters(void);
+	bool					ToggleLine(Ptr<CIDEEditorTab> pTab, size uiLine);
+	void					GlyphClicked(CCodeEditor* pcEditor, size uiLine);
+	void					FileRenamed(const char* szFrom, const char* szTo);
+	void					PrintBreakpoints(void);
+	bool					ToggleBreakpoint(void);
+	void					WriteUser(CXMLWriter* pcWriter) override;
+	void					ReadUser(CMarkupTag* pcRoot) override;
+
 protected:
+	bool					ShowNewBreakpointDialog(void);
+	bool					ShowNewDataBreakpointDialog(void);
+	bool					BreakOnData(const char* szWhere, uint32 uiBytes, bool bReads);
+	bool					CanWatch(void);
 	void					Changed(void);
 	void					Bind(SIDESourceBreakpoint* psBreakpoint);
 };

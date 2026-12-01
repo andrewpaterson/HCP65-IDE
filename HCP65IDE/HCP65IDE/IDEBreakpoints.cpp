@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/XMLWriter.h"
 #include "BaseLib/MarkupTag.h"
+#include "BaseLib/FileUtil.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
 #include "IDEBreakpoints.h"
@@ -35,6 +36,7 @@ void CIDEBreakpoints::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mpcDebugger = NULL;
+	mpDialog = NULL;
 	masBreakpoints.Init();
 	masDataBreakpoints.Init();
 	masSourceBreakpoints.Init();
@@ -50,6 +52,7 @@ void CIDEBreakpoints::Class(void)
 {
 	CIDEFeature::Class();
 	U_Unknown(CIDEDebugger*, mpcDebugger);
+	M_Pointer(mpDialog);
 	U_Unknown(CArrayIDEBreakpoints, masBreakpoints);
 	U_Unknown(CArrayIDEDataBreakpoints, masDataBreakpoints);
 	U_Unknown(CArrayIDESourceBreakpoints, masSourceBreakpoints);
@@ -168,6 +171,10 @@ void CIDEBreakpoints::DeleteAllBreakpoints(void)
 		RemoveSourceBreakpointAt(masSourceBreakpoints.NumElements() - 1);
 	}
 	Changed();
+	if (mpcContent->GetDebugging().IsNotNull())
+	{
+		mpcContent->GetDebugging()->UpdateDebugView(true);
+	}
 }
 
 
@@ -453,3 +460,321 @@ size CIDEBreakpoints::RenameSourceBreakpoints(const char* szFrom, const char* sz
 size CIDEBreakpoints::NumDataBreakpoints(void) const { return masDataBreakpoints.NumElements(); }
 SIDEDataBreakpoint* CIDEBreakpoints::GetDataBreakpoint(size uiIndex) { return masDataBreakpoints.Get(uiIndex); }
 void CIDEBreakpoints::ClearDataBreakpoints(void) { masDataBreakpoints.RemoveAll(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Debug menu's breakpoint commands, with Visual Studio's keys
+// (CIDEDebugging::AddCommands adds them among its own).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::AddCommands(Ptr<CCommandSet> pCommands)
+{
+	Ptr<CImageCel>	pNoIcon;
+
+	pCommands->Add("Debug.ToggleBreakpoint", "Toggle Breakpoint", "F9", pNoIcon, this, &CIDEBreakpoints::ToggleBreakpoint);
+	pCommands->Add("Debug.NewBreakpoint", "New Breakpoint at Address...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewBreakpointDialog);
+	pCommands->Add("Debug.NewDataBreakpoint", "New Data Breakpoint...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewDataBreakpointDialog)->SetEnabledCheck(this, &CIDEBreakpoints::CanWatch);
+	pCommands->Add("Debug.DeleteBreakpoints", "Delete All Breakpoints", "", pNoIcon, this, &CIDEBreakpoints::DeleteAllBreakpoints);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pTab's file's source breakpoints in its glyph column, on the lines they
+// are bound to: a red cell, or a red 'o' while unbound (no built program
+// has the line's code yet) or disabled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::ShowGutter(Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CCodeEditor>		pEditor;
+	SIDESourceBreakpoint*	psBreakpoint;
+	size					i;
+
+	pEditor = pTab->GetCodeEditor();
+	pEditor->ClearLineGlyphs();
+	for (i = 0; i < NumSourceBreakpoints(); i++)
+	{
+		psBreakpoint = GetSourceBreakpoint(i);
+		if (!psBreakpoint->szFile.EqualsIgnoreCase(pTab->GetFileName()))
+		{
+			continue;
+		}
+		if ((psBreakpoint->uiBoundLine != 0) && psBreakpoint->bEnabled)
+		{
+			pEditor->SetLineGlyph(psBreakpoint->uiBoundLine - 1, ' ', IDE_BREAKPOINT_COLOUR, IDE_BREAKPOINT_COLOUR);
+		}
+		else
+		{
+			pEditor->SetLineGlyph(psBreakpoint->uiLine - 1, 'o', IDE_BREAKPOINT_COLOUR);
+		}
+	}
+
+	mpcContent->GetDebugging()->ShowArrows(pTab);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::ShowGutters(void)
+{
+	size	i;
+
+	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
+	{
+		ShowGutter(mpcContent->GetDocuments()->GetTab(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A source breakpoint on line uiLine (0 based) of pTab's file goes, or one
+// is added: shown in its glyph column and saved with the solution.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBreakpoints::ToggleLine(Ptr<CIDEEditorTab> pTab, size uiLine)
+{
+	ToggleSourceBreakpoint(pTab->GetFileName(), (uint32)(uiLine + 1));
+	ShowGutter(pTab);
+	mpcContent->GetUserFile()->Changed();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A click in an editor's glyph column toggles its line's breakpoint.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::GlyphClicked(CCodeEditor* pcEditor, size uiLine)
+{
+	Ptr<CIDEEditorTab>	pTab;
+
+	pTab = mpcContent->GetDocuments()->FindTab(pcEditor);
+	if (pTab.IsNotNull())
+	{
+		ToggleLine(pTab, uiLine);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A renamed file's source breakpoints are in it by its new name: shown in
+// its tab again and saved.  Their addresses stay until the next build's
+// line tables, which have the new name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::FileRenamed(const char* szFrom, const char* szTo)
+{
+	Ptr<CIDEEditorTab>	pTab;
+
+	if (RenameSourceBreakpoints(szFrom, szTo) == 0)
+	{
+		return;
+	}
+	pTab = mpcContent->GetDocuments()->FindTab(szTo);
+	if (pTab.IsNotNull())
+	{
+		ShowGutter(pTab);
+	}
+	mpcContent->GetUserFile()->Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// F9: in the code, a breakpoint on the caret's line; otherwise one at the
+// disassembly's instruction under the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBreakpoints::ToggleBreakpoint(void)
+{
+	uint32				uiAddress;
+	Ptr<CIDEEditorTab>	pTab;
+	int					iLine;
+	int					iColumn;
+
+	//In the code, the caret's line: a source breakpoint, as Visual Studio's F9.
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNotNull() && (mpcContent->GetWindow()->GetFocus()->GetFocussedComponent() == pTab->GetEditor()))
+	{
+		pTab->GetCaretPlace(&iLine, &iColumn);
+		return ToggleLine(pTab, (size)iLine);
+	}
+
+	if (!mpcContent->GetDebugging()->GetDebugView()->GetCaretAddress(&uiAddress))
+	{
+		return false;
+	}
+	ToggleBreakpoint(uiAddress);
+	mpcContent->GetDebugging()->UpdateDebugView(true);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBreakpoints::ShowNewBreakpointDialog(void)
+{
+	uint32	uiAddress;
+
+	if (!mpcContent->GetDebugging()->ShowAddressDialog("New Breakpoint", "Address", "$", true, &uiAddress))
+	{
+		return false;
+	}
+	AddBreakpoint(uiAddress);
+	mpcContent->GetDebugging()->UpdateDebugView(true);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A data breakpoint, as Visual Studio's New Data Breakpoint: on what an
+// expression is in the frame shown ("gaiValues[2]", its own bytes), or at
+// an address ("$12:3400", the bytes chosen, in the breakpoints' space);
+// written, or read too.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBreakpoints::ShowNewDataBreakpointDialog(void)
+{
+	static const char*	aszBytes[] = { "1", "2", "4", "8" };
+	Ptr<CComboBox>		pBytes;
+	Ptr<CCheckBox>		pReads;
+	CTextField*			pcWhere;
+	CChars				szWhere;
+	bool				bResult;
+
+	bResult = false;
+	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "New Data Breakpoint");
+	pcWhere = &mpDialog->AddTextField("Address or expression", "");
+	pBytes = mpDialog->AddComboBox("Bytes at an address", aszBytes, 4, 0);
+	pReads = mpDialog->AddCheckBox("Stop when read too", false);
+	if (mpDialog->Show(IDE_DEBUG_DIALOG_WIDTH))
+	{
+		szWhere.Init(pcWhere->GetText());
+		szWhere.StripWhitespace();
+		bResult = BreakOnData(szWhere.Text(), (uint32)atoi(aszBytes[pBytes->GetSelected()]), pReads->IsTicked());
+		szWhere.Kill();
+	}
+	mpDialog = NULL;
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// New Data Breakpoint's work: at an address ("$" then hexadecimal, uiBytes
+// of it) or on an expression's value.  False, said in the status, if it
+// isn't one a data breakpoint can watch.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBreakpoints::BreakOnData(const char* szWhere, uint32 uiBytes, bool bReads)
+{
+	SIDEDebugRoot	sRoot;
+	uint32			uiAddress;
+	char*			szEnd;
+	bool			bResult;
+	CChars			szName;
+
+	if (szWhere[0] == '$')
+	{
+		uiAddress = (uint32)strtoul(&szWhere[1], &szEnd, 16);
+		if ((szWhere[1] == '\0') || (*szEnd != '\0'))
+		{
+			mpcContent->ShowStatus("A data breakpoint's address is $ and hexadecimal.");
+			return false;
+		}
+		szName.Init();
+		mpcDebugger->GetClient()->AppendAddress(&szName, uiAddress);
+		AddDataBreakpoint(szName.Text(), uiAddress, uiBytes, mpcDebugger->GetBreakpointSpace(), DEBUG_PROCESS_ANY, bReads);
+		szName.Kill();
+		return true;
+	}
+
+	sRoot.szName.Init(szWhere);
+	sRoot.szError.Init();
+	mpcContent->GetDebugging()->GetStop()->Evaluate(szWhere, &sRoot);
+	bResult = sRoot.bValue && mpcContent->GetDebugging()->GetStop()->AddDataBreakpoint(szWhere, &sRoot.sValue, bReads);
+	if (!bResult)
+	{
+		mpcContent->ShowStatus("A data breakpoint watches 1 to 8 bytes in memory: not that.");
+	}
+	sRoot.szError.Kill();
+	sRoot.szName.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBreakpoints::CanWatch(void)
+{
+	return mpcDebugger && mpcDebugger->CanWatch();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For checking: each source breakpoint, the line it is bound to and its
+// addresses ("Breakpoint: File.cpp:12 -> 12 at $012345"), then each of
+// the debugger's breakpoints by address, a bp: step's and a source
+// breakpoint's ("Address breakpoint: $012345").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::PrintBreakpoints(void)
+{
+	SIDESourceBreakpoint*	psBreakpoint;
+	CFileUtil				cFileUtil;
+	CChars					szName;
+	CChars					szDirectory;
+	size					i;
+	size					j;
+
+	for (i = 0; i < NumSourceBreakpoints(); i++)
+	{
+		psBreakpoint = GetSourceBreakpoint(i);
+		szName.Init();
+		szDirectory.Init();
+		cFileUtil.SplitPath(psBreakpoint->szFile.Text(), &szName, &szDirectory);
+		printf("Breakpoint: %s:%u -> %u at", szName.Text(), (unsigned int)psBreakpoint->uiLine, (unsigned int)psBreakpoint->uiBoundLine);
+		for (j = 0; j < psBreakpoint->auiAddresses.NumElements(); j++)
+		{
+			printf(" $%06X", (unsigned int)psBreakpoint->auiAddresses.GetValue(j));
+		}
+		printf("\n");
+		szDirectory.Kill();
+		szName.Kill();
+	}
+	for (i = 0; i < NumBreakpoints(); i++)
+	{
+		printf("Address breakpoint: $%06X%s\n", (unsigned int)GetBreakpoint(i)->uiAddress, GetBreakpoint(i)->bEnabled ? "" : " (disabled)");
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The per-user file's part that is the breakpoints': the source ones.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::WriteUser(CXMLWriter* pcWriter)
+{
+	WriteSourceBreakpoints(pcWriter);
+}
+
+
+void CIDEBreakpoints::ReadUser(CMarkupTag* pcRoot)
+{
+	ReadSourceBreakpoints(pcRoot);
+}

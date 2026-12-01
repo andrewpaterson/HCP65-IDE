@@ -354,7 +354,7 @@ void CIDEDebugWindows::ShowAll(void)
 			HideDataTip();
 		}
 	}
-	mpcContent->GetDebugging()->ShowAllBreakpoints();
+	mpcContent->GetBreakpoints()->ShowGutters();
 	mcStop.Fetch();
 }
 
