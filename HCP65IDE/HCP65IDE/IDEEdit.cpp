@@ -526,8 +526,6 @@ void CIDEEdit::LogFileDeleted(char* szFileName, char* szBeside, char* szContent)
 void CIDEEdit::KeepCreatedTexts(size uiGroup)
 {
 	SUndoLogStep*		psStep;
-	Ptr<CIDEEditorTab>	pTab;
-	CTextFile			cFile;
 	size				i;
 
 	for (i = 0; i < mcUndoLog.NumSteps(); i++)
@@ -537,21 +535,8 @@ void CIDEEdit::KeepCreatedTexts(size uiGroup)
 		{
 			continue;
 		}
-		pTab = mpcContent->GetDocuments()->FindTab(psStep->szDocument.Text());
-		if (pTab.IsNotNull())
-		{
-			psStep->szContent.Set(pTab->GetEditor()->GetText());
-		}
-		else
-		{
-			cFile.Init();
-			psStep->szContent.Clear();
-			if (cFile.Read(psStep->szDocument.Text()))
-			{
-				psStep->szContent.AppendSubString(cFile.Text(), (size)cFile.Length());
-			}
-			cFile.Kill();
-		}
+		psStep->szContent.Clear();
+		mpcContent->GetDocuments()->ReadFileText(psStep->szDocument.Text(), &psStep->szContent);
 	}
 }
 

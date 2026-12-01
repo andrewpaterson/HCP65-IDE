@@ -183,6 +183,7 @@ public:
 	Ptr<CIDEEditorTab>	FindTab(CCodeEditor* pcEditor);
 	Ptr<CIDEEditorTab>	FindTab(CTextArea* pcEditor);
 	bool				GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) override;
+	bool				ReadFileText(const char* szFileName, CChars* pszDest, size* puiChanges = NULL);
 	void				RequestHighlight(Ptr<CIDEEditorTab> pTab);
 	void				HighlightPreview(CIDEPreviewAsker* pcAsker, const char* szFileName, const char* szText);
 	void				ForgetPreviewAsker(CIDEPreviewAsker* pcAsker);

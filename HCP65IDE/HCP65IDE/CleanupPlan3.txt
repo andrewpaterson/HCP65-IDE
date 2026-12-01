@@ -839,6 +839,10 @@ A3. The editor's text, else the disk's: 5 copies (CIDEFileLines::AppendLine and 
     CIDEDocuments::ReadFileText(szFileName, pszDest, puiChanges = NULL), with no limits (GetFileText's 8 MB and NUL
     limits would change what a diff, a preview or the debugger's source shows).  GetFileText reaches itself through
     mpcContent->GetDocuments().
+    Built 2026-12-01.  CIDEDocuments::ReadFileText for the diff's side, Undo's kept texts, the location preview and
+    the debugger's source lines (which read the disk by ReadAll: the same bytes as CTextFile).  CIDEFileLines keeps its
+    own: it reads a file once and keeps its lines for each line asked for, which a read each time would lose.
+    GetFileText's own reach goes with A4's run.  IDEChecks.py passes (663).
 A4. Places: SIDELocation has no Init: memset in 20 places (19 then iContainer = -1), filled by hand in 8, memcpy'd with
     a fresh Init in 9 (IDECodeModel.cpp:104 is a move), iContainer = -1 written 27 times.  ->
     SIDELocation::Init(szFileName = ""), Init(psSource), Kill.  And a range to two offsets, each scanning from the

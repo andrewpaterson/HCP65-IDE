@@ -82,7 +82,7 @@ void CIDELocationPreview::Detach(void)
 bool CIDELocationPreview::ShowLocation(SIDELocation* psLocation)
 {
 	Ptr<CIDEEditorTab>	pTab;
-	CTextFile			cFile;
+	CChars				szFile;
 	const char*			szText;
 	size				uiLength;
 	size				uiChanges;
@@ -91,26 +91,17 @@ bool CIDELocationPreview::ShowLocation(SIDELocation* psLocation)
 	uiChanges = pTab.IsNotNull() ? pTab->GetEditor()->GetChangeCount() : MAX_SIZE;
 	if (!mpPreview->IsShowing(psLocation->szFileName.Text()) || (uiChanges != muiPreviewChanges))
 	{
-		cFile.Init();
-		szText = NULL;
-		if (pTab.IsNotNull())
+		szFile.Init();
+		if (!mpcContent->GetDocuments()->ReadFileText(psLocation->szFileName.Text(), &szFile))
 		{
-			szText = pTab->GetEditor()->GetText();
-		}
-		else if (cFile.Read(psLocation->szFileName.Text()))
-		{
-			szText = cFile.Text();
-		}
-		if (szText == NULL)
-		{
-			cFile.Kill();
+			szFile.Kill();
 			mpPreview->Clear();
 			return false;
 		}
-		mpPreview->SetCode(psLocation->szFileName.Text(), szText);
+		mpPreview->SetCode(psLocation->szFileName.Text(), szFile.Text());
 		muiPreviewChanges = uiChanges;
-		mpcContent->GetDocuments()->HighlightPreview(this, psLocation->szFileName.Text(), szText);
-		cFile.Kill();
+		mpcContent->GetDocuments()->HighlightPreview(this, psLocation->szFileName.Text(), szFile.Text());
+		szFile.Kill();
 	}
 
 	szText = mpPreview->GetTextArea()->GetText();

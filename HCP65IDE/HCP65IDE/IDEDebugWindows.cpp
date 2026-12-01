@@ -488,32 +488,18 @@ void CIDEDebugWindows::Evaluate(const char* szExpression, Ptr<CIDEValuesPane> pP
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugWindows::GetSourceLines(const char* szFile, uint32 uiLine, CChars* pszDest)
 {
-	Ptr<CIDEEditorTab>	pTab;
-	CFileUtil			cFileUtil;
 	CChars				szText;
 	CArrayChars			aszLines;
-	char*				pvFile;
-	size				uiSize;
 
 	if ((szFile[0] == '\0') || (uiLine == 0))
 	{
 		return false;
 	}
-	pTab = mpcContent->GetDocuments()->FindTab(szFile);
-	if (pTab.IsNotNull())
+	szText.Init();
+	if (!mpcContent->GetDocuments()->ReadFileText(szFile, &szText))
 	{
-		szText.Init(pTab->GetEditor()->GetText());
-	}
-	else
-	{
-		pvFile = (char*)cFileUtil.ReadAll(szFile, &uiSize);
-		if (!pvFile)
-		{
-			return false;
-		}
-		szText.Init();
-		szText.AppendSubString(pvFile, uiSize);
-		free(pvFile);
+		szText.Kill();
+		return false;
 	}
 	aszLines.Init();
 	aszLines.Split(szText.Text(), '\n');

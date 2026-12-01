@@ -867,6 +867,47 @@ bool CIDEDocuments::GetFileText(const char* szFileName, CTextFile* pcFile, const
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's text appended to pszDest: as its editor has it if it is open,
+// else as the disk has it, whatever its size; *puiChanges, if given, its
+// editor's change count, or MAX_SIZE from the disk.  False if it can't be
+// read.  A diff, a preview, the debugger's source and Undo's kept texts
+// read so (CleanupPlan3 A3: four copies of it, without GetFileText's
+// limits, which are Find's).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDocuments::ReadFileText(const char* szFileName, CChars* pszDest, size* puiChanges)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	CTextFile			cFile;
+	bool				bResult;
+
+	pTab = FindTab(szFileName);
+	if (pTab.IsNotNull())
+	{
+		pszDest->Append(pTab->GetEditor()->GetText());
+		if (puiChanges)
+		{
+			*puiChanges = pTab->GetEditor()->GetChangeCount();
+		}
+		return true;
+	}
+	if (puiChanges)
+	{
+		*puiChanges = MAX_SIZE;
+	}
+	cFile.Init();
+	bResult = cFile.Read(szFileName);
+	if (bResult)
+	{
+		pszDest->AppendSubString(cFile.Text(), (size)cFile.Length());
+	}
+	cFile.Kill();
+	return bResult;
+}
+
+
 Ptr<CTextArea> CIDEDocuments::GetEditor(void) { return mpActive.IsNotNull() ? mpActive->GetEditor() : Ptr<CTextArea>(); }
 
 

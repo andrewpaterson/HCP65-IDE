@@ -469,10 +469,7 @@ bool CIDEDiffs::CanCompareWithClipboard(void) { return HasActiveTab(); }
 bool CIDEDiffs::ReadDiffSide(CIDEDiffSide* pcSide, CChars* pszDest)
 {
 	CGitRepository*		pcRepository;
-	Ptr<CIDEEditorTab>	pTab;
-	CTextFile			cFile;
 	EGitFileState		eState;
-	bool				bResult;
 
 	pszDest->Clear();
 	if (pcSide->IsFixed())
@@ -500,22 +497,8 @@ bool CIDEDiffs::ReadDiffSide(CIDEDiffSide* pcSide, CChars* pszDest)
 		return gcLogger.Error2(__METHOD__, " [", pcSide->mszFile.Text(), "] isn't in [", pcSide->mszRevision.Text(), "].", NULL);
 	}
 
-	pTab = mpcContent->GetDocuments()->FindTab(pcSide->mszFile.Text());
-	if (pTab.IsNotNull())
-	{
-		pszDest->Append(pTab->GetEditor()->GetText());
-		pcSide->muiSeenChanges = pTab->GetEditor()->GetChangeCount();
-		return true;
-	}
-	pcSide->muiSeenChanges = IDE_DIFF_NO_CHANGES;
-	cFile.Init();
-	bResult = cFile.Read(pcSide->mszFile.Text());
-	if (bResult)
-	{
-		pszDest->Append(cFile.Text(), (size)cFile.Length());
-	}
-	cFile.Kill();
-	if (!bResult)
+	//Its editor's text, its change count seen; the disk's, IDE_DIFF_NO_CHANGES.
+	if (!mpcContent->GetDocuments()->ReadFileText(pcSide->mszFile.Text(), pszDest, &pcSide->muiSeenChanges))
 	{
 		return gcLogger.Error2(__METHOD__, " Could not read [", pcSide->mszFile.Text(), "].", NULL);
 	}
