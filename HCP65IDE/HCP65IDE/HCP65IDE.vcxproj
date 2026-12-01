@@ -237,6 +237,7 @@
     <ClCompile Include="IDEFeature.cpp" />
     <ClCompile Include="IDEFind.cpp" />
     <ClCompile Include="IDEFindInFiles.cpp" />
+    <ClCompile Include="IDEFindEngine.cpp" />
     <ClCompile Include="IDEIndexing.cpp" />
     <ClCompile Include="IDENavigationHistory.cpp" />
     <ClCompile Include="IDECaretUsages.cpp" />
@@ -368,6 +369,7 @@
     <ClInclude Include="IDEFeature.h" />
     <ClInclude Include="IDEFind.h" />
     <ClInclude Include="IDEFindInFiles.h" />
+    <ClInclude Include="IDEFindEngine.h" />
     <ClInclude Include="IDEIndexing.h" />
     <ClInclude Include="IDENavigationHistory.h" />
     <ClInclude Include="IDECaretUsages.h" />

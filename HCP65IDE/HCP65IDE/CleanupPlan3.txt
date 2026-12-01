@@ -1367,6 +1367,13 @@ G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, 
     apart (the last typed's is an EIDEScope and a directory, a tab's a captured CIDEScope).  The scripts set
     msQuery's fields.  No behaviour changes: no new check.  The 21 find and replace checks pass; IDEChecks.py passes
     (690).
+    b built 2026-12-01: CIDEFindEngine (IDEFindEngine.h, .cpp), a member class of CIDEFindInFiles (mcEngine), is the
+    search: Start (was StartSearch, given the query and a scope it copies), SearchSome, ListDirectory, SearchFile,
+    AddItem, GetProblem (FindProblem's body) and accessors to what was found (NumPlaces, GetPlace, GetFileName,
+    GetFiles, GetScope), with the text search, file mask, scope, files, directories and places, and with
+    SIDEFindPlace, SIDEFindQuery and IsIDEFileMaskMatch.  The dialog's FindStart captures its scope into a local one.
+    Still one engine, the dialog's and Open in Find Window's: c gives the window its own.  navigation.md names it.  No
+    behaviour changes: no new check.  The 21 find and replace checks pass; IDEChecks.py passes (690).
 G8. Strings and comments skipped by one function: A16.
 G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibraries' raw-text reader and pairs its sources
     with CVcxProject's by position (IsCompiled), so a comment, an &amp; or single quotes would shift the answers [?] ->

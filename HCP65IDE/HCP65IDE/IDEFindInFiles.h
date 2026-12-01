@@ -40,6 +40,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEDocuments.h"
 #include "IDESteppable.h"
 #include "IDEScope.h"
+#include "IDEFindEngine.h"
 
 
 class CIDEContent;
@@ -47,38 +48,6 @@ class CIDEFileLines;
 struct SIDEPlaceChange;
 
 
-//A place the text was found: its file (by index, in the files searched or the files found in), where it is in the
-//file's text and its line and column (from 0, the column in bytes).
-struct SIDEFindPlace
-{
-	size	uiFile;
-	size	uiPosition;
-	int32	iLine;
-	int32	iColumn;
-	int32	iLength;
-};
-
-
-typedef CArrayTemplate<SIDEFindPlace>	CArrayIDEFindPlaces;
-
-
-//What Find in Files looks for, and how: the text, whatever its case unless bMatchCase, as whole words with bWholeWords,
-//or as a regular expression with bRegex, in the files szFileMask lets through (IsIDEFileMaskMatch).  The last typed,
-//each Find tool window tab's, and a search's (CleanupPlan3 G7: these were spelt out field by field).
-struct SIDEFindQuery
-{
-	CChars	szText;
-	bool	bMatchCase;
-	bool	bWholeWords;
-	bool	bRegex;
-	CChars	szFileMask;
-
-	void	Init(void);
-	void	Kill(void);
-	void	Set(SIDEFindQuery* psOther);
-	void	Set(SFindInFilesQuery* psQuery);
-	void	InitSearch(CTextSearch* pcSearch);
-};
 
 
 //One Find in Files, in a tab of the Find tool window: its results pane (CIDEResultsSearch's), the files it found the
@@ -141,8 +110,8 @@ public:
 //those under the selected file) do it from there.  The files are opened and edited in their editors, all as one undo
 //(the refactorings' group), and left for Save All.  A result whose text has changed since it was found is left.
 //
-//The search is a little at a time (SearchSome): a directory's files are listed, or a file is searched, until the time
-//is up, so the dialog is never kept from the keys.
+//The search is a little at a time (CIDEFindEngine::SearchSome): a directory's files are listed, or a file is searched,
+//until the time is up, so the dialog is never kept from the keys.
 class CIDEFindInFiles : public CIDEFeature, public CFindInFilesSearcher, public CIDESteppable, public CIDEResultsSource, public CIDEPreviewAsker, public CIDEResultsTabsOwner, public CIDEResultsWindow
 {
 friend class CIDEScript;
@@ -158,16 +127,9 @@ protected:
 	CChars					mszReplace;  //What Replace in Files last replaced with.
 
 	//The search under way: the dialog's, or Open in Find Window's.
-	CTextSearch				mcSearch;
-	bool					mbSearch;  //mcSearch is made.
-	CChars					mszSearchMask;  //Its file mask.
-	CIDEScope				mcScope;  //Where it looks: as the IDE was when it started.
+	CIDEFindEngine			mcEngine;
 	EIDEScope				maeDialogScopes[IS_Count];  //The scope of each of the dialog's tabs.
 	size					muiDialogScopes;
-	CArrayChars				maszFiles;  //The files searched and to search.
-	CArrayChars				maszDirectories;  //The directories whose files and directories are still to be listed, the next last.
-	size					muiNextFile;  //In maszFiles.
-	CArrayIDEFindPlaces		masPlaces;  //What was found, a dialog's item's by its data.
 
 	//The Find tool window.
 	Ptr<CIDEResultsTabs>	mpTabs;  //A tab for each search.
@@ -241,18 +203,11 @@ protected:
 	void				GetInitialText(CChars* pszDest);
 	void				GetInitialDirectory(CChars* pszDest);
 	size				FindDialogScope(EIDEScope eScope);
-	void				StartSearch(SIDEFindQuery* psQuery);
-	bool				SearchSome(CFindInFilesItems* pcDest);
-	void				ListDirectory(const char* szDirectory);
-	void				SearchFile(size uiFile, CFindInFilesItems* pcDest);
-	void				AddItem(CFindInFilesItems* pcDest, size uiFile, SIDEFindPlace* psPlace, const char* szLine, const char* szLineEnd, size uiPlace);
 	void				ShowResults(bool bKeepSelected);
 	size				GetCommonDirectoryLength(void);
 	bool				GetPlaceLocation(CArrayChars* paszFiles, SIDEFindPlace* psPlace, SIDELocation* psDest);
 };
 
-
-bool IsIDEFileMaskMatch(const char* szMask, const char* szFileName);
 
 
 #endif // __IDE_FIND_IN_FILES_H__

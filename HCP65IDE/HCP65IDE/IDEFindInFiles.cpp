@@ -27,8 +27,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define IDE_FIND_STEP_MILLISECONDS		8		//How long a step of the dialog's search goes on for.
-#define IDE_FIND_LINE_LENGTH			200		//The most of a line a result shows.
-#define IDE_FIND_LINE_BEFORE			60		//Of a long line, how much is shown before the text found.
 #define IDE_FIND_RESULTS_MAXIMUM		10000	//The most results the Find tool window lists.
 #define IDE_FIND_SETTINGS_TAG			"FindInFiles"
 #define IDE_FIND_SCOPE_ATTRIBUTE			"Scope"
@@ -115,66 +113,6 @@ bool CIDEFindSearch::Load(CObjectReader* pcFile) { return false; }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Nothing looked for yet: no text, as it is, every file.
-//
-//////////////////////////////////////////////////////////////////////////
-void SIDEFindQuery::Init(void)
-{
-	szText.Init();
-	bMatchCase = false;
-	bWholeWords = false;
-	bRegex = false;
-	szFileMask.Init();
-}
-
-
-void SIDEFindQuery::Kill(void)
-{
-	szFileMask.Kill();
-	szText.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// psOther's, or the dialog's (its scope, directory and replacement are
-// kept apart).
-//
-//////////////////////////////////////////////////////////////////////////
-void SIDEFindQuery::Set(SIDEFindQuery* psOther)
-{
-	szText.Set(psOther->szText);
-	bMatchCase = psOther->bMatchCase;
-	bWholeWords = psOther->bWholeWords;
-	bRegex = psOther->bRegex;
-	szFileMask.Set(psOther->szFileMask);
-}
-
-
-void SIDEFindQuery::Set(SFindInFilesQuery* psQuery)
-{
-	szText.Set(psQuery->szText ? psQuery->szText : "");
-	bMatchCase = psQuery->bMatchCase;
-	bWholeWords = psQuery->bWholeWords;
-	bRegex = psQuery->bRegex;
-	szFileMask.Set(psQuery->szFileMask ? psQuery->szFileMask : "");
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The search for it: pcSearch is made (Kill it).
-//
-//////////////////////////////////////////////////////////////////////////
-void SIDEFindQuery::InitSearch(CTextSearch* pcSearch)
-{
-	pcSearch->Init(szText.Text(), bMatchCase, bWholeWords, bRegex);
-}
-
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -186,18 +124,12 @@ void CIDEFindInFiles::Init(CIDEContent* pcContent)
 	msQuery.Init();
 	mszDirectory.Init();
 	meScope = IS_Solution;
-	mbSearch = false;
-	mcScope.Init();
+	mcEngine.Init(pcContent);
 	muiDialogScopes = 0;
-	maszFiles.Init();
-	maszDirectories.Init();
-	muiNextFile = 0;
-	masPlaces.Init();
 	mpTabs = NULL;
 	mpSearch = NULL;
 	mpTool = NULL;
 	mszReplace.Init();
-	mszSearchMask.Init();
 	PostInit();
 }
 
@@ -214,20 +146,13 @@ void CIDEFindInFiles::Class(void)
 	U_Unknown(SIDEFindQuery, msQuery);
 	U_String(mszDirectory);
 	U_Enum(meScope);
-	U_Unknown(CTextSearch, mcSearch);
-	U_Bool(mbSearch);
-	U_Unknown(CIDEScope, mcScope);
+	U_Unknown(CIDEFindEngine, mcEngine);
 	U_Data(EIDEScope[IS_Count], maeDialogScopes);
 	U_Size(muiDialogScopes);
-	U_Unknown(CArrayChars, maszFiles);
-	U_Unknown(CArrayChars, maszDirectories);
-	U_Size(muiNextFile);
-	U_Unknown(CArrayIDEFindPlaces, masPlaces);
 	M_Pointer(mpTabs);
 	M_Pointer(mpSearch);
 	M_Pointer(mpTool);
 	U_String(mszReplace);
-	U_String(mszSearchMask);
 	M_Pointer(mpReplaceDialog);
 	M_Pointer(mpDirectoryChooser);
 }
@@ -241,16 +166,8 @@ void CIDEFindInFiles::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindInFiles::Free(void)
 {
-	if (mbSearch)
-	{
-		mcSearch.Kill();
-	}
-	mszSearchMask.Kill();
+	mcEngine.Kill();
 	mszReplace.Kill();
-	masPlaces.Kill();
-	maszDirectories.Kill();
-	maszFiles.Kill();
-	mcScope.Kill();
 	mszDirectory.Kill();
 	msQuery.Kill();
 }
@@ -599,11 +516,11 @@ bool CIDEFindInFiles::OpenFindChoice(void)
 	bool				bResult;
 
 	psItem = mpDialog->GetChosen();
-	if ((psItem == NULL) || (psItem->uiData >= masPlaces.NumElements()))
+	if ((psItem == NULL) || (psItem->uiData >= mcEngine.NumPlaces()))
 	{
 		return false;
 	}
-	if (!GetPlaceLocation(&maszFiles, masPlaces.Get(psItem->uiData), &sLocation))
+	if (!GetPlaceLocation(mcEngine.GetFiles(), mcEngine.GetPlace(psItem->uiData), &sLocation))
 	{
 		return false;
 	}
@@ -646,8 +563,7 @@ size CIDEFindInFiles::OpenInFindWindow(bool bRerun, bool bReplace)
 		mpSearch->mszFoundReplace.Set(bReplace ? mszReplace.Text() : "");
 		mpTabs->SetName(mpSearch, msQuery.szText.Text());
 	}
-	mcScope.Copy(&mpSearch->mcFoundScope);
-	StartSearch(&mpSearch->msFoundQuery);
+	mcEngine.Start(&mpSearch->msFoundQuery, &mpSearch->mcFoundScope);
 
 	if (mpSearch->mbFoundSearch)
 	{
@@ -656,9 +572,9 @@ size CIDEFindInFiles::OpenInFindWindow(bool bRerun, bool bReplace)
 	mpSearch->msFoundQuery.InitSearch(&mpSearch->mcFoundSearch);
 	mpSearch->mbFoundSearch = true;
 	bMore = true;
-	while (bMore && (masPlaces.NumElements() < IDE_FIND_RESULTS_MAXIMUM))
+	while (bMore && (mcEngine.NumPlaces() < IDE_FIND_RESULTS_MAXIMUM))
 	{
-		bMore = SearchSome(NULL);
+		bMore = mcEngine.SearchSome(NULL);
 	}
 
 	//The tree's files are those something was found in.
@@ -666,13 +582,13 @@ size CIDEFindInFiles::OpenInFindWindow(bool bRerun, bool bReplace)
 	mpSearch->masFound.ReInit();
 	uiFile = MAX_SIZE;
 	uiFiles = 0;
-	for (i = 0; (i < masPlaces.NumElements()) && (i < IDE_FIND_RESULTS_MAXIMUM); i++)
+	for (i = 0; (i < mcEngine.NumPlaces()) && (i < IDE_FIND_RESULTS_MAXIMUM); i++)
 	{
-		psPlace = masPlaces.Get(i);
+		psPlace = mcEngine.GetPlace(i);
 		if (psPlace->uiFile != uiFile)
 		{
 			uiFile = psPlace->uiFile;
-			mpSearch->maszFoundFiles.Add(maszFiles.GetText(uiFile));
+			mpSearch->maszFoundFiles.Add(mcEngine.GetFileName(uiFile));
 			uiFiles++;
 		}
 		psFound = mpSearch->masFound.Add();
@@ -688,11 +604,11 @@ size CIDEFindInFiles::OpenInFindWindow(bool bRerun, bool bReplace)
 		mpSearch->mszFoundTitle.Append(mpSearch->mszFoundReplace);
 	}
 	mpSearch->mszFoundTitle.Append("' ");
-	mcScope.AppendName(mpcContent, &mpSearch->mszFoundTitle);
+	mcEngine.GetScope()->AppendName(mpcContent, &mpSearch->mszFoundTitle);
 	mpSearch->mszFoundTitle.Append("  ");
 	AppendIDECount(&mpSearch->mszFoundTitle, mpSearch->masFound.NumElements(), " match in ", " matches in ");
 	AppendIDECount(&mpSearch->mszFoundTitle, uiFiles, " file", " files");
-	if (bMore || (masPlaces.NumElements() > IDE_FIND_RESULTS_MAXIMUM))
+	if (bMore || (mcEngine.NumPlaces() > IDE_FIND_RESULTS_MAXIMUM))
 	{
 		mpSearch->mszFoundTitle.Append(", only the first are listed");
 	}
@@ -742,12 +658,15 @@ void CIDEFindInFiles::RerunResults(CIDEResultsPane* pcPane)
 void CIDEFindInFiles::FindStart(SFindInFilesQuery* psQuery)
 {
 	SIDEFindQuery	sQuery;
+	CIDEScope		cScope;
 
-	mcScope.Capture(mpcContent, (psQuery->uiScope < muiDialogScopes) ? maeDialogScopes[psQuery->uiScope] : IS_Solution, psQuery->szDirectory);
+	cScope.Init();
+	cScope.Capture(mpcContent, (psQuery->uiScope < muiDialogScopes) ? maeDialogScopes[psQuery->uiScope] : IS_Solution, psQuery->szDirectory);
 	sQuery.Init();
 	sQuery.Set(psQuery);
-	StartSearch(&sQuery);
+	mcEngine.Start(&sQuery, &cScope);
 	sQuery.Kill();
+	cScope.Kill();
 }
 
 
@@ -791,13 +710,7 @@ bool CIDEFindInFiles::FindChooseDirectory(const char* szDirectory, CChars* pszDe
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFindInFiles::FindProblem(CChars* pszDest)
 {
-	if (!mbSearch || mcSearch.IsValid())
-	{
-		return false;
-	}
-	pszDest->Append("Not a regular expression: ");
-	pszDest->Append(mcSearch.GetError());
-	return true;
+	return mcEngine.GetProblem(pszDest);
 }
 
 
@@ -816,35 +729,9 @@ bool CIDEFindInFiles::FindStep(CFindInFilesItems* pcDest)
 	bMore = true;
 	while (bMore && (pcDest->NumItems() <= FIND_IN_FILES_DIALOG_ROWS) && (GetDebugTickCount() - iStart < IDE_FIND_STEP_MILLISECONDS))
 	{
-		bMore = SearchSome(pcDest);
+		bMore = mcEngine.SearchSome(pcDest);
 	}
 	return bMore;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The scope's files (mcScope's), or for a directory the directory to
-// list, and nothing found yet.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEFindInFiles::StartSearch(SIDEFindQuery* psQuery)
-{
-	if (mbSearch)
-	{
-		mcSearch.Kill();
-	}
-	psQuery->InitSearch(&mcSearch);
-	mbSearch = true;
-	mszSearchMask.Set(psQuery->szFileMask);
-	maszFiles.ReInit();
-	maszDirectories.ReInit();
-	masPlaces.ReInit();
-	muiNextFile = 0;
-	if (!mcSearch.IsEmpty() && mcSearch.IsValid())
-	{
-		mcScope.ListFiles(mpcContent, &maszFiles, &maszDirectories);
-	}
 }
 
 
@@ -870,182 +757,6 @@ size CIDEFindInFiles::FindDialogScope(EIDEScope eScope)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A little of the search: the next file is searched or, with none left,
-// the next directory's files and directories are listed.  False once
-// there is nothing left to search.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEFindInFiles::SearchSome(CFindInFilesItems* pcDest)
-{
-	CChars	szDirectory;
-
-	if (muiNextFile < maszFiles.NumElements())
-	{
-		SearchFile(muiNextFile, pcDest);
-		muiNextFile++;
-	}
-	else if (maszDirectories.NumElements() > 0)
-	{
-		szDirectory.Init(maszDirectories.Tail()->Text());
-		maszDirectories.RemoveTail();
-		ListDirectory(szDirectory.Text());
-		szDirectory.Kill();
-	}
-	return (muiNextFile < maszFiles.NumElements()) || (maszDirectories.NumElements() > 0);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The directory's files are added to those to search, and its
-// directories to those to list, the first of them next.  Hidden ones
-// (.git) aren't.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEFindInFiles::ListDirectory(const char* szDirectory)
-{
-	CFileUtil	cFileUtil;
-	CArrayChars	aszDirectories;
-	size		i;
-
-	cFileUtil.FindAllFiles(szDirectory, &maszFiles, false, false);
-	aszDirectories.Init();
-	cFileUtil.FindAllDirectories(szDirectory, &aszDirectories, false);
-	for (i = aszDirectories.NumElements(); i > 0; i--)
-	{
-		maszDirectories.Add(aszDirectories.GetText(i - 1));
-	}
-	aszDirectories.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Every place the text is in the file, added to the places found and,
-// for the dialog, to pcDest (NULL for none) with its line.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEFindInFiles::SearchFile(size uiFile, CFindInFilesItems* pcDest)
-{
-	CTextFile		cFile;
-	SIDEFindPlace*	psPlace;
-	const char*		szText;
-	const char*		szNewLine;
-	const char*		szLineEnd;
-	size			uiLength;
-	size			uiPosition;
-	size			uiLineStart;
-	int32			iLine;
-
-	//Only the files the mask lets through.
-	if (!IsIDEFileMaskMatch(mszSearchMask.Text(), GetIDEFileNamePart(maszFiles.GetText(uiFile))))
-	{
-		return;
-	}
-
-	cFile.Init();
-	if (!mpcContent->GetDocuments()->GetFileText(maszFiles.GetText(uiFile), &cFile, &szText, &uiLength))
-	{
-		cFile.Kill();
-		return;
-	}
-
-	uiLineStart = 0;
-	iLine = 0;
-	uiPosition = mcSearch.Find(szText, uiLength, 0);
-	while (uiPosition != TEXT_SEARCH_NOT_FOUND)
-	{
-		//The line it is on: the lines between the last one found and it are counted.
-		for (;;)
-		{
-			szNewLine = (const char*)memchr(&szText[uiLineStart], '\n', uiPosition - uiLineStart);
-			if (szNewLine == NULL)
-			{
-				break;
-			}
-			uiLineStart = (size)(szNewLine - szText) + 1;
-			iLine++;
-		}
-
-		psPlace = masPlaces.Add();
-		psPlace->uiFile = uiFile;
-		psPlace->uiPosition = uiPosition;
-		psPlace->iLine = iLine;
-		psPlace->iColumn = (int32)(uiPosition - uiLineStart);
-		psPlace->iLength = (int32)mcSearch.GetFoundLength();
-		if (pcDest)
-		{
-			szLineEnd = (const char*)memchr(&szText[uiPosition], '\n', uiLength - uiPosition);
-			AddItem(pcDest, uiFile, psPlace, &szText[uiLineStart], szLineEnd ? szLineEnd : &szText[uiLength], masPlaces.NumElements() - 1);
-		}
-		uiPosition = mcSearch.Find(szText, uiLength, uiPosition + mcSearch.GetFoundLength());
-	}
-	cFile.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A result for the dialog: its line without the white space at its
-// ends, its tabs as spaces, and a long line only around the text found;
-// and its file's name and line.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEFindInFiles::AddItem(CFindInFilesItems* pcDest, size uiFile, SIDEFindPlace* psPlace, const char* szLine, const char* szLineEnd, size uiPlace)
-{
-	CChars		szShown;
-	CChars		szLocation;
-	const char*	szMatch;
-	const char*	szStart;
-	size		uiMatchStart;
-	size		i;
-
-	szMatch = szLine + psPlace->iColumn;
-	szStart = szLine;
-	while ((szStart < szMatch) && ((*szStart == ' ') || (*szStart == '\t')))
-	{
-		szStart++;
-	}
-	while ((szLineEnd > szMatch + psPlace->iLength) && ((szLineEnd[-1] == ' ') || (szLineEnd[-1] == '\t') || (szLineEnd[-1] == '\r')))
-	{
-		szLineEnd--;
-	}
-
-	szShown.Init();
-	if (((size)(szLineEnd - szStart) > IDE_FIND_LINE_LENGTH) && ((size)(szMatch - szStart) > IDE_FIND_LINE_BEFORE))
-	{
-		szStart = szMatch - IDE_FIND_LINE_BEFORE;
-		szShown.Append("...");
-	}
-	uiMatchStart = szShown.Length() + (size)(szMatch - szStart);
-	if ((size)(szLineEnd - szStart) > IDE_FIND_LINE_LENGTH)
-	{
-		szLineEnd = szStart + IDE_FIND_LINE_LENGTH;
-		if (szLineEnd < szMatch + psPlace->iLength)
-		{
-			szLineEnd = szMatch + psPlace->iLength;
-		}
-	}
-	szShown.AppendSubString(szStart, szLineEnd);
-	for (i = 0; i < szShown.Length(); i++)
-	{
-		if ((szShown.Text()[i] == '\t') || (szShown.Text()[i] == '\r') || (szShown.Text()[i] == '\n'))
-		{
-			szShown.Text()[i] = ' ';
-		}
-	}
-
-	szLocation.Init(GetIDEFileNamePart(maszFiles.GetText(uiFile)));
-	szLocation.Append(' ');
-	szLocation.Append(psPlace->iLine + 1);
-	pcDest->Add(szShown.Text(), uiMatchStart, (size)psPlace->iLength, szLocation.Text(), uiFile, uiPlace);
-	szLocation.Kill();
-	szShown.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The dialog's searcher: where a result is in its file.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1053,12 +764,12 @@ bool CIDEFindInFiles::FindPreviewPlace(SFindInFilesItem* psItem, CChars* pszTitl
 {
 	SIDEFindPlace*	psPlace;
 
-	if (psItem->uiData >= masPlaces.NumElements())
+	if (psItem->uiData >= mcEngine.NumPlaces())
 	{
 		return false;
 	}
-	psPlace = masPlaces.Get(psItem->uiData);
-	pszTitle->Append(maszFiles.GetText(psPlace->uiFile));
+	psPlace = mcEngine.GetPlace(psItem->uiData);
+	pszTitle->Append(mcEngine.GetFileName(psPlace->uiFile));
 	*puiStart = psPlace->uiPosition;
 	*puiLength = (size)psPlace->iLength;
 	return true;
@@ -1077,12 +788,12 @@ bool CIDEFindInFiles::FindPreviewText(SFindInFilesItem* psItem, CChars* pszText)
 	size		uiLength;
 	bool		bResult;
 
-	if (psItem->uiData >= masPlaces.NumElements())
+	if (psItem->uiData >= mcEngine.NumPlaces())
 	{
 		return false;
 	}
 	cFile.Init();
-	bResult = mpcContent->GetDocuments()->GetFileText(maszFiles.GetText(masPlaces.Get(psItem->uiData)->uiFile), &cFile, &szText, &uiLength);
+	bResult = mpcContent->GetDocuments()->GetFileText(mcEngine.GetFileName(mcEngine.GetPlace(psItem->uiData)->uiFile), &cFile, &szText, &uiLength);
 	if (bResult)
 	{
 		pszText->Append(szText, uiLength);
@@ -1100,9 +811,9 @@ bool CIDEFindInFiles::FindPreviewText(SFindInFilesItem* psItem, CChars* pszText)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindInFiles::FindPreviewShown(SFindInFilesItem* psItem, Ptr<CTextArea> pPreview, bool bNewText)
 {
-	if (bNewText && (psItem->uiData < masPlaces.NumElements()) && mpDialog.IsNotNull())
+	if (bNewText && (psItem->uiData < mcEngine.NumPlaces()) && mpDialog.IsNotNull())
 	{
-		mpcContent->GetEditedFiles()->HighlightPreview(this, maszFiles.GetText(masPlaces.Get(psItem->uiData)->uiFile), pPreview->GetText());
+		mpcContent->GetEditedFiles()->HighlightPreview(this, mcEngine.GetFileName(mcEngine.GetPlace(psItem->uiData)->uiFile), pPreview->GetText());
 		mpDialog->GetDialog()->GetWindow()->RequestTick(0);
 	}
 }
@@ -1703,116 +1414,6 @@ void CIDEFindInFiles::AddNodeResults(int32 iNode, CArrayInt* paiResults)
 
 void CIDEFindInFiles::ReplaceAllClicked(void) { ReplaceAllFound(false); }
 void CIDEFindInFiles::ReplaceSelectedClicked(void) { ReplaceSelectedFound(); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A name against one piece of a mask: * is any characters and ? any one,
-// letters whatever their case.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDEMaskPieceMatch(const char* szPiece, size uiPiece, const char* szName)
-{
-	size	uiStar;
-	size	uiStarName;
-	size	i;
-	size	j;
-
-	uiStar = MAX_SIZE;
-	uiStarName = 0;
-	i = 0;
-	j = 0;
-	while (szName[j] != '\0')
-	{
-		if ((i < uiPiece) && ((szPiece[i] == '?') || (ToLower(szPiece[i]) == ToLower(szName[j]))))
-		{
-			i++;
-			j++;
-		}
-		else if ((i < uiPiece) && (szPiece[i] == '*'))
-		{
-			uiStar = i;
-			uiStarName = j;
-			i++;
-		}
-		else if (uiStar != MAX_SIZE)
-		{
-			i = uiStar + 1;
-			uiStarName++;
-			j = uiStarName;
-		}
-		else
-		{
-			return false;
-		}
-	}
-	while ((i < uiPiece) && (szPiece[i] == '*'))
-	{
-		i++;
-	}
-	return i == uiPiece;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a file's name is one a file mask lets through: the mask is
-// names with * and ?, parted by commas or semicolons ("*.cpp, *.h"); the
-// name must be one of them, unless there are none, and none of those
-// with a ! before them ("*.h, !Test*").  An empty mask lets every file
-// through.
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsIDEFileMaskMatch(const char* szMask, const char* szFileName)
-{
-	const char*	szPiece;
-	const char*	szEnd;
-	bool		bAny;
-	bool		bMatched;
-	bool		bNot;
-
-	bAny = false;
-	bMatched = false;
-	for (szPiece = szMask; *szPiece != '\0'; szPiece = (*szEnd == '\0') ? szEnd : szEnd + 1)
-	{
-		while ((*szPiece == ' ') || (*szPiece == '\t'))
-		{
-			szPiece++;
-		}
-		for (szEnd = szPiece; (*szEnd != '\0') && (*szEnd != ',') && (*szEnd != ';'); szEnd++)
-		{
-		}
-		bNot = (*szPiece == '!');
-		if (bNot)
-		{
-			szPiece++;
-		}
-		while ((szEnd > szPiece) && ((szEnd[-1] == ' ') || (szEnd[-1] == '\t')))
-		{
-			szEnd--;
-		}
-		if (szEnd > szPiece)
-		{
-			if (bNot)
-			{
-				if (IsIDEMaskPieceMatch(szPiece, (size)(szEnd - szPiece), szFileName))
-				{
-					return false;
-				}
-			}
-			else
-			{
-				bAny = true;
-				bMatched = bMatched || IsIDEMaskPieceMatch(szPiece, (size)(szEnd - szPiece), szFileName);
-			}
-		}
-		while ((*szEnd == ' ') || (*szEnd == '\t'))
-		{
-			szEnd++;
-		}
-	}
-	return !bAny || bMatched;
-}
 
 
 Ptr<CFindInFilesDialog> CIDEFindInFiles::GetFind(void) const { return mpDialog; }

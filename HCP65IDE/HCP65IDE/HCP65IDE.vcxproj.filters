@@ -264,6 +264,9 @@
     <ClCompile Include="IDEFindInFiles.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEFindEngine.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEIndexing.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -651,6 +654,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEFindInFiles.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEFindEngine.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEIndexing.h">

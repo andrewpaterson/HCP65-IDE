@@ -210,7 +210,7 @@ editor's; of a layer with very many ranges the 2000 nearest the current one are 
 edit by polling at each tick ([`CIDEFindBar::Update`]).  [`CIDEFind`] keeps what every bar shares.
 
 Find in Files is WindowLib's [`CFindInFilesDialog`], whose searcher ([`CFindInFilesSearcher`]) is the IDE's
-[`CIDEFindInFiles`].  The search is a step at a time between the dialog's ticks ([`CIDEFindInFiles::SearchSome`]),
+[`CIDEFindInFiles`].  The search ([`CIDEFindEngine`]) is a step at a time between the dialog's ticks ([`CIDEFindEngine::SearchSome`]),
 starting again with each character typed, so typing never waits.  Each result row is a grid of its own, the line on
 the left and its file on the right, each shrinking in proportion to its width, rather than columns of a table (the
 user, 2026-11-11).  The preview is coloured by the edits thread ([`CIDEEditedFiles::HighlightPreview`]), and the
