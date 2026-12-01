@@ -1168,6 +1168,15 @@ def MakeDocsGCCErrorCopy():
 	return asCopy
 
 
+def MakeQuickInfoForceinlineCopy():
+	#A copy of Input/QuickInfo whose Paint.cpp ends with __forceinline int PaintClamp(int i) (line 59) (CleanupPlan3 W11).
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'QuickInfo')
+	shutil.copytree(os.path.join(HERE, 'Input', 'QuickInfo'), szFolder)
+	with open(os.path.join(szFolder, 'Paint.cpp'), 'a', newline='') as cFile:
+		cFile.write('\n\n__forceinline int PaintClamp(int i)\n{\n\treturn i;\n}\n')
+	return {'SOLUTION': os.path.join(szFolder, 'QuickInfo.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
 def MakeTemplateInterfaceCopy():
@@ -6422,6 +6431,10 @@ CHECKS = [
 		         'edit:caret:47:1,command:View.TypeInfo,printstatus,edit:printinfo'},
 		[r'^Info: type$', r'^  int$', r'^Info: none$', r'^Info: type$', r'^  CPainter\*$', r'^Info: type$', r'^  int$', r'^Info: type$', r'^  int\[PAINT_MAXIMUM\]$', r'^Info: type$', r'^  CPainter\*$',
 		 r'^Info: type$', r'^  int$', r'^Info: type$', r'^  class CPainter$', r'^Status line: No type is known for what is at the caret\.$', r'^Info: none$'], [r'ERROR', r'^Link: \[']),
+	('quick-type-forceinline', dict(MakeQuickInfoForceinlineCopy(), **{
+		#Type Info of a __forceinline function is what it returns (CleanupPlan3 W11: the word was shown as its type's).
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp', 'CARET': '59:20', 'DEBUG': 'command:View.TypeInfo,edit:printinfo'}),
+		[r'^Info: type$', r'^  int$'], [r'__forceinline']),
 	('quick-documentation', {
 		#Quick Documentation (Control+Q): what is written about the symbol at the caret, under its line: its
 		#declaration, where it is declared, the comment over its definition without its slashes or its banner's rules

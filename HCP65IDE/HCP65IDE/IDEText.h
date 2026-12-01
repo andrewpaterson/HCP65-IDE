@@ -28,6 +28,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 bool	IsIDENameChar(char c);
 bool	IsIDEIdentifier(const char* szName);
 bool	IsIDEKeyword(const char* szName);
+size	NumIDENotTypeWords(void);
+const char*	GetIDENotTypeWord(size uiIndex);
 bool	IsIDEName(const char* szName);
 bool	HasIDEUnsafeFileChar(const char* szFileName);
 bool	RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo);

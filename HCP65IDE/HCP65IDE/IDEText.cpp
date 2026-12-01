@@ -714,6 +714,20 @@ bool IsIDEKeyword(const char* szName)
 }
 
 
+//The words before a declaration's type that say how it is kept or what it is to a class, not what it is: left out of
+//a type shown or written again, and passed over to find where a function's return type starts (CleanupPlan3 A13,
+//W11: three lists of them disagreed, so Quick Info showed "__forceinline int").
+static const char*	gaszIDENotTypeWords[] =
+{
+	"static", "extern", "typedef", "mutable", "inline", "virtual", "explicit", "friend", "constexpr", "register",
+	"thread_local", "__inline", "__forceinline", "_inline", "__inline__", "__thread",
+};
+
+
+size NumIDENotTypeWords(void) { return sizeof(gaszIDENotTypeWords) / sizeof(const char*); }
+const char* GetIDENotTypeWord(size uiIndex) { return gaszIDENotTypeWords[uiIndex]; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether szName can be a new name: an identifier, and not a keyword

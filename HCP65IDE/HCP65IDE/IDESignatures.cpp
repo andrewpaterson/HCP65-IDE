@@ -29,11 +29,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDESafeDelete.h"
 #include "IDEIntroduceVariable.h"
 #include "IDERenameAssembly.h"
+#include "IDEText.h"
 #include "IDESignatures.h"
-
-
-//The specifiers before a function's type that aren't of what it returns.
-static const char*	gaszIDENotReturned[] = { "virtual", "static", "inline", "explicit", "friend", "extern", "constexpr", "__inline", "__forceinline" };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -503,9 +500,9 @@ bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation
 		for (iToken = pcSpecifiers->miFirstToken; iToken <= pcSpecifiers->miLastToken; iToken++)
 		{
 			bStorage = false;
-			for (i = 0; i < sizeof(gaszIDENotReturned) / sizeof(char*); i++)
+			for (i = 0; i < NumIDENotTypeWords(); i++)
 			{
-				bStorage |= pcUnit->IsToken(iToken, gaszIDENotReturned[i]);
+				bStorage |= pcUnit->IsToken(iToken, GetIDENotTypeWord(i));
 			}
 			if (!bStorage)
 			{

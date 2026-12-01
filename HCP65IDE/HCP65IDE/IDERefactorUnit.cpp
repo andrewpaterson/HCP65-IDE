@@ -1176,7 +1176,6 @@ void CIDERefactorUnit::AppendTokens(int32 iFirstToken, int32 iLastToken, CChars*
 //////////////////////////////////////////////////////////////////////////
 bool CIDERefactorUnit::AppendDeclaredTypeOf(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest)
 {
-	static const char*		aszNotType[] = { "static", "extern", "typedef", "mutable", "inline", "virtual", "explicit", "friend", "constexpr", "register", "thread_local", "__inline", "__forceinline" };
 	CCPPSyntax*				pcPrefix;
 	SPreprocessedToken*		psSource;
 	SCPPTokenSymbol*		psSymbol;
@@ -1220,9 +1219,9 @@ bool CIDERefactorUnit::AppendDeclaredTypeOf(CCPPSyntaxDeclSpecifiers* pcSpecifie
 	{
 		psSource = mcUnit.mcTokeniser.GetSource(mcUnit.mcTokeniser.Get((size)i));
 		bLeftOut = false;
-		for (j = 0; j < sizeof(aszNotType) / sizeof(char*); j++)
+		for (j = 0; j < NumIDENotTypeWords(); j++)
 		{
-			bLeftOut |= IsToken(i, aszNotType[j]);
+			bLeftOut |= IsToken(i, GetIDENotTypeWord(j));
 		}
 		if (!bPointer)
 		{

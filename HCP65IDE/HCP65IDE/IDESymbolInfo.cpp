@@ -938,7 +938,6 @@ bool ReadIDESymbolDocumentation(CIDEContent* pcContent, const char* szKey, SIDES
 //////////////////////////////////////////////////////////////////////////
 void AppendIDEDeclaredType(SIDESymbolInfo* psInfo, CChars* pszDest)
 {
-	static const char*	aszWords[] = { "static", "extern", "virtual", "inline", "explicit", "friend", "mutable", "register", "constexpr" };
 	CChars				szType;
 	const char*			szDeclaration;
 	size				uiEnd;
@@ -985,10 +984,10 @@ void AppendIDEDeclaredType(SIDESymbolInfo* psInfo, CChars* pszDest)
 	while (bFound)
 	{
 		bFound = false;
-		for (i = 0; i < 9; i++)
+		for (i = 0; i < NumIDENotTypeWords(); i++)
 		{
-			uiLength = strlen(aszWords[i]);
-			if ((uiStart + uiLength < uiEnd) && (memcmp(&szDeclaration[uiStart], aszWords[i], uiLength) == 0) && (szDeclaration[uiStart + uiLength] == ' '))
+			uiLength = strlen(GetIDENotTypeWord(i));
+			if ((uiStart + uiLength < uiEnd) && (memcmp(&szDeclaration[uiStart], GetIDENotTypeWord(i), uiLength) == 0) && (szDeclaration[uiStart + uiLength] == ' '))
 			{
 				uiStart += uiLength + 1;
 				bFound = true;

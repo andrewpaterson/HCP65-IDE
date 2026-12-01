@@ -751,6 +751,10 @@ W10. CIDEUsages::HasSteps uses mpSearch twice before asking whether it is null (
 
 W11. Quick Info shows "__forceinline int" as a type: AppendIDEDeclaredType's words before a type (IDESymbolInfo.cpp)
     lack __inline and __forceinline, which the other two such lists have.  [l]  With A13's lists.
+    Built 2026-12-01 with A13's second part: the three lists of words before a type are IDEText's one
+    (NumIDENotTypeWords, GetIDENotTypeWord: the union, with _inline, __inline__ and __thread).  Check
+    quick-type-forceinline (Type Info of a __forceinline function: int), failing on the old code (__forceinline int).
+    IDEChecks.py passes (663).
 
 W12. The data tip (500 ms, CIDEDebugWindows::PollDataTip) asks no other popup, so with Quick Documentation open it can
     open a second one; Quick Info's tip (600 ms) yields to any.  [?]  G12.
