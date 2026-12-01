@@ -1421,7 +1421,7 @@ bool CIDEFindInFiles::GetReplacement(const char* szText, size uiLength, SIDEFind
 	{
 		return false;
 	}
-	uiPosition = FindIDETextPosition(szText, uiLength, psPlace->iLine, psPlace->iColumn);
+	uiPosition = FindIDETextOffset(szText, psPlace->iLine, psPlace->iColumn);
 	if ((uiPosition + (size)psPlace->iLength > uiLength) || (mpSearch->mcFoundSearch.Find(szText, uiPosition + (size)psPlace->iLength, uiPosition) != uiPosition) || (mpSearch->mcFoundSearch.GetFoundLength() != (size)psPlace->iLength))
 	{
 		return false;
@@ -1526,7 +1526,7 @@ size CIDEFindInFiles::ReplaceFound(CArrayInt* paiResults)
 			if (GetReplacement(szText, uiLength, psPlace, &szReplacement))
 			{
 				psRange = asRanges.Add();
-				psRange->uiStart = FindIDETextPosition(szText, uiLength, psPlace->iLine, psPlace->iColumn);
+				psRange->uiStart = FindIDETextOffset(szText, psPlace->iLine, psPlace->iColumn);
 				psRange->uiEnd = psRange->uiStart + (size)psPlace->iLength;
 				aszTexts.Add(szReplacement.Text());
 			}

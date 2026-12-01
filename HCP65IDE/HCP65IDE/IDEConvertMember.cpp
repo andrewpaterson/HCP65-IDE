@@ -149,24 +149,6 @@ size CIDEConvertMember::Offset(const char* szText, int32 iLine, int32 iColumn) {
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEConvertMember::TokenOffsets(CIDERefactorUnit* pcUnit, const char* szText, int32 iFirstToken, int32 iLastToken, size* puiStart, size* puiEnd)
-{
-	SCPPSyntaxRange	sRange;
-
-	if (!pcUnit->GetTokensRange(iFirstToken, iLastToken, &sRange))
-	{
-		return false;
-	}
-	*puiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-	*puiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The names a definition declares for itself: its parameters and its
 // locals.  A member of that name must be named through this.
 //
@@ -244,7 +226,7 @@ bool CIDEConvertMember::ToMemberBody(CIDERefactorUnit* pcUnit, SIDESignatureSite
 			continue;
 		}
 		iToken = pcUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn);
-		if ((iToken == -1) || !TokenOffsets(pcUnit, szText, iToken, iToken, &uiStart, &uiEnd))
+		if ((iToken == -1) || !pcUnit->GetTokensOffsets(szText, iToken, iToken, &uiStart, &uiEnd))
 		{
 			bResult = Refuse("a macro names its first parameter", psLocation->szFileName.Text(), psLocation->iLine);
 			break;
@@ -261,8 +243,8 @@ bool CIDEConvertMember::ToMemberBody(CIDERefactorUnit* pcUnit, SIDESignatureSite
 		}
 		pcMember = (pcParent->GetKind() == CPPS_MemberExpression) ? (CCPPSyntaxMemberExpression*)pcParent : NULL;
 		if (pcMember && (pcMember->mpcObject == pcNode) && (pcMember->mbArrow == bPointer) && pcMember->mpcName &&
-			TokenOffsets(pcUnit, szText, pcMember->mpcName->miFirstToken, pcMember->mpcName->miLastToken, &uiMemberStart, &uiMemberEnd) &&
-			TokenOffsets(pcUnit, szText, iToken + 1, iToken + 1, &uiOperatorStart, &uiOperatorEnd))
+			pcUnit->GetTokensOffsets(szText, pcMember->mpcName->miFirstToken, pcMember->mpcName->miLastToken, &uiMemberStart, &uiMemberEnd) &&
+			pcUnit->GetTokensOffsets(szText, iToken + 1, iToken + 1, &uiOperatorStart, &uiOperatorEnd))
 		{
 			//A member of it: its name alone, unless the definition has that name for something of its own.
 			szMember.Init();
@@ -285,7 +267,7 @@ bool CIDEConvertMember::ToMemberBody(CIDERefactorUnit* pcUnit, SIDESignatureSite
 		{
 			//"*p" is "*this"; "&r" is this.
 			pcEdits->Replace(uiStart, uiEnd, "this");
-			if (!bPointer && TokenOffsets(pcUnit, szText, pcParent->miFirstToken, pcParent->miFirstToken, &uiOperatorStart, &uiOperatorEnd))
+			if (!bPointer && pcUnit->GetTokensOffsets(szText, pcParent->miFirstToken, pcParent->miFirstToken, &uiOperatorStart, &uiOperatorEnd))
 			{
 				pcEdits->Replace(uiOperatorStart, uiOperatorEnd, "");
 			}
@@ -351,7 +333,7 @@ bool CIDEConvertMember::ToMemberCall(SIDESignature* psSignature, SIDESignatureCa
 	//Its namespace before its name (Geometry::Area) goes too: a member is named through its object.
 	iQualifier = (iToken >= 0) ? mpcContent->GetMoveNamespace()->FindQualifier(&cUnit, iToken) : -1;
 	if ((iToken == -1) || !cUnit.FindTokensIn(psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &iFirst, &iLast) ||
-		!TokenOffsets(&cUnit, szText, iFirst, iLast, &uiStart, &uiEnd) || !TokenOffsets(&cUnit, szText, iQualifier, iQualifier, &uiName, &uiNext))
+		!cUnit.GetTokensOffsets(szText, iFirst, iLast, &uiStart, &uiEnd) || !cUnit.GetTokensOffsets(szText, iQualifier, iQualifier, &uiName, &uiNext))
 	{
 		cUnit.Kill();
 		return Refuse("a call of it can't be read (a macro makes it)", psCall->szFileName.Text(), psCall->iLine);
@@ -365,7 +347,7 @@ bool CIDEConvertMember::ToMemberCall(SIDESignature* psSignature, SIDESignatureCa
 		//"&c" is called on c, "*p" through p.
 		pcObject = ((CCPPSyntaxUnaryExpression*)pcNode)->mpcOperand;
 		bArrow = !bPointer;
-		TokenOffsets(&cUnit, szText, pcObject->miFirstToken, pcObject->miLastToken, &uiStart, &uiEnd);
+		cUnit.GetTokensOffsets(szText, pcObject->miFirstToken, pcObject->miLastToken, &uiStart, &uiEnd);
 	}
 	szCall.Init();
 	if (!(bArrow && (pcObject->miFirstToken == pcObject->miLastToken) && cUnit.IsToken(pcObject->miFirstToken, "this")))
@@ -711,7 +693,7 @@ bool CIDEConvertMember::ToFunctionBody(CIDERefactorUnit* pcUnit, SIDESignatureSi
 			{
 			}
 			//Named alone, and not with its class before it already.
-			if (pcNode && (pcNode->GetKind() == CPPS_IdExpression) && (pcNode->miFirstToken == iToken) && (pcNode->miLastToken == iToken) && TokenOffsets(pcUnit, szText, iToken, iToken, &uiStart, &uiEnd))
+			if (pcNode && (pcNode->GetKind() == CPPS_IdExpression) && (pcNode->miFirstToken == iToken) && (pcNode->miLastToken == iToken) && pcUnit->GetTokensOffsets(szText, iToken, iToken, &uiStart, &uiEnd))
 			{
 				pcEdits->Insert(uiStart, szThrough.Text());
 			}
@@ -723,7 +705,7 @@ bool CIDEConvertMember::ToFunctionBody(CIDERefactorUnit* pcUnit, SIDESignatureSi
 	{
 		for (iToken = iFirst; iToken <= iLast; iToken++)
 		{
-			if (pcUnit->IsToken(iToken, "this") && TokenOffsets(pcUnit, szText, iToken, iToken, &uiStart, &uiEnd))
+			if (pcUnit->IsToken(iToken, "this") && pcUnit->GetTokensOffsets(szText, iToken, iToken, &uiStart, &uiEnd))
 			{
 				pcEdits->Replace(uiStart, uiEnd, szParameter);
 			}
@@ -783,13 +765,13 @@ bool CIDEConvertMember::ToFunctionCall(SIDESignature* psSignature, SIDESignature
 	if (pcNode->GetKind() == CPPS_IdExpression)
 	{
 		//No object: this one's.  Its name stays (its class before it, if it had it, goes).
-		TokenOffsets(&cUnit, szText, pcNode->miFirstToken, iToken, &uiStart, &uiEnd);
+		cUnit.GetTokensOffsets(szText, pcNode->miFirstToken, iToken, &uiStart, &uiEnd);
 		szCall.Append(psSignature->szOldName)->Append('(')->Append(bOwn ? szParameter : "this");
 	}
 	else
 	{
 		pcMember = (CCPPSyntaxMemberExpression*)pcNode;
-		TokenOffsets(&cUnit, szText, pcMember->mpcObject->miFirstToken, pcMember->mpcObject->miLastToken, &uiStart, &uiEnd);
+		cUnit.GetTokensOffsets(szText, pcMember->mpcObject->miFirstToken, pcMember->mpcObject->miLastToken, &uiStart, &uiEnd);
 		iKind = pcMember->mpcObject->GetKind();
 		bSimple = (iKind == CPPS_IdExpression) || (iKind == CPPS_MemberExpression) || (iKind == CPPS_SubscriptExpression) || (iKind == CPPS_CallExpression) || (iKind == CPPS_ThisExpression) ||
 				  (iKind == CPPS_ParenthesisedExpression);

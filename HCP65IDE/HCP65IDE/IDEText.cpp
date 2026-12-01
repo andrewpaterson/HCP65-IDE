@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "CppCompilerLib/CppTokeniser.h"
+#include "CppCompilerLib/CPPHighlighter.h"
 #include "IDEText.h"
 
 
@@ -90,57 +91,77 @@ size FindIDELineStart(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where a line and column (from 0) are in szText; its length if the text
-// ends first.
+// Where a line and column (from 0) are in szText, from uiFrom, the start
+// of line iFromLine: the end of the line if it is shorter than the
+// column, the end of the text if it has fewer lines.  *puiLineStart, if
+// given, where its line starts.
 //
 //////////////////////////////////////////////////////////////////////////
-size FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn)
+static size FindIDETextOffsetFrom(const char* szText, size uiFrom, int32 iFromLine, int32 iLine, int32 iColumn, size* puiLineStart)
 {
-	size	i;
-	int32	iAtLine;
+	const char*	szNewLine;
+	size		uiPosition;
+	int32		iAtLine;
 
-	iAtLine = 0;
-	for (i = 0; (szText[i] != '\0') && (iAtLine < iLine); i++)
+	uiPosition = uiFrom;
+	for (iAtLine = iFromLine; iAtLine < iLine; iAtLine++)
 	{
-		if (szText[i] == '\n')
+		szNewLine = strchr(&szText[uiPosition], '\n');
+		if (szNewLine == NULL)
 		{
-			iAtLine++;
+			uiPosition += strlen(&szText[uiPosition]);
+			if (puiLineStart)
+			{
+				*puiLineStart = uiPosition;
+			}
+			return uiPosition;
 		}
+		uiPosition = (size)(szNewLine - szText) + 1;
 	}
-	for (; (szText[i] != '\0') && (szText[i] != '\n') && (iColumn > 0); i++, iColumn--)
+	if (puiLineStart)
+	{
+		*puiLineStart = uiPosition;
+	}
+	for (; (szText[uiPosition] != '\0') && (szText[uiPosition] != '\n') && (iColumn > 0); uiPosition++, iColumn--)
 	{
 	}
-	return i;
+	return uiPosition;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The position in szText of a line and column (both from 0); the end of
-// the line if it is shorter than the column, the end of the text if it
-// has fewer lines.
+// Where a line and column (from 0) are in szText: the end of the line if
+// it is shorter than the column, the end of the text if it has fewer
+// lines (CleanupPlan3 A4: FindIDETextPosition, with the text's length,
+// answered the same).
 //
 //////////////////////////////////////////////////////////////////////////
-size FindIDETextPosition(const char* szText, size uiLength, int32 iLine, int32 iColumn)
+size FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn)
 {
-	const char*	szNewLine;
-	size		uiPosition;
-	size		uiLineEnd;
+	return FindIDETextOffsetFrom(szText, 0, 0, iLine, iColumn, NULL);
+}
 
-	uiPosition = 0;
-	for (; iLine > 0; iLine--)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a range starts and ends in szText, the text scanned once
+// (CleanupPlan3 A4: each offset was found from the text's start).
+//
+//////////////////////////////////////////////////////////////////////////
+void FindIDERangeOffsets(const char* szText, SCPPSyntaxRange* psRange, size* puiStart, size* puiEnd)
+{
+	size	uiLineStart;
+
+	*puiStart = FindIDETextOffsetFrom(szText, 0, 0, psRange->iLine, psRange->iColumn, &uiLineStart);
+	if (psRange->iEndLine >= psRange->iLine)
 	{
-		szNewLine = (const char*)memchr(&szText[uiPosition], '\n', uiLength - uiPosition);
-		if (szNewLine == NULL)
-		{
-			return uiLength;
-		}
-		uiPosition = (size)(szNewLine - szText) + 1;
+		*puiEnd = FindIDETextOffsetFrom(szText, uiLineStart, psRange->iLine, psRange->iEndLine, psRange->iEndColumn, NULL);
 	}
-	szNewLine = (const char*)memchr(&szText[uiPosition], '\n', uiLength - uiPosition);
-	uiLineEnd = szNewLine ? (size)(szNewLine - szText) : uiLength;
-	uiPosition += (iColumn > 0) ? (size)iColumn : 0;
-	return (uiPosition < uiLineEnd) ? uiPosition : uiLineEnd;
+	else
+	{
+		*puiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
+	}
 }
 
 

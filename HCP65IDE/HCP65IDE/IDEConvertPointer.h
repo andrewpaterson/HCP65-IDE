@@ -76,7 +76,6 @@ protected:
 	void				ToReferenceQueued(void);
 	void				ToPointerQueued(void);
 	bool				Refuse(const char* szWhyNot, const char* szFileName = NULL, int32 iLine = -1);
-	bool				GetTokenOffsets(CIDERefactorUnit* pcUnit, const char* szText, int32 iFirstToken, int32 iLastToken, size* puiStart, size* puiEnd);
 	bool				RemoveToken(CIDERefactorUnit* pcUnit, const char* szText, int32 iToken, CIDETextEdits* pcEdits);
 	void				RemoveBrackets(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcNode, CIDETextEdits* pcEdits);
 	bool				ConvertDeclarator(CIDERefactorUnit* pcUnit, const char* szFileName, CCPPSyntaxDeclarator* pcDeclarator, bool bToReference, CIDEFileEdits* pcFiles);

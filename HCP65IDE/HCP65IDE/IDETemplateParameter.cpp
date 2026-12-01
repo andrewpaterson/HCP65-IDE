@@ -689,8 +689,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 		if (bResult)
 		{
 			FindTypePlaces(psExtraction, &cUnit, psDefinition->szFileName.Text(), szText, &psDefinition->sAll, &aiStarts, &aiTypenames);
-			uiAllStart = FindIDETextOffset(szText, psDefinition->sAll.iLine, psDefinition->sAll.iColumn);
-			uiAllEnd = FindIDETextOffset(szText, psDefinition->sAll.iEndLine, psDefinition->sAll.iEndColumn);
+			FindIDERangeOffsets(szText, &psDefinition->sAll, &uiAllStart, &uiAllEnd);
 			AppendReplaced(psExtraction, szName, szText, uiAllStart, uiAllEnd, &aiStarts, &aiTypenames, &szMoved);
 			uiStart = uiAllStart;
 			uiEnd = uiAllEnd;
@@ -722,8 +721,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 		if (bResult)
 		{
 			FindTypePlaces(psExtraction, &cUnit, psSite->szFileName.Text(), szText, &psSite->sAll, &aiStarts, &aiTypenames);
-			uiAllStart = FindIDETextOffset(szText, psSite->sAll.iLine, psSite->sAll.iColumn);
-			uiAllEnd = FindIDETextOffset(szText, psSite->sAll.iEndLine, psSite->sAll.iEndColumn);
+			FindIDERangeOffsets(szText, &psSite->sAll, &uiAllStart, &uiAllEnd);
 			if (bMove && (psSite == psHeader) && !psSite->bInClass && !bInBlocks)
 			{
 				//The definition, in the declaration's place, two lines from what is above and below it.
@@ -1087,8 +1085,7 @@ void CIDETemplateParameter::AppendClassText(SIDETemplateExtraction* psExtraction
 
 	szClassName.Init();
 	GetIDESymbolName(psExtraction->szClassKey.Text(), &szClassName);
-	uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
-	uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
+	FindIDERangeOffsets(szText, psRange, &uiStart, &uiEnd);
 	uiQualified = psQualified ? FindIDETextOffset(szText, psQualified->iLine, psQualified->iColumn) : MAX_SIZE;
 	uiQualifiedEnd = psQualified ? FindIDETextOffset(szText, psQualified->iEndLine, psQualified->iEndColumn) : MAX_SIZE;
 	aiTypes.Init();
@@ -1743,8 +1740,7 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 	uiEnd = 0;
 	if (bResult)
 	{
-		uiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-		uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+		FindIDERangeOffsets(szText, &sRange, &uiStart, &uiEnd);
 		ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
 		cFiles.GetEdits(szFileName.Text())->Replace(uiStart, uiEnd, "");
 	}

@@ -1933,8 +1933,7 @@ bool CIDEMoveMembers::MarkOverride(const char* szFunctionKey, CIDEFileEdits* pcE
 			szWhyNot = NULL;
 			if (pcUnit && szText && mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, szFunctionKey, &sSite, &szWhyNot))
 			{
-				uiStart = FindIDETextOffset(szText, sSite.sAfter.iLine, sSite.sAfter.iColumn);
-				uiEnd = FindIDETextOffset(szText, sSite.sAfter.iEndLine, sSite.sAfter.iEndColumn);
+				FindIDERangeOffsets(szText, &sSite.sAfter, &uiStart, &uiEnd);
 				szAfter.Init();
 				szAfter.AppendSubString(szText, uiStart, uiEnd);
 				if (bMark && !szAfter.Contains("override") && !szAfter.Contains("final"))
@@ -2140,12 +2139,10 @@ void CIDEMoveMembers::AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass
 	size	i;
 	int		iDepth;
 
-	uiStart = FindIDETextOffset(szText, psMember->sOutside.iLine, psMember->sOutside.iColumn);
-	uiEnd = FindIDETextOffset(szText, psMember->sOutside.iEndLine, psMember->sOutside.iEndColumn);
+	FindIDERangeOffsets(szText, &psMember->sOutside, &uiStart, &uiEnd);
 	i = SkipIDEBlanks(szText, uiEnd);
 	uiEnd = (szText[i] == ';') ? i + 1 : uiEnd;
-	uiName = FindIDETextOffset(szText, psMember->sOutsideName.iLine, psMember->sOutsideName.iColumn);
-	uiNameEnd = FindIDETextOffset(szText, psMember->sOutsideName.iEndLine, psMember->sOutsideName.iEndColumn);
+	FindIDERangeOffsets(szText, &psMember->sOutsideName, &uiName, &uiNameEnd);
 
 	//Its own name: what follows the last :: that isn't in a template's angle brackets.
 	uiOwn = uiName;
@@ -2346,8 +2343,7 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 		//Out of its class, unless it goes up abstract (it stays) or stays abstract (pure).
 		if (bResult && !(psMove->bUp && psMember->bAbstract))
 		{
-			uiStart = FindIDETextOffset(szText, psMember->sDeclared.iLine, psMember->sDeclared.iColumn);
-			uiEnd = FindIDETextOffset(szText, psMember->sDeclared.iEndLine, psMember->sDeclared.iEndColumn);
+			FindIDERangeOffsets(szText, &psMember->sDeclared, &uiStart, &uiEnd);
 			if (psMember->bAbstract && psMember->bFunction)
 			{
 				szDeclaration.Init();
@@ -2373,8 +2369,7 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 			}
 			if (szOutsideText)
 			{
-				uiStart = FindIDETextOffset(szOutsideText, psMember->sOutside.iLine, psMember->sOutside.iColumn);
-				uiEnd = FindIDETextOffset(szOutsideText, psMember->sOutside.iEndLine, psMember->sOutside.iEndColumn);
+				FindIDERangeOffsets(szOutsideText, &psMember->sOutside, &uiStart, &uiEnd);
 				if (szCopies.Empty())
 				{
 					ExtendIDEDeletion(szOutsideText, &uiStart, &uiEnd, true);

@@ -544,8 +544,7 @@ bool CIDEMemberQualifier::Change(SIDEQualifierChange* psChange, CChars* pszStatu
 			bResult = false;
 			break;
 		}
-		uiStart = FindIDETextOffset(szText, psSite->sAfter.iLine, psSite->sAfter.iColumn);
-		uiEnd = FindIDETextOffset(szText, psSite->sAfter.iEndLine, psSite->sAfter.iEndColumn);
+		FindIDERangeOffsets(szText, &psSite->sAfter, &uiStart, &uiEnd);
 		if (!psChange->bStatic)
 		{
 			cFiles.GetEdits(psSite->szFileName.Text())->Insert(uiStart, " const");

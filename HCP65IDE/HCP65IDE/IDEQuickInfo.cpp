@@ -1045,7 +1045,7 @@ bool CIDEQuickInfo::FindDocumented(Ptr<CIDEEditorTab> pTab, size uiPosition, SID
 				cFile.Init();
 				if (mpcContent->GetDocuments()->GetFileText(sDefine.szFileName.Text(), &cFile, &szFileText, &uiFileLength))
 				{
-					ReadIDEComment(szFileText, uiFileLength, FindIDETextPosition(szFileText, uiFileLength, sDefine.iLine, sDefine.iColumn), &psDest->szComment);
+					ReadIDEComment(szFileText, uiFileLength, FindIDETextOffset(szFileText, sDefine.iLine, sDefine.iColumn), &psDest->szComment);
 				}
 				cFile.Kill();
 			}

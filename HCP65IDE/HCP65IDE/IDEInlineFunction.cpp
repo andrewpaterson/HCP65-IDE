@@ -417,8 +417,7 @@ bool CIDEInlineFunction::ReadBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* p
 			{
 				return !Refuse(psDest, "what it returns can't be read (a macro makes it)");
 			}
-			psDest->uiValue = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-			psDest->uiValueEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+			FindIDERangeOffsets(szText, &sRange, &psDest->uiValue, &psDest->uiValueEnd);
 			cEffects.mbEffects = false;
 			cEffects.Look(*ppcValue);
 			psDest->bValueEffects = cEffects.mbEffects;
@@ -520,8 +519,7 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 	bool						bChanged;
 
 	pcModel = mpcContent->GetCodeModel();
-	uiBody = FindIDETextOffset(szText, psSite->sBody.iLine, psSite->sBody.iColumn);
-	uiBodyEnd = FindIDETextOffset(szText, psSite->sBody.iEndLine, psSite->sBody.iEndColumn);
+	FindIDERangeOffsets(szText, &psSite->sBody, &uiBody, &uiBodyEnd);
 
 	//Its parameters.
 	for (i = 0; psDest->bPossible && (i < psSite->asParameters.NumElements()); i++)
@@ -810,8 +808,7 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 	psInline->Init();
 	psInline->szFileName.Set(psCall->szFileName);
 	psInline->iLine = psCall->iLine;
-	psInline->uiStart = FindIDETextOffset(szFile, sRange.iLine, sRange.iColumn);
-	psInline->uiEnd = FindIDETextOffset(szFile, sRange.iEndLine, sRange.iEndColumn);
+	FindIDERangeOffsets(szFile, &sRange, &psInline->uiStart, &psInline->uiEnd);
 	psInline->bSelected = (psCall->iLine == iCaretLine) && (StringInsensitiveCompare(psCall->szFileName.Text(), szCaretFile) == 0);
 	for (i = 0; i < psCall->asArguments.NumElements(); i++)
 	{
@@ -1175,8 +1172,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 	if (psDest->bPossible)
 	{
 		//Its calls: one in its own body makes it recursive.
-		uiBody = FindIDETextOffset(szFile, psDefinition->sBody.iLine, psDefinition->sBody.iColumn);
-		uiBodyEnd = FindIDETextOffset(szFile, psDefinition->sBody.iEndLine, psDefinition->sBody.iEndColumn);
+		FindIDERangeOffsets(szFile, &psDefinition->sBody, &uiBody, &uiBodyEnd);
 		for (i = 0; psDest->bPossible && (i < psSignature->apsCalls.NumElements()); i++)
 		{
 			if (StringInsensitiveCompare(psSignature->apsCalls.GetPtr(i)->szFileName.Text(), psDefinition->szFileName.Text()) == 0)
@@ -1863,8 +1859,7 @@ bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CCh
 		szFile = cFiles.GetText(psSite->szFileName.Text());
 		if (szFile)
 		{
-			uiStart = FindIDETextOffset(szFile, psSite->sAll.iLine, psSite->sAll.iColumn);
-			uiEnd = FindIDETextOffset(szFile, psSite->sAll.iEndLine, psSite->sAll.iEndColumn);
+			FindIDERangeOffsets(szFile, &psSite->sAll, &uiStart, &uiEnd);
 			ExtendIDEDeletion(szFile, &uiStart, &uiEnd, true);
 			cFiles.GetEdits(psSite->szFileName.Text())->Replace(uiStart, uiEnd, "");
 		}

@@ -150,6 +150,7 @@ public:
 	CCPPSyntax*		FindAncestor(CCPPSyntax* pcNode, ECPPSyntax eKind);
 	bool			GetRange(CCPPSyntax* pcNode, SCPPSyntaxRange* psDest);
 	bool			GetTokensRange(int32 iFirstToken, int32 iLastToken, SCPPSyntaxRange* psDest);
+	bool			GetTokensOffsets(const char* szText, int32 iFirstToken, int32 iLastToken, size* puiStart, size* puiEnd);
 	bool			IsToken(int32 iToken, const char* szText);
 	bool			IsTokenFrom(int32 iToken, int iLine, int iColumn, int iEndLine, int iEndColumn, int32* piLine, int32* piColumn, int32* piBy);
 	bool			FindExpansionTokens(int iLine, int iColumn, int iEndLine, int iEndColumn, int32* piFirstToken, int32* piLastToken);

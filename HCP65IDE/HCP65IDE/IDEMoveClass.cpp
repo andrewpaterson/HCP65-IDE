@@ -1535,8 +1535,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 		szHeaderIncludes.Kill();
 
 		//The class out of the old header.
-		uiStart = FindIDETextOffset(szText, psMove->sClass.iLine, psMove->sClass.iColumn);
-		uiEnd = FindIDETextOffset(szText, psMove->sClass.iEndLine, psMove->sClass.iEndColumn);
+		FindIDERangeOffsets(szText, &psMove->sClass, &uiStart, &uiEnd);
 		ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
 		asTaken.Add()->Init(psMove->szHeader.Text(), 0, 0, 0, 0);
 		asTaken.Get(asTaken.NumElements() - 1)->uiStart = uiStart;

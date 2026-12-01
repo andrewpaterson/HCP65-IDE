@@ -717,8 +717,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 			continue;
 		}
 
-		uiStart = FindIDETextOffset(szText, psMember->sDeclared.iLine, psMember->sDeclared.iColumn);
-		uiEnd = FindIDETextOffset(szText, psMember->sDeclared.iEndLine, psMember->sDeclared.iEndColumn);
+		FindIDERangeOffsets(szText, &psMember->sDeclared, &uiStart, &uiEnd);
 		if ((iKind == IDE_EXTRACT_DELEGATE) && !bFieldPut)
 		{
 			//The field of the new class, where the first of them was.
@@ -763,8 +762,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 				}
 				szBlock.Kill();
 			}
-			uiStart = FindIDETextOffset(szOutside, psMember->sOutside.iLine, psMember->sOutside.iColumn);
-			uiEnd = FindIDETextOffset(szOutside, psMember->sOutside.iEndLine, psMember->sOutside.iEndColumn);
+			FindIDERangeOffsets(szOutside, &psMember->sOutside, &uiStart, &uiEnd);
 			ExtendIDEDeletion(szOutside, &uiStart, &uiEnd, true);
 			cFiles.GetEdits(psMember->szOutsideFile.Text())->Replace(uiStart, uiEnd, "");
 		}

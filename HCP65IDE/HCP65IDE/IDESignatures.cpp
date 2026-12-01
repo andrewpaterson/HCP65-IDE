@@ -188,8 +188,7 @@ void AppendIDERangeText(const char* szText, SCPPSyntaxRange* psRange, CChars* ps
 	size	uiStart;
 	size	uiEnd;
 
-	uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
-	uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
+	FindIDERangeOffsets(szText, psRange, &uiStart, &uiEnd);
 	if (uiEnd > uiStart)
 	{
 		pszDest->AppendSubString(szText, uiStart, uiEnd);

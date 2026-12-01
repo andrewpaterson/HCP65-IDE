@@ -596,8 +596,7 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 		}
 		else
 		{
-			psDest->uiDeclaration = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-			psDest->uiDeclarationEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+			FindIDERangeOffsets(szText, &sRange, &psDest->uiDeclaration, &psDest->uiDeclarationEnd);
 		}
 		if (psDest->bPossible && pcStatement)
 		{
@@ -608,8 +607,7 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 			else
 			{
 				psDest->bAssignment = true;
-				psDest->uiAssignment = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-				psDest->uiAssignmentEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+				FindIDERangeOffsets(szText, &sRange, &psDest->uiAssignment, &psDest->uiAssignmentEnd);
 			}
 		}
 	}

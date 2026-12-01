@@ -1950,8 +1950,7 @@ bool CIDEDefinitions::MoveFunctionToSource(SIDEFunction* psFunction, CIDEFileEdi
 	bResult = PutDefinition(psFunction, pcEdits, IDE_FILES_SOURCE, NULL, NULL, szOutside.Text(), pszFileName, &uiAt, pszWhyNot);
 	if (bResult)
 	{
-		uiStart = FindIDETextOffset(szText, psDefinition->sAll.iLine, psDefinition->sAll.iColumn);
-		uiEnd = FindIDETextOffset(szText, psDefinition->sAll.iEndLine, psDefinition->sAll.iEndColumn);
+		FindIDERangeOffsets(szText, &psDefinition->sAll, &uiStart, &uiEnd);
 		if (psFunction->bDeclaration)
 		{
 			ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
@@ -2047,8 +2046,7 @@ bool CIDEDefinitions::MoveFunctionToHeader(SIDEFunction* psFunction, CIDEFileEdi
 	}
 	pcEdits->GetEdits(pszFileName->Text())->Insert(uiAt, szDefinition.Text());
 
-	uiStart = FindIDETextOffset(szText, psDefinition->sAll.iLine, psDefinition->sAll.iColumn);
-	uiEnd = FindIDETextOffset(szText, psDefinition->sAll.iEndLine, psDefinition->sAll.iEndColumn);
+	FindIDERangeOffsets(szText, &psDefinition->sAll, &uiStart, &uiEnd);
 	ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
 	pcEdits->GetEdits(psDefinition->szFileName.Text())->Replace(uiStart, uiEnd, "");
 	szDefinition.Kill();
@@ -2337,8 +2335,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 				}
 				szName.Init();
 				AppendIDERangeText(szDefinitionText, &psDefined->sName, &szName);
-				uiStart = FindIDETextOffset(szText, psDeclared->sName.iLine, psDeclared->sName.iColumn);
-				uiEnd = FindIDETextOffset(szText, psDeclared->sName.iEndLine, psDeclared->sName.iEndColumn);
+				FindIDERangeOffsets(szText, &psDeclared->sName, &uiStart, &uiEnd);
 				if ((uiEnd - uiStart != szName.Length()) || (strncmp(&szText[uiStart], szName.Text(), szName.Length()) != 0))
 				{
 					if (!psDeclared->bName)
@@ -2351,8 +2348,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 			}
 
 			//The definition outside goes, with the comment over it.
-			uiStart = FindIDETextOffset(szDefinitionText, psDefinition->sAll.iLine, psDefinition->sAll.iColumn);
-			uiEnd = FindIDETextOffset(szDefinitionText, psDefinition->sAll.iEndLine, psDefinition->sAll.iEndColumn);
+			FindIDERangeOffsets(szDefinitionText, &psDefinition->sAll, &uiStart, &uiEnd);
 			ExtendIDEDeletion(szDefinitionText, &uiStart, &uiEnd, true);
 			cEdits.GetEdits(psDefinition->szFileName.Text())->Replace(uiStart, uiEnd, "");
 			if (!cEdits.Apply())

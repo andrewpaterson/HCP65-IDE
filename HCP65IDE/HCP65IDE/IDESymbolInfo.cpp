@@ -658,7 +658,7 @@ static bool ReadIDESymbolInfoAt(CIDEContent* pcContent, const char* szKey, CArra
 		cFile.Init();
 		if (pcContent->GetDocuments()->GetFileText(psBest->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
-			uiName = FindIDETextPosition(szText, uiLength, psBest->iLine, psBest->iColumn);
+			uiName = FindIDETextOffset(szText, psBest->iLine, psBest->iColumn);
 			psDest->uiNameLength = (psBest->iLength > 0) ? (size)psBest->iLength : 0;
 			bResult = ReadIDEDeclaration(szText, uiLength, uiName, psDest->uiNameLength, uiKind, &psDest->szDeclaration, &psDest->uiName, psDest->bFunction ? &psDest->aszParameters : NULL);
 			if (bResult && (psDest->uiName + psDest->uiNameLength > psDest->szDeclaration.Length()))
@@ -842,7 +842,7 @@ static bool ReadIDECommentOf(CIDEContent* pcContent, CArrayIDELocations* pasLoca
 			cFile.Init();
 			if (pcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
 			{
-				ReadIDEComment(szText, uiLength, FindIDETextPosition(szText, uiLength, psLocation->iLine, psLocation->iColumn), pszDest);
+				ReadIDEComment(szText, uiLength, FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn), pszDest);
 			}
 			cFile.Kill();
 			break;

@@ -709,8 +709,7 @@ bool CIDEExtractMethod::FindExtraction(SIDEExtraction* psDest)
 		{
 			psDest->szType.Set(sIntroduction.szType);
 			cUnit.GetRange(pcNode, &sRange);
-			psDest->uiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-			psDest->uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+			FindIDERangeOffsets(szText, &sRange, &psDest->uiStart, &psDest->uiEnd);
 		}
 		sIntroduction.Kill();
 	}
@@ -1775,8 +1774,7 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 		szDefinition.Append("}\n");
 	}
 
-	uiStart = FindIDETextOffset(szText, psExtraction->sFunction.sAll.iLine, psExtraction->sFunction.sAll.iColumn);
-	uiEnd = FindIDETextOffset(szText, psExtraction->sFunction.sAll.iEndLine, psExtraction->sFunction.sAll.iEndColumn);
+	FindIDERangeOffsets(szText, &psExtraction->sFunction.sAll, &uiStart, &uiEnd);
 	uiEnd = FindIDELineEnd(szText, uiEnd);
 	uiEnd = (szText[uiEnd] == '\n') ? uiEnd + 1 : uiEnd;
 	if (psExtraction->sFunction.bInClass)

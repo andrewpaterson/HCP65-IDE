@@ -292,8 +292,7 @@ void CIDEEncapsulateField::ReadUses(SIDEEncapsulation* psDest)
 			{
 				continue;
 			}
-			psUse->uiStart = FindIDETextOffset(szText, sName.iLine, sName.iColumn);
-			psUse->uiEnd = FindIDETextOffset(szText, sName.iEndLine, sName.iEndColumn);
+			FindIDERangeOffsets(szText, &sName, &psUse->uiStart, &psUse->uiEnd);
 
 			//The expression that names it: "x.miLevel" or "miLevel", and what it is named through.
 			pcMember = (CCPPSyntaxMemberExpression*)cUnit.FindAncestor(pcNode, CPPS_MemberExpression);
@@ -364,16 +363,14 @@ void CIDEEncapsulateField::ReadUses(SIDEEncapsulation* psDest)
 				if (psUse->iKind != IDE_FIELD_UNCHANGEABLE)
 				{
 					//From its name to what is assigned; the setter's ) goes after that.
-					psUse->uiEnd = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-					psUse->uiValueEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+					FindIDERangeOffsets(szText, &sRange, &psUse->uiEnd, &psUse->uiValueEnd);
 				}
 			}
 			else if (pcUnary && ((pcUnary->meOperator == CT_Increment) || (pcUnary->meOperator == CT_Decrement)) && bStatement && cUnit.GetRange(pcUnary, &sRange))
 			{
 				psUse->iKind = IDE_FIELD_STEPPED;
 				psUse->szOperator.Set((pcUnary->meOperator == CT_Increment) ? "+" : "-");
-				psUse->uiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-				psUse->uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+				FindIDERangeOffsets(szText, &sRange, &psUse->uiStart, &psUse->uiEnd);
 			}
 			else if (cUnit.IsChecked() && (cUnit.GetPass()->FindChanges(pcTop) == 0) && !(pcBinary && (pcBinary->mpcLeft == pcTop) && (pcBinary->meOperator == CT_Assignment)))
 			{
@@ -469,8 +466,7 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 		}
 		else
 		{
-			psDest->uiDeclaration = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-			psDest->uiDeclarationEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+			FindIDERangeOffsets(szText, &sRange, &psDest->uiDeclaration, &psDest->uiDeclarationEnd);
 			cUnit.GetTokensRange(pcDeclaration->mpcSpecifiers->miFirstToken, pcName->miFirstToken - 1, &sRange);
 			AppendIDERangeText(szText, &sRange, &psDest->szType);
 			psDest->szType.StripWhitespace();

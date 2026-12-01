@@ -24,6 +24,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 
 
+struct SCPPSyntaxRange;
+
+
 //What the features ask of a file's text, by a place in it: names, lines and the white space between.
 bool	IsIDENameChar(char c);
 bool	IsIDEIdentifier(const char* szName);
@@ -38,9 +41,9 @@ bool	RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo);
 //Why a file name is refused: the projects' files can't name it (CleanupPlan3 P1).
 #define IDE_UNSAFE_FILE_NAME	"a project can't name a file with & < > \" ; % $ @ ' ? or * in its name"
 size	FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn);
+void	FindIDERangeOffsets(const char* szText, SCPPSyntaxRange* psRange, size* puiStart, size* puiEnd);
 size	FindIDENextLine(const char* szText, size uiAt);
 size	FindIDELineStart(const char* szText, size uiAt);
-size	FindIDETextPosition(const char* szText, size uiLength, int32 iLine, int32 iColumn);
 void	FindIDELineColumn(const char* szText, size uiAt, int32* piLine, int32* piColumn);
 bool	FindIDEWordAt(const char* szText, size uiPosition, size* puiStart, size* puiEnd);
 size	FindIDECommentStart(const char* szText, size uiAt);

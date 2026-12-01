@@ -160,26 +160,6 @@ bool CIDEConvertPointer::Refuse(const char* szWhyNot, const char* szFileName, in
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where a run of the unit's tokens is in its file's text.  False if they
-// aren't written there (a macro made them).
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEConvertPointer::GetTokenOffsets(CIDERefactorUnit* pcUnit, const char* szText, int32 iFirstToken, int32 iLastToken, size* puiStart, size* puiEnd)
-{
-	SCPPSyntaxRange	sRange;
-
-	if (!pcUnit->GetTokensRange(iFirstToken, iLastToken, &sRange))
-	{
-		return false;
-	}
-	*puiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-	*puiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEConvertPointer::RemoveToken(CIDERefactorUnit* pcUnit, const char* szText, int32 iToken, CIDETextEdits* pcEdits)
@@ -187,7 +167,7 @@ bool CIDEConvertPointer::RemoveToken(CIDERefactorUnit* pcUnit, const char* szTex
 	size	uiStart;
 	size	uiEnd;
 
-	if (!GetTokenOffsets(pcUnit, szText, iToken, iToken, &uiStart, &uiEnd))
+	if (!pcUnit->GetTokensOffsets(szText, iToken, iToken, &uiStart, &uiEnd))
 	{
 		return false;
 	}
@@ -244,7 +224,7 @@ bool CIDEConvertPointer::ConvertDeclarator(CIDERefactorUnit* pcUnit, const char*
 		return Refuse("its pointer is const");
 	}
 	szText = pcFiles->GetText(szFileName);
-	if (!szText || !pcUnit->IsToken(pcOperator->miFirstToken, bToReference ? "*" : "&") || !GetTokenOffsets(pcUnit, szText, pcOperator->miFirstToken, pcOperator->miFirstToken, &uiStart, &uiEnd))
+	if (!szText || !pcUnit->IsToken(pcOperator->miFirstToken, bToReference ? "*" : "&") || !pcUnit->GetTokensOffsets(szText, pcOperator->miFirstToken, pcOperator->miFirstToken, &uiStart, &uiEnd))
 	{
 		return Refuse("its declaration can't be read (a macro makes it)");
 	}
@@ -283,7 +263,7 @@ bool CIDEConvertPointer::ConvertUse(const char* szFileName, int32 iLine, int32 i
 	pcUnit = mcUnits.Get(szFileName);
 	szText = pcFiles->GetText(szFileName);
 	iToken = (pcUnit && szText) ? pcUnit->FindTokenAt(iLine, iColumn) : -1;
-	if ((iToken == -1) || !GetTokenOffsets(pcUnit, szText, iToken, iToken, &uiStart, &uiEnd))
+	if ((iToken == -1) || !pcUnit->GetTokensOffsets(szText, iToken, iToken, &uiStart, &uiEnd))
 	{
 		return Refuse("a macro names it", szFileName, iLine);
 	}
@@ -301,7 +281,7 @@ bool CIDEConvertPointer::ConvertUse(const char* szFileName, int32 iLine, int32 i
 		{
 		}
 		if (pcParent && (pcParent->GetKind() == CPPS_MemberExpression) && (pcParent->miLastToken == iToken) && ((CCPPSyntaxMemberExpression*)pcParent)->mpcObject &&
-			(((CCPPSyntaxMemberExpression*)pcParent)->mpcObject->miLastToken < iToken) && GetTokenOffsets(pcUnit, szText, pcParent->miFirstToken, iToken, &uiStart, &uiEnd))
+			(((CCPPSyntaxMemberExpression*)pcParent)->mpcObject->miLastToken < iToken) && pcUnit->GetTokensOffsets(szText, pcParent->miFirstToken, iToken, &uiStart, &uiEnd))
 		{
 			pcNode = pcParent;
 		}
@@ -319,7 +299,7 @@ bool CIDEConvertPointer::ConvertUse(const char* szFileName, int32 iLine, int32 i
 		{
 			if (((CCPPSyntaxMemberExpression*)pcParent)->mbArrow == bToReference)
 			{
-				if (!GetTokenOffsets(pcUnit, szText, iToken + 1, iToken + 1, &uiStart, &uiEnd))
+				if (!pcUnit->GetTokensOffsets(szText, iToken + 1, iToken + 1, &uiStart, &uiEnd))
 				{
 					return Refuse("a macro names it", szFileName, iLine);
 				}
@@ -452,7 +432,7 @@ bool CIDEConvertPointer::ConvertValue(CIDERefactorUnit* pcUnit, const char* szFi
 	bool			bExact;
 
 	szText = pcFiles->GetText(szFileName);
-	if (!szText || !GetTokenOffsets(pcUnit, szText, iFirstToken, iLastToken, &uiStart, &uiEnd))
+	if (!szText || !pcUnit->GetTokensOffsets(szText, iFirstToken, iLastToken, &uiStart, &uiEnd))
 	{
 		return Refuse("a macro makes what it is given");
 	}

@@ -387,8 +387,7 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 	}
 	else
 	{
-		uiListStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-		uiListEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+		FindIDERangeOffsets(szText, &sRange, &uiListStart, &uiListEnd);
 		if (!pcSpecifier->mpcName || !pcSpecifier->mpcName->GetLast() || !cUnit.GetTokensRange(pcSpecifier->mpcName->GetLast()->miFirstToken, pcSpecifier->mpcName->GetLast()->miFirstToken, &sRange) ||
 			!pcModel->GetSymbolAt(szEnumFile.Text(), sRange.iLine, sRange.iColumn, &psDest->szKey, &uiKind) || (uiKind != CPPSK_Enum))
 		{
@@ -512,8 +511,7 @@ bool CIDEConvertEnum::AddCast(CIDERefactorUnit* pcUnit, const char* szText, cons
 	{
 		return false;
 	}
-	uiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-	uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+	FindIDERangeOffsets(szText, &sRange, &uiStart, &uiEnd);
 	switch (pcNode->GetKind())
 	{
 	case CPPS_IdExpression:
@@ -669,8 +667,7 @@ void CIDEConvertEnum::FindFileCasts(const char* szFileName, SIDEEnumConversion* 
 				cUnit.GetTokensRange(pcBinary->mpcLeft->miLastToken + 1, pcBinary->mpcLeft->miLastToken + 1, &sRange))
 			{
 				//"e |= x" written out: "e = (E)((int)e | x)".
-				uiStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-				uiEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+				FindIDERangeOffsets(szText, &sRange, &uiStart, &uiEnd);
 				szOperator.Init();
 				szOperator.AppendSubString(szText, uiStart, uiEnd - 1);
 				szCast.Init("= ");

@@ -778,6 +778,26 @@ bool CIDERefactorUnit::GetTokensRange(int32 iFirstToken, int32 iLastToken, SCPPS
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where the tokens from iFirstToken to iLastToken start and end in
+// szText, the unit's file's text.  False if they aren't the unit's
+// (CleanupPlan3 A4: Convert Member and Convert Pointer each had it).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERefactorUnit::GetTokensOffsets(const char* szText, int32 iFirstToken, int32 iLastToken, size* puiStart, size* puiEnd)
+{
+	SCPPSyntaxRange	sRange;
+
+	if (!GetTokensRange(iFirstToken, iLastToken, &sRange))
+	{
+		return false;
+	}
+	FindIDERangeOffsets(szText, &sRange, puiStart, puiEnd);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether token iToken is szText (a punctuator or a keyword, say).
 //
 //////////////////////////////////////////////////////////////////////////

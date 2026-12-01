@@ -84,7 +84,6 @@ bool CIDELocationPreview::ShowLocation(SIDELocation* psLocation)
 	Ptr<CIDEEditorTab>	pTab;
 	CChars				szFile;
 	const char*			szText;
-	size				uiLength;
 	size				uiChanges;
 
 	pTab = mpcContent->GetDocuments()->FindTab(psLocation->szFileName.Text());
@@ -105,8 +104,7 @@ bool CIDELocationPreview::ShowLocation(SIDELocation* psLocation)
 	}
 
 	szText = mpPreview->GetTextArea()->GetText();
-	uiLength = strlen(szText);
-	mpPreview->ShowPlace(FindIDETextPosition(szText, uiLength, psLocation->iLine, psLocation->iColumn), (psLocation->iLength > 0) ? (size)psLocation->iLength : 0);
+	mpPreview->ShowPlace(FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn), (psLocation->iLength > 0) ? (size)psLocation->iLength : 0);
 	return true;
 }
 

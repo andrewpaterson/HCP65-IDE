@@ -76,7 +76,6 @@ protected:
 	void	ToFunctionQueued(void);
 	bool	Refuse(const char* szWhyNot, const char* szFileName = NULL, int32 iLine = -1);
 	size	Offset(const char* szText, int32 iLine, int32 iColumn);
-	bool	TokenOffsets(CIDERefactorUnit* pcUnit, const char* szText, int32 iFirstToken, int32 iLastToken, size* puiStart, size* puiEnd);
 	void	FindLocalNames(SIDESignatureSite* psSite, CArrayChars* paszDest);
 	bool	ToMember(SIDESignature* psSignature, CIDEFileEdits* pcFiles, CChars* pszDone, size* puiCalls);
 	bool	ToMemberBody(CIDERefactorUnit* pcUnit, SIDESignatureSite* psSite, bool bPointer, CIDEFileEdits* pcFiles);

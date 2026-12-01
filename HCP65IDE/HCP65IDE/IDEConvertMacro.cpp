@@ -835,7 +835,7 @@ bool CIDEConvertMacro::ReadDefineInfo(SIDELocation* psDefine, CChars* pszDeclara
 	bResult = false;
 	if (mpcContent->GetDocuments()->GetFileText(psDefine->szFileName.Text(), &cFile, &szText, &uiLength))
 	{
-		uiName = FindIDETextPosition(szText, uiLength, psDefine->iLine, psDefine->iColumn);
+		uiName = FindIDETextOffset(szText, psDefine->iLine, psDefine->iColumn);
 		bResult = ReadIDEDeclaration(szText, uiLength, uiName, (size)psDefine->iLength, 0, pszDeclaration, &uiNameInDest, NULL);
 	}
 	cFile.Kill();

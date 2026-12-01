@@ -1072,8 +1072,7 @@ static void AppendIDEEditedRangeText(const char* szText, SCPPSyntaxRange* psRang
 	size			uiAt;
 	size			i;
 
-	uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
-	uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
+	FindIDERangeOffsets(szText, psRange, &uiStart, &uiEnd);
 	uiAt = uiStart;
 	while (pasInner)
 	{
@@ -1594,8 +1593,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 				//What it returns, the white space that was before its name kept (one space if there was none).
 				if (!psChange->szReturn.Empty() && psSite->bReturn)
 				{
-					uiStart = FindIDETextOffset(szText, psSite->sReturn.iLine, psSite->sReturn.iColumn);
-					uiEnd = FindIDETextOffset(szText, psSite->sReturn.iEndLine, psSite->sReturn.iEndColumn);
+					FindIDERangeOffsets(szText, &psSite->sReturn, &uiStart, &uiEnd);
 					for (k = uiEnd; (k > uiStart) && ((szText[k - 1] == ' ') || (szText[k - 1] == '\t') || (szText[k - 1] == '\r') || (szText[k - 1] == '\n')); k--)
 					{
 					}

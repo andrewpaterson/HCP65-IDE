@@ -758,8 +758,7 @@ bool CIDEMoveNamespace::FindSite(const char* szFileName, int32 iLine, int32 iCol
 			return false;
 		}
 		psDest->bQualified = true;
-		psDest->uiQualifierStart = FindIDETextOffset(szText, sRange.iLine, sRange.iColumn);
-		psDest->uiQualifierEnd = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
+		FindIDERangeOffsets(szText, &sRange, &psDest->uiQualifierStart, &psDest->uiQualifierEnd);
 	}
 	return true;
 }
