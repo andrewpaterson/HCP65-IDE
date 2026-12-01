@@ -584,6 +584,13 @@ P3. Build Configurations' edits.  [c]
        dropped.  [l]
     TestBuildLib tests for 1 and 2.
 
+    Built 2026-12-01.  1: Changed leaves a configuration's own line to be alone once it is edited for it
+    (IsCopiedLineEdited: built as another configuration's name, and edited on the one configuration's line).
+    2: Apply writes every project that needs no configuration of its own first, then those that are given a copy, so
+    the copy has the copied one's edits.  3 (likely; confirmed by its test): a configuration added is given the
+    edits not written yet of the lines it reads too (ShareEdits, through Changed, by SetValue's rule), so a copy
+    shows what the copied one shows.  TestBuildLib's TestBuildOptionEditsCopyKeepsItsEdits (1 and 2) and
+    TestBuildOptionEditsCopyHasEdits (3) failed on the old code.  IDEChecks.py passes (674), TestBuildLib (1242).
 P4. Run Configurations' edits.  [c unless said]
     1. "Stored in" changed and OK: the load path is saved relative to the wrong folder.  Keep
        (IDERunConfigurationsDialog. cpp:665-702) runs twice on OK (Approve at 848, then after Show at 987); the first

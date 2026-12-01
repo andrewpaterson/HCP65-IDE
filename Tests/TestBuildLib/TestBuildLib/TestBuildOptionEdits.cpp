@@ -332,6 +332,98 @@ void TestBuildOptionEditsOwnConfiguration(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A configuration that is a copy of another's (Fast, built as the
+// program's Release) keeps what is edited of its own, and has what is
+// edited of the other's that it hasn't edited, in the dialog and on the
+// disk (CleanupPlan3 P3): a Release-only edit overwrote Fast's own of the
+// same option, and Fast was copied from Release before Release's edits
+// were written, as Fast comes first.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildOptionEditsCopyKeepsItsEdits(void)
+{
+	CVcxSolution		cSolution;
+	CBuildOptionEdits	cEdits;
+	CVcxProject			cProject;
+	CChars				szNote;
+	size				uiEntry;
+	size				uiPreferSize;
+
+	CopyOptionsSolution();
+	cSolution.Init();
+	AssertTrue(cSolution.Read(TEST_OPTIONS_SOLUTION));
+	cEdits.Init(&cSolution, "Program");
+	cEdits.Add("Fast|HCP65C816", "Release|HCP65C816");
+	cEdits.Add("Release|HCP65C816", "Release|HCP65C816");
+	cEdits.Add("Debug|HCP65C816", "Debug|HCP65C816");
+	cEdits.Add("Debug|Win32", "Debug|Win32");
+	cEdits.Add("Release|Win32", "Release|Win32");
+	uiEntry = FindBuildOption("Entry");
+	uiPreferSize = FindBuildOption("PreferSize");
+
+	//Fast's own entry, then Release's own: each keeps its own.
+	cEdits.SetPlace(0, 0, uiEntry, BOP_Configuration);
+	cEdits.SetValue(0, 0, uiEntry, "FastStart");
+	cEdits.SetPlace(1, 0, uiEntry, BOP_Configuration);
+	cEdits.SetValue(1, 0, uiEntry, "ReleaseStart");
+	AssertString("FastStart", cEdits.GetValue(0, 0, uiEntry));
+	AssertString("ReleaseStart", cEdits.GetValue(1, 0, uiEntry));
+
+	//Release's line that Fast hasn't edited is Fast's too.
+	cEdits.SetValue(1, 0, uiPreferSize, "false");
+	AssertString("false", cEdits.GetValue(0, 0, uiPreferSize));
+
+	szNote.Init();
+	AssertTrue(cEdits.Apply(TEST_OPTIONS_SOLUTION, &szNote));
+	szNote.Kill();
+	cEdits.Kill();
+	cSolution.Kill();
+
+	cProject.Init();
+	AssertTrue(cProject.Read(TEST_OPTIONS_PROGRAM));
+	AssertString("FastStart", cProject.FindConfiguration("Fast|HCP65C816")->GetProperty("HCP65Link.Entry"));
+	AssertString("ReleaseStart", cProject.FindConfiguration("Release|HCP65C816")->GetProperty("HCP65Link.Entry"));
+	AssertString("false", cProject.FindConfiguration("Fast|HCP65C816")->GetProperty("HCP65Compile.PreferSize"));
+	AssertString("false", cProject.FindConfiguration("Release|HCP65C816")->GetProperty("HCP65Compile.PreferSize"));
+	cProject.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A configuration added as a copy of another (Build Configurations' Copy)
+// has the other's edits that aren't written yet, in the lines it reads
+// too, as the other shows them (CleanupPlan3 P3: it showed the disk's).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildOptionEditsCopyHasEdits(void)
+{
+	CVcxSolution		cSolution;
+	CBuildOptionEdits	cEdits;
+	size				uiPreferSize;
+	size				uiEntry;
+
+	CopyOptionsSolution();
+	cSolution.Init();
+	AssertTrue(cSolution.Read(TEST_OPTIONS_SOLUTION));
+	cEdits.Init(&cSolution, "Program");
+	cEdits.Add("Release|HCP65C816", "Release|HCP65C816");
+	uiPreferSize = FindBuildOption("PreferSize");
+	uiEntry = FindBuildOption("Entry");
+	cEdits.SetValue(0, 0, uiPreferSize, "false");
+	cEdits.SetValue(0, 0, uiEntry, "Begin");
+	AssertString("false", cEdits.GetValue(0, 0, uiPreferSize));
+
+	AssertSize(1, cEdits.Add("Release Copy|HCP65C816", "Release|HCP65C816"));
+	AssertString("false", cEdits.GetValue(1, 0, uiPreferSize));
+	AssertString("Begin", cEdits.GetValue(1, 0, uiEntry));
+	cEdits.Kill();
+	cSolution.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The solution's configurations as the edits have them: two that swap
 // names each keep the rows they were read from, one is removed and its
 // name taken by a copy of another, and the projects aren't touched.
@@ -739,6 +831,8 @@ void TestBuildOptionEdits(void)
 	TestBuildOptionEditsRead();
 	TestBuildOptionEditsApply();
 	TestBuildOptionEditsOwnConfiguration();
+	TestBuildOptionEditsCopyKeepsItsEdits();
+	TestBuildOptionEditsCopyHasEdits();
 	TestBuildOptionEditsConfigurations();
 	TestBuildOptionEditsGCC();
 	TestBuildOptionEditsMSVC();

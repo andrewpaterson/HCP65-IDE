@@ -412,8 +412,52 @@ size CBuildOptionEdits::Add(const char* szName, const char* szSource)
 		{
 			SetWhereSet(pcConfiguration, pcConfiguration->masProjects.Get(i), NULL, MAX_SIZE);
 		}
+		ShareEdits(mapcConfigurations.NumElements() - 1);
 	}
 	return mapcConfigurations.NumElements() - 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The configurations' edits not written yet, of lines the one at
+// uiConfiguration (just read from the disk) reads too, made its as well,
+// as an edit is made the others' (Changed): a copy shows what the one it
+// copies shows (CleanupPlan3 P3: it showed the disk's).
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildOptionEdits::ShareEdits(size uiConfiguration)
+{
+	CBuildProjectOptionEdits*	pcProject;
+	CBuildOptionEdit*			pcEdit;
+	size						i;
+	size						j;
+	size						k;
+	int							iPlace;
+
+	for (i = 0; i < mapcConfigurations.NumElements(); i++)
+	{
+		for (j = 0; (i != uiConfiguration) && (j < mapcConfigurations.GetPtr(i)->masProjects.NumElements()); j++)
+		{
+			pcProject = mapcConfigurations.GetPtr(i)->masProjects.Get(j);
+			for (k = 0; k < pcProject->masOptions.NumElements(); k++)
+			{
+				pcEdit = pcProject->masOptions.Get(k);
+				if (!pcEdit->mbEdited)
+				{
+					continue;
+				}
+				for (iPlace = BOP_Configuration; iPlace < BOP_Program; iPlace++)
+				{
+					//Each place an edit changed: the place of one that is a value, each edited place's of one that adds up.
+					if ((GetBuildOption(k)->bAdds ? pcEdit->mabEdited[iPlace] : (pcEdit->mePlace == iPlace)) && ((iPlace != BOP_Configuration) || !NeedsOwnConfiguration(i, j)))
+					{
+						Changed(pcEdit, k, (EBuildOptionPlace)iPlace, pcEdit->mabSet[iPlace], pcEdit->maszValues[iPlace].Text());
+					}
+				}
+			}
+		}
+	}
 }
 
 
@@ -899,6 +943,11 @@ void CBuildOptionEdits::Changed(CBuildOptionEdit* pcOrigin, size uiOption, EBuil
 			bSame = false;
 			for (k = 0; (pcEdit != pcOrigin) && (k < 6); k++)
 			{
+				if ((aePlaces[k] == BOP_Configuration) && IsCopiedLineEdited(i, j, uiOption))
+				{
+					//Its own line to be, edited for it: no longer the line it is a copy of (CleanupPlan3 P3).
+					continue;
+				}
 				if (pcEdit->maszFiles[aePlaces[k]].Equals(pcOrigin->maszFiles[ePlace]) && pcEdit->maszConditions[aePlaces[k]].Equals(pcOrigin->maszConditions[ePlace]) && !pcEdit->maszFiles[aePlaces[k]].Empty())
 				{
 					bSame = true;
@@ -1261,6 +1310,43 @@ bool CBuildOptionEdits::NeedsOwnConfiguration(size uiConfiguration, size uiProje
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the option's one configuration line was edited for a solution
+// configuration that builds the project as a configuration of another
+// name: that line becomes the project's own configuration's when it is
+// written (NeedsOwnConfiguration), so it is no longer the other's, and
+// an edit of the other's doesn't change it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildOptionEdits::IsCopiedLineEdited(size uiConfiguration, size uiProject, size uiOption)
+{
+	CBuildProjectOptionEdits*	pcProject;
+	CBuildOptionEdit*			pcEdit;
+	CChars						szOwn;
+	bool						bResult;
+
+	pcProject = GetProject(uiConfiguration, uiProject);
+	pcEdit = pcProject->masOptions.Get(uiOption);
+	if (GetBuildOption(uiOption)->bAdds)
+	{
+		bResult = pcEdit->mabEdited[BOP_Configuration];
+	}
+	else
+	{
+		bResult = pcEdit->mbEdited && (pcEdit->mePlace == BOP_Configuration);
+	}
+	if (bResult)
+	{
+		szOwn.Init();
+		GetConfigurationPart(mapcConfigurations.GetPtr(uiConfiguration)->mszName.Text(), &szOwn);
+		bResult = !szOwn.Equals(pcProject->mszConfiguration) && !pcProject->mszRow.Empty();
+		szOwn.Kill();
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What OK will do that wasn't asked for in so many words: each project
 // that is given a configuration of its own.  Empty if there is none.
 //
@@ -1556,15 +1642,25 @@ bool CBuildOptionEdits::Apply(const char* szSolutionFile, CChars* pszNote)
 	CBuildConfigurationOptionEdits*	pcConfiguration;
 	size							i;
 	size							j;
+	int								iPass;
 	bool							bResult;
 
 	bResult = ApplyConfigurations(szSolutionFile);
-	for (i = 0; bResult && (i < mapcConfigurations.NumElements()); i++)
+
+	//A project that is given a configuration of its own is given a copy of the one it was built as only once that one's
+	//edits are written, whichever comes first in the list (CleanupPlan3 P3: Fast, before Release, had its old lines).
+	for (iPass = 0; iPass < 2; iPass++)
 	{
-		pcConfiguration = mapcConfigurations.GetPtr(i);
-		for (j = 0; bResult && (j < pcConfiguration->masProjects.NumElements()); j++)
+		for (i = 0; bResult && (i < mapcConfigurations.NumElements()); i++)
 		{
-			bResult = ApplyProject(szSolutionFile, i, j, pszNote);
+			pcConfiguration = mapcConfigurations.GetPtr(i);
+			for (j = 0; bResult && (j < pcConfiguration->masProjects.NumElements()); j++)
+			{
+				if (NeedsOwnConfiguration(i, j) == (iPass == 1))
+				{
+					bResult = ApplyProject(szSolutionFile, i, j, pszNote);
+				}
+			}
 		}
 	}
 	return bResult;

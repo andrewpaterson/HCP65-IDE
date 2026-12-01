@@ -209,6 +209,8 @@ public:
 
 	bool		IsEdited(void);
 	bool		NeedsOwnConfiguration(size uiConfiguration, size uiProject);
+	bool		IsCopiedLineEdited(size uiConfiguration, size uiProject, size uiOption);
+	void		ShareEdits(size uiConfiguration);
 	void		GetNote(size uiConfiguration, CChars* pszDest);
 	bool		Check(size uiConfiguration, CChars* pszError);
 	bool		Apply(const char* szSolutionFile, CChars* pszNote);
