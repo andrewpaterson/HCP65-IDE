@@ -227,8 +227,8 @@ bool CIDEConvertMacro::CanConvert(void)
 	{
 		return false;
 	}
-	eType = CIDEIcons::GetFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
-	if ((eType != IFT_CPP) && (eType != IFT_C) && (eType != IFT_Header))
+	eType = FindIDEFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	if (eType == IFT_Other)
 	{
 		return false;
 	}
@@ -556,8 +556,8 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 	for (i = 0; i < pcModel->NumProjectFiles(); i++)
 	{
 		szFileName = pcModel->GetProjectFile(i);
-		eType = CIDEIcons::GetFileType(szFileName);
-		if ((eType != IFT_CPP) && (eType != IFT_C) && (eType != IFT_Header))
+		eType = FindIDEFileType(szFileName);
+		if (eType == IFT_Other)
 		{
 			continue;
 		}
@@ -725,8 +725,8 @@ bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 		for (i = 0; !mbDefineFound && (i < pcModel->NumProjectFiles()); i++)
 		{
 			szFileName = pcModel->GetProjectFile(i);
-			eType = CIDEIcons::GetFileType(szFileName);
-			if ((eType != IFT_CPP) && (eType != IFT_C) && (eType != IFT_Header))
+			eType = FindIDEFileType(szFileName);
+			if (eType == IFT_Other)
 			{
 				continue;
 			}
@@ -898,7 +898,7 @@ bool CIDEConvertMacro::IsUsedAsMacroOnly(SIDEMacro* psMacro)
 		Refuse(psMacro, "an #undef names it");
 		return true;
 	}
-	if (CIDEIcons::GetFileType(psMacro->szFileName.Text()) == IFT_C)
+	if (FindIDEFileType(psMacro->szFileName.Text()) == IFT_C)
 	{
 		Refuse(psMacro, "it is C's: there it must stay a macro");
 		return true;
@@ -911,7 +911,7 @@ bool CIDEConvertMacro::IsUsedAsMacroOnly(SIDEMacro* psMacro)
 			Refuse(psMacro, "an #if names it", psUse);
 			return true;
 		}
-		if (CIDEIcons::GetFileType(psUse->szFileName.Text()) == IFT_C)
+		if (FindIDEFileType(psUse->szFileName.Text()) == IFT_C)
 		{
 			Refuse(psMacro, "C code uses it", psUse);
 			return true;
@@ -1015,7 +1015,7 @@ size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayCh
 	}
 
 	//A header's text is the code model's for every unit: the files that use the macro are checked with it.
-	bHeader = szNewText && (CIDEIcons::GetFileType(psMacro->szFileName.Text()) == IFT_Header);
+	bHeader = szNewText && (FindIDEFileType(psMacro->szFileName.Text()) == IFT_Header);
 	if (bHeader)
 	{
 		pcModel->WaitForIndexing();
@@ -1168,7 +1168,7 @@ void CIDEConvertMacro::FindConstantConversion(SIDEMacro* psMacro)
 			}
 			cUnit.Kill();
 			szNew.Kill();
-			if (CIDEIcons::GetFileType(psMacro->szFileName.Text()) == IFT_Header)
+			if (FindIDEFileType(psMacro->szFileName.Text()) == IFT_Header)
 			{
 				pcModel->SetHeaderText(psMacro->szFileName.Text(), szText);
 			}

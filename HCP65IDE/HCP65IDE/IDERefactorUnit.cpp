@@ -436,7 +436,7 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 		//text couldn't be had: it would be "" and not be set back (CleanupPlan3 R18).
 		for (j = 0; bEdited && (j < maszFiles.NumElements()); j++)
 		{
-			if ((CIDEIcons::GetFileType(maszFiles.GetText(j)) == IFT_Header) && GetText(maszFiles.GetText(j)))
+			if ((FindIDEFileType(maszFiles.GetText(j)) == IFT_Header) && GetText(maszFiles.GetText(j)))
 			{
 				pcModel->SetHeaderText(maszFiles.GetText(j), aszTexts.GetText(j));
 			}
@@ -460,7 +460,7 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 	for (i = 0; bEdited && (i < maszFiles.NumElements()); i++)
 	{
 		szText = GetText(maszFiles.GetText(i));
-		if (szText && (CIDEIcons::GetFileType(maszFiles.GetText(i)) == IFT_Header))
+		if (szText && (FindIDEFileType(maszFiles.GetText(i)) == IFT_Header))
 		{
 			pcModel->SetHeaderText(maszFiles.GetText(i), szText);
 		}
@@ -595,7 +595,7 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, con
 	cUnitFile.Init();
 	szUnit.Init();
 	bResult = pcTexts->GetFileText(szFileName, &cFile, &szText, &uiLength);
-	eType = CIDEIcons::GetFileType(szFileName);
+	eType = FindIDEFileType(szFileName);
 	if (bResult && (eType == IFT_Header) && pcModel->GetIncluder(szFileName, &uiUnitProject, &szUnit) && (StringInsensitiveCompare(szUnit.Text(), szFileName) != 0))
 	{
 		//The header's text is given to this parse alone: the index and other parses keep theirs, and this can run on the

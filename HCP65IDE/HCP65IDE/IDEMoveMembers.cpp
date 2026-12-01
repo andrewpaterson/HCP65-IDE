@@ -1785,7 +1785,7 @@ void CIDEMoveMembers::FindSourceFile(SIDEMoveClass* psClass, CChars* pszDest)
 		mpcContent->GetFileRename()->FindRelatedFiles(psClass->szFileName.Text(), &aszRelated);
 		for (i = 0; i < aszRelated.NumElements(); i++)
 		{
-			if ((aszRelated.Get(i)->EndsWithIgnoreCase(".cpp") || aszRelated.Get(i)->EndsWithIgnoreCase(".c")) && pszDest->Empty())
+			if (IsIDESourceFile(aszRelated.Get(i)->Text()) && pszDest->Empty())
 			{
 				pszDest->Set(aszRelated.GetText(i));
 			}

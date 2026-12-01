@@ -2649,8 +2649,8 @@ size CIDECodeModel::FindIncludesOf(const char* szFileName, CIDEFileTexts* pcText
 	for (i = 0; i < mcProjectFiles.NumElements(); i++)
 	{
 		szIncluder = mcProjectFiles.GetKey(i);
-		eType = CIDEIcons::GetFileType(szIncluder);
-		if ((eType != IFT_CPP) && (eType != IFT_C) && (eType != IFT_Header))
+		eType = FindIDEFileType(szIncluder);
+		if (eType == IFT_Other)
 		{
 			continue;
 		}
@@ -3075,7 +3075,7 @@ int CIDECodeModel::FindDeclaringFile(CCPPIndexSymbol* pcSymbol)
 		{
 			continue;
 		}
-		if (CIDEIcons::GetFileType(mcIndex.GetFileName(psLocation->uiFile)) == IFT_Header)
+		if (FindIDEFileType(mcIndex.GetFileName(psLocation->uiFile)) == IFT_Header)
 		{
 			return (int)psLocation->uiFile;
 		}
@@ -3246,7 +3246,7 @@ size CIDECodeModel::FindHeadersDeclaring(const char* szName, CArrayChars* paszDe
 		}
 		iDeclared = FindDeclaringFile(pcSymbol);
 		szFile = (iDeclared != -1) ? mcIndex.GetFileName((size)iDeclared) : NULL;
-		if (!szFile || (CIDEIcons::GetFileType(szFile) != IFT_Header))
+		if (!szFile || (FindIDEFileType(szFile) != IFT_Header))
 		{
 			continue;
 		}

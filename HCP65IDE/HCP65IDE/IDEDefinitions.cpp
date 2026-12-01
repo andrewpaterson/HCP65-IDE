@@ -47,22 +47,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsIDEHeaderFile(const char* szFileName)
-{
-	CChars	szName;
-	bool	bHeader;
-
-	szName.Init(szFileName);
-	bHeader = szName.EndsWithIgnoreCase(".h") || szName.EndsWithIgnoreCase(".hpp") || szName.EndsWithIgnoreCase(".hh") || szName.EndsWithIgnoreCase(".inl");
-	szName.Kill();
-	return bHeader;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void SIDEFunction::Init(void)
 {
 	szKey.Init();
@@ -790,7 +774,7 @@ bool CIDEDefinitions::FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdit
 		mpcContent->GetFileRename()->FindRelatedFiles(psDeclared->szFileName.Text(), &aszRelated);
 		for (i = 0; i < aszRelated.NumElements(); i++)
 		{
-			if ((aszRelated.Get(i)->EndsWithIgnoreCase(".cpp") || aszRelated.Get(i)->EndsWithIgnoreCase(".c")) && pszFileName->Empty())
+			if (IsIDESourceFile(aszRelated.Get(i)->Text()) && pszFileName->Empty())
 			{
 				pszFileName->Set(aszRelated.GetText(i));
 			}
@@ -1329,7 +1313,7 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 			mpcContent->GetFileRename()->FindRelatedFiles(psDefinition->szFileName.Text(), &aszRelated);
 			for (i = 0; i < aszRelated.NumElements(); i++)
 			{
-				if ((aszRelated.Get(i)->EndsWithIgnoreCase(".h") || aszRelated.Get(i)->EndsWithIgnoreCase(".hpp")) && szHeader.Empty())
+				if (IsIDEHeaderFile(aszRelated.Get(i)->Text()) && szHeader.Empty())
 				{
 					szHeader.Set(aszRelated.GetText(i));
 				}

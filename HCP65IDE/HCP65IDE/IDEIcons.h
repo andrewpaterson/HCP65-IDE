@@ -25,17 +25,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/ImageDraw.h"
 #include "SupportLib/VectorPath.h"
 #include "WindowLib/WindowTheme.h"
+#include "IDEText.h"
 
 
-enum EIDEFileType
-{
-	IFT_CPP,		//.cpp .cc .cxx
-	IFT_C,			//.c
-	IFT_Header,		//.h .hpp .hxx .inl
-	IFT_Other,
-
-	IFT_Count
-};
 
 
 //The kinds of C++ symbol Go to Class and Go to Symbol show, each its letter in a coloured circle as CLion's.
@@ -88,7 +80,6 @@ enum EIDEToolIcon
 class CIDEIcons
 {
 public:
-	static EIDEFileType		GetFileType(const char* szFileName);
 	static Ptr<CImageCel>	CreateFileIcon(EIDEFileType eType, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>	CreateSymbolIcon(EIDESymbolType eType, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>	CreateToolIcon(EIDEToolIcon eIcon, ARGB32 sColour, CColourFormatHelper* pcFormat);

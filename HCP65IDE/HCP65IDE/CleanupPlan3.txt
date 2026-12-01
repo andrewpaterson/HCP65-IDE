@@ -889,6 +889,11 @@ A6. The model's walks: FindClassBases and FindClassDerived are one function with
 A7. What kind of file: CIDEIcons::GetFileType has 49 calls (3 for an icon); "C or C++" 13; extensions tested by hand in
     7 more places and IXL's IsIndexedSourceFile, which disagree on .hh, .hxx, .cc and .cxx.  -> FindIDEFileType in
     IDEText with one list.  Not mechanical: question 12 chooses the list.
+    Built 2026-12-01 as question 12 says: EIDEFileType and FindIDEFileType are IDEText's (CIDEIcons::GetFileType goes;
+    its 48 calls are FindIDEFileType), with IsIDEHeaderFile and IsIDESourceFile; .hh is a header everywhere now.  The
+    12 "C, C++ or a header" tests are != IFT_Other; Definitions', Move Class's and Introduce Typedef's own header
+    tests and the five written with EndsWithIgnoreCase go.  IXL's IsIndexedSourceFile, which the IDE's text can't
+    reach, has the same sources (.cpp .cc .cxx .c) already.  IDEChecks.py passes (663).
 A8. VSL's text editing: five static helpers are one body under two names (VcxPropertySetting.cpp:45-127, VcxSetting.cpp
     52-140: escape, unescape, a line's start, after a line, the indent) -> one copy each; reading the file into a string
     7 times beside the static ReadVcxText; "does the file use returns" 5 times; FindVcxElementLines exists, static, and

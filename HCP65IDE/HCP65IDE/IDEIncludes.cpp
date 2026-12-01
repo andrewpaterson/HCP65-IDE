@@ -366,8 +366,8 @@ bool CIDEIncludes::CanOptimise(void)
 	{
 		return false;
 	}
-	eType = CIDEIcons::GetFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
-	return (eType == IFT_CPP) || (eType == IFT_C) || (eType == IFT_Header);
+	eType = FindIDEFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	return eType != IFT_Other;
 }
 
 
@@ -900,7 +900,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 	pcTexts = &mpcContent->GetDocuments();
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	psDest->szFileName.Set(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
-	bHeader = CIDEIcons::GetFileType(psDest->szFileName.Text()) == IFT_Header;
+	bHeader = FindIDEFileType(psDest->szFileName.Text()) == IFT_Header;
 
 	cUnit.Init();
 	cUnit.Parse(pcModel, pcTexts, psDest->szFileName.Text(), true);
@@ -1011,7 +1011,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 				psDest->aszDeclared.AddIfUnique(szLine.Text());
 			}
 		}
-		else if ((CIDEIcons::GetFileType(psNeed->szDeclared.Text()) == IFT_Header) && !cGraph.Reaches(iDeclared, iFile, -1, NULL))
+		else if ((FindIDEFileType(psNeed->szDeclared.Text()) == IFT_Header) && !cGraph.Reaches(iDeclared, iFile, -1, NULL))
 		{
 			//...or it needs the header (which doesn't #include the file itself).
 			AddPlanned(psDest, psNeed->szDeclared.Text(), psNeed->szKey.Text());
@@ -1109,7 +1109,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 
 	psPlan->aszDependants.ReInit();
 	psPlan->aszDependantHeaders.ReInit();
-	if (CIDEIcons::GetFileType(psPlan->szFileName.Text()) != IFT_Header)
+	if (FindIDEFileType(psPlan->szFileName.Text()) != IFT_Header)
 	{
 		return;
 	}
@@ -1393,7 +1393,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 
 	//Those that stay, then those added: each one's line, library and file.
 	pcModel = mpcContent->GetCodeModel();
-	bHeader = CIDEIcons::GetFileType(szFileName) == IFT_Header;
+	bHeader = FindIDEFileType(szFileName) == IFT_Header;
 	asEntries.Init();
 	uiExisting = 0;
 	for (i = uiFirst; i <= uiLast + paszAdded->NumElements(); i++)
@@ -1938,7 +1938,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		}
 	}
 	bReordered = psPlan->bReordered;
-	if (szText && bTried && (CIDEIcons::GetFileType(psPlan->szFileName.Text()) == IFT_Header))
+	if (szText && bTried && (FindIDEFileType(psPlan->szFileName.Text()) == IFT_Header))
 	{
 		//The checks gave the code model the header's text as it would be.
 		mpcContent->GetCodeModel()->SetHeaderText(psPlan->szFileName.Text(), szText);

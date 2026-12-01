@@ -239,7 +239,7 @@ bool CIDEDuplicates::CanFindDuplicates(void)
 	Ptr<CIDEEditorTab>	pTab;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	return pTab.IsNotNull() && (CIDEIcons::GetFileType(pTab->GetFileName()) != IFT_Other) && mpDialog.IsNull();
+	return pTab.IsNotNull() && (FindIDEFileType(pTab->GetFileName()) != IFT_Other) && mpDialog.IsNull();
 }
 
 
@@ -750,7 +750,7 @@ bool CIDEDuplicates::Start(bool bRerun, bool bWait)
 	for (i = 0; i < pcModel->NumProjectFiles(); i++)
 	{
 		szFile = pcModel->GetProjectFile(i);
-		if ((CIDEIcons::GetFileType(szFile) != IFT_Other) && mcScope.Contains(mpcContent, szFile))
+		if ((FindIDEFileType(szFile) != IFT_Other) && mcScope.Contains(mpcContent, szFile))
 		{
 			maszToSearch.Add(szFile);
 		}

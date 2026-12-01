@@ -182,8 +182,8 @@ void CIDEFileRename::FindRelatedFiles(const char* szFileName, CArrayChars* paszD
 	for (i = 0; i < pcModel->NumProjectFiles(); i++)
 	{
 		szOther = pcModel->GetProjectFile(i);
-		eType = CIDEIcons::GetFileType(szOther);
-		if (((eType != IFT_CPP) && (eType != IFT_C) && (eType != IFT_Header)) || (StringInsensitiveCompare(szOther, szFileName) == 0))
+		eType = FindIDEFileType(szOther);
+		if ((eType == IFT_Other) || (StringInsensitiveCompare(szOther, szFileName) == 0))
 		{
 			continue;
 		}
@@ -694,8 +694,8 @@ bool CIDEFileRename::SearchFiles(CArrayChars* paszOldNames, bool bComments, bool
 	for (uiProjectFile = 0; (uiProjectFile < pcModel->NumProjectFiles()) && bResult; uiProjectFile++)
 	{
 		szFileName = pcModel->GetProjectFile(uiProjectFile);
-		eType = CIDEIcons::GetFileType(szFileName);
-		bCpp = (eType == IFT_CPP) || (eType == IFT_C) || (eType == IFT_Header);
+		eType = FindIDEFileType(szFileName);
+		bCpp = eType != IFT_Other;
 		if (!(bCpp && bComments) && !(bText && IsIDERenameTextFile(szFileName)))
 		{
 			continue;

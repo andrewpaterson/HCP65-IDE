@@ -47,37 +47,6 @@ static uint8 gauiIDESymbolColours[IST_Count][3] =
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The kind of file by its extension, whatever its case.
-//
-//////////////////////////////////////////////////////////////////////////
-EIDEFileType CIDEIcons::GetFileType(const char* szFileName)
-{
-	CChars			szName;
-	EIDEFileType	eType;
-
-	szName.Fake(szFileName);
-	if (szName.EndsWithIgnoreCase(".cpp") || szName.EndsWithIgnoreCase(".cc") || szName.EndsWithIgnoreCase(".cxx"))
-	{
-		eType = IFT_CPP;
-	}
-	else if (szName.EndsWithIgnoreCase(".c"))
-	{
-		eType = IFT_C;
-	}
-	else if (szName.EndsWithIgnoreCase(".h") || szName.EndsWithIgnoreCase(".hpp") || szName.EndsWithIgnoreCase(".hxx") || szName.EndsWithIgnoreCase(".inl"))
-	{
-		eType = IFT_Header;
-	}
-	else
-	{
-		eType = IFT_Other;
-	}
-	return eType;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A page with its top right corner folded, and for source files a
 // rounded badge over its bottom left with the file's mark in white.
 // Points on pixel centres keep the strokes sharp.

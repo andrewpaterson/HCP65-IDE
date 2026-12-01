@@ -273,7 +273,7 @@ int32 CIDEResultsPane::AddGroup(int32 iParent, const char* szName, const char* s
 
 	if (szFileName)
 	{
-		pIcon = mpcContent->GetFileTypeIcon((size)CIDEIcons::GetFileType(szFileName));
+		pIcon = mpcContent->GetFileTypeIcon((size)FindIDEFileType(szFileName));
 	}
 	szText.Init(szName);
 	szText.Append(szDetail ? szDetail : "");
@@ -522,8 +522,8 @@ int32 CIDEResultsPane::AddResult(int32 iParent, CIDEFileLines* pcLines, const ch
 	}
 
 	//The line's colours, round the text found.
-	eType = CIDEIcons::GetFileType(szFileName);
-	if ((eType == IFT_CPP) || (eType == IFT_C) || (eType == IFT_Header))
+	eType = FindIDEFileType(szFileName);
+	if (eType != IFT_Other)
 	{
 		uiColours = FindIDELineColours(&szText.Text()[uiNumber], uiLineEnd - uiNumber, asColours, IDE_RESULTS_LINE_COLOURS);
 		for (i = 0; i < uiColours; i++)

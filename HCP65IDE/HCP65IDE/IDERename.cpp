@@ -665,8 +665,8 @@ bool CIDERename::SearchRenameFiles(const char* szName, bool bComments, bool bTex
 	for (uiProjectFile = 0; (uiProjectFile < pModel->NumProjectFiles()) && bResult; uiProjectFile++)
 	{
 		szFileName = pModel->GetProjectFile(uiProjectFile);
-		eType = CIDEIcons::GetFileType(szFileName);
-		bCpp = (eType == IFT_CPP) || (eType == IFT_C) || (eType == IFT_Header);
+		eType = FindIDEFileType(szFileName);
+		bCpp = eType != IFT_Other;
 		if (!bCpp && !(bText && IsIDERenameTextFile(szFileName)))
 		{
 			continue;

@@ -163,7 +163,7 @@ bool CIDETemplateParameter::CanExtract(void)
 	{
 		return false;
 	}
-	eType = CIDEIcons::GetFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	eType = FindIDEFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	return (eType == IFT_CPP) || (eType == IFT_Header);
 }
 
@@ -659,12 +659,12 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 		{
 			psDefinition = psSite;
 		}
-		else if (!psHeader && (CIDEIcons::GetFileType(psSite->szFileName.Text()) == IFT_Header))
+		else if (!psHeader && (FindIDEFileType(psSite->szFileName.Text()) == IFT_Header))
 		{
 			psHeader = psSite;
 		}
 	}
-	bMove = psDefinition && psHeader && (CIDEIcons::GetFileType(psDefinition->szFileName.Text()) != IFT_Header);
+	bMove = psDefinition && psHeader && (FindIDEFileType(psDefinition->szFileName.Text()) != IFT_Header);
 
 	cFiles.Init(mpcContent);
 	bResult = true;
@@ -2321,7 +2321,7 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 		if (psRemoval->uiParameters == 1)
 		{
 			//No template any more; a member defined in a header is inline, as every file that has it defines it.
-			pcFiles->GetEdits(psOwn->szFileName.Text())->Replace(psOwn->uiStart, psOwn->uiHeaderEnd, (psOwn->bMember && (CIDEIcons::GetFileType(psOwn->szFileName.Text()) == IFT_Header)) ? "inline " : "");
+			pcFiles->GetEdits(psOwn->szFileName.Text())->Replace(psOwn->uiStart, psOwn->uiHeaderEnd, (psOwn->bMember && (FindIDEFileType(psOwn->szFileName.Text()) == IFT_Header)) ? "inline " : "");
 		}
 		else
 		{

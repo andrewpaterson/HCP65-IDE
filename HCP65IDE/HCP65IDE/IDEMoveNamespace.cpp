@@ -2302,7 +2302,7 @@ void CIDEMoveNamespace::MoveUses(SIDENamespaceMove* psMove, const char* szKey, c
 		else
 		{
 			AppendShortestQualifier(pcUnit, iName, szScope.Text(), szNew, &szQualifier);
-			if (bUsings && !szQualifier.Empty() && !bInside && (psLocation->szFileName.EndsWithIgnoreCase(".cpp") || psLocation->szFileName.EndsWithIgnoreCase(".c")))
+			if (bUsings && !szQualifier.Empty() && !bInside && IsIDESourceFile(psLocation->szFileName.Text()))
 			{
 				szQualifier.Clear();
 				szLine.Init(szName);

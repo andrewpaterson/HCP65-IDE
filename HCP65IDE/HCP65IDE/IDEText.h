@@ -38,6 +38,24 @@ bool	HasIDEUnsafeFileChar(const char* szFileName);
 bool	RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo);
 
 
+//What kind of file a name is, by its extension in any case (CleanupPlan3 A7, question 12: one list, the union of
+//the IDE's four).
+enum EIDEFileType
+{
+	IFT_CPP,		//.cpp .cc .cxx
+	IFT_C,			//.c
+	IFT_Header,		//.h .hpp .hh .hxx .inl
+	IFT_Other,
+
+	IFT_Count
+};
+
+
+EIDEFileType	FindIDEFileType(const char* szFileName);
+bool	IsIDEHeaderFile(const char* szFileName);
+bool	IsIDESourceFile(const char* szFileName);
+
+
 //Why a file name is refused: the projects' files can't name it (CleanupPlan3 P1).
 #define IDE_UNSAFE_FILE_NAME	"a project can't name a file with & < > \" ; % $ @ ' ? or * in its name"
 size	FindIDETextOffset(const char* szText, int32 iLine, int32 iColumn);

@@ -345,7 +345,7 @@ bool CIDECompletion::Open(bool bAutomatic, bool bByType)
 void CIDECompletion::AskParse(void)
 {
 	muiAsked = 0;
-	if (!mbByType && (msContext.eKind == ICK_Member) && (msContext.uiChainStart < msContext.uiChainEnd) && (CIDEIcons::GetFileType(mpTab->GetFileName()) != IFT_Other))
+	if (!mbByType && (msContext.eKind == ICK_Member) && (msContext.uiChainStart < msContext.uiChainEnd) && (FindIDEFileType(mpTab->GetFileName()) != IFT_Other))
 	{
 		muiAsked = mcParse.Ask(mpTab, msContext.uiChainStart, msContext.uiChainEnd, msContext.uiWordEnd, msContext.bArrow);
 	}

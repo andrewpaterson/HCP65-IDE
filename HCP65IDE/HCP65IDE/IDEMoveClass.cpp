@@ -1839,22 +1839,6 @@ void SIDEFunctionMove::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDEMoveHeader(const char* szFileName)
-{
-	CChars	szName;
-	bool	bHeader;
-
-	szName.Init(szFileName);
-	bHeader = szName.EndsWithIgnoreCase(".h") || szName.EndsWithIgnoreCase(".hpp") || szName.EndsWithIgnoreCase(".hh") || szName.EndsWithIgnoreCase(".inl");
-	szName.Kill();
-	return bHeader;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether a line of a file is in what moves with a function: one of its
 // declarations, its definition, or a specialisation of it.
 //
@@ -2084,7 +2068,7 @@ bool CIDEMoveClass::FindFunctionProblem(SIDEFunctionMove* psMove, const char* sz
 	bool		bThere;
 
 	aszFound.Init();
-	if (!IsIDEMoveHeader(szHeaderName))
+	if (!IsIDEHeaderFile(szHeaderName))
 	{
 		pszDest->Set("it goes to a header: a .h file of the solution");
 	}
@@ -2114,13 +2098,13 @@ bool CIDEMoveClass::FindFunctionProblem(SIDEFunctionMove* psMove, const char* sz
 			pszDest->Append(szHeaderName);
 			pszDest->Append(" already");
 		}
-		else if (psMove->bDefinition && !IsIDEMoveHeader(psMove->sDefinition.szFileName.Text()))
+		else if (psMove->bDefinition && !IsIDEHeaderFile(psMove->sDefinition.szFileName.Text()))
 		{
 			aszRelated.Init();
 			mpcContent->GetFileRename()->FindRelatedFiles(pszHeader->Text(), &aszRelated);
 			for (i = 0; i < aszRelated.NumElements(); i++)
 			{
-				if ((aszRelated.Get(i)->EndsWithIgnoreCase(".cpp") || aszRelated.Get(i)->EndsWithIgnoreCase(".c")) && pszSource->Empty())
+				if (IsIDESourceFile(aszRelated.Get(i)->Text()) && pszSource->Empty())
 				{
 					pszSource->Set(aszRelated.GetText(i));
 				}
@@ -2301,7 +2285,7 @@ void CIDEMoveClass::AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget
 				szDeclared = NULL;
 				break;
 			}
-			if (!szDeclared && IsIDEMoveHeader(psLocation->szFileName.Text()) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != MAX_SIZE))
+			if (!szDeclared && IsIDEHeaderFile(psLocation->szFileName.Text()) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != MAX_SIZE))
 			{
 				szDeclared = psLocation->szFileName.Text();
 			}
@@ -2536,7 +2520,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		//Its declarations to the header; its definition to the header's source file, or to the header if a
 		//header had it.
 		psRange = psMove->GetPiece(i);
-		szTarget = (psMove->IsDeclarationPiece(i) || IsIDEMoveHeader(psRange->szFileName.Text())) ? szHeader : szSource;
+		szTarget = (psMove->IsDeclarationPiece(i) || IsIDEHeaderFile(psRange->szFileName.Text())) ? szHeader : szSource;
 		szText = cEdits.GetText(psRange->szFileName.Text());
 		szTargetText = cEdits.GetText(szTarget);
 		if (!szText || !szTargetText)
@@ -2544,7 +2528,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 			bResult = false;
 			break;
 		}
-		if (psMove->IsDeclarationPiece(i) && IsIDEMoveHeader(psRange->szFileName.Text()) && (szOldHeader[0] == '\0'))
+		if (psMove->IsDeclarationPiece(i) && IsIDEHeaderFile(psRange->szFileName.Text()) && (szOldHeader[0] == '\0'))
 		{
 			szOldHeader = psRange->szFileName.Text();
 		}
@@ -2594,7 +2578,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	if (bResult)
 	{
 		//Its definition's file #includes the header it is declared in, and so does each file that names it.
-		if (psMove->bDefinition && !IsIDEMoveHeader(psMove->sDefinition.szFileName.Text()))
+		if (psMove->bDefinition && !IsIDEHeaderFile(psMove->sDefinition.szFileName.Text()))
 		{
 			AddInclude(szSource, "", szHeader, &cEdits, &asInserts, &aszTexts);
 		}
@@ -2744,7 +2728,7 @@ void CIDEMoveClass::AppendNamespacedBlock(const char* szNamespace, const char* s
 		*puiAt = sBlock.uiCloseStart;
 		if (sBlock.uiCloseStart > sBlock.uiOpenEnd)
 		{
-			pszDest->Append(IsIDEMoveHeader(szTarget) ? "\n" : "\n\n");
+			pszDest->Append(IsIDEHeaderFile(szTarget) ? "\n" : "\n\n");
 		}
 		mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace, uiFound, "\t", uiFound, true, pszDest);
 		mpcContent->GetMoveNamespace()->AppendReindented(szMoved.Text(), uiStrip, uiDepth, pszDest);
@@ -2890,7 +2874,7 @@ void CIDEMoveClass::HeaderTyped(CTextField* pcField)
 		for (i = 0; i < pcModel->NumProjectFiles(); i++)
 		{
 			szPath = pcModel->GetProjectFile(i);
-			if (IsIDEMoveHeader(szPath) && !aszPaths.Contains(szPath) && cMatcher.MatchPath(szPath, &sMatch))
+			if (IsIDEHeaderFile(szPath) && !aszPaths.Contains(szPath) && cMatcher.MatchPath(szPath, &sMatch))
 			{
 				aszPaths.Add(szPath);
 				aiScores.Add((int)sMatch.iScore);

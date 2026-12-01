@@ -763,6 +763,46 @@ const char* GetIDENotTypeWord(size uiIndex) { return gaszIDENotTypeWords[uiIndex
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The kind of file by its extension, whatever its case: a C++ source
+// (.cpp .cc .cxx), a C source (.c), a header (.h .hpp .hh .hxx .inl) or
+// another.  IXL's IsIndexedSourceFile has the same sources.
+//
+//////////////////////////////////////////////////////////////////////////
+EIDEFileType FindIDEFileType(const char* szFileName)
+{
+	CChars	szName;
+
+	szName.Fake(szFileName);
+	if (szName.EndsWithIgnoreCase(".cpp") || szName.EndsWithIgnoreCase(".cc") || szName.EndsWithIgnoreCase(".cxx"))
+	{
+		return IFT_CPP;
+	}
+	if (szName.EndsWithIgnoreCase(".c"))
+	{
+		return IFT_C;
+	}
+	if (szName.EndsWithIgnoreCase(".h") || szName.EndsWithIgnoreCase(".hpp") || szName.EndsWithIgnoreCase(".hh") || szName.EndsWithIgnoreCase(".hxx") || szName.EndsWithIgnoreCase(".inl"))
+	{
+		return IFT_Header;
+	}
+	return IFT_Other;
+}
+
+
+bool IsIDEHeaderFile(const char* szFileName) { return FindIDEFileType(szFileName) == IFT_Header; }
+
+
+bool IsIDESourceFile(const char* szFileName)
+{
+	EIDEFileType	eType;
+
+	eType = FindIDEFileType(szFileName);
+	return (eType == IFT_CPP) || (eType == IFT_C);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether szName can be a new name: an identifier, and not a keyword
 // (CleanupPlan3 R17: only Rename refused one).
 //

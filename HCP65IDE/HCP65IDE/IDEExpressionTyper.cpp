@@ -153,7 +153,7 @@ size CIDEExpressionTyper::Ask(Ptr<CIDEEditorTab> pTab, size uiStart, size uiEnd,
 	psQuestion->bArrow = bArrow;
 
 	//A header is parsed in a unit that includes it: that unit's text as its editor has it, if it is open.
-	if ((CIDEIcons::GetFileType(pTab->GetFileName()) == IFT_Header) && mpcContent->GetCodeModel()->GetIncluder(pTab->GetFileName(), &uiUnitProject, &psQuestion->szUnit) &&
+	if ((FindIDEFileType(pTab->GetFileName()) == IFT_Header) && mpcContent->GetCodeModel()->GetIncluder(pTab->GetFileName(), &uiUnitProject, &psQuestion->szUnit) &&
 		(StringInsensitiveCompare(psQuestion->szUnit.Text(), pTab->GetFileName()) != 0))
 	{
 		psQuestion->bHeader = true;

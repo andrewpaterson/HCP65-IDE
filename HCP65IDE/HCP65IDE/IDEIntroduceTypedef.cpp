@@ -191,20 +191,6 @@ bool CIDEIntroduceTypedef::Refuse(SIDETypedef* psDest, const char* szWhyNot)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a file is a header by its name: what other files #include.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDEHeaderName(const char* szFileName)
-{
-	const char*	szDot;
-
-	szDot = strrchr(szFileName, '.');
-	return szDot && ((StringInsensitiveCompare(szDot, ".h") == 0) || (StringInsensitiveCompare(szDot, ".hpp") == 0) || (StringInsensitiveCompare(szDot, ".inl") == 0));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether a token can be part of a type as it is written: a name, a
 // number (a template's argument), a type's keyword, or :: < > , * &.
 //
@@ -561,7 +547,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 
 	//Every place it is written there, in this file and not by a macro, and where the typedef would go for each.
 	psDest->bPossible = true;
-	psDest->bHeader = (psDest->iPlace == IDE_TYPEDEF_FILE) && IsIDEHeaderName(pTab->GetFileName());
+	psDest->bHeader = (psDest->iPlace == IDE_TYPEDEF_FILE) && IsIDEHeaderFile(pTab->GetFileName());
 	bSelectedPlace = false;
 	bNamespaces = false;
 	pcFirstNamespace = NULL;

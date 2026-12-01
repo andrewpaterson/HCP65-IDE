@@ -154,7 +154,7 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 			{
 				szFolder.Replace(szHome, "~");
 			}
-			pcDest->Add(szName.Text(), szFolder.Text(), miGoToFileIcon + (int32)CIDEIcons::GetFileType(szPath), i, &sMatch);
+			pcDest->Add(szName.Text(), szFolder.Text(), miGoToFileIcon + (int32)FindIDEFileType(szPath), i, &sMatch);
 			szFolder.Kill();
 			szName.Kill();
 		}
@@ -1097,7 +1097,7 @@ bool CIDENavigator::FindHeaderSource(CChars* pszDest)
 	{
 		return false;
 	}
-	eType = CIDEIcons::GetFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	eType = FindIDEFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
 	if (eType == IFT_Header)
 	{
 		aszWanted = aszSources;
@@ -1610,7 +1610,7 @@ bool CIDENavigator::GoToRelatedSymbol(void)
 		mpTargets->SetSelectName(true);
 		if (bOther)
 		{
-			mpTargets->AddHeading((CIDEIcons::GetFileType(szOther.Text()) == IFT_Header) ? "Header" : "Source");
+			mpTargets->AddHeading((FindIDEFileType(szOther.Text()) == IFT_Header) ? "Header" : "Source");
 			sFile.Init(szOther.Text());
 			sFile.uiRole = CPPIR_Declaration;
 			mpTargets->AddPlace(GetIDEFileNamePart(szOther.Text()), "", mpTargets->GetFileIcon(szOther.Text()), &sFile);

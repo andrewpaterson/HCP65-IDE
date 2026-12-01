@@ -231,8 +231,8 @@ bool CIDEContextActions::FindContext(SIDECaretContext* psDest)
 	mpcContent->GetDocuments()->UpdateEditedTabsNow();
 	pEditor = pTab->GetEditor();
 	psDest->szFileName.Set(pTab->GetFileName());
-	eType = CIDEIcons::GetFileType(pTab->GetFileName());
-	psDest->bCode = (eType == IFT_CPP) || (eType == IFT_C) || (eType == IFT_Header);
+	eType = FindIDEFileType(pTab->GetFileName());
+	psDest->bCode = eType != IFT_Other;
 	psDest->bSelection = pEditor->GetSelection(&uiStart, &uiEnd);
 	if (!psDest->bSelection)
 	{
@@ -352,7 +352,7 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 		if (psDest->bFunction)
 		{
 			psDest->bDefined |= (psLocation->uiRole == CPPIR_Definition);
-			psDest->bHeaderDefined |= (psLocation->uiRole == CPPIR_Definition) && (CIDEIcons::GetFileType(psLocation->szFileName.Text()) == IFT_Header);
+			psDest->bHeaderDefined |= (psLocation->uiRole == CPPIR_Definition) && (FindIDEFileType(psLocation->szFileName.Text()) == IFT_Header);
 			psDest->bDeclared |= (psLocation->uiRole != CPPIR_Definition);
 
 			//One that overrides is virtual without saying so: "Fill(SLevel* psLevel) override;".

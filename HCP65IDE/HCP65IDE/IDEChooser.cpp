@@ -414,7 +414,7 @@ void CIDEChooser::PopupClosed(void)
 //////////////////////////////////////////////////////////////////////////
 int32 CIDEChooser::GetFileIcon(const char* szFileName)
 {
-	return (miFileIcon < 0) ? -1 : miFileIcon + (int32)CIDEIcons::GetFileType(szFileName);
+	return (miFileIcon < 0) ? -1 : miFileIcon + (int32)FindIDEFileType(szFileName);
 }
 
 

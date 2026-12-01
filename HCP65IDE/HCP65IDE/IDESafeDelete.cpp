@@ -747,11 +747,11 @@ void CIDESafeDelete::SearchFiles(SIDESafeDeletion* psDeletion)
 	for (i = 0; i < pcModel->NumProjectFiles(); i++)
 	{
 		szFileName = pcModel->GetProjectFile(i);
-		eType = CIDEIcons::GetFileType(szFileName);
+		eType = FindIDEFileType(szFileName);
 		cFile.Init();
 		asOccurrences.Init();
 		sLocation.szFileName.Init(szFileName);
-		if (((eType == IFT_CPP) || (eType == IFT_C) || (eType == IFT_Header)) && mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+		if ((eType != IFT_Other) && mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			sLines.Init(szText);
 			FindIDECppOccurrences(szText, uiLength, szName.Text(), mbText, mbComments, &sLines, &asOccurrences);
