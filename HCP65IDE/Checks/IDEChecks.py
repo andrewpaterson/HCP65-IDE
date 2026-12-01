@@ -1701,6 +1701,18 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'CARET': '1:5', 'SETTINGS': MakeSettingsFile(), 'EDIT': 'usagegroups:c,usages',
 		'DEBUG': 'printsettings'}),
 		[r'^  Kernel\.cpp  4$', r'^    CA  2$', r'^Settings file:$', r'<FindUsages GroupByType="false" GroupByProject="false" GroupByClass="true"'], []),
+	('results-settings-kept', dict(MakeUsagesKernel(), **{
+		#The Hierarchy's, Bookmarks' and Problems' panes keep their settings, as the other results windows do
+		#(CleanupPlan3 G1, question 10: their toggles wrote the settings file with nothing of theirs).
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'SETTINGS': MakeSettingsFile(),
+		'DEBUG': 'resultstool:hierarchy:Navigate with Single Click,resultstool:bookmarks:Navigate with Single Click,resultstool:problems:Navigate with Single Click,printsettings'}),
+		[r'^Settings file:$', r'<Hierarchy NavigateWithSingleClick="true"', r'<Bookmarks NavigateWithSingleClick="true"', r'<Problems NavigateWithSingleClick="true"'], []),
+	('results-settings-read', dict(MakeUsagesKernel(), **{
+		#Those kept come back as the IDE starts.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Hierarchy NavigateWithSingleClick="true"/>\n  <Bookmarks NavigateWithSingleClick="true"/>\n  <Problems NavigateWithSingleClick="true"/>\n</Settings>\n'),
+		'DEBUG': 'resultstoolbar:hierarchy,resultstoolbar:bookmarks,resultstoolbar:problems'}),
+		[r'Navigate with Single Click\(on\)', r'Navigate with Single Click\(on\)', r'Navigate with Single Click\(on\)'], [r'Navigate with Single Click\(off\)']),
 	('usages-groups-read', dict(MakeUsagesKernel(), **{
 		#Those kept come back as the IDE starts: by usage type alone here, and the one the file doesn't say stays on.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'CARET': '1:5', 'EDIT': 'usages',

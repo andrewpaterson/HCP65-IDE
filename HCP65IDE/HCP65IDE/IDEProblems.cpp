@@ -27,6 +27,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEProblems.h"
 
 
+#define IDE_PROBLEMS_SETTINGS_TAG	"Problems"	//Its pane's part of the settings' file (CIDESettings).
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -422,3 +425,39 @@ void CIDEProblems::FileRenamed(const char* szFrom, const char* szTo)
 
 
 const char* CIDEProblems::GetResultsWindowName(void) { return "problems"; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its part of how the IDE was left, in the settings' file (see
+// CIDESettings): its panes', <Problems NavigateWithSingleClick="true"
+// .../>, read into both and written from the one shown (CleanupPlan3 G1:
+// it kept none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEProblems::ReadSettings(CMarkupTag* pcSettings)
+{
+	CMarkupTag*	pcTag;
+
+	pcTag = pcSettings->GetTag(IDE_PROBLEMS_SETTINGS_TAG);
+	if ((pcTag == NULL) || mpFilePane.IsNull())
+	{
+		return;
+	}
+	mpFilePane->ReadSettings(pcTag);
+	mpFilePane->RefreshToolbar();
+	mpProjectPane->ReadSettings(pcTag);
+	mpProjectPane->RefreshToolbar();
+}
+
+
+void CIDEProblems::WriteSettings(CXMLWriter* pcWriter)
+{
+	if (mpFilePane.IsNull())
+	{
+		return;
+	}
+	pcWriter->Begin(IDE_PROBLEMS_SETTINGS_TAG);
+	(IsFileTabShown() ? mpFilePane : mpProjectPane)->WriteSettings(pcWriter);
+	pcWriter->End();
+}

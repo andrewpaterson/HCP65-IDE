@@ -30,6 +30,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEBookmarks.h"
 
 
+#define IDE_BOOKMARKS_SETTINGS_TAG	"Bookmarks"	//Its pane's part of the settings' file (CIDESettings).
+
+
 #define IDE_BOOKMARK_TAG	"Bookmark"
 
 
@@ -950,3 +953,41 @@ void CIDEBookmarks::Detach(void)
 
 
 const char* CIDEBookmarks::GetResultsWindowName(void) { return "bookmarks"; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its part of how the IDE was left, in the settings' file (see
+// CIDESettings): its pane's, <Bookmarks NavigateWithSingleClick="true"
+// .../> (CleanupPlan3 G1: it kept none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBookmarks::ReadSettings(CMarkupTag* pcSettings)
+{
+	CMarkupTag*				pcTag;
+	Ptr<CIDEResultsPane>	pPane;
+
+	pcTag = pcSettings->GetTag(IDE_BOOKMARKS_SETTINGS_TAG);
+	pPane = GetResultsPane();
+	if ((pcTag == NULL) || pPane.IsNull())
+	{
+		return;
+	}
+	pPane->ReadSettings(pcTag);
+	pPane->RefreshToolbar();
+}
+
+
+void CIDEBookmarks::WriteSettings(CXMLWriter* pcWriter)
+{
+	Ptr<CIDEResultsPane>	pPane;
+
+	pPane = GetResultsPane();
+	if (pPane.IsNull())
+	{
+		return;
+	}
+	pcWriter->Begin(IDE_BOOKMARKS_SETTINGS_TAG);
+	pPane->WriteSettings(pcWriter);
+	pcWriter->End();
+}

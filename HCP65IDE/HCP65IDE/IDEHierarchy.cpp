@@ -28,6 +28,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDESymbolInfo.h"
 
 
+#define IDE_HIERARCHY_SETTINGS_TAG	"Hierarchy"	//Its pane's part of the settings' file (CIDESettings).
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The scope of a symbol's key, appended: "CFoo" for "CFoo::Init(int)",
@@ -1405,3 +1408,41 @@ void CIDEHierarchy::FileRenamed(const char* szFrom, const char* szTo)
 
 
 const char* CIDEHierarchy::GetResultsWindowName(void) { return "hierarchy"; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its part of how the IDE was left, in the settings' file (see
+// CIDESettings): its pane's, <Hierarchy NavigateWithSingleClick="true"
+// .../> (CleanupPlan3 G1: it kept none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEHierarchy::ReadSettings(CMarkupTag* pcSettings)
+{
+	CMarkupTag*				pcTag;
+	Ptr<CIDEResultsPane>	pPane;
+
+	pcTag = pcSettings->GetTag(IDE_HIERARCHY_SETTINGS_TAG);
+	pPane = GetResultsPane();
+	if ((pcTag == NULL) || pPane.IsNull())
+	{
+		return;
+	}
+	pPane->ReadSettings(pcTag);
+	pPane->RefreshToolbar();
+}
+
+
+void CIDEHierarchy::WriteSettings(CXMLWriter* pcWriter)
+{
+	Ptr<CIDEResultsPane>	pPane;
+
+	pPane = GetResultsPane();
+	if (pPane.IsNull())
+	{
+		return;
+	}
+	pcWriter->Begin(IDE_HIERARCHY_SETTINGS_TAG);
+	pPane->WriteSettings(pcWriter);
+	pcWriter->End();
+}

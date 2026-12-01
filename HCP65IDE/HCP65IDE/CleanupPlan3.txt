@@ -1230,7 +1230,10 @@ G1. The results windows (G3).  Six owners, 8,168 lines, wired by hand into lists
       f. A typed FindSearch for each owner with tabs: the 21 casts become 3.
     Each a commit, its checks failing on the code before it.
     a built 2026-12-01: as above; Problems' Clear shows "Nothing has been built yet" so the Build tab's old messages
-    aren't read again.  Check problems-cleared-on-close, failing on the old code.
+    aren't read again.  Check problems-cleared-on-close, failing on the old code.  IDEChecks.py passes (682).
+    b built 2026-12-01: <Hierarchy>, <Bookmarks> and <Problems> keep their panes' settings (Problems' read into both
+    panes and written from the one shown).  Checks results-settings-kept and results-settings-read, failing on the old
+    code.  IDEChecks.py passes (684).
 G2. The workspace's user file (G8).  Its name is worked out by CIDEDebugging::GetUserSettingsFileName; 8 writes in 5
     files decided three ways (P7).  Proposed: the name in CIDEUserFile; the parts call Changed(), and CIDEUserFile
     writes once on a debounce with one keeping test and flushes at LetGo.
