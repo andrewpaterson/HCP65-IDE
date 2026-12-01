@@ -1751,3 +1751,27 @@ void CIDEDebugging::SetDefaultEmulator(EBuildToolchain eToolchain, const char* s
 // NULL until made.
 //
 //////////////////////////////////////////////////////////////////////////
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A renamed file's source breakpoints are in it by its new name: shown in
+// its tab again and saved.  Their addresses stay until the next build's
+// line tables, which have the new name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::FileRenamed(const char* szFrom, const char* szTo)
+{
+	Ptr<CIDEEditorTab>	pTab;
+
+	if (mcDebugger.RenameSourceBreakpoints(szFrom, szTo) == 0)
+	{
+		return;
+	}
+	pTab = mpcContent->GetDocuments()->FindTab(szTo);
+	if (pTab.IsNotNull())
+	{
+		ShowBreakpoints(pTab);
+	}
+	SaveBreakpoints();
+}

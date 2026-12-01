@@ -120,6 +120,7 @@ public:
 	void			ShowBookmarks(Ptr<CIDEEditorTab> pTab);
 	void			IconClicked(CCodeEditor* pcEditor, SInt32Vec2 sIcon);
 	void			AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	void			FileRenamed(const char* szFrom, const char* szTo);
 	int64			Poll(int64 iNow);
 	void			Clear(void);
 	void			Print(CChars* pszDest);

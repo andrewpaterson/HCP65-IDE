@@ -1645,6 +1645,14 @@ CHECKS = [
 		 r'^Tabs: >CPPEngine\.h ', r'^#include "\.\./CPPEngine\.h"', r'<ClInclude Include="\.\.\\CPPEngine\.h" />', r'^#include "CPPEngine\.h"',
 		 r'^//#include "Engine\.h"$'],
 		[r'Rename stopped', r"Can't rename", r'Project files:.* Engine\.h', r'Disk file .*:\n\(none\)']),
+	('rename-file-open-follows', dict(MakeRenameFileCopy(), **{
+		#An open file renamed with a bookmark in it: the bookmark is in it by its new name, and a line put in above it
+		#moves it down, as before the rename (CleanupPlan3 H3: the anchor kept the old name, so the bookmark kept
+		#Engine.h and its line, and the file's edits moved nothing).
+		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '10:1',
+		'DEBUG': 'command:Bookmarks.Toggle,edit:printbookmarks,edit:renamefile:Motor.h,edit:caret:1:1,edit:tap:Enter,edit:printbookmarks'}),
+		[r'^Bookmarks: 1$', r'^  Engine\.h:10$', r'^Status: Renamed Engine\.h to Motor\.h', r'^Bookmarks: 1$', r'^  Motor\.h:11$'],
+		[r'^  Engine\.h:1[01]$\n(.*\n)*.*Motor']),
 	('rename-file-one', dict(MakeRenameFileCopy(), **{
 		#Rename File on Engine.h alone: Engine.cpp keeps its name, and its #include is changed.
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'DEBUG': 'edit:renamefile:Motor.h,printprojectfiles,printdiskfile:Engine.cpp'}),

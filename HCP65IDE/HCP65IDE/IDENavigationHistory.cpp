@@ -545,3 +545,25 @@ void CIDENavigationHistory::PrintPlaces(CQueueIDENavigationPlaces* pasPlaces, CC
 		szName.Kill();
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its places in a renamed file are in it by its new name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENavigationHistory::FileRenamed(const char* szFrom, const char* szTo)
+{
+	size	i;
+
+	for (i = 0; i < masBack.NumElements(); i++)
+	{
+		RenameIDEFileName(&masBack.Get(i)->szFile, szFrom, szTo);
+	}
+	for (i = 0; i < masForward.NumElements(); i++)
+	{
+		RenameIDEFileName(&masForward.Get(i)->szFile, szFrom, szTo);
+	}
+	RenameIDEFileName(&msSettled.szFile, szFrom, szTo);
+	RenameIDEFileName(&msLast.szFile, szFrom, szTo);
+}

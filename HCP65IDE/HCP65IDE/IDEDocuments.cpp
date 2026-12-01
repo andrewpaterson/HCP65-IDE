@@ -1367,22 +1367,23 @@ void CIDEDocuments::RemoveTab(Ptr<CIDEEditorTab> pTab)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDocumentAnchor::Init(CIDEDocuments* pcDocuments, const char* szFile)
+void CIDEDocumentAnchor::Init(CIDEDocuments* pcDocuments, CIDEEditorTab* pcTab)
 {
 	mpcDocuments = pcDocuments;
-	mszFile.Init(szFile);
+	mpcTab = pcTab;
 }
 
 
 void CIDEDocumentAnchor::Kill(void)
 {
-	mszFile.Kill();
+	mpcTab = NULL;
 }
 
 
 void CIDEDocumentAnchor::DocumentChanged(STextDocumentChange* psChange)
 {
-	mpcDocuments->DocumentChanged(mszFile.Text(), psChange);
+	//The tab's name as it is now, which a rename changes.
+	mpcDocuments->DocumentChanged(mpcTab->GetFileName(), psChange);
 }
 
 
@@ -1396,7 +1397,7 @@ void CIDEDocuments::AddAnchor(Ptr<CIDEEditorTab> pTab)
 	CIDEDocumentAnchor*	pcAnchor;
 
 	pcAnchor = NewMalloc<CIDEDocumentAnchor>();
-	pcAnchor->Init(this, pTab->GetFileName());
+	pcAnchor->Init(this, &pTab);
 	mapcAnchors.Add(pcAnchor);
 	pTab->GetEditor()->AddDocumentListener(pcAnchor);
 }
@@ -1415,7 +1416,7 @@ void CIDEDocuments::RemoveAnchor(Ptr<CIDEEditorTab> pTab)
 	for (i = 0; i < mapcAnchors.NumElements(); i++)
 	{
 		pcAnchor = mapcAnchors.GetPtr(i);
-		if (pcAnchor->mszFile.Equals(pTab->GetFileName()))
+		if (pcAnchor->mpcTab == &pTab)
 		{
 			pTab->GetEditor()->RemoveDocumentListener(pcAnchor);
 			mapcAnchors.RemoveAt(i);
@@ -1761,3 +1762,24 @@ void CIDEDocuments::AddWindowItems(Ptr<CMenuContainer> pWindowMenu)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A file renamed (Rename File, its undo and redo): everything that keeps
+// its name follows, as AdjustPlaces's places follow its edits: the
+// navigation history, recent files and edit locations, bookmarks, source
+// breakpoints and the results windows (CleanupPlan3 H3: they kept the old
+// name, and lost the file).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDocuments::FileRenamed(const char* szFrom, const char* szTo)
+{
+	mpcContent->GetNavigationHistory()->FileRenamed(szFrom, szTo);
+	mpcContent->GetRecent()->FileRenamed(szFrom, szTo);
+	mpcContent->GetBookmarks()->FileRenamed(szFrom, szTo);
+	mpcContent->GetDebugging()->FileRenamed(szFrom, szTo);
+	mpcContent->GetUsages()->FileRenamed(szFrom, szTo);
+	mpcContent->GetFindInFiles()->FileRenamed(szFrom, szTo);
+	mpcContent->GetDuplicates()->FileRenamed(szFrom, szTo);
+	mpcContent->GetProblems()->FileRenamed(szFrom, szTo);
+	mpcContent->GetHierarchy()->FileRenamed(szFrom, szTo);
+}

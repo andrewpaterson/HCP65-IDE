@@ -30,6 +30,7 @@ bool	IsIDEIdentifier(const char* szName);
 bool	IsIDEKeyword(const char* szName);
 bool	IsIDEName(const char* szName);
 bool	HasIDEUnsafeFileChar(const char* szFileName);
+bool	RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo);
 
 
 //Why a file name is refused: the projects' files can't name it (CleanupPlan3 P1).

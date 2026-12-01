@@ -144,6 +144,7 @@ public:
 	void	CreatePane(SDockPlace* psPlace);
 	void	Clear(void);
 	void	Detach(void);
+	void	FileRenamed(const char* szFrom, const char* szTo);
 	bool	HasEditor(void);
 
 	bool	ShowTypeHierarchy(void);

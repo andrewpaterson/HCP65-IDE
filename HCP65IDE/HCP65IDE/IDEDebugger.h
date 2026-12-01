@@ -269,6 +269,7 @@ public:
 	bool					ToggleSourceBreakpoint(const char* szFile, uint32 uiLine);
 	SIDESourceBreakpoint*	AddSourceBreakpoint(const char* szFile, uint32 uiLine, bool bEnabled);
 	SIDESourceBreakpoint*	FindSourceBreakpoint(const char* szFile, uint32 uiLine);
+	size					RenameSourceBreakpoints(const char* szFrom, const char* szTo);
 	size					NumSourceBreakpoints(void) const;
 	SIDESourceBreakpoint*	GetSourceBreakpoint(size uiIndex);
 	bool					WriteSourceBreakpoints(const char* szFileName);

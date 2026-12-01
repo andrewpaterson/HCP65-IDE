@@ -770,3 +770,20 @@ bool HasIDEUnsafeFileChar(const char* szFileName)
 	}
 	return strpbrk(szName, "&<>\";%$@'?*") != NULL;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's name kept by a feature made szTo if it is szFrom: the file was
+// renamed (CleanupPlan3 H3).  True if it was.
+//
+//////////////////////////////////////////////////////////////////////////
+bool RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo)
+{
+	if (!pszFile->Equals(szFrom))
+	{
+		return false;
+	}
+	pszFile->Set(szTo);
+	return true;
+}

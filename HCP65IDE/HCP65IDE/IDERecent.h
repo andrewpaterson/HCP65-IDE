@@ -117,6 +117,7 @@ public:
 	void	FileClosed(Ptr<CIDEEditorTab> pTab);
 	void	FileEdited(const char* szFile, SIDEPlaceChange* psChange);
 	void	AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	void	FileRenamed(const char* szFrom, const char* szTo);
 	void	LetGo(void);
 	void	Clear(void);
 	int64	Poll(int64 iNow);

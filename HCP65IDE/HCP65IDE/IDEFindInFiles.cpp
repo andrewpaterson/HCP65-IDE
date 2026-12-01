@@ -1790,3 +1790,29 @@ Ptr<CIDEResultsPane> CIDEFindInFiles::GetResultsPane(void) { return mpSearch.IsN
 Ptr<CDockPane> CIDEFindInFiles::GetTool(void) const { return mpTool; }
 size CIDEFindInFiles::NumFound(void) { return mpSearch.IsNotNull() ? mpSearch->masFound.NumElements() : 0; }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A renamed file's results, in every tab, by its new name: shown again as
+// after edits.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindInFiles::FileRenamed(const char* szFrom, const char* szTo)
+{
+	Ptr<CIDEFindSearch>	pSearch;
+	size				uiSearch;
+	size				uiFile;
+
+	for (uiSearch = 0; mpTabs.IsNotNull() && (uiSearch < mpTabs->NumSearches()); uiSearch++)
+	{
+		pSearch = Ptr<CIDEFindSearch>((CIDEFindSearch*)&mpTabs->GetSearch(uiSearch));
+		for (uiFile = 0; uiFile < pSearch->maszFoundFiles.NumElements(); uiFile++)
+		{
+			if (RenameIDEFileName(pSearch->maszFoundFiles.Get(uiFile), szFrom, szTo))
+			{
+				pSearch->mbMoved = true;
+				pSearch->miMoved = GetDebugTickCount();
+			}
+		}
+	}
+}

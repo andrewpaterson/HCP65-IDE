@@ -94,6 +94,7 @@ public:
 	bool			CanGoForward(void);
 
 	void			AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	void			FileRenamed(const char* szFrom, const char* szTo);
 
 	size			NumBack(void) const;
 	SIDENavigationPlace*	GetBackPlace(size uiIndex);

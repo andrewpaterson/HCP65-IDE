@@ -916,3 +916,27 @@ Ptr<CIDEResultsPane> CIDEBookmarks::GetResultsPane(void) const { return mpPane; 
 Ptr<CDockPane> CIDEBookmarks::GetTool(void) const { return mpTool; }
 Ptr<CPromptPopup> CIDEBookmarks::GetPrompt(void) const { return mpPrompt; }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A renamed file's bookmarks are in it by its new name: marked in its tab
+// again, and saved as moved ones are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBookmarks::FileRenamed(const char* szFrom, const char* szTo)
+{
+	size	i;
+	bool	bRenamed;
+
+	bRenamed = false;
+	for (i = 0; i < masBookmarks.NumElements(); i++)
+	{
+		bRenamed |= RenameIDEFileName(&masBookmarks.Get(i)->szFile, szFrom, szTo);
+	}
+	if (bRenamed)
+	{
+		mbMoved = true;
+		miMoved = GetDebugTickCount();
+		mbMarksDue = true;
+	}
+}

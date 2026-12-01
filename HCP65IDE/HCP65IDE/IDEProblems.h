@@ -71,6 +71,7 @@ public:
 
 	void				CreatePane(SDockPlace* psPlace);
 	bool				Update(void);
+	void				FileRenamed(const char* szFrom, const char* szTo);
 	Ptr<CDockPane>		GetTool(void) const;
 	Ptr<CIDEResultsPane>	GetFilePane(void) const;
 	Ptr<CIDEResultsPane>	GetProjectPane(void) const;

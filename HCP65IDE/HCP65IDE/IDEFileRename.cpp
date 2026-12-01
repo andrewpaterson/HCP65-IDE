@@ -395,6 +395,7 @@ bool CIDEFileRename::MoveFile(const char* szFrom, const char* szTo, CArrayInt* p
 		pTab->SetFileName(szTo);
 	}
 	mpcContent->GetEdit()->FileRenamed((char*)szFrom, (char*)szTo);
+	mpcContent->GetDocuments()->FileRenamed(szFrom, szTo);
 	return true;
 }
 

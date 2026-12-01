@@ -416,3 +416,18 @@ Ptr<CIDEResultsPane> CIDEProblems::GetProjectPane(void) const { return mpProject
 void CIDEProblems::ShowFileTab(bool bFile) { mpTabs->Select(bFile ? mpFileTab : mpProjectTab); }
 bool CIDEProblems::IsFileTabShown(void) { return mpTabs->GetSelected() == mpFileTab; }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last build's problems in a renamed file are in it by its new name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEProblems::FileRenamed(const char* szFrom, const char* szTo)
+{
+	size	i;
+
+	for (i = 0; i < maszProjectFiles.NumElements(); i++)
+	{
+		RenameIDEFileName(maszProjectFiles.Get(i), szFrom, szTo);
+	}
+}

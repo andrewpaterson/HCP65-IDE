@@ -83,6 +83,7 @@ public:
 	void				ReadLineTables(void);
 	void				ShowBreakpoints(Ptr<CIDEEditorTab> pTab);
 	void				ShowAllBreakpoints(void);
+	void				FileRenamed(const char* szFrom, const char* szTo);
 	void				AddEditorItems(Ptr<CMenuContainer> pMenu);
 	Ptr<CIDEDebugWindows>	GetWindows(void) const;
 	bool				AttachDebugger(int iPort);

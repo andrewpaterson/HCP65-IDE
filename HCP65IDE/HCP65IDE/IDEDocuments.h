@@ -106,9 +106,9 @@ class CIDEDocumentAnchor : public CTextDocumentListener
 {
 public:
 	CIDEDocuments*	mpcDocuments;
-	CChars			mszFile;
+	CIDEEditorTab*	mpcTab;		//Its tab, not its name: a file renamed while it is open is still its tab's (CleanupPlan3 H3).
 
-	void	Init(CIDEDocuments* pcDocuments, const char* szFile);
+	void	Init(CIDEDocuments* pcDocuments, CIDEEditorTab* pcTab);
 	void	Kill(void);
 	void	DocumentChanged(STextDocumentChange* psChange) override;
 };
@@ -177,6 +177,7 @@ public:
 	void				SelectAtCaret(size uiLength);
 	void				SelectWordAtCaret(void);
 	Ptr<CIDEEditorTab>	FindTab(const char* szFileName);
+	void				FileRenamed(const char* szFrom, const char* szTo);
 	Ptr<CIDEEditorTab>	FindTab(CDockPane* pcPane);
 	Ptr<CIDEEditorTab>	FindTab(CCodeEditor* pcEditor);
 	Ptr<CIDEEditorTab>	FindTab(CTextArea* pcEditor);

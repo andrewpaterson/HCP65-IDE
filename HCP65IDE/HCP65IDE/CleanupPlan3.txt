@@ -133,6 +133,17 @@ H3. A renamed open file's anchor is left behind, its places stop following its e
           CIDEDocumentAnchors is where this would live if that split is built first.)
     H3b.  A FileRenamed(from, to) fan-out beside AdjustPlaces, called by MoveFile, for history, recent, bookmarks and
           breakpoints (7 to 9 functions); question 3 for breakpoints and the results windows.
+    Built 2026-12-01.  H3a: CIDEDocumentAnchor holds its tab (a raw pointer: the anchor isn't a CObject, and goes
+    when the tab closes), DocumentChanged asks the tab's name as it is now, RemoveAnchor matches the tab.  H3b (question
+    3: both follow): CIDEDocuments::FileRenamed, called by MoveFile after the tab and the undo log, tells the
+    navigation history, recent files (shown, closed, edit locations), bookmarks (marks again, saved as moved), the
+    debugger's source breakpoints (shown again and saved; their addresses stay until the next build's line tables),
+    Find Usages, Find in Files and Find Duplicates (shown again, as after edits), Problems' last build and the
+    hierarchies' rows: each a FileRenamed over RenameIDEFileName (IDEText).  CIDEFileLines is only ever a local,
+    so its name isn't kept.  Check rename-file-open-follows (a bookmark in an open Engine.h renamed Motor.h, a line
+    put in above it: Motor.h:11), failing on the old code (Engine.h:10, unmoved).  The freed-anchor crash has no check
+    of its own: it needs a second file of the old name opened and closed, which the anchor by tab can't confuse.
+    rename.md says so.
 
 H4. Posted calls that can outlive what they call (F5, and WL's batch).  [c]
     H4a.  Not taken back: CIDEResultsPane::Export posts ShowQueuedExport on the pane (IDEResultsPane.cpp:1185) and a

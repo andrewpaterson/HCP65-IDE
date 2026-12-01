@@ -1733,3 +1733,47 @@ bool CIDEUsages::CanFindUsages(void)
 
 
 void CIDEUsages::FindUsagesOnly(void) { FindUsages(mbDeclarations); }  //Find Usages, with the declarations if its settings say so; Find All References always has them.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The usages in a renamed file are in it by its new name.  True if any
+// were.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SIDEFoundUsages::FileRenamed(const char* szFrom, const char* szTo)
+{
+	size	i;
+	bool	bRenamed;
+
+	bRenamed = bDeclared && RenameIDEFileName(&sDeclaration.szFileName, szFrom, szTo);
+	for (i = 0; i < asUsages.NumElements(); i++)
+	{
+		bRenamed |= RenameIDEFileName(&asUsages.Get(i)->sLocation.szFileName, szFrom, szTo);
+	}
+	return bRenamed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A renamed file's usages, in every tab: the tree is shown again with its
+// new name, as after edits.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsages::FileRenamed(const char* szFrom, const char* szTo)
+{
+	Ptr<CIDEUsagesSearch>	pSearch;
+	size					i;
+
+	msPopupFound.FileRenamed(szFrom, szTo);
+	for (i = 0; mpTabs.IsNotNull() && (i < mpTabs->NumSearches()); i++)
+	{
+		pSearch = GetUsagesSearch(i);
+		if (pSearch->msFound.FileRenamed(szFrom, szTo))
+		{
+			pSearch->mbMoved = true;
+			pSearch->miMoved = GetDebugTickCount();
+		}
+	}
+}

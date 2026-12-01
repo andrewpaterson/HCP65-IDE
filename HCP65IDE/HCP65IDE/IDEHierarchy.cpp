@@ -1387,3 +1387,25 @@ void CIDEHierarchy::Print(CChars* pszDest)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The places of every tab's rows in a renamed file are in it by its new
+// name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEHierarchy::FileRenamed(const char* szFrom, const char* szTo)
+{
+	Ptr<CIDEHierarchySearch>	pSearch;
+	size						uiSearch;
+	size						i;
+
+	for (uiSearch = 0; mpTabs.IsNotNull() && (uiSearch < mpTabs->NumSearches()); uiSearch++)
+	{
+		pSearch = Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->GetSearch(uiSearch));
+		for (i = 0; i < pSearch->masNodes.NumElements(); i++)
+		{
+			RenameIDEFileName(&pSearch->masNodes.Get(i)->sPlace.szFileName, szFrom, szTo);
+		}
+	}
+}

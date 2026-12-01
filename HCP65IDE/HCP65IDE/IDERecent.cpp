@@ -1244,3 +1244,27 @@ SIDERecentFile* CIDERecent::GetFile(size uiIndex) { return masFiles.Get(uiIndex)
 size CIDERecent::NumEdits(void) const { return masEdits.NumElements(); }
 Ptr<CIDEChooser> CIDERecent::GetChooser(void) const { return mpChooser; }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A renamed file is its new name in the recent files, the closed tabs and
+// the edit locations.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERecent::FileRenamed(const char* szFrom, const char* szTo)
+{
+	size	i;
+
+	for (i = 0; i < masFiles.NumElements(); i++)
+	{
+		RenameIDEFileName(&masFiles.Get(i)->szFile, szFrom, szTo);
+	}
+	for (i = 0; i < maszClosed.NumElements(); i++)
+	{
+		RenameIDEFileName(maszClosed.Get(i), szFrom, szTo);
+	}
+	for (i = 0; i < masEdits.NumElements(); i++)
+	{
+		RenameIDEFileName(&masEdits.Get(i)->szFile, szFrom, szTo);
+	}
+}

@@ -82,6 +82,7 @@ struct SIDEFoundUsages
 	void	Kill(void);
 	void	Clear(void);
 	bool	AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	bool	FileRenamed(const char* szFrom, const char* szTo);
 	void	AppendTitle(CChars* pszDest);
 	void	AppendTitle(CChars* pszDest, const char* szScope, size uiCount);
 };
@@ -175,6 +176,7 @@ public:
 	bool				ShowUsages(void);
 	void				Clear(void);
 	void				AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	void					FileRenamed(const char* szFrom, const char* szTo);
 	int64				Poll(int64 iNow);
 	void				SetGrouping(uint8 uiGrouping);
 	void				SetAccessShown(bool bRead, bool bWrite);

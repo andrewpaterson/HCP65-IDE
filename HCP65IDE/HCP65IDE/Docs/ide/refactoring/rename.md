@@ -87,7 +87,9 @@ The dialog has the new name (its stem selected, not its extension), and:
 | Search in comments and strings | The old file name as a word in comments and strings. |
 | Search for text occurrences | And in the projects' `.txt` and `.md` files. |
 
-It saves the files it changes, and one undo renames everything back.  The file stays in its directory: to
+It saves the files it changes, and one undo renames everything back.  What the IDE keeps of the file goes with
+it: its open tab, and its places in the navigation history, the recent files and edit locations, its bookmarks and
+breakpoints, and its results in Find Usages, Find in Files, Find Duplicates, Problems and the hierarchies.  The file stays in its directory: to
 move a class to other files, see [Move](move.md).
 
 The status line says what it did: "Renamed Preprocessor.h to CPPPreprocessor.h and 3 related files: 14

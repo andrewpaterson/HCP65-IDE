@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "EmulatorDebugLib/DebugLaunch.h"
 #include "IDEDebugger.h"
 #include "IDEDebugStop.h"
+#include "IDEText.h"
 
 
 #define IDE_DEBUG_QUIT_WAIT		2000		//Milliseconds the emulator has to quit before it is ended.
@@ -2548,4 +2549,23 @@ void CIDEDebugger::ReadSourceBreakpoints(CMarkupTag* pcRoot)
 		}
 	}
 	BreakpointsChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The source breakpoints of the file szFrom are szTo's: how many.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEDebugger::RenameSourceBreakpoints(const char* szFrom, const char* szTo)
+{
+	size	uiRenamed;
+	size	i;
+
+	uiRenamed = 0;
+	for (i = 0; i < masSourceBreakpoints.NumElements(); i++)
+	{
+		uiRenamed += RenameIDEFileName(&masSourceBreakpoints.Get(i)->szFile, szFrom, szTo) ? 1 : 0;
+	}
+	return uiRenamed;
 }

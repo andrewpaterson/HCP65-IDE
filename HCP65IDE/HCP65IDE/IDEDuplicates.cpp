@@ -1914,3 +1914,23 @@ Ptr<CDockPane> CIDEDuplicates::GetSteppablePane(void) const { return mpTool; }
 const char* CIDEDuplicates::GetSteppableName(void) { return "Duplicates"; }
 bool CIDEDuplicates::HasSteps(void) { return mbFound && (masPlaces.NumElements() > 0) && mpPane.IsNotNull(); }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A renamed file's duplicates by its new name: shown again as after
+// edits.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDuplicates::FileRenamed(const char* szFrom, const char* szTo)
+{
+	size	i;
+
+	for (i = 0; i < maszFiles.NumElements(); i++)
+	{
+		if (RenameIDEFileName(maszFiles.Get(i), szFrom, szTo) && mbFound)
+		{
+			mbMoved = true;
+			miMoved = GetDebugTickCount();
+		}
+	}
+}
