@@ -618,9 +618,9 @@ int64 CIDEDiffs::PollDiffs(int64 iNow)
 		{
 			RefreshDiff(pDiff);
 		}
-		else if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
+		else
 		{
-			iSoonest = iWait;
+			iSoonest = ChooseIDESoonerWait(iSoonest, iWait);
 		}
 	}
 	return iSoonest;

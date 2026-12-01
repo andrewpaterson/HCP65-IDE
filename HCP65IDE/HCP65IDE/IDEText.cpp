@@ -834,6 +834,19 @@ void PrintIDEDialogCheck(const char* szDialog, bool bApproved, const char* szErr
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The sooner of two waits until a poll is wanted again, in milliseconds;
+// -1 is none (CleanupPlan3 A11: the content's tick and two of its parts
+// chose so 14 times).
+//
+//////////////////////////////////////////////////////////////////////////
+int64 ChooseIDESoonerWait(int64 iSoonest, int64 iWait)
+{
+	return ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest))) ? iWait : iSoonest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether szName can be a new name: an identifier, and not a keyword
 // (CleanupPlan3 R17: only Rename refused one).
 //

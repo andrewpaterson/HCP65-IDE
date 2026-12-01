@@ -954,7 +954,6 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	size				i;
 	Ptr<CIDEEditorTab>	pTab;
 	int64				iNow;
-	int64				iWait;
 	int64				iSoonest;
 
 	mpBuilding->PollBuild(pWindow);
@@ -966,11 +965,7 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	//The platform's clock: the window's total time only counts the time it spent updating.
 	iNow = GetDebugTickCount();
 	iSoonest = mpGitStatus->PollGit(iNow);
-	iWait = mpDiffs->PollDiffs(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpDiffs->PollDiffs(iNow));
 	for (i = 0; i < mpDocuments->NumTabs(); i++)
 	{
 		pTab = mpDocuments->GetTab(i);
@@ -980,16 +975,8 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 		}
 		pTab->ShowModified();
 	}
-	iWait = mpDocuments->UpdateEditedTabs(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
-	iWait = UpdateStatusLine(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpDocuments->UpdateEditedTabs(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, UpdateStatusLine(iNow));
 
 	//Each editor's breadcrumbs and sticky lines follow its caret, its scrolling and its outline.
 	mpStructure->Poll();
@@ -1002,19 +989,11 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 
 	//The name Control is held over, the popup over the caret's line, Quick Documentation, and the tool tip of the
 	//name the pointer rests on, which is due a while after the pointer stops.
-	iWait = mpQuickInfo->Poll(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpQuickInfo->Poll(iNow));
 
 	//Completion's list follows what is typed, opens by itself after "." "->" and "::", and takes what the edits
 	//thread's parse says when that comes.
-	iWait = mpCompletion->Poll();
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpCompletion->Poll());
 
 	//The tool window that has the keys is the one Jump to Last Tool Window goes back to.
 	mpToolWindows->Poll();
@@ -1023,51 +1002,23 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	mpOccurrences->Poll();
 
 	//A caret moved far from where it stayed is a place to come back to.
-	iWait = mpNavigationHistory->Poll(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpNavigationHistory->Poll(iNow));
 
 	//The symbol at a caret that stays put has its usages in the file highlighted.
-	iWait = mpCaretUsages->Poll(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpCaretUsages->Poll(iNow));
 
 	//Find Usages' lines are shown as they are now once the edits that moved them have stopped.
-	iWait = mpUsages->Poll(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
-	iWait = mpFindInFiles->Poll(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpUsages->Poll(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpFindInFiles->Poll(iNow));
 
 	//The recent files are written with the user's file a while after they change.
-	iWait = mpRecent->Poll(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpRecent->Poll(iNow));
 
 	//Bookmarks that edits moved are shown where they are, and listed and written once the edits stop.
-	iWait = mpBookmarks->Poll(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpBookmarks->Poll(iNow));
 
 	//Find Duplicates searches a little at each tick, and shows its places as they are now once edits have stopped.
-	iWait = mpDuplicates->Poll(iNow);
-	if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
-	{
-		iSoonest = iWait;
-	}
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpDuplicates->Poll(iNow));
 	if (iSoonest >= 0)
 	{
 		pWindow->RequestTick((uint32)iSoonest);

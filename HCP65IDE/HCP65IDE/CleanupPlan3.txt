@@ -948,6 +948,8 @@ A11. The content's lists: CIDEContent::Tick's "keep the soonest" is written 12 t
     AddEditorItems 27, AddContextActions 21 (the same 20 refactorings in another order), Read/WriteSettings 11,
     CreatePane 12, AdjustPlaces 6, each in an order that matters but AdjustPlaces', are left: H4a takes the CancelPosted
     list's dead lines out, and G3 would take the results windows' out of six of them.)
+    Built 2026-12-01.  ChooseIDESoonerWait (IDEText) for the tick's 12 and the diffs' and documents' polls; the calls
+    are made in the order they were.  The lists of features are left, as the plan says.  IDEChecks.py passes (671).
 A12. "1 usage"/"2 usages" chosen by hand 113 times in 35 files beside two private helpers (IDEUsages'
      AppendIDEUsageCount,
     CIDEProblems::AppendCount) -> AppendIDECount(pszDest, uiCount, szOne, szMany).  Per site: many are inside a printf.

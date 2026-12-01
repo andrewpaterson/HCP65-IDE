@@ -606,9 +606,9 @@ int64 CIDEDocuments::GiveEditedTabs(int64 iNow, bool bNow)
 				apsFiles.GetPtr(uiGiven)->bCheck = bHighlight;
 			}
 		}
-		else if ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest)))
+		else
 		{
-			iSoonest = iWait;
+			iSoonest = ChooseIDESoonerWait(iSoonest, iWait);
 		}
 	}
 
