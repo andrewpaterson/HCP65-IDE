@@ -540,6 +540,17 @@ def MakeRenameFileLockedCopy():
 	return asCopy
 
 
+def MakeRenameFileGitLockedCopy():
+	#MakeRenameFileCopy's, a git repository with its files committed and its index locked (a .git/index.lock left by a
+	#git that stopped): git mv fails, saying why.
+	asCopy = MakeRenameFileCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	for aszCommand in (['init', '-q'], ['add', '-A'], ['-c', 'user.name=Checks', '-c', 'user.email=checks@localhost', 'commit', '-q', '-m', 'First']):
+		subprocess.run(['git'] + aszCommand, cwd=szFolder, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+	open(os.path.join(szFolder, '.git', 'index.lock'), 'w').close()
+	return asCopy
+
+
 def MakeRenameFileTextCopy():
 	#MakeRenameFileCopy's, with a text file of Engine.vcxproj's, Notes.txt, that names Engine.h: what Rename File's
 	#search for text occurrences finds.  Only this copy has it, so the other checks of Input/RenameFile don't see it.
@@ -1808,6 +1819,12 @@ CHECKS = [
 		#that isn't there, and its tab keeps its name (CleanupPlan3 P6: the #includes were changed and saved first).
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'DEBUG': 'edit:renamefile:Motor.h,printtabs,printdiskfile:Engine.cpp,printdiskfile:Sub/User.cpp'}),
 		[r"^Status: Rename stopped: \S*Engine\.h couldn't be renamed on the disk\.$", r'^Tabs: >Engine\.h', r'^#include "Engine\.h"$', r'^#include "\.\./Engine\.h"'],
+		[r'Motor\.h"', r'^Status: Renamed']),
+	('rename-file-git-fails', dict(MakeRenameFileGitLockedCopy(), **{
+		#git mv fails (the index is locked): Rename File says what git said (CleanupPlan3 P8: git's errors were kept but
+		#never read, so it gave no reason), and nothing is changed.
+		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'DEBUG': 'edit:renamefile:Motor.h,printdiskfile:Engine.cpp'}),
+		[r"^Status: Rename stopped: \S*Engine\.h couldn't be renamed on the disk: .*index\.lock", r'^#include "Engine\.h"$'],
 		[r'Motor\.h"', r'^Status: Renamed']),
 	('rename-file-one', dict(MakeRenameFileCopy(), **{
 		#Rename File on Engine.h alone: Engine.cpp keeps its name, and its #include is changed.

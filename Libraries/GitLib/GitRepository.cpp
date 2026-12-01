@@ -32,6 +32,7 @@ along with Codaphela GitLib.  If not, see <http://www.gnu.org/licenses/>.
 void CGitRepository::Init(const char* szRoot)
 {
 	mszRoot.Init(szRoot);
+	mszErrors.Init();
 	MakeFullGitPath(&mszRoot);
 	mcStatusCommand.Init();
 	mbReadingStatus = false;
@@ -50,6 +51,7 @@ void CGitRepository::Kill(void)
 {
 	mcStatus.Kill();
 	mcStatusCommand.Kill();
+	mszErrors.Kill();
 	mszRoot.Kill();
 }
 
@@ -253,9 +255,9 @@ bool CGitRepository::ReadHeadText(const char* szFullPath, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::ReadRevisionText(const char* szFullPath, const char* szRevision, CChars* pszDest)
 {
-	CGitCommand	cCommand;
 	CArrayChars	aszArguments;
 	CChars		szObject;
+	CChars		szText;
 	bool		bResult;
 
 	szObject.Init(szRevision);
@@ -263,24 +265,52 @@ bool CGitRepository::ReadRevisionText(const char* szFullPath, const char* szRevi
 	if (!GetRelativePath(szFullPath, &szObject))
 	{
 		szObject.Kill();
-		return false;
+		return NotInRepository(szFullPath);
 	}
 
 	aszArguments.Init();
 	aszArguments.Add("cat-file");
 	aszArguments.Add("--filters");
 	aszArguments.Add(szObject.Text());
-	cCommand.Init();
-	bResult = cCommand.Run(mszRoot.Text(), &aszArguments);
+	szText.Init();
+	bResult = RunGit(&aszArguments, &szText);
 	if (bResult)
 	{
 		pszDest->Clear();
-		pszDest->Append(cCommand.GetOutput()->Text(), cCommand.GetOutput()->Length());
+		pszDest->Append(szText.Text(), szText.Length());
 	}
-	cCommand.Kill();
+	szText.Kill();
 	aszArguments.Kill();
 	szObject.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// git run in the repository's top folder, waited for: its output added
+// to pszOutput (NULL for none) if it succeeded, and what it said of why
+// it failed kept (GetErrors; CleanupPlan3 P8: no caller could say why).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGitRepository::RunGit(CArrayChars* paszArguments, CChars* pszOutput)
+{
+	mszErrors.Clear();
+	return ::RunGit(mszRoot.Text(), paszArguments, pszOutput, &mszErrors);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a command on a file says when the file isn't in the repository,
+// kept as git's errors are.  Always false.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGitRepository::NotInRepository(const char* szFullPath)
+{
+	mszErrors.Set(szFullPath);
+	mszErrors.Append(" isn't in the repository at ")->Append(mszRoot)->Append('.');
+	return false;
 }
 
 
@@ -293,7 +323,6 @@ bool CGitRepository::ReadRevisionText(const char* szFullPath, const char* szRevi
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::RunOnPath(const char* szFullPath, const char* szCommand, const char* szOption1, const char* szOption2)
 {
-	CGitCommand	cCommand;
 	CArrayChars	aszArguments;
 	CChars		szPath;
 	bool		bResult;
@@ -302,7 +331,7 @@ bool CGitRepository::RunOnPath(const char* szFullPath, const char* szCommand, co
 	if (!GetRelativePath(szFullPath, &szPath))
 	{
 		szPath.Kill();
-		return false;
+		return NotInRepository(szFullPath);
 	}
 	aszArguments.Init();
 	aszArguments.Add(szCommand);
@@ -316,9 +345,7 @@ bool CGitRepository::RunOnPath(const char* szFullPath, const char* szCommand, co
 	}
 	aszArguments.Add("--");
 	aszArguments.Add(szPath.Text());
-	cCommand.Init();
-	bResult = cCommand.Run(mszRoot.Text(), &aszArguments);
-	cCommand.Kill();
+	bResult = RunGit(&aszArguments, NULL);
 	aszArguments.Kill();
 	szPath.Kill();
 	return bResult;
@@ -344,28 +371,8 @@ bool CGitRepository::Unstage(const char* szFullPath) { return RunOnPath(szFullPa
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::IsTracked(const char* szFullPath)
 {
-	CGitCommand	cCommand;
-	CArrayChars	aszArguments;
-	CChars		szPath;
-	bool		bResult;
-
-	szPath.Init();
-	if (!GetRelativePath(szFullPath, &szPath))
-	{
-		szPath.Kill();
-		return false;
-	}
-	aszArguments.Init();
-	aszArguments.Add("ls-files");
-	aszArguments.Add("--error-unmatch");
-	aszArguments.Add("--");
-	aszArguments.Add(szPath.Text());
-	cCommand.Init();
-	bResult = cCommand.Run(mszRoot.Text(), &aszArguments);
-	cCommand.Kill();
-	aszArguments.Kill();
-	szPath.Kill();
-	return bResult;
+	//(CleanupPlan2 V: it wrote RunOnPath out.)
+	return RunOnPath(szFullPath, "ls-files", "--error-unmatch", NULL);
 }
 
 
@@ -378,7 +385,6 @@ bool CGitRepository::IsTracked(const char* szFullPath)
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::Move(const char* szOldFullPath, const char* szNewFullPath)
 {
-	CGitCommand	cCommand;
 	CArrayChars	aszArguments;
 	CChars		szOld;
 	CChars		szNew;
@@ -394,10 +400,12 @@ bool CGitRepository::Move(const char* szOldFullPath, const char* szNewFullPath)
 		aszArguments.Add("--");
 		aszArguments.Add(szOld.Text());
 		aszArguments.Add(szNew.Text());
-		cCommand.Init();
-		bResult = cCommand.Run(mszRoot.Text(), &aszArguments);
-		cCommand.Kill();
+		bResult = RunGit(&aszArguments, NULL);
 		aszArguments.Kill();
+	}
+	else
+	{
+		NotInRepository(szNew.Empty() ? szOldFullPath : szNewFullPath);
 	}
 	szNew.Kill();
 	szOld.Kill();
@@ -415,7 +423,7 @@ bool CGitRepository::Move(const char* szOldFullPath, const char* szNewFullPath)
 //////////////////////////////////////////////////////////////////////////
 bool CGitRepository::ReadBranches(CArrayChars* paszDest)
 {
-	CGitCommand	cCommand;
+	CChars		szOutput;
 	CArrayChars	aszArguments;
 	CArrayChars	aszRefs;
 	CChars*		pszRef;
@@ -427,12 +435,12 @@ bool CGitRepository::ReadBranches(CArrayChars* paszDest)
 	aszArguments.Add("--format=%(refname)");
 	aszArguments.Add("refs/heads");
 	aszArguments.Add("refs/remotes");
-	cCommand.Init();
-	bResult = cCommand.Run(mszRoot.Text(), &aszArguments);
+	szOutput.Init();
+	bResult = RunGit(&aszArguments, &szOutput);
 	if (bResult)
 	{
 		aszRefs.Init();
-		aszRefs.Split(cCommand.GetOutput()->Text(), '\n');
+		aszRefs.Split(szOutput.Text(), '\n');
 		for (i = 0; i < aszRefs.NumElements(); i++)
 		{
 			pszRef = aszRefs.Get(i);
@@ -451,7 +459,7 @@ bool CGitRepository::ReadBranches(CArrayChars* paszDest)
 		}
 		aszRefs.Kill();
 	}
-	cCommand.Kill();
+	szOutput.Kill();
 	aszArguments.Kill();
 	return bResult;
 }
@@ -588,6 +596,7 @@ bool IsGitPathIn(const char* szPath, const char* szFolder)
 
 
 char* CGitRepository::GetRoot(void) { return mszRoot.Text(); }
+char* CGitRepository::GetErrors(void) { return mszErrors.Text(); }
 bool CGitRepository::IsReadingStatus(void) const { return mbReadingStatus; }
 CGitStatus* CGitRepository::GetStatus(void) { return &mcStatus; }
 size CGitRepository::GetStatusVersion(void) const { return muiStatusVersion; }

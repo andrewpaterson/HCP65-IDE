@@ -58,6 +58,7 @@ public:
 };
 
 
+bool RunGit(const char* szDirectory, CArrayChars* paszArguments, CChars* pszOutput, CChars* pszErrors);
 void SetGitExecutable(const char* szExecutable);
 char* GetGitExecutable(void);
 

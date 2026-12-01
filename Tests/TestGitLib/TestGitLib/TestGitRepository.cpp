@@ -395,7 +395,8 @@ void TestGitCommand(void)
 //
 // Whether a file is tracked, and a tracked file renamed with git mv: the
 // rename staged, the file moved.  An untracked file, or a name taken,
-// isn't moved.  A new file staged, and unstaged.
+// isn't moved, and what git said of why is kept.  A new file staged, and
+// unstaged.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGitRepositoryMove(void)
@@ -460,6 +461,13 @@ void TestGitRepositoryMove(void)
 	AssertTrue(cFileUtil.Exists(TestGitPath(&szPath, szRoot.Text(), "New.h")));
 	AssertFalse(cRepository.Move(TestGitPath(&szPath, szRoot.Text(), "CPPEngine.h"), TestGitPath(&szNew, szRoot.Text(), "Sub/Utility.h")));
 	AssertTrue(cFileUtil.Exists(TestGitPath(&szPath, szRoot.Text(), "CPPEngine.h")));
+
+	//What git said of why is kept until the next command (CleanupPlan3 P8), and a file outside the repository says so.
+	AssertTrue(strstr(cRepository.GetErrors(), "destination exists") != NULL);
+	AssertTrue(cRepository.IsTracked(TestGitPath(&szPath, szRoot.Text(), "CPPEngine.h")));
+	AssertString("", cRepository.GetErrors());
+	AssertFalse(cRepository.Add("/no-such-folder-for-git/Engine.h"));
+	AssertTrue(strstr(cRepository.GetErrors(), "/no-such-folder-for-git/Engine.h isn't in the repository") != NULL);
 
 	cRepository.Kill();
 	szNew.Kill();

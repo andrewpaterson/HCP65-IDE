@@ -656,9 +656,19 @@ P7. The scripted run's user file (F14).  [c]
     are safe today (they work on copies); a hand-run scripted session, or a check on a real solution
     (HCP65Kernal.hcp65user exists), would lose them.  Question 7 (G8 is the design route).
 
+    Not built here: question 7 makes it G2's, one writer for the user file, which G plans with its own questions.
 P8. GL: git's error text is kept (CGitCommand::GetErrors) but read only by TestGitLib, so a failed git mv gives no
     reason; IsTracked writes RunOnPath out (CleanupPlan2 V); SetIDETemplateAuthor's "&& cGit.Succeeded()" repeats what
     Run returns.  The step: the five waiting commands share one RunGit (A19) that logs git's errors.  [c]
+    Built 2026-12-01.  GitLib's RunGit(szDirectory, paszArguments, pszOutput, pszErrors) is the nine lines; the
+    repository's own RunGit keeps git's errors for GetErrors (a file outside the repository says so,
+    NotInRepository), and ReadRevisionText, RunOnPath, Move and ReadBranches use it; IsTracked is RunOnPath's
+    ls-files --error-unmatch; SetIDETemplateAuthor uses RunGit and its repeated Succeeded goes.  The errors are kept
+    for the caller rather than logged: IsTracked fails whenever a file isn't tracked.  Rename File's "couldn't be
+    renamed on the disk" says what git said.  A19's RunGit is this.  Checks: rename-file-git-fails (a committed copy
+    whose .git/index.lock is left: git mv fails), failing on the old code; TestGitLib's TestGitRepositoryMove reads
+    GetErrors after a failed move, a tracked file and a path outside the repository.  IDEChecks.py passes (681), TestGitLib
+    (289).
 
 
 W. Wrong results and misleading messages
@@ -1104,7 +1114,7 @@ A19. GL: the five commands of CGitRepository that wait, and SetIDETemplateAuthor
     to 12 files), SetOwnOption matching six by counted lengths: recorded, not a step until the options' table is
     designed.
     Not built here (2026-12-01): RunGit is P8's, and P2-P8 are out of this round; the BuildLib options were recorded,
-    not a step.
+    not a step.  RunGit was built with P8 (2026-12-01).
 
 
 X. Dead code and comments that no longer fit

@@ -848,6 +848,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 	SIDEFileRename*		psRename;
 	SIDEFileEdit*		psEdit;
 	SIDEFileEdit*		psLatest;
+	CGitRepository*		pcRepository;
 	Ptr<CIDEEditorTab>	pTab;
 	Ptr<CTextArea>		pEditor;
 	STextRange			sRange;
@@ -954,7 +955,14 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 		{
 			szMessage.Append("Rename stopped: ");
 			szMessage.Append(psRename->szOldPath);
-			szMessage.Append(" couldn't be renamed on the disk.");
+			szMessage.Append(" couldn't be renamed on the disk");
+			pcRepository = mpcContent->GetGitStatus()->GetGit()->FindRepository(psRename->szOldPath.Text());
+			if (pcRepository && (pcRepository->GetErrors()[0] != '\0'))
+			{
+				//What git said (CleanupPlan3 P8: it was kept, but no caller read it).
+				szMessage.Append(": ")->Append(pcRepository->GetErrors());
+			}
+			szMessage.Append('.');
 			for (j = i; j > 0; j--)
 			{
 				MoveFile(pasRenames->Get(j - 1)->szNewPath.Text(), pasRenames->Get(j - 1)->szOldPath.Text(), NULL);

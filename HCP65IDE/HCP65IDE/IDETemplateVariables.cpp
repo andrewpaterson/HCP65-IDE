@@ -228,23 +228,19 @@ void SetIDETemplateDateVariables(CTemplateValues* pcDest)
 //////////////////////////////////////////////////////////////////////////
 static void SetIDETemplateAuthor(const char* szDirectory, const char* szUser, CTemplateValues* pcDest)
 {
-	CGitCommand	cGit;
 	CArrayChars	aszArguments;
 	CChars		szName;
 
 	szName.Init();
-	cGit.Init();
 	aszArguments.Init();
 	aszArguments.Add("config");
 	aszArguments.Add("user.name");
-	if (cGit.Run(szDirectory, &aszArguments) && cGit.Succeeded())
+	if (RunGit(szDirectory, &aszArguments, &szName, NULL))
 	{
-		szName.Set(cGit.GetOutput()->Text());
 		szName.StripWhitespace(true);
 	}
 	pcDest->Set("AUTHOR", szName.Empty() ? szUser : szName.Text());
 	aszArguments.Kill();
-	cGit.Kill();
 	szName.Kill();
 }
 

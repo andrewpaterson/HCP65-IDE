@@ -157,6 +157,35 @@ bool CGitCommand::Succeeded(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// git run in szDirectory with paszArguments, waited for: what it wrote
+// added to pszOutput if it succeeded, what it said of why it failed to
+// pszErrors (NULL for neither).  True if it succeeded.  CleanupPlan3 P8:
+// each command that waits was these lines round its arguments.
+//
+//////////////////////////////////////////////////////////////////////////
+bool RunGit(const char* szDirectory, CArrayChars* paszArguments, CChars* pszOutput, CChars* pszErrors)
+{
+	CGitCommand	cCommand;
+	bool		bResult;
+
+	cCommand.Init();
+	bResult = cCommand.Run(szDirectory, paszArguments);
+	if (bResult && pszOutput)
+	{
+		pszOutput->Append(cCommand.GetOutput()->Text(), cCommand.GetOutput()->Length());
+	}
+	if (!bResult && pszErrors)
+	{
+		pszErrors->Append(cCommand.GetErrors()->Text());
+		pszErrors->StripWhitespace(true);
+	}
+	cCommand.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // szExecutable is run as git, with its folder if it isn't on the path.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -33,6 +33,7 @@ class CGitRepository
 {
 protected:
 	CChars		mszRoot;			//The top folder, full, without a separator at the end.
+	CChars		mszErrors;			//What git said of why the last command that waited failed (GetErrors).
 	CGitCommand	mcStatusCommand;	//Reading the status, while IsReadingStatus.
 	bool		mbReadingStatus;
 	bool		mbStatusAgain;		//Read it again when it has been: the files changed while it was read.
@@ -44,6 +45,7 @@ public:
 	void			Kill(void);
 
 	char*			GetRoot(void);
+	char*			GetErrors(void);
 	bool			GetRelativePath(const char* szFullPath, CChars* pszDest);
 
 	bool			StartStatus(void);
@@ -67,6 +69,8 @@ public:
 protected:
 	void			AddStatusArguments(CArrayChars* paszArguments);
 	bool			FinishStatus(void);
+	bool			RunGit(CArrayChars* paszArguments, CChars* pszOutput);
+	bool			NotInRepository(const char* szFullPath);
 };
 
 
