@@ -815,6 +815,7 @@ bool CIDESafeDelete::FindDeletion(SIDESafeDeletion* psDest)
 	}
 	if (psDest->szKey.Text()[0] == '@')
 	{
+		psDest->szName.Clear();
 		GetIDESymbolName(psDest->szKey.Text(), &psDest->szName);
 	}
 	else

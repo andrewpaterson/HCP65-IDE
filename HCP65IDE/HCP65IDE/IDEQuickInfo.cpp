@@ -1267,7 +1267,7 @@ bool CIDEQuickInfo::ShowEntryDocumentation(void)
 	if (bResult)
 	{
 		WriteDocumented(&sDocumented, false, mpDocumentation);
-		mszDocumentationName.Kill();
+		mszDocumentationName.Clear();
 		GetIDESymbolName(szKey.Text(), &mszDocumentationName);
 		mszDocumentationEntry.Set(szKey);
 		HideTip();

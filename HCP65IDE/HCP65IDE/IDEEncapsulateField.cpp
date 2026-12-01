@@ -432,6 +432,7 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 	{
 		return false;
 	}
+	psDest->szName.Clear();
 	GetIDESymbolName(psDest->szKey.Text(), &psDest->szName);
 	GetIDESymbolScope(psDest->szKey.Text(), &psDest->szClassKey);
 	psDest->bPossible = true;

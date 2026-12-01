@@ -989,23 +989,28 @@ void SIDERenameTarget::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A symbol's name as written: a local's is after its key's last colon
-// ("@A.cpp:6:12:iCount"), anything else's is after its scope.
+// A symbol's name as written, appended to pszDest as GetIDEScopedName
+// and GetIDESymbolScope append: a local's is after its key's last colon
+// ("@A.cpp:6:12:iCount"), anything else's is after its scope (CleanupPlan3
+// W1: it Init'ed pszDest, losing what its caller had written).
 //
 //////////////////////////////////////////////////////////////////////////
 void GetIDESymbolName(const char* szKey, CChars* pszDest)
 {
 	CChars		szScope;
+	CChars		szName;
 	CChars		szParameters;
 	const char*	szColon;
 
 	if (szKey[0] == '@')
 	{
 		szColon = strrchr(szKey, ':');
-		pszDest->Init(szColon ? szColon + 1 : szKey);
+		pszDest->Append(szColon ? szColon + 1 : szKey);
 		return;
 	}
-	SplitIDESymbolKey(szKey, &szScope, pszDest, &szParameters);
+	SplitIDESymbolKey(szKey, &szScope, &szName, &szParameters);
+	pszDest->Append(szName);
+	szName.Kill();
 	szParameters.Kill();
 	szScope.Kill();
 }
@@ -1237,6 +1242,7 @@ bool CIDECodeModel::FindRenameTarget(const char* szFileName, int iLine, int iCol
 	}
 
 	psDest->szKey.Set(pcSymbol->mszKey);
+	psDest->szName.Clear();
 	GetIDESymbolName(pcSymbol->mszKey.Text(), &psDest->szName);
 	psDest->bType = (pcSymbol->meKind == CPPSK_Namespace) || (pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_Enum) ||
 					(pcSymbol->meKind == CPPSK_Typedef) || (pcSymbol->meKind == CPPSK_ClassTemplate) || (pcSymbol->meKind == CPPSK_AliasTemplate);
@@ -2381,6 +2387,7 @@ bool CIDECodeModel::FindAssemblyTarget(const char* szKey, SIDERenameTarget* psDe
 	if (pcSymbol)
 	{
 		psDest->szKey.Set(pcSymbol->mszKey);
+		psDest->szName.Clear();
 		GetIDESymbolName(pcSymbol->mszKey.Text(), &psDest->szName);
 		FindAssemblyRename(pcSymbol, psDest);
 	}

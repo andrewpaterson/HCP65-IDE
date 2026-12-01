@@ -1068,6 +1068,7 @@ void CIDESignatures::FindOldParameters(SIDESignature* psSignature)
 	size					i;
 
 	psSite = psSignature->apsSites.GetPtr(0);
+	psSignature->szOldName.Clear();
 	GetIDESymbolName(psSignature->szKey.Text(), &psSignature->szOldName);
 	cFile.Init();
 	if (mpcContent->GetDocuments()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength))

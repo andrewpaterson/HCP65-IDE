@@ -352,6 +352,7 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 		szKey.Kill();
 		return false;
 	}
+	psDest->szName.Clear();
 	GetIDESymbolName(szKey.Text(), &psDest->szName);
 	psDest->bPossible = true;
 

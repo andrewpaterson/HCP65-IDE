@@ -816,6 +816,7 @@ bool CIDEMoveNamespace::FindMove(SIDENamespaceMove* psDest)
 	{
 		return false;
 	}
+	psDest->szName.Clear();
 	GetIDESymbolName(psDest->szKey.Text(), &psDest->szName);
 	szScope.Init();
 	GetIDESymbolScope(psDest->szKey.Text(), &szScope);

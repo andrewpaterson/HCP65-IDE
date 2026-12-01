@@ -529,7 +529,7 @@ bool CIDEUsages::FindAt(const char* szFileName, int iLine, int iColumn, bool bDe
 
 	psDest->uiOverrides = mpcContent->GetCodeModel()->FindOverrideLocations(szKey.Text(), &asLocations);
 	psDest->bDeclarations = bDeclarations;
-	psDest->szName.Kill();
+	psDest->szName.Clear();
 	GetIDESymbolName(szKey.Text(), &psDest->szName);
 	szKey.Kill();
 

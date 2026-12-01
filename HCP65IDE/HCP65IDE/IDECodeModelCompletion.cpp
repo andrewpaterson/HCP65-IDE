@@ -295,6 +295,7 @@ size CIDECodeModel::FindScopeSymbols(SIDEScopeQuery* psQuery, CArrayIDEScopeSymb
 			if (iScope < 0)
 			{
 				psDest->szScope.Init();
+				psDest->szName.Init();
 				GetIDESymbolName(pcSymbol->mszKey.Text(), &psDest->szName);
 				psDest->szParameters.Init();
 			}

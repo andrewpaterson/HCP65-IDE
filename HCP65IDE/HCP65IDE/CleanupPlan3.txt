@@ -630,6 +630,16 @@ W1. Text appended before GetIDESymbolName is wiped (and leaked).  [me]
     for "NS has a X already."), CIDETemplateInterface::Write (858-860: with several classes the status names only the
     last).  The step: it appends; the callers that need it empty Init first.  A check for Template Interface with two
     classes.
+    Built 2026-12-01.  GetIDESymbolName appends.  Its 63 calls: those that Init'ed just before are as they were; five
+    whose string the call used to Init are Init'ed or Cleared first (Change Signature, Completion, the code model's
+    completion, Quick Info, Find Usages); struct members a find may fill again are Cleared first (each struct's Init
+    starts them).  The three faults: Convert Member's inner namespace, Move to Namespace's "NS has a X already", and
+    Template Interface's list of classes.  Check function-to-member-inner-namespace (DotX of Geometry taking a
+    Geometry::Detail::CDot: Detail::CDot::DotX), failing on the old code (CDot::DotX).  The plan's check was Template
+    Interface with two classes, but the index records the members a template's calls resolve to for its first
+    instance only, so a second class never shows; and Move to Namespace's conflict can't be reached either: with a
+    Drawing::Area(Geometry::CPoint*) added, the key it looks up, Drawing::Area(Geometry::CPoint*), has no locations in
+    the index, so no conflict is reported.  Both are the index's, recorded here.  IDEChecks.py passes (652).
 
 W2. Problems' rows for GCC's messages are the whole output line (F9).  [c]
     CIDEProblems::UpdateProject reads each line again and looks for MSVC's "): ", though CIDEMessageOutput::

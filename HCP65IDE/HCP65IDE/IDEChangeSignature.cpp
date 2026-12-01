@@ -688,6 +688,7 @@ void CIDEChangeSignature::FindConflicts(SIDESignature* psSignature, SIDESignatur
 						szLine.Init();
 						GetIDEScopedName(psSite->szKey.Text(), &szLine);
 						szLine.Append(" still uses the parameter taken out, ");
+						szOther.Init();
 						GetIDESymbolName(psWritten->szKey.Text(), &szOther);
 						szLine.Append(szOther);
 						szOther.Kill();

@@ -407,6 +407,7 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 		return false;
 	}
 	psDest->szFileName.Set(pTab->GetFileName());
+	psDest->szName.Clear();
 	GetIDESymbolName(psDest->szKey.Text(), &psDest->szName);
 	//A function's own variable is keyed by where it is declared ("@file:line:column:name").
 	if (psDest->szKey.Text()[0] != '@')
@@ -849,6 +850,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 	{
 		return false;
 	}
+	psDest->szName.Clear();
 	GetIDESymbolName(psDest->szKey.Text(), &psDest->szName);
 	psDest->bPossible = true;
 

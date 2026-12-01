@@ -1134,6 +1134,7 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 	}
 	psDest->szKey.Set(szKey);
 	psDest->szName.Set(&szKey[psMove->sClass.szKey.Length() + 2]);
+	psDest->szOwnName.Clear();
 	GetIDESymbolName(szKey, &psDest->szOwnName);
 	psDest->bFunction = (uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate);
 	szClassName.Init();

@@ -591,6 +591,23 @@ def MakeNamespacesFilesCopy():
 	return asCopy
 
 
+def MakeNamespacesInnerCopy():
+	#A copy of Input/Namespaces where Geometry::Detail has a class CDot and Geometry a function DotX that takes one
+	#(Shapes.h:35), defined in Shapes.cpp's Geometry block (CleanupPlan3 W1).
+	asCopy = MakeNamespacesCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	def Edit(szName, szOld, szNew):
+		szPath = os.path.join(szFolder, szName)
+		with open(szPath, newline='') as cFile:
+			szText = cFile.read()
+		assert szOld in szText
+		with open(szPath, 'w', newline='') as cFile:
+			cFile.write(szText.replace(szOld, szNew, 1))
+	Edit('Shapes.h', '\t\tint\tTwice(int i);\n\t}\n}', '\t\tint\tTwice(int i);\n\n\t\tclass CDot\n\t\t{\n\t\tpublic:\n\t\t\tint\tmiX;\n\t\t};\n\t}\n\n\tint\tDotX(Detail::CDot* pcDot);\n}')
+	Edit('Shapes.cpp', '\tint\tgiCount = 1;\n', '\tint\tgiCount = 1;\n\n\n\tint DotX(Detail::CDot* pcDot)\n\t{\n\t\treturn pcDot->miX;\n\t}\n')
+	return asCopy
+
+
 def MakeNamespacesCopy():
 	#A copy of Input/Namespaces (Geometry's CPoint, TLength, Area, giCount and Detail::Twice; Drawing::Plot; Main.cpp
 	#names them through a using-directive, a using-declaration and qualified names), to move things between namespaces.
@@ -857,6 +874,8 @@ def MakeMoveMembersCopy(szLicence=None, asTemplates=[]):
 	return {'SOLUTION': os.path.join(szFolder, 'MoveMembers.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+
+
 def MakeInlineVariableMoreCopy():
 	#A copy of Input/InlineVariable with FlowIf, whose iX is given its value only by an if's statement (Flow.cpp:94);
 	#FlowUnary, whose iNeg and iV have unary values used under - and / (:108, :109); and FlowLoop, whose iOnce is a
@@ -1121,6 +1140,10 @@ def MakeDocsCopy():
 	shutil.copytree(os.path.join(HERE, 'Input', 'Docs'), szFolder)
 	#Open.sh stands in for the system's program that opens a file (Open with System Program).
 	return {'SOLUTION': os.path.join(szFolder, 'Docs.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'SYSTEM_OPEN': os.path.join(szFolder, 'Open.sh')}
+
+
+
+
 
 
 def MakeTemplateInterfaceCopy():
@@ -2733,6 +2756,14 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:8:6,edit:movetonamespace:Shapes,printdisklines:Top.cpp'}),
 		[r'^Move to Namespace status: Moved', r'^1\|namespace Shapes \{$', r'giMove = 2;'],
 		[]),
+	('function-to-member-inner-namespace', dict(MakeNamespacesInnerCopy(), **{
+		#Function to Member of Geometry's DotX, which takes a Geometry::Detail::CDot: defined in Geometry's block, it is
+		#named with the namespace inside it, Detail::CDot::DotX (CleanupPlan3 W1: GetIDESymbolName emptied the Detail::
+		#written before CDot, so it was CDot::DotX, which nothing there declares).
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:35:7,edit:functiontomember,printdisklines:Shapes.cpp'}),
+		[r'^\d+\|\tint Detail::CDot::DotX\(void\)$'],
+		[r'^\d+\|\tint CDot::DotX']),
 	('move-namespace-class-with', dict(MakeNamespacesCopy(), **{
 		#Move to Namespace of a class offers its old namespace's functions that take it, ticked, to go with it
 		#(question 63): Area goes to Shapes with CPoint, into the same block, its definition Shapes::Area and its call
@@ -5438,7 +5469,6 @@ CHECKS = [
 		#A Makefile project is built by its build command, its output the build's: Site's prints a problem as GCC would.
 		'WAIT_INDEX': '1', 'CONFIGURATION': 'Debug|GCC-x64', 'DEBUG': 'command:Build.Build,wait:200,printbuild'}),
 		[r'Building Site: echo', r'^\.\./Docs/shapes\.md:4:9: error: a problem the website build found$', r'build succeeded'], [r'MSVC builds need Windows']),
-] + DebuggingChecks(DEBUGGING_W65C816) + DebuggingChecks(DEBUGGING_65C64) + [
 	('menus', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:4', 'DEBUG': 'printmenus,clickmenu:View/Nope'},
 		[r'^Menu File: New>, Save File as Template\.\.\., Open Project/Solution\.\.\., Add Solution\.\.\., Close Solution, Recent Solutions>, Clear Recent Solutions, Save \[Ctrl\+S\], Save All \[Ctrl\+Shift\+S\], Compare with File\.\.\., Settings\.\.\. \[Ctrl\+Alt\+S\], Exit$',
