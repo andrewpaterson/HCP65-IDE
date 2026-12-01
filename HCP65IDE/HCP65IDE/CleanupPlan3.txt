@@ -765,6 +765,8 @@ W13. The project files' map is filled with no lock, its flag set before the fill
     WorkspaceChanged (false), which forgets the map without waiting: a job parsing then may read while the window thread
     refills it.  The step: the flag set after the fill; WorkspaceChanged waits for the edits thread before forgetting
     (or the two startup changes don't forget, as they change no items).  Mechanical.
+    Built 2026-12-01.  FindProjectFiles says they are found after it finds them; ForgetProjectFiles waits for the
+    edits thread first.  No check: a race.  IDEChecks.py passes (663).
 
 W14. Small.  [c]
     Bookmarks' ShowList (empty) and Find in Files' ShowResults (nothing found) return after BeginShow without EndShow,

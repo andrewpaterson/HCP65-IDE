@@ -629,7 +629,6 @@ void CIDECodeModel::FindProjectFiles(void)
 	{
 		return;
 	}
-	mbProjectFiles = true;
 	mcProjectFiles.ReInit();
 	for (i = 0; i < mpcWorkspace->NumProjects(); i++)
 	{
@@ -650,17 +649,23 @@ void CIDECodeModel::FindProjectFiles(void)
 			szPath.Kill();
 		}
 	}
+	//Found only once they all are (CleanupPlan3 W13: it was said before they were).
+	mbProjectFiles = true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The projects' items are found again the next time they are wanted: the
-// workspace's solutions, or a project's items, have changed.
+// workspace's solutions, or a project's items, have changed.  The edits
+// thread, which reads them (a completion job's parse), finishes what it
+// has first, so they aren't found again under it (CleanupPlan3 W13: Set
+// as Startup Project forgot them without waiting).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::ForgetProjectFiles(void)
 {
+	WaitForEditedFiles();
 	mbProjectFiles = false;
 }
 
