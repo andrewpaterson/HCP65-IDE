@@ -439,24 +439,6 @@ void CGCCBuild::AddWithoutConfiguration(CArrayBuildProjects* pasProjects, CArray
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the solution configuration built is a Debug one ("Debug|x64"),
-// as CMake's CONFIG:Debug: any other is built as Release.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CGCCBuild::IsDebugConfiguration(void)
-{
-	CChars	szSolution;
-	bool	bDebug;
-
-	szSolution.Init(mpcConfiguration->GetSolutionConfiguration());
-	bDebug = szSolution.StartsWith("Debug|");
-	szSolution.Kill();
-	return bDebug;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // szProjectOutput\Source.o for szSource (a path or a name).
 //
 //////////////////////////////////////////////////////////////////////////

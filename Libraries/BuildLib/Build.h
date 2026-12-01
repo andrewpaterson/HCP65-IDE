@@ -102,7 +102,6 @@ public:
 			bool		GetProgramPath(CChars* pszDest);
 			void		SetStartupProject(const char* szName);
 			void		SetRebuild(bool bRebuild);
-			bool		IsRebuild(void) const;
 			char*		GetStartupProject(void);
 			void		GetProjects(CArrayBuildProjects* pasDest, bool bOneApplication = false);
 

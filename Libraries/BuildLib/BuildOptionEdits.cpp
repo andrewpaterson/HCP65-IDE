@@ -487,19 +487,6 @@ CBuildOptionEdit* CBuildOptionEdits::GetEdit(size uiConfiguration, size uiProjec
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The condition of a project's group for one configuration of the
-// platform, as the tools write it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CBuildOptionEdits::GetOwnCondition(CBuildConfigurationOptionEdits* pcConfiguration, const char* szConfiguration, CChars* pszDest)
-{
-	pszDest->Set("'$(Configuration)|$(Platform)'=='");
-	pszDest->Append(szConfiguration)->Append('|')->Append(pcConfiguration->mszPlatform)->Append('\'');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A project as the configuration builds it: the project configuration its
 // row names, or the one of the configuration's own name without a row,
 // read on the toolchain's platform as a build reads it

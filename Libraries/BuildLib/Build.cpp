@@ -199,7 +199,6 @@ char* CBuild::GetStartupProject(void) { return mszStartupProject.Text(); }
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuild::SetRebuild(bool bRebuild) { mbRebuild = bRebuild; }
-bool CBuild::IsRebuild(void) const { return mbRebuild; }
 
 
 //////////////////////////////////////////////////////////////////////////

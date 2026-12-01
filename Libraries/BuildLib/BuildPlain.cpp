@@ -1121,6 +1121,5 @@ void CBuildPlain::MakeWrittenPath(const char* szPath, CChars* pszDest)
 
 char* CBuildPlain::GetOutput(void) { return mszOutput.Text(); }
 char* CBuildPlain::GetListings(void) { return mszListings.Text(); }
-EBuildToolchain CBuildPlain::GetToolchain(void) const { return meToolchain; }
 CHCP65BuildDescription* CBuildPlain::GetDescription(void) { return &mcDescription; }
 
