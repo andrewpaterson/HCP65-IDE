@@ -1278,6 +1278,13 @@ G4. CIDEDocuments (G1): three parts that share almost nothing: the tabs (34 func
     Settled (the user, 2026-12-01: "let's go the split route, investigate thoroughly before you continue with the
     implementation"): the edits thread's part is split out too, after reading it closely to confirm it splits cleanly
     (what it needs of the tabs); if it doesn't, the user is told before anything moves.
+    Looked at 2026-12-01 (build/cleanup3tools/fieldtable.py, the function-by-field table): the edits thread's part is
+    13 functions (UpdateEditedTabs, UpdateEditedTabsNow, GiveEditedTabs, ReindexAll, ReindexDiscarded, AddEditedFile,
+    TakeEditedFiles, and the previews' HighlightPreview, ForgetPreviewAsker, RemovePreview, GivePreviews, TakePreview,
+    IsHighlightingPreview) with 3 fields of its own (masPreviews, muiPreviewToken, muiIndexings); of the tabs it needs
+    only CIDEDocuments' public NumTabs, GetTab and FindTab; the rest of CIDEDocuments calls into it only from Free (the
+    previews let go of).  RequestHighlight stays: it marks a tab.  54 outside calls in about 30 files (39 of them
+    UpdateEditedTabsNow).  It splits cleanly.
 G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by value: the session (32 functions), the
     stack (7), breakpoints (31), line tables (19), line stepping (10); the client is every part's.  The line tables
     split cleanly as CIDELineTables, a member class (8 outside calls; their 5 calls to bind the breakpoints go up to the
