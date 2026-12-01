@@ -40,7 +40,7 @@ typedef CArrayTemplate<SCPP65DebugValue>	CArrayIDEDebugValues;
 //
 //A value typed into its Value cell is written (CIDEDebugStop::Write), and the owner told (the written event) to show
 //every window again.  Its context menu's Break When Value Changes puts a data breakpoint on the selected value, or
-//takes it off (CIDEDebugger::AddDataBreakpoint): a value in memory of 1 to 8 bytes.  A Watch's names are typed too (bWatch): a new expression in its empty last row, or one changed or
+//takes it off (CIDEBreakpoints::AddDataBreakpoint): a value in memory of 1 to 8 bytes.  A Watch's names are typed too (bWatch): a new expression in its empty last row, or one changed or
 //emptied (the renamed event: GetEditedRoot, GetEditedName), for its owner to keep.
 class CIDEValuesPane : public CObject
 {

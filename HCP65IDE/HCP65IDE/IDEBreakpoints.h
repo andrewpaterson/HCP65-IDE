@@ -1,0 +1,77 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __IDE_BREAKPOINTS_H__
+#define __IDE_BREAKPOINTS_H__
+#include "StandardLib/Object.h"
+#include "IDEFeature.h"
+#include "IDEDebugger.h"
+
+
+//The breakpoints (CleanupPlan3 G5, the user's choice: a feature with their model and their UI): at an address, on
+//data, on a source file's line.  They outlive a debugging session (the data breakpoints but for theirs); CIDEDebugger
+//sends them to the emulator whenever they change (BreakpointsChanged) and binds the source ones through its line
+//tables (BindSourceBreakpoint).
+class CIDEBreakpoints : public CIDEFeature
+{
+CONSTRUCTABLE(CIDEBreakpoints);
+DESTRUCTABLE(CIDEBreakpoints);
+protected:
+	CIDEDebugger*				mpcDebugger;
+	CArrayIDEBreakpoints		masBreakpoints;
+	CArrayIDEDataBreakpoints	masDataBreakpoints;
+	CArrayIDESourceBreakpoints	masSourceBreakpoints;
+
+public:
+	void					Init(CIDEContent* pcContent);
+	void					Class(void) override;
+	void					Free(void) override;
+
+	void					SetDebugger(CIDEDebugger* pcDebugger);
+	bool					ToggleBreakpoint(uint32 uiAddress);
+	bool					AddBreakpoint(uint32 uiAddress);
+	void					DeleteAllBreakpoints(void);
+	size					NumBreakpoints(void) const;
+	SIDEBreakpoint*			GetBreakpoint(size uiIndex);
+	SIDEBreakpoint*			FindBreakpoint(uint32 uiAddress);
+	SIDEDataBreakpoint*		AddDataBreakpoint(const char* szName, uint32 uiAddress, uint32 uiBytes, uint32 uiSpace, uint32 uiProcess, bool bReads);
+	SIDEDataBreakpoint*		FindDataBreakpoint(uint32 uiAddress, uint32 uiSpace);
+	void					RemoveDataBreakpoint(SIDEDataBreakpoint* psBreakpoint);
+	bool					ToggleSourceBreakpoint(const char* szFile, uint32 uiLine);
+	SIDESourceBreakpoint*	AddSourceBreakpoint(const char* szFile, uint32 uiLine, bool bEnabled);
+	SIDESourceBreakpoint*	FindSourceBreakpoint(const char* szFile, uint32 uiLine);
+	size					RenameSourceBreakpoints(const char* szFrom, const char* szTo);
+	size					NumSourceBreakpoints(void) const;
+	SIDESourceBreakpoint*	GetSourceBreakpoint(size uiIndex);
+	void					WriteSourceBreakpoints(CXMLWriter* pcWriter);
+	void					ReadSourceBreakpoints(CMarkupTag* pcRoot);
+	void					RemoveSourceBreakpointAt(size uiIndex);
+	void					BindSourceBreakpoints(void);
+	size					NumDataBreakpoints(void) const;
+	SIDEDataBreakpoint*		GetDataBreakpoint(size uiIndex);
+	void					ClearDataBreakpoints(void);
+
+protected:
+	void					Changed(void);
+	void					Bind(SIDESourceBreakpoint* psBreakpoint);
+};
+
+
+#endif // __IDE_BREAKPOINTS_H__

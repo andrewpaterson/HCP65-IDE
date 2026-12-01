@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEDebugger.h"
 #include "IDEDebugStop.h"
 #include "IDEText.h"
+#include "IDEBreakpoints.h"
 
 
 #define IDE_DEBUG_QUIT_WAIT		2000		//Milliseconds the emulator has to quit before it is ended.
@@ -87,9 +88,7 @@ void CIDEDebugger::Init(void)
 	muiSeenStops = 0;
 	muiSeenDisassemblies = 0;
 	muiSeenErrors = 0;
-	masBreakpoints.Init();
-	masDataBreakpoints.Init();
-	masSourceBreakpoints.Init();
+	mpcBreakpoints = NULL;
 	mcLineTables.Init();
 	mszStatus.Init("Not debugging.");
 }
@@ -105,14 +104,7 @@ void CIDEDebugger::Kill(void)
 	Stop();
 	mszStepFile.Kill();
 	mszStatus.Kill();
-	while (masSourceBreakpoints.NumElements() > 0)
-	{
-		RemoveSourceBreakpointAt(masSourceBreakpoints.NumElements() - 1);
-	}
-	masSourceBreakpoints.Kill();
 	mcLineTables.Kill();
-	masDataBreakpoints.Kill();
-	masBreakpoints.Kill();
 	mcNetwork.Kill();
 	mcShared.Kill();
 	mszChannel.Kill();
@@ -436,7 +428,10 @@ void CIDEDebugger::End(const char* szStatus)
 	mcNetwork.Init();
 	mbLaunched = false;
 	mbStarting = false;
-	masDataBreakpoints.RemoveAll();
+	if (mpcBreakpoints)
+	{
+		mpcBreakpoints->ClearDataBreakpoints();
+	}
 	mszStatus.Set(szStatus);
 }
 
@@ -939,122 +934,6 @@ bool CIDEDebugger::Restart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds a breakpoint at uiAddress, or removes the one there.  Returns
-// whether there is one now.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::ToggleBreakpoint(uint32 uiAddress)
-{
-	SIDEBreakpoint*	psBreakpoint;
-
-	psBreakpoint = FindBreakpoint(uiAddress);
-	if (psBreakpoint == NULL)
-	{
-		return AddBreakpoint(uiAddress);
-	}
-
-	masBreakpoints.RemoveAt(masBreakpoints.GetIndex(psBreakpoint));
-	BreakpointsChanged();
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::AddBreakpoint(uint32 uiAddress)
-{
-	SIDEBreakpoint*	psBreakpoint;
-
-	if (FindBreakpoint(uiAddress) != NULL)
-	{
-		return true;
-	}
-	psBreakpoint = masBreakpoints.Add();
-	psBreakpoint->uiAddress = uiAddress;
-	psBreakpoint->bEnabled = true;
-	BreakpointsChanged();
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDebugger::DeleteAllBreakpoints(void)
-{
-	masBreakpoints.Kill();
-	masBreakpoints.Init();
-	masDataBreakpoints.RemoveAll();
-	while (masSourceBreakpoints.NumElements() > 0)
-	{
-		RemoveSourceBreakpointAt(masSourceBreakpoints.NumElements() - 1);
-	}
-	BreakpointsChanged();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A data breakpoint over uiBytes at uiAddress in the emulator's space
-// uiSpace (and the process uiProcess there): the program stops after
-// writing them, or reading too (bReads).  The caller may give it its
-// value's type and bytes.
-//
-//////////////////////////////////////////////////////////////////////////
-SIDEDataBreakpoint* CIDEDebugger::AddDataBreakpoint(const char* szName, uint32 uiAddress, uint32 uiBytes, uint32 uiSpace, uint32 uiProcess, bool bReads)
-{
-	SIDEDataBreakpoint*	psBreakpoint;
-
-	psBreakpoint = masDataBreakpoints.Add();
-	memset(psBreakpoint, 0, sizeof(SIDEDataBreakpoint));
-	psBreakpoint->uiAddress = uiAddress;
-	psBreakpoint->uiBytes = uiBytes;
-	psBreakpoint->uiSpace = uiSpace;
-	psBreakpoint->uiProcess = uiProcess;
-	psBreakpoint->bReads = bReads;
-	strncpy(psBreakpoint->szName, szName, IDE_DATA_BREAKPOINT_NAME - 1);
-	BreakpointsChanged();
-	return psBreakpoint;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SIDEDataBreakpoint* CIDEDebugger::FindDataBreakpoint(uint32 uiAddress, uint32 uiSpace)
-{
-	SIDEDataBreakpoint*	psBreakpoint;
-	size				i;
-
-	for (i = 0; i < masDataBreakpoints.NumElements(); i++)
-	{
-		psBreakpoint = masDataBreakpoints.Get(i);
-		if ((psBreakpoint->uiAddress == uiAddress) && (psBreakpoint->uiSpace == uiSpace))
-		{
-			return psBreakpoint;
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDebugger::RemoveDataBreakpoint(SIDEDataBreakpoint* psBreakpoint)
-{
-	masDataBreakpoints.Remove(psBreakpoint);
-	BreakpointsChanged();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The emulator takes data breakpoints.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1085,27 +964,6 @@ uint32 CIDEDebugger::GetSpaceProcess(EAsm65StackSpace eSpace)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIDEBreakpoint* CIDEDebugger::FindBreakpoint(uint32 uiAddress)
-{
-	size			i;
-	SIDEBreakpoint*	psBreakpoint;
-
-	for (i = 0; i < masBreakpoints.NumElements(); i++)
-	{
-		psBreakpoint = masBreakpoints.Get(i);
-		if (psBreakpoint->uiAddress == uiAddress)
-		{
-			return psBreakpoint;
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::SendBreakpoints(void)
 {
 	CArrayTemplate<SDebugBreakpoint>	asBreakpoints;
@@ -1120,19 +978,24 @@ void CIDEDebugger::SendBreakpoints(void)
 	uint32								uiOwnProcess;
 	bool								bOwnRunning;
 
+	if (mpcBreakpoints == NULL)
+	{
+		return;
+	}
+
 	//The own program's breakpoints are its process's, and wait while it isn't running.
 	bOwnRunning = GetOwnProcess(&uiOwnProcess);
 	asBreakpoints.Init();
 	psBreakpoint = NULL;
-	for (i = 0; bOwnRunning && (i < masBreakpoints.NumElements()); i++)
+	for (i = 0; bOwnRunning && (i < mpcBreakpoints->NumBreakpoints()); i++)
 	{
-		asBreakpoints.Add()->Init(masBreakpoints.Get(i)->uiAddress, masBreakpoints.Get(i)->bEnabled, muiBreakpointSpace, uiOwnProcess);
+		asBreakpoints.Add()->Init(mpcBreakpoints->GetBreakpoint(i)->uiAddress, mpcBreakpoints->GetBreakpoint(i)->bEnabled, muiBreakpointSpace, uiOwnProcess);
 	}
 
 	//Each place a source breakpoint's line starts, once.
-	for (i = 0; i < masSourceBreakpoints.NumElements(); i++)
+	for (i = 0; i < mpcBreakpoints->NumSourceBreakpoints(); i++)
 	{
-		psSource = masSourceBreakpoints.Get(i);
+		psSource = mpcBreakpoints->GetSourceBreakpoint(i);
 		for (j = 0; j < psSource->auiAddresses.NumElements(); j++)
 		{
 			if (!GetTableTarget(psSource->auiTables.GetValue(j), bOwnRunning, uiOwnProcess, &uiSpace, &uiProcess))
@@ -1157,9 +1020,9 @@ void CIDEDebugger::SendBreakpoints(void)
 			}
 		}
 	}
-	for (i = 0; i < masDataBreakpoints.NumElements(); i++)
+	for (i = 0; i < mpcBreakpoints->NumDataBreakpoints(); i++)
 	{
-		psData = masDataBreakpoints.Get(i);
+		psData = mpcBreakpoints->GetDataBreakpoint(i);
 		asBreakpoints.Add()->Init(psData->uiAddress, true, psData->uiSpace, psData->uiProcess, psData->bReads ? DBK_ReadWrite : DBK_Write, psData->uiBytes);
 	}
 	mcClient.SetBreakpoints(asBreakpoints.GetData(), asBreakpoints.NumElements());
@@ -1599,108 +1462,6 @@ size CIDEDebugger::GetTableRank(size uiTable)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// F9 on line uiLine (1 based) of szFile: the breakpoint there, set on that
-// line or bound to it, goes; otherwise one is added.  True if there is
-// one there now.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::ToggleSourceBreakpoint(const char* szFile, uint32 uiLine)
-{
-	SIDESourceBreakpoint*	psBreakpoint;
-
-	psBreakpoint = FindSourceBreakpoint(szFile, uiLine);
-	if (psBreakpoint)
-	{
-		RemoveSourceBreakpointAt(masSourceBreakpoints.GetIndex(psBreakpoint));
-		BreakpointsChanged();
-		return false;
-	}
-	AddSourceBreakpoint(szFile, uiLine, true);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A breakpoint on line uiLine (1 based) of szFile, bound if the line
-// tables can (as saved ones are given back).
-//
-//////////////////////////////////////////////////////////////////////////
-SIDESourceBreakpoint* CIDEDebugger::AddSourceBreakpoint(const char* szFile, uint32 uiLine, bool bEnabled)
-{
-	SIDESourceBreakpoint*	psBreakpoint;
-
-	psBreakpoint = masSourceBreakpoints.Add();
-	psBreakpoint->szFile.Init(szFile);
-	psBreakpoint->uiLine = uiLine;
-	psBreakpoint->bEnabled = bEnabled;
-	psBreakpoint->uiBoundLine = 0;
-	psBreakpoint->auiAddresses.Init();
-	psBreakpoint->auiTables.Init();
-	BindSourceBreakpoint(psBreakpoint);
-	BreakpointsChanged();
-	return psBreakpoint;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The breakpoint of szFile set on line uiLine, or bound to it.
-//
-//////////////////////////////////////////////////////////////////////////
-SIDESourceBreakpoint* CIDEDebugger::FindSourceBreakpoint(const char* szFile, uint32 uiLine)
-{
-	size					ui;
-	SIDESourceBreakpoint*	psBreakpoint;
-
-	for (ui = 0; ui < masSourceBreakpoints.NumElements(); ui++)
-	{
-		psBreakpoint = masSourceBreakpoints.Get(ui);
-		if (psBreakpoint->szFile.EqualsIgnoreCase(szFile) && ((psBreakpoint->uiLine == uiLine) || (psBreakpoint->uiBoundLine == uiLine)))
-		{
-			return psBreakpoint;
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDebugger::RemoveSourceBreakpointAt(size uiIndex)
-{
-	SIDESourceBreakpoint*	psBreakpoint;
-
-	psBreakpoint = masSourceBreakpoints.Get(uiIndex);
-	psBreakpoint->auiTables.Kill();
-	psBreakpoint->auiAddresses.Kill();
-	psBreakpoint->szFile.Kill();
-	masSourceBreakpoints.RemoveAt(uiIndex);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Every source breakpoint bound again with the line tables there are now,
-// and given to the emulator if one is connected.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDebugger::BindSourceBreakpoints(void)
-{
-	size	ui;
-
-	for (ui = 0; ui < masSourceBreakpoints.NumElements(); ui++)
-	{
-		BindSourceBreakpoint(masSourceBreakpoints.Get(ui));
-	}
-	BreakpointsChanged();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The breakpoint's line's code in every line table that has the file:
 // each place it starts, or the next line's with code.  The first table
 // with the file says which line that is.
@@ -1738,8 +1499,6 @@ void CIDEDebugger::BindSourceBreakpoint(SIDESourceBreakpoint* psBreakpoint)
 }
 
 
-size CIDEDebugger::NumSourceBreakpoints(void) const { return masSourceBreakpoints.NumElements(); }
-SIDESourceBreakpoint* CIDEDebugger::GetSourceBreakpoint(size uiIndex) { return masSourceBreakpoints.SafeGet(uiIndex); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2107,10 +1866,10 @@ void CIDEDebugger::AppendDataStop(CChars* pszDest)
 	size				uiBytes;
 	bool				bChanged;
 
-	psBreakpoint = FindDataBreakpoint(mcClient.GetStopDataBreakpoint(), mcClient.GetStopSpace());
-	if (psBreakpoint == NULL)
+	psBreakpoint = mpcBreakpoints ? mpcBreakpoints->FindDataBreakpoint(mcClient.GetStopDataBreakpoint(), mcClient.GetStopSpace()) : NULL;
+	if ((psBreakpoint == NULL) && mpcBreakpoints)
 	{
-		psBreakpoint = FindDataBreakpoint(mcClient.GetStopDataBreakpoint(), DEBUG_SPACE_ANY);
+		psBreakpoint = mpcBreakpoints->FindDataBreakpoint(mcClient.GetStopDataBreakpoint(), DEBUG_SPACE_ANY);
 	}
 	if (psBreakpoint == NULL)
 	{
@@ -2248,90 +2007,26 @@ bool CIDEDebugger::IsDebugging(void) const { return mbStarting || mbClient; }
 bool CIDEDebugger::IsStopped(void) const { return GetState() == IDS_Stopped; }
 char* CIDEDebugger::GetStatus(void) { return mszStatus.Text(); }
 CDebugClient* CIDEDebugger::GetClient(void) { return mbClient ? &mcClient : NULL; }
-size CIDEDebugger::NumBreakpoints(void) const { return masBreakpoints.NumElements(); }
-SIDEBreakpoint* CIDEDebugger::GetBreakpoint(size uiIndex) { return masBreakpoints.Get(uiIndex); }
 uint32 CIDEDebugger::GetBreakpointSpace(void) const { return muiBreakpointSpace; }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The source breakpoints' tags, into the per-user file's root (the IDE's
-// CIDEUserFile writes the file, with other features' tags beside them).
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDebugger::WriteSourceBreakpoints(CXMLWriter* pcWriter)
-{
-	SIDESourceBreakpoint*	psBreakpoint;
-	char					szLine[16];
-	size					ui;
-
-	for (ui = 0; ui < masSourceBreakpoints.NumElements(); ui++)
-	{
-		psBreakpoint = masSourceBreakpoints.Get(ui);
-		snprintf(szLine, sizeof(szLine), "%u", (unsigned int)psBreakpoint->uiLine);
-		pcWriter->Begin(IDE_BREAKPOINT_TAG);
-		pcWriter->Attribute("File", psBreakpoint->szFile.Text());
-		pcWriter->Attribute("Line", szLine);
-		pcWriter->Attribute("Enabled", psBreakpoint->bEnabled ? "true" : "false");
-		pcWriter->End();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The source breakpoints among the per-user file's root's tags, in place
-// of these, bound with the line tables there are; none for NULL (no
-// file).
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDebugger::ReadSourceBreakpoints(CMarkupTag* pcRoot)
-{
-	CMarkupTag*		pcTag;
-	STagIterator	sIterator;
-	char*			szFile;
-	char*			szLine;
-	char*			szEnabled;
-
-	while (masSourceBreakpoints.NumElements() > 0)
-	{
-		RemoveSourceBreakpointAt(masSourceBreakpoints.NumElements() - 1);
-	}
-	for (pcTag = pcRoot ? pcRoot->GetTag(&sIterator) : NULL; pcTag; pcTag = pcRoot->GetNextTag(&sIterator))
-	{
-		if (StringCompare(pcTag->GetName(), IDE_BREAKPOINT_TAG) != 0)
-		{
-			continue;
-		}
-		szFile = pcTag->GetAttribute((char*)"File");
-		szLine = pcTag->GetAttribute((char*)"Line");
-		szEnabled = pcTag->GetAttribute((char*)"Enabled");
-		if (szFile && szLine && (atoi(szLine) > 0))
-		{
-			AddSourceBreakpoint(szFile, (uint32)atoi(szLine), (szEnabled == NULL) || (StringCompare(szEnabled, "false") != 0));
-		}
-	}
-	BreakpointsChanged();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The source breakpoints of the file szFrom are szTo's: how many.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDEDebugger::RenameSourceBreakpoints(const char* szFrom, const char* szTo)
-{
-	size	uiRenamed;
-	size	i;
-
-	uiRenamed = 0;
-	for (i = 0; i < masSourceBreakpoints.NumElements(); i++)
-	{
-		uiRenamed += RenameIDEFileName(&masSourceBreakpoints.Get(i)->szFile, szFrom, szTo) ? 1 : 0;
-	}
-	return uiRenamed;
-}
-
-
 CIDELineTables* CIDEDebugger::GetLineTables(void) { return &mcLineTables; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The breakpoints it sends (CleanupPlan3 G5: they were its fields), and
+// their source breakpoints bound again after the line tables change.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::SetBreakpoints(CIDEBreakpoints* pcBreakpoints) { mpcBreakpoints = pcBreakpoints; }
+CIDEBreakpoints* CIDEDebugger::GetBreakpoints(void) { return mpcBreakpoints; }
+
+
+void CIDEDebugger::BindSourceBreakpoints(void)
+{
+	if (mpcBreakpoints)
+	{
+		mpcBreakpoints->BindSourceBreakpoints();
+	}
+}

@@ -273,6 +273,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpBuildConfigurations);
 	M_Pointer(mpRunning);
 	M_Pointer(mpSettings);
+	M_Pointer(mpBreakpoints);
 	M_Pointer(mpDebugging);
 	M_Pointer(mpGitStatus);
 	M_Pointer(mpDiffs);
@@ -523,6 +524,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpBuildConfigurations = OMalloc<CIDEConfigurations>(this);
 	mpRunning = OMalloc<CIDERunning>(this);
 	mpSettings = OMalloc<CIDESettings>(this);
+	mpBreakpoints = OMalloc<CIDEBreakpoints>(this);
 	mpDebugging = OMalloc<CIDEDebugging>(this);
 
 	//What is kept in the workspace's per-user file, in the order it is written.
@@ -1307,6 +1309,7 @@ Ptr<CIDEGitStatus> CIDEContent::GetGitStatus(void) const { return mpGitStatus; }
 
 
 Ptr<CIDEDebugging> CIDEContent::GetDebugging(void) const { return mpDebugging; }
+Ptr<CIDEBreakpoints> CIDEContent::GetBreakpoints(void) const { return mpBreakpoints; }
 Ptr<CIDEConfigurations> CIDEContent::GetBuildConfigurations(void) const { return mpBuildConfigurations; }
 Ptr<CIDERunning> CIDEContent::GetRunning(void) const { return mpRunning; }
 Ptr<CIDESettings> CIDEContent::GetSettings(void) const { return mpSettings; }

@@ -99,6 +99,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEOccurrences.h"
 #include "IDEDocumentAnchors.h"
 #include "IDEEditedFiles.h"
+#include "IDEBreakpoints.h"
 #include "IDENavigationHistory.h"
 #include "IDECaretUsages.h"
 #include "IDEPasteHistory.h"
@@ -273,6 +274,7 @@ protected:
 	Ptr<CIDEConfigurations>		mpBuildConfigurations;	//The toolbar's run configuration, and the build configuration it builds.
 	Ptr<CIDERunning>			mpRunning;			//Start, running the run configuration's tool, and the Run tab.
 	Ptr<CIDESettings>			mpSettings;			//File, Settings, and the user's keys.
+	Ptr<CIDEBreakpoints>		mpBreakpoints;		//The breakpoints, at addresses, on data and on lines.
 	Ptr<CIDEDebugging>			mpDebugging;		//The Debug menu, the debugger and breakpoints.
 	Ptr<CIDEGitStatus>			mpGitStatus;		//Git statuses, the branch and change bars.
 	Ptr<CIDEDiffs>				mpDiffs;			//Compare with HEAD, a branch, a revision or a file.
@@ -358,6 +360,7 @@ public:
 	Ptr<CIDESettings>		GetSettings(void) const;
 	Ptr<CStatusBar>			GetStatusBar(void) const;
 	Ptr<CIDEDebugging>		GetDebugging(void) const;
+	Ptr<CIDEBreakpoints>		GetBreakpoints(void) const;
 	Ptr<CIDEGitStatus>		GetGitStatus(void) const;
 	Ptr<CIDEDiffs>			GetDiffs(void) const;
 	Ptr<CIDEAskClaude>		GetAskClaude(void) const;

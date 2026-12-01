@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "EmulatorDebugLib/DebugFormat.h"
 #include "IDEDebugView.h"
+#include "IDEBreakpoints.h"
 
 
 #define IDE_DEBUG_REGISTERS_PER_ROW		3
@@ -198,14 +199,14 @@ void CIDEDebugView::UpdateRegisters(CIDEDebugger* pcDebugger)
 	}
 
 	sz.Append("Breakpoints:");
-	if (pcDebugger->NumBreakpoints() == 0)
+	if (pcDebugger->GetBreakpoints()->NumBreakpoints() == 0)
 	{
 		sz.Append(" none");
 	}
-	for (i = 0; i < pcDebugger->NumBreakpoints(); i++)
+	for (i = 0; i < pcDebugger->GetBreakpoints()->NumBreakpoints(); i++)
 	{
 		sz.Append(' ');
-		pcDebugger->AppendAddress(&sz, pcDebugger->GetBreakpoint(i)->uiAddress);
+		pcDebugger->AppendAddress(&sz, pcDebugger->GetBreakpoints()->GetBreakpoint(i)->uiAddress);
 	}
 
 	mpRegisters->SetText(sz.Text());
@@ -254,7 +255,7 @@ void CIDEDebugView::UpdateDisassembly(CIDEDebugger* pcDebugger)
 		psInstruction = pcClient->GetInstruction(i);
 		mauiLineAddresses.Add(&psInstruction->uiAddress);
 		bAtProgram = (psInstruction->uiAddress == uiProgram) && pcDebugger->IsStopped();
-		bBreakpoint = pcDebugger->FindBreakpoint(psInstruction->uiAddress) != NULL;
+		bBreakpoint = pcDebugger->GetBreakpoints()->FindBreakpoint(psInstruction->uiAddress) != NULL;
 
 		sz.Set(bAtProgram ? "=> " : "   ");
 		sz.Append(bBreakpoint ? "* " : "  ");

@@ -143,6 +143,9 @@ typedef CArrayTemplate<SIDESourceBreakpoint>	CArrayIDESourceBreakpoints;
 //while it isn't running.  A process started stops the emulator before it runs: its breakpoints are given and it goes
 //on (the stop isn't shown).
 //Design page: Docs/ide/design/debugger.md
+class CIDEBreakpoints;
+
+
 class CIDEDebugger
 {
 protected:
@@ -183,10 +186,8 @@ protected:
 	size					muiSeenStops;
 	size					muiSeenDisassemblies;
 	size					muiSeenErrors;
-	CArrayIDEBreakpoints	masBreakpoints;
-	CArrayIDEDataBreakpoints	masDataBreakpoints;
-	CArrayIDESourceBreakpoints	masSourceBreakpoints;
 	CIDELineTables			mcLineTables;			//The programs' line tables (CleanupPlan3 G5).
+	CIDEBreakpoints*		mpcBreakpoints;			//The breakpoints it sends (CIDEBreakpoints, the content's).
 	CChars					mszStatus;
 
 public:
@@ -214,15 +215,6 @@ public:
 	bool					StepLine(bool bOver);
 	bool					Restart(void);
 
-	bool					ToggleBreakpoint(uint32 uiAddress);
-	bool					AddBreakpoint(uint32 uiAddress);
-	void					DeleteAllBreakpoints(void);
-	size					NumBreakpoints(void) const;
-	SIDEBreakpoint*			GetBreakpoint(size uiIndex);
-	SIDEBreakpoint*			FindBreakpoint(uint32 uiAddress);
-	SIDEDataBreakpoint*		AddDataBreakpoint(const char* szName, uint32 uiAddress, uint32 uiBytes, uint32 uiSpace, uint32 uiProcess, bool bReads);
-	SIDEDataBreakpoint*		FindDataBreakpoint(uint32 uiAddress, uint32 uiSpace);
-	void					RemoveDataBreakpoint(SIDEDataBreakpoint* psBreakpoint);
 	bool					CanWatch(void);
 	uint32					GetSpaceProcess(EAsm65StackSpace eSpace);
 	uint32					GetBreakpointSpace(void) const;
@@ -232,6 +224,10 @@ public:
 	bool					AddProcessLineTable(const char* szProgram, const char* szSpace, const char* szProcess);
 	bool					AddModuleLineTable(const char* szProgram, const char* szSpace, const char* szModule);
 	CIDELineTables*			GetLineTables(void);
+	void					SetBreakpoints(CIDEBreakpoints* pcBreakpoints);
+	CIDEBreakpoints*		GetBreakpoints(void);
+	void					BindSourceBreakpoint(SIDESourceBreakpoint* psBreakpoint);
+	void					BreakpointsChanged(void);
 	bool					FindSourceLine(uint32 uiAddress, CChars* pszFile, uint32* puiLine);
 	bool					GetStoppedLine(CChars* pszFile, uint32* puiLine);
 	int32					GetAtCall(SAsm65DebugFunction* psFunction);
@@ -242,14 +238,6 @@ public:
 	EAsm65DebugProcessor	GetStackProcessor(void);
 	uint32					GetStackSpace(EAsm65StackSpace eSpace);
 	bool					FindFrameLine(SAsm65StackFrame* psFrame, CChars* pszFile, uint32* puiLine);
-	bool					ToggleSourceBreakpoint(const char* szFile, uint32 uiLine);
-	SIDESourceBreakpoint*	AddSourceBreakpoint(const char* szFile, uint32 uiLine, bool bEnabled);
-	SIDESourceBreakpoint*	FindSourceBreakpoint(const char* szFile, uint32 uiLine);
-	size					RenameSourceBreakpoints(const char* szFrom, const char* szTo);
-	size					NumSourceBreakpoints(void) const;
-	SIDESourceBreakpoint*	GetSourceBreakpoint(size uiIndex);
-	void					WriteSourceBreakpoints(CXMLWriter* pcWriter);
-	void					ReadSourceBreakpoints(CMarkupTag* pcRoot);
 
 	bool					Poll(CArrayChars* paszOutput);
 
@@ -274,10 +262,7 @@ protected:
 	void					SendBreakpoints(void);
 	void					TellProcesses(CArrayChars* paszOutput);
 	void					TellModules(CArrayChars* paszOutput);
-	void					BreakpointsChanged(void);
 	void					BindSourceBreakpoints(void);
-	void					BindSourceBreakpoint(SIDESourceBreakpoint* psBreakpoint);
-	void					RemoveSourceBreakpointAt(size uiIndex);
 	bool					CanMove(void);
 	bool					StepOnInto(uint32 uiAddress);
 	bool					StepLineRanges(bool bOver);

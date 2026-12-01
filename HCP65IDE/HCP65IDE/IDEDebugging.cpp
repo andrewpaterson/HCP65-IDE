@@ -59,6 +59,8 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	mpDebugMenu = NULL;
 	mpDialog = NULL;
 	mcDebugger.Init();
+	mcDebugger.SetBreakpoints(&mpcContent->GetBreakpoints());
+	mpcContent->GetBreakpoints()->SetDebugger(&mcDebugger);
 	mpWindows = OMalloc<CIDEDebugWindows>(pcContent, &mcDebugger);
 	maszDefaultEmulators.Init();
 	maszDefaultEmulatorDirectories.Init();
@@ -119,7 +121,12 @@ void CIDEDebugging::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::Free(void)
 {
-	//An emulator being debugged is quit (or detached from).
+	//An emulator being debugged is quit (or detached from).  The breakpoints, if they are still there, are no longer
+	//its to send.
+	if (mpcContent->GetBreakpoints().IsNotNull())
+	{
+		mpcContent->GetBreakpoints()->SetDebugger(NULL);
+	}
 	mszStoppedFile.Kill();
 	mcDebugger.Kill();
 	maszDefaultEmulatorDirectories.Kill();
@@ -186,7 +193,7 @@ Ptr<CMenuContainer> CIDEDebugging::CreateDebugMenu(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::DeleteAllBreakpoints(void)
 {
-	mcDebugger.DeleteAllBreakpoints();
+	mpcContent->GetBreakpoints()->DeleteAllBreakpoints();
 	UpdateDebugView(true);
 }
 
@@ -718,7 +725,7 @@ bool CIDEDebugging::ToggleBreakpoint(void)
 	{
 		return false;
 	}
-	mcDebugger.ToggleBreakpoint(uiAddress);
+	mpcContent->GetBreakpoints()->ToggleBreakpoint(uiAddress);
 	UpdateDebugView(true);
 	return true;
 }
@@ -774,7 +781,7 @@ bool CIDEDebugging::ShowNewBreakpointDialog(void)
 	{
 		return false;
 	}
-	mcDebugger.AddBreakpoint(uiAddress);
+	mpcContent->GetBreakpoints()->AddBreakpoint(uiAddress);
 	UpdateDebugView(true);
 	return true;
 }
@@ -839,7 +846,7 @@ bool CIDEDebugging::AddDataBreakpoint(const char* szWhere, uint32 uiBytes, bool 
 		}
 		szName.Init();
 		mcDebugger.GetClient()->AppendAddress(&szName, uiAddress);
-		mcDebugger.AddDataBreakpoint(szName.Text(), uiAddress, uiBytes, mcDebugger.GetBreakpointSpace(), DEBUG_PROCESS_ANY, bReads);
+		mpcContent->GetBreakpoints()->AddDataBreakpoint(szName.Text(), uiAddress, uiBytes, mcDebugger.GetBreakpointSpace(), DEBUG_PROCESS_ANY, bReads);
 		szName.Kill();
 		return true;
 	}
@@ -1052,9 +1059,9 @@ void CIDEDebugging::PrintSourceBreakpoints(void)
 	size					i;
 	size					j;
 
-	for (i = 0; i < mcDebugger.NumSourceBreakpoints(); i++)
+	for (i = 0; i < mpcContent->GetBreakpoints()->NumSourceBreakpoints(); i++)
 	{
-		psBreakpoint = mcDebugger.GetSourceBreakpoint(i);
+		psBreakpoint = mpcContent->GetBreakpoints()->GetSourceBreakpoint(i);
 		szName.Init();
 		szDirectory.Init();
 		cFileUtil.SplitPath(psBreakpoint->szFile.Text(), &szName, &szDirectory);
@@ -1067,9 +1074,9 @@ void CIDEDebugging::PrintSourceBreakpoints(void)
 		szDirectory.Kill();
 		szName.Kill();
 	}
-	for (i = 0; i < mcDebugger.NumBreakpoints(); i++)
+	for (i = 0; i < mpcContent->GetBreakpoints()->NumBreakpoints(); i++)
 	{
-		printf("Address breakpoint: $%06X%s\n", (unsigned int)mcDebugger.GetBreakpoint(i)->uiAddress, mcDebugger.GetBreakpoint(i)->bEnabled ? "" : " (disabled)");
+		printf("Address breakpoint: $%06X%s\n", (unsigned int)mpcContent->GetBreakpoints()->GetBreakpoint(i)->uiAddress, mpcContent->GetBreakpoints()->GetBreakpoint(i)->bEnabled ? "" : " (disabled)");
 	}
 	fflush(stdout);
 }
@@ -1202,7 +1209,7 @@ void CIDEDebugging::RunDebugScript(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::ScriptBp(const char* szArgument)
 {
-	mcDebugger.AddBreakpoint((uint32)strtoul(szArgument, NULL, 16));
+	mpcContent->GetBreakpoints()->AddBreakpoint((uint32)strtoul(szArgument, NULL, 16));
 	UpdateDebugView(true);
 	return true;
 }
@@ -1513,7 +1520,7 @@ void CIDEDebugging::AddEditorItems(Ptr<CMenuContainer> pMenu)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::ToggleSourceBreakpoint(Ptr<CIDEEditorTab> pTab, size uiLine)
 {
-	mcDebugger.ToggleSourceBreakpoint(pTab->GetFileName(), (uint32)(uiLine + 1));
+	mpcContent->GetBreakpoints()->ToggleSourceBreakpoint(pTab->GetFileName(), (uint32)(uiLine + 1));
 	ShowBreakpoints(pTab);
 	SaveBreakpoints();
 	return true;
@@ -1747,9 +1754,9 @@ void CIDEDebugging::ShowBreakpoints(Ptr<CIDEEditorTab> pTab)
 
 	pEditor = pTab->GetCodeEditor();
 	pEditor->ClearLineGlyphs();
-	for (i = 0; i < mcDebugger.NumSourceBreakpoints(); i++)
+	for (i = 0; i < mpcContent->GetBreakpoints()->NumSourceBreakpoints(); i++)
 	{
-		psBreakpoint = mcDebugger.GetSourceBreakpoint(i);
+		psBreakpoint = mpcContent->GetBreakpoints()->GetSourceBreakpoint(i);
 		if (!psBreakpoint->szFile.EqualsIgnoreCase(pTab->GetFileName()))
 		{
 			continue;
@@ -1833,14 +1840,14 @@ void CIDEDebugging::SaveBreakpoints(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::WriteUser(CXMLWriter* pcWriter)
 {
-	mcDebugger.WriteSourceBreakpoints(pcWriter);
+	mpcContent->GetBreakpoints()->WriteSourceBreakpoints(pcWriter);
 	mpWindows->WriteUser(pcWriter);
 }
 
 
 void CIDEDebugging::ReadUser(CMarkupTag* pcRoot)
 {
-	mcDebugger.ReadSourceBreakpoints(pcRoot);
+	mpcContent->GetBreakpoints()->ReadSourceBreakpoints(pcRoot);
 	mpWindows->ReadUser(pcRoot);
 }
 
@@ -1913,7 +1920,7 @@ void CIDEDebugging::FileRenamed(const char* szFrom, const char* szTo)
 {
 	Ptr<CIDEEditorTab>	pTab;
 
-	if (mcDebugger.RenameSourceBreakpoints(szFrom, szTo) == 0)
+	if (mpcContent->GetBreakpoints()->RenameSourceBreakpoints(szFrom, szTo) == 0)
 	{
 		return;
 	}

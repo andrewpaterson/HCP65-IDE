@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/PointerFunctions.h"
 #include "IDEDebugStop.h"
+#include "IDEBreakpoints.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -548,7 +549,7 @@ bool CIDEDebugStop::CanWatch(SCPP65DebugValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 SIDEDataBreakpoint* CIDEDebugStop::FindDataBreakpoint(SCPP65DebugValue* psValue)
 {
-	return mpcDebugger->FindDataBreakpoint(psValue->uiAddress, mpcDebugger->GetStackSpace((EAsm65StackSpace)psValue->uiSpace));
+	return mpcDebugger->GetBreakpoints()->FindDataBreakpoint(psValue->uiAddress, mpcDebugger->GetStackSpace((EAsm65StackSpace)psValue->uiSpace));
 }
 
 
@@ -571,7 +572,7 @@ bool CIDEDebugStop::AddDataBreakpoint(const char* szName, SCPP65DebugValue* psVa
 		return false;
 	}
 	eSpace = (EAsm65StackSpace)psValue->uiSpace;
-	psBreakpoint = mpcDebugger->AddDataBreakpoint(szName, psValue->uiAddress, psValue->pcRecords->GetType(psValue->uiType)->uiBytes, mpcDebugger->GetStackSpace(eSpace),
+	psBreakpoint = mpcDebugger->GetBreakpoints()->AddDataBreakpoint(szName, psValue->uiAddress, psValue->pcRecords->GetType(psValue->uiType)->uiBytes, mpcDebugger->GetStackSpace(eSpace),
 												  mpcDebugger->GetSpaceProcess(eSpace), bReads);
 	psBreakpoint->pcRecords = psValue->pcRecords;
 	psBreakpoint->uiType = psValue->uiType;

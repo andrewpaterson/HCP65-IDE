@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
 #include "IDEValuesPane.h"
+#include "IDEBreakpoints.h"
 
 
 #define IDE_VALUES_NAME_WIDTH	180
@@ -256,7 +257,7 @@ bool CIDEValuesPane::ToggleDataBreakpoint(int32 iNode)
 	psBreakpoint = mpcStop->FindDataBreakpoint(psValue);
 	if (psBreakpoint)
 	{
-		mpcStop->GetDebugger()->RemoveDataBreakpoint(psBreakpoint);
+		mpcStop->GetDebugger()->GetBreakpoints()->RemoveDataBreakpoint(psBreakpoint);
 		return true;
 	}
 	szName.Init();
