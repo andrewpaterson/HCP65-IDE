@@ -223,33 +223,31 @@ void CIDEDebugging::ResolveEmulatorPath(const char* szPath, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A run configuration's path: relative to the workspace's file, or to the
-// first solution's folder, where that will be written, before it has been.
+// A run configuration's path, full: relative to its solution's folder if
+// it is shared, else to the workspace's file (GetRunConfigurationDirectory;
+// CleanupPlan3 P4, question 6: a shared one's were the workspace's), with
+// Windows' separators as the committed ones have them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDebugging::ResolveRunPath(const char* szPath, CChars* pszDest)
+void CIDEDebugging::ResolveRunPath(CRunConfiguration* pcRun, const char* szPath, CChars* pszDest)
 {
 	CFileUtil	cFileUtil;
-	CChars		szFile;
-	CChars		szName;
+	CChars		szPart;
 
-	if (cFileUtil.IsAbsolutePath(szPath))
+	szPart.Init(szPath);
+	cFileUtil.FixSeparators(&szPart);
+	if (cFileUtil.IsAbsolutePath(szPart.Text()))
 	{
-		pszDest->Set(szPath);
-		return;
+		pszDest->Set(szPart);
 	}
-	szName.Init();
-	szFile.Init(mpcContent->GetWorkspace()->GetFile());
-	if (szFile.Empty() && (mpcContent->GetWorkspace()->NumSolutions() > 0))
+	else
 	{
-		szFile.Set(mpcContent->GetWorkspace()->GetSolution(0)->mszFile);
+		pszDest->Set("");
+		mpcContent->GetWorkspace()->GetRunConfigurationDirectory(pcRun, pszDest);
+		cFileUtil.AppendToPath(pszDest, szPart.Text());
+		cFileUtil.FullPath(pszDest);
 	}
-	pszDest->Set("");
-	cFileUtil.SplitPath(szFile.Text(), &szName, pszDest);
-	cFileUtil.AppendToPath(pszDest, szPath);
-	cFileUtil.FullPath(pszDest);
-	szFile.Kill();
-	szName.Kill();
+	szPart.Kill();
 }
 
 
@@ -277,7 +275,7 @@ bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CCha
 	pszDirectory->Set("");
 	if ((pcRun != NULL) && pcRun->HasTool())
 	{
-		ResolveRunPath(pcRun->GetTool(), pszExecutable);
+		ResolveRunPath(pcRun, pcRun->GetTool(), pszExecutable);
 		cFileUtil.SplitPath(pszExecutable->Text(), &szFile, pszDirectory);
 		ChooseRunDirectory(pcRun, pszDirectory, pszArguments);
 	}
@@ -318,7 +316,7 @@ void CIDEDebugging::ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDire
 {
 	if ((pcRun != NULL) && (pcRun->GetDirectory()[0] != '\0'))
 	{
-		ResolveRunPath(pcRun->GetDirectory(), pszDirectory);
+		ResolveRunPath(pcRun, pcRun->GetDirectory(), pszDirectory);
 	}
 	pszArguments->Set((pcRun != NULL) ? pcRun->GetArguments() : "");
 }

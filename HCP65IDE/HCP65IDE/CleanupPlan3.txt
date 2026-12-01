@@ -603,6 +603,16 @@ P4. Run Configurations' edits.  [c unless said]
        (CIDEDebugging::ResolveRunPath), where BL's GetRunConfigurationDirectory and building.md say a shared one's paths
        are its solution's; Store rebases only Card and Loads.  [l]  Question 6.
 
+    Built 2026-12-01.  1: Keep writes the paths back into the form as Store kept them, so keeping it again (OK keeps
+    it twice) keeps the same.  2: another row, or Add, isn't chosen while the address isn't a number
+    (IsAddressTyped, Approve's test), saying why.  The empty build configuration taking the row before's (likely)
+    didn't show: the old dialog kept none, in the check below; nothing was changed for it.  3, as question 6
+    decided: ResolveRunPath resolves from GetRunConfigurationDirectory (a shared one's solution's folder) with the
+    separators fixed (a "..\" path was run as it was written on Linux), and Store rebases Tool and Directory with
+    Card and Loads (RebaseRunPath).  building.md says where paths are relative to and the address rule.  Checks:
+    run-configuration-stored-elsewhere (a workspace file two folders down; a check step keeps the form once before
+    OK, as Show did) and run-configuration-address-kept fail on the old code; run-configuration-no-build passes on
+    both, kept as a guard.  IDEChecks.py passes (677).
 P5. BL CommandBuild runs a Makefile project's command line through the shell raw (AddMakefileCommand, CommandBuild.cpp
     106-122): CVcxProject::ExpandMacros isn't called, so $(SolutionDir) is the shell's command substitution; on Windows
     its quotes are escaped for MSVCRT, not cmd.exe [l].  The step: expand the macros first; a TestBuildLib test.  [c]

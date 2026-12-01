@@ -228,10 +228,11 @@ shows the run configurations on the left, Add and Remove under them, and the one
 **Open Card File** closes the dialog and opens the selected run configuration's card file, where its programs
 are edited.
 
-Paths may be relative to the workspace's file.  Without a tool, one that builds for the W65C816 starts the
+Paths may be relative to where the run configuration is kept: the workspace's file for a private one, its
+solution's folder for a shared one.  Without a tool, one that builds for the W65C816 starts the
 emulator, and one that builds with GCC starts what it linked of the startup solution's startup project, in
 the project's folder.  It works on copies, so Cancel changes nothing; OK isn't allowed while a name is empty or
-used twice.
+used twice, and neither OK nor another row is while the address of the file loaded first isn't a number.
 
 ### Private and shared
 

@@ -573,6 +573,35 @@ void CIDERunConfigurationsDialog::MakeRelative(const char* szDirectory, const ch
 
 //////////////////////////////////////////////////////////////////////////
 //
+// szPath, relative to szOld, written relative to szNew into pszDest; as
+// it is if it is empty or absolute.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERunConfigurationsDialog::RebaseRunPath(const char* szOld, const char* szNew, const char* szPath, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFull;
+	CChars		szFixed;
+
+	szFixed.Init(szPath);
+	cFileUtil.FixSeparators(&szFixed);
+	if ((szPath[0] == '\0') || cFileUtil.IsAbsolutePath(szFixed.Text()))
+	{
+		pszDest->Set(szPath);
+	}
+	else
+	{
+		szFull.Init();
+		FullPathFrom(szOld, szPath, &szFull);
+		MakeRelative(szNew, szFull.Text(), pszDest);
+		szFull.Kill();
+	}
+	szFixed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The run configuration is kept beside the solution in szShared, or in
 // the workspace (NULL).  Its paths, which are relative to where it is
 // kept, are written again for there so they name the same files.
@@ -605,6 +634,11 @@ void CIDERunConfigurationsDialog::Store(CRunConfiguration* pcRun, const char* sz
 		MakeRelative(szNew.Text(), szFull.Text(), &szPath);
 		pcRun->SetCard(szPath.Text());
 	}
+
+	//A shared one's tool and folder are its solution's too (CleanupPlan3 P4, question 6); an absolute one stays.
+	RebaseRunPath(szOld.Text(), szNew.Text(), cOld.GetTool(), &szFull);
+	RebaseRunPath(szOld.Text(), szNew.Text(), cOld.GetDirectory(), &szPath);
+	pcRun->SetTool(szFull.Text(), szPath.Text(), cOld.GetArguments());
 	pcRun->ClearLoads();
 	for (i = 0; i < cOld.NumLoads(); i++)
 	{
@@ -675,6 +709,17 @@ void CIDERunConfigurationsDialog::Keep(void)
 		}
 	}
 	Store(pcRun, (mpStored->GetSelected() > 0) ? maszSolutions.GetText((size)mpStored->GetSelected() - 1) : NULL);
+
+	//The form says the paths as they are now kept, so keeping it again keeps the same (CleanupPlan3 P4: OK kept it
+	//twice, and the second time added the load as it was typed, for where it was kept before).
+	mbUpdating = true;
+	mpTool->SetText(pcRun->GetTool());
+	mpDirectory->SetText(pcRun->GetDirectory());
+	if (pcRun->NumLoads() == 1)
+	{
+		mpLoadFile->SetText(pcRun->GetLoadFile(0));
+	}
+	mbUpdating = false;
 	szCard.Init();
 	if (mpCard->GetSelected() > 0)
 	{
@@ -699,6 +744,15 @@ void CIDERunConfigurationsDialog::SelectionChanged(void)
 	{
 		return;
 	}
+	if (!IsAddressTyped())
+	{
+		//The row stays chosen until its address is put right.
+		mbUpdating = true;
+		mpList->Select(miSelected);
+		mbUpdating = false;
+		return;
+	}
+	mpError->SetText("");
 	Keep();
 	miSelected = mpList->GetSelected();
 	ShowSelected();
@@ -749,6 +803,10 @@ void CIDERunConfigurationsDialog::AddConfiguration(void)
 	size	i;
 	bool	bUsed;
 
+	if (!IsAddressTyped())
+	{
+		return;
+	}
 	Keep();
 	szName.Init(IDE_RUN_DIALOG_NEW_NAME);
 	iNumber = 1;
@@ -810,6 +868,31 @@ void CIDERunConfigurationsDialog::RemoveConfiguration(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the selected one's address, if it loads a file the form shows,
+// is a number; if not the form says so.  It is kept as a number, so one
+// that isn't would be 0 (CleanupPlan3 P4: another row chosen kept it so,
+// silently).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERunConfigurationsDialog::IsAddressTyped(void)
+{
+	char*	szEnd;
+
+	if ((miSelected >= 0) && (masEdited.Get(miSelected)->NumLoads() <= 1) && (mpLoadFile->GetText()[0] != '\0'))
+	{
+		strtoul(mpLoadAddress->GetText(), &szEnd, 0);
+		if ((szEnd == mpLoadAddress->GetText()) || (*szEnd != '\0'))
+		{
+			mpError->SetText("The address the file is loaded at isn't a number.");
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // OK closes the dialog only if every run configuration has a name of its
 // own; otherwise the first that hasn't is selected and the form says why.
 //
@@ -819,17 +902,11 @@ bool CIDERunConfigurationsDialog::Approve(void)
 	size		i;
 	size		j;
 	const char*	szProblem;
-	char*		szEnd;
 
 	//The address typed is looked at before it is kept as a number.
-	if ((miSelected >= 0) && (masEdited.Get(miSelected)->NumLoads() <= 1) && (mpLoadFile->GetText()[0] != '\0'))
+	if (!IsAddressTyped())
 	{
-		strtoul(mpLoadAddress->GetText(), &szEnd, 0);
-		if ((szEnd == mpLoadAddress->GetText()) || (*szEnd != '\0'))
-		{
-			mpError->SetText("The address the file is loaded at isn't a number.");
-			return false;
-		}
+		return false;
 	}
 	Keep();
 	mpError->SetText("");

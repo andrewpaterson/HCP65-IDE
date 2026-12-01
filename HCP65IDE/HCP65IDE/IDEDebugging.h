@@ -138,7 +138,7 @@ protected:
 	void				AddImageLineTable(const char* szFile, const char* szSpace, const char* szCardPath);
 	void				CheckCardImages(const char* szCard, CArrayChars* paszLines);
 	void				PrintSourceBreakpoints(void);
-	void				ResolveRunPath(const char* szPath, CChars* pszDest);
+	void				ResolveRunPath(CRunConfiguration* pcRun, const char* szPath, CChars* pszDest);
 	bool				ShowAddressDialog(const char* szTitle, const char* szLabel, const char* szDefault, bool bHex, uint32* puiValue);
 	bool				StartDebugging(void);
 	bool				RestartDebugging(void);

@@ -113,6 +113,8 @@ protected:
 	void				GetDirectory(CRunConfiguration* pcRun, CChars* pszDest);
 	void				MakeRelative(const char* szDirectory, const char* szFull, CChars* pszDest);
 	void				Store(CRunConfiguration* pcRun, const char* szShared);
+	void				RebaseRunPath(const char* szOld, const char* szNew, const char* szPath, CChars* pszDest);
+	bool				IsAddressTyped(void);
 	void				KillEdited(void);
 };
 

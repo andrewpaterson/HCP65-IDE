@@ -211,6 +211,32 @@ def MakeCardCopy():
 	return asCopy
 
 
+def MakeDeepWorkspaceCopy():
+	#MakeCardCopy's Program solution opened by a workspace file two folders down from the solutions (Deep/Er), so a
+	#private run configuration's paths (relative to the workspace file) and a shared one's (relative to its solution)
+	#differ; and Program/tool.sh, a tool that says it ran.
+	asCopy = MakeCardCopy()
+	szProgram = os.path.dirname(asCopy['SOLUTION'])
+	szDeep = os.path.join(os.path.dirname(szProgram), 'Deep', 'Er')
+	os.makedirs(szDeep)
+	szWorkspace = os.path.join(szDeep, 'Checks.hcp65workspace')
+	open(szWorkspace, 'w', newline='').write('<?xml version="1.0" encoding="UTF-8"?>\n<Workspace>\n  <Solution File="%s" Startup="true"/>\n</Workspace>\n' % asCopy['SOLUTION'])
+	szTool = os.path.join(szProgram, 'tool.sh')
+	open(szTool, 'w', newline='').write('#!/bin/sh\necho tool ran\n')
+	os.chmod(szTool, 0o755)
+	asCopy['SOLUTION'] = szWorkspace
+	return asCopy
+
+
+def MakeNoBuildRunCopy():
+	#MakeCardCopy's Program solution with a shared run configuration that names no build configuration.
+	asCopy = MakeCardCopy()
+	szRun = os.path.join(os.path.dirname(asCopy['SOLUTION']), '.run')
+	os.makedirs(szRun, exist_ok=True)
+	open(os.path.join(szRun, 'Empty.hcp65run'), 'w', newline='').write('<?xml version="1.0" encoding="UTF-8"?>\n<RunConfiguration Name="Empty" Tool="/bin/true"/>\n')
+	return asCopy
+
+
 def MakeToolsCopy():
 	#A copy of the test solutions opened on Tools, which has two applications (First and Second) and a library (Shared).
 	asCopy = MakeSolutionCopy()
@@ -5485,6 +5511,33 @@ CHECKS = [
 		 r'^Configuration: \[On Card\] \[Release\|HCP65C816\]: .*On Card, Edit Configurations\.\.\.,$',
 		 r'<RunConfiguration Name="On Card" Configuration="Release\|HCP65C816" Card="\.\.\\Cards\\Test\.hcp65card">$',
 		 r'<Load File="\.\.\\Kernel\\k\.rom" Address="0x8000"/>$'], []),
+	('run-configuration-stored-elsewhere', dict(MakeDeepWorkspaceCopy(), **{
+		#Made private (its paths typed from the workspace file's folder, Deep/Er) and stored beside the solution on OK:
+		#its tool and the file it loads are written relative to the solution's folder, once (CleanupPlan3 P4: OK kept the
+		#form twice, the second time adding the load as typed again: check keeps it once before OK, as Show's OK did; the
+		#tool wasn't rebased), and Start finds the tool
+		#from there, as a shared one's paths are its solution's (question 6).
+		'DIALOG_ANSWER': 'OK',
+		'RUN_EDITS': 'add;name:Tool;build:Release|HCP65C816;tool:..\\..\\Program\\tool.sh;load:..\\..\\Kernel\\k.rom;at:0x8000;stored:1;check',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printdisklines:.run/Tool.hcp65run,command:Run.Start,wait:500,printrun'}),
+		[r'<RunConfiguration Name="Tool" .*Tool="tool\.sh"', r'<Load File="\.\.\\Kernel\\k\.rom" Address="0x8000"/>$',
+		 r'^Running: \S*/Program/tool\.sh$', r'^tool ran$'], [r'Tool="\.\.', r'File="\.\.\\\.\.', r'^Running: \S*/Deep/']),
+	('run-configuration-address-kept', dict(MakeCardCopy(), **{
+		#An address that isn't a number keeps its row selected, saying why, rather than becoming 0 when another row is
+		#chosen (CleanupPlan3 P4); put right, the other row is chosen.
+		'DIALOG_ANSWER': 'Cancel',
+		#Adding another is refused the same way.  (Rows 0 and 1 are the copy's private ones, which load nothing.)
+		'RUN_EDITS': 'select:0;load:k.rom;at:$C000;select:1;print;check;add;print;at:0xC000;select:1;print',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1'}),
+		[r'^Run form: \[[^]]*\] load \[k\.rom\] at \[\$C000\]', r"^Run dialog: refused \[The address the file is loaded at isn't a number\.\]$",
+		 r'^Run form: \[[^]]*\] load \[k\.rom\] at \[\$C000\]', r'^Run form: \[[^]]*\] load \[\] at \[\]'], []),
+	('run-configuration-no-build', dict(MakeNoBuildRunCopy(), **{
+		#A shared one with no build configuration (Program's .run/Empty.hcp65run, row 0) shown after one that has one
+		#keeps none, rather than taking the row before's (CleanupPlan3 P4's 2, likely: the old dialog kept none too).
+		'DIALOG_ANSWER': 'OK',
+		'RUN_EDITS': 'add;name:A;build:Release|HCP65C816;select:0;print',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printdisklines:.run/Empty.hcp65run'}),
+		[r'^Run form: \[Empty\]', r'<RunConfiguration Name="Empty"'], [r'Name="Empty" Configuration="Release']),
 	('run-configuration-no-tool', {
 		#A tool that isn't there says so when it starts.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Missing;tool:/no/such/tool',
