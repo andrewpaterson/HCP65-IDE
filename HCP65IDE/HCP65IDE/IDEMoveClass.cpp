@@ -1079,8 +1079,10 @@ void CIDEMoveClass::EndCreating(bool bWritten)
 	if (!bWritten && bCreated)
 	{
 		//Not written: the files made are taken away again, out of the projects too, not left empty in them
-		//(CleanupPlan3 R11).
+		//(CleanupPlan3 R11), and the projects read again as they now are (P6: the model kept the files made).
 		mpcContent->GetEdit()->UndoLastLogGroup();
+		mpcContent->GetCodeModel()->Reset();
+		mpcContent->GetSolutions()->WorkspaceChanged(true);
 	}
 }
 
@@ -1247,10 +1249,32 @@ void CIDEMoveClass::PlaceFile(const char* szPath, const char* szBeside)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szText from uiStart to uiEnd is only white space.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDEBlankRange(const char* szText, size uiStart, size uiEnd)
+{
+	size	i;
+
+	for (i = uiStart; i < uiEnd; i++)
+	{
+		if (!strchr(" \t\r\n", szText[i]))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each CMakeLists.txt in a project's directory, or one or two above it,
 // that has a line naming the file at szBeside gets that line again after
-// it with szNewName in the name's place.  With no szNewName the lines
-// that name the file are taken out: what was added for it, taken away.
+// it with szNewName in the name's place, or, on a line that names more
+// than the file, the new name after it on the line.  With no szNewName
+// the names of the file are taken out, a line of its own with them: what
+// was added for it, taken away.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
@@ -1270,6 +1294,8 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 	size				uiAt;
 	size				uiLineStart;
 	size				uiNext;
+	size				uiTokenStart;
+	size				uiTokenEnd;
 	size				i;
 	size				j;
 	bool				bChanged;
@@ -1329,6 +1355,40 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 			}
 			uiLineStart = FindIDELineStart(szText.Text(), uiAt);
 			uiNext = FindIDENextLine(szText.Text(), uiAt);
+
+			//The name as the list writes it (with its folder, in its quotes), and whether the line has anything else: a
+			//line like add_executable(App Main.cpp Drum.cpp) is given the new file, or loses it, on itself (CleanupPlan3
+			//P6: the line was copied whole, a second add_executable, and taken out whole).
+			for (uiTokenStart = uiAt; (uiTokenStart > uiLineStart) && !strchr(" \t()", szText.Text()[uiTokenStart - 1]); uiTokenStart--)
+			{
+			}
+			for (uiTokenEnd = uiAt + uiOldLength; (szText.Text()[uiTokenEnd] != '\0') && !strchr(" \t()\r\n", szText.Text()[uiTokenEnd]); uiTokenEnd++)
+			{
+			}
+			if (!IsIDEBlankRange(szText.Text(), uiLineStart, uiTokenStart) || !IsIDEBlankRange(szText.Text(), uiTokenEnd, uiNext))
+			{
+				if (!szNewName)
+				{
+					while ((uiTokenStart > uiLineStart) && ((szText.Text()[uiTokenStart - 1] == ' ') || (szText.Text()[uiTokenStart - 1] == '\t')))
+					{
+						uiTokenStart--;
+					}
+					szText.Remove(uiTokenStart, uiTokenEnd);
+					uiAt = uiTokenStart;
+				}
+				else
+				{
+					szLine.Init(" ");
+					szLine.AppendSubString(szText.Text(), uiTokenStart, uiAt);
+					szLine.Append(szNewName);
+					szLine.AppendSubString(szText.Text(), uiAt + uiOldLength, uiTokenEnd);
+					szText.Insert(uiTokenEnd, szLine.Text());
+					uiAt = uiTokenEnd + szLine.Length();
+					szLine.Kill();
+				}
+				bChanged = true;
+				continue;
+			}
 			if (!szNewName)
 			{
 				szText.Remove(uiLineStart, uiNext);

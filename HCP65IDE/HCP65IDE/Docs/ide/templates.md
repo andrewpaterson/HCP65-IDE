@@ -21,7 +21,8 @@ The dialog asks for the name, and for any variable the template uses that has no
 | C++ Source | `Keg` | `Keg.cpp` |
 
 The files are written, added to the project and its filters, added to any `CMakeLists.txt` that lists the
-files beside them, staged in git, and opened.  One undo takes them all away again.  A name another file of
+files beside them (after them on a line that lists more, or on a line of its own after theirs), staged in git,
+and opened.  One undo takes them all away again.  A name another file of
 the solution already has is refused, and so is one with `&`, `<`, `>`, `"`, `;`, `%`, `$`, `@`, `'`, `?` or `*`
 in it, which a project file can't name.
 

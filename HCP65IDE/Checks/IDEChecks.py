@@ -527,6 +527,19 @@ def MakeRenameFileCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'RenameFile.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeLockedFolder(szFolder):
+	#szFolder's files can be written but none made, deleted or renamed in it (its own permissions), until the run ends.
+	os.chmod(szFolder, 0o555)
+	atexit.register(os.chmod, szFolder, 0o755)
+
+
+def MakeRenameFileLockedCopy():
+	#MakeRenameFileCopy's, its top folder (Engine.h's) locked: a rename there fails on the disk.
+	asCopy = MakeRenameFileCopy()
+	MakeLockedFolder(os.path.dirname(asCopy['SOLUTION']))
+	return asCopy
+
+
 def MakeRenameFileTextCopy():
 	#MakeRenameFileCopy's, with a text file of Engine.vcxproj's, Notes.txt, that names Engine.h: what Rename File's
 	#search for text occurrences finds.  Only this copy has it, so the other checks of Input/RenameFile don't see it.
@@ -695,6 +708,21 @@ def MakeSafeDeleteCopy():
 	szFolder = os.path.join(szRoot, 'SafeDelete')
 	shutil.copytree(os.path.join(HERE, 'Input', 'SafeDelete'), szFolder)
 	return {'SOLUTION': os.path.join(szFolder, 'SafeDelete.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+def MakeSafeDeleteLockedCopy():
+	#MakeSafeDeleteCopy's, its folder locked: a file can't be deleted from it.
+	asCopy = MakeSafeDeleteCopy()
+	MakeLockedFolder(os.path.dirname(asCopy['SOLUTION']))
+	return asCopy
+
+
+def MakeMoveMembersListCopy():
+	#MakeMoveMembersCopy's with a CMakeLists.txt that lists the program's sources on one line, as add_executable often does.
+	asCopy = MakeMoveMembersCopy()
+	open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'CMakeLists.txt'), 'w', newline='').write(
+		'cmake_minimum_required(VERSION 3.10)\nproject(MoveMembers)\nadd_executable(MoveMembers Main.cpp Drum.cpp)\n')
+	return asCopy
 
 
 def MakeIntroduceVariableMoreCopy():
@@ -1775,6 +1803,12 @@ CHECKS = [
 		'DEBUG': 'command:Bookmarks.Toggle,edit:printbookmarks,edit:renamefile:Motor.h,edit:caret:1:1,edit:tap:Enter,edit:printbookmarks'}),
 		[r'^Bookmarks: 1$', r'^  Engine\.h:10$', r'^Status: Renamed Engine\.h to Motor\.h', r'^Bookmarks: 1$', r'^  Motor\.h:11$'],
 		[r'^  Engine\.h:1[01]$\n(.*\n)*.*Motor']),
+	('rename-file-move-fails', dict(MakeRenameFileLockedCopy(), **{
+		#The file can't be renamed on the disk (its folder is locked): nothing is changed, no #include names a file
+		#that isn't there, and its tab keeps its name (CleanupPlan3 P6: the #includes were changed and saved first).
+		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'DEBUG': 'edit:renamefile:Motor.h,printtabs,printdiskfile:Engine.cpp,printdiskfile:Sub/User.cpp'}),
+		[r"^Status: Rename stopped: \S*Engine\.h couldn't be renamed on the disk\.$", r'^Tabs: >Engine\.h', r'^#include "Engine\.h"$', r'^#include "\.\./Engine\.h"'],
+		[r'Motor\.h"', r'^Status: Renamed']),
 	('rename-file-one', dict(MakeRenameFileCopy(), **{
 		#Rename File on Engine.h alone: Engine.cpp keeps its name, and its #include is changed.
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'DEBUG': 'edit:renamefile:Motor.h,printprojectfiles,printdiskfile:Engine.cpp'}),
@@ -2016,6 +2050,14 @@ CHECKS = [
 		 r'^Project files: Extra\.cpp LoneUser\.cpp Main\.cpp Shape\.cpp Extra\.h Shape\.h ShapeW65C816\.asm$',
 		 r'^Disk lines Lone\.cpp:$', r'^\(none\)$', r'^11 lines$'],
 		[]),
+	('safe-delete-files-delete-fails', dict(MakeSafeDeleteLockedCopy(), **{
+		#The class's files can't be deleted (their folder is locked): the #include of its header stays, its tab stays
+		#open with what was taken out of it, and the status says the files weren't deleted (CleanupPlan3 P6: the
+		##include went and the tab was closed before the delete was tried).
+		'WAIT_INDEX': '1', 'OPEN': 'Lone.h', 'CARET': '6:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:safedelete,printtabs,edit:open:LoneUser.cpp,edit:caret:2:1,edit:print'}),
+		[r"^Status: Deleted CLone: .*Lone\.h and Lone\.cpp couldn't be deleted", r'^Tabs: .*Lone\.h', r'LoneUser\.cpp (\(focus\) )?line 2: \[#include "Lone\.h"\]'],
+		[r'which had nothing else']),
 	('safe-delete-class-used', dict(MakeSafeDeleteCopy(), **{
 		#A class's usages are its members' too, and its labels in assembly; a class derived from it uses it.
 		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'CARET': '17:8', 'DEBUG': 'edit:safedelete'}),
@@ -3214,6 +3256,14 @@ CHECKS = [
 		[r'^Dialog \[MoveMembers Properties\] answered OK$', r"^Status: MoveMembers's new files are written with the licence LGPL 3\.$",
 		 r'^\d+\|<HCP65Project Licence="LGPL 3"/>$'],
 		[r'Licence="None"']),
+	('move-class-list-line', dict(MakeMoveMembersListCopy(), **{
+		#A CMakeLists.txt line that lists more than the file beside the new one is given the new file on it, not another
+		#add_executable; undone, the new file's name goes from it and the line stays (CleanupPlan3 P6: the line was
+		#copied whole, and undo took out every line naming the file).
+		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'CARET': '27:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:movableclass,edit:moveclass:,printdisklines:CMakeLists.txt,edit:undoall,edit:undoall,printdisklines:CMakeLists.txt'}),
+		[r'^Move Class: moved$', r'^3\|add_executable\(MoveMembers Main\.cpp Drum\.cpp Keg\.cpp\)$', r'^3 lines$',
+		 r'^3\|add_executable\(MoveMembers Main\.cpp Drum\.cpp\)$', r'^3 lines$'], [r'^4\|']),
 	('move-class-licence', dict(MakeMoveMembersCopy('LGPL 3'), **{
 		#Move Class with the project's licence LGPL 3 (its .hcp65project): Keg.h and Keg.cpp start with the File Header
 		#template's licence comment, naming the project, the year and the author, and then are as move-class's.

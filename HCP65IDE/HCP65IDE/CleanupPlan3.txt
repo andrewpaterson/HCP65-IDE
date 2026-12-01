@@ -636,6 +636,18 @@ P6. Refactorings that change the disk before they know they can finish.  [c unle
     The step: each does what can fail first (the move, the delete) and changes the rest only after; a case-only rename
     on Windows is done in two moves.
 
+    Built 2026-12-01.  1: Safe Delete's DeleteFiles finds a file's users and where they #include it, then deletes
+    it, and only then closes its tab, logs the deletion and takes the #includes out; one that can't be deleted is
+    left with its tab and the #includes of it, and the status names it ("couldn't be deleted"), the files deleted
+    listed by themselves.  2: Rename File moves the files first, moving back those moved if one can't be, and only
+    then edits and saves; MoveFile makes a case-only rename two moves through a name of its own
+    (MoveIDEFileOnDisk); RenameClass undoes the symbol's edits when its files can't be renamed and saves nothing.
+    3 (likely; confirmed by its check): AddToListFiles puts the new name after the old on a line that lists more,
+    and takes it off that line on undo, a line of its own still copied or taken out whole; a Move Class not written
+    resets the model and shows the workspace again.  templates.md says where the new files go in a CMakeLists.txt.
+    Checks, each failing on the old code: rename-file-move-fails and safe-delete-files-delete-fails (their folder
+    locked, MakeLockedFolder: files there can be written, none made, deleted or renamed), move-class-list-line.
+    IDEChecks.py passes (680).
 P7. The scripted run's user file (F14).  [c]
     CIDEUserFile::Write has 8 callers; Bookmarks (Changed, Poll), the debug windows (WatchRenamed, AddWatch) and
     SaveBreakpoints don't ask whether settings are kept, and CIDERecent's and CIDENavigator's WriteUser return early

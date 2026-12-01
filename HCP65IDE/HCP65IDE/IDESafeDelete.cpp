@@ -1007,6 +1007,7 @@ void CIDESafeDelete::FindFileRanges(SIDESafeDeletion* psDeletion, const char* sz
 bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 {
 	CArrayChars			aszFiles;
+	CArrayChars			aszUndeleted;
 	CArrayTextRange		asTextRanges;
 	SIDEFileRange*		psRange;
 	Ptr<CIDEEditorTab>	pTab;
@@ -1062,7 +1063,8 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			pEditor->ReplaceRanges(asTextRanges.GetData(), asTextRanges.NumElements(), "");
 			asTextRanges.Kill();
 		}
-		uiDeleted = psDeletion->bDeleteFiles ? DeleteFiles(psDeletion) : 0;
+		aszUndeleted.Init();
+		uiDeleted = psDeletion->bDeleteFiles ? DeleteFiles(psDeletion, &aszUndeleted) : 0;
 		mpcContent->GetEdit()->EndUndoGroup();
 
 		szMessage.Init("Deleted ");
@@ -1076,9 +1078,13 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 		{
 			szMessage.Clear();
 			szMessage.Append("Deleted ")->Append(psDeletion->szName)->Append(" and ");
-			for (i = 0; i < psDeletion->aszFiles.NumElements(); i++)
+			for (i = 0, j = 0; i < psDeletion->aszFiles.NumElements(); i++)
 			{
-				szMessage.Append((i == 0) ? "" : ((i + 1 == psDeletion->aszFiles.NumElements()) ? " and " : ", "))->Append(GetIDEFileNamePart(psDeletion->aszFiles.GetText(i)));
+				if (aszUndeleted.GetIndex(psDeletion->aszFiles.GetText(i)) == ARRAY_ELEMENT_NOT_FOUND)
+				{
+					szMessage.Append((j == 0) ? "" : ((j + 1 == uiDeleted) ? " and " : ", "))->Append(GetIDEFileNamePart(psDeletion->aszFiles.GetText(i)));
+					j++;
+				}
 			}
 			szMessage.Append(", which had nothing else");
 		}
@@ -1089,6 +1095,17 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			szMessage.Append(psDeletion->aszKeys.NumElements() == 2 ? " thing declared in it" : " things declared in it");
 		}
 		szMessage.Append(".");
+		if (aszUndeleted.NumElements() > 0)
+		{
+			//Each is left as it was, with what was taken out of it, and the #includes of it.
+			szMessage.Append("  ");
+			for (i = 0; i < aszUndeleted.NumElements(); i++)
+			{
+				szMessage.Append((i == 0) ? "" : ((i + 1 == aszUndeleted.NumElements()) ? " and " : ", "))->Append(GetIDEFileNamePart(aszUndeleted.GetText(i)));
+			}
+			szMessage.Append(" couldn't be deleted.");
+		}
+		aszUndeleted.Kill();
 		if (psDeletion->NumUsages() > 0)
 		{
 			szMessage.Append("  Left using it: ");
@@ -1300,15 +1317,18 @@ bool CIDESafeDelete::FindFileBeside(SIDESafeDeletion* psDeletion, const char* sz
 // The deletions are steps of the undo log, in the group of the
 // deletion's edits: undo makes the files again as they were.  What is
 // edited is saved and the workspace indexed again, as Rename File does.
-// How many were deleted.
+// How many were deleted; those that couldn't be are added to
+// paszUndeleted, and nothing else of theirs changes.
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion)
+size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion, CArrayChars* paszUndeleted)
 {
 	CIDECodeModel*		pcModel;
 	CArrayIDELocations	asLocations;
 	CArrayIDEIncludes	asIncludes;
 	CArrayTextRange		asTextRanges;
+	CArrayTextRange		asUserRanges;
+	CArrayInt			aiRangeUsers;
 	CArrayChars			aszUsers;
 	STextRange			sTextRange;
 	Ptr<CIDEEditorTab>	pTab;
@@ -1322,6 +1342,7 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion)
 	size				i;
 	size				j;
 	size				k;
+	bool				bDeleted;
 
 	pcModel = mpcContent->GetCodeModel();
 	uiDeleted = 0;
@@ -1329,7 +1350,7 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion)
 	{
 		szFileName = psDeletion->aszFiles.GetText(i);
 
-		//Its #includes, out of the files that stay.
+		//The files that #include it and stay.
 		asLocations.Init();
 		aszUsers.Init();
 		pcModel->FindIncludesOf(szFileName, &mpcContent->GetDocuments(), &asLocations);
@@ -1341,6 +1362,11 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion)
 			}
 		}
 		KillIDELocations(&asLocations);
+
+		//Where each of them #includes it, found while it is there to be found (an #include of a file that is gone names
+		//nothing).
+		asUserRanges.Init();
+		aiRangeUsers.Init();
 		for (j = 0; j < aszUsers.NumElements(); j++)
 		{
 			pTab = mpcContent->GetDocuments()->OpenFileTab(aszUsers.GetText(j), false);
@@ -1348,38 +1374,29 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion)
 			{
 				continue;
 			}
-			szText = pTab->GetEditor()->GetText();
 			asIncludes.Init();
-			asTextRanges.Init();
-			pcModel->FindIncludesIn(aszUsers.GetText(j), szText, &asIncludes);
+			pcModel->FindIncludesIn(aszUsers.GetText(j), pTab->GetEditor()->GetText(), &asIncludes);
 			for (k = 0; k < asIncludes.NumElements(); k++)
 			{
 				if (StringInsensitiveCompare(asIncludes.Get(k)->szFileName.Text(), szFileName) == 0)
 				{
 					sTextRange.uiStart = asIncludes.Get(k)->uiLineStart;
 					sTextRange.uiEnd = asIncludes.Get(k)->uiLineEnd;
-					asTextRanges.Add(&sTextRange);
+					asUserRanges.Add(&sTextRange);
+					aiRangeUsers.Add((int)j);
 				}
 			}
-			if (asTextRanges.NumElements() > 0)
-			{
-				pTab->GetEditor()->ReplaceRanges(asTextRanges.GetData(), asTextRanges.NumElements(), "");
-			}
-			asTextRanges.Kill();
 			KillIDEIncludes(&asIncludes);
 		}
-		aszUsers.Kill();
 		pTab = NULL;
 
-		//The file: its text kept for an undo, its tab closed without asking, and it taken away.
+		//The file: its text kept for an undo, then it taken away; only then its tab closed without asking (CleanupPlan3
+		//P6: the tab was closed and the #includes taken out first, so a file that couldn't be deleted lost its edits).
 		szContent.Init();
 		pTab = mpcContent->GetDocuments()->FindTab(szFileName);
 		if (pTab.IsNotNull())
 		{
 			szContent.Set(pTab->GetEditor()->GetText());
-			pTab->ForgetModified();
-			pTab = NULL;
-			mpcContent->GetDocuments()->CloseFile(szFileName);
 		}
 		else
 		{
@@ -1390,15 +1407,51 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion)
 			}
 			cFile.Kill();
 		}
+		pTab = NULL;
 		szBeside.Init();
 		FindFileBeside(psDeletion, szFileName, &szBeside);
-		if (mpcContent->GetMoveClass()->RemoveCreatedFile(szFileName))
+		bDeleted = mpcContent->GetMoveClass()->RemoveCreatedFile(szFileName);
+		if (bDeleted)
 		{
+			pTab = mpcContent->GetDocuments()->FindTab(szFileName);
+			if (pTab.IsNotNull())
+			{
+				pTab->ForgetModified();
+				pTab = NULL;
+				mpcContent->GetDocuments()->CloseFile(szFileName);
+			}
 			mpcContent->GetEdit()->LogFileDeleted((char*)szFileName, szBeside.Text(), szContent.Text());
 			uiDeleted++;
 		}
+		else
+		{
+			paszUndeleted->Add(szFileName);
+		}
 		szBeside.Kill();
 		szContent.Kill();
+
+		//Its #includes, out of the files that stay, once it is gone.
+		for (j = 0; bDeleted && (j < aszUsers.NumElements()); j++)
+		{
+			asTextRanges.Init();
+			for (k = 0; k < asUserRanges.NumElements(); k++)
+			{
+				if ((size)aiRangeUsers.GetValue(k) == j)
+				{
+					asTextRanges.Add(asUserRanges.Get(k));
+				}
+			}
+			pTab = mpcContent->GetDocuments()->FindTab(aszUsers.GetText(j));
+			if (pTab.IsNotNull() && (asTextRanges.NumElements() > 0))
+			{
+				pTab->GetEditor()->ReplaceRanges(asTextRanges.GetData(), asTextRanges.NumElements(), "");
+			}
+			asTextRanges.Kill();
+		}
+		aiRangeUsers.Kill();
+		asUserRanges.Kill();
+		aszUsers.Kill();
+		pTab = NULL;
 	}
 	if (uiDeleted > 0)
 	{

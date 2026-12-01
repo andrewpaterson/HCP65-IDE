@@ -1234,6 +1234,7 @@ bool CIDERename::RenameClass(SIDERenameTarget* psTarget, const char* szNewName, 
 	size					i;
 	size					j;
 	bool					bResult;
+	bool					bRenamed;
 
 	pFileRename = mpcContent->GetFileRename();
 	aszClassFiles.Init();
@@ -1260,15 +1261,22 @@ bool CIDERename::RenameClass(SIDERenameTarget* psTarget, const char* szNewName, 
 	aszEdited.Init();
 	mpcContent->GetEdit()->BeginUndoGroup();
 	bResult = RenameSymbol(psTarget, szNewName, &aszEdited, &szStatus);
+	bRenamed = bResult;
 	if (bResult)
 	{
 		szStatus.Append("  ");
 		bResult = pFileRename->RenameFiles(&asRenames, mabComments[psTarget->bType], mabText[psTarget->bType], &szStatus);
 	}
 	mpcContent->GetEdit()->EndUndoGroup();
+	if (bRenamed && !bResult)
+	{
+		//Its files couldn't be renamed (RenameFiles changed nothing): the symbol's edits are undone, nothing saved
+		//(CleanupPlan3 P6: they were saved under names the files didn't have, and the class's header was left unsaved).
+		mpcContent->GetEdit()->UndoLastLogGroup();
+	}
 
 	//The symbol's edits are saved too, in the files' new names.
-	for (i = 0; i < aszEdited.NumElements(); i++)
+	for (i = 0; bResult && (i < aszEdited.NumElements()); i++)
 	{
 		for (j = 0; j < asRenames.NumElements(); j++)
 		{

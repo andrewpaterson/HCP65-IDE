@@ -340,6 +340,25 @@ bool CIDEFileRename::FindProblem(CArrayIDEFileRenames* pasRenames, CChars* pszDe
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The file at szFrom moved to szTo on the disk: with git mv if
+// pcRepository tracks it, so the move is staged.  False if szTo is there
+// already or it couldn't be moved.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MoveIDEFileOnDisk(CGitRepository* pcRepository, const char* szFrom, const char* szTo)
+{
+	CFileUtil	cFileUtil;
+
+	if (pcRepository && pcRepository->IsTracked(szFrom))
+	{
+		return pcRepository->Move(szFrom, szTo);
+	}
+	return !cFileUtil.Exists(szTo) && (rename(szFrom, szTo) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The file at szFrom renamed szTo (a full path in the same directory):
 // on the disk, with git mv if git tracks it so the rename is staged; in
 // every project that has it (each project changed added to paiProjects
@@ -357,17 +376,28 @@ bool CIDEFileRename::MoveFile(const char* szFrom, const char* szTo, CArrayInt* p
 	Ptr<CIDEEditorTab>	pTab;
 	CChars				szName;
 	CChars				szDirectory;
+	CChars				szTemporary;
 	bool				bMoved;
 	size				i;
 
 	pcRepository = mpcContent->GetGitStatus()->GetGit()->FindRepository(szFrom);
-	if (pcRepository && pcRepository->IsTracked(szFrom))
+	if ((StringInsensitiveCompare(szFrom, szTo) == 0) && (StringCompare(szFrom, szTo) != 0))
 	{
-		bMoved = pcRepository->Move(szFrom, szTo);
+		//Only its case: Windows finds szTo is szFrom, so it goes by a name of its own first (CleanupPlan3 P6: it always
+		//failed there).
+		szTemporary.Init(szTo);
+		szTemporary.Append(".renaming");
+		bMoved = MoveIDEFileOnDisk(pcRepository, szFrom, szTemporary.Text());
+		if (bMoved && !MoveIDEFileOnDisk(pcRepository, szTemporary.Text(), szTo))
+		{
+			MoveIDEFileOnDisk(pcRepository, szTemporary.Text(), szFrom);
+			bMoved = false;
+		}
+		szTemporary.Kill();
 	}
 	else
 	{
-		bMoved = !cFileUtil.Exists(szTo) && (rename(szFrom, szTo) == 0);
+		bMoved = MoveIDEFileOnDisk(pcRepository, szFrom, szTo);
 	}
 	if (!bMoved)
 	{
@@ -907,14 +937,44 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 		return false;
 	}
 
-	//The edits, each file's from its end back so the places before stay where they are; then the files renamed, each a
-	//step of the group.
+	//The files renamed first, each a step of the group; if one can't be, those renamed are renamed back and nothing is
+	//edited (CleanupPlan3 P6: the #includes were changed and saved first, naming files that weren't there).  Then the
+	//edits, each file's from its end back so the places before stay where they are.
 	auiKinds[IFRE_Include] = 0;
 	auiKinds[IFRE_Comment] = 0;
 	auiKinds[IFRE_Text] = 0;
 	auiKinds[IFRE_Link] = 0;
 	mpcContent->GetEdit()->BeginUndoGroup();
-	for (uiFile = 0; uiFile < aszEdited.NumElements(); uiFile++)
+	aiProjects.Init();
+	for (i = 0; (i < pasRenames->NumElements()) && bResult; i++)
+	{
+		psRename = pasRenames->Get(i);
+		bResult = MoveFile(psRename->szOldPath.Text(), psRename->szNewPath.Text(), &aiProjects);
+		if (!bResult)
+		{
+			szMessage.Append("Rename stopped: ");
+			szMessage.Append(psRename->szOldPath);
+			szMessage.Append(" couldn't be renamed on the disk.");
+			for (j = i; j > 0; j--)
+			{
+				MoveFile(pasRenames->Get(j - 1)->szNewPath.Text(), pasRenames->Get(j - 1)->szOldPath.Text(), NULL);
+			}
+			break;
+		}
+	}
+	for (i = 0; bResult && (i < pasRenames->NumElements()); i++)
+	{
+		psRename = pasRenames->Get(i);
+		mpcContent->GetEdit()->LogFileRenamed(psRename->szOldPath.Text(), psRename->szNewPath.Text());
+		for (j = 0; j < aszEdited.NumElements(); j++)
+		{
+			if (StringCompare(aszEdited.GetText(j), psRename->szOldPath.Text()) == 0)
+			{
+				aszEdited.Get(j)->Set(psRename->szNewPath);
+			}
+		}
+	}
+	for (uiFile = 0; bResult && (uiFile < aszEdited.NumElements()); uiFile++)
 	{
 		pEditor = mpcContent->GetDocuments()->FindTab(aszEdited.GetText(uiFile))->GetEditor();
 		for (;;)
@@ -942,32 +1002,11 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 		}
 	}
 
-	aiProjects.Init();
-	for (i = 0; (i < pasRenames->NumElements()) && bResult; i++)
-	{
-		psRename = pasRenames->Get(i);
-		bResult = MoveFile(psRename->szOldPath.Text(), psRename->szNewPath.Text(), &aiProjects);
-		if (!bResult)
-		{
-			szMessage.Append("Rename stopped: ");
-			szMessage.Append(psRename->szOldPath);
-			szMessage.Append(" couldn't be renamed on the disk.");
-			break;
-		}
-		mpcContent->GetEdit()->LogFileRenamed(psRename->szOldPath.Text(), psRename->szNewPath.Text());
-		for (j = 0; j < aszEdited.NumElements(); j++)
-		{
-			if (StringCompare(aszEdited.GetText(j), psRename->szOldPath.Text()) == 0)
-			{
-				aszEdited.Get(j)->Set(psRename->szNewPath);
-			}
-		}
-	}
 	mpcContent->GetEdit()->EndUndoGroup();
 
 	//The files edited are saved, as the files have moved under them; the projects are made again, as their header
 	//directories list their headers by name (a header renamed couldn't be included until they were).
-	for (i = 0; i < aszEdited.NumElements(); i++)
+	for (i = 0; bResult && (i < aszEdited.NumElements()); i++)
 	{
 		pTab = mpcContent->GetDocuments()->FindTab(aszEdited.GetText(i));
 		if (pTab.IsNotNull())
