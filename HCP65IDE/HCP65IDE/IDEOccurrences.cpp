@@ -233,7 +233,7 @@ size CIDEOccurrences::GetSteppables(CIDESteppable** apcDest)
 {
 	Ptr<CIDEUsages>		pUsages;
 	Ptr<CIDEBuilding>	pBuilding;
-	Ptr<CIDEFindInFiles>	pFind;
+	Ptr<CIDEFindWindow>		pFind;
 	Ptr<CIDEDuplicates>		pDuplicates;
 	Ptr<CIDEHierarchy>		pHierarchy;
 	Ptr<CIDEIndexing>		pIndexing;
@@ -242,7 +242,7 @@ size CIDEOccurrences::GetSteppables(CIDESteppable** apcDest)
 
 	pUsages = mpcContent->GetUsages();
 	pBuilding = mpcContent->GetBuilding();
-	pFind = mpcContent->GetFindInFiles();
+	pFind = mpcContent->GetFindWindow();
 	pDuplicates = mpcContent->GetDuplicates();
 	pHierarchy = mpcContent->GetHierarchy();
 	pIndexing = mpcContent->GetIndexing();

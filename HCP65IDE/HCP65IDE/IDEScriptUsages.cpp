@@ -293,7 +293,7 @@ void CIDEScript::UsagesFindtabs(const char*, Ptr<CIDEEditorTab>)
 	size					i;
 	Ptr<CTabbedContainer>	pTabs;
 
-	pTabs = mpcContent->GetFindInFiles()->GetTabs()->GetTabs();
+	pTabs = mpcContent->GetFindWindow()->GetTabs()->GetTabs();
 	printf("Find tabs:");
 	for (i = 0; i < pTabs->NumTabs(); i++)
 	{
@@ -314,7 +314,7 @@ void CIDEScript::UsagesFindtab(const char* szStep, Ptr<CIDEEditorTab>)
 	size					i;
 	Ptr<CTabbedContainer>	pTabs;
 
-	pTabs = mpcContent->GetFindInFiles()->GetTabs()->GetTabs();
+	pTabs = mpcContent->GetFindWindow()->GetTabs()->GetTabs();
 	for (i = 0; i < pTabs->NumTabs(); i++)
 	{
 		if (strcmp(pTabs->GetTab(i)->GetText(), &szStep[8]) == 0)

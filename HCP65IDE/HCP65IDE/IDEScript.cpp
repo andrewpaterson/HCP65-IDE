@@ -1378,7 +1378,7 @@ void CIDEScript::RunFind(const char* szFind)
 	pFind = NULL;
 
 	iStart = GetDebugTickCount();
-	printf("Find window: %d results in %d ms\n", (int)pFindInFiles->OpenInFindWindow(false, bReplace), (int)(GetDebugTickCount() - iStart));
+	printf("Find window: %d results in %d ms\n", (int)pFindInFiles->OpenInFindWindow(bReplace), (int)(GetDebugTickCount() - iStart));
 	PrintFindTree(12);
 	fflush(stdout);
 }
@@ -1568,7 +1568,7 @@ void CIDEScript::PrintFindTree(size uiMaximum)
 	int32				iNode;
 	int32				iDepth;
 
-	pTree = mpcContent->GetFindInFiles()->GetFindTree();
+	pTree = mpcContent->GetFindWindow()->GetFindTree();
 	for (iNode = 0; (iNode < pTree->NumNodes()) && ((size)iNode < uiMaximum); iNode++)
 	{
 		szNode.Init();

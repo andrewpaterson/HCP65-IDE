@@ -94,6 +94,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDETemplateParameter.h"
 #include "IDEUsages.h"
 #include "IDEFindInFiles.h"
+#include "IDEFindWindow.h"
 #include "IDEDuplicates.h"
 #include "IDEReformat.h"
 #include "IDEOccurrences.h"
@@ -248,7 +249,8 @@ protected:
 	Ptr<CIDETemplateParameter>	mpTemplateParameter;	//Extract Template Parameter.
 	Ptr<CIDEContextActions>		mpContextActions;		//Show Context Actions: the refactorings for what is at the caret.
 	Ptr<CIDEUsages>				mpUsages;			//Find Usages.
-	Ptr<CIDEFindInFiles>		mpFindInFiles;		//Find in Files and the Find tool window.
+	Ptr<CIDEFindInFiles>		mpFindInFiles;		//Find in Files.
+	Ptr<CIDEFindWindow>			mpFindWindow;		//The Find tool window.
 	Ptr<CIDEFind>				mpFind;				//Find and Replace in the active editor.
 	Ptr<CIDEUserFile>			mpUserFile;			//The workspace's per-user file: breakpoints, bookmarks.
 	Ptr<CIDEBookmarks>			mpBookmarks;		//Bookmarks and their tool window.
@@ -369,6 +371,7 @@ public:
 	Ptr<CIDEEdit>			GetEdit(void) const;
 	Ptr<CIDEUsages>			GetUsages(void) const;
 	Ptr<CIDEFindInFiles>	GetFindInFiles(void) const;
+	Ptr<CIDEFindWindow>		GetFindWindow(void) const;
 	Ptr<CIDEFind>			GetFind(void) const;
 	Ptr<CIDEUserFile>		GetUserFile(void) const;
 	Ptr<CIDEBookmarks>		GetBookmarks(void) const;

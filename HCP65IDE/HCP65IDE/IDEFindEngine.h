@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextSearch.h"
 #include "WindowLib/FindInFilesDialog.h"
 #include "IDEScope.h"
+#include "IDECodeModel.h"
 
 
 class CIDEContent;
@@ -101,6 +102,7 @@ protected:
 
 
 bool IsIDEFileMaskMatch(const char* szMask, const char* szFileName);
+bool GetIDEFindPlaceLocation(CArrayChars* paszFiles, SIDEFindPlace* psPlace, SIDELocation* psDest);
 
 
 #endif // __IDE_FIND_ENGINE_H__

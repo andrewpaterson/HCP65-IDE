@@ -1274,7 +1274,7 @@ void CIDEDocuments::FileRenamed(const char* szFrom, const char* szTo)
 	mpcContent->GetBookmarks()->FileRenamed(szFrom, szTo);
 	mpcContent->GetBreakpoints()->FileRenamed(szFrom, szTo);
 	mpcContent->GetUsages()->FileRenamed(szFrom, szTo);
-	mpcContent->GetFindInFiles()->FileRenamed(szFrom, szTo);
+	mpcContent->GetFindWindow()->FileRenamed(szFrom, szTo);
 	mpcContent->GetDuplicates()->FileRenamed(szFrom, szTo);
 	mpcContent->GetProblems()->FileRenamed(szFrom, szTo);
 	mpcContent->GetHierarchy()->FileRenamed(szFrom, szTo);

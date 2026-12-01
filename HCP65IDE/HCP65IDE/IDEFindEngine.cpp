@@ -356,6 +356,26 @@ CIDEScope* CIDEFindEngine::GetScope(void) { return &mcScope; }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The place of a result, as a location to open: its file name is made,
+// for the caller to kill, if it answers true.
+//
+//////////////////////////////////////////////////////////////////////////
+bool GetIDEFindPlaceLocation(CArrayChars* paszFiles, SIDEFindPlace* psPlace, SIDELocation* psDest)
+{
+	if (psPlace->uiFile >= paszFiles->NumElements())
+	{
+		return false;
+	}
+	psDest->Init(paszFiles->GetText(psPlace->uiFile));
+	psDest->iLine = psPlace->iLine;
+	psDest->iColumn = psPlace->iColumn;
+	psDest->iLength = psPlace->iLength;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A name against one piece of a mask: * is any characters and ? any one,
 // letters whatever their case.
 //

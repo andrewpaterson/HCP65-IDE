@@ -15,7 +15,7 @@ and `Load` are false), and it answers the two enabled checks most commands have,
 [`CIDEFeature::HasActiveTab`].  Each feature still has its own `Init`, which sets the pointer.
 
 One class per feature, in its own `IDE*.cpp`: [`CIDERename`], [`CIDEUsages`], [`CIDEDocuments`], [`CIDENavigator`],
-[`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 60 in all, among
+[`CIDEFindInFiles`], [`CIDEBuilding`], [`CIDEDebugging`], [`CIDEGitStatus`], [`CIDEAskClaude`]: 62 in all, among
 them one for each refactoring.  The content's header lists them with a line each.  The getters are of two kinds:
 
 | Getters | For |

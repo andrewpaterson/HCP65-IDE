@@ -248,6 +248,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpTemplateParameter);
 	M_Pointer(mpUsages);
 	M_Pointer(mpFindInFiles);
+	M_Pointer(mpFindWindow);
 	M_Pointer(mpFind);
 	M_Pointer(mpUserFile);
 	M_Pointer(mpBookmarks);
@@ -356,6 +357,7 @@ void CIDEContent::Free(void)
 	{
 		mpUsages->Detach();
 		mpFindInFiles->Detach();
+		mpFindWindow->Detach();
 		mpHierarchy->Detach();
 		mpBookmarks->Detach();
 		mpDuplicates->Detach();
@@ -499,6 +501,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpContextActions = OMalloc<CIDEContextActions>(this);
 	mpUsages = OMalloc<CIDEUsages>(this);
 	mpFindInFiles = OMalloc<CIDEFindInFiles>(this);
+	mpFindWindow = OMalloc<CIDEFindWindow>(this);
 	mpFind = OMalloc<CIDEFind>(this);
 	mpUserFile = OMalloc<CIDEUserFile>(this);
 	mpBookmarks = OMalloc<CIDEBookmarks>(this);
@@ -558,7 +561,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpUsages->CreatePane(&sPlace);
 
 	sPlace.WithPane(IDE_USAGES_ID);
-	mpFindInFiles->CreatePane(&sPlace);
+	mpFindWindow->CreatePane(&sPlace);
 	mpDuplicates->CreatePane(&sPlace);
 	mpBookmarks->CreatePane(&sPlace);
 	mpHierarchy->CreatePane(&sPlace);
@@ -1352,6 +1355,7 @@ Ptr<CIDEStructure> CIDEContent::GetStructure(void) const { return mpStructure; }
 Ptr<CIDEEdit> CIDEContent::GetEdit(void) const { return mpEdit; }
 Ptr<CIDEUsages> CIDEContent::GetUsages(void) const { return mpUsages; }
 Ptr<CIDEFindInFiles> CIDEContent::GetFindInFiles(void) const { return mpFindInFiles; }
+Ptr<CIDEFindWindow> CIDEContent::GetFindWindow(void) const { return mpFindWindow; }
 Ptr<CIDEFind> CIDEContent::GetFind(void) const { return mpFind; }
 Ptr<CIDEUserFile> CIDEContent::GetUserFile(void) const { return mpUserFile; }
 Ptr<CIDEBookmarks> CIDEContent::GetBookmarks(void) const { return mpBookmarks; }
@@ -1378,7 +1382,7 @@ Ptr<CIDEProblems> CIDEContent::GetProblems(void) const { return mpProblems; }
 size CIDEContent::GetResultsWindows(CIDEResultsWindow** apcDest)
 {
 	apcDest[0] = &mpUsages;
-	apcDest[1] = &mpFindInFiles;
+	apcDest[1] = &mpFindWindow;
 	apcDest[2] = &mpDuplicates;
 	apcDest[3] = &mpHierarchy;
 	apcDest[4] = &mpBookmarks;

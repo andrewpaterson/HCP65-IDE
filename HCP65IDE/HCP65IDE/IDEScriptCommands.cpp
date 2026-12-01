@@ -135,7 +135,7 @@ void CIDEScript::CommandFindoptions(const char* szCommand, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandFindselect(const char* szCommand, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetFindInFiles()->GetFindTree()->Select(atoi(&szCommand[11]));
+	mpcContent->GetFindWindow()->GetFindTree()->Select(atoi(&szCommand[11]));
 }
 
 
@@ -207,7 +207,7 @@ void CIDEScript::CommandPrintworkspace(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintfindpreview(const char*, Ptr<CIDEEditorTab>)
 {
-	PrintPanePreview(mpcContent->GetFindInFiles()->GetResultsPane());
+	PrintPanePreview(mpcContent->GetFindWindow()->GetResultsPane());
 	fflush(stdout);
 }
 
@@ -220,7 +220,7 @@ void CIDEScript::CommandPrintfindpreview(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintfindtoolbar(const char*, Ptr<CIDEEditorTab>)
 {
-	PrintPaneToolbar(mpcContent->GetFindInFiles()->GetResultsPane());
+	PrintPaneToolbar(mpcContent->GetFindWindow()->GetResultsPane());
 	fflush(stdout);
 }
 
@@ -233,7 +233,7 @@ void CIDEScript::CommandPrintfindtoolbar(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandFindtool(const char* szCommand, Ptr<CIDEEditorTab>)
 {
-	ClickPaneTool(mpcContent->GetFindInFiles()->GetResultsPane(), &szCommand[9]);
+	ClickPaneTool(mpcContent->GetFindWindow()->GetResultsPane(), &szCommand[9]);
 }
 
 
@@ -340,7 +340,7 @@ void CIDEScript::CommandResultsmenuclick(const char* szCommand, Ptr<CIDEEditorTa
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintfindparts(const char*, Ptr<CIDEEditorTab>)
 {
-	PrintTreeParts(mpcContent->GetFindInFiles()->GetFindTree());
+	PrintTreeParts(mpcContent->GetFindWindow()->GetFindTree());
 	fflush(stdout);
 }
 

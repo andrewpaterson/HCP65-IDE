@@ -216,7 +216,8 @@ the left and its file on the right, each shrinking in proportion to its width, r
 user, 2026-11-11).  The preview is coloured by the edits thread ([`CIDEEditedFiles::HighlightPreview`]), and the
 dialog's ticks ask for what it made.  Replace in Files edits the files in their editors, all as one undo group
 ([`CIDEEdit::BeginUndoGroup`]), and leaves them for Save All, as Rename does.  A result whose text has changed
-since it was found is left.
+since it was found is left.  The Find tool window is [`CIDEFindWindow`], a feature of its own with its own search, so Open in Find
+Window and Rerun don't use the dialog's.
 
 ## Find Duplicates
 

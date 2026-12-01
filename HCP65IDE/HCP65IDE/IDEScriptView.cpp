@@ -362,7 +362,7 @@ void CIDEScript::ViewPrintfindselected(const char*, Ptr<CIDEEditorTab>)
 	CChars				szLine;
 	Ptr<CTreeContainer>	pFindTree;
 
-	pFindTree = mpcContent->GetFindInFiles()->GetFindTree();
+	pFindTree = mpcContent->GetFindWindow()->GetFindTree();
 	szLine.Init();
 	if (pFindTree.IsNotNull() && (pFindTree->GetSelectedNode() != TREE_NO_NODE))
 	{
