@@ -58,6 +58,23 @@ bool ReadVcxXMLFile(CXMLFile* pcFile, const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As ReadVcxXMLFile, for a file that may not be there: false, and nothing
+// logged, if it isn't (CleanupPlan3 A9: the IDE's and BuildLib's own XML
+// files were read so, the reading written out six times).  BaseLib's
+// CXMLFile would be its best place, but a change there must have every
+// program on BaseLib built and checked; VSL is under all that read them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool ReadVcxXMLFileIfThere(CXMLFile* pcFile, const char* szFileName)
+{
+	CFileUtil	cFileUtil;
+
+	return (szFileName != NULL) && (szFileName[0] != '\0') && cFileUtil.Exists(szFileName) && ReadVcxXMLFile(pcFile, szFileName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The text of pcTag's child szChild (or of pcTag itself when szChild is
 // NULL) appended to pszDest.  False if there is no such child.
 //

@@ -462,7 +462,6 @@ void CBuildWorkspace::ReadSharedRunConfigurations(const char* szDirectory)
 	CArrayChars			aszFiles;
 	CChars				szFolder;
 	CChars				szName;
-	CChars				szFileDirectory;
 	CXMLFile			cFile;
 	CMarkupTag*			pcRoot;
 	CRunConfiguration	cRun;
@@ -478,14 +477,10 @@ void CBuildWorkspace::ReadSharedRunConfigurations(const char* szDirectory)
 	}
 	aszFiles.QuickSort();
 	szName.Init();
-	szFileDirectory.Init();
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
-		szName.Set("");
-		szFileDirectory.Set("");
-		cFileUtil.SplitPath(aszFiles.GetText(i), &szName, &szFileDirectory);
 		cFile.Init();
-		pcRoot = (cFile.Read(szName.Text(), szFileDirectory.Text()) && cFile.mcMarkup.mpcDoc) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
+		pcRoot = ReadVcxXMLFile(&cFile, aszFiles.GetText(i)) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
 		cRun.Init();
 		if (pcRoot && (StringCompare(pcRoot->GetName(), RUN_CONFIGURATION_TAG) == 0) && cRun.LoadXML(pcRoot))
 		{
@@ -515,7 +510,6 @@ void CBuildWorkspace::ReadSharedRunConfigurations(const char* szDirectory)
 		cRun.Kill();
 		cFile.Kill();
 	}
-	szFileDirectory.Kill();
 	szName.Kill();
 	aszFiles.Kill();
 	szFolder.Kill();
@@ -917,8 +911,7 @@ bool CBuildWorkspace::Read(const char* szFile)
 	}
 	cFileUtil.FullPath(&szDirectory);
 	cFile.Init();
-	bResult = cFileUtil.Exists(szFile) && cFile.Read(szName.Text(), szDirectory.Text()) && cFile.mcMarkup.mpcDoc;
-	pcRoot = bResult ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
+	pcRoot = ReadVcxXMLFileIfThere(&cFile, szFile) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
 	bResult = pcRoot && (StringCompare(pcRoot->GetName(), BUILD_WORKSPACE_TAG) == 0);
 	szSolution.Init();
 	if (bResult)

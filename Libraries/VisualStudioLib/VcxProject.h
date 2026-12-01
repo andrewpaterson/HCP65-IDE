@@ -151,6 +151,7 @@ protected:
 
 
 bool ReadVcxXMLFile(CXMLFile* pcFile, const char* szFileName);
+bool ReadVcxXMLFileIfThere(CXMLFile* pcFile, const char* szFileName);
 bool GetVcxTagText(CMarkupTag* pcTag, const char* szChild, CChars* pszDest);
 EVcxCondition ParseVcxCondition(const char* szCondition, CChars* pszValue);
 bool FindVcxConditionProperty(const char* szCondition, const char* szEquals, const char* szProperty);

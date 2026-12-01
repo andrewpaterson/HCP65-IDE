@@ -70,21 +70,15 @@ char* AppendIDEProjectPropertiesFile(const char* szProjectFile, CChars* pszDest)
 static bool ReadIDEProjectProperty(const char* szProjectFile, const char* szAttribute, CChars* pszDest)
 {
 	CXMLFile	cFile;
-	CFileUtil	cFileUtil;
 	CChars		szPath;
-	CChars		szName;
-	CChars		szDirectory;
 	CMarkupTag*	pcRoot;
 	char*		szValue;
 
 	szPath.Init();
-	szName.Init();
-	szDirectory.Init();
 	szValue = NULL;
 	AppendIDEProjectPropertiesFile(szProjectFile, &szPath);
-	cFileUtil.SplitPath(szPath.Text(), &szName, &szDirectory);
 	cFile.Init();
-	if (cFileUtil.Exists(szPath.Text()) && cFile.Read(szName.Text(), szDirectory.Empty() ? "." : szDirectory.Text()) && cFile.mcMarkup.mpcDoc)
+	if (ReadVcxXMLFileIfThere(&cFile, szPath.Text()))
 	{
 		pcRoot = cFile.mcMarkup.mpcDoc->GetRootTag();
 		if (pcRoot && (strcmp(pcRoot->GetName(), IDE_PROJECT_PROPERTIES_TAG) == 0))
@@ -97,8 +91,6 @@ static bool ReadIDEProjectProperty(const char* szProjectFile, const char* szAttr
 		pszDest->Append(szValue);
 	}
 	cFile.Kill();
-	szDirectory.Kill();
-	szName.Kill();
 	szPath.Kill();
 	return szValue && (szValue[0] != '\0');
 }

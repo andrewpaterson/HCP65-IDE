@@ -161,8 +161,6 @@ void CIDESettings::ReadSettings(const char* szFile)
 {
 	CXMLFile	cFile;
 	CFileUtil	cFileUtil;
-	CChars		szFileName;
-	CChars		szDirectory;
 	CMarkupTag*	pcRoot;
 
 	mszSettingsFile.Set(szFile);
@@ -170,15 +168,8 @@ void CIDESettings::ReadSettings(const char* szFile)
 	{
 		return;
 	}
-	szFileName.Init();
-	szDirectory.Init();
-	cFileUtil.SplitPath(szFile, &szFileName, &szDirectory);
-	if (szDirectory.Empty())
-	{
-		szDirectory.Set(".");
-	}
 	cFile.Init();
-	pcRoot = (cFile.Read(szFileName.Text(), szDirectory.Text()) && cFile.mcMarkup.mpcDoc) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
+	pcRoot = ReadVcxXMLFile(&cFile, szFile) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
 	if (pcRoot && (StringCompare(pcRoot->GetName(), IDE_SETTINGS_TAG) == 0))
 	{
 		mpcContent->GetUsages()->ReadSettings(pcRoot);
@@ -200,8 +191,6 @@ void CIDESettings::ReadSettings(const char* szFile)
 		gcLogger.Warning2(__METHOD__, " Settings [", szFile, "] couldn't be read.", NULL);
 	}
 	cFile.Kill();
-	szDirectory.Kill();
-	szFileName.Kill();
 }
 
 

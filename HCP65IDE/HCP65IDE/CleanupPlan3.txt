@@ -916,6 +916,13 @@ A8. VSL's text editing: five static helpers are one body under two names (VcxPro
     configuration and option checks without it), TestVisualStudioLib (521) and TestBuildLib (1223).
 A9. ReadVcxXMLFile (VSL) is written out 7 more times (4 in the IDE, 3 in BL; 6 ask whether the file exists first, which
     it doesn't, so it would log a missing file) -> an Exists-first form, best in BaseLib's CXMLFile.
+    Built 2026-12-01, in VSL, not BaseLib: ReadVcxXMLFileIfThere, beside ReadVcxXMLFile, is false with nothing logged
+    for a file that isn't there.  A change to CXMLFile must have every program on BaseLib built and checked, and VSL
+    is under the IDE and BuildLib, which are all that read them.  Five of the six that asked Exists use it: the
+    template variables', the user file's, the breakpoints', the workspace's and the card's; the settings' keeps its own
+    Exists first and uses ReadVcxXMLFile, so it still warns of a file it can't read.  The workspace's run
+    configurations, files it has just listed, use ReadVcxXMLFile too.  IDEChecks.py passes (663), TestVisualStudioLib
+    (521) and TestBuildLib (1223).
 A10. The step parsers: seven ApplyEdits (441 lines, 64 branches, 46 counted-length prefixes, 42 &sz[n] reads) and WL's
     CKeymapPage::ApplyEdits (74 lines), the same shell each; the "check" branch the same in three dialogs.  ->
     FindIDEStepArgument(szStep, szPrefix) in IDEText.h, giving what follows the prefix or NULL, which takes away every

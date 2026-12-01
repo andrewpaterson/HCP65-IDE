@@ -87,34 +87,21 @@ void CIDEUserFile::GetFileName(CChars* pszDest)
 bool CIDEUserFile::Read(void)
 {
 	CXMLFile	cFile;
-	CFileUtil	cFileUtil;
 	CChars		szFileName;
-	CChars		szName;
-	CChars		szDirectory;
 	CMarkupTag*	pcRoot;
 	size		i;
 	bool		bResult;
 
 	szFileName.Init();
 	GetFileName(&szFileName);
-	szName.Init();
-	szDirectory.Init();
-	cFileUtil.SplitPath(szFileName.Text(), &szName, &szDirectory);
-	if (szDirectory.Empty())
-	{
-		szDirectory.Set(".");
-	}
 	cFile.Init();
-	bResult = !szFileName.Empty() && cFileUtil.Exists(szFileName.Text()) && cFile.Read(szName.Text(), szDirectory.Text()) && cFile.mcMarkup.mpcDoc;
-	pcRoot = bResult ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
+	pcRoot = ReadVcxXMLFileIfThere(&cFile, szFileName.Text()) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
 	bResult = pcRoot && (StringCompare(pcRoot->GetName(), IDE_USER_SETTINGS_TAG) == 0);
 	for (i = 0; i < mapcParts.NumElements(); i++)
 	{
 		(*mapcParts.Get(i))->ReadUser(bResult ? pcRoot : NULL);
 	}
 	cFile.Kill();
-	szDirectory.Kill();
-	szName.Kill();
 	szFileName.Kill();
 	return bResult;
 }

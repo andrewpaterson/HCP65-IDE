@@ -22,6 +22,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
+#include "VisualStudioLib/VcxProject.h"
 #include "VisualStudioLib/VcxText.h"
 #include "BuildCard.h"
 
@@ -72,8 +73,6 @@ bool CBuildCard::Read(const char* szFile)
 {
 	CXMLFile		cFile;
 	CFileUtil		cFileUtil;
-	CChars			szName;
-	CChars			szDirectory;
 	CMarkupTag*		pcRoot;
 	CMarkupTag*		pcTag;
 	STagIterator	sIterator;
@@ -85,13 +84,8 @@ bool CBuildCard::Read(const char* szFile)
 	Init();
 	mszFile.Set(szFile);
 	cFileUtil.FullPath(&mszFile);
-	szName.Init();
-	szDirectory.Init();
-	cFileUtil.SplitPath(mszFile.Text(), &szName, &szDirectory);
-
 	cFile.Init();
-	bResult = cFileUtil.Exists(mszFile.Text()) && cFile.Read(szName.Text(), szDirectory.Text()) && cFile.mcMarkup.mpcDoc;
-	pcRoot = bResult ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
+	pcRoot = ReadVcxXMLFileIfThere(&cFile, mszFile.Text()) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
 	bResult = (pcRoot != NULL) && pcRoot->Is(BUILD_CARD_TAG) && pcRoot->GetStringAttribute(BUILD_CARD_IMAGE) && (pcRoot->GetStringAttribute(BUILD_CARD_IMAGE)[0] != '\0');
 	if (bResult)
 	{
@@ -115,8 +109,6 @@ bool CBuildCard::Read(const char* szFile)
 		maszLines.ReInit();
 	}
 	cFile.Kill();
-	szDirectory.Kill();
-	szName.Kill();
 	return bResult;
 }
 

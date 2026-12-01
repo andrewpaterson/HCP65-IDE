@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
 #include "EmulatorDebugLib/DebugLaunch.h"
+#include "VisualStudioLib/VcxProject.h"
 #include "IDEDebugger.h"
 #include "IDEDebugStop.h"
 #include "IDEText.h"
@@ -2490,27 +2491,14 @@ void CIDEDebugger::WriteSourceBreakpoints(CXMLWriter* pcWriter)
 bool CIDEDebugger::ReadSourceBreakpoints(const char* szFileName)
 {
 	CXMLFile		cFile;
-	CFileUtil		cFileUtil;
-	CChars			szName;
-	CChars			szDirectory;
 	CMarkupTag*		pcRoot;
 	bool			bResult;
 
-	szName.Init();
-	szDirectory.Init();
-	cFileUtil.SplitPath(szFileName, &szName, &szDirectory);
-	if (szDirectory.Empty())
-	{
-		szDirectory.Set(".");
-	}
 	cFile.Init();
-	bResult = cFileUtil.Exists(szFileName) && cFile.Read(szName.Text(), szDirectory.Text()) && cFile.mcMarkup.mpcDoc;
-	pcRoot = bResult ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
+	pcRoot = ReadVcxXMLFileIfThere(&cFile, szFileName) ? cFile.mcMarkup.mpcDoc->GetRootTag() : NULL;
 	bResult = pcRoot && (StringCompare(pcRoot->GetName(), IDE_USER_SETTINGS_TAG) == 0);
 	ReadSourceBreakpoints(bResult ? pcRoot : NULL);
 	cFile.Kill();
-	szDirectory.Kill();
-	szName.Kill();
 	return bResult;
 }
 
