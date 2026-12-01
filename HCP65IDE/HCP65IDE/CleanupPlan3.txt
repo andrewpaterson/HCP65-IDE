@@ -967,6 +967,10 @@ A13. C++'s keywords: four lists (completion 68, rename 73, the results' colours 
     a type, IDEText's NumIDENotTypeWords): see those.
 A14. Results trees: a title node written 4 times and a file's group 5 times (Bookmarks, Duplicates, Find in Files,
     Problems, Usages) -> CIDEResultsPane::AddTitle and AddFileGroup, each opened; each keeps its own detail text.
+    Built 2026-12-01.  CIDEResultsPane::AddTitle (the four titles) and AddFileGroup (the five files' groups: Problems',
+    Duplicates', Find in Files', Bookmarks', and Find Usages', which its caller opened), each opened; each says its own
+    detail.  Problems' and Duplicates' one-line messages (nothing found, searching) aren't titles, and stay.
+    IDEChecks.py passes (671).
 A15. Places with a most (Back, Forward, edit locations), one queue type handled by three copies of its lines
     (CIDENavigationHistory, CIDERecent) -> CIDENavigationPlaces (Init, Kill, Clear, Push(place, most), AdjustPlaces,
     HasFile); each caller keeps its own "same as the last" test (one ignores case, one doesn't).

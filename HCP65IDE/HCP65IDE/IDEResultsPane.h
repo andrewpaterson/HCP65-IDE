@@ -150,6 +150,8 @@ public:
 	void				EndShow(int64 iSelectedData);
 	void				Clear(void);
 	int32				AddGroup(int32 iParent, const char* szName, const char* szDetail, const char* szFileName = NULL);
+	int32				AddTitle(const char* szTitle);
+	int32				AddFileGroup(int32 iParent, const char* szFileName, const char* szDetail);
 	int32				AddResult(int32 iParent, CIDEFileLines* pcLines, const char* szFileName, int32 iLine, int32 iColumn, int32 iLength, const char* szNote, int64 iData);
 	int32				AddSymbol(int32 iParent, const char* szName, const char* szDetail, uint8 uiKind, int64 iData);
 	int32				AddMessage(int32 iParent, const char* szText, const char* szDetail, Ptr<CImageCel> pIcon, int64 iData);

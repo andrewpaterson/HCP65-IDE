@@ -741,9 +741,8 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 	}
 	szText.Init("Bookmarks  ");
 	szText.Append((uint32)masBookmarks.NumElements());
-	iRoot = pTree->AddNode(TREE_NO_NODE, szText.Text(), NULL, 0);
+	iRoot = mpPane->AddTitle(szText.Text());
 	szText.Kill();
-	pTree->SetExpanded(iRoot, true);
 
 	cLines.Init(&mpcContent->GetDocuments());
 	for (i = 0; i < maiListed.NumElements(); i += uiCount)
@@ -754,9 +753,8 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 		}
 		szText.Init("  ");
 		szText.Append((uint32)uiCount);
-		iFile = mpPane->AddGroup(iRoot, GetIDEFileNamePart(psBookmark->szFile.Text()), szText.Text(), psBookmark->szFile.Text());
+		iFile = mpPane->AddFileGroup(iRoot, psBookmark->szFile.Text(), szText.Text());
 		szText.Kill();
-		pTree->SetExpanded(iFile, true);
 		for (j = i; j < i + uiCount; j++)
 		{
 			psBookmark = masBookmarks.Get((size)maiListed.GetValue(j));

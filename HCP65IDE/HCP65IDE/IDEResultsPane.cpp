@@ -259,6 +259,39 @@ void CIDEResultsPane::Clear(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The tree's title, its first row, opened (CleanupPlan3 A14: Bookmarks,
+// Duplicates, Find in Files and Find Usages each wrote it out).
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEResultsPane::AddTitle(const char* szTitle)
+{
+	int32	iNode;
+
+	iNode = mpTree->AddNode(TREE_NO_NODE, szTitle, NULL, 0);
+	mpTree->SetExpanded(iNode, true);
+	return iNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's group under iParent: its name, szDetail after it, its icon and
+// its full name for its tool tip and Export; opened.  Each results window
+// says its own detail (CleanupPlan3 A14: five wrote this out).
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEResultsPane::AddFileGroup(int32 iParent, const char* szFileName, const char* szDetail)
+{
+	int32	iNode;
+
+	iNode = AddGroup(iParent, GetIDEFileNamePart(szFileName), szDetail, szFileName);
+	mpTree->SetExpanded(iNode, true);
+	return iNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A node that groups results (a usage type, a project, a file): its name,
 // then szDetail (how many are in it, its directory; with the spaces that
 // part it from the name; NULL for none) dim.  With szFileName it is that

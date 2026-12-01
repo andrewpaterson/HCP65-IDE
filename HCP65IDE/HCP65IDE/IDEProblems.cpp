@@ -333,8 +333,7 @@ void CIDEProblems::ShowProblems(Ptr<CIDEResultsPane> pPane, CIDEProblemList* pcP
 		{
 			AppendIDECount(&szDetail, uiWarnings, " warning", " warnings");
 		}
-		iGroup = pPane->AddGroup(TREE_NO_NODE, GetIDEFileNamePart(szFile), szDetail.Text(), szFile);
-		pTree->SetExpanded(iGroup, true);
+		iGroup = pPane->AddFileGroup(TREE_NO_NODE, szFile, szDetail.Text());
 		szDetail.Kill();
 		for (k = i; k < j; k++)
 		{

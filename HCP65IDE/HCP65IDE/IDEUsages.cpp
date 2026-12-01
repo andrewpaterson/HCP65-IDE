@@ -803,8 +803,7 @@ void CIDEUsages::ShowUsages(bool bKeepSelected)
 		szText.Append((uint32)(uiInScope - uiRows));
 		szText.Append(" hidden)");
 	}
-	iRoot = mpSearch->mpPane->GetTree()->AddNode(TREE_NO_NODE, szText.Text(), NULL, 0);
-	mpSearch->mpPane->GetTree()->SetExpanded(iRoot, true);
+	iRoot = mpSearch->mpPane->AddTitle(szText.Text());
 	szText.Kill();
 
 	//Every file starts open, however many usages there are: the tree only has components for the rows in view.
@@ -826,7 +825,6 @@ void CIDEUsages::ShowUsages(bool bKeepSelected)
 		}
 		uiFile = CountIDEUsageGroup(psRow, uiRows - i, IUL_File);
 		iFile = AddFileNode(iProject, asRows.GetData(), uiRows, i, uiFile);
-		mpSearch->mpPane->GetTree()->SetExpanded(iFile, true);
 		AddFileUsages(iFile, psRow, uiFile, &cLines);
 	}
 	cLines.Kill();
@@ -882,7 +880,7 @@ int32 CIDEUsages::AddFileNode(int32 iParent, SIDEUsageRow* pasRows, size uiRows,
 		szDetail.Append("  ");
 		szDetail.AppendSubString(szFile, szName - 1);
 	}
-	iNode = mpSearch->mpPane->AddGroup(iParent, szName, szDetail.Text(), szFile);
+	iNode = mpSearch->mpPane->AddFileGroup(iParent, szFile, szDetail.Text());
 	szDetail.Kill();
 	return iNode;
 }

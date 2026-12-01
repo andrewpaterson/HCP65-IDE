@@ -1616,8 +1616,7 @@ void CIDEDuplicates::ShowResults(bool bKeepSelected)
 		return;
 	}
 
-	iRoot = pTree->AddNode(TREE_NO_NODE, mszFoundTitle.Text(), NULL, 0);
-	pTree->SetExpanded(iRoot, true);
+	iRoot = mpPane->AddTitle(mszFoundTitle.Text());
 	cLines.Init(&mpcContent->GetDocuments());
 	for (i = 0; i < masPlaces.NumElements(); i = uiEnd)
 	{
@@ -1646,8 +1645,7 @@ void CIDEDuplicates::ShowResults(bool bKeepSelected)
 			szFile = maszFiles.GetText(psPlace->uiFile);
 			szText.Init("  ");
 			AppendIDECount(&szText, uiCount, " place", " places");
-			iFile = mpPane->AddGroup(iGroup, GetIDEFileNamePart(szFile), szText.Text(), szFile);
-			pTree->SetExpanded(iFile, true);
+			iFile = mpPane->AddFileGroup(iGroup, szFile, szText.Text());
 			szText.Kill();
 			for (; uiCount > 0; uiCount--, j++)
 			{

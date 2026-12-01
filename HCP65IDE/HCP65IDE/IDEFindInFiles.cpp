@@ -1176,8 +1176,7 @@ void CIDEFindInFiles::ShowResults(bool bKeepSelected)
 		return;
 	}
 
-	iRoot = pTree->AddNode(TREE_NO_NODE, mpSearch->mszFoundTitle.Text(), NULL, 0);
-	pTree->SetExpanded(iRoot, true);
+	iRoot = mpSearch->mpPane->AddTitle(mpSearch->mszFoundTitle.Text());
 
 	//Every file starts open, however many results there are: the tree only has components for the rows in view.
 	uiCommon = GetCommonDirectoryLength();
@@ -1197,8 +1196,7 @@ void CIDEFindInFiles::ShowResults(bool bKeepSelected)
 			szText.Append("  ");
 			szText.AppendSubString(&szFile[uiCommon], szName - 1);
 		}
-		iFile = mpSearch->mpPane->AddGroup(iRoot, szName, szText.Text(), szFile);
-		pTree->SetExpanded(iFile, true);
+		iFile = mpSearch->mpPane->AddFileGroup(iRoot, szFile, szText.Text());
 		szText.Kill();
 
 		//Replace in Files' results say what each becomes, from the file's text as it is.
