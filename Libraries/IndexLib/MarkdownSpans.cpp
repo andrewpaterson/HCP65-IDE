@@ -169,10 +169,8 @@ void CMarkdownSpans::Scan(const char* szText)
 	const char*	szEnd;
 	int			iLength;
 	int			iLine;
-	char		cFence;
-	int			iFence;
-	char		cRun;
-	int			iRun;
+	SMarkdownFence		sFence;
+	EMarkdownFenceLine	eFenceLine;
 	int			iAfter;
 	bool		bComment;
 	bool		bInComment;
@@ -181,8 +179,7 @@ void CMarkdownSpans::Scan(const char* szText)
 	int			iStart;
 	int			iClose;
 
-	cFence = '\0';
-	iFence = 0;
+	sFence.Init();
 	bComment = false;
 	szVisible.Init();
 	szLine = szText;
@@ -191,21 +188,9 @@ void CMarkdownSpans::Scan(const char* szText)
 		szEnd = strchr(szLine, '\n');
 		iLength = szEnd ? (int)(szEnd - szLine) : (int)strlen(szLine);
 
-		iRun = FindFence(szLine, iLength, &cRun, &iAfter);
+		eFenceLine = StepFence(&sFence, szLine, iLength, &iAfter);
 		ScanSnippet(iLine, szLine, iLength);
-		if (iFence > 0)
-		{
-			if ((iRun > 0) && (cRun == cFence) && (iRun >= iFence) && IsMarkdownBlank(szLine, iAfter, iLength))
-			{
-				iFence = 0;
-			}
-		}
-		else if (iRun > 0)
-		{
-			cFence = cRun;
-			iFence = iRun;
-		}
-		else
+		if (eFenceLine == MFL_Outside)
 		{
 			szVisible.Clear();
 			szVisible.AppendSubString(szLine, iLength);
@@ -361,6 +346,49 @@ int CMarkdownSpans::FindFence(const char* szLine, int iLength, char* pcFence, in
 		}
 	}
 	return (i - iStart >= 3) ? (i - iStart) : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SMarkdownFence::Init(void)
+{
+	cFence = '\0';
+	iFence = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next line of a walk through a page, as to fenced blocks: a fence
+// opens with three or more backticks or tildes, and is closed by a run of
+// as many or more of the same with nothing but white space after it.
+//
+//////////////////////////////////////////////////////////////////////////
+EMarkdownFenceLine CMarkdownSpans::StepFence(SMarkdownFence* psFence, const char* szLine, int iLength, int* piAfter)
+{
+	char	cRun;
+	int		iRun;
+
+	iRun = FindFence(szLine, iLength, &cRun, piAfter);
+	if (psFence->iFence > 0)
+	{
+		if ((iRun > 0) && (cRun == psFence->cFence) && (iRun >= psFence->iFence) && IsMarkdownBlank(szLine, *piAfter, iLength))
+		{
+			psFence->iFence = 0;
+			return MFL_Closes;
+		}
+		return MFL_Inside;
+	}
+	else if (iRun > 0)
+	{
+		psFence->cFence = cRun;
+		psFence->iFence = iRun;
+		return MFL_Opens;
+	}
+	return MFL_Outside;
 }
 
 

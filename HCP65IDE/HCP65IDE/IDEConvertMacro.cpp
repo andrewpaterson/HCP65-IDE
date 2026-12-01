@@ -365,35 +365,6 @@ static size FindIDELogicalLine(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The directive a line starts with: its name's length and where it is,
-// and where what follows it starts.  0 if the line isn't a directive's.
-//
-//////////////////////////////////////////////////////////////////////////
-static size FindIDEMacroDirective(const char* szText, size uiLine, size* puiName, size* puiAfter)
-{
-	size	p;
-	size	uiLength;
-
-	p = SkipIDEBlanks(szText, uiLine);
-	if (szText[p] != '#')
-	{
-		return 0;
-	}
-	p = SkipIDEBlanks(szText, p + 1);
-	*puiName = p;
-	for (uiLength = 0; (szText[p + uiLength] >= 'a') && (szText[p + uiLength] <= 'z'); uiLength++)
-	{
-	}
-	for (p += uiLength; (szText[p] == ' ') || (szText[p] == '\t'); p++)
-	{
-	}
-	*puiAfter = p;
-	return uiLength;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A piece of a text added to pszDest without the white space at its
 // ends.
 //
@@ -574,7 +545,7 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 		{
 			psFound = asFound.Get(j);
 			uiLine = FindIDELogicalLine(szText, psFound->uiStart);
-			uiDirective = FindIDEMacroDirective(szText, uiLine, &uiName, &uiAfter);
+			uiDirective = FindIDEDirective(szText, uiLine, &uiName, &uiAfter);
 			if ((uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0) && (uiAfter == psFound->uiStart))
 			{
 				if (*puiDefines == 0)
@@ -1689,7 +1660,7 @@ void CIDEConvertMacro::FindRun(SIDEMacro* psMacro)
 		while (uiFirst > 0)
 		{
 			uiLine = FindIDELineStart(szText, uiFirst - 1);
-			uiDirective = FindIDEMacroDirective(szText, uiLine, &uiName, &uiAfter);
+			uiDirective = FindIDEDirective(szText, uiLine, &uiName, &uiAfter);
 			bConstant = (uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0);
 			if (bConstant)
 			{
@@ -1706,7 +1677,7 @@ void CIDEConvertMacro::FindRun(SIDEMacro* psMacro)
 		}
 		for (uiLine = uiFirst; szText[uiLine] != '\0'; )
 		{
-			uiDirective = FindIDEMacroDirective(szText, uiLine, &uiName, &uiAfter);
+			uiDirective = FindIDEDirective(szText, uiLine, &uiName, &uiAfter);
 			if ((uiDirective != 6) || (strncmp(&szText[uiName], "define", 6) != 0))
 			{
 				break;

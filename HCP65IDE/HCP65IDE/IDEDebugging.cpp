@@ -35,8 +35,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_DEBUG_DIALOG_WIDTH		360
 #define IDE_USER_SETTINGS_EXTENSION	".hcp65user"	//The per-user file beside the solution: its breakpoints.
 #define IDE_BREAKPOINT_COLOUR		Set32BitColour((uint8)0xE5, (uint8)0x51, (uint8)0x4F)	//Visual Studio's breakpoint red.
-#define IDE_STOPPED_LINE_COLOUR		Set32BitColour((uint8)0xFF, (uint8)0xD8, (uint8)0x00)	//Its yellow arrow at the current line,
-#define IDE_CHOSEN_LINE_COLOUR		Set32BitColour((uint8)0x6A, (uint8)0xBF, (uint8)0x5A)	//and its green one at the line of the call chosen in Call Stack.
 
 
 //The Debug menu's items, as Visual Studio has them.
@@ -280,42 +278,21 @@ bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CCha
 	if ((pcRun != NULL) && pcRun->HasTool())
 	{
 		ResolveRunPath(pcRun->GetTool(), pszExecutable);
-		if (pcRun->GetDirectory()[0] != '\0')
-		{
-			ResolveRunPath(pcRun->GetDirectory(), pszDirectory);
-		}
-		else
-		{
-			cFileUtil.SplitPath(pszExecutable->Text(), &szFile, pszDirectory);
-		}
-		pszArguments->Set(pcRun->GetArguments());
+		cFileUtil.SplitPath(pszExecutable->Text(), &szFile, pszDirectory);
+		ChooseRunDirectory(pcRun, pszDirectory, pszArguments);
 	}
 	else if ((pcConfiguration != NULL) && (maszDefaultEmulators.Get(pcConfiguration->GetToolchain())->Length() > 0))
 	{
 		pszExecutable->Set(maszDefaultEmulators.GetText(pcConfiguration->GetToolchain()));
-		if ((pcRun != NULL) && (pcRun->GetDirectory()[0] != '\0'))
-		{
-			ResolveRunPath(pcRun->GetDirectory(), pszDirectory);
-		}
-		else
-		{
-			pszDirectory->Set(maszDefaultEmulatorDirectories.GetText(pcConfiguration->GetToolchain()));
-		}
-		pszArguments->Set((pcRun != NULL) ? pcRun->GetArguments() : "");
+		pszDirectory->Set(maszDefaultEmulatorDirectories.GetText(pcConfiguration->GetToolchain()));
+		ChooseRunDirectory(pcRun, pszDirectory, pszArguments);
 	}
 	else if ((pcConfiguration != NULL) && (pcConfiguration->GetToolchain() == BT_GCC) && (pcSolution != NULL) && (pcSolution->GetStartupProject() != MAX_SIZE))
 	{
 		//What GCC linked of the startup solution's startup project, in the project's folder as Visual Studio runs one.
 		CGCCBuild::GetExecutablePath(pcSolution->mcSolution.GetDirectory(), pcConfiguration, pcSolution->GetStartupProjectName(), pszExecutable);
-		if ((pcRun != NULL) && (pcRun->GetDirectory()[0] != '\0'))
-		{
-			ResolveRunPath(pcRun->GetDirectory(), pszDirectory);
-		}
-		else
-		{
-			pszDirectory->Set(pcSolution->mcSolution.GetProject(pcSolution->GetStartupProject())->GetProject()->GetDirectory());
-		}
-		pszArguments->Set((pcRun != NULL) ? pcRun->GetArguments() : "");
+		pszDirectory->Set(pcSolution->mcSolution.GetProject(pcSolution->GetStartupProject())->GetProject()->GetDirectory());
+		ChooseRunDirectory(pcRun, pszDirectory, pszArguments);
 	}
 	else
 	{
@@ -327,6 +304,23 @@ bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CCha
 	}
 	szFile.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The run configuration's folder, if it has one, for the default already
+// in pszDirectory, and its arguments (CleanupPlan3 A17: ChooseTool's
+// three tools each did this).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDirectory, CChars* pszArguments)
+{
+	if ((pcRun != NULL) && (pcRun->GetDirectory()[0] != '\0'))
+	{
+		ResolveRunPath(pcRun->GetDirectory(), pszDirectory);
+	}
+	pszArguments->Set((pcRun != NULL) ? pcRun->GetArguments() : "");
 }
 
 
@@ -537,8 +531,7 @@ bool CIDEDebugging::StartDebugging(void)
 	}
 	else if (!mcDebugger.IsDebugging())
 	{
-		mpcContent->GetBuilding()->GetBuildPane()->Clear();
-		if (!ChooseEmulator(true))
+		if (!PrepareDebugging(true))
 		{
 			return false;
 		}
@@ -549,11 +542,37 @@ bool CIDEDebugging::StartDebugging(void)
 	{
 		return false;
 	}
+	ShowDebugging();
+	UpdateDebugView(false);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before the emulator is started (bLaunch) or attached to: the Build tab
+// cleared for its messages and the emulator chosen.  False if there is
+// none (CleanupPlan3 A17: F5, F11 and Attach each did this).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::PrepareDebugging(bool bLaunch)
+{
+	mpcContent->GetBuilding()->GetBuildPane()->Clear();
+	return ChooseEmulator(bLaunch);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Once debugging has started: its tool and windows shown, and the
+// debugger polled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::ShowDebugging(void)
+{
 	mpcContent->GetDock()->Show(mpDebugTool);
 	mpWindows->DebuggingStarted();
-	UpdateDebugView(false);
 	mpcContent->GetWindow()->RequestTick(IDE_DEBUG_POLL);
-	return bResult;
 }
 
 
@@ -609,16 +628,13 @@ bool CIDEDebugging::StepInto(void)
 
 	if (!mcDebugger.IsDebugging())
 	{
-		mpcContent->GetBuilding()->GetBuildPane()->Clear();
-		if (!ChooseEmulator(true))
+		if (!PrepareDebugging(true))
 		{
 			return false;
 		}
 		bResult = mcDebugger.Start(true);
 		ShowDebugMessages();
-		mpcContent->GetDock()->Show(mpDebugTool);
-		mpWindows->DebuggingStarted();
-		mpcContent->GetWindow()->RequestTick(IDE_DEBUG_POLL);
+		ShowDebugging();
 	}
 	else if (IsDisassemblyFocussed())
 	{
@@ -878,17 +894,14 @@ bool CIDEDebugging::AttachDebugger(int iPort)
 {
 	bool	bResult;
 
-	mpcContent->GetBuilding()->GetBuildPane()->Clear();
-	if (!ChooseEmulator(false))
+	if (!PrepareDebugging(false))
 	{
 		return false;
 	}
 	bResult = mcDebugger.Attach(iPort);
 	ShowDebugMessages();
-	mpcContent->GetDock()->Show(mpDebugTool);
-	mpWindows->DebuggingStarted();
+	ShowDebugging();
 	UpdateDebugView(false);
-	mpcContent->GetWindow()->RequestTick(IDE_DEBUG_POLL);
 	return bResult;
 }
 
@@ -1627,10 +1640,7 @@ void CIDEDebugging::CheckCardImages(const char* szCard, CArrayChars* paszLines)
 void CIDEDebugging::ReadLineTables(void)
 {
 	CBuildConfiguration*	pcConfiguration;
-	CBuildConfiguration*	pcOther;
 	CChars					szFile;
-	CArrayInt				aiOthers;
-	size					uiOther;
 	size					i;
 
 	if (mcDebugger.IsDebugging())
@@ -1669,45 +1679,58 @@ void CIDEDebugging::ReadLineTables(void)
 			}
 		}
 
-		aiOthers.Init();
-		mpcContent->GetWorkspace()->GetProcessPrograms(mpcContent->GetBuildConfigurations()->GetConfigurationName(), &aiOthers);
-		for (i = 0; i < aiOthers.NumElements(); i++)
+		ReadCardLineTables(BP_Executable);
+		ReadCardLineTables(BP_Module);
+
+		//An image on the card (the kernal, OS.SYS) runs where it is linked, in every process of its space.
+		ReadCardLineTables(BP_Image);
+		szFile.Kill();
+	}
+	ShowAllBreakpoints();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line tables of the workspace's other solutions on the card that
+// link eProgram: an executable's in its own process, a module's where it
+// is loaded, an image's where it is linked (CleanupPlan3 A17:
+// ReadLineTables wrote this three times).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::ReadCardLineTables(EBuildProgram eProgram)
+{
+	CBuildConfiguration*	pcOther;
+	CChars					szFile;
+	CArrayInt				aiOthers;
+	size					uiOther;
+	size					i;
+
+	aiOthers.Init();
+	szFile.Init();
+	mpcContent->GetWorkspace()->GetCardPrograms(mpcContent->GetBuildConfigurations()->GetConfigurationName(), eProgram, &aiOthers);
+	for (i = 0; i < aiOthers.NumElements(); i++)
+	{
+		uiOther = (size)aiOthers.GetValue(i);
+		pcOther = mpcContent->GetWorkspace()->FindConfiguration(uiOther, mpcContent->GetBuildConfigurations()->GetConfigurationName());
+		if (pcOther->IsHCP65() && CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetSolution(uiOther)->mcSolution.GetDirectory(), pcOther, &szFile))
 		{
-			uiOther = (size)aiOthers.GetValue(i);
-			pcOther = mpcContent->GetWorkspace()->FindConfiguration(uiOther, mpcContent->GetBuildConfigurations()->GetConfigurationName());
-			if (pcOther->IsHCP65() && CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetSolution(uiOther)->mcSolution.GetDirectory(), pcOther, &szFile))
+			if (eProgram == BP_Executable)
 			{
 				mcDebugger.AddProcessLineTable(szFile.Text(), pcOther->GetBreakpointSpace(), pcOther->GetCardPath());
 			}
-		}
-		aiOthers.ReInit();
-		mpcContent->GetWorkspace()->GetModulePrograms(mpcContent->GetBuildConfigurations()->GetConfigurationName(), &aiOthers);
-		for (i = 0; i < aiOthers.NumElements(); i++)
-		{
-			uiOther = (size)aiOthers.GetValue(i);
-			pcOther = mpcContent->GetWorkspace()->FindConfiguration(uiOther, mpcContent->GetBuildConfigurations()->GetConfigurationName());
-			if (pcOther->IsHCP65() && CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetSolution(uiOther)->mcSolution.GetDirectory(), pcOther, &szFile))
+			else if (eProgram == BP_Module)
 			{
 				mcDebugger.AddModuleLineTable(szFile.Text(), pcOther->GetBreakpointSpace(), pcOther->GetCardPath());
 			}
-		}
-
-		//An image on the card (the kernal, OS.SYS) runs where it is linked, in every process of its space.
-		aiOthers.ReInit();
-		mpcContent->GetWorkspace()->GetImagePrograms(mpcContent->GetBuildConfigurations()->GetConfigurationName(), &aiOthers);
-		for (i = 0; i < aiOthers.NumElements(); i++)
-		{
-			uiOther = (size)aiOthers.GetValue(i);
-			pcOther = mpcContent->GetWorkspace()->FindConfiguration(uiOther, mpcContent->GetBuildConfigurations()->GetConfigurationName());
-			if (pcOther->IsHCP65() && CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetSolution(uiOther)->mcSolution.GetDirectory(), pcOther, &szFile))
+			else
 			{
 				AddImageLineTable(szFile.Text(), pcOther->GetBreakpointSpace(), pcOther->GetCardPath());
 			}
 		}
-		aiOthers.Kill();
-		szFile.Kill();
 	}
-	ShowAllBreakpoints();
+	szFile.Kill();
+	aiOthers.Kill();
 }
 
 

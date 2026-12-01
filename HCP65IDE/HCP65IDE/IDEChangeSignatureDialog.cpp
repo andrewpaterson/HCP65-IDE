@@ -185,21 +185,6 @@ bool CIDEChangeSignatureDialog::Load(CObjectReader* pcFile) { return false; }
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CTextField> CIDEChangeSignatureDialog::CreateField(void)
-{
-	Ptr<CTextField>	pField;
-
-	pField = OMalloc<CTextField>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "");
-	pField->SetColumns(10);
-	pField->SetAlignment(CSH_Stretch, CSV_Center);
-	return pField;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 Ptr<CButton> CIDEChangeSignatureDialog::CreateButton(const char* szCaption)
 {
 	Ptr<CButton>	pButton;
@@ -246,8 +231,8 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
 
-	mpFunction = CreateField();
-	mpReturn = CreateField();
+	mpFunction = mpDialog->CreateField();
+	mpReturn = mpDialog->CreateField();
 	pTop = OMalloc<CForm>(pWindow, psLook);
 	pTop->AddRow("Name", mpFunction);
 	pTop->AddRow("Return type", mpReturn);

@@ -1364,6 +1364,44 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Ranges of the same file that touch or overlap made one: the first of
+// them takes the others' ends, and they are left empty (CleanupPlan3
+// A17: Move and MoveFunction each had this).
+//
+//////////////////////////////////////////////////////////////////////////
+static void MergeIDEFileRanges(CArrayIDEFileRanges* pasRanges)
+{
+	SIDEFileRange*	psRange;
+	SIDEFileRange*	psOther;
+	size			i;
+	size			j;
+	bool			bMerged;
+
+	bMerged = true;
+	while (bMerged)
+	{
+		bMerged = false;
+		for (i = 0; i < pasRanges->NumElements(); i++)
+		{
+			psRange = pasRanges->Get(i);
+			for (j = 0; (j < pasRanges->NumElements()) && (psRange->uiEnd > psRange->uiStart); j++)
+			{
+				psOther = pasRanges->Get(j);
+				if ((j != i) && (psOther->uiEnd > psOther->uiStart) && (psOther->uiStart >= psRange->uiStart) && (psOther->uiStart <= psRange->uiEnd) &&
+					(StringInsensitiveCompare(psOther->szFileName.Text(), psRange->szFileName.Text()) == 0))
+				{
+					psRange->uiEnd = (psOther->uiEnd > psRange->uiEnd) ? psOther->uiEnd : psRange->uiEnd;
+					psOther->uiEnd = psOther->uiStart;
+					bMerged = true;
+				}
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The class moved to files of a stem: see the class's comment.  False if
 // the files can't be made.
 //
@@ -1378,7 +1416,6 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	SIDERenameTarget*	psTarget;
 	SCPPSyntaxRange		sRange;
 	SIDEFileRange*		psRange;
-	SIDEFileRange*		psOther;
 	CChars				szOldName;
 	CChars				szNamespace;
 	CChars				szNewHeader;
@@ -1402,12 +1439,10 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	size				uiIncludes;
 	size				uiOutside;
 	size				i;
-	size				j;
 	uint8				uiKind;
 	bool				bTemplates;
 	bool				bSourceInNamespace;
 	bool				bOverlap;
-	bool				bMerged;
 	bool				bResult;
 
 	pcModel = mpcContent->GetCodeModel();
@@ -1548,26 +1583,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 			KillIDEFileRanges(&asTaken);
 			asTaken.Init();
 		}
-		bMerged = true;
-		while (bMerged)
-		{
-			bMerged = false;
-			for (i = 0; i < asTaken.NumElements(); i++)
-			{
-				psRange = asTaken.Get(i);
-				for (j = 0; (j < asTaken.NumElements()) && (psRange->uiEnd > psRange->uiStart); j++)
-				{
-					psOther = asTaken.Get(j);
-					if ((j != i) && (psOther->uiEnd > psOther->uiStart) && (psOther->uiStart >= psRange->uiStart) && (psOther->uiStart <= psRange->uiEnd) &&
-						(StringInsensitiveCompare(psOther->szFileName.Text(), psRange->szFileName.Text()) == 0))
-					{
-						psRange->uiEnd = (psOther->uiEnd > psRange->uiEnd) ? psOther->uiEnd : psRange->uiEnd;
-						psOther->uiEnd = psOther->uiStart;
-						bMerged = true;
-					}
-				}
-			}
-		}
+		MergeIDEFileRanges(&asTaken);
 		for (i = 0; i < asTaken.NumElements(); i++)
 		{
 			psRange = asTaken.Get(i);
@@ -2484,7 +2500,6 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	CArrayIDEFileRanges	asTaken;
 	CArrayChars			aszTexts;
 	SIDEFileRange*		psRange;
-	SIDEFileRange*		psOther;
 	CChars				szBlock;
 	CChars				szMessage;
 	const char*			szTarget;
@@ -2497,8 +2512,6 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	size				uiPieces;
 	size				uiBefore;
 	size				i;
-	size				j;
-	bool				bMerged;
 	bool				bResult;
 	bool				bInBlocks;
 	SIDENamespaceSite	sNamespaceSite;
@@ -2588,26 +2601,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 			}
 		}
 
-		bMerged = true;
-		while (bMerged)
-		{
-			bMerged = false;
-			for (i = 0; i < asTaken.NumElements(); i++)
-			{
-				psRange = asTaken.Get(i);
-				for (j = 0; (j < asTaken.NumElements()) && (psRange->uiEnd > psRange->uiStart); j++)
-				{
-					psOther = asTaken.Get(j);
-					if ((j != i) && (psOther->uiEnd > psOther->uiStart) && (psOther->uiStart >= psRange->uiStart) && (psOther->uiStart <= psRange->uiEnd) &&
-						(StringInsensitiveCompare(psOther->szFileName.Text(), psRange->szFileName.Text()) == 0))
-					{
-						psRange->uiEnd = (psOther->uiEnd > psRange->uiEnd) ? psOther->uiEnd : psRange->uiEnd;
-						psOther->uiEnd = psOther->uiStart;
-						bMerged = true;
-					}
-				}
-			}
-		}
+		MergeIDEFileRanges(&asTaken);
 		for (i = 0; i < asTaken.NumElements(); i++)
 		{
 			psRange = asTaken.Get(i);

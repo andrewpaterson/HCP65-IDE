@@ -96,7 +96,6 @@ public:
 
 protected:
 	Ptr<CComponent>		CreateBody(void);
-	Ptr<CTextField>		CreateField(void);
 	void				ShowList(void);
 	void				ShowSelected(void);
 	void				SelectBuildConfiguration(const char* szConfiguration);

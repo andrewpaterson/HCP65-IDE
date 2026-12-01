@@ -337,6 +337,47 @@ void CWorkspaceIndex::GetResolvableFiles(CArrayChars* paszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Ready to resolve pages: the index as it is gathered into a table of its
+// own (the jobs go on changing it), with the files a page may name, and
+// the website's table if there is one (CleanupPlan3 A17: IndexPages and
+// IndexPage each did this).  StopResolving undoes it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::StartResolving(SWorkspaceResolvers* psResolvers)
+{
+	psResolvers->cLive.Init(NULL);
+	mcIndexMutex.Lock();
+	psResolvers->cLive.Gather(&mcIndex);
+	mcIndexMutex.Unlock();
+	psResolvers->aszFiles.Init();
+	GetResolvableFiles(&psResolvers->aszFiles);
+	psResolvers->cLiveResolver.Init(&psResolvers->cLive, &psResolvers->aszFiles);
+	psResolvers->bSite = mbSiteSymbols;
+	if (psResolvers->bSite)
+	{
+		psResolvers->cSiteResolver.Init(&mcSiteTable, &maszSiteFiles);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::StopResolving(SWorkspaceResolvers* psResolvers)
+{
+	if (psResolvers->bSite)
+	{
+		psResolvers->cSiteResolver.Kill();
+	}
+	psResolvers->cLiveResolver.Kill();
+	psResolvers->aszFiles.Kill();
+	psResolvers->cLive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every page's references resolved from its file, once the C++ is indexed
 // (on the worker thread that indexed the last unit).  The index is read
 // once for them all.
@@ -344,25 +385,12 @@ void CWorkspaceIndex::GetResolvableFiles(CArrayChars* paszDest)
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::IndexPages(void)
 {
-	CSymbolTable		cLive;
-	CArrayChars			aszFiles;
-	CReferenceResolver	cLiveResolver;
-	CReferenceResolver	cSiteResolver;
+	SWorkspaceResolvers	sResolvers;
 	CTextFile			cText;
 	size				i;
 	SWorkspacePage*		psPage;
 
-	cLive.Init(NULL);
-	mcIndexMutex.Lock();
-	cLive.Gather(&mcIndex);
-	mcIndexMutex.Unlock();
-	aszFiles.Init();
-	GetResolvableFiles(&aszFiles);
-	cLiveResolver.Init(&cLive, &aszFiles);
-	if (mbSiteSymbols)
-	{
-		cSiteResolver.Init(&mcSiteTable, &maszSiteFiles);
-	}
+	StartResolving(&sResolvers);
 
 	//Only StartIndexing changes the pages, and it waits for the jobs first.
 	for (i = 0; i < mapsPages.NumElements(); i++)
@@ -371,18 +399,12 @@ void CWorkspaceIndex::IndexPages(void)
 		cText.Init();
 		if (cText.Read(psPage->szFile.Text()))
 		{
-			ResolvePage(psPage, cText.Text(), &cLiveResolver, mbSiteSymbols ? &cSiteResolver : NULL);
+			ResolvePage(psPage, cText.Text(), &sResolvers.cLiveResolver, sResolvers.bSite ? &sResolvers.cSiteResolver : NULL);
 		}
 		cText.Kill();
 	}
 
-	if (mbSiteSymbols)
-	{
-		cSiteResolver.Kill();
-	}
-	cLiveResolver.Kill();
-	aszFiles.Kill();
-	cLive.Kill();
+	StopResolving(&sResolvers);
 }
 
 
@@ -394,10 +416,7 @@ void CWorkspaceIndex::IndexPages(void)
 //////////////////////////////////////////////////////////////////////////
 bool CWorkspaceIndex::IndexPage(const char* szFileName, const char* szText)
 {
-	CSymbolTable		cLive;
-	CArrayChars			aszFiles;
-	CReferenceResolver	cLiveResolver;
-	CReferenceResolver	cSiteResolver;
+	SWorkspaceResolvers	sResolvers;
 	SWorkspacePage*		psPage;
 
 	mcIndexMutex.Lock();
@@ -408,25 +427,9 @@ bool CWorkspaceIndex::IndexPage(const char* szFileName, const char* szText)
 		return false;
 	}
 
-	cLive.Init(NULL);
-	mcIndexMutex.Lock();
-	cLive.Gather(&mcIndex);
-	mcIndexMutex.Unlock();
-	aszFiles.Init();
-	GetResolvableFiles(&aszFiles);
-	cLiveResolver.Init(&cLive, &aszFiles);
-	if (mbSiteSymbols)
-	{
-		cSiteResolver.Init(&mcSiteTable, &maszSiteFiles);
-	}
-	ResolvePage(psPage, szText, &cLiveResolver, mbSiteSymbols ? &cSiteResolver : NULL);
-	if (mbSiteSymbols)
-	{
-		cSiteResolver.Kill();
-	}
-	cLiveResolver.Kill();
-	aszFiles.Kill();
-	cLive.Kill();
+	StartResolving(&sResolvers);
+	ResolvePage(psPage, szText, &sResolvers.cLiveResolver, sResolvers.bSite ? &sResolvers.cSiteResolver : NULL);
+	StopResolving(&sResolvers);
 	return true;
 }
 

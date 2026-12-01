@@ -1246,19 +1246,15 @@ void CIDEFind::SetLast(const char* szText)
 void CIDEFind::ReadSettings(CMarkupTag* pcSettings)
 {
 	CMarkupTag*	pcTag;
-	char*		szValue;
 
 	pcTag = pcSettings->GetTag("Find");
 	if (pcTag == NULL)
 	{
 		return;
 	}
-	szValue = pcTag->GetStringAttribute("MatchCase");
-	mbMatchCase = (szValue != NULL) && (StringCompare(szValue, "true") == 0);
-	szValue = pcTag->GetStringAttribute("Words");
-	mbWords = (szValue != NULL) && (StringCompare(szValue, "true") == 0);
-	szValue = pcTag->GetStringAttribute("Regex");
-	mbRegex = (szValue != NULL) && (StringCompare(szValue, "true") == 0);
+	mbMatchCase = ReadIDEBoolAttribute(pcTag, "MatchCase", false);
+	mbWords = ReadIDEBoolAttribute(pcTag, "Words", false);
+	mbRegex = ReadIDEBoolAttribute(pcTag, "Regex", false);
 }
 
 

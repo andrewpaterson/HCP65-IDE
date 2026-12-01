@@ -948,6 +948,56 @@ void CIDESafeDelete::AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The ranges psDeletion takes out of szFileName, whose text is szText, in
+// order, each with what it takes around it (ExtendIDEDeletion), one
+// inside or against another joined to it, added to pasDest (CleanupPlan3
+// A17: Delete and FindEmptiedFiles each had this).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::FindFileRanges(SIDESafeDeletion* psDeletion, const char* szFileName, const char* szText, CArrayTextRange* pasDest)
+{
+	SIDEFileRange*		psRange;
+	STextRange			sTextRange;
+	STextRange*			psTextRange;
+	size				i;
+	size				j;
+
+	for (i = 0; i < psDeletion->asRanges.NumElements(); i++)
+	{
+		psRange = psDeletion->asRanges.Get(i);
+		if (StringInsensitiveCompare(psRange->szFileName.Text(), szFileName) != 0)
+		{
+			continue;
+		}
+		sTextRange.uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
+		sTextRange.uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
+		ExtendIDEDeletion(szText, &sTextRange.uiStart, &sTextRange.uiEnd, psDeletion->aiStatements.GetValue(i) != 0);
+		for (j = 0; (j < pasDest->NumElements()) && (pasDest->Get(j)->uiStart < sTextRange.uiStart); j++)
+		{
+		}
+		pasDest->InsertAt(&sTextRange, j);
+	}
+	for (j = 1; j < pasDest->NumElements(); )
+	{
+		psTextRange = pasDest->Get(j - 1);
+		if (pasDest->Get(j)->uiStart <= psTextRange->uiEnd)
+		{
+			if (pasDest->Get(j)->uiEnd > psTextRange->uiEnd)
+			{
+				psTextRange->uiEnd = pasDest->Get(j)->uiEnd;
+			}
+			pasDest->RemoveAt(j);
+		}
+		else
+		{
+			j++;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The deletion made, whatever uses it: each file's ranges taken out of
 // its editor (opened, not shown, if it isn't open) as one edit, and all
 // the files' as one undo group.  Nothing is saved.  False if a file
@@ -958,8 +1008,6 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 {
 	CArrayChars			aszFiles;
 	CArrayTextRange		asTextRanges;
-	STextRange			sTextRange;
-	STextRange*			psTextRange;
 	SIDEFileRange*		psRange;
 	Ptr<CIDEEditorTab>	pTab;
 	Ptr<CTextArea>		pEditor;
@@ -1010,37 +1058,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 
 			//The file's ranges in order, one inside or against another joined to it.
 			asTextRanges.Init();
-			for (i = 0; i < psDeletion->asRanges.NumElements(); i++)
-			{
-				psRange = psDeletion->asRanges.Get(i);
-				if (StringInsensitiveCompare(psRange->szFileName.Text(), aszFiles.GetText(uiFile)) != 0)
-				{
-					continue;
-				}
-				sTextRange.uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
-				sTextRange.uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
-				ExtendIDEDeletion(szText, &sTextRange.uiStart, &sTextRange.uiEnd, psDeletion->aiStatements.GetValue(i) != 0);
-				for (j = 0; (j < asTextRanges.NumElements()) && (asTextRanges.Get(j)->uiStart < sTextRange.uiStart); j++)
-				{
-				}
-				asTextRanges.InsertAt(&sTextRange, j);
-			}
-			for (j = 1; j < asTextRanges.NumElements(); )
-			{
-				psTextRange = asTextRanges.Get(j - 1);
-				if (asTextRanges.Get(j)->uiStart <= psTextRange->uiEnd)
-				{
-					if (asTextRanges.Get(j)->uiEnd > psTextRange->uiEnd)
-					{
-						psTextRange->uiEnd = asTextRanges.Get(j)->uiEnd;
-					}
-					asTextRanges.RemoveAt(j);
-				}
-				else
-				{
-					j++;
-				}
-			}
+			FindFileRanges(psDeletion, aszFiles.GetText(uiFile), szText, &asTextRanges);
 			pEditor->ReplaceRanges(asTextRanges.GetData(), asTextRanges.NumElements(), "");
 			asTextRanges.Kill();
 		}
@@ -1191,15 +1209,11 @@ void CIDESafeDelete::FindEmptiedFiles(SIDESafeDeletion* psDeletion)
 {
 	CArrayChars		aszFiles;
 	CArrayTextRange	asTextRanges;
-	STextRange		sTextRange;
-	STextRange*		psTextRange;
-	SIDEFileRange*	psRange;
 	CTextFile		cFile;
 	const char*		szText;
 	size			uiLength;
 	size			uiFile;
 	size			i;
-	size			j;
 
 	psDeletion->aszFiles.ReInit();
 	psDeletion->bDeleteFiles = false;
@@ -1219,37 +1233,7 @@ void CIDESafeDelete::FindEmptiedFiles(SIDESafeDeletion* psDeletion)
 		{
 			//The file's ranges in order, one inside or against another joined to it (as Delete takes them out).
 			asTextRanges.Init();
-			for (i = 0; i < psDeletion->asRanges.NumElements(); i++)
-			{
-				psRange = psDeletion->asRanges.Get(i);
-				if (StringInsensitiveCompare(psRange->szFileName.Text(), aszFiles.GetText(uiFile)) != 0)
-				{
-					continue;
-				}
-				sTextRange.uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
-				sTextRange.uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
-				ExtendIDEDeletion(szText, &sTextRange.uiStart, &sTextRange.uiEnd, psDeletion->aiStatements.GetValue(i) != 0);
-				for (j = 0; (j < asTextRanges.NumElements()) && (asTextRanges.Get(j)->uiStart < sTextRange.uiStart); j++)
-				{
-				}
-				asTextRanges.InsertAt(&sTextRange, j);
-			}
-			for (j = 1; j < asTextRanges.NumElements(); )
-			{
-				psTextRange = asTextRanges.Get(j - 1);
-				if (asTextRanges.Get(j)->uiStart <= psTextRange->uiEnd)
-				{
-					if (asTextRanges.Get(j)->uiEnd > psTextRange->uiEnd)
-					{
-						psTextRange->uiEnd = asTextRanges.Get(j)->uiEnd;
-					}
-					asTextRanges.RemoveAt(j);
-				}
-				else
-				{
-					j++;
-				}
-			}
+			FindFileRanges(psDeletion, aszFiles.GetText(uiFile), szText, &asTextRanges);
 			if (IsIDEFileEmptied(szText, &asTextRanges) && !HasIDEUnsafeFileChar(aszFiles.GetText(uiFile)))
 			{
 				//A file the projects can't name stays, emptied: its items couldn't be taken out (CleanupPlan3 P1).

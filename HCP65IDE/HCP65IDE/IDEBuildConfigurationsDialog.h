@@ -152,7 +152,6 @@ protected:
 	void				SectionClicked(CButton* pcButton);
 	void				ChoiceChanged(CComboBox* pcComboBox);
 	size				GetKind(void);
-	Ptr<CTextField>		CreateField(void);
 	void				ShowList(void);
 	void				ShowSelected(void);
 	void				ShowOptions(void);

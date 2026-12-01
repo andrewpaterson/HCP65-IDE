@@ -144,18 +144,7 @@ void CIDEConvertPointer::ToPointerQueued(void) { Convert(false); }
 // if a place is given.  Always false.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEConvertPointer::Refuse(const char* szWhyNot, const char* szFileName, int32 iLine)
-{
-	if (mszProblem.Empty())
-	{
-		mszProblem.Set(szWhyNot);
-		if (szFileName)
-		{
-			mszProblem.Append(" (")->Append(GetIDEFileNamePart(szFileName))->Append(" line ")->Append((int32)(iLine + 1))->Append(")");
-		}
-	}
-	return false;
-}
+bool CIDEConvertPointer::Refuse(const char* szWhyNot, const char* szFileName, int32 iLine) { return KeepIDERefusal(&mszProblem, szWhyNot, szFileName, iLine); }
 
 
 //////////////////////////////////////////////////////////////////////////

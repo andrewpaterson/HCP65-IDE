@@ -1845,6 +1845,61 @@ bool CTemplateText::Compare(STemplateExpression* psExpression, STemplateValue* p
 }
 
 
+//The methods a value can be called with, by EvaluateCall (CleanupPlan3 A17: it found one in a table, then again by its
+//name), and gasTemplateMethods in their order: each's name and how many arguments it takes.
+enum ETemplateMethod
+{
+	TM_ToUpperCase,
+	TM_ToLowerCase,
+	TM_Trim,
+	TM_Length,
+	TM_IsEmpty,
+	TM_Substring,
+	TM_Replace,
+	TM_StartsWith,
+	TM_EndsWith,
+	TM_Contains,
+	TM_Equals,
+	TM_EqualsIgnoreCase,
+	TM_IndexOf,
+	TM_LastIndexOf,
+	TM_ToUpperSnakeCase,
+	TM_ToLowerSnakeCase,
+	TM_WithoutPrefix,
+	TM_Size,
+	TM_Get,
+	TM_NumMethods
+};
+struct STemplateMethod
+{
+	const char*	szName;
+	int			iMinimum;
+	int			iMaximum;
+};
+static const STemplateMethod gasTemplateMethods[TM_NumMethods] =
+{
+	{ "toUpperCase", 0, 0 },
+	{ "toLowerCase", 0, 0 },
+	{ "trim", 0, 0 },
+	{ "length", 0, 0 },
+	{ "isEmpty", 0, 0 },
+	{ "substring", 1, 2 },
+	{ "replace", 2, 2 },
+	{ "startsWith", 1, 1 },
+	{ "endsWith", 1, 1 },
+	{ "contains", 1, 1 },
+	{ "equals", 1, 1 },
+	{ "equalsIgnoreCase", 1, 1 },
+	{ "indexOf", 1, 1 },
+	{ "lastIndexOf", 1, 1 },
+	{ "toUpperSnakeCase", 0, 0 },
+	{ "toLowerSnakeCase", 0, 0 },
+	{ "withoutPrefix", 0, 0 },
+	{ "size", 0, 0 },
+	{ "get", 1, 1 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A method called on a value: Java's String's (toUpperCase(),
@@ -1856,9 +1911,6 @@ bool CTemplateText::Compare(STemplateExpression* psExpression, STemplateValue* p
 //////////////////////////////////////////////////////////////////////////
 bool CTemplateText::EvaluateCall(STemplateExpression* psCall, CTemplateValues* pcValues, CTemplateIncludes* pcIncludes, STemplateValue* psDest)
 {
-	static const char*	aszMethods[] = { "toUpperCase", "toLowerCase", "trim", "length", "isEmpty", "substring", "replace", "startsWith", "endsWith", "contains", "equals", "equalsIgnoreCase", "indexOf", "lastIndexOf", "toUpperSnakeCase", "toLowerSnakeCase", "withoutPrefix", "size", "get" };
-	static const int	aiMinimum[] = { 0, 0, 0, 0, 0, 1, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 };
-	static const int	aiMaximum[] = { 0, 0, 0, 0, 0, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 };
 	STemplateValue		asArguments[TEMPLATE_MAXIMUM_ARGUMENTS];
 	STemplateValue		sLeft;
 	CChars				szText;
@@ -1869,8 +1921,9 @@ bool CTemplateText::EvaluateCall(STemplateExpression* psCall, CTemplateValues* p
 	size				uiStart;
 	size				uiFound;
 	size				uiLength;
+	const STemplateMethod*	psMethod;
+	ETemplateMethod		eMethod;
 	int					iNumArguments;
-	int					iMethod;
 	int					i;
 	int64				lliBegin;
 	int64				lliEnd;
@@ -1879,16 +1932,11 @@ bool CTemplateText::EvaluateCall(STemplateExpression* psCall, CTemplateValues* p
 
 	szMethod = GetName(psCall->uiName);
 	uiStart = psCall->uiStart;
-	iMethod = -1;
-	for (i = 0; i < (int)(sizeof(aszMethods) / sizeof(char*)); i++)
+	for (eMethod = (ETemplateMethod)0; (eMethod < TM_NumMethods) && (strcmp(gasTemplateMethods[eMethod].szName, szMethod) != 0); eMethod = (ETemplateMethod)(eMethod + 1))
 	{
-		if (strcmp(aszMethods[i], szMethod) == 0)
-		{
-			iMethod = i;
-		}
 	}
 	szMessage.Init();
-	if (iMethod == -1)
+	if (eMethod == TM_NumMethods)
 	{
 		szMessage.Append("There is no method called ")->Append(szMethod)->Append("()");
 		bResult = Error(uiStart, szMessage.Text());
@@ -1916,14 +1964,15 @@ bool CTemplateText::EvaluateCall(STemplateExpression* psCall, CTemplateValues* p
 		asArguments[iNumArguments].AppendText(&aszArguments[iNumArguments]);
 		iNumArguments++;
 	}
-	if (bResult && ((iNumArguments < aiMinimum[iMethod]) || (iNumArguments > aiMaximum[iMethod])))
+	psMethod = &gasTemplateMethods[eMethod];
+	if (bResult && ((iNumArguments < psMethod->iMinimum) || (iNumArguments > psMethod->iMaximum)))
 	{
 		szMessage.Append(szMethod)->Append("() takes ");
-		if (aiMinimum[iMethod] != aiMaximum[iMethod])
+		if (psMethod->iMinimum != psMethod->iMaximum)
 		{
-			szMessage.Append(aiMinimum[iMethod])->Append(" or ");
+			szMessage.Append(psMethod->iMinimum)->Append(" or ");
 		}
-		szMessage.Append(aiMaximum[iMethod])->Append((aiMaximum[iMethod] == 1) ? " argument" : " arguments");
+		szMessage.Append(psMethod->iMaximum)->Append((psMethod->iMaximum == 1) ? " argument" : " arguments");
 		bResult = Error(uiStart, szMessage.Text());
 	}
 
@@ -1935,20 +1984,18 @@ bool CTemplateText::EvaluateCall(STemplateExpression* psCall, CTemplateValues* p
 	else if (bList)
 	{
 		//A list's.
-		if (strcmp(szMethod, "size") == 0)
+		switch (eMethod)
 		{
+		case TM_Size:
 			psDest->SetNumber((int64)sLeft.aszList.NumElements());
-		}
-		else if (strcmp(szMethod, "isEmpty") == 0)
-		{
+			break;
+		case TM_IsEmpty:
 			psDest->SetBool(sLeft.aszList.NumElements() == 0);
-		}
-		else if (strcmp(szMethod, "contains") == 0)
-		{
+			break;
+		case TM_Contains:
 			psDest->SetBool(sLeft.aszList.Contains(aszArguments[0].Text()));
-		}
-		else if (strcmp(szMethod, "get") == 0)
-		{
+			break;
+		case TM_Get:
 			if (!asArguments[0].GetNumber(&lliBegin) || (lliBegin < 0) || (lliBegin >= (int64)sLeft.aszList.NumElements()))
 			{
 				bResult = Error(uiStart, "get()'s index isn't one of the list's");
@@ -1957,11 +2004,11 @@ bool CTemplateText::EvaluateCall(STemplateExpression* psCall, CTemplateValues* p
 			{
 				psDest->SetString(sLeft.aszList.GetText((size)lliBegin));
 			}
-		}
-		else
-		{
+			break;
+		default:
 			szMessage.Append("A list has no method called ")->Append(szMethod)->Append("()");
 			bResult = Error(uiStart, szMessage.Text());
+			break;
 		}
 	}
 	else
@@ -1969,32 +2016,27 @@ bool CTemplateText::EvaluateCall(STemplateExpression* psCall, CTemplateValues* p
 		//A string's (a number's or a bool's as its text).
 		sLeft.AppendText(&szText);
 		uiLength = szText.Length();
-		if ((strcmp(szMethod, "toUpperCase") == 0) || (strcmp(szMethod, "toLowerCase") == 0) || (strcmp(szMethod, "trim") == 0))
+		switch (eMethod)
 		{
-			if (szMethod[0] == 't' && szMethod[1] == 'r')
-			{
-				szText.StripWhitespace(true);
-			}
-			else if (szMethod[2] == 'U')
-			{
-				szText.UpperCase();
-			}
-			else
-			{
-				szText.LowerCase();
-			}
+		case TM_ToUpperCase:
+			szText.UpperCase();
 			psDest->SetString(szText.Text());
-		}
-		else if (strcmp(szMethod, "length") == 0)
-		{
+			break;
+		case TM_ToLowerCase:
+			szText.LowerCase();
+			psDest->SetString(szText.Text());
+			break;
+		case TM_Trim:
+			szText.StripWhitespace(true);
+			psDest->SetString(szText.Text());
+			break;
+		case TM_Length:
 			psDest->SetNumber((int64)uiLength);
-		}
-		else if (strcmp(szMethod, "isEmpty") == 0)
-		{
+			break;
+		case TM_IsEmpty:
 			psDest->SetBool(uiLength == 0);
-		}
-		else if (strcmp(szMethod, "substring") == 0)
-		{
+			break;
+		case TM_Substring:
 			lliEnd = (int64)uiLength;
 			if (!asArguments[0].GetNumber(&lliBegin) || ((iNumArguments == 2) && !asArguments[1].GetNumber(&lliEnd)))
 			{
@@ -2008,62 +2050,53 @@ bool CTemplateText::EvaluateCall(STemplateExpression* psCall, CTemplateValues* p
 			{
 				psDest->SetString(&szText.Text()[lliBegin], (size)(lliEnd - lliBegin));
 			}
-		}
-		else if (strcmp(szMethod, "replace") == 0)
-		{
+			break;
+		case TM_Replace:
 			if (!aszArguments[0].Empty())
 			{
 				szText.Replace(aszArguments[0].Text(), aszArguments[1].Text());
 			}
 			psDest->SetString(szText.Text());
-		}
-		else if (strcmp(szMethod, "startsWith") == 0)
-		{
+			break;
+		case TM_StartsWith:
 			psDest->SetBool(szText.StartsWith(aszArguments[0].Text()));
-		}
-		else if (strcmp(szMethod, "endsWith") == 0)
-		{
+			break;
+		case TM_EndsWith:
 			psDest->SetBool(szText.EndsWith(aszArguments[0].Text()));
-		}
-		else if (strcmp(szMethod, "contains") == 0)
-		{
+			break;
+		case TM_Contains:
 			psDest->SetBool(szText.Contains(aszArguments[0].Text()));
-		}
-		else if (strcmp(szMethod, "equals") == 0)
-		{
+			break;
+		case TM_Equals:
 			psDest->SetBool(szText.Equals(aszArguments[0].Text()));
-		}
-		else if (strcmp(szMethod, "equalsIgnoreCase") == 0)
-		{
+			break;
+		case TM_EqualsIgnoreCase:
 			psDest->SetBool(szText.EqualsIgnoreCase(aszArguments[0].Text()));
-		}
-		else if ((strcmp(szMethod, "indexOf") == 0) || (strcmp(szMethod, "lastIndexOf") == 0))
-		{
-			uiFound = (szMethod[0] == 'i') ? szText.Find(aszArguments[0].Text()) : szText.FindFromEnd(aszArguments[0].Text());
+			break;
+		case TM_IndexOf:
+		case TM_LastIndexOf:
+			uiFound = (eMethod == TM_IndexOf) ? szText.Find(aszArguments[0].Text()) : szText.FindFromEnd(aszArguments[0].Text());
 			psDest->SetNumber((uiFound > uiLength) ? -1 : (int64)uiFound);
-		}
-		else if (strcmp(szMethod, "toUpperSnakeCase") == 0)
-		{
+			break;
+		case TM_ToUpperSnakeCase:
 			szMessage.Clear();
 			AppendTemplateUpperSnakeCase(szText.Text(), &szMessage);
 			psDest->SetString(szMessage.Text());
-		}
-		else if (strcmp(szMethod, "toLowerSnakeCase") == 0)
-		{
+			break;
+		case TM_ToLowerSnakeCase:
 			szMessage.Clear();
 			AppendTemplateLowerSnakeCase(szText.Text(), &szMessage);
 			psDest->SetString(szMessage.Text());
-		}
-		else if (strcmp(szMethod, "withoutPrefix") == 0)
-		{
+			break;
+		case TM_WithoutPrefix:
 			szMessage.Clear();
 			AppendTemplateWithoutPrefix(szText.Text(), &szMessage);
 			psDest->SetString(szMessage.Text());
-		}
-		else
-		{
+			break;
+		default:
 			szMessage.Append("A string has no method called ")->Append(szMethod)->Append("()");
 			bResult = Error(uiStart, szMessage.Text());
+			break;
 		}
 	}
 

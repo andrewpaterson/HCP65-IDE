@@ -103,6 +103,7 @@ public:
 	bool				StepOut(void);
 	void				GlyphClicked(CCodeEditor* pcEditor, size uiLine);
 	void				ReadLineTables(void);
+	void				ReadCardLineTables(EBuildProgram eProgram);
 	void				ShowBreakpoints(Ptr<CIDEEditorTab> pTab);
 	void				ShowAllBreakpoints(void);
 	void				FileRenamed(const char* szFrom, const char* szTo);
@@ -125,6 +126,9 @@ protected:
 	void				UpdateDebugView(bool bKeepCaret);
 	void				RunDebugScript(void);
 	bool				ChooseEmulator(bool bLaunch);
+	void				ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDirectory, CChars* pszArguments);
+	bool				PrepareDebugging(bool bLaunch);
+	void				ShowDebugging(void);
 	bool				ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChars* pszMessage, CArrayChars* paszLines);
 	void				SaveBreakpoints(void);
 	void				WriteUser(CXMLWriter* pcWriter) override;

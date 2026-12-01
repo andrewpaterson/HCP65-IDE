@@ -86,6 +86,18 @@ struct SWorkspacePage
 typedef CArrayTemplatePtr<SWorkspacePage>		CArrayWorkspacePages;
 
 
+//What a page's references are resolved by, while pages are resolved: the index as it is (cLive, its files aszFiles)
+//and the website's table if there is one (bSite): see CWorkspaceIndex::StartResolving.
+struct SWorkspaceResolvers
+{
+	CSymbolTable		cLive;
+	CArrayChars			aszFiles;
+	CReferenceResolver	cLiveResolver;
+	CReferenceResolver	cSiteResolver;
+	bool				bSite;
+};
+
+
 //The C++ of a workspace's solutions as their build configuration compiles it: each file preprocessed and parsed with
 //its project's include directories and defines, as MSVC would see them, and an index (CCPPIndex) of every name the
 //projects' .cpp and .c files declare and use, built on worker threads (StartIndexing).  Projects are the workspace's,
@@ -208,12 +220,15 @@ protected:
 	SWorkspacePage*			FindPage(const char* szFileName);
 	void					GetResolvableFiles(CArrayChars* paszDest);
 	void					ResolvePage(SWorkspacePage* psPage, const char* szText, CReferenceResolver* pcLive, CReferenceResolver* pcSite);
+	void					StartResolving(SWorkspaceResolvers* psResolvers);
+	void					StopResolving(SWorkspaceResolvers* psResolvers);
 	void					AddPagePlaces(CCPPIndexUnit* pcUnit, const char* szPage, SPageReference* psReference, CReferenceResolver* pcLive);
 	void					AddPagePlace(CCPPIndexUnit* pcUnit, SSymbolTableEntry* psEntry, const char* szPage, int iLine, int iColumn, int iLength);
 };
 
 
 bool IsIndexedSourceFile(const char* szFileName);
+bool IsSameWorkspaceFile(const char* szFileName, const char* szOther);
 
 
 #endif // __WORKSPACE_INDEX_H__

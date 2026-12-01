@@ -1554,11 +1554,7 @@ void CIDEUsages::ReadSettings(CMarkupTag* pcSettings)
 	uiGrouping = muiGrouping;
 	for (i = 0; i < sizeof(auiGroups); i++)
 	{
-		szValue = pcTag->GetStringAttribute(aszAttributes[i]);
-		if (szValue)
-		{
-			uiGrouping = (StringCompare(szValue, "true") == 0) ? (uiGrouping | auiGroups[i]) : (uiGrouping & ~auiGroups[i]);
-		}
+		uiGrouping = ReadIDEBoolAttribute(pcTag, aszAttributes[i], (uiGrouping & auiGroups[i]) != 0) ? (uiGrouping | auiGroups[i]) : (uiGrouping & ~auiGroups[i]);
 	}
 	CIDEScope::FindScope(pcTag->GetStringAttribute(IDE_USAGES_SCOPE_ATTRIBUTE), &meScope);
 	szValue = pcTag->GetStringAttribute(IDE_USAGES_DIRECTORY_ATTRIBUTE);
@@ -1566,12 +1562,9 @@ void CIDEUsages::ReadSettings(CMarkupTag* pcSettings)
 	{
 		mszDirectory.Set(szValue);
 	}
-	szValue = pcTag->GetStringAttribute(IDE_USAGES_DECLARATIONS_ATTRIBUTE);
-	mbDeclarations = szValue && (StringCompare(szValue, "true") == 0);
-	szValue = pcTag->GetStringAttribute(IDE_USAGES_READ_ATTRIBUTE);
-	mbShowRead = !szValue || (StringCompare(szValue, "true") == 0);
-	szValue = pcTag->GetStringAttribute(IDE_USAGES_WRITE_ATTRIBUTE);
-	mbShowWrite = !szValue || (StringCompare(szValue, "true") == 0);
+	mbDeclarations = ReadIDEBoolAttribute(pcTag, IDE_USAGES_DECLARATIONS_ATTRIBUTE, false);
+	mbShowRead = ReadIDEBoolAttribute(pcTag, IDE_USAGES_READ_ATTRIBUTE, true);
+	mbShowWrite = ReadIDEBoolAttribute(pcTag, IDE_USAGES_WRITE_ATTRIBUTE, true);
 	ShowGrouping(uiGrouping);
 	if (mpSearch.IsNotNull())
 	{

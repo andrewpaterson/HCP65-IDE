@@ -72,7 +72,6 @@ public:
 
 protected:
 	Ptr<CComponent>		CreateBody(void);
-	Ptr<CTextField>		CreateField(void);
 	Ptr<CButton>		CreateButton(const char* szCaption);
 	Ptr<CComponent>		CreateButtonGap(void);
 	void				StopListening(Ptr<CTextField> pField);

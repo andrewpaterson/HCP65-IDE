@@ -33,7 +33,11 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 //va_start again differently to the _mingw_stdarg.h it includes.  Last, only those the C library hasn't are found there
 //(stdbool.h, the intrinsics), as MSVC's own are.
 #define MINGW_GCC_DIRECTORY		"/usr/lib/gcc/x86_64-w64-mingw32"
-#define MINGW_INCLUDE_DIRECTORY	"/usr/share/mingw-w64/include"
+const char* gaszMinGWIncludeDirectories[] =
+{
+	"/usr/share/mingw-w64/include",
+	NULL
+};
 const char* gaszMinGWGCCLibraryDirectories[] =
 {
 	"include/c++",
@@ -60,20 +64,23 @@ const char* gaszLinuxGCCDirectories[] =
 };
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the MinGW GCC folder called szName ("13-win32") is newer than
-// the one called szOther, NULL for none.  A folder whose name doesn't start
-// with a version isn't.  Of one version, win32 threads are preferred.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsNewerMinGWVersion(const char* szName, const char* szOther)
-{
-	int	aiName[3] = { 0, 0, 0 };
-	int	aiOther[3] = { 0, 0, 0 };
-	int	i;
+#endif
 
-	if (sscanf(szName, "%d.%d.%d", &aiName[0], &aiName[1], &aiName[2]) < 1)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the version folder called szName ("14.29.30133", "10.0.19041.0",
+// MinGW's "13-win32") is newer than the one called szOther, NULL for
+// none, by its numbers in turn (CompareGCCVersions).  A name that doesn't
+// start with a number isn't.  Of one version, MinGW's win32 threads are
+// preferred.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsNewerVersion(const char* szName, const char* szOther)
+{
+	int		iCompare;
+
+	if ((szName[0] < '0') || (szName[0] > '9'))
 	{
 		return false;
 	}
@@ -81,13 +88,10 @@ static bool IsNewerMinGWVersion(const char* szName, const char* szOther)
 	{
 		return true;
 	}
-	sscanf(szOther, "%d.%d.%d", &aiOther[0], &aiOther[1], &aiOther[2]);
-	for (i = 0; i < 3; i++)
+	iCompare = CompareGCCVersions(szName, szOther);
+	if (iCompare != 0)
 	{
-		if (aiName[i] != aiOther[i])
-		{
-			return aiName[i] > aiOther[i];
-		}
+		return iCompare > 0;
 	}
 	return (strstr(szName, "win32") != NULL) && (strstr(szOther, "win32") == NULL);
 }
@@ -95,11 +99,59 @@ static bool IsNewerMinGWVersion(const char* szName, const char* szOther)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The folders called paszDirectories (to NULL) in the MinGW GCC folder
-// szGCC, added to paszDest; false if any isn't there (it is logged).
+// The name of szDirectory's folder with the newest version name that has
+// szInside in it ("" for any), set in pszName.  False if it has none
+// (CleanupPlan3 A17: MinGW's, GCC's and Windows' were each found so).
 //
 //////////////////////////////////////////////////////////////////////////
-static bool AddMinGWDirectories(const char* szGCC, const char** paszDirectories, CArrayChars* paszDest)
+static bool FindNewestVersion(const char* szDirectory, const char* szInside, CChars* pszName)
+{
+	CFileUtil	cFileUtil;
+	CArrayChars	aszFound;
+	CChars		szName;
+	CChars		szParent;
+	CChars		szPath;
+	size		i;
+
+	aszFound.Init();
+	szName.Init();
+	szParent.Init();
+	szPath.Init();
+	pszName->Set("");
+	if (cFileUtil.IsDirectory(szDirectory))
+	{
+		cFileUtil.FindAllDirectories(szDirectory, &aszFound);
+	}
+	for (i = 0; i < aszFound.NumElements(); i++)
+	{
+		szName.Set("");
+		szParent.Set("");
+		cFileUtil.SplitPath(aszFound.GetText(i), &szName, &szParent);
+		szPath.Set(aszFound.GetText(i));
+		szPath.Append('/');
+		szPath.Append(szInside);
+		if (((szInside[0] == '\0') || cFileUtil.IsDirectory(szPath.Text())) && IsNewerVersion(szName.Text(), pszName->Empty() ? NULL : pszName->Text()))
+		{
+			pszName->Set(szName);
+		}
+	}
+	szPath.Kill();
+	szParent.Kill();
+	szName.Kill();
+	aszFound.Kill();
+	return !pszName->Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The folders paszDirectories names (to NULL), each after szPrefix and
+// with a % in it replaced by szVersion, added to paszDest if they are
+// there.  False if any isn't (it is logged) (CleanupPlan3 A17: MinGW's,
+// GCC's and the Windows SDK's were each added so).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool AddSystemDirectories(const char* szPrefix, const char** paszDirectories, const char* szVersion, CArrayChars* paszDest)
 {
 	CFileUtil	cFileUtil;
 	CChars		szName;
@@ -110,9 +162,12 @@ static bool AddMinGWDirectories(const char* szGCC, const char** paszDirectories,
 	szName.Init();
 	for (i = 0; paszDirectories[i] != NULL; i++)
 	{
-		szName.Set(szGCC);
-		szName.Append('/');
+		szName.Set(szPrefix);
 		szName.Append(paszDirectories[i]);
+		if (szVersion != NULL)
+		{
+			szName.Replace("%", szVersion);
+		}
 		if (cFileUtil.IsDirectory(szName.Text()))
 		{
 			paszDest->Add(szName.Text());
@@ -126,7 +181,6 @@ static bool AddMinGWDirectories(const char* szGCC, const char** paszDirectories,
 	szName.Kill();
 	return bFound;
 }
-#endif
 
 
 #ifdef _WIN32
@@ -139,89 +193,24 @@ static const char* gaszWindowsKitsDirectories[] = { "ucrt", "shared", "um", NULL
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the version szName ("14.29.30133", "10.0.19041.0") is newer
-// than szOther, NULL for none.  A name that doesn't start with a number
-// isn't.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsNewerVersion(const char* szName, const char* szOther)
-{
-	int	aiName[4] = { 0, 0, 0, 0 };
-	int	aiOther[4] = { 0, 0, 0, 0 };
-	int	i;
-
-	if (sscanf(szName, "%d.%d.%d.%d", &aiName[0], &aiName[1], &aiName[2], &aiName[3]) < 1)
-	{
-		return false;
-	}
-	if (szOther == NULL)
-	{
-		return true;
-	}
-	sscanf(szOther, "%d.%d.%d.%d", &aiOther[0], &aiOther[1], &aiOther[2], &aiOther[3]);
-	for (i = 0; i < 4; i++)
-	{
-		if (aiName[i] != aiOther[i])
-		{
-			return aiName[i] > aiOther[i];
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The full path of szDirectory's folder with the newest version name
-// that has szInside in it (szInside may be ""), appended to pszDest.
-// False if it has none.
+// that has szInside in it, appended to pszDest.  False if it has none.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool FindNewestVersionDirectory(const char* szDirectory, const char* szInside, CChars* pszDest)
 {
-	CFileUtil	cFileUtil;
-	CArrayChars	aszFound;
-	CChars		szName;
-	CChars		szParent;
 	CChars		szNewest;
-	CChars		szPath;
-	size		i;
 	bool		bFound;
 
-	aszFound.Init();
-	szName.Init();
-	szParent.Init();
 	szNewest.Init();
-	szPath.Init();
-	if (cFileUtil.IsDirectory(szDirectory))
-	{
-		cFileUtil.FindAllDirectories(szDirectory, &aszFound);
-	}
-	for (i = 0; i < aszFound.NumElements(); i++)
-	{
-		szName.Set("");
-		szParent.Set("");
-		cFileUtil.SplitPath(aszFound.GetText(i), &szName, &szParent);
-		szPath.Set(aszFound.GetText(i));
-		szPath.Append('/');
-		szPath.Append(szInside);
-		if (cFileUtil.IsDirectory(szPath.Text()) && IsNewerVersion(szName.Text(), szNewest.Empty() ? NULL : szNewest.Text()))
-		{
-			szNewest.Set(szName);
-		}
-	}
-	bFound = !szNewest.Empty();
+	bFound = FindNewestVersion(szDirectory, szInside, &szNewest);
 	if (bFound)
 	{
 		pszDest->Append(szDirectory);
 		pszDest->Append('/');
 		pszDest->Append(szNewest);
 	}
-	szPath.Kill();
 	szNewest.Kill();
-	szParent.Kill();
-	szName.Kill();
-	aszFound.Kill();
 	return bFound;
 }
 
@@ -309,77 +298,39 @@ bool FindSystemHeaderDirectories(CArrayChars* paszDest)
 
 	bFound = true;
 #ifdef LINUX_GNU
-	CFileUtil	cFileUtil;
-	CArrayChars	aszFound;
 	CChars		szRoot;
 	CChars		szPath;
-	CChars		szName;
 	CChars		szNewest;
-	CChars		szParent;
-	size		i;
 
 	szRoot.Init((getenv("HCP65_IDE_SYSTEM_ROOT") != NULL) ? getenv("HCP65_IDE_SYSTEM_ROOT") : "");
-	szPath.Init();
-	szName.Init();
-	szParent.Init();
-	szNewest.Init();
-	aszFound.Init();
-	szPath.Set(szRoot);
+	szPath.Init(szRoot);
 	szPath.Append(MINGW_GCC_DIRECTORY);
-	if (cFileUtil.IsDirectory(szPath.Text()))
-	{
-		cFileUtil.FindAllDirectories(szPath.Text(), &aszFound);
-	}
-	for (i = 0; i < aszFound.NumElements(); i++)
-	{
-		szName.Set("");
-		szParent.Set("");
-		cFileUtil.SplitPath(aszFound.GetText(i), &szName, &szParent);
-		if (IsNewerMinGWVersion(szName.Text(), szNewest.Empty() ? NULL : szNewest.Text()))
-		{
-			szNewest.Set(szName);
-		}
-	}
-	if (!szNewest.Empty())
+	szNewest.Init();
+	if (FindNewestVersion(szPath.Text(), "", &szNewest))
 	{
 		szPath.Append('/');
 		szPath.Append(szNewest);
-		bFound &= AddMinGWDirectories(szPath.Text(), gaszMinGWGCCLibraryDirectories, paszDest);
+		szPath.Append('/');
+		bFound &= AddSystemDirectories(szPath.Text(), gaszMinGWGCCLibraryDirectories, NULL, paszDest);
 	}
 	else
 	{
 		bFound = false;
 		gcLogger.Info2(__METHOD__, " No MinGW GCC is in [", szPath.Text(), "].", NULL);
 	}
-	szName.Set(szRoot);
-	szName.Append(MINGW_INCLUDE_DIRECTORY);
-	if (cFileUtil.IsDirectory(szName.Text()))
-	{
-		paszDest->Add(szName.Text());
-	}
-	else
-	{
-		bFound = false;
-		gcLogger.Info2(__METHOD__, " System headers [", szName.Text(), "] aren't there.", NULL);
-	}
+	bFound &= AddSystemDirectories(szRoot.Text(), gaszMinGWIncludeDirectories, NULL, paszDest);
 	if (!szNewest.Empty())
 	{
-		bFound &= AddMinGWDirectories(szPath.Text(), gaszMinGWGCCOwnDirectories, paszDest);
+		bFound &= AddSystemDirectories(szPath.Text(), gaszMinGWGCCOwnDirectories, NULL, paszDest);
 	}
-	aszFound.Kill();
 	szNewest.Kill();
-	szParent.Kill();
-	szName.Kill();
 	szPath.Kill();
 	szRoot.Kill();
 #endif
 #ifdef _WIN32
 	//As MSVC's INCLUDE has them: the toolset's own headers, then the Windows SDK's.
-	CFileUtil	cFileUtil;
 	CChars		szInclude;
 	CChars		szKits;
-	CChars		szName;
-	size		i;
 
 	szInclude.Init();
 	if (FindVisualStudioInclude(&szInclude))
@@ -398,23 +349,8 @@ bool FindSystemHeaderDirectories(CArrayChars* paszDest)
 	if (FindNewestVersionDirectory(WINDOWS_KITS_INCLUDE_DIRECTORY, "ucrt", &szKits))
 	{
 		szKits.Replace('\\', '/');
-		szName.Init();
-		for (i = 0; gaszWindowsKitsDirectories[i] != NULL; i++)
-		{
-			szName.Set(szKits);
-			szName.Append('/');
-			szName.Append(gaszWindowsKitsDirectories[i]);
-			if (cFileUtil.IsDirectory(szName.Text()))
-			{
-				paszDest->Add(szName.Text());
-			}
-			else
-			{
-				bFound = false;
-				gcLogger.Info2(__METHOD__, " System headers [", szName.Text(), "] aren't there.", NULL);
-			}
-		}
-		szName.Kill();
+		szKits.Append('/');
+		bFound &= AddSystemDirectories(szKits.Text(), gaszWindowsKitsDirectories, NULL, paszDest);
 	}
 	else
 	{
@@ -472,60 +408,23 @@ int CompareGCCVersions(const char* szLeft, const char* szRight)
 bool FindGCCHeaderDirectories(CArrayChars* paszDest)
 {
 #ifdef LINUX_GNU
-	CFileUtil	cFileUtil;
-	CArrayChars	aszFound;
 	CChars		szRoot;
-	CChars		szName;
-	CChars		szParent;
-	CChars		szNewest;  //The newest version's folder's name.
 	CChars		szPath;
-	size		i;
+	CChars		szNewest;  //The newest version's folder's name.
 	bool		bFound;
 
+	//The folder of the newest version, by its numbers (13 over 9, 4.10 over 4.9.2), named as it is (CleanupPlan3 W9:
+	//the folder was made from the first number, so 4.9.2's was 4).
 	szRoot.Init((getenv("HCP65_IDE_SYSTEM_ROOT") != NULL) ? getenv("HCP65_IDE_SYSTEM_ROOT") : "");
 	szPath.Init(szRoot);
 	szPath.Append(LINUX_GCC_DIRECTORY);
-	szName.Init();
-	szParent.Init();
 	szNewest.Init();
-	aszFound.Init();
-	if (cFileUtil.IsDirectory(szPath.Text()))
+	bFound = FindNewestVersion(szPath.Text(), "", &szNewest);
+	if (bFound)
 	{
-		cFileUtil.FindAllDirectories(szPath.Text(), &aszFound);
-	}
-	//The folder of the newest version, by its numbers (13 over 9, 4.10 over 4.9.2), named as it is (CleanupPlan3 W9:
-	//the folder was made from the first number, so 4.9.2's was 4).
-	for (i = 0; i < aszFound.NumElements(); i++)
-	{
-		szName.Set("");
-		szParent.Set("");
-		cFileUtil.SplitPath(aszFound.GetText(i), &szName, &szParent);
-		if ((szName.Text()[0] >= '1') && (szName.Text()[0] <= '9') && (szNewest.Empty() || (CompareGCCVersions(szName.Text(), szNewest.Text()) > 0)))
-		{
-			szNewest.Set(szName);
-		}
-	}
-	aszFound.Kill();
-
-	bFound = !szNewest.Empty();
-	for (i = 0; bFound && (gaszLinuxGCCDirectories[i] != NULL); i++)
-	{
-		szName.Set(gaszLinuxGCCDirectories[i]);
-		szName.Replace("%", szNewest.Text());
-		szName.Insert(0, szRoot.Text());
-		if (cFileUtil.IsDirectory(szName.Text()))
-		{
-			paszDest->Add(szName.Text());
-		}
-		else
-		{
-			bFound = false;
-			gcLogger.Info2(__METHOD__, " GCC's headers [", szName.Text(), "] aren't there.", NULL);
-		}
+		bFound = AddSystemDirectories(szRoot.Text(), gaszLinuxGCCDirectories, szNewest.Text(), paszDest);
 	}
 	szNewest.Kill();
-	szParent.Kill();
-	szName.Kill();
 	szPath.Kill();
 	szRoot.Kill();
 	return bFound;

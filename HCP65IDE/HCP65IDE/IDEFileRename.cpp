@@ -419,22 +419,6 @@ static bool ContainsIDEProject(CArrayInt* paiProjects, size uiProject)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static void KillIDEIncludes(CArrayIDELocations* pasIncludes)
-{
-	size	i;
-
-	for (i = 0; i < pasIncludes->NumElements(); i++)
-	{
-		pasIncludes->Get(i)->szFileName.Kill();
-	}
-	pasIncludes->Kill();
-}
-
-
 //An edit Rename File makes: in a file (its index in the edited files), where an old name is and how long it is, which
 //rename's new name replaces it, and why (EIDEFileRenameEdit).
 struct SIDEFileEdit
@@ -480,34 +464,6 @@ static bool IsIDEIncludeLine(const char* szText, size uiOffset)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The index of szFileName in paszFiles, added with its editor opened
-// (not shown) if it isn't open.  MAX_SIZE if it can't be opened.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDEFileRename::FindEditedFile(CArrayChars* paszFiles, const char* szFileName)
-{
-	size				uiFile;
-	Ptr<CIDEEditorTab>	pTab;
-
-	for (uiFile = 0; uiFile < paszFiles->NumElements(); uiFile++)
-	{
-		if (StringCompare(paszFiles->GetText(uiFile), szFileName) == 0)
-		{
-			return uiFile;
-		}
-	}
-	pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, false);
-	if (pTab.IsNull())
-	{
-		return MAX_SIZE;
-	}
-	paszFiles->Add(szFileName);
-	return uiFile;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // An edit of szFileName at uiStart added to pasEdits, unless it is there
 // already; the file's editor must have szOldName there (any case for an
 // #include, as the compiler finds one in any case on Windows).  False,
@@ -523,7 +479,7 @@ bool CIDEFileRename::AddEdit(CArrayChars* paszFiles, CArrayIDEFileEdits* pasEdit
 	bool			bSame;
 	SIDEFileEdit*	psEdit;
 
-	uiFile = FindEditedFile(paszFiles, szFileName);
+	uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, szFileName);
 	uiLength = strlen(szOldName);
 	if (uiFile != MAX_SIZE)
 	{
@@ -639,7 +595,7 @@ bool CIDEFileRename::AddLinkEdits(CArrayIDEFileRenames* pasRenames, CArrayChars*
 				}
 				uiSlash = szPath.FindFromEnd('/');
 				uiName = (uiSlash == ARRAY_ELEMENT_NOT_FOUND) ? 0 : uiSlash + 1;
-				uiFile = FindEditedFile(paszFiles, aszPages.GetText(i));
+				uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, aszPages.GetText(i));
 				bResult = uiFile != MAX_SIZE;
 				if (bResult)
 				{
@@ -913,7 +869,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 	for (i = 0; (i < asIncludes.NumElements()) && bResult; i++)
 	{
 		psInclude = asIncludes.Get(i);
-		uiFile = FindEditedFile(&aszEdited, psInclude->szFileName.Text());
+		uiFile = mpcContent->GetDocuments()->FindEditedFile(&aszEdited, psInclude->szFileName.Text());
 		bResult = (uiFile != MAX_SIZE);
 		if (bResult)
 		{
@@ -946,7 +902,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 		asEdits.Kill();
 		aszEdited.Kill();
 		aiIncludeRenames.Kill();
-		KillIDEIncludes(&asIncludes);
+		KillIDELocations(&asIncludes);
 		aszOldNames.Kill();
 		return false;
 	}
@@ -1077,7 +1033,7 @@ bool CIDEFileRename::RenameFiles(CArrayIDEFileRenames* pasRenames, bool bComment
 	asEdits.Kill();
 	aszEdited.Kill();
 	aiIncludeRenames.Kill();
-	KillIDEIncludes(&asIncludes);
+	KillIDELocations(&asIncludes);
 	aszOldNames.Kill();
 	return bResult;
 }
@@ -1410,7 +1366,6 @@ void CIDEFileRename::ReadSettings(CMarkupTag* pcSettings)
 	static const char*	aszAttributes[] = { IDE_RENAME_FILE_RELATED_ATTRIBUTE, IDE_RENAME_FILE_COMMENTS_ATTRIBUTE, IDE_RENAME_FILE_TEXT_ATTRIBUTE };
 	bool*				apbValues[] = { &mbRelated, &mbComments, &mbText };
 	CMarkupTag*			pcTag;
-	char*				szValue;
 	size				i;
 
 	pcTag = pcSettings->GetTag(IDE_RENAME_FILE_SETTINGS_TAG);
@@ -1420,11 +1375,7 @@ void CIDEFileRename::ReadSettings(CMarkupTag* pcSettings)
 	}
 	for (i = 0; i < 3; i++)
 	{
-		szValue = pcTag->GetStringAttribute(aszAttributes[i]);
-		if (szValue)
-		{
-			*apbValues[i] = (StringCompare(szValue, "true") == 0);
-		}
+		*apbValues[i] = ReadIDEBoolAttribute(pcTag, aszAttributes[i], *apbValues[i]);
 	}
 }
 

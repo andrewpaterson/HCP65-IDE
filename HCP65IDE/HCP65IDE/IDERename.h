@@ -136,7 +136,6 @@ protected:
 	size	RenameAssemblyOf(SIDERenameTarget* psTarget, const char* szNewName, bool bComments, CArrayChars* paszFiles, size* puiUnsure);
 	void	AppendRenamedWith(SIDERenameTarget* psTarget, CChars* pszDest);
 	bool	ApproveRename(void);
-	size	FindRenameFile(CArrayChars* paszFiles, const char* szFileName);
 	bool	SearchRenameFiles(const char* szName, bool bComments, bool bText, bool bLayout, CArrayChars* paszFiles, CArrayIDEPlaces* pasPlaces, CChars* pszChanged);
 };
 

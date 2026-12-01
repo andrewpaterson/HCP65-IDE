@@ -35,8 +35,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_QUICK_WATCH_HEIGHT		360
 #define IDE_DATA_TIP_REST			500		//Milliseconds the pointer rests on a name before its data tip shows.
 #define IDE_WATCH_TAG				"Watch"
-#define IDE_CURRENT_ARROW_COLOUR	Set32BitColour((uint8)0xFF, (uint8)0xD8, (uint8)0x00)	//Visual Studio's yellow,
-#define IDE_CHOSEN_ARROW_COLOUR		Set32BitColour((uint8)0x6A, (uint8)0xBF, (uint8)0x5A)	//and its green for the call chosen.
 #define IDE_CHANGED_VALUE_COLOUR	Set32BitColour((uint8)0xF0, (uint8)0x50, (uint8)0x50)	//A value changed since the last stop.
 
 
@@ -64,8 +62,8 @@ void CIDEDebugWindows::Init(CIDEContent* pcContent, CIDEDebugger* pcDebugger)
 		maszWatches[ui].Init();
 	}
 	pcContent->GetWindow()->GetColourFormat(&cFormat);
-	mpCurrentArrow = CIDEIcons::CreateToolIcon(ITI_Replace, IDE_CURRENT_ARROW_COLOUR, &cFormat);
-	mpChosenArrow = CIDEIcons::CreateToolIcon(ITI_Replace, IDE_CHOSEN_ARROW_COLOUR, &cFormat);
+	mpCurrentArrow = CIDEIcons::CreateToolIcon(ITI_Replace, IDE_STOPPED_LINE_COLOUR, &cFormat);
+	mpChosenArrow = CIDEIcons::CreateToolIcon(ITI_Replace, IDE_CHOSEN_LINE_COLOUR, &cFormat);
 	mpNoArrow = CIDEIcons::CreateToolIcon(ITI_Replace, Set32BitColour((uint8)0, (uint8)0, (uint8)0, (uint8)0), &cFormat);
 	mszQuickExpression.Init();
 	mbQuickWatchDue = false;

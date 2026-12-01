@@ -88,6 +88,10 @@ public:
 protected:
 	static void				Fill(CImageDraw* pcDraw, CVectorPath* pcPath, ARGB32 sColour);
 	static void				AddLine(CVectorPath* pcPath, float64 x1, float64 y1, float64 x2, float64 y2);
+	static void				AddLines(CVectorPath* pcPath, const float64* pafLines, size uiNumLines);
+	static void				AddCircle(CVectorPath* pcPath, float64 fX, float64 fY, float64 fRadius);
+	static Ptr<CImage>		BeginIcon(void);
+	static Ptr<CImageCel>	FinishIcon(Ptr<CImage> pImage, CColourFormatHelper* pcFormat);
 };
 
 

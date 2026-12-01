@@ -168,6 +168,36 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, bool bShow
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The index of szFileName in paszFiles, added with its editor opened
+// (not shown) if it isn't open.  MAX_SIZE if it can't be opened.  A
+// refactoring's files are kept so (CleanupPlan3 A17: Rename's and Rename
+// File's own copies).
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEDocuments::FindEditedFile(CArrayChars* paszFiles, const char* szFileName)
+{
+	size				uiFile;
+	Ptr<CIDEEditorTab>	pTab;
+
+	for (uiFile = 0; uiFile < paszFiles->NumElements(); uiFile++)
+	{
+		if (StringCompare(paszFiles->GetText(uiFile), szFileName) == 0)
+		{
+			return uiFile;
+		}
+	}
+	pTab = OpenFileTab(szFileName, false);
+	if (pTab.IsNull())
+	{
+		return MAX_SIZE;
+	}
+	paszFiles->Add(szFileName);
+	return uiFile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The editor of szFileName, read into a document pane if it isn't open.
 // Without bShow the pane isn't put anywhere, for a layout being read to
 // place.  NULL if the file can't be read.

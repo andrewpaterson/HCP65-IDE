@@ -61,10 +61,8 @@ void CMarkdownHighlighter::Highlight(const char* szPage, CArrayPageReferences* p
 	CArrayInt			aiHeadings;
 	int					iLine;
 	int					iLength;
-	char				cFence;
-	char				cRun;
-	int					iFence;
-	int					iRun;
+	SMarkdownFence		sFence;
+	EMarkdownFenceLine	eFenceLine;
 	int					iAfter;
 	bool				bCpp;
 	bool				bCppComment;
@@ -75,8 +73,7 @@ void CMarkdownHighlighter::Highlight(const char* szPage, CArrayPageReferences* p
 
 	//Line by line: fences, headings and comments.
 	aiHeadings.Init();
-	cFence = '\0';
-	iFence = 0;
+	sFence.Init();
 	bCpp = false;
 	bCppComment = false;
 	bComment = false;
@@ -85,23 +82,20 @@ void CMarkdownHighlighter::Highlight(const char* szPage, CArrayPageReferences* p
 	{
 		szEnd = strchr(szLine, '\n');
 		iLength = szEnd ? (int)(szEnd - szLine) : (int)strlen(szLine);
-		iRun = CMarkdownSpans::FindFence(szLine, iLength, &cRun, &iAfter);
-		if (iFence > 0)
+		eFenceLine = CMarkdownSpans::StepFence(&sFence, szLine, iLength, &iAfter);
+		if (eFenceLine == MFL_Closes)
 		{
-			if ((iRun > 0) && (cRun == cFence) && (iRun >= iFence) && (strspn(&szLine[iAfter], " \t\r") >= (size)(iLength - iAfter)))
-			{
-				iFence = 0;
-				Add(pacDest, iLine, 0, iLength, CPPH_Directive);
-			}
-			else if (bCpp)
+			Add(pacDest, iLine, 0, iLength, CPPH_Directive);
+		}
+		else if (eFenceLine == MFL_Inside)
+		{
+			if (bCpp)
 			{
 				HighlightCppLine(iLine, szLine, iLength, &bCppComment, pacDest);
 			}
 		}
-		else if (iRun > 0)
+		else if (eFenceLine == MFL_Opens)
 		{
-			cFence = cRun;
-			iFence = iRun;
 			bCpp = IsCppFence(&szLine[iAfter], iLength - iAfter);
 			bCppComment = false;
 			Add(pacDest, iLine, 0, iLength, CPPH_Directive);

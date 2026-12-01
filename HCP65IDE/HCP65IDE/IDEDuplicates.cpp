@@ -1866,8 +1866,7 @@ void CIDEDuplicates::ReadSettings(CMarkupTag* pcSettings)
 	{
 		mszDirectory.Set(szValue);
 	}
-	szValue = pcTag->GetStringAttribute(IDE_DUPLICATES_LITERALS_ATTRIBUTE);
-	mbLiteralsFree = szValue && (StringCompare(szValue, "true") == 0);
+	mbLiteralsFree = ReadIDEBoolAttribute(pcTag, IDE_DUPLICATES_LITERALS_ATTRIBUTE, false);
 	szValue = pcTag->GetStringAttribute(IDE_DUPLICATES_STATEMENTS_ATTRIBUTE);
 	if (szValue && (atoi(szValue) > 0))
 	{

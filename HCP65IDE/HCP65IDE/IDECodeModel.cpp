@@ -161,6 +161,28 @@ const char* GetIDEFileNamePart(const char* szPath)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Why a refactoring can't be done, kept in *pszProblem unless it has one
+// already (the first found is said), with where if a file is given.
+// Always false (CleanupPlan3 A17: Convert Member's and Convert Pointer's
+// Refuse were this).
+//
+//////////////////////////////////////////////////////////////////////////
+bool KeepIDERefusal(CChars* pszProblem, const char* szWhyNot, const char* szFileName, int32 iLine)
+{
+	if (pszProblem->Empty())
+	{
+		pszProblem->Set(szWhyNot);
+		if (szFileName)
+		{
+			pszProblem->Append(" (")->Append(GetIDEFileNamePart(szFileName))->Append(" line ")->Append((int32)(iLine + 1))->Append(")");
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The workspace's index (CWorkspaceIndex), and what the IDE adds to it:
 // the projects' files, and the edits thread.
 //
@@ -2843,36 +2865,6 @@ void KillIDENeeds(CArrayIDENeeds* pasNeeds)
 		pasNeeds->Get(i)->szUser.Kill();
 	}
 	pasNeeds->Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The directive a line of a text starts with ("if", "include", "endif"),
-// its length; 0 if the line isn't a directive's.  *puiAfter is where what
-// follows the directive's name starts.
-//
-//////////////////////////////////////////////////////////////////////////
-static size FindIDEDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter)
-{
-	size	p;
-	size	uiLength;
-
-	p = SkipIDEBlanks(szText, uiLineStart);
-	if (szText[p] != '#')
-	{
-		return 0;
-	}
-	p = SkipIDEBlanks(szText, p + 1);
-	*puiName = p;
-	for (uiLength = 0; (szText[p + uiLength] >= 'a') && (szText[p + uiLength] <= 'z'); uiLength++)
-	{
-	}
-	for (p += uiLength; (szText[p] == ' ') || (szText[p] == '\t'); p++)
-	{
-	}
-	*puiAfter = p;
-	return uiLength;
 }
 
 

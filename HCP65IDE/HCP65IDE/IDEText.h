@@ -24,6 +24,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 
 
+class CMarkupTag;
+
+
 struct SCPPSyntaxRange;
 
 
@@ -37,6 +40,7 @@ bool	IsIDEName(const char* szName);
 const char*	FindIDEStepArgument(const char* szStep, const char* szPrefix);
 void	PrintIDEDialogCheck(const char* szDialog, bool bApproved, const char* szError);
 int64	ChooseIDESoonerWait(int64 iSoonest, int64 iWait);
+bool	ReadIDEBoolAttribute(CMarkupTag* pcTag, const char* szName, bool bDefault);
 CChars*	AppendIDECount(CChars* pszDest, size uiCount, const char* szOne, const char* szMany);
 bool	HasIDEUnsafeFileChar(const char* szFileName);
 bool	RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo);
@@ -70,6 +74,7 @@ size	FindIDELineStart(const char* szText, size uiAt);
 void	FindIDELineColumn(const char* szText, size uiAt, int32* piLine, int32* piColumn);
 bool	FindIDEWordAt(const char* szText, size uiPosition, size* puiStart, size* puiEnd);
 size	FindIDECommentStart(const char* szText, size uiAt);
+size	FindIDEDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter);
 size	SkipIDEWhiteSpaceBack(const char* szText, size ui);
 size	SkipIDEBlanks(const char* szText, size uiAt);
 size	SkipIDEBlanksAndReturns(const char* szText, size uiAt);

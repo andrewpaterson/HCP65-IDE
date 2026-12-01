@@ -182,19 +182,19 @@ void TestBuildWorkspaceSolutions(void)
 	//Debugging the program, the kernal is what it loads, not a process.  Debugging the kernal, the program on its
 	//card is one; without a card (Debug) it isn't.
 	aiOrder.ReInit();
-	cWorkspace.GetProcessPrograms("Release|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Executable, &aiOrder);
 	AssertSize(0, aiOrder.NumElements());
 	cWorkspace.SetStartup(uiKernel);
 	TestBuildWorkspaceDebug(&cWorkspace, "Release|HCP65C816", false);
-	cWorkspace.GetProcessPrograms("Release|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Executable, &aiOrder);
 	AssertSize(1, aiOrder.NumElements());
 	AssertInt(0, aiOrder.GetValue(0));
 	AssertString("\\p.exe", cWorkspace.FindConfiguration(0, "Release|HCP65C816")->GetCardPath());
 	aiOrder.ReInit();
-	cWorkspace.GetProcessPrograms("Debug|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Debug|HCP65C816", BP_Executable, &aiOrder);
 	AssertSize(0, aiOrder.NumElements());
 	//Neither builds a driver, a module the kernal loads.
-	cWorkspace.GetModulePrograms("Release|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Module, &aiOrder);
 	AssertSize(0, aiOrder.NumElements());
 	cWorkspace.SetStartup(0);
 	aiOrder.Kill();
@@ -261,24 +261,24 @@ void TestBuildWorkspaceModules(void)
 	cWorkspace.SetStartup(uiKernel);
 	TestBuildWorkspaceDebug(&cWorkspace, "Release|HCP65C816", false);
 	aiOrder.ReInit();
-	cWorkspace.GetModulePrograms("Release|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Module, &aiOrder);
 	AssertSize(1, aiOrder.NumElements());
 	AssertInt((int)uiDriver, aiOrder.GetValue(0));
 	aiOrder.ReInit();
-	cWorkspace.GetProcessPrograms("Release|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Executable, &aiOrder);
 	AssertSize(1, aiOrder.NumElements());
 	AssertInt(0, aiOrder.GetValue(0));
 
 	//Debug's driver isn't on a card, so the kernal has nothing to load.
 	aiOrder.ReInit();
-	cWorkspace.GetModulePrograms("Debug|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Debug|HCP65C816", BP_Module, &aiOrder);
 	AssertSize(0, aiOrder.NumElements());
 
 	//Debugging the program, the driver is still a module (the program doesn't load it).
 	cWorkspace.SetStartup(0);
 	TestBuildWorkspaceDebug(&cWorkspace, "Release|HCP65C816", true);
 	aiOrder.ReInit();
-	cWorkspace.GetModulePrograms("Release|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Module, &aiOrder);
 	AssertSize(1, aiOrder.NumElements());
 	AssertInt((int)uiDriver, aiOrder.GetValue(0));
 
@@ -286,10 +286,10 @@ void TestBuildWorkspaceModules(void)
 	cWorkspace.SetStartup(uiDriver);
 	TestBuildWorkspaceDebug(&cWorkspace, "Release|HCP65C816", true);
 	aiOrder.ReInit();
-	cWorkspace.GetModulePrograms("Release|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Module, &aiOrder);
 	AssertSize(0, aiOrder.NumElements());
 	aiOrder.ReInit();
-	cWorkspace.GetProcessPrograms("Release|HCP65C816", &aiOrder);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Executable, &aiOrder);
 	AssertSize(1, aiOrder.NumElements());
 	AssertInt(0, aiOrder.GetValue(0));
 	aiOrder.Kill();
@@ -330,27 +330,27 @@ void TestBuildWorkspaceImages(void)
 
 	//Debugging the program: OS.SYS is an image, not a module; the ROM isn't on a card.
 	aiImages.Init();
-	cWorkspace.GetImagePrograms("Release|HCP65C816", &aiImages);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Image, &aiImages);
 	AssertSize(1, aiImages.NumElements());
 	AssertInt((int)uiOS, aiImages.GetValue(0));
 	aiImages.ReInit();
-	cWorkspace.GetModulePrograms("Release|HCP65C816", &aiImages);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Module, &aiImages);
 	AssertSize(0, aiImages.NumElements());
 	aiImages.ReInit();
-	cWorkspace.GetImagePrograms("Debug|HCP65C816", &aiImages);
+	cWorkspace.GetCardPrograms("Debug|HCP65C816", BP_Image, &aiImages);
 	AssertSize(0, aiImages.NumElements());
 
 	//Debugging the ROM it is too; debugging OS.SYS itself, it isn't one of the others.
 	cWorkspace.SetStartup(uiKernel);
 	TestBuildWorkspaceDebug(&cWorkspace, "Release|HCP65C816", false);
 	aiImages.ReInit();
-	cWorkspace.GetImagePrograms("Release|HCP65C816", &aiImages);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Image, &aiImages);
 	AssertSize(1, aiImages.NumElements());
 	AssertInt((int)uiOS, aiImages.GetValue(0));
 	cWorkspace.SetStartup(uiOS);
 	TestBuildWorkspaceDebug(&cWorkspace, "Release|HCP65C816", true);
 	aiImages.ReInit();
-	cWorkspace.GetImagePrograms("Release|HCP65C816", &aiImages);
+	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Image, &aiImages);
 	AssertSize(0, aiImages.NumElements());
 	aiImages.Kill();
 

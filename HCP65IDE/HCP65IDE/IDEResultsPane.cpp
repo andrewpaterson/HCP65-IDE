@@ -873,16 +873,8 @@ void CIDEResultsPane::ReadSettings(CMarkupTag* pcTag)
 	char*	szValue;
 	int32	iShare;
 
-	szValue = pcTag->GetStringAttribute(IDE_RESULTS_NAVIGATE_ATTRIBUTE);
-	if (szValue)
-	{
-		mbNavigateOnSelect = (StringCompare(szValue, "true") == 0);
-	}
-	szValue = pcTag->GetStringAttribute(IDE_RESULTS_AUTOSCROLL_ATTRIBUTE);
-	if (szValue)
-	{
-		mbAutoscroll = (StringCompare(szValue, "true") == 0);
-	}
+	mbNavigateOnSelect = ReadIDEBoolAttribute(pcTag, IDE_RESULTS_NAVIGATE_ATTRIBUTE, mbNavigateOnSelect);
+	mbAutoscroll = ReadIDEBoolAttribute(pcTag, IDE_RESULTS_AUTOSCROLL_ATTRIBUTE, mbAutoscroll);
 	szValue = pcTag->GetStringAttribute(IDE_RESULTS_PREVIEW_ATTRIBUTE);
 	if (szValue)
 	{

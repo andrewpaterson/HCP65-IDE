@@ -62,6 +62,28 @@ struct SMarkdownLink
 typedef CArrayTemplate<SMarkdownLink>	CArrayMarkdownLinks;
 
 
+//Where a page's line walk is as to fenced code blocks: the open fence's character and length, 0 outside one.  Each line
+//is stepped by CMarkdownSpans::StepFence (CleanupPlan3 A17: the spans, the highlighter and the page examples each
+//walked them).
+struct SMarkdownFence
+{
+	char	cFence;
+	int		iFence;
+
+	void	Init(void);
+};
+
+
+//What a line is as to fences.
+enum EMarkdownFenceLine
+{
+	MFL_Outside,	//Not in a fenced block, and opens none.
+	MFL_Opens,		//Opens one: its info string starts at *piAfter.
+	MFL_Inside,		//In one.
+	MFL_Closes,		//Closes the open one.
+};
+
+
 //A Markdown page's code spans, outside fenced code blocks (``` and ~~~) and HTML comments, each with what its
 //brackets make it.  A span is a run of backticks, what follows, and the next run of as many; a run with no such
 //closing run is text.  Spans don't cross lines.  And the files it names: its links' targets (outside code) and its
@@ -83,6 +105,7 @@ public:
 	SMarkdownLink*			GetLink(size uiIndex);
 
 	static int				FindFence(const char* szLine, int iLength, char* pcFence, int* piAfter);
+	static EMarkdownFenceLine	StepFence(SMarkdownFence* psFence, const char* szLine, int iLength, int* piAfter);
 
 protected:
 	void					ScanLine(int iLine, const char* szLine, const char* szVisible, int iLength);

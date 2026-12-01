@@ -130,18 +130,7 @@ void CIDEConvertMember::ToFunctionQueued(void) { Convert(false); }
 // Why it can't be converted (the first reason is kept).  Always false.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEConvertMember::Refuse(const char* szWhyNot, const char* szFileName, int32 iLine)
-{
-	if (mszProblem.Empty())
-	{
-		mszProblem.Set(szWhyNot);
-		if (szFileName)
-		{
-			mszProblem.Append(" (")->Append(GetIDEFileNamePart(szFileName))->Append(" line ")->Append((int32)(iLine + 1))->Append(")");
-		}
-	}
-	return false;
-}
+bool CIDEConvertMember::Refuse(const char* szWhyNot, const char* szFileName, int32 iLine) { return KeepIDERefusal(&mszProblem, szWhyNot, szFileName, iLine); }
 
 
 size CIDEConvertMember::Offset(const char* szText, int32 iLine, int32 iColumn) { return FindIDETextOffset(szText, iLine, iColumn); }

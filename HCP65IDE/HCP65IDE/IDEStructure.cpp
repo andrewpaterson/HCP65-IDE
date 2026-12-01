@@ -725,10 +725,8 @@ void CIDEStructure::ReadSettings(CMarkupTag* pcSettings)
 	pcTag = pcSettings->GetTag("Structure");
 	if ((pcTag != NULL) && mpPane.IsNotNull())
 	{
-		szValue = pcTag->GetStringAttribute("SortByName");
-		mpPane->SetSortByName((szValue != NULL) && (StringCompare(szValue, "true") == 0));
-		szValue = pcTag->GetStringAttribute("ShowFields");
-		mpPane->SetShowFields((szValue == NULL) || (StringCompare(szValue, "false") != 0));
+		mpPane->SetSortByName(ReadIDEBoolAttribute(pcTag, "SortByName", false));
+		mpPane->SetShowFields(ReadIDEBoolAttribute(pcTag, "ShowFields", true));
 	}
 }
 

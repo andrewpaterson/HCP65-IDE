@@ -449,34 +449,6 @@ void CIDEDefinitions::AppendParameters(SIDESignatureSite* psSite, const char* sz
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where the comment over a definition starts: the start of the first of
-// the // lines directly above the line it starts on; its own line's
-// start if there are none.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDEDefinitions::FindBannerStart(const char* szText, size uiDefinition)
-{
-	size	uiStart;
-	size	uiPrevious;
-	size	i;
-
-	uiStart = FindIDELineStart(szText, uiDefinition);
-	while (uiStart > 0)
-	{
-		uiPrevious = FindIDELineStart(szText, uiStart - 1);
-		i = SkipIDEBlanks(szText, uiPrevious);
-		if ((szText[i] != '/') || (szText[i + 1] != '/'))
-		{
-			break;
-		}
-		uiStart = uiPrevious;
-	}
-	return uiStart;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The comment to go over a new definition, like the one over the
 // definition at uiDefinition of szText: that one's lines, if they say
 // nothing (a banner of slashes with nothing written in it, as most of a
@@ -497,7 +469,7 @@ void CIDEDefinitions::AppendBanner(const char* szText, size uiDefinition, CChars
 	if (szText)
 	{
 		uiEnd = FindIDELineStart(szText, uiDefinition);
-		uiStart = FindBannerStart(szText, uiDefinition);
+		uiStart = FindIDECommentStart(szText, uiDefinition);
 		bSaysNothing = (uiEnd > uiStart);
 		for (i = uiStart; bSaysNothing && (i < uiEnd); i++)
 		{
@@ -737,7 +709,7 @@ bool CIDEDefinitions::FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdit
 		else
 		{
 			AppendBanner(szText, FindIDETextOffset(szText, sSibling.sAll.iLine, sSibling.sAll.iColumn), pszBanner, pszWhyNot);
-			*puiAt = FindBannerStart(szText, FindIDETextOffset(szText, sSibling.sAll.iLine, sSibling.sAll.iColumn));
+			*puiAt = FindIDECommentStart(szText, FindIDETextOffset(szText, sSibling.sAll.iLine, sSibling.sAll.iColumn));
 		}
 		sSibling.Kill();
 	}
@@ -1958,7 +1930,7 @@ bool CIDEDefinitions::MoveFunctionToSource(SIDEFunction* psFunction, CIDEFileEdi
 			szDeclaration.Append(')');
 			szDeclaration.Append(psDefinition->szQualifiers);
 			szDeclaration.Append(';');
-			pcEdits->GetEdits(psDefinition->szFileName.Text())->Replace(FindBannerStart(szText, uiStart), uiEnd, szDeclaration.Text());
+			pcEdits->GetEdits(psDefinition->szFileName.Text())->Replace(FindIDECommentStart(szText, uiStart), uiEnd, szDeclaration.Text());
 			szDeclaration.Kill();
 		}
 	}

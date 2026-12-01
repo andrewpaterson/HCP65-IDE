@@ -1020,6 +1020,27 @@ A17. Smaller copies, each mechanical:
       FinishIcon, AddCircle and glyph tables.
     - CMarkupTag::GetBoolAttribute is called nowhere, "true" compared by hand 24 times in 13 files, with defaults and
       case that GetBoolAttribute wouldn't keep -> ReadIDEBoolAttribute(pcTag, szName, bDefault).
+    Built 2026-12-01.  FindBannerStart goes for FindIDECommentStart (its 3 calls); FindIDEDirective is IDEText's,
+    Convert Macro's copy gone; CIDEDocuments::FindEditedFile is Rename's and Rename File's (6 calls; OpenFileTab's
+    copies were A2's); the static KillIDEIncludes goes for KillIDELocations; KeepIDERefusal (beside
+    GetIDEFileNamePart) is the two Refuse bodies; WindowLib's CDialog::CreateField is the three dialogs' (9 calls).
+    CIDESafeDelete::FindFileRanges and Move Class's static MergeIDEFileRanges.  IndexLib's IsSameWorkspaceFile
+    (beside IsIndexedSourceFile) is IsSameFile and IsPageExampleFile; the other two rules are left as they are.
+    The debugger: PrepareDebugging and ShowDebugging, ChooseRunDirectory (the default folder set first),
+    ReadCardLineTables with BuildLib's GetCardPrograms public (its three one-line wrappers gone); its yellow and green
+    are IDEDebugWindows.h's, once.  IndexLib: SMarkdownFence and CMarkdownSpans::StepFence (the closing line's blank
+    test is IsMarkdownBlank's, which allows \f and \v too); SWorkspaceResolvers with StartResolving and
+    StopResolving; SystemHeaders.cpp's FindNewestVersion, AddSystemDirectories and one IsNewerVersion over
+    CompareGCCVersions (still preferring MinGW's win32).  GCC's folders now go on past one that is missing, as
+    MinGW's and the SDK's did: WorkspaceIndex keeps what is found either way.  TemplateLib: ETemplateMethod with
+    gasTemplateMethods, and switches.  IDEIcons: BeginIcon, FinishIcon, AddCircle, AddLines, and the file badges'
+    and symbols' marks as line tables like the tool icons'.  ReadIDEBoolAttribute is 20 of the settings' reads
+    in 9 files; Structure's ShowFields was "anything but false", the IDE only writes "true" and "false".  Left: the
+    Results pane's preview (it calls SetPreviewShown only when the attribute is there), the Build dialog's (an
+    option's value, not an attribute), and BuildLib's and VisualStudioLib's, whose files' case is ignored.
+    Mechanical: no new checks; TestBuildLib's calls of the three wrappers are GetCardPrograms', their expectations
+    as they were.  IDEChecks.py (673), TestWindowLib (24454) and the WindowLib programs, TestIndexLib (329),
+    TestTemplateLib (341), TestVisualStudioLib (521) and TestBuildLib (1223) pass.
 A18. Which project a file is in: three answers (CIDECodeModel::FindProjectOfFile's map, 43 calls; CSolutionExplorer::
     FindFileProject's walk, 5; IXL's FindItemProject, 1) that differ on case and paths; "no project" is
     SOLUTION_EXPLORER_NO_PROJECT 5 times and a bare MAX_SIZE about 36.  -> the map in IXL, the Explorer's five onto it

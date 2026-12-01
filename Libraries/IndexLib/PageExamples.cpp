@@ -80,35 +80,6 @@ static bool IsPageExampleLine(const char* szLine, int iLength, const char* szTex
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether two file names are one file: their separators and case aside.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsPageExampleFile(const char* szFileName, const char* szOther)
-{
-	size	i;
-	char	c1;
-	char	c2;
-
-	for (i = 0; ; i++)
-	{
-		c1 = szFileName[i];
-		c2 = szOther[i];
-		c1 = (c1 == '\\') ? '/' : (((c1 >= 'A') && (c1 <= 'Z')) ? (char)(c1 - 'A' + 'a') : c1);
-		c2 = (c2 == '\\') ? '/' : (((c2 >= 'A') && (c2 <= 'Z')) ? (char)(c2 - 'A' + 'a') : c2);
-		if (c1 != c2)
-		{
-			return false;
-		}
-		if (c1 == '\0')
-		{
-			return true;
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -152,16 +123,13 @@ void CPageExamples::Scan(const char* szPage)
 	const char*		szEnd;
 	int				iLength;
 	int				iLine;
-	char			cFence;
-	int				iFence;
-	char			cRun;
-	int				iRun;
+	SMarkdownFence		sFence;
+	EMarkdownFenceLine	eFenceLine;
 	int				iAfter;
 	bool			bHidden;
 	SPageExample*	psExample;
 
-	cFence = '\0';
-	iFence = 0;
+	sFence.Init();
 	bHidden = false;
 	psExample = NULL;
 	szLine = szPage;
@@ -183,28 +151,24 @@ void CPageExamples::Scan(const char* szPage)
 				miHiddenLines++;
 			}
 		}
-		else if (iFence > 0)
-		{
-			iRun = CMarkdownSpans::FindFence(szLine, iLength, &cRun, &iAfter);
-			if ((iRun > 0) && (cRun == cFence) && (iRun >= iFence) && IsPageExampleBlank(szLine, iAfter, iLength))
-			{
-				iFence = 0;
-				psExample = NULL;
-			}
-			else if (psExample != NULL)
-			{
-				psExample->szCode.AppendSubString(szLine, iLength);
-				psExample->szCode.Append('\n');
-				psExample->iLines++;
-			}
-		}
 		else
 		{
-			iRun = CMarkdownSpans::FindFence(szLine, iLength, &cRun, &iAfter);
-			if (iRun > 0)
+			eFenceLine = CMarkdownSpans::StepFence(&sFence, szLine, iLength, &iAfter);
+			if (eFenceLine == MFL_Closes)
 			{
-				cFence = cRun;
-				iFence = iRun;
+				psExample = NULL;
+			}
+			else if (eFenceLine == MFL_Inside)
+			{
+				if (psExample != NULL)
+				{
+					psExample->szCode.AppendSubString(szLine, iLength);
+					psExample->szCode.Append('\n');
+					psExample->iLines++;
+				}
+			}
+			else if (eFenceLine == MFL_Opens)
+			{
 				if (IsCheckedFence(&szLine[iAfter], iLength - iAfter))
 				{
 					psExample = masExamples.Add();
@@ -551,7 +515,7 @@ void CPageExamples::AddErrors(CArrayPageExampleProblems* pasDest, CCPPErrors* pc
 	for (i = 0; i < pcErrors->NumErrors(); i++)
 	{
 		szFile = pcErrors->GetFile(i);
-		if ((szFile == NULL) || !IsPageExampleFile(szFile, szUnitFile))
+		if ((szFile == NULL) || !IsSameWorkspaceFile(szFile, szUnitFile))
 		{
 			continue;
 		}
@@ -608,7 +572,7 @@ void CPageExamples::AddMessages(CArrayPageExampleProblems* pasDest, const char* 
 		}
 		szFile.Init();
 		szFile.AppendSubString(szLine, szOpen - 1);
-		if (IsPageExampleFile(szFile.Text(), szUnitFile))
+		if (IsSameWorkspaceFile(szFile.Text(), szUnitFile))
 		{
 			iLine = atoi(szOpen + 1) - 1;
 			szOpen = strchr(szOpen, ',');

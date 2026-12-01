@@ -109,6 +109,37 @@ bool IsIndexedSourceFile(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether two file names are one file: their separators and case aside,
+// as the IDE names files on Windows and Linux (CleanupPlan3 A17: the
+// Problems list and the page examples each had this).
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsSameWorkspaceFile(const char* szFileName, const char* szOther)
+{
+	size	i;
+	char	c1;
+	char	c2;
+
+	for (i = 0; ; i++)
+	{
+		c1 = szFileName[i];
+		c2 = szOther[i];
+		c1 = (c1 == '\\') ? '/' : (((c1 >= 'A') && (c1 <= 'Z')) ? (char)(c1 - 'A' + 'a') : c1);
+		c2 = (c2 == '\\') ? '/' : (((c2 >= 'A') && (c2 <= 'Z')) ? (char)(c2 - 'A' + 'a') : c2);
+		if (c1 != c2)
+		{
+			return false;
+		}
+		if (c1 == '\0')
+		{
+			return true;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A worker thread indexing one file.
 //
 //////////////////////////////////////////////////////////////////////////

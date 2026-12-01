@@ -618,34 +618,6 @@ bool CIDERename::ApproveRename(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The index in paszFiles of szFileName, added with its editor opened
-// (not shown) if it isn't open.  MAX_SIZE if it can't be opened.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDERename::FindRenameFile(CArrayChars* paszFiles, const char* szFileName)
-{
-	size				uiFile;
-	Ptr<CIDEEditorTab>	pTab;
-
-	for (uiFile = 0; uiFile < paszFiles->NumElements(); uiFile++)
-	{
-		if (StringCompare(paszFiles->GetText(uiFile), szFileName) == 0)
-		{
-			return uiFile;
-		}
-	}
-	pTab = mpcContent->GetDocuments()->OpenFileTab(szFileName, false);
-	if (pTab.IsNull())
-	{
-		return MAX_SIZE;
-	}
-	paszFiles->Add(szFileName);
-	return uiFile;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Rename's searches: each of the solution's files looked in for szName
 // in comments and strings (bComments), and as code the index doesn't
 // have or in the projects' text files (bText), the places found added
@@ -714,7 +686,7 @@ bool CIDERename::SearchRenameFiles(const char* szName, bool bComments, bool bTex
 			{
 				continue;
 			}
-			uiFile = FindRenameFile(paszFiles, szFileName);
+			uiFile = mpcContent->GetDocuments()->FindEditedFile(paszFiles, szFileName);
 			szEditorText = (uiFile != MAX_SIZE) ? mpcContent->GetDocuments()->FindTab(szFileName)->GetEditor()->GetText() : NULL;
 			if ((szEditorText == NULL) || (psFound->uiStart + uiNameLength > strlen(szEditorText)) || (strncmp(&szEditorText[psFound->uiStart], szName, uiNameLength) != 0))
 			{
@@ -779,7 +751,7 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	for (i = 0; i < psTarget->asLocations.NumElements(); i++)
 	{
 		psLocation = psTarget->asLocations.Get(i);
-		uiFile = FindRenameFile(&aszFiles, psLocation->szFileName.Text());
+		uiFile = mpcContent->GetDocuments()->FindEditedFile(&aszFiles, psLocation->szFileName.Text());
 		if (uiFile == MAX_SIZE)
 		{
 			szChanged.Set(psLocation->szFileName);
@@ -1193,7 +1165,7 @@ size CIDERename::RenameAssemblyOf(SIDERenameTarget* psTarget, const char* szNewN
 			FindIDEAssemblyEdits(szText, uiLength, &sRename, bComments, &asEdits);
 		}
 		cFile.Kill();
-		uiFile = (asEdits.NumElements() > 0) ? FindRenameFile(paszFiles, szFileName) : MAX_SIZE;
+		uiFile = (asEdits.NumElements() > 0) ? mpcContent->GetDocuments()->FindEditedFile(paszFiles, szFileName) : MAX_SIZE;
 		KillIDEAssemblyEdits(&asEdits);
 		if (uiFile == MAX_SIZE)
 		{
@@ -1347,7 +1319,6 @@ void CIDERename::ReadSettings(CMarkupTag* pcSettings)
 	static const char*	aszAttributes[] = { IDE_RENAME_COMMENTS_ATTRIBUTE, IDE_RENAME_TEXT_ATTRIBUTE, IDE_RENAME_TYPE_COMMENTS_ATTRIBUTE, IDE_RENAME_TYPE_TEXT_ATTRIBUTE };
 	bool*				apbValues[] = { &mabComments[0], &mabText[0], &mabComments[1], &mabText[1] };
 	CMarkupTag*			pcTag;
-	char*				szValue;
 	size				i;
 
 	pcTag = pcSettings->GetTag(IDE_RENAME_SETTINGS_TAG);
@@ -1355,18 +1326,10 @@ void CIDERename::ReadSettings(CMarkupTag* pcSettings)
 	{
 		return;
 	}
-	szValue = pcTag->GetStringAttribute(IDE_RENAME_FILES_ATTRIBUTE);
-	if (szValue)
-	{
-		mbFiles = (StringCompare(szValue, "true") == 0);
-	}
+	mbFiles = ReadIDEBoolAttribute(pcTag, IDE_RENAME_FILES_ATTRIBUTE, mbFiles);
 	for (i = 0; i < 4; i++)
 	{
-		szValue = pcTag->GetStringAttribute(aszAttributes[i]);
-		if (szValue)
-		{
-			*apbValues[i] = (StringCompare(szValue, "true") == 0);
-		}
+		*apbValues[i] = ReadIDEBoolAttribute(pcTag, aszAttributes[i], *apbValues[i]);
 	}
 }
 

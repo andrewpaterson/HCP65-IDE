@@ -345,7 +345,7 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	pLeft->AddComponent(pGap, 0, 1);
 	pLeft->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
-	mpName = CreateField();
+	mpName = mpDialog->CreateField();
 	mpToolchain = mpDialog->GetForm()->CreateLabel("", false);
 	mpProject = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
 	mpProject->SetAlignment(CSH_Stretch, CSV_Center);
@@ -552,7 +552,7 @@ void CIDEBuildConfigurationsDialog::AddOptionRow(Ptr<CForm> pForm, size uiOption
 	}
 	else
 	{
-		pField = CreateField();
+		pField = mpDialog->CreateField();
 		maiEditors.SetValue(uiOption, (int)maFields.NumElements());
 		maFields.Add(pField);
 		iRow = pForm->AddRow(psOption->szLabel, pField);
@@ -671,21 +671,6 @@ size CIDEBuildConfigurationsDialog::GetKind(void)
 	bKind = GetBuildOptionKind(szPlatform.Text(), &eKind);
 	szPlatform.Kill();
 	return bKind ? (size)eKind : (size)BOK_NumKinds;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CTextField> CIDEBuildConfigurationsDialog::CreateField(void)
-{
-	Ptr<CTextField>	pField;
-
-	pField = OMalloc<CTextField>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "");
-	pField->SetColumns(10);
-	pField->SetAlignment(CSH_Stretch, CSV_Center);
-	return pField;
 }
 
 

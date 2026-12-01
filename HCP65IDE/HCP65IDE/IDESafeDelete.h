@@ -105,6 +105,7 @@ public:
 	bool	FindDeletion(SIDESafeDeletion* psDest);
 	bool	Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus = NULL);
 	void	FindEmptiedFiles(SIDESafeDeletion* psDeletion);
+	void	FindFileRanges(SIDESafeDeletion* psDeletion, const char* szFileName, const char* szText, CArrayTextRange* pasDest);
 	size	DeleteFiles(SIDESafeDeletion* psDeletion);
 	bool	FindFileBeside(SIDESafeDeletion* psDeletion, const char* szFileName, CChars* pszDest);
 	void	SetSearches(bool bComments, bool bText);

@@ -253,19 +253,19 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	pLeft->AddComponent(pGap, 0, 1);
 	pLeft->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
-	mpName = CreateField();
+	mpName = mpDialog->CreateField();
 	mpBuildConfiguration = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
 	mpBuildConfiguration->SetAlignment(CSH_Stretch, CSV_Center);
 	for (i = 0; i < maszBuildConfigurations.NumElements(); i++)
 	{
 		mpBuildConfiguration->AddItem(maszBuildConfigurations.GetText(i));
 	}
-	mpTool = CreateField();
-	mpDirectory = CreateField();
-	mpArguments = CreateField();
+	mpTool = mpDialog->CreateField();
+	mpDirectory = mpDialog->CreateField();
+	mpArguments = mpDialog->CreateField();
 
 	//The file loaded first and its address, on one row.
-	mpLoadFile = CreateField();
+	mpLoadFile = mpDialog->CreateField();
 	mpLoadAddress = OMalloc<CTextField>(pWindow, psLook->pcTheme, "");
 	mpLoadAddress->SetColumns(8);
 	mpLoadAddress->SetAlignment(CSH_Left, CSV_Center);
@@ -313,21 +313,6 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	pBody->AddComponent(pGap, 1, 0);
 	pBody->AddComponent(pRight, 2, 0, 1, 1, 1, 1);
 	return pBody;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CTextField> CIDERunConfigurationsDialog::CreateField(void)
-{
-	Ptr<CTextField>	pField;
-
-	pField = OMalloc<CTextField>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "");
-	pField->SetColumns(10);
-	pField->SetAlignment(CSH_Stretch, CSV_Center);
-	return pField;
 }
 
 

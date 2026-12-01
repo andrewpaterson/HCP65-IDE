@@ -1547,48 +1547,6 @@ CBuildConfiguration* CBuildWorkspace::FindConfiguration(size uiSolution, const c
 //////////////////////////////////////////////////////////////////////////
 //
 // The solutions other than the startup one whose configuration
-// szConfiguration builds a program the kernal runs as a process (an
-// executable put on a card, CardPath), and that the startup solution's
-// doesn't load: debugging the startup solution, their source breakpoints
-// are bound by their own line tables, in their own breakpoint space and
-// process.
-//
-//////////////////////////////////////////////////////////////////////////
-void CBuildWorkspace::GetProcessPrograms(const char* szConfiguration, CArrayInt* paiDest)
-{
-	GetCardPrograms(szConfiguration, BP_Executable, paiDest);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The same for the drivers the kernal loads (a module put on a card):
-// their breakpoints are bound once the kernal has loaded them, in their
-// own breakpoint space.
-//
-//////////////////////////////////////////////////////////////////////////
-void CBuildWorkspace::GetModulePrograms(const char* szConfiguration, CArrayInt* paiDest)
-{
-	GetCardPrograms(szConfiguration, BP_Module, paiDest);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The same for an image put on a card, which the boot loader loads where
-// it is linked (the HCP65's kernal, \OS\OS.SYS): its source breakpoints
-// are bound by its line table as it is, in its own breakpoint space.
-//
-//////////////////////////////////////////////////////////////////////////
-void CBuildWorkspace::GetImagePrograms(const char* szConfiguration, CArrayInt* paiDest)
-{
-	GetCardPrograms(szConfiguration, BP_Image, paiDest);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The solutions other than the startup one whose configuration
 // szConfiguration builds an eProgram onto a card, and that the startup
 // solution's doesn't load.
 //

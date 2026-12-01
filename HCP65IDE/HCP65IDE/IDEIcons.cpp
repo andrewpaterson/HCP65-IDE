@@ -45,6 +45,102 @@ static uint8 gauiIDESymbolColours[IST_Count][3] =
 };
 
 
+//An icon's lines: each is x1, y1, x2, y2 in the 16 x 16 icon (CleanupPlan3 A17: the file and symbol icons' marks were
+//written as calls, the tool icons' as these).
+struct SIDEIconLines
+{
+	const float64*	pafLines;
+	size			uiNumLines;
+};
+
+
+#define IDE_ICON_LINES(name)	{ gaf##name, sizeof(gaf##name) / (4 * sizeof(float64)) }
+
+
+//A source file's badge's mark, by EIDEFileType: ++, C and h.
+static const float64 gafBadgeCPP[] =
+{
+	1.5, 11.5, 5.5, 11.5,
+	3.5, 9.5, 3.5, 13.5,
+	6.5, 11.5, 10.5, 11.5,
+	8.5, 9.5, 8.5, 13.5,
+};
+static const float64 gafBadgeC[] =
+{
+	8.5, 9.5, 5.5, 9.5,
+	5.5, 9.5, 4.0, 11.0,
+	4.0, 11.0, 4.0, 12.0,
+	4.0, 12.0, 5.5, 13.5,
+	5.5, 13.5, 8.5, 13.5,
+};
+static const float64 gafBadgeHeader[] =
+{
+	4.5, 8.5, 4.5, 14.5,
+	4.5, 11.0, 6.0, 10.5,
+	6.0, 10.5, 7.0, 10.5,
+	7.0, 10.5, 7.5, 11.5,
+	7.5, 11.5, 7.5, 14.5,
+};
+static const SIDEIconLines	gasIDEBadgeMarks[] =
+{
+	IDE_ICON_LINES(BadgeCPP),
+	IDE_ICON_LINES(BadgeC),
+	IDE_ICON_LINES(BadgeHeader),
+};
+static_assert(sizeof(gasIDEBadgeMarks) / sizeof(SIDEIconLines) == IFT_Other, "Each source EIDEFileType needs its mark in gasIDEBadgeMarks.");
+
+
+//A symbol's letter, by EIDESymbolType: C, E, T, N, f and v.
+static const float64 gafLetterClass[] =
+{
+	10.5, 5.5, 6.5, 5.5,
+	6.5, 5.5, 5.5, 6.5,
+	5.5, 6.5, 5.5, 9.5,
+	5.5, 9.5, 6.5, 10.5,
+	6.5, 10.5, 10.5, 10.5,
+};
+static const float64 gafLetterEnum[] =
+{
+	10.5, 5.5, 5.5, 5.5,
+	5.5, 5.5, 5.5, 10.5,
+	5.5, 10.5, 10.5, 10.5,
+	5.5, 8.0, 9.5, 8.0,
+};
+static const float64 gafLetterTypedef[] =
+{
+	5.0, 5.5, 11.0, 5.5,
+	8.0, 5.5, 8.0, 11.0,
+};
+static const float64 gafLetterNamespace[] =
+{
+	5.5, 11.0, 5.5, 5.0,
+	5.5, 5.0, 10.5, 11.0,
+	10.5, 11.0, 10.5, 5.0,
+};
+static const float64 gafLetterFunction[] =
+{
+	10.0, 5.0, 8.5, 5.0,
+	8.5, 5.0, 7.5, 6.0,
+	7.5, 6.0, 7.5, 11.0,
+	6.0, 7.5, 10.0, 7.5,
+};
+static const float64 gafLetterVariable[] =
+{
+	5.5, 6.5, 8.0, 10.5,
+	8.0, 10.5, 10.5, 6.5,
+};
+static const SIDEIconLines	gasIDESymbolLetters[] =
+{
+	IDE_ICON_LINES(LetterClass),
+	IDE_ICON_LINES(LetterEnum),
+	IDE_ICON_LINES(LetterTypedef),
+	IDE_ICON_LINES(LetterNamespace),
+	IDE_ICON_LINES(LetterFunction),
+	IDE_ICON_LINES(LetterVariable),
+};
+static_assert(sizeof(gasIDESymbolLetters) / sizeof(SIDEIconLines) == IST_Count, "Each EIDESymbolType needs its letter in gasIDESymbolLetters.");
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A page with its top right corner folded, and for source files a
@@ -62,8 +158,7 @@ Ptr<CImageCel> CIDEIcons::CreateFileIcon(EIDEFileType eType, Ptr<CWindowTheme> p
 	ARGB32			sBadge;
 	size			i;
 
-	pImage = OMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
-	pImage->Black();
+	pImage = BeginIcon();
 	cDraw.Init(&pImage);
 
 	//The page, its fold and, for a file that isn't source, two lines of text.
@@ -109,39 +204,12 @@ Ptr<CImageCel> CIDEIcons::CreateFileIcon(EIDEFileType eType, Ptr<CWindowTheme> p
 
 		cPath.Init();
 		cPath.BeginPart(true);
-		if (eType == IFT_CPP)
-		{
-			//++
-			AddLine(&cPath, 1.5, 11.5, 5.5, 11.5);
-			AddLine(&cPath, 3.5, 9.5, 3.5, 13.5);
-			AddLine(&cPath, 6.5, 11.5, 10.5, 11.5);
-			AddLine(&cPath, 8.5, 9.5, 8.5, 13.5);
-		}
-		else if (eType == IFT_C)
-		{
-			//C
-			AddLine(&cPath, 8.5, 9.5, 5.5, 9.5);
-			AddLine(&cPath, 5.5, 9.5, 4.0, 11.0);
-			AddLine(&cPath, 4.0, 11.0, 4.0, 12.0);
-			AddLine(&cPath, 4.0, 12.0, 5.5, 13.5);
-			AddLine(&cPath, 5.5, 13.5, 8.5, 13.5);
-		}
-		else
-		{
-			//h
-			AddLine(&cPath, 4.5, 8.5, 4.5, 14.5);
-			AddLine(&cPath, 4.5, 11.0, 6.0, 10.5);
-			AddLine(&cPath, 6.0, 10.5, 7.0, 10.5);
-			AddLine(&cPath, 7.0, 10.5, 7.5, 11.5);
-			AddLine(&cPath, 7.5, 11.5, 7.5, 14.5);
-		}
+		AddLines(&cPath, gasIDEBadgeMarks[eType].pafLines, gasIDEBadgeMarks[eType].uiNumLines);
 		Fill(&cDraw, &cPath, pTheme->GetColour(TC_BrightText));
 		cPath.Kill();
 	}
 	cDraw.Kill();
-
-	pImage = CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
-	return OMalloc<CImageCel>(pImage);
+	return FinishIcon(pImage, pcFormat);
 }
 
 
@@ -360,43 +428,33 @@ static const float64 gafExport[] =
 };
 
 
-struct SIDEToolIconLines
+static const SIDEIconLines	gasIDEToolIcons[] =
 {
-	const float64*	pafLines;
-	size			uiNumLines;
+	IDE_ICON_LINES(Rerun),
+	IDE_ICON_LINES(Previous),
+	IDE_ICON_LINES(Next),
+	IDE_ICON_LINES(ExpandAll),
+	IDE_ICON_LINES(CollapseAll),
+	IDE_ICON_LINES(GroupByType),
+	IDE_ICON_LINES(GroupByProject),
+	IDE_ICON_LINES(GroupByClass),
+	IDE_ICON_LINES(Preview),
+	IDE_ICON_LINES(SingleClick),
+	IDE_ICON_LINES(ReadAccess),
+	IDE_ICON_LINES(WriteAccess),
+	IDE_ICON_LINES(Pin),
+	IDE_ICON_LINES(Settings),
+	IDE_ICON_LINES(Replace),
+	IDE_ICON_LINES(ReplaceAll),
+	IDE_ICON_LINES(ClassHierarchy),
+	IDE_ICON_LINES(Supertypes),
+	IDE_ICON_LINES(Subtypes),
+	IDE_ICON_LINES(Callers),
+	IDE_ICON_LINES(Callees),
+	IDE_ICON_LINES(Autoscroll),
+	IDE_ICON_LINES(Export),
 };
-
-
-#define IDE_TOOL_ICON(name)	{ gaf##name, sizeof(gaf##name) / (4 * sizeof(float64)) }
-
-
-static const SIDEToolIconLines	gasIDEToolIcons[] =
-{
-	IDE_TOOL_ICON(Rerun),
-	IDE_TOOL_ICON(Previous),
-	IDE_TOOL_ICON(Next),
-	IDE_TOOL_ICON(ExpandAll),
-	IDE_TOOL_ICON(CollapseAll),
-	IDE_TOOL_ICON(GroupByType),
-	IDE_TOOL_ICON(GroupByProject),
-	IDE_TOOL_ICON(GroupByClass),
-	IDE_TOOL_ICON(Preview),
-	IDE_TOOL_ICON(SingleClick),
-	IDE_TOOL_ICON(ReadAccess),
-	IDE_TOOL_ICON(WriteAccess),
-	IDE_TOOL_ICON(Pin),
-	IDE_TOOL_ICON(Settings),
-	IDE_TOOL_ICON(Replace),
-	IDE_TOOL_ICON(ReplaceAll),
-	IDE_TOOL_ICON(ClassHierarchy),
-	IDE_TOOL_ICON(Supertypes),
-	IDE_TOOL_ICON(Subtypes),
-	IDE_TOOL_ICON(Callers),
-	IDE_TOOL_ICON(Callees),
-	IDE_TOOL_ICON(Autoscroll),
-	IDE_TOOL_ICON(Export),
-};
-static_assert(sizeof(gasIDEToolIcons) / sizeof(SIDEToolIconLines) == ITI_Count, "Each EIDEToolIcon needs its lines in gasIDEToolIcons.");
+static_assert(sizeof(gasIDEToolIcons) / sizeof(SIDEIconLines) == ITI_Count, "Each EIDEToolIcon needs its lines in gasIDEToolIcons.");
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -409,25 +467,16 @@ Ptr<CImageCel> CIDEIcons::CreateToolIcon(EIDEToolIcon eIcon, ARGB32 sColour, CCo
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
 	CVectorPath		cPath;
-	const float64*	pafLine;
-	size			i;
 
-	pImage = OMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
-	pImage->Black();
+	pImage = BeginIcon();
 	cDraw.Init(&pImage);
 	cPath.Init();
 	cPath.BeginPart(true);
-	for (i = 0; i < gasIDEToolIcons[eIcon].uiNumLines; i++)
-	{
-		pafLine = &gasIDEToolIcons[eIcon].pafLines[i * 4];
-		AddLine(&cPath, pafLine[0], pafLine[1], pafLine[2], pafLine[3]);
-	}
+	AddLines(&cPath, gasIDEToolIcons[eIcon].pafLines, gasIDEToolIcons[eIcon].uiNumLines);
 	Fill(&cDraw, &cPath, sColour);
 	cPath.Kill();
 	cDraw.Kill();
-
-	pImage = CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
-	return OMalloc<CImageCel>(pImage);
+	return FinishIcon(pImage, pcFormat);
 }
 
 
@@ -461,6 +510,70 @@ void CIDEIcons::AddLine(CVectorPath* pcPath, float64 x1, float64 y1, float64 x2,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Lines, each x1, y1, x2, y2 in pafLines.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIcons::AddLines(CVectorPath* pcPath, const float64* pafLines, size uiNumLines)
+{
+	size	i;
+
+	for (i = 0; i < uiNumLines; i++)
+	{
+		AddLine(pcPath, pafLines[i * 4], pafLines[i * 4 + 1], pafLines[i * 4 + 2], pafLines[i * 4 + 3]);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A filled circle, as a polygon of 24 sides.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIcons::AddCircle(CVectorPath* pcPath, float64 fX, float64 fY, float64 fRadius)
+{
+	SFloat64Vec2	asCircle[24];
+	size			i;
+	float64			fAngle;
+
+	for (i = 0; i < 24; i++)
+	{
+		fAngle = (float64)i * 2.0 * 3.14159265358979 / 24.0;
+		asCircle[i].Init(fX + fRadius * cos(fAngle), fY + fRadius * sin(fAngle));
+	}
+	pcPath->AddPolygon(asCircle, 24, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 16 x 16 icon's image, clear, to draw on (CleanupPlan3 A17: each icon
+// made its own).
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> CIDEIcons::BeginIcon(void)
+{
+	Ptr<CImage>		pImage;
+
+	pImage = OMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage->Black();
+	return pImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A drawn icon in the window's colour order, as a cel.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CIDEIcons::FinishIcon(Ptr<CImage> pImage, CColourFormatHelper* pcFormat)
+{
+	pImage = CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
+	return OMalloc<CImageCel>(pImage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A problem's 16 x 16 icon, as IntelliJ IDEA's: an error a red circle, a
 // warning an amber triangle, each with an exclamation mark.
 //
@@ -470,12 +583,9 @@ Ptr<CImageCel> CIDEIcons::CreateProblemIcon(bool bWarning, Ptr<CWindowTheme> pTh
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
 	CVectorPath		cPath;
-	SFloat64Vec2	asShape[24];
-	size			i;
-	float64			fAngle;
+	SFloat64Vec2	asShape[3];
 
-	pImage = OMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
-	pImage->Black();
+	pImage = BeginIcon();
 	cDraw.Init(&pImage);
 
 	cPath.Init();
@@ -489,12 +599,7 @@ Ptr<CImageCel> CIDEIcons::CreateProblemIcon(bool bWarning, Ptr<CWindowTheme> pTh
 	}
 	else
 	{
-		for (i = 0; i < 24; i++)
-		{
-			fAngle = (float64)i * 2.0 * 3.14159265358979 / 24.0;
-			asShape[i].Init(8.0 + 7.0 * cos(fAngle), 8.0 + 7.0 * sin(fAngle));
-		}
-		cPath.AddPolygon(asShape, 24, false);
+		AddCircle(&cPath, 8.0, 8.0, 7.0);
 	}
 	Fill(&cDraw, &cPath, pTheme->GetColour(bWarning ? TC_Warning : TC_Failure));
 	cPath.Kill();
@@ -506,9 +611,7 @@ Ptr<CImageCel> CIDEIcons::CreateProblemIcon(bool bWarning, Ptr<CWindowTheme> pTh
 	Fill(&cDraw, &cPath, bWarning ? pTheme->GetColour(TC_Panel) : pTheme->GetColour(TC_BrightText));
 	cPath.Kill();
 	cDraw.Kill();
-
-	pImage = CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
-	return OMalloc<CImageCel>(pImage);
+	return FinishIcon(pImage, pcFormat);
 }
 
 
@@ -522,66 +625,21 @@ Ptr<CImageCel> CIDEIcons::CreateSymbolIcon(EIDESymbolType eType, Ptr<CWindowThem
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
 	CVectorPath		cPath;
-	SFloat64Vec2	asCircle[24];
-	size			i;
-	float64			fAngle;
 
-	pImage = OMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
-	pImage->Black();
+	pImage = BeginIcon();
 	cDraw.Init(&pImage);
 
-	for (i = 0; i < 24; i++)
-	{
-		fAngle = (float64)i * 2.0 * 3.14159265358979 / 24.0;
-		asCircle[i].Init(8.0 + 7.0 * cos(fAngle), 8.0 + 7.0 * sin(fAngle));
-	}
 	cPath.Init();
 	cPath.BeginPart(true);
-	cPath.AddPolygon(asCircle, 24, false);
+	AddCircle(&cPath, 8.0, 8.0, 7.0);
 	Fill(&cDraw, &cPath, Set32BitColour(gauiIDESymbolColours[eType][0], gauiIDESymbolColours[eType][1], gauiIDESymbolColours[eType][2]));
 	cPath.Kill();
 
 	cPath.Init();
 	cPath.BeginPart(true);
-	switch (eType)
-	{
-	case IST_Class:
-		AddLine(&cPath, 10.5, 5.5, 6.5, 5.5);
-		AddLine(&cPath, 6.5, 5.5, 5.5, 6.5);
-		AddLine(&cPath, 5.5, 6.5, 5.5, 9.5);
-		AddLine(&cPath, 5.5, 9.5, 6.5, 10.5);
-		AddLine(&cPath, 6.5, 10.5, 10.5, 10.5);
-		break;
-	case IST_Enum:
-		AddLine(&cPath, 10.5, 5.5, 5.5, 5.5);
-		AddLine(&cPath, 5.5, 5.5, 5.5, 10.5);
-		AddLine(&cPath, 5.5, 10.5, 10.5, 10.5);
-		AddLine(&cPath, 5.5, 8.0, 9.5, 8.0);
-		break;
-	case IST_Typedef:
-		AddLine(&cPath, 5.0, 5.5, 11.0, 5.5);
-		AddLine(&cPath, 8.0, 5.5, 8.0, 11.0);
-		break;
-	case IST_Namespace:
-		AddLine(&cPath, 5.5, 11.0, 5.5, 5.0);
-		AddLine(&cPath, 5.5, 5.0, 10.5, 11.0);
-		AddLine(&cPath, 10.5, 11.0, 10.5, 5.0);
-		break;
-	case IST_Function:
-		AddLine(&cPath, 10.0, 5.0, 8.5, 5.0);
-		AddLine(&cPath, 8.5, 5.0, 7.5, 6.0);
-		AddLine(&cPath, 7.5, 6.0, 7.5, 11.0);
-		AddLine(&cPath, 6.0, 7.5, 10.0, 7.5);
-		break;
-	default:
-		AddLine(&cPath, 5.5, 6.5, 8.0, 10.5);
-		AddLine(&cPath, 8.0, 10.5, 10.5, 6.5);
-		break;
-	}
+	AddLines(&cPath, gasIDESymbolLetters[eType].pafLines, gasIDESymbolLetters[eType].uiNumLines);
 	Fill(&cDraw, &cPath, pTheme->GetColour(TC_BrightText));
 	cPath.Kill();
 	cDraw.Kill();
-
-	pImage = CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
-	return OMalloc<CImageCel>(pImage);
+	return FinishIcon(pImage, pcFormat);
 }

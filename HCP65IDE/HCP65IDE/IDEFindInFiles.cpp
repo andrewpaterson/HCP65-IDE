@@ -1364,12 +1364,9 @@ void CIDEFindInFiles::ReadSettings(CMarkupTag* pcSettings)
 	{
 		mszDirectory.Set(szValue);
 	}
-	szValue = pcTag->GetStringAttribute(IDE_FIND_MATCH_CASE_ATTRIBUTE);
-	mbMatchCase = szValue && (StringCompare(szValue, "true") == 0);
-	szValue = pcTag->GetStringAttribute(IDE_FIND_WORDS_ATTRIBUTE);
-	mbWholeWords = szValue && (StringCompare(szValue, "true") == 0);
-	szValue = pcTag->GetStringAttribute(IDE_FIND_REGEX_ATTRIBUTE);
-	mbRegex = szValue && (StringCompare(szValue, "true") == 0);
+	mbMatchCase = ReadIDEBoolAttribute(pcTag, IDE_FIND_MATCH_CASE_ATTRIBUTE, false);
+	mbWholeWords = ReadIDEBoolAttribute(pcTag, IDE_FIND_WORDS_ATTRIBUTE, false);
+	mbRegex = ReadIDEBoolAttribute(pcTag, IDE_FIND_REGEX_ATTRIBUTE, false);
 	szValue = pcTag->GetStringAttribute(IDE_FIND_FILE_MASK_ATTRIBUTE);
 	if (szValue)
 	{

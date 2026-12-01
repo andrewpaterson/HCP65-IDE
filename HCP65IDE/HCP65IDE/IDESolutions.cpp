@@ -1204,15 +1204,11 @@ void CIDESolutions::SelectActiveFile(void)
 void CIDESolutions::ReadSettings(CMarkupTag* pcSettings)
 {
 	CMarkupTag*	pcTag;
-	char*		szAlwaysSelect;
-	char*		szSingleClick;
 
 	pcTag = pcSettings->GetTag("Explorer");
 	if (pcTag != NULL)
 	{
-		szAlwaysSelect = pcTag->GetStringAttribute("AlwaysSelect");
-		szSingleClick = pcTag->GetStringAttribute("SingleClick");
-		SetExplorerOptions((szAlwaysSelect != NULL) && (StringCompare(szAlwaysSelect, "true") == 0), (szSingleClick != NULL) && (StringCompare(szSingleClick, "true") == 0));
+		SetExplorerOptions(ReadIDEBoolAttribute(pcTag, "AlwaysSelect", false), ReadIDEBoolAttribute(pcTag, "SingleClick", false));
 	}
 }
 

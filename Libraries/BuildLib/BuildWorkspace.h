@@ -159,14 +159,11 @@ public:
 	CBuildConfiguration*	FindAnyConfiguration(const char* szConfiguration, const char* szPlatform);
 	void					GetBuildOrder(const char* szConfiguration, CArrayInt* paiDest);
 	bool					Loads(size uiSolution, size uiOther, const char* szConfiguration);
-	void					GetProcessPrograms(const char* szConfiguration, CArrayInt* paiDest);
-	void					GetModulePrograms(const char* szConfiguration, CArrayInt* paiDest);
-	void					GetImagePrograms(const char* szConfiguration, CArrayInt* paiDest);
+	void					GetCardPrograms(const char* szConfiguration, EBuildProgram eProgram, CArrayInt* paiDest);
 
 protected:
 	void					IndexProjects(void);
 	size					GetSolutionInOrder(size uiIndex);
-	void					GetCardPrograms(const char* szConfiguration, EBuildProgram eProgram, CArrayInt* paiDest);
 	void					ClearRunConfigurations(void);
 	void					ReadSharedRunConfigurations(const char* szDirectory);
 	bool					WriteSharedRunConfigurations(void);

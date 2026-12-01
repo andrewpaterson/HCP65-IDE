@@ -120,7 +120,6 @@ public:
 	bool	GetExplorerFile(CChars* pszDest);
 
 protected:
-	size	FindEditedFile(CArrayChars* paszFiles, const char* szFileName);
 	bool	AddEdit(CArrayChars* paszFiles, CArrayIDEFileEdits* pasEdits, const char* szFileName, size uiStart, const char* szOldName, size uiRename, uint8 uiKind, CChars* pszChanged);
 	bool	SearchFiles(CArrayChars* paszOldNames, bool bComments, bool bText, CArrayChars* paszFiles, CArrayIDEFileEdits* pasEdits, CChars* pszChanged);
 	bool	AddLinkEdits(CArrayIDEFileRenames* pasRenames, CArrayChars* paszOldNames, CArrayChars* paszFiles, CArrayIDEFileEdits* pasEdits, CChars* pszChanged);

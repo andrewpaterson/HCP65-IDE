@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CPPHighlighter.h"
+#include "BaseLib/MarkupTag.h"
 #include "IDEText.h"
 
 
@@ -267,6 +268,37 @@ size FindIDECommentStart(const char* szText, size uiAt)
 		uiStart = uiPrevious;
 	}
 	return uiStart;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The directive a line of a text starts with ("if", "include", "endif"),
+// its length; 0 if the line isn't a directive's.  *puiAfter is where what
+// follows the directive's name starts (CleanupPlan3 A17: the code
+// model and Convert Macro each had this).
+//
+//////////////////////////////////////////////////////////////////////////
+size FindIDEDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter)
+{
+	size	p;
+	size	uiLength;
+
+	p = SkipIDEBlanks(szText, uiLineStart);
+	if (szText[p] != '#')
+	{
+		return 0;
+	}
+	p = SkipIDEBlanks(szText, p + 1);
+	*puiName = p;
+	for (uiLength = 0; (szText[p + uiLength] >= 'a') && (szText[p + uiLength] <= 'z'); uiLength++)
+	{
+	}
+	for (p += uiLength; (szText[p] == ' ') || (szText[p] == '\t'); p++)
+	{
+	}
+	*puiAfter = p;
+	return uiLength;
 }
 
 
@@ -842,6 +874,26 @@ void PrintIDEDialogCheck(const char* szDialog, bool bApproved, const char* szErr
 int64 ChooseIDESoonerWait(int64 iSoonest, int64 iWait)
 {
 	return ((iWait >= 0) && ((iSoonest < 0) || (iWait < iSoonest))) ? iWait : iSoonest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A setting's tag's attribute that is "true" or "false", as the IDE
+// writes them; bDefault if the tag hasn't it (CleanupPlan3 A17: each
+// setting compared "true" itself).
+//
+//////////////////////////////////////////////////////////////////////////
+bool ReadIDEBoolAttribute(CMarkupTag* pcTag, const char* szName, bool bDefault)
+{
+	char*	szValue;
+
+	szValue = pcTag->GetStringAttribute(szName);
+	if (szValue == NULL)
+	{
+		return bDefault;
+	}
+	return StringCompare(szValue, "true") == 0;
 }
 
 

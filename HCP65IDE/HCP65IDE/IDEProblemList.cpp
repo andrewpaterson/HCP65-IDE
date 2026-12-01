@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayChars.h"
+#include "IndexLib/WorkspaceIndex.h"
 #include "IDEMessageOutput.h"
 #include "IDEProblemList.h"
 
@@ -118,7 +119,7 @@ void CIDEProblemList::AddErrors(CCPPErrors* pcErrors, const char* szFileName, bo
 	for (i = 0; i < pcErrors->NumErrors(); i++)
 	{
 		szFile = pcErrors->GetFile(i);
-		if ((szFile == NULL) || !IsSameFile(szFile, szFileName))
+		if ((szFile == NULL) || !IsSameWorkspaceFile(szFile, szFileName))
 		{
 			continue;
 		}
@@ -163,7 +164,7 @@ void CIDEProblemList::AddMessages(const char* szMessages, const char* szFileName
 	for (i = 0; i < aszLines.NumElements(); i++)
 	{
 		szFile.Init();
-		if (CIDEMessageOutput::ParseMessageLine(aszLines.GetText(i), &szFile, &iLine, &iColumn, &eKind) && IsSameFile(szFile.Text(), szFileName))
+		if (CIDEMessageOutput::ParseMessageLine(aszLines.GetText(i), &szFile, &iLine, &iColumn, &eKind) && IsSameWorkspaceFile(szFile.Text(), szFileName))
 		{
 			szMessage = strstr(aszLines.GetText(i), "): ");
 			Add(iLine - 1, iColumn - 1, bWarning || (eKind == IMK_Warning), szMessage ? szMessage + 3 : aszLines.GetText(i));
@@ -232,33 +233,4 @@ size CIDEProblemList::NumErrors(void)
 
 size CIDEProblemList::NumWarnings(void) { return NumProblems() - NumErrors(); }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether two file names are the same file's: compared with '\' and '/'
-// alike and case ignored, as the IDE names files on Windows and Linux.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEProblemList::IsSameFile(const char* szFileName, const char* szOther)
-{
-	size	i;
-	char	c1;
-	char	c2;
-
-	for (i = 0; ; i++)
-	{
-		c1 = szFileName[i];
-		c2 = szOther[i];
-		c1 = (c1 == '\\') ? '/' : (((c1 >= 'A') && (c1 <= 'Z')) ? (char)(c1 - 'A' + 'a') : c1);
-		c2 = (c2 == '\\') ? '/' : (((c2 >= 'A') && (c2 <= 'Z')) ? (char)(c2 - 'A' + 'a') : c2);
-		if (c1 != c2)
-		{
-			return false;
-		}
-		if (c1 == '\0')
-		{
-			return true;
-		}
-	}
-}
 

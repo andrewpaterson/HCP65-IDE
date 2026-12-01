@@ -63,7 +63,6 @@ public:
 	size			NumWarnings(void);
 	SIDEProblem*	Get(size uiIndex);
 
-	static bool		IsSameFile(const char* szFileName, const char* szOther);
 };
 
 
