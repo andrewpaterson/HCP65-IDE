@@ -229,7 +229,7 @@ void CIDELightTyper::SetPlace(Ptr<CIDEEditorTab> pTab, size uiPosition)
 	//A class's members and its bases' come before what is round it.
 	szKey.Init();
 	maszScopes.Add("");
-	if (!szScope.Empty() && mpcContent->GetCodeModel()->FindTypeSymbol(szScope.Text(), &maszScopes, &szKey, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate)))
+	if (!szScope.Empty() && mpcContent->GetCodeModel()->FindTypeSymbol(szScope.Text(), &maszScopes, &szKey, &uiKind) && (IsCPPClassKind(uiKind)))
 	{
 		mszClass.Set(szKey);
 	}
@@ -569,7 +569,7 @@ bool CIDELightTyper::TypeOfNamed(CArrayIDEScopeSymbols* pasSymbols, const char* 
 	for (i = 0; bResult && (i < pasSymbols->NumElements()); i++)
 	{
 		psSymbol = pasSymbols->Get(i);
-		bFunction = (psSymbol->uiKind == CPPSK_Function) || (psSymbol->uiKind == CPPSK_FunctionTemplate);
+		bFunction = IsCPPFunctionKind(psSymbol->uiKind);
 		if ((bFunction != bCall) || (psSymbol->szName.Length() != uiLength) || (strncmp(psSymbol->szName.Text(), szName, uiLength) != 0))
 		{
 			continue;

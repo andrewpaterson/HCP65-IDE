@@ -589,7 +589,7 @@ bool CIDEMoveMembers::ReadClass(const char* szKey, SIDEMoveClass* psDest)
 	pcModel = mpcContent->GetCodeModel();
 	asLocations.Init();
 	bFound = false;
-	if (pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate)))
+	if (pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
 	{
 		for (i = 0; !bFound && (i < asLocations.NumElements()); i++)
 		{
@@ -1127,7 +1127,7 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 
 	pcModel = mpcContent->GetCodeModel();
 	asLocations.Init();
-	if (!pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) || ((uiKind != CPPSK_Function) && (uiKind != CPPSK_FunctionTemplate) && (uiKind != CPPSK_Field) && (uiKind != CPPSK_Variable)))
+	if (!pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) || (!IsCPPFunctionKind(uiKind) && (uiKind != CPPSK_Field) && (uiKind != CPPSK_Variable)))
 	{
 		KillIDELocations(&asLocations);
 		return false;
@@ -1136,7 +1136,7 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 	psDest->szName.Set(&szKey[psMove->sClass.szKey.Length() + 2]);
 	psDest->szOwnName.Clear();
 	GetIDESymbolName(szKey, &psDest->szOwnName);
-	psDest->bFunction = (uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate);
+	psDest->bFunction = IsCPPFunctionKind(uiKind);
 	szClassName.Init();
 	GetIDESymbolName(psMove->sClass.szKey.Text(), &szClassName);
 	if (psDest->szOwnName.Equals(szClassName.Text()) || psDest->szOwnName.StartsWith("~"))
@@ -1325,7 +1325,7 @@ bool CIDEMoveMembers::FindMove(bool bUp, SIDEMembersMove* psDest)
 		return false;
 	}
 	szClass.Init();
-	if ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate))
+	if (IsCPPClassKind(uiKind))
 	{
 		szClass.Set(szKey);
 	}

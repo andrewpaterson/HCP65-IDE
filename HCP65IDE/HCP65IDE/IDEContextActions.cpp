@@ -306,15 +306,15 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 		return;
 	}
 	psDest->bSymbol = true;
-	psDest->bFunction = (psDest->uiKind == CPPSK_Function) || (psDest->uiKind == CPPSK_FunctionTemplate);
+	psDest->bFunction = IsCPPFunctionKind(psDest->uiKind);
 	bVariable = (psDest->uiKind == CPPSK_Variable) || (psDest->uiKind == CPPSK_Parameter) || (psDest->uiKind == CPPSK_Field);
 
 	szScope.Init();
 	GetIDESymbolScope(psDest->szKey.Text(), &szScope);
 	asLocations.Init();
-	bScopeClass = !szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate));
+	bScopeClass = !szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind));
 	KillIDELocations(&asLocations);
-	if ((psDest->uiKind == CPPSK_Class) || (psDest->uiKind == CPPSK_ClassTemplate))
+	if (IsCPPClassKind(psDest->uiKind))
 	{
 		psDest->bClass = true;
 		psDest->szClassKey.Set(psDest->szKey);

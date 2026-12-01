@@ -193,7 +193,7 @@ bool CIDEExpectedTypes::FindArgument(const char* szText, size uiExpression)
 	{
 		psFunction = asFunctions.Get(i);
 		sInfo.Init();
-		if (((psFunction->uiKind == CPPSK_Function) || (psFunction->uiKind == CPPSK_FunctionTemplate)) && ReadIDESymbolInfo(mpcContent, psFunction->szKey.Text(), &sInfo) && (uiArgument < sInfo.aszParameters.NumElements()))
+		if ((IsCPPFunctionKind(psFunction->uiKind)) && ReadIDESymbolInfo(mpcContent, psFunction->szKey.Text(), &sInfo) && (uiArgument < sInfo.aszParameters.NumElements()))
 		{
 			//"EPaintMode eMode = PM_Fill": to its "=", then less its last name.
 			szParameter = sInfo.aszParameters.GetText(uiArgument);
@@ -434,7 +434,7 @@ EIDETypeFit CIDEExpectedTypes::GetFit(SIDEScopeSymbol* psSymbol)
 	bool				bTyped;
 
 	if ((psSymbol->uiKind != CPPSK_Variable) && (psSymbol->uiKind != CPPSK_Field) && (psSymbol->uiKind != CPPSK_Parameter) && (psSymbol->uiKind != CPPSK_Enumerator) &&
-		(psSymbol->uiKind != CPPSK_Function) && (psSymbol->uiKind != CPPSK_FunctionTemplate))
+		!IsCPPFunctionKind(psSymbol->uiKind))
 	{
 		return ITF_None;
 	}

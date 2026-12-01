@@ -352,7 +352,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 		szKey.Kill();
 		return false;
 	}
-	if ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate))
+	if (IsCPPClassKind(uiKind))
 	{
 		psDest->szKey.Set(szKey);
 	}
@@ -365,7 +365,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 	//Where it is defined: all of its definition, from its template<...> to its ;.
 	asLocations.Init();
 	bFound = false;
-	if (!psDest->szKey.Empty() && pcModel->GetSymbolLocations(psDest->szKey.Text(), &asLocations, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate)))
+	if (!psDest->szKey.Empty() && pcModel->GetSymbolLocations(psDest->szKey.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
 	{
 		for (i = 0; !bFound && (i < asLocations.NumElements()); i++)
 		{
@@ -406,7 +406,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 	szScope.Init();
 	GetIDESymbolScope(psDest->szKey.Text(), &szScope);
 	asLocations.Init();
-	if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate)))
+	if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
 	{
 		psDest->bMovable = false;
 		psDest->szWhyNot.Set("it is declared in ");
@@ -431,7 +431,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 		szScope.Kill();
 		asLocations.Init();
 		if (bFound && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) &&
-			((uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate) || (uiKind == CPPSK_Variable) || (uiKind == CPPSK_Field)))
+			(IsCPPFunctionKind(uiKind) || (uiKind == CPPSK_Variable) || (uiKind == CPPSK_Field)))
 		{
 			for (j = 0; j < asLocations.NumElements(); j++)
 			{
@@ -442,7 +442,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 				}
 				pcUnit = mcUnits.Get(psLocation->szFileName.Text());
 				bFound = false;
-				if (pcUnit && ((uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate)))
+				if (pcUnit && (IsCPPFunctionKind(uiKind)))
 				{
 					sSite.Init();
 					bFound = mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, "", &sSite, &szWhyNot);
@@ -516,7 +516,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 			GetIDESymbolScope(aszKeys.GetText(i), &szScope);
 			asLocations.Init();
 			if (pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && !szScope.Contains("(") &&
-				((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_Function) ||
+				(IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_Function) ||
 				 (uiKind == CPPSK_FunctionTemplate) || (uiKind == CPPSK_Variable)))
 			{
 				uiOthers++;
@@ -1907,7 +1907,7 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 
 	pcModel = mpcContent->GetCodeModel();
 	if (!FindCaretSymbol(&psDest->szKey, &uiKind) ||
-		((uiKind != CPPSK_Function) && (uiKind != CPPSK_FunctionTemplate) && (uiKind != CPPSK_Variable) && (uiKind != CPPSK_VariableTemplate)))
+		(!IsCPPFunctionKind(uiKind) && (uiKind != CPPSK_Variable) && (uiKind != CPPSK_VariableTemplate)))
 	{
 		return false;
 	}

@@ -641,7 +641,7 @@ static bool ReadIDESymbolInfoAt(CIDEContent* pcContent, const char* szKey, CArra
 	uint8				uiWanted;
 	bool				bResult;
 
-	psDest->bFunction = (uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate);
+	psDest->bFunction = IsCPPFunctionKind(uiKind);
 	uiWanted = psDest->bFunction ? (uint8)CPPIR_Declaration : (uint8)CPPIR_Definition;
 	psBest = NULL;
 	for (i = 0; i < pasLocations->NumElements(); i++)

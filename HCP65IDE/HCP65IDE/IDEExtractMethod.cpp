@@ -288,7 +288,7 @@ bool CIDEExtractMethod::FindFunction(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctio
 	szScope.Init();
 	GetIDESymbolScope(szKey.Text(), &szScope);
 	asLocations.Init();
-	if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate)))
+	if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
 	{
 		psDest->szClassKey.Set(szScope);
 	}
@@ -493,7 +493,7 @@ void CIDEExtractMethod::FindVariables(CIDERefactorUnit* pcUnit, CCPPSyntaxFuncti
 					}
 					psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
 					szType.Init();
-					sVariable.bObject = pcModel->GetSymbolAt(psDest->szFileName.Text(), psSource->iLine, psSource->iColumn, &szType, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate));
+					sVariable.bObject = pcModel->GetSymbolAt(psDest->szFileName.Text(), psSource->iLine, psSource->iColumn, &szType, &uiKind) && (IsCPPClassKind(uiKind));
 					szType.Kill();
 				}
 				pcParent = (pcDeclaration && pcDeclaration->mpcParent && (pcDeclaration->mpcParent->GetKind() == CPPS_DeclarationStatement)) ? pcDeclaration->mpcParent : NULL;
@@ -964,7 +964,7 @@ bool CIDEExtractMethod::FindObjectUse(SIDEExtraction* psDest, const char* szText
 		GetIDESymbolName(szScope.Text(), &szScopeName);
 		asLocations.Init();
 		if ((aszClasses.GetIndex(szScope.Text()) != ARRAY_ELEMENT_NOT_FOUND) && !szName.Equals(szScopeName.Text()) && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) &&
-			((uiKind == CPPSK_Field) || (uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate)))
+			((uiKind == CPPSK_Field) || IsCPPFunctionKind(uiKind)))
 		{
 			bUses = !mpcContent->GetMemberQualifier()->IsDeclaredWith(aszKeys.GetText(i), "static");
 		}

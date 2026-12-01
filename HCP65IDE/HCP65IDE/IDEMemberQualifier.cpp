@@ -296,7 +296,7 @@ void CIDEMemberQualifier::FindBodyUses(SIDEQualifierChange* psDest, SIDESignatur
 		szName.Kill();
 		szScope.Kill();
 		asLocations.Init();
-		if (!bMember || !pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) || ((uiKind != CPPSK_Field) && (uiKind != CPPSK_Function) && (uiKind != CPPSK_FunctionTemplate)) ||
+		if (!bMember || !pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) || ((uiKind != CPPSK_Field) && !IsCPPFunctionKind(uiKind)) ||
 			IsDeclaredWith(szKey, "static"))
 		{
 			KillIDELocations(&asLocations);
@@ -434,7 +434,7 @@ bool CIDEMemberQualifier::Find(bool bStatic, SIDEQualifierChange* psDest)
 	}
 	GetIDESymbolScope(psDest->sSignature.szKey.Text(), &psDest->szClassKey);
 	asLocations.Init();
-	bClass = !psDest->szClassKey.Empty() && pcModel->GetSymbolLocations(psDest->szClassKey.Text(), &asLocations, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate));
+	bClass = !psDest->szClassKey.Empty() && pcModel->GetSymbolLocations(psDest->szClassKey.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind));
 	KillIDELocations(&asLocations);
 	if (!bClass)
 	{

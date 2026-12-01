@@ -485,7 +485,7 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 				}
 				psSource = cUnit.GetTokeniser()->GetSource(cUnit.GetTokeniser()->Get((size)iToken));
 				szType.Init();
-				psDest->bObject = pcModel->GetSymbolAt(psLocation->szFileName.Text(), psSource->iLine, psSource->iColumn, &szType, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate));
+				psDest->bObject = pcModel->GetSymbolAt(psLocation->szFileName.Text(), psSource->iLine, psSource->iColumn, &szType, &uiKind) && (IsCPPClassKind(uiKind));
 				szType.Kill();
 			}
 		}

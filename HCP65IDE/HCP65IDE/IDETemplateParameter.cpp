@@ -1295,7 +1295,7 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 				{
 					continue;
 				}
-				if ((uiKind != CPPSK_Function) && (uiKind != CPPSK_FunctionTemplate))
+				if (!IsCPPFunctionKind(uiKind))
 				{
 					szProblem = "one of its fields is static and defined outside it";
 					bResult = false;

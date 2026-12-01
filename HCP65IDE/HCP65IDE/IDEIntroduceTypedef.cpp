@@ -461,7 +461,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 			}
 			szName.Init();
 			bType = bKeyword || (mpcContent->GetCodeModel()->GetSymbolAt(pTab->GetFileName(), psSource->iLine, psSource->iColumn, &szName, &uiKind) &&
-								 ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_TypeParameter) ||
+								 (IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_TypeParameter) ||
 								  (uiKind == CPPSK_AliasTemplate) || (uiKind == CPPSK_BuiltinType) || (uiKind == CPPSK_Namespace)));
 			szName.Kill();
 		}

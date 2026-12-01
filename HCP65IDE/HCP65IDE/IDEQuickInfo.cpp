@@ -647,7 +647,7 @@ bool CIDEQuickInfo::UpdateParameterInfo(bool bSay, const char* szKey)
 			szFound.Init();
 			uiKind = 0;
 			bFound = mpcContent->GetCodeModel()->GetSymbolAt(pTab->GetFileName(), (int)uiLine, (int)(uiNameStart - pEditor->GetLineStart(uiLine)), &szFound, &uiKind) &&
-					 ((uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate));
+					 (IsCPPFunctionKind(uiKind));
 			if (bFound)
 			{
 				FindOverloads(szFound.Text());

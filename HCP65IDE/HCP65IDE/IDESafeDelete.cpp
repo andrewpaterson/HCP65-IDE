@@ -1203,7 +1203,7 @@ void CIDESafeDelete::FindEmptiedFiles(SIDESafeDeletion* psDeletion)
 
 	psDeletion->aszFiles.ReInit();
 	psDeletion->bDeleteFiles = false;
-	if (!psDeletion->bDeletable || ((psDeletion->uiKind != CPPSK_Class) && (psDeletion->uiKind != CPPSK_ClassTemplate)))
+	if (!psDeletion->bDeletable || (!IsCPPClassKind(psDeletion->uiKind)))
 	{
 		return;
 	}

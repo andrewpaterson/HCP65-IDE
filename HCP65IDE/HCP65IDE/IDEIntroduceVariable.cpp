@@ -1462,7 +1462,7 @@ void CIDEIntroduceVariable::FindContext(CIDERefactorUnit* pcUnit, CCPPSyntaxFunc
 		szScope.Init();
 		GetIDESymbolScope(psDest->szFunctionKey.Text(), &szScope);
 		asLocations.Init();
-		if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate)))
+		if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
 		{
 			psDest->szClassKey.Set(szScope);
 		}
@@ -1507,12 +1507,12 @@ void CIDEIntroduceVariable::FindContext(CIDERefactorUnit* pcUnit, CCPPSyntaxFunc
 			}
 			szScope.Init();
 			GetIDESymbolScope(aszKeys.GetText(i), &szScope);
-			if (!psDest->szClassKey.Empty() && szScope.Equals(psDest->szClassKey.Text()) && ((uiKind == CPPSK_Field) || (uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate) || (uiKind == CPPSK_Variable)))
+			if (!psDest->szClassKey.Empty() && szScope.Equals(psDest->szClassKey.Text()) && ((uiKind == CPPSK_Field) || IsCPPFunctionKind(uiKind) || (uiKind == CPPSK_Variable)))
 			{
 				psDest->bUsesMembers = true;
 			}
 			szScope.Kill();
-			if ((uiKind != CPPSK_Enumerator) && (uiKind != CPPSK_Enum) && (uiKind != CPPSK_Class) && (uiKind != CPPSK_ClassTemplate) && (uiKind != CPPSK_Typedef) && (uiKind != CPPSK_BuiltinType))
+			if ((uiKind != CPPSK_Enumerator) && (uiKind != CPPSK_Enum) && !IsCPPClassKind(uiKind) && (uiKind != CPPSK_Typedef) && (uiKind != CPPSK_BuiltinType))
 			{
 				psDest->bConstant = false;
 			}

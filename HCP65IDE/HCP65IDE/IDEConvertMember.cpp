@@ -663,7 +663,7 @@ bool CIDEConvertMember::ToFunctionBody(CIDERefactorUnit* pcUnit, SIDESignatureSi
 		szScope.Kill();
 		asLocations.Init();
 		if (!bMember || (strcmp(szKey, psSite->szKey.Text()) == 0) || !pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind) ||
-			((uiKind != CPPSK_Field) && (uiKind != CPPSK_Function) && (uiKind != CPPSK_FunctionTemplate)))
+			((uiKind != CPPSK_Field) && !IsCPPFunctionKind(uiKind)))
 		{
 			//Not a member; or the function itself, whose calls are changed as calls.
 			KillIDELocations(&asLocations);

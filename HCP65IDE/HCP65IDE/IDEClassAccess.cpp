@@ -100,7 +100,7 @@ bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 	asLocations.Init();
 	psDefinition = NULL;
 	szText = NULL;
-	if (pcContent->GetCodeModel()->GetSymbolLocations(szClass, &asLocations, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate)))
+	if (pcContent->GetCodeModel()->GetSymbolLocations(szClass, &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
 	{
 		for (i = 0; (psDefinition == NULL) && (i < asLocations.NumElements()); i++)
 		{

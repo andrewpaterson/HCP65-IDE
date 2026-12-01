@@ -28,10 +28,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDESymbolInfo.h"
 
 
-static bool IsIDEHierarchyClass(uint8 uiKind) { return (uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate); }
-static bool IsIDEHierarchyFunction(uint8 uiKind) { return (uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate); }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The scope of a symbol's key, appended: "CFoo" for "CFoo::Init(int)",
@@ -386,7 +382,7 @@ bool CIDEHierarchy::FindCaretClass(CChars* pszKey)
 	bFound = false;
 	if (mpcContent->GetNavigator()->FindCaretSymbol(&szKey, &uiKind))
 	{
-		if (IsIDEHierarchyClass(uiKind))
+		if (IsCPPClassKind(uiKind))
 		{
 			pszKey->Set(szKey);
 			bFound = true;
@@ -398,8 +394,8 @@ bool CIDEHierarchy::FindCaretClass(CChars* pszKey)
 			AppendIDEKeyScope(szKey.Text(), &szScope);
 			asLocations.Init();
 			uiScopeKind = 0;
-			if (!szScope.Empty() && mpcContent->GetCodeModel()->GetSymbolLocations(szScope.Text(), &asLocations, &uiScopeKind) && IsIDEHierarchyClass(uiScopeKind) &&
-				((uiKind == CPPSK_Field) || IsIDEHierarchyFunction(uiKind)))
+			if (!szScope.Empty() && mpcContent->GetCodeModel()->GetSymbolLocations(szScope.Text(), &asLocations, &uiScopeKind) && IsCPPClassKind(uiScopeKind) &&
+				((uiKind == CPPSK_Field) || IsCPPFunctionKind(uiKind)))
 			{
 				pszKey->Set(szScope);
 				bFound = true;
@@ -411,7 +407,7 @@ bool CIDEHierarchy::FindCaretClass(CChars* pszKey)
 			if (!bFound && mpcContent->GetNavigator()->FindTypeOf(szKey.Text(), uiKind, pszKey))
 			{
 				asLocations.Init();
-				bFound = mpcContent->GetCodeModel()->GetSymbolLocations(pszKey->Text(), &asLocations, &uiScopeKind) && IsIDEHierarchyClass(uiScopeKind);
+				bFound = mpcContent->GetCodeModel()->GetSymbolLocations(pszKey->Text(), &asLocations, &uiScopeKind) && IsCPPClassKind(uiScopeKind);
 				KillIDELocations(&asLocations);
 			}
 		}
@@ -474,14 +470,14 @@ bool CIDEHierarchy::ShowMethodHierarchy(void)
 	szKey.Init();
 	szClass.Init();
 	uiKind = 0;
-	bResult = (mpcContent->GetNavigator()->FindCaretSymbol(&szKey, &uiKind) && IsIDEHierarchyFunction(uiKind)) ||
-			  (mpcContent->GetNavigator()->FindCaretFunction(&szKey, &uiKind) && IsIDEHierarchyFunction(uiKind));
+	bResult = (mpcContent->GetNavigator()->FindCaretSymbol(&szKey, &uiKind) && IsCPPFunctionKind(uiKind)) ||
+			  (mpcContent->GetNavigator()->FindCaretFunction(&szKey, &uiKind) && IsCPPFunctionKind(uiKind));
 	if (bResult)
 	{
 		AppendIDEKeyScope(szKey.Text(), &szClass);
 		asLocations.Init();
 		uiClassKind = 0;
-		bResult = !szClass.Empty() && mpcContent->GetCodeModel()->GetSymbolLocations(szClass.Text(), &asLocations, &uiClassKind) && IsIDEHierarchyClass(uiClassKind);
+		bResult = !szClass.Empty() && mpcContent->GetCodeModel()->GetSymbolLocations(szClass.Text(), &asLocations, &uiClassKind) && IsCPPClassKind(uiClassKind);
 		KillIDELocations(&asLocations);
 	}
 	if (bResult)
@@ -516,8 +512,8 @@ bool CIDEHierarchy::ShowCallHierarchy(void)
 	}
 	szKey.Init();
 	uiKind = 0;
-	bResult = (mpcContent->GetNavigator()->FindCaretSymbol(&szKey, &uiKind) && IsIDEHierarchyFunction(uiKind)) ||
-			  (mpcContent->GetNavigator()->FindCaretFunction(&szKey, &uiKind) && IsIDEHierarchyFunction(uiKind));
+	bResult = (mpcContent->GetNavigator()->FindCaretSymbol(&szKey, &uiKind) && IsCPPFunctionKind(uiKind)) ||
+			  (mpcContent->GetNavigator()->FindCaretFunction(&szKey, &uiKind) && IsCPPFunctionKind(uiKind));
 	if (bResult)
 	{
 		bResult = Show(IHK_Call, IHM_Callers, szKey.Text(), "");

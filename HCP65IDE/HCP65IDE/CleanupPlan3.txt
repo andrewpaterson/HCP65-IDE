@@ -867,6 +867,10 @@ A4. Places: SIDELocation has no Init: memset in 20 places (19 then iContainer = 
 A5. Symbol kinds: "class or class template" 37 in 20 files (IXL 3), "function or function template" 29 in 21 ->
     IsCPPClassKind and IsCPPFunctionKind in CppCompilerLib's CPPSymbol.h (a CommonLibraries change; IXL uses them too)
     or IsIDE...Kind in IDECodeModel.h.  IDEHierarchy.cpp's two statics go.
+    Built 2026-12-01.  IsCPPClassKind and IsCPPFunctionKind, inline in CppCompilerLib's CPPSymbol.h: the 37 and 28
+    tests (in the IDE and IXL, == with || and != with &&) are them, and IDEHierarchy.cpp's two statics go.  Tests that
+    take in other kinds too (an enum, a typedef) are left.  IDEChecks.py passes (663); TestCppCompilerLib (278300),
+    TestIndexLib (329), and every WindowLib program built, LogiCim's checks and TestSculptLib (548) passing.
 A6. The model's walks: FindClassBases and FindClassDerived are one function with a word changed; FindImplementations
     and FindSuperMethods share a breadth-first walk and an overrides loop; IsDerivedClass is a fifth (with a depth cap
     of 32); CCPPIndex::AddClosure does the walk and is protected.  -> CIDECodeModel::FindClassClosure(pcClass, bBases,

@@ -1354,7 +1354,7 @@ bool CIDENavigator::GoToSuperMethod(void)
 	bool				bResult;
 
 	szKey.Init();
-	bResult = FindCaretSymbol(&szKey, &uiKind) && ((uiKind == CPPSK_Function) || (uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate));
+	bResult = FindCaretSymbol(&szKey, &uiKind) && ((uiKind == CPPSK_Function) || IsCPPClassKind(uiKind));
 	if (!bResult)
 	{
 		szKey.Clear();
@@ -1364,7 +1364,7 @@ bool CIDENavigator::GoToSuperMethod(void)
 	{
 		asTargets.Init();
 		mpcContent->GetCodeModel()->FindSuperMethods(szKey.Text(), &asTargets);
-		GoToTargets(((uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate)) ? "super methods" : "base classes", szKey.Text(), &asTargets);
+		GoToTargets((IsCPPFunctionKind(uiKind)) ? "super methods" : "base classes", szKey.Text(), &asTargets);
 		KillIDETargets(&asTargets);
 	}
 	else
@@ -1398,7 +1398,7 @@ bool CIDENavigator::FindTypeOf(const char* szKey, uint8 uiKind, CChars* pszTypeK
 	uint8				uiTypeKind;
 	bool				bFound;
 
-	if ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_AliasTemplate))
+	if (IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_AliasTemplate))
 	{
 		pszTypeKey->Set(szKey);
 		return true;
@@ -1565,7 +1565,7 @@ bool CIDENavigator::GoToRelatedSymbol(void)
 		szKey.Clear();
 		bSymbol = FindCaretFunction(&szKey, &uiKind);
 	}
-	bFunction = bSymbol && ((uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate));
+	bFunction = bSymbol && (IsCPPFunctionKind(uiKind));
 	uiDeclarations = 0;
 	if (bSymbol)
 	{

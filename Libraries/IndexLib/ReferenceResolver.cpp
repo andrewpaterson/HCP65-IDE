@@ -77,7 +77,7 @@ static void SetStripped(CChars* pszDest, const char* szText, size uiLength)
 //////////////////////////////////////////////////////////////////////////
 static int GetReferenceRank(SSymbolTableEntry* psEntry)
 {
-	if ((psEntry->eKind == CPPSK_Class) || (psEntry->eKind == CPPSK_ClassTemplate) || (psEntry->eKind == CPPSK_Enum))
+	if (IsCPPClassKind(psEntry->eKind) || (psEntry->eKind == CPPSK_Enum))
 	{
 		return 0;
 	}

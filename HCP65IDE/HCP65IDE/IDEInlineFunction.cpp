@@ -644,7 +644,7 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 			asLocations.Init();
 			if (szScope.Equals(psDest->szClassKey.Text()) && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind))
 			{
-				iKind = ((uiKind == CPPSK_Field) || (uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate) || (uiKind == CPPSK_Variable)) ? IDE_INLINE_MEMBER : IDE_INLINE_SCOPED;
+				iKind = ((uiKind == CPPSK_Field) || IsCPPFunctionKind(uiKind) || (uiKind == CPPSK_Variable)) ? IDE_INLINE_MEMBER : IDE_INLINE_SCOPED;
 				for (j = 0; j < asLocations.NumElements(); j++)
 				{
 					psLocation = asLocations.Get(j);
@@ -1156,7 +1156,7 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 		szScope.Init();
 		GetIDESymbolScope(psSignature->szKey.Text(), &szScope);
 		asLocations.Init();
-		if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate)))
+		if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
 		{
 			psDest->szClassKey.Set(szScope);
 			psDest->szClassName.Set(szScope);

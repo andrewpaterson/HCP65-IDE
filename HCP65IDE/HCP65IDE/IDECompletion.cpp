@@ -571,7 +571,7 @@ size CIDECompletion::AddSymbols(CArrayIDEScopeSymbols* pasSymbols, bool bMembers
 		{
 			continue;
 		}
-		bFunction = (psSymbol->uiKind == CPPSK_Function) || (psSymbol->uiKind == CPPSK_FunctionTemplate);
+		bFunction = IsCPPFunctionKind(psSymbol->uiKind);
 		if (bMembersOnly && !bFunction && (psSymbol->uiKind != CPPSK_Field) && (psSymbol->uiKind != CPPSK_Variable))
 		{
 			continue;

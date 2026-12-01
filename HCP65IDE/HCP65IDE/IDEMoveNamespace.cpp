@@ -802,7 +802,7 @@ bool CIDEMoveNamespace::FindMove(SIDENamespaceMove* psDest)
 	}
 	uiKind = psDest->uiKind;
 	if ((uiKind != CPPSK_Class) && (uiKind != CPPSK_Enum) && (uiKind != CPPSK_Typedef) && (uiKind != CPPSK_ClassTemplate) && (uiKind != CPPSK_AliasTemplate) &&
-		(uiKind != CPPSK_Function) && (uiKind != CPPSK_FunctionTemplate) && (uiKind != CPPSK_Variable) && (uiKind != CPPSK_VariableTemplate) && (uiKind != CPPSK_Namespace))
+		!IsCPPFunctionKind(uiKind) && (uiKind != CPPSK_Variable) && (uiKind != CPPSK_VariableTemplate) && (uiKind != CPPSK_Namespace))
 	{
 		return false;
 	}
@@ -831,7 +831,7 @@ bool CIDEMoveNamespace::FindMove(SIDENamespaceMove* psDest)
 		psDest->szWhyNot.Set("it is an inline namespace");
 	}
 
-	if (psDest->bMovable && ((psDest->uiKind == CPPSK_Class) || (psDest->uiKind == CPPSK_ClassTemplate)))
+	if (psDest->bMovable && (IsCPPClassKind(psDest->uiKind)))
 	{
 		//The class's own site is the biggest.  It's kept by index: the sites found below are added to asSites, which
 		//moves it.
@@ -1497,7 +1497,7 @@ void CIDEMoveNamespace::FindTakers(SIDENamespaceMove* psMove, CIDEFileEdits* pcF
 	size				i;
 	uint8				uiKind;
 
-	if (((psMove->uiKind != CPPSK_Class) && (psMove->uiKind != CPPSK_ClassTemplate)) || psMove->szNamespace.Empty())
+	if ((!IsCPPClassKind(psMove->uiKind)) || psMove->szNamespace.Empty())
 	{
 		return;
 	}

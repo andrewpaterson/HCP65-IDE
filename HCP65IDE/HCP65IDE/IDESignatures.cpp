@@ -1166,7 +1166,7 @@ bool CIDESignatures::FindSignature(SIDESignature* psDest, const char* szFileName
 		return false;
 	}
 	GetIDEScopedName(psDest->szKey.Text(), &psDest->szName);
-	if ((uiKind != CPPSK_Function) && (uiKind != CPPSK_FunctionTemplate))
+	if (!IsCPPFunctionKind(uiKind))
 	{
 		psDest->szWhyNot.Set("it isn't a function");
 		return true;

@@ -1188,7 +1188,7 @@ void CIDECodeModel::FindAssemblyRename(CCPPIndexSymbol* pcSymbol, SIDERenameTarg
 		psDest->szScope.SetLength((size)(szLast - szKey));
 	}
 	pcScope = psDest->szScope.Empty() ? NULL : mcIndex.FindSymbol(psDest->szScope.Text());
-	bClassScope = pcScope && ((pcScope->meKind == CPPSK_Class) || (pcScope->meKind == CPPSK_ClassTemplate));
+	bClassScope = pcScope && (IsCPPClassKind(pcScope->meKind));
 
 	if ((pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_Enum) || (pcSymbol->meKind == CPPSK_ClassTemplate))
 	{
@@ -1302,7 +1302,7 @@ bool CIDECodeModel::FindRenameTarget(const char* szFileName, int iLine, int iCol
 	CopyLocations(pcSymbol, &psDest->asLocations);
 
 	//A class's constructors and destructor are named for it.
-	if ((szProblem == NULL) && ((pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_ClassTemplate)))
+	if ((szProblem == NULL) && (IsCPPClassKind(pcSymbol->meKind)))
 	{
 		szConstructor.Init(pcSymbol->mszKey);
 		szConstructor.Append("::");
@@ -1989,7 +1989,7 @@ size CIDECodeModel::FindCallers(const char* szKey, CArrayIDECallRelations* pasDe
 		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == CPPUT_Call) && (psLocation->iContainer >= 0) && ((size)psLocation->iContainer < mcIndex.NumSymbols()))
 		{
 			pcCaller = mcIndex.GetSymbol((size)psLocation->iContainer);
-			if ((pcCaller->meKind == CPPSK_Function) || (pcCaller->meKind == CPPSK_FunctionTemplate))
+			if (IsCPPFunctionKind(pcCaller->meKind))
 			{
 				AddCall(pcCaller, psLocation, pasDest);
 			}
@@ -2032,7 +2032,7 @@ size CIDECodeModel::FindCallees(const char* szKey, CArrayIDECallRelations* pasDe
 	for (i = 0; (iFunction >= 0) && (i < mcIndex.NumSymbols()); i++)
 	{
 		pcCallee = mcIndex.GetSymbol(i);
-		if ((pcCallee->meKind != CPPSK_Function) && (pcCallee->meKind != CPPSK_FunctionTemplate))
+		if (!IsCPPFunctionKind(pcCallee->meKind))
 		{
 			continue;
 		}
@@ -2094,7 +2094,7 @@ CCPPIndexSymbol* CIDECodeModel::FindScopeClass(const char* szKey)
 	szParameters.Kill();
 	szName.Kill();
 	szScope.Kill();
-	if (pcClass && (pcClass->meKind != CPPSK_Class) && (pcClass->meKind != CPPSK_ClassTemplate))
+	if (pcClass && !IsCPPClassKind(pcClass->meKind))
 	{
 		pcClass = NULL;
 	}
@@ -2149,7 +2149,7 @@ size CIDECodeModel::FindImplementations(const char* szKey, CArrayIDETargets* pas
 	uiFirst = pasDest->NumElements();
 	mcIndexMutex.Lock();
 	pcSymbol = mcIndex.FindSymbol(szKey);
-	if (pcSymbol && ((pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_ClassTemplate) || (pcSymbol->meKind == CPPSK_Function)))
+	if (pcSymbol && (IsCPPClassKind(pcSymbol->meKind) || (pcSymbol->meKind == CPPSK_Function)))
 	{
 		//The classes under the symbol's class (or under it, if it is one), a level at a time.
 		pcClass = (pcSymbol->meKind == CPPSK_Function) ? FindScopeClass(szKey) : pcSymbol;
@@ -2232,7 +2232,7 @@ size CIDECodeModel::FindSuperMethods(const char* szKey, CArrayIDETargets* pasDes
 	uiFirst = pasDest->NumElements();
 	mcIndexMutex.Lock();
 	pcSymbol = mcIndex.FindSymbol(szKey);
-	if (pcSymbol && ((pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_ClassTemplate)))
+	if (pcSymbol && (IsCPPClassKind(pcSymbol->meKind)))
 	{
 		for (i = 0; i < pcSymbol->maiBases.NumElements(); i++)
 		{
@@ -2322,7 +2322,7 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 
 	mcIndexMutex.Lock();
 	pcScope = szScope.Empty() ? NULL : mcIndex.FindSymbol(szScope.Text());
-	bInClass = pcScope && ((pcScope->meKind == CPPSK_Class) || (pcScope->meKind == CPPSK_ClassTemplate));
+	bInClass = pcScope && (IsCPPClassKind(pcScope->meKind));
 	uiFile = MAX_SIZE;
 	for (i = 0; i < mcIndex.NumFiles(); i++)
 	{
@@ -2335,7 +2335,7 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 	for (i = 0; (uiFile != MAX_SIZE) && (i < mcIndex.NumSymbols()); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
-		if ((pcSymbol->meKind != CPPSK_Function) && (pcSymbol->meKind != CPPSK_FunctionTemplate))
+		if (!IsCPPFunctionKind(pcSymbol->meKind))
 		{
 			continue;
 		}
@@ -2473,7 +2473,7 @@ void CIDECodeModel::GetUsageGroup(SIDELocation* psLocation, CChars* pszProject, 
 	if ((psLocation->iContainer >= 0) && ((size)psLocation->iContainer < mcIndex.NumSymbols()))
 	{
 		pcContainer = mcIndex.GetSymbol((size)psLocation->iContainer);
-		if ((pcContainer->meKind == CPPSK_Class) || (pcContainer->meKind == CPPSK_ClassTemplate))
+		if (IsCPPClassKind(pcContainer->meKind))
 		{
 			pszClass->Append(pcContainer->mszKey);
 		}
@@ -3086,7 +3086,7 @@ int CIDECodeModel::FindDeclaringFile(CCPPIndexSymbol* pcSymbol)
 	{
 		return -1;
 	}
-	if ((pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_ClassTemplate) || (pcSymbol->meKind == CPPSK_Enum))
+	if (IsCPPClassKind(pcSymbol->meKind) || (pcSymbol->meKind == CPPSK_Enum))
 	{
 		psLocation = pcSymbol->GetDefinition();
 		if (psLocation)
@@ -3183,7 +3183,7 @@ size CIDECodeModel::FindNeeds(const char* szUser, CArrayChars* paszDeclared, CAr
 				continue;
 			}
 		}
-		bClass = (pcSymbol->meKind == CPPSK_Class) || (pcSymbol->meKind == CPPSK_ClassTemplate) || (pcSymbol->meKind == CPPSK_Enum);
+		bClass = IsCPPClassKind(pcSymbol->meKind) || (pcSymbol->meKind == CPPSK_Enum);
 
 		//The files that name it, and those that declare it.
 		aiUsers.ReInit();

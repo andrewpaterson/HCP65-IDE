@@ -558,7 +558,7 @@ void CWorkspaceIndex::AddPagePlaces(CCPPIndexUnit* pcUnit, const char* szPage, S
 		szPrefix.Clear();
 		szPrefix.AppendSubString(&szText[i], uiEnd - i);
 		psEntry = pcLive->ResolveSymbol(szPrefix.Text());
-		if (psEntry && ((psEntry->eKind == CPPSK_Class) || (psEntry->eKind == CPPSK_ClassTemplate) || (psEntry->eKind == CPPSK_Enum) || (psEntry->eKind == CPPSK_Typedef) || (psEntry->eKind == CPPSK_AliasTemplate)))
+		if (psEntry && (IsCPPClassKind(psEntry->eKind) || (psEntry->eKind == CPPSK_Enum) || (psEntry->eKind == CPPSK_Typedef) || (psEntry->eKind == CPPSK_AliasTemplate)))
 		{
 			AddPagePlace(pcUnit, psEntry, szPage, psReference->iLine, psReference->iText + (int)i, (int)(uiEnd - i));
 		}

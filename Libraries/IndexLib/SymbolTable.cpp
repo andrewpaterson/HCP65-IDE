@@ -194,7 +194,7 @@ SCPPIndexLocation* CSymbolTable::FindPlace(CCPPIndex* pcIndex, CArrayChars* pasz
 		if (psLocation->iContainer >= 0)
 		{
 			pcContainer = pcIndex->GetSymbol(psLocation->iContainer);
-			if ((pcContainer != pcSymbol) && ((pcContainer->meKind == CPPSK_Function) || (pcContainer->meKind == CPPSK_FunctionTemplate)))
+			if ((pcContainer != pcSymbol) && (IsCPPFunctionKind(pcContainer->meKind)))
 			{
 				return NULL;
 			}
@@ -233,7 +233,7 @@ int CSymbolTable::ComparePlaces(CArrayChars* paszFiles, ECPPSymbolKind eKind, SC
 
 	if (psLeft->uiRole != psRight->uiRole)
 	{
-		uiPreferred = ((eKind == CPPSK_Class) || (eKind == CPPSK_ClassTemplate) || (eKind == CPPSK_Enum)) ? CPPIR_Definition : CPPIR_Declaration;
+		uiPreferred = (IsCPPClassKind(eKind) || (eKind == CPPSK_Enum)) ? CPPIR_Definition : CPPIR_Declaration;
 		return (psLeft->uiRole == uiPreferred) ? -1 : 1;
 	}
 

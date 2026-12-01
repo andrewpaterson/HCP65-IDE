@@ -240,7 +240,7 @@ bool CIDEDefinitions::FindFunction(SIDEFunction* psDest, CChars* pszWhyNot)
 		return false;
 	}
 	GetIDEScopedName(psDest->szKey.Text(), &psDest->szName);
-	psDest->bFunction = (uiKind == CPPSK_Function) || (uiKind == CPPSK_FunctionTemplate);
+	psDest->bFunction = IsCPPFunctionKind(uiKind);
 	if (!psDest->bFunction)
 	{
 		pszWhyNot->Set("it isn't a function");
@@ -1269,7 +1269,7 @@ bool CIDEDefinitions::GenerateDeclaration(void)
 		szScope.Init();
 		GetIDESymbolScope(sFunction.szKey.Text(), &szScope);
 		asClass.Init();
-		bMember = !szWhyNot && !szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asClass, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_ClassTemplate));
+		bMember = !szWhyNot && !szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asClass, &uiKind) && (IsCPPClassKind(uiKind));
 		sLast.Init();
 		if (!szWhyNot && bMember)
 		{
