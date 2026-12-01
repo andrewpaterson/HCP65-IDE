@@ -50,7 +50,7 @@ void CIDEFindBar::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 	muiCurrent = IDE_FIND_NONE;
 	muiLayer = IDE_FIND_NONE;
 	muiSearchedChanges = MAX_SIZE;
-	muiSearchedLength = 0;
+	muiSearchedTo = 0;
 	muiAnchor = 0;
 	msScope.uiStart = 0;
 	msScope.uiEnd = 0;
@@ -90,7 +90,7 @@ void CIDEFindBar::Class(void)
 	U_Size(muiCurrent);
 	U_Size(muiLayer);
 	U_Size(muiSearchedChanges);
-	U_Size(muiSearchedLength);
+	U_Size(muiSearchedTo);
 	U_Size(muiAnchor);
 	U_Data(STextRange, msScope);
 	U_Bool(mbOpen);
@@ -388,31 +388,45 @@ void CIDEFindBar::ClearMatches(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::Update(void)
 {
-	Ptr<CTextArea>	pEditor;
-	size			uiLength;
-
 	if (!mbOpen || (mpcTab->GetEditor()->GetChangeCount() == muiSearchedChanges))
 	{
 		return;
 	}
-	pEditor = mpcTab->GetEditor();
+	muiAnchor = mpcTab->GetEditor()->GetCaretPosition();
+	Search(false);
+}
 
-	//What In Selection searches grows or shrinks with the text, taken to be edited inside it.
-	uiLength = strlen(pEditor->GetText());
-	if (uiLength >= muiSearchedLength)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit of its file: what In Selection searches moves with its text,
+// grows with what is put in inside it and shrinks with what is taken out
+// of it (CleanupPlan3 W7: only its end moved, by the change in the text's
+// length, so an edit before it shifted the text under its start).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindBar::DocumentChanged(STextDocumentChange* psChange)
+{
+	size	uiLength;
+
+	uiLength = psChange->uiEnd - psChange->uiStart;
+	if (psChange->eChange == TDC_Inserted)
 	{
-		msScope.uiEnd += uiLength - muiSearchedLength;
+		if (psChange->uiStart <= msScope.uiStart)
+		{
+			msScope.uiStart += uiLength;
+			msScope.uiEnd += uiLength;
+		}
+		else if (psChange->uiStart < msScope.uiEnd)
+		{
+			msScope.uiEnd += uiLength;
+		}
 	}
 	else
 	{
-		msScope.uiEnd = (msScope.uiEnd > muiSearchedLength - uiLength) ? msScope.uiEnd - (muiSearchedLength - uiLength) : 0;
+		msScope.uiStart = (msScope.uiStart <= psChange->uiStart) ? msScope.uiStart : (msScope.uiStart <= psChange->uiEnd) ? psChange->uiStart : msScope.uiStart - uiLength;
+		msScope.uiEnd = (msScope.uiEnd <= psChange->uiStart) ? msScope.uiEnd : (msScope.uiEnd <= psChange->uiEnd) ? psChange->uiStart : msScope.uiEnd - uiLength;
 	}
-	if (msScope.uiEnd < msScope.uiStart)
-	{
-		msScope.uiEnd = msScope.uiStart;
-	}
-	muiAnchor = pEditor->GetCaretPosition();
-	Search(false);
 }
 
 
@@ -442,7 +456,6 @@ void CIDEFindBar::Search(bool bSelect)
 	szText = pEditor->GetText();
 	uiLength = strlen(szText);
 	muiSearchedChanges = pEditor->GetChangeCount();
-	muiSearchedLength = uiLength;
 
 	mcSearch.Kill();
 	mcSearch.Init(mpFindField->GetText(), mpMatchCase->IsTicked(), mpWords->IsTicked(), mpRegex->IsTicked());
@@ -451,6 +464,7 @@ void CIDEFindBar::Search(bool bSelect)
 	bScope = mpInSelection->IsTicked() && (msScope.uiEnd > msScope.uiStart);
 	uiFrom = bScope ? msScope.uiStart : 0;
 	uiTo = (bScope && (msScope.uiEnd < uiLength)) ? msScope.uiEnd : uiLength;
+	muiSearchedTo = uiTo;
 	masMatches.ReInit();
 	muiCurrent = IDE_FIND_NONE;
 	if (uiFrom <= uiTo)
@@ -650,8 +664,10 @@ bool CIDEFindBar::GetReplacement(size uiMatch, CChars* pszDest)
 	szText = mpcTab->GetEditor()->GetText();
 	psMatch = masMatches.Get(uiMatch);
 
-	//Found again where it is, so the search has this match's groups.
-	if (mcSearch.Find(szText, psMatch->uiEnd, psMatch->uiStart) != psMatch->uiStart)
+	//Found again where it is, so the search has this match's groups: in what was searched, as \B or a lookahead at
+	//its end must see what follows it (CleanupPlan3 W7: the match's end was taken for the text's, so fo\B replaced
+	//nothing).
+	if ((mcSearch.Find(szText, muiSearchedTo, psMatch->uiStart) != psMatch->uiStart) || (mcSearch.GetFoundLength() != psMatch->uiEnd - psMatch->uiStart))
 	{
 		return false;
 	}
@@ -690,10 +706,6 @@ bool CIDEFindBar::ReplaceCurrent(void)
 	bReplaced = GetReplacement(muiCurrent, &szReplacement) && pEditor->ReplaceRanges(&sMatch, 1, szReplacement.Text());
 	if (bReplaced)
 	{
-		if (mpInSelection->IsTicked() && (msScope.uiEnd >= sMatch.uiEnd))
-		{
-			msScope.uiEnd = msScope.uiEnd - (sMatch.uiEnd - sMatch.uiStart) + szReplacement.Length();
-		}
 		muiAnchor = sMatch.uiStart + szReplacement.Length();
 		Search(true);
 	}
@@ -705,7 +717,8 @@ bool CIDEFindBar::ReplaceCurrent(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Replace All: every match becomes its replacement, as one edit, and the
-// status line says how many.  The number replaced; 0 if there are none,
+// status line says how many, and whether there may be more than a search
+// keeps.  The number replaced; 0 if there are none,
 // the file can't be edited or the replacement is wrong.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -716,9 +729,9 @@ size CIDEFindBar::ReplaceAll(void)
 	CChars			szReplacement;
 	CChars			szStatus;
 	size			uiReplaced;
-	size			uiBefore;
 	size			i;
 	bool			bOK;
+	bool			bMore;
 
 	if (!mbOpen)
 	{
@@ -744,7 +757,7 @@ size CIDEFindBar::ReplaceAll(void)
 		szReplacement.Kill();
 	}
 	uiReplaced = 0;
-	uiBefore = strlen(pEditor->GetText());
+	bMore = masMatches.NumElements() >= IDE_FIND_MAX_MATCHES;
 	if (bOK && pEditor->ReplaceRanges(masMatches.Get(0), masMatches.NumElements(), &aszTexts))
 	{
 		uiReplaced = masMatches.NumElements();
@@ -756,12 +769,13 @@ size CIDEFindBar::ReplaceAll(void)
 		szStatus.Init("Replaced ");
 		szStatus.Append((uint32)uiReplaced);
 		szStatus.Append((uiReplaced == 1) ? " occurrence." : " occurrences.");
+		if (bMore)
+		{
+			//The search kept the most it keeps; there may be more (CleanupPlan3 W7: it said that was all).
+			szStatus.Append("  That is the most Replace All does at once: Replace All again for the rest.");
+		}
 		mpcContent->ShowStatus(szStatus.Text());
 		szStatus.Kill();
-		if (mpInSelection->IsTicked())
-		{
-			msScope.uiEnd = msScope.uiEnd + strlen(pEditor->GetText()) - uiBefore;
-		}
 		muiAnchor = pEditor->GetCaretPosition();
 		Search(false);
 	}

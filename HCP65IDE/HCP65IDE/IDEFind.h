@@ -84,9 +84,9 @@ protected:
 	size				muiCurrent;  //The match that is selected, IDE_FIND_NONE for none.
 	size				muiLayer;  //The editor's layer of highlights, IDE_FIND_NONE until it is made.
 	size				muiSearchedChanges;  //The editor's change count the matches are of.
-	size				muiSearchedLength;  //And its text's length then.
+	size				muiSearchedTo;  //Where what it searched ended (the text's end, or In Selection's).
 	size				muiAnchor;  //Where the first match to select is looked for from.
-	STextRange			msScope;  //The text that was selected when it was opened, for In Selection.
+	STextRange			msScope;  //The text that was selected when it was opened, for In Selection; it follows edits.
 	bool				mbOpen;
 	bool				mbReplacing;  //It has its second row.
 	bool				mbSetting;  //It is setting its own fields and ticks: their events aren't the user's.
@@ -101,6 +101,7 @@ public:
 	bool			IsOpen(void) const;
 	bool			IsReplacing(void) const;
 	void			Update(void);
+	void			DocumentChanged(STextDocumentChange* psChange);
 	void			Search(bool bSelect);
 	bool			Next(void);
 	bool			Previous(void);

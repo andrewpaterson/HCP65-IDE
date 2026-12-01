@@ -711,6 +711,13 @@ W7. Find bar.  [c]
        text before the selection; ReplaceAll (761-764) can wrap the end when the scope is empty.  Wrong edits.
     2. GetReplacement (654) searches again with the match's end as the text's end, so fo\B silently replaces nothing;
        Replace All stops at 100000 matches and says that is all.
+    Built 2026-12-01.  1: In Selection's scope follows each edit of its file (CIDEFindBar::DocumentChanged, from
+    CIDEDocuments::DocumentChanged): moved by one before it, grown or shrunk by one in it; the length guesses in Update,
+    Replace and Replace All go (so the empty scope's wrap goes too).  2: GetReplacement finds the match again in what
+    was searched (to muiSearchedTo), and asks it is the same length; Replace All says when it stopped at the most a
+    search keeps.  Checks find-bar-selection-follows and find-bar-replace-boundary (mi\B), failing on the old code;
+    the 100000 has no check (no fixture is that big).
+    IDEChecks.py passes (661).
 
 W8. Find Duplicates: Cancel leaves the cancelled selection in mszWhat, meKind and masStatements, so Rerun searches for
     it (ShowDialog 273-341); places found during a running search don't follow edits (AdjustPlaces returns if !mbFound,

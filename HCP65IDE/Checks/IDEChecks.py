@@ -6059,6 +6059,22 @@ CHECKS = [
 		 r"^Status line: Nothing was replaced: The replacement names group \$3, which the pattern doesn't have\.$",
 		 r'^Find bar: \[D\(r\)aw\] 0 results regex selection replace \[\$3\], 0 marks$', r'^Find bar: \[mi\] 1 of 2 selection replace \[m_\], 1 marks$',
 		 r'^Line 12: \[\treturn 3 \* m_Radius \* m_Radius;\]$', r'^Line 23: \[\treturn miSide \* miSide;\]$'], []),
+	('find-bar-selection-follows', {
+		#In Selection's text follows an edit before it: " //mi" typed at the end of the line above what was selected
+		#isn't searched, and Replace All changes only what was selected (CleanupPlan3 W7: only its end moved, so its
+		#start took in what was typed).
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '1:1',
+		'DEBUG': 'edit:caret:6:1,edit:selectto:13:1,command:Edit.Replace,edit:findbar:regex,edit:findbar:text:mi,edit:findbar:replace:m_,'
+		         'edit:focus:editor,edit:caret:5:2,edit:type: //mi,edit:findbar:replaceall,edit:printline:5,edit:printline:12,edit:printline:23,printstatus'},
+		[r'^Line 5: \[\{ //mi\]$', r'^Line 12: \[\treturn 3 \* m_Radius \* m_Radius;\]$', r'^Line 23: \[\treturn miSide \* miSide;\]$', r'^Status line: Replaced 2 occurrences\.$'],
+		[r'^Line 5: \[\{ //m_\]$']),
+	('find-bar-replace-boundary', {
+		#A pattern that looks past its match (mi\B) replaces: its match is found again in the text it was searched in
+		#(CleanupPlan3 W7: the match's end was taken for the text's, so nothing was replaced).
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '1:1',
+		'DEBUG': 'command:Edit.Replace,edit:findbar:regex,edit:findbar:text:mi\\B,edit:findbar:replace:m_,edit:printfindbar,edit:findbar:replaceall,edit:printline:12,edit:printline:23,printstatus'},
+		[r'^Line 12: \[\treturn 3 \* m_Radius \* m_Radius;\]$', r'^Line 23: \[\treturn m_Side \* m_Side;\]$', r'^Status line: Replaced \d+ occurrences\.$'],
+		[r'Nothing was replaced']),
 	('find-next', {
 		#Find Next (F3) with nothing searched for says so.  Find Word at Caret (Control+F3) selects the word's next
 		#place, and F3 and Shift+F3 go on from there, round the ends, with no bar.  With the bar open they step its

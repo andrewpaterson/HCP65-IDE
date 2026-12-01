@@ -1456,6 +1456,10 @@ void CIDEDocuments::DocumentChanged(const char* szFileName, STextDocumentChange*
 	}
 	AdjustPlaces(szFileName, &sChange);
 	mpcContent->GetRecent()->FileEdited(szFileName, &sChange);
+	if (pTab->GetFindBar().IsNotNull())
+	{
+		pTab->GetFindBar()->DocumentChanged(psChange);
+	}
 }
 
 
