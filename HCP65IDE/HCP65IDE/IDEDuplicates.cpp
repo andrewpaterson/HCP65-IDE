@@ -281,13 +281,26 @@ bool CIDEDuplicates::ShowDialog(void)
 	CFileUtil			cFileUtil;
 	CChars				szDirectory;
 	CChars				szWhyNot;
+	CChars				szOldFile;
+	int32				iOldLine;
+	int32				iOldColumn;
+	int32				iOldEndLine;
+	int32				iOldEndColumn;
 	size				uiScopes;
 	size				i;
 	int					iSelected;
 	bool				bResult;
 
+	//Where the last search looked, which Rerun looks at again unless this one is started (CleanupPlan3 W8: a
+	//cancelled one's was kept).
+	szOldFile.Init(mszWhatFile);
+	iOldLine = miWhatLine;
+	iOldColumn = miWhatColumn;
+	iOldEndLine = miWhatEndLine;
+	iOldEndColumn = miWhatEndColumn;
 	if (!TakeWhat())
 	{
+		szOldFile.Kill();
 		return false;
 	}
 	StopSearch();
@@ -298,6 +311,8 @@ bool CIDEDuplicates::ShowDialog(void)
 		mpcContent->ShowStatus(szWhyNot.Text());
 		szWhyNot.Kill();
 		StopSearch();
+		PutWhatBack(szOldFile.Text(), iOldLine, iOldColumn, iOldEndLine, iOldEndColumn);
+		szOldFile.Kill();
 		return false;
 	}
 	szWhyNot.Kill();
@@ -337,9 +352,28 @@ bool CIDEDuplicates::ShowDialog(void)
 	else
 	{
 		StopSearch();
+		PutWhatBack(szOldFile.Text(), iOldLine, iOldColumn, iOldEndLine, iOldEndColumn);
 	}
+	szOldFile.Kill();
 	mpDialog = NULL;
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where what is looked for is, as it was before TakeWhat: what was
+// parsed for the other has been let go of (StopSearch), so Rerun parses
+// this again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDuplicates::PutWhatBack(const char* szFile, int32 iLine, int32 iColumn, int32 iEndLine, int32 iEndColumn)
+{
+	mszWhatFile.Set(szFile);
+	miWhatLine = iLine;
+	miWhatColumn = iColumn;
+	miWhatEndLine = iEndLine;
+	miWhatEndColumn = iEndColumn;
 }
 
 
@@ -1719,7 +1753,7 @@ void CIDEDuplicates::SetMinimums(size uiStatements, size uiTokens)
 //////////////////////////////////////////////////////////////////////////
 //
 // An edit of the open file szFile (CIDEDocuments::DocumentChanged): the
-// places in it move with their text.  The tree's lines say where they
+// places in it, found so far, move with their text.  The tree's lines say where they
 // were until Poll shows them again.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1731,10 +1765,7 @@ void CIDEDuplicates::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
 	bool				bStart;
 	bool				bEnd;
 
-	if (!mbFound)
-	{
-		return;
-	}
+	//The places found so far, during a search too (CleanupPlan3 W8: only a finished search's moved); Start empties them.
 	uiFile = maszFiles.GetIndex(szFile);
 	if (uiFile == ARRAY_ELEMENT_NOT_FOUND)
 	{

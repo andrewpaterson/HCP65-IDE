@@ -3807,6 +3807,14 @@ CHECKS = [
 		[r'^Dialog \[Find Duplicates\] answered OK$', r'^Duplicates of CLedger::Add in the solution  1 place, 1 part$', r'^      6: int iJoined;$',
 		 r'^Tabs: Ledger\.cpp >Book\.cpp$'],
 		[]),
+	('find-duplicates-cancel-rerun', dict(MakeFindDuplicatesCopy(), **{
+		#The dialog cancelled for another selection: Rerun looks for what the last search did (CleanupPlan3 W8: the
+		#cancelled selection was kept, and Rerun looked for it).
+		'WAIT_INDEX': '1', 'OPEN': 'Ledger.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK|Cancel',
+		'DEBUG': 'edit:caret:15:2,command:Edit.FindDuplicates,answered:1,wait:2000,edit:selecttext:40:9-40:26,command:Edit.FindDuplicates,answered:2,'
+		         'resultstool:duplicates:Rerun,wait:2000,edit:printduplicates'}),
+		[r'^Dialog \[Find Duplicates\] answered OK$', r'^Dialog \[Find Duplicates\] answered Cancel$', r'^Duplicates of CLedger::Add in the solution  1 place, 1 part$'],
+		[r"^Duplicates of 'iX"]),
 	('extract-method-template', dict(MakeExtractMethodCopy(), **{
 		#In templates (T4).  From a function template the new function is a template of the same parameters, defined
 		#before it, and the call names them.  A class template's member defined outside the class gets one defined the

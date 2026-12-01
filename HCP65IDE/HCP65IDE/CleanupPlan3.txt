@@ -722,6 +722,11 @@ W7. Find bar.  [c]
 W8. Find Duplicates: Cancel leaves the cancelled selection in mszWhat, meKind and masStatements, so Rerun searches for
     it (ShowDialog 273-341); places found during a running search don't follow edits (AdjustPlaces returns if !mbFound,
     1734).  [c]
+    Built 2026-12-01.  ShowDialog keeps where the last search looked and puts it back (PutWhatBack) when the dialog is
+    cancelled or finds nothing to look for; AdjustPlaces moves the places found so far during a search too.  Check
+    find-duplicates-cancel-rerun (the resultstool step, new, clicks Rerun), failing on the old code; the places
+    during a search have no check (a search finishes inside a tick on the fixtures).
+    IDEChecks.py passes (661).
 
 W9. IXL.  [c unless said]
     1. MarkdownSpans' FindFence takes any line that starts with three or more backticks for a fence, even an inline

@@ -279,6 +279,24 @@ void CIDEScript::CommandResultsselect(const char* szCommand, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// resultstool:<...>:
+// resultstool:<window>:<caption>: that button of the window's results toolbar clicked (Rerun, Expand All...).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandResultstool(const char* szCommand, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEResultsPane>	pPane;
+
+	pPane = FindResultsPane(&szCommand[12]);
+	if (pPane.IsNotNull() && (strchr(&szCommand[12], ':') != NULL))
+	{
+		ClickPaneTool(pPane, strchr(&szCommand[12], ':') + 1);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // resultsmenuclick:<...>:
 // resultsmenuclick:<window>:<item>: that item of the window's open results menu clicked.
 //

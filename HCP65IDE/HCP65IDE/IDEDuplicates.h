@@ -190,6 +190,7 @@ public:
 	void					QueueFindDuplicates(void);
 	bool					ShowDialog(void);
 	bool					TakeWhat(void);
+	void					PutWhatBack(const char* szFile, int32 iLine, int32 iColumn, int32 iEndLine, int32 iEndColumn);
 	bool					Start(bool bRerun, bool bWait);
 	bool					IsSearching(void) const;
 	void					WaitForSearch(void);
