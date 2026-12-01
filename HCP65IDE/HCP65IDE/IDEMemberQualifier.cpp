@@ -634,12 +634,11 @@ bool CIDEMemberQualifier::Change(SIDEQualifierChange* psChange, CChars* pszStatu
 		szMessage.Append("Made ")->Append(psChange->sSignature.szName)->Append(psChange->bStatic ? " static" : " const");
 		if (psChange->sSignature.uiOverrides + psChange->sSignature.uiFamily > 0)
 		{
-			szMessage.Append(", and ")->Append((uint32)(psChange->sSignature.uiOverrides + psChange->sSignature.uiFamily));
-			szMessage.Append((psChange->sSignature.uiOverrides + psChange->sSignature.uiFamily == 1) ? " function with it" : " functions with it");
+			AppendIDECount(szMessage.Append(", and "), psChange->sSignature.uiOverrides + psChange->sSignature.uiFamily, " function with it", " functions with it");
 		}
 		if (psChange->bStatic)
 		{
-			szMessage.Append(": ")->Append((uint32)uiCalls)->Append((uiCalls == 1) ? " call names " : " calls name ")->Append(psChange->szClassKey);
+			AppendIDECount(szMessage.Append(": "), uiCalls, " call names ", " calls name ")->Append(psChange->szClassKey);
 		}
 		szMessage.Append('.');
 	}

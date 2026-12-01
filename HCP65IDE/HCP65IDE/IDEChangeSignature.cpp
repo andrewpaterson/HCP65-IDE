@@ -1403,7 +1403,7 @@ bool CIDEChangeSignature::UnifyNames(CChars* pszStatus)
 			szMessage.Append(sSignature.szName)->Append("'s parameters");
 			if (bResult)
 			{
-				szMessage.Append(": ")->Append((uint32)uiDifferent)->Append((uiDifferent == 1) ? " was named differently, and is as it is named here now." : " were named differently, and are as they are named here now.");
+				AppendIDECount(szMessage.Append(": "), uiDifferent, " was named differently, and is as it is named here now.", " were named differently, and are as they are named here now.");
 			}
 			else
 			{

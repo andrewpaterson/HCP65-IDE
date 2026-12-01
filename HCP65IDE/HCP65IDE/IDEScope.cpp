@@ -317,8 +317,7 @@ void CIDEScope::AppendDescription(CIDEContent* pcContent, CChars* pszDest)
 		break;
 	case IS_OpenFiles:
 		pszDest->Append("The ");
-		pszDest->Append((uint32)maszOpenFiles.NumElements());
-		pszDest->Append((maszOpenFiles.NumElements() == 1) ? " open file" : " open files");
+		AppendIDECount(pszDest, maszOpenFiles.NumElements(), " open file", " open files");
 		break;
 	case IS_Directory:
 		pszDest->Append(mszDirectory);

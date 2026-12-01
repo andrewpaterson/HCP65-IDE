@@ -878,7 +878,7 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 	{
 		cFiles.Apply();
 		i = psInterface->aszMemberNames.NumElements();
-		szMessage.Append((uint32)i)->Append((i == 1) ? " member" : " members");
+		AppendIDECount(&szMessage, i, " member", " members");
 		if (bDerive && (iKind == IDE_INTERFACE_CLASS))
 		{
 			szMessage.Append("; ")->Append(szDerived);
@@ -1025,7 +1025,7 @@ char* CIDETemplateInterface::PrintInterface(SIDETemplateInterface* psInterface, 
 		pszDest->Append(" has none: ")->Append(psInterface->szWhyNot)->Append('\n');
 		return pszDest->Text();
 	}
-	pszDest->Append(", ")->Append((uint32)psInterface->aszMemberNames.NumElements())->Append((psInterface->aszMemberNames.NumElements() == 1) ? " member\n" : " members\n");
+	AppendIDECount(pszDest->Append(", "), psInterface->aszMemberNames.NumElements(), " member\n", " members\n");
 	for (i = 0; i < psInterface->aszMemberNames.NumElements(); i++)
 	{
 		pszDest->Append("  ")->Append(psInterface->aszMemberParameters.GetText(i))->Append(": ");

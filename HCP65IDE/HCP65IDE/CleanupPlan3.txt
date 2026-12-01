@@ -953,11 +953,18 @@ A11. The content's lists: CIDEContent::Tick's "keep the soonest" is written 12 t
 A12. "1 usage"/"2 usages" chosen by hand 113 times in 35 files beside two private helpers (IDEUsages'
      AppendIDEUsageCount,
     CIDEProblems::AppendCount) -> AppendIDECount(pszDest, uiCount, szOne, szMany).  Per site: many are inside a printf.
+    Built 2026-12-01.  AppendIDECount (IDEText) appends a count and its word, and returns the string to append on to:
+    the 77 written as a count appended and then its word chosen, on one line or the next, in 29 files, and Problems'
+    AppendCount, which goes (its callers ask for none first).  Left: the printfs, Usages' AppendIDEUsageCount (its plural
+    is its word and an s, or it has no word), and the few whose word is apart from their count.  IDEChecks.py passes
+    (671).
 A13. C++'s keywords: four lists (completion 68, rename 73, the results' colours 72, IXL's Markdown 75; the 9 words they
     differ on: asm, char16_t, char32_t, export, final, override, thread_local, typeid, wchar_t) and three lists of the
     words before a type (CIDERefactorUnit::AppendDeclaredTypeOf 13, gaszIDENotReturned 9, AppendIDEDeclaredType 9).  ->
     one list from CppCompilerLib's tokeniser table (NumCPPKeywords, IsCPPKeyword; final and override marked contextual,
     which Rename must not refuse).  Fixes W4, R17's list and W11.  Question 8.
+    Built 2026-12-01 as W4 (the keywords, CppCompilerLib's NumCPPKeywords and IsCPPKeyword) and W11 (the words before
+    a type, IDEText's NumIDENotTypeWords): see those.
 A14. Results trees: a title node written 4 times and a file's group 5 times (Bookmarks, Duplicates, Find in Files,
     Problems, Usages) -> CIDEResultsPane::AddTitle and AddFileGroup, each opened; each keeps its own detail text.
 A15. Places with a most (Back, Forward, edit locations), one queue type handled by three copies of its lines

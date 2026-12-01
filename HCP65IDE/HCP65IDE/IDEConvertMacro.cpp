@@ -1940,7 +1940,7 @@ bool CIDEConvertMacro::ConvertToEnum(SIDEMacro* psMacro, const char* szEnumName,
 		}
 		if (bResult)
 		{
-			szMessage.Append("Converted ")->Append((uint32)psMacro->asRun.NumElements())->Append((psMacro->asRun.NumElements() == 1) ? " #define to the enum " : " #defines to the enum ");
+			AppendIDECount(szMessage.Append("Converted "), psMacro->asRun.NumElements(), " #define to the enum ", " #defines to the enum ");
 			szMessage.Append((szEnumName[0] != '\0') ? szEnumName : "(unnamed)")->Append('.');
 		}
 		cFiles.Kill();
@@ -2297,7 +2297,7 @@ bool CIDEConvertMacro::Inline(SIDEMacro* psMacro, int iMode, CChars* pszStatus)
 	}
 	else
 	{
-		szMessage.Append(" at ")->Append((uint32)uiInlined)->Append((uiInlined == 1) ? " use" : " uses")->Append(" and took its #define out.");
+		AppendIDECount(szMessage.Append(" at "), uiInlined, " use", " uses")->Append(" and took its #define out.");
 	}
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();

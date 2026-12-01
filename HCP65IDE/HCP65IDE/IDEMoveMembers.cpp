@@ -2439,11 +2439,11 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 		}
 		if (uiLabels > 0)
 		{
-			szMessage.Append("; ")->Append((uint32)uiLabels)->Append((uiLabels == 1) ? " label in assembly changed" : " labels in assembly changed");
+			AppendIDECount(szMessage.Append("; "), uiLabels, " label in assembly changed", " labels in assembly changed");
 		}
 		if (uiLeft > 0)
 		{
-			szMessage.Append("; ")->Append((uint32)uiLeft)->Append((uiLeft == 1) ? " label that may be an overload's left" : " labels that may be an overload's left");
+			AppendIDECount(szMessage.Append("; "), uiLeft, " label that may be an overload's left", " labels that may be an overload's left");
 		}
 		szMessage.Append(".");
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);

@@ -466,8 +466,7 @@ bool CIDEGitStatus::ShowChange(Ptr<CIDEEditorTab> pTab, size uiLine)
 	//What changed, then the buttons.
 	szSummary.Init();
 	uiLines = (msChange.eType == GLC_Removed) ? (msChange.uiBaseEndLine - msChange.uiBaseStartLine) : (msChange.uiEndLine - msChange.uiStartLine);
-	szSummary.Append((uint32)uiLines);
-	szSummary.Append((uiLines == 1) ? " line " : " lines ");
+	AppendIDECount(&szSummary, uiLines, " line ", " lines ");
 	szSummary.Append((msChange.eType == GLC_Added) ? "added" : ((msChange.eType == GLC_Removed) ? "removed" : "changed"));
 	pGrid = OMalloc<CGridContainer>(pWindow);
 	pGrid->SetSizedByContent(true);

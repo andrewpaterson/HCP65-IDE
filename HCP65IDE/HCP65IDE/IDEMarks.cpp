@@ -305,8 +305,7 @@ bool CIDEMarks::HighlightUsages(void)
 	asMarks.Kill();
 
 	szStatus.Init();
-	szStatus.Append((uint32)masUsages.NumElements());
-	szStatus.Append((masUsages.NumElements() == 1) ? " usage" : " usages");
+	AppendIDECount(&szStatus, masUsages.NumElements(), " usage", " usages");
 	szStatus.Append(" highlighted: F3 and Shift+F3 step through them, Escape ends it.");
 	mpcContent->ShowStatus(szStatus.Text());
 	szStatus.Kill();

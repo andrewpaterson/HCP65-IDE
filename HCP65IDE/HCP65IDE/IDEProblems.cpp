@@ -321,12 +321,18 @@ void CIDEProblems::ShowProblems(Ptr<CIDEResultsPane> pPane, CIDEProblemList* pcP
 			uiWarnings += pcProblems->Get(j)->bWarning ? 1 : 0;
 		}
 		szDetail.Init("  ");
-		AppendCount(&szDetail, uiErrors, "error", "errors");
+		if (uiErrors > 0)
+		{
+			AppendIDECount(&szDetail, uiErrors, " error", " errors");
+		}
 		if ((uiErrors > 0) && (uiWarnings > 0))
 		{
 			szDetail.Append(", ");
 		}
-		AppendCount(&szDetail, uiWarnings, "warning", "warnings");
+		if (uiWarnings > 0)
+		{
+			AppendIDECount(&szDetail, uiWarnings, " warning", " warnings");
+		}
 		iGroup = pPane->AddGroup(TREE_NO_NODE, GetIDEFileNamePart(szFile), szDetail.Text(), szFile);
 		pTree->SetExpanded(iGroup, true);
 		szDetail.Kill();
@@ -340,20 +346,6 @@ void CIDEProblems::ShowProblems(Ptr<CIDEResultsPane> pPane, CIDEProblemList* pcP
 		}
 	}
 	pPane->EndShow(iSelected);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// "2 errors", nothing for none.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEProblems::AppendCount(CChars* psz, size uiCount, const char* szOne, const char* szMany)
-{
-	if (uiCount > 0)
-	{
-		psz->Append((uint32)uiCount)->Append(' ')->Append((uiCount == 1) ? szOne : szMany);
-	}
 }
 
 

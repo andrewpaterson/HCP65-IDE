@@ -845,8 +845,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 		szMessage.Append((psEncapsulation->bGetter && psEncapsulation->bSetter) ? " and " : "");
 		szMessage.Append(psEncapsulation->bSetter ? psEncapsulation->szSetter.Text() : "");
 		szMessage.Append(", ");
-		szMessage.Append((uint32)uiChanged);
-		szMessage.Append((uiChanged == 1) ? " place changed." : " places changed.");
+		AppendIDECount(&szMessage, uiChanged, " place changed.", " places changed.");
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}

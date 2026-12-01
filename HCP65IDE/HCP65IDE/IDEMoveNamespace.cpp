@@ -1730,15 +1730,15 @@ bool CIDEMoveNamespace::Move(SIDENamespaceMove* psMove, const char* szNamespace,
 		pszStatus->Append((i + 1 == psMove->aszWith.NumElements()) ? " and " : ", ");
 		GetIDEScopedName(psMove->aszWith.GetText(i), pszStatus);
 	}
-	pszStatus->Append(" to ")->Append(szNew.Empty() ? "the global namespace" : szNew.Text())->Append(": ")->Append((uint32)uiUses)->Append((uiUses == 1) ? " use" : " uses");
+	AppendIDECount(pszStatus->Append(" to ")->Append(szNew.Empty() ? "the global namespace" : szNew.Text())->Append(": "), uiUses, " use", " uses");
 	pszStatus->Append(aszUsingFiles.NumElements() ? ", with using-declarations" : "");
 	if (uiLabels > 0)
 	{
-		pszStatus->Append("; ")->Append((uint32)uiLabels)->Append((uiLabels == 1) ? " label in assembly changed" : " labels in assembly changed");
+		AppendIDECount(pszStatus->Append("; "), uiLabels, " label in assembly changed", " labels in assembly changed");
 	}
 	if (uiUnsure > 0)
 	{
-		pszStatus->Append("; ")->Append((uint32)uiUnsure)->Append((uiUnsure == 1) ? " label that may be an overload's left" : " labels that may be an overload's left");
+		AppendIDECount(pszStatus->Append("; "), uiUnsure, " label that may be an overload's left", " labels that may be an overload's left");
 	}
 	pszStatus->Append(".");
 	aszUsingFiles.Kill();

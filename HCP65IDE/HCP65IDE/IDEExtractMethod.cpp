@@ -1893,7 +1893,7 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 	szMessage.Append(".");
 	if (uiDuplicates > 0)
 	{
-		szMessage.Append("  ")->Append((uint32)uiDuplicates)->Append((uiDuplicates == 1) ? " other place it was written is a call of it too." : " other places it was written are calls of it too.");
+		AppendIDECount(szMessage.Append("  "), uiDuplicates, " other place it was written is a call of it too.", " other places it was written are calls of it too.");
 	}
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();

@@ -927,8 +927,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 		szMessage.Append(" from ");
 		GetIDEScopedName(psMove->sClass.szKey.Text(), &szMessage);
 		szMessage.Append(": ");
-		szMessage.Append((uint32)uiMoved);
-		szMessage.Append((uiMoved == 1) ? " member, in " : " members, in ");
+		AppendIDECount(&szMessage, uiMoved, " member, in ", " members, in ");
 		szMessage.Append(GetIDEFileNamePart(szNewHeader.Text()));
 		if (!szNewSource.Empty())
 		{
@@ -937,11 +936,11 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 		}
 		if (uiLabels > 0)
 		{
-			szMessage.Append("; ")->Append((uint32)uiLabels)->Append((uiLabels == 1) ? " label in assembly changed" : " labels in assembly changed");
+			AppendIDECount(szMessage.Append("; "), uiLabels, " label in assembly changed", " labels in assembly changed");
 		}
 		if (uiLeft > 0)
 		{
-			szMessage.Append("; ")->Append((uint32)uiLeft)->Append((uiLeft == 1) ? " label that may be an overload's left" : " labels that may be an overload's left");
+			AppendIDECount(szMessage.Append("; "), uiLeft, " label that may be an overload's left", " labels that may be an overload's left");
 		}
 		szMessage.Append(".");
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);

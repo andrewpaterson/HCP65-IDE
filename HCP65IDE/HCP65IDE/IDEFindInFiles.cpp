@@ -651,10 +651,8 @@ size CIDEFindInFiles::OpenInFindWindow(bool bRerun, bool bReplace)
 	mpSearch->mszFoundTitle.Append("' ");
 	mcScope.AppendName(mpcContent, &mpSearch->mszFoundTitle);
 	mpSearch->mszFoundTitle.Append("  ");
-	mpSearch->mszFoundTitle.Append((uint32)mpSearch->masFound.NumElements());
-	mpSearch->mszFoundTitle.Append((mpSearch->masFound.NumElements() == 1) ? " match in " : " matches in ");
-	mpSearch->mszFoundTitle.Append((uint32)uiFiles);
-	mpSearch->mszFoundTitle.Append((uiFiles == 1) ? " file" : " files");
+	AppendIDECount(&mpSearch->mszFoundTitle, mpSearch->masFound.NumElements(), " match in ", " matches in ");
+	AppendIDECount(&mpSearch->mszFoundTitle, uiFiles, " file", " files");
 	if (bMore || (masPlaces.NumElements() > IDE_FIND_RESULTS_MAXIMUM))
 	{
 		mpSearch->mszFoundTitle.Append(", only the first are listed");
@@ -1193,8 +1191,7 @@ void CIDEFindInFiles::ShowResults(bool bKeepSelected)
 		szFile = mpSearch->maszFoundFiles.GetText(psPlace->uiFile);
 		szName = GetIDEFileNamePart(szFile);
 		szText.Init("  ");
-		szText.Append((uint32)uiCount);
-		szText.Append((uiCount == 1) ? " match" : " matches");
+		AppendIDECount(&szText, uiCount, " match", " matches");
 		if ((size)(szName - szFile) > uiCommon + 1)
 		{
 			szText.Append("  ");
@@ -1554,15 +1551,12 @@ size CIDEFindInFiles::ReplaceFound(CArrayInt* paiResults)
 	OpenInFindWindow(true, true);
 
 	szStatus.Init("Replaced ");
-	szStatus.Append((uint32)uiReplaced);
-	szStatus.Append((uiReplaced == 1) ? " occurrence in " : " occurrences in ");
-	szStatus.Append((uint32)uiFiles);
-	szStatus.Append((uiFiles == 1) ? " file." : " files.");
+	AppendIDECount(&szStatus, uiReplaced, " occurrence in ", " occurrences in ");
+	AppendIDECount(&szStatus, uiFiles, " file.", " files.");
 	if (uiLeft > 0)
 	{
 		szStatus.Append("  ");
-		szStatus.Append((uint32)uiLeft);
-		szStatus.Append((uiLeft == 1) ? " was left: its text has changed, or its file can't be edited." : " were left: their text has changed, or their files can't be edited.");
+		AppendIDECount(&szStatus, uiLeft, " was left: its text has changed, or its file can't be edited.", " were left: their text has changed, or their files can't be edited.");
 	}
 	if (uiReplaced > 0)
 	{
@@ -1593,14 +1587,12 @@ size CIDEFindInFiles::ReplaceAllFound(bool bAsk)
 	if (bAsk)
 	{
 		szQuestion.Init("Replace ");
-		szQuestion.Append((uint32)mpSearch->masFound.NumElements());
-		szQuestion.Append((mpSearch->masFound.NumElements() == 1) ? " occurrence of '" : " occurrences of '");
+		AppendIDECount(&szQuestion, mpSearch->masFound.NumElements(), " occurrence of '", " occurrences of '");
 		szQuestion.Append(mszText);
 		szQuestion.Append("' with '");
 		szQuestion.Append(mpSearch->mszFoundReplace);
 		szQuestion.Append("' in ");
-		szQuestion.Append((uint32)mpSearch->maszFoundFiles.NumElements());
-		szQuestion.Append((mpSearch->maszFoundFiles.NumElements() == 1) ? " file?" : " files?");
+		AppendIDECount(&szQuestion, mpSearch->maszFoundFiles.NumElements(), " file?", " files?");
 		mpReplaceDialog = OMalloc<CMessageDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Replace in Files", szQuestion.Text());
 		szQuestion.Kill();
 		mpReplaceDialog->GetDialog()->SetOKCaption("Replace");

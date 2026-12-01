@@ -906,7 +906,7 @@ bool CIDEConvertEnum::Convert(SIDEEnumConversion* psConversion, CChars* pszStatu
 		{
 			bResult = false;
 			szMessage.Append("Can't make ")->Append(psConversion->szName)->Append(" an enum class: the code doesn't compile with it one, even with the casts that could be written (");
-			szMessage.Append((uint32)(uiAfter - uiBefore))->Append((uiAfter - uiBefore == 1) ? " error" : " errors")->Append(").");
+			AppendIDECount(&szMessage, uiAfter - uiBefore, " error", " errors")->Append(").");
 		}
 	}
 	if (bResult && !cFiles.Apply())
@@ -916,13 +916,12 @@ bool CIDEConvertEnum::Convert(SIDEEnumConversion* psConversion, CChars* pszStatu
 	}
 	if (bResult)
 	{
-		szMessage.Append("Made ")->Append(psConversion->szName)->Append(" an enum class: ")->Append((uint32)uiUses);
-		szMessage.Append((uiUses == 1) ? " use of its enumerators given its name, in " : " uses of its enumerators given its name, in ");
+		AppendIDECount(szMessage.Append("Made ")->Append(psConversion->szName)->Append(" an enum class: "), uiUses, " use of its enumerators given its name, in ", " uses of its enumerators given its name, in ");
 		i = CountIDEEnumFiles(&psConversion->aszEnumFiles, &psConversion->aszUseFiles);
-		szMessage.Append((uint32)i)->Append((i == 1) ? " file" : " files");
+		AppendIDECount(&szMessage, i, " file", " files");
 		if (psConversion->aszCastPlaces.NumElements() > 0)
 		{
-			szMessage.Append("; casts written at ")->Append((uint32)psConversion->aszCastPlaces.NumElements())->Append((psConversion->aszCastPlaces.NumElements() == 1) ? " place" : " places");
+			AppendIDECount(szMessage.Append("; casts written at "), psConversion->aszCastPlaces.NumElements(), " place", " places");
 		}
 		szMessage.Append('.');
 	}
@@ -1050,13 +1049,13 @@ char* CIDEConvertEnum::PrintConversion(SIDEEnumConversion* psConversion, CChars*
 		return pszDest->Text();
 	}
 	uiFiles = CountIDEEnumFiles(&psConversion->aszUseFiles, NULL);
-	pszDest->Append(", ")->Append((uint32)psConversion->uiEnumerators)->Append((psConversion->uiEnumerators == 1) ? " enumerator, " : " enumerators, ");
-	pszDest->Append((uint32)psConversion->aszEnumFiles.NumElements())->Append((psConversion->aszEnumFiles.NumElements() == 1) ? " declaration, " : " declarations, ");
-	pszDest->Append((uint32)psConversion->aszUseFiles.NumElements())->Append((psConversion->aszUseFiles.NumElements() == 1) ? " use in " : " uses in ");
-	pszDest->Append((uint32)uiFiles)->Append((uiFiles == 1) ? " file" : " files");
+	AppendIDECount(pszDest->Append(", "), psConversion->uiEnumerators, " enumerator, ", " enumerators, ");
+	AppendIDECount(pszDest, psConversion->aszEnumFiles.NumElements(), " declaration, ", " declarations, ");
+	AppendIDECount(pszDest, psConversion->aszUseFiles.NumElements(), " use in ", " uses in ");
+	AppendIDECount(pszDest, uiFiles, " file", " files");
 	if (psConversion->aszCastPlaces.NumElements() > 0)
 	{
-		pszDest->Append(", casts at ")->Append((uint32)psConversion->aszCastPlaces.NumElements())->Append((psConversion->aszCastPlaces.NumElements() == 1) ? " place" : " places");
+		AppendIDECount(pszDest->Append(", casts at "), psConversion->aszCastPlaces.NumElements(), " place", " places");
 	}
 	pszDest->Append('\n');
 	return pszDest->Text();

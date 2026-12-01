@@ -1133,10 +1133,10 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 		aszOtherOldLabels.Kill();
 		aszNewLabels.Kill();
 		aszOldLabels.Kill();
-		szMessage.Append(": ")->Append((uint32)uiCalls)->Append((uiCalls == 1) ? " call changed" : " calls changed");
+		AppendIDECount(szMessage.Append(": "), uiCalls, " call changed", " calls changed");
 		if (uiLabels > 0)
 		{
-			szMessage.Append(", ")->Append((uint32)uiLabels)->Append((uiLabels == 1) ? " label in assembly" : " labels in assembly");
+			AppendIDECount(szMessage.Append(", "), uiLabels, " label in assembly", " labels in assembly");
 		}
 		szMessage.Append('.');
 	}

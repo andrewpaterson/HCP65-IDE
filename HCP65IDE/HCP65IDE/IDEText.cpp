@@ -847,6 +847,19 @@ int64 ChooseIDESoonerWait(int64 iSoonest, int64 iWait)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A count and what it counts, appended: "3 files", "1 file" (szOne and
+// szMany say it with their own space before it).  pszDest, to append on
+// to (CleanupPlan3 A12: the choice was written out at each).
+//
+//////////////////////////////////////////////////////////////////////////
+CChars* AppendIDECount(CChars* pszDest, size uiCount, const char* szOne, const char* szMany)
+{
+	return pszDest->Append((uint64)uiCount)->Append((uiCount == 1) ? szOne : szMany);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether szName can be a new name: an identifier, and not a keyword
 // (CleanupPlan3 R17: only Rename refused one).
 //

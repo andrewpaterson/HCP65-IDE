@@ -90,7 +90,6 @@ protected:
 	void				UpdateProject(void);
 	void				ShowProblems(Ptr<CIDEResultsPane> pPane, CIDEProblemList* pcProblems, CArrayChars* paszFiles, const char* szFileName, const char* szNone);
 	Ptr<CIDEResultsPane>	GetShownPane(void);
-	static void			AppendCount(CChars* psz, size uiCount, const char* szOne, const char* szMany);
 };
 
 

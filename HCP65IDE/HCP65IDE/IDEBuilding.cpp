@@ -461,8 +461,7 @@ void CIDEBuilding::ReadListings(CArrayChars* paszLines)
 	}
 	uiRead = mcListings.NumListings() - uiRead;
 	szLine.Init("Read ");
-	szLine.Append((uint32)uiRead);
-	szLine.Append((uiRead == 1) ? " listing from " : " listings from ");
+	AppendIDECount(&szLine, uiRead, " listing from ", " listings from ");
 	szLine.Append(szDirectory);
 	szLine.Append('.');
 	paszLines->Add(szLine.Text());
@@ -960,7 +959,7 @@ void CIDEBuilding::ShowCleanUpDialog(void)
 		}
 		mpcContent->GetSolutions()->WorkspaceChanged(true);
 		szStatus.Init("Removed ");
-		szStatus.Append((uint32)uiRemoved)->Append((uiRemoved == 1) ? " configuration from its project." : " configurations from their projects.");
+		AppendIDECount(&szStatus, uiRemoved, " configuration from its project.", " configurations from their projects.");
 		mpcContent->ShowStatus(szStatus.Text());
 		szStatus.Kill();
 	}

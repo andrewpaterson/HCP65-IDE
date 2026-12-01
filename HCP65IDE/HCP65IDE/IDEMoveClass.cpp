@@ -1660,13 +1660,11 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 			szMessage.Append(GetIDEFileNamePart(szNewSource.Text()));
 		}
 		szMessage.Append(": ");
-		szMessage.Append((uint32)uiOutside);
-		szMessage.Append((uiOutside == 1) ? " definition outside it" : " definitions outside it");
+		AppendIDECount(&szMessage, uiOutside, " definition outside it", " definitions outside it");
 		if (!szCopyName)
 		{
 			szMessage.Append(", ");
-			szMessage.Append((uint32)uiIncludes);
-			szMessage.Append((uiIncludes == 1) ? " #include added" : " #includes added");
+			AppendIDECount(&szMessage, uiIncludes, " #include added", " #includes added");
 		}
 		szMessage.Append(".");
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
@@ -2651,8 +2649,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 			szMessage.Append(GetIDEFileNamePart(szSource));
 		}
 		szMessage.Append(": ");
-		szMessage.Append((uint32)cEdits.NumFiles());
-		szMessage.Append((cEdits.NumFiles() == 1) ? " file changed." : " files changed.");
+		AppendIDECount(&szMessage, cEdits.NumFiles(), " file changed.", " files changed.");
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
@@ -2775,8 +2772,7 @@ char* CIDEMoveClass::PrintFunctionMove(SIDEFunctionMove* psMove, CChars* pszDest
 		pszDest->Append(", specialised in ")->Append(GetIDEFileNamePart(psMove->asSpecialisations.Get(i)->szFileName.Text()));
 	}
 	pszDest->Append(", ");
-	pszDest->Append((uint32)psMove->aszUsers.NumElements());
-	pszDest->Append((psMove->aszUsers.NumElements() == 1) ? " file names it\n" : " files name it\n");
+	AppendIDECount(pszDest, psMove->aszUsers.NumElements(), " file names it\n", " files name it\n");
 	return pszDest->Text();
 }
 

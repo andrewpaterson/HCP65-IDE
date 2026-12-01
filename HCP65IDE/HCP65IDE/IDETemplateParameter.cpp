@@ -883,7 +883,7 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 		}
 		if (uiCalls > 0)
 		{
-			szMessage.Append(bMove ? ", and " : ": ")->Append((uint32)uiCalls)->Append((uiCalls == 1) ? " call names the type" : " calls name the type");
+			AppendIDECount(szMessage.Append(bMove ? ", and " : ": "), uiCalls, " call names the type", " calls name the type");
 		}
 		szMessage.Append('.');
 	}
@@ -1516,11 +1516,11 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 		szMessage.Append(" is a class that derives from ")->Append(szTemplateName)->Append('<')->Append(psExtraction->szType)->Append('>');
 		if (uiMoved > 0)
 		{
-			szMessage.Append(", and ")->Append((uint32)uiMoved)->Append((uiMoved == 1) ? " definition is in " : " definitions are in ")->Append(GetIDEFileNamePart(psExtraction->szClassFile.Text()))->Append(" now");
+			AppendIDECount(szMessage.Append(", and "), uiMoved, " definition is in ", " definitions are in ")->Append(GetIDEFileNamePart(psExtraction->szClassFile.Text()))->Append(" now");
 		}
 		if (uiLabels > 0)
 		{
-			szMessage.Append("; ")->Append((uint32)uiLabels)->Append((uiLabels == 1) ? " label in assembly changed" : " labels in assembly changed");
+			AppendIDECount(szMessage.Append("; "), uiLabels, " label in assembly changed", " labels in assembly changed");
 		}
 		szMessage.Append('.');
 	}
@@ -2412,7 +2412,7 @@ void CIDETemplateParameter::ApplyRemoval(SIDEParameterRemoval* psRemoval, CChars
 	}
 	if (uiLabels > 0)
 	{
-		pszMessage->Append("  ")->Append((uint32)uiLabels)->Append((uiLabels == 1) ? " label in assembly changed." : " labels in assembly changed.");
+		AppendIDECount(pszMessage->Append("  "), uiLabels, " label in assembly changed.", " labels in assembly changed.");
 	}
 	szOne.Kill();
 

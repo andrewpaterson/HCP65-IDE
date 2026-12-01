@@ -888,8 +888,7 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 		if (uiUnsure > 0)
 		{
 			szMessage.Append("  ");
-			szMessage.Append((int)uiUnsure);
-			szMessage.Append((uiUnsure == 1) ? " assembly label fits" : " assembly labels fit");
+			AppendIDECount(&szMessage, uiUnsure, " assembly label fits", " assembly labels fit");
 			szMessage.Append(" this overload and another: left, check by hand.");
 		}
 		if (psTarget->uiFamily > 0)

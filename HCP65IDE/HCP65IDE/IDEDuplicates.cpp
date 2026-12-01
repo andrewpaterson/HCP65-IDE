@@ -1360,12 +1360,11 @@ void CIDEDuplicates::FinishSearch(void)
 	mszFoundTitle.Append(' ');
 	mcScope.AppendName(mpcContent, &mszFoundTitle);
 	mszFoundTitle.Append("  ");
-	mszFoundTitle.Append((uint32)masPlaces.NumElements());
-	mszFoundTitle.Append((masPlaces.NumElements() == 1) ? " place" : " places");
+	AppendIDECount(&mszFoundTitle, masPlaces.NumElements(), " place", " places");
 	uiGroups = masGroups.NumElements();
 	if (meKind == IDK_Function)
 	{
-		mszFoundTitle.Append(", ")->Append((uint32)uiGroups)->Append((uiGroups == 1) ? " part" : " parts");
+		AppendIDECount(mszFoundTitle.Append(", "), uiGroups, " part", " parts");
 	}
 
 	StopSearch();
@@ -1378,7 +1377,7 @@ void CIDEDuplicates::FinishSearch(void)
 	}
 	else
 	{
-		szStatus.Append((uint32)masPlaces.NumElements())->Append((masPlaces.NumElements() == 1) ? " place" : " places")->Append(" found.");
+		AppendIDECount(&szStatus, masPlaces.NumElements(), " place", " places")->Append(" found.");
 	}
 	mpcContent->ShowStatus(szStatus.Text());
 	szStatus.Kill();
@@ -1563,9 +1562,9 @@ void CIDEDuplicates::AppendGroupName(SIDEDuplicateGroup* psGroup, CChars* pszDes
 	}
 	if (psGroup->uiStatements > 0)
 	{
-		pszDest->Append(", ")->Append((uint32)psGroup->uiStatements)->Append((psGroup->uiStatements == 1) ? " statement" : " statements");
+		AppendIDECount(pszDest->Append(", "), psGroup->uiStatements, " statement", " statements");
 	}
-	pszDest->Append(", ")->Append((uint32)psGroup->uiTokens)->Append((psGroup->uiTokens == 1) ? " token" : " tokens");
+	AppendIDECount(pszDest->Append(", "), psGroup->uiTokens, " token", " tokens");
 }
 
 
@@ -1632,7 +1631,7 @@ void CIDEDuplicates::ShowResults(bool bKeepSelected)
 			szTitle.Init();
 			AppendGroupName(psGroup, &szTitle);
 			szText.Init("  ");
-			szText.Append((uint32)(uiEnd - i))->Append((uiEnd - i == 1) ? " place" : " places");
+			AppendIDECount(&szText, uiEnd - i, " place", " places");
 			iGroup = mpPane->AddGroup(iRoot, szTitle.Text(), szText.Text());
 			pTree->SetExpanded(iGroup, true);
 			szText.Kill();
@@ -1646,7 +1645,7 @@ void CIDEDuplicates::ShowResults(bool bKeepSelected)
 			}
 			szFile = maszFiles.GetText(psPlace->uiFile);
 			szText.Init("  ");
-			szText.Append((uint32)uiCount)->Append((uiCount == 1) ? " place" : " places");
+			AppendIDECount(&szText, uiCount, " place", " places");
 			iFile = mpPane->AddGroup(iGroup, GetIDEFileNamePart(szFile), szText.Text(), szFile);
 			pTree->SetExpanded(iFile, true);
 			szText.Kill();

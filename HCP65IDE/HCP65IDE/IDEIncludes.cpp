@@ -2021,7 +2021,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		}
 		if (uiForward > 0)
 		{
-			szMessage.Append((uiParts > 0) ? ", " : "")->Append((uint32)uiForward)->Append((uiForward == 1) ? " made a forward declaration" : " made forward declarations");
+			AppendIDECount(szMessage.Append((uiParts > 0) ? ", " : ""), uiForward, " made a forward declaration", " made forward declarations");
 			uiParts++;
 		}
 		if (psPlan->aszAdded.NumElements() > 0)
@@ -2031,8 +2031,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		}
 		if (psPlan->aszDeclared.NumElements() > 0)
 		{
-			szMessage.Append((uiParts > 0) ? ", " : "")->Append((uint32)psPlan->aszDeclared.NumElements());
-			szMessage.Append((psPlan->aszDeclared.NumElements() == 1) ? " forward declaration added" : " forward declarations added");
+			AppendIDECount(szMessage.Append((uiParts > 0) ? ", " : ""), psPlan->aszDeclared.NumElements(), " forward declaration added", " forward declarations added");
 			uiParts++;
 		}
 		if (bReordered)
@@ -2041,7 +2040,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		}
 		if (aszEdited.NumElements() > 0)
 		{
-			szMessage.Append("; ")->Append((uint32)aszEdited.NumElements())->Append((aszEdited.NumElements() == 1) ? " file that got a name through it given its own #include" : " files that got names through it given their own #includes");
+			AppendIDECount(szMessage.Append("; "), aszEdited.NumElements(), " file that got a name through it given its own #include", " files that got names through it given their own #includes");
 		}
 	}
 	else

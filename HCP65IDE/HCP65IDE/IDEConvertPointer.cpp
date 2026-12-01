@@ -973,10 +973,10 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	{
 		cFiles.Apply();
 		szMessage.Append("Converted ")->Append(szWhat)->Append(bToReference ? " to a reference: " : " to a pointer: ");
-		szMessage.Append((uint32)uiUses)->Append((uiUses == 1) ? " use" : " uses");
+		AppendIDECount(&szMessage, uiUses, " use", " uses");
 		if (bParameter)
 		{
-			szMessage.Append(" and ")->Append((uint32)uiCalls)->Append((uiCalls == 1) ? " call" : " calls");
+			AppendIDECount(szMessage.Append(" and "), uiCalls, " call", " calls");
 		}
 		szMessage.Append(" changed.");
 	}

@@ -942,8 +942,7 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 	if (bResult)
 	{
 		cFiles.Apply();
-		szMessage.Append("Introduced typedef ")->Append(psTypedef->szType)->Append(' ')->Append(szName)->Append(": ")->Append((uint32)uiPlaces);
-		szMessage.Append((uiPlaces == 1) ? " place replaced" : " places replaced");
+		AppendIDECount(szMessage.Append("Introduced typedef ")->Append(psTypedef->szType)->Append(' ')->Append(szName)->Append(": "), uiPlaces, " place replaced", " places replaced");
 		if (uiFiles > 0)
 		{
 			szMessage.Append(", in ")->Append((uint32)(uiFiles + 1))->Append(" files");
@@ -971,8 +970,7 @@ char* CIDEIntroduceTypedef::PrintTypedef(SIDETypedef* psTypedef, CChars* pszDest
 		return pszDest->Text();
 	}
 	pszDest->Append('[')->Append(psTypedef->szType)->Append("], ");
-	pszDest->Append((uint32)psTypedef->aiStarts.NumElements());
-	pszDest->Append((psTypedef->aiStarts.NumElements() == 1) ? " place, " : " places, ");
+	AppendIDECount(pszDest, psTypedef->aiStarts.NumElements(), " place, ", " places, ");
 	pszDest->Append((psTypedef->iPlace == IDE_TYPEDEF_FILE) ? "in the file\n" : ((psTypedef->iPlace == IDE_TYPEDEF_CLASS) ? "in its class\n" : "in its function\n"));
 	return pszDest->Text();
 }
@@ -997,7 +995,7 @@ void CIDEIntroduceTypedef::ListIncluders(SIDETypedef* psTypedef, CArrayChars* pa
 		if ((i + 1 == psTypedef->aszOtherFiles.NumElements()) || (StringInsensitiveCompare(psTypedef->aszOtherFiles.GetText(i), psTypedef->aszOtherFiles.GetText(i + 1)) != 0))
 		{
 			szLine.Init(GetIDEFileNamePart(psTypedef->aszOtherFiles.GetText(i)));
-			szLine.Append(": ")->Append((uint32)uiPlaces)->Append((uiPlaces == 1) ? " place" : " places");
+			AppendIDECount(szLine.Append(": "), uiPlaces, " place", " places");
 			paszDest->Add(szLine.Text());
 			szLine.Kill();
 			uiPlaces = 0;
@@ -1018,8 +1016,8 @@ char* CIDEIntroduceTypedef::PrintIncluders(SIDETypedef* psTypedef, CChars* pszDe
 
 	aszLines.Init();
 	ListIncluders(psTypedef, &aszLines);
-	pszDest->Append("Introduce Typedef: ")->Append((uint32)psTypedef->aiOtherStarts.NumElements())->Append((psTypedef->aiOtherStarts.NumElements() == 1) ? " place in " : " places in ");
-	pszDest->Append((uint32)aszLines.NumElements())->Append((aszLines.NumElements() == 1) ? " file that #includes it\n" : " files that #include it\n");
+	AppendIDECount(pszDest->Append("Introduce Typedef: "), psTypedef->aiOtherStarts.NumElements(), " place in ", " places in ");
+	AppendIDECount(pszDest, aszLines.NumElements(), " file that #includes it\n", " files that #include it\n");
 	for (i = 0; i < aszLines.NumElements(); i++)
 	{
 		pszDest->Append("  ")->Append(aszLines.GetText(i))->Append('\n');

@@ -475,8 +475,7 @@ void CIDEAskClaude::PollClaude(Ptr<CWindow> pWindow)
 		else if ((muiClaudeTools > 0) && !mcClaude.IsFinished())
 		{
 			szStatus.Append("Claude is working: ");
-			szStatus.Append((uint64)muiClaudeTools);
-			szStatus.Append((muiClaudeTools == 1) ? " tool used." : " tools used.");
+			AppendIDECount(&szStatus, muiClaudeTools, " tool used.", " tools used.");
 			mpClaudePane->SetStatus(szStatus.Text());
 		}
 		pWindow->RequestTick(IDE_CLAUDE_POLL);

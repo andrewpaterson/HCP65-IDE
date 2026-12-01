@@ -1887,8 +1887,7 @@ bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CCh
 	szMessage.Init("Inlined ");
 	szMessage.Append(psInlining->sSignature.szName);
 	szMessage.Append(": ");
-	szMessage.Append((uint32)uiInlined);
-	szMessage.Append((uiInlined == 1) ? " call" : " calls");
+	AppendIDECount(&szMessage, uiInlined, " call", " calls");
 	if (uiStayed > 0)
 	{
 		szMessage.Append(", ");
@@ -1926,8 +1925,7 @@ char* CIDEInlineFunction::PrintInlining(SIDEFunctionInlining* psInlining, CChars
 		return pszDest->Text();
 	}
 	pszDest->Append(psInlining->bExpression ? ", an expression, " : ", statements, ");
-	pszDest->Append((uint32)psInlining->apsCalls.NumElements());
-	pszDest->Append((psInlining->apsCalls.NumElements() == 1) ? " call\n" : " calls\n");
+	AppendIDECount(pszDest, psInlining->apsCalls.NumElements(), " call\n", " calls\n");
 	for (i = 0; i < psInlining->aszOwnParameters.NumElements(); i++)
 	{
 		if (!psInlining->aszOwnParameters.Get(i)->Empty())

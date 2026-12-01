@@ -1217,8 +1217,7 @@ bool CIDEResultsPane::ShowExport(void)
 	}
 
 	szMessage.Init("Export the ");
-	szMessage.Append((uint32)uiRows);
-	szMessage.Append((uiRows == 1) ? " row shown, as text." : " rows shown, as text.");
+	AppendIDECount(&szMessage, uiRows, " row shown, as text.", " rows shown, as text.");
 	mpExportDialog = OMalloc<CMessageDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Export Results", szMessage.Text());
 	mpExportDialog->GetDialog()->SetOKCaption("Save to File...");
 	mpExportDialog->GetDialog()->AddExtraButton("Copy to Clipboard");
@@ -1232,8 +1231,7 @@ bool CIDEResultsPane::ShowExport(void)
 	{
 		bResult = mpcContent->GetWindow()->GetClipboard()->SetText(szText.Text());
 		szMessage.Append(bResult ? "Copied " : "Couldn't copy ");
-		szMessage.Append((uint32)uiRows);
-		szMessage.Append((uiRows == 1) ? " row to the clipboard." : " rows to the clipboard.");
+		AppendIDECount(&szMessage, uiRows, " row to the clipboard.", " rows to the clipboard.");
 	}
 	else if (bSave)
 	{
@@ -1250,8 +1248,7 @@ bool CIDEResultsPane::ShowExport(void)
 			bResult = cFile.Write(szChosen.Text());
 			cFile.Kill();
 			szMessage.Append(bResult ? "Exported " : "Couldn't export ");
-			szMessage.Append((uint32)uiRows);
-			szMessage.Append((uiRows == 1) ? " row to " : " rows to ");
+			AppendIDECount(&szMessage, uiRows, " row to ", " rows to ");
 			szMessage.Append(szChosen);
 			szMessage.Append('.');
 		}

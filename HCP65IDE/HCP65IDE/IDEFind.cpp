@@ -767,8 +767,7 @@ size CIDEFindBar::ReplaceAll(void)
 	if (uiReplaced > 0)
 	{
 		szStatus.Init("Replaced ");
-		szStatus.Append((uint32)uiReplaced);
-		szStatus.Append((uiReplaced == 1) ? " occurrence." : " occurrences.");
+		AppendIDECount(&szStatus, uiReplaced, " occurrence.", " occurrences.");
 		if (bMore)
 		{
 			//The search kept the most it keeps; there may be more (CleanupPlan3 W7: it said that was all).

@@ -335,8 +335,7 @@ void CIDEStructurePane::Print(CChars* pszDest)
 
 	mpTree->UpdateRows();
 	pszDest->Append("Structure: ");
-	pszDest->Append(mpTree->NumRows());
-	pszDest->Append((mpTree->NumRows() == 1) ? " row" : " rows");
+	AppendIDECount(pszDest, mpTree->NumRows(), " row", " rows");
 	if (mbSortByName)
 	{
 		pszDest->Append(", by name");
