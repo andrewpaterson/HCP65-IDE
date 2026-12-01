@@ -747,6 +747,7 @@ W9. IXL.  [c unless said]
 
 W10. CIDEUsages::HasSteps uses mpSearch twice before asking whether it is null (F3): not reachable (mpSearch is never
     NULL once the pane is made, and the one caller asks the pane is shown); the test goes first.  One line.  [c]
+    Built 2026-12-01.  IDEChecks.py passes (663).
 
 W11. Quick Info shows "__forceinline int" as a type: AppendIDEDeclaredType's words before a type (IDESymbolInfo.cpp)
     lack __inline and __forceinline, which the other two such lists have.  [l]  With A13's lists.

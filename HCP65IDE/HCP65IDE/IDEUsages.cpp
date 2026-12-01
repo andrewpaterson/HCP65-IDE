@@ -1496,7 +1496,7 @@ void CIDEUsages::RerunResults(CIDEResultsPane* pcPane)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CDockPane> CIDEUsages::GetSteppablePane(void) const { return mpUsagesTool; }
 const char* CIDEUsages::GetSteppableName(void) { return "Find Usages"; }
-bool CIDEUsages::HasSteps(void) { return mpSearch->mbFound && (mpSearch->msFound.asUsages.NumElements() > 0) && mpSearch.IsNotNull(); }
+bool CIDEUsages::HasSteps(void) { return mpSearch.IsNotNull() && mpSearch->mbFound && (mpSearch->msFound.asUsages.NumElements() > 0); }
 
 
 //////////////////////////////////////////////////////////////////////////
