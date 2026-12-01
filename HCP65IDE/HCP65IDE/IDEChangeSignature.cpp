@@ -1477,6 +1477,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 	bool					bInExtra;
 	Ptr<CIDEEditorTab>		pTab;
 	Ptr<CTextArea>			pEditor;
+	Ptr<CIDEEditorTab>		pNameTab;
 	SIDESignatureSite*		psSite;
 	SIDESignatureCall*		psCall;
 	SIDEWrittenParameter*	psWritten;
@@ -1777,7 +1778,12 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 		if (bNameFound)
 		{
 			mpcContent->GetDocuments()->UpdateEditedTabsNow();
-			pEditor = mpcContent->GetDocuments()->FindTab(psSignature->apsSites.GetPtr(0)->szFileName.Text())->GetEditor();
+			pNameTab = mpcContent->GetDocuments()->FindTab(psSignature->apsSites.GetPtr(0)->szFileName.Text());
+		}
+		if (bNameFound && pNameTab.IsNotNull())
+		{
+			//(Its file was opened for the edits above; asked anyway, as it isn't found through them: CleanupPlan3 C1.)
+			pEditor = pNameTab->GetEditor();
 			uiLine = pEditor->FindLine(uiName);
 			sTarget.Init();
 			if (pcModel->FindRenameTarget(psSignature->apsSites.GetPtr(0)->szFileName.Text(), (int)uiLine, (int)(uiName - pEditor->GetLineStart(uiLine)), &sTarget) && sTarget.bRenamable)

@@ -744,6 +744,7 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	size				uiFile;
 	size				uiStart;
 	size				uiLength;
+	size				uiTextLength;
 	const char*			szText;
 	bool				bChanged;
 	CChars				szMessage;
@@ -785,12 +786,14 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 		uiStart = pEditor->GetLineStart((size)psLocation->iLine) + (size)psLocation->iColumn;
 		uiLength = (size)psLocation->iLength;
 		szText = pEditor->GetText();
-		if ((uiStart < strlen(szText)) && (szText[uiStart] == '~') && (uiLength == psTarget->szName.Length() + 1))
+		uiTextLength = strlen(szText);
+		if ((uiStart < uiTextLength) && (szText[uiStart] == '~') && (uiLength == psTarget->szName.Length() + 1))
 		{
 			uiStart++;
 			uiLength--;
 		}
-		if ((uiLength != psTarget->szName.Length()) || (strncmp(&szText[uiStart], psTarget->szName.Text(), uiLength) != 0))
+		//Its column too must be in the text (CleanupPlan3 C1: a closed file that shrank on the disk was read past its end).
+		if ((uiLength != psTarget->szName.Length()) || (uiStart + uiLength > uiTextLength) || (strncmp(&szText[uiStart], psTarget->szName.Text(), uiLength) != 0))
 		{
 			szChanged.Set(psLocation->szFileName);
 			bChanged = false;

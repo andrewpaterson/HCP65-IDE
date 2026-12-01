@@ -1594,6 +1594,8 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 	SIDEIncludeUse*	psUse;
 	CChars			szAdded;
 	CChars			szName;
+	const char*		szSemicolon;
+	const char*		szLineEnd;
 	size			uiPlace;
 	size			uiAfter;
 	size			uiWord;
@@ -1646,9 +1648,12 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 	if (aszDeclared.NumElements() > 0)
 	{
 		//The forward declarations the text has after its #includes, if any: these go before them.
+		//(A class or struct line with no ; after it, as when mid-edit, isn't one: CleanupPlan3 C1.)
 		uiAfter = SkipIDEWhiteSpace(szText, uiPlace);
-		if ((IsIDELineOf(szText, uiAfter, "class", &uiWord) || IsIDELineOf(szText, uiAfter, "struct", &uiWord)) && (strchr(&szText[uiAfter], ';') < strchr(&szText[uiAfter], '\n')) &&
-			(memchr(&szText[uiAfter], '{', (size)(strchr(&szText[uiAfter], ';') - &szText[uiAfter])) == NULL))
+		szSemicolon = strchr(&szText[uiAfter], ';');
+		szLineEnd = strchr(&szText[uiAfter], '\n');
+		if ((IsIDELineOf(szText, uiAfter, "class", &uiWord) || IsIDELineOf(szText, uiAfter, "struct", &uiWord)) && (szSemicolon != NULL) && ((szLineEnd == NULL) || (szSemicolon < szLineEnd)) &&
+			(memchr(&szText[uiAfter], '{', (size)(szSemicolon - &szText[uiAfter])) == NULL))
 		{
 			if (!szAdded.Empty())
 			{

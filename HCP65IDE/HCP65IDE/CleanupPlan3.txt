@@ -794,6 +794,11 @@ C1. Each a check of a bound.  [c]
        on disk is read past its end.
     5. Not traced: FindTab(...)->GetEditor() with no null test where a file is opened just before (IDEFileRename.cpp,
        IDEChangeSignature.cpp:1527, IDERename.cpp:723).  [?]
+    Built 2026-12-01.  1: the ; and the line's end are asked for before they are compared.  2 was R10's and 3 R16's.
+    4: the place's end is asked to be in the text.  5 traced: FindRenameFile and FindEditedFile open the tab or give
+    MAX_SIZE, which every caller asks, and nothing between can close it; Change Signature's rename of the name, which
+    finds its tab by the site's file, asks.  No checks: none of them can be made to happen from a fixture.
+    IDEChecks.py passes (663).
 
 
 A. Copies of one body (CleanupReview2's A and M, counted again)
