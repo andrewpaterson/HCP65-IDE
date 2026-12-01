@@ -190,6 +190,7 @@
     <ClCompile Include="IDEInlineFunction.cpp" />
     <ClCompile Include="IDEExtractMethod.cpp" />
     <ClCompile Include="IDEDuplicateMatcher.cpp" />
+    <ClCompile Include="IDEDuplicateSearch.cpp" />
     <ClCompile Include="IDEDuplicates.cpp" />
     <ClCompile Include="IDEDuplicatesPage.cpp" />
     <ClCompile Include="IDELocationPreview.cpp" />
@@ -320,6 +321,7 @@
     <ClInclude Include="IDEInlineFunction.h" />
     <ClInclude Include="IDEExtractMethod.h" />
     <ClInclude Include="IDEDuplicateMatcher.h" />
+    <ClInclude Include="IDEDuplicateSearch.h" />
     <ClInclude Include="IDEDuplicates.h" />
     <ClInclude Include="IDEDuplicatesPage.h" />
     <ClInclude Include="IDELocationPreview.h" />

@@ -1340,6 +1340,17 @@ G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by v
     No behaviour changes: no new check.  IDEChecks.py passes (690).
 G6. CIDEDuplicates (G1): the search engine (24 functions, 747 lines, 18 fields) as a member class CIDEDuplicateSearch
     beside CIDEDuplicateMatcher; no outside call changes; IDEDuplicates.cpp about 1,100 lines.
+    Built 2026-12-01: CIDEDuplicateSearch (IDEDuplicateSearch.h, .cpp), a member class of CIDEDuplicates (mcSearch),
+    has the 21 functions that parse what is looked for and search the files (FindWhat as Parse, given where and the
+    literals tick; FindSelected to NumBlockStatements), the search's state (what is looked for, parsed, its kind,
+    statements, names and blocks, the files left), Begin (the matcher and the scope's files, was Start's middle),
+    SearchSome, Finish (RemoveContainedPlaces, SortPlaces) and Stop, with the kinds, statements, places and groups
+    types, the block finder and the sorts.  What is found (the files, groups and places) stays the feature's: it
+    outlives a search, is shown, follows edits and renames; the search writes into it through pointers given at
+    Init, as the matcher has its unit's.  The scope and mbSearching stay the feature's too (the scope names the
+    results; the tool window asks whether it is searching), so it has 16 of the plan's 18 fields.  IDEDuplicates.cpp
+    is 905 lines, IDEDuplicateSearch.cpp 1,190.  navigation.md names it.  No outside call changes; no behaviour
+    changes: no new check.  The Find Duplicates checks pass; IDEChecks.py passes (690).
 G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, the engine as a member class, and the
     Find tool window as CIDEFindWindow, a feature (about 17 outside calls); the dialog stays CIDEFindInFiles.  Rerun and
     Replace would no longer depend on the dialog (they refuse while it's open today, why unwritten).

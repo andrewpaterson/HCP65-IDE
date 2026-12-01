@@ -34,7 +34,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDERefactorUnit.h"
 #include "IDESteppable.h"
 #include "IDEScope.h"
-#include "IDEDuplicateMatcher.h"
+#include "IDEDuplicateSearch.h"
 
 
 class CIDEContent;
@@ -47,64 +47,6 @@ struct SIDEPlaceChange;
 #define IDE_DUPLICATES_MINIMUM_TOKENS		20
 
 
-//What Find Duplicates looks for.
-enum EIDEDuplicatesKind
-{
-	IDK_Expression,		//The selected expression.
-	IDK_Statements,		//The selected statements, of one block.
-	IDK_Function,		//The function the caret is in: its whole body, and runs of its statements.
-};
-
-
-//A statement of what is looked for: of one of the function's blocks (by its number), at its place in the block.
-struct SIDEDuplicateStatement
-{
-	size	uiBlock;
-	size	uiIndex;
-	int32	iFirstToken;
-	int32	iLastToken;
-	size	uiStatements;	//It and those inside it (CountIDEStatements).
-};
-
-
-typedef CArrayTemplate<SIDEDuplicateStatement>	CArrayIDEDuplicateStatements;
-
-
-//A place something looked for is written again: its file (by index, in the files found in) and where it is, lines
-//and columns from 0, its end exclusive.  The group it is of.
-struct SIDEDuplicatePlace
-{
-	size	uiGroup;
-	size	uiFile;
-	int32	iLine;
-	int32	iColumn;
-	int32	iEndLine;
-	int32	iEndColumn;
-};
-
-
-typedef CArrayTemplate<SIDEDuplicatePlace>	CArrayIDEDuplicatePlaces;
-
-
-//What was found written again: the whole of what was looked for, or a run of the function's statements (the
-//statements from uiFirst, uiCount of them, of a block), with its size.
-struct SIDEDuplicateGroup
-{
-	bool	bWhole;
-	size	uiBlock;
-	size	uiFirst;
-	size	uiCount;
-	int32	iFirstToken;	//Its tokens in the file looked from.
-	int32	iLastToken;
-	size	uiTokens;
-	size	uiStatements;
-	int32	iLine;			//Where it is in the file looked from, lines from 0.
-	int32	iEndLine;
-	size	uiPlaces;
-};
-
-
-typedef CArrayTemplate<SIDEDuplicateGroup>	CArrayIDEDuplicateGroups;
 
 
 //IntelliJ IDEA's Locate Duplicates as Find Duplicates (Edit, Control+Alt+Shift+D): where else in a scope (CIDEScope)
@@ -119,7 +61,8 @@ typedef CArrayTemplate<SIDEDuplicateGroup>	CArrayIDEDuplicateGroups;
 //
 //The dialog asks for the scope and the tick.  The files of the scope (the workspace's project files in it, C and C++
 //ones) are searched a few at a time, at each window tick, so the IDE carries on meanwhile: a file is parsed
-//(CIDERefactorUnit) only if it has every name some statement looked for must be written with.  The Duplicates tool
+//(CIDERefactorUnit) only if it has every name some statement looked for must be written with (CIDEDuplicateSearch, the
+//search engine).  The Duplicates tool
 //window lists what was found: a group for each part of what was looked for, each of its places under it, which opens
 //it (a results pane, CIDEResultsPane: a place's node's data is its index in masPlaces, and one).  Their places follow
 //their files' edits, and Next and Previous Occurrence step through them.
@@ -145,25 +88,10 @@ protected:
 	int32							miWhatEndLine;
 	int32							miWhatEndColumn;
 
-	//What is looked for, while it is looked for (mbSearching): in mcUnit, the file it is in, parsed.
+	//The search, while there is one (mbSearching), of mcScope's files: what is looked for, parsed, and how far it has got.
 	bool							mbSearching;
-	bool							mbParsed;  //mcUnit is.
-	EIDEDuplicatesKind				meKind;
-	CIDERefactorUnit				mcUnit;
-	CIDEDuplicateMatcher			mcMatcher;
-	CArrayChars						maszFree;  //The function's variables and parameters.
-	CArrayChars						maszFixed;  //The names what is looked for must be written with, for passing over a file:
-	CArrayInt						maiRequired;  //sets of them (by index, each set ended by -1), one of which a file must have all of.
-	CArrayIDEDuplicateStatements	masStatements;  //Each block's, in order: an expression is one, of no block.
-	CArrayInt						maiBlockStarts;  //Where each block's are in masStatements: the function's body is block 0.
-	size							muiSelectedFirst;  //IDK_Statements: the selected statements, of block 0.
-	size							muiSelectedCount;
-	int32							miFunctionFirst;  //The function's tokens.
-	int32							miFunctionLast;
-	CChars							mszWhat;  //What is looked for, as the tree's title names it.
 	CIDEScope						mcScope;
-	CArrayChars						maszToSearch;  //The scope's files.
-	size							muiNextFile;
+	CIDEDuplicateSearch				mcSearch;
 
 	//What was found.
 	CArrayChars						maszFiles;  //The files places are in.
@@ -225,32 +153,11 @@ public:
 
 protected:
 	void	ShowQueuedDialog(void);
-	bool	FindWhat(CChars* pszWhyNot);
-	bool	FindSelected(int32 iFirst, int32 iLast, CChars* pszWhyNot);
-	bool	FindFunction(CCPPSyntaxFunctionDefinition* pcFunction, CChars* pszWhyNot);
-	void	AddBlocks(CCPPSyntax* pcNode);
-	void	AddFixedNames(int32 iFirst, int32 iLast);
-	void	FindRequired(void);
-	void	AddRequired(int32 iFirst, int32 iLast);
-	void	AppendFunctionName(CCPPSyntaxFunctionDefinition* pcFunction, CChars* pszDest);
 	void	StopSearch(void);
 	bool	SearchSome(int64 iUntil);
-	bool	MightBeIn(const char* szText);
-	void	SearchFile(const char* szFileName);
-	void	SearchUnit(CIDERefactorUnit* pcUnit, const char* szFileName);
-	void	SearchExpressions(CIDERefactorUnit* pcUnit, const char* szFileName);
-	void	SearchBlock(CIDERefactorUnit* pcUnit, const char* szFileName, CCPPSyntaxCompoundStatement* pcBlock, CArrayChars* paszFreeThere);
-	void	SearchRuns(CIDERefactorUnit* pcUnit, const char* szFileName, CCPPSyntaxCompoundStatement* pcBlock, CArrayChars* paszFreeThere, size uiBlock, size uiFirst, size uiCount);
-	size	MatchRun(CIDERefactorUnit* pcUnit, CCPPSyntaxCompoundStatement* pcBlock, size uiAt, CArrayChars* paszFreeThere, size uiFirst, size uiMost);
-	bool	IsOwnPlace(CIDERefactorUnit* pcUnit, int32 iFirst, int32 iLast, int32 iPatternFirst, int32 iPatternLast);
-	void	AddPlace(CIDERefactorUnit* pcUnit, const char* szFileName, int32 iFirst, int32 iLast, bool bWhole, size uiBlock, size uiFirst, size uiCount);
 	void	FinishSearch(void);
 	void	ShowResults(bool bKeepSelected);
-	void	RemoveContainedPlaces(void);
-	void	SortPlaces(void);
 	void	AppendGroupName(SIDEDuplicateGroup* psGroup, CChars* pszDest);
-	SIDEDuplicateStatement*	GetStatement(size uiBlock, size uiIndex);
-	size	NumBlockStatements(size uiBlock);
 };
 
 

@@ -41,40 +41,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_DUPLICATES_TOKENS_ATTRIBUTE		"Tokens"
 #define IDE_DUPLICATES_SLICE				30		//Milliseconds of searching at each window tick.
 #define IDE_DUPLICATES_REFRESH				500		//Milliseconds after the last edit that moved a place until the tree shows it.
-#define IDE_DUPLICATES_WHAT_LENGTH			60		//The most of an expression the title shows.
-
-
-//The variables and parameters of a function of a unit searched, found once.
-struct SIDEFunctionLocals
-{
-	CCPPSyntaxFunctionDefinition*	pcFunction;
-	CArrayChars						aszNames;
-};
-
-
-typedef CArrayTemplate<SIDEFunctionLocals>	CArrayIDEFunctionLocals;
-
-
-//Collects the blocks under a node (CIDEDuplicates::AddBlocks and SearchUnit): its own first.
-class CIDEBlockFinder : public CCPPSyntaxChildVisitor
-{
-public:
-	CArrayTemplatePtr<CCPPSyntaxCompoundStatement>	mapcBlocks;
-
-	void	Visit(CCPPSyntax* pcChild) override
-	{
-		Look(pcChild);
-	}
-
-	void	Look(CCPPSyntax* pcNode)
-	{
-		if (pcNode->GetKind() == CPPS_CompoundStatement)
-		{
-			mapcBlocks.Add((CCPPSyntaxCompoundStatement*)pcNode);
-		}
-		pcNode->VisitFields(this);
-	}
-};
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -97,24 +63,11 @@ void CIDEDuplicates::Init(CIDEContent* pcContent)
 	miWhatEndLine = 0;
 	miWhatEndColumn = 0;
 	mbSearching = false;
-	mbParsed = false;
-	meKind = IDK_Function;
-	maszFree.Init();
-	maszFixed.Init();
-	maiRequired.Init();
-	masStatements.Init();
-	maiBlockStarts.Init();
-	muiSelectedFirst = 0;
-	muiSelectedCount = 0;
-	miFunctionFirst = -1;
-	miFunctionLast = -1;
-	mszWhat.Init();
 	mcScope.Init();
-	maszToSearch.Init();
-	muiNextFile = 0;
 	maszFiles.Init();
 	masGroups.Init();
 	masPlaces.Init();
+	mcSearch.Init(pcContent, &maszFiles, &masGroups, &masPlaces);
 	mszFoundTitle.Init();
 	mbFound = false;
 	mbMoved = false;
@@ -144,23 +97,8 @@ void CIDEDuplicates::Class(void)
 	U_Int32(miWhatEndLine);
 	U_Int32(miWhatEndColumn);
 	U_Bool(mbSearching);
-	U_Bool(mbParsed);
-	U_Enum(meKind);
-	U_Unknown(CIDERefactorUnit, mcUnit);
-	U_Unknown(CIDEDuplicateMatcher, mcMatcher);
-	U_Unknown(CArrayChars, maszFree);
-	U_Unknown(CArrayChars, maszFixed);
-	U_Unknown(CArrayInt, maiRequired);
-	U_Unknown(CArrayIDEDuplicateStatements, masStatements);
-	U_Unknown(CArrayInt, maiBlockStarts);
-	U_Size(muiSelectedFirst);
-	U_Size(muiSelectedCount);
-	U_Int32(miFunctionFirst);
-	U_Int32(miFunctionLast);
-	U_String(mszWhat);
 	U_Unknown(CIDEScope, mcScope);
-	U_Unknown(CArrayChars, maszToSearch);
-	U_Size(muiNextFile);
+	U_Unknown(CIDEDuplicateSearch, mcSearch);
 	U_Unknown(CArrayChars, maszFiles);
 	U_Unknown(CArrayIDEDuplicateGroups, masGroups);
 	U_Unknown(CArrayIDEDuplicatePlaces, masPlaces);
@@ -180,18 +118,12 @@ void CIDEDuplicates::Class(void)
 void CIDEDuplicates::Free(void)
 {
 	StopSearch();
+	mcSearch.Kill();
 	mszFoundTitle.Kill();
 	masPlaces.Kill();
 	masGroups.Kill();
 	maszFiles.Kill();
-	maszToSearch.Kill();
 	mcScope.Kill();
-	mszWhat.Kill();
-	maiBlockStarts.Kill();
-	masStatements.Kill();
-	maiRequired.Kill();
-	maszFixed.Kill();
-	maszFree.Kill();
 	mszWhatFile.Kill();
 	mszDirectory.Kill();
 }
@@ -305,7 +237,7 @@ bool CIDEDuplicates::ShowDialog(void)
 	}
 	StopSearch();
 	szWhyNot.Init();
-	if (!FindWhat(&szWhyNot))
+	if (!mcSearch.Parse(mszWhatFile.Text(), miWhatLine, miWhatColumn, miWhatEndLine, miWhatEndColumn, mbLiteralsFree, &szWhyNot))
 	{
 		szWhyNot.Insert(0, "Find Duplicates: ");
 		mpcContent->ShowStatus(szWhyNot.Text());
@@ -334,7 +266,7 @@ bool CIDEDuplicates::ShowDialog(void)
 	}
 
 	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Find Duplicates");
-	pWhat = mpDialog->GetForm()->CreateLabel(mszWhat.Text(), true);  //The dialog's: one of the main window's isn't drawn in it.
+	pWhat = mpDialog->GetForm()->CreateLabel(mcSearch.GetWhat(), true);  //The dialog's: one of the main window's isn't drawn in it.
 	mpDialog->AddEditor("Of:", pWhat);
 	pScope = mpDialog->AddComboBox("Scope:", aszScopes, uiScopes, iSelected);
 	pDirectory = mpDialog->AddTextField("Directory:", szDirectory.Text());
@@ -416,297 +348,8 @@ bool CIDEDuplicates::TakeWhat(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What is looked for, from where TakeWhat said: the file parsed into
-// mcUnit, and the statements (or the expression) with the names they
-// must be written with and the function's variables and parameters,
-// which they needn't.  pszWhyNot says why not if there is nothing there
-// to look for.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDuplicates::FindWhat(CChars* pszWhyNot)
-{
-	CCPPSyntax*						pcNode;
-	CCPPSyntaxFunctionDefinition*	pcFunction;
-	int32							iFirst;
-	int32							iLast;
-
-	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
-	mcUnit.Init();
-	mbParsed = true;
-	if (!mcUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), mszWhatFile.Text(), false) || !mcUnit.GetTree()->GetRoot())
-	{
-		pszWhyNot->Set("the file isn't a project's, or can't be parsed");
-		return false;
-	}
-	maszFree.ReInit();
-	maszFixed.ReInit();
-	maiRequired.ReInit();
-	masStatements.ReInit();
-	maiBlockStarts.ReInit();
-	mszWhat.Clear();
-
-	if ((miWhatLine != miWhatEndLine) || (miWhatColumn != miWhatEndColumn))
-	{
-		if (!mcUnit.FindTokensIn(miWhatLine, miWhatColumn, miWhatEndLine, miWhatEndColumn, &iFirst, &iLast))
-		{
-			pszWhyNot->Set("nothing of the file's is selected");
-			return false;
-		}
-		return FindSelected(iFirst, iLast, pszWhyNot);
-	}
-
-	pcNode = mcUnit.FindNodeAt(miWhatLine, miWhatColumn);
-	pcFunction = pcNode ? (CCPPSyntaxFunctionDefinition*)mcUnit.FindAncestor(pcNode, CPPS_FunctionDefinition) : NULL;
-	if (!pcFunction || !pcFunction->mpcBody || (pcFunction->mpcBody->GetKind() != CPPS_CompoundStatement))
-	{
-		pszWhyNot->Set("select an expression or statements, or put the caret in a function");
-		return false;
-	}
-	return FindFunction(pcFunction, pszWhyNot);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The selection, the tokens iFirst to iLast: an expression, or whole
-// statements of one block (as Extract Method takes them).  The function
-// it is in has its variables and parameters, if it is in one.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDuplicates::FindSelected(int32 iFirst, int32 iLast, CChars* pszWhyNot)
-{
-	CCPPSyntax*						pcStart;
-	CCPPSyntax*						pcNode;
-	CCPPSyntax*						pcParent;
-	CCPPSyntaxCompoundStatement*	pcBlock;
-	CCPPSyntaxCompoundStatement*	pcCandidate;
-	CCPPSyntaxFunctionDefinition*	pcFunction;
-	SIDEDuplicateStatement*			psStatement;
-	SCPPSyntaxRange					sRange;
-	CTextFile						cFile;
-	CChars							szText;
-	const char*						szFileText;
-	size							uiLength;
-	size							i;
-	size							j;
-
-	pcStart = mcUnit.FindNodeOfTokens(iFirst, iFirst);
-	pcFunction = pcStart ? (CCPPSyntaxFunctionDefinition*)mcUnit.FindAncestor(pcStart, CPPS_FunctionDefinition) : NULL;
-	if (pcFunction)
-	{
-		FindIDEFunctionLocals(&mcUnit, pcFunction, &maszFree);
-		miFunctionFirst = pcFunction->miFirstToken;
-		miFunctionLast = pcFunction->miLastToken;
-	}
-	else
-	{
-		miFunctionFirst = -1;
-		miFunctionLast = -1;
-	}
-
-	//An expression.
-	pcNode = mcUnit.FindNodeOfTokens(iFirst, iLast);
-	while (pcNode && !mcUnit.IsExpression(pcNode) && pcNode->mpcParent && (pcNode->mpcParent->miFirstToken == iFirst) && (pcNode->mpcParent->miLastToken == iLast))
-	{
-		pcNode = pcNode->mpcParent;
-	}
-	if (pcNode && mcUnit.IsExpression(pcNode) && (pcNode->miFirstToken == iFirst) && (pcNode->miLastToken == iLast))
-	{
-		meKind = IDK_Expression;
-		psStatement = masStatements.Add();
-		psStatement->uiBlock = MAX_SIZE;
-		psStatement->uiIndex = 0;
-		psStatement->iFirstToken = iFirst;
-		psStatement->iLastToken = iLast;
-		psStatement->uiStatements = 0;
-		AddFixedNames(iFirst, iLast);
-		szText.Init();
-		cFile.Init();
-		szFileText = NULL;
-		if (mcUnit.GetTokensRange(iFirst, iLast, &sRange) && mpcContent->GetDocuments()->GetFileText(mszWhatFile.Text(), &cFile, &szFileText, &uiLength) && szFileText)
-		{
-			AppendIDERangeText(szFileText, &sRange, &szText);
-		}
-		else
-		{
-			mcUnit.AppendTokens(iFirst, iLast, &szText);
-		}
-		cFile.Kill();
-		szText.Replace('\n', ' ');
-		szText.Replace('\t', ' ');
-		if (szText.Length() > IDE_DUPLICATES_WHAT_LENGTH)
-		{
-			szText.SetLength(IDE_DUPLICATES_WHAT_LENGTH);
-			szText.Append("...");
-		}
-		mszWhat.Append('\'')->Append(szText)->Append('\'');
-		szText.Kill();
-		mcMatcher.Init(&mcUnit, &maszFree, mbLiteralsFree);
-		return true;
-	}
-
-	//Statements of one block: the block's are block 0.
-	pcBlock = NULL;
-	for (pcParent = pcStart; pcParent && !pcBlock; pcParent = pcParent->mpcParent)
-	{
-		if (pcParent->GetKind() != CPPS_CompoundStatement)
-		{
-			continue;
-		}
-		pcCandidate = (CCPPSyntaxCompoundStatement*)pcParent;
-		for (i = 0; !pcBlock && (i < pcCandidate->macpStatements.NumElements()); i++)
-		{
-			if (pcCandidate->macpStatements.GetPtr(i)->miFirstToken != iFirst)
-			{
-				continue;
-			}
-			for (j = i; !pcBlock && (j < pcCandidate->macpStatements.NumElements()); j++)
-			{
-				if (pcCandidate->macpStatements.GetPtr(j)->miLastToken == iLast)
-				{
-					pcBlock = pcCandidate;
-					muiSelectedFirst = i;
-					muiSelectedCount = j - i + 1;
-				}
-			}
-		}
-	}
-	if (!pcBlock || !mcUnit.GetTokensRange(iFirst, iLast, &sRange))
-	{
-		pszWhyNot->Set("the selection isn't an expression, or whole statements of one block");
-		return false;
-	}
-	meKind = IDK_Statements;
-	AddBlocks(pcBlock);
-	AddFixedNames(iFirst, iLast);
-	mszWhat.Append("the statements at line ")->Append(sRange.iLine + 1);
-	if (sRange.iEndLine > sRange.iLine)
-	{
-		mszWhat.Append(" to ")->Append(sRange.iEndLine + 1);
-	}
-	mcMatcher.Init(&mcUnit, &maszFree, mbLiteralsFree);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The function the caret is in: each of its blocks' statements, its body
-// block 0, with its variables and parameters.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDuplicates::FindFunction(CCPPSyntaxFunctionDefinition* pcFunction, CChars* pszWhyNot)
-{
-	meKind = IDK_Function;
-	FindIDEFunctionLocals(&mcUnit, pcFunction, &maszFree);
-	miFunctionFirst = pcFunction->miFirstToken;
-	miFunctionLast = pcFunction->miLastToken;
-	AddBlocks(pcFunction->mpcBody);
-	if (masStatements.NumElements() == 0)
-	{
-		pszWhyNot->Set("the function has no statements");
-		return false;
-	}
-	AddFixedNames(pcFunction->mpcBody->miFirstToken, pcFunction->mpcBody->miLastToken);
-	AppendFunctionName(pcFunction, &mszWhat);
-	mcMatcher.Init(&mcUnit, &maszFree, mbLiteralsFree);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The blocks under pcNode (it first, if it is one), each a block of what
-// is looked for with its statements.  Only the first is taken for
-// selected statements: what is in them is matched as part of them.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::AddBlocks(CCPPSyntax* pcNode)
-{
-	CIDEBlockFinder					cFinder;
-	CCPPSyntaxCompoundStatement*	pcBlock;
-	CCPPSyntax*						pcStatement;
-	SIDEDuplicateStatement*			psStatement;
-	size							uiBlocks;
-	size							i;
-	size							j;
-
-	cFinder.mapcBlocks.Init();
-	cFinder.Look(pcNode);
-	uiBlocks = (meKind == IDK_Statements) ? 1 : cFinder.mapcBlocks.NumElements();
-	for (i = 0; (i < uiBlocks) && (i < cFinder.mapcBlocks.NumElements()); i++)
-	{
-		pcBlock = cFinder.mapcBlocks.GetPtr(i);
-		maiBlockStarts.Add((int)masStatements.NumElements());
-		for (j = 0; j < pcBlock->macpStatements.NumElements(); j++)
-		{
-			pcStatement = pcBlock->macpStatements.GetPtr(j);
-			psStatement = masStatements.Add();
-			psStatement->uiBlock = maiBlockStarts.NumElements() - 1;
-			psStatement->uiIndex = j;
-			psStatement->iFirstToken = pcStatement->miFirstToken;
-			psStatement->iLastToken = pcStatement->miLastToken;
-			psStatement->uiStatements = CountIDEStatements(pcStatement);
-		}
-	}
-	cFinder.mapcBlocks.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The names the tokens iFirst to iLast are written with that aren't the
-// function's own, once each: a file that has none of what a statement
-// is written with can't have it written again.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::AddFixedNames(int32 iFirst, int32 iLast)
-{
-	CIDEDuplicateMatcher	cMatcher;
-	SPreprocessedToken*		psSource;
-	int32					iToken;
-
-	cMatcher.Init(&mcUnit, &maszFree, false);
-	for (iToken = iFirst; iToken <= iLast; iToken++)
-	{
-		if (cMatcher.IsFixedIdentifier(iToken))
-		{
-			psSource = mcUnit.GetTokeniser()->GetSource(mcUnit.GetTokeniser()->Get((size)iToken));
-			if (psSource && (maszFixed.GetIndex(psSource->szText, psSource->uiLength) == ARRAY_ELEMENT_NOT_FOUND))
-			{
-				maszFixed.Add(psSource->szText, 0, psSource->uiLength);
-			}
-		}
-	}
-	cMatcher.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The function's name as it is written: "CMix::Sum".
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::AppendFunctionName(CCPPSyntaxFunctionDefinition* pcFunction, CChars* pszDest)
-{
-	CCPPSyntaxName*	pcName;
-
-	pcName = pcFunction->mpcDeclarator ? pcFunction->mpcDeclarator->GetName() : NULL;
-	if (pcName && (pcName->miFirstToken >= 0))
-	{
-		mcUnit.AppendTokens(pcName->miFirstToken, pcName->miLastToken, pszDest);
-	}
-	else
-	{
-		pszDest->Append("the function");
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The search starts: in the scope as the IDE is now, or with bRerun in
-// the one it last looked in, and for what TakeWhat last took (FindWhat,
+// the one it last looked in, and for what TakeWhat last took (Parse,
 // unless the dialog found it already).  The tool window shows how far it
 // has got, then what was found.  With bWait it is searched to the end
 // now; otherwise a little at each window tick (Poll).  False if there is
@@ -715,19 +358,16 @@ void CIDEDuplicates::AppendFunctionName(CCPPSyntaxFunctionDefinition* pcFunction
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDuplicates::Start(bool bRerun, bool bWait)
 {
-	CIDECodeModel*	pcModel;
-	CChars			szWhyNot;
-	const char*		szFile;
-	size			i;
+	CChars	szWhyNot;
 
 	if (mbSearching)
 	{
 		StopSearch();
 	}
-	if (!mbParsed)
+	if (!mcSearch.IsParsed())
 	{
 		szWhyNot.Init();
-		if (!FindWhat(&szWhyNot))
+		if (!mcSearch.Parse(mszWhatFile.Text(), miWhatLine, miWhatColumn, miWhatEndLine, miWhatEndColumn, mbLiteralsFree, &szWhyNot))
 		{
 			szWhyNot.Insert(0, "Find Duplicates: ");
 			mpcContent->ShowStatus(szWhyNot.Text());
@@ -737,25 +377,11 @@ bool CIDEDuplicates::Start(bool bRerun, bool bWait)
 		}
 		szWhyNot.Kill();
 	}
-	mcMatcher.Init(&mcUnit, &maszFree, mbLiteralsFree);
-	FindRequired();
 	if (!bRerun)
 	{
 		mcScope.Capture(mpcContent, meScope, mszDirectory.Text());
 	}
-
-	//The scope's files that a project builds, C and C++ ones.
-	pcModel = mpcContent->GetCodeModel();
-	maszToSearch.ReInit();
-	for (i = 0; i < pcModel->NumProjectFiles(); i++)
-	{
-		szFile = pcModel->GetProjectFile(i);
-		if ((FindIDEFileType(szFile) != IFT_Other) && mcScope.Contains(mpcContent, szFile))
-		{
-			maszToSearch.Add(szFile);
-		}
-	}
-	muiNextFile = 0;
+	mcSearch.Begin(&mcScope, mbLiteralsFree, muiMinimumStatements, muiMinimumTokens);
 	maszFiles.ReInit();
 	masGroups.ReInit();
 	masPlaces.ReInit();
@@ -797,15 +423,8 @@ void CIDEDuplicates::WaitForSearch(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDuplicates::StopSearch(void)
 {
-	if (mbParsed)
-	{
-		mcMatcher.Kill();
-		mcUnit.Kill();
-		mbParsed = false;
-	}
+	mcSearch.Stop();
 	mbSearching = false;
-	maszToSearch.ReInit();
-	muiNextFile = 0;
 }
 
 
@@ -818,526 +437,12 @@ void CIDEDuplicates::StopSearch(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDuplicates::SearchSome(int64 iUntil)
 {
-	do
+	if (mcSearch.SearchSome(iUntil))
 	{
-		if (muiNextFile >= maszToSearch.NumElements())
-		{
-			FinishSearch();
-			return false;
-		}
-		SearchFile(maszToSearch.GetText(muiNextFile));
-		muiNextFile++;
+		return true;
 	}
-	while (GetDebugTickCount() < iUntil);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The sets of names a file must have all of one of to have something
-// looked for written in it: an expression's or the selected statements'
-// names; for a function, its whole body's, and for each of its
-// statements those of the smallest run from it that is big enough to be
-// listed.  Any run listed starts with one of those.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::FindRequired(void)
-{
-	SIDEDuplicateStatement*	psFirst;
-	SIDEDuplicateStatement*	psLast;
-	size					uiBlock;
-	size					uiCount;
-	size					uiStatements;
-	size					p;
-	size					q;
-
-	maiRequired.ReInit();
-	if (meKind == IDK_Expression)
-	{
-		AddRequired(masStatements.Get(0)->iFirstToken, masStatements.Get(0)->iLastToken);
-		return;
-	}
-	if (meKind == IDK_Statements)
-	{
-		AddRequired(GetStatement(0, muiSelectedFirst)->iFirstToken, GetStatement(0, muiSelectedFirst + muiSelectedCount - 1)->iLastToken);
-		return;
-	}
-
-	uiCount = NumBlockStatements(0);
-	if (uiCount > 0)
-	{
-		AddRequired(GetStatement(0, 0)->iFirstToken, GetStatement(0, uiCount - 1)->iLastToken);
-	}
-	for (uiBlock = 0; uiBlock < maiBlockStarts.NumElements(); uiBlock++)
-	{
-		uiCount = NumBlockStatements(uiBlock);
-		for (p = 0; p < uiCount; p++)
-		{
-			psFirst = GetStatement(uiBlock, p);
-			uiStatements = 0;
-			for (q = p; q < uiCount; q++)
-			{
-				psLast = GetStatement(uiBlock, q);
-				uiStatements += psLast->uiStatements;
-				if ((uiStatements >= muiMinimumStatements) && ((size)(psLast->iLastToken - psFirst->iFirstToken + 1) >= muiMinimumTokens))
-				{
-					AddRequired(psFirst->iFirstToken, psLast->iLastToken);
-					break;
-				}
-			}
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A set of names a file may need all of: those the tokens iFirst to
-// iLast must be written with (a name may be in it twice).
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::AddRequired(int32 iFirst, int32 iLast)
-{
-	SPreprocessedToken*	psSource;
-	size				uiName;
-	int32				iToken;
-
-	for (iToken = iFirst; iToken <= iLast; iToken++)
-	{
-		if (mcMatcher.IsFixedIdentifier(iToken))
-		{
-			psSource = mcUnit.GetTokeniser()->GetSource(mcUnit.GetTokeniser()->Get((size)iToken));
-			uiName = psSource ? maszFixed.GetIndex(psSource->szText, psSource->uiLength) : ARRAY_ELEMENT_NOT_FOUND;
-			if (uiName != ARRAY_ELEMENT_NOT_FOUND)
-			{
-				maiRequired.Add((int)uiName);
-			}
-		}
-	}
-	maiRequired.Add(-1);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a file's text could have something looked for written in it:
-// it has every name of one of the sets (FindRequired), as text, so it may
-// only seem to.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDuplicates::MightBeIn(const char* szText)
-{
-	CArrayInt	aiHas;
-	size		i;
-	int			iName;
-	bool		bAll;
-
-	aiHas.Init();
-	for (i = 0; i < maszFixed.NumElements(); i++)
-	{
-		aiHas.Add(strstr(szText, maszFixed.GetText(i)) ? 1 : 0);
-	}
-	bAll = true;
-	for (i = 0; i < maiRequired.NumElements(); i++)
-	{
-		iName = maiRequired.GetValue(i);
-		if (iName < 0)
-		{
-			if (bAll)
-			{
-				aiHas.Kill();
-				return true;
-			}
-			bAll = true;
-		}
-		else if (aiHas.GetValue((size)iName) == 0)
-		{
-			bAll = false;
-		}
-	}
-	aiHas.Kill();
+	FinishSearch();
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A file of the scope: its text, as its editor has it if it is open, is
-// looked at first, and only if it might have something is it parsed and
-// searched.  The file looked from is searched as it was parsed for what
-// is looked for.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::SearchFile(const char* szFileName)
-{
-	CIDERefactorUnit	cUnit;
-	CTextFile			cFile;
-	const char*			szText;
-	size				uiLength;
-	bool				bMight;
-
-	cFile.Init();
-	bMight = mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength) && szText && MightBeIn(szText);
-	cFile.Kill();
-	if (!bMight)
-	{
-		return;
-	}
-	if (StringInsensitiveCompare(szFileName, mszWhatFile.Text()) == 0)
-	{
-		SearchUnit(&mcUnit, szFileName);
-		return;
-	}
-	cUnit.Init();
-	if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, false) && cUnit.GetTree()->GetRoot())
-	{
-		SearchUnit(&cUnit, szFileName);
-	}
-	cUnit.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A parsed file: its expressions, or each of its blocks (with the
-// variables and parameters of the function it is in, which can stand
-// for the function looked from's), is compared with what is looked for.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::SearchUnit(CIDERefactorUnit* pcUnit, const char* szFileName)
-{
-	CIDEBlockFinder					cFinder;
-	CArrayIDEFunctionLocals			asLocals;
-	SIDEFunctionLocals*				psLocals;
-	CCPPSyntaxCompoundStatement*	pcBlock;
-	CCPPSyntaxFunctionDefinition*	pcFunction;
-	size							i;
-	size							j;
-
-	if (meKind == IDK_Expression)
-	{
-		SearchExpressions(pcUnit, szFileName);
-		return;
-	}
-
-	cFinder.mapcBlocks.Init();
-	cFinder.Look(pcUnit->GetTree()->GetRoot());
-	asLocals.Init();
-	for (i = 0; i < cFinder.mapcBlocks.NumElements(); i++)
-	{
-		pcBlock = cFinder.mapcBlocks.GetPtr(i);
-		if ((pcBlock->macpStatements.NumElements() == 0) || !IsIDETokenOfFile(pcUnit, pcBlock->miFirstToken))
-		{
-			continue;
-		}
-		pcFunction = (CCPPSyntaxFunctionDefinition*)pcUnit->FindAncestor(pcBlock, CPPS_FunctionDefinition);
-		psLocals = NULL;
-		for (j = 0; pcFunction && !psLocals && (j < asLocals.NumElements()); j++)
-		{
-			if (asLocals.Get(j)->pcFunction == pcFunction)
-			{
-				psLocals = asLocals.Get(j);
-			}
-		}
-		if (pcFunction && !psLocals)
-		{
-			psLocals = asLocals.Add();
-			psLocals->pcFunction = pcFunction;
-			psLocals->aszNames.Init();
-			FindIDEFunctionLocals(pcUnit, pcFunction, &psLocals->aszNames);
-		}
-		SearchBlock(pcUnit, szFileName, pcBlock, psLocals ? &psLocals->aszNames : NULL);
-	}
-	for (i = 0; i < asLocals.NumElements(); i++)
-	{
-		asLocals.Get(i)->aszNames.Kill();
-	}
-	asLocals.Kill();
-	cFinder.mapcBlocks.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The expressions of the unit that are as many tokens as the one looked
-// for, compared with it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::SearchExpressions(CIDERefactorUnit* pcUnit, const char* szFileName)
-{
-	CIDEDuplicatePlaceFinder		cFinder;
-	CCPPSyntax*						pcNode;
-	CCPPSyntaxFunctionDefinition*	pcFunction;
-	SIDEDuplicateStatement*			psExpression;
-	CArrayInt						aiFirsts;
-	CArrayChars						aszThere;
-	CArrayChars						aszNames;
-	size							i;
-	int32							iTokens;
-	int32							iAt;
-
-	psExpression = masStatements.Get(0);
-	iTokens = psExpression->iLastToken - psExpression->iFirstToken + 1;
-	aiFirsts.Init();
-	cFinder.mpcUnit = pcUnit;
-	cFinder.mpaiFirsts = &aiFirsts;
-	cFinder.miTokens = iTokens;
-	cFinder.mbExpression = true;
-	pcUnit->GetTree()->GetRoot()->VisitFields(&cFinder);
-	aszNames.Init();
-	for (i = 0; i < aiFirsts.NumElements(); i++)
-	{
-		iAt = aiFirsts.GetValue(i);
-		if (!IsIDETokenOfFile(pcUnit, iAt) || IsOwnPlace(pcUnit, iAt, iAt + iTokens - 1, psExpression->iFirstToken, psExpression->iLastToken))
-		{
-			continue;
-		}
-		pcNode = pcUnit->FindNodeOfTokens(iAt, iAt);
-		pcFunction = pcNode ? (CCPPSyntaxFunctionDefinition*)pcUnit->FindAncestor(pcNode, CPPS_FunctionDefinition) : NULL;
-		aszThere.Init();
-		if (pcFunction)
-		{
-			FindIDEFunctionLocals(pcUnit, pcFunction, &aszThere);
-		}
-		mcMatcher.StartNames(&aszNames);
-		if (mcMatcher.Match(psExpression->iFirstToken, iTokens, pcUnit, iAt, &aszThere, &aszNames))
-		{
-			AddPlace(pcUnit, szFileName, iAt, iAt + iTokens - 1, true, MAX_SIZE, 0, 1);
-		}
-		aszThere.Kill();
-	}
-	aszNames.Kill();
-	aiFirsts.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A block of the unit, compared with each block of what is looked for.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::SearchBlock(CIDERefactorUnit* pcUnit, const char* szFileName, CCPPSyntaxCompoundStatement* pcBlock, CArrayChars* paszFreeThere)
-{
-	size	uiBlock;
-
-	for (uiBlock = 0; uiBlock < maiBlockStarts.NumElements(); uiBlock++)
-	{
-		SearchRuns(pcUnit, szFileName, pcBlock, paszFreeThere, uiBlock, (size)maiBlockStarts.GetValue(uiBlock), NumBlockStatements(uiBlock));
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The runs of statements of block uiBlock (uiCount of them from
-// masStatements' uiFirst) that pcBlock's statements are, from each of
-// its statements on.  Selected statements are found only whole.  A
-// function's are found from each of its statements, as many as are the
-// same: a run already found isn't found again from its second statement,
-// a place inside the function looked from is found only after the run it
-// is the same as (not both ways round), and a run smaller than the
-// minimums isn't listed, unless it is the function's whole body, written
-// as the whole body of another.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::SearchRuns(CIDERefactorUnit* pcUnit, const char* szFileName, CCPPSyntaxCompoundStatement* pcBlock, CArrayChars* paszFreeThere, size uiBlock, size uiFirst, size uiCount)
-{
-	uint8*					puiCovered;
-	SIDEDuplicateStatement*	psFirst;
-	SIDEDuplicateStatement*	psLast;
-	size					uiThere;
-	size					uiStatements;
-	size					uiTokens;
-	size					uiRun;
-	size					p;
-	size					c;
-	size					k;
-	int32					iAtFirst;
-	int32					iAtLast;
-	bool					bWhole;
-
-	uiThere = pcBlock->macpStatements.NumElements();
-	if (meKind == IDK_Statements)
-	{
-		for (c = 0; c < uiThere; c++)
-		{
-			uiRun = MatchRun(pcUnit, pcBlock, c, paszFreeThere, uiFirst + muiSelectedFirst, muiSelectedCount);
-			if (uiRun == muiSelectedCount)
-			{
-				psFirst = masStatements.Get(uiFirst + muiSelectedFirst);
-				psLast = masStatements.Get(uiFirst + muiSelectedFirst + uiRun - 1);
-				iAtFirst = pcBlock->macpStatements.GetPtr(c)->miFirstToken;
-				iAtLast = pcBlock->macpStatements.GetPtr(c + uiRun - 1)->miLastToken;
-				if (!IsOwnPlace(pcUnit, iAtFirst, iAtLast, psFirst->iFirstToken, psLast->iLastToken))
-				{
-					AddPlace(pcUnit, szFileName, iAtFirst, iAtLast, true, uiBlock, muiSelectedFirst, uiRun);
-				}
-			}
-		}
-		return;
-	}
-
-	puiCovered = (uint8*)calloc(uiCount * uiThere + 1, 1);
-	for (p = 0; p < uiCount; p++)
-	{
-		for (c = 0; c < uiThere; c++)
-		{
-			if (puiCovered[p * uiThere + c])
-			{
-				continue;
-			}
-			uiRun = MatchRun(pcUnit, pcBlock, c, paszFreeThere, uiFirst + p, uiCount - p);
-			for (k = 0; k < uiRun; k++)
-			{
-				puiCovered[(p + k) * uiThere + c + k] = 1;
-			}
-			if (uiRun == 0)
-			{
-				continue;
-			}
-			psFirst = masStatements.Get(uiFirst + p);
-			psLast = masStatements.Get(uiFirst + p + uiRun - 1);
-			iAtFirst = pcBlock->macpStatements.GetPtr(c)->miFirstToken;
-			iAtLast = pcBlock->macpStatements.GetPtr(c + uiRun - 1)->miLastToken;
-			if (IsOwnPlace(pcUnit, iAtFirst, iAtLast, psFirst->iFirstToken, psLast->iLastToken) ||
-				((pcUnit == &mcUnit) && (iAtFirst >= miFunctionFirst) && (iAtFirst <= miFunctionLast) && (iAtFirst < psFirst->iFirstToken)))
-			{
-				continue;
-			}
-			bWhole = (uiBlock == 0) && (p == 0) && (uiRun == uiCount) && (c == 0) && (uiThere == uiRun) && pcBlock->mpcParent && (pcBlock->mpcParent->GetKind() == CPPS_FunctionDefinition);
-			uiStatements = 0;
-			for (k = 0; k < uiRun; k++)
-			{
-				uiStatements += masStatements.Get(uiFirst + p + k)->uiStatements;
-			}
-			uiTokens = (size)(psLast->iLastToken - psFirst->iFirstToken + 1);
-			if (bWhole || ((uiStatements >= muiMinimumStatements) && (uiTokens >= muiMinimumTokens)))
-			{
-				AddPlace(pcUnit, szFileName, iAtFirst, iAtLast, bWhole, uiBlock, p, uiRun);
-			}
-		}
-	}
-	free(puiCovered);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many of pcBlock's statements from uiAt are, one after another, the
-// statements looked for from masStatements' uiFirst, at most uiMost:
-// sharing the names they give the function's variables and parameters.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDEDuplicates::MatchRun(CIDERefactorUnit* pcUnit, CCPPSyntaxCompoundStatement* pcBlock, size uiAt, CArrayChars* paszFreeThere, size uiFirst, size uiMost)
-{
-	CArrayChars				aszNames;
-	CCPPSyntax*				pcThere;
-	SIDEDuplicateStatement*	psStatement;
-	size					uiRun;
-	int32					iTokens;
-
-	aszNames.Init();
-	mcMatcher.StartNames(&aszNames);
-	for (uiRun = 0; (uiRun < uiMost) && (uiAt + uiRun < pcBlock->macpStatements.NumElements()); uiRun++)
-	{
-		psStatement = masStatements.Get(uiFirst + uiRun);
-		pcThere = pcBlock->macpStatements.GetPtr(uiAt + uiRun);
-		iTokens = psStatement->iLastToken - psStatement->iFirstToken + 1;
-		if ((pcThere->miFirstToken < 0) || (pcThere->miLastToken - pcThere->miFirstToken + 1 != iTokens) ||
-			!mcMatcher.Match(psStatement->iFirstToken, iTokens, pcUnit, pcThere->miFirstToken, paszFreeThere ? paszFreeThere : &maszFixed, &aszNames))
-		{
-			break;
-		}
-	}
-	aszNames.Kill();
-	return uiRun;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the tokens iFirst to iLast of pcUnit are (or overlap) the
-// tokens iPatternFirst to iPatternLast of what is looked for itself.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDuplicates::IsOwnPlace(CIDERefactorUnit* pcUnit, int32 iFirst, int32 iLast, int32 iPatternFirst, int32 iPatternLast)
-{
-	return (pcUnit == &mcUnit) && (iFirst <= iPatternLast) && (iLast >= iPatternFirst);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A place found, the tokens iFirst to iLast of pcUnit (the file
-// szFileName's own), of the group of the whole of what is looked for or
-// of the run (uiCount statements from uiFirst of block uiBlock).
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::AddPlace(CIDERefactorUnit* pcUnit, const char* szFileName, int32 iFirst, int32 iLast, bool bWhole, size uiBlock, size uiFirst, size uiCount)
-{
-	SIDEDuplicateGroup*		psGroup;
-	SIDEDuplicatePlace*		psPlace;
-	SIDEDuplicateStatement*	psFirst;
-	SIDEDuplicateStatement*	psLast;
-	SCPPSyntaxRange			sRange;
-	SCPPSyntaxRange			sPattern;
-	size					uiGroup;
-	size					uiFile;
-	size					i;
-
-	if (!pcUnit->GetTokensRange(iFirst, iLast, &sRange))
-	{
-		return;
-	}
-	for (uiGroup = 0; uiGroup < masGroups.NumElements(); uiGroup++)
-	{
-		psGroup = masGroups.Get(uiGroup);
-		if ((psGroup->bWhole == bWhole) && (psGroup->uiBlock == uiBlock) && (psGroup->uiFirst == uiFirst) && (psGroup->uiCount == uiCount))
-		{
-			break;
-		}
-	}
-	if (uiGroup == masGroups.NumElements())
-	{
-		psFirst = (uiBlock == MAX_SIZE) ? masStatements.Get(0) : GetStatement(uiBlock, uiFirst);
-		psLast = (uiBlock == MAX_SIZE) ? psFirst : GetStatement(uiBlock, uiFirst + uiCount - 1);
-		psGroup = masGroups.Add();
-		psGroup->bWhole = bWhole;
-		psGroup->uiBlock = uiBlock;
-		psGroup->uiFirst = uiFirst;
-		psGroup->uiCount = uiCount;
-		psGroup->iFirstToken = psFirst->iFirstToken;
-		psGroup->iLastToken = psLast->iLastToken;
-		psGroup->uiTokens = (size)(psLast->iLastToken - psFirst->iFirstToken + 1);
-		psGroup->uiStatements = 0;
-		for (i = 0; (uiBlock != MAX_SIZE) && (i < uiCount); i++)
-		{
-			psGroup->uiStatements += GetStatement(uiBlock, uiFirst + i)->uiStatements;
-		}
-		psGroup->iLine = 0;
-		psGroup->iEndLine = 0;
-		if (mcUnit.GetTokensRange(psGroup->iFirstToken, psGroup->iLastToken, &sPattern))
-		{
-			psGroup->iLine = sPattern.iLine;
-			psGroup->iEndLine = sPattern.iEndLine;
-		}
-		psGroup->uiPlaces = 0;
-	}
-
-	uiFile = maszFiles.GetIndex(szFileName);
-	if (uiFile == ARRAY_ELEMENT_NOT_FOUND)
-	{
-		uiFile = maszFiles.NumElements();
-		maszFiles.Add(szFileName);
-	}
-	psPlace = masPlaces.Add();
-	psPlace->uiGroup = uiGroup;
-	psPlace->uiFile = uiFile;
-	psPlace->iLine = sRange.iLine;
-	psPlace->iColumn = sRange.iColumn;
-	psPlace->iEndLine = sRange.iEndLine;
-	psPlace->iEndColumn = sRange.iEndColumn;
 }
 
 
@@ -1352,17 +457,16 @@ void CIDEDuplicates::FinishSearch(void)
 	CChars	szStatus;
 	size	uiGroups;
 
-	RemoveContainedPlaces();
-	SortPlaces();
+	mcSearch.Finish();
 
 	mszFoundTitle.Set("Duplicates of ");
-	mszFoundTitle.Append(mszWhat);
+	mszFoundTitle.Append(mcSearch.GetWhat());
 	mszFoundTitle.Append(' ');
 	mcScope.AppendName(mpcContent, &mszFoundTitle);
 	mszFoundTitle.Append("  ");
 	AppendIDECount(&mszFoundTitle, masPlaces.NumElements(), " place", " places");
 	uiGroups = masGroups.NumElements();
-	if (meKind == IDK_Function)
+	if (mcSearch.GetKind() == IDK_Function)
 	{
 		AppendIDECount(mszFoundTitle.Append(", "), uiGroups, " part", " parts");
 	}
@@ -1384,162 +488,8 @@ void CIDEDuplicates::FinishSearch(void)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// A place inside another of the same file, of a group that is (or is
-// in) the other's, is the other's part written again: it isn't listed.
-// The groups left with no places go.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::RemoveContainedPlaces(void)
-{
-	SIDEDuplicatePlace*	psPlace;
-	SIDEDuplicatePlace*	psOther;
-	SIDEDuplicateGroup*	psGroup;
-	SIDEDuplicateGroup*	psOtherGroup;
-	CArrayInt			aiNewGroups;
-	size				i;
-	size				j;
-	bool				bInside;
-
-	for (i = masPlaces.NumElements(); i > 0; i--)
-	{
-		psPlace = masPlaces.Get(i - 1);
-		psGroup = masGroups.Get(psPlace->uiGroup);
-		bInside = false;
-		for (j = 0; !bInside && (j < masPlaces.NumElements()); j++)
-		{
-			psOther = masPlaces.Get(j);
-			if ((j == i - 1) || (psOther->uiFile != psPlace->uiFile) || (psOther->uiGroup == psPlace->uiGroup))
-			{
-				continue;
-			}
-			psOtherGroup = masGroups.Get(psOther->uiGroup);
-			bInside = (psOtherGroup->iFirstToken <= psGroup->iFirstToken) && (psOtherGroup->iLastToken >= psGroup->iLastToken) &&
-					  (!ComesBeforeIDEPlace(psPlace->iLine, psPlace->iColumn, psOther->iLine, psOther->iColumn)) &&
-					  (!ComesBeforeIDEPlace(psOther->iEndLine, psOther->iEndColumn, psPlace->iEndLine, psPlace->iEndColumn));
-		}
-		if (bInside)
-		{
-			masPlaces.RemoveAt(i - 1);
-		}
-	}
-
-	for (i = 0; i < masGroups.NumElements(); i++)
-	{
-		masGroups.Get(i)->uiPlaces = 0;
-	}
-	for (i = 0; i < masPlaces.NumElements(); i++)
-	{
-		masGroups.Get(masPlaces.Get(i)->uiGroup)->uiPlaces++;
-	}
-	aiNewGroups.Init();
-	for (i = 0, j = 0; i < masGroups.NumElements(); i++)
-	{
-		aiNewGroups.Add((masGroups.Get(i)->uiPlaces > 0) ? (int)j++ : -1);
-	}
-	for (i = masGroups.NumElements(); i > 0; i--)
-	{
-		if (masGroups.Get(i - 1)->uiPlaces == 0)
-		{
-			masGroups.RemoveAt(i - 1);
-		}
-	}
-	for (i = 0; i < masPlaces.NumElements(); i++)
-	{
-		psPlace = masPlaces.Get(i);
-		psPlace->uiGroup = (size)aiNewGroups.GetValue(psPlace->uiGroup);
-	}
-	aiNewGroups.Kill();
-}
-
-
 //The order of the groups: the whole first, then the biggest, then as they are in the function.
-static int CompareIDEDuplicateGroups(const void* pv1, const void* pv2)
-{
-	SIDEDuplicateGroup*	ps1;
-	SIDEDuplicateGroup*	ps2;
-
-	ps1 = (SIDEDuplicateGroup*)pv1;
-	ps2 = (SIDEDuplicateGroup*)pv2;
-	if (ps1->bWhole != ps2->bWhole)
-	{
-		return ps1->bWhole ? -1 : 1;
-	}
-	if (ps1->uiTokens != ps2->uiTokens)
-	{
-		return (ps1->uiTokens > ps2->uiTokens) ? -1 : 1;
-	}
-	return (ps1->iFirstToken < ps2->iFirstToken) ? -1 : ((ps1->iFirstToken > ps2->iFirstToken) ? 1 : 0);
-}
-
-
 //The order of the places: by group, then file, then where in it.
-static int CompareIDEDuplicatePlaces(const void* pv1, const void* pv2)
-{
-	SIDEDuplicatePlace*	ps1;
-	SIDEDuplicatePlace*	ps2;
-
-	ps1 = (SIDEDuplicatePlace*)pv1;
-	ps2 = (SIDEDuplicatePlace*)pv2;
-	if (ps1->uiGroup != ps2->uiGroup)
-	{
-		return (ps1->uiGroup < ps2->uiGroup) ? -1 : 1;
-	}
-	if (ps1->uiFile != ps2->uiFile)
-	{
-		return (ps1->uiFile < ps2->uiFile) ? -1 : 1;
-	}
-	if (ps1->iLine != ps2->iLine)
-	{
-		return (ps1->iLine < ps2->iLine) ? -1 : 1;
-	}
-	return (ps1->iColumn < ps2->iColumn) ? -1 : ((ps1->iColumn > ps2->iColumn) ? 1 : 0);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The groups in their order, the places' group numbers following them,
-// and the places in theirs.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEDuplicates::SortPlaces(void)
-{
-	CArrayIDEDuplicateGroups	asSorted;
-	CArrayInt					aiNewGroups;
-	SIDEDuplicatePlace*			psPlace;
-	size						i;
-	size						j;
-
-	asSorted.Init();
-	asSorted.Copy(&masGroups);
-	asSorted.QuickSort(CompareIDEDuplicateGroups);
-	aiNewGroups.Init();
-	for (i = 0; i < masGroups.NumElements(); i++)
-	{
-		for (j = 0; j < asSorted.NumElements(); j++)
-		{
-			if (memcmp(masGroups.Get(i), asSorted.Get(j), sizeof(SIDEDuplicateGroup)) == 0)
-			{
-				break;
-			}
-		}
-		aiNewGroups.Add((int)j);
-	}
-	for (i = 0; i < masPlaces.NumElements(); i++)
-	{
-		psPlace = masPlaces.Get(i);
-		psPlace->uiGroup = (size)aiNewGroups.GetValue(psPlace->uiGroup);
-	}
-	aiNewGroups.Kill();
-	masGroups.ReInit();
-	masGroups.Copy(&asSorted);
-	asSorted.Kill();
-	masPlaces.QuickSort(CompareIDEDuplicatePlaces);
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // What a group is, as its tree row says: "Lines 12 to 15, 4 statements,
@@ -1548,7 +498,7 @@ void CIDEDuplicates::SortPlaces(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDuplicates::AppendGroupName(SIDEDuplicateGroup* psGroup, CChars* pszDest)
 {
-	if (psGroup->bWhole && (meKind == IDK_Function))
+	if (psGroup->bWhole && (mcSearch.GetKind() == IDK_Function))
 	{
 		pszDest->Append("The whole body");
 	}
@@ -1603,8 +553,8 @@ void CIDEDuplicates::ShowResults(bool bKeepSelected)
 	if (mbSearching)
 	{
 		szTitle.Init("Duplicates of ");
-		szTitle.Append(mszWhat);
-		szTitle.Append(": searching, ")->Append((uint32)muiNextFile)->Append(" of ")->Append((uint32)maszToSearch.NumElements())->Append(" files");
+		szTitle.Append(mcSearch.GetWhat());
+		szTitle.Append(": searching, ")->Append((uint32)mcSearch.NumSearched())->Append(" of ")->Append((uint32)mcSearch.NumToSearch())->Append(" files");
 		pTree->AddNode(TREE_NO_NODE, szTitle.Text(), NULL, 0);
 		szTitle.Kill();
 		mpPane->EndShow(iSelectedData);
@@ -1625,7 +575,7 @@ void CIDEDuplicates::ShowResults(bool bKeepSelected)
 		{
 		}
 		iGroup = iRoot;
-		if (meKind == IDK_Function)
+		if (mcSearch.GetKind() == IDK_Function)
 		{
 			szTitle.Init();
 			AppendGroupName(psGroup, &szTitle);
@@ -1897,31 +847,6 @@ void CIDEDuplicates::WriteSettings(CXMLWriter* pcWriter)
 		mpPane->WriteSettings(pcWriter);
 	}
 	pcWriter->End();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Statement uiIndex of block uiBlock of what is looked for.
-//
-//////////////////////////////////////////////////////////////////////////
-SIDEDuplicateStatement* CIDEDuplicates::GetStatement(size uiBlock, size uiIndex)
-{
-	return masStatements.Get((size)maiBlockStarts.GetValue(uiBlock) + uiIndex);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many statements block uiBlock of what is looked for has.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDEDuplicates::NumBlockStatements(size uiBlock)
-{
-	size	uiEnd;
-
-	uiEnd = (uiBlock + 1 < maiBlockStarts.NumElements()) ? (size)maiBlockStarts.GetValue(uiBlock + 1) : masStatements.NumElements();
-	return uiEnd - (size)maiBlockStarts.GetValue(uiBlock);
 }
 
 

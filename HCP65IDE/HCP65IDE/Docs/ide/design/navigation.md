@@ -241,9 +241,10 @@ same variables given and returned, a function of the same class).
 statements, or, with nothing selected, the function the caret is in: the places its whole body is written, then the
 runs of its statements written elsewhere ([`SIDEDuplicateGroup`]), longest first, no smaller than
 [`CIDEDuplicatesPage`]'s minimum (3 statements, counting those inside them, and 20 tokens to begin with).  The
-scope is a [`CIDEScope`], as Find Usages' and Find in Files' are.  Its files are searched a few at a time at each
-window tick, and a file is parsed ([`CIDERefactorUnit`]) only if it has every name some statement looked for must
-be written with.  The Duplicates tool window is a [`CIDEResultsPane`] with a group for each part of what was looked
+scope is a [`CIDEScope`], as Find Usages' and Find in Files' are.  The search is [`CIDEDuplicateSearch`], the
+feature's: its files are searched a few at a time at each window tick, and a file is parsed ([`CIDERefactorUnit`])
+only if it has every name some statement looked for must be written with.  What it finds goes in the feature's
+lists, which outlive the search.  The Duplicates tool window is a [`CIDEResultsPane`] with a group for each part of what was looked
 for; its places follow edits and Next Occurrence steps through them.  It has no tabs.
 
 ## The Go to dialog

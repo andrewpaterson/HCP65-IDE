@@ -123,6 +123,9 @@
     <ClCompile Include="IDEDuplicateMatcher.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEDuplicateSearch.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEDuplicates.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -507,6 +510,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEDuplicateMatcher.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEDuplicateSearch.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEDuplicates.h">
