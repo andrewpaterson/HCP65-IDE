@@ -658,6 +658,10 @@ W3. Completion's scanners and digit separators (F10).  [c]
     even the parse's.  p->Find(")")->| : ParseIDEChain (forwards) counts a bracket in a string, so the light typer gives
     nothing (the parse still answers).  The step: the two scanners use A16's skipper (or, mechanically, ParseIDEChain
     skips quotes and FindIDEBracketOpen skips a ' after a digit).  The other scanners' differences are A16's.
+    Built 2026-12-01, mechanically: FindIDEBracketOpen passes over a ' between two name characters (a digit
+    separator), and ParseIDEChain's bracket count steps over strings and characters by SkipIDENonCode.  Check
+    completion-digit-separator (pcVehicle->GetWheel(1'000)-> lists its members), failing on the old code (none).
+    IDEChecks.py passes (661).
 
 W4. The keyword lists disagree, so completion lacks seven words (F11) and Rename accepts alternative tokens (R17).  [c]
     Completion (68 words) lacks asm, char16_t, char32_t, export, thread_local, typeid, wchar_t; the results' colours

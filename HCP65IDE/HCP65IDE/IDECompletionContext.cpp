@@ -176,6 +176,10 @@ static bool FindIDEBracketOpen(const char* szText, size uiClose, size* puiOpen)
 				cQuote = 0;
 			}
 		}
+		else if ((szText[i - 1] == '\'') && (i > 1) && IsIDENameChar(szText[i - 2]) && IsIDENameChar(szText[i]))
+		{
+			//A digit separator (1'000): a character's quotes have no name's character on both sides (CleanupPlan3 W3).
+		}
 		else if ((szText[i - 1] == '"') || (szText[i - 1] == '\''))
 		{
 			cQuote = szText[i - 1];
@@ -302,6 +306,7 @@ bool ParseIDEChain(const char* szText, size uiStart, size uiEnd, CArrayIDEChainL
 	SIDEChainLink*	psLink;
 	size			i;
 	size			j;
+	size			uiSkipped;
 	int				iDepth;
 	char			cJoin;
 	char			cClose;
@@ -372,7 +377,13 @@ bool ParseIDEChain(const char* szText, size uiStart, size uiEnd, CArrayIDEChainL
 			iDepth = 0;
 			for (i = j; i < uiEnd; i++)
 			{
-				if ((szText[i] == '(') || (szText[i] == '['))
+				uiSkipped = i;
+				if (SkipIDENonCode(szText, uiEnd, &uiSkipped) != IDE_SKIPPED_NOTHING)
+				{
+					//A string's or a character's brackets aren't the call's (CleanupPlan3 W3).
+					i = uiSkipped - 1;
+				}
+				else if ((szText[i] == '(') || (szText[i] == '['))
 				{
 					iDepth++;
 				}
