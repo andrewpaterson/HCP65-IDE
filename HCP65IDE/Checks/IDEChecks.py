@@ -6956,6 +6956,12 @@ CHECKS = [
 		'DEBUG': 'command:Navigate.TypeHierarchy,edit:hierarchytool:Subtypes Hierarchy,edit:focus:editor,edit:caret:1:1,edit:tap:Enter,edit:tap:Enter,'
 		         'edit:focus:hierarchy,edit:key:down,edit:key:enter,edit:print'}),
 		[r'Shapes\.h \* \(focus\) line 30: \[class CRoundedSquare : public CSquare\]'], []),
+	('results-rerun-hidden', dict(MakeNavigationCopy(), **{
+		#Bookmarks and Problems never look again: their toolbars have no Rerun, which was always dim (CleanupPlan3 G1,
+		#question 10); the Hierarchy's, which can, keeps it.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
+		'DEBUG': 'resultstoolbar:bookmarks,resultstoolbar:problems,resultstoolbar:hierarchy'}),
+		[r'^Toolbar: Previous Occurrence', r'^Toolbar: Previous Occurrence', r'^Toolbar: Rerun'], []),
 	('bookmarks-step', dict(MakeNavigationCopy(), **{
 		#Next and Previous Occurrence step through the bookmarks from the Bookmarks window, as through any results
 		#window's (CleanupPlan3 G1, question 10: Bookmarks couldn't be stepped through).

@@ -1242,6 +1242,9 @@ G1. The results windows (G3).  Six owners, 8,168 lines, wired by hand into lists
     the old code.  IDEChecks.py passes (687).
     d built 2026-12-01: Bookmarks is a CIDESteppable (its pane steps; named last of the steppables).  Check
     bookmarks-step, failing on the old code.
+    e built 2026-12-01: CIDEResultsSource::RerunsResults (false unless the source can ever look again: Usages, Find
+    in Files, Duplicates, the Hierarchy); the pane makes Rerun only for those.  Check results-rerun-hidden, failing
+    on the old code.
 G2. The workspace's user file (G8).  Its name is worked out by CIDEDebugging::GetUserSettingsFileName; 8 writes in 5
     files decided three ways (P7).  Proposed: the name in CIDEUserFile; the parts call Changed(), and CIDEUserFile
     writes once on a debounce with one keeping test and flushes at LetGo.

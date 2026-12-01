@@ -1475,3 +1475,6 @@ void CIDEHierarchy::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
 		}
 	}
 }
+
+
+bool CIDEHierarchy::RerunsResults(void) { return true; }

@@ -202,6 +202,7 @@ public:
 	bool				Step(bool bNext, bool bKeepKeys) override;
 	bool				GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELocation* psDest) override;
 	bool				GetDeclarationLocation(CIDEResultsPane* pcPane, SIDELocation* psDest) override;
+	bool				RerunsResults(void) override;
 	bool				CanRerunResults(CIDEResultsPane* pcPane) override;
 	void				RerunResults(CIDEResultsPane* pcPane) override;
 	Ptr<CIDEResultsSearch>	CreateResultsSearch(void) override;

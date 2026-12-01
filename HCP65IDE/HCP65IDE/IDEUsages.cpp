@@ -1768,3 +1768,6 @@ void CIDEUsages::Detach(void)
 
 
 const char* CIDEUsages::GetResultsWindowName(void) { return "usages"; }
+
+
+bool CIDEUsages::RerunsResults(void) { return true; }

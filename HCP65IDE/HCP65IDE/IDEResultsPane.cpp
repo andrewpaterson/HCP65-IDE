@@ -43,6 +43,7 @@ bool CIDEResultsSource::GetDeclarationLocation(CIDEResultsPane* pcPane, SIDELoca
 }
 
 
+bool CIDEResultsSource::RerunsResults(void) { return false; }
 bool CIDEResultsSource::CanRerunResults(CIDEResultsPane* pcPane) { return false; }
 void CIDEResultsWindow::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) {}
 int64 CIDEResultsWindow::Poll(int64 iNow) { return -1; }
@@ -103,7 +104,10 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	mpCommands = OMalloc<CCommandSet>();
 	mpToolbar = OMalloc<CToolbar>(mpcContent->GetWindow(), mpcContent->GetTheme(), true);
 	mpToolbar->SetAlignment(CSH_Left, CSV_Stretch);
-	AddCommand("Results.Rerun", "Rerun", ITI_Rerun, &CIDEResultsPane::Rerun, &CIDEResultsPane::CanRerun, NULL);
+	if (mpcSource->RerunsResults())
+	{
+		AddCommand("Results.Rerun", "Rerun", ITI_Rerun, &CIDEResultsPane::Rerun, &CIDEResultsPane::CanRerun, NULL);
+	}
 	AddCommand("Results.Previous", "Previous Occurrence", ITI_Previous, &CIDEResultsPane::StepPrevious, &CIDEResultsPane::CanStepPrevious, NULL);
 	AddCommand("Results.Next", "Next Occurrence", ITI_Next, &CIDEResultsPane::StepNext, &CIDEResultsPane::CanStepNext, NULL);
 	AddCommand("Results.ExpandAll", "Expand All", ITI_ExpandAll, &CIDEResultsPane::ExpandAll, &CIDEResultsPane::HasResults, NULL);

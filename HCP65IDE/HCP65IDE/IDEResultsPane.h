@@ -69,7 +69,9 @@ public:
 	//False if they are of nothing that is declared, as text found is.
 	virtual bool	GetDeclarationLocation(CIDEResultsPane* pcPane, SIDELocation* psDest);
 
-	//Whether what was looked for can be looked for again, and doing so (the pane's Rerun).
+	//Whether it ever looks again (the pane has a Rerun button: CleanupPlan3 G1, question 10, it was dim always where
+	//it never could); whether what was looked for can be looked for again now, and doing so.
+	virtual bool	RerunsResults(void);
 	virtual bool	CanRerunResults(CIDEResultsPane* pcPane);
 	virtual void	RerunResults(CIDEResultsPane* pcPane);
 };

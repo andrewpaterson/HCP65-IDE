@@ -1810,3 +1810,6 @@ void CIDEFindInFiles::Detach(void)
 
 
 const char* CIDEFindInFiles::GetResultsWindowName(void) { return "find"; }
+
+
+bool CIDEFindInFiles::RerunsResults(void) { return true; }

@@ -1975,3 +1975,6 @@ void CIDEDuplicates::Detach(void)
 
 
 const char* CIDEDuplicates::GetResultsWindowName(void) { return "duplicates"; }
+
+
+bool CIDEDuplicates::RerunsResults(void) { return true; }
