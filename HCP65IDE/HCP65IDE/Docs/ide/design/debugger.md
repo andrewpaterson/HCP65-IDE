@@ -50,7 +50,8 @@ tick a frame.
 ## Breakpoints and line tables
 
 [`CIDEDebugger`] keeps the breakpoints, by address and by source line, whether or not it is debugging, and gives
-them all to the emulator whenever one changes.  A source breakpoint is bound through the line tables of up to eight
+them all to the emulator whenever one changes.  A source breakpoint is bound through the line tables ([`CIDELineTables`], the
+debugger's) of up to eight
 programs ([`SIDESourceBreakpoint`], `IDE_DEBUG_LINE_TABLES`): to each place its line's code starts, or the next
 line with code.  Whose a table's breakpoints are says where they go ([`SIDELineTableTarget`]):
 

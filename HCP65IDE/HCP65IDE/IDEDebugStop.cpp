@@ -406,7 +406,7 @@ void CIDEDebugStop::AppendFrame(size uiFrame, CChars* pszDest)
 		pszDest->Append(psFrame->psFunction->szName);
 		return;
 	}
-	szProgram = mpcDebugger->GetProgramName(psFrame->pcRecords);
+	szProgram = mpcDebugger->GetLineTables()->GetProgramName(psFrame->pcRecords);
 	if (szProgram[0] != '\0')
 	{
 		pszDest->Append(szProgram)->Append('!');

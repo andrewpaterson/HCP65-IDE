@@ -32,6 +32,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "EmulatorDebugLib/DebugClient.h"
 #include "Assembler65Lib/Asm65DebugInfo.h"
 #include "Assembler65Lib/Asm65StackWalker.h"
+#include "IDELineTables.h"
 
 
 #define IDE_USER_SETTINGS_TAG	"UserSettings"	//The root of the per-user file beside the solution (<solution>.hcp65user).
@@ -49,7 +50,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_TABLE_RANK_ANY		2
 #define IDE_TABLE_RANK_NONE		3
 
-#define IDE_DEBUG_LINE_TABLES	8		//The most programs' line tables read (a kernal and a program).
 
 
 enum EIDEDebugState
@@ -111,23 +111,6 @@ struct SIDESourceBreakpoint
 
 
 typedef CArrayTemplate<SIDESourceBreakpoint>	CArrayIDESourceBreakpoints;
-
-
-//Whose a line table's breakpoints are: the configuration's own program's (bOwn); or another program's, in its
-//breakpoint space and only in the process running it (szProcess, "\\boot.exe"); or a module's (szModule, a driver
-//"\\OS\\Drivers\\UART.DRV"), in its space and every process, waiting until it is loaded: its table's addresses are
-//moved to where it is (uiModuleAddress, while bModuleLoaded); or, with none, every space and process (a kernal
-//loaded with the program).
-struct SIDELineTableTarget
-{
-	CChars	szProgram;		//The program's file name ("modplay.exe"), as the Call Stack names it.
-	bool	bOwn;
-	CChars	szSpace;
-	CChars	szProcess;
-	CChars	szModule;
-	uint32	uiModuleAddress;
-	bool	bModuleLoaded;
-};
 
 
 //The IDE's end of debugging a program in its emulator (the HCP65 emulator's W65C816, the X65C64 Emulator's 65C64), by
@@ -203,9 +186,7 @@ protected:
 	CArrayIDEBreakpoints	masBreakpoints;
 	CArrayIDEDataBreakpoints	masDataBreakpoints;
 	CArrayIDESourceBreakpoints	masSourceBreakpoints;
-	CAsm65DebugInfo			macDebugInfos[IDE_DEBUG_LINE_TABLES];	//Each program's line table and debug records (<program>.debug).
-	SIDELineTableTarget		masTableTargets[IDE_DEBUG_LINE_TABLES];	//Whose each table's breakpoints are.
-	size					muiLineTables;
+	CIDELineTables			mcLineTables;			//The programs' line tables (CleanupPlan3 G5).
 	CChars					mszStatus;
 
 public:
@@ -250,7 +231,7 @@ public:
 	bool					AddLineTable(const char* szProgram, bool bOwnSpace);
 	bool					AddProcessLineTable(const char* szProgram, const char* szSpace, const char* szProcess);
 	bool					AddModuleLineTable(const char* szProgram, const char* szSpace, const char* szModule);
-	CAsm65DebugInfo*		GetDebugInfo(size uiIndex);
+	CIDELineTables*			GetLineTables(void);
 	bool					FindSourceLine(uint32 uiAddress, CChars* pszFile, uint32* puiLine);
 	bool					GetStoppedLine(CChars* pszFile, uint32* puiLine);
 	int32					GetAtCall(SAsm65DebugFunction* psFunction);
@@ -261,7 +242,6 @@ public:
 	EAsm65DebugProcessor	GetStackProcessor(void);
 	uint32					GetStackSpace(EAsm65StackSpace eSpace);
 	bool					FindFrameLine(SAsm65StackFrame* psFrame, CChars* pszFile, uint32* puiLine);
-	const char*				GetProgramName(CAsm65DebugRecords* pcRecords);
 	bool					ToggleSourceBreakpoint(const char* szFile, uint32 uiLine);
 	SIDESourceBreakpoint*	AddSourceBreakpoint(const char* szFile, uint32 uiLine, bool bEnabled);
 	SIDESourceBreakpoint*	FindSourceBreakpoint(const char* szFile, uint32 uiLine);
@@ -283,13 +263,9 @@ public:
 
 protected:
 	bool					Connect(CProcessChannel* pcChannel);
-	bool					ReadLineTable(const char* szProgram);
 	bool					GetTableTarget(size uiTable, bool bOwnRunning, uint32 uiOwnProcess, uint32* puiSpace, uint32* puiProcess);
-	bool					IsTableProcess(const char* szProcess);
-	bool					IsTableLoaded(size uiTable);
 	void					MoveModuleTables(void);
 	size					GetTableRank(size uiTable);
-	size					FindRecordsTable(CAsm65DebugRecords* pcRecords);
 	void					Welcomed(void);
 	bool					LoadFile(const char* szFile, uint32 uiAddress);
 	void					Stopped(void);

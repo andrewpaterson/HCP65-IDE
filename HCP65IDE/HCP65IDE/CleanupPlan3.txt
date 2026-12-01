@@ -1306,6 +1306,13 @@ G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by v
     breakpoints' model (out of CIDEDebugger) and their UI (out of CIDEDebugging: the gutter, toggling, the Breakpoints
     window), the gutter's drawing shared with the debugger's arrows.  The other considered: a member class of the
     debugger, model only.
+    a built 2026-12-01: CIDELineTables (IDELineTables.h, .cpp), a member class held by CIDEDebugger: the tables, their
+    targets and count, read and cleared (Add, AddProcess, AddModule, Clear), with IsProcess, IsLoaded, FindRecords,
+    GetProgramName and the accessors.  The debugger keeps ClearLineTables and the three adders as the wrappers that
+    bind the breakpoints after (and move the modules' tables), and what needs the session (GetTableTarget,
+    GetTableRank, MoveModuleTables, AddStackRecords, FindSourceLine, FindFrameLine).  The Call Stack's program name is
+    GetLineTables()'s.  debugger.md names it.  No behaviour changes: no new check.  IDEChecks.py passes (690), the
+    debugger's checks on both processors with it.
 G6. CIDEDuplicates (G1): the search engine (24 functions, 747 lines, 18 fields) as a member class CIDEDuplicateSearch
     beside CIDEDuplicateMatcher; no outside call changes; IDEDuplicates.cpp about 1,100 lines.
 G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, the engine as a member class, and the

@@ -47,52 +47,6 @@ static size	guiIDEDebugChannels = 0;
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A line table's target, every space and process's.
-//
-//////////////////////////////////////////////////////////////////////////
-static void IDEInitTableTarget(SIDELineTableTarget* psTarget)
-{
-	psTarget->szProgram.Init();
-	psTarget->bOwn = false;
-	psTarget->szSpace.Init();
-	psTarget->szProcess.Init();
-	psTarget->szModule.Init();
-	psTarget->uiModuleAddress = 0;
-	psTarget->bModuleLoaded = false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static void IDEClearTableTarget(SIDELineTableTarget* psTarget)
-{
-	psTarget->szProgram.Clear();
-	psTarget->bOwn = false;
-	psTarget->szSpace.Clear();
-	psTarget->szProcess.Clear();
-	psTarget->szModule.Clear();
-	psTarget->uiModuleAddress = 0;
-	psTarget->bModuleLoaded = false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static void IDEKillTableTarget(SIDELineTableTarget* psTarget)
-{
-	psTarget->szModule.Kill();
-	psTarget->szProcess.Kill();
-	psTarget->szSpace.Kill();
-	psTarget->szProgram.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::Init(void)
@@ -136,12 +90,7 @@ void CIDEDebugger::Init(void)
 	masBreakpoints.Init();
 	masDataBreakpoints.Init();
 	masSourceBreakpoints.Init();
-	for (muiLineTables = 0; muiLineTables < IDE_DEBUG_LINE_TABLES; muiLineTables++)
-	{
-		macDebugInfos[muiLineTables].Init();
-		IDEInitTableTarget(&masTableTargets[muiLineTables]);
-	}
-	muiLineTables = 0;
+	mcLineTables.Init();
 	mszStatus.Init("Not debugging.");
 }
 
@@ -153,24 +102,15 @@ void CIDEDebugger::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::Kill(void)
 {
-	size	ui;
-
 	Stop();
 	mszStepFile.Kill();
 	mszStatus.Kill();
-	for (ui = 0; ui < IDE_DEBUG_LINE_TABLES; ui++)
-	{
-		macDebugInfos[ui].Kill();
-	}
 	while (masSourceBreakpoints.NumElements() > 0)
 	{
 		RemoveSourceBreakpointAt(masSourceBreakpoints.NumElements() - 1);
 	}
 	masSourceBreakpoints.Kill();
-	for (ui = 0; ui < IDE_DEBUG_LINE_TABLES; ui++)
-	{
-		IDEKillTableTarget(&masTableTargets[ui]);
-	}
+	mcLineTables.Kill();
 	masDataBreakpoints.Kill();
 	masBreakpoints.Kill();
 	mcNetwork.Kill();
@@ -547,9 +487,9 @@ bool CIDEDebugger::StepOnInto(uint32 uiAddress)
 		return false;
 	}
 
-	for (ui = 0; ui < muiLineTables; ui++)
+	for (ui = 0; ui < mcLineTables.NumTables(); ui++)
 	{
-		if (IsTableLoaded(ui) && macDebugInfos[ui].GetLines()->FindNextLine(uiAddress, &uiNext) && (uiNext - uiAddress <= IDE_DEBUG_ENTRY_CODE))
+		if (mcLineTables.IsLoaded(ui) && mcLineTables.GetDebugInfo(ui)->GetLines()->FindNextLine(uiAddress, &uiNext) && (uiNext - uiAddress <= IDE_DEBUG_ENTRY_CODE))
 		{
 			sRange.uiStart = uiAddress;
 			sRange.uiEnd = uiNext;
@@ -702,11 +642,11 @@ bool CIDEDebugger::StepLineRanges(bool bOver)
 	bool			bResult;
 
 	auiRanges.Init();
-	for (ui = 0; (ui < muiLineTables) && (auiRanges.NumElements() == 0); ui++)
+	for (ui = 0; (ui < mcLineTables.NumTables()) && (auiRanges.NumElements() == 0); ui++)
 	{
-		if (IsTableLoaded(ui))
+		if (mcLineTables.IsLoaded(ui))
 		{
-			macDebugInfos[ui].GetLines()->FindLineRanges(GetProgramAddress(), &auiRanges);
+			mcLineTables.GetDebugInfo(ui)->GetLines()->FindLineRanges(GetProgramAddress(), &auiRanges);
 		}
 	}
 	if (bOver && (auiRanges.NumElements() > 0))
@@ -911,13 +851,13 @@ bool CIDEDebugger::FindInlineAt(uint32 uiAddress, CAsm65DebugRecords** ppcRecord
 {
 	size	ui;
 
-	for (ui = 0; ui < muiLineTables; ui++)
+	for (ui = 0; ui < mcLineTables.NumTables(); ui++)
 	{
-		if (!IsTableLoaded(ui))
+		if (!mcLineTables.IsLoaded(ui))
 		{
 			continue;
 		}
-		*ppcRecords = macDebugInfos[ui].GetRecords();
+		*ppcRecords = mcLineTables.GetDebugInfo(ui)->GetRecords();
 		*ppsFunction = (*ppcRecords)->FindFunction(uiAddress);
 		if (*ppsFunction)
 		{
@@ -1249,14 +1189,7 @@ void CIDEDebugger::BreakpointsChanged(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::ClearLineTables(void)
 {
-	size	ui;
-
-	for (ui = 0; ui < muiLineTables; ui++)
-	{
-		macDebugInfos[ui].Clear();
-		IDEClearTableTarget(&masTableTargets[ui]);
-	}
-	muiLineTables = 0;
+	mcLineTables.Clear();
 	BindSourceBreakpoints();
 }
 
@@ -1272,12 +1205,10 @@ void CIDEDebugger::ClearLineTables(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::AddLineTable(const char* szProgram, bool bOwnSpace)
 {
-	if (!ReadLineTable(szProgram))
+	if (!mcLineTables.Add(szProgram, bOwnSpace))
 	{
 		return false;
 	}
-	masTableTargets[muiLineTables].bOwn = bOwnSpace;
-	muiLineTables++;
 	BindSourceBreakpoints();
 	return true;
 }
@@ -1294,14 +1225,10 @@ bool CIDEDebugger::AddLineTable(const char* szProgram, bool bOwnSpace)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::AddProcessLineTable(const char* szProgram, const char* szSpace, const char* szProcess)
 {
-	if (!ReadLineTable(szProgram))
+	if (!mcLineTables.AddProcess(szProgram, szSpace, szProcess))
 	{
 		return false;
 	}
-	masTableTargets[muiLineTables].bOwn = false;
-	masTableTargets[muiLineTables].szSpace.Set(szSpace ? szSpace : "");
-	masTableTargets[muiLineTables].szProcess.Set(szProcess ? szProcess : "");
-	muiLineTables++;
 	BindSourceBreakpoints();
 	return true;
 }
@@ -1319,46 +1246,13 @@ bool CIDEDebugger::AddProcessLineTable(const char* szProgram, const char* szSpac
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::AddModuleLineTable(const char* szProgram, const char* szSpace, const char* szModule)
 {
-	if (!ReadLineTable(szProgram))
+	if (!mcLineTables.AddModule(szProgram, szSpace, szModule))
 	{
 		return false;
 	}
-	masTableTargets[muiLineTables].szSpace.Set(szSpace ? szSpace : "");
-	masTableTargets[muiLineTables].szModule.Set(szModule);
-	muiLineTables++;
 	MoveModuleTables();
 	BindSourceBreakpoints();
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The next table read from beside szProgram (<program>.debug), not yet
-// counted, its target cleared but for the program's name.  False if
-// there is none or there are too many.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::ReadLineTable(const char* szProgram)
-{
-	CFileUtil	cFileUtil;
-	CChars		szFile;
-	CChars		szDirectory;
-	bool		bResult;
-
-	if (muiLineTables >= IDE_DEBUG_LINE_TABLES)
-	{
-		return false;
-	}
-	szFile.Init(szProgram);
-	szFile.Append(ASM65_DEBUG_INFO_EXTENSION);
-	bResult = macDebugInfos[muiLineTables].ReadFile(szFile.Text());
-	IDEClearTableTarget(&masTableTargets[muiLineTables]);
-	szDirectory.Init();
-	cFileUtil.SplitPath(szProgram, &masTableTargets[muiLineTables].szProgram, &szDirectory);
-	szDirectory.Kill();
-	szFile.Kill();
-	return bResult;
 }
 
 
@@ -1372,7 +1266,7 @@ bool CIDEDebugger::GetTableTarget(size uiTable, bool bOwnRunning, uint32 uiOwnPr
 {
 	SIDELineTableTarget*	psTarget;
 
-	psTarget = &masTableTargets[uiTable];
+	psTarget = mcLineTables.GetTarget(uiTable);
 	if (psTarget->bOwn)
 	{
 		*puiSpace = muiBreakpointSpace;
@@ -1404,38 +1298,6 @@ bool CIDEDebugger::GetTableTarget(size uiTable, bool bOwnRunning, uint32 uiOwnPr
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A line table is of the program szProcess runs.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::IsTableProcess(const char* szProcess)
-{
-	size	i;
-
-	for (i = 0; i < muiLineTables; i++)
-	{
-		if (!masTableTargets[i].bOwn && !masTableTargets[i].szProcess.Empty() && (StringInsensitiveCompare(masTableTargets[i].szProcess.Text(), szProcess) == 0))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a line table's addresses are where its code is: a module's
-// only while it is loaded.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::IsTableLoaded(size uiTable)
-{
-	return masTableTargets[uiTable].szModule.Empty() || masTableTargets[uiTable].bModuleLoaded;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Each module's line table moved to where the emulator says the module is
 // loaded; one that isn't loaded waits.  The source breakpoints are bound
 // again if one moved or went.
@@ -1449,9 +1311,9 @@ void CIDEDebugger::MoveModuleTables(void)
 	bool					bChanged;
 
 	bChanged = false;
-	for (ui = 0; ui < muiLineTables; ui++)
+	for (ui = 0; ui < mcLineTables.NumTables(); ui++)
 	{
-		psTarget = &masTableTargets[ui];
+		psTarget = mcLineTables.GetTarget(ui);
 		if (psTarget->szModule.Empty())
 		{
 			continue;
@@ -1461,7 +1323,7 @@ void CIDEDebugger::MoveModuleTables(void)
 		{
 			if (!psTarget->bModuleLoaded || (psTarget->uiModuleAddress != psModule->uiAddress))
 			{
-				macDebugInfos[ui].Move((int64)psModule->uiAddress - (int64)psTarget->uiModuleAddress);
+				mcLineTables.GetDebugInfo(ui)->Move((int64)psModule->uiAddress - (int64)psTarget->uiModuleAddress);
 				psTarget->uiModuleAddress = psModule->uiAddress;
 				psTarget->bModuleLoaded = true;
 				bChanged = true;
@@ -1496,16 +1358,16 @@ bool CIDEDebugger::FindSourceLine(uint32 uiAddress, CChars* pszFile, uint32* pui
 	//most particular first.
 	for (uiRank = 0; uiRank < IDE_TABLE_RANK_NONE; uiRank++)
 	{
-		for (ui = 0; ui < muiLineTables; ui++)
+		for (ui = 0; ui < mcLineTables.NumTables(); ui++)
 		{
 			if (GetTableRank(ui) != uiRank)
 			{
 				continue;
 			}
-			psLine = macDebugInfos[ui].GetLines()->FindLine(uiAddress);
+			psLine = mcLineTables.GetDebugInfo(ui)->GetLines()->FindLine(uiAddress);
 			if (psLine)
 			{
-				pszFile->Set(macDebugInfos[ui].GetLines()->GetFile(psLine->uiFile));
+				pszFile->Set(mcLineTables.GetDebugInfo(ui)->GetLines()->GetFile(psLine->uiFile));
 				*puiLine = psLine->uiLine;
 				return true;
 			}
@@ -1533,19 +1395,19 @@ void CIDEDebugger::AddStackRecords(CAsm65StackWalker* pcWalker)
 	bool	bOwnRunning;
 
 	bOwnRunning = GetOwnProcess(&uiOwnProcess);
-	for (ui = 0; mbClient && (ui < muiLineTables); ui++)
+	for (ui = 0; mbClient && (ui < mcLineTables.NumTables()); ui++)
 	{
-		if (!IsTableLoaded(ui) || !GetTableTarget(ui, bOwnRunning, uiOwnProcess, &uiSpace, &uiProcess))
+		if (!mcLineTables.IsLoaded(ui) || !GetTableTarget(ui, bOwnRunning, uiOwnProcess, &uiSpace, &uiProcess))
 		{
 			continue;
 		}
 		if ((uiSpace == DEBUG_SPACE_ANY) || (uiSpace != GetStackSpace(ASS_User)))
 		{
-			pcWalker->AddRecords(macDebugInfos[ui].GetRecords(), ASS_Kernel);
+			pcWalker->AddRecords(mcLineTables.GetDebugInfo(ui)->GetRecords(), ASS_Kernel);
 		}
 		else if ((uiProcess == DEBUG_PROCESS_ANY) || (mcClient.GetStopUserProcess() == DEBUG_PROCESS_ANY) || (uiProcess == mcClient.GetStopUserProcess()))
 		{
-			pcWalker->AddRecords(macDebugInfos[ui].GetRecords(), ASS_User);
+			pcWalker->AddRecords(mcLineTables.GetDebugInfo(ui)->GetRecords(), ASS_User);
 		}
 	}
 }
@@ -1667,54 +1529,19 @@ bool CIDEDebugger::FindFrameLine(SAsm65StackFrame* psFrame, CChars* pszFile, uin
 		*puiLine = psCalled->uiLine;
 		return true;
 	}
-	uiTable = FindRecordsTable(psFrame->pcRecords);
-	if (uiTable == muiLineTables)
+	uiTable = mcLineTables.FindRecords(psFrame->pcRecords);
+	if (uiTable == mcLineTables.NumTables())
 	{
 		return psFrame->bInnermost && FindSourceLine(psFrame->uiPC, pszFile, puiLine);
 	}
-	psLine = macDebugInfos[uiTable].GetLines()->FindLine(psFrame->GetLineAddress());
+	psLine = mcLineTables.GetDebugInfo(uiTable)->GetLines()->FindLine(psFrame->GetLineAddress());
 	if (!psLine)
 	{
 		return false;
 	}
-	pszFile->Set(macDebugInfos[uiTable].GetLines()->GetFile(psLine->uiFile));
+	pszFile->Set(mcLineTables.GetDebugInfo(uiTable)->GetLines()->GetFile(psLine->uiFile));
 	*puiLine = psLine->uiLine;
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The file name of the program whose records these are ("modplay.exe"),
-// "" if they aren't a line table's.
-//
-//////////////////////////////////////////////////////////////////////////
-const char* CIDEDebugger::GetProgramName(CAsm65DebugRecords* pcRecords)
-{
-	size	uiTable;
-
-	uiTable = FindRecordsTable(pcRecords);
-	return (uiTable < muiLineTables) ? masTableTargets[uiTable].szProgram.Text() : "";
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The line table whose debug records these are, muiLineTables if none.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDEDebugger::FindRecordsTable(CAsm65DebugRecords* pcRecords)
-{
-	size	ui;
-
-	for (ui = 0; ui < muiLineTables; ui++)
-	{
-		if (pcRecords && (macDebugInfos[ui].GetRecords() == pcRecords))
-		{
-			return ui;
-		}
-	}
-	return muiLineTables;
 }
 
 
@@ -1738,7 +1565,7 @@ size CIDEDebugger::GetTableRank(size uiTable)
 	bool	bOwnRunning;
 	bool	bRunning;
 
-	if (!IsTableLoaded(uiTable))
+	if (!mcLineTables.IsLoaded(uiTable))
 	{
 		return IDE_TABLE_RANK_NONE;
 	}
@@ -1889,10 +1716,10 @@ void CIDEDebugger::BindSourceBreakpoint(SIDESourceBreakpoint* psBreakpoint)
 	psBreakpoint->auiAddresses.ReInit();
 	psBreakpoint->auiTables.ReInit();
 	psBreakpoint->uiBoundLine = 0;
-	for (ui = 0; ui < muiLineTables; ui++)
+	for (ui = 0; ui < mcLineTables.NumTables(); ui++)
 	{
 		uiAddresses = psBreakpoint->auiAddresses.NumElements();
-		uiLine = macDebugInfos[ui].GetLines()->FindLineAddresses(psBreakpoint->szFile.Text(), (psBreakpoint->uiBoundLine != 0) ? psBreakpoint->uiBoundLine : psBreakpoint->uiLine, &psBreakpoint->auiAddresses);
+		uiLine = mcLineTables.GetDebugInfo(ui)->GetLines()->FindLineAddresses(psBreakpoint->szFile.Text(), (psBreakpoint->uiBoundLine != 0) ? psBreakpoint->uiBoundLine : psBreakpoint->uiLine, &psBreakpoint->auiAddresses);
 		if ((uiLine != 0) && (psBreakpoint->uiBoundLine != 0) && (uiLine != psBreakpoint->uiBoundLine))
 		{
 			//Another table moved it to a different line: only the first table's line is the breakpoint's.
@@ -1911,7 +1738,6 @@ void CIDEDebugger::BindSourceBreakpoint(SIDESourceBreakpoint* psBreakpoint)
 }
 
 
-CAsm65DebugInfo* CIDEDebugger::GetDebugInfo(size uiIndex) { return (uiIndex < muiLineTables) ? &macDebugInfos[uiIndex] : NULL; }
 size CIDEDebugger::NumSourceBreakpoints(void) const { return masSourceBreakpoints.NumElements(); }
 SIDESourceBreakpoint* CIDEDebugger::GetSourceBreakpoint(size uiIndex) { return masSourceBreakpoints.SafeGet(uiIndex); }
 
@@ -2059,7 +1885,7 @@ void CIDEDebugger::TellProcesses(CArrayChars* paszOutput)
 		}
 		pszLine->Append('.');
 		bOwn |= !mszOwnProgram.Empty() && (StringInsensitiveCompare(psEvent->sProcess.szName, mszOwnProgram.Text()) == 0);
-		bOwn |= IsTableProcess(psEvent->sProcess.szName);
+		bOwn |= mcLineTables.IsProcess(psEvent->sProcess.szName);
 	}
 	if (bOwn)
 	{
@@ -2506,3 +2332,6 @@ size CIDEDebugger::RenameSourceBreakpoints(const char* szFrom, const char* szTo)
 	}
 	return uiRenamed;
 }
+
+
+CIDELineTables* CIDEDebugger::GetLineTables(void) { return &mcLineTables; }

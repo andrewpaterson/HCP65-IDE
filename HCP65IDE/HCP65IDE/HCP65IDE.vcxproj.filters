@@ -282,6 +282,9 @@
     <ClCompile Include="IDEEditedFiles.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDELineTables.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDECloseGuard.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -660,6 +663,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditedFiles.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDELineTables.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDESteppable.h">

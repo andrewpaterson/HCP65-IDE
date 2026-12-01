@@ -1,0 +1,79 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __IDE_LINE_TABLES_H__
+#define __IDE_LINE_TABLES_H__
+#include "BaseLib/Chars.h"
+#include "Assembler65Lib/Asm65DebugInfo.h"
+
+
+#define IDE_DEBUG_LINE_TABLES	8		//The most programs' line tables read (a kernal and a program).
+
+
+//Whose a line table's breakpoints are: the configuration's own program's (bOwn); or another program's, in its
+//breakpoint space and only in the process running it (szProcess, "\\boot.exe"); or a module's (szModule, a driver
+//"\\OS\\Drivers\\UART.DRV"), in its space and every process, waiting until it is loaded: its table's addresses are
+//moved to where it is (uiModuleAddress, while bModuleLoaded); or, with none, every space and process (a kernal
+//loaded with the program).
+struct SIDELineTableTarget
+{
+	CChars	szProgram;		//The program's file name ("modplay.exe"), as the Call Stack names it.
+	bool	bOwn;
+	CChars	szSpace;
+	CChars	szProcess;
+	CChars	szModule;
+	uint32	uiModuleAddress;
+	bool	bModuleLoaded;
+};
+
+
+//The programs' line tables the debugger has read (<program>.debug), each with whose breakpoints it has (CleanupPlan3
+//G5: they were CIDEDebugger's fields): read and cleared here (Add, AddProcess, AddModule, Clear), found by a program's
+//debug records (FindRecords).  CIDEDebugger binds the breakpoints to them after each change, and what needs the
+//session (where a table's code is now, how near it is to the stop) stays its.
+class CIDELineTables
+{
+protected:
+	CAsm65DebugInfo			macDebugInfos[IDE_DEBUG_LINE_TABLES];	//Each program's line table and debug records (<program>.debug).
+	SIDELineTableTarget		masTableTargets[IDE_DEBUG_LINE_TABLES];	//Whose each table's breakpoints are.
+	size					muiLineTables;
+
+public:
+	void					Init(void);
+	void					Kill(void);
+
+	void					Clear(void);
+	bool					Add(const char* szProgram, bool bOwnSpace);
+	bool					AddProcess(const char* szProgram, const char* szSpace, const char* szProcess);
+	bool					AddModule(const char* szProgram, const char* szSpace, const char* szModule);
+	size					NumTables(void) const;
+	CAsm65DebugInfo*		GetDebugInfo(size uiIndex);
+	SIDELineTableTarget*	GetTarget(size uiIndex);
+	bool					IsProcess(const char* szProcess);
+	bool					IsLoaded(size uiTable);
+	size					FindRecords(CAsm65DebugRecords* pcRecords);
+	const char*				GetProgramName(CAsm65DebugRecords* pcRecords);
+
+protected:
+	bool					Read(const char* szProgram);
+};
+
+
+#endif // __IDE_LINE_TABLES_H__
