@@ -1185,6 +1185,12 @@ X2. Comments that no longer fit.  [c]
     - Names that are wrong: IDEConvertPointer.h:43 (CIDEChangeSignature::FindSignature is CIDESignatures' since G1),
       IDEScript.h:86 (CIDEContent::RunDebugScript is CIDEDebugging's), IDECloseGuard.h:34 (CIDEContent::AskToSave is
       CIDECloseGuard's); IDERefactorUnit.cpp:928 and IDEIndexing.h:47 name CIDECodeModel for CWorkspaceIndex's own.
+    Built 2026-12-01.  The old platform names are W65C816, 65C64 and GCC; the build configuration's settings are the
+    startup project's HCP65Compile and HCP65Link (its class comment, BuildPlain.h's options), and its loads, card and
+    line tables full paths, a run configuration's (ApplyRunConfiguration), where the comments said the configurations'
+    file; JSONDocument.h and architecture.md say BaseLib's parser reads bare true, false and null (since 8fa8afd07)
+    but not \u; the debugger's class comments say it debugs either emulator by line and by instruction; the five
+    names are the classes' that have them now.  Comments only: built, and the whole suite run with X3's.
 X3. Banners over the wrong function.  [c]
     IDEDocuments.cpp:356 (belongs over UpdateEditedTabs, :518), :1325 (over GetActiveTab, :856), IDESolutions.cpp:787
     (says what CIDEGitStatus does now), BL BuildWorkspace.cpp:1061 (over AddSolution, :1187), IDEDebugging.cpp:1694

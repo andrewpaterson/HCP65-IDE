@@ -63,7 +63,8 @@ struct SIDEDebugStep
 };
 
 
-//The Debug menu (and Visual Studio's keys) debugging the HCP65 emulator at the instruction level, see CIDEDebugger:
+//The Debug menu (and Visual Studio's keys) debugging a program in its emulator, by source line and, in the
+//disassembly, by instruction, see CIDEDebugger:
 //the Debug tab under the editor shows its disassembly and registers, and breakpoints are set in the editors'
 //gutters.  It also runs HCP65_IDE_DEBUG's script (CIDEScript's commands), which waits for the debugger.
 class CIDEDebugging : public CIDEFeature, public CIDEUserPart

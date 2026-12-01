@@ -31,7 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 
 
-//What is done once the files with changes have been saved, or their changes dropped (CIDEContent::AskToSave).
+//What is done once the files with changes have been saved, or their changes dropped (CIDECloseGuard::AskToSave).
 enum EIDEAfterSave
 {
 	IAS_ClosePanes,		//The documents asked to close.

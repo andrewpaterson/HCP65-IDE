@@ -1063,7 +1063,7 @@ void InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToke
 // text of szUnit, the unit it is parsed in.  MAX_SIZE if it can't be
 // parsed.  A header checked with a text is left with that text in the
 // code model: the caller gives it back its own
-// (CIDECodeModel::SetHeaderText).
+// (CWorkspaceIndex::SetHeaderText).
 //
 //////////////////////////////////////////////////////////////////////////
 size CountIDETrialErrors(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText)

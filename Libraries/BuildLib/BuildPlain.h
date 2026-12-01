@@ -53,23 +53,23 @@ bool	BuildParseUint32(const char* szNumber, uint32* puiValue);
 //										to it, and one outside it (..\Other\File.cpp) is a library of its own, Name.Other,
 //										as a Visual Studio project's is.
 //	-D <name>[=<value>]					A define for the project's units.
-//	-nofloats, -no-mathtables			As a configuration's NoFloats="true" and MathTables="false".
-//	-prefer-size						As a configuration's PreferSize="true": smaller code before faster.
-//	-no-override-warning				As a configuration's WarnMissingOverride="false".
-//	-exceptions							As a configuration's Exceptions="true": throw, try and catch are compiled.
-//	-keep-unused-objects				As a configuration's KeepUnusedObjects="true".
-//	-warn-string-to-pointer				As a configuration's WarnStringToPointer="true".
-//	-multi-word-casts					As a configuration's MultiWordCasts="true": unsigned int(3) is accepted.
-//	-c-conversions						As a configuration's CConversions="true": the sources are C.
-//	-stub-missing						As a configuration's StubMissing="true": a missing function is a stub, not an error.
-//	-debug								As a configuration's Debug="true": built for a debugger.
-//	-unoptimised <project>				As a configuration's Unoptimised: the project isn't optimised (again for each).
+//	-nofloats, -no-mathtables			As HCP65Compile's NoFloats true and MathTables false.
+//	-prefer-size						As HCP65Compile's PreferSize true: smaller code before faster.
+//	-no-override-warning				As HCP65Compile's WarnMissingOverride false.
+//	-exceptions							As HCP65Compile's Exceptions true: throw, try and catch are compiled.
+//	-keep-unused-objects				As HCP65Compile's KeepUnusedObjects true.
+//	-warn-string-to-pointer				As HCP65Compile's WarnStringToPointer true.
+//	-multi-word-casts					As HCP65Compile's MultiWordCasts true: unsigned int(3) is accepted.
+//	-c-conversions						As HCP65Compile's CConversions true: the sources are C.
+//	-stub-missing						As HCP65Compile's StubMissing true: a missing function is a stub, not an error.
+//	-debug								As HCP65Compile's Debug true: built for a debugger.
+//	-unoptimised <project>				As HCP65Compile's Unoptimised: the project isn't optimised (again for each).
 //	-exe <file> -entry <symbol> [-limit <n>] [-symbol <name>=<value>]...
-//										Link an executable, as an <Executable>.
+//										Link an executable, as HCP65Link's Executable.
 //	-image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] -region <start>,<end>,<offset> [-region ...]
-//										Link an image, as an <Image>.
+//										Link an image, as HCP65Link's Image.
 //	-module <file> -entry <symbol> [-limit <n>]
-//										Link a module (a driver), as a <Module>.
+//										Link a module (a driver), as HCP65Link's Module.
 //	-o <dir>, -listings <dir>			Where the program and listings go: Output\<target>\Plain and
 //										Listing\<target>\Plain by default.
 //

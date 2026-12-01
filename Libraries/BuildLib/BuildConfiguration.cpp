@@ -31,7 +31,7 @@ static const char* gaszBuildToolchainNames[BT_NumToolchains] = { "W65C816", "65C
 
 //The platform of each toolchain's configurations ("Release|HCP65C816"), by EBuildToolchain; NULL for MSVC, whose
 //configurations are the solution's own.  Until ConfigurationsPlan.txt's question 1 a toolchain's platform was its name
-//("Release|HCP65C816", "Release|GCC-x64"), and such a name is still read (CurrentName).
+//("Release|W65C816", "Release|65C64", "Release|GCC"), and such a name is still read (CurrentName).
 static const char* gaszBuildToolchainPlatforms[BT_NumToolchains] = { VCX_PLATFORM_HCP65C816, VCX_PLATFORM_HCP65C64, NULL, VCX_PLATFORM_GCC_X64 };
 
 
@@ -259,7 +259,7 @@ bool CBuildConfiguration::FindToolchainOfPlatform(const char* szPlatform, EBuild
 //////////////////////////////////////////////////////////////////////////
 //
 // szName as a configuration is called now, appended to pszDest: a name
-// whose platform is a toolchain's old one (Debug|HCP65C816, Release|GCC-x64)
+// whose platform is a toolchain's old one (Debug|W65C816, Release|GCC)
 // has the toolchain's platform (Debug|HCP65C816, Release|GCC-x64), and any
 // other name is itself.  So files written before the names changed are
 // read, and written with the new.
@@ -736,8 +736,8 @@ CAsm65Executable* CBuildConfiguration::GetExecutable(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The build links an executable (in place of what it linked before), as
-// an <Executable> in the configurations' file says: its symbols are added
-// to what is returned.  A configuration made other than from a file
+// the startup project's HCP65Link Executable says: its symbols are added
+// to what is returned.  A configuration made other than from a project
 // (hcp65build's plain command line) is given one this way.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -892,8 +892,8 @@ uint32 CBuildConfiguration::GetProgramLimit(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A file debugging loads into the waiting emulator at uiAddress before
-// anything runs (a kernal ROM for a program).  Relative to the
-// configurations' file.
+// anything runs (a kernal ROM for a program).  A full path: a run
+// configuration's, made full (CBuildWorkspace::ApplyRunConfiguration).
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::AddLoad(const char* szFile, uint32 uiAddress)
@@ -909,7 +909,7 @@ void CBuildConfiguration::AddLoad(const char* szFile, uint32 uiAddress)
 // kernal, OS.SYS, that the boot loader loads from the card), its source
 // breakpoints in the space szSpace ("Kernel" if NULL or empty), and the
 // file on the card that should be it (szCardPath, NULL or empty for none
-// to check).  Relative to the configurations' file.
+// to check).  A full path, as a load's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::AddLines(const char* szFile, const char* szSpace, const char* szCardPath)
@@ -931,7 +931,7 @@ uint32 CBuildConfiguration::GetLoadAddress(size uiIndex)		{ return *mauiLoadAddr
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The SD card image (relative to the configurations' file) debugging
+// The SD card image (a full path, as a load's) debugging
 // writes the executable onto, as szPath on its FAT volume; NULL or "" for
 // none.
 //

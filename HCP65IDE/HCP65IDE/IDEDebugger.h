@@ -130,7 +130,8 @@ struct SIDELineTableTarget
 };
 
 
-//The IDE's end of debugging the HCP65 emulator, at the instruction level, over EmulatorDebugLib's protocol.  It
+//The IDE's end of debugging a program in its emulator (the HCP65 emulator's W65C816, the X65C64 Emulator's 65C64), by
+//source line and by instruction, over EmulatorDebugLib's protocol.  It
 //knows nothing of the processor: the emulator describes its registers and addresses, and disassembles.
 //
 //Start runs the emulator (DebugLaunch.h's arguments, then SetEmulator's) on a shared memory channel named for this

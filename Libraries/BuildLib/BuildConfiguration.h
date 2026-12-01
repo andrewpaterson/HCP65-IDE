@@ -84,9 +84,11 @@ enum EBuildProgram
 //What it is run in isn't here: that is a run configuration's (CRunConfiguration).  An emulator that debugs what an
 //HCP65 configuration builds must be the configuration's processor (GetProcessorName).
 //
-//An HCP65 configuration with an image (<Image>, CAsm65Image), an executable (<Executable>, CAsm65Executable, a
-//program a kernal loads) or a module (<Module>, CAsm65Module, a relocatable driver a kernal loads) links what it
-//builds into that file, in the build's Output folder; one without only compiles.  NoFloats="true" makes floating
+//What it compiles and links with is the startup project's HCP65Compile and HCP65Link settings
+//(BuildConfigurationProject.cpp), each named here as the project writes it.  An HCP65 configuration with an Image
+//(CAsm65Image), an Executable (CAsm65Executable, a program a kernal loads) or a Module (CAsm65Module, a relocatable
+//driver a kernal loads) links what it builds into that file, in the build's Output folder; one without only
+//compiles.  NoFloats="true" makes floating
 //point an error (the kernal has none: CCPP65Builder::SetNoFloats).  MathTables="false" builds it to run without the
 //maths tables in memory (CCPP65Builder::SetMathTables: the kernal, its drivers and the operating system, which loads
 //them).  PreferSize="true" has the compiler prefer smaller code to faster where it has the choice
@@ -107,12 +109,13 @@ enum EBuildProgram
 //optimiser at all, whose every line steps as written (CCPP65Builder::SetUnoptimised).  Its BreakpointSpace is the emulator's space ("Kernel", "User") that debugging puts breakpoints in; without
 //one they stop in every space.
 //
-//Debugging loads each <Load File Address/> into the waiting emulator first (a kernal for a program to run on), and
-//its own image.  Each <Lines File Space CardPath/> is a program whose line table debugging reads without loading it, its
+//Debugging loads each load (a file and its address) into the waiting emulator first (a kernal for a program to run on),
+//and its own image.  Each line table (a file, its space and card path) is a program whose line table debugging reads without loading it, its
 //source breakpoints in the breakpoint space Space (default "Kernel"): the kernal the boot loader loads from the card,
 //OS.SYS, which runs where it is linked.  CardPath, if given, is the file on the card that should be it ("\OS\OS.SYS"):
 //debugging says if it isn't.  A program is written onto the emulator's SD card image, Card, as CardPath ("\boot.exe") on its FAT
-//volume, for the kernal to run.  Paths are relative to the configurations' file.
+//volume, for the kernal to run.  These are a run configuration's, its paths made full
+//(CBuildWorkspace::ApplyRunConfiguration).
 class CBuildConfiguration
 {
 protected:

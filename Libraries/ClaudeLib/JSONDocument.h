@@ -58,8 +58,8 @@ typedef CArrayTemplate<SJSONNode>	CArrayJSONNodes;
 
 
 //One JSON text (RFC 8259) read into values, which are found by their index: the root, an object's members by name and
-//an array's elements in order.  BaseLib's CJSONParser reads JSON into a markup document instead, and doesn't read bare
-//true, false and null, or \u escapes, which Claude's output has.
+//an array's elements in order.  BaseLib's CJSONParser reads JSON into a markup document instead, and doesn't read \u
+//escapes, which Claude's output has (bare true, false and null it has read since CommonLibraries 8fa8afd07).
 class CJSONDocument
 {
 protected:

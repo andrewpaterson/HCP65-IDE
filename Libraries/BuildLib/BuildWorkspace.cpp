@@ -725,7 +725,7 @@ void CBuildWorkspace::GetRunConfigurationDirectory(CRunConfiguration* pcRun, CCh
 // solution, building Debug, where the card's line says Release's).
 //
 // A run configuration that says nothing of debugging changes nothing: the
-// build configurations keep what a configurations file gave them.  But
+// build configurations keep what the projects gave them.  But
 // once one that says something has been applied, the next is whatever it
 // says, so nothing is left of the one before.  False, with why in
 // pszError, if its card file can't be read.
@@ -1599,7 +1599,7 @@ bool CBuildWorkspace::Loads(size uiSolution, size uiOther, const char* szConfigu
 		return false;
 	}
 
-	//<Load> files are relative to the configurations' file, beside the solution.
+	//The loads are full paths (a run configuration's, ApplyRunConfiguration); one that isn't is the solution's.
 	bLoads = false;
 	szLoad.Init();
 	for (i = 0; (i < pcConfiguration->NumLoads()) && !bLoads; i++)

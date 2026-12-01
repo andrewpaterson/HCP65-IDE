@@ -40,7 +40,7 @@ struct SIDECaretContext;
 //A pointer made a reference, or a reference a pointer (Refactorings.txt, 17), for the parameter or the local
 //variable the caret is on (its declaration or any use):
 //  - its declaration's * becomes & (or its & a *), in every declaration and definition of a parameter's function
-//    and of the functions that override it or that it overrides (CIDEChangeSignature::FindSignature finds them);
+//    and of the functions that override it or that it overrides (CIDESignatures::FindSignature finds them);
 //  - where it is used, "p->x" becomes "p.x" and "*p" becomes "p", and p alone (given on, assigned from) becomes
 //    "&p"; the other way, "r.x" becomes "r->x", "&r" becomes "r" and r alone becomes "*r";
 //  - every call's argument for it changes to match: "&c" becomes "c" and anything else "*p" (the other way, "*p"

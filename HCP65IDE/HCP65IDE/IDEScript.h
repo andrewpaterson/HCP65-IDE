@@ -84,7 +84,7 @@ struct SIDEScriptStep
 //  HCP65_IDE_FIND        <scope>:<options>:<text>, Find in Files' results printed, the first opened and all of them
 //                        listed in the Find tool window (RunFind); HCP65_IDE_FIND_DIRECTORY is scope 2's directory.
 //  HCP65_IDE_DOCK        a comma separated list of dock moves: <action>:<pane ID> or reset (RunDockMove).
-//  HCP65_IDE_DEBUG       the debug script: the debugger's commands (CIDEContent::RunDebugScript) and these, the IDE's
+//  HCP65_IDE_DEBUG       the debug script: the debugger's commands (CIDEDebugging::RunDebugScript) and these, the IDE's
 //                        (RunCommand): goto:<tab>[:<pattern>], rename, closetab, closeall, exit, gotosource,
 //                        switchfile, printtabs, tabmenu and contextmenu.
 //

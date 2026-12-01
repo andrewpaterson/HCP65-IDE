@@ -40,7 +40,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //    </HCP65Link>
 //  </ItemDefinitionGroup>
 //
-//HCP65Compile's settings are named as the configurations file's attributes are.  Those of the whole program
+//HCP65Compile's settings are named as CBuildConfiguration's comment names them.  Those of the whole program
 //are read from the startup project's group; those about one project's code (gaszOwnOptions) from each project's
 //own, the startup project's being what a project that says nothing has.  HCP65Link is the startup project's: one of Executable, Module or Image names the file
 //linked, with Entry and Limit, an executable's Symbols (Name=Value;...), and an image's Size, Fill, Load, Text and

@@ -194,7 +194,9 @@ void CIDEDebugging::DeleteAllBreakpoints(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A path from the configurations' file, relative to that file's folder.
+// A path debugging was given (a load, the card, a line table): full, as
+// CBuildWorkspace::ApplyRunConfiguration makes a run configuration's; one
+// that isn't is taken from the startup solution's folder.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::ResolveEmulatorPath(const char* szPath, CChars* pszDest)
@@ -214,7 +216,7 @@ void CIDEDebugging::ResolveEmulatorPath(const char* szPath, CChars* pszDest)
 	pszDest->Set("");
 	cFileUtil.SplitPath(szFile.Text(), &szName, pszDest);
 	cFileUtil.AppendToPath(pszDest, szPath);
-	cFileUtil.FixSeparators(pszDest);  //The configurations' paths are Windows' (..\Boot\Boot.rom).
+	cFileUtil.FixSeparators(pszDest);  //The committed paths are Windows' (..\Boot\Boot.rom).
 	cFileUtil.FullPath(pszDest);
 	szName.Kill();
 	szFile.Kill();

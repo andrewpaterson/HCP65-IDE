@@ -44,7 +44,7 @@ protected:
 	Ptr<CIDEBuildPane>	mpPane;
 	Ptr<CIDEMessageOutput>	mpMessages;  //Its problems.
 	Ptr<CDockPane>		mpTool;
-	size				muiShown;		//The code model's indexing shown (CIDECodeModel::NumIndexings), 0 for none.
+	size				muiShown;		//The code model's indexing shown (CWorkspaceIndex::NumIndexings), 0 for none.
 	bool				mbFinished;		//Its end has been written.
 
 public:
