@@ -22,6 +22,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/XMLFile.h"
+#include "VisualStudioLib/VcxText.h"
 #include "BuildConfigurations.h"
 
 
@@ -82,20 +83,20 @@ void CBuildConfigurations::AddDefaults(CVcxSolution* pcSolution)
 	size		i;
 	size		j;
 	char*			szSolutionConfiguration;
-	const char*		szBar;
 	EBuildToolchain	eToolchain;
 	CChars			szConfiguration;
 	CChars			szEarlier;
 	bool			bSeen;
 	bool			bListed;
+	const char*		szPlatform;
 
 	bListed = false;
 	for (i = 0; i < pcSolution->NumConfigurations(); i++)
 	{
 		szSolutionConfiguration = pcSolution->GetConfiguration(i);
 		eToolchain = BT_MSVC;
-		szBar = strchr(szSolutionConfiguration, '|');
-		if (szBar && CBuildConfiguration::FindToolchainOfPlatform(szBar + 1, &eToolchain))
+		szPlatform = FindVcxPlatform(szSolutionConfiguration);
+		if (szPlatform && CBuildConfiguration::FindToolchainOfPlatform(szPlatform, &eToolchain))
 		{
 			bListed = true;
 		}
@@ -136,11 +137,11 @@ void CBuildConfigurations::AddDefaults(CVcxSolution* pcSolution)
 static bool IsSolutionConfigurationOfPlatform(CVcxSolution* pcSolution, const char* szSolutionConfiguration, const char* szPlatform)
 {
 	CVcxSolutionProjectConfiguration*	pcRow;
-	const char*							szBar;
 	size								i;
+	const char*							szOwn;
 
-	szBar = strchr(szSolutionConfiguration, '|');
-	if (szBar && (StringInsensitiveCompare(szBar + 1, szPlatform) == 0))
+	szOwn = FindVcxPlatform(szSolutionConfiguration);
+	if (szOwn && (StringInsensitiveCompare(szOwn, szPlatform) == 0))
 	{
 		return true;
 	}
@@ -149,8 +150,8 @@ static bool IsSolutionConfigurationOfPlatform(CVcxSolution* pcSolution, const ch
 		pcRow = pcSolution->GetProject(i)->IsVcxProject() ? pcSolution->GetProject(i)->FindConfiguration(szSolutionConfiguration) : NULL;
 		if (pcRow != NULL)
 		{
-			szBar = strchr(pcRow->GetProjectConfiguration(), '|');
-			return szBar && (StringInsensitiveCompare(szBar + 1, szPlatform) == 0);
+			szOwn = FindVcxPlatform(pcRow->GetProjectConfiguration());
+			return szOwn && (StringInsensitiveCompare(szOwn, szPlatform) == 0);
 		}
 	}
 	return false;
@@ -216,17 +217,8 @@ void CBuildConfigurations::AddDefault(CVcxSolution* pcSolution, const char* szCo
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfigurations::GetConfigurationName(const char* szSolutionConfiguration, CChars* pszDest)
 {
-	const char*	szBar;
 
-	szBar = strchr(szSolutionConfiguration, '|');
-	if (szBar)
-	{
-		pszDest->Append(szSolutionConfiguration, (size)(szBar - szSolutionConfiguration));
-	}
-	else
-	{
-		pszDest->Append(szSolutionConfiguration);
-	}
+	AppendVcxConfiguration(szSolutionConfiguration, pszDest);
 }
 
 

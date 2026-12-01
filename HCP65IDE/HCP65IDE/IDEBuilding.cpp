@@ -41,6 +41,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "VisualStudioLib/VcxProjectConfigurations.h"
 #include "IDEGit.h"
 #include "StandardLib/ClassDefines.h"
+#include "VisualStudioLib/VcxText.h"
 #include "IDEContent.h"
 #include "IDEBuilding.h"
 
@@ -859,11 +860,8 @@ void CIDEBuilding::FindUnbuiltConfigurations(CArrayChars* paszFiles, CArrayChars
 				for (size m = 0; (l < pcSolution->NumProjects()) && (m < pcSolution->NumConfigurations()); m++)
 				{
 					pcRow = pcOther->FindConfiguration(pcSolution->GetConfiguration(m));
-					szName.Init(pcRow ? pcRow->GetProjectConfiguration() : pcSolution->GetConfiguration(m));
-					if (szName.Contains('|'))
-					{
-						szName.RemoveEnd(szName.Find('|'));
-					}
+					szName.Init();
+					AppendVcxConfiguration(pcRow ? pcRow->GetProjectConfiguration() : pcSolution->GetConfiguration(m), &szName);
 					aszBuilt.AddIfUnique(szName.Text());
 					szName.Kill();
 				}

@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "VcxText.h"
 #include "VcxConfiguration.h"
 
 
@@ -28,21 +29,10 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 //////////////////////////////////////////////////////////////////////////
 void CVcxConfiguration::Init(const char* szName)
 {
-	const char*	szBar;
-
 	mszName.Init(szName);
 	mszConfiguration.Init();
-	mszPlatform.Init();
-	szBar = strchr(szName, '|');
-	if (szBar != NULL)
-	{
-		mszConfiguration.Append(szName, (int)(szBar - szName));
-		mszPlatform.Append(szBar + 1);
-	}
-	else
-	{
-		mszConfiguration.Append(szName);
-	}
+	mszPlatform.Init(FindVcxPlatform(szName) ? FindVcxPlatform(szName) : "");
+	AppendVcxConfiguration(szName, &mszConfiguration);
 	mcProperties.Init();
 	mpcBase = NULL;
 	masSources.Init();

@@ -25,6 +25,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VisualStudioLib/VcxPropertySetting.h"
 #include "VisualStudioLib/VcxSetting.h"
 #include "VisualStudioLib/VcxSolutionRows.h"
+#include "VisualStudioLib/VcxText.h"
 #include "BuildOptionEdits.h"
 
 
@@ -357,18 +358,9 @@ void CBuildOptionEdits::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 static void GetConfigurationPart(const char* szName, CChars* pszDest)
 {
-	const char*	szBar;
 
-	szBar = strchr(szName, '|');
 	pszDest->Set("");
-	if (szBar)
-	{
-		pszDest->AppendSubString(szName, szBar);
-	}
-	else
-	{
-		pszDest->Append(szName);
-	}
+	AppendVcxConfiguration(szName, pszDest);
 }
 
 
@@ -387,22 +379,22 @@ size CBuildOptionEdits::Add(const char* szName, const char* szSource)
 	CVcxSolutionProjectConfiguration*	pcRow;
 	EBuildToolchain						eToolchain;
 	EBuildOptionKind					eKind;
-	const char*							szBar;
 	size								i;
+	const char*							szPlatform;
 
 	pcConfiguration = (CBuildConfigurationOptionEdits*)malloc(sizeof(CBuildConfigurationOptionEdits));
 	new(pcConfiguration) CBuildConfigurationOptionEdits();
 	pcConfiguration->Init();
 	pcConfiguration->mszName.Set(szName);
 	pcConfiguration->mszSource.Set(szSource);
-	szBar = strchr(szSource, '|');
-	pcConfiguration->mszPlatform.Set(szBar ? szBar + 1 : "");
+	szPlatform = FindVcxPlatform(szSource);
+	pcConfiguration->mszPlatform.Set(szPlatform ? szPlatform : "");
 	mapcConfigurations.Add(pcConfiguration);
 
-	if (szBar && GetBuildOptionKind(szBar + 1, &eKind))
+	if (szPlatform && GetBuildOptionKind(szPlatform, &eKind))
 	{
 		eToolchain = BT_MSVC;
-		CBuildConfiguration::FindToolchainOfPlatform(szBar + 1, &eToolchain);
+		CBuildConfiguration::FindToolchainOfPlatform(szPlatform, &eToolchain);
 		for (i = 0; i < mpcSolution->NumProjects(); i++)
 		{
 			pcSolutionProject = mpcSolution->GetProject(i);
@@ -853,7 +845,7 @@ void CBuildOptionEdits::GetPlaceText(size uiConfiguration, size uiProject, size 
 		else if ((eCondition == VCC_Both) || (eCondition == VCC_Configuration))
 		{
 			//A whole configuration's is said by its name: the platform is the one being looked at.
-			if (szValue.Contains('|'))
+			if (FindVcxPlatform(szValue.Text()))
 			{
 				szValue.RemoveEnd(szValue.Find('|'));
 			}
@@ -1386,10 +1378,10 @@ bool CBuildOptionEdits::ApplyProject(const char* szSolutionFile, size uiConfigur
 	CChars				szOld;
 	CChars				szNew;
 	const char*			szFile;
-	const char*			szBar;
 	size				i;
 	int					j;
 	bool				bResult;
+	const char*			szPlatform;
 
 	bResult = true;
 	pcConfiguration = mapcConfigurations.GetPtr(uiConfiguration);
@@ -1405,9 +1397,12 @@ bool CBuildOptionEdits::ApplyProject(const char* szSolutionFile, size uiConfigur
 		aszNames.Init();
 		bResult = GetVcxProjectConfigurationNames(szFile, &aszNames) && (aszNames.Contains(szOwn.Text()) || AddVcxProjectConfiguration(szFile, szOwn.Text(), pcProject->mszConfiguration.Text()));
 		aszNames.Kill();
-		szBar = strchr(pcProject->mszRow.Text(), '|');
+		szPlatform = FindVcxPlatform(pcProject->mszRow.Text());
 		szRow.Init(szOwn);
-		szRow.Append(szBar ? szBar : "");
+		if (szPlatform)
+		{
+			szRow.Append('|')->Append(szPlatform);
+		}
 		bResult = bResult && SetVcxSolutionProjectConfiguration(szSolutionFile, pcProject->mszGuid.Text(), pcConfiguration->mszName.Text(), szRow.Text());
 		szRow.Kill();
 		if (bResult)

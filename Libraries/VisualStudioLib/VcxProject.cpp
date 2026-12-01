@@ -558,15 +558,15 @@ void CVcxProject::FindToolchainConditions(CMarkupTag* pcTag, CArrayChars* paszPl
 	char*			szCondition;
 	CChars			szValue;
 	EVcxCondition	eCondition;
-	const char*		szBar;
+	const char*		szPlatform;
 
 	szCondition = pcTag->GetStringAttribute("Condition");
 	if (szCondition != NULL)
 	{
 		szValue.Init();
 		eCondition = ParseVcxCondition(szCondition, &szValue);
-		szBar = strchr(szValue.Text(), '|');
-		if ((eCondition == VCC_Both) && szBar && GetVcxToolchainBasePlatform(szBar + 1))
+		szPlatform = FindVcxPlatform(szValue.Text());
+		if ((eCondition == VCC_Both) && szPlatform && GetVcxToolchainBasePlatform(szPlatform))
 		{
 			AddConfiguration(szValue.Text());
 		}

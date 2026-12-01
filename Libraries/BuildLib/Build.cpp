@@ -22,6 +22,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "VisualStudioLib/VcxSolutionProject.h"
+#include "VisualStudioLib/VcxText.h"
 #include "Build.h"
 
 
@@ -87,17 +88,17 @@ void CBuild::GetDirectory(const char* szRoot, CBuildConfiguration* pcConfigurati
 	CFileUtil	cFileUtil;
 	CChars		szConfiguration;
 	const char*	szName;
-	const char*	szBar;
+	const char*	szPlatform;
 
 	pszDest->Set(szRoot);
 	cFileUtil.AppendToPath(pszDest, szKind);
 	szName = pcConfiguration->GetName();
-	szBar = strchr(szName, '|');
-	if (szBar)
+	szPlatform = FindVcxPlatform(szName);
+	if (szPlatform)
 	{
-		cFileUtil.AppendToPath(pszDest, szBar + 1);
+		cFileUtil.AppendToPath(pszDest, szPlatform);
 		szConfiguration.Init();
-		szConfiguration.Append(szName, (size)(szBar - szName));
+		AppendVcxConfiguration(szName, &szConfiguration);
 		cFileUtil.AppendToPath(pszDest, szConfiguration.Text());
 		szConfiguration.Kill();
 	}

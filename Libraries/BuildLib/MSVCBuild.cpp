@@ -22,6 +22,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "VisualStudioLib/VcxSolutionProject.h"
+#include "VisualStudioLib/VcxText.h"
 #include "MSVCBuild.h"
 
 
@@ -39,7 +40,7 @@ bool CMSVCBuild::AddCommands(CArrayChars* paszLines)
 	CFileUtil		cFileUtil;
 	SBuildCommand*	psCommand;
 	const char*		szSolutionConfiguration;
-	const char*		szBar;
+	const char*		szPlatform;
 
 #ifndef _WIN32
 	paszLines->Add("MSVC builds need Windows.");
@@ -64,18 +65,14 @@ bool CMSVCBuild::AddCommands(CArrayChars* paszLines)
 		psCommand->aszArguments.Add(mpcSolution->GetFileName());
 	}
 	szSolutionConfiguration = mpcConfiguration->GetSolutionConfiguration();
-	szBar = strchr(szSolutionConfiguration, '|');
+	szPlatform = FindVcxPlatform(szSolutionConfiguration);
 	szArgument.Init("/p:Configuration=");
-	if (szBar)
+	AppendVcxConfiguration(szSolutionConfiguration, &szArgument);
+	if (szPlatform)
 	{
-		szArgument.Append(szSolutionConfiguration, (size)(szBar - szSolutionConfiguration));
 		psCommand->aszArguments.Add(szArgument.Text());
 		szArgument.Set("/p:Platform=");
-		szArgument.Append(szBar + 1);
-	}
-	else
-	{
-		szArgument.Append(szSolutionConfiguration);
+		szArgument.Append(szPlatform);
 	}
 	psCommand->aszArguments.Add(szArgument.Text());
 	szArgument.Kill();

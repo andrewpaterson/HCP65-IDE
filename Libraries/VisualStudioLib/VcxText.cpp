@@ -136,3 +136,33 @@ void GetVcxIndent(const char* szText, size uiAt, CChars* pszDest)
 	pszDest->AppendSubString(szText, uiStart, uiEnd);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A configuration's name's platform: what follows its first bar, NULL if
+// it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* FindVcxPlatform(const char* szName)
+{
+	const char*	szBar;
+
+	szBar = strchr(szName, '|');
+	return szBar ? szBar + 1 : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A configuration's name's configuration, appended to pszDest: what
+// comes before its first bar, all of it if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void AppendVcxConfiguration(const char* szName, CChars* pszDest)
+{
+	const char*	szBar;
+
+	szBar = strchr(szName, '|');
+	pszDest->AppendSubString(szName, szBar ? (size)(szBar - szName) : strlen(szName));
+}
+

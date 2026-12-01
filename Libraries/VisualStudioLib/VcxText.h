@@ -35,5 +35,12 @@ size		AfterVcxLine(const char* szText, size uiAt);
 void		GetVcxIndent(const char* szText, size uiAt, CChars* pszDest);
 
 
+//A build configuration's name, "Configuration|Platform": its platform, after its first bar (NULL if it has none), and
+//its configuration, before it (all of it if it has none) (CleanupPlan3 A8: the name was split at its bar by hand 25
+//times).  A name with two bars is refused where configurations are named.
+const char*	FindVcxPlatform(const char* szName);
+void		AppendVcxConfiguration(const char* szName, CChars* pszDest);
+
+
 #endif // __VCX_TEXT_H__
 

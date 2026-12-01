@@ -24,6 +24,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "CppCompilerLib/VisualStudioProject.h"
 #include "VisualStudioLib/VcxItem.h"
+#include "VisualStudioLib/VcxText.h"
 #include "HCP65Build.h"
 
 
@@ -93,9 +94,9 @@ bool CHCP65Build::FindLibc65(CArrayChars* paszLines)
 	CArrayBuildProjects	asProjects;
 	EBuildToolchain		eToolchain;
 	CChars				szLine;
-	const char*			szBar;
 	size				i;
 	bool				bFound;
+	const char*			szPlatform;
 
 	if (mcDescription.NumProjects() != 0)
 	{
@@ -117,8 +118,8 @@ bool CHCP65Build::FindLibc65(CArrayChars* paszLines)
 	}
 	asProjects.Kill();
 
-	szBar = strchr(mpcConfiguration->GetSolutionConfiguration(), '|');
-	if (!bFound && szBar && CBuildConfiguration::FindToolchainOfPlatform(szBar + 1, &eToolchain) && ((eToolchain == BT_W65C816) || (eToolchain == BT_65C64)))
+	szPlatform = FindVcxPlatform(mpcConfiguration->GetSolutionConfiguration());
+	if (!bFound && szPlatform && CBuildConfiguration::FindToolchainOfPlatform(szPlatform, &eToolchain) && ((eToolchain == BT_W65C816) || (eToolchain == BT_65C64)))
 	{
 		szLine.Init(mpcSolution->GetName());
 		szLine.Append(" builds no ")->Append(HCP65_BUILD_LIBC65)->Append(" in ")->Append(mpcConfiguration->GetSolutionConfiguration());

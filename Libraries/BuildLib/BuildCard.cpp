@@ -22,6 +22,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
+#include "VisualStudioLib/VcxText.h"
 #include "BuildCard.h"
 
 
@@ -230,14 +231,14 @@ void CBuildCard::GetProgramFile(size uiIndex, const char* szConfiguration, CChar
 {
 	CChars		szFile;
 	CChars		szPart;
-	const char*	szBar;
+	const char*	szPlatform;
 
 	szFile.Init(maszFiles.GetText(uiIndex));
-	szBar = strchr(szConfiguration, '|');
+	szPlatform = FindVcxPlatform(szConfiguration);
 	szPart.Init();
-	szPart.Append(szConfiguration, szBar ? (size)(szBar - szConfiguration) : strlen(szConfiguration));
+	AppendVcxConfiguration(szConfiguration, &szPart);
 	szFile.Replace("$(Configuration)", szPart.Text());
-	szFile.Replace("$(Platform)", szBar ? szBar + 1 : "");
+	szFile.Replace("$(Platform)", szPlatform ? szPlatform : "");
 	szPart.Kill();
 	FullPath(szFile.Text(), pszDest);
 	szFile.Kill();

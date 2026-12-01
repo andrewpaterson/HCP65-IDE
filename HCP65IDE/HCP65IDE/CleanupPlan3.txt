@@ -906,6 +906,14 @@ A8. VSL's text editing: five static helpers are one body under two names (VcxPro
     go), ReadVcxText (VcxProjectConfigurations' static, for the seven reads into a string) and FindVcxNewLine (for the
     four "\r\n" or "\n"; the solution's rows keep a bool).  GetVcxSetting and GetVcxProperty read into a CTextFile and
     use it in place, and stay.  IDEChecks.py passes (663), TestVisualStudioLib (521) and TestBuildLib (1223).
+    Names: VcxText's FindVcxPlatform (after the first bar, NULL without one) and AppendVcxConfiguration (before it)
+    for 18 of the splits, VSL's, BuildLib's and the Build window's.  The Edit Build Configurations dialog keeps its
+    own, at the last bar: it refuses a name with two bars only at OK, and its entry holds one while it is edited
+    (a|b|Win32), whose platform must still be Win32 (build-configuration-rules failed with the first bar).  Left too:
+    VcxProjectConfigurations' (a bar in a line of the file, not a name), the workspace's run configurations' (a length
+    to compare) and BuildConfiguration's other platform's name (it keeps the bar).  The .sln's row parsed twice is
+    left, as the plan says.  IDEChecks.py passes (663: the whole run with the dialog's change, then its 15 build
+    configuration and option checks without it), TestVisualStudioLib (521) and TestBuildLib (1223).
 A9. ReadVcxXMLFile (VSL) is written out 7 more times (4 in the IDE, 3 in BL; 6 ask whether the file exists first, which
     it doesn't, so it would log a missing file) -> an Exists-first form, best in BaseLib's CXMLFile.
 A10. The step parsers: seven ApplyEdits (441 lines, 64 branches, 46 counted-length prefixes, 42 &sz[n] reads) and WL's

@@ -22,6 +22,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "Assembler65Lib/Asm65Attributes.h"
 #include "VisualStudioLib/VcxProject.h"
+#include "VisualStudioLib/VcxText.h"
 #include "BuildConfiguration.h"
 
 
@@ -163,17 +164,8 @@ ECPPTarget CBuildConfiguration::GetTarget(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::GetConfigurationName(CChars* pszDest)
 {
-	const char*	szBar;
 
-	szBar = strchr(mszName.Text(), '|');
-	if (szBar)
-	{
-		pszDest->Append(mszName.Text(), (size)(szBar - mszName.Text()));
-	}
-	else
-	{
-		pszDest->Append(mszName);
-	}
+	AppendVcxConfiguration(mszName.Text(), pszDest);
 }
 
 
@@ -185,12 +177,12 @@ void CBuildConfiguration::GetConfigurationName(CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::GetPlatformName(CChars* pszDest)
 {
-	const char*	szBar;
+	const char*	szPlatform;
 
-	szBar = strchr(mszName.Text(), '|');
-	if (szBar)
+	szPlatform = FindVcxPlatform(mszName.Text());
+	if (szPlatform)
 	{
-		pszDest->Append(szBar + 1);
+		pszDest->Append(szPlatform);
 	}
 	else
 	{
@@ -275,17 +267,17 @@ bool CBuildConfiguration::FindToolchainOfPlatform(const char* szPlatform, EBuild
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::CurrentName(const char* szName, CChars* pszDest)
 {
-	const char*	szBar;
 	int			i;
+	const char*	szPlatform;
 
-	szBar = szName ? strchr(szName, '|') : NULL;
-	if (szBar)
+	szPlatform = szName ? FindVcxPlatform(szName) : NULL;
+	if (szPlatform)
 	{
 		for (i = 0; i < BT_NumToolchains; i++)
 		{
-			if (gaszBuildToolchainPlatforms[i] && (StringInsensitiveCompare(szBar + 1, gaszBuildToolchainNames[i]) == 0))
+			if (gaszBuildToolchainPlatforms[i] && (StringInsensitiveCompare(szPlatform, gaszBuildToolchainNames[i]) == 0))
 			{
-				pszDest->Append(szName, (size)(szBar + 1 - szName));
+				pszDest->Append(szName, (size)(szPlatform - szName));
 				pszDest->Append(gaszBuildToolchainPlatforms[i]);
 				return;
 			}
