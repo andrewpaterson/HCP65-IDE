@@ -137,6 +137,7 @@ protected:
 public:
 	const char*			GetResultsWindowName(void) override;
 	void				ReadSettings(CMarkupTag* pcSettings) override;
+	void				AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
 	void				WriteSettings(CXMLWriter* pcWriter) override;
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;

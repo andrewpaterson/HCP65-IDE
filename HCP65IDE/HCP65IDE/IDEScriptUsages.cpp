@@ -457,6 +457,11 @@ void CIDEScript::UsagesFocus(const char* szStep, Ptr<CIDEEditorTab>)
 		mpcContent->GetDock()->Show(mpcContent->GetUsages()->GetTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetUsages()->GetUsagesTree());
 	}
+	else if (FindResultsPane(&szStep[6]).IsNotNull())
+	{
+		//Any results window by its name (CIDEResultsWindow::GetResultsWindowName).
+		FindResultsPane(&szStep[6])->Focus();
+	}
 	else
 	{
 		mpcContent->GetDocuments()->FocusActiveEditor();

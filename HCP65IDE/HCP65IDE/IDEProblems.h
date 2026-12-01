@@ -63,10 +63,13 @@ protected:
 	bool					mbShownBuilding;  //It says a build is running.
 	CArrayChars				maszProjectFiles;  //Each project problem's file.
 	CIDEProblemList			mcProject;  //The last build's problems, by file then place.
+	int64					miProjectMoved;  //When an edit last moved them (GetDebugTickCount), -1 if none has since they were shown.
 
 public:
 	const char*			GetResultsWindowName(void) override;
 	void				ReadSettings(CMarkupTag* pcSettings) override;
+	void				AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
+	int64				Poll(int64 iNow) override;
 	void				WriteSettings(CXMLWriter* pcWriter) override;
 	void				Init(CIDEContent* pcContent);
 	void				Class(void) override;

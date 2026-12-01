@@ -5144,6 +5144,18 @@ CHECKS = [
 		'DEBUG': 'edit:problems:project,command:Build.Build,wait:6000,edit:problems:project,edit:problemsopen:project:1,edit:print'}),
 		[r'^Problems tab: Project$', r'^Nothing has been built yet$', r'^Problems tab: Project$', r'^Kernel\.cpp  \d+ errors, 1 warning$',
 		 r"isn't declared override \[Get\]  3:45$", r'^Problems\.h  1 error$', r'Kernel\.cpp \(focus\) line \d+: '], [r'^Nothing has been built yet$.*\n.*Kernel']),
+	('problems-follow-edits', dict(MakeProblemsKernel(), **{
+		#The last build's problems move with their file's text as it is edited, and the Project tab shows them where they
+		#are once the edits stop (CleanupPlan3 G1, question 10: they stayed on their old lines).
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'command:Build.Build,wait:6000,edit:problems:project,edit:focus:editor,edit:caret:1:1,edit:tap:Enter,edit:tap:Enter,wait:1000,edit:problems:project'}),
+		[r"isn't declared override \[Get\]  3:45$", r'^Problems tab: Project$', r"isn't declared override \[Get\]  5:45$"], []),
+	('problems-autoscroll', dict(MakeProblemsKernel(), **{
+		#Autoscroll from Source on, the Project tab selects the problem on the caret's line as the caret moves to it
+		#(CleanupPlan3 G1: Problems wasn't among the windows told, so its toggle did nothing).
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'command:Build.Build,wait:6000,edit:problems:project,resultstool:problems:Autoscroll from Source,edit:focus:editor,edit:caret:3:1,wait:300,edit:problems:project'}),
+		[r'^Problems tab: Project$', r"^Problems selected: .*isn't declared override \[Get\]  3:45$"], []),
 	('problems-cleared-on-close', dict(MakeProblemsKernel(), **{
 		#Closing the solution clears the Project tab, as it clears the other results windows (CleanupPlan3 G1: Problems
 		#was left out of the list that clears them, and kept the closed solution's build).
@@ -6937,6 +6949,13 @@ CHECKS = [
 		 r'Shapes\.h \(focus\) line 28: \[class CRoundedSquare : public CSquare\]', r'^Hierarchy tabs: >Type: CSquare$',
 		 r'^Hierarchy: Type: CShape \(class hierarchy\)$', r'^ >CShape  Shape\.h$', r'^    CCircle  Shapes\.h$', r'^    CSquare  Shapes\.h$', r'^      CRoundedSquare  Shapes\.h$',
 		 r'^Hierarchy tabs: \* Type: CSquare, >Type: CShape$', r'^Status line: There is no class at the caret to show the hierarchy of\.$'], [r'ERROR', r'not found, not enabled']),
+	('hierarchy-follows-edits', dict(MakeNavigationCopy(), **{
+		#Lines put in above a class in the hierarchy move its row's place with it: enter goes where it is now
+		#(CleanupPlan3 G1, question 10: it went to the old line).
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '17:8',
+		'DEBUG': 'command:Navigate.TypeHierarchy,edit:hierarchytool:Subtypes Hierarchy,edit:focus:editor,edit:caret:1:1,edit:tap:Enter,edit:tap:Enter,'
+		         'edit:focus:hierarchy,edit:key:down,edit:key:enter,edit:print'}),
+		[r'Shapes\.h \* \(focus\) line 30: \[class CRoundedSquare : public CSquare\]'], []),
 	('hierarchy-method', {
 		#Method Hierarchy (Control+Shift+H): the classes of the member function at the caret, each saying whether it
 		#only declares it (abstract), defines it (+) or inherits it (-); Enter on a class that defines it goes to its

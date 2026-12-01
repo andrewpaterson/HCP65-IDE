@@ -2052,6 +2052,13 @@ void CIDEScript::RunProblemsStep(const char* szStep)
 		printf("%s\n", szNode.Text());
 		szNode.Kill();
 	}
+	if (pTree->GetSelectedNode() != TREE_NO_NODE)
+	{
+		szNode.Init();
+		pTree->GetNodeText(pTree->GetSelectedNode(), &szNode);
+		printf("Problems selected: %s\n", szNode.Text());
+		szNode.Kill();
+	}
 	fflush(stdout);
 }
 

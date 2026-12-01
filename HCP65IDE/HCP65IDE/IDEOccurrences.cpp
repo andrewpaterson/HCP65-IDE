@@ -194,8 +194,10 @@ bool CIDEOccurrences::CanStep(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEOccurrences::Poll(void)
 {
-	Ptr<CIDEResultsPane>	apPanes[5];
+	CIDEResultsWindow*		apcWindows[IDE_NUM_RESULTS_WINDOWS];
+	Ptr<CIDEResultsPane>	pPane;
 	Ptr<CIDEEditorTab>		pTab;
+	size					uiWindows;
 	size					i;
 	int						iLine;
 	int						iColumn;
@@ -208,16 +210,14 @@ void CIDEOccurrences::Poll(void)
 	mszAutoscrollFile.Set(pTab->GetFileName());
 	miAutoscrollLine = iLine;
 
-	apPanes[0] = mpcContent->GetUsages()->GetResultsPane();
-	apPanes[1] = mpcContent->GetFindInFiles()->GetResultsPane();
-	apPanes[2] = mpcContent->GetDuplicates()->GetResultsPane();
-	apPanes[3] = mpcContent->GetBookmarks()->GetResultsPane();
-	apPanes[4] = mpcContent->GetHierarchy()->GetResultsPane();
-	for (i = 0; i < 5; i++)
+	//Every results window (CleanupPlan3 G1: Problems wasn't asked, so its toggle did nothing).
+	uiWindows = mpcContent->GetResultsWindows(apcWindows);
+	for (i = 0; i < uiWindows; i++)
 	{
-		if (apPanes[i].IsNotNull() && apPanes[i]->IsAutoscrollFromSource())
+		pPane = apcWindows[i]->GetResultsPane();
+		if (pPane.IsNotNull() && pPane->IsAutoscrollFromSource())
 		{
-			apPanes[i]->AutoscrollFromSource(pTab->GetFileName(), iLine);
+			pPane->AutoscrollFromSource(pTab->GetFileName(), iLine);
 		}
 	}
 }

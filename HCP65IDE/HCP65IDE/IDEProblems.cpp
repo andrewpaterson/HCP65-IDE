@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define IDE_PROBLEMS_SETTINGS_TAG	"Problems"	//Its pane's part of the settings' file (CIDESettings).
+#define IDE_PROBLEMS_REFRESH		500		//Milliseconds edits must stop for before the Project tab shows where they moved its problems.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -44,6 +45,7 @@ void CIDEProblems::Init(CIDEContent* pcContent)
 	mbShownAny = false;
 	mcShown.Init();
 	muiShownBuild = 0;
+	miProjectMoved = -1;
 	mbShownBuilding = false;
 	maszProjectFiles.Init();
 	mcProject.Init();
@@ -73,6 +75,7 @@ void CIDEProblems::Class(void)
 	U_Bool(mbShownBuilding);
 	U_Unknown(CArrayChars, maszProjectFiles);
 	U_Unknown(CIDEProblemList, mcProject);
+	U_Int64(miProjectMoved);
 }
 
 
@@ -400,8 +403,8 @@ void CIDEProblems::Clear(void)
 }
 
 
-//The pane the script names "problems": the Current File tab's.
-Ptr<CIDEResultsPane> CIDEProblems::GetResultsPane(void) { return mpFilePane; }
+//The tab shown's pane.
+Ptr<CIDEResultsPane> CIDEProblems::GetResultsPane(void) { return IsFileTabShown() ? mpFilePane : mpProjectPane; }
 Ptr<CIDEResultsPane> CIDEProblems::GetFilePane(void) const { return mpFilePane; }
 Ptr<CIDEResultsPane> CIDEProblems::GetProjectPane(void) const { return mpProjectPane; }
 void CIDEProblems::ShowFileTab(bool bFile) { mpTabs->Select(bFile ? mpFileTab : mpProjectTab); }
@@ -460,4 +463,56 @@ void CIDEProblems::WriteSettings(CXMLWriter* pcWriter)
 	pcWriter->Begin(IDE_PROBLEMS_SETTINGS_TAG);
 	(IsFileTabShown() ? mpFilePane : mpProjectPane)->WriteSettings(pcWriter);
 	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit of the open file szFile: the last build's problems in it move
+// with their text (CleanupPlan3 G1: they stayed, so one opened went to
+// an old line), and the Project tab shows them where they are once the
+// edits stop (Poll).  The Current File tab follows the file's next check.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEProblems::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
+{
+	SIDEProblem*	psProblem;
+	size			i;
+	bool			bMoved;
+
+	bMoved = false;
+	for (i = 0; i < mcProject.NumProblems(); i++)
+	{
+		if (maszProjectFiles.Get(i)->EqualsIgnoreCase(szFile))
+		{
+			psProblem = mcProject.Get(i);
+			bMoved |= AdjustIDEPlace(&psProblem->iLine, &psProblem->iColumn, psChange);
+		}
+	}
+	if (bMoved)
+	{
+		miProjectMoved = GetDebugTickCount();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each tick: the Project tab shown again once the edits that moved its
+// problems have stopped for IDE_PROBLEMS_REFRESH.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CIDEProblems::Poll(int64 iNow)
+{
+	if (miProjectMoved < 0)
+	{
+		return -1;
+	}
+	if (iNow - miProjectMoved < IDE_PROBLEMS_REFRESH)
+	{
+		return IDE_PROBLEMS_REFRESH - (iNow - miProjectMoved);
+	}
+	miProjectMoved = -1;
+	ShowProblems(mpProjectPane, &mcProject, &maszProjectFiles, NULL, "No problems in the last build");
+	return -1;
 }

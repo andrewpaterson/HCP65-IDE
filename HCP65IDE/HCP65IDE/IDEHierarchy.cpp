@@ -1446,3 +1446,32 @@ void CIDEHierarchy::WriteSettings(CXMLWriter* pcWriter)
 	pPane->WriteSettings(pcWriter);
 	pcWriter->End();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit of the open file szFile: each row's place in it moves with its
+// text, so enter on a row goes where its class or call is now
+// (CleanupPlan3 G1: they stayed where they were found).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEHierarchy::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
+{
+	Ptr<CIDEHierarchySearch>	pSearch;
+	SIDEHierarchyNode*			psNode;
+	size						i;
+	size						j;
+
+	for (i = 0; mpTabs.IsNotNull() && (i < mpTabs->NumSearches()); i++)
+	{
+		pSearch = Ptr<CIDEHierarchySearch>((CIDEHierarchySearch*)&mpTabs->GetSearch(i));
+		for (j = 0; j < pSearch->masNodes.NumElements(); j++)
+		{
+			psNode = pSearch->masNodes.Get(j);
+			if (psNode->sPlace.szFileName.EqualsIgnoreCase(szFile))
+			{
+				AdjustIDEPlace(&psNode->sPlace.iLine, &psNode->sPlace.iColumn, psChange);
+			}
+		}
+	}
+}
