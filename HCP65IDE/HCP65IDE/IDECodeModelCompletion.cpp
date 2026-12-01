@@ -186,14 +186,7 @@ size CIDECodeModel::FindScopeSymbols(SIDEScopeQuery* psQuery, CArrayIDEScopeSymb
 	if (psQuery->szFunctionFile != NULL)
 	{
 		pcFunction = mcIndex.FindSymbolAt(psQuery->szFunctionFile, psQuery->iFunctionLine, psQuery->iFunctionColumn);
-		for (i = 0; pcFunction && (i < mcIndex.NumSymbols()); i++)
-		{
-			if (mcIndex.GetSymbol(i) == pcFunction)
-			{
-				iFunction = (int32)i;
-				break;
-			}
-		}
+		iFunction = pcFunction ? mcIndex.FindSymbolIndex(pcFunction->mszKey.Text()) : -1;
 	}
 
 	//Which symbols, and for each what has it: -1 the function, a scope's index, or after the scopes an enum of theirs.

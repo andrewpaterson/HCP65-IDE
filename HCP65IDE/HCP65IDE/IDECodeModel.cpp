@@ -1580,28 +1580,7 @@ size CIDECodeModel::FindSymbolsUsedIn(CArrayIDEFileRanges* pasRanges, CArrayChar
 //////////////////////////////////////////////////////////////////////////
 size CIDECodeModel::FindClassBases(const char* szKey, bool bAll, CArrayChars* paszKeys)
 {
-	CCPPIndexSymbol*	pcSymbol;
-	CCPPIndexSymbol*	pcBase;
-	size				uiFirst;
-	size				uiNext;
-	size				i;
-
-	uiFirst = paszKeys->NumElements();
-	mcIndexMutex.Lock();
-	pcSymbol = mcIndex.FindSymbol(szKey);
-	uiNext = uiFirst;
-	while (pcSymbol)
-	{
-		for (i = 0; i < pcSymbol->maiBases.NumElements(); i++)
-		{
-			pcBase = mcIndex.GetSymbol((size)pcSymbol->maiBases.GetValue(i));
-			paszKeys->AddIfUnique(pcBase->mszKey.Text());
-		}
-		pcSymbol = (bAll && (uiNext < paszKeys->NumElements())) ? mcIndex.FindSymbol(paszKeys->GetText(uiNext)) : NULL;
-		uiNext++;
-	}
-	mcIndexMutex.Unlock();
-	return paszKeys->NumElements() - uiFirst;
+	return FindClassRelatives(szKey, bAll, true, paszKeys);
 }
 
 
@@ -1614,8 +1593,22 @@ size CIDECodeModel::FindClassBases(const char* szKey, bool bAll, CArrayChars* pa
 //////////////////////////////////////////////////////////////////////////
 size CIDECodeModel::FindClassDerived(const char* szKey, bool bAll, CArrayChars* paszKeys)
 {
+	return FindClassRelatives(szKey, bAll, false, paszKeys);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class's bases (bBases) or the classes derived from it, all of them or
+// only the nearest, their keys added to paszKeys (unless it has them)
+// nearest first; the number (CleanupPlan3 A6: FindClassBases and
+// FindClassDerived were this with a word changed).
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindClassRelatives(const char* szKey, bool bAll, bool bBases, CArrayChars* paszKeys)
+{
 	CCPPIndexSymbol*	pcSymbol;
-	CCPPIndexSymbol*	pcDerived;
+	CArrayInt*			paiRelatives;
 	size				uiFirst;
 	size				uiNext;
 	size				i;
@@ -1626,10 +1619,10 @@ size CIDECodeModel::FindClassDerived(const char* szKey, bool bAll, CArrayChars* 
 	uiNext = uiFirst;
 	while (pcSymbol)
 	{
-		for (i = 0; i < pcSymbol->maiDerived.NumElements(); i++)
+		paiRelatives = bBases ? &pcSymbol->maiBases : &pcSymbol->maiDerived;
+		for (i = 0; i < paiRelatives->NumElements(); i++)
 		{
-			pcDerived = mcIndex.GetSymbol((size)pcSymbol->maiDerived.GetValue(i));
-			paszKeys->AddIfUnique(pcDerived->mszKey.Text());
+			paszKeys->AddIfUnique(mcIndex.GetSymbol((size)paiRelatives->GetValue(i))->mszKey.Text());
 		}
 		pcSymbol = (bAll && (uiNext < paszKeys->NumElements())) ? mcIndex.FindSymbol(paszKeys->GetText(uiNext)) : NULL;
 		uiNext++;
@@ -1672,20 +1665,11 @@ bool CIDECodeModel::GetSymbolKey(int32 iSymbol, CChars* pszKey, uint8* puiKind)
 //////////////////////////////////////////////////////////////////////////
 int32 CIDECodeModel::FindSymbolIndex(const char* szKey)
 {
-	CCPPIndexSymbol*	pcSymbol;
-	size				i;
 	int32				iSymbol;
 
-	iSymbol = -1;
+	//By the index's hash of its keys (CleanupPlan3 A6: each symbol was looked at in turn).
 	mcIndexMutex.Lock();
-	pcSymbol = mcIndex.FindSymbol(szKey);
-	for (i = 0; pcSymbol && (i < mcIndex.NumSymbols()) && (iSymbol < 0); i++)
-	{
-		if (mcIndex.GetSymbol(i) == pcSymbol)
-		{
-			iSymbol = (int32)i;
-		}
-	}
+	iSymbol = mcIndex.FindSymbolIndex(szKey);
 	mcIndexMutex.Unlock();
 	return iSymbol;
 }
@@ -2010,7 +1994,6 @@ size CIDECodeModel::FindCallers(const char* szKey, CArrayIDECallRelations* pasDe
 //////////////////////////////////////////////////////////////////////////
 size CIDECodeModel::FindCallees(const char* szKey, CArrayIDECallRelations* pasDest)
 {
-	CCPPIndexSymbol*	pcSymbol;
 	CCPPIndexSymbol*	pcCallee;
 	SCPPIndexLocation*	psLocation;
 	size				uiBefore;
@@ -2020,15 +2003,7 @@ size CIDECodeModel::FindCallees(const char* szKey, CArrayIDECallRelations* pasDe
 
 	uiBefore = pasDest->NumElements();
 	mcIndexMutex.Lock();
-	pcSymbol = mcIndex.FindSymbol(szKey);
-	iFunction = -1;
-	for (i = 0; pcSymbol && (i < mcIndex.NumSymbols()) && (iFunction < 0); i++)
-	{
-		if (mcIndex.GetSymbol(i) == pcSymbol)
-		{
-			iFunction = (int32)i;
-		}
-	}
+	iFunction = mcIndex.FindSymbolIndex(szKey);
 	for (i = 0; (iFunction >= 0) && (i < mcIndex.NumSymbols()); i++)
 	{
 		pcCallee = mcIndex.GetSymbol(i);
@@ -2124,6 +2099,68 @@ bool CIDECodeModel::FindTarget(const char* szKey, CArrayIDETargets* pasDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The classes over pcClass (bBases) or under it, however far, a level at
+// a time, nearest first, by index into paiDest (not pcClass itself, or
+// any twice).  NULL has none.  Call it with the index's mutex held.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::FindClassClosure(CCPPIndexSymbol* pcClass, bool bBases, CArrayInt* paiDest)
+{
+	CArrayInt*	paiNext;
+	size		uiNext;
+	size		i;
+	int			iClass;
+
+	uiNext = 0;
+	while (pcClass)
+	{
+		paiNext = bBases ? &pcClass->maiBases : &pcClass->maiDerived;
+		for (i = 0; i < paiNext->NumElements(); i++)
+		{
+			iClass = paiNext->GetValue(i);
+			if (paiDest->Find(iClass) == ARRAY_ELEMENT_NOT_FOUND)
+			{
+				paiDest->Add(iClass);
+			}
+		}
+		pcClass = (uiNext < paiDest->NumElements()) ? mcIndex.GetSymbol((size)paiDest->GetValue(uiNext)) : NULL;
+		uiNext++;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions of paiOverrides (pcFunction's family) in each class of
+// paiClasses, in its order, added to pasDest (not pcFunction).  Call it
+// with the index's mutex held (CleanupPlan3 A6: Go to Implementation and
+// Super Method each had this and the walk above).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::AddOverridesIn(CCPPIndexSymbol* pcFunction, CArrayInt* paiOverrides, CArrayInt* paiClasses, CArrayIDETargets* pasDest)
+{
+	CCPPIndexSymbol*	pcClass;
+	CCPPIndexSymbol*	pcOther;
+	size				i;
+	size				j;
+
+	for (i = 0; i < paiClasses->NumElements(); i++)
+	{
+		pcClass = mcIndex.GetSymbol((size)paiClasses->GetValue(i));
+		for (j = 0; j < paiOverrides->NumElements(); j++)
+		{
+			pcOther = mcIndex.GetSymbol((size)paiOverrides->GetValue(j));
+			if ((pcOther != pcFunction) && (FindScopeClass(pcOther->mszKey.Text()) == pcClass))
+			{
+				AddTarget(pcOther, pasDest);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What IntelliJ's Go to Implementation goes to from szKey, added to
 // pasDest; how many.  For a virtual member function, the functions that
 // override it in the classes derived from its class, the nearest classes
@@ -2136,15 +2173,10 @@ size CIDECodeModel::FindImplementations(const char* szKey, CArrayIDETargets* pas
 {
 	CCPPIndexSymbol*	pcSymbol;
 	CCPPIndexSymbol*	pcClass;
-	CCPPIndexSymbol*	pcOther;
-	CCPPIndexSymbol*	pcDerived;
 	CArrayInt			aiOverrides;
 	CArrayInt			aiClasses;
 	size				uiFirst;
-	size				uiNext;
 	size				i;
-	size				j;
-	int					iDerived;
 
 	uiFirst = pasDest->NumElements();
 	mcIndexMutex.Lock();
@@ -2154,47 +2186,21 @@ size CIDECodeModel::FindImplementations(const char* szKey, CArrayIDETargets* pas
 		//The classes under the symbol's class (or under it, if it is one), a level at a time.
 		pcClass = (pcSymbol->meKind == CPPSK_Function) ? FindScopeClass(szKey) : pcSymbol;
 		aiClasses.Init();
-		aiOverrides.Init();
+		FindClassClosure(pcClass, false, &aiClasses);
 		if (pcSymbol->meKind == CPPSK_Function)
 		{
+			aiOverrides.Init();
 			FindOverrides(pcSymbol, &aiOverrides);
+			AddOverridesIn(pcSymbol, &aiOverrides, &aiClasses, pasDest);
+			aiOverrides.Kill();
 		}
-		uiNext = 0;
-		pcDerived = pcClass;
-		while (pcDerived)
+		else
 		{
-			for (i = 0; i < pcDerived->maiDerived.NumElements(); i++)
+			for (i = 0; i < aiClasses.NumElements(); i++)
 			{
-				iDerived = pcDerived->maiDerived.GetValue(i);
-				if (aiClasses.Find(iDerived) == ARRAY_ELEMENT_NOT_FOUND)
-				{
-					aiClasses.Add(iDerived);
-				}
-			}
-			pcDerived = (uiNext < aiClasses.NumElements()) ? mcIndex.GetSymbol((size)aiClasses.GetValue(uiNext)) : NULL;
-			uiNext++;
-		}
-
-		for (i = 0; i < aiClasses.NumElements(); i++)
-		{
-			pcDerived = mcIndex.GetSymbol((size)aiClasses.GetValue(i));
-			if (pcSymbol->meKind != CPPSK_Function)
-			{
-				AddTarget(pcDerived, pasDest);
-			}
-			else
-			{
-				for (j = 0; j < aiOverrides.NumElements(); j++)
-				{
-					pcOther = mcIndex.GetSymbol((size)aiOverrides.GetValue(j));
-					if ((pcOther != pcSymbol) && (FindScopeClass(pcOther->mszKey.Text()) == pcDerived))
-					{
-						AddTarget(pcOther, pasDest);
-					}
-				}
+				AddTarget(mcIndex.GetSymbol((size)aiClasses.GetValue(i)), pasDest);
 			}
 		}
-		aiOverrides.Kill();
 		aiClasses.Kill();
 
 		if ((pasDest->NumElements() == uiFirst) && (pcSymbol->meKind == CPPSK_Function) && pcSymbol->GetDefinition())
@@ -2218,16 +2224,10 @@ size CIDECodeModel::FindImplementations(const char* szKey, CArrayIDETargets* pas
 size CIDECodeModel::FindSuperMethods(const char* szKey, CArrayIDETargets* pasDest)
 {
 	CCPPIndexSymbol*	pcSymbol;
-	CCPPIndexSymbol*	pcClass;
-	CCPPIndexSymbol*	pcOther;
-	CCPPIndexSymbol*	pcBase;
 	CArrayInt			aiOverrides;
 	CArrayInt			aiClasses;
 	size				uiFirst;
-	size				uiNext;
 	size				i;
-	size				j;
-	int					iBase;
 
 	uiFirst = pasDest->NumElements();
 	mcIndexMutex.Lock();
@@ -2242,38 +2242,11 @@ size CIDECodeModel::FindSuperMethods(const char* szKey, CArrayIDETargets* pasDes
 	else if (pcSymbol && (pcSymbol->meKind == CPPSK_Function))
 	{
 		//The classes over the function's class, a level at a time.
-		pcClass = FindScopeClass(szKey);
 		aiClasses.Init();
+		FindClassClosure(FindScopeClass(szKey), true, &aiClasses);
 		aiOverrides.Init();
 		FindOverrides(pcSymbol, &aiOverrides);
-		uiNext = 0;
-		pcBase = pcClass;
-		while (pcBase)
-		{
-			for (i = 0; i < pcBase->maiBases.NumElements(); i++)
-			{
-				iBase = pcBase->maiBases.GetValue(i);
-				if (aiClasses.Find(iBase) == ARRAY_ELEMENT_NOT_FOUND)
-				{
-					aiClasses.Add(iBase);
-				}
-			}
-			pcBase = (uiNext < aiClasses.NumElements()) ? mcIndex.GetSymbol((size)aiClasses.GetValue(uiNext)) : NULL;
-			uiNext++;
-		}
-
-		for (i = 0; i < aiClasses.NumElements(); i++)
-		{
-			pcBase = mcIndex.GetSymbol((size)aiClasses.GetValue(i));
-			for (j = 0; j < aiOverrides.NumElements(); j++)
-			{
-				pcOther = mcIndex.GetSymbol((size)aiOverrides.GetValue(j));
-				if ((pcOther != pcSymbol) && (FindScopeClass(pcOther->mszKey.Text()) == pcBase))
-				{
-					AddTarget(pcOther, pasDest);
-				}
-			}
-		}
+		AddOverridesIn(pcSymbol, &aiOverrides, &aiClasses, pasDest);
 		aiOverrides.Kill();
 		aiClasses.Kill();
 	}

@@ -374,6 +374,9 @@ protected:
 	void				CopyLocationsInFile(CCPPIndexSymbol* pcSymbol, const char* szFileName, CArrayIDELocations* pasDest);
 	void				FindOverrides(CCPPIndexSymbol* pcSymbol, CArrayInt* paiDest);
 	bool				IsDerivedClass(CCPPIndexSymbol* pcClass, CCPPIndexSymbol* pcBase, int iDepth);
+	size				FindClassRelatives(const char* szKey, bool bAll, bool bBases, CArrayChars* paszKeys);
+	void				FindClassClosure(CCPPIndexSymbol* pcClass, bool bBases, CArrayInt* paiDest);
+	void				AddOverridesIn(CCPPIndexSymbol* pcFunction, CArrayInt* paiOverrides, CArrayInt* paiClasses, CArrayIDETargets* pasDest);
 	bool				AddTarget(CCPPIndexSymbol* pcSymbol, CArrayIDETargets* pasDest);
 	void				AddCall(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psCall, CArrayIDECallRelations* pasDest);
 	CCPPIndexSymbol*	FindScopeClass(const char* szKey);

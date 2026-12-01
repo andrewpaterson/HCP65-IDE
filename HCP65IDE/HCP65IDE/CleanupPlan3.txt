@@ -878,6 +878,14 @@ A6. The model's walks: FindClassBases and FindClassDerived are one function with
     scanning every one, three times each (FindSymbolIndex, FindCallees writing it out again, IDECodeModelCompletion.cpp:
     189; FindSymbolsIn, FindSiblingFunctions, FindNeeds) where CCPPIndex hashes both -> public FindSymbolIndex and
     FindFileIndex that don't add (the file side ignores case today and the hash doesn't: not mechanical there).
+    Built 2026-12-01.  FindClassBases and FindClassDerived are FindClassRelatives (keys added unless the list has
+    them, as callers that add twice into one list need); Go to Implementation and Super Method share
+    FindClassClosure (the IDE's, by index, nearest first) and AddOverridesIn.  IsDerivedClass is a recursive walk with
+    a depth cap that stops a cycle, and is left; AddClosure stays CCPPIndex's own.  A symbol's index:
+    CCPPIndex::FindSymbolIndex (its keys' hash, adding nothing) for the code model's FindSymbolIndex, FindCallees and
+    completion's function; a file's stays a scan (it ignores case, which the hash doesn't).  IDEChecks.py passes
+    (663); TestCppCompilerLib (278300), TestIndexLib (329), and every WindowLib program built, LogiCim's checks and
+    TestSculptLib (548) passing.
 A7. What kind of file: CIDEIcons::GetFileType has 49 calls (3 for an icon); "C or C++" 13; extensions tested by hand in
     7 more places and IXL's IsIndexedSourceFile, which disagree on .hh, .hxx, .cc and .cxx.  -> FindIDEFileType in
     IDEText with one list.  Not mechanical: question 12 chooses the list.
