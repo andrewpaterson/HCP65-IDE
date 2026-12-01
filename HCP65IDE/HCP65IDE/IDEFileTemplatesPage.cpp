@@ -909,22 +909,23 @@ void CIDEFileTemplatesPage::ApplyEdits(const char* szEdits)
 	size				i;
 	size				j;
 	char*				sz;
+	const char*			szArgument;
 
 	aszEdits.Init();
 	aszEdits.Split(szEdits, ';');
 	for (i = 0; i < aszEdits.NumElements(); i++)
 	{
 		sz = aszEdits.GetText(i);
-		if (strncmp(sz, "scheme:", 7) == 0)
+		if ((szArgument = FindIDEStepArgument(sz, "scheme:")) != NULL)
 		{
-			mpScheme->Select(strcmp(&sz[7], "Workspace") == 0 ? 1 : 0);
+			mpScheme->Select(strcmp(szArgument, "Workspace") == 0 ? 1 : 0);
 			SchemeChanged();
 		}
-		else if (strncmp(sz, "tab:", 4) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "tab:")) != NULL)
 		{
 			for (j = 0; j < 3; j++)
 			{
-				if (strcmp(CIDEFileTemplates::GetTabName(aeTabs[j]), &sz[4]) == 0)
+				if (strcmp(CIDEFileTemplates::GetTabName(aeTabs[j]), szArgument) == 0)
 				{
 					mpTabs->Select(j);
 					meTab = aeTabs[j];
@@ -932,37 +933,37 @@ void CIDEFileTemplatesPage::ApplyEdits(const char* szEdits)
 				}
 			}
 		}
-		else if (strncmp(sz, "select:", 7) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "select:")) != NULL)
 		{
-			SelectName(&sz[7]);
+			SelectName(szArgument);
 		}
-		else if (strncmp(sz, "text:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "text:")) != NULL)
 		{
-			szText.Init(&sz[5]);
+			szText.Init(szArgument);
 			szText.Replace("\\n", "\n");
 			szText.Replace("\\t", "\t");
 			mpEditor->GetTextArea()->SetText(szText.Text());
 			TextChanged();
 			szText.Kill();
 		}
-		else if (strncmp(sz, "name:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "name:")) != NULL)
 		{
-			mpName->SetText(&sz[5]);
+			mpName->SetText(szArgument);
 			NameChanged();
 		}
-		else if (strncmp(sz, "extension:", 10) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "extension:")) != NULL)
 		{
-			mpExtension->SetText(&sz[10]);
+			mpExtension->SetText(szArgument);
 			ExtensionChanged();
 		}
-		else if (strncmp(sz, "filename:", 9) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "filename:")) != NULL)
 		{
-			mpFileName->SetText(&sz[9]);
+			mpFileName->SetText(szArgument);
 			FileNameChanged();
 		}
-		else if (strncmp(sz, "author:", 7) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "author:")) != NULL)
 		{
-			mpAuthor->SetText(&sz[7]);
+			mpAuthor->SetText(szArgument);
 		}
 		else if (strcmp(sz, "add") == 0)
 		{

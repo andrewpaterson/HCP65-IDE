@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/RoundedBoxCanvasDraw.h"
 #include "IDEBuildConfigurationsDialog.h"
+#include "IDEText.h"
 
 
 #define IDE_BUILD_DIALOG_WIDTH			1080
@@ -1448,6 +1449,7 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 	size		j;
 	size		uiOption;
 	char*		sz;
+	const char*	szArgument;
 	char*		szEquals;
 	int			iPlace;
 	bool		bApproved;
@@ -1459,7 +1461,7 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 		sz = aszEdits.GetText(i);
 		szEquals = strchr(sz, '=');
 		uiOption = MAX_SIZE;
-		if (szEquals && ((strncmp(sz, "set:", 4) == 0) || (strncmp(sz, "place:", 6) == 0)))
+		if (szEquals && (FindIDEStepArgument(sz, "set:") || FindIDEStepArgument(sz, "place:")))
 		{
 			szOption.Init();
 			szOption.AppendSubString(strchr(sz, ':') + 1, szEquals);
@@ -1474,23 +1476,23 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 		{
 			RemoveConfiguration();
 		}
-		else if (strncmp(sz, "select:", 7) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "select:")) != NULL)
 		{
-			mpList->Select(atoi(&sz[7]));
+			mpList->Select(atoi(szArgument));
 		}
-		else if (strncmp(sz, "name:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "name:")) != NULL)
 		{
-			mpName->SetText(&sz[5]);
+			mpName->SetText(szArgument);
 		}
-		else if (strncmp(sz, "project:", 8) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "project:")) != NULL)
 		{
-			SelectProject(&sz[8]);
+			SelectProject(szArgument);
 		}
-		else if ((strncmp(sz, "set:", 4) == 0) && (uiOption != MAX_SIZE))
+		else if (FindIDEStepArgument(sz, "set:") && (uiOption != MAX_SIZE))
 		{
 			SetOptionValue(uiOption, szEquals + 1);
 		}
-		else if ((strncmp(sz, "place:", 6) == 0) && (uiOption != MAX_SIZE))
+		else if (FindIDEStepArgument(sz, "place:") && (uiOption != MAX_SIZE))
 		{
 			for (iPlace = 0; iPlace < BOP_NumPlaces; iPlace++)
 			{
@@ -1500,11 +1502,11 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 				}
 			}
 		}
-		else if (strncmp(sz, "fold:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "fold:")) != NULL)
 		{
 			for (j = 0; j < maSections.NumElements(); j++)
 			{
-				if (((size)maiSectionPages.GetValue(j) == GetKind()) && (strcmp(GetBuildOption(maiSectionOptions.GetValue(j))->szSection, &sz[5]) == 0))
+				if (((size)maiSectionPages.GetValue(j) == GetKind()) && (strcmp(GetBuildOption(maiSectionOptions.GetValue(j))->szSection, szArgument) == 0))
 				{
 					ToggleSection(j);
 				}
@@ -1516,9 +1518,9 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 		}
 		else if (strcmp(sz, "check") == 0)
 		{
+			//Approve first: it sets the error that is printed.
 			bApproved = Approve();
-			printf("Build dialog: %s [%s]\n", bApproved ? "OK" : "refused", mpError->GetText());
-			fflush(stdout);
+			PrintIDEDialogCheck("Build", bApproved, mpError->GetText());
 		}
 	}
 	aszEdits.Kill();

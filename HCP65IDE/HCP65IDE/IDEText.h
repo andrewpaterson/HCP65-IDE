@@ -34,6 +34,8 @@ bool	IsIDEKeyword(const char* szName);
 size	NumIDENotTypeWords(void);
 const char*	GetIDENotTypeWord(size uiIndex);
 bool	IsIDEName(const char* szName);
+const char*	FindIDEStepArgument(const char* szStep, const char* szPrefix);
+void	PrintIDEDialogCheck(const char* szDialog, bool bApproved, const char* szError);
 bool	HasIDEUnsafeFileChar(const char* szFileName);
 bool	RenameIDEFileName(CChars* pszFile, const char* szFrom, const char* szTo);
 

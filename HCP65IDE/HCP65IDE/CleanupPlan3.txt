@@ -929,6 +929,12 @@ A10. The step parsers: seven ApplyEdits (441 lines, 64 branches, 46 counted-leng
     counted length (WindowLib its own).  The debugger's script (RunDebugScript 18 names, RunWindowsScript 9) would take
     S1's table with a row of its own (polled, bool; 7 rows only while stopped): question 13.  The Duplicates page's
     "literals:" ticks on "on" where the Editor page's ticks on "true".
+    Built 2026-12-01 in two commits.  Arguments: FindIDEStepArgument (IDEText) gives what follows a prefix or NULL;
+    the seven ApplyEdits' 45 prefixes use it, and their counted lengths and &sz[n] reads go.  WindowLib's keymap page
+    has its own, FindKeymapStepArgument, static, for its four.  The three dialogs' "check" print PrintIDEDialogCheck
+    (after Approve, which sets the error it prints).  The Duplicates page's "literals:on" is left as the checks write
+    it.  IDEChecks.py passes (663), TestWindowLib (24454), and every WindowLib program built, LogiCim's checks and
+    TestSculptLib (548) passing.
 A11. The content's lists: CIDEContent::Tick's "keep the soonest" is written 12 times there and twice more (Diffs,
     Documents) -> ChooseIDESoonerWait(iSoonest, iWait).  (The lists of features themselves, AddCommands 50,
     AddEditorItems 27, AddContextActions 21 (the same 20 refactorings in another order), Read/WriteSettings 11,

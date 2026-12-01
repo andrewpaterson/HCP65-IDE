@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/RoundedBoxCanvasDraw.h"
 #include "IDERunConfigurationsDialog.h"
+#include "IDEText.h"
 
 
 #define IDE_RUN_DIALOG_WIDTH		760
@@ -889,6 +890,7 @@ void CIDERunConfigurationsDialog::ApplyEdits(const char* szEdits)
 	size		i;
 	size		j;
 	char*		sz;
+	const char*	szArgument;
 	bool		bApproved;
 
 	aszEdits.Init();
@@ -904,52 +906,52 @@ void CIDERunConfigurationsDialog::ApplyEdits(const char* szEdits)
 		{
 			RemoveConfiguration();
 		}
-		else if (strncmp(sz, "select:", 7) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "select:")) != NULL)
 		{
-			mpList->Select(atoi(&sz[7]));
+			mpList->Select(atoi(szArgument));
 		}
-		else if (strncmp(sz, "name:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "name:")) != NULL)
 		{
-			mpName->SetText(&sz[5]);
+			mpName->SetText(szArgument);
 		}
-		else if (strncmp(sz, "build:", 6) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "build:")) != NULL)
 		{
-			SelectBuildConfiguration(&sz[6]);
+			SelectBuildConfiguration(szArgument);
 		}
-		else if (strncmp(sz, "tool:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "tool:")) != NULL)
 		{
-			mpTool->SetText(&sz[5]);
+			mpTool->SetText(szArgument);
 		}
-		else if (strncmp(sz, "directory:", 10) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "directory:")) != NULL)
 		{
-			mpDirectory->SetText(&sz[10]);
+			mpDirectory->SetText(szArgument);
 		}
-		else if (strncmp(sz, "arguments:", 10) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "arguments:")) != NULL)
 		{
-			mpArguments->SetText(&sz[10]);
+			mpArguments->SetText(szArgument);
 		}
-		else if (strncmp(sz, "load:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "load:")) != NULL)
 		{
-			mpLoadFile->SetText(&sz[5]);
+			mpLoadFile->SetText(szArgument);
 		}
-		else if (strncmp(sz, "at:", 3) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "at:")) != NULL)
 		{
-			mpLoadAddress->SetText(&sz[3]);
+			mpLoadAddress->SetText(szArgument);
 		}
-		else if (strncmp(sz, "card:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "card:")) != NULL)
 		{
 			for (j = 0; j < mpCard->NumItems(); j++)
 			{
-				if (StringCompare(mpCard->GetItemText(j), &sz[5]) == 0)
+				if (StringCompare(mpCard->GetItemText(j), szArgument) == 0)
 				{
 					mpCard->Select((int32)j);
 				}
 			}
 			ShowCard();
 		}
-		else if (strncmp(sz, "stored:", 7) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "stored:")) != NULL)
 		{
-			mpStored->Select(atoi(&sz[7]));
+			mpStored->Select(atoi(szArgument));
 		}
 		else if (strcmp(sz, "print") == 0)
 		{
@@ -963,9 +965,9 @@ void CIDERunConfigurationsDialog::ApplyEdits(const char* szEdits)
 		}
 		else if (strcmp(sz, "check") == 0)
 		{
+			//Approve first: it sets the error that is printed.
 			bApproved = Approve();
-			printf("Run dialog: %s [%s]\n", bApproved ? "OK" : "refused", mpError->GetText());
-			fflush(stdout);
+			PrintIDEDialogCheck("Run", bApproved, mpError->GetText());
 		}
 	}
 	aszEdits.Kill();

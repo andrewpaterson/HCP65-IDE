@@ -128,23 +128,24 @@ void CIDEDuplicatesPage::ApplyEdits(const char* szEdits)
 	CArrayChars	aszEdits;
 	size		i;
 	char*		sz;
+	const char*	szArgument;
 
 	aszEdits.Init();
 	aszEdits.Split(szEdits, ';');
 	for (i = 0; i < aszEdits.NumElements(); i++)
 	{
 		sz = aszEdits.GetText(i);
-		if (strncmp(sz, "statements:", 11) == 0)
+		if ((szArgument = FindIDEStepArgument(sz, "statements:")) != NULL)
 		{
-			mpStatements->SetText(&sz[11]);
+			mpStatements->SetText(szArgument);
 		}
-		else if (strncmp(sz, "tokens:", 7) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "tokens:")) != NULL)
 		{
-			mpTokens->SetText(&sz[7]);
+			mpTokens->SetText(szArgument);
 		}
-		else if (strncmp(sz, "literals:", 9) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "literals:")) != NULL)
 		{
-			mpLiterals->SetTicked(strcmp(&sz[9], "on") == 0);
+			mpLiterals->SetTicked(strcmp(szArgument, "on") == 0);
 		}
 	}
 	aszEdits.Kill();

@@ -706,6 +706,7 @@ void CIDEChangeSignatureDialog::ApplyEdits(const char* szEdits)
 	size		i;
 	size		j;
 	char*		sz;
+	const char*	szArgument;
 	bool		bApproved;
 
 	aszEdits.Init();
@@ -729,33 +730,33 @@ void CIDEChangeSignatureDialog::ApplyEdits(const char* szEdits)
 		{
 			MoveParameter(1);
 		}
-		else if (strncmp(sz, "select:", 7) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "select:")) != NULL)
 		{
-			mpTable->SelectCell(atoi(&sz[7]), 0);
+			mpTable->SelectCell(atoi(szArgument), 0);
 		}
-		else if (strncmp(sz, "type:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "type:")) != NULL)
 		{
-			SetField(IDE_SIGNATURE_COLUMN_TYPE, &sz[5]);
+			SetField(IDE_SIGNATURE_COLUMN_TYPE, szArgument);
 		}
-		else if (strncmp(sz, "name:", 5) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "name:")) != NULL)
 		{
-			SetField(IDE_SIGNATURE_COLUMN_NAME, &sz[5]);
+			SetField(IDE_SIGNATURE_COLUMN_NAME, szArgument);
 		}
-		else if (strncmp(sz, "default:", 8) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "default:")) != NULL)
 		{
-			SetField(IDE_SIGNATURE_COLUMN_DEFAULT, &sz[8]);
+			SetField(IDE_SIGNATURE_COLUMN_DEFAULT, szArgument);
 		}
-		else if (strncmp(sz, "value:", 6) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "value:")) != NULL)
 		{
-			SetField(IDE_SIGNATURE_COLUMN_VALUE, &sz[6]);
+			SetField(IDE_SIGNATURE_COLUMN_VALUE, szArgument);
 		}
-		else if (strncmp(sz, "function:", 9) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "function:")) != NULL)
 		{
-			mpFunction->SetText(&sz[9]);
+			mpFunction->SetText(szArgument);
 		}
-		else if (strncmp(sz, "return:", 7) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "return:")) != NULL)
 		{
-			mpReturn->SetText(&sz[7]);
+			mpReturn->SetText(szArgument);
 		}
 		else if (strcmp(sz, "print") == 0)
 		{
@@ -772,9 +773,9 @@ void CIDEChangeSignatureDialog::ApplyEdits(const char* szEdits)
 		}
 		else if (strcmp(sz, "check") == 0)
 		{
+			//Approve first: it sets the error that is printed.
 			bApproved = Approve();
-			printf("Signature dialog: %s [%s]\n", bApproved ? "OK" : "refused", mpError->GetText());
-			fflush(stdout);
+			PrintIDEDialogCheck("Signature", bApproved, mpError->GetText());
 		}
 	}
 	aszEdits.Kill();

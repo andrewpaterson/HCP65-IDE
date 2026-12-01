@@ -135,6 +135,7 @@ void CIDEClaudePage::ApplyEdits(const char* szEdits)
 	CArrayChars			aszEdits;
 	size				i;
 	char*				sz;
+	const char*			szArgument;
 	EIDEClaudeDirectory	eDirectory;
 
 	aszEdits.Init();
@@ -142,16 +143,16 @@ void CIDEClaudePage::ApplyEdits(const char* szEdits)
 	for (i = 0; i < aszEdits.NumElements(); i++)
 	{
 		sz = aszEdits.GetText(i);
-		if (strncmp(sz, "directory:", 10) == 0)
+		if ((szArgument = FindIDEStepArgument(sz, "directory:")) != NULL)
 		{
-			if (FindIDEClaudeDirectory(&sz[10], &eDirectory))
+			if (FindIDEClaudeDirectory(szArgument, &eDirectory))
 			{
 				mpDirectory->Select((int32)eDirectory);
 			}
 		}
-		else if (strncmp(sz, "folder:", 7) == 0)
+		else if ((szArgument = FindIDEStepArgument(sz, "folder:")) != NULL)
 		{
-			mpFolder->SetText(&sz[7]);
+			mpFolder->SetText(szArgument);
 		}
 	}
 	aszEdits.Kill();

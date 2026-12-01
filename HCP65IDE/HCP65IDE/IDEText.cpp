@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdio.h>
 #include <string.h>
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CPPHighlighter.h"
@@ -798,6 +799,36 @@ bool IsIDESourceFile(const char* szFileName)
 
 	eType = FindIDEFileType(szFileName);
 	return (eType == IFT_CPP) || (eType == IFT_C);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What follows szPrefix in a scripted step ("statements:4" with
+// "statements:" gives "4"), NULL if the step doesn't start with it
+// (CleanupPlan3 A10: the dialogs' ApplyEdits counted each prefix's length
+// by hand, and read on from it).
+//
+//////////////////////////////////////////////////////////////////////////
+const char* FindIDEStepArgument(const char* szStep, const char* szPrefix)
+{
+	size	uiLength;
+
+	uiLength = strlen(szPrefix);
+	return (strncmp(szStep, szPrefix, uiLength) == 0) ? &szStep[uiLength] : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A scripted dialog's "check" step: whether OK would be taken, and the
+// error under it ("Build dialog: refused [...]").
+//
+//////////////////////////////////////////////////////////////////////////
+void PrintIDEDialogCheck(const char* szDialog, bool bApproved, const char* szError)
+{
+	printf("%s dialog: %s [%s]\n", szDialog, bApproved ? "OK" : "refused", szError);
+	fflush(stdout);
 }
 
 
