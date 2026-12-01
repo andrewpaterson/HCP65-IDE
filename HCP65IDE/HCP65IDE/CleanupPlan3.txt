@@ -617,6 +617,11 @@ P5. BL CommandBuild runs a Makefile project's command line through the shell raw
     106-122): CVcxProject::ExpandMacros isn't called, so $(SolutionDir) is the shell's command substitution; on Windows
     its quotes are escaped for MSVCRT, not cmd.exe [l].  The step: expand the macros first; a TestBuildLib test.  [c]
 
+    Built 2026-12-01.  AddMakefileCommand expands the command line's macros (CVcxProject::ExpandMacros, with the
+    solution's folder) before the shell has it; the build's description shows it expanded.  The quoting for cmd.exe
+    on Windows (likely) isn't changed: it can't be tried here.  TestBuildLib's TestBuildMakefile builds
+    Input/Makefile/Macros.vcxproj (echo $(ProjectName) built as $(Configuration)), failing on the old code.  IDEChecks.py
+    passes (677), TestBuildLib (1246).
 P6. Refactorings that change the disk before they know they can finish.  [c unless said]
     1. Safe Delete's "delete files" takes the file's #includes out everywhere and closes its tab before
        RemoveCreatedFile tries the delete (DeleteFiles 1373-1409): if the delete fails, unsaved edits are lost, the

@@ -92,22 +92,27 @@ SBuildCommand* CCommandBuild::AddCommand(const char* szExecutable, const char* s
 //////////////////////////////////////////////////////////////////////////
 //
 // A Makefile project's build command (its configuration's
-// NMakeBuildCommandLine), run by the shell in the project's directory as
-// Visual Studio runs it; its output is the build's like a compiler's.
-// NULL, adding nothing, if the project has no build command.
+// NMakeBuildCommandLine) with its MSBuild macros expanded, run by the
+// shell in the project's directory as Visual Studio runs it; its output
+// is the build's like a compiler's.  NULL, adding nothing, if the project
+// has no build command.  (CleanupPlan3 P5: the macros went to the shell,
+// which ran $(SolutionDir) as a command.)
 //
 //////////////////////////////////////////////////////////////////////////
 SBuildCommand* CCommandBuild::AddMakefileCommand(SBuildProject* psProject)
 {
-	char*			szCommandLine;
+	char*			szWritten;
+	CChars			szCommandLine;
 	CChars			szDescription;
 	SBuildCommand*	psCommand;
 
-	szCommandLine = psProject->pcConfiguration->GetProperty("NMakeBuildCommandLine");
-	if ((szCommandLine == NULL) || (szCommandLine[0] == '\0'))
+	szWritten = psProject->pcConfiguration->GetProperty("NMakeBuildCommandLine");
+	if ((szWritten == NULL) || (szWritten[0] == '\0'))
 	{
 		return NULL;
 	}
+	szCommandLine.Init();
+	psProject->pcProject->ExpandMacros(szWritten, psProject->pcConfiguration, mpcSolution->GetDirectory(), &szCommandLine);
 	szDescription.Init("Building ");
 	szDescription.Append(psProject->pcProject->GetName());
 	szDescription.Append(": ");
@@ -119,8 +124,9 @@ SBuildCommand* CCommandBuild::AddMakefileCommand(SBuildProject* psProject)
 	psCommand = AddCommand("/bin/sh", psProject->pcProject->GetDirectory(), szDescription.Text());
 	psCommand->aszArguments.Add("-c");
 #endif
-	psCommand->aszArguments.Add(szCommandLine);
+	psCommand->aszArguments.Add(szCommandLine.Text());
 	szDescription.Kill();
+	szCommandLine.Kill();
 	return psCommand;
 }
 

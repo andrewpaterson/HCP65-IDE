@@ -670,7 +670,7 @@ void TestBuildExcludedFromBuild(void)
 // A Makefile project with GCC: its build command, run by the shell in its
 // folder, and its output the build's.  One without a command is built as
 // before (it has nothing to compile); one whose command fails fails the
-// build.
+// build; one whose command has macros has them expanded.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildMakefile(void)
@@ -721,6 +721,21 @@ void TestBuildMakefile(void)
 	eState = TestBuildProject(&cBuild, &cSolution, &cConfiguration, "Makefile", &aszLines);
 	AssertSize(1, ((CCommandBuild*)cBuild.GetBuild())->NumCommands());
 	AssertInt(BS_Failed, eState);
+	aszLines.Kill();
+	cBuild.Kill();
+	cSolution.Kill();
+
+	//Its MSBuild macros are expanded first, as Visual Studio does (CleanupPlan3 P5: the shell took $(ProjectName) for
+	//a command to run).
+	cSolution.Init();
+	AssertTrue(cSolution.ReadProject("Input" _FS_ "Makefile" _FS_ "Macros.vcxproj"));
+	cBuild.Init();
+	aszLines.Init();
+	eState = TestBuildProject(&cBuild, &cSolution, &cConfiguration, "Makefile", &aszLines);
+	psCommand = ((CCommandBuild*)cBuild.GetBuild())->GetCommand(0);
+	AssertString("echo Macros built as Debug", psCommand->aszArguments.GetText(psCommand->aszArguments.NumElements() - 1));
+	AssertInt(BS_Succeeded, eState);
+	AssertTrue(TestBuildHasLine(&aszLines, "Macros built as Debug"));
 	aszLines.Kill();
 	cBuild.Kill();
 	cSolution.Kill();
