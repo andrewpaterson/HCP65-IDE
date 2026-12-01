@@ -1061,6 +1061,8 @@ A19. GL: the five commands of CGitRepository that wait, and SetIDETemplateAuthor
     arguments -> RunGit (P8).  BL: the HCP65 compile options are spelt three or four ways each (23 to 39 mentions in 5
     to 12 files), SetOwnOption matching six by counted lengths: recorded, not a step until the options' table is
     designed.
+    Not built here (2026-12-01): RunGit is P8's, and P2-P8 are out of this round; the BuildLib options were recorded,
+    not a step.
 
 
 X. Dead code and comments that no longer fit
