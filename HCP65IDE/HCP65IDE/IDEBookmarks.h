@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/PromptPopup.h"
 #include "IDEResultsPane.h"
+#include "IDESteppable.h"
 #include "IDEUserFile.h"
 
 
@@ -69,7 +70,7 @@ typedef CArrayTemplate<SIDEBookmark>	CArrayIDEBookmarks;
 //They are the workspace's user's: kept in its .hcp65user (CIDEUserFile) and read when it opens.  They move with
 //their lines as their files are edited (AdjustPlaces): the gutter at once, the list and the file a moment after the
 //edits stop.
-class CIDEBookmarks : public CIDEFeature, public CIDEUserPart, public CIDEResultsSource, public CIDEResultsWindow
+class CIDEBookmarks : public CIDEFeature, public CIDEUserPart, public CIDEResultsSource, public CIDEResultsWindow, public CIDESteppable
 {
 CONSTRUCTABLE(CIDEBookmarks);
 DESTRUCTABLE(CIDEBookmarks);
@@ -85,6 +86,11 @@ protected:
 
 public:
 	const char*			GetResultsWindowName(void) override;
+
+	Ptr<CDockPane>		GetSteppablePane(void) const override;
+	const char*			GetSteppableName(void) override;
+	bool				HasSteps(void) override;
+	bool				Step(bool bNext, bool bKeepKeys) override;
 	void				ReadSettings(CMarkupTag* pcSettings) override;
 	void				WriteSettings(CXMLWriter* pcWriter) override;
 	void	Init(CIDEContent* pcContent);

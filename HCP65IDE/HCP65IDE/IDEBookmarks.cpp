@@ -991,3 +991,21 @@ void CIDEBookmarks::WriteSettings(CXMLWriter* pcWriter)
 	pPane->WriteSettings(pcWriter);
 	pcWriter->End();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Next and Previous Occurrence step through the bookmarks as listed, as
+// through any results window's (CleanupPlan3 G1, question 10: Bookmarks
+// wasn't one that could be stepped).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBookmarks::Step(bool bNext, bool bKeepKeys)
+{
+	return mpPane->Step(bNext, bKeepKeys);
+}
+
+
+Ptr<CDockPane> CIDEBookmarks::GetSteppablePane(void) const { return mpTool; }
+const char* CIDEBookmarks::GetSteppableName(void) { return "Bookmarks"; }
+bool CIDEBookmarks::HasSteps(void) { return mpPane.IsNotNull() && (masBookmarks.NumElements() > 0); }

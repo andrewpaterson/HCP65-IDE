@@ -6956,6 +6956,13 @@ CHECKS = [
 		'DEBUG': 'command:Navigate.TypeHierarchy,edit:hierarchytool:Subtypes Hierarchy,edit:focus:editor,edit:caret:1:1,edit:tap:Enter,edit:tap:Enter,'
 		         'edit:focus:hierarchy,edit:key:down,edit:key:enter,edit:print'}),
 		[r'Shapes\.h \* \(focus\) line 30: \[class CRoundedSquare : public CSquare\]'], []),
+	('bookmarks-step', dict(MakeNavigationCopy(), **{
+		#Next and Previous Occurrence step through the bookmarks from the Bookmarks window, as through any results
+		#window's (CleanupPlan3 G1, question 10: Bookmarks couldn't be stepped through).
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
+		'DEBUG': 'edit:caret:5:1,command:Bookmarks.Toggle,edit:caret:10:1,command:Bookmarks.Toggle,edit:caret:1:1,clickmenu:View/Bookmarks,wait:300,'
+		         'edit:focus:bookmarks,command:Navigate.NextOccurrence,edit:print,command:Navigate.NextOccurrence,printstatus,command:Navigate.PreviousOccurrence,edit:print'}),
+		[r'Shapes\.h( \(focus\))? line 10: ', r'No bookmarks after this one\.$', r'Shapes\.h( \(focus\))? line 5: '], []),
 	('hierarchy-method', {
 		#Method Hierarchy (Control+Shift+H): the classes of the member function at the caret, each saying whether it
 		#only declares it (abstract), defines it (+) or inherits it (-); Enter on a class that defines it goes to its

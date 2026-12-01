@@ -238,6 +238,7 @@ size CIDEOccurrences::GetSteppables(CIDESteppable** apcDest)
 	Ptr<CIDEHierarchy>		pHierarchy;
 	Ptr<CIDEIndexing>		pIndexing;
 	Ptr<CIDEProblems>		pProblems;
+	Ptr<CIDEBookmarks>		pBookmarks;
 
 	pUsages = mpcContent->GetUsages();
 	pBuilding = mpcContent->GetBuilding();
@@ -246,6 +247,7 @@ size CIDEOccurrences::GetSteppables(CIDESteppable** apcDest)
 	pHierarchy = mpcContent->GetHierarchy();
 	pIndexing = mpcContent->GetIndexing();
 	pProblems = mpcContent->GetProblems();
+	pBookmarks = mpcContent->GetBookmarks();
 	apcDest[0] = &pUsages;
 	apcDest[1] = &pBuilding;
 	apcDest[2] = &pFind;
@@ -253,6 +255,7 @@ size CIDEOccurrences::GetSteppables(CIDESteppable** apcDest)
 	apcDest[4] = &pHierarchy;
 	apcDest[5] = &pIndexing;
 	apcDest[6] = &pProblems;
+	apcDest[7] = &pBookmarks;
 	return IDE_NUM_STEPPABLES;
 }
 
