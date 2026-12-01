@@ -308,7 +308,7 @@ Ptr<CIDEDiffTab> CIDEDiffs::CreateDiffTab(const char* szLeftFile, const char* sz
 		pView->GetEditor((ETextDiffSide)iSide)->GetTextArea()->SetColour(mpcContent->GetTheme()->GetColour(TC_Text));
 	}
 	pView->SetContextMenu(GetDiffMenu());
-	return OMalloc<CIDEDiffTab>(pView, szLeftFile, szLeftRevision, mpcContent->GetSolutions()->GetExplorer()->FindFileProject(szLeftFile), szRightFile, szRightRevision, mpcContent->GetSolutions()->GetExplorer()->FindFileProject(szRightFile));
+	return OMalloc<CIDEDiffTab>(pView, szLeftFile, szLeftRevision, mpcContent->GetCodeModel()->FindProjectOfFile(szLeftFile), szRightFile, szRightRevision, mpcContent->GetCodeModel()->FindProjectOfFile(szRightFile));
 }
 
 
@@ -678,7 +678,7 @@ void CIDEDiffs::HighlightDiffSide(Ptr<CDiffView> pView, ETextDiffSide eSide, siz
 	CArrayHighlights	acHighlights;
 	CChars				szErrors;
 
-	if ((uiProject == SOLUTION_EXPLORER_NO_PROJECT) || (FindIDEFileType(szFileName) == IFT_Other))
+	if ((uiProject == WORKSPACE_NO_PROJECT) || (FindIDEFileType(szFileName) == IFT_Other))
 	{
 		return;
 	}
@@ -801,8 +801,8 @@ void CIDEDiffs::FindProjects(void)
 	for (i = 0; i < maDiffTabs.NumElements(); i++)
 	{
 		pDiff = maDiffTabs.Get(i);
-		pDiff->GetSide(TDS_Left)->muiProject = mpcContent->GetSolutions()->GetExplorer()->FindFileProject(pDiff->GetSide(TDS_Left)->mszFile.Text());
-		pDiff->GetSide(TDS_Right)->muiProject = mpcContent->GetSolutions()->GetExplorer()->FindFileProject(pDiff->GetSide(TDS_Right)->mszFile.Text());
+		pDiff->GetSide(TDS_Left)->muiProject = mpcContent->GetCodeModel()->FindProjectOfFile(pDiff->GetSide(TDS_Left)->mszFile.Text());
+		pDiff->GetSide(TDS_Right)->muiProject = mpcContent->GetCodeModel()->FindProjectOfFile(pDiff->GetSide(TDS_Right)->mszFile.Text());
 	}
 }
 

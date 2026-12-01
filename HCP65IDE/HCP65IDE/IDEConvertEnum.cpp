@@ -287,7 +287,7 @@ void CIDEConvertEnum::FindUses(const char* szEnumeratorKey, const char* szEnumer
 		else if (IsQualified(szText, uiAt, psDest->szName.Text()))
 		{
 		}
-		else if (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE)
+		else if (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT)
 		{
 			Refuse(psDest, "a file that isn't one of the solution's names one of its enumerators", psLocation->szFileName.Text(), psLocation->iLine);
 		}
@@ -420,7 +420,7 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 			cFile.Kill();
 			cFile.Init();
 			szText = NULL;
-			if (!mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength) || !szText || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE))
+			if (!mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength) || !szText || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT))
 			{
 				Refuse(psDest, "it is declared in a file that isn't one of the solution's", psLocation->szFileName.Text(), psLocation->iLine);
 				continue;

@@ -508,7 +508,7 @@ bool CIDESafeDelete::AddDeclarations(SIDESafeDeletion* psDeletion, const char* s
 		{
 			continue;
 		}
-		if (mpcContent->GetCodeModel()->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE)
+		if (mpcContent->GetCodeModel()->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT)
 		{
 			psDeletion->szWhyNot.Set("it is declared in a file that isn't in the solution");
 			bResult = false;

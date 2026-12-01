@@ -300,7 +300,7 @@ bool CIDEFileRename::FindProblem(CArrayIDEFileRenames* pasRenames, CChars* pszDe
 			pszDest->Append(HasIDEUnsafeFileChar(szOldName.Text()) ? szOldName.Text() : psRename->szNewName.Text());
 			pszDest->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
 		}
-		else if (pcModel->FindProjectOfFile(psRename->szOldPath.Text()) == MAX_SIZE)
+		else if (pcModel->FindProjectOfFile(psRename->szOldPath.Text()) == WORKSPACE_NO_PROJECT)
 		{
 			pszDest->Append(szOldName);
 			pszDest->Append(" isn't in the solution");
@@ -311,7 +311,7 @@ bool CIDEFileRename::FindProblem(CArrayIDEFileRenames* pasRenames, CChars* pszDe
 			pszDest->Append(" isn't on the disk");
 		}
 		else if ((StringInsensitiveCompare(psRename->szNewPath.Text(), psRename->szOldPath.Text()) != 0) &&
-				 (cFileUtil.Exists(psRename->szNewPath.Text()) || (pcModel->FindProjectOfFile(psRename->szNewPath.Text()) != MAX_SIZE)))
+				 (cFileUtil.Exists(psRename->szNewPath.Text()) || (pcModel->FindProjectOfFile(psRename->szNewPath.Text()) != WORKSPACE_NO_PROJECT)))
 		{
 			pszDest->Append(psRename->szNewName);
 			pszDest->Append(" is already there");
@@ -1075,7 +1075,7 @@ void CIDEFileRename::AddDocumentItems(Ptr<CMenuContainer> pMenu)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFileRename::IsRenamable(const char* szFileName)
 {
-	return (szFileName != NULL) && (szFileName[0] != '\0') && (mpcContent->GetCodeModel()->FindProjectOfFile(szFileName) != MAX_SIZE);
+	return (szFileName != NULL) && (szFileName[0] != '\0') && (mpcContent->GetCodeModel()->FindProjectOfFile(szFileName) != WORKSPACE_NO_PROJECT);
 }
 
 

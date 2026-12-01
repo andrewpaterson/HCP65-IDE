@@ -268,12 +268,52 @@ static bool TestWorkspaceIndexWarnsStringToPointer(CWorkspaceIndex* pcIndex, con
 	cFileUtil.FullPath(&szFileName);
 	szErrors.Init();
 	cUnit.Init();
-	uiProject = pcIndex->FindItemProject(szFileName.Text());
-	bWarns = (uiProject != MAX_SIZE) && pcIndex->ParseUnit(uiProject, szFileName.Text(), NULL, &cUnit, &szErrors) && cUnit.mcOptions.mbWarnStringToPointer;
+	uiProject = pcIndex->FindProjectOfFile(szFileName.Text());
+	bWarns = (uiProject != WORKSPACE_NO_PROJECT) && pcIndex->ParseUnit(uiProject, szFileName.Text(), NULL, &cUnit, &szErrors) && cUnit.mcOptions.mbWarnStringToPointer;
 	cUnit.Kill();
 	szErrors.Kill();
 	szFileName.Kill();
 	return bWarns;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The project a file is an item of, by any path to it: its own, one with
+// ".." in it, or in another case (the projects' items are found in any
+// case).  None for a file no project has (CleanupPlan3 A18: the Solution
+// Explorer, the code model and the index each had an answer).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexProjectOfFile(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CChars				szFile;
+	CChars				szOther;
+	CFileUtil			cFileUtil;
+	size				uiProject;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_RUNTIME));
+	cIndex.Init(&cWorkspace);
+	szFile.Init("Input" _FS_ "Runtime" _FS_ "Own.cpp");
+	cFileUtil.FullPath(&szFile);
+	uiProject = cIndex.FindProjectOfFile(szFile.Text());
+	AssertTrue(uiProject != WORKSPACE_NO_PROJECT);
+
+	szOther.Init(szFile);
+	szOther.Replace(_FS_ "Own.cpp", _FS_ "Libc65" _FS_ ".." _FS_ "Own.cpp");
+	AssertSize(uiProject, cIndex.FindProjectOfFile(szOther.Text()));
+	szOther.Set(szFile);
+	szOther.Replace(_FS_ "Own.cpp", _FS_ "OWN.CPP");
+	AssertSize(uiProject, cIndex.FindProjectOfFile(szOther.Text()));
+	AssertSize(WORKSPACE_NO_PROJECT, cIndex.FindProjectOfFile("Nowhere.cpp"));
+
+	szOther.Kill();
+	szFile.Kill();
+	cIndex.Kill();
+	cWorkspace.Kill();
 }
 
 
@@ -420,6 +460,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexConfiguration();
 	TestWorkspaceIndexTarget();
 	TestWorkspaceIndexRuntime();
+	TestWorkspaceIndexProjectOfFile();
 	TestWorkspaceIndexGCCVersions();
 
 	TestStatistics();

@@ -190,8 +190,6 @@ bool KeepIDERefusal(CChars* pszProblem, const char* szWhyNot, const char* szFile
 void CIDECodeModel::Init(CBuildWorkspace* pcWorkspace)
 {
 	CWorkspaceIndex::Init(pcWorkspace);
-	mcProjectFiles.Init();
-	mbProjectFiles = false;
 
 	mbEdits = false;
 	mapsEdited.Init();
@@ -218,7 +216,6 @@ void CIDECodeModel::Kill(void)
 		mbEdits = false;
 	}
 	mapsEdited.Kill();
-	mcProjectFiles.Kill();
 	CWorkspaceIndex::Kill();
 }
 
@@ -560,45 +557,6 @@ void CIDECodeModel::FindOverrides(CCPPIndexSymbol* pcSymbol, CArrayInt* paiDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The first of the workspace's projects that has szFileName (a full
-// path, whatever its case) as an item, MAX_SIZE if none has.  The items'
-// paths are worked out once (FindProjectFiles): finding each on the disk,
-// for its case, took Find Usages 95ms a usage.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDECodeModel::FindProjectOfFile(const char* szFileName)
-{
-	int32*	piProject;
-
-	FindProjectFiles();
-	piProject = mcProjectFiles.Get(szFileName);
-	return piProject ? (size)*piProject : MAX_SIZE;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The workspace's projects' files, each once by its full path, in the
-// projects' order: what Go to File searches, what Go to Class and Go to
-// Symbol show symbols from, and what Rename can edit.
-//
-//////////////////////////////////////////////////////////////////////////
-size CIDECodeModel::NumProjectFiles(void)
-{
-	FindProjectFiles();
-	return mcProjectFiles.NumElements();
-}
-
-
-const char* CIDECodeModel::GetProjectFile(size uiIndex)
-{
-	FindProjectFiles();
-	return mcProjectFiles.GetKey(uiIndex);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The full paths of the files called szName (a file name, whatever its
 // case) that the projects have as items, then those the index has (headers
 // they include), each once, appended to paszDest.  How many there are.
@@ -663,51 +621,6 @@ size CIDECodeModel::FindFilesNamed(const char* szName, CArrayChars* paszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every item of the workspace's projects by its full path, to the first
-// project that has it, found if they haven't been since the workspace
-// changed (ForgetProjectFiles).
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDECodeModel::FindProjectFiles(void)
-{
-	size			i;
-	size			j;
-	CVcxProject*	pcProject;
-	CChars			szPath;
-	int32*			piProject;
-	bool			bAdded;
-
-	if (mbProjectFiles)
-	{
-		return;
-	}
-	mcProjectFiles.ReInit();
-	for (i = 0; i < mpcWorkspace->NumProjects(); i++)
-	{
-		pcProject = mpcWorkspace->GetSolutionProject(i)->GetProject();
-		if (pcProject == NULL)
-		{
-			continue;
-		}
-		for (j = 0; j < pcProject->NumItems(); j++)
-		{
-			szPath.Init();
-			pcProject->GetFullPath(pcProject->GetItem(j), &szPath);
-			piProject = mcProjectFiles.FindOrAdd(szPath.Text(), szPath.Length(), &bAdded);
-			if (bAdded && piProject)
-			{
-				*piProject = (int32)i;
-			}
-			szPath.Kill();
-		}
-	}
-	//Found only once they all are (CleanupPlan3 W13: it was said before they were).
-	mbProjectFiles = true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The projects' items are found again the next time they are wanted: the
 // workspace's solutions, or a project's items, have changed.  The edits
 // thread, which reads them (a completion job's parse), finishes what it
@@ -718,7 +631,7 @@ void CIDECodeModel::FindProjectFiles(void)
 void CIDECodeModel::ForgetProjectFiles(void)
 {
 	WaitForEditedFiles();
-	mbProjectFiles = false;
+	CWorkspaceIndex::ForgetProjectFiles();
 }
 
 
@@ -1081,7 +994,7 @@ void GetIDESymbolName(const char* szKey, CChars* pszDest)
 // overload.
 //
 //////////////////////////////////////////////////////////////////////////
-static const char* GetIDERenameProblem(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, CIDEProjectFiles* pcFiles)
+static const char* GetIDERenameProblem(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, CWorkspaceProjectFiles* pcFiles)
 {
 	size				i;
 	SCPPIndexLocation*	psLocation;
@@ -2460,7 +2373,7 @@ void CIDECodeModel::GetUsageGroup(SIDELocation* psLocation, CChars* pszProject, 
 	CChars				szParameters;
 
 	uiProject = FindProjectOfFile(psLocation->szFileName.Text());
-	pcProject = (uiProject != MAX_SIZE) ? mpcWorkspace->GetSolutionProject(uiProject)->GetProject() : NULL;
+	pcProject = (uiProject != WORKSPACE_NO_PROJECT) ? mpcWorkspace->GetSolutionProject(uiProject)->GetProject() : NULL;
 	pszProject->Init(pcProject ? pcProject->GetName() : "Other files");
 
 	pszClass->Init();
@@ -2683,7 +2596,7 @@ size CIDECodeModel::FindIncludesOf(const char* szFileName, CIDEFileTexts* pcText
 
 		asDirectives.Init();
 		FindIDEIncludeDirectives(szText, uiLength, &asDirectives);
-		uiProject = MAX_SIZE;
+		uiProject = WORKSPACE_NO_PROJECT;
 		for (j = 0; j < asDirectives.NumElements(); j++)
 		{
 			psDirective = asDirectives.Get(j);
@@ -2697,7 +2610,7 @@ size CIDECodeModel::FindIncludesOf(const char* szFileName, CIDEFileTexts* pcText
 				continue;
 			}
 
-			if (uiProject == MAX_SIZE)
+			if (uiProject == WORKSPACE_NO_PROJECT)
 			{
 				uiProject = FindProjectOfFile(szIncluder);
 			}
@@ -2821,12 +2734,12 @@ size CIDECodeModel::FindIncludeProject(const char* szIncluder)
 	size	uiProject;
 
 	uiProject = FindProjectOfFile(szIncluder);
-	if (uiProject == MAX_SIZE)
+	if (uiProject == WORKSPACE_NO_PROJECT)
 	{
 		szUnit.Init();
 		if (!GetIncluder(szIncluder, &uiProject, &szUnit))
 		{
-			uiProject = MAX_SIZE;
+			uiProject = WORKSPACE_NO_PROJECT;
 		}
 		szUnit.Kill();
 	}

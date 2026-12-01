@@ -194,6 +194,9 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mszSiteRoot.Init();
 	mbSiteSymbols = false;
 	mszDocsSite.Init();
+
+	mcProjectFiles.Init();
+	mbProjectFiles = false;
 }
 
 
@@ -206,6 +209,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 void CWorkspaceIndex::Kill(void)
 {
 	StopJobs();
+	mcProjectFiles.Kill();
 	KillPages();
 	mapsPages.Kill();
 	mszDocsSite.Kill();
@@ -1387,6 +1391,7 @@ void CWorkspaceIndex::Reset(void)
 	KillPages();
 	mbPagesIndexed = true;
 	mcIndexMutex.Unlock();
+	mbProjectFiles = false;
 }
 
 

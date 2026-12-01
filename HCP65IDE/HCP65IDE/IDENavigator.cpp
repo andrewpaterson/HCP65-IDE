@@ -840,7 +840,7 @@ bool CIDENavigator::OpenProjectFile(const char* szFileName)
 	size	uiProject;
 
 	uiProject = mpcContent->GetCodeModel()->FindProjectOfFile(szFileName);
-	if ((uiProject == MAX_SIZE) && HasActiveTab())
+	if ((uiProject == WORKSPACE_NO_PROJECT) && HasActiveTab())
 	{
 		uiProject = mpcContent->GetDocuments()->GetActiveTab()->GetProject();
 	}

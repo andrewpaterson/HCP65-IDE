@@ -241,7 +241,7 @@ bool CIDEDefinitions::FindFunction(SIDEFunction* psDest, CChars* pszWhyNot)
 		{
 			continue;
 		}
-		if (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE)
+		if (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT)
 		{
 			szWhyNot = "it is declared in a file that isn't in the solution";
 			break;

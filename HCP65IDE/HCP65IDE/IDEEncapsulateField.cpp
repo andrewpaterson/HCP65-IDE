@@ -257,7 +257,7 @@ void CIDEEncapsulateField::ReadUses(SIDEEncapsulation* psDest)
 	aszFiles.Init();
 	for (i = 0; i < asLocations.NumElements(); i++)
 	{
-		if ((asLocations.Get(i)->uiRole == CPPIR_Reference) && (pcModel->FindProjectOfFile(asLocations.Get(i)->szFileName.Text()) != MAX_SIZE))
+		if ((asLocations.Get(i)->uiRole == CPPIR_Reference) && (pcModel->FindProjectOfFile(asLocations.Get(i)->szFileName.Text()) != WORKSPACE_NO_PROJECT))
 		{
 			aszFiles.AddIfUnique(asLocations.Get(i)->szFileName.Text());
 		}
@@ -431,7 +431,7 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 	psLocation = NULL;
 	for (i = 0; !psLocation && (i < asLocations.NumElements()); i++)
 	{
-		psLocation = ((asLocations.Get(i)->uiRole != CPPIR_Reference) && (pcModel->FindProjectOfFile(asLocations.Get(i)->szFileName.Text()) != MAX_SIZE)) ? asLocations.Get(i) : NULL;
+		psLocation = ((asLocations.Get(i)->uiRole != CPPIR_Reference) && (pcModel->FindProjectOfFile(asLocations.Get(i)->szFileName.Text()) != WORKSPACE_NO_PROJECT)) ? asLocations.Get(i) : NULL;
 	}
 	cFile.Init();
 	cUnit.Init();

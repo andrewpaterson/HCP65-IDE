@@ -161,39 +161,111 @@ bool CWorkspaceIndex::FindDocsSite(CChars* pszMkdocsFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The workspace's project that szFileName (a full path) is an item of,
-// the first if more than one has it; MAX_SIZE if none has.  Needs no
-// indexing.
+// The first of the workspace's projects that has szFileName as an item,
+// by any path to it (relative, with ".." or "\\" in it, in any case);
+// WORKSPACE_NO_PROJECT if none has.  The items' paths are worked out once
+// (FindProjectFiles): finding each on the disk, for its case, took Find
+// Usages 95ms a usage.  The Solution Explorer, the code model and the
+// index each had an answer that differed on case and paths (CleanupPlan3
+// A18).
 //
 //////////////////////////////////////////////////////////////////////////
-size CWorkspaceIndex::FindItemProject(const char* szFileName)
+size CWorkspaceIndex::FindProjectOfFile(const char* szFileName)
+{
+	int32*		piProject;
+	CChars		szPath;
+	CFileUtil	cFileUtil;
+
+	FindProjectFiles();
+	piProject = mcProjectFiles.Get(szFileName);
+	if (piProject == NULL)
+	{
+		//As the items' paths are made (ResolveVcxPath): full, with no "." or ".." folders.
+		szPath.Init(szFileName);
+		szPath.Replace('\\', FILE_SEPARATOR[0]);
+		cFileUtil.FullPath(&szPath);
+		cFileUtil.CollapsePath(&szPath);
+		piProject = mcProjectFiles.Get(szPath.Text());
+		szPath.Kill();
+	}
+	return piProject ? (size)*piProject : WORKSPACE_NO_PROJECT;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The workspace's projects' files, each once by its full path, in the
+// projects' order: what Go to File searches, what Go to Class and Go to
+// Symbol show symbols from, and what Rename can edit.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::NumProjectFiles(void)
+{
+	FindProjectFiles();
+	return mcProjectFiles.NumElements();
+}
+
+
+const char* CWorkspaceIndex::GetProjectFile(size uiIndex)
+{
+	FindProjectFiles();
+	return mcProjectFiles.GetKey(uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every item of the workspace's projects by its full path, to the first
+// project that has it, found if they haven't been since the workspace
+// changed (ForgetProjectFiles).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::FindProjectFiles(void)
 {
 	size			i;
 	size			j;
 	CVcxProject*	pcProject;
-	CChars			szFile;
-	CFileUtil		cFileUtil;
-	size			uiProject;
+	CChars			szPath;
+	int32*			piProject;
+	bool			bAdded;
 
-	uiProject = MAX_SIZE;
-	szFile.Init();
-	for (i = 0; (uiProject == MAX_SIZE) && (i < mpcWorkspace->NumProjects()); i++)
+	if (mbProjectFiles)
+	{
+		return;
+	}
+	mcProjectFiles.ReInit();
+	for (i = 0; i < mpcWorkspace->NumProjects(); i++)
 	{
 		pcProject = mpcWorkspace->GetSolutionProject(i)->GetProject();
-		for (j = 0; (pcProject != NULL) && (j < pcProject->NumItems()); j++)
+		if (pcProject == NULL)
 		{
-			szFile.Clear();
-			pcProject->GetFullPath(pcProject->GetItem(j), &szFile);
-			cFileUtil.FullPath(&szFile);
-			if (szFile.EqualsIgnoreCase(szFileName))
+			continue;
+		}
+		for (j = 0; j < pcProject->NumItems(); j++)
+		{
+			szPath.Init();
+			pcProject->GetFullPath(pcProject->GetItem(j), &szPath);
+			piProject = mcProjectFiles.FindOrAdd(szPath.Text(), szPath.Length(), &bAdded);
+			if (bAdded && piProject)
 			{
-				uiProject = i;
-				break;
+				*piProject = (int32)i;
 			}
+			szPath.Kill();
 		}
 	}
-	szFile.Kill();
-	return uiProject;
+	//Found only once they all are (CleanupPlan3 W13: it was said before they were).
+	mbProjectFiles = true;
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The projects' items are found again the next time they are wanted: the
+// workspace's solutions, or a project's items, have changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::ForgetProjectFiles(void)
+{
+	mbProjectFiles = false;
 }
 
 

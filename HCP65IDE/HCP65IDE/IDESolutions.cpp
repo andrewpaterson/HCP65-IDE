@@ -475,7 +475,7 @@ bool CIDESolutions::CloseSolution(size uiSolution)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the workspace's project uiProject (MAX_SIZE for a file in none)
+// Whether the workspace's project uiProject (WORKSPACE_NO_PROJECT for a file in none)
 // is one of solution uiSolution's.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -734,7 +734,7 @@ void CIDESolutions::WorkspaceChanged(bool bReindex)
 	{
 		for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
 		{
-			mpcContent->GetDocuments()->GetTab(i)->SetProject(mpExplorer->FindFileProject(mpcContent->GetDocuments()->GetTab(i)->GetFileName()));
+			mpcContent->GetDocuments()->GetTab(i)->SetProject(mpcContent->GetCodeModel()->FindProjectOfFile(mpcContent->GetDocuments()->GetTab(i)->GetFileName()));
 		}
 		mpcContent->GetDiffs()->FindProjects();
 		mpcContent->GetCodeModel()->StartIndexing();

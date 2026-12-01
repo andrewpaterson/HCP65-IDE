@@ -32,7 +32,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 void SIDENavigationPlace::Init(void)
 {
 	szFile.Init();
-	uiProject = SOLUTION_EXPLORER_NO_PROJECT;
+	uiProject = WORKSPACE_NO_PROJECT;
 	iLine = 0;
 	iColumn = 0;
 }

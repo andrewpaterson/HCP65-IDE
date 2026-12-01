@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Window.h"
 #include "WindowLib/JewelImageGenerator.h"
 #include "IDEGit.h"
+#include "IndexLib/WorkspaceIndex.h"
 #include "SolutionExplorer.h"
 
 
@@ -609,42 +610,6 @@ int32 CSolutionExplorer::FindFileNode(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The project of the file at szPath (any path to it), the first if more
-// than one has it.  SOLUTION_EXPLORER_NO_PROJECT if none has.
-//
-//////////////////////////////////////////////////////////////////////////
-size CSolutionExplorer::FindFileProject(const char* szPath)
-{
-	int32	iNode;
-	CChars	szWanted;
-	CChars	szNodePath;
-	size	uiProject;
-
-	szWanted.Init(szPath);
-	MakeFullGitPath(&szWanted);
-	uiProject = SOLUTION_EXPLORER_NO_PROJECT;
-	szNodePath.Init();
-	for (iNode = 0; iNode < mpTree->NumNodes(); iNode++)
-	{
-		szNodePath.Clear();
-		if ((GetNode(iNode)->eType == SENT_File) && GetNodeFilePath(iNode, &szNodePath))
-		{
-			MakeFullGitPath(&szNodePath);
-			if (IsGitPathIn(szNodePath.Text(), szWanted.Text()) && (szNodePath.Length() == szWanted.Length()))
-			{
-				uiProject = GetNodeProject(iNode);
-				break;
-			}
-		}
-	}
-	szNodePath.Kill();
-	szWanted.Kill();
-	return uiProject;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The node of the file at szPath (any path to it): the one in project
 // uiProject if it has it, as a file shared by solutions is in each, else
 // the first.  TREE_NO_NODE if none is.
@@ -700,7 +665,7 @@ bool CSolutionExplorer::GetSelectedFilePath(CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // The workspace's project a project's file node is in (the code
-// model's), or SOLUTION_EXPLORER_NO_PROJECT for any other node (a
+// model's), or WORKSPACE_NO_PROJECT for any other node (a
 // solution item isn't built by a project).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -711,7 +676,7 @@ size CSolutionExplorer::GetNodeProject(int32 iNode)
 	psNode = GetNode(iNode);
 	if ((psNode == NULL) || (psNode->eType != SENT_File))
 	{
-		return SOLUTION_EXPLORER_NO_PROJECT;
+		return WORKSPACE_NO_PROJECT;
 	}
 	return mpcWorkspace->FindProject(psNode->uiSolution, psNode->uiProject);
 }

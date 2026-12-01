@@ -845,7 +845,7 @@ void CIDEIncludes::FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* p
 		szName.AppendSubString(psSource->szText, 0, psSource->uiLength);
 		aszHeaders.Init();
 		if (!pcModel->GetSymbolAt(psPlan->szFileName.Text(), psSource->iLine, psSource->iColumn, &szKey, &uiKind) && (pcModel->FindHeadersDeclaring(szName.Text(), &aszHeaders) == 1) &&
-			(StringInsensitiveCompare(aszHeaders.GetText(0), psPlan->szFileName.Text()) != 0) && (pcModel->FindProjectOfFile(aszHeaders.GetText(0)) != MAX_SIZE) &&
+			(StringInsensitiveCompare(aszHeaders.GetText(0), psPlan->szFileName.Text()) != 0) && (pcModel->FindProjectOfFile(aszHeaders.GetText(0)) != WORKSPACE_NO_PROJECT) &&
 			!pcGraph->Reaches(pcGraph->Get(psPlan->szFileName.Text()), pcGraph->Get(aszHeaders.GetText(0)), -1, NULL))
 		{
 			AddPlanned(psPlan, aszHeaders.GetText(0), szName.Text());
@@ -975,7 +975,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 				aiOthers.SetValue((size)iProvider, 1);
 			}
 		}
-		else if (pcModel->FindProjectOfFile(psNeed->szDeclared.Text()) == MAX_SIZE)
+		else if (pcModel->FindProjectOfFile(psNeed->szDeclared.Text()) == WORKSPACE_NO_PROJECT)
 		{
 			//Not one of the solution's: it may be past a <> #include, which isn't followed.  Whatever reaches one may bring it.
 			for (j = 0; j < aiNodes.NumElements(); j++)
@@ -1187,7 +1187,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 		for (i = 0; i < asNeeds.NumElements(); i++)
 		{
 			psNeed = asNeeds.Get(i);
-			if ((StringInsensitiveCompare(psNeed->szUser.Text(), psPlan->szFileName.Text()) == 0) || (pcModel->FindProjectOfFile(psNeed->szUser.Text()) == MAX_SIZE))
+			if ((StringInsensitiveCompare(psNeed->szUser.Text(), psPlan->szFileName.Text()) == 0) || (pcModel->FindProjectOfFile(psNeed->szUser.Text()) == WORKSPACE_NO_PROJECT))
 			{
 				continue;
 			}

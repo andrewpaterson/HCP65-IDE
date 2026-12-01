@@ -727,7 +727,7 @@ bool CIDEEditorTab::TakeEdits(int64 iNow, bool bNow, bool bCanIndex, bool* pbHig
 	*pbIndex = false;
 	*piWait = -1;
 	SeeChanges(iNow);
-	if ((muiProject == MAX_SIZE) || (!mbRecolour && !mbIndexStale))
+	if ((muiProject == WORKSPACE_NO_PROJECT) || (!mbRecolour && !mbIndexStale))
 	{
 		return false;
 	}

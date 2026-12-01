@@ -269,7 +269,7 @@ void SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName,
 	pcProject = NULL;
 	pcWorkspace = pcContent->GetWorkspace();
 	uiProject = pcContent->GetCodeModel()->FindProjectOfFile(szProjectOf ? szProjectOf : szFileName);
-	if ((uiProject != MAX_SIZE) && (uiProject < pcWorkspace->NumProjects()))
+	if ((uiProject != WORKSPACE_NO_PROJECT) && (uiProject < pcWorkspace->NumProjects()))
 	{
 		pcProject = pcWorkspace->GetSolutionProject(uiProject)->GetProject();
 	}

@@ -594,7 +594,7 @@ bool CIDEMoveMembers::ReadClass(const char* szKey, SIDEMoveClass* psDest)
 		for (i = 0; !bFound && (i < asLocations.NumElements()); i++)
 		{
 			psLocation = asLocations.Get(i);
-			if ((psLocation->uiRole != CPPIR_Definition) || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE))
+			if ((psLocation->uiRole != CPPIR_Definition) || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT))
 			{
 				continue;
 			}

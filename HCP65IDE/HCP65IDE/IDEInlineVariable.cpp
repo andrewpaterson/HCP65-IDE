@@ -862,7 +862,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 				pcUnit->Init();
 				apcUnits.Add(pcUnit);
 				aszFiles.Add(psLocation->szFileName.Text());
-				if ((pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE) || !pcUnit->Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), true) || !pcUnit->IsChecked())
+				if ((pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT) || !pcUnit->Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), true) || !pcUnit->IsChecked())
 				{
 					szWhy.Init(GetIDEFileNamePart(psLocation->szFileName.Text()));
 					szWhy.Append(", which names it, isn't the solution's or doesn't compile as it is");

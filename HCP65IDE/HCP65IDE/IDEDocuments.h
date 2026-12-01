@@ -148,7 +148,7 @@ public:
 	void				AddWindowItems(Ptr<CMenuContainer> pWindowMenu);
 	void				SetActiveTab(Ptr<CIDEEditorTab> pTab);
 	void				RemoveTab(Ptr<CIDEEditorTab> pTab);
-	bool				OpenFile(const char* szFileName, size uiProject = SOLUTION_EXPLORER_NO_PROJECT);
+	bool				OpenFile(const char* szFileName, size uiProject = WORKSPACE_NO_PROJECT);
 	Ptr<CIDEEditorTab>	OpenFileTab(const char* szFileName, size uiProject, bool bShow);
 	Ptr<CIDEEditorTab>	OpenFileTab(const char* szFileName, bool bShow);
 	size				FindEditedFile(CArrayChars* paszFiles, const char* szFileName);

@@ -123,9 +123,9 @@ void TestPageExamplesCheck(void)
 	cWorkspace.Init();
 	AssertTrue(cWorkspace.Open(TEST_EXAMPLES_SOLUTION));
 	cIndex.Init(&cWorkspace);
-	uiProject = cIndex.FindItemProject(szPage.Text());
+	uiProject = cIndex.FindProjectOfFile(szPage.Text());
 	AssertSize(0, uiProject);
-	AssertSize(MAX_SIZE, cIndex.FindItemProject("Nowhere.md"));
+	AssertSize(WORKSPACE_NO_PROJECT, cIndex.FindProjectOfFile("Nowhere.md"));
 
 	cPage.Init();
 	AssertTrue(cPage.Read(TEST_EXAMPLES_PAGE));

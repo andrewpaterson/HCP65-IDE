@@ -675,7 +675,7 @@ void CIDEDocuments::ReindexDiscarded(Ptr<CIDEEditorTab> pTab)
 {
 	CArrayIDEEditedFiles	apsFiles;
 
-	if ((pTab->GetProject() == MAX_SIZE) || mpcContent->GetCodeModel()->IsIndexing())
+	if ((pTab->GetProject() == WORKSPACE_NO_PROJECT) || mpcContent->GetCodeModel()->IsIndexing())
 	{
 		return;
 	}
@@ -996,7 +996,7 @@ bool CIDEDocuments::OpenLocation(SIDELocation* psLocation, bool bSelectName)
 	//A jump, the file opened with it: where it leaves goes on Back (CIDENavigationHistory).
 	bRecord = mpcContent->GetNavigationHistory()->BeginJump(&sFrom);
 	uiProject = mpcContent->GetCodeModel()->FindProjectOfFile(psLocation->szFileName.Text());
-	if ((uiProject == MAX_SIZE) && mpActive.IsNotNull())
+	if ((uiProject == WORKSPACE_NO_PROJECT) && mpActive.IsNotNull())
 	{
 		uiProject = mpActive->GetProject();
 	}

@@ -54,7 +54,6 @@ struct SSolutionExplorerNode
 typedef CArrayTemplate<SSolutionExplorerNode>	CArraySolutionExplorerNode;
 
 
-#define SOLUTION_EXPLORER_NO_PROJECT	MAX_SIZE
 #define SOLUTION_EXPLORER_NO_SOLUTION	MAX_SIZE
 
 
@@ -110,7 +109,6 @@ public:
 	int32					FindSolutionNode(size uiSolution);
 	bool					GetNodeFileName(int32 iNode, CChars* pszDest);
 	int32					FindFileNode(const char* szFileName);
-	size					FindFileProject(const char* szPath);
 	int32					FindFilePathNode(const char* szPath, size uiProject);
 	void					ColourFiles(CGitRepositories* pcGit, Ptr<CFontColours> pColours);
 

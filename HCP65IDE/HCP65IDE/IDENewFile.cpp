@@ -36,7 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 void SIDENewPlace::Init(void)
 {
 	pcProject = NULL;
-	uiProject = MAX_SIZE;
+	uiProject = WORKSPACE_NO_PROJECT;
 	szDirectory.Init();
 	szFilter.Init();
 	szListBeside.Init();

@@ -952,7 +952,7 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 				psDefinition = psLocation;
 			}
 		}
-		szText = (psDefinition && (pcModel->FindProjectOfFile(psDefinition->szFileName.Text()) != MAX_SIZE)) ? pcFiles->GetText(psDefinition->szFileName.Text()) : NULL;
+		szText = (psDefinition && (pcModel->FindProjectOfFile(psDefinition->szFileName.Text()) != WORKSPACE_NO_PROJECT)) ? pcFiles->GetText(psDefinition->szFileName.Text()) : NULL;
 		bResult = (szText != NULL);
 		if (bResult)
 		{

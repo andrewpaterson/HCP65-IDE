@@ -51,7 +51,7 @@ class CIDEScope
 {
 protected:
 	EIDEScope	meScope;
-	size		muiProject;		//The workspace's project the active file was in, MAX_SIZE if none.
+	size		muiProject;		//The workspace's project the active file was in, WORKSPACE_NO_PROJECT if none.
 	size		muiSolution;	//The startup solution.
 	CChars		mszFile;		//The active file, empty if none.
 	CChars		mszDirectory;	//Without a separator at its end.

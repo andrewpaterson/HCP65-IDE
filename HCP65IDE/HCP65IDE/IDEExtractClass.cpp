@@ -775,7 +775,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 			for (j = 0; j < asLocations.NumElements(); j++)
 			{
 				psLocation = asLocations.Get(j);
-				if ((psLocation->uiRole != CPPIR_Reference) || IsMoved(psMove, psLocation->szFileName.Text(), psLocation->iLine) || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE))
+				if ((psLocation->uiRole != CPPIR_Reference) || IsMoved(psMove, psLocation->szFileName.Text(), psLocation->iLine) || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT))
 				{
 					continue;
 				}

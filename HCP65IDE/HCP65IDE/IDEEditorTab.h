@@ -86,7 +86,7 @@ protected:
 	size				muiLinkLayer;		//Its layer for the name underlined as a link, MAX_SIZE until made.
 	Ptr<CDockPane>		mpDockPane;  //The document pane it is shown in.
 	CChars				mszFileName;
-	size				muiProject;		//The workspace's project it is in, MAX_SIZE if none.
+	size				muiProject;		//The workspace's project it is in, WORKSPACE_NO_PROJECT if none.
 	size				muiSeenChanges;	//The editor's change count when it was last looked at.
 	int64				miChangedTime;	//When the text last changed (GetDebugTickCount).
 	bool				mbRecolour;		//The text changed and hasn't been given to be highlighted since (TakeEdits).

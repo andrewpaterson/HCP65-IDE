@@ -1045,6 +1045,18 @@ A18. Which project a file is in: three answers (CIDECodeModel::FindProjectOfFile
     FindFileProject's walk, 5; IXL's FindItemProject, 1) that differ on case and paths; "no project" is
     SOLUTION_EXPLORER_NO_PROJECT 5 times and a bare MAX_SIZE about 36.  -> the map in IXL, the Explorer's five onto it
     (changes case on Linux: per site), one name for "no project" in WorkspaceIndex.h.  After W13.
+    Built 2026-12-01.  The code model's map is CWorkspaceIndex's (mcProjectFiles, CWorkspaceProjectFiles):
+    FindProjectOfFile, NumProjectFiles, GetProjectFile, and ForgetProjectFiles (virtual; the code model's waits for
+    its edits thread first, as W13 made it); Reset forgets it.  FindProjectOfFile looks a path up as it is, then, if
+    that misses, made full with no "." or ".." folders, as ResolveVcxPath makes the items' (one with ".." was no
+    project's to the index).  IXL's FindItemProject and the Explorer's FindFileProject are gone: the Explorer's five
+    calls (opening a document's tab, a diff's two sides and their refresh, the tabs after the workspace changes, which
+    forgets the map first) are the code model's, so on Linux a path in another case is now the project's too, as
+    every other caller already had it.  WORKSPACE_NO_PROJECT in WorkspaceIndex.h is SOLUTION_EXPLORER_NO_PROJECT's 5
+    and 42 lines' bare MAX_SIZE (the Build dialog's options' projects and Close Guard's solution aren't one).
+    TestIndexLib's TestWorkspaceIndexProjectOfFile (the file by its path, with "..", in another case, and a file of
+    none) failed on the old index on "..", and passes; TestPageExamples' calls are renamed, their values the same.
+    IDEChecks.py passes (673), TestIndexLib (334), and hcp65index builds.
 A19. GL: the five commands of CGitRepository that wait, and SetIDETemplateAuthor, are the same nine lines round their
     arguments -> RunGit (P8).  BL: the HCP65 compile options are spelt three or four ways each (23 to 39 mentions in 5
     to 12 files), SetOwnOption matching six by counted lengths: recorded, not a step until the options' table is

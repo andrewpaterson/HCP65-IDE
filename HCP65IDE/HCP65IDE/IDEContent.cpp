@@ -1159,7 +1159,7 @@ Ptr<CDockPane> CIDEContent::CreatePane(const char* szID)
 	{
 		return NULL;
 	}
-	pTab = mpDocuments->OpenFileTab(szFileName, mpSolutions->GetExplorer()->FindFileProject(szFileName), false);
+	pTab = mpDocuments->OpenFileTab(szFileName, false);
 	if (pTab.IsNull())
 	{
 		return NULL;

@@ -418,9 +418,9 @@ static int CheckExamples(const char* szConfiguration, const char* szLibc65, CArr
 		{
 			szPage.Init(paszPages->GetText(i));
 			cFileUtil.FullPath(&szPage);
-			uiProject = cIndex.FindItemProject(szPage.Text());
+			uiProject = cIndex.FindProjectOfFile(szPage.Text());
 			cPage.Init();
-			if (uiProject == MAX_SIZE)
+			if (uiProject == WORKSPACE_NO_PROJECT)
 			{
 				printf("%s:1:1: error: The page isn't an item of a project of the solutions, so its examples can't be compiled.\n", paszPages->GetText(i));
 			}

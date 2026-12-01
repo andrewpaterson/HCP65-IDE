@@ -141,10 +141,6 @@ struct SIDEScopeQuery
 };
 
 
-//Full paths, whatever their case, to a project's index.
-typedef CHashMapString<int32, SArrayNaturalSize, SHashOfTextIgnoreCase>	CIDEProjectFiles;
-
-
 //An #include a file writes (CIDECodeModel::FindIncludesIn), where it is in the file's text.
 struct SIDEInclude
 {
@@ -282,8 +278,6 @@ class CIDECodeModel : public CWorkspaceIndex
 {
 friend class CIDERefactorUnit;
 protected:
-	CIDEProjectFiles	mcProjectFiles;			//Each project item's full path, in any case, to its project's index (FindProjectOfFile), in the projects' order.
-	bool				mbProjectFiles;			//They have been found since the workspace last changed (FindProjectFiles).
 
 	CWorkerThreadJobs	mcEdits;				//The edits thread: one, working out the edited files away from the UI thread.
 	bool				mbEdits;				//It has been started.
@@ -317,10 +311,7 @@ public:
 	bool	FindReferences(const char* szFileName, int iLine, int iColumn, CArrayIDELocations* pasDest, CChars* pszKey);
 	bool	FindRoleAt(const char* szFileName, int iLine, int iColumn, uint8* puiRole);
 	bool	FindFileReferences(const char* szFileName, int iLine, int iColumn, CArrayIDELocations* pasDest);
-	size	FindProjectOfFile(const char* szFileName);
-	size	NumProjectFiles(void);
-	const char*	GetProjectFile(size uiIndex);
-	void	ForgetProjectFiles(void);
+	void	ForgetProjectFiles(void) override;
 	size	FindFilesNamed(const char* szName, CArrayChars* paszDest);
 	void	FindGoToSymbols(CNameMatcher* pcMatcher, bool bClasses, int32* aiIcons, CGoToItems* pcDest);
 	bool	GetSymbolLocation(size uiSymbol, SIDELocation* psDest);
@@ -363,7 +354,6 @@ protected:
 	void				GetIncludeDirectories(size uiProject, const char* szIncluder, bool bSystem, CArrayChars* paszDest);
 	int					FindDeclaringFile(CCPPIndexSymbol* pcSymbol);
 	CSourceFile*		FindFileInUnit(CParsedUnit* pcUnit, const char* szFileName);
-	void				FindProjectFiles(void);
 	void				WaitForEditedFiles(void);
 	void				ProcessEditedFile(SIDEEditedFile* psFile);
 	void				ProcessEditedPage(SIDEEditedFile* psFile);

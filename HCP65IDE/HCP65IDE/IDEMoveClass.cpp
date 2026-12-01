@@ -370,7 +370,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 		for (i = 0; !bFound && (i < asLocations.NumElements()); i++)
 		{
 			psLocation = asLocations.Get(i);
-			if ((psLocation->uiRole != CPPIR_Definition) || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == MAX_SIZE))
+			if ((psLocation->uiRole != CPPIR_Definition) || (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT))
 			{
 				continue;
 			}
@@ -588,7 +588,7 @@ void CIDEMoveClass::FindUsers(SIDEClassMove* psMove)
 		pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind);
 		for (j = 0; j < asLocations.NumElements(); j++)
 		{
-			if (IsMoved(psMove, asLocations.Get(j)->szFileName.Text(), asLocations.Get(j)->iLine) || (pcModel->FindProjectOfFile(asLocations.Get(j)->szFileName.Text()) == MAX_SIZE))
+			if (IsMoved(psMove, asLocations.Get(j)->szFileName.Text(), asLocations.Get(j)->iLine) || (pcModel->FindProjectOfFile(asLocations.Get(j)->szFileName.Text()) == WORKSPACE_NO_PROJECT))
 			{
 				continue;
 			}
@@ -1942,7 +1942,7 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 		{
 			continue;
 		}
-		pcUnit = (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != MAX_SIZE) ? mcUnits.Get(psLocation->szFileName.Text()) : NULL;
+		pcUnit = (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT) ? mcUnits.Get(psLocation->szFileName.Text()) : NULL;
 		pcSpecialisation = ((uiKind == CPPSK_VariableTemplate) && pcUnit) ? FindExplicitSpecialisation(pcUnit, psLocation) : NULL;
 		if (pcSpecialisation)
 		{
@@ -2032,7 +2032,7 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 	for (i = 0; psDest->bMovable && (i < asLocations.NumElements()); i++)
 	{
 		psLocation = asLocations.Get(i);
-		if ((psLocation->uiRole == CPPIR_Reference) && !IsFunctionMoved(psDest, psLocation->szFileName.Text(), psLocation->iLine) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != MAX_SIZE))
+		if ((psLocation->uiRole == CPPIR_Reference) && !IsFunctionMoved(psDest, psLocation->szFileName.Text(), psLocation->iLine) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT))
 		{
 			psDest->aszUsers.AddIfUnique(psLocation->szFileName.Text());
 		}
@@ -2299,7 +2299,7 @@ void CIDEMoveClass::AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget
 				szDeclared = NULL;
 				break;
 			}
-			if (!szDeclared && IsIDEHeaderFile(psLocation->szFileName.Text()) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != MAX_SIZE))
+			if (!szDeclared && IsIDEHeaderFile(psLocation->szFileName.Text()) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT))
 			{
 				szDeclared = psLocation->szFileName.Text();
 			}

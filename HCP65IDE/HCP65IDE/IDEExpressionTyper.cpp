@@ -137,7 +137,7 @@ size CIDEExpressionTyper::Ask(Ptr<CIDEEditorTab> pTab, size uiStart, size uiEnd,
 
 	Free(&mpsWaiting);
 	Free(&mpsAnswered);
-	if (mpcContent->GetCodeModel()->FindProjectOfFile(pTab->GetFileName()) == MAX_SIZE)
+	if (mpcContent->GetCodeModel()->FindProjectOfFile(pTab->GetFileName()) == WORKSPACE_NO_PROJECT)
 	{
 		return 0;
 	}

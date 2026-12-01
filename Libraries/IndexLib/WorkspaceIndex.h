@@ -86,6 +86,15 @@ struct SWorkspacePage
 typedef CArrayTemplatePtr<SWorkspacePage>		CArrayWorkspacePages;
 
 
+//A file that is no project's item: what CWorkspaceIndex::FindProjectOfFile says, and what a workspace project index
+//holds for one (CleanupPlan3 A18: it was SOLUTION_EXPLORER_NO_PROJECT, or MAX_SIZE written bare).
+#define WORKSPACE_NO_PROJECT	MAX_SIZE
+
+
+//Full paths, whatever their case, to a workspace project's index.
+typedef CHashMapString<int32, SArrayNaturalSize, SHashOfTextIgnoreCase>	CWorkspaceProjectFiles;
+
+
 //What a page's references are resolved by, while pages are resolved: the index as it is (cLive, its files aszFiles)
 //and the website's table if there is one (bSite): see CWorkspaceIndex::StartResolving.
 struct SWorkspaceResolvers
@@ -147,6 +156,9 @@ protected:
 	bool						mbSiteSymbols;			//and whether it was read (SetSiteSymbols).
 	CChars						mszDocsSite;			//The website's mkdocs.yml (SetDocsSite), empty if there is none.
 
+	CWorkspaceProjectFiles		mcProjectFiles;			//Each project item's full path, in any case, to its project's index (FindProjectOfFile), in the projects' order.
+	bool						mbProjectFiles;			//They have been found since the workspace last changed (FindProjectFiles).
+
 public:
 	void			Init(CBuildWorkspace* pcWorkspace);
 	void			Kill(void);
@@ -187,7 +199,10 @@ public:
 	void			IndexPages(void);
 	bool			IndexPage(const char* szFileName, const char* szText);
 	size			NumPages(void);
-	size			FindItemProject(const char* szFileName);
+	size			FindProjectOfFile(const char* szFileName);
+	size			NumProjectFiles(void);
+	const char*		GetProjectFile(size uiIndex);
+	virtual void	ForgetProjectFiles(void);
 	bool			ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors, const char* szHeaderFile = NULL, const char* szHeaderText = NULL);
 	void			GetPageFiles(CArrayChars* paszDest);
 	bool			IsPage(const char* szFileName);
@@ -220,6 +235,7 @@ protected:
 	SWorkspacePage*			FindPage(const char* szFileName);
 	void					GetResolvableFiles(CArrayChars* paszDest);
 	void					ResolvePage(SWorkspacePage* psPage, const char* szText, CReferenceResolver* pcLive, CReferenceResolver* pcSite);
+	void					FindProjectFiles(void);
 	void					StartResolving(SWorkspaceResolvers* psResolvers);
 	void					StopResolving(SWorkspaceResolvers* psResolvers);
 	void					AddPagePlaces(CCPPIndexUnit* pcUnit, const char* szPage, SPageReference* psReference, CReferenceResolver* pcLive);

@@ -37,7 +37,7 @@ static_assert(sizeof(gaszIDEScopeNames) / sizeof(const char*) == IS_Count, "Each
 void CIDEScope::Init(void)
 {
 	meScope = IS_Solution;
-	muiProject = MAX_SIZE;
+	muiProject = WORKSPACE_NO_PROJECT;
 	muiSolution = MAX_SIZE;
 	mszFile.Init();
 	mszDirectory.Init();
@@ -96,14 +96,14 @@ void CIDEScope::Capture(CIDEContent* pcContent, EIDEScope eScope, const char* sz
 	meScope = eScope;
 	pcDocuments = &pcContent->GetDocuments();
 	muiSolution = pcContent->GetWorkspace()->GetStartup();
-	muiProject = MAX_SIZE;
+	muiProject = WORKSPACE_NO_PROJECT;
 	mszFile.Set("");
 	pTab = pcDocuments->GetActiveTab();
 	if (pTab.IsNotNull())
 	{
 		mszFile.Set(pTab->GetFileName());
 		muiProject = pcContent->GetCodeModel()->FindProjectOfFile(pTab->GetFileName());
-		if ((muiProject == MAX_SIZE) && (pTab->GetProject() < pcContent->GetWorkspace()->NumProjects()))
+		if ((muiProject == WORKSPACE_NO_PROJECT) && (pTab->GetProject() < pcContent->GetWorkspace()->NumProjects()))
 		{
 			muiProject = pTab->GetProject();
 		}
@@ -168,9 +168,9 @@ bool CIDEScope::Contains(CIDEContent* pcContent, const char* szFileName)
 		return true;
 	case IS_StartupSolution:
 		uiProject = pcContent->GetCodeModel()->FindProjectOfFile(szFileName);
-		return (uiProject != MAX_SIZE) && (pcContent->GetWorkspace()->GetProject(uiProject)->uiSolution == muiSolution);
+		return (uiProject != WORKSPACE_NO_PROJECT) && (pcContent->GetWorkspace()->GetProject(uiProject)->uiSolution == muiSolution);
 	case IS_Project:
-		return (muiProject != MAX_SIZE) && (pcContent->GetCodeModel()->FindProjectOfFile(szFileName) == muiProject);
+		return (muiProject != WORKSPACE_NO_PROJECT) && (pcContent->GetCodeModel()->FindProjectOfFile(szFileName) == muiProject);
 	case IS_CurrentFile:
 		return !mszFile.Empty() && (StringInsensitiveCompare(mszFile.Text(), szFileName) == 0);
 	case IS_OpenFiles:

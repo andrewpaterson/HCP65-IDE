@@ -584,7 +584,7 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, con
 	mpcModel = pcModel;
 	mszFileName.Set(szFileName);
 	uiProject = pcModel->FindProjectOfFile(szFileName);
-	if (uiProject == MAX_SIZE)
+	if (uiProject == WORKSPACE_NO_PROJECT)
 	{
 		return false;
 	}
