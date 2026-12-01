@@ -60,6 +60,8 @@ and the property sheets they import, each file changed only in the lines meant, 
 ordinary edit.
 
 Above the options are the configuration's name, its toolchain and the project whose own code's options show.
+A name can't have `#!text & < > " '` in it, as a project file can't hold them (a `'` would end the string of
+every condition naming it), nor `|` or `=`, nor start with `~`; OK says why.
 The options are its toolchain's: the HCP65 compiler's for an HCP65 configuration, g++'s for a GCC one, and
 MSVC's for any other.  They are in two parts:
 

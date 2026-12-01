@@ -1287,6 +1287,12 @@ const char* CIDEBuildConfigurationsDialog::FindProblem(size uiEntry)
 	{
 		return "A build configuration's name can't have | or = in it, or start with ~.";
 	}
+	if (strpbrk(pcEntry->mszName.Text(), "&<>\"'") != NULL)
+	{
+		//XML's own characters, and a ' that would end each Condition's string (CleanupPlan3 P2: they were written raw,
+		//and MSBuild refused the project).  The project writer escapes XML's anyway (EscapeVcxConfigurationName).
+		return "A build configuration's name can't have & < > \" or ' in it: a project file can't hold them.";
+	}
 	for (i = 0; i < uiEntry; i++)
 	{
 		if (masEntries.Get(i)->mszName.Equals(pcEntry->mszName.Text()))

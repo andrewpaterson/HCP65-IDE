@@ -1095,6 +1095,8 @@ void TestVcxConfigurations(void)
 	CVcxConfiguration*					pcConfiguration;
 	CArrayChars							aszNames;
 	CFileUtil							cFileUtil;
+	CTextFile							cText;
+	CVcxProject							cProject;
 
 	cFileUtil.RemoveDir("Output" _FS_ "Configurations");
 	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "Configurations"));
@@ -1161,6 +1163,27 @@ void TestVcxConfigurations(void)
 	AssertFile(TEST_CONFIGURATIONS_BEFORE "Program.sln", TEST_CONFIGURATIONS_SOLUTION);
 	AssertFalse(RemoveVcxProjectConfiguration(TEST_CONFIGURATIONS_PROJECT, "None"));
 	AssertTrue(RemoveVcxProjectConfiguration(TEST_CONFIGURATIONS_PROJECT, "Fast"));
+	AssertFile(TEST_CONFIGURATIONS_BEFORE "Program.vcxproj", TEST_CONFIGURATIONS_PROJECT);
+
+	//A name with XML's own characters is written escaped (CleanupPlan3 P2: it was written raw, a project MSBuild
+	//refuses): the project reads, with the configuration named as it is, and taking it away gives the file back.
+	AssertTrue(AddVcxProjectConfiguration(TEST_CONFIGURATIONS_PROJECT, "Q&A<1>", "Release"));
+	cText.Init();
+	AssertTrue(cText.Read(TEST_CONFIGURATIONS_PROJECT));
+	AssertTrue(strstr(cText.Text(), "<ProjectConfiguration Include=\"Q&amp;A&lt;1&gt;|Win32\">") != NULL);
+	AssertTrue(strstr(cText.Text(), "<Configuration>Q&amp;A&lt;1&gt;</Configuration>") != NULL);
+	AssertTrue(strstr(cText.Text(), "Q&A") == NULL);
+	cText.Kill();
+	aszNames.Init();
+	AssertTrue(GetVcxProjectConfigurationNames(TEST_CONFIGURATIONS_PROJECT, &aszNames));
+	AssertSize(3, aszNames.NumElements());
+	AssertString("Q&A<1>", aszNames.GetText(2));
+	aszNames.Kill();
+	cProject.Init();
+	AssertTrue(cProject.Read(TEST_CONFIGURATIONS_PROJECT));
+	AssertNotNull(cProject.FindConfiguration("Q&A<1>|Win32"));
+	cProject.Kill();
+	AssertTrue(RemoveVcxProjectConfiguration(TEST_CONFIGURATIONS_PROJECT, "Q&A<1>"));
 	AssertFile(TEST_CONFIGURATIONS_BEFORE "Program.vcxproj", TEST_CONFIGURATIONS_PROJECT);
 
 	//A file that isn't there.

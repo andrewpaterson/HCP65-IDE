@@ -567,6 +567,14 @@ P2. Configuration names are written raw into project files.  [c]
     string in every Condition.  The step: FindProblem refuses & < > " ' (as Visual Studio refuses some), or the names
     are escaped; question 5.
 
+    Built 2026-12-01 as question 5 decided.  Build Configurations refuses & < > " ' in a name, with a message of its
+    own (the | and = one is as it was); AddVcxProjectConfiguration and RemoveVcxProjectConfiguration write and look
+    for the name escaped (EscapeVcxConfigurationName: EscapeVcxValue's and &quot;), and
+    GetVcxProjectConfigurationNames reads it back unescaped.  building.md says what a name can't have.  Checks:
+    TestVisualStudioLib's TestVcxConfigurations adds and takes away "Q&A<1>" (the file has it escaped, it reads,
+    and is given back byte for byte), failing on the old writer; build-configuration-name-characters (four names
+    refused, then a plain one is fine), failing on the old dialog.  IDEChecks.py passes (674), TestVisualStudioLib (533) and
+    TestBuildLib (1223).
 P3. Build Configurations' edits.  [c]
     1. A Fast-only edit is overwritten by a later Release-only edit of the same option (Changed, BuildOptionEdits.cpp
        908-921, matches Fast's still-shared condition though mbEdited is set).

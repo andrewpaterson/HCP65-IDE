@@ -43,6 +43,21 @@ static bool WriteVcxText(const char* szFileName, CChars* pszText)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A configuration's name as the file has it, in an attribute and in an
+// element's text: XML's own characters as their entities (CleanupPlan3
+// P2: they were written raw, and the project couldn't be read).  A '
+// would end a Condition's string: Build Configurations refuses it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void EscapeVcxConfigurationName(const char* szName, CChars* pszDest)
+{
+	EscapeVcxValue(szName, pszDest);
+	pszDest->Replace("\"", "&quot;");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The first place at or after uiFrom where the text says an element is
 // the configuration's: its entry's Include, or a Condition on it.  MAX_SIZE
 // if there is none.
@@ -174,21 +189,33 @@ bool AddVcxProjectConfiguration(const char* szFileName, const char* szNew, const
 {
 	CChars	szText;
 	CChars	szLines;
+	CChars	szNewEscaped;
+	CChars	szCopiedEscaped;
 	size	uiAt;
 	size	uiStart;
 	size	uiEnd;
 	bool	bResult;
+	char*	szNewInFile;
+	char*	szCopiedInFile;
 
+	szNewEscaped.Init();
+	EscapeVcxConfigurationName(szNew, &szNewEscaped);
+	szCopiedEscaped.Init();
+	EscapeVcxConfigurationName(szCopied, &szCopiedEscaped);
+	szNewInFile = szNewEscaped.Text();
+	szCopiedInFile = szCopiedEscaped.Text();
 	szText.Init();
-	if (!ReadVcxText(szFileName, &szText) || (FindVcxConfigurationMark(szText.Text(), 0, szCopied) == MAX_SIZE) || (FindVcxConfigurationMark(szText.Text(), 0, szNew) != MAX_SIZE))
+	if (!ReadVcxText(szFileName, &szText) || (FindVcxConfigurationMark(szText.Text(), 0, szCopiedInFile) == MAX_SIZE) || (FindVcxConfigurationMark(szText.Text(), 0, szNewInFile) != MAX_SIZE))
 	{
 		szText.Kill();
+		szCopiedEscaped.Kill();
+		szNewEscaped.Kill();
 		return false;
 	}
 
 	bResult = true;
 	szLines.Init();
-	for (uiAt = FindVcxConfigurationMark(szText.Text(), 0, szCopied); bResult && (uiAt != MAX_SIZE); uiAt = FindVcxConfigurationMark(szText.Text(), uiAt, szCopied))
+	for (uiAt = FindVcxConfigurationMark(szText.Text(), 0, szCopiedInFile); bResult && (uiAt != MAX_SIZE); uiAt = FindVcxConfigurationMark(szText.Text(), uiAt, szCopiedInFile))
 	{
 		bResult = FindVcxElementLines(szText.Text(), uiAt, &uiStart, &uiEnd);
 		if (bResult)
@@ -199,7 +226,7 @@ bool AddVcxProjectConfiguration(const char* szFileName, const char* szNew, const
 			{
 				szLines.Insert(0, FindVcxNewLine(szText.Text()));
 			}
-			RenameVcxConfigurationLines(&szLines, szNew, szCopied);
+			RenameVcxConfigurationLines(&szLines, szNewInFile, szCopiedInFile);
 			szText.Insert(uiEnd, szLines.Text());
 			uiAt = uiEnd + szLines.Length();
 		}
@@ -207,6 +234,8 @@ bool AddVcxProjectConfiguration(const char* szFileName, const char* szNew, const
 	szLines.Kill();
 	bResult = bResult && WriteVcxText(szFileName, &szText);
 	szText.Kill();
+	szCopiedEscaped.Kill();
+	szNewEscaped.Kill();
 	return bResult;
 }
 
@@ -218,19 +247,25 @@ bool AddVcxProjectConfiguration(const char* szFileName, const char* szNew, const
 bool RemoveVcxProjectConfiguration(const char* szFileName, const char* szName)
 {
 	CChars	szText;
+	CChars	szEscaped;
 	size	uiAt;
 	size	uiStart;
 	size	uiEnd;
 	bool	bResult;
+	char*	szNameInFile;
 
+	szEscaped.Init();
+	EscapeVcxConfigurationName(szName, &szEscaped);
+	szNameInFile = szEscaped.Text();
 	szText.Init();
-	if (!ReadVcxText(szFileName, &szText) || (FindVcxConfigurationMark(szText.Text(), 0, szName) == MAX_SIZE))
+	if (!ReadVcxText(szFileName, &szText) || (FindVcxConfigurationMark(szText.Text(), 0, szNameInFile) == MAX_SIZE))
 	{
 		szText.Kill();
+		szEscaped.Kill();
 		return false;
 	}
 	bResult = true;
-	for (uiAt = FindVcxConfigurationMark(szText.Text(), 0, szName); bResult && (uiAt != MAX_SIZE); uiAt = FindVcxConfigurationMark(szText.Text(), uiAt, szName))
+	for (uiAt = FindVcxConfigurationMark(szText.Text(), 0, szNameInFile); bResult && (uiAt != MAX_SIZE); uiAt = FindVcxConfigurationMark(szText.Text(), uiAt, szNameInFile))
 	{
 		bResult = FindVcxElementLines(szText.Text(), uiAt, &uiStart, &uiEnd);
 		if (bResult)
@@ -241,6 +276,7 @@ bool RemoveVcxProjectConfiguration(const char* szFileName, const char* szName)
 	}
 	bResult = bResult && WriteVcxText(szFileName, &szText);
 	szText.Kill();
+	szEscaped.Kill();
 	return bResult;
 }
 
@@ -270,6 +306,7 @@ bool GetVcxProjectConfigurationNames(const char* szFileName, CArrayChars* paszDe
 		{
 			szName.Init();
 			szName.AppendSubString(szAt, szBar);
+			UnescapeVcxValue(&szName);
 			paszDest->AddIfUnique(szName.Text());
 			szName.Kill();
 		}

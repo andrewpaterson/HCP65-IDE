@@ -165,6 +165,10 @@ def MakeSolutionCopy():
 	return {'SOLUTION': os.path.join(CopyWorkspace(), 'Kernel', 'Kernel.sln'), 'SAVE_LAYOUT': '1', 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+#What Build Configurations says of a name with a character a project file can't hold (CleanupPlan3 P2).
+BUILD_NAME_CHARACTERS_REFUSED = r"^Build dialog: refused \[A build configuration's name can't have & < > \" or ' in it: a project file can't hold them\.\]$"
+
+
 def MakeOptionsCopy(bSave=True, bUnbuilt=False):
 	#A copy of the solution Edit Build Configurations is checked on (TestVisualStudioLib's Input/Configurations/Before):
 	#a program, the startup project, and a library, which share a sheet, built as Debug and Release for the HCP65C816 and
@@ -5217,6 +5221,13 @@ CHECKS = [
 		 r"^Status: A scripted run doesn't save build configurations\.$",
 		 r'^Configuration: \[.*\] \[.*\]: Debug\|HCP65C816, Debug\|Win32, Release\|HCP65C816, Release\|Win32, Edit Configurations\.\.\.,$',
 		 r'^\t\tRelease\|HCP65C816 = Release\|HCP65C816'], [r'Fine']),
+	('build-configuration-name-characters', dict(MakeOptionsCopy(bSave=False), **{
+		#A name with a character a project file can't hold as it is (CleanupPlan3 P2): & < > and " are XML's, and a '
+		#ends the string of every Condition naming the configuration.  Each is refused, saying why; a plain name is fine.
+		'DIALOG_ANSWER': 'OK',
+		'BUILD_EDITS': "select:2;name:Q&A;check;name:A<B;check;name:Say\"so;check;name:It's;check;name:Fine;check",
+		'DEBUG': 'command:Build.EditConfigurations,answered:1'}),
+		[BUILD_NAME_CHARACTERS_REFUSED, BUILD_NAME_CHARACTERS_REFUSED, BUILD_NAME_CHARACTERS_REFUSED, BUILD_NAME_CHARACTERS_REFUSED, r'^Build dialog: OK \[\]$'], []),
 	('build-options-shown', dict(MakeOptionsCopy(), **{
 		#Each option with where its value comes from (ConfigurationsPlan question 30): the whole program's are the startup
 		#project's, from its own line for the platform or for the one configuration, the sheet's or the default; a
