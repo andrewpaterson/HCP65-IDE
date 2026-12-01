@@ -297,6 +297,24 @@ void CIDEScript::CommandResultstool(const char* szCommand, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// resultstoolbar:<...>:
+// resultstoolbar:<window>: the window's results toolbar's buttons printed, (disabled) and (on) marked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandResultstoolbar(const char* szCommand, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEResultsPane>	pPane;
+
+	pPane = FindResultsPane(&szCommand[15]);
+	if (pPane.IsNotNull())
+	{
+		PrintPaneToolbar(pPane);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // resultsmenuclick:<...>:
 // resultsmenuclick:<window>:<item>: that item of the window's open results menu clicked.
 //

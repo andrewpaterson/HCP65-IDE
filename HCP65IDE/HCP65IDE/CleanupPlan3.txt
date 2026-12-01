@@ -773,6 +773,12 @@ W14. Small.  [c]
     so the toolbar isn't refreshed and the preview cleared stays cleared; CIDEDebugWindows::DebuggingStarted shows
     Locals twice; CIDENavigator::GoToTypeDeclaration parses the type's file twice (FindTypeOf, :1492, :1530);
     CIDEReformat formats each changed file twice.
+    Built 2026-12-01.  The two shows end (EndShow) when empty; DebuggingStarted shows Call Stack then Locals (Locals
+    in front, as its comment says); GoToTypeDeclaration keeps FindTypeOf's answer; Reformat Code's selection passes its
+    formatting on to AddFileEdits, which uses it when the file's text is what was formatted.  Check
+    bookmarks-empty-toolbar (the last bookmark taken away: Expand All, Collapse All and Export... off; resultstoolbar,
+    a new step, prints a results window's toolbar), failing on the old code (they stayed on); the others have none.
+    IDEChecks.py passes (663).
 
 
 C. Rare crashes and reads out of bounds

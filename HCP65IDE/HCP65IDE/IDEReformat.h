@@ -64,7 +64,7 @@ protected:
 	void	ExplorerReformatQueued(void);
 	bool	IsReformatted(const char* szFileName);
 	void	SetBanner(CCodeFormatter* pcFormatter);
-	bool	AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, size uiFrom, size uiTo);
+	bool	AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, size uiFrom, size uiTo, CCodeFormatter* pcFormatted = NULL, const char* szFormatted = NULL);
 	void	FindExplorerFiles(int32 iNode, CArrayChars* paszFiles);
 	void	AppendCounts(CChars* pszDest);
 };

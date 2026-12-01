@@ -190,6 +190,7 @@ protected:
 	void	CommandResultsmenu(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandResultsselect(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandResultstool(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandResultstoolbar(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandResultsmenuclick(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintfindparts(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintfind(const char* szCommand, Ptr<CIDEEditorTab> pTab);

@@ -1475,11 +1475,13 @@ bool CIDENavigator::GoToTypeDeclaration(void)
 	CChars				szExpression;
 	uint8				uiKind;
 	bool				bResult;
+	bool				bTyped;
 
 	szKey.Init();
 	szTypeKey.Init();
 	bResult = FindCaretSymbol(&szKey, &uiKind);
-	if (!bResult || !FindTypeOf(szKey.Text(), uiKind, &szTypeKey))
+	bTyped = bResult && FindTypeOf(szKey.Text(), uiKind, &szTypeKey);
+	if (!bTyped)
 	{
 		//The expression's type, if it is one the index has.
 		szText.Init();
@@ -1517,8 +1519,9 @@ bool CIDENavigator::GoToTypeDeclaration(void)
 	{
 		mpcContent->ShowStatus("There is no symbol at the caret to go to the type of.");
 	}
-	else if (!FindTypeOf(szKey.Text(), uiKind, &szTypeKey))
+	else if (!bTyped)
 	{
+		//Its type's file isn't parsed again to say so (CleanupPlan3 W14).
 		szText.Init("The type of ");
 		GetIDEScopedName(szKey.Text(), &szText);
 		szText.Append(" has no declaration to go to.");

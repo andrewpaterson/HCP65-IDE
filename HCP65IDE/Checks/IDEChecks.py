@@ -6172,6 +6172,12 @@ CHECKS = [
 		 r'^Bookmarks: 3$', r'^  Shapes\.cpp:5$', r'^  Shapes\.cpp:13$', r'^  Shapes\.cpp:24 \[3\]$', r'^Bookmark gutter: 5\[ \] 13\[ \] 24\[3\], 3 marks$',
 		 r'^Bookmarks: 2$', r'^Bookmark gutter: 13\[ \] 24\[3\], 2 marks$',
 		 r'^  <Bookmark File=".*Navigation/Shapes\.cpp" Line="13"/>$', r'^  <Bookmark File=".*Navigation/Shapes\.cpp" Line="24" Mnemonic="3"/>$'], []),
+	('bookmarks-empty-toolbar', dict(MakeNavigationCopy(), **{
+		#The last bookmark taken away: the Bookmarks window's toolbar is an empty tree's, Expand All, Collapse All and
+		#Export... off (CleanupPlan3 W14: the show of an empty list didn't end, so they stayed on).
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'DEBUG': 'clickmenu:View/Bookmarks,edit:focus:editor,command:Bookmarks.Toggle,wait:300,resultstoolbar:bookmarks,command:Bookmarks.Toggle,wait:300,resultstoolbar:bookmarks,edit:printbookmarks'}),
+		[r'^Toolbar: .*Expand All, Collapse All, .*Export\.\.\.$', r'^Toolbar: .*Expand All\(disabled\), Collapse All\(disabled\), .*Export\.\.\.\(disabled\)$', r'^Bookmarks: 0$'], []),
 	('results-menu', dict(MakeNavigationCopy(), **{
 		#The context menu of a results tree (here the Bookmarks window's), opened as the Menu key opens it: Jump to
 		#Source, Copy, Expand All and Collapse All, then its window's own: Remove Bookmark, dim on a file's row.  Copy

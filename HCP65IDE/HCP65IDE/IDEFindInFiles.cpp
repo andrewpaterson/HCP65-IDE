@@ -1175,6 +1175,8 @@ void CIDEFindInFiles::ShowResults(bool bKeepSelected)
 	iSelectedData = mpSearch->mpPane->BeginShow(bKeepSelected);
 	if (!mpSearch->mbFound)
 	{
+		//Its toolbar and preview as for an empty tree (CleanupPlan3 W14: the show wasn't ended).
+		mpSearch->mpPane->EndShow(iSelectedData);
 		return;
 	}
 

@@ -123,13 +123,16 @@ void CIDEReformat::SetBanner(CCodeFormatter* pcFormatter)
 //
 // The formatter's edits of a file added to pcEdits, those in [uiFrom,
 // uiTo) of its text (MAX_SIZE: to its end), and counted.  The file's
-// editor is opened, not shown, if it isn't open.  False if nothing of it
-// changes.
+// editor is opened, not shown, if it isn't open.  pcFormatted, if given,
+// has formatted szFormatted already: it is used if that is the text
+// (CleanupPlan3 W14: each changed file was formatted twice).  False if
+// nothing of it changes.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEReformat::AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, size uiFrom, size uiTo)
+bool CIDEReformat::AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, size uiFrom, size uiTo, CCodeFormatter* pcFormatted, const char* szFormatted)
 {
-	CCodeFormatter	cFormatter;
+	CCodeFormatter	cOwn;
+	CCodeFormatter*	pcFormatter;
 	CIDETextEdits*	pcFileEdits;
 	SCodeEdit*		psEdit;
 	CChars			szText;
@@ -142,14 +145,22 @@ bool CIDEReformat::AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, 
 	{
 		return false;
 	}
-	cFormatter.Init();
-	SetBanner(&cFormatter);
-	cFormatter.Format(szSource, CIDEIcons::GetFileType(szFileName) != IFT_Header);
+	cOwn.Init();
+	pcFormatter = &cOwn;
+	if (pcFormatted && szFormatted && (strcmp(szFormatted, szSource) == 0))
+	{
+		pcFormatter = pcFormatted;
+	}
+	else
+	{
+		SetBanner(&cOwn);
+		cOwn.Format(szSource, CIDEIcons::GetFileType(szFileName) != IFT_Header);
+	}
 	uiAdded = 0;
 	pcFileEdits = NULL;
-	for (i = 0; i < cFormatter.NumEdits(); i++)
+	for (i = 0; i < pcFormatter->NumEdits(); i++)
 	{
-		psEdit = cFormatter.GetEdit(i);
+		psEdit = pcFormatter->GetEdit(i);
 		if ((psEdit->uiStart >= uiFrom) && (psEdit->uiEnd <= uiTo))
 		{
 			if (pcFileEdits == NULL)
@@ -157,20 +168,20 @@ bool CIDEReformat::AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, 
 				pcFileEdits = pcEdits->GetEdits(szFileName);
 			}
 			szText.Init();
-			szText.Append(cFormatter.GetEditText(psEdit), psEdit->uiLength);
+			szText.Append(pcFormatter->GetEditText(psEdit), psEdit->uiLength);
 			pcFileEdits->Replace(psEdit->uiStart, psEdit->uiEnd, szText.Text());
 			szText.Kill();
 			uiAdded++;
 		}
 	}
-	if ((uiAdded == cFormatter.NumEdits()) || (uiAdded == 0))
+	if ((uiAdded == pcFormatter->NumEdits()) || (uiAdded == 0))
 	{
 		for (i = 0; (i < CFC_NumChanges) && (uiAdded > 0); i++)
 		{
-			mauiCounts[i] += cFormatter.GetCount((ECodeFormatChange)i);
+			mauiCounts[i] += pcFormatter->GetCount((ECodeFormatChange)i);
 		}
 	}
-	cFormatter.Kill();
+	cOwn.Kill();
 	return uiAdded > 0;
 }
 
@@ -313,6 +324,7 @@ size CIDEReformat::ReformatExplorerSelection(void)
 	CArrayChars			aszFiles;
 	CTextFile			cFile;
 	CChars				szStatus;
+	CChars				szFormatted;  //The text cFormatter formatted.
 	const char*			szText;
 	size				uiLength;
 	size				uiChanged;
@@ -338,20 +350,23 @@ size CIDEReformat::ReformatExplorerSelection(void)
 	{
 		//A file is opened only if it changes: its text is read first, as its editor has it or from the disk.
 		cFile.Init();
+		cFormatter.Init();
+		szFormatted.Init();
 		bChanges = false;
 		if (mpcContent->GetDocuments()->GetFileText(aszFiles.GetText(i), &cFile, &szText, &uiLength))
 		{
-			cFormatter.Init();
 			SetBanner(&cFormatter);
 			cFormatter.Format(szText, CIDEIcons::GetFileType(aszFiles.GetText(i)) != IFT_Header);
 			bChanges = cFormatter.IsChanged();
-			cFormatter.Kill();
+			szFormatted.Set(szText);
 		}
 		cFile.Kill();
-		if (bChanges && AddFileEdits(&cEdits, aszFiles.GetText(i), 0, MAX_SIZE))
+		if (bChanges && AddFileEdits(&cEdits, aszFiles.GetText(i), 0, MAX_SIZE, &cFormatter, szFormatted.Text()))
 		{
 			uiChanged++;
 		}
+		szFormatted.Kill();
+		cFormatter.Kill();
 	}
 	if (uiChanged > 0)
 	{

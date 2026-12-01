@@ -613,7 +613,6 @@ bool CIDEDebugWindows::FindExpressionAt(const char* szText, size uiPosition, siz
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugWindows::DebuggingStarted(void)
 {
-	mpcContent->GetDock()->Show(mpLocalsTool);
 	mpcContent->GetDock()->Show(mpCallStackTool);
 	mpcContent->GetDock()->Show(mpLocalsTool);
 }

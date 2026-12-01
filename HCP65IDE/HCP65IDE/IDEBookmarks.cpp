@@ -739,6 +739,8 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 	iSelectedData = mpPane->BeginShow(bKeepSelected);
 	if (masBookmarks.NumElements() == 0)
 	{
+		//Its toolbar and preview as for an empty tree (CleanupPlan3 W14: the show wasn't ended).
+		mpPane->EndShow(iSelectedData);
 		return;
 	}
 	szText.Init("Bookmarks  ");
