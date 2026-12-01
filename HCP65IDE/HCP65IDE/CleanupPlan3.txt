@@ -1260,6 +1260,9 @@ G4. CIDEDocuments (G1): three parts that share almost nothing: the tabs (34 func
     280 lines), the places that follow edits (6, and CIDEDocumentAnchor).  The places as CIDEDocumentAnchors, a feature
     keyed by tab (H3a's home; 2 outside calls), owning AdjustPlaces' list.  The edits thread's part splits cleanly but
     moves 66 calls in 36 files (UpdateEditedTabsNow 50 of them): left unless wanted.
+    Settled (the user, 2026-12-01: "let's go the split route, investigate thoroughly before you continue with the
+    implementation"): the edits thread's part is split out too, after reading it closely to confirm it splits cleanly
+    (what it needs of the tabs); if it doesn't, the user is told before anything moves.
 G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by value: the session (32 functions), the
     stack (7), breakpoints (31), line tables (19), line stepping (10); the client is every part's.  The line tables
     split cleanly as CIDELineTables, a member class (8 outside calls; their 5 calls to bind the breakpoints go up to the
@@ -1378,6 +1381,10 @@ Questions for the user
    file (printuserfile) set HCP65_IDE_SAVE_LAYOUT or the one writer writes bookmarks and breakpoints regardless as now.
    The others considered: a declining part's tags kept as last read; no writes at all in a scripted run.  Not a go-ahead
    to build it.
+   Settled (the user, 2026-12-01: "One rule (Recommended)"): the one writer writes only when settings are kept; the
+   checks that read the user file back set HCP65_IDE_SAVE_LAYOUT, their expectations as they were.  The other
+   considered: bookmarks, breakpoints and watches written in a scripted run as now, the recent files' parts writing
+   theirs too.
 8. Decided (the user, 2026-11-30: "Also the extensions"): A13's one list, from CppCompilerLib's tokeniser table, holds
    the standard's 73 reserved words, the 11 alternative tokens, and MSVC's and GCC's extension keywords (__int64,
    __declspec, __forceinline, __attribute__ and the rest the tokeniser knows), all coloured, offered by completion and
