@@ -318,39 +318,21 @@ void CIDEContent::Free(void)
 		mpWindow->ClearCloseApprover();
 		mpWindow->SetCommands(NULL);  //Their functions are the content's parts'.
 		mpWindow->SetToolTips(NULL);
-		mpWindow->CancelPosted(this);
-		mpWindow->CancelPosted(&mpCloseGuard);  //The modules' posted calls too.
+		//The parts' posted calls: those that post on the window (a refactoring's command is posted on itself, and takes
+		//its run back as it goes; a dialog posts on its own window) (CleanupPlan3 H4).
+		mpWindow->CancelPosted(&mpCloseGuard);
+		mpWindow->CancelPosted(&mpRecent);
+		mpWindow->CancelPosted(&mpHierarchy);
 		mpWindow->CancelPosted(&mpNavigator);
 		mpWindow->CancelPosted(&mpFindInFiles);
 		mpWindow->CancelPosted(&mpDuplicates);
-		mpWindow->CancelPosted(&mpReformat);
 		mpWindow->CancelPosted(&mpUsages);
 		mpWindow->CancelPosted(&mpRename);
 		mpWindow->CancelPosted(&mpFileRename);
-		mpWindow->CancelPosted(&mpSafeDelete);
 		mpWindow->CancelPosted(&mpIntroduceVariable);
-		mpWindow->CancelPosted(&mpChangeSignature);
-		mpWindow->CancelPosted(&mpMoveMembers);
-		mpWindow->CancelPosted(&mpMoveClass);
-		mpWindow->CancelPosted(&mpInlineVariable);
-		mpWindow->CancelPosted(&mpIntroduceTypedef);
-		mpWindow->CancelPosted(&mpExtractMethod);
-		mpWindow->CancelPosted(&mpExtractClass);
-		mpWindow->CancelPosted(&mpEncapsulateField);
-		mpWindow->CancelPosted(&mpIncludes);
-		mpWindow->CancelPosted(&mpConvertMacro);
-		mpWindow->CancelPosted(&mpConvertPointer);
-		mpWindow->CancelPosted(&mpConvertEnum);
-		mpWindow->CancelPosted(&mpTemplateInterface);
-		mpWindow->CancelPosted(&mpMemberQualifier);
-		mpWindow->CancelPosted(&mpConvertMember);
-		mpWindow->CancelPosted(&mpTemplateParameter);
-		mpWindow->CancelPosted(&mpContextActions);
 		mpWindow->CancelPosted(&mpSolutions);
 		mpWindow->CancelPosted(&mpBuildConfigurations);
 		mpWindow->CancelPosted(&mpBuilding);
-		mpWindow->CancelPosted(&mpDiffs);
-		mpWindow->CancelPosted(&mpSettings);
 	}
 
 	//A build still running is stopped (an HCP65 build is waited for) before the solution it builds goes.

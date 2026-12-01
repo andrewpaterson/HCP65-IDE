@@ -162,6 +162,12 @@ void CIDEResultsPane::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEResultsPane::Free(void)
 {
+	//An export posted (Export's ShowQueuedExport) isn't made on a pane that's gone: one goes when its tab closes
+	//(CleanupPlan3 H4).
+	if (mpcContent && mpcContent->GetWindow().IsNotNull())
+	{
+		mpcContent->GetWindow()->CancelPosted(this);
+	}
 	if (mpSplit.IsNotNull())
 	{
 		mpSplit->GetShareEvent()->Remove(this);

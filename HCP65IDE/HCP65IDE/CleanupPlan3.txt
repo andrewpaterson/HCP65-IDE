@@ -159,6 +159,17 @@ H4. Posted calls that can outlive what they call (F5, and WL's batch).  [c]
           batch (a posted Close Solution, then a posted Export or Paste from History on what it freed).  Low: two inputs
           in one batch, which a scripted run can make.  The step: run posted calls off masPosted one at a time (or mark
           cancelled ones in the batch), with a TestWindowLib test; every WindowLib program built and checked.
+    Built 2026-12-01.  H4a: CIDEResultsPane::Free takes back what it posted; CIDEContent::Free's list has Recent and
+    Hierarchy, and loses the 21 features that post nothing on the window and the content's own line.  Two of the
+    plan's dead ones weren't: Building posts AskToStopDebugging since H2, and stays; IntroduceVariable posts, and
+    stays (it wasn't in the plan's list).  A refactoring's command posts on itself and takes its run back as it goes
+    (CCommand::Free); a dialog posts on its own window.  H4b: CWindow::RunPostedAt makes the batch one call at a time
+    off masPosted (its first muiPostedBatch), so CancelPosted takes back a call still to come in the batch too.
+    TestWindowLib's TestWindowPost: a call that cancels another object's calls, before them in one batch; it fails on
+    the old WindowLib (24452 pass, 2 failed), 24454 pass with it.  H4a has no check (a pane freed with an export
+    queued needs its tab closed in the tick between).  The IDE, LogiCim, the HCP65 Emulator, Tester and Sculpt, and
+    TestSculptLib and WindowInputTester built; IDEChecks.py passes (652, and the native explorer), LogiCim's checks
+    pass, and TestSculptLib (548).
 
 H5. Detach is called for none of the results tabs and choosers, though IDEResultsPane.h:112 says whatever lets go of a
     pane calls it first.  [c]
