@@ -345,6 +345,21 @@ void CIDEContent::Free(void)
 	{
 		mpCompletion->Detach();
 	}
+
+	//The results windows' and the choosers' previews let go of the documents before anything goes, as
+	//IDEResultsPane.h asks: nothing is given to them after this tick, but the rule holds where it does matter, a pane
+	//let go of while the IDE runs (CleanupPlan3 H5).
+	if (mpDocuments.IsNotNull())
+	{
+		mpUsages->Detach();
+		mpFindInFiles->Detach();
+		mpHierarchy->Detach();
+		mpBookmarks->Detach();
+		mpDuplicates->Detach();
+		mpNavigator->Detach();
+		mpQuickInfo->Detach();
+		mpRecent->Detach();
+	}
 	mcFileTemplates.Kill();
 	mcCodeModel.Kill();
 	mcWorkspace.Kill();

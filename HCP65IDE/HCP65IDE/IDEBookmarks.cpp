@@ -940,3 +940,18 @@ void CIDEBookmarks::FileRenamed(const char* szFrom, const char* szTo)
 		mbMarksDue = true;
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The IDE is closing: its previews let go of the documents (CleanupPlan3
+// H5).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBookmarks::Detach(void)
+{
+	if (mpPane.IsNotNull())
+	{
+		mpPane->Detach();
+	}
+}

@@ -178,6 +178,13 @@ H5. Detach is called for none of the results tabs and choosers, though IDEResult
     caller; Usages', Find in Files' and Hierarchy's tabs, Bookmarks' and Duplicates' panes and the two choosers are left
     registered as preview askers at closing.  What that does at closing isn't traced [?].  The step: trace it, then call
     each Detach from Free (or drop the rule and the functions).
+    Built 2026-12-01.  Traced: a preview is given its highlighting only by TakePreview, in UpdateEditedTabs on a window
+    tick, and no tick runs once CIDEContent::Free starts, so at closing nothing reaches a freed pane today; the rule
+    matters where a pane is let go of while the IDE runs (a results tab closed, which Detaches).  Kept, and made true:
+    Free calls Detach on Find Usages, Find in Files (its own preview asking too), the hierarchies, Bookmarks,
+    Duplicates, the navigator's and Quick Info's choosers and Recent's chooser (Detach added to Usages, Find in Files,
+    Bookmarks, Duplicates and Recent), before the code model's thread goes.  No check: nothing it changes shows;
+    IDEChecks.py passes (652).
 
 
 R. Refactorings that write wrong code

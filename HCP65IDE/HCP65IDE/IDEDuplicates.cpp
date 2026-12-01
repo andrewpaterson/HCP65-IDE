@@ -1934,3 +1934,18 @@ void CIDEDuplicates::FileRenamed(const char* szFrom, const char* szTo)
 		}
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The IDE is closing: its previews let go of the documents (CleanupPlan3
+// H5).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDuplicates::Detach(void)
+{
+	if (mpPane.IsNotNull())
+	{
+		mpPane->Detach();
+	}
+}

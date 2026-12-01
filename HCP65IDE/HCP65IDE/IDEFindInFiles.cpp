@@ -1816,3 +1816,19 @@ void CIDEFindInFiles::FileRenamed(const char* szFrom, const char* szTo)
 		}
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The IDE is closing: its previews let go of the documents (CleanupPlan3
+// H5).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindInFiles::Detach(void)
+{
+	mpcContent->GetDocuments()->ForgetPreviewAsker(this);
+	if (mpTabs.IsNotNull())
+	{
+		mpTabs->Detach();
+	}
+}

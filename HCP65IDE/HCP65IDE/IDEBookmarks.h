@@ -121,6 +121,7 @@ public:
 	void			IconClicked(CCodeEditor* pcEditor, SInt32Vec2 sIcon);
 	void			AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
 	void			FileRenamed(const char* szFrom, const char* szTo);
+	void			Detach(void);
 	int64			Poll(int64 iNow);
 	void			Clear(void);
 	void			Print(CChars* pszDest);

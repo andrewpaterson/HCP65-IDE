@@ -1777,3 +1777,18 @@ void CIDEUsages::FileRenamed(const char* szFrom, const char* szTo)
 		}
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The IDE is closing: its previews let go of the documents (CleanupPlan3
+// H5).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsages::Detach(void)
+{
+	if (mpTabs.IsNotNull())
+	{
+		mpTabs->Detach();
+	}
+}

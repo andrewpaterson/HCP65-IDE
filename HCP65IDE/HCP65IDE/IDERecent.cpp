@@ -1268,3 +1268,18 @@ void CIDERecent::FileRenamed(const char* szFrom, const char* szTo)
 		RenameIDEFileName(&masEdits.Get(i)->szFile, szFrom, szTo);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The IDE is closing: its previews let go of the documents (CleanupPlan3
+// H5).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERecent::Detach(void)
+{
+	if (mpChooser.IsNotNull())
+	{
+		mpChooser->Detach();
+	}
+}

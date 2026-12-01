@@ -207,6 +207,7 @@ public:
 	void					Clear(void);
 	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
 	void					FileRenamed(const char* szFrom, const char* szTo);
+	void					Detach(void);
 	int64					Poll(int64 iNow);
 	Ptr<CTreeContainer>		GetTree(void);
 	Ptr<CIDEResultsPane>	GetResultsPane(void) const;

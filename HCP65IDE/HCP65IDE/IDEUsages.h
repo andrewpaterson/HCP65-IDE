@@ -177,6 +177,7 @@ public:
 	void				Clear(void);
 	void				AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
 	void					FileRenamed(const char* szFrom, const char* szTo);
+	void					Detach(void);
 	int64				Poll(int64 iNow);
 	void				SetGrouping(uint8 uiGrouping);
 	void				SetAccessShown(bool bRead, bool bWrite);

@@ -203,6 +203,7 @@ public:
 	void					Clear(void);
 	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
 	void					FileRenamed(const char* szFrom, const char* szTo);
+	void					Detach(void);
 	void					ReadSettings(CMarkupTag* pcSettings);
 	void					WriteSettings(CXMLWriter* pcWriter);
 	int64					Poll(int64 iNow);
