@@ -924,6 +924,79 @@ void TestBuildWorkspaceRenamedPlatforms(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a solution's build configurations' edits do to the run
+// configurations (CleanupPlan3 G9: the IDE's Build Configurations dialog
+// did this itself, where hcp65build and these tests couldn't reach it).
+// Program's two Release configurations swap names: each run configuration
+// is renamed once, and Kernel still has the old names.  An added one gets
+// a run configuration; a removed one no solution has takes its default
+// run configuration with it and keeps the user's, named.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildWorkspaceConfigurationsEdited(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CArrayChars			aszOld;
+	CArrayChars			aszNew;
+	CArrayChars			aszAdded;
+	CArrayChars			aszRemoved;
+	CArrayChars			aszKept;
+	CRunConfiguration*	pcRun;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_PROGRAM));
+	AssertSize(1, cWorkspace.AddSolution(TEST_WORKSPACE_KERNEL));
+	AssertNotNull(cWorkspace.AddRunConfiguration("Release|HCP65C816", "Release|HCP65C816"));
+	AssertNotNull(cWorkspace.AddRunConfiguration("Release|Win32", "Release|Win32"));
+	AssertNotNull(cWorkspace.AddRunConfiguration("Gone|HCP65C816", "Gone|HCP65C816"));
+	pcRun = cWorkspace.AddRunConfiguration("On Emulator", "Gone|HCP65C816");
+	pcRun->SetTool("Tools" _FS_ "Emulator", "", "--fill");
+
+	aszOld.Init();
+	aszNew.Init();
+	aszAdded.Init();
+	aszRemoved.Init();
+	aszKept.Init();
+	aszOld.Add("Release|HCP65C816");
+	aszNew.Add("Release|Win32");
+	aszOld.Add("Release|Win32");
+	aszNew.Add("Release|HCP65C816");
+	aszAdded.Add("Profile|HCP65C816");
+	aszRemoved.Add("Gone|HCP65C816");
+	AssertTrue(cWorkspace.BuildConfigurationsEdited(cWorkspace.GetSolution(0), &aszOld, &aszNew, &aszAdded, &aszRemoved, &aszKept));
+	AssertString("Release|Win32", cWorkspace.FindRunConfiguration("Release|HCP65C816")->GetConfiguration());
+	AssertString("Release|HCP65C816", cWorkspace.FindRunConfiguration("Release|Win32")->GetConfiguration());
+	AssertString("Profile|HCP65C816", cWorkspace.FindRunConfiguration("Profile|HCP65C816")->GetConfiguration());
+	AssertNull(cWorkspace.FindRunConfiguration("Gone|HCP65C816"));
+	AssertNotNull(cWorkspace.FindRunConfiguration("On Emulator"));
+	AssertSize(1, aszKept.NumElements());
+	AssertString("On Emulator", aszKept.GetText(0));
+	AssertSize(4, cWorkspace.NumRunConfigurations());
+	AssertString("Release|Win32", CBuildWorkspace::FindConfigurationRename(&aszOld, &aszNew, "Release|HCP65C816"));
+	AssertNull(CBuildWorkspace::FindConfigurationRename(&aszOld, &aszNew, "Debug|HCP65C816"));
+
+	//A rename only Program has: no other solution has the old name.
+	aszOld.ReInit();
+	aszNew.ReInit();
+	aszAdded.ReInit();
+	aszRemoved.ReInit();
+	aszKept.ReInit();
+	aszOld.Add("Debug|HCP65C816");
+	aszNew.Add("Checked|HCP65C816");
+	AssertFalse(cWorkspace.BuildConfigurationsEdited(cWorkspace.GetSolution(0), &aszOld, &aszNew, &aszAdded, &aszRemoved, &aszKept));
+	AssertSize(0, aszKept.NumElements());
+
+	aszKept.Kill();
+	aszRemoved.Kill();
+	aszAdded.Kill();
+	aszNew.Kill();
+	aszOld.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildWorkspace(void)
@@ -940,6 +1013,7 @@ void TestBuildWorkspace(void)
 	TestBuildWorkspaceStartupProject();
 	TestBuildWorkspaceProjectLinked();
 	TestBuildWorkspaceSharedRunConfigurations();
+	TestBuildWorkspaceConfigurationsEdited();
 
 	TestStatistics();
 }

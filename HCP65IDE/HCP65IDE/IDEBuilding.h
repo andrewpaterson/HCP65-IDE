@@ -101,8 +101,6 @@ protected:
 	void				SaveEdits(CIDEBuildConfigurationsDialog* pcDialog, CBuildWorkspaceSolution* pcSolution);
 	void				FindUnbuiltConfigurations(CArrayChars* paszFiles, CArrayChars* paszNames);
 	void				ShowCleanUpDialog(void);
-	char*				FindRename(CArrayChars* paszOld, CArrayChars* paszNew, const char* szName);
-	void				ForgetRemovedConfigurations(CArrayChars* paszRemoved, CArrayChars* paszKept);
 	void				ShowNothingToBuild(void);
 	bool				StartBuild(bool bRebuild);
 	bool				StartBuildStep(CArrayChars* paszLines);

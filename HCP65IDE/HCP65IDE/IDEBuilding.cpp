@@ -711,34 +711,21 @@ void CIDEBuilding::SaveEdits(CIDEBuildConfigurationsDialog* pcDialog, CBuildWork
 	szStatus.Init();
 	if (bResult)
 	{
-		for (i = 0; i < pcWorkspace->NumRunConfigurations(); i++)
-		{
-			szRenamed = FindRename(&aszOld, &aszNew, pcWorkspace->GetRunConfiguration(i)->GetConfiguration());
-			if (szRenamed != NULL)
-			{
-				pcWorkspace->GetRunConfiguration(i)->SetConfiguration(szRenamed);
-			}
-		}
-		szRenamed = FindRename(&aszOld, &aszNew, mpcContent->GetBuildConfigurations()->GetConfigurationName());
+		bShared = pcWorkspace->BuildConfigurationsEdited(pcSolution, &aszOld, &aszNew, &aszAdded, &aszRemoved, &aszKept);
+		szRenamed = CBuildWorkspace::FindConfigurationRename(&aszOld, &aszNew, mpcContent->GetBuildConfigurations()->GetConfigurationName());
 		if (szRenamed != NULL)
 		{
 			mpcContent->GetBuildConfigurations()->SetConfigurationName(szRenamed);
 		}
-		for (i = 0; i < aszOld.NumElements(); i++)
+		for (i = 0; i < aszRemoved.NumElements(); i++)
 		{
-			for (j = 0; j < pcWorkspace->NumSolutions(); j++)
+			//The toolbar's configuration, if no open solution has it any more (the toolbar chooses by a run
+			//configuration's name alone, so it doesn't move to one kept).
+			if ((pcWorkspace->FindAnyConfiguration(aszRemoved.GetText(i)) == NULL) && (StringCompare(mpcContent->GetBuildConfigurations()->GetConfigurationName(), aszRemoved.GetText(i)) == 0))
 			{
-				bShared |= (pcWorkspace->GetSolution(j) != pcSolution) && (pcWorkspace->FindConfiguration(j, aszOld.GetText(i)) != NULL);
+				mpcContent->GetBuildConfigurations()->SetConfigurationName("");
 			}
 		}
-		for (i = 0; i < aszAdded.NumElements(); i++)
-		{
-			if (pcWorkspace->FindRunConfigurationBuilding(aszAdded.GetText(i)) == NULL)
-			{
-				pcWorkspace->AddRunConfiguration(aszAdded.GetText(i), aszAdded.GetText(i));
-			}
-		}
-		ForgetRemovedConfigurations(&aszRemoved, &aszKept);
 
 		szStatus.Set("Saved");
 		if (bShared)
@@ -780,29 +767,6 @@ void CIDEBuilding::SaveEdits(CIDEBuildConfigurationsDialog* pcDialog, CBuildWork
 	aszAdded.Kill();
 	aszNew.Kill();
 	aszOld.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What the build configuration szName before the edits is called after
-// them, NULL if it wasn't renamed.  Each run configuration asks once, with
-// the name it had, so names swapped or passed along a chain aren't renamed
-// twice.
-//
-//////////////////////////////////////////////////////////////////////////
-char* CIDEBuilding::FindRename(CArrayChars* paszOld, CArrayChars* paszNew, const char* szName)
-{
-	size	i;
-
-	for (i = 0; i < paszOld->NumElements(); i++)
-	{
-		if (StringCompare(paszOld->GetText(i), szName) == 0)
-		{
-			return paszNew->GetText(i);
-		}
-	}
-	return NULL;
 }
 
 
@@ -967,54 +931,6 @@ void CIDEBuilding::ShowCleanUpDialog(void)
 	mpCleanUp = NULL;
 	aszNames.Kill();
 	aszFiles.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Once the build configurations in paszRemoved are gone, unless another
-// open solution has one of that name: a run configuration with nothing but
-// the name it was given goes with it.  One with anything of the user's in
-// it stays, and is named in paszKept: its tool still runs, and pointing it
-// at another build configuration is for the user to choose.  The toolbar
-// then chooses by the run configuration's name alone, not that of what it
-// built, so it doesn't move to one of those kept.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEBuilding::ForgetRemovedConfigurations(CArrayChars* paszRemoved, CArrayChars* paszKept)
-{
-	CBuildWorkspace*	pcWorkspace;
-	CRunConfiguration*	pcRun;
-	size				i;
-	size				j;
-
-	pcWorkspace = mpcContent->GetWorkspace();
-	for (i = 0; i < paszRemoved->NumElements(); i++)
-	{
-		if (pcWorkspace->FindAnyConfiguration(paszRemoved->GetText(i)) != NULL)
-		{
-			continue;
-		}
-		for (j = pcWorkspace->NumRunConfigurations(); j-- > 0;)
-		{
-			pcRun = pcWorkspace->GetRunConfiguration(j);
-			if (StringCompare(pcRun->GetConfiguration(), paszRemoved->GetText(i)) == 0)
-			{
-				if (pcRun->IsDefault())
-				{
-					pcWorkspace->RemoveRunConfiguration(j);
-				}
-				else
-				{
-					paszKept->Add(pcRun->GetName());
-				}
-			}
-		}
-		if (StringCompare(mpcContent->GetBuildConfigurations()->GetConfigurationName(), paszRemoved->GetText(i)) == 0)
-		{
-			mpcContent->GetBuildConfigurations()->SetConfigurationName("");
-		}
-	}
 }
 
 

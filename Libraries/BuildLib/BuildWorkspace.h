@@ -140,6 +140,8 @@ public:
 	size					FindRunConfigurationSolution(CRunConfiguration* pcRun);
 	void					GetRunConfigurationDirectory(CRunConfiguration* pcRun, CChars* pszDest);
 	CRunConfiguration*		FindSolutionRunConfiguration(size uiSolution, const char* szConfiguration);
+	bool					BuildConfigurationsEdited(CBuildWorkspaceSolution* pcSolution, CArrayChars* paszOld, CArrayChars* paszNew, CArrayChars* paszAdded, CArrayChars* paszRemoved, CArrayChars* paszKept);
+	static char*			FindConfigurationRename(CArrayChars* paszOld, CArrayChars* paszNew, const char* szName);
 
 	size					NumSolutions(void) const;
 	CBuildWorkspaceSolution*	GetSolution(size uiSolution);

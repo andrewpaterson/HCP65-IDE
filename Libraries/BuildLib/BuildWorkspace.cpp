@@ -338,6 +338,101 @@ CRunConfiguration* CBuildWorkspace::AddRunConfiguration(const char* szName, cons
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the edits to pcSolution's build configurations do to the run
+// configurations, once the solution has been read again (the IDE's Build
+// Configurations dialog): one that built a renamed configuration
+// (paszOld[i], now paszNew[i]) builds it by its new name; an added one
+// gets a run configuration of its own name unless one builds it already;
+// and for a removed one that no open solution has any more, a run
+// configuration with nothing but the name it was given goes with it, and
+// one with anything of the user's in it stays, named in paszKept (its tool
+// still runs, and pointing it at another build configuration is for the
+// user to choose).  True if another open solution still has the old name
+// of a configuration renamed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildWorkspace::BuildConfigurationsEdited(CBuildWorkspaceSolution* pcSolution, CArrayChars* paszOld, CArrayChars* paszNew, CArrayChars* paszAdded, CArrayChars* paszRemoved, CArrayChars* paszKept)
+{
+	CRunConfiguration*	pcRun;
+	char*				szRenamed;
+	bool				bShared;
+	size				i;
+	size				j;
+
+	for (i = 0; i < NumRunConfigurations(); i++)
+	{
+		szRenamed = FindConfigurationRename(paszOld, paszNew, GetRunConfiguration(i)->GetConfiguration());
+		if (szRenamed != NULL)
+		{
+			GetRunConfiguration(i)->SetConfiguration(szRenamed);
+		}
+	}
+	bShared = false;
+	for (i = 0; i < paszOld->NumElements(); i++)
+	{
+		for (j = 0; j < NumSolutions(); j++)
+		{
+			bShared |= (GetSolution(j) != pcSolution) && (FindConfiguration(j, paszOld->GetText(i)) != NULL);
+		}
+	}
+	for (i = 0; i < paszAdded->NumElements(); i++)
+	{
+		if (FindRunConfigurationBuilding(paszAdded->GetText(i)) == NULL)
+		{
+			AddRunConfiguration(paszAdded->GetText(i), paszAdded->GetText(i));
+		}
+	}
+	for (i = 0; i < paszRemoved->NumElements(); i++)
+	{
+		if (FindAnyConfiguration(paszRemoved->GetText(i)) != NULL)
+		{
+			continue;
+		}
+		for (j = NumRunConfigurations(); j-- > 0;)
+		{
+			pcRun = GetRunConfiguration(j);
+			if (StringCompare(pcRun->GetConfiguration(), paszRemoved->GetText(i)) == 0)
+			{
+				if (pcRun->IsDefault())
+				{
+					RemoveRunConfiguration(j);
+				}
+				else
+				{
+					paszKept->Add(pcRun->GetName());
+				}
+			}
+		}
+	}
+	return bShared;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the build configuration szName before the edits is called after
+// them (paszOld[i] renamed paszNew[i]), NULL if it wasn't renamed.  Each
+// name asks once, with the name it had, so names swapped or passed along
+// a chain aren't renamed twice.
+//
+//////////////////////////////////////////////////////////////////////////
+char* CBuildWorkspace::FindConfigurationRename(CArrayChars* paszOld, CArrayChars* paszNew, const char* szName)
+{
+	size	i;
+
+	for (i = 0; i < paszOld->NumElements(); i++)
+	{
+		if (StringCompare(paszOld->GetText(i), szName) == 0)
+		{
+			return paszNew->GetText(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Copies of pasConfigurations in place of the run configurations there are.
 //
 //////////////////////////////////////////////////////////////////////////
