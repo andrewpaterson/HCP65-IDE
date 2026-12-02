@@ -23,7 +23,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "BuildWorkspace.h"
-#include "SolutionBuild.h"
+#include "WorkspaceBuild.h"
 #include "BuildPlain.h"
 
 
@@ -53,7 +53,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //else the first HCP65 one.  Without -libc65 Libc65 is HCP65\Libraries\Libc65 in a directory above the one given
 //to Run (the tool's own), or else above the file (the current directory for a plain command line).  Each line is
 //written by WriteLine (to stdout unless overridden).
-class CBuildCommandLine
+class CBuildCommandLine : public CWorkspaceBuildListener
 {
 protected:
 	CChars				mszFile;
@@ -70,7 +70,7 @@ protected:
 	bool				mbPlain;
 	CBuildPlain			mcPlain;
 	CBuildWorkspace		mcWorkspace;
-	CSolutionBuild		mcBuild;
+	CWorkspaceBuild		mcBuild;
 
 public:
 			void	Init(void);
@@ -102,8 +102,8 @@ protected:
 			bool	ChooseConfiguration(void);
 			bool	ChooseRunConfiguration(void);
 			bool	ChooseStartupProject(void);
-			bool	BuildSolution(size uiSolution, bool bHeading);
 			bool	PutOnCard(size uiSolution, CBuildConfiguration* pcConfiguration);
+			bool	SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines) override;
 			int		RunPlain(const char* szToolDirectory);
 			int		ShowPlain(CArrayInt* paiOrder, const char* szToolDirectory);
 			bool	IsOption(const char* szArgument, const char* szName);

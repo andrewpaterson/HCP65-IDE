@@ -59,10 +59,8 @@ void CIDEBuilding::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	mcBuild.Init();
-	maiBuildOrder.Init();
 	mcListings.Init();
 	maCleanUpBoxes.Init();
-	muiBuildStep = 0;
 	mszLibc65.Init();
 	muiListingToShow = MAX_SIZE;
 	muiBuilds = 0;
@@ -79,8 +77,7 @@ void CIDEBuilding::Init(CIDEContent* pcContent)
 void CIDEBuilding::Class(void)
 {
 	CIDEFeature::Class();
-	U_Unknown(CSolutionBuild, mcBuild);
-	U_Unknown(CArrayInt, maiBuildOrder);
+	U_Unknown(CWorkspaceBuild, mcBuild);
 	U_Unknown(CCPP65ListingIndex, mcListings);
 	M_Pointer(mpBuildPane);
 	M_Pointer(mpMessages);
@@ -90,7 +87,6 @@ void CIDEBuilding::Class(void)
 	M_Pointer(mpStopDialog);
 	U_Bool(mbStopRebuild);
 	M_Embedded(maCleanUpBoxes);
-	U_Size(muiBuildStep);
 	U_String(mszLibc65);
 	U_Size(muiListingToShow);
 	U_Size(muiBuilds);
@@ -107,7 +103,6 @@ void CIDEBuilding::Free(void)
 {
 	mszLibc65.Kill();
 	mcBuild.Kill();
-	maiBuildOrder.Kill();
 	mcListings.Kill();
 }
 
@@ -216,19 +211,21 @@ void CIDEBuilding::AskToStopDebugging(void)
 bool CIDEBuilding::StartBuild(bool bRebuild)
 {
 	CArrayChars	aszLines;
+	CArrayInt	aiOrder;
 	bool		bResult;
 
 	if (!mpcContent->GetSolutions()->IsSolutionOpen() || mcBuild.IsRunning())
 	{
 		return false;
 	}
-	mcBuild.SetRebuild(bRebuild);
-	maiBuildOrder.ReInit();
+	aiOrder.Init();
 	if (mpcContent->GetBuildConfigurations()->HasConfiguration())
 	{
-		mpcContent->GetWorkspace()->GetBuildOrder(mpcContent->GetBuildConfigurations()->GetConfigurationName(), &maiBuildOrder);
+		mpcContent->GetWorkspace()->GetBuildOrder(mpcContent->GetBuildConfigurations()->GetConfigurationName(), &aiOrder);
 	}
-	if (maiBuildOrder.NumElements() == 0)
+	bResult = aiOrder.NumElements() > 0;
+	aiOrder.Kill();
+	if (!bResult)
 	{
 		ShowNothingToBuild();
 		return false;
@@ -237,14 +234,14 @@ bool CIDEBuilding::StartBuild(bool bRebuild)
 	//The listings of every solution built are read, in place of the last build's.
 	muiBuilds++;
 	SetListings(false);
-	muiBuildStep = 0;
 	ClearBuildTab();
 	ShowBuildTab();
 	aszLines.Init();
-	bResult = StartBuildStep(&aszLines);
+	mcBuild.SetRebuild(bRebuild);
+	bResult = mcBuild.Start(mpcContent->GetWorkspace(), mpcContent->GetBuildConfigurations()->GetConfigurationName(), mszLibc65.Text(), NULL, this, &aszLines);
 	if (bResult)
 	{
-		FinishBuildSteps(&aszLines);
+		FinishBuild();
 	}
 	mpBuildPane->AppendLines(&aszLines);
 	ShowBuildProgress();
@@ -330,7 +327,7 @@ void CIDEBuilding::PollBuild(Ptr<CWindow> pWindow)
 	bRunning = mcBuild.Poll(&aszLines);
 	if (!bRunning)
 	{
-		FinishBuildSteps(&aszLines);
+		FinishBuild();
 	}
 	mpBuildPane->AppendLines(&aszLines);
 	ShowBuildProgress();
@@ -344,34 +341,6 @@ void CIDEBuilding::PollBuild(Ptr<CWindow> pWindow)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The build of the solution the build is up to (muiBuildStep), with a line
-// saying which when more than one is built.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEBuilding::StartBuildStep(CArrayChars* paszLines)
-{
-	size						uiSolution;
-	CBuildWorkspaceSolution*	pcSolution;
-	CChars						szLine;
-
-	uiSolution = (size)maiBuildOrder.GetValue(muiBuildStep);
-	pcSolution = mpcContent->GetWorkspace()->GetSolution(uiSolution);
-	if (maiBuildOrder.NumElements() > 1)
-	{
-		szLine.Init("------ ");
-		szLine.Append(pcSolution->mcSolution.GetName());
-		szLine.Append(": ");
-		szLine.Append(mpcContent->GetBuildConfigurations()->GetConfigurationName());
-		szLine.Append(" ------");
-		paszLines->Add(szLine.Text());
-		szLine.Kill();
-	}
-	return mcBuild.Start(&pcSolution->mcSolution, mpcContent->GetWorkspace()->FindConfiguration(uiSolution, mpcContent->GetBuildConfigurations()->GetConfigurationName()), NULL, mszLibc65.Text(), paszLines, pcSolution->GetStartupProjectName());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The build pane's bar: blue while the build runs, as far as it has got
 // over the solutions it builds (each an equal part); then all green if
 // every solution built, else all red.
@@ -379,14 +348,9 @@ bool CIDEBuilding::StartBuildStep(CArrayChars* paszLines)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::ShowBuildProgress(void)
 {
-	size	uiSteps;
-	float	fFraction;
-
-	uiSteps = maiBuildOrder.NumElements();
-	if (mcBuild.IsRunning() && (uiSteps > 0))
+	if (mcBuild.IsRunning() && (mcBuild.NumSteps() > 0))
 	{
-		fFraction = ((float)muiBuildStep + mcBuild.GetFraction()) / (float)uiSteps;
-		mpBuildPane->SetProgress(fFraction, mpcContent->GetTheme()->GetColour(TC_Accent));
+		mpBuildPane->SetProgress(mcBuild.GetFraction(), mpcContent->GetTheme()->GetColour(TC_Accent));
 	}
 	else if (mcBuild.GetState() == BS_Succeeded)
 	{
@@ -401,32 +365,31 @@ void CIDEBuilding::ShowBuildProgress(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// When a solution's build has finished: an HCP65 build that succeeded has
-// its listings read, and the next solution's is started.  A build that
-// failed builds no more.  When the last succeeds the programs' new line
-// tables bind the breakpoints in their source.
+// A solution of the build has built (CWorkspaceBuild): an HCP65 build has
+// its listings read.  The build goes on.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEBuilding::FinishBuildSteps(CArrayChars* paszLines)
+bool CIDEBuilding::SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines)
 {
-	CBuildConfiguration*	pcConfiguration;
-
-	while (!mcBuild.IsRunning() && (mcBuild.GetState() == BS_Succeeded) && (muiBuildStep < maiBuildOrder.NumElements()))
+	if (pcConfiguration->IsHCP65())
 	{
-		pcConfiguration = mpcContent->GetWorkspace()->FindConfiguration((size)maiBuildOrder.GetValue(muiBuildStep), mpcContent->GetBuildConfigurations()->GetConfigurationName());
-		if (pcConfiguration->IsHCP65())
-		{
-			ReadListings(paszLines);
-		}
-		muiBuildStep++;
-		if (muiBuildStep == maiBuildOrder.NumElements())
-		{
-			mpcContent->GetDebugging()->ReadLineTables();
-		}
-		else if (!StartBuildStep(paszLines))
-		{
-			break;
-		}
+		ReadListings(paszLines);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// When the build has finished and every solution built, the programs' new
+// line tables bind the breakpoints in their source.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::FinishBuild(void)
+{
+	if (!mcBuild.IsRunning() && (mcBuild.GetState() == BS_Succeeded))
+	{
+		mpcContent->GetDebugging()->ReadLineTables();
 	}
 }
 
@@ -449,7 +412,7 @@ void CIDEBuilding::ReadListings(CArrayChars* paszLines)
 
 	uiRead = mcListings.NumListings();
 	szDirectory.Init();
-	mcBuild.GetBuild()->GetListingDirectory(&szDirectory);
+	mcBuild.GetSolutionBuild()->GetBuild()->GetListingDirectory(&szDirectory);
 	aszFiles.Init();
 	cFileUtil.FindAllFiles(szDirectory.Text(), &aszFiles);
 	for (i = 0; i < aszFiles.NumElements(); i++)
@@ -942,9 +905,7 @@ void CIDEBuilding::ShowCleanUpDialog(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::StopBuild(void)
 {
-	mcBuild.Kill();
-	mcBuild.Init();
-	maiBuildOrder.ReInit();
+	mcBuild.Clear();
 }
 
 

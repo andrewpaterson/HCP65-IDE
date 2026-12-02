@@ -395,9 +395,9 @@ int CBuildCommandLine::Run(const char* szToolDirectory)
 {
 	CFileUtil	cFileUtil;
 	CArrayInt	aiOrder;
+	CArrayChars	aszLines;
 	CChars		szLine;
-	size		i;
-	bool		bResult;
+	bool		bRunning;
 	int			iResult;
 
 	if (mbHelp)
@@ -486,13 +486,20 @@ int CBuildCommandLine::Run(const char* szToolDirectory)
 		return iResult;
 	}
 
-	bResult = true;
-	for (i = 0; bResult && (i < aiOrder.NumElements()); i++)
-	{
-		bResult = BuildSolution((size)aiOrder.GetValue(i), aiOrder.NumElements() > 1);
-	}
 	aiOrder.Kill();
-	return bResult ? BUILD_EXIT_SUCCEEDED : BUILD_EXIT_FAILED;
+
+	aszLines.Init();
+	mcBuild.SetRebuild(mbRebuild);
+	bRunning = mcBuild.Start(&mcWorkspace, mszConfiguration.Text(), mszLibc65.Text(), mszLayouts.Text(), this, &aszLines);
+	WriteLines(&aszLines);
+	while (bRunning)
+	{
+		ThreadSleep(BUILD_POLL_MILLISECONDS);
+		bRunning = mcBuild.Poll(&aszLines);
+		WriteLines(&aszLines);
+	}
+	aszLines.Kill();
+	return (mcBuild.GetState() == BS_Succeeded) ? BUILD_EXIT_SUCCEEDED : BUILD_EXIT_FAILED;
 }
 
 
@@ -839,48 +846,14 @@ bool CBuildCommandLine::ChooseConfiguration(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Builds the workspace's solution uiSolution, polling until it has
-// finished, its lines written as they come (after a heading saying which
-// solution, bHeading).  With -card its program then goes on its card.
+// A solution of the build has built (CWorkspaceBuild): with -card, its
+// program is put on its configuration's card.  False, which stops the
+// build, if it can't be.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CBuildCommandLine::BuildSolution(size uiSolution, bool bHeading)
+bool CBuildCommandLine::SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines)
 {
-	CBuildWorkspaceSolution*	pcSolution;
-	CBuildConfiguration*		pcConfiguration;
-	CArrayChars					aszLines;
-	CChars						szLine;
-	bool						bRunning;
-
-	pcSolution = mcWorkspace.GetSolution(uiSolution);
-	pcConfiguration = mcWorkspace.FindConfiguration(uiSolution, mszConfiguration.Text());
-	if (bHeading)
-	{
-		szLine.Init("------ ");
-		szLine.Append(pcSolution->mcSolution.GetName());
-		szLine.Append(": ");
-		szLine.Append(mszConfiguration);
-		szLine.Append(" ------");
-		WriteLine(szLine.Text());
-		szLine.Kill();
-	}
-
-	aszLines.Init();
-	mcBuild.SetRebuild(mbRebuild);
-	bRunning = mcBuild.Start(&pcSolution->mcSolution, pcConfiguration, NULL, mszLibc65.Text(), &aszLines, pcSolution->GetStartupProjectName(), mszLayouts.Text());
-	WriteLines(&aszLines);
-	while (bRunning)
-	{
-		ThreadSleep(BUILD_POLL_MILLISECONDS);
-		bRunning = mcBuild.Poll(&aszLines);
-		WriteLines(&aszLines);
-	}
-	aszLines.Kill();
-
-	if (mcBuild.GetState() != BS_Succeeded)
-	{
-		return false;
-	}
+	WriteLines(paszLines);
 	if (mbCard && pcConfiguration->IsOnCard())
 	{
 		return PutOnCard(uiSolution, pcConfiguration);

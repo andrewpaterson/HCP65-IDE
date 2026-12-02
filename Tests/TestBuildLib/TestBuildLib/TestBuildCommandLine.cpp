@@ -6,6 +6,7 @@
 #include "BaseLib/FatFormat.h"
 #include "BaseLib/FatImageFile.h"
 #include "BuildLib/Build.h"
+#include "BuildLib/BuildWorkspace.h"
 #include "BuildLib/BuildCommandLine.h"
 #include "TestLib/Assert.h"
 
@@ -48,6 +49,20 @@ public:
 			}
 		}
 		return false;
+	}
+
+	size FindLine(const char* szText)
+	{
+		size	i;
+
+		for (i = 0; i < maszLines.NumElements(); i++)
+		{
+			if (strstr(maszLines.GetText(i), szText))
+			{
+				return i;
+			}
+		}
+		return MAX_SIZE;
 	}
 
 	char* GetLastLine(void)
@@ -994,6 +1009,59 @@ void TestBuildCommandLineCard(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A workspace of two solutions built: each solution in the workspace's
+// build order, a line naming it before its build (CleanupPlan3 G9: the
+// IDE and hcp65build each stepped through the order themselves; now
+// CWorkspaceBuild does it for both).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLineWorkspace(void)
+{
+	CTestBuildCommandLine	cCommandLine;
+	CBuildWorkspace			cWorkspace;
+	CFileUtil				cFileUtil;
+	CArrayInt				aiOrder;
+	CChars					szFirst;
+	CChars					szSecond;
+
+	//Two solutions of Runtime's project, beside it as Runtime.sln is (its Libc65 is a path from there).
+	cFileUtil.RemoveDir("Output" _FS_ "Both");
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "Runtime", "Output" _FS_ "Both"));
+	AssertTrue(cFileUtil.Copy("Input" _FS_ "Runtime" _FS_ "Runtime.sln", "Output" _FS_ "Both" _FS_ "First.sln"));
+	AssertTrue(cFileUtil.Copy("Input" _FS_ "Runtime" _FS_ "Runtime.sln", "Output" _FS_ "Both" _FS_ "Second.sln"));
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open("Output" _FS_ "Both" _FS_ "First.sln"));
+	AssertSize(1, cWorkspace.AddSolution("Output" _FS_ "Both" _FS_ "Second.sln"));
+	cWorkspace.SetConfiguration("Release|HCP65C816");
+	AssertTrue(cWorkspace.Write("Output" _FS_ "Both" _FS_ "Both" BUILD_WORKSPACE_EXTENSION));
+	aiOrder.Init();
+	cWorkspace.GetBuildOrder("Release|HCP65C816", &aiOrder);
+	AssertSize(2, aiOrder.NumElements());
+	szFirst.Init("------ ");
+	szFirst.Append(cWorkspace.GetSolution((size)aiOrder.GetValue(0))->mcSolution.GetName());
+	szFirst.Append(": Release|HCP65C816 ------");
+	szSecond.Init("------ ");
+	szSecond.Append(cWorkspace.GetSolution((size)aiOrder.GetValue(1))->mcSolution.GetName());
+	szSecond.Append(": Release|HCP65C816 ------");
+	aiOrder.Kill();
+	cWorkspace.Kill();
+
+	const char* aszWorkspace[] = { "hcp65build", "Output" _FS_ "Both" _FS_ "Both" BUILD_WORKSPACE_EXTENSION, "-libc65", TEST_COMMAND_LINE_LIBC65 };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(4, aszWorkspace));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertTrue(cCommandLine.FindLine(szFirst.Text()) != MAX_SIZE);
+	AssertTrue(cCommandLine.FindLine(szSecond.Text()) != MAX_SIZE);
+	AssertTrue(cCommandLine.FindLine(szFirst.Text()) < cCommandLine.FindLine(szSecond.Text()));
+	cCommandLine.Kill();
+	szSecond.Kill();
+	szFirst.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "Both");
+}
+
+
 void TestBuildCommandLine(void)
 {
 	BeginTests();
@@ -1011,6 +1079,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLinePlainMissing();
 	TestBuildCommandLineLayouts();
 	TestBuildCommandLineCard();
+	TestBuildCommandLineWorkspace();
 
 	TestStatistics();
 }

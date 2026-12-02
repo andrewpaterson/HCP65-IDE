@@ -33,8 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPP65ListingIndex.h"
 #include "IDEBuildPane.h"
 #include "IDEMessageOutput.h"
-#include "BaseLib/ArrayInt.h"
-#include "BuildLib/SolutionBuild.h"
+#include "BuildLib/WorkspaceBuild.h"
 #include "IDESteppable.h"
 
 
@@ -42,17 +41,16 @@ class CIDEContent;
 
 
 //Build (Control+F9, or Build, Build): the solutions a build configuration builds, in order, one build
-//step after another while the IDE goes on, the Build tab's output and progress, and the HCP65 listings the last build
-//wrote, shown in the editors' gutters.  The Build tab's messages are gone to as IntelliJ IDEA's Build window's are
+//step after another while the IDE goes on (CWorkspaceBuild, polled on the window's tick, as hcp65build waits on it),
+//the Build tab's output and progress, and the HCP65 listings the last build wrote, shown in the editors' gutters.  The Build tab's messages are gone to as IntelliJ IDEA's Build window's are
 //(CIDEMessageOutput).
-class CIDEBuilding : public CIDEFeature, public CIDESteppable
+class CIDEBuilding : public CIDEFeature, public CIDESteppable, public CWorkspaceBuildListener
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEBuilding);
 DESTRUCTABLE(CIDEBuilding);
 protected:
-	CSolutionBuild				mcBuild;			//The build running, or the last.
-	CArrayInt					maiBuildOrder;		//The solutions a build builds, in order.
+	CWorkspaceBuild				mcBuild;			//The build running, or the last.
 	CCPP65ListingIndex			mcListings;			//The last HCP65 build's listings, given to the open files.
 	Ptr<CDockPane>				mpBuildTool;
 	Ptr<CIDEBuildConfigurationsDialog>	mpDialog;  //While it's shown.
@@ -62,7 +60,6 @@ protected:
 	CArray<CCheckBox>			maCleanUpBoxes;		//...and its box for each configuration offered.
 	Ptr<CIDEBuildPane>			mpBuildPane;
 	Ptr<CIDEMessageOutput>		mpMessages;  //The Build tab's messages.
-	size						muiBuildStep;		//The one being built.
 	CChars						mszLibc65;			//The HCP65 compiler's system headers.
 	size						muiListingToShow;	//The line to show the code of after the next build, MAX_SIZE for none.
 	size						muiBuilds;			//How many builds have started (the Problems pane's Project tab follows it).
@@ -95,6 +92,7 @@ public:
 	bool				Step(bool bNext, bool bKeepKeys) override;
 	Ptr<CIDEMessageOutput>	GetMessages(void) const;
 	size				NumBuilds(void) const;
+	bool				SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines) override;
 
 protected:
 	void				ShowEditDialog(void);
@@ -103,9 +101,8 @@ protected:
 	void				ShowCleanUpDialog(void);
 	void				ShowNothingToBuild(void);
 	bool				StartBuild(bool bRebuild);
-	bool				StartBuildStep(CArrayChars* paszLines);
 	void				ShowBuildProgress(void);
-	void				FinishBuildSteps(CArrayChars* paszLines);
+	void				FinishBuild(void);
 	void				ReadListings(CArrayChars* paszLines);
 	void				ShowBuildTab(void);
 	void				ClearBuildTab(void);

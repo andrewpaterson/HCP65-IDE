@@ -57,6 +57,9 @@
     <ClCompile Include="SolutionBuild.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
+    <ClCompile Include="WorkspaceBuild.cpp">
+      <Filter>Source\Build</Filter>
+    </ClCompile>
     <ClCompile Include="BuildCommandLine.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
@@ -108,6 +111,9 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="SolutionBuild.h">
+      <Filter>Source\Build</Filter>
+    </ClInclude>
+    <ClInclude Include="WorkspaceBuild.h">
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="BuildCommandLine.h">

@@ -34,6 +34,7 @@
     <ClCompile Include="HCP65Build.cpp" />
     <ClCompile Include="HCP65BuildDescription.cpp" />
     <ClCompile Include="SolutionBuild.cpp" />
+    <ClCompile Include="WorkspaceBuild.cpp" />
     <ClCompile Include="BuildCommandLine.cpp" />
     <ClCompile Include="BuildPlain.cpp" />
   </ItemGroup>
@@ -53,6 +54,7 @@
     <ClInclude Include="HCP65Build.h" />
     <ClInclude Include="HCP65BuildDescription.h" />
     <ClInclude Include="SolutionBuild.h" />
+    <ClInclude Include="WorkspaceBuild.h" />
     <ClInclude Include="BuildCommandLine.h" />
     <ClInclude Include="BuildPlain.h" />
   </ItemGroup>
