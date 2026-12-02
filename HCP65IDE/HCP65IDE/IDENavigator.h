@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/GoToDialog.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/CommandSet.h"
+#include "WindowLib/PromptPopup.h"
 #include "IDEIcons.h"
 #include "IDELocationPreview.h"
 #include "IDEChooser.h"
@@ -79,6 +80,7 @@ protected:
 	CArrayChars			maszRecentSymbols;  //and Go to Symbol: the workspace's user's (its .hcp65user).
 	CArrayChars			maszRecentActions;  //The names of the commands Go to Action ran, the last one last: the settings'.
 	CChars				mszQueuedAction;  //The command Go to Action chose, run at the next tick.
+	Ptr<CPromptPopup>	mpPrompt;  //Go to Line's, made when it is first shown.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -117,6 +119,9 @@ public:
 	bool				GoToSuperMethod(void);
 	bool				GoToTypeDeclaration(void);
 	bool				GoToRelatedSymbol(void);
+	bool				ShowGoToLine(void);
+	bool				GoToLine(const char* szPlace);
+	Ptr<CPromptPopup>	GetPrompt(void) const;
 	void				LinkPressed(CTextArea* pcEditor, size uiPosition);
 	bool				FindHeaderSource(CChars* pszDest);
 	bool				FindTypeOf(const char* szKey, uint8 uiKind, CChars* pszTypeKey);
@@ -132,7 +137,11 @@ protected:
 	bool				FindProjectFileEnding(const char* szEnd, CChars* pszDest);
 	bool				OpenProjectFile(const char* szFileName);
 	void				ShowQueuedGoTo(void);
+	void				LineAccepted(void);
 };
+
+
+bool ParseIDELinePlace(const char* szPlace, size* puiLine, size* puiColumn);
 
 
 #endif // __IDE_NAVIGATOR_H__

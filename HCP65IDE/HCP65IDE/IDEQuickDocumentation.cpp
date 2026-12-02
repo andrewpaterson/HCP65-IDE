@@ -53,7 +53,6 @@ void CIDEQuickDocumentation::Init(CIDEContent* pcContent)
 	mbDocumentationPressed = false;
 	muiDocumentationPressed = MAX_SIZE;
 	mszTipName.Init();
-	mbToolTips = true;
 	mbTipHeld = false;
 	msRest.Init();
 	muiRestCaret = 0;
@@ -87,7 +86,6 @@ void CIDEQuickDocumentation::Class(void)
 	M_Pointer(mpTip);
 	M_Pointer(mpTipTab);
 	U_String(mszTipName);
-	U_Bool(mbToolTips);
 	U_Bool(mbTipHeld);
 	M_Pointer(mpRestTab);
 	U_Data(SIDEEditorPlace, msRest);
@@ -703,7 +701,7 @@ int64 CIDEQuickDocumentation::PollTip(int64 iNow)
 	uiPosition = 0;
 	uiStart = 0;
 	sPointer.Init(0, 0);
-	bOver = mbToolTips && pTab.IsNotNull() && !pcInput->IsControl() && !pcInput->IsShift() && !pcInput->IsAlt() && pFocus->IsPointerIn() &&
+	bOver = mpcContent->GetEditorSettings()->IsNameToolTips() && pTab.IsNotNull() && !pcInput->IsControl() && !pcInput->IsShift() && !pcInput->IsAlt() && pFocus->IsPointerIn() &&
 			CanShowRestingTip(mpTip->IsShown());
 	if (bOver)
 	{
@@ -827,19 +825,14 @@ bool CIDEQuickDocumentation::HideTip(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Settings page's: whether a name the pointer rests on has a tool
-// tip.  Written with the settings by whoever sets it (CIDEStructure's
-// <Editor>).
+// Names' tool tips have been turned off (CIDEEditorSettings::Set): the
+// one shown goes, and the name the pointer rests on is forgotten.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEQuickDocumentation::SetToolTips(bool bToolTips)
+void CIDEQuickDocumentation::ToolTipsTurnedOff(void)
 {
-	mbToolTips = bToolTips;
-	if (!bToolTips)
-	{
-		HideTip();
-		mpRestTab = NULL;
-	}
+	HideTip();
+	mpRestTab = NULL;
 }
 
 
@@ -908,4 +901,3 @@ bool CIDEQuickDocumentation::IsDocumentationShown(void) { return mpDocumentation
 bool CIDEQuickDocumentation::IsTipShown(void) { return mpTipTab.IsNotNull() && mpTip->IsShown(); }
 
 
-bool CIDEQuickDocumentation::IsToolTips(void) const { return mbToolTips; }

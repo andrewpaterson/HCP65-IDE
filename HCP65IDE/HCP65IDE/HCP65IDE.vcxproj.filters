@@ -165,6 +165,9 @@
     <ClCompile Include="IDEQuickDocumentation.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEEditorSettings.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDECompletion.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -570,6 +573,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEQuickDocumentation.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEEditorSettings.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDECompletion.h">

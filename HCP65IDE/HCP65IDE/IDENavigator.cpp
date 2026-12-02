@@ -67,6 +67,7 @@ void CIDENavigator::Class(void)
 	M_Pointer(mpGoTo);
 	M_Pointer(mpTargets);
 	M_Pointer(mpGoToPreview);
+	M_Pointer(mpPrompt);
 	U_Unknown(CArrayChars, maszRecentClasses);
 	U_Unknown(CArrayChars, maszRecentSymbols);
 	U_Unknown(CArrayChars, maszRecentActions);
@@ -86,6 +87,10 @@ void CIDENavigator::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDENavigator::Free(void)
 {
+	if (mpPrompt.IsNotNull())
+	{
+		mpPrompt->GetAcceptedEvent()->Remove(this);
+	}
 	mszQueuedAction.Kill();
 	maszRecentActions.Kill();
 	maszRecentSymbols.Kill();
@@ -331,6 +336,7 @@ void CIDENavigator::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Navigate.GoToSuperMethod", "Go to Super Method", "Control+U", Ptr<CImageCel>(), this, &CIDENavigator::GoToSuperMethod)->SetEnabledCheck(this, &CIDENavigator::CanGoToSuperMethod);
 	pCommands->Add("Navigate.GoToTypeDeclaration", "Go to Type Declaration", "Control+Shift+B", Ptr<CImageCel>(), this, &CIDENavigator::GoToTypeDeclaration)->SetEnabledCheck(this, &CIDENavigator::CanGoToSuperMethod);
 	pCommands->Add("Navigate.GoToRelatedSymbol", "Go to Related Symbol", "Control+Alt+Home", Ptr<CImageCel>(), this, &CIDENavigator::GoToRelatedSymbol)->SetEnabledCheck(this, &CIDENavigator::CanGoToSuperMethod);
+	pCommands->Add("Navigate.GoToLine", "Line:Column...", "Control+G", Ptr<CImageCel>(), this, &CIDENavigator::ShowGoToLine)->SetEnabledCheck(this, &CIDENavigator::HasActiveTab);
 }
 
 
@@ -1714,4 +1720,168 @@ void CIDENavigator::Detach(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Go to Line (Control+G), as IntelliJ's Line:Column: a prompt over the
+// top of the editor with the caret's line and column in it, selected.
+// Enter puts the caret at the line typed, or the line and column
+// ("120" or "120:8", from 1); Escape leaves it where it is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDENavigator::ShowGoToLine(void)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	CInt32Rect			cBounds;
+	SInt32Vec2			sPosition;
+	CChars				szPlace;
+	int					iLine;
+	int					iColumn;
 
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNull() || !pTab->GetCaretPlace(&iLine, &iColumn))
+	{
+		return false;
+	}
+	if (mpPrompt.IsNull())
+	{
+		mpPrompt = OMalloc<CPromptPopup>(mpcContent->GetWindow(), mpcContent->GetDialogLook());
+		mpPrompt->GetAcceptedEvent()->Add(this, &CIDENavigator::LineAccepted);
+	}
+	szPlace.Init();
+	szPlace.Append(iLine + 1);
+	szPlace.Append(':');
+	szPlace.Append(iColumn + 1);
+	pTab->GetPane()->GetActualBounds(&cBounds);
+	sPosition.Init(cBounds.GetLeft() + cBounds.GetWidth() / 3, cBounds.GetTop() + 24);
+	mpPrompt->Open(sPosition, pTab->GetEditor(), "Line[:column]:", szPlace.Text());
+	szPlace.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Enter in Go to Line's prompt: the caret goes where it says and the
+// prompt closes, or it says what it wants.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENavigator::LineAccepted(void)
+{
+	CChars	szPlace;
+
+	size	uiLine;
+	size	uiColumn;
+
+	szPlace.Init(mpPrompt->GetText());
+	szPlace.StripWhitespace();
+	if (ParseIDELinePlace(szPlace.Text(), &uiLine, &uiColumn))
+	{
+		//Closed first: the keys go back to the editor, which the caret is then moved in.
+		mpPrompt->Close();
+		GoToLine(szPlace.Text());
+	}
+	else
+	{
+		mpPrompt->SetProblem("Type a line, or a line and a column: 120 or 120:8.");
+	}
+	szPlace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The active editor's caret goes to szPlace, "<line>" or
+// "<line>:<column>", both from 1: a line past the last is the last, a
+// column past the line's end its end.  The place it left is on Back if it
+// was far.  False, and nothing moves, if szPlace isn't either.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDENavigator::GoToLine(const char* szPlace)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	Ptr<CTextArea>		pEditor;
+	SIDELocation		sLocation;
+	size				uiLine;
+	size				uiColumn;
+	size				uiLength;
+	bool				bResult;
+
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNull())
+	{
+		return false;
+	}
+
+	if (!ParseIDELinePlace(szPlace, &uiLine, &uiColumn))
+	{
+		return false;
+	}
+
+	pEditor = pTab->GetEditor();
+	if (uiLine > pEditor->NumLines())
+	{
+		uiLine = pEditor->NumLines();
+	}
+	uiLength = pEditor->GetLineEnd(uiLine - 1) - pEditor->GetLineStart(uiLine - 1);
+	if (uiColumn > uiLength + 1)
+	{
+		uiColumn = uiLength + 1;
+	}
+
+	sLocation.Init(pTab->GetFileName());
+	sLocation.iLine = (int32)uiLine - 1;
+	sLocation.iColumn = (int32)uiColumn - 1;
+	sLocation.uiRole = CPPIR_Reference;
+	bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation, false);
+	sLocation.szFileName.Kill();
+	return bResult;
+}
+
+
+Ptr<CPromptPopup> CIDENavigator::GetPrompt(void) const { return mpPrompt; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line, or a line and a column, as Go to Line takes them: digits, then
+// nothing or a colon and digits ("120", "120:8"), both from 1 and neither
+// 0; the column is 1 if it isn't given.  False if szPlace isn't that.
+//
+//////////////////////////////////////////////////////////////////////////
+bool ParseIDELinePlace(const char* szPlace, size* puiLine, size* puiColumn)
+{
+	const char*	sz;
+	size		uiLine;
+	size		uiColumn;
+
+	uiLine = 0;
+	for (sz = szPlace; (*sz >= '0') && (*sz <= '9') && (uiLine < 100000000); sz++)
+	{
+		uiLine = uiLine * 10 + (size)(*sz - '0');
+	}
+	if ((sz == szPlace) || (uiLine == 0))
+	{
+		return false;
+	}
+	uiColumn = 1;
+	if (*sz == ':')
+	{
+		sz++;
+		if ((*sz < '0') || (*sz > '9'))
+		{
+			return false;
+		}
+		uiColumn = 0;
+		for (; (*sz >= '0') && (*sz <= '9') && (uiColumn < 100000000); sz++)
+		{
+			uiColumn = uiColumn * 10 + (size)(*sz - '0');
+		}
+	}
+	if ((*sz != '\0') || (uiColumn == 0))
+	{
+		return false;
+	}
+	*puiLine = uiLine;
+	*puiColumn = uiColumn;
+	return true;
+}

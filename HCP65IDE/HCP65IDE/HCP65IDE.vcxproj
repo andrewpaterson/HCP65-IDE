@@ -207,6 +207,7 @@
     <ClCompile Include="IDEParameterInfo.cpp" />
     <ClCompile Include="IDEQuickDefinition.cpp" />
     <ClCompile Include="IDEQuickDocumentation.cpp" />
+    <ClCompile Include="IDEEditorSettings.cpp" />
     <ClCompile Include="IDECompletion.cpp" />
     <ClCompile Include="IDECompletionContext.cpp" />
     <ClCompile Include="IDELightTyper.cpp" />
@@ -344,6 +345,7 @@
     <ClInclude Include="IDEParameterInfo.h" />
     <ClInclude Include="IDEQuickDefinition.h" />
     <ClInclude Include="IDEQuickDocumentation.h" />
+    <ClInclude Include="IDEEditorSettings.h" />
     <ClInclude Include="IDECompletion.h" />
     <ClInclude Include="IDECompletionContext.h" />
     <ClInclude Include="IDELightTyper.h" />

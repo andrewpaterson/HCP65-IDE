@@ -63,7 +63,8 @@ typedef CArrayTemplate<SIDEDocumentationLink>	CArrayIDEDocumentationLinks;
 //  - The tool tip over a name: the pointer resting on a name of the active editor for IDE_TIP_DELAY shows the same,
 //    shorter (the declaration, where, and the first lines of the comment), under the name.  It goes when the pointer
 //    leaves the name, the caret moves or the text changes, on Escape or a press, and isn't shown while Control is
-//    held (the link is) or another popup is open (CanShowRestingTip).  Settings' Editor page turns it off.
+//    held (the link is) or another popup is open (CanShowRestingTip).  Settings' Editor page turns it off
+//    (CIDEEditorSettings).
 //
 //The popups are CInfoPopups, which take no keys; what they say is read from the declaring file's text
 //(ReadIDESymbolInfo).  Poll, called each window tick, follows the pointer and the caret.
@@ -86,7 +87,6 @@ protected:
 	Ptr<CInfoPopup>			mpTip;  //The tool tip of the name the pointer rests on.
 	Ptr<CIDEEditorTab>		mpTipTab;  //The tab with a name tipped, NULL for none.
 	CChars					mszTipName;
-	bool					mbToolTips;  //The settings': names have tool tips.
 	bool					mbTipHeld;  //Shown by a check's script: the pointer isn't followed.
 	Ptr<CIDEEditorTab>		mpRestTab;  //The name the pointer is on: its tab, where it starts and its editor's change
 	SIDEEditorPlace			msRest;  //count then,
@@ -113,8 +113,7 @@ public:
 	void	HoldTip(bool bHeld);
 	bool	HideTip(void);
 	bool	IsTipShown(void);
-	void	SetToolTips(bool bToolTips);
-	bool	IsToolTips(void) const;
+	void	ToolTipsTurnedOff(void);
 	bool	HasEditor(void);
 	void	Print(CChars* pszDest);
 

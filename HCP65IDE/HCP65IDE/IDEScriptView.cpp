@@ -739,7 +739,7 @@ void CIDEScript::ViewPrintprompt(const char*, Ptr<CIDEEditorTab>)
 {
 	Ptr<CPromptPopup>	pPrompt;
 
-	pPrompt = mpcContent->GetStructure()->GetPrompt();
+	pPrompt = mpcContent->GetNavigator()->GetPrompt();
 	if (pPrompt.IsNull() || !pPrompt->IsOpen())
 	{
 		pPrompt = mpcContent->GetBookmarks()->GetPrompt();

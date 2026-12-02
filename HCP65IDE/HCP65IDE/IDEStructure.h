@@ -42,8 +42,7 @@ class CXMLWriter;
 //and its line, filtered as it is typed in, the entry the caret is in selected to begin with; and Next and Previous
 //Method (Alt+Down and Alt+Up), the caret put on the name of the next function the file declares or defines after
 //the caret, or the last before it.  They read the active tab's outline (CIDEOutline, parsed now if the file was
-//edited since).  And Go to Line (Control+G): a prompt over the editor, "Line[:column]" with the caret's place in it,
-//that puts the caret there.
+//edited since).  (Go to Line is CIDENavigator's.)
 //
 //The Structure tool window (Alt+7, tabbed with Solution Explorer) is the outline as a tree that follows the caret
 //(CIDEStructurePane).
@@ -56,9 +55,6 @@ CONSTRUCTABLE(CIDEStructure);
 DESTRUCTABLE(CIDEStructure);
 protected:
 	Ptr<CIDEChooser>	mpChooser;  //File Structure's, made when it is first shown.
-	Ptr<CPromptPopup>	mpPrompt;  //Go to Line's, made when it is first shown.
-	bool				mbBreadcrumbs;  //The settings': an editor shows what its caret is in, under its code.
-	bool				mbStickyLines;  //And keeps the first lines of what the top of its view is in.
 	Ptr<CIDEStructurePane>	mpPane;  //The Structure tool window's tree.
 	Ptr<CDockPane>		mpTool;
 
@@ -79,13 +75,7 @@ public:
 	bool	ShowFileStructure(void);
 	bool	NextMethod(void);
 	bool	PreviousMethod(void);
-	bool	ShowGoToLine(void);
-	bool	GoToLine(const char* szPlace);
-	Ptr<CPromptPopup>	GetPrompt(void) const;
 	void	Poll(void);
-	bool	IsBreadcrumbs(void) const;
-	bool	IsStickyLines(void) const;
-	void	SetEditorSettings(bool bBreadcrumbs, bool bStickyLines);
 	void	ReadSettings(CMarkupTag* pcSettings);
 	void	WriteSettings(CXMLWriter* pcWriter);
 	bool	HasEditor(void);
@@ -96,11 +86,9 @@ public:
 protected:
 	bool	StepMethod(bool bNext);
 	bool	OpenOutlineChooser(Ptr<CIDEEditorTab> pTab, CIDEOutline* pcOutline, const char* szTitle, int32 iSiblingsOf, int32 iSelectedEntry, SInt32Vec2 sPosition, bool bAbove);
-	void	LineAccepted(void);
 };
 
 
-bool ParseIDELinePlace(const char* szPlace, size* puiLine, size* puiColumn);
 
 
 //A place in a file's text, from 0, and the places a command steps the caret through, in the file's order (methods'

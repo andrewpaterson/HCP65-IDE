@@ -1479,6 +1479,15 @@ G12. The Editor page's settings (G7): Go to Line (4 functions, 1 field, 1 call) 
     Settled (the user, 2026-12-01: "One owner (more elegant)"): one class owns <Editor> and its attributes, and
     breadcrumbs, sticky lines and Go to Line ask it; OK writes the settings file once.  The other considered: each
     feature keeping its own attributes.
+    Built 2026-12-02.  CIDEEditorSettings (IDEEditorSettings.h, .cpp), a feature, owns <Editor> (Breadcrumbs,
+    StickyLines, NameToolTips: read, written, Set and asked); CIDEStructure asks it for breadcrumbs and sticky lines
+    and keeps only <Structure>; CIDEQuickDocumentation asks it whether names have tool tips (its SetToolTips is
+    ToolTipsTurnedOff).  The tag is read and written where CIDEStructure did, so the file is as it was.  The Editor
+    page's OK sets them, the key repeat and the code font (SetKeyRepeat and SetCodeFont no longer write) and writes
+    the settings once: no check (the file was right after the third write; nothing shows the first two).  Go to Line
+    (ShowGoToLine, LineAccepted, GoToLine, GetPrompt, ParseIDELinePlace and the prompt) is CIDENavigator's, its
+    command after Go to Related Symbol, where the keys were listed.  architecture.md counts 67 features.  The 25
+    settings, tip and navigation checks pass; IDEChecks.py passes (694).
 G13. Reading a declaration (G5): measure Complete Code by Type first (up to 250 symbols, then 60 again, each reading and
     scanning its file from the first byte); a per-fill cache of file texts and line starts if it costs.
 G14. Checking a unit (G13): question 11 decides PageExamples' target; one "a unit's problems in one file" in IXL used by

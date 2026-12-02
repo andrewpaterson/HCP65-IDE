@@ -184,6 +184,7 @@ void CIDESettings::ReadSettings(const char* szFile)
 		mpcContent->GetFileRename()->ReadSettings(pcRoot);
 		mpcContent->GetFileTemplates()->ReadSettings(pcRoot);
 		mpcContent->GetAskClaude()->ReadSettings(pcRoot);
+		mpcContent->GetEditorSettings()->ReadSettings(pcRoot);
 		mpcContent->GetStructure()->ReadSettings(pcRoot);
 		mpcContent->GetFind()->ReadSettings(pcRoot);
 		mpcContent->GetSolutions()->ReadSettings(pcRoot);
@@ -230,6 +231,7 @@ bool CIDESettings::WriteSettings(void)
 	mpcContent->GetFileRename()->WriteSettings(&cWriter);
 	mpcContent->GetFileTemplates()->WriteSettings(&cWriter);
 	mpcContent->GetAskClaude()->WriteSettings(&cWriter);
+	mpcContent->GetEditorSettings()->WriteSettings(&cWriter);
 	mpcContent->GetStructure()->WriteSettings(&cWriter);
 	mpcContent->GetFind()->WriteSettings(&cWriter);
 	mpcContent->GetSolutions()->WriteSettings(&cWriter);
@@ -286,7 +288,7 @@ void CIDESettings::ReadKeyRepeat(CMarkupTag* pcSettings)
 //////////////////////////////////////////////////////////////////////////
 //
 // The Editor page's: held keys repeat (bRepeat) after uiDelay
-// milliseconds, uiRate times a second, from now on.  Written with the
+// milliseconds, uiRate times a second, from now on.  The page writes the
 // settings.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -296,7 +298,6 @@ void CIDESettings::SetKeyRepeat(bool bRepeat, uint32 uiDelay, uint32 uiRate)
 	muiKeyRepeatDelay = uiDelay;
 	muiKeyRepeatRate = uiRate;
 	ApplyKeyRepeat();
-	WriteSettings();
 }
 
 
@@ -347,14 +348,13 @@ void CIDESettings::ReadCodeFont(CMarkupTag* pcSettings)
 //////////////////////////////////////////////////////////////////////////
 //
 // The Editor page's: the code's font size, and whether Control and the
-// wheel zoom it.  Written with the settings.
+// wheel zoom it.  The page writes the settings.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDESettings::SetCodeFont(uint32 uiSize, bool bWheelZoom)
 {
 	mbWheelZoom = bWheelZoom;
 	ZoomCodeFont(uiSize);
-	WriteSettings();
 }
 
 

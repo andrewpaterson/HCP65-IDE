@@ -259,6 +259,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpParameterInfo);
 	M_Pointer(mpQuickDefinition);
 	M_Pointer(mpQuickDocumentation);
+	M_Pointer(mpEditorSettings);
 	M_Pointer(mpCompletion);
 	M_Pointer(mpHierarchy);
 	M_Pointer(mpToolWindows);
@@ -518,6 +519,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpParameterInfo = OMalloc<CIDEParameterInfo>(this);
 	mpQuickDefinition = OMalloc<CIDEQuickDefinition>(this);
 	mpQuickDocumentation = OMalloc<CIDEQuickDocumentation>(this);
+	mpEditorSettings = OMalloc<CIDEEditorSettings>(this);
 	mpCompletion = OMalloc<CIDECompletion>(this);
 	mpHierarchy = OMalloc<CIDEHierarchy>(this);
 	mpToolWindows = OMalloc<CIDEToolWindows>(this);
@@ -1389,6 +1391,7 @@ Ptr<CIDELinkInfo> CIDEContent::GetLinkInfo(void) const { return mpLinkInfo; }
 Ptr<CIDEParameterInfo> CIDEContent::GetParameterInfo(void) const { return mpParameterInfo; }
 Ptr<CIDEQuickDefinition> CIDEContent::GetQuickDefinition(void) const { return mpQuickDefinition; }
 Ptr<CIDEQuickDocumentation> CIDEContent::GetQuickDocumentation(void) const { return mpQuickDocumentation; }
+Ptr<CIDEEditorSettings> CIDEContent::GetEditorSettings(void) const { return mpEditorSettings; }
 
 
 //////////////////////////////////////////////////////////////////////////

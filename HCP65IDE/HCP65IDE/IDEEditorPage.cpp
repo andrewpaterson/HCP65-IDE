@@ -47,11 +47,11 @@ void CIDEEditorPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	pWindow = pDialog->GetWindow();
 	psLook = pDialog->GetLook();
 
-	mpBreadcrumbs = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show breadcrumbs: what the caret is in, under the code", pcContent->GetStructure()->IsBreadcrumbs());
+	mpBreadcrumbs = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show breadcrumbs: what the caret is in, under the code", pcContent->GetEditorSettings()->IsBreadcrumbs());
 	mpBreadcrumbs->SetAlignment(CSH_Left, CSV_Center);
-	mpStickyLines = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show sticky lines: the first lines of what the top of the view is in", pcContent->GetStructure()->IsStickyLines());
+	mpStickyLines = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show sticky lines: the first lines of what the top of the view is in", pcContent->GetEditorSettings()->IsStickyLines());
 	mpStickyLines->SetAlignment(CSH_Left, CSV_Center);
-	mpToolTips = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show what a name is when the pointer rests on it", pcContent->GetQuickDocumentation()->IsToolTips());
+	mpToolTips = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show what a name is when the pointer rests on it", pcContent->GetEditorSettings()->IsNameToolTips());
 	mpToolTips->SetAlignment(CSH_Left, CSV_Center);
 	mpKeyRepeat = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Repeat held keys: the caret's moves, Page Up and Down, deleting and typing", pSettings->IsKeyRepeat());
 	mpKeyRepeat->SetAlignment(CSH_Left, CSV_Center);
@@ -142,7 +142,8 @@ uint32 CIDEEditorPage::ReadNumber(const char* szText, uint32 uiMinimum, uint32 u
 //////////////////////////////////////////////////////////////////////////
 //
 // OK: what is ticked, and the key repeat's numbers (one out of range
-// keeps what there was).
+// keeps what there was), written to the settings once (CleanupPlan3 G12:
+// each part wrote them, three times).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEEditorPage::Keep(void)
@@ -150,12 +151,12 @@ void CIDEEditorPage::Keep(void)
 	Ptr<CIDESettings>	pSettings;
 
 	pSettings = mpcContent->GetSettings();
-	mpcContent->GetQuickDocumentation()->SetToolTips(mpToolTips->IsTicked());  //Written with the editors' settings, next.
-	mpcContent->GetStructure()->SetEditorSettings(mpBreadcrumbs->IsTicked(), mpStickyLines->IsTicked());
+	mpcContent->GetEditorSettings()->Set(mpBreadcrumbs->IsTicked(), mpStickyLines->IsTicked(), mpToolTips->IsTicked());
 	pSettings->SetKeyRepeat(mpKeyRepeat->IsTicked(),
 							ReadNumber(mpRepeatDelay->GetText(), IDE_KEY_REPEAT_MIN_DELAY, IDE_KEY_REPEAT_MAX_DELAY, pSettings->GetKeyRepeatDelay()),
 							ReadNumber(mpRepeatRate->GetText(), IDE_KEY_REPEAT_MIN_RATE, IDE_KEY_REPEAT_MAX_RATE, pSettings->GetKeyRepeatRate()));
 	pSettings->SetCodeFont(ReadNumber(mpFontSize->GetText(), IDE_CODE_FONT_MIN_SIZE, IDE_CODE_FONT_MAX_SIZE, pSettings->GetCodeFontSize()), mpWheelZoom->IsTicked());
+	pSettings->WriteSettings();
 }
 
 
