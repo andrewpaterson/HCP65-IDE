@@ -1389,8 +1389,14 @@ G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, 
     d begun 2026-12-02, the harness only: script steps finddialogopen:<scope>:<text> (the dialog made and searched, not
     shown, left open for the steps after it), finddialogclose (its chosen result opened, "Opened <file> <line>:<column>")
     and printreplacequestion, and CIDEFindWindow::AppendReplaceQuestion (Replace All's question, still naming the last
-    typed text).  Built (build 0); the suite not yet run with it.  Still to do: the two checks, failing first, then
-    Rerun and Replace with the dialog open and the question naming the tab's text.
+    typed text).
+    d built 2026-12-02: the Find tool window's Rerun and Replace work while Find in Files' dialog is open (the dialog's
+    Show runs a nested loop, so the window can be clicked; since c the window has its own engine): CanRerunResults and
+    CanReplaceFound no longer ask whether the dialog is open.  Replace All's question names the tab's text
+    (msFoundQuery), not what was typed in the dialog last.  Two checks, failing first: find-rerun-dialog-open (a match
+    typed into Main.cpp, the dialog opened on Area, Rerun finds 16, not 15) and replace-question-dialog-open (a Replace
+    in Files tab for Area, the dialog opened on miSide: the question names Area, and Replace All replaces 3).  No
+    design page said otherwise.  IDEChecks.py passes (692).
 G8. Strings and comments skipped by one function: A16.
 G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibraries' raw-text reader and pairs its sources
     with CVcxProject's by position (IsCompiled), so a comment, an &amp; or single quotes would shift the answers [?] ->

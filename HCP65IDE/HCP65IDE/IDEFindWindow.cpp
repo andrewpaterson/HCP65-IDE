@@ -350,7 +350,7 @@ bool CIDEFindWindow::CanRerunResults(CIDEResultsPane* pcPane)
 	Ptr<CIDEFindSearch>	pSearch;
 
 	pSearch = AsIDEFindSearch(mpTabs->FindSearch(pcPane));
-	return pSearch.IsNotNull() && pSearch->mbFound && !pSearch->msFoundQuery.szText.Empty() && mpcContent->GetFindInFiles()->GetFind().IsNull();
+	return pSearch.IsNotNull() && pSearch->mbFound && !pSearch->msFoundQuery.szText.Empty();
 }
 
 
@@ -645,7 +645,7 @@ bool CIDEFindWindow::GetReplacement(const char* szText, size uiLength, SIDEFindP
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFindWindow::CanReplaceFound(void)
 {
-	return mpSearch.IsNotNull() && mpSearch->mbFound && mpSearch->mbFoundReplacing && (mpSearch->masFound.NumElements() > 0) && mpcContent->GetFindInFiles()->GetFind().IsNull();
+	return mpSearch.IsNotNull() && mpSearch->mbFound && mpSearch->mbFoundReplacing && (mpSearch->masFound.NumElements() > 0);
 }
 
 
@@ -787,7 +787,7 @@ void CIDEFindWindow::AppendReplaceQuestion(CChars* pszDest)
 {
 	pszDest->Append("Replace ");
 	AppendIDECount(pszDest, mpSearch->masFound.NumElements(), " occurrence of '", " occurrences of '");
-	pszDest->Append(mpcContent->GetFindInFiles()->GetQuery()->szText);
+	pszDest->Append(mpSearch->msFoundQuery.szText);
 	pszDest->Append("' with '");
 	pszDest->Append(mpSearch->mszFoundReplace);
 	pszDest->Append("' in ");

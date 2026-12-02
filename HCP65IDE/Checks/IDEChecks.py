@@ -6360,6 +6360,22 @@ CHECKS = [
 		[r'^Find tabs: >Draw$', r'^Find tabs: >\* Draw$', r'^Toolbar: Rerun, .*Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab\(on\)$', r'^Find tabs: \* Draw, >Area$',
 		 r"^Occurrences of 'Area' in the solution  9 matches in 4 files$", r'^Find tabs: >\* Draw, Area$', r"^Occurrences of 'Draw' in the solution  15 matches in 5 files$",
 		 r"^Occurrences of 'Draw' in the solution  15 matches in 5 files$", r'^Find tabs: \* Draw, >miSide$'], [r'No tool button', r'ERROR']),
+	('find-rerun-dialog-open', {
+		#The Find tool window's Rerun works while Find in Files' dialog is open: the tab looks again
+		#for its own text, and finds the match typed since (CleanupPlan3 G7d: it was dim while the dialog was shown).
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Open in Find Window',
+		'DEBUG': 'find:0:Draw,answered:1,printfind,edit:open:Main.cpp,edit:caret:1:1,edit:type:Draw,'
+		         'finddialogopen:0:Area,findtool:Rerun,printfind,finddialogclose'},
+		[r"^Occurrences of 'Draw' in the solution  15 matches in 5 files$", r'^Find dialog: \[Area\] ', r"^Occurrences of 'Draw' in the solution  16 matches in 5 files$",
+		 r'^Opened \S+ \d+:\d+$'], [r'No tool button', r'ERROR']),
+	('replace-question-dialog-open', {
+		#Replace All in the Find tool window works while Find in Files' dialog is open, and its question names the
+		#tab's text, not what was typed in the dialog since (CleanupPlan3 G7d).
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'FIND': '0:cw:Area', 'FIND_REPLACE': 'Size', 'FIND_MASK': '*.h',
+		'DEBUG': 'edit:caret:1:1,finddialogopen:0:miSide,printreplacequestion,findtool:Replace All,printstatus,printfind,finddialogclose'},
+		[r'^Find dialog: \[miSide\] ', r"^Replace question: Replace 3 occurrences of 'Area' with 'Size' in 2 files\?$",
+		 r'^Status line: Replaced 3 occurrences in 2 files\.  Save All keeps them\.$', r"^Replace 'Area' with 'Size' in the solution  0 matches in 0 files$",
+		 r'^Opened \S+ \d+:\d+$'], [r'No tool button', r'miSide.*with', r'ERROR']),
 	('bookmarks', dict(MakeNavigationCopy(), **{
 		#Toggle Bookmark (Control+F11) marks the caret's line: it is listed, shown in the gutter and marked on the
 		#scroll bar.  Toggle Bookmark with Mnemonic (Control+Shift+F11) asks for a digit or a letter in a prompt, and
