@@ -97,7 +97,10 @@ a project with none is only compiled.
 | `Image`, with `Size`, `Fill`, `Limit`, `Load`, `Text` and `Regions` | A file of a fixed size, such as a ROM.  `Regions` say where the code linked at each range of addresses goes in the file, `Start-End@Offset` separated by semicolons. |
 | `Module`, with `Entry` and `Limit` | A relocatable driver the kernal can load anywhere in a bank. |
 
-`Limit` is the highest address the linker may place anything at.  Numbers are decimal or `0x` hexadecimal.
+`Limit` is the highest address the linker may place anything at.  Numbers are decimal or `0x` hexadecimal.  A
+program the kernal loads can go up to `0xFB0000`, where a process sees the maths tables; the kernal's programs keep
+`0x200000` as a check that they haven't grown by accident, and only one that needs more (TestBaseLib's) is given
+more ([Memory Management](../hcp65/memory.md#a-processs-memory)).
 
 The solution says which configurations there are and what each builds: its solution configurations, a row for
 each project.  The runtime, Libc65, is a project the solution lists and builds in its HCP65 configurations and in

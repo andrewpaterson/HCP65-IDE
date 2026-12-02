@@ -234,6 +234,7 @@ A5 (S) Pages and machines.  memory.md's table and rules, design/kernal.md (why t
    the tables went to the top, the load time), w65c816.md's tables address, kernel-calls.md where it gives an address;
    EMU/HCP65Emulator/Machines gets the machine question 9 settles (a Video Board and three Memory Boards) for programs
    that need the memory.  The IDE's building.md says a program's Limit can be up to $FB0000.
+   Built 2026-12-03, HCP65 49351e0 and this repository's building.md.
 
 Order: A1 then A2 then A3 (each runs on its own; A3 is the one that lets a big program in), A4 with A3, A5 last.  All
 of it is the kernal's, UserLib's and Libc65's; the IDE, the compiler and the emulator don't change.  After them, T2's
