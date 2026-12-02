@@ -390,17 +390,13 @@ void CIDECodeModel::ProcessEditedPage(SIDEEditedFile* psFile)
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::CheckEditedFile(CParsedUnit* pcUnit, const char* szErrors, SIDEEditedFile* psFile)
 {
-	CCPPSemanticPass	cPass;
+	CArrayUnitProblems	asProblems;
 
 	psFile->cProblems.Clear();
-	psFile->cProblems.AddMessages(szErrors, psFile->szFileName.Text(), false);
-	psFile->cProblems.AddErrors(pcUnit->mcTree.GetErrors(), psFile->szFileName.Text(), false);
-	cPass.Init();
-	cPass.SetOptions(&pcUnit->mcOptions);
-	cPass.Check(&pcUnit->mcTree, pcUnit->meTarget, false);
-	psFile->cProblems.AddErrors(cPass.GetErrors(), psFile->szFileName.Text(), false);
-	psFile->cProblems.AddErrors(cPass.GetWarnings(), psFile->szFileName.Text(), true);
-	cPass.Kill();
+	asProblems.Init();
+	pcUnit->FindProblems(szErrors, psFile->szFileName.Text(), true, &asProblems);
+	psFile->cProblems.AddUnitProblems(&asProblems);
+	KillUnitProblems(&asProblems);
 	psFile->cProblems.Sort();
 	psFile->bChecked = true;
 }

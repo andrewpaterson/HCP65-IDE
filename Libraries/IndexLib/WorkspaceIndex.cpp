@@ -58,6 +58,169 @@ void CParsedUnit::Init(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The parsed unit checked by pcPass (Init'd), with the options its
+// project compiles it with, for its target or eTarget (CPPT_NumTargets
+// for its own); bKeep keeps what the check made, for a refactoring to
+// look at.  Whether it checked (CleanupPlan3 G14: four writers each did
+// this themselves).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CParsedUnit::Check(CCPPSemanticPass* pcPass, bool bKeep, ECPPTarget eTarget)
+{
+	pcPass->SetOptions(&mcOptions);
+	return pcPass->Check(&mcTree, (eTarget != CPPT_NumTargets) ? eTarget : meTarget, bKeep);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The problems a build of szFileName (the unit or a file it includes, a
+// full path) would give, from the unit as parsed: its preprocessor's
+// messages (szMessages, "file (line, column): message" a line, as
+// ParseUnit gives them), the parser's errors, and a check's errors, and
+// with bWarnings its warnings, in that order, only those in the file
+// (the IDE's Problems pane's, and a page's examples').
+//
+//////////////////////////////////////////////////////////////////////////
+void CParsedUnit::FindProblems(const char* szMessages, const char* szFileName, bool bWarnings, CArrayUnitProblems* pasDest)
+{
+	CCPPSemanticPass	cPass;
+
+	AddMessageProblems(szMessages, szFileName, pasDest);
+	AddErrorProblems(mcTree.GetErrors(), szFileName, false, pasDest);
+	cPass.Init();
+	Check(&cPass, false);
+	AddErrorProblems(cPass.GetErrors(), szFileName, false, pasDest);
+	if (bWarnings)
+	{
+		AddErrorProblems(cPass.GetWarnings(), szFileName, true, pasDest);
+	}
+	cPass.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szMessages' lines ("<file> (<line>, <column>): <message>") that are in
+// szFileName.  One that starts as a warning does ("Warning: ", "#warning"
+// ...) is a warning.
+//
+//////////////////////////////////////////////////////////////////////////
+void CParsedUnit::AddMessageProblems(const char* szMessages, const char* szFileName, CArrayUnitProblems* pasDest)
+{
+	CArrayChars		aszLines;
+	CChars			szFile;
+	SUnitProblem*	psProblem;
+	const char*		szLine;
+	const char*		szClose;
+	const char*		szOpen;
+	const char*		szMessage;
+	size			i;
+
+	aszLines.Init();
+	aszLines.Split(szMessages, '\n');
+	for (i = 0; i < aszLines.NumElements(); i++)
+	{
+		szLine = aszLines.GetText(i);
+		szClose = strstr(szLine, "): ");
+		if (szClose == NULL)
+		{
+			continue;
+		}
+		for (szOpen = szClose; (szOpen > szLine) && (*szOpen != '('); szOpen--)
+		{
+		}
+		if ((szOpen <= szLine) || (szOpen[-1] != ' '))
+		{
+			continue;
+		}
+		szFile.Init();
+		szFile.AppendSubString(szLine, szOpen - 1);
+		if (IsSameWorkspaceFile(szFile.Text(), szFileName))
+		{
+			szMessage = szClose + 3;
+			psProblem = pasDest->Add();
+			psProblem->iLine = atoi(szOpen + 1) - 1;
+			szOpen = strchr(szOpen, ',');
+			psProblem->iColumn = ((szOpen != NULL) && (szOpen < szClose)) ? atoi(szOpen + 1) - 1 : 0;
+			if (psProblem->iLine < 0)
+			{
+				psProblem->iLine = 0;
+			}
+			if (psProblem->iColumn < 0)
+			{
+				psProblem->iColumn = 0;
+			}
+			psProblem->bWarning = (strncmp(szMessage, "Warning: ", 9) == 0) || (strncmp(szMessage, "warning: ", 9) == 0) || (strncmp(szMessage, "#warning", 8) == 0);
+			psProblem->szMessage.Init(szMessage);
+		}
+		szFile.Kill();
+	}
+	aszLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcErrors' errors in szFileName (each names its file by its full path:
+// the index's are made so, CProject::SetFullPathErrors), as warnings if
+// bWarning, without the compiler's "Warning: ".  One with no place is at
+// the file's start.
+//
+//////////////////////////////////////////////////////////////////////////
+void CParsedUnit::AddErrorProblems(CCPPErrors* pcErrors, const char* szFileName, bool bWarning, CArrayUnitProblems* pasDest)
+{
+	SUnitProblem*	psProblem;
+	size			i;
+	const char*		szText;
+	const char*		szMessage;
+	char*			szFile;
+
+	for (i = 0; i < pcErrors->NumErrors(); i++)
+	{
+		szFile = pcErrors->GetFile(i);
+		if ((szFile == NULL) || !IsSameWorkspaceFile(szFile, szFileName))
+		{
+			continue;
+		}
+		szText = pcErrors->Get(i);
+		szMessage = strstr(szText, "): ");
+		if (szMessage)
+		{
+			szMessage += 3;
+		}
+		else
+		{
+			szMessage = strstr(szText, ": ");
+			szMessage = szMessage ? szMessage + 2 : szText;
+		}
+		if (bWarning && (strncmp(szMessage, "Warning: ", 9) == 0))
+		{
+			szMessage += 9;  //It is a warning.
+		}
+		psProblem = pasDest->Add();
+		psProblem->iLine = (pcErrors->GetLine(i) >= 0) ? pcErrors->GetLine(i) : 0;
+		psProblem->iColumn = (pcErrors->GetColumn(i) >= 0) ? pcErrors->GetColumn(i) : 0;
+		psProblem->bWarning = bWarning;
+		psProblem->szMessage.Init(szMessage);
+	}
+}
+
+
+void KillUnitProblems(CArrayUnitProblems* pasProblems)
+{
+	size	i;
+
+	for (i = 0; i < pasProblems->NumElements(); i++)
+	{
+		pasProblems->Get(i)->szMessage.Kill();
+	}
+	pasProblems->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The unit's preprocessed tokens and its contents are freed too (a unit
 // keeps its tokens otherwise); it can be processed again.
 //
@@ -954,8 +1117,7 @@ void CWorkspaceIndex::GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCP
 
 	cPass.Init();
 	cPass.SetTemplatesAsThemselves(true);
-	cPass.SetOptions(&pcUnit->mcOptions);
-	cPass.Check(&pcUnit->mcTree, pcUnit->meTarget);
+	pcUnit->Check(&cPass, false);
 	CCPPIndex::Gather(&pcUnit->mcTokeniser, &pcUnit->mcTree, pcDest, &cPass, pcIndexed);
 	cPass.Kill();
 }

@@ -89,8 +89,6 @@ public:
 
 protected:
 	void					AddProblem(CArrayPageExampleProblems* pasDest, int iLine, int iColumn, const char* szMessage);
-	void					AddErrors(CArrayPageExampleProblems* pasDest, CCPPErrors* pcErrors, size uiIndex, const char* szUnitFile);
-	void					AddMessages(CArrayPageExampleProblems* pasDest, const char* szMessages, size uiIndex, const char* szUnitFile);
 };
 
 

@@ -39,6 +39,22 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ReferenceResolver.h"
 
 
+//A problem a build would give in one file of a unit: a preprocessor's message, the parser's or a check's error, or a
+//check's warning, at its line and column in the file (from 0).
+struct SUnitProblem
+{
+	int32	iLine;
+	int32	iColumn;
+	bool	bWarning;
+	CChars	szMessage;
+};
+
+
+typedef CArrayTemplate<SUnitProblem>	CArrayUnitProblems;
+void KillUnitProblems(CArrayUnitProblems* pasProblems);
+
+
+class CCPPSemanticPass;
 //A file preprocessed and parsed as its project builds it.
 class CParsedUnit
 {
@@ -54,6 +70,13 @@ public:
 
 	void	Init(void);
 	void	Kill(void);
+
+	bool	Check(CCPPSemanticPass* pcPass, bool bKeep, ECPPTarget eTarget = CPPT_NumTargets);
+	void	FindProblems(const char* szMessages, const char* szFileName, bool bWarnings, CArrayUnitProblems* pasDest);
+
+protected:
+	void	AddMessageProblems(const char* szMessages, const char* szFileName, CArrayUnitProblems* pasDest);
+	void	AddErrorProblems(CCPPErrors* pcErrors, const char* szFileName, bool bWarning, CArrayUnitProblems* pasDest);
 };
 
 

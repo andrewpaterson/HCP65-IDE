@@ -1497,6 +1497,15 @@ G13. Reading a declaration (G5): measure Complete Code by Type first (up to 250 
     finds it slow on a bigger workspace.
 G14. Checking a unit (G13): question 11 decides PageExamples' target; one "a unit's problems in one file" in IXL used by
     the IDE.
+    Built 2026-12-02.  PageExamples' target was W9's (question 11): an example is checked for its unit's target.  The
+    rest: CParsedUnit::Check (IXL) is checking a unit, the options its project compiles it with and its target (or one
+    given), for the four that wrote it out: CWorkspaceIndex::GatherUnit, CPageExamples::Check, the IDE's
+    CheckEditedFile and CIDERefactorUnit.  CParsedUnit::FindProblems is a checked unit's problems in one file (the
+    preprocessor's messages, the parser's errors, a check's errors and, if asked, its warnings), as SUnitProblems; the
+    IDE's problem list (AddUnitProblems, in place of its AddMessages and AddErrors) and the page examples (their
+    AddMessages and AddErrors gone) use it.  A preprocessor message is a warning as the IDE's message kinds had it
+    (starting "Warning: ", "warning: " or "#warning").  No behaviour changes: no new check.  TestIndexLib passes (334);
+    the website's examples (hcp65index -examples, 18 pages) give no errors; IDEChecks.py passes (694).
 G15. Enable or disable a breakpoint (question 15, added 2026-12-02): a breakpoint's bEnabled is sent to the emulator
     (CIDEDebugger::SendBreakpoints), and a source breakpoint's is kept in the user file, but only the user file can set
     one false: no command does.  First copy from IntelliJ, checked and not from memory: the command's name, its gesture

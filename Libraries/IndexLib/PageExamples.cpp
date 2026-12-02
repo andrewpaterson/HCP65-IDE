@@ -440,11 +440,13 @@ void CPageExamples::GetUnitFile(const char* szPageFile, size uiIndex, CChars* ps
 bool CPageExamples::Check(CWorkspaceIndex* pcIndex, size uiProject, const char* szPageFile, CArrayPageExampleProblems* pasDest)
 {
 	CParsedUnit			cUnit;
-	CCPPSemanticPass	cPass;
+	CArrayUnitProblems	asProblems;
+	SUnitProblem*		psProblem;
 	CChars				szText;
 	CChars				szUnitFile;
 	CChars				szErrors;
 	size				i;
+	size				j;
 	bool				bResult;
 
 	bResult = true;
@@ -463,15 +465,16 @@ bool CPageExamples::Check(CWorkspaceIndex* pcIndex, size uiProject, const char* 
 		}
 		else
 		{
-			AddMessages(pasDest, szErrors.Text(), i, szUnitFile.Text());
-			AddErrors(pasDest, cUnit.mcTree.GetErrors(), i, szUnitFile.Text());
-			cPass.Init();
-			cPass.SetOptions(&cUnit.mcOptions);
-			//For the page's project's target, as the index checks its other units (CleanupPlan3 W9: the host's, so an HCP65
-			//page's int was 4 bytes).
-			cPass.Check(&cUnit.mcTree, cUnit.meTarget, false);
-			AddErrors(pasDest, cPass.GetErrors(), i, szUnitFile.Text());
-			cPass.Kill();
+			//Checked for the page's project's target, as the index checks its other units (CleanupPlan3 W9: the host's, so an
+			//HCP65 page's int was 4 bytes).
+			asProblems.Init();
+			cUnit.FindProblems(szErrors.Text(), szUnitFile.Text(), false, &asProblems);
+			for (j = 0; j < asProblems.NumElements(); j++)
+			{
+				psProblem = asProblems.Get(j);
+				AddProblem(pasDest, GetPageLine(i, psProblem->iLine), psProblem->iColumn, psProblem->szMessage.Text());
+			}
+			KillUnitProblems(&asProblems);
 		}
 		cUnit.Kill();
 		szErrors.Kill();
@@ -495,93 +498,6 @@ void CPageExamples::AddProblem(CArrayPageExampleProblems* pasDest, int iLine, in
 	psProblem->iLine = iLine;
 	psProblem->iColumn = iColumn;
 	psProblem->szMessage.Init(szMessage);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The errors in the example's unit file (szUnitFile), at their page
-// lines.  An error in a header is the header's.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPageExamples::AddErrors(CArrayPageExampleProblems* pasDest, CCPPErrors* pcErrors, size uiIndex, const char* szUnitFile)
-{
-	size		i;
-	const char*	szText;
-	const char*	szMessage;
-	char*		szFile;
-	int			iLine;
-
-	for (i = 0; i < pcErrors->NumErrors(); i++)
-	{
-		szFile = pcErrors->GetFile(i);
-		if ((szFile == NULL) || !IsSameWorkspaceFile(szFile, szUnitFile))
-		{
-			continue;
-		}
-		szText = pcErrors->Get(i);
-		szMessage = strstr(szText, "): ");
-		if (szMessage)
-		{
-			szMessage += 3;
-		}
-		else
-		{
-			szMessage = strstr(szText, ": ");
-			szMessage = szMessage ? szMessage + 2 : szText;
-		}
-		iLine = GetPageLine(uiIndex, (pcErrors->GetLine(i) >= 0) ? pcErrors->GetLine(i) : 0);
-		AddProblem(pasDest, iLine, (pcErrors->GetColumn(i) >= 0) ? pcErrors->GetColumn(i) : 0, szMessage);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The preprocessor's messages (CCPPErrors' text: "file (line, column):
-// message", a line each) that are in the example's unit file.
-//
-//////////////////////////////////////////////////////////////////////////
-void CPageExamples::AddMessages(CArrayPageExampleProblems* pasDest, const char* szMessages, size uiIndex, const char* szUnitFile)
-{
-	CArrayChars		aszLines;
-	CChars			szFile;
-	const char*		szLine;
-	const char*		szClose;
-	const char*		szOpen;
-	int				iLine;
-	int				iColumn;
-	size			i;
-
-	aszLines.Init();
-	aszLines.Split(szMessages, '\n');
-	for (i = 0; i < aszLines.NumElements(); i++)
-	{
-		szLine = aszLines.GetText(i);
-		szClose = strstr(szLine, "): ");
-		if (szClose == NULL)
-		{
-			continue;
-		}
-		for (szOpen = szClose; (szOpen > szLine) && (*szOpen != '('); szOpen--)
-		{
-		}
-		if ((szOpen <= szLine) || (szOpen[-1] != ' '))
-		{
-			continue;
-		}
-		szFile.Init();
-		szFile.AppendSubString(szLine, szOpen - 1);
-		if (IsSameWorkspaceFile(szFile.Text(), szUnitFile))
-		{
-			iLine = atoi(szOpen + 1) - 1;
-			szOpen = strchr(szOpen, ',');
-			iColumn = ((szOpen != NULL) && (szOpen < szClose)) ? atoi(szOpen + 1) - 1 : 0;
-			AddProblem(pasDest, GetPageLine(uiIndex, iLine), (iColumn >= 0) ? iColumn : 0, szClose + 3);
-		}
-		szFile.Kill();
-	}
-	aszLines.Kill();
 }
 
 

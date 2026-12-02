@@ -103,75 +103,19 @@ void CIDEProblemList::Add(int32 iLine, int32 iColumn, bool bWarning, const char*
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcErrors' errors in szFileName (each names its file, by its full path:
-// the code model's are made so, CProject::SetFullPathErrors) added, as
-// warnings if bWarning (without the compiler's "Warning: ").  One with
-// no place is at the file's start.
+// A unit's problems in one file (CParsedUnit::FindProblems), added.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEProblemList::AddErrors(CCPPErrors* pcErrors, const char* szFileName, bool bWarning)
+void CIDEProblemList::AddUnitProblems(CArrayUnitProblems* pasProblems)
 {
-	size		i;
-	const char*	szText;
-	const char*	szMessage;
-	char*		szFile;
-
-	for (i = 0; i < pcErrors->NumErrors(); i++)
-	{
-		szFile = pcErrors->GetFile(i);
-		if ((szFile == NULL) || !IsSameWorkspaceFile(szFile, szFileName))
-		{
-			continue;
-		}
-		szText = pcErrors->Get(i);
-		szMessage = strstr(szText, "): ");
-		if (szMessage)
-		{
-			szMessage += 3;
-		}
-		else
-		{
-			szMessage = strstr(szText, ": ");
-			szMessage = szMessage ? szMessage + 2 : szText;
-		}
-		if (bWarning && (strncmp(szMessage, "Warning: ", 9) == 0))
-		{
-			szMessage += 9;  //It is shown as a warning.
-		}
-		Add((pcErrors->GetLine(i) >= 0) ? pcErrors->GetLine(i) : 0, (pcErrors->GetColumn(i) >= 0) ? pcErrors->GetColumn(i) : 0, bWarning, szMessage);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// szMessages' lines ("<file> (<line>, <column>): <message>", as a
-// preprocessor's errors are written) that are in szFileName added.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEProblemList::AddMessages(const char* szMessages, const char* szFileName, bool bWarning)
-{
-	CArrayChars		aszLines;
-	CChars			szFile;
-	int32			iLine;
-	int32			iColumn;
-	EIDEMessageKind	eKind;
-	const char*		szMessage;
+	SUnitProblem*	psProblem;
 	size			i;
 
-	aszLines.Init();
-	aszLines.Split(szMessages, '\n');
-	for (i = 0; i < aszLines.NumElements(); i++)
+	for (i = 0; i < pasProblems->NumElements(); i++)
 	{
-		szFile.Init();
-		if (CIDEMessageOutput::ParseMessageLine(aszLines.GetText(i), &szFile, &iLine, &iColumn, &eKind) && IsSameWorkspaceFile(szFile.Text(), szFileName))
-		{
-			szMessage = strstr(aszLines.GetText(i), "): ");
-			Add(iLine - 1, iColumn - 1, bWarning || (eKind == IMK_Warning), szMessage ? szMessage + 3 : aszLines.GetText(i));
-		}
-		szFile.Kill();
+		psProblem = pasProblems->Get(i);
+		Add(psProblem->iLine, psProblem->iColumn, psProblem->bWarning, psProblem->szMessage.Text());
 	}
-	aszLines.Kill();
 }
 
 

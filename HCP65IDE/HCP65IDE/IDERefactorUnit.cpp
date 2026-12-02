@@ -606,8 +606,7 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, con
 	mbParsed = bResult && (mpcFile != NULL);
 	if (mbParsed && bCheck)
 	{
-		mcPass.SetOptions(&mcUnit.mcOptions);
-		mcPass.Check(&mcUnit.mcTree, (eTarget != CPPT_NumTargets) ? eTarget : mcUnit.meTarget, true);
+		mcUnit.Check(&mcPass, true, eTarget);
 		mbChecked = true;
 	}
 	return mbParsed;

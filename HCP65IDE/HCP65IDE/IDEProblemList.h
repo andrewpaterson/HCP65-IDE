@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "CppCompilerLib/CPPErrors.h"
+#include "IndexLib/WorkspaceIndex.h"
 
 
 //An error or warning a build of a file would give, where it is in the file.
@@ -54,8 +55,7 @@ public:
 	void			TakeFrom(CIDEProblemList* pcSource);
 
 	void			Add(int32 iLine, int32 iColumn, bool bWarning, const char* szMessage);
-	void			AddErrors(CCPPErrors* pcErrors, const char* szFileName, bool bWarning);
-	void			AddMessages(const char* szMessages, const char* szFileName, bool bWarning);
+	void			AddUnitProblems(CArrayUnitProblems* pasProblems);
 	void			Sort(void);
 
 	size			NumProblems(void) const;
