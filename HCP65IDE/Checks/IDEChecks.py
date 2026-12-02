@@ -387,6 +387,11 @@ def DebuggingChecks(P):
 		#The data tip of a name in the editor, opened; one of a member chain (pcCounter->Add's pcCounter); none on a keyword.
 		[r'^DataTip:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$', r'^DataTip:$', r'^gaiValues = ', r'^  \[0\] = 3 \[int\]$', r'^  \[3\] = 1 \[int\]$',
 		 r'^DataTip:$', r'^pcCounter = ' + P['POINTER'] + r' \[CCounter\*\]$', r'^No data tip at 31:1$'], []),
+	('debug-data-tip-yields' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,edit:caret:40:18,command:View.QuickDocumentation,edit:printinfo,datatip:40:5,'
+		'edit:key:escape,edit:printinfo,datatip:40:5,print:DataTip'),
+		#The data tip yields to another popup, as a name's tool tip does: with Quick Documentation open the pointer
+		#resting on a name shows none, and once it has gone, the tip (CleanupPlan3 G11, W12: it opened a second popup).
+		[r'^Documentation: \[gaiValues\]$', r'^No data tip at 40:5$', r'^Documentation: none$', r'^DataTip:$', r'^pcCounter = '], []),
 	('debug-quick-watch' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,wait:1500,edit:caret:40:18,command:Debug.QuickWatch,answered:2,print:Watch1'), **{'DIALOG_ANSWER': 'Reevaluate|OK'}),
 		#QuickWatch of the expression at the caret: Reevaluate shows it again; Add Watch (its OK) puts it in Watch 1.
 		[r'^Dialog \[QuickWatch\] answered Reevaluate$', r'^Dialog \[QuickWatch\] answered OK$', r'^Watch1:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$'], []),

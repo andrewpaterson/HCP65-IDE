@@ -65,13 +65,17 @@ Go to Source would.
 
 ## What a name is
 
-[`CIDEQuickInfo`] is everything shown about a name where it is written: the link and declaration with Control held,
-Quick Definition, Parameter Info, Type Info, Quick Documentation and the tool tip over a name.  It has no hover or
-caret event to hear: [`CIDEQuickInfo::Poll`], each window tick, asks the focus where the pointer is and whether
-Control is down, and the editor where its caret is.  The link is an underline layer of the editor's
-([`CTextArea::AddUnderlineLayer`]), and the pointer is [`NC_Hand`] over it ([`CIDEQuickInfo::ShowLinkAt`];
-[`CIDEQuickInfo::ClearLink`] puts back the editor's [`NC_Text`] I-beam).  The popups are [`CInfoPopup`]s, which
-take no keys, so Escape is heard by the editor.
+What is shown about a name where it is written is four features, one for each popup: [`CIDELinkInfo`] the link and
+declaration with Control held, [`CIDEQuickDefinition`] Quick Definition, [`CIDEParameterInfo`] Parameter Info and Type
+Info (one popup over the caret's line), and [`CIDEQuickDocumentation`] Quick Documentation and the tool tip over a
+name, which write the same text.  None has a hover or caret event to hear: each one's `Poll` ([`CIDELinkInfo::Poll`],
+[`CIDEQuickDocumentation::Poll`] ...), each window tick, asks the focus where the pointer is and whether Control is
+down, and the editor where its caret is.  The link is an underline layer of the editor's
+([`CTextArea::AddUnderlineLayer`]), and the pointer is [`NC_Hand`] over it ([`CIDELinkInfo::ShowLinkAt`];
+[`CIDELinkInfo::ClearLink`] puts back the editor's [`NC_Text`] I-beam).  The popups are [`CInfoPopup`]s, which
+take no keys, so Escape is heard by the editor ([`CIDEContent::QuickInfoEscapeAction`] hides whichever are shown).
+A tip of the pointer resting on a name, the tool tip or the debugger's data tip, shows only while no other popup is
+open ([`CIDEFeature::CanShowRestingTip`]).
 
 What is shown is read from the declaring file's text, not from a parse ([`ReadIDESymbolInfo`],
 [`ReadIDEDeclaration`]): a declaration is the statement its name is in, from the end of the statement or block

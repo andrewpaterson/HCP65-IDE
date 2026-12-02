@@ -106,3 +106,17 @@ bool CIDEFeature::HasActiveTab(void)
 	return mpcContent->GetDocuments()->GetActiveTab().IsNotNull();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a tip of the pointer resting on a name (a name's tool tip, the
+// debugger's data tip) may show: not while any other popup is open
+// (CleanupPlan3 W12: the data tip asked none, and opened over Quick
+// Documentation).  bOwnShown is whether the asker's own tip is
+// one of the popups open.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFeature::CanShowRestingTip(bool bOwnShown)
+{
+	return mpcContent->GetWindow()->NumPopups() == (size)(bOwnShown ? 1 : 0);
+}

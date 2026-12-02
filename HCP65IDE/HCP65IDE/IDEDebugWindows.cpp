@@ -904,7 +904,8 @@ void CIDEDebugWindows::PollDataTip(int64 iNow)
 //
 // The data tip of the expression at uiPosition in pTab's text, under its
 // line: its value, opened like a Locals row.  False, with none shown, if
-// there is no name there, or it has no value.
+// there is no name there, or it has no value, or another popup is open
+// (CanShowRestingTip: it yields, as a name's tool tip does).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugWindows::ShowDataTip(Ptr<CIDEEditorTab> pTab, size uiPosition)
@@ -920,7 +921,7 @@ bool CIDEDebugWindows::ShowDataTip(Ptr<CIDEEditorTab> pTab, size uiPosition)
 
 	HideDataTip();
 	pEditor = pTab->GetEditor();
-	if (!IsStopped() || !FindExpressionAt(pEditor->GetText(), uiPosition, &uiStart, &uiEnd))
+	if (!IsStopped() || !CanShowRestingTip(false) || !FindExpressionAt(pEditor->GetText(), uiPosition, &uiStart, &uiEnd))
 	{
 		return false;
 	}

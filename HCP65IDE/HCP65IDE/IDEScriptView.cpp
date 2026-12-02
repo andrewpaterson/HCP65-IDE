@@ -466,9 +466,13 @@ void CIDEScript::ViewPrintinfo(const char*, Ptr<CIDEEditorTab>)
 {
 	CChars	szShown;
 
-	mpcContent->GetQuickInfo()->Poll(GetDebugTickCount());
+	mpcContent->GetLinkInfo()->Poll();
+	mpcContent->GetParameterInfo()->Poll();
+	mpcContent->GetQuickDocumentation()->Poll(GetDebugTickCount());
 	szShown.Init();
-	mpcContent->GetQuickInfo()->Print(&szShown);
+	mpcContent->GetLinkInfo()->Print(&szShown);
+	mpcContent->GetParameterInfo()->Print(&szShown);
+	mpcContent->GetQuickDocumentation()->Print(&szShown);
 	printf("%s", szShown.Text());
 	szShown.Kill();
 	fflush(stdout);
@@ -507,7 +511,7 @@ void CIDEScript::ViewLinkhover(const char* szStep, Ptr<CIDEEditorTab> pTab)
 
 	if (strcmp(&szStep[10], "off") == 0)
 	{
-		mpcContent->GetQuickInfo()->HoldLink(false);
+		mpcContent->GetLinkInfo()->HoldLink(false);
 	}
 	else if (strchr(&szStep[10], ':') != NULL)
 	{
@@ -515,8 +519,8 @@ void CIDEScript::ViewLinkhover(const char* szStep, Ptr<CIDEEditorTab> pTab)
 		uiLine = (size)(atoi(&szStep[10]) - 1);
 		if (uiLine < pEditor->NumLines())
 		{
-			mpcContent->GetQuickInfo()->HoldLink(true);
-			mpcContent->GetQuickInfo()->ShowLinkAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(&szStep[10], ':') + 1) - 1));
+			mpcContent->GetLinkInfo()->HoldLink(true);
+			mpcContent->GetLinkInfo()->ShowLinkAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(&szStep[10], ':') + 1) - 1));
 		}
 	}
 }
@@ -555,7 +559,7 @@ void CIDEScript::ViewTiphover(const char* szStep, Ptr<CIDEEditorTab> pTab)
 
 	if (strcmp(&szStep[9], "off") == 0)
 	{
-		mpcContent->GetQuickInfo()->HoldTip(false);
+		mpcContent->GetQuickDocumentation()->HoldTip(false);
 	}
 	else if (strchr(&szStep[9], ':') != NULL)
 	{
@@ -563,8 +567,8 @@ void CIDEScript::ViewTiphover(const char* szStep, Ptr<CIDEEditorTab> pTab)
 		uiLine = (size)(atoi(&szStep[9]) - 1);
 		if (uiLine < pEditor->NumLines())
 		{
-			mpcContent->GetQuickInfo()->HoldTip(true);
-			mpcContent->GetQuickInfo()->ShowTipAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(&szStep[9], ':') + 1) - 1));
+			mpcContent->GetQuickDocumentation()->HoldTip(true);
+			mpcContent->GetQuickDocumentation()->ShowTipAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(&szStep[9], ':') + 1) - 1));
 		}
 	}
 }
@@ -579,13 +583,13 @@ void CIDEScript::ViewTiphover(const char* szStep, Ptr<CIDEEditorTab> pTab)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewDocpress(const char* szStep, Ptr<CIDEEditorTab>)
 {
-	if (!mpcContent->GetQuickInfo()->PressDocumentationLink((size)atoi(&szStep[9])))
+	if (!mpcContent->GetQuickDocumentation()->PressDocumentationLink((size)atoi(&szStep[9])))
 	{
 		printf("Quick Documentation has no part %s to press\n", &szStep[9]);
 	}
 	else
 	{
-		mpcContent->GetQuickInfo()->Poll(GetDebugTickCount());
+		mpcContent->GetQuickDocumentation()->Poll(GetDebugTickCount());
 	}
 	fflush(stdout);
 }

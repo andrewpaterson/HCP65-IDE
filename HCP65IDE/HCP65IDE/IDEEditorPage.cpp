@@ -51,7 +51,7 @@ void CIDEEditorPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpBreadcrumbs->SetAlignment(CSH_Left, CSV_Center);
 	mpStickyLines = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show sticky lines: the first lines of what the top of the view is in", pcContent->GetStructure()->IsStickyLines());
 	mpStickyLines->SetAlignment(CSH_Left, CSV_Center);
-	mpToolTips = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show what a name is when the pointer rests on it", pcContent->GetQuickInfo()->IsToolTips());
+	mpToolTips = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show what a name is when the pointer rests on it", pcContent->GetQuickDocumentation()->IsToolTips());
 	mpToolTips->SetAlignment(CSH_Left, CSV_Center);
 	mpKeyRepeat = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Repeat held keys: the caret's moves, Page Up and Down, deleting and typing", pSettings->IsKeyRepeat());
 	mpKeyRepeat->SetAlignment(CSH_Left, CSV_Center);
@@ -150,7 +150,7 @@ void CIDEEditorPage::Keep(void)
 	Ptr<CIDESettings>	pSettings;
 
 	pSettings = mpcContent->GetSettings();
-	mpcContent->GetQuickInfo()->SetToolTips(mpToolTips->IsTicked());  //Written with the editors' settings, next.
+	mpcContent->GetQuickDocumentation()->SetToolTips(mpToolTips->IsTicked());  //Written with the editors' settings, next.
 	mpcContent->GetStructure()->SetEditorSettings(mpBreadcrumbs->IsTicked(), mpStickyLines->IsTicked());
 	pSettings->SetKeyRepeat(mpKeyRepeat->IsTicked(),
 							ReadNumber(mpRepeatDelay->GetText(), IDE_KEY_REPEAT_MIN_DELAY, IDE_KEY_REPEAT_MAX_DELAY, pSettings->GetKeyRepeatDelay()),

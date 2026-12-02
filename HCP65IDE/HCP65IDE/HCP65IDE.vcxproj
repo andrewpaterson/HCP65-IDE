@@ -203,7 +203,10 @@
     <ClCompile Include="IDEMarks.cpp" />
     <ClCompile Include="IDERecent.cpp" />
     <ClCompile Include="IDESwitcher.cpp" />
-    <ClCompile Include="IDEQuickInfo.cpp" />
+    <ClCompile Include="IDELinkInfo.cpp" />
+    <ClCompile Include="IDEParameterInfo.cpp" />
+    <ClCompile Include="IDEQuickDefinition.cpp" />
+    <ClCompile Include="IDEQuickDocumentation.cpp" />
     <ClCompile Include="IDECompletion.cpp" />
     <ClCompile Include="IDECompletionContext.cpp" />
     <ClCompile Include="IDELightTyper.cpp" />
@@ -337,7 +340,10 @@
     <ClInclude Include="IDEMarks.h" />
     <ClInclude Include="IDERecent.h" />
     <ClInclude Include="IDESwitcher.h" />
-    <ClInclude Include="IDEQuickInfo.h" />
+    <ClInclude Include="IDELinkInfo.h" />
+    <ClInclude Include="IDEParameterInfo.h" />
+    <ClInclude Include="IDEQuickDefinition.h" />
+    <ClInclude Include="IDEQuickDocumentation.h" />
     <ClInclude Include="IDECompletion.h" />
     <ClInclude Include="IDECompletionContext.h" />
     <ClInclude Include="IDELightTyper.h" />

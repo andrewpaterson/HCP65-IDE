@@ -110,7 +110,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEToolWindows.h"
 #include "IDERecent.h"
 #include "IDESwitcher.h"
-#include "IDEQuickInfo.h"
+#include "IDELinkInfo.h"
+#include "IDEParameterInfo.h"
+#include "IDEQuickDefinition.h"
+#include "IDEQuickDocumentation.h"
 #include "IDECompletion.h"
 #include "IDEHierarchy.h"
 #include "IDEIndexing.h"
@@ -258,7 +261,10 @@ protected:
 	Ptr<CIDEMarks>				mpMarks;			//Changed lines, kept usages and override marks.
 	Ptr<CIDERecent>				mpRecent;			//Recent files and locations, Select In, Reopen Closed Tab.
 	Ptr<CIDESwitcher>			mpSwitcher;			//The Switcher, Select Next and Previous Tab.
-	Ptr<CIDEQuickInfo>			mpQuickInfo;		//A name's declaration, Quick Definition, Parameter Info, Type Info.
+	Ptr<CIDELinkInfo>			mpLinkInfo;			//A name's declaration with Control held over it.
+	Ptr<CIDEParameterInfo>		mpParameterInfo;	//Parameter Info, Type Info.
+	Ptr<CIDEQuickDefinition>	mpQuickDefinition;	//Quick Definition.
+	Ptr<CIDEQuickDocumentation>	mpQuickDocumentation;	//Quick Documentation, a name's tool tip.
 	Ptr<CIDECompletion>			mpCompletion;		//Code completion: the list of what can be written at the caret.
 	Ptr<CIDEHierarchy>			mpHierarchy;		//The Hierarchy tool window: type, method and call hierarchies.
 	Ptr<CIDEToolWindows>		mpToolWindows;		//The tool windows' keys, Hide All and Jump to Last.
@@ -306,6 +312,7 @@ public:
 
 	void				SetKeepSettings(bool bKeep);
 	bool				GoToDefinition(void);
+	void				QuickInfoEscapeAction(SComponentInputEvent* psEvent);
 	bool				FindReferences(void);
 	void				ShowStatus(const char* szText);
 	void				ShowStatus(const char* szText, CChars* pszStatus);
@@ -381,7 +388,10 @@ public:
 	Ptr<CIDEToolWindows>	GetToolWindows(void) const;
 	Ptr<CIDERecent>			GetRecent(void) const;
 	Ptr<CIDESwitcher>		GetSwitcher(void) const;
-	Ptr<CIDEQuickInfo>		GetQuickInfo(void) const;
+	Ptr<CIDELinkInfo>		GetLinkInfo(void) const;
+	Ptr<CIDEParameterInfo>	GetParameterInfo(void) const;
+	Ptr<CIDEQuickDefinition>	GetQuickDefinition(void) const;
+	Ptr<CIDEQuickDocumentation>	GetQuickDocumentation(void) const;
 	Ptr<CIDECompletion>		GetCompletion(void) const;
 	Ptr<CIDEHierarchy>		GetHierarchy(void) const;
 	Ptr<CIDEDuplicates>		GetDuplicates(void) const;

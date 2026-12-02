@@ -26,6 +26,20 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 
 
+//Where something was shown or looked for in an editor: a place in its text and the editor's change count then, so a
+//later look can tell whether the caret or the text has moved since.  The tab is its keeper's Ptr field beside it
+//(StandardLib keeps a Ptr only as a CObject's field).
+struct SIDEEditorPlace
+{
+	size	uiPosition;
+	size	uiChanges;
+
+	void	Init(void)								{ uiPosition = 0; uiChanges = 0; }
+	void	Set(size uiAt, size uiChangeCount)		{ uiPosition = uiAt; uiChanges = uiChangeCount; }
+	bool	Is(size uiAt, size uiChangeCount) const	{ return (uiPosition == uiAt) && (uiChanges == uiChangeCount); }
+};
+
+
 //A feature of the IDE (Rename, Find Usages, the documents, a refactoring): an object the content makes and holds, one
 //of each, reached through the content's getters.  It is given the content when it is made, in its own Init, and keeps
 //it as a plain pointer, not held.  Nothing of it is saved.
@@ -46,6 +60,7 @@ public:
 	bool	IsSymbolAtCaret(void);
 	bool	FindCaretSymbol(CChars* pszKey, uint8* puiKind, uint8* puiRole = NULL, int* piLine = NULL, int* piColumn = NULL);
 	bool	HasActiveTab(void);
+	bool	CanShowRestingTip(bool bOwnShown);
 };
 
 

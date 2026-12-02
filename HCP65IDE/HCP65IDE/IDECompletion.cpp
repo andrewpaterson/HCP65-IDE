@@ -901,7 +901,7 @@ void CIDECompletion::EntryChosen(void)
 
 	if (eWrite == ICW_CallArguments)
 	{
-		mpcContent->GetQuickInfo()->ShowParameterInfoOf(szKey.Text());
+		mpcContent->GetParameterInfo()->ShowParameterInfoOf(szKey.Text());
 	}
 	else if (eWrite == ICW_Folder)
 	{

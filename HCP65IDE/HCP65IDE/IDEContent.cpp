@@ -255,7 +255,10 @@ void CIDEContent::Class(void)
 	M_Pointer(mpMarks);
 	M_Pointer(mpRecent);
 	M_Pointer(mpSwitcher);
-	M_Pointer(mpQuickInfo);
+	M_Pointer(mpLinkInfo);
+	M_Pointer(mpParameterInfo);
+	M_Pointer(mpQuickDefinition);
+	M_Pointer(mpQuickDocumentation);
 	M_Pointer(mpCompletion);
 	M_Pointer(mpHierarchy);
 	M_Pointer(mpToolWindows);
@@ -364,7 +367,7 @@ void CIDEContent::Free(void)
 		mpBookmarks->Detach();
 		mpDuplicates->Detach();
 		mpNavigator->Detach();
-		mpQuickInfo->Detach();
+		mpQuickDefinition->Detach();
 		mpRecent->Detach();
 		mpSwitcher->Detach();
 	}
@@ -511,7 +514,10 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpMarks = OMalloc<CIDEMarks>(this);
 	mpRecent = OMalloc<CIDERecent>(this);
 	mpSwitcher = OMalloc<CIDESwitcher>(this);
-	mpQuickInfo = OMalloc<CIDEQuickInfo>(this);
+	mpLinkInfo = OMalloc<CIDELinkInfo>(this);
+	mpParameterInfo = OMalloc<CIDEParameterInfo>(this);
+	mpQuickDefinition = OMalloc<CIDEQuickDefinition>(this);
+	mpQuickDocumentation = OMalloc<CIDEQuickDocumentation>(this);
 	mpCompletion = OMalloc<CIDECompletion>(this);
 	mpHierarchy = OMalloc<CIDEHierarchy>(this);
 	mpToolWindows = OMalloc<CIDEToolWindows>(this);
@@ -706,7 +712,11 @@ void CIDEContent::ViewMenuOpening(CMenuContainer* pcMenu)
 		}
 	}
 	mpToolWindows->AddViewItems(mpViewMenu);
-	mpQuickInfo->AddViewItems(mpViewMenu);
+	mpViewMenu->AddSeparator();
+	mpViewMenu->AddItem(mpCommands->Find("View.QuickDefinition"));
+	mpViewMenu->AddItem(mpCommands->Find("View.ParameterInfo"));
+	mpViewMenu->AddItem(mpCommands->Find("View.TypeInfo"));
+	mpViewMenu->AddItem(mpCommands->Find("View.QuickDocumentation"));
 	mpSettings->AddViewItems(mpViewMenu);
 }
 
@@ -751,7 +761,9 @@ void CIDEContent::AddCommands(void)
 	mpBookmarks->AddCommands(mpCommands);
 	mpMarks->AddCommands(mpCommands);
 	mpRecent->AddCommands(mpCommands);
-	mpQuickInfo->AddCommands(mpCommands);
+	mpQuickDefinition->AddCommands(mpCommands);
+	mpParameterInfo->AddCommands(mpCommands);
+	mpQuickDocumentation->AddCommands(mpCommands);
 	mpCompletion->AddCommands(mpCommands);
 	mpHierarchy->AddCommands(mpCommands);
 	mpToolWindows->AddCommands(mpCommands);
@@ -1007,7 +1019,9 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 
 	//The name Control is held over, the popup over the caret's line, Quick Documentation, and the tool tip of the
 	//name the pointer rests on, which is due a while after the pointer stops.
-	iSoonest = ChooseIDESoonerWait(iSoonest, mpQuickInfo->Poll(iNow));
+	mpLinkInfo->Poll();
+	mpParameterInfo->Poll();
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpQuickDocumentation->Poll(iNow));
 
 	//Completion's list follows what is typed, opens by itself after "." "->" and "::", and takes what the edits
 	//thread's parse says when that comes.
@@ -1143,7 +1157,9 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 	pTab->GetCodeEditor()->GetIconClickEvent()->Remove(&mpBookmarks);
 	pTab->GetCodeEditor()->GetIconClickEvent()->Remove(&mpMarks);
 	mpMarks->TabClosed(pTab);
-	mpQuickInfo->TabClosed(pTab);
+	mpLinkInfo->TabClosed(pTab);
+	mpParameterInfo->TabClosed(pTab);
+	mpQuickDocumentation->TabClosed(pTab);
 	mpCompletion->TabClosed(pTab);
 	mpRecent->FileClosed(pTab);
 	pTab->GetEditor()->GetUndoEvent()->Remove(&mpEdit);
@@ -1369,7 +1385,31 @@ Ptr<CIDEMarks> CIDEContent::GetMarks(void) const { return mpMarks; }
 Ptr<CIDEToolWindows> CIDEContent::GetToolWindows(void) const { return mpToolWindows; }
 Ptr<CIDERecent> CIDEContent::GetRecent(void) const { return mpRecent; }
 Ptr<CIDESwitcher> CIDEContent::GetSwitcher(void) const { return mpSwitcher; }
-Ptr<CIDEQuickInfo> CIDEContent::GetQuickInfo(void) const { return mpQuickInfo; }
+Ptr<CIDELinkInfo> CIDEContent::GetLinkInfo(void) const { return mpLinkInfo; }
+Ptr<CIDEParameterInfo> CIDEContent::GetParameterInfo(void) const { return mpParameterInfo; }
+Ptr<CIDEQuickDefinition> CIDEContent::GetQuickDefinition(void) const { return mpQuickDefinition; }
+Ptr<CIDEQuickDocumentation> CIDEContent::GetQuickDocumentation(void) const { return mpQuickDocumentation; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Escape in an editor: the tool tip, Quick Documentation and the popup
+// over the caret's line go; with none of them shown the key goes on to
+// the editor.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEContent::QuickInfoEscapeAction(SComponentInputEvent* psEvent)
+{
+	bool	bHidden;
+
+	bHidden = mpQuickDocumentation->HideTip();
+	bHidden |= mpQuickDocumentation->HideDocumentation();
+	bHidden |= mpParameterInfo->HideInfo();
+	if (!bHidden)
+	{
+		psEvent->bPass = true;
+	}
+}
 Ptr<CIDECompletion> CIDEContent::GetCompletion(void) const { return mpCompletion; }
 Ptr<CIDEHierarchy> CIDEContent::GetHierarchy(void) const { return mpHierarchy; }
 Ptr<CIDEDuplicates> CIDEContent::GetDuplicates(void) const { return mpDuplicates; }

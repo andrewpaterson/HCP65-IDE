@@ -1463,6 +1463,17 @@ G11. CIDEQuickInfo (G1): five popups that share no state (link, parameter and ty
     place, change count" records; G12's single tip rule with it (W12).
     Settled (the user, 2026-12-01: "Separate features (more elegant)"): each popup a feature of its own, owning its
     commands, reached from the content.  The other considered: member classes of CIDEQuickInfo.
+    Built 2026-12-02.  CIDEQuickInfo is gone; four features (the tool tip writes Quick Documentation's text, so the two
+    are one): CIDELinkInfo (IDELinkInfo.h, .cpp: the link and declaration with Control held), CIDEParameterInfo
+    (Parameter Info and Type Info, one popup), CIDEQuickDefinition and CIDEQuickDocumentation (Quick Documentation and
+    the tool tip), each with its commands, Poll, TabClosed and Print; the functions moved as they were.  Escape, which
+    hides whichever are shown and otherwise goes on to the editor, is CIDEContent::QuickInfoEscapeAction.  The five
+    "place and change count" records are SIDEEditorPlace (IDEFeature.h); each tab stays its keeper's Ptr field beside
+    it, as StandardLib keeps a Ptr only as a CObject's field.  W12 (the single tip rule): a fault, shown first by
+    debug-data-tip-yields (both processors): with Quick Documentation open, the data tip opened over it.  Both tips now
+    ask CIDEFeature::CanShowRestingTip (no other popup open): the tool tip as it polls, the data tip in ShowDataTip
+    (the datatip step is the pointer resting).  navigation.md says who has what; architecture.md counts 66 features.
+    The 35 quick info, tip and link checks, keys-and-buttons and the data tip checks pass; IDEChecks.py passes (694).
 G12. The Editor page's settings (G7): Go to Line (4 functions, 1 field, 1 call) from CIDEStructure to CIDENavigator; one
     OK writes the settings file once, not three times; optionally one owner of the <Editor> tag.
     Settled (the user, 2026-12-01: "One owner (more elegant)"): one class owns <Editor> and its attributes, and
