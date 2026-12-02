@@ -973,5 +973,8 @@
     <None Include="RenameFile.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="TestBaseLibOnHCP65Plan.txt">
+      <Filter>Plans</Filter>
+    </None>
   </ItemGroup>
 </Project>

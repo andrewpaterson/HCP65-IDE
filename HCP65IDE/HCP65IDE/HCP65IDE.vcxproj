@@ -534,6 +534,7 @@
     <None Include="RefactoringQuestions.txt" />
     <None Include="Refactorings.txt" />
     <None Include="RenameFile.txt" />
+    <None Include="TestBaseLibOnHCP65Plan.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
