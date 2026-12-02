@@ -190,8 +190,8 @@ as Visual Studio's: the one chosen, kept by name in the workspace file (`#!text 
 - A run configuration with no tool, on a GCC configuration, runs what GCC linked of the startup solution's startup
   project, in the project's folder ([`CGCCBuild::GetExecutablePath`], from [`CIDEDebugging`]).  MSVC has no such
   default.
-- Solution Explorer's Set as Startup Project ([`CIDESolutions::SetStartupProject`]) chooses it, and shows it bold
-  when the solution has more than one application ([`CSolutionExplorer::IsStartupNode`]).
+- Solution Explorer's Set as Startup Project ([`CIDESolutions::SetStartupProject`]) chooses it, and Solution Explorer
+  shows it bold ([`CSolutionExplorer::IsStartupNode`]).
   `hcp65build -startup <project>` chooses it on the command line ([`CBuildCommandLine`]).
 
 Its tests are TestBuildLib's, on Input/Workspace/Tools (First, Second and a shared library), and the checks

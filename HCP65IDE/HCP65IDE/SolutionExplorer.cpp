@@ -733,8 +733,7 @@ void CSolutionExplorer::SetBoldColours(Ptr<CFontColours> pBoldColours)
 //////////////////////////////////////////////////////////////////////////
 //
 // The startup solution's node, when there is more than one solution, or
-// a solution's startup project's, when the solution has more than one
-// application.
+// a solution's startup project's, as Visual Studio shows it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSolutionExplorer::IsStartupNode(int32 iNode)
@@ -750,7 +749,7 @@ bool CSolutionExplorer::IsStartupNode(int32 iNode)
 	if (psNode->eType == SENT_Project)
 	{
 		pcSolution = mpcWorkspace->GetSolution(psNode->uiSolution);
-		return (pcSolution->NumApplications() > 1) && (psNode->uiProject == pcSolution->GetStartupProject());
+		return psNode->uiProject == pcSolution->GetStartupProject();
 	}
 	if (psNode->eType != SENT_Solution)
 	{

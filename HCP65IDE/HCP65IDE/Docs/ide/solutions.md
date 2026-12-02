@@ -56,8 +56,8 @@ whose program another loads (a kernal) is built first.
 Solution Explorer (View, Solution Explorer, or Alt+1, which also selects the active file) shows
 each solution, its solution folders, its projects, each project's filters as folders, and the
 files in them, as Visual Studio does.  Folders come first, then projects or files, each in
-alphabetical order.  With more than one solution the startup solution's name is bold, as is the
-startup project of a solution with more than one application.
+alphabetical order.  With more than one solution the startup solution's name is bold, and each
+solution's startup project is bold, as Visual Studio shows them.
 
 Files are coloured by their [git status](git.md#colours): changed, added, not tracked or ignored.
 

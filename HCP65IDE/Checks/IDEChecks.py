@@ -5208,6 +5208,10 @@ CHECKS = [
 		#A solution with two applications: its first is its startup project, bold in Solution Explorer.
 		'DEBUG': 'printstartup'}),
 		[r'^Startup project of Tools: \[First\] of 2 applications$', r'^Bold project: First$'], [r'chosen', r'Bold project: Second', r'ERROR']),
+	('startup-project-one-application', dict(MakeSolutionCopy(), **{
+		#A solution with one application: it is the startup project, bold as Visual Studio shows it; the libraries aren't.
+		'DEBUG': 'printstartup'}),
+		[r'^Startup project of Kernel: \[Kernel\] of 1 applications$', r'^Bold project: Kernel$'], [r'Bold project: Shared', r'Bold project: Libc65', r'ERROR']),
 	('startup-project-set', dict(MakeToolsCopy(), **{
 		#Set as Startup Project: kept in the workspace file, and what GCC links of it is what Start runs, in its folder.
 		'STARTUP_PROJECT': '0:Second', 'CONFIGURATION': 'Release|GCC-x64', 'DEBUG': 'printstartup,printworkspace'}),
