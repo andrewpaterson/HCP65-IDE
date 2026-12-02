@@ -210,6 +210,7 @@ A2 (S) The heap starts after the program.  The loader works out the end of the h
    say where the heap starts now); KERNAL_HEAP_START stays as the lowest it starts, the name saying so
    (KERNAL_HEAP_LOWEST_START, question 7).  With question 7's A nothing a program sees changes until one is bigger
    than 2MB.
+   Built 2026-12-02, HCP65 660357a.
 
 A3 (S) The loader takes code and data anywhere below the tables.  KernalIsProcessSection refuses only bank 0, the
    tables' banks and above ($FB0000 on), and a section that would wrap; a program whose sections leave no bank for its
