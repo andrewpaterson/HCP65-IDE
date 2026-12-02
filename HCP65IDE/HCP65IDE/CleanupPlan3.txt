@@ -1547,6 +1547,20 @@ G16. Source breakpoints follow edits (question 16, added 2026-12-02): SIDESource
     once or at the next build.  Checks, failing first: a breakpoint on a line, lines typed above it, the gutter and
     printuserfile show it on the moved line; one whose line is deleted does what IntelliJ does; undo puts it back.
     Comes after G15 (both are CIDEBreakpoints) and is independent of it.  [me]
+    Built 2026-12-02.  IntelliJ's Help (the "Breakpoints" page, 2026.3) says only that breakpoints follow line changes
+    made outside the IDE, and nothing of a deleted, split or joined line, or of a move while debugging.  Settled (the
+    user, 2026-12-02: "Removed, undo restores it (Recommended)"): a breakpoint whose line is taken out goes, and an
+    undo of that edit puts it back.  The others considered: removed with no undo; moved to the next line.  Built:
+    CIDEBreakpoints::AdjustPlaces, told by CIDEDocumentAnchors::AdjustPlaces: lines put in above (or at the start of)
+    a breakpoint's line move it down, lines taken out above move it up, a line split leaves it on the first part, a
+    line joined to the one before (the line feed before it taken out) takes it to that line, and a line taken out
+    whole (the change's bLineStart) removes it into masRemoved; two on one line become one.  The editor's undo event
+    (EditorUndoChanged) stamps the removed ones with the state before their edit (a merged edit's group start), and
+    an undo back to that state puts them back.  A moved breakpoint's bound line moves too, and nothing is sent: the
+    session's program wasn't built from the edited text, so its addresses stay until the next build.  The user file
+    is marked changed, so it saves where they are now.  printbreakpoints ends with "Source breakpoints: N".
+    debugger.md says so.  Check breakpoints-follow-edits, failing first (moved by lines typed above, removed with its
+    line, back on undo, joined up).  IDEChecks.py passes (700).
 Left: CBuildConfiguration's debugging set-up as a struct (it only names the copy); GitLib's and ClaudeLib's commands as
 one class in CommonLibraries (G9: do P8 instead); one type for a line across the IDE (G4: the boundaries with WindowLib
 and CppCompilerLib keep the casts).

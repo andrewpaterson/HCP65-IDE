@@ -315,6 +315,7 @@ void CIDEContent::Free(void)
 		if (mpDocuments->GetTab(i).IsNotNull() && mpDocuments->GetTab(i)->GetEditor().IsNotNull())
 		{
 			mpDocuments->GetTab(i)->GetEditor()->GetUndoEvent()->Remove(&mpEdit);
+			mpDocuments->GetTab(i)->GetEditor()->GetUndoEvent()->Remove(&mpBreakpoints);
 		}
 	}
 	if (mpDock.IsNotNull())
@@ -1165,6 +1166,7 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 	mpCompletion->TabClosed(pTab);
 	mpRecent->FileClosed(pTab);
 	pTab->GetEditor()->GetUndoEvent()->Remove(&mpEdit);
+	pTab->GetEditor()->GetUndoEvent()->Remove(&mpBreakpoints);
 	pTab->GetEditor()->GetLinkEvent()->Remove(&mpNavigator);
 	mpEdit->FileClosed(pTab->GetFileName());
 	if (pTab->IsModified())

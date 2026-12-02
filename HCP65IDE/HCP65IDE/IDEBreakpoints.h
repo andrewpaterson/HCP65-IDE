@@ -31,7 +31,28 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 struct SIDECaretContext;
+struct SIDEPlaceChange;
+struct STextUndoChange;
 class CIDEEditorTab;
+class CTextArea;
+
+
+#define IDE_REMOVED_BREAKPOINTS	64	//The most breakpoints kept to put back when the edit that took their lines out is undone.
+
+
+//A source breakpoint taken out with its line (CleanupPlan3 G16, question 16): put back if the text goes back, by an
+//undo, to the state it was in before that edit (uiState, once bStamped: its editor's undo id).
+struct SIDERemovedBreakpoint
+{
+	CChars	szFile;
+	uint32	uiLine;
+	bool	bEnabled;
+	size	uiState;
+	bool	bStamped;
+};
+
+
+typedef CArrayTemplate<SIDERemovedBreakpoint>	CArrayIDERemovedBreakpoints;
 
 
 class CIDEEditorTab;
@@ -53,6 +74,9 @@ protected:
 	CArrayIDEBreakpoints		masBreakpoints;
 	CArrayIDEDataBreakpoints	masDataBreakpoints;
 	CArrayIDESourceBreakpoints	masSourceBreakpoints;
+	CArrayIDERemovedBreakpoints	masRemoved;
+	CChars						mszGroupFile;  //The file whose undo group began at muiGroupStart (an edit kept, not merged).
+	size						muiGroupStart;
 
 public:
 	void					Init(CIDEContent* pcContent);
@@ -96,6 +120,8 @@ public:
 	void					SetSourceEnabled(SIDESourceBreakpoint* psBreakpoint, bool bEnabled);
 	void					SetDataEnabled(SIDEDataBreakpoint* psBreakpoint, bool bEnabled);
 	void					AddContextActions(SIDECaretContext* psContext);
+	void					AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange);
+	void					EditorUndoChanged(CTextArea* pcEditor, STextUndoChange* psUndo);
 	void					FileRenamed(const char* szFrom, const char* szTo);
 	void					PrintBreakpoints(void);
 	bool					ToggleBreakpoint(void);
@@ -111,6 +137,8 @@ protected:
 	void					Bind(SIDESourceBreakpoint* psBreakpoint);
 	void					FindCaretBreakpoint(SIDESourceBreakpoint** ppsSource, SIDEBreakpoint** ppsAddress);
 	bool					SetCaretEnabled(bool bEnabled);
+	bool					AdjustLine(uint32* puiLine, SIDEPlaceChange* psChange);
+	void					KillRemoved(size uiIndex);
 };
 
 

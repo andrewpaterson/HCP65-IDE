@@ -225,6 +225,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 	pTab->GetCodeEditor()->GetChangeBarClickEvent()->Add(&mpcContent->GetGitStatus(), &CIDEGitStatus::ChangeBarClicked);
 	pTab->GetCodeEditor()->GetGlyphClickEvent()->Add(&mpcContent->GetBreakpoints(), &CIDEBreakpoints::GlyphClicked);
 	pTab->GetEditor()->GetUndoEvent()->Add(&mpcContent->GetEdit(), &CIDEEdit::EditorUndoChanged);
+	pTab->GetEditor()->GetUndoEvent()->Add(&mpcContent->GetBreakpoints(), &CIDEBreakpoints::EditorUndoChanged);
 	pTab->GetEditor()->SetUndoPresser(&mpcContent->GetEdit());
 
 	//Control+click on a name goes where Go to Source would from it, as IntelliJ's.

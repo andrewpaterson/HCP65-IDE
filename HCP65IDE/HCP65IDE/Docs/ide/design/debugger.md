@@ -72,7 +72,12 @@ aren't.  Any breakpoint can be disabled and enabled again without being removed,
 it in the glyph column, Disable or Enable Breakpoint (Alt+Enter on its line, or at the Disassembly's caret for one by
 address; [`CIDEBreakpoints::SetSourceEnabled`]), or a data breakpoint's values window menu.  A disabled source
 breakpoint is drawn hollow and saved as `Enabled="false"`; the emulator is given a disabled one marked so, or not
-given a disabled data breakpoint at all.
+given a disabled data breakpoint at all.  A source breakpoint follows its file's edits, as the places the open files keep do
+([`CIDEBreakpoints::AdjustPlaces`], told by [`CIDEDocumentAnchors`]): lines put in or taken out above it move it, a
+line joined to the one above takes it along, and its line taken out whole takes it away, kept to be put back if
+an undo returns the text to the state before that edit ([`CIDEBreakpoints::EditorUndoChanged`]).  A session's
+program wasn't built from the edited text, so the addresses it was bound to stay until the next build binds it
+again.
 
 The line tables are read when a build finishes and when the configuration changes, but never while a session is
 live: the stopped calls, the values' types and the inline-call state point into them, and the emulator runs the

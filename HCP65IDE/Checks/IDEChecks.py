@@ -6405,6 +6405,16 @@ CHECKS = [
 		         'edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:14:alt,printbreakpoints'},
 		[r'^Context actions:.* Disable Breakpoint$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Context actions:.* Enable Breakpoint$',
 		 r'^Breakpoint: Shapes\.cpp:12 -> 0 at$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$'], [r'ERROR']),
+	('breakpoints-follow-edits', {
+		#A source breakpoint stays on its statement as the file is edited: lines put in above it move it down; its line
+		#taken out takes it away, and undoing that puts it back; its line joined to the one above (Backspace at its
+		#start) takes it up with it (CleanupPlan3 G16, question 16: it kept its line number).
+		'SOLUTION': NAVIGATION, 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'DEBUG': 'command:Debug.ToggleBreakpoint,printbreakpoints,edit:caret:3:1,edit:key:enter,edit:key:enter,printbreakpoints,'
+		         'edit:caret:14:1,edit:selectto:15:1,edit:key:backspace,printbreakpoints,edit:undo,printbreakpoints,edit:caret:14:1,edit:key:backspace,printbreakpoints'},
+		[r'^Breakpoint: Shapes\.cpp:12 -> 0 at$', r'^Source breakpoints: 1$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$', r'^Source breakpoints: 1$',
+		 r'^Source breakpoints: 0$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$', r'^Source breakpoints: 1$', r'^Breakpoint: Shapes\.cpp:13 -> 0 at$',
+		 r'^Source breakpoints: 1$'], [r'ERROR']),
 	('bookmarks', dict(MakeNavigationCopy(), **{
 		#Toggle Bookmark (Control+F11) marks the caret's line: it is listed, shown in the gutter and marked on the
 		#scroll bar.  Toggle Bookmark with Mnemonic (Control+Shift+F11) asks for a digit or a letter in a prompt, and

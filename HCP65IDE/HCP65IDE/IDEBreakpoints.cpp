@@ -40,6 +40,9 @@ void CIDEBreakpoints::Init(CIDEContent* pcContent)
 	masBreakpoints.Init();
 	masDataBreakpoints.Init();
 	masSourceBreakpoints.Init();
+	masRemoved.Init();
+	mszGroupFile.Init();
+	muiGroupStart = 0;
 	PostInit();
 }
 
@@ -56,6 +59,9 @@ void CIDEBreakpoints::Class(void)
 	U_Unknown(CArrayIDEBreakpoints, masBreakpoints);
 	U_Unknown(CArrayIDEDataBreakpoints, masDataBreakpoints);
 	U_Unknown(CArrayIDESourceBreakpoints, masSourceBreakpoints);
+	U_Unknown(CArrayIDERemovedBreakpoints, masRemoved);
+	U_String(mszGroupFile);
+	U_Size(muiGroupStart);
 }
 
 
@@ -76,6 +82,12 @@ void CIDEBreakpoints::Free(void)
 		RemoveSourceBreakpointAt(masSourceBreakpoints.NumElements() - 1);
 	}
 	masSourceBreakpoints.Kill();
+	while (masRemoved.NumElements() > 0)
+	{
+		KillRemoved(masRemoved.NumElements() - 1);
+	}
+	masRemoved.Kill();
+	mszGroupFile.Kill();
 	masDataBreakpoints.Kill();
 	masBreakpoints.Kill();
 }
@@ -922,6 +934,7 @@ void CIDEBreakpoints::PrintBreakpoints(void)
 	{
 		printf("Address breakpoint: $%06X%s\n", (unsigned int)GetBreakpoint(i)->uiAddress, GetBreakpoint(i)->bEnabled ? "" : " (disabled)");
 	}
+	printf("Source breakpoints: %d\n", (int)NumSourceBreakpoints());
 	fflush(stdout);
 }
 
@@ -940,4 +953,222 @@ void CIDEBreakpoints::WriteUser(CXMLWriter* pcWriter)
 void CIDEBreakpoints::ReadUser(CMarkupTag* pcRoot)
 {
 	ReadSourceBreakpoints(pcRoot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A source breakpoint's line (1 based) moved by an edit of its file
+// (CleanupPlan3 G16): lines put in above it, or at its line's start, move
+// it down; lines taken out above it move it up.  A line taken out whole
+// takes it with it: false.  Its line joined to the one before (the line
+// feed before it taken out) takes it to that line.  A change with no edit
+// (the file's edits thrown away) puts it where its line is in the file
+// as saved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBreakpoints::AdjustLine(uint32* puiLine, SIDEPlaceChange* psChange)
+{
+	int32	iLine;
+	int32	iColumn;
+	int32	iChangeLine;
+	int32	iLines;
+
+	iLine = (int32)*puiLine - 1;
+	if (psChange->psChange == NULL)
+	{
+		iColumn = 0;
+		AdjustIDEPlace(&iLine, &iColumn, psChange);
+		*puiLine = (uint32)(iLine + 1);
+		return true;
+	}
+	iChangeLine = (int32)psChange->psChange->uiLine;
+	iLines = (int32)psChange->psChange->uiLines;
+	if (psChange->psChange->eChange == TDC_Inserted)
+	{
+		if ((iLine > iChangeLine) || ((iLine == iChangeLine) && psChange->psChange->bLineStart))
+		{
+			iLine += iLines;
+		}
+	}
+	else if (iLines > 0)
+	{
+		if (psChange->psChange->bLineStart)
+		{
+			//Whole lines taken out: iChangeLine up to the one before iChangeLine + iLines.
+			if (iLine >= iChangeLine + iLines)
+			{
+				iLine -= iLines;
+			}
+			else if (iLine >= iChangeLine)
+			{
+				return false;
+			}
+		}
+		else if (iLine > iChangeLine + iLines)
+		{
+			iLine -= iLines;
+		}
+		else if (iLine == iChangeLine + iLines)
+		{
+			iLine = iChangeLine;  //What is left of its line is joined to the change's.
+		}
+		else if (iLine > iChangeLine)
+		{
+			return false;
+		}
+	}
+	*puiLine = (uint32)(iLine + 1);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit of an open file (CIDEDocumentAnchors::AdjustPlaces): its source
+// breakpoints follow their lines, and those whose lines were taken out go,
+// kept to be put back by an undo of the edit.  The program a session is
+// running wasn't built from the edited text, so its addresses stay as they
+// were bound; the next build binds them again.  Two on one line are one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
+{
+	SIDESourceBreakpoint*	psBreakpoint;
+	SIDERemovedBreakpoint*	psRemoved;
+	Ptr<CIDEEditorTab>		pTab;
+	uint32					uiWas;
+	uint32					uiBound;
+	size					i;
+	bool					bChanged;
+	bool					bRemoved;
+
+	bChanged = false;
+	bRemoved = false;
+	for (i = masSourceBreakpoints.NumElements(); i-- > 0;)
+	{
+		psBreakpoint = masSourceBreakpoints.Get(i);
+		if (!psBreakpoint->szFile.EqualsIgnoreCase(szFile))
+		{
+			continue;
+		}
+		uiWas = psBreakpoint->uiLine;
+		if (!AdjustLine(&psBreakpoint->uiLine, psChange))
+		{
+			if (masRemoved.NumElements() == IDE_REMOVED_BREAKPOINTS)
+			{
+				KillRemoved(0);
+			}
+			psRemoved = masRemoved.Add();
+			psRemoved->szFile.Init(psBreakpoint->szFile);
+			psRemoved->uiLine = uiWas;
+			psRemoved->bEnabled = psBreakpoint->bEnabled;
+			psRemoved->uiState = 0;
+			psRemoved->bStamped = false;
+			RemoveSourceBreakpointAt(i);
+			bChanged = true;
+			bRemoved = true;
+			continue;
+		}
+		if (psBreakpoint->uiBoundLine != 0)
+		{
+			uiBound = psBreakpoint->uiBoundLine;
+			if (AdjustLine(&uiBound, psChange))
+			{
+				psBreakpoint->uiBoundLine = uiBound;
+			}
+		}
+		if (psBreakpoint->uiLine != uiWas)
+		{
+			bChanged = true;
+			if (FindSourceBreakpoint(psBreakpoint->szFile.Text(), psBreakpoint->uiLine) != psBreakpoint)
+			{
+				RemoveSourceBreakpointAt(i);
+				bRemoved = true;
+			}
+		}
+	}
+	if (bChanged)
+	{
+		pTab = mpcContent->GetDocuments()->FindTab(szFile);
+		if (pTab.IsNotNull())
+		{
+			ShowGutter(pTab);
+		}
+		mpcContent->GetUserFile()->Changed();
+	}
+	if (bRemoved)
+	{
+		Changed();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An editor's undo history changed: an edit kept stamps the breakpoints
+// its text change took out with the state before it (an edit merged into
+// the one before, with the state before that); an undo back to a state
+// puts back the breakpoints taken out from it, on their lines then.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::EditorUndoChanged(CTextArea* pcEditor, STextUndoChange* psUndo)
+{
+	Ptr<CIDEEditorTab>		pTab;
+	SIDERemovedBreakpoint*	psRemoved;
+	size					uiState;
+	size					i;
+	bool					bPut;
+
+	pTab = mpcContent->GetDocuments()->FindTab(pcEditor);
+	if (pTab.IsNull())
+	{
+		return;
+	}
+	if ((psUndo->eChange == TUC_Kept) || (psUndo->eChange == TUC_Redone))
+	{
+		mszGroupFile.Set(pTab->GetFileName());
+		muiGroupStart = psUndo->uiIdBefore;
+	}
+	if (psUndo->eChange != TUC_Undone)
+	{
+		uiState = ((psUndo->eChange == TUC_Merged) && mszGroupFile.EqualsIgnoreCase(pTab->GetFileName())) ? muiGroupStart : psUndo->uiIdBefore;
+		for (i = 0; i < masRemoved.NumElements(); i++)
+		{
+			psRemoved = masRemoved.Get(i);
+			if (!psRemoved->bStamped && psRemoved->szFile.EqualsIgnoreCase(pTab->GetFileName()))
+			{
+				psRemoved->uiState = uiState;
+				psRemoved->bStamped = true;
+			}
+		}
+		return;
+	}
+
+	bPut = false;
+	for (i = masRemoved.NumElements(); i-- > 0;)
+	{
+		psRemoved = masRemoved.Get(i);
+		if (psRemoved->bStamped && (psRemoved->uiState == psUndo->uiIdAfter) && psRemoved->szFile.EqualsIgnoreCase(pTab->GetFileName()))
+		{
+			if (FindSourceBreakpoint(psRemoved->szFile.Text(), psRemoved->uiLine) == NULL)
+			{
+				AddSourceBreakpoint(psRemoved->szFile.Text(), psRemoved->uiLine, psRemoved->bEnabled);
+			}
+			KillRemoved(i);
+			bPut = true;
+		}
+	}
+	if (bPut)
+	{
+		ShowGutter(pTab);
+		mpcContent->GetUserFile()->Changed();
+	}
+}
+
+
+void CIDEBreakpoints::KillRemoved(size uiIndex)
+{
+	masRemoved.Get(uiIndex)->szFile.Kill();
+	masRemoved.RemoveAt(uiIndex);
 }

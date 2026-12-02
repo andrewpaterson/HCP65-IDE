@@ -187,6 +187,7 @@ void CIDEDocumentAnchors::AdjustPlaces(const char* szFileName, SIDEPlaceChange* 
 	{
 		apcWindows[i]->AdjustPlaces(szFileName, psChange);
 	}
+	mpcContent->GetBreakpoints()->AdjustPlaces(szFileName, psChange);
 }
 
 
