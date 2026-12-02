@@ -529,6 +529,56 @@ void TestBuildWorkspaceRunConfigurations(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A workspace written while its solution had build configurations it has
+// no more (TestBaseLib's HCP65C64 defaults, before its platforms were its
+// own): the run configurations that were only those configurations'
+// defaults go when it is opened, the user's own that builds one stays,
+// and the defaults are only added again when none is left.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildWorkspaceStaleRunConfigurations(void)
+{
+	CBuildWorkspace	cRead;
+	CArrayChars		aszNames;
+	CFileUtil		cFileUtil;
+	CTextFile		cFile;
+
+	cFileUtil.MakeDir("Output");
+	cFile.Init("<Workspace RunConfiguration=\"Release|Nowhere\">\n\t<Solution File=\".." _FS_ "Input" _FS_ "Workspace" _FS_ "Program" _FS_ "Program.sln\"/>\n"
+			   "\t<RunConfiguration Name=\"Debug|Nowhere\" Configuration=\"Debug|Nowhere\"/>\n"
+			   "\t<RunConfiguration Name=\"Release|Nowhere\" Configuration=\"Release|Nowhere\"/>\n"
+			   "\t<RunConfiguration Name=\"Mine\" Configuration=\"Release|Nowhere\" Arguments=\"--keep\"/>\n</Workspace>\n");
+	AssertTrue(cFile.Write("Output" _FS_ "Stale" BUILD_WORKSPACE_EXTENSION));
+	cFile.Kill();
+	cRead.Init();
+	AssertTrue(cRead.Open("Output" _FS_ "Stale" BUILD_WORKSPACE_EXTENSION));
+	AssertSize(3, cRead.NumRunConfigurations());
+	cRead.AddDefaultRunConfigurations();
+	AssertSize(1, cRead.NumRunConfigurations());
+	AssertString("Mine", cRead.GetRunConfiguration(0)->GetName());
+	AssertString("--keep", cRead.GetRunConfiguration(0)->GetArguments());
+	cRead.Kill();
+
+	cFile.Init("<Workspace RunConfiguration=\"Release|Nowhere\">\n\t<Solution File=\".." _FS_ "Input" _FS_ "Workspace" _FS_ "Program" _FS_ "Program.sln\"/>\n"
+			   "\t<RunConfiguration Name=\"Release|Nowhere\" Configuration=\"Release|Nowhere\"/>\n</Workspace>\n");
+	AssertTrue(cFile.Write("Output" _FS_ "Stale" BUILD_WORKSPACE_EXTENSION));
+	cFile.Kill();
+	cRead.Init();
+	AssertTrue(cRead.Open("Output" _FS_ "Stale" BUILD_WORKSPACE_EXTENSION));
+	cRead.AddDefaultRunConfigurations();
+	aszNames.Init();
+	cRead.GetConfigurationNames(&aszNames);
+	AssertTrue(aszNames.NumElements() > 0);
+	AssertSize(aszNames.NumElements(), cRead.NumRunConfigurations());
+	AssertNull(cRead.FindRunConfiguration("Release|Nowhere"));
+	AssertString(aszNames.GetText(0), cRead.GetRunConfiguration(0)->GetName());
+	aszNames.Kill();
+	cRead.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A solution's startup project is the application chosen, else its first:
 // Tools has two (First and Second) and a library, Program one.  It is
 // kept in the workspace file by name, only for a solution it was chosen
@@ -1009,6 +1059,7 @@ void TestBuildWorkspace(void)
 	TestBuildWorkspaceImages();
 	TestBuildWorkspaceFile();
 	TestBuildWorkspaceRunConfigurations();
+	TestBuildWorkspaceStaleRunConfigurations();
 	TestBuildWorkspaceRenamedPlatforms();
 	TestBuildWorkspaceStartupProject();
 	TestBuildWorkspaceProjectLinked();

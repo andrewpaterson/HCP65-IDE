@@ -170,6 +170,7 @@ protected:
 	void					ReadSharedRunConfigurations(const char* szDirectory);
 	bool					WriteSharedRunConfigurations(void);
 	void					RemoveSupersededRunConfigurations(void);
+	void					RemoveStaleRunConfigurations(void);
 };
 
 

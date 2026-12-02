@@ -519,7 +519,9 @@ void CBuildWorkspace::UseCurrentConfigurationNames(void)
 //
 // A workspace with no run configurations (one saved before they existed,
 // or none saved) is given one for each build configuration, named after
-// it.  One that has any is left as it is, so those removed stay removed.
+// it.  One that has any is left as it is, so those removed stay removed,
+// but for the defaults of build configurations gone
+// (RemoveStaleRunConfigurations).
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildWorkspace::AddDefaultRunConfigurations(void)
@@ -528,6 +530,7 @@ void CBuildWorkspace::AddDefaultRunConfigurations(void)
 	size		i;
 
 	UseCurrentConfigurationNames();
+	RemoveStaleRunConfigurations();
 	if (masRunConfigurations.NumElements() != 0)
 	{
 		return;
@@ -609,6 +612,46 @@ void CBuildWorkspace::ReadSharedRunConfigurations(const char* szDirectory)
 	aszFiles.Kill();
 	szFolder.Kill();
 	RemoveSupersededRunConfigurations();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A private run configuration that is only a build configuration's
+// default (its name and nothing more) goes when no open solution has that
+// build configuration any more, as the Build Configurations dialog's
+// removing one does (BuildConfigurationsEdited): a solution whose
+// platforms were changed outside the IDE (TestBaseLib's, which had the
+// HCP65C816 and HCP65C64 defaults before it had platforms of its own)
+// would otherwise keep offering it, and Start would have nothing to
+// build.  One with anything of the user's in it stays.  Nothing goes
+// while a solution couldn't be read, as its configurations aren't known.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildWorkspace::RemoveStaleRunConfigurations(void)
+{
+	CRunConfiguration*	pcRun;
+	size				i;
+
+	if (NumSolutions() == 0)
+	{
+		return;
+	}
+	for (i = 0; i < NumSolutions(); i++)
+	{
+		if (!GetSolution(i)->mbRead)
+		{
+			return;
+		}
+	}
+	for (i = masRunConfigurations.NumElements(); i-- > 0; )
+	{
+		pcRun = masRunConfigurations.Get(i);
+		if (pcRun->IsDefault() && (FindAnyConfiguration(pcRun->GetConfiguration()) == NULL))
+		{
+			RemoveRunConfiguration(i);
+		}
+	}
 }
 
 

@@ -246,7 +246,8 @@ its solution the startup solution; making a solution the startup solution choose
 configuration being built (Debug stays Debug).  A private one belongs to no solution and leaves the startup
 solution as it is.  If a private one has the name of a shared one, the private one is renamed (`ModPlay
 (private)`).  A private one that is nothing but a build configuration's name, as each build configuration is given
-when there are no others, goes once a shared one builds that configuration.
+when there are no others, goes once a shared one builds that configuration, or once no open solution has
+that configuration (its platforms changed outside the IDE).
 
 ### Debugging an HCP65 program
 
