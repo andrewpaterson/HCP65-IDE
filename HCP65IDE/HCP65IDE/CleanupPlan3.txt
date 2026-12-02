@@ -1490,6 +1490,11 @@ G12. The Editor page's settings (G7): Go to Line (4 functions, 1 field, 1 call) 
     settings, tip and navigation checks pass; IDEChecks.py passes (694).
 G13. Reading a declaration (G5): measure Complete Code by Type first (up to 250 symbols, then 60 again, each reading and
     scanning its file from the first byte); a per-fill cache of file texts and line starts if it costs.
+    Measured 2026-12-02, nothing built: Complete Code by Type in ModPlay.cpp (HCP65's ModPlay workspace, indexed;
+    "int iX = " typed in ModPlaySetRegister), Release x64, a temporary timer round CIDECompletion::Open: 16.5 to 19.1
+    ms a fill over five fills (33 rows), with FindVisible giving the most, 250 symbols, each read from its file.  That
+    is well under what an asked-for command needs, so the per-fill cache isn't built.  Look again if a check or a user
+    finds it slow on a bigger workspace.
 G14. Checking a unit (G13): question 11 decides PageExamples' target; one "a unit's problems in one file" in IXL used by
     the IDE.
 G15. Enable or disable a breakpoint (question 15, added 2026-12-02): a breakpoint's bEnabled is sent to the emulator
