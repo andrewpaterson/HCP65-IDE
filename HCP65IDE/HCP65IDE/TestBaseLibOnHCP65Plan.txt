@@ -217,6 +217,7 @@ A3 (S) The loader takes code and data anywhere below the tables.  KernalIsProces
    UserHeapSize before the tables is KERNAL_PROCESS_NO_MEMORY at load, as one that main memory can't hold already is
    (KernalMapRange).  A section in the heap of another layout can't happen: the heap is placed after the sections.
    HCP65_EXE_CODE_LIMIT becomes the tables' address; each program's Limit stays its own (question 8).
+   Built 2026-12-03, HCP65 cf7a47e (with A4).
 
 A4 (S) Tests.  TestHCP65Lib, a new kernal test, Large (THL/TestHCP65Kernal.cpp beside Exceptions, its own machine file
    Machines/Large.xml: Video Board, SD Card Board, UART Board and three Memory Boards, question 9's machine): an
@@ -226,6 +227,8 @@ A4 (S) Tests.  TestHCP65Lib, a new kernal test, Large (THL/TestHCP65Kernal.cpp b
    isn't, and the exit code.  Its load time from the card is printed (cycles at 25MHz), the first figure for a big
    program: the loader reads a bank at a time (KernalReadToUser), 5MB is 80 of them.  BootTest's heap block check
    (:176) compares with what the loader worked out, not the constant.  Exceptions and the rest pass unchanged.
+   Built 2026-12-03, HCP65 cf7a47e: large.exe loads in about 178.8M cycles (7.15 s at 25MHz).  Its project lists
+   UserLib's UserFiles.cpp, where KernalMapBanks is: without it the linker's stub stopped the processor.
 
 A5 (S) Pages and machines.  memory.md's table and rules, design/kernal.md (why the heap starts after the program, why
    the tables went to the top, the load time), w65c816.md's tables address, kernel-calls.md where it gives an address;
