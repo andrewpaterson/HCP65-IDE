@@ -199,6 +199,7 @@ A1 (S) The tables' user address moves to $FB-$FE (question 6); their physical ba
    program still links and runs, and only the multiplies' and soft float's table address differs.  Measure: modplay's
    cycles to sound on, and TestHCP65Lib's timings, the same (the address is in an operand, not a different
    instruction).
+   Built 2026-12-02, HCP65 f040a0f: modplay.exe the same 746,382 bytes and sound on in the same 1M cycle run as before.
 
 A2 (S) The heap starts after the program.  The loader works out the end of the highest section, rounded up to a
    bank, and the heap's first bank is that or $20, whichever is higher (question 7); it is kept per process
