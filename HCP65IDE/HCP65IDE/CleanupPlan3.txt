@@ -1420,6 +1420,26 @@ G13. Reading a declaration (G5): measure Complete Code by Type first (up to 250 
     scanning its file from the first byte); a per-fill cache of file texts and line starts if it costs.
 G14. Checking a unit (G13): question 11 decides PageExamples' target; one "a unit's problems in one file" in IXL used by
     the IDE.
+G15. Enable or disable a breakpoint (question 15, added 2026-12-02): a breakpoint's bEnabled is written to and read from
+    the user file and sent to the emulator (CIDEDebugger::SendBreakpoints), but only the user file can set it false:
+    no command does.  First copy from IntelliJ, checked and not from memory: the command's name, its gesture
+    (key and mouse in the gutter), which menus have it (the gutter's, the editor's, the Breakpoints window's) and how a
+    disabled breakpoint is drawn; write what was found in the step's note.  Then CIDEBreakpoints gets the command (on
+    the one at the caret's line), ShowGutter draws a disabled one as IntelliJ does, and the Breakpoints window shows it.
+    Checks, failing first: a script step disables the caret's breakpoint and the gutter and the Breakpoints window say
+    so; the user file keeps Enabled="false" across a reopen; a debugger check (both processors) runs past a disabled
+    breakpoint and stops at it once enabled again.  Whether address and data breakpoints get it too: ask, if IntelliJ
+    gives no answer.  [me]
+G16. Source breakpoints follow edits (question 16, added 2026-12-02): SIDESourceBreakpoint keeps uiLine, the line it was
+    set on, set only when it is added (CIDEBreakpoints::AddSourceBreakpoint), so lines added or removed above it leave
+    it on another statement, and the user file saves the old line.  CIDEDocumentAnchors::AdjustPlaces (the navigation
+    history, the results windows, the recent edits) gets the breakpoints: CIDEBreakpoints::AdjustPlaces moves each
+    source breakpoint in that file, redraws the gutter and the Breakpoints window, and (with a session) binds it again.
+    First copy from IntelliJ, checked and not from memory: what happens to one whose line is deleted (the question
+    guessed it goes with the line), and to one on a line split or joined; whether one moved while debugging is sent at
+    once or at the next build.  Checks, failing first: a breakpoint on a line, lines typed above it, the gutter and
+    printuserfile show it on the moved line; one whose line is deleted does what IntelliJ does; undo puts it back.
+    Comes after G15 (both are CIDEBreakpoints) and is independent of it.  [me]
 Left: CBuildConfiguration's debugging set-up as a struct (it only names the copy); GitLib's and ClaudeLib's commands as
 one class in CommonLibraries (G9: do P8 instead); one type for a line across the IDE (G4: the boundaries with WindowLib
 and CppCompilerLib keep the casts).
@@ -1551,10 +1571,10 @@ Questions for the user
    editor's menus), a disabled one is drawn hollow, and the rest (the user file, SendBreakpoints, the protocol's enabled
    field) already works.  The command's name, menu place and gesture are to be copied from IntelliJ when the step is
    planned (the question named them from memory, not checked).  A debugger check disables one and runs past it.  The
-   others considered: remove the flag; leave it.  Not a go-ahead to build it.
+   others considered: remove the flag; leave it.  Not a go-ahead to build it.  Its step: G15.
 16. Decided (the user, 2026-11-30: "Yes, they follow edits (Recommended)"): source breakpoints join the places that
    follow edits (CIDEDocuments::AdjustPlaces' list, or G4's CIDEDocumentAnchors'), so a breakpoint stays on its
    statement as lines are added or removed above it, and the user file saves where it is now.  What happens to one
    whose line is deleted is to be copied from IntelliJ when the step is planned (the question said it goes with the
    line, from memory, not checked).  The other considered: leave them at fixed line numbers.  Not a go-ahead to build
-   it.
+   it.  Its step: G16.
