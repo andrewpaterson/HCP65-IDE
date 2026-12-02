@@ -242,6 +242,9 @@ T1 (S) The solution.  solution_rows.py gives an added project rows of its own (-
    0xFB0000 (question 8), MathTables false, and UserLib's two units as its HCP65C816 sources.  Built in the IDE it
    compiles all of BaseLib under the kernal's Libc65 and links as one program (A3 lets the kernal load it): the
    first measure of the whole program as the IDE builds it.
+   Built 2026-12-03, CommonLibraries a741ad0db: MathTables false is dropped (the user, 2026-12-03: BaseLib's
+   multiplies need MathMult, so TestBaseLib links UserMathTables.asm and uses the tables).  TESTBASE.EXE is 4,555,817
+   bytes Release (last section ends $47B5FC) and 3,289,027 Debug ($33D6CC).
 
 T2 (M) A program per test, in the build.  The harness's split (one compile, then LinkWith a main left with one
    Test...(); call) moves from TestProject65 into CCPP65Builder, where both use it, and the HCP65Link group can ask
@@ -256,6 +259,10 @@ T2 (M) A program per test, in the build.  The harness's split (one compile, then
    TEST_PROJECT65_ONLY still runs a guarded test, as now.  TestBaseLib65Tests.cpp's two lists go, and
    TestStandardLib65's and TestSupportLib65's the same way.  TestBaseLib65 keeps its results exactly (its counts and
    the minimums).
+   Built 2026-12-03, CommonLibraries 51c92b6cb, the guards only (the split's move, ProgramPerTest and T6's runner
+   aren't built: one program was chosen).  TestThreadMallocator.cpp is #ifndef __LIBC65__, so the 65 compile of it is
+   empty and the guarded call was its only reference: nothing of it is linked.  The three 65 suites' programs and
+   asserts are the same before and after on both processors, 0 failed.
 
 T3 (M) The console under the kernal.  Libc65 built for a kernal program (UserLib's, or a define the HCP65Link group
    sets) sends stdout and stderr to device handle 1 a line at a time (one kernal call a line, not a byte), and
