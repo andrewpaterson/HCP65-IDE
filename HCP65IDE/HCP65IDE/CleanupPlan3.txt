@@ -1408,6 +1408,17 @@ G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibrarie
     tick, so the window stays live) and CBuildCommandLine (blocking, BuildCommandLine.cpp:468).  One BuildLib driver
     steps it for both through a callback, with a check of hcp65build's output for a workspace of several projects.
     The others considered: leave it out (it fixes no fault); a step of its own after G16.
+    Split as: a the sources from CVcxProject, b the run-configuration rule into CBuildWorkspace, c one way to put a
+    program on its card, d the build-order driver.
+    a built 2026-12-02: the [?] fault is real.  CHCP65Build::Describe takes each project's sources from its CVcxProject
+    items that the configuration compiles (IsCompiled), named as on disk (GetFullPath) and relative to the project's
+    folder by BuildWorkspace's MakeRelativePath ("../Shared/Extra.cpp" as before); CHCP65Build::IsCompiled and the
+    raw reader (CppCompilerLib's CVisualStudioProject, which BuildLib no longer uses) are gone from it.  A project the
+    build is given has been read, so CHCP65BuildProject::mszUnreadable was never set: it and the two places that read
+    it (AddDescription, hcp65build's -show-plain) are gone.  TestBuildLib's TestBuildHCP65Sources, failing first:
+    Input/Paired has an item in a comment (Gone.cpp), one in single quotes (Quoted.cpp) and one excluded (Never.cpp);
+    the old pairing compiled Gone.cpp and Kept.cpp, now Kept.cpp and Quoted.cpp.  TestBuildLib passes;
+    IDEChecks.py passes (692).
 G10. CIDERecent (G1): the Switcher (13 functions) as CIDESwitcher, a feature; the edit locations into
      CIDENavigationHistory
     (A15); AddFilePlace and OpenChooser as CIDEChooser's.  4 outside calls change.

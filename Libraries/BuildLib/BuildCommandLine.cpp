@@ -619,19 +619,6 @@ int CBuildCommandLine::ShowPlain(CArrayInt* paiOrder, const char* szToolDirector
 	cBuild.SetStartupProject(pcSolution->GetStartupProjectName());
 	cBuild.Describe();
 	pcDescription = cBuild.GetDescription();
-	for (i = 0; i < pcDescription->NumProjects(); i++)
-	{
-		if (!pcDescription->GetProject(i)->mszUnreadable.Empty())
-		{
-			szLine.Set("Could not read ");
-			szLine.Append(pcDescription->GetProject(i)->mszUnreadable);
-			szLine.Append('.');
-			WriteLine(szLine.Text());
-			szLine.Kill();
-			cBuild.Kill();
-			return BUILD_EXIT_FAILED;
-		}
-	}
 
 	szCurrent.Init();
 	cFileUtil.CurrentDirectory(&szCurrent);

@@ -22,9 +22,9 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
-#include "CppCompilerLib/VisualStudioProject.h"
 #include "VisualStudioLib/VcxItem.h"
 #include "VisualStudioLib/VcxText.h"
+#include "BuildWorkspace.h"
 #include "HCP65Build.h"
 
 
@@ -283,43 +283,12 @@ bool CHCP65Build::ReadStartupProject(CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the project's configuration compiles its uiSource'th source, as
-// CVisualStudioProject lists them: the uiSource'th ClCompile item of the
-// project isn't excluded from its build (CVcxProject::IsCompiled).
-//
-//////////////////////////////////////////////////////////////////////////
-bool CHCP65Build::IsCompiled(SBuildProject* psProject, size uiSource)
-{
-	CVcxItem*	pcItem;
-	size		i;
-	size		uiCompile;
-
-	uiCompile = 0;
-	for (i = 0; i < psProject->pcProject->NumItems(); i++)
-	{
-		pcItem = psProject->pcProject->GetItem(i);
-		if (pcItem->GetType() == VIT_ClCompile)
-		{
-			if (uiCompile == uiSource)
-			{
-				return psProject->pcProject->IsCompiled(pcItem, psProject->pcConfiguration);
-			}
-			uiCompile++;
-		}
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The solution's projects that the configuration builds, in order, as the
 // build's description: each project's own directory and its include
 // directories that are there (with their sub directories, which includes
-// like "BaseLib/Chars.h" are in), its sources as its Visual Studio project
-// lists them, its defines and its own compile options (its HCP65Compile
-// group's).  A project that can't be read is kept with
-// no sources, to say so when it is added.
+// like "BaseLib/Chars.h" are in), its sources (its ClCompile items, as
+// the project was read, that the configuration doesn't exclude), its
+// defines and its own compile options (its HCP65Compile group's).
 //
 //////////////////////////////////////////////////////////////////////////
 void CHCP65Build::Describe(void)
@@ -327,9 +296,12 @@ void CHCP65Build::Describe(void)
 	CArrayBuildProjects		asProjects;
 	SBuildProject*			psProject;
 	CHCP65BuildProject*		pcProject;
-	CVisualStudioProject	cProject;
+	CVcxItem*				pcItem;
 	CArrayChars				aszIncludes;
 	CFileUtil				cFileUtil;
+	CChars					szPath;
+	CChars					szSource;
+	const char*				szDirectory;
 	size					i;
 	size					j;
 
@@ -344,24 +316,23 @@ void CHCP65Build::Describe(void)
 			//The runtime, which the builder adds after the projects (AddLibc65), only what is used kept.
 			continue;
 		}
-		cProject.Init();
-		if (!cProject.Read(psProject->pcProject->GetFileName()))
+		szDirectory = psProject->pcProject->GetDirectory();
+		pcProject = mcDescription.AddProject(psProject->pcProject->GetName(), szDirectory, psProject->pcConfiguration->GetName(), psProject->bLibrary);
+		for (j = 0; j < psProject->pcProject->NumItems(); j++)
 		{
-			pcProject = mcDescription.AddProject(psProject->pcProject->GetName(), psProject->pcProject->GetDirectory(), psProject->pcConfiguration->GetName(), psProject->bLibrary);
-			pcProject->mszUnreadable.Set(psProject->pcProject->GetFileName());
-		}
-		else
-		{
-			pcProject = mcDescription.AddProject(psProject->pcProject->GetName(), cProject.GetDirectory(), psProject->pcConfiguration->GetName(), psProject->bLibrary);
-			for (j = 0; j < cProject.NumSources(); j++)
+			pcItem = psProject->pcProject->GetItem(j);
+			if (psProject->pcProject->IsCompiled(pcItem, psProject->pcConfiguration))
 			{
-				if (IsCompiled(psProject, j))
-				{
-					pcProject->maszSources.Add(cProject.GetSource(j));
-				}
+				//Named as on disk, relative to the project's directory ("Maths.cpp", "../Shared/Extra.cpp").
+				szPath.Init();
+				psProject->pcProject->GetFullPath(pcItem, &szPath);
+				szSource.Init();
+				MakeRelativePath(szDirectory, szPath.Text(), &szSource);
+				pcProject->maszSources.Add(szSource.Text());
+				szSource.Kill();
+				szPath.Kill();
 			}
 		}
-		cProject.Kill();
 
 		pcProject->mcIncludes.Add(psProject->pcProject->GetDirectory(), true);
 		aszIncludes.Init();
@@ -418,16 +389,7 @@ void CHCP65Build::AddDescription(CArrayChars* paszLines)
 		}
 		paszLines->Add(szLine.Text());
 		szLine.Kill();
-		if (!pcProject->mszUnreadable.Empty())
-		{
-			//Says it couldn't be read, as the builder does.
-			mcBuilder.AddVisualStudioProject(pcProject->mszName.Text(), pcProject->mszUnreadable.Text(), pcProject->mbLibrary);
-			AddLines(mcBuilder.GetErrors(), paszLines);
-		}
-		else
-		{
-			mcBuilder.AddProjectSources(pcProject->mszName.Text(), pcProject->mszDirectory.Text(), &pcProject->maszSources, pcProject->mbLibrary);
-		}
+		mcBuilder.AddProjectSources(pcProject->mszName.Text(), pcProject->mszDirectory.Text(), &pcProject->maszSources, pcProject->mbLibrary);
 
 		for (j = 0; j < pcProject->maszDefines.NumElements(); j++)
 		{

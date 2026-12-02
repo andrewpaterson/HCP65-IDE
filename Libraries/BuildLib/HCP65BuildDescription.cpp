@@ -68,7 +68,6 @@ void CHCP65BuildProject::Init(const char* szName, const char* szDirectory, const
 	mszName.Init(szName);
 	mszDirectory.Init(szDirectory);
 	mszLabel.Init(szLabel ? szLabel : "");
-	mszUnreadable.Init();
 	mcIncludes.Init();
 	maszSources.Init();
 	maszDefines.Init();
@@ -87,7 +86,6 @@ void CHCP65BuildProject::Kill(void)
 	maszDefines.Kill();
 	maszSources.Kill();
 	mcIncludes.Kill();
-	mszUnreadable.Kill();
 	mszLabel.Kill();
 	mszDirectory.Kill();
 	mszName.Kill();

@@ -48,15 +48,13 @@ public:
 //directory, a full path) as a library of the compiler (CCPP65Builder::AddProjectSources), its defines, and the compile
 //options that are its own where the program's others differ.  A library
 //project's units are linked only when something uses them; a program's always are.  Its line in the build's output
-//is "Name: Label" (the project's configuration, from a solution).  A solution's project that couldn't be read has no
-//sources and its project file in mszUnreadable, so the build says so.
+//is "Name: Label" (the project's configuration, from a solution).
 class CHCP65BuildProject
 {
 public:
 	CChars				mszName;
 	CChars				mszDirectory;
 	CChars				mszLabel;
-	CChars				mszUnreadable;
 	CHCP65BuildIncludes	mcIncludes;
 	CArrayChars			maszSources;
 	CArrayChars			maszDefines;

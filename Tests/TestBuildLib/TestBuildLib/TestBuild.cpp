@@ -5,6 +5,7 @@
 #include "BuildLib/SolutionBuild.h"
 #include "BuildLib/BuildWorkspace.h"
 #include "BuildLib/BuildUpToDate.h"
+#include "BuildLib/HCP65Build.h"
 #include "TestLib/Assert.h"
 
 
@@ -667,6 +668,42 @@ void TestBuildExcludedFromBuild(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The HCP65 build compiles the sources the project's items name, as the
+// project is read (CleanupPlan3 G9: it read the file again as text and
+// paired what it found with the items by position).  Paired has an item
+// in a comment (Gone.cpp, which isn't there), Kept.cpp, Quoted.cpp (its
+// Include in single quotes) and Never.cpp (excluded from the build): only
+// Kept.cpp and Quoted.cpp are compiled.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildHCP65Sources(void)
+{
+	CVcxSolution				cSolution;
+	CBuildConfiguration			cConfiguration;
+	CSolutionBuild				cBuild;
+	CArrayChars					aszLines;
+	CHCP65BuildProject*			pcProject;
+
+	cSolution.Init();
+	AssertTrue(cSolution.ReadProject("Input" _FS_ "Paired" _FS_ "Paired.vcxproj"));
+	cConfiguration.Init("Debug|HCP65C816", BT_W65C816, "Debug|Win32");
+	cBuild.Init();
+	aszLines.Init();
+	AssertInt(BS_Succeeded, TestBuildProject(&cBuild, &cSolution, &cConfiguration, "HCP65Paired", &aszLines));
+	AssertSize(1, ((CHCP65Build*)cBuild.GetBuild())->GetDescription()->NumProjects());
+	pcProject = ((CHCP65Build*)cBuild.GetBuild())->GetDescription()->GetProject(0);
+	AssertSize(2, pcProject->maszSources.NumElements());
+	AssertString("Kept.cpp", pcProject->maszSources.GetText(0));
+	AssertString("Quoted.cpp", pcProject->maszSources.GetText(1));
+	aszLines.Kill();
+	cBuild.Kill();
+	cConfiguration.Kill();
+	cSolution.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A Makefile project with GCC: its build command, run by the shell in its
 // folder, and its output the build's.  One without a command is built as
 // before (it has nothing to compile); one whose command fails fails the
@@ -848,6 +885,7 @@ void TestBuild(void)
 	TestBuildGCCUpToDate();
 	TestBuildGCCConfiguration();
 	TestBuildExcludedFromBuild();
+	TestBuildHCP65Sources();
 	TestBuildMakefile();
 #else
 	TestBuildGCCNotLinux();
