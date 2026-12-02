@@ -847,7 +847,7 @@ void CIDEDebugging::UpdateDebugView(bool bKeepCaret)
 // printstopped (whether it is
 // stopped, the program address as the target writes it and the source
 // line shown, then the Debug tab's status), and the debugger's windows'
-// (RunWindowsScript).  Each but bp, buildtab, line, built, answered,
+// (their steps in FindDebugStep's table).  Each but bp, buildtab, line, built, answered,
 // wait, the prints and the windows' waits for the debugger to be stopped
 // (or not debugging, for start).
 //
