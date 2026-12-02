@@ -1386,6 +1386,11 @@ G7. CIDEFindInFiles (G1): the query is spelt four ways; a struct SIDEFindQuery, 
     through GetFindWindow.  architecture.md counts 62 features (60 at G4b, and CIDEBreakpoints and this);
     navigation.md names it.  No behaviour changes: no new check.  The 21 find and replace checks pass; IDEChecks.py
     passes (690).
+    d begun 2026-12-02, the harness only: script steps finddialogopen:<scope>:<text> (the dialog made and searched, not
+    shown, left open for the steps after it), finddialogclose (its chosen result opened, "Opened <file> <line>:<column>")
+    and printreplacequestion, and CIDEFindWindow::AppendReplaceQuestion (Replace All's question, still naming the last
+    typed text).  Built (build 0); the suite not yet run with it.  Still to do: the two checks, failing first, then
+    Rerun and Replace with the dialog open and the question naming the tab's text.
 G8. Strings and comments skipped by one function: A16.
 G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibraries' raw-text reader and pairs its sources
     with CVcxProject's by position (IsCompiled), so a comment, an &amp; or single quotes would shift the answers [?] ->

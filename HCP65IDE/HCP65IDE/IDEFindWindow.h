@@ -107,6 +107,7 @@ public:
 	size					ReplaceSelectedFound(void);
 	size					ReplaceFound(CArrayInt* paiResults);
 	bool					CanReplaceFound(void);
+	void					AppendReplaceQuestion(CChars* pszDest);
 	Ptr<CIDEResultsSearch>	CreateResultsSearch(void) override;
 	void					ResultsSearchChosen(Ptr<CIDEResultsSearch> pSearch) override;
 	Ptr<CIDEResultsTabs>	GetTabs(void) const;

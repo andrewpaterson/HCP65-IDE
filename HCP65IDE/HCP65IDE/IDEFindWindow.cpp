@@ -779,6 +779,24 @@ size CIDEFindWindow::ReplaceFound(CArrayInt* paiResults)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What Replace All asks: "Replace 3 occurrences of 'Area' with 'Size' in
+// 2 files?".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindWindow::AppendReplaceQuestion(CChars* pszDest)
+{
+	pszDest->Append("Replace ");
+	AppendIDECount(pszDest, mpSearch->masFound.NumElements(), " occurrence of '", " occurrences of '");
+	pszDest->Append(mpcContent->GetFindInFiles()->GetQuery()->szText);
+	pszDest->Append("' with '");
+	pszDest->Append(mpSearch->mszFoundReplace);
+	pszDest->Append("' in ");
+	AppendIDECount(pszDest, mpSearch->maszFoundFiles.NumElements(), " file?", " files?");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every result replaced.  With bAsk the user is asked first, how many
 // there are in how many files said: the dialog's Replace All, which
 // hasn't shown them.
@@ -795,13 +813,8 @@ size CIDEFindWindow::ReplaceAllFound(bool bAsk)
 	}
 	if (bAsk)
 	{
-		szQuestion.Init("Replace ");
-		AppendIDECount(&szQuestion, mpSearch->masFound.NumElements(), " occurrence of '", " occurrences of '");
-		szQuestion.Append(mpcContent->GetFindInFiles()->GetQuery()->szText);
-		szQuestion.Append("' with '");
-		szQuestion.Append(mpSearch->mszFoundReplace);
-		szQuestion.Append("' in ");
-		AppendIDECount(&szQuestion, mpSearch->maszFoundFiles.NumElements(), " file?", " files?");
+		szQuestion.Init();
+		AppendReplaceQuestion(&szQuestion);
 		mpReplaceDialog = OMalloc<CMessageDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Replace in Files", szQuestion.Text());
 		szQuestion.Kill();
 		mpReplaceDialog->GetDialog()->SetOKCaption("Replace");

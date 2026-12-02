@@ -181,6 +181,9 @@ protected:
 	void	CommandFind(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandReplace(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandFindoptions(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandFinddialogopen(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandFinddialogclose(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintreplacequestion(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandFindselect(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintstartup(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintuserfile(const char* szCommand, Ptr<CIDEEditorTab> pTab);

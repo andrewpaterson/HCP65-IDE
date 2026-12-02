@@ -115,6 +115,76 @@ void CIDEScript::CommandReplace(const char* szCommand, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// finddialogopen:<...>:
+// Find in Files' dialog made and searched, but not shown, and left open while the steps after it run (as the Find tool
+// window can be used while the dialog is shown): finddialogopen:<scope>:<text>.  "Find dialog: [<text>] <status>".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandFinddialogopen(const char* szCommand, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEFindInFiles>	pFindInFiles;
+	Ptr<CFindInFilesDialog>	pFind;
+
+	pFindInFiles = mpcContent->GetFindInFiles();
+	pFindInFiles->meScope = GetScriptScope(&szCommand[15]);
+	if (strchr(&szCommand[15], ':') != NULL)
+	{
+		pFindInFiles->msQuery.szText.Set(strchr(&szCommand[15], ':') + 1);
+	}
+	pFindInFiles->CreateFind(false);
+	pFind = pFindInFiles->GetFind();
+	pFind->Finish();
+	printf("Find dialog: [%s] %s\n", pFind->GetText(), pFind->GetStatus());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// finddialogclose:
+// finddialogopen's dialog approved: its chosen result is opened, "Opened <file> <line>:<column>", and the dialog goes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandFinddialogclose(const char* szCommand, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEFindInFiles>	pFindInFiles;
+	Ptr<CFindInFilesDialog>	pFind;
+	int						iLine;
+	int						iColumn;
+
+	pFindInFiles = mpcContent->GetFindInFiles();
+	pFind = pFindInFiles->GetFind();
+	if (pFind.IsNull())
+	{
+		printf("No Find dialog.\n");
+		return;
+	}
+	if (pFind->Approve() && pFindInFiles->OpenFindChoice() && mpcContent->GetDocuments()->GetCaretPlace(&iLine, &iColumn))
+	{
+		printf("Opened %s %d:%d\n", GetIDEFileNamePart(mpcContent->GetDocuments()->GetActiveTab()->GetFileName()), iLine + 1, iColumn + 1);
+	}
+	pFindInFiles->mpDialog = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printreplacequestion:
+// What the Find tool window's Replace All would ask: "Replace question: <question>".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintreplacequestion(const char* szCommand, Ptr<CIDEEditorTab>)
+{
+	CChars	szQuestion;
+
+	szQuestion.Init();
+	mpcContent->GetFindWindow()->AppendReplaceQuestion(&szQuestion);
+	printf("Replace question: %s\n", szQuestion.Text());
+	szQuestion.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // findoptions:<...>:
 // findoptions:<letters>: Find in Files' Match case (c), Words (w) and Regex (r) as the letters say, - for none.
 //
