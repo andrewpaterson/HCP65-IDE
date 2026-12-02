@@ -254,6 +254,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpBookmarks);
 	M_Pointer(mpMarks);
 	M_Pointer(mpRecent);
+	M_Pointer(mpSwitcher);
 	M_Pointer(mpQuickInfo);
 	M_Pointer(mpCompletion);
 	M_Pointer(mpHierarchy);
@@ -326,6 +327,7 @@ void CIDEContent::Free(void)
 		//its run back as it goes; a dialog posts on its own window) (CleanupPlan3 H4).
 		mpWindow->CancelPosted(&mpCloseGuard);
 		mpWindow->CancelPosted(&mpRecent);
+		mpWindow->CancelPosted(&mpSwitcher);
 		mpWindow->CancelPosted(&mpHierarchy);
 		mpWindow->CancelPosted(&mpNavigator);
 		mpWindow->CancelPosted(&mpFindInFiles);
@@ -364,6 +366,7 @@ void CIDEContent::Free(void)
 		mpNavigator->Detach();
 		mpQuickInfo->Detach();
 		mpRecent->Detach();
+		mpSwitcher->Detach();
 	}
 	mcFileTemplates.Kill();
 	mcCodeModel.Kill();
@@ -507,6 +510,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpBookmarks = OMalloc<CIDEBookmarks>(this);
 	mpMarks = OMalloc<CIDEMarks>(this);
 	mpRecent = OMalloc<CIDERecent>(this);
+	mpSwitcher = OMalloc<CIDESwitcher>(this);
 	mpQuickInfo = OMalloc<CIDEQuickInfo>(this);
 	mpCompletion = OMalloc<CIDECompletion>(this);
 	mpHierarchy = OMalloc<CIDEHierarchy>(this);
@@ -637,6 +641,8 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	pWindowMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
 	pWindowMenu->AddItem(mpCommands->Find("Window.ResetLayout"));
 	mpDocuments->AddWindowItems(pWindowMenu);
+	pWindowMenu->AddSeparator();
+	mpSwitcher->AddWindowItems(pWindowMenu);
 	mpRecent->AddWindowItems(pWindowMenu);
 
 	mpMenuBar = OMalloc<CMenuBar>(mpWindow, mpTheme);
@@ -1362,6 +1368,7 @@ Ptr<CIDEBookmarks> CIDEContent::GetBookmarks(void) const { return mpBookmarks; }
 Ptr<CIDEMarks> CIDEContent::GetMarks(void) const { return mpMarks; }
 Ptr<CIDEToolWindows> CIDEContent::GetToolWindows(void) const { return mpToolWindows; }
 Ptr<CIDERecent> CIDEContent::GetRecent(void) const { return mpRecent; }
+Ptr<CIDESwitcher> CIDEContent::GetSwitcher(void) const { return mpSwitcher; }
 Ptr<CIDEQuickInfo> CIDEContent::GetQuickInfo(void) const { return mpQuickInfo; }
 Ptr<CIDECompletion> CIDEContent::GetCompletion(void) const { return mpCompletion; }
 Ptr<CIDEHierarchy> CIDEContent::GetHierarchy(void) const { return mpHierarchy; }

@@ -623,6 +623,7 @@ void CIDEScript::ViewPrintrecent(const char*, Ptr<CIDEEditorTab>)
 
 	szShown.Init();
 	mpcContent->GetRecent()->Print(&szShown);
+	mpcContent->GetNavigationHistory()->PrintEdits(&szShown);
 	printf("%s", szShown.Text());
 	szShown.Kill();
 	fflush(stdout);
@@ -637,7 +638,7 @@ void CIDEScript::ViewPrintrecent(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewSwitcherHold(const char*, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetRecent()->OpenSwitcher(false, true);
+	mpcContent->GetSwitcher()->OpenSwitcher(false, true);
 }
 
 
@@ -649,7 +650,7 @@ void CIDEScript::ViewSwitcherHold(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewSwitcherClose(const char*, Ptr<CIDEEditorTab>)
 {
-	if (!mpcContent->GetRecent()->CloseSwitcherFile())
+	if (!mpcContent->GetSwitcher()->CloseSwitcherFile())
 	{
 		printf("Switcher: nothing to close\n");
 		fflush(stdout);
@@ -665,10 +666,7 @@ void CIDEScript::ViewSwitcherClose(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewSwitcherRelease(const char*, Ptr<CIDEEditorTab>)
 {
-	if (mpcContent->GetRecent()->GetChooser().IsNotNull() && mpcContent->GetRecent()->GetChooser()->IsOpen())
-	{
-		mpcContent->GetRecent()->GetChooser()->GetPopup()->ChooseSelected();
-	}
+	mpcContent->GetSwitcher()->ChooseSelected();
 }
 
 

@@ -1445,8 +1445,19 @@ G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibrarie
     Runtime's project, both built in GetBuildOrder's order, each named first.  TestBuildLib passes (1299);
     IDEChecks.py passes (692), run once for d and G10.
 G10. CIDERecent (G1): the Switcher (13 functions) as CIDESwitcher, a feature; the edit locations into
-     CIDENavigationHistory
-    (A15); AddFilePlace and OpenChooser as CIDEChooser's.  4 outside calls change.
+    CIDENavigationHistory (A15); AddFilePlace and OpenChooser as CIDEChooser's.  4 outside calls change.
+    Built 2026-12-02.  CIDESwitcher (IDESwitcher.h, .cpp), a feature: the Switcher and Select Next and Previous Tab
+    (OpenSwitcher, CloseSwitcherFile, StepSwitcher, StepTab, their commands and the Window menu's items), with a
+    chooser of its own, listing the open files in CIDERecent's order.  The edit locations are CIDENavigationHistory's
+    (FileEdited, Last and Next Edit Location and their commands, HasEdit, NumEdits, GetEdit, ClearEdits, PrintEdits);
+    they follow edits and renames with Back's.  AddFilePlace and OpenChooser are CIDEChooser's (AddFilePlace,
+    OpenAtWindowTop).  CIDERecent keeps the recent files, Recent Files and Locations, Select In and Reopen Closed Tab.
+    The outside calls that changed: the anchors tell the history of edits, the solutions clear its edits as they close,
+    and the script's switcher and printrecent steps.  The commands keep their order (keys-and-buttons lists the keys in
+    it, and failed on the first build): CIDERecent::AddCommands has the history's (AddEditCommands) and the
+    Switcher's added where its own were.  navigation.md says who has what; architecture.md counts 63
+    features.  No behaviour changes: no new check.  The 13 recent, switcher and edit location checks pass; IDEChecks.py
+    passes (692).
 G11. CIDEQuickInfo (G1): five popups that share no state (link, parameter and type info, quick definition, quick
     documentation, the tool tip) as four features or four member classes, with one SIDEEditorPlace for its five "tab,
     place, change count" records; G12's single tip rule with it (W12).

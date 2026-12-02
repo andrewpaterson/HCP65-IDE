@@ -66,12 +66,14 @@ public:
 	void			Begin(const char* szTitle, bool bFilter, bool bPreview, const char* szButton);
 	void			AddHeading(const char* szName);
 	size			AddPlace(const char* szName, const char* szWhere, int32 iIcon, SIDELocation* psLocation);
+	size			AddFilePlace(const char* szFile, int32 iLine, int32 iColumn);
 	size			AddTarget(SIDETarget* psTarget);
 	void			SetSelectName(bool bSelectName);
 	void			SetGoesToChosen(bool bGoesToChosen);
 	void			SetOpensAbove(bool bOpensAbove);
 	void			SetSortMatches(bool bSortMatches);
 	bool			OpenAtCaret(size uiSelectedPlace = 0);
+	bool			OpenAtWindowTop(size uiSelectedPlace = 0);
 	bool			OpenAt(SInt32Vec2 sPosition, Ptr<CComponent> pOwner, size uiSelectedPlace = 0);
 	void			Close(void);
 	bool			IsOpen(void);

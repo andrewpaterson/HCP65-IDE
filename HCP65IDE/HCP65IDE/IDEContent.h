@@ -109,6 +109,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEMarks.h"
 #include "IDEToolWindows.h"
 #include "IDERecent.h"
+#include "IDESwitcher.h"
 #include "IDEQuickInfo.h"
 #include "IDECompletion.h"
 #include "IDEHierarchy.h"
@@ -255,7 +256,8 @@ protected:
 	Ptr<CIDEUserFile>			mpUserFile;			//The workspace's per-user file: breakpoints, bookmarks.
 	Ptr<CIDEBookmarks>			mpBookmarks;		//Bookmarks and their tool window.
 	Ptr<CIDEMarks>				mpMarks;			//Changed lines, kept usages and override marks.
-	Ptr<CIDERecent>				mpRecent;			//Recent files and locations, the switcher, edit locations.
+	Ptr<CIDERecent>				mpRecent;			//Recent files and locations, Select In, Reopen Closed Tab.
+	Ptr<CIDESwitcher>			mpSwitcher;			//The Switcher, Select Next and Previous Tab.
 	Ptr<CIDEQuickInfo>			mpQuickInfo;		//A name's declaration, Quick Definition, Parameter Info, Type Info.
 	Ptr<CIDECompletion>			mpCompletion;		//Code completion: the list of what can be written at the caret.
 	Ptr<CIDEHierarchy>			mpHierarchy;		//The Hierarchy tool window: type, method and call hierarchies.
@@ -378,6 +380,7 @@ public:
 	Ptr<CIDEMarks>			GetMarks(void) const;
 	Ptr<CIDEToolWindows>	GetToolWindows(void) const;
 	Ptr<CIDERecent>			GetRecent(void) const;
+	Ptr<CIDESwitcher>		GetSwitcher(void) const;
 	Ptr<CIDEQuickInfo>		GetQuickInfo(void) const;
 	Ptr<CIDECompletion>		GetCompletion(void) const;
 	Ptr<CIDEHierarchy>		GetHierarchy(void) const;

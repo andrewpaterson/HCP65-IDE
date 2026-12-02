@@ -176,6 +176,8 @@ void CIDENavigationHistory::Init(CIDEContent* pcContent)
 	miLastChange = 0;
 	miJumps = 0;
 	mbMoving = false;
+	masEdits.Init();
+	muiEdit = 0;
 	PostInit();
 }
 
@@ -196,6 +198,8 @@ void CIDENavigationHistory::Class(void)
 	U_Int64(miLastChange);
 	U_Int32(miJumps);
 	U_Bool(mbMoving);
+	U_Unknown(CIDENavigationPlaces, masEdits);
+	U_Size(muiEdit);
 }
 
 
@@ -205,6 +209,7 @@ void CIDENavigationHistory::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDENavigationHistory::Free(void)
 {
+	masEdits.Kill();
 	msLast.Kill();
 	msSettled.Kill();
 	masForward.Kill();
@@ -221,6 +226,19 @@ void CIDENavigationHistory::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	pCommands->Add("Navigate.Back", "Back", "Control+Alt+Cursor Left", Ptr<CImageCel>(), this, &CIDENavigationHistory::NavigateBack)->SetEnabledCheck(this, &CIDENavigationHistory::CanGoBack);
 	pCommands->Add("Navigate.Forward", "Forward", "Control+Alt+Cursor Right", Ptr<CImageCel>(), this, &CIDENavigationHistory::NavigateForward)->SetEnabledCheck(this, &CIDENavigationHistory::CanGoForward);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Last and Next Edit Location: added with Recent Files' commands, in the
+// order the keys are listed (CIDERecent::AddCommands).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENavigationHistory::AddEditCommands(Ptr<CCommandSet> pCommands)
+{
+	pCommands->Add("Navigate.LastEditLocation", "Last Edit Location", "Control+Shift+Backspace", Ptr<CImageCel>(), this, &CIDENavigationHistory::GoToLastEdit);
+	pCommands->Add("Navigate.NextEditLocation", "Next Edit Location", "", Ptr<CImageCel>(), this, &CIDENavigationHistory::GoToNextEdit);
 }
 
 
@@ -556,6 +574,7 @@ void CIDENavigationHistory::AdjustPlaces(const char* szFile, SIDEPlaceChange* ps
 	masForward.AdjustPlaces(szFile, psChange);
 	AdjustPlace(&msSettled, szFile, psChange);
 	AdjustPlace(&msLast, szFile, psChange);
+	masEdits.AdjustPlaces(szFile, psChange);
 }
 
 
@@ -617,4 +636,147 @@ void CIDENavigationHistory::FileRenamed(const char* szFrom, const char* szTo)
 	masForward.RenameFile(szFrom, szTo);
 	RenameIDEFileName(&msSettled.szFile, szFrom, szTo);
 	RenameIDEFileName(&msLast.szFile, szFrom, szTo);
+	masEdits.RenameFile(szFrom, szTo);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit of an open file (CIDEDocumentAnchors::DocumentChanged), after the
+// places have followed it: where it ended is a place edited, the last one
+// again if it is near it.  Last Edit Location starts from the newest.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENavigationHistory::FileEdited(const char* szFile, SIDEPlaceChange* psChange)
+{
+	SIDENavigationPlace*	psPlace;
+	int32					iLine;
+	int32					iColumn;
+
+	//Where the caret is left: after text put in, or where text was taken out.
+	iLine = (int32)psChange->psChange->uiLine;
+	iColumn = psChange->iColumn;
+	if (psChange->psChange->eChange == TDC_Inserted)
+	{
+		iLine = (int32)psChange->psChange->LastLine();
+		iColumn = psChange->iLastLength;
+	}
+	psPlace = (masEdits.NumElements() > 0) ? masEdits.Back() : NULL;
+	if ((psPlace == NULL) || !psPlace->szFile.Equals(szFile) || (psPlace->iLine > iLine + IDE_NAVIGATION_EDIT_LINES) || (iLine > psPlace->iLine + IDE_NAVIGATION_EDIT_LINES))
+	{
+		psPlace = masEdits.PushPlace(NULL, IDE_NAVIGATION_EDITS);
+		psPlace->szFile.Set(szFile);
+		psPlace->uiProject = mpcContent->GetCodeModel()->FindProjectOfFile(szFile);
+	}
+	psPlace->iLine = iLine;
+	psPlace->iColumn = iColumn;
+	muiEdit = masEdits.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Last Edit Location (Control+Shift+Backspace): the caret goes to the
+// place edited before the one it is at (the newest, the first time), and
+// Next Edit Location to the one after.  False, the status line saying so,
+// with none that way.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDENavigationHistory::GoToEdit(size uiEdit)
+{
+	SIDENavigationPlace*	psPlace;
+	SIDELocation			sLocation;
+	bool					bResult;
+
+	psPlace = masEdits.Get(uiEdit);
+	sLocation.Init(psPlace->szFile.Text());
+	sLocation.iLine = psPlace->iLine;
+	sLocation.iColumn = psPlace->iColumn;
+	bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation);
+	sLocation.szFileName.Kill();
+	if (bResult)
+	{
+		muiEdit = uiEdit;
+	}
+	return bResult;
+}
+
+
+bool CIDENavigationHistory::GoToLastEdit(void)
+{
+	Ptr<CIDEEditorTab>		pTab;
+	SIDENavigationPlace*	psPlace;
+	size					uiEdit;
+	int						iLine;
+	int						iColumn;
+
+	if ((masEdits.NumElements() == 0) || (muiEdit == 0))
+	{
+		mpcContent->ShowStatus((masEdits.NumElements() == 0) ? "Nothing has been edited yet." : "There is no edit location before this one.");
+		return false;
+	}
+	uiEdit = muiEdit - 1;
+
+	//Already there (the caret hasn't left where it last edited): the one before it.
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	psPlace = masEdits.Get(uiEdit);
+	if ((muiEdit == masEdits.NumElements()) && (uiEdit > 0) && pTab.IsNotNull() && pTab->GetCaretPlace(&iLine, &iColumn) && (iLine == psPlace->iLine) && psPlace->szFile.Equals(pTab->GetFileName()))
+	{
+		uiEdit--;
+	}
+	return GoToEdit(uiEdit);
+}
+
+
+bool CIDENavigationHistory::GoToNextEdit(void)
+{
+	if (muiEdit + 1 >= masEdits.NumElements())
+	{
+		mpcContent->ShowStatus("There is no edit location after this one.");
+		return false;
+	}
+	return GoToEdit(muiEdit + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a place in szFile was edited this session (Recent Files' Show
+// Edited Only).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDENavigationHistory::HasEdit(const char* szFile)
+{
+	return masEdits.HasFile(szFile);
+}
+
+
+size CIDENavigationHistory::NumEdits(void) const { return masEdits.NumElements(); }
+SIDENavigationPlace* CIDENavigationHistory::GetEdit(size uiIndex) { return masEdits.Get(uiIndex); }  //The oldest is 0.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The solutions have gone: so have the places edited in them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENavigationHistory::ClearEdits(void)
+{
+	masEdits.Clear();
+	muiEdit = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For checking: "Edit locations: 2 at 1".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENavigationHistory::PrintEdits(CChars* pszDest)
+{
+	pszDest->Append("Edit locations: ");
+	pszDest->Append((uint32)masEdits.NumElements());
+	pszDest->Append(" at ");
+	pszDest->Append((uint32)muiEdit);
+	pszDest->Append('\n');
 }

@@ -709,6 +709,7 @@ void CIDESolutions::LetGoOfWorkspace(void)
 		apcWindows[i]->Clear();
 	}
 	mpcContent->GetRecent()->Clear();
+	mpcContent->GetNavigationHistory()->ClearEdits();
 
 	mpcContent->GetCodeModel()->Kill();
 	mpcContent->GetWorkspace()->Clear();

@@ -292,6 +292,59 @@ bool CIDEChooser::OpenAtCaret(size uiSelectedPlace)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Opened in the middle of the window's top, over whatever has the keys
+// (the active editor if nothing does), as IntelliJ's Recent Files and
+// Switcher are, place uiSelectedPlace selected.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEChooser::OpenAtWindowTop(size uiSelectedPlace)
+{
+	Ptr<CComponent>	pOwner;
+	SInt32Vec2		sPosition;
+	SInt32Vec2		sSize;
+
+	sSize = mpcContent->GetWindow()->GetCanvas()->GetActualSize();
+	sPosition.Init(sSize.x / 4, sSize.y / 6);
+	pOwner = mpcContent->GetWindow()->GetFocus()->GetFocussedComponent();
+	if (pOwner.IsNull() && mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+	{
+		pOwner = mpcContent->GetDocuments()->GetEditor();
+	}
+	return OpenAt(sPosition, pOwner, uiSelectedPlace);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A place that is a file: its name, the folder it is in after it, and
+// where its caret goes.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEChooser::AddFilePlace(const char* szFile, int32 iLine, int32 iColumn)
+{
+	SIDELocation	sLocation;
+	CChars			szWhere;
+	const char*		szName;
+	size			uiPlace;
+
+	szName = GetIDEFileNamePart(szFile);
+	szWhere.Init();
+	if (szName > szFile + 1)
+	{
+		szWhere.Append(szFile, (size)(szName - szFile) - 1);
+	}
+	sLocation.Init(szFile);
+	sLocation.iLine = iLine;
+	sLocation.iColumn = iColumn;
+	uiPlace = AddPlace(szName, szWhere.Text(), GetFileIcon(szFile), &sLocation);
+	sLocation.szFileName.Kill();
+	szWhere.Kill();
+	return uiPlace;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Opened with its top left at sPosition, in the window's client space,
 // for pOwner.  False if it has no places.
 //

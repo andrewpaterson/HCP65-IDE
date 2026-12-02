@@ -31,7 +31,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define IDE_RECENT_FILE_TAG		"RecentFile"
-#define IDE_RECENT_NOT_TOOL		-1
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -44,14 +43,9 @@ void CIDERecent::Init(CIDEContent* pcContent)
 	mpcContent = pcContent;
 	masFiles.Init();
 	maszClosed.Init();
-	masEdits.Init();
-	muiEdit = 0;
 	meChooser = IRC_None;
-	maiChoices.Init();
 	mbChangedOnly = false;
 	mbEditedOnly = false;
-	mszSwitcherClose.Init();
-	muiSwitcherRow = 0;
 	mbDirty = false;
 	miDirty = 0;
 	mbLettingGo = false;
@@ -68,15 +62,10 @@ void CIDERecent::Class(void)
 	CIDEFeature::Class();
 	U_Unknown(CArrayIDERecentFiles, masFiles);
 	U_Unknown(CArrayChars, maszClosed);
-	U_Unknown(CIDENavigationPlaces, masEdits);
-	U_Size(muiEdit);
 	M_Pointer(mpChooser);
 	U_Enum(meChooser);
-	U_Unknown(CArrayInt, maiChoices);
 	U_Bool(mbChangedOnly);
 	U_Bool(mbEditedOnly);
-	U_String(mszSwitcherClose);
-	U_Size(muiSwitcherRow);
 	U_Bool(mbDirty);
 	U_Int64(miDirty);
 	U_Bool(mbLettingGo);
@@ -97,9 +86,6 @@ void CIDERecent::Free(void)
 		mpChooser->GetButtonClickEvent()->Remove(this);
 	}
 	RemoveAll();
-	mszSwitcherClose.Kill();
-	maiChoices.Kill();
-	masEdits.Kill();
 	maszClosed.Kill();
 	masFiles.Kill();
 }
@@ -107,20 +93,17 @@ void CIDERecent::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Navigate's and Window's, with IntelliJ IDEA's keys.
+// Navigate's and Window's, with IntelliJ IDEA's keys: the edit locations'
+// and the Switcher's among them, in the order the keys are listed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDERecent::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	pCommands->Add("Navigate.RecentFiles", "Recent Files", "Control+E", Ptr<CImageCel>(), this, &CIDERecent::ShowRecentFiles);
 	pCommands->Add("Navigate.RecentLocations", "Recent Locations", "Control+Shift+E", Ptr<CImageCel>(), this, &CIDERecent::ShowRecentLocations);
-	pCommands->Add("Navigate.LastEditLocation", "Last Edit Location", "Control+Shift+Backspace", Ptr<CImageCel>(), this, &CIDERecent::GoToLastEdit);
-	pCommands->Add("Navigate.NextEditLocation", "Next Edit Location", "", Ptr<CImageCel>(), this, &CIDERecent::GoToNextEdit);
+	mpcContent->GetNavigationHistory()->AddEditCommands(pCommands);
 	pCommands->Add("Navigate.SelectIn", "Select In...", "Alt+F1", Ptr<CImageCel>(), this, &CIDERecent::ShowSelectIn)->SetEnabledCheck(this, &CIDERecent::HasEditor);
-	pCommands->Add("Window.Switcher", "Switcher", "Control+Tab", Ptr<CImageCel>(), this, &CIDERecent::ShowSwitcher);
-	pCommands->Add("Window.SwitcherBackward", "Switcher Backward", "Control+Shift+Tab", Ptr<CImageCel>(), this, &CIDERecent::ShowSwitcherBackward);
-	pCommands->Add("Window.NextTab", "Select Next Tab", "Alt+Cursor Right", Ptr<CImageCel>(), this, &CIDERecent::SelectNextTab)->SetEnabledCheck(this, &CIDERecent::HasEditor);
-	pCommands->Add("Window.PreviousTab", "Select Previous Tab", "Alt+Cursor Left", Ptr<CImageCel>(), this, &CIDERecent::SelectPreviousTab)->SetEnabledCheck(this, &CIDERecent::HasEditor);
+	mpcContent->GetSwitcher()->AddCommands(pCommands);
 	pCommands->Add("Window.ReopenClosedTab", "Reopen Closed Tab", "", Ptr<CImageCel>(), this, &CIDERecent::ReopenClosedTab)->SetEnabledCheck(this, &CIDERecent::CanReopenClosedTab);
 }
 
@@ -137,10 +120,6 @@ void CIDERecent::AddNavigateItems(Ptr<CMenuContainer> pMenu)
 
 void CIDERecent::AddWindowItems(Ptr<CMenuContainer> pMenu)
 {
-	pMenu->AddSeparator();
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Window.Switcher"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Window.NextTab"));
-	pMenu->AddItem(mpcContent->GetCommands()->Find("Window.PreviousTab"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Window.ReopenClosedTab"));
 }
 
@@ -285,51 +264,6 @@ void CIDERecent::FileClosed(Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An edit of an open file (CIDEDocumentAnchors::DocumentChanged), after the
-// places have followed it: where it ended is a place edited, the last one
-// again if it is near it.  Last Edit Location starts from the newest.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDERecent::FileEdited(const char* szFile, SIDEPlaceChange* psChange)
-{
-	SIDENavigationPlace*	psPlace;
-	int32					iLine;
-	int32					iColumn;
-
-	//Where the caret is left: after text put in, or where text was taken out.
-	iLine = (int32)psChange->psChange->uiLine;
-	iColumn = psChange->iColumn;
-	if (psChange->psChange->eChange == TDC_Inserted)
-	{
-		iLine = (int32)psChange->psChange->LastLine();
-		iColumn = psChange->iLastLength;
-	}
-	psPlace = (masEdits.NumElements() > 0) ? masEdits.Back() : NULL;
-	if ((psPlace == NULL) || !psPlace->szFile.Equals(szFile) || (psPlace->iLine > iLine + IDE_RECENT_EDIT_LINES) || (iLine > psPlace->iLine + IDE_RECENT_EDIT_LINES))
-	{
-		psPlace = masEdits.PushPlace(NULL, IDE_RECENT_EDITS);
-		psPlace->szFile.Set(szFile);
-		psPlace->uiProject = mpcContent->GetCodeModel()->FindProjectOfFile(szFile);
-	}
-	psPlace->iLine = iLine;
-	psPlace->iColumn = iColumn;
-	muiEdit = masEdits.NumElements();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An edit of an open file: the places edited in it move with their text.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDERecent::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
-{
-	masEdits.AdjustPlaces(szFile, psChange);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The workspace is about to close its files: the user's file has changed,
 // to be written with the open ones' carets where they are (WriteUser:
 // CIDESolutions::LetGoOfWorkspace has it written before the tabs close),
@@ -356,8 +290,6 @@ void CIDERecent::Clear(void)
 {
 	RemoveAll();
 	maszClosed.ReInit();
-	masEdits.Clear();
-	muiEdit = 0;
 	mbDirty = false;
 	mbLettingGo = false;
 }
@@ -400,59 +332,9 @@ void CIDERecent::BeginChooser(EIDERecentChooser eChooser, const char* szTitle, b
 		mpChooser->GetButtonClickEvent()->Add(this, &CIDERecent::ButtonClicked);
 	}
 	meChooser = eChooser;
-	maiChoices.ReInit();
 	mpChooser->Begin(szTitle, bFilter, bPreview, szButton);
 	mpChooser->SetSelectName(false);
 	mpChooser->SetGoesToChosen((eChooser == IRC_Files) || (eChooser == IRC_Locations));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Opened in the middle of the window's top, over whatever has the keys.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDERecent::OpenChooser(size uiSelected)
-{
-	Ptr<CComponent>	pOwner;
-	SInt32Vec2		sPosition;
-	SInt32Vec2		sSize;
-
-	sSize = mpcContent->GetWindow()->GetCanvas()->GetActualSize();
-	sPosition.Init(sSize.x / 4, sSize.y / 6);
-	pOwner = mpcContent->GetWindow()->GetFocus()->GetFocussedComponent();
-	if (pOwner.IsNull() && HasActiveTab())
-	{
-		pOwner = mpcContent->GetDocuments()->GetEditor();
-	}
-	return mpChooser->OpenAt(sPosition, pOwner, uiSelected);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A row for a file: its name, the folder it is in after it, and where its
-// caret goes.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDERecent::AddFilePlace(const char* szFile, int32 iLine, int32 iColumn)
-{
-	SIDELocation	sLocation;
-	CChars			szWhere;
-	const char*		szName;
-
-	szName = GetIDEFileNamePart(szFile);
-	szWhere.Init();
-	if (szName > szFile + 1)
-	{
-		szWhere.Append(szFile, (size)(szName - szFile) - 1);
-	}
-	sLocation.Init(szFile);
-	sLocation.iLine = iLine;
-	sLocation.iColumn = iColumn;
-	mpChooser->AddPlace(szName, szWhere.Text(), mpChooser->GetFileIcon(szFile), &sLocation);
-	sLocation.szFileName.Kill();
-	szWhere.Kill();
 }
 
 
@@ -500,7 +382,7 @@ bool CIDERecent::ShowRecentFiles(void)
 			{
 				pTab->GetCaretPlace(&iLine, &iColumn);
 			}
-			AddFilePlace(psFile->szFile.Text(), iLine, iColumn);
+			mpChooser->AddFilePlace(psFile->szFile.Text(), iLine, iColumn);
 			uiAdded++;
 		}
 	}
@@ -519,7 +401,7 @@ bool CIDERecent::ShowRecentFiles(void)
 		mpcContent->ShowStatus("There are no other recent files.");
 		return false;
 	}
-	return OpenChooser(0);
+	return mpChooser->OpenAtWindowTop(0);
 }
 
 
@@ -530,7 +412,7 @@ bool CIDERecent::ShowRecentFiles(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDERecent::IsEdited(const char* szFile)
 {
-	return masEdits.HasFile(szFile);
+	return mpcContent->GetNavigationHistory()->HasEdit(szFile);
 }
 
 
@@ -557,7 +439,7 @@ bool CIDERecent::ShowRecentLocations(void)
 	int32					iLastLine;
 
 	pcHistory = &mpcContent->GetNavigationHistory();
-	uiNumPlaces = mbChangedOnly ? masEdits.NumElements() : pcHistory->NumBack();
+	uiNumPlaces = mbChangedOnly ? pcHistory->NumEdits() : pcHistory->NumBack();
 	BeginChooser(IRC_Locations, mbChangedOnly ? "Recent Locations: Changed" : "Recent Locations", true, true, mbChangedOnly ? "Show All" : "Show Changed Only");
 	cLines.Init(&mpcContent->GetDocuments());
 	szLastFile = NULL;
@@ -565,7 +447,7 @@ bool CIDERecent::ShowRecentLocations(void)
 	uiAdded = 0;
 	for (i = uiNumPlaces; i > 0; i--)
 	{
-		psPlace = mbChangedOnly ? masEdits.Get(i - 1) : pcHistory->GetBackPlace(i - 1);
+		psPlace = mbChangedOnly ? pcHistory->GetEdit(i - 1) : pcHistory->GetBackPlace(i - 1);
 		if (szLastFile && (psPlace->iLine == iLastLine) && psPlace->szFile.Equals(szLastFile))
 		{
 			continue;
@@ -613,7 +495,7 @@ bool CIDERecent::ShowRecentLocations(void)
 		mpcContent->ShowStatus("There are no recent locations yet.");
 		return false;
 	}
-	return OpenChooser(0);
+	return mpChooser->OpenAtWindowTop(0);
 }
 
 
@@ -652,207 +534,6 @@ void CIDERecent::ReopenFiles(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Switcher (Control+Tab, and with Shift backwards): the open files,
-// most recent first, then the tool windows.  Held (Control is down) it
-// stays open with the file before this one selected (or the last row,
-// backwards), each Control+Tab moving on, and letting Control go chooses.
-// Not held, as a quick Control+Tab is by the time it gets here, it goes
-// straight to the file before this one.  uiSelected is the row's place to
-// select instead (the last, if there are fewer), MAX_SIZE for those.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDERecent::OpenSwitcher(bool bBackward, bool bHeld, size uiSelected)
-{
-	Ptr<CIDEEditorTab>	pTab;
-	Ptr<CDockPane>		pPane;
-	SIDELocation		sLocation;
-	size				i;
-	size				uiFiles;
-	size				uiPlaces;
-	int					iLine;
-	int					iColumn;
-	int					iNotTool;
-	int					iTool;
-
-	if (StepSwitcher(bBackward))
-	{
-		return true;
-	}
-
-	BeginChooser(IRC_Switcher, "Switcher", false, false, NULL);
-	iNotTool = IDE_RECENT_NOT_TOOL;
-	uiFiles = 0;
-	for (i = 0; i < masFiles.NumElements(); i++)
-	{
-		pTab = mpcContent->GetDocuments()->FindTab(masFiles.Get(i)->szFile.Text());
-		if (pTab.IsNotNull())
-		{
-			iLine = 0;
-			iColumn = 0;
-			pTab->GetCaretPlace(&iLine, &iColumn);
-			AddFilePlace(pTab->GetFileName(), iLine, iColumn);
-			maiChoices.Add(iNotTool);
-			uiFiles++;
-		}
-	}
-	uiPlaces = uiFiles;
-	for (i = 0; i < mpcContent->GetDock()->NumPanes(); i++)
-	{
-		pPane = mpcContent->GetDock()->GetPane(i);
-		if (pPane->GetKind() == DPK_Tool)
-		{
-			if (uiPlaces == uiFiles)
-			{
-				mpChooser->AddHeading("Tool Windows");
-			}
-			sLocation.Init();
-			mpChooser->AddPlace(pPane->GetTitle(), "", -1, &sLocation);
-			sLocation.szFileName.Kill();
-			iTool = (int)i;
-			maiChoices.Add(iTool);
-			uiPlaces++;
-		}
-	}
-	if (uiPlaces == 0)
-	{
-		return false;
-	}
-	if (uiSelected == MAX_SIZE)
-	{
-		uiSelected = bBackward ? uiPlaces - 1 : ((uiFiles > 1) ? 1 : 0);
-	}
-	else if (uiSelected >= uiPlaces)
-	{
-		uiSelected = uiPlaces - 1;
-	}
-	if (!OpenChooser(uiSelected))
-	{
-		return false;
-	}
-	if (!bHeld)
-	{
-		return mpChooser->GetPopup()->ChooseSelected();
-	}
-
-	//Letting Control go chooses: whichever Control, heard by the list, which has the keys.  Up and Down, which the
-	//list doesn't take with Control held, move as Control+Shift+Tab and Control+Tab do.
-	mpChooser->GetPopup()->GetList()->AddInputAction(IAF_KeyUp, "Left Control", this, &CIDERecent::SwitcherReleased);
-	mpChooser->GetPopup()->GetList()->AddInputAction(IAF_KeyUp, "Right Control", this, &CIDERecent::SwitcherReleased);
-	mpChooser->GetPopup()->GetList()->AddInputAction(IAF_Chord, "Control+Cursor Up", this, &CIDERecent::SwitcherUp);
-	mpChooser->GetPopup()->GetList()->AddInputAction(IAF_Chord, "Control+Cursor Down", this, &CIDERecent::SwitcherDown);
-
-	//Delete and Backspace close the selected file, with Control held as it is and without.
-	mpChooser->GetPopup()->GetList()->AddInputAction(IAF_Chord, "Control+Delete", this, &CIDERecent::SwitcherClose);
-	mpChooser->GetPopup()->GetList()->AddInputAction(IAF_Chord, "Control+Backspace", this, &CIDERecent::SwitcherClose);
-	mpChooser->GetPopup()->GetList()->AddInputAction(IAF_KeyDown, "Delete", this, &CIDERecent::SwitcherClose);
-	mpChooser->GetPopup()->GetList()->AddInputAction(IAF_KeyDown, "Backspace", this, &CIDERecent::SwitcherClose);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Delete or Backspace in the Switcher: the selected row's file is closed
-// and the Switcher is left open, the row that took its place selected.  A
-// tool window's row does nothing.  The Switcher closes first and the file
-// at the next tick, as its popup may be over the editor that goes; it is
-// opened again then, held.  A file with changes is asked about as any
-// closing is, and the Switcher isn't opened again over the question.
-// False if the Switcher isn't open on a file.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDERecent::CloseSwitcherFile(void)
-{
-	Ptr<CChooserPopup>	pPopup;
-	SGoToItem*			psItem;
-
-	if ((meChooser != IRC_Switcher) || mpChooser.IsNull() || !mpChooser->IsOpen())
-	{
-		return false;
-	}
-	pPopup = mpChooser->GetPopup();
-	psItem = pPopup->GetSelectedItem();
-	if ((psItem == NULL) || (psItem->uiData >= maiChoices.NumElements()) || (maiChoices.GetValue(psItem->uiData) != IDE_RECENT_NOT_TOOL))
-	{
-		return false;
-	}
-	mszSwitcherClose.Set(mpChooser->GetPlace(psItem->uiData)->szFileName.Text());
-	muiSwitcherRow = psItem->uiData;
-	mpChooser->Close();
-	mpcContent->GetWindow()->Post(this, &CIDERecent::CloseSwitcherFileAndReopen);
-	return true;
-}
-
-
-void CIDERecent::SwitcherClose(SComponentInputEvent* psEvent) { CloseSwitcherFile(); }
-
-
-void CIDERecent::CloseSwitcherFileAndReopen(void)
-{
-	if (mszSwitcherClose.Empty())
-	{
-		return;
-	}
-	mpcContent->GetDocuments()->CloseFile(mszSwitcherClose.Text());
-	if (mpcContent->GetDocuments()->FindTab(mszSwitcherClose.Text()).IsNull())
-	{
-		OpenSwitcher(false, true, muiSwitcherRow);
-	}
-	mszSwitcherClose.Clear();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The open Switcher's next row is selected, or the one before, round the
-// ends and over the heading.  False if it isn't open.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDERecent::StepSwitcher(bool bBackward)
-{
-	Ptr<CChooserPopup>	pPopup;
-	size				i;
-	int32				iRow;
-	int32				iStep;
-
-	if ((meChooser != IRC_Switcher) || mpChooser.IsNull() || !mpChooser->IsOpen())
-	{
-		return false;
-	}
-	pPopup = mpChooser->GetPopup();
-	iStep = bBackward ? -1 : 1;
-	iRow = pPopup->GetSelectedRow();
-	for (i = 0; i < pPopup->NumRows(); i++)
-	{
-		iRow = (iRow + iStep + (int32)pPopup->NumRows()) % (int32)pPopup->NumRows();
-		if (pPopup->SelectRow(iRow))
-		{
-			break;
-		}
-	}
-	return true;
-}
-
-
-void CIDERecent::SwitcherUp(SComponentInputEvent* psEvent) { StepSwitcher(true); }
-void CIDERecent::SwitcherDown(SComponentInputEvent* psEvent) { StepSwitcher(false); }
-
-
-bool CIDERecent::ShowSwitcher(void) { return OpenSwitcher(false, mpcContent->GetWindow()->GetComponentInput()->IsControl()); }
-bool CIDERecent::ShowSwitcherBackward(void) { return OpenSwitcher(true, mpcContent->GetWindow()->GetComponentInput()->IsControl()); }
-
-
-void CIDERecent::SwitcherReleased(SComponentInputEvent* psEvent)
-{
-	if ((meChooser == IRC_Switcher) && mpChooser.IsNotNull() && mpChooser->IsOpen())
-	{
-		mpChooser->GetPopup()->ChooseSelected();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Select In (Alt+F1): where the active file can be shown selected.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -873,103 +554,36 @@ bool CIDERecent::ShowSelectIn(void)
 		mpChooser->AddPlace(aszTargets[i], "", -1, &sLocation);
 		sLocation.szFileName.Kill();
 	}
-	return OpenChooser(0);
+	return mpChooser->OpenAtWindowTop(0);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One was chosen that the chooser doesn't go to itself: the Switcher's
-// file or tool window is shown, with the keys; Select In's target shows
-// the active file selected.
+// One was chosen that the chooser doesn't go to itself: Select In's
+// target shows the active file selected.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDERecent::Chosen(void)
 {
-	Ptr<CIDEEditorTab>	pTab;
-	SIDELocation*		psPlace;
-	int32				iChosen;
-	int					iTool;
+	int32	iChosen;
 
 	iChosen = mpChooser->GetChosenIndex();
-	if (iChosen < 0)
+	if ((iChosen < 0) || (meChooser != IRC_SelectIn))
 	{
 		return;
 	}
-	if (meChooser == IRC_Switcher)
+	if (iChosen == 0)
 	{
-		iTool = ((size)iChosen < maiChoices.NumElements()) ? maiChoices.GetValue((size)iChosen) : IDE_RECENT_NOT_TOOL;
-		if (iTool != IDE_RECENT_NOT_TOOL)
-		{
-			if ((size)iTool < mpcContent->GetDock()->NumPanes())
-			{
-				mpcContent->GetDock()->Activate(mpcContent->GetDock()->GetPane((size)iTool));
-			}
-			return;
-		}
-		psPlace = mpChooser->GetPlace((size)iChosen);
-		pTab = mpcContent->GetDocuments()->FindTab(psPlace->szFileName.Text());
-		if (pTab.IsNotNull())
-		{
-			mpcContent->GetDock()->Activate(pTab->GetDockPane());
-			mpcContent->GetDocuments()->FocusActiveEditor();
-		}
+		mpcContent->GetSolutions()->ShowActiveFileInExplorer();
+		mpcContent->GetDock()->Activate(mpcContent->GetSolutions()->GetExplorerTool());
+		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetSolutions()->GetExplorer()->GetTree());
 	}
-	else if (meChooser == IRC_SelectIn)
+	else
 	{
-		if (iChosen == 0)
-		{
-			mpcContent->GetSolutions()->ShowActiveFileInExplorer();
-			mpcContent->GetDock()->Activate(mpcContent->GetSolutions()->GetExplorerTool());
-			mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetSolutions()->GetExplorer()->GetTree());
-		}
-		else
-		{
-			mpcContent->GetStructure()->ShowStructureWindow();
-		}
+		mpcContent->GetStructure()->ShowStructureWindow();
 	}
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Select Next Tab and Select Previous Tab (Alt+Right, Alt+Left): the
-// document beside the active one in its group's tabs, round the ends.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDERecent::StepTab(bool bNext)
-{
-	Ptr<CDockPane>	pActive;
-	Ptr<CDockGroup>	pGroup;
-	size			uiNumPanes;
-	size			i;
-
-	pActive = mpcContent->GetDock()->GetActiveDocument();
-	if (pActive.IsNull() || pActive->GetGroup().IsNull())
-	{
-		return false;
-	}
-	pGroup = pActive->GetGroup();
-	uiNumPanes = pGroup->NumPanes();
-	for (i = 0; i < uiNumPanes; i++)
-	{
-		if (pGroup->GetPane(i) == pActive)
-		{
-			break;
-		}
-	}
-	if ((i == uiNumPanes) || (uiNumPanes < 2))
-	{
-		return false;
-	}
-	i = bNext ? ((i + 1) % uiNumPanes) : ((i + uiNumPanes - 1) % uiNumPanes);
-	mpcContent->GetDock()->Activate(pGroup->GetPane(i));
-	return true;
-}
-
-
-bool CIDERecent::SelectNextTab(void) { return StepTab(true); }
-bool CIDERecent::SelectPreviousTab(void) { return StepTab(false); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1023,71 +637,6 @@ bool CIDERecent::ReopenClosedTab(void)
 		mpcContent->ShowStatus("No tab has been closed that isn't open again.");
 	}
 	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Last Edit Location (Control+Shift+Backspace): the caret goes to the
-// place edited before the one it is at (the newest, the first time), and
-// Next Edit Location to the one after.  False, the status line saying so,
-// with none that way.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDERecent::GoToEdit(size uiEdit)
-{
-	SIDENavigationPlace*	psPlace;
-	SIDELocation			sLocation;
-	bool					bResult;
-
-	psPlace = masEdits.Get(uiEdit);
-	sLocation.Init(psPlace->szFile.Text());
-	sLocation.iLine = psPlace->iLine;
-	sLocation.iColumn = psPlace->iColumn;
-	bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation);
-	sLocation.szFileName.Kill();
-	if (bResult)
-	{
-		muiEdit = uiEdit;
-	}
-	return bResult;
-}
-
-
-bool CIDERecent::GoToLastEdit(void)
-{
-	Ptr<CIDEEditorTab>		pTab;
-	SIDENavigationPlace*	psPlace;
-	size					uiEdit;
-	int						iLine;
-	int						iColumn;
-
-	if ((masEdits.NumElements() == 0) || (muiEdit == 0))
-	{
-		mpcContent->ShowStatus((masEdits.NumElements() == 0) ? "Nothing has been edited yet." : "There is no edit location before this one.");
-		return false;
-	}
-	uiEdit = muiEdit - 1;
-
-	//Already there (the caret hasn't left where it last edited): the one before it.
-	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	psPlace = masEdits.Get(uiEdit);
-	if ((muiEdit == masEdits.NumElements()) && (uiEdit > 0) && pTab.IsNotNull() && pTab->GetCaretPlace(&iLine, &iColumn) && (iLine == psPlace->iLine) && psPlace->szFile.Equals(pTab->GetFileName()))
-	{
-		uiEdit--;
-	}
-	return GoToEdit(uiEdit);
-}
-
-
-bool CIDERecent::GoToNextEdit(void)
-{
-	if (muiEdit + 1 >= masEdits.NumElements())
-	{
-		mpcContent->ShowStatus("There is no edit location after this one.");
-		return false;
-	}
-	return GoToEdit(muiEdit + 1);
 }
 
 
@@ -1154,8 +703,7 @@ void CIDERecent::ReadUser(CMarkupTag* pcRoot)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// For checking: "Recent files: Shapes.cpp:12, Main.cpp:1 (closed)" and
-// "Edit locations: 2 at 1".
+// For checking: "Recent files: Shapes.cpp:12, Main.cpp:1 (closed)".
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDERecent::Print(CChars* pszDest)
@@ -1176,23 +724,18 @@ void CIDERecent::Print(CChars* pszDest)
 			pszDest->Append(" (closed)");
 		}
 	}
-	pszDest->Append("\nEdit locations: ");
-	pszDest->Append((uint32)masEdits.NumElements());
-	pszDest->Append(" at ");
-	pszDest->Append((uint32)muiEdit);
 	pszDest->Append('\n');
 }
 
 
 size CIDERecent::NumFiles(void) const { return masFiles.NumElements(); }
 SIDERecentFile* CIDERecent::GetFile(size uiIndex) { return masFiles.Get(uiIndex); }
-Ptr<CIDEChooser> CIDERecent::GetChooser(void) const { return mpChooser; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A renamed file is its new name in the recent files, the closed tabs and
-// the edit locations.
+// A renamed file is its new name in the recent files and the closed
+// tabs.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDERecent::FileRenamed(const char* szFrom, const char* szTo)
@@ -1207,7 +750,6 @@ void CIDERecent::FileRenamed(const char* szFrom, const char* szTo)
 	{
 		RenameIDEFileName(maszClosed.Get(i), szFrom, szTo);
 	}
-	masEdits.RenameFile(szFrom, szTo);
 }
 
 

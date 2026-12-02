@@ -131,14 +131,16 @@ workspace's `.hcp65user` ([`CIDEUserFile`]), which several features write a part
 
 ## Between files
 
-[`CIDERecent`] keeps the files shown in editors, most recent first and closed ones too, and the places edited (an
-edit within three lines of the last is the same place).  It hears of the editor in front from
-[`CIDEDocuments::SetActiveTab`], which every change of the active tab goes through, of a closing tab from
-[`CIDEContent::PaneClosed`], and of edits from [`CIDEDocumentAnchors::DocumentChanged`].  The fifty most recent files are
+[`CIDERecent`] keeps the files shown in editors, most recent first and closed ones too.  It hears of the editor in
+front from [`CIDEDocuments::SetActiveTab`], which every change of the active tab goes through, and of a closing tab
+from [`CIDEContent::PaneClosed`].  The places edited are Back's and Forward's owner's,
+[`CIDENavigationHistory`], which hears of edits from [`CIDEDocumentAnchors::DocumentChanged`] (an edit within three
+lines of the last is the same place) and has Last and Next Edit Location.  The fifty most recent files are
 written to the `.hcp65user` two seconds after they change, only where settings are kept
 ([`CIDEContent::IsKeepingSettings`]), so a check on a solution in the repository leaves no file beside it.
 
-The Switcher is a [`CIDEChooser`] with nothing to type in whose list hears Control let go.  The tool windows' keys,
+The Switcher, with Select Next and Previous Tab, is [`CIDESwitcher`]: a [`CIDEChooser`] of its own with nothing to
+type in, whose list hears Control let go, listing the open files in [`CIDERecent`]'s order.  The tool windows' keys,
 Hide All Tool Windows and Jump to Last Tool Window are [`CIDEToolWindows`]: "has the keys" is in front with the
 window's focus in the pane, and the last tool window is found as the content ticks ([`CIDEToolWindows::Poll`]), not
 from the dock's active pane event, as the tab that comes to the front as a pane is hidden is the active pane for a

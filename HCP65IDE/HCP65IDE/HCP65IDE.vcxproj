@@ -202,6 +202,7 @@
     <ClCompile Include="IDEBookmarks.cpp" />
     <ClCompile Include="IDEMarks.cpp" />
     <ClCompile Include="IDERecent.cpp" />
+    <ClCompile Include="IDESwitcher.cpp" />
     <ClCompile Include="IDEQuickInfo.cpp" />
     <ClCompile Include="IDECompletion.cpp" />
     <ClCompile Include="IDECompletionContext.cpp" />
@@ -335,6 +336,7 @@
     <ClInclude Include="IDEBookmarks.h" />
     <ClInclude Include="IDEMarks.h" />
     <ClInclude Include="IDERecent.h" />
+    <ClInclude Include="IDESwitcher.h" />
     <ClInclude Include="IDEQuickInfo.h" />
     <ClInclude Include="IDECompletion.h" />
     <ClInclude Include="IDECompletionContext.h" />

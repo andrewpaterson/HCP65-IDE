@@ -49,7 +49,7 @@ typedef CArrayTemplatePtr<CIDEDocumentAnchor>	CArrayIDEDocumentAnchors;
 
 //The places kept in the open files that follow their edits (CleanupPlan3 G4: CIDEDocuments did this beside its tabs):
 //an anchor for each open file's tab (Add, Remove) tells DocumentChanged its edits, which moves everything that keeps
-//places in it (AdjustPlaces: the navigation history, the results windows, the recent edits).  RestorePlaces puts
+//places in it (AdjustPlaces: the navigation history and its edit locations, the results windows).  RestorePlaces puts
 //them back as the file was saved when its edits are thrown away, and ReloadTab keeps their lines while a tab's whole
 //text is read again.
 class CIDEDocumentAnchors : public CIDEFeature

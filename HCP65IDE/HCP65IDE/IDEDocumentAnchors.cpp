@@ -161,7 +161,7 @@ void CIDEDocumentAnchors::DocumentChanged(const char* szFileName, STextDocumentC
 		sChange.iLastLength = (int32)(psChange->uiEnd - pTab->GetEditor()->GetLineStart(psChange->LastLine()));
 	}
 	AdjustPlaces(szFileName, &sChange);
-	mpcContent->GetRecent()->FileEdited(szFileName, &sChange);
+	mpcContent->GetNavigationHistory()->FileEdited(szFileName, &sChange);
 	if (pTab->GetFindBar().IsNotNull())
 	{
 		pTab->GetFindBar()->DocumentChanged(psChange);
@@ -187,7 +187,6 @@ void CIDEDocumentAnchors::AdjustPlaces(const char* szFileName, SIDEPlaceChange* 
 	{
 		apcWindows[i]->AdjustPlaces(szFileName, psChange);
 	}
-	mpcContent->GetRecent()->AdjustPlaces(szFileName, psChange);
 }
 
 
