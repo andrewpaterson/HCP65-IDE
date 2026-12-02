@@ -1403,6 +1403,11 @@ G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibrarie
     sources from the CVcxProject items; CIDEBuilding::SaveEdits' rule for run configurations when build configurations
     change into CBuildWorkspace (hcp65build and BL's tests reach it); one function to put a program on its card (two
     today, IDEDebugging.cpp:387 and BuildCommandLine.cpp:943); one build-order driver later.
+    Settled (the user, 2026-12-02: "Build it in G9"): the build-order driver is part of G9.  The order is one function
+    already (CBuildWorkspace::GetBuildOrder); the stepping through it is written twice, in CIDEBuilding (a project a
+    tick, so the window stays live) and CBuildCommandLine (blocking, BuildCommandLine.cpp:468).  One BuildLib driver
+    steps it for both through a callback, with a check of hcp65build's output for a workspace of several projects.
+    The others considered: leave it out (it fixes no fault); a step of its own after G16.
 G10. CIDERecent (G1): the Switcher (13 functions) as CIDESwitcher, a feature; the edit locations into
      CIDENavigationHistory
     (A15); AddFilePlace and OpenChooser as CIDEChooser's.  4 outside calls change.
@@ -1420,16 +1425,20 @@ G13. Reading a declaration (G5): measure Complete Code by Type first (up to 250 
     scanning its file from the first byte); a per-fill cache of file texts and line starts if it costs.
 G14. Checking a unit (G13): question 11 decides PageExamples' target; one "a unit's problems in one file" in IXL used by
     the IDE.
-G15. Enable or disable a breakpoint (question 15, added 2026-12-02): a breakpoint's bEnabled is written to and read from
-    the user file and sent to the emulator (CIDEDebugger::SendBreakpoints), but only the user file can set it false:
-    no command does.  First copy from IntelliJ, checked and not from memory: the command's name, its gesture
+G15. Enable or disable a breakpoint (question 15, added 2026-12-02): a breakpoint's bEnabled is sent to the emulator
+    (CIDEDebugger::SendBreakpoints), and a source breakpoint's is kept in the user file, but only the user file can set
+    one false: no command does.  First copy from IntelliJ, checked and not from memory: the command's name, its gesture
     (key and mouse in the gutter), which menus have it (the gutter's, the editor's, the Breakpoints window's) and how a
     disabled breakpoint is drawn; write what was found in the step's note.  Then CIDEBreakpoints gets the command (on
     the one at the caret's line), ShowGutter draws a disabled one as IntelliJ does, and the Breakpoints window shows it.
     Checks, failing first: a script step disables the caret's breakpoint and the gutter and the Breakpoints window say
     so; the user file keeps Enabled="false" across a reopen; a debugger check (both processors) runs past a disabled
-    breakpoint and stops at it once enabled again.  Whether address and data breakpoints get it too: ask, if IntelliJ
-    gives no answer.  [me]
+    breakpoint and stops at it once enabled again.  [me]
+    Settled (the user, 2026-12-02: "All three kinds"): source, address and data breakpoints can all be disabled.
+    Source and address breakpoints have bEnabled and send it; SIDEDataBreakpoint gets one, and a disabled data
+    breakpoint is left out of what is sent (no protocol change).  Only source breakpoints are in the user file
+    (WriteSourceBreakpoints); address and data breakpoints aren't kept, and this doesn't change that.  One more check,
+    a disabled data breakpoint not stopping.  The others considered: source and address only; source only.
 G16. Source breakpoints follow edits (question 16, added 2026-12-02): SIDESourceBreakpoint keeps uiLine, the line it was
     set on, set only when it is added (CIDEBreakpoints::AddSourceBreakpoint), so lines added or removed above it leave
     it on another statement, and the user file saves the old line.  CIDEDocumentAnchors::AdjustPlaces (the navigation
