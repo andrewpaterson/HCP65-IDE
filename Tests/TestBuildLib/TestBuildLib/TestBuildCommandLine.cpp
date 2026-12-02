@@ -1,6 +1,11 @@
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/DiskFile.h"
+#include "BaseLib/MemoryDrive.h"
+#include "BaseLib/FatFormat.h"
+#include "BaseLib/FatImageFile.h"
+#include "BuildLib/Build.h"
 #include "BuildLib/BuildCommandLine.h"
 #include "TestLib/Assert.h"
 
@@ -48,6 +53,11 @@ public:
 	char* GetLastLine(void)
 	{
 		return (maszLines.NumElements() > 0) ? maszLines.GetText(maszLines.NumElements() - 1) : (char*)"";
+	}
+
+	bool OpenAndPutOnCard(const char* szFile, CBuildConfiguration* pcConfiguration)
+	{
+		return mcWorkspace.Open(szFile) && (mcWorkspace.NumSolutions() == 1) && PutOnCard(0, pcConfiguration);
 	}
 
 protected:
@@ -913,6 +923,77 @@ void TestBuildCommandLineLayouts(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////
+//
+// -card writes the built program onto the configuration's card, whose
+// path is relative to the solution's folder and written as Windows writes
+// it ("Cards\Test.img"), as the IDE does before debugging (CleanupPlan3
+// G9: the two did it each their own way, and hcp65build left the
+// backslashes in).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLineCard(void)
+{
+	CTestBuildCommandLine	cCommandLine;
+	CBuildConfiguration		cConfiguration;
+	CFileUtil				cFileUtil;
+	CMemoryDrive			cDrive;
+	CDiskFile				cFile;
+	CChars					szProgram;
+	CChars					szDirectory;
+	uint8					auiProgram[300];
+	void*					pvRead;
+	size					uiRead;
+	size					i;
+
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "Tiny", TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny"));
+	AssertTrue(cFileUtil.TouchDir(TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny" _FS_ "Cards"));
+	AssertTrue(cDrive.Init((uint64)16384 * 512, 512));
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Card", 2, &cDrive));
+	cFile.Init(TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny" _FS_ "Cards" _FS_ "Test.img");
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cFile.Write(cDrive.GetMemory(), (lsize)16384 * 512, 1) == 1);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	cDrive.Kill();
+
+	cConfiguration.Init("Debug|HCP65C816", BT_W65C816, "Debug|Win32");
+	cConfiguration.SetExecutable("tiny.exe", "main", 0);
+	cConfiguration.SetCard("Cards\\Test.img", "\\tiny.exe");
+	szDirectory.Init(TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny");
+	cFileUtil.FullPath(&szDirectory);
+	szProgram.Init();
+	AssertTrue(CBuild::GetProgramPath(szDirectory.Text(), &cConfiguration, &szProgram));
+	for (i = 0; i < sizeof(auiProgram); i++)
+	{
+		auiProgram[i] = (uint8)(i * 3 + 1);
+	}
+	AssertTrue(cFileUtil.TouchDir(szProgram.Text(), true));
+	cFile.Init(szProgram.Text());
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cFile.Write(auiProgram, sizeof(auiProgram), 1) == 1);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.OpenAndPutOnCard(TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny" _FS_ "Tiny.vcxproj", &cConfiguration));
+	AssertTrue(cCommandLine.HasLine("Wrote "));
+	cCommandLine.Kill();
+	pvRead = NULL;
+	uiRead = 0;
+	AssertTrue(FatGetFileFromImage(TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny" _FS_ "Cards" _FS_ "Test.img", "\\tiny.exe", &pvRead, &uiRead));
+	AssertSize(sizeof(auiProgram), uiRead);
+	if (pvRead)
+	{
+		AssertMemory(auiProgram, pvRead, sizeof(auiProgram));
+		free(pvRead);
+	}
+	szProgram.Kill();
+	szDirectory.Kill();
+	cConfiguration.Kill();
+}
+
+
 void TestBuildCommandLine(void)
 {
 	BeginTests();
@@ -929,6 +1010,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLinePlainEntry();
 	TestBuildCommandLinePlainMissing();
 	TestBuildCommandLineLayouts();
+	TestBuildCommandLineCard();
 
 	TestStatistics();
 }

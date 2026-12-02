@@ -74,5 +74,9 @@ protected:
 };
 
 
+void	ResolveBuildPath(const char* szFrom, const char* szPath, CChars* pszDest);
+bool	PutBuildProgramOnCard(const char* szCard, const char* szCardPath, const char* szProgram, CChars* pszLine);
+
+
 #endif // __BUILD_CARD_H__
 

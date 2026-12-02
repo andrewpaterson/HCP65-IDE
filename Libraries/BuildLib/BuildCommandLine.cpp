@@ -23,8 +23,8 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/NativeThread.h"
-#include "BaseLib/FatImageFile.h"
 #include "BaseLib/TextFile.h"
+#include "BuildCard.h"
 #include "BuildCommandLine.h"
 
 
@@ -899,42 +899,18 @@ bool CBuildCommandLine::BuildSolution(size uiSolution, bool bHeading)
 bool CBuildCommandLine::PutOnCard(size uiSolution, CBuildConfiguration* pcConfiguration)
 {
 	CBuildWorkspaceSolution*	pcSolution;
-	CFileUtil					cFileUtil;
 	CChars						szProgram;
 	CChars						szCard;
-	CChars						szName;
 	CChars						szLine;
 	bool						bResult;
 
 	pcSolution = mcWorkspace.GetSolution(uiSolution);
 	szProgram.Init();
 	CBuild::GetProgramPath(pcSolution->mcSolution.GetDirectory(), pcConfiguration, &szProgram);
-
 	szCard.Init();
-	if (cFileUtil.IsAbsolutePath(pcConfiguration->GetCard()))
-	{
-		szCard.Set(pcConfiguration->GetCard());
-	}
-	else
-	{
-		szLine.Init();
-		szName.Init();
-		szLine.Set(pcSolution->mszFile);
-		cFileUtil.SplitPath(szLine.Text(), &szName, &szCard);
-		cFileUtil.AppendToPath(&szCard, pcConfiguration->GetCard());
-		cFileUtil.FullPath(&szCard);
-		szName.Kill();
-		szLine.Kill();
-	}
-
-	bResult = FatPutDiskFileOnImage(szCard.Text(), pcConfiguration->GetCardPath(), szProgram.Text());
-	szLine.Init(bResult ? "Wrote " : "Could not write ");
-	szLine.Append(szProgram);
-	szLine.Append(" onto ");
-	szLine.Append(szCard);
-	szLine.Append(" as ");
-	szLine.Append(pcConfiguration->GetCardPath());
-	szLine.Append(bResult ? "." : " (an SD card image with a FAT volume).");
+	ResolveBuildPath(pcSolution->mszFile.Text(), pcConfiguration->GetCard(), &szCard);
+	szLine.Init();
+	bResult = PutBuildProgramOnCard(szCard.Text(), pcConfiguration->GetCardPath(), szProgram.Text(), &szLine);
 	WriteLine(szLine.Text());
 	szLine.Kill();
 	szCard.Kill();

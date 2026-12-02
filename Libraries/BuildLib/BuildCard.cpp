@@ -20,10 +20,12 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/FatImageFile.h"
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
 #include "VisualStudioLib/VcxProject.h"
 #include "VisualStudioLib/VcxText.h"
+#include "BuildWorkspace.h"
 #include "BuildCard.h"
 
 
@@ -181,23 +183,7 @@ void CBuildCard::AddProgram(const char* szFile, const char* szPath, const char* 
 //////////////////////////////////////////////////////////////////////////
 void CBuildCard::FullPath(const char* szPath, CChars* pszDest)
 {
-	CFileUtil	cFileUtil;
-	CChars		szName;
-
-	if (cFileUtil.IsAbsolutePath(szPath))
-	{
-		pszDest->Set(szPath);
-	}
-	else
-	{
-		szName.Init();
-		pszDest->Set("");
-		cFileUtil.SplitPath(mszFile.Text(), &szName, pszDest);
-		cFileUtil.AppendToPath(pszDest, szPath);
-		szName.Kill();
-	}
-	cFileUtil.FixSeparators(pszDest);  //The paths are Windows' (..\Boot\Boot.rom).
-	cFileUtil.FullPath(pszDest);
+	ResolveBuildPath(mszFile.Text(), szPath, pszDest);
 }
 
 
@@ -270,3 +256,48 @@ char* CBuildCard::GetProgramFileText(size uiIndex)	{ return maszFiles.GetText(ui
 char* CBuildCard::GetImageText(void)				{ return mszImage.Text(); }
 char* CBuildCard::GetProgramLines(size uiIndex)		{ return maszLines.GetText(uiIndex); }
 
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szPath as a full path in pszDest: as it is if it is one, else relative
+// to the folder of the file szFrom (a solution, a card file), with this
+// computer's separators (FullPathFrom: the paths committed are Windows',
+// ..\Boot\Boot.rom).
+//
+//////////////////////////////////////////////////////////////////////////
+void ResolveBuildPath(const char* szFrom, const char* szPath, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+	CChars		szDirectory;
+
+	szName.Init();
+	szDirectory.Init();
+	cFileUtil.SplitPath(szFrom, &szName, &szDirectory);
+	FullPathFrom(szDirectory.Text(), szPath, pszDest);
+	szDirectory.Kill();
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The built program szProgram written onto the SD card image szCard (a
+// full path) as szCardPath ("\boot.exe") on its FAT volume, as debugging
+// does before it starts the emulator and hcp65build's -card does after a
+// build.  pszLine says what was done: "Wrote <program> onto <card> as
+// <path>." or "Could not write <program> onto <card> as <path> (an SD card
+// image with a FAT volume).".
+//
+//////////////////////////////////////////////////////////////////////////
+bool PutBuildProgramOnCard(const char* szCard, const char* szCardPath, const char* szProgram, CChars* pszLine)
+{
+	bool	bResult;
+
+	bResult = FatPutDiskFileOnImage(szCard, szCardPath, szProgram);
+	pszLine->Set(bResult ? "Wrote " : "Could not write ");
+	pszLine->Append(szProgram)->Append(" onto ")->Append(szCard)->Append(" as ")->Append(szCardPath);
+	pszLine->Append(bResult ? "." : " (an SD card image with a FAT volume).");
+	return bResult;
+}

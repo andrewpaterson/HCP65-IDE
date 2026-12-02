@@ -1426,6 +1426,15 @@ G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibrarie
     the toolbar's configuration and the status line; its FindRename and ForgetRemovedConfigurations are gone.  No
     behaviour changes; TestBuildLib's TestBuildWorkspaceConfigurationsEdited covers the rule where hcp65build's library
     reaches it (swapped names renamed once, an added and a removed one, a rename only one solution has).
+    c built 2026-12-02: a fault found writing it: hcp65build's -card left the card path's backslashes in (the paths
+    committed are Windows', "..\Boot\BootCard.img"), so on Linux it couldn't find the card; the IDE fixed them.  One
+    rule now, ResolveBuildPath (BuildCard.h: relative to a file's folder, through BuildWorkspace's FullPathFrom), used by
+    the IDE's ResolveEmulatorPath, hcp65build's PutOnCard and CBuildCard::FullPath (a third copy); and one function to
+    put a program on its card, PutBuildProgramOnCard, with one line for both ("Wrote ... onto ... as ..." or "Could not
+    write ... onto ... as ... (an SD card image with a FAT volume)."; the IDE's failure said "onto the card" without
+    the path).  TestBuildLib's TestBuildCommandLineCard, failing first (and passing on the old code with / for \): a
+    program put on a FAT image named "Cards\Test.img".  TestBuildLib passes (1287); IDEChecks.py passes (692), run once
+    for b and c.
 G10. CIDERecent (G1): the Switcher (13 functions) as CIDESwitcher, a feature; the edit locations into
      CIDENavigationHistory
     (A15); AddFilePlace and OpenChooser as CIDEChooser's.  4 outside calls change.

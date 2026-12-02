@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/FatImageFile.h"
+#include "BuildLib/BuildCard.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
@@ -194,25 +195,7 @@ Ptr<CMenuContainer> CIDEDebugging::CreateDebugMenu(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::ResolveEmulatorPath(const char* szPath, CChars* pszDest)
 {
-	CFileUtil	cFileUtil;
-	CChars		szFile;
-	CChars		szName;
-
-	if (cFileUtil.IsAbsolutePath(szPath))
-	{
-		pszDest->Set(szPath);
-		return;
-	}
-	szFile.Init();
-	szName.Init();
-	szFile.Set(mpcContent->GetSolutions()->GetStartupFile());
-	pszDest->Set("");
-	cFileUtil.SplitPath(szFile.Text(), &szName, pszDest);
-	cFileUtil.AppendToPath(pszDest, szPath);
-	cFileUtil.FixSeparators(pszDest);  //The committed paths are Windows' (..\Boot\Boot.rom).
-	cFileUtil.FullPath(pszDest);
-	szName.Kill();
-	szFile.Kill();
+	ResolveBuildPath(mpcContent->GetSolutions()->GetStartupFile(), szPath, pszDest);
 }
 
 
@@ -332,7 +315,7 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 	CFileUtil	cFileUtil;
 	CChars		szFile;
 	CChars		szCard;
-	CChars*		pszLine;
+	CChars		szLine;
 	size		i;
 	bool		bResult;
 
@@ -377,20 +360,17 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 	{
 		//The program, driver or kernal goes on the card the emulator boots from, where the boot loader or the kernal
 		//finds it.
-		bResult = FatPutDiskFileOnImage(szCard.Text(), pcConfiguration->GetCardPath(), szFile.Text());
+		szLine.Init();
+		bResult = PutBuildProgramOnCard(szCard.Text(), pcConfiguration->GetCardPath(), szFile.Text(), &szLine);
 		if (bResult)
 		{
-			pszLine = paszLines->Add("Wrote ");
-			pszLine->Append(szFile)->Append(" onto ")->Append(szCard)->Append(" as ")->Append(pcConfiguration->GetCardPath())->Append('.');
+			paszLines->Add(szLine.Text());
 		}
 		else
 		{
-			pszMessage->Set("Could not write ");
-			pszMessage->Append(szFile);
-			pszMessage->Append(" onto the card ");
-			pszMessage->Append(szCard);
-			pszMessage->Append(" (an SD card image with a FAT volume).");
+			pszMessage->Set(szLine.Text());
 		}
+		szLine.Kill();
 	}
 	else if (pcConfiguration->HasImage())
 	{
