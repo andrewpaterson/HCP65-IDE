@@ -160,6 +160,7 @@ protected:
 	bool				ScriptOpen(const char* szArgument);
 	bool				ScriptSet(const char* szArgument);
 	bool				ScriptDatabreak(const char* szArgument);
+	bool				ScriptDatabreakenabled(const char* szArgument);
 	bool				ScriptHex(const char* szArgument);
 	bool				ScriptDatatip(const char* szArgument);
 	bool				ScriptAnswered(const char* szArgument);

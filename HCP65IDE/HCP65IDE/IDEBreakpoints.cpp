@@ -197,6 +197,7 @@ SIDEDataBreakpoint* CIDEBreakpoints::AddDataBreakpoint(const char* szName, uint3
 	psBreakpoint->uiSpace = uiSpace;
 	psBreakpoint->uiProcess = uiProcess;
 	psBreakpoint->bReads = bReads;
+	psBreakpoint->bEnabled = true;
 	strncpy(psBreakpoint->szName, szName, IDE_DATA_BREAKPOINT_NAME - 1);
 	Changed();
 	return psBreakpoint;
@@ -476,6 +477,8 @@ void CIDEBreakpoints::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Debug.NewBreakpoint", "New Breakpoint at Address...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewBreakpointDialog);
 	pCommands->Add("Debug.NewDataBreakpoint", "New Data Breakpoint...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewDataBreakpointDialog)->SetEnabledCheck(this, &CIDEBreakpoints::CanBreakOnData);
 	pCommands->Add("Debug.DeleteBreakpoints", "Delete All Breakpoints", "", pNoIcon, this, &CIDEBreakpoints::DeleteAllBreakpoints);
+	pCommands->Add("Debug.DisableBreakpoint", "Disable Breakpoint", "", pNoIcon, this, &CIDEBreakpoints::DisableBreakpoint)->SetEnabledCheck(this, &CIDEBreakpoints::CanDisableBreakpoint);
+	pCommands->Add("Debug.EnableBreakpoint", "Enable Breakpoint", "", pNoIcon, this, &CIDEBreakpoints::EnableBreakpoint)->SetEnabledCheck(this, &CIDEBreakpoints::CanEnableBreakpoint);
 }
 
 
@@ -557,7 +560,166 @@ void CIDEBreakpoints::GlyphClicked(CCodeEditor* pcEditor, size uiLine)
 	pTab = mpcContent->GetDocuments()->FindTab(pcEditor);
 	if (pTab.IsNotNull())
 	{
-		ToggleLine(pTab, uiLine);
+		ClickGlyph(pTab, uiLine, mpcContent->GetWindow()->GetComponentInput()->IsAlt());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A click in a line's glyph column: its breakpoint put on or taken off;
+// with Alt held, a breakpoint there is disabled or enabled instead, as
+// IntelliJ's Alt+click does (with none there it is put on, as a click
+// does: IntelliJ's temporary breakpoint isn't built).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBreakpoints::ClickGlyph(Ptr<CIDEEditorTab> pTab, size uiLine, bool bAlt)
+{
+	SIDESourceBreakpoint*	psBreakpoint;
+
+	psBreakpoint = bAlt ? FindSourceBreakpoint(pTab->GetFileName(), (uint32)(uiLine + 1)) : NULL;
+	if (psBreakpoint)
+	{
+		SetSourceEnabled(psBreakpoint, !psBreakpoint->bEnabled);
+		return true;
+	}
+	return ToggleLine(pTab, uiLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The breakpoint Disable Breakpoint and Enable Breakpoint are for: in the
+// code, the source breakpoint on the caret's line; else the address
+// breakpoint at the Disassembly's caret.  One of them, or neither.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::FindCaretBreakpoint(SIDESourceBreakpoint** ppsSource, SIDEBreakpoint** ppsAddress)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	uint32				uiAddress;
+	int					iLine;
+	int					iColumn;
+
+	*ppsSource = NULL;
+	*ppsAddress = NULL;
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNotNull() && (mpcContent->GetWindow()->GetFocus()->GetFocussedComponent() == pTab->GetEditor()))
+	{
+		if (pTab->GetCaretPlace(&iLine, &iColumn))
+		{
+			*ppsSource = FindSourceBreakpoint(pTab->GetFileName(), (uint32)(iLine + 1));
+		}
+	}
+	else if (mpcContent->GetDebugging()->GetDebugView()->GetCaretAddress(&uiAddress))
+	{
+		*ppsAddress = FindBreakpoint(uiAddress);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Disable Breakpoint and Enable Breakpoint (IntelliJ's names, its Alt+Enter
+// offers them on the breakpoint's line): the caret's breakpoint kept but
+// not stopped at, or stopped at again.  False if there is none, or it is
+// that already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBreakpoints::SetCaretEnabled(bool bEnabled)
+{
+	SIDESourceBreakpoint*	psSource;
+	SIDEBreakpoint*			psAddress;
+
+	FindCaretBreakpoint(&psSource, &psAddress);
+	if (psSource && (psSource->bEnabled != bEnabled))
+	{
+		SetSourceEnabled(psSource, bEnabled);
+		return true;
+	}
+	if (psAddress && (psAddress->bEnabled != bEnabled))
+	{
+		psAddress->bEnabled = bEnabled;
+		Changed();
+		mpcContent->GetDebugging()->UpdateDebugView(true);
+		return true;
+	}
+	return false;
+}
+
+
+bool CIDEBreakpoints::DisableBreakpoint(void) { return SetCaretEnabled(false); }
+bool CIDEBreakpoints::EnableBreakpoint(void) { return SetCaretEnabled(true); }
+
+
+bool CIDEBreakpoints::CanDisableBreakpoint(void)
+{
+	SIDESourceBreakpoint*	psSource;
+	SIDEBreakpoint*			psAddress;
+
+	FindCaretBreakpoint(&psSource, &psAddress);
+	return (psSource && psSource->bEnabled) || (psAddress && psAddress->bEnabled);
+}
+
+
+bool CIDEBreakpoints::CanEnableBreakpoint(void)
+{
+	SIDESourceBreakpoint*	psSource;
+	SIDEBreakpoint*			psAddress;
+
+	FindCaretBreakpoint(&psSource, &psAddress);
+	return (psSource && !psSource->bEnabled) || (psAddress && !psAddress->bEnabled);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A source breakpoint disabled or enabled: drawn hollow while it is
+// disabled, sent to a running debugger, and kept in the user file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::SetSourceEnabled(SIDESourceBreakpoint* psBreakpoint, bool bEnabled)
+{
+	Ptr<CIDEEditorTab>	pTab;
+
+	psBreakpoint->bEnabled = bEnabled;
+	pTab = mpcContent->GetDocuments()->FindTab(psBreakpoint->szFile.Text());
+	if (pTab.IsNotNull())
+	{
+		ShowGutter(pTab);
+	}
+	Changed();
+	mpcContent->GetUserFile()->Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A data breakpoint disabled or enabled (its values window's menu): a
+// disabled one isn't sent to the emulator.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::SetDataEnabled(SIDEDataBreakpoint* psBreakpoint, bool bEnabled)
+{
+	psBreakpoint->bEnabled = bEnabled;
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Show Context Actions: Disable Breakpoint, or Enable Breakpoint, for a
+// breakpoint on the caret's line, as IntelliJ's Alt+Enter offers.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBreakpoints::AddContextActions(SIDECaretContext* psContext)
+{
+	SIDESourceBreakpoint*	psBreakpoint;
+
+	psBreakpoint = FindSourceBreakpoint(psContext->szFileName.Text(), (uint32)(psContext->iLine + 1));
+	if (psBreakpoint)
+	{
+		psContext->Offer(psBreakpoint->bEnabled ? "Debug.DisableBreakpoint" : "Debug.EnableBreakpoint");
 	}
 }
 
@@ -752,7 +914,7 @@ void CIDEBreakpoints::PrintBreakpoints(void)
 		{
 			printf(" $%06X", (unsigned int)psBreakpoint->auiAddresses.GetValue(j));
 		}
-		printf("\n");
+		printf("%s\n", psBreakpoint->bEnabled ? "" : " (disabled)");
 		szDirectory.Kill();
 		szName.Kill();
 	}

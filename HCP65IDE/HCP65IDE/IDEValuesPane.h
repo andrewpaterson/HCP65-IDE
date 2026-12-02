@@ -79,6 +79,7 @@ public:
 	bool								Open(const char* szPath);
 	bool								WriteValue(const char* szPath, const char* szText);
 	bool								ToggleDataBreakpoint(const char* szPath);
+	SIDEDataBreakpoint*					ToggleDataBreakpointEnabled(const char* szPath);
 	void								Print(CChars* pszDest);
 
 	Ptr<CComponent>						GetComponent(void) const;
@@ -99,6 +100,7 @@ protected:
 	void								MenuItemClicked(CMenuItem* pcItem);
 	SCPP65DebugValue*					GetWatchable(int32 iNode);
 	bool								ToggleDataBreakpoint(int32 iNode);
+	SIDEDataBreakpoint*					ToggleDataBreakpointEnabled(int32 iNode);
 	void								AppendExpression(int32 iNode, CChars* pszDest);
 	void								PrintNode(int32 iNode, size uiDepth, CChars* pszDest);
 };

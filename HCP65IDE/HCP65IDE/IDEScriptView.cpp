@@ -197,6 +197,28 @@ void CIDEScript::ViewPrintfindbar(const char* szStep, Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// glyphclick:<line>[:alt]:
+// A click in the line's glyph column (from 1), with Alt held if ":alt": its breakpoint put on or taken off, or
+// disabled or enabled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewGlyphclick(const char* szStep, Ptr<CIDEEditorTab> pTab)
+{
+	size	uiLine;
+
+	uiLine = (size)atoi(&szStep[11]);
+	if ((uiLine < 1) || (uiLine > pTab->GetEditor()->NumLines()))
+	{
+		printf("No line %d to click\n", (int)uiLine);
+		fflush(stdout);
+		return;
+	}
+	mpcContent->GetBreakpoints()->ClickGlyph(pTab, uiLine - 1, strstr(szStep, ":alt") != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // printline:<...> (with a file open):
 // printline:<line>: that line of the active editor's text, from 1, as "Line 23: [its text]".
 //

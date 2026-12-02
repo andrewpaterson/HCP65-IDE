@@ -27,7 +27,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_VALUES_VALUE_WIDTH	240
 #define IDE_VALUES_TYPE_WIDTH	140
 #define IDE_VALUES_SEPARATOR	'/'		//Between the names of a value's path.
-#define IDE_VALUES_BREAK_WHEN_CHANGED	1	//The context menu's item.
+#define IDE_VALUES_BREAK_WHEN_CHANGED	1	//The context menu's items.
+#define IDE_VALUES_DATA_BREAKPOINT_ENABLED	2
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -270,6 +271,34 @@ bool CIDEValuesPane::ToggleDataBreakpoint(int32 iNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The data breakpoint on the value at szPath (or the node's) disabled if
+// it is enabled, enabled if it isn't, as its context menu does.  NULL if
+// the value has none.
+//
+//////////////////////////////////////////////////////////////////////////
+SIDEDataBreakpoint* CIDEValuesPane::ToggleDataBreakpointEnabled(const char* szPath)
+{
+	return ToggleDataBreakpointEnabled(FindPath(szPath));
+}
+
+
+SIDEDataBreakpoint* CIDEValuesPane::ToggleDataBreakpointEnabled(int32 iNode)
+{
+	SCPP65DebugValue*	psValue;
+	SIDEDataBreakpoint*	psBreakpoint;
+
+	psValue = GetWatchable(iNode);
+	psBreakpoint = psValue ? mpcStop->FindDataBreakpoint(psValue) : NULL;
+	if (psBreakpoint)
+	{
+		mpcStop->GetDebugger()->GetBreakpoints()->SetDataEnabled(psBreakpoint, !psBreakpoint->bEnabled);
+	}
+	return psBreakpoint;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The node's value as an expression: its path's names joined as C++ joins
 // a member ("cCounter.miCount") or an element ("gaiValues[2]").
 //
@@ -315,6 +344,12 @@ void CIDEValuesPane::MenuOpening(CMenuContainer* pcMenu)
 	pItem = mpMenu->AddItem(bWatched ? "Remove Data Breakpoint" : "Break When Value Changes");
 	pItem->SetTag(IDE_VALUES_BREAK_WHEN_CHANGED);
 	pItem->SetEnabled(psValue != NULL);
+	if (bWatched)
+	{
+		//Kept but not stopped at, or stopped at again, as IntelliJ's Enabled on a breakpoint (CleanupPlan3 G15).
+		pItem = mpMenu->AddItem(mpcStop->FindDataBreakpoint(psValue)->bEnabled ? "Disable Data Breakpoint" : "Enable Data Breakpoint");
+		pItem->SetTag(IDE_VALUES_DATA_BREAKPOINT_ENABLED);
+	}
 }
 
 
@@ -327,6 +362,10 @@ void CIDEValuesPane::MenuItemClicked(CMenuItem* pcItem)
 	if (pcItem->GetTag() == IDE_VALUES_BREAK_WHEN_CHANGED)
 	{
 		ToggleDataBreakpoint(mpTable->GetTree()->GetSelectedNode());
+	}
+	else if (pcItem->GetTag() == IDE_VALUES_DATA_BREAKPOINT_ENABLED)
+	{
+		ToggleDataBreakpointEnabled(mpTable->GetTree()->GetSelectedNode());
 	}
 }
 

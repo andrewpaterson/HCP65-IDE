@@ -1024,6 +1024,10 @@ void CIDEDebugger::SendBreakpoints(void)
 	for (i = 0; i < mpcBreakpoints->NumDataBreakpoints(); i++)
 	{
 		psData = mpcBreakpoints->GetDataBreakpoint(i);
+		if (!psData->bEnabled)
+		{
+			continue;
+		}
 		asBreakpoints.Add()->Init(psData->uiAddress, true, psData->uiSpace, psData->uiProcess, psData->bReads ? DBK_ReadWrite : DBK_Write, psData->uiBytes);
 	}
 	mcClient.SetBreakpoints(asBreakpoints.GetData(), asBreakpoints.NumElements());

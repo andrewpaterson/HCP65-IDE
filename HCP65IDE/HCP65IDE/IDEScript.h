@@ -333,6 +333,7 @@ protected:
 	void	ViewPrintstructure(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintfindbar(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintline(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewGlyphclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	ViewSelectto(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintmarks(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintproblemmarks(const char* szStep, Ptr<CIDEEditorTab> pTab);

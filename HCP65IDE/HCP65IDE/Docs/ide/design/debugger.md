@@ -68,7 +68,11 @@ then every space), since programs in different processes share addresses.  The k
 from the card, not by the IDE, so its table is only right if the card's `OS.SYS` is the one built:
 [`CIDEDebugging::CheckCardImages`] compares them and says so in the Build tab, and debugging goes on either way.
 Source breakpoints and watches are saved in the workspace's `.hcp65user` ([`CIDEUserFile`]); data breakpoints
-aren't.
+aren't.  Any breakpoint can be disabled and enabled again without being removed, as IntelliJ's can: Alt+click on
+it in the glyph column, Disable or Enable Breakpoint (Alt+Enter on its line, or at the Disassembly's caret for one by
+address; [`CIDEBreakpoints::SetSourceEnabled`]), or a data breakpoint's values window menu.  A disabled source
+breakpoint is drawn hollow and saved as `Enabled="false"`; the emulator is given a disabled one marked so, or not
+given a disabled data breakpoint at all.
 
 The line tables are read when a build finishes and when the configuration changes, but never while a session is
 live: the stopped calls, the values' types and the inline-call state point into them, and the emulator runs the

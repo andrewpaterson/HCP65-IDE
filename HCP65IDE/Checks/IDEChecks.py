@@ -343,6 +343,21 @@ def DebuggingChecks(P):
 		#Toggle Breakpoint while stopped adds one on the caret's line; printbreakpoints lists each with the line it is
 		#bound to and its address (CleanupPlan3 A10: the script's rows each have a check).
 		[r'^Breakpoint: Debugging\.cpp:37 -> 37 at \$[0-9A-F]{6}$', r'^Breakpoint: Debugging\.cpp:39 -> 39 at \$[0-9A-F]{6}$'], [r'\?\?\?']),
+	('debug-breakpoint-disabled' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,line:41,edit:caret:37:1,command:Debug.DisableBreakpoint,printbreakpoints,printuserfile,start,stopped,wait:1500,'
+		'printstopped,edit:caret:37:1,command:Debug.EnableBreakpoint,printbreakpoints,restart,stopped,wait:1500,printstopped'), SAVE_LAYOUT='1'),
+		#Disable Breakpoint (IntelliJ's Alt+Enter on the breakpoint's line) keeps it, drawn hollow and kept in the user
+		#file as disabled, and the program runs past it to the next; Enable Breakpoint and a restart stop at it again
+		#(CleanupPlan3 G15: nothing could disable one).
+		[r'^Breakpoint: Debugging\.cpp:37 -> \d+ at.* \(disabled\)$', r'<Breakpoint File="\S*Debugging\.cpp" Line="37" Enabled="false"/>',
+		 r'^Stopped: yes, .*Debugging\.cpp:41$', r'^Breakpoint: Debugging\.cpp:37 -> \d+ at( \$[0-9A-F]{6})+$', r'^Stopped: yes, .*Debugging\.cpp:37$'], [r'\?\?\?']),
+	('debug-data-breakpoint-disabled' + P['SUFFIX'], MakeDebugging(P, 'line:53,start,stopped,wait:1500,open:Locals:cCounter,wait:300,databreak:Locals:cCounter/miCount,'
+		'databreakenabled:Locals:cCounter/miCount,line:53,line:41,continue,stopped,wait:1500,printstopped,frame:4,wait:500,open:Locals:cCounter,wait:300,'
+		'databreakenabled:Locals:cCounter/miCount,continue,stopped,wait:1500,printstopped'),
+		#A data breakpoint disabled (its values window's Disable Data Breakpoint) isn't sent: the program runs past the
+		#change to the line breakpoint after it; enabled again (from main's frame, whose local it is), the next change
+		#stops it (CleanupPlan3 G15).
+		[r'^Data breakpoint cCounter\.miCount: disabled$', r'^Stopped: yes, .*Debugging\.cpp:41$', r'^Data breakpoint cCounter\.miCount: enabled$',
+		 r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:2[78]$'], [r'\?\?\?']),
 	('debug-address-breakpoint' + P['SUFFIX'], MakeDebugging(P, 'bp:012345,printbreakpoints'),
 		#A breakpoint by address (bp:, in hexadecimal) is the debugger's, apart from the source breakpoints.
 		[r'^Address breakpoint: \$012345$'], [r'^Breakpoint: ']),
@@ -6381,6 +6396,15 @@ CHECKS = [
 		[r'^Find dialog: \[miSide\] ', r"^Replace question: Replace 3 occurrences of 'Area' with 'Size' in 2 files\?$",
 		 r'^Status line: Replaced 3 occurrences in 2 files\.  Save All keeps them\.$', r"^Replace 'Area' with 'Size' in the solution  0 matches in 0 files$",
 		 r'^Opened \S+ \d+:\d+$'], [r'No tool button', r'miSide.*with', r'ERROR']),
+	('breakpoint-enable-actions', {
+		#A breakpoint is disabled and enabled without being removed, as IntelliJ's: Alt+Enter on its line offers
+		#Disable Breakpoint (then Enable Breakpoint), and Alt+click on it in the gutter does the same; an Alt+click on
+		#a line with none puts one there, as a click does (CleanupPlan3 G15).
+		'SOLUTION': NAVIGATION, 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'DEBUG': 'command:Debug.ToggleBreakpoint,edit:contextactions,command:Debug.DisableBreakpoint,printbreakpoints,edit:contextactions,'
+		         'edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:14:alt,printbreakpoints'},
+		[r'^Context actions:.* Disable Breakpoint$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Context actions:.* Enable Breakpoint$',
+		 r'^Breakpoint: Shapes\.cpp:12 -> 0 at$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$'], [r'ERROR']),
 	('bookmarks', dict(MakeNavigationCopy(), **{
 		#Toggle Bookmark (Control+F11) marks the caret's line: it is listed, shown in the gutter and marked on the
 		#scroll bar.  Toggle Bookmark with Mnemonic (Control+Shift+F11) asks for a digit or a letter in a prompt, and

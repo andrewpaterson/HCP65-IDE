@@ -1520,6 +1520,23 @@ G15. Enable or disable a breakpoint (question 15, added 2026-12-02): a breakpoin
     breakpoint is left out of what is sent (no protocol change).  Only source breakpoints are in the user file
     (WriteSourceBreakpoints); address and data breakpoints aren't kept, and this doesn't change that.  One more check,
     a disabled data breakpoint not stopping.  The others considered: source and address only; source only.
+    Built 2026-12-02.  IntelliJ, checked on its Help's "Breakpoints" page (2026.3): Alt+click on a breakpoint (or a
+    middle click, if set so) disables or enables it; its right-click menu has an Enabled box; Alt+Enter on its line
+    offers "Disable Breakpoint"; the Breakpoints dialog has a box each, for every kind.  The page shows a disabled
+    breakpoint's icon but doesn't describe it, so question 15's "drawn hollow" stands (the glyph column's 'o', as an
+    unbound one already was).  Built: Debug.DisableBreakpoint and Debug.EnableBreakpoint (IntelliJ's names, no keys)
+    for the caret's source breakpoint, or the Disassembly caret's address breakpoint; Show Context Actions offers
+    whichever fits on a breakpoint's line (CIDEBreakpoints::AddContextActions); Alt+click in the glyph column
+    (ClickGlyph; Alt on a line with none puts one there, as a click does: IntelliJ's temporary breakpoint isn't
+    built); and a data breakpoint's values window menu has Disable (or Enable) Data Breakpoint beside Remove Data
+    Breakpoint.  SIDEDataBreakpoint has bEnabled, and a disabled one isn't sent (SendBreakpoints).  There is no
+    Breakpoints window or gutter menu here to put the others in.  printbreakpoints says "(disabled)"; script steps
+    edit:glyphclick:<line>[:alt] and databreakenabled:<window>:<path>.  debugger.md says so.  Checks, failing first:
+    breakpoint-enable-actions (Alt+Enter and Alt+click), debug-breakpoint-disabled and debug-data-breakpoint-disabled
+    (both processors: run past a disabled one, stop at it once enabled, Enabled="false" in the user file).
+    IDEChecks.py passes (699).
+    The data check's first form enabled the breakpoint again from Sum's frame, where cCounter isn't a local, so it
+    found none: its steps now choose main's frame first (frame:4); what it expects didn't change.
 G16. Source breakpoints follow edits (question 16, added 2026-12-02): SIDESourceBreakpoint keeps uiLine, the line it was
     set on, set only when it is added (CIDEBreakpoints::AddSourceBreakpoint), so lines added or removed above it leave
     it on another statement, and the user file saves the old line.  CIDEDocumentAnchors::AdjustPlaces (the navigation

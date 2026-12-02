@@ -202,6 +202,7 @@ size CIDEContextActions::FindActions(SIDECaretContext* psDest)
 		mpcContent->GetIncludes()->AddContextActions(psDest);
 		mpcContent->GetSafeDelete()->AddContextActions(psDest);
 	}
+	mpcContent->GetBreakpoints()->AddContextActions(psDest);
 	return psDest->aszCommands.NumElements();
 }
 

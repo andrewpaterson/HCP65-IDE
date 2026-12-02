@@ -30,6 +30,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEUserFile.h"
 
 
+struct SIDECaretContext;
+class CIDEEditorTab;
+
+
 class CIDEEditorTab;
 
 
@@ -84,6 +88,14 @@ public:
 	void					ShowGutters(void);
 	bool					ToggleLine(Ptr<CIDEEditorTab> pTab, size uiLine);
 	void					GlyphClicked(CCodeEditor* pcEditor, size uiLine);
+	bool					ClickGlyph(Ptr<CIDEEditorTab> pTab, size uiLine, bool bAlt);
+	bool					DisableBreakpoint(void);
+	bool					EnableBreakpoint(void);
+	bool					CanDisableBreakpoint(void);
+	bool					CanEnableBreakpoint(void);
+	void					SetSourceEnabled(SIDESourceBreakpoint* psBreakpoint, bool bEnabled);
+	void					SetDataEnabled(SIDEDataBreakpoint* psBreakpoint, bool bEnabled);
+	void					AddContextActions(SIDECaretContext* psContext);
 	void					FileRenamed(const char* szFrom, const char* szTo);
 	void					PrintBreakpoints(void);
 	bool					ToggleBreakpoint(void);
@@ -97,6 +109,8 @@ protected:
 	bool					CanBreakOnData(void);
 	void					Changed(void);
 	void					Bind(SIDESourceBreakpoint* psBreakpoint);
+	void					FindCaretBreakpoint(SIDESourceBreakpoint** ppsSource, SIDEBreakpoint** ppsAddress);
+	bool					SetCaretEnabled(bool bEnabled);
 };
 
 

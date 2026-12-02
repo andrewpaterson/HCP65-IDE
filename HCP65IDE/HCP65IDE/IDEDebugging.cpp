@@ -909,6 +909,7 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "open:", true, IDSW_Any, &CIDEDebugging::ScriptOpen },
 		{ "set:", true, IDSW_Any, &CIDEDebugging::ScriptSet },
 		{ "databreak:", true, IDSW_Any, &CIDEDebugging::ScriptDatabreak },
+		{ "databreakenabled:", true, IDSW_Any, &CIDEDebugging::ScriptDatabreakenabled },
 		{ "hex", false, IDSW_Any, &CIDEDebugging::ScriptHex },
 		{ "datatip:", true, IDSW_Any, &CIDEDebugging::ScriptDatatip },
 		{ "answered:", true, IDSW_Any, &CIDEDebugging::ScriptAnswered },
@@ -1172,6 +1173,42 @@ bool CIDEDebugging::ScriptSet(const char* szArgument)
 		printf("Not written: %s = %s\n", aszParts.GetText(1), aszParts.GetText(2));
 		fflush(stdout);
 	}
+	aszParts.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// databreakenabled:<window>:<path>: the data breakpoint on the value
+// disabled or enabled, as its menu's Disable (or Enable) Data Breakpoint:
+// "Data breakpoint <name>: disabled".
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptDatabreakenabled(const char* szArgument)
+{
+	Ptr<CIDEValuesPane>	pPane;
+	SIDEDataBreakpoint*	psBreakpoint;
+	CArrayChars			aszParts;
+
+	aszParts.Init();
+	aszParts.Split(szArgument, ':');
+	if (aszParts.NumElements() != 2)
+	{
+		aszParts.Kill();
+		return SayMalformedStep("databreakenabled:<window>:<path>", szArgument);
+	}
+	pPane = mpWindows->GetPane(aszParts.GetText(0));
+	psBreakpoint = pPane.IsNotNull() ? pPane->ToggleDataBreakpointEnabled(aszParts.GetText(1)) : NULL;
+	if (psBreakpoint)
+	{
+		printf("Data breakpoint %s: %s\n", psBreakpoint->szName, psBreakpoint->bEnabled ? "enabled" : "disabled");
+	}
+	else
+	{
+		printf("No data breakpoint: %s\n", aszParts.GetText(1));
+	}
+	fflush(stdout);
 	aszParts.Kill();
 	return true;
 }

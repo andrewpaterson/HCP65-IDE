@@ -86,6 +86,7 @@ struct SIDEDataBreakpoint
 	uint32				uiSpace;
 	uint32				uiProcess;
 	bool				bReads;
+	bool				bEnabled;  //Sent to the emulator only while it is (CleanupPlan3 G15).
 	bool				bKnown;
 	uint8				auiLast[DEBUG_MAX_WATCH_BYTES];
 	CAsm65DebugRecords*	pcRecords;
