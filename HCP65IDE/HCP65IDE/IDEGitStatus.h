@@ -79,6 +79,7 @@ public:
 	void				ShowBranch(void);
 	void				UpdateChangeBars(Ptr<CIDEEditorTab> pTab);
 	int64				PollGit(int64 iNow);
+	bool				IsStatusShown(void);
 
 protected:
 	void				ShowQueuedChange(void);

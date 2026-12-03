@@ -29,13 +29,13 @@ CHECKS = [
 	('indexing-text-menu', dict(MakeIndexingProblemsKernel(), **{
 		#The Indexing tab has the menu the Build tab has; the editor keeps its own menu.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'wait:1500,edit:outputmenu:indexing:Defs.h,edit:outputmenuclick:Copy All,edit:printclipboard'}),
+		'DEBUG': 'indexshown,edit:outputmenu:indexing:Defs.h,edit:outputmenuclick:Copy All,edit:printclipboard'}),
 		[r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All$', r'^Clipboard:$', r'Defs\.h'], [r'Menu Output: none']),
 	('indexing-full-paths', dict(MakeIndexingProblemsKernel(), **{
 		#The Indexing tab's problems name the files they are in by their full paths (a header's name can be in more than
 		#one include directory), in the failure colour.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'wait:1500,printindexing,edit:printoutputcolours:indexing'}),
+		'DEBUG': 'indexshown,printindexing,edit:printoutputcolours:indexing'}),
 		[r'^Indexing: \d+ ms, 1 units with problems$', r'^(/|[A-Za-z]:\\)\S*[/\\]Kernel[/\\]Defs\.h \(2, 9\): The macro is defined again differently',
 		 r'^(/|[A-Za-z]:\\)\S*[/\\]Kernel[/\\]Kernel\.cpp \(2, 10\): Could not include file "Gone\.h"$', r'^Output colour: error \[(/|[A-Za-z]:\\)\S*[/\\]Defs\.h ',
 		 r'^Output colour: error \[(/|[A-Za-z]:\\)\S*[/\\]Kernel\.cpp ', r'^Output colours: 2$'], []),
@@ -49,7 +49,7 @@ CHECKS = [
 	('indexing-double-click', dict(MakeIndexingProblemsKernel(), **{
 		#A double click on a problem in the Indexing tab opens the header it is in, and the editor has the keys.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'wait:1500,edit:outputdoubleclick:indexing:Defs.h,edit:print'}),
+		'DEBUG': 'indexshown,edit:outputdoubleclick:indexing:Defs.h,edit:print'}),
 		[r'Defs\.h \(focus\) line 2: \[#define V 2\]'], [r'not enabled']),
 	('index-template-itself', dict(MakeTemplatesCopy(), **{
 		#The index checks a template in its own words: what the body of a template nothing instantiates names is a
@@ -68,11 +68,11 @@ CHECKS = [
 	('index-windows-headers', {
 		#<windows.h> is read whole: on Linux MinGW's headers stand in for the Windows SDK's, and know the target by GCC's
 		#name for it (__i386__), which winnt.h stopped with an #error without.
-		'SOLUTION': WINDOWS_HEADERS, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DEBUG': 'wait:1500,printindexing'},
+		'SOLUTION': WINDOWS_HEADERS, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DEBUG': 'indexshown,printindexing'},
 		[r'^Indexing: \d+ ms, 0 units with problems$', r'^Indexing 1 files? \(Debug\|Win32\)$'], [r'#error', r'Could not include']),
 	('index-windows-headers-x64', {
 		#The same for x64 (__x86_64__).
-		'SOLUTION': WINDOWS_HEADERS, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CONFIGURATION': 'Debug|x64', 'DEBUG': 'wait:1500,printindexing'},
+		'SOLUTION': WINDOWS_HEADERS, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CONFIGURATION': 'Debug|x64', 'DEBUG': 'indexshown,printindexing'},
 		[r'^Indexing: \d+ ms, 0 units with problems$', r'^Indexing 1 files? \(Debug\|x64\)$'], [r'#error', r'Could not include']),
 	('close-cancel-and-navigate', {
 		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'DIALOG_ANSWER': 'Cancel',
@@ -85,7 +85,7 @@ CHECKS = [
 		[], []),
 	('git-and-diffs', {
 		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'CHANGE': '36', 'DIALOG_ANSWER': "Don't Save",
-		'DEBUG': 'wait:300,printgit,clickmenu:Git/Compare with HEAD,printdiffs,closeall,printdiffs'},
+		'DEBUG': 'gitread,printgit,clickmenu:Git/Compare with HEAD,printdiffs,closeall,printdiffs'},
 		[r'^Git: branch \[Git: \w+\] change popup open$',
 		 r'^Diffs: \[>CalculatorParser\.cpp \(HEAD vs\. Your version\)\]$', r'^Diffs:$'], []),
 	('git-change-popup-closes', {
@@ -94,7 +94,7 @@ CHECKS = [
 		#is told however it closed.  It opens at the left of the code in view, though X typed in line 36 scrolls the
 		#code sideways.  Its change bar is clicked for real each time.
 		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
-		'DEBUG': 'wait:300,edit:changebarclick:36,printgit,edit:presseditor,printgit,'
+		'DEBUG': 'gitread,edit:changebarclick:36,printgit,edit:presseditor,printgit,'
 		         'edit:changebarclick:36,printgit,edit:type:Y,printgit,'
 		         'edit:changebarclick:36,printgit,edit:keys:Escape,printgit,'
 		         'edit:changebarclick:36,printgit,edit:keys:Control+End,wait:300,printgit'},

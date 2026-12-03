@@ -54,6 +54,7 @@ public:
 
 	void				CreatePane(SDockPlace* psPlace);
 	bool				Update(void);
+	bool				IsShown(void);
 
 	Ptr<CIDEBuildPane>	GetPane(void) const;
 	Ptr<CDockPane>		GetTool(void) const;

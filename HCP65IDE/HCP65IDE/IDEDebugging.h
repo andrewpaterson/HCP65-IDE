@@ -157,6 +157,9 @@ protected:
 	bool				ScriptSettled(const char* szArgument);
 	bool				ScriptRan(const char* szArgument);
 	bool				ScriptSearched(const char* szArgument);
+	bool				ScriptIndexshown(const char* szArgument);
+	bool				ScriptChecked(const char* szArgument);
+	bool				ScriptGitread(const char* szArgument);
 	bool				ScriptPrintbreakpoints(const char* szArgument);
 	bool				ScriptPrintlinetables(const char* szArgument);
 	bool				ScriptPrintstopped(const char* szArgument);

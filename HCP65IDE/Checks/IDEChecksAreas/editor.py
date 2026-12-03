@@ -252,12 +252,12 @@ CHECKS = [
 	('docs-problems', dict(MakeDocsCopy(), **{
 		#A page's problems are what the website's build would say: a reference that names nothing is an error, a plain
 		#code span naming a class a warning.
-		'WAIT_INDEX': '1', 'OPEN': 'Docs/shapes.md', 'DEBUG': 'wait:900,printproblems'}),
+		'WAIT_INDEX': '1', 'OPEN': 'Docs/shapes.md', 'DEBUG': 'checked,printproblems'}),
 		[r'^Problems: shapes\.md 1 errors, 1 warnings$', r'^  4:9 error: \[`CShape::Kill`\] names nothing the indexed solutions declare$',
 		 r'^  4:35 warning: `CShape` names class CShape \(\S*Shapes\.h:5\): write \[`CShape`\] to link to it$'], []),
 	('docs-colours', dict(MakeDocsCopy(), **{
 		#A page is coloured as Markdown (CMarkdownHighlighter), its references as what they name; it was plain before.
-		'WAIT_INDEX': '1', 'OPEN': 'Docs/shapes.md', 'DEBUG': 'wait:900,printspans'}),
+		'WAIT_INDEX': '1', 'OPEN': 'Docs/shapes.md', 'DEBUG': 'checked,printspans'}),
 		[r'^Spans: changed$'], []),
 	('docs-open-with-system', dict(MakeDocsCopy(), **{
 		#Open with System Program, in Solution Explorer's menu, starts the system's program on the selected file (here

@@ -144,6 +144,23 @@ int64 CIDEGitStatus::PollGit(int64 iNow)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the repositories' statuses have been read and shown since the
+// last was asked for: the files coloured and the open ones' change bars
+// drawn (the script's gitread, CleanupPlan2 K3g).  So with no repository.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEGitStatus::IsStatusShown(void)
+{
+	if (mcGit.NumRepositories() == 0)
+	{
+		return true;
+	}
+	return (muiGitVersion != 0) && (mcGit.GetStatusVersion() == muiGitVersion);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // szFileName was saved: its repository's status is read again at once,
 // and the next reading of them all waits its usual time from now.
 //

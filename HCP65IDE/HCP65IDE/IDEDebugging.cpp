@@ -923,10 +923,12 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // (CleanupPlan3 A10, question 13: its 28 names were an if chain, and the
 // windows' a second).  The rows are in the order they are looked for;
 // the IDE's own steps (CIDEScript::IsCommand) are asked before these.
-// Five wait for what they name: stopped, built (no build running), ran
+// Eight wait for what they name: stopped, built (no build running), ran
 // (no run configuration's tool running), searched (no Find Duplicates
-// search under way) and settled (stopped, with everything the windows
-// read of the stop come: CleanupPlan2 K3).  wait:<ms> waits a time;
+// search under way), settled (stopped, with everything the windows read
+// of the stop come: CleanupPlan2 K3), indexshown (the Indexing tab shows
+// the last indexing's end), checked (the active file's problems found)
+// and gitread (git's statuses shown: K3g).  wait:<ms> waits a time;
 // waitdelay:<name> waits out one of the IDE's own delays (ScriptWaitdelay).
 // The windows' steps, done at once: printcallstack; print:<window>
 // (Locals, Autos, Watch1-4, QuickWatch, DataTip: each value shown,
@@ -953,6 +955,9 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "settled", false, IDSW_Any, &CIDEDebugging::ScriptSettled },
 		{ "ran", false, IDSW_Any, &CIDEDebugging::ScriptRan },
 		{ "searched", false, IDSW_Any, &CIDEDebugging::ScriptSearched },
+		{ "indexshown", false, IDSW_Any, &CIDEDebugging::ScriptIndexshown },
+		{ "checked", false, IDSW_Any, &CIDEDebugging::ScriptChecked },
+		{ "gitread", false, IDSW_Any, &CIDEDebugging::ScriptGitread },
 		{ "printbreakpoints", false, IDSW_Any, &CIDEDebugging::ScriptPrintbreakpoints },
 		{ "printlinetables", false, IDSW_Any, &CIDEDebugging::ScriptPrintlinetables },
 		{ "printstopped", false, IDSW_Any, &CIDEDebugging::ScriptPrintstopped },
@@ -1154,6 +1159,24 @@ bool CIDEDebugging::ScriptBuilt(const char* szArgument) { return !mpcContent->Ge
 
 bool CIDEDebugging::ScriptRan(const char*) { return !mpcContent->GetRunning()->IsRunning(); }
 bool CIDEDebugging::ScriptSearched(const char*) { return !mpcContent->GetDuplicates()->IsSearching(); }
+bool CIDEDebugging::ScriptIndexshown(const char*) { return mpcContent->GetIndexing()->IsShown(); }
+bool CIDEDebugging::ScriptGitread(const char*) { return mpcContent->GetGitStatus()->IsStatusShown(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// checked: the active file's problems have been found (the code model's
+// check of it, or a page's), so the Problems tab, its marks and a page's
+// colours show them (CleanupPlan2 K3g).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptChecked(const char*)
+{
+	Ptr<CIDEEditorTab>	pTab;
+
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	return pTab.IsNotNull() && pTab->HasProblems();
+}
 
 
 bool CIDEDebugging::ScriptSettled(const char*)

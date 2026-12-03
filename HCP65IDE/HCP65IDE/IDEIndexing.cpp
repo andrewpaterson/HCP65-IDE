@@ -157,6 +157,19 @@ bool CIDEIndexing::Update(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the tab shows the end of the code model's last indexing: what
+// its units couldn't include and how long it took (the script's
+// indexshown, CleanupPlan2 K3g).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIndexing::IsShown(void)
+{
+	return mbFinished && (muiShown != 0) && (muiShown == mpcContent->GetCodeModel()->NumIndexings());
+}
+
+
 Ptr<CIDEBuildPane> CIDEIndexing::GetPane(void) const { return mpPane; }
 Ptr<CDockPane> CIDEIndexing::GetTool(void) const { return mpTool; }
 Ptr<CIDEMessageOutput> CIDEIndexing::GetMessages(void) const { return mpMessages; }

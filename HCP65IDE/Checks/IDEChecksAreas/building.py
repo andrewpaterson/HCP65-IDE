@@ -184,7 +184,7 @@ CHECKS = [
 		#then warnings, each in its line's order with its place; its header's problem isn't the file's.  The editor
 		#underlines each and marks its line beside the scroll bar, errors red and warnings amber.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'wait:1500,edit:problems:file,edit:printproblemmarks'}),
+		'DEBUG': 'checked,edit:problems:file,edit:printproblemmarks'}),
 		[r'^Problems tab: Current File$', r'^Kernel\.cpp  2 errors, 1 warning$', r'^  Only variables are supported by the compiler here yet \[giMissing\]  4:22$',
 		 r'^  Expected an expression\. \[;\]  5:25$', r"^  The function overrides a virtual function of a base class but isn't declared override \[Get\]  3:45$",
 		 r'^Problem marks: 2 error, 1 warning scroll marks$', r'^Underlined errors: \[giMissing\] \[;\]$', r'^Underlined warnings: \[Get\]$'],
@@ -193,12 +193,12 @@ CHECKS = [
 		#A problem opened goes to its place with the editor having the keys; Next Occurrence goes on from it, from the
 		#editor, Problems being the tool window seen with something to step to.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'wait:1500,edit:problems:file,edit:problemsopen:file:2,edit:print,command:Navigate.NextOccurrence,edit:print'}),
+		'DEBUG': 'checked,edit:problems:file,edit:problemsopen:file:2,edit:print,command:Navigate.NextOccurrence,edit:print'}),
 		[r'Kernel\.cpp \(focus\) line 5: \[int G\(void\) \{ return 1 \+; \}\]', r'Kernel\.cpp \(focus\) line 3: \[class CDerived'], [r'Nothing to step through']),
 	('problems-fixed', dict(MakeProblemsKernel(), **{
 		#Fixed in the editor, a problem goes once its edit has been checked, after a pause.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'wait:1500,edit:problems:file,edit:replace:4|giMissing|0,wait:1500,edit:problems:file,edit:printproblemmarks'}),
+		'DEBUG': 'checked,edit:problems:file,edit:replace:4|giMissing|0,wait:1500,edit:problems:file,edit:printproblemmarks'}),
 		[r'^Kernel\.cpp  2 errors, 1 warning$', r'^Kernel\.cpp  1 error, 1 warning$', r'^Underlined errors: \[;\]$'], []),
 	('problems-header', dict(MakeProblemsKernel(), **{
 		#Another file made active, the tab shows its problems: the header's, checked in the unit that includes it.

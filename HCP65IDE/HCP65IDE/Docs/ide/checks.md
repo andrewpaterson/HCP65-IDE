@@ -50,7 +50,9 @@ A step the IDE can't read, a name it has no step for or an argument that isn't w
 
 A check waits for what it needs, not for a time: `built` (no build running), `stopped` (the debugger stopped),
 `settled` (stopped, with everything the debugger's windows read of the stop come), `ran` (no run configuration's tool
-running) and `searched` (no Find Duplicates search under way) each hold the script until that is so.  What checks one
+running), `searched` (no Find Duplicates search under way), `indexshown` (the Indexing tab shows the end of the last
+indexing), `checked` (the active file's problems found) and `gitread` (git's statuses read and shown) each hold the
+script until that is so.  What checks one
 of the IDE's own delays waits it out by name, `waitdelay:<name>` (`tip`, `caretusages`, `userfile`, `recent`,
 `navigation`, `bookmarks`, or `edits` for `EDITS_DELAY`'s), the IDE's constant and a margin.  `wait:<ms>` is left
 for what has nothing to wait for.  A check whose IDE runs past 300 s fails, timed out.
