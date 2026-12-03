@@ -77,7 +77,7 @@ void CIDEScript::OutputProblems(const char* szStep, Ptr<CIDEEditorTab>)
 // Whichever tab's menu is open: an output tab's, the Claude tab's or a diff's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::OutputOutputmenuclick(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::OutputOutputmenuclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CMenuContainer>	apMenus[5];
 	size				i;
@@ -89,7 +89,7 @@ void CIDEScript::OutputOutputmenuclick(const char* szStep, Ptr<CIDEEditorTab>)
 	apMenus[4] = mpcContent->GetDiffs()->GetDiffMenu();
 	for (i = 0; i < 5; i++)
 	{
-		if (ClickMenuItem(apMenus[i], &szStep[16]))
+		if (ClickMenuItem(apMenus[i], szArgument))
 		{
 			break;
 		}

@@ -63,9 +63,11 @@ class CIDEEditorTab;
 
 //A step of the script, a row of its tables (CIDEScript::FindCommandStep and FindEditStep): the name a step is, or
 //with bPrefix starts with (an argument follows); whether it needs a file open (without one a later row may take the
-//step); and the function that runs it, given the whole step and the active tab.
-typedef void (CIDEScript::*FIDEScriptStep)(const char* szStep, Ptr<CIDEEditorTab> pTab);
-bool IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix);
+//step); and the function that runs it, given the step's argument (what follows a prefix, "" after a whole name) and
+//the active tab (CIDEScript::IsGivenWholeStep lists those still given the whole step, CleanupPlan2 S2a).
+typedef void (CIDEScript::*FIDEScriptStep)(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+bool		IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix);
+const char*	GetIDEScriptStepArgument(const char* szStep, const char* szName, bool bPrefix);
 struct SIDEScriptStep
 {
 	const char*		szName;
@@ -174,6 +176,7 @@ protected:
 protected:
 	const SIDEScriptStep*	FindCommandStep(const char* szCommand);
 	const SIDEScriptStep*	FindEditStep(const char* szStep, bool bFile);
+	bool					IsGivenWholeStep(FIDEScriptStep fStep);
 
 	//IDEScriptCommands.cpp's.
 	void	CommandEdit(const char* szCommand, Ptr<CIDEEditorTab> pTab);

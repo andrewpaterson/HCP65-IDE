@@ -43,11 +43,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 // open:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditOpen(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditOpen(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	int32	iNode;
 
-	iNode = mpcContent->GetExplorer()->FindFileNode(&szStep[5]);
+	iNode = mpcContent->GetExplorer()->FindFileNode(szArgument);
 	if (iNode != TREE_NO_NODE)
 	{
 		mpcContent->GetExplorer()->GetTree()->SelectNode(iNode);
@@ -62,7 +62,7 @@ void CIDEScript::EditOpen(const char* szStep, Ptr<CIDEEditorTab>)
 // replace:<line>|<old>|<new>: the first <old> on the line (from 1) made <new>, as one edit.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditReplace(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::EditReplace(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	Ptr<CTextArea>	pEditor;
 	size			uiLine;
@@ -71,7 +71,7 @@ void CIDEScript::EditReplace(const char* szStep, Ptr<CIDEEditorTab> pTab)
 	const char*		szFound;
 
 	aszParts.Init();
-	aszParts.Split(&szStep[8], '|');
+	aszParts.Split(szArgument, '|');
 	if (aszParts.NumElements() >= 2)
 	{
 		pEditor = pTab->GetEditor();
@@ -96,12 +96,12 @@ void CIDEScript::EditReplace(const char* szStep, Ptr<CIDEEditorTab> pTab)
 // type:<...> (with a file open).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditType(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditType(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	const char*	szTyped;
 
 	mpcContent->GetDocuments()->FocusActiveEditor();
-	for (szTyped = &szStep[5]; *szTyped != '\0'; szTyped++)
+	for (szTyped = szArgument; *szTyped != '\0'; szTyped++)
 	{
 		mpcContent->GetWindow()->InputPrintable(*szTyped, true);
 	}
@@ -137,10 +137,10 @@ void CIDEScript::EditRedo(const char*, Ptr<CIDEEditorTab> pTab)
 // text occurrences (t); both off until it is given, whatever the settings say.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditRenamefilesearch(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditRenamefilesearch(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	gbIDEScriptFileComments = (szStep[17] == 'c');
-	gbIDEScriptFileText = (szStep[17] != '\0') && (szStep[18] == 't');
+	gbIDEScriptFileComments = (szArgument[0] == 'c');
+	gbIDEScriptFileText = (szArgument[0] != '\0') && (szArgument[1] == 't');
 }
 
 
@@ -248,11 +248,11 @@ void CIDEScript::EditPrintincludes(const char*, Ptr<CIDEEditorTab> pTab)
 // rename: edits saved (both off until given: checks rename the solution's own symbols and must not write them).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditRenamesearch(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditRenamesearch(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetRename()->SetSearches(szStep[13] == 'c', (szStep[13] != '\0') && (szStep[14] == 't'));
-	gbIDEScriptClassFiles = (szStep[13] != '\0') && (szStep[14] != '\0') && (szStep[15] == 'f');
-	gbIDEScriptRenameSaves = (szStep[13] != '\0') && (szStep[14] != '\0') && (szStep[15] != '\0') && (szStep[16] == 's');
+	mpcContent->GetRename()->SetSearches(szArgument[0] == 'c', (szArgument[0] != '\0') && (szArgument[1] == 't'));
+	gbIDEScriptClassFiles = (szArgument[0] != '\0') && (szArgument[1] != '\0') && (szArgument[2] == 'f');
+	gbIDEScriptRenameSaves = (szArgument[0] != '\0') && (szArgument[1] != '\0') && (szArgument[2] != '\0') && (szArgument[3] == 's');
 }
 
 
@@ -262,14 +262,14 @@ void CIDEScript::EditRenamesearch(const char* szStep, Ptr<CIDEEditorTab>)
 // selecttext:<line>:<column>-<line>:<column>, from 1, the end exclusive: that text selected in the active editor.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditSelecttext(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::EditSelecttext(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	int	iLine;
 	int	iColumn;
 	int	iEndLine;
 	int	iEndColumn;
 
-	if (sscanf(&szStep[11], "%d:%d-%d:%d", &iLine, &iColumn, &iEndLine, &iEndColumn) == 4)
+	if (sscanf(szArgument, "%d:%d-%d:%d", &iLine, &iColumn, &iEndLine, &iEndColumn) == 4)
 	{
 		pTab->GetEditor()->Select(pTab->GetEditor()->GetLineStart((size)(iLine - 1)) + (size)(iColumn - 1), pTab->GetEditor()->GetLineStart((size)(iEndLine - 1)) + (size)(iEndColumn - 1));
 	}
@@ -1291,7 +1291,7 @@ void CIDEScript::EditMovablenamespace(const char* szStep, Ptr<CIDEEditorTab>)
 // The class at the caret copied under a name ("copyclass:CDrum"), if it can be.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditCopyclass(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditCopyclass(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	SIDEClassMove	sMove;
 	CChars			szProblem;
@@ -1308,13 +1308,13 @@ void CIDEScript::EditCopyclass(const char* szStep, Ptr<CIDEEditorTab>)
 	{
 		printf("Copy Class: can't be copied: %s\n", sMove.szWhyNot.Text());
 	}
-	else if (mpcContent->GetMoveClass()->FindCopyProblem(&sMove, &szStep[10], &szStem, &szProblem))
+	else if (mpcContent->GetMoveClass()->FindCopyProblem(&sMove, szArgument, &szStem, &szProblem))
 	{
 		printf("Copy Class: %s\n", szProblem.Text());
 	}
 	else
 	{
-		printf("Copy Class: %s\n", mpcContent->GetMoveClass()->Move(&sMove, szStem.Text(), NULL, &szStep[10]) ? "copied" : "not copied");
+		printf("Copy Class: %s\n", mpcContent->GetMoveClass()->Move(&sMove, szStem.Text(), NULL, szArgument) ? "copied" : "not copied");
 	}
 	szStem.Kill();
 	szProblem.Kill();
@@ -1601,9 +1601,9 @@ void CIDEScript::EditIntroducible(const char* szStep, Ptr<CIDEEditorTab>)
 // safedeletesearch:<c|-><t|->: Safe Delete's searches in comments and strings, and for text occurrences.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditSafedeletesearch(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditSafedeletesearch(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetSafeDelete()->SetSearches(szStep[17] == 'c', (szStep[17] != '\0') && (szStep[18] == 't'));
+	mpcContent->GetSafeDelete()->SetSearches(szArgument[0] == 'c', (szArgument[0] != '\0') && (szArgument[1] == 't'));
 }
 
 

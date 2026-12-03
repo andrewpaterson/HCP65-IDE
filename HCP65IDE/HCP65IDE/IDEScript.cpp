@@ -588,7 +588,7 @@ void CIDEScript::RunCommand(const char* szCommand)
 	psStep = FindCommandStep(szCommand);
 	if (psStep != NULL)
 	{
-		(this->*psStep->fStep)(szCommand, mpcContent->GetDocuments()->GetActiveTab());
+		(this->*psStep->fStep)(IsGivenWholeStep(psStep->fStep) ? szCommand : GetIDEScriptStepArgument(szCommand, psStep->szName, psStep->bPrefix), mpcContent->GetDocuments()->GetActiveTab());
 	}
 }
 
@@ -603,6 +603,19 @@ void CIDEScript::RunCommand(const char* szCommand)
 bool IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix)
 {
 	return bPrefix ? (strncmp(szStep, szName, strlen(szName)) == 0) : (strcmp(szStep, szName) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The argument of a step a row named szName is (IsIDEScriptStepNamed):
+// what follows the name if it is a prefix, else "".  The IDE's steps'
+// functions and the debugger's script's are given it.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* GetIDEScriptStepArgument(const char* szStep, const char* szName, bool bPrefix)
+{
+	return bPrefix ? &szStep[strlen(szName)] : "";
 }
 
 
@@ -626,6 +639,70 @@ static const SIDEScriptStep* FindIDEScriptStep(const SIDEScriptStep* asSteps, si
 		}
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a step's function is given the whole step, not its argument:
+// it answers to several names and tells them apart by reading its own
+// (CleanupPlan2 S2a).  Each leaves the list when its names have functions
+// of their own (S2b), and the list goes with the last (S2c).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::IsGivenWholeStep(FIDEScriptStep fStep)
+{
+	static const FIDEScriptStep	afWholeSteps[] =
+	{
+		&CIDEScript::CommandExtractsuperclass,
+		&CIDEScript::CommandIntroducefield,
+		&CIDEScript::CommandPrintprojectfiles,
+		&CIDEScript::CommandPullmembersup,
+		&CIDEScript::EditChangeable,
+		&CIDEScript::EditConvertableenum,
+		&CIDEScript::EditEncapsulable,
+		&CIDEScript::EditExtractable,
+		&CIDEScript::EditExtractsuperclass,
+		&CIDEScript::EditFunctiontomember,
+		&CIDEScript::EditGeneratedefinition,
+		&CIDEScript::EditIncludes,
+		&CIDEScript::EditInlinable,
+		&CIDEScript::EditInlinableconstant,
+		&CIDEScript::EditInlinablefunction,
+		&CIDEScript::EditIntroducecandidates,
+		&CIDEScript::EditIntroducefield,
+		&CIDEScript::EditIntroducible,
+		&CIDEScript::EditMacro,
+		&CIDEScript::EditMakeconst,
+		&CIDEScript::EditMovableclass,
+		&CIDEScript::EditMovablefunction,
+		&CIDEScript::EditMovablenamespace,
+		&CIDEScript::EditPointertoreference,
+		&CIDEScript::EditPullable,
+		&CIDEScript::EditRenamable,
+		&CIDEScript::EditRenamefile,
+		&CIDEScript::EditSafedeletable,
+		&CIDEScript::EditTemplateinterface,
+		&CIDEScript::EditTemplateparameter,
+		&CIDEScript::EditTypedefable,
+		&CIDEScript::OutputProblems,
+		&CIDEScript::OutputTab,
+		&CIDEScript::UsagesDuplicates,
+		&CIDEScript::UsagesUsages,
+		&CIDEScript::ViewPrintcrumbs,
+		&CIDEScript::ViewPrintfindbar,
+		&CIDEScript::ViewPrintstructure,
+	};
+	size	i;
+
+	for (i = 0; i < sizeof(afWholeSteps) / sizeof(FIDEScriptStep); i++)
+	{
+		if (afWholeSteps[i] == fStep)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -1999,7 +2076,7 @@ void CIDEScript::RunEditStep(const char* szStep)
 	psStep = FindEditStep(szStep, pTab.IsNotNull());
 	if (psStep != NULL)
 	{
-		(this->*psStep->fStep)(szStep, pTab);
+		(this->*psStep->fStep)(IsGivenWholeStep(psStep->fStep) ? szStep : GetIDEScriptStepArgument(szStep, psStep->szName, psStep->bPrefix), pTab);
 	}
 }
 

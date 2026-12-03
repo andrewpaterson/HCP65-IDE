@@ -980,7 +980,7 @@ void CIDEDebugging::RunDebugScript(void)
 	}
 	else if ((psStep->eWhen == IDSW_Any) || mcDebugger.IsStopped() || ((psStep->eWhen == IDSW_StoppedOrIdle) && !mcDebugger.IsDebugging()))
 	{
-		bDone = (this->*psStep->fStep)(psStep->bPrefix ? &szCommand[strlen(psStep->szName)] : "");
+		bDone = (this->*psStep->fStep)(GetIDEScriptStepArgument(szCommand, psStep->szName, psStep->bPrefix));
 	}
 	else
 	{

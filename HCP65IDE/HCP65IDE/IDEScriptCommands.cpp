@@ -44,9 +44,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 // One of HCP65_IDE_EDIT's steps, after the commands before it (a file closed, say).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandEdit(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandEdit(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	RunEditStep(&szCommand[5]);
+	RunEditStep(szArgument);
 	fflush(stdout);
 }
 
@@ -58,14 +58,14 @@ void CIDEScript::CommandEdit(const char* szCommand, Ptr<CIDEEditorTab>)
 // goto:<tab>:<pattern> types the pattern too.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandGoto(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandGoto(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	size	uiTab;
 
-	uiTab = (size)atoi(&szCommand[5]);
-	if (strchr(&szCommand[5], ':') != NULL)
+	uiTab = (size)atoi(szArgument);
+	if (strchr(szArgument, ':') != NULL)
 	{
-		mpcContent->GetNavigator()->mszGoToPattern.Set(strchr(&szCommand[5], ':') + 1);
+		mpcContent->GetNavigator()->mszGoToPattern.Set(strchr(szArgument, ':') + 1);
 	}
 	mpcContent->GetNavigator()->ShowGoTo(uiTab);
 }
@@ -77,12 +77,12 @@ void CIDEScript::CommandGoto(const char* szCommand, Ptr<CIDEEditorTab>)
 // Find in Files' dialog shown on that scope, from a tick as it must be.  find:<scope>:<text> types the text too.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandFind(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandFind(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetFindInFiles()->meScope = GetScriptScope(&szCommand[5]);
-	if (strchr(&szCommand[5], ':') != NULL)
+	mpcContent->GetFindInFiles()->meScope = GetScriptScope(szArgument);
+	if (strchr(szArgument, ':') != NULL)
 	{
-		mpcContent->GetFindInFiles()->msQuery.szText.Set(strchr(&szCommand[5], ':') + 1);
+		mpcContent->GetFindInFiles()->msQuery.szText.Set(strchr(szArgument, ':') + 1);
 	}
 	if (getenv("HCP65_IDE_FIND_DIRECTORY") != NULL)
 	{
@@ -100,12 +100,12 @@ void CIDEScript::CommandFind(const char* szCommand, Ptr<CIDEEditorTab>)
 // with HCP65_IDE_FIND_REPLACE in the files of HCP65_IDE_FIND_MASK.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandReplace(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandReplace(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetFindInFiles()->meScope = GetScriptScope(&szCommand[8]);
-	if (strchr(&szCommand[8], ':') != NULL)
+	mpcContent->GetFindInFiles()->meScope = GetScriptScope(szArgument);
+	if (strchr(szArgument, ':') != NULL)
 	{
-		mpcContent->GetFindInFiles()->msQuery.szText.Set(strchr(&szCommand[8], ':') + 1);
+		mpcContent->GetFindInFiles()->msQuery.szText.Set(strchr(szArgument, ':') + 1);
 	}
 	mpcContent->GetFindInFiles()->mszReplace.Set((getenv("HCP65_IDE_FIND_REPLACE") != NULL) ? getenv("HCP65_IDE_FIND_REPLACE") : "");
 	mpcContent->GetFindInFiles()->msQuery.szFileMask.Set((getenv("HCP65_IDE_FIND_MASK") != NULL) ? getenv("HCP65_IDE_FIND_MASK") : "");
@@ -120,16 +120,16 @@ void CIDEScript::CommandReplace(const char* szCommand, Ptr<CIDEEditorTab>)
 // window can be used while the dialog is shown): finddialogopen:<scope>:<text>.  "Find dialog: [<text>] <status>".
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandFinddialogopen(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandFinddialogopen(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CIDEFindInFiles>	pFindInFiles;
 	Ptr<CFindInFilesDialog>	pFind;
 
 	pFindInFiles = mpcContent->GetFindInFiles();
-	pFindInFiles->meScope = GetScriptScope(&szCommand[15]);
-	if (strchr(&szCommand[15], ':') != NULL)
+	pFindInFiles->meScope = GetScriptScope(szArgument);
+	if (strchr(szArgument, ':') != NULL)
 	{
-		pFindInFiles->msQuery.szText.Set(strchr(&szCommand[15], ':') + 1);
+		pFindInFiles->msQuery.szText.Set(strchr(szArgument, ':') + 1);
 	}
 	pFindInFiles->CreateFind(false);
 	pFind = pFindInFiles->GetFind();
@@ -144,7 +144,7 @@ void CIDEScript::CommandFinddialogopen(const char* szCommand, Ptr<CIDEEditorTab>
 // finddialogopen's dialog approved: its chosen result is opened, "Opened <file> <line>:<column>", and the dialog goes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandFinddialogclose(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandFinddialogclose(const char*, Ptr<CIDEEditorTab>)
 {
 	Ptr<CIDEFindInFiles>	pFindInFiles;
 	Ptr<CFindInFilesDialog>	pFind;
@@ -172,7 +172,7 @@ void CIDEScript::CommandFinddialogclose(const char* szCommand, Ptr<CIDEEditorTab
 // What the Find tool window's Replace All would ask: "Replace question: <question>".
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandPrintreplacequestion(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandPrintreplacequestion(const char*, Ptr<CIDEEditorTab>)
 {
 	CChars	szQuestion;
 
@@ -189,11 +189,11 @@ void CIDEScript::CommandPrintreplacequestion(const char* szCommand, Ptr<CIDEEdit
 // findoptions:<letters>: Find in Files' Match case (c), Words (w) and Regex (r) as the letters say, - for none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandFindoptions(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandFindoptions(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetFindInFiles()->msQuery.bMatchCase = strchr(&szCommand[12], 'c') != NULL;
-	mpcContent->GetFindInFiles()->msQuery.bWholeWords = strchr(&szCommand[12], 'w') != NULL;
-	mpcContent->GetFindInFiles()->msQuery.bRegex = strchr(&szCommand[12], 'r') != NULL;
+	mpcContent->GetFindInFiles()->msQuery.bMatchCase = strchr(szArgument, 'c') != NULL;
+	mpcContent->GetFindInFiles()->msQuery.bWholeWords = strchr(szArgument, 'w') != NULL;
+	mpcContent->GetFindInFiles()->msQuery.bRegex = strchr(szArgument, 'r') != NULL;
 }
 
 
@@ -203,9 +203,9 @@ void CIDEScript::CommandFindoptions(const char* szCommand, Ptr<CIDEEditorTab>)
 // findselect:<row>: that row of the Find tool window's tree selected, from 0 as printfind prints them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandFindselect(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandFindselect(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetFindWindow()->GetFindTree()->Select(atoi(&szCommand[11]));
+	mpcContent->GetFindWindow()->GetFindTree()->Select(atoi(szArgument));
 }
 
 
@@ -301,9 +301,9 @@ void CIDEScript::CommandPrintfindtoolbar(const char*, Ptr<CIDEEditorTab>)
 // findtool:<caption>: that button of the Find tool window's toolbar clicked.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandFindtool(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandFindtool(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickPaneTool(mpcContent->GetFindWindow()->GetResultsPane(), &szCommand[9]);
+	ClickPaneTool(mpcContent->GetFindWindow()->GetResultsPane(), szArgument);
 }
 
 
@@ -314,11 +314,11 @@ void CIDEScript::CommandFindtool(const char* szCommand, Ptr<CIDEEditorTab>)
 // bookmarks, problems) opened at its selected row, as the Menu key opens it, and printed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandResultsmenu(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandResultsmenu(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CIDEResultsPane>	pPane;
 
-	pPane = FindResultsPane(&szCommand[12]);
+	pPane = FindResultsPane(szArgument);
 	if (pPane.IsNotNull())
 	{
 		mpcContent->GetWindow()->Layout();
@@ -334,16 +334,16 @@ void CIDEScript::CommandResultsmenu(const char* szCommand, Ptr<CIDEEditorTab>)
 // resultsselect:<window>:<row>: that row (from 0) of the window's results tree selected, the keys in the tree.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandResultsselect(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandResultsselect(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CIDEResultsPane>	pPane;
 
-	pPane = FindResultsPane(&szCommand[14]);
-	if (pPane.IsNotNull() && (strchr(&szCommand[14], ':') != NULL))
+	pPane = FindResultsPane(szArgument);
+	if (pPane.IsNotNull() && (strchr(szArgument, ':') != NULL))
 	{
 		pPane->Focus();
 		pPane->GetTree()->UpdateRows();
-		pPane->GetTree()->SelectNode(pPane->GetTree()->GetRowNode(atoi(strchr(&szCommand[14], ':') + 1)));
+		pPane->GetTree()->SelectNode(pPane->GetTree()->GetRowNode(atoi(strchr(szArgument, ':') + 1)));
 	}
 }
 
@@ -354,14 +354,14 @@ void CIDEScript::CommandResultsselect(const char* szCommand, Ptr<CIDEEditorTab>)
 // resultstool:<window>:<caption>: that button of the window's results toolbar clicked (Rerun, Expand All...).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandResultstool(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandResultstool(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CIDEResultsPane>	pPane;
 
-	pPane = FindResultsPane(&szCommand[12]);
-	if (pPane.IsNotNull() && (strchr(&szCommand[12], ':') != NULL))
+	pPane = FindResultsPane(szArgument);
+	if (pPane.IsNotNull() && (strchr(szArgument, ':') != NULL))
 	{
-		ClickPaneTool(pPane, strchr(&szCommand[12], ':') + 1);
+		ClickPaneTool(pPane, strchr(szArgument, ':') + 1);
 	}
 }
 
@@ -372,11 +372,11 @@ void CIDEScript::CommandResultstool(const char* szCommand, Ptr<CIDEEditorTab>)
 // resultstoolbar:<window>: the window's results toolbar's buttons printed, (disabled) and (on) marked.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandResultstoolbar(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandResultstoolbar(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CIDEResultsPane>	pPane;
 
-	pPane = FindResultsPane(&szCommand[15]);
+	pPane = FindResultsPane(szArgument);
 	if (pPane.IsNotNull())
 	{
 		PrintPaneToolbar(pPane);
@@ -390,14 +390,14 @@ void CIDEScript::CommandResultstoolbar(const char* szCommand, Ptr<CIDEEditorTab>
 // resultsmenuclick:<window>:<item>: that item of the window's open results menu clicked.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandResultsmenuclick(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandResultsmenuclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CIDEResultsPane>	pPane;
 
-	pPane = FindResultsPane(&szCommand[17]);
-	if (pPane.IsNotNull() && (strchr(&szCommand[17], ':') != NULL))
+	pPane = FindResultsPane(szArgument);
+	if (pPane.IsNotNull() && (strchr(szArgument, ':') != NULL))
 	{
-		ClickMenuItem(pPane->GetMenu(), strchr(&szCommand[17], ':') + 1);
+		ClickMenuItem(pPane->GetMenu(), strchr(szArgument, ':') + 1);
 	}
 }
 
@@ -740,11 +740,11 @@ void CIDEScript::CommandPrintbuttons(const char*, Ptr<CIDEEditorTab>)
 // command:<name>, the window's command run by name (Debug.StepOver), as its keys would.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandCommand(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandCommand(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	if (!mpcContent->GetCommands()->Run(&szCommand[8]))
+	if (!mpcContent->GetCommands()->Run(szArgument))
 	{
-		printf("Command [%s] not found, not enabled or did nothing.\n", &szCommand[8]);
+		printf("Command [%s] not found, not enabled or did nothing.\n", szArgument);
 		fflush(stdout);
 	}
 }
@@ -756,9 +756,9 @@ void CIDEScript::CommandCommand(const char* szCommand, Ptr<CIDEEditorTab>)
 // clickmenu:<menu>/<item>[/<item>], a menu bar menu's (or Editor's or Explorer's) item clicked.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandClickmenu(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandClickmenu(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickMenu(&szCommand[10]);
+	ClickMenu(szArgument);
 }
 
 
@@ -861,7 +861,7 @@ void CIDEScript::CommandPrintprojectfiles(const char* szCommand, Ptr<CIDEEditorT
 // which line something is on, and that a line is blank.  Named from the first solution's directory.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandPrintdisklines(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandPrintdisklines(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	CTextFile	cFile;
 	CChars		szPath;
@@ -878,9 +878,9 @@ void CIDEScript::CommandPrintdisklines(const char* szCommand, Ptr<CIDEEditorTab>
 			szPath.Append(FILE_SEPARATOR[0]);
 		}
 	}
-	szPath.Append(&szCommand[15]);
+	szPath.Append(szArgument);
 	cFile.Init();
-	printf("Disk lines %s:\n", &szCommand[15]);
+	printf("Disk lines %s:\n", szArgument);
 	if (cFile.Read(szPath.Text()))
 	{
 		iLine = 1;
@@ -964,9 +964,9 @@ void CIDEScript::CommandPrintspans(const char*, Ptr<CIDEEditorTab>)
 // As a build configuration chosen in the toolbar: the solutions are indexed again with it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandConfiguration(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandConfiguration(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetBuildConfigurations()->SetConfiguration(&szCommand[14]);
+	mpcContent->GetBuildConfigurations()->SetConfiguration(szArgument);
 }
 
 

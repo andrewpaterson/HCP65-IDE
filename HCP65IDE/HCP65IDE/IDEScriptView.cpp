@@ -202,18 +202,18 @@ void CIDEScript::ViewPrintfindbar(const char* szStep, Ptr<CIDEEditorTab> pTab)
 // disabled or enabled.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewGlyphclick(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::ViewGlyphclick(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	size	uiLine;
 
-	uiLine = (size)atoi(&szStep[11]);
+	uiLine = (size)atoi(szArgument);
 	if ((uiLine < 1) || (uiLine > pTab->GetEditor()->NumLines()))
 	{
 		printf("No line %d to click\n", (int)uiLine);
 		fflush(stdout);
 		return;
 	}
-	mpcContent->GetBreakpoints()->ClickGlyph(pTab, uiLine - 1, strstr(szStep, ":alt") != NULL);
+	mpcContent->GetBreakpoints()->ClickGlyph(pTab, uiLine - 1, strstr(szArgument, ":alt") != NULL);
 }
 
 
@@ -223,14 +223,14 @@ void CIDEScript::ViewGlyphclick(const char* szStep, Ptr<CIDEEditorTab> pTab)
 // printline:<line>: that line of the active editor's text, from 1, as "Line 23: [its text]".
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewPrintline(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::ViewPrintline(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	Ptr<CTextArea>	pEditor;
 	CChars			szLine;
 	size			uiLine;
 
 	pEditor = pTab->GetEditor();
-	uiLine = (size)atoi(&szStep[10]);
+	uiLine = (size)atoi(szArgument);
 	szLine.Init();
 	if ((uiLine >= 1) && (uiLine <= pEditor->NumLines()))
 	{
@@ -248,15 +248,15 @@ void CIDEScript::ViewPrintline(const char* szStep, Ptr<CIDEEditorTab> pTab)
 // selectto:<line>:<column>: the active editor's text selected from its caret to that place, both from 1.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewSelectto(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::ViewSelectto(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	Ptr<CTextArea>	pEditor;
 	const char*		szColumn;
 	size			uiTo;
 
 	pEditor = pTab->GetEditor();
-	szColumn = strchr(&szStep[9], ':');
-	uiTo = pTab->FindPosition(atoi(&szStep[9]) - 1, szColumn ? atoi(&szColumn[1]) - 1 : 0);
+	szColumn = strchr(szArgument, ':');
+	uiTo = pTab->FindPosition(atoi(szArgument) - 1, szColumn ? atoi(&szColumn[1]) - 1 : 0);
 	pEditor->Select(pEditor->GetCaretPosition(), uiTo);
 }
 
@@ -333,11 +333,11 @@ void CIDEScript::ViewPrintproblemmarks(const char*, Ptr<CIDEEditorTab> pTab)
 // overrideclick:<line>: as a press on the gutter's override mark beside that line, from 1.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewOverrideclick(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::ViewOverrideclick(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	SInt32Vec2	sIcon;
 
-	sIcon.Init(IDE_GUTTER_OVERRIDES, atoi(&szStep[14]) - 1);
+	sIcon.Init(IDE_GUTTER_OVERRIDES, atoi(szArgument) - 1);
 	mpcContent->GetMarks()->IconClicked(&pTab->GetCodeEditor(), sIcon);
 }
 
@@ -349,9 +349,9 @@ void CIDEScript::ViewOverrideclick(const char* szStep, Ptr<CIDEEditorTab> pTab)
 // printed, with what its preview shows, and the first is chosen.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewGotolist(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewGotolist(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	RunGoTo(&szStep[9]);
+	RunGoTo(szArgument);
 }
 
 
@@ -421,11 +421,11 @@ void CIDEScript::ViewPrinthierarchy(const char*, Ptr<CIDEEditorTab>)
 // hierarchyexpand:<name>: the first closed row with that name opened, as its chevron's press opens it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewHierarchyexpand(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewHierarchyexpand(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	if (!mpcContent->GetHierarchy()->ExpandRow(&szStep[16]))
+	if (!mpcContent->GetHierarchy()->ExpandRow(szArgument))
 	{
-		printf("No hierarchy row [%s] to open.\n", &szStep[16]);
+		printf("No hierarchy row [%s] to open.\n", szArgument);
 	}
 }
 
@@ -436,9 +436,9 @@ void CIDEScript::ViewHierarchyexpand(const char* szStep, Ptr<CIDEEditorTab>)
 // hierarchytool:<caption>: that button of the Hierarchy tool window's toolbar clicked.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewHierarchytool(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewHierarchytool(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickPaneTool(mpcContent->GetHierarchy()->GetResultsPane(), &szStep[14]);
+	ClickPaneTool(mpcContent->GetHierarchy()->GetResultsPane(), szArgument);
 }
 
 
@@ -508,12 +508,12 @@ void CIDEScript::ViewPrintinfo(const char*, Ptr<CIDEEditorTab>)
 // in view, as a person would move it (nothing pressed).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewPointer(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewPointer(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	int32	x;
 	int32	y;
 
-	if (FindEditorPoint(&szStep[8], false, &x, &y))
+	if (FindEditorPoint(szArgument, false, &x, &y))
 	{
 		mpcContent->GetWindow()->PointerMoved(x, y);
 	}
@@ -526,23 +526,23 @@ void CIDEScript::ViewPointer(const char* szStep, Ptr<CIDEEditorTab>)
 // linkhover:<line>:<column>, from 1: as Control held with the pointer on that character; linkhover:off lets go.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewLinkhover(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::ViewLinkhover(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	Ptr<CTextArea>	pEditor;
 	size			uiLine;
 
-	if (strcmp(&szStep[10], "off") == 0)
+	if (strcmp(szArgument, "off") == 0)
 	{
 		mpcContent->GetLinkInfo()->HoldLink(false);
 	}
-	else if (strchr(&szStep[10], ':') != NULL)
+	else if (strchr(szArgument, ':') != NULL)
 	{
 		pEditor = pTab->GetEditor();
-		uiLine = (size)(atoi(&szStep[10]) - 1);
+		uiLine = (size)(atoi(szArgument) - 1);
 		if (uiLine < pEditor->NumLines())
 		{
 			mpcContent->GetLinkInfo()->HoldLink(true);
-			mpcContent->GetLinkInfo()->ShowLinkAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(&szStep[10], ':') + 1) - 1));
+			mpcContent->GetLinkInfo()->ShowLinkAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(szArgument, ':') + 1) - 1));
 		}
 	}
 }
@@ -574,23 +574,23 @@ void CIDEScript::ViewPrintcompletion(const char*, Ptr<CIDEEditorTab>)
 // tiphover:<line>:<column>, from 1: as the pointer resting on that character; tiphover:off takes it away.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewTiphover(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::ViewTiphover(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	Ptr<CTextArea>	pEditor;
 	size			uiLine;
 
-	if (strcmp(&szStep[9], "off") == 0)
+	if (strcmp(szArgument, "off") == 0)
 	{
 		mpcContent->GetQuickDocumentation()->HoldTip(false);
 	}
-	else if (strchr(&szStep[9], ':') != NULL)
+	else if (strchr(szArgument, ':') != NULL)
 	{
 		pEditor = pTab->GetEditor();
-		uiLine = (size)(atoi(&szStep[9]) - 1);
+		uiLine = (size)(atoi(szArgument) - 1);
 		if (uiLine < pEditor->NumLines())
 		{
 			mpcContent->GetQuickDocumentation()->HoldTip(true);
-			mpcContent->GetQuickDocumentation()->ShowTipAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(&szStep[9], ':') + 1) - 1));
+			mpcContent->GetQuickDocumentation()->ShowTipAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(szArgument, ':') + 1) - 1));
 		}
 	}
 }
@@ -603,11 +603,11 @@ void CIDEScript::ViewTiphover(const char* szStep, Ptr<CIDEEditorTab> pTab)
 // symbol is declared; the pages follow).  It is acted on at the next tick, as a press is.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewDocpress(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewDocpress(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	if (!mpcContent->GetQuickDocumentation()->PressDocumentationLink((size)atoi(&szStep[9])))
+	if (!mpcContent->GetQuickDocumentation()->PressDocumentationLink((size)atoi(szArgument)))
 	{
-		printf("Quick Documentation has no part %s to press\n", &szStep[9]);
+		printf("Quick Documentation has no part %s to press\n", szArgument);
 	}
 	else
 	{
@@ -738,11 +738,11 @@ void CIDEScript::ViewPrintbookmarks(const char*, Ptr<CIDEEditorTab> pTab)
 // scroll:<line>: the active editor's view scrolled so that line is its first, and laid out so.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewScroll(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::ViewScroll(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	CInt32Rect	cLine;
 
-	if (pTab.IsNotNull() && pTab->GetEditor()->GetLineBounds((size)(atoi(&szStep[7]) - 1), &cLine))
+	if (pTab.IsNotNull() && pTab->GetEditor()->GetLineBounds((size)(atoi(szArgument) - 1), &cLine))
 	{
 		pTab->GetPane()->SetScrollPosition(0, cLine.GetTop());
 		mpcContent->GetWindow()->Layout();
@@ -826,9 +826,9 @@ void CIDEScript::ViewChooserbutton(const char*, Ptr<CIDEEditorTab>)
 // claudeclick:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewClaudeclick(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewClaudeclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickClaude(&szStep[12]);
+	ClickClaude(szArgument);
 }
 
 
@@ -838,11 +838,11 @@ void CIDEScript::ViewClaudeclick(const char* szStep, Ptr<CIDEEditorTab>)
 // Typed to whatever has the keys, as a keyboard types: nothing is given them first.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewClaudetype(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewClaudetype(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	const char*	szTyped;
 
-	for (szTyped = &szStep[11]; *szTyped != '\0'; szTyped++)
+	for (szTyped = szArgument; *szTyped != '\0'; szTyped++)
 	{
 		mpcContent->GetWindow()->InputPrintable(*szTyped, true);
 	}
@@ -1061,9 +1061,9 @@ void CIDEScript::ViewPrintoccurrences(const char*, Ptr<CIDEEditorTab> pTab)
 // press:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewPress(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewPress(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	PressKey(&szStep[6], true);
+	PressKey(szArgument, true);
 }
 
 
@@ -1072,9 +1072,9 @@ void CIDEScript::ViewPress(const char* szStep, Ptr<CIDEEditorTab>)
 // release:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewRelease(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewRelease(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	PressKey(&szStep[8], false);
+	PressKey(szArgument, false);
 }
 
 
@@ -1083,10 +1083,10 @@ void CIDEScript::ViewRelease(const char* szStep, Ptr<CIDEEditorTab>)
 // tap:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewTap(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewTap(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	PressKey(&szStep[4], true);
-	PressKey(&szStep[4], false);
+	PressKey(szArgument, true);
+	PressKey(szArgument, false);
 }
 
 
@@ -1156,9 +1156,9 @@ void CIDEScript::ViewPrintclipboardhistory(const char*, Ptr<CIDEEditorTab>)
 // keys:<keys>, a command's keys ("Alt+Shift+Cursor Down"), as pressing them runs what they are bound to.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewKeys(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewKeys(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetWindow()->InputKeys(&szStep[5]);
+	mpcContent->GetWindow()->InputKeys(szArgument);
 }
 
 
@@ -1283,9 +1283,9 @@ void CIDEScript::ViewPrintselection(const char*, Ptr<CIDEEditorTab> pTab)
 // select:<node>, from 0 in the order "usages" prints them: that row of the Find Usages tree selected.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewSelect(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewSelect(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetUsages()->GetUsagesTree()->SelectNode(atoi(&szStep[7]));
+	mpcContent->GetUsages()->GetUsagesTree()->SelectNode(atoi(szArgument));
 }
 
 
@@ -1296,53 +1296,53 @@ void CIDEScript::ViewSelect(const char* szStep, Ptr<CIDEEditorTab>)
 // Source for F4, Control+End and Control+Home in an editor) to the focussed component and its parents.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewKey(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewKey(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	size	i;
+	const char*	szTyped;
 
-	if (strcmp(&szStep[4], "f4") == 0)
+	if (strcmp(szArgument, "f4") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_JumpToSource, true);
 	}
-	else if (strncmp(&szStep[4], "type:", 5) == 0)
+	else if ((szTyped = FindIDEStepArgument(szArgument, "type:")) != NULL)
 	{
 		//key:type:<characters>, each typed as its key would.
 		//Completion sees each, as it does at the tick after each key.
-		for (i = 9; szStep[i] != '\0'; i++)
+		for (; *szTyped != '\0'; szTyped++)
 		{
-			mpcContent->GetWindow()->InputPrintable(szStep[i], true);
+			mpcContent->GetWindow()->InputPrintable(*szTyped, true);
 			mpcContent->GetCompletion()->Poll();
 		}
 	}
-	else if (strcmp(&szStep[4], "space") == 0)
+	else if (strcmp(szArgument, "space") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Space, true);
 	}
-	else if (strcmp(&szStep[4], "enter") == 0)
+	else if (strcmp(szArgument, "enter") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Enter, true);
 	}
-	else if (strcmp(&szStep[4], "backspace") == 0)
+	else if (strcmp(szArgument, "backspace") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Backspace, true);
 	}
-	else if (strcmp(&szStep[4], "escape") == 0)
+	else if (strcmp(szArgument, "escape") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_ClearSelection, true);
 	}
-	else if (strcmp(&szStep[4], "down") == 0)
+	else if (strcmp(szArgument, "down") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Down, true);
 	}
-	else if (strcmp(&szStep[4], "up") == 0)
+	else if (strcmp(szArgument, "up") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_Up, true);
 	}
-	else if (strcmp(&szStep[4], "documentend") == 0)
+	else if (strcmp(szArgument, "documentend") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_DocumentEnd, true);
 	}
-	else if (strcmp(&szStep[4], "documenthome") == 0)
+	else if (strcmp(szArgument, "documenthome") == 0)
 	{
 		mpcContent->GetWindow()->InputCommand(CIC_DocumentHome, true);
 	}
@@ -1366,7 +1366,7 @@ void CIDEScript::ViewExplorer(const char*, Ptr<CIDEEditorTab>)
 // explorerselect:<text>: the first node of Solution Explorer showing it selected (a project, by its name).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewExplorerselect(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewExplorerselect(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	int32	iNode;
 	CChars	szLine;
@@ -1376,7 +1376,7 @@ void CIDEScript::ViewExplorerselect(const char* szStep, Ptr<CIDEEditorTab>)
 	{
 		szLine.Init();
 		mpcContent->GetExplorer()->GetTree()->GetNodeText(iNode, &szLine);
-		bFound = szLine.Equals(&szStep[15]);
+		bFound = szLine.Equals(szArgument);
 		szLine.Kill();
 		if (bFound)
 		{
@@ -1393,11 +1393,11 @@ void CIDEScript::ViewExplorerselect(const char* szStep, Ptr<CIDEEditorTab>)
 // caret:<line>:<column>, from 1, as HCP65_IDE_CARET.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewCaret(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewCaret(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	if (strchr(&szStep[6], ':') != NULL)
+	if (strchr(szArgument, ':') != NULL)
 	{
-		mpcContent->GetDocuments()->SetCaretPlace(atoi(&szStep[6]) - 1, atoi(strchr(&szStep[6], ':') + 1) - 1);
+		mpcContent->GetDocuments()->SetCaretPlace(atoi(szArgument) - 1, atoi(strchr(szArgument, ':') + 1) - 1);
 	}
 }
 
@@ -1407,9 +1407,9 @@ void CIDEScript::ViewCaret(const char* szStep, Ptr<CIDEEditorTab>)
 // doubleclick:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewDoubleclick(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewDoubleclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickEditor(2, &szStep[12]);
+	ClickEditor(2, szArgument);
 }
 
 
@@ -1418,9 +1418,9 @@ void CIDEScript::ViewDoubleclick(const char* szStep, Ptr<CIDEEditorTab>)
 // tripleclick:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewTripleclick(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewTripleclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickEditor(3, &szStep[12]);
+	ClickEditor(3, szArgument);
 }
 
 
@@ -1429,9 +1429,9 @@ void CIDEScript::ViewTripleclick(const char* szStep, Ptr<CIDEEditorTab>)
 // controlclick:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewControlclick(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewControlclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ControlClickEditor(&szStep[13]);
+	ControlClickEditor(szArgument);
 }
 
 
@@ -1440,9 +1440,9 @@ void CIDEScript::ViewControlclick(const char* szStep, Ptr<CIDEEditorTab>)
 // gutterclick:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewGutterclick(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewGutterclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickGutter(false, false, &szStep[12]);
+	ClickGutter(false, false, szArgument);
 }
 
 
@@ -1451,9 +1451,9 @@ void CIDEScript::ViewGutterclick(const char* szStep, Ptr<CIDEEditorTab>)
 // shiftgutterclick:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewShiftgutterclick(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewShiftgutterclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickGutter(true, false, &szStep[17]);
+	ClickGutter(true, false, szArgument);
 }
 
 
@@ -1462,9 +1462,9 @@ void CIDEScript::ViewShiftgutterclick(const char* szStep, Ptr<CIDEEditorTab>)
 // changebarclick:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewChangebarclick(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewChangebarclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickGutter(false, true, &szStep[15]);
+	ClickGutter(false, true, szArgument);
 }
 
 
@@ -1473,9 +1473,9 @@ void CIDEScript::ViewChangebarclick(const char* szStep, Ptr<CIDEEditorTab>)
 // dragtext:<...>.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewDragtext(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ViewDragtext(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	DragText(&szStep[9]);
+	DragText(szArgument);
 }
 
 

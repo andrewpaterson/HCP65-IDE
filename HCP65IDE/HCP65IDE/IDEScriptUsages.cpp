@@ -89,9 +89,9 @@ void CIDEScript::UsagesUsagepreview(const char*, Ptr<CIDEEditorTab>)
 // usagepreview:on or :off, as the tool window's Preview: the preview shown beside the tree or not.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesUsagepreviewArg(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesUsagepreviewArg(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetUsages()->GetResultsPane()->SetPreviewShown(strcmp(&szStep[13], "on") == 0);
+	mpcContent->GetUsages()->GetResultsPane()->SetPreviewShown(strcmp(szArgument, "on") == 0);
 }
 
 
@@ -101,9 +101,9 @@ void CIDEScript::UsagesUsagepreviewArg(const char* szStep, Ptr<CIDEEditorTab>)
 // usagesingleclick:on or :off, as the tool window's Navigate with Single Click.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesUsagesingleclick(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesUsagesingleclick(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetUsages()->GetResultsPane()->SetNavigateOnSelect(strcmp(&szStep[17], "on") == 0);
+	mpcContent->GetUsages()->GetResultsPane()->SetNavigateOnSelect(strcmp(szArgument, "on") == 0);
 }
 
 
@@ -114,9 +114,9 @@ void CIDEScript::UsagesUsagesingleclick(const char* szStep, Ptr<CIDEEditorTab>)
 // declarations if :d follows; its directory is HCP65_IDE_FIND_DIRECTORY.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesUsagescope(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesUsagescope(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetUsages()->SetScopeSettings(GetScriptScope(&szStep[11]), getenv("HCP65_IDE_FIND_DIRECTORY"), strstr(&szStep[11], ":d") != NULL);
+	mpcContent->GetUsages()->SetScopeSettings(GetScriptScope(szArgument), getenv("HCP65_IDE_FIND_DIRECTORY"), strstr(szArgument, ":d") != NULL);
 }
 
 
@@ -164,9 +164,9 @@ void CIDEScript::UsagesDuplicates(const char* szStep, Ptr<CIDEEditorTab>)
 // that may differ if :l follows; its directory is HCP65_IDE_FIND_DIRECTORY.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesDuplicatescope(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesDuplicatescope(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetDuplicates()->SetSettings(GetScriptScope(&szStep[15]), getenv("HCP65_IDE_FIND_DIRECTORY"), strstr(&szStep[15], ":l") != NULL);
+	mpcContent->GetDuplicates()->SetSettings(GetScriptScope(szArgument), getenv("HCP65_IDE_FIND_DIRECTORY"), strstr(szArgument, ":l") != NULL);
 }
 
 
@@ -176,9 +176,9 @@ void CIDEScript::UsagesDuplicatescope(const char* szStep, Ptr<CIDEEditorTab>)
 // duplicatesize:<statements>:<tokens>: the smallest run of a function's statements Find Duplicates lists.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesDuplicatesize(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesDuplicatesize(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetDuplicates()->SetMinimums((size)atoi(&szStep[14]), strchr(&szStep[14], ':') ? (size)atoi(strchr(&szStep[14], ':') + 1) : 1);
+	mpcContent->GetDuplicates()->SetMinimums((size)atoi(szArgument), strchr(szArgument, ':') ? (size)atoi(strchr(szArgument, ':') + 1) : 1);
 }
 
 
@@ -249,14 +249,14 @@ void CIDEScript::UsagesUsagescopemenu(const char*, Ptr<CIDEEditorTab>)
 // usagescopemenu:<n>: that item of the Scope menu clicked, from 0.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesUsagescopemenuArg(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesUsagescopemenuArg(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	Ptr<CMenuContainer>	pMenu;
 
 	pMenu = mpcContent->GetUsages()->GetScopeMenu();
-	if (pMenu.IsNotNull() && ((size)atoi(&szStep[15]) < pMenu->NumItems()))
+	if (pMenu.IsNotNull() && ((size)atoi(szArgument) < pMenu->NumItems()))
 	{
-		mpcContent->GetUsages()->ScopeMenuClicked(&pMenu->GetItem((size)atoi(&szStep[15])));
+		mpcContent->GetUsages()->ScopeMenuClicked(&pMenu->GetItem((size)atoi(szArgument)));
 	}
 }
 
@@ -309,7 +309,7 @@ void CIDEScript::UsagesFindtabs(const char*, Ptr<CIDEEditorTab>)
 // findtab:<name>: the tab of the Find tool window with that name chosen.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesFindtab(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesFindtab(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	size					i;
 	Ptr<CTabbedContainer>	pTabs;
@@ -317,7 +317,7 @@ void CIDEScript::UsagesFindtab(const char* szStep, Ptr<CIDEEditorTab>)
 	pTabs = mpcContent->GetFindWindow()->GetTabs()->GetTabs();
 	for (i = 0; i < pTabs->NumTabs(); i++)
 	{
-		if (strcmp(pTabs->GetTab(i)->GetText(), &szStep[8]) == 0)
+		if (strcmp(pTabs->GetTab(i)->GetText(), szArgument) == 0)
 		{
 			pTabs->Select(pTabs->GetTab(i));
 		}
@@ -331,7 +331,7 @@ void CIDEScript::UsagesFindtab(const char* szStep, Ptr<CIDEEditorTab>)
 // usagetab:<name>: the tab of the Find Usages tool window with that name chosen.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesUsagetab(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesUsagetab(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	size					i;
 	Ptr<CTabbedContainer>	pTabs;
@@ -339,7 +339,7 @@ void CIDEScript::UsagesUsagetab(const char* szStep, Ptr<CIDEEditorTab>)
 	pTabs = mpcContent->GetUsages()->GetTabs();
 	for (i = 0; i < pTabs->NumTabs(); i++)
 	{
-		if (strcmp(pTabs->GetTab(i)->GetText(), &szStep[9]) == 0)
+		if (strcmp(pTabs->GetTab(i)->GetText(), szArgument) == 0)
 		{
 			pTabs->Select(i);
 			break;
@@ -354,7 +354,7 @@ void CIDEScript::UsagesUsagetab(const char* szStep, Ptr<CIDEEditorTab>)
 // usageclosetab:<name>: that tab's cross pressed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesUsageclosetab(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesUsageclosetab(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	size					i;
 	Ptr<CTabbedContainer>	pTabs;
@@ -362,7 +362,7 @@ void CIDEScript::UsagesUsageclosetab(const char* szStep, Ptr<CIDEEditorTab>)
 	pTabs = mpcContent->GetUsages()->GetTabs();
 	for (i = 0; i < pTabs->NumTabs(); i++)
 	{
-		if (strcmp(pTabs->GetTab(i)->GetText(), &szStep[14]) == 0)
+		if (strcmp(pTabs->GetTab(i)->GetText(), szArgument) == 0)
 		{
 			pTabs->TabClosePressed(pTabs->GetTab(i));
 			break;
@@ -389,9 +389,9 @@ void CIDEScript::UsagesUsagetoolbar(const char*, Ptr<CIDEEditorTab>)
 // usagetool:<caption>: that button of the Find Usages tool window's toolbar clicked.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesUsagetool(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesUsagetool(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	ClickPaneTool(mpcContent->GetUsages()->GetResultsPane(), &szStep[10]);
+	ClickPaneTool(mpcContent->GetUsages()->GetResultsPane(), szArgument);
 }
 
 
@@ -413,14 +413,14 @@ void CIDEScript::UsagesUsageparts(const char*, Ptr<CIDEEditorTab>)
 // Find Usages' groups, as its check boxes set them: t by usage type, p by project, c by class; none is files.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesUsagegroups(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesUsagegroups(const char* szArgument, Ptr<CIDEEditorTab>)
 {
 	uint8	uiGrouping;
 
 	uiGrouping = 0;
-	uiGrouping |= (strchr(&szStep[12], 't') != NULL) ? IDE_USAGES_BY_TYPE : 0;
-	uiGrouping |= (strchr(&szStep[12], 'p') != NULL) ? IDE_USAGES_BY_PROJECT : 0;
-	uiGrouping |= (strchr(&szStep[12], 'c') != NULL) ? IDE_USAGES_BY_CLASS : 0;
+	uiGrouping |= (strchr(szArgument, 't') != NULL) ? IDE_USAGES_BY_TYPE : 0;
+	uiGrouping |= (strchr(szArgument, 'p') != NULL) ? IDE_USAGES_BY_PROJECT : 0;
+	uiGrouping |= (strchr(szArgument, 'c') != NULL) ? IDE_USAGES_BY_CLASS : 0;
 	mpcContent->GetUsages()->SetGrouping(uiGrouping);
 }
 
@@ -431,36 +431,36 @@ void CIDEScript::UsagesUsagegroups(const char* szStep, Ptr<CIDEEditorTab>)
 // The keys given to the Build or Indexing output, Claude's request, Solution Explorer or the active document.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesFocus(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesFocus(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	if (strcmp(&szStep[6], "explorer") == 0)
+	if (strcmp(szArgument, "explorer") == 0)
 	{
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetSolutions()->GetExplorer()->GetTree());
 	}
-	else if (strcmp(&szStep[6], "build") == 0)
+	else if (strcmp(szArgument, "build") == 0)
 	{
 		mpcContent->GetDock()->Show(mpcContent->GetBuilding()->GetBuildTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetBuilding()->GetBuildPane()->GetOutputArea());
 	}
-	else if (strcmp(&szStep[6], "indexing") == 0)
+	else if (strcmp(szArgument, "indexing") == 0)
 	{
 		mpcContent->GetDock()->Show(mpcContent->GetIndexing()->GetTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetIndexing()->GetPane()->GetOutputArea());
 	}
-	else if (strcmp(&szStep[6], "claude") == 0)
+	else if (strcmp(szArgument, "claude") == 0)
 	{
 		mpcContent->GetDock()->Show(mpcContent->GetAskClaude()->GetTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetAskClaude()->GetClaudePane()->GetRequestArea());
 	}
-	else if (strcmp(&szStep[6], "usages") == 0)
+	else if (strcmp(szArgument, "usages") == 0)
 	{
 		mpcContent->GetDock()->Show(mpcContent->GetUsages()->GetTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetUsages()->GetUsagesTree());
 	}
-	else if (FindResultsPane(&szStep[6]).IsNotNull())
+	else if (FindResultsPane(szArgument).IsNotNull())
 	{
 		//Any results window by its name (CIDEResultsWindow::GetResultsWindowName).
-		FindResultsPane(&szStep[6])->Focus();
+		FindResultsPane(szArgument)->Focus();
 	}
 	else
 	{
