@@ -69,6 +69,13 @@ void CBuildConfiguration::Init(const char* szName, EBuildToolchain eToolchain, c
 	maszLinesCardPaths.Init();
 	mszCard.Init();
 	mszCardPath.Init();
+	mszCardBase.Init();
+	maszCardFolderSources.Init();
+	maszCardFolderPaths.Init();
+	maszCardFileSources.Init();
+	maszCardFilePaths.Init();
+	maszStartUp.Init();
+	mszKeepCard.Init();
 }
 
 
@@ -89,6 +96,13 @@ void CBuildConfiguration::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::Kill(void)
 {
+	mszKeepCard.Kill();
+	maszStartUp.Kill();
+	maszCardFilePaths.Kill();
+	maszCardFileSources.Kill();
+	maszCardFolderPaths.Kill();
+	maszCardFolderSources.Kill();
+	mszCardBase.Kill();
 	mszCardPath.Kill();
 	mszCard.Kill();
 	maszLinesCardPaths.Kill();
@@ -371,9 +385,10 @@ char* CBuildConfiguration::GetBreakpointSpace(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Nothing of how it is debugged: no card, nothing loaded first, no other
-// programs' line tables and no breakpoint space set.  A run configuration
-// then says each (CBuildWorkspace::ApplyRunConfiguration).
+// Nothing of how it is debugged: no card (nor its base, folders, files,
+// start up or kept copy), nothing loaded first, no other programs' line
+// tables and no breakpoint space set.  A run configuration then says each
+// (CBuildWorkspace::ApplyRunConfiguration).
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::ClearDebugging(void)
@@ -381,6 +396,13 @@ void CBuildConfiguration::ClearDebugging(void)
 	mszBreakpointSpace.Set("");
 	mszCard.Set("");
 	mszCardPath.Set("");
+	mszCardBase.Set("");
+	maszCardFolderSources.ReInit();
+	maszCardFolderPaths.ReInit();
+	maszCardFileSources.ReInit();
+	maszCardFilePaths.ReInit();
+	maszStartUp.ReInit();
+	mszKeepCard.Set("");
 	maszLoadFiles.ReInit();
 	mauiLoadAddresses.ReInit();
 	maszLinesFiles.ReInit();
@@ -946,6 +968,29 @@ void CBuildConfiguration::SetCard(const char* szCard, const char* szPath)
 bool CBuildConfiguration::HasCard(void) const		{ return !mszCard.Empty() && !mszCardPath.Empty(); }
 char* CBuildConfiguration::GetCard(void)	{ return mszCard.Text(); }
 char* CBuildConfiguration::GetCardPath(void)	{ return mszCardPath.Text(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a run does to the card first, and where the card it made is kept:
+// full paths, from the run configuration and its card file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildConfiguration::SetCardBase(const char* szBase)						{ mszCardBase.Set(szBase ? szBase : ""); }
+char* CBuildConfiguration::GetCardBase(void)									{ return mszCardBase.Text(); }
+void CBuildConfiguration::AddCardFolder(const char* szSource, const char* szPath)	{ maszCardFolderSources.Add(szSource); maszCardFolderPaths.Add(szPath); }
+size CBuildConfiguration::NumCardFolders(void) const							{ return maszCardFolderSources.NumElements(); }
+char* CBuildConfiguration::GetCardFolderSource(size uiIndex)					{ return maszCardFolderSources.GetText(uiIndex); }
+char* CBuildConfiguration::GetCardFolderPath(size uiIndex)						{ return maszCardFolderPaths.GetText(uiIndex); }
+void CBuildConfiguration::AddCardFile(const char* szSource, const char* szPath)	{ maszCardFileSources.Add(szSource); maszCardFilePaths.Add(szPath); }
+size CBuildConfiguration::NumCardFiles(void) const								{ return maszCardFileSources.NumElements(); }
+char* CBuildConfiguration::GetCardFileSource(size uiIndex)						{ return maszCardFileSources.GetText(uiIndex); }
+char* CBuildConfiguration::GetCardFilePath(size uiIndex)						{ return maszCardFilePaths.GetText(uiIndex); }
+void CBuildConfiguration::AddStartUpLine(const char* szLine)					{ maszStartUp.Add(szLine); }
+size CBuildConfiguration::NumStartUpLines(void) const							{ return maszStartUp.NumElements(); }
+char* CBuildConfiguration::GetStartUpLine(size uiIndex)							{ return maszStartUp.GetText(uiIndex); }
+void CBuildConfiguration::SetKeepCard(const char* szKeepCard)					{ mszKeepCard.Set(szKeepCard ? szKeepCard : ""); }
+char* CBuildConfiguration::GetKeepCard(void)									{ return mszKeepCard.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -289,11 +289,54 @@ marks a program that runs where it is linked, the kernal: when the workspace has
 is read from the file as it is, its breakpoints in that breakpoint space, and the Build tab says if the card's
 copy isn't the one built.
 
+### Running a test suite on the HCP65
+
+A program that needs files of its own on the card, as a test suite does, has a card that starts each run as a copy
+of another and has host folders and files copied onto it.  This is
+`CommonLibraries/Tests/TestBaseLib/TestBaseLib.hcp65card`, shortened:
+
+```xml
+<Card Image="TestBaseLib\Output\HCP65Card.img" Base="..\..\..\HCP65\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\SDCard.img">
+	<Program File="Output\$(Platform)\$(Configuration)\TESTBASE.EXE" Path="\TESTBASE\TESTBASE.EXE"/>
+	<Folder Source="TestBaseLib\Input" Path="\TESTBASE\Input"/>
+	<File Source="TestBaseLib\First.xml" Path="\TESTBASE\First.xml"/>
+</Card>
+```
+
+| | Meaning |
+|---|---|
+| `Base` | An image the card's `Image` is made a copy of before each run, so a run starts from the same card: here the system card TestHCP65Lib makes, with the kernal, `INIT.EXE`, the drivers and the maths tables.  Left out, the card keeps what runs before wrote to it. |
+| `<Folder Source Path/>` | A folder on this computer copied onto the card at `Path`, with everything in it, in the order this computer lists it. |
+| `<File Source Path/>` | One file copied onto the card at `Path`. |
+
+Its run configuration, `CommonLibraries/Tests/TestBaseLib/.run/TestBaseLib HCP65.hcp65run`, says what
+`\OS\STARTUP.TXT` is for the run and where the card is kept afterwards:
+
+```xml
+<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Arguments="--machine Machines/Large.xml" Card="TestBaseLib.hcp65card" KeepCard="TestBaseLib\Output\HCP65Kept.img">
+	<Load File="..\..\..\HCP65\Boot\Output\HCP65C816\Release\Boot.rom" Address="0x0"/>
+	<StartUp Line="\OS\INIT.EXE"/>
+	<StartUp Line="console uart"/>
+	<StartUp Line="run \TESTBASE\TESTBASE.EXE"/>
+</RunConfiguration>
+```
+
+| | Meaning |
+|---|---|
+| `<StartUp Line/>` | A line of the card's `\OS\STARTUP.TXT`, written before each run; without any the card's own is left.  Here `INIT.EXE` loads the maths tables and runs the suite, and the console's text goes to the UART as well, which the emulator prints ([STARTUP.TXT](../hcp65/boot.md#startuptxt)). |
+| `KeepCard` | A file the emulator writes the card to as it closes (`--keep-card`), to look at what the program wrote; the card's own image is left as it was made. |
+
+The Build tab (debugging) or the Run tab (Start Without Debugging) says what was copied and written.  The dialog
+doesn't show these: they are written in the files.  Moving the run configuration with Stored in writes `KeepCard`
+again for where it now is, as it does its other paths.
+
 ## Running
 
 Start Without Debugging (Ctrl+F5, or the toolbar's Start) runs the chosen run configuration's tool without
 the debugger.  The **Run** tab shows what the tool writes and, along its bottom, that it is running (blue)
-or has finished well (green) or not (red).  Stop Running (the toolbar's Stop) ends it, and it is stopped
+or has finished well (green) or not (red).  An HCP65 program on a card has its card made ready as debugging
+makes it, and the emulator is told to boot that card and to close once the program has ended
+(`--exit-when-done`), with the program's exit code: a test suite's run ends green when nothing failed.  Stop Running (the toolbar's Stop) ends it, and it is stopped
 when the IDE closes.  Right-clicking in the tab gives Copy, Copy All, Select All, Clear All, Start Without
 Debugging and Stop Running.
 

@@ -35,6 +35,12 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #define BUILD_CARD_PROGRAM_FILE		"File"
 #define BUILD_CARD_PROGRAM_PATH		"Path"
 #define BUILD_CARD_PROGRAM_LINES	"Lines"
+#define BUILD_CARD_BASE				"Base"
+#define BUILD_CARD_FOLDER			"Folder"
+#define BUILD_CARD_FOLDER_SOURCE	"Source"
+#define BUILD_CARD_FOLDER_PATH		"Path"
+#define BUILD_CARD_FILE				"File"		//A host file copied: its Source and Path, as a Folder's.
+#define BUILD_CARD_STARTUP			"\\OS\\STARTUP.TXT"	//The kernal's (Kernal.h's KERNAL_STARTUP_FILE).
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -45,9 +51,14 @@ void CBuildCard::Init(void)
 {
 	mszFile.Init();
 	mszImage.Init();
+	mszBase.Init();
 	maszFiles.Init();
 	maszPaths.Init();
 	maszLines.Init();
+	maszFolderSources.Init();
+	maszFolderPaths.Init();
+	maszFileSources.Init();
+	maszFilePaths.Init();
 }
 
 
@@ -57,9 +68,14 @@ void CBuildCard::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CBuildCard::Kill(void)
 {
+	maszFilePaths.Kill();
+	maszFileSources.Kill();
+	maszFolderPaths.Kill();
+	maszFolderSources.Kill();
 	maszLines.Kill();
 	maszPaths.Kill();
 	maszFiles.Kill();
+	mszBase.Kill();
 	mszImage.Kill();
 	mszFile.Kill();
 }
@@ -67,8 +83,9 @@ void CBuildCard::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Replaces the card with szFile's.  False, and no programs, if it can't
-// be read, has no image, or a program has no file or no path.
+// Replaces the card with szFile's.  False, and no programs, folders or
+// files, if it can't be read, has no image, or a program, a folder or a
+// file has no file or no path.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBuildCard::Read(const char* szFile)
@@ -80,6 +97,7 @@ bool CBuildCard::Read(const char* szFile)
 	STagIterator	sIterator;
 	char*			szProgram;
 	char*			szPath;
+	char*			szBase;
 	bool			bResult;
 
 	Kill();
@@ -92,6 +110,8 @@ bool CBuildCard::Read(const char* szFile)
 	if (bResult)
 	{
 		mszImage.Set(pcRoot->GetStringAttribute(BUILD_CARD_IMAGE));
+		szBase = pcRoot->GetStringAttribute(BUILD_CARD_BASE);
+		mszBase.Set(szBase ? szBase : "");
 		for (pcTag = pcRoot->GetTag(BUILD_CARD_PROGRAM, &sIterator); pcTag; pcTag = pcRoot->GetNextTag(&sIterator))
 		{
 			szProgram = pcTag->GetStringAttribute(BUILD_CARD_PROGRAM_FILE);
@@ -104,11 +124,43 @@ bool CBuildCard::Read(const char* szFile)
 			AddProgram(szProgram, szPath, pcTag->GetStringAttribute(BUILD_CARD_PROGRAM_LINES));
 		}
 	}
+	if (bResult)
+	{
+		for (pcTag = pcRoot->GetTag(BUILD_CARD_FOLDER, &sIterator); pcTag; pcTag = pcRoot->GetNextTag(&sIterator))
+		{
+			szProgram = pcTag->GetStringAttribute(BUILD_CARD_FOLDER_SOURCE);
+			szPath = pcTag->GetStringAttribute(BUILD_CARD_FOLDER_PATH);
+			if (!szProgram || (szProgram[0] == '\0') || !szPath || (szPath[0] == '\0'))
+			{
+				bResult = false;
+				break;
+			}
+			AddFolder(szProgram, szPath);
+		}
+	}
+	if (bResult)
+	{
+		for (pcTag = pcRoot->GetTag(BUILD_CARD_FILE, &sIterator); pcTag; pcTag = pcRoot->GetNextTag(&sIterator))
+		{
+			szProgram = pcTag->GetStringAttribute(BUILD_CARD_FOLDER_SOURCE);
+			szPath = pcTag->GetStringAttribute(BUILD_CARD_FOLDER_PATH);
+			if (!szProgram || (szProgram[0] == '\0') || !szPath || (szPath[0] == '\0'))
+			{
+				bResult = false;
+				break;
+			}
+			AddFile(szProgram, szPath);
+		}
+	}
 	if (!bResult)
 	{
 		maszFiles.ReInit();
 		maszPaths.ReInit();
 		maszLines.ReInit();
+		maszFolderSources.ReInit();
+		maszFolderPaths.ReInit();
+		maszFileSources.ReInit();
+		maszFilePaths.ReInit();
 	}
 	cFile.Kill();
 	return bResult;
@@ -128,6 +180,10 @@ bool CBuildCard::Write(const char* szFile)
 	cWriter.Init();
 	cWriter.Begin(BUILD_CARD_TAG);
 	cWriter.Attribute(BUILD_CARD_IMAGE, mszImage.Text());
+	if (!mszBase.Empty())
+	{
+		cWriter.Attribute(BUILD_CARD_BASE, mszBase.Text());
+	}
 	for (i = 0; i < maszFiles.NumElements(); i++)
 	{
 		cWriter.Begin(BUILD_CARD_PROGRAM);
@@ -137,6 +193,20 @@ bool CBuildCard::Write(const char* szFile)
 		{
 			cWriter.Attribute(BUILD_CARD_PROGRAM_LINES, maszLines.GetText(i));
 		}
+		cWriter.End();
+	}
+	for (i = 0; i < maszFolderSources.NumElements(); i++)
+	{
+		cWriter.Begin(BUILD_CARD_FOLDER);
+		cWriter.Attribute(BUILD_CARD_FOLDER_SOURCE, maszFolderSources.GetText(i));
+		cWriter.Attribute(BUILD_CARD_FOLDER_PATH, maszFolderPaths.GetText(i));
+		cWriter.End();
+	}
+	for (i = 0; i < maszFileSources.NumElements(); i++)
+	{
+		cWriter.Begin(BUILD_CARD_FILE);
+		cWriter.Attribute(BUILD_CARD_FOLDER_SOURCE, maszFileSources.GetText(i));
+		cWriter.Attribute(BUILD_CARD_FOLDER_PATH, maszFilePaths.GetText(i));
 		cWriter.End();
 	}
 	cWriter.End();
@@ -157,6 +227,45 @@ bool CBuildCard::Write(const char* szFile)
 void CBuildCard::SetImage(const char* szImage)
 {
 	mszImage.Set(szImage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The image (relative to the card file) the card's image is made a copy
+// of before each run, "" for none: the card then keeps what the runs
+// before wrote to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildCard::SetBase(const char* szBase)
+{
+	mszBase.Set(szBase ? szBase : "");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A host folder (relative to the card file) copied onto the card as
+// szPath ("\TESTBASE\Input"), with everything in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildCard::AddFolder(const char* szSource, const char* szPath)
+{
+	maszFolderSources.Add(szSource);
+	maszFolderPaths.Add(szPath);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A host file (relative to the card file) copied onto the card as
+// szPath ("\TESTBASE\First.xml").
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildCard::AddFile(const char* szSource, const char* szPath)
+{
+	maszFileSources.Add(szSource);
+	maszFilePaths.Add(szPath);
 }
 
 
@@ -255,6 +364,42 @@ char* CBuildCard::GetProgramPath(size uiIndex)		{ return maszPaths.GetText(uiInd
 char* CBuildCard::GetProgramFileText(size uiIndex)	{ return maszFiles.GetText(uiIndex); }  //As written: relative, its macros in it.
 char* CBuildCard::GetImageText(void)				{ return mszImage.Text(); }
 char* CBuildCard::GetProgramLines(size uiIndex)		{ return maszLines.GetText(uiIndex); }
+bool CBuildCard::HasBase(void) const				{ return !mszBase.Empty(); }
+char* CBuildCard::GetBaseText(void)					{ return mszBase.Text(); }
+size CBuildCard::NumFolders(void) const				{ return maszFolderSources.NumElements(); }
+char* CBuildCard::GetFolderSourceText(size uiIndex)	{ return maszFolderSources.GetText(uiIndex); }
+char* CBuildCard::GetFolderPath(size uiIndex)		{ return maszFolderPaths.GetText(uiIndex); }
+size CBuildCard::NumFiles(void) const				{ return maszFileSources.NumElements(); }
+char* CBuildCard::GetFileSourceText(size uiIndex)	{ return maszFileSources.GetText(uiIndex); }
+char* CBuildCard::GetFilePath(size uiIndex)			{ return maszFilePaths.GetText(uiIndex); }
+void CBuildCard::GetFileSource(size uiIndex, CChars* pszDest)	{ FullPath(maszFileSources.GetText(uiIndex), pszDest); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The base image, a full path ("" if there is none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildCard::GetBase(CChars* pszDest)
+{
+	if (mszBase.Empty())
+	{
+		pszDest->Set("");
+		return;
+	}
+	FullPath(mszBase.Text(), pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A folder's source, a full path.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildCard::GetFolderSource(size uiIndex, CChars* pszDest)
+{
+	FullPath(maszFolderSources.GetText(uiIndex), pszDest);
+}
 
 
 
@@ -299,5 +444,129 @@ bool PutBuildProgramOnCard(const char* szCard, const char* szCardPath, const cha
 	pszLine->Set(bResult ? "Wrote " : "Could not write ");
 	pszLine->Append(szProgram)->Append(" onto ")->Append(szCard)->Append(" as ")->Append(szCardPath);
 	pszLine->Append(bResult ? "." : " (an SD card image with a FAT volume).");
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The card pcConfiguration runs on (GetCard) made ready for a run, in one
+// read and one write of the image: made a copy of its base, if it has
+// one; its built program szProgram put on it as its card path, if it is
+// on the card (IsOnCard); its folders and files put on it; and its \OS\STARTUP.TXT
+// written, if it has start up lines.  Nothing is done without a card.
+// What was done goes in paszLines, a line each; false, with why in
+// pszMessage, if the base or the card isn't a FAT image, or a file or
+// folder couldn't be put on it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgram, CArrayChars* paszLines, CChars* pszMessage)
+{
+	CFatImage	cImage;
+	CChars		szLine;
+	CChars		szStartUp;
+	const char*	szCard;
+	const char*	szBase;
+	bool		bOnCard;
+	bool		bResult;
+	size		i;
+
+	szCard = pcConfiguration->GetCard();
+	szBase = pcConfiguration->GetCardBase();
+	bOnCard = pcConfiguration->IsOnCard();
+	if ((szCard[0] == '\0') || (!bOnCard && (szBase[0] == '\0') && (pcConfiguration->NumCardFolders() == 0) && (pcConfiguration->NumCardFiles() == 0) && (pcConfiguration->NumStartUpLines() == 0)))
+	{
+		return true;
+	}
+
+	szLine.Init();
+	cImage.Init();
+	if (!cImage.Open((szBase[0] != '\0') ? szBase : szCard))
+	{
+		pszMessage->Set("Could not read ");
+		pszMessage->Append((szBase[0] != '\0') ? szBase : szCard)->Append(" (an SD card image with a FAT volume).");
+		cImage.Kill();
+		szLine.Kill();
+		return false;
+	}
+	if (szBase[0] != '\0')
+	{
+		szLine.Set("Copied ");
+		szLine.Append(szBase)->Append(" to ")->Append(szCard)->Append('.');
+		paszLines->Add(szLine.Text());
+	}
+
+	bResult = true;
+	if (bOnCard)
+	{
+		bResult = cImage.PutDiskFile(pcConfiguration->GetCardPath(), szProgram);
+		szLine.Set(bResult ? "Wrote " : "Could not write ");
+		szLine.Append(szProgram)->Append(" onto ")->Append(szCard)->Append(" as ")->Append(pcConfiguration->GetCardPath());
+		szLine.Append(bResult ? "." : " (an SD card image with a FAT volume).");
+	}
+	for (i = 0; bResult && (i < pcConfiguration->NumCardFolders()); i++)
+	{
+		if (!szLine.Empty())
+		{
+			paszLines->Add(szLine.Text());
+		}
+		bResult = cImage.PutDiskFolder(pcConfiguration->GetCardFolderPath(i), pcConfiguration->GetCardFolderSource(i));
+		szLine.Set(bResult ? "Copied the folder " : "Could not copy the folder ");
+		szLine.Append(pcConfiguration->GetCardFolderSource(i))->Append(" onto ")->Append(szCard)->Append(" as ")->Append(pcConfiguration->GetCardFolderPath(i));
+		szLine.Append(bResult ? "." : " (is it there?).");
+	}
+	for (i = 0; bResult && (i < pcConfiguration->NumCardFiles()); i++)
+	{
+		if (!szLine.Empty())
+		{
+			paszLines->Add(szLine.Text());
+		}
+		bResult = cImage.PutDiskFile(pcConfiguration->GetCardFilePath(i), pcConfiguration->GetCardFileSource(i));
+		szLine.Set(bResult ? "Copied " : "Could not copy ");
+		szLine.Append(pcConfiguration->GetCardFileSource(i))->Append(" onto ")->Append(szCard)->Append(" as ")->Append(pcConfiguration->GetCardFilePath(i));
+		szLine.Append(bResult ? "." : " (is it there?).");
+	}
+	if (bResult && (pcConfiguration->NumStartUpLines() > 0))
+	{
+		if (!szLine.Empty())
+		{
+			paszLines->Add(szLine.Text());
+		}
+		szStartUp.Init();
+		for (i = 0; i < pcConfiguration->NumStartUpLines(); i++)
+		{
+			szStartUp.Append(pcConfiguration->GetStartUpLine(i))->Append("\r\n");
+		}
+		bResult = cImage.PutFile(BUILD_CARD_STARTUP, szStartUp.Text(), szStartUp.Length());
+		szLine.Set(bResult ? "Wrote " : "Could not write ");
+		szLine.Append(BUILD_CARD_STARTUP " onto ")->Append(szCard)->Append(bResult ? ": " : ".");
+		for (i = 0; bResult && (i < pcConfiguration->NumStartUpLines()); i++)
+		{
+			szLine.Append((i == 0) ? "" : ", ")->Append(pcConfiguration->GetStartUpLine(i));
+		}
+		szStartUp.Kill();
+	}
+	if (bResult)
+	{
+		bResult = cImage.Save(szCard);
+		if (!bResult)
+		{
+			szLine.Set("Could not write ");
+			szLine.Append(szCard)->Append('.');
+		}
+	}
+	if (bResult)
+	{
+		if (!szLine.Empty())
+		{
+			paszLines->Add(szLine.Text());
+		}
+	}
+	else
+	{
+		pszMessage->Set(szLine.Text());
+	}
+	cImage.Kill();
+	szLine.Kill();
 	return bResult;
 }

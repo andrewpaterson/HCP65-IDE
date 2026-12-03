@@ -42,6 +42,16 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //		<Load File="..\Boot\Output\HCP65C816\Release\Boot.rom" Address="0x0"/>
 //	</RunConfiguration>
 //
+//A program that runs on the card as a test suite does (HCP65-IDE's TestBaseLibOnHCP65Plan.txt T6) says what
+//\OS\STARTUP.TXT is on the card for the run, a line each (<StartUp Line=""/>), and where the card a run made is kept
+//(KeepCard, written by the emulator as it closes: --keep-card), to look at what it wrote:
+//
+//	<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Card="TestBaseLib.hcp65card"
+//	                  KeepCard="TestBaseLib\Output\HCP65Kept.img">
+//		<StartUp Line="\OS\INIT.EXE"/>
+//		<StartUp Line="run \TESTBASE\TESTBASE.EXE"/>
+//	</RunConfiguration>
+//
 //A private one is kept in the workspace file (CBuildWorkspace), its paths relative to that file.  A shared one is a
 //file of its own, <Name>.hcp65run in the .run folder beside a solution, committed as IntelliJ IDEA's "Store as
 //project file" are: GetShared is that solution's folder, which its paths are relative to.
@@ -57,6 +67,8 @@ protected:
 	CArrayChars		maszLoadFiles;
 	CArrayUint32	mauiLoadAddresses;
 	CChars			mszBreakpointSpace;
+	CArrayChars		maszStartUp;
+	CChars			mszKeepCard;
 	CChars			mszShared;
 
 public:
@@ -80,6 +92,9 @@ public:
 	char*	GetLoadFile(size uiIndex);
 	uint32	GetLoadAddress(size uiIndex);
 	char*	GetBreakpointSpace(void);
+	size	NumStartUpLines(void) const;
+	char*	GetStartUpLine(size uiIndex);
+	char*	GetKeepCard(void);
 	bool	HasDebugging(void) const;
 	bool	IsShared(void) const;
 	char*	GetShared(void);
@@ -92,6 +107,9 @@ public:
 	void	ClearLoads(void);
 	void	AddLoad(const char* szFile, uint32 uiAddress);
 	void	SetBreakpointSpace(const char* szSpace);
+	void	ClearStartUp(void);
+	void	AddStartUpLine(const char* szLine);
+	void	SetKeepCard(const char* szKeepCard);
 	void	SetShared(const char* szDirectory);
 };
 

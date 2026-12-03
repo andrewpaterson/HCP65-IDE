@@ -939,6 +939,27 @@ bool CBuildWorkspace::ApplyRunConfiguration(CRunConfiguration* pcRun, CChars* ps
 			FullPathFrom(szDirectory.Text(), pcRun->GetLoadFile(i), &szFile);
 			pcConfiguration->AddLoad(szFile.Text(), pcRun->GetLoadAddress(i));
 		}
+		for (i = 0; i < pcRun->NumStartUpLines(); i++)
+		{
+			pcConfiguration->AddStartUpLine(pcRun->GetStartUpLine(i));
+		}
+		if (pcRun->GetKeepCard()[0] != '\0')
+		{
+			FullPathFrom(szDirectory.Text(), pcRun->GetKeepCard(), &szFile);
+			pcConfiguration->SetKeepCard(szFile.Text());
+		}
+		cCard.GetBase(&szFile);
+		pcConfiguration->SetCardBase(szFile.Text());
+		for (i = 0; i < cCard.NumFolders(); i++)
+		{
+			cCard.GetFolderSource(i, &szFile);
+			pcConfiguration->AddCardFolder(szFile.Text(), cCard.GetFolderPath(i));
+		}
+		for (i = 0; i < cCard.NumFiles(); i++)
+		{
+			cCard.GetFileSource(i, &szFile);
+			pcConfiguration->AddCardFile(szFile.Text(), cCard.GetFilePath(i));
+		}
 		for (i = 0; i < cCard.NumPrograms(); i++)
 		{
 			//Not what a solution here builds, nor another file for the same place on the card as one it does.

@@ -646,6 +646,12 @@ void CIDERunConfigurationsDialog::Store(CRunConfiguration* pcRun, const char* sz
 		MakeRelative(szNew.Text(), szFull.Text(), &szPath);
 		pcRun->AddLoad(szPath.Text(), cOld.GetLoadAddress(i));
 	}
+	if (cOld.GetKeepCard()[0] != '\0')
+	{
+		FullPathFrom(szOld.Text(), cOld.GetKeepCard(), &szFull);
+		MakeRelative(szNew.Text(), szFull.Text(), &szPath);
+		pcRun->SetKeepCard(szPath.Text());
+	}
 	cOld.Kill();
 	szPath.Kill();
 	szFull.Kill();

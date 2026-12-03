@@ -42,6 +42,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_KERNEL_SPACE		"Kernel"
 #define IDE_USER_SPACE			"User"
 
+//The HCP65 emulator's own arguments, beside EmulatorDebugLib's (DebugLaunch.h).
+#define IDE_EMULATOR_ARGUMENT_KEEP	"--keep-card"		//The HCP65 emulator's: the file it writes the card to as it closes.
+#define IDE_EMULATOR_ARGUMENT_EXIT	"--exit-when-done"	//The HCP65 emulator's: close when the programs have all ended, with the exit code.
+
 
 #define IDE_DEBUG_DISASSEMBLY	24		//The instructions shown from the program address.
 //How closely a line table is of where the emulator stopped (GetTableRank), the closest first.
@@ -159,6 +163,7 @@ protected:
 	CChars					mszBreakpointSpace;		//The breakpoints' space by name, empty for every space.
 	CChars					mszOwnProgram;			//The program a process runs ("\\boot.exe"), empty if it isn't one.
 	CChars					mszCard;				//The disk image the emulator boots from (DEBUG_ARGUMENT_CARD), empty for its own.
+	CChars					mszKeepCard;			//The file the emulator writes the card to as it closes (IDE_EMULATOR_ARGUMENT_KEEP), empty for none.
 	size					muiSeenProcessEvents;
 	size					muiSeenModuleChanges;
 	uint32					muiBreakpointSpace;		//Its DEBUG_SPACE_ANY or index plus one, once welcomed.
@@ -202,6 +207,7 @@ public:
 	void					SetBreakpointSpace(const char* szSpace);
 	void					SetOwnProgram(const char* szProgram);
 	void					SetCard(const char* szCard);
+	void					SetKeepCard(const char* szKeepCard);
 	bool					GetOwnProcess(uint32* puiProcess);
 	void					TakeMessages(CArrayChars* paszDest);
 

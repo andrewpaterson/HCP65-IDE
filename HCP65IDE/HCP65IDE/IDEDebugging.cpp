@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/FatImageFile.h"
+#include "EmulatorDebugLib/DebugLaunch.h"
 #include "BuildLib/BuildCard.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ClassDefines.h"
@@ -285,6 +286,62 @@ bool CIDEDebugging::ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CCha
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Start Without Debugging's card, for a configuration on a card (an HCP65
+// program): made ready as debugging makes it (PrepareBuildCard), and the
+// emulator's arguments for it added to paszArguments: the card, to close
+// when its programs have all ended with the start up program's exit code,
+// and where to keep the card if the run configuration says.  What was
+// done goes in paszLines.  True with nothing done for a configuration not
+// on a card; false, with why in pszMessage, if the program isn't built or
+// the card can't be written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ChooseRunCard(CArrayChars* paszArguments, CArrayChars* paszLines, CChars* pszMessage)
+{
+	CBuildConfiguration*	pcConfiguration;
+	CFileUtil				cFileUtil;
+	CChars					szProgram;
+	CChars					szCard;
+	bool					bResult;
+
+	pcConfiguration = mpcContent->GetBuildConfigurations()->GetConfiguration();
+	if ((pcConfiguration == NULL) || !pcConfiguration->IsOnCard())
+	{
+		return true;
+	}
+	szProgram.Init();
+	if (!CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szProgram) || !cFileUtil.Exists(szProgram.Text()))
+	{
+		pszMessage->Set("Build ");
+		pszMessage->Append(pcConfiguration->GetName());
+		pszMessage->Append(" first: ");
+		pszMessage->Append(szProgram);
+		pszMessage->Append(" isn't there.");
+		szProgram.Kill();
+		return false;
+	}
+	bResult = PrepareBuildCard(pcConfiguration, szProgram.Text(), paszLines, pszMessage);
+	if (bResult)
+	{
+		szCard.Init();
+		ResolveEmulatorPath(pcConfiguration->GetCard(), &szCard);
+		paszArguments->Add(DEBUG_ARGUMENT_CARD);
+		paszArguments->Add(szCard.Text());
+		paszArguments->Add(IDE_EMULATOR_ARGUMENT_EXIT);
+		if (pcConfiguration->GetKeepCard()[0] != '\0')
+		{
+			paszArguments->Add(IDE_EMULATOR_ARGUMENT_KEEP);
+			paszArguments->Add(pcConfiguration->GetKeepCard());
+		}
+		szCard.Kill();
+	}
+	szProgram.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The run configuration's folder, if it has one, for the default already
 // in pszDirectory, and its arguments (CleanupPlan3 A17: ChooseTool's
 // three tools each did this).
@@ -304,10 +361,12 @@ void CIDEDebugging::ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDire
 //
 // What debugging pcConfiguration loads into the emulator it starts: its
 // <Load>s (a kernal), then its built image; the card it boots from (its
-// Card); and its built executable or module is written onto that card for
-// the kernal to run or load.  What was done goes in
-// paszLines.  False, with why in pszMessage, if a file isn't there (it
-// must have been built) or the card can't be written.
+// Card), made ready by PrepareBuildCard: its built executable or module
+// written onto that card for the kernal to run or load, and the base,
+// folders and STARTUP.TXT of a run configuration that has them; and where
+// the emulator keeps the card.  What was done goes in paszLines.  False,
+// with why in pszMessage, if a file isn't there (it must have been built)
+// or the card can't be written.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChars* pszMessage, CArrayChars* paszLines)
@@ -315,7 +374,6 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 	CFileUtil	cFileUtil;
 	CChars		szFile;
 	CChars		szCard;
-	CChars		szLine;
 	size		i;
 	bool		bResult;
 
@@ -326,6 +384,7 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 		ResolveEmulatorPath(pcConfiguration->GetCard(), &szCard);
 	}
 	mcDebugger.SetCard(szCard.Text());
+	mcDebugger.SetKeepCard(pcConfiguration->GetKeepCard());
 
 	szFile.Init();
 	for (i = 0; i < pcConfiguration->NumLoads(); i++)
@@ -355,24 +414,10 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 		return false;
 	}
 
-	bResult = true;
-	if (pcConfiguration->IsOnCard())
-	{
-		//The program, driver or kernal goes on the card the emulator boots from, where the boot loader or the kernal
-		//finds it.
-		szLine.Init();
-		bResult = PutBuildProgramOnCard(szCard.Text(), pcConfiguration->GetCardPath(), szFile.Text(), &szLine);
-		if (bResult)
-		{
-			paszLines->Add(szLine.Text());
-		}
-		else
-		{
-			pszMessage->Set(szLine.Text());
-		}
-		szLine.Kill();
-	}
-	else if (pcConfiguration->HasImage())
+	//The program, driver or kernal goes on the card the emulator boots from, where the boot loader or the kernal
+	//finds it.
+	bResult = PrepareBuildCard(pcConfiguration, szFile.Text(), paszLines, pszMessage);
+	if (bResult && !pcConfiguration->IsOnCard() && pcConfiguration->HasImage())
 	{
 		mcDebugger.AddLoad(szFile.Text(), pcConfiguration->GetImage()->GetLoad());
 	}

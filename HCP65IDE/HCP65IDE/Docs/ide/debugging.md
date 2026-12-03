@@ -46,7 +46,11 @@ Start Debugging uses the chosen run configuration's build configuration:
    its first instruction.
 3. A built executable, module or image with a card is written onto the configuration's SD card image
    (Card, at Path on card): a program for the kernal to run, a driver for it to load, or the kernal
-   itself, `\OS\OS.SYS`, for the boot loader to load.
+   itself, `\OS\OS.SYS`, for the boot loader to load.  A card file with a `Base` is made a copy of it
+   first, its folders and files are copied on, and a run configuration's `<StartUp>` lines are written
+   as `\OS\STARTUP.TXT`, all in one write of the image ([Running a test suite on the
+   HCP65](building.md#running-a-test-suite-on-the-hcp65)).  With `KeepCard` the emulator writes the card
+   there as it closes.
 4. It checks the kernal on the card (see [The kernal on the card](#the-kernal-on-the-card)).
 5. It resets the emulator so it starts from what was loaded, and runs.
 

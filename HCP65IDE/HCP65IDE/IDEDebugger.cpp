@@ -62,6 +62,7 @@ void CIDEDebugger::Init(void)
 	muiBreakpointSpace = DEBUG_SPACE_ANY;
 	mszOwnProgram.Init();
 	mszCard.Init();
+	mszKeepCard.Init();
 	muiSeenProcessEvents = 0;
 	muiSeenModuleChanges = 0;
 	maszMessages.Init();
@@ -110,6 +111,7 @@ void CIDEDebugger::Kill(void)
 	mszChannel.Kill();
 	mcProcess.Kill();
 	maszMessages.Kill();
+	mszKeepCard.Kill();
 	mszCard.Kill();
 	mszOwnProgram.Kill();
 	mszBreakpointSpace.Kill();
@@ -210,6 +212,18 @@ void CIDEDebugger::SetCard(const char* szCard)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The file the next Start's emulator writes its card to as it closes (a
+// full path); NULL or "" for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::SetKeepCard(const char* szKeepCard)
+{
+	mszKeepCard.Set(szKeepCard ? szKeepCard : "");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The process the own program's breakpoints are for: every one
 // (DEBUG_PROCESS_ANY) if it isn't a program a process runs, or there is no
 // breakpoint space to keep them in; its ID while it runs.  False while
@@ -281,6 +295,11 @@ bool CIDEDebugger::Start(bool bBreakAtStart)
 	{
 		aszArguments.Add(DEBUG_ARGUMENT_CARD);
 		aszArguments.Add(mszCard.Text());
+	}
+	if (!mszKeepCard.Empty())
+	{
+		aszArguments.Add(IDE_EMULATOR_ARGUMENT_KEEP);
+		aszArguments.Add(mszKeepCard.Text());
 	}
 	aszExtra.Init();
 	aszExtra.Split(mszEmulatorArguments.Text(), ' ');

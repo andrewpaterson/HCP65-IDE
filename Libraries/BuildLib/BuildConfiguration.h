@@ -114,8 +114,10 @@ enum EBuildProgram
 //source breakpoints in the breakpoint space Space (default "Kernel"): the kernal the boot loader loads from the card,
 //OS.SYS, which runs where it is linked.  CardPath, if given, is the file on the card that should be it ("\OS\OS.SYS"):
 //debugging says if it isn't.  A program is written onto the emulator's SD card image, Card, as CardPath ("\boot.exe") on its FAT
-//volume, for the kernal to run.  These are a run configuration's, its paths made full
-//(CBuildWorkspace::ApplyRunConfiguration).
+//volume, for the kernal to run.  Before a run the card can be made a copy of CardBase, have host folders put on it
+//(CardFolder: a source folder and its path on the card) and files (CardFile) and its \OS\STARTUP.TXT written (StartUp, a line each), and the
+//card the run made can be kept (KeepCard, the emulator's --keep-card).  These are a run configuration's and its card
+//file's, its paths made full (CBuildWorkspace::ApplyRunConfiguration; PrepareBuildCard does the card's).
 class CBuildConfiguration
 {
 protected:
@@ -146,6 +148,13 @@ protected:
 	CArrayChars		maszLinesCardPaths;
 	CChars			mszCard;
 	CChars			mszCardPath;
+	CChars			mszCardBase;
+	CArrayChars		maszCardFolderSources;
+	CArrayChars		maszCardFolderPaths;
+	CArrayChars		maszCardFileSources;
+	CArrayChars		maszCardFilePaths;
+	CArrayChars		maszStartUp;
+	CChars			mszKeepCard;
 
 public:
 	void			Init(const char* szName, EBuildToolchain eToolchain, const char* szSolutionConfiguration);
@@ -223,6 +232,21 @@ public:
 	char*			GetCard(void);
 	char*			GetCardPath(void);
 	bool			IsOnCard(void) const;
+	void			SetCardBase(const char* szBase);
+	char*			GetCardBase(void);
+	void			AddCardFolder(const char* szSource, const char* szPath);
+	size			NumCardFolders(void) const;
+	char*			GetCardFolderSource(size uiIndex);
+	char*			GetCardFolderPath(size uiIndex);
+	void			AddCardFile(const char* szSource, const char* szPath);
+	size			NumCardFiles(void) const;
+	char*			GetCardFileSource(size uiIndex);
+	char*			GetCardFilePath(size uiIndex);
+	void			AddStartUpLine(const char* szLine);
+	size			NumStartUpLines(void) const;
+	char*			GetStartUpLine(size uiIndex);
+	void			SetKeepCard(const char* szKeepCard);
+	char*			GetKeepCard(void);
 	void			GetConfigurationName(CChars* pszDest);
 	void			GetPlatformName(CChars* pszDest);
 	bool			Is(const char* szConfiguration, const char* szPlatform);

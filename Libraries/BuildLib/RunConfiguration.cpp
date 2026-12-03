@@ -36,6 +36,9 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #define RUN_CONFIGURATION_LOAD			"Load"
 #define RUN_CONFIGURATION_LOAD_FILE		"File"
 #define RUN_CONFIGURATION_LOAD_ADDRESS	"Address"
+#define RUN_CONFIGURATION_STARTUP		"StartUp"
+#define RUN_CONFIGURATION_STARTUP_LINE	"Line"
+#define RUN_CONFIGURATION_KEEP_CARD		"KeepCard"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -53,6 +56,8 @@ void CRunConfiguration::Init(void)
 	maszLoadFiles.Init();
 	mauiLoadAddresses.Init();
 	mszBreakpointSpace.Init();
+	maszStartUp.Init();
+	mszKeepCard.Init();
 	mszShared.Init();
 }
 
@@ -86,6 +91,11 @@ void CRunConfiguration::Init(CRunConfiguration* pcSource)
 		AddLoad(pcSource->GetLoadFile(i), pcSource->GetLoadAddress(i));
 	}
 	SetBreakpointSpace(pcSource->GetBreakpointSpace());
+	for (i = 0; i < pcSource->NumStartUpLines(); i++)
+	{
+		AddStartUpLine(pcSource->GetStartUpLine(i));
+	}
+	SetKeepCard(pcSource->GetKeepCard());
 	SetShared(pcSource->GetShared());
 }
 
@@ -97,6 +107,8 @@ void CRunConfiguration::Init(CRunConfiguration* pcSource)
 void CRunConfiguration::Kill(void)
 {
 	mszShared.Kill();
+	mszKeepCard.Kill();
+	maszStartUp.Kill();
 	mszBreakpointSpace.Kill();
 	mauiLoadAddresses.Kill();
 	maszLoadFiles.Kill();
@@ -141,11 +153,21 @@ void CRunConfiguration::SaveXML(CXMLWriter* pcWriter)
 	{
 		pcWriter->Attribute(RUN_CONFIGURATION_SPACE, mszBreakpointSpace.Text());
 	}
+	if (!mszKeepCard.Empty())
+	{
+		pcWriter->Attribute(RUN_CONFIGURATION_KEEP_CARD, mszKeepCard.Text());
+	}
 	for (i = 0; i < maszLoadFiles.NumElements(); i++)
 	{
 		pcWriter->Begin(RUN_CONFIGURATION_LOAD);
 		pcWriter->Attribute(RUN_CONFIGURATION_LOAD_FILE, maszLoadFiles.GetText(i));
 		Asm65WriteHexAttribute(pcWriter, RUN_CONFIGURATION_LOAD_ADDRESS, mauiLoadAddresses.GetValue(i));
+		pcWriter->End();
+	}
+	for (i = 0; i < maszStartUp.NumElements(); i++)
+	{
+		pcWriter->Begin(RUN_CONFIGURATION_STARTUP);
+		pcWriter->Attribute(RUN_CONFIGURATION_STARTUP_LINE, maszStartUp.GetText(i));
 		pcWriter->End();
 	}
 	pcWriter->End();
@@ -154,7 +176,8 @@ void CRunConfiguration::SaveXML(CXMLWriter* pcWriter)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// False if it has no name, or a <Load> has no file or address.
+// False if it has no name, a <Load> has no file or address, or a
+// <StartUp> no line.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CRunConfiguration::LoadXML(CMarkupTag* pcTag)
@@ -183,6 +206,7 @@ bool CRunConfiguration::LoadXML(CMarkupTag* pcTag)
 	SetTool(szTool, szDirectory, szArguments);
 	SetCard(pcTag->GetStringAttribute(RUN_CONFIGURATION_CARD));
 	SetBreakpointSpace(pcTag->GetStringAttribute(RUN_CONFIGURATION_SPACE));
+	SetKeepCard(pcTag->GetStringAttribute(RUN_CONFIGURATION_KEEP_CARD));
 	ClearLoads();
 	for (pcLoad = pcTag->GetTag(RUN_CONFIGURATION_LOAD, &sIterator); pcLoad; pcLoad = pcTag->GetNextTag(&sIterator))
 	{
@@ -192,6 +216,16 @@ bool CRunConfiguration::LoadXML(CMarkupTag* pcTag)
 			return false;
 		}
 		AddLoad(szFile, uiAddress);
+	}
+	ClearStartUp();
+	for (pcLoad = pcTag->GetTag(RUN_CONFIGURATION_STARTUP, &sIterator); pcLoad; pcLoad = pcTag->GetNextTag(&sIterator))
+	{
+		szFile = pcLoad->GetStringAttribute(RUN_CONFIGURATION_STARTUP_LINE);
+		if (!szFile)
+		{
+			return false;
+		}
+		AddStartUpLine(szFile);
 	}
 	return true;
 }
@@ -237,7 +271,22 @@ size CRunConfiguration::NumLoads(void) const						{ return maszLoadFiles.NumElem
 char* CRunConfiguration::GetLoadFile(size uiIndex)					{ return maszLoadFiles.GetText(uiIndex); }
 uint32 CRunConfiguration::GetLoadAddress(size uiIndex)				{ return mauiLoadAddresses.GetValue(uiIndex); }
 char* CRunConfiguration::GetBreakpointSpace(void)					{ return mszBreakpointSpace.Text(); }
-bool CRunConfiguration::HasDebugging(void) const					{ return !mszCard.Empty() || (maszLoadFiles.NumElements() > 0) || !mszBreakpointSpace.Empty(); }
+bool CRunConfiguration::HasDebugging(void) const					{ return !mszCard.Empty() || (maszLoadFiles.NumElements() > 0) || !mszBreakpointSpace.Empty() || (maszStartUp.NumElements() > 0) || !mszKeepCard.Empty(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the card's \OS\STARTUP.TXT is for a run, a line each (none: the
+// card's is left as it is), and the file the card a run made is written
+// to (NULL or "" for none; relative to the run configuration's folder).
+//
+//////////////////////////////////////////////////////////////////////////
+void CRunConfiguration::ClearStartUp(void)							{ maszStartUp.ReInit(); }
+void CRunConfiguration::AddStartUpLine(const char* szLine)			{ maszStartUp.Add(szLine); }
+void CRunConfiguration::SetKeepCard(const char* szKeepCard)			{ mszKeepCard.Set(szKeepCard ? szKeepCard : ""); }
+size CRunConfiguration::NumStartUpLines(void) const					{ return maszStartUp.NumElements(); }
+char* CRunConfiguration::GetStartUpLine(size uiIndex)				{ return maszStartUp.GetText(uiIndex); }
+char* CRunConfiguration::GetKeepCard(void)							{ return mszKeepCard.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

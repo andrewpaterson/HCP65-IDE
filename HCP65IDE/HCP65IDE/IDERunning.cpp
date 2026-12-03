@@ -130,8 +130,10 @@ bool CIDERunning::StartOrStop(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The chosen run configuration's tool starts, its arguments split at
-// spaces.  False, with why in the Run tab, if there's nothing to run or it
-// can't be started.
+// spaces.  An HCP65 program's card is made ready first, and the emulator
+// told to boot it and to close when the program has ended, with its exit
+// code (CIDEDebugging::ChooseRunCard).  False, with why in the Run tab, if
+// there's nothing to run or it can't be started.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERunning::Start(void)
@@ -142,6 +144,7 @@ bool CIDERunning::Start(void)
 	CChars		szMessage;
 	CArrayChars	aszSplit;
 	CArrayChars	aszArguments;
+	CArrayChars	aszCardLines;
 	size		i;
 	bool		bResult;
 
@@ -164,18 +167,28 @@ bool CIDERunning::Start(void)
 				aszArguments.Add(aszSplit.GetText(i));
 			}
 		}
-		szMessage.Set("Running: ");
-		szMessage.Append(szExecutable);
-		if (!szArguments.Empty())
+		aszCardLines.Init();
+		bResult = mpcContent->GetDebugging()->ChooseRunCard(&aszArguments, &aszCardLines, &szMessage);
+		for (i = 0; i < aszCardLines.NumElements(); i++)
 		{
-			szMessage.Append(' ');
-			szMessage.Append(szArguments);
+			ShowMessage(aszCardLines.GetText(i));
 		}
-		ShowMessage(szMessage.Text());
-		bResult = mcProcess.Start(szExecutable.Text(), &aszArguments, szDirectory.Empty() ? NULL : szDirectory.Text());
-		szMessage.Set("Could not start ");
-		szMessage.Append(szExecutable);
-		szMessage.Append('.');
+		aszCardLines.Kill();
+		if (bResult)
+		{
+			szMessage.Set("Running: ");
+			szMessage.Append(szExecutable);
+			for (i = 0; i < aszArguments.NumElements(); i++)
+			{
+				szMessage.Append(' ');
+				szMessage.Append(aszArguments.GetText(i));
+			}
+			ShowMessage(szMessage.Text());
+			bResult = mcProcess.Start(szExecutable.Text(), &aszArguments, szDirectory.Empty() ? NULL : szDirectory.Text());
+			szMessage.Set("Could not start ");
+			szMessage.Append(szExecutable);
+			szMessage.Append('.');
+		}
 		aszArguments.Kill();
 		aszSplit.Kill();
 	}

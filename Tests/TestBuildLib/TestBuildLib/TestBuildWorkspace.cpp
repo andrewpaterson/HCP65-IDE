@@ -2,7 +2,12 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/DiskFile.h"
+#include "BaseLib/MemoryDrive.h"
+#include "BaseLib/FatFormat.h"
+#include "BaseLib/FatImageFile.h"
 #include "BuildLib/BuildWorkspace.h"
+#include "BuildLib/BuildCard.h"
 #include "VisualStudioLib/VcxSolutionRows.h"
 #include "TestLib/Assert.h"
 
@@ -911,6 +916,207 @@ void TestBuildWorkspaceSharedRunConfigurations(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The text of the file szName on the FAT image szImage, "" if it isn't
+// there.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBuildWorkspaceCardFile(const char* szImage, const char* szName, CChars* pszDest)
+{
+	void*	pvData;
+	size	uiSize;
+
+	pvData = NULL;
+	uiSize = 0;
+	pszDest->Set("");
+	if (FatGetFileFromImage(szImage, szName, &pvData, &uiSize))
+	{
+		pszDest->Append((char*)pvData, uiSize);
+		free(pvData);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A card a test suite runs on (TestBaseLibOnHCP65Plan.txt T6): its card
+// file has a base image, a host folder and a file, and its run configuration
+// STARTUP.TXT's lines and a file to keep the card in.  Applied, the
+// startup solution's configuration has them, as full paths; prepared, the
+// card is a copy of the base with the program, the folder, the file and STARTUP.TXT
+// on it, and the next run starts from the base again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildWorkspaceCardRun(void)
+{
+	CBuildWorkspace			cWorkspace;
+	CBuildConfiguration*	pcProgram;
+	CRunConfiguration*		pcRun;
+	CBuildCard				cCard;
+	CMemoryDrive			cDrive;
+	CDiskFile				cImage;
+	CTextFile				cFile;
+	CFileUtil				cFileUtil;
+	CArrayChars				aszLines;
+	CChars					szFull;
+	CChars					szProgram;
+	CChars					szError;
+	CChars					szText;
+
+	cFileUtil.RemoveDir("Output" _FS_ "CardRun");
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "Workspace", "Output" _FS_ "CardRun"));
+
+	//An empty FAT16 base, 8MB; the program as a build would leave it; the folder to copy.
+	AssertTrue(cDrive.Init((uint64)16384 * 512, 512));
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Base", 2, &cDrive));
+	cImage.Init("Output" _FS_ "CardRun" _FS_ "Base.img");
+	AssertTrue(cImage.Open(EFM_Write_Create));
+	AssertTrue(cImage.Write(cDrive.GetMemory(), (lsize)16384 * 512, 1) == 1);
+	AssertTrue(cImage.Close());
+	cImage.Kill();
+	cDrive.Kill();
+	AssertTrue(cFileUtil.MakeDirs(false, "Output" _FS_ "CardRun" _FS_ "Program" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release", NULL));
+	cFile.Init("Not really a program");
+	AssertTrue(cFile.Write("Output" _FS_ "CardRun" _FS_ "Program" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "p.exe"));
+	cFile.Kill();
+	AssertTrue(cFileUtil.MakeDirs(false, "Output" _FS_ "CardRun" _FS_ "Data" _FS_ "Sub", NULL));
+	cFile.Init("A");
+	AssertTrue(cFile.Write("Output" _FS_ "CardRun" _FS_ "Data" _FS_ "a.txt"));
+	cFile.Kill();
+	cFile.Init("B in Sub");
+	AssertTrue(cFile.Write("Output" _FS_ "CardRun" _FS_ "Data" _FS_ "Sub" _FS_ "b.txt"));
+	cFile.Kill();
+	cFile.Init("<Loose/>");
+	AssertTrue(cFile.Write("Output" _FS_ "CardRun" _FS_ "Loose.xml"));
+	cFile.Kill();
+
+	//The card file, written and read back.
+	cCard.Init();
+	cCard.SetImage("Card.img");
+	cCard.SetBase("Base.img");
+	cCard.AddProgram("Program\\Output\\$(Platform)\\$(Configuration)\\p.exe", "\\RUN\\RUN.EXE", NULL);
+	cCard.AddFolder("Data", "\\RUN\\Data");
+	cCard.AddFile("Loose.xml", "\\RUN\\Loose.xml");
+	AssertTrue(cCard.Write("Output" _FS_ "CardRun" _FS_ "Run.hcp65card"));
+	cCard.Kill();
+	cFile.Init();
+	AssertTrue(cFile.Read("Output" _FS_ "CardRun" _FS_ "Run.hcp65card"));
+	AssertTrue(strstr(cFile.Text(), "<Card Image=\"Card.img\" Base=\"Base.img\">") != NULL);
+	AssertTrue(strstr(cFile.Text(), "<Folder Source=\"Data\" Path=\"\\RUN\\Data\"/>") != NULL);
+	AssertTrue(strstr(cFile.Text(), "<File Source=\"Loose.xml\" Path=\"\\RUN\\Loose.xml\"/>") != NULL);
+	cFile.Kill();
+	cCard.Init();
+	AssertTrue(cCard.Read("Output" _FS_ "CardRun" _FS_ "Run.hcp65card"));
+	AssertTrue(cCard.HasBase());
+	AssertString("Base.img", cCard.GetBaseText());
+	AssertSize(1, cCard.NumFolders());
+	AssertString("Data", cCard.GetFolderSourceText(0));
+	AssertString("\\RUN\\Data", cCard.GetFolderPath(0));
+	AssertSize(1, cCard.NumFiles());
+	AssertString("Loose.xml", cCard.GetFileSourceText(0));
+	AssertString("\\RUN\\Loose.xml", cCard.GetFilePath(0));
+	cCard.Kill();
+	cFile.Init("<Card Image=\"Card.img\"><Folder Source=\"Data\"/></Card>\n");
+	AssertTrue(cFile.Write("Output" _FS_ "CardRun" _FS_ "Bad.hcp65card"));
+	cFile.Kill();
+	cCard.Init();
+	AssertFalse(cCard.Read("Output" _FS_ "CardRun" _FS_ "Bad.hcp65card"));
+	AssertSize(0, cCard.NumFolders());
+	cCard.Kill();
+
+	//The run configuration: STARTUP.TXT's lines and the kept card, written with it.
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open("Output" _FS_ "CardRun" _FS_ "Program" _FS_ "Program.sln"));
+	pcRun = cWorkspace.AddRunConfiguration("Suite", "Release|HCP65C816");
+	pcRun->SetShared(cWorkspace.GetSolution(0)->mcSolution.GetDirectory());
+	pcRun->SetCard("..\\Run.hcp65card");
+	pcRun->AddStartUpLine("\\OS\\INIT.EXE");
+	pcRun->AddStartUpLine("run \\RUN\\RUN.EXE");
+	pcRun->SetKeepCard("..\\Kept.img");
+	AssertTrue(pcRun->HasDebugging());
+	AssertTrue(cWorkspace.Write("Output" _FS_ "CardRun" _FS_ "Test" BUILD_WORKSPACE_EXTENSION));
+	cFile.Init();
+	AssertTrue(cFile.Read("Output" _FS_ "CardRun" _FS_ "Program" _FS_ ".run" _FS_ "Suite.hcp65run"));
+	AssertTrue(strstr(cFile.Text(), "Card=\"..\\Run.hcp65card\" KeepCard=\"..\\Kept.img\">") != NULL);
+	AssertTrue(strstr(cFile.Text(), "<StartUp Line=\"\\OS\\INIT.EXE\"/>") != NULL);
+	AssertTrue(strstr(cFile.Text(), "<StartUp Line=\"run \\RUN\\RUN.EXE\"/>") != NULL);
+	cFile.Kill();
+	cWorkspace.Kill();
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Read("Output" _FS_ "CardRun" _FS_ "Test" BUILD_WORKSPACE_EXTENSION));
+	pcRun = cWorkspace.FindRunConfiguration("Suite");
+	AssertNotNull(pcRun);
+	AssertSize(2, pcRun->NumStartUpLines());
+	AssertString("run \\RUN\\RUN.EXE", pcRun->GetStartUpLine(1));
+	AssertString("..\\Kept.img", pcRun->GetKeepCard());
+
+	//Applied: full paths on the startup solution's configuration.
+	szError.Init();
+	AssertTrue(cWorkspace.ApplyRunConfiguration(pcRun, &szError));
+	pcProgram = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
+	AssertTrue(pcProgram->IsOnCard());
+	AssertString("\\RUN\\RUN.EXE", pcProgram->GetCardPath());
+	szFull.Init("Output" _FS_ "CardRun" _FS_ "Base.img");
+	cFileUtil.FullPath(&szFull);
+	AssertString(szFull.Text(), pcProgram->GetCardBase());
+	AssertSize(1, pcProgram->NumCardFolders());
+	szFull.Set("Output" _FS_ "CardRun" _FS_ "Data");
+	cFileUtil.FullPath(&szFull);
+	AssertString(szFull.Text(), pcProgram->GetCardFolderSource(0));
+	AssertSize(1, pcProgram->NumCardFiles());
+	AssertString("\\RUN\\Loose.xml", pcProgram->GetCardFilePath(0));
+	AssertSize(2, pcProgram->NumStartUpLines());
+	szFull.Set("Output" _FS_ "CardRun" _FS_ "Kept.img");
+	cFileUtil.FullPath(&szFull);
+	AssertString(szFull.Text(), pcProgram->GetKeepCard());
+
+	//Prepared: the base copied, the program, the folder and STARTUP.TXT on the card, the base left as it was.
+	szProgram.Init("Output" _FS_ "CardRun" _FS_ "Program" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "p.exe");
+	cFileUtil.FullPath(&szProgram);
+	aszLines.Init();
+	AssertTrue(PrepareBuildCard(pcProgram, szProgram.Text(), &aszLines, &szError));
+	AssertSize(5, aszLines.NumElements());
+	AssertTrue(strstr(aszLines.GetText(0), "Copied ") == aszLines.GetText(0));
+	AssertTrue(strstr(aszLines.GetText(1), " as \\RUN\\RUN.EXE.") != NULL);
+	AssertTrue(strstr(aszLines.GetText(2), "Copied the folder ") == aszLines.GetText(2));
+	AssertTrue(strstr(aszLines.GetText(3), " as \\RUN\\Loose.xml.") != NULL);
+	AssertTrue(strstr(aszLines.GetText(4), ": \\OS\\INIT.EXE, run \\RUN\\RUN.EXE") != NULL);
+	szText.Init();
+	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\RUN\\RUN.EXE", &szText);
+	AssertString("Not really a program", szText.Text());
+	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\RUN\\Data\\a.txt", &szText);
+	AssertString("A", szText.Text());
+	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\RUN\\Data\\Sub\\b.txt", &szText);
+	AssertString("B in Sub", szText.Text());
+	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\RUN\\Loose.xml", &szText);
+	AssertString("<Loose/>", szText.Text());
+	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\OS\\STARTUP.TXT", &szText);
+	AssertString("\\OS\\INIT.EXE\r\nrun \\RUN\\RUN.EXE\r\n", szText.Text());
+	TestBuildWorkspaceCardFile(pcProgram->GetCardBase(), "\\RUN\\RUN.EXE", &szText);
+	AssertString("", szText.Text());
+
+	//What a run wrote to the card is gone at the next: it starts from the base.
+	AssertTrue(FatPutFileOnImage(pcProgram->GetCard(), "\\RUN\\Output.txt", (void*)"Run", 3));
+	aszLines.ReInit();
+	AssertTrue(PrepareBuildCard(pcProgram, szProgram.Text(), &aszLines, &szError));
+	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\RUN\\Output.txt", &szText);
+	AssertString("", szText.Text());
+
+	//A folder that isn't there.
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CardRun" _FS_ "Data"));
+	aszLines.ReInit();
+	AssertFalse(PrepareBuildCard(pcProgram, szProgram.Text(), &aszLines, &szError));
+	AssertTrue(szError.Contains("Could not copy the folder "));
+	szText.Kill();
+	aszLines.Kill();
+	szProgram.Kill();
+	szFull.Kill();
+	szError.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A workspace written while its solution's platforms were Visual Studio's
 // own (Debug|x64, Release|x64), read after they were renamed MSVC-x64
 // (ConfigurationsPlan.txt C11-2, C11-3): the configuration it had chosen,
@@ -1064,6 +1270,7 @@ void TestBuildWorkspace(void)
 	TestBuildWorkspaceStartupProject();
 	TestBuildWorkspaceProjectLinked();
 	TestBuildWorkspaceSharedRunConfigurations();
+	TestBuildWorkspaceCardRun();
 	TestBuildWorkspaceConfigurationsEdited();
 
 	TestStatistics();

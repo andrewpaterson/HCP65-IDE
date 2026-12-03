@@ -24,6 +24,9 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 
 
+class CBuildConfiguration;
+
+
 #define BUILD_CARD_EXTENSION	".hcp65card"
 
 
@@ -40,14 +43,29 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //configuration being debugged (Release and HCP65C816 of "Release|HCP65C816").  Lines says the program runs where it is
 //linked, as the kernal the boot loader loads does: debugging reads its line table as it is, its breakpoints in that
 //breakpoint space, when the workspace hasn't the solution that builds it.
+//
+//A card a test suite runs on (HCP65-IDE's TestBaseLibOnHCP65Plan.txt T6) starts each run as a copy of another, Base
+//(the system card, with the kernal, INIT and the maths tables), and has host folders and files copied onto it, each a
+//Folder or a File:
+//
+//	<Card Image="TestBaseLib\Output\HCP65Card.img" Base="..\..\..\HCP65\...\Output\SDCard.img">
+//		<Program File="TestBaseLib\Output\$(Platform)\$(Configuration)\TESTBASE.EXE" Path="\TESTBASE\TESTBASE.EXE"/>
+//		<Folder Source="TestBaseLib\Input" Path="\TESTBASE\Input"/>
+//		<File Source="TestBaseLib\First.xml" Path="\TESTBASE\First.xml"/>
+//	</Card>
 class CBuildCard
 {
 protected:
 	CChars		mszFile;
 	CChars		mszImage;
+	CChars		mszBase;
 	CArrayChars	maszFiles;
 	CArrayChars	maszPaths;
 	CArrayChars	maszLines;
+	CArrayChars	maszFolderSources;
+	CArrayChars	maszFolderPaths;
+	CArrayChars	maszFileSources;
+	CArrayChars	maszFilePaths;
 
 public:
 	void	Init(void);
@@ -57,7 +75,10 @@ public:
 	bool	Write(const char* szFile);
 
 	void	SetImage(const char* szImage);
+	void	SetBase(const char* szBase);
 	void	AddProgram(const char* szFile, const char* szPath, const char* szLines);
+	void	AddFolder(const char* szSource, const char* szPath);
+	void	AddFile(const char* szSource, const char* szPath);
 
 	char*	GetFile(void);
 	void	GetImage(CChars* pszDest);
@@ -68,6 +89,17 @@ public:
 	char*	GetImageText(void);
 	char*	GetProgramLines(size uiIndex);
 	size	FindProgram(const char* szFile, const char* szConfiguration);
+	bool	HasBase(void) const;
+	void	GetBase(CChars* pszDest);
+	char*	GetBaseText(void);
+	size	NumFolders(void) const;
+	void	GetFolderSource(size uiIndex, CChars* pszDest);
+	char*	GetFolderSourceText(size uiIndex);
+	char*	GetFolderPath(size uiIndex);
+	size	NumFiles(void) const;
+	void	GetFileSource(size uiIndex, CChars* pszDest);
+	char*	GetFileSourceText(size uiIndex);
+	char*	GetFilePath(size uiIndex);
 
 protected:
 	void	FullPath(const char* szPath, CChars* pszDest);
@@ -76,6 +108,7 @@ protected:
 
 void	ResolveBuildPath(const char* szFrom, const char* szPath, CChars* pszDest);
 bool	PutBuildProgramOnCard(const char* szCard, const char* szCardPath, const char* szProgram, CChars* pszLine);
+bool	PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgram, CArrayChars* paszLines, CChars* pszMessage);
 
 
 #endif // __BUILD_CARD_H__
