@@ -1238,6 +1238,9 @@ K8 (S) debug-breakpoint-disabled's one time-out.  It timed out once, in the S2a 
     before K5, when side-by-side runs built and cleaned the same Input/Debugging.  Since then the logs have 53
     passes and no failure.  Step: run it 20 times beside a full run.  If all pass, the note is closed as K5's.  If
     it fails, its output (K1 keeps it) shows where it stopped, and that is mended.
+    Built 2026-12-03: debug-breakpoint-disabled and debug-breakpoint-disabled-65C64 each passed 20 of 20 beside a full
+    run (of L0 and N1's build, which passed 707 of 707).  The note is closed as K5's: the time-out was two runs
+    sharing one Input/Debugging.
 
 Order: K1, K2, then K3 a kind at a time (the gain), then K4 last (it is the most likely to clash with another
 session's work, and K3's changes are small edits in place).  Question 17 (a step that can't be read says so)
