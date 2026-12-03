@@ -980,6 +980,13 @@ V1 (M) VcxProject's element finding (VisualStudioLib/VcxProject.cpp, at HCP65-ID
     Expected: about 150 lines fewer, each file still written byte for byte as before.  Checked by: TestVisualStudioLib
     (TestVcxProjectRenameItem, AddItemBeside, AddItem, RenameAmpersand and RemoveItem's), then the IDE checks of the
     renaming and moving areas (Rename File and Move Class to files are what call them), then a full run.
+    Built 2026-12-03.  FindVcxIncludeValue, FindVcxElementLines (on VcxText's StartOfVcxLine and AfterVcxLine) and
+    FindVcxValueName are static in VcxProject.cpp; GetItemIncludes, HasItem (AddItem's and AddItemBeside's check that
+    the new file has no item) and ReadAgain are members.  WriteVcxText was already a static in
+    VcxProjectConfigurations.cpp: it went into VcxText beside ReadVcxText, and VcxProject's four writes use it.
+    VisualStudioLib is 84 lines shorter.  One change: AddItemBeside given the file's own name refused only a
+    different item with that path, so it added a second element for the file; HasItem refuses it.  TestVisualStudioLib
+    passed 533 of 533, TestBuildLib 1387 of 1387, and the renaming and moving areas' 126 checks passed.
 
 V2 (S) BuildLib's flags in one struct.
     What is there: CBuildConfiguration (BuildConfiguration.h:128) and CBuildPlain (BuildPlain.h:83) each hold the same

@@ -27,6 +27,7 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 //indents, and the line ending it writes (CleanupPlan3 A8: VcxSetting.cpp and VcxPropertySetting.cpp each had these
 //under their own names, and the file was read into a string seven times).
 bool		ReadVcxText(const char* szFileName, CChars* pszDest);
+bool		WriteVcxText(const char* szFileName, CChars* pszText);
 const char*	FindVcxNewLine(const char* szText);
 void		EscapeVcxValue(const char* szValue, CChars* pszDest);
 void		UnescapeVcxValue(CChars* pszValue);

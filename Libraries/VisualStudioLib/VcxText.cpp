@@ -47,6 +47,25 @@ bool ReadVcxText(const char* szFileName, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pszText written to the file szFileName, byte for byte.  False if it
+// can't be written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool WriteVcxText(const char* szFileName, CChars* pszText)
+{
+	CTextFile	cFile;
+	bool		bResult;
+
+	cFile.Init();
+	cFile.mcText.AppendSubString(pszText->Text(), (lsize)pszText->Length());
+	bResult = cFile.Write(szFileName);
+	cFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The line ending a text writes: a carriage return and a line feed if it
 // has one, else a line feed.
 //

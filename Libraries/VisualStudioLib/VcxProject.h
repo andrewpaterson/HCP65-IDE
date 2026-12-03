@@ -126,6 +126,9 @@ protected:
 	bool					AddIncludesBeside(const char* szFileName, CArrayChars* paszIncludes, const char* szNewName, bool bWhole);
 	bool					AddElement(const char* szFileName, const char* szElement, const char* szInclude, const char* szFilter);
 	bool					RemoveIncludes(const char* szFileName, CArrayChars* paszIncludes);
+	bool					GetItemIncludes(const char* szPath, CArrayChars* paszIncludes);
+	bool					HasItem(const char* szPath);
+	bool					ReadAgain(void);
 	void					ReadProjectConfigurations(CMarkupTag* pcProject);
 	void					ReadGroups(CMarkupTag* pcRoot, const char* szDirectory, CArrayChars* paszPlatforms, int iDepth);
 	void					ReadImport(CMarkupTag* pcImport, const char* szDirectory, CArrayChars* paszPlatforms, int iDepth);

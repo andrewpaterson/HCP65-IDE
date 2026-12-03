@@ -29,18 +29,6 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 #define VCX_CONFIGURATION_NAME		"'$(Configuration)'=='"
 
 
-static bool WriteVcxText(const char* szFileName, CChars* pszText)
-{
-	CTextFile	cFile;
-	bool		bResult;
-
-	cFile.Init(pszText->Text());
-	bResult = cFile.Write(szFileName);
-	cFile.Kill();
-	return bResult;
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A configuration's name as the file has it, in an attribute and in an

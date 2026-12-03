@@ -21,13 +21,118 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
-#include "BaseLib/TextFile.h"
 #include "VcxText.h"
 #include "VcxPath.h"
 #include "VcxProject.h"
 
 
 #define VCX_MAX_MACRO_DEPTH		16
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next Include="..." in szText from uiFrom whose value is one of
+// paszIncludes (any case): where its value starts and ends.  False if
+// there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool FindVcxIncludeValue(const char* szText, size uiFrom, CArrayChars* paszIncludes, size* puiStart, size* puiEnd)
+{
+	const char*	szAttribute;
+	const char*	szEnd;
+	CChars		szValue;
+	size		uiStart;
+	size		uiEnd;
+	size		i;
+	bool		bFound;
+
+	for (;;)
+	{
+		szAttribute = strstr(&szText[uiFrom], "Include=\"");
+		if (szAttribute == NULL)
+		{
+			return false;
+		}
+		uiStart = (size)(szAttribute - szText) + 9;
+		szEnd = strchr(&szText[uiStart], '"');
+		if (szEnd == NULL)
+		{
+			return false;
+		}
+		uiEnd = (size)(szEnd - szText);
+
+		szValue.Init();
+		szValue.AppendSubString(szText, uiStart, uiEnd);
+		bFound = false;
+		for (i = 0; !bFound && (i < paszIncludes->NumElements()); i++)
+		{
+			bFound = StringInsensitiveCompare(szValue.Text(), paszIncludes->GetText(i)) == 0;
+		}
+		szValue.Kill();
+		if (bFound)
+		{
+			*puiStart = uiStart;
+			*puiEnd = uiEnd;
+			return true;
+		}
+		uiFrom = uiEnd + 1;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lines of the element whose attribute's value is from uiValue to
+// uiValueEnd: from its line's start to after the line its "/>" or its
+// closing tag is on.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FindVcxElementLines(const char* szText, size uiValue, size uiValueEnd, size* puiLineStart, size* puiAfter)
+{
+	CChars		szClose;
+	const char*	szClosing;
+	size		uiElement;
+	size		uiElementEnd;
+	size		i;
+
+	for (uiElement = uiValue; (uiElement > 0) && (szText[uiElement] != '<'); uiElement--)
+	{
+	}
+	for (uiElementEnd = uiValueEnd; (szText[uiElementEnd] != '\0') && (szText[uiElementEnd] != '>'); uiElementEnd++)
+	{
+	}
+	if ((uiElementEnd > 0) && (szText[uiElementEnd - 1] != '/'))
+	{
+		szClose.Init("</");
+		for (i = uiElement + 1; (szText[i] != ' ') && (szText[i] != '>') && (szText[i] != '\0'); i++)
+		{
+			szClose.Append(szText[i]);
+		}
+		szClose.Append('>');
+		szClosing = strstr(&szText[uiElementEnd], szClose.Text());
+		uiElementEnd = szClosing ? (size)(szClosing - szText) + szClose.Length() - 1 : uiElementEnd;
+		szClose.Kill();
+	}
+	*puiLineStart = StartOfVcxLine(szText, uiElement);
+	*puiAfter = AfterVcxLine(szText, uiElementEnd);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the file name starts in the value from uiStart to uiEnd: after
+// its last separator.
+//
+//////////////////////////////////////////////////////////////////////////
+static size FindVcxValueName(const char* szText, size uiStart, size uiEnd)
+{
+	size	uiName;
+
+	for (uiName = uiEnd; (uiName > uiStart) && (szText[uiName - 1] != '\\') && (szText[uiName - 1] != '/'); uiName--)
+	{
+	}
+	return uiName;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1224,10 +1329,7 @@ void CVcxProject::GetFullPath(CVcxItem* pcItem, CChars* pszDest)
 bool CVcxProject::RenameItem(const char* szOldPath, const char* szNewName)
 {
 	CArrayChars	aszIncludes;
-	CChars		szPath;
 	CChars		szFilters;
-	CChars		szFileName;
-	size		i;
 	bool		bResult;
 
 	if ((szNewName == NULL) || (szNewName[0] == '\0') || strchr(szNewName, '\\') || strchr(szNewName, '/'))
@@ -1237,26 +1339,15 @@ bool CVcxProject::RenameItem(const char* szOldPath, const char* szNewName)
 
 	//The Include values, as the project writes them, of the items that are the file.
 	aszIncludes.Init();
-	for (i = 0; i < masItems.NumElements(); i++)
-	{
-		szPath.Init();
-		GetFullPath(masItems.Get(i), &szPath);
-		if (StringInsensitiveCompare(szPath.Text(), szOldPath) == 0)
-		{
-			aszIncludes.Add(masItems.Get(i)->GetInclude());
-		}
-		szPath.Kill();
-	}
-	if (aszIncludes.NumElements() == 0)
+	if (!GetItemIncludes(szOldPath, &aszIncludes))
 	{
 		aszIncludes.Kill();
 		return false;
 	}
 
-	szFileName.Init(mszFileName);
 	szFilters.Init(mszFileName);
 	szFilters.Append(".filters");
-	bResult = RenameIncludes(szFileName.Text(), &aszIncludes, szNewName, true);
+	bResult = RenameIncludes(mszFileName.Text(), &aszIncludes, szNewName, true);
 	if (bResult && mbFilters)
 	{
 		bResult = RenameIncludes(szFilters.Text(), &aszIncludes, szNewName, false);
@@ -1265,14 +1356,7 @@ bool CVcxProject::RenameItem(const char* szOldPath, const char* szNewName)
 	aszIncludes.Kill();
 
 	//Read again, so the items have their new names.
-	Kill();
-	Init();
-	if (!Read(szFileName.Text()))
-	{
-		bResult = false;
-	}
-	szFileName.Kill();
-	return bResult;
+	return ReadAgain() && bResult;
 }
 
 
@@ -1290,12 +1374,9 @@ bool CVcxProject::RenameItem(const char* szOldPath, const char* szNewName)
 bool CVcxProject::AddItemBeside(const char* szExistingPath, const char* szNewName)
 {
 	CArrayChars	aszIncludes;
-	CChars		szPath;
 	CChars		szNewPath;
 	CChars		szFilters;
-	CChars		szFileName;
 	size		uiName;
-	size		i;
 	bool		bResult;
 
 	if ((szNewName == NULL) || (szNewName[0] == '\0') || strchr(szNewName, '\\') || strchr(szNewName, '/'))
@@ -1311,32 +1392,17 @@ bool CVcxProject::AddItemBeside(const char* szExistingPath, const char* szNewNam
 	szNewPath.SetLength(uiName);
 	szNewPath.Append(szNewName);
 	aszIncludes.Init();
-	bResult = true;
-	for (i = 0; i < masItems.NumElements(); i++)
-	{
-		szPath.Init();
-		GetFullPath(masItems.Get(i), &szPath);
-		if (StringInsensitiveCompare(szPath.Text(), szExistingPath) == 0)
-		{
-			aszIncludes.Add(masItems.Get(i)->GetInclude());
-		}
-		else if (StringInsensitiveCompare(szPath.Text(), szNewPath.Text()) == 0)
-		{
-			bResult = false;
-		}
-		szPath.Kill();
-	}
+	bResult = GetItemIncludes(szExistingPath, &aszIncludes) && !HasItem(szNewPath.Text());
 	szNewPath.Kill();
-	if (!bResult || (aszIncludes.NumElements() == 0))
+	if (!bResult)
 	{
 		aszIncludes.Kill();
 		return false;
 	}
 
-	szFileName.Init(mszFileName);
 	szFilters.Init(mszFileName);
 	szFilters.Append(".filters");
-	bResult = AddIncludesBeside(szFileName.Text(), &aszIncludes, szNewName, false);
+	bResult = AddIncludesBeside(mszFileName.Text(), &aszIncludes, szNewName, false);
 	if (bResult && mbFilters)
 	{
 		bResult = AddIncludesBeside(szFilters.Text(), &aszIncludes, szNewName, true);
@@ -1344,14 +1410,7 @@ bool CVcxProject::AddItemBeside(const char* szExistingPath, const char* szNewNam
 	szFilters.Kill();
 	aszIncludes.Kill();
 
-	Kill();
-	Init();
-	if (!Read(szFileName.Text()))
-	{
-		bResult = false;
-	}
-	szFileName.Kill();
-	return bResult;
+	return ReadAgain() && bResult;
 }
 
 
@@ -1368,33 +1427,19 @@ bool CVcxProject::AddItemBeside(const char* szExistingPath, const char* szNewNam
 bool CVcxProject::RemoveItem(const char* szPath)
 {
 	CArrayChars	aszIncludes;
-	CChars		szItemPath;
 	CChars		szFilters;
-	CChars		szFileName;
-	size		i;
 	bool		bResult;
 
 	aszIncludes.Init();
-	for (i = 0; i < masItems.NumElements(); i++)
-	{
-		szItemPath.Init();
-		GetFullPath(masItems.Get(i), &szItemPath);
-		if (StringInsensitiveCompare(szItemPath.Text(), szPath) == 0)
-		{
-			aszIncludes.Add(masItems.Get(i)->GetInclude());
-		}
-		szItemPath.Kill();
-	}
-	if (aszIncludes.NumElements() == 0)
+	if (!GetItemIncludes(szPath, &aszIncludes))
 	{
 		aszIncludes.Kill();
 		return false;
 	}
 
-	szFileName.Init(mszFileName);
 	szFilters.Init(mszFileName);
 	szFilters.Append(".filters");
-	bResult = RemoveIncludes(szFileName.Text(), &aszIncludes);
+	bResult = RemoveIncludes(mszFileName.Text(), &aszIncludes);
 	if (bResult && mbFilters)
 	{
 		RemoveIncludes(szFilters.Text(), &aszIncludes);
@@ -1402,12 +1447,77 @@ bool CVcxProject::RemoveItem(const char* szPath)
 	szFilters.Kill();
 	aszIncludes.Kill();
 
+	return ReadAgain() && bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Include values, as the project writes them, of the items whose
+// file is szPath (a full path, any case), added to paszIncludes.  False
+// if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVcxProject::GetItemIncludes(const char* szPath, CArrayChars* paszIncludes)
+{
+	CChars	szItemPath;
+	size	i;
+	bool	bFound;
+
+	bFound = false;
+	for (i = 0; i < masItems.NumElements(); i++)
+	{
+		szItemPath.Init();
+		GetFullPath(masItems.Get(i), &szItemPath);
+		if (StringInsensitiveCompare(szItemPath.Text(), szPath) == 0)
+		{
+			paszIncludes->Add(masItems.Get(i)->GetInclude());
+			bFound = true;
+		}
+		szItemPath.Kill();
+	}
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an item's file is szPath (a full path, any case).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVcxProject::HasItem(const char* szPath)
+{
+	CChars	szItemPath;
+	size	i;
+	bool	bFound;
+
+	bFound = false;
+	for (i = 0; !bFound && (i < masItems.NumElements()); i++)
+	{
+		szItemPath.Init();
+		GetFullPath(masItems.Get(i), &szItemPath);
+		bFound = (StringInsensitiveCompare(szItemPath.Text(), szPath) == 0);
+		szItemPath.Kill();
+	}
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The project read again from its file, after an edit to it.  False if
+// it can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVcxProject::ReadAgain(void)
+{
+	CChars	szFileName;
+	bool	bResult;
+
+	szFileName.Init(mszFileName);
 	Kill();
 	Init();
-	if (!Read(szFileName.Text()))
-	{
-		bResult = false;
-	}
+	bResult = Read(szFileName.Text());
 	szFileName.Kill();
 	return bResult;
 }
@@ -1424,22 +1534,13 @@ bool CVcxProject::RemoveItem(const char* szPath)
 //////////////////////////////////////////////////////////////////////////
 bool CVcxProject::RemoveIncludes(const char* szFileName, CArrayChars* paszIncludes)
 {
-	CTextFile	cFile;
-	CChars		szText;
-	CChars		szValue;
-	CChars		szClose;
-	char*		szAttribute;
-	char*		szEnd;
-	char*		szClosing;
-	size		uiStart;
-	size		uiEnd;
-	size		uiElement;
-	size		uiLineStart;
-	size		uiElementEnd;
-	size		i;
-	bool		bFound;
-	bool		bRemoved;
-	bool		bResult;
+	CChars	szText;
+	size	uiStart;
+	size	uiEnd;
+	size	uiLineStart;
+	size	uiAfter;
+	bool	bRemoved;
+	bool	bResult;
 
 	szText.Init();
 	if (!ReadVcxText(szFileName, &szText))
@@ -1450,77 +1551,15 @@ bool CVcxProject::RemoveIncludes(const char* szFileName, CArrayChars* paszInclud
 
 	bRemoved = false;
 	uiStart = 0;
-	for (;;)
+	while (FindVcxIncludeValue(szText.Text(), uiStart, paszIncludes, &uiStart, &uiEnd))
 	{
-		szAttribute = strstr(&szText.Text()[uiStart], "Include=\"");
-		if (szAttribute == NULL)
-		{
-			break;
-		}
-		uiStart = (size)(szAttribute - szText.Text()) + 9;
-		szEnd = strchr(&szText.Text()[uiStart], '"');
-		if (szEnd == NULL)
-		{
-			break;
-		}
-		uiEnd = (size)(szEnd - szText.Text());
-
-		szValue.Init();
-		szValue.AppendSubString(szText.Text(), uiStart, uiEnd);
-		bFound = false;
-		for (i = 0; !bFound && (i < paszIncludes->NumElements()); i++)
-		{
-			bFound = StringInsensitiveCompare(szValue.Text(), paszIncludes->GetText(i)) == 0;
-		}
-		szValue.Kill();
-		if (!bFound)
-		{
-			uiStart = uiEnd + 1;
-			continue;
-		}
-
-		//The element: from its line's start to the end of the line its "/>" or its closing tag is on.
-		for (uiElement = uiStart; (uiElement > 0) && (szText.Text()[uiElement] != '<'); uiElement--)
-		{
-		}
-		for (uiLineStart = uiElement; (uiLineStart > 0) && (szText.Text()[uiLineStart - 1] != '\n'); uiLineStart--)
-		{
-		}
-		for (uiElementEnd = uiEnd; (szText.Text()[uiElementEnd] != '\0') && (szText.Text()[uiElementEnd] != '>'); uiElementEnd++)
-		{
-		}
-		if ((uiElementEnd > 0) && (szText.Text()[uiElementEnd - 1] != '/'))
-		{
-			szClose.Init("</");
-			for (i = uiElement + 1; (szText.Text()[i] != ' ') && (szText.Text()[i] != '>') && (szText.Text()[i] != '\0'); i++)
-			{
-				szClose.Append(szText.Text()[i]);
-			}
-			szClose.Append('>');
-			szClosing = strstr(&szText.Text()[uiElementEnd], szClose.Text());
-			uiElementEnd = szClosing ? (size)(szClosing - szText.Text()) + szClose.Length() - 1 : uiElementEnd;
-			szClose.Kill();
-		}
-		for (; (szText.Text()[uiElementEnd] != '\0') && (szText.Text()[uiElementEnd] != '\n'); uiElementEnd++)
-		{
-		}
-		if (szText.Text()[uiElementEnd] == '\n')
-		{
-			uiElementEnd++;
-		}
-		szText.Remove(uiLineStart, uiElementEnd);
+		FindVcxElementLines(szText.Text(), uiStart, uiEnd, &uiLineStart, &uiAfter);
+		szText.Remove(uiLineStart, uiAfter);
 		uiStart = uiLineStart;
 		bRemoved = true;
 	}
 
-	bResult = bRemoved;
-	if (bRemoved)
-	{
-		cFile.Init();
-		cFile.mcText.AppendSubString(szText.Text(), (lsize)szText.Length());
-		bResult = cFile.Write(szFileName);
-		cFile.Kill();
-	}
+	bResult = bRemoved && WriteVcxText(szFileName, &szText);
 	szText.Kill();
 	return bResult;
 }
@@ -1563,14 +1602,11 @@ const char* CVcxProject::GetItemElement(const char* szFileName)
 bool CVcxProject::AddItem(const char* szPath, const char* szFilter)
 {
 	CChars		szInclude;
-	CChars		szItemPath;
-	CChars		szFileName;
 	CChars		szFilters;
 	CChars		szDirectory;
 	CChars		szStart;
 	const char*	szElement;
 	size		uiDirectory;
-	size		i;
 	bool		bResult;
 
 	//Under the project's directory, either separator.
@@ -1596,14 +1632,7 @@ bool CVcxProject::AddItem(const char* szPath, const char* szFilter)
 		szInclude.RemoveCharacter(0);
 	}
 	szInclude.Replace('/', '\\');
-	bResult = !szInclude.Empty();
-	for (i = 0; bResult && (i < masItems.NumElements()); i++)
-	{
-		szItemPath.Init();
-		GetFullPath(masItems.Get(i), &szItemPath);
-		bResult = (StringInsensitiveCompare(szItemPath.Text(), szPath) != 0);
-		szItemPath.Kill();
-	}
+	bResult = !szInclude.Empty() && !HasItem(szPath);
 	if (!bResult)
 	{
 		szInclude.Kill();
@@ -1611,10 +1640,9 @@ bool CVcxProject::AddItem(const char* szPath, const char* szFilter)
 	}
 
 	szElement = GetItemElement(szInclude.Text());
-	szFileName.Init(mszFileName);
 	szFilters.Init(mszFileName);
 	szFilters.Append(".filters");
-	bResult = AddElement(szFileName.Text(), szElement, szInclude.Text(), NULL);
+	bResult = AddElement(mszFileName.Text(), szElement, szInclude.Text(), NULL);
 	if (bResult && mbFilters)
 	{
 		bResult = AddElement(szFilters.Text(), szElement, szInclude.Text(), (szFilter && (szFilter[0] != '\0')) ? szFilter : NULL);
@@ -1622,14 +1650,7 @@ bool CVcxProject::AddItem(const char* szPath, const char* szFilter)
 	szFilters.Kill();
 	szInclude.Kill();
 
-	Kill();
-	Init();
-	if (!Read(szFileName.Text()))
-	{
-		bResult = false;
-	}
-	szFileName.Kill();
-	return bResult;
+	return ReadAgain() && bResult;
 }
 
 
@@ -1644,7 +1665,6 @@ bool CVcxProject::AddItem(const char* szPath, const char* szFilter)
 //////////////////////////////////////////////////////////////////////////
 bool CVcxProject::AddElement(const char* szFileName, const char* szElement, const char* szInclude, const char* szFilter)
 {
-	CTextFile	cFile;
 	CChars		szText;
 	CChars		szOpen;
 	CChars		szClose;
@@ -1720,10 +1740,7 @@ bool CVcxProject::AddElement(const char* szFileName, const char* szElement, cons
 	szOpen.Kill();
 	szLine.Kill();
 
-	cFile.Init();
-	cFile.mcText.AppendSubString(szText.Text(), (lsize)szText.Length());
-	bResult = cFile.Write(szFileName);
-	cFile.Kill();
+	bResult = WriteVcxText(szFileName, &szText);
 	szText.Kill();
 	return bResult;
 }
@@ -1742,23 +1759,14 @@ bool CVcxProject::AddElement(const char* szFileName, const char* szElement, cons
 //////////////////////////////////////////////////////////////////////////
 bool CVcxProject::AddIncludesBeside(const char* szFileName, CArrayChars* paszIncludes, const char* szNewName, bool bWhole)
 {
-	CTextFile	cFile;
-	CChars		szText;
-	CChars		szValue;
-	CChars		szCopy;
-	CChars		szClose;
-	char*		szAttribute;
-	char*		szEnd;
-	char*		szClosing;
-	size		uiStart;
-	size		uiEnd;
-	size		uiName;
-	size		uiElement;
-	size		uiLineStart;
-	size		uiElementEnd;
-	size		i;
-	bool		bFound;
-	bool		bResult;
+	CChars	szText;
+	CChars	szCopy;
+	size	uiStart;
+	size	uiEnd;
+	size	uiName;
+	size	uiLineStart;
+	size	uiAfter;
+	bool	bResult;
 
 	szText.Init();
 	if (!ReadVcxText(szFileName, &szText))
@@ -1767,93 +1775,28 @@ bool CVcxProject::AddIncludesBeside(const char* szFileName, CArrayChars* paszInc
 		return false;
 	}
 
-	bFound = false;
-	uiStart = 0;
-	while (!bFound)
+	bResult = FindVcxIncludeValue(szText.Text(), 0, paszIncludes, &uiStart, &uiEnd);
+	if (bResult)
 	{
-		szAttribute = strstr(&szText.Text()[uiStart], "Include=\"");
-		if (szAttribute == NULL)
-		{
-			break;
-		}
-		uiStart = (size)(szAttribute - szText.Text()) + 9;
-		szEnd = strchr(&szText.Text()[uiStart], '"');
-		if (szEnd == NULL)
-		{
-			break;
-		}
-		uiEnd = (size)(szEnd - szText.Text());
-
-		szValue.Init();
-		szValue.AppendSubString(szText.Text(), uiStart, uiEnd);
-		for (i = 0; !bFound && (i < paszIncludes->NumElements()); i++)
-		{
-			bFound = StringInsensitiveCompare(szValue.Text(), paszIncludes->GetText(i)) == 0;
-		}
-		szValue.Kill();
-		if (!bFound)
-		{
-			uiStart = uiEnd + 1;
-			continue;
-		}
-
-		//The element: from its line's start to the end of the line its "/>" or its closing tag is on.
-		for (uiElement = uiStart; (uiElement > 0) && (szText.Text()[uiElement] != '<'); uiElement--)
-		{
-		}
-		for (uiLineStart = uiElement; (uiLineStart > 0) && (szText.Text()[uiLineStart - 1] != '\n'); uiLineStart--)
-		{
-		}
-		for (uiElementEnd = uiEnd; (szText.Text()[uiElementEnd] != '\0') && (szText.Text()[uiElementEnd] != '>'); uiElementEnd++)
-		{
-		}
-		if ((uiElementEnd > 0) && (szText.Text()[uiElementEnd - 1] != '/'))
-		{
-			szClose.Init("</");
-			for (i = uiElement + 1; (szText.Text()[i] != ' ') && (szText.Text()[i] != '>') && (szText.Text()[i] != '\0'); i++)
-			{
-				szClose.Append(szText.Text()[i]);
-			}
-			szClose.Append('>');
-			szClosing = strstr(&szText.Text()[uiElementEnd], szClose.Text());
-			uiElementEnd = szClosing ? (size)(szClosing - szText.Text()) + szClose.Length() - 1 : uiElementEnd;
-			szClose.Kill();
-		}
-		for (; (szText.Text()[uiElementEnd] != '\0') && (szText.Text()[uiElementEnd] != '\n'); uiElementEnd++)
-		{
-		}
-		if (szText.Text()[uiElementEnd] == '\n')
-		{
-			uiElementEnd++;
-		}
+		FindVcxElementLines(szText.Text(), uiStart, uiEnd, &uiLineStart, &uiAfter);
 
 		//Its copy, with the new name after the value's last separator.
-		for (uiName = uiEnd; (uiName > uiStart) && (szText.Text()[uiName - 1] != '\\') && (szText.Text()[uiName - 1] != '/'); uiName--)
-		{
-		}
+		uiName = FindVcxValueName(szText.Text(), uiStart, uiEnd);
 		szCopy.Init();
 		szCopy.AppendSubString(szText.Text(), uiLineStart, uiName);
 		szCopy.Append(szNewName);
 		if (bWhole)
 		{
-			szCopy.AppendSubString(szText.Text(), uiEnd, uiElementEnd);
+			szCopy.AppendSubString(szText.Text(), uiEnd, uiAfter);
 		}
 		else
 		{
 			szCopy.Append("\" />");
-			szCopy.Append(((uiElementEnd >= 2) && (szText.Text()[uiElementEnd - 2] == '\r')) ? "\r\n" : "\n");
+			szCopy.Append(((uiAfter >= 2) && (szText.Text()[uiAfter - 2] == '\r')) ? "\r\n" : "\n");
 		}
-		szText.Insert(uiElementEnd, szCopy.Text());
+		szText.Insert(uiAfter, szCopy.Text());
 		szCopy.Kill();
-	}
-
-	bResult = bFound;
-	if (bFound)
-	{
-		cFile.Init();
-		cFile.mcText.AppendSubString(szText.Text(), (lsize)szText.Length());
-		bResult = cFile.Write(szFileName);
-		cFile.Kill();
+		bResult = WriteVcxText(szFileName, &szText);
 	}
 	szText.Kill();
 	return bResult;
@@ -1871,17 +1814,12 @@ bool CVcxProject::AddIncludesBeside(const char* szFileName, CArrayChars* paszInc
 //////////////////////////////////////////////////////////////////////////
 bool CVcxProject::RenameIncludes(const char* szFileName, CArrayChars* paszIncludes, const char* szNewName, bool bRequired)
 {
-	CTextFile	cFile;
-	CChars		szText;
-	CChars		szValue;
-	char*		szAttribute;
-	char*		szEnd;
-	size		uiStart;
-	size		uiEnd;
-	size		uiName;
-	size		i;
-	bool		bChanged;
-	bool		bResult;
+	CChars	szText;
+	size	uiStart;
+	size	uiEnd;
+	size	uiName;
+	bool	bChanged;
+	bool	bResult;
 
 	szText.Init();
 	if (!ReadVcxText(szFileName, &szText))
@@ -1892,52 +1830,19 @@ bool CVcxProject::RenameIncludes(const char* szFileName, CArrayChars* paszInclud
 
 	bChanged = false;
 	uiStart = 0;
-	for (;;)
+	while (FindVcxIncludeValue(szText.Text(), uiStart, paszIncludes, &uiStart, &uiEnd))
 	{
-		szAttribute = strstr(&szText.Text()[uiStart], "Include=\"");
-		if (szAttribute == NULL)
-		{
-			break;
-		}
-		uiStart = (size)(szAttribute - szText.Text()) + 9;
-		szEnd = strchr(&szText.Text()[uiStart], '"');
-		if (szEnd == NULL)
-		{
-			break;
-		}
-		uiEnd = (size)(szEnd - szText.Text());
-
-		szValue.Init();
-		szValue.AppendSubString(szText.Text(), uiStart, uiEnd);
-		for (i = 0; i < paszIncludes->NumElements(); i++)
-		{
-			if (StringInsensitiveCompare(szValue.Text(), paszIncludes->GetText(i)) == 0)
-			{
-				//The file name is after the value's last separator.
-				for (uiName = uiEnd; (uiName > uiStart) && (szText.Text()[uiName - 1] != '\\') && (szText.Text()[uiName - 1] != '/'); uiName--)
-				{
-				}
-				szText.Remove(uiName, uiEnd);
-				szText.Insert(uiName, szNewName);
-				uiEnd = uiName + strlen(szNewName);
-				bChanged = true;
-				break;
-			}
-		}
-		szValue.Kill();
-		uiStart = uiEnd + 1;
+		//The file name is after the value's last separator.
+		uiName = FindVcxValueName(szText.Text(), uiStart, uiEnd);
+		szText.Remove(uiName, uiEnd);
+		szText.Insert(uiName, szNewName);
+		uiStart = uiName + strlen(szNewName) + 1;
+		bChanged = true;
 	}
 
 	//None of the items found where they must be (the .vcxproj; a .filters may leave an item out): nothing was renamed,
 	//and that isn't success (CleanupPlan3 P1: it was, and Rename File said it had renamed the project's item).
-	bResult = bChanged || !bRequired;
-	if (bChanged)
-	{
-		cFile.Init();
-		cFile.mcText.AppendSubString(szText.Text(), (lsize)szText.Length());
-		bResult = cFile.Write(szFileName);
-		cFile.Kill();
-	}
+	bResult = bChanged ? WriteVcxText(szFileName, &szText) : !bRequired;
 	szText.Kill();
 	return bResult;
 }
