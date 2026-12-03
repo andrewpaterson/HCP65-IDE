@@ -844,8 +844,8 @@ G2. IDE: the six label functions go into CIDERenameAssembly (question 9), unchan
 Checked by the whole of IDEChecks.py, each a move.
 
 
-L. Refactorings that are one long function (R2).  Its trial, RemoveParameter, built; the rest planned (question 28).
--------------------------------------------------------------------------------------------------------------------
+L. Refactorings that are one long function (R2).  Its trial, RemoveParameter, built; the rest planned (question 28, decided).
+----------------------------------------------------------------------------------------------------------------------------
 
 38 functions are over 200 lines and 148 over 100.  The longest that aren't the script's:
 
@@ -930,13 +930,13 @@ L1 (M each) The split, as RemoveParameter's: a function for each phase, in the o
       Recorded, not proposed: ExtractClass::Extract's and MoveClass::Move's ends (create the files, check the edits
       don't overlap, apply, save, say what was done) are nearly the same, and could be one function later.
 
-    Order: L0, then the nine clean splits shortest first (ReadSite first, the easiest), then the six with care, if
-    question 28 says so.  Expected, from RemoveParameter: about 70 lines more for each, and no function over about
+    Order: L0, then the nine clean splits shortest first (ReadSite first, the easiest).  The six with care are
+    split when each is next changed for another reason (question 28).  Expected, from RemoveParameter: about 70 lines more for each, and no function over about
     150 lines or 25 locals.
 
 
-V. The libraries (R6).  Planned (questions 26, 27); the GitLib part built.
---------------------------------------------------------------------------
+V. The libraries (R6).  Planned (questions 26, 27, decided); the GitLib part built.
+-----------------------------------------------------------------------------------
 
   - VisualStudioLib/VcxProject.cpp: RemoveIncludes (:1407), AddIncludesBeside (:1731) and RenameIncludes (:1862)
     each find an element by its Include=" attribute in the file's text and then its line's start and its end, the
@@ -1558,24 +1558,24 @@ Questions for the user
    wait for what they need through new condition steps (K3g): the Indexing tab's text, the open file's problems
    (and a page's), git's status.  The other choices were: only record it; or leave the waits.
 
-25. Open (N1): the two IsIDEIncludeLine functions.  Recommended: (a).
+25. Decided (the user, 2026-12-03: "Rename MoveClass's (Recommended)"): (a).  Not a go-ahead to build it.
    (a) IDEMoveClass.cpp's becomes FindIDEIncludeName, and IDEFileRename.cpp's keeps its name.  Both stay in their
        files, as each has one caller.
    (b) As (a), but FindIDEIncludeName goes into IDEText for any later caller.
    (c) One function for both, taking "#include MACRO" or not as a flag.
 
-26. Open (V2): the names of the two flags CBuildPlain has the other way round.  Recommended: (a).
+26. Decided (the user, 2026-12-03: "Positive names (Recommended)"): (a).  Not a go-ahead to build it.
    (a) MathTables and WarnMissingOverride, as the configuration file and CBuildConfiguration name them.
        -no-mathtables and -no-override-warning set them false.
    (b) NoMathTables and NoOverrideWarning, as CBuildPlain and its options name them.
 
-27. Open (V3): how ParseOption is made shorter.  Recommended: (a).
+27. Decided (the user, 2026-12-03: "Tables + functions (Recommended)"): (a).  Not a go-ahead to build it.
    (a) Three tables (flags, text values, numbers) and four functions for the rest, as the script's steps became.
        About 40 lines.
    (b) Keep the chain and add one function each kind of option calls.  About 150 lines, still one chain.
    (c) Leave it.
 
-28. Open (L): how far the long functions are split.  Recommended: (a).
+28. Decided (the user, 2026-12-03: "Nine clean now (Recommended)"): (a).  Not a go-ahead to build it.
    (a) L0, and the nine clean splits now; the six that need care when each is next changed for another reason
        (question 4's rule).
    (b) L0 and all 15 now.
