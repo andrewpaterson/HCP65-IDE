@@ -200,6 +200,13 @@ protected:
 	void	ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSite* psSite, const char* szText, SIDEFunctionInlining* psDest);
 	void	AddReplace(SIDEFunctionInlining* psDest, size uiStart, size uiEnd, int iKind, int iIndex, bool bOperand);
 	bool	ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue, SIDEFunctionInlining* psDest, int iCaretLine, const char* szCaretFile);
+	CCPPSyntaxCallExpression*		FindCallNode(CIDERefactorUnit* pcUnit, SIDESignatureCall* psCall, CCPPSyntax** ppcCallee);
+	SIDEInlineCall*					NewInlineCall(SIDESignatureCall* psCall, const char* szFile, SCPPSyntaxRange* psRange, int iCaretLine, const char* szCaretFile);
+	CCPPSyntaxMemberExpression*		ReadCallObject(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntax* pcCallee, SIDEInlineCall* psInline);
+	void							ReadCallContext(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcValue, SIDEInlineCall* psInline);
+	CCPPSyntaxFunctionDefinition*	ReadCallingFunction(CIDERefactorUnit* pcUnit, const char* szFile, SIDESignatureCall* psCall, CCPPSyntaxCallExpression* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
+	void							SuggestCallVariable(CIDERefactorUnit* pcUnit, CCPPSyntaxCallExpression* pcCall, bool bInFunction, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline);
+	void							ReadInstanceArguments(CIDERefactorUnit* pcUnit, CCPPSyntaxMemberExpression* pcMember, SIDEInlineCall* psInline);
 	bool	IsInlined(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, int iMode);
 	void	AppendBody(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szText, size uiStart, size uiEnd, CChars* pszDest);
 	void	AppendPlace(SIDEInlineCall* psCall, CChars* pszDest);

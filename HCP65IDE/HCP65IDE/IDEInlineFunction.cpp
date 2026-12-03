@@ -743,58 +743,28 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 //////////////////////////////////////////////////////////////////////////
 bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue, SIDEFunctionInlining* psDest, int iCaretLine, const char* szCaretFile)
 {
-	CIDECodeModel*					pcModel;
 	CIDERefactorUnit				cUnit;
 	CTextFile						cFile;
-	CArrayChars						aszDerived;
 	SIDEInlineCall*					psInline;
 	CCPPSyntax*						pcCallee;
-	CCPPSyntax*						pcTop;
-	CCPPSyntax*						pcParent;
-	CCPPSyntax*						pcStatement;
 	CCPPSyntaxCallExpression*		pcCall;
 	CCPPSyntaxMemberExpression*		pcMember;
-	CCPPSyntax*						pcObject;
-	CCPPSyntax*						pcAddressOf;
-	CCPPSyntaxBinaryExpression*		pcBinary;
 	CCPPSyntaxFunctionDefinition*	pcFunction;
-	CCPPSyntaxCompoundStatement*	pcBody;
-	CCPPSyntaxName*					pcName;
-	CIDEEffectFinder				cEffects;
-	SIDEIntroduction				sIntroduction;
-	SPreprocessedToken*				psSource;
 	SCPPSyntaxRange					sRange;
-	SCPP65Type*						psType;
-	CChars							szText;
-	CChars							szKey;
-	CChars							szScope;
 	const char*						szFile;
-	size							uiAt;
-	size							i;
-	int32							iToken;
-	int								iDepth;
-	uint8							uiKind;
 	bool							bChecked;
 	bool							bResult;
-	bool							bArrow;
 
-	pcModel = mpcContent->GetCodeModel();
 	bChecked = (psDest->aszTemplateParameters.NumElements() > 0);
 	cFile.Init();
 	cUnit.Init();
 	szFile = GetIDEInlineText(mpcContent, psCall->szFileName.Text(), &cFile);
-	bResult = szFile && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psCall->szFileName.Text(), bChecked);
+	bResult = szFile && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psCall->szFileName.Text(), bChecked);
 	pcCall = NULL;
 	pcCallee = NULL;
 	if (bResult)
 	{
-		iToken = cUnit.FindTokenAt(psCall->iLine, psCall->iColumn);
-		pcCallee = cUnit.FindNodeOfTokens(iToken, iToken);
-		for (iDepth = 0; pcCallee && pcCallee->mpcParent && (pcCallee->mpcParent->GetKind() != CPPS_CallExpression) && (iDepth < 8); iDepth++)
-		{
-			pcCallee = pcCallee->mpcParent;
-		}
-		pcCall = (pcCallee && pcCallee->mpcParent && (pcCallee->mpcParent->GetKind() == CPPS_CallExpression)) ? (CCPPSyntaxCallExpression*)pcCallee->mpcParent : NULL;
+		pcCall = FindCallNode(&cUnit, psCall, &pcCallee);
 		bResult = pcCall && (pcCall->mpcCallee == pcCallee) && cUnit.GetRange(pcCall, &sRange);
 	}
 	if (!bResult)
@@ -804,11 +774,67 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		return false;
 	}
 
+	psInline = NewInlineCall(psCall, szFile, &sRange, iCaretLine, szCaretFile);
+	pcMember = ReadCallObject(&cUnit, szFile, pcCallee, psInline);
+	ReadCallContext(&cUnit, szFile, pcCall, pcValue, psInline);
+	pcFunction = ReadCallingFunction(&cUnit, szFile, psCall, pcCall, psDest, psInline);
+	if (psInline->iContext == IDE_CALL_HOISTED)
+	{
+		SuggestCallVariable(&cUnit, pcCall, pcFunction != NULL, psDest, psInline);
+	}
+	if (bChecked && cUnit.IsChecked() && pcMember && pcMember->mpcObject && psInline->bOutside)
+	{
+		ReadInstanceArguments(&cUnit, pcMember, psInline);
+	}
+
+	psDest->apsCalls.Add(psInline);
+	psDest->bSelectedCall = psDest->bSelectedCall || psInline->bSelected;
+	cUnit.Kill();
+	cFile.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The call whose callee is named at the call's place, and its callee
+// (*ppcCallee).  NULL if the name isn't a callee's.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxCallExpression* CIDEInlineFunction::FindCallNode(CIDERefactorUnit* pcUnit, SIDESignatureCall* psCall, CCPPSyntax** ppcCallee)
+{
+	CCPPSyntax*	pcCallee;
+	int32		iToken;
+	int			iDepth;
+
+	iToken = pcUnit->FindTokenAt(psCall->iLine, psCall->iColumn);
+	pcCallee = pcUnit->FindNodeOfTokens(iToken, iToken);
+	for (iDepth = 0; pcCallee && pcCallee->mpcParent && (pcCallee->mpcParent->GetKind() != CPPS_CallExpression) && (iDepth < 8); iDepth++)
+	{
+		pcCallee = pcCallee->mpcParent;
+	}
+	*ppcCallee = pcCallee;
+	return (pcCallee && pcCallee->mpcParent && (pcCallee->mpcParent->GetKind() == CPPS_CallExpression)) ? (CCPPSyntaxCallExpression*)pcCallee->mpcParent : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The call's own record: where it is, whether it is the one at the caret,
+// and its arguments with what each does.
+//
+//////////////////////////////////////////////////////////////////////////
+SIDEInlineCall* CIDEInlineFunction::NewInlineCall(SIDESignatureCall* psCall, const char* szFile, SCPPSyntaxRange* psRange, int iCaretLine, const char* szCaretFile)
+{
+	SIDEInlineCall*	psInline;
+	CChars			szText;
+	size			i;
+
 	psInline = NewMalloc<SIDEInlineCall>();
 	psInline->Init();
 	psInline->szFileName.Set(psCall->szFileName);
 	psInline->iLine = psCall->iLine;
-	FindIDERangeOffsets(szFile, &sRange, &psInline->uiStart, &psInline->uiEnd);
+	FindIDERangeOffsets(szFile, psRange, &psInline->uiStart, &psInline->uiEnd);
 	psInline->bSelected = (psCall->iLine == iCaretLine) && (StringInsensitiveCompare(psCall->szFileName.Text(), szCaretFile) == 0);
 	for (i = 0; i < psCall->asArguments.NumElements(); i++)
 	{
@@ -818,8 +844,28 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		szText.Kill();
 		psInline->aiEffects.Add(psCall->aiEffects.GetValue(i));
 	}
+	return psInline;
+}
 
-	//What it is called on.  Through an address taken there ("(&cOther)->Kind()") it is the object itself, by ".".
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What it is called on (szObject, szThis, and whether working it out does
+// anything).  Through an address taken there ("(&cOther)->Kind()") it is
+// the object itself, by ".".  The member expression it is called through,
+// NULL if none.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxMemberExpression* CIDEInlineFunction::ReadCallObject(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntax* pcCallee, SIDEInlineCall* psInline)
+{
+	CCPPSyntaxMemberExpression*	pcMember;
+	CCPPSyntax*					pcObject;
+	CCPPSyntax*					pcAddressOf;
+	CIDEEffectFinder			cEffects;
+	SCPPSyntaxRange				sRange;
+	CChars						szText;
+	bool						bArrow;
+
 	pcMember = (pcCallee->GetKind() == CPPS_MemberExpression) ? (CCPPSyntaxMemberExpression*)pcCallee : NULL;
 	pcObject = pcMember ? pcMember->mpcObject : NULL;
 	bArrow = pcMember && pcMember->mbArrow;
@@ -830,7 +876,7 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		pcObject = ((CCPPSyntaxUnaryExpression*)pcAddressOf)->mpcOperand;
 		bArrow = false;
 	}
-	if (pcObject && cUnit.GetRange(pcObject, &sRange))
+	if (pcObject && pcUnit->GetRange(pcObject, &sRange))
 	{
 		szText.Init();
 		AppendIDERangeText(szFile, &sRange, &szText);
@@ -851,8 +897,26 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		}
 		szText.Kill();
 	}
+	return pcMember;
+}
 
-	//What it is to the statement it is in.
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What it is to the statement it is in (iContext): the statement, a
+// return, an assignment's value, or taken out of a bigger expression;
+// the statement's place and indent; and whether a value wraps it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::ReadCallContext(CIDERefactorUnit* pcUnit, const char* szFile, CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcValue, SIDEInlineCall* psInline)
+{
+	CCPPSyntax*						pcTop;
+	CCPPSyntax*						pcParent;
+	CCPPSyntax*						pcStatement;
+	CCPPSyntaxBinaryExpression*		pcBinary;
+	SCPPSyntaxRange					sRange;
+	size							i;
+
 	pcTop = pcCall;
 	while (pcTop->mpcParent && (pcTop->mpcParent->GetKind() == CPPS_ParenthesisedExpression))
 	{
@@ -872,7 +936,7 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		pcStatement = pcParent;
 	}
 	else if (pcBinary && (pcBinary->meOperator == CT_Assignment) && (pcBinary->mpcRight == pcTop) && pcBinary->mpcParent && (pcBinary->mpcParent->GetKind() == CPPS_ExpressionStatement) &&
-			 cUnit.GetRange(pcBinary->mpcLeft, &sRange))
+			 pcUnit->GetRange(pcBinary->mpcLeft, &sRange))
 	{
 		psInline->iContext = IDE_CALL_ASSIGNED;
 		pcStatement = pcBinary->mpcParent;
@@ -881,7 +945,7 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 	else
 	{
 		//Inside a bigger expression: it may be taken out of it.
-		pcStatement = FindIDEHoistStatement(&cUnit, pcTop);
+		pcStatement = FindIDEHoistStatement(pcUnit, pcTop);
 		if (pcStatement)
 		{
 			psInline->iContext = IDE_CALL_HOISTED;
@@ -892,7 +956,7 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		//Not in braces: more statements can't be written where it is.
 		pcStatement = NULL;
 	}
-	if (pcStatement && cUnit.GetRange(pcStatement, &sRange))
+	if (pcStatement && pcUnit->GetRange(pcStatement, &sRange))
 	{
 		psInline->uiStatement = FindIDETextOffset(szFile, sRange.iLine, 0);
 		psInline->uiStatementEnd = FindIDETextOffset(szFile, sRange.iEndLine, sRange.iEndColumn);
@@ -915,15 +979,41 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		psInline->iContext = IDE_CALL_IN_EXPRESSION;
 	}
 	psInline->bWrapped = pcValue && mpcContent->GetInlineVariable()->IsWrapped(pcValue, pcTop);
+}
 
-	//The function it is in: whether that is one of the class's, where its declarations are, and the names it writes.
-	pcFunction = (CCPPSyntaxFunctionDefinition*)cUnit.FindAncestor(pcCall, CPPS_FunctionDefinition);
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function it is in: whether that is one of the class's (bOutside),
+// where its declarations are, and the names it writes.  The function's
+// definition, NULL if it isn't in one.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxFunctionDefinition* CIDEInlineFunction::ReadCallingFunction(CIDERefactorUnit* pcUnit, const char* szFile, SIDESignatureCall* psCall, CCPPSyntaxCallExpression* pcCall, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline)
+{
+	CIDECodeModel*					pcModel;
+	CArrayChars						aszDerived;
+	CCPPSyntaxFunctionDefinition*	pcFunction;
+	CCPPSyntaxCompoundStatement*	pcBody;
+	CCPPSyntaxName*					pcName;
+	SPreprocessedToken*				psSource;
+	SCPPSyntaxRange					sRange;
+	CChars							szText;
+	CChars							szKey;
+	CChars							szScope;
+	size							uiAt;
+	size							i;
+	int32							iToken;
+	uint8							uiKind;
+
+	pcModel = mpcContent->GetCodeModel();
+	pcFunction = (CCPPSyntaxFunctionDefinition*)pcUnit->FindAncestor(pcCall, CPPS_FunctionDefinition);
 	psInline->bOutside = !psDest->szClassKey.Empty();
 	if (pcFunction)
 	{
 		pcName = pcFunction->mpcDeclarator ? pcFunction->mpcDeclarator->GetName() : NULL;
 		szKey.Init();
-		if (pcName && pcName->GetLast() && cUnit.GetTokensRange(pcName->GetLast()->miFirstToken, pcName->GetLast()->miFirstToken, &sRange) &&
+		if (pcName && pcName->GetLast() && pcUnit->GetTokensRange(pcName->GetLast()->miFirstToken, pcName->GetLast()->miFirstToken, &sRange) &&
 			pcModel->GetSymbolAt(psCall->szFileName.Text(), sRange.iLine, sRange.iColumn, &szKey, &uiKind))
 		{
 			szScope.Init();
@@ -936,10 +1026,10 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		}
 		szKey.Kill();
 		pcBody = (pcFunction->mpcBody && (pcFunction->mpcBody->GetKind() == CPPS_CompoundStatement)) ? (CCPPSyntaxCompoundStatement*)pcFunction->mpcBody : NULL;
-		if (pcBody && cUnit.GetTokensRange(pcBody->miFirstToken, pcBody->miFirstToken, &sRange))
+		if (pcBody && pcUnit->GetTokensRange(pcBody->miFirstToken, pcBody->miFirstToken, &sRange))
 		{
 			psInline->uiDeclarations = FindIDETextOffset(szFile, sRange.iLine, sRange.iColumn);
-			for (i = 0; (i < pcBody->macpStatements.NumElements()) && (pcBody->macpStatements.GetPtr(i)->GetKind() == CPPS_DeclarationStatement) && cUnit.GetRange(pcBody->macpStatements.GetPtr(i), &sRange); i++)
+			for (i = 0; (i < pcBody->macpStatements.NumElements()) && (pcBody->macpStatements.GetPtr(i)->GetKind() == CPPS_DeclarationStatement) && pcUnit->GetRange(pcBody->macpStatements.GetPtr(i), &sRange); i++)
 			{
 				psInline->uiDeclarations = FindIDETextOffset(szFile, sRange.iEndLine, sRange.iEndColumn);
 				psInline->bDeclarations = true;
@@ -949,9 +1039,9 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 		}
 		for (iToken = pcFunction->miFirstToken; iToken <= pcFunction->miLastToken; iToken++)
 		{
-			if (cUnit.GetTokeniser()->Get((size)iToken)->IsIdentifier())
+			if (pcUnit->GetTokeniser()->Get((size)iToken)->IsIdentifier())
 			{
-				psSource = cUnit.GetTokeniser()->GetSource(cUnit.GetTokeniser()->Get((size)iToken));
+				psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
 				szText.Init();
 				szText.Append(psSource->szText, psSource->uiLength);
 				psInline->aszNames.AddIfUnique(szText.Text());
@@ -959,90 +1049,109 @@ bool CIDEInlineFunction::ReadCall(SIDESignatureCall* psCall, CCPPSyntax* pcValue
 			}
 		}
 	}
+	return pcFunction;
+}
 
-	//The variable what it gives goes in, where it is taken out of an expression: named as Introduce Variable names one.
-	if (psInline->iContext == IDE_CALL_HOISTED)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The variable what it gives goes in, where it is taken out of an
+// expression: named as Introduce Variable names one.  Without a function
+// it is in, or a value it gives, it stays in its expression.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::SuggestCallVariable(CIDERefactorUnit* pcUnit, CCPPSyntaxCallExpression* pcCall, bool bInFunction, SIDEFunctionInlining* psDest, SIDEInlineCall* psInline)
+{
+	SIDEIntroduction	sIntroduction;
+	size				i;
+
+	if (!bInFunction || psDest->szReturnType.Empty())
 	{
-		if (!pcFunction || psDest->szReturnType.Empty())
+		psInline->iContext = IDE_CALL_IN_EXPRESSION;
+	}
+	else
+	{
+		sIntroduction.Init();
+		sIntroduction.szType.Set(psDest->szReturnType);
+		for (i = 0; i < psInline->aszNames.NumElements(); i++)
 		{
-			psInline->iContext = IDE_CALL_IN_EXPRESSION;
+			sIntroduction.aszUsed.Add(psInline->aszNames.GetText(i));
 		}
-		else
+		for (i = 0; i < psDest->aszDeclared.NumElements(); i++)
 		{
-			sIntroduction.Init();
-			sIntroduction.szType.Set(psDest->szReturnType);
-			for (i = 0; i < psInline->aszNames.NumElements(); i++)
-			{
-				sIntroduction.aszUsed.Add(psInline->aszNames.GetText(i));
-			}
-			for (i = 0; i < psDest->aszDeclared.NumElements(); i++)
-			{
-				sIntroduction.aszUsed.Add(psDest->aszDeclared.GetText(i));
-			}
-			for (i = 0; i < psDest->aszOwnParameters.NumElements(); i++)
-			{
-				sIntroduction.aszUsed.Add(psDest->aszOwnParameters.GetText(i));
-			}
-			mpcContent->GetIntroduceVariable()->SuggestName(&cUnit, pcCall, &sIntroduction);
-			psInline->szVariable.Set(sIntroduction.szSuggested);
-			sIntroduction.Kill();
+			sIntroduction.aszUsed.Add(psDest->aszDeclared.GetText(i));
+		}
+		for (i = 0; i < psDest->aszOwnParameters.NumElements(); i++)
+		{
+			sIntroduction.aszUsed.Add(psDest->aszOwnParameters.GetText(i));
+		}
+		mpcContent->GetIntroduceVariable()->SuggestName(pcUnit, pcCall, &sIntroduction);
+		psInline->szVariable.Set(sIntroduction.szSuggested);
+		sIntroduction.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class template's instance: its arguments (aszInstance), from the
+// type of what the call is on, as its declaration writes it
+// ("CSlot<long>") or as the compiler has it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::ReadInstanceArguments(CIDERefactorUnit* pcUnit, CCPPSyntaxMemberExpression* pcMember, SIDEInlineCall* psInline)
+{
+	SCPP65Type*	psType;
+	CChars		szText;
+	CChars		szKey;
+	CChars		szScope;
+	size		i;
+	int			iDepth;
+
+	psType = pcUnit->GetPass()->GetType(pcMember->mpcObject);
+	if (psType && pcMember->mbArrow && psType->IsPointer())
+	{
+		psType = psType->psBase;
+	}
+	//As its declaration writes it ("CSlot<long>"), or as the compiler has it.
+	szText.Init();
+	if (!pcUnit->AppendDeclaredType(pcMember->mpcObject, &szText) || !szText.Contains("<"))
+	{
+		szText.Clear();
+		if (psType)
+		{
+			pcUnit->GetPass()->AppendType(psType->Unqualified(), &szText);
 		}
 	}
-
-	//A class template's instance: its arguments, from the type of what the call is on.
-	if (bChecked && cUnit.IsChecked() && pcMember && pcMember->mpcObject && psInline->bOutside)
+	if (szText.Contains("<"))
 	{
-		psType = cUnit.GetPass()->GetType(pcMember->mpcObject);
-		if (psType && pcMember->mbArrow && psType->IsPointer())
+		szKey.Init();
+		szKey.AppendSubString(szText.Text(), szText.Find('<') + 1, szText.Length());
+		while (!szKey.Empty() && (szKey.Text()[szKey.Length() - 1] != '>'))
 		{
-			psType = psType->psBase;
+			szKey.SetLength(szKey.Length() - 1);
 		}
-		//As its declaration writes it ("CSlot<long>"), or as the compiler has it.
-		szText.Init();
-		if (!cUnit.AppendDeclaredType(pcMember->mpcObject, &szText) || !szText.Contains("<"))
+		szKey.SetLength(szKey.Empty() ? 0 : szKey.Length() - 1);
+		szScope.Init();
+		iDepth = 0;
+		for (i = 0; i <= szKey.Length(); i++)
 		{
-			szText.Clear();
-			if (psType)
+			if ((i == szKey.Length()) || ((szKey.Text()[i] == ',') && (iDepth == 0)))
 			{
-				cUnit.GetPass()->AppendType(psType->Unqualified(), &szText);
+				szScope.StripWhitespace();
+				psInline->aszInstance.Add(szScope.Text());
+				szScope.Clear();
+			}
+			else
+			{
+				iDepth += (szKey.Text()[i] == '<') ? 1 : ((szKey.Text()[i] == '>') ? -1 : 0);
+				szScope.Append(szKey.Text()[i]);
 			}
 		}
-		if (szText.Contains("<"))
-		{
-			szKey.Init();
-			szKey.AppendSubString(szText.Text(), szText.Find('<') + 1, szText.Length());
-			while (!szKey.Empty() && (szKey.Text()[szKey.Length() - 1] != '>'))
-			{
-				szKey.SetLength(szKey.Length() - 1);
-			}
-			szKey.SetLength(szKey.Empty() ? 0 : szKey.Length() - 1);
-			szScope.Init();
-			iDepth = 0;
-			for (i = 0; i <= szKey.Length(); i++)
-			{
-				if ((i == szKey.Length()) || ((szKey.Text()[i] == ',') && (iDepth == 0)))
-				{
-					szScope.StripWhitespace();
-					psInline->aszInstance.Add(szScope.Text());
-					szScope.Clear();
-				}
-				else
-				{
-					iDepth += (szKey.Text()[i] == '<') ? 1 : ((szKey.Text()[i] == '>') ? -1 : 0);
-					szScope.Append(szKey.Text()[i]);
-				}
-			}
-			szScope.Kill();
-			szKey.Kill();
-		}
-		szText.Kill();
+		szScope.Kill();
+		szKey.Kill();
 	}
-
-	psDest->apsCalls.Add(psInline);
-	psDest->bSelectedCall = psDest->bSelectedCall || psInline->bSelected;
-	cUnit.Kill();
-	cFile.Kill();
-	return true;
+	szText.Kill();
 }
 
 
