@@ -928,7 +928,8 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // search under way), settled (stopped, with everything the windows read
 // of the stop come: CleanupPlan2 K3), indexshown (the Indexing tab shows
 // the last indexing's end), checked (the active file's problems found)
-// and gitread (git's statuses shown: K3g).  wait:<ms> waits a time;
+// and gitread (git's statuses shown: K3g).  stopped and settled say so
+// and end when there is no session (K6).  wait:<ms> waits a time;
 // waitdelay:<name> waits out one of the IDE's own delays (ScriptWaitdelay).
 // The windows' steps, done at once: printcallstack; print:<window>
 // (Locals, Autos, Watch1-4, QuickWatch, DataTip: each value shown,
@@ -1153,7 +1154,7 @@ bool CIDEDebugging::ScriptLine(const char* szArgument)
 }
 
 
-bool CIDEDebugging::ScriptStopped(const char* szArgument) { return mcDebugger.IsStopped(); }
+bool CIDEDebugging::ScriptStopped(const char*) { return mcDebugger.IsStopped() || SayNoSession("stopped"); }
 bool CIDEDebugging::ScriptBuilt(const char* szArgument) { return !mpcContent->GetBuilding()->IsBuilding(); }
 
 
@@ -1179,11 +1180,34 @@ bool CIDEDebugging::ScriptChecked(const char*)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A step that waits for a stop, with no session to stop (it ended, or
+// was never started): said, and the step taken off, rather than waiting
+// until the checks' time limit (CleanupPlan2 K6, question 23).  Start
+// makes a session at once, so there is no gap after it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::SayNoSession(const char* szStep)
+{
+	if (mcDebugger.IsDebugging())
+	{
+		return false;
+	}
+	mpcContent->GetScript()->SayScriptStepProblem(szStep, "no debugging session");
+	return true;
+}
+
+
 bool CIDEDebugging::ScriptSettled(const char*)
 {
 	//The windows have shown what came at this poll and asked for what they still missed (PollDebugger), so nothing
 	//wanted or asked for means they have all they will read.
-	return mcDebugger.IsStopped() && (mcDebugger.GetClient() != NULL) && !mcDebugger.GetClient()->IsBusy() && mcDebugger.GetClient()->IsMemoryFilled();
+	if (!mcDebugger.IsStopped())
+	{
+		return SayNoSession("settled");
+	}
+	return (mcDebugger.GetClient() != NULL) && !mcDebugger.GetClient()->IsBusy() && mcDebugger.GetClient()->IsMemoryFilled();
 }
 
 

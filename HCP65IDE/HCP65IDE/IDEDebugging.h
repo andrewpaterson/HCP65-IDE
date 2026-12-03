@@ -160,6 +160,7 @@ protected:
 	bool				ScriptIndexshown(const char* szArgument);
 	bool				ScriptChecked(const char* szArgument);
 	bool				ScriptGitread(const char* szArgument);
+	bool				SayNoSession(const char* szStep);
 	bool				ScriptPrintbreakpoints(const char* szArgument);
 	bool				ScriptPrintlinetables(const char* szArgument);
 	bool				ScriptPrintstopped(const char* szArgument);

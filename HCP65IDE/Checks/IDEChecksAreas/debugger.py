@@ -191,6 +191,12 @@ CHECKS = [
 		#fixed wait:1500 did that, on a good day).
 		[r'^Locals:$', r'^pcCounter = 0x00[0-9a-f]{4} \[CCounter\*\]$', r'^iDepth = 0 \[int\]$', r'^Call Stack:$',
 		 r'^   debugging\.exe!main\(\) Line 53$'], [r'\?\?\?', r' \*$']),
+	('debug-no-session', MakeDebugging(DEBUGGING_W65C816, 'stopped,settled,line:37,start,stopped,stop,stopped'),
+		#stopped and settled with no session, before one is started and after it is stopped, say so and end at once:
+		#they waited for the checks' time limit (CleanupPlan2 K6, question 23).  Started, stopped waits for the
+		#breakpoint.
+		[r'^Script step stopped: no debugging session$', r'^Script step settled: no debugging session$',
+		 r'^Script step stopped: no debugging session$'], [r'^Script step start']),
 	('debug-break', MakeDebugging(DEBUGGING_W65C816, 'start,wait:2500,break,printstopped,stop'),
 		#Break All while running stops where it is: after the program, in the kernal, which has no source (the W65C816's
 		#only: the 65C64's session ends with its program, so there is nothing running to break) (CleanupPlan3 A10).
