@@ -287,32 +287,44 @@ bool CIDESignatures::AddSite(SIDESignature* psSignature, SIDELocation* psLocatio
 //////////////////////////////////////////////////////////////////////////
 bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, const char* szKey, SIDESignatureSite* psSite, const char** pszWhyNot)
 {
-	CCPPSyntax*					pcNode;
-	CCPPSyntax*					pcOuter;
-	CCPPSyntax*					pcParent;
-	CCPPSyntaxInitDeclarator*	pcInit;
-	CCPPSyntaxClassSpecifier*	pcClass;
-	CCPPSyntaxTemplateDeclaration*	pcTemplate;
-	CCPPSyntaxFunctionDefinition*	pcDefinition;
-	CChars						szPart;
-	CChars						szArguments;
-	bool						bClassFound;
 	CCPPSyntaxDeclarator*		pcDeclarator;
 	CCPPSyntaxFunctionSuffix*	pcSuffix;
-	CCPPSyntaxParameter*		pcParameter;
-	CCPPSyntaxName*				pcName;
-	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
-	SIDEWrittenParameter*		psWritten;
-	bool						bStorage;
-	SCPPSyntaxRange				sOpen;
-	SCPPSyntaxRange				sClose;
-	SCPPSyntaxRange				sRange;
-	int32						iToken;
-	int32						iClose;
-	int32						iDepth;
-	int32						iEquals;
-	size						i;
-	uint8						uiKind;
+	CCPPSyntaxClassSpecifier*	pcClass;
+
+	pcDeclarator = FindSiteDeclarator(pcUnit, psLocation);
+	pcSuffix = pcDeclarator ? pcDeclarator->GetFunctionSuffix() : NULL;
+	if (!pcSuffix)
+	{
+		*pszWhyNot = "a declaration of it is made by a macro, is left out by the configuration, or isn't a function's";
+		return false;
+	}
+	if (!ReadSiteParentheses(pcUnit, psLocation, szKey, pcSuffix, psSite))
+	{
+		*pszWhyNot = "a declaration of it has its parameters made by a macro";
+		return false;
+	}
+	if (!ReadSiteOuter(pcUnit, pcDeclarator, psSite, &pcClass))
+	{
+		*pszWhyNot = "a declaration of it is partly made by a macro";
+		return false;
+	}
+	ReadClassQualifier(pcUnit, pcClass, psSite);
+	ReadSiteReturn(pcUnit, pcDeclarator, psSite);
+	return ReadWrittenParameters(pcUnit, psLocation, pcSuffix, psSite, pszWhyNot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The outermost declarator around the name at psLocation: the
+// function's, if it is one.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxDeclarator* CIDESignatures::FindSiteDeclarator(CIDERefactorUnit* pcUnit, SIDELocation* psLocation)
+{
+	CCPPSyntax*				pcNode;
+	CCPPSyntaxDeclarator*	pcDeclarator;
+	int32					iToken;
 
 	iToken = pcUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn);
 	pcNode = pcUnit->FindNodeOfTokens(iToken, iToken);
@@ -321,12 +333,25 @@ bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation
 	{
 		pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
 	}
-	pcSuffix = pcDeclarator ? pcDeclarator->GetFunctionSuffix() : NULL;
-	if (!pcSuffix)
-	{
-		*pszWhyNot = "a declaration of it is made by a macro, is left out by the configuration, or isn't a function's";
-		return false;
-	}
+	return pcDeclarator;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where its parameters are, between its parentheses, and what follows
+// them: const and the like (szQualifiers), and override and final.
+// False if a macro made its parentheses.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDESignatures::ReadSiteParentheses(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, const char* szKey, CCPPSyntaxFunctionSuffix* pcSuffix, SIDESignatureSite* psSite)
+{
+	SCPPSyntaxRange	sOpen;
+	SCPPSyntaxRange	sClose;
+	SCPPSyntaxRange	sRange;
+	int32			iToken;
+	int32			iClose;
+	int32			iDepth;
 
 	//Its parentheses: the suffix's first token, and the one that closes it.
 	iClose = -1;
@@ -349,7 +374,6 @@ bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation
 	}
 	if (!pcUnit->IsToken(pcSuffix->miFirstToken, "(") || (iClose < 0) || !pcUnit->GetTokensRange(pcSuffix->miFirstToken, pcSuffix->miFirstToken, &sOpen) || !pcUnit->GetTokensRange(iClose, iClose, &sClose))
 	{
-		*pszWhyNot = "a declaration of it has its parameters made by a macro";
 		return false;
 	}
 
@@ -382,8 +406,26 @@ bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation
 			pcUnit->AppendTokens(iToken, iToken, &psSite->szQualifiers);
 		}
 	}
+	return true;
+}
 
-	//All of it, its body, its own template<...>, and whether it is in its class.
+
+//////////////////////////////////////////////////////////////////////////
+//
+// All of it (sAll), its body, its own template<...>, whether it is pure
+// and whether it is in its class (*ppcClass, NULL if it isn't).  False if
+// a macro made part of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDESignatures::ReadSiteOuter(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarator* pcDeclarator, SIDESignatureSite* psSite, CCPPSyntaxClassSpecifier** ppcClass)
+{
+	CCPPSyntax*						pcOuter;
+	CCPPSyntaxInitDeclarator*		pcInit;
+	CCPPSyntaxClassSpecifier*		pcClass;
+	CCPPSyntaxTemplateDeclaration*	pcTemplate;
+	CCPPSyntaxFunctionDefinition*	pcDefinition;
+	CChars							szPart;
+
 	pcOuter = pcDeclarator->mpcParent;
 	pcInit = NULL;
 	if (pcOuter && (pcOuter->GetKind() == CPPS_InitDeclarator))
@@ -409,14 +451,30 @@ bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation
 		szPart.Kill();
 		pcOuter = pcTemplate;
 	}
-	if (!pcOuter || !pcUnit->GetRange(pcOuter, &psSite->sAll))
-	{
-		*pszWhyNot = "a declaration of it is partly made by a macro";
-		return false;
-	}
+	*ppcClass = pcClass;
+	return pcOuter && pcUnit->GetRange(pcOuter, &psSite->sAll);
+}
 
-	//In its class: the classes and namespaces it is in, each a class template's with its parameters' names, and
-	//the template<...> of each.
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In its class: the classes and namespaces it is in (szClassQualifier),
+// each a class template's with its parameters' names, and the
+// template<...> of each (szClassTemplate).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESignatures::ReadClassQualifier(CIDERefactorUnit* pcUnit, CCPPSyntaxClassSpecifier* pcClass, SIDESignatureSite* psSite)
+{
+	CCPPSyntax*						pcNode;
+	CCPPSyntax*						pcParent;
+	CCPPSyntaxTemplateDeclaration*	pcTemplate;
+	CCPPSyntaxName*					pcName;
+	CChars							szPart;
+	CChars							szArguments;
+	bool							bClassFound;
+	int32							iToken;
+	size							i;
+
 	bClassFound = false;
 	for (pcParent = pcClass; pcParent; pcParent = pcParent->mpcParent)
 	{
@@ -471,9 +529,27 @@ bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation
 		}
 		szPart.Kill();
 	}
+}
 
-	//What it returns: from the first of its specifiers that is of its type (not virtual, static and the like, which
-	//come first) to its name.
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What it returns (sReturn): from the first of its specifiers that is of
+// its type (not virtual, static and the like, which come first) to its
+// name; and its name (sName, szOwnName).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESignatures::ReadSiteReturn(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarator* pcDeclarator, SIDESignatureSite* psSite)
+{
+	CCPPSyntax*					pcNode;
+	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
+	CCPPSyntaxName*				pcName;
+	SCPPSyntaxRange				sOpen;
+	SCPPSyntaxRange				sClose;
+	int32						iToken;
+	bool						bStorage;
+	size						i;
+
 	pcSpecifiers = NULL;
 	pcNode = pcDeclarator->mpcParent;
 	if (pcNode && (pcNode->GetKind() == CPPS_InitDeclarator))
@@ -517,6 +593,24 @@ bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation
 			psSite->bReturn = true;
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each parameter as it is written: all of it, its name or where one would
+// go, and its default value.  False, with why, if a macro made one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDESignatures::ReadWrittenParameters(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, CCPPSyntaxFunctionSuffix* pcSuffix, SIDESignatureSite* psSite, const char** pszWhyNot)
+{
+	CCPPSyntaxParameter*	pcParameter;
+	CCPPSyntaxName*			pcName;
+	SIDEWrittenParameter*	psWritten;
+	SCPPSyntaxRange			sRange;
+	int32					iEquals;
+	size					i;
+	uint8					uiKind;
 
 	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
 	{

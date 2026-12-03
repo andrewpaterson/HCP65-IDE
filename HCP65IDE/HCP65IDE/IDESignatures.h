@@ -162,6 +162,12 @@ protected:
 	bool	AddBareObject(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, int32 iLastToken, const char* szFileName);
 	bool	TakesArguments(SIDESignature* psSignature, size uiArguments);
 	void	FindOldParameters(SIDESignature* psSignature);
+	CCPPSyntaxDeclarator*	FindSiteDeclarator(CIDERefactorUnit* pcUnit, SIDELocation* psLocation);
+	bool	ReadSiteParentheses(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, const char* szKey, CCPPSyntaxFunctionSuffix* pcSuffix, SIDESignatureSite* psSite);
+	bool	ReadSiteOuter(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarator* pcDeclarator, SIDESignatureSite* psSite, CCPPSyntaxClassSpecifier** ppcClass);
+	void	ReadClassQualifier(CIDERefactorUnit* pcUnit, CCPPSyntaxClassSpecifier* pcClass, SIDESignatureSite* psSite);
+	void	ReadSiteReturn(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarator* pcDeclarator, SIDESignatureSite* psSite);
+	bool	ReadWrittenParameters(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, CCPPSyntaxFunctionSuffix* pcSuffix, SIDESignatureSite* psSite, const char** pszWhyNot);
 };
 
 
