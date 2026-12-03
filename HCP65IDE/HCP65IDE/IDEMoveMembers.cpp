@@ -2405,6 +2405,7 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 			for (i = 0; i < asInserts.NumElements(); i++)
 			{
 				asInserts.Get(i)->szText.Kill();
+				asInserts.Get(i)->szFileName.Kill();
 			}
 			asInserts.Kill();
 			szLast.Kill();
