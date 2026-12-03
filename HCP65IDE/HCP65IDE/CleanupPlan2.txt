@@ -871,7 +871,7 @@ Checked by the whole of IDEChecks.py, each a move.
 
 
 L. Refactorings that are one long function (R2).  Its trial, RemoveParameter, L0, L1's nine and L2 built (questions 28,
-29); L1's six with care wait, as question 28 says.
+29); L3, five of L1's six with care, planned, and the sixth won't be done (question 30).
 ----------------------------------------------------------------------------------------------------------------------------
 
 38 functions are over 200 lines and 148 over 100.  The longest that aren't the script's:
@@ -1023,6 +1023,74 @@ L2 (S) The end the refactorings that make files share: recorded at L1 for Extrac
     message (the dialog refuses a file that is there already).  Built from copies of the repositories' HEADs (another
     session's uncommitted Asm65Image.cpp didn't compile); the moving, refactoring, introducing and editor areas'
     343 checks pass, then the full run 707 of 707 (599 s, beside another session's run of the checks).
+
+L3 (M each) The five splits with care that are worth it, planned (question 30); MoveNamespace::MoveSite won't be done.
+    In detail (2026-12-03, the user: "Plan the five, close MoveSite as won't do"); not a go-ahead.  Each read again at
+    cbbf3d7 (the counts are body lines and locals, tools/longfuncs.py and a script that outlines a function, both in
+    the session's scratchpad).  As L1: a function for each phase in the order they run, the locals that cross phases
+    in a struct with Init and Kill beside the function, the bodies moved as they are, one commit each checked by its
+    area, a full run after the last, and a script that every line of the old body is in the new ones.  What is new
+    here is that each function's hazard is mended by its shape, not by care: one exit, so what must be undone or
+    reset at the end is done in one place.  Expected, as L1: about 70 lines more each, and no function over about
+    150 lines.  Shortest first, so the method is proved before the longest:
+
+    a. CIDEMoveMembers::Move (285 lines, 32 locals; IDEMoveMembers.cpp:2176).  Phases: count the targets; for each
+       chosen member MoveMember (its assembly labels; into each class it goes to, InsertIntoTarget; override marks
+       above and below, MarkOverrides; out of its class, TakeOutMember, with the blank line rule and the outside
+       definition's copies); then ApplyMove (the inserts put in, the overlap asked, applied) and ShowMovedStatus.
+       SIDEMembersMoving: cEdits, asInserts, szLast, szText, uiMoved, uiTargets, uiLabels, uiLeft.  The hazard (L0's
+       leak): the overlap exit (:2399) repeats the Kill calls of the normal end; the struct's Kill is both, and the
+       overlap exit is no longer a return.  Checked by: moving (pull and push, 10 or more checks).
+
+    b. CIDEMoveClass::Move (291 lines, 37 locals; IDEMoveClass.cpp:1518).  L1's hazard, BeginCreating and EndCreating
+       paired on every path, went with L2: every path ends through FinishCreating.  Phases: FindCopyTarget (a copy's
+       rename target); the new files made (as now, beside BeginCreating); MakeNewHeaderBody and MakeNewSourceBody
+       (the includes, the class, what it defines outside it); MoveOutsideBlock, once for the header's and once for the
+       source's outside definitions, as the two 15-line branches of the loop at :1624 are the same but for the file
+       and its body (a merge, not only a split); TakeOutOfOldFiles (the class and the merged pieces); IncludeNewHeader
+       (the old header, or each user); FinishCreating; ShowClassMovedStatus (its four messages).  SIDEClassMoving:
+       cEdits, asTaken, aszNewFiles, aszNewTexts, szNewHeader, szNewSource, szNewName, szOldName, sTarget, psTarget,
+       szText, szOldSource, uiIncludes, uiOutside, bTemplates.  Checked by: moving and refactoring (Move and Copy
+       Class, 13 or more).
+
+    c. CIDEInlineFunction::Inline (312 lines, 28 locals; IDEInlineFunction.cpp:1702).  Phases: ComposeNestedCalls (as
+       now); InlineCall for each call it inlines, itself NameOwnParameters, then InlineExpression or InlineStatements
+       (the arguments given to the changed parameters, the statements at the call's indentation, PlaceReturned for
+       a hoisted, assigned, returned or value call, DeclareInlineVariables); PlaceHoists and PlaceInserts (the loops
+       at :1946 and :1953); TakeOutFunction (Inline All and Delete); ApplyInlining and ShowInlinedStatus.
+       SIDEInlining: cFiles, asInserts, aszInsertTexts, asHoists, aszHoistTexts, aszHoisted, szDefinition, uiInlined,
+       uiStayed.  The hazard: the overlap exit (:1981) repeats six Kill calls; as (a), one exit.  The loop's body
+       uses i only to find the call, so InlineCall takes psCall.  Checked by: introducing and refactoring (Inline
+       Function, 8 or more, and what Inline is part of).
+
+    d. CIDEDefinitions::GenerateDeclaration (332 lines, 40 locals; IDEDefinitions.cpp:1142).  Phases: ReadFunction (as
+       now) and FindWhyNotDeclared (declared already, no definition, in its class, static); FindClassPlace or
+       FindHeaderPlace, the two alternatives, each filling an SIDEDeclarationPlace (szHeader, szText, pcUnit, sLast,
+       bLast, uiClose, szBreak, szBreakIndent, szNamespace, sStale, bStale), so what they write in common is one
+       struct's fields and not 40 locals; MatchStaleDeclaration or MakeDeclarationLine; ApplyDeclaration, the apply
+       and status block written twice now (:1333 and :1441, the same but for "Changed X's declaration in H to match
+       its definition." and "Declared X in H."), once, given the message.  The hazards: ReadSite is given szWhyNot
+       and it is set back to NULL after (:1266 and :1274, :1317 and :1322), as ReadSite's reason there is only a probe; each place
+       function gives ReadSite a local of its own, so the function's reason can't be overwritten.  Checked by:
+       refactoring (Generate Declaration, 12 or more).
+
+    e. CIDEChangeSignature::Change (376 lines, 46 locals; IDEChangeSignature.cpp:1432), last, as the longest and the
+       one Introduce Parameter and Introduce Parameter Object call too (mszExtraFile, the text they replace).  Phases:
+       KeepFirstNames (the loop at :1484); ReadOldLabels; OpenSignatureFiles (every file's editor first, :1508);
+       EditSignatureFile for each file, the 170-line loop at :1541, itself FindCallArguments (where each call's
+       arguments are), FindExtraRanges (Introduce Parameter's), EditSites (each declaration and definition: return,
+       name, parameters), EditCalls (innermost first) and FindNamePlaces; ApplySignatureEdits (the overlap asked for
+       every file, then applied or freed); ChangeLabels; RenameChanged (Rename, once the index has the edits);
+       ShowChangedStatus.  SIDESignatureEditing: pasNew, aszFiles, apcEdits, the four label lists, bLabels, uiLabels,
+       uiName, bNameFound, pNameTab.  The hazards: the undo group opens at :1539 and closes at :1729 (overlap) or
+       :1774; mszExtraFile is reset at :1737 and :1808.  Both go to Change itself: BeginUndoGroup before the files'
+       edits, one EndUndoGroup and one mszExtraFile = NULL at its one exit, the overlap no longer a return.  Checked
+       by: refactoring and renaming (Change Signature, 20 or more) and introducing (Introduce Parameter and Parameter
+       Object).
+
+    MoveNamespace::MoveSite (307 lines) won't be done (question 30): most of its locals cross its phases, so a split
+    would move them into a struct and gain little; it stays as it is, and is split only if a change of its own needs
+    it.
 
 
 V. The libraries (R6).  Planned (questions 26, 27, decided); the GitLib part built.
@@ -1393,6 +1461,9 @@ says.
 2026-12-03, all of that built; then the last two planned (the user: "Leave 1 out.  Plan 2 and 3", 1 being L1's six
 splits with care): L2, the end the refactorings that make files share, and D12, the references to code.  Proposed:
 D12 first (it is mostly checking), then L2 once question 29 is answered.
+2026-12-03, D12 and L2 built; then L1's six with care looked at again (the user: "Tell me about splits with care.  Is
+this something we look into or do we close it as won't do?"): waiting for each to be changed for another reason
+hadn't worked (L2 changed MoveClass::Move and didn't split it).  L3 planned: a to e, shortest first.
 
 
 Questions for the user
@@ -1719,3 +1790,8 @@ Questions for the user
    (a) "Can't extract a superclass: its new files couldn't be made or opened." (an interface, a class), as Move and
        Copy Class say since CleanupPlan3 R11.  Recommended: nothing should fail silently.  No check reaches it.
    (b) Leave it saying nothing.
+
+30. Decided (the user, 2026-12-03: "Plan the five, close MoveSite as won't do"), asked after L2: question 28's rule
+   (split when next changed) is given up for L1's six with care.  Five are planned as L3; MoveNamespace::MoveSite
+   won't be done (most of its locals cross its phases; the gain is small).  Not a go-ahead to build L3.
+   The other choice was to close all six as won't do.
