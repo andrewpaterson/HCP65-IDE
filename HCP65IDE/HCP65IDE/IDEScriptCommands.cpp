@@ -423,7 +423,7 @@ void CIDEScript::CommandPrintfindparts(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintfind(const char*, Ptr<CIDEEditorTab>)
 {
-	PrintFindTree(MAX_SIZE);
+	PrintTree(mpcContent->GetFindWindow()->GetFindTree(), MAX_SIZE);
 	fflush(stdout);
 }
 
@@ -454,13 +454,37 @@ void CIDEScript::CommandSafedelete(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// introducefield, introduceconstant, introduceparameter:
-// Introduce Field's, Constant's or Parameter's dialog for the selection.
+// introducefield:
+// Introduce Field's dialog for the selection.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandIntroducefield(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandIntroducefield(const char*, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetIntroduceVariable()->ShowIntroduce((szCommand[9] == 'f') ? IDE_INTRODUCE_FIELD : ((szCommand[9] == 'c') ? IDE_INTRODUCE_CONSTANT : IDE_INTRODUCE_PARAMETER));
+	mpcContent->GetIntroduceVariable()->ShowIntroduce(IDE_INTRODUCE_FIELD);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introduceconstant:
+// Introduce Constant's dialog for the selection.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandIntroduceconstant(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetIntroduceVariable()->ShowIntroduce(IDE_INTRODUCE_CONSTANT);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introduceparameter:
+// Introduce Parameter's dialog for the selection.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandIntroduceparameter(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetIntroduceVariable()->ShowIntroduce(IDE_INTRODUCE_PARAMETER);
 }
 
 
@@ -478,25 +502,61 @@ void CIDEScript::CommandIntroducevariable(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pullmembersup, pushmembersdown:
-// Pull Members Up's or Push Members Down's dialogs for the class at the caret.
+// pullmembersup:
+// Pull Members Up's dialog for the class at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandPullmembersup(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandPullmembersup(const char*, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetMoveMembers()->ShowMove(strcmp(szCommand, "pullmembersup") == 0);
+	mpcContent->GetMoveMembers()->ShowMove(true);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// extractsuperclass, extractinterface, extractclass:
-// Extract Superclass's, Interface's or Class's dialog for the class at the caret.
+// pushmembersdown:
+// Push Members Down's dialog for the class at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandExtractsuperclass(const char* szCommand, Ptr<CIDEEditorTab>)
+void CIDEScript::CommandPushmembersdown(const char*, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetExtractClass()->ShowExtract((szCommand[7] == 's') ? IDE_EXTRACT_SUPERCLASS : ((szCommand[7] == 'i') ? IDE_EXTRACT_INTERFACE : IDE_EXTRACT_DELEGATE));
+	mpcContent->GetMoveMembers()->ShowMove(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extractsuperclass:
+// Extract Superclass's dialog for the class at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandExtractsuperclass(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetExtractClass()->ShowExtract(IDE_EXTRACT_SUPERCLASS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extractinterface:
+// Extract Interface's dialog for the class at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandExtractinterface(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetExtractClass()->ShowExtract(IDE_EXTRACT_INTERFACE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extractclass:
+// Extract Class's dialog for the class at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandExtractclass(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetExtractClass()->ShowExtract(IDE_EXTRACT_DELEGATE);
 }
 
 
@@ -805,51 +865,72 @@ void CIDEScript::CommandPrintdifftext(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// printprojectfiles, printdiskfile:<...>:
-// The projects' files, or one file's text as it is on the disk, named from the first solution's directory.
+// The first solution's directory, with a separator after it, appended to
+// pszDest: what printprojectfiles, printdiskfile: and printdisklines:
+// name files from.  Nothing if no solution is open.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::CommandPrintprojectfiles(const char* szCommand, Ptr<CIDEEditorTab>)
+CChars* CIDEScript::AppendFirstSolutionDirectory(CChars* pszDest)
 {
-	CTextFile	cFile;
+	if (mpcContent->GetWorkspace()->NumProjects() > 0)
+	{
+		pszDest->Append(mpcContent->GetWorkspace()->GetProjectSolution(0)->GetDirectory());
+		if (!pszDest->EndsWith(FILE_SEPARATOR[0]))
+		{
+			pszDest->Append(FILE_SEPARATOR[0]);
+		}
+	}
+	return pszDest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printprojectfiles:
+// The projects' files, named from the first solution's directory.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintprojectfiles(const char*, Ptr<CIDEEditorTab>)
+{
 	CChars		szDirectory;
-	CChars		szPath;
 	const char*	szFile;
 	size		i;
 
 	szDirectory.Init();
-	if (mpcContent->GetWorkspace()->NumProjects() > 0)
+	AppendFirstSolutionDirectory(&szDirectory);
+	printf("Project files:");
+	for (i = 0; i < mpcContent->GetCodeModel()->NumProjectFiles(); i++)
 	{
-		szDirectory.Set(mpcContent->GetWorkspace()->GetProjectSolution(0)->GetDirectory());
-		if (!szDirectory.EndsWith(FILE_SEPARATOR[0]))
+		szFile = mpcContent->GetCodeModel()->GetProjectFile(i);
+		if (strncmp(szFile, szDirectory.Text(), szDirectory.Length()) == 0)
 		{
-			szDirectory.Append(FILE_SEPARATOR[0]);
+			szFile += szDirectory.Length();
 		}
+		printf(" %s", szFile);
 	}
-	if (szCommand[5] == 'p')
-	{
-		printf("Project files:");
-		for (i = 0; i < mpcContent->GetCodeModel()->NumProjectFiles(); i++)
-		{
-			szFile = mpcContent->GetCodeModel()->GetProjectFile(i);
-			if (strncmp(szFile, szDirectory.Text(), szDirectory.Length()) == 0)
-			{
-				szFile += szDirectory.Length();
-			}
-			printf(" %s", szFile);
-		}
-		printf("\n");
-	}
-	else
-	{
-		szPath.Init(szDirectory);
-		szPath.Append(&szCommand[14]);
-		cFile.Init();
-		printf("Disk file %s:\n%s\n", &szCommand[14], cFile.Read(szPath.Text()) ? cFile.Text() : "(none)");
-		cFile.Kill();
-		szPath.Kill();
-	}
+	printf("\n");
 	szDirectory.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printdiskfile:<file>:
+// One file's text as it is on the disk, named from the first solution's directory.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintdiskfile(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	CTextFile	cFile;
+	CChars		szPath;
+
+	szPath.Init();
+	AppendFirstSolutionDirectory(&szPath)->Append(szArgument);
+	cFile.Init();
+	printf("Disk file %s:\n%s\n", szArgument, cFile.Read(szPath.Text()) ? cFile.Text() : "(none)");
+	cFile.Kill();
+	szPath.Kill();
 	fflush(stdout);
 }
 
@@ -870,15 +951,7 @@ void CIDEScript::CommandPrintdisklines(const char* szArgument, Ptr<CIDEEditorTab
 	int			iLine;
 
 	szPath.Init();
-	if (mpcContent->GetWorkspace()->NumProjects() > 0)
-	{
-		szPath.Set(mpcContent->GetWorkspace()->GetProjectSolution(0)->GetDirectory());
-		if (!szPath.EndsWith(FILE_SEPARATOR[0]))
-		{
-			szPath.Append(FILE_SEPARATOR[0]);
-		}
-	}
-	szPath.Append(szArgument);
+	AppendFirstSolutionDirectory(&szPath)->Append(szArgument);
 	cFile.Init();
 	printf("Disk lines %s:\n", szArgument);
 	if (cFile.Read(szPath.Text()))

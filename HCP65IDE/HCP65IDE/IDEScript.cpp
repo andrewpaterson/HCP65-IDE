@@ -654,10 +654,6 @@ bool CIDEScript::IsGivenWholeStep(FIDEScriptStep fStep)
 {
 	static const FIDEScriptStep	afWholeSteps[] =
 	{
-		&CIDEScript::CommandExtractsuperclass,
-		&CIDEScript::CommandIntroducefield,
-		&CIDEScript::CommandPrintprojectfiles,
-		&CIDEScript::CommandPullmembersup,
 		&CIDEScript::EditChangeable,
 		&CIDEScript::EditConvertableenum,
 		&CIDEScript::EditEncapsulable,
@@ -685,13 +681,6 @@ bool CIDEScript::IsGivenWholeStep(FIDEScriptStep fStep)
 		&CIDEScript::EditTemplateinterface,
 		&CIDEScript::EditTemplateparameter,
 		&CIDEScript::EditTypedefable,
-		&CIDEScript::OutputProblems,
-		&CIDEScript::OutputTab,
-		&CIDEScript::UsagesDuplicates,
-		&CIDEScript::UsagesUsages,
-		&CIDEScript::ViewPrintcrumbs,
-		&CIDEScript::ViewPrintfindbar,
-		&CIDEScript::ViewPrintstructure,
 	};
 	size	i;
 
@@ -742,14 +731,14 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "rename", false, false, &CIDEScript::CommandRename },
 		{ "safedelete", false, false, &CIDEScript::CommandSafedelete },
 		{ "introducefield", false, false, &CIDEScript::CommandIntroducefield },
-		{ "introduceconstant", false, false, &CIDEScript::CommandIntroducefield },
-		{ "introduceparameter", false, false, &CIDEScript::CommandIntroducefield },
+		{ "introduceconstant", false, false, &CIDEScript::CommandIntroduceconstant },
+		{ "introduceparameter", false, false, &CIDEScript::CommandIntroduceparameter },
 		{ "introducevariable", false, false, &CIDEScript::CommandIntroducevariable },
 		{ "pullmembersup", false, false, &CIDEScript::CommandPullmembersup },
-		{ "pushmembersdown", false, false, &CIDEScript::CommandPullmembersup },
+		{ "pushmembersdown", false, false, &CIDEScript::CommandPushmembersdown },
 		{ "extractsuperclass", false, false, &CIDEScript::CommandExtractsuperclass },
-		{ "extractinterface", false, false, &CIDEScript::CommandExtractsuperclass },
-		{ "extractclass", false, false, &CIDEScript::CommandExtractsuperclass },
+		{ "extractinterface", false, false, &CIDEScript::CommandExtractinterface },
+		{ "extractclass", false, false, &CIDEScript::CommandExtractclass },
 		{ "extracttemplateparameter", false, false, &CIDEScript::CommandExtracttemplateparameter },
 		{ "convertmacro", false, false, &CIDEScript::CommandConvertmacro },
 		{ "encapsulatefield", false, false, &CIDEScript::CommandEncapsulatefield },
@@ -772,7 +761,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "printdiffs", false, false, &CIDEScript::CommandPrintdiffs },
 		{ "printdifftext", false, false, &CIDEScript::CommandPrintdifftext },
 		{ "printprojectfiles", false, false, &CIDEScript::CommandPrintprojectfiles },
-		{ "printdiskfile:", true, false, &CIDEScript::CommandPrintprojectfiles },
+		{ "printdiskfile:", true, false, &CIDEScript::CommandPrintdiskfile },
 		{ "printdisklines:", true, false, &CIDEScript::CommandPrintdisklines },
 		{ "printgit", false, false, &CIDEScript::CommandPrintgit },
 		{ "printedits", false, false, &CIDEScript::CommandPrintedits },
@@ -919,14 +908,14 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 	static const SIDEScriptStep	asUsagesSteps[] =
 	{
 		{ "usages", false, false, &CIDEScript::UsagesUsages },
-		{ "references", false, false, &CIDEScript::UsagesUsages },
-		{ "printusages", false, false, &CIDEScript::UsagesUsages },
+		{ "references", false, false, &CIDEScript::UsagesReferences },
+		{ "printusages", false, false, &CIDEScript::UsagesPrintusages },
 		{ "usagepreview", false, false, &CIDEScript::UsagesUsagepreview },
 		{ "usagepreview:", true, false, &CIDEScript::UsagesUsagepreviewArg },
 		{ "usagesingleclick:", true, false, &CIDEScript::UsagesUsagesingleclick },
 		{ "usagescope:", true, false, &CIDEScript::UsagesUsagescope },
 		{ "duplicates", false, false, &CIDEScript::UsagesDuplicates },
-		{ "printduplicates", false, false, &CIDEScript::UsagesDuplicates },
+		{ "printduplicates", false, false, &CIDEScript::UsagesPrintduplicates },
 		{ "duplicatescope:", true, false, &CIDEScript::UsagesDuplicatescope },
 		{ "duplicatesize:", true, false, &CIDEScript::UsagesDuplicatesize },
 		{ "printduplicatesettings", false, false, &CIDEScript::UsagesPrintduplicatesettings },
@@ -949,29 +938,29 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 	static const SIDEScriptStep	asOutputSteps[] =
 	{
 		{ "problems:", true, false, &CIDEScript::OutputProblems },
-		{ "problemsopen:", true, false, &CIDEScript::OutputProblems },
+		{ "problemsopen:", true, false, &CIDEScript::OutputProblemsopen },
 		{ "outputmenuclick:", true, false, &CIDEScript::OutputOutputmenuclick },
 		{ "claudemenu", false, false, &CIDEScript::OutputClaudemenu },
-		{ "outputcaret:", true, false, &CIDEScript::OutputTab },
-		{ "outputmenu:", true, false, &CIDEScript::OutputTab },
-		{ "outputdoubleclick:", true, false, &CIDEScript::OutputTab },
-		{ "printoutputcolours:", true, false, &CIDEScript::OutputTab },
-		{ "outputappend:", true, false, &CIDEScript::OutputTab },
+		{ "outputcaret:", true, false, &CIDEScript::OutputOutputcaret },
+		{ "outputmenu:", true, false, &CIDEScript::OutputOutputmenu },
+		{ "outputdoubleclick:", true, false, &CIDEScript::OutputOutputdoubleclick },
+		{ "printoutputcolours:", true, false, &CIDEScript::OutputPrintoutputcolours },
+		{ "outputappend:", true, false, &CIDEScript::OutputOutputappend },
 	};
 
 	static const SIDEScriptStep	asViewSteps[] =
 	{
 		{ "printchooser", false, false, &CIDEScript::ViewPrintchooser },
 		{ "printcrumbs", false, true, &CIDEScript::ViewPrintcrumbs },
-		{ "crumbclick:", true, true, &CIDEScript::ViewPrintcrumbs },
-		{ "printsticky", false, true, &CIDEScript::ViewPrintcrumbs },
-		{ "stickyclick:", true, true, &CIDEScript::ViewPrintcrumbs },
+		{ "crumbclick:", true, true, &CIDEScript::ViewCrumbclick },
+		{ "printsticky", false, true, &CIDEScript::ViewPrintsticky },
+		{ "stickyclick:", true, true, &CIDEScript::ViewStickyclick },
 		{ "printstructure", false, false, &CIDEScript::ViewPrintstructure },
-		{ "structureclick:", true, false, &CIDEScript::ViewPrintstructure },
-		{ "structure:sort", false, false, &CIDEScript::ViewPrintstructure },
-		{ "structure:fields", false, false, &CIDEScript::ViewPrintstructure },
+		{ "structureclick:", true, false, &CIDEScript::ViewStructureclick },
+		{ "structure:sort", false, false, &CIDEScript::ViewStructureSort },
+		{ "structure:fields", false, false, &CIDEScript::ViewStructureFields },
 		{ "printfindbar", false, true, &CIDEScript::ViewPrintfindbar },
-		{ "findbar:", true, true, &CIDEScript::ViewPrintfindbar },
+		{ "findbar:", true, true, &CIDEScript::ViewFindbar },
 		{ "printline:", true, true, &CIDEScript::ViewPrintline },
 		{ "glyphclick:", true, true, &CIDEScript::ViewGlyphclick },
 		{ "selectto:", true, true, &CIDEScript::ViewSelectto },
@@ -1460,7 +1449,7 @@ void CIDEScript::RunFind(const char* szFind)
 
 	iStart = GetDebugTickCount();
 	printf("Find window: %d results in %d ms\n", (int)pFindInFiles->OpenInFindWindow(bReplace), (int)(GetDebugTickCount() - iStart));
-	PrintFindTree(12);
+	PrintTree(mpcContent->GetFindWindow()->GetFindTree(), 12);
 	fflush(stdout);
 }
 
@@ -1638,18 +1627,16 @@ void CIDEScript::PrintTreeParts(Ptr<CTreeContainer> pTree)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Find tool window's first uiMaximum nodes, each indented by its
+// A tree's first uiMaximum nodes (MAX_SIZE for all), each indented by its
 // depth.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::PrintFindTree(size uiMaximum)
+void CIDEScript::PrintTree(Ptr<CTreeContainer> pTree, size uiMaximum)
 {
-	Ptr<CTreeContainer>	pTree;
-	CChars				szNode;
-	int32				iNode;
-	int32				iDepth;
+	CChars	szNode;
+	int32	iNode;
+	int32	iDepth;
 
-	pTree = mpcContent->GetFindWindow()->GetFindTree();
 	for (iNode = 0; (iNode < pTree->NumNodes()) && ((size)iNode < uiMaximum); iNode++)
 	{
 		szNode.Init();
@@ -2078,69 +2065,6 @@ void CIDEScript::RunEditStep(const char* szStep)
 	{
 		(this->*psStep->fStep)(IsGivenWholeStep(psStep->fStep) ? szStep : GetIDEScriptStepArgument(szStep, psStep->szName, psStep->bPrefix), pTab);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The Problems tool window's tabs (file: Current File, project:
-// Project), each shown first:
-//   problems:<tab>, its tree printed, each row indented by its depth, after
-//     "Problems tab: <tab>";
-//   problemsopen:<tab>:<n>, its nth problem (from 1) selected and opened,
-//     as a double click does.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEScript::RunProblemsStep(const char* szStep)
-{
-	Ptr<CIDEProblems>		pProblems;
-	Ptr<CIDEResultsPane>	pPane;
-	Ptr<CTreeContainer>		pTree;
-	CChars					szNode;
-	const char*				szTab;
-	int32					iNode;
-	int32					iDepth;
-	bool					bFile;
-
-	pProblems = mpcContent->GetProblems();
-	szTab = strchr(szStep, ':') + 1;
-	bFile = strncmp(szTab, "file", 4) == 0;
-	mpcContent->GetDock()->Show(pProblems->GetTool());
-	pProblems->ShowFileTab(bFile);
-	pProblems->Update();
-	mpcContent->GetWindow()->Layout();
-	pPane = bFile ? pProblems->GetFilePane() : pProblems->GetProjectPane();
-	pTree = pPane->GetTree();
-	if (strncmp(szStep, "problemsopen:", 13) == 0)
-	{
-		iNode = (strchr(szTab, ':') != NULL) ? pPane->FindResultNode((int64)atoi(strchr(szTab, ':') + 1)) : -1;
-		if (iNode >= 0)
-		{
-			pTree->SelectNode(iNode);  //A double click's first press selects the row.
-			pPane->OpenResult(iNode, true);
-		}
-		return;
-	}
-	printf("Problems tab: %s\n", bFile ? "Current File" : "Project");
-	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
-	{
-		szNode.Init();
-		pTree->GetNodeText(iNode, &szNode);
-		for (iDepth = pTree->GetNodeDepth(iNode); iDepth > 0; iDepth--)
-		{
-			printf("  ");
-		}
-		printf("%s\n", szNode.Text());
-		szNode.Kill();
-	}
-	if (pTree->GetSelectedNode() != TREE_NO_NODE)
-	{
-		szNode.Init();
-		pTree->GetNodeText(pTree->GetSelectedNode(), &szNode);
-		printf("Problems selected: %s\n", szNode.Text());
-		szNode.Kill();
-	}
-	fflush(stdout);
 }
 
 

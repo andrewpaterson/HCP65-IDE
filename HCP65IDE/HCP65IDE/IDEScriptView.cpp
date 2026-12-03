@@ -51,44 +51,36 @@ void CIDEScript::ViewPrintchooser(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// printcrumbs, crumbclick:<...>, printsticky, stickyclick:<...> (with a file open):
-// The active editor's breadcrumbs ("Breadcrumbs: CShape > Move") and sticky lines ("Sticky lines: [...] [...]"),
-// as they are once the window has ticked; crumbclick:<n> and stickyclick:<n> press one, from 0.
+// The active editor's outline brought up to date and the window laid
+// out, so its breadcrumbs and sticky lines are as they are once the
+// window has ticked.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewPrintcrumbs(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::TickEditorOutline(Ptr<CIDEEditorTab> pTab)
 {
-	CChars	szShown;
-
 	pTab->GetOutline();
 	mpcContent->GetWindow()->Layout();
 	mpcContent->GetStructure()->Poll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printcrumbs (with a file open):
+// The active editor's breadcrumbs ("Breadcrumbs: CShape > Move"), as they are once the window has ticked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintcrumbs(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	CChars	szShown;
+
+	TickEditorOutline(pTab);
 	szShown.Init();
-	if (strcmp(szStep, "printcrumbs") == 0)
+	if (pTab->GetBreadcrumbs().IsNotNull())
 	{
-		if (pTab->GetBreadcrumbs().IsNotNull())
-		{
-			pTab->GetBreadcrumbs()->Print(&szShown);
-		}
-		printf("Breadcrumbs: %s\n", pTab->GetBreadcrumbs().IsNotNull() ? szShown.Text() : "off");
+		pTab->GetBreadcrumbs()->Print(&szShown);
 	}
-	else if (strcmp(szStep, "printsticky") == 0)
-	{
-		if (pTab->GetStickyLines().IsNotNull())
-		{
-			pTab->GetStickyLines()->Print(&szShown);
-		}
-		printf("Sticky lines: %s\n", pTab->GetStickyLines().IsNotNull() ? szShown.Text() : "off");
-	}
-	else if ((szStep[0] == 'c') && pTab->GetBreadcrumbs().IsNotNull())
-	{
-		mpcContent->GetWindow()->Layout();
-		pTab->GetBreadcrumbs()->Click((size)atoi(&szStep[11]));
-	}
-	else if ((szStep[0] == 's') && pTab->GetStickyLines().IsNotNull())
-	{
-		pTab->GetStickyLines()->Click((size)atoi(&szStep[12]));
-	}
+	printf("Breadcrumbs: %s\n", pTab->GetBreadcrumbs().IsNotNull() ? szShown.Text() : "off");
 	szShown.Kill();
 	fflush(stdout);
 }
@@ -96,101 +88,223 @@ void CIDEScript::ViewPrintcrumbs(const char* szStep, Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// printstructure, structureclick:<...>, structure:sort, structure:fields:
-// The Structure tool window's tree as it is once the window has ticked ("Structure: 3 rows" and a line for
-// each row, "> " before the selected one); structureclick:<row> as a click on a row, from 0; structure:sort and
-// structure:fields as its menu's items.
+// printsticky (with a file open):
+// The active editor's sticky lines ("Sticky lines: [...] [...]"), as they are once the window has ticked.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewPrintstructure(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::ViewPrintsticky(const char*, Ptr<CIDEEditorTab> pTab)
 {
-	Ptr<CIDEStructure>	pStructure;
-	CChars				szShown;
+	CChars	szShown;
 
-	pStructure = mpcContent->GetStructure();
-	if (strcmp(szStep, "structure:sort") == 0)
+	TickEditorOutline(pTab);
+	szShown.Init();
+	if (pTab->GetStickyLines().IsNotNull())
 	{
-		pStructure->SetStructureSettings(!pStructure->GetStructurePane()->IsSortByName(), pStructure->GetStructurePane()->IsShowFields());
+		pTab->GetStickyLines()->Print(&szShown);
 	}
-	else if (strcmp(szStep, "structure:fields") == 0)
+	printf("Sticky lines: %s\n", pTab->GetStickyLines().IsNotNull() ? szShown.Text() : "off");
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// crumbclick:<n> (with a file open):
+// The active editor's nth breadcrumb pressed, from 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewCrumbclick(const char* szArgument, Ptr<CIDEEditorTab> pTab)
+{
+	TickEditorOutline(pTab);
+	if (pTab->GetBreadcrumbs().IsNotNull())
 	{
-		pStructure->SetStructureSettings(pStructure->GetStructurePane()->IsSortByName(), !pStructure->GetStructurePane()->IsShowFields());
-	}
-	if (pTab.IsNotNull())
-	{
-		pTab->GetOutline();
-	}
-	mpcContent->GetWindow()->Layout();
-	pStructure->Poll();
-	if (strcmp(szStep, "printstructure") == 0)
-	{
-		szShown.Init();
-		pStructure->GetStructurePane()->Print(&szShown);
-		printf("%s", szShown.Text());
-		szShown.Kill();
-		fflush(stdout);
-	}
-	else if (szStep[9] == 'c')
-	{
-		pStructure->GetStructurePane()->ActivateRow(atoi(&szStep[15]));
+		mpcContent->GetWindow()->Layout();
+		pTab->GetBreadcrumbs()->Click((size)atoi(szArgument));
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// printfindbar, findbar:<...> (with a file open):
-// The active editor's Find bar as it is once the window has ticked ("Find bar: [text] 2 of 5 case", or "Find
-// bar: closed"), with its marks on the scroll bar counted; findbar:text:<text> and findbar:replace:<text> set
-// its fields as if typed, findbar:case, :words, :regex and :selection click its ticks, findbar:replaceone and
-// findbar:replaceall its buttons.
+// stickyclick:<n> (with a file open):
+// The active editor's nth sticky line pressed, from 0.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::ViewPrintfindbar(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::ViewStickyclick(const char* szArgument, Ptr<CIDEEditorTab> pTab)
+{
+	TickEditorOutline(pTab);
+	if (pTab->GetStickyLines().IsNotNull())
+	{
+		pTab->GetStickyLines()->Click((size)atoi(szArgument));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Structure tool window brought up to date with the active editor,
+// if there is one, as it is once the window has ticked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::TickStructure(Ptr<CIDEEditorTab> pTab)
+{
+	if (pTab.IsNotNull())
+	{
+		pTab->GetOutline();
+	}
+	mpcContent->GetWindow()->Layout();
+	mpcContent->GetStructure()->Poll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printstructure:
+// The Structure tool window's tree as it is once the window has ticked ("Structure: 3 rows" and a line for each row,
+// "> " before the selected one).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintstructure(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	CChars	szShown;
+
+	TickStructure(pTab);
+	szShown.Init();
+	mpcContent->GetStructure()->GetStructurePane()->Print(&szShown);
+	printf("%s", szShown.Text());
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// structureclick:<row>:
+// A click on the Structure tool window's row, from 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewStructureclick(const char* szArgument, Ptr<CIDEEditorTab> pTab)
+{
+	TickStructure(pTab);
+	mpcContent->GetStructure()->GetStructurePane()->ActivateRow(atoi(szArgument));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// structure:sort:
+// The Structure tool window's menu's Sort by Name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewStructureSort(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEStructure>	pStructure;
+
+	pStructure = mpcContent->GetStructure();
+	pStructure->SetStructureSettings(!pStructure->GetStructurePane()->IsSortByName(), pStructure->GetStructurePane()->IsShowFields());
+	TickStructure(pTab);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// structure:fields:
+// The Structure tool window's menu's Show Fields.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewStructureFields(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEStructure>	pStructure;
+
+	pStructure = mpcContent->GetStructure();
+	pStructure->SetStructureSettings(pStructure->GetStructurePane()->IsSortByName(), !pStructure->GetStructurePane()->IsShowFields());
+	TickStructure(pTab);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The active editor's Find bar, NULL if it is closed, once the window is
+// laid out and the find has caught up, as once the window has ticked.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CIDEFindBar> CIDEScript::TickFindBar(Ptr<CIDEEditorTab> pTab)
 {
 	Ptr<CIDEFindBar>	pBar;
-	CChars				szShown;
 
 	pBar = pTab->GetFindBar();
 	mpcContent->GetWindow()->Layout();
 	mpcContent->GetFind()->Poll();
-	if (strcmp(szStep, "printfindbar") == 0)
+	return pBar;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printfindbar (with a file open):
+// The active editor's Find bar as it is once the window has ticked ("Find bar: [text] 2 of 5 case", or "Find bar:
+// closed"), with its marks on the scroll bar counted.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintfindbar(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEFindBar>	pBar;
+	CChars				szShown;
+
+	pBar = TickFindBar(pTab);
+	szShown.Init();
+	if (pBar.IsNotNull())
 	{
-		szShown.Init();
-		if (pBar.IsNotNull())
-		{
-			pBar->Print(&szShown);
-		}
-		else
-		{
-			szShown.Append("Find bar: closed");
-		}
-		printf("%s, %d marks\n", szShown.Text(), (int)CountScrollMarks(pTab, IDE_FIND_MARKS));
-		szShown.Kill();
-		fflush(stdout);
+		pBar->Print(&szShown);
 	}
-	else if (pBar.IsNull())
+	else
 	{
+		szShown.Append("Find bar: closed");
 	}
-	else if (strncmp(szStep, "findbar:text:", 13) == 0)
+	printf("%s, %d marks\n", szShown.Text(), (int)CountScrollMarks(pTab, IDE_FIND_MARKS));
+	szShown.Kill();
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// findbar:<...> (with a file open):
+// The active editor's Find bar, once the window has ticked: findbar:text:<text> and findbar:replace:<text> set its
+// fields as if typed, findbar:case, :words, :regex and :selection click its ticks, findbar:replaceone and
+// findbar:replaceall its buttons.  Nothing if it is closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewFindbar(const char* szArgument, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEFindBar>	pBar;
+	const char*			szText;
+
+	pBar = TickFindBar(pTab);
+	if (pBar.IsNull())
 	{
-		pBar->SetFindText(&szStep[13]);
+		return;
 	}
-	else if (strncmp(szStep, "findbar:replace:", 16) == 0)
+	if ((szText = FindIDEStepArgument(szArgument, "text:")) != NULL)
 	{
-		pBar->SetReplaceText(&szStep[16]);
+		pBar->SetFindText(szText);
 	}
-	else if (strcmp(szStep, "findbar:replaceone") == 0)
+	else if ((szText = FindIDEStepArgument(szArgument, "replace:")) != NULL)
+	{
+		pBar->SetReplaceText(szText);
+	}
+	else if (strcmp(szArgument, "replaceone") == 0)
 	{
 		pBar->ReplaceCurrent();
 	}
-	else if (strcmp(szStep, "findbar:replaceall") == 0)
+	else if (strcmp(szArgument, "replaceall") == 0)
 	{
 		pBar->ReplaceAll();
 	}
-	else if (pBar->GetTick(&szStep[8]).IsNotNull())
+	else if (pBar->GetTick(szArgument).IsNotNull())
 	{
-		pBar->GetTick(&szStep[8])->Toggle();
+		pBar->GetTick(szArgument)->Toggle();
 	}
 }
 

@@ -40,34 +40,39 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// usages, references, printusages:
-// Alt+F7 (or Shift+F12, with the declarations), the Find Usages tree printed, each node indented by its depth, in
-// the order the tree shows them; printusages prints the tree as it is.
+// usages:
+// Alt+F7, Find Usages, and its tree printed, each node indented by its depth, in the order the tree shows them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesUsages(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesUsages(const char*, Ptr<CIDEEditorTab>)
 {
-	Ptr<CTreeContainer>	pTree;
-	int32				iNode;
-	int32				iDepth;
-	CChars				szNode;
+	mpcContent->GetUsages()->FindUsages(false);
+	PrintTree(mpcContent->GetUsages()->GetUsagesTree(), MAX_SIZE);
+}
 
-	if (szStep[0] != 'p')
-	{
-		mpcContent->GetUsages()->FindUsages(szStep[0] == 'r');
-	}
-	pTree = mpcContent->GetUsages()->GetUsagesTree();
-	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
-	{
-		szNode.Init();
-		pTree->GetNodeText(iNode, &szNode);
-		for (iDepth = pTree->GetNodeDepth(iNode); iDepth > 0; iDepth--)
-		{
-			printf("  ");
-		}
-		printf("%s\n", szNode.Text());
-		szNode.Kill();
-	}
+
+//////////////////////////////////////////////////////////////////////////
+//
+// references:
+// Shift+F12, Find Usages with the declarations, and its tree printed as usages prints it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::UsagesReferences(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetUsages()->FindUsages(true);
+	PrintTree(mpcContent->GetUsages()->GetUsagesTree(), MAX_SIZE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printusages:
+// The Find Usages tree printed as it is, as usages prints it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::UsagesPrintusages(const char*, Ptr<CIDEEditorTab>)
+{
+	PrintTree(mpcContent->GetUsages()->GetUsagesTree(), MAX_SIZE);
 }
 
 
@@ -122,38 +127,30 @@ void CIDEScript::UsagesUsagescope(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// duplicates, printduplicates:
+// duplicates:
 // Find Duplicates of the active editor's selection, or of the function its caret is in, with its settings
-// (searched to the end at once), and the Duplicates tree printed as "usages" prints Find Usages'; printduplicates
-// prints the tree as it is.
+// (searched to the end at once), and the Duplicates tree printed as usages prints Find Usages'.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::UsagesDuplicates(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::UsagesDuplicates(const char*, Ptr<CIDEEditorTab>)
 {
-	Ptr<CTreeContainer>	pTree;
-	int32				iNode;
-	int32				iDepth;
-	CChars				szNode;
+	if (mpcContent->GetDuplicates()->TakeWhat())
+	{
+		mpcContent->GetDuplicates()->Start(false, true);
+	}
+	PrintTree(mpcContent->GetDuplicates()->GetTree(), MAX_SIZE);
+}
 
-	if (szStep[0] == 'd')
-	{
-		if (mpcContent->GetDuplicates()->TakeWhat())
-		{
-			mpcContent->GetDuplicates()->Start(false, true);
-		}
-	}
-	pTree = mpcContent->GetDuplicates()->GetTree();
-	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
-	{
-		szNode.Init();
-		pTree->GetNodeText(iNode, &szNode);
-		for (iDepth = pTree->GetNodeDepth(iNode); iDepth > 0; iDepth--)
-		{
-			printf("  ");
-		}
-		printf("%s\n", szNode.Text());
-		szNode.Kill();
-	}
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printduplicates:
+// The Duplicates tree printed as it is, as duplicates prints it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::UsagesPrintduplicates(const char*, Ptr<CIDEEditorTab>)
+{
+	PrintTree(mpcContent->GetDuplicates()->GetTree(), MAX_SIZE);
 }
 
 

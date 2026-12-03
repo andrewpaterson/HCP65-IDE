@@ -62,12 +62,71 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// problems:<...>, problemsopen:<...>.
+// The Problems tool window shown on the tab szTab starts with, file
+// (Current File) or else project (Project), updated and laid out: its
+// pane.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::OutputProblems(const char* szStep, Ptr<CIDEEditorTab>)
+Ptr<CIDEResultsPane> CIDEScript::ShowProblemsTab(const char* szTab)
 {
-	RunProblemsStep(szStep);
+	Ptr<CIDEProblems>	pProblems;
+	bool				bFile;
+
+	pProblems = mpcContent->GetProblems();
+	bFile = strncmp(szTab, "file", 4) == 0;
+	mpcContent->GetDock()->Show(pProblems->GetTool());
+	pProblems->ShowFileTab(bFile);
+	pProblems->Update();
+	mpcContent->GetWindow()->Layout();
+	return bFile ? pProblems->GetFilePane() : pProblems->GetProjectPane();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// problems:<tab>:
+// The Problems tool window's tab (file: Current File, project: Project) shown, its tree printed, each row indented
+// by its depth, after "Problems tab: <tab>", and the row selected.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputProblems(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTreeContainer>	pTree;
+	CChars				szNode;
+
+	pTree = ShowProblemsTab(szArgument)->GetTree();
+	printf("Problems tab: %s\n", (strncmp(szArgument, "file", 4) == 0) ? "Current File" : "Project");
+	PrintTree(pTree, MAX_SIZE);
+	if (pTree->GetSelectedNode() != TREE_NO_NODE)
+	{
+		szNode.Init();
+		pTree->GetNodeText(pTree->GetSelectedNode(), &szNode);
+		printf("Problems selected: %s\n", szNode.Text());
+		szNode.Kill();
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// problemsopen:<tab>:<n>:
+// The Problems tool window's tab shown, as problems: shows it, and its nth problem (from 1) selected and opened, as a
+// double click does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputProblemsopen(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEResultsPane>	pPane;
+	int32					iNode;
+
+	pPane = ShowProblemsTab(szArgument);
+	iNode = (strchr(szArgument, ':') != NULL) ? pPane->FindResultNode((int64)atoi(strchr(szArgument, ':') + 1)) : -1;
+	if (iNode >= 0)
+	{
+		pPane->GetTree()->SelectNode(iNode);  //A double click's first press selects the row.
+		pPane->OpenResult(iNode, true);
+	}
 }
 
 
@@ -118,54 +177,15 @@ void CIDEScript::OutputClaudemenu(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// outputcaret:<...>, outputmenu:<...>, outputdoubleclick:<...>, printoutputcolours:<...>, outputappend:<...>:
-// Its tab: build, indexing or run, and its line or text after a colon.
+// The output tab szTab starts with (build, indexing or run) shown and
+// laid out, its output's window too if the tab is floated: its pane.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::OutputTab(const char* szStep, Ptr<CIDEEditorTab>)
+Ptr<CIDEBuildPane> CIDEScript::ShowOutputTab(const char* szTab)
 {
 	Ptr<CIDEBuildPane>	pPane;
 	Ptr<CDockPane>		pTool;
-	Ptr<CTextArea>		pOutput;
-	CInt32Rect			cLine;
-	STextStyle			sStyle;
-	CArrayChars			aszLines;
-	CChars				szText;
-	size				uiStart;
-	size				uiEnd;
-	const char*			szTab;
-	const char*			szPlace;
-	const char*			szFound;
-	const char*			szKind;
-	size				uiLine;
-	size				uiColoured;
-	int32				x;
-	int32				y;
 
-	if (strncmp(szStep, "outputcaret:", 12) == 0)
-	{
-		szTab = &szStep[12];
-	}
-	else if (strncmp(szStep, "outputmenu:", 11) == 0)
-	{
-		szTab = &szStep[11];
-	}
-	else if (strncmp(szStep, "outputdoubleclick:", 18) == 0)
-	{
-		szTab = &szStep[18];
-	}
-	else if (strncmp(szStep, "printoutputcolours:", 19) == 0)
-	{
-		szTab = &szStep[19];
-	}
-	else if (strncmp(szStep, "outputappend:", 13) == 0)
-	{
-		szTab = &szStep[13];
-	}
-	else
-	{
-		return;
-	}
 	if (strncmp(szTab, "indexing", 8) == 0)
 	{
 		pPane = mpcContent->GetIndexing()->GetPane();
@@ -183,100 +203,198 @@ void CIDEScript::OutputTab(const char* szStep, Ptr<CIDEEditorTab>)
 	}
 	mpcContent->GetDock()->Show(pTool);
 	mpcContent->GetWindow()->Layout();
-	pOutput = pPane->GetOutputArea();
-	pOutput->GetWindow()->Layout();  //Its own, if the tab is floated.
-	uiLine = 0;
+	pPane->GetOutputArea()->GetWindow()->Layout();  //Its own, if the tab is floated.
+	return pPane;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line of pOutput that szTab names after its colon: a number (from
+// 1), or else the first line that has the text; MAX_SIZE if none has it,
+// 0 if szTab names none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEScript::FindOutputLine(Ptr<CTextArea> pOutput, const char* szTab)
+{
+	const char*	szPlace;
+	const char*	szFound;
+
 	szPlace = (strchr(szTab, ':') != NULL) ? strchr(szTab, ':') + 1 : "";
 	if ((szPlace[0] >= '0') && (szPlace[0] <= '9'))
 	{
-		uiLine = (size)(atoi(szPlace) - 1);
+		return (size)(atoi(szPlace) - 1);
 	}
 	else if (szPlace[0] != '\0')
 	{
 		szFound = strstr(pOutput->GetText(), szPlace);
-		uiLine = (szFound != NULL) ? pOutput->FindLine((size)(szFound - pOutput->GetText())) : MAX_SIZE;
+		return (szFound != NULL) ? pOutput->FindLine((size)(szFound - pOutput->GetText())) : MAX_SIZE;
 	}
+	return 0;
+}
 
-	if (strncmp(szStep, "outputappend:", 13) == 0)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pointer moved over the second character of pOutput's line uiLine,
+// scrolled into view first (bScroll) as the tab follows its output's end;
+// false if there is no such line.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::PointAtOutputLine(Ptr<CTextArea> pOutput, size uiLine, bool bScroll)
+{
+	CInt32Rect	cLine;
+	int32		x;
+	int32		y;
+
+	if ((uiLine < pOutput->NumLines()) && bScroll)
 	{
-		aszLines.Init();
-		szText.Init((strchr(szTab, ':') != NULL) ? strchr(szTab, ':') + 1 : "");
-		szText.Replace(';', ',');
-		aszLines.Add(szText.Text());
-		pPane->AppendLines(&aszLines);
-		szText.Kill();
-		aszLines.Kill();
+		pOutput->SetCaretPosition(pOutput->GetLineStart(uiLine));
+		pOutput->ShowCaret();
+		pOutput->GetWindow()->Layout();
 	}
-	else if (strncmp(szStep, "outputcaret:", 12) == 0)
+	if ((uiLine < pOutput->NumLines()) && pOutput->GetLineBounds(uiLine, &cLine))
 	{
-		if (uiLine < pOutput->NumLines())
-		{
-			mpcContent->GetWindow()->GetFocus()->SetFocus(pOutput);
-			pOutput->SetCaretPosition(pOutput->GetLineStart(uiLine));
-		}
+		x = pOutput->GetPosition().x + pOutput->GetPositionX(pOutput->GetLineStart(uiLine) + 1, false) + 1;
+		y = pOutput->GetPosition().y + (cLine.GetTop() + cLine.GetBottom()) / 2;
+		pOutput->GetWindow()->PointerMoved(x, y);
+		return true;
 	}
-	else if ((strncmp(szStep, "outputdoubleclick:", 18) == 0) || (strncmp(szStep, "outputmenu:", 11) == 0))
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// outputcaret:<tab>:<line>:
+// The caret put at the start of the tab's line, as a click there would (FindOutputLine).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputOutputcaret(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTextArea>	pOutput;
+	size			uiLine;
+
+	pOutput = ShowOutputTab(szArgument)->GetOutputArea();
+	uiLine = FindOutputLine(pOutput, szArgument);
+	if (uiLine < pOutput->NumLines())
 	{
-		if ((uiLine < pOutput->NumLines()) && !((strncmp(szStep, "outputmenu:", 11) == 0) && pOutput->GetSelection(&uiStart, &uiEnd)))
-		{
-			//Scrolled into view, as the tab follows its output's end; not for the menu while there's a selection, which
-			//putting the caret would lose.
-			pOutput->SetCaretPosition(pOutput->GetLineStart(uiLine));
-			pOutput->ShowCaret();
-			pOutput->GetWindow()->Layout();
-		}
-		if ((uiLine < pOutput->NumLines()) && pOutput->GetLineBounds(uiLine, &cLine))
-		{
-			x = pOutput->GetPosition().x + pOutput->GetPositionX(pOutput->GetLineStart(uiLine) + 1, false) + 1;
-			y = pOutput->GetPosition().y + (cLine.GetTop() + cLine.GetBottom()) / 2;
-			pOutput->GetWindow()->PointerMoved(x, y);
-			if (strncmp(szStep, "outputmenu:", 11) == 0)
-			{
-				pOutput->GetWindow()->InputCommand(CIC_ContextMenu, true);
-			}
-			else
-			{
-				pOutput->GetWindow()->InputCommand(CIC_ActivateComponent, true);
-				pOutput->GetWindow()->InputCommand(CIC_ExecuteComponent, true);
-				pOutput->GetWindow()->InputCommand(CIC_ActivateComponent, true);
-				pOutput->GetWindow()->InputCommand(CIC_ExecuteComponent, true);
-			}
-		}
-		if (strncmp(szStep, "outputmenu:", 11) == 0)
-		{
-			printf("Tab window: %s\n", (pOutput->GetWindow() == mpcContent->GetWindow()) ? "main" : "floated");
-			PrintOpenMenu("Output", pOutput->GetContextMenu());
-		}
+		mpcContent->GetWindow()->GetFocus()->SetFocus(pOutput);
+		pOutput->SetCaretPosition(pOutput->GetLineStart(uiLine));
 	}
-	else
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// outputdoubleclick:<tab>:<line>:
+// The line scrolled into view and button one pressed and released twice over its second character, through the
+// window, as a person would.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputOutputdoubleclick(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTextArea>	pOutput;
+
+	pOutput = ShowOutputTab(szArgument)->GetOutputArea();
+	if (PointAtOutputLine(pOutput, FindOutputLine(pOutput, szArgument), true))
 	{
-		uiColoured = 0;
-		for (uiLine = 0; uiLine < pOutput->NumLines(); uiLine++)
-		{
-			if (pOutput->GetLineEnd(uiLine) == pOutput->GetLineStart(uiLine))
-			{
-				continue;
-			}
-			sStyle.Init();
-			pOutput->GetStyleAt(pOutput->GetLineStart(uiLine), &sStyle);
-			szKind = NULL;
-			if (sStyle.sColour == mpcContent->GetTheme()->GetColour(TC_Failure))
-			{
-				szKind = "error";
-			}
-			else if (sStyle.sColour == mpcContent->GetTheme()->GetColour(TC_Warning))
-			{
-				szKind = "warning";
-			}
-			if (szKind)
-			{
-				szText.Init();
-				szText.AppendSubString(pOutput->GetText(), pOutput->GetLineStart(uiLine), pOutput->GetLineEnd(uiLine));
-				printf("Output colour: %s [%s]\n", szKind, szText.Text());
-				szText.Kill();
-				uiColoured++;
-			}
-		}
-		printf("Output colours: %d\n", (int)uiColoured);
+		pOutput->GetWindow()->InputCommand(CIC_ActivateComponent, true);
+		pOutput->GetWindow()->InputCommand(CIC_ExecuteComponent, true);
+		pOutput->GetWindow()->InputCommand(CIC_ActivateComponent, true);
+		pOutput->GetWindow()->InputCommand(CIC_ExecuteComponent, true);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// outputmenu:<tab>:<line>:
+// The line scrolled into view and the right button pressed over its second character, then "Tab window: main" (or
+// floated) and the tab's menu printed as it opened.  Not scrolled while there's a selection, which putting the caret
+// would lose.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputOutputmenu(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTextArea>	pOutput;
+	size			uiStart;
+	size			uiEnd;
+
+	pOutput = ShowOutputTab(szArgument)->GetOutputArea();
+	if (PointAtOutputLine(pOutput, FindOutputLine(pOutput, szArgument), !pOutput->GetSelection(&uiStart, &uiEnd)))
+	{
+		pOutput->GetWindow()->InputCommand(CIC_ContextMenu, true);
+	}
+	printf("Tab window: %s\n", (pOutput->GetWindow() == mpcContent->GetWindow()) ? "main" : "floated");
+	PrintOpenMenu("Output", pOutput->GetContextMenu());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// outputappend:<tab>:<text>:
+// The line appended to the tab as a build's or an indexing's would be, each ';' in it a ',' (which ends a step).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputOutputappend(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	CArrayChars	aszLines;
+	CChars		szText;
+
+	aszLines.Init();
+	szText.Init((strchr(szArgument, ':') != NULL) ? strchr(szArgument, ':') + 1 : "");
+	szText.Replace(';', ',');
+	aszLines.Add(szText.Text());
+	ShowOutputTab(szArgument)->AppendLines(&aszLines);
+	szText.Kill();
+	aszLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printoutputcolours:<tab>:
+// "Output colour: error [<its text>]" (or warning) for each line of the tab coloured as one, then "Output colours:
+// <count>".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputPrintoutputcolours(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTextArea>	pOutput;
+	STextStyle		sStyle;
+	CChars			szText;
+	const char*		szKind;
+	size			uiLine;
+	size			uiColoured;
+
+	pOutput = ShowOutputTab(szArgument)->GetOutputArea();
+	uiColoured = 0;
+	for (uiLine = 0; uiLine < pOutput->NumLines(); uiLine++)
+	{
+		if (pOutput->GetLineEnd(uiLine) == pOutput->GetLineStart(uiLine))
+		{
+			continue;
+		}
+		sStyle.Init();
+		pOutput->GetStyleAt(pOutput->GetLineStart(uiLine), &sStyle);
+		szKind = NULL;
+		if (sStyle.sColour == mpcContent->GetTheme()->GetColour(TC_Failure))
+		{
+			szKind = "error";
+		}
+		else if (sStyle.sColour == mpcContent->GetTheme()->GetColour(TC_Warning))
+		{
+			szKind = "warning";
+		}
+		if (szKind)
+		{
+			szText.Init();
+			szText.AppendSubString(pOutput->GetText(), pOutput->GetLineStart(uiLine), pOutput->GetLineEnd(uiLine));
+			printf("Output colour: %s [%s]\n", szKind, szText.Text());
+			szText.Kill();
+			uiColoured++;
+		}
+	}
+	printf("Output colours: %d\n", (int)uiColoured);
 }

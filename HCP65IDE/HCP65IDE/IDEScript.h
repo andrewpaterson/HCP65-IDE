@@ -134,7 +134,6 @@ public:
 	const char*	GetCommandName(Ptr<CButton> pButton);
 	void		ClickMenu(const char* szPath);
 	void		RunEditStep(const char* szStep);
-	void		RunProblemsStep(const char* szStep);
 	void		ClickEditor(int32 iClicks, const char* szPlace);
 	void		ClickGutter(bool bShift, bool bChangeBar, const char* szLine);
 	void		ControlClickEditor(const char* szPlace);
@@ -151,7 +150,7 @@ public:
 	EIDEScope	GetScriptScope(const char* szScope);
 	void		SetStartupProject(const char* szStartup);
 	void		PrintStartupProjects(void);
-	void		PrintFindTree(size uiMaximum);
+	void		PrintTree(Ptr<CTreeContainer> pTree, size uiMaximum);
 	void		PrintTreeParts(Ptr<CTreeContainer> pTree);
 	void		PrintPanePreview(Ptr<CIDEResultsPane> pPane);
 	void		PrintPaneToolbar(Ptr<CIDEResultsPane> pPane);
@@ -204,9 +203,14 @@ protected:
 	void	CommandRename(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandSafedelete(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandIntroducefield(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandIntroduceconstant(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandIntroduceparameter(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandIntroducevariable(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPullmembersup(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPushmembersdown(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandExtractsuperclass(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandExtractinterface(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandExtractclass(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandExtracttemplateparameter(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandConvertmacro(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandEncapsulatefield(const char* szCommand, Ptr<CIDEEditorTab> pTab);
@@ -229,7 +233,9 @@ protected:
 	void	CommandPrintdiffs(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintdifftext(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintprojectfiles(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintdiskfile(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintdisklines(const char* szCommand, Ptr<CIDEEditorTab> pTab);
+	CChars*	AppendFirstSolutionDirectory(CChars* pszDest);
 	void	CommandPrintgit(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintedits(const char* szCommand, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintspans(const char* szCommand, Ptr<CIDEEditorTab> pTab);
@@ -301,11 +307,14 @@ protected:
 
 	//IDEScriptUsages.cpp's.
 	void	UsagesUsages(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesReferences(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesPrintusages(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	UsagesUsagepreview(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	UsagesUsagepreviewArg(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	UsagesUsagesingleclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	UsagesUsagescope(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	UsagesDuplicates(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	UsagesPrintduplicates(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	UsagesDuplicatescope(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	UsagesDuplicatesize(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	UsagesPrintduplicatesettings(const char* szStep, Ptr<CIDEEditorTab> pTab);
@@ -325,16 +334,35 @@ protected:
 	void	UsagesFocus(const char* szStep, Ptr<CIDEEditorTab> pTab);
 
 	//IDEScriptOutput.cpp's.
+	Ptr<CIDEResultsPane>	ShowProblemsTab(const char* szTab);
 	void	OutputProblems(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	OutputProblemsopen(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	OutputOutputmenuclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	OutputClaudemenu(const char* szStep, Ptr<CIDEEditorTab> pTab);
-	void	OutputTab(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	Ptr<CIDEBuildPane>	ShowOutputTab(const char* szTab);
+	size	FindOutputLine(Ptr<CTextArea> pOutput, const char* szTab);
+	bool	PointAtOutputLine(Ptr<CTextArea> pOutput, size uiLine, bool bScroll);
+	void	OutputOutputcaret(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	OutputOutputdoubleclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	OutputOutputmenu(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	OutputOutputappend(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	OutputPrintoutputcolours(const char* szStep, Ptr<CIDEEditorTab> pTab);
 
 	//IDEScriptView.cpp's.
 	void	ViewPrintchooser(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	TickEditorOutline(Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintcrumbs(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintsticky(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewCrumbclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewStickyclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	TickStructure(Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintstructure(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewStructureclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewStructureSort(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewStructureFields(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	Ptr<CIDEFindBar>	TickFindBar(Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintfindbar(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ViewFindbar(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintline(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	ViewGlyphclick(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	ViewSelectto(const char* szStep, Ptr<CIDEEditorTab> pTab);
