@@ -34,6 +34,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 class CIDEContent;
 struct SIDECaretContext;
+struct SIDEClassExtraction;
 
 
 //What is made of the members chosen.
@@ -98,6 +99,16 @@ protected:
 	void	SetTarget(SIDEMembersMove* psMove, int iKind, const char* szName);
 	bool	NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, CChars* pszTemplate, CChars* pszArguments);
 	bool	IsMoved(SIDEMembersMove* psMove, const char* szFileName, int32 iLine);
+	void	ExtractMember(SIDEClassExtraction* psExtraction, SIDEMovedMember* psMember, CIDEFileEdits* pcFiles);
+	void	MoveMemberLabels(SIDEClassExtraction* psExtraction, SIDEMovedMember* psMember, CIDEFileEdits* pcFiles);
+	void	TakeMemberDeclaration(SIDEClassExtraction* psExtraction, SIDEMovedMember* psMember, CIDEFileEdits* pcFiles);
+	void	MoveOutsideDefinition(SIDEClassExtraction* psExtraction, SIDEMovedMember* psMember, CIDEFileEdits* pcFiles);
+	void	NameThroughField(SIDEClassExtraction* psExtraction, SIDEMovedMember* psMember, CIDEFileEdits* pcFiles);
+	bool	WriteExtractedInit(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles);
+	void	DeriveFromExtracted(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles);
+	bool	MakeExtractedHeader(SIDEClassExtraction* psExtraction, const char* szNewHeader, CChars* pszDest);
+	bool	MakeExtractedSource(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles, const char* szNewSource, CChars* pszDest);
+	void	ShowExtractedStatus(SIDEClassExtraction* psExtraction, bool bResult, bool bOverlap, bool bTemplates, const char* szNewHeader, const char* szNewSource, CChars* pszStatus);
 };
 
 
