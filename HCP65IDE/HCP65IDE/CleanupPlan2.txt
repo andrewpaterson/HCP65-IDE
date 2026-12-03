@@ -9,7 +9,8 @@ first and writes into it as it goes.
 Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are the
 user's, asked one at a time.
 
-It is started, not finished.  Each part says how far it has been looked into:
+Finished 2026-12-03: every part is built, but for what the user ruled out (MoveNamespace::MoveSite's split, L3) and
+what each part records as left.  Kept as the record the code cites.  Each part said how far it had been looked into:
   - planned:   its steps are written and its figures counted;
   - outlined:  what would be done is known, and what must be found out before steps can be written is listed;
   - recorded:  what is there, and no more.
@@ -870,8 +871,8 @@ G2. IDE: the six label functions go into CIDERenameAssembly (question 9), unchan
 Checked by the whole of IDEChecks.py, each a move.
 
 
-L. Refactorings that are one long function (R2).  Its trial, RemoveParameter, L0, L1's nine and L2 built (questions 28,
-29); L3, five of L1's six with care, planned, and the sixth won't be done (question 30).
+L. Refactorings that are one long function (R2).  Built: its trial, RemoveParameter, L0, L1's nine, L2 and L3 (questions
+28 to 30); the sixth of L1's splits with care, MoveNamespace::MoveSite, won't be done.
 ----------------------------------------------------------------------------------------------------------------------------
 
 38 functions are over 200 lines and 148 over 100.  The longest that aren't the script's:
@@ -1091,9 +1092,27 @@ L3 (M each) The five splits with care that are worth it, planned (question 30); 
     MoveNamespace::MoveSite (307 lines) won't be done (question 30): most of its locals cross its phases, so a split
     would move them into a struct and gain little; it stays as it is, and is split only if a change of its own needs
     it.
+    Built 2026-12-03, a to e, a commit each: 5ede89a, d1c5321, 9703d41, 7c0fdfa and 543ace3f.  Each was checked by
+    its areas (a moving and refactoring, 172; b moving, refactoring, introducing and editor, 343, as Extract and New
+    File share FinishCreating; c introducing and refactoring, 198; d refactoring, 115; e refactoring, renaming and
+    introducing, 267), and by a script that every statement of the old function is in the new ones (what it doesn't
+    find is read by hand: renames through the structs, the comments become banners, and the merged or parametrised
+    lines below).  Then the full run, 707 of 707 (638 s).  Built from copies of the repositories' HEADs, as L2 was.
+    Each hazard is gone by its shape: MoveMembers::Move, InlineFunction::Inline and ChangeSignature::Change have one
+    exit, so the overlap no longer repeats their clean-up (SIDEMembersMoving, SIDEInlineEditing and
+    SIDESignatureEditing's Kill); Change begins and ends its undo group and resets mszExtraFile in one place;
+    GenerateDeclaration's place functions give ReadSite a reason of their own, so its own can't be overwritten.
+    Merged as planned: MoveClass's two outside-definition branches are MoveOutsideBlock; GenerateDeclaration's two
+    apply and status blocks are ApplyDeclaration, given the message's words.  Besides: a struct for each file
+    Change edits (SIDESignatureFile: its call ranges and inner edits), as its 170-line loop's locals all crossed its
+    phases; SIDEMembersMoving::IsTarget for the test written four times; InlineFunction's and MoveMembers' status
+    is a function of its own; FindCopyTarget for a copy's rename target.  50 functions in place of 5: the longest is
+    FindClassPlace, 61 lines, then MakeDeclarationLine 60.  More lines than planned: 2213 added and 1275 taken,
+    about 190 more each, not 70 (the structs with Init and Kill, and 45 banners).  The IDE now has 17 functions
+    over 200 lines (22 before) and 98 over 100 (103).
 
 
-V. The libraries (R6).  Planned (questions 26, 27, decided); the GitLib part built.
+V. The libraries (R6).  Built (questions 26, 27): V1 to V3 2026-12-03, the GitLib part with CleanupPlan3's P8.
 -----------------------------------------------------------------------------------
 
   - VisualStudioLib/VcxProject.cpp: RemoveIncludes (:1407), AddIncludesBeside (:1731) and RenameIncludes (:1862)
@@ -1191,7 +1210,7 @@ V3 (M) CBuildPlain::ParseOption as a table (question 27).
     message is one a test asserts) and the building area's 65 checks passed.
 
 
-K. The checks' own script (R6).  K1 to K6 built (questions 18, 19, 22 to 24); K7 and K8 planned.
+K. The checks' own script (R6).  Built (questions 18, 19, 22 to 24): K1 to K8.
 ---------------------------------------------------------------------------------------------
 
 Checks/IDEChecks.py is 6,156 lines, 5,200 of them one list of the checks (567 on 2026-11-28).  154 steps wait a
