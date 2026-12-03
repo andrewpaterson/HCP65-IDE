@@ -943,7 +943,8 @@ K3 (M) Waits for what is waited for, a kind at a time, the costliest first:
     e. The script's first waits (about 20): each is taken out and its check run 10 times.  If it still passes, the
        wait goes.  If it fails, what it needed is found, and that is what the check waits for.
     f. The IDE's own delays (quick info, completion, caret usages, the edits delay, the user file's save): the time
-       is what these check, so they stay waits for a time (question 19).
+       is what these check, so they stay waits for a time: waitdelay:<name>, the IDE's own constant for that delay
+       and a margin (question 19).  A debugger step, as the others are.
     A new condition step is a row of the debugger's table, as stopped and built are, with a check of its own, as
     CleanupPlan3 A10's are.  For each wait changed: its check passes 10 times alone and 10 times with a second full
     run beside it, prints what it did before, and its time is recorded.  Expected: most of the 347 s goes; f's
@@ -1259,8 +1260,9 @@ Questions for the user
      with its checks, but one feature's checks end up in several files.
    (c) Not split: K1 to K3 only.  The file stays one list of about 6,000 lines.
 
-19. Open (K3f, 2026-12-03): the waits that are the IDE's own delays (quick info, completion, caret usages, the edits
-   delay, the user file's save), about 40 s a run.
+19. Decided (the user, 2026-12-03: "Named delay step (Recommended)"): (a).  Not a go-ahead to build it.
+   The waits that are the IDE's own delays (quick info, completion, caret usages, the edits delay, the user file's
+   save), about 40 s a run:
    (a) Recommended: a step that waits out a named delay, waitdelay:<name>, as long as the IDE's own constant for it
      plus a margin, read from that constant.  A change to the delay then changes the checks with it, and each wait
      says what it is for.
