@@ -334,6 +334,17 @@ T7 (S to M) Speed: question 2.
 T8 (M) The differences the tests see (G8, G9): run every test once, list each failure, and fix it where it is
    (FindFiles under the kernal sorted as the host's were, or the test not assuming an order; CurrentDirectory under
    the kernal is Libc65's) or leave it out with a reason; the left-out list for the kernal joins the others.
+   Built 2026-12-03, HCP65 83e22f1 (the kernal's and Libc65's files), CommonLibraries f9d147e2b (FAT dot names,
+   question 13), 418468b59 (FAT listing) and 5995bab98 (TestFat16's drive).  What the full run found, each fixed where it was:
+   HostDelete and HostRemoveDir of what isn't there succeed, as CFileUtil's do; a seek past a file's end is kept and the
+   next write fills the gap with zeros; 64 file handles, as the indexed-file tests have up to 48 open; FILE writes are
+   buffered (question 12); FAT names may start with a dot (question 13); and FindFirstFATEntry of a folder that isn't
+   there listed the root, so Libc65's HostRemoveDir of a missing folder deleted the whole card under the kernal (now
+   FAT_DIRECTORY_DOES_NOT_EXIST, or FAT_NOT_A_DIRECTORY for a file).  FindFiles' order and CurrentDirectory needed
+   nothing.  Left out: none.  Not passing on the Large machine: TestLayeredConnection and TestFat16 need more memory
+   than the whole TESTBASE.EXE leaves (question 14).  Every test before TestLayeredConnection passes, and
+   TestMemoryDrive and TestFatCache (between the two) pass on four Memory Boards.  TestHCP65Lib 3004 passed; TestLibc65
+   and the 65 suites on both processors as before.
 
 T9 (S) Checks: an IDE check that builds TestBaseLib for the W65C816 and runs TestDate (the smallest) in
    HCP65EmulatorRef, expecting its "Total Failed: 0" in the Run tab and the runner's totals; another that stops at a
@@ -422,3 +433,15 @@ Questions for the user
 13. (T8) FAT names starting with a dot (".gitignore", Linux's hidden files) were refused (FAT_INVALID_FILENAME).  Built
    meanwhile (recommended: Windows' and Linux's FAT allow them): only a name ending with a dot is refused.  BaseLib's
    FAT code, C++ and W65C816 assembly, and a FAT16 test.  Say if it isn't wanted.
+14. (T8) Memory.  The whole TESTBASE.EXE is 4.6MB and leaves about 4.3MB of heap (66 banks) on the Large machine.
+   TestLayeredConnection peaks at 4.75MB (its Codabases' caches are 3.25MB each on the W65C816, CCodabaseFactory), and
+   TestFat16 makes an 8MB memory drive.  Each passes run alone (a TESTBASE.EXE of one test is smaller).  In a whole run
+   TestLayeredConnection's cache allocation fails, it writes through NULL and the run ends (INIT exits 54) before
+   TestMemoryDrive, TestFatCache and TestFat16.  Built meanwhile: TestFat16 asserts its drive was allocated (it had
+   formatted a drive with no memory and hung).  A (recommended): on the W65C816 the two tests use less:
+   TestLayeredConnection's level and writable Codabases are CreateSmall's (its removed one already is), TestFat16 a
+   smaller drive (to check: FAT16's smallest is 4085 clusters, about 2MB at one sector a cluster); the 65 suites' W65C816
+   runs test the same at the smaller sizes.  B: guard both with NO_816 (the W65C816 65 suite loses them too).  C: a
+   define for TestBaseLib's HCP65C816 configuration and guards of its own for these two (the 65 suites keep them).
+   D: run TestBaseLib on four Memory Boards (question 9's B): TestLayeredConnection passes, TestFat16 still doesn't fit
+   (about 8.3MB of heap).  Open.
