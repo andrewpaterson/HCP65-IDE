@@ -952,6 +952,11 @@ K2 (S) Times.  Each check's line says how long it took ("pass usages-rename  6.2
     their text in IDEChecks.py, so K4 breaks it; it served CleanupPlan3, which is finished.
     Built 2026-12-03, 8b1c8a6.  Two full runs side by side (one from before S2a, one of S2a) fail the same two
     checks, startup-project-one-application and build-options-built, which S2 didn't touch: left for the user.
+    build-options-built's wait:300 was too short (K3a's built mended it).  startup-project-one-application failed
+    while another session had Libc65's files changed and not committed: printstartup called any project row with a
+    font bold, and Solution Explorer gives a project with a changed file the modified colour's font (the Kernel
+    solution builds the real HCP65/Libraries/Libc65).  The user asked for the cause, then for the fix: printstartup
+    calls a row bold only in the bold font, in whatever colour (2026-12-03).
     debug-breakpoint-disabled timed out once in the S2a run, with two full runs beside it, and passed 5 of 5
     times alone: a K3 wait to look at.
 

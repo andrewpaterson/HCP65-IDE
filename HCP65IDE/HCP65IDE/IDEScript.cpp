@@ -1283,7 +1283,9 @@ void CIDEScript::SetStartupProject(const char* szStartup)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each solution's startup project (and how many applications it has),
-// Solution Explorer's bold rows, and the tool Start would run.
+// Solution Explorer's bold rows, and the tool Start would run.  A row is
+// bold if its font is the bold one in any colour: a project with a
+// changed file has a font too, the modified colour, and isn't bold.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::PrintStartupProjects(void)
@@ -1298,6 +1300,8 @@ void CIDEScript::PrintStartupProjects(void)
 	CChars						szNode;
 	size						i;
 	int32						iNode;
+	Ptr<CFont>					pFont;
+	Ptr<CFontColours>			pBold;
 
 	pcWorkspace = mpcContent->GetWorkspace();
 	for (i = 0; i < pcWorkspace->NumSolutions(); i++)
@@ -1306,9 +1310,12 @@ void CIDEScript::PrintStartupProjects(void)
 		printf("Startup project of %s: [%s] of %d applications%s\n", pcSolution->mcSolution.GetName(), pcSolution->GetStartupProjectName(), (int)pcSolution->NumApplications(), pcSolution->mszStartupProject.Empty() ? "" : " (chosen)");
 	}
 	pTree = mpcContent->GetSolutions()->GetExplorer()->GetTree();
+	pBold = mpcContent->GetBoldColours();
 	for (iNode = 0; iNode < pTree->NumNodes(); iNode++)
 	{
-		if (pTree->GetNodeFont(iNode).IsNotNull() && (mpcContent->GetSolutions()->GetExplorer()->GetNode(iNode)->eType == SENT_Project))
+		pFont = pTree->GetNodeFont(iNode);
+		if (pFont.IsNotNull() && pBold.IsNotNull() && (strcmp(pFont->GetFontName(), pBold->GetWhite()->GetFontName()) == 0) &&
+			(mpcContent->GetSolutions()->GetExplorer()->GetNode(iNode)->eType == SENT_Project))
 		{
 			szNode.Init();
 			printf("Bold project: %s\n", pTree->GetNodeText(iNode, &szNode));
