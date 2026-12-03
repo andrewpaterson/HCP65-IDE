@@ -36,6 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 class CIDEContent;
 struct SIDECaretContext;
+struct SIDEElsewhere;
 
 
 //What the expression becomes: a variable of its function, a field of its function's class, a constant of its file,
@@ -184,6 +185,11 @@ protected:
 	void		PostIntroduce(void);
 	void		FindContext(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, CCPPSyntax* pcExpression, SIDEIntroduction* psDest);
 	bool		IntroduceElsewhere(SIDEIntroduction* psIntroduction, const char* szName, bool bAll, CChars* pszStatus, int iKind);
+	bool		IntroduceParameter(SIDEElsewhere* psRun, const char* szText);
+	bool		MakeFieldEdits(SIDEElsewhere* psRun, CIDEFileEdits* pcFiles, CIDETextEdits* pcEdits, const char* szText);
+	void		MakeDefineEdit(SIDEElsewhere* psRun, CIDETextEdits* pcEdits, const char* szText);
+	void		ReplaceOccurrences(SIDEElsewhere* psRun, CIDETextEdits* pcEdits, const char* szText, int iKind, bool bStatement);
+	void		ShowElsewhereStatus(SIDEElsewhere* psRun, int iKind, bool bResult, CChars* pszStatus);
 	bool		FindParameterChange(SIDEIntroduction* psIntroduction, SIDESignature* psSignature, size uiFirst, size uiLast, SIDESignatureChange* psChange, CChars* pszRemoved, CChars* pszProblem);
 	bool		FindDefinePlace(const char* szText, size* puiAt);
 	void		ChooserClicked(CMenuItem* pcItem);

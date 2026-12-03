@@ -1669,107 +1669,81 @@ static void WidenIDEToBrackets(const char* szText, size* puiStart, size* puiEnd)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What IntroduceElsewhere's parts hand on (CleanupPlan2 L1): the
+// occurrences replaced, where a statement goes, how many were replaced,
+// and why it can't be, once something says so.
+//
+//////////////////////////////////////////////////////////////////////////
+struct SIDEElsewhere
+{
+	SIDEIntroduction*	psIntroduction;
+	const char*			szName;
+	size				uiFirst;		//The occurrences replaced: the selected one, or all.
+	size				uiLast;
+	size				uiAnchor;		//Where the statement that first uses it starts.
+	bool				bStatement;		//The expression is a statement of its own.
+	size				uiReplaced;
+	const char*			szProblem;		//NULL, or why it can't be.
+	CChars				szProblemText;	//What szProblem is, when it is made.
+	CChars				szRemoved;		//The parameters Introduce Parameter took out (FindParameterChange).
+
+	void	Init(SIDEIntroduction* psInIntroduction, const char* szInName, bool bAll);
+	void	Kill(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEElsewhere::Init(SIDEIntroduction* psInIntroduction, const char* szInName, bool bAll)
+{
+	psIntroduction = psInIntroduction;
+	szName = szInName;
+	uiFirst = bAll ? 0 : psIntroduction->uiSelected;
+	uiLast = bAll ? psIntroduction->asOccurrences.NumElements() - 1 : psIntroduction->uiSelected;
+	uiAnchor = (uiFirst == uiLast) ? psIntroduction->uiAnchorOne : psIntroduction->uiAnchorAll;
+	bStatement = (uiFirst == uiLast) ? psIntroduction->bStatementOne : psIntroduction->bStatementAll;
+	uiReplaced = 0;
+	szProblem = NULL;
+	szProblemText.Init();
+	szRemoved.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEElsewhere::Kill(void)
+{
+	szRemoved.Kill();
+	szProblemText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The expression made a field, a constant or a parameter: see the
 // class's comment.  One undo across the files it changes.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction, const char* szName, bool bAll, CChars* pszStatus, int iKind)
 {
+	SIDEElsewhere		sRun;
 	CIDEFileEdits		cFiles;
 	CIDETextEdits*		pcEdits;
 	Ptr<CIDEEditorTab>	pTab;
-	SIDESignature		sSignature;
-	SIDESignatureChange	sChange;
-	SIDENewParameter*	psNew;
-	CArrayChars			aszConflicts;
-	CArrayInt			aiStarts;
-	CArrayInt			aiEnds;
-	STextRange*			psOccurrence;
-	CChars				szMessage;
-	CChars				szOneLine;
-	CChars				szLine;
-	CChars				szRemoved;
-	CChars				szProblemText;
 	const char*			szText;
-	const char*			szProblem;
-	size				uiFirst;
-	size				uiLast;
-	size				uiAnchor;
-	size				uiAt;
-	size				uiReplaced;
-	size				uiStart;
-	size				uiEnd;
-	size				i;
 	bool				bStatement;
-	bool				bAfter;
 	bool				bResult;
 
 	pTab = mpcContent->GetDocuments()->FindTab(psIntroduction->szFileName.Text());
 	szText = pTab->GetEditor()->GetText();
-	uiFirst = bAll ? 0 : psIntroduction->uiSelected;
-	uiLast = bAll ? psIntroduction->asOccurrences.NumElements() - 1 : psIntroduction->uiSelected;
-	uiAnchor = (uiFirst == uiLast) ? psIntroduction->uiAnchorOne : psIntroduction->uiAnchorAll;
-	bStatement = (uiFirst == uiLast) ? psIntroduction->bStatementOne : psIntroduction->bStatementAll;
-	uiReplaced = 0;
-	bResult = true;
-	szProblem = NULL;
-	szRemoved.Init();
-	szProblemText.Init();
-
+	sRun.Init(psIntroduction, szName, bAll);
 	if (iKind == IDE_INTRODUCE_PARAMETER)
 	{
-		//Change Signature adds the parameter and gives every call the expression; the expression becomes the
-		//parameter's name in the same edit.
-		sSignature.Init();
-		sChange.Init();
-		aiStarts.Init();
-		aiEnds.Init();
-		if (!mpcContent->GetSignatures()->FindSignature(&sSignature, psIntroduction->szFileName.Text(), psIntroduction->iFunctionLine, psIntroduction->iFunctionColumn) || !sSignature.bChangeable)
-		{
-			szProblem = "its function's signature can't be changed";
-			bResult = false;
-		}
-		else if (!FindParameterChange(psIntroduction, &sSignature, uiFirst, uiLast, &sChange, &szRemoved, &szProblemText))
-		{
-			szProblem = szProblemText.Text();
-			bResult = false;
-		}
-		else
-		{
-			psNew = sChange.asParameters.Get(sChange.asParameters.NumElements() - 1);
-			psNew->szType.Set(psIntroduction->szType);
-			psNew->szName.Set(szName);
-			for (i = uiFirst; i <= uiLast; i++)
-			{
-				psOccurrence = psIntroduction->asOccurrences.Get(i);
-				uiStart = psOccurrence->uiStart;
-				uiEnd = psOccurrence->uiEnd;
-				WidenIDEToBrackets(szText, &uiStart, &uiEnd);
-				aiStarts.Add((int)uiStart);
-				aiEnds.Add((int)uiEnd);
-				uiReplaced++;
-			}
-			//The expression's replacement is known to the conflicts (a removed parameter's uses in it go with it).
-			mpcContent->GetChangeSignature()->SetExtraEdits(psIntroduction->szFileName.Text(), &aiStarts, &aiEnds, szName);
-			aszConflicts.Init();
-			mpcContent->GetChangeSignature()->FindConflicts(&sSignature, &sChange, &aszConflicts);
-			bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
-			aszConflicts.Kill();
-			if (bResult)
-			{
-				szMessage.Init();
-				bResult = mpcContent->GetChangeSignature()->Change(&sSignature, &sChange, &szMessage);
-				szMessage.Kill();
-			}
-			else
-			{
-				mpcContent->GetChangeSignature()->SetExtraEdits(NULL, NULL, NULL, NULL);
-			}
-		}
-		aiEnds.Kill();
-		aiStarts.Kill();
-		sChange.Kill();
-		sSignature.Kill();
+		bResult = IntroduceParameter(&sRun, szText);
 	}
 	else
 	{
@@ -1778,149 +1752,300 @@ bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction,
 		szText = cFiles.GetText(psIntroduction->szFileName.Text());
 		if (iKind == IDE_INTRODUCE_FIELD)
 		{
-			//Its declaration in the class, and its assignment before the statement (or the statement, made it).
-			szLine.Init("\t");
-			szLine.Append(psIntroduction->szType);
-			szLine.Append('\t');
-			szLine.Append(szName);
-			szLine.Append(";\n");
-			if (!mpcContent->GetMoveMembers()->AddMember(psIntroduction->szClassKey.Text(), -1, szLine.Text(), &cFiles))
+			bResult = MakeFieldEdits(&sRun, &cFiles, pcEdits, szText);
+			bStatement = sRun.bStatement;
+		}
+		else
+		{
+			MakeDefineEdit(&sRun, pcEdits, szText);
+			bResult = true;
+			bStatement = false;  //A #define's occurrences each become its name, one that is a statement too.
+		}
+		if (bResult)
+		{
+			ReplaceOccurrences(&sRun, pcEdits, szText, iKind, bStatement);
+			if (!cFiles.Apply())
 			{
-				szProblem = "its class's definition wasn't found in the solution";
+				sRun.szProblem = IDE_EDITS_OVERLAP;
+				bResult = false;
+			}
+		}
+		cFiles.Kill();
+	}
+	ShowElsewhereStatus(&sRun, iKind, bResult, pszStatus);
+	sRun.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Introduce Parameter: Change Signature adds the parameter and gives
+// every call the expression; the expression becomes the parameter's name
+// in the same edit.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceVariable::IntroduceParameter(SIDEElsewhere* psRun, const char* szText)
+{
+	SIDESignature		sSignature;
+	SIDESignatureChange	sChange;
+	SIDENewParameter*	psNew;
+	CArrayChars			aszConflicts;
+	CArrayInt			aiStarts;
+	CArrayInt			aiEnds;
+	STextRange*			psOccurrence;
+	CChars				szMessage;
+	size				uiStart;
+	size				uiEnd;
+	size				i;
+	bool				bResult;
+
+	bResult = true;
+	sSignature.Init();
+	sChange.Init();
+	aiStarts.Init();
+	aiEnds.Init();
+	if (!mpcContent->GetSignatures()->FindSignature(&sSignature, psRun->psIntroduction->szFileName.Text(), psRun->psIntroduction->iFunctionLine, psRun->psIntroduction->iFunctionColumn) || !sSignature.bChangeable)
+	{
+		psRun->szProblem = "its function's signature can't be changed";
+		bResult = false;
+	}
+	else if (!FindParameterChange(psRun->psIntroduction, &sSignature, psRun->uiFirst, psRun->uiLast, &sChange, &psRun->szRemoved, &psRun->szProblemText))
+	{
+		psRun->szProblem = psRun->szProblemText.Text();
+		bResult = false;
+	}
+	else
+	{
+		psNew = sChange.asParameters.Get(sChange.asParameters.NumElements() - 1);
+		psNew->szType.Set(psRun->psIntroduction->szType);
+		psNew->szName.Set(psRun->szName);
+		for (i = psRun->uiFirst; i <= psRun->uiLast; i++)
+		{
+			psOccurrence = psRun->psIntroduction->asOccurrences.Get(i);
+			uiStart = psOccurrence->uiStart;
+			uiEnd = psOccurrence->uiEnd;
+			WidenIDEToBrackets(szText, &uiStart, &uiEnd);
+			aiStarts.Add((int)uiStart);
+			aiEnds.Add((int)uiEnd);
+			psRun->uiReplaced++;
+		}
+		//The expression's replacement is known to the conflicts (a removed parameter's uses in it go with it).
+		mpcContent->GetChangeSignature()->SetExtraEdits(psRun->psIntroduction->szFileName.Text(), &aiStarts, &aiEnds, psRun->szName);
+		aszConflicts.Init();
+		mpcContent->GetChangeSignature()->FindConflicts(&sSignature, &sChange, &aszConflicts);
+		bResult = (aszConflicts.NumElements() == 0) || mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
+		aszConflicts.Kill();
+		if (bResult)
+		{
+			szMessage.Init();
+			bResult = mpcContent->GetChangeSignature()->Change(&sSignature, &sChange, &szMessage);
+			szMessage.Kill();
+		}
+		else
+		{
+			mpcContent->GetChangeSignature()->SetExtraEdits(NULL, NULL, NULL, NULL);
+		}
+	}
+	aiEnds.Kill();
+	aiStarts.Kill();
+	sChange.Kill();
+	sSignature.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Introduce Field's edits: its declaration in the class, and its
+// assignment before the statement (or the statement, made it), or in the
+// class's Init.  False, with why, if it can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceVariable::MakeFieldEdits(SIDEElsewhere* psRun, CIDEFileEdits* pcFiles, CIDETextEdits* pcEdits, const char* szText)
+{
+	CChars	szLine;
+	size	i;
+	bool	bResult;
+
+	bResult = true;
+	szLine.Init("\t");
+	szLine.Append(psRun->psIntroduction->szType);
+	szLine.Append('\t');
+	szLine.Append(psRun->szName);
+	szLine.Append(";\n");
+	if (!mpcContent->GetMoveMembers()->AddMember(psRun->psIntroduction->szClassKey.Text(), -1, szLine.Text(), pcFiles))
+	{
+		psRun->szProblem = "its class's definition wasn't found in the solution";
+		bResult = false;
+	}
+	szLine.Kill();
+	if (bResult && psRun->psIntroduction->bInInit)
+	{
+		//Assigned in the class's Init (question 31), not where it was.
+		if (psRun->bStatement)
+		{
+			psRun->szProblem = "the expression is a statement of its own, so it is assigned where it is";
+			bResult = false;
+		}
+		else
+		{
+			szLine.Init(psRun->szName);
+			szLine.Append(" = ")->Append(psRun->psIntroduction->szExpression)->Append(';');
+			if (AddInitAssignments(psRun->psIntroduction->szClassKey.Text(), szLine.Text(), pcFiles) == 0)
+			{
+				psRun->szProblem = "its class defines no Init to assign it in";
 				bResult = false;
 			}
 			szLine.Kill();
-			if (bResult && psIntroduction->bInInit)
+		}
+	}
+	else if (bResult && !psRun->bStatement)
+	{
+		szLine.Init();
+		for (i = psRun->uiAnchor; (szText[i] == ' ') || (szText[i] == '\t'); i++)
+		{
+			szLine.Append(szText[i]);
+		}
+		szLine.Append(psRun->szName);
+		szLine.Append(" = ");
+		szLine.Append(psRun->psIntroduction->szExpression);
+		szLine.Append(";\n");
+		pcEdits->Insert(psRun->uiAnchor, szLine.Text());
+		szLine.Kill();
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Introduce Constant's #define: after the file's last #define or
+// #include, on one line, in parentheses if it is more than one thing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIntroduceVariable::MakeDefineEdit(SIDEElsewhere* psRun, CIDETextEdits* pcEdits, const char* szText)
+{
+	CChars	szLine;
+	CChars	szOneLine;
+	size	uiAt;
+	size	i;
+	bool	bAfter;
+
+	szLine.Init();
+	bAfter = FindDefinePlace(szText, &uiAt);
+	if (bAfter)
+	{
+		//After an #include: two blank lines between them.
+		i = FindIDELineStart(szText, uiAt - 1);
+		for (; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '#'); i++)
+		{
+		}
+		if (strncmp(&szText[i], "include", 7) == 0)
+		{
+			szLine.Append("\n\n");
+		}
+	}
+	szLine.Append("#define ");
+	szLine.Append(psRun->szName);
+	szLine.Append('\t');
+	//On one line: a #define ends at its line's end (CleanupPlan3 R8).
+	szOneLine.Init();
+	for (i = 0; i < psRun->psIntroduction->szExpression.Length(); i++)
+	{
+		if ((psRun->psIntroduction->szExpression.Text()[i] == '\r') || (psRun->psIntroduction->szExpression.Text()[i] == '\n'))
+		{
+			while (szOneLine.EndsWith(" ") || szOneLine.EndsWith("\t"))
 			{
-				//Assigned in the class's Init (question 31), not where it was.
-				if (bStatement)
-				{
-					szProblem = "the expression is a statement of its own, so it is assigned where it is";
-					bResult = false;
-				}
-				else
-				{
-					szLine.Init(szName);
-					szLine.Append(" = ")->Append(psIntroduction->szExpression)->Append(';');
-					if (AddInitAssignments(psIntroduction->szClassKey.Text(), szLine.Text(), &cFiles) == 0)
-					{
-						szProblem = "its class defines no Init to assign it in";
-						bResult = false;
-					}
-					szLine.Kill();
-				}
+				szOneLine.RemoveLastCharacter();
 			}
-			else if (bResult && !bStatement)
+			szOneLine.Append(' ');
+			for (; (psRun->psIntroduction->szExpression.Text()[i + 1] == ' ') || (psRun->psIntroduction->szExpression.Text()[i + 1] == '\t') || (psRun->psIntroduction->szExpression.Text()[i + 1] == '\r') || (psRun->psIntroduction->szExpression.Text()[i + 1] == '\n'); i++)
 			{
-				szLine.Init();
-				for (i = uiAnchor; (szText[i] == ' ') || (szText[i] == '\t'); i++)
-				{
-					szLine.Append(szText[i]);
-				}
-				szLine.Append(szName);
-				szLine.Append(" = ");
-				szLine.Append(psIntroduction->szExpression);
-				szLine.Append(";\n");
-				pcEdits->Insert(uiAnchor, szLine.Text());
-				szLine.Kill();
 			}
 		}
 		else
 		{
-			//Its #define: in parentheses if it is more than one thing.
-			szLine.Init();
-			bAfter = FindDefinePlace(szText, &uiAt);
-			if (bAfter)
-			{
-				//After an #include: two blank lines between them.
-				i = FindIDELineStart(szText, uiAt - 1);
-				for (; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '#'); i++)
-				{
-				}
-				if (strncmp(&szText[i], "include", 7) == 0)
-				{
-					szLine.Append("\n\n");
-				}
-			}
-			szLine.Append("#define ");
-			szLine.Append(szName);
-			szLine.Append('\t');
-			//On one line: a #define ends at its line's end (CleanupPlan3 R8).
-			szOneLine.Init();
-			for (i = 0; i < psIntroduction->szExpression.Length(); i++)
-			{
-				if ((psIntroduction->szExpression.Text()[i] == '\r') || (psIntroduction->szExpression.Text()[i] == '\n'))
-				{
-					while (szOneLine.EndsWith(" ") || szOneLine.EndsWith("\t"))
-					{
-						szOneLine.RemoveLastCharacter();
-					}
-					szOneLine.Append(' ');
-					for (; (psIntroduction->szExpression.Text()[i + 1] == ' ') || (psIntroduction->szExpression.Text()[i + 1] == '\t') || (psIntroduction->szExpression.Text()[i + 1] == '\r') || (psIntroduction->szExpression.Text()[i + 1] == '\n'); i++)
-					{
-					}
-				}
-				else
-				{
-					szOneLine.Append(psIntroduction->szExpression.Text()[i]);
-				}
-			}
-			if (IsIDECompoundText(szOneLine.Text()))
-			{
-				//(A + B) * C is more than one thing though it starts with a bracket (CleanupPlan3 R8).
-				szLine.Append('(')->Append(szOneLine)->Append(')');
-			}
-			else
-			{
-				szLine.Append(szOneLine);
-			}
-			szOneLine.Kill();
-			bStatement = false;
-			szLine.Append("\n");
-			if (!bAfter)
-			{
-				szLine.Append("\n\n");
-			}
-			pcEdits->Insert(uiAt, szLine.Text());
+			szOneLine.Append(psRun->psIntroduction->szExpression.Text()[i]);
+		}
+	}
+	if (IsIDECompoundText(szOneLine.Text()))
+	{
+		//(A + B) * C is more than one thing though it starts with a bracket (CleanupPlan3 R8).
+		szLine.Append('(')->Append(szOneLine)->Append(')');
+	}
+	else
+	{
+		szLine.Append(szOneLine);
+	}
+	szOneLine.Kill();
+	szLine.Append("\n");
+	if (!bAfter)
+	{
+		szLine.Append("\n\n");
+	}
+	pcEdits->Insert(uiAt, szLine.Text());
+	szLine.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The occurrences replaced with its name: a constant's everywhere in the
+// file if it is asked for, else the ones chosen.  A statement that is
+// only the expression (bStatement) becomes its assignment.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIntroduceVariable::ReplaceOccurrences(SIDEElsewhere* psRun, CIDETextEdits* pcEdits, const char* szText, int iKind, bool bStatement)
+{
+	STextRange*	psOccurrence;
+	CChars		szLine;
+	size		uiStart;
+	size		uiEnd;
+	size		i;
+
+	for (i = 0; (iKind == IDE_INTRODUCE_CONSTANT) && psRun->psIntroduction->bWholeFile && (i < psRun->psIntroduction->asFileOccurrences.NumElements()); i++)
+	{
+		//A constant, everywhere in the file it is written.
+		psOccurrence = psRun->psIntroduction->asFileOccurrences.Get(i);
+		uiStart = psOccurrence->uiStart;
+		uiEnd = psOccurrence->uiEnd;
+		WidenIDEToBrackets(szText, &uiStart, &uiEnd);
+		pcEdits->Replace(uiStart, uiEnd, psRun->szName);
+		psRun->uiReplaced++;
+	}
+	for (i = psRun->uiFirst; !((iKind == IDE_INTRODUCE_CONSTANT) && psRun->psIntroduction->bWholeFile) && (i <= psRun->uiLast); i++)
+	{
+		psOccurrence = psRun->psIntroduction->asOccurrences.Get(i);
+		if (bStatement && (i == psRun->uiFirst))
+		{
+			szLine.Init(psRun->szName);
+			szLine.Append(" = ");
+			szLine.Append(psRun->psIntroduction->szExpression);
+			pcEdits->Replace(psOccurrence->uiStart, psOccurrence->uiEnd, szLine.Text());
 			szLine.Kill();
 		}
-		for (i = 0; bResult && (iKind == IDE_INTRODUCE_CONSTANT) && psIntroduction->bWholeFile && (i < psIntroduction->asFileOccurrences.NumElements()); i++)
+		else
 		{
-			//A constant, everywhere in the file it is written.
-			psOccurrence = psIntroduction->asFileOccurrences.Get(i);
 			uiStart = psOccurrence->uiStart;
 			uiEnd = psOccurrence->uiEnd;
 			WidenIDEToBrackets(szText, &uiStart, &uiEnd);
-			pcEdits->Replace(uiStart, uiEnd, szName);
-			uiReplaced++;
+			pcEdits->Replace(uiStart, uiEnd, psRun->szName);
+			psRun->uiReplaced++;
 		}
-		for (i = uiFirst; bResult && !((iKind == IDE_INTRODUCE_CONSTANT) && psIntroduction->bWholeFile) && (i <= uiLast); i++)
-		{
-			psOccurrence = psIntroduction->asOccurrences.Get(i);
-			if (bStatement && (i == uiFirst))
-			{
-				szLine.Init(szName);
-				szLine.Append(" = ");
-				szLine.Append(psIntroduction->szExpression);
-				pcEdits->Replace(psOccurrence->uiStart, psOccurrence->uiEnd, szLine.Text());
-				szLine.Kill();
-			}
-			else
-			{
-				uiStart = psOccurrence->uiStart;
-				uiEnd = psOccurrence->uiEnd;
-				WidenIDEToBrackets(szText, &uiStart, &uiEnd);
-				pcEdits->Replace(uiStart, uiEnd, szName);
-				uiReplaced++;
-			}
-		}
-		if (bResult && !cFiles.Apply())
-		{
-			szProblem = IDE_EDITS_OVERLAP;
-			bResult = false;
-		}
-		cFiles.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The status line: what was introduced and how many occurrences, or why
+// it couldn't be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIntroduceVariable::ShowElsewhereStatus(SIDEElsewhere* psRun, int iKind, bool bResult, CChars* pszStatus)
+{
+	CChars	szMessage;
 
 	szMessage.Init();
 	if (bResult)
@@ -1928,33 +2053,30 @@ bool CIDEIntroduceVariable::IntroduceElsewhere(SIDEIntroduction* psIntroduction,
 		szMessage.Append((iKind == IDE_INTRODUCE_FIELD) ? "Introduced the field " : ((iKind == IDE_INTRODUCE_CONSTANT) ? "Introduced the constant " : "Introduced the parameter "));
 		if (iKind != IDE_INTRODUCE_CONSTANT)
 		{
-			szMessage.Append(psIntroduction->szType);
+			szMessage.Append(psRun->psIntroduction->szType);
 			szMessage.Append(' ');
 		}
-		szMessage.Append(szName);
+		szMessage.Append(psRun->szName);
 		szMessage.Append(" = ");
-		szMessage.Append(psIntroduction->szExpression);
+		szMessage.Append(psRun->psIntroduction->szExpression);
 		szMessage.Append(": ");
-		szMessage.Append((uint32)uiReplaced);
-		szMessage.Append(uiReplaced == 1 ? " occurrence replaced" : " occurrences replaced");
-		if (!szRemoved.Empty())
+		szMessage.Append((uint32)psRun->uiReplaced);
+		szMessage.Append(psRun->uiReplaced == 1 ? " occurrence replaced" : " occurrences replaced");
+		if (!psRun->szRemoved.Empty())
 		{
-			szMessage.Append(", and ")->Append(szRemoved)->Append(" removed");
+			szMessage.Append(", and ")->Append(psRun->szRemoved)->Append(" removed");
 		}
 		szMessage.Append('.');
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	}
-	else if (szProblem)
+	else if (psRun->szProblem)
 	{
 		szMessage.Append("Can't introduce it: ");
-		szMessage.Append(szProblem);
+		szMessage.Append(psRun->szProblem);
 		szMessage.Append(".");
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	}
 	szMessage.Kill();
-	szProblemText.Kill();
-	szRemoved.Kill();
-	return bResult;
 }
 
 
