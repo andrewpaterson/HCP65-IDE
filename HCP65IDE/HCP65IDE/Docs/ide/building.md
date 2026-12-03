@@ -333,8 +333,9 @@ again for where it now is, as it does its other paths.
 
 A run needs TestHCP65Lib run first, as it makes the base card, and the kernal and the boot loader built
 (`Release|HCP65C816`): the card file and the run configuration take them from their `Output` folders.  The tests the
-`65` suites leave out are left out here too (the guards in `TestBaseLib.cpp`), and a failed assert ends the program,
-so a run gives its totals only when nothing fails.  On the Large machine a whole run doesn't reach its totals yet:
+`65` suites leave out are left out here too (the guards in `TestBaseLib.cpp`).  A failed assert stops the program
+under the debugger, at the assert; run without it, the failure is counted and the run goes on to its totals, as
+`BASELIB_BREAK=0` does on the host.  On the Large machine a whole run doesn't reach its totals yet:
 the 179 tests before TestLayeredConnection pass (131,536 asserts, about five minutes built and run from the IDE,
 2026-12-03), then TestLayeredConnection needs more heap than is left beside the 4.6MB `TESTBASE.EXE`, and the run
 ends with exit code 54 (HCP65-IDE's TestBaseLibOnHCP65Plan.txt, question 14).

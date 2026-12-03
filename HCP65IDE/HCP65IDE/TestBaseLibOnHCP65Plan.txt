@@ -436,7 +436,13 @@ Questions for the user
    BaseLib's break switch off.  A (recommended): TestLib reads the program's argument (INIT's "run <path> [argument]")
    or a define, and counts failures as BASELIB_BREAK=0 does on the host, so a run gives its totals; debugging keeps the
    break.  B: leave it; a run is pass or stop-at-the-first.  Open.
-   Decided A, the user, 2026-12-03.  Not built yet.
+   Decided A, the user, 2026-12-03.  Built 2026-12-03, HCP65 6c9d0f3, CommonLibraries 4a71390d5: by the define (__LIBC65__),
+   so every TestLib program does it and no run configuration changes.  TestLib's InitTotalStatistics asks Libc65
+   (__BreakGoesOnUnwatched); Libc65's __Break passes that to the kernal's break call (COP 15's argument,
+   KERNAL_BREAK_GO_ON), which tells the debug port and ends the program only if a debugger watches (the emulator
+   answers HCP65_DEBUG_BREAK with HCP65_DEBUG_WATCHED in the message) or the program didn't ask.  Else it returns and
+   the failure is counted.  A real HCP65 has no debugger, so there it always goes on.  TestHCP65Lib's Print test runs
+   print.exe's argument 2 watched and unwatched.
 12. (T8) Libc65's FILE writes under the kernal.  Libc65 had no stdio buffer, so each fputc was a kernal call; a test
    writing 2MB a byte at a time ran for over 30 minutes.  Built meanwhile (recommended, as C's stdio does): a FILE
    under the kernal is written 512 bytes at a time, flushed before a read, seek, tell, fflush or fclose and when the
