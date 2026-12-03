@@ -971,8 +971,8 @@ K4 (M) The list in files by what is checked (question 18).  IDEChecks.py keeps t
     a fixture compared by its function's name, and the same expected and forbidden lines), then a full run.
 
 Order: K1, K2, then K3 a kind at a time (the gain), then K4 last (it is the most likely to clash with another
-session's work, and K3's changes are small edits in place).  S2d's question 17 (decided: a step that can't be read says so) adds a forbidden line to
-Check, which goes with S2d.
+session's work, and K3's changes are small edits in place).  Question 17 (a step that can't be read says so)
+adds a forbidden line to Check, which goes with S2d.
 
 
 Small things
