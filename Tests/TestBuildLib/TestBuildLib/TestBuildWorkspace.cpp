@@ -1101,6 +1101,22 @@ void TestBuildWorkspaceCardRun(void)
 	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\RUN\\Output.txt", &szText);
 	AssertString("", szText.Text());
 
+	//A card in a folder that isn't there yet (a project's Output before anything is built or run) has it made.
+	cFile.Init("<Card Image=\"New\\Card.img\" Base=\"Base.img\">\n<Program File=\"Program\\Output\\$(Platform)\\$(Configuration)\\p.exe\" Path=\"\\RUN\\RUN.EXE\"/>\n</Card>\n");
+	AssertTrue(cFile.Write("Output" _FS_ "CardRun" _FS_ "New.hcp65card"));
+	cFile.Kill();
+	pcRun->SetCard("..\\New.hcp65card");
+	AssertTrue(cWorkspace.ApplyRunConfiguration(pcRun, &szError));
+	pcProgram = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
+	aszLines.ReInit();
+	AssertTrue(PrepareBuildCard(pcProgram, szProgram.Text(), &aszLines, &szError));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "CardRun" _FS_ "New" _FS_ "Card.img"));
+	TestBuildWorkspaceCardFile(pcProgram->GetCard(), "\\OS\\STARTUP.TXT", &szText);
+	AssertString("\\OS\\INIT.EXE\r\nrun \\RUN\\RUN.EXE\r\n", szText.Text());
+	pcRun->SetCard("..\\Run.hcp65card");
+	AssertTrue(cWorkspace.ApplyRunConfiguration(pcRun, &szError));
+	pcProgram = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
+
 	//A folder that isn't there.
 	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CardRun" _FS_ "Data"));
 	aszLines.ReInit();

@@ -463,6 +463,7 @@ bool PutBuildProgramOnCard(const char* szCard, const char* szCardPath, const cha
 bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgram, CArrayChars* paszLines, CChars* pszMessage)
 {
 	CFatImage	cImage;
+	CFileUtil	cFileUtil;
 	CChars		szLine;
 	CChars		szStartUp;
 	const char*	szCard;
@@ -548,6 +549,7 @@ bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgra
 	}
 	if (bResult)
 	{
+		cFileUtil.TouchDir(szCard, true);		//Its folder: a project's Output isn't there until something writes to it.
 		bResult = cImage.Save(szCard);
 		if (!bResult)
 		{
