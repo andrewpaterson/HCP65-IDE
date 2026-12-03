@@ -1593,7 +1593,7 @@ CHECKS = [
 	('indexing-step-in-pane', dict(MakeIndexingProblemsKernel(), **{
 		#In the Indexing tab, Next Occurrence steps through its problems, the tab keeping the keys, to the last.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'wait:1500,edit:focus:indexing,command:Navigate.NextOccurrence,edit:print,command:Navigate.NextOccurrence,edit:print,'
+		'DEBUG': 'edit:focus:indexing,command:Navigate.NextOccurrence,edit:print,command:Navigate.NextOccurrence,edit:print,'
 		         'command:Navigate.NextOccurrence,printstatus'}),
 		[r'Defs\.h line 2: \[#define V 2\]', r'Kernel\.cpp line 2: \[#include "Gone\.h"\]',
 		 r'^Status line: No indexing problems after this one\.$'], [r'not enabled', r'\(focus\)']),
@@ -1647,7 +1647,7 @@ CHECKS = [
 	('nav-far-move', {
 		#The caret moved far from where it stayed (Control+End) is a place to come back to.
 		'OPEN': 'Calculator.cpp', 'CARET': '10:1',
-		'DEBUG': 'wait:1500,edit:focus:editor,edit:key:documentend,waitdelay:navigation,edit:printhistory,command:Navigate.Back,edit:print'},
+		'DEBUG': 'edit:focus:editor,edit:key:documentend,waitdelay:navigation,edit:printhistory,command:Navigate.Back,edit:print'},
 		[r'^History: back \[(.*, )?Calculator\.cpp:10\] forward \[\]$', r'Calculator\.cpp \(focus\) line 10: '], [r'not enabled']),
 	('gotosource-usages-popup', {
 		#Control+B on a symbol's own declaration shows a chooser of its usages, as IntelliJ's, the first selected; Enter
@@ -5005,7 +5005,7 @@ CHECKS = [
 	('edits-kept-after-configuration', {
 		#The index built again for another configuration has the open files' edits, not just their files.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'int iTypedName; ',
-		'DEBUG': 'wait:1500,configuration:Debug|HCP65C816,waitindex,edit:caret:36:7,edit:renamable'},
+		'DEBUG': 'configuration:Debug|HCP65C816,waitindex,edit:caret:36:7,edit:renamable'},
 		[r'^Rename: iTypedName \[.*CalculatorParser\.cpp:36:6:iTypedName\] at 1 places'], []),
 	('nothing-at-caret', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '1:1', 'EDIT': 'usages,renamable'},
@@ -5014,14 +5014,14 @@ CHECKS = [
 		#Ctrl+Z in an editor undoes an edit in view at once; one scrolled out of view is shown by the first press, which
 		#says so, and undone by the second.
 		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X',
-		'DEBUG': 'wait:300,edit:caret:400:1,wait:300,edit:keys:Control+Z,wait:300,edit:print,edit:keys:Control+Z,wait:300,edit:print'},
+		'DEBUG': 'edit:caret:400:1,wait:300,edit:keys:Control+Z,wait:300,edit:print,edit:keys:Control+Z,wait:300,edit:print'},
 		[r'^Status: Ctrl\+Z again to undo the change in CalculatorParser\.cpp at line 36\.$', r'CalculatorParser\.cpp \* \(focus\) line 400: ',
 		 r'CalculatorParser\.cpp \(focus\) line 36: \[\tmpcCalculator'], []),
 	('undo-keys-across-files', {
 		#Ctrl+Z in an editor undoes the other open files' edits too, newest first, as they were made: typed in one file,
 		#then in another, the second's is undone, then the first's is shown and undone; Ctrl+Shift+Z redoes them.
 		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2',
-		'DEBUG': 'wait:300,edit:type:X,edit:open:CalculatorSymbols.cpp,edit:type:Y,edit:keys:Control+Z,edit:print,edit:keys:Control+Z,edit:print,'
+		'DEBUG': 'edit:type:X,edit:open:CalculatorSymbols.cpp,edit:type:Y,edit:keys:Control+Z,edit:print,edit:keys:Control+Z,edit:print,'
 		         'edit:keys:Control+Z,edit:print,edit:keys:Control+Shift+Z,edit:keys:Control+Shift+Z,edit:keys:Control+Shift+Z,edit:print'},
 		[r'CalculatorSymbols\.cpp \(focus\) line 1: \[#include "Logger\.h"\]', r'^Status: Ctrl\+Z again to undo the change in CalculatorParser\.cpp at line 36\.$',
 		 r'CalculatorParser\.cpp \* \(focus\) line 36: \[\tXmpcCalculator', r'CalculatorParser\.cpp \(focus\) line 36: \[\tmpcCalculator',
@@ -5157,7 +5157,7 @@ CHECKS = [
 	('problems-header', dict(MakeProblemsKernel(), **{
 		#Another file made active, the tab shows its problems: the header's, checked in the unit that includes it.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'wait:1500,edit:open:Problems.h,wait:1500,edit:problems:file'}),
+		'DEBUG': 'edit:open:Problems.h,wait:1500,edit:problems:file'}),
 		[r'^Problems tab: Current File$', r'^Problems\.h  1 error$', r'^  Only variables are supported by the compiler here yet \[giMissingInHeader\]  1:22$'],
 		[r'^Kernel\.cpp  ']),
 	('problems-project', dict(MakeProblemsKernel(), **{
@@ -5954,19 +5954,19 @@ CHECKS = [
 		#A double click in the editor selects the word under the pointer, a triple click its line with its line feed (the
 		#caret then on the next line).  Real presses through the window, column 10 being the P of IsParentheses.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'wait:1500,edit:doubleclick:38:10,edit:printselection,wait:1000,edit:tripleclick:38:10,edit:printselection'},
+		'DEBUG': 'edit:doubleclick:38:10,edit:printselection,wait:1000,edit:tripleclick:38:10,edit:printselection'},
 		[r'^Selection: \[IsParentheses\] on line 38, caret line 38$', r'^Selection: \[\tbool\t\tIsParentheses\(void\) const override;$', r'^\] on line 39, caret line 39$'], []),
 	('editor-drag-text', {
 		#Dragging the selected text moves it: IsParentheses, selected by a double click, is pressed on and dropped at
 		#the start of line 39's "void", where it stays selected.  Real presses through the window.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'wait:1500,edit:doubleclick:38:10,wait:1000,edit:dragtext:38:12:39:2,edit:printselection,edit:print'},
+		'DEBUG': 'edit:doubleclick:38:10,wait:1000,edit:dragtext:38:12:39:2,edit:printselection,edit:print'},
 		[r'^Selection: \[IsParentheses\] on line 39, caret line 39$', r'CalcParentheses\.h \* \(focus\) line 39: \[\tIsParenthesesvoid\t\tPrint\(CChars\* psz\) override;\]$'], []),
 	('editor-occurrences', {
 		#The selected text's other occurrences in the file are highlighted: void, selected by a double click on line
 		#38, is in the header six more times (case and all).  They are found at a tick after the selection changes.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'wait:1500,edit:doubleclick:38:22,wait:500,edit:printselection,edit:printoccurrences'},
+		'DEBUG': 'edit:doubleclick:38:22,wait:500,edit:printselection,edit:printoccurrences'},
 		[r'^Selection: \[void\] on line 38, caret line 38$', r'^Occurrences: 6 at 34:2 35:2 35:13 36:20 37:2 39:2$'], []),
 	('editor-caret-usages', {
 		#The caret resting on a symbol (300 ms) highlights its usages in the file, where it is declared marked w: pcChild in
@@ -5985,7 +5985,7 @@ CHECKS = [
 		#the brackets' inside then the brackets (the text's), the call (the syntax's); Shrink goes back.  Straight after an
 		#edit (before the edits pause) the text is parsed for it then and there.
 		'OPEN': 'Calculator.cpp', 'CARET': '400:33',
-		'DEBUG': 'wait:2000,edit:extend,edit:printselection,edit:extend,edit:printselection,edit:extend,edit:printselection,'
+		'DEBUG': 'edit:extend,edit:printselection,edit:extend,edit:printselection,edit:extend,edit:printselection,'
 		         'edit:extend,edit:printselection,edit:extend,edit:printselection,edit:shrink,edit:printselection,'
 		         'edit:replace:401|->mpcRight)|->mpcRight ),edit:caret:401:33,edit:extend,edit:extend,edit:printselection'},
 		[r'^Selection: \[mpcLeft\] on line 400', r'^Selection: \[pcBinary->mpcLeft\] on line 400', r'^Selection: \[&pcBinary->mpcLeft\] on line 400',
@@ -5996,7 +5996,7 @@ CHECKS = [
 		#right four characters is each row's first word.  Typing replaces each, leaving a caret on each row; undo puts the
 		#text back and ends the box.
 		'OPEN': 'CalcParentheses.h', 'CARET': '37:2',
-		'DEBUG': 'wait:1500,edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Right,'
+		'DEBUG': 'edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Right,'
 		         'edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:printbox,'
 		         'edit:key:type:X,edit:printbox,edit:print,command:Edit.Undo,edit:printbox,edit:print'},
 		[r'^Box: \[void\] \[bool\] \[void\]$', r'^Box: \[\] \[\] \[\]$', r'CalcParentheses\.h \* \(focus\) line 39: \[\tX\t\tPrint\(CChars\* psz\) override;\]$',
@@ -6006,14 +6006,14 @@ CHECKS = [
 		#then selects from where that selection started (line 38's start) up to line 36's start.  Real presses through
 		#the window.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'wait:1500,edit:gutterclick:38,edit:printselection,wait:1000,edit:shiftgutterclick:36,edit:printselection'},
+		'DEBUG': 'edit:gutterclick:38,edit:printselection,wait:1000,edit:shiftgutterclick:36,edit:printselection'},
 		[r'^Selection: \[\tbool\t\tIsParentheses\(void\) const override;$', r'^\] on line 39, caret line 39$', r'^Selection: \[\tCNumber\t\tEvaluate\(void\) override;$', r'^\tvoid\t\tSetExpression\(CCalcExpression\* pcExpression\);$', r'^\] on line 38, caret line 36$'], []),	('editor-paste-history', {
 		#Paste from History (Control+Shift+V), as IntelliJ IDEA's: three words copied from line 38 are the clipboard's
 		#history, newest first; Choose Content to Paste lists them, down selects and previews the second, and OK pastes
 		#it at the caret and makes it the newest, so a plain Control+V pastes it again.  The run's clipboard is its own,
 		#not the system's.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:1', 'DIALOG_KEYS': 'down', 'DIALOG_ANSWER': 'OK',
-		'DEBUG': 'wait:1500,edit:doubleclick:38:2,edit:keys:Control+C,edit:doubleclick:38:10,edit:keys:Control+C,edit:doubleclick:38:22,edit:keys:Control+C,edit:printclipboardhistory,edit:caret:1:1,edit:keys:Control+Shift+V,answered:1,edit:printclipboardhistory,edit:keys:Control+V,edit:print'},
+		'DEBUG': 'edit:doubleclick:38:2,edit:keys:Control+C,edit:doubleclick:38:10,edit:keys:Control+C,edit:doubleclick:38:22,edit:keys:Control+C,edit:printclipboardhistory,edit:caret:1:1,edit:keys:Control+Shift+V,answered:1,edit:printclipboardhistory,edit:keys:Control+V,edit:print'},
 		[r'^Clipboard history: 3 \[void\] \[IsParentheses\] \[bool\]$', r'^Paste history \[\]: void \*IsParentheses bool$', r'^Paste preview: \[IsParentheses\]$',
 		 r'^Dialog \[Choose Content to Paste\] answered OK$', r'^Clipboard history: 3 \[IsParentheses\] \[void\] \[bool\]$',
 		 r'^Edit menu:.* Paste Paste from History\.\.\. Select All', r'CalcParentheses\.h \* \(focus\) line 1: \[IsParenthesesIsParentheses/\*\* -'], []),
@@ -6022,7 +6022,7 @@ CHECKS = [
 		#the caret down.  "bool" and "void" from lines 38 and 39, pasted at the start of line 1: line 2, which is empty,
 		#gets the second.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:2',
-		'DEBUG': 'wait:1500,edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:printbox,edit:keys:Control+C,edit:printclipboardhistory,edit:caret:1:1,edit:keys:Control+V,edit:print'},
+		'DEBUG': 'edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:printbox,edit:keys:Control+C,edit:printclipboardhistory,edit:caret:1:1,edit:keys:Control+V,edit:print'},
 		[r'^Box: \[bool\] \[void\]$', r'^Clipboard history: 1 \[bool$', r'^void\]$', r'CalcParentheses\.h \* \(focus\) line 2: \[void\]$'], []),
 	('editor-document-keys-scroll', {
 		#Control+End and Control+Home, pressed on a keyboard (the script's, which the component input hears as it hears
@@ -6030,7 +6030,7 @@ CHECKS = [
 		#layout, so the scroll pane has to ask for the layout that moves the text itself: it didn't, and the view stayed
 		#where it was unless something else happened to lay the window out.
 		'OPEN': 'CalculatorParser.cpp',
-		'DEBUG': 'wait:1500,edit:printview,edit:press:Left Control,edit:tap:End,edit:release:Left Control,wait:300,edit:printview,edit:press:Left Control,edit:tap:Home,edit:release:Left Control,wait:300,edit:printview'},
+		'DEBUG': 'edit:printview,edit:press:Left Control,edit:tap:End,edit:release:Left Control,wait:300,edit:printview,edit:press:Left Control,edit:tap:Home,edit:release:Left Control,wait:300,edit:printview'},
 		[r'^View: lines 1 to \d+, caret line 1$', r'^View: lines \d+ to 420, caret line 420$', r'^View: lines 1 to \d+, caret line 1$'], []),
 	('nav-implementations-chooser', {
 		#Go to Implementation (Control+Alt+B) on a virtual function with several overrides: a chooser under the caret lists
@@ -7311,7 +7311,7 @@ if os.name != 'nt':
 		#isn't working) and New Conversation.  Copy All copies the conversation; New Conversation empties it, as the
 		#tab's button does.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
-		'DEBUG': 'wait:500,clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Hello there,edit:claudeclick:send,wait:1500,'
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Hello there,edit:claudeclick:send,wait:1500,'
 		         'edit:claudemenu,edit:outputmenuclick:Copy All,edit:printclipboard,edit:claudemenu,edit:outputmenuclick:New Conversation,edit:printclaude'},
 		[r'^Menu Claude: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Stop\(disabled\), New Conversation$', r'^Clipboard:$', r'^> Hello there$',
 		 r'^Menu Claude: Copy', r'^Claude status: \[New conversation\.\]$', r'^Claude conversation: \[\]$'], [r'ERROR', r'Menu Claude: none']))
@@ -7325,7 +7325,7 @@ if os.name != 'nt':
 		#Claude Code is started with CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1, so the CLAUDE.md files of the
 		#folders it is also given are read.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
-		'DEBUG': 'wait:500,clickmenu:View/Claude,edit:claudeclick:request,edit:printclaude,edit:claudetype:Hello there,edit:printclaude,'
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:printclaude,edit:claudetype:Hello there,edit:printclaude,'
 		         'edit:claudeclick:send,wait:1500,edit:printclaude,edit:claudetype:Second,edit:press:Left Shift,edit:tap:Enter,'
 		         'edit:release:Left Shift,edit:claudetype:line,edit:printclaude,edit:tap:Enter,wait:1500,edit:printclaude'},
 		[r'^Claude: .* keys request$', r'^Claude request: \[\]$', r'^Claude request: \[Hello there\]$',
@@ -7340,7 +7340,7 @@ if os.name != 'nt':
 		#solution's folder is in, which every project of this solution is in too, so it is given no other folder.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
 		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Claude Directory="Repository" Folder=""/>\n</Settings>\n'),
-		'DEBUG': 'wait:500,clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,wait:1500,edit:printclaude'},
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,wait:1500,edit:printclaude'},
 		[r'^Claude status: \[Done, \$0\.01\.\]$', r'^Claude conversation: \[> Where$', r'^Started in HCP65-IDE \(new\), also given:$', r'^Asked: Where\]$'],
 		[]))
 	CHECKS.append(('claude-directory-setting', {
@@ -7350,7 +7350,7 @@ if os.name != 'nt':
 		#folder it was started in.  The setting is written with the settings.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
 		'SETTINGS': MakeSettingsFile(), 'CLAUDE_EDITS': 'directory:Folder;folder:Sub', 'DIALOG_ANSWER': 'OK',
-		'DEBUG': 'wait:500,clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:One,edit:tap:Enter,wait:1500,'
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:One,edit:tap:Enter,wait:1500,'
 		         'clickmenu:File/Settings...,answered:1,printsettings,edit:claudeclick:request,edit:claudetype:Two,edit:tap:Enter,wait:1500,edit:printclaude'},
 		[r'^Dialog \[Settings\] answered OK$', r'<Claude Directory="Folder" Folder="Sub"/>', r'^Claude conversation: \[> One$',
 		 r'^Started in RenameFile \(new\), also given: HCP65-IDE$', r"^Claude's folder changed: a new conversation\.$", r'^> Two$',
@@ -7360,7 +7360,7 @@ if os.name != 'nt':
 		#A folder of the settings' that isn't there: Claude isn't asked, and the status says where the folder is set.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
 		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Claude Directory="Folder" Folder="Nowhere"/>\n</Settings>\n'),
-		'DEBUG': 'wait:500,clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,wait:500,edit:printclaude'},
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,wait:500,edit:printclaude'},
 		[r"^Claude status: \[Claude wasn't asked: its folder \[.*RenameFile/Nowhere\] isn't there\.  It is set in File, Settings, Claude\.\]$",
 		 r'^Claude request: \[Where\]$', r'^Claude conversation: \[\]$'],
 		[]))
