@@ -9,8 +9,9 @@
 #needed and nothing typed or clicked reaches it.  Then, unless checks are named, the native smoke checks (NATIVE_SMOKE)
 #run on the IDE in a real window, on X11 or Windows, so its backend is run too.  -native runs every check on the native
 #IDE instead.  The executables default to the Release builds (REFERENCE_EXECUTABLE and NATIVE_EXECUTABLE); one given
-#runs every check.  Exits non-zero if a check fails.  -outputs <directory> writes what each check printed to
-#<directory>/<check>.txt (<check>.native.txt for a smoke check), to compare runs.
+#runs every check.  Exits non-zero if a check fails.  Each check's line says how long it took.  -outputs <directory>
+#writes what each check printed to <directory>/<check>.txt (<check>.native.txt for a smoke check), to compare runs,
+#and <directory>/times.txt: a line a check, its name, its seconds and how many of them were fixed waits (wait:<ms>).
 #
 #With HCP65_IDE_VERIFY_REDRAW set, every partial paint is checked too, and one that differed fails its check.
 #With HCP65_IDE_VERIFY_LAYOUT set, the window is laid out every paint, and a component that had moved without the
@@ -25,7 +26,7 @@
 #each: they are opened together, the first the startup one, as a workspace made for the checks); -open user opens
 #whatever the user had open last, as the IDE itself would.  The user's own recent solutions, and the workspace's file
 #and layout, are put back as they were when the checks end if anything changed them.
-import atexit, hashlib, os, re, shutil, subprocess, sys, tempfile
+import atexit, hashlib, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDE_DIR = os.path.join(HERE, '..', 'HCP65IDE')
@@ -7387,12 +7388,25 @@ def Run(szExecutable, szName, asVariables):
 	return iCode, szOut.split('\n')
 
 
+def FixedWaits(asVariables):
+	#The milliseconds a check's scripts spend in wait:<ms> steps, whatever the IDE is doing (CleanupPlan2 K2).
+	iWaits = 0
+	for szValue in asVariables.values():
+		if isinstance(szValue, str):
+			iWaits += sum(int(szWait) for szWait in re.findall(r'(?:^|,)wait:(\d+)', szValue))
+	return iWaits
+
+
 def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutputSuffix=''):
 	asBefore = Hashes()
 	bBreakpoints = os.path.exists(BREAKPOINTS)
+	fStart = time.time()
 	iCode, aszLines = Run(szExecutable, szName, asVariables)
+	fSeconds = time.time() - fStart
 	if OUTPUTS:
 		open(os.path.join(OUTPUTS, szName + szOutputSuffix + '.txt'), 'w').write('\n'.join(aszLines))
+		with open(os.path.join(OUTPUTS, 'times.txt'), 'a') as cTimes:
+			cTimes.write('%s\t%.1f\t%.1f\n' % (szName + szOutputSuffix, fSeconds, FixedWaits(asVariables) / 1000.0))
 	aszProblems = []
 	if iCode is None:
 		aszProblems.append('timed out after %d s' % RUN_LIMIT)
@@ -7429,14 +7443,14 @@ def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutput
 	if not bBreakpoints and os.path.exists(BREAKPOINTS):
 		os.remove(BREAKPOINTS)
 	if aszProblems:
-		print('FAIL %s' % szName)
+		print('FAIL %s  %.1f s' % (szName, fSeconds))
 		for szProblem in aszProblems:
 			print('    ' + szProblem)
 		print('    output:')
 		for szLine in aszLines[-40:]:
 			print('    | ' + szLine)
 		return False
-	print('pass %s' % szName)
+	print('pass %s  %.1f s' % (szName, fSeconds))
 	return True
 
 
@@ -7476,6 +7490,8 @@ def main():
 	OUTPUTS = TakeOption(aszArgs, '-outputs', True)
 	if OUTPUTS:
 		os.makedirs(OUTPUTS, exist_ok=True)
+		#Each check's line: its name, the seconds it took and the seconds of them its fixed waits are.
+		open(os.path.join(OUTPUTS, 'times.txt'), 'w').close()
 	aszOpen = []
 	while '-open' in aszArgs:
 		aszOpen.append(TakeOption(aszArgs, '-open', True))

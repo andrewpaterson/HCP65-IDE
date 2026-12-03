@@ -12,7 +12,7 @@ IDEChecks.py [ide executable] [-native] [-outputs <directory>] [-open <file>...]
 |---|---|
 | ide executable | The IDE to run.  Without it, the Release build: `HCP65IDERef` (below), then a few smoke checks on the windowed IDE. |
 | `-native` | Runs every check on the IDE in a real window instead. |
-| `-outputs <directory>` | Writes what each check printed to `<directory>/<check>.txt`, to compare runs. |
+| `-outputs <directory>` | Writes what each check printed to `<directory>/<check>.txt`, to compare runs, and `<directory>/times.txt`: each check's seconds and how many of them were fixed waits (`wait:<ms>`). |
 | `-open <file>` | Opens a workspace, a solution, or several solutions (one `-open` each) instead of the default ModPlay workspace.  `-open user` opens whatever you had open last. |
 | check name... | Runs only those checks. |
 
