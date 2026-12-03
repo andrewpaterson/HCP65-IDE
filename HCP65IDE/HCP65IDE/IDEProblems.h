@@ -70,6 +70,7 @@ public:
 	void				ReadSettings(CMarkupTag* pcSettings) override;
 	void				AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
 	int64				Poll(int64 iNow) override;
+	bool				IsMovedShown(void);
 	void				WriteSettings(CXMLWriter* pcWriter) override;
 	void				Init(CIDEContent* pcContent);
 	void				Class(void) override;

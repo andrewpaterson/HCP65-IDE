@@ -130,6 +130,7 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
+	bool	IsWorking(void);
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditItems(Ptr<CMenuContainer> pMenu);
 	void	AddEditorActions(Ptr<CTextArea> pEditor);
@@ -165,7 +166,6 @@ protected:
 	void	GetPrefix(CChars* pszDest);
 	char	GetFirstCharacter(void);
 	void	ShowPrefix(void);
-	bool	IsWorking(void);
 	void	AskParse(void);
 	void	TakeParse(void);
 	void	SeeEditor(void);

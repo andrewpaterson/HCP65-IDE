@@ -126,6 +126,7 @@ public:
 	void	Free(void) override;
 
 	SIDEScriptVariables*	GetVariables(void);
+	CChars*		AppendFirstSolutionDirectory(CChars* pszDest);
 	void		RunStartup(CArrayChars* paszSolutions);
 	bool		IsCommand(const char* szCommand);
 	void		RunCommand(const char* szCommand);
@@ -240,7 +241,6 @@ protected:
 	void	CommandPrintprojectfiles(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintdiskfile(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintdisklines(const char* szArgument, Ptr<CIDEEditorTab> pTab);
-	CChars*	AppendFirstSolutionDirectory(CChars* pszDest);
 	void	CommandPrintgit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintedits(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintspans(const char* szArgument, Ptr<CIDEEditorTab> pTab);

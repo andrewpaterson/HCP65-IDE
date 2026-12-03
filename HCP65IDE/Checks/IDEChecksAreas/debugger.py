@@ -84,7 +84,7 @@ def DebuggingChecks(P):
 		['^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:37$'] + DebugCallStack(P) +
 		[r'^Locals:$', r'^pcCounter = ' + P['POINTER'] + r' \[CCounter\*\]$', r'^iDepth = 0 \[int\]$', r'^iBelow = 0 \[int\]$'], [r'\?\?\?', r' \*$']),
 	('debug-tables-while-stopped' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,printlinetables,configuration:' + P['RELEASE'].replace('Release', 'Debug') +
-		',printlinetables,printcallstack,stop,wait:500,printlinetables'),
+		',printlinetables,printcallstack,stop,ended,printlinetables'),
 		#The configuration chosen while stopped: its line tables are read once the session ends, not while the stop's
 		#calls point into them (CleanupPlan3 H2).
 		[r'^Line tables: read \d+, due no$', r'^Line tables: read \d+, due yes$'] + DebugCallStack(P) + [r'^Line tables: read \d+, due no$'], [r'\?\?\?']),
@@ -206,14 +206,14 @@ CHECKS = [
 		[r'^Tabs: .*>Kernal\.cpp'], [r'not found', r'disabled']),
 	('breakpoint', dict(MakeNavigationCopy(), **{
 		#On a copy of the navigation checks' project, as it writes the breakpoint beside the solution.
-		'OPEN': 'Shapes.cpp', 'DEBUG': 'line:12,buildtab,wait:300,printtabs'}),
+		'OPEN': 'Shapes.cpp', 'DEBUG': 'line:12,buildtab,printtabs'}),
 		[r'^Tabs: .*>Shapes\.cpp'], []),
 ] + DebuggingChecks(DEBUGGING_W65C816) + DebuggingChecks(DEBUGGING_65C64) + [
 	('debug-malformed-step', MakeDebugging(DEBUGGING_W65C816, 'frame:1:2,print:Locals:x,waitdelay:nope,printbreakpoints'),
 		#A window's step with the wrong parts says so and is passed over (CleanupPlan3 A10, question 13: before debugging
 		#it waited for a stop that never came), as a delay waitdelay: doesn't know does (CleanupPlan2 K3).
 		[r"^Debug script: \[1:2\] isn't frame:<n>$", r"^Debug script: \[Locals:x\] isn't print:<window>$",
-		 r"^Debug script: \[nope\] isn't waitdelay:<tip\|caretusages\|userfile\|recent\|navigation\|bookmarks\|edits>$"], []),
+		 r"^Debug script: \[nope\] isn't waitdelay:<tip\|caretusages\|userfile\|recent\|navigation\|bookmarks\|doubleclick\|recolour\|edits>$"], []),
 	('debug-settled', MakeDebugging(DEBUGGING_W65C816, 'line:37,start,stopped,settled,print:Locals,printcallstack,stop'),
 		#settled waits, after a stop, until the windows have every value they read (the memory they asked for has come),
 		#so Locals and the Call Stack are printed whole however long the emulator takes to answer (CleanupPlan2 K3: a

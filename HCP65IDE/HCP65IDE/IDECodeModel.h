@@ -301,6 +301,7 @@ public:
 	void	ProcessEditedFiles(CArrayIDEEditedFiles* papsFiles, bool bNow);
 	bool	TakeEditedFiles(CArrayIDEEditedFiles* papsDest, bool bWait);
 	bool	IsProcessingEditedFiles(void);
+	bool	HasEditedFiles(void);
 	void	RunEditsThread(void);
 	size	RunEditsJob(JobFunction fJob, void* pvData);
 	bool	IsEditsJobDone(size uiJob);

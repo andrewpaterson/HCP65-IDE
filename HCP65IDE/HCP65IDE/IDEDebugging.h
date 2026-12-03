@@ -160,6 +160,12 @@ protected:
 	bool				ScriptIndexshown(const char* szArgument);
 	bool				ScriptChecked(const char* szArgument);
 	bool				ScriptGitread(const char* szArgument);
+	bool				ScriptEditsdone(const char* szArgument);
+	bool				ScriptPlacesshown(const char* szArgument);
+	bool				ScriptCompleted(const char* szArgument);
+	bool				ScriptClaudedone(const char* szArgument);
+	bool				ScriptEnded(const char* szArgument);
+	bool				ScriptDiskfile(const char* szArgument);
 	bool				SayNoSession(const char* szStep);
 	bool				ScriptPrintbreakpoints(const char* szArgument);
 	bool				ScriptPrintlinetables(const char* szArgument);

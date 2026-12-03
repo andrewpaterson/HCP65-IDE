@@ -1456,7 +1456,7 @@ CHECKS = [
 	('context-actions-key', dict(MakePointersCopy(), **{
 		#Alt+Enter in the editor, pressed as the keyboard's keys: the popup opens.
 		'WAIT_INDEX': '1', 'OPEN': 'Vat.cpp',
-		'DEBUG': 'edit:caret:54:32,wait:300,edit:press:Left Alt,edit:tap:Enter,edit:release:Left Alt,wait:300,edit:printpopup,edit:key:escape,edit:printpopup,edit:print'}),
+		'DEBUG': 'edit:caret:54:32,edit:press:Left Alt,edit:tap:Enter,edit:release:Left Alt,edit:printpopup,edit:key:escape,edit:printpopup,edit:print'}),
 		[r'^Popup: Rename\.\.\. \| Convert Reference to Pointer$', r'^Popup: none$'],
 		[]),
 	('template-fold', dict(MakeTemplatesCopy(), **{
@@ -1478,7 +1478,7 @@ CHECKS = [
 		#column with the star against its type, and spaces after a keyword, a comma, a for's ';' and beside '='.  The
 		#status line says what was changed; a second time there is nothing to change.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '1:1',
-		'DEBUG': 'command:Edit.ReformatCode,wait:100,printstatus,edit:printline:1,edit:printline:2,edit:printline:3,edit:printline:4,edit:printline:5,edit:printline:6,edit:printline:7,edit:printline:8,edit:printline:9,edit:printline:10,edit:printline:11,edit:printline:12,edit:printline:13,edit:printline:14,printtabs,command:Edit.ReformatCode,wait:100,printstatus,command:Edit.Undo,edit:printline:2,edit:printline:3'}),
+		'DEBUG': 'command:Edit.ReformatCode,printstatus,edit:printline:1,edit:printline:2,edit:printline:3,edit:printline:4,edit:printline:5,edit:printline:6,edit:printline:7,edit:printline:8,edit:printline:9,edit:printline:10,edit:printline:11,edit:printline:12,edit:printline:13,edit:printline:14,printtabs,command:Edit.ReformatCode,printstatus,command:Edit.Undo,edit:printline:2,edit:printline:3'}),
 		[r'^Status line: Reformatted Shapes\.cpp: 3 lines indented, 1 brace moved, 3 commas spaced, 1 keyword spaced, 1 operator spaced, 2 declarations lined up, 1 star put against its type, 2 banners added, 1 line end trimmed\.$',
 		 r'^Line 1: \[#include "Shapes\.h"\]$', r'^Line 2: \[\]$', r'^Line 3: \[\]$', r'^Line 4: \[//////////////////////////////////////////////////////////////////////////\]$', r'^Line 5: \[//\]$', r'^Line 6: \[//\]$', r'^Line 7: \[//////////////////////////////////////////////////////////////////////////\]$',
 		 r'^Line 8: \[void CCircle::Draw\(void\)\]$', r'^Line 9: \[\{\]$', r'^Line 10: \[\tint\t\ti;\]$', r'^Line 11: \[\tint\*\tpi;\]$', r'^Line 12: \[\tfor \(i = 0; i<3; i\+\+\)\]$',
@@ -1487,7 +1487,7 @@ CHECKS = [
 	('reformat-selection', dict(MakeReformatCopy(), **{
 		#With lines selected only they are laid out: the lines above keep their brace and their spaces.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '5:3',
-		'DEBUG': 'edit:selectto:7:4,command:Edit.ReformatCode,wait:100,printstatus,edit:printline:2,edit:printline:3,edit:printline:5,edit:printline:6,edit:printline:7,edit:printline:8'}),
+		'DEBUG': 'edit:selectto:7:4,command:Edit.ReformatCode,printstatus,edit:printline:2,edit:printline:3,edit:printline:5,edit:printline:6,edit:printline:7,edit:printline:8'}),
 		[r'^Status line: Reformatted the selected lines of Shapes\.cpp\.$', r'^Line 2: \[void CCircle::Draw\(void\) \{\]$', r'^Line 3: \[    int i;\]$',
 		 r'^Line 5: \[\tfor \(i = 0; i<3; i\+\+\)\]$', r'^Line 6: \[\t\{\]$', r'^Line 7: \[\t\tMove\(i, 0\);\]$'], [r'ERROR']),
 	('reformat-explorer', dict(MakeReformatCopy(), **{
@@ -1495,7 +1495,7 @@ CHECKS = [
 		#already: those are opened, not shown, and left changed, and one undo (asked for twice, as it is of changes
 		#elsewhere) takes it all back.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '1:1',
-		'DEBUG': 'edit:explorerselect:Navigation,command:Explorer.ReformatCode,wait:300,printstatus,printtabs,edit:open:Shapes.cpp,edit:printline:9,edit:printline:10,edit:undoall,edit:undoall,printtabs'}),
+		'DEBUG': 'edit:explorerselect:Navigation,command:Explorer.ReformatCode,printstatus,printtabs,edit:open:Shapes.cpp,edit:printline:9,edit:printline:10,edit:undoall,edit:undoall,printtabs'}),
 		[r'^Status line: Reformatted 4 of 6 files: .* 2 declarations lined up, 1 star put against its type, 9 banners added, 1 line end trimmed\.  Save All keeps them\.$',
 		 r'^Tabs: >Shapes\.h Long\.cpp\* Main\.cpp\* Shape\.cpp\* Shapes\.cpp\*$', r'^Line 9: \[\{\]$', r'^Line 10: \[\tint\t\ti;\]$', r'^Tabs: Shapes\.h >Long\.cpp Main\.cpp Shape\.cpp Shapes\.cpp$'], [r'ERROR']),
 	('macro-define-link', dict(MakeMacrosCopy(), **{

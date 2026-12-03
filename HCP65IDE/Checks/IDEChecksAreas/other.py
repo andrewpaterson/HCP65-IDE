@@ -153,7 +153,7 @@ CHECKS = [
 		#recent files in it stay (CleanupPlan3 P7 and G2, question 7: bookmarks, breakpoints and watches wrote it anyway,
 		#without the recent files, whose parts wrote nothing then).
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
-		'DEBUG': 'edit:caret:5:1,command:Bookmarks.Toggle,wait:3000,printuserfile'}),
+		'DEBUG': 'edit:caret:5:1,command:Bookmarks.Toggle,waitdelay:userfile,printuserfile'}),
 		[r'^User file:$', r'<RecentFile File="\S*Shapes\.h" Line="6" Column="2"/>', r'<Bookmark File="\S*Shapes\.cpp" Line="12"/>'], [r'Shapes\.h" Line="5"']),
 	('explorer-options', {
 		#Solution Explorer's menu's Always Select Opened File selects the file of the editor shown in the tree as tabs
@@ -251,7 +251,7 @@ if os.name != 'nt':
 		#isn't working) and New Conversation.  Copy All copies the conversation; New Conversation empties it, as the
 		#tab's button does.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
-		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Hello there,edit:claudeclick:send,wait:1500,'
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Hello there,edit:claudeclick:send,claudedone,'
 		         'edit:claudemenu,edit:outputmenuclick:Copy All,edit:printclipboard,edit:claudemenu,edit:outputmenuclick:New Conversation,edit:printclaude'},
 		[r'^Menu Claude: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Stop\(disabled\), New Conversation$', r'^Clipboard:$', r'^> Hello there$',
 		 r'^Menu Claude: Copy', r'^Claude status: \[New conversation\.\]$', r'^Claude conversation: \[\]$'], [r'ERROR', r'Menu Claude: none']))
@@ -266,8 +266,8 @@ if os.name != 'nt':
 		#folders it is also given are read.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
 		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:printclaude,edit:claudetype:Hello there,edit:printclaude,'
-		         'edit:claudeclick:send,wait:1500,edit:printclaude,edit:claudetype:Second,edit:press:Left Shift,edit:tap:Enter,'
-		         'edit:release:Left Shift,edit:claudetype:line,edit:printclaude,edit:tap:Enter,wait:1500,edit:printclaude'},
+		         'edit:claudeclick:send,claudedone,edit:printclaude,edit:claudetype:Second,edit:press:Left Shift,edit:tap:Enter,'
+		         'edit:release:Left Shift,edit:claudetype:line,edit:printclaude,edit:tap:Enter,claudedone,edit:printclaude'},
 		[r'^Claude: .* keys request$', r'^Claude request: \[\]$', r'^Claude request: \[Hello there\]$',
 		 r'^Claude: .* keys request$', r'^Claude status: \[Done, \$0\.01\.\]$', r'^Claude request: \[\]$',
 		 r'^Claude conversation: \[> Hello there$', r'^  Read Engine\.h$', r'^Started in RenameFile \(new\), also given: HCP65-IDE$',
@@ -280,7 +280,7 @@ if os.name != 'nt':
 		#solution's folder is in, which every project of this solution is in too, so it is given no other folder.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
 		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Claude Directory="Repository" Folder=""/>\n</Settings>\n'),
-		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,wait:1500,edit:printclaude'},
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,claudedone,edit:printclaude'},
 		[r'^Claude status: \[Done, \$0\.01\.\]$', r'^Claude conversation: \[> Where$', r'^Started in HCP65-IDE \(new\), also given:$', r'^Asked: Where\]$'],
 		[]))
 	CHECKS.append(('claude-directory-setting', {
@@ -290,8 +290,8 @@ if os.name != 'nt':
 		#folder it was started in.  The setting is written with the settings.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
 		'SETTINGS': MakeSettingsFile(), 'CLAUDE_EDITS': 'directory:Folder;folder:Sub', 'DIALOG_ANSWER': 'OK',
-		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:One,edit:tap:Enter,wait:1500,'
-		         'clickmenu:File/Settings...,answered:1,printsettings,edit:claudeclick:request,edit:claudetype:Two,edit:tap:Enter,wait:1500,edit:printclaude'},
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:One,edit:tap:Enter,claudedone,'
+		         'clickmenu:File/Settings...,answered:1,printsettings,edit:claudeclick:request,edit:claudetype:Two,edit:tap:Enter,claudedone,edit:printclaude'},
 		[r'^Dialog \[Settings\] answered OK$', r'<Claude Directory="Folder" Folder="Sub"/>', r'^Claude conversation: \[> One$',
 		 r'^Started in RenameFile \(new\), also given: HCP65-IDE$', r"^Claude's folder changed: a new conversation\.$", r'^> Two$',
 		 r'^Started in Sub \(new\), also given: HCP65-IDE$', r'^Asked: Two\]$'],
@@ -300,7 +300,7 @@ if os.name != 'nt':
 		#A folder of the settings' that isn't there: Claude isn't asked, and the status says where the folder is set.
 		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
 		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Claude Directory="Folder" Folder="Nowhere"/>\n</Settings>\n'),
-		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,wait:500,edit:printclaude'},
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,claudedone,edit:printclaude'},
 		[r"^Claude status: \[Claude wasn't asked: its folder \[.*RenameFile/Nowhere\] isn't there\.  It is set in File, Settings, Claude\.\]$",
 		 r'^Claude request: \[Where\]$', r'^Claude conversation: \[\]$'],
 		[]))

@@ -78,6 +78,7 @@ public:
 	void				HighlightPreview(CIDEPreviewAsker* pcAsker, const char* szFileName, const char* szText);
 	void				ForgetPreviewAsker(CIDEPreviewAsker* pcAsker);
 	bool				IsHighlightingPreview(void) const;
+	bool				IsCaughtUp(void);
 
 protected:
 	int64				GiveEditedTabs(int64 iNow, bool bNow);

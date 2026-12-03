@@ -1232,6 +1232,25 @@ K7 (M) The written waits left.  54 in the checks, 53.75 s; the 55th counted at K
     One commit for each letter.  Order: a, f and g first (no new code, or only the trial), then e, b, c and d
     (the most time), then h and i.  Expected: about 45 of the 54 s go.  What stays is the waits that time
     something on purpose: rename-while-reindexing, and maybe the two EDITS_DELAY checks.
+    Built 2026-12-03, in one commit, not one for each letter: the new steps share IDEDebugging.cpp's table and its
+    comment.  50 of the 54 waits went, about 50 of the 53.75 s.  a as planned.  b: completed, CIDECompletion::
+    IsWorking.  c: claudedone, CIDEAskClaude::IsClaudeRunning (the process counts as running until its last output
+    is read).  d: no new step; checked itself now means the problems are of the text as it is
+    (CIDEEditorTab::IsChecked, muiProblemChanges against the editor's change count), which is what "rechecked" was
+    to be.  e: editsdone, CIDEEditedFiles::IsCaughtUp (no tab with edits not given, the edits thread idle, nothing
+    it made waiting).  But the usages tree, the Project tab's problems and the bookmarks list show moved places
+    only once edits have stopped for their own 500 ms: usages-follow-edits, discard-restores-places and
+    problems-follow-edits failed 10 of 10 on editsdone, so they wait on a second step, placesshown (IsMovedShown
+    of CIDEUsages, CIDEProblems and CIDEBookmarks).  recolour-off-ui-thread waits waitdelay:recolour
+    (IDE_RECOLOUR_DELAY, moved to IDEEditorTab.h): its wait is what it checks.  f as planned.  g: every short wait
+    went but git-change-popup-closes's 300 ms (0 of 10 without it); no "idle" step was needed.  h: stop,ended for
+    debug-tables-while-stopped; debug-break's 2500 ms stays, as nothing says the program has run on into the
+    kernal.  i as planned.  The new steps have no checks of their own: the checks that use them are theirs, and
+    debug-malformed-step's line lists the two new delays.  Four waits stay, 3.6 s: system-directories-found (100,
+    its script is only the wait), debug-break (2500), git-change-popup-closes (300) and rename-while-reindexing
+    (700, it times the edits delay).  The 40 checks changed passed 10 of 10 alone (the three placesshown ones
+    after the fix) and 10 of 10 beside a full run, which passed 706 of 707 (debug-malformed-step, whose line was
+    then brought up to date and passes).
 
 K8 (S) debug-breakpoint-disabled's one time-out.  It timed out once, in the S2a run (scratchpad run-s2a.log),
     with two full runs beside it.  Its output stopped after start: the program never stopped at line 41.  That was

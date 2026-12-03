@@ -31,7 +31,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define IDE_CARET_LINES_ABOVE	4		//How many lines show above a line jumped to.
-#define IDE_RECOLOUR_DELAY		400		//Milliseconds after the last edit before the text is highlighted again.
 #define IDE_LISTING_TEXT		Set32BitColour((uint8)0xE6, (uint8)0xDF, (uint8)0xB8)	//A line's assembly: the editor's text, a little yellow.
 #define IDE_LISTING_BACKGROUND	Set32BitColour((uint8)0x14, (uint8)0x15, (uint8)0x17)	//Under a line's assembly: darker than the editor's background (the theme's editor colour, the document well's).
 
@@ -400,6 +399,20 @@ void CIDEEditorTab::ShowProblemMarks(bool bWarnings, ARGB32 sColour)
 
 CIDEProblemList* CIDEEditorTab::GetProblems(void) { return &mcProblems; }
 bool CIDEEditorTab::HasProblems(void) { return muiProblemChanges != MAX_SIZE; }  //It has been checked.
+bool CIDEEditorTab::IsChecked(void) { return muiProblemChanges == GetEditor()->GetChangeCount(); }  //Its problems are of its text as it is now.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing of its text is still to be given to the edits thread: it has
+// seen its editor's last change and given it to be highlighted and
+// indexed.  A file of no project is never given.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEEditorTab::IsEditsGiven(void)
+{
+	return (muiProject == WORKSPACE_NO_PROJECT) || ((muiSeenChanges == GetEditor()->GetChangeCount()) && !mbRecolour && !mbIndexStale);
+}
 size CIDEEditorTab::GetProblemsSet(void) const { return muiProblemsSet; }
 size CIDEEditorTab::GetProblemLayer(bool bWarnings) const { return bWarnings ? muiWarningLayer : muiErrorLayer; }  //MAX_SIZE until problems were first shown.
 

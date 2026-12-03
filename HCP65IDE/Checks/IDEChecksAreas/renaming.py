@@ -294,8 +294,8 @@ CHECKS = [
 		#include it, its header directory's list having the old name), and C65CoreCycles, whose header includes it, is
 		#renamed with its files straight after.
 		'WAIT_INDEX': '1', 'OPEN': '65Core.h', 'CARET': '5:8',
-		'DEBUG': 'edit:renamesearch:ctf,edit:rename:C65C64Core,waitindex,wait:1500,printindexing,edit:open:65CoreCycles.h,edit:caret:6:8,'
-		         'edit:rename:C65C64CoreCycles,waitindex,wait:1500,printindexing,printprojectfiles'}),
+		'DEBUG': 'edit:renamesearch:ctf,edit:rename:C65C64Core,waitindex,indexshown,printindexing,edit:open:65CoreCycles.h,edit:caret:6:8,'
+		         'edit:rename:C65C64CoreCycles,waitindex,indexshown,printindexing,printprojectfiles'}),
 		[r'^Indexing: \d+ ms, 0 units with problems$', r'^Status: Renamed C65CoreCycles to C65C64CoreCycles: .*  Renamed 65CoreCycles\.h to 65C64CoreCycles\.h',
 		 r'^Indexing: \d+ ms, 0 units with problems$', r'^Project files: 65C64Core\.cpp Main\.cpp 65C64Core\.h 65C64CoreCycles\.h$'],
 		[r'Could not include', r"can't be renamed", r'Rename stopped']),

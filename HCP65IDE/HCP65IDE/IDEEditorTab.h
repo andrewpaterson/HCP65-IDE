@@ -55,6 +55,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEListingSource.h"
 
 
+#define IDE_RECOLOUR_DELAY		400		//Milliseconds after the last edit before the text is highlighted again.
+
+
 //A file open in the editor's tabs: its text in a fixed width font with line numbers, scrolled in its page, with what
 //is known of it for highlighting it again as it is edited.  Given an HCP65 build's listings (SetListings), the lines'
 //code is shown under them as CLineZones do: clicking a line's mark in the gutter shows its code.  Given the file's text
@@ -130,6 +133,8 @@ public:
 	void				SetProblems(CIDEProblemList* pcProblems, size uiChanges, ARGB32 sError, ARGB32 sWarning);
 	CIDEProblemList*	GetProblems(void);
 	bool				HasProblems(void);
+	bool				IsChecked(void);
+	bool				IsEditsGiven(void);
 	size				GetProblemsSet(void) const;
 	void				ShowProblemMarks(bool bWarnings, ARGB32 sColour);
 	size				GetProblemLayer(bool bWarnings) const;

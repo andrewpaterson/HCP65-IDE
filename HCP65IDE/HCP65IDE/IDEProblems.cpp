@@ -516,3 +516,15 @@ int64 CIDEProblems::Poll(int64 iNow)
 	ShowProblems(mpProjectPane, &mcProject, &maszProjectFiles, NULL, "No problems in the last build");
 	return -1;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Project tab shows its problems where they are: no edit has moved
+// them since Poll last showed it (CleanupPlan2 K7, placesshown).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEProblems::IsMovedShown(void)
+{
+	return miProjectMoved < 0;
+}

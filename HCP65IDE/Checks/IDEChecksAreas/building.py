@@ -198,12 +198,12 @@ CHECKS = [
 	('problems-fixed', dict(MakeProblemsKernel(), **{
 		#Fixed in the editor, a problem goes once its edit has been checked, after a pause.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'checked,edit:problems:file,edit:replace:4|giMissing|0,wait:1500,edit:problems:file,edit:printproblemmarks'}),
+		'DEBUG': 'checked,edit:problems:file,edit:replace:4|giMissing|0,checked,edit:problems:file,edit:printproblemmarks'}),
 		[r'^Kernel\.cpp  2 errors, 1 warning$', r'^Kernel\.cpp  1 error, 1 warning$', r'^Underlined errors: \[;\]$'], []),
 	('problems-header', dict(MakeProblemsKernel(), **{
 		#Another file made active, the tab shows its problems: the header's, checked in the unit that includes it.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'edit:open:Problems.h,wait:1500,edit:problems:file'}),
+		'DEBUG': 'edit:open:Problems.h,checked,edit:problems:file'}),
 		[r'^Problems tab: Current File$', r'^Problems\.h  1 error$', r'^  Only variables are supported by the compiler here yet \[giMissingInHeader\]  1:22$'],
 		[r'^Kernel\.cpp  ']),
 	('problems-project', dict(MakeProblemsKernel(), **{
@@ -217,19 +217,19 @@ CHECKS = [
 		#The last build's problems move with their file's text as it is edited, and the Project tab shows them where they
 		#are once the edits stop (CleanupPlan3 G1, question 10: they stayed on their old lines).
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'command:Build.Build,built,edit:problems:project,edit:focus:editor,edit:caret:1:1,edit:tap:Enter,edit:tap:Enter,wait:1000,edit:problems:project'}),
+		'DEBUG': 'command:Build.Build,built,edit:problems:project,edit:focus:editor,edit:caret:1:1,edit:tap:Enter,edit:tap:Enter,placesshown,edit:problems:project'}),
 		[r"isn't declared override \[Get\]  3:45$", r'^Problems tab: Project$', r"isn't declared override \[Get\]  5:45$"], []),
 	('problems-autoscroll', dict(MakeProblemsKernel(), **{
 		#Autoscroll from Source on, the Project tab selects the problem on the caret's line as the caret moves to it
 		#(CleanupPlan3 G1: Problems wasn't among the windows told, so its toggle did nothing).
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'command:Build.Build,built,edit:problems:project,resultstool:problems:Autoscroll from Source,edit:focus:editor,edit:caret:3:1,wait:300,edit:problems:project'}),
+		'DEBUG': 'command:Build.Build,built,edit:problems:project,resultstool:problems:Autoscroll from Source,edit:focus:editor,edit:caret:3:1,edit:problems:project'}),
 		[r'^Problems tab: Project$', r"^Problems selected: .*isn't declared override \[Get\]  3:45$"], []),
 	('problems-cleared-on-close', dict(MakeProblemsKernel(), **{
 		#Closing the solution clears the Project tab, as it clears the other results windows (CleanupPlan3 G1: Problems
 		#was left out of the list that clears them, and kept the closed solution's build).
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'command:Build.Build,built,edit:problems:project,command:File.CloseSolution,wait:500,edit:problems:project'}),
+		'DEBUG': 'command:Build.Build,built,edit:problems:project,command:File.CloseSolution,edit:problems:project'}),
 		[r'^Problems tab: Project$', r'^Kernel\.cpp  \d+ errors', r'^Problems tab: Project$', r'^Nothing has been built yet$'], []),
 	('startup-project-default', dict(MakeToolsCopy(), **{
 		#A solution with two applications: its first is its startup project, bold in Solution Explorer.

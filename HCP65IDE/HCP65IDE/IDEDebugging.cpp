@@ -26,6 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FatImageFile.h"
 #include "EmulatorDebugLib/DebugLaunch.h"
 #include "BuildLib/BuildCard.h"
+#include "WindowLib/DoubleClick.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
@@ -923,13 +924,15 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // (CleanupPlan3 A10, question 13: its 28 names were an if chain, and the
 // windows' a second).  The rows are in the order they are looked for;
 // the IDE's own steps (CIDEScript::IsCommand) are asked before these.
-// Eight wait for what they name: stopped, built (no build running), ran
-// (no run configuration's tool running), searched (no Find Duplicates
-// search under way), settled (stopped, with everything the windows read
-// of the stop come: CleanupPlan2 K3), indexshown (the Indexing tab shows
-// the last indexing's end), checked (the active file's problems found)
-// and gitread (git's statuses shown: K3g).  stopped and settled say so
-// and end when there is no session (K6).  wait:<ms> waits a time;
+// Those that wait for what they name: stopped, built (no build
+// running), ran (no run configuration's tool running), searched (no Find
+// Duplicates search under way), settled (stopped, with everything the
+// windows read of the stop come: CleanupPlan2 K3), indexshown (the
+// Indexing tab shows the last indexing's end), checked (the active
+// file's problems found), gitread (git's statuses shown: K3g), and K7's
+// editsdone, placesshown, completed, claudedone, ended and diskfile:
+// (Docs/ide/checks.md).  stopped and settled say so and end when there
+// is no session (K6).  wait:<ms> waits a time;
 // waitdelay:<name> waits out one of the IDE's own delays (ScriptWaitdelay).
 // The windows' steps, done at once: printcallstack; print:<window>
 // (Locals, Autos, Watch1-4, QuickWatch, DataTip: each value shown,
@@ -959,6 +962,12 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "indexshown", false, IDSW_Any, &CIDEDebugging::ScriptIndexshown },
 		{ "checked", false, IDSW_Any, &CIDEDebugging::ScriptChecked },
 		{ "gitread", false, IDSW_Any, &CIDEDebugging::ScriptGitread },
+		{ "editsdone", false, IDSW_Any, &CIDEDebugging::ScriptEditsdone },
+		{ "placesshown", false, IDSW_Any, &CIDEDebugging::ScriptPlacesshown },
+		{ "completed", false, IDSW_Any, &CIDEDebugging::ScriptCompleted },
+		{ "claudedone", false, IDSW_Any, &CIDEDebugging::ScriptClaudedone },
+		{ "ended", false, IDSW_Any, &CIDEDebugging::ScriptEnded },
+		{ "diskfile:", true, IDSW_Any, &CIDEDebugging::ScriptDiskfile },
 		{ "printbreakpoints", false, IDSW_Any, &CIDEDebugging::ScriptPrintbreakpoints },
 		{ "printlinetables", false, IDSW_Any, &CIDEDebugging::ScriptPrintlinetables },
 		{ "printstopped", false, IDSW_Any, &CIDEDebugging::ScriptPrintstopped },
@@ -1079,8 +1088,10 @@ bool CIDEDebugging::ScriptWait(const char* szArgument)
 // waitdelay:<name>: one of the IDE's own delays waited out, its constant
 // and a margin (CleanupPlan2 K3, question 19), for a check of what the
 // delay does: tip (a name's tool tip, IDE_TIP_DELAY), caretusages,
-// userfile, recent, navigation, bookmarks, and edits (the edits thread
-// held back by HCP65_IDE_EDITS_DELAY).
+// userfile, recent, navigation, bookmarks, doubleclick (a press after it
+// is a click of its own, DOUBLE_CLICK_MILLISECONDS), recolour (an edited
+// text given to the edits thread, IDE_RECOLOUR_DELAY), and edits (the
+// edits thread held back by HCP65_IDE_EDITS_DELAY).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::ScriptWaitdelay(const char* szArgument)
@@ -1098,6 +1109,8 @@ bool CIDEDebugging::ScriptWaitdelay(const char* szArgument)
 		{ "recent", IDE_RECENT_WRITE },
 		{ "navigation", IDE_NAVIGATION_SETTLE },
 		{ "bookmarks", IDE_BOOKMARKS_REFRESH },
+		{ "doubleclick", DOUBLE_CLICK_MILLISECONDS },
+		{ "recolour", IDE_RECOLOUR_DELAY },
 	};
 	size	i;
 
@@ -1112,7 +1125,7 @@ bool CIDEDebugging::ScriptWaitdelay(const char* szArgument)
 			return WaitScriptTime(asDelays[i].iMilliseconds + IDE_DELAY_MARGIN);
 		}
 	}
-	return SayMalformedStep("waitdelay:<tip|caretusages|userfile|recent|navigation|bookmarks|edits>", szArgument);
+	return SayMalformedStep("waitdelay:<tip|caretusages|userfile|recent|navigation|bookmarks|doubleclick|recolour|edits>", szArgument);
 }
 
 
@@ -1162,13 +1175,40 @@ bool CIDEDebugging::ScriptRan(const char*) { return !mpcContent->GetRunning()->I
 bool CIDEDebugging::ScriptSearched(const char*) { return !mpcContent->GetDuplicates()->IsSearching(); }
 bool CIDEDebugging::ScriptIndexshown(const char*) { return mpcContent->GetIndexing()->IsShown(); }
 bool CIDEDebugging::ScriptGitread(const char*) { return mpcContent->GetGitStatus()->IsStatusShown(); }
+bool CIDEDebugging::ScriptEditsdone(const char*) { return mpcContent->GetEditedFiles()->IsCaughtUp(); }
+bool CIDEDebugging::ScriptPlacesshown(const char*) { return mpcContent->GetUsages()->IsMovedShown() && mpcContent->GetProblems()->IsMovedShown() && mpcContent->GetBookmarks()->IsMovedShown(); }
+bool CIDEDebugging::ScriptCompleted(const char*) { return !mpcContent->GetCompletion()->IsWorking(); }
+bool CIDEDebugging::ScriptClaudedone(const char*) { return !mpcContent->GetAskClaude()->IsClaudeRunning(); }
+bool CIDEDebugging::ScriptEnded(const char*) { return !mcDebugger.IsDebugging(); }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// checked: the active file's problems have been found (the code model's
-// check of it, or a page's), so the Problems tab, its marks and a page's
-// colours show them (CleanupPlan2 K3g).
+// diskfile:<name>: the file, named from the first solution's directory
+// as printdiskfile names it, is on the disk: a program the IDE started
+// has written it (CleanupPlan2 K7).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptDiskfile(const char* szArgument)
+{
+	CFileUtil	cFileUtil;
+	CChars		szPath;
+	bool		bThere;
+
+	szPath.Init();
+	mpcContent->GetScript()->AppendFirstSolutionDirectory(&szPath)->Append(szArgument);
+	bThere = cFileUtil.Exists(szPath.Text());
+	szPath.Kill();
+	return bThere;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// checked: the active file's problems have been found for its text as it
+// is now (the code model's check of it, or a page's), so the Problems
+// tab, its marks and a page's colours show them (CleanupPlan2 K3g; K7:
+// after an edit, its check again).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::ScriptChecked(const char*)
@@ -1176,7 +1216,7 @@ bool CIDEDebugging::ScriptChecked(const char*)
 	Ptr<CIDEEditorTab>	pTab;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	return pTab.IsNotNull() && pTab->HasProblems();
+	return pTab.IsNotNull() && pTab->IsChecked();
 }
 
 

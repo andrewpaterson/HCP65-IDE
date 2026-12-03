@@ -108,8 +108,8 @@ CHECKS = [
 		#14 and a bookmark from 23 to 25.  Closed without saving, the edits are gone and the places go back to where
 		#they are in the file on the disk (NextIDEWork.txt 9a).
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:14', 'DIALOG_ANSWER': "Don't Save",
-		'DEBUG': 'edit:usages,edit:printusages,edit:focus:editor,edit:caret:23:1,command:Bookmarks.Toggle,edit:caret:1:1,edit:key:enter,edit:key:enter,edit:caret:9:1,edit:type:x,wait:900,edit:printusages,edit:printbookmarks,'
-		         'closetab,answered:1,printtabs,wait:900,edit:printusages,edit:printbookmarks'}),
+		'DEBUG': 'edit:usages,edit:printusages,edit:focus:editor,edit:caret:23:1,command:Bookmarks.Toggle,edit:caret:1:1,edit:key:enter,edit:key:enter,edit:caret:9:1,edit:type:x,placesshown,edit:printusages,edit:printbookmarks,'
+		         'closetab,answered:1,printtabs,placesshown,edit:printusages,edit:printbookmarks'}),
 		[r'^          12: return 3 \* miRadius \* miRadius;$', r'^          14: return 3 \* miRadius \* miRadius;$', r'^  Shapes\.cpp:25$',
 		 r"^Dialog \[Save Changes\] answered Don't Save$", r'^Tabs:$', r'^          12: return 3 \* miRadius \* miRadius;$', r'^  Shapes\.cpp:23$'], [r'ERROR']),
 	('hierarchy-after-edits', {
@@ -360,7 +360,7 @@ CHECKS = [
 		#The last bookmark taken away: the Bookmarks window's toolbar is an empty tree's, Expand All, Collapse All and
 		#Export... off (CleanupPlan3 W14: the show of an empty list didn't end, so they stayed on).
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
-		'DEBUG': 'clickmenu:View/Bookmarks,edit:focus:editor,command:Bookmarks.Toggle,wait:300,resultstoolbar:bookmarks,command:Bookmarks.Toggle,wait:300,resultstoolbar:bookmarks,edit:printbookmarks'}),
+		'DEBUG': 'clickmenu:View/Bookmarks,edit:focus:editor,command:Bookmarks.Toggle,resultstoolbar:bookmarks,command:Bookmarks.Toggle,resultstoolbar:bookmarks,edit:printbookmarks'}),
 		[r'^Toolbar: .*Expand All, Collapse All, .*Export\.\.\.$', r'^Toolbar: .*Expand All\(disabled\), Collapse All\(disabled\), .*Export\.\.\.\(disabled\)$', r'^Bookmarks: 0$'], []),
 	('bookmarks-read', dict(MakeNavigationCopy('  <Breakpoint File="{folder}/Start.asm" Line="42" Enabled="true"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="16" Mnemonic="A"/>\n  <Bookmark File="{folder}/Shapes.h" Line="6"/>\n'), **{
 		#A workspace's bookmarks are read from its user's file when it opens, beside the breakpoints that are there;
@@ -550,7 +550,7 @@ CHECKS = [
 		#Next and Previous Occurrence step through the bookmarks from the Bookmarks window, as through any results
 		#window's (CleanupPlan3 G1, question 10: Bookmarks couldn't be stepped through).
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
-		'DEBUG': 'edit:caret:5:1,command:Bookmarks.Toggle,edit:caret:10:1,command:Bookmarks.Toggle,edit:caret:1:1,clickmenu:View/Bookmarks,wait:300,'
+		'DEBUG': 'edit:caret:5:1,command:Bookmarks.Toggle,edit:caret:10:1,command:Bookmarks.Toggle,edit:caret:1:1,clickmenu:View/Bookmarks,'
 		         'edit:focus:bookmarks,command:Navigate.NextOccurrence,edit:print,command:Navigate.NextOccurrence,printstatus,command:Navigate.PreviousOccurrence,edit:print'}),
 		[r'Shapes\.h( \(focus\))? line 10: ', r'No bookmarks after this one\.$', r'Shapes\.h( \(focus\))? line 5: '], []),
 	('hierarchy-method', {

@@ -181,6 +181,32 @@ int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The open files' edits have all been worked out and taken back: none is
+// still to be given to the edits thread, it isn't working on any, and
+// nothing it made is waiting (CleanupPlan2 K7, the script's editsdone).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEEditedFiles::IsCaughtUp(void)
+{
+	size	i;
+
+	if (mpcContent->GetCodeModel()->IsProcessingEditedFiles() || mpcContent->GetCodeModel()->HasEditedFiles())
+	{
+		return false;
+	}
+	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
+	{
+		if (!mpcContent->GetDocuments()->GetTab(i)->IsEditsGiven())
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Everything is indexed again, from the files; the open files with edits
 // are indexed again from their editors once that has finished.  What the
 // edits thread made is shown first: the model forgets it.

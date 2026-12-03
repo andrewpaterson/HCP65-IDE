@@ -1653,6 +1653,18 @@ int64 CIDEUsages::Poll(int64 iNow)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The tree shows its usages where they are: no edit has moved them since
+// Poll last showed it (CleanupPlan2 K7, the script's placesshown).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEUsages::IsMovedShown(void)
+{
+	return mpSearch.IsNull() || !mpSearch->mbMoved;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The solutions have gone: so have the places found in them, from the
 // tree and the popup, which is closed.
 //

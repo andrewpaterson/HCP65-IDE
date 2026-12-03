@@ -76,8 +76,8 @@ CHECKS = [
 		#right is the whole file.  The diff tab's own menu has Next and Previous Difference, which step as F7 and
 		#Shift+F7 do, and Copy and Select All.  Ask Claude shows the Claude tab with the keys in its request.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:1',
-		'DEBUG': 'contextmenu,printmenus,edit:selectto:13:1,command:Edit.Copy,edit:caret:23:1,edit:selectto:24:1,command:Edit.CompareWithClipboard,wait:100,printdiffs,printdifftext,'
-		         'printtabs,edit:open:Shapes.cpp,edit:caret:10:1,edit:selectto:15:1,command:Edit.Copy,edit:caret:1:1,command:Edit.CompareWithClipboard,wait:100,printdiffs,printdifftext,diffmenu,edit:outputmenuclick:Next Difference,printdifftext,'
+		'DEBUG': 'contextmenu,printmenus,edit:selectto:13:1,command:Edit.Copy,edit:caret:23:1,edit:selectto:24:1,command:Edit.CompareWithClipboard,printdiffs,printdifftext,'
+		         'printtabs,edit:open:Shapes.cpp,edit:caret:10:1,edit:selectto:15:1,command:Edit.Copy,edit:caret:1:1,command:Edit.CompareWithClipboard,printdiffs,printdifftext,diffmenu,edit:outputmenuclick:Next Difference,printdifftext,'
 		         'diffmenu,edit:outputmenuclick:Next Difference,printdifftext,diffmenu,edit:outputmenuclick:Previous Difference,printdifftext,command:Claude.Ask,edit:printclaude'},
 		[r'^Menu Editor: Go to Source \[Ctrl\+B\](\(disabled\))?, Find Usages \[Alt\+F7\](\(disabled\))?, Find Usages Settings\.\.\. \[Ctrl\+Alt\+Shift\+F7\](\(disabled\))?, Show Context Actions \[Alt\+Enter\], Rename\.\.\. \[Shift\+F6\](\(disabled\))?, Refactor>, Toggle Bookmark \[Ctrl\+F11\], Toggle Breakpoint \[F9\], Add Watch, QuickWatch\.\.\. \[Shift\+F9\](\(disabled\))?, Cut \[Ctrl\+X\], Copy \[Ctrl\+C\], Paste \[Ctrl\+V\], Paste from History\.\.\. \[Ctrl\+Shift\+V\], Compare with Clipboard, Ask Claude\.\.\.$', r'^Diffs: \[>Clipboard vs\. Selection from Shapes\.cpp\]$', r'^Diff left \[Clipboard\]:$', r'^\treturn 3 \* miRadius \* miRadius;$',
 		 r'^Diff right \[Selection from Shapes\.cpp\]:$', r'^\treturn miSide \* miSide;$', r'^Diff block: 1 of 1$',
@@ -162,7 +162,7 @@ CHECKS = [
 		#Opened (not coloured yet) and typed in, given to the edits thread (held back), typed again while it is busy: what
 		#it made is of the old text, so it isn't shown; the new text is given to it once it has finished, and shown.
 		'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'int iTypedName; ', 'EDITS_DELAY': '5000',
-		'DEBUG': 'printspans,wait:1500,printedits,edit:type:x,waitdelay:edits,printedits,printspans,waitdelay:edits,printedits,printspans,'
+		'DEBUG': 'printspans,waitdelay:recolour,printedits,edit:type:x,waitdelay:edits,printedits,printspans,waitdelay:edits,printedits,printspans,'
 		         'edit:caret:36:7,edit:renamable'},
 		[r'^Spans: same$', r'^Edits thread: busy$', r'^Edits thread: busy$', r'^Spans: same$', r'^Edits thread: idle$',
 		 r'^Spans: changed$', r'^Rename: iTypedName \[.*CalculatorParser\.cpp:36:6:iTypedName\] at 1 places'], []),
@@ -170,7 +170,7 @@ CHECKS = [
 		#A header opened is coloured a moment later, and its edits are worked out in the unit that includes it: its new
 		#member is indexed as the class's.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:2', 'TYPE': 'int miTypedMember; ',
-		'DEBUG': 'printspans,wait:1500,printedits,printspans,edit:caret:38:7,edit:renamable'},
+		'DEBUG': 'printspans,editsdone,printedits,printspans,edit:caret:38:7,edit:renamable'},
 		[r'^Spans: same$', r'^Edits thread: idle$', r'^Spans: changed$',
 		 r'^Rename: miTypedMember \[CCalcParentheses::miTypedMember\] at 1 places, 0 overrides$'], []),
 	('edits-kept-after-configuration', {
@@ -182,7 +182,7 @@ CHECKS = [
 		#Ctrl+Z in an editor undoes an edit in view at once; one scrolled out of view is shown by the first press, which
 		#says so, and undone by the second.
 		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X',
-		'DEBUG': 'edit:caret:400:1,wait:300,edit:keys:Control+Z,wait:300,edit:print,edit:keys:Control+Z,wait:300,edit:print'},
+		'DEBUG': 'edit:caret:400:1,edit:keys:Control+Z,edit:print,edit:keys:Control+Z,edit:print'},
 		[r'^Status: Ctrl\+Z again to undo the change in CalculatorParser\.cpp at line 36\.$', r'CalculatorParser\.cpp \* \(focus\) line 400: ',
 		 r'CalculatorParser\.cpp \(focus\) line 36: \[\tmpcCalculator'], []),
 	('undo-keys-across-files', {
@@ -262,7 +262,7 @@ CHECKS = [
 	('docs-open-with-system', dict(MakeDocsCopy(), **{
 		#Open with System Program, in Solution Explorer's menu, starts the system's program on the selected file (here
 		#the checks' stand-in, which writes the file it was given in Opened.txt).
-		'WAIT_INDEX': '1', 'DEBUG': 'edit:explorerselect:shapes.md,command:Explorer.OpenWithSystemProgram,wait:500,printstatus,printdiskfile:Opened.txt'}),
+		'WAIT_INDEX': '1', 'DEBUG': 'edit:explorerselect:shapes.md,command:Explorer.OpenWithSystemProgram,diskfile:Opened.txt,printstatus,printdiskfile:Opened.txt'}),
 		[r"^Status line: Opened shapes\.md with the system's program\.$", r'Docs[/\\]shapes\.md$'], [r"Couldn't open"]),
 	('docs-build', dict(MakeDocsCopy(), **{
 		#A Makefile project is built by its build command, its output the build's: Site's prints a problem as GCC would.
@@ -357,19 +357,19 @@ CHECKS = [
 		#A double click in the editor selects the word under the pointer, a triple click its line with its line feed (the
 		#caret then on the next line).  Real presses through the window, column 10 being the P of IsParentheses.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'edit:doubleclick:38:10,edit:printselection,wait:1000,edit:tripleclick:38:10,edit:printselection'},
+		'DEBUG': 'edit:doubleclick:38:10,edit:printselection,waitdelay:doubleclick,edit:tripleclick:38:10,edit:printselection'},
 		[r'^Selection: \[IsParentheses\] on line 38, caret line 38$', r'^Selection: \[\tbool\t\tIsParentheses\(void\) const override;$', r'^\] on line 39, caret line 39$'], []),
 	('editor-drag-text', {
 		#Dragging the selected text moves it: IsParentheses, selected by a double click, is pressed on and dropped at
 		#the start of line 39's "void", where it stays selected.  Real presses through the window.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'edit:doubleclick:38:10,wait:1000,edit:dragtext:38:12:39:2,edit:printselection,edit:print'},
+		'DEBUG': 'edit:doubleclick:38:10,waitdelay:doubleclick,edit:dragtext:38:12:39:2,edit:printselection,edit:print'},
 		[r'^Selection: \[IsParentheses\] on line 39, caret line 39$', r'CalcParentheses\.h \* \(focus\) line 39: \[\tIsParenthesesvoid\t\tPrint\(CChars\* psz\) override;\]$'], []),
 	('editor-occurrences', {
 		#The selected text's other occurrences in the file are highlighted: void, selected by a double click on line
 		#38, is in the header six more times (case and all).  They are found at a tick after the selection changes.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'edit:doubleclick:38:22,wait:500,edit:printselection,edit:printoccurrences'},
+		'DEBUG': 'edit:doubleclick:38:22,edit:printselection,edit:printoccurrences'},
 		[r'^Selection: \[void\] on line 38, caret line 38$', r'^Occurrences: 6 at 34:2 35:2 35:13 36:20 37:2 39:2$'], []),
 	('editor-caret-usages', {
 		#The caret resting on a symbol (300 ms) highlights its usages in the file, where it is declared marked w: pcChild in
@@ -378,8 +378,8 @@ CHECKS = [
 		#file's: StripParentheses' definition and uses, not its declaration in Calculator.h.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'Calculator.cpp', 'CARET': '363:21',
 		'DEBUG': 'waitdelay:caretusages,edit:printcaretusages,edit:caret:369:5,edit:printcaretusages,edit:caret:365:3,edit:printcaretusages,'
-		         'edit:caret:363:21,wait:50,edit:printcaretusages,waitdelay:caretusages,edit:printcaretusages,edit:replace:370|= pcChild|=  pcChild,edit:printcaretusages,'
-		         'wait:3000,edit:printcaretusages,edit:caret:361:20,waitdelay:caretusages,edit:printcaretusages'},
+		         'edit:caret:363:21,edit:printcaretusages,waitdelay:caretusages,edit:printcaretusages,edit:replace:370|= pcChild|=  pcChild,edit:printcaretusages,'
+		         'editsdone,edit:printcaretusages,edit:caret:361:20,waitdelay:caretusages,edit:printcaretusages'},
 		[r'^Caret usages: 4 at 363:20w 369:4 370:21 371:13$', r'^Caret usages: 4 at 363:20w 369:4 370:21 371:13$', r'^Caret usages: 0 at$', r'^Caret usages: 0 at$',
 		 r'^Caret usages: 4 at 363:20w 369:4 370:21 371:13$', r'^Caret usages: 0 at$', r'^Caret usages: 4 at 363:20w 369:4 370:22 371:13$',
 		 r'^Caret usages: 6 at 361:19w 394:3 400:3 401:3 408:3 423:3$'], []),
@@ -409,7 +409,7 @@ CHECKS = [
 		#then selects from where that selection started (line 38's start) up to line 36's start.  Real presses through
 		#the window.
 		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'edit:gutterclick:38,edit:printselection,wait:1000,edit:shiftgutterclick:36,edit:printselection'},
+		'DEBUG': 'edit:gutterclick:38,edit:printselection,waitdelay:doubleclick,edit:shiftgutterclick:36,edit:printselection'},
 		[r'^Selection: \[\tbool\t\tIsParentheses\(void\) const override;$', r'^\] on line 39, caret line 39$', r'^Selection: \[\tCNumber\t\tEvaluate\(void\) override;$', r'^\tvoid\t\tSetExpression\(CCalcExpression\* pcExpression\);$', r'^\] on line 38, caret line 36$'], []),	('editor-paste-history', {
 		#Paste from History (Control+Shift+V), as IntelliJ IDEA's: three words copied from line 38 are the clipboard's
 		#history, newest first; Choose Content to Paste lists them, down selects and previews the second, and OK pastes
@@ -433,7 +433,7 @@ CHECKS = [
 		#layout, so the scroll pane has to ask for the layout that moves the text itself: it didn't, and the view stayed
 		#where it was unless something else happened to lay the window out.
 		'OPEN': 'CalculatorParser.cpp',
-		'DEBUG': 'edit:printview,edit:press:Left Control,edit:tap:End,edit:release:Left Control,wait:300,edit:printview,edit:press:Left Control,edit:tap:Home,edit:release:Left Control,wait:300,edit:printview'},
+		'DEBUG': 'edit:printview,edit:press:Left Control,edit:tap:End,edit:release:Left Control,edit:printview,edit:press:Left Control,edit:tap:Home,edit:release:Left Control,edit:printview'},
 		[r'^View: lines 1 to \d+, caret line 1$', r'^View: lines \d+ to 420, caret line 420$', r'^View: lines 1 to \d+, caret line 1$'], []),
 	('key-repeat-default', {
 		#Held keys repeat in the IDE (CComponentInput::SetRepeat) as Windows' defaults do: after half a second, thirty
@@ -742,12 +742,12 @@ CHECKS = [
 		#no class either.  Where the light typer did say, the list is there at once and the parse adds nothing to
 		#it.  What is typed while it works filters what comes.
 		'SOLUTION': COMPLETION, 'WAIT_INDEX': '1', 'OPEN': 'Vehicle.cpp', 'CARET': '77:1', 'EDITS_DELAY': '600', 
-		'DEBUG': 'edit:printcrumbs,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tcHeld.Get()->,edit:printline:77,edit:printcompletion,wait:2500,'
+		'DEBUG': 'edit:printcrumbs,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tcHeld.Get()->,edit:printline:77,edit:printcompletion,completed,'
 		         'edit:printcompletion,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\t(*pcVehicle).,edit:printline:77,edit:printcompletion,'
-		         'wait:2500,edit:printcompletion,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tpcVehicle->GetSpeed().,edit:printline:77,'
-		         'edit:printcompletion,wait:2500,edit:printcompletion,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tpcVehicle->,edit:printline:77,'
-		         'edit:printcompletion,wait:2500,edit:printcompletion,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tcHeld.Get()->,'
-		         'edit:key:type:Ge,edit:printcompletion,wait:2500,edit:printcompletion,edit:key:escape'},
+		         'completed,edit:printcompletion,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tpcVehicle->GetSpeed().,edit:printline:77,'
+		         'edit:printcompletion,completed,edit:printcompletion,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tpcVehicle->,edit:printline:77,'
+		         'edit:printcompletion,completed,edit:printcompletion,edit:key:escape,edit:caret:77:1,edit:selectto:77:200,edit:key:type:\tcHeld.Get()->,'
+		         'edit:key:type:Ge,edit:printcompletion,completed,edit:printcompletion,edit:key:escape'},
 		[r'^Line 77: \[\	cHeld\.Get\(\)->\]$', r'^Completion: member \[\] 0 rows, working$', r'^Completion: member \[\] 8 rows$', r'^  > meKind \| EVehicleKind$', r'^    Init\(EVehicleKind eKind\) \| void$', r'^    GetSpeed\(\) \| int$', r'^    SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    GetWheel\(int iIndex\) \| CWheel\*$', r'^    GetSpare\(\) \| WheelPointer$', r'^    Count\(\) \| int$', r'^Line 77: \[\	\(\*pcVehicle\)\.\]$', r'^Completion: member \[\] 0 rows, working$', r'^Completion: member \[\] 8 rows$', r'^  > meKind \| EVehicleKind$', r'^    Init\(EVehicleKind eKind\) \| void$', r'^    GetSpeed\(\) \| int$', r'^    SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    GetWheel\(int iIndex\) \| CWheel\*$', r'^    GetSpare\(\) \| WheelPointer$', r'^    Count\(\) \| int$', r'^Line 77: \[\	pcVehicle->GetSpeed\(\)\.\]$', r'^Completion: member \[\] 0 rows, working$', r'^Completion: none$', r'^Line 77: \[\	pcVehicle->\]$', r'^Completion: member \[\] 8 rows, working$', r'^  > meKind \| EVehicleKind$', r'^    Init\(EVehicleKind eKind\) \| void$', r'^    GetSpeed\(\) \| int$', r'^    SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    GetWheel\(int iIndex\) \| CWheel\*$', r'^    GetSpare\(\) \| WheelPointer$', r'^    Count\(\) \| int$', r'^Completion: member \[\] 8 rows$', r'^  > meKind \| EVehicleKind$', r'^    Init\(EVehicleKind eKind\) \| void$', r'^    GetSpeed\(\) \| int$', r'^    SetSpeed\(int iSpeed\) \| void$', r'^    SetSpeed\(int iSpeed, int iGear\) \| void$', r'^    GetWheel\(int iIndex\) \| CWheel\*$', r'^    GetSpare\(\) \| WheelPointer$', r'^    Count\(\) \| int$', r'^Completion: member \[Ge\] 0 rows, working$', r'^Completion: member \[Ge\] 3 rows$', r'^  > GetSpeed\(\) \| int$', r'^    GetWheel\(int iIndex\) \| CWheel\*$', r'^    GetSpare\(\) \| WheelPointer$'], [r'ERROR', r'miSerial']),
 	('completion-by-type', {
 		#Complete Code by Type (Control+Shift+Space): only what has the type wanted where the caret is.  The right of

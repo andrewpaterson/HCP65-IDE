@@ -130,6 +130,7 @@ public:
 	void			FileRenamed(const char* szFrom, const char* szTo);
 	void			Detach(void);
 	int64			Poll(int64 iNow) override;
+	bool			IsMovedShown(void);
 	void			Clear(void) override;
 	void			Print(CChars* pszDest);
 	Ptr<CIDEResultsPane>	GetResultsPane(void) override;

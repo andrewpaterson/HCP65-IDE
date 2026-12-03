@@ -108,7 +108,7 @@ CHECKS = [
 		#A usage follows its file's edits: two lines put in at the top, and "x = " before the F on what was line 3, the
 		#step to it selects F on line 5, and the tree, once the edits have stopped, says 5.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'CARET': '1:5', 'EDIT': 'usagegroups:,usages',
-		'DEBUG': 'edit:focus:editor,edit:caret:1:1,edit:key:enter,edit:key:enter,edit:caret:5:15,edit:type:int x = ,wait:900,edit:printusages,'
+		'DEBUG': 'edit:focus:editor,edit:caret:1:1,edit:key:enter,edit:key:enter,edit:caret:5:15,edit:type:int x = ,placesshown,edit:printusages,'
 		         'command:Navigate.NextOccurrence,edit:printselection,edit:printselected'}),
 		[r'^Usages of F  4 usages$', r'^    2: class CA', r'^    3: int G', r'^Usages of F  4 usages$', r'^    4: class CA',
 		 r'^    5: int G\(void\) \{ int x = return F\(\); \}$', r'^    6: int CA::N', r'^    7: int main',

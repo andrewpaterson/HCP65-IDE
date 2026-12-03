@@ -688,6 +688,18 @@ int64 CIDEBookmarks::Poll(int64 iNow)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The list shows the bookmarks where they are: no edit has moved them
+// since Poll last showed it (CleanupPlan2 K7, placesshown).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBookmarks::IsMovedShown(void)
+{
+	return !mbMoved;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The Bookmarks tool window's tree: how many there are, then each file
 // with a bookmark and under it its bookmarked lines in order, a mnemonic
 // after its line.

@@ -49,13 +49,18 @@ A step the IDE can't read, a name it has no step for or an argument that isn't w
 `Script step <step>: <what is wrong>`, and fails its check unless the check expects that line.
 
 A check waits for what it needs, not for a time: `built` (no build running), `stopped` (the debugger stopped),
-`settled` (stopped, with everything the debugger's windows read of the stop come), `ran` (no run configuration's tool
-running), `searched` (no Find Duplicates search under way), `indexshown` (the Indexing tab shows the end of the last
-indexing), `checked` (the active file's problems found) and `gitread` (git's statuses read and shown) each hold the
-script until that is so.  `stopped` and `settled` with no debugging session to stop say so and end at once.  What checks one
-of the IDE's own delays waits it out by name, `waitdelay:<name>` (`tip`, `caretusages`, `userfile`, `recent`,
-`navigation`, `bookmarks`, or `edits` for `EDITS_DELAY`'s), the IDE's constant and a margin.  `wait:<ms>` is left
-for what has nothing to wait for.  A check whose IDE runs past 300 s fails, timed out.
+`settled` (stopped, with everything the debugger's windows read of the stop come), `ended` (no debugging session),
+`ran` (no run configuration's tool running), `searched` (no Find Duplicates search under way), `indexshown` (the
+Indexing tab shows the end of the last indexing), `checked` (the active file's problems found for its text as it is
+now), `gitread` (git's statuses read and shown), `editsdone` (the open files' edits worked out by the edits thread
+and taken back), `placesshown` (usages, the Project tab's problems and bookmarks that edits moved shown where they
+are now), `completed` (no completion list waiting for its parse), `claudedone` (no Claude request running)
+and `diskfile:<name>` (the file, named from the first solution's folder, on the disk) each hold the script until that
+is so.  `stopped` and `settled` with no debugging session to stop say so and end at once.  What checks one of the
+IDE's own delays waits it out by name, `waitdelay:<name>` (`tip`, `caretusages`, `userfile`, `recent`, `navigation`,
+`bookmarks`, `doubleclick` (the next press a click of its own), `recolour` (an edited text given to the edits
+thread), or `edits` for `EDITS_DELAY`'s), the IDE's constant and a margin.  `wait:<ms>` is left for what has nothing
+to wait for.  A check whose IDE runs past 300 s fails, timed out.
 
 With `HCP65_IDE_VERIFY_REDRAW`, `HCP65_IDE_VERIFY_LAYOUT` or `HCP65_IDE_VERIFY_PRESENT` set, every paint, layout or
 present is checked as well, and one that went wrong fails its check.

@@ -180,6 +180,7 @@ public:
 	void					FileRenamed(const char* szFrom, const char* szTo);
 	void					Detach(void);
 	int64				Poll(int64 iNow) override;
+	bool				IsMovedShown(void);
 	void				SetGrouping(uint8 uiGrouping);
 	void				SetAccessShown(bool bRead, bool bWrite);
 	void				SetScopeSettings(EIDEScope eScope, const char* szDirectory, bool bDeclarations);
