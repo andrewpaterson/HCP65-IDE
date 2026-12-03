@@ -864,7 +864,7 @@ Checked by the whole of IDEChecks.py, each a move.
 
 
 L. Refactorings that are one long function (R2).  Its trial, RemoveParameter, L0 and L1's nine built (question 28); L2
-planned (question 29 open).
+planned (question 29, decided).
 ----------------------------------------------------------------------------------------------------------------------------
 
 38 functions are over 200 lines and 148 over 100.  The longest that aren't the script's:
@@ -1697,7 +1697,8 @@ Questions for the user
    (b) L0 and all 15 now.
    (c) L0 only; question 4's rule for the rest, as now.
 
-29. Open (L2): what Extract Superclass, Interface and Class say when the new files can't be made or opened.
+29. Decided (the user, 2026-12-03: "Say it (Recommended)"): (a), and then "build D12 then L2".  What Extract
+   Superclass, Interface and Class say when the new files can't be made or opened (L2).
    (a) "Can't extract a superclass: its new files couldn't be made or opened." (an interface, a class), as Move and
        Copy Class say since CleanupPlan3 R11.  Recommended: nothing should fail silently.  No check reaches it.
    (b) Leave it saying nothing.
