@@ -91,6 +91,18 @@ Every check forbids the line [`CWindow::ShowModal`] logs for a dialog shown whil
 ("was shown from input to"), as a dialog must be shown from a tick.  The checks' own input comes through the window's
 input functions as a person's does, so a dialog a check's key or click would show from input fails that check.
 
+## Where the checks are
+
+`IDEChecks.py` is the runner, its options, the constants and the fixtures several areas use.  The checks are in
+`Checks/IDEChecksAreas`, a module for each area of the IDE (the refactorings that move, rename, introduce and the
+rest, navigation, usages, the editor, building and running, the debugger, and the rest), each with its `CHECKS` and
+the `Make...Copy` fixtures only it uses; `IDEChecks.CHECKS` is them joined, so a run goes area by area.  They were one
+list of 7,000 lines, and what a check used was thousands of lines from it (CleanupPlan2 K4, question 18).  The areas
+take the constants and shared fixtures with `from IDEChecks import *`; run as a program, `IDEChecks.py` puts itself
+in `sys.modules` as `IDEChecks` before importing them, so they use it, not a second copy of it.  Each check runs in a
+process of its own on copies of its own, so the order they run in doesn't matter: the split was checked by comparing
+the list before and after (the same names, variables, and expected and forbidden lines) and by a full run.
+
 ## Fixtures, and the user's files
 
 A check works on a solution of its own wherever it can: the small solutions in `Checks/Input` (one per refactoring
@@ -138,6 +150,7 @@ scrolling that way (2026-11-12).
   [`Tests/TestSpeedPlan.txt`] step 2).
 - Real input is tried in Xephyr, with the user's leave each time, never on the user's display (2026-11-08).
 - The debugger's checks are written once for both processors (2026-11-24).
+- The checks are split by the IDE's areas, a module each (the user, 2026-12-03, CleanupPlan2 question 18).
 
 ## Not done
 

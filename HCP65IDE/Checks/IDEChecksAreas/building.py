@@ -1,0 +1,650 @@
+#The IDE checks of building and running: builds, run configurations, Problems, the system headers, settings, startup.
+#IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
+import atexit, os, shutil, tempfile
+from IDEChecks import *
+
+
+def MakeSolutionCopy():
+	#A copy of the test solutions (CopyWorkspace), opened on Kernel: a scripted run told to keep its settings with
+	#SAVE_LAYOUT, and its recent solutions apart, writes only beside the copy.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	return {'SOLUTION': os.path.join(CopyWorkspace(), 'Kernel', 'Kernel.sln'), 'SAVE_LAYOUT': '1', 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+def MakeOptionsCopy(bSave=True, bUnbuilt=False):
+	#A copy of the solution Edit Build Configurations is checked on (TestVisualStudioLib's Input/Configurations/Before):
+	#a program, the startup project, and a library, which share a sheet, built as Debug and Release for the HCP65C816 and
+	#for Win32.  The program has an option of its own for the platform (NoFloats, over the sheet's), one for Release
+	#alone (PreferSize) and what it is linked into; the sheet says Debug's Debug and WarnStringToPointer.  The run
+	#saves to the copy (bSave) as MakeSolutionCopy's does.  With bUnbuilt the program has a configuration no row of the
+	#solution names, Fast, as removing a build configuration leaves one.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szConfigurations = os.path.join(ROOT, 'HCP65-IDE', 'Tests', 'TestVisualStudioLib', 'TestVisualStudioLib', 'Input', 'Configurations')
+	shutil.copytree(os.path.join(szConfigurations, 'Before'), os.path.join(szRoot, 'Program'))
+	if bUnbuilt:
+		shutil.copy(os.path.join(szConfigurations, 'Expected', 'Program.vcxproj'), os.path.join(szRoot, 'Program', 'Program.vcxproj'))
+	asCopy = {'SOLUTION': os.path.join(szRoot, 'Program', 'Program.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+	if bSave:
+		asCopy['SAVE_LAYOUT'] = '1'
+	return asCopy
+
+
+def MakeGCCOptionsCopy():
+	#A copy of the solution g++'s options are checked on (TestBuildLib's Input/OptionsGCC): a program, the startup
+	#project, and a library, which share a sheet, built as Debug and Release for GCC-x64 and for x64.  The sheet says
+	#the platform's defines, options and libraries and adds -g for Debug; the library has a define of its own for Debug
+	#and the program a library it is linked with.  The run saves to the copy.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	shutil.copytree(os.path.join(ROOT, 'HCP65-IDE', 'Tests', 'TestBuildLib', 'TestBuildLib', 'Input', 'OptionsGCC'), os.path.join(szRoot, 'Program'))
+	return {'SOLUTION': os.path.join(szRoot, 'Program', 'Program.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'SAVE_LAYOUT': '1'}
+
+
+def MakeCardCopy():
+	#MakeSolutionCopy's Program solution with a card file beside the solutions (Workspace/Cards/Test.hcp65card), to make
+	#a shared run configuration for in the dialog.
+	asCopy = MakeSolutionCopy()
+	szWorkspace = os.path.dirname(os.path.dirname(asCopy['SOLUTION']))
+	os.makedirs(os.path.join(szWorkspace, 'Cards'))
+	open(os.path.join(szWorkspace, 'Cards', 'Test.hcp65card'), 'w').write(
+		'<Card Image="..\\Card.img">\n  <Program File="..\\Program\\Output\\$(Platform)\\$(Configuration)\\p.exe" Path="\\run.exe"/>\n</Card>\n')
+	asCopy['SOLUTION'] = os.path.join(szWorkspace, 'Program', 'Program.sln')
+	return asCopy
+
+
+def MakeDeepWorkspaceCopy():
+	#MakeCardCopy's Program solution opened by a workspace file two folders down from the solutions (Deep/Er), so a
+	#private run configuration's paths (relative to the workspace file) and a shared one's (relative to its solution)
+	#differ; and Program/tool.sh, a tool that says it ran.
+	asCopy = MakeCardCopy()
+	szProgram = os.path.dirname(asCopy['SOLUTION'])
+	szDeep = os.path.join(os.path.dirname(szProgram), 'Deep', 'Er')
+	os.makedirs(szDeep)
+	szWorkspace = os.path.join(szDeep, 'Checks.hcp65workspace')
+	open(szWorkspace, 'w', newline='').write('<?xml version="1.0" encoding="UTF-8"?>\n<Workspace>\n  <Solution File="%s" Startup="true"/>\n</Workspace>\n' % asCopy['SOLUTION'])
+	szTool = os.path.join(szProgram, 'tool.sh')
+	open(szTool, 'w', newline='').write('#!/bin/sh\necho tool ran\n')
+	os.chmod(szTool, 0o755)
+	asCopy['SOLUTION'] = szWorkspace
+	return asCopy
+
+
+def MakeNoBuildRunCopy():
+	#MakeCardCopy's Program solution with a shared run configuration that names no build configuration.
+	asCopy = MakeCardCopy()
+	szRun = os.path.join(os.path.dirname(asCopy['SOLUTION']), '.run')
+	os.makedirs(szRun, exist_ok=True)
+	open(os.path.join(szRun, 'Empty.hcp65run'), 'w', newline='').write('<?xml version="1.0" encoding="UTF-8"?>\n<RunConfiguration Name="Empty" Tool="/bin/true"/>\n')
+	return asCopy
+
+
+def MakeToolsCopy():
+	#A copy of the test solutions opened on Tools, which has two applications (First and Second) and a library (Shared).
+	asCopy = MakeSolutionCopy()
+	asCopy['SOLUTION'] = os.path.join(os.path.dirname(os.path.dirname(asCopy['SOLUTION'])), 'Tools', 'Tools.sln')
+	return asCopy
+
+
+def MakeProblemsKernel():
+	return MakeUsagesKernel(PROBLEMS_KERNEL, {'Problems.h': PROBLEMS_HEADER})
+
+
+CHECKS = [
+	('build-step-from-editor', dict(MakeBrokenKernel(), **{
+		#Built, the kernel's errors are stepped through from its editor: Build is the one tool window seen with something
+		#to step to.  Its messages name files by their names; the kernel's is found.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
+		'DEBUG': 'built,edit:focus:editor,command:Navigate.NextOccurrence,edit:printselection,edit:print,command:Navigate.NextOccurrence,'
+		         'edit:printselection,edit:print,command:Navigate.NextOccurrence,printstatus,command:Navigate.PreviousOccurrence,edit:print'}),
+		[r'^Selection: \[giMissing\] on line 2, caret line 2$', r'Kernel\.cpp \(focus\) line 2: ',
+		 r'^Selection: \[giAlsoMissing\] on line 5, caret line 5$', r'Kernel\.cpp \(focus\) line 5: ',
+		 r'^Status line: No build messages after this one\.$', r'Kernel\.cpp \(focus\) line 2: '], [r'not enabled', r'Nothing to step through']),
+	('build-step-in-pane', dict(MakeBrokenKernel(), **{
+		#In the Build tab, Control+Alt+Down goes to its first message, the tab keeping the keys.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
+		'DEBUG': 'built,edit:focus:build,command:Navigate.NextOccurrence,edit:print'}),
+		[r'Kernel\.cpp line 2: '], [r'not enabled', r'\(focus\)']),
+	('build-message-double-click', dict(MakeBrokenKernel(), **{
+		#Built, a double click on a message in the Build tab opens its place, its word selected, and the editor has the
+		#keys, as IntelliJ IDEA's Build window does.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
+		'DEBUG': 'built,edit:outputdoubleclick:build:giAlsoMissing,edit:printselection,edit:print'}),
+		[r'^Selection: \[giAlsoMissing\] on line 5, caret line 5$', r'Kernel\.cpp \(focus\) line 5: '], [r'not enabled']),
+	('build-message-enter', dict(MakeBrokenKernel(), **{
+		#Enter on a message in the Build tab opens it, and so does Jump to Source (F4).
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
+		'DEBUG': 'built,edit:outputcaret:build:giMissing],edit:key:enter,edit:print,edit:outputcaret:build:giAlsoMissing,edit:key:f4,edit:print'}),
+		[r'Kernel\.cpp \(focus\) line 2: ', r'Kernel\.cpp \(focus\) line 5: '], [r'not enabled']),
+	('build-message-not-a-message', dict(MakeBrokenKernel(), **{
+		#A double click on a line that isn't a message (the kernel's unit's, before its messages) opens nothing: the Build
+		#tab keeps the keys.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
+		'DEBUG': 'built,edit:outputdoubleclick:build:Kernel.cpp (,edit:print'}),
+		[r'Kernel\.cpp line 1: '], [r'\(focus\)']),
+	('build-message-step-after-open', dict(MakeBrokenKernel(), **{
+		#A message opened is the current one: Next Occurrence in the Build tab goes on from it.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
+		'DEBUG': 'built,edit:outputdoubleclick:build:giMissing],edit:focus:build,command:Navigate.NextOccurrence,edit:print'}),
+		[r'Kernel\.cpp line 5: '], [r'not enabled', r'\(focus\)']),
+	('build-message-colours', dict(MakeBrokenKernel(), **{
+		#Built, the Build tab's errors' lines are in the theme's failure colour; units' and the rest aren't coloured.  (The
+		#units compile in parallel, so only the kernel's two errors, under its unit, are in a known order.)  They are the
+		#only errors: the runtime, Libc65, is compiled with its own project's include directories, where it once failed to
+		#include BaseLib's allocator from this solution, a third error.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
+		'DEBUG': 'built,edit:printoutputcolours:build'}),
+		[r'^Output colour: error \[Kernel\.cpp \(2, 22\): .*giMissing\]\]$', r'^Output colour: error \[Kernel\.cpp \(5, 15\): .*giAlsoMissing\]\]$',
+		 r'^Output colours: 2$'], [r'Output colour: .*\(\d+/13\)']),
+	('build-message-formats', dict(MakeBrokenKernel(), **{
+		#The compilers' messages: GCC's ("file:line:column: warning:"), MSVC's ("file(line,column): error C2065:", and
+		#"file(line): warning C4100:") and the HCP65 compiler's ("file (line, column): Warning:").  Warnings are in the
+		#warning colour, errors in the failure colour; GCC's notes aren't coloured but can be gone to, and its other
+		#lines aren't messages.  A double click on one goes to it.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'edit:outputappend:build:Kernel.cpp:5:9: warning: unused value,'
+		         'edit:outputappend:build:Kernel.cpp(2;22): error C2065: giMissing: undeclared identifier,'
+		         'edit:outputappend:build:Kernel.cpp(5): warning C4100: unreferenced parameter,'
+		         'edit:outputappend:build:Kernel.cpp (5; 15): Warning: Only variables are supported,'
+		         'edit:outputappend:build:Kernel.cpp:2:1: note: declared here,'
+		         'edit:outputappend:build:In file included from Kernel.cpp:3:,'
+		         'edit:outputappend:build:Kernel.cpp: In function int F(),'
+		         'edit:printoutputcolours:build,edit:outputdoubleclick:build:unused value,edit:print,edit:outputdoubleclick:build:C2065,edit:print,'
+		         'edit:outputdoubleclick:build:declared here,edit:printselection'}),
+		[r'^Output colour: warning \[Kernel\.cpp:5:9: warning: unused value\]$', r'^Output colour: error \[Kernel\.cpp\(2,22\): error C2065: ',
+		 r'^Output colour: warning \[Kernel\.cpp\(5\): warning C4100: ', r'^Output colour: warning \[Kernel\.cpp \(5, 15\): Warning: ',
+		 r'^Output colours: 4$', r'Kernel\.cpp \(focus\) line 5: ', r'Kernel\.cpp \(focus\) line 2: ', r'^Selection: \[int\] on line 2, caret line 2$'],
+		[r'not enabled']),
+	('build-text-menu', dict(MakeBrokenKernel(), **{
+		#The right button in the Build tab opens the tab's own menu: Copy, Copy All, Select All, Jump to Source (dim on
+		#a line that isn't a message) and Clear All.  Select All then Copy (the right button in the selection, on its
+		#last line, which is in view) puts its text on the clipboard, and the tab keeps the keys.  Jump to Source on a
+		#message's line opens its place, as F4 does.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
+		'DEBUG': 'built,edit:outputmenu:build:giMissing],edit:outputmenuclick:Select All,edit:outputmenu:build:build failed,'
+		         'edit:outputmenuclick:Copy,edit:printclipboard,edit:print,edit:tap:Cursor Up,edit:outputmenu:build:giMissing],edit:outputmenuclick:Jump to Source,edit:print'}),
+		[r'^Tab window: main$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All$',
+		 r'^Clipboard:$', r'^Kernel: ', r'^Kernel\.cpp \(2, 22\): .*giMissing', r'Kernel\.cpp line 1: ', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All$', r'Kernel\.cpp \(focus\) line 2: '], [r'Menu Output: none']),
+	('build-text-menu-floated', dict(MakeBrokenKernel(), **{
+		#Floated in a tool window of its own, the Build tab has its menu too, and its Copy copies there.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1', 'DOCK': 'float:Build',
+		'DEBUG': 'built,edit:outputmenu:build:build failed,edit:outputmenuclick:Select All,edit:outputmenu:build:build failed,'
+		         'edit:outputmenuclick:Copy,edit:printclipboard'}),
+		[r'^Tab window: floated$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All$', r'^Clipboard:$', r'^Kernel: '], [r'Menu Output: none', r'Tab window: main']),
+	('build-menu-copy-clear', dict(MakeBrokenKernel(), **{
+		#Copy All in the Build tab's menu copies the whole output with nothing selected, and Clear All empties the
+		#tab.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
+		'DEBUG': 'built,edit:outputmenu:build:build failed,edit:outputmenuclick:Copy All,edit:printclipboard,printbuild,edit:outputmenu:build:build failed,edit:outputmenuclick:Clear All,printbuild'}),
+		[r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All', r'^Clipboard:$', r'^Kernel: ', r'^Kernel\.cpp \(2, 22\): .*giMissing', r'^Build tab:$', r'^Kernel: ',
+		 r'^Menu Output: Copy', r'^Build tab:$'], [r'ERROR', r'Menu Output: none', r'(?s)Build tab:.*Build tab:.*Kernel: ']),
+	('problems-current-file', dict(MakeProblemsKernel(), **{
+		#The Problems tool window's Current File: what the code model's check of the active editor's file found, errors
+		#then warnings, each in its line's order with its place; its header's problem isn't the file's.  The editor
+		#underlines each and marks its line beside the scroll bar, errors red and warnings amber.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'wait:1500,edit:problems:file,edit:printproblemmarks'}),
+		[r'^Problems tab: Current File$', r'^Kernel\.cpp  2 errors, 1 warning$', r'^  Only variables are supported by the compiler here yet \[giMissing\]  4:22$',
+		 r'^  Expected an expression\. \[;\]  5:25$', r"^  The function overrides a virtual function of a base class but isn't declared override \[Get\]  3:45$",
+		 r'^Problem marks: 2 error, 1 warning scroll marks$', r'^Underlined errors: \[giMissing\] \[;\]$', r'^Underlined warnings: \[Get\]$'],
+		[r'giMissingInHeader', r'Problems\.h  ']),
+	('problems-open-step', dict(MakeProblemsKernel(), **{
+		#A problem opened goes to its place with the editor having the keys; Next Occurrence goes on from it, from the
+		#editor, Problems being the tool window seen with something to step to.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'wait:1500,edit:problems:file,edit:problemsopen:file:2,edit:print,command:Navigate.NextOccurrence,edit:print'}),
+		[r'Kernel\.cpp \(focus\) line 5: \[int G\(void\) \{ return 1 \+; \}\]', r'Kernel\.cpp \(focus\) line 3: \[class CDerived'], [r'Nothing to step through']),
+	('problems-fixed', dict(MakeProblemsKernel(), **{
+		#Fixed in the editor, a problem goes once its edit has been checked, after a pause.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'wait:1500,edit:problems:file,edit:replace:4|giMissing|0,wait:1500,edit:problems:file,edit:printproblemmarks'}),
+		[r'^Kernel\.cpp  2 errors, 1 warning$', r'^Kernel\.cpp  1 error, 1 warning$', r'^Underlined errors: \[;\]$'], []),
+	('problems-header', dict(MakeProblemsKernel(), **{
+		#Another file made active, the tab shows its problems: the header's, checked in the unit that includes it.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'edit:open:Problems.h,wait:1500,edit:problems:file'}),
+		[r'^Problems tab: Current File$', r'^Problems\.h  1 error$', r'^  Only variables are supported by the compiler here yet \[giMissingInHeader\]  1:22$'],
+		[r'^Kernel\.cpp  ']),
+	('problems-project', dict(MakeProblemsKernel(), **{
+		#The Project tab: nothing until something is built; then the last build's errors and warnings by file (the
+		#W65C816's, which can be more than the check's), and one opened goes to its place.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'edit:problems:project,command:Build.Build,built,edit:problems:project,edit:problemsopen:project:1,edit:print'}),
+		[r'^Problems tab: Project$', r'^Nothing has been built yet$', r'^Problems tab: Project$', r'^Kernel\.cpp  \d+ errors, 1 warning$',
+		 r"isn't declared override \[Get\]  3:45$", r'^Problems\.h  1 error$', r'Kernel\.cpp \(focus\) line \d+: '], [r'^Nothing has been built yet$.*\n.*Kernel']),
+	('problems-follow-edits', dict(MakeProblemsKernel(), **{
+		#The last build's problems move with their file's text as it is edited, and the Project tab shows them where they
+		#are once the edits stop (CleanupPlan3 G1, question 10: they stayed on their old lines).
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'command:Build.Build,built,edit:problems:project,edit:focus:editor,edit:caret:1:1,edit:tap:Enter,edit:tap:Enter,wait:1000,edit:problems:project'}),
+		[r"isn't declared override \[Get\]  3:45$", r'^Problems tab: Project$', r"isn't declared override \[Get\]  5:45$"], []),
+	('problems-autoscroll', dict(MakeProblemsKernel(), **{
+		#Autoscroll from Source on, the Project tab selects the problem on the caret's line as the caret moves to it
+		#(CleanupPlan3 G1: Problems wasn't among the windows told, so its toggle did nothing).
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'command:Build.Build,built,edit:problems:project,resultstool:problems:Autoscroll from Source,edit:focus:editor,edit:caret:3:1,wait:300,edit:problems:project'}),
+		[r'^Problems tab: Project$', r"^Problems selected: .*isn't declared override \[Get\]  3:45$"], []),
+	('problems-cleared-on-close', dict(MakeProblemsKernel(), **{
+		#Closing the solution clears the Project tab, as it clears the other results windows (CleanupPlan3 G1: Problems
+		#was left out of the list that clears them, and kept the closed solution's build).
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'command:Build.Build,built,edit:problems:project,command:File.CloseSolution,wait:500,edit:problems:project'}),
+		[r'^Problems tab: Project$', r'^Kernel\.cpp  \d+ errors', r'^Problems tab: Project$', r'^Nothing has been built yet$'], []),
+	('startup-project-default', dict(MakeToolsCopy(), **{
+		#A solution with two applications: its first is its startup project, bold in Solution Explorer.
+		'DEBUG': 'printstartup'}),
+		[r'^Startup project of Tools: \[First\] of 2 applications$', r'^Bold project: First$'], [r'chosen', r'Bold project: Second', r'ERROR']),
+	('startup-project-one-application', dict(MakeSolutionCopy(), **{
+		#A solution with one application: it is the startup project, bold as Visual Studio shows it; the libraries aren't.
+		'DEBUG': 'printstartup'}),
+		[r'^Startup project of Kernel: \[Kernel\] of 1 applications$', r'^Bold project: Kernel$'], [r'Bold project: Shared', r'Bold project: Libc65', r'ERROR']),
+	('startup-project-set', dict(MakeToolsCopy(), **{
+		#Set as Startup Project: kept in the workspace file, and what GCC links of it is what Start runs, in its folder.
+		'STARTUP_PROJECT': '0:Second', 'CONFIGURATION': 'Release|GCC-x64', 'DEBUG': 'printstartup,printworkspace'}),
+		[r'^Set startup project 0:Second: done$', r'^Startup project of Tools: \[Second\] of 2 applications \(chosen\)$', r'^Bold project: Second$',
+		 r'^Start runs: .*Output[/\\]GCC-x64[/\\]Release[/\\]Second(\.exe)? in .*Tools$', r'Tools\.sln" Startup="true" StartupProject="Second"/>'],
+		[r'Bold project: First', r'ERROR']),
+	('startup-project-library', dict(MakeToolsCopy(), **{
+		#A library can't be a startup project.
+		'STARTUP_PROJECT': '0:Shared', 'DEBUG': 'printstartup'}),
+		[r'^Set startup project 0:Shared: refused$', r'^Startup project of Tools: \[First\] of 2 applications$'], [r'chosen', r'ERROR']),
+	('startup-project-build', dict(MakeToolsCopy(), **{
+		#An HCP65 build builds the startup project and the library, not the other application.
+		'STARTUP_PROJECT': '0:Second', 'CONFIGURATION': 'Release|HCP65C816', 'DEBUG': 'command:Build.Build,built,printbuild'}),
+		[r'Second: Release\|Win32', r'Shared: Release\|Win32', r'build succeeded'], [r'First: Release\|Win32', r'ERROR']),
+	('configuration', {
+		'CONFIGURATION': 'Debug|HCP65C816', 'DEBUG': 'printconfig'},
+		#The toolbar lists run configurations: ModPlay's shared ones (HCP65/ModPlay/.run), then those of whatever other
+		#solutions the user's ModPlay workspace has.  The one that builds the configuration asked for is chosen.
+		[r'^Configuration: \[ModPlay Debug\] \[Debug\|HCP65C816\]: ModPlay Debug, ModPlay Release, .*Edit Configurations\.\.\.,$'], []),
+	('system-directories-newest', {
+		#The newest MinGW GCC by its number, not its name, and not a folder that isn't a version.
+		'SYSTEM_ROOT': MakeSystemRoot(['9-win32', '13-win32', 'notes']), 'DEBUG': 'printsystem'},
+		[r'^System directories: \S*/13-win32/include/c\+\+, \S*/13-win32/include/c\+\+/x86_64-w64-mingw32, \S*/usr/share/mingw-w64/include, \S*/13-win32/include,$'], [r'/9-win32', r'/notes']),
+	('system-directories-threads', {
+		#Of one version win32 threads, as the MSVC headers these stand in for have, but a newer version over them.
+		'SYSTEM_ROOT': MakeSystemRoot(['13-posix', '13-win32']), 'DEBUG': 'printsystem'},
+		[r'^System directories: \S*/13-win32/include/c\+\+,'], [r'/13-posix']),
+	('system-directories-newer-threads', {
+		'SYSTEM_ROOT': MakeSystemRoot(['13-win32', '14-posix']), 'DEBUG': 'printsystem'},
+		[r'^System directories: \S*/14-posix/include/c\+\+,'], [r'/13-win32']),
+	('system-directories-found', {
+		#Nothing is said when they are all there.
+		'SYSTEM_ROOT': MakeSystemRoot(['13-win32']), 'DEBUG': 'wait:100'},
+		[], [r"MinGW's headers weren't found"]),
+	('system-directories-none', {
+		#The status line says why code navigation finds nothing.
+		'SYSTEM_ROOT': MakeSystemRoot([], False), 'DEBUG': 'printsystem'},
+		[r"^Status: MinGW's headers weren't found, so code navigation won't work: ", r'^System directories:$'], []),
+	('system-directories-no-library', {
+		#The compiler's without the C library's are just as bad.
+		'SYSTEM_ROOT': MakeSystemRoot(['13-win32'], False), 'DEBUG': 'printsystem'},
+		[r"^Status: MinGW's headers weren't found", r'^System directories: \S*/13-win32/include/c\+\+,'], []),
+	('build-configuration-rules', dict(MakeOptionsCopy(bSave=False), **{
+		#OK is refused for what the files couldn't have: no name, a name with a | in it, another's name, and linking a
+		#build couldn't read (two files named to link).  Put right it is allowed, and a scripted run writes nothing.
+		'DIALOG_ANSWER': 'OK',
+		'BUILD_EDITS': 'select:2;name:;check;name:a|b;check;name:Debug;check;name:Fine;set:Module=p.drv;check;set:Module=;check',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printconfig,printdiskfile:Program.sln'}),
+		[r'^Build dialog: refused \[A build configuration needs a name\.\]$',
+		 r"^Build dialog: refused \[A build configuration's name can't have \| or = in it, or start with ~\.\]$",
+		 r'^Build dialog: refused \[Another build configuration has this name\.\]$',
+		 r'^Build dialog: refused \[HCP65Link names more than one of Executable, Module and Image\.\]$',
+		 r'^Build dialog: OK \[\]$', r'^Dialog \[Build Configurations: Program\] answered OK$',
+		 r"^Status: A scripted run doesn't save build configurations\.$",
+		 r'^Configuration: \[.*\] \[.*\]: Debug\|HCP65C816, Debug\|Win32, Release\|HCP65C816, Release\|Win32, Edit Configurations\.\.\.,$',
+		 r'^\t\tRelease\|HCP65C816 = Release\|HCP65C816'], [r'Fine']),
+	('build-configuration-name-characters', dict(MakeOptionsCopy(bSave=False), **{
+		#A name with a character a project file can't hold as it is (CleanupPlan3 P2): & < > and " are XML's, and a '
+		#ends the string of every Condition naming the configuration.  Each is refused, saying why; a plain name is fine.
+		'DIALOG_ANSWER': 'OK',
+		'BUILD_EDITS': "select:2;name:Q&A;check;name:A<B;check;name:Say\"so;check;name:It's;check;name:Fine;check",
+		'DEBUG': 'command:Build.EditConfigurations,answered:1'}),
+		[BUILD_NAME_CHARACTERS_REFUSED, BUILD_NAME_CHARACTERS_REFUSED, BUILD_NAME_CHARACTERS_REFUSED, BUILD_NAME_CHARACTERS_REFUSED, r'^Build dialog: OK \[\]$'], []),
+	('build-options-shown', dict(MakeOptionsCopy(), **{
+		#Each option with where its value comes from (ConfigurationsPlan question 30): the whole program's are the startup
+		#project's, from its own line for the platform or for the one configuration, the sheet's or the default; a
+		#library's own code has the sheet's, or else what the program has.  An MSVC configuration has MSVC's settings, in
+		#sections, and none of the HCP65 compiler's.
+		'DIALOG_ANSWER': 'Cancel', 'BUILD_EDITS': 'select:2;print;project:Library;print;select:3;print',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1'}),
+		[r'^Build dialog: Release\|HCP65C816, project Program$',
+		 r'^Build option: NoFloats \[true\] from \[This project, every HCP65C816 configuration\]$',
+		 r'^Build option: MathTables \[true\] from \[Default\]$',
+		 r'^Build option: PreferSize \[true\] from \[This project, Release only\]$',
+		 r'^Build option: WarnStringToPointer \[true\] from \[Shared\.props, 2 projects, every HCP65C816 configuration\]$',
+		 r'^Build option: Executable \[program\.exe\] from \[This project, every HCP65C816 configuration\]$',
+		 r'^Build note: \[\]$',
+		 r'^Build dialog: Release\|HCP65C816, project Library$',
+		 r'^Build option: NoFloats \[true\] from \[This project, every HCP65C816 configuration\]$',
+		 r"^Build option: WarnMissingOverride \[true\] from \[The program's \(Program\)\]$",
+		 r'^Build option: WarnStringToPointer \[true\] from \[Shared\.props, 2 projects, every HCP65C816 configuration\]$',
+		 r'^Build dialog: Release\|Win32, project Library$',
+		 r'^Build option: ClCompile\.Optimization \[\] from \[Default\]$',
+		 r'^Build section: \[\+  Linker: General\] folded, page \d+ high$', r'^Build note: \[\]$'], [r'ERROR']),
+	('build-options-save', dict(MakeOptionsCopy(), **{
+		#An option's value is written where it comes from, and its place is what the drop-down is made (questions 33 and
+		#34): the program's line for the platform changed; one configuration's own made the platform's; a default made
+		#Release's own; the sheet's changed from the library, which is the program's too; and the program's made the
+		#library's own.  Each file has only those lines changed, and the solution none.
+		'DIALOG_ANSWER': 'OK',
+		'BUILD_EDITS': 'select:2;set:NoFloats=false;place:PreferSize=platform;place:MathTables=configuration;set:MathTables=false;'
+		               'project:Library;set:WarnStringToPointer=false;set:WarnMissingOverride=false;print',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,printdiskfile:Program.vcxproj,printdiskfile:Library.vcxproj,printdiskfile:Shared.props'}),
+		[r'^Build option: PreferSize \[true\] from \[This project, every HCP65C816 configuration\]$',
+		 r'^Build option: WarnMissingOverride \[false\] from \[This project, every HCP65C816 configuration\]$',
+		 r'^Build option: WarnStringToPointer \[false\] from \[Shared\.props, 2 projects, every HCP65C816 configuration\]$',
+		 r'^Build note: \[\]$', r'^Status line: Saved the build configurations\.$',
+		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Platform\)'=='HCP65C816'\">", r'^      <NoFloats>false</NoFloats>', r'^      <PreferSize>true</PreferSize>',
+		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Configuration\)\|\$\(Platform\)'=='Release\|HCP65C816'\">", r'^      <MathTables>false</MathTables>',
+		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Platform\)'=='HCP65C816'\">", r'^      <WarnMissingOverride>false</WarnMissingOverride>',
+		 r'^      <WarnStringToPointer>false</WarnStringToPointer>'], [r'ERROR', r'<NoFloats>true<']),
+	('build-options-cancel', dict(MakeOptionsCopy(), **{
+		#Cancel changes nothing.
+		'DIALOG_ANSWER': 'Cancel', 'BUILD_EDITS': 'select:2;set:NoFloats=false;name:Gone;add',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printconfig,printdiskfile:Program.vcxproj,printdiskfile:Program.sln'}),
+		[r'^Configuration: \[.*\] \[.*\]: Debug\|HCP65C816, Debug\|Win32, Release\|HCP65C816, Release\|Win32, Edit Configurations\.\.\.,$',
+		 r'^      <NoFloats>true</NoFloats>', r'^\t\tRelease\|HCP65C816 = Release\|HCP65C816'], [r'Gone', r'<NoFloats>false<']),
+	('build-configuration-add', dict(MakeOptionsCopy(), **{
+		#Add copies the configuration selected, on its toolchain: only the solution's rows are new, each project built as
+		#it was (question 35).  An option made the new configuration's own gives that one project a configuration of its
+		#name, a copy of the one it was built as, and the solution's row then names it: the note says so before OK, and
+		#the status line after.  The library, which nothing was changed in, is built as its Release still.  The new one
+		#gets a run configuration, so it can be chosen.
+		'DIALOG_ANSWER': 'OK', 'BUILD_EDITS': 'select:2;add;name:Fast;print;set:PreferSize=false;print',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,printconfig,printrunconfigurations,printdiskfile:Program.sln,printdiskfile:Program.vcxproj,printdiskfile:Library.vcxproj'}),
+		[r'^Build dialog: Fast\|HCP65C816, project Program$', r'^Build option: PreferSize \[true\] from \[This project, Release only, which Fast is built as\]$', r'^Build note: \[\]$',
+		 r'^Build option: PreferSize \[false\] from \[This project, Fast only\]$',
+		 r"^Build note: \[OK gives Program a Fast configuration of its own, a copy of its Release, and the solution's Fast\|HCP65C816 builds it as that\.\]$",
+		 r'^Status line: Saved the build configurations\.  Program has a Fast configuration of its own now, a copy of its Release, which Fast\|HCP65C816 builds it as\.$',
+		 r'^Configuration: \[.*\] \[.*\]: Debug\|HCP65C816, Debug\|Win32, Release\|HCP65C816, Release\|Win32, Fast\|HCP65C816, Edit Configurations\.\.\.,$',
+		 r'^Run configuration: Fast\|HCP65C816 builds Fast\|HCP65C816$',
+		 r'^\t\tFast\|HCP65C816 = Fast\|HCP65C816', r'^\t\t\{AAAAAAAA-.*\}\.Fast\|HCP65C816\.ActiveCfg = Release\|Win32',
+		 r'^\t\t\{11111111-.*\}\.Fast\|HCP65C816\.ActiveCfg = Fast\|Win32', r'^\t\t\{11111111-.*\}\.Fast\|HCP65C816\.Build\.0 = Fast\|Win32',
+		 r'^    <ProjectConfiguration Include="Fast\|Win32">',
+		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Configuration\)\|\$\(Platform\)'=='Release\|HCP65C816'\">", r'^      <PreferSize>true</PreferSize>',
+		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Configuration\)\|\$\(Platform\)'=='Fast\|HCP65C816'\">", r'^      <PreferSize>false</PreferSize>',
+		 r'^    <ProjectConfiguration Include="Release\|Win32">'], [r'ERROR']),
+	('build-configuration-swap', dict(MakeOptionsCopy(), **{
+		#Swapping two names: each keeps the rows it had (the program is built as its Release by what is now called
+		#Debug), and each run configuration follows what it built, not the name another has just been given.
+		'DIALOG_ANSWER': 'OK', 'BUILD_EDITS': 'select:0;name:Zed;select:2;name:Debug;select:0;name:Release',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,printrunconfigurations,printdiskfile:Program.sln,printdiskfile:Program.vcxproj'}),
+		[r'^Status line: Saved the build configurations\.$',
+		 r'^Run configuration: Debug\|HCP65C816 builds Release\|HCP65C816$',
+		 r'^Run configuration: Release\|HCP65C816 builds Debug\|HCP65C816$',
+		 r'^\t\t\{11111111-.*\}\.Debug\|HCP65C816\.ActiveCfg = Release\|Win32', r'^\t\t\{11111111-.*\}\.Release\|HCP65C816\.ActiveCfg = Debug\|Win32',
+		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Configuration\)\|\$\(Platform\)'=='Release\|HCP65C816'\">"], [r'ERROR', r'Zed']),
+	('build-configuration-remove', dict(MakeOptionsCopy(), **{
+		#Remove takes the solution's rows away, and the run configuration that was only for it; the project keeps its
+		#configuration, which the solution's Release|Win32 still builds.
+		'DIALOG_ANSWER': 'OK', 'BUILD_EDITS': 'select:2;remove',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,printconfig,printrunconfigurations,printdiskfile:Program.sln,printdiskfile:Program.vcxproj'}),
+		[r'^Status line: Saved the build configurations\.$',
+		 r'^Configuration: \[.*\] \[.*\]: Debug\|HCP65C816, Debug\|Win32, Release\|Win32, Edit Configurations\.\.\.,$',
+		 r'^Run configuration: Release\|Win32 builds Release\|Win32$',
+		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Configuration\)\|\$\(Platform\)'=='Release\|HCP65C816'\">"],
+		[r'ERROR', r'Release\|HCP65C816 = ', r'^Run configuration: Release\|HCP65C816']),
+	('build-configuration-remove-kept', dict(MakeOptionsCopy(), **{
+		#A run configuration with a tool of the user's is kept when what it builds is removed, as the status line says.
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Emu;build:Release|HCP65C816;tool:/bin/sh;arguments:-c true', 'BUILD_EDITS': 'select:2;remove',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Build.EditConfigurations,answered:2,printstatus,printrunconfigurations'}),
+		[r'^Status line: Saved, but run configuration Emu builds a build configuration you removed: choose another for it in Edit Configurations\.$',
+		 r'^Run configuration: Emu builds Release\|HCP65C816$'], [r'ERROR']),
+	('build-configuration-clean-up', dict(MakeOptionsCopy(bUnbuilt=True), **{
+		#Clean Up saves what the dialog has and then offers the projects' configurations that no open solution builds
+		#(the program's Fast, which no row names), none ticked; ticked and removed, the project is as it was before it had it.
+		'DIALOG_ANSWER': 'Clean Up|OK', 'BUILD_EDITS': 'select:2;set:NoFloats=false', 'CLEANUP': 'all',
+		'DEBUG': 'command:Build.EditConfigurations,answered:2,printstatus,printdiskfile:Program.vcxproj'}),
+		[r'^Dialog \[Build Configurations: Program\] answered Clean Up$', r'^Clean up: Program\.vcxproj: Fast$',
+		 r'^Dialog \[Clean Up Configurations\] answered OK$', r'^Status line: Removed 1 configuration from its project\.$',
+		 r'^      <NoFloats>false</NoFloats>'], [r'ERROR', r'Fast\|']),
+	('build-configuration-clean-up-kept', dict(MakeOptionsCopy(bUnbuilt=True), **{
+		#None is ticked unless the user ticks it: another solution may build one.
+		'DIALOG_ANSWER': 'Clean Up|OK', 'BUILD_EDITS': 'select:2', 'CLEANUP': 'none',
+		'DEBUG': 'command:Build.EditConfigurations,answered:2,printstatus,printdiskfile:Program.vcxproj'}),
+		[r'^Clean up: Program\.vcxproj: Fast$', r'^Status line: Removed 0 configurations from their projects\.$',
+		 r'^    <ProjectConfiguration Include="Fast\|Win32">'], [r'ERROR']),
+	('build-options-built', dict(MakeSolutionCopy(), **{
+		#What the dialog writes is what the next build builds, with nothing opened again by hand (ConfigurationsPlan C9):
+		#the program's image given another name and twice the size, and the build writes that file, that long.
+		'DIALOG_ANSWER': 'OK', 'CONFIGURATION': 'Release|HCP65C816',
+		'BUILD_EDITS': 'select:0;set:Image=edited.rom;set:Size=0x200;set:Regions=0x0-0x200@0x0;print',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,command:Build.Build,built,printbuild,printdiskfile:Kernel.vcxproj'}),
+		[r'^Build dialog: Release\|HCP65C816, project Kernel$',
+		 r'^Build option: Image \[edited\.rom\] from \[This project, every HCP65C816 configuration\]$',
+		 r'^Status line: Saved the build configurations\.$',
+		 r'^Wrote 512 bytes to .*[/\\]Kernel[/\\]Output[/\\]HCP65C816[/\\]Release[/\\]edited\.rom\.$',
+		 r'^Release\|HCP65C816 build succeeded\.$',
+		 r'^      <Image>edited\.rom</Image>', r'^      <Size>0x200</Size>'], [r'ERROR', r'k\.rom', r'^Wrote 256 bytes']),
+	('build-options-gcc', dict(MakeGCCOptionsCopy(), **{
+		#A GCC configuration has g++'s options (ConfigurationsPlan C9, stage 1), which add up: the line shown is one
+		#place's, the project's own to begin with, and "In all" what every place's comes to.  Choosing another place shows
+		#its line and moves nothing; a line typed for the project is written so that it adds, after the sheet's.
+		'DIALOG_ANSWER': 'OK',
+		'BUILD_EDITS': 'select:0;print;project:Library;print;place:ClCompile.AdditionalOptions=sheet2;print;'
+		               'place:ClCompile.AdditionalOptions=platform;set:ClCompile.AdditionalOptions=-Wshadow;print',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,printdiskfile:Library.vcxproj,printdiskfile:Shared.props'}),
+		[r'^Build dialog: Debug\|GCC-x64, project Program$',
+		 r'^Build option: Link\.AdditionalDependencies \[m;%\(AdditionalDependencies\)\] from \[This project, every GCC-x64 configuration\]$',
+		 r'^Build option: Link\.AdditionalDependencies In all: m;pthread;dl$',
+		 r'^Build option: Link\.AdditionalOptions In all: -m64$',
+		 r'^Build option: ClCompile\.PreprocessorDefinitions In all: LINUX_GNU;_DEBUG$',
+		 r'^Build option: IncludePath \[\] from \[This project, every x64 configuration\]$',
+		 r'^Build option: IncludePath In all: Shared$',
+		 r'^Build option: ClCompile\.AdditionalOptions \[\] from \[This project, every GCC-x64 configuration\]$',
+		 r'^Build option: ClCompile\.AdditionalOptions In all: -m64 -fno-exceptions -g$',
+		 r'^Build dialog: Debug\|GCC-x64, project Library$',
+		 r'^Build option: ClCompile\.PreprocessorDefinitions \[LIB_DEBUG;%\(PreprocessorDefinitions\)\] from \[This project, Debug only\]$',
+		 r'^Build option: ClCompile\.PreprocessorDefinitions In all: LIB_DEBUG;LINUX_GNU;_DEBUG$',
+		 r'^Build option: ClCompile\.AdditionalOptions \[-m64 -fno-exceptions %\(AdditionalOptions\)\] from \[Shared\.props, 2 projects, every GCC-x64 configuration\]$',
+		 r'^Build option: ClCompile\.AdditionalOptions In all: -m64 -fno-exceptions -g$',
+		 r'^Build option: ClCompile\.AdditionalOptions \[-Wshadow\] from \[This project, every GCC-x64 configuration\]$',
+		 r'^Build option: ClCompile\.AdditionalOptions In all: -m64 -fno-exceptions -g -Wshadow$',
+		 r'^Status line: Saved the build configurations\.$',
+		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Platform\)'=='GCC-x64'\">", r'^      <AdditionalOptions>%\(AdditionalOptions\) -Wshadow</AdditionalOptions>',
+		 r'^      <AdditionalOptions>-m64 -fno-exceptions %\(AdditionalOptions\)</AdditionalOptions>'], [r'ERROR', r'NoFloats']),
+	('build-options-gcc-built', dict(MakeGCCOptionsCopy(), **{
+		#What the dialog writes of g++'s is what the next GCC build compiles with: the program given a define, under
+		#which its source says so with an error.
+		'DIALOG_ANSWER': 'OK', 'CONFIGURATION': 'Debug|GCC-x64',
+		'BUILD_EDITS': 'select:0;set:ClCompile.PreprocessorDefinitions=FAIL_ON_PURPOSE;print',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,command:Build.Build,built,printbuild,printdiskfile:Program.vcxproj'}),
+		[r'^Build option: ClCompile\.PreprocessorDefinitions In all: FAIL_ON_PURPOSE;LINUX_GNU;_DEBUG$',
+		 r'error: #error The define reached the compiler', r'^Debug\|GCC-x64 build failed',
+		 r'^      <PreprocessorDefinitions>FAIL_ON_PURPOSE;%\(PreprocessorDefinitions\)</PreprocessorDefinitions>'], [r'build succeeded']),
+	('build-options-msvc', dict(MakeGCCOptionsCopy(), **{
+		#An MSVC configuration has the settings of Visual Studio's pages (ConfigurationsPlan C9, stages 2 and 3), in the
+		#pages' sections, which start folded, each heading saying how many of its settings something says.  One with
+		#values to choose from has one value, from the most particular place that says it: made the project's own for
+		#Release it is written there, one nothing said becomes the project's for the platform, and one given no value
+		#has its line taken away.  An open section's rows are on the page, which is longer for it.  The project's properties
+		#are among them: one of a configuration's own goes in its group, any other in the project's plain one.
+		'DIALOG_ANSWER': 'OK',
+		'BUILD_EDITS': 'select:3;print;place:ClCompile.Optimization=configuration;set:ClCompile.Optimization=Full;'
+		               'set:ClCompile.RuntimeLibrary=MultiThreadedDLL;set:Link.SubSystem=;set:LinkIncremental=false;set:CharacterSet=Unicode;fold:C/C++: Code Generation;print;'
+		               'fold:C/C++: Code Generation;print',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,printdiskfile:Program.vcxproj'}),
+		[r'^Build dialog: Release\|x64, project Program$',
+		 r'^Build option: ConfigurationType \[Application\] from \[This project, Release only\]$',
+		 r'^Build option: IncludePath \[\.\.\\Own;\$\(IncludePath\)\] from \[This project, Release only\]$',
+		 r'^Build option: IncludePath In all: \.\.\\Own;Shared$',
+		 r'^Build option: ClCompile\.WarningLevel \[Level3\] from \[Shared\.props, 2 projects, every configuration\]$',
+		 r'^Build option: ClCompile\.Optimization \[MaxSpeed\] from \[Shared\.props, 2 projects, every configuration but Debug\]$',
+		 r'^Build option: ClCompile\.PreprocessorDefinitions \[PROGRAM;%\(PreprocessorDefinitions\)\] from \[This project, Release only\]$',
+		 r'^Build option: ClCompile\.PreprocessorDefinitions In all: PROGRAM$',
+		 r'^Build option: Link\.SubSystem \[Console\] from \[This project, Release only\]$',
+		 r'^Build option: PreBuildEvent\.Command \[\] from \[Default\]$',
+		 r'^Build section: \[\+  Linker: System  \(1 set\)\] folded, page \d+ high$',
+		 r'^Build section: \[\+  Directories  \(1 set\)\] folded, page \d+ high$',
+		 r'^Build section: \[\+  C/C\+\+: Optimization  \(1 set\)\] folded, page \d+ high$',
+		 r'^Build section: \[\+  C/C\+\+: Preprocessor  \(1 set\)\] folded, page \d+ high$',
+		 r'^Build option: CharacterSet \[Unicode\] from \[This project, Release only\]$',
+		 r'^Build option: ClCompile\.Optimization \[Full\] from \[This project, Release only\]$',
+		 r'^Build option: ClCompile\.RuntimeLibrary \[MultiThreadedDLL\] from \[This project, every x64 configuration\]$',
+		 r'^Build option: LinkIncremental \[false\] from \[This project, every x64 configuration\]$',
+		 r'^Build option: Link\.SubSystem \[\] from \[This project, Release only\]$',
+		 r'^Build section: \[\+  Linker: System\] folded, page \d+ high$',
+		 r'^Build section: \[-  C/C\+\+: Code Generation  \(1 set\)\] open, page \d+ high$',
+		 r'^Build section: \[\+  C/C\+\+: Code Generation  \(1 set\)\] folded, page \d+ high$',
+		 r'^Status line: Saved the build configurations\.$',
+		 r'^    <CharacterSet>Unicode</CharacterSet>', r"^    <LinkIncremental Condition=\"'\$\(Platform\)'=='x64'\">false</LinkIncremental>",
+		 r'^      <PreprocessorDefinitions>PROGRAM;%\(PreprocessorDefinitions\)</PreprocessorDefinitions>', r'^      <Optimization>Full</Optimization>',
+		 r'^      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>'], [r'ERROR', r'<SubSystem>', r'NoFloats']),
+	('build-configuration-clean-up-nothing', dict(MakeOptionsCopy(), **{
+		#With nothing left over there is nothing to offer.
+		'DIALOG_ANSWER': 'Clean Up', 'BUILD_EDITS': 'select:2',
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus'}),
+		[r'^Status line: Nothing to clean up: every configuration of the open solutions. projects is built by one of them\.$'], [r'ERROR', r'^Clean up:']),
+	('build-nothing-to-build', {
+		#However it came to be, a run configuration whose build configuration isn't there says so when built.
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Nothing;build:No|Such',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Build.Build,built,printbuild'},
+		[r'^Nothing builds No\|Such, which no open solution has: choose another build configuration in Edit Configurations\.$'], []),
+	('run-configuration-tool', {
+		#A run configuration made in the dialog is chosen with its build configuration, and Start runs its tool with its
+		#arguments and working directory, without the debugger, and says how it exited.
+		'DIALOG_ANSWER': 'OK',
+		'RUN_EDITS': 'add;name:Echo;build:Release|HCP65C816;tool:/bin/sh;directory:/tmp;arguments:-c pwd',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printconfig,command:Run.Start,ran,printrun'},
+		[r'^Dialog \[Run Configurations\] answered OK$',
+		 r'^Configuration: \[Echo\] \[Release\|HCP65C816\]: ModPlay Debug, ModPlay Release, .*Echo, Edit Configurations\.\.\.,$',
+		 r'^Run: not running \[Start\]$', r'^Running: /bin/sh -c pwd$', r'^/tmp$', r'^Exited with code 0\.$'], []),
+	('run-menu', {
+		#The Run tab's menu: Copy, Copy All and Select All, Clear All, and Start Without Debugging and Stop Running
+		#(dim while nothing runs).  Copy All copies what the tool wrote; Clear All empties the tab.
+		'DIALOG_ANSWER': 'OK',
+		'RUN_EDITS': 'add;name:Echo;build:Release|HCP65C816;tool:/bin/sh;directory:/tmp;arguments:-c pwd',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,edit:outputmenu:run:Exited,edit:outputmenuclick:Copy All,edit:printclipboard,'
+		         'edit:outputmenu:run:Exited,edit:outputmenuclick:Clear All,printrun'},
+		[r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Clear All, Start Without Debugging \[Ctrl\+F5\], Stop Running\(disabled\)$',
+		 r'^Clipboard:$', r'^Running: /bin/sh -c pwd$', r'^/tmp$', r'^Exited with code 0\.$', r'^Run: not running \[Start\]$'], [r'ERROR', r'(?s)Run: not running.*Exited with code']),
+	('run-configuration-stop', {
+		#Start again while it runs stops it, and the button says Stop until then.
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Sleep;tool:/bin/sleep;arguments:30',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,printrun,command:Run.Stop,ran,printrun'},
+		[r'^Run: running \[Stop\]$', r'^Running: /bin/sleep 30$', r'^Run: not running \[Start\]$', r'^Exited with code '], []),
+	('run-configuration-default-tool', {
+		#Without a tool a W65C816 one starts the default emulator, with its own folder and arguments.
+		'EMULATOR': '/bin/sh', 'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Default;directory:/tmp;arguments:-c pwd',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
+		[r'^Running: /bin/sh -c pwd$', r'^/tmp$', r'^Exited with code 0\.$'], []),
+	('run-configuration-nothing-to-start', {
+		#Without a tool, and no build configuration to say it is a W65C816 one, it says what to do.
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Nothing;build:No|Such',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
+		[r'^Run: not running \[Start\]$', r'^No tool is set for Nothing: give it one in Edit Configurations\.$'], []),
+	('run-configuration-rules', {
+		#OK is refused for a name used twice or none; Cancel changes nothing.  Which of ModPlay's is chosen is whatever
+		#the user's ModPlay workspace last chose, so either is.
+		'DIALOG_ANSWER': 'Cancel',
+		'RUN_EDITS': 'add;name:ModPlay Debug;check;name:;check;name:Fine;check;remove;remove;remove;check',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printconfig'},
+		[r'^Run dialog: refused \[Another run configuration has this name\.\]$',
+		 r'^Run dialog: refused \[A run configuration needs a name\.\]$',
+		 r'^Run dialog: OK \[\]$', r'^Run dialog: OK \[\]$',
+		 r'^Configuration: \[ModPlay (Debug|Release)\] \[\1\|HCP65C816\]: ModPlay Debug, ModPlay Release, .*Edit Configurations\.\.\.,$'], []),
+	('run-configuration-shared', dict(MakeCardCopy(), **{
+		#The form's debugging rows (ConfigurationsPlan.txt question 29): the file loaded first and its address, which
+		#must be a number; the card chosen by name from those found beside the solutions, with its image and its one
+		#program shown under it; and Stored in, which makes it a file of its own beside the solution, its card written
+		#relative to there.  It is the one chosen when OK closes the dialog.
+		'DIALOG_ANSWER': 'OK',
+		'RUN_EDITS': 'add;name:On Card;build:Release|HCP65C816;load:..\\Kernel\\k.rom;at:zz;check;at:0x8000;card:Test;stored:1;print;check',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printconfig,printdisklines:.run/On Card.hcp65run'}),
+		[r"^Run dialog: refused \[The address the file is loaded at isn't a number\.\]$",
+		 r'^Run form: \[On Card\] load \[\.\.\\Kernel\\k\.rom\] at \[0x8000\] card \[Test\] stored in \[Program\] cards: Card Test; on it: 3 lines$',
+		 r'^Run dialog: OK \[\]$', r'^Dialog \[Run Configurations\] answered OK$',
+		 r'^Configuration: \[On Card\] \[Release\|HCP65C816\]: .*On Card, Edit Configurations\.\.\.,$',
+		 r'<RunConfiguration Name="On Card" Configuration="Release\|HCP65C816" Card="\.\.\\Cards\\Test\.hcp65card">$',
+		 r'<Load File="\.\.\\Kernel\\k\.rom" Address="0x8000"/>$'], []),
+	('run-configuration-stored-elsewhere', dict(MakeDeepWorkspaceCopy(), **{
+		#Made private (its paths typed from the workspace file's folder, Deep/Er) and stored beside the solution on OK:
+		#its tool and the file it loads are written relative to the solution's folder, once (CleanupPlan3 P4: OK kept the
+		#form twice, the second time adding the load as typed again: check keeps it once before OK, as Show's OK did; the
+		#tool wasn't rebased), and Start finds the tool
+		#from there, as a shared one's paths are its solution's (question 6).
+		'DIALOG_ANSWER': 'OK',
+		'RUN_EDITS': 'add;name:Tool;build:Release|HCP65C816;tool:..\\..\\Program\\tool.sh;load:..\\..\\Kernel\\k.rom;at:0x8000;stored:1;check',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printdisklines:.run/Tool.hcp65run,command:Run.Start,ran,printrun'}),
+		[r'<RunConfiguration Name="Tool" .*Tool="tool\.sh"', r'<Load File="\.\.\\Kernel\\k\.rom" Address="0x8000"/>$',
+		 r'^Running: \S*/Program/tool\.sh$', r'^tool ran$'], [r'Tool="\.\.', r'File="\.\.\\\.\.', r'^Running: \S*/Deep/']),
+	('run-configuration-address-kept', dict(MakeCardCopy(), **{
+		#An address that isn't a number keeps its row selected, saying why, rather than becoming 0 when another row is
+		#chosen (CleanupPlan3 P4); put right, the other row is chosen.
+		'DIALOG_ANSWER': 'Cancel',
+		#Adding another is refused the same way.  (Rows 0 and 1 are the copy's private ones, which load nothing.)
+		'RUN_EDITS': 'select:0;load:k.rom;at:$C000;select:1;print;check;add;print;at:0xC000;select:1;print',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1'}),
+		[r'^Run form: \[[^]]*\] load \[k\.rom\] at \[\$C000\]', r"^Run dialog: refused \[The address the file is loaded at isn't a number\.\]$",
+		 r'^Run form: \[[^]]*\] load \[k\.rom\] at \[\$C000\]', r'^Run form: \[[^]]*\] load \[\] at \[\]'], []),
+	('run-configuration-no-build', dict(MakeNoBuildRunCopy(), **{
+		#A shared one with no build configuration (Program's .run/Empty.hcp65run, row 0) shown after one that has one
+		#keeps none, rather than taking the row before's (CleanupPlan3 P4's 2, likely: the old dialog kept none too).
+		'DIALOG_ANSWER': 'OK',
+		'RUN_EDITS': 'add;name:A;build:Release|HCP65C816;select:0;print',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printdisklines:.run/Empty.hcp65run'}),
+		[r'^Run form: \[Empty\]', r'<RunConfiguration Name="Empty"'], [r'Name="Empty" Configuration="Release']),
+	('run-configuration-ran', {
+		#ran waits until the run configuration's tool has exited, whatever it takes: here a second (CleanupPlan2 K3: the
+		#checks waited half a second, and would have printed it still running).
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Second;tool:/bin/sleep;arguments:1',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
+		[r'^Run: not running \[Start\]$', r'^Running: /bin/sleep 1$', r'^Exited with code 0\.$'], [r'^Run: running']),
+	('run-configuration-no-tool', {
+		#A tool that isn't there says so when it starts.
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Missing;tool:/no/such/tool',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
+		[r'^Run: not running \[Start\]$', r'^Running: /no/such/tool$'], []),
+	('settings-templates', dict(MakeDefinitionsCopy(), **{
+		#Settings' File and Code Templates: the Workspace scheme (a solution is open) and its Files templates, C++ Class
+		#first with its child under it; the Code tab's; a template changed (marked) with an error shown under it, then reset; an added one
+		#renamed and removed; a built-in one can't be removed.  Cancel keeps nothing.
+		'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Cancel',
+		'TEMPLATE_EDITS': 'show;tab:Code;show;select:New Function Body;text:#if ($BODY)\nx\n;show;reset;show;add;name:Mine;show;remove;show;select:Getter Body;remove;show',
+		'DEBUG': 'clickmenu:File/Settings...,answered:1'}),
+		[r'^Templates row: C\+\+ Class$', r'^Templates row:   C\+\+ Class Source$', r'^Templates row: C\+\+ Header$', r'^Templates row: C\+\+ Source$',
+		 r'^Templates selected: C\+\+ Class, error \[\], status \[\]$',
+		 r'^Templates row: Definition Banner$', r'^Templates row: New Function Body \[changed\]$',
+		 r'^Templates selected: New Function Body, error \[Line 1, column 1: #if has no #end\], status \[\]$',
+		 r'^Templates selected: New Function Body, error \[\], status \[\]$', r'^Templates row: Mine \[changed\]$', r'^Templates selected: Mine, error \[\], status \[\]$',
+		 r'^Templates selected: Getter Body, error \[\], status \[A built-in template can.t be removed: Reset gives it back as it was\.\]$',
+		 r'^Dialog \[Settings\] answered Cancel$'],
+		[r'^Templates: kept']),
+	('settings-templates-colours', dict(MakeDefinitionsCopy(), **{
+		#The template's text is coloured as TemplateLib reads it: its directives' words, references (one in a directive's
+		#brackets too) and comments; C++'s #ifndef and #include "x.h" are text (CleanupPlan3 W5: the page matched
+		#directives by their first letters).
+		'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Cancel',
+		'TEMPLATE_EDITS': 'tab:Code;select:New Function Body;text:#ifndef X\n#if ($BODY)\nx ${NAME.toUpperCase()}\n#else\n## note\n#end\n#include "x.h"\n;colours',
+		'DEBUG': 'clickmenu:File/Settings...,answered:1'}),
+		[r'^Templates colour: \[#if\] directive$', r'^Templates colour: \[\$BODY\] reference$', r'^Templates colour: \[\$\{NAME\.toUpperCase\(\)\}\] reference$',
+		 r'^Templates colour: \[#else\] directive$', r'^Templates colour: \[## note\] comment$', r'^Templates colour: \[#end\] directive$'],
+		[r'^Templates colour: \[#ifndef', r'^Templates colour: \[#include']),
+	('settings-templates-keep', dict(MakeDefinitionsCopy(), **{
+		#OK keeps the Workspace scheme's change: its fileTemplates beside the solution have it, and Generate Definition
+		#writes it.
+		'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'OK', 'OPEN': 'Tank.h', 'CARET': '14:8',
+		'TEMPLATE_EDITS': 'tab:Code;select:New Function Body;text:\t//Kept.\n',
+		'DEBUG': 'clickmenu:File/Settings...,answered:1,edit:renamesearch:---s,edit:generatedefinition,printdisklines:Tank.cpp,printdisklines:fileTemplates/Templates.xml'}),
+		[r'^Dialog \[Settings\] answered OK$', r'^Templates: kept$', r'^Status: Defined CTank::Fill in Tank\.cpp\.$', r'^29\|\{$', r'^30\|\t//Kept\.$', r'^31\|\}$',
+		 r'^\d+\|\s*<Template Tab="Code" Name="New Function Body"/>$'],
+		[]),
+	('settings-list', {
+		#Every command, grouped and filtered; the keys are as they were and nothing is kept.
+		'DIALOG_ANSWER': 'Cancel', 'KEYMAP_EDITS': 'select:Edit.Copy;show;filter:delete;show',
+		'DEBUG': 'clickmenu:File/Settings...,answered:1,printkeys,printkeymap'},
+		[r'^Keymap row: File\.OpenSolution \[\]$', r'^Keymap row: File\.Exit \[\]$', r'^Keymap row: Edit\.Copy \[Ctrl\+C, Ctrl\+Insert\]$',
+		 r'^Keymap row: Git\.CompareWithHead \[\]$', r'^Keymap row: Debug\.StepOver \[F10\]$', r'^Keymap row: Window\.CloseDocument \[Ctrl\+F4\]$',
+		 r'^Keymap row: Explorer\.RemoveSolution \[\]$', r'^Keymap row: Editor\.Up \[Up\]$', r'^Keymap row: Editor\.ToggleOverwrite \[Insert\]$',
+		 r'^Keymap row: Edit\.Cut \[Ctrl\+X, Shift\+Delete\]$', r'^Keymap row: Editor\.DeleteLine \[Ctrl\+Y\]$',
+		 r'^Dialog \[Settings\] answered Cancel$', r'^Keys: Edit\.Copy Control\+C bound$', r'^Keys: Edit\.Copy Control\+Insert bound$',
+		 r'^Keys: Editor\.Up Cursor Up bound$', r'^Keys: Window\.CloseDocument Control\+F4 bound$', r'^Keymap file:$', r'^\(none\)$'],
+		[r'NOT BOUND', r'ERROR']),
+	('settings-tab', {
+		#Tab goes round the dialog from the filter: the list, its buttons, OK and Cancel, its pages and back to the filter.
+		'DIALOG_ANSWER': 'Cancel', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,tab,tab,tab,tab,backtab,backtab', 'DEBUG': 'command:File.Settings,answered:1'},
+		[r'^Focus: CListContainer$', r'^Focus: CButton$', r'^Focus: CButton$', r'^Focus: CButton$', r'^Focus: CButton$', r'^Focus: CButton$', r'^Focus: CButton$',
+		 r'^Focus: CListContainer$', r'^Focus: CTextField$', r'^Focus: CListContainer$', r'^Focus: CButton$'], [r'ERROR']),
+]

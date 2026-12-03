@@ -1,0 +1,217 @@
+#The IDE checks of the debugger: DebuggingChecks, written once and run for each processor, and the breakpoints.
+#IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
+import atexit, os, shutil, subprocess, tempfile
+from IDEChecks import *
+
+
+def PrepareDebugging():
+	#Input/Debugging as from nothing, before each run: no build, no breakpoints or watches saved, and its card a fresh
+	#copy of the boot card (a sparse file: copied sparsely, it is small).
+	CleanDebugging()
+	os.makedirs(os.path.join(DEBUGGING, 'Output'))
+	szCard = os.path.join(DEBUGGING, 'Output', 'Debugging.img')
+	if os.name == 'nt':
+		shutil.copyfile(DEBUGGING_CARD, szCard)
+	else:
+		subprocess.run(['cp', '--sparse=always', DEBUGGING_CARD, szCard], check=True)
+
+
+#What the debugging checks differ in on each processor: the check names' suffix, the solution, the emulator (the
+#HCP65_IDE_ variable naming it) and what makes a run's start, then what is printed: the program's module, a pointer
+#into its data and into its text, a stopped address, an int in hexadecimal, and its Release configuration.
+DEBUGGING_W65C816 = {'SUFFIX': '', 'SOLUTION': 'Debugging.sln', 'EMULATOR_VARIABLE': 'EMULATOR', 'EMULATOR': REFERENCE_EMULATOR,
+	'PREPARE': PrepareDebugging, 'MODULE': r'debugging\.exe', 'POINTER': r'0x00[0-9a-f]{4}', 'TEXT_POINTER': r'0x[0-9a-f]{6}',
+	'ADDRESS': r'\$[0-9A-F]{2}:[0-9A-F]{4}', 'HEX_INT': '0x0000', 'RELEASE': 'Release|HCP65C816'}
+DEBUGGING_65C64 = {'SUFFIX': '-65C64', 'SOLUTION': os.path.join('..', 'Debugging65C64', 'Debugging65C64.sln'), 'EMULATOR_VARIABLE': '65C64_EMULATOR', 'EMULATOR': X65C64_EMULATOR,
+	'PREPARE': CleanDebugging, 'MODULE': r'debugging\.bin', 'POINTER': r'0x[0-9a-f]{8}', 'TEXT_POINTER': r'0x[0-9a-f]{8}',
+	'ADDRESS': r'\$[0-9A-F]{8}', 'HEX_INT': '0x00000000', 'RELEASE': 'Release|HCP65C64'}
+
+
+def MakeDebugging(asProcessor, szDebug, szConfiguration=None):
+	#A run debugging Input/Debugging for asProcessor, built first, in its emulator, with the debugger's script szDebug
+	#(after choosing szConfiguration, if given).  Each run starts from nothing (PREPARE), and what it leaves goes at the end.
+	atexit.register(CleanDebugging)
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	if szConfiguration:
+		#The build at the start is of the configuration chosen then: the one asked for is built after it.
+		szDebug = 'configuration:' + szConfiguration + ',command:Build.Build,built,' + szDebug
+	return {'SOLUTION': os.path.join(DEBUGGING, asProcessor['SOLUTION']), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'OPEN': 'Debugging.cpp', 'BUILD': '1',
+			asProcessor['EMULATOR_VARIABLE']: asProcessor['EMULATOR'], 'DEBUG': 'built,' + szDebug, 'PREPARE': asProcessor['PREPARE']}
+
+
+def DebugCallStack(asProcessor):
+	#Sum's recursion stopped at its end (line 37, iDepth 0): each call with its parameters and line, main's, and the
+	#start up's code, which has no debug records.
+	szSum = '^   ' + asProcessor['MODULE'] + r'!Sum\(CCounter\* pcCounter = ' + asProcessor['POINTER']
+	return [r'^Call Stack:$', '^=> ' + asProcessor['MODULE'] + r'!Sum\(CCounter\* pcCounter = ' + asProcessor['POINTER'] + r', int iDepth = 0\) Line 37$',
+		szSum + r', int iDepth = 1\) Line 39$', szSum + r', int iDepth = 4\) Line 39$',
+		'^   ' + asProcessor['MODULE'] + r'!main\(\) Line 53$', r'^   \[External Code\]$']
+
+
+
+def DebuggingChecks(P):
+	#The debugger's checks on Input/Debugging built for processor P (DEBUGGING_W65C816, DEBUGGING_65C64): written once,
+	#run on each.
+	return [
+	('debug-breakpoints-toggle' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,edit:caret:39:5,toggle,printbreakpoints,stop'),
+		#Toggle Breakpoint while stopped adds one on the caret's line; printbreakpoints lists each with the line it is
+		#bound to and its address (CleanupPlan3 A10: the script's rows each have a check).
+		[r'^Breakpoint: Debugging\.cpp:37 -> 37 at \$[0-9A-F]{6}$', r'^Breakpoint: Debugging\.cpp:39 -> 39 at \$[0-9A-F]{6}$'], [r'\?\?\?']),
+	('debug-breakpoint-disabled' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,line:41,edit:caret:37:1,command:Debug.DisableBreakpoint,printbreakpoints,printuserfile,start,stopped,settled,'
+		'printstopped,edit:caret:37:1,command:Debug.EnableBreakpoint,printbreakpoints,restart,stopped,settled,printstopped'), SAVE_LAYOUT='1'),
+		#Disable Breakpoint (IntelliJ's Alt+Enter on the breakpoint's line) keeps it, drawn hollow and kept in the user
+		#file as disabled, and the program runs past it to the next; Enable Breakpoint and a restart stop at it again
+		#(CleanupPlan3 G15: nothing could disable one).
+		[r'^Breakpoint: Debugging\.cpp:37 -> \d+ at.* \(disabled\)$', r'<Breakpoint File="\S*Debugging\.cpp" Line="37" Enabled="false"/>',
+		 r'^Stopped: yes, .*Debugging\.cpp:41$', r'^Breakpoint: Debugging\.cpp:37 -> \d+ at( \$[0-9A-F]{6})+$', r'^Stopped: yes, .*Debugging\.cpp:37$'], [r'\?\?\?']),
+	('debug-data-breakpoint-disabled' + P['SUFFIX'], MakeDebugging(P, 'line:53,start,stopped,settled,open:Locals:cCounter,settled,databreak:Locals:cCounter/miCount,'
+		'databreakenabled:Locals:cCounter/miCount,line:53,line:41,continue,stopped,settled,printstopped,frame:4,settled,open:Locals:cCounter,settled,'
+		'databreakenabled:Locals:cCounter/miCount,continue,stopped,settled,printstopped'),
+		#A data breakpoint disabled (its values window's Disable Data Breakpoint) isn't sent: the program runs past the
+		#change to the line breakpoint after it; enabled again (from main's frame, whose local it is), the next change
+		#stops it (CleanupPlan3 G15).
+		[r'^Data breakpoint cCounter\.miCount: disabled$', r'^Stopped: yes, .*Debugging\.cpp:41$', r'^Data breakpoint cCounter\.miCount: enabled$',
+		 r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:2[78]$'], [r'\?\?\?']),
+	('debug-address-breakpoint' + P['SUFFIX'], MakeDebugging(P, 'bp:012345,printbreakpoints'),
+		#A breakpoint by address (bp:, in hexadecimal) is the debugger's, apart from the source breakpoints.
+		[r'^Address breakpoint: \$012345$'], [r'^Breakpoint: ']),
+	('debug-restart' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,out,stopped,settled,printstopped,restart,stopped,settled,printstopped,stop'),
+		#Restart from a stop after the breakpoint runs the program again from its start, to the breakpoint.
+		[r'^Stopped: yes, .*Debugging\.cpp:39$', r'^Stopped: yes, .*Debugging\.cpp:37$', r'^Debug status: Stopped at a breakpoint'], [r'\?\?\?']),
+	('debug-call-stack' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,printstopped,printcallstack,print:Locals,stop'),
+		#Stopped at a breakpoint: Call Stack's calls, Locals the innermost's parameters and locals.
+		['^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:37$'] + DebugCallStack(P) +
+		[r'^Locals:$', r'^pcCounter = ' + P['POINTER'] + r' \[CCounter\*\]$', r'^iDepth = 0 \[int\]$', r'^iBelow = 0 \[int\]$'], [r'\?\?\?', r' \*$']),
+	('debug-tables-while-stopped' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,printlinetables,configuration:' + P['RELEASE'].replace('Release', 'Debug') +
+		',printlinetables,printcallstack,stop,wait:500,printlinetables'),
+		#The configuration chosen while stopped: its line tables are read once the session ends, not while the stop's
+		#calls point into them (CleanupPlan3 H2).
+		[r'^Line tables: read \d+, due no$', r'^Line tables: read \d+, due yes$'] + DebugCallStack(P) + [r'^Line tables: read \d+, due no$'], [r'\?\?\?']),
+	('debug-build-while-stopped' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,settled,command:Build.Build,answered:1,printstopped,stop'), **{'DIALOG_ANSWER': 'Cancel'}),
+		#Build while debugging asks whether to stop debugging first, as Visual Studio does; Cancel leaves it stopped
+		#(CleanupPlan3 H2).
+		[r'^Dialog \[Build\] answered Cancel$', '^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:37$'], [r'\?\?\?']),
+	('debug-frames' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,frame:5,settled,printcallstack,print:Locals,open:Locals:cCounter,settled,print:Locals,'
+		'frame:3,settled,print:Locals,print:Autos'),
+		#A call chosen in Call Stack: its arrow, its locals, an object opened (an enum, a float); Autos of its line.
+		[r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!Sum\(.*iDepth = 0\) Line 37$', r'^-> ' + P['MODULE'] + r'!main\(\) Line 53$',
+		 r'^Locals:$', r'^cCounter = \{\.\.\.\} \[CCounter\]$', r'^iTotal = 0 \[int\]$',
+		 r'^Locals:$', r'^cCounter = \{\.\.\.\} \[CCounter\]$', r'^  miCount = 0 \[int\]$', r'^  meColour = EC_Green \[EColour\]$', r'^  mfScale = 1\.5 \[float\]$',
+		 r'^Locals:$', r'^pcCounter = ', r'^iDepth = 3 \[int\]$', r'^Autos:$', r'^iBelow = ', r'^pcCounter = ', r'^iDepth = 3 \[int\]$'], [r'\?\?\?']),
+	('debug-watch' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,settled,watch:1:gaiValues,watch:1:gszName,watch:1:pcCounter->meColour,watch:1:gaiValues[iDepth + 2] + 1,'
+		'watch:1:nope,watch:2:gfScale,settled,open:Watch1:gaiValues,settled,print:Watch1,print:Watch2,hex,settled,print:Locals,hex,'
+		'set:Watch1:gaiValues/[3]:9,set:Watch1:gaiValues/[2]:x,settled,print:Watch1,printuserfile'), SAVE_LAYOUT='1'),
+		#Watches typed in: values, an array opened, errors; Hexadecimal Display; a value written; kept in the .hcp65user.
+		[r'^Watch1:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$', r'^  \[0\] = 3 \[int\]$', r'^  \[3\] = 1 \[int\]$', r'^gszName = ' + P['TEXT_POINTER'] + r' "Debugging" \[const char\*\]$',
+		 r'^pcCounter->meColour = EC_Green \[EColour\]$', r'^gaiValues\[iDepth \+ 2\] \+ 1 = 5 \[int\]$', r'^nope = nope is undefined \[\]$', r'^ =  \[\]$',
+		 r'^Watch2:$', r'^gfScale = 1\.5 \[float\]$', r'^Locals:$', r'^iDepth = ' + P['HEX_INT'] + r' \[int\]$', r'^Not written: gaiValues/\[2\] = x$',
+		 r'^Watch1:$', r'^  \[3\] = 9 \[int\]$', r'<Watch Window="1" Expression="gaiValues"/>', r'<Watch Window="2" Expression="gfScale"/>'], [r'\?\?\?']),
+	('debug-autos' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,out,stopped,settled,printstopped,printcallstack,print:Autos,over,stopped,settled,print:Locals'),
+		#Stepped out: what Sum returned in Autos, with what its caller's line and the line before use; then a step over,
+		#and the value it changed red.
+		[r'^Stopped: yes, .*Debugging\.cpp:39$', r'^=> ' + P['MODULE'] + r'!Sum\(.*iDepth = 1\) Line 39$', r'^Autos:$', r'^Sum returned = 0 \[int\]$', r'^iBelow = 0 \[int\]$',
+		 r'^pcCounter = ', r'^iDepth = 1 \[int\]$', r'^Locals:$', r'^iDepth = 1 \[int\]$'], [r'\?\?\?']),
+	('debug-data-tip' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,datatip:40:18,settled,print:DataTip,open:DataTip:gaiValues,settled,print:DataTip,'
+		'datatip:40:5,print:DataTip,datatip:31:1'),
+		#The data tip of a name in the editor, opened; one of a member chain (pcCounter->Add's pcCounter); none on a keyword.
+		[r'^DataTip:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$', r'^DataTip:$', r'^gaiValues = ', r'^  \[0\] = 3 \[int\]$', r'^  \[3\] = 1 \[int\]$',
+		 r'^DataTip:$', r'^pcCounter = ' + P['POINTER'] + r' \[CCounter\*\]$', r'^No data tip at 31:1$'], []),
+	('debug-data-tip-yields' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,edit:caret:40:18,command:View.QuickDocumentation,edit:printinfo,datatip:40:5,'
+		'edit:key:escape,edit:printinfo,datatip:40:5,print:DataTip'),
+		#The data tip yields to another popup, as a name's tool tip does: with Quick Documentation open the pointer
+		#resting on a name shows none, and once it has gone, the tip (CleanupPlan3 G11, W12: it opened a second popup).
+		[r'^Documentation: \[gaiValues\]$', r'^No data tip at 40:5$', r'^Documentation: none$', r'^DataTip:$', r'^pcCounter = '], []),
+	('debug-quick-watch' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,settled,edit:caret:40:18,command:Debug.QuickWatch,answered:2,print:Watch1'), **{'DIALOG_ANSWER': 'Reevaluate|OK'}),
+		#QuickWatch of the expression at the caret: Reevaluate shows it again; Add Watch (its OK) puts it in Watch 1.
+		[r'^Dialog \[QuickWatch\] answered Reevaluate$', r'^Dialog \[QuickWatch\] answered OK$', r'^Watch1:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$'], []),
+	('debug-data-breakpoint' + P['SUFFIX'], MakeDebugging(P, 'line:53,start,stopped,settled,open:Locals:cCounter,settled,databreak:Locals:cCounter/miCount,databreak:Locals:iTotal,'
+		'databreak:Locals:iTotal,line:53,continue,stopped,settled,printstopped,continue,stopped,settled,printstopped,databreak:Locals:nope'),
+		#Break When Value Changes on a member (iTotal's put on and taken off again): it stops in CCounter::Add after the
+		#store, saying what the value was and is, twice; a value that isn't shown can't be watched.
+		[r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:2[78]$', r'^Debug status: Data breakpoint: cCounter\.miCount changed from 0 to 3 at ',
+		 r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:2[78]$', r'^Debug status: Data breakpoint: cCounter\.miCount changed from 3 to 4 at ',
+		 r'^No data breakpoint: nope$'], [r'iTotal changed', r'\?\?\?']),
+	('debug-new-data-breakpoint' + P['SUFFIX'], dict(MakeDebugging(P, 'line:53,start,stopped,settled,command:Debug.NewDataBreakpoint,answered:1,line:53,continue,stopped,settled,printstopped'),
+		**{'DIALOG_KEYS': 'type:cCounter.miCount', 'DIALOG_ANSWER': 'OK'}),
+		#New Data Breakpoint on an expression's value, in the frame shown.
+		[r'^Dialog \[New Data Breakpoint\] answered OK$', r'^Debug status: Data breakpoint: cCounter\.miCount changed from 0 to 3 at '], [r'\?\?\?']),
+	('debug-inlined-step-out' + P['SUFFIX'], MakeDebugging(P, 'line:39,start,stopped,settled,printcallstack,line:39,out,stopped,settled,printstopped,printcallstack', P['RELEASE']),
+		#Built optimised, stopped in Sum's first call, inlined into main (DebuggerFPlan.txt F2-5): Step Out leaves the
+		#inlined call's code, its own call of Sum stepped over, back in main.
+		[r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!Sum\(.*\) Line 39 \[inlined\]$', r'^   ' + P['MODULE'] + r'!main\(\) Line 53$',
+		 r'^Stopped: yes, .*Debugging\.cpp:5[34]$', r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!main\(\) Line 5[34]$'], [r'\?\?\?']),
+	('debug-inlined-step-over' + P['SUFFIX'], MakeDebugging(P, 'line:39,start,stopped,settled,line:39,over,stopped,settled,printstopped,over,stopped,settled,printstopped,printcallstack', P['RELEASE']),
+		#Built optimised, stopped in Sum's first call, inlined into main: Step Over line 39, its call of Sum run to its end
+		#(the recursion runs line 39 again: DebuggerFixesPlan.txt G2), then over line 40 with CCounter::Add inlined into
+		#it (DebuggerFPlan.txt F2-5), to line 41 of the same inlined call: never in Add.
+		[r'^Stopped: yes, .*Debugging\.cpp:40$', r'^Stopped: yes, .*Debugging\.cpp:41$', r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!Sum\(.*\) Line 41 \[inlined\]$',
+		 r'^   ' + P['MODULE'] + r'!main\(\) Line 53$'],
+		[r'\?\?\?', r'Debugging\.cpp:2[78]$']),
+	('debug-inlined-at-call' + P['SUFFIX'], MakeDebugging(P, 'line:52,start,stopped,settled,line:52,over,stopped,settled,printstopped,printcallstack,over,stopped,settled,printstopped,printcallstack', P['RELEASE']),
+		#Built optimised: line 53's only code is Sum's call, inlined.  Step Over from line 52 stops at the call, none of it
+		#run, shown at line 53 in main (DebuggerFixesPlan.txt G5); Step Over again steps over the inlined call to line 54.
+		[r'^Stopped: yes, .*Debugging\.cpp:53$', r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!main\(\) Line 53$',
+		 r'^Stopped: yes, .*Debugging\.cpp:54$', r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!main\(\) Line 54$'], [r'\?\?\?', r'\[inlined\]']),
+	('debug-inlined-step-into' + P['SUFFIX'], MakeDebugging(P, 'line:52,start,stopped,settled,line:52,over,stopped,settled,printstopped,into,stopped,settled,printstopped,printcallstack', P['RELEASE']),
+		#Built optimised: stopped at Sum's inlined call (line 53), Step Into enters it without running anything (Visual
+		#Studio's): Sum's row at its first line.
+		[r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:53$', r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:3[5-9]$', r'^Call Stack:$',
+		 r'^=> ' + P['MODULE'] + r'!Sum\(.*\) Line 3[5-9] \[inlined\]$', r'^   ' + P['MODULE'] + r'!main\(\) Line 53$'], [r'\?\?\?']),
+	('debug-optimised' + P['SUFFIX'], MakeDebugging(P, 'line:39,start,stopped,settled,printcallstack,print:Locals,continue,stopped,settled,printcallstack,line:39,line:54,continue,stopped,settled,printstopped,print:Locals', P['RELEASE']),
+		#Built optimised, Sum's first call inlined into main: it is a row of its own in the Call Stack (DebuggerFPlan.txt
+		#F2), main's below it at the call, its parameters what the optimiser knows them to be (cCounter's address and 4,
+		#DebuggerFixesPlan.txt G4).  The second stop is Sum(&cCounter, 3), called from the inlined Sum, its parameters
+		#where their values are (F1).  Back in main, what stays in memory (the object whose address went to Sum) is shown,
+		#and so is iTotal where the optimiser kept it: 3 + 1 + 4 + 1.
+		[r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!Sum\(CCounter\* pcCounter = 0x[0-9a-f]+, int iDepth = 4\) Line 39 \[inlined\]$',
+		 r'^   ' + P['MODULE'] + r'!main\(\) Line 53$', r'^   \[External Code\]$', r'^Locals:$', r'^pcCounter = 0x[0-9a-f]+ \[CCounter\*\]$', r'^iDepth = 4 \[int\]$',
+		 r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!Sum\(CCounter\* pcCounter = 0x[0-9a-f]+, int iDepth = 3\) Line 39$',
+		 r'^   ' + P['MODULE'] + r'!Sum\(CCounter\* pcCounter = 0x[0-9a-f]+, int iDepth = 4\) Line 39 \[inlined\]$', r'^   ' + P['MODULE'] + r'!main\(\) Line 53$',
+		 r'^Stopped: yes, .*Debugging\.cpp:54$', r'^Locals:$', r'^cCounter = \{\.\.\.\} \[CCounter\]$', r'^iTotal = 9 \[int\]$'], [r'\?\?\?'])]
+
+
+CHECKS = [
+	('debug-dialog', {
+		'OPEN': 'Kernal.cpp', 'DIALOG_ANSWER': 'Cancel', 'DEBUG': 'clickmenu:Debug/New Breakpoint at Address...,answered:1,printtabs'},
+		[r'^Tabs: .*>Kernal\.cpp'], [r'not found', r'disabled']),
+	('breakpoint', dict(MakeNavigationCopy(), **{
+		#On a copy of the navigation checks' project, as it writes the breakpoint beside the solution.
+		'OPEN': 'Shapes.cpp', 'DEBUG': 'line:12,buildtab,wait:300,printtabs'}),
+		[r'^Tabs: .*>Shapes\.cpp'], []),
+] + DebuggingChecks(DEBUGGING_W65C816) + DebuggingChecks(DEBUGGING_65C64) + [
+	('debug-malformed-step', MakeDebugging(DEBUGGING_W65C816, 'frame:1:2,print:Locals:x,waitdelay:nope,printbreakpoints'),
+		#A window's step with the wrong parts says so and is passed over (CleanupPlan3 A10, question 13: before debugging
+		#it waited for a stop that never came), as a delay waitdelay: doesn't know does (CleanupPlan2 K3).
+		[r"^Debug script: \[1:2\] isn't frame:<n>$", r"^Debug script: \[Locals:x\] isn't print:<window>$",
+		 r"^Debug script: \[nope\] isn't waitdelay:<tip\|caretusages\|userfile\|recent\|navigation\|bookmarks\|edits>$"], []),
+	('debug-settled', MakeDebugging(DEBUGGING_W65C816, 'line:37,start,stopped,settled,print:Locals,printcallstack,stop'),
+		#settled waits, after a stop, until the windows have every value they read (the memory they asked for has come),
+		#so Locals and the Call Stack are printed whole however long the emulator takes to answer (CleanupPlan2 K3: a
+		#fixed wait:1500 did that, on a good day).
+		[r'^Locals:$', r'^pcCounter = 0x00[0-9a-f]{4} \[CCounter\*\]$', r'^iDepth = 0 \[int\]$', r'^Call Stack:$',
+		 r'^   debugging\.exe!main\(\) Line 53$'], [r'\?\?\?', r' \*$']),
+	('debug-break', MakeDebugging(DEBUGGING_W65C816, 'start,wait:2500,break,printstopped,stop'),
+		#Break All while running stops where it is: after the program, in the kernal, which has no source (the W65C816's
+		#only: the 65C64's session ends with its program, so there is nothing running to break) (CleanupPlan3 A10).
+		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, :0$', r'^Debug status: Broke in at '], []),
+	('breakpoint-enable-actions', {
+		#A breakpoint is disabled and enabled without being removed, as IntelliJ's: Alt+Enter on its line offers
+		#Disable Breakpoint (then Enable Breakpoint), and Alt+click on it in the gutter does the same; an Alt+click on
+		#a line with none puts one there, as a click does (CleanupPlan3 G15).
+		'SOLUTION': NAVIGATION, 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'DEBUG': 'command:Debug.ToggleBreakpoint,edit:contextactions,command:Debug.DisableBreakpoint,printbreakpoints,edit:contextactions,'
+		         'edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:12:alt,printbreakpoints,edit:glyphclick:14:alt,printbreakpoints'},
+		[r'^Context actions:.* Disable Breakpoint$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Context actions:.* Enable Breakpoint$',
+		 r'^Breakpoint: Shapes\.cpp:12 -> 0 at$', r'^Breakpoint: Shapes\.cpp:12 -> 0 at \(disabled\)$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$'], [r'ERROR']),
+	('breakpoints-follow-edits', {
+		#A source breakpoint stays on its statement as the file is edited: lines put in above it move it down; its line
+		#taken out takes it away, and undoing that puts it back; its line joined to the one above (Backspace at its
+		#start) takes it up with it (CleanupPlan3 G16, question 16: it kept its line number).
+		'SOLUTION': NAVIGATION, 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'DEBUG': 'command:Debug.ToggleBreakpoint,printbreakpoints,edit:caret:3:1,edit:key:enter,edit:key:enter,printbreakpoints,'
+		         'edit:caret:14:1,edit:selectto:15:1,edit:key:backspace,printbreakpoints,edit:undo,printbreakpoints,edit:caret:14:1,edit:key:backspace,printbreakpoints'},
+		[r'^Breakpoint: Shapes\.cpp:12 -> 0 at$', r'^Source breakpoints: 1$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$', r'^Source breakpoints: 1$',
+		 r'^Source breakpoints: 0$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$', r'^Source breakpoints: 1$', r'^Breakpoint: Shapes\.cpp:13 -> 0 at$',
+		 r'^Source breakpoints: 1$'], [r'ERROR']),
+]

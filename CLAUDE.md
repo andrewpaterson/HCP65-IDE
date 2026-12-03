@@ -8,7 +8,8 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
 
 - `HCP65IDE/HCP65IDE`: the IDE, one class per feature (`IDE*.cpp`) reached through `CIDEContent`'s getters.
   Commands are named strings (`"Refactor.Rename"`, `"Navigate.FindUsages"`).
-- `HCP65IDE/Checks`: the IDE checks (`IDEChecks.py`) and their fixtures (`Input/`).
+- `HCP65IDE/Checks`: the IDE checks: `IDEChecks.py` (the runner and shared fixtures), `IDEChecksAreas/` (the checks,
+  a module for each area) and their solutions (`Input/`).
 - `HCP65Build`: `hcp65build`, the command-line builder for HCP65 programs.
 - `HCP65Index`: `hcp65index`, which indexes solutions with IndexLib and writes the symbol table the website's
   references to code resolve against (`../HCP65/Website/DocsPlan.txt` D).
@@ -56,7 +57,8 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   scripting a run make it scripted (no native input); the others it lists name a file or a program, change what a
   script step does, or check drawing, and don't.
 - Checks: `cd HCP65IDE/Checks && python3 IDEChecks.py [check names]`.  They run `HCP65IDERef` and restore
-  the user's recent-files and layout files.  Delete `Checks/__pycache__` if a run leaves it.
+  the user's recent-files and layout files.  A new check goes in its area's module in `IDEChecksAreas`.
+  Delete `Checks/__pycache__` and `Checks/IDEChecksAreas/__pycache__` if a run leaves them.
 - The debugger checks run `../build/HCP65EmulatorRelease/HCP65EmulatorRef` and `../build/X65C64Emulator` on
   TestHCP65Lib's `Output/BootCard.img`: build both and run TestHCP65Lib first, and rebuild both after a change to the
   debug protocol or records, or the checks wait for an emulator that doesn't answer.

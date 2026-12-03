@@ -1,0 +1,306 @@
+#The IDE checks of the rest: git, the Claude tab, tool windows, menus, the explorer, indexing, the script itself.
+#IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
+import atexit, os, shutil, tempfile
+from IDEChecks import *
+
+
+def MakeIndexTarget(szSolution):
+	#Input/Debugging's solution for a processor opened and indexed, not built, and Go to asked for the functions it
+	#has one of for each compiler.  What opening it leaves beside it goes at the end.
+	atexit.register(CleanDebugging)
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	return {'SOLUTION': os.path.join(DEBUGGING, szSolution), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'WAIT_INDEX': '1', 'GOTO': '2:OnlyOn', 'DEBUG': 'printindexing'}
+
+
+def MakeIndexingProblemsKernel():
+	#A copy of the test solution whose kernel's indexing has problems: Kernel.cpp includes Defs.h, which defines V again
+	#differently on its line 2, and Gone.h, which isn't there, on its line 2.  Its recent solutions are apart from the
+	#user's.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szKernel = os.path.join(CopyWorkspace(), 'Kernel')
+	open(os.path.join(szKernel, 'Kernel.cpp'), 'w', newline='').write('#include "Defs.h"\n#include "Gone.h"\nint main(void) { return V; }\n')
+	open(os.path.join(szKernel, 'Defs.h'), 'w', newline='').write('#define V 1\n#define V 2\n')
+	return {'SOLUTION': os.path.join(szKernel, 'Kernel.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+CHECKS = [
+	('indexing-text-menu', dict(MakeIndexingProblemsKernel(), **{
+		#The Indexing tab has the menu the Build tab has; the editor keeps its own menu.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'wait:1500,edit:outputmenu:indexing:Defs.h,edit:outputmenuclick:Copy All,edit:printclipboard'}),
+		[r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All$', r'^Clipboard:$', r'Defs\.h'], [r'Menu Output: none']),
+	('indexing-full-paths', dict(MakeIndexingProblemsKernel(), **{
+		#The Indexing tab's problems name the files they are in by their full paths (a header's name can be in more than
+		#one include directory), in the failure colour.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'wait:1500,printindexing,edit:printoutputcolours:indexing'}),
+		[r'^Indexing: \d+ ms, 1 units with problems$', r'^(/|[A-Za-z]:\\)\S*[/\\]Kernel[/\\]Defs\.h \(2, 9\): The macro is defined again differently',
+		 r'^(/|[A-Za-z]:\\)\S*[/\\]Kernel[/\\]Kernel\.cpp \(2, 10\): Could not include file "Gone\.h"$', r'^Output colour: error \[(/|[A-Za-z]:\\)\S*[/\\]Defs\.h ',
+		 r'^Output colour: error \[(/|[A-Za-z]:\\)\S*[/\\]Kernel\.cpp ', r'^Output colours: 2$'], []),
+	('indexing-step-in-pane', dict(MakeIndexingProblemsKernel(), **{
+		#In the Indexing tab, Next Occurrence steps through its problems, the tab keeping the keys, to the last.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'edit:focus:indexing,command:Navigate.NextOccurrence,edit:print,command:Navigate.NextOccurrence,edit:print,'
+		         'command:Navigate.NextOccurrence,printstatus'}),
+		[r'Defs\.h line 2: \[#define V 2\]', r'Kernel\.cpp line 2: \[#include "Gone\.h"\]',
+		 r'^Status line: No indexing problems after this one\.$'], [r'not enabled', r'\(focus\)']),
+	('indexing-double-click', dict(MakeIndexingProblemsKernel(), **{
+		#A double click on a problem in the Indexing tab opens the header it is in, and the editor has the keys.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'wait:1500,edit:outputdoubleclick:indexing:Defs.h,edit:print'}),
+		[r'Defs\.h \(focus\) line 2: \[#define V 2\]'], [r'not enabled']),
+	('index-template-itself', dict(MakeTemplatesCopy(), **{
+		#The index checks a template in its own words: what the body of a template nothing instantiates names is a
+		#usage (CRack<M>::Level calls CGauge::Read).
+		'WAIT_INDEX': '1', 'OPEN': 'Mix.h', 'CARET': '15:8', 'EDIT': 'usages'}),
+		[r'^Usages of Read  11 usages$', r'^      Rack\.h  1$', r'^        CRack  1$', r'^          14: int  Level\(void\) \{ return mcGauge\.Read\(\); \}$'],
+		[]),
+	('index-parent-includes', {
+		#Units reaching Engine.h with "../Engine.h" (Sub/User.cpp in its project's directory, Tool/Tool.cpp from outside
+		#every include directory of its project) and "..\\Engine.h" (Sub/Indented.cpp) include it, as MSVC does: the
+		#index has no problems, and has CEngine at its 4 places (the 5th is in code LINUX_GNU leaves out).
+		'SOLUTION': RENAME_FILE, 'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '5:8',
+		'DEBUG': 'printindexing,edit:renamable,edit:usagegroups:,edit:usages'},
+		[r'^Indexing: \d+ ms, 0 units with problems$', r'^Rename: CEngine \[CEngine\] at 4 places, 0 overrides$', r'^Usages of CEngine  3 usages$'],
+		[r'Could not include']),
+	('index-windows-headers', {
+		#<windows.h> is read whole: on Linux MinGW's headers stand in for the Windows SDK's, and know the target by GCC's
+		#name for it (__i386__), which winnt.h stopped with an #error without.
+		'SOLUTION': WINDOWS_HEADERS, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DEBUG': 'wait:1500,printindexing'},
+		[r'^Indexing: \d+ ms, 0 units with problems$', r'^Indexing 1 files? \(Debug\|Win32\)$'], [r'#error', r'Could not include']),
+	('index-windows-headers-x64', {
+		#The same for x64 (__x86_64__).
+		'SOLUTION': WINDOWS_HEADERS, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CONFIGURATION': 'Debug|x64', 'DEBUG': 'wait:1500,printindexing'},
+		[r'^Indexing: \d+ ms, 0 units with problems$', r'^Indexing 1 files? \(Debug\|x64\)$'], [r'#error', r'Could not include']),
+	('close-cancel-and-navigate', {
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'DIALOG_ANSWER': 'Cancel',
+		'DEBUG': 'closetab,answered:1,printtabs,edit:caret:26:12,gotosource,printtabs,switchfile,printtabs'},
+		[r'^Tabs: .*>CalculatorParser\.cpp\*$', r'^Tabs: .*CalculatorParser\.cpp\* >CalculatorParser\.h$',
+		 r'^Tabs: .*>CalculatorParser\.cpp\* CalculatorParser\.h$'], []),
+	('exit-dont-save', {
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'EDIT': 'type:X,open:CalculatorSymbols.cpp,type:Y',
+		'DIALOG_ANSWER': "Don't Save", 'DEBUG': 'exit', 'SNAPSHOT': None},
+		[], []),
+	('git-and-diffs', {
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'CHANGE': '36', 'DIALOG_ANSWER': "Don't Save",
+		'DEBUG': 'wait:300,printgit,clickmenu:Git/Compare with HEAD,printdiffs,closeall,printdiffs'},
+		[r'^Git: branch \[Git: \w+\] change popup open$',
+		 r'^Diffs: \[>CalculatorParser\.cpp \(HEAD vs\. Your version\)\]$', r'^Diffs:$'], []),
+	('git-change-popup-closes', {
+		#The change popup shows the change as it was when it opened, so a press in the code, an edit, Escape and a
+		#scroll each close it (Rollback would otherwise put the old lines over lines an edit had moved there), and it
+		#is told however it closed.  It opens at the left of the code in view, though X typed in line 36 scrolls the
+		#code sideways.  Its change bar is clicked for real each time.
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X', 'DIALOG_ANSWER': "Don't Save",
+		'DEBUG': 'wait:300,edit:changebarclick:36,printgit,edit:presseditor,printgit,'
+		         'edit:changebarclick:36,printgit,edit:type:Y,printgit,'
+		         'edit:changebarclick:36,printgit,edit:keys:Escape,printgit,'
+		         'edit:changebarclick:36,printgit,edit:keys:Control+End,wait:300,printgit'},
+		[r'^Git: branch \[Git: \w+\] change popup open$', r"^Git: change popup 0 right of the code's left$", r'^Pressed: the editor$', r'^Git: branch \[Git: \w+\] change popup closed$',
+		 r'^Git: branch \[Git: \w+\] change popup open$', r'^Git: branch \[Git: \w+\] change popup closed$', r'^Git: branch \[Git: \w+\] change popup open$', r'^Git: branch \[Git: \w+\] change popup closed$', r'^Git: branch \[Git: \w+\] change popup open$', r'^Git: branch \[Git: \w+\] change popup closed$'], []),
+	('git-dialogs', {
+		'OPEN': 'CalculatorParser.cpp', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'clickmenu:Git/Compare with Revision...,answered:1,printdiffs,clickmenu:Git/Compare with Branch...,answered:2,printdiffs'},
+		[r'^Diffs: \[>CalculatorParser\.cpp \(HEAD~1 vs\. Your version\)\]$',
+		 r'^Diffs: \[CalculatorParser\.cpp \(HEAD~1 vs\. Your version\)\] \[>CalculatorParser\.cpp \(\w+ vs\. Your version\)\]$'], []),
+	('explorer', {
+		'OPEN': 'CalculatorParser.cpp', 'EDIT': 'explorer', 'DEBUG': 'printexplorer'},
+		[r'^Explorer: \[.*[/\\]BaseLib[/\\]CalculatorParser\.cpp\]$'], []),
+	('index-target', MakeIndexTarget('Debugging.sln'),
+		#A solution read with an HCP65 configuration is indexed as hcp65build compiles it: the W65C816's defines and
+		#none of MSVC's, so the function in #ifdef __W65C816__ is found and the ones in #ifdef _WIN32 and __65C64__
+		#aren't; and Libc65's headers, so nothing is missing.
+		[r'^Go to \[OnlyOn\]: 1 result', r'^  OnlyOnW65C816'], [r'OnlyOnWindows', r'OnlyOn65C64']),
+	('index-target-65c64', MakeIndexTarget(os.path.join('..', 'Debugging65C64', 'Debugging65C64.sln')),
+		[r'^Go to \[OnlyOn\]: 1 result', r'^  OnlyOn65C64'], [r'OnlyOnWindows', r'OnlyOnW65C816']),
+	('script-step-problems', {
+		#A step no table has, in either script, or whose place isn't <line>:<column>, says so: "Script step <step>: <what
+		#is wrong>" (CleanupPlan2 question 17: they did nothing, and the debugger's waited for a stop, for ever outside
+		#debugging).  Every other check fails on that line.
+		'RECENT': CALCULATOR_RECENT, 'OPEN': 'CalculatorParser.cpp', 'EDIT': 'caret:12,nosuchstep',
+		'DEBUG': 'nosuchdebugstep,edit:selectto:x:1,edit:caret:2:1,printstatus'},
+		[r"^Script step caret:12: its argument isn't <line>:<column>$", r'^Script step nosuchstep: no step has that name$',
+		 r'^Script step nosuchdebugstep: no step has that name$', r"^Script step selectto:x:1: its argument isn't <line>:<column>$",
+		 r'^Status line: '], []),
+	('menus', {
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:4', 'DEBUG': 'printmenus,clickmenu:View/Nope'},
+		[r'^Menu File: New>, Save File as Template\.\.\., Open Project/Solution\.\.\., Add Solution\.\.\., Close Solution, Recent Solutions>, Clear Recent Solutions, Save \[Ctrl\+S\], Save All \[Ctrl\+Shift\+S\], Compare with File\.\.\., Settings\.\.\. \[Ctrl\+Alt\+S\], Exit$',
+		 r'^Menu File/New: C\+\+ Class\.\.\., C\+\+ Header\.\.\., C\+\+ Source\.\.\.$',
+		 r'^Menu File/Recent Solutions: 1 ',
+		 r'^Menu Edit: Undo \[Ctrl\+Z\](\(disabled\))?, Redo \[Ctrl\+Shift\+Z\](\(disabled\))?, Cut \[Ctrl\+X\], Copy \[Ctrl\+C\], Paste \[Ctrl\+V\], Paste from History\.\.\. \[Ctrl\+Shift\+V\], Select All \[Ctrl\+A\], Extend Selection \[Ctrl\+W\], Shrink Selection \[Ctrl\+Shift\+W\], Comment Selection \[Ctrl\+K, C\], Uncomment Selection \[Ctrl\+K, U\], Comment with Block Comment \[Ctrl\+Shift\+/\], Move Line Up \[Ctrl\+Shift\+Up\], Move Line Down \[Ctrl\+Shift\+Down\], Reformat Code \[Ctrl\+Alt\+L\], Find\.\.\. \[Ctrl\+F\], Replace\.\.\. \[Ctrl\+R\], Find Next \[F3\], Find Previous \[Shift\+F3\], Find Word at Caret \[Ctrl\+F3\], Find in Files\.\.\. \[Ctrl\+Shift\+F\], Replace in Files\.\.\. \[Ctrl\+Shift\+R\], Find Duplicates\.\.\. \[Ctrl\+Alt\+Shift\+D\], Complete Code \[Ctrl\+Space\], Complete Code by Type \[Ctrl\+Shift\+Space\]$',
+		 r'^Menu Navigate: Back \[Ctrl\+Alt\+Left\](\(disabled\))?, Forward \[Ctrl\+Alt\+Right\](\(disabled\))?, Class\.\.\. \[Ctrl\+N\], File\.\.\. \[Ctrl\+Shift\+N\], Symbol\.\.\. \[Ctrl\+Alt\+Shift\+N\], Action\.\.\. \[Ctrl\+Shift\+A\], Line:Column\.\.\. \[Ctrl\+G\], Go to Source \[Ctrl\+B\], Go to Definition \[F12\], Go to Implementation\(s\) \[Ctrl\+Alt\+B\], Go to Type Declaration \[Ctrl\+Shift\+B\], Go to Super Method \[Ctrl\+U\], Go to Related Symbol \[Ctrl\+Alt\+Home\], Switch Header/Source \[Alt\+O\], File Structure \[Ctrl\+F12\], Next Method \[Alt\+Down\], Previous Method \[Alt\+Up\], Toggle Bookmark \[Ctrl\+F11\], Toggle Bookmark with Mnemonic\.\.\. \[Ctrl\+Shift\+F11\], Next Bookmark \[F2\], Previous Bookmark \[Shift\+F2\], Next Change \[Ctrl\+Alt\+Shift\+Down\], Previous Change \[Ctrl\+Alt\+Shift\+Up\], Highlight Usages in File \[Ctrl\+Shift\+F7\], Recent Files \[Ctrl\+E\], Recent Locations \[Ctrl\+Shift\+E\], Last Edit Location \[Ctrl\+Shift\+Backspace\], Next Edit Location, Select In\.\.\. \[Alt\+F1\], Type Hierarchy \[Ctrl\+H\], Method Hierarchy \[Ctrl\+Shift\+H\], Call Hierarchy \[Ctrl\+Alt\+H\], Find Usages \[Alt\+F7\], Show Usages \[Ctrl\+Alt\+F7\], Find All References \[Shift\+F12\], Find Usages Settings\.\.\. \[Ctrl\+Alt\+Shift\+F7\], Next Occurrence \[Ctrl\+Alt\+Down\], Previous Occurrence \[Ctrl\+Alt\+Up\]$',
+		 r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Find Usages \[Alt\+3\], Find \[Alt\+9\], Duplicates, Bookmarks \[Alt\+2\], Hierarchy \[Alt\+8\], Build \[Alt\+6\], Indexing, Problems, Run \[Alt\+4\], Debug \[Alt\+5\], Locals, Call Stack, Autos, Watch 1, Watch 2, Watch 3, Watch 4, Claude, Hide All Tool Windows \[Ctrl\+Shift\+F12\], Jump to Last Tool Window(\(disabled\))?, Quick Definition \[Ctrl\+Shift\+I\], Parameter Info \[Ctrl\+P\], Type Info \[Ctrl\+Shift\+P\], Quick Documentation \[Ctrl\+Q\], Increase Font Size \[Ctrl\+=\], Decrease Font Size \[Ctrl\+-\], Reset Font Size \[Ctrl\+0\]$',
+		 r'^Menu Git: Compare with HEAD, Compare with Branch\.\.\., Compare with Revision\.\.\.$',
+		 r'^Menu Build: Build \[Ctrl\+F9\], Rebuild All, Edit Build Configurations\.\.\.$',
+		 r'^Menu Debug: Start Debugging \[F5\], Start Without Debugging \[Ctrl\+F5\], Stop Debugging \[Shift\+F5\], Stop Running(\(disabled\))?, Restart \[Ctrl\+Shift\+F5\], Break All \[Ctrl\+Pause/Break\], Attach to Emulator\.\.\., Step Into \[F11\], Step Over \[F10\], Step Out \[Shift\+F11\], Toggle Breakpoint \[F9\], New Breakpoint at Address\.\.\., New Data Breakpoint\.\.\.(\(disabled\))?, Delete All Breakpoints, Edit Configurations\.\.\., Windows>, QuickWatch\.\.\. \[Shift\+F9\](\(disabled\))?$',
+		 r'^Menu Window: Reset Window Layout, Close All Documents, Switcher \[Ctrl\+Tab\], Select Next Tab \[Alt\+Right\], Select Previous Tab \[Alt\+Left\], Reopen Closed Tab(\(disabled\))?$',
+		 r'^Menu Editor: Go to Source \[Ctrl\+B\], Find Usages \[Alt\+F7\], Find Usages Settings\.\.\. \[Ctrl\+Alt\+Shift\+F7\], Show Context Actions \[Alt\+Enter\], Rename\.\.\. \[Shift\+F6\], Refactor>, Toggle Bookmark \[Ctrl\+F11\], Toggle Breakpoint \[F9\], Add Watch, QuickWatch\.\.\. \[Shift\+F9\](\(disabled\))?, Cut \[Ctrl\+X\], Copy \[Ctrl\+C\], Paste \[Ctrl\+V\], Paste from History\.\.\. \[Ctrl\+Shift\+V\], Compare with Clipboard, Ask Claude\.\.\.$',
+		 r"^Menu Editor/Refactor: Rename File\.\.\., Safe Delete\.\.\. \[Alt\+Delete\], Introduce Variable\.\.\. \[Ctrl\+Alt\+V\], Introduce Field\.\.\. \[Ctrl\+Alt\+F\], Introduce Constant\.\.\. \[Ctrl\+Alt\+C\], Introduce Parameter\.\.\. \[Ctrl\+Alt\+P\], Introduce Typedef\.\.\. \[Ctrl\+Alt\+K\](\(disabled\))?, Inline\.\.\. \[Ctrl\+Alt\+N\], Change Signature\.\.\. \[Ctrl\+F6\], Unify Parameter Names, Generate Definition \[Ctrl\+Shift\+D\], Generate Declaration, Move Definition out of Class, Move Definition into Class, Pull Members Up\.\.\., Push Members Down\.\.\., Move\.\.\. \[F6\], Copy Class\.\.\., Move to Namespace\.\.\., Extract Method\.\.\. \[Ctrl\+Alt\+M\](\(disabled\))?, Extract Superclass\.\.\., Extract Interface\.\.\., Extract Class\.\.\., Encapsulate Field\.\.\., Optimise \#includes \[Ctrl\+Alt\+O\], Convert Macro\.\.\., Convert Pointer to Reference, Convert Reference to Pointer, Convert Enum to Enum Class\.\.\., Write Template's Interface\.\.\., Make Member Function const, Make Member Function static, Convert Function to Member Function, Convert Member Function to Function, Extract Template Parameter\.\.\., Remove Template Parameter$",
+		 r'^Menu Explorer: Set as Startup Solution, Set as Startup Project(\(disabled\))?, Remove Solution, Rename\.\.\., Open with System Program(\(disabled\))?, Reformat Code(\(disabled\))?, Properties\.\.\.(\(disabled\))?, Always Select Opened File, Open Files with Single Click$',
+		 r'^Menu New: C\+\+ Class\.\.\., C\+\+ Header\.\.\., C\+\+ Source\.\.\., Copy Class\.\.\.$',
+		 r'^Menu item \[View/Nope\] not found$'], []),
+	('menu-clicks', {
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:4', 'DIALOG_ANSWER': 'Cancel',
+		'DEBUG': 'clickmenu:Editor/Rename...,answered:1,clickmenu:Navigate/File...,answered:2,clickmenu:Editor/Find Usages,'
+			'clickmenu:Editor/Go to Source,printtabs,clickmenu:Edit/Select All,clickmenu:View/Build,'
+			'clickmenu:Window/Reset Window Layout,clickmenu:Explorer/Set as Startup Solution,clickmenu:File/Save All,printtabs'},
+		[r'^Dialog \[Rename\] answered Cancel$', r'^Dialog \[Go To\] answered Cancel$',
+		 r'^Tabs: .*>CalculatorParser\.h$', r'^Tabs: .*>CalculatorParser\.h$'], [r'not found', r'disabled']),
+	('user-file-not-kept', dict(MakeNavigationCopy('  <RecentFile File="{folder}/Shapes.h" Line="6" Column="2"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="12"/>\n'), **{
+		#A run that keeps no settings writes nothing of the user's file: a bookmark toggled doesn't rewrite it, and the
+		#recent files in it stay (CleanupPlan3 P7 and G2, question 7: bookmarks, breakpoints and watches wrote it anyway,
+		#without the recent files, whose parts wrote nothing then).
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h',
+		'DEBUG': 'edit:caret:5:1,command:Bookmarks.Toggle,wait:3000,printuserfile'}),
+		[r'^User file:$', r'<RecentFile File="\S*Shapes\.h" Line="6" Column="2"/>', r'<Bookmark File="\S*Shapes\.cpp" Line="12"/>'], [r'Shapes\.h" Line="5"']),
+	('explorer-options', {
+		#Solution Explorer's menu's Always Select Opened File selects the file of the editor shown in the tree as tabs
+		#are chosen (the checks' own opening of a file selects it there anyway), and Open Files with Single Click has
+		#one click open a file; both are written with the settings, and neither once both are off.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5', 'SETTINGS': MakeSettingsFile(),
+		'DEBUG': 'edit:open:Shapes.h,edit:open:Main.cpp,command:Window.PreviousTab,printtabs,printexplorer,command:Explorer.AlwaysSelectOpenedFile,printexplorer,command:Window.PreviousTab,printexplorer,'
+		         'command:Explorer.OpenFilesWithSingleClick,printexplorer,edit:print,printsettings,command:Explorer.AlwaysSelectOpenedFile,command:Explorer.OpenFilesWithSingleClick,command:Window.NextTab,printtabs,printexplorer,printsettings'},
+		[r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$', r'^Explorer: \[.*Navigation/Main\.cpp\]$', r'^Explorer: \[.*Navigation/Shapes\.h\]$', r'^Explorer options: always select$',
+		 r'^Explorer: \[.*Navigation/Shapes\.cpp\]$', r'^Explorer options: always select$', r'^Explorer: \[.*Navigation/Shapes\.cpp\]$', r'^Explorer options: always select single click$',
+		 r'Shapes\.cpp \(focus\) line 12: ', r'<Explorer AlwaysSelect="true" SingleClick="true"/>', r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$',
+		 r'^Explorer: \[.*Navigation/Shapes\.cpp\]$', r'^Settings file:$', r'^</Settings>$'], [r'ERROR', r'not found, not enabled']),
+	('explorer-options-read', {
+		#The settings as they were written: the tree follows the editor shown and opens with one click.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Explorer AlwaysSelect="true" SingleClick="true"/>\n</Settings>\n'),
+		'DEBUG': 'edit:open:Shapes.h,edit:open:Main.cpp,command:Window.PreviousTab,printexplorer'},
+		[r'^Explorer: \[.*Navigation/Shapes\.h\]$', r'^Explorer options: always select single click$'], [r'ERROR']),
+	('tool-window-keys', {
+		#A tool window's key (Alt+2 Bookmarks ... Alt+9 Find, and Structure's and Hierarchy's): the window is shown, in
+		#front of its group's tabs, and has the keys; run again while it has them, it is hidden and the editor has the
+		#keys.  A window shown that hasn't the keys is given them, not hidden.  Jump to Last Tool Window shows the one
+		#that last had the keys, hidden since or not.  View has each window's keys beside its name.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '6:10',
+		'DEBUG': 'edit:printtoolwindows,command:View.Bookmarks,edit:printtoolwindows,command:View.Bookmarks,edit:printtoolwindows,edit:print,'
+		         'command:View.Build,command:View.FindUsages,edit:printtoolwindows,command:View.Build,edit:printtoolwindows,'
+		         'command:View.Structure,edit:printtoolwindows,command:View.Structure,edit:printtoolwindows,edit:print,command:View.JumpToLastToolWindow,edit:printtoolwindows,'
+		         'command:Navigate.TypeHierarchy,edit:printtoolwindows,command:View.Hierarchy,edit:printtoolwindows,command:View.Hierarchy,edit:printtoolwindows,'
+		         'command:View.Run,command:View.Debug,command:View.Find,edit:printtoolwindows,printmenus'},
+		[r'^Tool windows: Solution Explorer 1 \(front\), Structure 2, Find Usages 1 \(front\), Find 2, Duplicates 3, Bookmarks 4, Hierarchy 5, Build 6, Indexing 7, Problems 8, Run 9, Debug 10, Locals \(hidden\), Call Stack \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Claude 11$', r'^Last tool window: none$',
+		 r'^Tool windows: .*Find Usages 1, .*Bookmarks 4 \(front, keys\), ', r'^Last tool window: Bookmarks$',
+		 r'^Tool windows: .*Bookmarks \(hidden\), Hierarchy 4 \(front\), ', r'^Last tool window: Bookmarks$', r'Main\.cpp \(focus\) line 6: ',
+		 r'^Tool windows: .*Find Usages 1 \(front, keys\), .*Build 5, ', r'^Tool windows: .*Find Usages 1, .*Build 5 \(front, keys\), ', r'^Last tool window: Build$',
+		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front, keys\), ', r'^Tool windows: Solution Explorer \(front\), Structure \(hidden\), ', r'^Last tool window: Structure$', r'Main\.cpp \(focus\) line 6: ',
+		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front, keys\), ',
+		 r'^Tool windows: .*Hierarchy 4 \(front, keys\), ', r'^Tool windows: .*Hierarchy \(hidden\), ', r'^Tool windows: .*Hierarchy 4 \(front, keys\), ',
+		 r'^Tool windows: .*Find 2 \(front, keys\), ', r'^Last tool window: Find$',
+		 r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Find Usages \[Alt\+3\], Find \[Alt\+9\], Duplicates, Bookmarks \[Alt\+2\], Hierarchy \[Alt\+8\], Build \[Alt\+6\], Indexing, Problems, Run \[Alt\+4\], Debug \[Alt\+5\], Locals, Call Stack, Autos, Watch 1, Watch 2, Watch 3, Watch 4, Claude, '
+		 r'Hide All Tool Windows \[Ctrl\+Shift\+F12\], Jump to Last Tool Window, Quick Definition'], [r'ERROR']),
+	('tool-window-real-keys', {
+		#The tool windows' keys as a keyboard's presses: Alt+2 from the editor shows Bookmarks with the keys, and Alt+2
+		#again, pressed in Bookmarks, hides it; Alt+7 the same for Structure, from its tree; Control+Shift+F12 hides
+		#every tool window and, again, puts them back.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '6:10',
+		'DEBUG': 'edit:printcrumbs,edit:press:Left Alt,edit:tap:2,edit:release:Left Alt,edit:printtoolwindows,edit:press:Left Alt,edit:tap:2,edit:release:Left Alt,edit:printtoolwindows,edit:print,'
+		         'edit:press:Left Alt,edit:tap:7,edit:release:Left Alt,edit:printtoolwindows,edit:press:Left Alt,edit:tap:7,edit:release:Left Alt,edit:printtoolwindows,'
+		         'edit:press:Left Control,edit:press:Left Shift,edit:tap:F12,edit:release:Left Shift,edit:release:Left Control,edit:printtoolwindows,'
+		         'edit:press:Left Control,edit:press:Left Shift,edit:tap:F12,edit:release:Left Shift,edit:release:Left Control,edit:printtoolwindows,edit:print'},
+		[r'^Tool windows: .*Bookmarks 4 \(front, keys\), ', r'^Tool windows: .*Bookmarks \(hidden\), ', r'Main\.cpp \(focus\) line 6: ',
+		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front, keys\), ', r'^Tool windows: Solution Explorer \(front\), Structure \(hidden\), ',
+		 r'^Tool windows: Solution Explorer \(hidden\), Structure \(hidden\), Find Usages \(hidden\), .*Claude \(hidden\)$',
+		 r'^Hidden by Hide All: Solution Explorer, Claude, Debug, Run, Problems, Indexing, Build, Hierarchy, Duplicates, Find, Find Usages$',
+		 r'^Tool windows: Solution Explorer \(front\), Structure \(hidden\), Find Usages 1, Find 2, Duplicates 3, Bookmarks \(hidden\), Hierarchy 4 \(front\), Build 5, Indexing 6, Problems 7, Run 8, Debug 9, Locals \(hidden\), Call Stack \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Claude 10$',
+		 r'^Hidden by Hide All: none$', r'Main\.cpp \(focus\) line 6: '], [r'ERROR']),
+	('tool-windows-hide-all', {
+		#Hide All Tool Windows: every docked tool window is hidden and the editor has the keys; again, they are back
+		#where they were, each group as large, its tabs in their order and the same tab in front.  Windows shown by
+		#themselves in between (and hidden by their keys or by the command) don't take the others' place: what was
+		#hidden is kept until it is put back, and a window goes back to where it was the first time.  With nothing
+		#docked and nothing hidden by it, the status line says so.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '6:10',
+		'DEBUG': 'command:View.Structure,command:View.Build,edit:printtoolwindows,command:View.HideAllToolWindows,edit:printtoolwindows,edit:print,'
+		         'command:View.HideAllToolWindows,edit:printtoolwindows,command:View.HideAllToolWindows,command:View.Find,edit:printtoolwindows,command:View.Find,'
+		         'command:View.Run,command:View.Bookmarks,edit:printtoolwindows,command:View.HideAllToolWindows,edit:printtoolwindows,command:View.HideAllToolWindows,edit:printtoolwindows'},
+		[r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Hierarchy 5, Build 6 \(front, keys\), Indexing 7, Problems 8, Run 9, Debug 10, Locals \(hidden\), Call Stack \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Claude 11$',
+		 r'^Tool window areas: Structure 5,72 320x699, Build 330,591 945x180$', r'^Hidden by Hide All: none$',
+		 r'^Tool windows: Solution Explorer \(hidden\), Structure \(hidden\), Find Usages \(hidden\), Find \(hidden\), Duplicates \(hidden\), Bookmarks \(hidden\), Hierarchy \(hidden\), Build \(hidden\), Indexing \(hidden\), Problems \(hidden\), Run \(hidden\), Debug \(hidden\), Locals \(hidden\), Call Stack \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Claude \(hidden\)$',
+		 r'^Tool window areas: none$', r'^Last tool window: Build$', r'^Hidden by Hide All: Structure, Solution Explorer, Claude, Debug, Run, Problems, Indexing, Build, Hierarchy, Bookmarks, Duplicates, Find, Find Usages$',
+		 r'Main\.cpp \(focus\) line 6: ',
+		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Hierarchy 5, Build 6 \(front\), Indexing 7, Problems 8, Run 9, Debug 10, Locals \(hidden\), Call Stack \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Claude 11$',
+		 r'^Tool window areas: Structure 5,72 320x699, Build 330,591 945x180$', r'^Hidden by Hide All: none$',
+		 r'^Tool windows: Solution Explorer \(hidden\), .*Find \(front, keys\), Duplicates \(hidden\), ', r'^Tool window areas: Find 5,591 1270x180$',
+		 r'^Tool windows: .*Find \(hidden\), Duplicates \(hidden\), Bookmarks 2 \(front, keys\), Hierarchy \(hidden\), Build \(hidden\), Indexing \(hidden\), Problems \(hidden\), Run 1, ',
+		 r'^Hidden by Hide All: Structure, Solution Explorer, Claude, Debug, Run, Problems, Indexing, Build, Hierarchy, Bookmarks, Duplicates, Find, Find Usages$',
+		 r'^Tool window areas: none$', r'^Hidden by Hide All: Structure, Solution Explorer, Claude, Debug, Run, Problems, Indexing, Build, Hierarchy, Bookmarks, Duplicates, Find, Find Usages$',
+		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Hierarchy 5, Build 6 \(front\), Indexing 7, Problems 8, Run 9, Debug 10, Locals \(hidden\), Call Stack \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Claude 11$',
+		 r'^Tool window areas: Structure 5,72 320x699, Build 330,591 945x180$', r'^Last tool window: Bookmarks$', r'^Hidden by Hide All: none$'], [r'ERROR']),
+	('tool-windows-jump-to-last', {
+		#Jump to Last Tool Window does nothing until a tool window has had the keys.  Then it shows the last that had
+		#them and gives them back: one hidden by its own key, and one hidden with the rest by Hide All Tool Windows,
+		#which comes back by itself.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '6:10',
+		'DEBUG': 'command:View.JumpToLastToolWindow,edit:printtoolwindows,command:View.Bookmarks,command:View.Build,command:View.Build,edit:printtoolwindows,edit:print,'
+		         'command:View.JumpToLastToolWindow,edit:printtoolwindows,command:View.HideAllToolWindows,edit:printtoolwindows,command:View.JumpToLastToolWindow,edit:printtoolwindows'},
+		[r'^Command \[View\.JumpToLastToolWindow\] not found, not enabled or did nothing\.$', r'^Last tool window: none$',
+		 r'^Tool windows: .*Bookmarks 4, Hierarchy 5, Build \(hidden\), Indexing 6 \(front\), Problems 7, ', r'^Last tool window: Build$', r'Main\.cpp \(focus\) line 6: ',
+		 r'^Tool windows: .*Bookmarks 4, Hierarchy 5, Build 6 \(front, keys\), ', r'^Tool windows: .*Build \(hidden\), ', r'^Last tool window: Build$',
+		 r'^Tool windows: .*Hierarchy \(hidden\), Build \(front, keys\), Indexing \(hidden\), Problems \(hidden\), ', r'^Tool window areas: Build 5,591 1270x180$'], [r'ERROR']),
+]
+
+if os.name != 'nt':
+	#The stand-in for Claude Code is a shell script, which Windows can't start as a program.
+	CHECKS.append(('claude-menu', {
+		#The Claude tab's conversation has a menu of its own: Copy, Copy All and Select All, Stop (dim while Claude
+		#isn't working) and New Conversation.  Copy All copies the conversation; New Conversation empties it, as the
+		#tab's button does.
+		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Hello there,edit:claudeclick:send,wait:1500,'
+		         'edit:claudemenu,edit:outputmenuclick:Copy All,edit:printclipboard,edit:claudemenu,edit:outputmenuclick:New Conversation,edit:printclaude'},
+		[r'^Menu Claude: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Stop\(disabled\), New Conversation$', r'^Clipboard:$', r'^> Hello there$',
+		 r'^Menu Claude: Copy', r'^Claude status: \[New conversation\.\]$', r'^Claude conversation: \[\]$'], [r'ERROR', r'Menu Claude: none']))
+	CHECKS.append(('claude-request', {
+		#The Claude tab used as it is by hand, with a stand-in for Claude Code (Input/Claude/claude) that reads Engine.h
+		#and answers with what it was asked.  A press in the request's empty box gives it the keys (sized by its text it
+		#was no pixels wide, the press missed it and nothing could be typed), what is typed goes in it, and a press on
+		#Send sends it: the request, the tool's line (the file named from Claude's folder) and the answer are in the
+		#conversation, the box is empty and has the keys again, so the next request is typed without another press.
+		#Shift+Enter, pressed on the script's keyboard, starts a line in the request and Enter sends it, both lines.
+		#Claude Code is started with CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1, so the CLAUDE.md files of the
+		#folders it is also given are read.
+		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:printclaude,edit:claudetype:Hello there,edit:printclaude,'
+		         'edit:claudeclick:send,wait:1500,edit:printclaude,edit:claudetype:Second,edit:press:Left Shift,edit:tap:Enter,'
+		         'edit:release:Left Shift,edit:claudetype:line,edit:printclaude,edit:tap:Enter,wait:1500,edit:printclaude'},
+		[r'^Claude: .* keys request$', r'^Claude request: \[\]$', r'^Claude request: \[Hello there\]$',
+		 r'^Claude: .* keys request$', r'^Claude status: \[Done, \$0\.01\.\]$', r'^Claude request: \[\]$',
+		 r'^Claude conversation: \[> Hello there$', r'^  Read Engine\.h$', r'^Started in RenameFile \(new\), also given: HCP65-IDE$',
+		 r'^Their CLAUDE\.md files: read$', r'^Asked: Hello there\]$', r'^Claude request: \[Second$', r'^line\]$',
+		 r'^Claude: .* keys request$', r'^Claude request: \[\]$', r'^> Second$', r'^> line$',
+		 r'^Started in RenameFile \(carried on\), also given: HCP65-IDE$', r'^Asked: Second\]$'],
+		[r'^Claude: .* keys nothing$']))
+	CHECKS.append(('claude-directory-repository', {
+		#Settings' Claude page's "The startup solution's repository": Claude is started in the repository the startup
+		#solution's folder is in, which every project of this solution is in too, so it is given no other folder.
+		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
+		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Claude Directory="Repository" Folder=""/>\n</Settings>\n'),
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,wait:1500,edit:printclaude'},
+		[r'^Claude status: \[Done, \$0\.01\.\]$', r'^Claude conversation: \[> Where$', r'^Started in HCP65-IDE \(new\), also given:$', r'^Asked: Where\]$'],
+		[]))
+	CHECKS.append(('claude-directory-setting', {
+		#Settings' Claude page: a request is sent from the startup solution's folder, the page's "The folder below" is
+		#chosen with Sub typed (a folder of the solution's, as it isn't a full path) and kept by OK, and the next request
+		#is started in Sub as a new conversation, which the conversation says: Claude Code keeps a conversation with the
+		#folder it was started in.  The setting is written with the settings.
+		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
+		'SETTINGS': MakeSettingsFile(), 'CLAUDE_EDITS': 'directory:Folder;folder:Sub', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:One,edit:tap:Enter,wait:1500,'
+		         'clickmenu:File/Settings...,answered:1,printsettings,edit:claudeclick:request,edit:claudetype:Two,edit:tap:Enter,wait:1500,edit:printclaude'},
+		[r'^Dialog \[Settings\] answered OK$', r'<Claude Directory="Folder" Folder="Sub"/>', r'^Claude conversation: \[> One$',
+		 r'^Started in RenameFile \(new\), also given: HCP65-IDE$', r"^Claude's folder changed: a new conversation\.$", r'^> Two$',
+		 r'^Started in Sub \(new\), also given: HCP65-IDE$', r'^Asked: Two\]$'],
+		[]))
+	CHECKS.append(('claude-directory-missing', {
+		#A folder of the settings' that isn't there: Claude isn't asked, and the status says where the folder is set.
+		'SOLUTION': RENAME_FILE, 'OPEN': 'Engine.h', 'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Claude', 'claude'),
+		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Claude Directory="Folder" Folder="Nowhere"/>\n</Settings>\n'),
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:Where,edit:tap:Enter,wait:500,edit:printclaude'},
+		[r"^Claude status: \[Claude wasn't asked: its folder \[.*RenameFile/Nowhere\] isn't there\.  It is set in File, Settings, Claude\.\]$",
+		 r'^Claude request: \[Where\]$', r'^Claude conversation: \[\]$'],
+		[]))
