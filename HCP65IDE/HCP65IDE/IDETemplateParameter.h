@@ -36,6 +36,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 struct SIDECaretContext;
 struct SIDEParameterRemoval;
+struct SIDETemplateMove;
+struct SIDEClassTemplating;
 
 
 //What Extract Template Parameter found at the caret: a type named in a function, or in a class outside its
@@ -124,6 +126,20 @@ protected:
 	bool	MakeRemovalEdits(SIDEParameterRemoval* psRemoval);
 	void	ApplyRemoval(SIDEParameterRemoval* psRemoval, CChars* pszMessage);
 	bool	Refuse(SIDETemplateExtraction* psDest, const char* szWhyNot);
+	void	FindTemplateMove(SIDETemplateExtraction* psExtraction, CIDEFileEdits* pcFiles, SIDETemplateMove* psMove);
+	bool	TakeDefinition(SIDETemplateExtraction* psExtraction, const char* szName, CIDEFileEdits* pcFiles, SIDETemplateMove* psMove);
+	bool	MakeSiteTemplate(SIDETemplateExtraction* psExtraction, const char* szName, SIDESignatureSite* psSite, CIDEFileEdits* pcFiles, SIDETemplateMove* psMove);
+	bool	PlaceAfterClass(CIDEFileEdits* pcFiles, SIDETemplateMove* psMove);
+	void	PlaceAfterBlocks(CIDEFileEdits* pcFiles, SIDETemplateMove* psMove);
+	size	NameCallsType(SIDETemplateExtraction* psExtraction, CIDEFileEdits* pcFiles);
+	bool	ShowExtractStatus(SIDETemplateExtraction* psExtraction, const char* szName, CIDEFileEdits* pcFiles, bool bResult, SIDETemplateMove* psMove, size uiCalls, CChars* pszStatus);
+	bool	FindMemberDefinitions(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles);
+	bool	MoveMemberDefinitions(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles, CChars* pszDest);
+	bool	MoveMemberDefinition(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles, SIDELocation* psDefinition, const char* szKey, CChars* pszDest);
+	bool	MakeNameClass(SIDEClassTemplating* psClass, CChars* pszDest);
+	bool	AppendNameConstructor(SIDEClassTemplating* psClass, SIDELocation* psLocation, const char* szKey, int32* piLastAccess, CChars* pszDest);
+	void	MoveClassLabels(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles);
+	bool	ShowExtractClassStatus(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles, bool bResult, CChars* pszStatus);
 	void	FindTypePlaces(SIDETemplateExtraction* psExtraction, CIDERefactorUnit* pcUnit, const char* szFileName, const char* szText, SCPPSyntaxRange* psRange, CArrayInt* paiStarts, CArrayInt* paiTypenames);
 	void	AppendReplaced(SIDETemplateExtraction* psExtraction, const char* szName, const char* szText, size uiStart, size uiEnd, CArrayInt* paiStarts, CArrayInt* paiTypenames, CChars* pszDest);
 	void	FindClass(SIDETemplateExtraction* psDest, CIDERefactorUnit* pcUnit, CCPPSyntax* pcNode, const char* szFileName);

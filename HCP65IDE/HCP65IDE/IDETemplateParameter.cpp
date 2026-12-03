@@ -586,6 +586,62 @@ const char* CIDETemplateParameter::GetProblem(SIDETemplateExtraction* psExtracti
 }
 
 
+//Where Extract Template Parameter's function goes: its definition moves from a source file to the header that
+//declares it, as the template it is made.
+struct SIDETemplateMove
+{
+	SIDESignatureSite*	psDefinition;		//The definition, NULL if there is none.
+	SIDESignatureSite*	psHeader;			//The first declaration in a header, NULL if none.
+	bool				bMove;				//The definition is in a source file and goes to psHeader.
+	bool				bInBlocks;			//It goes after the outermost block of its namespace there, as psHeader is in one.
+	CChars				szTemplate;			//"template<class M>\n".
+	CChars				szScope;			//The function's class or namespace.
+	CChars				szMoved;			//The definition, its type made the parameter.
+	CChars				szBanner;			//The banner over the definition, which goes with it.
+	SIDENamespaceSite	sHeaderSite;
+	SIDENamespaceSite	sDefinitionSite;
+
+	void	Init(const char* szName, const char* szKey);
+	void	Kill(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDETemplateMove::Init(const char* szName, const char* szKey)
+{
+	psDefinition = NULL;
+	psHeader = NULL;
+	bMove = false;
+	bInBlocks = false;
+	szTemplate.Init("template<class ");
+	szTemplate.Append(szName)->Append(">\n");
+	szScope.Init();
+	GetIDESymbolScope(szKey, &szScope);
+	szMoved.Init();
+	szBanner.Init();
+	sHeaderSite.Init();
+	sDefinitionSite.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDETemplateMove::Kill(void)
+{
+	sDefinitionSite.Kill();
+	sHeaderSite.Kill();
+	szBanner.Kill();
+	szMoved.Kill();
+	szScope.Kill();
+	szTemplate.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The function made a template with the type its parameter szName, as
@@ -596,254 +652,336 @@ const char* CIDETemplateParameter::GetProblem(SIDETemplateExtraction* psExtracti
 //////////////////////////////////////////////////////////////////////////
 bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const char* szName, CChars* pszStatus)
 {
-	CIDECodeModel*		pcModel;
 	CIDEFileEdits		cFiles;
-	CIDERefactorUnit	cUnit;
-	CIDERefactorUnit	cClassUnit;
-	CArrayIDELocations	asLocations;
-	CArrayInt			aiStarts;
-	CArrayInt			aiTypenames;
+	SIDETemplateMove	sMove;
 	SIDESignatureSite*	psSite;
-	SIDESignatureSite*	psDefinition;
-	SIDESignatureSite*	psHeader;
-	SIDESignatureCall*	psCall;
-	SIDELocation*		psLocation;
-	CCPPSyntax*			pcNode;
-	SCPPSyntaxRange		sClass;
-	CChars				szTemplate;
-	CChars				szMoved;
-	CChars				szBanner;
-	CChars				szClassKey;
-	CChars				szMessage;
-	CChars				szArgument;
-	CChars				szPiece;
-	CChars				szNamespace;
-	CChars				szWhyNot;
-	SIDENamespaceSite	sHeaderSite;
-	SIDENamespaceSite	sDefinitionSite;
-	const char*			szText;
-	size				uiStart;
-	size				uiEnd;
-	size				uiAllStart;
-	size				uiAllEnd;
-	size				uiLine;
-	size				uiStrip;
-	bool				bInBlocks;
 	size				uiCalls;
-	size				uiBefore;
 	size				i;
-	size				j;
-	int32				iToken;
-	uint8				uiKind;
 	bool				bResult;
-	bool				bMove;
-	bool				bPlaced;
 
 	if (!psExtraction->bPossible || GetProblem(psExtraction, szName))
 	{
 		return false;
 	}
-	pcModel = mpcContent->GetCodeModel();
-	szTemplate.Init("template<class ");
-	szTemplate.Append(szName)->Append(">\n");
-	szClassKey.Init();
-	GetIDESymbolScope(psExtraction->sSignature.szKey.Text(), &szClassKey);
+	cFiles.Init(mpcContent);
+	sMove.Init(szName, psExtraction->sSignature.szKey.Text());
+	FindTemplateMove(psExtraction, &cFiles, &sMove);
+	bResult = !sMove.bMove || TakeDefinition(psExtraction, szName, &cFiles, &sMove);
+	for (i = 0; bResult && (i < psExtraction->sSignature.apsSites.NumElements()); i++)
+	{
+		psSite = psExtraction->sSignature.apsSites.GetPtr(i);
+		if (!sMove.bMove || (psSite != sMove.psDefinition))
+		{
+			bResult = MakeSiteTemplate(psExtraction, szName, psSite, &cFiles, &sMove);
+		}
+	}
+	if (bResult && sMove.bMove && sMove.psHeader->bInClass)
+	{
+		bResult = PlaceAfterClass(&cFiles, &sMove);
+	}
+	if (bResult && sMove.bInBlocks)
+	{
+		PlaceAfterBlocks(&cFiles, &sMove);
+	}
+	uiCalls = (bResult && !psExtraction->bDeduced) ? NameCallsType(psExtraction, &cFiles) : 0;
 
-	//Its definition goes to the header that declares it, if it is in a source file.
-	psDefinition = NULL;
-	psHeader = NULL;
+	bResult = ShowExtractStatus(psExtraction, szName, &cFiles, bResult, &sMove, uiCalls, pszStatus);
+	sMove.Kill();
+	cFiles.Kill();
+	mpcContent->GetMoveNamespace()->KillUnits();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the function's definition moves: when it is in a source file
+// and a header declares it, it goes there, and after the outermost block
+// of its namespace in that header if the declaration is in one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDETemplateParameter::FindTemplateMove(SIDETemplateExtraction* psExtraction, CIDEFileEdits* pcFiles, SIDETemplateMove* psMove)
+{
+	SIDESignatureSite*	psSite;
+	CChars				szWhyNot;
+	size				i;
+
 	for (i = 0; i < psExtraction->sSignature.apsSites.NumElements(); i++)
 	{
 		psSite = psExtraction->sSignature.apsSites.GetPtr(i);
 		if (psSite->bBody)
 		{
-			psDefinition = psSite;
+			psMove->psDefinition = psSite;
 		}
-		else if (!psHeader && (FindIDEFileType(psSite->szFileName.Text()) == IFT_Header))
+		else if (!psMove->psHeader && (FindIDEFileType(psSite->szFileName.Text()) == IFT_Header))
 		{
-			psHeader = psSite;
+			psMove->psHeader = psSite;
 		}
 	}
-	bMove = psDefinition && psHeader && (FindIDEFileType(psDefinition->szFileName.Text()) != IFT_Header);
+	psMove->bMove = psMove->psDefinition && psMove->psHeader && (FindIDEFileType(psMove->psDefinition->szFileName.Text()) != IFT_Header);
 
-	cFiles.Init(mpcContent);
-	bResult = true;
-	szMoved.Init();
-	szBanner.Init();
 	szWhyNot.Init();
-	sHeaderSite.Init();
-	sDefinitionSite.Init();
-	szNamespace.Init();
-	GetIDESymbolScope(psExtraction->sSignature.szKey.Text(), &szNamespace);
-	bInBlocks = bMove && !psHeader->bInClass && !szNamespace.Empty() && mpcContent->GetMoveNamespace()->IsNamespace(szNamespace.Text()) &&
-				mpcContent->GetMoveNamespace()->FindSite(psHeader->szFileName.Text(), psHeader->sAll.iLine, psHeader->sAll.iColumn, false, &cFiles, &sHeaderSite, &szWhyNot) &&
-				!sHeaderSite.bQualified && (sHeaderSite.asBlocks.NumElements() > 0) &&
-				mpcContent->GetMoveNamespace()->FindSite(psDefinition->szFileName.Text(), psDefinition->sAll.iLine, psDefinition->sAll.iColumn, false, &cFiles, &sDefinitionSite, &szWhyNot);
-	if (bMove)
-	{
-		szText = cFiles.GetText(psDefinition->szFileName.Text());
-		cUnit.Init();
-		aiStarts.Init();
-		aiTypenames.Init();
-		bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), false);
-		if (bResult)
-		{
-			FindTypePlaces(psExtraction, &cUnit, psDefinition->szFileName.Text(), szText, &psDefinition->sAll, &aiStarts, &aiTypenames);
-			FindIDERangeOffsets(szText, &psDefinition->sAll, &uiAllStart, &uiAllEnd);
-			AppendReplaced(psExtraction, szName, szText, uiAllStart, uiAllEnd, &aiStarts, &aiTypenames, &szMoved);
-			uiStart = uiAllStart;
-			uiEnd = uiAllEnd;
-			ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
-			if ((uiStart < uiAllStart) && (szText[uiStart] == '/'))
-			{
-				//The banner over it goes with it.
-				szBanner.AppendSubString(szText, uiStart, uiAllStart);
-			}
-			cFiles.GetEdits(psDefinition->szFileName.Text())->Replace(uiStart, uiEnd, "");
-		}
-		aiTypenames.Kill();
-		aiStarts.Kill();
-		cUnit.Kill();
-	}
+	psMove->bInBlocks = psMove->bMove && !psMove->psHeader->bInClass && !psMove->szScope.Empty() && mpcContent->GetMoveNamespace()->IsNamespace(psMove->szScope.Text()) &&
+						mpcContent->GetMoveNamespace()->FindSite(psMove->psHeader->szFileName.Text(), psMove->psHeader->sAll.iLine, psMove->psHeader->sAll.iColumn, false, pcFiles, &psMove->sHeaderSite, &szWhyNot) &&
+						!psMove->sHeaderSite.bQualified && (psMove->sHeaderSite.asBlocks.NumElements() > 0) &&
+						mpcContent->GetMoveNamespace()->FindSite(psMove->psDefinition->szFileName.Text(), psMove->psDefinition->sAll.iLine, psMove->psDefinition->sAll.iColumn, false, pcFiles, &psMove->sDefinitionSite, &szWhyNot);
+	szWhyNot.Kill();
+}
 
-	for (i = 0; bResult && (i < psExtraction->sSignature.apsSites.NumElements()); i++)
-	{
-		psSite = psExtraction->sSignature.apsSites.GetPtr(i);
-		if (bMove && (psSite == psDefinition))
-		{
-			continue;
-		}
-		szText = cFiles.GetText(psSite->szFileName.Text());
-		cUnit.Init();
-		aiStarts.Init();
-		aiTypenames.Init();
-		bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psSite->szFileName.Text(), false);
-		if (bResult)
-		{
-			FindTypePlaces(psExtraction, &cUnit, psSite->szFileName.Text(), szText, &psSite->sAll, &aiStarts, &aiTypenames);
-			FindIDERangeOffsets(szText, &psSite->sAll, &uiAllStart, &uiAllEnd);
-			if (bMove && (psSite == psHeader) && !psSite->bInClass && !bInBlocks)
-			{
-				//The definition, in the declaration's place, two lines from what is above and below it.
-				uiLine = FindIDELineStart(szText, uiAllStart);
-				szArgument.Init();
-				if ((uiLine >= 1) && !((uiLine >= 2) && (szText[uiLine - 2] == '\n')))
-				{
-					szArgument.Append("\n\n");
-				}
-				else if ((uiLine >= 3) && (szText[uiLine - 3] != '\n'))
-				{
-					szArgument.Append('\n');
-				}
-				szArgument.Append(szTemplate)->Append(szMoved);
-				j = SkipIDEBlanksAndReturns(szText, uiAllEnd);
-				if ((szText[j] == '\n') && (szText[j + 1] != '\n') && (szText[j + 1] != '\0'))
-				{
-					szArgument.Append("\n\n");
-				}
-				else if ((szText[j] == '\n') && (szText[j + 1] == '\n') && (szText[j + 2] != '\n') && (szText[j + 2] != '\0'))
-				{
-					szArgument.Append('\n');
-				}
-				cFiles.GetEdits(psSite->szFileName.Text())->Replace(uiAllStart, uiAllEnd, szArgument.Text());
-				szArgument.Kill();
-			}
-			else
-			{
-				//template<class M> over it, at its own indent, and the type made M.
-				uiLine = FindIDELineStart(szText, uiAllStart);
-				szArgument.Init(szTemplate);
-				for (j = uiLine; (j < uiAllStart) && ((szText[j] == '\t') || (szText[j] == ' ')); j++)
-				{
-					szArgument.Append(szText[j]);
-				}
-				cFiles.GetEdits(psSite->szFileName.Text())->Insert(uiAllStart, szArgument.Text());
-				szArgument.Kill();
-				for (j = 0; j < aiStarts.NumElements(); j++)
-				{
-					szArgument.Init(IsIDETypenamePlace(aiTypenames.GetValue(j)) ? "typename " : "");
-					szArgument.Append(szName);
-					cFiles.GetEdits(psSite->szFileName.Text())->Replace((size)aiStarts.GetValue(j), (size)aiStarts.GetValue(j) + GetIDETypePlaceLength(psExtraction, aiTypenames.GetValue(j)), szArgument.Text());
-					szArgument.Kill();
-				}
-			}
-		}
-		aiTypenames.Kill();
-		aiStarts.Kill();
-		cUnit.Kill();
-	}
 
-	//A member function's definition: after its class, in the class's header.
-	if (bResult && bMove && psHeader->bInClass)
-	{
-		szText = cFiles.GetText(psHeader->szFileName.Text());
-		asLocations.Init();
-		pcModel->GetSymbolLocations(szClassKey.Text(), &asLocations, &uiKind);
-		bPlaced = false;
-		cClassUnit.Init();
-		for (i = 0; (i < asLocations.NumElements()) && !bPlaced; i++)
-		{
-			psLocation = asLocations.Get(i);
-			if ((psLocation->uiRole != CPPIR_Definition) || (StringInsensitiveCompare(psLocation->szFileName.Text(), psHeader->szFileName.Text()) != 0) ||
-				!cClassUnit.Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
-			{
-				continue;
-			}
-			iToken = cClassUnit.FindTokenAt(psLocation->iLine, psLocation->iColumn);
-			pcNode = (iToken != -1) ? cClassUnit.FindAncestor(cClassUnit.FindNodeOfTokens(iToken, iToken), CPPS_SimpleDeclaration) : NULL;
-			if (pcNode && cClassUnit.GetRange(pcNode, &sClass))
-			{
-				uiEnd = FindIDETextOffset(szText, sClass.iEndLine, sClass.iEndColumn);
-				uiEnd = FindIDELineEnd(szText, uiEnd);
-				szArgument.Init("\n\n");
-				szArgument.Append(szBanner)->Append(szTemplate)->Append(szMoved)->Append('\n');
-				cFiles.GetEdits(psHeader->szFileName.Text())->Insert((szText[uiEnd] == '\n') ? uiEnd + 1 : uiEnd, szArgument.Text());
-				szArgument.Kill();
-				bPlaced = true;
-			}
-		}
-		cClassUnit.Kill();
-		KillIDELocations(&asLocations);
-		bResult = bPlaced;
-	}
+//////////////////////////////////////////////////////////////////////////
+//
+// The definition that moves taken out of its source file: its text, with
+// the type made the parameter, kept in szMoved, and the banner over it
+// in szBanner.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::TakeDefinition(SIDETemplateExtraction* psExtraction, const char* szName, CIDEFileEdits* pcFiles, SIDETemplateMove* psMove)
+{
+	CIDERefactorUnit	cUnit;
+	CArrayInt			aiStarts;
+	CArrayInt			aiTypenames;
+	SIDESignatureSite*	psDefinition;
+	const char*			szText;
+	size				uiStart;
+	size				uiEnd;
+	size				uiAllStart;
+	size				uiAllEnd;
+	bool				bResult;
 
-	//A function its namespace's block declares: its definition after the namespace's outermost block there.
-	if (bResult && bInBlocks)
+	psDefinition = psMove->psDefinition;
+	szText = pcFiles->GetText(psDefinition->szFileName.Text());
+	cUnit.Init();
+	aiStarts.Init();
+	aiTypenames.Init();
+	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), false);
+	if (bResult)
 	{
-		szText = cFiles.GetText(psHeader->szFileName.Text());
-		szArgument.Init("\n\n");
-		if (sDefinitionSite.bQualified || (sDefinitionSite.asBlocks.NumElements() == 0))
+		FindTypePlaces(psExtraction, &cUnit, psDefinition->szFileName.Text(), szText, &psDefinition->sAll, &aiStarts, &aiTypenames);
+		FindIDERangeOffsets(szText, &psDefinition->sAll, &uiAllStart, &uiAllEnd);
+		AppendReplaced(psExtraction, szName, szText, uiAllStart, uiAllEnd, &aiStarts, &aiTypenames, &psMove->szMoved);
+		uiStart = uiAllStart;
+		uiEnd = uiAllEnd;
+		ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
+		if ((uiStart < uiAllStart) && (szText[uiStart] == '/'))
 		{
-			szArgument.Append(szBanner)->Append(szTemplate)->Append(szMoved)->Append('\n');
+			//The banner over it goes with it.
+			psMove->szBanner.AppendSubString(szText, uiStart, uiAllStart);
+		}
+		pcFiles->GetEdits(psDefinition->szFileName.Text())->Replace(uiStart, uiEnd, "");
+	}
+	aiTypenames.Kill();
+	aiStarts.Kill();
+	cUnit.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A declaration or definition of the function made the template: the
+// moved definition put in the header's declaration's place, or
+// template<class M> over it, at its own indent, and the type made M.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::MakeSiteTemplate(SIDETemplateExtraction* psExtraction, const char* szName, SIDESignatureSite* psSite, CIDEFileEdits* pcFiles, SIDETemplateMove* psMove)
+{
+	CIDERefactorUnit	cUnit;
+	CArrayInt			aiStarts;
+	CArrayInt			aiTypenames;
+	CChars				szArgument;
+	const char*			szText;
+	size				uiAllStart;
+	size				uiAllEnd;
+	size				uiLine;
+	size				j;
+	bool				bResult;
+
+	szText = pcFiles->GetText(psSite->szFileName.Text());
+	cUnit.Init();
+	aiStarts.Init();
+	aiTypenames.Init();
+	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psSite->szFileName.Text(), false);
+	if (bResult)
+	{
+		FindTypePlaces(psExtraction, &cUnit, psSite->szFileName.Text(), szText, &psSite->sAll, &aiStarts, &aiTypenames);
+		FindIDERangeOffsets(szText, &psSite->sAll, &uiAllStart, &uiAllEnd);
+		if (psMove->bMove && (psSite == psMove->psHeader) && !psSite->bInClass && !psMove->bInBlocks)
+		{
+			//The definition, in the declaration's place, two lines from what is above and below it.
+			uiLine = FindIDELineStart(szText, uiAllStart);
+			szArgument.Init();
+			if ((uiLine >= 1) && !((uiLine >= 2) && (szText[uiLine - 2] == '\n')))
+			{
+				szArgument.Append("\n\n");
+			}
+			else if ((uiLine >= 3) && (szText[uiLine - 3] != '\n'))
+			{
+				szArgument.Append('\n');
+			}
+			szArgument.Append(psMove->szTemplate)->Append(psMove->szMoved);
+			j = SkipIDEBlanksAndReturns(szText, uiAllEnd);
+			if ((szText[j] == '\n') && (szText[j + 1] != '\n') && (szText[j + 1] != '\0'))
+			{
+				szArgument.Append("\n\n");
+			}
+			else if ((szText[j] == '\n') && (szText[j + 1] == '\n') && (szText[j + 2] != '\n') && (szText[j + 2] != '\0'))
+			{
+				szArgument.Append('\n');
+			}
+			pcFiles->GetEdits(psSite->szFileName.Text())->Replace(uiAllStart, uiAllEnd, szArgument.Text());
+			szArgument.Kill();
 		}
 		else
 		{
-			szPiece.Init(szBanner);
-			szPiece.Append(szTemplate)->Append(szMoved)->Append('\n');
-			for (uiLine = FindIDETextOffset(cFiles.GetText(psDefinition->szFileName.Text()), psDefinition->sAll.iLine, 0), uiStrip = 0;
-				 (cFiles.GetText(psDefinition->szFileName.Text())[uiLine + uiStrip] == '\t') || (cFiles.GetText(psDefinition->szFileName.Text())[uiLine + uiStrip] == ' '); uiStrip++)
+			//template<class M> over it, at its own indent, and the type made M.
+			uiLine = FindIDELineStart(szText, uiAllStart);
+			szArgument.Init(psMove->szTemplate);
+			for (j = uiLine; (j < uiAllStart) && ((szText[j] == '\t') || (szText[j] == ' ')); j++)
 			{
+				szArgument.Append(szText[j]);
 			}
-			mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace.Text(), 0, "\t", 0, true, &szArgument);
-			mpcContent->GetMoveNamespace()->AppendReindented(szPiece.Text(), uiStrip, sDefinitionSite.asBlocks.NumElements(), &szArgument);
-			mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace.Text(), 0, "\t", 0, false, &szArgument);
-			szPiece.Kill();
+			pcFiles->GetEdits(psSite->szFileName.Text())->Insert(uiAllStart, szArgument.Text());
+			szArgument.Kill();
+			for (j = 0; j < aiStarts.NumElements(); j++)
+			{
+				szArgument.Init(IsIDETypenamePlace(aiTypenames.GetValue(j)) ? "typename " : "");
+				szArgument.Append(szName);
+				pcFiles->GetEdits(psSite->szFileName.Text())->Replace((size)aiStarts.GetValue(j), (size)aiStarts.GetValue(j) + GetIDETypePlaceLength(psExtraction, aiTypenames.GetValue(j)), szArgument.Text());
+				szArgument.Kill();
+			}
 		}
-		uiEnd = sHeaderSite.asBlocks.Get(0)->uiEnd;
-		if ((uiEnd > 0) && (szText[uiEnd - 1] != '\n'))
-		{
-			szArgument.Insert(0, "\n");
-		}
-		cFiles.GetEdits(psHeader->szFileName.Text())->Insert(uiEnd, szArgument.Text());
-		szArgument.Kill();
 	}
+	aiTypenames.Kill();
+	aiStarts.Kill();
+	cUnit.Kill();
+	return bResult;
+}
 
-	//The calls name the type where their arguments don't say it, with its namespaces.
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member function's definition moved: after its class, in the class's
+// header.  False if the class's definition isn't found there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::PlaceAfterClass(CIDEFileEdits* pcFiles, SIDETemplateMove* psMove)
+{
+	CIDECodeModel*		pcModel;
+	CIDERefactorUnit	cClassUnit;
+	CArrayIDELocations	asLocations;
+	SIDELocation*		psLocation;
+	CCPPSyntax*			pcNode;
+	SCPPSyntaxRange		sClass;
+	CChars				szArgument;
+	const char*			szText;
+	const char*			szHeader;
+	size				uiEnd;
+	size				i;
+	int32				iToken;
+	uint8				uiKind;
+	bool				bPlaced;
+
+	pcModel = mpcContent->GetCodeModel();
+	szHeader = psMove->psHeader->szFileName.Text();
+	szText = pcFiles->GetText(szHeader);
+	asLocations.Init();
+	pcModel->GetSymbolLocations(psMove->szScope.Text(), &asLocations, &uiKind);
+	bPlaced = false;
+	cClassUnit.Init();
+	for (i = 0; (i < asLocations.NumElements()) && !bPlaced; i++)
+	{
+		psLocation = asLocations.Get(i);
+		if ((psLocation->uiRole != CPPIR_Definition) || (StringInsensitiveCompare(psLocation->szFileName.Text(), szHeader) != 0) ||
+			!cClassUnit.Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
+		{
+			continue;
+		}
+		iToken = cClassUnit.FindTokenAt(psLocation->iLine, psLocation->iColumn);
+		pcNode = (iToken != -1) ? cClassUnit.FindAncestor(cClassUnit.FindNodeOfTokens(iToken, iToken), CPPS_SimpleDeclaration) : NULL;
+		if (pcNode && cClassUnit.GetRange(pcNode, &sClass))
+		{
+			uiEnd = FindIDETextOffset(szText, sClass.iEndLine, sClass.iEndColumn);
+			uiEnd = FindIDELineEnd(szText, uiEnd);
+			szArgument.Init("\n\n");
+			szArgument.Append(psMove->szBanner)->Append(psMove->szTemplate)->Append(psMove->szMoved)->Append('\n');
+			pcFiles->GetEdits(szHeader)->Insert((szText[uiEnd] == '\n') ? uiEnd + 1 : uiEnd, szArgument.Text());
+			szArgument.Kill();
+			bPlaced = true;
+		}
+	}
+	cClassUnit.Kill();
+	KillIDELocations(&asLocations);
+	return bPlaced;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function its namespace's block declares: its definition after the
+// namespace's outermost block there, in blocks of its own if the source
+// file had it in some.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDETemplateParameter::PlaceAfterBlocks(CIDEFileEdits* pcFiles, SIDETemplateMove* psMove)
+{
+	CChars		szArgument;
+	CChars		szPiece;
+	const char*	szText;
+	const char*	szDefinitionText;
+	size		uiLine;
+	size		uiStrip;
+	size		uiEnd;
+
+	szText = pcFiles->GetText(psMove->psHeader->szFileName.Text());
+	szArgument.Init("\n\n");
+	if (psMove->sDefinitionSite.bQualified || (psMove->sDefinitionSite.asBlocks.NumElements() == 0))
+	{
+		szArgument.Append(psMove->szBanner)->Append(psMove->szTemplate)->Append(psMove->szMoved)->Append('\n');
+	}
+	else
+	{
+		szPiece.Init(psMove->szBanner);
+		szPiece.Append(psMove->szTemplate)->Append(psMove->szMoved)->Append('\n');
+		szDefinitionText = pcFiles->GetText(psMove->psDefinition->szFileName.Text());
+		uiLine = FindIDETextOffset(szDefinitionText, psMove->psDefinition->sAll.iLine, 0);
+		for (uiStrip = 0; (szDefinitionText[uiLine + uiStrip] == '\t') || (szDefinitionText[uiLine + uiStrip] == ' '); uiStrip++)
+		{
+		}
+		mpcContent->GetMoveNamespace()->AppendBlockLines(psMove->szScope.Text(), 0, "\t", 0, true, &szArgument);
+		mpcContent->GetMoveNamespace()->AppendReindented(szPiece.Text(), uiStrip, psMove->sDefinitionSite.asBlocks.NumElements(), &szArgument);
+		mpcContent->GetMoveNamespace()->AppendBlockLines(psMove->szScope.Text(), 0, "\t", 0, false, &szArgument);
+		szPiece.Kill();
+	}
+	uiEnd = psMove->sHeaderSite.asBlocks.Get(0)->uiEnd;
+	if ((uiEnd > 0) && (szText[uiEnd - 1] != '\n'))
+	{
+		szArgument.Insert(0, "\n");
+	}
+	pcFiles->GetEdits(psMove->psHeader->szFileName.Text())->Insert(uiEnd, szArgument.Text());
+	szArgument.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The calls name the type where their arguments don't say it, with its
+// namespaces.  How many do.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDETemplateParameter::NameCallsType(SIDETemplateExtraction* psExtraction, CIDEFileEdits* pcFiles)
+{
+	SIDESignatureCall*	psCall;
+	CChars				szArgument;
+	const char*			szText;
+	size				uiCalls;
+	size				i;
+
 	uiCalls = 0;
-	for (i = 0; bResult && !psExtraction->bDeduced && (i < psExtraction->sSignature.apsCalls.NumElements()); i++)
+	for (i = 0; i < psExtraction->sSignature.apsCalls.NumElements(); i++)
 	{
 		psCall = psExtraction->sSignature.apsCalls.GetPtr(i);
-		szText = cFiles.GetText(psCall->szFileName.Text());
+		szText = pcFiles->GetText(psCall->szFileName.Text());
 		if (szText)
 		{
 			szArgument.Init("<");
@@ -856,34 +994,48 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 				szArgument.Append(psExtraction->szType);
 			}
 			szArgument.Append('>');
-			cFiles.GetEdits(psCall->szFileName.Text())->Insert(FindIDETextOffset(szText, psCall->iLine, psCall->iColumn) + psExtraction->sSignature.szOldName.Length(), szArgument.Text());
+			pcFiles->GetEdits(psCall->szFileName.Text())->Insert(FindIDETextOffset(szText, psCall->iLine, psCall->iColumn) + psExtraction->sSignature.szOldName.Length(), szArgument.Text());
 			szArgument.Kill();
 			uiCalls++;
 		}
 	}
+	return uiCalls;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The edits applied if they compile no worse than the files do now and
+// don't overlap, and what was done, or why not, said.  Whether they were.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::ShowExtractStatus(SIDETemplateExtraction* psExtraction, const char* szName, CIDEFileEdits* pcFiles, bool bResult, SIDETemplateMove* psMove, size uiCalls, CChars* pszStatus)
+{
+	CChars	szMessage;
+	size	uiBefore;
 
 	szMessage.Init();
 	if (bResult)
 	{
-		uiBefore = cFiles.CountErrors(false);
-		bResult = cFiles.CountErrors(true) <= uiBefore;
+		uiBefore = pcFiles->CountErrors(false);
+		bResult = pcFiles->CountErrors(true) <= uiBefore;
 	}
-	if (bResult && cFiles.HasOverlap())
+	if (bResult && pcFiles->HasOverlap())
 	{
 		szMessage.Append("Can't extract a template parameter from ")->Append(psExtraction->szType)->Append(" in ")->Append(psExtraction->sSignature.szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
 		bResult = false;
 	}
 	else if (bResult)
 	{
-		cFiles.Apply();
+		pcFiles->Apply();
 		szMessage.Append("Extracted the template parameter ")->Append(szName)->Append(" from ")->Append(psExtraction->szType)->Append(" in ")->Append(psExtraction->sSignature.szName);
-		if (bMove)
+		if (psMove->bMove)
 		{
-			szMessage.Append(": its definition is in ")->Append(GetIDEFileNamePart(psHeader->szFileName.Text()))->Append(" now");
+			szMessage.Append(": its definition is in ")->Append(GetIDEFileNamePart(psMove->psHeader->szFileName.Text()))->Append(" now");
 		}
 		if (uiCalls > 0)
 		{
-			AppendIDECount(szMessage.Append(bMove ? ", and " : ": "), uiCalls, " call names the type", " calls name the type");
+			AppendIDECount(szMessage.Append(psMove->bMove ? ", and " : ": "), uiCalls, " call names the type", " calls name the type");
 		}
 		szMessage.Append('.');
 	}
@@ -893,16 +1045,6 @@ bool CIDETemplateParameter::Extract(SIDETemplateExtraction* psExtraction, const 
 	}
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
-	szNamespace.Kill();
-	sDefinitionSite.Kill();
-	sHeaderSite.Kill();
-	szWhyNot.Kill();
-	szBanner.Kill();
-	szMoved.Kill();
-	cFiles.Kill();
-	szClassKey.Kill();
-	szTemplate.Kill();
-	mpcContent->GetMoveNamespace()->KillUnits();
 	return bResult;
 }
 
@@ -1157,6 +1299,70 @@ void CIDETemplateParameter::AppendClassText(SIDETemplateExtraction* psExtraction
 // Why the class can't become the template szTemplateName with the
 // parameter szName, NULL if it can.
 //
+//A class Extract Template Parameter makes a template, as it is worked out.
+struct SIDEClassTemplating
+{
+	SIDETemplateExtraction*	psExtraction;
+	const char*				szName;				//The parameter's.
+	const char*				szTemplateName;		//The template's.
+	CIDERefactorUnit		cUnit;				//The class's file,
+	const char*				szText;				//and its text.
+	CChars					szClassName;
+	CChars					szTemplate;			//"template<class M>\n".
+	CArrayIDEFileRanges		asRanges;			//The class.
+	CArrayChars				aszKeys;			//What it declares.
+	CArrayIDELocations		asDefinitions;		//Its members' definitions outside it,
+	CArrayChars				aszDefinitionKeys;	//and what each defines.
+	const char*				szProblem;			//Why it can't be done, NULL if nothing is known.
+	size					uiMoved;			//The definitions brought to the class's header.
+	size					uiLabels;			//Assembly labels changed.
+
+	void	Init(SIDETemplateExtraction* psExtraction, const char* szName, const char* szTemplateName);
+	void	Kill(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEClassTemplating::Init(SIDETemplateExtraction* psExtraction, const char* szName, const char* szTemplateName)
+{
+	this->psExtraction = psExtraction;
+	this->szName = szName;
+	this->szTemplateName = szTemplateName;
+	cUnit.Init();
+	szText = NULL;
+	szClassName.Init();
+	GetIDESymbolName(psExtraction->szClassKey.Text(), &szClassName);
+	szTemplate.Init("template<class ");
+	szTemplate.Append(szName)->Append(">\n");
+	asRanges.Init();
+	aszKeys.Init();
+	asDefinitions.Init();
+	aszDefinitionKeys.Init();
+	szProblem = NULL;
+	uiMoved = 0;
+	uiLabels = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEClassTemplating::Kill(void)
+{
+	aszDefinitionKeys.Kill();
+	KillIDELocations(&asDefinitions);
+	aszKeys.Kill();
+	KillIDEFileRanges(&asRanges);
+	szTemplate.Kill();
+	szClassName.Kill();
+	cUnit.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 const char* CIDETemplateParameter::GetClassProblem(SIDETemplateExtraction* psExtraction, const char* szName, const char* szTemplateName)
 {
@@ -1218,329 +1424,436 @@ const char* CIDETemplateParameter::GetClassProblem(SIDETemplateExtraction* psExt
 //////////////////////////////////////////////////////////////////////////
 bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, const char* szName, const char* szTemplateName, CChars* pszStatus)
 {
-	CIDECodeModel*		pcModel;
 	CIDEFileEdits		cFiles;
-	CIDERefactorUnit	cUnit;
-	CIDERefactorUnit	cOther;
-	CArrayIDEFileRanges	asRanges;
-	CArrayIDELocations	asLocations;
-	CArrayIDELocations	asDefinitions;
-	CArrayChars			aszKeys;
-	CArrayChars			aszDefinitionKeys;
-	SIDELocation*		psLocation;
-	SIDELocation*		psDefinition;
-	SIDESignatureSite	sSite;
-	CChars				szScope;
-	CChars				szTemplate;
+	SIDEClassTemplating	sClass;
 	CChars				szClass;
-	CChars				szAfter;
-	CChars				szPiece;
-	CChars				szMessage;
-	CChars				szClassName;
 	CChars				szNameClass;
-	const char*			szWhyNot;
-	const char*			szProblem;
-	const char*			szText;
-	const char*			szOther;
-	size				uiStart;
-	size				uiEnd;
-	size				uiAllStart;
-	size				uiMoved;
 	size				uiBefore;
-	size				uiLabels;
-	size				uiUnsure;
-	size				i;
-	size				j;
-	size				k;
-	int32				iAccess;
-	int32				iLastAccess;
-	uint8				uiKind;
 	bool				bResult;
-	bool				bStruct;
 
 	if (!psExtraction->bPossible || !psExtraction->bClass || GetClassProblem(psExtraction, szName, szTemplateName))
 	{
 		return false;
 	}
-	uiBefore = 0;
-	pcModel = mpcContent->GetCodeModel();
-	szTemplate.Init("template<class ");
-	szTemplate.Append(szName)->Append(">\n");
-	szClassName.Init();
-	GetIDESymbolName(psExtraction->szClassKey.Text(), &szClassName);
-	szProblem = NULL;
 	cFiles.Init(mpcContent);
-	szText = cFiles.GetText(psExtraction->szClassFile.Text());
-	cUnit.Init();
-	bResult = szText && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psExtraction->szClassFile.Text(), false);
+	sClass.Init(psExtraction, szName, szTemplateName);
+	sClass.szText = cFiles.GetText(psExtraction->szClassFile.Text());
+	bResult = sClass.szText && sClass.cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psExtraction->szClassFile.Text(), false);
+	bResult = bResult && FindMemberDefinitions(&sClass, &cFiles);
 
-	//Its members' definitions outside it, in their files' order.
-	asRanges.Init();
-	asRanges.Add()->Init(psExtraction->szClassFile.Text(), psExtraction->sClass.iLine, psExtraction->sClass.iColumn, psExtraction->sClass.iEndLine, psExtraction->sClass.iEndColumn);
-	aszKeys.Init();
-	pcModel->FindSymbolsDeclaredIn(&asRanges, &aszKeys);
-	asDefinitions.Init();
-	aszDefinitionKeys.Init();
-	for (i = 0; bResult && (i < aszKeys.NumElements()); i++)
+	//The class as the template has it, then its members' definitions.
+	szClass.Init(sClass.szTemplate);
+	szNameClass.Init();
+	if (bResult)
+	{
+		AppendClassText(psExtraction, &sClass.cUnit, psExtraction->szClassFile.Text(), sClass.szText, &psExtraction->sClass, NULL, "", szName, szTemplateName, &szClass);
+		bResult = MoveMemberDefinitions(&sClass, &cFiles, &szClass);
+	}
+	bResult = bResult && MakeNameClass(&sClass, &szNameClass);
+	if (bResult)
+	{
+		//And the class that is its old name.
+		szClass.Append("\n\n\n")->Append(szNameClass);
+		cFiles.GetEdits(psExtraction->szClassFile.Text())->Replace(FindIDETextOffset(sClass.szText, psExtraction->sClass.iLine, psExtraction->sClass.iColumn),
+																 FindIDETextOffset(sClass.szText, psExtraction->sClass.iEndLine, psExtraction->sClass.iEndColumn), szClass.Text());
+		uiBefore = cFiles.CountErrors(false);
+		if (cFiles.CountErrors(true) > uiBefore)
+		{
+			sClass.szProblem = "the code doesn't compile with it a template";
+			bResult = false;
+		}
+	}
+	if (bResult && !psExtraction->szTypeKey.Empty())
+	{
+		MoveClassLabels(&sClass, &cFiles);
+	}
+
+	bResult = ShowExtractClassStatus(&sClass, &cFiles, bResult, pszStatus);
+	szNameClass.Kill();
+	szClass.Kill();
+	sClass.Kill();
+	cFiles.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The definitions of the class's members outside it: its functions' and
+// its destructor's.  False if one is a static field's, which can't be
+// moved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::FindMemberDefinitions(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles)
+{
+	CIDECodeModel*			pcModel;
+	SIDETemplateExtraction*	psExtraction;
+	CArrayIDELocations		asLocations;
+	SIDELocation*			psLocation;
+	SIDELocation*			psDefinition;
+	CChars					szScope;
+	const char*				szOther;
+	size					uiStart;
+	size					i;
+	size					j;
+	uint8					uiKind;
+	bool					bResult;
+
+	pcModel = mpcContent->GetCodeModel();
+	psExtraction = psClass->psExtraction;
+	psClass->asRanges.Add()->Init(psExtraction->szClassFile.Text(), psExtraction->sClass.iLine, psExtraction->sClass.iColumn, psExtraction->sClass.iEndLine, psExtraction->sClass.iEndColumn);
+	pcModel->FindSymbolsDeclaredIn(&psClass->asRanges, &psClass->aszKeys);
+	bResult = true;
+	for (i = 0; bResult && (i < psClass->aszKeys.NumElements()); i++)
 	{
 		szScope.Init();
-		GetIDESymbolScope(aszKeys.GetText(i), &szScope);
+		GetIDESymbolScope(psClass->aszKeys.GetText(i), &szScope);
 		asLocations.Init();
-		if (szScope.Equals(psExtraction->szClassKey.Text()) && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind))
+		if (szScope.Equals(psExtraction->szClassKey.Text()) && pcModel->GetSymbolLocations(psClass->aszKeys.GetText(i), &asLocations, &uiKind))
 		{
 			for (j = 0; j < asLocations.NumElements(); j++)
 			{
 				psLocation = asLocations.Get(j);
-				if ((psLocation->uiRole != CPPIR_Definition) || asRanges.Get(0)->Has(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn))
+				if ((psLocation->uiRole != CPPIR_Definition) || psClass->asRanges.Get(0)->Has(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn))
 				{
 					continue;
 				}
 				if (!IsCPPFunctionKind(uiKind))
 				{
-					szProblem = "one of its fields is static and defined outside it";
+					psClass->szProblem = "one of its fields is static and defined outside it";
 					bResult = false;
 					break;
 				}
-				psDefinition = asDefinitions.Add();
+				psDefinition = psClass->asDefinitions.Add();
 				psDefinition->Init(psLocation);
-				aszDefinitionKeys.Add(aszKeys.GetText(i));
+				psClass->aszDefinitionKeys.Add(psClass->aszKeys.GetText(i));
 			}
 		}
 		KillIDELocations(&asLocations);
 		szScope.Kill();
+	}
+	if (!bResult)
+	{
+		return false;
 	}
 
 	//Its destructor's definition: the index has the destructor's name as its class's, so it is found by how it is
 	//written, "CTank::~CTank".
 	asLocations.Init();
 	pcModel->GetSymbolLocations(psExtraction->szClassKey.Text(), &asLocations, &uiKind);
-	for (j = 0; bResult && (j < asLocations.NumElements()); j++)
+	for (j = 0; j < asLocations.NumElements(); j++)
 	{
 		psLocation = asLocations.Get(j);
-		szOther = asRanges.Get(0)->Has(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn) ? NULL : cFiles.GetText(psLocation->szFileName.Text());
+		szOther = psClass->asRanges.Get(0)->Has(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn) ? NULL : pcFiles->GetText(psLocation->szFileName.Text());
 		uiStart = szOther ? FindIDETextOffset(szOther, psLocation->iLine, psLocation->iColumn) : 0;
 		if ((uiStart >= 3) && (szOther[uiStart - 1] == '~') && (szOther[uiStart - 2] == ':') && (szOther[uiStart - 3] == ':'))
 		{
-			psDefinition = asDefinitions.Add();
+			psDefinition = psClass->asDefinitions.Add();
 			psDefinition->Init(psLocation);
 			psDefinition->uiRole = CPPIR_Definition;
-			psDefinition->iLength = (int32)szClassName.Length();
-			aszDefinitionKeys.Add(psExtraction->szClassKey.Text());
+			psDefinition->iLength = (int32)psClass->szClassName.Length();
+			psClass->aszDefinitionKeys.Add(psExtraction->szClassKey.Text());
 		}
 	}
 	KillIDELocations(&asLocations);
+	return true;
+}
 
-	//The class as the template has it.
-	szClass.Init(szTemplate);
-	szAfter.Init();
-	uiMoved = 0;
-	if (bResult)
-	{
-		AppendClassText(psExtraction, &cUnit, psExtraction->szClassFile.Text(), szText, &psExtraction->sClass, NULL, "", szName, szTemplateName, &szClass);
-	}
-	for (i = 0; bResult && (i < asDefinitions.NumElements()); i++)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The members' definitions outside the class, by file and line, each
+// taken from where it is and appended to pszDest as the template has it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::MoveMemberDefinitions(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles, CChars* pszDest)
+{
+	SIDELocation*	psLocation;
+	SIDELocation*	psDefinition;
+	size			uiFirst;
+	size			i;
+	size			j;
+	bool			bResult;
+
+	bResult = true;
+	uiFirst = 0;
+	for (i = 0; bResult && (i < psClass->asDefinitions.NumElements()); i++)
 	{
 		//The first, by file and line, that isn't done.
 		psDefinition = NULL;
-		for (j = 0; j < asDefinitions.NumElements(); j++)
+		for (j = 0; j < psClass->asDefinitions.NumElements(); j++)
 		{
-			psLocation = asDefinitions.Get(j);
+			psLocation = psClass->asDefinitions.Get(j);
 			if ((psLocation->iLength >= 0) && (!psDefinition || (StringInsensitiveCompare(psLocation->szFileName.Text(), psDefinition->szFileName.Text()) < 0) ||
 				((StringInsensitiveCompare(psLocation->szFileName.Text(), psDefinition->szFileName.Text()) == 0) && (psLocation->iLine < psDefinition->iLine))))
 			{
 				psDefinition = psLocation;
-				uiBefore = j;
+				uiFirst = j;
 			}
 		}
 		psDefinition->iLength = -1;
-		szOther = cFiles.GetText(psDefinition->szFileName.Text());
-		cOther.Init();
-		sSite.Init();
-		szWhyNot = NULL;
-		if (!szOther || !cOther.Parse(pcModel, &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), false) ||
-			!mpcContent->GetSignatures()->ReadSite(&cOther, psDefinition, aszDefinitionKeys.GetText(uiBefore), &sSite, &szWhyNot) || !sSite.bBody)
-		{
-			szProblem = "one of its members' definitions can't be read (a macro makes it)";
-			bResult = false;
-		}
-		else if (!sSite.szOwnTemplate.Empty())
-		{
-			szProblem = "one of its members is a template";
-			bResult = false;
-		}
-		else
-		{
-			uiAllStart = FindIDETextOffset(szOther, sSite.sAll.iLine, sSite.sAll.iColumn);
-			uiStart = uiAllStart;
-			uiEnd = FindIDETextOffset(szOther, sSite.sAll.iEndLine, sSite.sAll.iEndColumn);
-			ExtendIDEDeletion(szOther, &uiStart, &uiEnd, true);
-			szPiece.Init();
-			if ((uiStart < uiAllStart) && (szOther[uiStart] == '/'))
-			{
-				szPiece.AppendSubString(szOther, uiStart, uiAllStart);
-			}
-			szPiece.Append(szTemplate);
-			AppendClassText(psExtraction, &cOther, psDefinition->szFileName.Text(), szOther, &sSite.sAll, &sSite.sName, sSite.szOwnName.Text(), szName, szTemplateName, &szPiece);
-			szAfter.Append("\n\n\n")->Append(szPiece);
-			szPiece.Kill();
-			cFiles.GetEdits(psDefinition->szFileName.Text())->Replace(uiStart, uiEnd, "");
-			uiMoved++;
-		}
-		sSite.Kill();
-		cOther.Kill();
+		bResult = MoveMemberDefinition(psClass, pcFiles, psDefinition, psClass->aszDefinitionKeys.GetText(uiFirst), pszDest);
 	}
+	return bResult;
+}
 
-	//The class that is its old name: each constructor the class declares, with its access, its parameters as they
-	//are written and their names given to the template's.
-	szNameClass.Init();
-	bStruct = false;
-	iLastAccess = IDE_ACCESS_PRIVATE;
-	if (bResult)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member's definition (of szKey) taken from where it is, with the
+// banner over it, and appended to pszDest as the template has it, three
+// lines from what is before it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::MoveMemberDefinition(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles, SIDELocation* psDefinition, const char* szKey, CChars* pszDest)
+{
+	CIDERefactorUnit	cOther;
+	SIDESignatureSite	sSite;
+	CChars				szPiece;
+	const char*			szWhyNot;
+	const char*			szOther;
+	size				uiStart;
+	size				uiEnd;
+	size				uiAllStart;
+	bool				bResult;
+
+	szOther = pcFiles->GetText(psDefinition->szFileName.Text());
+	cOther.Init();
+	sSite.Init();
+	szWhyNot = NULL;
+	bResult = true;
+	if (!szOther || !cOther.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), false) ||
+		!mpcContent->GetSignatures()->ReadSite(&cOther, psDefinition, szKey, &sSite, &szWhyNot) || !sSite.bBody)
 	{
-		bStruct = (strncmp(&szText[FindIDETextOffset(szText, psExtraction->sClass.iLine, psExtraction->sClass.iColumn)], "struct", 6) == 0);
-		szNameClass.Append(bStruct ? "struct " : "class ")->Append(szClassName)->Append(" : public ")->Append(szTemplateName)->Append('<')->Append(psExtraction->szType)->Append(">\n{\n");
-		iLastAccess = bStruct ? IDE_ACCESS_PUBLIC : IDE_ACCESS_PRIVATE;
+		psClass->szProblem = "one of its members' definitions can't be read (a macro makes it)";
+		bResult = false;
 	}
-	for (i = 0; bResult && (i < aszKeys.NumElements()); i++)
+	else if (!sSite.szOwnTemplate.Empty())
 	{
+		psClass->szProblem = "one of its members is a template";
+		bResult = false;
+	}
+	else
+	{
+		uiAllStart = FindIDETextOffset(szOther, sSite.sAll.iLine, sSite.sAll.iColumn);
+		uiStart = uiAllStart;
+		uiEnd = FindIDETextOffset(szOther, sSite.sAll.iEndLine, sSite.sAll.iEndColumn);
+		ExtendIDEDeletion(szOther, &uiStart, &uiEnd, true);
+		szPiece.Init();
+		if ((uiStart < uiAllStart) && (szOther[uiStart] == '/'))
+		{
+			szPiece.AppendSubString(szOther, uiStart, uiAllStart);
+		}
+		szPiece.Append(psClass->szTemplate);
+		AppendClassText(psClass->psExtraction, &cOther, psDefinition->szFileName.Text(), szOther, &sSite.sAll, &sSite.sName, sSite.szOwnName.Text(), psClass->szName, psClass->szTemplateName, &szPiece);
+		pszDest->Append("\n\n\n")->Append(szPiece);
+		szPiece.Kill();
+		pcFiles->GetEdits(psDefinition->szFileName.Text())->Replace(uiStart, uiEnd, "");
+		psClass->uiMoved++;
+	}
+	sSite.Kill();
+	cOther.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class that is its old name: each constructor the class declares,
+// with its access, its parameters as they are written and their names
+// given to the template's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::MakeNameClass(SIDEClassTemplating* psClass, CChars* pszDest)
+{
+	SIDETemplateExtraction*	psExtraction;
+	CArrayIDELocations		asLocations;
+	SIDELocation*			psLocation;
+	CChars					szScope;
+	CChars					szPiece;
+	const char*				szKey;
+	size					i;
+	size					j;
+	int32					iLastAccess;
+	uint8					uiKind;
+	bool					bStruct;
+	bool					bResult;
+
+	psExtraction = psClass->psExtraction;
+	bStruct = (strncmp(&psClass->szText[FindIDETextOffset(psClass->szText, psExtraction->sClass.iLine, psExtraction->sClass.iColumn)], "struct", 6) == 0);
+	pszDest->Append(bStruct ? "struct " : "class ")->Append(psClass->szClassName)->Append(" : public ")->Append(psClass->szTemplateName)->Append('<')->Append(psExtraction->szType)->Append(">\n{\n");
+	iLastAccess = bStruct ? IDE_ACCESS_PUBLIC : IDE_ACCESS_PRIVATE;
+	bResult = true;
+	for (i = 0; bResult && (i < psClass->aszKeys.NumElements()); i++)
+	{
+		szKey = psClass->aszKeys.GetText(i);
 		szScope.Init();
 		szPiece.Init();
-		GetIDESymbolScope(aszKeys.GetText(i), &szScope);
-		GetIDESymbolName(aszKeys.GetText(i), &szPiece);
+		GetIDESymbolScope(szKey, &szScope);
+		GetIDESymbolName(szKey, &szPiece);
 		asLocations.Init();
-		if (szScope.Equals(psExtraction->szClassKey.Text()) && szPiece.Equals(szClassName.Text()) && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && (uiKind == CPPSK_Function))
+		if (szScope.Equals(psExtraction->szClassKey.Text()) && szPiece.Equals(psClass->szClassName.Text()) && mpcContent->GetCodeModel()->GetSymbolLocations(szKey, &asLocations, &uiKind) && (uiKind == CPPSK_Function))
 		{
 			for (j = 0; j < asLocations.NumElements(); j++)
 			{
 				psLocation = asLocations.Get(j);
-				if ((psLocation->uiRole == CPPIR_Reference) || !asRanges.Get(0)->Has(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn))
+				if ((psLocation->uiRole != CPPIR_Reference) && psClass->asRanges.Get(0)->Has(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn))
 				{
-					continue;
+					bResult = AppendNameConstructor(psClass, psLocation, szKey, &iLastAccess, pszDest);
+					break;
 				}
-				sSite.Init();
-				szWhyNot = NULL;
-				if (!mpcContent->GetSignatures()->ReadSite(&cUnit, psLocation, aszKeys.GetText(i), &sSite, &szWhyNot))
-				{
-					szProblem = "one of its constructors can't be read (a macro makes it)";
-					bResult = false;
-				}
-				else
-				{
-					iAccess = mpcContent->GetMoveMembers()->FindMemberAccess(aszKeys.GetText(i));
-					if (iAccess != iLastAccess)
-					{
-						szNameClass.Append((iAccess == IDE_ACCESS_PUBLIC) ? "public:\n" : ((iAccess == IDE_ACCESS_PROTECTED) ? "protected:\n" : "private:\n"));
-						iLastAccess = iAccess;
-					}
-					szNameClass.Append('\t')->Append(szClassName)->Append('(');
-					szNameClass.AppendSubString(szText, FindIDETextOffset(szText, sSite.sParameters.iLine, sSite.sParameters.iColumn), FindIDETextOffset(szText, sSite.sParameters.iEndLine, sSite.sParameters.iEndColumn));
-					szNameClass.Append(") : ")->Append(szTemplateName)->Append('<')->Append(psExtraction->szType)->Append(">(");
-					for (k = 0; k < sSite.asParameters.NumElements(); k++)
-					{
-						if (!sSite.asParameters.Get(k)->bName)
-						{
-							szProblem = "one of its constructors has a parameter with no name to hand on";
-							bResult = false;
-							break;
-						}
-						szNameClass.Append((k > 0) ? ", " : "");
-						szNameClass.AppendSubString(szText, FindIDETextOffset(szText, sSite.asParameters.Get(k)->sName.iLine, sSite.asParameters.Get(k)->sName.iColumn),
-													FindIDETextOffset(szText, sSite.asParameters.Get(k)->sName.iEndLine, sSite.asParameters.Get(k)->sName.iEndColumn));
-					}
-					szNameClass.Append(") {}\n");
-				}
-				sSite.Kill();
-				break;
 			}
 		}
 		KillIDELocations(&asLocations);
 		szPiece.Kill();
 		szScope.Kill();
 	}
-	szNameClass.Append("};");
+	pszDest->Append("};");
+	return bResult;
+}
 
-	szMessage.Init();
-	if (bResult)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of the class's constructors (szKey, declared at psLocation) in the
+// class that is its old name: after its access if that changes, its
+// parameters as they are written, each name handed to the template's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::AppendNameConstructor(SIDEClassTemplating* psClass, SIDELocation* psLocation, const char* szKey, int32* piLastAccess, CChars* pszDest)
+{
+	SIDESignatureSite	sSite;
+	SCPPSyntaxRange*	psName;
+	const char*			szText;
+	const char*			szWhyNot;
+	size				k;
+	int32				iAccess;
+	bool				bResult;
+
+	szText = psClass->szText;
+	sSite.Init();
+	szWhyNot = NULL;
+	bResult = true;
+	if (!mpcContent->GetSignatures()->ReadSite(&psClass->cUnit, psLocation, szKey, &sSite, &szWhyNot))
 	{
-		//The class, its members' definitions, and the class that is its old name.
-		szClass.Append(szAfter);
-		szClass.Append("\n\n\n")->Append(szNameClass);
-		cFiles.GetEdits(psExtraction->szClassFile.Text())->Replace(FindIDETextOffset(szText, psExtraction->sClass.iLine, psExtraction->sClass.iColumn),
-																 FindIDETextOffset(szText, psExtraction->sClass.iEndLine, psExtraction->sClass.iEndColumn), szClass.Text());
-		uiBefore = cFiles.CountErrors(false);
-		if (cFiles.CountErrors(true) > uiBefore)
-		{
-			szProblem = "the code doesn't compile with it a template";
-			bResult = false;
-		}
+		psClass->szProblem = "one of its constructors can't be read (a macro makes it)";
+		bResult = false;
 	}
-	uiLabels = 0;
-	if (bResult && !psExtraction->szTypeKey.Empty())
+	else
 	{
-		//Hand written assembly's labels for its functions: they are the template's instance's now, whose labels have
-		//the argument in them ("_CTankTemplate__T_C6CGauge__Fill": a class's is C, its name's length and its name
-		//with __ between its scopes).  Only for a class as the argument: the language's own types are written as
-		//each processor has them.
-		szScope.Init(psExtraction->szTypeKey);
-		szScope.Replace("::", "__");
-		szPiece.Init();
-		GetIDESymbolScope(psExtraction->szClassKey.Text(), &szPiece);
-		if (!szPiece.Empty())
+		iAccess = mpcContent->GetMoveMembers()->FindMemberAccess(szKey);
+		if (iAccess != *piLastAccess)
 		{
-			szPiece.Append("::");
+			pszDest->Append((iAccess == IDE_ACCESS_PUBLIC) ? "public:\n" : ((iAccess == IDE_ACCESS_PROTECTED) ? "protected:\n" : "private:\n"));
+			*piLastAccess = iAccess;
 		}
-		szPiece.Append(szTemplateName)->Append("__T_C")->Append((uint32)szScope.Length())->Append(szScope);
-		for (i = 0; i < aszKeys.NumElements(); i++)
+		pszDest->Append('\t')->Append(psClass->szClassName)->Append('(');
+		pszDest->AppendSubString(szText, FindIDETextOffset(szText, sSite.sParameters.iLine, sSite.sParameters.iColumn), FindIDETextOffset(szText, sSite.sParameters.iEndLine, sSite.sParameters.iEndColumn));
+		pszDest->Append(") : ")->Append(psClass->szTemplateName)->Append('<')->Append(psClass->psExtraction->szType)->Append(">(");
+		for (k = 0; k < sSite.asParameters.NumElements(); k++)
 		{
-			szScope.Clear();
-			GetIDESymbolScope(aszKeys.GetText(i), &szScope);
-			asLocations.Init();
-			if (szScope.Equals(psExtraction->szClassKey.Text()) && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && ((uiKind == CPPSK_Function) || (uiKind == CPPSK_Variable)))
+			if (!sSite.asParameters.Get(k)->bName)
 			{
-				uiLabels += mpcContent->GetRename()->MoveAssembly(aszKeys.GetText(i), szPiece.Text(), &cFiles, &uiUnsure);
+				psClass->szProblem = "one of its constructors has a parameter with no name to hand on";
+				bResult = false;
+				break;
 			}
-			KillIDELocations(&asLocations);
+			psName = &sSite.asParameters.Get(k)->sName;
+			pszDest->Append((k > 0) ? ", " : "");
+			pszDest->AppendSubString(szText, FindIDETextOffset(szText, psName->iLine, psName->iColumn), FindIDETextOffset(szText, psName->iEndLine, psName->iEndColumn));
 		}
-		szPiece.Kill();
-		szScope.Kill();
+		pszDest->Append(") {}\n");
 	}
-	if (bResult && cFiles.HasOverlap())
+	sSite.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Hand written assembly's labels for the class's functions and fields:
+// they are the template's instance's now, whose labels have the argument
+// in them ("_CTankTemplate__T_C6CGauge__Fill": a class's is C, its
+// name's length and its name with __ between its scopes).  Only for a
+// class as the argument: the language's own types are written as each
+// processor has them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDETemplateParameter::MoveClassLabels(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles)
+{
+	SIDETemplateExtraction*	psExtraction;
+	CArrayIDELocations		asLocations;
+	CChars					szScope;
+	CChars					szPiece;
+	size					uiUnsure;
+	size					i;
+	uint8					uiKind;
+
+	psExtraction = psClass->psExtraction;
+	szScope.Init(psExtraction->szTypeKey);
+	szScope.Replace("::", "__");
+	szPiece.Init();
+	GetIDESymbolScope(psExtraction->szClassKey.Text(), &szPiece);
+	if (!szPiece.Empty())
 	{
-		szMessage.Append("Can't extract a template parameter from ")->Append(psExtraction->szType)->Append(" in ")->Append(szClassName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		szPiece.Append("::");
+	}
+	szPiece.Append(psClass->szTemplateName)->Append("__T_C")->Append((uint32)szScope.Length())->Append(szScope);
+	for (i = 0; i < psClass->aszKeys.NumElements(); i++)
+	{
+		szScope.Clear();
+		GetIDESymbolScope(psClass->aszKeys.GetText(i), &szScope);
+		asLocations.Init();
+		if (szScope.Equals(psExtraction->szClassKey.Text()) && mpcContent->GetCodeModel()->GetSymbolLocations(psClass->aszKeys.GetText(i), &asLocations, &uiKind) && ((uiKind == CPPSK_Function) || (uiKind == CPPSK_Variable)))
+		{
+			psClass->uiLabels += mpcContent->GetRename()->MoveAssembly(psClass->aszKeys.GetText(i), szPiece.Text(), pcFiles, &uiUnsure);
+		}
+		KillIDELocations(&asLocations);
+	}
+	szPiece.Kill();
+	szScope.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The edits applied if they don't overlap, and what was done, or why
+// not, said.  Whether they were.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDETemplateParameter::ShowExtractClassStatus(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles, bool bResult, CChars* pszStatus)
+{
+	SIDETemplateExtraction*	psExtraction;
+	CChars					szMessage;
+
+	psExtraction = psClass->psExtraction;
+	szMessage.Init();
+	if (bResult && pcFiles->HasOverlap())
+	{
+		szMessage.Append("Can't extract a template parameter from ")->Append(psExtraction->szType)->Append(" in ")->Append(psClass->szClassName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
 		bResult = false;
 	}
 	else if (bResult)
 	{
-		cFiles.Apply();
-		szMessage.Append("Extracted the template parameter ")->Append(szName)->Append(" from ")->Append(psExtraction->szType)->Append(" in ")->Append(szClassName)->Append(": ")->Append(szClassName);
-		szMessage.Append(" is a class that derives from ")->Append(szTemplateName)->Append('<')->Append(psExtraction->szType)->Append('>');
-		if (uiMoved > 0)
+		pcFiles->Apply();
+		szMessage.Append("Extracted the template parameter ")->Append(psClass->szName)->Append(" from ")->Append(psExtraction->szType)->Append(" in ")->Append(psClass->szClassName)->Append(": ")->Append(psClass->szClassName);
+		szMessage.Append(" is a class that derives from ")->Append(psClass->szTemplateName)->Append('<')->Append(psExtraction->szType)->Append('>');
+		if (psClass->uiMoved > 0)
 		{
-			AppendIDECount(szMessage.Append(", and "), uiMoved, " definition is in ", " definitions are in ")->Append(GetIDEFileNamePart(psExtraction->szClassFile.Text()))->Append(" now");
+			AppendIDECount(szMessage.Append(", and "), psClass->uiMoved, " definition is in ", " definitions are in ")->Append(GetIDEFileNamePart(psExtraction->szClassFile.Text()))->Append(" now");
 		}
-		if (uiLabels > 0)
+		if (psClass->uiLabels > 0)
 		{
-			AppendIDECount(szMessage.Append("; "), uiLabels, " label in assembly changed", " labels in assembly changed");
+			AppendIDECount(szMessage.Append("; "), psClass->uiLabels, " label in assembly changed", " labels in assembly changed");
 		}
 		szMessage.Append('.');
 	}
 	else
 	{
-		szMessage.Append("Can't extract a template parameter from ")->Append(psExtraction->szType)->Append(" in ")->Append(szClassName)->Append(": ")->Append(szProblem ? szProblem : "its class can't be read")->Append('.');
+		szMessage.Append("Can't extract a template parameter from ")->Append(psExtraction->szType)->Append(" in ")->Append(psClass->szClassName)->Append(": ")->Append(psClass->szProblem ? psClass->szProblem : "its class can't be read")->Append('.');
 	}
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
-	szNameClass.Kill();
-	szAfter.Kill();
-	szClass.Kill();
-	aszDefinitionKeys.Kill();
-	KillIDELocations(&asDefinitions);
-	aszKeys.Kill();
-	KillIDEFileRanges(&asRanges);
-	cUnit.Kill();
-	cFiles.Kill();
-	szClassName.Kill();
-	szTemplate.Kill();
 	return bResult;
 }
 
