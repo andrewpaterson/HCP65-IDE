@@ -560,7 +560,7 @@ E2. IDE: the script reads the features' 14 variables once, into a struct it owns
     went.  HCP65-IDE's CLAUDE.md and checks.md say which variables script a run.  IDEChecks.py 591 pass.
 
 
-S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2a to S2c built (16), S2d planned (17).
+S. The script runner as a table (R1).  Built (questions 7, 8, 13, 16, 17).
 ---------------------------------------------------------------------------------------------------------------
 
 What is there (IDEScript.cpp, 5,239 lines).  A step is run by five functions, each an if chain that hands what it
@@ -773,6 +773,14 @@ S2d (M) What is still counted by hand inside an argument: the 8 indexes past a p
     is reached: what is left after S2b's splits is smaller than today's count.
     As question 17 decided, a step no row takes, or an argument a reader can't read, prints "Script step <step>:
     <what is wrong>", and IDEChecks.py forbids that line in every check, as it forbids "was shown from input to".
+    Built 2026-12-03, 3283eda and ed6c21e (HCP65_IDE_COMPARE's prefixes).  CIDEScript::SayScriptStepProblem prints
+    the line: in RunCommand and RunEditStep for a name no table has (one that needs a file, given with none open,
+    stays silent, as before), in the debugger's RunDebugScript (it waited for a stop, for ever outside debugging),
+    and for a place that isn't <line>:<column> (ReadIDEScriptPlace, read by FindEditorPoint, DragText, selectto:,
+    linkhover:, tiphover: and caret:; the step being run, mszRunningStep, is the one named).  The Output and Problems
+    tabs' names are read by FindIDEStepArgument.  Check forbids "^Script step " unless a check expects it; new check
+    script-step-problems.  A full run printed the line in no other check: no check had a mistyped step.  The
+    debugger's own steps with too few parts keep their "Debug script: [...] isn't ..." (debug-malformed-step).
 
 Order: S2a, S2b, S2c, then S2d.  Each is proved alone.  S2a and S2c change the shared tables, so they go in when no
 other session has the step files open.
@@ -886,7 +894,7 @@ V. The libraries (R6).  Recorded.
     "--error-unmatch").  This one is mechanical after all: its body becomes that one call.
 
 
-K. The checks' own script (R6).  K1 and K2 built, K3 and K4 planned (questions 18, 19).
+K. The checks' own script (R6).  Built (questions 18, 19).
 -----------------------------------------------------------------------------------------
 
 Checks/IDEChecks.py is 6,156 lines, 5,200 of them one list of the checks (567 on 2026-11-28).  154 steps wait a
@@ -966,6 +974,18 @@ K3 (M) Waits for what is waited for, a kind at a time, the costliest first:
     CleanupPlan3 A10's are.  For each wait changed: its check passes 10 times alone and 10 times with a second full
     run beside it, prints what it did before, and its time is recorded.  Expected: most of the 347 s goes; f's
     waits, about 40 s, stay.
+    Built 2026-12-03: a in 28ca192; b, c, d and f in 6d2ec47, with CommonLibraries 117d58471
+    (CDebugClient::IsMemoryFilled); e in 8ce03df.  settled: stopped, the client there and not busy, and no page of
+    memory still to come (IsMemoryFilled: every page the windows read has come).  ran: no run configuration's tool
+    running.  searched: CIDEDuplicates::IsSearching false.  waitdelay:<name>: tip, caretusages, userfile, recent,
+    navigation, bookmarks, or edits (EDITS_DELAY's), the IDE's constant and IDE_DELAY_MARGIN (500 ms); an unknown
+    name is said as a malformed step.  New checks debug-settled and run-configuration-ran.  The 70 checks b to f
+    changed passed 10 of 10 alone and 10 of 10 beside full runs of their own copies, and print what they did.
+    e: of the 28 checks whose script began with a wait, 15 passed 10 of 10 without it and lost it (20 waits, 23 s).
+    13 fail every time without it and keep it, as what they wait for has no step yet: the Indexing tab's text (5),
+    Problems' check after its pause (3), git's status (2), the pages' check and colours (2); rename-while-reindexing
+    times the edits delay.  Written waits: 185 (283 s) before K3, 67 (70 s) after.  A full run alone afterwards
+    (with K4): 704 checks, 620 s, of which 69 s were fixed waits.
 
 K4 (M) The list in files by what is checked (question 18).  IDEChecks.py keeps the runner, its options, the
     constants and the fixtures that several areas use.  The checks go into a package beside it, a module for each
@@ -987,6 +1007,16 @@ K4 (M) The list in files by what is checked (question 18).  IDEChecks.py keeps t
     another left).
     Checked by: a script that compares the list before and after (the same names, each with the same variables,
     a fixture compared by its function's name, and the same expected and forbidden lines), then a full run.
+    Built 2026-12-03, 66e91ea.  Ten areas, not nine: the other refactorings were 2,500 lines, so Introduce, Extract
+    and Inline are an area of their own (introducing.py, 954 lines; refactoring.py 1,516; the rest 217 to 830).
+    62 Make...Copy fixtures moved to the one area using them; the debugger's fixtures (PrepareDebugging to
+    DebuggingChecks) are debugger.py's, and the Claude tab's checks other.py's.  IDEChecks.py is 694 lines: the
+    runner, its options, the constants and the fixtures several areas use, DEBUGGING and CleanDebugging among them
+    (the indexing checks use them).  The areas do "from IDEChecks import *"; run as a program, IDEChecks.py puts itself
+    in sys.modules as IDEChecks before importing them, so they share it (runfull.py's "import IDEChecks" works too).
+    The list before and after compared the same (704 names, variables with temporary folders made alike, expected and
+    forbidden lines), and a full run passed 704 of 704: no check relied on the order.  build/cleanup3tools'
+    checksver.py no longer finds checks (question 2 of this run's list).
 
 Order: K1, K2, then K3 a kind at a time (the gain), then K4 last (it is the most likely to clash with another
 session's work, and K3's changes are small edits in place).  Question 17 (a step that can't be read says so)
