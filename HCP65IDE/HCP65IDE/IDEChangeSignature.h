@@ -36,6 +36,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 struct SIDECaretContext;
 class CIDEChangeSignatureDialog;
+struct SIDESignatureEditing;
+struct SIDESignatureFile;
 
 
 //A parameter of the function as it is to be.
@@ -136,6 +138,21 @@ protected:
 	void				AppendSiteParameters(SIDESignature* psSignature, SIDESignatureSite* psSite, bool bFirst, CArrayIDENewParameters* pasNew, const char* szText, CChars* pszDest);
 	void				AppendCallArguments(SIDESignature* psSignature, SIDESignatureCall* psCall, CArrayIDENewParameters* pasNew, const char* szText, CArrayIDETextEdits* pasInner, CChars* pszDest);
 	void	AppendCallValue(SIDESignature* psSignature, SIDESignatureCall* psCall, SIDENewParameter* psNew, const char* szText, CArrayIDETextEdits* pasInner, CChars* pszDest);
+	void	KeepFirstNames(SIDESignature* psSignature, CArrayIDENewParameters* pasNew);
+	void	ReadOldLabels(SIDESignatureEditing* psEditing);
+	bool	OpenSignatureFiles(SIDESignatureEditing* psEditing, CChars* pszStatus);
+	bool	MakeSignatureEdits(SIDESignatureEditing* psEditing);
+	void	EditSignatureFile(SIDESignatureEditing* psEditing, const char* szFileName, const char* szText, CIDETextEdits* pcEdits);
+	void	FindCallArguments(SIDESignature* psSignature, SIDESignatureFile* psFile);
+	void	EditExtraRanges(SIDESignatureFile* psFile);
+	void	EditSite(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, SIDESignatureFile* psFile);
+	void	ChangeSiteReturn(SIDESignatureChange* psChange, SIDESignatureSite* psSite, SIDESignatureFile* psFile);
+	void	RenameSiteParameters(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, SIDESignatureFile* psFile);
+	void	EditCalls(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile);
+	void	FindNewNamePlaces(SIDESignatureEditing* psEditing, const char* szFileName, const char* szText, CIDETextEdits* pcEdits);
+	void	ChangeSignatureLabels(SIDESignatureEditing* psEditing);
+	void	RenameChanged(SIDESignatureEditing* psEditing);
+	void	ShowSignatureChangedStatus(SIDESignatureEditing* psEditing, bool bOverlap, CChars* pszStatus);
 };
 
 
