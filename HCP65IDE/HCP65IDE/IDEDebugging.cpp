@@ -950,7 +950,8 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 // The debugger's script's first step, as its row says (FindDebugStep):
 // taken off once it is done, else asked again at the next poll.  A step
 // that waits for the debugger to be stopped waits; one that is no row
-// waits too, and is passed over once it is stopped.
+// says so and is taken off (CleanupPlan2 question 17: it waited for a
+// stop, and outside debugging for ever).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::RunDebugScript(void)
@@ -985,7 +986,8 @@ void CIDEDebugging::RunDebugScript(void)
 	psStep = FindDebugStep(szCommand);
 	if (psStep == NULL)
 	{
-		bDone = mcDebugger.IsStopped();
+		mpcContent->GetScript()->SayScriptStepProblem(szCommand, "no step has that name");
+		bDone = true;
 	}
 	else if ((psStep->eWhen == IDSW_Any) || mcDebugger.IsStopped() || ((psStep->eWhen == IDSW_StoppedOrIdle) && !mcDebugger.IsDebugging()))
 	{

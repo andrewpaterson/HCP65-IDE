@@ -74,6 +74,10 @@ never the whole step: the names a feature has share a worker (`EditPullup` and `
 [`CIDEScript::MoveMembersStep`]), so no function tells names apart by reading the step's letters.  The debugger's
 commands are [`CIDEDebugging::SetDebugScript`]'s, a table of steps with a function each, its windows' among them
 ([`CIDEDebugging::FindDebugStep`]), given their argument the same way, so each part's script lives beside the part.
+A step that no table has, or whose argument isn't what it takes (a place that isn't `<line>:<column>`), prints
+`Script step <step>: <what is wrong>` ([`CIDEScript::SayScriptStepProblem`]), and a check fails on that line unless
+it expects it: a mistyped step was passed over in silence, or waited for a stop that never came (CleanupPlan2
+question 17).  The debugger's steps with too few parts say `Debug script: [...] isn't ...` the same way.
 A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]: the script is
 the watcher of the content's dialog look, [`SDialogLook`], which [`CDialog::Show`] tells as each dialog is shown and
 once it has closed, so no feature asks for it, and one shown over another is watched until it closes) and answered

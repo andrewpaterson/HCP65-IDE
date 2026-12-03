@@ -365,13 +365,16 @@ void CIDEScript::ViewPrintline(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 void CIDEScript::ViewSelectto(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	Ptr<CTextArea>	pEditor;
-	const char*		szColumn;
+	size			uiLine;
+	size			uiColumn;
 	size			uiTo;
 
-	pEditor = pTab->GetEditor();
-	szColumn = strchr(szArgument, ':');
-	uiTo = pTab->FindPosition(atoi(szArgument) - 1, szColumn ? atoi(&szColumn[1]) - 1 : 0);
-	pEditor->Select(pEditor->GetCaretPosition(), uiTo);
+	if (ReadScriptPlace(szArgument, &uiLine, &uiColumn))
+	{
+		pEditor = pTab->GetEditor();
+		uiTo = pTab->FindPosition((int)uiLine - 1, (int)uiColumn - 1);
+		pEditor->Select(pEditor->GetCaretPosition(), uiTo);
+	}
 }
 
 
@@ -644,19 +647,20 @@ void CIDEScript::ViewLinkhover(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	Ptr<CTextArea>	pEditor;
 	size			uiLine;
+	size			uiColumn;
 
 	if (strcmp(szArgument, "off") == 0)
 	{
 		mpcContent->GetLinkInfo()->HoldLink(false);
 	}
-	else if (strchr(szArgument, ':') != NULL)
+	else if (ReadScriptPlace(szArgument, &uiLine, &uiColumn))
 	{
 		pEditor = pTab->GetEditor();
-		uiLine = (size)(atoi(szArgument) - 1);
+		uiLine--;
 		if (uiLine < pEditor->NumLines())
 		{
 			mpcContent->GetLinkInfo()->HoldLink(true);
-			mpcContent->GetLinkInfo()->ShowLinkAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(szArgument, ':') + 1) - 1));
+			mpcContent->GetLinkInfo()->ShowLinkAt(pTab, pEditor->GetLineStart(uiLine) + uiColumn - 1);
 		}
 	}
 }
@@ -692,19 +696,20 @@ void CIDEScript::ViewTiphover(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 {
 	Ptr<CTextArea>	pEditor;
 	size			uiLine;
+	size			uiColumn;
 
 	if (strcmp(szArgument, "off") == 0)
 	{
 		mpcContent->GetQuickDocumentation()->HoldTip(false);
 	}
-	else if (strchr(szArgument, ':') != NULL)
+	else if (ReadScriptPlace(szArgument, &uiLine, &uiColumn))
 	{
 		pEditor = pTab->GetEditor();
-		uiLine = (size)(atoi(szArgument) - 1);
+		uiLine--;
 		if (uiLine < pEditor->NumLines())
 		{
 			mpcContent->GetQuickDocumentation()->HoldTip(true);
-			mpcContent->GetQuickDocumentation()->ShowTipAt(pTab, pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(szArgument, ':') + 1) - 1));
+			mpcContent->GetQuickDocumentation()->ShowTipAt(pTab, pEditor->GetLineStart(uiLine) + uiColumn - 1);
 		}
 	}
 }
@@ -1509,9 +1514,12 @@ void CIDEScript::ViewExplorerselect(const char* szArgument, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::ViewCaret(const char* szArgument, Ptr<CIDEEditorTab>)
 {
-	if (strchr(szArgument, ':') != NULL)
+	size	uiLine;
+	size	uiColumn;
+
+	if (ReadScriptPlace(szArgument, &uiLine, &uiColumn))
 	{
-		mpcContent->GetDocuments()->SetCaretPlace(atoi(szArgument) - 1, atoi(strchr(szArgument, ':') + 1) - 1);
+		mpcContent->GetDocuments()->SetCaretPlace((int)uiLine - 1, (int)uiColumn - 1);
 	}
 }
 

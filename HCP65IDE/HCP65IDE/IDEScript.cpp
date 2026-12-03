@@ -160,6 +160,7 @@ void CIDEScript::Init(CIDEContent* pcContent)
 	mpcKeyboard = NULL;
 	mpcKeyboardInput = NULL;
 	muiSpans = 0;
+	mszRunningStep = NULL;
 	mpcChooser = NULL;
 	muiAnswered = 0;
 	muiKeyed = 0;
@@ -186,6 +187,7 @@ void CIDEScript::Class(void)
 	U_Pointer(mpcKeyboard);
 	U_Pointer(mpcKeyboardInput);
 	U_Size(muiSpans);
+	U_Pointer(mszRunningStep);
 	U_Pointer(mpcChooser);
 	U_Size(muiAnswered);
 	U_Size(muiKeyed);
@@ -584,12 +586,18 @@ void CIDEScript::WarnUnsaved(void)
 void CIDEScript::RunCommand(const char* szCommand)
 {
 	const SIDEScriptStep*	psStep;
+	const char*				szOuterStep;
 
 	psStep = FindCommandStep(szCommand);
-	if (psStep != NULL)
+	if (psStep == NULL)
 	{
-		(this->*psStep->fStep)(GetIDEScriptStepArgument(szCommand, psStep->szName, psStep->bPrefix), mpcContent->GetDocuments()->GetActiveTab());
+		SayScriptStepProblem(szCommand, "no step has that name");
+		return;
 	}
+	szOuterStep = mszRunningStep;
+	mszRunningStep = szCommand;
+	(this->*psStep->fStep)(GetIDEScriptStepArgument(szCommand, psStep->szName, psStep->bPrefix), mpcContent->GetDocuments()->GetActiveTab());
+	mszRunningStep = szOuterStep;
 }
 
 
@@ -616,6 +624,39 @@ bool IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix)
 const char* GetIDEScriptStepArgument(const char* szStep, const char* szName, bool bPrefix)
 {
 	return bPrefix ? &szStep[strlen(szName)] : "";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A place in a step's argument, <line>:<column>, each a number from 1:
+// what follows it ("" if nothing does), NULL if szText doesn't start
+// with one.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* ReadIDEScriptPlace(const char* szText, size* puiLine, size* puiColumn)
+{
+	char*	szEnd;
+	size	uiLine;
+	size	uiColumn;
+
+	if ((*szText < '0') || (*szText > '9'))
+	{
+		return NULL;
+	}
+	uiLine = (size)strtoul(szText, &szEnd, 10);
+	if ((*szEnd != ':') || (szEnd[1] < '0') || (szEnd[1] > '9'))
+	{
+		return NULL;
+	}
+	uiColumn = (size)strtoul(&szEnd[1], &szEnd, 10);
+	if ((uiLine == 0) || (uiColumn == 0))
+	{
+		return NULL;
+	}
+	*puiLine = uiLine;
+	*puiColumn = uiColumn;
+	return szEnd;
 }
 
 
@@ -1923,8 +1964,9 @@ void CIDEScript::ClickGutter(bool bShift, bool bChangeBar, const char* szLine)
 //////////////////////////////////////////////////////////////////////////
 //
 // The window's point over the active editor's character at
-// <line>:<column> (from 1, the column in bytes), or with bGap the gap
-// before it.  False if there is no editor or no such line.
+// <line>:<column> (from 1, the column in bytes; what follows it is left
+// to the caller), or with bGap the gap before it.  False if there is no
+// editor or no such line, or if szPlace isn't a place, which is said.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEScript::FindEditorPoint(const char* szPlace, bool bGap, int32* px, int32* py)
@@ -1932,19 +1974,25 @@ bool CIDEScript::FindEditorPoint(const char* szPlace, bool bGap, int32* px, int3
 	Ptr<CTextArea>	pEditor;
 	CInt32Rect		cLine;
 	size			uiLine;
+	size			uiColumn;
 	size			uiPosition;
 
-	if (!HasActiveTab() || (strchr(szPlace, ':') == NULL) || (atoi(szPlace) < 1))
+	if (ReadIDEScriptPlace(szPlace, &uiLine, &uiColumn) == NULL)
+	{
+		SayScriptStepProblem(mszRunningStep ? mszRunningStep : szPlace, "its argument isn't <line>:<column>");
+		return false;
+	}
+	if (!HasActiveTab())
 	{
 		return false;
 	}
 	pEditor = mpcContent->GetDocuments()->GetEditor();
-	uiLine = (size)(atoi(szPlace) - 1);
+	uiLine--;
 	if (!pEditor->GetLineBounds(uiLine, &cLine))
 	{
 		return false;
 	}
-	uiPosition = pEditor->GetLineStart(uiLine) + (size)(atoi(strchr(szPlace, ':') + 1) - 1);
+	uiPosition = pEditor->GetLineStart(uiLine) + uiColumn - 1;
 	*px = pEditor->GetPosition().x + pEditor->GetPositionX(uiPosition, false) + (bGap ? 0 : 1);
 	*py = pEditor->GetPosition().y + (cLine.GetTop() + cLine.GetBottom()) / 2;
 	return true;
@@ -1978,12 +2026,18 @@ void CIDEScript::PrintPlace(Ptr<CTextArea> pEditor, size uiPosition)
 void CIDEScript::DragText(const char* szPlaces)
 {
 	const char*	szTo;
+	size		uiLine;
+	size		uiColumn;
 	int32		x;
 	int32		y;
 
-	szTo = strchr(szPlaces, ':');
-	szTo = (szTo != NULL) ? strchr(szTo + 1, ':') : NULL;
-	if ((szTo == NULL) || !FindEditorPoint(szPlaces, false, &x, &y))
+	szTo = ReadIDEScriptPlace(szPlaces, &uiLine, &uiColumn);
+	if ((szTo == NULL) || (*szTo != ':'))
+	{
+		SayScriptStepProblem(mszRunningStep ? mszRunningStep : szPlaces, "its argument isn't <line>:<column>:<line>:<column>");
+		return;
+	}
+	if (!FindEditorPoint(szPlaces, false, &x, &y))
 	{
 		return;
 	}
@@ -2008,13 +2062,55 @@ void CIDEScript::RunEditStep(const char* szStep)
 {
 	const SIDEScriptStep*	psStep;
 	Ptr<CIDEEditorTab>		pTab;
+	const char*				szOuterStep;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
 	psStep = FindEditStep(szStep, pTab.IsNotNull());
-	if (psStep != NULL)
+	if (psStep == NULL)
 	{
-		(this->*psStep->fStep)(GetIDEScriptStepArgument(szStep, psStep->szName, psStep->bPrefix), pTab);
+		//One that needs a file open, given with none, does nothing, as it always has.
+		if (FindEditStep(szStep, true) == NULL)
+		{
+			SayScriptStepProblem(szStep, "no step has that name");
+		}
+		return;
 	}
+	szOuterStep = mszRunningStep;
+	mszRunningStep = szStep;
+	(this->*psStep->fStep)(GetIDEScriptStepArgument(szStep, psStep->szName, psStep->bPrefix), pTab);
+	mszRunningStep = szOuterStep;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A step that can't be done as written: "Script step <step>: <what is
+// wrong>" (CleanupPlan2 question 17).  IDEChecks.py fails a check that
+// prints it.  ReadScriptPlace says it for the step being run.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::SayScriptStepProblem(const char* szStep, const char* szWhat)
+{
+	printf("Script step %s: %s\n", szStep, szWhat);
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The step being run's argument read as <line>:<column>
+// (ReadIDEScriptPlace); if it isn't one, said (SayScriptStepProblem) and
+// false.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::ReadScriptPlace(const char* szArgument, size* puiLine, size* puiColumn)
+{
+	if (ReadIDEScriptPlace(szArgument, puiLine, puiColumn) == NULL)
+	{
+		SayScriptStepProblem(mszRunningStep ? mszRunningStep : szArgument, "its argument isn't <line>:<column>");
+		return false;
+	}
+	return true;
 }
 
 

@@ -70,6 +70,7 @@ class CIDEEditorTab;
 typedef void (CIDEScript::*FIDEScriptStep)(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 bool		IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix);
 const char*	GetIDEScriptStepArgument(const char* szStep, const char* szName, bool bPrefix);
+const char*	ReadIDEScriptPlace(const char* szText, size* puiLine, size* puiColumn);
 struct SIDEScriptStep
 {
 	const char*		szName;
@@ -115,6 +116,7 @@ protected:
 	size			muiKeyed;  //Dialogs given their keys (PressDialogKeys).
 	SMemberCall	msDialogDrawn;  //SetDialogDrawnCall\'s, not set if there is none.
 	size			muiSpans;  //The active editor's spans when printspans last looked.
+	const char*		mszRunningStep;  //Not held: the step RunCommand or RunEditStep is running, NULL between steps.
 	CIDEChooser*			mpcChooser;  //Not held: the chooser of places that is open (CIDEChooser::OpenAt), NULL for none.
 	SIDEScriptVariables		msVariables;
 
@@ -136,6 +138,8 @@ public:
 	const char*	GetCommandName(Ptr<CButton> pButton);
 	void		ClickMenu(const char* szPath);
 	void		RunEditStep(const char* szStep);
+	void		SayScriptStepProblem(const char* szStep, const char* szWhat);
+	bool		ReadScriptPlace(const char* szArgument, size* puiLine, size* puiColumn);
 	void		ClickEditor(int32 iClicks, const char* szPlace);
 	void		ClickGutter(bool bShift, bool bChangeBar, const char* szLine);
 	void		ControlClickEditor(const char* szPlace);

@@ -5783,6 +5783,15 @@ CHECKS = [
 		#Break All while running stops where it is: after the program, in the kernal, which has no source (the W65C816's
 		#only: the 65C64's session ends with its program, so there is nothing running to break) (CleanupPlan3 A10).
 		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, :0$', r'^Debug status: Broke in at '], []),
+	('script-step-problems', {
+		#A step no table has, in either script, or whose place isn't <line>:<column>, says so: "Script step <step>: <what
+		#is wrong>" (CleanupPlan2 question 17: they did nothing, and the debugger's waited for a stop, for ever outside
+		#debugging).  Every other check fails on that line.
+		'RECENT': CALCULATOR_RECENT, 'OPEN': 'CalculatorParser.cpp', 'EDIT': 'caret:12,nosuchstep',
+		'DEBUG': 'nosuchdebugstep,edit:selectto:x:1,edit:caret:2:1,printstatus'},
+		[r"^Script step caret:12: its argument isn't <line>:<column>$", r'^Script step nosuchstep: no step has that name$',
+		 r'^Script step nosuchdebugstep: no step has that name$', r"^Script step selectto:x:1: its argument isn't <line>:<column>$",
+		 r'^Status line: '], []),
 	('menus', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:4', 'DEBUG': 'printmenus,clickmenu:View/Nope'},
 		[r'^Menu File: New>, Save File as Template\.\.\., Open Project/Solution\.\.\., Add Solution\.\.\., Close Solution, Recent Solutions>, Clear Recent Solutions, Save \[Ctrl\+S\], Save All \[Ctrl\+Shift\+S\], Compare with File\.\.\., Settings\.\.\. \[Ctrl\+Alt\+S\], Exit$',
@@ -7436,6 +7445,10 @@ def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutput
 	#A dialog shown while the window is handling input (a key, a click, a menu item) rather than from a tick is logged by
 	#CWindow::ShowModal: every check fails on one.
 	aszForbidden = aszForbidden + [r'was shown from input to \[']
+	#A step the script can't do as written says so (CIDEScript::SayScriptStepProblem, CleanupPlan2 question 17): every
+	#check fails on one, but a check of that.
+	if not any('Script step' in szExpected for szExpected in aszExpected):
+		aszForbidden = aszForbidden + [r'^Script step ']
 	if os.environ.get('HCP65_IDE_VERIFY_REDRAW'):
 		#Every partial paint is checked against drawing all of the window; one that differed is logged.
 		aszForbidden = aszForbidden + [r'A partial paint of']

@@ -40,6 +40,8 @@ caret, the script of steps, the answers to dialogs), the lines it must print in 
 The script's steps (`HCP65_IDE_DEBUG`, [`CIDEScript`] in `IDEScript.cpp`) move the caret, select text, run commands and
 refactorings, press keys, and print the IDE's state: menus, keys, tabs, files on disk, the status line.  A dialog the IDE
 shows is answered with the button named in `DIALOG_ANSWER`, and can be typed into first with `DIALOG_KEYS`.
+A step the IDE can't read, a name it has no step for or an argument that isn't what the step takes, prints
+`Script step <step>: <what is wrong>`, and fails its check unless the check expects that line.
 
 A check waits for what it needs, not for a time: `built` (no build running), `stopped` (the debugger stopped),
 `settled` (stopped, with everything the debugger's windows read of the stop come), `ran` (no run configuration's tool

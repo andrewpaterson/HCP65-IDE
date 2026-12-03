@@ -73,7 +73,7 @@ Ptr<CIDEResultsPane> CIDEScript::ShowProblemsTab(const char* szTab)
 	bool				bFile;
 
 	pProblems = mpcContent->GetProblems();
-	bFile = strncmp(szTab, "file", 4) == 0;
+	bFile = FindIDEStepArgument(szTab, "file") != NULL;
 	mpcContent->GetDock()->Show(pProblems->GetTool());
 	pProblems->ShowFileTab(bFile);
 	pProblems->Update();
@@ -95,7 +95,7 @@ void CIDEScript::OutputProblems(const char* szArgument, Ptr<CIDEEditorTab>)
 	CChars				szNode;
 
 	pTree = ShowProblemsTab(szArgument)->GetTree();
-	printf("Problems tab: %s\n", (strncmp(szArgument, "file", 4) == 0) ? "Current File" : "Project");
+	printf("Problems tab: %s\n", (FindIDEStepArgument(szArgument, "file") != NULL) ? "Current File" : "Project");
 	PrintTree(pTree, MAX_SIZE);
 	if (pTree->GetSelectedNode() != TREE_NO_NODE)
 	{
@@ -186,12 +186,12 @@ Ptr<CIDEBuildPane> CIDEScript::ShowOutputTab(const char* szTab)
 	Ptr<CIDEBuildPane>	pPane;
 	Ptr<CDockPane>		pTool;
 
-	if (strncmp(szTab, "indexing", 8) == 0)
+	if (FindIDEStepArgument(szTab, "indexing") != NULL)
 	{
 		pPane = mpcContent->GetIndexing()->GetPane();
 		pTool = mpcContent->GetIndexing()->GetTool();
 	}
-	else if (strncmp(szTab, "run", 3) == 0)
+	else if (FindIDEStepArgument(szTab, "run") != NULL)
 	{
 		pPane = mpcContent->GetRunning()->GetRunPane();
 		pTool = mpcContent->GetRunning()->GetRunTool();
