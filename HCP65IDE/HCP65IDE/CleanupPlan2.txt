@@ -1251,7 +1251,8 @@ Questions for the user
      be mended: the first run finds them.
    (b) Left as it is.
 
-18. Open (K4, 2026-12-03): how the list of checks is split.
+18. Decided (the user, 2026-12-03: "By feature area (Recommended)"): (a).  Not a go-ahead to build it.
+   How the list of checks is split:
    (a) Recommended: by area, the feature a check is about (K4's nine), each with the fixtures only it uses.  A new
      check's place is plain from its name.
    (b) By what the check opens (ModPlay, the calculator solution, each Checks/Input fixture).  It keeps a fixture
