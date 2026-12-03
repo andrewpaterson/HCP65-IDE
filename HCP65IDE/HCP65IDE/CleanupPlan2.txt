@@ -207,7 +207,7 @@ W2. IDE: the script is the content's look's watcher (CIDEScript is a CKeymapPage
     and editing.md say so.
 
 
-D. A form of rows as a component (R6, and what was behind it).  D1 to D11 built (questions 3 to 3l); D12 planned.
+D. A form of rows as a component (R6, and what was behind it).  Built (questions 3 to 3l; D12 2026-12-03).
 ------------------------------------------------------------------------------------------
 
 How it came to this.  D began as two copied helpers, AddFormRow and CreateLabel, and where to put them.  The user
@@ -463,9 +463,9 @@ D11. HCP65 emulator: the controllers' list is a CForm of two rows.
      At the end (2026-11-29): the IDE's solution (HCP65IDE.sln) and CommonLibraries' TestWindowLib.sln build with
      MSBuild (VS 2019 under Wine, Release, MSVC-x64, from git archive copies), no errors.  The design pages say what
      changed (WindowLib's components.md and input.md, CommonLibraries 00b7d8cce; the IDE's architecture.md and
-     checks.md, 1da3e3c).  Their references to code weren't resolved: the five solutions' index, run capped but on 8
+     checks.md, 1da3e3c).  Their references to code weren't resolved then: the five solutions' index, run capped but on 8
      threads beside another session's work, squeezed the machine and was stopped, and the user said leave it ("Not
-     now", and later "We'll get to it when there is more memory").  architecture.md named CIDERename::QueueRename, which had gone before this plan; its sentence is rewritten.
+     now", and later "We'll get to it when there is more memory").  They were on 2026-12-03 (D12).  architecture.md named CIDERename::QueueRename, which had gone before this plan; its sentence is rewritten.
 D12. The design pages' references to code resolved against the five solutions, as D's note above left undone.  In
      detail (2026-12-03, the user: "Plan 2 and 3"); not a go-ahead.  Found that day: the memory is there now (this
      machine has 125 GB, 99 free), and another session made the symbol table of all five of mkdocs.yml's solutions
@@ -485,6 +485,13 @@ D12. The design pages' references to code resolved against the five solutions, a
        d. D's note made true: "Their references to code weren't resolved" becomes what was found and when.
      Not run beside a full IDEChecks.py run or another index (K8: two heavy runs side by side time out).  Checked
      by: the build's output.  One commit, of this plan's note (and of a mended page, if one is).
+     Built 2026-12-03, a to d.  web.sh index: 81104 symbols from 2187 units, 102 s and 7.0 GB at the most (hcp65index
+     on 8 threads; the machine was building another session's TestAssembler65Lib meanwhile).  Against it every page
+     resolves: 152 pages, 6009 references, 0 errors; the six above resolve now.  web.sh build: the generators, the
+     checks and the strict build pass, 104 s (the table was made again in it, as a repository's HEAD had moved).
+     One warning, not this plan's: kernel-calls.md:142 writes `KernalLoadMathTables()` plain, in the page the
+     TestBaseLibOnHCP65Plan session changed at HCP65 228d5f3; left to it.  The build changed no tracked file.  No
+     page needed mending.
 
 Checked by: TestWindowLib for D1 and D2; D9 to D11 as they say.  For D3 to D6 the whole of IDEChecks.py against a
 baseline; the checks
