@@ -206,6 +206,15 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 			//An image that runs from elsewhere, such as the boot loader's ROM (run from MPU RAM's bank 4).
 			mcBuilder.SetTextAddress(mpcConfiguration->GetImage()->GetText());
 		}
+		if (mpcConfiguration->HasImage() && mpcConfiguration->GetImage()->HasLate())
+		{
+			//Code the image loads itself once it has started (the kernal's OS2.SYS).
+			mcBuilder.SetLate(mpcConfiguration->GetImage()->GetLateStart(), mpcConfiguration->GetImage()->GetLateEnd());
+			for (i = 0; i < mpcConfiguration->GetImage()->NumLateEntries(); i++)
+			{
+				mcBuilder.AddLateEntry(mpcConfiguration->GetImage()->GetLateEntry(i));
+			}
+		}
 		if (!mszLibc65.Empty())
 		{
 			mcBuilder.AddLibc65(mszLibc65.Text());

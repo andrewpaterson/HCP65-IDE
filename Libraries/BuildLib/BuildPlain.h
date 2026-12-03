@@ -68,6 +68,9 @@ bool	BuildParseUint32(const char* szNumber, uint32* puiValue);
 //										Link an executable, as HCP65Link's Executable.
 //	-image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] -region <start>,<end>,<offset> [-region ...]
 //										Link an image, as HCP65Link's Image.
+//	-late <file>,<start>,<end> -late-entry <symbol> [-late-entry ...]
+//										The image's late code, as HCP65Link's LateFile, LateRegion and
+//										LateEntries (CAsm65Linker::SetLate).
 //	-module <file> -entry <symbol> [-limit <n>]
 //										Link a module (a driver), as HCP65Link's Module.
 //	-o <dir>, -listings <dir>			Where the program and listings go: Output\<target>\Plain and
@@ -100,6 +103,8 @@ protected:
 	bool					mbText;
 	bool					mbLimit;
 	CArrayChars				maszRegions;		//"Start,End,Offset", checked.
+	CChars					mszLate;			//"File,Start,End", checked.
+	CArrayChars				maszLateEntries;
 
 public:
 	void		Init(void);
@@ -132,6 +137,8 @@ protected:
 	bool		ParseSymbol(const char* szOption, const char* szValue, CChars* pszError);
 	bool		ParseRegionOption(const char* szOption, const char* szValue, CChars* pszError);
 	static bool	ParseRegion(const char* szRegion, uint32* puiStart, uint32* puiEnd, uint32* puiOffset);
+	bool		ParseLateOption(const char* szOption, const char* szValue, CChars* pszError);
+	static bool	ParseLate(const char* szLate, CChars* pszFile, uint32* puiStart, uint32* puiEnd);
 	static void	MakeFullPath(const char* szPath, CChars* pszDest);
 	static void	MakeWrittenPath(const char* szPath, CChars* pszDest);
 	static void	AppendPowerShellArgument(const char* szArgument, CChars* pszDest);

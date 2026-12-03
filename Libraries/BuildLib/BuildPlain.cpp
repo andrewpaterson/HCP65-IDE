@@ -149,6 +149,8 @@ void CBuildPlain::Init(void)
 	mbText = false;
 	mbLimit = false;
 	maszRegions.Init();
+	mszLate.Init();
+	maszLateEntries.Init();
 }
 
 
@@ -158,6 +160,8 @@ void CBuildPlain::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CBuildPlain::Kill(void)
 {
+	maszLateEntries.Kill();
+	mszLate.Kill();
 	maszRegions.Kill();
 	mszModule.Kill();
 	mszImage.Kill();
@@ -317,6 +321,8 @@ int CBuildPlain::ParseValueOption(CArrayChars* paszArguments, size* puiIndex, co
 		{ "text", false, &CBuildPlain::ParseNumber },
 		{ "symbol", false, &CBuildPlain::ParseSymbol },
 		{ "region", false, &CBuildPlain::ParseRegionOption },
+		{ "late", false, &CBuildPlain::ParseLateOption },
+		{ "late-entry", false, &CBuildPlain::ParseLateOption },
 	};
 	size	i;
 
@@ -570,6 +576,37 @@ bool CBuildPlain::ParseRegionOption(const char* szOption, const char* szValue, C
 
 //////////////////////////////////////////////////////////////////////////
 //
+// -late <file>,<start>,<end> and -late-entry <symbol>.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseLateOption(const char* szOption, const char* szValue, CChars* pszError)
+{
+	CChars	szFile;
+	uint32	uiStart;
+	uint32	uiEnd;
+	bool	bResult;
+
+	if (BuildIsOption(szOption, "late-entry"))
+	{
+		maszLateEntries.Add(szValue);
+		return true;
+	}
+	bResult = ParseLate(szValue, &szFile, &uiStart, &uiEnd) && (uiEnd > uiStart);
+	szFile.Kill();
+	if (!bResult)
+	{
+		pszError->Set("-late is given <file>,<start>,<end> with its start below its end, not ");
+		pszError->Append(szValue);
+		pszError->Append('.');
+		return false;
+	}
+	mszLate.Set(szValue);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A source of the last -program or -lib, relative to its directory.
 // False, with why in pszError, if there is no project yet.
 //
@@ -641,9 +678,14 @@ bool CBuildPlain::Finish(CChars* pszError)
 		pszError->Set(mszExecutable.Empty() ? "-module needs its entry symbol (-entry)." : "-exe needs its entry symbol (-entry).");
 		return false;
 	}
-	if (mszImage.Empty() && (mbSize || mbFill || mbLoad || mbText || (maszRegions.NumElements() > 0)))
+	if (mszImage.Empty() && (mbSize || mbFill || mbLoad || mbText || (maszRegions.NumElements() > 0) || !mszLate.Empty()))
 	{
-		pszError->Set("-size, -fill, -load, -text and -region are for an image: they need -image.");
+		pszError->Set("-size, -fill, -load, -text, -region and -late are for an image: they need -image.");
+		return false;
+	}
+	if (mszLate.Empty() != (maszLateEntries.NumElements() == 0))
+	{
+		pszError->Set("-late needs a -late-entry, and -late-entry needs -late.");
 		return false;
 	}
 	if ((NumPrograms() == 0) && mbLimit)
@@ -744,6 +786,16 @@ bool CBuildPlain::MakeConfiguration(CBuildConfiguration* pcConfiguration, CChars
 			ParseRegion(maszRegions.GetText(i), &uiStart, &uiEnd, &uiOffset);
 			pcImage->AddRegion(uiStart, uiEnd, uiOffset);
 		}
+		if (!mszLate.Empty())
+		{
+			ParseLate(mszLate.Text(), &szName, &uiStart, &uiEnd);
+			pcImage->SetLate(szName.Text(), uiStart, uiEnd);
+			szName.Kill();
+			for (i = 0; i < maszLateEntries.NumElements(); i++)
+			{
+				pcImage->AddLateEntry(maszLateEntries.GetText(i));
+			}
+		}
 	}
 	return true;
 }
@@ -817,6 +869,7 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 	CAsm65Image*			pcImage;
 	CAsm65Module*			pcModule;
 	SAsm65ImageRegion*		psRegion;
+	CChars					szLate;
 	char					szNumber[64];
 	size					i;
 	size					j;
@@ -1004,6 +1057,20 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 			paszArguments->Add("-region");
 			paszArguments->Add(szNumber);
 		}
+		if (pcImage->HasLate())
+		{
+			szLate.Init(pcImage->GetLateFile());
+			snprintf(szNumber, sizeof(szNumber), ",0x%X,0x%X", (unsigned int)pcImage->GetLateStart(), (unsigned int)pcImage->GetLateEnd());
+			szLate.Append(szNumber);
+			paszArguments->Add("-late");
+			paszArguments->Add(szLate.Text());
+			szLate.Kill();
+			for (i = 0; i < pcImage->NumLateEntries(); i++)
+			{
+				paszArguments->Add("-late-entry");
+				paszArguments->Add(pcImage->GetLateEntry(i));
+			}
+		}
 	}
 	szPath.Kill();
 	return bResult;
@@ -1132,6 +1199,28 @@ bool CBuildPlain::ParseRegion(const char* szRegion, uint32* puiStart, uint32* pu
 	aszParts.Init();
 	szCopy.Split(&aszParts, ',');
 	bResult = (aszParts.NumElements() == 3) && BuildParseUint32(aszParts.GetText(0), puiStart) && BuildParseUint32(aszParts.GetText(1), puiEnd) && BuildParseUint32(aszParts.GetText(2), puiOffset);
+	aszParts.Kill();
+	szCopy.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "<file>,<start>,<end>" (-late): pszFile is Init'ed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseLate(const char* szLate, CChars* pszFile, uint32* puiStart, uint32* puiEnd)
+{
+	CChars		szCopy;
+	CArrayChars	aszParts;
+	bool		bResult;
+
+	szCopy.Init(szLate);
+	aszParts.Init();
+	szCopy.Split(&aszParts, ',');
+	bResult = (aszParts.NumElements() == 3) && (aszParts.GetText(0)[0] != '\0') && BuildParseUint32(aszParts.GetText(1), puiStart) && BuildParseUint32(aszParts.GetText(2), puiEnd);
+	pszFile->Init(bResult ? aszParts.GetText(0) : "");
 	aszParts.Kill();
 	szCopy.Kill();
 	return bResult;

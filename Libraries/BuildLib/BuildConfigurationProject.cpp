@@ -210,6 +210,61 @@ bool CBuildConfiguration::ReadProject(CVcxConfiguration* pcConfiguration, CChars
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An image's late code (CAsm65Image::SetLate) from HCP65Link's LateFile,
+// LateRegion (Start-End) and LateEntries (separated by semicolons): all
+// three or none.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ReadLate(CVcxConfiguration* pcConfiguration, CAsm65Image* pcImage, CChars* pszError)
+{
+	char*		szFile;
+	char*		szRegion;
+	char*		szEntries;
+	const char*	sz;
+	int64		iStart;
+	int64		iEnd;
+	CChars		szEntry;
+	CArrayChars	aszEntries;
+	size		i;
+	bool		bResult;
+
+	szFile = GetSetting(pcConfiguration, HCP65_LINK, "LateFile");
+	szRegion = GetSetting(pcConfiguration, HCP65_LINK, "LateRegion");
+	szEntries = GetSetting(pcConfiguration, HCP65_LINK, "LateEntries");
+	if (!szFile && !szRegion && !szEntries)
+	{
+		return true;
+	}
+	bResult = szFile && szRegion && szEntries && (szFile[0] != '\0') && ParseNumber(szRegion, '-', 0xFFFFFFFFLL, &iStart, &sz) && ParseNumber(sz, '\0', 0xFFFFFFFFLL, &iEnd, NULL) && (iEnd > iStart);
+	if (!bResult)
+	{
+		pszError->Set("HCP65Link's LateFile, LateRegion (Start-End) and LateEntries go together.");
+		return false;
+	}
+	pcImage->SetLate(szFile, (uint32)iStart, (uint32)iEnd);
+	szEntry.Init(szEntries);
+	aszEntries.Init();
+	szEntry.Split(&aszEntries, ';');
+	for (i = 0; i < aszEntries.NumElements(); i++)
+	{
+		if (aszEntries.GetText(i)[0] != '\0')
+		{
+			pcImage->AddLateEntry(aszEntries.GetText(i));
+		}
+	}
+	bResult = pcImage->NumLateEntries() > 0;
+	aszEntries.Kill();
+	szEntry.Kill();
+	if (!bResult)
+	{
+		pszError->Set("HCP65Link's LateEntries names no entry.");
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the project's HCP65Link links the program into, in place of what
 // the configuration had; nothing changes if it names no file.
 //
@@ -277,6 +332,10 @@ bool CBuildConfiguration::ReadProjectLink(CVcxConfiguration* pcConfiguration, CC
 		if (!bResult)
 		{
 			pszError->Set("HCP65Link's Regions are Start-End@Offset, separated by semicolons.");
+		}
+		else
+		{
+			bResult = ReadLate(pcConfiguration, pcImage, pszError);
 		}
 	}
 	else if (szEntry == NULL)

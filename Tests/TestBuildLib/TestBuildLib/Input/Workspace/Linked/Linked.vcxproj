@@ -39,6 +39,9 @@
       <Load>0xFF00</Load>
       <Text>0x40000</Text>
       <Regions>0xFF00-0x10000@0x0;0x10000-0x10010@0x100</Regions>
+      <LateFile>l2.rom</LateFile>
+      <LateRegion>0x70000-0x7F000</LateRegion>
+      <LateEntries>Late;Other</LateEntries>
     </HCP65Link>
   </ItemDefinitionGroup>
   <ItemGroup>

@@ -1043,6 +1043,9 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("                                Link an executable.");
 	WriteLine("  -image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] [-text <n>] -region <start>,<end>,<offset>...");
 	WriteLine("                                Link an image (-text: where its code starts, if not $10000).");
+	WriteLine("  -late <file>,<start>,<end> -late-entry <symbol>...");
+	WriteLine("                                The image's late code, which it loads itself from <file> (only what");
+	WriteLine("                                a -late-entry leads to), linked from <start>.");
 	WriteLine("  -module <file> -entry <symbol> [-limit <n>]");
 	WriteLine("                                Link a module (a driver).  Without -exe, -image or -module the units");
 	WriteLine("                                are only compiled.");

@@ -706,6 +706,12 @@ void TestBuildWorkspaceProjectLinked(void)
 	AssertInt(0x10000, pcConfiguration->GetImage()->GetRegion(1)->uiStart);
 	AssertInt(0x10010, pcConfiguration->GetImage()->GetRegion(1)->uiEnd);
 	AssertInt(0x100, pcConfiguration->GetImage()->GetRegion(1)->uiOffset);
+	AssertTrue(pcConfiguration->GetImage()->HasLate());
+	AssertString("l2.rom", pcConfiguration->GetImage()->GetLateFile());
+	AssertInt(0x70000, pcConfiguration->GetImage()->GetLateStart());
+	AssertInt(0x7F000, pcConfiguration->GetImage()->GetLateEnd());
+	AssertSize(2, pcConfiguration->GetImage()->NumLateEntries());
+	AssertString("Other", pcConfiguration->GetImage()->GetLateEntry(1));
 	AssertFalse(pcConfiguration->IsNoFloats());
 	AssertTrue(pcConfiguration->IsMathTables());
 	AssertFalse(pcConfiguration->IsPreferSize());

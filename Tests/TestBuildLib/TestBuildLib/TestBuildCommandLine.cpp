@@ -552,6 +552,23 @@ void TestBuildCommandLinePlainParse(void)
 	AssertSize(2, cConfiguration.GetImage()->NumRegions());
 	AssertIntHex(0x100, cConfiguration.GetImage()->GetRegion(1)->uiStart);
 	AssertIntHex(0x80, cConfiguration.GetImage()->GetRegion(1)->uiOffset);
+	AssertFalse(cConfiguration.GetImage()->HasLate());
+	cConfiguration.Kill();
+	szError.Kill();
+	cCommandLine.Kill();
+
+	//An image with late code (the kernal's OS2.SYS).
+	const char* aszLate[] = { "hcp65build", "-program", "OS", "Kernal.cpp", "-image", "OS.SYS", "-size", "0x30100", "-region", "0xFF00,0x40000,0", "-late", "OS2.SYS,0x70000,0x7F000", "-late-entry", "_KernalLate", "-late-entry", "_KernalCopCall" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(16, aszLate));
+	szError.Init();
+	AssertTrue(cCommandLine.GetPlain()->MakeConfiguration(&cConfiguration, &szError));
+	AssertTrue(cConfiguration.GetImage()->HasLate());
+	AssertString("OS2.SYS", cConfiguration.GetImage()->GetLateFile());
+	AssertIntHex(0x70000, cConfiguration.GetImage()->GetLateStart());
+	AssertIntHex(0x7F000, cConfiguration.GetImage()->GetLateEnd());
+	AssertSize(2, cConfiguration.GetImage()->NumLateEntries());
+	AssertString("_KernalCopCall", cConfiguration.GetImage()->GetLateEntry(1));
 	cConfiguration.Kill();
 	szError.Kill();
 	cCommandLine.Kill();
@@ -644,6 +661,18 @@ void TestBuildCommandLinePlainParse(void)
 	const char* aszBigRegion[] = { "hcp65build", "-program", "P", "A.cpp", "-image", "p.rom", "-size", "16", "-region", "0,32,0" };
 	AssertFalse(TestBuildCommandLineParses(10, aszBigRegion, &szLine));
 	AssertString("-region 0,32,0 doesn't fit in the image's size.", szLine.Text());
+
+	const char* aszLateNoEntry[] = { "hcp65build", "-program", "P", "A.cpp", "-image", "p.rom", "-size", "16", "-region", "0,16,0", "-late", "p2.rom,0x100,0x200" };
+	AssertFalse(TestBuildCommandLineParses(12, aszLateNoEntry, &szLine));
+	AssertString("-late needs a -late-entry, and -late-entry needs -late.", szLine.Text());
+
+	const char* aszLateNoImage[] = { "hcp65build", "-program", "P", "A.cpp", "-late", "p2.rom,0x100,0x200", "-late-entry", "S" };
+	AssertFalse(TestBuildCommandLineParses(8, aszLateNoImage, &szLine));
+	AssertString("-size, -fill, -load, -text, -region and -late are for an image: they need -image.", szLine.Text());
+
+	const char* aszBadLate[] = { "hcp65build", "-program", "P", "A.cpp", "-late", "0x100,0x200" };
+	AssertFalse(TestBuildCommandLineParses(6, aszBadLate, &szLine));
+	AssertString("-late is given <file>,<start>,<end> with its start below its end, not 0x100,0x200.", szLine.Text());
 
 	const char* aszBadRegion[] = { "hcp65build", "-program", "P", "A.cpp", "-region", "0,32" };
 	AssertFalse(TestBuildCommandLineParses(6, aszBadRegion, &szLine));
