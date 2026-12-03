@@ -998,6 +998,9 @@ V2 (S) BuildLib's flags in one struct.
     Expected: small.  The names that read the other way round go, and so do 11 copied lines.  Worth it mostly for
     V3, whose flag options become a table over it.  Checked by: TestBuildLib (TestBuildCommandLine,
     TestBuildWorkspace), the building area's checks.
+    Built 2026-12-03.  SBuildFlags is in BuildConfiguration.h with Init (the defaults) and CBuildConfiguration's
+    SetFlags and GetFlags.  CBuildConfiguration::SetCompileOptions reads it.  TestBuildLib passed 1387 of 1387 (run
+    from a copy at the same depth, as it reads HCP65's projects), and the building area's 65 checks passed.
 
 V3 (M) CBuildPlain::ParseOption as a table (question 27).
     What is there: 286 lines (BuildPlain.cpp:211 to :496), 15 locals, 20 branches for 33 options, each asking

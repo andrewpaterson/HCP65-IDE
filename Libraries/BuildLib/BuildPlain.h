@@ -80,17 +80,7 @@ class CBuildPlain
 protected:
 	CHCP65BuildDescription	mcDescription;
 	EBuildToolchain			meToolchain;
-	bool					mbNoFloats;
-	bool					mbNoMathTables;
-	bool					mbPreferSize;
-	bool					mbNoOverrideWarning;
-	bool					mbExceptions;
-	bool					mbKeepUnusedObjects;
-	bool					mbWarnStringToPointer;
-	bool					mbMultiWordCasts;
-	bool					mbCConversions;
-	bool					mbStubMissing;
-	bool					mbDebug;
+	SBuildFlags				msFlags;			//The options with no value (-nofloats to -debug).
 	CChars					mszUnoptimised;		//Comma separated, as a configuration's Unoptimised.
 	CChars					mszOutput;
 	CChars					mszListings;

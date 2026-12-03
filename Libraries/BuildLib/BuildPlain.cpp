@@ -129,17 +129,7 @@ void CBuildPlain::Init(void)
 {
 	mcDescription.Init();
 	meToolchain = BT_W65C816;
-	mbNoFloats = false;
-	mbNoMathTables = false;
-	mbPreferSize = false;
-	mbNoOverrideWarning = false;
-	mbExceptions = false;
-	mbKeepUnusedObjects = false;
-	mbWarnStringToPointer = false;
-	mbMultiWordCasts = false;
-	mbCConversions = false;
-	mbStubMissing = false;
-	mbDebug = false;
+	msFlags.Init();
 	mszUnoptimised.Init();
 	mszOutput.Init();
 	mszListings.Init();
@@ -317,57 +307,57 @@ int CBuildPlain::ParseOption(CArrayChars* paszArguments, size* puiIndex, CChars*
 	}
 	if (BuildIsOption(szOption, "nofloats"))
 	{
-		mbNoFloats = true;
+		msFlags.bNoFloats = true;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "no-mathtables"))
 	{
-		mbNoMathTables = true;
+		msFlags.bMathTables = false;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "prefer-size"))
 	{
-		mbPreferSize = true;
+		msFlags.bPreferSize = true;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "no-override-warning"))
 	{
-		mbNoOverrideWarning = true;
+		msFlags.bWarnMissingOverride = false;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "exceptions"))
 	{
-		mbExceptions = true;
+		msFlags.bExceptions = true;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "keep-unused-objects"))
 	{
-		mbKeepUnusedObjects = true;
+		msFlags.bKeepUnusedObjects = true;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "warn-string-to-pointer"))
 	{
-		mbWarnStringToPointer = true;
+		msFlags.bWarnStringToPointer = true;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "multi-word-casts"))
 	{
-		mbMultiWordCasts = true;
+		msFlags.bMultiWordCasts = true;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "c-conversions"))
 	{
-		mbCConversions = true;
+		msFlags.bCConversions = true;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "stub-missing"))
 	{
-		mbStubMissing = true;
+		msFlags.bStubMissing = true;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "debug"))
 	{
-		mbDebug = true;
+		msFlags.bDebug = true;
 		return 1;
 	}
 	if (BuildIsOption(szOption, "unoptimised"))
@@ -644,17 +634,7 @@ bool CBuildPlain::MakeConfiguration(CBuildConfiguration* pcConfiguration, CChars
 	szName.Append(CBuildConfiguration::GetToolchainPlatform(meToolchain));
 	pcConfiguration->Init(szName.Text(), meToolchain, BUILD_PLAIN_CONFIGURATION);
 	szName.Kill();
-	pcConfiguration->SetNoFloats(mbNoFloats);
-	pcConfiguration->SetMathTables(!mbNoMathTables);
-	pcConfiguration->SetPreferSize(mbPreferSize);
-	pcConfiguration->SetWarnMissingOverride(!mbNoOverrideWarning);
-	pcConfiguration->SetExceptions(mbExceptions);
-	pcConfiguration->SetKeepUnusedObjects(mbKeepUnusedObjects);
-	pcConfiguration->SetWarnStringToPointer(mbWarnStringToPointer);
-	pcConfiguration->SetMultiWordCasts(mbMultiWordCasts);
-	pcConfiguration->SetCConversions(mbCConversions);
-	pcConfiguration->SetStubMissing(mbStubMissing);
-	pcConfiguration->SetDebug(mbDebug);
+	pcConfiguration->SetFlags(&msFlags);
 	pcConfiguration->SetUnoptimised(mszUnoptimised.Text());
 	if (!mszExecutable.Empty())
 	{

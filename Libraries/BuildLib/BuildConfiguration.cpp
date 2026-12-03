@@ -46,17 +46,7 @@ void CBuildConfiguration::Init(const char* szName, EBuildToolchain eToolchain, c
 	meToolchain = eToolchain;
 	mszSolutionConfiguration.Init(szSolutionConfiguration);
 	mszBreakpointSpace.Init();
-	mbNoFloats = false;
-	mbMathTables = true;
-	mbPreferSize = false;
-	mbWarnMissingOverride = true;
-	mbExceptions = false;
-	mbKeepUnusedObjects = false;
-	mbWarnStringToPointer = false;
-	mbMultiWordCasts = false;
-	mbCConversions = false;
-	mbStubMissing = false;
-	mbDebug = false;
+	msFlags.Init();
 	mszUnoptimised.Init();
 	meProgram = BP_None;
 	mcImage.Init();
@@ -413,13 +403,56 @@ void CBuildConfiguration::ClearDebugging(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The defaults: the maths tables in memory and the missing override
+// warned of; the rest off.
+//
+//////////////////////////////////////////////////////////////////////////
+void SBuildFlags::Init(void)
+{
+	bNoFloats = false;
+	bMathTables = true;
+	bPreferSize = false;
+	bWarnMissingOverride = true;
+	bExceptions = false;
+	bKeepUnusedObjects = false;
+	bWarnStringToPointer = false;
+	bMultiWordCasts = false;
+	bCConversions = false;
+	bStubMissing = false;
+	bDebug = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// All the flags at once, as a plain build's options set them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildConfiguration::SetFlags(SBuildFlags* psFlags)
+{
+	msFlags = *psFlags;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SBuildFlags* CBuildConfiguration::GetFlags(void)
+{
+	return &msFlags;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Floating point is an error (CCPP65Builder::SetNoFloats): the kernal has
 // none.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetNoFloats(bool bNoFloats)
 {
-	mbNoFloats = bNoFloats;
+	msFlags.bNoFloats = bNoFloats;
 }
 
 
@@ -429,7 +462,7 @@ void CBuildConfiguration::SetNoFloats(bool bNoFloats)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsNoFloats(void) const
 {
-	return mbNoFloats;
+	return msFlags.bNoFloats;
 }
 
 
@@ -442,7 +475,7 @@ bool CBuildConfiguration::IsNoFloats(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetMathTables(bool bMathTables)
 {
-	mbMathTables = bMathTables;
+	msFlags.bMathTables = bMathTables;
 }
 
 
@@ -452,7 +485,7 @@ void CBuildConfiguration::SetMathTables(bool bMathTables)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsMathTables(void) const
 {
-	return mbMathTables;
+	return msFlags.bMathTables;
 }
 
 
@@ -465,7 +498,7 @@ bool CBuildConfiguration::IsMathTables(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetPreferSize(bool bPreferSize)
 {
-	mbPreferSize = bPreferSize;
+	msFlags.bPreferSize = bPreferSize;
 }
 
 
@@ -475,7 +508,7 @@ void CBuildConfiguration::SetPreferSize(bool bPreferSize)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsPreferSize(void) const
 {
-	return mbPreferSize;
+	return msFlags.bPreferSize;
 }
 
 
@@ -488,7 +521,7 @@ bool CBuildConfiguration::IsPreferSize(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetWarnMissingOverride(bool bWarnMissingOverride)
 {
-	mbWarnMissingOverride = bWarnMissingOverride;
+	msFlags.bWarnMissingOverride = bWarnMissingOverride;
 }
 
 
@@ -498,7 +531,7 @@ void CBuildConfiguration::SetWarnMissingOverride(bool bWarnMissingOverride)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsWarnMissingOverride(void) const
 {
-	return mbWarnMissingOverride;
+	return msFlags.bWarnMissingOverride;
 }
 
 
@@ -511,7 +544,7 @@ bool CBuildConfiguration::IsWarnMissingOverride(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetExceptions(bool bExceptions)
 {
-	mbExceptions = bExceptions;
+	msFlags.bExceptions = bExceptions;
 }
 
 
@@ -524,7 +557,7 @@ void CBuildConfiguration::SetExceptions(bool bExceptions)
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetKeepUnusedObjects(bool bKeepUnusedObjects)
 {
-	mbKeepUnusedObjects = bKeepUnusedObjects;
+	msFlags.bKeepUnusedObjects = bKeepUnusedObjects;
 }
 
 
@@ -534,7 +567,7 @@ void CBuildConfiguration::SetKeepUnusedObjects(bool bKeepUnusedObjects)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsExceptions(void) const
 {
-	return mbExceptions;
+	return msFlags.bExceptions;
 }
 
 
@@ -544,7 +577,7 @@ bool CBuildConfiguration::IsExceptions(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsKeepUnusedObjects(void) const
 {
-	return mbKeepUnusedObjects;
+	return msFlags.bKeepUnusedObjects;
 }
 
 
@@ -557,7 +590,7 @@ bool CBuildConfiguration::IsKeepUnusedObjects(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetWarnStringToPointer(bool bWarnStringToPointer)
 {
-	mbWarnStringToPointer = bWarnStringToPointer;
+	msFlags.bWarnStringToPointer = bWarnStringToPointer;
 }
 
 
@@ -567,7 +600,7 @@ void CBuildConfiguration::SetWarnStringToPointer(bool bWarnStringToPointer)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsWarnStringToPointer(void) const
 {
-	return mbWarnStringToPointer;
+	return msFlags.bWarnStringToPointer;
 }
 
 
@@ -581,7 +614,7 @@ bool CBuildConfiguration::IsWarnStringToPointer(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetMultiWordCasts(bool bMultiWordCasts)
 {
-	mbMultiWordCasts = bMultiWordCasts;
+	msFlags.bMultiWordCasts = bMultiWordCasts;
 }
 
 
@@ -591,7 +624,7 @@ void CBuildConfiguration::SetMultiWordCasts(bool bMultiWordCasts)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsMultiWordCasts(void) const
 {
-	return mbMultiWordCasts;
+	return msFlags.bMultiWordCasts;
 }
 
 
@@ -604,7 +637,7 @@ bool CBuildConfiguration::IsMultiWordCasts(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetCConversions(bool bCConversions)
 {
-	mbCConversions = bCConversions;
+	msFlags.bCConversions = bCConversions;
 }
 
 
@@ -614,7 +647,7 @@ void CBuildConfiguration::SetCConversions(bool bCConversions)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsCConversions(void) const
 {
-	return mbCConversions;
+	return msFlags.bCConversions;
 }
 
 
@@ -627,7 +660,7 @@ bool CBuildConfiguration::IsCConversions(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetStubMissing(bool bStubMissing)
 {
-	mbStubMissing = bStubMissing;
+	msFlags.bStubMissing = bStubMissing;
 }
 
 
@@ -637,7 +670,7 @@ void CBuildConfiguration::SetStubMissing(bool bStubMissing)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsStubMissing(void) const
 {
-	return mbStubMissing;
+	return msFlags.bStubMissing;
 }
 
 
@@ -649,7 +682,7 @@ bool CBuildConfiguration::IsStubMissing(void) const
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetDebug(bool bDebug)
 {
-	mbDebug = bDebug;
+	msFlags.bDebug = bDebug;
 }
 
 
@@ -659,7 +692,7 @@ void CBuildConfiguration::SetDebug(bool bDebug)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsDebug(void) const
 {
-	return mbDebug;
+	return msFlags.bDebug;
 }
 
 
@@ -722,14 +755,14 @@ void CBuildConfiguration::GetUnoptimisedProjects(CArrayChars* paszDest)
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::SetCompileOptions(CCPPCompileOptions* pcDest) const
 {
-	pcDest->mePrefer = mbPreferSize ? CPPP_Size : CPPP_Speed;
-	pcDest->mbWarnMissingOverride = mbWarnMissingOverride;
-	pcDest->mbExceptions = mbExceptions;
-	pcDest->mbKeepUnusedObjects = mbKeepUnusedObjects;
-	pcDest->mbWarnStringToPointer = mbWarnStringToPointer;
-	pcDest->mbMultiWordCasts = mbMultiWordCasts;
-	pcDest->mbCConversions = mbCConversions;
-	pcDest->mbDebuggable = mbDebug;
+	pcDest->mePrefer = msFlags.bPreferSize ? CPPP_Size : CPPP_Speed;
+	pcDest->mbWarnMissingOverride = msFlags.bWarnMissingOverride;
+	pcDest->mbExceptions = msFlags.bExceptions;
+	pcDest->mbKeepUnusedObjects = msFlags.bKeepUnusedObjects;
+	pcDest->mbWarnStringToPointer = msFlags.bWarnStringToPointer;
+	pcDest->mbMultiWordCasts = msFlags.bMultiWordCasts;
+	pcDest->mbCConversions = msFlags.bCConversions;
+	pcDest->mbDebuggable = msFlags.bDebug;
 }
 
 

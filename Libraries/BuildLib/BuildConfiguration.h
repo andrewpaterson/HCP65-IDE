@@ -77,6 +77,26 @@ enum EBuildProgram
 };
 
 
+//The flags a configuration is built with, under the names its file gives them; CBuildConfiguration's Set and Is
+//functions say what each does.  A plain build's options set the same flags (CBuildPlain).
+struct SBuildFlags
+{
+	bool	bNoFloats;
+	bool	bMathTables;
+	bool	bPreferSize;
+	bool	bWarnMissingOverride;
+	bool	bExceptions;
+	bool	bKeepUnusedObjects;
+	bool	bWarnStringToPointer;
+	bool	bMultiWordCasts;
+	bool	bCConversions;
+	bool	bStubMissing;
+	bool	bDebug;
+
+	void	Init(void);
+};
+
+
 //A way the solution is built: a name to choose it by, its toolchain, and the solution configuration ("Debug|Win32")
 //whose projects' files, include directories and defines it builds with.  MSVC builds that configuration as Visual
 //Studio does.  The name is chosen as its configuration and platform, either side of a | ("Debug|HCP65C816").
@@ -125,17 +145,7 @@ protected:
 	EBuildToolchain	meToolchain;
 	CChars			mszSolutionConfiguration;
 	CChars			mszBreakpointSpace;
-	bool			mbNoFloats;
-	bool			mbMathTables;
-	bool			mbPreferSize;
-	bool			mbWarnMissingOverride;
-	bool			mbExceptions;
-	bool			mbKeepUnusedObjects;
-	bool			mbWarnStringToPointer;
-	bool			mbMultiWordCasts;
-	bool			mbCConversions;
-	bool			mbStubMissing;
-	bool			mbDebug;
+	SBuildFlags		msFlags;
 	CChars			mszUnoptimised;		//The projects compiled without the optimiser, separated by commas.
 	EBuildProgram	meProgram;
 	CAsm65Image		mcImage;
@@ -177,6 +187,8 @@ public:
 	void			SetBreakpointSpace(const char* szSpace);
 	char*			GetBreakpointSpace(void);
 	void			ClearDebugging(void);
+	void			SetFlags(SBuildFlags* psFlags);
+	SBuildFlags*	GetFlags(void);
 	void			SetNoFloats(bool bNoFloats);
 	bool			IsNoFloats(void) const;
 	void			SetMathTables(bool bMathTables);
