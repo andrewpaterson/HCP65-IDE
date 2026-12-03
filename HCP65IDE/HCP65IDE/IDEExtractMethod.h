@@ -193,6 +193,16 @@ protected:
 	void	TickChanged(CCheckBox* pcBox);
 	bool	IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate);
 	void	AppendDuplicateCall(SIDEExtraction* psExtraction, SIDEExtractDuplicate* psDuplicate, const char* szName, CChars* pszDest);
+	void	ShowMethodProblem(const char* szWhy, const char* szEnd, CChars* pszStatus);
+	bool	MakeMethodBody(SIDEExtraction* psExtraction, const char* szText, CIDETextEdits* pcEdits, CChars* pszBody, CChars* pszStatus);
+	void	AppendBodyStatements(SIDEExtraction* psExtraction, CChars* pszSelected, CChars* pszBody);
+	bool	ApplyBodyTemplate(SIDEExtraction* psExtraction, const char* szName, CChars* pszBody, CChars* pszBanner, CChars* pszStatus);
+	void	MakeMethodDefinition(SIDEExtraction* psExtraction, const char* szName, const char* szText, const char* szBody, const char* szBanner, bool bStatic, CChars* pszDest);
+	void	AppendDefinitionInClass(SIDEExtraction* psExtraction, const char* szName, const char* szText, const char* szBody, bool bStatic, CChars* pszDest);
+	void	InsertMethodDefinition(SIDEExtraction* psExtraction, const char* szText, CIDETextEdits* pcEdits, CChars* pszDefinition);
+	void	DeclareMethod(SIDEExtraction* psExtraction, const char* szName, bool bStatic, CIDEFileEdits* pcFiles);
+	void	MakeMethodCall(SIDEExtraction* psExtraction, const char* szName, CChars* pszCall);
+	size	ReplaceDuplicates(SIDEExtraction* psExtraction, const char* szName, const char* szText, CIDETextEdits* pcEdits, CArrayIDEExtractDuplicates* papsDuplicates);
 };
 
 

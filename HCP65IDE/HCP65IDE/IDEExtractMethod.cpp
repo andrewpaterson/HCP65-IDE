@@ -1576,59 +1576,116 @@ bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplica
 //////////////////////////////////////////////////////////////////////////
 bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName, CChars* pszStatus, CArrayIDEExtractDuplicates* papsDuplicates)
 {
-	CIDEFileEdits			cFiles;
-	CIDETextEdits*			pcEdits;
-	SIDEExtractVariable*	psVariable;
-	CArrayChars				aszLines;
-	CChars					szDefinition;
-	CChars					szBody;
-	CChars					szSelected;
-	CChars					szCall;
-	CChars					szLine;
-	CChars					szMemberIndent;
-	CChars					szMessage;
-	CChars					szWhyNot;
-	CChars					szApplied;
-	CChars					szBanner;
-	SIDEExtractDuplicate*	psDuplicate;
-	CArrayInt				aiTaken;
-	const char*				szProblem;
-	const char*				szText;
-	size					uiDuplicates;
-	size					j;
-	size					uiDeclared;
-	size					uiStart;
-	size					uiEnd;
-	size					uiAt;
-	size					uiColumn;
-	size					uiNameColumn;
-	size					i;
-	bool					bMember;
-	bool					bStatic;
+	CIDEFileEdits	cFiles;
+	CIDETextEdits*	pcEdits;
+	CChars			szBody;
+	CChars			szBanner;
+	CChars			szDefinition;
+	CChars			szCall;
+	CChars			szMessage;
+	const char*		szProblem;
+	const char*		szText;
+	size			uiDuplicates;
+	bool			bStatic;
+	bool			bResult;
 
 	szProblem = psExtraction->bPossible ? GetNameProblem(psExtraction, szName) : "It can't be extracted.";
 	if (szProblem)
 	{
-		szMessage.Init("Extract Method: ");
-		szMessage.Append(szProblem);
-		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-		szMessage.Kill();
+		ShowMethodProblem(szProblem, "", pszStatus);
 		return false;
 	}
 	cFiles.Init(mpcContent);
 	szText = cFiles.GetText(psExtraction->szFileName.Text());
 	pcEdits = cFiles.GetEdits(psExtraction->szFileName.Text());
-	bMember = !psExtraction->szClassKey.Empty();
-
-	//Its body: its own variables' declarations, the statements one tab in, and what it returns.
+	bStatic = psExtraction->bStatic && psExtraction->bCanBeStatic;
 	szBody.Init();
+	szBanner.Init();
+	bResult = MakeMethodBody(psExtraction, szText, pcEdits, &szBody, pszStatus) && ApplyBodyTemplate(psExtraction, szName, &szBody, &szBanner, pszStatus);
+	if (bResult)
+	{
+		szDefinition.Init();
+		MakeMethodDefinition(psExtraction, szName, szText, szBody.Text(), szBanner.Text(), bStatic, &szDefinition);
+		InsertMethodDefinition(psExtraction, szText, pcEdits, &szDefinition);
+		szDefinition.Kill();
+		if (!psExtraction->szClassKey.Empty() && !psExtraction->sFunction.bInClass)
+		{
+			DeclareMethod(psExtraction, szName, bStatic, &cFiles);
+		}
+
+		//The call, where the selection was.
+		szCall.Init();
+		MakeMethodCall(psExtraction, szName, &szCall);
+		pcEdits->Replace(psExtraction->uiStart, psExtraction->uiEnd, szCall.Text());
+		szCall.Kill();
+		uiDuplicates = ReplaceDuplicates(psExtraction, szName, szText, pcEdits, papsDuplicates);
+
+		bResult = cFiles.Apply();
+		szMessage.Init(bResult ? "Extracted " : "Can't extract ");
+		AppendSignature(psExtraction, szName, true, &szMessage);
+		if (!bResult)
+		{
+			szMessage.Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		}
+		else
+		{
+			szMessage.Append(".");
+			if (uiDuplicates > 0)
+			{
+				AppendIDECount(szMessage.Append("  "), uiDuplicates, " other place it was written is a call of it too.", " other places it was written are calls of it too.");
+			}
+		}
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+		szMessage.Kill();
+	}
+	szBanner.Kill();
+	szBody.Kill();
+	cFiles.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Why Extract Method can't be done, said: "Extract Method: " then szWhy
+// and szEnd.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::ShowMethodProblem(const char* szWhy, const char* szEnd, CChars* pszStatus)
+{
+	CChars	szMessage;
+
+	szMessage.Init("Extract Method: ");
+	szMessage.Append(szWhy)->Append(szEnd);
+	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+	szMessage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its body: its own variables' declarations (those moved into it taken
+// from where they were), the statements one tab in, and what it returns.
+// False, said, if what it is given through pointers can't be written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::MakeMethodBody(SIDEExtraction* psExtraction, const char* szText, CIDETextEdits* pcEdits, CChars* pszBody, CChars* pszStatus)
+{
+	SIDEExtractVariable*	psVariable;
+	CChars					szSelected;
+	CChars					szWhyNot;
+	size					uiDeclared;
+	size					uiStart;
+	size					uiEnd;
+	size					i;
+
 	uiDeclared = 0;
 	for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
 	{
 		psVariable = psExtraction->asVariables.Get(i);
 		if ((psVariable->iRole == IDE_EXTRACT_MOVED) || (psVariable->iRole == IDE_EXTRACT_DECLARED) || ((psVariable->iRole == IDE_EXTRACT_RETURNED) && !psVariable->bReadInside && !psVariable->bDeclaredInside))
 		{
-			szBody.Append('\t')->Append(psVariable->szBefore)->Append('\t')->Append(psVariable->szName)->Append(psVariable->szAfter)->Append(";\n");
+			pszBody->Append('\t')->Append(psVariable->szBefore)->Append('\t')->Append(psVariable->szName)->Append(psVariable->szAfter)->Append(";\n");
 			uiDeclared++;
 		}
 		if (psVariable->iRole == IDE_EXTRACT_MOVED)
@@ -1641,208 +1698,292 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 	}
 	if (uiDeclared > 0)
 	{
-		szBody.Append('\n');
+		pszBody->Append('\n');
 	}
 	szSelected.Init();
 	szSelected.AppendSubString(szText, psExtraction->uiStart, psExtraction->uiEnd);
 	szWhyNot.Init();
 	if (HasPointers(psExtraction, false) && !AppendPointerBody(psExtraction, &szSelected, &szWhyNot))
 	{
-		szMessage.Init("Extract Method: ");
-		szMessage.Append(szWhyNot)->Append('.');
-		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-		szMessage.Kill();
+		ShowMethodProblem(szWhyNot.Text(), ".", pszStatus);
 		szWhyNot.Kill();
 		szSelected.Kill();
-		szBody.Kill();
-		cFiles.Kill();
 		return false;
 	}
 	szWhyNot.Kill();
-	bStatic = psExtraction->bStatic && psExtraction->bCanBeStatic;
 	if (psExtraction->bExpression)
 	{
-		szBody.Append("\treturn ")->Append(szSelected)->Append(";\n");
+		pszBody->Append("\treturn ")->Append(szSelected)->Append(";\n");
 	}
 	else
 	{
-		szSelected.Replace("\r", "");
-		aszLines.Init();
-		szSelected.Split(&aszLines, '\n');
-		for (i = 0; i < aszLines.NumElements(); i++)
-		{
-			if (aszLines.Get(i)->StartsWith(psExtraction->szIndent.Text()))
-			{
-				szBody.Append('\t');
-				szBody.Append(&aszLines.GetText(i)[psExtraction->szIndent.Length()]);
-			}
-			else
-			{
-				szLine.Init(aszLines.GetText(i));
-				szLine.StripWhitespace();
-				szBody.Append(szLine.Empty() ? "" : "\t");
-				szBody.Append(szLine);
-				szLine.Kill();
-			}
-			szBody.Append('\n');
-		}
-		aszLines.Kill();
-		for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
-		{
-			if (psExtraction->asVariables.Get(i)->iRole == IDE_EXTRACT_RETURNED)
-			{
-				szBody.Append("\treturn ")->Append(psExtraction->asVariables.Get(i)->szName)->Append(";\n");
-			}
-		}
+		AppendBodyStatements(psExtraction, &szSelected, pszBody);
 	}
+	szSelected.Kill();
+	return true;
+}
 
-	//The body as the New Function Body template has it, and the banner over a definition outside the class.
-	szApplied.Init();
-	szBanner.Init();
-	if (!mpcContent->GetFileTemplates()->ApplyCode(IDE_TEMPLATE_NEW_FUNCTION_BODY, &szApplied, "FUNCTION_NAME", szName, "BODY", szBody.Text(), NULL) ||
-		(!psExtraction->sFunction.bInClass && !mpcContent->GetFileTemplates()->ApplyCode(IDE_TEMPLATE_DEFINITION_BANNER, &szBanner, NULL)))
-	{
-		szMessage.Init("Extract Method: ");
-		szMessage.Append(mpcContent->GetFileTemplates()->GetError())->Append('.');
-		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-		szMessage.Kill();
-		szBanner.Kill();
-		szApplied.Kill();
-		szSelected.Kill();
-		szBody.Kill();
-		cFiles.Kill();
-		return false;
-	}
-	szBody.Set(szApplied);
-	szApplied.Kill();
 
-	//Its definition: in the class if the function it came from is defined there, otherwise outside with what that
-	//one writes before its name.
-	szDefinition.Init();
-	szMemberIndent.Init();
-	uiAt = 0;
-	if (psExtraction->sFunction.bInClass)
+//////////////////////////////////////////////////////////////////////////
+//
+// The statements selected (pszSelected), each line one tab in from the
+// selection's indent, then a return of the variable it gives back.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::AppendBodyStatements(SIDEExtraction* psExtraction, CChars* pszSelected, CChars* pszBody)
+{
+	CArrayChars	aszLines;
+	CChars		szLine;
+	size		i;
+
+	pszSelected->Replace("\r", "");
+	aszLines.Init();
+	pszSelected->Split(&aszLines, '\n');
+	for (i = 0; i < aszLines.NumElements(); i++)
 	{
-		uiAt = FindIDETextOffset(szText, psExtraction->sFunction.sAll.iLine, 0);
-		i = SkipIDEBlanks(szText, uiAt);
-		szMemberIndent.AppendSubString(szText, uiAt, i);
-	}
-	else
-	{
-		szDefinition.Append(szBanner);
-		if (!psExtraction->sFunction.szOwnTemplate.Empty())
+		if (aszLines.Get(i)->StartsWith(psExtraction->szIndent.Text()))
 		{
-			szDefinition.Append(psExtraction->sFunction.szOwnTemplate)->Append('\n');
-		}
-	}
-	if (psExtraction->sFunction.bInClass)
-	{
-		//In the class, as its members are written there: its name in the column the function it came from has its
-		//name in, and one statement on its line (CIDEDefinitions::AppendBodyInClass).
-		szDefinition.Append(szMemberIndent);
-		szLine.Init(bStatic ? "static " : "");
-		AppendReturnType(psExtraction, &szLine);
-		uiColumn = FindIDEVisualColumn(szMemberIndent.Text(), 0, szMemberIndent.Length(), 4) + szLine.Length();
-		uiNameColumn = FindIDEVisualColumn(szText, uiAt, FindIDETextOffset(szText, psExtraction->sFunction.sName.iLine, psExtraction->sFunction.sName.iColumn), 4);
-		if (uiNameColumn > uiColumn)
-		{
-			AppendIDETabsTo(&szLine, uiColumn, uiNameColumn, 4);
+			pszBody->Append('\t');
+			pszBody->Append(&aszLines.GetText(i)[psExtraction->szIndent.Length()]);
 		}
 		else
 		{
-			szLine.Append('\t');
+			szLine.Init(aszLines.GetText(i));
+			szLine.StripWhitespace();
+			pszBody->Append(szLine.Empty() ? "" : "\t");
+			pszBody->Append(szLine);
+			szLine.Kill();
 		}
-		szDefinition.Append(szLine);
-		szLine.Kill();
-		szDefinition.Append(szName);
-		szDefinition.Append('(');
-		AppendParameters(psExtraction, false, &szDefinition);
-		szDefinition.Append(')');
-		szDefinition.Append(bStatic ? "" : psExtraction->sFunction.szQualifiers.Text());
-		szLine.Init("{\n");
-		szLine.Append(szBody);
-		szLine.Append("}");
-		mpcContent->GetDefinitions()->AppendBodyInClass(szLine.Text(), szMemberIndent.Text(), &szDefinition);
-		szLine.Kill();
-		szDefinition.Append('\n');
+		pszBody->Append('\n');
+	}
+	aszLines.Kill();
+	for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
+	{
+		if (psExtraction->asVariables.Get(i)->iRole == IDE_EXTRACT_RETURNED)
+		{
+			pszBody->Append("\treturn ")->Append(psExtraction->asVariables.Get(i)->szName)->Append(";\n");
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The body as the New Function Body template has it, and the banner over
+// a definition outside the class.  False, said, if a template can't be
+// applied.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractMethod::ApplyBodyTemplate(SIDEExtraction* psExtraction, const char* szName, CChars* pszBody, CChars* pszBanner, CChars* pszStatus)
+{
+	CChars	szApplied;
+
+	szApplied.Init();
+	if (!mpcContent->GetFileTemplates()->ApplyCode(IDE_TEMPLATE_NEW_FUNCTION_BODY, &szApplied, "FUNCTION_NAME", szName, "BODY", pszBody->Text(), NULL) ||
+		(!psExtraction->sFunction.bInClass && !mpcContent->GetFileTemplates()->ApplyCode(IDE_TEMPLATE_DEFINITION_BANNER, pszBanner, NULL)))
+	{
+		ShowMethodProblem(mpcContent->GetFileTemplates()->GetError(), ".", pszStatus);
+		szApplied.Kill();
+		return false;
+	}
+	pszBody->Set(szApplied);
+	szApplied.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its definition: in the class if the function it came from is defined
+// there, otherwise outside with the banner and what that one writes
+// before its name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::MakeMethodDefinition(SIDEExtraction* psExtraction, const char* szName, const char* szText, const char* szBody, const char* szBanner, bool bStatic, CChars* pszDest)
+{
+	if (psExtraction->sFunction.bInClass)
+	{
+		AppendDefinitionInClass(psExtraction, szName, szText, szBody, bStatic, pszDest);
 	}
 	else
 	{
-		AppendSignature(psExtraction, szName, true, &szDefinition);
-		szDefinition.Append("\n{\n");
-		szDefinition.Append(szBody);
-		szDefinition.Append("}\n");
+		pszDest->Append(szBanner);
+		if (!psExtraction->sFunction.szOwnTemplate.Empty())
+		{
+			pszDest->Append(psExtraction->sFunction.szOwnTemplate)->Append('\n');
+		}
+		AppendSignature(psExtraction, szName, true, pszDest);
+		pszDest->Append("\n{\n");
+		pszDest->Append(szBody);
+		pszDest->Append("}\n");
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its definition in the class, as its members are written there: its
+// name in the column the function it came from has its name in, and one
+// statement on its line (CIDEDefinitions::AppendBodyInClass).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::AppendDefinitionInClass(SIDEExtraction* psExtraction, const char* szName, const char* szText, const char* szBody, bool bStatic, CChars* pszDest)
+{
+	CChars	szMemberIndent;
+	CChars	szLine;
+	size	uiAt;
+	size	uiColumn;
+	size	uiNameColumn;
+
+	uiAt = FindIDETextOffset(szText, psExtraction->sFunction.sAll.iLine, 0);
+	szMemberIndent.Init();
+	szMemberIndent.AppendSubString(szText, uiAt, SkipIDEBlanks(szText, uiAt));
+	pszDest->Append(szMemberIndent);
+	szLine.Init(bStatic ? "static " : "");
+	AppendReturnType(psExtraction, &szLine);
+	uiColumn = FindIDEVisualColumn(szMemberIndent.Text(), 0, szMemberIndent.Length(), 4) + szLine.Length();
+	uiNameColumn = FindIDEVisualColumn(szText, uiAt, FindIDETextOffset(szText, psExtraction->sFunction.sName.iLine, psExtraction->sFunction.sName.iColumn), 4);
+	if (uiNameColumn > uiColumn)
+	{
+		AppendIDETabsTo(&szLine, uiColumn, uiNameColumn, 4);
+	}
+	else
+	{
+		szLine.Append('\t');
+	}
+	pszDest->Append(szLine);
+	szLine.Kill();
+	pszDest->Append(szName);
+	pszDest->Append('(');
+	AppendParameters(psExtraction, false, pszDest);
+	pszDest->Append(')');
+	pszDest->Append(bStatic ? "" : psExtraction->sFunction.szQualifiers.Text());
+	szLine.Init("{\n");
+	szLine.Append(szBody);
+	szLine.Append("}");
+	mpcContent->GetDefinitions()->AppendBodyInClass(szLine.Text(), szMemberIndent.Text(), pszDest);
+	szLine.Kill();
+	pszDest->Append('\n');
+	szMemberIndent.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The definition put in: in the class after the function it came from,
+// otherwise two lines before or after it as chosen.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::InsertMethodDefinition(SIDEExtraction* psExtraction, const char* szText, CIDETextEdits* pcEdits, CChars* pszDefinition)
+{
+	size	uiStart;
+	size	uiEnd;
 
 	FindIDERangeOffsets(szText, &psExtraction->sFunction.sAll, &uiStart, &uiEnd);
 	uiEnd = FindIDELineEnd(szText, uiEnd);
 	uiEnd = (szText[uiEnd] == '\n') ? uiEnd + 1 : uiEnd;
 	if (psExtraction->sFunction.bInClass)
 	{
-		pcEdits->Insert(uiEnd, szDefinition.Text());
+		pcEdits->Insert(uiEnd, pszDefinition->Text());
 	}
 	else if (psExtraction->bBefore)
 	{
-		szDefinition.Append("\n\n");
-		pcEdits->Insert(FindIDECommentStart(szText, uiStart), szDefinition.Text());
+		pszDefinition->Append("\n\n");
+		pcEdits->Insert(FindIDECommentStart(szText, uiStart), pszDefinition->Text());
 	}
 	else
 	{
-		szDefinition.Insert(0, "\n\n");
-		pcEdits->Insert(uiEnd, szDefinition.Text());
+		pszDefinition->Insert(0, "\n\n");
+		pcEdits->Insert(uiEnd, pszDefinition->Text());
 	}
+}
 
-	//Its declaration in the class, where the function it came from is defined outside it.
-	if (bMember && !psExtraction->sFunction.bInClass)
-	{
-		szLine.Init(bStatic ? "\tstatic " : "\t");
-		AppendReturnType(psExtraction, &szLine);
-		szLine.Append('\t');
-		szLine.Append(szName);
-		szLine.Append('(');
-		AppendParameters(psExtraction, false, &szLine);
-		szLine.Append(')');
-		szLine.Append(bStatic ? "" : psExtraction->sFunction.szQualifiers.Text());
-		szLine.Append(";\n");
-		mpcContent->GetMoveMembers()->AddMember(psExtraction->szClassKey.Text(), IDE_ACCESS_PROTECTED, szLine.Text(), &cFiles, true);
-		szLine.Kill();
-	}
 
-	//The call, where the selection was.
-	szCall.Init();
+//////////////////////////////////////////////////////////////////////////
+//
+// Its declaration in the class, protected, where the function it came
+// from is defined outside it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::DeclareMethod(SIDEExtraction* psExtraction, const char* szName, bool bStatic, CIDEFileEdits* pcFiles)
+{
+	CChars	szLine;
+
+	szLine.Init(bStatic ? "\tstatic " : "\t");
+	AppendReturnType(psExtraction, &szLine);
+	szLine.Append('\t');
+	szLine.Append(szName);
+	szLine.Append('(');
+	AppendParameters(psExtraction, false, &szLine);
+	szLine.Append(')');
+	szLine.Append(bStatic ? "" : psExtraction->sFunction.szQualifiers.Text());
+	szLine.Append(";\n");
+	mpcContent->GetMoveMembers()->AddMember(psExtraction->szClassKey.Text(), IDE_ACCESS_PROTECTED, szLine.Text(), pcFiles, true);
+	szLine.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The call that replaces the selection: an expression's by itself,
+// statements' at their indent, assigning what it gives back and
+// returning where they did.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractMethod::MakeMethodCall(SIDEExtraction* psExtraction, const char* szName, CChars* pszCall)
+{
+	SIDEExtractVariable*	psVariable;
+	size					i;
+
 	if (psExtraction->bExpression)
 	{
-		AppendCall(psExtraction, szName, &szCall);
+		AppendCall(psExtraction, szName, pszCall);
+		return;
 	}
-	else
+	pszCall->Append(psExtraction->szIndent);
+	for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
 	{
-		szCall.Append(psExtraction->szIndent);
-		for (i = 0; i < psExtraction->asVariables.NumElements(); i++)
+		psVariable = psExtraction->asVariables.Get(i);
+		if (psVariable->iRole == IDE_EXTRACT_RETURNED)
 		{
-			psVariable = psExtraction->asVariables.Get(i);
-			if (psVariable->iRole == IDE_EXTRACT_RETURNED)
+			if (psVariable->bDeclaredInside)
 			{
-				if (psVariable->bDeclaredInside)
-				{
-					szCall.Append(psVariable->szBefore)->Append(' ');
-				}
-				szCall.Append(psVariable->szName)->Append(" = ");
+				pszCall->Append(psVariable->szBefore)->Append(' ');
 			}
-		}
-		if (psExtraction->bReturns && !psExtraction->szFunctionReturn.Empty() && !psExtraction->szFunctionReturn.Equals("void"))
-		{
-			szCall.Append("return ");
-		}
-		AppendCall(psExtraction, szName, &szCall);
-		szCall.Append(';');
-		if (psExtraction->bReturns && (psExtraction->szFunctionReturn.Empty() || psExtraction->szFunctionReturn.Equals("void")))
-		{
-			szCall.Append('\n')->Append(psExtraction->szIndent)->Append("return;");
+			pszCall->Append(psVariable->szName)->Append(" = ");
 		}
 	}
-	pcEdits->Replace(psExtraction->uiStart, psExtraction->uiEnd, szCall.Text());
+	if (psExtraction->bReturns && !psExtraction->szFunctionReturn.Empty() && !psExtraction->szFunctionReturn.Equals("void"))
+	{
+		pszCall->Append("return ");
+	}
+	AppendCall(psExtraction, szName, pszCall);
+	pszCall->Append(';');
+	if (psExtraction->bReturns && (psExtraction->szFunctionReturn.Empty() || psExtraction->szFunctionReturn.Equals("void")))
+	{
+		pszCall->Append('\n')->Append(psExtraction->szIndent)->Append("return;");
+	}
+}
 
-	//The duplicates chosen: each a call, with its own variables that only it used taken out as the selection's are.
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The duplicates chosen: each a call, with its own variables that only
+// it used taken out as the selection's are.  How many.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEExtractMethod::ReplaceDuplicates(SIDEExtraction* psExtraction, const char* szName, const char* szText, CIDETextEdits* pcEdits, CArrayIDEExtractDuplicates* papsDuplicates)
+{
+	SIDEExtractDuplicate*	psDuplicate;
+	SIDEExtractVariable*	psVariable;
+	CArrayInt				aiTaken;
+	CChars					szLine;
+	size					uiDuplicates;
+	size					uiStart;
+	size					uiEnd;
+	size					i;
+	size					j;
+
 	uiDuplicates = 0;
 	aiTaken.Init();
 	for (i = 0; papsDuplicates && (i < papsDuplicates->NumElements()); i++)
@@ -1871,40 +2012,7 @@ bool CIDEExtractMethod::Extract(SIDEExtraction* psExtraction, const char* szName
 		uiDuplicates++;
 	}
 	aiTaken.Kill();
-	if (!cFiles.Apply())
-	{
-		szMessage.Init("Can't extract ");
-		AppendSignature(psExtraction, szName, true, &szMessage);
-		szMessage.Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
-		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-		szMessage.Kill();
-		szCall.Kill();
-		szMemberIndent.Kill();
-		szDefinition.Kill();
-		szBanner.Kill();
-		szSelected.Kill();
-		szBody.Kill();
-		cFiles.Kill();
-		return false;
-	}
-
-	szMessage.Init("Extracted ");
-	AppendSignature(psExtraction, szName, true, &szMessage);
-	szMessage.Append(".");
-	if (uiDuplicates > 0)
-	{
-		AppendIDECount(szMessage.Append("  "), uiDuplicates, " other place it was written is a call of it too.", " other places it was written are calls of it too.");
-	}
-	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-	szMessage.Kill();
-	szCall.Kill();
-	szMemberIndent.Kill();
-	szDefinition.Kill();
-	szBanner.Kill();
-	szSelected.Kill();
-	szBody.Kill();
-	cFiles.Kill();
-	return true;
+	return uiDuplicates;
 }
 
 
