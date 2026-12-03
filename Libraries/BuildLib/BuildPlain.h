@@ -122,6 +122,15 @@ public:
 
 protected:
 	bool		NeedValue(CArrayChars* paszArguments, size* puiIndex, const char* szOption, CChars* pszError);
+	bool		ParseFlagOption(const char* szOption);
+	int			ParseValueOption(CArrayChars* paszArguments, size* puiIndex, const char* szOption, CChars* pszError);
+	bool		ParseProject(const char* szOption, const char* szValue, CChars* pszError);
+	bool		ParseInclude(const char* szOption, const char* szValue, CChars* pszError);
+	bool		ParseTarget(const char* szOption, const char* szValue, CChars* pszError);
+	bool		ParseText(const char* szOption, const char* szValue, CChars* pszError);
+	bool		ParseNumber(const char* szOption, const char* szValue, CChars* pszError);
+	bool		ParseSymbol(const char* szOption, const char* szValue, CChars* pszError);
+	bool		ParseRegionOption(const char* szOption, const char* szValue, CChars* pszError);
 	static bool	ParseRegion(const char* szRegion, uint32* puiStart, uint32* puiEnd, uint32* puiOffset);
 	static void	MakeFullPath(const char* szPath, CChars* pszDest);
 	static void	MakeWrittenPath(const char* szPath, CChars* pszDest);

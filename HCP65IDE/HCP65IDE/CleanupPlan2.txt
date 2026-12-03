@@ -1018,6 +1018,13 @@ V3 (M) CBuildPlain::ParseOption as a table (question 27).
         tables, then the four functions.  About 40 lines.
     Every error message is kept word for word.  Checked by: TestBuildCommandLine (the options and their errors),
     then the building area's checks.
+    Built 2026-12-03.  Not three tables in ParseOption but one in each function that reads it, as they name
+    CBuildPlain's protected members: ParseFlagOption (the 11 flags), ParseValueOption (the 22 options with a value,
+    each with the function that takes it, and whether it must follow a project; NeedValue once), ParseText,
+    ParseNumber, and ParseProject, ParseInclude, ParseTarget, ParseSymbol and ParseRegionOption.  ParseOption is 8
+    lines; the longest is ParseValueOption, 45.  The file is 88 lines longer for the banners.  -dir, -D and -own still
+    say they must follow a project before they ask for a value.  TestBuildLib passed 1387 of 1387 (every error
+    message is one a test asserts) and the building area's 65 checks passed.
 
 
 K. The checks' own script (R6).  K1 to K6 built (questions 18, 19, 22 to 24); K7 and K8 planned.

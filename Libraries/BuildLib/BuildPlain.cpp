@@ -191,6 +191,44 @@ bool CBuildPlain::NeedValue(CArrayChars* paszArguments, size* puiIndex, const ch
 }
 
 
+//The plain options, by kind (CleanupPlan2 V3).  Each table is in the member function that reads it, as its entries
+//name CBuildPlain's members.
+//
+//An option with no value: it sets one of the flags.
+struct SBuildPlainFlag
+{
+	const char*			szName;
+	bool SBuildFlags::*	pbFlag;
+	bool				bValue;
+};
+
+//An option with a value, and the function that takes the value.  bProject: it must follow a -program or -lib.
+typedef bool (CBuildPlain::*BuildPlainParse)(const char* szOption, const char* szValue, CChars* pszError);
+struct SBuildPlainValue
+{
+	const char*			szName;
+	bool				bProject;
+	BuildPlainParse		Parse;
+};
+
+//An option whose value is kept as given: set, or added after the others (bAppend: given again for each).
+struct SBuildPlainText
+{
+	const char*				szName;
+	CChars CBuildPlain::*	pszValue;
+	bool					bAppend;
+};
+
+//An option whose value is a number, kept with the bool that says it was given.
+struct SBuildPlainNumber
+{
+	const char*				szName;
+	uint32 CBuildPlain::*	puiValue;
+	bool CBuildPlain::*		pbGiven;
+	uint32					uiLargest;
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The plain option at *puiIndex of paszArguments, with its value (which
@@ -200,292 +238,333 @@ bool CBuildPlain::NeedValue(CArrayChars* paszArguments, size* puiIndex, const ch
 //////////////////////////////////////////////////////////////////////////
 int CBuildPlain::ParseOption(CArrayChars* paszArguments, size* puiIndex, CChars* pszError)
 {
-	const char*				szOption;
-	const char*				szValue;
+	const char*	szOption;
+
+	szOption = paszArguments->GetText(*puiIndex);
+	if (ParseFlagOption(szOption))
+	{
+		return 1;
+	}
+	return ParseValueOption(paszArguments, puiIndex, szOption, pszError);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szOption is one of the options with no value, which sets its
+// flag.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseFlagOption(const char* szOption)
+{
+	static const SBuildPlainFlag	asFlags[] =
+	{
+		{ "nofloats", &SBuildFlags::bNoFloats, true },
+		{ "no-mathtables", &SBuildFlags::bMathTables, false },
+		{ "prefer-size", &SBuildFlags::bPreferSize, true },
+		{ "no-override-warning", &SBuildFlags::bWarnMissingOverride, false },
+		{ "exceptions", &SBuildFlags::bExceptions, true },
+		{ "keep-unused-objects", &SBuildFlags::bKeepUnusedObjects, true },
+		{ "warn-string-to-pointer", &SBuildFlags::bWarnStringToPointer, true },
+		{ "multi-word-casts", &SBuildFlags::bMultiWordCasts, true },
+		{ "c-conversions", &SBuildFlags::bCConversions, true },
+		{ "stub-missing", &SBuildFlags::bStubMissing, true },
+		{ "debug", &SBuildFlags::bDebug, true },
+	};
+	size	i;
+
+	for (i = 0; i < sizeof(asFlags) / sizeof(asFlags[0]); i++)
+	{
+		if (BuildIsOption(szOption, asFlags[i].szName))
+		{
+			msFlags.*asFlags[i].pbFlag = asFlags[i].bValue;
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The option at *puiIndex if it is one that takes a value, given it.  As
+// ParseOption.
+//
+//////////////////////////////////////////////////////////////////////////
+int CBuildPlain::ParseValueOption(CArrayChars* paszArguments, size* puiIndex, const char* szOption, CChars* pszError)
+{
+	static const SBuildPlainValue	asOptions[] =
+	{
+		{ "program", false, &CBuildPlain::ParseProject },
+		{ "lib", false, &CBuildPlain::ParseProject },
+		{ "dir", true, &CBuildPlain::ParseProject },
+		{ "D", true, &CBuildPlain::ParseProject },
+		{ "own", true, &CBuildPlain::ParseProject },
+		{ "I", false, &CBuildPlain::ParseInclude },
+		{ "I+", false, &CBuildPlain::ParseInclude },
+		{ "target", false, &CBuildPlain::ParseTarget },
+		{ "unoptimised", false, &CBuildPlain::ParseText },
+		{ "o", false, &CBuildPlain::ParseText },
+		{ "listings", false, &CBuildPlain::ParseText },
+		{ "exe", false, &CBuildPlain::ParseText },
+		{ "entry", false, &CBuildPlain::ParseText },
+		{ "image", false, &CBuildPlain::ParseText },
+		{ "module", false, &CBuildPlain::ParseText },
+		{ "limit", false, &CBuildPlain::ParseNumber },
+		{ "size", false, &CBuildPlain::ParseNumber },
+		{ "fill", false, &CBuildPlain::ParseNumber },
+		{ "load", false, &CBuildPlain::ParseNumber },
+		{ "text", false, &CBuildPlain::ParseNumber },
+		{ "symbol", false, &CBuildPlain::ParseSymbol },
+		{ "region", false, &CBuildPlain::ParseRegionOption },
+	};
+	size	i;
+
+	for (i = 0; i < sizeof(asOptions) / sizeof(asOptions[0]); i++)
+	{
+		if (BuildIsOption(szOption, asOptions[i].szName))
+		{
+			if (asOptions[i].bProject && !mcDescription.GetLastProject())
+			{
+				pszError->Set(szOption);
+				pszError->Append(" must follow a -program or -lib.");
+				return -1;
+			}
+			if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
+			{
+				return -1;
+			}
+			return (this->*asOptions[i].Parse)(szOption, paszArguments->GetText(*puiIndex), pszError) ? 1 : -1;
+		}
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -program and -lib add a project; -dir, -D and -own are the last one's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseProject(const char* szOption, const char* szValue, CChars* pszError)
+{
 	CHCP65BuildProject*		pcProject;
-	CBuildConfiguration		cConfiguration;
-	EBuildToolchain			eToolchain;
-	int64					iValue;
-	uint32					uiStart;
-	uint32					uiEnd;
-	uint32					uiOffset;
-	const char*				szEquals;
-	bool					bHCP65;
-	bool					bSubDirectories;
 	CCPPCompileOptions		cOptions;
 	bool					bUnoptimised;
 
-	szOption = paszArguments->GetText(*puiIndex);
 	if (BuildIsOption(szOption, "program") || BuildIsOption(szOption, "lib"))
 	{
-		if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
-		{
-			return -1;
-		}
-		szValue = paszArguments->GetText(*puiIndex);
 		mcDescription.AddProject(szValue, ".", NULL, BuildIsOption(szOption, "lib"));
-		return 1;
+		return true;
 	}
-	if (BuildIsOption(szOption, "dir") || BuildIsOption(szOption, "D") || BuildIsOption(szOption, "own"))
+
+	pcProject = mcDescription.GetLastProject();
+	if (BuildIsOption(szOption, "dir"))
 	{
-		pcProject = mcDescription.GetLastProject();
-		if (!pcProject)
+		pcProject->mszDirectory.Set(szValue);
+	}
+	else if (BuildIsOption(szOption, "own"))
+	{
+		cOptions.Init();
+		if (!CBuildConfiguration::SetOwnOption(szValue, &cOptions, &bUnoptimised))
 		{
-			pszError->Set(szOption);
-			pszError->Append(" must follow a -program or -lib.");
-			return -1;
+			pszError->Set("-own takes Debug, Unoptimised, WarnMissingOverride, WarnStringToPointer, MultiWordCasts or CConversions, =true or =false, not ");
+			pszError->Append(szValue);
+			pszError->Append('.');
+			return false;
 		}
-		if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
+		pcProject->maszOptions.Add(szValue);
+	}
+	else
+	{
+		pcProject->maszDefines.Add(szValue);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -I and -I+ (with its subdirectories): the last project's, or every
+// project's before the first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseInclude(const char* szOption, const char* szValue, CChars* pszError)
+{
+	CHCP65BuildProject*		pcProject;
+	bool					bSubDirectories;
+
+	bSubDirectories = BuildIsOption(szOption, "I+");
+	pcProject = mcDescription.GetLastProject();
+	if (pcProject)
+	{
+		pcProject->mcIncludes.Add(szValue, bSubDirectories);
+	}
+	else
+	{
+		mcDescription.mcIncludes.Add(szValue, bSubDirectories);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -target: an HCP65 toolchain.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseTarget(const char* szOption, const char* szValue, CChars* pszError)
+{
+	CBuildConfiguration		cConfiguration;
+	EBuildToolchain			eToolchain;
+	bool					bHCP65;
+
+	bHCP65 = CBuildConfiguration::FindToolchain(szValue, &eToolchain);
+	if (bHCP65)
+	{
+		cConfiguration.Init(BUILD_PLAIN_CONFIGURATION, eToolchain, BUILD_PLAIN_CONFIGURATION);
+		bHCP65 = cConfiguration.IsHCP65();
+		cConfiguration.Kill();
+	}
+	if (!bHCP65)
+	{
+		pszError->Set("Unknown target ");
+		pszError->Append(szValue);
+		pszError->Append(": W65C816 or 65C64.");
+		return false;
+	}
+	meToolchain = eToolchain;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An option whose value is kept as it is given.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseText(const char* szOption, const char* szValue, CChars* pszError)
+{
+	static const SBuildPlainText	asTexts[] =
+	{
+		{ "unoptimised", &CBuildPlain::mszUnoptimised, true },
+		{ "o", &CBuildPlain::mszOutput, false },
+		{ "listings", &CBuildPlain::mszListings, false },
+		{ "exe", &CBuildPlain::mszExecutable, false },
+		{ "entry", &CBuildPlain::mszEntry, false },
+		{ "image", &CBuildPlain::mszImage, false },
+		{ "module", &CBuildPlain::mszModule, false },
+	};
+	CChars*	psz;
+	size	i;
+
+	for (i = 0; i < sizeof(asTexts) / sizeof(asTexts[0]); i++)
+	{
+		if (BuildIsOption(szOption, asTexts[i].szName))
 		{
-			return -1;
-		}
-		szValue = paszArguments->GetText(*puiIndex);
-		if (BuildIsOption(szOption, "dir"))
-		{
-			pcProject->mszDirectory.Set(szValue);
-		}
-		else if (BuildIsOption(szOption, "own"))
-		{
-			cOptions.Init();
-			if (!CBuildConfiguration::SetOwnOption(szValue, &cOptions, &bUnoptimised))
+			psz = &(this->*asTexts[i].pszValue);
+			if (!asTexts[i].bAppend)
 			{
-				pszError->Set("-own takes Debug, Unoptimised, WarnMissingOverride, WarnStringToPointer, MultiWordCasts or CConversions, =true or =false, not ");
+				psz->Set(szValue);
+			}
+			else
+			{
+				if (!psz->Empty())
+				{
+					psz->Append(", ");
+				}
+				psz->Append(szValue);
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An option whose value is a number: decimal, 0x or $ hexadecimal.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseNumber(const char* szOption, const char* szValue, CChars* pszError)
+{
+	static const SBuildPlainNumber	asNumbers[] =
+	{
+		{ "limit", &CBuildPlain::muiLimit, &CBuildPlain::mbLimit, 0xFFFFFFFF },
+		{ "size", &CBuildPlain::muiSize, &CBuildPlain::mbSize, 0xFFFFFFFF },
+		{ "fill", &CBuildPlain::muiFill, &CBuildPlain::mbFill, 0xFF },
+		{ "load", &CBuildPlain::muiLoad, &CBuildPlain::mbLoad, 0xFFFFFFFF },
+		{ "text", &CBuildPlain::muiText, &CBuildPlain::mbText, 0xFFFFFFFF },
+	};
+	int64	iValue;
+	size	i;
+
+	for (i = 0; i < sizeof(asNumbers) / sizeof(asNumbers[0]); i++)
+	{
+		if (BuildIsOption(szOption, asNumbers[i].szName))
+		{
+			if (!BuildParseNumber(szValue, &iValue) || (iValue < 0) || (iValue > (int64)asNumbers[i].uiLargest))
+			{
+				pszError->Set(szOption);
+				pszError->Append(" isn't given a number");
+				pszError->Append((asNumbers[i].uiLargest == 0xFF) ? " from 0 to 255: " : " (decimal, 0x or $ hexadecimal): ");
 				pszError->Append(szValue);
 				pszError->Append('.');
-				return -1;
+				return false;
 			}
-			pcProject->maszOptions.Add(szValue);
+			this->*asNumbers[i].puiValue = (uint32)iValue;
+			this->*asNumbers[i].pbGiven = true;
+			return true;
 		}
-		else
-		{
-			pcProject->maszDefines.Add(szValue);
-		}
-		return 1;
 	}
-	if (BuildIsOption(szOption, "I") || BuildIsOption(szOption, "I+"))
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -symbol <name>=<number>.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseSymbol(const char* szOption, const char* szValue, CChars* pszError)
+{
+	const char*	szEquals;
+	int64		iValue;
+
+	szEquals = strchr(szValue, '=');
+	if (!szEquals || (szEquals == szValue) || !BuildParseNumber(szEquals + 1, &iValue))
 	{
-		if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
-		{
-			return -1;
-		}
-		szValue = paszArguments->GetText(*puiIndex);
-		bSubDirectories = BuildIsOption(szOption, "I+");
-		pcProject = mcDescription.GetLastProject();
-		if (pcProject)
-		{
-			pcProject->mcIncludes.Add(szValue, bSubDirectories);
-		}
-		else
-		{
-			mcDescription.mcIncludes.Add(szValue, bSubDirectories);
-		}
-		return 1;
+		pszError->Set("-symbol is given <name>=<number>, not ");
+		pszError->Append(szValue);
+		pszError->Append('.');
+		return false;
 	}
-	if (BuildIsOption(szOption, "target"))
+	maszSymbols.Add(szValue);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -region <start>,<end>,<offset>.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseRegionOption(const char* szOption, const char* szValue, CChars* pszError)
+{
+	uint32	uiStart;
+	uint32	uiEnd;
+	uint32	uiOffset;
+
+	if (!ParseRegion(szValue, &uiStart, &uiEnd, &uiOffset))
 	{
-		if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
-		{
-			return -1;
-		}
-		szValue = paszArguments->GetText(*puiIndex);
-		bHCP65 = CBuildConfiguration::FindToolchain(szValue, &eToolchain);
-		if (bHCP65)
-		{
-			cConfiguration.Init(BUILD_PLAIN_CONFIGURATION, eToolchain, BUILD_PLAIN_CONFIGURATION);
-			bHCP65 = cConfiguration.IsHCP65();
-			cConfiguration.Kill();
-		}
-		if (!bHCP65)
-		{
-			pszError->Set("Unknown target ");
-			pszError->Append(szValue);
-			pszError->Append(": W65C816 or 65C64.");
-			return -1;
-		}
-		meToolchain = eToolchain;
-		return 1;
+		pszError->Set("-region is given <start>,<end>,<offset>, not ");
+		pszError->Append(szValue);
+		pszError->Append('.');
+		return false;
 	}
-	if (BuildIsOption(szOption, "nofloats"))
-	{
-		msFlags.bNoFloats = true;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "no-mathtables"))
-	{
-		msFlags.bMathTables = false;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "prefer-size"))
-	{
-		msFlags.bPreferSize = true;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "no-override-warning"))
-	{
-		msFlags.bWarnMissingOverride = false;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "exceptions"))
-	{
-		msFlags.bExceptions = true;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "keep-unused-objects"))
-	{
-		msFlags.bKeepUnusedObjects = true;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "warn-string-to-pointer"))
-	{
-		msFlags.bWarnStringToPointer = true;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "multi-word-casts"))
-	{
-		msFlags.bMultiWordCasts = true;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "c-conversions"))
-	{
-		msFlags.bCConversions = true;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "stub-missing"))
-	{
-		msFlags.bStubMissing = true;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "debug"))
-	{
-		msFlags.bDebug = true;
-		return 1;
-	}
-	if (BuildIsOption(szOption, "unoptimised"))
-	{
-		if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
-		{
-			return -1;
-		}
-		if (!mszUnoptimised.Empty())
-		{
-			mszUnoptimised.Append(", ");
-		}
-		mszUnoptimised.Append(paszArguments->GetText(*puiIndex));
-		return 1;
-	}
-	if (BuildIsOption(szOption, "o") || BuildIsOption(szOption, "listings") || BuildIsOption(szOption, "exe") || BuildIsOption(szOption, "entry") || BuildIsOption(szOption, "image") ||
-		BuildIsOption(szOption, "module"))
-	{
-		if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
-		{
-			return -1;
-		}
-		szValue = paszArguments->GetText(*puiIndex);
-		if (BuildIsOption(szOption, "o"))
-		{
-			mszOutput.Set(szValue);
-		}
-		else if (BuildIsOption(szOption, "listings"))
-		{
-			mszListings.Set(szValue);
-		}
-		else if (BuildIsOption(szOption, "exe"))
-		{
-			mszExecutable.Set(szValue);
-		}
-		else if (BuildIsOption(szOption, "entry"))
-		{
-			mszEntry.Set(szValue);
-		}
-		else if (BuildIsOption(szOption, "module"))
-		{
-			mszModule.Set(szValue);
-		}
-		else
-		{
-			mszImage.Set(szValue);
-		}
-		return 1;
-	}
-	if (BuildIsOption(szOption, "limit") || BuildIsOption(szOption, "size") || BuildIsOption(szOption, "fill") || BuildIsOption(szOption, "load") || BuildIsOption(szOption, "text"))
-	{
-		if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
-		{
-			return -1;
-		}
-		szValue = paszArguments->GetText(*puiIndex);
-		if (!BuildParseNumber(szValue, &iValue) || (iValue < 0) || (iValue > 0xFFFFFFFFLL) || (BuildIsOption(szOption, "fill") && (iValue > 0xFF)))
-		{
-			pszError->Set(szOption);
-			pszError->Append(" isn't given a number");
-			pszError->Append(BuildIsOption(szOption, "fill") ? " from 0 to 255: " : " (decimal, 0x or $ hexadecimal): ");
-			pszError->Append(szValue);
-			pszError->Append('.');
-			return -1;
-		}
-		if (BuildIsOption(szOption, "limit"))
-		{
-			muiLimit = (uint32)iValue;
-			mbLimit = true;
-		}
-		else if (BuildIsOption(szOption, "size"))
-		{
-			muiSize = (uint32)iValue;
-			mbSize = true;
-		}
-		else if (BuildIsOption(szOption, "fill"))
-		{
-			muiFill = (uint32)iValue;
-			mbFill = true;
-		}
-		else if (BuildIsOption(szOption, "text"))
-		{
-			muiText = (uint32)iValue;
-			mbText = true;
-		}
-		else
-		{
-			muiLoad = (uint32)iValue;
-			mbLoad = true;
-		}
-		return 1;
-	}
-	if (BuildIsOption(szOption, "symbol"))
-	{
-		if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
-		{
-			return -1;
-		}
-		szValue = paszArguments->GetText(*puiIndex);
-		szEquals = strchr(szValue, '=');
-		if (!szEquals || (szEquals == szValue) || !BuildParseNumber(szEquals + 1, &iValue))
-		{
-			pszError->Set("-symbol is given <name>=<number>, not ");
-			pszError->Append(szValue);
-			pszError->Append('.');
-			return -1;
-		}
-		maszSymbols.Add(szValue);
-		return 1;
-	}
-	if (BuildIsOption(szOption, "region"))
-	{
-		if (!NeedValue(paszArguments, puiIndex, szOption, pszError))
-		{
-			return -1;
-		}
-		szValue = paszArguments->GetText(*puiIndex);
-		if (!ParseRegion(szValue, &uiStart, &uiEnd, &uiOffset))
-		{
-			pszError->Set("-region is given <start>,<end>,<offset>, not ");
-			pszError->Append(szValue);
-			pszError->Append('.');
-			return -1;
-		}
-		maszRegions.Add(szValue);
-		return 1;
-	}
-	return 0;
+	maszRegions.Add(szValue);
+	return true;
 }
 
 
