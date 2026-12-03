@@ -1509,6 +1509,91 @@ static void MergeIDEFileRanges(CArrayIDEFileRanges* pasRanges)
 }
 
 
+//A Move Class or Copy Class as it is made: the new files, their texts, and what is taken out of the old ones.
+struct SIDEClassMoving
+{
+	SIDEClassMove*		psMove;
+	const char*			szCopyName;			//The copy's name; NULL for a move.
+	CIDEFileEdits		cEdits;
+	const char*			szText;				//The old header's text,
+	const char*			szOldSource;		//and the old source file's (NULL for none).
+	CChars				szNewHeader;		//The new files,
+	CChars				szNewSource;		//(none if the class has no source file)
+	CChars				szNewName;			//and the new header's name, as it is #included.
+	CChars				szOldName;			//The class's name.
+	SIDERenameTarget	sTarget;			//A copy's: every place the class's name is written, as Rename finds them.
+	SIDERenameTarget*	psTarget;			//&sTarget for a copy, else NULL.
+	CArrayIDEFileRanges	asTaken;			//What is taken out of the old files.
+	CArrayChars			aszNewFiles;		//The new files with their texts, for FinishCreating.
+	CArrayChars			aszNewTexts;
+	size				uiIncludes;			//The #includes of the new header added,
+	size				uiOutside;			//and the definitions outside the class moved with it.
+	bool				bTemplates;			//The C++ Header and C++ Source templates could be applied.
+
+	void	Init(CIDEContent* pcContent, SIDEClassMove* psMove, const char* szCopyName);
+	void	Kill(void);
+	void	AddTaken(const char* szFileName, size uiStart, size uiEnd);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEClassMoving::Init(CIDEContent* pcContent, SIDEClassMove* psMove, const char* szCopyName)
+{
+	this->psMove = psMove;
+	this->szCopyName = szCopyName;
+	cEdits.Init(pcContent);
+	szText = cEdits.GetText(psMove->szHeader.Text());
+	szOldSource = psMove->szSource.Empty() ? NULL : cEdits.GetText(psMove->szSource.Text());
+	szNewHeader.Init();
+	szNewSource.Init();
+	szNewName.Init();
+	szOldName.Init();
+	GetIDESymbolName(psMove->szKey.Text(), &szOldName);
+	sTarget.Init();
+	psTarget = NULL;
+	asTaken.Init();
+	aszNewFiles.Init();
+	aszNewTexts.Init();
+	uiIncludes = 0;
+	uiOutside = 0;
+	bTemplates = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEClassMoving::Kill(void)
+{
+	aszNewTexts.Kill();
+	aszNewFiles.Kill();
+	KillIDEFileRanges(&asTaken);
+	sTarget.Kill();
+	szOldName.Kill();
+	szNewName.Kill();
+	szNewSource.Kill();
+	szNewHeader.Kill();
+	cEdits.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A piece of an old file to take out, from uiStart to uiEnd.
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEClassMoving::AddTaken(const char* szFileName, size uiStart, size uiEnd)
+{
+	asTaken.Add()->Init(szFileName, 0, 0, 0, 0);
+	asTaken.Get(asTaken.NumElements() - 1)->uiStart = uiStart;
+	asTaken.Get(asTaken.NumElements() - 1)->uiEnd = uiEnd;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The class moved to files of a stem: see the class's comment.  False if
@@ -1517,236 +1602,305 @@ static void MergeIDEFileRanges(CArrayIDEFileRanges* pasRanges)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszStatus, const char* szCopyName)
 {
-	CIDECodeModel*		pcModel;
-	CIDEFileEdits		cEdits;
-	CArrayIDEFileRanges	asTaken;
-	CArrayIDELocations	asLocations;
-	SIDERenameTarget	sTarget;
-	SIDERenameTarget*	psTarget;
-	SCPPSyntaxRange		sRange;
-	SIDEFileRange*		psRange;
-	CChars				szOldName;
-	CChars				szNamespace;
-	CChars				szNewHeader;
-	CChars				szNewSource;
-	CArrayChars			aszNewFiles;
-	CArrayChars			aszNewTexts;
-	CChars*				pszNewText;
-	CChars				szHeaderIncludes;
-	CChars				szHeaderBody;
-	CChars				szSourceIncludes;
-	CChars				szSourceBody;
-	const char*			szClassName;
-	CChars				szLine;
-	CChars				szMessage;
-	CChars				szNewName;
-	const char*			szText;
-	const char*			szOldSource;
-	const char*			szUser;
-	size				uiStart;
-	size				uiEnd;
-	size				uiAt;
-	size				uiIncludes;
-	size				uiOutside;
-	size				i;
-	uint8				uiKind;
-	bool				bTemplates;
-	bool				bSourceInNamespace;
-	bool				bOverlap;
-	bool				bResult;
+	SIDEClassMoving	sMoving;
+	bool			bOverlap;
+	bool			bResult;
 
-	pcModel = mpcContent->GetCodeModel();
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
-	cEdits.Init(mpcContent);
-	szText = cEdits.GetText(psMove->szHeader.Text());
-	szOldSource = psMove->szSource.Empty() ? NULL : cEdits.GetText(psMove->szSource.Text());
-	szNewHeader.Init();
-	szNewSource.Init();
-	AppendNewPath(psMove->szHeader.Text(), szStem, ".h", &szNewHeader);
+	sMoving.Init(mpcContent, psMove, szCopyName);
+	AppendNewPath(psMove->szHeader.Text(), szStem, ".h", &sMoving.szNewHeader);
 	if (!psMove->szSource.Empty())
 	{
-		AppendNewPath(psMove->szSource.Text(), szStem, ".cpp", &szNewSource);
+		AppendNewPath(psMove->szSource.Text(), szStem, ".cpp", &sMoving.szNewSource);
 	}
-	szNewName.Init(GetIDEFileNamePart(szNewHeader.Text()));
-	bResult = szText && (psMove->szSource.Empty() || szOldSource);
+	sMoving.szNewName.Append(GetIDEFileNamePart(sMoving.szNewHeader.Text()));
+	bResult = sMoving.szText && (psMove->szSource.Empty() || sMoving.szOldSource);
+	bResult = bResult && (!szCopyName || FindCopyTarget(&sMoving));
 
-	//A copy: every place the class's name is written, as Rename finds them.
-	szOldName.Init();
-	GetIDESymbolName(psMove->szKey.Text(), &szOldName);
-	sTarget.Init();
-	psTarget = NULL;
-	if (bResult && szCopyName)
-	{
-		asLocations.Init();
-		pcModel->GetSymbolLocations(psMove->szKey.Text(), &asLocations, &uiKind);
-		for (i = 0; !psTarget && (i < asLocations.NumElements()); i++)
-		{
-			if ((asLocations.Get(i)->uiRole == CPPIR_Definition) && IsMoved(psMove, asLocations.Get(i)->szFileName.Text(), asLocations.Get(i)->iLine) &&
-				pcModel->FindRenameTarget(asLocations.Get(i)->szFileName.Text(), asLocations.Get(i)->iLine, asLocations.Get(i)->iColumn, &sTarget))
-			{
-				psTarget = &sTarget;
-			}
-		}
-		KillIDELocations(&asLocations);
-		bResult = (psTarget != NULL);
-	}
-
-	bTemplates = true;
 	//The new files, empty, in the projects: one undo with the edits that write them.
 	BeginCreating();
-	bResult = bResult && CreateFile(szNewHeader.Text(), psMove->szHeader.Text());
-	bResult = bResult && (szNewSource.Empty() || CreateFile(szNewSource.Text(), psMove->szSource.Text()));
-	uiIncludes = 0;
-	uiOutside = 0;
-	asTaken.Init();
-	aszNewFiles.Init();
-	aszNewTexts.Init();
+	bResult = bResult && CreateFile(sMoving.szNewHeader.Text(), psMove->szHeader.Text());
+	bResult = bResult && (sMoving.szNewSource.Empty() || CreateFile(sMoving.szNewSource.Text(), psMove->szSource.Text()));
 	if (bResult)
 	{
-		//The new header's #includes (the old one's) and what goes in it: the class, and what it defines of the
-		//class's outside it; the new source file's the same.  The C++ Header and C++ Source templates lay them out.
-		szHeaderIncludes.Init();
-		AppendIncludes(szText, &szHeaderIncludes);
-		if (psMove->bNeedsHeader)
-		{
-			szHeaderIncludes.Append("#include \"")->Append(GetIDEFileNamePart(psMove->szHeader.Text()))->Append("\"\n");
-		}
-		szHeaderBody.Init();
-		AppendMovedBlock(szText, psMove->szHeader.Text(), &psMove->sClass, psTarget, szOldName.Text(), szCopyName, &szHeaderBody);
-
-		szSourceIncludes.Init();
-		szSourceBody.Init();
-		bSourceInNamespace = false;
-		if (szOldSource)
-		{
-			AppendIncludes(szOldSource, &szSourceIncludes);
-		}
-		for (i = 0; i < psMove->asOutside.NumElements(); i++)
-		{
-			psRange = psMove->asOutside.Get(i);
-			if (StringInsensitiveCompare(psRange->szFileName.Text(), psMove->szHeader.Text()) == 0)
-			{
-				szHeaderBody.Append("\n\n");
-				sRange.iLine = psRange->iLine;
-				sRange.iColumn = psRange->iColumn;
-				sRange.iEndLine = psRange->iEndLine;
-				sRange.iEndColumn = psRange->iEndColumn;
-				AppendMovedBlock(szText, psRange->szFileName.Text(), &sRange, psTarget, szOldName.Text(), szCopyName, &szHeaderBody);
-				uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
-				uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
-				ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
-				asTaken.Add()->Init(psMove->szHeader.Text(), 0, 0, 0, 0);
-				asTaken.Get(asTaken.NumElements() - 1)->uiStart = uiStart;
-				asTaken.Get(asTaken.NumElements() - 1)->uiEnd = uiEnd;
-			}
-			else
-			{
-				szSourceBody.Append("\n\n");
-				sRange.iLine = psRange->iLine;
-				sRange.iColumn = psRange->iColumn;
-				sRange.iEndLine = psRange->iEndLine;
-				sRange.iEndColumn = psRange->iEndColumn;
-				AppendMovedBlock(szOldSource, psRange->szFileName.Text(), &sRange, psTarget, szOldName.Text(), szCopyName, &szSourceBody);
-				bSourceInNamespace |= IsInNamespaceBlock(psRange);
-				uiStart = FindIDETextOffset(szOldSource, psRange->iLine, psRange->iColumn);
-				uiEnd = FindIDETextOffset(szOldSource, psRange->iEndLine, psRange->iEndColumn);
-				ExtendIDEDeletion(szOldSource, &uiStart, &uiEnd, true);
-				asTaken.Add()->Init(psMove->szSource.Text(), 0, 0, 0, 0);
-				asTaken.Get(asTaken.NumElements() - 1)->uiStart = uiStart;
-				asTaken.Get(asTaken.NumElements() - 1)->uiEnd = uiEnd;
-			}
-			uiOutside++;
-		}
-		//In the class's namespace's blocks, as in the old files: the class, and the definitions that were in a block
-		//(not those written with the namespace's name) (CleanupPlan3 R11).
-		szNamespace.Init();
-		GetIDESymbolScope(psMove->szKey.Text(), &szNamespace);
-		if (!szNamespace.Empty())
-		{
-			WrapInNamespace(szNamespace.Text(), &szHeaderBody);
-			if (bSourceInNamespace)
-			{
-				WrapInNamespace(szNamespace.Text(), &szSourceBody);
-			}
-		}
-		szNamespace.Kill();
-
-		szClassName = szCopyName ? szCopyName : szOldName.Text();
-		aszNewFiles.Add(szNewHeader.Text());
-		bTemplates = AppendNewFileText(IDE_TEMPLATE_CPP_HEADER, szNewHeader.Text(), psMove->szHeader.Text(), szClassName, szHeaderIncludes.Text(), szHeaderBody.Text(), aszNewTexts.Add());
-		if (!szNewSource.Empty())
-		{
-			aszNewFiles.Add(szNewSource.Text());
-			pszNewText = aszNewTexts.Add();
-			bTemplates = bTemplates && AppendNewFileText(IDE_TEMPLATE_CPP_SOURCE, szNewSource.Text(), psMove->szSource.Text(), szClassName, szSourceIncludes.Text(), szSourceBody.Text(), pszNewText);
-		}
-		szSourceBody.Kill();
-		szSourceIncludes.Kill();
-		szHeaderBody.Kill();
-		szHeaderIncludes.Kill();
-
-		//The class out of the old header.
-		FindIDERangeOffsets(szText, &psMove->sClass, &uiStart, &uiEnd);
-		ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
-		asTaken.Add()->Init(psMove->szHeader.Text(), 0, 0, 0, 0);
-		asTaken.Get(asTaken.NumElements() - 1)->uiStart = uiStart;
-		asTaken.Get(asTaken.NumElements() - 1)->uiEnd = uiEnd;
-
-		//What is taken out (nothing, for a copy): pieces that touch or overlap (each takes the blank lines around
-		//it) are one piece, and one a file ends with takes the blank lines before it.
-		if (szCopyName)
-		{
-			KillIDEFileRanges(&asTaken);
-			asTaken.Init();
-		}
-		MergeIDEFileRanges(&asTaken);
-		for (i = 0; i < asTaken.NumElements(); i++)
-		{
-			psRange = asTaken.Get(i);
-			if (psRange->uiEnd > psRange->uiStart)
-			{
-				szUser = cEdits.GetText(psRange->szFileName.Text());
-				ExtendIDEDeletionAtEnd(szUser, &psRange->uiStart, psRange->uiEnd);
-				cEdits.GetEdits(psRange->szFileName.Text())->Replace(psRange->uiStart, psRange->uiEnd, "");
-			}
-		}
-
-		//The new header #included where the class is needed (nowhere yet, for a copy).
-		szLine.Init();
-		if (szCopyName)
-		{
-		}
-		else if (psMove->bHeaderUses)
-		{
-			FindIncludePlace(szText, "", szNewName.Text(), &uiAt, &szLine);
-			if (!szLine.Empty())
-			{
-				cEdits.GetEdits(psMove->szHeader.Text())->Insert(uiAt, szLine.Text());
-				uiIncludes++;
-			}
-		}
-		else
-		{
-			for (i = 0; i < psMove->aszUsers.NumElements(); i++)
-			{
-				szUser = cEdits.GetText(psMove->aszUsers.GetText(i));
-				if (!szUser)
-				{
-					continue;
-				}
-				FindIncludePlace(szUser, psMove->szHeader.Text(), szNewName.Text(), &uiAt, &szLine);
-				if (!szLine.Empty())
-				{
-					cEdits.GetEdits(psMove->aszUsers.GetText(i))->Insert(uiAt, szLine.Text());
-					uiIncludes++;
-				}
-			}
-		}
-		szLine.Kill();
+		MakeNewFileTexts(&sMoving);
+		TakeOutOfOldFiles(&sMoving);
+		IncludeNewHeader(&sMoving);
 	}
 
 	//The new files filled and everything written, or what was begun taken away again.
-	bResult = FinishCreating(&cEdits, &aszNewFiles, &aszNewTexts, bResult && bTemplates, &bOverlap);
+	bResult = FinishCreating(&sMoving.cEdits, &sMoving.aszNewFiles, &sMoving.aszNewTexts, bResult && sMoving.bTemplates, &bOverlap);
+	ShowClassMovedStatus(&sMoving, bResult, bOverlap, pszStatus);
+	sMoving.Kill();
+	mcUnits.Clear();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy: every place the class's name is written, as Rename finds them,
+// from its definition.  False if they can't be found.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveClass::FindCopyTarget(SIDEClassMoving* psMoving)
+{
+	CIDECodeModel*		pcModel;
+	CArrayIDELocations	asLocations;
+	SIDEClassMove*		psMove;
+	size				i;
+	uint8				uiKind;
+
+	pcModel = mpcContent->GetCodeModel();
+	psMove = psMoving->psMove;
+	asLocations.Init();
+	pcModel->GetSymbolLocations(psMove->szKey.Text(), &asLocations, &uiKind);
+	for (i = 0; !psMoving->psTarget && (i < asLocations.NumElements()); i++)
+	{
+		if ((asLocations.Get(i)->uiRole == CPPIR_Definition) && IsMoved(psMove, asLocations.Get(i)->szFileName.Text(), asLocations.Get(i)->iLine) &&
+			pcModel->FindRenameTarget(asLocations.Get(i)->szFileName.Text(), asLocations.Get(i)->iLine, asLocations.Get(i)->iColumn, &psMoving->sTarget))
+		{
+			psMoving->psTarget = &psMoving->sTarget;
+		}
+	}
+	KillIDELocations(&asLocations);
+	return (psMoving->psTarget != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The new header's #includes (the old one's) and what goes in it: the
+// class, and what it defines of the class's outside it; the new source
+// file's the same.  The C++ Header and C++ Source templates lay them
+// out, into the new files' texts.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::MakeNewFileTexts(SIDEClassMoving* psMoving)
+{
+	SIDEClassMove*	psMove;
+	CChars			szHeaderIncludes;
+	CChars			szHeaderBody;
+	CChars			szSourceIncludes;
+	CChars			szSourceBody;
+	CChars*			pszNewText;
+	const char*		szClassName;
+
+	psMove = psMoving->psMove;
+	szHeaderIncludes.Init();
+	AppendIncludes(psMoving->szText, &szHeaderIncludes);
+	if (psMove->bNeedsHeader)
+	{
+		szHeaderIncludes.Append("#include \"")->Append(GetIDEFileNamePart(psMove->szHeader.Text()))->Append("\"\n");
+	}
+	szSourceIncludes.Init();
+	if (psMoving->szOldSource)
+	{
+		AppendIncludes(psMoving->szOldSource, &szSourceIncludes);
+	}
+	szHeaderBody.Init();
+	szSourceBody.Init();
+	MakeNewBodies(psMoving, &szHeaderBody, &szSourceBody);
+
+	szClassName = psMoving->szCopyName ? psMoving->szCopyName : psMoving->szOldName.Text();
+	psMoving->aszNewFiles.Add(psMoving->szNewHeader.Text());
+	psMoving->bTemplates = AppendNewFileText(IDE_TEMPLATE_CPP_HEADER, psMoving->szNewHeader.Text(), psMove->szHeader.Text(), szClassName, szHeaderIncludes.Text(), szHeaderBody.Text(), psMoving->aszNewTexts.Add());
+	if (!psMoving->szNewSource.Empty())
+	{
+		psMoving->aszNewFiles.Add(psMoving->szNewSource.Text());
+		pszNewText = psMoving->aszNewTexts.Add();
+		psMoving->bTemplates = psMoving->bTemplates && AppendNewFileText(IDE_TEMPLATE_CPP_SOURCE, psMoving->szNewSource.Text(), psMove->szSource.Text(), szClassName, szSourceIncludes.Text(), szSourceBody.Text(), pszNewText);
+	}
+	szSourceBody.Kill();
+	szSourceIncludes.Kill();
+	szHeaderBody.Kill();
+	szHeaderIncludes.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What goes in the new files: the class, and the definitions outside it,
+// each into the new file beside the old one it is in; in the class's
+// namespace's blocks, as in the old files.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::MakeNewBodies(SIDEClassMoving* psMoving, CChars* pszHeaderBody, CChars* pszSourceBody)
+{
+	SIDEClassMove*	psMove;
+	SIDEFileRange*	psRange;
+	CChars			szNamespace;
+	size			i;
+	bool			bSourceInNamespace;
+
+	psMove = psMoving->psMove;
+	AppendMovedBlock(psMoving->szText, psMove->szHeader.Text(), &psMove->sClass, psMoving->psTarget, psMoving->szOldName.Text(), psMoving->szCopyName, pszHeaderBody);
+	bSourceInNamespace = false;
+	for (i = 0; i < psMove->asOutside.NumElements(); i++)
+	{
+		psRange = psMove->asOutside.Get(i);
+		if (StringInsensitiveCompare(psRange->szFileName.Text(), psMove->szHeader.Text()) == 0)
+		{
+			MoveOutsideBlock(psMoving, psRange, psMoving->szText, psMove->szHeader.Text(), pszHeaderBody);
+		}
+		else
+		{
+			MoveOutsideBlock(psMoving, psRange, psMoving->szOldSource, psMove->szSource.Text(), pszSourceBody);
+			bSourceInNamespace |= IsInNamespaceBlock(psRange);
+		}
+	}
+
+	//In the class's namespace's blocks, as in the old files: the class, and the definitions that were in a block
+	//(not those written with the namespace's name) (CleanupPlan3 R11).
+	szNamespace.Init();
+	GetIDESymbolScope(psMove->szKey.Text(), &szNamespace);
+	if (!szNamespace.Empty())
+	{
+		WrapInNamespace(szNamespace.Text(), pszHeaderBody);
+		if (bSourceInNamespace)
+		{
+			WrapInNamespace(szNamespace.Text(), pszSourceBody);
+		}
+	}
+	szNamespace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A definition of the class's outside it, in an old file (szFileName,
+// whose text is szText): onto the body of the new file beside it, and
+// to be taken out of the old one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::MoveOutsideBlock(SIDEClassMoving* psMoving, SIDEFileRange* psRange, const char* szText, const char* szFileName, CChars* pszBody)
+{
+	SCPPSyntaxRange	sRange;
+	size			uiStart;
+	size			uiEnd;
+
+	pszBody->Append("\n\n");
+	sRange.iLine = psRange->iLine;
+	sRange.iColumn = psRange->iColumn;
+	sRange.iEndLine = psRange->iEndLine;
+	sRange.iEndColumn = psRange->iEndColumn;
+	AppendMovedBlock(szText, psRange->szFileName.Text(), &sRange, psMoving->psTarget, psMoving->szOldName.Text(), psMoving->szCopyName, pszBody);
+	uiStart = FindIDETextOffset(szText, psRange->iLine, psRange->iColumn);
+	uiEnd = FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn);
+	ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
+	psMoving->AddTaken(szFileName, uiStart, uiEnd);
+	psMoving->uiOutside++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class out of the old header, and what is taken out (nothing, for
+// a copy): pieces that touch or overlap (each takes the blank lines
+// around it) are one piece, and one a file ends with takes the blank
+// lines before it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::TakeOutOfOldFiles(SIDEClassMoving* psMoving)
+{
+	SIDEClassMove*	psMove;
+	SIDEFileRange*	psRange;
+	const char*		szText;
+	const char*		szUser;
+	size			uiStart;
+	size			uiEnd;
+	size			i;
+
+	psMove = psMoving->psMove;
+	szText = psMoving->szText;
+	FindIDERangeOffsets(szText, &psMove->sClass, &uiStart, &uiEnd);
+	ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
+	psMoving->AddTaken(psMove->szHeader.Text(), uiStart, uiEnd);
+
+	if (psMoving->szCopyName)
+	{
+		KillIDEFileRanges(&psMoving->asTaken);
+		psMoving->asTaken.Init();
+	}
+	MergeIDEFileRanges(&psMoving->asTaken);
+	for (i = 0; i < psMoving->asTaken.NumElements(); i++)
+	{
+		psRange = psMoving->asTaken.Get(i);
+		if (psRange->uiEnd > psRange->uiStart)
+		{
+			szUser = psMoving->cEdits.GetText(psRange->szFileName.Text());
+			ExtendIDEDeletionAtEnd(szUser, &psRange->uiStart, psRange->uiEnd);
+			psMoving->cEdits.GetEdits(psRange->szFileName.Text())->Replace(psRange->uiStart, psRange->uiEnd, "");
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The new header #included where the class is needed: by the old header
+// if what stays in it names the class, else by each file that does
+// (nowhere yet, for a copy).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::IncludeNewHeader(SIDEClassMoving* psMoving)
+{
+	SIDEClassMove*	psMove;
+	CChars			szLine;
+	const char*		szUser;
+	size			uiAt;
+	size			i;
+
+	psMove = psMoving->psMove;
+	szLine.Init();
+	if (psMoving->szCopyName)
+	{
+	}
+	else if (psMove->bHeaderUses)
+	{
+		FindIncludePlace(psMoving->szText, "", psMoving->szNewName.Text(), &uiAt, &szLine);
+		if (!szLine.Empty())
+		{
+			psMoving->cEdits.GetEdits(psMove->szHeader.Text())->Insert(uiAt, szLine.Text());
+			psMoving->uiIncludes++;
+		}
+	}
+	else
+	{
+		for (i = 0; i < psMove->aszUsers.NumElements(); i++)
+		{
+			szUser = psMoving->cEdits.GetText(psMove->aszUsers.GetText(i));
+			if (!szUser)
+			{
+				continue;
+			}
+			FindIncludePlace(szUser, psMove->szHeader.Text(), psMoving->szNewName.Text(), &uiAt, &szLine);
+			if (!szLine.Empty())
+			{
+				psMoving->cEdits.GetEdits(psMove->aszUsers.GetText(i))->Insert(uiAt, szLine.Text());
+				psMoving->uiIncludes++;
+			}
+		}
+	}
+	szLine.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was done said: the class, its new files, and the definitions and
+// #includes; or why it wasn't, if the edits overlap, a template can't be
+// applied or the new files couldn't be made or opened.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveClass::ShowClassMovedStatus(SIDEClassMoving* psMoving, bool bResult, bool bOverlap, CChars* pszStatus)
+{
+	SIDEClassMove*	psMove;
+	CChars			szMessage;
+	const char*		szCopyName;
+
+	psMove = psMoving->psMove;
+	szCopyName = psMoving->szCopyName;
 	if (bResult)
 	{
 		szMessage.Init(szCopyName ? "Copied " : "Moved ");
@@ -1757,18 +1911,18 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 			szMessage.Append(szCopyName);
 		}
 		szMessage.Append(" to ");
-		szMessage.Append(szNewName);
-		if (!szNewSource.Empty())
+		szMessage.Append(psMoving->szNewName);
+		if (!psMoving->szNewSource.Empty())
 		{
 			szMessage.Append(" and ");
-			szMessage.Append(GetIDEFileNamePart(szNewSource.Text()));
+			szMessage.Append(GetIDEFileNamePart(psMoving->szNewSource.Text()));
 		}
 		szMessage.Append(": ");
-		AppendIDECount(&szMessage, uiOutside, " definition outside it", " definitions outside it");
+		AppendIDECount(&szMessage, psMoving->uiOutside, " definition outside it", " definitions outside it");
 		if (!szCopyName)
 		{
 			szMessage.Append(", ");
-			AppendIDECount(&szMessage, uiIncludes, " #include added", " #includes added");
+			AppendIDECount(&szMessage, psMoving->uiIncludes, " #include added", " #includes added");
 		}
 		szMessage.Append(".");
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
@@ -1781,7 +1935,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
-	else if (!bTemplates)
+	else if (!psMoving->bTemplates)
 	{
 		szMessage.Init(szCopyName ? "Copy Class: " : "Move Class: ");
 		szMessage.Append(mpcContent->GetFileTemplates()->GetError())->Append('.');
@@ -1797,17 +1951,6 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
-	aszNewTexts.Kill();
-	aszNewFiles.Kill();
-	KillIDEFileRanges(&asTaken);
-	sTarget.Kill();
-	szOldName.Kill();
-	szNewName.Kill();
-	szNewSource.Kill();
-	szNewHeader.Kill();
-	cEdits.Kill();
-	mcUnits.Clear();
-	return bResult;
 }
 
 

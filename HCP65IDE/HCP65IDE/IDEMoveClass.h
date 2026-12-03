@@ -37,6 +37,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 class CIDEContent;
 struct SIDECaretContext;
+struct SIDEClassMoving;
 
 
 //What Move Class to Its Own Files found for the class at the caret: where it is defined, and each definition of one
@@ -172,6 +173,13 @@ protected:
 	bool				ApproveMove(void);
 	bool				ApproveCopy(void);
 	void				AppendMovedBlock(const char* szText, const char* szFileName, SCPPSyntaxRange* psRange, SIDERenameTarget* psTarget, const char* szOldName, const char* szNewName, CChars* pszDest);
+	bool				FindCopyTarget(SIDEClassMoving* psMoving);
+	void				MakeNewFileTexts(SIDEClassMoving* psMoving);
+	void				MakeNewBodies(SIDEClassMoving* psMoving, CChars* pszHeaderBody, CChars* pszSourceBody);
+	void				MoveOutsideBlock(SIDEClassMoving* psMoving, SIDEFileRange* psRange, const char* szText, const char* szFileName, CChars* pszBody);
+	void				TakeOutOfOldFiles(SIDEClassMoving* psMoving);
+	void				IncludeNewHeader(SIDEClassMoving* psMoving);
+	void				ShowClassMovedStatus(SIDEClassMoving* psMoving, bool bResult, bool bOverlap, CChars* pszStatus);
 	bool				ApproveFunctionMove(void);
 	void	HeaderTyped(CTextField* pcField);
 	void	ChooseHeaderClicked(void);
