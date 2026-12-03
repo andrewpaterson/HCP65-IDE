@@ -73,6 +73,8 @@ CHECKS_RECENT = None
 BREAKPOINTS = os.path.join(KERNAL, 'HCP65Kernal.hcp65user')
 #Where what each check printed is written (-outputs), None for nowhere.
 OUTPUTS = None
+#How long a check's IDE may run, in seconds: one still running then is stopped and the check fails (CleanupPlan2 K1).
+RUN_LIMIT = 300
 
 
 
@@ -7369,14 +7371,20 @@ def Run(szExecutable, szName, asVariables):
 			asEnv.pop('HCP65_IDE_' + szKey, None)
 		else:
 			asEnv['HCP65_IDE_' + szKey] = szValue
-	cResult = subprocess.run([szExecutable] + aszArguments, cwd=IDE_DIR, env=asEnv, capture_output=True, timeout=300)
+	#An IDE still running after RUN_LIMIT seconds is killed (subprocess.run does it) and what it printed so far kept;
+	#its code is None.
+	try:
+		cResult = subprocess.run([szExecutable] + aszArguments, cwd=IDE_DIR, env=asEnv, capture_output=True, timeout=RUN_LIMIT)
+		iCode, abOut, abErr = cResult.returncode, cResult.stdout, cResult.stderr
+	except subprocess.TimeoutExpired as cTimeout:
+		iCode, abOut, abErr = None, cTimeout.stdout, cTimeout.stderr
 	if os.path.exists(szSnapshot):
 		os.remove(szSnapshot)
-	szOut = cResult.stdout.decode('latin-1') + cResult.stderr.decode('latin-1')
+	szOut = (abOut or b'').decode('latin-1') + (abErr or b'').decode('latin-1')
 	#The indexer's threads print each file they process (CProject::DumpProcessedCPPFileName), which can land in the
 	#middle of a line the script prints: taking it out wherever it is joins that line up again.
 	szOut = re.sub(r'Process \([^)\n]*\)\n', '', szOut)
-	return cResult.returncode, szOut.split('\n')
+	return iCode, szOut.split('\n')
 
 
 def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutputSuffix=''):
@@ -7386,7 +7394,9 @@ def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutput
 	if OUTPUTS:
 		open(os.path.join(OUTPUTS, szName + szOutputSuffix + '.txt'), 'w').write('\n'.join(aszLines))
 	aszProblems = []
-	if iCode != 0:
+	if iCode is None:
+		aszProblems.append('timed out after %d s' % RUN_LIMIT)
+	elif iCode != 0:
 		aszProblems.append('exited with %d' % iCode)
 	iLine = 0
 	for szExpected in aszExpected:
