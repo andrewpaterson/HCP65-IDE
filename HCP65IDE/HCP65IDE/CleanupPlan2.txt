@@ -870,8 +870,8 @@ G2. IDE: the six label functions go into CIDERenameAssembly (question 9), unchan
 Checked by the whole of IDEChecks.py, each a move.
 
 
-L. Refactorings that are one long function (R2).  Its trial, RemoveParameter, L0 and L1's nine built (question 28); L2
-planned (question 29, decided).
+L. Refactorings that are one long function (R2).  Its trial, RemoveParameter, L0, L1's nine and L2 built (questions 28,
+29); L1's six with care wait, as question 28 says.
 ----------------------------------------------------------------------------------------------------------------------------
 
 38 functions are over 200 lines and 148 over 100.  The longest that aren't the script's:
@@ -1013,6 +1013,16 @@ L2 (S) The end the refactorings that make files share: recorded at L1 for Extrac
     Expected: about 50 lines fewer, and one place for the rule that what BeginCreating began is ended.  Checked by
     the areas that have these checks (moving and refactoring for Move and Copy Class, introducing and refactoring
     for Extract, editor for New File), then a full run.  One commit.
+    Built 2026-12-03, as planned.  CIDEMoveClass::FinishCreating, and Move, Extract and New File each end through it;
+    Extract's ShowExtractedStatus says "Can't extract a superclass: its new files couldn't be made or opened." (an
+    interface, a class) when they couldn't (question 29), and its three "Can't extract" beginnings are worked out
+    once (szCant).  Move's and Extract's new files and texts are two lists (aszNewFiles, aszNewTexts), filled as the
+    texts are made.  New File no longer has the model and projects read again when nothing was made, nor twice when
+    it failed after making some.  Not fewer lines, as expected: 100 added and 86 taken (the new function and its
+    banner are 47); the gain is that what BeginCreating began is ended in one place.  No check reaches the new
+    message (the dialog refuses a file that is there already).  Built from copies of the repositories' HEADs (another
+    session's uncommitted Asm65Image.cpp didn't compile); the moving, refactoring, introducing and editor areas'
+    343 checks pass, then the full run 707 of 707 (599 s, beside another session's run of the checks).
 
 
 V. The libraries (R6).  Planned (questions 26, 27, decided); the GitLib part built.

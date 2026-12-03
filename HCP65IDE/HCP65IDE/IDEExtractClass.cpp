@@ -670,8 +670,9 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 	CChars				szArguments;
 	CChars				szNewHeader;
 	CChars				szNewSource;
-	CChars				szHeaderText;
-	CChars				szSourceText;
+	CArrayChars			aszNewFiles;
+	CArrayChars			aszNewTexts;
+	CChars*				pszNewText;
 	CChars				szLine;
 	const char*			szStem;
 	const char*			szText;
@@ -731,37 +732,26 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 	}
 	szLine.Kill();
 
-	szHeaderText.Init();
-	szSourceText.Init();
-	bTemplates = bTemplates && MakeExtractedHeader(&sExtraction, szNewHeader.Text(), &szHeaderText);
-	bTemplates = bTemplates && (szNewSource.Empty() || MakeExtractedSource(&sExtraction, &cFiles, szNewSource.Text(), &szSourceText));
+	aszNewFiles.Init();
+	aszNewTexts.Init();
+	aszNewFiles.Add(szNewHeader.Text());
+	pszNewText = aszNewTexts.Add();
+	bTemplates = bTemplates && MakeExtractedHeader(&sExtraction, szNewHeader.Text(), pszNewText);
+	if (!szNewSource.Empty())
+	{
+		aszNewFiles.Add(szNewSource.Text());
+		pszNewText = aszNewTexts.Add();
+		bTemplates = bTemplates && MakeExtractedSource(&sExtraction, &cFiles, szNewSource.Text(), pszNewText);
+	}
 
+	//The new files made, filled and everything written, or what was begun taken away again.
 	pcMoveClass->BeginCreating();
 	bResult = bTemplates && (sExtraction.uiMoved > 0) && pcMoveClass->CreateFile(szNewHeader.Text(), psMove->sClass.szFileName.Text());
 	bResult = bResult && (szNewSource.Empty() || pcMoveClass->CreateFile(szNewSource.Text(), sExtraction.szSourceFile.Text()));
-	bResult = bResult && cFiles.GetText(szNewHeader.Text()) && (szNewSource.Empty() || cFiles.GetText(szNewSource.Text()));
-	bOverlap = bResult && cFiles.HasOverlap();
-	bResult = bResult && !bOverlap;
-	if (!bResult)
-	{
-		pcMoveClass->EndCreating(false);
-	}
-	else
-	{
-		cFiles.GetEdits(szNewHeader.Text())->Insert(0, szHeaderText.Text());
-		if (!szNewSource.Empty())
-		{
-			cFiles.GetEdits(szNewSource.Text())->Insert(0, szSourceText.Text());
-		}
-		cFiles.Apply();
-		mpcContent->GetDocuments()->SaveAllFiles();
-		pcMoveClass->EndCreating(true);
-		mpcContent->GetCodeModel()->Reset();
-		mpcContent->GetSolutions()->WorkspaceChanged(true);
-	}
+	bResult = pcMoveClass->FinishCreating(&cFiles, &aszNewFiles, &aszNewTexts, bResult, &bOverlap);
 	ShowExtractedStatus(&sExtraction, bResult, bOverlap, bTemplates, szNewHeader.Text(), szNewSource.Text(), pszStatus);
-	szSourceText.Kill();
-	szHeaderText.Kill();
+	aszNewTexts.Kill();
+	aszNewFiles.Kill();
 	szNewSource.Kill();
 	szNewHeader.Kill();
 	sExtraction.Kill();
@@ -1127,16 +1117,18 @@ bool CIDEExtractClass::MakeExtractedSource(SIDEClassExtraction* psExtraction, CI
 //////////////////////////////////////////////////////////////////////////
 //
 // What was done said: the members and the files they are in now, and
-// the assembly labels; or why it wasn't, if the edits overlap or a
-// template can't be applied.
+// the assembly labels; or why it wasn't, if the edits overlap, a
+// template can't be applied or the new files can't be made or opened.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractClass::ShowExtractedStatus(SIDEClassExtraction* psExtraction, bool bResult, bool bOverlap, bool bTemplates, const char* szNewHeader, const char* szNewSource, CChars* pszStatus)
 {
-	CChars	szMessage;
-	int		iKind;
+	CChars		szMessage;
+	const char*	szCant;
+	int			iKind;
 
 	iKind = psExtraction->iKind;
+	szCant = (iKind == IDE_EXTRACT_SUPERCLASS) ? "Can't extract a superclass: " : ((iKind == IDE_EXTRACT_INTERFACE) ? "Can't extract an interface: " : "Can't extract a class: ");
 	if (bResult)
 	{
 		szMessage.Init("Extracted the ");
@@ -1165,13 +1157,20 @@ void CIDEExtractClass::ShowExtractedStatus(SIDEClassExtraction* psExtraction, bo
 	}
 	else if (bOverlap)
 	{
-		szMessage.Init((iKind == IDE_EXTRACT_SUPERCLASS) ? "Can't extract a superclass: " : ((iKind == IDE_EXTRACT_INTERFACE) ? "Can't extract an interface: " : "Can't extract a class: "));
+		szMessage.Init(szCant);
 		szMessage.Append(IDE_EDITS_OVERLAP)->Append('.');
 	}
 	else if (!bTemplates)
 	{
 		szMessage.Init((iKind == IDE_EXTRACT_SUPERCLASS) ? "Extract Superclass: " : ((iKind == IDE_EXTRACT_INTERFACE) ? "Extract Interface: " : "Extract Class: "));
 		szMessage.Append(mpcContent->GetFileTemplates()->GetError())->Append('.');
+	}
+	else if (psExtraction->uiMoved > 0)
+	{
+		//The new files couldn't be made (one of their names is a file already) or opened: said, not silent, as Move
+		//Class says it (CleanupPlan2 question 29).
+		szMessage.Init(szCant);
+		szMessage.Append("its new files couldn't be made or opened.");
 	}
 	else
 	{

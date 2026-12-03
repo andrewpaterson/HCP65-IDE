@@ -667,23 +667,8 @@ bool CIDENewFile::Create(const char* szTemplate, const char* szName, CTemplateVa
 			bResult = pCreator->CreateNewFile(aszPaths.GetText(i), sPlace.pcProject, sPlace.szFilter.Text(), sPlace.szListBeside.Text());
 		}
 		cEdits.Init(mpcContent);
-		for (i = 0; bResult && (i < aszPaths.NumElements()); i++)
-		{
-			bResult = (cEdits.GetText(aszPaths.GetText(i)) != NULL);
-			if (bResult)
-			{
-				cEdits.GetEdits(aszPaths.GetText(i))->Insert(0, aszTexts.GetText(i));
-			}
-		}
-		if (bResult)
-		{
-			cEdits.Apply();
-			mpcContent->GetDocuments()->SaveAllFiles();
-		}
-		pCreator->EndCreating(bResult);
+		bResult = pCreator->FinishCreating(&cEdits, &aszPaths, &aszTexts, bResult, NULL);
 		cEdits.Kill();
-		mpcContent->GetCodeModel()->Reset();
-		mpcContent->GetSolutions()->WorkspaceChanged(true);
 		if (bResult)
 		{
 			for (i = aszPaths.NumElements(); i > 0; i--)

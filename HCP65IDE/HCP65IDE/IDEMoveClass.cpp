@@ -1090,6 +1090,54 @@ void CIDEMoveClass::EndCreating(bool bWritten)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What BeginCreating began, ended: every path after BeginCreating ends
+// here, once (CleanupPlan2 L2).  If bWrite, each new file (paszPaths)
+// is given its text (paszTexts, in the same order) by an edit, so undo
+// empties it, and if no file's edits overlap they are all made and
+// every file saved.  Then EndCreating is told whether they were
+// written, and when they were the code model and the projects are read
+// again (EndCreating does that when they weren't).  False if not
+// written; *pbOverlap (if given) says whether the edits overlapped.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveClass::FinishCreating(CIDEFileEdits* pcEdits, CArrayChars* paszPaths, CArrayChars* paszTexts, bool bWrite, bool* pbOverlap)
+{
+	size	i;
+	bool	bOverlap;
+	bool	bResult;
+
+	bResult = bWrite;
+	for (i = 0; bResult && (i < paszPaths->NumElements()); i++)
+	{
+		bResult = (pcEdits->GetText(paszPaths->GetText(i)) != NULL);
+		if (bResult)
+		{
+			pcEdits->GetEdits(paszPaths->GetText(i))->Insert(0, paszTexts->GetText(i));
+		}
+	}
+	bOverlap = bResult && pcEdits->HasOverlap();
+	bResult = bResult && !bOverlap;
+	if (bResult)
+	{
+		pcEdits->Apply();
+		mpcContent->GetDocuments()->SaveAllFiles();
+	}
+	EndCreating(bResult);
+	if (bResult)
+	{
+		mpcContent->GetCodeModel()->Reset();
+		mpcContent->GetSolutions()->WorkspaceChanged(true);
+	}
+	if (pbOverlap)
+	{
+		*pbOverlap = bOverlap;
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file a refactoring made taken away again, for the undo of its
 // making: out of git's index if it was staged, off the disk, out of
 // every project that has it and out of the CMakeLists.txt that list it.
@@ -1481,8 +1529,9 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	CChars				szNamespace;
 	CChars				szNewHeader;
 	CChars				szNewSource;
-	CChars				szHeaderText;
-	CChars				szSourceText;
+	CArrayChars			aszNewFiles;
+	CArrayChars			aszNewTexts;
+	CChars*				pszNewText;
 	CChars				szHeaderIncludes;
 	CChars				szHeaderBody;
 	CChars				szSourceIncludes;
@@ -1550,6 +1599,8 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	uiIncludes = 0;
 	uiOutside = 0;
 	asTaken.Init();
+	aszNewFiles.Init();
+	aszNewTexts.Init();
 	if (bResult)
 	{
 		//The new header's #includes (the old one's) and what goes in it: the class, and what it defines of the
@@ -1620,11 +1671,15 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 		}
 		szNamespace.Kill();
 
-		szHeaderText.Init();
-		szSourceText.Init();
 		szClassName = szCopyName ? szCopyName : szOldName.Text();
-		bTemplates = AppendNewFileText(IDE_TEMPLATE_CPP_HEADER, szNewHeader.Text(), psMove->szHeader.Text(), szClassName, szHeaderIncludes.Text(), szHeaderBody.Text(), &szHeaderText);
-		bTemplates = bTemplates && (szNewSource.Empty() || AppendNewFileText(IDE_TEMPLATE_CPP_SOURCE, szNewSource.Text(), psMove->szSource.Text(), szClassName, szSourceIncludes.Text(), szSourceBody.Text(), &szSourceText));
+		aszNewFiles.Add(szNewHeader.Text());
+		bTemplates = AppendNewFileText(IDE_TEMPLATE_CPP_HEADER, szNewHeader.Text(), psMove->szHeader.Text(), szClassName, szHeaderIncludes.Text(), szHeaderBody.Text(), aszNewTexts.Add());
+		if (!szNewSource.Empty())
+		{
+			aszNewFiles.Add(szNewSource.Text());
+			pszNewText = aszNewTexts.Add();
+			bTemplates = bTemplates && AppendNewFileText(IDE_TEMPLATE_CPP_SOURCE, szNewSource.Text(), psMove->szSource.Text(), szClassName, szSourceIncludes.Text(), szSourceBody.Text(), pszNewText);
+		}
 		szSourceBody.Kill();
 		szSourceIncludes.Kill();
 		szHeaderBody.Kill();
@@ -1688,40 +1743,12 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 			}
 		}
 		szLine.Kill();
+	}
 
-		//The new files filled, as edits, so undo empties them.
-		szUser = cEdits.GetText(szNewHeader.Text());
-		bResult = bTemplates && (szUser != NULL);
-		if (bResult)
-		{
-			cEdits.GetEdits(szNewHeader.Text())->Insert(0, szHeaderText.Text());
-		}
-		if (bResult && !szNewSource.Empty())
-		{
-			szUser = cEdits.GetText(szNewSource.Text());
-			bResult = (szUser != NULL);
-			if (bResult)
-			{
-				cEdits.GetEdits(szNewSource.Text())->Insert(0, szSourceText.Text());
-			}
-		}
-		szSourceText.Kill();
-		szHeaderText.Kill();
-	}
-	bOverlap = bResult && cEdits.HasOverlap();
-	bResult = bResult && !bOverlap;
-	if (!bResult)
-	{
-		EndCreating(false);
-	}
+	//The new files filled and everything written, or what was begun taken away again.
+	bResult = FinishCreating(&cEdits, &aszNewFiles, &aszNewTexts, bResult && bTemplates, &bOverlap);
 	if (bResult)
 	{
-		cEdits.Apply();
-		mpcContent->GetDocuments()->SaveAllFiles();
-		EndCreating(true);
-		mpcContent->GetCodeModel()->Reset();
-		mpcContent->GetSolutions()->WorkspaceChanged(true);
-
 		szMessage.Init(szCopyName ? "Copied " : "Moved ");
 		szMessage.Append(psMove->szName);
 		if (szCopyName)
@@ -1770,6 +1797,8 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}
+	aszNewTexts.Kill();
+	aszNewFiles.Kill();
 	KillIDEFileRanges(&asTaken);
 	sTarget.Kill();
 	szOldName.Kill();

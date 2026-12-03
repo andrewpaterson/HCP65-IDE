@@ -150,6 +150,7 @@ public:
 	bool	CanMove(void);
 	void	BeginCreating(void);
 	void	EndCreating(bool bWritten);
+	bool	FinishCreating(CIDEFileEdits* pcEdits, CArrayChars* paszPaths, CArrayChars* paszTexts, bool bWrite, bool* pbOverlap);
 	bool	RemoveCreatedFile(const char* szPath);
 	bool	RecreateFile(const char* szPath, const char* szBeside, const char* szContent);
 	bool	CreateNewFile(const char* szPath, CVcxProject* pcProject, const char* szFilter, const char* szListBeside);
