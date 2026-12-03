@@ -1023,6 +1023,22 @@ K4 (M) The list in files by what is checked (question 18).  IDEChecks.py keeps t
     forbidden lines), and a full run passed 704 of 704: no check relied on the order.  build/cleanup3tools'
     checksver.py no longer finds checks (question 2 of this run's list).
 
+K3g (S) The last opening waits (question 24).  The 12 checks K3e left with a wait wait instead for what they
+    need, through condition steps like built and settled: the Indexing tab showing the last index (indexing-text-
+    menu, indexing-full-paths, indexing-double-click, index-windows-headers, index-windows-headers-x64), the open
+    file's problems found (problems-current-file, problems-open-step, problems-fixed; docs-problems and docs-colours
+    if a page's check is the same), and git's status come (git-and-diffs, git-change-popup-closes).  For each, what in
+    the IDE already knows it is found first.  Each check: 10 of 10 alone and beside a full run.
+
+K5 (S) Private copies of the debugger's solutions (question 22).  A run copies Input/Debugging and
+    Input/Debugging65C64 into Checks/IDEChecks-<random> (the same depth, as their projects reach HCP65 and
+    CommonLibraries by ..\..\..\..\..\), which goes when the run ends, and the debugger and index-target checks
+    use it.  Proved by two full runs side by side.
+
+K6 (S) stopped and settled with no session (question 23): the step ends with "Script step stopped: no debugging
+    session" once a session has been asked for and is over, or none is under way a few polls after the start;
+    never in the gap between start and the session starting.  A check for each case.
+
 Order: K1, K2, then K3 a kind at a time (the gain), then K4 last (it is the most likely to clash with another
 session's work, and K3's changes are small edits in place).  Question 17 (a step that can't be read says so)
 adds a forbidden line to Check, which goes with S2d.
@@ -1321,3 +1337,23 @@ Questions for the user
    (b) Fixed numbers as now, each with a comment saying which delay it outlasts.
    (c) A clock the script moves on, so no real time passes.  This saves the 40 s, but every timer in the IDE would
      have to read that clock: much the biggest change of the three.
+
+20. Decided (the user, 2026-12-03: "Find the fix", then "Fix printstartup (Recommended)"): startup-project-one-
+   application failed at K2 and passed later, untouched.  The cause, found: printstartup called any project row with
+   a font bold, and a project with a changed file has the modified colour's font (another session had Libc65's
+   files changed).  Built, 0c70bee: printstartup calls a row bold only in the bold font.
+
+21. Decided (the user, 2026-12-03: "Leave it (Recommended)"): build/cleanup3tools/checksver.py, which K4 broke
+   (it finds checks by their text in IDEChecks.py), is left as it is: CleanupPlan3, which it served, is finished.
+
+22. Decided (the user, 2026-12-03: "Private copies (Recommended)"): each run of the checks copies Input/Debugging
+   and Input/Debugging65C64 into a folder of its own (K5), so two runs side by side don't empty each other's build.
+   The other choices were: only stop a run that ran no debugger check cleaning the folder at exit; or leave it.
+
+23. Decided (the user, 2026-12-03: "End it with a line (Recommended)"): stopped and settled end at once with
+   "Script step stopped: no debugging session" when no session is under way, rather than wait for the 300 s limit
+   (K6).  Built once the session editing IDEDebugging.cpp had committed.
+
+24. Decided (the user, 2026-12-03: "Add the steps (Recommended)"): the 12 checks that keep an opening wait (K3e)
+   wait for what they need through new condition steps (K3g): the Indexing tab's text, the open file's problems
+   (and a page's), git's status.  The other choices were: only record it; or leave the waits.
