@@ -41,6 +41,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 #define IDE_DEBUG_DIALOG_WIDTH		360
 #define IDE_BREAKPOINT_COLOUR		Set32BitColour((uint8)0xE5, (uint8)0x51, (uint8)0x4F)	//Visual Studio's breakpoint red.
+#define IDE_DELAY_MARGIN			500		//Milliseconds waitdelay: waits past one of the IDE's own delays.
 
 class CIDEDebugging;
 
@@ -146,10 +147,15 @@ protected:
 	const SIDEDebugStep*	FindDebugStep(const char* szCommand);
 	bool				ScriptBp(const char* szArgument);
 	bool				ScriptWait(const char* szArgument);
+	bool				ScriptWaitdelay(const char* szArgument);
+	bool				WaitScriptTime(int iMilliseconds);
 	bool				ScriptBuildtab(const char* szArgument);
 	bool				ScriptLine(const char* szArgument);
 	bool				ScriptStopped(const char* szArgument);
 	bool				ScriptBuilt(const char* szArgument);
+	bool				ScriptSettled(const char* szArgument);
+	bool				ScriptRan(const char* szArgument);
+	bool				ScriptSearched(const char* szArgument);
 	bool				ScriptPrintbreakpoints(const char* szArgument);
 	bool				ScriptPrintlinetables(const char* szArgument);
 	bool				ScriptPrintstopped(const char* szArgument);

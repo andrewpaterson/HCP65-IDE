@@ -878,6 +878,11 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // (CleanupPlan3 A10, question 13: its 28 names were an if chain, and the
 // windows' a second).  The rows are in the order they are looked for;
 // the IDE's own steps (CIDEScript::IsCommand) are asked before these.
+// Five wait for what they name: stopped, built (no build running), ran
+// (no run configuration's tool running), searched (no Find Duplicates
+// search under way) and settled (stopped, with everything the windows
+// read of the stop come: CleanupPlan2 K3).  wait:<ms> waits a time;
+// waitdelay:<name> waits out one of the IDE's own delays (ScriptWaitdelay).
 // The windows' steps, done at once: printcallstack; print:<window>
 // (Locals, Autos, Watch1-4, QuickWatch, DataTip: each value shown,
 // CIDEValuesPane::Print); watch:<n>:<expression> (added to Watch n);
@@ -895,10 +900,14 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 	{
 		{ "bp:", true, IDSW_Any, &CIDEDebugging::ScriptBp },
 		{ "wait:", true, IDSW_Any, &CIDEDebugging::ScriptWait },
+		{ "waitdelay:", true, IDSW_Any, &CIDEDebugging::ScriptWaitdelay },
 		{ "buildtab", false, IDSW_Any, &CIDEDebugging::ScriptBuildtab },
 		{ "line:", true, IDSW_Any, &CIDEDebugging::ScriptLine },
 		{ "stopped", false, IDSW_Any, &CIDEDebugging::ScriptStopped },
 		{ "built", false, IDSW_Any, &CIDEDebugging::ScriptBuilt },
+		{ "settled", false, IDSW_Any, &CIDEDebugging::ScriptSettled },
+		{ "ran", false, IDSW_Any, &CIDEDebugging::ScriptRan },
+		{ "searched", false, IDSW_Any, &CIDEDebugging::ScriptSearched },
 		{ "printbreakpoints", false, IDSW_Any, &CIDEDebugging::ScriptPrintbreakpoints },
 		{ "printlinetables", false, IDSW_Any, &CIDEDebugging::ScriptPrintlinetables },
 		{ "printstopped", false, IDSW_Any, &CIDEDebugging::ScriptPrintstopped },
@@ -1008,12 +1017,65 @@ bool CIDEDebugging::ScriptBp(const char* szArgument)
 
 bool CIDEDebugging::ScriptWait(const char* szArgument)
 {
-	//The debugger is polled meanwhile.
+	return WaitScriptTime(atoi(szArgument));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// waitdelay:<name>: one of the IDE's own delays waited out, its constant
+// and a margin (CleanupPlan2 K3, question 19), for a check of what the
+// delay does: tip (a name's tool tip, IDE_TIP_DELAY), caretusages,
+// userfile, recent, navigation, bookmarks, and edits (the edits thread
+// held back by HCP65_IDE_EDITS_DELAY).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptWaitdelay(const char* szArgument)
+{
+	struct SDelay
+	{
+		const char*	szName;
+		int			iMilliseconds;
+	};
+	static const SDelay	asDelays[] =
+	{
+		{ "tip", IDE_TIP_DELAY },
+		{ "caretusages", IDE_CARET_USAGES_REST },
+		{ "userfile", IDE_USER_FILE_WRITE },
+		{ "recent", IDE_RECENT_WRITE },
+		{ "navigation", IDE_NAVIGATION_SETTLE },
+		{ "bookmarks", IDE_BOOKMARKS_REFRESH },
+	};
+	size	i;
+
+	if (strcmp(szArgument, "edits") == 0)
+	{
+		return WaitScriptTime((getenv("HCP65_IDE_EDITS_DELAY") ? atoi(getenv("HCP65_IDE_EDITS_DELAY")) : 0) + IDE_DELAY_MARGIN);
+	}
+	for (i = 0; i < sizeof(asDelays) / sizeof(SDelay); i++)
+	{
+		if (strcmp(szArgument, asDelays[i].szName) == 0)
+		{
+			return WaitScriptTime(asDelays[i].iMilliseconds + IDE_DELAY_MARGIN);
+		}
+	}
+	return SayMalformedStep("waitdelay:<tip|caretusages|userfile|recent|navigation|bookmarks|edits>", szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A scripted wait of iMilliseconds: true once it has passed.  The
+// debugger is polled meanwhile.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::WaitScriptTime(int iMilliseconds)
+{
 	if (miDebugScriptWait == 0)
 	{
 		miDebugScriptWait = GetDebugTickCount();
 	}
-	if (GetDebugTickCount() - miDebugScriptWait >= atoi(szArgument))
+	if (GetDebugTickCount() - miDebugScriptWait >= iMilliseconds)
 	{
 		miDebugScriptWait = 0;
 		return true;
@@ -1041,6 +1103,18 @@ bool CIDEDebugging::ScriptLine(const char* szArgument)
 
 bool CIDEDebugging::ScriptStopped(const char* szArgument) { return mcDebugger.IsStopped(); }
 bool CIDEDebugging::ScriptBuilt(const char* szArgument) { return !mpcContent->GetBuilding()->IsBuilding(); }
+
+
+bool CIDEDebugging::ScriptRan(const char*) { return !mpcContent->GetRunning()->IsRunning(); }
+bool CIDEDebugging::ScriptSearched(const char*) { return !mpcContent->GetDuplicates()->IsSearching(); }
+
+
+bool CIDEDebugging::ScriptSettled(const char*)
+{
+	//The windows have shown what came at this poll and asked for what they still missed (PollDebugger), so nothing
+	//wanted or asked for means they have all they will read.
+	return mcDebugger.IsStopped() && (mcDebugger.GetClient() != NULL) && !mcDebugger.GetClient()->IsBusy() && mcDebugger.GetClient()->IsMemoryFilled();
+}
 
 
 bool CIDEDebugging::ScriptPrintbreakpoints(const char* szArgument)

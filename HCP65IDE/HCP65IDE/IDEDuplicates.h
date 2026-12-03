@@ -128,6 +128,7 @@ public:
 	EIDEScope				GetScope(void) const;
 	char*					GetDirectory(void);
 	bool					IsLiteralsFree(void) const;
+	bool					IsSearching(void) const;
 	size					GetMinimumStatements(void) const;
 	size					GetMinimumTokens(void) const;
 	void					ReadSettings(CMarkupTag* pcSettings) override;

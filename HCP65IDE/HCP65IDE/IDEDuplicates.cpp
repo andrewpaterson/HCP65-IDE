@@ -853,6 +853,7 @@ void CIDEDuplicates::WriteSettings(CXMLWriter* pcWriter)
 EIDEScope CIDEDuplicates::GetScope(void) const { return meScope; }
 char* CIDEDuplicates::GetDirectory(void) { return mszDirectory.Text(); }
 bool CIDEDuplicates::IsLiteralsFree(void) const { return mbLiteralsFree; }
+bool CIDEDuplicates::IsSearching(void) const { return mbSearching; }  //A search is under way, a little at each tick.
 size CIDEDuplicates::GetMinimumStatements(void) const { return muiMinimumStatements; }
 size CIDEDuplicates::GetMinimumTokens(void) const { return muiMinimumTokens; }
 Ptr<CTreeContainer> CIDEDuplicates::GetTree(void) { return mpPane.IsNotNull() ? mpPane->GetTree() : Ptr<CTreeContainer>(); }

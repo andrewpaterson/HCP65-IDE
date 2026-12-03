@@ -342,20 +342,20 @@ def DebuggingChecks(P):
 	#The debugger's checks on Input/Debugging built for processor P (DEBUGGING_W65C816, DEBUGGING_65C64): written once,
 	#run on each.
 	return [
-	('debug-breakpoints-toggle' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,edit:caret:39:5,toggle,printbreakpoints,stop'),
+	('debug-breakpoints-toggle' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,edit:caret:39:5,toggle,printbreakpoints,stop'),
 		#Toggle Breakpoint while stopped adds one on the caret's line; printbreakpoints lists each with the line it is
 		#bound to and its address (CleanupPlan3 A10: the script's rows each have a check).
 		[r'^Breakpoint: Debugging\.cpp:37 -> 37 at \$[0-9A-F]{6}$', r'^Breakpoint: Debugging\.cpp:39 -> 39 at \$[0-9A-F]{6}$'], [r'\?\?\?']),
-	('debug-breakpoint-disabled' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,line:41,edit:caret:37:1,command:Debug.DisableBreakpoint,printbreakpoints,printuserfile,start,stopped,wait:1500,'
-		'printstopped,edit:caret:37:1,command:Debug.EnableBreakpoint,printbreakpoints,restart,stopped,wait:1500,printstopped'), SAVE_LAYOUT='1'),
+	('debug-breakpoint-disabled' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,line:41,edit:caret:37:1,command:Debug.DisableBreakpoint,printbreakpoints,printuserfile,start,stopped,settled,'
+		'printstopped,edit:caret:37:1,command:Debug.EnableBreakpoint,printbreakpoints,restart,stopped,settled,printstopped'), SAVE_LAYOUT='1'),
 		#Disable Breakpoint (IntelliJ's Alt+Enter on the breakpoint's line) keeps it, drawn hollow and kept in the user
 		#file as disabled, and the program runs past it to the next; Enable Breakpoint and a restart stop at it again
 		#(CleanupPlan3 G15: nothing could disable one).
 		[r'^Breakpoint: Debugging\.cpp:37 -> \d+ at.* \(disabled\)$', r'<Breakpoint File="\S*Debugging\.cpp" Line="37" Enabled="false"/>',
 		 r'^Stopped: yes, .*Debugging\.cpp:41$', r'^Breakpoint: Debugging\.cpp:37 -> \d+ at( \$[0-9A-F]{6})+$', r'^Stopped: yes, .*Debugging\.cpp:37$'], [r'\?\?\?']),
-	('debug-data-breakpoint-disabled' + P['SUFFIX'], MakeDebugging(P, 'line:53,start,stopped,wait:1500,open:Locals:cCounter,wait:300,databreak:Locals:cCounter/miCount,'
-		'databreakenabled:Locals:cCounter/miCount,line:53,line:41,continue,stopped,wait:1500,printstopped,frame:4,wait:500,open:Locals:cCounter,wait:300,'
-		'databreakenabled:Locals:cCounter/miCount,continue,stopped,wait:1500,printstopped'),
+	('debug-data-breakpoint-disabled' + P['SUFFIX'], MakeDebugging(P, 'line:53,start,stopped,settled,open:Locals:cCounter,settled,databreak:Locals:cCounter/miCount,'
+		'databreakenabled:Locals:cCounter/miCount,line:53,line:41,continue,stopped,settled,printstopped,frame:4,settled,open:Locals:cCounter,settled,'
+		'databreakenabled:Locals:cCounter/miCount,continue,stopped,settled,printstopped'),
 		#A data breakpoint disabled (its values window's Disable Data Breakpoint) isn't sent: the program runs past the
 		#change to the line breakpoint after it; enabled again (from main's frame, whose local it is), the next change
 		#stops it (CleanupPlan3 G15).
@@ -364,89 +364,89 @@ def DebuggingChecks(P):
 	('debug-address-breakpoint' + P['SUFFIX'], MakeDebugging(P, 'bp:012345,printbreakpoints'),
 		#A breakpoint by address (bp:, in hexadecimal) is the debugger's, apart from the source breakpoints.
 		[r'^Address breakpoint: \$012345$'], [r'^Breakpoint: ']),
-	('debug-restart' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,out,stopped,wait:1500,printstopped,restart,stopped,wait:1500,printstopped,stop'),
+	('debug-restart' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,out,stopped,settled,printstopped,restart,stopped,settled,printstopped,stop'),
 		#Restart from a stop after the breakpoint runs the program again from its start, to the breakpoint.
 		[r'^Stopped: yes, .*Debugging\.cpp:39$', r'^Stopped: yes, .*Debugging\.cpp:37$', r'^Debug status: Stopped at a breakpoint'], [r'\?\?\?']),
-	('debug-call-stack' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,printstopped,printcallstack,print:Locals,stop'),
+	('debug-call-stack' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,printstopped,printcallstack,print:Locals,stop'),
 		#Stopped at a breakpoint: Call Stack's calls, Locals the innermost's parameters and locals.
 		['^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:37$'] + DebugCallStack(P) +
 		[r'^Locals:$', r'^pcCounter = ' + P['POINTER'] + r' \[CCounter\*\]$', r'^iDepth = 0 \[int\]$', r'^iBelow = 0 \[int\]$'], [r'\?\?\?', r' \*$']),
-	('debug-tables-while-stopped' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,printlinetables,configuration:' + P['RELEASE'].replace('Release', 'Debug') +
+	('debug-tables-while-stopped' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,printlinetables,configuration:' + P['RELEASE'].replace('Release', 'Debug') +
 		',printlinetables,printcallstack,stop,wait:500,printlinetables'),
 		#The configuration chosen while stopped: its line tables are read once the session ends, not while the stop's
 		#calls point into them (CleanupPlan3 H2).
 		[r'^Line tables: read \d+, due no$', r'^Line tables: read \d+, due yes$'] + DebugCallStack(P) + [r'^Line tables: read \d+, due no$'], [r'\?\?\?']),
-	('debug-build-while-stopped' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,wait:1500,command:Build.Build,answered:1,printstopped,stop'), **{'DIALOG_ANSWER': 'Cancel'}),
+	('debug-build-while-stopped' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,settled,command:Build.Build,answered:1,printstopped,stop'), **{'DIALOG_ANSWER': 'Cancel'}),
 		#Build while debugging asks whether to stop debugging first, as Visual Studio does; Cancel leaves it stopped
 		#(CleanupPlan3 H2).
 		[r'^Dialog \[Build\] answered Cancel$', '^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:37$'], [r'\?\?\?']),
-	('debug-frames' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,frame:5,wait:500,printcallstack,print:Locals,open:Locals:cCounter,wait:300,print:Locals,'
-		'frame:3,wait:500,print:Locals,print:Autos'),
+	('debug-frames' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,frame:5,settled,printcallstack,print:Locals,open:Locals:cCounter,settled,print:Locals,'
+		'frame:3,settled,print:Locals,print:Autos'),
 		#A call chosen in Call Stack: its arrow, its locals, an object opened (an enum, a float); Autos of its line.
 		[r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!Sum\(.*iDepth = 0\) Line 37$', r'^-> ' + P['MODULE'] + r'!main\(\) Line 53$',
 		 r'^Locals:$', r'^cCounter = \{\.\.\.\} \[CCounter\]$', r'^iTotal = 0 \[int\]$',
 		 r'^Locals:$', r'^cCounter = \{\.\.\.\} \[CCounter\]$', r'^  miCount = 0 \[int\]$', r'^  meColour = EC_Green \[EColour\]$', r'^  mfScale = 1\.5 \[float\]$',
 		 r'^Locals:$', r'^pcCounter = ', r'^iDepth = 3 \[int\]$', r'^Autos:$', r'^iBelow = ', r'^pcCounter = ', r'^iDepth = 3 \[int\]$'], [r'\?\?\?']),
-	('debug-watch' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,wait:1500,watch:1:gaiValues,watch:1:gszName,watch:1:pcCounter->meColour,watch:1:gaiValues[iDepth + 2] + 1,'
-		'watch:1:nope,watch:2:gfScale,wait:500,open:Watch1:gaiValues,wait:300,print:Watch1,print:Watch2,hex,wait:300,print:Locals,hex,'
-		'set:Watch1:gaiValues/[3]:9,set:Watch1:gaiValues/[2]:x,wait:500,print:Watch1,printuserfile'), SAVE_LAYOUT='1'),
+	('debug-watch' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,settled,watch:1:gaiValues,watch:1:gszName,watch:1:pcCounter->meColour,watch:1:gaiValues[iDepth + 2] + 1,'
+		'watch:1:nope,watch:2:gfScale,settled,open:Watch1:gaiValues,settled,print:Watch1,print:Watch2,hex,settled,print:Locals,hex,'
+		'set:Watch1:gaiValues/[3]:9,set:Watch1:gaiValues/[2]:x,settled,print:Watch1,printuserfile'), SAVE_LAYOUT='1'),
 		#Watches typed in: values, an array opened, errors; Hexadecimal Display; a value written; kept in the .hcp65user.
 		[r'^Watch1:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$', r'^  \[0\] = 3 \[int\]$', r'^  \[3\] = 1 \[int\]$', r'^gszName = ' + P['TEXT_POINTER'] + r' "Debugging" \[const char\*\]$',
 		 r'^pcCounter->meColour = EC_Green \[EColour\]$', r'^gaiValues\[iDepth \+ 2\] \+ 1 = 5 \[int\]$', r'^nope = nope is undefined \[\]$', r'^ =  \[\]$',
 		 r'^Watch2:$', r'^gfScale = 1\.5 \[float\]$', r'^Locals:$', r'^iDepth = ' + P['HEX_INT'] + r' \[int\]$', r'^Not written: gaiValues/\[2\] = x$',
 		 r'^Watch1:$', r'^  \[3\] = 9 \[int\]$', r'<Watch Window="1" Expression="gaiValues"/>', r'<Watch Window="2" Expression="gfScale"/>'], [r'\?\?\?']),
-	('debug-autos' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,out,stopped,wait:1500,printstopped,printcallstack,print:Autos,over,stopped,wait:1000,print:Locals'),
+	('debug-autos' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,out,stopped,settled,printstopped,printcallstack,print:Autos,over,stopped,settled,print:Locals'),
 		#Stepped out: what Sum returned in Autos, with what its caller's line and the line before use; then a step over,
 		#and the value it changed red.
 		[r'^Stopped: yes, .*Debugging\.cpp:39$', r'^=> ' + P['MODULE'] + r'!Sum\(.*iDepth = 1\) Line 39$', r'^Autos:$', r'^Sum returned = 0 \[int\]$', r'^iBelow = 0 \[int\]$',
 		 r'^pcCounter = ', r'^iDepth = 1 \[int\]$', r'^Locals:$', r'^iDepth = 1 \[int\]$'], [r'\?\?\?']),
-	('debug-data-tip' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,datatip:40:18,wait:300,print:DataTip,open:DataTip:gaiValues,wait:300,print:DataTip,'
+	('debug-data-tip' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,datatip:40:18,settled,print:DataTip,open:DataTip:gaiValues,settled,print:DataTip,'
 		'datatip:40:5,print:DataTip,datatip:31:1'),
 		#The data tip of a name in the editor, opened; one of a member chain (pcCounter->Add's pcCounter); none on a keyword.
 		[r'^DataTip:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$', r'^DataTip:$', r'^gaiValues = ', r'^  \[0\] = 3 \[int\]$', r'^  \[3\] = 1 \[int\]$',
 		 r'^DataTip:$', r'^pcCounter = ' + P['POINTER'] + r' \[CCounter\*\]$', r'^No data tip at 31:1$'], []),
-	('debug-data-tip-yields' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,wait:1500,edit:caret:40:18,command:View.QuickDocumentation,edit:printinfo,datatip:40:5,'
+	('debug-data-tip-yields' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,edit:caret:40:18,command:View.QuickDocumentation,edit:printinfo,datatip:40:5,'
 		'edit:key:escape,edit:printinfo,datatip:40:5,print:DataTip'),
 		#The data tip yields to another popup, as a name's tool tip does: with Quick Documentation open the pointer
 		#resting on a name shows none, and once it has gone, the tip (CleanupPlan3 G11, W12: it opened a second popup).
 		[r'^Documentation: \[gaiValues\]$', r'^No data tip at 40:5$', r'^Documentation: none$', r'^DataTip:$', r'^pcCounter = '], []),
-	('debug-quick-watch' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,wait:1500,edit:caret:40:18,command:Debug.QuickWatch,answered:2,print:Watch1'), **{'DIALOG_ANSWER': 'Reevaluate|OK'}),
+	('debug-quick-watch' + P['SUFFIX'], dict(MakeDebugging(P, 'line:37,start,stopped,settled,edit:caret:40:18,command:Debug.QuickWatch,answered:2,print:Watch1'), **{'DIALOG_ANSWER': 'Reevaluate|OK'}),
 		#QuickWatch of the expression at the caret: Reevaluate shows it again; Add Watch (its OK) puts it in Watch 1.
 		[r'^Dialog \[QuickWatch\] answered Reevaluate$', r'^Dialog \[QuickWatch\] answered OK$', r'^Watch1:$', r'^gaiValues = \{\.\.\.\} \[int\[4\]\]$'], []),
-	('debug-data-breakpoint' + P['SUFFIX'], MakeDebugging(P, 'line:53,start,stopped,wait:1500,open:Locals:cCounter,wait:300,databreak:Locals:cCounter/miCount,databreak:Locals:iTotal,'
-		'databreak:Locals:iTotal,line:53,continue,stopped,wait:1500,printstopped,continue,stopped,wait:1500,printstopped,databreak:Locals:nope'),
+	('debug-data-breakpoint' + P['SUFFIX'], MakeDebugging(P, 'line:53,start,stopped,settled,open:Locals:cCounter,settled,databreak:Locals:cCounter/miCount,databreak:Locals:iTotal,'
+		'databreak:Locals:iTotal,line:53,continue,stopped,settled,printstopped,continue,stopped,settled,printstopped,databreak:Locals:nope'),
 		#Break When Value Changes on a member (iTotal's put on and taken off again): it stops in CCounter::Add after the
 		#store, saying what the value was and is, twice; a value that isn't shown can't be watched.
 		[r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:2[78]$', r'^Debug status: Data breakpoint: cCounter\.miCount changed from 0 to 3 at ',
 		 r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:2[78]$', r'^Debug status: Data breakpoint: cCounter\.miCount changed from 3 to 4 at ',
 		 r'^No data breakpoint: nope$'], [r'iTotal changed', r'\?\?\?']),
-	('debug-new-data-breakpoint' + P['SUFFIX'], dict(MakeDebugging(P, 'line:53,start,stopped,wait:1500,command:Debug.NewDataBreakpoint,answered:1,line:53,continue,stopped,wait:1500,printstopped'),
+	('debug-new-data-breakpoint' + P['SUFFIX'], dict(MakeDebugging(P, 'line:53,start,stopped,settled,command:Debug.NewDataBreakpoint,answered:1,line:53,continue,stopped,settled,printstopped'),
 		**{'DIALOG_KEYS': 'type:cCounter.miCount', 'DIALOG_ANSWER': 'OK'}),
 		#New Data Breakpoint on an expression's value, in the frame shown.
 		[r'^Dialog \[New Data Breakpoint\] answered OK$', r'^Debug status: Data breakpoint: cCounter\.miCount changed from 0 to 3 at '], [r'\?\?\?']),
-	('debug-inlined-step-out' + P['SUFFIX'], MakeDebugging(P, 'line:39,start,stopped,wait:1500,printcallstack,line:39,out,stopped,wait:1500,printstopped,printcallstack', P['RELEASE']),
+	('debug-inlined-step-out' + P['SUFFIX'], MakeDebugging(P, 'line:39,start,stopped,settled,printcallstack,line:39,out,stopped,settled,printstopped,printcallstack', P['RELEASE']),
 		#Built optimised, stopped in Sum's first call, inlined into main (DebuggerFPlan.txt F2-5): Step Out leaves the
 		#inlined call's code, its own call of Sum stepped over, back in main.
 		[r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!Sum\(.*\) Line 39 \[inlined\]$', r'^   ' + P['MODULE'] + r'!main\(\) Line 53$',
 		 r'^Stopped: yes, .*Debugging\.cpp:5[34]$', r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!main\(\) Line 5[34]$'], [r'\?\?\?']),
-	('debug-inlined-step-over' + P['SUFFIX'], MakeDebugging(P, 'line:39,start,stopped,wait:1500,line:39,over,stopped,wait:1500,printstopped,over,stopped,wait:1500,printstopped,printcallstack', P['RELEASE']),
+	('debug-inlined-step-over' + P['SUFFIX'], MakeDebugging(P, 'line:39,start,stopped,settled,line:39,over,stopped,settled,printstopped,over,stopped,settled,printstopped,printcallstack', P['RELEASE']),
 		#Built optimised, stopped in Sum's first call, inlined into main: Step Over line 39, its call of Sum run to its end
 		#(the recursion runs line 39 again: DebuggerFixesPlan.txt G2), then over line 40 with CCounter::Add inlined into
 		#it (DebuggerFPlan.txt F2-5), to line 41 of the same inlined call: never in Add.
 		[r'^Stopped: yes, .*Debugging\.cpp:40$', r'^Stopped: yes, .*Debugging\.cpp:41$', r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!Sum\(.*\) Line 41 \[inlined\]$',
 		 r'^   ' + P['MODULE'] + r'!main\(\) Line 53$'],
 		[r'\?\?\?', r'Debugging\.cpp:2[78]$']),
-	('debug-inlined-at-call' + P['SUFFIX'], MakeDebugging(P, 'line:52,start,stopped,wait:1500,line:52,over,stopped,wait:1500,printstopped,printcallstack,over,stopped,wait:1500,printstopped,printcallstack', P['RELEASE']),
+	('debug-inlined-at-call' + P['SUFFIX'], MakeDebugging(P, 'line:52,start,stopped,settled,line:52,over,stopped,settled,printstopped,printcallstack,over,stopped,settled,printstopped,printcallstack', P['RELEASE']),
 		#Built optimised: line 53's only code is Sum's call, inlined.  Step Over from line 52 stops at the call, none of it
 		#run, shown at line 53 in main (DebuggerFixesPlan.txt G5); Step Over again steps over the inlined call to line 54.
 		[r'^Stopped: yes, .*Debugging\.cpp:53$', r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!main\(\) Line 53$',
 		 r'^Stopped: yes, .*Debugging\.cpp:54$', r'^Call Stack:$', r'^=> ' + P['MODULE'] + r'!main\(\) Line 54$'], [r'\?\?\?', r'\[inlined\]']),
-	('debug-inlined-step-into' + P['SUFFIX'], MakeDebugging(P, 'line:52,start,stopped,wait:1500,line:52,over,stopped,wait:1500,printstopped,into,stopped,wait:1500,printstopped,printcallstack', P['RELEASE']),
+	('debug-inlined-step-into' + P['SUFFIX'], MakeDebugging(P, 'line:52,start,stopped,settled,line:52,over,stopped,settled,printstopped,into,stopped,settled,printstopped,printcallstack', P['RELEASE']),
 		#Built optimised: stopped at Sum's inlined call (line 53), Step Into enters it without running anything (Visual
 		#Studio's): Sum's row at its first line.
 		[r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:53$', r'^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:3[5-9]$', r'^Call Stack:$',
 		 r'^=> ' + P['MODULE'] + r'!Sum\(.*\) Line 3[5-9] \[inlined\]$', r'^   ' + P['MODULE'] + r'!main\(\) Line 53$'], [r'\?\?\?']),
-	('debug-optimised' + P['SUFFIX'], MakeDebugging(P, 'line:39,start,stopped,wait:1500,printcallstack,print:Locals,continue,stopped,wait:1500,printcallstack,line:39,line:54,continue,stopped,wait:1500,printstopped,print:Locals', P['RELEASE']),
+	('debug-optimised' + P['SUFFIX'], MakeDebugging(P, 'line:39,start,stopped,settled,printcallstack,print:Locals,continue,stopped,settled,printcallstack,line:39,line:54,continue,stopped,settled,printstopped,print:Locals', P['RELEASE']),
 		#Built optimised, Sum's first call inlined into main: it is a row of its own in the Call Stack (DebuggerFPlan.txt
 		#F2), main's below it at the call, its parameters what the optimiser knows them to be (cCounter's address and 4,
 		#DebuggerFixesPlan.txt G4).  The second stop is Sum(&cCounter, 3), called from the inlined Sum, its parameters
@@ -1488,7 +1488,7 @@ CHECKS = [
 		#Built, the kernel's errors are stepped through from its editor: Build is the one tool window seen with something
 		#to step to.  Its messages name files by their names; the kernel's is found.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
-		'DEBUG': 'wait:6000,edit:focus:editor,command:Navigate.NextOccurrence,edit:printselection,edit:print,command:Navigate.NextOccurrence,'
+		'DEBUG': 'built,edit:focus:editor,command:Navigate.NextOccurrence,edit:printselection,edit:print,command:Navigate.NextOccurrence,'
 		         'edit:printselection,edit:print,command:Navigate.NextOccurrence,printstatus,command:Navigate.PreviousOccurrence,edit:print'}),
 		[r'^Selection: \[giMissing\] on line 2, caret line 2$', r'Kernel\.cpp \(focus\) line 2: ',
 		 r'^Selection: \[giAlsoMissing\] on line 5, caret line 5$', r'Kernel\.cpp \(focus\) line 5: ',
@@ -1496,29 +1496,29 @@ CHECKS = [
 	('build-step-in-pane', dict(MakeBrokenKernel(), **{
 		#In the Build tab, Control+Alt+Down goes to its first message, the tab keeping the keys.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
-		'DEBUG': 'wait:6000,edit:focus:build,command:Navigate.NextOccurrence,edit:print'}),
+		'DEBUG': 'built,edit:focus:build,command:Navigate.NextOccurrence,edit:print'}),
 		[r'Kernel\.cpp line 2: '], [r'not enabled', r'\(focus\)']),
 	('build-message-double-click', dict(MakeBrokenKernel(), **{
 		#Built, a double click on a message in the Build tab opens its place, its word selected, and the editor has the
 		#keys, as IntelliJ IDEA's Build window does.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
-		'DEBUG': 'wait:6000,edit:outputdoubleclick:build:giAlsoMissing,edit:printselection,edit:print'}),
+		'DEBUG': 'built,edit:outputdoubleclick:build:giAlsoMissing,edit:printselection,edit:print'}),
 		[r'^Selection: \[giAlsoMissing\] on line 5, caret line 5$', r'Kernel\.cpp \(focus\) line 5: '], [r'not enabled']),
 	('build-message-enter', dict(MakeBrokenKernel(), **{
 		#Enter on a message in the Build tab opens it, and so does Jump to Source (F4).
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
-		'DEBUG': 'wait:6000,edit:outputcaret:build:giMissing],edit:key:enter,edit:print,edit:outputcaret:build:giAlsoMissing,edit:key:f4,edit:print'}),
+		'DEBUG': 'built,edit:outputcaret:build:giMissing],edit:key:enter,edit:print,edit:outputcaret:build:giAlsoMissing,edit:key:f4,edit:print'}),
 		[r'Kernel\.cpp \(focus\) line 2: ', r'Kernel\.cpp \(focus\) line 5: '], [r'not enabled']),
 	('build-message-not-a-message', dict(MakeBrokenKernel(), **{
 		#A double click on a line that isn't a message (the kernel's unit's, before its messages) opens nothing: the Build
 		#tab keeps the keys.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
-		'DEBUG': 'wait:6000,edit:outputdoubleclick:build:Kernel.cpp (,edit:print'}),
+		'DEBUG': 'built,edit:outputdoubleclick:build:Kernel.cpp (,edit:print'}),
 		[r'Kernel\.cpp line 1: '], [r'\(focus\)']),
 	('build-message-step-after-open', dict(MakeBrokenKernel(), **{
 		#A message opened is the current one: Next Occurrence in the Build tab goes on from it.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
-		'DEBUG': 'wait:6000,edit:outputdoubleclick:build:giMissing],edit:focus:build,command:Navigate.NextOccurrence,edit:print'}),
+		'DEBUG': 'built,edit:outputdoubleclick:build:giMissing],edit:focus:build,command:Navigate.NextOccurrence,edit:print'}),
 		[r'Kernel\.cpp line 5: '], [r'not enabled', r'\(focus\)']),
 	('build-message-colours', dict(MakeBrokenKernel(), **{
 		#Built, the Build tab's errors' lines are in the theme's failure colour; units' and the rest aren't coloured.  (The
@@ -1526,7 +1526,7 @@ CHECKS = [
 		#only errors: the runtime, Libc65, is compiled with its own project's include directories, where it once failed to
 		#include BaseLib's allocator from this solution, a third error.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
-		'DEBUG': 'wait:6000,edit:printoutputcolours:build'}),
+		'DEBUG': 'built,edit:printoutputcolours:build'}),
 		[r'^Output colour: error \[Kernel\.cpp \(2, 22\): .*giMissing\]\]$', r'^Output colour: error \[Kernel\.cpp \(5, 15\): .*giAlsoMissing\]\]$',
 		 r'^Output colours: 2$'], [r'Output colour: .*\(\d+/13\)']),
 	('build-message-formats', dict(MakeBrokenKernel(), **{
@@ -1554,28 +1554,28 @@ CHECKS = [
 		#last line, which is in view) puts its text on the clipboard, and the tab keeps the keys.  Jump to Source on a
 		#message's line opens its place, as F4 does.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
-		'DEBUG': 'wait:6000,edit:outputmenu:build:giMissing],edit:outputmenuclick:Select All,edit:outputmenu:build:build failed,'
+		'DEBUG': 'built,edit:outputmenu:build:giMissing],edit:outputmenuclick:Select All,edit:outputmenu:build:build failed,'
 		         'edit:outputmenuclick:Copy,edit:printclipboard,edit:print,edit:tap:Cursor Up,edit:outputmenu:build:giMissing],edit:outputmenuclick:Jump to Source,edit:print'}),
 		[r'^Tab window: main$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All$',
 		 r'^Clipboard:$', r'^Kernel: ', r'^Kernel\.cpp \(2, 22\): .*giMissing', r'Kernel\.cpp line 1: ', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\], Clear All$', r'Kernel\.cpp \(focus\) line 2: '], [r'Menu Output: none']),
 	('build-text-menu-floated', dict(MakeBrokenKernel(), **{
 		#Floated in a tool window of its own, the Build tab has its menu too, and its Copy copies there.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1', 'DOCK': 'float:Build',
-		'DEBUG': 'wait:6000,edit:outputmenu:build:build failed,edit:outputmenuclick:Select All,edit:outputmenu:build:build failed,'
+		'DEBUG': 'built,edit:outputmenu:build:build failed,edit:outputmenuclick:Select All,edit:outputmenu:build:build failed,'
 		         'edit:outputmenuclick:Copy,edit:printclipboard'}),
 		[r'^Tab window: floated$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All$', r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Jump to Source \[F4\]\(disabled\), Clear All$', r'^Clipboard:$', r'^Kernel: '], [r'Menu Output: none', r'Tab window: main']),
 	('build-menu-copy-clear', dict(MakeBrokenKernel(), **{
 		#Copy All in the Build tab's menu copies the whole output with nothing selected, and Clear All empties the
 		#tab.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1',
-		'DEBUG': 'wait:6000,edit:outputmenu:build:build failed,edit:outputmenuclick:Copy All,edit:printclipboard,printbuild,edit:outputmenu:build:build failed,edit:outputmenuclick:Clear All,printbuild'}),
+		'DEBUG': 'built,edit:outputmenu:build:build failed,edit:outputmenuclick:Copy All,edit:printclipboard,printbuild,edit:outputmenu:build:build failed,edit:outputmenuclick:Clear All,printbuild'}),
 		[r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All', r'^Clipboard:$', r'^Kernel: ', r'^Kernel\.cpp \(2, 22\): .*giMissing', r'^Build tab:$', r'^Kernel: ',
 		 r'^Menu Output: Copy', r'^Build tab:$'], [r'ERROR', r'Menu Output: none', r'(?s)Build tab:.*Build tab:.*Kernel: ']),
 	('edit-menu-floated', dict(MakeBrokenKernel(), **{
 		#With the Build tab floated and its text selected by its keys, the main menu's Edit > Copy copies it there: the
 		#Edit commands act on what the keys last went to in a tool window too, and the editor doesn't take the keys.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'BUILD': '1', 'DOCK': 'float:Build',
-		'DEBUG': 'wait:6000,edit:outputcaret:build:build failed,edit:keys:Control+A,clickmenu:Edit/Copy,edit:printclipboard,edit:print'}),
+		'DEBUG': 'built,edit:outputcaret:build:build failed,edit:keys:Control+A,clickmenu:Edit/Copy,edit:printclipboard,edit:print'}),
 		[r'^Clipboard:$', r'^Kernel: ', r'Kernel\.cpp line 1: '], [r'Kernel\.cpp \(focus\)']),
 	('indexing-text-menu', dict(MakeIndexingProblemsKernel(), **{
 		#The Indexing tab has the menu the Build tab has; the editor keeps its own menu.
@@ -1605,7 +1605,7 @@ CHECKS = [
 	('steps-ambiguous', dict(MakeBrokenKernel(), **{
 		#Find Usages floated beside the Build tab, both seen with something to step to: from the editor neither steps.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'CARET': '2:6', 'BUILD': '1', 'DOCK': 'float:FindUsages', 'EDIT': 'usages',
-		'DEBUG': 'wait:6000,edit:focus:editor,command:Navigate.NextOccurrence,printstatus,edit:print'}),
+		'DEBUG': 'built,edit:focus:editor,command:Navigate.NextOccurrence,printstatus,edit:print'}),
 		[r'^Usages of F  1 usage$', r'^Status line: Find Usages and Build can both step: click in the one to step through\.$',
 		 r'Kernel\.cpp \(focus\) line 2: '], [r'Kernel\.cpp \(focus\) line 5: ']),
 	('nav-back-forward', {
@@ -1647,7 +1647,7 @@ CHECKS = [
 	('nav-far-move', {
 		#The caret moved far from where it stayed (Control+End) is a place to come back to.
 		'OPEN': 'Calculator.cpp', 'CARET': '10:1',
-		'DEBUG': 'wait:1500,edit:focus:editor,edit:key:documentend,wait:1500,edit:printhistory,command:Navigate.Back,edit:print'},
+		'DEBUG': 'wait:1500,edit:focus:editor,edit:key:documentend,waitdelay:navigation,edit:printhistory,command:Navigate.Back,edit:print'},
 		[r'^History: back \[(.*, )?Calculator\.cpp:10\] forward \[\]$', r'Calculator\.cpp \(focus\) line 10: '], [r'not enabled']),
 	('gotosource-usages-popup', {
 		#Control+B on a symbol's own declaration shows a chooser of its usages, as IntelliJ's, the first selected; Enter
@@ -3978,9 +3978,9 @@ CHECKS = [
 		[]),
 	('find-duplicates-dialog', dict(MakeFindDuplicatesCopy(), **{
 		#Control+Alt+Shift+D on the Edit menu: the dialog says what it looks for, and Find lists what it found in the
-		#Duplicates tool window; its first place opens with a click.
+		#Duplicates tool window; its first place opens with a click.  searched waits for the search to end (CleanupPlan2 K3).
 		'WAIT_INDEX': '1', 'OPEN': 'Ledger.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
-		'DEBUG': 'edit:caret:15:2,command:Edit.FindDuplicates,answered:1,wait:2000,edit:printduplicates,edit:duplicateopen,printtabs'}),
+		'DEBUG': 'edit:caret:15:2,command:Edit.FindDuplicates,answered:1,searched,edit:printduplicates,edit:duplicateopen,printtabs'}),
 		[r'^Dialog \[Find Duplicates\] answered OK$', r'^Duplicates of CLedger::Add in the solution  1 place, 1 part$', r'^      6: int iJoined;$',
 		 r'^Tabs: Ledger\.cpp >Book\.cpp$'],
 		[]),
@@ -3988,8 +3988,8 @@ CHECKS = [
 		#The dialog cancelled for another selection: Rerun looks for what the last search did (CleanupPlan3 W8: the
 		#cancelled selection was kept, and Rerun looked for it).
 		'WAIT_INDEX': '1', 'OPEN': 'Ledger.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK|Cancel',
-		'DEBUG': 'edit:caret:15:2,command:Edit.FindDuplicates,answered:1,wait:2000,edit:selecttext:40:9-40:26,command:Edit.FindDuplicates,answered:2,'
-		         'resultstool:duplicates:Rerun,wait:2000,edit:printduplicates'}),
+		'DEBUG': 'edit:caret:15:2,command:Edit.FindDuplicates,answered:1,searched,edit:selecttext:40:9-40:26,command:Edit.FindDuplicates,answered:2,'
+		         'resultstool:duplicates:Rerun,searched,edit:printduplicates'}),
 		[r'^Dialog \[Find Duplicates\] answered OK$', r'^Dialog \[Find Duplicates\] answered Cancel$', r'^Duplicates of CLedger::Add in the solution  1 place, 1 part$'],
 		[r"^Duplicates of 'iX"]),
 	('extract-method-template', dict(MakeExtractMethodCopy(), **{
@@ -4991,7 +4991,7 @@ CHECKS = [
 		#Opened (not coloured yet) and typed in, given to the edits thread (held back), typed again while it is busy: what
 		#it made is of the old text, so it isn't shown; the new text is given to it once it has finished, and shown.
 		'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'int iTypedName; ', 'EDITS_DELAY': '5000',
-		'DEBUG': 'printspans,wait:1500,printedits,edit:type:x,wait:5500,printedits,printspans,wait:5500,printedits,printspans,'
+		'DEBUG': 'printspans,wait:1500,printedits,edit:type:x,waitdelay:edits,printedits,printspans,waitdelay:edits,printedits,printspans,'
 		         'edit:caret:36:7,edit:renamable'},
 		[r'^Spans: same$', r'^Edits thread: busy$', r'^Edits thread: busy$', r'^Spans: same$', r'^Edits thread: idle$',
 		 r'^Spans: changed$', r'^Rename: iTypedName \[.*CalculatorParser\.cpp:36:6:iTypedName\] at 1 places'], []),
@@ -5583,7 +5583,7 @@ CHECKS = [
 		#arguments and working directory, without the debugger, and says how it exited.
 		'DIALOG_ANSWER': 'OK',
 		'RUN_EDITS': 'add;name:Echo;build:Release|HCP65C816;tool:/bin/sh;directory:/tmp;arguments:-c pwd',
-		'DEBUG': 'command:Run.EditConfigurations,answered:1,printconfig,command:Run.Start,wait:500,printrun'},
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printconfig,command:Run.Start,ran,printrun'},
 		[r'^Dialog \[Run Configurations\] answered OK$',
 		 r'^Configuration: \[Echo\] \[Release\|HCP65C816\]: ModPlay Debug, ModPlay Release, .*Echo, Edit Configurations\.\.\.,$',
 		 r'^Run: not running \[Start\]$', r'^Running: /bin/sh -c pwd$', r'^/tmp$', r'^Exited with code 0\.$'], []),
@@ -5592,24 +5592,24 @@ CHECKS = [
 		#(dim while nothing runs).  Copy All copies what the tool wrote; Clear All empties the tab.
 		'DIALOG_ANSWER': 'OK',
 		'RUN_EDITS': 'add;name:Echo;build:Release|HCP65C816;tool:/bin/sh;directory:/tmp;arguments:-c pwd',
-		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,wait:500,edit:outputmenu:run:Exited,edit:outputmenuclick:Copy All,edit:printclipboard,'
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,edit:outputmenu:run:Exited,edit:outputmenuclick:Copy All,edit:printclipboard,'
 		         'edit:outputmenu:run:Exited,edit:outputmenuclick:Clear All,printrun'},
 		[r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Clear All, Start Without Debugging \[Ctrl\+F5\], Stop Running\(disabled\)$',
 		 r'^Clipboard:$', r'^Running: /bin/sh -c pwd$', r'^/tmp$', r'^Exited with code 0\.$', r'^Run: not running \[Start\]$'], [r'ERROR', r'(?s)Run: not running.*Exited with code']),
 	('run-configuration-stop', {
 		#Start again while it runs stops it, and the button says Stop until then.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Sleep;tool:/bin/sleep;arguments:30',
-		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,wait:300,printrun,command:Run.Stop,wait:300,printrun'},
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,printrun,command:Run.Stop,ran,printrun'},
 		[r'^Run: running \[Stop\]$', r'^Running: /bin/sleep 30$', r'^Run: not running \[Start\]$', r'^Exited with code '], []),
 	('run-configuration-default-tool', {
 		#Without a tool a W65C816 one starts the default emulator, with its own folder and arguments.
 		'EMULATOR': '/bin/sh', 'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Default;directory:/tmp;arguments:-c pwd',
-		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,wait:500,printrun'},
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
 		[r'^Running: /bin/sh -c pwd$', r'^/tmp$', r'^Exited with code 0\.$'], []),
 	('run-configuration-nothing-to-start', {
 		#Without a tool, and no build configuration to say it is a W65C816 one, it says what to do.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Nothing;build:No|Such',
-		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,wait:200,printrun'},
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
 		[r'^Run: not running \[Start\]$', r'^No tool is set for Nothing: give it one in Edit Configurations\.$'], []),
 	('run-configuration-rules', {
 		#OK is refused for a name used twice or none; Cancel changes nothing.  Which of ModPlay's is chosen is whatever
@@ -5643,7 +5643,7 @@ CHECKS = [
 		#from there, as a shared one's paths are its solution's (question 6).
 		'DIALOG_ANSWER': 'OK',
 		'RUN_EDITS': 'add;name:Tool;build:Release|HCP65C816;tool:..\\..\\Program\\tool.sh;load:..\\..\\Kernel\\k.rom;at:0x8000;stored:1;check',
-		'DEBUG': 'command:Run.EditConfigurations,answered:1,printdisklines:.run/Tool.hcp65run,command:Run.Start,wait:500,printrun'}),
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printdisklines:.run/Tool.hcp65run,command:Run.Start,ran,printrun'}),
 		[r'<RunConfiguration Name="Tool" .*Tool="tool\.sh"', r'<Load File="\.\.\\Kernel\\k\.rom" Address="0x8000"/>$',
 		 r'^Running: \S*/Program/tool\.sh$', r'^tool ran$'], [r'Tool="\.\.', r'File="\.\.\\\.\.', r'^Running: \S*/Deep/']),
 	('run-configuration-address-kept', dict(MakeCardCopy(), **{
@@ -5662,10 +5662,16 @@ CHECKS = [
 		'RUN_EDITS': 'add;name:A;build:Release|HCP65C816;select:0;print',
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,printdisklines:.run/Empty.hcp65run'}),
 		[r'^Run form: \[Empty\]', r'<RunConfiguration Name="Empty"'], [r'Name="Empty" Configuration="Release']),
+	('run-configuration-ran', {
+		#ran waits until the run configuration's tool has exited, whatever it takes: here a second (CleanupPlan2 K3: the
+		#checks waited half a second, and would have printed it still running).
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Second;tool:/bin/sleep;arguments:1',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
+		[r'^Run: not running \[Start\]$', r'^Running: /bin/sleep 1$', r'^Exited with code 0\.$'], [r'^Run: running']),
 	('run-configuration-no-tool', {
 		#A tool that isn't there says so when it starts.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Missing;tool:/no/such/tool',
-		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,wait:500,printrun'},
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
 		[r'^Run: not running \[Start\]$', r'^Running: /no/such/tool$'], []),
 	('explorer', {
 		'OPEN': 'CalculatorParser.cpp', 'EDIT': 'explorer', 'DEBUG': 'printexplorer'},
@@ -5762,10 +5768,17 @@ CHECKS = [
 		[r'^Problems tab: Project$', r'^Shapes\.cpp  1 error$', r'^  a problem GCC found  4:9$'],
 		[r'^  .*Shapes\.cpp:4:9', r'^  .*fatal error']),
 ] + DebuggingChecks(DEBUGGING_W65C816) + DebuggingChecks(DEBUGGING_65C64) + [
-	('debug-malformed-step', MakeDebugging(DEBUGGING_W65C816, 'frame:1:2,print:Locals:x,printbreakpoints'),
+	('debug-malformed-step', MakeDebugging(DEBUGGING_W65C816, 'frame:1:2,print:Locals:x,waitdelay:nope,printbreakpoints'),
 		#A window's step with the wrong parts says so and is passed over (CleanupPlan3 A10, question 13: before debugging
-		#it waited for a stop that never came).
-		[r"^Debug script: \[1:2\] isn't frame:<n>$", r"^Debug script: \[Locals:x\] isn't print:<window>$"], []),
+		#it waited for a stop that never came), as a delay waitdelay: doesn't know does (CleanupPlan2 K3).
+		[r"^Debug script: \[1:2\] isn't frame:<n>$", r"^Debug script: \[Locals:x\] isn't print:<window>$",
+		 r"^Debug script: \[nope\] isn't waitdelay:<tip\|caretusages\|userfile\|recent\|navigation\|bookmarks\|edits>$"], []),
+	('debug-settled', MakeDebugging(DEBUGGING_W65C816, 'line:37,start,stopped,settled,print:Locals,printcallstack,stop'),
+		#settled waits, after a stop, until the windows have every value they read (the memory they asked for has come),
+		#so Locals and the Call Stack are printed whole however long the emulator takes to answer (CleanupPlan2 K3: a
+		#fixed wait:1500 did that, on a good day).
+		[r'^Locals:$', r'^pcCounter = 0x00[0-9a-f]{4} \[CCounter\*\]$', r'^iDepth = 0 \[int\]$', r'^Call Stack:$',
+		 r'^   debugging\.exe!main\(\) Line 53$'], [r'\?\?\?', r' \*$']),
 	('debug-break', MakeDebugging(DEBUGGING_W65C816, 'start,wait:2500,break,printstopped,stop'),
 		#Break All while running stops where it is: after the program, in the kernal, which has no source (the W65C816's
 		#only: the 65C64's session ends with its program, so there is nothing running to break) (CleanupPlan3 A10).
@@ -5952,9 +5965,9 @@ CHECKS = [
 		#after an edit they come back once the index has the edited text (where the edit moved one, there).  Only this
 		#file's: StripParentheses' definition and uses, not its declaration in Calculator.h.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'Calculator.cpp', 'CARET': '363:21',
-		'DEBUG': 'wait:1000,edit:printcaretusages,edit:caret:369:5,edit:printcaretusages,edit:caret:365:3,edit:printcaretusages,'
-		         'edit:caret:363:21,wait:50,edit:printcaretusages,wait:1000,edit:printcaretusages,edit:replace:370|= pcChild|=  pcChild,edit:printcaretusages,'
-		         'wait:3000,edit:printcaretusages,edit:caret:361:20,wait:1000,edit:printcaretusages'},
+		'DEBUG': 'waitdelay:caretusages,edit:printcaretusages,edit:caret:369:5,edit:printcaretusages,edit:caret:365:3,edit:printcaretusages,'
+		         'edit:caret:363:21,wait:50,edit:printcaretusages,waitdelay:caretusages,edit:printcaretusages,edit:replace:370|= pcChild|=  pcChild,edit:printcaretusages,'
+		         'wait:3000,edit:printcaretusages,edit:caret:361:20,waitdelay:caretusages,edit:printcaretusages'},
 		[r'^Caret usages: 4 at 363:20w 369:4 370:21 371:13$', r'^Caret usages: 4 at 363:20w 369:4 370:21 371:13$', r'^Caret usages: 0 at$', r'^Caret usages: 0 at$',
 		 r'^Caret usages: 4 at 363:20w 369:4 370:21 371:13$', r'^Caret usages: 0 at$', r'^Caret usages: 4 at 363:20w 369:4 370:22 371:13$',
 		 r'^Caret usages: 6 at 361:19w 394:3 400:3 401:3 408:3 423:3$'], []),
@@ -6784,8 +6797,8 @@ CHECKS = [
 		#Control held shows the link instead.
 		'SOLUTION': DOCUMENTATION, 'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '94:1',
 		'DEBUG': 'edit:tiphover:95:12,edit:printinfo,edit:tiphover:96:20,edit:printinfo,edit:tiphover:89:17,edit:printinfo,edit:tiphover:93:1,edit:printinfo,edit:tiphover:off,edit:printinfo,'
-		         'edit:printcrumbs,edit:pointer:95:12,edit:printinfo,wait:900,edit:printinfo,edit:pointer:96:20,edit:printinfo,wait:900,edit:printinfo,edit:tap:Cursor Down,edit:printinfo,wait:900,edit:printinfo,'
-		         'edit:pointer:98:10,wait:900,edit:printinfo,edit:press:Left Control,edit:printinfo,edit:release:Left Control,edit:printinfo'},
+		         'edit:printcrumbs,edit:pointer:95:12,edit:printinfo,waitdelay:tip,edit:printinfo,edit:pointer:96:20,edit:printinfo,waitdelay:tip,edit:printinfo,edit:tap:Cursor Down,edit:printinfo,waitdelay:tip,edit:printinfo,'
+		         'edit:pointer:98:10,waitdelay:tip,edit:printinfo,edit:press:Left Control,edit:printinfo,edit:release:Left Control,edit:printinfo'},
 		[r'^Tip: \[SetValue\] bool SetValue\(int iValue\) \| CGauge, Gauge\.h:20 \|  \| The needle goes to iValue, or to the limit if that is less\. \|  \| False if it was past the limit\. \| \.\.\.$',
 		 r'^Tip: \[GetValue\] int GetValue\(void\) \| CGauge, Gauge\.h:19$',
 		 r'^Tip: \[CGauge\] class CGauge \| Gauge\.h:11 \|  \| A gauge shows one value of its machine as a needle on a dial\. \| Its machine reads it each tick\.$',
@@ -6798,13 +6811,13 @@ CHECKS = [
 		#and no tip is shown however long the pointer rests; Quick Documentation is as it was.
 		'SOLUTION': DOCUMENTATION, 'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '95:12',
 		'SETTINGS': MakeSettingsFile(), 'EDITOR_EDITS': 'tooltips:false', 'DIALOG_ANSWER': 'OK',
-		'DEBUG': 'edit:printcrumbs,edit:pointer:95:12,wait:900,edit:printinfo,clickmenu:File/Settings...,answered:1,printsettings,edit:pointer:96:20,wait:900,edit:printinfo,command:View.QuickDocumentation,edit:printinfo'},
+		'DEBUG': 'edit:printcrumbs,edit:pointer:95:12,waitdelay:tip,edit:printinfo,clickmenu:File/Settings...,answered:1,printsettings,edit:pointer:96:20,waitdelay:tip,edit:printinfo,command:View.QuickDocumentation,edit:printinfo'},
 		[r'^Tip: \[SetValue\] ', r'^Dialog \[Settings\] answered OK$', r'<Editor Breadcrumbs="true" StickyLines="true" NameToolTips="false"/>', r'^Tip: none$', r'^Documentation: \[SetValue\]$', r'^Tip: none$'], [r'ERROR', r'^Tip: \[GetValue\]']),
 	('quick-tip-off-read', {
 		#The settings as they were written: no tool tips for names.
 		'SOLUTION': DOCUMENTATION, 'WAIT_INDEX': '1', 'OPEN': 'Gauge.cpp', 'CARET': '94:1',
 		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Editor Breadcrumbs="true" StickyLines="true" NameToolTips="false"/>\n</Settings>\n'),
-		'DEBUG': 'edit:printcrumbs,edit:pointer:95:12,wait:900,edit:printinfo'},
+		'DEBUG': 'edit:printcrumbs,edit:pointer:95:12,waitdelay:tip,edit:printinfo'},
 		[r'^Tip: none$'], [r'ERROR', r'^Tip: \[']),
 	('completion-member', {
 		#After "." and "->" the list opens by itself with the fields and functions of what is before them, its base

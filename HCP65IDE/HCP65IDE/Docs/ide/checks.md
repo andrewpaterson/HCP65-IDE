@@ -41,5 +41,12 @@ The script's steps (`HCP65_IDE_DEBUG`, [`CIDEScript`] in `IDEScript.cpp`) move t
 refactorings, press keys, and print the IDE's state: menus, keys, tabs, files on disk, the status line.  A dialog the IDE
 shows is answered with the button named in `DIALOG_ANSWER`, and can be typed into first with `DIALOG_KEYS`.
 
+A check waits for what it needs, not for a time: `built` (no build running), `stopped` (the debugger stopped),
+`settled` (stopped, with everything the debugger's windows read of the stop come), `ran` (no run configuration's tool
+running) and `searched` (no Find Duplicates search under way) each hold the script until that is so.  What checks one
+of the IDE's own delays waits it out by name, `waitdelay:<name>` (`tip`, `caretusages`, `userfile`, `recent`,
+`navigation`, `bookmarks`, or `edits` for `EDITS_DELAY`'s), the IDE's constant and a margin.  `wait:<ms>` is left
+for what has nothing to wait for.  A check whose IDE runs past 300 s fails, timed out.
+
 With `HCP65_IDE_VERIFY_REDRAW`, `HCP65_IDE_VERIFY_LAYOUT` or `HCP65_IDE_VERIFY_PRESENT` set, every paint, layout or
 present is checked as well, and one that went wrong fails its check.
