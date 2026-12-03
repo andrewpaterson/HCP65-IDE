@@ -560,8 +560,8 @@ E2. IDE: the script reads the features' 14 variables once, into a struct it owns
     went.  HCP65-IDE's CLAUDE.md and checks.md say which variables script a run.  IDEChecks.py 591 pass.
 
 
-S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2 as written.
-------------------------------------------------------------------------------------
+S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2 planned (questions 16, 17).
+------------------------------------------------------------------------------------------------------
 
 What is there (IDEScript.cpp, 5,239 lines).  A step is run by five functions, each an if chain that hands what it
 doesn't take to the next: RunCommand (:197) takes "edit:" steps to RunEditStep (:1920), which falls to
@@ -618,6 +618,8 @@ S2. Each function is given its argument (what follows the prefix) in place of th
     counted by hand go with the lengths.  The branches for more than one name become a function for each name,
     over the one that does the work.  Saving after a refactoring becomes one function.  This is rewriting, a few
     functions at a time, each proved by the checks that use its steps.
+    Planned in detail 2026-12-03 (the user: "Plan S2 and K in detail please"); not a go-ahead.  See "S2 in detail"
+    below.
 
 Checked by: every check runs through it, so the whole of IDEChecks.py proves S1, for the steps the checks use.
 12 of the 290 names are in no check's list of steps (found by splitting every string in IDEChecks.py at its commas;
@@ -687,6 +689,81 @@ S1 as it now stands (questions 7 and 8 decided; not a go-ahead):
     IDEScript.h.  IDEScript.cpp is now 2,485 lines; the files are IDEScriptCommands.cpp (1,207), IDEScriptEdit.cpp
     (1,691), IDEScriptUsages.cpp (464), IDEScriptOutput.cpp (282) and IDEScriptView.cpp (1,542).  IDEChecks.py 591
     pass, the native explorer passes.  CLAUDE.md and checks.md say where the steps are.
+
+S2 in detail (planned 2026-12-03 at HCP65-IDE 37cec9d; not a go-ahead).
+
+What was found (by a script over the five step files and the two tables, kept in the session's scratchpad, not
+committed; count again before building).  216 step functions for 290 rows:
+  - 109 never read the step (their first parameter is unnamed).  S2 doesn't touch them.
+  - 69 answer to one name, a prefix, and read the step.  125 of their indexes are the prefix's length (where the
+    argument starts) and 8 are past it (a part of the argument); none is short of it, so none reads its own name.
+    Two read it otherwise: ViewGlyphclick looks for ":alt" anywhere in the step, and ViewKey's key:type: loop
+    starts at a counted 9.
+  - 38 answer to more than one name (112 rows) and tell the names apart by reading their own name: a letter at a
+    counted index (CommandIntroducefield's szCommand[9] == 'f'; EditTypedefable's szStep[7], 'a' being
+    typedefable's own letter), a strcmp or strncmp with a name, or strstr(szStep, "anyway:").
+  - Over the five files: 209 indexes counted by hand into the step, 28 strncmps with counted lengths, 46 strchrs.
+    "If gbIDEScriptRenameSaves, save all" is written 25 times, all in IDEScriptEdit.cpp, some with a condition of
+    their own (EditTypedefable's szStep[7] != 'a').
+  - Five prefix rows have no colon (pullable, pushable, pullup, pushdown, makeconst): they are prefixes only so that
+    longer names fall to them.  The checks use pullable, pushable, pullup:<spec>, pushdown:<spec>,
+    pushdownanyway:<spec>, makeconst and makeconst:a.  Ten whole names carry a word after a colon
+    (inlineconstant:this, safedelete:anyway, inlinevariable:anyway, templateinterface:comment, structure:sort,
+    structure:fields, switcher:hold, switcher:close, switcher:release, enumtoclass:nocasts).
+  - The debugger's script already works the way S2 asks: its rows' functions are given what follows the name
+    (CIDEDebugging::FindDebugStep and RunDebugScript, CleanupPlan3 A10).  So are the dialogs' edit lists, through
+    FindIDEStepArgument (IDEText.h, 47 calls in 8 files), which gives what follows a prefix or NULL.  S2 brings the
+    IDE's own steps to the same form and uses the same function.
+  - A step no row takes does nothing and says nothing: in HCP65_IDE_EDIT, or an edit: step of the debug script, it
+    is passed over; any other unknown step of the debug script waits for the debugger to stop, so outside debugging
+    the run waits until IDEChecks.py's 300 s limit (read from the code, not run).  A mistyped step in a check is
+    found only if a line it was to print is expected (question 17).
+
+The rule for all of S2: no check changes.  Every step keeps its name and what it prints, and the checks' text isn't
+touched, so the whole of IDEChecks.py, run with -outputs and compared with the commit before's outputs, proves each
+step.  A difference other than a run's own (times, process numbers) stops the step.
+
+S2a (S) The argument given.  FIDEScriptStep becomes (const char* szArgument, Ptr<CIDEEditorTab> pTab): what follows
+    a prefix row's name, "" for a whole name.  It is worked out once, in RunCommand and RunEditStep, by one function
+    beside IsIDEScriptStepNamed that the debugger's RunDebugScript uses too (it writes the same expression out
+    today).  Until S2b is finished a row can still be given the whole step: SIDEScriptStep gets bWholeStep, set on
+    the 38 functions' 112 rows, and gone in S2c.
+    The 69 are converted by a script: &szStep[L] becomes szArgument, szStep[L + k] becomes szArgument[k], L being
+    the row's name's length.  It stops on any index short of L (none today).  The two others by hand:
+    ViewGlyphclick looks for ":alt" in the argument; ViewKey's loop starts at 5, the length of "type:", through
+    FindIDEStepArgument.  CommandEdit hands RunEditStep its argument.  One commit; the 109 aren't touched.
+    Checked by: the script's own list (each index it changed and to what), then the checks as above.
+
+S2b (M) The 38, a few at a time: a commit for each file's (Commands 4, Usages 2, Output 2, View 3, Edit's 27 in four
+    commits by feature).  Each name gets a function of its own, named for its step as S1 named them (renamable:
+    EditRenamable; rename: EditRename).  What the names shared becomes a worker, given what the names differed by
+    as a parameter that says it: EditRenamable and EditRename are RenameAtCaret(NULL) and
+    RenameAtCaret(szArgument); pullup:, pushdown:, pullupanyway: and pushdownanyway: are
+    MoveMembersStep(bUp, szArgument, bAnyway).  Those rows lose bWholeStep.
+    The five colonless prefixes become the names the checks use: pullable and pushable whole; pullup:,
+    pullupanyway:, pushdown: and pushdownanyway: prefixes; makeconst whole and makeconst: a prefix.  The ten whole
+    names with a word after a colon stay whole names, each with a function of its own.  Nothing in IDEChecks.py
+    changes.
+    About 74 new functions, most one to three lines with a banner, roughly 600 lines in all.  Question 16 is whether
+    a row should carry a value instead.
+    The 25 saves become one function, SaveScriptedEdits() (save all if gbIDEScriptRenameSaves), called where each
+    was.  EditTypedefable's extra condition goes with the split: typedefable is its own function and doesn't save.
+
+S2c (S) bWholeStep goes, with the last of the 38.  IDEScript.h's comment on SIDEScriptStep, design/checks.md and
+    CLAUDE.md say what a step's function is given.
+
+S2d (M) What is still counted by hand inside an argument: the 8 indexes past a prefix, the counted strncmps
+    (OutputTab's tab names: strncmp(szTab, "indexing", 8)), and <line>:<column>, which caret:, selectto:,
+    linkhover:, tiphover:, pointer: and the clicks each read their own way (atoi and strchr; FindEditorPoint and
+    ClickEditor take it whole).
+    Two readers do it: FindIDEStepArgument for a word and what follows it, and ReadIDEScriptPlace(szArgument,
+    &uiLine, &uiColumn), false if the argument isn't one.  Counted again and listed function by function when S2d
+    is reached: what is left after S2b's splits is smaller than today's count.
+    With question 17 "yes", a step no row takes, or an argument a reader can't read, prints "Script step <step>:
+    <what is wrong>", and IDEChecks.py forbids that line in every check, as it forbids "was shown from input to".
+
+Order: S2a, S2b, S2c, then S2d.  Each is proved alone.  S2a and S2c change the shared tables, so they go in when no
+other session has the step files open.
 
 
 G. The signature's model apart from Change Signature (R4).  Built (questions 9, 10, 14, 15).
@@ -797,13 +874,105 @@ V. The libraries (R6).  Recorded.
     "--error-unmatch").  This one is mechanical after all: its body becomes that one call.
 
 
-K. The checks' own script (R6).  Recorded.
-------------------------------------------
+K. The checks' own script (R6).  Planned (questions 18, 19).
+-------------------------------------------------------------
 
 Checks/IDEChecks.py is 6,156 lines, 5,200 of them one list of the checks (567 on 2026-11-28).  154 steps wait a
 fixed time (wait:1500 is 59 of them, wait:6000 13): a check that waits too little fails on a slow day and one that
 waits too much costs the time on every run.  What would mend them: the list in files by what is checked, and waits
 for the thing waited for (as waitindex waits for the index).
+
+Planned in detail 2026-12-03 (the user: "Plan S2 and K in detail please"); not a go-ahead.
+
+What was found (2026-12-03, HCP65-IDE 37cec9d, by reading and by scripts in the session's scratchpad):
+  - IDEChecks.py is 7,489 lines now: 1,425 of constants and fixtures (about 70 Make...Copy functions, and
+    DebuggingChecks), the list of checks 5,918 (lines 1426 to 7343), the runner 146.  The list has 674 entries:
+    653 checks, and DebuggingChecks' 21, written once and run for both processors, so a full run is 695 checks.
+    Their names group by feature: move 52, rename 50, introduce 46, debug 45 (42 of them DebuggingChecks'), nav 39,
+    usages 33, build 28, find 27, extract 21, safe 19, change 19, definitions 18, inline 16, and about 70 smaller
+    groups.
+  - 185 fixed waits (wait:<ms>, a step of the debugger's script, CIDEDebugging::ScriptWait): 131 in the list and
+    54 in DebuggingChecks.  A full run spends about 347 s in them whatever the IDE is doing: 220 s in the list, and
+    DebuggingChecks' 64 s twice.  By length: 1500 ms 71 times, 300 30, 500 20, 6000 16, 900 12, 1000 8, 2500 6,
+    100 6, and 15 others.
+  - What they wait for, judged from the steps on either side (136 of the 185 sorted by a script; the other 49 begin
+    a string and weren't, so the figures are low):
+        after "stopped" (stopped,wait:1500), the debugger's windows being read: 39, 58 s, run twice;
+        after a build (command:Build.Build,wait:6000, then problems:project): 10, 26 s, though the step "built"
+          already waits for exactly that;
+        after Run.Start or Run.Stop: 8, 3 s;
+        after the debugger's window steps (frame:, open:, datatip:): 7, 3 s;
+        completion, hover and quick info: 14, 24 s: the IDE's own delays (quick info's 900 ms);
+        the edits thread held back by HCP65_IDE_EDITS_DELAY (wait:5500 over a 5,000 ms delay): the delay is what
+          those checks check;
+        Find Duplicates after its dialog (answered:1,wait:2000): 3;
+        the script's first step: about 20, and what for isn't known;
+        the rest one or two each: caret usages (50 ms), git and diffs, the indexing pane after waitindex, a bookmark
+          saved to the user file (wait:3000).
+  - Three steps already wait for something to happen rather than for a time: waitindex (an IDE step: the index),
+    stopped and built (the debugger's script, whose steps are asked again each poll until they say they are done).
+    Only the debugger's script can wait.  The IDE's own steps run at once.
+  - A check that never finishes (a dialog that never comes; an unknown step of the debug script outside debugging,
+    see S2 in detail) makes subprocess.run raise TimeoutExpired after 300 s.  Run doesn't catch it, so it ends the
+    whole run.  S0 found this and left it.
+  - Other users: build/cleanup3tools' runfull.py (not in a repository) imports IDEChecks for CHECKS and Run.
+    check_files.py accounts for IDEChecks.py because HCP65IDE/CMakeLists.txt names it.  Pages: Docs/ide/checks.md
+    ("How a check is written"), design/checks.md and CLAUDE.md.
+
+K1 (S) A check that times out fails, and the run goes on.  Run catches subprocess.TimeoutExpired (subprocess.run has
+    already killed the IDE by then), keeps what it printed so far (the exception carries it), and Check reports
+    "timed out after 300 s" as its problem.  Checked by: a check given a debug step no row takes, outside debugging,
+    fails with that line, and the check after it runs.  First because K3's trials need it: a wait for a condition
+    that is never met becomes one failed check, not a lost run.
+
+K2 (S) Times.  Each check's line says how long it took ("pass usages-rename  6.2 s"), and -outputs also writes
+    times.txt: each check's time and the total of its fixed waits.  One full run is the baseline for K3.  Nothing found
+    reads the pass and FAIL lines (build/cleanup3tools' scripts were searched).  Its checksver.py finds checks by
+    their text in IDEChecks.py, so K4 breaks it; it served CleanupPlan3, which is finished.
+
+K3 (M) Waits for what is waited for, a kind at a time, the costliest first:
+    a. After a build: "built", which exists.  Only the check's text changes.
+    b. The debugger after "stopped", and after frame:, open: and datatip:: a new debugger step, "settled", done once
+       the stop has been read (the walk, nothing missed, nothing being fetched, the windows' values filled).  To
+       find out first: what knows that.  CIDEDebugStop (Update, Fetch) and the client's fetching
+       (CDebugClient::FetchMemory) are where to look.  If nothing knows it, a count of the client's outstanding
+       fetches is added.
+    c. After Run.Start or Run.Stop: a step for the state the check prints next (the program running, or exited),
+       chosen check by check.
+    d. Find Duplicates: a step done once its search has finished; to find out what says that.
+    e. The script's first waits (about 20): each is taken out and its check run 10 times.  If it still passes, the
+       wait goes.  If it fails, what it needed is found, and that is what the check waits for.
+    f. The IDE's own delays (quick info, completion, caret usages, the edits delay, the user file's save): the time
+       is what these check, so they stay waits for a time (question 19).
+    A new condition step is a row of the debugger's table, as stopped and built are, with a check of its own, as
+    CleanupPlan3 A10's are.  For each wait changed: its check passes 10 times alone and 10 times with a second full
+    run beside it, prints what it did before, and its time is recorded.  Expected: most of the 347 s goes; f's
+    waits, about 40 s, stay.
+
+K4 (M) The list in files by what is checked (question 18).  IDEChecks.py keeps the runner, its options, the
+    constants and the fixtures that several areas use.  The checks go into a package beside it, a module for each
+    area, each with its CHECKS and the Make...Copy fixtures only it uses.  The areas, by the names' groups:
+    refactorings that move (move, namespaces, copy class), rename (rename, rename file, safe delete), the other
+    refactorings (introduce, extract, inline, change signature, encapsulate, templates, macros, enums, pointers,
+    qualifiers, definitions), navigation (nav, goto, gotosource, hierarchy, bookmarks, switcher, recent), usages
+    and find (usages, find, results, replace, duplicates), the editor (editor, completion, quick info, docs, undo,
+    keys, keymap, font), build and run (build, run, problems, configurations, system, settings, startup), the
+    debugger (DebuggingChecks and the breakpoint checks), and the rest (git, Claude, tool windows, menus, explorer,
+    index).  Roughly 400 to 900 lines each.
+    The move is one commit made by a script: each check's text, with its comment lines above it, taken whole into
+    its area's file.  It is made when no other session has IDEChecks.py changed: announce it, check git status
+    first.  IDEChecks.CHECKS is the areas' lists joined, and CHECKS and Run stay importable for runfull.py.  The
+    new files are named in HCP65IDE/CMakeLists.txt beside IDEChecks.py, for check_files.py.  checks.md says which
+    file a new check goes in.
+    The checks then run area by area, not in today's order.  Each runs in its own process on its own copies, so
+    order shouldn't matter.  To find out: whether any check relies on one before it (a fixture or a user file
+    another left).
+    Checked by: a script that compares the list before and after (the same names, each with the same variables,
+    a fixture compared by its function's name, and the same expected and forbidden lines), then a full run.
+
+Order: K1, K2, then K3 a kind at a time (the gain), then K4 last (it is the most likely to clash with another
+session's work, and K3's changes are small edits in place).  S2d's question 17, if "yes", adds a forbidden line to
+Check, which goes with S2d.
 
 
 Small things
@@ -819,6 +988,9 @@ The order proposed
 P, then W (small, and both start in WindowLib).  Then D, which is a component to design and no longer small.
 Then S1 with E (both are how the checks drive the IDE, and S1 is the biggest gain here).  Then S2 a part at a
 time.  G after CleanupPlan.txt's B3 and M3.  L's one trial whenever; V and K as they come up.
+2026-12-03, with P, W, D, E, S0, S1 and G built: S2 and K are planned in detail (their own "in detail" parts).  K1
+and K2 first, as they are small and make every later run cheaper to judge; then S2a to S2c; then K3; then S2d and
+K4.
 
 
 Questions for the user
@@ -1059,3 +1231,36 @@ Questions for the user
    configurations), so CIDERenameAssembly is a new feature in IDERenameAssembly.h and .cpp beside the free functions,
    made by the content, the six its members.  The others considered: free functions given the content; into
    CIDESignatures after all.
+
+16. Open (S2b, 2026-12-03): how a step that answers to several names knows which it was given.
+   (a) Recommended: a function for each name, over a worker given what the names differ by (EditRenamable is
+     RenameAtCaret(NULL), EditRename is RenameAtCaret(szArgument)).  The table then says what each name runs, and
+     Go to Definition from a row lands on the code for that name, as the debugger's table already does.  Cost:
+     about 74 small functions, roughly 600 lines.
+   (b) A value in the row, given to one function for all the names, such as IDSV_PullUp for pullup:.  About 600
+     fewer lines.  But either every step function takes a third parameter that 178 of them don't use, or there are
+     two kinds of row.
+
+17. Open (S2d, 2026-12-03): whether a step the IDE doesn't know, or an argument it can't read, says so.
+   (a) Recommended: it prints "Script step <step>: <what is wrong>", and IDEChecks.py forbids that line in every
+     check.  Today a mistyped edit step does nothing silently, so a check whose expected lines don't depend on it
+     passes without testing anything.  A mistyped debug step hangs the run until the 300 s limit.  Cost: a line in
+     the two dispatchers and the readers, and a check for each.  A check that has such a step today would fail and
+     be mended: the first run finds them.
+   (b) Left as it is.
+
+18. Open (K4, 2026-12-03): how the list of checks is split.
+   (a) Recommended: by area, the feature a check is about (K4's nine), each with the fixtures only it uses.  A new
+     check's place is plain from its name.
+   (b) By what the check opens (ModPlay, the calculator solution, each Checks/Input fixture).  It keeps a fixture
+     with its checks, but one feature's checks end up in several files.
+   (c) Not split: K1 to K3 only.  The file stays one list of about 6,000 lines.
+
+19. Open (K3f, 2026-12-03): the waits that are the IDE's own delays (quick info, completion, caret usages, the edits
+   delay, the user file's save), about 40 s a run.
+   (a) Recommended: a step that waits out a named delay, waitdelay:<name>, as long as the IDE's own constant for it
+     plus a margin, read from that constant.  A change to the delay then changes the checks with it, and each wait
+     says what it is for.
+   (b) Fixed numbers as now, each with a comment saying which delay it outlasts.
+   (c) A clock the script moves on, so no real time passes.  This saves the 40 s, but every timer in the IDE would
+     have to read that clock: much the biggest change of the three.
