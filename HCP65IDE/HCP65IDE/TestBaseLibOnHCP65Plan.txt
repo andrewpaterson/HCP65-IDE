@@ -429,18 +429,24 @@ Questions for the user
    A: the kernal loads the tables at start up when the card has \OS\Math (every start up program has them; INIT then
    needn't; every boot reads 384KB more).  C: UserStart loads them for a program linked with them when they aren't
    loaded yet (the kernal would have to say whether they are).  Open: say if A or C is wanted instead.
+   Decided, the user, 2026-12-03: "UserStart asks the kernal to load them.": a program linked with the tables asks
+   the kernal at its start up, and the kernal loads them if they aren't loaded.  Not built yet.
 11. (T8) A failed assert ends the run under the kernal (T5's BREAK ends the program), so a TestBaseLib run in the IDE
    stops at its first failure and its totals never print.  The full list of failures needed a diagnostic build with
    BaseLib's break switch off.  A (recommended): TestLib reads the program's argument (INIT's "run <path> [argument]")
    or a define, and counts failures as BASELIB_BREAK=0 does on the host, so a run gives its totals; debugging keeps the
    break.  B: leave it; a run is pass or stop-at-the-first.  Open.
+   Decided A, the user, 2026-12-03.  Not built yet.
 12. (T8) Libc65's FILE writes under the kernal.  Libc65 had no stdio buffer, so each fputc was a kernal call; a test
    writing 2MB a byte at a time ran for over 30 minutes.  Built meanwhile (recommended, as C's stdio does): a FILE
    under the kernal is written 512 bytes at a time, flushed before a read, seek, tell, fflush or fclose and when the
    program ends; the 65 suites' host isn't buffered, as before.  Say if it isn't wanted.
+   Decided, the user, 2026-12-03: "Keep it with the option to set a different buffer size defaulting to 512 bytes."
+   (C's way is setvbuf.)  The option isn't built yet.
 13. (T8) FAT names starting with a dot (".gitignore", Linux's hidden files) were refused (FAT_INVALID_FILENAME).  Built
    meanwhile (recommended: Windows' and Linux's FAT allow them): only a name ending with a dot is refused.  BaseLib's
    FAT code, C++ and W65C816 assembly, and a FAT16 test.  Say if it isn't wanted.
+   Decided: keep it, the user, 2026-12-03.
 14. (T8) Memory.  The whole TESTBASE.EXE is 4.6MB and leaves about 4.3MB of heap (66 banks) on the Large machine.
    TestLayeredConnection peaks at 4.75MB (its Codabases' caches are 3.25MB each on the W65C816, CCodabaseFactory), and
    TestFat16 makes an 8MB memory drive.  Each passes run alone (a TESTBASE.EXE of one test is smaller).  In a whole run
@@ -453,3 +459,7 @@ Questions for the user
    define for TestBaseLib's HCP65C816 configuration and guards of its own for these two (the 65 suites keep them).
    D: run TestBaseLib on four Memory Boards (question 9's B): TestLayeredConnection passes, TestFat16 still doesn't fit
    (about 8.3MB of heap).  Open.
+   E (added 2026-12-03): the kernal hands programs window 0's lower 2MB too, once it has a way to reach it (the
+   Blitter Board or a kernal user program): about 6.3MB of heap, enough for TestLayeredConnection but not TestFat16.
+   Decided E, the user, 2026-12-03; and A for TestFat16: a smaller FAT16 drive on the W65C816 (at least 4085 clusters,
+   about 2MB at one sector a cluster), its tests checked to test the same.  Not built yet.
