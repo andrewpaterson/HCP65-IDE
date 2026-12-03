@@ -457,13 +457,13 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 			//As Git, Compare with HEAD (or "revision:<revision>", or "file:<path>" as File, Compare with File): the
 			//selected file's changes in a tab of their own.
 			szCompare = getenv("HCP65_IDE_COMPARE");
-			if (strncmp(szCompare, "revision:", 9) == 0)
+			if (FindIDEStepArgument(szCompare, "revision:") != NULL)
 			{
-				mpcContent->GetDiffs()->CompareWithRevision(&szCompare[9]);
+				mpcContent->GetDiffs()->CompareWithRevision(FindIDEStepArgument(szCompare, "revision:"));
 			}
-			else if (strncmp(szCompare, "file:", 5) == 0)
+			else if (FindIDEStepArgument(szCompare, "file:") != NULL)
 			{
-				mpcContent->GetDiffs()->CompareWithFile(&szCompare[5]);
+				mpcContent->GetDiffs()->CompareWithFile(FindIDEStepArgument(szCompare, "file:"));
 			}
 			else
 			{
