@@ -560,8 +560,8 @@ E2. IDE: the script reads the features' 14 variables once, into a struct it owns
     went.  HCP65-IDE's CLAUDE.md and checks.md say which variables script a run.  IDEChecks.py 591 pass.
 
 
-S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2 planned (question 16 decided, 17 open).
-----------------------------------------------------------------------------------------------------------------
+S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2 planned (questions 16, 17).
+----------------------------------------------------------------------------------------------------
 
 What is there (IDEScript.cpp, 5,239 lines).  A step is run by five functions, each an if chain that hands what it
 doesn't take to the next: RunCommand (:197) takes "edit:" steps to RunEditStep (:1920), which falls to
@@ -759,7 +759,7 @@ S2d (M) What is still counted by hand inside an argument: the 8 indexes past a p
     Two readers do it: FindIDEStepArgument for a word and what follows it, and ReadIDEScriptPlace(szArgument,
     &uiLine, &uiColumn), false if the argument isn't one.  Counted again and listed function by function when S2d
     is reached: what is left after S2b's splits is smaller than today's count.
-    With question 17 "yes", a step no row takes, or an argument a reader can't read, prints "Script step <step>:
+    As question 17 decided, a step no row takes, or an argument a reader can't read, prints "Script step <step>:
     <what is wrong>", and IDEChecks.py forbids that line in every check, as it forbids "was shown from input to".
 
 Order: S2a, S2b, S2c, then S2d.  Each is proved alone.  S2a and S2c change the shared tables, so they go in when no
@@ -971,7 +971,7 @@ K4 (M) The list in files by what is checked (question 18).  IDEChecks.py keeps t
     a fixture compared by its function's name, and the same expected and forbidden lines), then a full run.
 
 Order: K1, K2, then K3 a kind at a time (the gain), then K4 last (it is the most likely to clash with another
-session's work, and K3's changes are small edits in place).  S2d's question 17, if "yes", adds a forbidden line to
+session's work, and K3's changes are small edits in place).  S2d's question 17 (decided: a step that can't be read says so) adds a forbidden line to
 Check, which goes with S2d.
 
 
@@ -1242,7 +1242,8 @@ Questions for the user
      fewer lines.  But either every step function takes a third parameter that 178 of them don't use, or there are
      two kinds of row.
 
-17. Open (S2d, 2026-12-03): whether a step the IDE doesn't know, or an argument it can't read, says so.
+17. Decided (the user, 2026-12-03: "Say so, checks fail (Recommended)"): (a).  Not a go-ahead to build it.
+   Whether a step the IDE doesn't know, or an argument it can't read, says so:
    (a) Recommended: it prints "Script step <step>: <what is wrong>", and IDEChecks.py forbids that line in every
      check.  Today a mistyped edit step does nothing silently, so a check whose expected lines don't depend on it
      passes without testing anything.  A mistyped debug step hangs the run until the 300 s limit.  Cost: a line in
