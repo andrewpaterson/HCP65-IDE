@@ -588,7 +588,7 @@ void CIDEScript::RunCommand(const char* szCommand)
 	psStep = FindCommandStep(szCommand);
 	if (psStep != NULL)
 	{
-		(this->*psStep->fStep)(IsGivenWholeStep(psStep->fStep) ? szCommand : GetIDEScriptStepArgument(szCommand, psStep->szName, psStep->bPrefix), mpcContent->GetDocuments()->GetActiveTab());
+		(this->*psStep->fStep)(GetIDEScriptStepArgument(szCommand, psStep->szName, psStep->bPrefix), mpcContent->GetDocuments()->GetActiveTab());
 	}
 }
 
@@ -639,59 +639,6 @@ static const SIDEScriptStep* FindIDEScriptStep(const SIDEScriptStep* asSteps, si
 		}
 	}
 	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a step's function is given the whole step, not its argument:
-// it answers to several names and tells them apart by reading its own
-// (CleanupPlan2 S2a).  Each leaves the list when its names have functions
-// of their own (S2b), and the list goes with the last (S2c).
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEScript::IsGivenWholeStep(FIDEScriptStep fStep)
-{
-	static const FIDEScriptStep	afWholeSteps[] =
-	{
-		&CIDEScript::EditChangeable,
-		&CIDEScript::EditConvertableenum,
-		&CIDEScript::EditEncapsulable,
-		&CIDEScript::EditExtractable,
-		&CIDEScript::EditExtractsuperclass,
-		&CIDEScript::EditFunctiontomember,
-		&CIDEScript::EditGeneratedefinition,
-		&CIDEScript::EditIncludes,
-		&CIDEScript::EditInlinable,
-		&CIDEScript::EditInlinableconstant,
-		&CIDEScript::EditInlinablefunction,
-		&CIDEScript::EditIntroducecandidates,
-		&CIDEScript::EditIntroducefield,
-		&CIDEScript::EditIntroducible,
-		&CIDEScript::EditMacro,
-		&CIDEScript::EditMakeconst,
-		&CIDEScript::EditMovableclass,
-		&CIDEScript::EditMovablefunction,
-		&CIDEScript::EditMovablenamespace,
-		&CIDEScript::EditPointertoreference,
-		&CIDEScript::EditPullable,
-		&CIDEScript::EditRenamable,
-		&CIDEScript::EditRenamefile,
-		&CIDEScript::EditSafedeletable,
-		&CIDEScript::EditTemplateinterface,
-		&CIDEScript::EditTemplateparameter,
-		&CIDEScript::EditTypedefable,
-	};
-	size	i;
-
-	for (i = 0; i < sizeof(afWholeSteps) / sizeof(FIDEScriptStep); i++)
-	{
-		if (afWholeSteps[i] == fStep)
-		{
-			return true;
-		}
-	}
-	return false;
 }
 
 
@@ -813,96 +760,99 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "redo", false, true, &CIDEScript::EditRedo },
 		{ "renamefilesearch:", true, false, &CIDEScript::EditRenamefilesearch },
 		{ "renamefile:", true, true, &CIDEScript::EditRenamefile },
-		{ "renamefilerelated:", true, true, &CIDEScript::EditRenamefile },
+		{ "renamefilerelated:", true, true, &CIDEScript::EditRenamefilerelated },
 		{ "printcheckerrors", false, true, &CIDEScript::EditPrintcheckerrors },
 		{ "printincludes", false, true, &CIDEScript::EditPrintincludes },
 		{ "renamesearch:", true, false, &CIDEScript::EditRenamesearch },
 		{ "selecttext:", true, true, &CIDEScript::EditSelecttext },
 		{ "generatedefinition", false, false, &CIDEScript::EditGeneratedefinition },
-		{ "generatedeclaration", false, false, &CIDEScript::EditGeneratedefinition },
-		{ "movedefinitionout", false, false, &CIDEScript::EditGeneratedefinition },
-		{ "movedefinitionin", false, false, &CIDEScript::EditGeneratedefinition },
-		{ "pullable", true, false, &CIDEScript::EditPullable },
-		{ "pushable", true, false, &CIDEScript::EditPullable },
-		{ "pullup", true, false, &CIDEScript::EditPullable },
-		{ "pushdown", true, false, &CIDEScript::EditPullable },
+		{ "generatedeclaration", false, false, &CIDEScript::EditGeneratedeclaration },
+		{ "movedefinitionout", false, false, &CIDEScript::EditMovedefinitionout },
+		{ "movedefinitionin", false, false, &CIDEScript::EditMovedefinitionin },
+		{ "pullable", false, false, &CIDEScript::EditPullable },
+		{ "pushable", false, false, &CIDEScript::EditPushable },
+		{ "pullup:", true, false, &CIDEScript::EditPullup },
+		{ "pullupanyway:", true, false, &CIDEScript::EditPullupanyway },
+		{ "pushdown:", true, false, &CIDEScript::EditPushdown },
+		{ "pushdownanyway:", true, false, &CIDEScript::EditPushdownanyway },
 		{ "movablefunction", false, false, &CIDEScript::EditMovablefunction },
-		{ "movefunction:", true, false, &CIDEScript::EditMovablefunction },
+		{ "movefunction:", true, false, &CIDEScript::EditMovefunction },
 		{ "extractsuperclass:", true, false, &CIDEScript::EditExtractsuperclass },
-		{ "extractinterface:", true, false, &CIDEScript::EditExtractsuperclass },
-		{ "extractclass:", true, false, &CIDEScript::EditExtractsuperclass },
+		{ "extractinterface:", true, false, &CIDEScript::EditExtractinterface },
+		{ "extractclass:", true, false, &CIDEScript::EditExtractclass },
 		{ "removetemplateparameter", false, false, &CIDEScript::EditRemovetemplateparameter },
 		{ "templateparameter", false, false, &CIDEScript::EditTemplateparameter },
-		{ "extracttemplate:", true, false, &CIDEScript::EditTemplateparameter },
+		{ "extracttemplate:", true, false, &CIDEScript::EditExtracttemplate },
 		{ "inlinableconstant", false, false, &CIDEScript::EditInlinableconstant },
-		{ "inlineconstant", false, false, &CIDEScript::EditInlinableconstant },
-		{ "inlineconstant:this", false, false, &CIDEScript::EditInlinableconstant },
+		{ "inlineconstant", false, false, &CIDEScript::EditInlineconstant },
+		{ "inlineconstant:this", false, false, &CIDEScript::EditInlineconstantThis },
 		{ "unifynames", false, false, &CIDEScript::EditUnifynames },
 		{ "contextactions", false, false, &CIDEScript::EditContextactions },
 		{ "functiontomember", false, false, &CIDEScript::EditFunctiontomember },
-		{ "membertofunction", false, false, &CIDEScript::EditFunctiontomember },
-		{ "makeconst", true, false, &CIDEScript::EditMakeconst },
-		{ "makestatic", false, false, &CIDEScript::EditMakeconst },
+		{ "membertofunction", false, false, &CIDEScript::EditMembertofunction },
+		{ "makeconst", false, false, &CIDEScript::EditMakeconst },
+		{ "makeconst:", true, false, &CIDEScript::EditMakeconstArg },
+		{ "makestatic", false, false, &CIDEScript::EditMakestatic },
 		{ "templateinterface", false, false, &CIDEScript::EditTemplateinterface },
-		{ "templateinterface:comment", false, false, &CIDEScript::EditTemplateinterface },
-		{ "templateinterface:class:", true, false, &CIDEScript::EditTemplateinterface },
-		{ "templateinterface:derive:", true, false, &CIDEScript::EditTemplateinterface },
+		{ "templateinterface:comment", false, false, &CIDEScript::EditTemplateinterfaceComment },
+		{ "templateinterface:class:", true, false, &CIDEScript::EditTemplateinterfaceClass },
+		{ "templateinterface:derive:", true, false, &CIDEScript::EditTemplateinterfaceDerive },
 		{ "enumtoclass:nocasts", false, false, &CIDEScript::EditEnumtoclassNocasts },
 		{ "convertableenum", false, false, &CIDEScript::EditConvertableenum },
-		{ "enumtoclass", false, false, &CIDEScript::EditConvertableenum },
+		{ "enumtoclass", false, false, &CIDEScript::EditEnumtoclass },
 		{ "pointertoreference", false, false, &CIDEScript::EditPointertoreference },
-		{ "referencetopointer", false, false, &CIDEScript::EditPointertoreference },
+		{ "referencetopointer", false, false, &CIDEScript::EditReferencetopointer },
 		{ "macro", false, false, &CIDEScript::EditMacro },
-		{ "macroconvert", false, false, &CIDEScript::EditMacro },
-		{ "macroenum:", true, false, &CIDEScript::EditMacro },
-		{ "macroinline:", true, false, &CIDEScript::EditMacro },
+		{ "macroconvert", false, false, &CIDEScript::EditMacroconvert },
+		{ "macroenum:", true, false, &CIDEScript::EditMacroenum },
+		{ "macroinline:", true, false, &CIDEScript::EditMacroinline },
 		{ "includes", false, false, &CIDEScript::EditIncludes },
-		{ "optimiseincludes", false, false, &CIDEScript::EditIncludes },
+		{ "optimiseincludes", false, false, &CIDEScript::EditOptimiseincludes },
 		{ "encapsulable", false, false, &CIDEScript::EditEncapsulable },
-		{ "encapsulate:", true, false, &CIDEScript::EditEncapsulable },
+		{ "encapsulate:", true, false, &CIDEScript::EditEncapsulate },
 		{ "inlinablefunction", false, false, &CIDEScript::EditInlinablefunction },
-		{ "inlinefunction:", true, false, &CIDEScript::EditInlinablefunction },
+		{ "inlinefunction:", true, false, &CIDEScript::EditInlinefunction },
 		{ "extractable", false, false, &CIDEScript::EditExtractable },
-		{ "extract:", true, false, &CIDEScript::EditExtractable },
-		{ "extractpointers:", true, false, &CIDEScript::EditExtractable },
-		{ "extractstatic:", true, false, &CIDEScript::EditExtractable },
-		{ "extractduplicates:", true, false, &CIDEScript::EditExtractable },
+		{ "extract:", true, false, &CIDEScript::EditExtract },
+		{ "extractpointers:", true, false, &CIDEScript::EditExtractpointers },
+		{ "extractstatic:", true, false, &CIDEScript::EditExtractstatic },
+		{ "extractduplicates:", true, false, &CIDEScript::EditExtractduplicates },
 		{ "typedefable", false, false, &CIDEScript::EditTypedefable },
-		{ "typedef:", true, false, &CIDEScript::EditTypedefable },
-		{ "typedefone:", true, false, &CIDEScript::EditTypedefable },
-		{ "typedeffiles:", true, false, &CIDEScript::EditTypedefable },
+		{ "typedef:", true, false, &CIDEScript::EditTypedef },
+		{ "typedefone:", true, false, &CIDEScript::EditTypedefone },
+		{ "typedeffiles:", true, false, &CIDEScript::EditTypedeffiles },
 		{ "inlinable", false, false, &CIDEScript::EditInlinable },
-		{ "inlinevariable", false, false, &CIDEScript::EditInlinable },
-		{ "inlinevariable:anyway", false, false, &CIDEScript::EditInlinable },
+		{ "inlinevariable", false, false, &CIDEScript::EditInlinevariable },
+		{ "inlinevariable:anyway", false, false, &CIDEScript::EditInlinevariableAnyway },
 		{ "movablenamespace", false, false, &CIDEScript::EditMovablenamespace },
-		{ "movetonamespace:", true, false, &CIDEScript::EditMovablenamespace },
-		{ "movetonamespaceusings:", true, false, &CIDEScript::EditMovablenamespace },
-		{ "movetonamespacealone:", true, false, &CIDEScript::EditMovablenamespace },
+		{ "movetonamespace:", true, false, &CIDEScript::EditMovetonamespace },
+		{ "movetonamespaceusings:", true, false, &CIDEScript::EditMovetonamespaceusings },
+		{ "movetonamespacealone:", true, false, &CIDEScript::EditMovetonamespacealone },
 		{ "copyclass:", true, false, &CIDEScript::EditCopyclass },
 		{ "movableclass", false, false, &CIDEScript::EditMovableclass },
-		{ "moveclass:", true, false, &CIDEScript::EditMovableclass },
+		{ "moveclass:", true, false, &CIDEScript::EditMoveclass },
 		{ "printlabel", false, false, &CIDEScript::EditPrintlabel },
 		{ "changeable", false, false, &CIDEScript::EditChangeable },
-		{ "changesignature:", true, false, &CIDEScript::EditChangeable },
-		{ "changesignatureanyway:", true, false, &CIDEScript::EditChangeable },
+		{ "changesignature:", true, false, &CIDEScript::EditChangesignature },
+		{ "changesignatureanyway:", true, false, &CIDEScript::EditChangesignatureanyway },
 		{ "introducecandidates", false, false, &CIDEScript::EditIntroducecandidates },
-		{ "introducechoose:", true, false, &CIDEScript::EditIntroducecandidates },
+		{ "introducechoose:", true, false, &CIDEScript::EditIntroducechoose },
 		{ "introducefield:", true, false, &CIDEScript::EditIntroducefield },
-		{ "introducefieldinit:", true, false, &CIDEScript::EditIntroducefield },
-		{ "introduceconstant:", true, false, &CIDEScript::EditIntroducefield },
-		{ "introduceconstantfile:", true, false, &CIDEScript::EditIntroducefield },
-		{ "introduceparameter:", true, false, &CIDEScript::EditIntroducefield },
-		{ "introduceparameterkeep:", true, false, &CIDEScript::EditIntroducefield },
-		{ "introduciblekinds", false, false, &CIDEScript::EditIntroducefield },
+		{ "introducefieldinit:", true, false, &CIDEScript::EditIntroducefieldinit },
+		{ "introduceconstant:", true, false, &CIDEScript::EditIntroduceconstant },
+		{ "introduceconstantfile:", true, false, &CIDEScript::EditIntroduceconstantfile },
+		{ "introduceparameter:", true, false, &CIDEScript::EditIntroduceparameter },
+		{ "introduceparameterkeep:", true, false, &CIDEScript::EditIntroduceparameterkeep },
+		{ "introduciblekinds", false, false, &CIDEScript::EditIntroduciblekinds },
 		{ "introducible", false, false, &CIDEScript::EditIntroducible },
-		{ "introduce:", true, false, &CIDEScript::EditIntroducible },
-		{ "introduceone:", true, false, &CIDEScript::EditIntroducible },
+		{ "introduce:", true, false, &CIDEScript::EditIntroduce },
+		{ "introduceone:", true, false, &CIDEScript::EditIntroduceone },
 		{ "safedeletesearch:", true, false, &CIDEScript::EditSafedeletesearch },
 		{ "safedeletable", false, false, &CIDEScript::EditSafedeletable },
-		{ "safedelete", false, false, &CIDEScript::EditSafedeletable },
-		{ "safedelete:anyway", false, false, &CIDEScript::EditSafedeletable },
+		{ "safedelete", false, false, &CIDEScript::EditSafedelete },
+		{ "safedelete:anyway", false, false, &CIDEScript::EditSafedeleteAnyway },
 		{ "renamable", false, false, &CIDEScript::EditRenamable },
-		{ "rename:", true, false, &CIDEScript::EditRenamable },
+		{ "rename:", true, false, &CIDEScript::EditRename },
 	};
 
 	static const SIDEScriptStep	asUsagesSteps[] =
@@ -2063,7 +2013,7 @@ void CIDEScript::RunEditStep(const char* szStep)
 	psStep = FindEditStep(szStep, pTab.IsNotNull());
 	if (psStep != NULL)
 	{
-		(this->*psStep->fStep)(IsGivenWholeStep(psStep->fStep) ? szStep : GetIDEScriptStepArgument(szStep, psStep->szName, psStep->bPrefix), pTab);
+		(this->*psStep->fStep)(GetIDEScriptStepArgument(szStep, psStep->szName, psStep->bPrefix), pTab);
 	}
 }
 

@@ -31,6 +31,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+struct SIDEIntroduction;
+struct SIDEMacro;
 class CIDEChooser;
 
 
@@ -64,7 +66,7 @@ class CIDEEditorTab;
 //A step of the script, a row of its tables (CIDEScript::FindCommandStep and FindEditStep): the name a step is, or
 //with bPrefix starts with (an argument follows); whether it needs a file open (without one a later row may take the
 //step); and the function that runs it, given the step's argument (what follows a prefix, "" after a whole name) and
-//the active tab (CIDEScript::IsGivenWholeStep lists those still given the whole step, CleanupPlan2 S2a).
+//the active tab.  A name has a function of its own; functions that share work call a worker (CleanupPlan2 S2).
 typedef void (CIDEScript::*FIDEScriptStep)(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 bool		IsIDEScriptStepNamed(const char* szStep, const char* szName, bool bPrefix);
 const char*	GetIDEScriptStepArgument(const char* szStep, const char* szName, bool bPrefix);
@@ -175,7 +177,6 @@ protected:
 protected:
 	const SIDEScriptStep*	FindCommandStep(const char* szCommand);
 	const SIDEScriptStep*	FindEditStep(const char* szStep, bool bFile);
-	bool					IsGivenWholeStep(FIDEScriptStep fStep);
 
 	//IDEScriptCommands.cpp's.
 	void	CommandEdit(const char* szCommand, Ptr<CIDEEditorTab> pTab);
@@ -266,44 +267,128 @@ protected:
 	void	EditUndo(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	EditRedo(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	EditRenamefilesearch(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	RenameFileStep(Ptr<CIDEEditorTab> pTab, const char* szName, bool bRelated);
 	void	EditRenamefile(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditRenamefilerelated(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditPrintcheckerrors(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	EditPrintincludes(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	EditRenamesearch(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	SaveScriptedEdits(void);
 	void	EditSelecttext(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	PrintDefinitionsDone(bool bDone);
 	void	EditGeneratedefinition(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditGeneratedeclaration(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditMovedefinitionout(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditMovedefinitionin(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	MoveMembersStep(bool bUp, const char* szSpec, bool bAnyway);
 	void	EditPullable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditPushable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditPullup(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditPullupanyway(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditPushdown(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditPushdownanyway(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	MoveFunctionStep(const char* szHeaderName);
 	void	EditMovablefunction(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMovefunction(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ExtractClassStep(int iKind, const char* szArgument);
 	void	EditExtractsuperclass(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditExtractinterface(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditExtractclass(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditRemovetemplateparameter(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ExtractTemplateStep(const char* szArgument);
 	void	EditTemplateparameter(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditExtracttemplate(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	InlineConstantStep(bool bInline, bool bThis);
 	void	EditInlinableconstant(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditInlineconstant(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditInlineconstantThis(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditUnifynames(const char* szStep, Ptr<CIDEEditorTab> pTab);
 	void	EditContextactions(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ConvertMemberStep(bool bToMember);
 	void	EditFunctiontomember(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMembertofunction(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ChangeQualifierStep(bool bStatic, bool bAnyway);
 	void	EditMakeconst(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMakeconstArg(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditMakestatic(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	TemplateInterfaceStep(bool bWrite, int iKind, const char* szName, bool bDerive);
 	void	EditTemplateinterface(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditTemplateinterfaceComment(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditTemplateinterfaceClass(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditTemplateinterfaceDerive(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditEnumtoclassNocasts(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ConvertEnumStep(bool bConvert);
 	void	EditConvertableenum(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditEnumtoclass(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ConvertPointerStep(bool bToReference);
 	void	EditPointertoreference(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditReferencetopointer(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	bool	FindScriptMacro(SIDEMacro* psMacro);
 	void	EditMacro(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMacroconvert(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditMacroenum(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditMacroinline(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	OptimiseIncludesStep(bool bOptimise);
 	void	EditIncludes(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditOptimiseincludes(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EncapsulateFieldStep(const char* szLetters);
 	void	EditEncapsulable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditEncapsulate(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	InlineFunctionStep(const char* szMode);
 	void	EditInlinablefunction(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditInlinefunction(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ExtractMethodStep(const char* szName, bool bPointers, bool bStatic, bool bDuplicates);
 	void	EditExtractable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditExtract(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditExtractpointers(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditExtractstatic(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditExtractduplicates(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	IntroduceTypedefStep(const char* szName, bool bEvery, bool bFiles);
 	void	EditTypedefable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditTypedef(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditTypedefone(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditTypedeffiles(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	InlineVariableStep(bool bInline, bool bAnyway);
 	void	EditInlinable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditInlinevariable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditInlinevariableAnyway(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	MoveNamespaceStep(const char* szNamespace, bool bUsings, bool bAlone);
 	void	EditMovablenamespace(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMovetonamespace(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditMovetonamespaceusings(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditMovetonamespacealone(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditCopyclass(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	MoveClassStep(const char* szStem);
 	void	EditMovableclass(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditMoveclass(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditPrintlabel(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	ChangeSignatureStep(const char* szSpec, bool bAnyway);
 	void	EditChangeable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditChangesignature(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditChangesignatureanyway(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditIntroducecandidates(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroducechoose(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	bool	FindPossibleIntroduction(SIDEIntroduction* psIntroduction);
+	void	IntroduceStep(int iKind, const char* szGiven, bool bInInit, bool bRemoveParameters, bool bWholeFile);
 	void	EditIntroducefield(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroducefieldinit(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroduceconstant(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroduceconstantfile(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroduceparameter(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroduceparameterkeep(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroduciblekinds(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	IntroduceVariableStep(const char* szName, bool bEvery);
 	void	EditIntroducible(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroduce(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditIntroduceone(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditSafedeletesearch(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	SafeDeleteStep(bool bDelete, bool bAnyway);
 	void	EditSafedeletable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditSafedelete(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditSafedeleteAnyway(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	RenameAtCaret(const char* szNewName);
 	void	EditRenamable(const char* szStep, Ptr<CIDEEditorTab> pTab);
+	void	EditRename(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 
 	//IDEScriptUsages.cpp's.
 	void	UsagesUsages(const char* szStep, Ptr<CIDEEditorTab> pTab);

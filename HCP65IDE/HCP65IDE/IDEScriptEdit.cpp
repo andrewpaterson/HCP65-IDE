@@ -146,24 +146,43 @@ void CIDEScript::EditRenamefilesearch(const char* szArgument, Ptr<CIDEEditorTab>
 
 //////////////////////////////////////////////////////////////////////////
 //
-// renamefile:<...>, renamefilerelated:<...> (with a file open):
-// Rename File on the active tab's file (Rename File's core, without its dialog), with its related files for
-// renamefilerelated.
+// Rename File on the active tab's file (Rename File's core, without its dialog), with its related files if
+// bRelated.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditRenamefile(const char* szStep, Ptr<CIDEEditorTab> pTab)
+void CIDEScript::RenameFileStep(Ptr<CIDEEditorTab> pTab, const char* szName, bool bRelated)
 {
 	CArrayIDEFileRenames	asRenames;
 	CChars					szFileName;
-	bool					bRelated;
 
-	bRelated = (szStep[10] != ':');
 	szFileName.Init(pTab->GetFileName());
 	asRenames.Init();
-	mpcContent->GetFileRename()->AddRenames(szFileName.Text(), strchr(szStep, ':') + 1, bRelated, &asRenames);
+	mpcContent->GetFileRename()->AddRenames(szFileName.Text(), szName, bRelated, &asRenames);
 	mpcContent->GetFileRename()->RenameFiles(&asRenames, gbIDEScriptFileComments, gbIDEScriptFileText);
 	KillIDEFileRenames(&asRenames);
 	szFileName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// renamefile:<...> (with a file open): the active tab's file renamed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditRenamefile(const char* szArgument, Ptr<CIDEEditorTab> pTab)
+{
+	RenameFileStep(pTab, szArgument, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// renamefilerelated:<...> (with a file open): the active tab's file renamed, with its related files.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditRenamefilerelated(const char* szArgument, Ptr<CIDEEditorTab> pTab)
+{
+	RenameFileStep(pTab, szArgument, true);
 }
 
 
@@ -258,6 +277,20 @@ void CIDEScript::EditRenamesearch(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a refactoring step edited saved, if renamesearch's s is given.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::SaveScriptedEdits(void)
+{
+	if (gbIDEScriptRenameSaves)
+	{
+		mpcContent->GetDocuments()->SaveAllFiles();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // selecttext:<...> (with a file open):
 // selecttext:<line>:<column>-<line>:<column>, from 1, the end exclusive: that text selected in the active editor.
 //
@@ -278,62 +311,80 @@ void CIDEScript::EditSelecttext(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// generatedefinition, generatedeclaration, movedefinitionout, movedefinitionin:
-// What a declaration and its definition are to each other, for the function at the caret (CIDEDefinitions):
-// "Definitions: done" or "Definitions: refused", after the status line's "Status: ...".
+// "Definitions: done" or "Definitions: refused" for what a definitions step did (CIDEDefinitions), after the
+// status line's "Status: ...", and what is edited saved if it was done.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditGeneratedefinition(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::PrintDefinitionsDone(bool bDone)
 {
-	bool	bDone;
-
-	if (strcmp(szStep, "generatedefinition") == 0)
-	{
-		bDone = mpcContent->GetDefinitions()->GenerateDefinition();
-	}
-	else if (strcmp(szStep, "generatedeclaration") == 0)
-	{
-		bDone = mpcContent->GetDefinitions()->GenerateDeclaration();
-	}
-	else if (strcmp(szStep, "movedefinitionout") == 0)
-	{
-		bDone = mpcContent->GetDefinitions()->MoveDefinitionOut();
-	}
-	else
-	{
-		bDone = mpcContent->GetDefinitions()->MoveDefinitionIn();
-	}
 	printf("Definitions: %s\n", bDone ? "done" : "refused");
-	if (bDone && gbIDEScriptRenameSaves)
+	if (bDone)
 	{
-		mpcContent->GetDocuments()->SaveAllFiles();
+		SaveScriptedEdits();
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pullable..., pushable..., pullup..., pushdown...:
-// What Pull Members Up or Push Members Down found for the class at the caret (pullable, pushable); or the move
-// made as "pullup:CVessel|Fill(int, int);miLevel|Vent()" asks (CIDEMoveMembers::ParseSpec: the class to, the
-// members, those to be abstract), if nothing stands in the way: what does is printed, a line each, and
-// "pullupanyway:" moves all the same, as Continue does in Problems Detected.
+// generatedefinition: a definition generated for the declaration at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditPullable(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditGeneratedefinition(const char*, Ptr<CIDEEditorTab>)
+{
+	PrintDefinitionsDone(mpcContent->GetDefinitions()->GenerateDefinition());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// generatedeclaration: a declaration generated for the definition at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditGeneratedeclaration(const char*, Ptr<CIDEEditorTab>)
+{
+	PrintDefinitionsDone(mpcContent->GetDefinitions()->GenerateDeclaration());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// movedefinitionout: the body of the function at the caret moved out of its class.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMovedefinitionout(const char*, Ptr<CIDEEditorTab>)
+{
+	PrintDefinitionsDone(mpcContent->GetDefinitions()->MoveDefinitionOut());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// movedefinitionin: the body of the function at the caret moved into its class.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMovedefinitionin(const char*, Ptr<CIDEEditorTab>)
+{
+	PrintDefinitionsDone(mpcContent->GetDefinitions()->MoveDefinitionIn());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Pull Members Up (bUp) or Push Members Down found for the class at the caret; with szSpec, the move made
+// as "CVessel|Fill(int, int);miLevel|Vent()" asks (CIDEMoveMembers::ParseSpec: the class to, the members, those
+// to be abstract), if nothing stands in the way: what does is printed, a line each, and bAnyway moves all the
+// same, as Continue does in Problems Detected.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::MoveMembersStep(bool bUp, const char* szSpec, bool bAnyway)
 {
 	SIDEMembersMove	sMove;
 	CArrayChars		aszConflicts;
 	CChars			szPrinted;
 	CChars			szProblem;
-	const char*		szSpec;
 	size			uiConflict;
-	bool			bUp;
-	bool			bAnyway;
 
-	bUp = (strncmp(szStep, "pull", 4) == 0);
-	szSpec = strchr(szStep, ':');
-	bAnyway = (strstr(szStep, "anyway:") != NULL) && (strstr(szStep, "anyway:") < szSpec + 1);
 	sMove.Init();
 	szPrinted.Init();
 	if (!mpcContent->GetMoveMembers()->FindMove(bUp, &sMove))
@@ -347,7 +398,7 @@ void CIDEScript::EditPullable(const char* szStep, Ptr<CIDEEditorTab>)
 	else
 	{
 		szProblem.Init();
-		if (!mpcContent->GetMoveMembers()->ParseSpec(&sMove, szSpec + 1, &szProblem))
+		if (!mpcContent->GetMoveMembers()->ParseSpec(&sMove, szSpec, &szProblem))
 		{
 			printf("Move members: %s\n", szProblem.Text());
 		}
@@ -362,10 +413,7 @@ void CIDEScript::EditPullable(const char* szStep, Ptr<CIDEEditorTab>)
 			if ((aszConflicts.NumElements() == 0) || bAnyway)
 			{
 				printf("Move members: %s\n", mpcContent->GetMoveMembers()->Move(&sMove) ? "moved" : "nothing moved");
-				if (gbIDEScriptRenameSaves)
-				{
-					mpcContent->GetDocuments()->SaveAllFiles();
-				}
+				SaveScriptedEdits();
 			}
 			else
 			{
@@ -382,12 +430,79 @@ void CIDEScript::EditPullable(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// movablefunction, movefunction:<...>:
-// What Move to File found for the function or variable at the caret (movablefunction); or it moved to a
-// header ("movefunction:Gauge.h"), if it can go there.
+// pullable: what Pull Members Up found for the class at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditMovablefunction(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditPullable(const char*, Ptr<CIDEEditorTab>)
+{
+	MoveMembersStep(true, NULL, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pushable: what Push Members Down found for the class at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditPushable(const char*, Ptr<CIDEEditorTab>)
+{
+	MoveMembersStep(false, NULL, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pullup:<...>: members pulled up as "pullup:CVessel|Fill(int, int);miLevel|Vent()" asks, if nothing stands in
+// the way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditPullup(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MoveMembersStep(true, szArgument, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pullupanyway:<...>: members pulled up as the list asks, whatever stands in the way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditPullupanyway(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MoveMembersStep(true, szArgument, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pushdown:<...>: members pushed down as "pushdown:CDrum|miVolume" asks ("*" for every class that derives), if
+// nothing stands in the way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditPushdown(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MoveMembersStep(false, szArgument, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pushdownanyway:<...>: members pushed down as the list asks, whatever stands in the way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditPushdownanyway(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MoveMembersStep(false, szArgument, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Move to File found for the function or variable at the caret; with szHeader, it moved to that header
+// ("Gauge.h"), if it can go there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::MoveFunctionStep(const char* szHeaderName)
 {
 	SIDEFunctionMove	sMove;
 	CChars				szPrinted;
@@ -401,7 +516,7 @@ void CIDEScript::EditMovablefunction(const char* szStep, Ptr<CIDEEditorTab>)
 	{
 		printf("Move to File: no function\n");
 	}
-	else if ((strcmp(szStep, "movablefunction") == 0) || !sMove.bMovable)
+	else if ((szHeaderName == NULL) || !sMove.bMovable)
 	{
 		printf("%s", mpcContent->GetMoveClass()->PrintFunctionMove(&sMove, &szPrinted));
 	}
@@ -410,17 +525,14 @@ void CIDEScript::EditMovablefunction(const char* szStep, Ptr<CIDEEditorTab>)
 		szProblem.Init();
 		szHeader.Init();
 		szSource.Init();
-		if (mpcContent->GetMoveClass()->FindFunctionProblem(&sMove, &szStep[13], &szHeader, &szSource, &szProblem))
+		if (mpcContent->GetMoveClass()->FindFunctionProblem(&sMove, szHeaderName, &szHeader, &szSource, &szProblem))
 		{
 			printf("Move to File: %s\n", szProblem.Text());
 		}
 		else
 		{
 			printf("Move to File: %s\n", mpcContent->GetMoveClass()->MoveFunction(&sMove, szHeader.Text(), szSource.Text()) ? "moved" : "not moved");
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
 		szSource.Kill();
 		szHeader.Kill();
@@ -433,14 +545,35 @@ void CIDEScript::EditMovablefunction(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// extractsuperclass:<...>, extractinterface:<...>, extractclass:<...>:
-// A class extracted from the class at the caret: "extractsuperclass:CVessel|Fill(int);miLevel|Vent()" (the
-// members, and those only declared in it, pure virtual), "extractinterface:IFillable|Fill(int)",
-// "extractclass:CGauge|mcGauge|miLevel;GetLevel()" (the field too).  What stands in the way is printed and
-// nothing done; with ":anyway" after the step's name it is done all the same.
+// movablefunction: what Move to File found for the function or variable at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditExtractsuperclass(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditMovablefunction(const char*, Ptr<CIDEEditorTab>)
+{
+	MoveFunctionStep(NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// movefunction:<...>: the function or variable at the caret moved to a header ("movefunction:Gauge.h").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMovefunction(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MoveFunctionStep(szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class of iKind extracted from the class at the caret, as szArgument asks: "CVessel|Fill(int);miLevel|Vent()"
+// for a superclass (the members, and those only declared in it, pure virtual), "IFillable|Fill(int)" for an
+// interface, "CGauge|mcGauge|miLevel;GetLevel()" for a class (the field too).  What stands in the way is printed
+// and nothing done; with "anyway:" before the class's name it is done all the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ExtractClassStep(int iKind, const char* szArgument)
 {
 	SIDEMembersMove	sMove;
 	CArrayChars		aszParts;
@@ -451,12 +584,10 @@ void CIDEScript::EditExtractsuperclass(const char* szStep, Ptr<CIDEEditorTab>)
 	const char*		szMembers;
 	const char*		szAbstract;
 	size			uiConflict;
-	int				iKind;
 	bool			bAnyway;
 
-	iKind = (szStep[7] == 's') ? IDE_EXTRACT_SUPERCLASS : ((szStep[7] == 'i') ? IDE_EXTRACT_INTERFACE : IDE_EXTRACT_DELEGATE);
-	bAnyway = (strstr(szStep, ":anyway:") != NULL);
-	szSpec.Init(bAnyway ? strstr(szStep, ":anyway:") + 8 : strchr(szStep, ':') + 1);
+	bAnyway = (FindIDEStepArgument(szArgument, "anyway:") != NULL);
+	szSpec.Init(bAnyway ? FindIDEStepArgument(szArgument, "anyway:") : szArgument);
 	aszParts.Init();
 	szSpec.Split(&aszParts, '|');
 	szField = ((iKind == IDE_EXTRACT_DELEGATE) && (aszParts.NumElements() > 1)) ? aszParts.GetText(1) : "";
@@ -504,6 +635,41 @@ void CIDEScript::EditExtractsuperclass(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// extractsuperclass:<...>: a superclass extracted from the class at the caret
+// ("extractsuperclass:CVessel|Fill(int);miLevel|Vent()").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditExtractsuperclass(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ExtractClassStep(IDE_EXTRACT_SUPERCLASS, szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extractinterface:<...>: an interface extracted from the class at the caret ("extractinterface:IFillable|Fill(int)").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditExtractinterface(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ExtractClassStep(IDE_EXTRACT_INTERFACE, szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extractclass:<...>: a class extracted from the class at the caret, with a field of it
+// ("extractclass:CGauge|mcGauge|miLevel;GetLevel()").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditExtractclass(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ExtractClassStep(IDE_EXTRACT_DELEGATE, szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // removetemplateparameter:
 // Remove Template Parameter for the parameter at the caret, with what the status bar would say.
 //
@@ -515,23 +681,19 @@ void CIDEScript::EditRemovetemplateparameter(const char*, Ptr<CIDEEditorTab>)
 	szPrinted.Init();
 	mpcContent->GetTemplateParameter()->RemoveParameter(&szPrinted);
 	printf("Status: %s\n", szPrinted.Empty() ? "nothing at the caret" : szPrinted.Text());
-	if (gbIDEScriptRenameSaves)
-	{
-		mpcContent->GetDocuments()->SaveAllFiles();
-	}
+	SaveScriptedEdits();
 	szPrinted.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// templateparameter, extracttemplate:<...>:
-// What Extract Template Parameter found for the type at the caret (templateparameter): the type, its function
-// and whether the calls' arguments say what it is, or its class; or it done with the parameter named
-// ("extracttemplate:M"; "extracttemplate:M:CTankTemplate" for a class, with the template's name).
+// What Extract Template Parameter found for the type at the caret: the type, its function and whether the
+// calls' arguments say what it is, or its class; with szArgument, it done with the parameter named ("M";
+// "M:CTankTemplate" for a class, with the template's name).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditTemplateparameter(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ExtractTemplateStep(const char* szArgument)
 {
 	SIDETemplateExtraction	sExtraction;
 	CChars					szPrinted;
@@ -548,15 +710,15 @@ void CIDEScript::EditTemplateparameter(const char* szStep, Ptr<CIDEEditorTab>)
 	{
 		printf("Extract Template Parameter: %s can't be: %s\n", sExtraction.szType.Text(), sExtraction.szWhyNot.Text());
 	}
-	else if (sExtraction.bClass && (strcmp(szStep, "templateparameter") == 0))
+	else if (sExtraction.bClass && (szArgument == NULL))
 	{
 		printf("Extract Template Parameter: %s in the class %s, to be %s\n", sExtraction.szType.Text(), sExtraction.szClassKey.Text(), sExtraction.szSuggestedClass.Text());
 	}
 	else if (sExtraction.bClass)
 	{
-		szColon = strchr(&szStep[16], ':');
+		szColon = strchr(szArgument, ':');
 		szParameter.Init();
-		szParameter.AppendSubString(szStep, 16, szColon ? (size)(szColon - szStep) : strlen(szStep));
+		szParameter.AppendSubString(szArgument, 0, szColon ? (size)(szColon - szArgument) : strlen(szArgument));
 		if (mpcContent->GetTemplateParameter()->GetClassProblem(&sExtraction, szParameter.Text(), szColon ? szColon + 1 : ""))
 		{
 			printf("Extract Template Parameter: %s\n", mpcContent->GetTemplateParameter()->GetClassProblem(&sExtraction, szParameter.Text(), szColon ? szColon + 1 : ""));
@@ -565,29 +727,23 @@ void CIDEScript::EditTemplateparameter(const char* szStep, Ptr<CIDEEditorTab>)
 		{
 			mpcContent->GetTemplateParameter()->ExtractClass(&sExtraction, szParameter.Text(), szColon + 1, &szPrinted);
 			printf("Status: %s\n", szPrinted.Text());
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
 		szParameter.Kill();
 	}
-	else if (strcmp(szStep, "templateparameter") == 0)
+	else if (szArgument == NULL)
 	{
 		printf("Extract Template Parameter: %s in %s, %s\n", sExtraction.szType.Text(), sExtraction.sSignature.szName.Text(), sExtraction.bDeduced ? "the calls' arguments say it" : "the calls must name it");
 	}
-	else if (mpcContent->GetTemplateParameter()->GetProblem(&sExtraction, &szStep[16]))
+	else if (mpcContent->GetTemplateParameter()->GetProblem(&sExtraction, szArgument))
 	{
-		printf("Extract Template Parameter: %s\n", mpcContent->GetTemplateParameter()->GetProblem(&sExtraction, &szStep[16]));
+		printf("Extract Template Parameter: %s\n", mpcContent->GetTemplateParameter()->GetProblem(&sExtraction, szArgument));
 	}
 	else
 	{
-		mpcContent->GetTemplateParameter()->Extract(&sExtraction, &szStep[16], &szPrinted);
+		mpcContent->GetTemplateParameter()->Extract(&sExtraction, szArgument, &szPrinted);
 		printf("Status: %s\n", szPrinted.Text());
-		if (gbIDEScriptRenameSaves)
-		{
-			mpcContent->GetDocuments()->SaveAllFiles();
-		}
+		SaveScriptedEdits();
 	}
 	szPrinted.Kill();
 	sExtraction.Kill();
@@ -596,12 +752,34 @@ void CIDEScript::EditTemplateparameter(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// inlinableconstant, inlineconstant, inlineconstant:this:
-// What Inline found for the constant at the caret (inlinableconstant); or it inlined, every use with the
-// constant taken out (inlineconstant) or the use at the caret only (inlineconstant:this).
+// templateparameter: what Extract Template Parameter found for the type at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditInlinableconstant(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditTemplateparameter(const char*, Ptr<CIDEEditorTab>)
+{
+	ExtractTemplateStep(NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extracttemplate:<...>: the type at the caret made a template parameter with a name ("extracttemplate:M";
+// "extracttemplate:M:CTankTemplate" for a class, with the template's name).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditExtracttemplate(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ExtractTemplateStep(szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Inline found for the constant at the caret; with bInline, it inlined, every use with the constant taken
+// out or the use at the caret only (bThis).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::InlineConstantStep(bool bInline, bool bThis)
 {
 	SIDEConstantInlining	sInlining;
 	CChars					szPrinted;
@@ -616,18 +794,48 @@ void CIDEScript::EditInlinableconstant(const char* szStep, Ptr<CIDEEditorTab>)
 		szPrinted.Init();
 		printf("%s", mpcContent->GetInlineVariable()->PrintConstantInlining(&sInlining, &szPrinted));
 		szPrinted.Clear();
-		if (strcmp(szStep, "inlinableconstant") != 0)
+		if (bInline)
 		{
-			mpcContent->GetInlineVariable()->InlineConstant(&sInlining, strcmp(szStep, "inlineconstant:this") == 0, &szPrinted);
+			mpcContent->GetInlineVariable()->InlineConstant(&sInlining, bThis, &szPrinted);
 			printf("Status: %s\n", szPrinted.Text());
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
 		szPrinted.Kill();
 	}
 	sInlining.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inlinableconstant: what Inline found for the constant at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditInlinableconstant(const char*, Ptr<CIDEEditorTab>)
+{
+	InlineConstantStep(false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inlineconstant: the constant at the caret inlined at every use and taken out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditInlineconstant(const char*, Ptr<CIDEEditorTab>)
+{
+	InlineConstantStep(true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inlineconstant:this: the constant at the caret inlined at the use at the caret only.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditInlineconstantThis(const char*, Ptr<CIDEEditorTab>)
+{
+	InlineConstantStep(true, true);
 }
 
 
@@ -644,10 +852,7 @@ void CIDEScript::EditUnifynames(const char*, Ptr<CIDEEditorTab>)
 	szPrinted.Init();
 	mpcContent->GetChangeSignature()->UnifyNames(&szPrinted);
 	printf("Status: %s\n", szPrinted.Text());
-	if (gbIDEScriptRenameSaves)
-	{
-		mpcContent->GetDocuments()->SaveAllFiles();
-	}
+	SaveScriptedEdits();
 	szPrinted.Kill();
 }
 
@@ -680,41 +885,56 @@ void CIDEScript::EditContextactions(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// functiontomember, membertofunction:
-// The function at the caret made a member function of its first parameter's class (or a member function a
-// function), with what the status bar would say.
+// The function at the caret made a member function of its first parameter's class (bToMember) or a member
+// function a function, with what the status bar would say.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditFunctiontomember(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ConvertMemberStep(bool bToMember)
 {
 	CChars	szPrinted;
 
 	szPrinted.Init();
-	mpcContent->GetConvertMember()->Convert(strcmp(szStep, "functiontomember") == 0, &szPrinted);
+	mpcContent->GetConvertMember()->Convert(bToMember, &szPrinted);
 	printf("Status: %s\n", szPrinted.Empty() ? "nothing at the caret" : szPrinted.Text());
-	if (gbIDEScriptRenameSaves)
-	{
-		mpcContent->GetDocuments()->SaveAllFiles();
-	}
+	SaveScriptedEdits();
 	szPrinted.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// makeconst..., makestatic:
-// The member function at the caret made const (makeconst; "makeconst:a" whatever its bodies do that a const
-// function can't, which is printed) or static (makestatic), with what the status bar would say.
+// functiontomember: the function at the caret made a member function of its first parameter's class.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditMakeconst(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditFunctiontomember(const char*, Ptr<CIDEEditorTab>)
+{
+	ConvertMemberStep(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// membertofunction: the member function at the caret made a function.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMembertofunction(const char*, Ptr<CIDEEditorTab>)
+{
+	ConvertMemberStep(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member function at the caret made const or static (bStatic), with what the status bar would say; with
+// bAnyway whatever its bodies do that a const function can't, which is printed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ChangeQualifierStep(bool bStatic, bool bAnyway)
 {
 	SIDEQualifierChange	sChange;
 	CChars				szPrinted;
 	size				uiConflict;
-	bool				bStatic;
 
-	bStatic = (strcmp(szStep, "makestatic") == 0);
 	sChange.Init();
 	szPrinted.Init();
 	if (!mpcContent->GetMemberQualifier()->Find(bStatic, &sChange))
@@ -731,14 +951,11 @@ void CIDEScript::EditMakeconst(const char* szStep, Ptr<CIDEEditorTab>)
 		{
 			printf("Conflict: %s\n", sChange.aszConflicts.GetText(uiConflict));
 		}
-		if ((sChange.aszConflicts.NumElements() == 0) || (strcmp(szStep, "makeconst:a") == 0))
+		if ((sChange.aszConflicts.NumElements() == 0) || bAnyway)
 		{
 			mpcContent->GetMemberQualifier()->Change(&sChange, &szPrinted);
 			printf("Status: %s\n", szPrinted.Text());
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
 	}
 	szPrinted.Kill();
@@ -748,12 +965,45 @@ void CIDEScript::EditMakeconst(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// templateinterface, templateinterface:comment, templateinterface:class:<...>, templateinterface:derive:<...>:
-// What the template the caret is in needs of its parameters (templateinterface); or that written as a comment
-// over it, or as an abstract class with a name.
+// makeconst: the member function at the caret made const, if nothing stands in the way.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditTemplateinterface(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditMakeconst(const char*, Ptr<CIDEEditorTab>)
+{
+	ChangeQualifierStep(false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// makeconst:<...>: the member function at the caret made const; "makeconst:a" whatever its bodies do that a
+// const function can't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMakeconstArg(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ChangeQualifierStep(false, strcmp(szArgument, "a") == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// makestatic: the member function at the caret made static.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMakestatic(const char*, Ptr<CIDEEditorTab>)
+{
+	ChangeQualifierStep(true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the template the caret is in needs of its parameters; with bWrite, that written as iKind (a comment over
+// it, or an abstract class named szName; bDerive: the classes it is used with made to derive from it).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::TemplateInterfaceStep(bool bWrite, int iKind, const char* szName, bool bDerive)
 {
 	SIDETemplateInterface	sInterface;
 	CChars					szPrinted;
@@ -767,27 +1017,63 @@ void CIDEScript::EditTemplateinterface(const char* szStep, Ptr<CIDEEditorTab>)
 	else
 	{
 		printf("%s", mpcContent->GetTemplateInterface()->PrintInterface(&sInterface, &szPrinted));
-		if (szStep[17] == ':')
+		if (bWrite)
 		{
 			szPrinted.Clear();
-			if (szStep[18] == 'd')
-			{
-				//templateinterface:derive:<Name>: as a class, the classes it is used with made to derive from it.
-				mpcContent->GetTemplateInterface()->Write(&sInterface, IDE_INTERFACE_CLASS, &szStep[25], &szPrinted, true);
-			}
-			else
-			{
-				mpcContent->GetTemplateInterface()->Write(&sInterface, (szStep[19] == 'l') ? IDE_INTERFACE_CLASS : IDE_INTERFACE_COMMENT, (szStep[19] == 'l') ? &szStep[24] : "", &szPrinted);
-			}
+			mpcContent->GetTemplateInterface()->Write(&sInterface, iKind, szName, &szPrinted, bDerive);
 			printf("Status: %s\n", szPrinted.Text());
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
 	}
 	szPrinted.Kill();
 	sInterface.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// templateinterface: what the template the caret is in needs of its parameters.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditTemplateinterface(const char*, Ptr<CIDEEditorTab>)
+{
+	TemplateInterfaceStep(false, IDE_INTERFACE_COMMENT, "", false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// templateinterface:comment: what the template the caret is in needs of its parameters, written as a comment
+// over it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditTemplateinterfaceComment(const char*, Ptr<CIDEEditorTab>)
+{
+	TemplateInterfaceStep(true, IDE_INTERFACE_COMMENT, "", false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// templateinterface:class:<...>: what the template the caret is in needs of its parameters, written as an
+// abstract class with a name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditTemplateinterfaceClass(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	TemplateInterfaceStep(true, IDE_INTERFACE_CLASS, szArgument, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// templateinterface:derive:<...>: what the template the caret is in needs of its parameters, written as an
+// abstract class with a name, the classes it is used with made to derive from it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditTemplateinterfaceDerive(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	TemplateInterfaceStep(true, IDE_INTERFACE_CLASS, szArgument, true);
 }
 
 
@@ -810,12 +1096,11 @@ void CIDEScript::EditEnumtoclassNocasts(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// convertableenum, enumtoclass:
-// What Convert Enum to Enum Class found for the enum at the caret (convertableenum); or it converted, with what
-// the status bar would say.
+// What Convert Enum to Enum Class found for the enum at the caret; with bConvert, it converted, with what the
+// status bar would say.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditConvertableenum(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ConvertEnumStep(bool bConvert)
 {
 	SIDEEnumConversion	sConversion;
 	CChars				szPrinted;
@@ -830,15 +1115,12 @@ void CIDEScript::EditConvertableenum(const char* szStep, Ptr<CIDEEditorTab>)
 	{
 		mpcContent->GetConvertEnum()->FindCasts(&sConversion);
 		printf("%s", mpcContent->GetConvertEnum()->PrintConversion(&sConversion, &szPrinted));
-		if (strcmp(szStep, "enumtoclass") == 0)
+		if (bConvert)
 		{
 			szPrinted.Clear();
 			mpcContent->GetConvertEnum()->Convert(&sConversion, &szPrinted);
 			printf("Status: %s\n", szPrinted.Text());
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
 	}
 	szPrinted.Kill();
@@ -848,83 +1130,127 @@ void CIDEScript::EditConvertableenum(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pointertoreference, referencetopointer:
-// The parameter or local variable at the caret made a reference (or a pointer), with what the status bar
-// would say: what was changed, or why nothing was.
+// convertableenum: what Convert Enum to Enum Class found for the enum at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditPointertoreference(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditConvertableenum(const char*, Ptr<CIDEEditorTab>)
+{
+	ConvertEnumStep(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// enumtoclass: the enum at the caret converted to an enum class.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditEnumtoclass(const char*, Ptr<CIDEEditorTab>)
+{
+	ConvertEnumStep(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The parameter or local variable at the caret made a reference (bToReference) or a pointer, with what the
+// status bar would say: what was changed, or why nothing was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ConvertPointerStep(bool bToReference)
 {
 	CChars	szPrinted;
 
 	szPrinted.Init();
-	if (!mpcContent->GetConvertPointer()->Convert(strcmp(szStep, "pointertoreference") == 0, &szPrinted) && szPrinted.Empty())
+	if (!mpcContent->GetConvertPointer()->Convert(bToReference, &szPrinted) && szPrinted.Empty())
 	{
 		szPrinted.Set("nothing at the caret");
 	}
 	printf("Status: %s\n", szPrinted.Text());
-	if (gbIDEScriptRenameSaves)
-	{
-		mpcContent->GetDocuments()->SaveAllFiles();
-	}
+	SaveScriptedEdits();
 	szPrinted.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// macro, macroconvert, macroenum:<...>, macroinline:<...>:
-// The macro at the caret: its #define, its uses and what Convert Macro would make of it (macro); or it
-// converted (macroconvert), the #defines it stands among made an enum ("macroenum:EName", no name for an
-// enum without one), or it inlined ("macroinline:all" at every use, "macroinline:this" at the caret's).
+// pointertoreference: the parameter or local variable at the caret made a reference.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditMacro(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditPointertoreference(const char*, Ptr<CIDEEditorTab>)
+{
+	ConvertPointerStep(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// referencetopointer: the parameter or local variable at the caret made a pointer.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditReferencetopointer(const char*, Ptr<CIDEEditorTab>)
+{
+	ConvertPointerStep(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The macro at the caret, found for a macro step; "Macro: none" is printed if there isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::FindScriptMacro(SIDEMacro* psMacro)
+{
+	if (!mpcContent->GetConvertMacro()->FindMacro(psMacro))
+	{
+		printf("Macro: none\n");
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// macro:
+// The macro at the caret: its #define, its uses and what Convert Macro would make of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMacro(const char*, Ptr<CIDEEditorTab>)
+{
+	SIDEMacro	sMacro;
+	CChars		szPrinted;
+
+	sMacro.Init();
+	szPrinted.Init();
+	if (FindScriptMacro(&sMacro))
+	{
+		mpcContent->GetConvertMacro()->FindConversion(&sMacro);
+		printf("%s", mpcContent->GetConvertMacro()->PrintMacro(&sMacro, &szPrinted));
+	}
+	SaveScriptedEdits();
+	szPrinted.Kill();
+	sMacro.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// macroconvert:
+// The macro at the caret converted, with what stands in the way and what the status bar would say.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMacroconvert(const char*, Ptr<CIDEEditorTab>)
 {
 	SIDEMacro	sMacro;
 	CChars		szPrinted;
 	size		uiConflict;
-	int			iMode;
 
 	sMacro.Init();
 	szPrinted.Init();
-	if (!mpcContent->GetConvertMacro()->FindMacro(&sMacro))
-	{
-		printf("Macro: none\n");
-	}
-	else if (strncmp(szStep, "macroinline:", 12) == 0)
-	{
-		iMode = (strcmp(&szStep[12], "this") == 0) ? IDE_MACRO_INLINE_THIS : IDE_MACRO_INLINE_ALL;
-		if (mpcContent->GetConvertMacro()->GetInlineProblem(&sMacro, iMode))
-		{
-			printf("Inline Macro: %s\n", mpcContent->GetConvertMacro()->GetInlineProblem(&sMacro, iMode));
-		}
-		else
-		{
-			mpcContent->GetConvertMacro()->Inline(&sMacro, iMode, &szPrinted);
-			printf("Status: %s\n", szPrinted.Text());
-		}
-	}
-	else
+	if (FindScriptMacro(&sMacro))
 	{
 		mpcContent->GetConvertMacro()->FindConversion(&sMacro);
-		if (strcmp(szStep, "macro") == 0)
-		{
-			printf("%s", mpcContent->GetConvertMacro()->PrintMacro(&sMacro, &szPrinted));
-		}
-		else if (strncmp(szStep, "macroenum:", 10) == 0)
-		{
-			if (mpcContent->GetConvertMacro()->GetEnumProblem(&sMacro, &szStep[10]))
-			{
-				printf("Convert Macro: %s\n", mpcContent->GetConvertMacro()->GetEnumProblem(&sMacro, &szStep[10]));
-			}
-			else
-			{
-				mpcContent->GetConvertMacro()->ConvertToEnum(&sMacro, &szStep[10], &szPrinted);
-				printf("Status: %s\n", szPrinted.Text());
-			}
-		}
-		else if (!sMacro.bPossible)
+		if (!sMacro.bPossible)
 		{
 			printf("Convert Macro: %s can't be: %s\n", sMacro.szName.Text(), sMacro.szWhyNot.Text());
 		}
@@ -938,10 +1264,7 @@ void CIDEScript::EditMacro(const char* szStep, Ptr<CIDEEditorTab>)
 			printf("Status: %s\n", szPrinted.Text());
 		}
 	}
-	if (gbIDEScriptRenameSaves)
-	{
-		mpcContent->GetDocuments()->SaveAllFiles();
-	}
+	SaveScriptedEdits();
 	szPrinted.Kill();
 	sMacro.Kill();
 }
@@ -949,12 +1272,77 @@ void CIDEScript::EditMacro(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// includes, optimiseincludes:
-// What Optimise #includes found for the file in the editor (includes): what becomes of each of its #includes
-// and what it is given; or it done (optimiseincludes), with what the status bar would say.
+// macroenum:<...>:
+// The #defines the macro at the caret stands among made an enum ("macroenum:EName", no name for an enum
+// without one).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditIncludes(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditMacroenum(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	SIDEMacro	sMacro;
+	CChars		szPrinted;
+
+	sMacro.Init();
+	szPrinted.Init();
+	if (FindScriptMacro(&sMacro))
+	{
+		mpcContent->GetConvertMacro()->FindConversion(&sMacro);
+		if (mpcContent->GetConvertMacro()->GetEnumProblem(&sMacro, szArgument))
+		{
+			printf("Convert Macro: %s\n", mpcContent->GetConvertMacro()->GetEnumProblem(&sMacro, szArgument));
+		}
+		else
+		{
+			mpcContent->GetConvertMacro()->ConvertToEnum(&sMacro, szArgument, &szPrinted);
+			printf("Status: %s\n", szPrinted.Text());
+		}
+	}
+	SaveScriptedEdits();
+	szPrinted.Kill();
+	sMacro.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// macroinline:<...>:
+// The macro at the caret inlined ("macroinline:all" at every use, "macroinline:this" at the caret's).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMacroinline(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	SIDEMacro	sMacro;
+	CChars		szPrinted;
+	int			iMode;
+
+	sMacro.Init();
+	szPrinted.Init();
+	if (FindScriptMacro(&sMacro))
+	{
+		iMode = (strcmp(szArgument, "this") == 0) ? IDE_MACRO_INLINE_THIS : IDE_MACRO_INLINE_ALL;
+		if (mpcContent->GetConvertMacro()->GetInlineProblem(&sMacro, iMode))
+		{
+			printf("Inline Macro: %s\n", mpcContent->GetConvertMacro()->GetInlineProblem(&sMacro, iMode));
+		}
+		else
+		{
+			mpcContent->GetConvertMacro()->Inline(&sMacro, iMode, &szPrinted);
+			printf("Status: %s\n", szPrinted.Text());
+		}
+	}
+	SaveScriptedEdits();
+	szPrinted.Kill();
+	sMacro.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Optimise #includes found for the file in the editor: what becomes of each of its #includes and what it is
+// given; with bOptimise, it done, with what the status bar would say.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OptimiseIncludesStep(bool bOptimise)
 {
 	SIDEIncludePlan	sPlan;
 	CChars			szPrinted;
@@ -965,7 +1353,7 @@ void CIDEScript::EditIncludes(const char* szStep, Ptr<CIDEEditorTab>)
 	{
 		printf("Optimise #includes: no file\n");
 	}
-	else if (strcmp(szStep, "includes") == 0)
+	else if (!bOptimise)
 	{
 		printf("%s", mpcContent->GetIncludes()->PrintPlan(&sPlan, &szPrinted));
 	}
@@ -977,23 +1365,41 @@ void CIDEScript::EditIncludes(const char* szStep, Ptr<CIDEEditorTab>)
 		printf("%s", mpcContent->GetIncludes()->PrintPlan(&sPlan, &szPrinted));
 	}
 	sPlan.Kill();
-	if (gbIDEScriptRenameSaves)
-	{
-		mpcContent->GetDocuments()->SaveAllFiles();
-	}
+	SaveScriptedEdits();
 	szPrinted.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// encapsulable, encapsulate:<...>:
-// What Encapsulate Field found for the field at the caret (encapsulable): its names and every place it is
-// used; or it encapsulated as letters ask ("encapsulate:gsp": a getter, a setter, protected; i: in the class's
-// own functions too; a: all the same, whatever stands in the way), which is printed.
+// includes: what Optimise #includes found for the file in the editor.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditEncapsulable(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditIncludes(const char*, Ptr<CIDEEditorTab>)
+{
+	OptimiseIncludesStep(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// optimiseincludes: the file in the editor's #includes optimised.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditOptimiseincludes(const char*, Ptr<CIDEEditorTab>)
+{
+	OptimiseIncludesStep(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Encapsulate Field found for the field at the caret: its names and every place it is used; or, with
+// szLetters, it encapsulated as the letters ask ("gsp": a getter, a setter, protected; i: in the class's own
+// functions too; a: all the same, whatever stands in the way), which is printed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EncapsulateFieldStep(const char* szLetters)
 {
 	SIDEEncapsulation	sEncapsulation;
 	CArrayChars			aszConflicts;
@@ -1006,16 +1412,16 @@ void CIDEScript::EditEncapsulable(const char* szStep, Ptr<CIDEEditorTab>)
 	{
 		printf("Encapsulate Field: no field\n");
 	}
-	else if ((szStep[11] != ':') || !sEncapsulation.bPossible)
+	else if ((szLetters == NULL) || !sEncapsulation.bPossible)
 	{
 		printf("%s", mpcContent->GetEncapsulateField()->PrintEncapsulation(&sEncapsulation, &szPrinted));
 	}
 	else
 	{
-		sEncapsulation.bGetter = (strchr(&szStep[12], 'g') != NULL);
-		sEncapsulation.bSetter = (strchr(&szStep[12], 's') != NULL);
-		sEncapsulation.bProtect = (strchr(&szStep[12], 'p') != NULL);
-		sEncapsulation.bInside = (strchr(&szStep[12], 'i') != NULL);
+		sEncapsulation.bGetter = (strchr(szLetters, 'g') != NULL);
+		sEncapsulation.bSetter = (strchr(szLetters, 's') != NULL);
+		sEncapsulation.bProtect = (strchr(szLetters, 'p') != NULL);
+		sEncapsulation.bInside = (strchr(szLetters, 'i') != NULL);
 		if (mpcContent->GetEncapsulateField()->GetProblem(&sEncapsulation))
 		{
 			printf("Encapsulate Field: %s\n", mpcContent->GetEncapsulateField()->GetProblem(&sEncapsulation));
@@ -1028,13 +1434,10 @@ void CIDEScript::EditEncapsulable(const char* szStep, Ptr<CIDEEditorTab>)
 			{
 				printf("Conflict: %s\n", aszConflicts.GetText(uiConflict));
 			}
-			if ((aszConflicts.NumElements() == 0) || (strchr(&szStep[12], 'a') != NULL))
+			if ((aszConflicts.NumElements() == 0) || (strchr(szLetters, 'a') != NULL))
 			{
 				mpcContent->GetEncapsulateField()->Encapsulate(&sEncapsulation);
-				if (gbIDEScriptRenameSaves)
-				{
-					mpcContent->GetDocuments()->SaveAllFiles();
-				}
+				SaveScriptedEdits();
 			}
 			aszConflicts.Kill();
 		}
@@ -1046,13 +1449,34 @@ void CIDEScript::EditEncapsulable(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// inlinablefunction, inlinefunction:<...>:
-// What Inline Function found for the function at the caret (inlinablefunction); or it inlined: at every call
-// and taken out ("inlinefunction:all"), at every call and kept ("keep"), or at the call at the caret
-// ("this"), if nothing stands in the way; what does is printed, and "all:anyway" inlines all the same.
+// encapsulable: what Encapsulate Field found for the field at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditInlinablefunction(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditEncapsulable(const char*, Ptr<CIDEEditorTab>)
+{
+	EncapsulateFieldStep(NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// encapsulate:<...>: the field at the caret encapsulated as letters ask ("encapsulate:gsp").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditEncapsulate(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	EncapsulateFieldStep(szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Inline Function found for the function at the caret; with szMode, it inlined: at every call and taken out
+// ("all"), at every call and kept ("keep"), or at the call at the caret ("this"), if nothing stands in the way;
+// what does is printed, and "all:anyway" inlines all the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::InlineFunctionStep(const char* szMode)
 {
 	SIDEFunctionInlining	sInlining;
 	CArrayChars				aszConflicts;
@@ -1069,22 +1493,19 @@ void CIDEScript::EditInlinablefunction(const char* szStep, Ptr<CIDEEditorTab>)
 	else
 	{
 		printf("%s", mpcContent->GetInlineFunction()->PrintInlining(&sInlining, &szPrinted));
-		if (sInlining.bPossible && (szStep[14] == ':'))
+		if (sInlining.bPossible && szMode)
 		{
-			iMode = (szStep[15] == 'a') ? IDE_INLINE_ALL_AND_DELETE : ((szStep[15] == 'k') ? IDE_INLINE_ALL : IDE_INLINE_THIS);
+			iMode = (szMode[0] == 'a') ? IDE_INLINE_ALL_AND_DELETE : ((szMode[0] == 'k') ? IDE_INLINE_ALL : IDE_INLINE_THIS);
 			aszConflicts.Init();
 			mpcContent->GetInlineFunction()->FindConflicts(&sInlining, iMode, &aszConflicts);
 			for (uiConflict = 0; uiConflict < aszConflicts.NumElements(); uiConflict++)
 			{
 				printf("Conflict: %s\n", aszConflicts.GetText(uiConflict));
 			}
-			if ((aszConflicts.NumElements() == 0) || (strstr(szStep, ":anyway") != NULL))
+			if ((aszConflicts.NumElements() == 0) || (strstr(szMode, ":anyway") != NULL))
 			{
 				mpcContent->GetInlineFunction()->Inline(&sInlining, iMode);
-				if (gbIDEScriptRenameSaves)
-				{
-					mpcContent->GetDocuments()->SaveAllFiles();
-				}
+				SaveScriptedEdits();
 			}
 			aszConflicts.Kill();
 		}
@@ -1096,17 +1517,40 @@ void CIDEScript::EditInlinablefunction(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// extractable, extract:<...>, extractpointers:<...>, extractstatic:<...>, extractduplicates:<...>:
-// What Extract Method found for the selection (extractable): the function it would be and each variable's part
-// in it; or the method extracted with a name (extract:<name>), with what it would be given by reference given
-// by pointer (extractpointers:<name>, the dialog's tick), or static (extractstatic:<name>), or with the other
-// places it is written made calls too (extractduplicates:<name>: "Duplicates: line 40 in CMix::Sum, ...").
+// inlinablefunction: what Inline Function found for the function at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditExtractable(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditInlinablefunction(const char*, Ptr<CIDEEditorTab>)
 {
-	SIDEExtraction	sExtraction;
-	CChars			szPrinted;
+	InlineFunctionStep(NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inlinefunction:<...>: the function at the caret inlined ("inlinefunction:all", "keep", "this", "all:anyway").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditInlinefunction(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	InlineFunctionStep(szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Extract Method found for the selection: the function it would be and each variable's part in it; or,
+// with szName, the method extracted with that name, with what it would be given by reference given by pointer
+// (bPointers, the dialog's tick), or static (bStatic), or with the other places it is written made calls too
+// (bDuplicates: "Duplicates: line 40 in CMix::Sum, ...").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ExtractMethodStep(const char* szName, bool bPointers, bool bStatic, bool bDuplicates)
+{
+	SIDEExtraction				sExtraction;
+	CArrayIDEExtractDuplicates	apsDuplicates;
+	CChars						szPrinted;
+	size						uiDuplicate;
 
 	sExtraction.Init();
 	if (!mpcContent->GetExtractMethod()->FindExtraction(&sExtraction))
@@ -1118,15 +1562,12 @@ void CIDEScript::EditExtractable(const char* szStep, Ptr<CIDEEditorTab>)
 		szPrinted.Init();
 		printf("%s", mpcContent->GetExtractMethod()->PrintExtraction(&sExtraction, &szPrinted));
 		szPrinted.Kill();
-		if (sExtraction.bPossible && strchr(szStep, ':'))
+		if (sExtraction.bPossible && szName)
 		{
-			sExtraction.bPointers = (strncmp(szStep, "extractpointers:", 16) == 0);
-			sExtraction.bStatic = (strncmp(szStep, "extractstatic:", 14) == 0);
-			CArrayIDEExtractDuplicates	apsDuplicates;
-			size						uiDuplicate;
-
+			sExtraction.bPointers = bPointers;
+			sExtraction.bStatic = bStatic;
 			apsDuplicates.Init();
-			if (strncmp(szStep, "extractduplicates:", 18) == 0)
+			if (bDuplicates)
 			{
 				mpcContent->GetExtractMethod()->FindDuplicates(&sExtraction, &apsDuplicates);
 				printf("Duplicates:%s", (apsDuplicates.NumElements() == 0) ? " none" : "");
@@ -1138,14 +1579,11 @@ void CIDEScript::EditExtractable(const char* szStep, Ptr<CIDEEditorTab>)
 				printf("\n");
 			}
 			szPrinted.Init();
-			mpcContent->GetExtractMethod()->Extract(&sExtraction, strchr(szStep, ':') + 1, &szPrinted, &apsDuplicates);
+			mpcContent->GetExtractMethod()->Extract(&sExtraction, szName, &szPrinted, &apsDuplicates);
 			printf("Status: %s\n", szPrinted.Text());
 			szPrinted.Kill();
 			mpcContent->GetExtractMethod()->KillDuplicates(&apsDuplicates);
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
 	}
 	sExtraction.Kill();
@@ -1154,13 +1592,69 @@ void CIDEScript::EditExtractable(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// typedefable, typedef:<...>, typedefone:<...>, typedeffiles:<...>:
-// What Introduce Typedef found for the selection (typedefable); or the typedef introduced with a name, for
-// every place the type is written (typedef:<name>) or the selected one (typedefone:<name>); or for every place
-// in the file and in the files that #include it, which are printed (typedeffiles:<name>).
+// extractable: what Extract Method found for the selection.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditTypedefable(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditExtractable(const char*, Ptr<CIDEEditorTab>)
+{
+	ExtractMethodStep(NULL, false, false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extract:<...>: the selection extracted as a method with a name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditExtract(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ExtractMethodStep(szArgument, false, false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extractpointers:<...>: the selection extracted as a method with a name, what it would be given by reference
+// given by pointer.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditExtractpointers(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ExtractMethodStep(szArgument, true, false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extractstatic:<...>: the selection extracted as a static method with a name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditExtractstatic(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ExtractMethodStep(szArgument, false, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// extractduplicates:<...>: the selection extracted as a method with a name, the other places it is written made
+// calls too.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditExtractduplicates(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ExtractMethodStep(szArgument, false, false, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Introduce Typedef found for the selection; with szName, the typedef introduced with that name, for every
+// place the type is written (bEvery) or the selected one; or, with bFiles, for every place in the file and in
+// the files that #include it, which are printed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::IntroduceTypedefStep(const char* szName, bool bEvery, bool bFiles)
 {
 	SIDETypedef	sTypedef;
 	CChars		szPrinted;
@@ -1175,25 +1669,21 @@ void CIDEScript::EditTypedefable(const char* szStep, Ptr<CIDEEditorTab>)
 		szPrinted.Init();
 		printf("%s", mpcContent->GetIntroduceTypedef()->PrintTypedef(&sTypedef, &szPrinted));
 		szPrinted.Kill();
-		if (sTypedef.bPossible && (szStep[7] == ':'))
+		if (szName)
 		{
-			mpcContent->GetIntroduceTypedef()->Introduce(&sTypedef, &szStep[8], true);
-		}
-		else if (sTypedef.bPossible && (szStep[7] == 'o'))
-		{
-			mpcContent->GetIntroduceTypedef()->Introduce(&sTypedef, &szStep[11], false);
-		}
-		else if (sTypedef.bPossible && (szStep[7] == 'f'))
-		{
-			mpcContent->GetIntroduceTypedef()->FindIncluders(&sTypedef);
-			szPrinted.Init();
-			printf("%s", mpcContent->GetIntroduceTypedef()->PrintIncluders(&sTypedef, &szPrinted));
-			szPrinted.Kill();
-			mpcContent->GetIntroduceTypedef()->Introduce(&sTypedef, &szStep[13], true, true);
-		}
-		if (gbIDEScriptRenameSaves && (szStep[7] != 'a'))
-		{
-			mpcContent->GetDocuments()->SaveAllFiles();
+			if (sTypedef.bPossible && bFiles)
+			{
+				mpcContent->GetIntroduceTypedef()->FindIncluders(&sTypedef);
+				szPrinted.Init();
+				printf("%s", mpcContent->GetIntroduceTypedef()->PrintIncluders(&sTypedef, &szPrinted));
+				szPrinted.Kill();
+				mpcContent->GetIntroduceTypedef()->Introduce(&sTypedef, szName, true, true);
+			}
+			else if (sTypedef.bPossible)
+			{
+				mpcContent->GetIntroduceTypedef()->Introduce(&sTypedef, szName, bEvery);
+			}
+			SaveScriptedEdits();
 		}
 	}
 	sTypedef.Kill();
@@ -1202,12 +1692,56 @@ void CIDEScript::EditTypedefable(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// inlinable, inlinevariable, inlinevariable:anyway:
-// What Inline Variable found for the variable at the caret (inlinable); or it inlined, if nothing stands in
-// the way (what does is printed, and ":anyway" inlines all the same, as Continue does).
+// typedefable: what Introduce Typedef found for the selection.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditInlinable(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditTypedefable(const char*, Ptr<CIDEEditorTab>)
+{
+	IntroduceTypedefStep(NULL, false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// typedef:<...>: a typedef introduced with a name for every place the selected type is written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditTypedef(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceTypedefStep(szArgument, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// typedefone:<...>: a typedef introduced with a name for the selected place only.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditTypedefone(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceTypedefStep(szArgument, false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// typedeffiles:<...>: a typedef introduced with a name for every place in the file and in the files that
+// #include it, which are printed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditTypedeffiles(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceTypedefStep(szArgument, true, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Inline Variable found for the variable at the caret; with bInline, it inlined if nothing stands in the
+// way (what does is printed, and bAnyway inlines all the same, as Continue does).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::InlineVariableStep(bool bInline, bool bAnyway)
 {
 	SIDEInlining	sInlining;
 	CChars			szPrinted;
@@ -1226,13 +1760,10 @@ void CIDEScript::EditInlinable(const char* szStep, Ptr<CIDEEditorTab>)
 		{
 			printf("Conflict: %s\n", sInlining.aszConflicts.GetText(uiConflict));
 		}
-		if (sInlining.bPossible && (strcmp(szStep, "inlinable") != 0) && ((sInlining.aszConflicts.NumElements() == 0) || (strcmp(szStep, "inlinevariable:anyway") == 0)))
+		if (sInlining.bPossible && bInline && ((sInlining.aszConflicts.NumElements() == 0) || bAnyway))
 		{
 			mpcContent->GetInlineVariable()->Inline(&sInlining);
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
 	}
 	szPrinted.Kill();
@@ -1242,13 +1773,45 @@ void CIDEScript::EditInlinable(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// movablenamespace, movetonamespace:<...>, movetonamespaceusings:<...>, movetonamespacealone:<...>:
-// What Move to Namespace finds at the caret (movablenamespace), or it moved to a namespace ("movetonamespace:A::B",
-// "movetonamespace:" for the global one; movetonamespaceusings: with using-declarations), with the functions
-// that take it as the dialog has them, ticked, or without them (movetonamespacealone:).
+// inlinable: what Inline Variable found for the variable at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditMovablenamespace(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditInlinable(const char*, Ptr<CIDEEditorTab>)
+{
+	InlineVariableStep(false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inlinevariable: the variable at the caret inlined, if nothing stands in the way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditInlinevariable(const char*, Ptr<CIDEEditorTab>)
+{
+	InlineVariableStep(true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// inlinevariable:anyway: the variable at the caret inlined, whatever stands in the way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditInlinevariableAnyway(const char*, Ptr<CIDEEditorTab>)
+{
+	InlineVariableStep(true, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Move to Namespace finds at the caret; with szNamespace, it moved to that namespace ("A::B", empty for the
+// global one; bUsings: with using-declarations), with the functions that take it as the dialog has them,
+// ticked, or without them (bAlone).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::MoveNamespaceStep(const char* szNamespace, bool bUsings, bool bAlone)
 {
 	SIDENamespaceMove	sMove;
 	CChars				szPrinted;
@@ -1264,24 +1827,66 @@ void CIDEScript::EditMovablenamespace(const char* szStep, Ptr<CIDEEditorTab>)
 	else
 	{
 		printf("%s", mpcContent->GetMoveNamespace()->PrintMove(&sMove, &szPrinted));
-		if (sMove.bMovable && (strcmp(szStep, "movablenamespace") != 0))
+		if (sMove.bMovable && szNamespace)
 		{
-			if (strncmp(szStep, "movetonamespacealone:", 21) != 0)
+			if (!bAlone)
 			{
 				mpcContent->GetMoveNamespace()->TakeAllWith(&sMove);
 			}
-			mpcContent->GetMoveNamespace()->Move(&sMove, strchr(szStep, ':') + 1, strncmp(szStep, "movetonamespaceusings:", 22) == 0, &szStatus);
+			mpcContent->GetMoveNamespace()->Move(&sMove, szNamespace, bUsings, &szStatus);
 			printf("Move to Namespace status: %s\n", szStatus.Text());
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
 	}
 	mpcContent->GetMoveNamespace()->KillUnits();
 	szStatus.Kill();
 	szPrinted.Kill();
 	sMove.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// movablenamespace: what Move to Namespace finds at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMovablenamespace(const char*, Ptr<CIDEEditorTab>)
+{
+	MoveNamespaceStep(NULL, false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// movetonamespace:<...>: what is at the caret moved to a namespace ("movetonamespace:A::B", "movetonamespace:" for
+// the global one), with the functions that take it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMovetonamespace(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MoveNamespaceStep(szArgument, false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// movetonamespaceusings:<...>: what is at the caret moved to a namespace, with using-declarations.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMovetonamespaceusings(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MoveNamespaceStep(szArgument, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// movetonamespacealone:<...>: what is at the caret moved to a namespace, without the functions that take it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMovetonamespacealone(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MoveNamespaceStep(szArgument, false, true);
 }
 
 
@@ -1324,17 +1929,15 @@ void CIDEScript::EditCopyclass(const char* szArgument, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// movableclass, moveclass:<...>:
-// What Move Class to Its Own Files found for the class at the caret (movableclass); or the class moved to
-// files of a name ("moveclass:Drum"; "moveclass:" for the name suggested), if they can have it.
+// What Move Class to Its Own Files found for the class at the caret; with szStem, the class moved to files of
+// that name (empty for the name suggested), if they can have it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditMovableclass(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::MoveClassStep(const char* szStem)
 {
 	SIDEClassMove	sMove;
 	CChars			szPrinted;
 	CChars			szProblem;
-	const char*		szStem;
 
 	sMove.Init();
 	szPrinted.Init();
@@ -1342,13 +1945,16 @@ void CIDEScript::EditMovableclass(const char* szStep, Ptr<CIDEEditorTab>)
 	{
 		printf("Move Class: no class\n");
 	}
-	else if ((strcmp(szStep, "movableclass") == 0) || !sMove.bMovable)
+	else if ((szStem == NULL) || !sMove.bMovable)
 	{
 		printf("%s", mpcContent->GetMoveClass()->PrintMove(&sMove, &szPrinted));
 	}
 	else
 	{
-		szStem = (szStep[10] != '\0') ? &szStep[10] : sMove.szStem.Text();
+		if (szStem[0] == '\0')
+		{
+			szStem = sMove.szStem.Text();
+		}
 		szProblem.Init();
 		if (mpcContent->GetMoveClass()->FindProblem(&sMove, szStem, &szProblem))
 		{
@@ -1362,6 +1968,29 @@ void CIDEScript::EditMovableclass(const char* szStep, Ptr<CIDEEditorTab>)
 	}
 	szPrinted.Kill();
 	sMove.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// movableclass: what Move Class to Its Own Files found for the class at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMovableclass(const char*, Ptr<CIDEEditorTab>)
+{
+	MoveClassStep(NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// moveclass:<...>: the class at the caret moved to files of a name ("moveclass:Drum"; "moveclass:" for the name
+// suggested).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditMoveclass(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	MoveClassStep(szArgument);
 }
 
 
@@ -1384,26 +2013,21 @@ void CIDEScript::EditPrintlabel(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// changeable, changesignature:<...>, changesignatureanyway:<...>:
-// What Change Signature found for the function at the caret (changeable); or its signature changed to a list
-// (CIDEChangeSignature::ParseChange: "1;0=iFirst;+int|iNew|5|;return=int;name=Start"), if nothing stands in the way
-// (changesignature:<list>) or whatever does (changesignatureanyway:<list>): what stands in the way is printed,
-// each as "Conflict: ...".  What is edited is saved if renamesearch's s is given.
+// What Change Signature found for the function at the caret; with szSpec, its signature changed to a list
+// (CIDEChangeSignature::ParseChange: "1;0=iFirst;+int|iNew|5|;return=int;name=Start"), if nothing stands in the
+// way or bAnyway: what stands in the way is printed, each as "Conflict: ...".  What is edited is saved if
+// renamesearch's s is given.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditChangeable(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::ChangeSignatureStep(const char* szSpec, bool bAnyway)
 {
 	SIDESignature		sSignature;
 	SIDESignatureChange	sChange;
 	CArrayChars			aszConflicts;
 	CChars				szPrinted;
 	CChars				szProblem;
-	const char*			szSpec;
 	size				uiConflict;
-	bool				bAnyway;
 
-	bAnyway = (strncmp(szStep, "changesignatureanyway:", 22) == 0);
-	szSpec = bAnyway ? &szStep[22] : ((szStep[15] == ':') ? &szStep[16] : NULL);
 	sSignature.Init();
 	if (!mpcContent->GetSignatures()->FindSignature(&sSignature))
 	{
@@ -1437,10 +2061,7 @@ void CIDEScript::EditChangeable(const char* szStep, Ptr<CIDEEditorTab>)
 				if ((aszConflicts.NumElements() == 0) || bAnyway)
 				{
 					mpcContent->GetChangeSignature()->Change(&sSignature, &sChange);
-					if (gbIDEScriptRenameSaves)
-					{
-						mpcContent->GetDocuments()->SaveAllFiles();
-					}
+					SaveScriptedEdits();
 				}
 				else
 				{
@@ -1458,13 +2079,46 @@ void CIDEScript::EditChangeable(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// introducecandidates, introducechoose:<...>:
-// With nothing selected, the expressions at the caret that Introduce Variable offers, innermost first, as
-// "Expressions: a | a + b | f(a + b)" (introducecandidates); or one of them chosen, from 0, which selects it
-// (introducechoose:<n>).
+// changeable: what Change Signature found for the function at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditIntroducecandidates(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditChangeable(const char*, Ptr<CIDEEditorTab>)
+{
+	ChangeSignatureStep(NULL, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// changesignature:<...>: the function at the caret's signature changed to a list, if nothing stands in the way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditChangesignature(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ChangeSignatureStep(szArgument, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// changesignatureanyway:<...>: the function at the caret's signature changed to a list, whatever stands in the
+// way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditChangesignatureanyway(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	ChangeSignatureStep(szArgument, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introducecandidates:
+// With nothing selected, the expressions at the caret that Introduce Variable offers, innermost first, as
+// "Expressions: a | a + b | f(a + b)".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroducecandidates(const char*, Ptr<CIDEEditorTab>)
 {
 	CArrayChars	aszCandidates;
 	size		uiCandidates;
@@ -1472,69 +2126,75 @@ void CIDEScript::EditIntroducecandidates(const char* szStep, Ptr<CIDEEditorTab>)
 
 	aszCandidates.Init();
 	uiCandidates = mpcContent->GetIntroduceVariable()->FindCandidates(&aszCandidates);
-	if (szStep[15] == ':')
+	printf("Expressions:");
+	for (uiCandidate = 0; uiCandidate < uiCandidates; uiCandidate++)
 	{
-		mpcContent->GetIntroduceVariable()->ChooseCandidate((size)atoi(&szStep[16]));
+		printf("%s %s", (uiCandidate > 0) ? " |" : "", aszCandidates.GetText(uiCandidate));
 	}
-	else
-	{
-		printf("Expressions:");
-		for (uiCandidate = 0; uiCandidate < uiCandidates; uiCandidate++)
-		{
-			printf("%s %s", (uiCandidate > 0) ? " |" : "", aszCandidates.GetText(uiCandidate));
-		}
-		printf("\n");
-	}
+	printf("\n");
 	aszCandidates.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// introducefield:<...>, introducefieldinit:<...>, introduceconstant:<...>, introduceconstantfile:<...>, introduceparameter:<...>, introduceparameterkeep:<...>, introduciblekinds:
-// The selection introduced as a field, a constant or a parameter with a name, for every occurrence of it
-// ("introducefield:miCount"; introducefieldinit: assigned in the class's Init; introduceparameterkeep: no parameter removed; no name: the one suggested; introduceconstantfile: for every occurrence in the
-// file, with how many the function and the file have); or what each kind would be called and why it
-// can't be one (introduciblekinds).
+// introducechoose:<...>:
+// With nothing selected, one of the expressions at the caret that Introduce Variable offers chosen, from 0,
+// which selects it (introducechoose:<n>).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditIntroducefield(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditIntroducechoose(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	CArrayChars	aszCandidates;
+
+	aszCandidates.Init();
+	mpcContent->GetIntroduceVariable()->FindCandidates(&aszCandidates);
+	mpcContent->GetIntroduceVariable()->ChooseCandidate((size)atoi(szArgument));
+	aszCandidates.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the selection can be introduced (as a variable, a field, a constant or a parameter); if it can't,
+// why is printed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::FindPossibleIntroduction(SIDEIntroduction* psIntroduction)
+{
+	if (!mpcContent->GetIntroduceVariable()->FindIntroduction(psIntroduction))
+	{
+		printf("Introduce: nothing is selected\n");
+		return false;
+	}
+	else if (!psIntroduction->bPossible)
+	{
+		printf("Introduce: can't be: %s\n", psIntroduction->szWhyNot.Text());
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selection introduced as iKind (a field, a constant or a parameter) with a name, for every occurrence of it
+// (szGiven; empty for the one suggested; bInInit: assigned in the class's Init; bRemoveParameters false: no
+// parameter removed; bWholeFile: for every occurrence in the file, with how many the function and the file
+// have).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::IntroduceStep(int iKind, const char* szGiven, bool bInInit, bool bRemoveParameters, bool bWholeFile)
 {
 	SIDEIntroduction	sIntroduction;
 	CChars				szName;
-	const char*			szGiven;
-	const char*			szProblem;
-	int					iKind;
-
-	static const char*	aszKinds[] = { "Variable", "Field", "Constant", "Parameter" };
 
 	sIntroduction.Init();
-	if (!mpcContent->GetIntroduceVariable()->FindIntroduction(&sIntroduction))
+	if (FindPossibleIntroduction(&sIntroduction))
 	{
-		printf("Introduce: nothing is selected\n");
-	}
-	else if (!sIntroduction.bPossible)
-	{
-		printf("Introduce: can't be: %s\n", sIntroduction.szWhyNot.Text());
-	}
-	else if (strcmp(szStep, "introduciblekinds") == 0)
-	{
-		for (iKind = IDE_INTRODUCE_FIELD; iKind <= IDE_INTRODUCE_PARAMETER; iKind++)
-		{
-			szName.Init();
-			mpcContent->GetIntroduceVariable()->AppendSuggestedName(&sIntroduction, iKind, &szName);
-			szProblem = mpcContent->GetIntroduceVariable()->GetKindProblem(&sIntroduction, iKind);
-			printf("Introduce %s: %s%s%s\n", aszKinds[iKind], szName.Text(), szProblem ? ", can't be: " : "", szProblem ? szProblem : "");
-			szName.Kill();
-		}
-	}
-	else
-	{
-		iKind = (szStep[9] == 'f') ? IDE_INTRODUCE_FIELD : ((szStep[9] == 'c') ? IDE_INTRODUCE_CONSTANT : IDE_INTRODUCE_PARAMETER);
-		szGiven = strchr(szStep, ':') + 1;
-		sIntroduction.bInInit = (strncmp(szStep, "introducefieldinit:", 19) == 0);
-		sIntroduction.bRemoveParameters = (strncmp(szStep, "introduceparameterkeep:", 23) != 0);
-		if (strncmp(szStep, "introduceconstantfile:", 22) == 0)
+		sIntroduction.bInInit = bInInit;
+		sIntroduction.bRemoveParameters = bRemoveParameters;
+		if (bWholeFile)
 		{
 			sIntroduction.bWholeFile = true;
 			printf("Introduce Constant: %d in the function, %d in the file\n", (int)sIntroduction.asOccurrences.NumElements(), (int)sIntroduction.asFileOccurrences.NumElements());
@@ -1546,9 +2206,105 @@ void CIDEScript::EditIntroducefield(const char* szStep, Ptr<CIDEEditorTab>)
 		}
 		mpcContent->GetIntroduceVariable()->Introduce(&sIntroduction, szName.Text(), true, NULL, iKind);
 		szName.Kill();
-		if (gbIDEScriptRenameSaves)
+		SaveScriptedEdits();
+	}
+	sIntroduction.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introducefield:<...>: the selection introduced as a field ("introducefield:miCount"; no name: the one
+// suggested).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroducefield(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceStep(IDE_INTRODUCE_FIELD, szArgument, false, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introducefieldinit:<...>: the selection introduced as a field assigned in the class's Init.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroducefieldinit(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceStep(IDE_INTRODUCE_FIELD, szArgument, true, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introduceconstant:<...>: the selection introduced as a constant.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroduceconstant(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceStep(IDE_INTRODUCE_CONSTANT, szArgument, false, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introduceconstantfile:<...>: the selection introduced as a constant for every occurrence in the file, with how
+// many the function and the file have.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroduceconstantfile(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceStep(IDE_INTRODUCE_CONSTANT, szArgument, false, true, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introduceparameter:<...>: the selection introduced as a parameter.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroduceparameter(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceStep(IDE_INTRODUCE_PARAMETER, szArgument, false, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introduceparameterkeep:<...>: the selection introduced as a parameter, no parameter removed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroduceparameterkeep(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceStep(IDE_INTRODUCE_PARAMETER, szArgument, false, false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introduciblekinds:
+// What the selection would be called as each kind (a field, a constant, a parameter) and why it can't be one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroduciblekinds(const char*, Ptr<CIDEEditorTab>)
+{
+	SIDEIntroduction	sIntroduction;
+	CChars				szName;
+	const char*			szProblem;
+	int					iKind;
+
+	static const char*	aszKinds[] = { "Variable", "Field", "Constant", "Parameter" };
+
+	sIntroduction.Init();
+	if (FindPossibleIntroduction(&sIntroduction))
+	{
+		for (iKind = IDE_INTRODUCE_FIELD; iKind <= IDE_INTRODUCE_PARAMETER; iKind++)
 		{
-			mpcContent->GetDocuments()->SaveAllFiles();
+			szName.Init();
+			mpcContent->GetIntroduceVariable()->AppendSuggestedName(&sIntroduction, iKind, &szName);
+			szProblem = mpcContent->GetIntroduceVariable()->GetKindProblem(&sIntroduction, iKind);
+			printf("Introduce %s: %s%s%s\n", aszKinds[iKind], szName.Text(), szProblem ? ", can't be: " : "", szProblem ? szProblem : "");
+			szName.Kill();
 		}
 	}
 	sIntroduction.Kill();
@@ -1557,13 +2313,12 @@ void CIDEScript::EditIntroducefield(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// introducible, introduce:<...>, introduceone:<...>:
-// What Introduce Variable would do for the selection (introducible); or the variable introduced with a name, for
-// every occurrence of the expression (introduce:<name>) or the selected one (introduceone:<name>).  What is
-// edited is saved if renamesearch's s is given.
+// What Introduce Variable would do for the selection; with szName, the variable introduced with that name, for
+// every occurrence of the expression (bEvery) or the selected one.  What is edited is saved if renamesearch's s
+// is given.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditIntroducible(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::IntroduceVariableStep(const char* szName, bool bEvery)
 {
 	SIDEIntroduction	sIntroduction;
 	CChars				szPrinted;
@@ -1578,20 +2333,49 @@ void CIDEScript::EditIntroducible(const char* szStep, Ptr<CIDEEditorTab>)
 		szPrinted.Init();
 		printf("%s", mpcContent->GetIntroduceVariable()->PrintIntroduction(&sIntroduction, &szPrinted));
 		szPrinted.Kill();
-		if (sIntroduction.bPossible && (szStep[9] == ':'))
+		if (szName)
 		{
-			mpcContent->GetIntroduceVariable()->Introduce(&sIntroduction, &szStep[10], true);
-		}
-		else if (sIntroduction.bPossible && (szStep[9] == 'o'))
-		{
-			mpcContent->GetIntroduceVariable()->Introduce(&sIntroduction, &szStep[13], false);
-		}
-		if (gbIDEScriptRenameSaves && (szStep[9] != 'b'))
-		{
-			mpcContent->GetDocuments()->SaveAllFiles();
+			if (sIntroduction.bPossible)
+			{
+				mpcContent->GetIntroduceVariable()->Introduce(&sIntroduction, szName, bEvery);
+			}
+			SaveScriptedEdits();
 		}
 	}
 	sIntroduction.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introducible: what Introduce Variable would do for the selection.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroducible(const char*, Ptr<CIDEEditorTab>)
+{
+	IntroduceVariableStep(NULL, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introduce:<...>: a variable introduced with a name for every occurrence of the selected expression.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroduce(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceVariableStep(szArgument, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// introduceone:<...>: a variable introduced with a name for the selected expression only.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditIntroduceone(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	IntroduceVariableStep(szArgument, false);
 }
 
 
@@ -1609,21 +2393,16 @@ void CIDEScript::EditSafedeletesearch(const char* szArgument, Ptr<CIDEEditorTab>
 
 //////////////////////////////////////////////////////////////////////////
 //
-// safedeletable, safedelete, safedelete:anyway:
-// What Safe Delete would take out for what is at the caret and what would be left using it (safedeletable); or
-// it deleted if nothing uses it (safedelete), or whatever uses it (safedelete:anyway).  What is edited is saved
-// if renamesearch's s is given.
+// What Safe Delete would take out for what is at the caret and what would be left using it; with bDelete, it
+// deleted if nothing uses it, or whatever uses it (bAnyway).  What is edited is saved if renamesearch's s is
+// given.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditSafedeletable(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::SafeDeleteStep(bool bDelete, bool bAnyway)
 {
 	SIDESafeDeletion	sDeletion;
 	CChars				szPrinted;
-	bool				bOnlyFind;
-	bool				bAnyway;
 
-	bOnlyFind = (strcmp(szStep, "safedeletable") == 0);
-	bAnyway = (strcmp(szStep, "safedelete:anyway") == 0);
 	sDeletion.Init();
 	if (!mpcContent->GetSafeDelete()->FindDeletion(&sDeletion))
 	{
@@ -1634,15 +2413,12 @@ void CIDEScript::EditSafedeletable(const char* szStep, Ptr<CIDEEditorTab>)
 		szPrinted.Init();
 		printf("%s", mpcContent->GetSafeDelete()->PrintDeletion(&sDeletion, &szPrinted));
 		szPrinted.Kill();
-		if (sDeletion.bDeletable && !bOnlyFind && ((sDeletion.NumUsages() == 0) || bAnyway))
+		if (sDeletion.bDeletable && bDelete && ((sDeletion.NumUsages() == 0) || bAnyway))
 		{
 			mpcContent->GetSafeDelete()->Delete(&sDeletion);
-			if (gbIDEScriptRenameSaves)
-			{
-				mpcContent->GetDocuments()->SaveAllFiles();
-			}
+			SaveScriptedEdits();
 		}
-		else if (sDeletion.bDeletable && !bOnlyFind)
+		else if (sDeletion.bDeletable && bDelete)
 		{
 			printf("Safe Delete: not deleted, it is used\n");
 		}
@@ -1653,11 +2429,43 @@ void CIDEScript::EditSafedeletable(const char* szStep, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// renamable, rename:<...>:
-// What Rename would rename at the caret, or renames it.
+// safedeletable: what Safe Delete would take out for what is at the caret.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEScript::EditRenamable(const char* szStep, Ptr<CIDEEditorTab>)
+void CIDEScript::EditSafedeletable(const char*, Ptr<CIDEEditorTab>)
+{
+	SafeDeleteStep(false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// safedelete: what is at the caret deleted, if nothing uses it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditSafedelete(const char*, Ptr<CIDEEditorTab>)
+{
+	SafeDeleteStep(true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// safedelete:anyway: what is at the caret deleted, whatever uses it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditSafedeleteAnyway(const char*, Ptr<CIDEEditorTab>)
+{
+	SafeDeleteStep(true, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Rename would rename at the caret; with szNewName, it renamed to that.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::RenameAtCaret(const char* szNewName)
 {
 	SIDERenameTarget	sTarget;
 
@@ -1670,14 +2478,11 @@ void CIDEScript::EditRenamable(const char* szStep, Ptr<CIDEEditorTab>)
 	{
 		printf("Rename: %s [%s] can't be renamed: %s\n", sTarget.szName.Text(), sTarget.szKey.Text(), sTarget.szWhyNot.Text());
 	}
-	else if (szStep[6] == ':')
+	else if (szNewName)
 	{
-		mpcContent->GetRename()->RenameClass(&sTarget, &szStep[7], gbIDEScriptClassFiles);
-		if (gbIDEScriptRenameSaves)
-		{
-			mpcContent->GetDocuments()->SaveAllFiles();
-		}
-		printf("Rename: %s [%s] to %s\n", sTarget.szName.Text(), sTarget.szKey.Text(), &szStep[7]);
+		mpcContent->GetRename()->RenameClass(&sTarget, szNewName, gbIDEScriptClassFiles);
+		SaveScriptedEdits();
+		printf("Rename: %s [%s] to %s\n", sTarget.szName.Text(), sTarget.szKey.Text(), szNewName);
 	}
 	else
 	{
@@ -1688,4 +2493,26 @@ void CIDEScript::EditRenamable(const char* szStep, Ptr<CIDEEditorTab>)
 		}
 	}
 	sTarget.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// renamable: what Rename would rename at the caret.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditRenamable(const char*, Ptr<CIDEEditorTab>)
+{
+	RenameAtCaret(NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// rename:<...>: what is at the caret renamed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditRename(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	RenameAtCaret(szArgument);
 }
