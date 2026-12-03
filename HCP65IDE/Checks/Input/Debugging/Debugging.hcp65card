@@ -2,4 +2,5 @@
 <Card Image="Output\Debugging.img">
   <Program File="Output\$(Platform)\$(Configuration)\debugging.exe" Path="\boottest.exe"/>
   <Program File="..\..\..\..\..\HCP65\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\OS.SYS" Path="\OS\OS.SYS" Lines="Kernel"/>
+  <Program File="..\..\..\..\..\HCP65\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\OS2.SYS" Path="\OS\OS2.SYS"/>
 </Card>
