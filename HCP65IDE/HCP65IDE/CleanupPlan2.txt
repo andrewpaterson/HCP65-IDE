@@ -560,8 +560,8 @@ E2. IDE: the script reads the features' 14 variables once, into a struct it owns
     went.  HCP65-IDE's CLAUDE.md and checks.md say which variables script a run.  IDEChecks.py 591 pass.
 
 
-S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2 planned (questions 16, 17).
-------------------------------------------------------------------------------------------------------
+S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2 planned (question 16 decided, 17 open).
+----------------------------------------------------------------------------------------------------------------
 
 What is there (IDEScript.cpp, 5,239 lines).  A step is run by five functions, each an if chain that hands what it
 doesn't take to the next: RunCommand (:197) takes "edit:" steps to RunEditStep (:1920), which falls to
@@ -1232,7 +1232,8 @@ Questions for the user
    made by the content, the six its members.  The others considered: free functions given the content; into
    CIDESignatures after all.
 
-16. Open (S2b, 2026-12-03): how a step that answers to several names knows which it was given.
+16. Decided (the user, 2026-12-03: "Function per name (Recommended)"): (a).  Not a go-ahead to build it.
+   How a step that answers to several names knows which it was given:
    (a) Recommended: a function for each name, over a worker given what the names differ by (EditRenamable is
      RenameAtCaret(NULL), EditRename is RenameAtCaret(szArgument)).  The table then says what each name runs, and
      Go to Definition from a row lands on the code for that name, as the debugger's table already does.  Cost:
