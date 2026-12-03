@@ -291,6 +291,13 @@ T4 (L) Files under the kernal (question 1).  Recommended: the kernal's file call
    with the current directory kept by Libc65 (a string the relative paths are joined to: the kernal has none), so
    BaseLib's 65 files don't change.  Handles go back when a process ends, as its memory does.  TestHCP65Lib tests
    each call; TestLibc65's file tests run under the kernal too.  This is real HCP65 work: every program gets files.
+   Built 2026-12-03, HCP65 7c95943, CommonLibraries 30aad8093 (CFatFile::SetCache, CFatVolume::RemoveDirectory).  The calls
+   are COP 16, 32 handles among all processes; open files' cluster buffers are in main memory and a program starts in
+   its executable's folder (the user, 2026-12-03).  The kernal flushes the FAT volume after each call that changes the
+   card: nothing did before, so written files' directory entries and FAT chains stayed in its cache.  TestLibc65 runs
+   on the bare simulator and can't boot the kernal, so its large stdio read and write runs in TestHCP65Lib's Files test
+   instead (FileTest).  Left for T8: seeking past a file's end is refused, the same file open twice may not see the
+   other's writes, and FAT's directory order isn't the host's.
 
 T5 (S) A failed assert under the kernal: BREAK() is a kernal call that ends the program with a failure (exit code
    -1), which the emulator's debugger reports as a stop at that line while one is attached; stp stays for the bare
