@@ -63,7 +63,9 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
 - A scripted run by hand exits only when `HCP65_IDE_SNAPSHOT` is set; `HCP65_IDE_SNAPSHOT_TICKS` (40000 for the
   git status) lets work done on the tick show in it.  The script steps are the tables in `IDEScript.cpp`
   (`CIDEScript::FindCommandStep`, `FindEditStep`), their functions in `IDEScriptCommands.cpp`, `IDEScriptEdit.cpp`,
-  `IDEScriptUsages.cpp`, `IDEScriptOutput.cpp` and `IDEScriptView.cpp`; editor steps start `edit:`.  Results shown
+  `IDEScriptUsages.cpp`, `IDEScriptOutput.cpp` and `IDEScriptView.cpp`; editor steps start `edit:`.  A new name
+  gets a row and a function of its own, given the step's argument (never the whole step; names that share work call a
+  worker, as `EditPullup` and `EditPushdown` call `MoveMembersStep`).  Results shown
   from the index in its order differ between runs: sort them (`SortIDELocations`) before printing.
 - A test run from a private copy of its folder needs its siblings linked beside it (TestBuildLib reads
   `../../TestVisualStudioLib`) and an `Output` folder.

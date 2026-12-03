@@ -68,9 +68,13 @@ of a table, its name (whole, or a prefix an argument follows), whether it needs 
 runs it: the IDE's commands are [`CIDEScript::FindCommandStep`]'s, and `HCP65_IDE_EDIT`'s steps
 [`CIDEScript::FindEditStep`]'s, the editor's, the usages', the output tabs' and the rest in turn, with their functions
 in a file for each (`IDEScriptCommands.cpp`, `IDEScriptEdit.cpp`, `IDEScriptUsages.cpp`, `IDEScriptOutput.cpp`,
-`IDEScriptView.cpp`).  A step that needs a file open, given with none, is looked for further on.  The debugger's
+`IDEScriptView.cpp`).  A step that needs a file open, given with none, is looked for further on.  Each name has a
+function of its own, given the step's argument (what follows a prefix, empty after a whole name) and the active tab,
+never the whole step: the names a feature has share a worker (`EditPullup` and `EditPushdown` both call
+[`CIDEScript::MoveMembersStep`]), so no function tells names apart by reading the step's letters.  The debugger's
 commands are [`CIDEDebugging::SetDebugScript`]'s, a table of steps with a function each, its windows' among them
-([`CIDEDebugging::FindDebugStep`]), so each part's script lives beside the part.  A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]: the script is
+([`CIDEDebugging::FindDebugStep`]), given their argument the same way, so each part's script lives beside the part.
+A dialog the IDE shows is watched ([`CIDEScript::WatchDialog`]: the script is
 the watcher of the content's dialog look, [`SDialogLook`], which [`CDialog::Show`] tells as each dialog is shown and
 once it has closed, so no feature asks for it, and one shown over another is watched until it closes) and answered
 by the caption of the button named in `HCP65_IDE_DIALOG_ANSWER`, after `HCP65_IDE_DIALOG_KEYS` are typed into it;
