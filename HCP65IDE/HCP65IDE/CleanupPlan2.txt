@@ -207,7 +207,7 @@ W2. IDE: the script is the content's look's watcher (CIDEScript is a CKeymapPage
     and editing.md say so.
 
 
-D. A form of rows as a component (R6, and what was behind it).  Built (questions 3 to 3l).
+D. A form of rows as a component (R6, and what was behind it).  D1 to D11 built (questions 3 to 3l); D12 planned.
 ------------------------------------------------------------------------------------------
 
 How it came to this.  D began as two copied helpers, AddFormRow and CreateLabel, and where to put them.  The user
@@ -466,6 +466,25 @@ D11. HCP65 emulator: the controllers' list is a CForm of two rows.
      checks.md, 1da3e3c).  Their references to code weren't resolved: the five solutions' index, run capped but on 8
      threads beside another session's work, squeezed the machine and was stopped, and the user said leave it ("Not
      now", and later "We'll get to it when there is more memory").  architecture.md named CIDERename::QueueRename, which had gone before this plan; its sentence is rewritten.
+D12. The design pages' references to code resolved against the five solutions, as D's note above left undone.  In
+     detail (2026-12-03, the user: "Plan 2 and 3"); not a go-ahead.  Found that day: the memory is there now (this
+     machine has 125 GB, 99 free), and another session made the symbol table of all five of mkdocs.yml's solutions
+     at 14:07 (HCP65 Website/.symbols).  hcp65index -resolve over every page against that table (a script in the
+     session's scratchpad, as code_references.py calls it): 152 pages, 6001 references resolve, no warnings, six
+     errors.  None of the six is in a page this plan changed: each names what was committed after the table was
+     made, by the session building TestBaseLibOnHCP65Plan.txt (HCP65 d7d378e and 228d5f3): [`setvbuf`] three times
+     and [`setbuf`] once in libc65.md, [`KernalLoadMathTables`] in boot.md and in kernal.md.  What is left is to
+     prove it on the site's own build:
+       a. web.sh index: the table made again at the repositories' HEADs.  The three solutions took 100 s and 6.6 GB
+          on 8 threads (DocsPlan D1); five, measured and written here.
+       b. web.sh build: the generators, the checks and the strict build, to 0 errors and 0 warnings.  It needs
+          DeviceROM and LogiCim built (HCP65's CLAUDE.md).  git status before and after in the five repositories: a
+          tracked file the build changes is put back and said, not committed.
+       c. An error in a page this plan changed is mended here.  One in another session's page (the six above, if
+          the new table doesn't resolve them) is told to that session and left to it.
+       d. D's note made true: "Their references to code weren't resolved" becomes what was found and when.
+     Not run beside a full IDEChecks.py run or another index (K8: two heavy runs side by side time out).  Checked
+     by: the build's output.  One commit, of this plan's note (and of a mended page, if one is).
 
 Checked by: TestWindowLib for D1 and D2; D9 to D11 as they say.  For D3 to D6 the whole of IDEChecks.py against a
 baseline; the checks
@@ -844,7 +863,8 @@ G2. IDE: the six label functions go into CIDERenameAssembly (question 9), unchan
 Checked by the whole of IDEChecks.py, each a move.
 
 
-L. Refactorings that are one long function (R2).  Its trial, RemoveParameter, built; the rest planned (question 28, decided).
+L. Refactorings that are one long function (R2).  Its trial, RemoveParameter, L0 and L1's nine built (question 28); L2
+planned (question 29 open).
 ----------------------------------------------------------------------------------------------------------------------------
 
 38 functions are over 200 lines and 148 over 100.  The longest that aren't the script's:
@@ -948,6 +968,44 @@ L1 (M each) The split, as RemoveParameter's: a function for each phase, in the o
     szNamespace), now once (szScope); ExtractMethod::Extract's three "Extract Method: " messages are
     ShowMethodProblem.  The six later splits add 2459 lines and take 1429, mostly the new functions' banners and
     locals.
+
+L2 (S) The end the refactorings that make files share: recorded at L1 for ExtractClass::Extract and MoveClass::Move,
+    and New File's Create is a third.  In detail (2026-12-03, the user: "Plan 2 and 3"; the six splits of L1 stay
+    out, "Leave 1 out"); not a go-ahead.  After BeginCreating and CreateFile each puts its new files' text in by an
+    edit apiece (so undo empties them), checks the edits don't overlap, applies them, saves every file, calls
+    EndCreating told whether it was written, and has the model and the projects read again:
+        CIDEMoveClass::Move           IDEMoveClass.cpp:1679 to 1724
+        CIDEExtractClass::Extract     IDEExtractClass.cpp:739 to 761
+        CIDENewFile::Create           IDENewFile.cpp:661 to 686
+    About 25 lines each, written three ways:
+      - Move and New File put the text in and then ask for an overlap; Extract asks first.  The answer is the same:
+        an overlap is between one file's edits (CIDEFileEdits::HasOverlap asks each file's CIDETextEdits), and a new
+        file has only its one insert.
+      - New File doesn't ask (its edits are only the new files', so none can overlap; Apply would refuse, and its
+        result isn't looked at).
+      - New File has the model and projects read again when it failed too, so twice when files had been made
+        (EndCreating(false) does it as well).
+      - Move begins at :1547, before the edits are worked out, and ends at :1715 or :1721 by one test at the end, the
+        pairing L1's notes say must stay on every path.
+    The step: CIDEMoveClass::FinishCreating(pcEdits, paszPaths, paszTexts, bWrite, pbOverlap), beside BeginCreating
+    and EndCreating.  If bWrite: each path's text put in (not written if a path's text can't be had), the overlap
+    asked, the edits applied and the files saved.  Then, either way, EndCreating told whether it was written, and the
+    model reset and the workspace changed when it was (EndCreating does it when not).  It returns whether it was
+    written.  bWrite false is a failure before the filling (Move's copy finding no target, a CreateFile that
+    failed), so every path after BeginCreating ends with that one call, and the pairing is kept by how it is
+    written rather than by each caller.
+    What stays each caller's: what it says.  The successes name different things ("Moved X to X.h and X.cpp: ...",
+    "Extracted the superclass ...: n members, in ...", "Made X.h and X.cpp from the ... template") and the failures'
+    wording differs ("Can't move X: ", "Can't extract an interface: ", "New: "): shared, they would be a table of
+    wordings for three callers.
+    A difference left (question 29): Extract says nothing when its new files can't be made or opened.  bResult is
+    false with bOverlap false and bTemplates true, and ShowExtractedStatus returns with no status.  Move said nothing
+    there either until CleanupPlan3 R11 ("its new files couldn't be made or opened"); New File says "the files
+    couldn't be made".  Extract's dialog refuses a file that is there already (FindProblem, "is there already"),
+    so it is reached only when the file can't be made (Touch fails) or opened.
+    Expected: about 50 lines fewer, and one place for the rule that what BeginCreating began is ended.  Checked by
+    the areas that have these checks (moving and refactoring for Move and Copy Class, introducing and refactoring
+    for Extract, editor for New File), then a full run.  One commit.
 
 
 V. The libraries (R6).  Planned (questions 26, 27, decided); the GitLib part built.
@@ -1315,6 +1373,9 @@ K4.
 2026-12-03, the last open parts planned in detail: N1, V1 to V3, L0 and L1, K7 and K8 (questions 25 to 28).  Proposed:
 L0 first (a bug), then N1 and K8 (small), then V2, V3 and V1, then K7 a letter at a time, then L1 as question 28
 says.
+2026-12-03, all of that built; then the last two planned (the user: "Leave 1 out.  Plan 2 and 3", 1 being L1's six
+splits with care): L2, the end the refactorings that make files share, and D12, the references to code.  Proposed:
+D12 first (it is mostly checking), then L2 once question 29 is answered.
 
 
 Questions for the user
@@ -1635,3 +1696,8 @@ Questions for the user
        (question 4's rule).
    (b) L0 and all 15 now.
    (c) L0 only; question 4's rule for the rest, as now.
+
+29. Open (L2): what Extract Superclass, Interface and Class say when the new files can't be made or opened.
+   (a) "Can't extract a superclass: its new files couldn't be made or opened." (an interface, a class), as Move and
+       Copy Class say since CleanupPlan3 R11.  Recommended: nothing should fail silently.  No check reaches it.
+   (b) Leave it saying nothing.
