@@ -323,7 +323,7 @@ def MakeDebugging(asProcessor, szDebug, szConfiguration=None):
 	atexit.register(shutil.rmtree, szRoot, True)
 	if szConfiguration:
 		#The build at the start is of the configuration chosen then: the one asked for is built after it.
-		szDebug = 'configuration:' + szConfiguration + ',command:Build.Build,wait:300,built,' + szDebug
+		szDebug = 'configuration:' + szConfiguration + ',command:Build.Build,built,' + szDebug
 	return {'SOLUTION': os.path.join(DEBUGGING, asProcessor['SOLUTION']), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'OPEN': 'Debugging.cpp', 'BUILD': '1',
 			asProcessor['EMULATOR_VARIABLE']: asProcessor['EMULATOR'], 'DEBUG': 'built,' + szDebug, 'PREPARE': asProcessor['PREPARE']}
 
@@ -5164,26 +5164,26 @@ CHECKS = [
 		#The Project tab: nothing until something is built; then the last build's errors and warnings by file (the
 		#W65C816's, which can be more than the check's), and one opened goes to its place.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'edit:problems:project,command:Build.Build,wait:6000,edit:problems:project,edit:problemsopen:project:1,edit:print'}),
+		'DEBUG': 'edit:problems:project,command:Build.Build,built,edit:problems:project,edit:problemsopen:project:1,edit:print'}),
 		[r'^Problems tab: Project$', r'^Nothing has been built yet$', r'^Problems tab: Project$', r'^Kernel\.cpp  \d+ errors, 1 warning$',
 		 r"isn't declared override \[Get\]  3:45$", r'^Problems\.h  1 error$', r'Kernel\.cpp \(focus\) line \d+: '], [r'^Nothing has been built yet$.*\n.*Kernel']),
 	('problems-follow-edits', dict(MakeProblemsKernel(), **{
 		#The last build's problems move with their file's text as it is edited, and the Project tab shows them where they
 		#are once the edits stop (CleanupPlan3 G1, question 10: they stayed on their old lines).
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'command:Build.Build,wait:6000,edit:problems:project,edit:focus:editor,edit:caret:1:1,edit:tap:Enter,edit:tap:Enter,wait:1000,edit:problems:project'}),
+		'DEBUG': 'command:Build.Build,built,edit:problems:project,edit:focus:editor,edit:caret:1:1,edit:tap:Enter,edit:tap:Enter,wait:1000,edit:problems:project'}),
 		[r"isn't declared override \[Get\]  3:45$", r'^Problems tab: Project$', r"isn't declared override \[Get\]  5:45$"], []),
 	('problems-autoscroll', dict(MakeProblemsKernel(), **{
 		#Autoscroll from Source on, the Project tab selects the problem on the caret's line as the caret moves to it
 		#(CleanupPlan3 G1: Problems wasn't among the windows told, so its toggle did nothing).
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'command:Build.Build,wait:6000,edit:problems:project,resultstool:problems:Autoscroll from Source,edit:focus:editor,edit:caret:3:1,wait:300,edit:problems:project'}),
+		'DEBUG': 'command:Build.Build,built,edit:problems:project,resultstool:problems:Autoscroll from Source,edit:focus:editor,edit:caret:3:1,wait:300,edit:problems:project'}),
 		[r'^Problems tab: Project$', r"^Problems selected: .*isn't declared override \[Get\]  3:45$"], []),
 	('problems-cleared-on-close', dict(MakeProblemsKernel(), **{
 		#Closing the solution clears the Project tab, as it clears the other results windows (CleanupPlan3 G1: Problems
 		#was left out of the list that clears them, and kept the closed solution's build).
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
-		'DEBUG': 'command:Build.Build,wait:6000,edit:problems:project,command:File.CloseSolution,wait:500,edit:problems:project'}),
+		'DEBUG': 'command:Build.Build,built,edit:problems:project,command:File.CloseSolution,wait:500,edit:problems:project'}),
 		[r'^Problems tab: Project$', r'^Kernel\.cpp  \d+ errors', r'^Problems tab: Project$', r'^Nothing has been built yet$'], []),
 	('usages-access-filters', {
 		#Show Read Access and Show Write Access, both on to start with: off, a field's usages that read it, or write it, are
@@ -5227,7 +5227,7 @@ CHECKS = [
 		[r'^Set startup project 0:Shared: refused$', r'^Startup project of Tools: \[First\] of 2 applications$'], [r'chosen', r'ERROR']),
 	('startup-project-build', dict(MakeToolsCopy(), **{
 		#An HCP65 build builds the startup project and the library, not the other application.
-		'STARTUP_PROJECT': '0:Second', 'CONFIGURATION': 'Release|HCP65C816', 'DEBUG': 'command:Build.Build,wait:200,printbuild'}),
+		'STARTUP_PROJECT': '0:Second', 'CONFIGURATION': 'Release|HCP65C816', 'DEBUG': 'command:Build.Build,built,printbuild'}),
 		[r'Second: Release\|Win32', r'Shared: Release\|Win32', r'build succeeded'], [r'First: Release\|Win32', r'ERROR']),
 	('find-in-solution', {
 		#Find in Files, whatever the case: the first results with where the text is in each, the first previewed and
@@ -5487,7 +5487,7 @@ CHECKS = [
 		#the program's image given another name and twice the size, and the build writes that file, that long.
 		'DIALOG_ANSWER': 'OK', 'CONFIGURATION': 'Release|HCP65C816',
 		'BUILD_EDITS': 'select:0;set:Image=edited.rom;set:Size=0x200;set:Regions=0x0-0x200@0x0;print',
-		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,command:Build.Build,wait:300,printbuild,printdiskfile:Kernel.vcxproj'}),
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,command:Build.Build,built,printbuild,printdiskfile:Kernel.vcxproj'}),
 		[r'^Build dialog: Release\|HCP65C816, project Kernel$',
 		 r'^Build option: Image \[edited\.rom\] from \[This project, every HCP65C816 configuration\]$',
 		 r'^Status line: Saved the build configurations\.$',
@@ -5526,7 +5526,7 @@ CHECKS = [
 		#which its source says so with an error.
 		'DIALOG_ANSWER': 'OK', 'CONFIGURATION': 'Debug|GCC-x64',
 		'BUILD_EDITS': 'select:0;set:ClCompile.PreprocessorDefinitions=FAIL_ON_PURPOSE;print',
-		'DEBUG': 'command:Build.EditConfigurations,answered:1,command:Build.Build,wait:600,printbuild,printdiskfile:Program.vcxproj'}),
+		'DEBUG': 'command:Build.EditConfigurations,answered:1,command:Build.Build,built,printbuild,printdiskfile:Program.vcxproj'}),
 		[r'^Build option: ClCompile\.PreprocessorDefinitions In all: FAIL_ON_PURPOSE;LINUX_GNU;_DEBUG$',
 		 r'error: #error The define reached the compiler', r'^Debug\|GCC-x64 build failed',
 		 r'^      <PreprocessorDefinitions>FAIL_ON_PURPOSE;%\(PreprocessorDefinitions\)</PreprocessorDefinitions>'], [r'build succeeded']),
@@ -5576,7 +5576,7 @@ CHECKS = [
 	('build-nothing-to-build', {
 		#However it came to be, a run configuration whose build configuration isn't there says so when built.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Nothing;build:No|Such',
-		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Build.Build,wait:200,printbuild'},
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Build.Build,built,printbuild'},
 		[r'^Nothing builds No\|Such, which no open solution has: choose another build configuration in Edit Configurations\.$'], []),
 	('run-configuration-tool', {
 		#A run configuration made in the dialog is chosen with its build configuration, and Start runs its tool with its
@@ -5753,12 +5753,12 @@ CHECKS = [
 		[r"^Status line: Opened shapes\.md with the system's program\.$", r'Docs[/\\]shapes\.md$'], [r"Couldn't open"]),
 	('docs-build', dict(MakeDocsCopy(), **{
 		#A Makefile project is built by its build command, its output the build's: Site's prints a problem as GCC would.
-		'WAIT_INDEX': '1', 'CONFIGURATION': 'Debug|GCC-x64', 'DEBUG': 'command:Build.Build,wait:200,printbuild'}),
+		'WAIT_INDEX': '1', 'CONFIGURATION': 'Debug|GCC-x64', 'DEBUG': 'command:Build.Build,built,printbuild'}),
 		[r'Building Site: echo', r'^\.\./Docs/shapes\.md:4:9: error: a problem the website build found$', r'build succeeded'], [r'MSVC builds need Windows']),
 	('docs-build-problems', dict(MakeDocsGCCErrorCopy(), **{
 		#The Project tab after a build whose problem is GCC's form (file:line:column: fatal error: text): its row is
 		#the text and its place (CleanupPlan3 W2: it was the whole output line, as only MSVC's "): " was looked for).
-		'WAIT_INDEX': '1', 'CONFIGURATION': 'Debug|GCC-x64', 'DEBUG': 'command:Build.Build,wait:200,edit:problems:project'}),
+		'WAIT_INDEX': '1', 'CONFIGURATION': 'Debug|GCC-x64', 'DEBUG': 'command:Build.Build,built,edit:problems:project'}),
 		[r'^Problems tab: Project$', r'^Shapes\.cpp  1 error$', r'^  a problem GCC found  4:9$'],
 		[r'^  .*Shapes\.cpp:4:9', r'^  .*fatal error']),
 ] + DebuggingChecks(DEBUGGING_W65C816) + DebuggingChecks(DEBUGGING_65C64) + [
