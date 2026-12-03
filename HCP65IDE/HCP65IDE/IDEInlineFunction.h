@@ -35,6 +35,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+struct SIDEInlineEditing;
 
 
 //Which calls are inlined.
@@ -213,6 +214,16 @@ protected:
 	void	KeepNestedCalls(SIDEFunctionInlining* psDest);
 	void	ComposeNestedCalls(SIDEFunctionInlining* psInlining, int iMode, CIDEFileEdits* pcFiles, const char* szDefinition);
 	void	AddDeclaration(CArrayIDEFileRanges* pasInserts, CArrayChars* paszTexts, SIDEInlineCall* psCall, const char* szFile, const char* szDeclaration);
+	void	InlineCall(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, int iMode);
+	void	NameOwnParameters(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall);
+	void	InlineStatements(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszValue);
+	void	AppendInlinedStatements(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szDefinition, CChars* pszText);
+	void	HoistReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, CChars* pszValue, CChars* pszText, CChars* pszVariable);
+	void	PlaceReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszValue, CChars* pszText);
+	void	DeclareInlineVariables(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, const char* szVariable);
+	void	PlaceHoistsAndDeclarations(SIDEInlineEditing* psEditing);
+	bool	TakeOutFunction(SIDEInlineEditing* psEditing, int iMode);
+	void	ShowInlinedStatus(SIDEInlineEditing* psEditing, bool bDeleted, bool bOverlap, CChars* pszStatus);
 };
 
 

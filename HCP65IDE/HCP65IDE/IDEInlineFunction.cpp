@@ -1693,6 +1693,59 @@ void CIDEInlineFunction::AddDeclaration(CArrayIDEFileRanges* pasInserts, CArrayC
 }
 
 
+//An Inline Function as it is made: its edits, what goes before statements and at the top of functions, and the counts.
+struct SIDEInlineEditing
+{
+	SIDEFunctionInlining*	psInlining;
+	CIDEFileEdits			cFiles;
+	CArrayIDEFileRanges		asInserts;			//Declarations at the top of the functions calls are in,
+	CArrayChars				aszInsertTexts;
+	CArrayIDEFileRanges		asHoists;			//and statements before the statements calls are taken out of.
+	CArrayChars				aszHoistTexts;
+	CArrayChars				aszHoisted;			//The variables taken out calls' results go in, "<file>|<function>|<name>".
+	const char*				szDefinition;		//The text of the file that defines the function.
+	size					uiInlined;			//The calls inlined,
+	size					uiStayed;			//and those left.
+
+	void	Init(CIDEContent* pcContent, SIDEFunctionInlining* psInlining);
+	void	Kill(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEInlineEditing::Init(CIDEContent* pcContent, SIDEFunctionInlining* psInlining)
+{
+	this->psInlining = psInlining;
+	cFiles.Init(pcContent);
+	asInserts.Init();
+	aszInsertTexts.Init();
+	asHoists.Init();
+	aszHoistTexts.Init();
+	aszHoisted.Init();
+	szDefinition = cFiles.GetText(psInlining->szFileName.Text());
+	uiInlined = 0;
+	uiStayed = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEInlineEditing::Kill(void)
+{
+	aszHoisted.Kill();
+	aszHoistTexts.Kill();
+	KillIDEFileRanges(&asHoists);
+	aszInsertTexts.Kill();
+	KillIDEFileRanges(&asInserts);
+	cFiles.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The function inlined where a mode says, and taken out if it says so
@@ -1701,318 +1754,447 @@ void CIDEInlineFunction::AddDeclaration(CArrayIDEFileRanges* pasInserts, CArrayC
 //////////////////////////////////////////////////////////////////////////
 bool CIDEInlineFunction::Inline(SIDEFunctionInlining* psInlining, int iMode, CChars* pszStatus)
 {
-	CIDEFileEdits		cFiles;
-	CArrayIDEFileRanges	asInserts;
-	CArrayChars			aszInsertTexts;
-	CArrayIDEFileRanges	asHoists;
-	CArrayChars			aszHoistTexts;
-	CArrayChars			aszHoisted;
-	CArrayChars			aszLines;
-	SIDEInlineCall*		psCall;
-	SIDESignatureSite*	psSite;
-	CChars				szText;
-	CChars				szValue;
-	CChars				szStatements;
-	CChars				szLine;
-	CChars				szMessage;
-	CChars				szVariable;
-	const char*			szArgument;
-	const char*			szDefinition;
-	const char*			szFile;
-	size				uiInlined;
-	size				uiStayed;
-	size				uiStart;
-	size				uiEnd;
+	SIDEInlineEditing	sEditing;
 	size				i;
-	size				j;
-	size				k;
 	bool				bDeleted;
 	bool				bOverlap;
-	bool				bFound;
+	bool				bResult;
 
 	if (!psInlining->bPossible)
 	{
 		return false;
 	}
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
-	cFiles.Init(mpcContent);
-	asInserts.Init();
-	aszInsertTexts.Init();
-	asHoists.Init();
-	aszHoistTexts.Init();
-	aszHoisted.Init();
-	szDefinition = cFiles.GetText(psInlining->szFileName.Text());
-	ComposeNestedCalls(psInlining, iMode, &cFiles, szDefinition);
-	uiInlined = 0;
-	uiStayed = 0;
-	for (i = 0; szDefinition && (i < psInlining->apsCalls.NumElements()); i++)
+	sEditing.Init(mpcContent, psInlining);
+	ComposeNestedCalls(psInlining, iMode, &sEditing.cFiles, sEditing.szDefinition);
+	for (i = 0; sEditing.szDefinition && (i < psInlining->apsCalls.NumElements()); i++)
 	{
-		psCall = psInlining->apsCalls.GetPtr(i);
-		if ((iMode == IDE_INLINE_THIS) && !psCall->bSelected)
+		InlineCall(&sEditing, psInlining->apsCalls.GetPtr(i), iMode);
+	}
+	PlaceHoistsAndDeclarations(&sEditing);
+	bDeleted = TakeOutFunction(&sEditing, iMode);
+	bOverlap = false;
+	if (sEditing.szDefinition && ((sEditing.uiInlined > 0) || bDeleted))
+	{
+		bOverlap = !sEditing.cFiles.Apply();
+	}
+	ShowInlinedStatus(&sEditing, bDeleted, bOverlap, pszStatus);
+	bResult = !bOverlap && ((sEditing.uiInlined > 0) || bDeleted);
+	sEditing.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call inlined, if the mode says so (counted as left if not, or if
+// its file can't be read): its value in place of it, for an expression;
+// else its statements in place of its statement, with what becomes of
+// what it returned.  One written in another's arguments is counted
+// only: it is written in that one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::InlineCall(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, int iMode)
+{
+	SIDEFunctionInlining*	psInlining;
+	CChars					szText;
+	CChars					szValue;
+	const char*				szFile;
+
+	psInlining = psEditing->psInlining;
+	if ((iMode == IDE_INLINE_THIS) && !psCall->bSelected)
+	{
+		return;
+	}
+	if (!IsInlined(psInlining, psCall, iMode))
+	{
+		psEditing->uiStayed++;
+		return;
+	}
+	if (psCall->bComposed)
+	{
+		//Written in the call whose arguments it is in.
+		psEditing->uiInlined++;
+		return;
+	}
+	szFile = psEditing->cFiles.GetText(psCall->szFileName.Text());
+	if (!szFile)
+	{
+		psEditing->uiStayed++;
+		return;
+	}
+	NameOwnParameters(psInlining, psCall);
+	szValue.Init();
+	if (psInlining->uiValueEnd > psInlining->uiValue)
+	{
+		AppendBody(psInlining, psCall, psEditing->szDefinition, psInlining->uiValue, psInlining->uiValueEnd, &szValue);
+	}
+	if (psInlining->bExpression)
+	{
+		szText.Init();
+		if (psCall->bWrapped)
 		{
-			continue;
-		}
-		if (!IsInlined(psInlining, psCall, iMode))
-		{
-			uiStayed++;
-			continue;
-		}
-		if (psCall->bComposed)
-		{
-			//Written in the call whose arguments it is in.
-			uiInlined++;
-			continue;
-		}
-		szFile = cFiles.GetText(psCall->szFileName.Text());
-		if (!szFile)
-		{
-			uiStayed++;
-			continue;
-		}
-		//The variables its changed parameters get here: their own names, numbered where the function it goes into
-		//has them.
-		psCall->aszOwnNames.ReInit();
-		for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
-		{
-			szLine.Init(psInlining->aszOwnParameters.GetText(j));
-			for (k = 2; !szLine.Empty() && (psCall->aszNames.Contains(szLine.Text()) || psInlining->aszDeclared.Contains(szLine.Text())); k++)
-			{
-				szLine.Set(psInlining->aszOwnParameters.GetText(j));
-				szLine.Append((uint32)k);
-			}
-			psCall->aszOwnNames.Add(szLine.Text());
-			szLine.Kill();
-		}
-		szValue.Init();
-		if (psInlining->uiValueEnd > psInlining->uiValue)
-		{
-			AppendBody(psInlining, psCall, szDefinition, psInlining->uiValue, psInlining->uiValueEnd, &szValue);
-		}
-		if (psInlining->bExpression)
-		{
-			szText.Init();
-			if (psCall->bWrapped)
-			{
-				szText.Append('(')->Append(szValue)->Append(')');
-			}
-			else
-			{
-				szText.Append(szValue);
-			}
-			cFiles.GetEdits(psCall->szFileName.Text())->Replace(psCall->uiStart, psCall->uiEnd, szText.Text());
-			szText.Kill();
+			szText.Append('(')->Append(szValue)->Append(')');
 		}
 		else
 		{
-			//Its changed parameters' variables given the arguments (or the default values the call leaves out),
-			szText.Init();
-			for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
-			{
-				if (!psCall->aszOwnNames.Get(j)->Empty())
-				{
-					szArgument = (j < psCall->aszArguments.NumElements()) ? psCall->aszArguments.GetText(j) : ((j < psInlining->sSignature.aszOldDefaults.NumElements()) ? psInlining->sSignature.aszOldDefaults.GetText(j) : "");
-					szText.Append(psCall->szIndent)->Append(psCall->aszOwnNames.GetText(j))->Append(" = ")->Append(szArgument)->Append(";\n");
-				}
-			}
+			szText.Append(szValue);
+		}
+		psEditing->cFiles.GetEdits(psCall->szFileName.Text())->Replace(psCall->uiStart, psCall->uiEnd, szText.Text());
+		szText.Kill();
+	}
+	else
+	{
+		InlineStatements(psEditing, psCall, szFile, &szValue);
+	}
+	szValue.Kill();
+	psEditing->uiInlined++;
+}
 
-			//Its statements at the call's statement's indentation, then what becomes of what it returned.
-			szStatements.Init();
-			if (psInlining->uiStatementsEnd > psInlining->uiStatements)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The variables its changed parameters get here: their own names,
+// numbered where the function it goes into has them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::NameOwnParameters(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall)
+{
+	CChars	szLine;
+	size	j;
+	size	k;
+
+	psCall->aszOwnNames.ReInit();
+	for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
+	{
+		szLine.Init(psInlining->aszOwnParameters.GetText(j));
+		for (k = 2; !szLine.Empty() && (psCall->aszNames.Contains(szLine.Text()) || psInlining->aszDeclared.Contains(szLine.Text())); k++)
+		{
+			szLine.Set(psInlining->aszOwnParameters.GetText(j));
+			szLine.Append((uint32)k);
+		}
+		psCall->aszOwnNames.Add(szLine.Text());
+		szLine.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call that is a statement's inlined: its changed parameters'
+// variables given the arguments (or the default values the call leaves
+// out), its statements at the call's statement's indentation, then what
+// becomes of what it returned (szValue); and the declarations it needs.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::InlineStatements(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszValue)
+{
+	SIDEFunctionInlining*	psInlining;
+	CChars					szText;
+	CChars					szVariable;
+	const char*				szArgument;
+	size					j;
+
+	psInlining = psEditing->psInlining;
+	szText.Init();
+	for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
+	{
+		if (!psCall->aszOwnNames.Get(j)->Empty())
+		{
+			szArgument = (j < psCall->aszArguments.NumElements()) ? psCall->aszArguments.GetText(j) : ((j < psInlining->sSignature.aszOldDefaults.NumElements()) ? psInlining->sSignature.aszOldDefaults.GetText(j) : "");
+			szText.Append(psCall->szIndent)->Append(psCall->aszOwnNames.GetText(j))->Append(" = ")->Append(szArgument)->Append(";\n");
+		}
+	}
+	AppendInlinedStatements(psInlining, psCall, psEditing->szDefinition, &szText);
+	szVariable.Init();
+	if (psCall->iContext == IDE_CALL_HOISTED)
+	{
+		HoistReturned(psEditing, psCall, pszValue, &szText, &szVariable);
+	}
+	else
+	{
+		PlaceReturned(psEditing, psCall, szFile, pszValue, &szText);
+	}
+	szText.Kill();
+	DeclareInlineVariables(psEditing, psCall, szFile, szVariable.Text());
+	szVariable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function's statements at the call's statement's indentation.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::AppendInlinedStatements(SIDEFunctionInlining* psInlining, SIDEInlineCall* psCall, const char* szDefinition, CChars* pszText)
+{
+	CArrayChars	aszLines;
+	CChars		szStatements;
+	CChars		szLine;
+	size		j;
+
+	szStatements.Init();
+	if (psInlining->uiStatementsEnd > psInlining->uiStatements)
+	{
+		AppendBody(psInlining, psCall, szDefinition, psInlining->uiStatements, psInlining->uiStatementsEnd, &szStatements);
+		szStatements.Replace("\r", "");
+		aszLines.Init();
+		szStatements.Split(&aszLines, '\n');
+		for (j = 0; j < aszLines.NumElements(); j++)
+		{
+			szLine.Init(aszLines.GetText(j));
+			if (szLine.StartsWith(psInlining->szBodyIndent.Text()))
 			{
-				AppendBody(psInlining, psCall, szDefinition, psInlining->uiStatements, psInlining->uiStatementsEnd, &szStatements);
-				szStatements.Replace("\r", "");
-				aszLines.Init();
-				szStatements.Split(&aszLines, '\n');
-				for (j = 0; j < aszLines.NumElements(); j++)
-				{
-					szLine.Init(aszLines.GetText(j));
-					if (szLine.StartsWith(psInlining->szBodyIndent.Text()))
-					{
-						szText.Append(psCall->szIndent);
-						szText.Append(&szLine.Text()[psInlining->szBodyIndent.Length()]);
-					}
-					else
-					{
-						szLine.StripWhitespace();
-						szText.Append(szLine.Empty() ? "" : psCall->szIndent.Text());
-						szText.Append(szLine);
-					}
-					szText.Append('\n');
-					szLine.Kill();
-				}
-				aszLines.Kill();
-			}
-			szStatements.Kill();
-			szVariable.Init();
-			if (psCall->iContext == IDE_CALL_HOISTED)
-			{
-				//What it returned goes in a variable no other call taken out in this function has, before the
-				//statement, and the variable where the call was.
-				szVariable.Set(psCall->szVariable);
-				for (k = 2; ; k++)
-				{
-					szLine.Init(psCall->szFileName);
-					szLine.Append('|')->Append((uint32)psCall->uiDeclarations)->Append('|')->Append(szVariable);
-					bFound = aszHoisted.Contains(szLine.Text()) || ((k > 2) && (psCall->aszNames.Contains(szVariable.Text()) || psInlining->aszDeclared.Contains(szVariable.Text())));
-					if (!bFound)
-					{
-						aszHoisted.Add(szLine.Text());
-					}
-					szLine.Kill();
-					if (!bFound)
-					{
-						break;
-					}
-					szVariable.Set(psCall->szVariable);
-					szVariable.Append((uint32)k);
-				}
-				szText.Append(psCall->szIndent)->Append(szVariable)->Append(" = ")->Append(szValue)->Append(";\n");
-				bFound = false;
-				for (k = 0; k < asHoists.NumElements(); k++)
-				{
-					if ((asHoists.Get(k)->uiStart == psCall->uiStatement) && (StringInsensitiveCompare(asHoists.Get(k)->szFileName.Text(), psCall->szFileName.Text()) == 0))
-					{
-						aszHoistTexts.Get(k)->Append(szText);
-						bFound = true;
-					}
-				}
-				if (!bFound)
-				{
-					asHoists.Add()->Init(psCall->szFileName.Text(), 0, 0, 0, 0);
-					asHoists.Get(asHoists.NumElements() - 1)->uiStart = psCall->uiStatement;
-					asHoists.Get(asHoists.NumElements() - 1)->uiEnd = psCall->uiStatement + psCall->szIndent.Length();
-					aszHoistTexts.Add(szText.Text());
-				}
-				cFiles.GetEdits(psCall->szFileName.Text())->Replace(psCall->uiStart, psCall->uiEnd, szVariable.Text());
+				pszText->Append(psCall->szIndent);
+				pszText->Append(&szLine.Text()[psInlining->szBodyIndent.Length()]);
 			}
 			else
 			{
-				if (psCall->iContext == IDE_CALL_ASSIGNED)
-				{
-					szText.Append(psCall->szIndent)->Append(psCall->szAssigned)->Append(" = ")->Append(szValue)->Append(";\n");
-				}
-				else if (psCall->iContext == IDE_CALL_RETURNED)
-				{
-					szText.Append(psCall->szIndent)->Append(szValue.Empty() ? "return" : "return ")->Append(szValue)->Append(";\n");
-				}
-				else if (!szValue.Empty() && psInlining->bValueEffects)
-				{
-					szText.Append(psCall->szIndent)->Append(szValue)->Append(";\n");
-				}
-				if (szText.Empty())
-				{
-					//Nothing is left of it: its line goes.
-					uiStart = psCall->uiStatement + psCall->szIndent.Length();
-					uiEnd = psCall->uiStatementEnd;
-					ExtendIDEDeletion(szFile, &uiStart, &uiEnd, true);
-					cFiles.GetEdits(psCall->szFileName.Text())->Replace(uiStart, uiEnd, "");
-				}
-				else
-				{
-					szText.SetLength(szText.Length() - 1);
-					cFiles.GetEdits(psCall->szFileName.Text())->Replace(psCall->uiStatement, psCall->uiStatementEnd, szText.Text());
-				}
+				szLine.StripWhitespace();
+				pszText->Append(szLine.Empty() ? "" : psCall->szIndent.Text());
+				pszText->Append(szLine);
 			}
-			szText.Kill();
-
-			//Its own variables' declarations, with the declarations of the function the call is in, once for each; and
-			//those of its changed parameters' variables and of the one what it returned goes in.
-			for (j = 0; j < psInlining->aszDeclarations.NumElements(); j++)
-			{
-				AddDeclaration(&asInserts, &aszInsertTexts, psCall, szFile, psInlining->aszDeclarations.GetText(j));
-			}
-			for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
-			{
-				if (!psCall->aszOwnNames.Get(j)->Empty())
-				{
-					szLine.Init(psInlining->aszOwnTypes.GetText(j));
-					szLine.Append('\t')->Append(psCall->aszOwnNames.GetText(j))->Append(';');
-					AddDeclaration(&asInserts, &aszInsertTexts, psCall, szFile, szLine.Text());
-					szLine.Kill();
-				}
-			}
-			if (!szVariable.Empty())
-			{
-				szLine.Init(psInlining->szReturnType);
-				szLine.Append('\t')->Append(szVariable)->Append(';');
-				AddDeclaration(&asInserts, &aszInsertTexts, psCall, szFile, szLine.Text());
-				szLine.Kill();
-			}
-			szVariable.Kill();
+			pszText->Append('\n');
+			szLine.Kill();
 		}
-		szValue.Kill();
-		uiInlined++;
+		aszLines.Kill();
 	}
-	for (i = 0; i < asHoists.NumElements(); i++)
+	szStatements.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call taken out of a statement: what it returned goes in a variable
+// no other call taken out in this function has (*pszVariable), before
+// the statement, with its statements (szText), and the variable where
+// the call was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::HoistReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, CChars* pszValue, CChars* pszText, CChars* pszVariable)
+{
+	SIDEFunctionInlining*	psInlining;
+	CChars					szLine;
+	size					k;
+	bool					bFound;
+
+	psInlining = psEditing->psInlining;
+	pszVariable->Set(psCall->szVariable);
+	for (k = 2; ; k++)
 	{
-		//The statements taken out of a statement, before it: its indentation follows them.
-		szFile = cFiles.GetText(asHoists.Get(i)->szFileName.Text());
-		aszHoistTexts.Get(i)->AppendSubString(szFile, asHoists.Get(i)->uiStart, asHoists.Get(i)->uiEnd);
-		cFiles.GetEdits(asHoists.Get(i)->szFileName.Text())->Replace(asHoists.Get(i)->uiStart, asHoists.Get(i)->uiEnd, aszHoistTexts.GetText(i));
-	}
-	for (i = 0; i < asInserts.NumElements(); i++)
-	{
-		//A blank line after them where the function had no declarations (its end says so).
-		if (asInserts.Get(i)->uiEnd != 0)
+		szLine.Init(psCall->szFileName);
+		szLine.Append('|')->Append((uint32)psCall->uiDeclarations)->Append('|')->Append(*pszVariable);
+		bFound = psEditing->aszHoisted.Contains(szLine.Text()) || ((k > 2) && (psCall->aszNames.Contains(pszVariable->Text()) || psInlining->aszDeclared.Contains(pszVariable->Text())));
+		if (!bFound)
 		{
-			aszInsertTexts.Get(i)->Append('\n');
+			psEditing->aszHoisted.Add(szLine.Text());
 		}
-		cFiles.GetEdits(asInserts.Get(i)->szFileName.Text())->Insert(asInserts.Get(i)->uiStart, aszInsertTexts.GetText(i));
+		szLine.Kill();
+		if (!bFound)
+		{
+			break;
+		}
+		pszVariable->Set(psCall->szVariable);
+		pszVariable->Append((uint32)k);
 	}
+	pszText->Append(psCall->szIndent)->Append(*pszVariable)->Append(" = ")->Append(*pszValue)->Append(";\n");
+	bFound = false;
+	for (k = 0; k < psEditing->asHoists.NumElements(); k++)
+	{
+		if ((psEditing->asHoists.Get(k)->uiStart == psCall->uiStatement) && (StringInsensitiveCompare(psEditing->asHoists.Get(k)->szFileName.Text(), psCall->szFileName.Text()) == 0))
+		{
+			psEditing->aszHoistTexts.Get(k)->Append(*pszText);
+			bFound = true;
+		}
+	}
+	if (!bFound)
+	{
+		psEditing->asHoists.Add()->Init(psCall->szFileName.Text(), 0, 0, 0, 0);
+		psEditing->asHoists.Get(psEditing->asHoists.NumElements() - 1)->uiStart = psCall->uiStatement;
+		psEditing->asHoists.Get(psEditing->asHoists.NumElements() - 1)->uiEnd = psCall->uiStatement + psCall->szIndent.Length();
+		psEditing->aszHoistTexts.Add(pszText->Text());
+	}
+	psEditing->cFiles.GetEdits(psCall->szFileName.Text())->Replace(psCall->uiStart, psCall->uiEnd, pszVariable->Text());
+}
 
-	//The function, taken out: every declaration and definition of it, with the comments over them.
-	bDeleted = szDefinition && (iMode == IDE_INLINE_ALL_AND_DELETE) && (uiStayed == 0) && (psInlining->sSignature.asOtherUses.NumElements() == 0);
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The call's statement replaced by its statements (szText) and what
+// becomes of what it returned: assigned, returned, or a statement of its
+// own if working it out does something; or, if nothing is left of it,
+// the statement's line taken out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::PlaceReturned(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, CChars* pszValue, CChars* pszText)
+{
+	size	uiStart;
+	size	uiEnd;
+
+	if (psCall->iContext == IDE_CALL_ASSIGNED)
+	{
+		pszText->Append(psCall->szIndent)->Append(psCall->szAssigned)->Append(" = ")->Append(*pszValue)->Append(";\n");
+	}
+	else if (psCall->iContext == IDE_CALL_RETURNED)
+	{
+		pszText->Append(psCall->szIndent)->Append(pszValue->Empty() ? "return" : "return ")->Append(*pszValue)->Append(";\n");
+	}
+	else if (!pszValue->Empty() && psEditing->psInlining->bValueEffects)
+	{
+		pszText->Append(psCall->szIndent)->Append(*pszValue)->Append(";\n");
+	}
+	if (pszText->Empty())
+	{
+		//Nothing is left of it: its line goes.
+		uiStart = psCall->uiStatement + psCall->szIndent.Length();
+		uiEnd = psCall->uiStatementEnd;
+		ExtendIDEDeletion(szFile, &uiStart, &uiEnd, true);
+		psEditing->cFiles.GetEdits(psCall->szFileName.Text())->Replace(uiStart, uiEnd, "");
+	}
+	else
+	{
+		pszText->SetLength(pszText->Length() - 1);
+		psEditing->cFiles.GetEdits(psCall->szFileName.Text())->Replace(psCall->uiStatement, psCall->uiStatementEnd, pszText->Text());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its own variables' declarations, with the declarations of the
+// function the call is in, once for each; and those of its changed
+// parameters' variables and of the one what it returned goes in
+// (szVariable, empty for none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::DeclareInlineVariables(SIDEInlineEditing* psEditing, SIDEInlineCall* psCall, const char* szFile, const char* szVariable)
+{
+	SIDEFunctionInlining*	psInlining;
+	CChars					szLine;
+	size					j;
+
+	psInlining = psEditing->psInlining;
+	for (j = 0; j < psInlining->aszDeclarations.NumElements(); j++)
+	{
+		AddDeclaration(&psEditing->asInserts, &psEditing->aszInsertTexts, psCall, szFile, psInlining->aszDeclarations.GetText(j));
+	}
+	for (j = 0; j < psInlining->aszOwnParameters.NumElements(); j++)
+	{
+		if (!psCall->aszOwnNames.Get(j)->Empty())
+		{
+			szLine.Init(psInlining->aszOwnTypes.GetText(j));
+			szLine.Append('\t')->Append(psCall->aszOwnNames.GetText(j))->Append(';');
+			AddDeclaration(&psEditing->asInserts, &psEditing->aszInsertTexts, psCall, szFile, szLine.Text());
+			szLine.Kill();
+		}
+	}
+	if (szVariable[0] != '\0')
+	{
+		szLine.Init(psInlining->szReturnType);
+		szLine.Append('\t')->Append(szVariable)->Append(';');
+		AddDeclaration(&psEditing->asInserts, &psEditing->aszInsertTexts, psCall, szFile, szLine.Text());
+		szLine.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The statements taken out of a statement, before it (its indentation
+// follows them); and the declarations at the top of the functions, with
+// a blank line after them where the function had none (its end says
+// so).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::PlaceHoistsAndDeclarations(SIDEInlineEditing* psEditing)
+{
+	const char*	szFile;
+	size		i;
+
+	for (i = 0; i < psEditing->asHoists.NumElements(); i++)
+	{
+		szFile = psEditing->cFiles.GetText(psEditing->asHoists.Get(i)->szFileName.Text());
+		psEditing->aszHoistTexts.Get(i)->AppendSubString(szFile, psEditing->asHoists.Get(i)->uiStart, psEditing->asHoists.Get(i)->uiEnd);
+		psEditing->cFiles.GetEdits(psEditing->asHoists.Get(i)->szFileName.Text())->Replace(psEditing->asHoists.Get(i)->uiStart, psEditing->asHoists.Get(i)->uiEnd, psEditing->aszHoistTexts.GetText(i));
+	}
+	for (i = 0; i < psEditing->asInserts.NumElements(); i++)
+	{
+		if (psEditing->asInserts.Get(i)->uiEnd != 0)
+		{
+			psEditing->aszInsertTexts.Get(i)->Append('\n');
+		}
+		psEditing->cFiles.GetEdits(psEditing->asInserts.Get(i)->szFileName.Text())->Insert(psEditing->asInserts.Get(i)->uiStart, psEditing->aszInsertTexts.GetText(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function, taken out: every declaration and definition of it, with
+// the comments over them.  Only for Inline All and Delete, when no call
+// was left and nothing else names it.  Whether it is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEInlineFunction::TakeOutFunction(SIDEInlineEditing* psEditing, int iMode)
+{
+	SIDEFunctionInlining*	psInlining;
+	SIDESignatureSite*		psSite;
+	const char*				szFile;
+	size					uiStart;
+	size					uiEnd;
+	size					i;
+	bool					bDeleted;
+
+	psInlining = psEditing->psInlining;
+	bDeleted = psEditing->szDefinition && (iMode == IDE_INLINE_ALL_AND_DELETE) && (psEditing->uiStayed == 0) && (psInlining->sSignature.asOtherUses.NumElements() == 0);
 	for (i = 0; bDeleted && (i < psInlining->sSignature.apsSites.NumElements()); i++)
 	{
 		psSite = psInlining->sSignature.apsSites.GetPtr(i);
-		szFile = cFiles.GetText(psSite->szFileName.Text());
+		szFile = psEditing->cFiles.GetText(psSite->szFileName.Text());
 		if (szFile)
 		{
 			FindIDERangeOffsets(szFile, &psSite->sAll, &uiStart, &uiEnd);
 			ExtendIDEDeletion(szFile, &uiStart, &uiEnd, true);
-			cFiles.GetEdits(psSite->szFileName.Text())->Replace(uiStart, uiEnd, "");
+			psEditing->cFiles.GetEdits(psSite->szFileName.Text())->Replace(uiStart, uiEnd, "");
 		}
 	}
-	bOverlap = false;
-	if (szDefinition && ((uiInlined > 0) || bDeleted))
-	{
-		bOverlap = !cFiles.Apply();
-	}
+	return bDeleted;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was done said: the calls inlined and left, and whether the
+// function was taken out; or that the edits overlapped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEInlineFunction::ShowInlinedStatus(SIDEInlineEditing* psEditing, bool bDeleted, bool bOverlap, CChars* pszStatus)
+{
+	SIDEFunctionInlining*	psInlining;
+	CChars					szMessage;
+
+	psInlining = psEditing->psInlining;
 	if (bOverlap)
 	{
 		szMessage.Init("Can't inline ");
 		szMessage.Append(psInlining->sSignature.szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
-		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-		szMessage.Kill();
-		aszHoisted.Kill();
-		aszHoistTexts.Kill();
-		KillIDEFileRanges(&asHoists);
-		aszInsertTexts.Kill();
-		KillIDEFileRanges(&asInserts);
-		cFiles.Kill();
-		return false;
 	}
-
-	szMessage.Init("Inlined ");
-	szMessage.Append(psInlining->sSignature.szName);
-	szMessage.Append(": ");
-	AppendIDECount(&szMessage, uiInlined, " call", " calls");
-	if (uiStayed > 0)
+	else
 	{
-		szMessage.Append(", ");
-		szMessage.Append((uint32)uiStayed);
-		szMessage.Append(" left as they were");
+		szMessage.Init("Inlined ");
+		szMessage.Append(psInlining->sSignature.szName);
+		szMessage.Append(": ");
+		AppendIDECount(&szMessage, psEditing->uiInlined, " call", " calls");
+		if (psEditing->uiStayed > 0)
+		{
+			szMessage.Append(", ");
+			szMessage.Append((uint32)psEditing->uiStayed);
+			szMessage.Append(" left as they were");
+		}
+		szMessage.Append(bDeleted ? "; the function is taken out." : ".");
 	}
-	szMessage.Append(bDeleted ? "; the function is taken out." : ".");
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
-	aszHoisted.Kill();
-	aszHoistTexts.Kill();
-	KillIDEFileRanges(&asHoists);
-	aszInsertTexts.Kill();
-	KillIDEFileRanges(&asInserts);
-	cFiles.Kill();
-	return (uiInlined > 0) || bDeleted;
 }
 
 
