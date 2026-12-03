@@ -887,7 +887,7 @@ L0 (S) A leak found while reading: CIDEMoveMembers::Move's exit when the edits o
     both.  A bug, not a clean-up: the two lines are made the same.  Checked by: the pull and push checks.
     (A null pTab in CIDEIntroduceVariable::IntroduceElsewhere, :1707, was looked at too: its one caller, :2236,
     returns before calling it when the tab is missing, so it is not a bug.)
-    Built 2026-12-03, with the moving area's 57 checks passing.
+    Built 2026-12-03, 01ec9f1, with the moving area's 57 checks passing.
 
 L1 (M each) The split, as RemoveParameter's: a function for each phase, in the order they run, and the locals that
     cross phases in a struct with Init and Kill (SIDE...), beside the function in its .cpp.  The struct's Kill
@@ -1247,6 +1247,7 @@ N1 (S) Planned in detail 2026-12-03 (question 25); not a go-ahead.  At 28b4ebe:
     something a little different (an #include or a #define, at the caret, at a line's very start), so one shared
     function wouldn't serve them without flags.
     Checked by: the build (no warnings), then the moving area's checks.
+    Built 2026-12-03, with the moving area's 57 checks passing.
 
 
 The order proposed

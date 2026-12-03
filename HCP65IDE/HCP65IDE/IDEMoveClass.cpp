@@ -117,11 +117,12 @@ static void ExtendIDEDeletionAtEnd(const char* szText, size* puiStart, size uiEn
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the line at uiLine is an #include, and where the name it
-// includes is (between its quotes or angle brackets).
+// Where the name the #include at uiLine includes is (between its quotes
+// or angle brackets).  False if the line isn't an #include of a name in
+// quotes or angle brackets.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsIDEIncludeLine(const char* szText, size uiLine, size* puiName, size* puiNameEnd)
+static bool FindIDEIncludeName(const char* szText, size uiLine, size* puiName, size* puiNameEnd)
 {
 	size	i;
 	char	cClose;
@@ -879,7 +880,7 @@ void CIDEMoveClass::AppendIncludes(const char* szText, CChars* pszDest)
 		{
 			bCode = true;
 		}
-		if ((iDepth == iGuard) && IsIDEIncludeLine(szText, uiLine, &uiName, &uiNameEnd))
+		if ((iDepth == iGuard) && FindIDEIncludeName(szText, uiLine, &uiName, &uiNameEnd))
 		{
 			pszDest->AppendSubString(szText, uiLine, uiNext);
 			if (!pszDest->EndsWith("\n"))
@@ -945,7 +946,7 @@ bool CIDEMoveClass::FindIncludePlace(const char* szText, const char* szIncluded,
 	for (uiLine = 0; szText[uiLine] != '\0'; uiLine = uiNext)
 	{
 		uiNext = FindIDENextLine(szText, uiLine);
-		if (!IsIDEIncludeLine(szText, uiLine, &uiName, &uiNameEnd))
+		if (!FindIDEIncludeName(szText, uiLine, &uiName, &uiNameEnd))
 		{
 			continue;
 		}
