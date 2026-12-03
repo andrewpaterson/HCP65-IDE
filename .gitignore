@@ -22,6 +22,7 @@ Log.txt
 /Tests/*/*/Output/
 /HCP65IDE/Checks/Input/Debugging/Output/
 /HCP65IDE/Checks/Input/Debugging/Listing/
+/HCP65IDE/Checks/IDEChecks-*/
 /Tests/*/*/Post/
 *.layout.user
 *.hcp65workspace

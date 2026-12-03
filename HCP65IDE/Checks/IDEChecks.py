@@ -174,9 +174,22 @@ BUILD_NAME_CHARACTERS_REFUSED = r"^Build dialog: refused \[A build configuration
 #of TestHCP65Lib's boot card: TestHCP65Lib must have been run, as the card, the boot loader and OS.SYS are its.  The
 #65C64's (Input/Debugging65C64, the same Debugging.cpp with Libc65's Start65C64.asm; a folder of its own, as the W65C816's
 #shared run configurations, Input/Debugging/.run, are every solution's in their folder) is an image run from reset in the X65C64
-#Emulator, a console program (build/X65C64Emulator).
-DEBUGGING = os.path.join(HERE, 'Input', 'Debugging')
-DEBUGGING_65C64_FOLDER = os.path.join(HERE, 'Input', 'Debugging65C64')
+#Emulator, a console program (build/X65C64Emulator).  Each run builds and debugs a copy of its own (CopyDebugging).
+def CopyDebugging():
+	#Input/Debugging and Input/Debugging65C64 copied for this run into Checks/IDEChecks-<random>, which goes when the
+	#run ends: two runs side by side each build, debug and clean their own (CleanupPlan2 K5, question 22).  It is beside
+	#Input, so the projects' paths up to HCP65 and CommonLibraries (..\..\..\..\..\) hold.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-', dir=HERE)
+	atexit.register(shutil.rmtree, szRoot, True)
+	for szName in ['Debugging', 'Debugging65C64']:
+		shutil.copytree(os.path.join(HERE, 'Input', szName), os.path.join(szRoot, szName),
+						ignore=shutil.ignore_patterns('Output', 'Listing', '*.hcp65user', '*.layout.user'))
+	return szRoot
+
+
+DEBUGGING_COPY = CopyDebugging()
+DEBUGGING = os.path.join(DEBUGGING_COPY, 'Debugging')
+DEBUGGING_65C64_FOLDER = os.path.join(DEBUGGING_COPY, 'Debugging65C64')
 DEBUGGING_CARD = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'TestHCP65Lib', 'TestHCP65Lib', 'Output', 'BootCard.img')
 if os.name == 'nt':
 	REFERENCE_EMULATOR = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'x64', 'Release', 'HCP65EmulatorRef.exe')
@@ -187,7 +200,8 @@ else:
 
 
 def CleanDebugging():
-	#What building and debugging Input/Debugging leaves: its build, the card, and the breakpoints and watches it saved.
+	#What building and debugging the run's copy of Input/Debugging leaves: its build, the card, and the breakpoints and
+	#watches it saved.
 	for szFolder in [DEBUGGING, DEBUGGING_65C64_FOLDER]:
 		for szName in ['Output', 'Listing']:
 			shutil.rmtree(os.path.join(szFolder, szName), True)

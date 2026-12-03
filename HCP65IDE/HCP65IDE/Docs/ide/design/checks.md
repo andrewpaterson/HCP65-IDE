@@ -118,7 +118,8 @@ after each run, and a change fails the check; the user's recent solutions, works
 put back at the end if anything changed them.
 
 The debugger's checks build `Checks/Input/Debugging` (a class, a recursive function, an array, a `char*`, an enum
-and a float) for each processor and debug it in its emulator: the W65C816's in `HCP65EmulatorRef`, the HCP65
+and a float) for each processor and debug it in its emulator, each run on a copy of its own beside `Input` (so two
+runs side by side don't empty each other's build: CleanupPlan2 K5): the W65C816's in `HCP65EmulatorRef`, the HCP65
 Emulator drawn into memory, as the start up program of a sparse copy of TestHCP65Lib's boot card (so TestHCP65Lib
 must have run); the 65C64's in the X65C64 Emulator, a console program.  Each run starts from nothing (no build, no
 saved breakpoints or watches: a saved `.hcp65user` would turn a breakpoint the script sets off again).  A scripted
