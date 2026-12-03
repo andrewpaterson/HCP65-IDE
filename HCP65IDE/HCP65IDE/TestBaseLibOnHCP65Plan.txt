@@ -430,7 +430,11 @@ Questions for the user
    needn't; every boot reads 384KB more).  C: UserStart loads them for a program linked with them when they aren't
    loaded yet (the kernal would have to say whether they are).  Open: say if A or C is wanted instead.
    Decided, the user, 2026-12-03: "UserStart asks the kernal to load them.": a program linked with the tables asks
-   the kernal at its start up, and the kernal loads them if they aren't loaded.  Not built yet.
+   the kernal at its start up, and the kernal loads them if they aren't loaded.  Built 2026-12-03, HCP65 228d5f3:
+   KernalLoadMathTables (system call 7) is in UserMathTables.asm, so only a program linked with the tables has it;
+   UserStart calls it, through a weak symbol, before main, and goes on if it fails.  The kernal loads \OS\Math's two
+   files once.  INIT no longer loads them itself.  TestHCP65Lib runs print.exe directly (argument 3), which checks
+   products from the tables.
 11. (T8) A failed assert ends the run under the kernal (T5's BREAK ends the program), so a TestBaseLib run in the IDE
    stops at its first failure and its totals never print.  The full list of failures needed a diagnostic build with
    BaseLib's break switch off.  A (recommended): TestLib reads the program's argument (INIT's "run <path> [argument]")
@@ -448,7 +452,10 @@ Questions for the user
    under the kernal is written 512 bytes at a time, flushed before a read, seek, tell, fflush or fclose and when the
    program ends; the 65 suites' host isn't buffered, as before.  Say if it isn't wanted.
    Decided, the user, 2026-12-03: "Keep it with the option to set a different buffer size defaulting to 512 bytes."
-   (C's way is setvbuf.)  The option isn't built yet.
+   (C's way is setvbuf.)  Built 2026-12-03, HCP65 d7d378e: setvbuf and setbuf.  A FILE's buffer is 512 bytes unless
+   setvbuf gives another size or the caller's own buffer (size 0 keeps 512), full (_IOFBF), line (_IOLBF: a newline
+   writes it) or none (_IONBF).  It is refused once the file is written to, for the console and for another mode.
+   TestHCP65Lib's Files test and TestLibc65 test it.
 13. (T8) FAT names starting with a dot (".gitignore", Linux's hidden files) were refused (FAT_INVALID_FILENAME).  Built
    meanwhile (recommended: Windows' and Linux's FAT allow them): only a name ending with a dot is refused.  BaseLib's
    FAT code, C++ and W65C816 assembly, and a FAT16 test.  Say if it isn't wanted.
@@ -468,4 +475,18 @@ Questions for the user
    E (added 2026-12-03): the kernal hands programs window 0's lower 2MB too, once it has a way to reach it (the
    Blitter Board or a kernal user program): about 6.3MB of heap, enough for TestLayeredConnection but not TestFat16.
    Decided E, the user, 2026-12-03; and A for TestFat16: a smaller FAT16 drive on the W65C816 (at least 4085 clusters,
-   about 2MB at one sector a cluster), its tests checked to test the same.  Not built yet.
+   about 2MB at one sector a cluster), its tests checked to test the same.  A built 2026-12-03, CommonLibraries
+   8f845c451: on the W65C816 a 2.25MB drive (4608 sectors) of 512 byte clusters, about 4.5K of them; the hosts and the
+   65C64 keep the 8MB drive of 1KB clusters.  The given cache test checks its last cluster by the cluster size.
+   TestBaseLib65's W65C816 run passes it (192 asserts).
+   E's way, the user, 2026-12-03: a kernal user program (recommended; not the Blitter Board, nor both): for a copy
+   that touches a bank there the kernal drops to user mode into a copy routine of its own, mapped to see that bank
+   and a bounce bank in main memory, and comes back by COP.  Every machine has it (the Large machine has no socket
+   free for a Blitter Board).  Only heap banks come from there; code, bank 0 and bank $FF stay where the kernal
+   reaches them.  HCP65's Kernal/LowBanksPlan.txt (2026-12-03) is the plan for it.
+   The kernal had no room for it: OS.SYS must end at $03FFFF (the boot loader runs from MPU RAM banks 4-5).  The
+   Release kernal was 193,712 bytes of 196,864, and E's first stage made it 196,791, too big once linked.  The Debug
+   kernal hasn't fitted since HCP65 7c95943 (the file calls, +6.5KB; 197,458 bytes).  Decided, the user, 2026-12-03:
+   a second kernal region in main memory (recommended; not shrinking the kernal, nor moving the boot loader, which
+   would mean reprogramming the ROM): code not needed at start up runs from a main memory bank, and the kernal loads
+   it from the card as it starts.  Programs lose that bank of heap.  Not built yet.
