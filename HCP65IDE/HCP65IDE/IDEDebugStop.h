@@ -93,6 +93,8 @@ protected:
 	CArrayChars				maszFiles;		//Each frame's source file, "" if the line tables haven't its code,
 	CArrayUint32			mauiLines;		//and its line there.
 	size					muiSelected;	//The frame the windows show.
+	bool					mbBreakFrame;	//A failed check's stop: the program's call is still to be selected,
+	bool					mbBreakChosen;	//and it has been, not yet shown in its editor (TakeBreakChosen).
 	size					muiStops;		//The client's stops when the frames were walked, 0 when not stopped.
 	size					muiReplies;		//Its memory replies then,
 	size					muiRegisterReplies;	//and its register replies (an edited register variable read back),
@@ -119,6 +121,7 @@ public:
 	void				AppendFrame(size uiFrame, CChars* pszDest);
 	size				GetSelectedFrame(void) const;
 	bool				SelectFrame(size uiFrame);
+	bool				TakeBreakChosen(void);
 
 	void				SetHexadecimal(bool bHexadecimal);
 	bool				IsHexadecimal(void);
@@ -138,6 +141,7 @@ protected:
 	void				Walk(SAsm65StackRegisters* psRegisters);
 	bool				UseWalker(EAsm65DebugProcessor eProcessor);
 	void				HideAtCall(void);
+	void				SelectBreakFrame(void);
 	SAsm65StackFrame*	GetSelected(void);
 };
 

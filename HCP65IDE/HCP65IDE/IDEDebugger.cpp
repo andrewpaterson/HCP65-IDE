@@ -1830,6 +1830,11 @@ void CIDEDebugger::Stopped(void)
 	case DS_Reset:		mszStatus.Set("Reset, stopped at ");						break;
 	case DS_Process:	mszStatus.Set("A process started, stopped at ");			break;
 	case DS_Module:		mszStatus.Set("A module was loaded, stopped at ");			break;
+	case DS_Break:
+		mszStatus.Set("The program failed a check at ");
+		mcClient.AppendAddress(&mszStatus, mcClient.GetStopDataAddress());
+		mszStatus.Append(" and ends when it goes on; stopped at ");
+		break;
 	case DS_DataBreakpoint:
 		mszStatus.Set("Data breakpoint: ");
 		AppendDataStop(&mszStatus);

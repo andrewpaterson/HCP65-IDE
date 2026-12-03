@@ -298,7 +298,15 @@ void CIDEDebugWindows::Poll(int64 iNow)
 
 	if (mpcStop->Update())
 	{
-		ShowAll();
+		if (mpcStop->TakeBreakChosen())
+		{
+			//A failed check: the program's line that made it, as Visual Studio shows an assert's.
+			ChooseFrame(mpcStop->GetSelectedFrame());
+		}
+		else
+		{
+			ShowAll();
+		}
 	}
 	mpLocals->Poll();
 	mpAutos->Poll();

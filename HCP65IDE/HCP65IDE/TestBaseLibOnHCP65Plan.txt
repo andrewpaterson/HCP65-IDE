@@ -275,6 +275,15 @@ T3 (M) The console under the kernal.  Libc65 built for a kernal program (UserLib
    video), so a kernal setting, off by default, makes it send its output to the UART as well; the emulator writes
    what the UART sends to its standard output, which the IDE's Run tab shows.  Off by default because on the real
    machine the screen would wait on the UART.  A TestHCP65Lib test prints and reads it back.
+   Built 2026-12-03, HCP65 98732c4 (with T5).  Libc65 knows it runs under the kernal by the heap's marker (stdio.cpp's
+   IsKernalConsole) and writes a line a call; UserExit flushes.  The setting is a "console uart" line after
+   STARTUP.TXT's first.  The kernal idles with interrupts off once the start up program ends, so CKernalConsole::Finish
+   sends what the UART still has queued first.  Found on the way: with a Video Board and three Memory Boards the Video
+   Board took window 0, which kernel mode can't reach; private boards now take the windows first, from the top
+   (HCP65 e4788d0, the user's ruling; HCP65/Kernal/LowBanksPlan.txt plans heap in the banks $01-$1F that leaves
+   unused).  And T1 had broken TestBaseLib65 (the 65 builder compiled UserLib items the Win32 build excludes): fixed in
+   CommonLibraries 18e2cbc84.  TestHCP65Lib 2935 passed, TestLibc65 154963 (W65C816) and 154903 (65C64), the IDE's 46
+   debugger checks pass.
 
 T4 (L) Files under the kernal (question 1).  Recommended: the kernal's file calls grow handles: Open (read, write,
    create, append), Close, Read, Write, Seek, Tell, Size, Truncate, Flush, and Rename, RemoveDirectory, Exists,
@@ -286,6 +295,9 @@ T4 (L) Files under the kernal (question 1).  Recommended: the kernal's file call
 T5 (S) A failed assert under the kernal: BREAK() is a kernal call that ends the program with a failure (exit code
    -1), which the emulator's debugger reports as a stop at that line while one is attached; stp stays for the bare
    machine.
+   Built 2026-12-03, HCP65 98732c4 (with T3), CommonLibraries 3be85063a.  The call is COP 15, exit code 0xFFFF; the
+   debug protocol's stop DS_Break (version 9) carries the check's address, and the IDE stops on the program's frame
+   that called __Break, saying the program ends when it goes on.  No IDE check drives a DS_Break yet: T9.
 
 T6 (M) The card and the run.  The .hcp65card learns a Folder entry (a host folder copied to a card path, so the
    test project's Input, Finder and xml files go to \TESTBASE); the IDE writes \OS\STARTUP.TXT for the run

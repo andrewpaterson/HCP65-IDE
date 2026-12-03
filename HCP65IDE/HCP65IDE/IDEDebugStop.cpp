@@ -172,6 +172,8 @@ void CIDEDebugStop::Init(CIDEDebugger* pcDebugger)
 	maszFiles.Init();
 	mauiLines.Init();
 	muiSelected = 0;
+	mbBreakFrame = false;
+	mbBreakChosen = false;
 	muiStops = 0;
 	muiReplies = 0;
 	muiRegisterReplies = 0;
@@ -227,6 +229,7 @@ bool CIDEDebugStop::Update(void)
 
 	if (pcClient->NumStops() != muiStops)
 	{
+		mbBreakFrame = pcClient->GetStopReason() == DS_Break;
 		//A new stop: the windows show its innermost call, and what a Step Out left returned.
 		muiSelected = 0;
 		msReturned = msLeaving;
@@ -238,11 +241,39 @@ bool CIDEDebugStop::Update(void)
 	muiRegisterReplies = pcClient->NumRegisterReplies();
 	muiViews = mpcDebugger->NumViews();
 	Walk(&sRegisters);
+	if (mbBreakFrame)
+	{
+		SelectBreakFrame();
+	}
 	if (muiSelected >= masFrames.NumElements())
 	{
 		muiSelected = 0;
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A failed check's stop (DS_Break) is in the kernal's break call: the
+// windows show the program's call that made it, the first in user mode,
+// once the walk has reached it (it may wait for the program's stack).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugStop::SelectBreakFrame(void)
+{
+	size	ui;
+
+	for (ui = 0; ui < masFrames.NumElements(); ui++)
+	{
+		if (masFrames.Get(ui)->uiSpace == ASS_User)
+		{
+			muiSelected = ui;
+			mbBreakFrame = false;
+			mbBreakChosen = true;
+			return;
+		}
+	}
 }
 
 
@@ -287,6 +318,8 @@ void CIDEDebugStop::Clear(void)
 	maszFiles.ReInit();
 	mauiLines.ReInit();
 	muiSelected = 0;
+	mbBreakFrame = false;
+	mbBreakChosen = false;
 	muiStops = 0;
 	muiReplies = 0;
 	muiRegisterReplies = 0;
@@ -621,6 +654,22 @@ bool CIDEDebugStop::SelectFrame(size uiFrame)
 	}
 	muiSelected = uiFrame;
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True once after a failed check's stop has chosen the program's call
+// (SelectBreakFrame), for the windows to show its line.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugStop::TakeBreakChosen(void)
+{
+	bool	bChosen;
+
+	bChosen = mbBreakChosen;
+	mbBreakChosen = false;
+	return bChosen;
 }
 
 
