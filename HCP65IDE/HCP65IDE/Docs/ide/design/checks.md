@@ -128,6 +128,13 @@ it.  The checks
 are written once, `DebuggingChecks(P)`, with what differs between the processors (the solution, the emulator, how a
 pointer and an address print) in a table, and run on both.  See [The Debugger](debugger.md).
 
+Two checks run TestBaseLib on the HCP65 (TestBaseLibOnHCP65Plan.txt T9): a copy of its solution beside it in
+CommonLibraries (`Tests/IDEChecks-<process>`, so its paths up to the libraries, HCP65 and the base card hold), whose
+`main` runs TestDate only, built with its own run configuration and card.  One runs it without the debugger and reads
+the totals in the Run tab; the other stops at a breakpoint in the test, in a program INIT started rather than the
+debugger.  The copy is made just before the check (it is a folder in another repository) and goes when the run ends;
+the whole project builds for the W65C816 in about 10 seconds.
+
 The Claude tab's checks run a stand-in for Claude Code (`Checks/Input/Claude/claude`, given by
 `HCP65_IDE_CLAUDE_EXECUTABLE`), so they cost nothing and need no account.
 

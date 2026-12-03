@@ -350,6 +350,14 @@ T9 (S) Checks: an IDE check that builds TestBaseLib for the W65C816 and runs Tes
    HCP65EmulatorRef, expecting its "Total Failed: 0" in the Run tab and the runner's totals; another that stops at a
    breakpoint in a test.  The pages: building.md and debugging.md (running a test project), the kernal's file calls
    (kernel-calls.md), Libc65's (libc65.md), test-suites.md (the split, now shared).
+   Built 2026-12-03, this repository 3bee7f3 (a run's card is saved after its folder is made: a fresh checkout has no
+   TestBaseLib\Output, and the save failed) and the checks and pages with this note, CommonLibraries b38ba9a31
+   (test-suites.md).  testbaselib-run and testbaselib-breakpoint (debugger.py) build a copy of TestBaseLib beside it
+   whose main runs TestDate only, about 16 s each: Start Without Debugging shows "Total Failed: 0" and exit code 0 in
+   the Run tab; a breakpoint on TestDate.cpp's line 15 stops there with TestDate and main on the call stack, though
+   INIT started the program.  The 52 debugger checks pass.  The whole suite from the IDE (Release, this machine,
+   --fast on the Large machine): about five minutes built and run, the 179 tests before TestLayeredConnection pass
+   (131,536 asserts), then the run ends with exit code 54 (question 14).  The kernal's and Libc65's pages came with T8.
 
 Order: A1 to A5 first (the kernal, UserLib and Libc65 only).  Then T1, T2's guards, T3 (with T5) give TestBaseLib
 running and printing, without files: the tests that touch no file pass from there.  T4 and T6 make the file tests

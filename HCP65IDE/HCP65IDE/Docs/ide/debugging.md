@@ -56,6 +56,10 @@ Start Debugging uses the chosen run configuration's build configuration:
 
 What it did, and the emulator's own output, go in the Build tab.
 
+A program on the card needn't be the one the boot loader starts: TestBaseLib's is run by `INIT.EXE` (its
+`STARTUP.TXT` line `run \TESTBASE\TESTBASE.EXE`), and a breakpoint in one of its tests stops there all the same, as
+its line table is read when the kernal loads it.
+
 ## The Debug tab
 
 The Debug tab under the editor shows the **disassembly** beside the **registers**:

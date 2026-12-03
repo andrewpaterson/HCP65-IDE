@@ -171,6 +171,35 @@ def DebuggingChecks(P):
 		 r'^Stopped: yes, .*Debugging\.cpp:54$', r'^Locals:$', r'^cCounter = \{\.\.\.\} \[CCounter\]$', r'^iTotal = 9 \[int\]$'], [r'\?\?\?'])]
 
 
+#TestBaseLib built for the W65C816 and run on the HCP65 (TestBaseLibOnHCP65Plan.txt T9): a copy of its solution beside
+#it (CommonLibraries/Tests/IDEChecks-<process>, so its paths up to the libraries, HCP65 and the base card hold) whose
+#main runs TestDate only, the smallest test.  Its build, its card (TestHCP65Lib's SDCard.img, so TestHCP65Lib must have
+#been run, with TESTBASE.EXE and the kernal put on it) and its shared run configuration, TestBaseLib HCP65 (INIT runs
+#TESTBASE.EXE in place of the shell), are TestBaseLib's.  Made just before a check that uses it, as it is a folder in
+#CommonLibraries, and gone when the run ends.
+TESTBASELIB = os.path.join(ROOT, 'CommonLibraries', 'Tests', 'TestBaseLib')
+TESTBASELIB_COPY = os.path.join(os.path.dirname(TESTBASELIB), 'IDEChecks-%d' % os.getpid())
+
+
+def PrepareTestBaseLib():
+	shutil.rmtree(TESTBASELIB_COPY, True)
+	atexit.register(shutil.rmtree, TESTBASELIB_COPY, True)
+	shutil.copytree(TESTBASELIB, TESTBASELIB_COPY, ignore=shutil.ignore_patterns('Output', 'Listing', '*.hcp65user', '*.layout.user', '*.hcp65workspace'))
+	szMain = os.path.join(TESTBASELIB_COPY, 'TestBaseLib', 'TestBaseLib.cpp')
+	szText = open(szMain, newline='').read()
+	iStart = szText.index('\tTestPrimitiveTypes();')
+	iEnd = szText.index('\tNumberKill();')
+	open(szMain, 'w', newline='').write(szText[:iStart] + '\tTestDate();\n\tNumberInit();\n\n' + szText[iEnd:])
+
+
+def MakeTestBaseLib(szDebug):
+	#A run of the TestDate copy with the IDE's script szDebug, after choosing TestBaseLib HCP65 and building it.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	return {'PREPARE': PrepareTestBaseLib, 'SOLUTION': os.path.join(TESTBASELIB_COPY, 'TestBaseLib.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'),
+			'OPEN': 'TestDate.cpp', 'EMULATOR': REFERENCE_EMULATOR, 'DEBUG': 'configuration:TestBaseLib HCP65,command:Build.Build,built,' + szDebug}
+
+
 CHECKS = [
 	('debug-dialog', {
 		'OPEN': 'Kernal.cpp', 'DIALOG_ANSWER': 'Cancel', 'DEBUG': 'clickmenu:Debug/New Breakpoint at Address...,answered:1,printtabs'},
@@ -220,4 +249,13 @@ CHECKS = [
 		[r'^Breakpoint: Shapes\.cpp:12 -> 0 at$', r'^Source breakpoints: 1$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$', r'^Source breakpoints: 1$',
 		 r'^Source breakpoints: 0$', r'^Breakpoint: Shapes\.cpp:14 -> 0 at$', r'^Source breakpoints: 1$', r'^Breakpoint: Shapes\.cpp:13 -> 0 at$',
 		 r'^Source breakpoints: 1$'], [r'ERROR']),
+	('testbaselib-run', MakeTestBaseLib('command:Run.Start,ran,printrun'),
+		#Start Without Debugging runs it to its end in the emulator: the Run tab shows the test's results and the totals,
+		#and INIT exits with TESTBASE.EXE's code, which ends the emulator (--exit-when-done).
+		[r'^Run: not running \[Start\]$', r'TestDate\.cpp -+$', r'^Total Failed: 0$', r'^Exited with code 0\.$'], [r'ERROR', r'Total Failed: [1-9]']),
+	('testbaselib-breakpoint', MakeTestBaseLib('line:15,start,stopped,settled,printstopped,printcallstack,stop'),
+		#A breakpoint in a test stops TESTBASE.EXE there, though INIT started it, not the debugger: the call stack is the
+		#test's and main's.
+		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*TestDate\.cpp:15$', r'^Call Stack:$', r'(?i)^=> testbase\.exe!TestDate\(\) Line 15$',
+		 r'(?i)^   testbase\.exe!main\(\) Line \d+$'], [r'\?\?\?']),
 ]
