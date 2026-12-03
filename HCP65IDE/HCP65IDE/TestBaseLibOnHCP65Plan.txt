@@ -324,6 +324,12 @@ T6 (M) The card and the run.  The .hcp65card learns a Folder entry (a host folde
    (the base card).  TestBaseLib runs end to end in the IDE's Run tab.
 
 T7 (S to M) Speed: question 2.
+   Built 2026-12-03, HCP65 08aab5c (the emulator's --fast), CommonLibraries ca2c41e3d (TestBaseLib's run configuration), this
+   repository's building.md.  Measured (Release x64, this machine): large.exe in 2.3 s with --fast against 19.5 s at
+   25MHz, about 290M cycles a second, 11.6 times the clock.  The tests guarded for the 65 suites' instruction budget
+   stay guarded under the kernal: "hundreds of millions" of native instructions are tens of billions of W65C816
+   cycles, a minute or more each at that speed, and "billions" are hours; the guards are shared with the 65 suites,
+   so running them only under the kernal would need a define of its own.
 
 T8 (M) The differences the tests see (G8, G9): run every test once, list each failure, and fix it where it is
    (FindFiles under the kernal sorted as the host's were, or the test not assuming an order; CurrentDirectory under
@@ -404,3 +410,15 @@ Questions for the user
    A: the kernal loads the tables at start up when the card has \OS\Math (every start up program has them; INIT then
    needn't; every boot reads 384KB more).  C: UserStart loads them for a program linked with them when they aren't
    loaded yet (the kernal would have to say whether they are).  Open: say if A or C is wanted instead.
+11. (T8) A failed assert ends the run under the kernal (T5's BREAK ends the program), so a TestBaseLib run in the IDE
+   stops at its first failure and its totals never print.  The full list of failures needed a diagnostic build with
+   BaseLib's break switch off.  A (recommended): TestLib reads the program's argument (INIT's "run <path> [argument]")
+   or a define, and counts failures as BASELIB_BREAK=0 does on the host, so a run gives its totals; debugging keeps the
+   break.  B: leave it; a run is pass or stop-at-the-first.  Open.
+12. (T8) Libc65's FILE writes under the kernal.  Libc65 had no stdio buffer, so each fputc was a kernal call; a test
+   writing 2MB a byte at a time ran for over 30 minutes.  Built meanwhile (recommended, as C's stdio does): a FILE
+   under the kernal is written 512 bytes at a time, flushed before a read, seek, tell, fflush or fclose and when the
+   program ends; the 65 suites' host isn't buffered, as before.  Say if it isn't wanted.
+13. (T8) FAT names starting with a dot (".gitignore", Linux's hidden files) were refused (FAT_INVALID_FILENAME).  Built
+   meanwhile (recommended: Windows' and Linux's FAT allow them): only a name ending with a dot is refused.  BaseLib's
+   FAT code, C++ and W65C816 assembly, and a FAT16 test.  Say if it isn't wanted.

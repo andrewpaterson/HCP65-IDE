@@ -313,7 +313,7 @@ Its run configuration, `CommonLibraries/Tests/TestBaseLib/.run/TestBaseLib HCP65
 `\OS\STARTUP.TXT` is for the run and where the card is kept afterwards:
 
 ```xml
-<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Arguments="--machine Machines/Large.xml" Card="TestBaseLib.hcp65card" KeepCard="TestBaseLib\Output\HCP65Kept.img">
+<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Arguments="--machine Machines/Large.xml --fast" Card="TestBaseLib.hcp65card" KeepCard="TestBaseLib\Output\HCP65Kept.img">
 	<Load File="..\..\..\HCP65\Boot\Output\HCP65C816\Release\Boot.rom" Address="0x0"/>
 	<StartUp Line="\OS\INIT.EXE"/>
 	<StartUp Line="console uart"/>
@@ -323,6 +323,7 @@ Its run configuration, `CommonLibraries/Tests/TestBaseLib/.run/TestBaseLib HCP65
 
 | | Meaning |
 |---|---|
+| `Arguments` | The emulator's: the Large machine (with a Video Board and three Memory Boards), and `--fast`, which runs the HCP65 as fast as this computer can rather than at its 25MHz, about 12 times faster ([The Emulator](../hcp65/design/emulator.md)). |
 | `<StartUp Line/>` | A line of the card's `\OS\STARTUP.TXT`, written before each run; without any the card's own is left.  Here `INIT.EXE` loads the maths tables and runs the suite, and the console's text goes to the UART as well, which the emulator prints ([STARTUP.TXT](../hcp65/boot.md#startuptxt)). |
 | `KeepCard` | A file the emulator writes the card to as it closes (`--keep-card`), to look at what the program wrote; the card's own image is left as it was made. |
 
@@ -336,8 +337,8 @@ Start Without Debugging (Ctrl+F5, or the toolbar's Start) runs the chosen run co
 the debugger.  The **Run** tab shows what the tool writes and, along its bottom, that it is running (blue)
 or has finished well (green) or not (red).  An HCP65 program on a card has its card made ready as debugging
 makes it, and the emulator is told to boot that card and to close once the program has ended
-(`--exit-when-done`), with the program's exit code: a test suite's run ends green when nothing failed.  Stop Running (the toolbar's Stop) ends it, and it is stopped
-when the IDE closes.  Right-clicking in the tab gives Copy, Copy All, Select All, Clear All, Start Without
+(`--exit-when-done`), with the program's exit code: a test suite's run ends green when nothing failed.  Stop
+Running (the toolbar's Stop) ends it, and it is stopped when the IDE closes.  Right-clicking in the tab gives Copy, Copy All, Select All, Clear All, Start Without
 Debugging and Stop Running.
 
 To run and debug in the emulator, see [Debugging](debugging.md).
