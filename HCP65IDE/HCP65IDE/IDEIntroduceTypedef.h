@@ -128,6 +128,13 @@ protected:
 	bool	IsTypeToken(CIDERefactorUnit* pcUnit, int32 iToken);
 	bool	IsSameTokens(CIDERefactorUnit* pcUnit, CArrayChars* paszTokens, int32 iAt);
 	bool	IsTypeAt(CIDERefactorUnit* pcUnit, CArrayChars* paszTokens, int32 iToken);
+	bool	IsWrittenType(CIDERefactorUnit* pcUnit, const char* szFileName, int32 iFirst, int32 iLast);
+	bool	NamesTemplateParameter(CIDERefactorUnit* pcUnit, CCPPSyntax* pcNode, int32 iFirst, int32 iLast);
+	bool	FindTypedefScope(CIDERefactorUnit* pcUnit, CCPPSyntax* pcNode, int32 iFirst, bool bParameter, SIDETypedef* psDest, CCPPSyntax** ppcScope);
+	bool	FindTypedefPlaces(CIDERefactorUnit* pcUnit, const char* szText, int32 iFirst, int32 iLast, CCPPSyntax* pcScope, SIDETypedef* psDest);
+	bool	FindTypedefAt(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcParent, CCPPSyntax* pcScope, SIDETypedef* psDest, size* puiAt);
+	void	PlaceAtClassTop(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcScope, SIDETypedef* psDest);
+	void	FindUsedNames(CIDERefactorUnit* pcUnit, SIDETypedef* psDest);
 	bool	IsPointerType(CArrayChars* paszTokens);
 	bool	IsInSeveralDeclarators(CIDERefactorUnit* pcUnit, int32 iFirst, int32 iLast);
 	void	AddReplacement(CIDETextEdits* pcEdits, const char* szText, size uiStart, size uiEnd, const char* szName);

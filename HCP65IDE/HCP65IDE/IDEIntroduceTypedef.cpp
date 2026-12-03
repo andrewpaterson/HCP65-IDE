@@ -354,44 +354,25 @@ bool CIDEIntroduceTypedef::IsTypeAt(CIDERefactorUnit* pcUnit, CArrayChars* paszT
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 {
-	CIDERefactorUnit				cUnit;
-	Ptr<CIDEEditorTab>				pTab;
-	Ptr<CTextArea>					pEditor;
-	CCPPSyntax*						pcNode;
-	CCPPSyntax*						pcParent;
-	CCPPSyntax*						pcScope;
-	CCPPSyntax*						pcMember;
-	CCPPSyntax*						pcNamespace;
-	CCPPSyntax*						pcFirstNamespace;
-	CCPPSyntax*						pcTop;
-	CArrayInt						aiTopAt;
-	bool							bSelectedPlace;
-	bool							bNamespaces;
-	CCPPSyntaxTemplateDeclaration*	pcTemplate;
-	CCPPSyntaxFunctionDefinition*	pcFunction;
-	SPreprocessedToken*				psSource;
-	SCPPSyntaxRange					sRange;
-	CArrayChars						aszParameters;
-	CChars							szName;
-	const char*						szText;
-	size							uiStart;
-	size							uiEnd;
-	size							uiLine;
-	size							uiEndLine;
-	size							uiAt;
-	size							i;
-	int32							iFirst;
-	int32							iLast;
-	int32							iToken;
-	int32							iScopeFirst;
-	int32							iScopeLast;
-	int32							iDepth;
-	bool							bType;
-	bool							bStars;
-	bool							bParameter;
-	bool							bName;
-	bool							bKeyword;
-	uint8							uiKind;
+	CIDERefactorUnit	cUnit;
+	Ptr<CIDEEditorTab>	pTab;
+	Ptr<CTextArea>		pEditor;
+	CCPPSyntax*			pcNode;
+	CCPPSyntax*			pcParent;
+	CCPPSyntax*			pcScope;
+	SPreprocessedToken*	psSource;
+	SCPPSyntaxRange		sRange;
+	CChars				szName;
+	const char*			szText;
+	size				uiStart;
+	size				uiEnd;
+	size				uiLine;
+	size				uiEndLine;
+	size				uiAt;
+	int32				iFirst;
+	int32				iLast;
+	int32				iToken;
+	bool				bSelectedPlace;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
 	if (pTab.IsNull() || !pTab->GetEditor()->GetSelection(&uiStart, &uiEnd))
@@ -415,46 +396,8 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		cUnit.Kill();
 		return Refuse(psDest, "the selection isn't a type");
 	}
-
-	//A type as it is written: names, type keywords and :: < > , then * and & only at its end; and not an expression.
-	bType = true;
-	bStars = false;
-	bName = false;
-	iDepth = 0;
-	for (iToken = iFirst; bType && (iToken <= iLast); iToken++)
-	{
-		bType = IsTypeToken(&cUnit, iToken);
-		if (cUnit.IsToken(iToken, "*") || cUnit.IsToken(iToken, "&"))
-		{
-			bStars = bStars || (iDepth == 0);
-		}
-		else if (bStars && (iDepth == 0) && !cUnit.IsToken(iToken, "const"))
-		{
-			bType = false;
-		}
-		iDepth += cUnit.IsToken(iToken, "<") ? 1 : (cUnit.IsToken(iToken, ">") ? -1 : 0);
-		bType = bType && (iDepth >= 0) && !((iDepth == 0) && cUnit.IsToken(iToken, ","));
-		psSource = cUnit.GetTokeniser()->GetSource(cUnit.GetTokeniser()->Get((size)iToken));
-		bName = bName || ((psSource->uiLength > 0) && IsIDENameChar(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9')));
-
-		//A name in it is a type's: a class, an enum, a typedef, a template's parameter (the index says).
-		if (bType && cUnit.GetTokeniser()->Get((size)iToken)->IsIdentifier())
-		{
-			bKeyword = false;
-			for (i = 0; i < sizeof(gaszIDETypeKeywords) / sizeof(char*); i++)
-			{
-				bKeyword = bKeyword || cUnit.IsToken(iToken, gaszIDETypeKeywords[i]);
-			}
-			szName.Init();
-			bType = bKeyword || (mpcContent->GetCodeModel()->GetSymbolAt(pTab->GetFileName(), psSource->iLine, psSource->iColumn, &szName, &uiKind) &&
-								 (IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_TypeParameter) ||
-								  (uiKind == CPPSK_AliasTemplate) || (uiKind == CPPSK_BuiltinType) || (uiKind == CPPSK_Namespace)));
-			szName.Kill();
-		}
-	}
 	pcNode = cUnit.FindNodeOfTokens(iFirst, iLast);
-	if (!bType || !bName || (iDepth != 0) || cUnit.IsToken(iFirst, "*") || cUnit.IsToken(iFirst, "&") || cUnit.IsToken(iFirst, "<") || cUnit.IsToken(iFirst, "::") ||
-		cUnit.IsToken(iLast, "::") || cUnit.IsToken(iLast, "<") || !pcNode || cUnit.IsExpression(pcNode))
+	if (!IsWrittenType(&cUnit, pTab->GetFileName(), iFirst, iLast) || !pcNode || cUnit.IsExpression(pcNode))
 	{
 		cUnit.Kill();
 		return Refuse(psDest, "the selection isn't a type");
@@ -469,7 +412,6 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	}
 	cUnit.GetTokensRange(iFirst, iLast, &sRange);
 	psDest->szType.AppendSubString(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn), FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn));
-
 	for (iToken = iFirst; iToken <= iLast; iToken++)
 	{
 		szName.Init();
@@ -477,8 +419,120 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		psDest->aszTokens.Add(szName.Text());
 		szName.Kill();
 	}
+	if (!FindTypedefScope(&cUnit, pcNode, iFirst, NamesTemplateParameter(&cUnit, pcNode, iFirst, iLast), psDest, &pcScope))
+	{
+		cUnit.Kill();
+		return Refuse(psDest, "it names a template's parameter where a typedef can't be written: not in the template's class, nor in a function's body");
+	}
 
-	//Does it name a template's parameter?  Then it is named where the parameter is.
+	psDest->bPossible = true;
+	psDest->bHeader = (psDest->iPlace == IDE_TYPEDEF_FILE) && IsIDEHeaderFile(pTab->GetFileName());
+	bSelectedPlace = FindTypedefPlaces(&cUnit, szText, iFirst, iLast, pcScope, psDest);
+	psSource = cUnit.GetTokeniser()->GetSource(cUnit.GetTokeniser()->Get((size)iFirst));
+	if (!bSelectedPlace && ((psSource->pcFile != cUnit.GetFile()) || (psSource->iExpansion != -1)))
+	{
+		Refuse(psDest, "a macro makes the selection");
+	}
+	else if (!bSelectedPlace)
+	{
+		//unsigned of unsigned char; char* after const (CleanupPlan3 R7: another place was replaced).
+		Refuse(psDest, "the selection can't be named where it is: it is a part of a longer type, a pointer type after const or volatile, or a pointer type of a declaration of several names");
+	}
+	else if (psDest->iPlace != IDE_TYPEDEF_FILE)
+	{
+		//A member's, or a statement's, indentation: one tab in from the brace of what it is in.
+		cUnit.GetTokensRange(pcScope->miLastToken, pcScope->miLastToken, &sRange);
+		uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
+		psDest->szIndent.AppendSubString(szText, uiAt, SkipIDEBlanks(szText, uiAt));
+		psDest->szIndent.Append('\t');
+	}
+	if ((psDest->iPlace == IDE_TYPEDEF_CLASS) && (psDest->aiStarts.NumElements() > 0))
+	{
+		PlaceAtClassTop(&cUnit, szText, pcScope, psDest);
+	}
+	FindUsedNames(&cUnit, psDest);
+	cUnit.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A type as it is written, tokens iFirst to iLast: names, type keywords
+// and :: < > , then * and & only at its end; and not an expression.
+// Each name in it is a type's: a class, an enum, a typedef, a template's
+// parameter (the index says).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceTypedef::IsWrittenType(CIDERefactorUnit* pcUnit, const char* szFileName, int32 iFirst, int32 iLast)
+{
+	SPreprocessedToken*	psSource;
+	CChars				szName;
+	size				i;
+	int32				iToken;
+	int32				iDepth;
+	bool				bType;
+	bool				bStars;
+	bool				bName;
+	bool				bKeyword;
+	uint8				uiKind;
+
+	bType = true;
+	bStars = false;
+	bName = false;
+	iDepth = 0;
+	for (iToken = iFirst; bType && (iToken <= iLast); iToken++)
+	{
+		bType = IsTypeToken(pcUnit, iToken);
+		if (pcUnit->IsToken(iToken, "*") || pcUnit->IsToken(iToken, "&"))
+		{
+			bStars = bStars || (iDepth == 0);
+		}
+		else if (bStars && (iDepth == 0) && !pcUnit->IsToken(iToken, "const"))
+		{
+			bType = false;
+		}
+		iDepth += pcUnit->IsToken(iToken, "<") ? 1 : (pcUnit->IsToken(iToken, ">") ? -1 : 0);
+		bType = bType && (iDepth >= 0) && !((iDepth == 0) && pcUnit->IsToken(iToken, ","));
+		psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
+		bName = bName || ((psSource->uiLength > 0) && IsIDENameChar(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9')));
+
+		if (bType && pcUnit->GetTokeniser()->Get((size)iToken)->IsIdentifier())
+		{
+			bKeyword = false;
+			for (i = 0; i < sizeof(gaszIDETypeKeywords) / sizeof(char*); i++)
+			{
+				bKeyword = bKeyword || pcUnit->IsToken(iToken, gaszIDETypeKeywords[i]);
+			}
+			szName.Init();
+			bType = bKeyword || (mpcContent->GetCodeModel()->GetSymbolAt(szFileName, psSource->iLine, psSource->iColumn, &szName, &uiKind) &&
+								 (IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_TypeParameter) ||
+								  (uiKind == CPPSK_AliasTemplate) || (uiKind == CPPSK_BuiltinType) || (uiKind == CPPSK_Namespace)));
+			szName.Kill();
+		}
+	}
+	return bType && bName && (iDepth == 0) && !pcUnit->IsToken(iFirst, "*") && !pcUnit->IsToken(iFirst, "&") && !pcUnit->IsToken(iFirst, "<") && !pcUnit->IsToken(iFirst, "::") &&
+		   !pcUnit->IsToken(iLast, "::") && !pcUnit->IsToken(iLast, "<");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the type names a parameter of a template it is in: then it is
+// named where the parameter is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceTypedef::NamesTemplateParameter(CIDERefactorUnit* pcUnit, CCPPSyntax* pcNode, int32 iFirst, int32 iLast)
+{
+	CCPPSyntax*						pcParent;
+	CCPPSyntax*						pcParameter;
+	CCPPSyntaxTemplateDeclaration*	pcTemplate;
+	CArrayChars						aszParameters;
+	CChars							szName;
+	size							i;
+	int32							iToken;
+	bool							bParameter;
+
 	aszParameters.Init();
 	for (pcParent = pcNode; pcParent; pcParent = pcParent->mpcParent)
 	{
@@ -489,20 +543,20 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		pcTemplate = (CCPPSyntaxTemplateDeclaration*)pcParent;
 		for (i = 0; i < pcTemplate->macpParameters.NumElements(); i++)
 		{
+			pcParameter = pcTemplate->macpParameters.GetPtr(i);
 			iToken = -1;
-			if (pcTemplate->macpParameters.GetPtr(i)->GetKind() == CPPS_TypeParameter)
+			if (pcParameter->GetKind() == CPPS_TypeParameter)
 			{
-				iToken = ((CCPPSyntaxTypeParameter*)pcTemplate->macpParameters.GetPtr(i))->miName;
+				iToken = ((CCPPSyntaxTypeParameter*)pcParameter)->miName;
 			}
-			else if ((pcTemplate->macpParameters.GetPtr(i)->GetKind() == CPPS_Parameter) && ((CCPPSyntaxParameter*)pcTemplate->macpParameters.GetPtr(i))->mpcDeclarator &&
-					 ((CCPPSyntaxParameter*)pcTemplate->macpParameters.GetPtr(i))->mpcDeclarator->GetName())
+			else if ((pcParameter->GetKind() == CPPS_Parameter) && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->GetName())
 			{
-				iToken = ((CCPPSyntaxParameter*)pcTemplate->macpParameters.GetPtr(i))->mpcDeclarator->GetName()->miFirstToken;
+				iToken = ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->GetName()->miFirstToken;
 			}
 			if (iToken >= 0)
 			{
 				szName.Init();
-				cUnit.AppendTokens(iToken, iToken, &szName);
+				pcUnit->AppendTokens(iToken, iToken, &szName);
 				aszParameters.AddIfUnique(szName.Text());
 				szName.Kill();
 			}
@@ -512,84 +566,97 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	for (iToken = iFirst; iToken <= iLast; iToken++)
 	{
 		szName.Init();
-		cUnit.AppendTokens(iToken, iToken, &szName);
+		pcUnit->AppendTokens(iToken, iToken, &szName);
 		bParameter = bParameter || aszParameters.Contains(szName.Text());
 		szName.Kill();
 	}
 	aszParameters.Kill();
+	return bParameter;
+}
 
-	//Where it can be seen: the file; a class template's body; a function's body.
-	pcScope = NULL;
-	pcFunction = (CCPPSyntaxFunctionDefinition*)cUnit.FindAncestor(pcNode, CPPS_FunctionDefinition);
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the typedef can be seen (psDest->iPlace): the file; or, naming a
+// template's parameter, the class template's body or a function's body,
+// *ppcScope.  False if it names one elsewhere.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceTypedef::FindTypedefScope(CIDERefactorUnit* pcUnit, CCPPSyntax* pcNode, int32 iFirst, bool bParameter, SIDETypedef* psDest, CCPPSyntax** ppcScope)
+{
+	CCPPSyntaxFunctionDefinition*	pcFunction;
+	CCPPSyntax*						pcScope;
+
+	*ppcScope = NULL;
 	psDest->iPlace = IDE_TYPEDEF_FILE;
-	iScopeFirst = 0;
-	iScopeLast = (int32)cUnit.GetTokeniser()->NumTokens() - 1;
-	if (bParameter)
+	if (!bParameter)
 	{
-		pcScope = cUnit.FindAncestor(pcNode, CPPS_ClassSpecifier);
-		if (pcScope && (!pcFunction || (pcFunction->miFirstToken < pcScope->miFirstToken) || !pcFunction->mpcBody || (iFirst < pcFunction->mpcBody->miFirstToken)))
-		{
-			psDest->iPlace = IDE_TYPEDEF_CLASS;
-		}
-		else if (pcFunction && pcFunction->mpcBody && (pcFunction->mpcBody->GetKind() == CPPS_CompoundStatement) && (iFirst >= pcFunction->mpcBody->miFirstToken))
-		{
-			pcScope = pcFunction->mpcBody;
-			psDest->iPlace = IDE_TYPEDEF_FUNCTION;
-		}
-		else
-		{
-			cUnit.Kill();
-			return Refuse(psDest, "it names a template's parameter where a typedef can't be written: not in the template's class, nor in a function's body");
-		}
-		iScopeFirst = pcScope->miFirstToken;
-		iScopeLast = pcScope->miLastToken;
+		return true;
 	}
+	pcFunction = (CCPPSyntaxFunctionDefinition*)pcUnit->FindAncestor(pcNode, CPPS_FunctionDefinition);
+	pcScope = pcUnit->FindAncestor(pcNode, CPPS_ClassSpecifier);
+	if (pcScope && (!pcFunction || (pcFunction->miFirstToken < pcScope->miFirstToken) || !pcFunction->mpcBody || (iFirst < pcFunction->mpcBody->miFirstToken)))
+	{
+		psDest->iPlace = IDE_TYPEDEF_CLASS;
+	}
+	else if (pcFunction && pcFunction->mpcBody && (pcFunction->mpcBody->GetKind() == CPPS_CompoundStatement) && (iFirst >= pcFunction->mpcBody->miFirstToken))
+	{
+		pcScope = pcFunction->mpcBody;
+		psDest->iPlace = IDE_TYPEDEF_FUNCTION;
+	}
+	else
+	{
+		return false;
+	}
+	*ppcScope = pcScope;
+	return true;
+}
 
-	//Every place it is written there, in this file and not by a macro, and where the typedef would go for each.
-	psDest->bPossible = true;
-	psDest->bHeader = (psDest->iPlace == IDE_TYPEDEF_FILE) && IsIDEHeaderFile(pTab->GetFileName());
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every place the type is written in its scope, in this file and not by
+// a macro, and where the typedef would go for each.  Whether the
+// selection is one of them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceTypedef::FindTypedefPlaces(CIDERefactorUnit* pcUnit, const char* szText, int32 iFirst, int32 iLast, CCPPSyntax* pcScope, SIDETypedef* psDest)
+{
+	CCPPSyntax*			pcParent;
+	CCPPSyntax*			pcNamespace;
+	CCPPSyntax*			pcFirstNamespace;
+	CCPPSyntax*			pcTop;
+	CArrayInt			aiTopAt;
+	SCPPSyntaxRange		sRange;
+	size				uiAt;
+	size				i;
+	int32				iToken;
+	int32				iScopeFirst;
+	int32				iScopeLast;
+	bool				bSelectedPlace;
+	bool				bNamespaces;
+
+	iScopeFirst = pcScope ? pcScope->miFirstToken : 0;
+	iScopeLast = pcScope ? pcScope->miLastToken : (int32)pcUnit->GetTokeniser()->NumTokens() - 1;
 	bSelectedPlace = false;
 	bNamespaces = false;
 	pcFirstNamespace = NULL;
 	aiTopAt.Init();
 	for (iToken = iScopeFirst; iToken + (iLast - iFirst) <= iScopeLast; iToken++)
 	{
-		if (!IsTypeAt(&cUnit, &psDest->aszTokens, iToken) || !cUnit.GetTokensRange(iToken, iToken + (iLast - iFirst), &sRange))
+		if (!IsTypeAt(pcUnit, &psDest->aszTokens, iToken) || !pcUnit->GetTokensRange(iToken, iToken + (iLast - iFirst), &sRange))
 		{
 			continue;
 		}
-		pcParent = cUnit.FindNodeOfTokens(iToken, iToken + (iLast - iFirst));
-		if (!pcParent)
+		pcParent = pcUnit->FindNodeOfTokens(iToken, iToken + (iLast - iFirst));
+		if (!pcParent || !FindTypedefAt(pcUnit, szText, pcParent, pcScope, psDest, &uiAt))
 		{
 			continue;
-		}
-
-		//The typedef's place for it: before the thing in the file it is in; the member of the class; the body's start.
-		pcMember = pcParent;
-		if (psDest->iPlace == IDE_TYPEDEF_FUNCTION)
-		{
-			pcMember = NULL;
-			cUnit.GetTokensRange(pcScope->miFirstToken, pcScope->miFirstToken, &sRange);
-			uiAt = FindIDELineAfter(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), &psDest->szBreak, &psDest->szBreakIndent);
-			psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipIDEBlanks(szText, uiAt) - uiAt;
-		}
-		else
-		{
-			while (pcMember->mpcParent && (pcMember->mpcParent != pcScope) && (pcMember->mpcParent->GetKind() != CPPS_TranslationUnit) &&
-				   !((psDest->iPlace == IDE_TYPEDEF_FILE) && ((pcMember->mpcParent->GetKind() == CPPS_Namespace) || (pcMember->mpcParent->GetKind() == CPPS_LinkageSpecification))))
-			{
-				pcMember = pcMember->mpcParent;
-			}
-			if (!cUnit.GetRange(pcMember, &sRange))
-			{
-				continue;
-			}
-			uiAt = FindIDECommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
 		}
 
 		//Its namespace, and the thing of the file's own it is in: where every place sees a typedef if the places
 		//are in different namespaces (CleanupPlan3 R7).
-		pcNamespace = cUnit.FindAncestor(pcParent, CPPS_Namespace);
+		pcNamespace = pcUnit->FindAncestor(pcParent, CPPS_Namespace);
 		if (psDest->aiStarts.NumElements() == 0)
 		{
 			pcFirstNamespace = pcNamespace;
@@ -598,9 +665,9 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		for (pcTop = pcParent; pcTop->mpcParent && (pcTop->mpcParent->GetKind() != CPPS_TranslationUnit); pcTop = pcTop->mpcParent)
 		{
 		}
-		aiTopAt.Add(cUnit.GetRange(pcTop, &sRange) ? (int)FindIDECommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn)) : (int)uiAt);
+		aiTopAt.Add(pcUnit->GetRange(pcTop, &sRange) ? (int)FindIDECommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn)) : (int)uiAt);
 
-		cUnit.GetTokensRange(iToken, iToken + (iLast - iFirst), &sRange);
+		pcUnit->GetTokensRange(iToken, iToken + (iLast - iFirst), &sRange);
 		if (iToken == iFirst)
 		{
 			psDest->uiSelected = psDest->aiStarts.NumElements();
@@ -619,61 +686,102 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		}
 	}
 	aiTopAt.Kill();
-	psSource = cUnit.GetTokeniser()->GetSource(cUnit.GetTokeniser()->Get((size)iFirst));
-	if (!bSelectedPlace && ((psSource->pcFile != cUnit.GetFile()) || (psSource->iExpansion != -1)))
-	{
-		Refuse(psDest, "a macro makes the selection");
-	}
-	else if (!bSelectedPlace)
-	{
-		//unsigned of unsigned char; char* after const (CleanupPlan3 R7: another place was replaced).
-		Refuse(psDest, "the selection can't be named where it is: it is a part of a longer type, a pointer type after const or volatile, or a pointer type of a declaration of several names");
-	}
-	else if (psDest->iPlace != IDE_TYPEDEF_FILE)
-	{
-		//A member's, or a statement's, indentation: one tab in from the brace of what it is in.
-		cUnit.GetTokensRange(pcScope->miLastToken, pcScope->miLastToken, &sRange);
-		uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-		i = SkipIDEBlanks(szText, uiAt);
-		psDest->szIndent.AppendSubString(szText, uiAt, i);
-		psDest->szIndent.Append('\t');
-	}
-	if ((psDest->iPlace == IDE_TYPEDEF_CLASS) && (psDest->aiStarts.NumElements() > 0))
-	{
-		//In a class template, with its other typedefs at the top of the class (question 34): after its opening brace,
-		//the access that starts it, and the typedefs there are.
-		for (iToken = pcScope->miFirstToken; (iToken <= pcScope->miLastToken) && !cUnit.IsToken(iToken, "{"); iToken++)
-		{
-		}
-		if ((iToken <= pcScope->miLastToken) && cUnit.GetTokensRange(iToken, iToken, &sRange))
-		{
-			uiAt = FindIDELineAfter(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), &psDest->szBreak, &psDest->szBreakIndent);
-			psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipIDEBlanks(szText, uiAt) - uiAt;
-			for (; psDest->szBreak.Empty(); )
-			{
-				i = SkipIDEBlanks(szText, uiAt);
-				if ((strncmp(&szText[i], "public:", 7) == 0) || (strncmp(&szText[i], "protected:", 10) == 0) || (strncmp(&szText[i], "private:", 8) == 0) ||
-					((strncmp(&szText[i], "typedef", 7) == 0) && !IsIDENameChar(szText[i + 7])))
-				{
-					uiAt = FindIDENextLine(szText, i);
-				}
-				else
-				{
-					break;
-				}
-			}
-			for (i = 0; i < psDest->aiTypedefAt.NumElements(); i++)
-			{
-				psDest->aiTypedefAt.SetValue(i, (int)uiAt);
-			}
-		}
-	}
+	return bSelectedPlace;
+}
 
-	//Every name the file's tokens write.
-	for (iToken = 0; (size)iToken < cUnit.GetTokeniser()->NumTokens(); iToken++)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The typedef's place (*puiAt) for the type written at pcParent: before
+// the thing in the file it is in; before the member of the class; at the
+// body's start.  False if it can't be found.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceTypedef::FindTypedefAt(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcParent, CCPPSyntax* pcScope, SIDETypedef* psDest, size* puiAt)
+{
+	CCPPSyntax*		pcMember;
+	SCPPSyntaxRange	sRange;
+
+	if (psDest->iPlace == IDE_TYPEDEF_FUNCTION)
 	{
-		psSource = cUnit.GetTokeniser()->GetSource(cUnit.GetTokeniser()->Get((size)iToken));
-		if ((psSource->pcFile == cUnit.GetFile()) && cUnit.GetTokeniser()->Get((size)iToken)->IsIdentifier())
+		pcUnit->GetTokensRange(pcScope->miFirstToken, pcScope->miFirstToken, &sRange);
+		*puiAt = FindIDELineAfter(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), &psDest->szBreak, &psDest->szBreakIndent);
+		psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipIDEBlanks(szText, *puiAt) - *puiAt;
+		return true;
+	}
+	pcMember = pcParent;
+	while (pcMember->mpcParent && (pcMember->mpcParent != pcScope) && (pcMember->mpcParent->GetKind() != CPPS_TranslationUnit) &&
+		   !((psDest->iPlace == IDE_TYPEDEF_FILE) && ((pcMember->mpcParent->GetKind() == CPPS_Namespace) || (pcMember->mpcParent->GetKind() == CPPS_LinkageSpecification))))
+	{
+		pcMember = pcMember->mpcParent;
+	}
+	if (!pcUnit->GetRange(pcMember, &sRange))
+	{
+		return false;
+	}
+	*puiAt = FindIDECommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In a class template, with its other typedefs at the top of the class
+// (question 34): after its opening brace, the access that starts it, and
+// the typedefs there are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIntroduceTypedef::PlaceAtClassTop(CIDERefactorUnit* pcUnit, const char* szText, CCPPSyntax* pcScope, SIDETypedef* psDest)
+{
+	SCPPSyntaxRange	sRange;
+	size			uiAt;
+	size			i;
+	int32			iToken;
+
+	for (iToken = pcScope->miFirstToken; (iToken <= pcScope->miLastToken) && !pcUnit->IsToken(iToken, "{"); iToken++)
+	{
+	}
+	if ((iToken > pcScope->miLastToken) || !pcUnit->GetTokensRange(iToken, iToken, &sRange))
+	{
+		return;
+	}
+	uiAt = FindIDELineAfter(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), &psDest->szBreak, &psDest->szBreakIndent);
+	psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipIDEBlanks(szText, uiAt) - uiAt;
+	for (; psDest->szBreak.Empty(); )
+	{
+		i = SkipIDEBlanks(szText, uiAt);
+		if ((strncmp(&szText[i], "public:", 7) == 0) || (strncmp(&szText[i], "protected:", 10) == 0) || (strncmp(&szText[i], "private:", 8) == 0) ||
+			((strncmp(&szText[i], "typedef", 7) == 0) && !IsIDENameChar(szText[i + 7])))
+		{
+			uiAt = FindIDENextLine(szText, i);
+		}
+		else
+		{
+			break;
+		}
+	}
+	for (i = 0; i < psDest->aiTypedefAt.NumElements(); i++)
+	{
+		psDest->aiTypedefAt.SetValue(i, (int)uiAt);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every name the file's tokens write (aszUsed).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIntroduceTypedef::FindUsedNames(CIDERefactorUnit* pcUnit, SIDETypedef* psDest)
+{
+	SPreprocessedToken*	psSource;
+	CChars				szName;
+	int32				iToken;
+
+	for (iToken = 0; (size)iToken < pcUnit->GetTokeniser()->NumTokens(); iToken++)
+	{
+		psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
+		if ((psSource->pcFile == pcUnit->GetFile()) && pcUnit->GetTokeniser()->Get((size)iToken)->IsIdentifier())
 		{
 			szName.Init();
 			szName.Append(psSource->szText, psSource->uiLength);
@@ -681,8 +789,6 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 			szName.Kill();
 		}
 	}
-	cUnit.Kill();
-	return true;
 }
 
 
