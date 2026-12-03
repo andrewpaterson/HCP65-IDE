@@ -1243,45 +1243,15 @@ static bool NextIDEBodyToken(const char* szBody, size* puiAt, CChars* pszToken)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertMacro::FindFunctionConversion(SIDEMacro* psMacro)
 {
-	CIDECodeModel*		pcModel;
-	CIDEFileTexts*		pcTexts;
-	CIDERefactorUnit	cUnit;
-	CIDEEffectFinder	cEffects;
-	CCPPSyntax*			pcNode;
-	SIDEMacroUse*		psUse;
-	CTextFile			cFile;
-	CArrayChars			aszVectors;		//Each parameter's types at the uses, one after another; the result's last.
-	CArrayChars			aszTypes;		//Each one's type, if it has one type at every use.
-	CArrayInt			aiCounts;		//How often the body has each parameter.
-	CArrayChars			aszChecked;
-	CArrayChars			aszTemplates;	//The vectors that are template parameters, in their order.
-	CChars				szToken;
-	CChars				szBefore;
-	CChars				szBeforeThat;
-	CChars				szType;
-	CChars				szConflict;
-	CChars				szBody;
-	const char*			szText;
-	size				uiLength;
-	size				uiParameters;
-	size				uiUses;
-	size				uiAt;
-	size				i;
-	size				j;
-	size				k;
-	int32				iFirst;
-	int32				iLast;
-	int32				iArgumentFirst;
-	int32				iArgumentLast;
-	int					iLine;
-	int					iColumn;
-	int					iEndLine;
-	int					iEndColumn;
-	bool				bStatement;
-	bool				bParameter;
+	CArrayChars	aszVectors;		//Each parameter's types at the uses, one after another; the result's last.
+	CArrayChars	aszTypes;		//Each one's type, if it has one type at every use.
+	CArrayChars	aszTemplates;	//The vectors that are template parameters, in their order.
+	CArrayInt	aiCounts;		//How often the body has each parameter.
+	size		uiParameters;
+	size		uiUses;
+	size		i;
+	bool		bStatement;
 
-	pcModel = mpcContent->GetCodeModel();
-	pcTexts = &mpcContent->GetDocuments();
 	uiParameters = psMacro->aszParameters.NumElements();
 	if (psMacro->bVariadic)
 	{
@@ -1294,17 +1264,65 @@ void CIDEConvertMacro::FindFunctionConversion(SIDEMacro* psMacro)
 		return;
 	}
 
-	//Its body: how often it has each parameter, and nothing a function can't do with one.
 	aiCounts.Init();
 	for (i = 0; i < uiParameters; i++)
 	{
 		aiCounts.Add(0);
 	}
+	psMacro->bPossible = true;
+	CheckMacroBody(psMacro, &aiCounts);
+	if (!psMacro->bPossible)
+	{
+		aiCounts.Kill();
+		return;
+	}
+
+	aszVectors.Init();
+	for (i = 0; i <= uiParameters; i++)
+	{
+		aszVectors.Add("");
+	}
+	bStatement = false;
+	uiUses = ReadMacroUses(psMacro, &aiCounts, &aszVectors, &bStatement);
+	if (psMacro->bPossible && (uiUses == 0))
+	{
+		Refuse(psMacro, "nothing uses it: its arguments' types can't be told");
+	}
+	aszTypes.Init();
+	aszTemplates.Init();
+	FindConvertedTypes(psMacro, &aszVectors, &aszTypes, &aszTemplates);
+	if (psMacro->bPossible)
+	{
+		WriteConvertedFunction(psMacro, &aszTypes, &aszTemplates, bStatement);
+	}
+	aszTemplates.Kill();
+	aszTypes.Kill();
+	aszVectors.Kill();
+	aiCounts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its body: how often it has each parameter (paiCounts), and nothing a
+// function can't do with one: refused if it has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEConvertMacro::CheckMacroBody(SIDEMacro* psMacro, CArrayInt* paiCounts)
+{
+	CChars	szToken;
+	CChars	szBefore;
+	CChars	szBeforeThat;
+	size	uiParameters;
+	size	uiAt;
+	size	i;
+	bool	bParameter;
+
+	uiParameters = psMacro->aszParameters.NumElements();
 	szToken.Init();
 	szBefore.Init();
 	szBeforeThat.Init();
 	uiAt = 0;
-	psMacro->bPossible = true;
 	while (psMacro->bPossible && NextIDEBodyToken(psMacro->szBody.Text(), &uiAt, &szToken))
 	{
 		if (szToken.Equals("#") || szToken.Equals("##"))
@@ -1315,7 +1333,7 @@ void CIDEConvertMacro::FindFunctionConversion(SIDEMacro* psMacro)
 		{
 			if (szToken.Equals(psMacro->aszParameters.GetText(i)))
 			{
-				aiCounts.SetValue(i, aiCounts.GetValue(i) + 1);
+				paiCounts->SetValue(i, paiCounts->GetValue(i) + 1);
 				if (szBefore.Equals("++") || szBefore.Equals("--") || (szBefore.Equals("(") && (szBeforeThat.Equals("++") || szBeforeThat.Equals("--"))))
 				{
 					Refuse(psMacro, "it changes its argument: a function would change its own copy");
@@ -1341,20 +1359,34 @@ void CIDEConvertMacro::FindFunctionConversion(SIDEMacro* psMacro)
 	szBeforeThat.Kill();
 	szBefore.Kill();
 	szToken.Kill();
-	if (!psMacro->bPossible)
-	{
-		aiCounts.Kill();
-		return;
-	}
+}
 
-	aszVectors.Init();
-	for (i = 0; i <= uiParameters; i++)
-	{
-		aszVectors.Add("");
-	}
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The uses, in the first IDE_MACRO_CHECKED_FILES files that have them,
+// each file checked: each parameter's type and the result's at each use
+// appended to its vector, "type|" ("|" alone where it can't be told).
+// *pbStatement is set if a use makes a statement.  How many uses were
+// read.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEConvertMacro::ReadMacroUses(SIDEMacro* psMacro, CArrayInt* paiCounts, CArrayChars* paszVectors, bool* pbStatement)
+{
+	CIDEFileTexts*		pcTexts;
+	CIDERefactorUnit	cUnit;
+	SIDEMacroUse*		psUse;
+	CTextFile			cFile;
+	CArrayChars			aszChecked;
+	const char*			szText;
+	size				uiLength;
+	size				uiUses;
+	size				i;
+	size				j;
+
+	pcTexts = &mpcContent->GetDocuments();
 	aszChecked.Init();
 	uiUses = 0;
-	bStatement = false;
 	for (i = 0; psMacro->bPossible && (i < psMacro->asUses.NumElements()) && (aszChecked.NumElements() < IDE_MACRO_CHECKED_FILES); i++)
 	{
 		psUse = psMacro->asUses.Get(i);
@@ -1365,135 +1397,215 @@ void CIDEConvertMacro::FindFunctionConversion(SIDEMacro* psMacro)
 		aszChecked.Add(psUse->szFileName.Text());
 		cFile.Init();
 		cUnit.Init();
-		if (pcTexts->GetFileText(psUse->szFileName.Text(), &cFile, &szText, &uiLength) && cUnit.Parse(pcModel, pcTexts, psUse->szFileName.Text(), true))
+		if (pcTexts->GetFileText(psUse->szFileName.Text(), &cFile, &szText, &uiLength) && cUnit.Parse(mpcContent->GetCodeModel(), pcTexts, psUse->szFileName.Text(), true))
 		{
 			//Every use this file has.
 			for (j = i; psMacro->bPossible && (j < psMacro->asUses.NumElements()); j++)
 			{
 				psUse = psMacro->asUses.Get(j);
-				if (!psUse->szFileName.EqualsIgnoreCase(aszChecked.GetText(aszChecked.NumElements() - 1)) || (psUse->iKind != IDE_MACRO_USE_CODE))
+				if (psUse->szFileName.EqualsIgnoreCase(aszChecked.GetText(aszChecked.NumElements() - 1)) && (psUse->iKind == IDE_MACRO_USE_CODE) &&
+					ReadMacroUse(psMacro, &cUnit, szText, psUse, paiCounts, paszVectors, pbStatement))
 				{
-					continue;
+					uiUses++;
 				}
-				if (psUse->aszArguments.NumElements() != uiParameters)
-				{
-					Refuse(psMacro, "a use gives it the wrong number of arguments", psUse);
-					break;
-				}
-				FindIDELineColumn(szText, psUse->uiEnd, &iEndLine, &iEndColumn);
-				if (!cUnit.FindExpansionTokens(psUse->iLine, psUse->iColumn, iEndLine, iEndColumn, &iFirst, &iLast))
-				{
-					//Code the configuration leaves out, or in a macro's arguments: nothing is known of it here.
-					continue;
-				}
-				//All of one value, or of one statement (whose ; comes after the use).
-				pcNode = cUnit.FindNodeOfTokens(iFirst, iLast);
-				if (!pcNode || (pcNode->miFirstToken != iFirst) || ((pcNode->miLastToken != iLast) && !((pcNode->miLastToken == iLast + 1) && cUnit.IsToken(iLast + 1, ";") && !cUnit.IsExpression(pcNode))))
-				{
-					Refuse(psMacro, "what it makes isn't one value or one statement where it is used: its body needs brackets round it", psUse);
-					break;
-				}
-				szType.Init();
-				if (!cUnit.IsExpression(pcNode))
-				{
-					bStatement = true;
-					szType.Append("void");
-				}
-				else if (!AppendValueType(&cUnit, pcNode, false, &szType))
-				{
-					szType.Append("void");
-				}
-				aszVectors.Get(uiParameters)->Append(szType)->Append('|');
-				szType.Kill();
-
-				for (k = 0; psMacro->bPossible && (k < uiParameters); k++)
-				{
-					FindIDELineColumn(szText, (size)psUse->aiArgumentStarts.GetValue(k), &iLine, &iColumn);
-					FindIDELineColumn(szText, (size)psUse->aiArgumentEnds.GetValue(k), &iEndLine, &iEndColumn);
-					szType.Init();
-					if (cUnit.FindSpelledTokens(iLine, iColumn, iEndLine, iEndColumn, iFirst, iLast, (size)aiCounts.GetValue(k), &iArgumentFirst, &iArgumentLast))
-					{
-						//The innermost node of a name alone is the name: the expression it is, then.
-						pcNode = cUnit.FindNodeOfTokens(iArgumentFirst, iArgumentLast);
-						for (; pcNode && !cUnit.IsExpression(pcNode) && pcNode->mpcParent && (pcNode->mpcParent->miFirstToken == iArgumentFirst) && (pcNode->mpcParent->miLastToken == iArgumentLast); pcNode = pcNode->mpcParent)
-						{
-						}
-						if (!pcNode || !cUnit.IsExpression(pcNode) || (pcNode->miFirstToken != iArgumentFirst) || (pcNode->miLastToken != iArgumentLast))
-						{
-							szConflict.Init("its argument ");
-							szConflict.Append(psUse->aszArguments.GetText(k))->Append(" isn't one value in what it makes: the body needs brackets round ")->Append(psMacro->aszParameters.GetText(k));
-							Refuse(psMacro, szConflict.Text(), psUse);
-							szConflict.Kill();
-						}
-						else if (!AppendValueType(&cUnit, pcNode, true, &szType))
-						{
-							szConflict.Init("the type of its argument ");
-							szConflict.Append(psUse->aszArguments.GetText(k))->Append(" can't be written");
-							Refuse(psMacro, szConflict.Text(), psUse);
-							szConflict.Kill();
-						}
-						else if (aiCounts.GetValue(k) > 1)
-						{
-							cEffects.mbEffects = false;
-							cEffects.Look(pcNode);
-							if (cEffects.mbEffects)
-							{
-								szConflict.Init();
-								szConflict.Append(psUse->aszArguments.GetText(k))->Append(", in ")->Append(GetIDEFileNamePart(psUse->szFileName.Text()))->Append(" at line ")->Append((int32)(psUse->iLine + 1));
-								szConflict.Append(", is worked out ")->Append((int32)aiCounts.GetValue(k))->Append(" times by the macro and would be once by a function.");
-								psMacro->aszConflicts.Add(szConflict.Text());
-								szConflict.Kill();
-							}
-						}
-					}
-					aszVectors.Get(k)->Append(szType)->Append('|');
-					szType.Kill();
-				}
-				uiUses++;
 			}
 		}
 		cUnit.Kill();
 		cFile.Kill();
 	}
 	aszChecked.Kill();
-	if (psMacro->bPossible && (uiUses == 0))
-	{
-		Refuse(psMacro, "nothing uses it: its arguments' types can't be told");
-	}
+	return uiUses;
+}
 
-	//Each one's type: the one it has at every use that says, or a template parameter.
-	aszTypes.Init();
-	aszTemplates.Init();
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One use: refused if it gives the wrong number of arguments or doesn't
+// make one value or one statement; otherwise what it makes and each of
+// its arguments' types appended to the vectors.  False if nothing is
+// known of it (code the configuration leaves out, or in a macro's
+// arguments) or it was refused.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEConvertMacro::ReadMacroUse(SIDEMacro* psMacro, CIDERefactorUnit* pcUnit, const char* szText, SIDEMacroUse* psUse, CArrayInt* paiCounts, CArrayChars* paszVectors, bool* pbStatement)
+{
+	CCPPSyntax*	pcNode;
+	CChars		szType;
+	size		uiParameters;
+	size		k;
+	int32		iFirst;
+	int32		iLast;
+	int			iEndLine;
+	int			iEndColumn;
+
+	uiParameters = psMacro->aszParameters.NumElements();
+	if (psUse->aszArguments.NumElements() != uiParameters)
+	{
+		Refuse(psMacro, "a use gives it the wrong number of arguments", psUse);
+		return false;
+	}
+	FindIDELineColumn(szText, psUse->uiEnd, &iEndLine, &iEndColumn);
+	if (!pcUnit->FindExpansionTokens(psUse->iLine, psUse->iColumn, iEndLine, iEndColumn, &iFirst, &iLast))
+	{
+		return false;
+	}
+	//All of one value, or of one statement (whose ; comes after the use).
+	pcNode = pcUnit->FindNodeOfTokens(iFirst, iLast);
+	if (!pcNode || (pcNode->miFirstToken != iFirst) || ((pcNode->miLastToken != iLast) && !((pcNode->miLastToken == iLast + 1) && pcUnit->IsToken(iLast + 1, ";") && !pcUnit->IsExpression(pcNode))))
+	{
+		Refuse(psMacro, "what it makes isn't one value or one statement where it is used: its body needs brackets round it", psUse);
+		return false;
+	}
+	szType.Init();
+	if (!pcUnit->IsExpression(pcNode))
+	{
+		*pbStatement = true;
+		szType.Append("void");
+	}
+	else if (!AppendValueType(pcUnit, pcNode, false, &szType))
+	{
+		szType.Append("void");
+	}
+	paszVectors->Get(uiParameters)->Append(szType)->Append('|');
+	szType.Kill();
+
+	for (k = 0; psMacro->bPossible && (k < uiParameters); k++)
+	{
+		szType.Init();
+		ReadUseArgument(psMacro, pcUnit, szText, psUse, k, iFirst, iLast, (size)paiCounts->GetValue(k), &szType);
+		paszVectors->Get(k)->Append(szType)->Append('|');
+		szType.Kill();
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of a use's argument k (appended to pszType) where the body
+// first has it, the use's tokens iFirst to iLast.  Refused if it isn't
+// one value there or its type can't be written; a conflict noted if the
+// body has it more than once and working it out does something.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEConvertMacro::ReadUseArgument(SIDEMacro* psMacro, CIDERefactorUnit* pcUnit, const char* szText, SIDEMacroUse* psUse, size k, int32 iFirst, int32 iLast, size uiCount, CChars* pszType)
+{
+	CIDEEffectFinder	cEffects;
+	CCPPSyntax*			pcNode;
+	CChars				szConflict;
+	int32				iArgumentFirst;
+	int32				iArgumentLast;
+	int					iLine;
+	int					iColumn;
+	int					iEndLine;
+	int					iEndColumn;
+
+	FindIDELineColumn(szText, (size)psUse->aiArgumentStarts.GetValue(k), &iLine, &iColumn);
+	FindIDELineColumn(szText, (size)psUse->aiArgumentEnds.GetValue(k), &iEndLine, &iEndColumn);
+	if (!pcUnit->FindSpelledTokens(iLine, iColumn, iEndLine, iEndColumn, iFirst, iLast, uiCount, &iArgumentFirst, &iArgumentLast))
+	{
+		return;
+	}
+	//The innermost node of a name alone is the name: the expression it is, then.
+	pcNode = pcUnit->FindNodeOfTokens(iArgumentFirst, iArgumentLast);
+	for (; pcNode && !pcUnit->IsExpression(pcNode) && pcNode->mpcParent && (pcNode->mpcParent->miFirstToken == iArgumentFirst) && (pcNode->mpcParent->miLastToken == iArgumentLast); pcNode = pcNode->mpcParent)
+	{
+	}
+	if (!pcNode || !pcUnit->IsExpression(pcNode) || (pcNode->miFirstToken != iArgumentFirst) || (pcNode->miLastToken != iArgumentLast))
+	{
+		szConflict.Init("its argument ");
+		szConflict.Append(psUse->aszArguments.GetText(k))->Append(" isn't one value in what it makes: the body needs brackets round ")->Append(psMacro->aszParameters.GetText(k));
+		Refuse(psMacro, szConflict.Text(), psUse);
+		szConflict.Kill();
+	}
+	else if (!AppendValueType(pcUnit, pcNode, true, pszType))
+	{
+		szConflict.Init("the type of its argument ");
+		szConflict.Append(psUse->aszArguments.GetText(k))->Append(" can't be written");
+		Refuse(psMacro, szConflict.Text(), psUse);
+		szConflict.Kill();
+	}
+	else if (uiCount > 1)
+	{
+		cEffects.mbEffects = false;
+		cEffects.Look(pcNode);
+		if (cEffects.mbEffects)
+		{
+			szConflict.Init();
+			szConflict.Append(psUse->aszArguments.GetText(k))->Append(", in ")->Append(GetIDEFileNamePart(psUse->szFileName.Text()))->Append(" at line ")->Append((int32)(psUse->iLine + 1));
+			szConflict.Append(", is worked out ")->Append((int32)uiCount)->Append(" times by the macro and would be once by a function.");
+			psMacro->aszConflicts.Add(szConflict.Text());
+			szConflict.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type a vector of types at the uses ("int|int||") says: the first
+// it has in *pszType.  Whether every use that says has that type.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool FindIDEVectorType(const char* szVector, CChars* pszType)
+{
+	CChars	szToken;
+	size	uiAt;
+	size	j;
+	bool	bSame;
+
+	szToken.Init();
+	bSame = true;
+	uiAt = 0;
+	for (j = 0; szVector[j] != '\0'; j++)
+	{
+		if (szVector[j] != '|')
+		{
+			continue;
+		}
+		szToken.Clear();
+		szToken.AppendSubString(szVector, uiAt, j);
+		uiAt = j + 1;
+		if (szToken.Empty())
+		{
+			continue;
+		}
+		if (pszType->Empty())
+		{
+			pszType->Set(szToken);
+		}
+		else if (!pszType->Equals(szToken.Text()))
+		{
+			bSame = false;
+		}
+	}
+	szToken.Kill();
+	return bSame;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each one's type (paszTypes, the result's last): the one it has at
+// every use that says, or a template parameter, T, T2..., one for each
+// different vector (paszTemplates).  Refused where it can't be told.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEConvertMacro::FindConvertedTypes(SIDEMacro* psMacro, CArrayChars* paszVectors, CArrayChars* paszTypes, CArrayChars* paszTemplates)
+{
+	CChars	szType;
+	CChars	szConflict;
+	size	uiParameters;
+	size	i;
+	size	k;
+	bool	bSame;
+
+	uiParameters = psMacro->aszParameters.NumElements();
 	for (i = 0; psMacro->bPossible && (i <= uiParameters); i++)
 	{
 		szType.Init();
-		szToken.Init();
-		bParameter = true;
-		uiAt = 0;
-		for (j = 0; j < aszVectors.Get(i)->Length(); j++)
-		{
-			if (aszVectors.Get(i)->Text()[j] != '|')
-			{
-				continue;
-			}
-			szToken.Clear();
-			szToken.AppendSubString(aszVectors.GetText(i), uiAt, j);
-			uiAt = j + 1;
-			if (szToken.Empty())
-			{
-				continue;
-			}
-			if (szType.Empty())
-			{
-				szType.Set(szToken);
-			}
-			else if (!szType.Equals(szToken.Text()))
-			{
-				bParameter = false;
-			}
-		}
-		szToken.Kill();
-		if (!bParameter && strstr(aszVectors.GetText(i), "||"))
+		bSame = FindIDEVectorType(paszVectors->GetText(i), &szType);
+		if (!bSame && strstr(paszVectors->GetText(i), "||"))
 		{
 			Refuse(psMacro, "its arguments' types differ between its uses, and at one of them a type can't be told");
 		}
@@ -1504,14 +1616,14 @@ void CIDEConvertMacro::FindFunctionConversion(SIDEMacro* psMacro)
 			Refuse(psMacro, szConflict.Text());
 			szConflict.Kill();
 		}
-		else if (bParameter)
+		else if (bSame)
 		{
-			aszTypes.Add(szType.Text());
+			paszTypes->Add(szType.Text());
 		}
 		else
 		{
 			//Its types differ: the template parameter of the parameters whose types are these at every use.
-			k = aszTemplates.GetIndex(aszVectors.GetText(i));
+			k = paszTemplates->GetIndex(paszVectors->GetText(i));
 			if ((k == ARRAY_ELEMENT_NOT_FOUND) && (i == uiParameters))
 			{
 				Refuse(psMacro, "its result's type differs between its uses and follows none of its arguments'");
@@ -1520,73 +1632,94 @@ void CIDEConvertMacro::FindFunctionConversion(SIDEMacro* psMacro)
 			{
 				if (k == ARRAY_ELEMENT_NOT_FOUND)
 				{
-					aszTemplates.Add(aszVectors.GetText(i));
-					k = aszTemplates.NumElements() - 1;
+					paszTemplates->Add(paszVectors->GetText(i));
+					k = paszTemplates->NumElements() - 1;
 				}
 				szType.Set("T");
 				if (k > 0)
 				{
 					szType.Append((int32)(k + 1));
 				}
-				aszTypes.Add(szType.Text());
+				paszTypes->Add(szType.Text());
 			}
 		}
 		szType.Kill();
 	}
+}
 
-	if (psMacro->bPossible)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The inline function it becomes (szConverted): its template parameters,
+// its result and parameters' types, its body (returned if it makes a
+// value), and its comment; refused if the code doesn't compile with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEConvertMacro::WriteConvertedFunction(SIDEMacro* psMacro, CArrayChars* paszTypes, CArrayChars* paszTemplates, bool bStatement)
+{
+	size	uiParameters;
+	size	i;
+
+	uiParameters = psMacro->aszParameters.NumElements();
+	psMacro->szConverted.Clear();
+	if (paszTemplates->NumElements() > 0)
 	{
-		psMacro->szConverted.Clear();
-		if (aszTemplates.NumElements() > 0)
+		psMacro->szConverted.Append("template<");
+		for (i = 0; i < paszTemplates->NumElements(); i++)
 		{
-			psMacro->szConverted.Append("template<");
-			for (i = 0; i < aszTemplates.NumElements(); i++)
+			psMacro->szConverted.Append((i > 0) ? ", class T" : "class T");
+			if (i > 0)
 			{
-				psMacro->szConverted.Append((i > 0) ? ", class T" : "class T");
-				if (i > 0)
-				{
-					psMacro->szConverted.Append((int32)(i + 1));
-				}
+				psMacro->szConverted.Append((int32)(i + 1));
 			}
-			psMacro->szConverted.Append(">\n");
 		}
-		psMacro->szConverted.Append("inline ")->Append(aszTypes.GetText(uiParameters))->Append(' ')->Append(psMacro->szName)->Append('(');
-		for (i = 0; i < uiParameters; i++)
-		{
-			psMacro->szConverted.Append((i > 0) ? ", " : "")->Append(aszTypes.GetText(i))->Append(' ')->Append(psMacro->aszParameters.GetText(i));
-		}
-		psMacro->szConverted.Append((uiParameters == 0) ? "void) { " : ") { ");
-		szBody.Init(psMacro->szBody);
-		if (!bStatement && !aszTypes.Get(uiParameters)->Equals("void"))
-		{
-			psMacro->szConverted.Append("return ")->Append(szBody)->Append("; }");
-		}
-		else
-		{
-			//"do { ... } while (0)" is its statements.
-			if (szBody.StartsWith("do") && szBody.EndsWith(")") && strstr(szBody.Text(), "{") && strrchr(szBody.Text(), '}') && (strncmp(strrchr(szBody.Text(), '}') + 1, " while", 6) == 0))
-			{
-				szBody.RemoveEnd((size)(strrchr(szBody.Text(), '}') - szBody.Text()));
-				szBody.RemoveFromStart((size)(strstr(szBody.Text(), "{") - szBody.Text()) + 1);
-				szBody.StripWhitespace();
-			}
-			psMacro->szConverted.Append(szBody);
-			psMacro->szConverted.Append((szBody.EndsWith(";") || szBody.EndsWith("}")) ? " }" : "; }");
-		}
-		szBody.Kill();
-		if (!psMacro->szComment.Empty())
-		{
-			psMacro->szConverted.Append("  ")->Append(psMacro->szComment);
-		}
-		if (!CheckConverted(psMacro, psMacro->uiStart, psMacro->uiEnd, psMacro->szConverted.Text()))
-		{
-			Refuse(psMacro, "the code doesn't compile with it a function: its body or its parameters' types name something that isn't declared where it is #defined, or a use gives it what a function can't take");
-		}
+		psMacro->szConverted.Append(">\n");
 	}
-	aszTemplates.Kill();
-	aszTypes.Kill();
-	aszVectors.Kill();
-	aiCounts.Kill();
+	psMacro->szConverted.Append("inline ")->Append(paszTypes->GetText(uiParameters))->Append(' ')->Append(psMacro->szName)->Append('(');
+	for (i = 0; i < uiParameters; i++)
+	{
+		psMacro->szConverted.Append((i > 0) ? ", " : "")->Append(paszTypes->GetText(i))->Append(' ')->Append(psMacro->aszParameters.GetText(i));
+	}
+	psMacro->szConverted.Append((uiParameters == 0) ? "void) { " : ") { ");
+	AppendConvertedBody(psMacro, !bStatement && !paszTypes->Get(uiParameters)->Equals("void"), &psMacro->szConverted);
+	if (!psMacro->szComment.Empty())
+	{
+		psMacro->szConverted.Append("  ")->Append(psMacro->szComment);
+	}
+	if (!CheckConverted(psMacro, psMacro->uiStart, psMacro->uiEnd, psMacro->szConverted.Text()))
+	{
+		Refuse(psMacro, "the code doesn't compile with it a function: its body or its parameters' types name something that isn't declared where it is #defined, or a use gives it what a function can't take");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function's body and closing brace: the value the macro makes
+// returned, or its statements ("do { ... } while (0)" is its statements).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEConvertMacro::AppendConvertedBody(SIDEMacro* psMacro, bool bReturns, CChars* pszDest)
+{
+	CChars	szBody;
+
+	szBody.Init(psMacro->szBody);
+	if (bReturns)
+	{
+		pszDest->Append("return ")->Append(szBody)->Append("; }");
+	}
+	else
+	{
+		if (szBody.StartsWith("do") && szBody.EndsWith(")") && strstr(szBody.Text(), "{") && strrchr(szBody.Text(), '}') && (strncmp(strrchr(szBody.Text(), '}') + 1, " while", 6) == 0))
+		{
+			szBody.RemoveEnd((size)(strrchr(szBody.Text(), '}') - szBody.Text()));
+			szBody.RemoveFromStart((size)(strstr(szBody.Text(), "{") - szBody.Text()) + 1);
+			szBody.StripWhitespace();
+		}
+		pszDest->Append(szBody);
+		pszDest->Append((szBody.EndsWith(";") || szBody.EndsWith("}")) ? " }" : "; }");
+	}
+	szBody.Kill();
 }
 
 

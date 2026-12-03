@@ -182,6 +182,13 @@ protected:
 	bool	IsUsedAsMacroOnly(SIDEMacro* psMacro);
 	void	FindConstantConversion(SIDEMacro* psMacro);
 	void	FindFunctionConversion(SIDEMacro* psMacro);
+	void	CheckMacroBody(SIDEMacro* psMacro, CArrayInt* paiCounts);
+	size	ReadMacroUses(SIDEMacro* psMacro, CArrayInt* paiCounts, CArrayChars* paszVectors, bool* pbStatement);
+	bool	ReadMacroUse(SIDEMacro* psMacro, CIDERefactorUnit* pcUnit, const char* szText, SIDEMacroUse* psUse, CArrayInt* paiCounts, CArrayChars* paszVectors, bool* pbStatement);
+	void	ReadUseArgument(SIDEMacro* psMacro, CIDERefactorUnit* pcUnit, const char* szText, SIDEMacroUse* psUse, size k, int32 iFirst, int32 iLast, size uiCount, CChars* pszType);
+	void	FindConvertedTypes(SIDEMacro* psMacro, CArrayChars* paszVectors, CArrayChars* paszTypes, CArrayChars* paszTemplates);
+	void	WriteConvertedFunction(SIDEMacro* psMacro, CArrayChars* paszTypes, CArrayChars* paszTemplates, bool bStatement);
+	void	AppendConvertedBody(SIDEMacro* psMacro, bool bReturns, CChars* pszDest);
 	void	FindRun(SIDEMacro* psMacro);
 	bool	AppendValueType(CIDERefactorUnit* pcUnit, CCPPSyntax* pcExpression, bool bParameter, CChars* pszDest);
 	size	CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayChars* paszMore = NULL);
