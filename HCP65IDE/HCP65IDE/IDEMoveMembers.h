@@ -35,6 +35,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 class CIDEContent;
 struct SIDECaretContext;
+struct SIDEMembersMoving;
 
 
 #define IDE_ACCESS_PUBLIC		0
@@ -180,6 +181,13 @@ protected:
 	void				AppendDeclarationText(SIDEMembersMove* psMove, SIDEMovedMember* psMember, SIDEMoveClass* psTo, CIDEFileEdits* pcEdits, CChars* pszDest);
 	void				AppendPureText(SIDEMovedMember* psMember, const char* szText, CChars* pszDest);
 	void				AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szText, CChars* pszDest);
+	bool				MoveMember(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember);
+	void				MoveMemberLabels(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember);
+	bool				InsertIntoTarget(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szOutsideText, CChars* pszCopies);
+	void				PlaceOutsideDefinition(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szOutsideText, CChars* pszCopies);
+	void				TakeOutMember(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember, const char* szOutsideText, const char* szCopies);
+	bool				ApplyMembersMove(SIDEMembersMoving* psMoving);
+	void				ShowMembersMovedStatus(SIDEMembersMoving* psMoving, bool bResult, bool bOverlap, CChars* pszStatus);
 };
 
 

@@ -2167,289 +2167,57 @@ void CIDEMoveMembers::AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The move made, as one undo across the files.  False if there is
-// nothing to move or somewhere it goes can't be read.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
+//A Pull Members Up or Push Members Down as it is made: its edits, and what is said of them.
+struct SIDEMembersMoving
 {
-	CIDECodeModel*			pcModel;
+	SIDEMembersMove*		psMove;
 	CIDEFileEdits			cEdits;
-	CArrayIDEMoveInserts	asInserts;
-	SIDEMovedMember*		psMember;
-	SIDEMoveClass*			psTo;
-	SIDEMoveInsert*			psInsert;
-	CChars*					pszInsert;
-	CChars					szBefore;
-	CChars					szDeclaration;
-	CChars					szBlock;
-	CChars					szCopies;
-	CChars					szDest;
-	CChars					szKey;
-	CChars					szMessage;
-	CChars					szLast;
-	const char*				szText;
-	const char*				szToText;
-	const char*				szOutsideText;
-	const char*				szDestText;
-	size					uiStart;
-	size					uiEnd;
-	size					uiAt;
-	size					uiMoved;
-	size					uiTargets;
-	size					i;
-	size					j;
-	size					uiLabels;
-	size					uiUnsure;
-	size					uiLeft;
-	bool					bInline;
-	bool					bResult;
-	bool					bField;
+	CArrayIDEMoveInserts	asInserts;			//What goes into the classes it goes to, put in once every member is taken out.
+	const char*				szText;				//The class's header's text.
+	CChars					szLast;				//The last member moved, named when it is the only one.
+	size					uiMoved;			//The members moved,
+	size					uiTargets;			//the classes they go to,
+	size					uiLabels;			//the assembly labels changed,
+	size					uiLeft;				//and those left as they may be an overload's.
 
-	pcModel = mpcContent->GetCodeModel();
+	void	Init(CIDEContent* pcContent, SIDEMembersMove* psMove);
+	void	Kill(void);
+	bool	IsTarget(size uiClass);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEMembersMoving::Init(CIDEContent* pcContent, SIDEMembersMove* psMove)
+{
+	size	j;
+
+	this->psMove = psMove;
 	uiLabels = 0;
 	uiLeft = 0;
-	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
-	cEdits.Init(mpcContent);
+	cEdits.Init(pcContent);
 	asInserts.Init();
 	szLast.Init();
 	szText = cEdits.GetText(psMove->sClass.szFileName.Text());
-	bResult = (szText != NULL);
 	uiMoved = 0;
 	uiTargets = 0;
 	for (j = 0; j < psMove->asTargets.NumElements(); j++)
 	{
-		uiTargets += (psMove->bUp ? (j == psMove->uiTarget) : psMove->asTargets.Get(j)->bChosen) ? 1 : 0;
+		uiTargets += IsTarget(j) ? 1 : 0;
 	}
-	for (i = 0; bResult && (i < psMove->apsMembers.NumElements()); i++)
-	{
-		psMember = psMove->apsMembers.GetPtr(i);
-		if (!psMember->bChosen || !psMember->szWhyNot.Empty())
-		{
-			continue;
-		}
-		uiMoved++;
-		szLast.Set(psMember->szName);
+}
 
-		//Hand written assembly's labels for it: its class is the one it goes to, where that is one class and its
-		//code goes with it (what only its declaration goes up for keeps its label).
-		if ((uiTargets == 1) && !psMember->bAbstract)
-		{
-			for (j = 0; j < psMove->asTargets.NumElements(); j++)
-			{
-				if (psMove->bUp ? (j == psMove->uiTarget) : psMove->asTargets.Get(j)->bChosen)
-				{
-					uiLabels += mpcContent->GetRename()->MoveAssembly(psMember->szKey.Text(), psMove->asTargets.Get(j)->szKey.Text(), &cEdits, &uiUnsure);
-					uiLeft += uiUnsure;
-				}
-			}
-		}
-		szOutsideText = psMember->bOutside ? cEdits.GetText(psMember->szOutsideFile.Text()) : NULL;
-		szCopies.Init();
 
-		//Into each class it goes to.
-		for (j = 0; bResult && (j < psMove->asTargets.NumElements()); j++)
-		{
-			psTo = psMove->asTargets.Get(j);
-			if (psMove->bUp ? (j != psMove->uiTarget) : !psTo->bChosen)
-			{
-				continue;
-			}
-			szKey.Init();
-			AppendMemberKeyIn(psMember, psTo->szKey.Text(), &szKey);
-			if (!psMove->bUp && psMember->bFunction && pcModel->HasSymbol(szKey.Text()))
-			{
-				//It overrides it already: its own stays.
-				szKey.Kill();
-				continue;
-			}
-			szKey.Kill();
-			szToText = cEdits.GetText(psTo->szFileName.Text());
-			szBefore.Init();
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEMembersMoving::Kill(void)
+{
+	size	i;
 
-			//A field that goes up goes after the class's last field of its access, as Introduce Field puts one; anything
-			//else, and a field of a class that has none, at the end of the part with its access.
-			bField = szToText && psMove->bUp && !psMember->bFunction && FindLastFieldPlace(psTo, szToText, psMember->iAccess, &uiAt);
-			if (!szToText || (!bField && !FindInsertPlace(psTo, szToText, psMember->iAccess, &uiAt, &szBefore)))
-			{
-				szBefore.Kill();
-				bResult = false;
-				break;
-			}
-			szDeclaration.Init();
-			if (psMove->bUp && psMember->bAbstract)
-			{
-				AppendPureText(psMember, szText, &szDeclaration);
-			}
-			else
-			{
-				AppendDeclarationText(psMove, psMember, psTo, &cEdits, &szDeclaration);
-			}
-			RetypeIDEDeclaration(&szDeclaration, szToText, uiAt);
-			RealignIDEDeclaration(&szDeclaration, FindIDENameColumn(szToText, uiAt));
-			AddIDEMoveInsert(&asInserts, psTo->szFileName.Text(), uiAt, psMember->iAccess, szBefore.Text())->Append(szDeclaration);
-			if (psMove->bUp)
-			{
-				//A class it names that the base's file declares only below the base (one that derives from it) is
-				//declared ahead there too, as Add Member does (CleanupPlan3 R12).
-				AddForwardDeclarations(psTo, szToText, szDeclaration.Text(), &cEdits);
-			}
-			szDeclaration.Kill();
-			szBefore.Kill();
-
-			//Its definition outside the class, as this class's.
-			bInline = psMember->bFunction && (psMove->sClass.bTemplate || psTo->bTemplate);
-			if (szOutsideText && !bInline && !(psMove->bUp && psMember->bAbstract))
-			{
-				szDest.Init();
-				FindSourceFile(psTo, &szDest);
-				szBlock.Init();
-				AppendOutsideText(psMember, psTo, szOutsideText, &szBlock);
-				szDestText = szDest.Empty() ? NULL : cEdits.GetText(szDest.Text());
-				if (!szDestText || (StringInsensitiveCompare(szDest.Text(), psMember->szOutsideFile.Text()) == 0))
-				{
-					//It stays in its file, where it was.
-					szCopies.Append(szCopies.Empty() ? "" : "\n\n");
-					szCopies.Append(szBlock);
-				}
-				else
-				{
-					pszInsert = AddIDEMoveInsert(&asInserts, szDest.Text(), strlen(szDestText), -1, ((szDestText[0] != '\0') && (szDestText[strlen(szDestText) - 1] != '\n')) ? "\n" : "");
-					pszInsert->Append("\n\n");
-					pszInsert->Append(szBlock);
-				}
-				szBlock.Kill();
-				szDest.Kill();
-			}
-		}
-
-		//Virtual in the base it is in now: what the classes under that have of it overrides it, and says so.  Up and
-		//abstract, its own class's does too (it stays); up with its body, its own class's leaves.
-		if (bResult && psMember->bFunction && (psMember->bAbstract || (psMove->bUp && IsDeclaredVirtual(psMember, szText))))
-		{
-			MarkOverriders(psMember, psMove->bUp ? psMove->asTargets.Get(psMove->uiTarget)->szKey.Text() : psMove->sClass.szKey.Text(),
-						   (psMove->bUp && !psMember->bAbstract) ? psMove->sClass.szKey.Text() : NULL, &cEdits);
-		}
-
-		//Down with its body: the classes under it whose own overrides nothing now (nothing between them and the class
-		//it leaves has it, and the class didn't override one above) aren't marked override (CleanupPlan3 R12).
-		if (bResult && !psMove->bUp && psMember->bFunction && !psMember->bAbstract)
-		{
-			UnmarkOrphanedOverriders(psMember, psMove, &cEdits);
-		}
-
-		//Out of its class, unless it goes up abstract (it stays) or stays abstract (pure).
-		if (bResult && !(psMove->bUp && psMember->bAbstract))
-		{
-			FindIDERangeOffsets(szText, &psMember->sDeclared, &uiStart, &uiEnd);
-			if (psMember->bAbstract && psMember->bFunction)
-			{
-				szDeclaration.Init();
-				AppendPureText(psMember, szText, &szDeclaration);
-				cEdits.GetEdits(psMove->sClass.szFileName.Text())->Replace(FindIDETextOffset(szText, psMember->sDeclared.iLine, 0), FindIDENextLine(szText, uiEnd), szDeclaration.Text());
-				szDeclaration.Kill();
-			}
-			else
-			{
-				ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
-
-				//The first thing of its part, with an empty line after it: the line goes too, or the part would start
-				//with it ("public:", an empty line, the functions).
-				for (uiAt = uiStart; (uiAt > 0) && ((szText[uiAt - 1] == '\n') || (szText[uiAt - 1] == '\r') || (szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t')); uiAt--)
-				{
-				}
-				if ((uiAt > 0) && ((szText[uiAt - 1] == ':') || (szText[uiAt - 1] == '{')) && (uiStart > 0) && (szText[uiStart - 1] == '\n') &&
-					((szText[uiEnd] == '\n') || ((szText[uiEnd] == '\r') && (szText[uiEnd + 1] == '\n'))))
-				{
-					uiEnd += (szText[uiEnd] == '\r') ? 2 : 1;
-				}
-				cEdits.GetEdits(psMove->sClass.szFileName.Text())->Replace(uiStart, uiEnd, "");
-			}
-			if (szOutsideText)
-			{
-				FindIDERangeOffsets(szOutsideText, &psMember->sOutside, &uiStart, &uiEnd);
-				if (szCopies.Empty())
-				{
-					ExtendIDEDeletion(szOutsideText, &uiStart, &uiEnd, true);
-					cEdits.GetEdits(psMember->szOutsideFile.Text())->Replace(uiStart, uiEnd, "");
-				}
-				else
-				{
-					//Where it was: the copies of it that stay in this file.
-					for (; (szOutsideText[uiEnd] == ' ') || (szOutsideText[uiEnd] == '\t') || (szOutsideText[uiEnd] == ';'); uiEnd++)
-					{
-					}
-					cEdits.GetEdits(psMember->szOutsideFile.Text())->Replace(FindIDECommentStart(szOutsideText, uiStart), FindIDENextLine(szOutsideText, uiEnd), szCopies.Text());
-				}
-			}
-		}
-		szCopies.Kill();
-	}
-
-	bResult = bResult && (uiMoved > 0) && (uiTargets > 0);
-	if (bResult)
-	{
-		for (i = 0; i < asInserts.NumElements(); i++)
-		{
-			psInsert = asInserts.Get(i);
-			cEdits.GetEdits(psInsert->szFileName.Text())->Insert(psInsert->uiAt, psInsert->szText.Text());
-		}
-		if (cEdits.HasOverlap())
-		{
-			szMessage.Init(psMove->bUp ? "Can't pull the members up: " : "Can't push the members down: ");
-			szMessage.Append(IDE_EDITS_OVERLAP)->Append('.');
-			mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-			szMessage.Kill();
-			for (i = 0; i < asInserts.NumElements(); i++)
-			{
-				asInserts.Get(i)->szText.Kill();
-				asInserts.Get(i)->szFileName.Kill();
-			}
-			asInserts.Kill();
-			szLast.Kill();
-			cEdits.Kill();
-			KillUnits();
-			return false;
-		}
-		cEdits.Apply();
-
-		szMessage.Init(psMove->bUp ? "Pulled " : "Pushed ");
-		if (uiMoved == 1)
-		{
-			szMessage.Append(szLast);
-		}
-		else
-		{
-			szMessage.Append((uint32)uiMoved);
-			szMessage.Append(" members");
-		}
-		szMessage.Append(psMove->bUp ? " up from " : " down from ");
-		GetIDEScopedName(psMove->sClass.szKey.Text(), &szMessage);
-		szMessage.Append(" to ");
-		uiAt = 0;
-		for (j = 0; j < psMove->asTargets.NumElements(); j++)
-		{
-			if (psMove->bUp ? (j == psMove->uiTarget) : psMove->asTargets.Get(j)->bChosen)
-			{
-				szMessage.Append((uiAt > 0) ? ", " : "");
-				GetIDEScopedName(psMove->asTargets.Get(j)->szKey.Text(), &szMessage);
-				uiAt++;
-			}
-		}
-		if (uiLabels > 0)
-		{
-			AppendIDECount(szMessage.Append("; "), uiLabels, " label in assembly changed", " labels in assembly changed");
-		}
-		if (uiLeft > 0)
-		{
-			AppendIDECount(szMessage.Append("; "), uiLeft, " label that may be an overload's left", " labels that may be an overload's left");
-		}
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-		szMessage.Kill();
-	}
 	for (i = 0; i < asInserts.NumElements(); i++)
 	{
 		asInserts.Get(i)->szText.Kill();
@@ -2458,8 +2226,395 @@ bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
 	asInserts.Kill();
 	szLast.Kill();
 	cEdits.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the members go to the class: the one chosen up, or each
+// chosen down.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SIDEMembersMoving::IsTarget(size uiClass)
+{
+	return psMove->bUp ? (uiClass == psMove->uiTarget) : psMove->asTargets.Get(uiClass)->bChosen;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The move made, as one undo across the files.  False if there is
+// nothing to move or somewhere it goes can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveMembers::Move(SIDEMembersMove* psMove, CChars* pszStatus)
+{
+	SIDEMembersMoving	sMoving;
+	SIDEMovedMember*	psMember;
+	size				i;
+	bool				bOverlap;
+	bool				bResult;
+
+	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
+	sMoving.Init(mpcContent, psMove);
+	bResult = (sMoving.szText != NULL);
+	for (i = 0; bResult && (i < psMove->apsMembers.NumElements()); i++)
+	{
+		psMember = psMove->apsMembers.GetPtr(i);
+		if (psMember->bChosen && psMember->szWhyNot.Empty())
+		{
+			bResult = MoveMember(&sMoving, psMember);
+		}
+	}
+	bResult = bResult && (sMoving.uiMoved > 0) && (sMoving.uiTargets > 0);
+	bOverlap = bResult && !ApplyMembersMove(&sMoving);
+	bResult = bResult && !bOverlap;
+	ShowMembersMovedStatus(&sMoving, bResult, bOverlap, pszStatus);
+	sMoving.Kill();
 	KillUnits();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A chosen member moved: its assembly labels, into each class it goes
+// to, the overrides marked and unmarked, and out of its class.  False
+// if a class it goes to can't be read or has no place for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveMembers::MoveMember(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember)
+{
+	SIDEMembersMove*	psMove;
+	CChars				szCopies;
+	const char*			szOutsideText;
+	size				j;
+	bool				bResult;
+
+	psMove = psMoving->psMove;
+	psMoving->uiMoved++;
+	psMoving->szLast.Set(psMember->szName);
+	MoveMemberLabels(psMoving, psMember);
+	szOutsideText = psMember->bOutside ? psMoving->cEdits.GetText(psMember->szOutsideFile.Text()) : NULL;
+	szCopies.Init();
+
+	//Into each class it goes to.
+	bResult = true;
+	for (j = 0; bResult && (j < psMove->asTargets.NumElements()); j++)
+	{
+		if (psMoving->IsTarget(j))
+		{
+			bResult = InsertIntoTarget(psMoving, psMember, psMove->asTargets.Get(j), szOutsideText, &szCopies);
+		}
+	}
+
+	//Virtual in the base it is in now: what the classes under that have of it overrides it, and says so.  Up and
+	//abstract, its own class's does too (it stays); up with its body, its own class's leaves.
+	if (bResult && psMember->bFunction && (psMember->bAbstract || (psMove->bUp && IsDeclaredVirtual(psMember, psMoving->szText))))
+	{
+		MarkOverriders(psMember, psMove->bUp ? psMove->asTargets.Get(psMove->uiTarget)->szKey.Text() : psMove->sClass.szKey.Text(),
+					   (psMove->bUp && !psMember->bAbstract) ? psMove->sClass.szKey.Text() : NULL, &psMoving->cEdits);
+	}
+
+	//Down with its body: the classes under it whose own overrides nothing now (nothing between them and the class
+	//it leaves has it, and the class didn't override one above) aren't marked override (CleanupPlan3 R12).
+	if (bResult && !psMove->bUp && psMember->bFunction && !psMember->bAbstract)
+	{
+		UnmarkOrphanedOverriders(psMember, psMove, &psMoving->cEdits);
+	}
+
+	//Out of its class, unless it goes up abstract (it stays) or stays abstract (pure).
+	if (bResult && !(psMove->bUp && psMember->bAbstract))
+	{
+		TakeOutMember(psMoving, psMember, szOutsideText, szCopies.Text());
+	}
+	szCopies.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Hand written assembly's labels for it: its class is the one it goes
+// to, where that is one class and its code goes with it (what only its
+// declaration goes up for keeps its label).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::MoveMemberLabels(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember)
+{
+	SIDEMembersMove*	psMove;
+	size				uiUnsure;
+	size				j;
+
+	psMove = psMoving->psMove;
+	if ((psMoving->uiTargets == 1) && !psMember->bAbstract)
+	{
+		for (j = 0; j < psMove->asTargets.NumElements(); j++)
+		{
+			if (psMoving->IsTarget(j))
+			{
+				psMoving->uiLabels += mpcContent->GetRename()->MoveAssembly(psMember->szKey.Text(), psMove->asTargets.Get(j)->szKey.Text(), &psMoving->cEdits, &uiUnsure);
+				psMoving->uiLeft += uiUnsure;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member into a class it goes to, under its access, and its
+// definition outside its class with it.  Nothing if, down, the class
+// overrides it already (its own stays).  False if the class's file
+// can't be read or has no place for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveMembers::InsertIntoTarget(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szOutsideText, CChars* pszCopies)
+{
+	SIDEMembersMove*	psMove;
+	CChars				szBefore;
+	CChars				szDeclaration;
+	CChars				szKey;
+	const char*			szToText;
+	size				uiAt;
+	bool				bField;
+
+	psMove = psMoving->psMove;
+	szKey.Init();
+	AppendMemberKeyIn(psMember, psTo->szKey.Text(), &szKey);
+	if (!psMove->bUp && psMember->bFunction && mpcContent->GetCodeModel()->HasSymbol(szKey.Text()))
+	{
+		//It overrides it already: its own stays.
+		szKey.Kill();
+		return true;
+	}
+	szKey.Kill();
+	szToText = psMoving->cEdits.GetText(psTo->szFileName.Text());
+	szBefore.Init();
+
+	//A field that goes up goes after the class's last field of its access, as Introduce Field puts one; anything
+	//else, and a field of a class that has none, at the end of the part with its access.
+	bField = szToText && psMove->bUp && !psMember->bFunction && FindLastFieldPlace(psTo, szToText, psMember->iAccess, &uiAt);
+	if (!szToText || (!bField && !FindInsertPlace(psTo, szToText, psMember->iAccess, &uiAt, &szBefore)))
+	{
+		szBefore.Kill();
+		return false;
+	}
+	szDeclaration.Init();
+	if (psMove->bUp && psMember->bAbstract)
+	{
+		AppendPureText(psMember, psMoving->szText, &szDeclaration);
+	}
+	else
+	{
+		AppendDeclarationText(psMove, psMember, psTo, &psMoving->cEdits, &szDeclaration);
+	}
+	RetypeIDEDeclaration(&szDeclaration, szToText, uiAt);
+	RealignIDEDeclaration(&szDeclaration, FindIDENameColumn(szToText, uiAt));
+	AddIDEMoveInsert(&psMoving->asInserts, psTo->szFileName.Text(), uiAt, psMember->iAccess, szBefore.Text())->Append(szDeclaration);
+	if (psMove->bUp)
+	{
+		//A class it names that the base's file declares only below the base (one that derives from it) is
+		//declared ahead there too, as Add Member does (CleanupPlan3 R12).
+		AddForwardDeclarations(psTo, szToText, szDeclaration.Text(), &psMoving->cEdits);
+	}
+	szDeclaration.Kill();
+	szBefore.Kill();
+	PlaceOutsideDefinition(psMoving, psMember, psTo, szOutsideText, pszCopies);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its definition outside the class, as this class's: at the end of the
+// class's source file, or, where that is its own file or there is none,
+// with the copies that stay where it was.  Not for a function of a
+// template (it is inline), nor one that goes up abstract.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::PlaceOutsideDefinition(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember, SIDEMoveClass* psTo, const char* szOutsideText, CChars* pszCopies)
+{
+	SIDEMembersMove*	psMove;
+	CChars*				pszInsert;
+	CChars				szBlock;
+	CChars				szDest;
+	const char*			szDestText;
+	bool				bInline;
+
+	psMove = psMoving->psMove;
+	bInline = psMember->bFunction && (psMove->sClass.bTemplate || psTo->bTemplate);
+	if (szOutsideText && !bInline && !(psMove->bUp && psMember->bAbstract))
+	{
+		szDest.Init();
+		FindSourceFile(psTo, &szDest);
+		szBlock.Init();
+		AppendOutsideText(psMember, psTo, szOutsideText, &szBlock);
+		szDestText = szDest.Empty() ? NULL : psMoving->cEdits.GetText(szDest.Text());
+		if (!szDestText || (StringInsensitiveCompare(szDest.Text(), psMember->szOutsideFile.Text()) == 0))
+		{
+			//It stays in its file, where it was.
+			pszCopies->Append(pszCopies->Empty() ? "" : "\n\n");
+			pszCopies->Append(szBlock);
+		}
+		else
+		{
+			pszInsert = AddIDEMoveInsert(&psMoving->asInserts, szDest.Text(), strlen(szDestText), -1, ((szDestText[0] != '\0') && (szDestText[strlen(szDestText) - 1] != '\n')) ? "\n" : "");
+			pszInsert->Append("\n\n");
+			pszInsert->Append(szBlock);
+		}
+		szBlock.Kill();
+		szDest.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member out of its class (a pure declaration left for an abstract
+// one), and its definition outside the class out of its file, or
+// replaced by the copies of it that stay there (szCopies).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::TakeOutMember(SIDEMembersMoving* psMoving, SIDEMovedMember* psMember, const char* szOutsideText, const char* szCopies)
+{
+	SIDEMembersMove*	psMove;
+	CChars				szDeclaration;
+	const char*			szText;
+	size				uiStart;
+	size				uiEnd;
+	size				uiAt;
+
+	psMove = psMoving->psMove;
+	szText = psMoving->szText;
+	FindIDERangeOffsets(szText, &psMember->sDeclared, &uiStart, &uiEnd);
+	if (psMember->bAbstract && psMember->bFunction)
+	{
+		szDeclaration.Init();
+		AppendPureText(psMember, szText, &szDeclaration);
+		psMoving->cEdits.GetEdits(psMove->sClass.szFileName.Text())->Replace(FindIDETextOffset(szText, psMember->sDeclared.iLine, 0), FindIDENextLine(szText, uiEnd), szDeclaration.Text());
+		szDeclaration.Kill();
+	}
+	else
+	{
+		ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
+
+		//The first thing of its part, with an empty line after it: the line goes too, or the part would start
+		//with it ("public:", an empty line, the functions).
+		for (uiAt = uiStart; (uiAt > 0) && ((szText[uiAt - 1] == '\n') || (szText[uiAt - 1] == '\r') || (szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t')); uiAt--)
+		{
+		}
+		if ((uiAt > 0) && ((szText[uiAt - 1] == ':') || (szText[uiAt - 1] == '{')) && (uiStart > 0) && (szText[uiStart - 1] == '\n') &&
+			((szText[uiEnd] == '\n') || ((szText[uiEnd] == '\r') && (szText[uiEnd + 1] == '\n'))))
+		{
+			uiEnd += (szText[uiEnd] == '\r') ? 2 : 1;
+		}
+		psMoving->cEdits.GetEdits(psMove->sClass.szFileName.Text())->Replace(uiStart, uiEnd, "");
+	}
+	if (szOutsideText)
+	{
+		FindIDERangeOffsets(szOutsideText, &psMember->sOutside, &uiStart, &uiEnd);
+		if (szCopies[0] == '\0')
+		{
+			ExtendIDEDeletion(szOutsideText, &uiStart, &uiEnd, true);
+			psMoving->cEdits.GetEdits(psMember->szOutsideFile.Text())->Replace(uiStart, uiEnd, "");
+		}
+		else
+		{
+			//Where it was: the copies of it that stay in this file.
+			for (; (szOutsideText[uiEnd] == ' ') || (szOutsideText[uiEnd] == '\t') || (szOutsideText[uiEnd] == ';'); uiEnd++)
+			{
+			}
+			psMoving->cEdits.GetEdits(psMember->szOutsideFile.Text())->Replace(FindIDECommentStart(szOutsideText, uiStart), FindIDENextLine(szOutsideText, uiEnd), szCopies);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What goes into the classes put in, and every edit made, if none
+// overlap.  False if they do, when nothing is changed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMoveMembers::ApplyMembersMove(SIDEMembersMoving* psMoving)
+{
+	SIDEMoveInsert*	psInsert;
+	size			i;
+
+	for (i = 0; i < psMoving->asInserts.NumElements(); i++)
+	{
+		psInsert = psMoving->asInserts.Get(i);
+		psMoving->cEdits.GetEdits(psInsert->szFileName.Text())->Insert(psInsert->uiAt, psInsert->szText.Text());
+	}
+	if (psMoving->cEdits.HasOverlap())
+	{
+		return false;
+	}
+	psMoving->cEdits.Apply();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was done said: the members, the classes they went from and to,
+// and the assembly labels; or that the edits overlapped.  Nothing if
+// there was nothing to move or somewhere it goes couldn't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEMoveMembers::ShowMembersMovedStatus(SIDEMembersMoving* psMoving, bool bResult, bool bOverlap, CChars* pszStatus)
+{
+	SIDEMembersMove*	psMove;
+	CChars				szMessage;
+	size				uiAt;
+	size				j;
+
+	psMove = psMoving->psMove;
+	if (bOverlap)
+	{
+		szMessage.Init(psMove->bUp ? "Can't pull the members up: " : "Can't push the members down: ");
+		szMessage.Append(IDE_EDITS_OVERLAP)->Append('.');
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+		szMessage.Kill();
+	}
+	else if (bResult)
+	{
+		szMessage.Init(psMove->bUp ? "Pulled " : "Pushed ");
+		if (psMoving->uiMoved == 1)
+		{
+			szMessage.Append(psMoving->szLast);
+		}
+		else
+		{
+			szMessage.Append((uint32)psMoving->uiMoved);
+			szMessage.Append(" members");
+		}
+		szMessage.Append(psMove->bUp ? " up from " : " down from ");
+		GetIDEScopedName(psMove->sClass.szKey.Text(), &szMessage);
+		szMessage.Append(" to ");
+		uiAt = 0;
+		for (j = 0; j < psMove->asTargets.NumElements(); j++)
+		{
+			if (psMoving->IsTarget(j))
+			{
+				szMessage.Append((uiAt > 0) ? ", " : "");
+				GetIDEScopedName(psMove->asTargets.Get(j)->szKey.Text(), &szMessage);
+				uiAt++;
+			}
+		}
+		if (psMoving->uiLabels > 0)
+		{
+			AppendIDECount(szMessage.Append("; "), psMoving->uiLabels, " label in assembly changed", " labels in assembly changed");
+		}
+		if (psMoving->uiLeft > 0)
+		{
+			AppendIDECount(szMessage.Append("; "), psMoving->uiLeft, " label that may be an overload's left", " labels that may be an overload's left");
+		}
+		szMessage.Append(".");
+		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+		szMessage.Kill();
+	}
 }
 
 
