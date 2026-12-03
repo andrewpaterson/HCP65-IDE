@@ -934,6 +934,20 @@ L1 (M each) The split, as RemoveParameter's: a function for each phase, in the o
     Order: L0, then the nine clean splits shortest first (ReadSite first, the easiest).  The six with care are
     split when each is next changed for another reason (question 28).  Expected, from RemoveParameter: about 70 lines more for each, and no function over about
     150 lines or 25 locals.
+    Built 2026-12-03, the nine clean splits, a commit each (TemplateParameter's two in one, as they share a file):
+    ReadSite ea37376 and IntroduceElsewhere aa747e3 (each checked by its area), then ReadCall, TemplateParameter's
+    Extract and ExtractClass, ExtractMethod::Extract, FindTypedef, FindFunctionConversion and ExtractClass::Extract,
+    checked together by one full run, 707 of 707.  A struct only where many locals cross phases: SIDEElsewhere,
+    SIDETemplateMove, SIDEClassTemplating and SIDEClassExtraction; the others hand on parameters, as their results
+    are already structs or few locals cross.  Each split was checked statement by statement against the function it
+    replaced (a script: every line of the old body is in the new ones, but for declarations and the renames).  The
+    longest function now is ExtractClass::Extract, 105 lines; the rest are 72 or fewer.  The builder's notes: bInline
+    is gone from ExtractClass::Extract (the member test is written out, and the sections' separator is bAfter);
+    TemplateParameter::ExtractClass's index is uiFirst; IntroduceElsewhere's bStatement is a parameter.  Two small
+    tidyings came with them: TemplateParameter::Extract worked out the function's scope twice (szClassKey and
+    szNamespace), now once (szScope); ExtractMethod::Extract's three "Extract Method: " messages are
+    ShowMethodProblem.  The six later splits add 2459 lines and take 1429, mostly the new functions' banners and
+    locals.
 
 
 V. The libraries (R6).  Planned (questions 26, 27, decided); the GitLib part built.
