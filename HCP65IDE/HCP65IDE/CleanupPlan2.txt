@@ -894,7 +894,7 @@ V. The libraries (R6).  Recorded.
     "--error-unmatch").  This one is mechanical after all: its body becomes that one call.
 
 
-K. The checks' own script (R6).  Built (questions 18, 19).
+K. The checks' own script (R6).  Built (questions 18, 19, 22 to 24).
 -----------------------------------------------------------------------------------------
 
 Checks/IDEChecks.py is 6,156 lines, 5,200 of them one list of the checks (567 on 2026-11-28).  154 steps wait a
@@ -1029,15 +1029,25 @@ K3g (S) The last opening waits (question 24).  The 12 checks K3e left with a wai
     file's problems found (problems-current-file, problems-open-step, problems-fixed; docs-problems and docs-colours
     if a page's check is the same), and git's status come (git-and-diffs, git-change-popup-closes).  For each, what in
     the IDE already knows it is found first.  Each check: 10 of 10 alone and beside a full run.
+    Built 2026-12-03, 3a935cc.  indexshown: CIDEIndexing::IsShown, the tab has shown the end of the code model's
+    last indexing.  checked: the active tab's HasProblems (it covers the pages too).  gitread:
+    CIDEGitStatus::IsStatusShown, a status read and shown (true with no repository).  The 12 checks passed 10 of 10
+    alone and 10 of 10 beside a full run.  Written waits left: 55 (55 s), the IDE's delays (waitdelay:) apart.
 
 K5 (S) Private copies of the debugger's solutions (question 22).  A run copies Input/Debugging and
     Input/Debugging65C64 into Checks/IDEChecks-<random> (the same depth, as their projects reach HCP65 and
     CommonLibraries by ..\..\..\..\..\), which goes when the run ends, and the debugger and index-target checks
     use it.  Proved by two full runs side by side.
+    Built 2026-12-03, 7f7a307.  The copy is made when the checks are loaded (CopyDebugging), so DEBUGGING and
+    DEBUGGING_65C64_FOLDER name it, and .gitignore has Checks/IDEChecks-*/.  Two full runs side by side from the same
+    folder passed 704 of 704 each; none left a copy behind.
 
 K6 (S) stopped and settled with no session (question 23): the step ends with "Script step stopped: no debugging
     session" once a session has been asked for and is over, or none is under way a few polls after the start;
     never in the gap between start and the session starting.  A check for each case.
+    Built 2026-12-03, 6589422.  There is no gap: start makes a session at once (CIDEDebugger::Start sets mbStarting;
+    the checks wait for built before it), and Restart keeps the session.  So both steps end with the line when
+    IsDebugging is false (SayNoSession).  One check, debug-no-session, has both cases: before start, and after stop.
 
 Order: K1, K2, then K3 a kind at a time (the gain), then K4 last (it is the most likely to clash with another
 session's work, and K3's changes are small edits in place).  Question 17 (a step that can't be read says so)
