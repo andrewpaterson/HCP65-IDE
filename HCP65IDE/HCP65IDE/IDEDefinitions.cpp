@@ -1129,6 +1129,72 @@ bool CIDEDefinitions::GenerateDefinition(void)
 }
 
 
+//Where Generate Declaration declares a function, as it is found: the file, the function to go after, and its text.
+struct SIDEDeclarationPlace
+{
+	SIDEFunction*		psFunction;
+	SIDESignatureSite*	psDefinition;		//Its definition.
+	CIDEFileEdits		cEdits;
+	CChars				szHeader;			//The file it is declared in: its class's, or the header of the file that defines it,
+	const char*			szText;				//and that file's text (NULL if not found).
+	const char*			szDefinitionText;	//The text of the file that defines it.
+	CChars				szScope;			//Its scope: a class, or none (or a namespace).
+	bool				bMember;			//It is a member of a class.
+	SIDESignatureSite	sLast;				//The last function declared there, if it goes after it.
+	bool				bLast;
+	SIDESignatureSite	sStale;				//Its class's declaration of it as it was before its definition was edited, if any.
+	bool				bStale;
+	CChars				szBreak;			//Where code shares the class's closing brace's line: the line broken there,
+	CChars				szBreakIndent;		//and indented.
+	size				uiAt;				//Where it goes,
+	size				uiClose;			//and the class's closing brace.
+
+	void	Init(CIDEContent* pcContent, SIDEFunction* psFunction);
+	void	Kill(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEDeclarationPlace::Init(CIDEContent* pcContent, SIDEFunction* psFunction)
+{
+	this->psFunction = psFunction;
+	psDefinition = &psFunction->sDefinition;
+	cEdits.Init(pcContent);
+	szHeader.Init();
+	szText = NULL;
+	szDefinitionText = NULL;
+	szScope.Init();
+	bMember = false;
+	sLast.Init();
+	bLast = false;
+	sStale.Init();
+	bStale = false;
+	szBreak.Init();
+	szBreakIndent.Init();
+	uiAt = 0;
+	uiClose = MAX_SIZE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEDeclarationPlace::Kill(void)
+{
+	sStale.Kill();
+	sLast.Kill();
+	szScope.Kill();
+	szBreakIndent.Kill();
+	szBreak.Kill();
+	szHeader.Kill();
+	cEdits.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A function that is defined and not declared is declared: a member in
@@ -1141,338 +1207,391 @@ bool CIDEDefinitions::GenerateDefinition(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDefinitions::GenerateDeclaration(void)
 {
-	CIDECodeModel*		pcModel;
-	SIDEFunction		sFunction;
-	CIDEFileEdits		cEdits;
-	CArrayIDELocations	asDeclared;
-	CArrayIDELocations	asDefined;
-	CArrayIDELocations	asClass;
-	CArrayChars			aszRelated;
-	SIDESignatureSite*	psDefinition;
-	SIDESignatureSite	sLast;
-	SIDESignatureSite	sStale;
-	SIDELocation*		psLocation;
-	CIDERefactorUnit*	pcUnit;
-	CCPPSyntax*			pcClass;
-	SCPPSyntaxRange		sRange;
-	CChars				szHeader;
-	CChars				szScope;
-	CChars				szLine;
-	CChars				szReturn;
-	CChars				szMessage;
-	CChars				szNamespace;
-	CChars				szBlock;
-	CChars				szLastKey;
-	CChars				szLastScope;
-	CChars				szBreak;
-	CChars				szBreakIndent;
-	const char*			szWhyNot;
-	const char*			szText;
-	const char*			szDefinitionText;
-	size				uiAt;
-	size				uiClose;
-	size				uiLineStart;
-	size				uiNameColumn;
-	size				uiReturnEnd;
-	size				uiIndentEnd;
-	size				i;
-	uint8				uiKind;
-	bool				bResult;
-	bool				bMember;
-	bool				bLast;
-	bool				bStale;
+	SIDEFunction			sFunction;
+	SIDEDeclarationPlace	sPlace;
+	CArrayIDELocations		asClass;
+	const char*				szWhyNot;
+	uint8					uiKind;
+	bool					bResult;
 
-	pcModel = mpcContent->GetCodeModel();
 	sFunction.Init();
-	sStale.Init();
-	bStale = false;
 	bResult = ReadFunction(&sFunction, "generate a declaration");
 	if (bResult)
 	{
-		psDefinition = &sFunction.sDefinition;
-		szWhyNot = NULL;
-		if (sFunction.bDeclaration)
-		{
-			szWhyNot = "it is declared already";
-		}
-		else if (!sFunction.bDefinition)
-		{
-			szWhyNot = "it has no definition";
-		}
-		else if (psDefinition->bInClass)
-		{
-			szWhyNot = "it is defined in its class, which declares it";
-		}
-
-		cEdits.Init(mpcContent);
-		if (!szWhyNot && IsWrittenBeforeName(psDefinition, cEdits.GetText(psDefinition->szFileName.Text()), "static"))
-		{
-			//Its own file's alone: a header's declaration of it would be a function no file defines (CleanupPlan3 R12).
-			szWhyNot = "it is static: only its own file can call it";
-		}
-		szHeader.Init();
-		szLine.Init();
-		szBreak.Init();
-		szBreakIndent.Init();
-		uiAt = 0;
-		uiClose = MAX_SIZE;
-		uiNameColumn = 0;
-		bLast = false;
-		szDefinitionText = szWhyNot ? NULL : cEdits.GetText(psDefinition->szFileName.Text());
-		szText = NULL;
+		sPlace.Init(mpcContent, &sFunction);
+		szWhyNot = FindWhyNotDeclared(&sPlace);
+		sPlace.szDefinitionText = szWhyNot ? NULL : sPlace.cEdits.GetText(sPlace.psDefinition->szFileName.Text());
 
 		//Its scope: a class, whose definition is where it is declared, or none (or a namespace).
-		szScope.Init();
-		GetIDESymbolScope(sFunction.szKey.Text(), &szScope);
+		GetIDESymbolScope(sFunction.szKey.Text(), &sPlace.szScope);
 		asClass.Init();
-		bMember = !szWhyNot && !szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asClass, &uiKind) && (IsCPPClassKind(uiKind));
-		sLast.Init();
-		if (!szWhyNot && bMember)
+		sPlace.bMember = !szWhyNot && !sPlace.szScope.Empty() && mpcContent->GetCodeModel()->GetSymbolLocations(sPlace.szScope.Text(), &asClass, &uiKind) && (IsCPPClassKind(uiKind));
+		if (!szWhyNot && sPlace.bMember)
 		{
-			//The class's definition, and in it the last function it declares.
-			pcClass = NULL;
-			pcUnit = NULL;
-			for (i = 0; !pcClass && (i < asClass.NumElements()); i++)
-			{
-				psLocation = asClass.Get(i);
-				if (psLocation->uiRole == CPPIR_Definition)
-				{
-					szHeader.Set(psLocation->szFileName);
-					pcUnit = mcUnits.Get(psLocation->szFileName.Text());
-					pcClass = pcUnit ? pcUnit->FindAncestor(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_ClassSpecifier) : NULL;
-				}
-			}
-			szText = pcClass ? cEdits.GetText(szHeader.Text()) : NULL;
-			if (!pcClass || !szText || !pcUnit->GetRange(pcClass, &sRange))
-			{
-				szWhyNot = "its class's definition wasn't found in the solution";
-			}
-			else
-			{
-				//Before the class's closing brace, unless a function is found to go after; where code shares the
-				//brace's line, the line is broken there (CleanupPlan3 R14).
-				for (uiClose = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn); (uiClose > 0) && (szText[uiClose] != '}'); uiClose--)
-				{
-				}
-				uiAt = FindIDELineBefore(szText, uiClose, &szBreak, &szBreakIndent);
-				asDeclared.Init();
-				asDefined.Init();
-				pcModel->FindSiblingFunctions(sFunction.szKey.Text(), szHeader.Text(), &asDeclared, &asDefined);
-				for (i = asDeclared.NumElements(); !bLast && (i > 0); i--)
-				{
-					psLocation = asDeclared.Get(i - 1);
-					if ((psLocation->iLine >= sRange.iLine) && (psLocation->iLine <= sRange.iEndLine))
-					{
-						bLast = mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, "", &sLast, &szWhyNot);
-						if (!bLast)
-						{
-							sLast.Kill();
-							sLast.Init();
-						}
-					}
-				}
-				szWhyNot = NULL;
-				//A member with a definition and no declaration: its class may declare it as it was before it was edited.
-				bStale = FindUndefinedNamesake(pcUnit, &asDeclared, &asDefined, &sRange, psDefinition->szOwnName.Text(), &sStale);
-				KillIDELocations(&asDefined);
-				KillIDELocations(&asDeclared);
-			}
+			szWhyNot = FindClassPlace(&sPlace, &asClass);
 		}
 		else if (!szWhyNot)
 		{
-			//The header of the file that defines it, and the last function that declares.
-			aszRelated.Init();
-			mpcContent->GetFileRename()->FindRelatedFiles(psDefinition->szFileName.Text(), &aszRelated);
-			for (i = 0; i < aszRelated.NumElements(); i++)
-			{
-				if (IsIDEHeaderFile(aszRelated.Get(i)->Text()) && szHeader.Empty())
-				{
-					szHeader.Set(aszRelated.GetText(i));
-				}
-			}
-			aszRelated.Kill();
-			szText = szHeader.Empty() ? NULL : cEdits.GetText(szHeader.Text());
-			pcUnit = szText ? mcUnits.Get(szHeader.Text()) : NULL;
-			if (!szText || !pcUnit)
-			{
-				szWhyNot = "the file that defines it has no header in the solution to declare it in";
-			}
-			else
-			{
-				//Before the header's closing #endif, unless a function is found to go after.
-				uiAt = strlen(szText);
-				for (i = uiAt; i > 0; i--)
-				{
-					if (((i == 1) || (szText[i - 2] == '\n')) && (strncmp(&szText[i - 1], "#endif", 6) == 0))
-					{
-						uiAt = i - 1;
-						break;
-					}
-				}
-				asDeclared.Init();
-				asDefined.Init();
-				pcModel->FindSiblingFunctions(sFunction.szKey.Text(), szHeader.Text(), &asDeclared, &asDefined);
-				for (i = asDeclared.NumElements(); !bLast && (i > 0); i--)
-				{
-					if (mpcContent->GetSignatures()->ReadSite(pcUnit, asDeclared.Get(i - 1), "", &sLast, &szWhyNot))
-					{
-						bLast = true;
-					}
-				}
-				szWhyNot = NULL;
-				KillIDELocations(&asDefined);
-				KillIDELocations(&asDeclared);
-			}
+			szWhyNot = FindHeaderPlace(&sPlace);
 		}
 
-		if (!szWhyNot && szDefinitionText && szText && bStale)
+		if (!szWhyNot && sPlace.szDefinitionText && sPlace.szText && sPlace.bStale)
 		{
 			//The class declares it as it was before its definition was edited: that declaration is changed to match.
-			MatchSite(&sStale, szText, psDefinition, szDefinitionText, true, cEdits.GetEdits(szHeader.Text()));
-			uiAt = FindIDETextOffset(szText, sStale.sName.iLine, sStale.sName.iColumn);
-			if (!cEdits.Apply())
-			{
-				Refuse("generate a declaration", &sFunction, IDE_EDITS_OVERLAP);
-				bResult = false;
-			}
-			else
-			{
-				ShowDefinition(szHeader.Text(), uiAt);
-				szMessage.Init("Changed ");
-				szMessage.Append(sFunction.szName);
-				szMessage.Append("'s declaration in ");
-				szMessage.Append(GetIDEFileNamePart(szHeader.Text()));
-				szMessage.Append(" to match its definition.");
-				mpcContent->ShowStatus(szMessage.Text());
-				szMessage.Kill();
-			}
+			MatchSite(&sPlace.sStale, sPlace.szText, sPlace.psDefinition, sPlace.szDefinitionText, true, sPlace.cEdits.GetEdits(sPlace.szHeader.Text()));
+			sPlace.uiAt = FindIDETextOffset(sPlace.szText, sPlace.sStale.sName.iLine, sPlace.sStale.sName.iColumn);
+			bResult = ApplyDeclaration(&sPlace, "Changed ", "'s declaration in ", " to match its definition.");
 		}
-		else if (!szWhyNot && szDefinitionText && szText)
+		else if (!szWhyNot && sPlace.szDefinitionText && sPlace.szText)
 		{
-			//A function of a namespace's: after the last function only if that is of the same namespace.
-			szNamespace.Init();
-			if (!bMember)
-			{
-				GetIDEScopedName(szScope.Text(), &szNamespace);
-			}
-			if (!bMember && bLast)
-			{
-				szLastKey.Init();
-				szLastScope.Init();
-				if (pcModel->GetSymbolAt(szHeader.Text(), sLast.sName.iLine, sLast.sName.iColumn, &szLastKey, &uiKind))
-				{
-					GetIDESymbolScope(szLastKey.Text(), &szLastScope);
-				}
-				bLast = szLastScope.Equals(szScope);
-				szLastScope.Kill();
-				szLastKey.Kill();
-			}
-
-			//The declaration's line: indented and lined up as the last function's is, or one tab in a class.
-			szReturn.Init();
-			if (psDefinition->bReturn)
-			{
-				AppendIDERangeText(szDefinitionText, &psDefinition->sReturn, &szReturn);
-				szReturn.StripWhitespace();
-			}
-			if (bLast && bMember && (FindIDELineEnd(szText, FindIDETextOffset(szText, sLast.sAll.iEndLine, sLast.sAll.iEndColumn)) > uiClose))
-			{
-				//The last function shares the class's closing line: before the brace, the line broken there.
-				bLast = false;
-			}
-			if (bLast)
-			{
-				uiLineStart = FindIDETextOffset(szText, sLast.sAll.iLine, 0);
-				uiIndentEnd = SkipIDEBlanks(szText, uiLineStart);
-				szLine.AppendSubString(szText, uiLineStart, uiIndentEnd);
-				uiNameColumn = FindIDEVisualColumn(szText, FindIDETextOffset(szText, sLast.sName.iLine, 0), FindIDETextOffset(szText, sLast.sName.iLine, sLast.sName.iColumn), 4);
-				uiAt = FindIDELineEnd(szText, FindIDETextOffset(szText, sLast.sAll.iEndLine, sLast.sAll.iEndColumn));
-				uiAt = (szText[uiAt] == '\n') ? uiAt + 1 : uiAt;
-			}
-			else if (bMember && !szBreak.Empty())
-			{
-				szLine.Append(szBreakIndent)->Append('\t');
-			}
-			else if (bMember)
-			{
-				szLine.Append('\t');
-			}
-			uiReturnEnd = FindIDEVisualColumn(szLine.Text(), 0, szLine.Length(), 4) + szReturn.Length();
-			szLine.Append(szReturn);
-			if (!szReturn.Empty())
-			{
-				if (uiNameColumn > uiReturnEnd)
-				{
-					AppendIDETabsTo(&szLine, uiReturnEnd, uiNameColumn, 4);
-				}
-				else
-				{
-					szLine.Append('\t');
-				}
-			}
-			szLine.Append(psDefinition->szOwnName);
-			szLine.Append('(');
-			AppendParameters(psDefinition, szDefinitionText, true, &szLine);
-			szLine.Append(')');
-			szLine.Append(psDefinition->szQualifiers);
-			szLine.Append(";\n");
-			szReturn.Kill();
-			if (!szNamespace.Empty() && !bLast)
-			{
-				//In a block of its namespace of its own (CleanupPlan3 R12: it was declared outside it).
-				szBlock.Init();
-				mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace.Text(), 0, "\t", 0, true, &szBlock);
-				szBlock.Append('\t')->Append(szLine);
-				mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace.Text(), 0, "\t", 0, false, &szBlock);
-				szLine.Set(szBlock);
-				szBlock.Kill();
-			}
-			szNamespace.Kill();
-			if (!bLast && !bMember)
-			{
-				szLine.Append("\n\n");
-			}
-			if (bMember && !bLast && !szBreak.Empty())
-			{
-				szLine.Insert(0, szBreak.Text());
-				szLine.Append(szBreakIndent);
-			}
-			cEdits.GetEdits(szHeader.Text())->Insert(uiAt, szLine.Text());
-			if (!cEdits.Apply())
-			{
-				Refuse("generate a declaration", &sFunction, IDE_EDITS_OVERLAP);
-				bResult = false;
-			}
-			else
-			{
-				ShowDefinition(szHeader.Text(), uiAt);
-				szMessage.Init("Declared ");
-				szMessage.Append(sFunction.szName);
-				szMessage.Append(" in ");
-				szMessage.Append(GetIDEFileNamePart(szHeader.Text()));
-				szMessage.Append(".");
-				mpcContent->ShowStatus(szMessage.Text());
-				szMessage.Kill();
-			}
+			WriteDeclaration(&sPlace);
+			bResult = ApplyDeclaration(&sPlace, "Declared ", " in ", ".");
 		}
 		else
 		{
 			Refuse("generate a declaration", &sFunction, szWhyNot ? szWhyNot : "a file couldn't be opened");
 			bResult = false;
 		}
-		sLast.Kill();
 		KillIDELocations(&asClass);
-		szScope.Kill();
-		szBreakIndent.Kill();
-		szBreak.Kill();
-		szLine.Kill();
-		szHeader.Kill();
-		cEdits.Kill();
+		sPlace.Kill();
 	}
 	mcUnits.Clear();
-	sStale.Kill();
 	sFunction.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Why the function can't be declared: it is declared already, has no
+// definition, is defined in its class, or is static.  NULL if it can.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEDefinitions::FindWhyNotDeclared(SIDEDeclarationPlace* psPlace)
+{
+	SIDESignatureSite*	psDefinition;
+
+	psDefinition = psPlace->psDefinition;
+	if (psPlace->psFunction->bDeclaration)
+	{
+		return "it is declared already";
+	}
+	else if (!psPlace->psFunction->bDefinition)
+	{
+		return "it has no definition";
+	}
+	else if (psDefinition->bInClass)
+	{
+		return "it is defined in its class, which declares it";
+	}
+	else if (IsWrittenBeforeName(psDefinition, psPlace->cEdits.GetText(psDefinition->szFileName.Text()), "static"))
+	{
+		//Its own file's alone: a header's declaration of it would be a function no file defines (CleanupPlan3 R12).
+		return "it is static: only its own file can call it";
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member's place: in its class's definition (pasClass are the class's
+// places), after the last function it declares, else before its closing
+// brace; and its class's declaration of it as it was before its
+// definition was edited, if it has one.  Why not, if the class's
+// definition isn't found; else NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEDefinitions::FindClassPlace(SIDEDeclarationPlace* psPlace, CArrayIDELocations* pasClass)
+{
+	CIDECodeModel*		pcModel;
+	CArrayIDELocations	asDeclared;
+	CArrayIDELocations	asDefined;
+	SIDELocation*		psLocation;
+	CIDERefactorUnit*	pcUnit;
+	CCPPSyntax*			pcClass;
+	SCPPSyntaxRange		sRange;
+	const char*			szText;
+	const char*			szSiteWhyNot;
+	size				i;
+
+	//The class's definition, and in it the last function it declares.
+	pcModel = mpcContent->GetCodeModel();
+	pcClass = NULL;
+	pcUnit = NULL;
+	for (i = 0; !pcClass && (i < pasClass->NumElements()); i++)
+	{
+		psLocation = pasClass->Get(i);
+		if (psLocation->uiRole == CPPIR_Definition)
+		{
+			psPlace->szHeader.Set(psLocation->szFileName);
+			pcUnit = mcUnits.Get(psLocation->szFileName.Text());
+			pcClass = pcUnit ? pcUnit->FindAncestor(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_ClassSpecifier) : NULL;
+		}
+	}
+	szText = pcClass ? psPlace->cEdits.GetText(psPlace->szHeader.Text()) : NULL;
+	psPlace->szText = szText;
+	if (!pcClass || !szText || !pcUnit->GetRange(pcClass, &sRange))
+	{
+		return "its class's definition wasn't found in the solution";
+	}
+
+	//Before the class's closing brace, unless a function is found to go after; where code shares the
+	//brace's line, the line is broken there (CleanupPlan3 R14).
+	for (psPlace->uiClose = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn); (psPlace->uiClose > 0) && (szText[psPlace->uiClose] != '}'); psPlace->uiClose--)
+	{
+	}
+	psPlace->uiAt = FindIDELineBefore(szText, psPlace->uiClose, &psPlace->szBreak, &psPlace->szBreakIndent);
+	asDeclared.Init();
+	asDefined.Init();
+	pcModel->FindSiblingFunctions(psPlace->psFunction->szKey.Text(), psPlace->szHeader.Text(), &asDeclared, &asDefined);
+	for (i = asDeclared.NumElements(); !psPlace->bLast && (i > 0); i--)
+	{
+		psLocation = asDeclared.Get(i - 1);
+		if ((psLocation->iLine >= sRange.iLine) && (psLocation->iLine <= sRange.iEndLine))
+		{
+			//Why it can't be read doesn't matter here: the one before it is looked at.
+			psPlace->bLast = mpcContent->GetSignatures()->ReadSite(pcUnit, psLocation, "", &psPlace->sLast, &szSiteWhyNot);
+			if (!psPlace->bLast)
+			{
+				psPlace->sLast.Kill();
+				psPlace->sLast.Init();
+			}
+		}
+	}
+	//A member with a definition and no declaration: its class may declare it as it was before it was edited.
+	psPlace->bStale = FindUndefinedNamesake(pcUnit, &asDeclared, &asDefined, &sRange, psPlace->psDefinition->szOwnName.Text(), &psPlace->sStale);
+	KillIDELocations(&asDefined);
+	KillIDELocations(&asDeclared);
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function outside a class's place: in the header of the file that
+// defines it, after the last function that declares, else before its
+// closing #endif.  Why not, if there is no such header; else NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CIDEDefinitions::FindHeaderPlace(SIDEDeclarationPlace* psPlace)
+{
+	CArrayIDELocations	asDeclared;
+	CArrayIDELocations	asDefined;
+	CArrayChars			aszRelated;
+	CIDERefactorUnit*	pcUnit;
+	const char*			szText;
+	const char*			szSiteWhyNot;
+	size				i;
+
+	//The header of the file that defines it, and the last function that declares.
+	aszRelated.Init();
+	mpcContent->GetFileRename()->FindRelatedFiles(psPlace->psDefinition->szFileName.Text(), &aszRelated);
+	for (i = 0; i < aszRelated.NumElements(); i++)
+	{
+		if (IsIDEHeaderFile(aszRelated.Get(i)->Text()) && psPlace->szHeader.Empty())
+		{
+			psPlace->szHeader.Set(aszRelated.GetText(i));
+		}
+	}
+	aszRelated.Kill();
+	szText = psPlace->szHeader.Empty() ? NULL : psPlace->cEdits.GetText(psPlace->szHeader.Text());
+	psPlace->szText = szText;
+	pcUnit = szText ? mcUnits.Get(psPlace->szHeader.Text()) : NULL;
+	if (!szText || !pcUnit)
+	{
+		return "the file that defines it has no header in the solution to declare it in";
+	}
+
+	//Before the header's closing #endif, unless a function is found to go after.
+	psPlace->uiAt = strlen(szText);
+	for (i = psPlace->uiAt; i > 0; i--)
+	{
+		if (((i == 1) || (szText[i - 2] == '\n')) && (strncmp(&szText[i - 1], "#endif", 6) == 0))
+		{
+			psPlace->uiAt = i - 1;
+			break;
+		}
+	}
+	asDeclared.Init();
+	asDefined.Init();
+	mpcContent->GetCodeModel()->FindSiblingFunctions(psPlace->psFunction->szKey.Text(), psPlace->szHeader.Text(), &asDeclared, &asDefined);
+	for (i = asDeclared.NumElements(); !psPlace->bLast && (i > 0); i--)
+	{
+		//Why it can't be read doesn't matter here: the one before it is looked at.
+		if (mpcContent->GetSignatures()->ReadSite(pcUnit, asDeclared.Get(i - 1), "", &psPlace->sLast, &szSiteWhyNot))
+		{
+			psPlace->bLast = true;
+		}
+	}
+	KillIDELocations(&asDefined);
+	KillIDELocations(&asDeclared);
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declaration written where it goes: after the last function, or in
+// its class before the closing brace (the line broken there if code
+// shares it), or in a header before its #endif, in a block of its
+// namespace of its own if it has one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDefinitions::WriteDeclaration(SIDEDeclarationPlace* psPlace)
+{
+	CIDECodeModel*	pcModel;
+	CChars			szLine;
+	CChars			szNamespace;
+	CChars			szBlock;
+	CChars			szLastKey;
+	CChars			szLastScope;
+	uint8			uiKind;
+
+	pcModel = mpcContent->GetCodeModel();
+
+	//A function of a namespace's: after the last function only if that is of the same namespace.
+	szNamespace.Init();
+	if (!psPlace->bMember)
+	{
+		GetIDEScopedName(psPlace->szScope.Text(), &szNamespace);
+	}
+	if (!psPlace->bMember && psPlace->bLast)
+	{
+		szLastKey.Init();
+		szLastScope.Init();
+		if (pcModel->GetSymbolAt(psPlace->szHeader.Text(), psPlace->sLast.sName.iLine, psPlace->sLast.sName.iColumn, &szLastKey, &uiKind))
+		{
+			GetIDESymbolScope(szLastKey.Text(), &szLastScope);
+		}
+		psPlace->bLast = szLastScope.Equals(psPlace->szScope);
+		szLastScope.Kill();
+		szLastKey.Kill();
+	}
+
+	szLine.Init();
+	MakeDeclarationLine(psPlace, &szLine);
+	if (!szNamespace.Empty() && !psPlace->bLast)
+	{
+		//In a block of its namespace of its own (CleanupPlan3 R12: it was declared outside it).
+		szBlock.Init();
+		mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace.Text(), 0, "\t", 0, true, &szBlock);
+		szBlock.Append('\t')->Append(szLine);
+		mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace.Text(), 0, "\t", 0, false, &szBlock);
+		szLine.Set(szBlock);
+		szBlock.Kill();
+	}
+	szNamespace.Kill();
+	if (!psPlace->bLast && !psPlace->bMember)
+	{
+		szLine.Append("\n\n");
+	}
+	if (psPlace->bMember && !psPlace->bLast && !psPlace->szBreak.Empty())
+	{
+		szLine.Insert(0, psPlace->szBreak.Text());
+		szLine.Append(psPlace->szBreakIndent);
+	}
+	psPlace->cEdits.GetEdits(psPlace->szHeader.Text())->Insert(psPlace->uiAt, szLine.Text());
+	szLine.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declaration's line: indented and lined up as the last function's
+// is, or one tab in a class.  After the last function, uiAt is moved to
+// the line after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDefinitions::MakeDeclarationLine(SIDEDeclarationPlace* psPlace, CChars* pszLine)
+{
+	SIDESignatureSite*	psDefinition;
+	CChars				szReturn;
+	const char*			szText;
+	size				uiLineStart;
+	size				uiNameColumn;
+	size				uiReturnEnd;
+	size				uiIndentEnd;
+
+	psDefinition = psPlace->psDefinition;
+	szText = psPlace->szText;
+	uiNameColumn = 0;
+	szReturn.Init();
+	if (psDefinition->bReturn)
+	{
+		AppendIDERangeText(psPlace->szDefinitionText, &psDefinition->sReturn, &szReturn);
+		szReturn.StripWhitespace();
+	}
+	if (psPlace->bLast && psPlace->bMember && (FindIDELineEnd(szText, FindIDETextOffset(szText, psPlace->sLast.sAll.iEndLine, psPlace->sLast.sAll.iEndColumn)) > psPlace->uiClose))
+	{
+		//The last function shares the class's closing line: before the brace, the line broken there.
+		psPlace->bLast = false;
+	}
+	if (psPlace->bLast)
+	{
+		uiLineStart = FindIDETextOffset(szText, psPlace->sLast.sAll.iLine, 0);
+		uiIndentEnd = SkipIDEBlanks(szText, uiLineStart);
+		pszLine->AppendSubString(szText, uiLineStart, uiIndentEnd);
+		uiNameColumn = FindIDEVisualColumn(szText, FindIDETextOffset(szText, psPlace->sLast.sName.iLine, 0), FindIDETextOffset(szText, psPlace->sLast.sName.iLine, psPlace->sLast.sName.iColumn), 4);
+		psPlace->uiAt = FindIDELineEnd(szText, FindIDETextOffset(szText, psPlace->sLast.sAll.iEndLine, psPlace->sLast.sAll.iEndColumn));
+		psPlace->uiAt = (szText[psPlace->uiAt] == '\n') ? psPlace->uiAt + 1 : psPlace->uiAt;
+	}
+	else if (psPlace->bMember && !psPlace->szBreak.Empty())
+	{
+		pszLine->Append(psPlace->szBreakIndent)->Append('\t');
+	}
+	else if (psPlace->bMember)
+	{
+		pszLine->Append('\t');
+	}
+	uiReturnEnd = FindIDEVisualColumn(pszLine->Text(), 0, pszLine->Length(), 4) + szReturn.Length();
+	pszLine->Append(szReturn);
+	if (!szReturn.Empty())
+	{
+		if (uiNameColumn > uiReturnEnd)
+		{
+			AppendIDETabsTo(pszLine, uiReturnEnd, uiNameColumn, 4);
+		}
+		else
+		{
+			pszLine->Append('\t');
+		}
+	}
+	pszLine->Append(psDefinition->szOwnName);
+	pszLine->Append('(');
+	AppendParameters(psDefinition, psPlace->szDefinitionText, true, pszLine);
+	pszLine->Append(')');
+	pszLine->Append(psDefinition->szQualifiers);
+	pszLine->Append(";\n");
+	szReturn.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declaration's edits made, the declaration shown and what was done
+// said ("<szDone><name><szIn><header><szEnd>"); or, if the edits
+// overlap, refused.  False if they did.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDefinitions::ApplyDeclaration(SIDEDeclarationPlace* psPlace, const char* szDone, const char* szIn, const char* szEnd)
+{
+	CChars	szMessage;
+
+	if (!psPlace->cEdits.Apply())
+	{
+		Refuse("generate a declaration", psPlace->psFunction, IDE_EDITS_OVERLAP);
+		return false;
+	}
+	ShowDefinition(psPlace->szHeader.Text(), psPlace->uiAt);
+	szMessage.Init(szDone);
+	szMessage.Append(psPlace->psFunction->szName);
+	szMessage.Append(szIn);
+	szMessage.Append(GetIDEFileNamePart(psPlace->szHeader.Text()));
+	szMessage.Append(szEnd);
+	mpcContent->ShowStatus(szMessage.Text());
+	szMessage.Kill();
+	return true;
 }
 
 

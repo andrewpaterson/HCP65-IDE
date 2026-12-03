@@ -34,6 +34,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 class CIDEContent;
 struct SIDECaretContext;
+struct SIDEDeclarationPlace;
 
 
 //The function at the caret as its declaration and its definition write it (Refactorings.txt, F5: the two as one
@@ -121,6 +122,12 @@ protected:
 	void				AppendBanner(const char* szText, size uiDefinition, CChars* pszDest, const char** pszWhyNot);
 	bool				AppendNewBanner(CChars* pszDest, const char** pszWhyNot);
 	void				ShowDefinition(const char* szFileName, size uiAt);
+	const char*			FindWhyNotDeclared(SIDEDeclarationPlace* psPlace);
+	const char*			FindClassPlace(SIDEDeclarationPlace* psPlace, CArrayIDELocations* pasClass);
+	const char*			FindHeaderPlace(SIDEDeclarationPlace* psPlace);
+	void				WriteDeclaration(SIDEDeclarationPlace* psPlace);
+	void				MakeDeclarationLine(SIDEDeclarationPlace* psPlace, CChars* pszLine);
+	bool				ApplyDeclaration(SIDEDeclarationPlace* psPlace, const char* szDone, const char* szIn, const char* szEnd);
 };
 
 
