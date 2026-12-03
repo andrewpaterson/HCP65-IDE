@@ -314,6 +314,14 @@ T6 (M) The card and the run.  The .hcp65card learns a Folder entry (a host folde
    TestBaseLib gets a shared run configuration (CL/Tests/TestBaseLib/.run/TestBaseLib HCP65.hcp65run): Card, Boot.rom
    load, question 9's machine (A5's), with the kernal's console sent to the UART as well (question 3).  With one
    program (question 5) the runner waits with T2's split: TestLib's own totals end a run.
+   Built 2026-12-03, CommonLibraries 4ff1defde (CFatImage) and 73a5c3551 (TestBaseLib's card and run
+   configuration), HCP65 0fd9ae2 (the emulator's --exit-when-done and --keep-card) and 68b1ea8 (INIT's run setting,
+   question 10), this repository e8903ad.  A card file has Base (an image the card is a copy of before each run),
+   Folder and File; a run configuration has StartUp lines (the IDE writes \OS\STARTUP.TXT) and KeepCard.
+   PrepareBuildCard does it in one pass over the image, for debugging and for Start Without Debugging, which now
+   starts the emulator with --card and --exit-when-done.  INIT reads "run <path> [argument]" and runs the program in
+   place of the shell, exiting with its code.  No runner: one program (question 5).  Needs TestHCP65Lib run first
+   (the base card).  TestBaseLib runs end to end in the IDE's Run tab.
 
 T7 (S to M) Speed: question 2.
 
@@ -388,3 +396,11 @@ Questions for the user
    Memory Boards, 16MB, for test runs only (the console is the UART Board's anyway).  The kernal handles either; the
    question is which machine files there are.
    Decided A, the user, 2026-12-02.
+10. (T6) The maths tables for a program the kernal starts.  TESTBASE.EXE uses the tables (T1), and only the start up
+   program loads them (INIT, BootTest: the 2026-11-06 ruling), so TESTBASE.EXE named as STARTUP.TXT's program would
+   multiply with an empty table.  Built meanwhile, B (recommended: the smallest change, and the ruling stands): INIT
+   reads a "run <path> [argument]" setting from STARTUP.TXT and runs that program in place of the shell, then exits
+   with its exit code; TestBaseLib's STARTUP.TXT is "\OS\INIT.EXE", "console uart", "run \TESTBASE\TESTBASE.EXE".
+   A: the kernal loads the tables at start up when the card has \OS\Math (every start up program has them; INIT then
+   needn't; every boot reads 384KB more).  C: UserStart loads them for a program linked with them when they aren't
+   loaded yet (the kernal would have to say whether they are).  Open: say if A or C is wanted instead.
