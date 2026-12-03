@@ -560,8 +560,8 @@ E2. IDE: the script reads the features' 14 variables once, into a struct it owns
     went.  HCP65-IDE's CLAUDE.md and checks.md say which variables script a run.  IDEChecks.py 591 pass.
 
 
-S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2 planned (questions 16, 17).
-----------------------------------------------------------------------------------------------------
+S. The script runner as a table (R1).  S1 built (questions 7, 8, 13), S2a to S2c built (16), S2d planned (17).
+---------------------------------------------------------------------------------------------------------------
 
 What is there (IDEScript.cpp, 5,239 lines).  A step is run by five functions, each an if chain that hands what it
 doesn't take to the next: RunCommand (:197) takes "edit:" steps to RunEditStep (:1920), which falls to
@@ -733,6 +733,8 @@ S2a (S) The argument given.  FIDEScriptStep becomes (const char* szArgument, Ptr
     ViewGlyphclick looks for ":alt" in the argument; ViewKey's loop starts at 5, the length of "type:", through
     FindIDEStepArgument.  CommandEdit hands RunEditStep its argument.  One commit; the 109 aren't touched.
     Checked by: the script's own list (each index it changed and to what), then the checks as above.
+    Built 2026-12-03, 97e5845.  As planned, but the whole-step mark is a member list, IsGivenWholeStep, not a
+    bWholeStep field (a field set on 112 of the 290 rows warns of the others' missing initialiser under -Wextra).
 
 S2b (M) The 38, a few at a time: a commit for each file's (Commands 4, Usages 2, Output 2, View 3, Edit's 27 in four
     commits by feature).  Each name gets a function of its own, named for its step as S1 named them (renamable:
@@ -748,9 +750,19 @@ S2b (M) The 38, a few at a time: a commit for each file's (Commands 4, Usages 2,
     a row should carry a value instead.
     The 25 saves become one function, SaveScriptedEdits() (save all if gbIDEScriptRenameSaves), called where each
     was.  EditTypedefable's extra condition goes with the split: typedefable is its own function and doesn't save.
+    Built 2026-12-03 in two commits, 59bb79c (Commands 4, Usages 2, Output 2, View 3) and 7f4ebda (Edit's 27):
+    127 new functions, workers among them (ShowOutputTab, TickStructure, TickFindBar, MoveMembersStep,
+    ExtractMethodStep, IntroduceStep and others).  RunProblemsStep and PrintFindTree went into ShowProblemsTab and
+    PrintTree.  SaveScriptedEdits replaced 27 saves.  The checks that use the steps, run with -outputs and compared
+    with a full run's outputs from before S2a: the first half's 219 and the second's 163 pass.  Their differences
+    are orders that vary from run to run (a build's files, unsaved files, tabs, a namespace's declarations) and one
+    result that differed once under load: move-function-other-folder's Tools.cpp got Constants.h's #include once.
+    It gave the old result in 9 runs alone, with S2a's build and both halves of S2b's.
 
 S2c (S) bWholeStep goes, with the last of the 38.  IDEScript.h's comment on SIDEScriptStep, design/checks.md and
     CLAUDE.md say what a step's function is given.
+    Built 2026-12-03, 7f4ebda (IsGivenWholeStep went with the last split) and bb2f1dc (the declarations' parameter
+    named szArgument, the pages).
 
 S2d (M) What is still counted by hand inside an argument: the 8 indexes past a prefix, the counted strncmps
     (OutputTab's tab names: strncmp(szTab, "indexing", 8)), and <line>:<column>, which caret:, selectto:,
@@ -874,8 +886,8 @@ V. The libraries (R6).  Recorded.
     "--error-unmatch").  This one is mechanical after all: its body becomes that one call.
 
 
-K. The checks' own script (R6).  Planned (questions 18, 19).
--------------------------------------------------------------
+K. The checks' own script (R6).  K1 and K2 built, K3 and K4 planned (questions 18, 19).
+-----------------------------------------------------------------------------------------
 
 Checks/IDEChecks.py is 6,156 lines, 5,200 of them one list of the checks (567 on 2026-11-28).  154 steps wait a
 fixed time (wait:1500 is 59 of them, wait:6000 13): a check that waits too little fails on a slow day and one that
@@ -924,11 +936,16 @@ K1 (S) A check that times out fails, and the run goes on.  Run catches subproces
     "timed out after 300 s" as its problem.  Checked by: a check given a debug step no row takes, outside debugging,
     fails with that line, and the check after it runs.  First because K3's trials need it: a wait for a condition
     that is never met becomes one failed check, not a lost run.
+    Built 2026-12-03, 2e15715 (RUN_LIMIT = 300).
 
 K2 (S) Times.  Each check's line says how long it took ("pass usages-rename  6.2 s"), and -outputs also writes
     times.txt: each check's time and the total of its fixed waits.  One full run is the baseline for K3.  Nothing found
     reads the pass and FAIL lines (build/cleanup3tools' scripts were searched).  Its checksver.py finds checks by
     their text in IDEChecks.py, so K4 breaks it; it served CleanupPlan3, which is finished.
+    Built 2026-12-03, 8b1c8a6.  Two full runs side by side (one from before S2a, one of S2a) fail the same two
+    checks, startup-project-one-application and build-options-built, which S2 didn't touch: left for the user.
+    debug-breakpoint-disabled timed out once in the S2a run, with two full runs beside it, and passed 5 of 5
+    times alone: a K3 wait to look at.
 
 K3 (M) Waits for what is waited for, a kind at a time, the costliest first:
     a. After a build: "built", which exists.  Only the check's text changes.
