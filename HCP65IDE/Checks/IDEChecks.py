@@ -192,7 +192,7 @@ DEBUGGING = os.path.join(DEBUGGING_COPY, 'Debugging')
 DEBUGGING_65C64_FOLDER = os.path.join(DEBUGGING_COPY, 'Debugging65C64')
 DEBUGGING_CARD = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'TestHCP65Lib', 'TestHCP65Lib', 'Output', 'BootCard.img')
 if os.name == 'nt':
-	REFERENCE_EMULATOR = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'x64', 'Release', 'HCP65EmulatorRef.exe')
+	REFERENCE_EMULATOR = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'x64', 'Reference', 'HCP65EmulatorRef.exe')
 	X65C64_EMULATOR = os.path.join(ROOT, 'HCP65', 'X65C64-Emulator', 'x64', 'Release', 'X65C64Emulator.exe')
 else:
 	REFERENCE_EMULATOR = os.path.join(ROOT, 'build', 'HCP65EmulatorRelease', 'HCP65EmulatorRef')

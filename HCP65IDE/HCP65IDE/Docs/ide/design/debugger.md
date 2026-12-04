@@ -350,6 +350,6 @@ in `HCP65IDE/HCP65IDE`.
 - Console input for a program the IDE starts; interrupts, timers, a kernal and processes on the X65C64 Emulator,
   which wait for a 65C64 computer.
 - The time from a stop to Locals filled was worked out from the code, not measured.
-- `HCP65EmulatorRef` on Windows: `HCP65Emulator.vcxproj` has a Reference|x64 configuration (2026-11-28), but with
-  no `TargetName` of its own it builds `x64/Reference/HCP65Emulator.exe`, where the IDE's debugging checks expect
-  `x64/Release/HCP65EmulatorRef.exe`.  Not tried.
+- `HCP65EmulatorRef` on Windows: `HCP65Emulator.vcxproj`'s Reference|x64 configuration builds
+  `x64/Reference/HCP65EmulatorRef.exe`, where the IDE's debugging checks look for it, but no Windows run of them has
+  been tried.

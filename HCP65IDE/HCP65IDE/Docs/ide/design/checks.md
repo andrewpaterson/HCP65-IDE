@@ -162,8 +162,8 @@ scrolling that way (2026-11-12).
 
 ## Not done
 
-- `HCP65EmulatorRef` on Windows: the debugger's checks expect `HCP65-Emulator/x64/Release/HCP65EmulatorRef.exe`,
-  but `HCP65Emulator.vcxproj`'s Reference|x64 configuration (2026-11-28), with no `TargetName` of its own, builds
-  `HCP65-Emulator/x64/Reference/HCP65Emulator.exe`.  Not tried.
+- `HCP65EmulatorRef` on Windows: `HCP65Emulator.vcxproj`'s Reference|x64 configuration builds
+  `HCP65-Emulator/x64/Reference/HCP65EmulatorRef.exe`, where the debugger's checks look for it (2026-12-04), but no
+  Windows run of them has been tried.
 - Whether the Windows window, like X11's before its fix, reports no size before it is shown: noted to check on
   Windows (2026-11-13), and nothing records that it was.
