@@ -158,6 +158,12 @@ program (`<program>.debug`), whose line table binds a line's breakpoint to the a
 A breakpoint waits unbound while its program hasn't been built, or isn't running.  Source breakpoints are
 kept when debugging stops and saved in `<workspace>.hcp65user`, yours alone.
 
+A breakpoint can be turned off without taking it away, as IntelliJ IDEA's can: Alt+click it in the
+gutter, or press Alt+Enter on its line (or at its instruction in the disassembly) and choose **Disable
+Breakpoint**; **Enable Breakpoint** turns it on again.  A disabled breakpoint is drawn hollow, doesn't
+stop the program, and is saved disabled.  A data breakpoint is turned off and on from its row's menu in
+Locals, Autos or Watch: **Disable Data Breakpoint** and **Enable Data Breakpoint**.
+
 ### Data breakpoints
 
 A data breakpoint stops the program after an instruction writes a value, as Visual Studio's do: Break

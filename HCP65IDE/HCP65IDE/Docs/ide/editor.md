@@ -2,7 +2,8 @@
 
 Each open file is a tab in the editor: its text in a fixed width font, line numbers in the gutter,
 and C++ coloured as it is parsed.  A tab's name ends with `*` while it has changes that aren't saved.
-Ctrl+S saves the file, Ctrl+Shift+S saves them all, and Ctrl+F4 closes the tab.  A file is saved with
+Ctrl+S saves the file, Ctrl+Shift+S saves them all, and Ctrl+F4 closes the tab.  Window, **Close All
+Documents** closes every tab, the diffs too, asking first about each file with changes that aren't saved.  A file is saved with
 the line ends it had: lines typed into a file whose lines end with a carriage return and line feed get
 both too.
 
@@ -247,3 +248,12 @@ for its type.  Where no type is known to be wanted, or nothing has it, the statu
   [Bookmarks](navigation.md#bookmarks) and [overrides](navigation.md#changes-usages-and-overrides).
 - **Marks on the scroll bar.**  Find's matches, bookmarks, changed lines and usages kept highlighted
   each mark where they are in the file; press the scroll bar at one to go there.
+
+## The font size
+
+View, **Increase Font Size** (Ctrl+=) and **Decrease Font Size** (Ctrl+-) make the code's font a pixel
+bigger or smaller, from 8 to 32 pixels, and **Reset Font Size** (Ctrl+0) puts it back to 13, as IntelliJ
+IDEA's do.  Ctrl and the mouse wheel over code do the same.  It is the font of all the code the IDE shows,
+not only the editors': the previews, the diffs and the Build, Run and Indexing tabs' text too.  The status
+line shows the new size, the active editor keeps its caret in view, and the size is kept with your
+settings.  The [Editor page](settings.md#editor) of Settings sets it too, and can turn the wheel's zoom off.

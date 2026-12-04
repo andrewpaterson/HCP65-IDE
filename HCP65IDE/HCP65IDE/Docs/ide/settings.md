@@ -33,17 +33,23 @@ what the Find Duplicates dialog's tick starts as.
 
 ## Editor
 
-Three ticks, all on to begin with: **Show breadcrumbs** (what the caret is in, under the code), **Show
-sticky lines** (the first lines of what the top of the view is in, kept over the code) and **Show what a
-name is when the pointer rests on it** (the tool tip over a name).  See
+Three ticks for what the editor shows, all on to begin with: **Show breadcrumbs** (what the caret is in,
+under the code), **Show sticky lines** (the first lines of what the top of the view is in, kept over the
+code) and **Show what a name is when the pointer rests on it** (the tool tip over a name).  See
 [Moving in a file](navigation.md#breadcrumbs) and [What a name is](navigation.md#what-a-name-is).
+
+- **Repeat held keys** (on to begin with): a held key repeats its move of the caret, Page Up and Page
+  Down, deleting and typing.  **Held before repeating (milliseconds)** is how long it is held first (500,
+  from 100 to 2000), and **Repeats a second** how fast it then goes (30, from 1 to 60).
+- **Code font size (pixels)** (13, from 8 to 32) and **Change the font size with Control+Mouse Wheel**
+  (on to begin with): see [The font size](editor.md#the-font-size).
 
 ## Where settings are kept
 
 | File | What is in it |
 |---|---|
 | `Keymap.xml` | The keys you have changed. |
-| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the template Author; where Claude is started; the Editor page's ticks and the Structure tree's sorting; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last. |
+| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the template Author; where Claude is started; the Editor page's ticks, key repeat and code font size, and the Structure tree's sorting; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last. |
 | `RecentSolutions.xml` | File, Recent Solutions, and what was open last. |
 | `fileTemplates\` | Your Default scheme's [templates](templates.md#schemes). |
 
@@ -68,6 +74,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Shift+Escape | Hide the tool window that has the keys |
 | Ctrl+Shift+F12 | Hide All Tool Windows, and again to put them back |
 | Ctrl+Tab, Ctrl+Shift+Tab | The Switcher: the open files and the tool windows |
+| Ctrl+=, Ctrl+-, Ctrl+0 | Increase, Decrease and Reset Font Size |
 | Ctrl+Shift+I | Quick Definition |
 | Ctrl+P | Parameter Info |
 | Ctrl+Shift+P | Type Info |
@@ -143,7 +150,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Ctrl+G | Go to Line |
 | Ctrl+F11, Ctrl+Shift+F11 | Toggle Bookmark, Toggle Bookmark with Mnemonic |
 | F2, Shift+F2 | Next and Previous Bookmark |
-| Ctrl+0 to Ctrl+9 | Go to Bookmark 0 to 9 |
+| Ctrl+1 to Ctrl+9 | Go to Bookmark 1 to 9 (Go to Bookmark 0 has no key) |
 | Ctrl+Alt+Shift+Down, Ctrl+Alt+Shift+Up | Next and Previous Change |
 | Ctrl+Shift+F7 | Highlight Usages in File |
 | Ctrl+H, Ctrl+Shift+H, Ctrl+Alt+H | Type Hierarchy, Method Hierarchy, Call Hierarchy |
