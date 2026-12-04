@@ -156,6 +156,11 @@ size CTemplateText::AddNode(ETemplateNode eKind, size uiStart, size uiEnd)
 
 	uiNode = masNodes.NumElements();
 	psNode = masNodes.Add();
+	if (psNode == NULL)
+	{
+		Error(uiStart, "Out of memory");
+		return TEMPLATE_NONE;
+	}
 	memset(psNode, 0, sizeof(STemplateNode));
 	psNode->eKind = eKind;
 	psNode->uiStart = uiStart;
@@ -181,6 +186,11 @@ size CTemplateText::AddExpression(ETemplateExpression eKind, size uiStart)
 
 	uiExpression = masExpressions.NumElements();
 	psExpression = masExpressions.Add();
+	if (psExpression == NULL)
+	{
+		Error(uiStart, "Out of memory");
+		return TEMPLATE_NONE;
+	}
 	memset(psExpression, 0, sizeof(STemplateExpression));
 	psExpression->eKind = eKind;
 	psExpression->uiName = TEMPLATE_NONE;
@@ -809,10 +819,18 @@ bool CTemplateText::Build(CArrayTemplateTokens* pasTokens, size* puiToken, int i
 		if ((psToken->eKind == TT_Text) && psToken->bKeep)
 		{
 			uiNode = AddNode(TN_Text, psToken->uiStart, psToken->uiEnd);
+			if (uiNode == TEMPLATE_NONE)
+			{
+				return false;
+			}
 		}
 		else if (psToken->eKind == TT_Reference)
 		{
 			uiNode = AddNode(TN_Reference, psToken->uiStart, psToken->uiEnd);
+			if (uiNode == TEMPLATE_NONE)
+			{
+				return false;
+			}
 			masNodes.Get(uiNode)->uiExpression = psToken->uiExpression;
 		}
 		else if (psToken->eKind == TT_Directive)
@@ -832,20 +850,36 @@ bool CTemplateText::Build(CArrayTemplateTokens* pasTokens, size* puiToken, int i
 				return true;
 			case TD_Set:
 				uiNode = AddNode(TN_Set, psToken->uiStart, psToken->uiEnd);
+				if (uiNode == TEMPLATE_NONE)
+				{
+					return false;
+				}
 				masNodes.Get(uiNode)->uiName = psToken->uiName;
 				masNodes.Get(uiNode)->uiValue = psToken->uiValue;
 				break;
 			case TD_Parse:
 			case TD_Include:
 				uiNode = AddNode((psToken->eDirective == TD_Parse) ? TN_Parse : TN_Include, psToken->uiStart, psToken->uiEnd);
+				if (uiNode == TEMPLATE_NONE)
+				{
+					return false;
+				}
 				masNodes.Get(uiNode)->uiExpression = psToken->uiExpression;
 				break;
 			case TD_Break:
 				uiNode = AddNode(TN_Break, psToken->uiStart, psToken->uiEnd);
+				if (uiNode == TEMPLATE_NONE)
+				{
+					return false;
+				}
 				break;
 			case TD_Foreach:
 				uiOpen = psToken->uiStart;
 				uiNode = AddNode(TN_Foreach, psToken->uiStart, psToken->uiEnd);
+				if (uiNode == TEMPLATE_NONE)
+				{
+					return false;
+				}
 				masNodes.Get(uiNode)->uiName = psToken->uiName;
 				masNodes.Get(uiNode)->uiValue = psToken->uiValue;
 				(*puiToken)++;
@@ -863,6 +897,10 @@ bool CTemplateText::Build(CArrayTemplateTokens* pasTokens, size* puiToken, int i
 			case TD_If:
 				uiOpen = psToken->uiStart;
 				uiNode = AddNode(TN_If, psToken->uiStart, psToken->uiEnd);
+				if (uiNode == TEMPLATE_NONE)
+				{
+					return false;
+				}
 				masNodes.Get(uiNode)->uiExpression = psToken->uiExpression;
 				uiBranch = uiNode;
 				(*puiToken)++;
@@ -887,6 +925,10 @@ bool CTemplateText::Build(CArrayTemplateTokens* pasTokens, size* puiToken, int i
 					}
 					psBranch = pasTokens->Get(uiStopToken);
 					uiChildren = AddNode((eStop == TD_ElseIf) ? TN_If : TN_Else, psBranch->uiStart, psBranch->uiEnd);
+					if (uiChildren == TEMPLATE_NONE)
+					{
+						return false;
+					}
 					masNodes.Get(uiChildren)->uiExpression = psBranch->uiExpression;
 					masNodes.Get(uiBranch)->uiElse = uiChildren;
 					uiBranch = uiChildren;
@@ -949,6 +991,10 @@ bool CTemplateText::ParseReference(bool bExpression, size* puiExpression)
 		return false;
 	}
 	uiExpression = AddExpression(TE_Reference, uiStart);
+	if (uiExpression == TEMPLATE_NONE)
+	{
+		return false;
+	}
 	masExpressions.Get(uiExpression)->uiName = uiName;
 	masExpressions.Get(uiExpression)->bQuiet = bQuiet;
 	uiRoot = uiExpression;
@@ -968,6 +1014,10 @@ bool CTemplateText::ParseReference(bool bExpression, size* puiExpression)
 		{
 			mpcParser->PassPosition();
 			uiCall = AddExpression(TE_Call, uiStart);
+			if (uiCall == TEMPLATE_NONE)
+			{
+				return false;
+			}
 			masExpressions.Get(uiCall)->uiLeft = uiExpression;
 			masExpressions.Get(uiCall)->uiName = uiName;
 			if (!ParseArguments(')', &uiFirst))
@@ -981,6 +1031,10 @@ bool CTemplateText::ParseReference(bool bExpression, size* puiExpression)
 		{
 			mpcParser->PassPosition();
 			uiCall = AddExpression(TE_Property, uiStart);
+			if (uiCall == TEMPLATE_NONE)
+			{
+				return false;
+			}
 			masExpressions.Get(uiCall)->uiLeft = uiExpression;
 			masExpressions.Get(uiCall)->uiName = uiName;
 			uiExpression = uiCall;
@@ -1036,6 +1090,10 @@ bool CTemplateText::ParseOr(size* puiExpression)
 			return true;
 		}
 		uiNode = AddExpression(TE_Or, Offset());
+		if (uiNode == TEMPLATE_NONE)
+		{
+			return false;
+		}
 		if (!ParseAnd(&uiRight))
 		{
 			return false;
@@ -1068,6 +1126,10 @@ bool CTemplateText::ParseAnd(size* puiExpression)
 			return true;
 		}
 		uiNode = AddExpression(TE_And, Offset());
+		if (uiNode == TEMPLATE_NONE)
+		{
+			return false;
+		}
 		if (!ParseNot(&uiRight))
 		{
 			return false;
@@ -1096,6 +1158,10 @@ bool CTemplateText::ParseNot(size* puiExpression)
 			mpcParser->StepRight();
 		}
 		uiNode = AddExpression(TE_Not, Offset());
+		if (uiNode == TEMPLATE_NONE)
+		{
+			return false;
+		}
 		if (!ParseNot(&uiOperand))
 		{
 			return false;
@@ -1131,6 +1197,10 @@ bool CTemplateText::ParseCompare(size* puiExpression)
 		if ((!mpcParser->IsOutside() && (mpcParser->GetExactCharacterSequence(aszOperators[i], false) == TRITRUE)) || IsWord(aszWords[i]))
 		{
 			uiNode = AddExpression(aeKinds[i], Offset());
+			if (uiNode == TEMPLATE_NONE)
+			{
+				return false;
+			}
 			if (!ParseAdditive(&uiRight))
 			{
 				return false;
@@ -1169,6 +1239,10 @@ bool CTemplateText::ParseAdditive(size* puiExpression)
 		eKind = (Peek() == '+') ? TE_Add : TE_Subtract;
 		mpcParser->StepRight();
 		uiNode = AddExpression(eKind, Offset());
+		if (uiNode == TEMPLATE_NONE)
+		{
+			return false;
+		}
 		if (!ParsePrimary(&uiRight))
 		{
 			return false;
@@ -1231,6 +1305,10 @@ bool CTemplateText::ParsePrimary(size* puiExpression)
 			return Error(uiStart, "' has no '");
 		}
 		*puiExpression = AddExpression(TE_Literal, uiStart);
+		if (*puiExpression == TEMPLATE_NONE)
+		{
+			return false;
+		}
 		masExpressions.Get(*puiExpression)->uiName = AddName(szStart, (size)(mpcParser->Position() - szStart));
 		mpcParser->StepRight();
 		return true;
@@ -1242,6 +1320,10 @@ bool CTemplateText::ParsePrimary(size* puiExpression)
 			return Error(uiStart, "The number can't be read");
 		}
 		*puiExpression = AddExpression(TE_Number, uiStart);
+		if (*puiExpression == TEMPLATE_NONE)
+		{
+			return false;
+		}
 		masExpressions.Get(*puiExpression)->lliNumber = lliNumber;
 		return true;
 	}
@@ -1249,6 +1331,10 @@ bool CTemplateText::ParsePrimary(size* puiExpression)
 	{
 		mpcParser->StepRight();
 		*puiExpression = AddExpression(TE_List, uiStart);
+		if (*puiExpression == TEMPLATE_NONE)
+		{
+			return false;
+		}
 		if (!ParseArguments(']', &uiFirst))
 		{
 			return false;
@@ -1259,12 +1345,12 @@ bool CTemplateText::ParsePrimary(size* puiExpression)
 	if (IsWord("true"))
 	{
 		*puiExpression = AddExpression(TE_True, uiStart);
-		return true;
+		return *puiExpression != TEMPLATE_NONE;
 	}
 	if (IsWord("false"))
 	{
 		*puiExpression = AddExpression(TE_False, uiStart);
-		return true;
+		return *puiExpression != TEMPLATE_NONE;
 	}
 	if ((c == '$') && ParseReference(true, puiExpression))
 	{
@@ -1358,6 +1444,10 @@ bool CTemplateText::ParseString(size* puiExpression)
 	mpcParser->StepRight();
 
 	*puiExpression = AddExpression(TE_String, uiStart);
+	if (*puiExpression == TEMPLATE_NONE)
+	{
+		return false;
+	}
 	asTokens.Init();
 	bResult = Lex(uiContent, uiClose, true, &asTokens);
 	uiToken = 0;
