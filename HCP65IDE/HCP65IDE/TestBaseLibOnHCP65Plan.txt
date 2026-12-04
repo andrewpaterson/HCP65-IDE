@@ -489,4 +489,8 @@ Questions for the user
    kernal hasn't fitted since HCP65 7c95943 (the file calls, +6.5KB; 197,458 bytes).  Decided, the user, 2026-12-03:
    a second kernal region in main memory (recommended; not shrinking the kernal, nor moving the boot loader, which
    would mean reprogramming the ROM): code not needed at start up runs from a main memory bank, and the kernal loads
-   it from the card as it starts.  Programs lose that bank of heap.  Not built yet.
+   it from the card as it starts.  Programs lose that bank of heap.  Built 2026-12-03 and 04 as HCP65's
+   Kernal/LowBanksPlan.txt (finished, HCP65 33d543d): the late code went into MPU RAM bank 7 instead ($070000-$07EFFF,
+   \OS\OS2.SYS, c562b8d), and window 0's lower 2MB became programs' heap banks through the copier (1535cfa).  Not run
+   since: the whole TESTBASE.EXE, to see whether TestLayeredConnection, TestMemoryDrive, TestFatCache and TestFat16 now
+   pass in one run.

@@ -13,6 +13,9 @@ classes (its section N says nobody read them again), the parts it lists as not r
 Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are the
 user's, asked one at a time.
 
+Finished 2026-12-02: every part is built (H1-H5, R1-R18, P1-P8, W1-W14, C1, A1-A19, X1-X3, G1-G16; G13's cache measured
+and not built), but for what each part records as left.  Kept as the record the code cites.
+
 How far each finding is to be trusted.  Each ends with one of:
   [me]  looked up again in the code while this plan was written, after a reader reported it;
   [c]   checked by the reader in the code itself (read through, or counted with the script named);
