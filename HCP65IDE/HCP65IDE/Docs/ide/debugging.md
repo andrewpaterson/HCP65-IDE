@@ -167,14 +167,17 @@ evaluated in the call shown) or an address (`$12:3400`, with how many bytes).  I
 too.  It watches a value of 1 to 8 bytes in memory; one in a register can't be watched.
 
 The program stops after the instruction, which has done its write, and the Debug tab says what changed:
-"Data breakpoint: cCounter.miCount changed from 0 to 3 at $01:0141".  Only the processor's own reads and
-writes are watched: a device's (the SD card's DMA, the blitter, the drive and host file commands of the
-X65C64 Emulator) aren't.  Instructions fetched never stop one.
+"Data breakpoint: cCounter.miCount changed from 0 to 3 at $01:0141".  In the X65C64 Emulator only the
+processor's own reads and writes are watched: its drive and host file commands aren't.  In the HCP65
+Emulator a write to the same memory by anything stops it too: the kernal, a device's DMA (the SD card's,
+the blitter's), another program.  It stops after the kernal's instruction, or wherever the processor is
+when a DMA writes; a write by the kernal's copier stops back in the kernal, never in the copier.
+Instructions fetched never stop one.
 
 Data breakpoints last until removed or until debugging stops; they aren't saved.  One on a local stays
 after its function returns, watching the same bytes.  On the HCP65 a data breakpoint on a program's
 value is in user mode for that program's process; the kernal writing the same memory (a buffer it was
-given) stops it too.
+given, in low banks too) stops it too.
 
 ### Breakpoint spaces
 

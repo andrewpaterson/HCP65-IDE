@@ -234,9 +234,14 @@ their own paths and are never watched.  So a run with no data breakpoints costs 
 111 on the 65C64, before and after, and no separate run loop was needed.
 
 The server keeps the data breakpoints and fills each space's watches from them, adding each byte's alias in another
-space ([`CDebugTarget::GetWatchAlias`]: the HCP65's process memory as kernel mode sees it through the remap), so
-the kernal writing into a process's buffer stops too.  A watched access that isn't one of its breakpoints' (another
-process's) only ends the run early.  The IDE ([`SIDEDataBreakpoint`]) keeps each one's type and last bytes to say
+space ([`CDebugTarget::GetWatchAlias`]).  The HCP65's alias space is physical main memory, a watch space that isn't a
+breakpoint space ([`CDebugTarget::NumWatchSpaces`]): a process's memory through its remap page, and kernel mode's main
+memory, so the kernal, its copier, a device's DMA and other processes writing a program's buffer stop too
+([`CDebugTarget::GetOtherWatchHit`]; decided 2026-12-04, HCP65's `Kernal/LowBanksPlan.txt`).  The stop names the
+breakpoint's own byte.  Where an alias is moves as the kernal gives banks and starts and ends processes: the target
+says so ([`CDebugTarget::TakeWatchAliasesChanged`]) and the server fills the watches again after the run or step.  A
+watched access that isn't one of its breakpoints' (another process's, or an alias that has moved) only ends the run
+early.  The IDE ([`SIDEDataBreakpoint`]) keeps each one's type and last bytes to say
 what changed.
 
 ## The emulators
@@ -268,9 +273,9 @@ kernal's loader resolves, so modules aren't checked.
 |---|---|
 | TestAssembler65Lib | The directives linked and read back; the walker on hand written frames of each shape, every step ([`TestAssembler65Lib/TestAsm65StackWalker.cpp`] and its 65C64, interrupt and inline variants). |
 | TestCppCompilerLib ([`TestCppCompilerLib/TestCPP65Debug.cpp`]) | On both processors, Release, Debug and unoptimised: frames, the stack in a recursion, values, edits, watches, the windows' text, Release variables, inlined rows, constants, every value Release shows one the Debug run held. |
-| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints. |
+| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving. |
 | TestMicroprocessorLib | Each simulator's data watches. |
-| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space. |
+| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch). |
 | The IDE's checks | The `debug-*` checks, written once and run on both processors ([The IDE Checks](checks.md)). |
 
 ## Decisions
