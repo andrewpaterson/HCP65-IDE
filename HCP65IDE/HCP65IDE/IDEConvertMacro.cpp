@@ -2075,11 +2075,9 @@ void CIDEConvertMacro::AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArgu
 	size		j;
 	size		uiParameter;
 	bool		bString;
-	bool		bJoin;
 
 	szBody = psMacro->szBody.Text();
 	bString = false;
-	bJoin = false;
 	for (p = 0; szBody[p] != '\0'; p = uiNext)
 	{
 		uiNext = p + 1;
@@ -2096,7 +2094,6 @@ void CIDEConvertMacro::AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArgu
 				pszDest->RemoveLastCharacter();
 			}
 			uiNext = SkipIDEBlanks(szBody, p + 2);
-			bJoin = true;
 			continue;
 		}
 		else if (psMacro->bFunction && (szBody[p] == '#'))
@@ -2157,7 +2154,6 @@ void CIDEConvertMacro::AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArgu
 			pszDest->Append(szBody[p]);
 		}
 		bString = false;
-		bJoin = false;
 	}
 }
 
