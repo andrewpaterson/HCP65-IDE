@@ -8,6 +8,8 @@ The code area section and its stages A1-A5 were HCP65/Kernal/CodeAreaPlan.txt, p
 "The kernal allows at most 2 MB for a program's code and data.  What?!", "Can we remove the kernal's code area
 limit?", "I think there is space for 3 memory board (12MB)" and "Please plan it out in full"; moved here at the
 user's word ("Please move it into the TestBaseLibOnHCP65Plan").
+Built: all of it, A1-A5, T1-T9 and questions 1-14 (2026-12-04; Built notes with each); kept as the record the code and
+checks cite.  The whole TestBaseLib run from the IDE on the Large machine passes, 263,857 asserts.
 
 The goal: open CommonLibraries/Tests/TestBaseLib/TestBaseLib.sln in the IDE, choose an HCP65C816 run configuration,
 press Start (or Debug), and BaseLib's own tests are built with the HCP65 compiler, run as programs under the kernal in
@@ -358,6 +360,8 @@ T9 (S) Checks: an IDE check that builds TestBaseLib for the W65C816 and runs Tes
    INIT started the program.  The 52 debugger checks pass.  The whole suite from the IDE (Release, this machine,
    --fast on the Large machine): about five minutes built and run, the 179 tests before TestLayeredConnection pass
    (131,536 asserts), then the run ends with exit code 54 (question 14).  The kernal's and Libc65's pages came with T8.
+   With question 14 built (2026-12-04) the whole suite passes from the IDE on the Large machine: 263,857 asserts, 0
+   failed, exit code 0, about 5.5 minutes built and run.
 
 Order: A1 to A5 first (the kernal, UserLib and Libc65 only).  Then T1, T2's guards, T3 (with T5) give TestBaseLib
 running and printing, without files: the tests that touch no file pass from there.  T4 and T6 make the file tests
@@ -490,7 +494,13 @@ Questions for the user
    a second kernal region in main memory (recommended; not shrinking the kernal, nor moving the boot loader, which
    would mean reprogramming the ROM): code not needed at start up runs from a main memory bank, and the kernal loads
    it from the card as it starts.  Programs lose that bank of heap.  Built 2026-12-03 and 04 as HCP65's
-   Kernal/LowBanksPlan.txt (finished, HCP65 33d543d): the late code went into MPU RAM bank 7 instead ($070000-$07EFFF,
-   \OS\OS2.SYS, c562b8d), and window 0's lower 2MB became programs' heap banks through the copier (1535cfa).  Not run
-   since: the whole TESTBASE.EXE, to see whether TestLayeredConnection, TestMemoryDrive, TestFatCache and TestFat16 now
-   pass in one run.
+   Kernal/LowBanksPlan.txt (finished, HCP65 33d543d):
+   - The second region went into MPU RAM bank 7 ($070000-$07EFFF), not a main memory bank, so programs keep their
+     heap: the kernal loads \OS\OS2.SYS there and starts up in it (c562b8d, the linker's late region 23c4c64, 9402705).
+     OS.SYS fits again, Debug too.
+   - E: window 0's lower 2MB become heap banks, given only once one other free bank is left, and reached through the
+     copier, a kernal user program (1535cfa, the drivers d7a45d0; the Sound Board, scaled blits, nested programs,
+     interrupts and the debugger 1afc129, dcbea5c, 192bffd; its cost 33d543d).
+   - The whole TestBaseLib run from the IDE on the Large machine passes (263,857 asserts, 0 failed, exit code 0),
+     TestLayeredConnection, TestMemoryDrive, TestFatCache and TestFat16 among them.  TestHCP65Lib (3,238 passed) and
+     the IDE checks pass.
