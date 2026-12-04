@@ -315,6 +315,10 @@ void CCodeFormatter::AddToken(ECodeTokenKind eKind, size uiStart, size uiEnd)
 	SCodeToken*	psToken;
 
 	psToken = masTokens.Add();
+	if (psToken == NULL)
+	{
+		return;
+	}
 	memset(psToken, 0, sizeof(SCodeToken));
 	psToken->eKind = eKind;
 	psToken->uiStart = uiStart;
@@ -334,6 +338,10 @@ void CCodeFormatter::InsertToken(int32 iIndex, ECodeTokenKind eKind, const char*
 	SCodeToken*	psToken;
 
 	psToken = masTokens.InsertAt((size)iIndex);
+	if (psToken == NULL)
+	{
+		return;
+	}
 	memset(psToken, 0, sizeof(SCodeToken));
 	psToken->eKind = eKind;
 	psToken->bAdded = true;
