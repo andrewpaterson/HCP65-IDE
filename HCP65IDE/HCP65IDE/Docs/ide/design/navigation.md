@@ -355,5 +355,6 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - A TODO tool window.
 - Not moved onto shared code (as decided): the refactorings' own "function the caret is in" and unit caches; the
   lists of who follows edits, who is stepped through and who has settings, still named where they are called.
-- Not run: an MSVC build of the navigation work (its project files were edited by hand), the IDE on Windows, and a
-  real pointer beyond the checks' script.
+- Not run: the IDE on Windows, and a real pointer beyond the checks' script.  The MSVC build of the navigation work
+  (its project files were edited by hand) has been tried since: `HCP65IDE.sln` built with MSBuild under Wine on
+  2026-11-29 and 2026-11-30, no errors.

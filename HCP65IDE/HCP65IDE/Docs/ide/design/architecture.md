@@ -197,6 +197,8 @@ the startup solution's folder, its repository, or a folder chosen).  That folder
 - Exclude and Remove in the Find Usages and Duplicates trees' menus (IntelliJ's): the results are kept by
   their index, the tree can't lose a node, and nothing here reads an exclusion as IntelliJ's refactoring
   previews do; [`HCP65IDE/NextIDEWork.txt`], item 8.
-- No MSVC build or Windows run has been tried since 2026-11-17 ([`HCP65IDE/NextIDEWork.txt`]).
+- No Windows run has been tried since 2026-11-17 ([`HCP65IDE/NextIDEWork.txt`]).  The MSVC build was last tried
+  on 2026-11-30: `HCP65IDE.sln` built with MSBuild (Visual Studio 2019 under Wine, Release, MSVC-x64), no errors
+  (`CleanupPlan2.txt`).
 - On Windows Claude Code is started with `CreateProcess` and the name `claude`, which finds only a `claude.exe` on
   the path, not the `claude.cmd` an npm install makes.  Not tried.

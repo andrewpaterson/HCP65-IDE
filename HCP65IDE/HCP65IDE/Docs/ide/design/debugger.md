@@ -247,7 +247,7 @@ what changed.
 ## The emulators
 
 The **HCP65 Emulator** is the HCP65's W65C816, memory map, kernal and devices ([`CHCP65DebugTarget`]; see [The
-HCP65 emulator](../../hcp65/emulator.md)).  `HCP65EmulatorRef`, built beside it on Linux, is the same emulator
+HCP65 emulator](../../hcp65/emulator.md)).  `HCP65EmulatorRef`, built beside it, is the same emulator
 drawn into memory with no display or sound, for the IDE's checks ([`HCP65Emulator/HCP65EmulatorRef.cpp`]).
 
 The **X65C64 Emulator** ([`X65C64Emulator/X65C64Emulator.h`]) is a console program: a 65C64 on [`CAsm65Memory`]'s
@@ -338,8 +338,9 @@ in `HCP65IDE/HCP65IDE`.
 ## Not done
 
 - Function calls in watch expressions (decided against, 2026-11-23).
-- Writes that aren't the processor's: the SD card's DMA, the blitter, the X65C64 Emulator's drive and host file
-  commands don't stop a data breakpoint (decided, 2026-11-24).
+- Writes that aren't the processor's in the X65C64 Emulator: its drive and host file commands don't stop a data
+  breakpoint (decided, 2026-11-24).  In the HCP65 Emulator the kernal's, a device's DMA and other programs' writes
+  do ([Data breakpoints](#data-breakpoints)).
 - Dragging a selection into a Watch (Add Watch and QuickWatch take the selection instead); the Call Stack has no
   Copy and no Show External Code, and no keys (Visual Studio's Control+Alt+C is Introduce Constant here).
 - A caller's variable kept in a 65C64 pseudo register unit its callee saved: the walker skips memory saves, and the
@@ -349,5 +350,6 @@ in `HCP65IDE/HCP65IDE`.
 - Console input for a program the IDE starts; interrupts, timers, a kernal and processes on the X65C64 Emulator,
   which wait for a 65C64 computer.
 - The time from a stop to Locals filled was worked out from the code, not measured.
-- `HCP65EmulatorRef` has only a Linux CMake build: the IDE's debugging checks expect a Visual Studio one on Windows
-  that no project builds.
+- `HCP65EmulatorRef` on Windows: `HCP65Emulator.vcxproj` has a Reference|x64 configuration (2026-11-28), but with
+  no `TargetName` of its own it builds `x64/Reference/HCP65Emulator.exe`, where the IDE's debugging checks expect
+  `x64/Release/HCP65EmulatorRef.exe`.  Not tried.
