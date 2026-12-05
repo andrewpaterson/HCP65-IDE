@@ -440,8 +440,8 @@ popup itself is TestWindowLib's); the native smoke check.
 Left: Control+Q for the selected entry of completion's list, with item 5.
 
 
-12. Four display faults seen in C3: planned 2026-12-05, not built
------------------------------------------------------------------
+12. Four display faults seen in C3: planned 2026-12-05, built 2026-12-05
+------------------------------------------------------------------------
 
 Seen in Xephyr on 2026-12-05 while checking the build switches' rows of the build configurations dialog
 (CppCompilerLib's Cpp14CompliancePlan.txt C3; pictures were in that session's scratch folder).  Planned with the user
@@ -475,6 +475,16 @@ d. A toolbar shorter than its buttons (Find Usages' pane at start-up, about 130 
 Checks when built: TestWindowLib, TestBuildLib, the IDE's checks (the build-options ones, the usages ones, and every
 check whose picture or text a toolbar or combo box is in), and the dialog and the Find Usages pane looked at in
 Xephyr again.  TestWindowLib runs Debug x64 from a private copy.
+
+Built 2026-12-05 as planned, except one difference from IntelliJ: WindowLib's menus have no ticked items, so the more
+menu can't show a command that is on as on (WindowLib's components page says so).  CommonLibraries 02f46eda8 (a),
+0649a0931 (b), 979b3cbd9 and the fix after it (d: the overflow; a bar first took every button off and put them back,
+and a focussed one lost the focus, which the tool-window-keys checks caught); HCP65-IDE's commits after 38fc84e (the
+place texts, the form pane beside its bar, the empty Find Usages pane).  TestWindowLib (24696, Debug x64), TestBuildLib
+(1416) and the IDE's checks pass (704; the three that fail, exceptions-check-options-off, problems-current-file and
+problems-header, failed before this item: the compiler's messages changed in CommonLibraries 128340e8e).  Seen in
+Xephyr: the dim line in the empty Find Usages pane, its toolbar's more button and menu, and the dialog's rows beside
+the bar with the new place texts.
 
 
 The user's answers (2026-11-17)
