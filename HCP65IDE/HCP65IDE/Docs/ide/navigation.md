@@ -443,7 +443,9 @@ A toolbar too short for its buttons, as Find Usages' is when the tool window is 
 and a **»** button after them; it opens a menu of the rest.  Every toolbar in the IDE does this.
 
 Before the first search the tool window has no tree or preview, only one dim line: "Find usages of a
-symbol with Alt+F7" (the keys are whatever the keymap has for Find Usages).
+symbol with Alt+F7" (the keys are whatever the keymap has for Find Usages).  Find, Duplicates and Hierarchy
+do the same before their first results: "Find in files with Ctrl+Shift+F", "Find duplicates with
+Ctrl+Alt+Shift+D", "Show a type, method or call hierarchy with Ctrl+H, Ctrl+Shift+H or Ctrl+Alt+H".
 
 Right-clicking in the tree gives Jump to Source, Copy (Ctrl+C: the selected row's text), Expand All and
 Collapse All.  The Find, Duplicates, Hierarchy, Bookmarks and Problems trees have the same menu.

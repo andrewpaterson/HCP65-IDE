@@ -1807,7 +1807,7 @@ bool CIDEUsages::RerunsResults(void) { return true; }
 void CIDEUsages::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest)
 {
 	Ptr<CIDEUsagesSearch>	pSearch;
-	Ptr<CCommand>			pCommand;
+	const char*				aszCommands[] = { "Navigate.FindUsages" };
 
 	//The first pane is made as the tabs are, before they hold it.
 	if (mpTabs.IsNotNull())
@@ -1818,10 +1818,5 @@ void CIDEUsages::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest)
 			return;
 		}
 	}
-	pszDest->Append("Find usages of a symbol");
-	pCommand = mpcContent->GetCommands()->Find("Navigate.FindUsages");
-	if (pCommand.IsNotNull() && (pCommand->GetKeys() != NULL) && (pCommand->GetKeys()[0] != '\0'))
-	{
-		pszDest->Append(" with ")->Append(pCommand->GetKeys());
-	}
+	AppendIDEEmptyText(mpcContent, "Find usages of a symbol", aszCommands, 1, pszDest);
 }

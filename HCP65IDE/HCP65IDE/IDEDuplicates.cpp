@@ -904,3 +904,18 @@ const char* CIDEDuplicates::GetResultsWindowName(void) { return "duplicates"; }
 
 
 bool CIDEDuplicates::RerunsResults(void) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before its first results the pane says how to fill it, the keys of Find Duplicates
+// as the keymap has them now (CIDEResultsPane::UpdateEmpty shows it only
+// while the tree is empty: a search always adds its title).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDuplicates::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest)
+{
+	const char*	aszCommands[] = { "Edit.FindDuplicates" };
+
+	AppendIDEEmptyText(mpcContent, "Find duplicates", aszCommands, 1, pszDest);
+}

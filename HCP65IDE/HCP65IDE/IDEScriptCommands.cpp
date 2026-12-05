@@ -386,6 +386,28 @@ void CIDEScript::CommandResultstoolbar(const char* szArgument, Ptr<CIDEEditorTab
 
 //////////////////////////////////////////////////////////////////////////
 //
+// resultsempty:<...>:
+// resultsempty:<window>: the dim line the window shows before its first results, as "Results empty: <text>", or
+// "Results empty: none" while it shows its tree and preview.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandResultsempty(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEResultsPane>	pPane;
+	const char*				szText;
+
+	pPane = FindResultsPane(szArgument);
+	if (pPane.IsNotNull())
+	{
+		szText = pPane->GetShownEmptyText();
+		printf("Results empty: %s\n", szText ? szText : "none");
+		fflush(stdout);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // resultsmenuclick:<...>:
 // resultsmenuclick:<window>:<item>: that item of the window's open results menu clicked.
 //

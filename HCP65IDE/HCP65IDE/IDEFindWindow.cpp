@@ -980,3 +980,18 @@ void CIDEFindWindow::Detach(void)
 		mpTabs->Detach();
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before its first results the pane says how to fill it, the keys of Find in Files
+// as the keymap has them now (CIDEResultsPane::UpdateEmpty shows it only
+// while the tree is empty: a search always adds its title).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindWindow::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest)
+{
+	const char*	aszCommands[] = { "Edit.FindInFiles" };
+
+	AppendIDEEmptyText(mpcContent, "Find in files", aszCommands, 1, pszDest);
+}

@@ -713,6 +713,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "resultsselect:", true, false, &CIDEScript::CommandResultsselect },
 		{ "resultstool:", true, false, &CIDEScript::CommandResultstool },
 		{ "resultstoolbar:", true, false, &CIDEScript::CommandResultstoolbar },
+		{ "resultsempty:", true, false, &CIDEScript::CommandResultsempty },
 		{ "resultsmenuclick:", true, false, &CIDEScript::CommandResultsmenuclick },
 		{ "printfindparts", false, false, &CIDEScript::CommandPrintfindparts },
 		{ "printfind", false, false, &CIDEScript::CommandPrintfind },

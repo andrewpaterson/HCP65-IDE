@@ -362,6 +362,16 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
 		'DEBUG': 'clickmenu:View/Bookmarks,edit:focus:editor,command:Bookmarks.Toggle,resultstoolbar:bookmarks,command:Bookmarks.Toggle,resultstoolbar:bookmarks,edit:printbookmarks'}),
 		[r'^Toolbar: .*Expand All, Collapse All, .*Export\.\.\.$', r'^Toolbar: .*Expand All\(disabled\), Collapse All\(disabled\), .*Export\.\.\.\(disabled\)$', r'^Bookmarks: 0$'], []),
+	('results-empty-text', {
+		#Before its first results a results window shows one dim line saying how to fill it, its keys from the keymap,
+		#where it showed an empty preview (NextIDEWork item 12d for Find Usages, 14c for the others); Find Usages'
+		#results bring its tree and preview back.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '6:18',
+		'DEBUG': 'resultsempty:usages,resultsempty:find,resultsempty:duplicates,resultsempty:hierarchy,command:Navigate.FindUsages,resultsempty:usages'},
+		[r'^Results empty: Find usages of a symbol with Alt\+F7$', r'^Results empty: Find in files with Ctrl\+Shift\+F$',
+		 r'^Results empty: Find duplicates with Ctrl\+Alt\+Shift\+D$',
+		 r'^Results empty: Show a type, method or call hierarchy with Ctrl\+H, Ctrl\+Shift\+H or Ctrl\+Alt\+H$',
+		 r'^Results empty: none$'], [r'ERROR']),
 	('bookmarks-read', dict(MakeNavigationCopy('  <Breakpoint File="{folder}/Start.asm" Line="42" Enabled="true"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="16" Mnemonic="A"/>\n  <Bookmark File="{folder}/Shapes.h" Line="6"/>\n'), **{
 		#A workspace's bookmarks are read from its user's file when it opens, beside the breakpoints that are there;
 		#a mnemonic given to another line leaves the line that had it, and both parts are written again.

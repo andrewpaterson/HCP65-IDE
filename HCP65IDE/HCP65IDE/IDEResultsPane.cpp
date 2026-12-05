@@ -55,6 +55,49 @@ void CIDEResultsSource::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) {
 
 //////////////////////////////////////////////////////////////////////////
 //
+// "Find usages of a symbol with Alt+F7": the keys as menus show them,
+// from the keymap as it is now.
+//
+//////////////////////////////////////////////////////////////////////////
+void AppendIDEEmptyText(CIDEContent* pcContent, const char* szText, const char** aszCommands, size uiCommands, CChars* pszDest)
+{
+	CArrayChars			aszKeys;
+	CChars				szKeys;
+	Ptr<CCommand>		pCommand;
+	CComponentInput*	pcInput;
+	size				i;
+
+	pszDest->Append(szText);
+	aszKeys.Init();
+	pcInput = pcContent->GetWindow()->GetComponentInput();
+	for (i = 0; i < uiCommands; i++)
+	{
+		pCommand = pcContent->GetCommands()->Find(aszCommands[i]);
+		szKeys.Init();
+		if (pCommand.IsNotNull() && pCommand->AppendKeysText(&szKeys, pcInput) && !szKeys.Empty())
+		{
+			aszKeys.Add(szKeys.Text());
+		}
+		szKeys.Kill();
+	}
+	for (i = 0; i < aszKeys.NumElements(); i++)
+	{
+		if (i == 0)
+		{
+			pszDest->Append(" with ");
+		}
+		else
+		{
+			pszDest->Append((i + 1 == aszKeys.NumElements()) ? " or " : ", ");
+		}
+		pszDest->Append(aszKeys.Get(i)->Text());
+	}
+	aszKeys.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // szNoun is what a result is called when there are none to step to
 // ("usages", "matches").  With bSelectOnOpen a result opened from the tree
 // has its text selected, as one stepped to always has.
@@ -273,6 +316,12 @@ void CIDEResultsPane::Clear(void)
 // the keys the keymap has now.
 //
 //////////////////////////////////////////////////////////////////////////
+const char* CIDEResultsPane::GetShownEmptyText(void)
+{
+	return mbEmptyShown ? mpEmptyLabel->GetText() : NULL;
+}
+
+
 void CIDEResultsPane::UpdateEmpty(void)
 {
 	CChars	szText;

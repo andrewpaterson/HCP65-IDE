@@ -58,6 +58,11 @@ class CIDEResultsPane;
 struct SIDEPlaceChange;
 
 
+//A results pane's empty text (CIDEResultsSource::GetEmptyText): szText, then " with " and the keys the keymap has now
+//for each of aszCommands that has keys, joined as "A, B or C"; without any, szText alone.
+void AppendIDEEmptyText(CIDEContent* pcContent, const char* szText, const char** aszCommands, size uiCommands, CChars* pszDest);
+
+
 //Whatever fills a results pane with its tree (Find Usages, Find in Files): it knows where each result is.
 class CIDEResultsSource
 {
@@ -221,6 +226,7 @@ public:
 	bool				IsNavigateOnSelect(void);
 	void				SetPreviewShown(bool bShown);
 	bool				IsPreviewShown(void);
+	const char*			GetShownEmptyText(void);
 	Ptr<CCodePreview>	GetPreview(void) const;
 	void				ShowPreview(void);
 	void				ReadSettings(CMarkupTag* pcTag);

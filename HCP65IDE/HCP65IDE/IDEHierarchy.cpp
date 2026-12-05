@@ -1490,3 +1490,18 @@ void CIDEHierarchy::AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange)
 
 
 bool CIDEHierarchy::RerunsResults(void) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before its first results the pane says how to fill it, the keys of the hierarchies
+// as the keymap has them now (CIDEResultsPane::UpdateEmpty shows it only
+// while the tree is empty: a search always adds its title).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEHierarchy::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest)
+{
+	const char*	aszCommands[] = { "Navigate.TypeHierarchy", "Navigate.MethodHierarchy", "Navigate.CallHierarchy" };
+
+	AppendIDEEmptyText(mpcContent, "Show a type, method or call hierarchy", aszCommands, 3, pszDest);
+}
