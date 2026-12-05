@@ -487,8 +487,8 @@ Xephyr: the dim line in the empty Find Usages pane, its toolbar's more button an
 the bar with the new place texts.
 
 
-13. Menu items show a command that is on: planned 2026-12-05, not built
------------------------------------------------------------------------
+13. Menu items show a command that is on: planned 2026-12-05, built 2026-12-05
+-----------------------------------------------------------------------------
 
 Found while building item 12: WindowLib's CMenuItem has no on state.  A command says whether it is on
 (CCommand::SetCheckedCheck, IsChecked) but only CToolbar::Refresh reads it, so every menu item made from an on/off
@@ -512,6 +512,13 @@ e. TestWindowLib: an item with no icon and one with an icon, each on and off (th
 
 Checks when built: TestWindowLib (Debug x64, from a private copy), the IDE's checks whose output a menu with one of
 those commands is in, LogiCim's tests, and the more menu and Solution Explorer's options menu looked at in Xephyr.
+
+Built 2026-12-05 as planned, CommonLibraries 6956affa1.  TestWindowLib passes (24762, Debug x64; TestMenuCheckedItems
+checks the tick and the frame by their pixels), the IDE's checks pass (704; the three that fail failed before, item
+12 says why), and LogiCim's checks pass (TestLogicimLib doesn't use WindowLib, so LogiCim's own checks were run, on a
+Release x64 build).  Seen in Xephyr: Solution Explorer's menu ticks Open Files with Single Click when it is on, Find
+Usages' more menu frames the icons of the groupings, the access filters and Preview, and LogiCim's Simulation menu
+ticks Power Up Random.
 
 The user's answers (2026-11-17)
 -------------------------------
