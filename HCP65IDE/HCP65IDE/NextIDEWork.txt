@@ -520,6 +520,38 @@ Release x64 build).  Seen in Xephyr: Solution Explorer's menu ticks Open Files w
 Usages' more menu frames the icons of the groupings, the access filters and Preview, and LogiCim's Simulation menu
 ticks Power Up Random.
 
+14. offsetof's members, goto labels and the empty results panes: planned 2026-12-05, not built
+----------------------------------------------------------------------------------------------
+
+From CommonLibraries' Cpp14CompliancePlan.txt E (name lookup in the parser), probed in Xephyr on 2026-12-05 with a
+file of the three cases: using Base<M>::x; already works (Ctrl+B goes to the base's member, its occurrences are
+marked), so it needs nothing.  The other two don't: Ctrl+B on either does nothing and nothing is marked, though the
+compiler gets both right.  Causes: __builtin_offsetof's member is parsed as an expression the type checker never
+looks up (CCPP65TypeChecker's type traits return a size for it), so it is no use of the field; and no label is a
+symbol (CPPSK_Label is a kind the highlighter maps, but nothing makes one), so neither a label nor a goto is in the
+index.  Also seen: the Find tool window before a search shows an empty preview (a lone line number 1), the fault
+item 12 fixed for Find Usages; Duplicates and Hierarchy open the same way.  Planned with the user (answers to
+questions asked one at a time; a plan, not a go-ahead to build):
+
+a. offsetof(S, m): m is a full use of the field.  The type checker looks the member designator up in S (a path,
+   a.b and a[2], as g++ takes) and the index records it as a use of S::m, so Ctrl+B, occurrences, Find Usages and
+   Rename include it (renaming m no longer leaves offsetof naming nothing).  A name that isn't a member is refused at
+   the name, with a valid case beside it (checked with g++).  CppCompilerLib's conformance and index tests, and an
+   IDE check (Ctrl+B, Find Usages, Rename across an offsetof).
+b. goto labels are symbols of their function (function scope, N4140 [stmt.label] 1): a labelled statement declares
+   the label and each goto uses it.  Ctrl+B from a goto goes to the label, occurrences mark the label and its gotos,
+   Find Usages lists the gotos, and Rename renames the label and its gotos, refusing a name another label of the
+   function has.  Completion after goto offers the function's labels if it doesn't already.  Index tests and IDE
+   checks for each.
+c. Find, Duplicates and Hierarchy, before their first results, show one dim centred line instead of an empty
+   preview, as Find Usages does (CIDEResultsSource::GetEmptyText), the keys from the keymap: "Find in files with
+   Ctrl+Shift+F", "Find duplicates with Ctrl+Alt+Shift+D", "Show a type, method or call hierarchy with Ctrl+H,
+   Ctrl+Shift+H or Ctrl+Alt+H".  An IDE check of each empty pane; the navigation page says so.
+
+Checks when built: TestCppCompilerLib (the whole of it), the conformance lists unchanged but for the new cases, the
+`65` library suites compile (the change is in the front end's checker), the IDE's checks, and the three cases and the
+empty panes looked at in Xephyr.
+
 The user's answers (2026-11-17)
 -------------------------------
 
