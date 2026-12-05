@@ -1,6 +1,16 @@
 #The IDE checks of navigation: going to symbols, files and places, the history, hierarchies, bookmarks, the switcher.
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
+import atexit, shutil, tempfile
 from IDEChecks import *
+
+
+def MakeLabelsCopy():
+	#A copy of Input/Labels (an offsetof of SPoint::iTop, Find's labels found and missing, Scan's found), to rename in.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'Labels')
+	shutil.copytree(os.path.join(HERE, 'Input', 'Labels'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'Labels.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
 CHECKS = [
@@ -372,6 +382,15 @@ CHECKS = [
 		 r'^Results empty: Find duplicates with Ctrl\+Alt\+Shift\+D$',
 		 r'^Results empty: Show a type, method or call hierarchy with Ctrl\+H, Ctrl\+Shift\+H or Ctrl\+Alt\+H$',
 		 r'^Results empty: none$'], [r'ERROR']),
+	('nav-offsetof-member', dict(MakeLabelsCopy(), **{
+		#offsetof's member is a use of the field (NextIDEWork item 14a): Ctrl+B on iTop in offsetof(SPoint, iTop) goes to
+		#SPoint::iTop, Find Usages lists the offsetof beside sPoint.iTop, and renaming the field renames it in offsetof.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '7:31',
+		'DEBUG': 'command:Navigate.GoToDefinition,edit:print,edit:open:Main.cpp,edit:caret:7:31,edit:usages,edit:printusages,'
+		         'edit:focus:editor,edit:open:Main.cpp,edit:caret:7:31,edit:renamesearch:---s,edit:rename:iUpper,printdiskfile:Main.cpp,printdiskfile:Point.h'}),
+		[r'Point\.h \(focus\) line 8: \[\tint\tiTop;\]', r'^Usages of iTop  3 usages$', r'^        7: return \(int\)offsetof\(SPoint, iTop\);$', r'^        50: sPoint\.iTop = 1;$',
+		 r'^Status: Renamed iTop to iUpper', r'^\treturn \(int\)offsetof\(SPoint, iUpper\);$', r'^\tsPoint\.iUpper = 1;$', r'^\tint\tiUpper;$'],
+		[r'ERROR', r'^\t.*\biTop\b']),
 	('bookmarks-read', dict(MakeNavigationCopy('  <Breakpoint File="{folder}/Start.asm" Line="42" Enabled="true"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="16" Mnemonic="A"/>\n  <Bookmark File="{folder}/Shapes.h" Line="6"/>\n'), **{
 		#A workspace's bookmarks are read from its user's file when it opens, beside the breakpoints that are there;
 		#a mnemonic given to another line leaves the line that had it, and both parts are written again.
