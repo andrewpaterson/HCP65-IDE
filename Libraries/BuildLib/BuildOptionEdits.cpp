@@ -819,6 +819,22 @@ size CBuildOptionEdits::GetPlaces(size uiConfiguration, size uiProject, size uiO
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A line for another platform than the configuration's is one it reads
+// (a toolchain's include directories are its Win32 pair's): said so,
+// " (HCP65C816 reads it)".
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildOptionEdits::AppendReadsText(CBuildProjectOptionEdits* pcProject, CChars* pszPlatform, CChars* pszDest)
+{
+	if (!pszPlatform->Equals(pcProject->mszPlatform))
+	{
+		pszDest->Append(" (")->Append(pcProject->mszPlatform)->Append(" reads it)");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A place as the dialog says it: "This project, Release only",
 // "HCP65Compile.props, 14 projects".
 //
@@ -856,7 +872,12 @@ void CBuildOptionEdits::GetPlaceText(size uiConfiguration, size uiProject, size 
 	{
 		//The platform its line is for: the configuration's, or for include directories the one it is read beside.
 		ParseVcxCondition(pcEdit->maszConditions[BOP_Platform].Text(), &szValue);
-		pszDest->Append("This project, every ")->Append(szValue.Empty() ? pcConfiguration->mszPlatform : szValue)->Append(" configuration");
+		if (szValue.Empty())
+		{
+			szValue.Set(GetProject(uiConfiguration, uiProject)->mszPlatform);
+		}
+		pszDest->Append("This project, every ")->Append(szValue);
+		AppendReadsText(GetProject(uiConfiguration, uiProject), &szValue, pszDest);
 	}
 	else if ((ePlace == BOP_Project) || ((ePlace >= BOP_Sheet) && (ePlace <= BOP_Sheet3)))
 	{
@@ -891,7 +912,8 @@ void CBuildOptionEdits::GetPlaceText(size uiConfiguration, size uiProject, size 
 		}
 		else if (eCondition == VCC_Platform)
 		{
-			pszDest->Append(", every ")->Append(szValue)->Append(" configuration");
+			pszDest->Append(", every ")->Append(szValue);
+			AppendReadsText(GetProject(uiConfiguration, uiProject), &szValue, pszDest);
 		}
 	}
 	else if (ePlace == BOP_Program)

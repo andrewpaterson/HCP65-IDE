@@ -90,8 +90,8 @@ void TestBuildOptionEditsRead(void)
 	AssertInt(BOP_Platform, aePlaces[1]);
 	AssertInt(BOP_Sheet, aePlaces[2]);
 	AssertPlaceText("This project, Release only", &cEdits, 0, 0, "NoFloats", BOP_Configuration);
-	AssertPlaceText("This project, every HCP65C816 configuration", &cEdits, 0, 0, "NoFloats", BOP_Platform);
-	AssertPlaceText("Shared.props, 2 projects, every HCP65C816 configuration", &cEdits, 0, 0, "NoFloats", BOP_Sheet);
+	AssertPlaceText("This project, every HCP65C816", &cEdits, 0, 0, "NoFloats", BOP_Platform);
+	AssertPlaceText("Shared.props, 2 projects, every HCP65C816", &cEdits, 0, 0, "NoFloats", BOP_Sheet);
 
 	//Its own for the one configuration, which Debug hasn't; and what nothing says.
 	uiOption = FindBuildOption("PreferSize");
@@ -561,7 +561,7 @@ void TestBuildOptionEditsGCC(void)
 			AssertInt(BOP_Sheet, aePlaces[2]);
 			AssertInt(BOP_Sheet2, aePlaces[3]);
 			AssertPlaceText("This project, Debug only", &cEdits, 0, 1, "ClCompile.PreprocessorDefinitions", BOP_Configuration);
-			AssertPlaceText("Shared.props, 2 projects, every GCC-x64 configuration", &cEdits, 0, 1, "ClCompile.PreprocessorDefinitions", BOP_Sheet);
+			AssertPlaceText("Shared.props, 2 projects, every GCC-x64", &cEdits, 0, 1, "ClCompile.PreprocessorDefinitions", BOP_Sheet);
 			AssertPlaceText("Shared.props, 2 projects, Debug only", &cEdits, 0, 1, "ClCompile.PreprocessorDefinitions", BOP_Sheet2);
 			AssertEffective("LIB_DEBUG;LINUX_GNU;_DEBUG", &cEdits, 0, 1, "ClCompile.PreprocessorDefinitions");
 			AssertEffective("LINUX_GNU", &cEdits, 1, 1, "ClCompile.PreprocessorDefinitions");
@@ -584,7 +584,7 @@ void TestBuildOptionEditsGCC(void)
 			AssertInt(BOP_Configuration, cEdits.GetPlace(1, 0, FindBuildOption("IncludePath", BOK_GCC)));
 			AssertString("..\\Own;$(IncludePath)", cEdits.GetValue(1, 0, FindBuildOption("IncludePath", BOK_GCC)));
 			AssertPlaceText("This project, Release only", &cEdits, 1, 0, "IncludePath", BOP_Configuration);
-			AssertPlaceText("This project, every x64 configuration", &cEdits, 1, 0, "IncludePath", BOP_Platform);
+			AssertPlaceText("This project, every x64 (GCC-x64 reads it)", &cEdits, 1, 0, "IncludePath", BOP_Platform);
 			AssertEffective("..\\Own;Shared", &cEdits, 1, 0, "IncludePath");
 			AssertEffective("Shared", &cEdits, 0, 0, "IncludePath");
 			AssertFalse(cEdits.IsEdited());
@@ -817,7 +817,7 @@ void TestBuildOptionEditsMSVC(void)
 	AssertString("x64", cEdits.GetProject(0, 0)->mszPlatform.Text());
 	AssertString("Full", cEdits.GetValue(0, 0, uiOptimisation));
 	AssertInt(BOP_Configuration, cEdits.GetPlace(0, 0, uiOptimisation));
-	AssertPlaceText("This project, every x64 configuration", &cEdits, 0, 0, "ClCompile.RuntimeLibrary", BOP_Platform);
+	AssertPlaceText("This project, every x64", &cEdits, 0, 0, "ClCompile.RuntimeLibrary", BOP_Platform);
 	cEdits.SetValue(0, 0, FindBuildOption("ClCompile.WarningLevel", BOK_MSVC), "Level4");
 	cEdits.SetPlace(0, 0, FindBuildOption("ClCompile.WarningLevel", BOK_MSVC), BOP_Platform);
 	szNote.Init();

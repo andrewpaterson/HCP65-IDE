@@ -223,6 +223,7 @@ protected:
 	void		SetWhereSet(CBuildConfigurationOptionEdits* pcConfiguration, CBuildProjectOptionEdits* pcProject, CBuildOptionEdit* pcEdit, size uiOption);
 	void		Changed(CBuildOptionEdit* pcOrigin, size uiOption, EBuildOptionPlace ePlace, bool bSet, const char* szValue);
 	size		CountSheetProjects(const char* szSheet);
+	void		AppendReadsText(CBuildProjectOptionEdits* pcProject, CChars* pszPlatform, CChars* pszDest);
 	void		SetAddedValue(size uiConfiguration, size uiProject, size uiOption, const char* szValue);
 	bool		ApplyConfigurations(const char* szSolutionFile);
 	bool		ApplyProject(const char* szSolutionFile, size uiConfiguration, size uiProject, CChars* pszNote);

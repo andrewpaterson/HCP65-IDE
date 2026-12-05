@@ -112,7 +112,7 @@ changes it for every project that imports the sheet.
 
 An HCP65 or a GCC configuration is read beside one of Visual Studio's (Release|HCP65C816 beside Release|Win32),
 and its include directories are that one's.  So those rows show that configuration's lines, and their drop-down
-says so: "This project, every Win32 configuration".
+says so: "This project, every Win32 (HCP65C816 reads it)".
 
 An MSVC configuration's are the settings of Visual Studio's own property pages, some three hundred and forty of
 them, under the names and with the values Visual Studio gives them.  Most have values to choose from; **(not
@@ -146,7 +146,7 @@ Beside each option is a drop-down that says where its value comes from:
 | Comes from | Meaning |
 |---|---|
 | This project, Release only | A line of the project's own for the one configuration. |
-| This project, every HCP65C816 configuration | A line of the project's own for the platform: Debug's too. |
+| This project, every HCP65C816 | A line of the project's own for the platform: Debug's too. |
 | Shared.props, 14 projects | A property sheet the project imports, with how many of the solution's projects share it. |
 | The program's (Kernal) | Nothing of the project's says it: its own code is compiled as the startup project's is. |
 | Default | Nothing says it. |
