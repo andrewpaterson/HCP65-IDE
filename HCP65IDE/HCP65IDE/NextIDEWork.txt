@@ -487,6 +487,32 @@ Xephyr: the dim line in the empty Find Usages pane, its toolbar's more button an
 the bar with the new place texts.
 
 
+13. Menu items show a command that is on: planned 2026-12-05, not built
+-----------------------------------------------------------------------
+
+Found while building item 12: WindowLib's CMenuItem has no on state.  A command says whether it is on
+(CCommand::SetCheckedCheck, IsChecked) but only CToolbar::Refresh reads it, so every menu item made from an on/off
+command looks the same on or off: the toolbar's more menu (item 12d), the IDE's Hexadecimal Display, Always Select
+Opened File and Open Files with Single Click, and LogiCim's Power Up at Zero, Random and at Half Supply.  Planned
+with the user (answers to questions asked one at a time; a plan, not a go-ahead to build):
+
+a. An item with no icon that is on shows a tick in its icon column.  The tick is a new theme image, TI_Tick, drawn
+   by the Jewel theme's generator with the check box's tick stroke in the menu's icon colour (as the chevrons and
+   the more button are), not a font glyph.
+b. An item with an icon that is on keeps the icon and draws it in a rounded frame, the highlight a toolbar button has
+   when its command is on (IntelliJ's New UI, as far as known), so the more menu matches the toolbar.
+c. A group of which exactly one is on (LogiCim's Power Up items) shows a tick on that one, as the others: no radio
+   dot and no group setting on CCommand.
+d. CMenuItem gets the state (SetChecked, IsChecked) for items made by hand; an item made from a command reads
+   IsChecked as its menu opens, where it reads its enabled state now (CMenuItem::MenuOpening).  Clicking an on/off
+   item still closes the menu, as now.
+e. TestWindowLib: an item with no icon and one with an icon, each on and off (the tick, the frame), the state read
+   from the command as the menu opens, and TI_Tick's pixels.  WindowLib's components page (Menus) says so, and drops
+   item 12's note that the more menu can't show a command as on.
+
+Checks when built: TestWindowLib (Debug x64, from a private copy), the IDE's checks whose output a menu with one of
+those commands is in, LogiCim's tests, and the more menu and Solution Explorer's options menu looked at in Xephyr.
+
 The user's answers (2026-11-17)
 -------------------------------
 
