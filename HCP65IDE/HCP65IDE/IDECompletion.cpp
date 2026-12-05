@@ -451,7 +451,7 @@ bool CIDECompletion::Fill(void)
 	bResult = true;
 	mcFilledFor = GetFirstCharacter();
 	uiMaximum = (mcFilledFor == 0) ? IDE_COMPLETION_UNTYPED : 0;
-	if (mbByType)
+	if (mbByType && (msContext.eKind != ICK_Label))
 	{
 		//What is wanted is by what is before the whole expression being written, and only the nearest are looked at.
 		if ((msContext.eKind == ICK_Include) || !mcExpected.Find(szText, strlen(szText), (msContext.eKind == ICK_Name) ? msContext.uiPrefixStart : msContext.uiChainStart))
@@ -490,6 +490,11 @@ bool CIDECompletion::Fill(void)
 		break;
 	case ICK_Include:
 		FillIncludes();
+		break;
+	case ICK_Label:
+		//A label has no type: by type or not, the function's labels.
+		mcTyper.FindLabels(&asSymbols, mcFilledFor);
+		AddSymbols(&asSymbols, false, NULL, ITF_None);
 		break;
 	default:
 		bResult = false;
@@ -1022,7 +1027,7 @@ int64 CIDECompletion::Poll(void)
 		if (FindIDECompletionContext(szText, strlen(szText), uiCaret, &sNow) && (sNow.eKind == msContext.eKind) && (sNow.uiPrefixStart == msContext.uiPrefixStart))
 		{
 			msContext = sNow;
-			if (((msContext.eKind == ICK_Name) || (msContext.eKind == ICK_Scope)) && (GetFirstCharacter() != mcFilledFor))
+			if (((msContext.eKind == ICK_Name) || (msContext.eKind == ICK_Scope) || (msContext.eKind == ICK_Label)) && (GetFirstCharacter() != mcFilledFor))
 			{
 				//The entries were found for another first character: for this one, again.
 				KillEntries();
@@ -1061,7 +1066,7 @@ int64 CIDECompletion::Poll(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDECompletion::Print(CChars* pszDest)
 {
-	static const char*	aszKinds[] = { "none", "name", "member", "scope", "include" };
+	static const char*	aszKinds[] = { "none", "name", "member", "scope", "include", "label" };
 	SGoToItem*			psItem;
 	size				i;
 

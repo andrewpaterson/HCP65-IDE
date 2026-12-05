@@ -32,6 +32,7 @@ enum EIDECompletionKind
 	ICK_Member,		//After "." or "->": a member of what the expression before it is.
 	ICK_Scope,		//After "::": what the scope before it declares; with nothing before it, what is outside any.
 	ICK_Include,	//In an #include's name: a file or a folder of the include directories.
+	ICK_Label,		//After "goto": a label of the function.
 };
 
 

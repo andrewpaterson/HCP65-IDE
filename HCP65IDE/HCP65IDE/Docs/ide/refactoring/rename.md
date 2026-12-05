@@ -4,8 +4,10 @@
 
 **Shift+F6**, or Refactor, Rename...: the symbol at the caret, or the name the selection is in, is renamed
 everywhere the index has it.  Any symbol can be: a class, struct, union or enum, an enumerator, a typedef,
-a namespace, a function, a member function, a variable, a field, a parameter, a local variable, a template
-or a template's parameter.
+a namespace, a function, a member function, a variable, a field, a parameter, a local variable, a template,
+a template's parameter or a `goto` label.  A label is renamed with its `goto`s, and the dialog refuses a name
+another label of its function has (a label's scope is its function).  A field named in `offsetof(S, m)` is
+renamed there too.
 
 What it renames with it:
 

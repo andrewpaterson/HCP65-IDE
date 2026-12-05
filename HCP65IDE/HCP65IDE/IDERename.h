@@ -118,6 +118,7 @@ public:
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanRename(void);
 	bool	FindRenameTarget(SIDERenameTarget* psDest);
+	const char*	FindNameProblem(SIDERenameTarget* psTarget, const char* szName);
 	void	QueueRename(void);
 	bool	ShowRename(void);
 	bool	RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName, CArrayChars* paszEdited = NULL, CChars* pszStatus = NULL);

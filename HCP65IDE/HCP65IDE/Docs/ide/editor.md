@@ -164,6 +164,7 @@ type wanted where the caret is.
 | After `N::` | What the class, enum or namespace `N` declares; after `::` alone, what is outside any scope. |
 | On a name by itself | What is in scope: the function's parameters and local variables, the class's members, what the namespaces round the caret and the scope outside any declare, an enum's enumerators, then the language's words. |
 | In an `#include`'s name | The folders and headers of the directories it is looked for in. |
+| After `goto` | The labels of the function. |
 
 Each row is an icon for what it is, its name (a function's with its parameters) and, dimmer, its type or
 what a function returns; where that wasn't read, the scope it is in.  A class's member is listed only

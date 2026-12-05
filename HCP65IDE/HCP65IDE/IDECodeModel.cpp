@@ -2356,6 +2356,67 @@ bool CIDECodeModel::HasSymbol(const char* szKey)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a label is declared: its labelled statement, its one place that
+// isn't a goto.
+//
+//////////////////////////////////////////////////////////////////////////
+static SCPPIndexLocation* GetIDELabelPlace(CCPPIndexSymbol* pcLabel)
+{
+	size	i;
+
+	for (i = 0; i < pcLabel->NumLocations(); i++)
+	{
+		if (pcLabel->GetLocation(i)->uiRole != CPPIR_Reference)
+		{
+			return pcLabel->GetLocation(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szKey is a goto label and another label of its function is
+// called szName, which renaming it to szName would make two of
+// ([stmt.label] 1).  Labels are compared by the function definition their
+// declarations are in, so a lambda's are its function's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::HasOtherLabel(const char* szKey, const char* szName)
+{
+	CCPPIndexSymbol*	pcLabel;
+	CCPPIndexSymbol*	pcOther;
+	SCPPIndexLocation*	psLabel;
+	SCPPIndexLocation*	psOther;
+	CChars				szEnd;
+	size				i;
+	bool				bFound;
+
+	bFound = false;
+	szEnd.Init(":");
+	szEnd.Append(szName);
+	mcIndexMutex.Lock();
+	pcLabel = mcIndex.FindSymbol(szKey);
+	psLabel = (pcLabel && (pcLabel->meKind == CPPSK_Label)) ? GetIDELabelPlace(pcLabel) : NULL;
+	for (i = 0; psLabel && !bFound && (i < mcIndex.NumSymbols()); i++)
+	{
+		pcOther = mcIndex.GetSymbol(i);
+		if ((pcOther == pcLabel) || (pcOther->meKind != CPPSK_Label) || !pcOther->mszKey.EndsWith(szEnd.Text()))
+		{
+			continue;
+		}
+		psOther = GetIDELabelPlace(pcOther);
+		bFound = psOther && (psOther->uiFile == psLabel->uiFile) && (psOther->iContainer == psLabel->iContainer);
+	}
+	mcIndexMutex.Unlock();
+	szEnd.Kill();
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where Find Usages puts a usage: the project of its file (the first that
 // has it, "Other files" if none does) and the class it is in: the class
 // it is written in, or the class of the member function it is in, or

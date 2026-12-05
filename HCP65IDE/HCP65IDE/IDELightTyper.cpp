@@ -288,6 +288,35 @@ size CIDELightTyper::FindVisible(CArrayIDEScopeSymbols* pasDest, const char* szN
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The goto labels of the function the place is in, added (none outside
+// one).  The number added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDELightTyper::FindLabels(CArrayIDEScopeSymbols* pasDest, char cWordStart)
+{
+	SIDEScopeQuery	sQuery;
+	CArrayChars		aszNone;
+	size			uiFound;
+
+	if (!mbFunction)
+	{
+		return 0;
+	}
+	aszNone.Init();
+	sQuery.Init(&aszNone);
+	sQuery.szFunctionFile = mszFunctionFile.Text();
+	sQuery.iFunctionLine = miFunctionLine;
+	sQuery.iFunctionColumn = miFunctionColumn;
+	sQuery.bLabels = true;
+	sQuery.cWordStart = cWordStart;
+	uiFound = mpcContent->GetCodeModel()->FindScopeSymbols(&sQuery, pasDest);
+	aszNone.Kill();
+	return uiFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the class, enum or namespace szKey has, added: its own, then for a
 // class its bases', nearest first; "" is what is outside any scope.
 // Fewer as FindVisible's.  The number added.

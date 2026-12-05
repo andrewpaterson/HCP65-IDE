@@ -391,6 +391,29 @@ CHECKS = [
 		[r'Point\.h \(focus\) line 8: \[\tint\tiTop;\]', r'^Usages of iTop  3 usages$', r'^        7: return \(int\)offsetof\(SPoint, iTop\);$', r'^        50: sPoint\.iTop = 1;$',
 		 r'^Status: Renamed iTop to iUpper', r'^\treturn \(int\)offsetof\(SPoint, iUpper\);$', r'^\tsPoint\.iUpper = 1;$', r'^\tint\tiUpper;$'],
 		[r'ERROR', r'^\t.*\biTop\b']),
+	('nav-goto-label', dict(MakeLabelsCopy(), **{
+		#A goto label is a symbol of its function (NextIDEWork item 14b): Ctrl+B on the goto goes to its label,
+		#occurrences mark both (the label as the declaration), and Find Usages lists the goto as an unclassified usage;
+		#Scan's label of the same name, another function's, is no part of it.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '19:10',
+		'DEBUG': 'command:Navigate.GoToDefinition,edit:print,edit:caret:19:10,waitdelay:caretusages,edit:printcaretusages,edit:usages,edit:printusages'}),
+		[r'Main\.cpp \(focus\) line 28: \[found:\]$', r'^Caret usages: 2 at 19:9 28:1w$', r'^Usages of found  1 usage$', r'^  Unclassified usage  1 usage$',
+		 r'^        19: goto found;$'], [r'ERROR', r'^        37: ']),
+	('nav-goto-label-rename', dict(MakeLabelsCopy(), **{
+		#Renaming a label renames its gotos, not another function's label of the name; a name another label of its
+		#function has is refused, as the dialog refuses it.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '19:10',
+		'DEBUG': 'edit:renamesearch:---s,edit:rename:missing,edit:rename:located,printdiskfile:Main.cpp'}),
+		[r"^Rename: found \[@.*Main\.cpp:28:1:found\] can't be missing: Another label of the function has that name\.$",
+		 r'^Status: Renamed found to located: 2 places in 1 file\.$', r'^\t\t\tgoto located;$', r'^\t\t\tgoto missing;$', r'^missing:$', r'^located:$',
+		 r'^\t\tgoto found;$', r'^found:$'], [r'Renamed found to missing']),
+	('nav-goto-label-completion', dict(MakeLabelsCopy(), **{
+		#Completion after goto offers the function's labels alone (not Scan's, not every name in scope); with one
+		#that fits, it is written.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '19:1',
+		'DEBUG': 'edit:printcrumbs,edit:key:escape,edit:caret:19:1,edit:selectto:19:200,edit:key:type:\t\t\tgoto ,command:Edit.CompleteCode,edit:printcompletion,edit:key:escape,edit:key:type:m,'
+		         'command:Edit.CompleteCode,edit:printline:19'}),
+		[r'^Completion: label \[\] 2 rows$', r'^  > found$', r'^    missing$', r'goto missing'], [r'^    [a-eg-ln-z_]']),
 	('bookmarks-read', dict(MakeNavigationCopy('  <Breakpoint File="{folder}/Start.asm" Line="42" Enabled="true"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="16" Mnemonic="A"/>\n  <Bookmark File="{folder}/Shapes.h" Line="6"/>\n'), **{
 		#A workspace's bookmarks are read from its user's file when it opens, beside the breakpoints that are there;
 		#a mnemonic given to another line leaves the line that had it, and both parts are written again.

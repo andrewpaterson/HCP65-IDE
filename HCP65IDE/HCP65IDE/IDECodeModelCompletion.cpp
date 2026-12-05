@@ -194,7 +194,7 @@ size CIDECodeModel::FindScopeSymbols(SIDEScopeQuery* psQuery, CArrayIDEScopeSymb
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
 		szKey = pcSymbol->mszKey.Text();
-		if (pcSymbol->meKind == CPPSK_Label)
+		if ((pcSymbol->meKind == CPPSK_Label) != psQuery->bLabels)
 		{
 			continue;
 		}

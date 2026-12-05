@@ -132,6 +132,7 @@ struct SIDEScopeQuery
 	int32			iFunctionLine;
 	int32			iFunctionColumn;
 	bool			bEnumerators;
+	bool			bLabels;		//Only the function's goto labels, which are no names of a scope.
 	const char*		szName;
 	size			uiNameLength;
 	char			cWordStart;
@@ -319,6 +320,7 @@ public:
 	bool	FindRenameTarget(const char* szFileName, int iLine, int iColumn, SIDERenameTarget* psDest);
 	void	FindAssemblyRename(CCPPIndexSymbol* pcSymbol, SIDERenameTarget* psDest);
 	bool	HasSymbol(const char* szKey);
+	bool	HasOtherLabel(const char* szKey, const char* szName);
 	bool	GetSymbolAt(const char* szFileName, int iLine, int iColumn, CChars* pszKey, uint8* puiKind);
 	bool	GetSymbolLocations(const char* szKey, CArrayIDELocations* pasDest, uint8* puiKind);
 	size	FindSymbolsDeclaredIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);

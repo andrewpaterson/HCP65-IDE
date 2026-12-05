@@ -56,7 +56,8 @@ struct SIDELightType
 //
 //  - what is in scope (FindVisible: the function's parameters and locals, then the scopes' own, then the enumerators
 //    of the enums among them) and what a class, an enum or a namespace has (FindMembers: a class's bases' too),
-//    all of it or only what has a name, or a name with a word starting with a character;
+//    all of it or only what has a name, or a name with a word starting with a character; the function's goto labels
+//    (FindLabels), which are in no scope;
 //  - what a symbol is (TypeOfSymbol: a variable's, a field's or a parameter's declared type, what a function
 //    returns, an enumerator's enum), from its declaration as it is written (ReadIDESymbolInfo);
 //  - what a type written somewhere means (TypeOfText: "const CGauge*", "NS::CGauge&", "Ptr<CGauge>"), typedefs and
@@ -91,6 +92,7 @@ public:
 	const char*		GetClass(void);
 
 	size			FindVisible(CArrayIDEScopeSymbols* pasDest, const char* szName = NULL, size uiNameLength = 0, char cWordStart = 0, size uiMaximum = 0);
+	size			FindLabels(CArrayIDEScopeSymbols* pasDest, char cWordStart);
 	size			FindMembers(const char* szKey, CArrayIDEScopeSymbols* pasDest, const char* szName = NULL, size uiNameLength = 0, char cWordStart = 0, size uiMaximum = 0);
 	bool			TypeOfSymbol(SIDEScopeSymbol* psSymbol, SIDELightType* psDest);
 	bool			TypeOfText(const char* szType, const char* szDeclaredIn, SIDELightType* psDest, int iDepth = 0);

@@ -481,6 +481,11 @@ bool FindIDECompletionContext(const char* szText, size uiLength, size uiCaret, S
 		psDest->uiChainEnd = uiBefore - 2;
 		psDest->eKind = ICK_Scope;
 	}
+	else if ((uiBefore >= 4) && (uiBefore < psDest->uiPrefixStart) && (strncmp(&szText[uiBefore - 4], "goto", 4) == 0) && ((uiBefore == 4) || !IsIDENameChar(szText[uiBefore - 5])))
+	{
+		psDest->eKind = ICK_Label;
+		return true;
+	}
 	else
 	{
 		psDest->eKind = ICK_Name;

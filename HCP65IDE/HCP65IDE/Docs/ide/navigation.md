@@ -63,6 +63,8 @@ them:
 - the usages' chooser has **Open in Find Window**, which lists them all in Find Usages.
 
 When it has nowhere to go, the status line says so ("No implementations of CRoundedSquare.").
+A `goto` label is a name like any other: Ctrl+B on a `goto` goes to its label, and the field in
+`offsetof(SPoint, iTop)` goes to `SPoint::iTop`.
 Go to Type Declaration reads the type from the declaration, so a built in type (`int`) or `auto` has
 nothing to go to.  With the caret on no name it goes to the type of the expression the caret is in
 (on the bracket of `pcShape->Clone()`, the class it returns), after checking the file as
@@ -410,7 +412,7 @@ Usages of Init in Solution  14 usages
 ```
 
 The tree groups the usages by **how each is used** (a call, a value read, a value written, a type in a
-field's declaration, a base class...), then **project**, **file** and **class**, with each usage's line
+field's declaration, a base class...; a label's `goto`s are unclassified usages), then **project**, **file** and **class**, with each usage's line
 under them, its line number dim and the name itself highlighted.  Select a line and its code is shown in
 the preview on the right.  Every group and file starts open, however many usages there are: tens of
 thousands in one file open and scroll as quickly as ten.

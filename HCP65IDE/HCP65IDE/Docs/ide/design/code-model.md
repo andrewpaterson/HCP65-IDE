@@ -146,6 +146,9 @@ at once (built 2026-11-26, [`HCP65IDE/NextIDEWork.txt`]'s item 5; the user page 
   ([`CWorkspaceIndex::SetHeaderText`]), from the edits thread, it waited for the edits thread's own jobs, this one
   among them, and the IDE hung (CleanupPlan3 H1).
 
+After `goto` the list is the function's labels ([`CIDELightTyper::FindLabels`]): a label is in no scope, so the
+other names are left out of it, and labels out of every other list.
+
 The list ([`CIDECompletion`]) is WindowLib's [`CChooserPopup`] driven by the editor, which keeps the keys; it only
 grows ([`CChooserPopup::ItemsChanged`] keeps the selection).  The index has no access, so [`CIDEClassAccess`] reads
 a class's from its text.  Complete Code by Type ([`CIDEExpectedTypes`]) uses the light path only and doesn't wait.

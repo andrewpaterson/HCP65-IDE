@@ -545,21 +545,18 @@ bool CIDERename::ShowRename(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The new name must be a C++ identifier, not a keyword, not the old name
-// and not a name the symbol's scope already has.  The dialog says why
-// not.
+// Why psTarget can't be renamed szName, or NULL if it can: the new name
+// must be a C++ identifier, not a keyword, not the old name, not a name
+// the symbol's scope already has, and for a goto label not another label
+// of its function's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDERename::ApproveRename(void)
+const char* CIDERename::FindNameProblem(SIDERenameTarget* psTarget, const char* szName)
 {
-	const char*	szName;
 	const char*	szProblem;
 	CChars		szNewKey;
 	size		uiNameStart;
-	CChars					szFilesProblem;
-	CArrayIDEFileRenames	asRenames;
 
-	szName = mpRenameField->GetText();
 	szProblem = NULL;
 	if (!IsIDEName(szName))
 	{
@@ -569,21 +566,25 @@ bool CIDERename::ApproveRename(void)
 	{
 		szProblem = "A C++ keyword can't be a name.";
 	}
-	if ((szProblem == NULL) && msRenameTarget.szName.Equals(szName))
+	if ((szProblem == NULL) && psTarget->szName.Equals(szName))
 	{
 		szProblem = "It is already called that.";
 	}
+	if ((szProblem == NULL) && mpcContent->GetCodeModel()->HasOtherLabel(psTarget->szKey.Text(), szName))
+	{
+		szProblem = "Another label of the function has that name.";
+	}
 
 	//The same key with the new name: something in the same scope already has it.
-	if ((szProblem == NULL) && (msRenameTarget.szKey.Text()[0] != '@'))
+	if ((szProblem == NULL) && (psTarget->szKey.Text()[0] != '@'))
 	{
-		uiNameStart = FindIDENameInKey(msRenameTarget.szKey.Text(), msRenameTarget.szName.Text());
+		uiNameStart = FindIDENameInKey(psTarget->szKey.Text(), psTarget->szName.Text());
 		if (uiNameStart != MAX_SIZE)
 		{
 			szNewKey.Init();
-			szNewKey.AppendSubString(msRenameTarget.szKey.Text(), 0, uiNameStart);
+			szNewKey.AppendSubString(psTarget->szKey.Text(), 0, uiNameStart);
 			szNewKey.Append(szName);
-			szNewKey.Append(&msRenameTarget.szKey.Text()[uiNameStart + msRenameTarget.szName.Length()]);
+			szNewKey.Append(&psTarget->szKey.Text()[uiNameStart + psTarget->szName.Length()]);
 			if (mpcContent->GetCodeModel()->HasSymbol(szNewKey.Text()))
 			{
 				szProblem = "Something here already has that name.";
@@ -591,6 +592,25 @@ bool CIDERename::ApproveRename(void)
 			szNewKey.Kill();
 		}
 	}
+	return szProblem;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The new name must be one the target can have (FindNameProblem), and its
+// files able to take it.  The dialog says why not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERename::ApproveRename(void)
+{
+	const char*				szName;
+	const char*				szProblem;
+	CChars					szFilesProblem;
+	CArrayIDEFileRenames	asRenames;
+
+	szName = mpRenameField->GetText();
+	szProblem = FindNameProblem(&msRenameTarget, szName);
 
 	//The type's files must be able to have the new name's stem.
 	szFilesProblem.Init();

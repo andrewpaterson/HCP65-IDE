@@ -49,6 +49,13 @@ turn until nothing new is found.  It refuses an operator, a destructor or a comp
 place it couldn't change: in a file that isn't in the solution, made by a macro, or a call that can't be told from
 a call to another overload.
 
+The new name is checked by [`CIDERename::FindNameProblem`], which the dialog and the scripted `rename:` step both ask:
+a C++ name, not a keyword, not the old name, not a name the symbol's scope has (its key with the new name), and for a
+`goto` label not another label's of its function ([`CIDECodeModel::HasOtherLabel`]).  A label is a local, keyed by
+where it is, so its function is told by the function definition its place is in (the index's container): a lambda's
+labels are counted as its function's, which refuses a name only a lambda's own label has (NextIDEWork item 14b,
+2026-12-05).
+
 [`CIDERename::RenameSymbol`] then changes each place in its file's editor, opening it unshown if it isn't open, one
 edit per file ([`CTextArea::ReplaceRanges`]) and one undo across them all.  It first checks each place still reads
 the old name.  Rename's searches, IntelliJ's two ticks, add places the index doesn't have:

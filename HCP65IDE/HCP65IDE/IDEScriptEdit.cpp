@@ -2478,6 +2478,11 @@ void CIDEScript::RenameAtCaret(const char* szNewName)
 	{
 		printf("Rename: %s [%s] can't be renamed: %s\n", sTarget.szName.Text(), sTarget.szKey.Text(), sTarget.szWhyNot.Text());
 	}
+	else if (szNewName && mpcContent->GetRename()->FindNameProblem(&sTarget, szNewName))
+	{
+		//As the dialog refuses it.
+		printf("Rename: %s [%s] can't be %s: %s\n", sTarget.szName.Text(), sTarget.szKey.Text(), szNewName, mpcContent->GetRename()->FindNameProblem(&sTarget, szNewName));
+	}
 	else if (szNewName)
 	{
 		mpcContent->GetRename()->RenameClass(&sTarget, szNewName, gbIDEScriptClassFiles);
