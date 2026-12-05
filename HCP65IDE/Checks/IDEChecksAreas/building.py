@@ -314,6 +314,7 @@ CHECKS = [
 		 r'^Build option: MathTables \[true\] from \[Default\]$',
 		 r'^Build option: PreferSize \[true\] from \[This project, Release only\]$',
 		 r'^Build option: WarnStringToPointer \[true\] from \[Shared\.props, 2 projects, every HCP65C816 configuration\]$',
+		 r'^Build option: MultiWordCasts \[false\] from \[Default\]$', r'^Build option: CConversions \[false\] from \[Default\]$',
 		 r'^Build option: Executable \[program\.exe\] from \[This project, every HCP65C816 configuration\]$',
 		 r'^Build note: \[\]$',
 		 r'^Build dialog: Release\|HCP65C816, project Library$',
@@ -327,18 +328,23 @@ CHECKS = [
 		#An option's value is written where it comes from, and its place is what the drop-down is made (questions 33 and
 		#34): the program's line for the platform changed; one configuration's own made the platform's; a default made
 		#Release's own; the sheet's changed from the library, which is the program's too; and the program's made the
-		#library's own.  Each file has only those lines changed, and the solution none.
+		#library's own; the library's two C switches (which no file had) made its own.  Each file has only those lines
+		#changed, and the solution none.
 		'DIALOG_ANSWER': 'OK',
 		'BUILD_EDITS': 'select:2;set:NoFloats=false;place:PreferSize=platform;place:MathTables=configuration;set:MathTables=false;'
-		               'project:Library;set:WarnStringToPointer=false;set:WarnMissingOverride=false;print',
+		               'project:Library;set:WarnStringToPointer=false;set:WarnMissingOverride=false;set:MultiWordCasts=true;'
+		               'set:CConversions=true;print',
 		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,printdiskfile:Program.vcxproj,printdiskfile:Library.vcxproj,printdiskfile:Shared.props'}),
 		[r'^Build option: PreferSize \[true\] from \[This project, every HCP65C816 configuration\]$',
 		 r'^Build option: WarnMissingOverride \[false\] from \[This project, every HCP65C816 configuration\]$',
 		 r'^Build option: WarnStringToPointer \[false\] from \[Shared\.props, 2 projects, every HCP65C816 configuration\]$',
+		 r'^Build option: MultiWordCasts \[true\] from \[This project, every HCP65C816 configuration\]$',
+		 r'^Build option: CConversions \[true\] from \[This project, every HCP65C816 configuration\]$',
 		 r'^Build note: \[\]$', r'^Status line: Saved the build configurations\.$',
 		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Platform\)'=='HCP65C816'\">", r'^      <NoFloats>false</NoFloats>', r'^      <PreferSize>true</PreferSize>',
 		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Configuration\)\|\$\(Platform\)'=='Release\|HCP65C816'\">", r'^      <MathTables>false</MathTables>',
 		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Platform\)'=='HCP65C816'\">", r'^      <WarnMissingOverride>false</WarnMissingOverride>',
+		 r'^      <MultiWordCasts>true</MultiWordCasts>', r'^      <CConversions>true</CConversions>',
 		 r'^      <WarnStringToPointer>false</WarnStringToPointer>'], [r'ERROR', r'<NoFloats>true<']),
 	('build-options-cancel', dict(MakeOptionsCopy(), **{
 		#Cancel changes nothing.

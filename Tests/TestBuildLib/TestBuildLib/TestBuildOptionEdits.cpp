@@ -123,6 +123,16 @@ void TestBuildOptionEditsRead(void)
 	AssertString("true", cEdits.GetValue(0, 1, uiOption));
 	AssertSize(3, cEdits.GetPlaces(0, 1, uiOption, aePlaces));
 	AssertInt(BOP_Program, aePlaces[2]);
+
+	//The switches no file sets: the program's are the default, off, and the library's what the program has.
+	AssertInt(BOP_Default, cEdits.GetPlace(0, 0, FindBuildOption("MultiWordCasts")));
+	AssertString("false", cEdits.GetValue(0, 0, FindBuildOption("MultiWordCasts")));
+	AssertInt(BOP_Default, cEdits.GetPlace(0, 0, FindBuildOption("CConversions")));
+	AssertString("false", cEdits.GetValue(0, 0, FindBuildOption("CConversions")));
+	AssertInt(BOP_Program, cEdits.GetPlace(0, 1, FindBuildOption("MultiWordCasts")));
+	AssertString("false", cEdits.GetValue(0, 1, FindBuildOption("MultiWordCasts")));
+	AssertInt(BOP_Program, cEdits.GetPlace(0, 1, FindBuildOption("CConversions")));
+	AssertString("false", cEdits.GetValue(0, 1, FindBuildOption("CConversions")));
 	AssertPlaceText("The program's (Program)", &cEdits, 0, 1, "WarnMissingOverride", BOP_Program);
 	AssertInt(BOP_Sheet, cEdits.GetPlace(1, 1, FindBuildOption("Debug")));
 	AssertInt(BOP_Default, cEdits.GetPlace(0, 1, FindBuildOption("MathTables")));
