@@ -385,6 +385,7 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	mpFormPane = OMalloc<CScrollPane>(pWindow, psLook->pcTheme);
 	mpFormPane->SetContent(maForms.Get(BOK_NumKinds));
 	mpFormPane->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpFormPane->SetBesideBar(true);  //Nothing under the vertical bar: it would hide the drop-downs' arrows.
 
 	pRight = OMalloc<CGridContainer>(pWindow);
 	pRight->SetAlignment(CSH_Stretch, CSV_Stretch);
