@@ -50,6 +50,7 @@ int64 CIDEResultsWindow::Poll(int64 iNow) { return -1; }
 void CIDEResultsWindow::ReadSettings(CMarkupTag* pcSettings) {}
 void CIDEResultsWindow::WriteSettings(CXMLWriter* pcWriter) {}
 void CIDEResultsSource::RerunResults(CIDEResultsPane* pcPane) {}
+void CIDEResultsSource::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) {}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -69,6 +70,7 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	mbNavigateOnSelect = false;
 	mbShowing = false;
 	mbAutoscroll = false;
+	mbEmptyShown = false;
 
 	mpTree = OMalloc<CTreeContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpTree->SetAlignment(CSH_Stretch, CSV_Top);
@@ -126,6 +128,7 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpToolbar, 0, 0, 1, 1, 0, 1);
 	mpPanel->AddComponent(mpSplit, 1, 0, 1, 1, 1, 1);
+	UpdateEmpty();
 	PostInit();
 }
 
@@ -151,6 +154,8 @@ void CIDEResultsPane::Class(void)
 	M_Pointer(mpToolbar);
 	M_Pointer(mpCommands);
 	M_Pointer(mpSplit);
+	M_Pointer(mpEmptyLabel);
+	U_Bool(mbEmptyShown);
 	M_Pointer(mpPreview);
 	M_Pointer(mpLocationPreview);
 	U_String(mszNoun);
@@ -240,6 +245,7 @@ void CIDEResultsPane::EndShow(int64 iSelectedData)
 	mbShowing = true;
 	mpTree->SelectNode((iNode != TREE_NO_NODE) ? iNode : FindResultNode(0));
 	mbShowing = false;
+	UpdateEmpty();
 	ShowPreview();
 	RefreshToolbar();
 }
@@ -254,7 +260,52 @@ void CIDEResultsPane::Clear(void)
 {
 	mpTree->RemoveAllNodes();
 	mpPreview->Clear();
+	UpdateEmpty();
 	RefreshToolbar();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pane with no results yet whose source has an empty text shows it in
+// the dim font, centred, where the tree and the preview go; the first
+// results bring them back.  The text is asked for each time, so it has
+// the keys the keymap has now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::UpdateEmpty(void)
+{
+	CChars	szText;
+	bool	bEmpty;
+
+	szText.Init();
+	mpcSource->GetEmptyText(this, &szText);
+	bEmpty = !szText.Empty() && (mpTree->NumNodes() == 0);
+	if (bEmpty)
+	{
+		if (mpEmptyLabel.IsNull())
+		{
+			mpEmptyLabel = OMalloc<CLabel>(mpcContent->GetWindow(), mpcContent->GetDimFont(), szText.Text());
+			mpEmptyLabel->SetAlignment(CSH_Center, CSV_Center);
+		}
+		else
+		{
+			mpEmptyLabel->SetText(szText.Text());
+		}
+		if (!mbEmptyShown)
+		{
+			mpPanel->RemoveComponent(mpSplit);
+			mpPanel->AddComponent(mpEmptyLabel, 1, 0, 1, 1, 1, 1);
+			mbEmptyShown = true;
+		}
+	}
+	else if (mbEmptyShown)
+	{
+		mpPanel->RemoveComponent(mpEmptyLabel);
+		mpPanel->AddComponent(mpSplit, 1, 0, 1, 1, 1, 1);
+		mbEmptyShown = false;
+	}
+	szText.Kill();
 }
 
 
@@ -737,6 +788,11 @@ void CIDEResultsPane::ShowSelected(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEResultsPane::Focus(void)
 {
+	//With no results yet the tree isn't in the pane: there is nothing to give the keys to.
+	if (mbEmptyShown)
+	{
+		return;
+	}
 	mpcContent->GetWindow()->GetFocus()->SetFocus(mpTree);
 }
 

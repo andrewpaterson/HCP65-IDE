@@ -1795,3 +1795,33 @@ const char* CIDEUsages::GetResultsWindowName(void) { return "usages"; }
 
 
 bool CIDEUsages::RerunsResults(void) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pane that hasn't searched yet says how to, as IntelliJ's empty Find
+// tool window: "Find usages of a symbol with Alt+F7", the keys the
+// keymap has for Find Usages now (none, no "with").
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEUsages::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest)
+{
+	Ptr<CIDEUsagesSearch>	pSearch;
+	Ptr<CCommand>			pCommand;
+
+	//The first pane is made as the tabs are, before they hold it.
+	if (mpTabs.IsNotNull())
+	{
+		pSearch = FindSearch(pcPane);
+		if (pSearch.IsNotNull() && pSearch->mbFound)
+		{
+			return;
+		}
+	}
+	pszDest->Append("Find usages of a symbol");
+	pCommand = mpcContent->GetCommands()->Find("Navigate.FindUsages");
+	if (pCommand.IsNotNull() && (pCommand->GetKeys() != NULL) && (pCommand->GetKeys()[0] != '\0'))
+	{
+		pszDest->Append(" with ")->Append(pCommand->GetKeys());
+	}
+}

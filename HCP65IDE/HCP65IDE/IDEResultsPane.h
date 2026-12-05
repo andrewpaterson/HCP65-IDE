@@ -37,6 +37,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEDocuments.h"
 #include "WindowLib/FileChooser.h"
 #include "WindowLib/MessageDialog.h"
+#include "WindowLib/Label.h"
 
 
 
@@ -74,6 +75,10 @@ public:
 	virtual bool	RerunsResults(void);
 	virtual bool	CanRerunResults(CIDEResultsPane* pcPane);
 	virtual void	RerunResults(CIDEResultsPane* pcPane);
+
+	//What a pane with no results yet shows instead of its tree and preview, one dim centred line as IntelliJ's empty
+	//views (Find Usages': "Find usages of a symbol with Alt+F7"); left empty, the default, the tree shows as it is.
+	virtual void	GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest);
 };
 
 
@@ -157,6 +162,8 @@ protected:
 	Ptr<CToolbar>		mpToolbar;
 	Ptr<CCommandSet>	mpCommands;  //The toolbar's.
 	Ptr<CSplitContainer>	mpSplit;  //The tree and, right of it, the preview.
+	Ptr<CLabel>			mpEmptyLabel;  //In mpSplit's place while there are no results (CIDEResultsSource::GetEmptyText).
+	bool				mbEmptyShown;
 	Ptr<CCodePreview>	mpPreview;
 	Ptr<CIDELocationPreview>	mpLocationPreview;  //Fills the preview from a result's place.
 	CChars				mszNoun;  //What a result is called in the status line: "usages", "matches".
@@ -224,6 +231,7 @@ protected:
 	void				ResultActivated(void);
 	void				ResultSelected(void);
 	void				ShareChanged(void);
+	void				UpdateEmpty(void);
 	Ptr<CCommand>		CreateCommand(const char* szName, const char* szCaption, const char* szKeys, EIDEToolIcon eIcon, void(CIDEResultsPane::*fRun)(void), bool(CIDEResultsPane::*fEnabled)(void), bool(CIDEResultsPane::*fChecked)(void));
 	void				AddCommand(const char* szName, const char* szCaption, EIDEToolIcon eIcon, void(CIDEResultsPane::*fRun)(void), bool(CIDEResultsPane::*fEnabled)(void), bool(CIDEResultsPane::*fChecked)(void));
 	void				Rerun(void);

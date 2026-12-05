@@ -439,6 +439,12 @@ Its toolbar, down the left:
 | Autoscroll from Source | As the caret moves in the editor, the usage nearest it in that file is selected here: the last at or before its line, or the first after.  The editor keeps the keys. |
 | Export... | The rows as they are shown, indented, saved as a text file or copied to the clipboard. |
 
+A toolbar too short for its buttons, as Find Usages' is when the tool window is low, shows those that fit
+and a **»** button after them; it opens a menu of the rest.  Every toolbar in the IDE does this.
+
+Before the first search the tool window has no tree or preview, only one dim line: "Find usages of a
+symbol with Alt+F7" (the keys are whatever the keymap has for Find Usages).
+
 Right-clicking in the tree gives Jump to Source, Copy (Ctrl+C: the selected row's text), Expand All and
 Collapse All.  The Find, Duplicates, Hierarchy, Bookmarks and Problems trees have the same menu.
 
