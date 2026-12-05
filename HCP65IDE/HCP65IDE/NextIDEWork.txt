@@ -1,7 +1,8 @@
 The IDE's next work (planned 2026-11-17, checked against the code and planned again 2026-11-26)
 ============================================================================================
 
-Ten items, in the order the user chose on 2026-11-17, and an eleventh added on 2026-11-26.  All eleven are built;
+Ten items, in the order the user chose on 2026-11-17, an eleventh added on 2026-11-26 and a twelfth planned on
+2026-12-05 (not built).  The first eleven are built;
 each item below says what was built, where it differs from what was planned, what was checked and what wasn't, and
 what is left for the user to rule on.  The user's answers of 2026-11-17 are at the end and still hold.  The user's
 rule for the IDE: build the whole feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the
@@ -18,6 +19,7 @@ work by what is cheapest.
   9   Smaller things left open                         built 2026-11-26
   10  Reformat Code                                    built 2026-11-26
   11  Quick Documentation and the name's tool tip      built 2026-11-26
+  12  Four display faults seen in C3                   planned 2026-12-05, not built
 
 How this was checked (2026-11-26): each item against the IDE's sources, WindowLib's and BaseLib's, the commits since
 2026-11-17 and NavigationPlan.txt's "What is built".  Nothing was built or run for it: "built" below means the code,
@@ -436,6 +438,43 @@ and wheel in a real window (the checks press through the script and move the scr
 popup itself is TestWindowLib's); the native smoke check.
 
 Left: Control+Q for the selected entry of completion's list, with item 5.
+
+
+12. Four display faults seen in C3: planned 2026-12-05, not built
+-----------------------------------------------------------------
+
+Seen in Xephyr on 2026-12-05 while checking the build switches' rows of the build configurations dialog
+(CppCompilerLib's Cpp14CompliancePlan.txt C3; pictures were in that session's scratch folder).  Planned with the user
+(answers to questions asked one at a time; a plan, not a go-ahead to build):
+
+a. A combo box's text wider than the box: today CComboBox's label and chevron share a grid row, so a long item pushes
+   the chevron out and is cut mid-word ("Shared.props, 2 projects, every HCP65C816 configurat").  Both fixes:
+   - WindowLib, CComboBox: the chevron always shows; text that doesn't fit is cut at a character and ends with an
+     ellipsis, as IntelliJ's does.  WindowLib has no text shortening yet: a helper that fits a string to a width in a
+     font (the ellipsis glyph if the font has it, else "...").  TestWindowLib for it.
+   - The dialog's place texts drop "configuration": "This project, every HCP65C816", "Shared.props, 2 projects, every
+     HCP65C816" (CBuildOptionEdits::GetPlaceText).  TestBuildOptionEdits' AssertPlaceText lines and the
+     build-options checks' expected lines change with it.
+b. The see-through vertical scroll bar is drawn over the rows' right edge and hides the drop-downs' arrows (by design:
+   CScrollPane's bars are IntelliJ's thumbs over the content).  WindowLib, CScrollPane: an option that lays the
+   content out narrower by the bar's width (and its margin) while the vertical bar shows, so nothing lies under it.
+   The dialog's form pane turns it on; lists and editors keep the bar over their content.  TestWindowLib for it.
+c. An HCP65C816 configuration's include rows say "This project, every Win32 configuration".  That is right (a
+   toolchain's configuration reads the include directories of the Win32 one it is paired with, BuildOptionEdits.cpp's
+   ReadOption) but unexplained.  Their place text says why, e.g. "This project, every Win32 (HCP65C816 reads it)";
+   the value and where it is written don't change.
+d. A toolbar shorter than its buttons (Find Usages' pane at start-up, about 130 pixels high) squashes them on top of
+   each other: CGridContainer shrinks every cell in proportion when there is too little room.
+   - WindowLib, CToolbar: IntelliJ's overflow.  Buttons keep their size; those that don't fit are hidden and a >>
+     button at the end opens a menu of the hidden commands (caption, keys, enabled and on as the buttons are).  Every
+     toolbar and tool window stripe gets it.  TestWindowLib for it.
+   - An empty Find Usages pane (no search yet) shows no preview editor (today an empty one, a lone line number 1) but
+     one dim centred line, IntelliJ's style for an empty view: "Find usages of a symbol with Alt+F7", the key as the
+     keymap has it.  The preview comes back with the first results.
+
+Checks when built: TestWindowLib, TestBuildLib, the IDE's checks (the build-options ones, the usages ones, and every
+check whose picture or text a toolbar or combo box is in), and the dialog and the Find Usages pane looked at in
+Xephyr again.  TestWindowLib runs Debug x64 from a private copy.
 
 
 The user's answers (2026-11-17)
