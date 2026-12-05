@@ -520,8 +520,8 @@ Release x64 build).  Seen in Xephyr: Solution Explorer's menu ticks Open Files w
 Usages' more menu frames the icons of the groupings, the access filters and Preview, and LogiCim's Simulation menu
 ticks Power Up Random.
 
-14. offsetof's members, goto labels and the empty results panes: planned 2026-12-05, not built
-----------------------------------------------------------------------------------------------
+14. offsetof's members, goto labels and the empty results panes: planned 2026-12-05, built 2026-12-05
+-----------------------------------------------------------------------------------------------------
 
 From CommonLibraries' Cpp14CompliancePlan.txt E (name lookup in the parser), probed in Xephyr on 2026-12-05 with a
 file of the three cases: using Base<M>::x; already works (Ctrl+B goes to the base's member, its occurrences are
@@ -551,6 +551,20 @@ c. Find, Duplicates and Hierarchy, before their first results, show one dim cent
 Checks when built: TestCppCompilerLib (the whole of it), the conformance lists unchanged but for the new cases, the
 `65` library suites compile (the change is in the front end's checker), the IDE's checks, and the three cases and the
 empty panes looked at in Xephyr.
+
+Built 2026-12-05 as planned.  a: CCPP65TypeChecker::OffsetofMember looks the member up (and the constant folder now
+gives __builtin_offsetof's value, which the 65 targets couldn't compile before); OffsetofBuiltinMember and two refused
+cases (no member, a static one; g++ agrees on all three), TestCppIndexOffsetof, check nav-offsetof-member.  A type
+trait's own error is no longer followed by "not supported".  b: the parser makes each label a CPPSK_Label symbol in no
+scope and resolves each goto as the body ends (CCPPParser::EndLabels); a goto is an unclassified usage; Rename's name
+checks are CIDERename::FindNameProblem, shared by the dialog and the scripted rename: step, and refuse another label
+of the function (a lambda's labels count as its function's); completion after goto lists the labels
+(ICK_Label).  TestCppIndexLabels, checks nav-goto-label, nav-goto-label-rename, nav-goto-label-completion.  c: check
+results-empty-text.  TestCppCompilerLib passes whole (278,616, Release x64) with the conformance lists unchanged but
+for the three new cases; TestBaseLib65, TestStandardLib65 and TestSupportLib65 compile on both processors; the IDE's
+checks pass (709; the same three as before fail, item 12 says why).  Seen in Xephyr: the empty Find, Duplicates and
+Hierarchy panes' lines, a goto's label marked with it and Ctrl+B to it, and Ctrl+B from offsetof's member to the
+field.
 
 The user's answers (2026-11-17)
 -------------------------------
