@@ -133,10 +133,11 @@ the line colours scan (FindIDELineColours) already knows what is a comment on a 
 lines needs the scan to start at the file's top.  The Current File tab follows edits as Problems' does.  Settings:
 a Settings page of patterns (regular expressions, CRegex), as IntelliJ's Editor > TODO.
 
-Questions:
-  1. The patterns to start with, and whether they can be changed in Settings (IntelliJ's) or are fixed.
-  2. A key: IntelliJ has none by default (Alt+6 is Build here).
-  3. Whether the editor colours TODO comments as IntelliJ does.
+Decided (the user, 2026-12-06):
+  1. The patterns are editable in Settings, as IntelliJ's; TODO and FIXME to start with.
+  2. No key: the window is opened from View.
+  3. The editor colours the comments that match a pattern, as IntelliJ does: a colour of its own in the colour
+     settings, over the comment's.
 
 
 F. Excluding results (Replace in Files has no tick for each result)
