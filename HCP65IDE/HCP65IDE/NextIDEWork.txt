@@ -712,7 +712,10 @@ title not; Next Occurrence (its button: Xephyr keeps Control+Alt+Down) steps ove
 file's rows again; Control+X takes a file's row out and the title's counts drop; the menu has Exclude [Delete], Include
 [Insert] and Remove [Ctrl+X].  It also showed the results trees' right-click menu draws every item in full white, even
 a disabled one (Replace All on a search that isn't a replace's), where the menu bar dims them: the 2026-12-05 build
-does the same, so it was there before this item, and isn't fixed.
+does the same, so it was there before this item.  Fixed the same day: the menu style's dim font was set as the Edit
+menu was made, after the results panes' menus, whose items disabled as they were added kept the normal font
+(CMenuItem::ShowEnabled changes it only on a change); it is set as the theme is made now (CIDEContent).  Seen in
+Xephyr: disabled items dim, enabled ones the menu bar's grey; the IDE's checks pass (724, the same three fail).
 
 The first whole run of the checks found the debugger's checks timing out with their emulators left running: the
 emulators were built before CommonLibraries 3be85063a made the protocol version 9, and the IDE waited for a welcome
