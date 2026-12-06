@@ -63,9 +63,7 @@ static bool IsMarkdownBlank(const char* szText, int iStart, int iEnd)
 static int FindMarkdownCommentOpen(const char* szText, int iLength, int iStart)
 {
 	int		i;
-	int		j;
 	int		iRun;
-	int		iClose;
 	int		iFound;
 
 	for (i = iStart; i < iLength; i++)
@@ -76,18 +74,7 @@ static int FindMarkdownCommentOpen(const char* szText, int iLength, int iStart)
 			{
 			}
 			//The run that closes it, as long as it; without one the backticks are text.
-			iFound = -1;
-			for (j = i + iRun; (j < iLength) && (iFound < 0); j++)
-			{
-				if (szText[j] == '`')
-				{
-					for (iClose = 0; (j + iClose < iLength) && (szText[j + iClose] == '`'); iClose++)
-					{
-					}
-					iFound = (iClose == iRun) ? j : -1;
-					j += iClose - 1;
-				}
-			}
+			iFound = CMarkdownSpans::FindSpanClose(szText, iLength, i + iRun, iRun);
 			i = (iFound >= 0) ? iFound + iRun - 1 : i + iRun - 1;
 		}
 		else if ((i + 4 <= iLength) && (memcmp(&szText[i], "<!--", 4) == 0))
@@ -245,8 +232,6 @@ void CMarkdownSpans::ScanLine(int iLine, const char* szLine, const char* szVisib
 {
 	int				i;
 	int				iRun;
-	int				j;
-	int				k;
 	int				iClose;
 	int				iFirst;
 	int				iLast;
@@ -264,25 +249,7 @@ void CMarkdownSpans::ScanLine(int iLine, const char* szLine, const char* szVisib
 		for (iRun = 0; (i + iRun < iLength) && (szVisible[i + iRun] == '`'); iRun++)
 		{
 		}
-		iClose = -1;
-		j = i + iRun;
-		while (j < iLength)
-		{
-			if (szVisible[j] != '`')
-			{
-				j++;
-				continue;
-			}
-			for (k = j; (k < iLength) && (szVisible[k] == '`'); k++)
-			{
-			}
-			if (k - j == iRun)
-			{
-				iClose = j;
-				break;
-			}
-			j = k;
-		}
+		iClose = FindSpanClose(szVisible, iLength, i + iRun, iRun);
 		if (iClose < 0)
 		{
 			i += iRun;
@@ -305,6 +272,39 @@ void CMarkdownSpans::ScanLine(int iLine, const char* szLine, const char* szVisib
 		psSpan->szText.AppendSubString(&szVisible[iFirst], iLast - iFirst);
 		i = psSpan->iEnd;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the run of iRun backticks that closes a code span is, looking
+// from iFrom (after the opening run) to iLength: a run as long, not part
+// of a longer one.  -1 if there is none, and the opening run is text.
+//
+//////////////////////////////////////////////////////////////////////////
+int CMarkdownSpans::FindSpanClose(const char* szText, int iLength, int iFrom, int iRun)
+{
+	int		j;
+	int		k;
+
+	j = iFrom;
+	while (j < iLength)
+	{
+		if (szText[j] != '`')
+		{
+			j++;
+			continue;
+		}
+		for (k = j; (k < iLength) && (szText[k] == '`'); k++)
+		{
+		}
+		if (k - j == iRun)
+		{
+			return j;
+		}
+		j = k;
+	}
+	return -1;
 }
 
 

@@ -104,6 +104,7 @@ public:
 	size					NumLinks(void) const;
 	SMarkdownLink*			GetLink(size uiIndex);
 
+	static int				FindSpanClose(const char* szText, int iLength, int iFrom, int iRun);
 	static int				FindFence(const char* szLine, int iLength, char* pcFence, int* piAfter);
 	static EMarkdownFenceLine	StepFence(SMarkdownFence* psFence, const char* szLine, int iLength, int* piAfter);
 
