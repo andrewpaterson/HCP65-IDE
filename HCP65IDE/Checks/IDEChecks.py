@@ -561,6 +561,8 @@ def Run(szExecutable, szName, asVariables):
 	if szRecentCopy:
 		shutil.rmtree(szRecentCopy, True)
 	szOut = (abOut or b'').decode('latin-1') + (abErr or b'').decode('latin-1')
+	#On Windows the IDE's lines end in CR LF: the patterns are matched against lines without the CR.
+	szOut = szOut.replace('\r\n', '\n')
 	#The indexer's threads print each file they process (CProject::DumpProcessedCPPFileName), which can land in the
 	#middle of a line the script prints: taking it out wherever it is joins that line up again.
 	szOut = re.sub(r'Process \([^)\n]*\)\n', '', szOut)
