@@ -743,13 +743,10 @@ What is there (from the code and the compiler's reference/listings.md, Profiles)
   - The programs the IDE runs are run by the HCP65 emulator (HCP65-Emulator/HCP65Emulator) or the 65C64's, over the
     debug protocol (EmulatorDebugLib); neither steps a CAsm65ProfiledCore.
 
-To plan: where the run is measured (in the emulator, which would send the counts over the protocol, or the IDE
-replaying it); how a run is chosen for profiling (a run configuration's setting, a command); where the profile file
-is kept (beside the run configuration, per configuration) and how the build is told (an HCP65Compile setting, and an
-hcp65build option, -profile <file>); what happens to a profile whose functions have changed (the fingerprints already
-say which counts are stale); the kernal and other programs run from the card, whose functions the map of each says;
-and the pages: listings.md's "hcp65build and the IDE don't profile", building.md, and the IDE's running and debugging
-pages.
+Also there: CAsm65Profile::Run is one loop that steps its own core, so an emulator, which steps its processor in its
+own loop, can't use it as it is.  A profile keeps each function's cycles and each call site's calls and cycles, not
+the paths calls were made by, which a call tree needs.  Both emulators link Assembler65Lib already.  Start Without
+Debugging (CIDERunning) starts the emulator as a process without the debug protocol; a debug session has it.
 
 Planned with me 2026-12-06 (answers to questions asked one at a time; a plan, not a go-ahead to build):
 
@@ -775,6 +772,48 @@ f. A Profile run measures only the configuration's own program, in its own space
 g. The IDE shows what was measured in a Profiler tool window, as IntelliJ's, opened when the run ends: the functions
    by cycles (their own and with their callees), a call tree, and each line's cycles in the editor's gutter.
 h. Both emulators profile, the HCP65's (W65C816) and the 65C64's, sharing the counting where they can.
+
+The steps (planned 2026-12-06), each a commit or more with its tests, each checked before the next:
+
+0. The counting taken out of CAsm65Profile::Run into a recorder (Assembler65Lib, CAsm65ProfileRecorder) given the
+   functions' ranges and register entries, and the lines' addresses, then fed one instruction at a time: its address,
+   its cycles, S and D, and whether it calls, returns or sets the frame.  Run becomes its own core's loop feeding it.
+   Checked: TestCPP65Profile and TestCPPListingProfileFile pass, and the three Lib65 suites' profiles
+   (TEST_PROJECT65_PROFILE, both processors) are the same byte for byte before and after.
+1. What the Profiler window needs, recorded: each function's cycles with its callees, and the call tree (calls and
+   cycles by the path of functions that made them, recursion folded), as new records in the profile file; a file
+   without them is still read.  Tests: TestCPPListingProfileFile's records, and a program whose tree is known.
+2. The debug protocol (EmulatorDebugLib, version 10): a session can be started profiled, given the space and process
+   to count in (every space in kernel mode too, for a kernal), and the program's functions and lines where it runs
+   (a program the kernal loads elsewhere moved there, as the debugger's line tables are).  When the program ends or
+   the session is stopped the emulator sends the counts, by function and address.  A profiled session takes no
+   breakpoints.  Tests: TestEmulatorDebugLib, the messages both ways and a profiled session.
+3. The emulators feed the recorder: the HCP65's (CHCP65's CFastW65C816) and the 65C64's, only for instructions in
+   the space and process profiled, so kernal calls, interrupts and other programs aren't counted in the program's
+   own; a kernal's code wherever it runs.  Tests: TestHCP65Lib runs a card program profiled and checks its counts
+   against CAsm65Profile::Run's of the same program where no kernal call is made; the 65C64's the same.  How much
+   slower a profiled run is, measured (callgrind, the same program profiled and not) and written here.
+4. The IDE's Profile command (Run.Profile, "Profile", as IntelliJ's): the Run menu and the toolbar, beside Start
+   Debugging and Start Without Debugging; it builds as Start Debugging does and starts a profiled session with the
+   toolbar's run configuration.  When it ends the IDE makes a CAsm65Profile of the counts with the program's map and
+   line table, adds it to the configuration's file beside the .vcxproj (<project>.<configuration>.profile, Read, then
+   Write) and says so on the status line.  Clear Profile deletes the file.  Checks with both emulators: a profiled run
+   writes the file, a second adds to it, Clear Profile removes it, and Start Without Debugging and Start Debugging write
+   nothing.
+5. The build reads it: BuildLib's UseProfile, a project's own setting (on), read by hcp65build and shown in the
+   configurations dialog; hcp65build's -no-profile.  With the file there and UseProfile on, the W65C816's build is
+   given it (CCPP65Builder::SetFrameProfile).  Tests: TestBuildLib, a W65C816 project with a profile built with it,
+   without it (-no-profile, UseProfile false) and with a stale one (a function changed: its counts unused); the IDE's
+   build-options checks.
+6. The Profiler tool window, as IntelliJ's: opened when a profiled run ends, or from the Run menu for the
+   configuration's file.  A Functions tab (cycles of their own, cycles with callees, calls, by any column), a Call
+   Tree tab, and each line's cycles in the editors' gutter while the window shows a profile; Jump to Source from
+   both tabs.  Script steps print it; checks for the tabs, the sort, the gutter and a profile of changed code.
+7. The pages: the IDE's running and debugging page and a profiler page (Docs/ide), its design pages (the debugger's
+   protocol, the emulators'); listings.md's "hcp65build and the IDE don't profile" and its profile file records;
+   building.md's -no-profile and UseProfile; the optimiser page's profile-guided optimisation.
+8. Everything again: TestCppCompilerLib, the Lib65 suites' profiles unchanged, TestEmulatorDebugLib, TestHCP65Lib
+   and the card rebuilt, both emulators rebuilt (the protocol's version), TestBuildLib, and all of the IDE's checks.
 
 
 My answers (2026-11-17)
