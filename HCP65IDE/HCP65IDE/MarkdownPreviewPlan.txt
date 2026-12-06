@@ -130,7 +130,8 @@ P2. The rich text view (WindowLib).
       - a rule: a line.
     Links: drawn as links; the pointer is NC_Hand over one (the text area finds the range under the pointer; a
     plain press, not Control's, is the view's); a press gives the owner the link's target (an event).
-    Selection: question 2.  Copy (Control+C and the context menu) copies the selected text as plain text.
+    Selection: within a block (decision 2).  Copy (Control+C and the context menu) copies the selected text as
+    plain text.
     The source: FindBlockAtLine(line) gives the y of a source line (within a block by its share of the block's
     lines) and FindLineAtY(y) the line at a height, for the scroll sync; ScrollToLine and GetTopLine.
     Layout is incremental: a block whose runs didn't change keeps its components when the document is given again
@@ -151,7 +152,7 @@ P3. The Markdown parser (IndexLib).
     find it), pymdownx.highlight and inlinehilite (#!text, #!kicad), superfences (fences inside admonitions and
     lists; mermaid), snippets (through CDocsSite::ResolveSnippet, with mkdocs.yml's base paths and sections), and
     md_in_html as far as the pages use raw HTML (<br>, <sup>, entities; the HTML table of opcode-encoding.md,
-    question 3).  The site's own: references ([`X`]) as links to what CReferenceResolver resolves them to, an
+    decision 3).  The site's own: references ([`X`]) as links to what CReferenceResolver resolves them to, an
     unresolved one marked; "[`Sym`]: text" read as a reference, not a link definition; hidden comments left out.
     CMarkdownSpans and CMarkdownHighlighter keep what they do; whatever they share with the parser (fence stepping,
     code spans) is used by both, not copied.
@@ -161,21 +162,21 @@ P3. The Markdown parser (IndexLib).
 P4. The preview in the IDE.
     A .md tab's holder has a CSplitContainer of the editor's view and a CRichView.  Three layouts on the tab, as
     IntelliJ's: Editor only, Editor and Preview, Preview only (three buttons at the top right of the tab, on the top
-    strip, with commands in the View menu that the keymap can give keys); the default layout and whether each page
-    keeps its own: question 5.
+    strip, with commands in the View menu that the keymap can give keys); Editor and Preview to begin with, and each
+    page keeps the layout it was left in (decision 5).
     The edits thread parses the page in ProcessEditedPage beside its colouring (the page opened, and after each
-    pause in its edits) and gives the main thread its CMarkdownDocument with the change count; the main thread
-    makes the CRichDocument and gives it to the view.  Code blocks are coloured: cpp as the edits thread colours
-    ```cpp blocks already (HighlightCppLine), asm as the IDE colours .asm files (to find out how), the others plain.
-    Images are read from the page's folder.  A reference is a link in the colour of its symbol's kind, as in the
-    editor; an unresolved one is in the error colour.
+    pause in its edits) and gives the main thread its CMarkdownDocument with the change count; the main thread makes
+    the CRichDocument and gives it to the view.  Code blocks are coloured: cpp as the edits thread colours ```cpp
+    blocks already (HighlightCppLine), asm as the IDE colours .asm files (to find out how), the others plain.  Images
+    are read from the page's folder.  A reference is a link in the colour of its symbol's kind, as in the editor; an
+    unresolved one is in the error colour.
     A press on a link: a reference goes to its place in the code (CIDEDocuments::OpenLocation, so Back returns); a
     page link opens that page (CDocsSite::ResolveLink) at its anchor, in its own tab; a same-page anchor scrolls the
-    preview there; an external link: question 8.  Find (Control+F) in Preview only searches the preview's text:
-    to find out whether that is IntelliJ's.
-    Scrolling: the editor's scroll moves the preview to the same source line (CDiffView's way, by the top line);
-    the other way: question 6.  The caret's line is kept in view in the preview as it is typed.
-    Colours: question 7.  The settings (the default layout, scroll sync) on Settings' Editor page (CIDEEditorPage,
+    preview there; an external link shows its address and copies it (decision 8).  Find (Control+F) in Preview only
+    searches the preview's text: to find out whether that is IntelliJ's.
+    Scrolling: the editor's scroll moves the preview to the same source line (CDiffView's way, by the top line); and
+    the preview's scroll moves the editor (decision 6).  The caret's line is kept in view in the preview as it is
+    typed.  Colours: the IDE's (decision 7).  The settings (scroll sync) on Settings' Editor page (CIDEEditorPage,
     CIDEEditorSettings).
     IDE checks on Checks/Input/Docs (a page made to have each construct): printpreview (a new step printing the
     preview's blocks, their lines and links), the layouts, a link to code and to a page pressed, the preview
@@ -222,15 +223,11 @@ Decided (the user, 2026-12-06)
      its source.  The graph layout it needs is shared: SupportLib gets it, and Sculpt's node arranging moves onto
      it, so there is one copy ("Should those pieces for a flowchart that already exist scattered across different
      libraries be in a single place?").  LogiCim's router stays LogiCim's; the drawing is WindowLib's node editor's.
+  5. A page opens with Editor and Preview side by side, IntelliJ's default; each page keeps the layout it was left
+     in (Editor only, Editor and Preview, Preview only), in the workspace's .hcp65user (a CIDEUserPart).
+  6. Scroll sync both ways: the editor's scroll moves the preview and the preview's moves the editor.
+  7. The IDE's own dark colours: code coloured as the editor colours it, references in their symbol's colour.
+  8. A press on an external link shows its address on the status line and copies it; nothing outside the IDE is
+     run.
 
-
-Questions still open, to be put to the user one at a time, in this order
-------------------------------------------------------------------------
-
-  5. When a page opens: Editor and Preview (IntelliJ's default; recommended) or Editor only; and whether each page
-     keeps the layout it was left in (IntelliJ's, kept in the workspace's .hcp65user) or there is one setting.
-  6. Scroll sync: both ways (the preview scrolled moves the editor too; recommended) or the editor's scroll only.
-  7. Colours: the IDE's own dark colours, the code as the editor colours it (recommended), or the website's look
-     (Material's indigo, light or dark).
-  8. The two external links: shown on the status line and copied on a press, not opened (recommended, as the file
-     manager was turned down for Select In), or opened in the desktop's browser.
+Every question is answered.  Answering them was not a go-ahead: each step waits to be started.
