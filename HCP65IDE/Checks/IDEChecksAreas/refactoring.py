@@ -1082,6 +1082,16 @@ CHECKS = [
 		[r'^Dialog \[Convert Macro MAX_UNITS\] answered Cancel$', r'^Dialog \[Inline Macro TWICE\] answered Cancel$',
 		 r"^Status: Can't convert the macro BUMP: it changes its argument: a function would change its own copy\.$", r'^5\|#define MAX_UNITS\t8\t//The most there are\.$'],
 		[r'^Status: Converted', r'^Status: Inlined']),
+	('macro-index', dict(MakeMacroSymbolsCopy(), **{
+		#Convert Macro finds a macro's #define and uses in the index (NavigationGapsPlan.txt L7): a use ## pasting makes is
+		#counted, keeps Inline Macro from taking the #define out, and still works once it is a constant; a #define in
+		#inactive code isn't seen, so LIST_SIZE is #defined once (decision 5).
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:19:9,edit:macro,edit:macroinline:all,edit:macroconvert,edit:open:Limits.h,edit:caret:9:9,edit:macro,printdisklines:Main.cpp'}),
+		[r'^Macro: SIZE_A \[2\], Main\.cpp line 19, made by ## pasting 1 time$', r'^Converted: const int SIZE_A = 2;$',
+		 r'^Inline Macro: A use of it is made by ## pasting: its #define must stay\.$', r'^Status: Converted the macro SIZE_A to a constant\.$',
+		 r'^Macro: LIST_SIZE \[MAX_ITEMS\], Limits\.h line 9$', r'^  List\.cpp line 4: used$', r'^19\|const int SIZE_A = 2;$', r'^20\|int\tgiJoined = JOIN\(SIZE, _A\);$'],
+		[r'#defined 2 times', r"can't be"]),
 	('template-interface', dict(MakeRenameTemplateCopy(), **{
 		#Write Template's Interface: CHolder<M> calls mp->Init() and reads mp->miCount, which the classes it is used
 		#with declare.  Written as a comment over the template; as a class it is refused for the data member.

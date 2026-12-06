@@ -87,6 +87,7 @@ void SIDEMacro::Init(void)
 	uiEnd = 0;
 	iLine = 0;
 	uiUndefs = 0;
+	uiPasted = 0;
 	uiDefines = 0;
 	asUses.Init();
 	iCaretUse = -1;
@@ -482,25 +483,25 @@ void CIDEConvertMacro::ReadDefine(const char* szText, size uiLine, size uiName, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every place the solution's C and C++ files write szName in their code
-// (not in a comment or a string): its #define read into psDest (the
-// first, if there are more: *puiDefines says how many), its #undefs
-// counted, and every other place a use, with a function-like macro's
-// arguments as they are written.  The use the active editor's caret is
-// on is psDest's iCaretUse.
+// Every place the index has szName's macro at in the solution's files:
+// its #define read into psDest (the first, if there are more:
+// *puiDefines says how many), its #undefs counted, the uses ## pasting
+// makes counted (the name isn't written there), and every other place a
+// use, with a function-like macro's arguments as they are written.  The
+// use the active editor's caret is on is psDest's iCaretUse.  As Rename,
+// it doesn't see inactive code (NavigationGapsPlan.txt decision 5).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* puiDefines)
 {
 	CIDECodeModel*				pcModel;
 	CIDEFileTexts*				pcTexts;
-	CArrayIDENameOccurrences	asFound;
-	SIDENameOccurrence*			psFound;
-	SIDELineCounter				sLines;
+	CArrayIDELocations			asLocations;
+	SIDELocation*				psLocation;
 	SIDEMacroUse*				psUse;
 	CTextFile					cFile;
 	CChars						szArgument;
-	EIDEFileType				eType;
+	CChars						szKey;
 	const char*					szFileName;
 	const char*					szText;
 	size						uiLength;
@@ -510,10 +511,11 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 	size						uiName;
 	size						uiAfter;
 	size						uiCaret;
+	size						uiPlace;
 	size						uiStart;
 	size						p;
 	size						i;
-	size						j;
+	uint8						uiKind;
 	int							iDepth;
 	bool						bCaret;
 
@@ -524,67 +526,87 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 	szArgument.Init();
 	bCaret = FindWordAtCaret(&szArgument, &uiCaret);
 	szArgument.Kill();
-	for (i = 0; i < pcModel->NumProjectFiles(); i++)
+
+	szKey.Init("#");
+	szKey.Append(szName);
+	asLocations.Init();
+	pcModel->GetSymbolLocations(szKey.Text(), &asLocations, &uiKind);
+	szKey.Kill();
+	SortIDELocations(&asLocations);
+	szFileName = NULL;
+	szText = NULL;
+	uiLength = 0;
+	cFile.Init();
+	for (i = 0; i < asLocations.NumElements(); i++)
 	{
-		szFileName = pcModel->GetProjectFile(i);
-		eType = FindIDEFileType(szFileName);
-		if (eType == IFT_Other)
+		psLocation = asLocations.Get(i);
+		if (psLocation->uiFlags & CPPIF_MACRO)
 		{
+			//## pasting made the name: its place is the use of the macro that pasted it, where it isn't written.
+			psDest->uiPasted++;
 			continue;
 		}
-		cFile.Init();
-		if (!pcTexts->GetFileText(szFileName, &cFile, &szText, &uiLength) || !strstr(szText, szName))
+		if ((szFileName == NULL) || (StringCompare(szFileName, psLocation->szFileName.Text()) != 0))
 		{
 			cFile.Kill();
+			cFile.Init();
+			szFileName = psLocation->szFileName.Text();
+			if ((pcModel->FindProjectOfFile(szFileName) == WORKSPACE_NO_PROJECT) || !pcTexts->GetFileText(szFileName, &cFile, &szText, &uiLength))
+			{
+				szText = NULL;
+			}
+		}
+		if (szText == NULL)
+		{
 			continue;
 		}
-		asFound.Init();
-		sLines.Init(szText);
-		FindIDECppOccurrences(szText, uiLength, szName, true, false, &sLines, &asFound);
-		for (j = 0; j < asFound.NumElements(); j++)
+		uiPlace = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
+		if ((uiPlace + uiNameLength > uiLength) || (strncmp(&szText[uiPlace], szName, uiNameLength) != 0) || IsIDENameChar(szText[uiPlace + uiNameLength]))
 		{
-			psFound = asFound.Get(j);
-			uiLine = FindIDELogicalLine(szText, psFound->uiStart);
-			uiDirective = FindIDEDirective(szText, uiLine, &uiName, &uiAfter);
-			if ((uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0) && (uiAfter == psFound->uiStart))
-			{
-				if (*puiDefines == 0)
-				{
-					ReadDefine(szText, uiLine, psFound->uiStart, psDest);
-					psDest->szFileName.Set(szFileName);
-					psDest->iLine = psFound->iLine;
-				}
-				(*puiDefines)++;
-				continue;
-			}
-			if ((uiDirective == 5) && (strncmp(&szText[uiName], "undef", 5) == 0))
-			{
-				psDest->uiUndefs++;
-				continue;
-			}
-			psUse = psDest->asUses.Add();
-			psUse->Init();
-			psUse->szFileName.Set(szFileName);
-			psUse->uiStart = psFound->uiStart;
-			psUse->uiEnd = psFound->uiStart + uiNameLength;
-			psUse->iLine = psFound->iLine;
-			psUse->iColumn = psFound->iColumn;
-			if ((uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0))
-			{
-				psUse->iKind = IDE_MACRO_USE_DEFINE;
-			}
-			else if (uiDirective != 0)
-			{
-				psUse->iKind = IDE_MACRO_USE_DIRECTIVE;
-			}
-			if (bCaret && (psFound->uiStart == uiCaret) && (StringInsensitiveCompare(szFileName, mpcContent->GetDocuments()->GetActiveTab()->GetFileName()) == 0))
-			{
-				psDest->iCaretUse = (int)(psDest->asUses.NumElements() - 1);
-			}
+			//The file has changed since it was indexed.
+			continue;
 		}
-		asFound.Kill();
-		cFile.Kill();
+
+		uiLine = FindIDELogicalLine(szText, uiPlace);
+		uiDirective = FindIDEDirective(szText, uiLine, &uiName, &uiAfter);
+		if ((uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0) && (uiAfter == uiPlace))
+		{
+			if (*puiDefines == 0)
+			{
+				ReadDefine(szText, uiLine, uiPlace, psDest);
+				psDest->szFileName.Set(szFileName);
+				psDest->iLine = psLocation->iLine;
+			}
+			(*puiDefines)++;
+			continue;
+		}
+		if ((uiDirective == 5) && (strncmp(&szText[uiName], "undef", 5) == 0))
+		{
+			psDest->uiUndefs++;
+			continue;
+		}
+		psUse = psDest->asUses.Add();
+		psUse->Init();
+		psUse->szFileName.Set(szFileName);
+		psUse->uiStart = uiPlace;
+		psUse->uiEnd = uiPlace + uiNameLength;
+		psUse->iLine = psLocation->iLine;
+		psUse->iColumn = psLocation->iColumn;
+		if ((uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0))
+		{
+			psUse->iKind = IDE_MACRO_USE_DEFINE;
+		}
+		else if (uiDirective != 0)
+		{
+			psUse->iKind = IDE_MACRO_USE_DIRECTIVE;
+		}
+		if (bCaret && (uiPlace == uiCaret) && (StringInsensitiveCompare(szFileName, mpcContent->GetDocuments()->GetActiveTab()->GetFileName()) == 0))
+		{
+			psDest->iCaretUse = (int)(psDest->asUses.NumElements() - 1);
+		}
 	}
+	cFile.Kill();
+	KillIDELocations(&asLocations);
 
 	//The arguments of each use, read from its file's text once it is known that it has any: its #define may come
 	//after its uses.
@@ -2305,6 +2327,10 @@ const char* CIDEConvertMacro::GetInlineProblem(SIDEMacro* psMacro, int iMode)
 	{
 		return "An #undef names it.";
 	}
+	if ((iMode == IDE_MACRO_INLINE_ALL) && (psMacro->uiPasted > 0))
+	{
+		return "A use of it is made by ## pasting: its #define must stay.";
+	}
 	return NULL;
 }
 
@@ -2435,6 +2461,10 @@ char* CIDEConvertMacro::PrintMacro(SIDEMacro* psMacro, CChars* pszDest)
 	if (psMacro->uiUndefs > 0)
 	{
 		pszDest->Append(", #undef'd");
+	}
+	if (psMacro->uiPasted > 0)
+	{
+		pszDest->Append(", made by ## pasting ")->Append((uint32)psMacro->uiPasted)->Append((psMacro->uiPasted == 1) ? " time" : " times");
 	}
 	pszDest->AppendNewLine();
 	for (i = 0; i < psMacro->asUses.NumElements(); i++)

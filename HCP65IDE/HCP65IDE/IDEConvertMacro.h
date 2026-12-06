@@ -94,6 +94,7 @@ struct SIDEMacro
 	int32				iLine;			//From 0.
 	size				uiDefines;		//The #defines of its name: more than one, and nothing is done to it.
 	size				uiUndefs;		//The #undefs of it.
+	size				uiPasted;		//Its uses ## pasting makes, where its name isn't written.
 	CArrayIDEMacroUses	asUses;
 	int					iCaretUse;		//The use the caret is on, -1 if it is on the #define.
 

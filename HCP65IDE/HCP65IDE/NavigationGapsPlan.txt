@@ -503,6 +503,14 @@ nav-structure-macros and nav-structure-macros-read.
 L7. Convert Macro on the index (HCP65-IDE) (decision 5).
     CIDEConvertMacro::FindUses asks the index for the macro's uses rather than reading every file's text.
 
+BUILT 2026-12-06 (L7): CIDEConvertMacro::FindUses reads the macro's places from the index ("#NAME"), each checked
+against its file's text (one that no longer reads the name is passed over), and classifies them from the text as
+before.  A place ## pasting made is counted (SIDEMacro::uiPasted, "made by ## pasting 1 time"), not a use: Inline
+Macro refuses every use for it, as the #define must stay; Convert Macro is allowed, as the pasted name is then the
+constant's or the function's.  A function-like macro's name written without "(" isn't a place in the index, so
+Inline's "written without arguments" refusal no longer sees one.  The check macro-index; the macro-* checks pass
+unchanged.
+
 L8. The pages.
     code-model.md and refactoring.md lose "macros aren't in the index" (refactoring.md and the refactoring pages
     get Rename and Safe Delete of a macro); navigation.md (both) say what works on a macro and that the Structure
