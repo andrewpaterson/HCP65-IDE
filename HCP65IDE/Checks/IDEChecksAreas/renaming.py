@@ -6,8 +6,14 @@ from IDEChecks import *
 
 def MakeLockedFolder(szFolder):
 	#szFolder's files can be written but none made, deleted or renamed in it (its own permissions), until the run ends.
-	os.chmod(szFolder, 0o555)
-	atexit.register(os.chmod, szFolder, 0o755)
+	#On Windows a folder's permissions don't stop that: its files are held open instead, without the delete sharing
+	#Python never asks for, so the IDE can read and write them but not rename or delete them.
+	if os.name == 'nt':
+		acFiles = [open(os.path.join(szFolder, szName), 'rb') for szName in os.listdir(szFolder) if os.path.isfile(os.path.join(szFolder, szName))]
+		atexit.register(lambda: [cFile.close() for cFile in acFiles])
+	else:
+		os.chmod(szFolder, 0o555)
+		atexit.register(os.chmod, szFolder, 0o755)
 
 
 def MakeRenameFileLockedCopy():
