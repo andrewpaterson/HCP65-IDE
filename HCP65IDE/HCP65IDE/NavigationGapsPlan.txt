@@ -386,9 +386,10 @@ L7. Convert Macro on the index (HCP65-IDE), if the user wants it (question 5).
 L8. The pages.
     code-model.md and refactoring.md lose "macros aren't in the index" (refactoring.md and the refactoring pages
     get Rename and Safe Delete of a macro); navigation.md (both) say what works on a macro and that the Structure
-    window lists them; CppCompilerLib's front-end.md and index pages get L1 and L2; settings or user pages as needed.  If the
-    website may name macros (question 4): IndexLib's symbol table tables them (IsTabled, GetKindName, GetKind's
-    bound) and CommonLibraries' and HCP65-IDE's CLAUDE.md rule "a macro is never a reference" changes.
+    window lists them; CppCompilerLib's front-end.md and index pages get L1 and L2; settings or user pages as
+    needed.  If the website may name macros (question 4): IndexLib's symbol table tables them (IsTabled,
+    GetKindName, GetKind's bound) and CommonLibraries' and HCP65-IDE's CLAUDE.md rule "a macro is never a
+    reference" changes.
 
 Hierarchy: a macro has none, in CLion either; the gap's "hierarchy" is left out.
 
