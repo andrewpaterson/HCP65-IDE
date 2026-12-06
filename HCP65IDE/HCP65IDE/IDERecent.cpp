@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include <string.h>
 #include "BaseLib/DebugOutput.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/XMLWriter.h"
@@ -707,6 +708,8 @@ void CIDERecent::ReadUser(CMarkupTag* pcRoot)
 	char*			szFile;
 	char*			szLine;
 	char*			szColumn;
+	CChars			szPath;
+	CFileUtil		cFileUtil;
 
 	Clear();
 	for (pcTag = pcRoot ? pcRoot->GetTag(&sIterator) : NULL; pcTag; pcTag = pcRoot->GetNextTag(&sIterator))
@@ -718,9 +721,16 @@ void CIDERecent::ReadUser(CMarkupTag* pcRoot)
 		szFile = pcTag->GetAttribute((char*)"File");
 		szLine = pcTag->GetAttribute((char*)"Line");
 		szColumn = pcTag->GetAttribute((char*)"Column");
-		if (szFile && (FindFile(szFile) < 0))
+		if (szFile)
 		{
-			Remember(szFile, (szLine && (atoi(szLine) > 0)) ? atoi(szLine) - 1 : 0, (szColumn && (atoi(szColumn) > 0)) ? atoi(szColumn) - 1 : 0, false);
+			//A file written elsewhere, or by hand, may separate its folders otherwise than the open files are.
+			szPath.Init(szFile);
+			cFileUtil.FixSeparators(&szPath);
+			if (FindFile(szPath.Text()) < 0)
+			{
+				Remember(szPath.Text(), (szLine && (atoi(szLine) > 0)) ? atoi(szLine) - 1 : 0, (szColumn && (atoi(szColumn) > 0)) ? atoi(szColumn) - 1 : 0, false);
+			}
+			szPath.Kill();
 		}
 	}
 }

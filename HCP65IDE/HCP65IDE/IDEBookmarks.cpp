@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include <string.h>
 #include "BaseLib/DebugOutput.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/XMLWriter.h"
@@ -994,6 +995,8 @@ void CIDEBookmarks::ReadUser(CMarkupTag* pcRoot)
 	char*			szFile;
 	char*			szLine;
 	char*			szMnemonic;
+	CChars			szPath;
+	CFileUtil		cFileUtil;
 	size			i;
 
 	RemoveAll();
@@ -1006,9 +1009,16 @@ void CIDEBookmarks::ReadUser(CMarkupTag* pcRoot)
 		szFile = pcTag->GetAttribute((char*)"File");
 		szLine = pcTag->GetAttribute((char*)"Line");
 		szMnemonic = pcTag->GetAttribute((char*)"Mnemonic");
-		if (szFile && szLine && (atoi(szLine) > 0) && (FindBookmark(szFile, atoi(szLine) - 1) < 0))
+		if (szFile && szLine && (atoi(szLine) > 0))
 		{
-			AddBookmark(szFile, atoi(szLine) - 1, (szMnemonic && (FindMnemonic(szMnemonic[0]) < 0)) ? szMnemonic[0] : '\0');
+			//A file written elsewhere, or by hand, may separate its folders otherwise than the open files are.
+			szPath.Init(szFile);
+			cFileUtil.FixSeparators(&szPath);
+			if (FindBookmark(szPath.Text(), atoi(szLine) - 1) < 0)
+			{
+				AddBookmark(szPath.Text(), atoi(szLine) - 1, (szMnemonic && (FindMnemonic(szMnemonic[0]) < 0)) ? szMnemonic[0] : '\0');
+			}
+			szPath.Kill();
 		}
 	}
 	mbMoved = false;

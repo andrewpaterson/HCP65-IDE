@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/TextFile.h"
 #include "BaseLib/XMLWriter.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/MarkupTag.h"
 #include "StandardLib/ClassDefines.h"
 #include "IndexLib/MarkdownParser.h"
@@ -554,6 +555,8 @@ void CIDEMarkdownPreviews::ReadUser(CMarkupTag* pcRoot)
 	char*						szFile;
 	EIDEPreviewLayout			eLayout;
 	Ptr<CIDEEditorTab>			pTab;
+	CChars						szPath;
+	CFileUtil					cFileUtil;
 	size						i;
 
 	mcLayouts.Kill();
@@ -568,7 +571,11 @@ void CIDEMarkdownPreviews::ReadUser(CMarkupTag* pcRoot)
 		eLayout = CIDEMarkdownPreview::FindLayout(pcTag->GetAttribute((char*)"Layout"));
 		if (szFile && (eLayout != IPL_Count) && (eLayout != IDE_PREVIEW_LAYOUT_DEFAULT))
 		{
-			mcLayouts.Put(szFile, (int32)eLayout);
+			//A file written elsewhere, or by hand, may separate its folders otherwise than the open files are.
+			szPath.Init(szFile);
+			cFileUtil.FixSeparators(&szPath);
+			mcLayouts.Put(szPath.Text(), (int32)eLayout);
+			szPath.Kill();
 		}
 	}
 

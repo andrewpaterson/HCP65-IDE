@@ -422,6 +422,8 @@ void CIDEBreakpoints::ReadSourceBreakpoints(CMarkupTag* pcRoot)
 	char*			szFile;
 	char*			szLine;
 	char*			szEnabled;
+	CChars			szPath;
+	CFileUtil		cFileUtil;
 
 	while (masSourceBreakpoints.NumElements() > 0)
 	{
@@ -438,7 +440,11 @@ void CIDEBreakpoints::ReadSourceBreakpoints(CMarkupTag* pcRoot)
 		szEnabled = pcTag->GetAttribute((char*)"Enabled");
 		if (szFile && szLine && (atoi(szLine) > 0))
 		{
-			AddSourceBreakpoint(szFile, (uint32)atoi(szLine), (szEnabled == NULL) || (StringCompare(szEnabled, "false") != 0));
+			//A file written elsewhere, or by hand, may separate its folders otherwise than the open files are.
+			szPath.Init(szFile);
+			cFileUtil.FixSeparators(&szPath);
+			AddSourceBreakpoint(szPath.Text(), (uint32)atoi(szLine), (szEnabled == NULL) || (StringCompare(szEnabled, "false") != 0));
+			szPath.Kill();
 		}
 	}
 	Changed();
