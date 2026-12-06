@@ -229,7 +229,7 @@ answer to it isn't taken as a new scroll and the two don't chase each other.  Th
 the editor's top line; an edit after it keeps the caret's line in view, scrolling as little as it can.  A view that
 isn't laid out yet can't place a line, so those scrolls wait ([`CIDEMarkdownPreview::Poll`], from the content's tick).
 
-The preview's family is Inter at 14 pixels, with the symbols the pages use (bullets, dashes, quotes, arrows) added
+The preview's family is Inter at 14 pixels (its italic `InterVariable-Italic.ttf`), with the symbols the pages use (bullets, dashes, quotes, arrows) added
 to its characters; its code family is the editor's.
 
 ## Checking it
@@ -293,5 +293,5 @@ copy it is tested in TestWindowLib, not by the checks.
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
 - The startup project: MSVC has no default run of it.
 - The Markdown preview: Find (Control+F) in Preview Only doesn't search the preview's text, as it isn't known
-  whether IntelliJ's does; italic is upright (the Inter faces loaded have no italic); ```` ```asm ```` blocks are
+  whether IntelliJ's does; ```` ```asm ```` blocks are
   plain, as the IDE doesn't colour assembly; keeping the caret's line in view with scroll sync off isn't checked.

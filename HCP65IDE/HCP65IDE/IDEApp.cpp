@@ -222,7 +222,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 	//says to: a check that saves it is checking that.
 	mpContent->SetKeepSettings(!IsIDEScriptedRun() || (getenv("HCP65_IDE_SAVE_LAYOUT") != NULL));
 	pTick->SetContent(mpContent);
-	mbValid = mpContent->Setup(mpWindow, "Resources/InterVariable.ttf", "Resources/JetBrainsMonoNL-Regular.ttf");
+	mbValid = mpContent->Setup(mpWindow, "Resources/InterVariable.ttf", "Resources/InterVariable-Italic.ttf", "Resources/JetBrainsMonoNL-Regular.ttf");
 	if (mbValid)
 	{
 		pBackground->SetColour(mpContent->GetTheme()->GetColour(TC_Panel));

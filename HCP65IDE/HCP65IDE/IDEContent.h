@@ -313,7 +313,7 @@ public:
 	bool			Save(CObjectWriter* pcFile) override;
 	bool			Load(CObjectReader* pcFile) override;
 
-	bool			Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* szCodeFont);
+	bool			Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* szUIItalicFont, const char* szCodeFont);
 
 	void				SetKeepSettings(bool bKeep);
 	bool				GoToDefinition(void);

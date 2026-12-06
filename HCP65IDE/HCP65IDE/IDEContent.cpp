@@ -162,8 +162,7 @@ Ptr<CFont> GenerateIDEFont(const char* szFontFilename, const char* szName, float
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szUIFont is the font of the menus, Solution Explorer and so on, and
-// szCodeFont the fixed width font files are edited in.
+// Nothing: Setup makes the widgets.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEContent::Init(void)
@@ -408,10 +407,12 @@ bool CIDEContent::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 //
 // The window's widgets.  Free still frees whatever was made when this
-// fails.
+// fails.  szUIFont is the font of the menus, Solution Explorer and so on,
+// szUIItalicFont its italic (a page's preview uses it), and szCodeFont the
+// fixed width font files are edited in.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* szCodeFont)
+bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* szUIItalicFont, const char* szCodeFont)
 {
 	Ptr<CGridContainer>	pMain;
 	SDockPlace			sPlace;
@@ -447,12 +448,12 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 		return gcLogger.Error2(__METHOD__, " Could not load the code font [", szCodeFont, "].", NULL);
 	}
 
-	//A page's preview: the interface's font (Inter has no italic face here: italic is upright).
+	//A page's preview: the interface's font and its italic.
 	mpPreviewFamily = OMalloc<CFontFamily>("Inter", IDE_PREVIEW_FONT_CHARACTERS, (float32)IDE_PREVIEW_FONT_SIZE, pWindow->GetColourOrder());
 	if (!mpPreviewFamily->SetFace(FS_Regular, szUIFont) || !mpPreviewFamily->SetFace(FS_Bold, szUIFont, IDE_BOLD_WEIGHT) ||
-		!mpPreviewFamily->SetFace(FS_Italic, szUIFont) || !mpPreviewFamily->SetFace(FS_BoldItalic, szUIFont, IDE_BOLD_WEIGHT))
+		!mpPreviewFamily->SetFace(FS_Italic, szUIItalicFont) || !mpPreviewFamily->SetFace(FS_BoldItalic, szUIItalicFont, IDE_BOLD_WEIGHT))
 	{
-		return gcLogger.Error2(__METHOD__, " Could not load the preview's font [", szUIFont, "].", NULL);
+		return gcLogger.Error2(__METHOD__, " Could not load the preview's font [", szUIFont, "] or [", szUIItalicFont, "].", NULL);
 	}
 
 	//The docking: the open files in the document well, the tool windows around it, see CDockManager.

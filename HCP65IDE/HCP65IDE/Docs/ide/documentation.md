@@ -98,8 +98,6 @@ A press on a link:
 | An anchor in the page (`#anchor`) | Scrolls the page to its heading, the text too. |
 | Anything else (a web address) | Shows the address on the status line and copies it.  Nothing outside the IDE is run. |
 
-Italic is shown upright: the preview's font has no italic face yet.
-
 ## Building the website
 
 `Website.sln` is the website as a Visual Studio solution: its projects are Makefile projects, and building one
