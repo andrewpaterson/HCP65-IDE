@@ -32,6 +32,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/ComponentInput.h"
 #include "IDERefactorUnit.h"
 #include "IDEScript.h"
+#include "IDETodo.h"
 
 
 //HCP65_IDE_EDIT's steps for the output tabs, the third of CIDEScript::FindEditStep's tables.
@@ -103,6 +104,99 @@ void CIDEScript::OutputProblems(const char* szArgument, Ptr<CIDEEditorTab>)
 		pTree->GetNodeText(pTree->GetSelectedNode(), &szNode);
 		printf("Problems selected: %s\n", szNode.Text());
 		szNode.Kill();
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// todo:<tab>:
+// The TODO tool window's tab (file: Current File, project: Project) shown and searched to its end, its tree printed
+// after "TODO tab: <tab>", each row indented by its depth, the item's part {m:marked}, and the row selected.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputTodo(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDETodo>			pTodo;
+	Ptr<CTreeContainer>		pTree;
+	CChars					szNode;
+	bool					bFile;
+
+	pTodo = mpcContent->GetTodo();
+	bFile = FindIDEStepArgument(szArgument, "file") != NULL;
+	mpcContent->GetDock()->Show(pTodo->GetTool());
+	pTodo->ShowFileTab(bFile);
+	while (pTodo->Update())
+	{
+	}
+	mpcContent->GetWindow()->Layout();
+	pTree = (bFile ? pTodo->GetFilePane() : pTodo->GetProjectPane())->GetTree();
+	printf("TODO tab: %s\n", bFile ? "Current File" : "Project");
+	PrintTreeParts(pTree);
+	if (pTree->GetSelectedNode() != TREE_NO_NODE)
+	{
+		szNode.Init();
+		pTree->GetNodeText(pTree->GetSelectedNode(), &szNode);
+		printf("TODO selected: %s\n", szNode.Text());
+		szNode.Kill();
+	}
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printtodocolours:
+// The active editor's runs of text in the TODO colour, each "TODO colour: <line>:<column> [<text>]" (from 1), or
+// "TODO colour: none".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::OutputPrinttodocolours(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CTextArea>	pEditor;
+	const char*		szText;
+	CChars			szRun;
+	size			uiLength;
+	size			uiPosition;
+	size			uiStart;
+	size			uiLine;
+	size			uiRuns;
+	ARGB32			sTodo;
+
+	if (!HasActiveTab())
+	{
+		return;
+	}
+	pEditor = mpcContent->GetDocuments()->GetEditor();
+	mpcContent->GetWindow()->Layout();
+	szText = pEditor->GetText();
+	uiLength = strlen(szText);
+	sTodo = GetIDETodoColour();
+	uiRuns = 0;
+	uiPosition = 0;
+	while (uiPosition < uiLength)
+	{
+		if ((szText[uiPosition] == '\n') || (pEditor->GetColourAt(uiPosition) != sTodo))
+		{
+			uiPosition++;
+			continue;
+		}
+		uiStart = uiPosition;
+		while ((uiPosition < uiLength) && (szText[uiPosition] != '\n') && (pEditor->GetColourAt(uiPosition) == sTodo))
+		{
+			uiPosition++;
+		}
+		uiLine = pEditor->FindLine(uiStart);
+		szRun.Init();
+		szRun.AppendSubString(szText, uiStart, uiPosition);
+		printf("TODO colour: %d:%d [%s]\n", (int)uiLine + 1, (int)(uiStart - pEditor->GetLineStart(uiLine)) + 1, szRun.Text());
+		szRun.Kill();
+		uiRuns++;
+	}
+	if (uiRuns == 0)
+	{
+		printf("TODO colour: none\n");
 	}
 	fflush(stdout);
 }

@@ -87,6 +87,7 @@ void CIDESettings::Class(void)
 	M_Pointer(mpDuplicatesPage);
 	M_Pointer(mpClaudePage);
 	M_Pointer(mpEditorPage);
+	M_Pointer(mpTodoPage);
 }
 
 
@@ -511,6 +512,8 @@ void CIDESettings::ShowDialog(void)
 	mpDialog->AddPage(mpClaudePage);
 	mpEditorPage = OMalloc<CIDEEditorPage>(mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpEditorPage);
+	mpTodoPage = OMalloc<CIDETodoPage>(mpcContent, mpDialog->GetDialog());
+	mpDialog->AddPage(mpTodoPage);
 	if (mpcContent->GetScript()->GetVariables()->szKeymapEdits != NULL)
 	{
 		mpKeymapPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szKeymapEdits);
@@ -531,6 +534,10 @@ void CIDESettings::ShowDialog(void)
 	{
 		mpEditorPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szEditorEdits);
 	}
+	if (mpcContent->GetScript()->GetVariables()->szTodoEdits != NULL)
+	{
+		mpTodoPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szTodoEdits);
+	}
 	bOK = mpDialog->Show();
 	szProblem.Init(mpTemplatesPage->GetKeepProblem());
 	mpKeymapPage = NULL;
@@ -538,6 +545,7 @@ void CIDESettings::ShowDialog(void)
 	mpDuplicatesPage = NULL;
 	mpClaudePage = NULL;
 	mpEditorPage = NULL;
+	mpTodoPage = NULL;
 	mpDialog = NULL;
 
 	if (bOK)

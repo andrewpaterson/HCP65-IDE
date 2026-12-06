@@ -135,6 +135,12 @@ Decided (the user, 2026-12-06):
 E. The TODO tool window
 -----------------------
 
+BUILT 2026-12-06: CIDETodo (Project and Current File tabs, a CIDEResultsPane each; the comments read with
+SkipIDENonCode, not CIDEFindEngine) and CIDETodoPage, Settings' TODO page; the editor's colouring in ApplyIDEHighlights
+(CIDETodo::ColourTodos).  The IDE has no colour settings, so the TODO colour is fixed as the others are.  The checks
+todo-project, todo-current-file, todo-next-occurrence, todo-settings and todo-settings-bad-pattern.  Pages:
+Docs/ide/navigation.md (TODO), settings.md (TODO), editor.md, design/navigation.md (TODO).
+
 The Problems tool window is built; TODO is not.
 
 Build, as IntelliJ's: a TODO tool window with Project and Current File tabs, listing the comments that match the

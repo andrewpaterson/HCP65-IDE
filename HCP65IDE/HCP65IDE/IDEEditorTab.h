@@ -59,6 +59,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_RECOLOUR_DELAY		400		//Milliseconds after the last edit before the text is highlighted again.
 
 
+class CIDETodo;
+
+
 //A file open in the editor's tabs: its text in a fixed width font with line numbers, scrolled in its page, with what
 //is known of it for highlighting it again as it is edited.  Given an HCP65 build's listings (SetListings), the lines'
 //code is shown under them as CLineZones do: clicking a line's mark in the gutter shows its code.  Given the file's text
@@ -110,6 +113,8 @@ protected:
 	CChars				mszBaseHead;	//The commit it is from.
 	size				muiBarChanges;	//The editor's change count when the change bars were worked out, MAX_SIZE for again.
 	CArrayTextRange		masSyntaxRanges;	//What each node of the text's syntax was parsed from, by start then end, for Extend Selection.
+	CArrayHighlights	macHighlights;		//The colours last given, to colour the text again with (Recolour).
+	size				muiHighlightChanges;	//The editor's change count when they were given.
 	size				muiSyntaxChanges;	//The editor's change count they were parsed at, MAX_SIZE for none.
 	CIDEOutline			mcOutline;			//What the text declares, as it was last parsed.
 	CIDEProblemList			mcProblems;  //What a build of its file would say of it, when it last was checked (SetProblems).
@@ -129,7 +134,8 @@ public:
 	bool				Load(CObjectReader* pcFile) override;
 
 	void				SetDockPane(Ptr<CDockPane> pPane);
-	void				SetHighlights(CArrayHighlights* pacHighlights);
+	void				SetHighlights(CArrayHighlights* pacHighlights, CIDETodo* pcTodo);
+	void				Recolour(CIDETodo* pcTodo);
 	void				SetSyntaxRanges(CArrayCPPSyntaxRanges* pasRanges, size uiChanges);
 	void				SetOutline(CIDEOutline* pcOutline, size uiChanges);
 	void				SetProblems(CIDEProblemList* pcProblems, size uiChanges, ARGB32 sError, ARGB32 sWarning);
@@ -203,7 +209,7 @@ public:
 
 
 bool UsesIDECarriageReturns(const char* szText);
-void ApplyIDEHighlights(Ptr<CTextArea> pTextArea, CArrayHighlights* pacHighlights);
+void ApplyIDEHighlights(Ptr<CTextArea> pTextArea, CArrayHighlights* pacHighlights, CIDETodo* pcTodo = NULL);
 
 
 void SetIDEEditorCode(Ptr<CTextArea> pEditor, const char* szFileName);

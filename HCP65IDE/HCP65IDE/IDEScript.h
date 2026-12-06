@@ -50,6 +50,7 @@ struct SIDEScriptVariables
 	const char*	szDuplicatesEdits;	//HCP65_IDE_DUPLICATES_EDITS
 	const char*	szClaudeEdits;		//HCP65_IDE_CLAUDE_EDITS
 	const char*	szEditorEdits;		//HCP65_IDE_EDITOR_EDITS
+	const char*	szTodoEdits;		//HCP65_IDE_TODO_EDITS
 	const char*	szBuildEdits;		//HCP65_IDE_BUILD_EDITS
 	const char*	szSignatureEdits;	//HCP65_IDE_SIGNATURE_EDITS
 	const char*	szRunEdits;			//HCP65_IDE_RUN_EDITS
@@ -427,6 +428,8 @@ protected:
 	Ptr<CIDEResultsPane>	ShowProblemsTab(const char* szTab);
 	void	OutputProblems(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputProblemsopen(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	OutputTodo(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	OutputPrinttodocolours(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputOutputmenuclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	OutputClaudemenu(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	Ptr<CIDEBuildPane>	ShowOutputTab(const char* szTab);

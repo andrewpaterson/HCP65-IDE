@@ -189,7 +189,7 @@ pane's.
 
 ## Results windows
 
-Find Usages, Find, Duplicates, Hierarchy, Bookmarks and Problems each show a [`CIDEResultsPane`]: a tree, a
+Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO each show a [`CIDEResultsPane`]: a tree, a
 [`CCodePreview`] across a sash ([`CSplitContainer`]), and a toolbar down its left.  Its owner, a
 [`CIDEResultsSource`], fills it between `#!text BeginShow` and `#!text EndShow` and says where each result is.  The
 pane opens a result on Enter, steps through them, gives the keys back on Escape, and has Rerun, Expand and Collapse
@@ -268,6 +268,28 @@ feature's: its files are searched a few at a time at each window tick, and a fil
 only if it has every name some statement looked for must be written with.  What it finds goes in the feature's
 lists, which outlive the search.  The Duplicates tool window is a [`CIDEResultsPane`] with a group for each part of what was looked
 for; its places follow edits and Next Occurrence steps through them.  It has no tabs.
+
+## TODO
+
+The TODO tool window ([Finding Your Way](../navigation.md#todo), its [settings](../settings.md#todo)) is
+[`CIDETodo`], IntelliJ's TODO window, built as NavigationGapsPlan.txt's stage E.  Its patterns are [`CRegex`]es,
+compiled whatever their case into an array made once, so they don't move ([`CIDETodo::SetPatterns`]); one that
+doesn't compile is kept as typed and finds nothing.  [`CIDETodo::FindTodos`] reads a file's comments as the code
+model's scans skip them ([`SkipIDENonCode`], from the file's top, so a `/* */` comment over several lines is known
+on each line) and takes, on each comment line, the first match to the comment's end on the line, white space and a
+closing `*/` left out.
+
+The Project tab's files are the solutions' C and C++ files, from an [`CIDEScope`] of the solution; they are searched
+20 at a time at each status tick ([`CIDETodo::Update`]) once the window is shown, each as its editor has it if it is
+open.  The Current File tab follows the active editor's change count, and the file's items in the Project tab are
+replaced by the tab's, so both follow edits.  Both are [`CIDEResultsPane`]s, so their keys, preview, Export and
+stepping are the pane's; Rerun searches the Project tab again.
+
+The editor colours an item in [`GetIDETodoColour`] (IntelliJ's Darcula TODO colour) over the comment's:
+[`ApplyIDEHighlights`] calls [`CIDETodo::ColourTodos`] on the parser's comment spans.  The editor tab keeps the
+last highlights it was given ([`CIDEEditorTab::Recolour`]), so a change of patterns colours the open editors at
+once, without a parse.  Every editor that shows coloured code passes the feature (the diff view, Find in Files'
+preview and the results panes' preview).
 
 ## The Go to dialog
 
@@ -351,6 +373,10 @@ can run before the layout settles: print the breadcrumbs first.
   lets them differ within their kind.
 - NavigationGapsPlan.txt (the user, 2026-12-06): Next and Previous Highlighted Error on F2 and Shift+F2, IntelliJ's,
   Next and Previous Bookmark moving to Alt+F2 and Alt+Shift+F2; errors first, warnings only in a file with none.
+- The TODO window (the user, 2026-12-06, NavigationGapsPlan.txt stage E): the patterns editable on a Settings
+  page, TODO and FIXME to start with; no key (View opens it); the editor colours the items in a colour of their
+  own over the comment's.  The IDE has no colour settings yet, so the colour is fixed, as the other highlight
+  colours are.
 
 ## Not done
 
@@ -372,7 +398,8 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
   duplicates are looked for in the selection's file only.
 - Duplicates and Indexing have no tool window keys of their own (their View commands can be given some).  Panes
   that shared a floating window in a split come back as tabs of one group.
-- A TODO tool window.
+- The TODO colour can't be changed (the IDE has no colour settings).  A TODO row's code is coloured by a scan of its
+  own line, so the rest of a `/* */` comment begun on an earlier line isn't coloured as a comment there.
 - Not moved onto shared code (as decided): the refactorings' own "function the caret is in" and unit caches; the
   lists of who follows edits, who is stepped through and who has settings, still named where they are called.
 - Not run: the IDE on Windows, and a real pointer beyond the checks' script.  The MSVC build of the navigation work

@@ -408,6 +408,12 @@
     <ClCompile Include="IDEProblems.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDETodo.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IDETodoPage.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEIcons.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -774,6 +780,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEProblems.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDETodo.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDETodoPage.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEClaudePane.h">

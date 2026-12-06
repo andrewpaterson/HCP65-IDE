@@ -121,6 +121,8 @@ void CIDEEditorTab::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 	mbIndexStale = false;
 	muiIndexedChanges = muiSeenChanges;
 	masSyntaxRanges.Init();
+	macHighlights.Init();
+	muiHighlightChanges = 0;
 	muiSyntaxChanges = MAX_SIZE;
 	mcOutline.Init();
 	muiOutlineChanges = MAX_SIZE;
@@ -166,6 +168,8 @@ void CIDEEditorTab::Class(void)
 	U_Bool(mbIndexStale);
 	U_Size(muiIndexedChanges);
 	U_Unknown(CArrayTextRange, masSyntaxRanges);
+	U_Unknown(CArrayHighlights, macHighlights);
+	U_Size(muiHighlightChanges);
 	U_Size(muiSyntaxChanges);
 	U_Unknown(CIDEOutline, mcOutline);
 	M_Pointer(mpHolder);
@@ -215,6 +219,7 @@ void CIDEEditorTab::Free(void)
 	mcProblems.Kill();
 	mcOutline.Kill();
 	masSyntaxRanges.Kill();
+	macHighlights.Kill();
 	mszBaseHead.Kill();
 	mszBaseText.Kill();
 	mcListings.Kill();
@@ -250,9 +255,33 @@ bool CIDEEditorTab::Load(CObjectReader* pcFile)
 // dimmed whatever is in it, comments too, so it goes last.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEEditorTab::SetHighlights(CArrayHighlights* pacHighlights)
+void CIDEEditorTab::SetHighlights(CArrayHighlights* pacHighlights, CIDETodo* pcTodo)
 {
-	ApplyIDEHighlights(mpEditor, pacHighlights);
+	size	i;
+
+	macHighlights.ReInit();
+	for (i = 0; i < pacHighlights->NumElements(); i++)
+	{
+		*macHighlights.Add() = *pacHighlights->Get(i);
+	}
+	muiHighlightChanges = mpEditor->GetChangeCount();
+	ApplyIDEHighlights(mpEditor, pacHighlights, pcTodo);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The text coloured again with the colours last given, as the TODO
+// patterns changed.  Nothing if none were given, or the text has changed
+// since (its next colours come soon).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEEditorTab::Recolour(CIDETodo* pcTodo)
+{
+	if ((macHighlights.NumElements() > 0) && (muiHighlightChanges == mpEditor->GetChangeCount()))
+	{
+		ApplyIDEHighlights(mpEditor, &macHighlights, pcTodo);
+	}
 }
 
 
@@ -648,10 +677,11 @@ void CIDEEditorTab::AddSelectionRanges(size uiStart, size uiEnd, CArrayTextRange
 //////////////////////////////////////////////////////////////////////////
 //
 // pTextArea's text coloured by pacHighlights (lines and columns from 0),
-// replacing its colours, as an editor tab's is.  Inactive code goes last.
+// replacing its colours, as an editor tab's is: the comments' TODO items
+// in their colour (pcTodo, NULL for none), then inactive code last.
 //
 //////////////////////////////////////////////////////////////////////////
-void ApplyIDEHighlights(Ptr<CTextArea> pTextArea, CArrayHighlights* pacHighlights)
+void ApplyIDEHighlights(Ptr<CTextArea> pTextArea, CArrayHighlights* pacHighlights, CIDETodo* pcTodo)
 {
 	SCPPHighlight*	psHighlight;
 	size			i;
@@ -669,6 +699,10 @@ void ApplyIDEHighlights(Ptr<CTextArea> pTextArea, CArrayHighlights* pacHighlight
 				uiStart = pTextArea->GetLineStart((size)psHighlight->iLine) + (size)psHighlight->iColumn;
 				pTextArea->AddSpan(uiStart, (size)psHighlight->iLength, GetHighlightColour((ECPPHighlight)psHighlight->uiKind));
 			}
+		}
+		if ((iPass == 0) && (pcTodo != NULL))
+		{
+			pcTodo->ColourTodos(pTextArea, pacHighlights);
 		}
 	}
 }

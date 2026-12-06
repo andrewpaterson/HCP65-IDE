@@ -46,12 +46,19 @@ code) and **Show what a name is when the pointer rests on it** (the tool tip ove
 - **Scroll a page's preview with its editor, and its editor with its preview** (on to begin with): see
   [The preview](documentation.md#the-preview).
 
+## TODO
+
+The patterns the [TODO tool window](navigation.md#todo) and the editor look for in comments, one a
+line, each a [regular expression](navigation.md#regular-expressions) whatever its case: `\bTODO\b` and
+`\bFIXME\b` to begin with.  The page says which line isn't a regular expression; OK keeps the others
+(and all of them gone keeps the patterns there were).  The editors are coloured with them at once.
+
 ## Where settings are kept
 
 | File | What is in it |
 |---|---|
 | `Keymap.xml` | The keys you have changed. |
-| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the template Author; where Claude is started; the Editor page's ticks, key repeat and code font size, and the Structure tree's sorting; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last. |
+| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the template Author; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; and the Structure tree's sorting; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last. |
 | `RecentSolutions.xml` | File, Recent Solutions, and what was open last. |
 | `fileTemplates\` | Your Default scheme's [templates](templates.md#schemes). |
 

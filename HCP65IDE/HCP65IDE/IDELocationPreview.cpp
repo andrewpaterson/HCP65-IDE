@@ -129,7 +129,7 @@ void CIDELocationPreview::PreviewHighlighted(const char* szFileName, CArrayHighl
 {
 	if (mpPreview->IsShowing(szFileName))
 	{
-		ApplyIDEHighlights(mpPreview->GetTextArea(), pacHighlights);
+		ApplyIDEHighlights(mpPreview->GetTextArea(), pacHighlights, &mpcContent->GetTodo());
 	}
 }
 

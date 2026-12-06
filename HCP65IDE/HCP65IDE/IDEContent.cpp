@@ -274,6 +274,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpPasteHistory);
 	M_Pointer(mpIndexing);
 	M_Pointer(mpProblems);
+	M_Pointer(mpTodo);
 	M_Pointer(mpDocuments);
 	M_Pointer(mpDocumentAnchors);
 	M_Pointer(mpMarkdownPreviews);
@@ -546,6 +547,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpPasteHistory = OMalloc<CIDEPasteHistory>(this);
 	mpIndexing = OMalloc<CIDEIndexing>(this);
 	mpProblems = OMalloc<CIDEProblems>(this);
+	mpTodo = OMalloc<CIDETodo>(this);
 	mpDocumentAnchors = OMalloc<CIDEDocumentAnchors>(this);
 	mpMarkdownPreviews = OMalloc<CIDEMarkdownPreviews>(this);
 	mpEditedFiles = OMalloc<CIDEEditedFiles>(this);
@@ -597,6 +599,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpBuilding->CreatePane(&sPlace);
 	mpIndexing->CreatePane(&sPlace);
 	mpProblems->CreatePane(&sPlace);
+	mpTodo->CreatePane(&sPlace);
 	mpRunning->CreatePane(&sPlace);
 
 	mpDebugging->CreatePane(&sPlace);
@@ -984,6 +987,12 @@ int64 CIDEContent::UpdateStatusLine(int64 iNow)
 
 	//The Problems tab follows the active editor's check and the last build.
 	if (mpProblems->Update())
+	{
+		iWait = ((iWait < 0) || (iWait > IDE_PROGRESS_POLL)) ? IDE_PROGRESS_POLL : iWait;
+	}
+
+	//The TODO tab follows the active editor's text, and searches the workspace a little at a time.
+	if (mpTodo->Update())
 	{
 		iWait = ((iWait < 0) || (iWait > IDE_PROGRESS_POLL)) ? IDE_PROGRESS_POLL : iWait;
 	}
@@ -1464,6 +1473,7 @@ Ptr<CIDEReformat> CIDEContent::GetReformat(void) const { return mpReformat; }
 Ptr<CIDENavigationHistory> CIDEContent::GetNavigationHistory(void) const { return mpNavigationHistory; }
 Ptr<CIDEIndexing> CIDEContent::GetIndexing(void) const { return mpIndexing; }
 Ptr<CIDEProblems> CIDEContent::GetProblems(void) const { return mpProblems; }
+Ptr<CIDETodo> CIDEContent::GetTodo(void) const { return mpTodo; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1481,6 +1491,7 @@ size CIDEContent::GetResultsWindows(CIDEResultsWindow** apcDest)
 	apcDest[3] = &mpHierarchy;
 	apcDest[4] = &mpBookmarks;
 	apcDest[5] = &mpProblems;
+	apcDest[6] = &mpTodo;
 	return IDE_NUM_RESULTS_WINDOWS;
 }
 Ptr<CImageCel> CIDEContent::GetProblemIcon(bool bWarning) { return maProblemIcons.Get(bWarning ? 1 : 0); }

@@ -124,7 +124,7 @@ Tool windows
     one.
   - Hide All Tool Windows hides floating and auto hidden windows too, and what it hid survives a restart: built
     2026-12-06 (NavigationGapsPlan.txt stage D).
-  - A TODO tool window.  (The Problems tool window is built.)
+  - A TODO tool window: built 2026-12-06 (NavigationGapsPlan.txt stage E).
 
 
 Plan: completing the Find Usages tool window (all eight steps built 2026-11-12)

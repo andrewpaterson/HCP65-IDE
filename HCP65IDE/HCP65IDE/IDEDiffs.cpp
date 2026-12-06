@@ -686,7 +686,7 @@ void CIDEDiffs::HighlightDiffSide(Ptr<CDiffView> pView, ETextDiffSide eSide, siz
 	szErrors.Init();
 	if (mpcContent->GetCodeModel()->Highlight(uiProject, szFileName, szText, &acHighlights, &szErrors))
 	{
-		ApplyIDEHighlights(pView->GetEditor(eSide)->GetTextArea(), &acHighlights);
+		ApplyIDEHighlights(pView->GetEditor(eSide)->GetTextArea(), &acHighlights, &mpcContent->GetTodo());
 	}
 	szErrors.Kill();
 	acHighlights.Kill();

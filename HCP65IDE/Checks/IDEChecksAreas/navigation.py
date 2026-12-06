@@ -13,6 +13,17 @@ def MakeLabelsCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Labels.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+#The TODO tool window's checks' kernel: TODO and FIXME items in line and block comments, one over two lines; a word
+#that only starts with TODO and a TODO in a string, which aren't items.
+TODO_KERNEL = ('// TODO: first thing\n'
+               'int F(void) { return 1; }  /* fixme later */\n'
+               '/* A block\n'
+               '   todo spans lines */\n'
+               'int G(void) { return 2; }  // not a TODOS item\n'
+               'const char* sz = "TODO in a string";\n'
+               'int main(void) { return F() + G(); }\n')
+
+
 CHECKS = [
 	('steps-ambiguous', dict(MakeBrokenKernel(), **{
 		#Find Usages floated beside the Build tab, both seen with something to step to: from the editor neither steps.
@@ -587,6 +598,42 @@ CHECKS = [
 		[r'^Chooser: Select In$', r'^  >Solution Explorer \| $', r'^   Structure \| $', r'^   Bookmarks \| $', r'Shapes\.cpp \(focus\) line 16: ',
 		 r'^Chooser: Select In$', r'^  >Solution Explorer \| $', r'^   Structure \| $', r'^   Bookmarks \| $', r'^   Problems \| $',
 		 r'Shapes\.cpp \* \(focus\) line 23: ', r'^Problems selected: '], [r'ERROR', r'not found, not enabled']),
+	('todo-project', dict(MakeUsagesKernel(TODO_KERNEL, {'Other.cpp': '// FIXME: the other file\nint H(void) { return 3; }\n'}), **{
+		#The TODO tool window's Project tab: the comments of the workspace's files that match a pattern (TODO and FIXME,
+		#case not mattering, as whole words), grouped by file, each row its comment's line with the item marked; not a
+		#word that only starts with TODO, and not a string.  A block comment's item ends before its */.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'checked,edit:todo:project'}),
+		[r'^TODO tab: Project$', r'^Kernel\.cpp\{d:  3 items\} \(icon\)$', r'^  \{d:1: \}\{c:// \}\{m:TODO: first thing\}$',
+		 r'^  \{d:2: \}.*\{c:/\* \}\{m:fixme later\}\{c: \*/\}$', r'^  \{d:4: \}\{m:todo spans lines\} \*/$',
+		 r'^Other\.cpp\{d:  1 item\} \(icon\)$', r'^  \{d:1: \}\{c:// \}\{m:FIXME: the other file\}$',
+		 r'^TODO selected: 1: // TODO: first thing$'], [r'TODOS', r'in a string']),
+	('todo-current-file', dict(MakeUsagesKernel(TODO_KERNEL), **{
+		#The Current File tab: the active editor's items, again after an edit.  The editor colours each item, from the
+		#match to its comment's end on the line, in the TODO colour.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'checked,edit:todo:file,edit:printtodocolours,edit:replace:5|not a TODOS item|todo: now an item,wait:700,checked,'
+				 'edit:todo:file,edit:printtodocolours'}),
+		[r'^TODO tab: Current File$', r'^Kernel\.cpp\{d:  3 items\} \(icon\)$', r'^TODO colour: 1:4 \[TODO: first thing\]$',
+		 r'^TODO colour: 2:31 \[fixme later\]$', r'^TODO colour: 4:4 \[todo spans lines\]$',
+		 r'^Kernel\.cpp\{d:  4 items\} \(icon\)$', r'\{m:todo: now an item\}$', r'^TODO colour: 5:31 \[todo: now an item\]$'], []),
+	('todo-next-occurrence', dict(MakeUsagesKernel(TODO_KERNEL), **{
+		#The TODO window shown, Next Occurrence steps through its items, opening each.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'checked,edit:todo:file,command:Navigate.NextOccurrence,edit:print,command:Navigate.NextOccurrence,edit:print'}),
+		[r'Kernel\.cpp \(focus\) line 2: ', r'Kernel\.cpp \(focus\) line 4: '], [r'Nothing to step through']),
+	('todo-settings', dict(MakeUsagesKernel(TODO_KERNEL + '// NOTE: a note\n'), **{
+		#Settings' TODO page: the patterns typed, one a line, are kept by OK and written with the settings; the tabs and
+		#the editor's colours follow them.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'SETTINGS': MakeSettingsFile(), 'TODO_EDITS': 'clear;pattern:\\bNOTE\\b', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'checked,clickmenu:File/Settings...,answered:1,printsettings,edit:todo:project,edit:printtodocolours'}),
+		[r'^Dialog \[Settings\] answered OK$', r'<Todo ', r'<Pattern Text="\\bNOTE\\b"/>', r'^TODO tab: Project$',
+		 r'^Kernel\.cpp\{d:  1 item\} \(icon\)$', r'\{m:NOTE: a note\}$', r'^TODO colour: 8:4 \[NOTE: a note\]$'], [r'fixme', r'FIXME']),
+	('todo-settings-bad-pattern', dict(MakeUsagesKernel(TODO_KERNEL), **{
+		#A pattern that isn't a regular expression is shown on the page; OK keeps the others.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'SETTINGS': MakeSettingsFile(), 'TODO_EDITS': 'clear;pattern:(;pattern:\\bFIXME\\b', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'checked,clickmenu:File/Settings...,answered:1,printsettings,edit:todo:file'}),
+		[r'^Dialog \[Settings\] answered OK$', r'<Pattern Text="\\bFIXME\\b"/>', r'^Kernel\.cpp\{d:  1 item\} \(icon\)$'], [r'Pattern Text="\("']),
 	('hierarchy-type', {
 		#Type Hierarchy (Control+H): the class at the caret under its base class with the classes derived from it under
 		#it, in the Hierarchy tool window; the toolbar shows its base classes alone or its derived classes alone, the

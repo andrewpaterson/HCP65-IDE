@@ -120,6 +120,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEHierarchy.h"
 #include "IDEIndexing.h"
 #include "IDEProblems.h"
+#include "IDETodo.h"
 #include "IDEDocuments.h"
 #include "IDESolutions.h"
 #include "IDEBuilding.h"
@@ -147,6 +148,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_DUPLICATES_ID		"Duplicates"
 #define IDE_INDEXING_ID			"Indexing"
 #define IDE_PROBLEMS_ID			"Problems"
+#define IDE_TODO_ID				"TODO"
 
 
 #define IDE_DOCUMENT_PREFIX		"Document:"
@@ -160,7 +162,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_GO_TO_ACTION		3
 
 
-#define IDE_NUM_RESULTS_WINDOWS	6		//Find Usages, Find in Files, Find Duplicates, the Hierarchy, Bookmarks, Problems.
+#define IDE_NUM_RESULTS_WINDOWS	7		//Find Usages, Find in Files, Find Duplicates, the Hierarchy, Bookmarks, Problems, TODO.
 
 
 //The IDE's window's content: the menu bar and toolbar along the top, and under them Visual Studio's docking (see
@@ -280,6 +282,7 @@ protected:
 	Ptr<CIDEPasteHistory>		mpPasteHistory;			//Paste from History: what the clipboard's history chooses with.
 	Ptr<CIDEIndexing>			mpIndexing;			//The Indexing tab.
 	Ptr<CIDEProblems>			mpProblems;			//The Problems tab.
+	Ptr<CIDETodo>				mpTodo;				//The TODO tab.
 	Ptr<CIDEDocuments>			mpDocuments;		//The open files' tabs.
 	Ptr<CIDEDocumentAnchors>	mpDocumentAnchors;	//The places in the open files that follow their edits.
 	Ptr<CIDEMarkdownPreviews>	mpMarkdownPreviews;	//The documentation pages' previews in their tabs.
@@ -408,6 +411,7 @@ public:
 	Ptr<CIDEReformat>		GetReformat(void) const;
 	Ptr<CIDEIndexing>		GetIndexing(void) const;
 	Ptr<CIDEProblems>		GetProblems(void) const;
+	Ptr<CIDETodo>			GetTodo(void) const;
 	size					GetResultsWindows(CIDEResultsWindow** apcDest);
 	Ptr<CIDERename>			GetRename(void) const;
 	Ptr<CIDEFileRename>		GetFileRename(void) const;

@@ -522,7 +522,7 @@ void CIDEFindInFiles::PreviewHighlighted(const char* szFileName, CArrayHighlight
 {
 	if (mpDialog.IsNotNull() && (strcmp(mpDialog->GetPreviewTitle(), szFileName) == 0))
 	{
-		ApplyIDEHighlights(mpDialog->GetPreview()->GetTextArea(), pacHighlights);
+		ApplyIDEHighlights(mpDialog->GetPreview()->GetTextArea(), pacHighlights, &mpcContent->GetTodo());
 	}
 }
 

@@ -326,7 +326,7 @@ bool CIDEEditedFiles::TakeEditedFiles(bool bWait)
 		}
 		if (pTab.IsNotNull() && psFile->bHighlighted && (pTab->GetEditor()->GetChangeCount() == psFile->uiChanges))
 		{
-			pTab->SetHighlights(&psFile->acHighlights);
+			pTab->SetHighlights(&psFile->acHighlights, &mpcContent->GetTodo());
 			pTab->SetSyntaxRanges(&psFile->asSyntaxRanges, psFile->uiChanges);
 			pTab->SetOutline(&psFile->cOutline, psFile->uiChanges);
 			mpcContent->GetMarkdownPreviews()->PageParsed(pTab, psFile);

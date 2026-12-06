@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEDuplicatesPage.h"
 #include "IDEClaudePage.h"
 #include "IDEEditorPage.h"
+#include "IDETodoPage.h"
 
 
 class CIDEContent;
@@ -66,6 +67,7 @@ protected:
 	Ptr<CIDEDuplicatesPage>		mpDuplicatesPage;
 	Ptr<CIDEClaudePage>			mpClaudePage;
 	Ptr<CIDEEditorPage>			mpEditorPage;
+	Ptr<CIDETodoPage>			mpTodoPage;
 	bool						mbKeyRepeat;  //Held keys repeat (CComponentInput::SetRepeat), Settings' Editor page's.
 	uint32						muiKeyRepeatDelay;
 	uint32						muiKeyRepeatRate;

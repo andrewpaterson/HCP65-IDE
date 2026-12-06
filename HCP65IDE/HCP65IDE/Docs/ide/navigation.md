@@ -456,7 +456,7 @@ do the same before their first results: "Find in files with Ctrl+Shift+F", "Find
 Ctrl+Alt+Shift+D", "Show a type, method or call hierarchy with Ctrl+H, Ctrl+Shift+H or Ctrl+Alt+H".
 
 Right-clicking in the tree gives Jump to Source, Copy (Ctrl+C: the selected row's text), Expand All and
-Collapse All.  The Find, Duplicates, Hierarchy, Bookmarks and Problems trees have the same menu.
+Collapse All.  The Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO trees have the same menu.
 
 A usage's line is coloured as code where its own text says how (keywords, numbers, strings, comments),
 with the name found bold; what each name is, is only coloured in the preview.  Preview, Navigate with
@@ -556,6 +556,23 @@ file under it, and each place's first line, which opens the place.  It has the s
 toolbar as Find, and **Rerun** looks again for the same code in the same scope.  The search runs a
 little at a time, so the IDE carries on meanwhile, and only files with the names the code is written
 with are parsed.
+
+## TODO
+
+View, TODO opens the **TODO** tool window, as IntelliJ IDEA's: the comments that match a TODO
+pattern, each row the comment's line with the item marked, under its file.  An item runs from the
+match to the comment's end on that line.  To begin with the patterns are `\bTODO\b` and `\bFIXME\b`,
+whatever their case, so `// todo: tidy` is an item and `TODOS` isn't; a `TODO` in a string isn't.
+Change them on [Settings' TODO page](settings.md#todo).
+
+- **Project** lists the items of every C and C++ file of the open solutions.  It searches a few files
+  at a time once the window is shown, so the IDE carries on meanwhile; **Rerun** searches again.
+- **Current File** lists the active editor's items, as the editor has them, again after each edit.
+
+It has the same keys, preview and toolbar as Find: Enter, a double click or Jump to Source (F4) opens
+an item, and [Next and Previous Occurrence](#next-and-previous-occurrence) step through the tab shown.
+It has no key of its own.  The editor colours each item in its own colour over the comment's (see
+[What the editor shows](editor.md#what-the-editor-shows)).
 
 ## The tool windows' keys
 

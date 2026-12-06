@@ -27,7 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDESteppable.h"
 
 
-#define IDE_NUM_STEPPABLES	8
+#define IDE_NUM_STEPPABLES	9
 
 
 class CIDEContent;
