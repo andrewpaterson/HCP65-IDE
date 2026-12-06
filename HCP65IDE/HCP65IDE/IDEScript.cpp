@@ -1570,7 +1570,8 @@ void CIDEScript::PrintPanePreview(Ptr<CIDEResultsPane> pPane)
 // {m:...} for the match font (the text found), {k:...} a keyword's
 // colour, {n:...} a number's, {s:...} a string's or a character's,
 // {c:...} a comment's, {p:...} a directive's, {?:...} for any other; and
-// "(icon)" after a node that has one.
+// "(icon)" after a node that has one, "(struck)" after one struck through
+// (a result left out).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::PrintTreeParts(Ptr<CTreeContainer> pTree)
@@ -1641,7 +1642,7 @@ void CIDEScript::PrintTreeParts(Ptr<CTreeContainer> pTree)
 		{
 			printf("  ");
 		}
-		printf("%s%s\n", szLine.Text(), pTree->GetNodeIcon(iNode).IsNotNull() ? " (icon)" : "");
+		printf("%s%s%s\n", szLine.Text(), pTree->GetNodeIcon(iNode).IsNotNull() ? " (icon)" : "", pTree->IsNodeStruck(iNode) ? " (struck)" : "");
 		szLine.Kill();
 		szNode.Kill();
 	}
@@ -1651,7 +1652,7 @@ void CIDEScript::PrintTreeParts(Ptr<CTreeContainer> pTree)
 //////////////////////////////////////////////////////////////////////////
 //
 // A tree's first uiMaximum nodes (MAX_SIZE for all), each indented by its
-// depth.
+// depth, "(struck)" after one struck through (a result left out).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::PrintTree(Ptr<CTreeContainer> pTree, size uiMaximum)
@@ -1668,7 +1669,7 @@ void CIDEScript::PrintTree(Ptr<CTreeContainer> pTree, size uiMaximum)
 		{
 			printf("  ");
 		}
-		printf("%s\n", szNode.Text());
+		printf("%s%s\n", szNode.Text(), pTree->IsNodeStruck(iNode) ? " (struck)" : "");
 		szNode.Kill();
 	}
 }

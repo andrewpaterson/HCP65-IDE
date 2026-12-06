@@ -105,8 +105,8 @@ Symbols
   - Go to Test (ruled out, 2026-11-20).
 
 Find in Files
-  - Replace in Files has no tick for each result: the Find tool window replaces the selected result, a selected
-    file's, or all of them.
+  - Replace in Files has no tick for each result: built 2026-12-06 as IntelliJ's Exclude and Include, in every results
+    window (NavigationGapsPlan.txt stage F).
 
 Find Usages tool window
   - A result's row is coloured by its own text (keywords, numbers, strings, comments), not by what its names are:

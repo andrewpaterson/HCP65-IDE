@@ -196,6 +196,17 @@ pane opens a result on Enter, steps through them, gives the keys back on Escape,
 All, Preview, Navigate with Single Click, Autoscroll from Source and Export ([`CIDEResultsPane::AddViewCommands`]).
 Its commands are its own, with no keys.
 
+Exclude and Include ([`CIDEResultsPane::ExcludeSelected`], IntelliJ's, NavigationGapsPlan.txt stage F) are the
+pane's, so every results window has them.  The tree makes rows only for what is in view, so what is left out is the
+pane's list of results' data, not a row's state; [`CIDEResultsPane::StrikeExcluded`] strikes the nodes through
+after each [`CIDEResultsPane::EndShow`] and each change ([`CTreeContainer::SetNodeStruck`], drawn in the dim font,
+[`CTreeContainer::SetStruckFont`]), a group's while every result under it is left out.  The list lasts while a
+source shows the same results again (`#!text BeginShow` keeping the selection) and is emptied for new ones.  Delete
+in the tree is Exclude unless the source has its own Delete command (Bookmarks' Remove Bookmark).  Stepping and
+Export pass over excluded rows, and Find's Replace All and Replace Selected leave them
+([`CIDEFindWindow::ReplaceAllFound`]); after a replace the rest is found again as new results, so the excluded
+matches are listed again unexcluded.
+
 A row's code is coloured by a scan of its own line ([`FindIDELineColours`]: directives, comments, strings,
 characters, numbers, keywords), not by what its names are, which would take a parse of every file.  Autoscroll from
 Source is told by [`CIDEOccurrences::Poll`] when the active caret has moved to another line.  Typing in the tree
@@ -373,6 +384,9 @@ can run before the layout settles: print the breadcrumbs first.
   lets them differ within their kind.
 - NavigationGapsPlan.txt (the user, 2026-12-06): Next and Previous Highlighted Error on F2 and Shift+F2, IntelliJ's,
   Next and Previous Bookmark moving to Alt+F2 and Alt+Shift+F2; errors first, warnings only in a file with none.
+- Excluding results (the user, 2026-12-06, NavigationGapsPlan.txt stage F): IntelliJ's Exclude, not tick boxes,
+  in every results window, on Delete and the context menu, Include bringing a result back; an excluded row is kept,
+  dimmed and struck through; there is no Remove.
 - The TODO window (the user, 2026-12-06, NavigationGapsPlan.txt stage E): the patterns editable on a Settings
   page, TODO and FIXME to start with; no key (View opens it); the editor colours the items in a colour of their
   own over the comment's.  The IDE has no colour settings yet, so the colour is fixed, as the other highlight
@@ -391,7 +405,6 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - Method Hierarchy's classes are the class view's, up the first base class only; Call Hierarchy has no scope.
 - Quick Documentation reads no markup in a comment (by decision, 2026-12-06).
 - Parameter Info misses a function a using-declaration brings in.
-- Replace in Files has no tick for each result.
 - A results row isn't coloured by what its names are.
 - Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, not shared between tabs.
 - The Duplicates window has one results pane, without [`CIDEResultsTabs`]' tabs and pin; Extract Method's

@@ -67,7 +67,7 @@ menu of what has the keys.  An item that can't be used where the menu was opened
 | A file's tab | Float, Dock, Close, Close Multiple (All, Others, Unmodified, to the Left, to the Right), Copy Path (the file's full path, to the clipboard), Select in Solution Explorer, Rename File. |
 | Solution Explorer | [Its own](solutions.md), by what is selected. |
 | Structure | [Sorting and Hide Fields](navigation.md#moving-in-a-file). |
-| The trees of Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO | Jump to Source (F4), Copy (Ctrl+C: the selected row's text), Expand All, Collapse All.  Find adds Replace All and Replace Selected to a replace's results; Bookmarks adds Remove Bookmark (Delete). |
+| The trees of Find Usages, Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO | Jump to Source (F4), Copy (Ctrl+C: the selected row's text), Expand All, Collapse All, Exclude (Delete) and Include.  Find adds Replace All and Replace Selected to a replace's results; Bookmarks adds Remove Bookmark (Delete). |
 | The Build and Indexing tabs | Copy, Copy All (the whole text, whatever is selected), Select All, Jump to Source (F4: opens the message the caret is on), Clear All. |
 | The Run tab | Copy, Copy All, Select All, Clear All, Start Without Debugging, Stop Running. |
 | The Claude tab's conversation | Copy, Copy All, Select All, Stop, New Conversation. |

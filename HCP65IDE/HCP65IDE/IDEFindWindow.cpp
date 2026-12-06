@@ -797,15 +797,18 @@ void CIDEFindWindow::AppendReplaceQuestion(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every result replaced.  With bAsk the user is asked first, how many
-// there are in how many files said: the dialog's Replace All, which
-// hasn't shown them.
+// Every result replaced but those left out (Exclude).  With bAsk the
+// user is asked first, how many there are in how many files said: the
+// dialog's Replace All, which hasn't shown them.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEFindWindow::ReplaceAllFound(bool bAsk)
 {
-	CChars	szQuestion;
-	bool	bReplace;
+	CChars		szQuestion;
+	CArrayInt	aiResults;
+	size		uiReplaced;
+	size		i;
+	bool		bReplace;
 
 	if (!CanReplaceFound())
 	{
@@ -825,7 +828,29 @@ size CIDEFindWindow::ReplaceAllFound(bool bAsk)
 			return 0;
 		}
 	}
-	return ReplaceFound(NULL);
+	if (!mpSearch->mpPane->HasExcluded())
+	{
+		return ReplaceFound(NULL);
+	}
+	aiResults.Init();
+	for (i = 0; i < mpSearch->masFound.NumElements(); i++)
+	{
+		if (!mpSearch->mpPane->IsExcluded((int64)i + 1))
+		{
+			aiResults.Add((int)i);
+		}
+	}
+	uiReplaced = 0;
+	if (aiResults.NumElements() > 0)
+	{
+		uiReplaced = ReplaceFound(&aiResults);
+	}
+	else
+	{
+		mpcContent->ShowStatus("Nothing was replaced: every result is excluded.");
+	}
+	aiResults.Kill();
+	return uiReplaced;
 }
 
 
@@ -853,7 +878,15 @@ size CIDEFindWindow::ReplaceSelectedFound(void)
 	}
 	aiResults.Init();
 	AddNodeResults(iNode, &aiResults);
-	uiReplaced = (aiResults.NumElements() > 0) ? ReplaceFound(&aiResults) : 0;
+	uiReplaced = 0;
+	if (aiResults.NumElements() > 0)
+	{
+		uiReplaced = ReplaceFound(&aiResults);
+	}
+	else if (mpSearch->mpPane->IsNodeExcluded(iNode))
+	{
+		mpcContent->ShowStatus("Nothing was replaced: the selected results are excluded.");
+	}
 	aiResults.Kill();
 	return uiReplaced;
 }
@@ -862,7 +895,7 @@ size CIDEFindWindow::ReplaceSelectedFound(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The results that are a node or under it, in the tree's order, which is
-// the order they were found in.
+// the order they were found in; not those left out (Exclude).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindWindow::AddNodeResults(int32 iNode, CArrayInt* paiResults)
@@ -873,7 +906,7 @@ void CIDEFindWindow::AddNodeResults(int32 iNode, CArrayInt* paiResults)
 
 	pTree = mpSearch->mpPane->GetTree();
 	iData = mpSearch->mpPane->GetResultData(iNode);
-	if ((iData > 0) && ((size)iData <= mpSearch->masFound.NumElements()))
+	if ((iData > 0) && ((size)iData <= mpSearch->masFound.NumElements()) && !mpSearch->mpPane->IsExcluded(iData))
 	{
 		paiResults->Add((int)(iData - 1));
 	}

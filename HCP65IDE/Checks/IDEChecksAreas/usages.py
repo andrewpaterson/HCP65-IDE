@@ -486,6 +486,31 @@ CHECKS = [
 		 r'^Status line: Replaced 1 occurrence in 1 file\.  Save All keeps them\.$', r"^Replace 'Area' with 'Size' in the solution  0 matches in 0 files$",
 		 r'^Tabs: Shape\.h\* >Shapes\.h\*$', r'^Line 13: \[\tint\t\tSize\(void\) override;\]$', r'^Line 13: \[\tint\t\tArea\(void\) override;\]$',
 		 r'^Unsaved at exit: 1 file: .*Shape\.h$'], [r'ERROR']),
+	('results-exclude', {
+		#Exclude (Delete in a results tree, as IntelliJ's) leaves a result out: it is kept, struck through, and the row
+		#below is selected.  Replace All leaves it; what is left is found again.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'FIND': '0:cw:Area', 'FIND_REPLACE': 'Size', 'FIND_MASK': '*.h',
+		'DEBUG': 'resultsselect:find:4,edit:tap:Delete,printfind,edit:printfindselected,findtool:Replace All,printstatus,printfind'},
+		[r'^    13: int  Area\(void\) override;  ->  Size \(struck\)$', r'^    24: int  Area\(void\) override;  ->  Size$', r'^Find selected: 24: ',
+		 r'^Status line: Replaced 2 occurrences in 2 files\.  Save All keeps them\.$', r"^Replace 'Area' with 'Size' in the solution  1 match in 1 file$",
+		 r'^    13: int  Area\(void\) override;  ->  Size$'], [r'ERROR', r'Shapes\.h  2 matches \(struck\)']),
+	('results-exclude-group', {
+		#Exclude on a file's row leaves out its results, the file struck too; Next Occurrence passes over them; Include
+		#brings them back.  The menu has Exclude on Delete and Include, each dim where it can't be used.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'FIND': '0:cw:Area', 'FIND_REPLACE': 'Size', 'FIND_MASK': '*.h',
+		'DEBUG': 'resultsselect:find:1,resultsmenu:find,resultsmenuclick:find:Exclude,printfind,resultsmenu:find,resultsselect:find:0,command:Navigate.NextOccurrence,edit:printfindselected,'
+				 'resultsselect:find:1,resultsmenu:find,resultsmenuclick:find:Include,printfind'},
+		[r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Exclude \[Delete\], Include\(disabled\), Replace All, Replace Selected$',
+		 r'^  Shape\.h  1 match \(struck\)$', r'^    15: virtual int  Area\(void\) = 0;  ->  Size \(struck\)$', r'^  Shapes\.h  2 matches$',
+		 r'^Menu Results: .*Exclude \[Delete\]\(disabled\), Include, ', r'^Find selected: 13: ', r'^Menu Results: .*Exclude \[Delete\]\(disabled\), Include, ',
+		 r'^  Shape\.h  1 match$', r'^    15: virtual int  Area\(void\) = 0;  ->  Size$'], [r'ERROR']),
+	('results-exclude-export', {
+		#Export leaves out the rows excluded (here a file's, three rows of six left); Bookmarks' Delete still removes a
+		#bookmark, its Exclude having no key.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'FIND': '0:cw:Area', 'FIND_MASK': '*.h', 'DIALOG_ANSWER': 'Copy to Clipboard',
+		'DEBUG': 'resultsselect:find:3,edit:tap:Delete,findtool:Export...,answered:1,printstatus,edit:printclipboard,command:Bookmarks.Toggle,edit:printbookmarks,resultsselect:bookmarks:1,resultsmenu:bookmarks'},
+		[r'^Status line: Copied 3 rows to the clipboard\.$', r'^Clipboard:$', r'^  Shape\.h  1 match$', r'^    15: virtual int  Area\(void\) = 0;$',
+		 r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Exclude, Include\(disabled\), Remove Bookmark \[Delete\]'], [r'ERROR']),
 	('replace-in-files-dialog', {
 		#Replace in Files (Control+Shift+R)'s dialog, and its Replace All: it asks, then every match is replaced, a
 		#regular expression's group in each, in three files that are opened for it.  Regex is written with the settings.
@@ -523,27 +548,28 @@ CHECKS = [
 		 r'^Opened \S+ \d+:\d+$'], [r'No tool button', r'miSide.*with', r'ERROR']),
 	('results-menu', dict(MakeNavigationCopy(), **{
 		#The context menu of a results tree (here the Bookmarks window's), opened as the Menu key opens it: Jump to
-		#Source, Copy, Expand All and Collapse All, then its window's own: Remove Bookmark, dim on a file's row.  Copy
-		#(Control+C in the tree too) puts the selected row's text on the clipboard; Remove Bookmark (Delete too) takes
-		#the selected bookmark away; Jump to Source opens it.  With nothing listed every item is dim.
+		#Source, Copy, Expand All, Collapse All, Exclude and Include, then its window's own: Remove Bookmark, dim on a
+		#file's row.  Copy (Control+C in the tree too) puts the selected row's text on the clipboard; Remove Bookmark
+		#(Delete too, so Exclude has no key here) takes the selected bookmark away; Jump to Source opens it.  With
+		#nothing listed every item is dim.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
 		'DEBUG': 'command:Bookmarks.Toggle,edit:caret:23:3,command:Bookmarks.Toggle,edit:printbookmarks,resultsselect:bookmarks:1,resultsmenu:bookmarks,resultsmenuclick:bookmarks:Copy,edit:printclipboard,'
 		         'resultsselect:bookmarks:2,resultsmenu:bookmarks,resultsmenuclick:bookmarks:Copy,edit:printclipboard,'
 		         'resultsmenu:bookmarks,resultsmenuclick:bookmarks:Remove Bookmark,edit:printbookmarks,'
 		         'resultsselect:bookmarks:2,edit:press:Left Control,edit:tap:C,edit:release:Left Control,edit:printclipboard,resultsmenu:bookmarks,resultsmenuclick:bookmarks:Jump to Source,edit:print,'
 		         'resultsselect:bookmarks:2,edit:tap:Delete,edit:printbookmarks,resultsmenu:bookmarks'}),
-		[r'^Bookmarks: 2$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Remove Bookmark \[Delete\]\(disabled\)$', r'^Shapes\.cpp  2$',
-		 r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Remove Bookmark \[Delete\]$', r'^12: return 3 \* miRadius \* miRadius;$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Remove Bookmark \[Delete\]$',
-		 r'^Bookmarks: 1$', r'^  Shapes\.cpp:23$', r'^23: return miSide \* miSide;$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Remove Bookmark \[Delete\]$',
-		 r'Shapes\.cpp \(focus\) line 23: ', r'^Bookmarks: 0$', r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\), Remove Bookmark \[Delete\]\(disabled\)$'], [r'ERROR']),
+		[r'^Bookmarks: 2$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Exclude, Include\(disabled\), Remove Bookmark \[Delete\]\(disabled\)$', r'^Shapes\.cpp  2$',
+		 r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Exclude, Include\(disabled\), Remove Bookmark \[Delete\]$', r'^12: return 3 \* miRadius \* miRadius;$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Exclude, Include\(disabled\), Remove Bookmark \[Delete\]$',
+		 r'^Bookmarks: 1$', r'^  Shapes\.cpp:23$', r'^23: return miSide \* miSide;$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Exclude, Include\(disabled\), Remove Bookmark \[Delete\]$',
+		 r'Shapes\.cpp \(focus\) line 23: ', r'^Bookmarks: 0$', r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\), Exclude\(disabled\), Include\(disabled\), Remove Bookmark \[Delete\]\(disabled\)$'], [r'ERROR']),
 	('results-menu-replace', {
 		#The Find window's results menu has Replace All and Replace Selected after the items every results tree has,
 		#while it lists Replace in Files' results; Replace Selected there does what its toolbar's button does.  The
 		#Find Usages, Hierarchy and Duplicates windows have the menu too, dim with nothing listed, and Problems.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'FIND': '0:cw:Area', 'FIND_REPLACE': 'Size', 'FIND_MASK': '*.h',
 		'DEBUG': 'findselect:3,resultsmenu:find,resultsmenuclick:find:Replace Selected,printstatus,printfind,resultsmenu:usages,resultsmenu:hierarchy,resultsmenu:duplicates,resultsmenu:problems'},
-		[r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Replace All, Replace Selected$', r'^Status line: Replaced 2 occurrences in 1 file\.  Save All keeps them\.$',
-		 r"^Replace 'Area' with 'Size' in the solution  1 match in 1 file$", r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\)$', r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\)$', r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\)$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All$'], [r'ERROR']),
+		[r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Exclude \[Delete\], Include\(disabled\), Replace All, Replace Selected$', r'^Status line: Replaced 2 occurrences in 1 file\.  Save All keeps them\.$',
+		 r"^Replace 'Area' with 'Size' in the solution  1 match in 1 file$", r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\), Exclude \[Delete\]\(disabled\), Include\(disabled\)$', r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\), Exclude \[Delete\]\(disabled\), Include\(disabled\)$', r'^Menu Results: Jump to Source \[F4\]\(disabled\), Copy \[Ctrl\+C\]\(disabled\), Expand All\(disabled\), Collapse All\(disabled\), Exclude \[Delete\]\(disabled\), Include\(disabled\)$', r'^Menu Results: Jump to Source \[F4\], Copy \[Ctrl\+C\], Expand All, Collapse All, Exclude \[Delete\], Include\(disabled\)$'], [r'ERROR']),
 	('results-rerun-hidden', dict(MakeNavigationCopy(), **{
 		#Bookmarks and Problems never look again: their toolbars have no Rerun, which was always dim (CleanupPlan3 G1,
 		#question 10); the Hierarchy's, which can, keeps it.

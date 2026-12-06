@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __IDE_RESULTS_PANE_H__
 #define __IDE_RESULTS_PANE_H__
+#include "BaseLib/ArrayInt64.h"
 #include "StandardLib/Object.h"
 #include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
@@ -148,6 +149,12 @@ public:
 //shown), Expand All and Collapse All, then whatever its source adds (AddMenuCommand: Find's Replace Selected), and
 //the command that Delete runs in the tree too (SetDeleteCommand: Bookmarks' Remove Bookmark).
 //
+//As IntelliJ's, a result, or a file's or a group's results, can be left out (Exclude, on Delete unless the source has
+//its own Delete command) and brought back (Include): a result left out is kept, drawn struck through in the dim font,
+//and a group struck while all its results are.  Next and Previous Occurrence and Export pass over them, and the Find
+//window's Replace leaves them.  What is left out is kept by the results' data while the same results are shown again
+//(BeginShow keeping the selection), and forgotten when new ones are (BeginShow not keeping it).
+//
 //Whatever lets go of a pane before the IDE closes calls Detach first.
 class CIDEResultsPane : public CIDEFeature
 {
@@ -178,6 +185,8 @@ protected:
 	bool				mbAutoscroll;  //The result nearest the active editor's caret is selected as the caret moves.
 	Ptr<CMessageDialog>	mpExportDialog;  //Export's, while it is shown.
 	Ptr<CFileChooser>	mpExportChooser;
+	CArrayInt64			maiExcluded;  //The data of the results left out, sorted.
+	Ptr<CCommand>		mpExcludeCommand;
 
 public:
 	void	Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, const char* szNoun, bool bSelectOnOpen);
@@ -200,6 +209,10 @@ public:
 	int32				FindResultNode(int64 iData);
 	int64				GetResultData(int32 iNode);
 	bool				HasResults(void);
+	bool				IsExcluded(int64 iData);
+	bool				HasExcluded(void);
+	bool				IsNodeExcluded(int32 iNode);
+	bool				ExcludeSelected(bool bExclude);
 	bool				OpenResult(int32 iNode, bool bSelect);
 	bool				Step(bool bNext, bool bKeepKeys);
 	void				ShowSelected(void);
@@ -260,6 +273,15 @@ protected:
 	void				CopySelectedRow(void);
 	void				DeleteSelectedRow(void);
 	bool				HasSelectedRow(void);
+	void				ExcludeRow(void);
+	void				IncludeRow(void);
+	bool				CanExclude(void);
+	bool				CanInclude(void);
+	void				SetNodeExcluded(int32 iNode, bool bExclude);
+	bool				HasNodeExclusion(int32 iNode, bool bExcluded);
+	void				StrikeExcluded(void);
+	bool				StrikeNode(int32 iNode);
+	bool				IsStepTarget(int32 iNode);
 };
 
 

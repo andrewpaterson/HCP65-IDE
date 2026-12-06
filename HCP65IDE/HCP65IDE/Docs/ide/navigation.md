@@ -455,8 +455,18 @@ symbol with Alt+F7" (the keys are whatever the keymap has for Find Usages).  Fin
 do the same before their first results: "Find in files with Ctrl+Shift+F", "Find duplicates with
 Ctrl+Alt+Shift+D", "Show a type, method or call hierarchy with Ctrl+H, Ctrl+Shift+H or Ctrl+Alt+H".
 
-Right-clicking in the tree gives Jump to Source, Copy (Ctrl+C: the selected row's text), Expand All and
-Collapse All.  The Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO trees have the same menu.
+Right-clicking in the tree gives Jump to Source, Copy (Ctrl+C: the selected row's text), Expand All,
+Collapse All, Exclude and Include.  The Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO trees have
+the same menu.
+
+### Leaving results out
+
+As in IntelliJ IDEA, **Exclude** (Delete in the tree, or the menu) leaves the selected result out, or every
+result in the selected file or group, and selects the row below.  An excluded row stays, dimmed and struck
+through; a file or group is struck through when all of its results are.  **Include** brings them back.
+Next and Previous Occurrence and Export pass over excluded rows, and Replace in Files leaves their
+matches.  Exclusions last until the window is filled with new results.  In Bookmarks, Delete still removes
+the bookmark: Exclude has no key there.
 
 A usage's line is coloured as code where its own text says how (keywords, numbers, strings, comments),
 with the name found bold; what each name is, is only coloured in the preview.  Preview, Navigate with
@@ -525,7 +535,7 @@ Ctrl+Shift+R is the same dialog with **Replace with** (a regular expression's `$
     ```
 
     Its toolbar's **Replace All** replaces them all, and **Replace Selected** the selected one, or every
-    one in the selected file.
+    one in the selected file.  Both leave the matches [excluded](#leaving-results-out).
 
 Each file is opened and changed in its editor, and all of them are one Undo.  They are left changed, not
 saved: Save All (Ctrl+Shift+S) keeps them.  A match whose text has changed since it was found is left

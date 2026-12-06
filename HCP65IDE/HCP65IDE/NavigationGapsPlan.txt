@@ -161,6 +161,12 @@ Decided (the user, 2026-12-06):
 F. Excluding results (Replace in Files has no tick for each result)
 -------------------------------------------------------------------
 
+BUILT 2026-12-06: CIDEResultsPane's Exclude (Delete, unless the source has its own Delete command) and Include, kept
+as a list of results' data while the same results are shown; WindowLib's CTreeContainer::SetNodeStruck and
+SetStruckFont (CTreeRow draws the line; TestTreeStruckNodes).  CIDEFindWindow's Replace All and Replace Selected leave
+the excluded.  The checks results-exclude, results-exclude-group and results-exclude-export.  Pages:
+Docs/ide/navigation.md (Leaving results out), design/navigation.md (Results windows); WindowLib's components.md.
+
 What there is: the Find tool window's Replace All, Replace Selected and a file's results (CIDEFindWindow:
 ReplaceAllFound, ReplaceSelectedFound, ReplaceFound).
 
