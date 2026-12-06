@@ -385,6 +385,10 @@ bool CIDEDuplicates::Start(bool bRerun, bool bWait)
 	maszFiles.ReInit();
 	masGroups.ReInit();
 	masPlaces.ReInit();
+	if (mpPane.IsNotNull())
+	{
+		mpPane->ClearMarks();
+	}
 	mbFound = false;
 	mbMoved = false;
 	mbSearching = true;
@@ -455,7 +459,6 @@ bool CIDEDuplicates::SearchSome(int64 iUntil)
 void CIDEDuplicates::FinishSearch(void)
 {
 	CChars	szStatus;
-	size	uiGroups;
 
 	mcSearch.Finish();
 
@@ -463,13 +466,6 @@ void CIDEDuplicates::FinishSearch(void)
 	mszFoundTitle.Append(mcSearch.GetWhat());
 	mszFoundTitle.Append(' ');
 	mcScope.AppendName(mpcContent, &mszFoundTitle);
-	mszFoundTitle.Append("  ");
-	AppendIDECount(&mszFoundTitle, masPlaces.NumElements(), " place", " places");
-	uiGroups = masGroups.NumElements();
-	if (mcSearch.GetKind() == IDK_Function)
-	{
-		AppendIDECount(mszFoundTitle.Append(", "), uiGroups, " part", " parts");
-	}
 
 	StopSearch();
 	mbFound = true;
@@ -523,7 +519,9 @@ void CIDEDuplicates::AppendGroupName(SIDEDuplicateGroup* psGroup, CChars* pszDes
 // The tree: under what was looked for (with how far the search has got,
 // while it goes on), each part of it written again (a function's, not
 // for a selection, which is the one part), under it each file, and under
-// each file each place's first line, as it is now.
+// each file each place's first line, as it is now.  Places removed aren't
+// shown, nor a part or a file with none left, and the counts are of what
+// is shown.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDuplicates::ShowResults(bool bKeepSelected)
@@ -537,8 +535,12 @@ void CIDEDuplicates::ShowResults(bool bKeepSelected)
 	const char*			szFile;
 	size				uiCount;
 	size				uiEnd;
+	size				uiFileEnd;
+	size				uiShown;
+	size				uiParts;
 	size				i;
 	size				j;
+	size				k;
 	int64				iSelectedData;
 	int32				iRoot;
 	int32				iGroup;
@@ -566,13 +568,35 @@ void CIDEDuplicates::ShowResults(bool bKeepSelected)
 		return;
 	}
 
-	iRoot = mpPane->AddTitle(mszFoundTitle.Text());
+	//How many places are shown, and in how many parts: those removed aren't, nor a part with none left.
+	uiShown = 0;
+	uiParts = 0;
+	for (i = 0; i < masPlaces.NumElements(); i = uiEnd)
+	{
+		uiEnd = FindGroupEnd(i);
+		uiCount = CountShown(i, uiEnd);
+		uiShown += uiCount;
+		uiParts += (uiCount > 0) ? 1 : 0;
+	}
+	szTitle.Init(mszFoundTitle);
+	szTitle.Append("  ");
+	AppendIDECount(&szTitle, uiShown, " place", " places");
+	if (mcSearch.GetKind() == IDK_Function)
+	{
+		AppendIDECount(szTitle.Append(", "), uiParts, " part", " parts");
+	}
+	iRoot = mpPane->AddTitle(szTitle.Text());
+	szTitle.Kill();
+
 	cLines.Init(&mpcContent->GetDocuments());
 	for (i = 0; i < masPlaces.NumElements(); i = uiEnd)
 	{
 		psGroup = masGroups.Get(masPlaces.Get(i)->uiGroup);
-		for (uiEnd = i + 1; (uiEnd < masPlaces.NumElements()) && (masPlaces.Get(uiEnd)->uiGroup == masPlaces.Get(i)->uiGroup); uiEnd++)
+		uiEnd = FindGroupEnd(i);
+		uiCount = CountShown(i, uiEnd);
+		if (uiCount == 0)
 		{
+			continue;
 		}
 		iGroup = iRoot;
 		if (mcSearch.GetKind() == IDK_Function)
@@ -580,34 +604,88 @@ void CIDEDuplicates::ShowResults(bool bKeepSelected)
 			szTitle.Init();
 			AppendGroupName(psGroup, &szTitle);
 			szText.Init("  ");
-			AppendIDECount(&szText, uiEnd - i, " place", " places");
+			AppendIDECount(&szText, uiCount, " place", " places");
 			iGroup = mpPane->AddGroup(iRoot, szTitle.Text(), szText.Text());
 			pTree->SetExpanded(iGroup, true);
 			szText.Kill();
 			szTitle.Kill();
 		}
-		for (j = i; j < uiEnd; j += uiCount)
+		for (j = i; j < uiEnd; j = uiFileEnd)
 		{
+			//A file's places in the part, together.
 			psPlace = masPlaces.Get(j);
-			for (uiCount = 1; (j + uiCount < uiEnd) && (masPlaces.Get(j + uiCount)->uiFile == psPlace->uiFile); uiCount++)
+			for (uiFileEnd = j + 1; (uiFileEnd < uiEnd) && (masPlaces.Get(uiFileEnd)->uiFile == psPlace->uiFile); uiFileEnd++)
 			{
+			}
+			uiCount = CountShown(j, uiFileEnd);
+			if (uiCount == 0)
+			{
+				continue;
 			}
 			szFile = maszFiles.GetText(psPlace->uiFile);
 			szText.Init("  ");
 			AppendIDECount(&szText, uiCount, " place", " places");
 			iFile = mpPane->AddFileGroup(iGroup, szFile, szText.Text());
 			szText.Kill();
-			for (; uiCount > 0; uiCount--, j++)
+			for (k = j; k < uiFileEnd; k++)
 			{
-				psPlace = masPlaces.Get(j);
-				mpPane->AddResult(iFile, &cLines, szFile, psPlace->iLine, psPlace->iColumn, -1, NULL, (int64)j + 1);
+				if (!mpPane->IsResultRemoved((int64)k + 1))
+				{
+					psPlace = masPlaces.Get(k);
+					mpPane->AddResult(iFile, &cLines, szFile, psPlace->iLine, psPlace->iColumn, -1, NULL, (int64)k + 1);
+				}
 			}
-			uiCount = 0;
 		}
 	}
 	cLines.Kill();
 	mpPane->EndShow(iSelectedData);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The place after the last of the part uiFirst's place is in (the places
+// are by part, then by file).
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEDuplicates::FindGroupEnd(size uiFirst)
+{
+	size	uiEnd;
+
+	for (uiEnd = uiFirst + 1; (uiEnd < masPlaces.NumElements()) && (masPlaces.Get(uiEnd)->uiGroup == masPlaces.Get(uiFirst)->uiGroup); uiEnd++)
+	{
+	}
+	return uiEnd;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the places from uiFirst to before uiEnd aren't removed.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEDuplicates::CountShown(size uiFirst, size uiEnd)
+{
+	size	uiCount;
+	size	i;
+
+	uiCount = 0;
+	for (i = uiFirst; i < uiEnd; i++)
+	{
+		uiCount += mpPane->IsResultRemoved((int64)i + 1) ? 0 : 1;
+	}
+	return uiCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Places can be excluded, included and removed, as IntelliJ's.  Places
+// removed: the tree is made again without them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDuplicates::ExcludesResults(void) { return true; }
+void CIDEDuplicates::ShowResultsAgain(CIDEResultsPane* pcPane) { ShowResults(true); }
 
 
 //////////////////////////////////////////////////////////////////////////

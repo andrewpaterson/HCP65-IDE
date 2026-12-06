@@ -210,17 +210,6 @@ pane opens a result on Enter, steps through them, gives the keys back on Escape,
 All, Preview, Navigate with Single Click, Autoscroll from Source and Export ([`CIDEResultsPane::AddViewCommands`]).
 Its commands are its own, with no keys.
 
-Exclude and Include ([`CIDEResultsPane::ExcludeSelected`], IntelliJ's, NavigationGapsPlan.txt stage F) are the
-pane's, so every results window has them.  The tree makes rows only for what is in view, so what is left out is the
-pane's list of results' data, not a row's state; [`CIDEResultsPane::StrikeExcluded`] strikes the nodes through
-after each [`CIDEResultsPane::EndShow`] and each change ([`CTreeContainer::SetNodeStruck`], drawn in the dim font,
-[`CTreeContainer::SetStruckFont`]), a group's while every result under it is left out.  The list lasts while a
-source shows the same results again (`#!text BeginShow` keeping the selection) and is emptied for new ones.  Delete
-in the tree is Exclude unless the source has its own Delete command (Bookmarks' Remove Bookmark).  Stepping and
-Export pass over excluded rows, and Find's Replace All and Replace Selected leave them
-([`CIDEFindWindow::ReplaceAllFound`]); after a replace the rest is found again as new results, so the excluded
-matches are listed again unexcluded.
-
 A row's code is coloured by a scan of its own line ([`FindIDELineColours`]: directives, comments, strings,
 characters, numbers, keywords) as it is added, and its names by the index when its row is first made
 ([`CIDEResultsPane::NodeShowing`], from [`CTreeContainer`]'s showing event): each name outside the scan's parts and
@@ -234,6 +223,16 @@ finds a row ([`CListContainer::SetTypeToFind`], the pattern in a note over the c
 as in Solution Explorer and the Structure tree; Space opens nothing.  The tree makes rows only for what is in view:
 with 20,004 usages, opening every node went from 4800 ms to 1 to 3 ms (Release x64, 2026-11-17), so every file
 starts open.
+
+Exclude, Include and Remove are the pane's, as IntelliJ's usage view's, for an owner whose
+[`CIDEResultsSource::ExcludesResults`] says so.  An owner makes its whole tree again from its own list each time, a
+result's data its index there plus one, so the pane keeps which results are excluded and which removed by their data,
+and they outlive the tree being made again (a grouping changed).  Each time it is made, [`CIDEResultsPane::EndShow`]
+strikes through the excluded and every row all of whose rows are ([`CTreeContainer::SetNodeStruck`]).  An owner
+leaves the removed out ([`CIDEResultsPane::IsResultRemoved`]), and any group then empty, counting without them; a
+Remove has it make the tree again ([`CIDEResultsSource::ShowResultsAgain`]).  A new search clears both
+([`CIDEResultsPane::ClearMarks`]).  Find in Files carries them through the search again after a replace by place
+(file, line and column), as a result's index changes.
 
 [`CIDEResultsTabs`] is the tabs and the pin, shared by Find Usages, Find and Hierarchy: each search derives from
 [`CIDEResultsSearch`] and each owner is a [`CIDEResultsTabsOwner`].  A new search takes the chosen tab unless it is
@@ -412,9 +411,6 @@ can run before the layout settles: print the breadcrumbs first.
   lets them differ within their kind.
 - NavigationGapsPlan.txt (the user, 2026-12-06): Next and Previous Highlighted Error on F2 and Shift+F2, IntelliJ's,
   Next and Previous Bookmark moving to Alt+F2 and Alt+Shift+F2; errors first, warnings only in a file with none.
-- Excluding results (the user, 2026-12-06, NavigationGapsPlan.txt stage F): IntelliJ's Exclude, not tick boxes,
-  in every results window, on Delete and the context menu, Include bringing a result back; an excluded row is kept,
-  dimmed and struck through; there is no Remove.
 - The TODO window (the user, 2026-12-06, NavigationGapsPlan.txt stage E): the patterns editable on a Settings
   page, TODO and FIXME to start with; no key (View opens it); the editor colours the items in a colour of their
   own over the comment's.  The IDE has no colour settings yet, so the colour is fixed, as the other highlight

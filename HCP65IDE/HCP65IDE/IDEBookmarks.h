@@ -70,6 +70,10 @@ typedef CArrayTemplate<SIDEBookmark>	CArrayIDEBookmarks;
 //They are the workspace's user's: kept in its .hcp65user (CIDEUserFile) and read when it opens.  They move with
 //their lines as their files are edited (AdjustPlaces): the gutter at once, the list and the file a moment after the
 //edits stop.
+//
+//Exclude and Include in the tool window's menu mark a row that nothing reads, as IntelliJ's; Delete stays Remove
+//Bookmark.  Remove (Control+X) only takes a row out of the list, the bookmark kept, until the list is made again
+//with a bookmark added, removed or moved (NextIDEWork.txt item 16).
 class CIDEBookmarks : public CIDEFeature, public CIDEUserPart, public CIDEResultsSource, public CIDEResultsWindow, public CIDESteppable
 {
 CONSTRUCTABLE(CIDEBookmarks);
@@ -77,6 +81,7 @@ DESTRUCTABLE(CIDEBookmarks);
 protected:
 	CArrayIDEBookmarks		masBookmarks;  //In the order they were made.
 	CArrayInt				maiListed;  //The list's order: by file, then line.  A result's data is its place here and one.
+	CChars					mszListed;  //Each listed bookmark's file and line, as the list was last made: its marks are kept while it is the same.
 	Ptr<CIDEResultsPane>	mpPane;
 	Ptr<CDockPane>			mpTool;
 	Ptr<CPromptPopup>		mpPrompt;  //The mnemonic's, made when it is first shown.
@@ -142,6 +147,8 @@ public:
 	void	WriteUser(CXMLWriter* pcWriter) override;
 	void	ReadUser(CMarkupTag* pcRoot) override;
 	bool	GetResultLocation(CIDEResultsPane* pcPane, int64 iData, SIDELocation* psDest) override;
+	bool	ExcludesResults(void) override;
+	void	ShowResultsAgain(CIDEResultsPane* pcPane) override;
 	bool	HasEditor(void);
 
 protected:

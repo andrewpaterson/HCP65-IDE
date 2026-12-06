@@ -91,6 +91,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Alt+Right, Alt+Left | Select Next Tab and Select Previous Tab |
 | Menu, Shift+F10 | The context menu |
 | F4 | Jump to Source (from a tool window) |
+| Delete, Insert, Ctrl+X | Exclude, Include and Remove a result (in a results tool window's tree; Bookmarks' Delete is Remove Bookmark) |
 | F7, Shift+F7 | Next and Previous Difference (in a diff) |
 
 ### Edit

@@ -319,7 +319,8 @@ to another takes it from the first.
 
 The **Bookmarks** tool window (View, Bookmarks) lists them by file, each with its line's text and a
 preview; Enter or a double click goes to one, and Delete (Remove Bookmark in its right-click menu) takes
-the selected one away.
+the selected one away.  Its menu's [Exclude and Include](#excluding-results) have no keys there, and its
+Remove (Ctrl+X) only takes a row out of the list, until a bookmark is added, removed or moved.
 
 Bookmarks move with their lines as you edit, and are kept with the workspace, in your own
 [`.hcp65user`](solutions.md#files-kept-beside-the-solution) file beside it.
@@ -462,18 +463,9 @@ symbol with Alt+F7" (the keys are whatever the keymap has for Find Usages).  Fin
 do the same before their first results: "Find in files with Ctrl+Shift+F", "Find duplicates with
 Ctrl+Alt+Shift+D", "Show a type, method or call hierarchy with Ctrl+H, Ctrl+Shift+H or Ctrl+Alt+H".
 
-Right-clicking in the tree gives Jump to Source, Copy (Ctrl+C: the selected row's text), Expand All,
-Collapse All, Exclude and Include.  The Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO trees have
-the same menu.
-
-### Leaving results out
-
-As in IntelliJ IDEA, **Exclude** (Delete in the tree, or the menu) leaves the selected result out, or every
-result in the selected file or group, and selects the row below.  An excluded row stays, dimmed and struck
-through; a file or group is struck through when all of its results are.  **Include** brings them back.
-Next and Previous Occurrence and Export pass over excluded rows, and Replace in Files leaves their
-matches.  Exclusions last until the window is filled with new results.  In Bookmarks, Delete still removes
-the bookmark: Exclude has no key there.
+Right-clicking in the tree gives Jump to Source, Copy (Ctrl+C: the selected row's text), Exclude, Include,
+Remove, Expand All and Collapse All.  The Find, Duplicates, Hierarchy, Bookmarks, Problems and TODO trees have
+the same menu, the Hierarchy's, Problems' and TODO's without Exclude, Include and Remove.
 
 A usage's line is coloured as code, as the editor colours it, with the name found bold: its keywords,
 numbers, strings and comments, and its names by what they are (classes, functions, variables, fields,
@@ -491,6 +483,21 @@ follow edits: change a file and they stay on the same text.
 Directory scope, and whether Find Usages includes the declarations.  OK finds the usages of the symbol at
 the caret with them, and Alt+F7 uses them from then on.  Shift+F12 uses the scope too, and always has the
 declarations.  They are remembered between sessions.
+
+### Excluding results
+
+As IntelliJ IDEA's, the Find Usages, Find, Duplicates and Bookmarks trees let you set results aside:
+
+| In the tree | What it does |
+|---|---|
+| Delete | Exclude: the row is struck through, and every row under it if it is a file or a group.  A group is struck through once every row under it is.  Next and Previous Occurrence step over excluded rows, Find's Replace All and Replace Selected leave them, and Export writes `(excluded) ` before them. |
+| Insert | Include: takes them back in. |
+| Ctrl+X | Remove: the row goes from the list, and every row under it; a group left with nothing in it goes too.  The counts drop them (an excluded row is still counted). |
+
+Each is in the right-click menu too, dim when it has nothing to do.  What is excluded or removed stays so
+while the tab's search does (a change of grouping or filter keeps it); Rerun is a new search and starts
+with none.  After a replace, Find finds what is left again and the results that were excluded stay so.
+Replace Selected on an excluded row replaces nothing and says so on the status line.
 
 ### Scopes
 
@@ -550,7 +557,7 @@ Ctrl+Shift+R is the same dialog with **Replace with** (a regular expression's `$
     ```
 
     Its toolbar's **Replace All** replaces them all, and **Replace Selected** the selected one, or every
-    one in the selected file.  Both leave the matches [excluded](#leaving-results-out).
+    one in the selected file.
 
 Each file is opened and changed in its editor, and all of them are one Undo.  They are left changed, not
 saved: Save All (Ctrl+Shift+S) keeps them.  A match whose text has changed since it was found is left

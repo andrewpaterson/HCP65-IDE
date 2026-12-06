@@ -104,8 +104,9 @@ Symbols
   - Go to Test (ruled out, 2026-11-20).
 
 Find in Files
-  - Replace in Files has no tick for each result: built 2026-12-06 as IntelliJ's Exclude and Include, in every results
-    window (NavigationGapsPlan.txt stage F).
+  - Replace in Files has no tick for each result: built 2026-12-06 as IntelliJ's Exclude, Include and Remove, in the
+    Find Usages, Find, Duplicates and Bookmarks trees (NextIDEWork.txt item 16, which replaced NavigationGapsPlan.txt
+    stage F's build).
 
 Find Usages tool window
   - A result's row's names coloured by what they are: built 2026-12-06, from the index as each row is first shown

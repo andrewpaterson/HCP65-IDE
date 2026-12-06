@@ -59,6 +59,7 @@ void CIDEFindSearch::Init(Ptr<CIDEResultsPane> pPane)
 	miMoved = 0;
 	mbFoundSearch = false;
 	mbFoundReplacing = false;
+	mbFoundMore = false;
 	mszFoundReplace.Init();
 	msFoundQuery.Init();
 	mcFoundScope.Init();
@@ -78,6 +79,7 @@ void CIDEFindSearch::Class(void)
 	U_Unknown(CTextSearch, mcFoundSearch);
 	U_Bool(mbFoundSearch);
 	U_Bool(mbFoundReplacing);
+	U_Bool(mbFoundMore);
 	U_String(mszFoundReplace);
 	U_Unknown(SIDEFindQuery, msFoundQuery);
 	U_Unknown(CIDEScope, mcFoundScope);
@@ -261,17 +263,36 @@ size CIDEFindWindow::Open(SIDEFindQuery* psQuery, EIDEScope eScope, const char* 
 //////////////////////////////////////////////////////////////////////////
 //
 // The chosen tab's query is looked for again, in its scope as it was
-// when the tab was made, and its tree shows what is found.  How many.
+// when the tab was made, and its tree shows what is found: a new search,
+// nothing of it excluded or removed.  How many.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEFindWindow::Search(void)
 {
-	SIDEFindPlace*	psPlace;
-	SIDEFindPlace*	psFound;
-	size			uiFile;
-	size			uiFiles;
-	size			i;
-	bool			bMore;
+	return SearchAgain(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same, but with bKeepMarks (what a replace left, found again) a
+// result found where an excluded or removed one was (its file, line and
+// column, which the replace's edits moved) is excluded or removed still.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEFindWindow::SearchAgain(bool bKeepMarks)
+{
+	SIDEFindPlace*		psPlace;
+	SIDEFindPlace*		psFound;
+	SIDEFindPlace*		psMarked;
+	CArrayIDEFindPlaces	asMarked;
+	CArrayChars			aszMarkedFiles;
+	CArrayInt			aiMarks;
+	size				uiFile;
+	size				uiFiles;
+	size				i;
+	size				j;
+	bool				bMore;
 
 	if (mpTabs.IsNull() || mpSearch.IsNull() || mpSearch->msFoundQuery.szText.Empty())
 	{
@@ -291,6 +312,22 @@ size CIDEFindWindow::Search(void)
 		bMore = mcEngine.SearchSome(NULL);
 	}
 
+	//The places excluded and removed, by their file's name, as the replace's edits left them.
+	asMarked.Init();
+	aszMarkedFiles.Init();
+	aiMarks.Init();
+	for (i = 0; bKeepMarks && (i < mpSearch->masFound.NumElements()); i++)
+	{
+		if (mpSearch->mpPane->IsResultRemoved((int64)i + 1) || mpSearch->mpPane->IsResultExcluded((int64)i + 1))
+		{
+			psPlace = mpSearch->masFound.Get(i);
+			memcpy(asMarked.Add(), psPlace, sizeof(SIDEFindPlace));
+			aszMarkedFiles.Add(mpSearch->maszFoundFiles.GetText(psPlace->uiFile));
+			aiMarks.Add(mpSearch->mpPane->IsResultRemoved((int64)i + 1) ? 1 : 0);
+		}
+	}
+	mpSearch->mpPane->ClearMarks();
+
 	//The tree's files are those something was found in.
 	mpSearch->maszFoundFiles.ReInit();
 	mpSearch->masFound.ReInit();
@@ -308,7 +345,26 @@ size CIDEFindWindow::Search(void)
 		psFound = mpSearch->masFound.Add();
 		memcpy(psFound, psPlace, sizeof(SIDEFindPlace));
 		psFound->uiFile = uiFiles - 1;
+		for (j = 0; j < asMarked.NumElements(); j++)
+		{
+			psMarked = asMarked.Get(j);
+			if ((psMarked->iLine == psFound->iLine) && (psMarked->iColumn == psFound->iColumn) && (StringCompare(aszMarkedFiles.GetText(j), mcEngine.GetFileName(uiFile)) == 0))
+			{
+				if (aiMarks.GetValue(j) != 0)
+				{
+					mpSearch->mpPane->SetResultRemoved((int64)mpSearch->masFound.NumElements());
+				}
+				else
+				{
+					mpSearch->mpPane->SetResultExcluded((int64)mpSearch->masFound.NumElements(), true);
+				}
+				break;
+			}
+		}
 	}
+	aiMarks.Kill();
+	aszMarkedFiles.Kill();
+	asMarked.Kill();
 
 	mpSearch->mszFoundTitle.Set(mpSearch->mbFoundReplacing ? "Replace '" : "Occurrences of '");
 	mpSearch->mszFoundTitle.Append(mpSearch->msFoundQuery.szText);
@@ -319,13 +375,7 @@ size CIDEFindWindow::Search(void)
 	}
 	mpSearch->mszFoundTitle.Append("' ");
 	mcEngine.GetScope()->AppendName(mpcContent, &mpSearch->mszFoundTitle);
-	mpSearch->mszFoundTitle.Append("  ");
-	AppendIDECount(&mpSearch->mszFoundTitle, mpSearch->masFound.NumElements(), " match in ", " matches in ");
-	AppendIDECount(&mpSearch->mszFoundTitle, uiFiles, " file", " files");
-	if (bMore || (mcEngine.NumPlaces() > IDE_FIND_RESULTS_MAXIMUM))
-	{
-		mpSearch->mszFoundTitle.Append(", only the first are listed");
-	}
+	mpSearch->mbFoundMore = bMore || (mcEngine.NumPlaces() > IDE_FIND_RESULTS_MAXIMUM);
 
 	mpSearch->mbFound = true;
 	mpSearch->mbMoved = false;
@@ -404,7 +454,8 @@ size CIDEFindWindow::GetCommonDirectoryLength(void)
 //
 // The tree of what was found: under what was looked for, each file with
 // how many are in it (and its directory, from where the files' paths
-// differ), and under it each result's line, as it is now.
+// differ), and under it each result's line, as it is now.  Results
+// removed aren't shown, nor a file with none left.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindWindow::ShowResults(bool bKeepSelected)
@@ -422,6 +473,9 @@ void CIDEFindWindow::ShowResults(bool bKeepSelected)
 	const char*			szName;
 	size				uiCommon;
 	size				uiCount;
+	size				uiShown;
+	size				uiFiles;
+	size				uiFile;
 	size				i;
 	size				j;
 	int64				iSelectedData;
@@ -441,21 +495,56 @@ void CIDEFindWindow::ShowResults(bool bKeepSelected)
 		return;
 	}
 
-	iRoot = mpSearch->mpPane->AddTitle(mpSearch->mszFoundTitle.Text());
+	//How many are shown, in how many files: those removed aren't.
+	uiShown = 0;
+	uiFiles = 0;
+	uiFile = MAX_SIZE;
+	for (i = 0; i < mpSearch->masFound.NumElements(); i++)
+	{
+		if (!mpSearch->mpPane->IsResultRemoved((int64)i + 1))
+		{
+			uiShown++;
+			if (mpSearch->masFound.Get(i)->uiFile != uiFile)
+			{
+				uiFile = mpSearch->masFound.Get(i)->uiFile;
+				uiFiles++;
+			}
+		}
+	}
+	szText.Init(mpSearch->mszFoundTitle);
+	szText.Append("  ");
+	AppendIDECount(&szText, uiShown, " match in ", " matches in ");
+	AppendIDECount(&szText, uiFiles, " file", " files");
+	if (mpSearch->mbFoundMore)
+	{
+		szText.Append(", only the first are listed");
+	}
+	iRoot = mpSearch->mpPane->AddTitle(szText.Text());
+	szText.Kill();
 
 	//Every file starts open, however many results there are: the tree only has components for the rows in view.
 	uiCommon = GetCommonDirectoryLength();
 	cLines.Init(&mpcContent->GetDocuments());
 	for (i = 0; i < mpSearch->masFound.NumElements(); i += uiCount)
 	{
+		//A file's results, those removed left out: a file with none left isn't shown.
 		psPlace = mpSearch->masFound.Get(i);
 		for (uiCount = 1; (i + uiCount < mpSearch->masFound.NumElements()) && (mpSearch->masFound.Get(i + uiCount)->uiFile == psPlace->uiFile); uiCount++)
 		{
 		}
+		uiShown = 0;
+		for (j = i; j < i + uiCount; j++)
+		{
+			uiShown += mpSearch->mpPane->IsResultRemoved((int64)j + 1) ? 0 : 1;
+		}
+		if (uiShown == 0)
+		{
+			continue;
+		}
 		szFile = mpSearch->maszFoundFiles.GetText(psPlace->uiFile);
 		szName = GetIDEFileNamePart(szFile);
 		szText.Init("  ");
-		AppendIDECount(&szText, uiCount, " match", " matches");
+		AppendIDECount(&szText, uiShown, " match", " matches");
 		if ((size)(szName - szFile) > uiCommon + 1)
 		{
 			szText.Append("  ");
@@ -470,6 +559,10 @@ void CIDEFindWindow::ShowResults(bool bKeepSelected)
 		bFileText = mpSearch->mbFoundReplacing && mpcContent->GetDocuments()->GetFileText(szFile, &cFile, &szFileText, &uiFileLength);
 		for (j = i; j < i + uiCount; j++)
 		{
+			if (mpSearch->mpPane->IsResultRemoved((int64)j + 1))
+			{
+				continue;
+			}
 			psPlace = mpSearch->masFound.Get(j);
 			szNote.Init();
 			if (bFileText)
@@ -756,8 +849,8 @@ size CIDEFindWindow::ReplaceFound(CArrayInt* paiResults)
 	}
 	mpcContent->GetEdit()->EndUndoGroup();
 
-	//What is left to replace, if anything, is found again.
-	Search();
+	//What is left to replace, if anything, is found again, what was excluded or removed still so.
+	SearchAgain(true);
 
 	szStatus.Init("Replaced ");
 	AppendIDECount(&szStatus, uiReplaced, " occurrence in ", " occurrences in ");
@@ -785,21 +878,27 @@ size CIDEFindWindow::ReplaceFound(CArrayInt* paiResults)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindWindow::AppendReplaceQuestion(CChars* pszDest)
 {
+	CArrayInt	aiResults;
+	size		uiFiles;
+
+	aiResults.Init();
+	AddReplacedResults(&aiResults, &uiFiles);
 	pszDest->Append("Replace ");
-	AppendIDECount(pszDest, mpSearch->masFound.NumElements(), " occurrence of '", " occurrences of '");
+	AppendIDECount(pszDest, aiResults.NumElements(), " occurrence of '", " occurrences of '");
 	pszDest->Append(mpSearch->msFoundQuery.szText);
 	pszDest->Append("' with '");
 	pszDest->Append(mpSearch->mszFoundReplace);
 	pszDest->Append("' in ");
-	AppendIDECount(pszDest, mpSearch->maszFoundFiles.NumElements(), " file?", " files?");
+	AppendIDECount(pszDest, uiFiles, " file?", " files?");
+	aiResults.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every result replaced but those left out (Exclude).  With bAsk the
-// user is asked first, how many there are in how many files said: the
-// dialog's Replace All, which hasn't shown them.
+// Every result replaced but those excluded or removed.  With bAsk it is
+// asked first, how many there are in how many files said: the dialog's
+// Replace All, which hasn't shown them.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEFindWindow::ReplaceAllFound(bool bAsk)
@@ -807,7 +906,6 @@ size CIDEFindWindow::ReplaceAllFound(bool bAsk)
 	CChars		szQuestion;
 	CArrayInt	aiResults;
 	size		uiReplaced;
-	size		i;
 	bool		bReplace;
 
 	if (!CanReplaceFound())
@@ -828,24 +926,10 @@ size CIDEFindWindow::ReplaceAllFound(bool bAsk)
 			return 0;
 		}
 	}
-	if (!mpSearch->mpPane->HasExcluded())
-	{
-		return ReplaceFound(NULL);
-	}
 	aiResults.Init();
-	for (i = 0; i < mpSearch->masFound.NumElements(); i++)
-	{
-		if (!mpSearch->mpPane->IsExcluded((int64)i + 1))
-		{
-			aiResults.Add((int)i);
-		}
-	}
-	uiReplaced = 0;
-	if (aiResults.NumElements() > 0)
-	{
-		uiReplaced = ReplaceFound(&aiResults);
-	}
-	else
+	AddReplacedResults(&aiResults, NULL);
+	uiReplaced = (aiResults.NumElements() > 0) ? ReplaceFound(&aiResults) : 0;
+	if (aiResults.NumElements() == 0)
 	{
 		mpcContent->ShowStatus("Nothing was replaced: every result is excluded.");
 	}
@@ -856,8 +940,42 @@ size CIDEFindWindow::ReplaceAllFound(bool bAsk)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The results Replace All replaces, in order: every one not excluded or
+// removed, as IntelliJ's.  How many files they are in, if puiFiles.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindWindow::AddReplacedResults(CArrayInt* paiResults, size* puiFiles)
+{
+	size	uiFiles;
+	size	uiFile;
+	size	i;
+
+	uiFiles = 0;
+	uiFile = MAX_SIZE;
+	for (i = 0; i < mpSearch->masFound.NumElements(); i++)
+	{
+		if (!mpSearch->mpPane->IsResultExcluded((int64)i + 1) && !mpSearch->mpPane->IsResultRemoved((int64)i + 1))
+		{
+			paiResults->Add((int)i);
+			if (mpSearch->masFound.Get(i)->uiFile != uiFile)
+			{
+				uiFile = mpSearch->masFound.Get(i)->uiFile;
+				uiFiles++;
+			}
+		}
+	}
+	if (puiFiles)
+	{
+		*puiFiles = uiFiles;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The results of the tree's selected row replaced: the result it is, or
-// every result under it (a file's, or all of them from the first row).
+// every result under it (a file's, or all of them from the first row),
+// but those excluded.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEFindWindow::ReplaceSelectedFound(void)
@@ -878,14 +996,14 @@ size CIDEFindWindow::ReplaceSelectedFound(void)
 	}
 	aiResults.Init();
 	AddNodeResults(iNode, &aiResults);
-	uiReplaced = 0;
-	if (aiResults.NumElements() > 0)
+	uiReplaced = (aiResults.NumElements() > 0) ? ReplaceFound(&aiResults) : 0;
+	if ((aiResults.NumElements() == 0) && (mpSearch->mpPane->GetResultData(iNode) != 0))
 	{
-		uiReplaced = ReplaceFound(&aiResults);
+		mpcContent->ShowStatus("Nothing was replaced: the selected result is excluded.  Include (Insert) it to replace it.");
 	}
-	else if (mpSearch->mpPane->IsNodeExcluded(iNode))
+	else if (aiResults.NumElements() == 0)
 	{
-		mpcContent->ShowStatus("Nothing was replaced: the selected results are excluded.");
+		mpcContent->ShowStatus("Nothing was replaced: every result under the selected row is excluded.");
 	}
 	aiResults.Kill();
 	return uiReplaced;
@@ -895,7 +1013,7 @@ size CIDEFindWindow::ReplaceSelectedFound(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The results that are a node or under it, in the tree's order, which is
-// the order they were found in; not those left out (Exclude).
+// the order they were found in, but those excluded.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindWindow::AddNodeResults(int32 iNode, CArrayInt* paiResults)
@@ -906,7 +1024,7 @@ void CIDEFindWindow::AddNodeResults(int32 iNode, CArrayInt* paiResults)
 
 	pTree = mpSearch->mpPane->GetTree();
 	iData = mpSearch->mpPane->GetResultData(iNode);
-	if ((iData > 0) && ((size)iData <= mpSearch->masFound.NumElements()) && !mpSearch->mpPane->IsExcluded(iData))
+	if ((iData > 0) && ((size)iData <= mpSearch->masFound.NumElements()) && !mpSearch->mpPane->IsResultExcluded(iData))
 	{
 		paiResults->Add((int)(iData - 1));
 	}
@@ -963,6 +1081,29 @@ const char* CIDEFindWindow::GetResultsWindowName(void) { return "find"; }
 
 
 bool CIDEFindWindow::RerunsResults(void) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Results can be excluded (Replace All and Replace Selected leave them),
+// included and removed, as IntelliJ's.  Rows removed: the tab they were
+// in is made again without them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindWindow::ExcludesResults(void) { return true; }
+
+
+void CIDEFindWindow::ShowResultsAgain(CIDEResultsPane* pcPane)
+{
+	Ptr<CIDEFindSearch>	pSearch;
+
+	pSearch = AsIDEFindSearch(mpTabs->FindSearch(pcPane));
+	if (pSearch.IsNotNull())
+	{
+		mpSearch = pSearch;
+		ShowResults(true);
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////

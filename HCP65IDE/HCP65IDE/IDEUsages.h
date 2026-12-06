@@ -207,6 +207,8 @@ public:
 	bool				CanRerunResults(CIDEResultsPane* pcPane) override;
 	void				GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) override;
 	void				RerunResults(CIDEResultsPane* pcPane) override;
+	bool				ExcludesResults(void) override;
+	void				ShowResultsAgain(CIDEResultsPane* pcPane) override;
 	Ptr<CIDEResultsSearch>	CreateResultsSearch(void) override;
 	void				ResultsSearchChosen(Ptr<CIDEResultsSearch> pSearch) override;
 

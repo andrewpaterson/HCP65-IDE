@@ -206,6 +206,7 @@ protected:
 	void	CommandResultstoolbar(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandResultsempty(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandResultsmenuclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintresults(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintfindparts(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintfind(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandRename(const char* szArgument, Ptr<CIDEEditorTab> pTab);

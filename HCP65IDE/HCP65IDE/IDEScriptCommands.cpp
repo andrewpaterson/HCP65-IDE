@@ -429,6 +429,24 @@ void CIDEScript::CommandResultsmenuclick(const char* szArgument, Ptr<CIDEEditorT
 
 //////////////////////////////////////////////////////////////////////////
 //
+// printresults:<...>:
+// printresults:<window>: the window's results tree, each node indented by its depth, an excluded one marked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintresults(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEResultsPane>	pPane;
+
+	pPane = FindResultsPane(szArgument);
+	if (pPane.IsNotNull())
+	{
+		PrintTree(pPane->GetTree(), MAX_SIZE);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // printfindparts:
 // The Find tool window's rows with their parts marked, as the usageparts step's.
 //

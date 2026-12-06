@@ -20,7 +20,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __IDE_RESULTS_PANE_H__
 #define __IDE_RESULTS_PANE_H__
-#include "BaseLib/ArrayInt64.h"
 #include "StandardLib/Object.h"
 #include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
@@ -39,6 +38,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/FileChooser.h"
 #include "WindowLib/MessageDialog.h"
 #include "WindowLib/Label.h"
+#include "BaseLib/ArrayInt64.h"
 
 
 
@@ -52,6 +52,9 @@ struct SIDELineColour
 
 
 size	FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDest, size uiMaximum);
+
+
+#define IDE_RESULTS_EXCLUDED_MARK	"(excluded) "	//Before an excluded row in Export's text, as IntelliJ's.
 
 
 class CIDEContent;
@@ -85,6 +88,13 @@ public:
 	//What a pane with no results yet shows instead of its tree and preview, one dim centred line as IntelliJ's empty
 	//views (Find Usages': "Find usages of a symbol with Alt+F7"); left empty, the default, the tree shows as it is.
 	virtual void	GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest);
+
+	//Whether its results can be excluded, included and removed, as IntelliJ's usage view's (Find Usages', Find in
+	//Files', Duplicates', Bookmarks'; NextIDEWork.txt item 16); false, the default, for none.  Its tree made again
+	//with the marks kept and the selected result kept, after rows were removed (the pane's IsResultRemoved says which
+	//to leave out).
+	virtual bool	ExcludesResults(void);
+	virtual void	ShowResultsAgain(CIDEResultsPane* pcPane);
 };
 
 
@@ -151,11 +161,14 @@ public:
 //shown), Expand All and Collapse All, then whatever its source adds (AddMenuCommand: Find's Replace Selected), and
 //the command that Delete runs in the tree too (SetDeleteCommand: Bookmarks' Remove Bookmark).
 //
-//As IntelliJ's, a result, or a file's or a group's results, can be left out (Exclude, on Delete unless the source has
-//its own Delete command) and brought back (Include): a result left out is kept, drawn struck through in the dim font,
-//and a group struck while all its results are.  Next and Previous Occurrence and Export pass over them, and the Find
-//window's Replace leaves them.  What is left out is kept by the results' data while the same results are shown again
-//(BeginShow keeping the selection), and forgotten when new ones are (BeginShow not keeping it).
+//A source that excludes results (CIDEResultsSource::ExcludesResults) has, after Copy, IntelliJ's Exclude (Delete),
+//Include (Insert) and Remove (Control+X; NextIDEWork.txt item 16).  Exclude strikes the selected row through and every
+//row under it, and a group once every row under it is; nothing is taken out, and Next and Previous Occurrence step
+//over it.  Include undoes it.  Remove takes the selected row out, and every row under it: its source makes the tree
+//again without them (ShowResultsAgain), leaving out a group with nothing left in it, and nothing brings them back but
+//a new search.  The marks are kept by a result's data, through the tree being made again (a grouping changed), until
+//its source clears them (ClearMarks: a new search).  With a command of its own on Delete (Bookmarks') Exclude and
+//Include have no keys.
 //
 //Whatever lets go of a pane before the IDE closes calls Detach first.
 //A result's row, for colouring its names when it is first shown: its node, its place (its file in the pane's list),
@@ -205,11 +218,16 @@ protected:
 	bool				mbAutoscroll;  //The result nearest the active editor's caret is selected as the caret moves.
 	Ptr<CMessageDialog>	mpExportDialog;  //Export's, while it is shown.
 	Ptr<CFileChooser>	mpExportChooser;
-	CArrayInt64			maiExcluded;  //The data of the results left out, sorted.
+	Ptr<CCommand>		mpExcludeCommand;  //Its source's results can be excluded: these are its menu's, NULL if not.
+	Ptr<CCommand>		mpIncludeCommand;
+	Ptr<CCommand>		mpRemoveCommand;
+	Ptr<CInputAction>	mpIncludeAction;  //Insert in the tree.
+	Ptr<CInputAction>	mpRemoveAction;  //Control+X in it.
+	CArrayInt64			maiExcluded;  //The data of the results excluded, and of those removed, in order.
+	CArrayInt64			maiRemoved;
 	CArrayIDEResultRows	masRows;  //The results' rows (AddResult's), by node.
 	CArrayChars			maszRowFiles;  //Their files, each run of a file's results one entry.
 	size				muiLastRowFile;
-	Ptr<CCommand>		mpExcludeCommand;
 
 public:
 	void	Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, const char* szNoun, bool bSelectOnOpen);
@@ -231,11 +249,15 @@ public:
 	int32				AddMessage(int32 iParent, const char* szText, const char* szDetail, Ptr<CImageCel> pIcon, int64 iData);
 	int32				FindResultNode(int64 iData);
 	int64				GetResultData(int32 iNode);
+	bool				IsResultExcluded(int64 iData);
+	bool				IsResultRemoved(int64 iData);
+	void				SetResultExcluded(int64 iData, bool bExcluded);
+	void				SetResultRemoved(int64 iData);
+	void				ClearMarks(void);
+	bool				Exclude(void);
+	bool				Include(void);
+	bool				Remove(void);
 	bool				HasResults(void);
-	bool				IsExcluded(int64 iData);
-	bool				HasExcluded(void);
-	bool				IsNodeExcluded(int32 iNode);
-	bool				ExcludeSelected(bool bExclude);
 	bool				OpenResult(int32 iNode, bool bSelect);
 	bool				Step(bool bNext, bool bKeepKeys);
 	void				ShowSelected(void);
@@ -296,17 +318,19 @@ protected:
 	void				CopySelectedRow(void);
 	void				DeleteSelectedRow(void);
 	bool				HasSelectedRow(void);
-	void				ExcludeRow(void);
-	void				IncludeRow(void);
+	void				AddDeleteAction(void);
+	void				ExcludeSelected(void);
+	void				IncludeSelected(void);
+	void				RemoveSelected(void);
 	bool				CanExclude(void);
 	bool				CanInclude(void);
+	bool				CanRemove(void);
+	bool				SelectedHasResult(bool bExcluded);
+	void				AddNodeResults(int32 iNode, CArrayInt64* paiDest);
+	void				ShowMarks(void);
+	int32				FindSubtreeEnd(int32 iNode);
 	void				SetResultRanges(SIDEResultRow* psRow, const char* szText, size uiTextLength, bool bNames);
 	void				NodeShowing(CTreeContainer* pcTree, int32 iNode);
-	void				SetNodeExcluded(int32 iNode, bool bExclude);
-	bool				HasNodeExclusion(int32 iNode, bool bExcluded);
-	void				StrikeExcluded(void);
-	bool				StrikeNode(int32 iNode);
-	bool				IsStepTarget(int32 iNode);
 };
 
 

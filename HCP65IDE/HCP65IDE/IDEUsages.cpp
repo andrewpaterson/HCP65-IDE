@@ -773,8 +773,9 @@ void CIDEUsages::ShowUsages(bool bKeepSelected)
 	uiInScope = 0;
 	for (i = 0; i < mpSearch->msFound.asUsages.NumElements(); i++)
 	{
-		//Those out of the scope aren't its usages at all; those the filters leave out are, and are counted as hidden.
-		if (!mpSearch->mcScope.ContainsLocation(mpcContent, &mpSearch->msFound.asUsages.Get(i)->sLocation))
+		//Those out of the scope aren't its usages at all, nor are those removed; those the filters leave out are, and are
+		//counted as hidden.
+		if (!mpSearch->mcScope.ContainsLocation(mpcContent, &mpSearch->msFound.asUsages.Get(i)->sLocation) || mpSearch->mpPane->IsResultRemoved((int64)i + 1))
 		{
 			continue;
 		}
@@ -1040,7 +1041,7 @@ bool CIDEUsagesSearch::Load(CObjectReader* pcFile) { return false; }
 //////////////////////////////////////////////////////////////////////////
 //
 // What was found is the search's, in place of what it had: psFound is
-// taken, not copied.
+// taken, not copied.  Nothing of it is excluded or removed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEUsagesSearch::SetFound(SIDEFoundUsages* psFound)
@@ -1049,6 +1050,7 @@ void CIDEUsagesSearch::SetFound(SIDEFoundUsages* psFound)
 	memcpy(&msFound, psFound, sizeof(SIDEFoundUsages));
 	mbFound = true;
 	mbMoved = false;
+	mpPane->ClearMarks();
 }
 
 
@@ -1798,6 +1800,28 @@ const char* CIDEUsages::GetResultsWindowName(void) { return "usages"; }
 
 
 bool CIDEUsages::RerunsResults(void) { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Usages can be excluded, included and removed, as IntelliJ's.  Rows
+// removed: the tab they were in is made again without them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEUsages::ExcludesResults(void) { return true; }
+
+
+void CIDEUsages::ShowResultsAgain(CIDEResultsPane* pcPane)
+{
+	Ptr<CIDEUsagesSearch>	pSearch;
+
+	pSearch = FindSearch(pcPane);
+	if (pSearch.IsNotNull())
+	{
+		mpSearch = pSearch;
+		ShowUsages(true);
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////

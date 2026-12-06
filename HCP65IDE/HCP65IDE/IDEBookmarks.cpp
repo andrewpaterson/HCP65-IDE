@@ -46,6 +46,7 @@ void CIDEBookmarks::Init(CIDEContent* pcContent)
 	mpcContent = pcContent;
 	masBookmarks.Init();
 	maiListed.Init();
+	mszListed.Init();
 	mbMoved = false;
 	miMoved = 0;
 	mbMarksDue = false;
@@ -62,6 +63,7 @@ void CIDEBookmarks::Class(void)
 	CIDEFeature::Class();
 	U_Unknown(CArrayIDEBookmarks, masBookmarks);
 	U_Unknown(CArrayInt, maiListed);
+	U_String(mszListed);
 	M_Pointer(mpPane);
 	M_Pointer(mpTool);
 	M_Pointer(mpPrompt);
@@ -84,6 +86,7 @@ void CIDEBookmarks::Free(void)
 		mpPrompt->GetAcceptedEvent()->Remove(this);
 	}
 	RemoveAll();
+	mszListed.Kill();
 	maiListed.Kill();
 	masBookmarks.Kill();
 }
@@ -764,6 +767,17 @@ int64 CIDEBookmarks::Poll(int64 iNow)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Rows can be excluded, included and removed, as IntelliJ's Bookmarks
+// window's; nothing reads an exclusion.  Rows removed: the list is made
+// again without them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBookmarks::ExcludesResults(void) { return true; }
+void CIDEBookmarks::ShowResultsAgain(CIDEResultsPane* pcPane) { ShowList(true); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The list shows the bookmarks where they are: no edit has moved them
 // since Poll last showed it (CleanupPlan2 K7, placesshown).
 //
@@ -778,7 +792,9 @@ bool CIDEBookmarks::IsMovedShown(void)
 //
 // The Bookmarks tool window's tree: how many there are, then each file
 // with a bookmark and under it its bookmarked lines in order, a mnemonic
-// after its line.
+// after its line.  Rows removed (Control+X) aren't shown, nor counted,
+// and they and the excluded stay so while the bookmarks listed are the
+// same, in the same files on the same lines.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBookmarks::ShowList(bool bKeepSelected)
@@ -788,9 +804,11 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 	SIDEBookmark*		psBookmark;
 	SIDEBookmark*		psOther;
 	CChars				szText;
+	CChars				szListed;
 	size				i;
 	size				j;
 	size				uiCount;
+	size				uiShown;
 	int64				iSelectedData;
 	int32				iRoot;
 	int32				iFile;
@@ -822,6 +840,23 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 		maiListed.InsertAt((int)i, j);
 	}
 
+	//A bookmark added, removed or moved: what was excluded or removed is listed again.
+	szListed.Init();
+	for (i = 0; i < maiListed.NumElements(); i++)
+	{
+		psBookmark = masBookmarks.Get((size)maiListed.GetValue(i));
+		szListed.Append(psBookmark->szFile);
+		szListed.Append(':');
+		szListed.Append(psBookmark->iLine);
+		szListed.Append('\n');
+	}
+	if (!szListed.Equals(mszListed))
+	{
+		mpPane->ClearMarks();
+		mszListed.Set(szListed);
+	}
+	szListed.Kill();
+
 	pTree = mpPane->GetTree();
 	iSelectedData = mpPane->BeginShow(bKeepSelected);
 	if (masBookmarks.NumElements() == 0)
@@ -830,8 +865,18 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 		mpPane->EndShow(iSelectedData);
 		return;
 	}
+	uiShown = 0;
+	for (i = 0; i < maiListed.NumElements(); i++)
+	{
+		uiShown += mpPane->IsResultRemoved((int64)i + 1) ? 0 : 1;
+	}
+	if (uiShown == 0)
+	{
+		mpPane->EndShow(iSelectedData);
+		return;
+	}
 	szText.Init("Bookmarks  ");
-	szText.Append((uint32)masBookmarks.NumElements());
+	szText.Append((uint32)uiShown);
 	iRoot = mpPane->AddTitle(szText.Text());
 	szText.Kill();
 
@@ -842,12 +887,25 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 		for (uiCount = 1; (i + uiCount < maiListed.NumElements()) && masBookmarks.Get((size)maiListed.GetValue(i + uiCount))->szFile.Equals(psBookmark->szFile); uiCount++)
 		{
 		}
+		uiShown = 0;
+		for (j = i; j < i + uiCount; j++)
+		{
+			uiShown += mpPane->IsResultRemoved((int64)j + 1) ? 0 : 1;
+		}
+		if (uiShown == 0)
+		{
+			continue;
+		}
 		szText.Init("  ");
-		szText.Append((uint32)uiCount);
+		szText.Append((uint32)uiShown);
 		iFile = mpPane->AddFileGroup(iRoot, psBookmark->szFile.Text(), szText.Text());
 		szText.Kill();
 		for (j = i; j < i + uiCount; j++)
 		{
+			if (mpPane->IsResultRemoved((int64)j + 1))
+			{
+				continue;
+			}
 			psBookmark = masBookmarks.Get((size)maiListed.GetValue(j));
 			szText.Init();
 			if (psBookmark->cMnemonic != '\0')

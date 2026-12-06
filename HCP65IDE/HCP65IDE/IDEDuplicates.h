@@ -152,6 +152,8 @@ public:
 	bool					CanRerunResults(CIDEResultsPane* pcPane) override;
 	void					GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) override;
 	void					RerunResults(CIDEResultsPane* pcPane) override;
+	bool					ExcludesResults(void) override;
+	void					ShowResultsAgain(CIDEResultsPane* pcPane) override;
 
 protected:
 	void	ShowQueuedDialog(void);
@@ -159,6 +161,8 @@ protected:
 	bool	SearchSome(int64 iUntil);
 	void	FinishSearch(void);
 	void	ShowResults(bool bKeepSelected);
+	size	FindGroupEnd(size uiFirst);
+	size	CountShown(size uiFirst, size uiEnd);
 	void	AppendGroupName(SIDEDuplicateGroup* psGroup, CChars* pszDest);
 };
 

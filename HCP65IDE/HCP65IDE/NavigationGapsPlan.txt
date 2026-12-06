@@ -166,6 +166,11 @@ as a list of results' data while the same results are shown; WindowLib's CTreeCo
 SetStruckFont (CTreeRow draws the line; TestTreeStruckNodes).  CIDEFindWindow's Replace All and Replace Selected leave
 the excluded.  The checks results-exclude, results-exclude-group and results-exclude-export.  Pages:
 Docs/ide/navigation.md (Leaving results out), design/navigation.md (Results windows); WindowLib's components.md.
+REPLACED 2026-12-06: NextIDEWork.txt item 16 built the same on another machine (Exclude on Delete, Include on Insert,
+Remove on Control+X, in the Find Usages, Find, Duplicates and Bookmarks trees, the marks kept through a regrouping and a
+replace, Export marking the excluded).  When the two met I kept item 16's, and its WindowLib struck nodes (a line
+across each part in its font's colour, no struck font); this stage's code and its three checks went.  Its build is in
+HCP65-IDE ec5a57a and CommonLibraries 991e88404.
 
 What there is: the Find tool window's Replace All, Replace Selected and a file's results (CIDEFindWindow:
 ReplaceAllFound, ReplaceSelectedFound, ReplaceFound).

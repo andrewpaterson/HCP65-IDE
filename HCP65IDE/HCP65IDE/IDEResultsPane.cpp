@@ -51,6 +51,8 @@ void CIDEResultsWindow::ReadSettings(CMarkupTag* pcSettings) {}
 void CIDEResultsWindow::WriteSettings(CXMLWriter* pcWriter) {}
 void CIDEResultsSource::RerunResults(CIDEResultsPane* pcPane) {}
 void CIDEResultsSource::GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) {}
+bool CIDEResultsSource::ExcludesResults(void) { return false; }
+void CIDEResultsSource::ShowResultsAgain(CIDEResultsPane* pcPane) {}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -115,13 +117,13 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	mbAutoscroll = false;
 	mbEmptyShown = false;
 	maiExcluded.Init();
+	maiRemoved.Init();
 	masRows.Init();
 	maszRowFiles.Init();
 	muiLastRowFile = MAX_SIZE;
 
 	mpTree = OMalloc<CTreeContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpTree->SetAlignment(CSH_Stretch, CSV_Top);
-	mpTree->SetStruckFont(mpcContent->GetDimFont());
 	mpTree->GetShowingEvent()->Add(this, &CIDEResultsPane::NodeShowing);
 	mpTree->GetActivationEvent()->Add(this, &CIDEResultsPane::ResultActivated);
 
@@ -168,14 +170,22 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	mpMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpMenu->AddItem(CreateCommand("Results.JumpToSource", "Jump to Source", "F4", ITI_Count, &CIDEResultsPane::JumpToSource, &CIDEResultsPane::HasSelectedRow, NULL));
 	mpMenu->AddItem(CreateCommand("Results.Copy", "Copy", "Control+C", ITI_Count, &CIDEResultsPane::CopySelectedRow, &CIDEResultsPane::HasSelectedRow, NULL));
+	if (mpcSource->ExcludesResults())
+	{
+		//IntelliJ's usage view's, on its keys: Delete, Insert (CIC_Include) and Control+X (the tree's Cut).
+		mpExcludeCommand = CreateCommand("Results.Exclude", "Exclude", "Delete", ITI_Count, &CIDEResultsPane::ExcludeSelected, &CIDEResultsPane::CanExclude, NULL);
+		mpIncludeCommand = CreateCommand("Results.Include", "Include", "Insert", ITI_Count, &CIDEResultsPane::IncludeSelected, &CIDEResultsPane::CanInclude, NULL);
+		mpRemoveCommand = CreateCommand("Results.Remove", "Remove", "Control+X", ITI_Count, &CIDEResultsPane::RemoveSelected, &CIDEResultsPane::CanRemove, NULL);
+		mpMenu->AddItem(mpExcludeCommand);
+		mpMenu->AddItem(mpIncludeCommand);
+		mpMenu->AddItem(mpRemoveCommand);
+		AddDeleteAction();
+		mpIncludeAction = mpTree->AddInputAction(CIC_Include, this, &CIDEResultsPane::IncludeSelected);
+		mpRemoveAction = mpTree->AddInputAction(CIC_Cut, this, &CIDEResultsPane::RemoveSelected);
+	}
 	mpMenu->AddSeparator();
 	mpMenu->AddItem(mpCommands->Find("Results.ExpandAll"));
 	mpMenu->AddItem(mpCommands->Find("Results.CollapseAll"));
-	mpMenu->AddSeparator();
-	mpExcludeCommand = CreateCommand("Results.Exclude", "Exclude", "Delete", ITI_Count, &CIDEResultsPane::ExcludeRow, &CIDEResultsPane::CanExclude, NULL);
-	mpMenu->AddItem(mpExcludeCommand);
-	mpMenu->AddItem(CreateCommand("Results.Include", "Include", "", ITI_Count, &CIDEResultsPane::IncludeRow, &CIDEResultsPane::CanInclude, NULL));
-	mpDeleteAction = mpTree->AddInputAction(CIC_Delete, this, &CIDEResultsPane::DeleteSelectedRow);
 	mpTree->SetContextMenu(mpMenu);
 
 	mpPanel = OMalloc<CGridContainer>(mpcContent->GetWindow());
@@ -219,11 +229,16 @@ void CIDEResultsPane::Class(void)
 	U_Bool(mbAutoscroll);
 	M_Pointer(mpExportDialog);
 	M_Pointer(mpExportChooser);
+	M_Pointer(mpExcludeCommand);
+	M_Pointer(mpIncludeCommand);
+	M_Pointer(mpRemoveCommand);
+	M_Pointer(mpIncludeAction);
+	M_Pointer(mpRemoveAction);
 	U_Unknown(CArrayInt64, maiExcluded);
+	U_Unknown(CArrayInt64, maiRemoved);
 	U_Unknown(CArrayIDEResultRows, masRows);
 	U_Unknown(CArrayChars, maszRowFiles);
 	U_Size(muiLastRowFile);
-	M_Pointer(mpExcludeCommand);
 }
 
 
@@ -260,6 +275,16 @@ void CIDEResultsPane::Free(void)
 				mpTree->RemoveInputAction(mpDeleteAction);
 				mpDeleteAction = NULL;
 			}
+			if (mpIncludeAction.IsNotNull())
+			{
+				mpTree->RemoveInputAction(mpIncludeAction);
+				mpIncludeAction = NULL;
+			}
+			if (mpRemoveAction.IsNotNull())
+			{
+				mpTree->RemoveInputAction(mpRemoveAction);
+				mpRemoveAction = NULL;
+			}
 			mpEscapeAction = NULL;
 			mpJumpAction = NULL;
 			mpCopyAction = NULL;
@@ -267,6 +292,7 @@ void CIDEResultsPane::Free(void)
 	}
 	maszRowFiles.Kill();
 	masRows.Kill();
+	maiRemoved.Kill();
 	maiExcluded.Kill();
 	mszNoun.Kill();
 }
@@ -288,10 +314,6 @@ int64 CIDEResultsPane::BeginShow(bool bKeepSelected)
 	{
 		iSelectedData = mpTree->GetNodeData(mpTree->GetSelectedNode());
 	}
-	if (!bKeepSelected)
-	{
-		maiExcluded.ReInit();
-	}
 	mpTree->RemoveAllNodes();
 	masRows.ReInit();
 	maszRowFiles.ReInit();
@@ -303,15 +325,16 @@ int64 CIDEResultsPane::BeginShow(bool bKeepSelected)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The nodes are made: the result that was selected is selected again,
-// or without one (or it has gone) the first result.
+// The nodes are made: the excluded struck through, and the result that
+// was selected is selected again, or without one (or it has gone) the
+// first result.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEResultsPane::EndShow(int64 iSelectedData)
 {
 	int32	iNode;
 
-	StrikeExcluded();
+	ShowMarks();
 	iNode = (iSelectedData > 0) ? FindResultNode(iSelectedData) : TREE_NO_NODE;
 	mbShowing = true;
 	mpTree->SelectNode((iNode != TREE_NO_NODE) ? iNode : FindResultNode(0));
@@ -357,7 +380,6 @@ void CIDEResultsPane::Clear(void)
 	masRows.ReInit();
 	maszRowFiles.ReInit();
 	muiLastRowFile = MAX_SIZE;
-	maiExcluded.ReInit();
 	mpPreview->Clear();
 	UpdateEmpty();
 	RefreshToolbar();
@@ -928,6 +950,298 @@ bool CIDEResultsPane::HasResults(void) { return FindResultNode(0) != TREE_NO_NOD
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the result (its data) is excluded, or removed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEResultsPane::IsResultExcluded(int64 iData)
+{
+	size	uiIndex;
+
+	return maiExcluded.FindInSorted(&iData, ComparePrimitive<int64>, &uiIndex);
+}
+
+
+bool CIDEResultsPane::IsResultRemoved(int64 iData)
+{
+	size	uiIndex;
+
+	return maiRemoved.FindInSorted(&iData, ComparePrimitive<int64>, &uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A result's marks given by its source, when what it found was found
+// again and it knows which results are the same (Find in Files' replace).
+// They show when the tree is next made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::SetResultExcluded(int64 iData, bool bExcluded)
+{
+	if (bExcluded)
+	{
+		maiExcluded.InsertIntoSorted(iData, true);
+	}
+	else
+	{
+		maiExcluded.RemoveFromSorted(iData);
+	}
+}
+
+
+void CIDEResultsPane::SetResultRemoved(int64 iData)
+{
+	maiRemoved.InsertIntoSorted(iData, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new search: nothing is excluded or removed.  They show when the tree
+// is next made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::ClearMarks(void)
+{
+	maiExcluded.ReInit();
+	maiRemoved.ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The data of the results that are iNode or under it, in the tree's
+// order.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::AddNodeResults(int32 iNode, CArrayInt64* paiDest)
+{
+	int32	iChild;
+	int64	iData;
+
+	iData = GetResultData(iNode);
+	if (iData > 0)
+	{
+		paiDest->Add(iData);
+	}
+	for (iChild = mpTree->GetFirstChild(iNode); iChild != TREE_NO_NODE; iChild = mpTree->GetNextSibling(iChild))
+	{
+		AddNodeResults(iChild, paiDest);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each row struck through as it is marked: a result if it is excluded, a
+// row grouping others once every row under it is struck.  A node's
+// children come after it, so they are seen to first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::ShowMarks(void)
+{
+	int32	iNode;
+	int32	iChild;
+	int64	iData;
+	bool	bStruck;
+
+	for (iNode = mpTree->NumNodes() - 1; iNode >= 0; iNode--)
+	{
+		iData = GetResultData(iNode);
+		if (iData > 0)
+		{
+			bStruck = IsResultExcluded(iData);
+		}
+		else
+		{
+			bStruck = mpTree->HasChildren(iNode);
+			for (iChild = mpTree->GetFirstChild(iNode); bStruck && (iChild != TREE_NO_NODE); iChild = mpTree->GetNextSibling(iChild))
+			{
+				bStruck = mpTree->IsNodeStruck(iChild);
+			}
+		}
+		mpTree->SetNodeStruck(iNode, bStruck);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Exclude, as IntelliJ's: the selected row and every row under it struck
+// through, and the groups every row of which is.  Include takes them back
+// in.  False if nothing changed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEResultsPane::Exclude(void)
+{
+	CArrayInt64	aiResults;
+	size		i;
+	bool		bChanged;
+
+	if (!HasSelectedRow() || mpExcludeCommand.IsNull())
+	{
+		return false;
+	}
+	aiResults.Init();
+	AddNodeResults(mpTree->GetSelectedNode(), &aiResults);
+	bChanged = false;
+	for (i = 0; i < aiResults.NumElements(); i++)
+	{
+		if (!IsResultExcluded(aiResults.GetValue(i)))
+		{
+			maiExcluded.InsertIntoSorted(aiResults.GetValue(i), true);
+			bChanged = true;
+		}
+	}
+	aiResults.Kill();
+	ShowMarks();
+	RefreshToolbar();
+	return bChanged;
+}
+
+
+bool CIDEResultsPane::Include(void)
+{
+	CArrayInt64	aiResults;
+	size		i;
+	bool		bChanged;
+
+	if (!HasSelectedRow() || mpIncludeCommand.IsNull())
+	{
+		return false;
+	}
+	aiResults.Init();
+	AddNodeResults(mpTree->GetSelectedNode(), &aiResults);
+	bChanged = false;
+	for (i = 0; i < aiResults.NumElements(); i++)
+	{
+		bChanged = maiExcluded.RemoveFromSorted(aiResults.GetValue(i)) || bChanged;
+	}
+	aiResults.Kill();
+	ShowMarks();
+	RefreshToolbar();
+	return bChanged;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Remove, as IntelliJ's: the selected row and every row under it are
+// taken out, and its source makes the tree again without them (and
+// without a group left with nothing in it).  The result after them is
+// selected, or the one before them if none is after.  False if nothing
+// was removed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEResultsPane::Remove(void)
+{
+	CArrayInt64	aiResults;
+	int32		iNode;
+	int32		iEnd;
+	int32		iNext;
+	size		i;
+
+	if (!HasSelectedRow() || mpRemoveCommand.IsNull())
+	{
+		return false;
+	}
+	iNode = mpTree->GetSelectedNode();
+	aiResults.Init();
+	AddNodeResults(iNode, &aiResults);
+	if (aiResults.NumElements() == 0)
+	{
+		aiResults.Kill();
+		return false;
+	}
+	for (i = 0; i < aiResults.NumElements(); i++)
+	{
+		maiRemoved.InsertIntoSorted(aiResults.GetValue(i), true);
+	}
+	aiResults.Kill();
+
+	//The rows a node has under it come straight after it.
+	iEnd = FindSubtreeEnd(iNode);
+	for (iNext = iEnd; (iNext < mpTree->NumNodes()) && (GetResultData(iNext) == 0); iNext++)
+	{
+	}
+	if (iNext >= mpTree->NumNodes())
+	{
+		for (iNext = iNode - 1; (iNext >= 0) && (GetResultData(iNext) == 0); iNext--)
+		{
+		}
+	}
+	mbShowing = true;
+	mpTree->SelectNode((iNext >= 0) ? iNext : TREE_NO_NODE);
+	mbShowing = false;
+	mpcSource->ShowResultsAgain(this);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The node after iNode and the rows under it.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEResultsPane::FindSubtreeEnd(int32 iNode)
+{
+	int32	iDepth;
+	int32	iEnd;
+
+	iDepth = mpTree->GetNodeDepth(iNode);
+	for (iEnd = iNode + 1; (iEnd < mpTree->NumNodes()) && (mpTree->GetNodeDepth(iEnd) > iDepth); iEnd++)
+	{
+	}
+	return iEnd;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The menu's and the keys' Exclude, Include and Remove, each usable while
+// the selected row has a result it would change.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::ExcludeSelected(void) { Exclude(); }
+void CIDEResultsPane::IncludeSelected(void) { Include(); }
+void CIDEResultsPane::RemoveSelected(void) { Remove(); }
+
+
+bool CIDEResultsPane::CanExclude(void) { return SelectedHasResult(false); }
+bool CIDEResultsPane::CanInclude(void) { return SelectedHasResult(true); }
+bool CIDEResultsPane::CanRemove(void) { return SelectedHasResult(false) || SelectedHasResult(true); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the selected row, or a row under it, is a result that is
+// excluded (bExcluded) or isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEResultsPane::SelectedHasResult(bool bExcluded)
+{
+	CArrayInt64	aiResults;
+	size		i;
+	bool		bHas;
+
+	if (!HasSelectedRow())
+	{
+		return false;
+	}
+	aiResults.Init();
+	AddNodeResults(mpTree->GetSelectedNode(), &aiResults);
+	bHas = false;
+	for (i = 0; !bHas && (i < aiResults.NumElements()); i++)
+	{
+		bHas = IsResultExcluded(aiResults.GetValue(i)) == bExcluded;
+	}
+	aiResults.Kill();
+	return bHas;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A result's place is opened in its editor, which gets the keys; with
 // bSelect its text is selected.  False if the node isn't a result's or
 // its place can't be opened.
@@ -965,10 +1279,10 @@ void CIDEResultsPane::ResultActivated(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Next or Previous Occurrence (CIDEOccurrences): the result below (or
-// above) the selected one in the tree, passing over those left out
-// (Exclude), is selected and its place opened in
+// above) the selected one in the tree is selected and its place opened in
 // its editor, which has the keys unless bKeepKeys (the tree was stepped
-// in).  Past the last (or first) nothing moves.
+// in).  An excluded result is stepped over, as IntelliJ's.  Past the last
+// (or first) nothing moves.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEResultsPane::Step(bool bNext, bool bKeepKeys)
@@ -985,7 +1299,7 @@ bool CIDEResultsPane::Step(bool bNext, bool bKeepKeys)
 	}
 	for (iNode += iStep; (iNode >= 0) && (iNode < mpTree->NumNodes()); iNode += iStep)
 	{
-		if (IsStepTarget(iNode))
+		if ((GetResultData(iNode) != 0) && !mpTree->IsNodeStruck(iNode))
 		{
 			mbShowing = true;
 			mpTree->SelectNode(iNode);
@@ -1268,24 +1582,41 @@ void CIDEResultsPane::AddMenuSeparator(void) { mpMenu->AddSeparator(); }
 //
 // A command of the pane's that its source made for taking the selected
 // row out (Bookmarks' Remove Bookmark): an item of the menu, and Delete
-// in the tree runs it while it can be, in place of Exclude.
+// in the tree runs it while it can be.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEResultsPane::SetDeleteCommand(Ptr<CCommand> pCommand)
 {
 	mpDeleteCommand = pCommand;
-	mpExcludeCommand->ClearKeys();
 	mpMenu->AddSeparator();
 	mpMenu->AddItem(pCommand);
+	AddDeleteAction();
+	if (mpExcludeCommand.IsNotNull())
+	{
+		//Exclude and Include have no keys there, as IntelliJ's Bookmarks window: Insert does nothing.
+		mpExcludeCommand->ClearKeys();
+		mpIncludeCommand->ClearKeys();
+		mpTree->RemoveInputAction(mpIncludeAction);
+		mpIncludeAction = NULL;
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Delete in the tree: the source's command (SetDeleteCommand), or
-// Exclude.
+// Delete in the tree: the source's command (SetDeleteCommand) if it has
+// one, else Exclude if its results can be.
 //
 //////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::AddDeleteAction(void)
+{
+	if (mpDeleteAction.IsNull())
+	{
+		mpDeleteAction = mpTree->AddInputAction(CIC_Delete, this, &CIDEResultsPane::DeleteSelectedRow);
+	}
+}
+
+
 void CIDEResultsPane::DeleteSelectedRow(void)
 {
 	if (mpDeleteCommand.IsNotNull())
@@ -1295,197 +1626,10 @@ void CIDEResultsPane::DeleteSelectedRow(void)
 			mpDeleteCommand->Run();
 		}
 	}
-	else if (CanExclude())
+	else if (mpExcludeCommand.IsNotNull())
 	{
-		ExcludeRow();
+		ExcludeSelected();
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a result's data (above 0) is of one left out.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEResultsPane::IsExcluded(int64 iData)
-{
-	size	uiIndex;
-
-	return (iData > 0) && maiExcluded.FindInSorted(&iData, ComparePrimitive<int64>, &uiIndex);
-}
-
-
-bool CIDEResultsPane::HasExcluded(void) { return maiExcluded.NumElements() > 0; }
-bool CIDEResultsPane::IsNodeExcluded(int32 iNode) { return mpTree->IsNodeStruck(iNode); }
-void CIDEResultsPane::ExcludeRow(void) { ExcludeSelected(true); }
-void CIDEResultsPane::IncludeRow(void) { ExcludeSelected(false); }
-bool CIDEResultsPane::CanExclude(void) { return HasNodeExclusion(mpTree->GetSelectedNode(), false); }
-bool CIDEResultsPane::CanInclude(void) { return HasNodeExclusion(mpTree->GetSelectedNode(), true); }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Exclude (bExclude) or Include: the selected row's results, the row's
-// own or every one under it, left out or brought back, and the rows
-// struck through again.  Excluded, the row below is selected, as
-// IntelliJ's moves on.  False if no row is selected.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEResultsPane::ExcludeSelected(bool bExclude)
-{
-	int32	iNode;
-	int32	iRow;
-
-	iNode = mpTree->GetSelectedNode();
-	if (iNode == TREE_NO_NODE)
-	{
-		return false;
-	}
-	SetNodeExcluded(iNode, bExclude);
-	StrikeExcluded();
-	if (bExclude)
-	{
-		mpTree->UpdateRows();
-		iRow = mpTree->FindNodeRow(iNode);
-		if ((iRow >= 0) && (iRow + 1 < mpTree->NumRows()))
-		{
-			mpTree->SelectNode(mpTree->GetRowNode(iRow + 1));
-			ShowSelected();
-		}
-	}
-	RefreshToolbar();
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A node's result, and those of every node under it, left out or
-// brought back.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEResultsPane::SetNodeExcluded(int32 iNode, bool bExclude)
-{
-	int64	iData;
-	int32	iChild;
-
-	iData = GetResultData(iNode);
-	if (iData > 0)
-	{
-		if (bExclude)
-		{
-			maiExcluded.InsertIntoSorted(iData, true);
-		}
-		else
-		{
-			maiExcluded.RemoveFromSorted(iData);
-		}
-	}
-	for (iChild = mpTree->GetFirstChild(iNode); iChild != TREE_NO_NODE; iChild = mpTree->GetNextSibling(iChild))
-	{
-		SetNodeExcluded(iChild, bExclude);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a node, or one under it, is a result that is left out (with
-// bExcluded) or isn't.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEResultsPane::HasNodeExclusion(int32 iNode, bool bExcluded)
-{
-	int64	iData;
-	int32	iChild;
-
-	if ((iNode < 0) || (iNode >= mpTree->NumNodes()))
-	{
-		return false;
-	}
-	iData = GetResultData(iNode);
-	if ((iData > 0) && (IsExcluded(iData) == bExcluded))
-	{
-		return true;
-	}
-	for (iChild = mpTree->GetFirstChild(iNode); iChild != TREE_NO_NODE; iChild = mpTree->GetNextSibling(iChild))
-	{
-		if (HasNodeExclusion(iChild, bExcluded))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Each row struck through or not: a result's while it is left out, a
-// group's while every result under it is.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEResultsPane::StrikeExcluded(void)
-{
-	int32	iNode;
-
-	for (iNode = 0; iNode < mpTree->NumNodes(); iNode++)
-	{
-		if (mpTree->GetNodeParent(iNode) == TREE_NO_NODE)
-		{
-			StrikeNode(iNode);
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A node and those under it struck through or not.  Whether it is: a
-// result's node by its own result, another by whether it has results
-// under it, all of them left out.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEResultsPane::StrikeNode(int32 iNode)
-{
-	int64	iData;
-	int32	iChild;
-	bool	bStruck;
-	bool	bAll;
-	bool	bAny;
-
-	bAll = true;
-	bAny = false;
-	for (iChild = mpTree->GetFirstChild(iNode); iChild != TREE_NO_NODE; iChild = mpTree->GetNextSibling(iChild))
-	{
-		if (StrikeNode(iChild))
-		{
-			bAny = true;
-		}
-		else if (HasNodeExclusion(iChild, false))
-		{
-			bAll = false;
-		}
-	}
-	iData = GetResultData(iNode);
-	bStruck = (iData > 0) ? IsExcluded(iData) : (bAny && bAll);
-	mpTree->SetNodeStruck(iNode, bStruck);
-	return bStruck;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether Next and Previous Occurrence stop at a node: a result's, not
-// left out.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEResultsPane::IsStepTarget(int32 iNode)
-{
-	int64	iData;
-
-	iData = GetResultData(iNode);
-	return (iData > 0) && !IsExcluded(iData);
 }
 
 
@@ -1645,9 +1789,9 @@ bool CIDEResultsPane::AutoscrollFromSource(const char* szFileName, int32 iLine)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The tree's rows as they are shown (the open nodes' and no others, and
-// not those left out), appended as text: each on a line, two spaces in
-// for each depth.  How many.
+// The tree's rows as they are shown (the open nodes' and no others),
+// appended as text: each on a line, two spaces in for each depth.  How
+// many.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEResultsPane::AppendShownText(CChars* pszDest)
@@ -1656,21 +1800,18 @@ size CIDEResultsPane::AppendShownText(CChars* pszDest)
 	int32	iRow;
 	int32	iNode;
 	int32	iDepth;
-	size	uiRows;
 
 	mpTree->UpdateRows();
-	uiRows = 0;
 	for (iRow = 0; iRow < mpTree->NumRows(); iRow++)
 	{
 		iNode = mpTree->GetRowNode(iRow);
-		if (mpTree->IsNodeStruck(iNode))
-		{
-			continue;
-		}
-		uiRows++;
 		for (iDepth = mpTree->GetNodeDepth(iNode); iDepth > 0; iDepth--)
 		{
 			pszDest->Append("  ");
+		}
+		if (mpTree->IsNodeStruck(iNode))
+		{
+			pszDest->Append(IDE_RESULTS_EXCLUDED_MARK);
 		}
 		szNode.Init();
 		mpTree->GetNodeText(iNode, &szNode);
@@ -1678,7 +1819,7 @@ size CIDEResultsPane::AppendShownText(CChars* pszDest)
 		szNode.Kill();
 		pszDest->Append('\n');
 	}
-	return uiRows;
+	return (size)mpTree->NumRows();
 }
 
 
@@ -1844,7 +1985,7 @@ bool CIDEResultsPane::CanStep(bool bNext)
 	}
 	for (iNode += iStep; (iNode >= 0) && (iNode < mpTree->NumNodes()); iNode += iStep)
 	{
-		if (IsStepTarget(iNode))
+		if ((GetResultData(iNode) != 0) && !mpTree->IsNodeStruck(iNode))
 		{
 			return true;
 		}

@@ -717,6 +717,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "resultstoolbar:", true, false, &CIDEScript::CommandResultstoolbar },
 		{ "resultsempty:", true, false, &CIDEScript::CommandResultsempty },
 		{ "resultsmenuclick:", true, false, &CIDEScript::CommandResultsmenuclick },
+		{ "printresults:", true, false, &CIDEScript::CommandPrintresults },
 		{ "printfindparts", false, false, &CIDEScript::CommandPrintfindparts },
 		{ "printfind", false, false, &CIDEScript::CommandPrintfind },
 		{ "rename", false, false, &CIDEScript::CommandRename },
@@ -1577,8 +1578,7 @@ void CIDEScript::PrintPanePreview(Ptr<CIDEResultsPane> pPane)
 // enumerator's or a template parameter's, {f:...} a function's, {v:...}
 // a variable's, {i:...} a field's, {a:...} a parameter's, {N:...} a
 // namespace's or a label's; {?:...} for any other; and
-// "(icon)" after a node that has one, "(struck)" after one struck through
-// (a result left out).
+// "(icon)" after a node that has one.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::PrintTreeParts(Ptr<CTreeContainer> pTree)
@@ -1677,7 +1677,7 @@ void CIDEScript::PrintTreeParts(Ptr<CTreeContainer> pTree)
 		{
 			printf("  ");
 		}
-		printf("%s%s%s\n", szLine.Text(), pTree->GetNodeIcon(iNode).IsNotNull() ? " (icon)" : "", pTree->IsNodeStruck(iNode) ? " (struck)" : "");
+		printf("%s%s\n", szLine.Text(), pTree->GetNodeIcon(iNode).IsNotNull() ? " (icon)" : "");
 		szLine.Kill();
 		szNode.Kill();
 	}
@@ -1687,7 +1687,7 @@ void CIDEScript::PrintTreeParts(Ptr<CTreeContainer> pTree)
 //////////////////////////////////////////////////////////////////////////
 //
 // A tree's first uiMaximum nodes (MAX_SIZE for all), each indented by its
-// depth, "(struck)" after one struck through (a result left out).
+// depth, a struck through node (excluded) marked as Export marks it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::PrintTree(Ptr<CTreeContainer> pTree, size uiMaximum)
@@ -1704,7 +1704,7 @@ void CIDEScript::PrintTree(Ptr<CTreeContainer> pTree, size uiMaximum)
 		{
 			printf("  ");
 		}
-		printf("%s%s\n", szNode.Text(), pTree->IsNodeStruck(iNode) ? " (struck)" : "");
+		printf("%s%s\n", pTree->IsNodeStruck(iNode) ? IDE_RESULTS_EXCLUDED_MARK : "", szNode.Text());
 		szNode.Kill();
 	}
 }

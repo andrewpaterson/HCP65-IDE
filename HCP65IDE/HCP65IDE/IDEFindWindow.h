@@ -53,7 +53,8 @@ DESTRUCTABLE(CIDEFindSearch);
 public:
 	CArrayChars				maszFoundFiles;  //The files the tree's results are in.
 	CArrayIDEFindPlaces		masFound;  //The tree's results, each line's by its node's data less one.
-	CChars					mszFoundTitle;  //The tree's first row.
+	CChars					mszFoundTitle;  //The tree's first row, without how many are shown in how many files.
+	bool					mbFoundMore;  //More were found than are listed.
 	bool					mbFound;  //Something has been looked for.
 	bool					mbMoved;  //Edits have moved results since the tree was shown, the last at miMoved.
 	int64					miMoved;
@@ -133,11 +134,15 @@ public:
 	bool					CanRerunResults(CIDEResultsPane* pcPane) override;
 	void					GetEmptyText(CIDEResultsPane* pcPane, CChars* pszDest) override;
 	void					RerunResults(CIDEResultsPane* pcPane) override;
+	bool					ExcludesResults(void) override;
+	void					ShowResultsAgain(CIDEResultsPane* pcPane) override;
 
 protected:
 	void				ReplaceAllClicked(void);
 	void				ReplaceSelectedClicked(void);
 	void				AddNodeResults(int32 iNode, CArrayInt* paiResults);
+	size				SearchAgain(bool bKeepMarks);
+	void				AddReplacedResults(CArrayInt* paiResults, size* puiFiles);
 	bool				GetReplacement(const char* szText, size uiLength, SIDEFindPlace* psPlace, CChars* pszDest);
 	void				ShowResults(bool bKeepSelected);
 	size				GetCommonDirectoryLength(void);
