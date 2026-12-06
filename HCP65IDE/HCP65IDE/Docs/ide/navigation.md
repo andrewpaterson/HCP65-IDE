@@ -137,9 +137,11 @@ Ctrl+Q on a name shows, under the caret's line:
   code, each once, at the first place in it (`shapes.md:3`), at most eight.
 
 The comment is the `//` lines directly over the name's definition (the banner over a function in its
-`.cpp`), or, with none there, the `//` comment after it on its line, as a field has.  If the definition has
-neither, the declaration's is shown.  The slashes are left out, and so are a banner's rules of slashes, so
-an empty banner shows nothing.  Nothing in the comment is read as markup.  A macro's name shows its
+`.cpp`), or a `/* */` or `/** */` comment that ends directly over it, or, with none there, the comment after
+it on its line, as a field has (`//`, `///<`, `/* */` or `/**<`).  If the definition has none, the
+declaration's is shown.  The slashes, a block comment's opening and closing marks and the stars down its side
+are left out, and so are a banner's rules, so an empty banner shows nothing.  Nothing in the comment is read
+as markup: a Doxygen `@param` is shown as it is written.  A macro's name shows its
 `#define` and the comment over that.
 
 The file and line the name is declared at, and each page, are in the link colour: click one to go there.

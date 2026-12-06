@@ -701,12 +701,60 @@ static bool ReadIDESymbolInfoAt(CIDEContent* pcContent, const char* szKey, CArra
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where the /* */ comment that ends on the line before uiLineStart
+// starts, with nothing but white space before it on its line, and that
+// line's end in *puiEnd.  MAX_SIZE if the line before doesn't end a
+// block comment, or its comment follows code.
+//
+//////////////////////////////////////////////////////////////////////////
+static size FindIDEBlockCommentAbove(const char* szText, size uiLineStart, size* puiEnd)
+{
+	size	uiEnd;
+	size	uiOpen;
+	size	uiOpenLine;
+
+	if (uiLineStart == 0)
+	{
+		return MAX_SIZE;
+	}
+	uiEnd = SkipIDEWhiteSpaceBack(szText, uiLineStart);
+	if ((uiEnd < 2) || (szText[uiEnd - 1] != '/') || (szText[uiEnd - 2] != '*') || (FindIDELineStart(szText, uiEnd - 1) != FindIDELineStart(szText, uiLineStart - 1)))
+	{
+		//The line before doesn't end with */ (a blank line between them parts them).
+		return MAX_SIZE;
+	}
+	for (uiOpen = uiEnd - 2; uiOpen > 0; uiOpen--)
+	{
+		if ((szText[uiOpen - 1] == '/') && (szText[uiOpen] == '*'))
+		{
+			break;
+		}
+	}
+	if (uiOpen == 0)
+	{
+		return MAX_SIZE;
+	}
+	uiOpen--;
+	uiOpenLine = FindIDELineStart(szText, uiOpen);
+	if (SkipIDEBlanks(szText, uiOpenLine) != uiOpen)
+	{
+		return MAX_SIZE;
+	}
+	*puiEnd = uiEnd;
+	return uiOpenLine;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The comment over what is named at uiName of szText, appended: the //
-// lines directly over its line (FindIDECommentStart), or with none of
-// those the // comment after it on its line.  Each line is given without
-// its slashes and the space after them; a line of nothing but slashes is
-// left out, and so are the empty lines at its start and its end.  At most
-// IDE_COMMENT_MAXIMUM characters are.
+// lines directly over its line (FindIDECommentStart), or a /* */ or /**
+// */ comment that ends directly over it, or with neither the // (or ///<)
+// or /* */ (or /**<) comment after it on its line.  It is plain text:
+// each line is given without its slashes, its comment's opening and
+// closing marks, the stars down its side and the space after them; a
+// line of nothing but those is left out, and so are the empty lines at
+// its start and its end.  At most IDE_COMMENT_MAXIMUM characters are.
 //
 //////////////////////////////////////////////////////////////////////////
 void ReadIDEComment(const char* szText, size uiLength, size uiName, CChars* pszDest)
@@ -720,6 +768,8 @@ void ReadIDEComment(const char* szText, size uiLength, size uiName, CChars* pszD
 	size	i;
 	char	cQuote;
 	bool	bText;
+	bool	bBlock;
+	bool	bFirst;
 
 	if (uiName > uiLength)
 	{
@@ -728,9 +778,16 @@ void ReadIDEComment(const char* szText, size uiLength, size uiName, CChars* pszD
 	uiLineStart = FindIDELineStart(szText, uiName);
 	uiStart = FindIDECommentStart(szText, uiName);
 	uiEnd = uiLineStart;
+	bBlock = false;
 	if (uiStart == uiLineStart)
 	{
-		//None over it: the one after it on its line, if a // there is outside its strings and characters.
+		uiStart = FindIDEBlockCommentAbove(szText, uiLineStart, &uiEnd);
+		bBlock = uiStart != MAX_SIZE;
+	}
+	if ((uiStart == uiLineStart) || (uiStart == MAX_SIZE))
+	{
+		//None over it: the one after it on its line, if a // or /* there is outside its strings and characters.
+		uiStart = uiLineStart;
 		cQuote = 0;
 		uiEnd = uiLineStart;
 		for (i = uiName; (i < uiLength) && (szText[i] != '\n'); i++)
@@ -758,6 +815,16 @@ void ReadIDEComment(const char* szText, size uiLength, size uiName, CChars* pszD
 				}
 				break;
 			}
+			else if ((szText[i] == '/') && (i + 1 < uiLength) && (szText[i + 1] == '*'))
+			{
+				uiStart = i;
+				for (uiEnd = i + 2; (uiEnd + 1 < uiLength) && !((szText[uiEnd] == '*') && (szText[uiEnd + 1] == '/')); uiEnd++)
+				{
+				}
+				uiEnd = (uiEnd + 1 < uiLength) ? uiEnd + 2 : uiLength;
+				bBlock = true;
+				break;
+			}
 		}
 		if (uiEnd == uiLineStart)
 		{
@@ -765,24 +832,53 @@ void ReadIDEComment(const char* szText, size uiLength, size uiName, CChars* pszD
 		}
 	}
 
-	//A line at a time: from after its slashes to its end, without the white space there.
+	//A line at a time: from after its marks to its end, without the white space there.
 	szLines.Init();
 	uiBlank = 0;
 	bText = false;
+	bFirst = true;
 	i = uiStart;
 	while ((i < uiEnd) && (szLines.Length() < IDE_COMMENT_MAXIMUM))
 	{
 		for (; (i < uiEnd) && ((szText[i] == ' ') || (szText[i] == '\t')); i++)
 		{
 		}
-		for (; (i < uiEnd) && (szText[i] == '/'); i++)
+		if (bBlock)
 		{
+			//The opening /* or /**, or the stars down the side.
+			if ((i + 1 < uiEnd) && (szText[i] == '/') && (szText[i + 1] == '*'))
+			{
+				i++;
+			}
+			for (; (i < uiEnd) && (szText[i] == '*') && !((i + 1 < uiEnd) && (szText[i + 1] == '/')); i++)
+			{
+			}
 		}
+		else
+		{
+			for (; (i < uiEnd) && (szText[i] == '/'); i++)
+			{
+			}
+		}
+		if (bFirst && (i < uiEnd) && ((szText[i] == '<') || (szText[i] == '!')))
+		{
+			//A Doxygen ///<, /**<, //! or /*!.
+			i++;
+		}
+		bFirst = false;
 		uiStart = i;
 		for (; (i < uiEnd) && (szText[i] != '\n'); i++)
 		{
 		}
-		for (uiLineEnd = i; (uiLineEnd > uiStart) && ((szText[uiLineEnd - 1] == ' ') || (szText[uiLineEnd - 1] == '\t') || (szText[uiLineEnd - 1] == '\r')); uiLineEnd--)
+		uiLineEnd = i;
+		if (bBlock && (uiLineEnd >= uiStart + 2) && (szText[uiLineEnd - 1] == '/') && (szText[uiLineEnd - 2] == '*'))
+		{
+			//The closing */, and the stars before it.
+			for (uiLineEnd -= 2; (uiLineEnd > uiStart) && (szText[uiLineEnd - 1] == '*'); uiLineEnd--)
+			{
+			}
+		}
+		for (; (uiLineEnd > uiStart) && ((szText[uiLineEnd - 1] == ' ') || (szText[uiLineEnd - 1] == '\t') || (szText[uiLineEnd - 1] == '\r')); uiLineEnd--)
 		{
 		}
 		if ((uiStart < uiLineEnd) && (szText[uiStart] == ' '))

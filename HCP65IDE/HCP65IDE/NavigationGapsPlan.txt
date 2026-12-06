@@ -196,8 +196,9 @@ Decided (the user, 2026-12-06):
 I. Quick Documentation's comments; the documentation pages shown rendered
 --------------------------------------------------------------------------
 
-BUILT 2026-12-06 but the last item (ReadIDEComment's /* */ comments): the preview, by MarkdownPreviewPlan.txt; its
-pages are Docs/ide/documentation.md (The preview) and the design page editing.md (The Markdown preview).
+BUILT 2026-12-06: the preview, by MarkdownPreviewPlan.txt (its pages are Docs/ide/documentation.md, The preview, and
+the design page editing.md, The Markdown preview); and ReadIDEComment's /* */, /** */ and ///< comments (the check
+quick-documentation-block-comments).
 
 What there is: ReadIDEComment (IDESymbolInfo) reads the // lines over the definition or the // after it, else the
 declaration's, without banners; no markup.  A project's Markdown pages are part of the code model (their references

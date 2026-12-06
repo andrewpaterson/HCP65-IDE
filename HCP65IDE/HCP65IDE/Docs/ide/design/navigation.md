@@ -81,8 +81,9 @@ What is shown is read from the declaring file's text, not from a parse ([`ReadID
 [`ReadIDEDeclaration`]): a declaration is the statement its name is in, from the end of the statement or block
 before it to its body or semicolon; a parameter's is between the commas round it.  That needs nothing but the text
 and is quick enough to do as the pointer moves.  The comment ([`ReadIDEComment`]) is the `//` lines directly over
-the definition, or the `//` after it on its line, else the declaration's, without the slashes or a banner's rules;
-no markup is read from it.  [`ReadIDESymbolDocumentation`] adds the documentation pages that name the symbol, from
+the definition, or a `/* */` comment ending directly over it, or the `//` or `/* */` after it on its line (a Doxygen
+`<` after the marks taken off), else the declaration's, without the marks, a block comment's stars down its side or a
+banner's rules; no markup is read from it (the user, 2026-12-06: no Doxygen, and comments aren't Markdown).  [`ReadIDESymbolDocumentation`] adds the documentation pages that name the symbol, from
 the index's places of usage [`CPPUT_Documentation`], at most eight.  Twenty lookups of three symbols' documentation
 took 3 to 6 ms together (Release x64, the ModPlay workspace, files not open, 2026-11-26), so nothing is cached.
 
@@ -344,7 +345,7 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
   it, which is won't do (the user kept the wait, 2026-12-06).
 - Method Hierarchy's classes are the class view's, up the first base class only; Call Hierarchy has no scope.
-- Quick Documentation reads `//` comments only, not `/* */`, and no markup.
+- Quick Documentation reads no markup in a comment (by decision, 2026-12-06).
 - Parameter Info misses a function a using-declaration brings in.
 - Replace in Files has no tick for each result.
 - A results row isn't coloured by what its names are.

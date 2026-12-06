@@ -66,6 +66,23 @@ def MakeQuickInfoForceinlineCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'QuickInfo.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeDocumentationCommentsCopy():
+	#A copy of Input/Documentation whose Gauge.h ends with block and trailing comments: SDialFace (line 33) under a /* */,
+	#its fields iRadius, iTicks and iColour (35 to 37) each with a ///<, /**< or /* */ after it, PointNeedle (46) under
+	#a /** */ of Doxygen's shape, and NoComment (53) parted by a blank line from a banner of stars.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'Documentation')
+	shutil.copytree(os.path.join(HERE, 'Input', 'Documentation'), szFolder)
+	with open(os.path.join(szFolder, 'Gauge.h'), 'a', newline='') as cFile:
+		cFile.write('\n\n/* A dial\'s face, drawn under its needle.\n * It is round. */\nstruct SDialFace\n{\n'
+					'\tint\tiRadius;  ///< How wide the face is, from its middle.\n\tint\tiTicks;  /**< How many marks round its edge. */\n'
+					'\tint\tiColour;  /* Its paint. */\n};\n\n\n/**\n * The dial\'s needle, pointing at a value.\n *\n'
+					' * @param iValue What it points at.\n */\nint\t\tPointNeedle(int iValue);\n\n\n'
+					'/*********************\n * Unused.\n *********************/\n\nint\t\tNoComment(void);\n')
+	return {'SOLUTION': os.path.join(szFolder, 'Documentation.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 CHECKS = [
 	('edit-menu-floated', dict(MakeBrokenKernel(), **{
 		#With the Build tab floated and its text selected by its keys, the main menu's Edit > Copy copies it there: the
@@ -650,6 +667,20 @@ CHECKS = [
 		 r'^Documentation: \[iTotal\]$', r'^  int iTotal$', r'^  \[Gauge\.cpp:91\]$', r'^  $', r'^  Of every value read: "one // two" is a string\.$',
 		 r'^Documentation: \[szName\]$', r'^  char\* szName = \(char\*\)"one // two"$', r'^  \[Gauge\.cpp:92\]$', r'^Tip: none$',
 		 r'^Status line: Nothing is known about what is at the caret\.$', r'^Documentation: none$'], [r'ERROR', r'////', r'^  //']),
+	('quick-documentation-block-comments', dict(MakeDocumentationCommentsCopy(), **{
+		#Quick Documentation reads /* */ and /** */ comments as plain text, without their marks or the stars down their
+		#side: one ending directly over a declaration, or a ///<, /**< or /* */ after a field on its line.  A comment
+		#parted from the declaration by a blank line isn't its.
+		'WAIT_INDEX': '1', 'OPEN': 'Gauge.h', 'CARET': '33:8',
+		'DEBUG': 'command:View.QuickDocumentation,edit:printinfo,edit:caret:35:6,command:View.QuickDocumentation,edit:printinfo,'
+				 'edit:caret:36:6,command:View.QuickDocumentation,edit:printinfo,edit:caret:37:6,command:View.QuickDocumentation,edit:printinfo,'
+				 'edit:caret:46:6,command:View.QuickDocumentation,edit:printinfo,edit:caret:53:6,command:View.QuickDocumentation,edit:printinfo'}),
+		[r'^Documentation: \[SDialFace\]$', r"^  A dial's face, drawn under its needle\.$", r'^  It is round\.$',
+		 r'^Documentation: \[iRadius\]$', r'^  How wide the face is, from its middle\.$',
+		 r'^Documentation: \[iTicks\]$', r'^  How many marks round its edge\.$',
+		 r'^Documentation: \[iColour\]$', r'^  Its paint\.$',
+		 r'^Documentation: \[PointNeedle\]$', r"^  The dial's needle, pointing at a value\.$", r'^  $', r'^  @param iValue What it points at\.$',
+		 r'^Documentation: \[NoComment\]$'], [r'Unused', r'\*/', r'/\*', r'///', r'^  \*']),
 	('quick-documentation-keep', {
 		#Control+Q again while it shows keeps it: it follows the caret to each symbol it comes to and stays as it is
 		#where there is none; once more and it goes with the caret again.  Escape closes it kept or not.
