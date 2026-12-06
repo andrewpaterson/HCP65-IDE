@@ -191,15 +191,18 @@ Also in stage I, apart from this plan and small: ReadIDEComment reads /* */, /**
 (NavigationGapsPlan.txt, stage I).  It can be done at any time.
 
 
-Questions, to be put to the user one at a time, in this order
--------------------------------------------------------------
+Decided (the user, 2026-12-06)
+------------------------------
 
-  1. Where the parser lives: IndexLib, beside the site's other Markdown code (recommended), or BaseLib (then it
-     also runs in the 16 bit size build and on the 65C64 and W65C816, as BaseLib's code must).
-  2. Selection: within one block at a time (a paragraph, a cell, a code block: what CTextArea gives; recommended to
-     begin with), or across the whole page as a browser does (one text for the page, much more work).
-  3. Raw HTML: the tags the pages use rendered (<br>, <sup>, entities, and opcode-encoding.md's table, which is
-     generated from a spreadsheet; recommended), or any raw HTML shown as its source.
+  1. The parser is IndexLib's, beside the site's other Markdown code.
+  2. Selection is within one block at a time (a paragraph, a cell, a code block), as CTextArea gives it.
+  3. The raw HTML the pages use is rendered: <br>, <sup>, entities, and opcode-encoding.md's table (<table>, <tr>,
+     <td>); any other HTML is shown as its source.
+
+
+Questions still open, to be put to the user one at a time, in this order
+------------------------------------------------------------------------
+
   4. The one mermaid diagram: shown as its source in a code block (recommended), or drawn (a flowchart layout of its
      own).
   5. When a page opens: Editor and Preview (IntelliJ's default; recommended) or Editor only; and whether each page
