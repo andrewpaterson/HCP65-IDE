@@ -529,6 +529,7 @@
     <None Include="EndOfPlanTasks.txt" />
     <None Include="GettersNotConst.txt" />
     <None Include="Navigation.txt" />
+    <None Include="NavigationGapsPlan.txt" />
     <None Include="NavigationPlan.txt" />
     <None Include="NextIDEWork.txt" />
     <None Include="RefactoringQuestions.txt" />

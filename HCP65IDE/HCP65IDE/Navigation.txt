@@ -9,6 +9,7 @@ wants it; the plan further down, the Find Usages tool window's, is all built.  N
 the gaps In a file, Between files, Symbols and those of the search dialogs and results, by what they can share; the
 user said to build all of it, and its stages A to H were built on 2026-11-20 and 21 (its "What is built" says how each
 differs from the plan).  What is left below is what was ruled out, put off, or found short while building.
+NavigationGapsPlan.txt (2026-12-06) plans the gaps below; nothing of it is built.
 
 
 What there is
@@ -73,11 +74,12 @@ Gaps
 ----
 
 In a file
-  - Next and Previous Highlighted Error: nothing to go to yet, as the editor shows no errors; the Build tab's are
-    stepped through with Next Occurrence.  (IntelliJ's keys for it, F2 and Shift+F2, are the bookmarks' here.)
+  - Next and Previous Highlighted Error: the editor shows the check's errors and warnings (since 2026-11-23) and
+    the Problems tool window steps through them, but nothing steps from the caret.  (IntelliJ's keys for it, F2 and
+    Shift+F2, are the bookmarks' here.)
 
 Between files
-  - A navigation bar (Alt+Home).
+  - A navigation bar (Alt+Home): ruled out (2026-11-20).
   - Select In (Alt+F1) offers Solution Explorer and Structure only.
   - Splitting the editor and moving between the splits as commands: docking puts documents side by side, by hand.
 
@@ -97,7 +99,7 @@ Symbols
   - Parameter Info lists the functions of the name that the called one's class (or file) declares beside it.  A
     base class's of that name are hidden by them in C++, so they aren't ways the call could go: only one brought in
     by a using-declaration (using CBase::Set;) is missed.  Type Info gives a name's declared type as it is written.
-  - The count of a declaration's usages shown above it.
+  - The count of a declaration's usages shown above it: ruled out (2026-11-20).
   - Go to Test (ruled out, 2026-11-20).
 
 Find in Files
@@ -119,7 +121,7 @@ Tool windows
     (IntelliJ's F12 is Go to Definition here); the keymap can give it one.
   - Hide All Tool Windows leaves a floating tool window and one auto hidden to an edge, and what it hid is the
     session's: after a restart the hidden ones are shown from View, by their keys or by Reset Window Layout.
-  - TODO and Problems tool windows.
+  - A TODO tool window.  (The Problems tool window is built.)
 
 
 Plan: completing the Find Usages tool window (all eight steps built 2026-11-12)

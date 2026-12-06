@@ -1,0 +1,327 @@
+The navigation gaps plan: what is left of Navigation.txt (2026-12-06)
+===================================================================
+
+The user asked on 2026-12-06 to "plan out all the gaps listed" in Navigation.txt.  This is that plan, written so
+another session can take it over.  Nothing here is built, and writing it was not a go-ahead: each stage is the user's
+to start.  Bring it up with them, ask its questions one at a time, say how you mean to build it, and go on when they
+say.  The user's rule for the IDE holds: build the whole feature as IntelliJ IDEA has it, not a cut-down one, and
+don't order the work by what is cheapest.
+
+The facts about the code below were read from it on 2026-12-06 (HCP65-IDE main after commit "Navigation.txt: include
+non-solution items is won't do"; CommonLibraries main).  Lines move: find things by name.  Where this file says what
+IntelliJ does, it is from memory and not checked against a running IntelliJ: check it before building.
+
+
+Not planned
+-----------
+
+These are in Navigation.txt's list, or were, but the user has ruled them out, or a gap is a decision:
+  - Go to Test (2026-11-20); Shift Shift and the All tab (2026-11-06); "include non-solution items" (2026-12-06).
+  - A navigation bar (Alt+Home) and the count of a declaration's usages over it: both ruled out on 2026-11-20
+    (Docs/ide/design/navigation.md, Decisions).  Navigation.txt still lists them as gaps without saying so.
+  - Call Hierarchy's "via" callers being those of what the function overrides only: by decision (2026-11-21).
+  - A middle click to go to a macro's declaration (2026-11-20).
+
+Two are in only if the user takes back an earlier ruling, and are planned so that they can:
+  - Stage C, commands that split the editor: "no commands to split the editor until asked" (2026-11-20).
+  - Stage M, Type Info on an expression without the wait: the user chose "accept the wait" (2026-11-21).
+
+Navigation.txt is out of date in two places: the editor does show the check's errors now (CIDEEditorTab's problem
+layers, since 2026-11-23), and the Problems tool window is built (CIDEProblems).  Stage A and stage E say what that
+changes.
+
+
+The stages
+----------
+
+They are in an order that builds a shared piece before its second user; the user chooses the real order.
+
+  A   Next and Previous Highlighted Error           small     IDE
+  B   Select In: more targets                       small     IDE
+  C   Splitting the editor (if asked for)           medium    WindowLib, IDE
+  D   Tool windows: keys, Hide All                  medium    WindowLib, IDE
+  E   The TODO tool window                          medium    IDE
+  F   Excluding results (Replace in Files)          medium    IDE
+  G   Results rows coloured by their names          medium    IDE
+  H   Go to's recent items shared between tabs      small     IDE
+  I   Quick Documentation: block comments, markup   medium    IDE
+  J   Parameter Info: using-declarations            small     CppCompilerLib?, IDE
+  K   Hierarchies: every base class; a scope        medium    IDE
+  L   Macros as symbols                             large     CppCompilerLib, IndexLib, IDE
+  M   Type Info without the wait (if asked for)     medium    IDE
+
+Each stage ends as NextIDEWork.txt's items did: checks in Checks/IDEChecksAreas (navigation's module) on a small
+solution of its own under Checks/Input; library tests for library code; the pages (Docs/ide/navigation.md, the
+design page navigation.md, settings.md for keys) brought up to date; the gap taken out of Navigation.txt.
+
+
+A. Next and Previous Highlighted Error
+--------------------------------------
+
+What there is: the code model checks the edited file after each pause (CIDECodeModel::CheckEditedFile) and gives
+the tab its problems (CIDEEditorTab::SetProblems): they are underlined in the editor (GetProblemLayer, errors and
+warnings each a layer), marked on the scroll bar, and listed in the Problems tool window's Current File tab, whose
+Next Occurrence steps through them.  Nothing steps through them from the editor's caret.
+
+Build: two commands, Navigate.NextHighlightedError and Navigate.PreviousHighlightedError, on Navigate.  From the
+caret to the next problem in the active tab's list after it, wrapping at the end of the file, as IntelliJ's; errors
+before warnings as IntelliJ's default (it goes to warnings only when the file has no errors).  The stepping is
+FindIDEStepPlace (IDEStructure.h), as Next Method, bookmarks and changed lines use.  The caret goes to the
+problem's start and the status line shows its message.
+
+Questions:
+  1. Keys.  IntelliJ's are F2 and Shift+F2, which are Next and Previous Bookmark here (the user's keys, 2026-11-21).
+     Recommended: no key, the keymap can give them one; or the user picks free keys.
+  2. Whether warnings are stepped to only when there are no errors (IntelliJ's default) or always.
+
+
+B. Select In: more targets
+--------------------------
+
+What there is: CIDERecent::ShowSelectIn offers Solution Explorer and Structure.
+
+Build: more targets in the chooser, each shown only where it applies, with IntelliJ's mnemonic numbers:
+  - Bookmarks: the Bookmarks tool window with the file's bookmark nearest the caret selected (if it has one).
+  - Problems: the Current File tab with the problem at or after the caret selected (if the file has any).
+  - The file manager ("Show in Files"): the file's folder opened by the desktop's file manager, the file selected
+    where that can be done (Windows: explorer /select; Linux: xdg-open on the folder, which can't select).
+  - Find Usages or Hierarchy: not IntelliJ's targets as far as is known; left out unless the user wants them.
+
+Questions:
+  1. Which targets.  Recommended: Bookmarks, Problems and the file manager.
+  2. The file manager runs a program outside the IDE: whether that is wanted at all.
+
+
+C. Splitting the editor (only if the user takes back "until asked")
+------------------------------------------------------------------
+
+What there is: WindowLib's CDocumentWell already holds several document groups side by side (a tree of CDockSplit
+and CDockGroup nodes), made today by dragging a tab to the well's guide arrows, and kept in the layout file.
+CDockManager::DockPaneAt with an SDockTarget (DTK_Group, the group, DS_Right or DS_Bottom) puts a pane beside a
+group; DS_Centre puts it in the group.  CDockState::GetDocumentGroup is the group new documents go to.  An empty
+group is taken out and its split tidied (CDockMover::TakeOut, Tidy).  Nothing finds "the next group".
+
+Build, as IntelliJ's Window > Editor Tabs:
+  - WindowLib: CDocumentWell::FindNextGroup(group, forwards), the groups in reading order (a walk of the well's
+    tree); CDockManager::GetDocumentGroup (today only through its state).  TestWindowLib tests for both.
+  - The IDE: Split Right and Split Down (a second editor of the same file in a new group beside the active one),
+    Move Right and Move Down (the tab itself), Move to Opposite Group, Unsplit (the active group's tabs moved into
+    the next group) and Unsplit All, Go to Next Splitter and Previous Splitter (the next group's front tab gets the
+    keys).
+
+The hard part: Split Right opens the same file twice.  The IDE has one CIDEEditorTab for each file today
+(CIDEDocuments::FindTab by file name), and the edits thread, the anchors, the Find bar, the problems and the history
+all assume it.  Two views of one text need either two tabs sharing one text (and one undo) or a second view of one
+tab.  This needs reading CIDEEditorTab and CTextArea before it can be planned further; Move Right and Move Down
+don't need it and could come first.
+
+Questions:
+  1. Whether to build it at all (the 2026-11-20 ruling).
+  2. Whether Split Right opens a second view of the file (IntelliJ's) or moves the tab (cheaper, not IntelliJ's).
+  3. Keys: IntelliJ has none for these by default.  Recommended: none.
+
+
+D. Tool windows: keys, Jump to Last, Hide All
+---------------------------------------------
+
+What there is: CIDEToolWindows.  Alt+1 to Alt+9 are taken; Alt+0 and Alt+F12 are free; F12 is Go to Definition.
+Duplicates, Indexing and Claude have no View command of their own with a key.  Hide All
+(CIDEToolWindows::HideAll) hides only docked tool windows, keeping each one's SDockRestore in memory: a hidden pane
+is put back by CDockRestorer::Restore, which only docks, so a floating or auto hidden one would come back docked.
+The pane keeps its float rectangle and auto hide side and size (CDockPane), so it could be put back as it was.
+
+Build:
+  1. Keys: View commands for Duplicates, Indexing and Claude (each showing its window with the keys, and hiding it
+     when pressed there, as the others), with keys if the user gives them.  IntelliJ's Alt+0 is Commit and Alt+F12
+     the Terminal, neither of which the IDE has.
+  2. Jump to Last Tool Window: IntelliJ's F12.  Recommended: leave it with no key (F12 is Go to Definition), or a
+     key the user chooses.
+  3. Hide All hides floating and auto hidden windows too.  WindowLib: SDockRestore gets the state the pane was in
+     (docked, floating, auto hidden) and CDockRestorer::Restore puts it back so: Float() at its rectangle, AutoHide()
+     at its side and size.  Floating panes that shared one floating window should share it again: the restore keeps
+     a neighbour for a floating pane too.  TestWindowLib tests.
+  4. What Hide All hid survives a restart: the layout file already records hidden panes; Hide All's list
+     (masHidden) becomes a part of the layout file, or of the .hcp65user (CIDEUserPart), and the window comes back
+     with its tool windows still hidden and the key still putting them back.
+
+Questions:
+  1. Keys for Duplicates, Indexing and Claude: recommended Alt+0 for one of them (which?) and none for the others.
+  2. Whether what Hide All hid should survive a restart at all (IntelliJ keeps it).
+
+
+E. The TODO tool window
+-----------------------
+
+The Problems tool window is built; TODO is not.
+
+Build, as IntelliJ's: a TODO tool window with Project and Current File tabs, listing the comments that match the
+TODO patterns (to start with \bTODO\b and \bFIXME\b, case not mattering), grouped by file, each row the comment's
+line.  A results pane (CIDEResultsPane), so the preview, Enter, F4, Next Occurrence, Export and the tree's typing are
+the pane's.  The search is CIDEFindEngine's (a step at a time between ticks) over a CIDEScope, limited to comments:
+the line colours scan (FindIDELineColours) already knows what is a comment on a line; a /* */ comment over several
+lines needs the scan to start at the file's top.  The Current File tab follows edits as Problems' does.  Settings:
+a Settings page of patterns (regular expressions, CRegex), as IntelliJ's Editor > TODO.
+
+Questions:
+  1. The patterns to start with, and whether they can be changed in Settings (IntelliJ's) or are fixed.
+  2. A key: IntelliJ has none by default (Alt+6 is Build here).
+  3. Whether the editor colours TODO comments as IntelliJ does.
+
+
+F. Excluding results (Replace in Files has no tick for each result)
+-------------------------------------------------------------------
+
+What there is: the Find tool window's Replace All, Replace Selected and a file's results (CIDEFindWindow:
+ReplaceAllFound, ReplaceSelectedFound, ReplaceFound).
+
+IntelliJ has no tick boxes: a result, a file or a group can be Excluded (Delete) and Included again, shown struck
+out or dimmed; Replace All leaves the excluded.  Find Usages has the same.
+
+Build: Exclude and Include in CIDEResultsPane (a row's state, drawn dimmed and struck through; Delete and a
+context menu item; on a group, its rows), so Find, Find Usages and the hierarchies all have it.  The Find window's
+replace leaves excluded rows; Next Occurrence and Export skip them.  The tree's rows are made only in view, so the
+state is the source's (each found place), not the row's.
+
+Questions:
+  1. IntelliJ's Exclude (recommended) or tick boxes as the gap was written.
+  2. Whether excluding removes the row (IntelliJ's "Remove") or keeps it dimmed (IntelliJ's "Exclude"): it has both.
+
+
+G. Results rows coloured by their names
+---------------------------------------
+
+What there is: a row's code is coloured by a scan of its own line (FindIDELineColours): keywords, numbers, strings,
+comments; the preview is coloured by the edits thread from a parse.
+
+Build: each identifier in a row's line is looked up in the index by its place (CCPPIndex::FindSymbolAt, as
+CIDECodeModel::GetSymbolAt does) and coloured by its kind, as the editor colours it (the same colour table).  Rows
+are made only for what is in view (CTreeContainer), so it is done as a row is made, a few lookups each, not for
+20,000 usages at once.  A line whose file was edited since indexing is coloured from the scan alone.
+
+To find out before building: how long the lookups for a screenful of rows take on the ModPlay workspace (Release
+x64), against the 100 ms rule.
+
+Questions: none expected.
+
+
+H. Go to's recent items shared between tabs
+-------------------------------------------
+
+What there is: with nothing typed, Go to lists recent items first: Class its own recent classes, Symbol its own
+recent symbols (both in the .hcp65user, CIDENavigator maszRecentClasses, maszRecentSymbols), Files Recent Files',
+Actions the IDE's recent actions (the settings').
+
+Not known: exactly what IntelliJ's Search Everywhere shows on each tab with nothing typed.  Check it in IntelliJ
+before building.  The likely build: one recent list of classes and symbols, a class shown on both tabs, a symbol on
+Symbol only; actions stay the IDE's.
+
+Questions:
+  1. What "shared" should mean, once IntelliJ's is known.
+
+
+I. Quick Documentation: block comments and markup
+-------------------------------------------------
+
+What there is: ReadIDEComment (IDESymbolInfo) reads the // lines over the definition or the // after it, else the
+declaration's, without banners; no markup.
+
+Build, as CLion's: /* */ and /** */ comments over a declaration, and ///, //! and /**< */ after it, read as
+well; Doxygen's commands rendered: \brief and @brief, \param and @param (a Parameters list), \return and @return,
+\note, \see (a link if it names a symbol), \code ... \endcode as code; Markdown's `code`, *emphasis* and lists.  The
+popup is a CInfoPopup: whether it can show more than plain text with links needs reading before planning further.
+
+Questions:
+  1. Which markup: recommended Doxygen's commands and the bits of Markdown above, as CLion.
+  2. The codebase's own comments are // lines without markup: nothing changes for them.
+
+
+J. Parameter Info: using-declarations
+-------------------------------------
+
+What there is: Parameter Info lists the functions CIDECodeModel::FindSiblingFunctions gives (those of the name in
+the called function's class or file).  A base class's functions brought in by "using CBase::Set;" are missed.
+CppCompilerLib's classes know a class's using-declarations (CCPPClasses::ClassUsing, CPPSyntaxUsingDeclaration).
+
+Build: FindSiblingFunctions also gives the functions named by the class's using-declarations of that name.
+Whether the index records a using-declaration (a place, a link to what it names) needs reading in CCPPIndex; if
+not, it is added there, which needs whoever is in CppCompilerLib asked first.
+
+Questions: none expected.
+
+
+K. Hierarchies: every base class; a scope for Call Hierarchy
+-------------------------------------------------------------
+
+What there is: Type Hierarchy's class view and Method Hierarchy follow a class's first base class, naming the
+others ("also: CNamed", CIDEHierarchy::NoteOtherBases).  Call Hierarchy has no scope.
+
+Build:
+  1. Supertypes view: every base class as a child, as CLion's (it is a tree upwards, so several bases fit).  The
+     class view (from the top) shows a class with several bases under each of them, as CLion does with multiple
+     inheritance, if that is what CLion does: check it.  Method Hierarchy is built on the class view and follows.
+  2. Call Hierarchy gets a scope on its toolbar, as IntelliJ's (Project, Solution, This Class, ...): the scopes are
+     CIDEScope's, shared with Find Usages; This Class is new.  Callers outside the scope are left out.
+
+Questions:
+  1. Whether a class with several bases appears once (under its first base, "also:" as now) or under each.
+  2. Call Hierarchy's scopes: CIDEScope's list (recommended) or IntelliJ's own (which has This Class).
+
+
+L. Macros as symbols
+--------------------
+
+What there is: the index has no macros (code-model.md, Not done).  A macro's #define is found by text
+(CIDEConvertMacro::FindDefine).  In CppCompilerLib:
+  - CCPPPreprocessor::ProcessHashDefine keeps the define's file, line and column (CDefine, with an ID that changes
+    on a redefinition).  ProcessHashUndef keeps no place.  #ifdef and #ifndef throw the name's place away
+    (ProcessConditional rebuilds the token without one); defined() in #if has it but doesn't record it.
+  - CPPMacroExpander::ExpandMacro records each expansion (SMacroExpansion: the name, where it was written, its
+    parent), and each token from it points there (SPreprocessedToken::iExpansion): the uses are known, but not which
+    CDefine was expanded.
+  - CCPPIndex::Gather walks the parser's tokens only, skipping those from expansions; CCPPIndex::GetMacroUse finds a
+    token's outermost use.  A place holds one symbol (AddLocation keeps the first), and a macro's use already holds
+    the CPPIF_MACRO declaration of what it made (ARRAY_BLOCK holds CArrayBlock's): a macro symbol at the same place
+    would collide.
+  - Headers are indexed once, by their first includer; the header cache replays #define and #undef as events.
+
+Build:
+  1. CppCompilerLib: a symbol kind CPPSK_Macro (after the others, so saved kinds don't move, or wherever the saved
+     form allows); a side table in CPreprocessedTokens of macro places: each #define (Definition), #undef, #ifdef,
+     #ifndef and defined() (new usage types, CPPUT_*), and each expansion (Reference) with the CDefine it expanded.
+     CCPPIndex::Gather adds them as places of a symbol keyed by the macro's name and its define (a macro defined
+     differently in two places is two symbols).  The header cache keeps the table when it replays a header.
+     TestCppCompilerLib's index tests.
+  2. Two symbols at one place: a place keeps the macro and what it made, and FindSymbolAt prefers the macro when the
+     name written is the macro's (the place is the macro's name, not a token it made).
+  3. The IDE: Find Usages, Show Usages, Highlight Usages and Go to Declaration work on a macro (gasIDEUsageTypes gets
+     the new usage types; GetIDESymbolType an icon; SplitIDESymbolKey a macro's key).  Rename renames a macro's
+     define, uses, #undef and #ifdef, and refuses where the name is made by ## pasting.  Go to Symbol lists macros.
+     Convert Macro and Inline Macro move to the index (code-model.md, refactoring.md).  Every switch on CPPSK_* is
+     read for the new kind.
+  4. IndexLib's symbol table (CSymbolTable::IsTabled, GetKindName, GetKind's bound) and so the website: a macro
+     becomes a reference a page can name.  CommonLibraries' CLAUDE.md rule "a macro is never a reference" changes.
+
+Questions:
+  1. Whether the website's pages may name macros as references once the index has them.
+  2. A macro defined differently under #if branches: one symbol or one each (recommended: one each, as CLion).
+  3. Hierarchy for a macro: there is none in IntelliJ either.  Recommended: Find Usages and Rename only, which is
+     what the gap asks for apart from "hierarchy".
+
+To find out before building: who is working in CppCompilerLib (ListAgents); whether the index's saved form or its
+tests pin the symbol kinds; how much the side table adds to indexing the ModPlay workspace.
+
+
+M. Type Info without the wait (only if the user takes back "accept the wait")
+-----------------------------------------------------------------------------
+
+What there is: Type Info and Go to Type Declaration on an expression with no name at the caret parse and check the
+file on the main thread each press (CIDEIntroduceVariable::FindCaretExpressionType): 1.7 s in IDEUsages.cpp, 47 ms in
+a small file (2026-11-21).
+
+Build: the checked parse done on the edits thread, which already parses each edited tab after a pause, kept with
+the tab's change count as the outline is; a press with a current parse answers at once, without one it shows
+"Finding the type..." and answers when the thread has it.  Completion's smart types need the same parse, so it would
+share it.
+
+Questions:
+  1. Whether to build it (the 2026-11-21 ruling).

@@ -958,6 +958,9 @@
     <None Include="Navigation.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="NavigationGapsPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="NavigationPlan.txt">
       <Filter>Plans</Filter>
     </None>
