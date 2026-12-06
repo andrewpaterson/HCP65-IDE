@@ -245,7 +245,8 @@ L. Macros as symbols
 Planned in detail on 2026-12-06 ("Plan L").  The gap: a macro has no usages, hierarchy or rename through the
 navigation, and its #define is found as the first of its name in the files' texts.  When this is built, a macro is
 a symbol of the index like any other: Go to Declaration, Find Usages, Show Usages, Highlight Usages, the caret's
-usages, Go to Symbol and Rename work on it, as they do in CLion.
+usages, Go to Symbol, Rename and Safe Delete work on it, and a file's macros are in the Structure window and File
+Structure, as they are in CLion.  (Safe Delete and the Structure window were added at the user's asking, 2026-12-06.)
 
 What there is (read 2026-12-06)
 
@@ -288,8 +289,8 @@ What there is (read 2026-12-06)
 
 The steps
 
-Each step is built, tested and committed on its own, in this order.  Before step L1: ListAgents for whoever is in
-CppCompilerLib, and git fetch for the plan's files.
+Each step is built, tested and committed on its own, in this order (L5 and L6 need only L1 to L3).  Before step
+L1: ListAgents for whoever is in CppCompilerLib, and git fetch for the plan's files.
 
 L1. The preprocessor records every place a macro's name is written (CppCompilerLib).
     A new list in CPreprocessedTokens beside the expansions, SMacroPlace: the name, its file, line, column, what
@@ -340,17 +341,56 @@ L4. Rename renames a macro (HCP65-IDE).
     can't be changed where it is written.  The new name is checked as an identifier that isn't a keyword and isn't
     another macro's.  Uses the index can't see (inactive code, question 2) are dealt with as decided.  IDE checks.
 
-L5. Convert Macro on the index (HCP65-IDE), if the user wants it (question 5).
+L5. Safe Delete deletes a macro (HCP65-IDE).
+    What there is: CIDESafeDelete (Alt+Delete) finds the symbol's declarations and definitions as the syntax tree
+    has them (SIDESafeDeletion::asRanges), counts the uses left outside what is taken out, can search comments,
+    strings and text, and refuses a symbol a macro declares, one the configuration leaves out, or one in a file
+    outside the solution.  A #define is in no syntax tree, so a macro's ranges come from the preprocessor instead.
+    Build:
+      - What is taken out: each #define of the macro, the whole directive with its continuation lines (a \ at a
+        line's end), and its #undefs; with them, as for a declaration, the comment lines directly over it and the
+        blank lines after it.
+      - What counts as a use: an expansion, an #ifdef, #ifndef or defined() test, and the name in another macro's
+        body (question 3), outside what is taken out; a use made by ## pasting counts too, and is said to be one.  An
+        include guard is used by its own #ifndef, so it is never deleted as unused (question 7).
+      - Refused, with the reason on the status line: a macro defined by the project's configuration or the compiler
+        (no #define in a file: the .vcxproj's PreprocessorDefinitions, __LINE__); a #define in a file outside the
+        solution.
+      - A #define in inactive code (another configuration's branch) isn't in the index: the text search, which
+        Safe Delete already has, finds it; question 8 says whether it is taken out too.
+      - The dialog, Find Usages on what is left, "delete anyway" and undo are Safe Delete's as they are.
+    IDE checks on L3's Macros solution: an unused macro deleted with its comment and continuation lines, a used one
+    refused and then deleted anyway, an #undef taken with it, a configuration macro refused.
+
+L6. Macros in the Structure window and File Structure (HCP65-IDE).
+    What there is: CIDEOutline is gathered from the edits thread's parse of a file by a walk of its syntax tree
+    (CIDEOutline::Gather), so it has no macros; its kinds are EIDEOutlineKind (namespace, class, enum, function,
+    field, variable, typedef).  The Structure window (CIDEStructurePane) and File Structure (CIDEStructure) show it,
+    with Sort by Name and Hide Fields; Next and Previous Method, the breadcrumbs and the sticky lines read it too.
+    Build:
+      - IOK_Macro.  Gather adds the file's own #defines from L1's places in the same parse (definitions whose file
+        is the file parsed), in their order among the other entries by line; a function-like macro's detail is its
+        parameters, "(a, b)".  A macro is always at the file's top level (its parent -1), wherever its #define is
+        written, as macros have no scope.
+      - Its icon is L3's macro icon.  A #define in inactive code isn't listed (it isn't preprocessed).
+      - Next and Previous Method don't stop at macros, the breadcrumbs and sticky lines don't show them: a #define
+        has no body to be in (as CLion, as far as is known: check).
+      - A Show Macros toggle in the Structure window's menu beside Hide Fields, kept in the settings, if wanted
+        (question 6).
+    IDE checks: the outline of Macros.h printed (nav-outline's way), File Structure filtering to a macro and going
+    to it, the toggle.
+
+L7. Convert Macro on the index (HCP65-IDE), if the user wants it (question 5).
     CIDEConvertMacro::FindUses asks the index for the macro's uses rather than reading every file's text.
 
-L6. The pages.
-    code-model.md and refactoring.md lose "macros aren't in the index"; navigation.md (both) say what works on a
-    macro; CppCompilerLib's front-end.md and index pages get L1 and L2; settings or user pages as needed.  If the
+L8. The pages.
+    code-model.md and refactoring.md lose "macros aren't in the index" (refactoring.md and the refactoring pages
+    get Rename and Safe Delete of a macro); navigation.md (both) say what works on a macro and that the Structure
+    window lists them; CppCompilerLib's front-end.md and index pages get L1 and L2; settings or user pages as needed.  If the
     website may name macros (question 4): IndexLib's symbol table tables them (IsTabled, GetKindName, GetKind's
     bound) and CommonLibraries' and HCP65-IDE's CLAUDE.md rule "a macro is never a reference" changes.
 
-Hierarchy: a macro has none, in CLion either; the gap's "hierarchy" is left out.  Safe Delete of a macro and
-macros in the Structure window and File Structure are also CLion's and not planned here: say if wanted.
+Hierarchy: a macro has none, in CLion either; the gap's "hierarchy" is left out.
 
 Questions, one at a time, in this order:
   1. A name #defined in several places (under #if branches, or #undef and #define again): one symbol, every
@@ -363,10 +403,18 @@ Questions, one at a time, in this order:
      index sees.  Recommended: the preprocessor also places names in a #define's body that are macros defined at
      that point, so they are found and renamed whether or not the body is expanded.
   4. Whether the website's pages may name macros as references once the index has them.
-  5. Whether Convert Macro moves onto the index (L5) or keeps reading the texts.
+  5. Whether Convert Macro moves onto the index (L7) or keeps reading the texts.
+  6. The Structure window: macros always shown, or a Show Macros toggle as Hide Fields is (recommended: the toggle,
+     on to start with).
+  7. Include guards (#ifndef __FOO_H__ / #define __FOO_H__): listed in the Structure window and File Structure like
+     any macro, or left out of them (recommended: left out, as they say nothing about the file).
+  8. Safe Delete and a #define of the macro in inactive code: taken out too (recommended, so no definition is left
+     behind), or left and counted.
 
 To find out before building: who is working in CppCompilerLib; what reads CDefine's line and column (L1 moves it to
-the name); every user of FindSymbolAt and what it wants at a macro's place (L2); the indexing time with macros.
+the name); every user of FindSymbolAt and what it wants at a macro's place (L2); the indexing time with macros;
+whether the edits thread's parse keeps the preprocessor's output long enough for the outline to read L1's places
+(L6); what CLion's Structure view and Next Method do with macros.
 
 
 M. Type Info without the wait (only if the user takes back "accept the wait")
