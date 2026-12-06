@@ -752,18 +752,23 @@ CHECKS = [
 		 r'^Hierarchy: Calls: CSquare::Draw \(callers\)$', r'^    \+ CRoundedSquare::Draw  Shapes\.cpp:29$', r'^    \+ DrawAll  via CShape::Draw  Main\.cpp:12$',
 		 r'^Hierarchy: Calls: CShape::Draw \(callers\)$', r'^ >CShape::Draw$', r'^    \+ DrawAll  Main\.cpp:12$', r'^    \+ CShape::Move  Shape\.cpp:20$'], [r'ERROR', r'via CSquare::Draw', r'No hierarchy row']),
 	('hierarchy-other-bases', {
-		#The class view of Type Hierarchy goes up by each class's first base class.  A class of that chain with more base
-		#classes says which after its name (the class asked about, and any over it): a class under it doesn't, and the
-		#Supertypes view, which has every base as a row, says none.  Method Hierarchy's rows are the class view's.
+		#The class view of Type Hierarchy goes up by every base class: each way down to the class from a class with no
+		#base is a row of it, the ways that start alike sharing their rows, so a class with several bases is under each
+		#of them, the first way's selected, and the classes derived from it under each.  The Supertypes view has every
+		#base as a row under the class.  Method Hierarchy's rows are the class view's.
 		'SOLUTION': BASES, 'WAIT_INDEX': '1', 'OPEN': 'Bases.h', 'CARET': '44:8',
 		'DEBUG': 'command:Navigate.TypeHierarchy,edit:printhierarchy,edit:hierarchytool:Supertypes Hierarchy,edit:printhierarchy,'
 		         'edit:open:Bases.h,edit:caret:39:8,command:Navigate.TypeHierarchy,edit:printhierarchy,'
 		         'edit:open:Bases.cpp,edit:caret:15:14,command:Navigate.MethodHierarchy,edit:printhierarchy'},
-		[r'^Hierarchy: Type: CLamp \(class hierarchy\)$', r'^  CCounted  Bases\.h$', r'^    CThing  Bases\.h$', r'^      CWidget  also: CNamed  Bases\.h$', r'^        CDial  Bases\.h$',
-		 r'^ >        CLamp  also: CSwitchable, CNamed  Bases\.h$', r'^Hierarchy: Type: CLamp \(supertypes\)$', r'^ >CLamp  Bases\.h$', r'^    CDial  Bases\.h$', r'^      CWidget  Bases\.h$',
+		[r'^Hierarchy: Type: CLamp \(class hierarchy\)$', r'^  CCounted  Bases\.h$', r'^    CThing  Bases\.h$', r'^      CWidget  Bases\.h$', r'^        CDial  Bases\.h$',
+		 r'^ >        CLamp  Bases\.h$', r'^  CNamed  Bases\.h$', r'^    CWidget  Bases\.h$', r'^      CDial  Bases\.h$', r'^        CLamp  Bases\.h$', r'^    CLamp  Bases\.h$',
+		 r'^  CSwitchable  Bases\.h$', r'^    CLamp  Bases\.h$',
+		 r'^Hierarchy: Type: CLamp \(supertypes\)$', r'^ >CLamp  Bases\.h$', r'^    CDial  Bases\.h$', r'^      CWidget  Bases\.h$',
 		 r'^        CNamed  Bases\.h$', r'^    CSwitchable  Bases\.h$', r'^    CNamed  Bases\.h$',
-		 r'^Hierarchy: Type: CDial \(class hierarchy\)$', r'^      CWidget  also: CNamed  Bases\.h$', r'^ >      CDial  Bases\.h$', r'^          CLamp  Bases\.h$',
-		 r'^Hierarchy: Method: CLamp::Switch \(class hierarchy\)$', r'^      CWidget  also: CNamed  Bases\.h$', r'^ >        CLamp  \+  also: CSwitchable, CNamed  Bases\.h$'], [r'ERROR']),
+		 r'^Hierarchy: Type: CDial \(class hierarchy\)$', r'^      CWidget  Bases\.h$', r'^ >      CDial  Bases\.h$', r'^          CLamp  Bases\.h$',
+		 r'^  CNamed  Bases\.h$', r'^    CWidget  Bases\.h$', r'^      CDial  Bases\.h$', r'^        CLamp  Bases\.h$',
+		 r'^Hierarchy: Method: CLamp::Switch \(class hierarchy\)$', r'^ >        CLamp  \+  Bases\.h$', r'^  CNamed  Bases\.h$', r'^        CLamp  \+  Bases\.h$',
+		 r'^    CLamp  \+  Bases\.h$', r'^  CSwitchable  \+  Bases\.h$', r'^    CLamp  \+  Bases\.h$'], [r'ERROR', r'also:']),
 	('type-of-expression', {
 		#Where the caret is on no symbol with a type, Type Info is the type of the expression it is in: the & of an
 		#address, an operator, a call's bracket, a number.  A name's is still its declared type, and outside any

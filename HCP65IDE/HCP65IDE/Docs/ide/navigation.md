@@ -171,7 +171,7 @@ another.  The commands are in the Navigate menu.
 - **Type Hierarchy** is of the class at the caret: a class's name, the class of a member named there,
   or the class a variable is declared with.  The class is shown under its base class, and that under
   its own, with the classes derived from it under it.  A class with more than one base class is under
-  the first it names, and says the others after its own name (`CLamp  also: CSwitchable, CNamed`).  The
+  each of them, so the class asked about can be in the tree more than once: the first is selected.  The
   toolbar's **Supertypes Hierarchy** shows the class with all its base classes under it instead, and
   **Subtypes Hierarchy** the class with its derived classes alone; **Class Hierarchy** goes back.
 - **Method Hierarchy** is of the member function at the caret, or the one the caret is anywhere in.  It

@@ -176,8 +176,10 @@ in the workspace's layout file, a `<HiddenByHideAll>` tag of the IDE's own ([`CI
 results pane's result ([`CIDEResultsPane::AddSymbol`]), so the preview, Enter, Rerun and Next Occurrence are the
 pane's.
 
-- Type Hierarchy follows a class's first base class upwards; a class with more says so on its row ("also:",
-  [`CIDEHierarchy::NoteOtherBases`]).
+- Type Hierarchy's class view is every way down to the class from a class with no base
+  ([`CIDEHierarchy::FindBasePaths`]), the ways that start alike sharing their rows
+  ([`CIDEHierarchy::FindOrAddClass`]): a class with several bases is under each, and the classes derived from the
+  class asked about are under each place it is.
 - Method Hierarchy's marks are read from the family [`CIDECodeModel::FindImplementations`] and
   [`CIDECodeModel::FindSuperMethods`] give, each one's class its key's scope; "abstract" is read from the
   declaration's text.
@@ -373,7 +375,7 @@ can run before the layout settles: print the breadcrumbs first.
   built as [`HCP65IDE/NextIDEWork.txt`]'s item 11 (2026-11-26).
 - The follow-ups (2026-11-21): Call Hierarchy's "via" callers always shown and marked, only what the
   function overrides followed; Type Hierarchy's "also:" note on the class and any class over it with more than one
-  base; tool window keys Alt+2 Bookmarks, 3 Find Usages, 4 Run, 5 Debug, 6 Build, 9 Find, each hiding its window
+  base (replaced 2026-12-06: the class view follows every base, [`HCP65IDE/NavigationGapsPlan.txt`] stage K); tool window keys Alt+2 Bookmarks, 3 Find Usages, 4 Run, 5 Debug, 6 Build, 9 Find, each hiding its window
   when pressed there, Alt+7 and Alt+8 toggling too, Alt+1 as it was, Hide All on Control+Shift+F12 for the session,
   Jump to Last Tool Window with no key.  Hide All left floating and auto hidden windows then, as a floating one
   hidden would come back docked (told to me); NavigationGapsPlan.txt stage D changed that.
@@ -410,7 +412,7 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - A macro has no usages, hierarchy or rename through navigation; its `#define` is the first of its name.
 - Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
   it, which is won't do (the user kept the wait, 2026-12-06).
-- Method Hierarchy's classes are the class view's, up the first base class only; Call Hierarchy has no scope.
+- Call Hierarchy has no scope.
 - Quick Documentation reads no markup in a comment (by decision, 2026-12-06).
 - Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, not shared between tabs.
 - The Duplicates window has one results pane, without [`CIDEResultsTabs`]' tabs and pin; Extract Method's

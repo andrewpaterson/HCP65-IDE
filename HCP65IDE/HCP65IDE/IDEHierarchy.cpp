@@ -586,10 +586,13 @@ bool CIDEHierarchy::Show(EIDEHierarchyKind eKind, EIDEHierarchyMode eMode, const
 void CIDEHierarchy::Build(Ptr<CIDEHierarchySearch> pSearch)
 {
 	CArrayChars			aszChain;
-	CArrayChars			aszBases;
+	CArrayChars			aszUp;
+	CArrayChars			aszPaths;
+	CArrayInt			aiLeaves;
 	SIDEHierarchyNode*	psNode;
 	CArrayIDETargets	asTargets;
 	size				i;
+	size				j;
 	int32				iNode;
 	uint8				uiKind;
 
@@ -619,30 +622,32 @@ void CIDEHierarchy::Build(Ptr<CIDEHierarchySearch> pSearch)
 
 	if (pSearch->meMode == IHM_Class)
 	{
-		//The class's first base class, its first, and so on: the topmost is the first row.
-		aszChain.Init();
-		aszChain.Add(pSearch->mszClassKey.Text());
-		while (aszChain.NumElements() < IDE_HIERARCHY_DEPTH)
+		//Every way down to the class from a class with no base, the ways that start alike sharing their rows: a
+		//class with several base classes is under each of them.  The classes derived from it are under each.
+		aszUp.Init();
+		aszPaths.Init();
+		FindBasePaths(pSearch->mszClassKey.Text(), &aszUp, &aszPaths);
+		aiLeaves.Init();
+		for (i = 0; (i < aszPaths.NumElements()) && (pSearch->masNodes.NumElements() < IDE_HIERARCHY_NODES); i++)
 		{
-			aszBases.Init();
-			mpcContent->GetCodeModel()->FindClassBases(aszChain.Tail()->Text(), false, &aszBases);
-			if ((aszBases.NumElements() == 0) || aszChain.Contains(aszBases.GetText(0)))
+			aszChain.Init();
+			aszChain.Split(aszPaths.GetText(i), '\n');
+			iNode = -1;
+			for (j = 0; j < aszChain.NumElements(); j++)
 			{
-				aszBases.Kill();
-				break;
+				iNode = FindOrAddClass(pSearch, iNode, aszChain.GetText(j));
 			}
-			aszChain.Add(aszBases.GetText(0));
-			aszBases.Kill();
+			aszChain.Kill();
+			aiLeaves.Add(iNode);
 		}
-		iNode = -1;
-		for (i = aszChain.NumElements(); i > 0; i--)
+		pSearch->miSubject = (aiLeaves.NumElements() > 0) ? aiLeaves.GetValue(0) : -1;
+		for (i = 0; i < aiLeaves.NumElements(); i++)
 		{
-			iNode = AddClass(pSearch, iNode, aszChain.GetText(i - 1));
-			NoteOtherBases(pSearch, iNode);
+			AddClasses(pSearch, aiLeaves.GetValue(i), true, 0);
 		}
-		aszChain.Kill();
-		pSearch->miSubject = iNode;
-		AddClasses(pSearch, iNode, true, 0);
+		aiLeaves.Kill();
+		aszPaths.Kill();
+		aszUp.Kill();
 	}
 	else
 	{
@@ -687,37 +692,73 @@ int32 CIDEHierarchy::AddClass(Ptr<CIDEHierarchySearch> pSearch, int32 iParent, c
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The class view goes up by a class's first base class alone.  A class of
-// its chain with more says what the others are after its name ("also:
-// CNamed, CCounted"), before its file: the Supertypes view has them all.
+// The ways up from the class szKey through its base classes, every one
+// of them, to a class with none, added to paszPaths each as its classes'
+// keys from the top down, a line each.  paszUp is the way up to szKey so
+// far: a class that is over itself (it shouldn't be) isn't followed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEHierarchy::NoteOtherBases(Ptr<CIDEHierarchySearch> pSearch, int32 iNode)
+void CIDEHierarchy::FindBasePaths(const char* szKey, CArrayChars* paszUp, CArrayChars* paszPaths)
 {
 	CArrayChars	aszBases;
-	CChars		szNote;
-	CChars		szKey;
+	CChars		szPath;
 	size		i;
+	bool		bFollowed;
 
-	szKey.Init(pSearch->masNodes.Get((size)iNode)->szKey);
+	paszUp->Add(szKey);
 	aszBases.Init();
-	mpcContent->GetCodeModel()->FindClassBases(szKey.Text(), false, &aszBases);
-	if (aszBases.NumElements() > 1)
+	if (paszUp->NumElements() < IDE_HIERARCHY_DEPTH)
 	{
-		szNote.Init("  also: ");
-		for (i = 1; i < aszBases.NumElements(); i++)
+		mpcContent->GetCodeModel()->FindClassBases(szKey, false, &aszBases);
+	}
+	bFollowed = false;
+	for (i = 0; (i < aszBases.NumElements()) && (paszPaths->NumElements() < IDE_HIERARCHY_NODES); i++)
+	{
+		if (!paszUp->Contains(aszBases.GetText(i)))
 		{
-			if (i > 1)
-			{
-				szNote.Append(", ");
-			}
-			GetIDEScopedName(aszBases.GetText(i), &szNote);
+			FindBasePaths(aszBases.GetText(i), paszUp, paszPaths);
+			bFollowed = true;
 		}
-		pSearch->masNodes.Get((size)iNode)->szDetail.Insert(0, szNote.Text());
-		szNote.Kill();
 	}
 	aszBases.Kill();
-	szKey.Kill();
+	if (!bFollowed && (paszPaths->NumElements() < IDE_HIERARCHY_NODES))
+	{
+		szPath.Init();
+		for (i = paszUp->NumElements(); i > 0; i--)
+		{
+			szPath.Append(paszUp->GetText(i - 1));
+			if (i > 1)
+			{
+				szPath.Append('\n');
+			}
+		}
+		paszPaths->Add(szPath.Text());
+		szPath.Kill();
+	}
+	paszUp->RemoveTail();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row of the class szKey under the row iParent: the one there is, or
+// a new one.  Its index.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEHierarchy::FindOrAddClass(Ptr<CIDEHierarchySearch> pSearch, int32 iParent, const char* szKey)
+{
+	SIDEHierarchyNode*	psNode;
+	size				i;
+
+	for (i = 0; i < pSearch->masNodes.NumElements(); i++)
+	{
+		psNode = pSearch->masNodes.Get(i);
+		if ((psNode->iParent == iParent) && psNode->szKey.Equals(szKey))
+		{
+			return (int32)i;
+		}
+	}
+	return AddClass(pSearch, iParent, szKey);
 }
 
 

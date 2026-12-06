@@ -48,7 +48,7 @@ Actions tab (Control+Shift+A); every results tool window has Export (to a text
 file or the clipboard) and Autoscroll from Source, and its rows' code is coloured.
 
 Hierarchies: the Hierarchy tool window (Alt+8), with tabs and a pin: Type Hierarchy (Control+H; class, supertypes
-or subtypes; a class with more base classes than the one it is under names them, "also: CNamed"), Method Hierarchy
+or subtypes; a class with several base classes is under each of them), Method Hierarchy
 (Control+Shift+H) and Call Hierarchy (Control+Alt+H; callers or callees, found as each row is opened; a function's
 callers have after them the callers of what it overrides, each marked "via CShape::Draw").
 
@@ -91,9 +91,8 @@ Symbols
   - Type Info and Go to Type Declaration from an expression with no name at the caret (a call's bracket, an
     operator) parse and check the file each press: 1.7 s in a file as large as IDEUsages.cpp, 47 ms in a small
     one.  I accepted the wait (NavigationPlan.txt's follow-up 3f), and kept it: won't do (2026-12-06).
-  - Method Hierarchy's classes are the class view's, which goes up by a class's first base class: a function that
-    overrides one of another base class doesn't have that class among its rows (the class is named on the row,
-    "also:").  The Call Hierarchy has no scope to keep it to, and its "via" callers are those of the functions the
+  - Method Hierarchy's classes are the class view's, which goes up by every base class (NavigationGapsPlan.txt stage
+    K, 2026-12-06).  The Call Hierarchy has no scope to keep it to, and its "via" callers are those of the functions the
     function overrides, not of what else overrides them (by decision).
   - Quick Documentation (Control+Q), and a tool tip for a name the pointer rests on: built 2026-11-26
     (NextIDEWork.txt's item 11).  /* */ comments are read too (2026-12-06).  No markup is read from a comment, by
