@@ -60,6 +60,8 @@ void CIDEFindBar::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 	maiAreaLayers.Init();
 	muiAreaBuilds = MAX_SIZE;
 	muiAnchorArea = 0;
+	miMarkedHeight = -1;
+	mbMarksPending = false;
 	mbReplacing = false;
 	mbSetting = false;
 	CreateBar();
@@ -104,6 +106,8 @@ void CIDEFindBar::Class(void)
 	U_Unknown(CArrayInt, maiAreaLayers);
 	U_Size(muiAreaBuilds);
 	U_Size(muiAnchorArea);
+	U_Int32(miMarkedHeight);
+	U_Bool(mbMarksPending);
 	U_Bool(mbReplacing);
 	U_Bool(mbSetting);
 }
@@ -437,7 +441,9 @@ void CIDEFindBar::ClearMatches(void)
 // selection is left alone: whoever edited is working there.  The tab's
 // layout changed to or from Preview Only: the other text is searched, a
 // Replace row taken away in the preview.  The preview's components made
-// again: it is searched again from the current match.
+// again: it is searched again from the current match; laid out again (a
+// new width wraps its text again) or laid out at last: its marks placed
+// again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::Update(void)
@@ -478,6 +484,10 @@ void CIDEFindBar::Update(void)
 	{
 		if (GetPreviewView()->NumBuilds() == muiSearchedChanges)
 		{
+			if (mbMarksPending || (GetPreviewView()->GetBody()->GetActualSize().y != miMarkedHeight))
+			{
+				ShowPreviewMarks();
+			}
 			return;
 		}
 		if (muiCurrent != IDE_FIND_NONE)
@@ -1220,8 +1230,9 @@ void CIDEFindBar::SearchPreview(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The preview's matches highlighted, each text area's in a layer of its
-// own, the current one in the current colour.  Nothing if the preview's
-// components were made again since the search: Update searches again.
+// own, the current one in the current colour, and marked on its scroll
+// bar.  Nothing if the preview's components were made again since the
+// search: Update searches again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::ShowPreviewMatches(void)
@@ -1238,6 +1249,7 @@ void CIDEFindBar::ShowPreviewMatches(void)
 	{
 		return;
 	}
+	ShowPreviewMarks();
 	i = 0;
 	while (i < masMatches.NumElements())
 	{
@@ -1258,8 +1270,8 @@ void CIDEFindBar::ShowPreviewMatches(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// No match highlighted in the preview's text areas: those with a layer,
-// while they are the ones it was made in.
+// No match highlighted in the preview's text areas (those with a layer,
+// while they are the ones it was made in) or marked on its scroll bar.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::ClearPreviewMatches(void)
@@ -1268,7 +1280,13 @@ void CIDEFindBar::ClearPreviewMatches(void)
 	size			i;
 
 	pView = GetPreviewView();
-	if (pView.IsNull() || (pView->NumBuilds() != muiAreaBuilds))
+	if (pView.IsNull())
+	{
+		return;
+	}
+	pView->GetScrollPane()->GetScrollBar(SBO_Vertical)->ClearMarks(IDE_FIND_MARKS);
+	mbMarksPending = false;
+	if (pView->NumBuilds() != muiAreaBuilds)
 	{
 		return;
 	}
@@ -1279,6 +1297,71 @@ void CIDEFindBar::ClearPreviewMatches(void)
 			pView->GetTextArea(i)->ClearHighlightRanges((size)maiAreaLayers.GetValue(i));
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The preview's matches marked on its scroll bar, as the editor's are on
+// its: a mark for each line of a text area with one (a paragraph is one
+// line, wrapped), where it is in the preview's body.  A match whose text
+// isn't laid out yet is marked when it is (Update).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindBar::ShowPreviewMarks(void)
+{
+	Ptr<CRichView>				pView;
+	Ptr<CScrollBar>				pBar;
+	CArrayTemplate<SInt32Vec2>	asMarks;
+	CInt32Rect					cLine;
+	CTextArea*					pcArea;
+	int32						iBodyTop;
+	size						uiArea;
+	size						uiLine;
+	size						uiLastArea;
+	size						uiLastLine;
+	size						i;
+
+	pView = GetPreviewView();
+	pBar = pView->GetScrollPane()->GetScrollBar(SBO_Vertical);
+	mbMarksPending = false;
+	miMarkedHeight = pView->GetBody()->GetActualSize().y;
+	if (pView->NumBuilds() != muiSearchedChanges)
+	{
+		pBar->ClearMarks(IDE_FIND_MARKS);
+		return;
+	}
+
+	iBodyTop = pView->GetBody()->GetPosition().y;
+	asMarks.Init();
+	uiLastArea = MAX_SIZE;
+	uiLastLine = MAX_SIZE;
+	for (i = 0; i < masMatches.NumElements(); i++)
+	{
+		uiArea = (size)maiMatchAreas.GetValue(i);
+		if (uiArea >= pView->NumTextAreas())
+		{
+			continue;
+		}
+		pcArea = pView->GetTextArea(uiArea);
+		uiLine = pcArea->FindLine(masMatches.Get(i)->uiStart);
+		if ((uiArea == uiLastArea) && (uiLine == uiLastLine))
+		{
+			continue;
+		}
+		uiLastArea = uiArea;
+		uiLastLine = uiLine;
+		if (pcArea->GetLineBounds(uiLine, &cLine))
+		{
+			asMarks.Add()->Init(pcArea->GetPosition().y - iBodyTop + cLine.GetTop(), cLine.GetHeight());
+		}
+		else
+		{
+			mbMarksPending = true;
+		}
+	}
+	pBar->SetMarks(IDE_FIND_MARKS, asMarks.NumElements() ? asMarks.Get(0) : NULL, asMarks.NumElements(), mpcContent->GetTheme()->GetColour(TC_SearchMatch));
+	asMarks.Kill();
 }
 
 

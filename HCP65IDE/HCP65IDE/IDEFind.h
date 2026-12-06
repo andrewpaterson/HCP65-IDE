@@ -62,8 +62,9 @@ class CXMLWriter;
 //After the file is edited it searches again at the next tick (Update): the highlights are of the text as it is.
 //
 //A documentation page's tab in Preview Only searches its preview instead (the user, MarkdownPreviewPlan.txt decision
-//9): the rich view's text areas in page order, each match highlighted in its own area, the current one selected and
-//scrolled to; no Replace (the preview is read only) and no In Selection.  It changes over when the layout does.
+//9): the rich view's text areas in page order, each match highlighted in its own area and marked on the preview's
+//scroll bar, the current one selected and scrolled to; no Replace (the preview is read only) and no In Selection.  It
+//changes over when the layout does.
 class CIDEFindBar : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEFindBar);
@@ -99,6 +100,8 @@ protected:
 	CArrayInt			maiAreaLayers;  //In the preview: each text area's layer of highlights, -1 until it is made.
 	size				muiAreaBuilds;  //The preview's build (CRichView::NumBuilds) maiAreaLayers is of.
 	size				muiAnchorArea;  //In the preview: the text area muiAnchor is in.
+	int32				miMarkedHeight;  //In the preview: its body's height when the marks were placed.
+	bool				mbMarksPending;  //In the preview: a match's text wasn't laid out when the marks were placed.
 	bool				mbReplacing;  //It has its second row.
 	bool				mbSetting;  //It is setting its own fields and ticks: their events aren't the user's.
 
@@ -147,6 +150,7 @@ protected:
 	void			SearchPreview(void);
 	void			ShowPreviewMatches(void);
 	void			ClearPreviewMatches(void);
+	void			ShowPreviewMarks(void);
 	size			GetAreaLayer(size uiArea);
 	size			GetFocussedArea(void);
 };

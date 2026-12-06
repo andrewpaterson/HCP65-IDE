@@ -83,8 +83,8 @@ In Editor and Preview, scrolling either side scrolls the other to the same line 
 [Editor page](settings.md#editor) of Settings can turn that off.  Text in the preview can be selected within a
 paragraph, a table's cell or a code block, and copied.
 
-In Preview Only, Find (Ctrl+F) searches the preview's text, not the page's source: each match is highlighted, the
-current one selected and scrolled to, and Enter, Shift+Enter, F3 and Shift+F3 step through them in page order.  The
+In Preview Only, Find (Ctrl+F) searches the preview's text, not the page's source: each match is highlighted and
+marked on the preview's scroll bar, the current one selected and scrolled to, and Enter, Shift+Enter, F3 and Shift+F3 step through them in page order.  The
 preview can't be edited, so Replace (Ctrl+R) opens Find there, and In Selection isn't used.  Change the layout with the
 bar open and it searches what is shown.
 

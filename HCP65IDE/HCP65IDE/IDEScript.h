@@ -552,6 +552,7 @@ extern bool	gbIDEScriptFileText;
 extern bool	gbIDEScriptRenameSaves;
 extern bool	gbIDEScriptClassFiles;
 size		CountScrollMarks(Ptr<CIDEEditorTab> pTab, uint16 uiSource);
+size		CountScrollBarMarks(Ptr<CScrollBar> pBar, uint16 uiSource);
 
 #endif // __IDE_SCRIPT_H__
 

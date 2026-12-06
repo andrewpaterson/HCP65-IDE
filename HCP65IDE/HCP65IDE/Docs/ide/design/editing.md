@@ -233,7 +233,10 @@ Find in Preview Only searches the preview (the user, decision 9 below): [`CIDEFi
 the preview, and then runs its search over the rich view's text areas in page order ([`CRichView::GetTextArea`]),
 each match a range in its area and its area's index beside it.  Each area that has matches gets its own layer of
 highlights, made the first time; the layers are forgotten when the view makes its components again
-([`CRichView::NumBuilds`]), which is also the change count [`CIDEFindBar::Update`] searches again on.  The current
+([`CRichView::NumBuilds`]), which is also the change count [`CIDEFindBar::Update`] searches again on.  The matches are
+marked on the preview's scroll bar ([`CIDEFindBar::ShowPreviewMarks`]), a mark for each line of an area with one, at
+the area's place in the view's body; as a new width wraps the text again, the marks are placed again whenever the
+body's height changes, or once a match's area is laid out.  The current
 match is selected in its area, whose [`CTextArea::ShowCaret`] scrolls the preview's pane to it.  Replace and Replace
 All do nothing there, and the bar checks the layout at each tick, so it changes over to the editor and back.
 
@@ -302,5 +305,5 @@ copy it is tested in TestWindowLib, not by the checks.
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
 - The startup project: MSVC has no default run of it.
-- The Markdown preview: Find in the preview marks nothing on its scroll bar, as the editor's Find does;
-  ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's line in view with scroll sync off isn't checked.
+- The Markdown preview: ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's
+  line in view with scroll sync off isn't checked.

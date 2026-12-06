@@ -341,19 +341,19 @@ CHECKS = [
 		 r'^Paragraph 119-119 "Typed Paragraph 43 of the tail, so the page scrolls\."$'], []),
 	('docs-preview-find', dict(MakeDocsCopy(), **{
 		#Find in Preview Only searches the preview's text, block after block in page order (the user, MarkdownPreviewPlan.txt
-		#decision 9): Enter and Shift+F3 step its matches round the ends, the preview scrolled to each; Replace isn't
-		#offered there.  Back in Editor and Preview the bar searches the editor; Escape closes it.  F3 with no bar open in
-		#Preview Only opens it on the preview with what was last searched for.
+		#decision 9), each match marked on the preview's scroll bar: Enter and Shift+F3 step its matches round the ends, the
+		#preview scrolled to each; Replace isn't offered there.  Back in Editor and Preview the bar searches the editor;
+		#Escape closes it.  F3 with no bar open in Preview Only opens it on the preview with what was last searched for.
 		'WAIT_INDEX': '1', 'OPEN': 'Docs/preview.md',
 		'DEBUG': 'checked,command:View.PreviewOnly,wait:100,command:Edit.Find,edit:findbar:text:of the tail,edit:printfindbar,edit:key:enter,edit:printfindbar,'
 				 'edit:keys:Shift+F3,edit:keys:Shift+F3,edit:printfindbar,wait:100,edit:printpreview,edit:findbar:text:Sides,edit:printfindbar,'
 				 'edit:key:enter,edit:printfindbar,command:Edit.Replace,edit:printfindbar,command:View.EditorAndPreview,edit:printfindbar,edit:key:escape,'
 				 'edit:printfindbar,command:View.PreviewOnly,edit:keys:F3,edit:printfindbar'}),
-		[r'^Find bar: \[of the tail\] 1 of 60 in preview line 36, 0 marks$', r'^Find bar: \[of the tail\] 2 of 60 in preview line 38, 0 marks$',
-		 r'^Find bar: \[of the tail\] 60 of 60 in preview line 154, 0 marks$', r'^Preview: PreviewOnly, top line 1[0-5][0-9], editor top line 0, caret line 1$',
-		 r'^Find bar: \[Sides\] 1 of 2 in preview line 13, 0 marks$', r'^Find bar: \[Sides\] 2 of 2 in preview line 2[01], 0 marks$',
-		 r'^Find bar: \[Sides\] 2 of 2 in preview line 2[01], 0 marks$', r'^Find bar: \[Sides\] [12] of 2, 2 marks$', r'^Find bar: closed, 0 marks$',
-		 r'^Find bar: \[Sides\] 1 of 2 in preview line 13, 0 marks$'], [r'replace \[']),
+		[r'^Find bar: \[of the tail\] 1 of 60 in preview line 36, 60 marks$', r'^Find bar: \[of the tail\] 2 of 60 in preview line 38, 60 marks$',
+		 r'^Find bar: \[of the tail\] 60 of 60 in preview line 154, 60 marks$', r'^Preview: PreviewOnly, top line 1[0-5][0-9], editor top line 0, caret line 1$',
+		 r'^Find bar: \[Sides\] 1 of 2 in preview line 13, 2 marks$', r'^Find bar: \[Sides\] 2 of 2 in preview line 2[01], 2 marks$',
+		 r'^Find bar: \[Sides\] 2 of 2 in preview line 2[01], 2 marks$', r'^Find bar: \[Sides\] [12] of 2, 2 marks$', r'^Find bar: closed, 0 marks$',
+		 r'^Find bar: \[Sides\] 1 of 2 in preview line 13, 2 marks$'], [r'replace \[']),
 	('virtual-after-edits', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcExpression.h', 'CARET': '37:18',
 		'EDIT': 'renamable,replace:37|virtual |,caret:37:9,renamable'},

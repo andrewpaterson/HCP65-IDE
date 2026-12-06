@@ -1365,16 +1365,33 @@ EIDEScope CIDEScript::GetScriptScope(const char* szScope)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many of a tab's scroll bar's marks are one source's.
+// How many of a tab's scroll bars' marks are one source's: its editor's,
+// and its preview's if it has one.
 //
 //////////////////////////////////////////////////////////////////////////
 size CountScrollMarks(Ptr<CIDEEditorTab> pTab, uint16 uiSource)
 {
-	Ptr<CScrollBar>	pBar;
-	size			uiCount;
-	size			i;
+	size	uiCount;
 
-	pBar = pTab->GetPane()->GetScrollBar(SBO_Vertical);
+	uiCount = CountScrollBarMarks(pTab->GetPane()->GetScrollBar(SBO_Vertical), uiSource);
+	if (pTab->GetPreview().IsNotNull())
+	{
+		uiCount += CountScrollBarMarks(pTab->GetPreview()->GetView()->GetScrollPane()->GetScrollBar(SBO_Vertical), uiSource);
+	}
+	return uiCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of a scroll bar's marks are one source's.
+//
+//////////////////////////////////////////////////////////////////////////
+size CountScrollBarMarks(Ptr<CScrollBar> pBar, uint16 uiSource)
+{
+	size	uiCount;
+	size	i;
+
 	uiCount = 0;
 	for (i = 0; i < pBar->NumMarks(); i++)
 	{
