@@ -9,7 +9,7 @@ want it; the plan further down, the Find Usages tool window's, is all built.  Na
 the gaps In a file, Between files, Symbols and those of the search dialogs and results, by what they can share; I
 said to build all of it, and its stages A to H were built on 2026-11-20 and 21 (its "What is built" says how each
 differs from the plan).  What is left below is what was ruled out, put off, or found short while building.
-NavigationGapsPlan.txt (2026-12-06) plans the gaps below; of it, stage I's Markdown preview is built (2026-12-06).
+NavigationGapsPlan.txt (2026-12-06) planned the gaps below, and all of its stages are built (2026-12-06).
 
 
 What there is
@@ -85,9 +85,9 @@ Between files
     side by side, by hand.
 
 Symbols
-  - A macro is no symbol of the index's: its #define is shown with Control held and gone to (the first #define
-    of its name), but it has no usages, hierarchy or rename through the navigation.  (A middle click was ruled
-    out.)
+  - A macro is a symbol of the index's: built 2026-12-06 (NavigationGapsPlan.txt stage L): Go to Declaration, Find
+    Usages, Show and Highlight Usages, Go to Symbol, Rename, Safe Delete, the Structure window and File Structure.
+    It has no hierarchy, in CLion either.  (A middle click was ruled out.)
   - Type Info and Go to Type Declaration from an expression with no name at the caret (a call's bracket, an
     operator) parse and check the file each press: 1.7 s in a file as large as IDEUsages.cpp, 47 ms in a small
     one.  I accepted the wait (NavigationPlan.txt's follow-up 3f), and kept it: won't do (2026-12-06).
@@ -112,8 +112,8 @@ Find Usages tool window
     (NavigationGapsPlan.txt stage G).
 
 Go to dialogs
-  - The recent actions are the IDE's (the settings'), the recent classes and symbols the workspace's: neither is
-    shared with the other tab's, and the Files tab's are Recent Files'.
+  - With nothing typed: each tab its own recent list, as IntelliJ's; the Files tab the active file first and the one
+    before it selected (NavigationGapsPlan.txt stage H, 2026-12-06).
   - No All tab, no Shift Shift (ruled out when it was built).
   - No "include non-solution items" (won't do, 2026-12-06).
 
