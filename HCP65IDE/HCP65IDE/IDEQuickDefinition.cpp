@@ -98,7 +98,8 @@ bool CIDEQuickDefinition::HasEditor(void) { return HasActiveTab(); }
 // Quick Definition (Control+Shift+I): the definition of the symbol at the
 // caret (its declaration if it has none) and what implements it, in a
 // chooser that previews the code of the one selected; Enter goes to it.
-// A macro's name, which is no symbol of the index's, has its #define.
+// A macro's is its #defines (read from the text in a file the index
+// hasn't).
 // False, the status line saying so, if there is no symbol there or the
 // index has it declared nowhere.
 //

@@ -1437,11 +1437,11 @@ CHECKS = [
 		 r'^Context\ actions:\ Rename\.\.\.\ \|\ Change\ Signature\.\.\.\ \|\ Unify\ Parameter\ Names\ \|\ Inline\.\.\.\ \|\ Move\ Definition\ into\ Class\ \|\ Convert\ Function\ to\ Member\ Function\ \|\ Move\.\.\.\ \|\ Move\ to\ Namespace\.\.\.\ \|\ Safe\ Delete\.\.\.$'],
 		[]),
 	('context-actions-macro', dict(MakeMacrosCopy(), **{
-		#A macro where it is used and where it is #defined.
+		#A macro where it is used and where it is #defined: a symbol of the index, so Rename is offered too.
 		'WAIT_INDEX': '1', 'OPEN': 'Use.cpp',
 		'DEBUG': 'edit:caret:39:17,edit:contextactions,edit:open:Macros.h,edit:caret:6:10,edit:contextactions'}),
-		[r'^Context\ actions:\ Inline\.\.\.\ \|\ Convert\ Macro\.\.\.$',
-		 r'^Context\ actions:\ Inline\.\.\.\ \|\ Convert\ Macro\.\.\.$'],
+		[r'^Context\ actions:\ Rename\.\.\.\ \|\ Inline\.\.\.\ \|\ Convert\ Macro\.\.\.$',
+		 r'^Context\ actions:\ Rename\.\.\.\ \|\ Inline\.\.\.\ \|\ Convert\ Macro\.\.\.$'],
 		[]),
 	('context-actions-popup', dict(MakePointersCopy(), **{
 		#The command shows them in a popup under the caret, and the one chosen (Down, Enter) is run: the pointer
@@ -1499,7 +1499,7 @@ CHECKS = [
 		[r'^Status line: Reformatted 4 of 6 files: .* 2 declarations lined up, 1 star put against its type, 9 banners added, 1 line end trimmed\.  Save All keeps them\.$',
 		 r'^Tabs: >Shapes\.h Long\.cpp\* Main\.cpp\* Shape\.cpp\* Shapes\.cpp\*$', r'^Line 9: \[\{\]$', r'^Line 10: \[\tint\t\ti;\]$', r'^Tabs: Shapes\.h >Long\.cpp Main\.cpp Shape\.cpp Shapes\.cpp$'], [r'ERROR']),
 	('macro-define-link', dict(MakeMacrosCopy(), **{
-		#A macro's name is no symbol of the index's, and its #define is its declaration: with Control held over it the
+		#A macro's name is a symbol of the index's, and its #define is its declaration: with Control held over it the
 		#name is a link, the pointer a hand, and the #define's first line is shown with where it is; Quick Definition
 		#previews it; Go to Source, Go to Definition and Control+click go to it.  A variable's name is still the
 		#index's, and a name that is neither does what it did.

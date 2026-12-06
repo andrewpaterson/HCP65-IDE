@@ -743,6 +743,8 @@ static EIDESymbolType GetIDESymbolType(ECPPSymbolKind eKind)
 	case CPPSK_Field:
 	case CPPSK_Enumerator:
 		return IST_Variable;
+	case CPPSK_Macro:
+		return IST_Macro;
 	default:
 		return IST_Count;
 	}
@@ -768,7 +770,8 @@ int GetIDESymbolIconType(uint8 uiKind)
 //
 // Splits a symbol's key, "CChars::Append(char const*)", into where it is
 // declared ("CChars", "" at file scope), its name ("Append") and its
-// parameters ("(char const*)", "" if it isn't a function).
+// parameters ("(char const*)", "" if it isn't a function).  A macro's
+// key, "#MAX_PATH", is its name alone.
 //
 //////////////////////////////////////////////////////////////////////////
 void SplitIDESymbolKey(const char* szKey, CChars* pszScope, CChars* pszName, CChars* pszParameters)
@@ -779,6 +782,13 @@ void SplitIDESymbolKey(const char* szKey, CChars* pszScope, CChars* pszName, CCh
 	size	uiStart;
 	int		iDepth;
 
+	if (szKey[0] == '#')
+	{
+		pszScope->Init();
+		pszName->Init(&szKey[1]);
+		pszParameters->Init();
+		return;
+	}
 	uiLength = strlen(szKey);
 	uiEnd = uiLength;
 
@@ -1656,7 +1666,8 @@ void CIDECodeModel::FindNamespaces(CArrayChars* paszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // The symbols declared or defined (or, bUsed, only named) in one of the
-// ranges.
+// ranges.  Not macros: the refactorings that ask read those from the
+// text (CIDEConvertMacro).
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys, bool bUsed)
@@ -1701,6 +1712,10 @@ size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* p
 	for (i = 0; i < mcIndex.NumSymbols(); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
+		if (pcSymbol->meKind == CPPSK_Macro)
+		{
+			continue;
+		}
 		bIn = false;
 		for (j = 0; (j < pcSymbol->NumLocations()) && !bIn; j++)
 		{
@@ -3238,7 +3253,8 @@ int CIDECodeModel::FindDeclaringFile(CCPPIndexSymbol* pcSymbol)
 	int					iFirst;
 
 	if ((pcSymbol->mszKey.Text()[0] == '@') || (pcSymbol->meKind == CPPSK_Namespace) || (pcSymbol->meKind == CPPSK_TypeParameter) || (pcSymbol->meKind == CPPSK_Parameter) ||
-		(pcSymbol->meKind == CPPSK_ValueParameter) || (pcSymbol->meKind == CPPSK_TemplateTemplateParameter) || (pcSymbol->meKind == CPPSK_Label) || (pcSymbol->meKind == CPPSK_BuiltinType))
+		(pcSymbol->meKind == CPPSK_ValueParameter) || (pcSymbol->meKind == CPPSK_TemplateTemplateParameter) || (pcSymbol->meKind == CPPSK_Label) || (pcSymbol->meKind == CPPSK_BuiltinType) ||
+		(pcSymbol->meKind == CPPSK_Macro))
 	{
 		return -1;
 	}

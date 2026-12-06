@@ -119,7 +119,7 @@ protected:
 //  - an #include nothing the file names comes from is removed.  What the file names, and which file declares each
 //    thing, is the index's answer (CIDECodeModel::FindNeeds); a thing declared in a header an #include only reaches
 //    (through the #includes of what it finds) counts for that #include if the file has none of the header itself.
-//    One whose macros the file uses is kept (the index has no macros: the #defines are read from the texts);
+//    One whose macros the file uses is kept (the #defines are read from the texts: a macro isn't a need);
 //  - an #include only classes come from, each named only as a pointer or a reference, becomes their forward
 //    declarations ("class CGauge;"), after the #includes;
 //  - a header that declares something the file names, and that none of its #includes reaches (it compiles where

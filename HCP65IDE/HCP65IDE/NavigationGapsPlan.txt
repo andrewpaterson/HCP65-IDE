@@ -396,6 +396,27 @@ L2. The index has macros (CppCompilerLib).
     Tests in TestCppIndex.  Measured: indexing the IDE's and the ModPlay workspaces before and after (Release x64,
     callgrind and the clock), as a macro use is the most common place there is after a name.
 
+BUILT 2026-12-06 (L1, CommonLibraries 129afea12): SMacroPlace (PreprocessedTokens.h), recorded by
+CCPPPreprocessor::AddMacroPlace and kept and replayed by the header cache.  Unlike the plan: an #undef has no define
+identity (it depends on the includer, and the header cache must not); a pasted name is told by PTF_OUTPUT_TEXT; the
+names in a #define's body are looked up with LookUpDefine (decision 3); recording is always on.
+BUILT 2026-12-06 (L2, CommonLibraries 8a681a4d2): CCPPIndex::GatherMacros.  Unlike the plan it runs before the unit's names,
+not after: AddLocation keeps the first symbol at a place, so that is what makes the macro come first where ARRAY_BLOCK
+declares a class.  The users of FindSymbolAt (all in CIDECodeModel, and completion's function) want the macro there,
+but for the class's own commands: from that place they now see the macro, and find the class from its other places.
+Measured, hcp65index -threads 1, Release x64, two runs each: the IDE's workspace 362.6 and 377.1 s before, 365.5 and
+354.0 s after (no change beyond the noise); ModPlay's 48.0 and 46.2 s before, 49.1 and 49.0 s after (about 4%).
+Peak memory the same within 0.5%.
+BUILT 2026-12-06 (L3): SplitIDESymbolKey reads "#NAME" as the name alone, which gives every key reader the name;
+IST_Macro, a # in an amber circle (CIDEIcons); gasIDEUsageTypes' three rows.  Go to Declaration, Control+click and
+the link, Find Usages, Show Usages, Highlight Usages, Quick Definition, Quick Documentation and Type Info work on a
+macro from the index with nothing more; Go to Symbol lists macros, include guards too (decision 7 is about the
+Structure window only).  Left as they were on purpose: completion after a scope lists no macros, a macro isn't an
+#include's need (CIDEIncludes reads #defines from the text), and the refactorings' FindSymbolsIn has no macros
+(they read macros from the text).  Show Context Actions on a macro offers Rename (L4 makes it right).  The checks are
+on Checks/Input/MacroSymbols (Input/Macros was taken by Convert Macro's): usages-macro, usages-macro-tests,
+nav-macro, nav-macro-go-to-symbol and info-macro.
+
 L3. The IDE finds macros (HCP65-IDE).
     SplitIDESymbolKey, GetIDESymbolName and the key readers know "#NAME"; GetIDESymbolType has a macro icon
     (CIDEIcons); gasIDEUsageTypes names the three usage types ("Macro uses", "Tested by #ifdef and defined",

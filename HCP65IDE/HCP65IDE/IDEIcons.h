@@ -30,7 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 
-//The kinds of C++ symbol Go to Class and Go to Symbol show, each its letter in a coloured circle as CLion's.
+//The kinds of C++ symbol (and macro) Go to Class and Go to Symbol show, each its letter in a coloured circle as CLion's.
 enum EIDESymbolType
 {
 	IST_Class,		//C
@@ -39,6 +39,7 @@ enum EIDESymbolType
 	IST_Namespace,	//N
 	IST_Function,	//f
 	IST_Variable,	//v, a variable, field or enumerator.
+	IST_Macro,		//#
 
 	IST_Count
 };

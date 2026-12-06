@@ -71,6 +71,9 @@ static const SIDEUsageType	gasIDEUsageTypes[] =
 	{ 9,	"Usage in function declaration" },			//CPPUT_Function
 	{ 13,	"Usage in type alias" },					//CPPUT_Alias
 	{ 15,	"Usage in documentation" },					//CPPUT_Documentation
+	{ 16,	"Macro uses" },								//CPPUT_MacroUse
+	{ 17,	"Tested by #ifdef and defined" },			//CPPUT_MacroTest
+	{ 18,	"#undef" },									//CPPUT_MacroUndef
 };
 static_assert(sizeof(gasIDEUsageTypes) / sizeof(SIDEUsageType) == CPPUT_NumUsageTypes, "Each ECPPUsageType needs its group in gasIDEUsageTypes.");
 

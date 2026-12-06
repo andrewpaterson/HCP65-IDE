@@ -122,7 +122,7 @@ CHECKS = [
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Cancel', 'DIALOG_KEYS': 'Control+Shift+N,Control+Alt+Shift+N,Control+N',
 		'DEBUG': 'goto:0:calcpars,answered:1'},
 		[r'^Keys Control\+Shift\+N: taken$', r'^Go to tab 1 \[calcpars\]: 2 results$', r'^  CalculatorParser\.h ',
-		 r'^Keys Control\+Alt\+Shift\+N: taken$', r'^Go to tab 2 \[calcpars\]: 1 results$', r'^  CCalculatorParser ',
+		 r'^Keys Control\+Alt\+Shift\+N: taken$', r'^Go to tab 2 \[calcpars\]: 2 results$', r'^  CCalculatorParser ',
 		 r'^Keys Control\+N: taken$', r'^Go to tab 0 \[calcpars\]: 1 results$', r'^Focus: CTextField$'], [r'not taken']),
 	('discard-restores-places', dict(MakeNavigationCopy(), **{
 		#A file's kept places follow its edits: two lines put in above them move Find Usages' results from line 12 to
@@ -719,7 +719,7 @@ CHECKS = [
 		 r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$', r'^Go to \[\]: 5 results', r'^  CShape  \[Shape\.h:6\]  score -\d+$', r'^Go to preview: Shape\.h$',
 		 r'^Go to \[CSquare\]: 2 results', r'^  CSquare  \[Shapes\.h:17\]', r'^Go to preview: Shapes\.h$', r'^Go to \[\]: 5 results', r'^  CSquare  \[Shapes\.h:17\]  score 1000000$',
 		 r'^  CShape  \[Shape\.h:6\]  score 999999$', r'^Go to \[Area\]: 4 results', r'^  Area\(\)  \[CCircle  Shapes\.cpp:10\]', r'^Go to preview: Shapes\.cpp$',
-		 r'^Go to \[\]: 26 results', r'^  Area\(\)  \[CCircle  Shapes\.cpp:10\]  score 1000000$', r'^Go to \[Shape\.h:15\]: 1 results', r'^Go to preview: Shape\.h$',
+		 r'^Go to \[\]: 28 results', r'^  Area\(\)  \[CCircle  Shapes\.cpp:10\]  score 1000000$', r'^Go to \[Shape\.h:15\]: 1 results', r'^Go to preview: Shape\.h$',
 		 r'Shape\.h \(focus\) line 15: \[\tvirtual int\t\tArea\(void\) = 0;\]'], [r'ERROR']),
 	('goto-recent-kept', dict(MakeNavigationCopy(), **{
 		#What Go to Class and Go to Symbol went to is written to the workspace's user's file, the oldest first, and the
@@ -739,7 +739,7 @@ CHECKS = [
 		'SETTINGS': MakeSettingsFile('<Settings>\n  <GoTo>\n    <RecentAction Name="Navigate.RecentLocations"/>\n    <RecentAction Name="No.SuchCommand"/>\n    <RecentAction Name="Navigate.SelectIn"/>\n  </GoTo>\n</Settings>\n'),
 		'DEBUG': 'edit:gotolist:0:,edit:gotolist:2:,edit:key:escape,edit:gotolist:3:,edit:key:escape'}),
 		[r'^Go to \[\]: 5 results', r'^  CSquare  \[Shapes\.h:17\]  score 1000000$', r'^  CCircle  \[Shapes\.h:6\]  score 999999$',
-		 r'^Go to \[\]: 26 results', r'^  DrawAll\(CShape\*, CCircle\*\)  \[Main\.cpp:10\]  score 1000000$',
+		 r'^Go to \[\]: 28 results', r'^  DrawAll\(CShape\*, CCircle\*\)  \[Main\.cpp:10\]  score 1000000$',
 		 r'^Go to \[\]: 2\d\d results', r'^  Select In  \[Navigate  Alt\+F1\]  score 1000000$', r'^  Recent Locations  \[Navigate  Ctrl\+Shift\+E\]  score 99999\d$'], [r'ERROR', r'CGone']),
 	('goto-actions', {
 		#Go to Action (Control+Shift+A), the dialog's Actions tab: a command found by its caption, with its menu and its

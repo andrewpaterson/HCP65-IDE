@@ -656,9 +656,10 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 //////////////////////////////////////////////////////////////////////////
 //
 // Where szName is #defined in the solution's C and C++ files: its first
-// #define, at its name.  The index has no macros, so it is read from the
-// files' text, without parsing it: each place the name is written is a
-// #define's if "# define" is all that is before it on its line.  That is
+// #define, at its name, for a name the index has no symbol at (a file
+// outside the solutions).  It is read from the files' text, without
+// parsing it: each place the name is written is a #define's if
+// "# define" is all that is before it on its line.  That is
 // quick enough to ask as the pointer moves over a name (the declaration
 // shown with Control held), and what was asked last is kept while the
 // index is as it was, as the pointer asks for the same name again and

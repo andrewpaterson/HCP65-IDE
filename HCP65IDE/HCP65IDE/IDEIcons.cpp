@@ -33,7 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_ICON_HEADER_COLOUR	Set32BitColour((uint8)0xA0, (uint8)0x74, (uint8)0xC4)
 
 //The symbols' circles, by EIDESymbolType: IntelliJ's class blue, enum green, typedef teal, namespace grey, function
-//pink and variable purple.
+//pink, variable purple and macro amber.
 static uint8 gauiIDESymbolColours[IST_Count][3] =
 {
 	{ 0x35, 0x92, 0xC4 },
@@ -42,6 +42,7 @@ static uint8 gauiIDESymbolColours[IST_Count][3] =
 	{ 0x7A, 0x7E, 0x85 },
 	{ 0xC7, 0x5A, 0x8E },
 	{ 0x96, 0x6C, 0xC2 },
+	{ 0xB8, 0x86, 0x2E },
 };
 
 
@@ -90,7 +91,7 @@ static const SIDEIconLines	gasIDEBadgeMarks[] =
 static_assert(sizeof(gasIDEBadgeMarks) / sizeof(SIDEIconLines) == IFT_Other, "Each source EIDEFileType needs its mark in gasIDEBadgeMarks.");
 
 
-//A symbol's letter, by EIDESymbolType: C, E, T, N, f and v.
+//A symbol's letter, by EIDESymbolType: C, E, T, N, f, v and #.
 static const float64 gafLetterClass[] =
 {
 	10.5, 5.5, 6.5, 5.5,
@@ -129,6 +130,13 @@ static const float64 gafLetterVariable[] =
 	5.5, 6.5, 8.0, 10.5,
 	8.0, 10.5, 10.5, 6.5,
 };
+static const float64 gafLetterMacro[] =
+{
+	7.0, 5.0, 6.0, 11.0,
+	10.0, 5.0, 9.0, 11.0,
+	5.0, 7.0, 11.0, 7.0,
+	5.0, 9.5, 10.5, 9.5,
+};
 static const SIDEIconLines	gasIDESymbolLetters[] =
 {
 	IDE_ICON_LINES(LetterClass),
@@ -137,6 +145,7 @@ static const SIDEIconLines	gasIDESymbolLetters[] =
 	IDE_ICON_LINES(LetterNamespace),
 	IDE_ICON_LINES(LetterFunction),
 	IDE_ICON_LINES(LetterVariable),
+	IDE_ICON_LINES(LetterMacro),
 };
 static_assert(sizeof(gasIDESymbolLetters) / sizeof(SIDEIconLines) == IST_Count, "Each EIDESymbolType needs its letter in gasIDESymbolLetters.");
 

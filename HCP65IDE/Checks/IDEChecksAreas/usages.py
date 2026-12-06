@@ -27,6 +27,17 @@ def MakeQuickInfoSeparatorCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'QuickInfo.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeMacroSymbolsCopy():
+	#A copy of Input/MacroSymbols, whose macros are the index's symbols: Limits.h #defines MAX_ITEMS, HALF_ITEMS (whose
+	#body uses MAX_ITEMS), USE_CHECKS (tested by defined() there and by #ifdef in List.cpp) and LIST_SIZE (MAX_ITEMS
+	#under #if, 4 in its #else); List.cpp and Main.cpp use them, and Main.cpp #undefs MAX_ITEMS at its end.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'MacroSymbols')
+	shutil.copytree(os.path.join(HERE, 'Input', 'MacroSymbols'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'MacroSymbols.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 THIS_CLASS_KERNEL = ('class CShape\n'
                      '{\n'
                      'public:\n'
@@ -400,6 +411,37 @@ CHECKS = [
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'FIND': '4:-:IsParentheses'},
 		[r'^Find \[IsParentheses\]: 1 match in 1 file', r'^  bool  IsParentheses\(void\) const override;  \[CalcParentheses\.h 38\]  match 6\+13$',
 		 r"^Occurrences of 'IsParentheses' in CalcParentheses\.h  1 match in 1 file$"], [r'Calculator\.cpp', r'ERROR']),
+	('usages-macro', dict(MakeMacroSymbolsCopy(), **{
+		#A macro is a symbol of the index: Find Usages on a use of one lists its uses (in another macro's body once,
+		#however often that is expanded) and its #undef, each in its group, as CLion's.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '13:22', 'EDIT': 'usagegroups:t,usages,printusages'}),
+		[r'^Usages of MAX_ITEMS  5 usages$', r'^  Macro uses  4 usages$', r'^    Limits\.h  2$', r'^      6: #define HALF_ITEMS \(MAX_ITEMS / 2\)$',
+		 r'^      9: #define LIST_SIZE MAX_ITEMS$', r'^    List\.cpp  1$', r'^      14: return MAX_ITEMS;$', r'^    Main\.cpp  1$',
+		 r'^      13: return aiHalf\[0\] \+ MAX_ITEMS;$', r'^  #undef  1 usage$', r'^      16: #undef MAX_ITEMS$'], [r'Unclassified usage', r'ERROR']),
+	('usages-macro-tests', dict(MakeMacroSymbolsCopy(), **{
+		#A macro tested by defined() and by #ifdef: Tested by #ifdef and defined.
+		'WAIT_INDEX': '1', 'OPEN': 'List.cpp', 'CARET': '13:9', 'EDIT': 'usagegroups:t,usages,printusages'}),
+		[r'^Usages of USE_CHECKS  2 usages$', r'^  Tested by #ifdef and defined  2 usages$', r'^      8: #if defined\(USE_CHECKS\)$',
+		 r'^      13: #ifdef USE_CHECKS$'], [r'Unclassified usage', r'ERROR']),
+	('nav-macro', dict(MakeMacroSymbolsCopy(), **{
+		#On a macro's use: Highlight Usages in File has its usages in the file (the #undef too), Show Usages lists them
+		#all, and Go to Declaration (Control+B) goes to its #define, at its name.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '13:22',
+		'DEBUG': 'command:Navigate.HighlightUsages,printstatus,edit:key:escape,command:Navigate.ShowUsages,edit:printchooser,edit:key:escape,'
+		         'command:Navigate.GoToSource,edit:print'}),
+		[r'^Status line: 2 usages highlighted', r'^Chooser: Usages of MAX_ITEMS  5 usages$', r'^   return aiHalf\[0\] \+ MAX_ITEMS; \| Main\.cpp:13$',
+		 r'Limits\.h \(focus\) line 5: \[#define MAX_ITEMS\t16'], [r'ERROR']),
+	('nav-macro-go-to-symbol', dict(MakeMacroSymbolsCopy(), **{
+		#Go to Symbol lists a macro, by its name, and opens its #define.
+		'WAIT_INDEX': '1', 'GOTO': '2:max_it'}),
+		[r'^Go to \[max_it\]: 1 results', r'^  MAX_ITEMS ', r'^Opened .*[/\\]Limits\.h$'], [r'ERROR']),
+	('info-macro', dict(MakeMacroSymbolsCopy(), **{
+		#On a macro's use: Quick Documentation shows its #define and the comment after it, Control held over it its
+		##define and where it is, Type Info its value as it is written.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '13:22',
+		'DEBUG': 'command:View.QuickDocumentation,edit:printinfo,edit:key:escape,edit:linkhover:13:22,edit:printinfo,edit:linkhover:off,command:View.TypeInfo,edit:printinfo'}),
+		[r'^Documentation: \[MAX_ITEMS\]$', r'^  #define MAX_ITEMS 16$', r'^  \[Limits\.h:5\]$', r'^  The most a list holds\.$',
+		 r'^Link: \[MAX_ITEMS\] #define MAX_ITEMS 16 \| Limits\.h:5$', r'^Pointer: hand$', r'^Info: type$', r'^  #define MAX_ITEMS 16$'], [r'ERROR']),
 	('usages-scope-this-class', dict(MakeUsagesKernel(THIS_CLASS_KERNEL), **{
 		#This Class: the usages in the class the caret is in, its definition and its member functions' (Move's call),
 		#not those in another class's function or in a free one.

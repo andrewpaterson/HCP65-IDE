@@ -152,7 +152,7 @@ bool CIDEInlineVariable::CanInline(void)
 	int		iColumn;
 	uint8	uiRole;
 
-	//A macro's name is no symbol of the index: any name may be one.
+	//A macro's name outside the index's files is no symbol of it: any name there may be one.
 	return HasActiveTab() && (mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) || mpcContent->GetConvertMacro()->CanConvert());
 }
 
