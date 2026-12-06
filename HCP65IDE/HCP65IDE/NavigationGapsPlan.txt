@@ -88,9 +88,9 @@ Build: more targets in the chooser, each shown only where it applies, with Intel
     where that can be done (Windows: explorer /select; Linux: xdg-open on the folder, which can't select).
   - Find Usages or Hierarchy: not IntelliJ's targets as far as is known; left out unless the user wants them.
 
-Questions:
-  1. Which targets.  Recommended: Bookmarks, Problems and the file manager.
-  2. The file manager runs a program outside the IDE: whether that is wanted at all.
+Decided (the user, 2026-12-06):
+  1. The targets added: Bookmarks and Problems.  Not the file manager, so nothing outside the IDE is run (which
+     settles question 2).
 
 
 D. Tool windows: keys, Jump to Last, Hide All
@@ -116,9 +116,9 @@ Build:
      (masHidden) becomes a part of the layout file, or of the .hcp65user (CIDEUserPart), and the window comes back
      with its tool windows still hidden and the key still putting them back.
 
-Questions:
-  1. Keys for Duplicates, Indexing and Claude: recommended Alt+0 for one of them (which?) and none for the others.
-  2. Whether what Hide All hid should survive a restart at all (IntelliJ keeps it).
+Decided (the user, 2026-12-06):
+  1. Alt+0 for Claude; Duplicates and Indexing get View commands with no key.  Jump to Last Tool Window keeps no key.
+  2. What Hide All hid survives a restart (IntelliJ's), kept with the workspace's layout.
 
 
 E. The TODO tool window
@@ -155,9 +155,10 @@ context menu item; on a group, its rows), so Find, Find Usages and the hierarchi
 replace leaves excluded rows; Next Occurrence and Export skip them.  The tree's rows are made only in view, so the
 state is the source's (each found place), not the row's.
 
-Questions:
-  1. IntelliJ's Exclude (recommended) or tick boxes as the gap was written.
-  2. Whether excluding removes the row (IntelliJ's "Remove") or keeps it dimmed (IntelliJ's "Exclude"): it has both.
+Decided (the user, 2026-12-06):
+  1. IntelliJ's Exclude, not tick boxes: Delete and the context menu exclude a result, a file or a group, Include
+     brings it back, in every results window.
+  2. Exclude only: an excluded row is kept, dimmed and struck through; there is no Remove.
 
 
 G. Results rows coloured by their names
@@ -188,8 +189,8 @@ Not known: exactly what IntelliJ's Search Everywhere shows on each tab with noth
 before building.  The likely build: one recent list of classes and symbols, a class shown on both tabs, a symbol on
 Symbol only; actions stay the IDE's.
 
-Questions:
-  1. What "shared" should mean, once IntelliJ's is known.
+Decided (the user, 2026-12-06):
+  1. Check what IntelliJ's Search Everywhere shows on each tab with nothing typed first, then copy it.
 
 
 I. Quick Documentation: block comments and markup
