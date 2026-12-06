@@ -138,7 +138,8 @@ void CSymbolTable::Gather(CCPPIndex* pcIndex)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a page can name the symbol: a type, a function, a variable that
-// isn't inside a function, a field or an enumerator.  Not a namespace (it
+// isn't inside a function, a field, an enumerator or a macro (at its
+// #define, NavigationGapsPlan.txt decision 4).  Not a namespace (it
 // has no one place), a template's parameters, a function's parameters or
 // labels.
 //
@@ -158,6 +159,7 @@ bool CSymbolTable::IsTabled(CCPPIndexSymbol* pcSymbol)
 	case CPPSK_Field:
 	case CPPSK_Enumerator:
 	case CPPSK_VariableTemplate:
+	case CPPSK_Macro:
 		return true;
 	default:
 		return false;
@@ -350,6 +352,7 @@ const char* CSymbolTable::GetKindName(ECPPSymbolKind eKind)
 	case CPPSK_Field:				return "field";
 	case CPPSK_Enumerator:			return "enumerator";
 	case CPPSK_VariableTemplate:	return "variable-template";
+	case CPPSK_Macro:				return "macro";
 	default:						return "other";
 	}
 }
@@ -364,7 +367,7 @@ bool CSymbolTable::GetKind(const char* szName, ECPPSymbolKind* peKind)
 {
 	int		i;
 
-	for (i = 0; i <= CPPSK_TemplateTemplateParameter; i++)
+	for (i = 0; i <= CPPSK_Macro; i++)
 	{
 		if ((StringCompare(GetKindName((ECPPSymbolKind)i), szName) == 0) && (StringCompare(szName, "other") != 0))
 		{

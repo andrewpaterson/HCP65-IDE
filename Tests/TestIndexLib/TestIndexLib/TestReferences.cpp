@@ -29,7 +29,7 @@ void TestReferencesPage(void)
 
 	cTable.Init(NULL);
 	AssertTrue(cTable.Read(TEST_REFERENCES_FOLDER "Symbols.txt"));
-	AssertSize(8, cTable.NumEntries());
+	AssertSize(9, cTable.NumEntries());
 	aszFiles.Init();
 	AssertTrue(CReferenceResolver::ReadFiles(TEST_REFERENCES_FOLDER "Files.txt", &aszFiles));
 	AssertSize(5, aszFiles.NumElements());
@@ -96,6 +96,9 @@ void TestReferencesResolve(void)
 	AssertNull(cResolver.ResolveSymbol("CShape::GetSides() volatile"));
 	AssertString("EKind::EK_Square", cResolver.ResolveSymbol("EK_Square")->szKey.Text());
 	AssertNull(cResolver.ResolveSymbol("Shape"));
+	AssertString("#MAX_SHAPES", cResolver.ResolveSymbol("MAX_SHAPES")->szKey.Text());
+	AssertString("#MAX_SHAPES", cResolver.ResolveSymbol("#MAX_SHAPES")->szKey.Text());
+	AssertInt(CPPSK_Macro, cResolver.ResolveSymbol("MAX_SHAPES")->eKind);
 
 	AssertTrue(CReferenceResolver::IsFileReference("BaseLib/Chars.h"));
 	AssertTrue(CReferenceResolver::IsFileReference("web.sh"));

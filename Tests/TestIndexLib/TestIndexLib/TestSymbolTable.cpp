@@ -14,8 +14,8 @@
 // The sample solution's table, rooted at its folder: a type links to its
 // definition, a member function to its declaration in the header (not its
 // definition in Shape.cpp), a function only a .cpp file declares to there,
-// and the header found through the include path by its folder.  Parameters
-// aren't in it.
+// and the header found through the include path by its folder, a macro
+// to its #define.  Parameters aren't in it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSymbolTableSample(void)
@@ -38,6 +38,8 @@ void TestSymbolTableSample(void)
 	szText.Init();
 	cTable.Print(&szText);
 	AssertString(
+		"#__EXTRA_H__\tmacro\tInclude/Extra.h\t2\n"
+		"#__SHAPE_H__\tmacro\tShape.h\t2\n"
 		"CShape\tclass\tShape.h\t5\n"
 		"CShape::GetSides()\tfunction\tShape.h\t12\n"
 		"CShape::Init(int)\tfunction\tShape.h\t11\n"
@@ -51,7 +53,7 @@ void TestSymbolTableSample(void)
 		"Wide()\tfunction\tMain.cpp\t29\n", szText.Text());
 	szText.Kill();
 
-	AssertSize(11, cTable.NumEntries());
+	AssertSize(13, cTable.NumEntries());
 	psEntry = cTable.Find("CShape::GetSides()");
 	AssertNotNull(psEntry);
 	AssertString("Shape.h", psEntry->szFile.Text());
@@ -88,13 +90,14 @@ void TestSymbolTableRoot(void)
 
 	cTable.Init("Input" _FS_ "Sample" _FS_ "Include" _FS_);
 	cTable.Gather(cIndex.GetIndex());
-	AssertSize(2, cTable.NumEntries());
+	AssertSize(3, cTable.NumEntries());
 
 	cFileUtil.MakeDir("Output");
 	AssertTrue(cTable.Write("Output" _FS_ "Symbols.txt"));
 	cFile.Init();
 	AssertTrue(cFile.Read("Output" _FS_ "Symbols.txt"));
 	AssertString(
+		"#__EXTRA_H__\tmacro\tExtra.h\t2\n"
 		"SExtra\tclass\tExtra.h\t6\n"
 		"SExtra::iValue\tfield\tExtra.h\t8\n", cFile.Text());
 	cFile.Kill();

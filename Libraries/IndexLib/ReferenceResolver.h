@@ -70,7 +70,8 @@ typedef CArrayTemplate<SPageReference>	CArrayPageReferences;
 //  - A symbol by its qualified name: [`CTextArea`], [`CTextArea::ReplaceRanges`].  An overloaded function without
 //    its parameters is its first declaration (types first, then by file and line); with them,
 //    [`CShape::Init(int)`], the one that has them (spaces and where const is written don't matter, nor a trailing
-//    const).  An enumerator can be named without its enum, as C++ allows an unscoped one.
+//    const).  An enumerator can be named without its enum, as C++ allows an unscoped one.  A macro by its name,
+//    [`MAX_ITEMS`] (its key is "#MAX_ITEMS").
 //  - A file by the end of its path among the files given: [`BaseLib/Chars.h`].
 //A plain code span that names a symbol whose place is in a header, by a name of three letters or more, could be a
 //reference: a warning.  Not one in another language (`#!asm lda`, `#!text abs`), nor a file.

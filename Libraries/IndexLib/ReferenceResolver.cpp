@@ -143,7 +143,12 @@ void CReferenceResolver::Init(CSymbolTable* pcTable, CArrayChars* paszFiles)
 		psEntry = pcTable->Get(i);
 		SplitName(psEntry->szKey.Text(), &szName, &szRest);
 		AddName(szName.Text(), psEntry);
-		if (psEntry->eKind == CPPSK_Enumerator)
+		if (psEntry->eKind == CPPSK_Macro)
+		{
+			//#MAX_ITEMS is named MAX_ITEMS.
+			AddName(&szName.Text()[1], psEntry);
+		}
+		else if (psEntry->eKind == CPPSK_Enumerator)
 		{
 			//E65Access::MA65_Read is MA65_Read too, N::EKind::EK_Square N::EK_Square.
 			uiLast = szName.FindFromEnd("::");
