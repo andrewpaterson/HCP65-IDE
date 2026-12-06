@@ -402,6 +402,15 @@ C7. The projects move to the shared sheets
   C7-3. Windows: each solution opens in Visual Studio with no new warnings, lists only its MSVC configurations
      (Win32 and x64, or MSVC-x86 and MSVC-x64 once C11-2 is done), and builds and passes its tests in each.  Only I
      can do this (no Windows here).
+     Done 2026-12-06 on the mended Windows machine, but for Visual Studio itself: CommonLibraries' Tests/Sweep.py
+     built the 24 solutions on the test list with MSBuild 16.11 and MSVC 19.29 in Release|MSVC-x64, Release|MSVC-x86
+     and Debug|MSVC-x64 (and Debug|MSVC-x86 where a Release one had failed), with no warnings (they are errors), and
+     ran their suites to the end.  The first sweep found 13 failures, all MSVC's alone, fixed in CommonLibraries
+     88e12615a and 41a2d7148 (MicroprocessorLib and CppCompilerLib build /fp:precise: /fp:fast compared and folded
+     NaN as a number, and MSVC's NAN is negative), 9678f367d (a power port's step outlived the port), 4462b9555 (a
+     member function pointer's padding compared), HCP65-IDE ef35436 (C4703) and LogiCim c187d30 (a Debug break on an
+     expected warning).  After them every suite passes in every configuration (TestCppCompilerLib 279026 in
+     Release x64, TestHCP65Lib 3368).  Not done: the solutions opened in Visual Studio, and the window programs run.
   C7-4. (2026-11-27) When the last repository has moved, C0's lists go from GCCBuild.cpp, and TestBuildGCC and
      TestBuildGCCRelease expect the groups' options instead.  A project still without a GCC-x64 group is then built
      with x64's include directories and defines and no more, and the build names it (C3-1).
