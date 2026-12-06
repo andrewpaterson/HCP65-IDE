@@ -253,9 +253,14 @@ bool CIDESolutions::OpenSolution(const char* szFileName)
 	mpcContent->LoadLayout();
 
 	//Without them no file parses, and nothing else would say why Go to Source, Find Usages and Rename find nothing.
+	//They are MinGW's on Linux, and Visual Studio's and the Windows SDK's on Windows (FindSystemHeaderDirectories).
 	if (mpcContent->GetCodeModel()->IsMissingSystemDirectories())
 	{
+#ifdef _WIN32
+		mpcContent->ShowStatus("Visual Studio's or the Windows SDK's headers weren't found, so code navigation won't work: install Visual Studio with the Desktop development with C++ workload.");
+#else
 		mpcContent->ShowStatus("MinGW's headers weren't found, so code navigation won't work: install g++-mingw-w64-x86-64-win32 and mingw-w64-common.");
+#endif
 	}
 	return true;
 }

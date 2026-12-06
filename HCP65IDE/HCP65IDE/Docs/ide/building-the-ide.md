@@ -46,7 +46,13 @@ when a solution opens the status line says "MinGW's headers weren't found, so co
 
 Install Visual Studio 2019 or later with the **Desktop development with C++** workload, which brings the MSVC
 compiler and the Windows SDK.  The projects use the 2019 toolset (v142); a later Visual Studio offers to retarget
-them.  The code index uses Visual Studio's and the Windows SDK's own headers, so nothing else is needed.
+them.  The code index uses Visual Studio's and the Windows SDK's own headers, so nothing else is needed.  Without
+them, when a solution opens the status line says "Visual Studio's or the Windows SDK's headers weren't found, so code
+navigation won't work".
+
+A GCC configuration (`Release|GCC-x64`) is read with Linux's headers, which on Windows come from a WSL distribution
+with `g++` installed (`sudo apt install build-essential`), read through `\\wsl$`.  Without one, the Indexing tab says
+so in one line and the configuration's `#include <...>` lines are skipped.
 
 Open `HCP65-IDE\HCP65IDE\HCP65IDE.sln`, choose the **Release** configuration and the **MSVC-x64** platform, and
 build the solution.  The IDE is `HCP65-IDE\HCP65IDE\x64\Release\HCP65IDE.exe`, with `hcp65build.exe` and
