@@ -24,7 +24,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
+#include "WindowLib/CommandSet.h"
 #include "WindowLib/DockManager.h"
+#include "WindowLib/MenuContainer.h"
 #include "WindowLib/TabbedContainer.h"
 #include "IDEResultsPane.h"
 #include "IDESteppable.h"
@@ -41,6 +43,9 @@ class CIDEEditorTab;
 //by file (from the Build tab's messages, CIDEMessageOutput), cleared while a build runs.  Each is a results pane: a
 //double click, enter or Jump to Source (F4) opens a problem's place, and Next and Previous Occurrence step through
 //the tab shown.  The status line's tick keeps them up to date (Update).
+//
+//Next and Previous Highlighted Error (F2, Shift+F2), as IntelliJ IDEA's, step the active editor's caret through its
+//file's problems from where it is, round the ends: its errors, or its warnings when it has no errors.
 class CIDEProblems : public CIDEFeature, public CIDEResultsSource, public CIDESteppable, public CIDEResultsWindow
 {
 CONSTRUCTABLE(CIDEProblems);
@@ -77,6 +82,11 @@ public:
 	void				Free(void) override;
 
 	void				CreatePane(SDockPlace* psPlace);
+	void				AddCommands(Ptr<CCommandSet> pCommands);
+	void				AddNavigateItems(Ptr<CMenuContainer> pMenu);
+	bool				NextHighlightedError(void);
+	bool				PreviousHighlightedError(void);
+	bool				HasEditor(void);
 	bool				Update(void);
 	void				FileRenamed(const char* szFrom, const char* szTo);
 	Ptr<CDockPane>		GetTool(void) const;
@@ -95,6 +105,7 @@ public:
 	bool				Step(bool bNext, bool bKeepKeys) override;
 
 protected:
+	bool				StepHighlightedError(bool bNext);
 	void				UpdateFile(void);
 	void				UpdateProject(void);
 	void				ShowProblems(Ptr<CIDEResultsPane> pPane, CIDEProblemList* pcProblems, CArrayChars* paszFiles, const char* szFileName, const char* szNone);

@@ -58,6 +58,9 @@ design page navigation.md, settings.md for keys) brought up to date; the gap tak
 A. Next and Previous Highlighted Error
 --------------------------------------
 
+BUILT 2026-12-06: CIDEProblems::NextHighlightedError and PreviousHighlightedError (the checks
+problems-next-highlighted-error and problems-next-highlighted-warning).
+
 What there is: the code model checks the edited file after each pause (CIDECodeModel::CheckEditedFile) and gives
 the tab its problems (CIDEEditorTab::SetProblems): they are underlined in the editor (GetProblemLayer, errors and
 warnings each a layer), marked on the scroll bar, and listed in the Problems tool window's Current File tab, whose

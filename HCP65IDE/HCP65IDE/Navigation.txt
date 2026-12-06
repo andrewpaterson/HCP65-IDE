@@ -74,9 +74,8 @@ Gaps
 ----
 
 In a file
-  - Next and Previous Highlighted Error: the editor shows the check's errors and warnings (since 2026-11-23) and
-    the Problems tool window steps through them, but nothing steps from the caret.  (IntelliJ's keys for it, F2 and
-    Shift+F2, are the bookmarks' here.)
+  - Next and Previous Highlighted Error: built 2026-12-06 (NavigationGapsPlan.txt stage A), on F2 and Shift+F2; the
+    bookmarks moved to Alt+F2 and Alt+Shift+F2.
 
 Between files
   - A navigation bar (Alt+Home): ruled out (2026-11-20).

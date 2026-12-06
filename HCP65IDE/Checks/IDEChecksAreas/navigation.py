@@ -347,7 +347,7 @@ CHECKS = [
 	('bookmarks', dict(MakeNavigationCopy(), **{
 		#Toggle Bookmark (Control+F11) marks the caret's line: it is listed, shown in the gutter and marked on the
 		#scroll bar.  Toggle Bookmark with Mnemonic (Control+Shift+F11) asks for a digit or a letter in a prompt, and
-		#says what it wants of anything else.  Next and Previous Bookmark (F2, Shift+F2) go through the file's, round
+		#says what it wants of anything else.  Next and Previous Bookmark (Alt+F2, Alt+Shift+F2) go through the file's, round
 		#its ends; Control+3 goes to bookmark 3 from another file.  They move with their lines as the file is edited,
 		#and are written in the workspace's user's file.
 		'SAVE_LAYOUT': '1', 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',

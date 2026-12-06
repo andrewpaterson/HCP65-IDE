@@ -21,10 +21,12 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayInt.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "IDEContent.h"
 #include "IDEProblems.h"
+#include "IDEStructure.h"
 
 
 #define IDE_PROBLEMS_SETTINGS_TAG	"Problems"	//Its pane's part of the settings' file (CIDESettings).
@@ -123,6 +125,107 @@ void CIDEProblems::CreatePane(SDockPlace* psPlace)
 	mpTabs->Select(mpFileTab);
 	mpTool = mpcContent->GetDock()->AddPane(IDE_PROBLEMS_ID, "Problems", NULL, mpTabs, DPK_Tool, psPlace);
 	Update();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Navigate's Next and Previous Highlighted Error, with IntelliJ IDEA's
+// keys.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEProblems::AddCommands(Ptr<CCommandSet> pCommands)
+{
+	pCommands->Add("Navigate.NextHighlightedError", "Next Highlighted Error", "F2", Ptr<CImageCel>(), this, &CIDEProblems::NextHighlightedError)->SetEnabledCheck(this, &CIDEProblems::HasEditor);
+	pCommands->Add("Navigate.PreviousHighlightedError", "Previous Highlighted Error", "Shift+F2", Ptr<CImageCel>(), this, &CIDEProblems::PreviousHighlightedError)->SetEnabledCheck(this, &CIDEProblems::HasEditor);
+}
+
+
+void CIDEProblems::AddNavigateItems(Ptr<CMenuContainer> pMenu)
+{
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.NextHighlightedError"));
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Navigate.PreviousHighlightedError"));
+}
+
+
+bool CIDEProblems::HasEditor(void) { return HasActiveTab(); }
+bool CIDEProblems::NextHighlightedError(void) { return StepHighlightedError(true); }
+bool CIDEProblems::PreviousHighlightedError(void) { return StepHighlightedError(false); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The caret to the active file's next or previous problem from where it
+// is, round the ends (FindIDEStepPlace), the status line saying what the
+// problem is.  Its errors, or its warnings if it has no errors: IntelliJ
+// IDEA's default.  The problems are those its last check found (the
+// editor's underlines).  False, the status line saying so, if it has
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEProblems::StepHighlightedError(bool bNext)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	CIDEProblemList*	pcProblems;
+	SIDEProblem*		psProblem;
+	CArrayIDEStepPlaces	asPlaces;
+	CArrayInt			aiProblems;
+	SIDEStepPlace*		psPlace;
+	SIDELocation		sLocation;
+	CChars				szStatus;
+	int					iLine;
+	int					iColumn;
+	int32				iFound;
+	bool				bWarnings;
+	bool				bResult;
+	size				i;
+
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNull() || !pTab->GetCaretPlace(&iLine, &iColumn))
+	{
+		return false;
+	}
+	pcProblems = pTab->GetProblems();
+	bWarnings = pcProblems->NumErrors() == 0;
+
+	//The list is in the file's order within its errors and within its warnings.
+	asPlaces.Init();
+	aiProblems.Init();
+	for (i = 0; i < pcProblems->NumProblems(); i++)
+	{
+		psProblem = pcProblems->Get(i);
+		if (psProblem->bWarning == bWarnings)
+		{
+			psPlace = asPlaces.Add();
+			psPlace->iLine = psProblem->iLine;
+			psPlace->iColumn = psProblem->iColumn;
+			psPlace->iEndColumn = psProblem->iColumn;
+			aiProblems.Add((int)i);
+		}
+	}
+
+	bResult = false;
+	iFound = FindIDEStepPlace(&asPlaces, iLine, iColumn, bNext, true);
+	if (iFound < 0)
+	{
+		mpcContent->ShowStatus("This file has no errors or warnings.");
+	}
+	else
+	{
+		psProblem = pcProblems->Get((size)aiProblems.GetValue((size)iFound));
+		sLocation.Init(pTab->GetFileName());
+		sLocation.iLine = psProblem->iLine;
+		sLocation.iColumn = psProblem->iColumn;
+		bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation, false);
+		sLocation.szFileName.Kill();
+		szStatus.Init(psProblem->bWarning ? "Warning: " : "Error: ");
+		szStatus.Append(psProblem->szMessage);
+		mpcContent->ShowStatus(szStatus.Text());
+		szStatus.Kill();
+	}
+	aiProblems.Kill();
+	asPlaces.Kill();
+	return bResult;
 }
 
 

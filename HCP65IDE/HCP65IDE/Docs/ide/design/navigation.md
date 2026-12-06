@@ -131,6 +131,11 @@ changed lines in their bars' colours, kept usages, and the active check's proble
 second highlight layer of the editor's ([`CTextArea::AddHighlightLayer`]); an edit ends it, as the layer's ranges
 are of the text as it was.
 
+Next and Previous Highlighted Error ([`CIDEProblems::NextHighlightedError`]) step through the problems the active
+tab's last check found ([`CIDEEditorTab::GetProblems`], the ones it underlines), by [`FindIDEStepPlace`] round the
+file's ends: its errors, or its warnings when it has none, as IntelliJ's default.  A problem is a place of no width,
+so the caret on one steps to the next.
+
 The bookmarks, the recent files and Go to's recent classes and symbols are parts ([`CIDEUserPart`]) of the
 workspace's `.hcp65user` ([`CIDEUserFile`]), which several features write a part of.
 
@@ -332,13 +337,13 @@ can run before the layout settles: print the breadcrumbs first.
   for whole, a function's whole body first and then runs of its statements, longest first, the smallest a setting
   (3 statements and 20 tokens to begin with); literals must match unless the dialog's tick, remembered in Settings,
   lets them differ within their kind.
+- NavigationGapsPlan.txt (the user, 2026-12-06): Next and Previous Highlighted Error on F2 and Shift+F2, IntelliJ's,
+  Next and Previous Bookmark moving to Alt+F2 and Alt+Shift+F2; errors first, warnings only in a file with none.
 
 ## Not done
 
 From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 
-- Next and Previous Highlighted Error.  Navigation.txt says the editor has no errors to go to; since 2026-11-23 it
-  has the check's problems (the Problems tool window, the scroll bar's marks), but no command steps through them.
 - A navigation bar and Go to Test (ruled out); commands that split the editor and the count of usages over a
   declaration (won't do, 2026-12-06); Select In offers Solution Explorer and Structure only.
 - A macro has no usages, hierarchy or rename through navigation; its `#define` is the first of its name.

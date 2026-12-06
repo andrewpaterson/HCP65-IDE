@@ -189,6 +189,24 @@ CHECKS = [
 		 r'^  Expected an expression\. \[;\]  5:25$', r"^  The function overrides a virtual function of a base class but isn't declared override \[Get\]  3:45$",
 		 r'^Problem marks: 2 error, 1 warning scroll marks$', r'^Underlined errors: \[giMissing\] \[;\]$', r'^Underlined warnings: \[Get\]$'],
 		[r'giMissingInHeader', r'Problems\.h  ']),
+	('problems-next-highlighted-error', dict(MakeProblemsKernel(), **{
+		#Next and Previous Highlighted Error (F2, Shift+F2, IntelliJ IDEA's) step the caret through the file's errors
+		#from where it is, round the ends, the status line saying what each is; the file has errors, so its warning is
+		#passed over.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'checked,edit:keys:F2,edit:print,printstatus,command:Navigate.NextHighlightedError,edit:print,command:Navigate.NextHighlightedError,edit:print,'
+				 'edit:keys:Shift+F2,edit:print,printstatus,command:Navigate.PreviousHighlightedError,edit:print'}),
+		[r'Kernel\.cpp \(focus\) line 4: ', r'^Status line: Error: .*$', r'Kernel\.cpp \(focus\) line 5: ', r'Kernel\.cpp \(focus\) line 4: ',
+		 r'Kernel\.cpp \(focus\) line 5: ', r'^Status line: Error: .*$', r'Kernel\.cpp \(focus\) line 4: '], [r'line 3: ', r'Warning: ']),
+	('problems-next-highlighted-warning', dict(MakeUsagesKernel('class CBase { public: virtual int Get(void) { return 1; } };\n'
+																'class CDerived : public CBase { public: int Get(void) { return 2; } };\n'
+																'int main(void) { return 0; }\n'), **{
+		#A file with warnings and no errors: Next Highlighted Error goes to its warnings.  One with neither says so.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
+		'DEBUG': 'checked,command:Navigate.NextHighlightedError,edit:print,printstatus,edit:replace:2|int Get(void) {|int Get(void) override {,'
+				 'wait:700,checked,command:Navigate.NextHighlightedError,printstatus'}),
+		[r'Kernel\.cpp \(focus\) line 2: ', r"^Status line: Warning: The function overrides a virtual function .*$",
+		 r'^Status line: This file has no errors or warnings\.$'], [r'Error: ']),
 	('problems-open-step', dict(MakeProblemsKernel(), **{
 		#A problem opened goes to its place with the editor having the keys; Next Occurrence goes on from it, from the
 		#editor, Problems being the tool window seen with something to step to.

@@ -149,9 +149,10 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Alt+O | Switch between header and source |
 | Ctrl+F12 | File Structure |
 | Alt+Down, Alt+Up | Next and Previous Method |
+| F2, Shift+F2 | Next and Previous Highlighted Error |
 | Ctrl+G | Go to Line |
 | Ctrl+F11, Ctrl+Shift+F11 | Toggle Bookmark, Toggle Bookmark with Mnemonic |
-| F2, Shift+F2 | Next and Previous Bookmark |
+| Alt+F2, Alt+Shift+F2 | Next and Previous Bookmark |
 | Ctrl+1 to Ctrl+9 | Go to Bookmark 1 to 9 (Go to Bookmark 0 has no key) |
 | Ctrl+Alt+Shift+Down, Ctrl+Alt+Shift+Up | Next and Previous Change |
 | Ctrl+Shift+F7 | Highlight Usages in File |

@@ -301,7 +301,7 @@ Breadcrumbs and sticky lines can each be turned off: File, Settings..., **Editor
 |---|---|
 | Ctrl+F11 | Toggle Bookmark on the caret's line. |
 | Ctrl+Shift+F11 | Toggle Bookmark with Mnemonic: asks for a digit or a letter. |
-| F2, Shift+F2 | Next and Previous Bookmark in this file, round its ends. |
+| Alt+F2, Alt+Shift+F2 | Next and Previous Bookmark in this file, round its ends. |
 | Ctrl+1 to Ctrl+9 | Go to the bookmark with that digit, in whichever file.  Go to Bookmark 0 has no key, as Ctrl+0 is [Reset Font Size](editor.md#the-font-size); give it one in the [Keymap](settings.md#the-keymap). |
 
 A bookmarked line has a blue cell in the gutter, with its mnemonic in it if it has one, and a mark on
@@ -319,6 +319,7 @@ Bookmarks move with their lines as you edit, and are kept with the workspace, in
 
 | Keys | What they do |
 |---|---|
+| F2, Shift+F2 | Next and Previous Highlighted Error: the next problem the editor underlines, or the one before, round the file's ends.  Its errors, or its warnings when it has no errors, as IntelliJ IDEA does; the status line says what the problem is. |
 | Ctrl+Alt+Shift+Down, Ctrl+Alt+Shift+Up | Next and Previous Change: the next lines changed since the last commit, or the ones before. |
 | Ctrl+Shift+F7 | Highlight Usages in File. |
 

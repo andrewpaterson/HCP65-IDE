@@ -779,6 +779,7 @@ void CIDEContent::AddCommands(void)
 	mpNavigator->AddCommands(mpCommands);
 	mpStructure->AddCommands(mpCommands);
 	mpBookmarks->AddCommands(mpCommands);
+	mpProblems->AddCommands(mpCommands);
 	mpMarks->AddCommands(mpCommands);
 	mpRecent->AddCommands(mpCommands);
 	mpQuickDefinition->AddCommands(mpCommands);

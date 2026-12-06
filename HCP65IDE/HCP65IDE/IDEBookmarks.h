@@ -60,7 +60,7 @@ typedef CArrayTemplate<SIDEBookmark>	CArrayIDEBookmarks;
 //Toggle Bookmark (Control+F11) marks the caret's line, or unmarks it.  Toggle Bookmark with Mnemonic
 //(Control+Shift+F11) asks for a digit or a letter in a prompt over the editor and gives the line that mnemonic,
 //taking it from the line that had it; Control+0 to Control+9 go to the bookmark with that digit, in whichever file.
-//Next Bookmark (F2) and Previous Bookmark (Shift+F2) go through the active file's, round its ends.
+//Next Bookmark (Alt+F2) and Previous Bookmark (Alt+Shift+F2) go through the active file's, round its ends.
 //
 //A bookmark is shown in its editor's gutter (the first icon column: its mnemonic on a cell of the accent colour, the
 //cell alone for a plain one; a press on it takes the bookmark off) and marked on its scroll bar.  The Bookmarks tool
