@@ -14,3 +14,10 @@ int main(void)
 }
 
 #undef MAX_ITEMS
+
+#define JOIN(a, b)	a ## b
+#define SIZE_A		2
+int	giJoined = JOIN(SIZE, _A);
+#ifdef LIST_CHECKED
+int	giChecked;
+#endif

@@ -107,6 +107,27 @@ def MakeMoveMembersAmpersandCopy():
 
 
 CHECKS = [
+	('rename-macro', dict(MakeMacroSymbolsCopy(), **{
+		#A macro renamed from a use: its #define, its uses (in other macros' bodies too) and its #undef.  The #else's
+		##define of LIST_SIZE, which is inactive, is left.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '13:22', 'EDIT': 'renamesearch:--,rename:MAX_ENTRIES',
+		'DEBUG': 'edit:open:Limits.h,edit:printline:5,edit:printline:6,edit:printline:9,edit:printline:11,edit:open:List.cpp,edit:printline:14,edit:open:Main.cpp,edit:printline:13,edit:printline:16'}),
+		[r'^Status: Renamed MAX_ITEMS to MAX_ENTRIES: 6 places in 3 files\.$', r'^Line 5: \[#define MAX_ENTRIES\t16\t//The most a list holds\.\]$',
+		 r'^Line 6: \[#define HALF_ITEMS\t\(MAX_ENTRIES / 2\)\]$', r'^Line 9: \[#define LIST_SIZE\tMAX_ENTRIES\]$', r'^Line 11: \[#define LIST_SIZE\t4\]$',
+		 r'^Line 14: \[\treturn MAX_ENTRIES;\]$', r'^Line 13: \[\treturn aiHalf\[0\] \+ MAX_ENTRIES;\]$', r'^Line 16: \[#undef MAX_ENTRIES\]$'], [r'Rename stopped']),
+	('rename-macro-inactive', dict(MakeMacroSymbolsCopy(), **{
+		#Inactive code is left as it is (decision 2): List.cpp's #else keeps HALF_ITEMS.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '10:14', 'EDIT': 'renamesearch:--,rename:HALF_ENTRIES',
+		'DEBUG': 'edit:open:Limits.h,edit:printline:6,edit:open:List.cpp,edit:printline:16'}),
+		[r'^Status: Renamed HALF_ITEMS to HALF_ENTRIES: 2 places in 2 files\.$', r'^Line 6: \[#define HALF_ENTRIES\t\(MAX_ITEMS / 2\)\]$',
+		 r'^Line 16: \[\treturn HALF_ITEMS;\]$'], [r'Rename stopped']),
+	('rename-macro-refused', dict(MakeMacroSymbolsCopy(), **{
+		#Rename refuses a macro a use of which ## pasting makes, one the configuration defines, and a name another
+		#macro has.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '19:9', 'EDIT': 'renamable,caret:21:9,renamable,caret:13:22,rename:HALF_ITEMS'}),
+		[r"^Rename: SIZE_A \[#SIZE_A\] can't be renamed: a use of it is made by ## pasting$",
+		 r"^Rename: LIST_CHECKED \[#LIST_CHECKED\] can't be renamed: it is defined by the configuration or the compiler, not by a #define$",
+		 r"^Rename: MAX_ITEMS \[#MAX_ITEMS\] can't be HALF_ITEMS: Another macro has that name\.$"], [r'^Status: Renamed']),
 	('rename-after-edits', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2',
 		'EDIT': 'type:int i; ,rename:mpcCalc2,rename:mpcCalc3,renamable'},

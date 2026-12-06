@@ -1020,8 +1020,8 @@ void GetIDESymbolName(const char* szKey, CChars* pszDest)
 //
 // Why Rename can't change pcSymbol's places, NULL if it can: each must be
 // in one of pcFiles (the solution's, what can be edited), written as the
-// name (not made by a macro) and not a call that could be to another
-// overload.
+// name (not made by a macro: for a macro, by ## pasting) and not a call
+// that could be to another overload.  A macro must be #defined in a file.
 //
 //////////////////////////////////////////////////////////////////////////
 static const char* GetIDERenameProblem(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, CWorkspaceProjectFiles* pcFiles)
@@ -1029,6 +1029,10 @@ static const char* GetIDERenameProblem(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSy
 	size				i;
 	SCPPIndexLocation*	psLocation;
 
+	if ((pcSymbol->meKind == CPPSK_Macro) && (pcSymbol->GetDefinition() == NULL))
+	{
+		return "it is defined by the configuration or the compiler, not by a #define";
+	}
 	for (i = 0; i < pcSymbol->NumLocations(); i++)
 	{
 		psLocation = pcSymbol->GetLocation(i);
@@ -1038,7 +1042,7 @@ static const char* GetIDERenameProblem(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSy
 		}
 		if (psLocation->uiFlags & CPPIF_MACRO)
 		{
-			return "its name is made by a macro";
+			return (pcSymbol->meKind == CPPSK_Macro) ? "a use of it is made by ## pasting" : "its name is made by a macro";
 		}
 		if (psLocation->uiFlags & CPPIF_AMBIGUOUS)
 		{

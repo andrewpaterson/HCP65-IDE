@@ -406,7 +406,8 @@ declares a class.  The users of FindSymbolAt (all in CIDECodeModel, and completi
 but for the class's own commands: from that place they now see the macro, and find the class from its other places.
 Measured, hcp65index -threads 1, Release x64, two runs each: the IDE's workspace 362.6 and 377.1 s before, 365.5 and
 354.0 s after (no change beyond the noise); ModPlay's 48.0 and 46.2 s before, 49.1 and 49.0 s after (about 4%).
-Peak memory the same within 0.5%.
+Peak memory the same within 0.5%.  Callgrind on ModPlay: 451,041 million instructions before, 451,113 million after
+(0.016% more): the 4% was the clock's noise.  The symbol tables written before and after are the same.
 BUILT 2026-12-06 (L3): SplitIDESymbolKey reads "#NAME" as the name alone, which gives every key reader the name;
 IST_Macro, a # in an amber circle (CIDEIcons); gasIDEUsageTypes' three rows.  Go to Declaration, Control+click and
 the link, Find Usages, Show Usages, Highlight Usages, Quick Definition, Quick Documentation and Type Info work on a
@@ -434,6 +435,15 @@ L4. Rename renames a macro (HCP65-IDE).
     other macros' bodies too.  Rename refuses, saying why, when a use is made by ## pasting (L1's count), as it
     can't be changed where it is written.  The new name is checked as an identifier that isn't a keyword and isn't
     another macro's.  Inactive code is left (decision 2).  IDE checks.
+
+BUILT 2026-12-06 (L4): L1's "count" of pasted uses became places: a name ## pasting makes is placed where the macro
+use whose expansion made it is written (SMacroPlace::bPasted, uiPlaceLength), and the index flags that place
+CPPIF_MACRO, so GetIDERenameProblem refuses it as it refuses any name a macro makes ("a use of it is made by ##
+pasting").  For that a pasted token now has the expansion that pasted it (CPPMacroExpander::Paste), where it had its
+left operand's.  Rename also refuses a macro with no #define (the configuration's or the compiler's), and
+FindNameProblem a name another macro has.  The checks rename-macro, rename-macro-inactive and rename-macro-refused.
+The website's symbol table for the IDE's workspace, written before and after, differs only in the symbols L4 adds and
+changes.
 
 L5. Safe Delete deletes a macro (HCP65-IDE).
     What there is: CIDESafeDelete (Alt+Delete) finds the symbol's declarations and definitions as the syntax tree

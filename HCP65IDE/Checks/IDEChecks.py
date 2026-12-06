@@ -469,6 +469,19 @@ def MakeKeymapFile(szText=None):
 	return szFile
 
 
+def MakeMacroSymbolsCopy():
+	#A copy of Input/MacroSymbols, whose macros are the index's symbols (the usages and renaming checks'): Limits.h
+	##defines MAX_ITEMS, HALF_ITEMS (whose body uses MAX_ITEMS), USE_CHECKS (tested by defined() there and by #ifdef
+	#in List.cpp, whose #else uses HALF_ITEMS) and LIST_SIZE (MAX_ITEMS under #if, 4 in its #else); List.cpp and
+	#Main.cpp use them, and Main.cpp #undefs MAX_ITEMS, uses SIZE_A only as JOIN's ## pasting makes it, and tests
+	#LIST_CHECKED, which the project's configuration defines.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'MacroSymbols')
+	shutil.copytree(os.path.join(HERE, 'Input', 'MacroSymbols'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'MacroSymbols.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeSettingsFile(szText=None):
 	#Where a scripted run keeps how the IDE was left, with szText in it if it's given.
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')

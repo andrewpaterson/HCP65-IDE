@@ -547,8 +547,8 @@ bool CIDERename::ShowRename(void)
 //
 // Why psTarget can't be renamed szName, or NULL if it can: the new name
 // must be a C++ identifier, not a keyword, not the old name, not a name
-// the symbol's scope already has, and for a goto label not another label
-// of its function's.
+// the symbol's scope already has (a macro's: not another macro's), and
+// for a goto label not another label of its function's.
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CIDERename::FindNameProblem(SIDERenameTarget* psTarget, const char* szName)
@@ -576,7 +576,17 @@ const char* CIDERename::FindNameProblem(SIDERenameTarget* psTarget, const char* 
 	}
 
 	//The same key with the new name: something in the same scope already has it.
-	if ((szProblem == NULL) && (psTarget->szKey.Text()[0] != '@'))
+	if ((szProblem == NULL) && (psTarget->szKey.Text()[0] == '#'))
+	{
+		szNewKey.Init("#");
+		szNewKey.Append(szName);
+		if (mpcContent->GetCodeModel()->HasSymbol(szNewKey.Text()))
+		{
+			szProblem = "Another macro has that name.";
+		}
+		szNewKey.Kill();
+	}
+	else if ((szProblem == NULL) && (psTarget->szKey.Text()[0] != '@'))
 	{
 		uiNameStart = FindIDENameInKey(psTarget->szKey.Text(), psTarget->szName.Text());
 		if (uiNameStart != MAX_SIZE)

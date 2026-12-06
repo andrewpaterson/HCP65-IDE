@@ -27,17 +27,6 @@ def MakeQuickInfoSeparatorCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'QuickInfo.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
-def MakeMacroSymbolsCopy():
-	#A copy of Input/MacroSymbols, whose macros are the index's symbols: Limits.h #defines MAX_ITEMS, HALF_ITEMS (whose
-	#body uses MAX_ITEMS), USE_CHECKS (tested by defined() there and by #ifdef in List.cpp) and LIST_SIZE (MAX_ITEMS
-	#under #if, 4 in its #else); List.cpp and Main.cpp use them, and Main.cpp #undefs MAX_ITEMS at its end.
-	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
-	atexit.register(shutil.rmtree, szRoot, True)
-	szFolder = os.path.join(szRoot, 'MacroSymbols')
-	shutil.copytree(os.path.join(HERE, 'Input', 'MacroSymbols'), szFolder)
-	return {'SOLUTION': os.path.join(szFolder, 'MacroSymbols.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
-
-
 THIS_CLASS_KERNEL = ('class CShape\n'
                      '{\n'
                      'public:\n'
