@@ -69,10 +69,11 @@ before warnings as IntelliJ's default (it goes to warnings only when the file ha
 FindIDEStepPlace (IDEStructure.h), as Next Method, bookmarks and changed lines use.  The caret goes to the
 problem's start and the status line shows its message.
 
-Questions:
-  1. Keys.  IntelliJ's are F2 and Shift+F2, which are Next and Previous Bookmark here (the user's keys, 2026-11-21).
-     Recommended: no key, the keymap can give them one; or the user picks free keys.
-  2. Whether warnings are stepped to only when there are no errors (IntelliJ's default) or always.
+Decided (the user, 2026-12-06):
+  1. Keys: F2 and Shift+F2, IntelliJ's.  Next and Previous Bookmark move from them to Alt+F2 and Alt+Shift+F2 (both
+     free); Toggle Bookmark and Toggle with Mnemonic keep Control+F11 and Control+Shift+F11.  settings.md and the
+     bookmarks' pages and checks change with them.
+  2. Errors first, IntelliJ's default: warnings are stepped to only when the file has no errors.
 
 
 B. Select In: more targets
