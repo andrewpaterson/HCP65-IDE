@@ -225,9 +225,8 @@ To find out before planning in detail: which Markdown and MkDocs extensions the 
 markdown_extensions, and a survey of every Docs folder); whether WindowLib has a component that draws mixed fonts
 and tables, or this is a new one; whether the edits thread's colouring of a page gives the renderer what it needs.
 
-Question still open:
-  1. Whether ReadIDEComment also reads /* */, /** */ and ///< comments, as plain text (a small change: the system
-     headers' functions would then have a comment).
+  - ReadIDEComment also reads /* */, /** */ and ///< comments, as plain text (the leading * of each line taken off),
+    so the system headers' functions have a comment.  A small change, apart from the preview.
 
 J. Parameter Info: using-declarations
 -------------------------------------
@@ -256,9 +255,11 @@ Build:
   2. Call Hierarchy gets a scope on its toolbar, as IntelliJ's (Project, Solution, This Class, ...): the scopes are
      CIDEScope's, shared with Find Usages; This Class is new.  Callers outside the scope are left out.
 
-Questions:
-  1. Whether a class with several bases appears once (under its first base, "also:" as now) or under each.
-  2. Call Hierarchy's scopes: CIDEScope's list (recommended) or IntelliJ's own (which has This Class).
+Decided (the user, 2026-12-06):
+  1. In the class view a class with several bases appears under each of them; the "also:" note goes.  Method
+     Hierarchy follows every base.
+  2. Call Hierarchy's scopes are CIDEScope's shared list with This Class added to it (the class the function is a
+     member of), so Find Usages and Find in Files get This Class too.
 
 
 L. Macros as symbols
