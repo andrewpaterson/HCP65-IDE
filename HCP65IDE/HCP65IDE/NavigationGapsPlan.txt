@@ -220,6 +220,9 @@ Symbol only; actions stay the IDE's.
 
 Decided (the user, 2026-12-06):
   1. Check what IntelliJ's Search Everywhere shows on each tab with nothing typed first, then copy it.
+  2. IntelliJ's Files tab with nothing typed (the user, 2026-12-06): the active file first, then the other recent
+     files most recent first, the second row (the file before the active one) selected.  The IDE leaves the active
+     file out and selects the first row.  Still to check: the Classes, Symbols and Actions tabs.
 
 
 I. Quick Documentation's comments; the documentation pages shown rendered
