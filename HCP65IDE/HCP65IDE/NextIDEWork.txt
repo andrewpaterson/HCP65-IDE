@@ -376,7 +376,8 @@ come out as they went in.  In the other 1071:
   below; the leftover columns are fixed by hand (CommonLibraries a0dc45d40: a space before the tabs, 11 lines, and
   lone declarations in class bodies, 59) and the formatter taught: a declaration on its own is a run of one, and a
   macro's call with no ';' ends its statement (so CONSTRUCTABLE(CFoo) no longer hides the declaration after it).
-  Reformatting the libraries with it again would tab about 730 more lone declarations, mostly locals; not done.
+  Reformatting the libraries with it again would tab about 730 more lone declarations, mostly locals: won't do
+  (2026-12-06, "No. Leave it."), nor BC7.cpp's table or the few files written since.
 
 CommonLibraries reformatted (2026-11-26: "Please reformat those libraries using the new reformatter
 code"): its libraries' 3819 sources through CCodeFormatter, 1058 of them changed, one commit a library
