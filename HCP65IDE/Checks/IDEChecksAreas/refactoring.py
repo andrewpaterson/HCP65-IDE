@@ -1437,11 +1437,12 @@ CHECKS = [
 		 r'^Context\ actions:\ Rename\.\.\.\ \|\ Change\ Signature\.\.\.\ \|\ Unify\ Parameter\ Names\ \|\ Inline\.\.\.\ \|\ Move\ Definition\ into\ Class\ \|\ Convert\ Function\ to\ Member\ Function\ \|\ Move\.\.\.\ \|\ Move\ to\ Namespace\.\.\.\ \|\ Safe\ Delete\.\.\.$'],
 		[]),
 	('context-actions-macro', dict(MakeMacrosCopy(), **{
-		#A macro where it is used and where it is #defined: a symbol of the index, so Rename is offered too.
+		#A macro where it is used and where it is #defined: a symbol of the index, so Rename is offered too, and Safe
+		#Delete at its #define.
 		'WAIT_INDEX': '1', 'OPEN': 'Use.cpp',
 		'DEBUG': 'edit:caret:39:17,edit:contextactions,edit:open:Macros.h,edit:caret:6:10,edit:contextactions'}),
 		[r'^Context\ actions:\ Rename\.\.\.\ \|\ Inline\.\.\.\ \|\ Convert\ Macro\.\.\.$',
-		 r'^Context\ actions:\ Rename\.\.\.\ \|\ Inline\.\.\.\ \|\ Convert\ Macro\.\.\.$'],
+		 r'^Context\ actions:\ Rename\.\.\.\ \|\ Inline\.\.\.\ \|\ Convert\ Macro\.\.\.\ \|\ Safe\ Delete\.\.\.$'],
 		[]),
 	('context-actions-popup', dict(MakePointersCopy(), **{
 		#The command shows them in a popup under the caret, and the one chosen (Down, Enter) is run: the pointer

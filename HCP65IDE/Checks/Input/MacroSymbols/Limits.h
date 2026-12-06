@@ -11,6 +11,10 @@
 #define LIST_SIZE	4
 #endif
 
+//Nothing uses it: its #define is two lines.
+#define UNUSED_PAIR(a, b)	\
+	((a) + (b))
+
 
 int Count(void);
 

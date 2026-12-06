@@ -466,6 +466,14 @@ L5. Safe Delete deletes a macro (HCP65-IDE).
     IDE checks on L3's Macros solution: an unused macro deleted with its comment and continuation lines, a used one
     refused and then deleted anyway, an #undef taken with it, a configuration macro refused.
 
+BUILT 2026-12-06 (L5): CIDESafeDelete::PlanMacro takes the macro's ranges from the index's places: each #define and
+#undef the whole directive with its continuation lines, then a statement's comment and blank lines with it.  It
+refuses a macro with no #define and one whose #define is in a file outside the solution.  FindUsages counts the uses
+## pasting makes (uiPasted, "1 made by ## pasting") and looks for no overriders or assembly labels; SearchFiles counts
+the #defines in inactive code (uiInactive, "1 #define in inactive code left").  The context actions offer Safe Delete
+on a macro.  The checks safe-delete-macro, safe-delete-macro-anyway and safe-delete-macro-uses (on MacroSymbols, as
+L3's input folder is named).
+
 L6. Macros in the Structure window and File Structure (HCP65-IDE).
     What there is: CIDEOutline is gathered from the edits thread's parse of a file by a walk of its syntax tree
     (CIDEOutline::Gather), so it has no macros; its kinds are EIDEOutlineKind (namespace, class, enum, function,

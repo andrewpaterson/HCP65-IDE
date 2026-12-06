@@ -274,10 +274,11 @@ bool CIDEContextActions::FindContext(SIDECaretContext* psDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The symbol named at the caret, from the index (a macro's name is only
-// bMacro): what kind it is, its class, and how it is declared (a
-// function's static, virtual and override, and a variable's * or &, are
-// read from the line that declares it).
+// The symbol named at the caret, from the index (a macro's name is
+// bMacro, with its kind and role, not bSymbol): what kind it is, its
+// class, and how it is declared (a function's static, virtual and
+// override, and a variable's * or &, are read from the line that
+// declares it).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
@@ -308,10 +309,8 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 	}
 	if (psDest->uiKind == CPPSK_Macro)
 	{
-		//A macro's name: Convert Macro and Inline are for it, as when it was found from the text.
-		psDest->szKey.Clear();
-		psDest->uiKind = 0;
-		psDest->uiRole = 0;
+		//A macro's name: Convert Macro and Inline are for it, as when it was found from the text, and Safe Delete at its
+		//#define (its kind and role are kept, bSymbol isn't set).
 		psDest->bMacro = true;
 		return;
 	}

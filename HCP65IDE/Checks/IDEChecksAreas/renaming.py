@@ -372,6 +372,28 @@ CHECKS = [
 		[r'^Rename: Init \[CLone::Init\(\)\] at 3 places, 0 overrides$', r'^Status: Renamed Init to Begin: 3 places, 2 in assembly in 4 files\.$',
 		 r'^\tvoid\tInit\(void\);$', r'^\tvoid\tStart\(void\) \{ mp->Init\(\); \}$'],
 		[r'Rename family', r'by one name']),
+	('safe-delete-macro', dict(MakeMacroSymbolsCopy(), **{
+		#Safe Delete of a macro nothing uses (NavigationGapsPlan.txt L5), offered at its #define: the whole directive,
+		#its continuation line and the comment over it go, as a declaration's lines would.
+		'WAIT_INDEX': '1', 'OPEN': 'Limits.h', 'CARET': '15:9',
+		'DEBUG': 'edit:renamesearch:---s,edit:contextactions,edit:safedelete,printdisklines:Limits.h'}),
+		[r'^Context actions: .*Safe Delete\.\.\.$', r'^Safe Delete: UNUSED_PAIR \[#UNUSED_PAIR\], 1 symbol, no usages$', r'^  takes out Limits\.h 14:1-19:1$',
+		 r'^Status: Deleted UNUSED_PAIR: 1 #define in 1 file\.$', r'^12\|#endif$', r'^13\|$', r'^14\|int Count\(void\);$', r'^17 lines$'], [r'UNUSED_PAIR\(a']),
+	('safe-delete-macro-anyway', dict(MakeMacroSymbolsCopy(), **{
+		#A used macro deleted anyway: its #define and its #undef go, and what is left using it is its uses.
+		'WAIT_INDEX': '1', 'OPEN': 'Limits.h', 'CARET': '5:9', 'DEBUG': 'edit:renamesearch:---s,edit:safedelete:anyway,printdisklines:Main.cpp'}),
+		[r'^Safe Delete: MAX_ITEMS \[#MAX_ITEMS\], 1 symbol, 4 usages$', r'^  takes out Limits\.h 5:1-6:1$', r'^  takes out Main\.cpp 16:1-18:1$',
+		 r'^Status: Deleted MAX_ITEMS: 1 #define and 1 #undef in 2 files\.  Left using it: 4 usages\.$', r'^14\|\}$', r'^15\|$', r'^16\|#define JOIN'],
+		[r'#undef MAX_ITEMS']),
+	('safe-delete-macro-uses', dict(MakeMacroSymbolsCopy(), **{
+		#A use ## pasting makes is a use, and is said to be one; a macro the configuration defines can't be deleted;
+		#a #define in inactive code is left, and counted (decision 8).
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '19:9',
+		'DEBUG': 'edit:renamesearch:---s,edit:safedelete,edit:caret:21:9,edit:safedelete,edit:open:Limits.h,edit:caret:9:9,edit:safedelete'}),
+		[r'^Safe Delete: SIZE_A \[#SIZE_A\], 1 symbol, 1 usage \(1 made by ## pasting\)$', r'^  used at Main\.cpp 20:16$', r'^Safe Delete: not deleted, it is used$',
+		 r"^Safe Delete: LIST_CHECKED \[#LIST_CHECKED\] can't be deleted: it is defined by the configuration or the compiler, not by a #define$",
+		 r'^Safe Delete: LIST_SIZE \[#LIST_SIZE\], 1 symbol, 1 usage, 1 #define in inactive code left$', r'^  takes out Limits\.h 9:1-10:1$',
+		 r'^  used at List\.cpp 4:14$'], [r'^Status: Deleted']),
 	('safe-delete-function', dict(MakeSafeDeleteCopy(), **{
 		#Safe Delete (Refactorings.txt, 1) of a member function nothing calls: its declaration's line in the class and its
 		#definition with the comment over it are taken out, the functions around it left two blank lines apart as they

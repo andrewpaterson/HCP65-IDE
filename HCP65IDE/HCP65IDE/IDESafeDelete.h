@@ -52,6 +52,9 @@ struct SIDESafeDeletion
 	size				uiAssembly;		//The places hand written assembly names it by its labels.
 	size				uiComments;		//With the searches: its name in comments and strings,
 	size				uiText;			//and as text the index doesn't have (and in the projects' text files).
+	size				uiPasted;		//A macro's usages ## pasting makes (counted in asUsages too).
+	size				uiInactive;		//A macro's #defines in code the configuration leaves out, which are left.
+	size				uiUndefs;		//A macro's #undefs, of asRanges (the rest are its #defines).
 	bool				bDeletable;
 	CChars				szWhyNot;
 	CArrayChars			aszFiles;		//A class's files that are left with nothing in them (comments, an include guard, #includes).
@@ -79,6 +82,12 @@ struct SIDESafeDeletion
 //were between it and what follows; one declarator of several ("int a, b;") or an enumerator goes with its comma.
 //It can't be deleted (the status line says why) if a declaration of it is made by a macro or left out by the
 //configuration, is in a file that isn't in the solution, or is a parameter (Change Signature's).
+//
+//A macro (NavigationGapsPlan.txt L5) is taken out as its #defines and #undefs, each the whole directive with its
+//continuation lines (and the comment lines above it, as a declaration's); what is left using it is its expansions,
+//its tests (#ifdef, #ifndef, defined()) and the names in other macros' bodies, a use made by ## pasting said to be
+//one.  One the configuration or the compiler defines can't be deleted; a #define of it in code the configuration
+//leaves out is left, and counted.
 class CIDESafeDelete : public CIDEFeature
 {
 CONSTRUCTABLE(CIDESafeDelete);
@@ -113,12 +122,14 @@ public:
 
 protected:
 	bool				Plan(SIDESafeDeletion* psDeletion);
+	bool				PlanMacro(SIDESafeDeletion* psDeletion);
 	bool				AddDeclarations(SIDESafeDeletion* psDeletion, const char* szKey);
 	void				FindUsages(SIDESafeDeletion* psDeletion);
 	void				SearchFiles(SIDESafeDeletion* psDeletion);
 	bool				FindDeclarationRange(SIDELocation* psLocation, SIDEFileRange* psDest, bool* pbStatement, bool* pbForward, const char** pszWhyNot);
 	bool				IsInRanges(SIDESafeDeletion* psDeletion, SIDELocation* psLocation);
 	void				AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest);
+	void				AppendInactive(SIDESafeDeletion* psDeletion, CChars* pszDest);
 };
 
 

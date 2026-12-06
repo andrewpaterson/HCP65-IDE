@@ -47,6 +47,9 @@ void SIDESafeDeletion::Init(void)
 	uiAssembly = 0;
 	uiComments = 0;
 	uiText = 0;
+	uiPasted = 0;
+	uiInactive = 0;
+	uiUndefs = 0;
 	bDeletable = false;
 	szWhyNot.Init();
 	aszFiles.Init();
@@ -282,7 +285,8 @@ void CIDESafeDelete::AddEditorItems(Ptr<CMenuContainer> pRefactor)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Show Context Actions: Safe Delete is for what is declared at the caret.
+// Show Context Actions: Safe Delete is for what is declared at the caret
+// (a macro at its #define).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::AddContextActions(SIDECaretContext* psContext)
@@ -291,7 +295,7 @@ void CIDESafeDelete::AddContextActions(SIDECaretContext* psContext)
 
 	bDeletable = (psContext->uiKind != CPPSK_Parameter) && (psContext->uiKind != CPPSK_TypeParameter) && (psContext->uiKind != CPPSK_ValueParameter) && (psContext->uiKind != CPPSK_TemplateTemplateParameter) && (psContext->uiKind != CPPSK_Label) &&
 				 (psContext->uiKind != CPPSK_Enumerator) && (psContext->uiKind != CPPSK_BuiltinType);
-	if (psContext->bSymbol && (psContext->uiRole != CPPIR_Reference) && bDeletable)
+	if ((psContext->bSymbol || (psContext->bMacro && (psContext->uiKind == CPPSK_Macro))) && (psContext->uiRole != CPPIR_Reference) && bDeletable)
 	{
 		psContext->Offer("Refactor.SafeDelete");
 	}
@@ -621,9 +625,90 @@ bool CIDESafeDelete::Plan(SIDESafeDeletion* psDeletion)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What is taken out for a macro: each #define of it and each #undef, the
+// whole directive, a line ending with a \ going on to the next (a
+// statement, so the comment lines above it go with it).  False, with
+// why, if the configuration or the compiler defines it (it has no
+// #define), or one is in a file that isn't in the solution.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDESafeDelete::PlanMacro(SIDESafeDeletion* psDeletion)
+{
+	CArrayIDELocations	asLocations;
+	SIDELocation*		psLocation;
+	CTextFile			cFile;
+	const char*			szText;
+	size				uiLength;
+	size				uiLine;
+	size				uiEnd;
+	size				i;
+	int32				iEndLine;
+	uint8				uiKind;
+	bool				bDefined;
+
+	psDeletion->aszKeys.Add(psDeletion->szKey.Text());
+	asLocations.Init();
+	mpcContent->GetCodeModel()->GetSymbolLocations(psDeletion->szKey.Text(), &asLocations, &uiKind);
+	bDefined = false;
+	for (i = 0; (i < asLocations.NumElements()) && psDeletion->szWhyNot.Empty(); i++)
+	{
+		psLocation = asLocations.Get(i);
+		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage != CPPUT_MacroUndef))
+		{
+			continue;
+		}
+		bDefined |= (psLocation->uiRole != CPPIR_Reference);
+		cFile.Init();
+		if (mpcContent->GetCodeModel()->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT)
+		{
+			psDeletion->szWhyNot.Set("it is #defined or #undef'd in a file that isn't in the solution");
+		}
+		else if (!mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength))
+		{
+			psDeletion->szWhyNot.Set("a file it is #defined in couldn't be read");
+		}
+		else
+		{
+			uiLine = FindIDETextOffset(szText, psLocation->iLine, 0);
+			if (szText[SkipIDEBlanks(szText, uiLine)] != '#')
+			{
+				psDeletion->szWhyNot.Set("its name isn't on the line its # is on");
+			}
+			else
+			{
+				iEndLine = psLocation->iLine;
+				uiEnd = FindIDELineEnd(szText, uiLine);
+				while ((uiEnd > uiLine) && (szText[uiEnd - 1] == '\\') && (szText[uiEnd] == '\n'))
+				{
+					uiLine = uiEnd + 1;
+					uiEnd = FindIDELineEnd(szText, uiLine);
+					iEndLine++;
+				}
+				psDeletion->asRanges.Add()->Init(psLocation->szFileName.Text(), psLocation->iLine, 0, iEndLine, (int32)(uiEnd - uiLine));
+				psDeletion->aiStatements.Add(1);
+				if (psLocation->uiRole == CPPIR_Reference)
+				{
+					psDeletion->uiUndefs++;
+				}
+			}
+		}
+		cFile.Kill();
+	}
+	KillIDELocations(&asLocations);
+	if (psDeletion->szWhyNot.Empty() && !bDefined)
+	{
+		psDeletion->szWhyNot.Set("it is defined by the configuration or the compiler, not by a #define");
+	}
+	return psDeletion->szWhyNot.Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What would be left naming what is taken out: the references outside
 // it, the functions in derived classes that override the symbol, and its
-// labels in hand written assembly.
+// labels in hand written assembly.  A macro's are its references alone,
+// those ## pasting makes counted.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::FindUsages(SIDESafeDeletion* psDeletion)
@@ -651,10 +736,18 @@ void CIDESafeDelete::FindUsages(SIDESafeDeletion* psDeletion)
 			psLocation = asLocations.Get(j);
 			if (!IsInRanges(psDeletion, psLocation))
 			{
+				if ((uiKind == CPPSK_Macro) && (psLocation->uiFlags & CPPIF_MACRO))
+				{
+					psDeletion->uiPasted++;
+				}
 				MoveIDELocation(psDeletion->asUsages.Add(), psLocation);
 			}
 		}
 		KillIDELocations(&asLocations);
+	}
+	if (psDeletion->uiKind == CPPSK_Macro)
+	{
+		return;
 	}
 
 	asLocations.Init();
@@ -713,10 +806,40 @@ void CIDESafeDelete::FindUsages(SIDESafeDeletion* psDeletion)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the name at uiName is what a #define on its line defines: only
+// "#", "define" and blanks are before it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDEDefineName(const char* szText, size uiName)
+{
+	size	uiLine;
+	size	uiAt;
+
+	for (uiLine = uiName; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
+	{
+	}
+	uiAt = SkipIDEBlanks(szText, uiLine);
+	if (szText[uiAt] != '#')
+	{
+		return false;
+	}
+	uiAt = SkipIDEBlanks(szText, uiAt + 1);
+	if (strncmp(&szText[uiAt], "define", 6) != 0)
+	{
+		return false;
+	}
+	uiAt += 6;
+	return (uiAt < uiName) && (SkipIDEBlanks(szText, uiAt) == uiName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // IntelliJ's searches, counted: the symbol's name as a word in the
 // solution's files' comments and strings (mbComments), and in their text
 // files and in code the index doesn't have a name at (mbText).  What is
-// in what is taken out isn't counted.
+// in what is taken out isn't counted.  A macro's #defines in code the
+// index doesn't have (inactive code) are always counted, apart.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::SearchFiles(SIDESafeDeletion* psDeletion)
@@ -735,8 +858,10 @@ void CIDESafeDelete::SearchFiles(SIDESafeDeletion* psDeletion)
 	uint8						uiRole;
 	size						i;
 	size						j;
+	bool						bMacro;
 
-	if (!mbComments && !mbText)
+	bMacro = (psDeletion->uiKind == CPPSK_Macro);
+	if (!mbComments && !mbText && !bMacro)
 	{
 		return;
 	}
@@ -754,7 +879,7 @@ void CIDESafeDelete::SearchFiles(SIDESafeDeletion* psDeletion)
 		if ((eType != IFT_Other) && mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			sLines.Init(szText);
-			FindIDECppOccurrences(szText, uiLength, szName.Text(), mbText, mbComments, &sLines, &asOccurrences);
+			FindIDECppOccurrences(szText, uiLength, szName.Text(), mbText || bMacro, mbComments, &sLines, &asOccurrences);
 		}
 		else if (mbText && IsIDERenameTextFile(szFileName) && mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
@@ -777,7 +902,14 @@ void CIDESafeDelete::SearchFiles(SIDESafeDeletion* psDeletion)
 			else if (!pcModel->FindRoleAt(szFileName, psOccurrence->iLine, psOccurrence->iColumn, &uiRole))
 			{
 				//A name the index has is this symbol's, counted already, or another's.
-				psDeletion->uiText++;
+				if (bMacro && IsIDEDefineName(szText, FindIDETextOffset(szText, psOccurrence->iLine, psOccurrence->iColumn)))
+				{
+					psDeletion->uiInactive++;
+				}
+				else if (mbText)
+				{
+					psDeletion->uiText++;
+				}
 			}
 		}
 		sLocation.szFileName.Kill();
@@ -821,6 +953,10 @@ bool CIDESafeDelete::FindDeletion(SIDESafeDeletion* psDest)
 	if (psDest->uiKind == CPPSK_BuiltinType)
 	{
 		psDest->szWhyNot.Set("it is the compiler's");
+	}
+	else if (psDest->uiKind == CPPSK_Macro)
+	{
+		psDest->bDeletable = PlanMacro(psDest);
 	}
 	else
 	{
@@ -866,6 +1002,11 @@ char* CIDESafeDelete::PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDes
 	}
 	pszDest->Append(", ")->Append((uint32)psDeletion->aszKeys.NumElements())->Append(psDeletion->aszKeys.NumElements() == 1 ? " symbol, " : " symbols, ");
 	AppendUsages(psDeletion, pszDest);
+	if (psDeletion->uiInactive > 0)
+	{
+		pszDest->Append(", ");
+		AppendInactive(psDeletion, pszDest);
+	}
 	pszDest->AppendNewLine();
 	for (i = 0; i < psDeletion->asRanges.NumElements(); i++)
 	{
@@ -905,6 +1046,18 @@ char* CIDESafeDelete::PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDes
 
 //////////////////////////////////////////////////////////////////////////
 //
+// "1 #define in inactive code left": a macro's #defines in code the
+// configuration leaves out, which Safe Delete doesn't see to take out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::AppendInactive(SIDESafeDeletion* psDeletion, CChars* pszDest)
+{
+	pszDest->Append((uint32)psDeletion->uiInactive)->Append(psDeletion->uiInactive == 1 ? " #define in inactive code left" : " #defines in inactive code left");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // "3 usages (1 function overrides it), 2 in assembly, 1 in comments and
 // strings, 1 text occurrence", each part only if there are any, or
 // "no usages".
@@ -926,6 +1079,10 @@ void CIDESafeDelete::AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest)
 		if (psDeletion->uiOverriders > 0)
 		{
 			pszDest->Append(" (")->Append((uint32)psDeletion->uiOverriders)->Append(psDeletion->uiOverriders == 1 ? " function overrides it)" : " functions override it)");
+		}
+		if (psDeletion->uiPasted > 0)
+		{
+			pszDest->Append(" (")->Append((uint32)psDeletion->uiPasted)->Append(" made by ## pasting)");
 		}
 		szSeparator = ", ";
 	}
@@ -1016,6 +1173,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 	const char*			szText;
 	size				uiFile;
 	size				uiDeleted;
+	size				uiDefines;
 	size				i;
 	size				j;
 	bool				bOpened;
@@ -1070,8 +1228,22 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 		szMessage.Init("Deleted ");
 		szMessage.Append(psDeletion->szName);
 		szMessage.Append(": ");
-		szMessage.Append((uint32)psDeletion->asRanges.NumElements());
-		szMessage.Append(psDeletion->asRanges.NumElements() == 1 ? " declaration in " : " declarations and definitions in ");
+		if (psDeletion->uiKind == CPPSK_Macro)
+		{
+			//"2 #defines and 1 #undef in 2 files".
+			uiDefines = psDeletion->asRanges.NumElements() - psDeletion->uiUndefs;
+			szMessage.Append((uint32)uiDefines)->Append(uiDefines == 1 ? " #define" : " #defines");
+			if (psDeletion->uiUndefs > 0)
+			{
+				szMessage.Append(" and ")->Append((uint32)psDeletion->uiUndefs)->Append(psDeletion->uiUndefs == 1 ? " #undef" : " #undefs");
+			}
+			szMessage.Append(" in ");
+		}
+		else
+		{
+			szMessage.Append((uint32)psDeletion->asRanges.NumElements());
+			szMessage.Append(psDeletion->asRanges.NumElements() == 1 ? " declaration in " : " declarations and definitions in ");
+		}
 		szMessage.Append((uint32)aszFiles.NumElements());
 		szMessage.Append(aszFiles.NumElements() == 1 ? " file" : " files");
 		if (uiDeleted > 0)
@@ -1110,6 +1282,12 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 		{
 			szMessage.Append("  Left using it: ");
 			AppendUsages(psDeletion, &szMessage);
+			szMessage.Append(".");
+		}
+		if (psDeletion->uiInactive > 0)
+		{
+			szMessage.Append("  ");
+			AppendInactive(psDeletion, &szMessage);
 			szMessage.Append(".");
 		}
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
@@ -1507,6 +1685,13 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 	szMessage.Append("'?");
 	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Safe Delete");
 	mpDialog->GetForm()->AddText(szMessage.Text(), false);
+	if (sDeletion.uiInactive > 0)
+	{
+		szMessage.Clear();
+		AppendInactive(&sDeletion, &szMessage);
+		szMessage.Append(".");
+		mpDialog->GetForm()->AddText(szMessage.Text(), false);
+	}
 	mpCommentsBox = mpDialog->AddCheckBox("Search in comments and strings", mbComments);
 	mpTextBox = mpDialog->AddCheckBox("Search for text occurrences", mbText);
 	mpFilesBox = NULL;
