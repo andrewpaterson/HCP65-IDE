@@ -290,7 +290,7 @@ copy it is tested in TestWindowLib, not by the checks.
   was left in, in the workspace's `.hcp65user`; scroll sync both ways; the IDE's dark colours; an external link is
   copied, nothing outside the IDE run.  After it was built: Find in Preview Only searches the preview (decision 9).
   Replace not offered there, and F3 with no bar open opening it on the preview were the session's choices; In Selection
-  shown only where it applies, the user's.
+  shown only where it applies, and always in the editor, selection or not, the user's.
 
 ## Not done
 
