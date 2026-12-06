@@ -230,18 +230,19 @@ the editor's top line; an edit after it keeps the caret's line in view, scrollin
 isn't laid out yet can't place a line, so those scrolls wait ([`CIDEMarkdownPreview::Poll`], from the content's tick).
 
 Find in Preview Only searches the preview (the user, decision 9 below): [`CIDEFindBar`] keeps whether it is searching
-the preview, and then runs its search over the rich view's text areas in page order ([`CRichView::GetTextArea`]),
-each match a range in its area and its area's index beside it.  Each area that has matches gets its own layer of
-highlights, made the first time; the layers are forgotten when the view makes its components again
-([`CRichView::NumBuilds`]), which is also the change count [`CIDEFindBar::Update`] searches again on.  The matches are
-marked on the preview's scroll bar ([`CIDEFindBar::ShowPreviewMarks`]), a mark for each line of an area with one, at
-the area's place in the view's body; as a new width wraps the text again, the marks are placed again whenever the
-body's height changes, or once a match's area is laid out.  The current
-match is selected in its area, whose [`CTextArea::ShowCaret`] scrolls the preview's pane to it.  Replace and Replace
-All do nothing there, and the bar checks the layout at each tick, so it changes over to the editor and back.
+the preview, and then runs its search over the rich view's text areas in page order ([`CRichView::GetTextArea`]), each
+match a range in its area and its area's index beside it.  Each area that has matches gets its own layer of highlights,
+made the first time; the layers are forgotten when the view makes its components again ([`CRichView::NumBuilds`]), which
+is also the change count [`CIDEFindBar::Update`] searches again on.  The matches are marked on the preview's scroll bar
+([`CIDEFindBar::ShowPreviewMarks`]), a mark for each line of an area with one, at the area's place in the view's body;
+as a new width wraps the text again, the marks are placed again whenever the body's height changes, or once a match's
+area is laid out.  The current match is selected in its area, whose [`CTextArea::ShowCaret`] scrolls the preview's pane
+to it.  Replace and Replace All do nothing there and In Selection is taken out of the bar's row
+([`CIDEFindBar::ShowInSelection`]); the bar checks the layout at each tick, so it changes over to the editor and
+back.
 
-The preview's family is Inter at 14 pixels (its italic `InterVariable-Italic.ttf`), with the symbols the pages use (bullets, dashes, quotes, arrows) added
-to its characters; its code family is the editor's.
+The preview's family is Inter at 14 pixels (its italic `InterVariable-Italic.ttf`), with the symbols the pages use
+(bullets, dashes, quotes, arrows) added to its characters; its code family is the editor's.
 
 ## Checking it
 
@@ -253,9 +254,10 @@ editor-box-selection, editor-paste-history and editor-paste-block, with steps su
 new-class-refused, new-asks-variables, new-header, save-file-as-template, settings-templates (with
 `#!text HCP65_IDE_TEMPLATE_EDITS`), settings-templates-keep, definitions-generate-scheme, project-licence and
 move-class-licence.  The preview's are docs-preview, docs-preview-layouts, docs-preview-layout-kept,
-docs-preview-links, docs-preview-scroll, docs-preview-scroll-off, docs-preview-edit and docs-preview-find, on a page made to have every
-construct (`Checks/Input/Docs/Docs/preview.md`), with `#!text printpreview`, `#!text previewlink:<text>` and
-`#!text previewscroll:<line>`.  The compiler's index page, its flowchart drawn, was looked at in a snapshot.
+docs-preview-links, docs-preview-scroll, docs-preview-scroll-off, docs-preview-edit and docs-preview-find, on a page
+made to have every construct (`Checks/Input/Docs/Docs/preview.md`), with `#!text printpreview`,
+`#!text previewlink:<text>` and `#!text previewscroll:<line>`.  The compiler's index page, its flowchart drawn, was
+looked at in a snapshot.
 
 Two things met building the selection: two presses within 4 pixels in quick succession are now a double click, so a
 test presses somewhere else first; and the scripted IDE has no keyboard device to hold Control, so dragging text to
@@ -282,13 +284,13 @@ copy it is tested in TestWindowLib, not by the checks.
   an application is, the first application as the default, an HCP65 build building only it and GCC running it were
   the session's choices, which I haven't reviewed.
 
-- The Markdown preview (the user, 2026-12-06, `MarkdownPreviewPlan.txt`): the parser is IndexLib's; selection is
-  within one block; the raw HTML the pages use is rendered, other HTML shown as its source; the mermaid flowchart is
-  drawn, its layout SupportLib's [`CGraphLayout`]; a page opens in Editor and Preview, IntelliJ's default, and keeps
-  the layout it was left in, in the workspace's `.hcp65user`; scroll sync both ways; the IDE's dark colours; an
-  external link is copied, nothing outside the IDE run.  After it was built: Find in Preview Only searches the preview
-  (decision 9).  Replace not offered there, In Selection unused, and F3 with no bar open opening it on the preview
-  were the session's choices.
+- The Markdown preview (the user, 2026-12-06, `MarkdownPreviewPlan.txt`): the parser is IndexLib's; selection is within
+  one block; the raw HTML the pages use is rendered, other HTML shown as its source; the mermaid flowchart is drawn, its
+  layout SupportLib's [`CGraphLayout`]; a page opens in Editor and Preview, IntelliJ's default, and keeps the layout it
+  was left in, in the workspace's `.hcp65user`; scroll sync both ways; the IDE's dark colours; an external link is
+  copied, nothing outside the IDE run.  After it was built: Find in Preview Only searches the preview (decision 9).
+  Replace not offered there, and F3 with no bar open opening it on the preview were the session's choices; In Selection
+  shown only where it applies, the user's.
 
 ## Not done
 

@@ -60,6 +60,8 @@ void CIDEFindBar::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 	maiAreaLayers.Init();
 	muiAreaBuilds = MAX_SIZE;
 	muiAnchorArea = 0;
+	miInSelectionColumn = 0;
+	mbInSelectionShown = true;
 	miMarkedHeight = -1;
 	mbMarksPending = false;
 	mbReplacing = false;
@@ -79,6 +81,8 @@ void CIDEFindBar::Class(void)
 	U_Pointer(mpcTab);
 	M_Pointer(mpBar);
 	M_Pointer(mpReplaceRow);
+	M_Pointer(mpFindRow);
+	M_Pointer(mpInSelectionGap);
 	M_Pointer(mpFindField);
 	M_Pointer(mpReplaceField);
 	M_Pointer(mpCount);
@@ -106,6 +110,8 @@ void CIDEFindBar::Class(void)
 	U_Unknown(CArrayInt, maiAreaLayers);
 	U_Size(muiAreaBuilds);
 	U_Size(muiAnchorArea);
+	U_Int32(miInSelectionColumn);
+	U_Bool(mbInSelectionShown);
 	U_Int32(miMarkedHeight);
 	U_Bool(mbMarksPending);
 	U_Bool(mbReplacing);
@@ -166,7 +172,6 @@ void CIDEFindBar::CreateBar(void)
 {
 	Ptr<CWindow>		pWindow;
 	Ptr<CWindowTheme>	pTheme;
-	Ptr<CGridContainer>	pFindRow;
 	Ptr<CFillContainer>	pGap;
 	Ptr<CCanvas>		pLine;
 	Ptr<CFillContainer>	pPadding;
@@ -199,40 +204,41 @@ void CIDEFindBar::CreateBar(void)
 	mpClose = CreateButton("Close");
 	mpClose->GetClickEvent()->Add(this, &CIDEFindBar::Close);
 
-	pFindRow = OMalloc<CGridContainer>(pWindow);
-	pFindRow->SetAlignment(CSH_Stretch, CSV_Center);
+	mpFindRow = OMalloc<CGridContainer>(pWindow);
+	mpFindRow->SetAlignment(CSH_Stretch, CSV_Center);
 	iColumn = 0;
-	pFindRow->AddComponent(mpFindField, iColumn++, 0);
+	mpFindRow->AddComponent(mpFindField, iColumn++, 0);
 	pGap = OMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(IDE_FIND_GAP, 1);
-	pFindRow->AddComponent(pGap, iColumn++, 0);
-	pFindRow->AddComponent(mpPrevious, iColumn++, 0);
-	pFindRow->AddComponent(mpNext, iColumn++, 0);
+	mpFindRow->AddComponent(pGap, iColumn++, 0);
+	mpFindRow->AddComponent(mpPrevious, iColumn++, 0);
+	mpFindRow->AddComponent(mpNext, iColumn++, 0);
 	pGap = OMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(IDE_FIND_GAP, 1);
-	pFindRow->AddComponent(pGap, iColumn++, 0);
+	mpFindRow->AddComponent(pGap, iColumn++, 0);
 	mpMatchCase->SetAlignment(CSH_Left, CSV_Center);
-	pFindRow->AddComponent(mpMatchCase, iColumn++, 0);
+	mpFindRow->AddComponent(mpMatchCase, iColumn++, 0);
 	pGap = OMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(IDE_FIND_GAP, 1);
-	pFindRow->AddComponent(pGap, iColumn++, 0);
+	mpFindRow->AddComponent(pGap, iColumn++, 0);
 	mpWords->SetAlignment(CSH_Left, CSV_Center);
-	pFindRow->AddComponent(mpWords, iColumn++, 0);
+	mpFindRow->AddComponent(mpWords, iColumn++, 0);
 	pGap = OMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(IDE_FIND_GAP, 1);
-	pFindRow->AddComponent(pGap, iColumn++, 0);
+	mpFindRow->AddComponent(pGap, iColumn++, 0);
 	mpRegex->SetAlignment(CSH_Left, CSV_Center);
-	pFindRow->AddComponent(mpRegex, iColumn++, 0);
+	mpFindRow->AddComponent(mpRegex, iColumn++, 0);
 	pGap = OMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(IDE_FIND_GAP, 1);
-	pFindRow->AddComponent(pGap, iColumn++, 0);
+	mpFindRow->AddComponent(pGap, iColumn++, 0);
 	mpInSelection->SetAlignment(CSH_Left, CSV_Center);
-	pFindRow->AddComponent(mpInSelection, iColumn++, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_FIND_GAP, 1);
-	pFindRow->AddComponent(pGap, iColumn++, 0);
-	pFindRow->AddComponent(mpCount, iColumn++, 0, 1, 1, 1, 0);
-	pFindRow->AddComponent(mpClose, iColumn++, 0);
+	miInSelectionColumn = iColumn;
+	mpFindRow->AddComponent(mpInSelection, iColumn++, 0);
+	mpInSelectionGap = OMalloc<CFillContainer>(pWindow);
+	mpInSelectionGap->SetDesiredSize(IDE_FIND_GAP, 1);
+	mpFindRow->AddComponent(mpInSelectionGap, iColumn++, 0);
+	mpFindRow->AddComponent(mpCount, iColumn++, 0, 1, 1, 1, 0);
+	mpFindRow->AddComponent(mpClose, iColumn++, 0);
 
 	mpReplaceField = OMalloc<CTextField>(pWindow, pTheme, "");
 	mpReplaceField->SetColumns(IDE_FIND_FIELD_COLUMNS);
@@ -262,7 +268,7 @@ void CIDEFindBar::CreateBar(void)
 	mpBar = OMalloc<CGridContainer>(pWindow);
 	mpBar->SetAlignment(CSH_Stretch, CSV_Top);
 	mpBar->SetInsets(2, 4, 0, 4);
-	mpBar->AddComponent(pFindRow, 0, 0, 1, 1, 1, 0);
+	mpBar->AddComponent(mpFindRow, 0, 0, 1, 1, 1, 0);
 	mpBar->AddComponent(pLine, 0, 2, 1, 1, 1, 0);
 }
 
@@ -279,6 +285,36 @@ void CIDEFindBar::ShowOptions(void)
 	mpWords->SetTicked(mpcContent->GetFind()->IsWords());
 	mpRegex->SetTicked(mpcContent->GetFind()->IsRegex());
 	mbSetting = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In Selection, and the gap after it, shown in the find row or taken out
+// of it: it applies to an editor's text, not to a page's preview.  Taken
+// out, it is unticked; its empty columns take no width.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindBar::ShowInSelection(bool bShown)
+{
+	if (bShown == mbInSelectionShown)
+	{
+		return;
+	}
+	if (bShown)
+	{
+		mpFindRow->AddComponent(mpInSelection, miInSelectionColumn, 0);
+		mpFindRow->AddComponent(mpInSelectionGap, miInSelectionColumn + 1, 0);
+	}
+	else
+	{
+		mbSetting = true;
+		mpInSelection->SetTicked(false);
+		mbSetting = false;
+		mpFindRow->RemoveComponent(mpInSelection);
+		mpFindRow->RemoveComponent(mpInSelectionGap);
+	}
+	mbInSelectionShown = bShown;
 }
 
 
@@ -351,6 +387,7 @@ void CIDEFindBar::Open(bool bReplace)
 	}
 	mpInSelection->SetTicked(bLines);
 	mbSetting = false;
+	ShowInSelection(!mbPreview);
 	szFind.Kill();
 	ShowOptions();
 
@@ -459,6 +496,7 @@ void CIDEFindBar::Update(void)
 	{
 		ClearMatches();
 		mbPreview = bPreview;
+		ShowInSelection(!mbPreview);
 		if (mbPreview)
 		{
 			if (mbReplacing)
@@ -466,9 +504,6 @@ void CIDEFindBar::Update(void)
 				mpBar->RemoveComponent(mpReplaceRow);
 				mbReplacing = false;
 			}
-			mbSetting = true;
-			mpInSelection->SetTicked(false);
-			mbSetting = false;
 			muiAnchorArea = 0;
 			muiAnchor = 0;
 		}
@@ -1024,8 +1059,8 @@ Ptr<CCheckBox> CIDEFindBar::GetTick(const char* szName)
 //
 // For checking: "Find bar: [text] 2 of 5 case regex" and, replacing,
 // " replace [text]"; in the preview " in preview", and " line <n>" the
-// current match's block's first line (from 1); "Find bar: closed" when
-// it is.
+// current match's block's first line (from 1); " no In Selection" when
+// that tick isn't shown; "Find bar: closed" when it is.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::Print(CChars* pszDest)
@@ -1059,6 +1094,10 @@ void CIDEFindBar::Print(CChars* pszDest)
 				pszDest->Append(pView->GetTextAreaBlock(uiArea)->iFirstLine + 1);
 			}
 		}
+	}
+	if (!mbInSelectionShown)
+	{
+		pszDest->Append(" no In Selection");
 	}
 	if (mbReplacing)
 	{
@@ -1114,7 +1153,7 @@ Ptr<CRichView> CIDEFindBar::GetPreviewView(void)
 // its caret is in; the search starts there.  With no text area of the
 // preview's having the keys it starts from the current match if the bar
 // was open, else from the first block at the top of what the preview
-// shows, and the field keeps what it had.  In Selection is never ticked.
+// shows, and the field keeps what it had.  In Selection isn't shown.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::OpenPreview(CChars* pszFind)

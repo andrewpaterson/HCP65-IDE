@@ -27,6 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Button.h"
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/CommandSet.h"
+#include "WindowLib/FillContainer.h"
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/MenuContainer.h"
@@ -63,8 +64,8 @@ class CXMLWriter;
 //
 //A documentation page's tab in Preview Only searches its preview instead (the user, MarkdownPreviewPlan.txt decision
 //9): the rich view's text areas in page order, each match highlighted in its own area and marked on the preview's
-//scroll bar, the current one selected and scrolled to; no Replace (the preview is read only) and no In Selection.  It
-//changes over when the layout does.
+//scroll bar, the current one selected and scrolled to; no Replace (the preview is read only), and In Selection isn't
+//shown.  It changes over when the layout does.
 class CIDEFindBar : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEFindBar);
@@ -73,6 +74,10 @@ protected:
 	CIDEEditorTab*		mpcTab;  //Not held: the tab holds this.
 	Ptr<CGridContainer>	mpBar;  //What the tab's upper strip holds while it is open.
 	Ptr<CGridContainer>	mpReplaceRow;
+	Ptr<CGridContainer>	mpFindRow;
+	Ptr<CFillContainer>	mpInSelectionGap;  //The gap after In Selection, which goes with it.
+	int32				miInSelectionColumn;  //In Selection's column of the find row; its gap's is the next.
+	bool				mbInSelectionShown;
 	Ptr<CTextField>		mpFindField;
 	Ptr<CTextField>		mpReplaceField;
 	Ptr<CLabel>			mpCount;
@@ -133,6 +138,7 @@ protected:
 	Ptr<CButton>	CreateButton(const char* szCaption);
 	void			CreateBar(void);
 	void			ShowOptions(void);
+	void			ShowInSelection(bool bShown);
 	void			FieldChanged(void);
 	void			TickChanged(void);
 	void			ScopeChanged(void);
