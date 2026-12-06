@@ -185,7 +185,7 @@ CHECKS = [
 		#underlines each and marks its line beside the scroll bar, errors red and warnings amber.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
 		'DEBUG': 'checked,edit:problems:file,edit:printproblemmarks'}),
-		[r'^Problems tab: Current File$', r'^Kernel\.cpp  2 errors, 1 warning$', r'^  Only variables are supported by the compiler here yet \[giMissing\]  4:22$',
+		[r'^Problems tab: Current File$', r'^Kernel\.cpp  2 errors, 1 warning$', r'^  The name has not been declared \[giMissing\]  4:22$',
 		 r'^  Expected an expression\. \[;\]  5:25$', r"^  The function overrides a virtual function of a base class but isn't declared override \[Get\]  3:45$",
 		 r'^Problem marks: 2 error, 1 warning scroll marks$', r'^Underlined errors: \[giMissing\] \[;\]$', r'^Underlined warnings: \[Get\]$'],
 		[r'giMissingInHeader', r'Problems\.h  ']),
@@ -222,7 +222,7 @@ CHECKS = [
 		#Another file made active, the tab shows its problems: the header's, checked in the unit that includes it.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',
 		'DEBUG': 'edit:open:Problems.h,checked,edit:problems:file'}),
-		[r'^Problems tab: Current File$', r'^Problems\.h  1 error$', r'^  Only variables are supported by the compiler here yet \[giMissingInHeader\]  1:22$'],
+		[r'^Problems tab: Current File$', r'^Problems\.h  1 error$', r'^  The name has not been declared \[giMissingInHeader\]  1:22$'],
 		[r'^Kernel\.cpp  ']),
 	('problems-project', dict(MakeProblemsKernel(), **{
 		#The Project tab: nothing until something is built; then the last build's errors and warnings by file (the

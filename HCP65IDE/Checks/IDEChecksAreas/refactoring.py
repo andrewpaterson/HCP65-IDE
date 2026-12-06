@@ -789,9 +789,11 @@ CHECKS = [
 		[r'^Check errors: 0$'],
 		[r"can't be used"]),
 	('exceptions-check-options-off', dict(MakeExceptionsCopy(False), **{
-		#The same solution built without exceptions: each throw is the error the build reports.
+		#The same solution built without exceptions: each throw and each try is the error the build reports (CommonLibraries
+		#f00e5ab36).
 		'WAIT_INDEX': '1', 'OPEN': 'Fault.cpp', 'DEBUG': 'edit:printcheckerrors'}),
-		[r'^Check errors: 3$', r"^  line 20: throw can't be used: the program is built without exceptions", r"^  line 49: throw can't be used", r"^  line 88: throw can't be used"],
+		[r'^Check errors: 6$', r"^  line 20: throw can't be used: the program is built without exceptions", r"^  line 30: try can't be used",
+		 r"^  line 49: throw can't be used", r"^  line 54: try can't be used", r"^  line 84: try can't be used", r"^  line 88: throw can't be used"],
 		[]),
 	('exceptions-usages-throw', dict(MakeExceptionsCopy(), **{
 		#A program built with exceptions is read as it is built (ExceptionsPlan.txt 10a): a throw's operand is checked,
