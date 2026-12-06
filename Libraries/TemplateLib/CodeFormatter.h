@@ -141,8 +141,9 @@ typedef CArrayTemplate<SCodeDeclaration>	CArrayCodeDeclarations;
 //    taken out or made one space, as code laid out in a table has more.
 //  - A run of declaration lines (a function's locals, a class's fields and its member functions) has its names in
 //    one column, reached with tabs: the column most of those put further right than they need be are in, else the
-//    commonest first tab stop after a type (see AlignRun).  A declaration too long for it has one tab.  A star is put against its type (char* sz).  A
-//    declaration on its own, written with one space, is left.
+//    commonest first tab stop after a type (see AlignRun).  A declaration too long for it has one tab.  A star is put
+//    against its type (char* sz).  A declaration on its own is a run of one: its name has the tab stop after its type.
+//    A macro's call with no ';' (CONSTRUCTABLE(CFoo)) ends its statement when the next line starts another.
 //  - In a source file (bSourceFile) a function defined over several lines at the top level, with no comment over
 //    it, has the banner put over it (SetBanner), two blank lines above.
 //  - White space at a line's end goes.
@@ -205,6 +206,7 @@ protected:
 	bool		IsLabel(int32 iToken);
 	bool		IsLabelWord(int32 iToken);
 	bool		IsAtMargin(int32 iToken);
+	bool		IsMacroCall(int32 iToken);
 	bool		IsInRecord(int32 iToken);
 	bool		HasRecordWord(int32 iFirst, int32 iEnd);
 	void		AddSpaces(void);

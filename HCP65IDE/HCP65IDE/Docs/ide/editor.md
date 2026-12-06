@@ -137,7 +137,7 @@ and C++ file in it; the files it changes are left changed, for Save All.
 | Indenting | A tab for each brace a line is in.  `case` and `public:` are level with their `switch` and `class`; a `#` line is at the margin. |
 | Braces | A `{` that ends a line of code goes on a line of its own.  A body on one line, `{ return mi; }`, stays. |
 | Spaces | One after a comma and a `for`'s `;`, between `if`, `for`, `while`, `switch` or `return` and its bracket, and each side of `=`, `==`, `!=`, `<=`, `>=`, `||`, `+=` and the like, and of a binary `+ - / % | ^` written with none. |
-| Columns | A run of declarations (a function's locals, a class's fields and member functions) has its names in one column, reached with tabs: the column they share already, or with none the commonest first tab stop after a type.  A type too long for the column has one tab after it.  A `*` goes against its type: `char* sz`. |
+| Columns | A run of declarations (a function's locals, a class's fields and member functions) has its names in one column, reached with tabs: the column they share already, or with none the commonest first tab stop after a type.  A declaration on its own is a run of one: its name goes to the first tab stop after its type.  A type too long for the column has one tab after it.  A `*` goes against its type: `char* sz`.  A macro's call with no `;` on a line of its own (`CONSTRUCTABLE(CFoo)`) ends its statement. |
 | Banners | In a source file, a function of several lines with no comment over it gets the [Definition Banner](templates.md) template's, two blank lines above. |
 | Line ends | White space at a line's end goes, but for a line comment's after a backslash, which would otherwise make the next line part of the comment. |
 
@@ -148,8 +148,7 @@ What it leaves alone, because it can't tell from the words alone or because the 
   laid out as a table (a matrix's rows) keeps its shape.
 - Two statements on one line, long lines, blank lines, comments and strings.
 - A statement's second and later lines, which move with its first.
-- A declaration on its own written with one space, and a class's members written further in so their
-  types line up after `virtual`.
+- A class's members written further in so their types line up after `virtual`.
 
 ## Code completion
 

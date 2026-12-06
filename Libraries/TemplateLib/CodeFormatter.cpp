@@ -561,8 +561,9 @@ void CCodeFormatter::AppendTokens(int32 iFirst, int32 iEnd, bool bWhiteSpaceOnly
 //
 // Each token's depth in braces and in brackets and whether it starts a
 // statement, and each brace's kind, head and match.  A statement starts
-// after a ';' that isn't in brackets, a brace, a label's ':' and, in a
-// list, a ','.  A brace opens a list after '=', ',', '(' or return, in an
+// after a ';' that isn't in brackets, a brace, a label's ':', in a list a
+// ',', and after a macro's call with no ';' (CONSTRUCTABLE(CFoo)) that
+// starts a statement and ends its line, a name, a '~' or a '}' next.  A brace opens a list after '=', ',', '(' or return, in an
 // enum, and straight inside a list; any other opens a block.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -654,6 +655,12 @@ void CCodeFormatter::FindStructure(void)
 		else if (Is(i, ")") || Is(i, "]"))
 		{
 			iRounds = (iRounds > 0) ? iRounds - 1 : 0;
+			if ((iRounds == 0) && (iFirst != CODE_FORMAT_NONE) && IsMacroCall(iFirst) && Is(i, ")"))
+			{
+				iNext = NextSignificant(i);
+				bStart = (iNext >= (int32)masTokens.NumElements()) || (!IsSameLine(i, iNext) &&
+						 ((masTokens.Get((size)iNext)->eKind != CTK_Punctuator) || Is(iNext, "}") || Is(iNext, "~")));
+			}
 		}
 		else if (Is(i, ";") && (iRounds == 0))
 		{
@@ -771,15 +778,23 @@ bool CCodeFormatter::IsLabel(int32 iToken)
 //////////////////////////////////////////////////////////////////////////
 bool CCodeFormatter::IsAtMargin(int32 iToken)
 {
+	return IsWord(iToken, "friend") || IsMacroCall(iToken);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether iToken is a name in capitals with a '(' straight after it: a
+// macro's call, as the house style names macros.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodeFormatter::IsMacroCall(int32 iToken)
+{
 	const char*	szText;
 	size		uiLength;
 	size		i;
 
-	if (IsWord(iToken, "friend"))
-	{
-		return true;
-	}
-	if ((masTokens.Get((size)iToken)->eKind != CTK_Identifier) || !Is(iToken + 1, "("))
+	if ((iToken < 0) || (iToken + 1 >= (int32)masTokens.NumElements()) || (masTokens.Get((size)iToken)->eKind != CTK_Identifier) || !Is(iToken + 1, "("))
 	{
 		return false;
 	}
@@ -1423,7 +1438,8 @@ void CCodeFormatter::AddVote(CArrayInt* paiColumns, CArrayInt* paiCounts, int32 
 // tab stops after the types (the furthest of equals).  A type that reaches
 // the column has one tab after it.  So a class's short types keep the
 // column they share and a long one sticks out, and formatting again
-// changes nothing.  One declaration on its own with no tab is left.  The
+// changes nothing.  One declaration on its own is a run too: its name
+// goes to the first tab stop after its type.  The
 // changes are added to paiStarts, paiEnds (the tokens between a type and
 // its name) and paszTexts (the white space they become).
 //
@@ -1446,14 +1462,12 @@ void CCodeFormatter::AlignRun(CArrayCodeDeclarations* pasRun, CArrayInt* paiStar
 	int32				iBest;
 	size				i;
 	size				j;
-	bool				bTabbed;
 
 	aiTypeEnds.Init();
 	aiColumns.Init();
 	aiCounts.Init();
 	iWant = CODE_FORMAT_NONE;
 	iBest = 0;
-	bTabbed = false;
 	for (i = 0; i < pasRun->NumElements(); i++)
 	{
 		psDeclaration = pasRun->Get(i);
@@ -1479,10 +1493,9 @@ void CCodeFormatter::AlignRun(CArrayCodeDeclarations* pasRun, CArrayInt* paiStar
 		{
 			AddVote(&aiColumns, &aiCounts, iNameColumn);
 		}
-		bTabbed = bTabbed || (strchr(szSeparator.Text(), '\t') != NULL);
 		szSeparator.Kill();
 	}
-	if ((aiColumns.NumElements() == 0) && ((pasRun->NumElements() > 1) || bTabbed))
+	if (aiColumns.NumElements() == 0)
 	{
 		//None was: the column is the commonest of the first tab stops after their types.
 		for (i = 0; i < aiTypeEnds.NumElements(); i++)
@@ -1510,31 +1523,10 @@ void CCodeFormatter::AlignRun(CArrayCodeDeclarations* pasRun, CArrayInt* paiStar
 				szStars.Append(GetTokenText((int32)j), masTokens.Get(j)->uiLength);
 			}
 		}
-		szSeparator.Init();
-		if (iWant == CODE_FORMAT_NONE)
-		{
-			//On its own, written with a space: it keeps the white space before its name, or what was before its stars,
-			//or has a space if it had none.
-			for (j = (size)psDeclaration->iName; (j > (size)psDeclaration->iTypeEnd + 1) && (masTokens.Get(j - 1)->eKind == CTK_WhiteSpace); j--)
-			{
-			}
-			AppendTokens((int32)j, psDeclaration->iName, true, &szSeparator);
-			if (szSeparator.Empty())
-			{
-				AppendTokens(psDeclaration->iTypeEnd + 1, psDeclaration->iName, true, &szSeparator);
-			}
-			if (szSeparator.Empty())
-			{
-				szSeparator.Append(' ');
-			}
-		}
-		else
+		szSeparator.Init("\t");
+		for (iColumn = (aiTypeEnds.GetValue(i) / CODE_FORMAT_TAB_WIDTH + 1) * CODE_FORMAT_TAB_WIDTH; iColumn < iWant; iColumn += CODE_FORMAT_TAB_WIDTH)
 		{
 			szSeparator.Append('\t');
-			for (iColumn = (aiTypeEnds.GetValue(i) / CODE_FORMAT_TAB_WIDTH + 1) * CODE_FORMAT_TAB_WIDTH; iColumn < iWant; iColumn += CODE_FORMAT_TAB_WIDTH)
-			{
-				szSeparator.Append('\t');
-			}
 		}
 		szOld.Init();
 		AppendTokens(psDeclaration->iTypeEnd + 1, psDeclaration->iName, false, &szOld);

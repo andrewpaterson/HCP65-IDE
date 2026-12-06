@@ -70,9 +70,9 @@ static size TestCodeFormat(const char* szSource, const char* szExpected, bool bS
 //////////////////////////////////////////////////////////////////////////
 void TestCodeFormatterIndent(void)
 {
-	AssertSize(5, TestCodeFormat(
+	AssertSize(6, TestCodeFormat(
 		"void F(void)\n{\n    int i;\n\n    i = 1;\n  if (i)\n\t{\n\t\t\tG(i,\n\t\t\t  2);\n\t}\n}\n",
-		"void F(void)\n{\n\tint i;\n\n\ti = 1;\n\tif (i)\n\t{\n\t\tG(i,\n\t\t  2);\n\t}\n}\n", false));
+		"void F(void)\n{\n\tint\ti;\n\n\ti = 1;\n\tif (i)\n\t{\n\t\tG(i,\n\t\t  2);\n\t}\n}\n", false));
 
 	TestCodeFormat(
 		"void F(int i)\n{\n\tswitch (i)\n\t{\n\t\tcase 1:\n\t\t\tG();\n\t\t\tbreak;\n\t\tdefault:\n\t\t\tbreak;\n\t}\n}\n",
@@ -175,11 +175,23 @@ void TestCodeFormatterColumns(void)
 		"class CThing\n{\n\tvirtual void\tA(void);\n\t\t\t//Over B.\n\t\t\tvoid\tB(void);\n};\n",
 		"class CThing\n{\n\tvirtual void\tA(void);\n\t\t\t//Over B.\n\t\t\tvoid\tB(void);\n};\n", false);
 
-	//One on its own written with a space is left; statements that aren't declarations aren't touched; a blank line
-	//ends a run.
+	//One on its own is a run of one: its name has the tab stop after its type; statements that aren't declarations
+	//aren't touched; a blank line ends a run.
 	TestCodeFormat(
 		"void F(void)\n{\n\tint i;\n\n\ti = G(1);\n\treturn i;\n\tdelete p;\n\ta * b;\n\ti = 0;\n\tchar *sz;\n}\n",
-		"void F(void)\n{\n\tint i;\n\n\ti = G(1);\n\treturn i;\n\tdelete p;\n\ta* b;\n\ti = 0;\n\tchar* sz;\n}\n", false);
+		"void F(void)\n{\n\tint\ti;\n\n\ti = G(1);\n\treturn i;\n\tdelete p;\n\ta*\tb;\n\ti = 0;\n\tchar*\tsz;\n}\n", false);
+	TestCodeFormat(
+		"class CThing\n{\npublic:\n\tint\t\tmi;\n\n\tvoid Init(int i);\n\n\tCLongerType* GetLonger(void);\n};\n",
+		"class CThing\n{\npublic:\n\tint\t\tmi;\n\n\tvoid\tInit(int i);\n\n\tCLongerType*\tGetLonger(void);\n};\n", false);
+
+	//A macro's call with no ';' at the margin (CONSTRUCTABLE) ends its statement, so the declaration after the access
+	//label is one; a macro's call that a '{' follows doesn't.
+	TestCodeFormat(
+		"template<class M>\nclass CThing : public CBase\n{\nCONSTRUCTABLE(CThing)\npublic:\n\tvoid \tInit(void);\n\tvoid\tKill(void) override;\n};\n",
+		"template<class M>\nclass CThing : public CBase\n{\nCONSTRUCTABLE(CThing)\npublic:\n\tvoid\tInit(void);\n\tvoid\tKill(void) override;\n};\n", false);
+	TestCodeFormat(
+		"void F(void)\n{\n\tFOR_EACH(i)\n\t{\n\t\tG(i);\n\t}\n}\n",
+		"void F(void)\n{\n\tFOR_EACH(i)\n\t{\n\t\tG(i);\n\t}\n}\n", false);
 	TestCodeFormat(
 		"void F(void)\n{\n\tint\ti;\n\n\tCLongerType\tcLonger;\n}\n",
 		"void F(void)\n{\n\tint\ti;\n\n\tCLongerType\tcLonger;\n}\n", false);
@@ -201,7 +213,7 @@ void TestCodeFormatterBanners(void)
 	TestCodeFormat(
 		"#include \"A.h\"\nvoid F(void)\n{\n}\n\n//Over G.\nvoid G(void)\n{\n}\nint H(void) { return 1; }\nstruct SThing\n{\n\tint i;\n};\nint CThing::I(void) const\n{\n\treturn 1;\n}\n",
 		"#include \"A.h\"\n\n\n//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n"
-		"void F(void)\n{\n}\n\n//Over G.\nvoid G(void)\n{\n}\nint H(void) { return 1; }\nstruct SThing\n{\n\tint i;\n};\n\n\n"
+		"void F(void)\n{\n}\n\n//Over G.\nvoid G(void)\n{\n}\nint H(void) { return 1; }\nstruct SThing\n{\n\tint\ti;\n};\n\n\n"
 		"//////////////////////////////////////////////////////////////////////////\n//\n//\n//////////////////////////////////////////////////////////////////////////\n"
 		"int CThing::I(void) const\n{\n\treturn 1;\n}\n", true);
 	TestCodeFormat("void F(void)\n{\n}\n", "void F(void)\n{\n}\n", false);
