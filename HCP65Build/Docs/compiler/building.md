@@ -69,8 +69,8 @@ They are of two kinds:
 - **The whole program's**: `NoFloats`, `MathTables`, `PreferSize`, `Exceptions`, `KeepUnusedObjects` and
   `StubMissing`.  They are read from the program's own project (the solution's startup project) and apply to every
   library linked into it, so one BaseLib is built without floats in the kernal and with them in a program.
-- **A project's own**: `Debug`, `Unoptimised`, `WarnMissingOverride`, `WarnStringToPointer`, `MultiWordCasts` and
-  `CConversions`.  Each project's are its own code's.  A project that says nothing of one, and the runtime, have
+- **A project's own**: `Debug`, `Unoptimised`, `WarnMissingOverride`, `WarnStringToPointer`, `WarnNarrowing`,
+  `MultiWordCasts` and `CConversions`.  Each project's are its own code's.  A project that says nothing of one, and the runtime, have
   what the program's project says.
 
 | Setting of `HCP65Compile` | Meaning |
@@ -82,6 +82,7 @@ They are of two kinds:
 | `WarnMissingOverride` `false` | No warning for a function that overrides a base class's virtual function without being declared `override` (or `final`).  The warning is on unless a project says this. |
 | `KeepUnusedObjects` `true` | Link a global whose making or destroying runs code (a constructor, a destructor, an initialiser that isn't a constant) though nothing refers to it, so it is made and destroyed as the standard says.  Without it such a global goes with the rest of what nothing uses. |
 | `WarnStringToPointer` `true` | Warn when a string literal, which is `const`, becomes a `char*`.  C++14 has no such conversion; the compiler still makes it, as code written before is full of it, and says nothing unless a configuration asks. |
+| `WarnNarrowing` `true` | Warn when a value that isn't a constant becomes a narrower integer without a cast: a `long` stored in, passed as or returned as an `int`, which is 16 bits on the W65C816.  Off unless a project asks, as code written for a 32 bit `int` has many that are right (see [Diagnostics](reference/diagnostics.md#comparisons)). |
 | `MultiWordCasts` `true` | Accept `unsigned int(3)`, a cast written as a type of more than one word and brackets, as the Microsoft compiler does.  Without it that is an error, as C++14 has it: write `unsigned(3)` or `(unsigned int)3`. |
 | `CConversions` `true` | The sources are C: a `void*` becomes a pointer to any object and a number an enum's value with no cast, an enum is incremented, and a pointer is compared with `0` by `<` and `>`.  C++ refuses each of these. |
 | `StubMissing` `true` | A function used but defined by no unit is a warning, and the program stops if it gets there.  Without it the build fails naming each one.  A module (a driver) is never checked: what it doesn't define is imported from the kernal when it is loaded. |
@@ -132,7 +133,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-program <name>`, `-lib <name>` | Start a project.  Its sources follow. |
 | `-dir <dir>` | The project's directory.  Its sources are relative to it (default: the current directory). |
 | `-D <name>[=<value>]` | A define for the project's units. |
-| <code>-own &lt;option&gt;=true&#124;false</code> | One of the project's own compile options (`Debug`, `Unoptimised`, `WarnMissingOverride`, `WarnStringToPointer`, `MultiWordCasts`, `CConversions`), whatever the program's is. |
+| <code>-own &lt;option&gt;=true&#124;false</code> | One of the project's own compile options (`Debug`, `Unoptimised`, `WarnMissingOverride`, `WarnStringToPointer`, `WarnNarrowing`, `MultiWordCasts`, `CConversions`), whatever the program's is. |
 | `-I <dir>`, `-I+ <dir>` | An include directory; `-I+` lists all the headers in its sub directories when the build starts.  Before the first `-program` or `-lib` it's every unit's; after, that project's. |
 | <code>-target W65C816&#124;65C64</code> | The processor (default `W65C816`). |
 | `-nofloats` | Floating point is an error. |
@@ -142,6 +143,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-exceptions` | C++ exceptions: `throw`, `try` and `catch` are compiled (see [Exceptions](language.md#exceptions)). |
 | `-keep-unused-objects` | Link a global that is made or destroyed by code though nothing uses it. |
 | `-warn-string-to-pointer` | Warn when a string literal becomes a `char*`. |
+| `-warn-narrowing` | Warn when a value becomes a narrower integer without a cast. |
 | `-multi-word-casts` | Accept `unsigned int(3)`, a cast whose type is more than one word. |
 | `-c-conversions` | The sources are C: a `void*` and a number convert as C has them. |
 | `-stub-missing` | As `StubMissing="true"`: a missing function stops the program instead of failing the build. |

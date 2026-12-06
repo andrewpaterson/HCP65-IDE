@@ -48,6 +48,7 @@ class CVcxConfiguration;
 #define BUILD_CONFIGURATION_EXCEPTIONS	"Exceptions"
 #define BUILD_CONFIGURATION_KEEP_UNUSED_OBJECTS	"KeepUnusedObjects"
 #define BUILD_CONFIGURATION_WARN_STRING_TO_POINTER	"WarnStringToPointer"
+#define BUILD_CONFIGURATION_WARN_NARROWING	"WarnNarrowing"
 #define BUILD_CONFIGURATION_MULTI_WORD_CASTS	"MultiWordCasts"
 #define BUILD_CONFIGURATION_C_CONVERSIONS	"CConversions"
 #define BUILD_CONFIGURATION_STUB_MISSING	"StubMissing"
@@ -88,6 +89,7 @@ struct SBuildFlags
 	bool	bExceptions;
 	bool	bKeepUnusedObjects;
 	bool	bWarnStringToPointer;
+	bool	bWarnNarrowing;
 	bool	bMultiWordCasts;
 	bool	bCConversions;
 	bool	bStubMissing;
@@ -119,7 +121,8 @@ struct SBuildFlags
 //destructor, an initialiser that isn't a constant) though nothing refers to it ([basic.stc.static] 2;
 //CCPPCompileOptions::mbKeepUnusedObjects); without it such a global goes with the rest of what is unused.
 //WarnStringToPointer="true" warns about a string literal, which is const, that becomes a char*
-//(CCPPCompileOptions::mbWarnStringToPointer).  MultiWordCasts="true" accepts unsigned int(3), a cast written as a
+//(CCPPCompileOptions::mbWarnStringToPointer).  WarnNarrowing="true" warns about a value that isn't a constant
+//converted to a narrower integer without a cast (CCPPCompileOptions::mbWarnNarrowing).  MultiWordCasts="true" accepts unsigned int(3), a cast written as a
 //type of more than one word and brackets, which is an error without it (CCPPCompileOptions::mbMultiWordCasts).
 //CConversions="true" says the sources are C: a void* becomes any object's pointer and a number an enum's value with
 //no cast (CCPPCompileOptions::mbCConversions).  A function the program calls and no unit defines is an error;
@@ -201,11 +204,13 @@ public:
 	bool			IsExceptions(void) const;
 	void			SetKeepUnusedObjects(bool bKeepUnusedObjects);
 	void			SetWarnStringToPointer(bool bWarnStringToPointer);
+	void			SetWarnNarrowing(bool bWarnNarrowing);
 	void			SetMultiWordCasts(bool bMultiWordCasts);
 	void			SetCConversions(bool bCConversions);
 	void			SetStubMissing(bool bStubMissing);
 	bool			IsKeepUnusedObjects(void) const;
 	bool			IsWarnStringToPointer(void) const;
+	bool			IsWarnNarrowing(void) const;
 	bool			IsMultiWordCasts(void) const;
 	bool			IsCConversions(void) const;
 	bool			IsStubMissing(void) const;

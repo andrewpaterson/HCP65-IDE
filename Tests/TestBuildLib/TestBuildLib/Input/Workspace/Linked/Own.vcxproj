@@ -17,6 +17,7 @@
   <ItemDefinitionGroup Condition="'$(Platform)'=='HCP65C816'">
     <HCP65Compile>
       <WarnStringToPointer>true</WarnStringToPointer>
+      <WarnNarrowing>true</WarnNarrowing>
       <Debug>true</Debug>
     </HCP65Compile>
   </ItemDefinitionGroup>

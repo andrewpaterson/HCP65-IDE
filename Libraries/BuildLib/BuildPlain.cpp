@@ -270,6 +270,7 @@ bool CBuildPlain::ParseFlagOption(const char* szOption)
 		{ "exceptions", &SBuildFlags::bExceptions, true },
 		{ "keep-unused-objects", &SBuildFlags::bKeepUnusedObjects, true },
 		{ "warn-string-to-pointer", &SBuildFlags::bWarnStringToPointer, true },
+		{ "warn-narrowing", &SBuildFlags::bWarnNarrowing, true },
 		{ "multi-word-casts", &SBuildFlags::bMultiWordCasts, true },
 		{ "c-conversions", &SBuildFlags::bCConversions, true },
 		{ "stub-missing", &SBuildFlags::bStubMissing, true },
@@ -374,7 +375,7 @@ bool CBuildPlain::ParseProject(const char* szOption, const char* szValue, CChars
 		cOptions.Init();
 		if (!CBuildConfiguration::SetOwnOption(szValue, &cOptions, &bUnoptimised))
 		{
-			pszError->Set("-own takes Debug, Unoptimised, WarnMissingOverride, WarnStringToPointer, MultiWordCasts or CConversions, =true or =false, not ");
+			pszError->Set("-own takes Debug, Unoptimised, WarnMissingOverride, WarnStringToPointer, WarnNarrowing, MultiWordCasts or CConversions, =true or =false, not ");
 			pszError->Append(szValue);
 			pszError->Append('.');
 			return false;
@@ -908,6 +909,10 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 	if (pcConfiguration->IsWarnStringToPointer())
 	{
 		paszArguments->Add("-warn-string-to-pointer");
+	}
+	if (pcConfiguration->IsWarnNarrowing())
+	{
+		paszArguments->Add("-warn-narrowing");
 	}
 	if (pcConfiguration->IsMultiWordCasts())
 	{

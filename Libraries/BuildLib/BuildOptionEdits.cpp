@@ -48,6 +48,7 @@ static const SBuildOption gasBuildOptions[] =
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_UNOPTIMISED, "Compiled without the optimiser", false, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_WARN_MISSING_OVERRIDE, "Warn about overrides not declared override", false, true, "true", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_WARN_STRING_TO_POINTER, "Warn when a string literal becomes a char*", false, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
+	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_WARN_NARROWING, "Warn when a value becomes a narrower integer", false, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_MULTI_WORD_CASTS, "Accept casts like unsigned int(3)", false, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_C_CONVERSIONS, "C sources: void* and numbers convert as in C", false, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, BUILD_CONFIGURATION_EXECUTABLE, "Executable", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },

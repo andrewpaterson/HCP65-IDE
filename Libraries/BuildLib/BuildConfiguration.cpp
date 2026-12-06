@@ -416,6 +416,7 @@ void SBuildFlags::Init(void)
 	bExceptions = false;
 	bKeepUnusedObjects = false;
 	bWarnStringToPointer = false;
+	bWarnNarrowing = false;
 	bMultiWordCasts = false;
 	bCConversions = false;
 	bStubMissing = false;
@@ -606,6 +607,30 @@ bool CBuildConfiguration::IsWarnStringToPointer(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the compiler warns about a value that isn't a constant converted
+// to a narrower integer without a cast (false unless set; CCPPCompile
+// Options::mbWarnNarrowing).  Code written for a 32 bit int has many such
+// conversions that are right, so it is off.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildConfiguration::SetWarnNarrowing(bool bWarnNarrowing)
+{
+	msFlags.bWarnNarrowing = bWarnNarrowing;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildConfiguration::IsWarnNarrowing(void) const
+{
+	return msFlags.bWarnNarrowing;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether unsigned int(3), a cast written as a type of more than one word
 // and brackets, is accepted as the Microsoft compiler accepts it (false
 // unless set: it is an error; CCPPCompileOptions::mbMultiWordCasts).
@@ -760,6 +785,7 @@ void CBuildConfiguration::SetCompileOptions(CCPPCompileOptions* pcDest) const
 	pcDest->mbExceptions = msFlags.bExceptions;
 	pcDest->mbKeepUnusedObjects = msFlags.bKeepUnusedObjects;
 	pcDest->mbWarnStringToPointer = msFlags.bWarnStringToPointer;
+	pcDest->mbWarnNarrowing = msFlags.bWarnNarrowing;
 	pcDest->mbMultiWordCasts = msFlags.bMultiWordCasts;
 	pcDest->mbCConversions = msFlags.bCConversions;
 	pcDest->mbDebuggable = msFlags.bDebug;

@@ -59,6 +59,7 @@ bool	BuildParseUint32(const char* szNumber, uint32* puiValue);
 //	-exceptions							As HCP65Compile's Exceptions true: throw, try and catch are compiled.
 //	-keep-unused-objects				As HCP65Compile's KeepUnusedObjects true.
 //	-warn-string-to-pointer				As HCP65Compile's WarnStringToPointer true.
+//	-warn-narrowing						As HCP65Compile's WarnNarrowing true.
 //	-multi-word-casts					As HCP65Compile's MultiWordCasts true: unsigned int(3) is accepted.
 //	-c-conversions						As HCP65Compile's CConversions true: the sources are C.
 //	-stub-missing						As HCP65Compile's StubMissing true: a missing function is a stub, not an error.

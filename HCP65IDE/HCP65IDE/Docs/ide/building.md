@@ -87,6 +87,7 @@ An HCP65 configuration's:
 | Compiled without the optimiser | The project is built for the debugger without the optimiser at all, so stepping follows every line. |
 | Warn about overrides not declared override | Ticked to begin with: a function that overrides a base class's virtual function without `override` (or `final`) is a warning in the Build tab. |
 | Warn when a string literal becomes a char* | Each string literal given to a `char*` is a warning in the Build tab. |
+| Warn when a value becomes a narrower integer | Each value that isn't a constant converted to a narrower integer without a cast, a `long` given to an `int`, is a warning in the Build tab. |
 | Accept casts like unsigned int(3) | A cast written as a type of more than one word and brackets is accepted, as the Microsoft compiler accepts it; without it, it is an error. |
 | C sources: void* and numbers convert as in C | For a project written in C: a `void*` becomes any object's pointer and a number an enum's value with no cast. |
 | Defines, Additional include directories, Include directories | The project's defines, and its include directories as the compiler's setting and as the project's `IncludePath`, separated by semicolons.  They add up, as g++'s do (below). |

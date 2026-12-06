@@ -48,7 +48,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #define HCP65_COMPILE	"HCP65Compile."
 #define HCP65_LINK		"HCP65Link."
 
-static const char* gaszOwnOptions[] = { "Debug", "Unoptimised", "WarnMissingOverride", "WarnStringToPointer", "MultiWordCasts", "CConversions", NULL };
+static const char* gaszOwnOptions[] = { "Debug", "Unoptimised", "WarnMissingOverride", "WarnStringToPointer", "WarnNarrowing", "MultiWordCasts", "CConversions", NULL };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -195,6 +195,10 @@ bool CBuildConfiguration::ReadProject(CVcxConfiguration* pcConfiguration, CChars
 	if (GetBoolean(pcConfiguration, BUILD_CONFIGURATION_WARN_STRING_TO_POINTER, &bValue))
 	{
 		SetWarnStringToPointer(bValue);
+	}
+	if (GetBoolean(pcConfiguration, BUILD_CONFIGURATION_WARN_NARROWING, &bValue))
+	{
+		SetWarnNarrowing(bValue);
 	}
 	if (GetBoolean(pcConfiguration, BUILD_CONFIGURATION_MULTI_WORD_CASTS, &bValue))
 	{
@@ -380,8 +384,8 @@ bool CBuildConfiguration::ReadProjectLink(CVcxConfiguration* pcConfiguration, CC
 //
 // What a project's configuration says of its own code, added to
 // paszOptions as "Name=true" or "Name=false", those it says: Debug,
-// Unoptimised, WarnMissingOverride, WarnStringToPointer, MultiWordCasts
-// and CConversions.
+// Unoptimised, WarnMissingOverride, WarnStringToPointer, WarnNarrowing,
+// MultiWordCasts and CConversions.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::ReadOwnOptions(CVcxConfiguration* pcConfiguration, CArrayChars* paszOptions)
@@ -438,6 +442,10 @@ bool CBuildConfiguration::SetOwnOption(const char* szOption, CCPPCompileOptions*
 	else if ((uiLength == 19) && (strncmp(szOption, "WarnStringToPointer", uiLength) == 0))
 	{
 		pcOptions->mbWarnStringToPointer = bValue;
+	}
+	else if ((uiLength == 13) && (strncmp(szOption, "WarnNarrowing", uiLength) == 0))
+	{
+		pcOptions->mbWarnNarrowing = bValue;
 	}
 	else if ((uiLength == 14) && (strncmp(szOption, "MultiWordCasts", uiLength) == 0))
 	{

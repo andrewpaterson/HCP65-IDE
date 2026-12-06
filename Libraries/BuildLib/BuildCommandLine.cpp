@@ -1022,7 +1022,8 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("  -dir <dir>                    The project's directory, its sources relative to it (default: current).");
 	WriteLine("  -D <name>[=<value>]           A define for the project's units.");
 	WriteLine("  -own <option>=true|false      A compile option that is the project's own, whatever the program's is: Debug,");
-	WriteLine("                                Unoptimised, WarnMissingOverride, WarnStringToPointer, MultiWordCasts, CConversions.");
+	WriteLine("                                Unoptimised, WarnMissingOverride, WarnStringToPointer, WarnNarrowing, MultiWordCasts,");
+	WriteLine("                                CConversions.");
 	WriteLine("  -I <dir>, -I+ <dir>           An include directory, -I+ with its sub directories.  Before the first");
 	WriteLine("                                -program or -lib it is every unit's; after, that project's.");
 	WriteLine("  -target W65C816|65C64         The toolchain (default W65C816).");
@@ -1032,6 +1033,7 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("  -exceptions                   C++ exceptions: throw, try and catch are compiled.");
 	WriteLine("  -keep-unused-objects          Link a global that is made or destroyed by code though nothing uses it.");
 	WriteLine("  -warn-string-to-pointer       Warn when a string literal, which is const, becomes a char*.");
+	WriteLine("  -warn-narrowing               Warn when a value that isn't a constant becomes a narrower integer.");
 	WriteLine("  -multi-word-casts             Accept unsigned int(3), a cast whose type is more than one word.");
 	WriteLine("  -c-conversions                The sources are C: a void* and a number convert as C has them.");
 	WriteLine("  -stub-missing                 A function called and defined by no unit is a stub that stops the program,");

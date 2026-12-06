@@ -510,6 +510,7 @@ void TestBuildCommandLinePlainParse(void)
 	AssertFalse(cConfiguration.IsExceptions());
 	AssertFalse(cConfiguration.IsKeepUnusedObjects());
 	AssertFalse(cConfiguration.IsWarnStringToPointer());
+	AssertFalse(cConfiguration.IsWarnNarrowing());
 	AssertFalse(cConfiguration.IsMultiWordCasts());
 	AssertFalse(cConfiguration.IsCConversions());
 	AssertFalse(cConfiguration.IsDebug());
@@ -527,9 +528,9 @@ void TestBuildCommandLinePlainParse(void)
 	cCommandLine.Kill();
 
 	//An image, for the 65C64.
-	const char* aszImage[] = { "hcp65build", "-target", "65C64", "-program", "Rom", "Rom.cpp", "-image", "k.rom", "-size", "0x100", "-fill", "0", "-load", "$8000", "-text", "0x40000", "-region", "0,0x80,0", "-region", "0x100,0x180,0x80", "-no-mathtables", "-prefer-size", "-no-override-warning", "-exceptions", "-keep-unused-objects", "-warn-string-to-pointer", "-multi-word-casts", "-c-conversions", "-debug", "-unoptimised", "Rom", "-unoptimised", "Lib" };
+	const char* aszImage[] = { "hcp65build", "-target", "65C64", "-program", "Rom", "Rom.cpp", "-image", "k.rom", "-size", "0x100", "-fill", "0", "-load", "$8000", "-text", "0x40000", "-region", "0,0x80,0", "-region", "0x100,0x180,0x80", "-no-mathtables", "-prefer-size", "-no-override-warning", "-exceptions", "-keep-unused-objects", "-warn-string-to-pointer", "-warn-narrowing", "-multi-word-casts", "-c-conversions", "-debug", "-unoptimised", "Rom", "-unoptimised", "Lib" };
 	cCommandLine.Init();
-	AssertTrue(cCommandLine.Parse(33, aszImage));
+	AssertTrue(cCommandLine.Parse(34, aszImage));
 	szError.Init();
 	AssertTrue(cCommandLine.GetPlain()->MakeConfiguration(&cConfiguration, &szError));
 	AssertString("Plain|HCP65C64", cConfiguration.GetName());
@@ -539,6 +540,7 @@ void TestBuildCommandLinePlainParse(void)
 	AssertTrue(cConfiguration.IsExceptions());
 	AssertTrue(cConfiguration.IsKeepUnusedObjects());
 	AssertTrue(cConfiguration.IsWarnStringToPointer());
+	AssertTrue(cConfiguration.IsWarnNarrowing());
 	AssertTrue(cConfiguration.IsMultiWordCasts());
 	AssertTrue(cConfiguration.IsCConversions());
 	AssertTrue(cConfiguration.IsDebug());
@@ -780,8 +782,9 @@ void TestBuildCommandLinePlainSameAsProject(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A project's own compile options (its HCP65Compile group's) are its
-// code's alone: Own is warned of a string literal converted to a char*,
-// and Linked, which does the same and is the program, isn't.  The plain
+// code's alone: Own is warned of a string literal converted to a char*
+// and of an int converted to a char, and Linked, which does the same and
+// is the program, isn't.  The plain
 // command line says them after the project (-own) and builds the same.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -793,7 +796,7 @@ void TestBuildCommandLineOwnOptions(void)
 	cCommandLine.Init();
 	AssertTrue(cCommandLine.Parse(8, aszShow));
 	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
-	AssertTrue(strstr(cCommandLine.GetLastLine(), " -own Debug=true -own WarnStringToPointer=true ") != NULL);
+	AssertTrue(strstr(cCommandLine.GetLastLine(), " -own Debug=true -own WarnStringToPointer=true -own WarnNarrowing=true ") != NULL);
 	AssertTrue(strstr(cCommandLine.GetLastLine(), " -nofloats -no-mathtables -prefer-size ") != NULL);
 	AssertTrue(strstr(cCommandLine.GetLastLine(), " -exe l.exe -entry UserStart -limit 0x8000 -symbol UserHeapSize=0x100 -symbol UserStack=0x40") != NULL);
 	cCommandLine.Kill();
@@ -803,7 +806,9 @@ void TestBuildCommandLineOwnOptions(void)
 	AssertTrue(cCommandLine.Parse(4, aszPlain));
 	cCommandLine.Run(NULL);
 	AssertTrue(cCommandLine.HasLine("Own.cpp (1, 30): Warning: A string literal is const"));
-	AssertFalse(cCommandLine.HasLine("Linked.cpp (2, "));
+	AssertTrue(cCommandLine.HasLine("Own.cpp (2, 30): Warning: Integer conversion narrows"));
+	AssertFalse(cCommandLine.HasLine("Linked.cpp (3, "));
+	AssertFalse(cCommandLine.HasLine("Linked.cpp (4, "));
 	cCommandLine.Kill();
 
 	const char* aszBad[] = { "hcp65build", "-lib", "Own", "-own", "Fast=true", "Own.cpp" };
