@@ -44,7 +44,7 @@ They are in an order that builds a shared piece before its second user; the user
   F   Excluding results (Replace in Files)          medium    IDE
   G   Results rows coloured by their names          medium    IDE
   H   Go to's recent items shared between tabs      small     IDE
-  I   Quick Documentation: block comments, markup   medium    IDE
+  I   Documentation pages rendered beside source   large     WindowLib, IDE
   J   Parameter Info: using-declarations            small     CppCompilerLib?, IDE
   K   Hierarchies: every base class; a scope        medium    IDE
   L   Macros as symbols                             large     CppCompilerLib, IndexLib, IDE
@@ -193,21 +193,41 @@ Decided (the user, 2026-12-06):
   1. Check what IntelliJ's Search Everywhere shows on each tab with nothing typed first, then copy it.
 
 
-I. Quick Documentation: block comments and markup
--------------------------------------------------
+I. Quick Documentation's comments; the documentation pages shown rendered
+--------------------------------------------------------------------------
 
 What there is: ReadIDEComment (IDESymbolInfo) reads the // lines over the definition or the // after it, else the
-declaration's, without banners; no markup.
+declaration's, without banners; no markup.  A project's Markdown pages are part of the code model (their references
+resolved, Find Usages' "Usage in documentation", Rename, Control+Q listing the pages that name a symbol), but a page
+opens as its source in the editor, coloured as Markdown (Docs/ide/documentation.md); it is seen rendered only on the
+website.
 
-Build, as CLion's: /* */ and /** */ comments over a declaration, and ///, //! and /**< */ after it, read as
-well; Doxygen's commands rendered: \brief and @brief, \param and @param (a Parameters list), \return and @return,
-\note, \see (a link if it names a symbol), \code ... \endcode as code; Markdown's `code`, *emphasis* and lists.  The
-popup is a CInfoPopup: whether it can show more than plain text with links needs reading before planning further.
+Decided (the user, 2026-12-06):
+  - No markup in comments: no Doxygen ("I don't really want to use Doxygen"), and the comments aren't Markdown
+    ("No comments are markdown yet and I'm not sure they need to be").
+  - Instead, the pages are viewed rendered in the IDE: a page's source side by side with its rendered Markdown
+    preview, as IntelliJ's Markdown plugin has it.  Not chosen: a rendered excerpt in Control+Q, and opening the page
+    on the website.
 
-Questions:
-  1. Which markup: recommended Doxygen's commands and the bits of Markdown above, as CLion.
-  2. The codebase's own comments are // lines without markup: nothing changes for them.
+Build (an outline; to be planned in detail when the user asks):
+  - WindowLib: a Markdown view, a component that lays out and draws a page: headings, paragraphs, emphasis, code
+    spans, lists, tables, block quotes, links, images (SupportLib's PNG), fenced code blocks coloured as C++, and the
+    MkDocs Material extras the pages use (admonitions "!!! note", code block titles, snippets "--8<--" read from
+    their files).  It is read only, scrolls, and selects and copies text.  TestWindowLib tests.
+  - The IDE: a .md tab shows its source and the preview side by side (a CSplitContainer in the tab's holder), with
+    Editor only / Editor and Preview / Preview only on the tab, as IntelliJ's; the preview follows each edit (from
+    the edits thread's parse of the page, at the pause) and scrolls with the source.  A reference ([`CTextArea`]) is
+    a link in the preview that goes to the code, coloured as the editor colours it; a link to another page opens that
+    page; a heading's anchor scrolls to it.  The layout chosen is kept in the settings.
+  - Pages: Docs/ide/documentation.md and the editor's page; the design page navigation.md (or editing.md).
 
+To find out before planning in detail: which Markdown and MkDocs extensions the pages use (HCP65/Website/mkdocs.yml's
+markdown_extensions, and a survey of every Docs folder); whether WindowLib has a component that draws mixed fonts
+and tables, or this is a new one; whether the edits thread's colouring of a page gives the renderer what it needs.
+
+Question still open:
+  1. Whether ReadIDEComment also reads /* */, /** */ and ///< comments, as plain text (a small change: the system
+     headers' functions would then have a comment).
 
 J. Parameter Info: using-declarations
 -------------------------------------
