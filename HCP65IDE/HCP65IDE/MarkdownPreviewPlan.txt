@@ -163,8 +163,7 @@ P3. The Markdown parser (IndexLib).  BUILT 2026-12-06: CMarkdownParser, CMarkdow
 
 P4. The preview in the IDE.  BUILT 2026-12-06: CIDEMarkdownPreview, CIDEMarkdownPreviews, CIDECodeModel::ParsePage
     (the design page editing.md, The Markdown preview).  Not as planned: asm blocks are plain (the IDE doesn't colour
-    .asm files); Find in Preview only isn't built, as whether IntelliJ's searches the preview isn't known (for the
-    user).  Italic was upright until InterVariable-Italic.ttf was added to Resources (2026-12-06).
+    .asm files); Find in Preview only was built after, by decision 9.  Italic was upright until InterVariable-Italic.ttf was added to Resources (2026-12-06).
     A .md tab's holder has a CSplitContainer of the editor's view and a CRichView.  Three layouts on the tab, as
     IntelliJ's: Editor only, Editor and Preview, Preview only (three buttons at the top right of the tab, on the top
     strip, with commands in the View menu that the keymap can give keys); Editor and Preview to begin with, and each
@@ -241,6 +240,6 @@ Decided (the user, 2026-12-06)
      run.
 
   9. Find (Control+F) in Preview Only searches the preview's text (2026-12-06, after P4 was built): "Yes, Find in
-     Preview Only should search the preview".  Not built yet.
+     Preview Only should search the preview".  Built 2026-12-06 (CIDEFindBar; the check docs-preview-find).
 
 Every question is answered.  Answering them was not a go-ahead: each step waits to be started.

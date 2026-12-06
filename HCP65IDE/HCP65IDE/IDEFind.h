@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __IDE_FIND_H__
 #define __IDE_FIND_H__
+#include "BaseLib/ArrayInt.h"
 #include "BaseLib/TextSearch.h"
 #include "StandardLib/Object.h"
 #include "IDEFeature.h"
@@ -29,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/MenuContainer.h"
+#include "WindowLib/RichView.h"
 #include "WindowLib/TextArea.h"
 #include "WindowLib/TextField.h"
 #include "IDEText.h"
@@ -58,6 +60,10 @@ class CXMLWriter;
 //current match, then on to the next) and Replace All (every match as one edit: one undo puts them all back).
 //
 //After the file is edited it searches again at the next tick (Update): the highlights are of the text as it is.
+//
+//A documentation page's tab in Preview Only searches its preview instead (the user, MarkdownPreviewPlan.txt decision
+//9): the rich view's text areas in page order, each match highlighted in its own area, the current one selected and
+//scrolled to; no Replace (the preview is read only) and no In Selection.  It changes over when the layout does.
 class CIDEFindBar : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEFindBar);
@@ -88,6 +94,11 @@ protected:
 	size				muiAnchor;  //Where the first match to select is looked for from.
 	STextRange			msScope;  //The text that was selected when it was opened, for In Selection; it follows edits.
 	bool				mbOpen;
+	bool				mbPreview;  //It searches the tab's preview (Preview Only), its text areas in order, not the editor.
+	CArrayInt			maiMatchAreas;  //In the preview: each match's text area (CRichView::GetTextArea), as masMatches.
+	CArrayInt			maiAreaLayers;  //In the preview: each text area's layer of highlights, -1 until it is made.
+	size				muiAreaBuilds;  //The preview's build (CRichView::NumBuilds) maiAreaLayers is of.
+	size				muiAnchorArea;  //In the preview: the text area muiAnchor is in.
 	bool				mbReplacing;  //It has its second row.
 	bool				mbSetting;  //It is setting its own fields and ticks: their events aren't the user's.
 
@@ -100,6 +111,8 @@ public:
 	void			Close(void);
 	bool			IsOpen(void) const;
 	bool			IsReplacing(void) const;
+	size			NumMatches(void) const;
+	bool			HasPreviewWord(void);
 	void			Update(void);
 	void			DocumentChanged(STextDocumentChange* psChange);
 	void			Search(bool bSelect);
@@ -128,6 +141,14 @@ protected:
 	void			ShowMatches(void);
 	void			ClearMatches(void);
 	bool			GetReplacement(size uiMatch, CChars* pszDest);
+	bool			IsPreviewOnly(void);
+	Ptr<CRichView>	GetPreviewView(void);
+	void			OpenPreview(CChars* pszFind);
+	void			SearchPreview(void);
+	void			ShowPreviewMatches(void);
+	void			ClearPreviewMatches(void);
+	size			GetAreaLayer(size uiArea);
+	size			GetFocussedArea(void);
 };
 
 

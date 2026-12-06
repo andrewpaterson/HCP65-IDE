@@ -55,6 +55,11 @@ void CIDEFindBar::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 	msScope.uiStart = 0;
 	msScope.uiEnd = 0;
 	mbOpen = false;
+	mbPreview = false;
+	maiMatchAreas.Init();
+	maiAreaLayers.Init();
+	muiAreaBuilds = MAX_SIZE;
+	muiAnchorArea = 0;
 	mbReplacing = false;
 	mbSetting = false;
 	CreateBar();
@@ -94,6 +99,11 @@ void CIDEFindBar::Class(void)
 	U_Size(muiAnchor);
 	U_Data(STextRange, msScope);
 	U_Bool(mbOpen);
+	U_Bool(mbPreview);
+	U_Unknown(CArrayInt, maiMatchAreas);
+	U_Unknown(CArrayInt, maiAreaLayers);
+	U_Size(muiAreaBuilds);
+	U_Size(muiAnchorArea);
 	U_Bool(mbReplacing);
 	U_Bool(mbSetting);
 }
@@ -118,6 +128,8 @@ void CIDEFindBar::Free(void)
 	mpReplace->GetClickEvent()->Remove(this);
 	mpReplaceAll->GetClickEvent()->Remove(this);
 	mszCount.Kill();
+	maiAreaLayers.Kill();
+	maiMatchAreas.Kill();
 	masMatches.Kill();
 	mcSearch.Kill();
 }
@@ -273,7 +285,8 @@ void CIDEFindBar::ShowOptions(void)
 // or the word the caret is in, all of it selected so typing replaces it;
 // with neither it keeps what it had.  A selection of more than a line is
 // what In Selection searches, and ticks it.  The first match from where
-// the selection started is selected.
+// the selection started is selected.  In a page's Preview Only it is the
+// preview that is searched (OpenPreview), and never replaced.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::Open(bool bReplace)
@@ -285,29 +298,46 @@ void CIDEFindBar::Open(bool bReplace)
 	size			uiEnd;
 	bool			bSelected;
 	bool			bLines;
+	bool			bPreview;
 
-	pEditor = mpcTab->GetEditor();
-	szText = pEditor->GetText();
-	bSelected = pEditor->GetSelection(&uiStart, &uiEnd);
-	if (!bSelected)
+	bPreview = IsPreviewOnly();
+	if (bPreview != mbPreview)
 	{
-		uiStart = pEditor->GetCaretPosition();
-		uiEnd = uiStart;
+		ClearMatches();
+		mbPreview = bPreview;
 	}
-	bLines = bSelected && (memchr(&szText[uiStart], '\n', uiEnd - uiStart) != NULL);
-	msScope.uiStart = uiStart;
-	msScope.uiEnd = uiEnd;
-	muiAnchor = uiStart;
 
 	szFind.Init();
-	if (bSelected && !bLines)
+	bLines = false;
+	if (mbPreview)
 	{
-		szFind.Append(&szText[uiStart], uiEnd - uiStart);
+		OpenPreview(&szFind);
+		bReplace = false;
 	}
-	else if (!bSelected && FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd))
+	else
 	{
-		szFind.Append(&szText[uiStart], uiEnd - uiStart);
+		pEditor = mpcTab->GetEditor();
+		szText = pEditor->GetText();
+		bSelected = pEditor->GetSelection(&uiStart, &uiEnd);
+		if (!bSelected)
+		{
+			uiStart = pEditor->GetCaretPosition();
+			uiEnd = uiStart;
+		}
+		bLines = bSelected && (memchr(&szText[uiStart], '\n', uiEnd - uiStart) != NULL);
+		msScope.uiStart = uiStart;
+		msScope.uiEnd = uiEnd;
 		muiAnchor = uiStart;
+
+		if (bSelected && !bLines)
+		{
+			szFind.Append(&szText[uiStart], uiEnd - uiStart);
+		}
+		else if (!bSelected && FindIDEWordAt(szText, uiStart, &uiStart, &uiEnd))
+		{
+			szFind.Append(&szText[uiStart], uiEnd - uiStart);
+			muiAnchor = uiStart;
+		}
 	}
 
 	mbSetting = true;
@@ -351,14 +381,33 @@ void CIDEFindBar::Open(bool bReplace)
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::Close(void)
 {
+	Ptr<CComponent>	pFocus;
+	Ptr<CRichView>	pView;
+	size			uiArea;
+
 	if (!mbOpen)
 	{
 		return;
 	}
+	pFocus = mpcTab->GetEditor();
+	if (mbPreview)
+	{
+		//The preview's text area the match is in, or the preview.
+		pView = GetPreviewView();
+		pFocus = pView;
+		if ((muiCurrent != IDE_FIND_NONE) && (pView->NumBuilds() == muiSearchedChanges))
+		{
+			uiArea = (size)maiMatchAreas.GetValue(muiCurrent);
+			if (uiArea < pView->NumTextAreas())
+			{
+				pFocus = Ptr<CComponent>(pView->GetTextArea(uiArea));
+			}
+		}
+	}
 	mbOpen = false;
 	ClearMatches();
 	mpcTab->SetTopBar(Ptr<CComponent>());
-	mpcContent->GetWindow()->GetFocus()->SetFocus(mpcTab->GetEditor());
+	mpcContent->GetWindow()->GetFocus()->SetFocus(pFocus);
 }
 
 
@@ -370,12 +419,14 @@ void CIDEFindBar::Close(void)
 void CIDEFindBar::ClearMatches(void)
 {
 	masMatches.ReInit();
+	maiMatchAreas.ReInit();
 	muiCurrent = IDE_FIND_NONE;
 	if (muiLayer != IDE_FIND_NONE)
 	{
 		mpcTab->GetEditor()->ClearHighlightRanges(muiLayer);
 	}
 	mpcTab->GetPane()->GetScrollBar(SBO_Vertical)->ClearMarks(IDE_FIND_MARKS);
+	ClearPreviewMatches();
 }
 
 
@@ -383,12 +434,62 @@ void CIDEFindBar::ClearMatches(void)
 //
 // At each tick while it is open: if the file was edited since the search
 // the matches are of the text before, so it is searched again.  The
-// selection is left alone: whoever edited is working there.
+// selection is left alone: whoever edited is working there.  The tab's
+// layout changed to or from Preview Only: the other text is searched, a
+// Replace row taken away in the preview.  The preview's components made
+// again: it is searched again from the current match.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::Update(void)
 {
-	if (!mbOpen || (mpcTab->GetEditor()->GetChangeCount() == muiSearchedChanges))
+	bool	bPreview;
+
+	if (!mbOpen)
+	{
+		return;
+	}
+	bPreview = IsPreviewOnly();
+	if (bPreview != mbPreview)
+	{
+		ClearMatches();
+		mbPreview = bPreview;
+		if (mbPreview)
+		{
+			if (mbReplacing)
+			{
+				mpBar->RemoveComponent(mpReplaceRow);
+				mbReplacing = false;
+			}
+			mbSetting = true;
+			mpInSelection->SetTicked(false);
+			mbSetting = false;
+			muiAnchorArea = 0;
+			muiAnchor = 0;
+		}
+		else
+		{
+			muiAnchor = mpcTab->GetEditor()->GetCaretPosition();
+		}
+		Search(false);
+		return;
+	}
+
+	if (mbPreview)
+	{
+		if (GetPreviewView()->NumBuilds() == muiSearchedChanges)
+		{
+			return;
+		}
+		if (muiCurrent != IDE_FIND_NONE)
+		{
+			muiAnchorArea = (size)maiMatchAreas.GetValue(muiCurrent);
+			muiAnchor = masMatches.Get(muiCurrent)->uiStart;
+		}
+		Search(false);
+		return;
+	}
+
+	if (mpcTab->GetEditor()->GetChangeCount() == muiSearchedChanges)
 	{
 		return;
 	}
@@ -437,7 +538,8 @@ void CIDEFindBar::DocumentChanged(STextDocumentChange* psChange)
 // matches are highlighted and marked, the first at or after the anchor
 // (or the first of all, past the last) is the current one, and the bar
 // says which of how many it is, or why there are none.  With bSelect the
-// current one is selected and shown.
+// current one is selected and shown.  In the preview, its text areas'
+// text (SearchPreview).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::Search(bool bSelect)
@@ -452,14 +554,24 @@ void CIDEFindBar::Search(bool bSelect)
 	size			i;
 	bool			bScope;
 
+	mcSearch.Kill();
+	mcSearch.Init(mpFindField->GetText(), mpMatchCase->IsTicked(), mpWords->IsTicked(), mpRegex->IsTicked());
+	mpcContent->GetFind()->SetLast(mpFindField->GetText());
+	if (mbPreview)
+	{
+		SearchPreview();
+		ShowMatches();
+		if (bSelect)
+		{
+			SelectCurrent();
+		}
+		return;
+	}
+
 	pEditor = mpcTab->GetEditor();
 	szText = pEditor->GetText();
 	uiLength = strlen(szText);
 	muiSearchedChanges = pEditor->GetChangeCount();
-
-	mcSearch.Kill();
-	mcSearch.Init(mpFindField->GetText(), mpMatchCase->IsTicked(), mpWords->IsTicked(), mpRegex->IsTicked());
-	mpcContent->GetFind()->SetLast(mpFindField->GetText());
 
 	bScope = mpInSelection->IsTicked() && (msScope.uiEnd > msScope.uiStart);
 	uiFrom = bScope ? msScope.uiStart : 0;
@@ -502,7 +614,8 @@ void CIDEFindBar::Search(bool bSelect)
 //
 // The matches as they are: highlighted in the editor (its layer is made
 // the first time), marked on its scroll bar, a mark for each line with
-// one, and counted in the bar.
+// one, and counted in the bar.  In the preview, highlighted in their text
+// areas (ShowPreviewMatches), not marked.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::ShowMatches(void)
@@ -514,33 +627,40 @@ void CIDEFindBar::ShowMatches(void)
 	size						uiLastLine;
 	size						i;
 
-	pEditor = mpcTab->GetEditor();
-	if (muiLayer == IDE_FIND_NONE)
+	if (mbPreview)
 	{
-		muiLayer = pEditor->AddHighlightLayer(mpcContent->GetTheme()->GetColour(TC_SearchMatch), mpcContent->GetTheme()->GetColour(TC_SearchMatch));
-	}
-	if (masMatches.NumElements() > 0)
-	{
-		pEditor->SetHighlightRanges(muiLayer, masMatches.Get(0), masMatches.NumElements(), muiCurrent);
+		ShowPreviewMatches();
 	}
 	else
 	{
-		pEditor->ClearHighlightRanges(muiLayer);
-	}
-
-	asMarks.Init();
-	uiLastLine = MAX_SIZE;
-	for (i = 0; i < masMatches.NumElements(); i++)
-	{
-		uiLine = pEditor->FindLine(masMatches.Get(i)->uiStart);
-		if ((uiLine != uiLastLine) && pEditor->GetLineBounds(uiLine, &cLine))
+		pEditor = mpcTab->GetEditor();
+		if (muiLayer == IDE_FIND_NONE)
 		{
-			asMarks.Add()->Init(cLine.GetTop(), cLine.GetHeight());
+			muiLayer = pEditor->AddHighlightLayer(mpcContent->GetTheme()->GetColour(TC_SearchMatch), mpcContent->GetTheme()->GetColour(TC_SearchMatch));
 		}
-		uiLastLine = uiLine;
+		if (masMatches.NumElements() > 0)
+		{
+			pEditor->SetHighlightRanges(muiLayer, masMatches.Get(0), masMatches.NumElements(), muiCurrent);
+		}
+		else
+		{
+			pEditor->ClearHighlightRanges(muiLayer);
+		}
+
+		asMarks.Init();
+		uiLastLine = MAX_SIZE;
+		for (i = 0; i < masMatches.NumElements(); i++)
+		{
+			uiLine = pEditor->FindLine(masMatches.Get(i)->uiStart);
+			if ((uiLine != uiLastLine) && pEditor->GetLineBounds(uiLine, &cLine))
+			{
+				asMarks.Add()->Init(cLine.GetTop(), cLine.GetHeight());
+			}
+			uiLastLine = uiLine;
+		}
+		mpcTab->GetPane()->GetScrollBar(SBO_Vertical)->SetMarks(IDE_FIND_MARKS, asMarks.NumElements() ? asMarks.Get(0) : NULL, asMarks.NumElements(), mpcContent->GetTheme()->GetColour(TC_SearchMatch));
+		asMarks.Kill();
 	}
-	mpcTab->GetPane()->GetScrollBar(SBO_Vertical)->SetMarks(IDE_FIND_MARKS, asMarks.NumElements() ? asMarks.Get(0) : NULL, asMarks.NumElements(), mpcContent->GetTheme()->GetColour(TC_SearchMatch));
-	asMarks.Kill();
 
 	mszCount.Clear();
 	if (!mcSearch.IsValid())
@@ -585,20 +705,37 @@ void CIDEFindBar::ShowMatches(void)
 //
 // The current match selected in the editor and scrolled into view; the
 // keys stay where they are.  Put there by the bar, it isn't a move to go
-// back from.
+// back from.  In the preview, selected in its text area, which is
+// scrolled to.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::SelectCurrent(void)
 {
 	Ptr<CTextArea>	pEditor;
+	Ptr<CRichView>	pView;
+	CTextArea*		pcArea;
 	STextRange*		psMatch;
+	size			uiArea;
 
 	if (muiCurrent == IDE_FIND_NONE)
 	{
 		return;
 	}
-	pEditor = mpcTab->GetEditor();
 	psMatch = masMatches.Get(muiCurrent);
+	if (mbPreview)
+	{
+		pView = GetPreviewView();
+		uiArea = (size)maiMatchAreas.GetValue(muiCurrent);
+		if ((pView->NumBuilds() != muiSearchedChanges) || (uiArea >= pView->NumTextAreas()))
+		{
+			return;
+		}
+		pcArea = pView->GetTextArea(uiArea);
+		pcArea->Select(psMatch->uiStart, psMatch->uiEnd);
+		pcArea->ShowCaret();
+		return;
+	}
+	pEditor = mpcTab->GetEditor();
 	pEditor->Select(psMatch->uiStart, psMatch->uiEnd);
 	pEditor->ShowCaret();
 	pEditor->SetCurrentHighlight(muiLayer, muiCurrent);
@@ -620,6 +757,7 @@ bool CIDEFindBar::Next(void)
 	}
 	muiCurrent = ((muiCurrent == IDE_FIND_NONE) || (muiCurrent + 1 >= masMatches.NumElements())) ? 0 : muiCurrent + 1;
 	muiAnchor = masMatches.Get(muiCurrent)->uiStart;
+	muiAnchorArea = mbPreview ? (size)maiMatchAreas.GetValue(muiCurrent) : 0;
 	ShowMatches();
 	SelectCurrent();
 	return true;
@@ -634,6 +772,7 @@ bool CIDEFindBar::Previous(void)
 	}
 	muiCurrent = ((muiCurrent == IDE_FIND_NONE) || (muiCurrent == 0)) ? masMatches.NumElements() - 1 : muiCurrent - 1;
 	muiAnchor = masMatches.Get(muiCurrent)->uiStart;
+	muiAnchorArea = mbPreview ? (size)maiMatchAreas.GetValue(muiCurrent) : 0;
 	ShowMatches();
 	SelectCurrent();
 	return true;
@@ -680,7 +819,7 @@ bool CIDEFindBar::GetReplacement(size uiMatch, CChars* pszDest)
 //
 // Replace: the current match becomes the replacement, and the next match
 // after it is the current one.  False if there is no current match, the
-// file can't be edited or the replacement is wrong.
+// file can't be edited or the replacement is wrong, or in the preview.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFindBar::ReplaceCurrent(void)
@@ -690,7 +829,7 @@ bool CIDEFindBar::ReplaceCurrent(void)
 	CChars			szReplacement;
 	bool			bReplaced;
 
-	if (!mbOpen || (muiCurrent == IDE_FIND_NONE))
+	if (!mbOpen || mbPreview || (muiCurrent == IDE_FIND_NONE))
 	{
 		return false;
 	}
@@ -719,7 +858,7 @@ bool CIDEFindBar::ReplaceCurrent(void)
 // Replace All: every match becomes its replacement, as one edit, and the
 // status line says how many, and whether there may be more than a search
 // keeps.  The number replaced; 0 if there are none,
-// the file can't be edited or the replacement is wrong.
+// the file can't be edited or the replacement is wrong, or in the preview.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEFindBar::ReplaceAll(void)
@@ -733,7 +872,7 @@ size CIDEFindBar::ReplaceAll(void)
 	bool			bOK;
 	bool			bMore;
 
-	if (!mbOpen)
+	if (!mbOpen || mbPreview)
 	{
 		return 0;
 	}
@@ -874,11 +1013,16 @@ Ptr<CCheckBox> CIDEFindBar::GetTick(const char* szName)
 //////////////////////////////////////////////////////////////////////////
 //
 // For checking: "Find bar: [text] 2 of 5 case regex" and, replacing,
-// " replace [text]"; "Find bar: closed" when it is.
+// " replace [text]"; in the preview " in preview", and " line <n>" the
+// current match's block's first line (from 1); "Find bar: closed" when
+// it is.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindBar::Print(CChars* pszDest)
 {
+	Ptr<CRichView>	pView;
+	size			uiArea;
+
 	if (!mbOpen)
 	{
 		pszDest->Append("Find bar: closed");
@@ -892,6 +1036,20 @@ void CIDEFindBar::Print(CChars* pszDest)
 	pszDest->Append(mpWords->IsTicked() ? " words" : "");
 	pszDest->Append(mpRegex->IsTicked() ? " regex" : "");
 	pszDest->Append(mpInSelection->IsTicked() ? " selection" : "");
+	if (mbPreview)
+	{
+		pszDest->Append(" in preview");
+		pView = GetPreviewView();
+		if ((muiCurrent != IDE_FIND_NONE) && (pView->NumBuilds() == muiSearchedChanges))
+		{
+			uiArea = (size)maiMatchAreas.GetValue(muiCurrent);
+			if (uiArea < pView->NumTextAreas())
+			{
+				pszDest->Append(" line ");
+				pszDest->Append(pView->GetTextAreaBlock(uiArea)->iFirstLine + 1);
+			}
+		}
+	}
 	if (mbReplacing)
 	{
 		pszDest->Append(" replace [");
@@ -903,6 +1061,307 @@ void CIDEFindBar::Print(CChars* pszDest)
 
 bool CIDEFindBar::IsOpen(void) const { return mbOpen; }
 bool CIDEFindBar::IsReplacing(void) const { return mbReplacing; }
+size CIDEFindBar::NumMatches(void) const { return masMatches.NumElements(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the tab is a page's in Preview Only: the bar searches the
+// preview then.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindBar::IsPreviewOnly(void)
+{
+	Ptr<CIDEMarkdownPreview>	pPreview;
+
+	pPreview = mpcTab->GetPreview();
+	return pPreview.IsNotNull() && pPreview->IsPreviewOnly();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tab's preview's rich view, NULL if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CRichView> CIDEFindBar::GetPreviewView(void)
+{
+	Ptr<CIDEMarkdownPreview>	pPreview;
+
+	pPreview = mpcTab->GetPreview();
+	if (pPreview.IsNull())
+	{
+		return NULL;
+	}
+	return pPreview->GetView();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bar opened on the preview: its field is the text selected in the
+// preview's text area with the keys, if that is on one line, or the word
+// its caret is in; the search starts there.  With no text area of the
+// preview's having the keys it starts from the current match if the bar
+// was open, else from the first block at the top of what the preview
+// shows, and the field keeps what it had.  In Selection is never ticked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindBar::OpenPreview(CChars* pszFind)
+{
+	Ptr<CRichView>	pView;
+	CTextArea*		pcArea;
+	CRichBlock*		pcBlock;
+	const char*		szText;
+	size			uiArea;
+	size			uiStart;
+	size			uiEnd;
+	int32			iTop;
+	size			i;
+
+	pView = GetPreviewView();
+	msScope.uiStart = 0;
+	msScope.uiEnd = 0;
+	uiArea = GetFocussedArea();
+	if ((uiArea == MAX_SIZE) && mbOpen && (muiCurrent != IDE_FIND_NONE))
+	{
+		muiAnchorArea = (size)maiMatchAreas.GetValue(muiCurrent);
+		muiAnchor = masMatches.Get(muiCurrent)->uiStart;
+		return;
+	}
+
+	muiAnchorArea = 0;
+	muiAnchor = 0;
+	if (uiArea != MAX_SIZE)
+	{
+		pcArea = pView->GetTextArea(uiArea);
+		szText = pcArea->GetText();
+		muiAnchorArea = uiArea;
+		if (pcArea->GetSelection(&uiStart, &uiEnd))
+		{
+			muiAnchor = uiStart;
+			if (memchr(&szText[uiStart], '\n', uiEnd - uiStart) == NULL)
+			{
+				pszFind->Append(&szText[uiStart], uiEnd - uiStart);
+			}
+		}
+		else
+		{
+			muiAnchor = pcArea->GetCaretPosition();
+			if (FindIDEWordAt(szText, muiAnchor, &uiStart, &uiEnd))
+			{
+				pszFind->Append(&szText[uiStart], uiEnd - uiStart);
+				muiAnchor = uiStart;
+			}
+		}
+		return;
+	}
+
+	iTop = pView->GetTopLine();
+	for (i = 0; i < pView->NumTextAreas(); i++)
+	{
+		pcBlock = pView->GetTextAreaBlock(i);
+		if ((pcBlock != NULL) && (pcBlock->iLastLine >= iTop))
+		{
+			muiAnchorArea = i;
+			break;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The search (mcSearch, made) run over each of the preview's text areas
+// in turn, in the order the page has them: each match is a range in its
+// area's text, its area in maiMatchAreas.  The first at or after the
+// anchor (or the first of all, past the last) is the current one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindBar::SearchPreview(void)
+{
+	Ptr<CRichView>	pView;
+	STextRange*		psMatch;
+	const char*		szText;
+	size			uiLength;
+	size			uiPosition;
+	size			i;
+
+	pView = GetPreviewView();
+	muiSearchedChanges = pView->NumBuilds();
+	muiSearchedTo = 0;
+	masMatches.ReInit();
+	maiMatchAreas.ReInit();
+	muiCurrent = IDE_FIND_NONE;
+
+	for (i = 0; (i < pView->NumTextAreas()) && (masMatches.NumElements() < IDE_FIND_MAX_MATCHES); i++)
+	{
+		szText = pView->GetTextArea(i)->GetText();
+		uiLength = strlen(szText);
+		for (uiPosition = mcSearch.Find(szText, uiLength, 0); (uiPosition != TEXT_SEARCH_NOT_FOUND) && (masMatches.NumElements() < IDE_FIND_MAX_MATCHES); uiPosition = mcSearch.Find(szText, uiLength, uiPosition + mcSearch.GetFoundLength()))
+		{
+			psMatch = masMatches.Add();
+			psMatch->uiStart = uiPosition;
+			psMatch->uiEnd = uiPosition + mcSearch.GetFoundLength();
+			maiMatchAreas.Add((int)i);
+			if ((muiCurrent == IDE_FIND_NONE) && ((i > muiAnchorArea) || ((i == muiAnchorArea) && (uiPosition >= muiAnchor))))
+			{
+				muiCurrent = masMatches.NumElements() - 1;
+			}
+		}
+	}
+	if ((muiCurrent == IDE_FIND_NONE) && (masMatches.NumElements() > 0))
+	{
+		muiCurrent = 0;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The preview's matches highlighted, each text area's in a layer of its
+// own, the current one in the current colour.  Nothing if the preview's
+// components were made again since the search: Update searches again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindBar::ShowPreviewMatches(void)
+{
+	Ptr<CRichView>	pView;
+	size			uiArea;
+	size			uiFirst;
+	size			uiCurrent;
+	size			i;
+
+	ClearPreviewMatches();
+	pView = GetPreviewView();
+	if (pView.IsNull() || (pView->NumBuilds() != muiSearchedChanges))
+	{
+		return;
+	}
+	i = 0;
+	while (i < masMatches.NumElements())
+	{
+		uiArea = (size)maiMatchAreas.GetValue(i);
+		uiFirst = i;
+		while ((i < masMatches.NumElements()) && ((size)maiMatchAreas.GetValue(i) == uiArea))
+		{
+			i++;
+		}
+		if (uiArea < pView->NumTextAreas())
+		{
+			uiCurrent = ((muiCurrent != IDE_FIND_NONE) && (muiCurrent >= uiFirst) && (muiCurrent < i)) ? muiCurrent - uiFirst : TEXT_AREA_NO_HIGHLIGHT;
+			pView->GetTextArea(uiArea)->SetHighlightRanges(GetAreaLayer(uiArea), masMatches.Get(uiFirst), i - uiFirst, uiCurrent);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// No match highlighted in the preview's text areas: those with a layer,
+// while they are the ones it was made in.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindBar::ClearPreviewMatches(void)
+{
+	Ptr<CRichView>	pView;
+	size			i;
+
+	pView = GetPreviewView();
+	if (pView.IsNull() || (pView->NumBuilds() != muiAreaBuilds))
+	{
+		return;
+	}
+	for (i = 0; (i < maiAreaLayers.NumElements()) && (i < pView->NumTextAreas()); i++)
+	{
+		if (maiAreaLayers.GetValue(i) >= 0)
+		{
+			pView->GetTextArea(i)->ClearHighlightRanges((size)maiAreaLayers.GetValue(i));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The preview's text area uiArea's layer of highlights, made the first
+// time it is asked for.  The areas made again (CRichView::NumBuilds), the
+// layers are forgotten with the areas they were made in.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEFindBar::GetAreaLayer(size uiArea)
+{
+	Ptr<CRichView>	pView;
+	size			uiLayer;
+
+	pView = GetPreviewView();
+	if (pView->NumBuilds() != muiAreaBuilds)
+	{
+		maiAreaLayers.ReInit();
+		muiAreaBuilds = pView->NumBuilds();
+	}
+	while (maiAreaLayers.NumElements() <= uiArea)
+	{
+		maiAreaLayers.Add(-1);
+	}
+	if (maiAreaLayers.GetValue(uiArea) < 0)
+	{
+		uiLayer = pView->GetTextArea(uiArea)->AddHighlightLayer(mpcContent->GetTheme()->GetColour(TC_SearchMatch), mpcContent->GetTheme()->GetColour(TC_SearchMatch));
+		maiAreaLayers.SetValue(uiArea, (int)uiLayer);
+	}
+	return (size)maiAreaLayers.GetValue(uiArea);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of the preview's text area with the keys, MAX_SIZE if none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEFindBar::GetFocussedArea(void)
+{
+	Ptr<CRichView>	pView;
+	Ptr<CComponent>	pFocus;
+	size			i;
+
+	pView = GetPreviewView();
+	pFocus = mpcContent->GetWindow()->GetFocus()->GetFocussedComponent();
+	if (pView.IsNull() || pFocus.IsNull())
+	{
+		return MAX_SIZE;
+	}
+	for (i = 0; i < pView->NumTextAreas(); i++)
+	{
+		if ((CComponent*)pView->GetTextArea(i) == &pFocus)
+		{
+			return i;
+		}
+	}
+	return MAX_SIZE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the preview's text area with the keys has its caret at a word,
+// for Find Word at Caret.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindBar::HasPreviewWord(void)
+{
+	CTextArea*	pcArea;
+	size		uiArea;
+	size		uiStart;
+	size		uiEnd;
+
+	uiArea = GetFocussedArea();
+	if (uiArea == MAX_SIZE)
+	{
+		return false;
+	}
+	pcArea = GetPreviewView()->GetTextArea(uiArea);
+	return FindIDEWordAt(pcArea->GetText(), pcArea->GetCaretPosition(), &uiStart, &uiEnd);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1079,6 +1538,15 @@ bool CIDEFind::Step(bool bNext)
 		return false;
 	}
 
+	//A page in Preview Only: its editor isn't shown, so the bar opens on the preview with what was last searched for.
+	if (pTab->GetPreview().IsNotNull() && pTab->GetPreview()->IsPreviewOnly())
+	{
+		pBar = GetBar(pTab);
+		pBar->SetFindText(mszLast.Text());
+		pBar->Open(false);
+		return bNext ? (pBar->NumMatches() > 0) : pBar->Previous();
+	}
+
 	pEditor = pTab->GetEditor();
 	szText = pEditor->GetText();
 	uiLength = strlen(szText);
@@ -1164,6 +1632,19 @@ bool CIDEFind::FindWordAtCaret(void)
 	if (pTab.IsNull())
 	{
 		return false;
+	}
+	if (pTab->GetPreview().IsNotNull() && pTab->GetPreview()->IsPreviewOnly())
+	{
+		//A page in Preview Only: the word at the caret of the preview's text area with the keys, through the bar.
+		pBar = GetBar(pTab);
+		if (!pBar->HasPreviewWord())
+		{
+			mpcContent->ShowStatus("The caret isn't at a word to find.");
+			return false;
+		}
+		mbRegex = false;
+		pBar->Open(false);
+		return pBar->Next();
 	}
 	szText = pTab->GetEditor()->GetText();
 	if (!FindIDEWordAt(szText, pTab->GetEditor()->GetCaretPosition(), &uiStart, &uiEnd))

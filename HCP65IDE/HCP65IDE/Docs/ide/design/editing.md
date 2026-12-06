@@ -229,6 +229,14 @@ answer to it isn't taken as a new scroll and the two don't chase each other.  Th
 the editor's top line; an edit after it keeps the caret's line in view, scrolling as little as it can.  A view that
 isn't laid out yet can't place a line, so those scrolls wait ([`CIDEMarkdownPreview::Poll`], from the content's tick).
 
+Find in Preview Only searches the preview (the user, decision 9 below): [`CIDEFindBar`] keeps whether it is searching
+the preview, and then runs its search over the rich view's text areas in page order ([`CRichView::GetTextArea`]),
+each match a range in its area and its area's index beside it.  Each area that has matches gets its own layer of
+highlights, made the first time; the layers are forgotten when the view makes its components again
+([`CRichView::NumBuilds`]), which is also the change count [`CIDEFindBar::Update`] searches again on.  The current
+match is selected in its area, whose [`CTextArea::ShowCaret`] scrolls the preview's pane to it.  Replace and Replace
+All do nothing there, and the bar checks the layout at each tick, so it changes over to the editor and back.
+
 The preview's family is Inter at 14 pixels (its italic `InterVariable-Italic.ttf`), with the symbols the pages use (bullets, dashes, quotes, arrows) added
 to its characters; its code family is the editor's.
 
@@ -242,7 +250,7 @@ editor-box-selection, editor-paste-history and editor-paste-block, with steps su
 new-class-refused, new-asks-variables, new-header, save-file-as-template, settings-templates (with
 `#!text HCP65_IDE_TEMPLATE_EDITS`), settings-templates-keep, definitions-generate-scheme, project-licence and
 move-class-licence.  The preview's are docs-preview, docs-preview-layouts, docs-preview-layout-kept,
-docs-preview-links, docs-preview-scroll, docs-preview-scroll-off and docs-preview-edit, on a page made to have every
+docs-preview-links, docs-preview-scroll, docs-preview-scroll-off, docs-preview-edit and docs-preview-find, on a page made to have every
 construct (`Checks/Input/Docs/Docs/preview.md`), with `#!text printpreview`, `#!text previewlink:<text>` and
 `#!text previewscroll:<line>`.  The compiler's index page, its flowchart drawn, was looked at in a snapshot.
 
@@ -275,7 +283,9 @@ copy it is tested in TestWindowLib, not by the checks.
   within one block; the raw HTML the pages use is rendered, other HTML shown as its source; the mermaid flowchart is
   drawn, its layout SupportLib's [`CGraphLayout`]; a page opens in Editor and Preview, IntelliJ's default, and keeps
   the layout it was left in, in the workspace's `.hcp65user`; scroll sync both ways; the IDE's dark colours; an
-  external link is copied, nothing outside the IDE run.
+  external link is copied, nothing outside the IDE run.  After it was built: Find in Preview Only searches the preview
+  (decision 9).  Replace not offered there, In Selection unused, and F3 with no bar open opening it on the preview
+  were the session's choices.
 
 ## Not done
 
@@ -292,5 +302,5 @@ copy it is tested in TestWindowLib, not by the checks.
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
 - The startup project: MSVC has no default run of it.
-- The Markdown preview: Find (Control+F) in Preview Only doesn't search the preview's text yet, though the user
-  has decided it should (2026-12-06); ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's line in view with scroll sync off isn't checked.
+- The Markdown preview: Find in the preview marks nothing on its scroll bar, as the editor's Find does;
+  ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's line in view with scroll sync off isn't checked.
