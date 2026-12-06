@@ -771,7 +771,7 @@ void CIDEUsages::ShowUsages(bool bKeepSelected)
 	for (i = 0; i < mpSearch->msFound.asUsages.NumElements(); i++)
 	{
 		//Those out of the scope aren't its usages at all; those the filters leave out are, and are counted as hidden.
-		if (!mpSearch->mcScope.Contains(mpcContent, mpSearch->msFound.asUsages.Get(i)->sLocation.szFileName.Text()))
+		if (!mpSearch->mcScope.ContainsLocation(mpcContent, &mpSearch->msFound.asUsages.Get(i)->sLocation))
 		{
 			continue;
 		}

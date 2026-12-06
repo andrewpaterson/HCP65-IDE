@@ -224,7 +224,7 @@ bool CIDEFindInFiles::ShowFind(bool bReplace)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFindInFiles::CreateFind(bool bReplace)
 {
-	static const char*	aszTabs[] = { "In Solution", "In Startup Solution", "In Project", "Current File", "Open Files", "Directory" };
+	static const char*	aszTabs[] = { "In Solution", "In Startup Solution", "In Project", "Current File", "Open Files", "Directory", "This Class" };
 	CIDEScope			cScope;
 	CChars				szText;
 	CChars				szDirectory;

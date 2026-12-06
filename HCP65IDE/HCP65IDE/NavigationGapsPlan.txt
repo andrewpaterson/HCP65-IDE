@@ -286,6 +286,11 @@ K. Hierarchies: every base class; a scope for Call Hierarchy
 
 BUILT 2026-12-06 (1): CIDEHierarchy::FindBasePaths and FindOrAddClass make the class view from every way down to the
 class; NoteOtherBases is gone.  The Supertypes view already had every base.  The check hierarchy-other-bases.
+BUILT 2026-12-06 (2, the scope): IS_ThisClass in CIDEScope, the class the caret is in (FindIDECaretClass: the
+member function's or class definition's it is in, else the class or member named there).  Find Usages keeps a usage
+by its container's class (ContainsLocation); Find in Files searches the class's files (CIDECodeModel::FindClassFiles)
+and keeps the matches in the ranges a parse gives (FindClassRanges).  Find Duplicates offers it too, as the class's
+files.  The checks usages-scope-this-class and find-in-this-class.
 
 What there is: Type Hierarchy's class view and Method Hierarchy follow a class's first base class, naming the
 others ("also: CNamed", CIDEHierarchy::NoteOtherBases).  Call Hierarchy has no scope.

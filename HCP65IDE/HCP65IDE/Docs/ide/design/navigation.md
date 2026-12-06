@@ -240,7 +240,15 @@ is found, as the index can be built again before the tree is regrouped.  Its tre
 [`CIDEScope`] is shared with Find in Files: made for where the IDE is when something is looked for
 ([`CIDEScope::Capture`]: the active file, its project, the open files, the directory), so what was found stays the
 same whatever is opened after, and its kind can change without looking again ([`CIDEScope::SetScope`]).  The index
-is of the whole workspace: a scope leaves usages out, it doesn't look in less.  The usages popup is
+is of the whole workspace: a scope leaves usages out, it doesn't look in less.
+
+This Class ([`FindIDECaretClass`]) is the class the caret is in, captured with the rest.  It is read from the outline
+last parsed and the index as they are, never making the edits thread's work happen now: the scopes are listed each
+time a dialog opens, and that mustn't index an edited file early.  A usage is in it when the
+class [`CIDECodeModel::GetUsageGroup`] gives it (the index's container) is the class or one inside it
+([`CIDEScope::ContainsLocation`]).  Find in Files has only text, so it looks in the class's files
+([`CIDECodeModel::FindClassFiles`]) and parses each for the ranges of the class's definition and its member functions'
+([`CIDEScope::FindClassRanges`], from the file's outline): a parse of each file searched, which is a few files.  The usages popup is
 [`CIDEUsages::ShowUsagesPopup`]'s chooser, always of every usage.
 
 ## Finding text

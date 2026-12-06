@@ -2463,6 +2463,76 @@ size CIDECodeModel::FindUsingFunctions(const char* szKey, CArrayChars* paszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szKey is a class's key (a struct's or a union's too).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::IsClassKey(const char* szKey)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	bool				bClass;
+
+	mcIndexMutex.Lock();
+	pcSymbol = mcIndex.FindSymbol(szKey);
+	bClass = pcSymbol && IsCPPClassKind(pcSymbol->meKind);
+	mcIndexMutex.Unlock();
+	return bClass;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files the class szClass is declared or defined in, and its members
+// and the classes in it: each added to paszDest once, in the index's
+// order of files.  The number added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindClassFiles(const char* szClass, CArrayChars* paszDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	CArrayInt			aiFiles;
+	CChars				szInside;
+	size				uiLength;
+	size				uiFirst;
+	size				i;
+	size				j;
+
+	uiFirst = paszDest->NumElements();
+	szInside.Init(szClass);
+	szInside.Append("::");
+	uiLength = szInside.Length();
+	aiFiles.Init();
+	mcIndexMutex.Lock();
+	for (i = 0; i < mcIndex.NumSymbols(); i++)
+	{
+		pcSymbol = mcIndex.GetSymbol(i);
+		if (!pcSymbol->mszKey.Equals(szClass) && !pcSymbol->mszKey.StartsWith(szInside.Text()))
+		{
+			continue;
+		}
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if ((psLocation->uiRole != CPPIR_Reference) && (aiFiles.Find((int)psLocation->uiFile) == ARRAY_ELEMENT_NOT_FOUND))
+			{
+				aiFiles.Add((int)psLocation->uiFile);
+			}
+		}
+	}
+	aiFiles.QuickSort();
+	for (i = 0; i < aiFiles.NumElements(); i++)
+	{
+		paszDest->Add(mcIndex.GetFileName((size)aiFiles.GetValue(i)));
+	}
+	mcIndexMutex.Unlock();
+	aiFiles.Kill();
+	szInside.Kill();
+	return paszDest->NumElements() - uiFirst;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How hand written assembly's labels name the symbol szKey, in psDest
 // (its key, name, scope, assembly kind and overloads: what
 // FindIDEAssemblyEdits is asked with).  False if there is no such symbol.

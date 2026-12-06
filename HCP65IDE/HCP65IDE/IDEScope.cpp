@@ -21,11 +21,12 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "IDEContent.h"
+#include "IDERefactorUnit.h"
 #include "IDEScope.h"
 
 
 //The scopes' names, by EIDEScope: as the settings keep them (without the spaces) and as they are shown.
-static const char*	gaszIDEScopeNames[] = { "Solution", "Startup Solution", "Project", "Current File", "Open Files", "Directory" };
+static const char*	gaszIDEScopeNames[] = { "Solution", "Startup Solution", "Project", "Current File", "Open Files", "Directory", "This Class" };
 static_assert(sizeof(gaszIDEScopeNames) / sizeof(const char*) == IS_Count, "Each EIDEScope needs its name in gaszIDEScopeNames.");
 
 
@@ -42,6 +43,8 @@ void CIDEScope::Init(void)
 	mszFile.Init();
 	mszDirectory.Init();
 	maszOpenFiles.Init();
+	mszClass.Init();
+	maszClassFiles.Init();
 }
 
 
@@ -52,6 +55,8 @@ void CIDEScope::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScope::Kill(void)
 {
+	maszClassFiles.Kill();
+	mszClass.Kill();
 	maszOpenFiles.Kill();
 	mszDirectory.Kill();
 	mszFile.Kill();
@@ -77,20 +82,27 @@ void CIDEScope::Copy(CIDEScope* pcSource)
 	{
 		maszOpenFiles.Add(pcSource->maszOpenFiles.GetText(i));
 	}
+	mszClass.Set(pcSource->mszClass);
+	maszClassFiles.ReInit();
+	for (i = 0; i < pcSource->maszClassFiles.NumElements(); i++)
+	{
+		maszClassFiles.Add(pcSource->maszClassFiles.GetText(i));
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The scope eScope as the IDE is now: the active file and its project,
-// the startup solution, the files that are open, and szDirectory (the one
-// typed, for IS_Directory).
+// the startup solution, the files that are open, szDirectory (the one
+// typed, for IS_Directory) and the class the caret is in.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScope::Capture(CIDEContent* pcContent, EIDEScope eScope, const char* szDirectory)
 {
 	Ptr<CIDEEditorTab>	pTab;
 	CIDEDocuments*		pcDocuments;
+	CChars				szClass;
 	size				i;
 
 	meScope = eScope;
@@ -120,6 +132,27 @@ void CIDEScope::Capture(CIDEContent* pcContent, EIDEScope eScope, const char* sz
 	while ((mszDirectory.Length() > 1) && ((mszDirectory.Text()[mszDirectory.Length() - 1] == '/') || (mszDirectory.Text()[mszDirectory.Length() - 1] == '\\')))
 	{
 		mszDirectory.SetLength(mszDirectory.Length() - 1);
+	}
+
+	szClass.Init();
+	FindIDECaretClass(pcContent, &szClass);
+	SetClass(pcContent, szClass.Text());
+	szClass.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// This Class's class, by its key (empty for none), and its files.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScope::SetClass(CIDEContent* pcContent, const char* szClass)
+{
+	mszClass.Set(szClass);
+	maszClassFiles.ReInit();
+	if (!mszClass.Empty())
+	{
+		pcContent->GetCodeModel()->FindClassFiles(mszClass.Text(), &maszClassFiles);
 	}
 }
 
@@ -184,9 +217,252 @@ bool CIDEScope::Contains(CIDEContent* pcContent, const char* szFileName)
 		return false;
 	case IS_Directory:
 		return IsInIDEDirectory(mszDirectory.Text(), szFileName);
+	case IS_ThisClass:
+		for (i = 0; i < maszClassFiles.NumElements(); i++)
+		{
+			if (StringInsensitiveCompare(maszClassFiles.GetText(i), szFileName) == 0)
+			{
+				return true;
+			}
+		}
+		return false;
 	default:
 		return false;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a place the index knows (a usage, a call) is in the scope: for
+// This Class, whether the class it is in is the class or one inside it;
+// for the others, whether its file is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScope::ContainsLocation(CIDEContent* pcContent, SIDELocation* psLocation)
+{
+	CChars	szProject;
+	CChars	szClass;
+	bool	bIn;
+
+	if (meScope != IS_ThisClass)
+	{
+		return Contains(pcContent, psLocation->szFileName.Text());
+	}
+	if (mszClass.Empty())
+	{
+		return false;
+	}
+	pcContent->GetCodeModel()->GetUsageGroup(psLocation, &szProject, &szClass);
+	bIn = szClass.Equals(mszClass) || (szClass.StartsWith(mszClass.Text()) && (szClass.Length() > mszClass.Length() + 2) && (szClass.GetChar(mszClass.Length()) == ':'));
+	szClass.Kill();
+	szProject.Kill();
+	return bIn;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The key of what an outline's entry declares (the symbol its name's last
+// part names), and its kind.  False if the index hasn't it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool GetIDEOutlineEntryKey(CIDEContent* pcContent, const char* szFileName, SIDEOutlineEntry* psEntry, CChars* pszKey, uint8* puiKind)
+{
+	if (psEntry->sName.iEndColumn <= 0)
+	{
+		return false;
+	}
+	pszKey->Clear();
+	return pcContent->GetCodeModel()->GetSymbolAt(szFileName, psEntry->sName.iEndLine, psEntry->sName.iEndColumn - 1, pszKey, puiKind);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what an outline's entry declares is the class szClass, or one
+// of its members: a function's scope is the class.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDEEntryOfClass(CIDEContent* pcContent, const char* szFileName, SIDEOutlineEntry* psEntry, const char* szClass)
+{
+	CChars	szKey;
+	CChars	szScope;
+	CChars	szName;
+	CChars	szParameters;
+	uint8	uiKind;
+	bool	bOf;
+
+	szKey.Init();
+	bOf = false;
+	if (GetIDEOutlineEntryKey(pcContent, szFileName, psEntry, &szKey, &uiKind))
+	{
+		if (IsCPPClassKind(uiKind))
+		{
+			bOf = szKey.Equals(szClass);
+		}
+		else if (IsCPPFunctionKind(uiKind))
+		{
+			SplitIDESymbolKey(szKey.Text(), &szScope, &szName, &szParameters);
+			bOf = szScope.Equals(szClass);
+			szParameters.Kill();
+			szName.Kill();
+			szScope.Kill();
+		}
+	}
+	szKey.Kill();
+	return bOf;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// This Class's text in a file: its definition and its member functions'
+// definitions, from a parse of the file as it is now, added to pasDest.
+// False if the file can't be parsed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScope::FindClassRanges(CIDEContent* pcContent, const char* szFileName, CArrayCPPSyntaxRanges* pasDest)
+{
+	CIDERefactorUnit	cUnit;
+	CIDEOutline			cOutline;
+	SIDEOutlineEntry*	psEntry;
+	size				i;
+	bool				bParsed;
+
+	if (mszClass.Empty())
+	{
+		return false;
+	}
+	cUnit.Init();
+	cOutline.Init();
+	bParsed = cUnit.Parse(pcContent->GetCodeModel(), &pcContent->GetDocuments(), szFileName, false);
+	if (bParsed)
+	{
+		cOutline.Gather(cUnit.GetFile(), cUnit.GetTokeniser(), cUnit.GetTree());
+		for (i = 0; i < cOutline.NumEntries(); i++)
+		{
+			psEntry = cOutline.Get(i);
+			if (psEntry->bDefinition && ((psEntry->eKind == IOK_Class) || (psEntry->eKind == IOK_Function)) && IsIDEEntryOfClass(pcContent, szFileName, psEntry, mszClass.Text()))
+			{
+				pasDest->Add(&psEntry->sRange);
+			}
+		}
+	}
+	cOutline.Kill();
+	cUnit.Kill();
+	return bParsed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a place is in one of the ranges (their ends exclusive).
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIDEPlaceInRanges(CArrayCPPSyntaxRanges* pasRanges, int32 iLine, int32 iColumn)
+{
+	SCPPSyntaxRange*	psRange;
+	size				i;
+
+	for (i = 0; i < pasRanges->NumElements(); i++)
+	{
+		psRange = pasRanges->Get(i);
+		if (!ComesBeforeIDEPlace(iLine, iColumn, psRange->iLine, psRange->iColumn) && ComesBeforeIDEPlace(iLine, iColumn, psRange->iEndLine, psRange->iEndColumn))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class the active editor's caret is in: the class of the member
+// function it is in, or the class whose definition it is in; or, in
+// neither, the class named at the caret, or the class of the member named
+// there.  Its key in pszDest; false if there is none.  The file's outline
+// is the last one parsed, so just after an edit it can be a parse behind.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindIDECaretClass(CIDEContent* pcContent, CChars* pszDest)
+{
+	Ptr<CIDEEditorTab>	pTab;
+	CIDEOutline*		pcOutline;
+	SIDEOutlineEntry*	psEntry;
+	CChars				szKey;
+	CChars				szScope;
+	CChars				szName;
+	CChars				szParameters;
+	uint8				uiKind;
+	uint8				uiRole;
+	int32				iEntry;
+	int					iLine;
+	int					iColumn;
+	bool				bFound;
+
+	pTab = pcContent->GetDocuments()->GetActiveTab();
+	if (pTab.IsNull() || !pTab->GetCaretPlace(&iLine, &iColumn))
+	{
+		return false;
+	}
+
+	//The outline as it was last parsed: asking what can be chosen (IsOffered) mustn't make the edits thread's work
+	//happen now, which would index an edited file early.
+	szKey.Init();
+	bFound = false;
+	pcOutline = pTab->GetLastOutline();
+	iEntry = pcOutline->FindEntryAt(iLine, iColumn);
+	while ((iEntry >= 0) && !bFound)
+	{
+		psEntry = pcOutline->Get((size)iEntry);
+		if (((psEntry->eKind == IOK_Class) || ((psEntry->eKind == IOK_Function) && psEntry->bDefinition)) && GetIDEOutlineEntryKey(pcContent, pTab->GetFileName(), psEntry, &szKey, &uiKind))
+		{
+			if (IsCPPClassKind(uiKind))
+			{
+				pszDest->Set(szKey);
+				bFound = true;
+			}
+			else if (IsCPPFunctionKind(uiKind))
+			{
+				SplitIDESymbolKey(szKey.Text(), &szScope, &szName, &szParameters);
+				if (!szScope.Empty() && pcContent->GetCodeModel()->IsClassKey(szScope.Text()))
+				{
+					pszDest->Set(szScope);
+					bFound = true;
+				}
+				szParameters.Kill();
+				szName.Kill();
+				szScope.Kill();
+			}
+		}
+		iEntry = psEntry->iParent;
+	}
+
+	//The symbol at the caret, from the index as it is (CIDEFeature::FindCaretSymbol would make the edits happen now).
+	if (!bFound && pcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole) && pcContent->GetCodeModel()->GetSymbolAt(pTab->GetFileName(), iLine, iColumn, &szKey, &uiKind))
+	{
+		if (IsCPPClassKind(uiKind))
+		{
+			pszDest->Set(szKey);
+			bFound = true;
+		}
+		else if (IsCPPFunctionKind(uiKind) || (uiKind == CPPSK_Field))
+		{
+			SplitIDESymbolKey(szKey.Text(), &szScope, &szName, &szParameters);
+			if (!szScope.Empty() && pcContent->GetCodeModel()->IsClassKey(szScope.Text()))
+			{
+				pszDest->Set(szScope);
+				bFound = true;
+			}
+			szParameters.Kill();
+			szName.Kill();
+			szScope.Kill();
+		}
+	}
+	szKey.Kill();
+	return bFound;
 }
 
 
@@ -235,6 +511,12 @@ void CIDEScope::ListFiles(CIDEContent* pcContent, CArrayChars* paszFiles, CArray
 			paszDirectories->Add(mszDirectory.Text());
 		}
 		break;
+	case IS_ThisClass:
+		for (i = 0; i < maszClassFiles.NumElements(); i++)
+		{
+			paszFiles->Add(maszClassFiles.GetText(i));
+		}
+		break;
 	default:
 		break;
 	}
@@ -244,7 +526,8 @@ void CIDEScope::ListFiles(CIDEContent* pcContent, CArrayChars* paszFiles, CArray
 //////////////////////////////////////////////////////////////////////////
 //
 // The scope after what was looked for: "in the solution", "in BaseLib",
-// "in Calculator.cpp", "in the open files", "in <directory>".
+// "in Calculator.cpp", "in the open files", "in <directory>", "in
+// CShape".
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScope::AppendName(CIDEContent* pcContent, CChars* pszDest)
@@ -270,6 +553,16 @@ void CIDEScope::AppendName(CIDEContent* pcContent, CChars* pszDest)
 	case IS_Directory:
 		pszDest->Append(mszDirectory);
 		break;
+	case IS_ThisClass:
+		if (mszClass.Empty())
+		{
+			pszDest->Append("no class");
+		}
+		else
+		{
+			GetIDEScopedName(mszClass.Text(), pszDest);
+		}
+		break;
 	default:
 		pszDest->Append("the solution");
 		break;
@@ -280,7 +573,8 @@ void CIDEScope::AppendName(CIDEContent* pcContent, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the scope looks in, as a line under its tab says: "Every project's
-// files", "The files of BaseLib", "Calculator.cpp", "The 3 open files".
+// files", "The files of BaseLib", "Calculator.cpp", "The 3 open files",
+// "The class CShape".
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScope::AppendDescription(CIDEContent* pcContent, CChars* pszDest)
@@ -322,6 +616,17 @@ void CIDEScope::AppendDescription(CIDEContent* pcContent, CChars* pszDest)
 	case IS_Directory:
 		pszDest->Append(mszDirectory);
 		break;
+	case IS_ThisClass:
+		if (mszClass.Empty())
+		{
+			pszDest->Append("The caret isn't in a class");
+		}
+		else
+		{
+			pszDest->Append("The class ");
+			GetIDEScopedName(mszClass.Text(), pszDest);
+		}
+		break;
 	default:
 		pszDest->Append("Every project's files");
 		break;
@@ -360,12 +665,27 @@ bool CIDEScope::FindScope(const char* szName, EIDEScope* peScope)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a scope is one to choose now: the startup solution's while the
-// workspace has a solution.  With only one, it is the startup solution.
+// workspace has a solution (with only one, it is the startup solution),
+// and This Class while the caret is in a class.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEScope::IsOffered(CIDEContent* pcContent, EIDEScope eScope)
 {
-	return (eScope != IS_StartupSolution) || (pcContent->GetWorkspace()->NumSolutions() > 0);
+	CChars	szClass;
+	bool	bOffered;
+
+	if (eScope == IS_StartupSolution)
+	{
+		return pcContent->GetWorkspace()->NumSolutions() > 0;
+	}
+	if (eScope == IS_ThisClass)
+	{
+		szClass.Init();
+		bOffered = FindIDECaretClass(pcContent, &szClass);
+		szClass.Kill();
+		return bOffered;
+	}
+	return true;
 }
 
 
@@ -403,4 +723,5 @@ EIDEScope CIDEScope::GetScope(void) const { return meScope; }
 char* CIDEScope::GetDirectory(void) { return mszDirectory.Text(); }
 size CIDEScope::GetProject(void) { return muiProject; }
 char* CIDEScope::GetFile(void) { return mszFile.Text(); }
+char* CIDEScope::GetClass(void) { return mszClass.Text(); }
 

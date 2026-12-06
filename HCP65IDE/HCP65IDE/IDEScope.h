@@ -22,9 +22,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_SCOPE_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
+#include "CppCompilerLib/CPPHighlighter.h"
 
 
 class CIDEContent;
+struct SIDELocation;
 
 
 //Where Find Usages and Find in Files look, as IntelliJ's scopes.
@@ -36,6 +38,7 @@ enum EIDEScope
 	IS_CurrentFile,		//The file the editor shows.
 	IS_OpenFiles,		//The files with an editor's tab.
 	IS_Directory,		//The files in a directory, and under it.
+	IS_ThisClass,		//The class the caret is in (or names): its definition and its members' (NavigationGapsPlan.txt K2).
 	IS_Count
 };
 
@@ -47,6 +50,11 @@ enum EIDEScope
 //tool window shows what it found in another scope.
 //
 //A file no project has (a header only included) is in Solution alone, of the scopes that are of projects.
+//
+//This Class is a class's text: its definition and its member functions' definitions outside it.  Its files are those
+//the index has the class or its members in; a usage is in it if the class it is in (CIDECodeModel::GetUsageGroup) is
+//the class or one inside it, and a place in a file's text if it is in one of the ranges FindClassRanges parses for.
+//The class is the one the caret is in when it is captured (FindIDECaretClass), or the one SetClass gives.
 class CIDEScope
 {
 protected:
@@ -56,6 +64,8 @@ protected:
 	CChars		mszFile;		//The active file, empty if none.
 	CChars		mszDirectory;	//Without a separator at its end.
 	CArrayChars	maszOpenFiles;
+	CChars		mszClass;		//This Class's key, empty if the caret was in no class.
+	CArrayChars	maszClassFiles;
 
 public:
 	void		Init(void);
@@ -64,12 +74,16 @@ public:
 
 	void		Capture(CIDEContent* pcContent, EIDEScope eScope, const char* szDirectory);
 	void		SetScope(EIDEScope eScope);
+	void		SetClass(CIDEContent* pcContent, const char* szClass);
+	char*		GetClass(void);
 	EIDEScope	GetScope(void) const;
 	char*		GetDirectory(void);
 	size		GetProject(void);
 	char*		GetFile(void);
 
 	bool		Contains(CIDEContent* pcContent, const char* szFileName);
+	bool		ContainsLocation(CIDEContent* pcContent, SIDELocation* psLocation);
+	bool		FindClassRanges(CIDEContent* pcContent, const char* szFileName, CArrayCPPSyntaxRanges* pasDest);
 	void		ListFiles(CIDEContent* pcContent, CArrayChars* paszFiles, CArrayChars* paszDirectories);
 	void		AppendName(CIDEContent* pcContent, CChars* pszDest);
 	void		AppendDescription(CIDEContent* pcContent, CChars* pszDest);
@@ -79,6 +93,10 @@ public:
 	static bool			IsOffered(CIDEContent* pcContent, EIDEScope eScope);
 	static size			ListOffered(CIDEContent* pcContent, EIDEScope* paeDest, const char** paszNames = NULL);
 };
+
+
+bool FindIDECaretClass(CIDEContent* pcContent, CChars* pszDest);
+bool IsIDEPlaceInRanges(CArrayCPPSyntaxRanges* pasRanges, int32 iLine, int32 iColumn);
 
 
 #endif // __IDE_SCOPE_H__

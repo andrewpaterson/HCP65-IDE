@@ -202,20 +202,23 @@ void CIDEFindEngine::ListDirectory(const char* szDirectory)
 //////////////////////////////////////////////////////////////////////////
 //
 // Every place the text is in the file, added to the places found and,
-// for the dialog, to pcDest (NULL for none) with its line.
+// for the dialog, to pcDest (NULL for none) with its line.  In This Class
+// only the places in the class's text are.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEFindEngine::SearchFile(size uiFile, CFindInFilesItems* pcDest)
 {
-	CTextFile		cFile;
-	SIDEFindPlace*	psPlace;
-	const char*		szText;
-	const char*		szNewLine;
-	const char*		szLineEnd;
-	size			uiLength;
-	size			uiPosition;
-	size			uiLineStart;
-	int32			iLine;
+	CTextFile				cFile;
+	CArrayCPPSyntaxRanges	asRanges;
+	SIDEFindPlace*			psPlace;
+	const char*				szText;
+	const char*				szNewLine;
+	const char*				szLineEnd;
+	size					uiLength;
+	size					uiPosition;
+	size					uiLineStart;
+	int32					iLine;
+	bool					bClass;
 
 	//Only the files the mask lets through.
 	if (!IsIDEFileMaskMatch(mszMask.Text(), GetIDEFileNamePart(maszFiles.GetText(uiFile))))
@@ -228,6 +231,13 @@ void CIDEFindEngine::SearchFile(size uiFile, CFindInFilesItems* pcDest)
 	{
 		cFile.Kill();
 		return;
+	}
+
+	asRanges.Init();
+	bClass = mcScope.GetScope() == IS_ThisClass;
+	if (bClass)
+	{
+		mcScope.FindClassRanges(mpcContent, maszFiles.GetText(uiFile), &asRanges);
 	}
 
 	uiLineStart = 0;
@@ -247,6 +257,12 @@ void CIDEFindEngine::SearchFile(size uiFile, CFindInFilesItems* pcDest)
 			iLine++;
 		}
 
+		if (bClass && !IsIDEPlaceInRanges(&asRanges, iLine, (int32)(uiPosition - uiLineStart)))
+		{
+			uiPosition = mcSearch.Find(szText, uiLength, uiPosition + mcSearch.GetFoundLength());
+			continue;
+		}
+
 		psPlace = masPlaces.Add();
 		psPlace->uiFile = uiFile;
 		psPlace->uiPosition = uiPosition;
@@ -260,6 +276,7 @@ void CIDEFindEngine::SearchFile(size uiFile, CFindInFilesItems* pcDest)
 		}
 		uiPosition = mcSearch.Find(szText, uiLength, uiPosition + mcSearch.GetFoundLength());
 	}
+	asRanges.Kill();
 	cFile.Kill();
 }
 

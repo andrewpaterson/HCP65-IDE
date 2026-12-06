@@ -27,6 +27,23 @@ def MakeQuickInfoSeparatorCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'QuickInfo.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+THIS_CLASS_KERNEL = ('class CShape\n'
+                     '{\n'
+                     'public:\n'
+                     '\tvoid Draw(void);\n'
+                     '\tvoid Move(void);\n'
+                     '};\n'
+                     'void CShape::Draw(void) { }\n'
+                     'void CShape::Move(void) { Draw(); }\n'
+                     'class COther\n'
+                     '{\n'
+                     'public:\n'
+                     '\tvoid Paint(CShape* p);\n'
+                     '};\n'
+                     'void COther::Paint(CShape* p) { p->Draw(); }\n'
+                     'int main(void) { CShape c; c.Draw(); return 0; }\n')
+
+
 CHECKS = [
 	('usages-rename', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usages,references,renamable'},
@@ -315,9 +332,9 @@ CHECKS = [
 		#in it, as the IDE was when they were found, and choosing the solution's shows them all again.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14',
 		'EDIT': 'usagegroups:,references,usagetool:Scope,usagescopemenu,usagescopemenu:3,printusages,usagetool:Scope,usagescopemenu,usagescopemenu:0,printusages'},
-		[r'^References to IsParentheses and 1 override  7 references$', r'^Scope menu \(open\): Solution  \(shown\), Startup Solution, Project, Current File, Open Files, Directory$',
+		[r'^References to IsParentheses and 1 override  7 references$', r'^Scope menu \(open\): Solution  \(shown\), Startup Solution, Project, Current File, Open Files, Directory, This Class$',
 		 r'^References to IsParentheses and 1 override in CalcParentheses\.h  1 reference$',
-		 r'^Scope menu \(open\): Solution, Startup Solution, Project, Current File  \(shown\), Open Files, Directory$',
+		 r'^Scope menu \(open\): Solution, Startup Solution, Project, Current File  \(shown\), Open Files, Directory, This Class$',
 		 r'^References to IsParentheses and 1 override  7 references$'], [r'ERROR']),
 	('usages-template-arguments', dict(MakeUsagesKernel(
 		'class CFoo { public: int miX; };\n'
@@ -383,6 +400,17 @@ CHECKS = [
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'FIND': '4:-:IsParentheses'},
 		[r'^Find \[IsParentheses\]: 1 match in 1 file', r'^  bool  IsParentheses\(void\) const override;  \[CalcParentheses\.h 38\]  match 6\+13$',
 		 r"^Occurrences of 'IsParentheses' in CalcParentheses\.h  1 match in 1 file$"], [r'Calculator\.cpp', r'ERROR']),
+	('usages-scope-this-class', dict(MakeUsagesKernel(THIS_CLASS_KERNEL), **{
+		#This Class: the usages in the class the caret is in, its definition and its member functions' (Move's call),
+		#not those in another class's function or in a free one.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'CARET': '4:8', 'EDIT': 'usagegroups:,usagescope:6,usages'}),
+		[r'^Usages of Draw in CShape  1 usage$', r'^    8: void CShape::Move\(void\) \{ Draw\(\); \}'], [r'    14: ', r'    15: ', r'ERROR']),
+	('find-in-this-class', dict(MakeUsagesKernel(THIS_CLASS_KERNEL), **{
+		#Find in Files' This Class: the matches in the class's definition and its member functions' definitions, with
+		#the caret in one of them; not those outside.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'CARET': '8:30', 'FIND': '6:c:Draw'}),
+		[r'^Find \[Draw\]: 3 matches in 1 file', r'\[Kernel\.cpp 4\]', r'\[Kernel\.cpp 7\]', r'\[Kernel\.cpp 8\]',
+		 r"^Occurrences of 'Draw' in CShape  3 matches in 1 file$"], [r'\[Kernel\.cpp 1[45]\]', r'ERROR']),
 	('find-in-open-files', {
 		#The Open Files scope: the files with an editor's tab.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'FIND': '5:-:IsParentheses'},

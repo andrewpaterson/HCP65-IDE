@@ -496,6 +496,12 @@ declarations.  They are remembered between sessions.
 | Current File | The file in the editor. |
 | Open Files | The files with a tab. |
 | Directory | The files in a directory, and under it. |
+| This Class | The class the caret is in: its definition and its member functions' definitions, and the classes inside it (only offered with the caret in a class, or on one or one of its members). |
+
+The class the caret is in is the class of the member function it is in, or the class whose definition
+it is in; outside both, the class named at the caret, or the class of the member named there.  Find
+Usages keeps the usages written in that class's code; Find in Files searches the files the class and
+its members are in, and keeps the matches inside the class's code.
 
 The index is always of the whole workspace: a scope leaves usages out of the tree, it doesn't search
 less.  The active file and its project are those of when the usages were found, so a tab shows the same

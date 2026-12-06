@@ -1354,12 +1354,12 @@ void CIDEScript::PrintStartupProjects(void)
 //
 // A scope as the script gives it, a number: 0 the solution, 1 the active
 // file's project, 2 a directory, 3 the startup solution, 4 the current
-// file and 5 the open files.
+// file, 5 the open files and 6 the class the caret is in.
 //
 //////////////////////////////////////////////////////////////////////////
 EIDEScope CIDEScript::GetScriptScope(const char* szScope)
 {
-	static const EIDEScope	aeScopes[] = { IS_Solution, IS_Project, IS_Directory, IS_StartupSolution, IS_CurrentFile, IS_OpenFiles };
+	static const EIDEScope	aeScopes[] = { IS_Solution, IS_Project, IS_Directory, IS_StartupSolution, IS_CurrentFile, IS_OpenFiles, IS_ThisClass };
 	int						iScope;
 
 	iScope = atoi(szScope);
