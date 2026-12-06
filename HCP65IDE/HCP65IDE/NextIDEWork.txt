@@ -2,7 +2,7 @@ The IDE's next work (planned 2026-11-17, checked against the code and planned ag
 ============================================================================================
 
 Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth
-planned and built on 2026-12-05, and a fifteenth added that day (not planned).  The first fourteen are built;
+planned and built on 2026-12-05, and a fifteenth added that day and planned on 2026-12-06 (not built).  The first fourteen are built;
 each item below says what was built, where it differs from what was planned, what was checked and what wasn't, and
 what is left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My
 rule for the IDE: build the whole feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the
@@ -22,7 +22,7 @@ work by what is cheapest.
   12  Four display faults seen in C3                   built 2026-12-05
   13  Menu items show a command that is on             built 2026-12-05
   14  offsetof's members, goto labels, empty panes     built 2026-12-05
-  15  The compiler's IDE parts written up              added 2026-12-05, not planned
+  15  The compiler's IDE parts written up              added 2026-12-05, planned 2026-12-06
 
 How this was checked (2026-11-26): each item against the IDE's sources, WindowLib's and BaseLib's, the commits since
 2026-11-17 and NavigationPlan.txt's "What is built".  Nothing was built or run for it: "built" below means the code,
@@ -569,8 +569,8 @@ checks pass (709; the same three as before fail, item 12 says why).  Seen in Xep
 Hierarchy panes' lines, a goto's label marked with it and Ctrl+B to it, and Ctrl+B from offsetof's member to the
 field.
 
-15. The compiler's IDE parts written up: added 2026-12-05, not planned
----------------------------------------------------------------------
+15. The compiler's IDE parts written up: added 2026-12-05, planned 2026-12-06
+----------------------------------------------------------------------------
 
 From CommonLibraries' CompilerDocsPlan.txt (decision 7): the compiler's pages are to say what every one of its tests
 shows, but the parts of CppCompilerLib only the IDE uses are left to the IDE's pages, and I asked for them to
@@ -590,11 +590,29 @@ What is there already: Docs/ide/design/code-model.md and index.md name CCPPIndex
 design/editing.md names CCPPHighlighter; nothing names CCPPSyntaxBlock; the compiler's design/front-end.md describes
 the semantic pass, the highlighter and the error list from the compiler's side.
 
-To plan with me before anything is written: which pages take which tests (proposed: the index and the semantic
-pass in design/code-model.md, the highlighter in design/editing.md, the syntax blocks and the error list where their
-users are); whether each test's home is named the way CompilerDocsPlan.txt's coverage check names them (a hidden
-"<!-- tests ... -->" comment under the section), so that check can count these tests too once their pages exist;
-and whether front-end.md's parts on them move here or stay as the compiler's side.
+Planned with me 2026-12-06 (answers to questions asked one at a time; a plan, not a go-ahead to build):
+
+a. Each part is written up on the page of the IDE's code that uses it: the index and the semantic pass in
+   design/code-model.md (index.md where it is the index's own use), the highlighter in design/editing.md.  The
+   syntax blocks are read back by the parser's lazy declarations (CppParserLazy.cpp), which is how the index reads
+   headers, so design/index.md; the error list's IDE users are IndexLib's CWorkspaceIndex and the IDE's includes and
+   problems, so design/code-model.md.  (Those two placements are worked out from the code, not asked.)
+b. Each section names the tests it writes up in a hidden "<!-- tests ... -->" comment under its heading, as
+   CompilerDocsPlan.txt's coverage check reads them, and the check counts these tests: IDE_ENTRY_POINTS and IDE_TESTS
+   in HCP65/Website/tools/compiler_tests.py stop being left out (is_ide_part goes, or is used only by -left's
+   grouping).  Once the check is strict (CompilerDocsPlan.txt step 38), a new test of the index or the highlighter
+   needs its section written before the site builds.  CompilerDocsPlan.txt's decision 7 and its 3b ("Left out ...")
+   are brought up to this when it is built.
+c. front-end.md's passages on CCPPErrors, CCPPHighlighter, the syntax blocks and CCPPSemanticPass stay as the
+   compiler's view (builds use the error list and the syntax blocks too); each links to the IDE's section that has
+   it in full.
+d. Of the parser's tests only TestCppParserRecovery and TestCppParserErrorRecovery are the IDE's.
+   TestCppParserSkimmedErrors (nothing outside the parser calls ReportSkimmedErrors), TestCppParserWorkspace (a
+   build's CCPP65UnitWorkspace) and TestCppParserTentativeMemory (lookaheads leave nothing in the tree) stay the
+   compiler's, homed in front-end.md.
+
+Checks when built: check_test_coverage.py -page on each page changed, with every one of these tests homed exactly
+once and none planned; the site's strict build with the pages; the cpp blocks, if any, through hcp65index -examples.
 
 
 My answers (2026-11-17)
