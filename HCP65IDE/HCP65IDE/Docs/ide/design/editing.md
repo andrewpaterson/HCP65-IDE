@@ -1,7 +1,7 @@
 # Editing
 
 How the IDE's editing is built: the editor tab, the selection, the clipboard history, the file and code templates
-new files and generated code are written from, and the startup project.  What they do for the user is [The
+new files and generated code are written from, the startup project and a page's Markdown preview.  What they do for the user is [The
 Editor](../editor.md), [New Files and Templates](../templates.md) and [Solutions and
 Workspaces](../solutions.md#the-startup-project).
 
@@ -198,6 +198,40 @@ Its tests are TestBuildLib's, on Input/Workspace/Tools (First, Second and a shar
 startup-project-default, -set, -library and -build (`#!text HCP65_IDE_STARTUP_PROJECT=<solution>:<project>`, the
 script's `#!text printstartup` and `#!text printworkspace`).
 
+## The Markdown preview
+
+A documentation page's tab ([Documentation Pages](../documentation.md#the-preview)) has a
+[`CIDEMarkdownPreview`]: a grid of a toolbar (a stretch, then the three layouts' buttons, at the right) over a
+[`CSplitContainer`] of the editor's scroll pane and a [`CRichView`] (WindowLib's [Rich
+View](../../libraries/windowlib/rich-view.md)).  [`CIDEEditorTab::MakePreview`] puts it in the tab's holder in the
+editor's place.  Editor Only hides the split's second side; Preview Only swaps the sides and hides the editor.
+[`CIDEMarkdownPreviews`], a feature and a part of the workspace's user file ([`CIDEUserPart`]), makes one for each
+page tab opened, owns the View commands, keeps each page's layout (`#!text <PreviewLayout File="..."
+Layout="..."/>`), and takes the link presses.
+
+The page is parsed on the edits thread, with its colouring ([`CIDECodeModel::ParsePage`], [The Code
+Model](code-model.md#the-edits-thread)), and the [`CMarkdownDocument`] is handed to the preview with the change count
+it was made at.  The preview turns it into a [`CRichDocument`] ([`CIDEMarkdownPreview::MakeRichDocument`]) on the UI
+thread: each block kind to its rich kind; a reference's run in its symbol kind's highlight colour (the editor's own,
+[`CMarkdownHighlighter::GetSymbolHighlight`]) or, unresolved, the theme's failure colour; a page link the site
+hasn't in the failure colour only when there is a site (without one every page link would be red); a ```` ```cpp
+```` block coloured line by line by [`CMarkdownHighlighter::HighlightCppLine`], as the editor colours it; a mermaid
+flowchart's nodes and edges to a rich diagram.  Each link's target is its index in the document's links, so a press
+([`CIDEMarkdownPreviews::LinkPressed`]) finds the parsed link: a reference opens its place
+([`CIDEDocuments::OpenLocation`], so Back returns), a page opens at its anchor's line (found in the open tab's parse,
+or a parse of the file), an anchor scrolls both sides, anything else is copied.  The view keeps its components when
+the new document shows the same ([`CRichBlock::Equals`]), so typing in a paragraph doesn't rebuild the page.
+
+Scrolling is by source line, as [`CDiffView`] keeps its sides together: the editor's top line and the fraction of it
+scrolled off become the view's height for that line ([`CRichView::FindLineY`]), and the view's top
+([`CRichView::FindLineAtY`]) the editor's line.  Each side's scroll it sets is remembered, so the other side's
+answer to it isn't taken as a new scroll and the two don't chase each other.  The first document scrolls the view to
+the editor's top line; an edit after it keeps the caret's line in view, scrolling as little as it can.  A view that
+isn't laid out yet can't place a line, so those scrolls wait ([`CIDEMarkdownPreview::Poll`], from the content's tick).
+
+The preview's family is Inter at 14 pixels, with the symbols the pages use (bullets, dashes, quotes, arrows) added
+to its characters; its code family is the editor's.
+
 ## Checking it
 
 The editor checks drive it through the script ([Checking the IDE](../checks.md)): editor-clicks,
@@ -207,7 +241,10 @@ editor-box-selection, editor-paste-history and editor-paste-block, with steps su
 `#!text shrink`, `#!text keys:<keys>` and `#!text printbox`.  The templates' checks are new-class, new-class-undo,
 new-class-refused, new-asks-variables, new-header, save-file-as-template, settings-templates (with
 `#!text HCP65_IDE_TEMPLATE_EDITS`), settings-templates-keep, definitions-generate-scheme, project-licence and
-move-class-licence.
+move-class-licence.  The preview's are docs-preview, docs-preview-layouts, docs-preview-layout-kept,
+docs-preview-links, docs-preview-scroll, docs-preview-scroll-off and docs-preview-edit, on a page made to have every
+construct (`Checks/Input/Docs/Docs/preview.md`), with `#!text printpreview`, `#!text previewlink:<text>` and
+`#!text previewscroll:<line>`.  The compiler's index page, its flowchart drawn, was looked at in a snapshot.
 
 Two things met building the selection: two presses within 4 pixels in quick succession are now a double click, so a
 test presses somewhere else first; and the scripted IDE has no keyboard device to hold Control, so dragging text to
@@ -234,6 +271,12 @@ copy it is tested in TestWindowLib, not by the checks.
   an application is, the first application as the default, an HCP65 build building only it and GCC running it were
   the session's choices, which I haven't reviewed.
 
+- The Markdown preview (the user, 2026-12-06, `MarkdownPreviewPlan.txt`): the parser is IndexLib's; selection is
+  within one block; the raw HTML the pages use is rendered, other HTML shown as its source; the mermaid flowchart is
+  drawn, its layout SupportLib's [`CGraphLayout`]; a page opens in Editor and Preview, IntelliJ's default, and keeps
+  the layout it was left in, in the workspace's `.hcp65user`; scroll sync both ways; the IDE's dark colours; an
+  external link is copied, nothing outside the IDE run.
+
 ## Not done
 
 - Selection: multiple carets (not chosen); the status line doesn't say "Parsing..." before an on-demand parse (it
@@ -249,3 +292,6 @@ copy it is tested in TestWindowLib, not by the checks.
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
 - The startup project: MSVC has no default run of it.
+- The Markdown preview: Find (Control+F) in Preview Only doesn't search the preview's text, as it isn't known
+  whether IntelliJ's does; italic is upright (the Inter faces loaded have no italic); ```` ```asm ```` blocks are
+  plain, as the IDE doesn't colour assembly; keeping the caret's line in view with scroll sync off isn't checked.

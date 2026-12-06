@@ -49,6 +49,7 @@ typedef CArrayTemplate<SMarkdownLine>	CArrayMarkdownLines;
 //<table>).  The site's own: [`X`] is a reference to code (resolved by CReferenceResolver when one is given), and a
 //line starting "[`X`]: text" is a reference, not a link's definition; `#!kicad Board:Net` shows "Net".  Hidden
 //comments and front matter are left out; other raw HTML is kept as its source.
+//Design page: Docs/ide/design/code-model.md
 class CMarkdownParser
 {
 protected:

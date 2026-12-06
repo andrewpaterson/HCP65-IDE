@@ -9,7 +9,7 @@ want it; the plan further down, the Find Usages tool window's, is all built.  Na
 the gaps In a file, Between files, Symbols and those of the search dialogs and results, by what they can share; I
 said to build all of it, and its stages A to H were built on 2026-11-20 and 21 (its "What is built" says how each
 differs from the plan).  What is left below is what was ruled out, put off, or found short while building.
-NavigationGapsPlan.txt (2026-12-06) plans the gaps below; nothing of it is built.
+NavigationGapsPlan.txt (2026-12-06) plans the gaps below; of it, stage I's Markdown preview is built (2026-12-06).
 
 
 What there is

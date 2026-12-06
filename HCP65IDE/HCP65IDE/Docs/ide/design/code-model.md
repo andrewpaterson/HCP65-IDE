@@ -114,7 +114,11 @@ The index is built from the files on disk; an open file with edits is indexed ag
    problems only if the editor hasn't changed since its text was copied.
 
 An edited tab is indexed again only once the workspace's indexing has finished, and again whenever the index is
-built afresh from the files.  A documentation page edited is resolved again the same way.
+built afresh from the files.  A documentation page edited is resolved again the same way, and parsed for its
+preview ([`CIDECodeModel::ParsePage`]): IndexLib's [`CMarkdownParser`] reads it against the website's map of pages
+([`CWorkspaceIndex::GetDocsSiteMap`], read once when the site is found), and each reference link is given what the
+page's resolve found for it on that line (its kind, the line it goes to, or its error).  The [`CMarkdownDocument`]
+goes to the UI thread with the highlights, which gives it to the tab's preview ([Editing](editing.md#the-markdown-preview)).
 
 ## Queries
 
@@ -167,6 +171,13 @@ What the workspace doesn't declare is looked up in the website's symbol table
 ([`CWorkspaceIndex::SetSiteSymbols`]):  such a reference links, but is no place in the index.  The website is the
 `mkdocs.yml` that is an item of a project ([`CWorkspaceIndex::FindDocsSite`]), or else one a project's properties
 name ([`CIDECodeModel::FindDocsSite`]).
+
+[`CMarkdownParser`] reads a page as MkDocs, with the extensions `mkdocs.yml` turns on, does: its blocks (headings,
+paragraphs, lists, tables, code, quotes, admonitions, collapsibles, pictures, rules, the raw HTML the pages use),
+each with its source lines, and its runs and links ([`CMarkdownDocument`]).  A mermaid fence that is a flowchart is
+read too ([`CMermaidFlowchart`]): its nodes, labels and edges.  It is IndexLib's (the user, 2026-12-06), beside the
+site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]), and TestIndexLib parses every page of the
+website's sources with it.
 
 ## Speed
 

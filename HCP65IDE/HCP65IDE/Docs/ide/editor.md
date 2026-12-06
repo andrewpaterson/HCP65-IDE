@@ -247,6 +247,8 @@ for its type.  Where no type is known to be wanted, or nothing has it, the statu
   [Debugging](debugging.md#breakpoints).
 - **Bookmarks and override marks.**  In the gutter's next two columns.  See
   [Bookmarks](navigation.md#bookmarks) and [overrides](navigation.md#changes-usages-and-overrides).
+- **A page's preview.**  A Markdown page is shown beside its text as the website will show it.  See
+  [The preview](documentation.md#the-preview).
 - **Marks on the scroll bar.**  Find's matches, bookmarks, changed lines and usages kept highlighted
   each mark where they are in the file; press the scroll bar at one to go there.
 

@@ -64,6 +64,42 @@ A page is coloured as Markdown: headings, code spans, HTML comments and fences; 
 it names (a class, a function...), or as an error when it names nothing; a ```` ```cpp ```` block's C++ by its
 words (keywords, strings, numbers, comments).
 
+## The preview
+
+A page's tab shows the page as the website will show it, beside its text, as IntelliJ IDEA's Markdown editor does.
+Three buttons at the top right of the tab choose what it shows, and View has the same three commands (no keys to
+begin with; the [keymap](settings.md#the-keymap) can give them some):
+
+| Layout | What the tab shows |
+|---|---|
+| **Editor Only** | The page's text alone. |
+| **Editor and Preview** | The text on the left and the preview on the right.  A page opens this way. |
+| **Preview Only** | The preview alone. |
+
+Each page keeps the layout it was left in, in the workspace's `.hcp65user` file, so it opens that way again.
+
+The preview follows the text: after a pause in typing it is drawn again, and the line being typed is kept in view.
+In Editor and Preview, scrolling either side scrolls the other to the same line of the page; the
+[Editor page](settings.md#editor) of Settings can turn that off.  Text in the preview can be selected within a
+paragraph, a table's cell or a code block, and copied.
+
+It shows what the website's pages use: headings, paragraphs with bold, italic and code, lists, tables (the raw HTML
+`<table>` too), code blocks, quotes, admonitions, collapsible blocks, pictures, rules and mermaid flowcharts, drawn
+as boxes and arrows.  Other raw HTML is shown as its source.  The colours are the IDE's: a ```` ```cpp ```` block is
+coloured as the editor colours C++; a reference is in the colour of what it names, or the error colour when it names
+nothing, as is a link to a page the website hasn't.
+
+A press on a link:
+
+| Link | What it does |
+|---|---|
+| A reference to code | Opens what it names, as Ctrl+B on it does; Back returns. |
+| A page (`other.md#anchor`) | Opens the page in its own tab, at the heading the anchor names. |
+| An anchor in the page (`#anchor`) | Scrolls the page to its heading, the text too. |
+| Anything else (a web address) | Shows the address on the status line and copies it.  Nothing outside the IDE is run. |
+
+Italic is shown upright: the preview's font has no italic face yet.
+
 ## Building the website
 
 `Website.sln` is the website as a Visual Studio solution: its projects are Makefile projects, and building one

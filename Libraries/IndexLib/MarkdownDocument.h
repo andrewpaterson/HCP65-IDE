@@ -179,6 +179,7 @@ public:
 
 
 //A page parsed (CMarkdownParser): its blocks, the links their runs are part of, and what was wrong with it.
+//Design page: Docs/ide/design/code-model.md
 class CMarkdownDocument
 {
 protected:

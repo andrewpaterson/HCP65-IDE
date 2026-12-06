@@ -57,6 +57,7 @@ typedef CArrayTemplate<SMermaidEdge>	CArrayMermaidEdges;
 //statements of nodes (id, id["label"], id[label], id(label), id{label}) joined by --> edges, chained, a ; ending one
 //if it likes; %% starts a comment.  Anything else (subgraphs, styles, other arrows, other diagrams) isn't read: the
 //block stays its source.
+//Design page: Docs/ide/design/code-model.md
 class CMermaidFlowchart
 {
 protected:

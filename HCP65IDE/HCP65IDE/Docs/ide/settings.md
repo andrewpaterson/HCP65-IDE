@@ -43,6 +43,8 @@ code) and **Show what a name is when the pointer rests on it** (the tool tip ove
   from 100 to 2000), and **Repeats a second** how fast it then goes (30, from 1 to 60).
 - **Code font size (pixels)** (13, from 8 to 32) and **Change the font size with Control+Mouse Wheel**
   (on to begin with): see [The font size](editor.md#the-font-size).
+- **Scroll a page's preview with its editor, and its editor with its preview** (on to begin with): see
+  [The preview](documentation.md#the-preview).
 
 ## Where settings are kept
 

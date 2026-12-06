@@ -161,7 +161,10 @@ P3. The Markdown parser (IndexLib).  BUILT 2026-12-06: CMarkdownParser, CMarkdow
     Tests in TestIndexLib: each construct, and every page of the website's sources parsed without an error (a test
     that reads them from ../HCP65/Website/mkdocs.yml's sources when they are there).
 
-P4. The preview in the IDE.
+P4. The preview in the IDE.  BUILT 2026-12-06: CIDEMarkdownPreview, CIDEMarkdownPreviews, CIDECodeModel::ParsePage
+    (the design page editing.md, The Markdown preview).  Not as planned: asm blocks are plain (the IDE doesn't colour
+    .asm files); Find in Preview only isn't built, as whether IntelliJ's searches the preview isn't known (for the
+    user); italic is upright (the preview's Inter has no italic face).
     A .md tab's holder has a CSplitContainer of the editor's view and a CRichView.  Three layouts on the tab, as
     IntelliJ's: Editor only, Editor and Preview, Preview only (three buttons at the top right of the tab, on the top
     strip, with commands in the View menu that the keymap can give keys); Editor and Preview to begin with, and each
@@ -184,14 +187,16 @@ P4. The preview in the IDE.
     preview's blocks, their lines and links), the layouts, a link to code and to a page pressed, the preview
     following an edit, the scroll sync; and a snapshot of the preview at the IDE's size.
 
-P5. The pages (of P1 to P4).
+P5. The pages (of P1 to P4).  BUILT 2026-12-06: documentation.md's The preview, editor.md, settings.md,
+    solutions.md; editing.md and code-model.md (IndexLib's parser has no design page of its own: code-model.md is its
+    page); WindowLib's rich-view.md and text-area.md were written with P1 and P2.
     Docs/ide/documentation.md (the preview and its layouts), editor.md, settings.md (its settings and View
     commands); the design pages: navigation.md or editing.md (the preview), code-model.md (the edits thread's parse);
     WindowLib's design pages (CRichView, the family span) and IndexLib's if it has one.  NavigationGapsPlan.txt's
     stage I and Navigation.txt marked built.
 
-P6. The mermaid flowchart drawn (SupportLib, HCP65-Sculpt, WindowLib, IndexLib, the IDE).  BUILT 2026-12-06 but the
-    IDE check, which waits for P4: CGraphLayout (SupportLib's graph-layout.md), CSculptNodes::Arrange on it,
+P6. The mermaid flowchart drawn (SupportLib, HCP65-Sculpt, WindowLib, IndexLib, the IDE).  BUILT 2026-12-06, the
+    IDE's part with P4 (docs-preview's flowchart, and a snapshot of compiler/index.md's): CGraphLayout (SupportLib's graph-layout.md), CSculptNodes::Arrange on it,
     CRichFlowchart (the rich view draws boxes and arrows itself: the node editor stays an editor), CMermaidFlowchart
     (CMarkdownBlock::mpcFlowchart).
     What there is, in three places: WindowLib's CNodeEditor and CNodeBox (the node editor Sculpt uses: boxes with
