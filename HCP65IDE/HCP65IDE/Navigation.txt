@@ -111,7 +111,8 @@ Find Usages tool window
 Go to dialogs
   - The recent actions are the IDE's (the settings'), the recent classes and symbols the workspace's: neither is
     shared with the other tab's, and the Files tab's are Recent Files'.
-  - No "include non-solution items", no All tab, no Shift Shift (ruled out when it was built).
+  - No All tab, no Shift Shift (ruled out when it was built).
+  - No "include non-solution items" (won't do, 2026-12-06).
 
 Tool windows
   - Duplicates, Indexing and Claude have no keys: they are on View.  Jump to Last Tool Window has none either
