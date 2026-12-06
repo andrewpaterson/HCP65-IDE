@@ -12,7 +12,9 @@ int OnHost(void) { return 1; }
 #endif
 
 
+//Only Linux's headers have it (TestWorkspaceIndexTarget makes them).
 #ifdef __linux__
+#include <OnlyLinux.h>
 int OnLinux(void) { return 5; }
 #endif
 

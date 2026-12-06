@@ -327,6 +327,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mszConfiguration.Init();
 	maszSystemDirectories.Init();
 	maszGCCDirectories.Init();
+	mbGCCDirectoriesFound = false;
 	mbSystemDirectoriesMissing = false;
 	mszLibc65.Init();
 
@@ -479,8 +480,8 @@ void CWorkspaceIndex::StopJobs(void)
 // nothing can be parsed (see IsMissingSystemDirectories).  A project has
 // them after its own include directories, unless its solution is being
 // read with an HCP65 configuration (see SetLibc65Directory) or a GCC one,
-// which has Linux's (FindGCCHeaderDirectories; on a machine without them
-// it has none).
+// which has Linux's (FindGCCDirectories: they are looked for again, as
+// WSL may have been mended since).
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::AddDefaultSystemDirectories(void)
@@ -489,7 +490,40 @@ void CWorkspaceIndex::AddDefaultSystemDirectories(void)
 	{
 		mbSystemDirectoriesMissing = true;
 	}
-	FindGCCHeaderDirectories(&maszGCCDirectories);
+	maszGCCDirectories.ReInit();
+	mbGCCDirectoriesFound = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A GCC configuration's system headers, Linux's (FindGCCHeaderDirectories),
+// looked for the first time a project is read with one, as on Windows that
+// can take seconds (a WSL distribution's are read through \\wsl$) and an
+// MSVC or HCP65 configuration doesn't need them.  With mcProjectsMutex.
+//
+//////////////////////////////////////////////////////////////////////////
+CArrayChars* CWorkspaceIndex::FindGCCDirectories(void)
+{
+	if (!mbGCCDirectoriesFound)
+	{
+		FindGCCHeaderDirectories(&maszGCCDirectories);
+		mbGCCDirectoriesFound = true;
+	}
+	return &maszGCCDirectories;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A GCC configuration's project was read and none of Linux's headers were
+// found for it: its <...> includes aren't found, and the index says so
+// once (IndexJob) in place of each of them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWorkspaceIndex::IsMissingGCCDirectories(void) const
+{
+	return mbGCCDirectoriesFound && (maszGCCDirectories.NumElements() == 0);
 }
 
 
@@ -741,7 +775,7 @@ CProject* CWorkspaceIndex::GetProject(size uiProject)
 	}
 	else
 	{
-		paszSystem = ((pcBuild != NULL) && pcBuild->IsGCC()) ? &maszGCCDirectories : &maszSystemDirectories;
+		paszSystem = ((pcBuild != NULL) && pcBuild->IsGCC()) ? FindGCCDirectories() : &maszSystemDirectories;
 		for (i = 0; i < paszSystem->NumElements(); i++)
 		{
 			pcProject->AddIncludeDirectory(paszSystem->GetText(i), true, true);
@@ -1005,6 +1039,8 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	bool					bLast;
 	size					uiIndexed;
 	size					uiToIndex;
+	bool					bNoGCCHeaders;
+	CChars					szNoGCCHeaders;
 
 	mcIndexMutex.Lock();
 	bCancelled = mbCancelled;
@@ -1030,6 +1066,22 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	aszErrors.Init();
 	aszErrors.Split(szErrors.Text(), '\n');
 
+	//A GCC configuration's project read without Linux's headers (as on Windows without WSL): one line says why, in
+	//place of each <...> include that wasn't found.
+	bNoGCCHeaders = IsMissingGCCDirectories() && (FindProjectBuildConfiguration(psJob->uiProject) != NULL) && FindProjectBuildConfiguration(psJob->uiProject)->IsGCC();
+	szNoGCCHeaders.Init();
+	if (bNoGCCHeaders)
+	{
+		szNoGCCHeaders.Append(mszConfiguration);
+		szNoGCCHeaders.Append(" is read with Linux's own headers, as g++ on Linux compiles it, and ");
+#ifdef _WIN32
+		szNoGCCHeaders.Append("no WSL distribution (read through \\\\wsl$) has them");
+#else
+		szNoGCCHeaders.Append("this machine hasn't them");
+#endif
+		szNoGCCHeaders.Append(": its #include <...> lines are skipped.");
+	}
+
 	mcIndexMutex.Lock();
 	mcIndex.Merge(&cGathered);
 	for (i = 0; i < cGathered.mcFiles.NumElements(); i++)
@@ -1048,6 +1100,10 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	}
 	for (i = 0; i < aszErrors.NumElements(); i++)
 	{
+		if (bNoGCCHeaders && (strstr(aszErrors.GetText(i), "): Could not include file <") != NULL))
+		{
+			aszErrors.Get(i)->Set(szNoGCCHeaders);
+		}
 		if (aszErrors.GetText(i)[0] != '\0')
 		{
 			mcProblems.FindOrAddIndex(aszErrors.GetText(i), &bAdded);
@@ -1062,6 +1118,7 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	uiToIndex = mapsJobs.NumElements();
 	bLast = uiIndexed == uiToIndex;
 	mcIndexMutex.Unlock();
+	szNoGCCHeaders.Kill();
 
 	UnitIndexed(psJob->szFileName.Text(), uiIndexed, uiToIndex);
 

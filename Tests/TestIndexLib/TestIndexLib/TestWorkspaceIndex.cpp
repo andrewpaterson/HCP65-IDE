@@ -1,5 +1,7 @@
+#include <stdlib.h>
 #include <string.h>
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "BaseLib/StringHelper.h"
 #include "BuildLib/BuildWorkspace.h"
 #include "IndexLib/WorkspaceIndex.h"
@@ -12,6 +14,90 @@
 #define TEST_WORKSPACE_INDEX_LIBC65		"Input" _FS_ "Target" _FS_ "Libc65"
 #define TEST_WORKSPACE_INDEX_RUNTIME		"Input" _FS_ "Runtime" _FS_ "Runtime.sln"
 #define TEST_WORKSPACE_INDEX_NO_RUNTIME	"Input" _FS_ "Runtime" _FS_ "NoRuntime.sln"
+#define TEST_WORKSPACE_INDEX_SYSTEM_ROOT	"HCP65_IDE_SYSTEM_ROOT"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where GCC's headers for Linux are looked for (HCP65_IDE_SYSTEM_ROOT)
+// set to szRoot, or taken away for NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestWorkspaceIndexSetSystemRoot(const char* szRoot)
+{
+#ifdef _WIN32
+	_putenv_s(TEST_WORKSPACE_INDEX_SYSTEM_ROOT, (szRoot != NULL) ? szRoot : "");
+#else
+	if (szRoot != NULL)
+	{
+		setenv(TEST_WORKSPACE_INDEX_SYSTEM_ROOT, szRoot, 1);
+	}
+	else
+	{
+		unsetenv(TEST_WORKSPACE_INDEX_SYSTEM_ROOT);
+	}
+#endif
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The system root as it was (empty for none), set in pszDest, so it can
+// be put back (TestWorkspaceIndexRestoreSystemRoot).
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestWorkspaceIndexKeepSystemRoot(CChars* pszDest)
+{
+	pszDest->Init((getenv(TEST_WORKSPACE_INDEX_SYSTEM_ROOT) != NULL) ? getenv(TEST_WORKSPACE_INDEX_SYSTEM_ROOT) : "");
+}
+
+
+static void TestWorkspaceIndexRestoreSystemRoot(CChars* pszKept)
+{
+	TestWorkspaceIndexSetSystemRoot(pszKept->Empty() ? NULL : pszKept->Text());
+	pszKept->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Linux root folder called szName in Output, its full path set in
+// pszDest: with bGCC GCC 15's header folders as Linux has them, and in
+// usr/include OnlyLinux.h (SOnlyLinux), which TestWorkspaceIndexTarget's
+// Target.cpp includes in a GCC configuration; without, empty.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestWorkspaceIndexMakeLinuxRoot(const char* szName, bool bGCC, CChars* pszDest)
+{
+	static const char*	aszFolders[] = { "usr/include/c++/15", "usr/include/x86_64-linux-gnu/c++/15", "usr/lib/gcc/x86_64-linux-gnu/15/include" };
+	CFileUtil			cFileUtil;
+	CChars				szFolder;
+	CTextFile			cHeader;
+	size				i;
+
+	pszDest->Init("Output" _FS_);
+	pszDest->Append(szName);
+	cFileUtil.FullPath(pszDest);
+	cFileUtil.RemoveDir(pszDest->Text());
+	AssertTrue(cFileUtil.TouchDir(pszDest->Text(), false));
+	if (bGCC)
+	{
+		for (i = 0; i < sizeof(aszFolders) / sizeof(char*); i++)
+		{
+			szFolder.Init(pszDest);
+			szFolder.Append('/');
+			szFolder.Append(aszFolders[i]);
+			AssertTrue(cFileUtil.TouchDir(szFolder.Text(), false));
+			szFolder.Kill();
+		}
+		szFolder.Init(pszDest);
+		szFolder.Append("/usr/include/OnlyLinux.h");
+		cHeader.Init("struct SOnlyLinux { int i; };\n");
+		AssertTrue(cHeader.Write(szFolder.Text()));
+		cHeader.Kill();
+		szFolder.Kill();
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -195,8 +281,9 @@ static void TestWorkspaceIndexTargetIndex(CWorkspaceIndex* pcIndex, const char* 
 // A solution read with an HCP65 build configuration is indexed as
 // hcp65build compiles it: the target's defines and none of MSVC's, and
 // Libc65's headers for the system's.  Read with a GCC one it has GCC's
-// defines for Linux and those of the project's GCC-x64 configuration
-// (ConfigurationsPlan.txt C5).  Read with MSVC's it is as before.
+// defines for Linux, those of the project's GCC-x64 configuration and
+// Linux's headers (ConfigurationsPlan.txt C5), here a made root's, on
+// Windows as on Linux.  Read with MSVC's it is as before.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexTarget(void)
@@ -204,6 +291,13 @@ void TestWorkspaceIndexTarget(void)
 	CBuildWorkspace		cWorkspace;
 	CWorkspaceIndex		cIndex;
 	CCPPIndex*			pcIndex;
+	CChars				szKept;
+	CChars				szRoot;
+	CFileUtil			cFileUtil;
+
+	TestWorkspaceIndexKeepSystemRoot(&szKept);
+	TestWorkspaceIndexMakeLinuxRoot("LinuxRoot", true, &szRoot);
+	TestWorkspaceIndexSetSystemRoot(szRoot.Text());
 
 	cWorkspace.Init();
 	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_TARGET));
@@ -218,11 +312,14 @@ void TestWorkspaceIndexTarget(void)
 	AssertNull(pcIndex->FindSymbol("SOnly65"));
 	AssertNull(pcIndex->FindSymbol("OnLinux()"));
 	AssertNull(pcIndex->FindSymbol("WithLinuxDefine()"));
+	AssertNull(pcIndex->FindSymbol("SOnlyLinux"));
 
 	TestWorkspaceIndexTargetIndex(&cIndex, "Debug|GCC-x64");
 	AssertNull(pcIndex->FindSymbol("OnHost()"));
 	AssertNotNull(pcIndex->FindSymbol("OnLinux()"));
 	AssertNotNull(pcIndex->FindSymbol("WithLinuxDefine()"));
+	AssertNotNull(pcIndex->FindSymbol("SOnlyLinux"));
+	AssertFalse(cIndex.IsMissingGCCDirectories());
 	AssertNull(pcIndex->FindSymbol("OnW65C816()"));
 	AssertNull(pcIndex->FindSymbol("SOnly65"));
 
@@ -244,6 +341,59 @@ void TestWorkspaceIndexTarget(void)
 
 	cIndex.Kill();
 	cWorkspace.Kill();
+
+	TestWorkspaceIndexRestoreSystemRoot(&szKept);
+	cFileUtil.RemoveDir(szRoot.Text());
+	szRoot.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A GCC configuration read where Linux's headers aren't (on Windows, no
+// WSL distribution has them): the rest is indexed, and in place of each
+// <...> include that wasn't found one problem says why.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexNoGCCHeaders(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CArrayChars			aszProblems;
+	CChars				szKept;
+	CChars				szRoot;
+	CFileUtil			cFileUtil;
+
+	TestWorkspaceIndexKeepSystemRoot(&szKept);
+	TestWorkspaceIndexMakeLinuxRoot("EmptyRoot", false, &szRoot);
+	TestWorkspaceIndexSetSystemRoot(szRoot.Text());
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_TARGET));
+	cIndex.Init(&cWorkspace);
+	cIndex.SetConfiguration("Debug|GCC-x64");
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+	AssertTrue(cIndex.IsMissingGCCDirectories());
+	AssertNotNull(cIndex.GetIndex()->FindSymbol("OnLinux()"));
+	AssertNull(cIndex.GetIndex()->FindSymbol("SOnlyLinux"));
+
+	aszProblems.Init();
+	cIndex.TakeIndexingProblems(&aszProblems);
+	AssertSize(1, aszProblems.NumElements());
+	if (aszProblems.NumElements() == 1)
+	{
+		AssertTrue(aszProblems.Get(0)->StartsWith("Debug|GCC-x64 is read with Linux's own headers"));
+		AssertTrue(aszProblems.Get(0)->EndsWith("its #include <...> lines are skipped."));
+	}
+	aszProblems.Kill();
+
+	cIndex.Kill();
+	cWorkspace.Kill();
+
+	TestWorkspaceIndexRestoreSystemRoot(&szKept);
+	cFileUtil.RemoveDir(szRoot.Text());
+	szRoot.Kill();
 }
 
 
@@ -402,13 +552,12 @@ void TestWorkspaceIndexGCCVersions(void)
 	AssertTrue(CompareGCCVersions("4.9", "4.9.2") < 0);
 	AssertInt(0, CompareGCCVersions("13", "13"));
 
-#ifdef LINUX_GNU
 	static const char*	aszFolders[] = { "usr/include/c++/4.9.2", "usr/include/x86_64-linux-gnu/c++/4.9.2", "usr/lib/gcc/x86_64-linux-gnu/4.9.2/include", "usr/lib/gcc/x86_64-linux-gnu/4.4" };
 	CFileUtil			cFileUtil;
 	CArrayChars			aszFound;
 	CChars				szRoot;
 	CChars				szFolder;
-	const char*			szOldRoot;
+	CChars				szKept;
 	size				i;
 
 	szRoot.Init("Output" _FS_ "GCCRoot");
@@ -422,8 +571,8 @@ void TestWorkspaceIndexGCCVersions(void)
 		AssertTrue(cFileUtil.TouchDir(szFolder.Text(), false));
 		szFolder.Kill();
 	}
-	szOldRoot = getenv("HCP65_IDE_SYSTEM_ROOT");
-	setenv("HCP65_IDE_SYSTEM_ROOT", szRoot.Text(), 1);
+	TestWorkspaceIndexKeepSystemRoot(&szKept);
+	TestWorkspaceIndexSetSystemRoot(szRoot.Text());
 	aszFound.Init();
 	AssertTrue(FindGCCHeaderDirectories(&aszFound));
 	AssertTrue(aszFound.NumElements() >= 3);
@@ -433,17 +582,9 @@ void TestWorkspaceIndexGCCVersions(void)
 		AssertTrue(strstr(aszFound.GetText(2), "x86_64-linux-gnu/4.9.2/include") != NULL);
 	}
 	aszFound.Kill();
-	if (szOldRoot)
-	{
-		setenv("HCP65_IDE_SYSTEM_ROOT", szOldRoot, 1);
-	}
-	else
-	{
-		unsetenv("HCP65_IDE_SYSTEM_ROOT");
-	}
+	TestWorkspaceIndexRestoreSystemRoot(&szKept);
 	cFileUtil.RemoveDir(szRoot.Text());
 	szRoot.Kill();
-#endif
 }
 
 
@@ -459,6 +600,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexSample();
 	TestWorkspaceIndexConfiguration();
 	TestWorkspaceIndexTarget();
+	TestWorkspaceIndexNoGCCHeaders();
 	TestWorkspaceIndexRuntime();
 	TestWorkspaceIndexProjectOfFile();
 	TestWorkspaceIndexGCCVersions();

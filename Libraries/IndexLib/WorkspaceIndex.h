@@ -148,7 +148,8 @@ protected:
 	CChars						mszConfiguration;		//The build configuration, "Release|HCP65C816"; each solution builds its own solution configuration for it.
 	CArrayChars					maszSystemDirectories;	//Where the compiler's own headers are ($(IncludePath)).
 	bool						mbSystemDirectoriesMissing;	//Some that are needed aren't on this machine.
-	CArrayChars					maszGCCDirectories;		//GCC's own headers for Linux, a GCC configuration's (none on Windows).
+	CArrayChars					maszGCCDirectories;		//GCC's own headers for Linux, a GCC configuration's (a WSL distribution's on Windows),
+	bool						mbGCCDirectoriesFound;	//looked for when a GCC configuration's project is first read (FindGCCDirectories).
 	CChars						mszLibc65;				//The HCP65 compiler's own headers (SetLibc65Directory), empty if it wasn't said: for a solution that builds no Libc65.
 
 	CArrayWorkspaceProjects		mapcProjects;			//A CppCompilerLib project for each of the workspace's, NULL until used.
@@ -192,6 +193,7 @@ public:
 	virtual void	Reset(void);
 	char*			GetConfiguration(void);
 	void			AddDefaultSystemDirectories(void);
+	bool			IsMissingGCCDirectories(void) const;
 	void			SetLibc65Directory(const char* szDirectory);
 	CArrayChars*	GetSystemDirectories(void);
 	bool			IsMissingSystemDirectories(void) const;
@@ -240,6 +242,7 @@ protected:
 	SWorkspaceIndexJob*		FindIncluder(const char* szFileName);
 	CTranslationUnit*		AddUnit(size uiProject, const char* szFileName);
 	CProject*				GetProject(size uiProject);
+	CArrayChars*			FindGCCDirectories(void);
 	CVcxConfiguration*		GetProjectConfiguration(size uiProject);
 	const char*				GetSolutionConfiguration(size uiSolution);
 	CBuildConfiguration*	FindBuildConfiguration(size uiSolution);

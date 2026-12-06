@@ -78,8 +78,13 @@ too.
   ([`CBuildConfiguration::FindProjectConfiguration`], which the build finds it with too), `g++`'s for 64-bit Linux
   in place of MSVC's (`__GNUC__`, `__linux__`, `__x86_64__`), and Linux's headers in `g++`'s order
   ([`FindGCCHeaderDirectories`]) for the system's.  So an `#ifdef LINUX_GNU` block is what is indexed and the
-  `#ifdef _WIN32` beside it isn't.  On Windows, where the headers aren't, it has none.  Its types are still the
-  host model's (a `long` isn't made 64 bits).
+  `#ifdef _WIN32` beside it isn't.  On Windows the headers are a WSL distribution's, the default first, read
+  through `\\wsl$` (reading them starts WSL).  They are looked for when a project is first read with a GCC
+  configuration ([`CWorkspaceIndex::FindGCCDirectories`]), not when the workspace opens, since that can take
+  seconds.  Where none are found (no WSL, or no GCC in it), its `#include <...>` lines aren't found, and the
+  Indexing tab shows one line saying why in place of each of them
+  ([`CWorkspaceIndex::IsMissingGCCDirectories`]).  Its types are still the host model's (a `long` isn't made 64
+  bits).
 - **The system headers.**  For any other configuration the compiler's own headers on this machine come after the
   project's directories ([`CWorkspaceIndex::AddDefaultSystemDirectories`], [`FindSystemHeaderDirectories`]).  On
   Linux MinGW's headers

@@ -21,6 +21,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/WindowsHeaders.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "SystemHeaders.h"
@@ -50,8 +51,11 @@ const char* gaszMinGWGCCOwnDirectories[] =
 	NULL
 };
 
+#endif
 
-//A GCC configuration is read with Linux's headers, where g++ looks for them (% is the newest GCC's version).
+
+//A GCC configuration is read with Linux's headers, where g++ looks for them (% is the newest GCC's version): this
+//machine's on Linux, a WSL distribution's on Windows (FindGCCHeaderDirectories).
 #define LINUX_GCC_DIRECTORY		"/usr/lib/gcc/x86_64-linux-gnu"
 const char* gaszLinuxGCCDirectories[] =
 {
@@ -62,9 +66,6 @@ const char* gaszLinuxGCCDirectories[] =
 	"/usr/include",
 	NULL
 };
-
-
-#endif
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -398,38 +399,188 @@ int CompareGCCVersions(const char* szLeft, const char* szRight)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// GCC's own headers for Linux on this machine, added to paszDest in g++'s
-// order: the newest GCC's C++ library, GCC's own, then the C library's.
-// False if GCC isn't here (as on Windows, where a GCC configuration isn't
-// built) or one of them isn't.  HCP65_IDE_SYSTEM_ROOT is where they are
-// looked for in place of the root folder.
+// The folders of Linux's GCC headers under szRoot ("" for this machine's
+// root folder), as FindGCCHeaderDirectories finds them; false if GCC
+// isn't there or one of them isn't.
 //
 //////////////////////////////////////////////////////////////////////////
-bool FindGCCHeaderDirectories(CArrayChars* paszDest)
+static bool FindGCCHeaderDirectoriesIn(const char* szRoot, CArrayChars* paszDest)
 {
-#ifdef LINUX_GNU
-	CChars		szRoot;
 	CChars		szPath;
 	CChars		szNewest;  //The newest version's folder's name.
 	bool		bFound;
 
 	//The folder of the newest version, by its numbers (13 over 9, 4.10 over 4.9.2), named as it is (CleanupPlan3 W9:
 	//the folder was made from the first number, so 4.9.2's was 4).
-	szRoot.Init((getenv("HCP65_IDE_SYSTEM_ROOT") != NULL) ? getenv("HCP65_IDE_SYSTEM_ROOT") : "");
 	szPath.Init(szRoot);
 	szPath.Append(LINUX_GCC_DIRECTORY);
 	szNewest.Init();
 	bFound = FindNewestVersion(szPath.Text(), "", &szNewest);
 	if (bFound)
 	{
-		bFound = AddSystemDirectories(szRoot.Text(), gaszLinuxGCCDirectories, szNewest.Text(), paszDest);
+		bFound = AddSystemDirectories(szRoot, gaszLinuxGCCDirectories, szNewest.Text(), paszDest);
 	}
 	szNewest.Kill();
 	szPath.Kill();
-	szRoot.Kill();
+	return bFound;
+}
+
+
+#ifdef _WIN32
+#pragma comment(lib, "advapi32.lib")
+//Where WSL keeps its distributions: a key for each, named by its GUID, with its DistributionName, and the default's
+//GUID in DefaultDistribution.
+#define WSL_DISTRIBUTIONS_KEY	"Software\\Microsoft\\Windows\\CurrentVersion\\Lxss"
+//A distribution's files, by its name.  \\wsl$ fails at once when WSL can't start; \\wsl.localhost takes ten seconds.
+#define WSL_ROOT				"//wsl$/"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The string value szValue of the registry key hKey, set in pszDest.
+// False if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool GetRegistryString(HKEY hKey, const char* szValue, CChars* pszDest)
+{
+	char	szText[MAX_PATH];
+	DWORD	uiType;
+	DWORD	uiLength;
+
+	uiLength = sizeof(szText) - 1;
+	if ((RegQueryValueExA(hKey, szValue, NULL, &uiType, (BYTE*)szText, &uiLength) != ERROR_SUCCESS) || (uiType != REG_SZ))
+	{
+		return false;
+	}
+	szText[uiLength] = '\0';
+	pszDest->Set(szText);
+	return !pszDest->Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The names of the user's WSL distributions ("Ubuntu"), the default
+// first, added to paszDest.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FindWSLDistributions(CArrayChars* paszDest)
+{
+	HKEY	hKey;
+	HKEY	hDistribution;
+	char	szGUID[MAX_PATH];
+	DWORD	uiLength;
+	DWORD	uiIndex;
+	CChars		szDefault;		//The default's GUID,
+	CChars		szDefaultName;	//and its name.
+	CChars		szName;
+	CArrayChars	aszOthers;
+	size		i;
+
+	if (RegOpenKeyExA(HKEY_CURRENT_USER, WSL_DISTRIBUTIONS_KEY, 0, KEY_READ, &hKey) != ERROR_SUCCESS)
+	{
+		return;
+	}
+	szDefault.Init();
+	GetRegistryString(hKey, "DefaultDistribution", &szDefault);
+	szDefaultName.Init();
+	szName.Init();
+	aszOthers.Init();
+	for (uiIndex = 0;; uiIndex++)
+	{
+		uiLength = sizeof(szGUID);
+		if (RegEnumKeyExA(hKey, uiIndex, szGUID, &uiLength, NULL, NULL, NULL, NULL) != ERROR_SUCCESS)
+		{
+			break;
+		}
+		if (RegOpenKeyExA(hKey, szGUID, 0, KEY_READ, &hDistribution) == ERROR_SUCCESS)
+		{
+			if (GetRegistryString(hDistribution, "DistributionName", &szName))
+			{
+				if (szDefault.EqualsIgnoreCase(szGUID))
+				{
+					szDefaultName.Set(szName);
+				}
+				else
+				{
+					aszOthers.Add(szName.Text());
+				}
+			}
+			RegCloseKey(hDistribution);
+		}
+	}
+	if (!szDefaultName.Empty())
+	{
+		paszDest->Add(szDefaultName.Text());
+	}
+	for (i = 0; i < aszOthers.NumElements(); i++)
+	{
+		paszDest->Add(aszOthers.GetText(i));
+	}
+	aszOthers.Kill();
+	szName.Kill();
+	szDefaultName.Kill();
+	szDefault.Kill();
+	RegCloseKey(hKey);
+}
+#endif
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// GCC's own headers for Linux, added to paszDest in g++'s order: the
+// newest GCC's C++ library, GCC's own, then the C library's.  On Linux
+// they are this machine's; on Windows those of the first WSL distribution
+// (the default first) that has GCC, read through \\wsl$ (its files are
+// only there while WSL runs; reading them starts it).  False if GCC isn't
+// found or one of them isn't.  HCP65_IDE_SYSTEM_ROOT is where they are
+// looked for in place of the root folder, on either.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindGCCHeaderDirectories(CArrayChars* paszDest)
+{
+	const char*		szRoot;
+
+	szRoot = getenv("HCP65_IDE_SYSTEM_ROOT");
+	if (szRoot != NULL)
+	{
+		return FindGCCHeaderDirectoriesIn(szRoot, paszDest);
+	}
+#ifdef _WIN32
+	CArrayChars		aszDistributions;
+	CFileUtil		cFileUtil;
+	CChars			szDistributionRoot;
+	CChars			szPath;
+	bool			bFound;
+	size			i;
+
+	bFound = false;
+	aszDistributions.Init();
+	FindWSLDistributions(&aszDistributions);
+	szDistributionRoot.Init();
+	szPath.Init();
+	for (i = 0; i < aszDistributions.NumElements(); i++)
+	{
+		szDistributionRoot.Set(WSL_ROOT);
+		szDistributionRoot.Append(aszDistributions.GetText(i));
+		szPath.Set(szDistributionRoot);
+		szPath.Append(LINUX_GCC_DIRECTORY);
+		if (cFileUtil.IsDirectory(szPath.Text()))
+		{
+			bFound = FindGCCHeaderDirectoriesIn(szDistributionRoot.Text(), paszDest);
+			break;
+		}
+		gcLogger.Info2(__METHOD__, " The WSL distribution [", aszDistributions.GetText(i), "] has no GCC in [", szPath.Text(), "].", NULL);
+	}
+	if (aszDistributions.NumElements() == 0)
+	{
+		gcLogger.Info2(__METHOD__, " No WSL distribution is installed.", NULL);
+	}
+	szPath.Kill();
+	szDistributionRoot.Kill();
+	aszDistributions.Kill();
 	return bFound;
 #else
-	(void)paszDest;
-	return false;
+	return FindGCCHeaderDirectoriesIn("", paszDest);
 #endif
 }
