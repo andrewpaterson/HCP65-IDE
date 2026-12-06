@@ -53,6 +53,8 @@ void CIDEEditorPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpStickyLines->SetAlignment(CSH_Left, CSV_Center);
 	mpToolTips = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show what a name is when the pointer rests on it", pcContent->GetEditorSettings()->IsNameToolTips());
 	mpToolTips->SetAlignment(CSH_Left, CSV_Center);
+	mpPreviewScrollSync = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Scroll a page's preview with its editor, and its editor with its preview", pcContent->GetEditorSettings()->IsPreviewScrollSync());
+	mpPreviewScrollSync->SetAlignment(CSH_Left, CSV_Center);
 	mpKeyRepeat = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Repeat held keys: the caret's moves, Page Up and Down, deleting and typing", pSettings->IsKeyRepeat());
 	mpKeyRepeat->SetAlignment(CSH_Left, CSV_Center);
 	mpRepeatDelay = CreateNumberField(pSettings->GetKeyRepeatDelay());
@@ -66,6 +68,7 @@ void CIDEEditorPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpBody->AddRow(NULL, mpBreadcrumbs);
 	mpBody->AddRow(NULL, mpStickyLines);
 	mpBody->AddRow(NULL, mpToolTips);
+	mpBody->AddRow(NULL, mpPreviewScrollSync);
 	mpBody->AddRow(NULL, mpKeyRepeat);
 	mpBody->AddRow("Held before repeating (milliseconds):", mpRepeatDelay);
 	mpBody->AddRow("Repeats a second:", mpRepeatRate);
@@ -86,6 +89,7 @@ void CIDEEditorPage::Class(void)
 	M_Pointer(mpBreadcrumbs);
 	M_Pointer(mpStickyLines);
 	M_Pointer(mpToolTips);
+	M_Pointer(mpPreviewScrollSync);
 	M_Pointer(mpKeyRepeat);
 	M_Pointer(mpRepeatDelay);
 	M_Pointer(mpRepeatRate);
@@ -151,7 +155,7 @@ void CIDEEditorPage::Keep(void)
 	Ptr<CIDESettings>	pSettings;
 
 	pSettings = mpcContent->GetSettings();
-	mpcContent->GetEditorSettings()->Set(mpBreadcrumbs->IsTicked(), mpStickyLines->IsTicked(), mpToolTips->IsTicked());
+	mpcContent->GetEditorSettings()->Set(mpBreadcrumbs->IsTicked(), mpStickyLines->IsTicked(), mpToolTips->IsTicked(), mpPreviewScrollSync->IsTicked());
 	pSettings->SetKeyRepeat(mpKeyRepeat->IsTicked(),
 							ReadNumber(mpRepeatDelay->GetText(), IDE_KEY_REPEAT_MIN_DELAY, IDE_KEY_REPEAT_MAX_DELAY, pSettings->GetKeyRepeatDelay()),
 							ReadNumber(mpRepeatRate->GetText(), IDE_KEY_REPEAT_MIN_RATE, IDE_KEY_REPEAT_MAX_RATE, pSettings->GetKeyRepeatRate()));
@@ -163,8 +167,8 @@ void CIDEEditorPage::Keep(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The IDE's checks' edits, as if ticked or typed (HCP65_IDE_EDITOR_EDITS):
-// "breadcrumbs:false;sticky:true;tooltips:false;repeat:true;delay:300;
-// rate:20".
+// "breadcrumbs:false;sticky:true;tooltips:false;previewsync:false;
+// repeat:true;delay:300;rate:20".
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEEditorPage::ApplyEdits(const char* szEdits)
@@ -190,6 +194,10 @@ void CIDEEditorPage::ApplyEdits(const char* szEdits)
 		else if ((szArgument = FindIDEStepArgument(sz, "tooltips:")) != NULL)
 		{
 			mpToolTips->SetTicked(strcmp(szArgument, "true") == 0);
+		}
+		else if ((szArgument = FindIDEStepArgument(sz, "previewsync:")) != NULL)
+		{
+			mpPreviewScrollSync->SetTicked(strcmp(szArgument, "true") == 0);
 		}
 		else if ((szArgument = FindIDEStepArgument(sz, "repeat:")) != NULL)
 		{

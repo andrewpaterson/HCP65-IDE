@@ -202,6 +202,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 	cFile.Kill();
 	pTab->GetSyntaxBehindEvent()->Add(&mpcContent->GetEditedFiles(), &CIDEEditedFiles::UpdateEditedTabsNow);
 	maTabs.Add(pTab);
+	mpcContent->GetMarkdownPreviews()->TabOpened(pTab);
 	RequestHighlight(pTab);
 	if (mpcContent->GetBuilding()->GetListings()->NumListings() > 0)
 	{

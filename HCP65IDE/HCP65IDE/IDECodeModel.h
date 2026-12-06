@@ -36,6 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CPPSyntaxTree.h"
 #include "CppCompilerLib/CPPHighlighter.h"
+#include "IndexLib/MarkdownDocument.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "VisualStudioLib/VcxSolution.h"
 #include "BuildLib/BuildWorkspace.h"
@@ -257,6 +258,7 @@ struct SIDEEditedFile
 	bool				bHighlighted;
 	CArrayCPPSyntaxRanges	asSyntaxRanges;	//Made with the highlights: what each node of its syntax was parsed from.
 	CIDEOutline				cOutline;		//Made with the highlights: what the file declares.
+	CMarkdownDocument*		pcMarkdown;		//Made with a page's highlights: the page parsed, for its preview; NULL for none.
 	bool				bIndexed;		//Made: the index has the file from szText (or the file's own text).
 	bool				bCheck;			//Its problems are wanted (an editor's, not a preview's).
 	CIDEProblemList		cProblems;		//Made, if bChecked: what a build of it would say of it (the Problems pane's).
@@ -360,6 +362,7 @@ protected:
 	void				WaitForEditedFiles(void);
 	void				ProcessEditedFile(SIDEEditedFile* psFile);
 	void				ProcessEditedPage(SIDEEditedFile* psFile);
+	CMarkdownDocument*	ParsePage(const char* szFileName, const char* szText, CArrayPageReferences* pasReferences);
 	void				CheckEditedFile(CParsedUnit* pcUnit, const char* szErrors, SIDEEditedFile* psFile);
 	void				HighlightFile(CParsedUnit* pcUnit, CSourceFile* pcFile, CArrayHighlights* pacDest, CArrayCPPSyntaxRanges* pasRanges);
 	void				CopyLocation(SCPPIndexLocation* psLocation, SIDELocation* psDest);

@@ -178,6 +178,7 @@ void CIDEEditorTab::Class(void)
 	M_Pointer(mpBreadcrumbs);
 	M_Pointer(mpStickyLines);
 	M_Pointer(mpFindBar);
+	M_Pointer(mpPreview);
 	U_Size(muiKeptUsagesLayer);
 	U_Size(muiLinkLayer);
 	U_Size(muiOutlineChanges);
@@ -541,6 +542,26 @@ Ptr<CIDEBreadcrumbs> CIDEEditorTab::GetBreadcrumbs(void) const { return mpBreadc
 Ptr<CIDEStickyLines> CIDEEditorTab::GetStickyLines(void) const { return mpStickyLines; }
 void CIDEEditorTab::SetFindBar(Ptr<CIDEFindBar> pFindBar) { mpFindBar = pFindBar; }
 Ptr<CIDEFindBar> CIDEEditorTab::GetFindBar(void) const { return mpFindBar; }
+Ptr<CIDEMarkdownPreview> CIDEEditorTab::GetPreview(void) const { return mpPreview; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A documentation page's preview: the view (the code and what is over
+// it) moves from the page's middle into a split beside the preview, under
+// the preview's bar.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CIDEMarkdownPreview> CIDEEditorTab::MakePreview(CIDEContent* pcContent, EIDEPreviewLayout eLayout)
+{
+	if (mpPreview.IsNull())
+	{
+		mpHolder->RemoveComponent(mpView);
+		mpPreview = OMalloc<CIDEMarkdownPreview>(pcContent, mpEditor, mpPane, mpView, eLayout);
+		mpHolder->AddComponent(mpPreview->GetHolder(), 0, 1, 1, 1, 1, 1);
+	}
+	return mpPreview;
+}
 size CIDEEditorTab::GetBarChanges(void) const { return muiBarChanges; }
 
 

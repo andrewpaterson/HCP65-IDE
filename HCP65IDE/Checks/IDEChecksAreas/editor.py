@@ -32,6 +32,15 @@ def MakeDocsCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Docs.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'SYSTEM_OPEN': os.path.join(szFolder, 'Open.sh')}
 
 
+def MakeDocsPreviewCopy(szUser):
+	#A copy of Input/Docs (MakeDocsCopy) whose workspace's per-user file begins with szUser, between its root's tags,
+	#with {folder} for the copy's folder.
+	asCopy = MakeDocsCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	open(os.path.join(szFolder, 'Docs.hcp65user'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<UserSettings>\n' + szUser.replace('{folder}', szFolder) + '</UserSettings>\n')
+	return asCopy
+
+
 def MakeDocsGCCErrorCopy():
 	#A copy of Input/Docs (MakeDocsCopy) whose Site's build command prints a problem in Shapes.cpp as GCC would, with
 	#its kind fatal error (CleanupPlan3 W2).
@@ -274,6 +283,62 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'CONFIGURATION': 'Debug|GCC-x64', 'DEBUG': 'command:Build.Build,built,edit:problems:project'}),
 		[r'^Problems tab: Project$', r'^Shapes\.cpp  1 error$', r'^  a problem GCC found  4:9$'],
 		[r'^  .*Shapes\.cpp:4:9', r'^  .*fatal error']),
+	('docs-preview', dict(MakeDocsCopy(), **{
+		#A page's tab shows its preview beside its editor (MarkdownPreviewPlan.txt P4): its blocks with their source
+		#lines, its runs' styles and links; a reference to code in the colour of what it names, one that names nothing
+		#in the error colour; a ```cpp block coloured; a mermaid flowchart a diagram.
+		'WAIT_INDEX': '1', 'OPEN': 'Docs/preview.md', 'DEBUG': 'checked,wait:200,edit:printpreview'}),
+		[r'^Preview: EditorAndPreview, top line 1, editor top line 1, caret line 1$', r'^Heading 0-0 level 1 "Preview"$',
+		 r'^Paragraph 2-3 "A paragraph with " "bold"b ", " "italic"i " and " "code"c "\. It names " "Shapes\.h"c@0 " and " "CMissing"c@1 "\."$',
+		 r'^List 7-10$', r'^    Paragraph 7-7 "A page: " "the index"@2 "\."$', r'^        Paragraph 10-10 "A nested item\."$',
+		 r'^Table 12-15$', r'^  Row 12-12 header$', r'^    Cell 15-15 level 1 "4"$', r'^Code 19-21 \[cpp\] "int iSides = 3;  // A comment\."$',
+		 r'^Diagram 23-26 \[mermaid\]', r'^Box 28-29 \[A note\]$', r'^Quote 31-31$', r'^Rule 33-33$',
+		 r'^Paragraph 153-153 "Paragraph 60 of the tail, so the page scrolls\."$',
+		 r'^Link 0: reference Shapes\.h -> Shapes\.h:0$', r'^Link 1: reference CMissing error: \[`CMissing`\] names nothing',
+		 r'^Link 2: page index\.md#docs -> index\.md #docs$', r'^Link 3: anchor #code #code$', r'^Link 4: external https://example\.com/$',
+		 r'^Preview coloured: 2 runs, 3 code colours$'], [r'not parsed', r'^Preview: none']),
+	('docs-preview-layouts', dict(MakeDocsCopy(), **{
+		#The View menu's layouts change the active page's tab, as its bar's buttons do, and the page keeps the layout
+		#it was left in, in the workspace's per-user file; Editor and Preview, the default, isn't written.
+		'WAIT_INDEX': '1', 'OPEN': 'Docs/preview.md', 'SAVE_LAYOUT': '1',
+		'DEBUG': 'checked,command:View.PreviewOnly,wait:100,edit:printpreview,command:View.EditorOnly,edit:printpreview,printuserfile,'
+				 'command:View.EditorAndPreview,edit:printpreview,printuserfile'}),
+		[r'^Preview: PreviewOnly, top line 1, editor top line 0, caret line 1$', r'^Preview: EditorOnly, top line 0, editor top line 1, caret line 1$',
+		 r'^User file:$', r'<PreviewLayout File="\S*preview\.md" Layout="EditorOnly"/>',
+		 r'^Preview: EditorAndPreview, top line 1, editor top line 1, caret line 1$', r'^User file:$'], [r'Layout="PreviewOnly"', r'Layout="EditorAndPreview"']),
+	('docs-preview-layout-kept', dict(MakeDocsPreviewCopy('  <PreviewLayout File="{folder}/Docs/preview.md" Layout="PreviewOnly"/>\n'), **{
+		#A page opened shows the layout its tab was left in.
+		'WAIT_INDEX': '1', 'OPEN': 'Docs/preview.md', 'DEBUG': 'checked,wait:100,edit:printpreview'}),
+		[r'^Preview: PreviewOnly, top line 1, editor top line 0, caret line 1$'], []),
+	('docs-preview-links', dict(MakeDocsCopy(), **{
+		#A press on a preview's link: a reference to code goes to what it names (Back returns), a link to another page
+		#opens it at its anchor's heading, a link to a heading of the page scrolls the preview there (the editor
+		#follows), a link to another website shows its address and copies it.
+		'WAIT_INDEX': '1', 'OPEN': 'Docs/preview.md',
+		'DEBUG': 'checked,wait:100,edit:previewlink:the code,wait:100,edit:printpreview,edit:previewlink:https://example.com/,printstatus,'
+				 'edit:printclipboard,edit:previewlink:Shapes.h,edit:print,command:Navigate.Back,edit:print,edit:previewlink:the index,wait:300,edit:print'}),
+		[r'^Preview: EditorAndPreview, top line 18, editor top line 18, caret line 1$', r'^Status line: https://example\.com/ \(copied\)$',
+		 r'^https://example\.com/$', r'Shapes\.h \(focus\) line 1: \[#ifndef __SHAPES_H__\]$', r'preview\.md \(focus\) line 1: \[# Preview\]$',
+		 r'index\.md \(focus\) line 1: \[# Docs\]$'], [r'has no link', r'names no file', r'no such heading']),
+	('docs-preview-scroll', dict(MakeDocsCopy(), **{
+		#The editor and its preview scroll together, by the source line at their tops, each way.
+		'WAIT_INDEX': '1', 'OPEN': 'Docs/preview.md',
+		'DEBUG': 'checked,wait:100,edit:scroll:60,wait:100,edit:printpreview,edit:previewscroll:100,wait:100,edit:printpreview'}),
+		[r'^Preview: EditorAndPreview, top line 60, editor top line 60, caret line 1$',
+		 r'^Preview: EditorAndPreview, top line 100, editor top line 100, caret line 1$'], []),
+	('docs-preview-scroll-off', dict(MakeDocsCopy(), **{
+		#Settings' Editor page: the tick for scrolling a page's preview with its editor, unticked and kept by OK, is
+		#written with the settings, and the editor then scrolls alone.
+		'WAIT_INDEX': '1', 'OPEN': 'Docs/preview.md', 'SETTINGS': MakeSettingsFile(), 'EDITOR_EDITS': 'previewsync:false', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'checked,wait:100,clickmenu:File/Settings...,answered:1,printsettings,edit:scroll:60,wait:100,edit:printpreview'}),
+		[r'^Dialog \[Settings\] answered OK$', r'<Editor Breadcrumbs="true" StickyLines="true" PreviewScrollSync="false"/>',
+		 r'^Preview: EditorAndPreview, top line 1, editor top line 60, caret line 1$'], []),
+	('docs-preview-edit', dict(MakeDocsCopy(), **{
+		#The preview follows the page's edits, after the pause before it is coloured again, the caret's line in view.
+		'WAIT_INDEX': '1', 'OPEN': 'Docs/preview.md',
+		'DEBUG': 'checked,wait:100,edit:caret:120:1,edit:type:Typed ,wait:700,checked,wait:100,edit:printpreview'}),
+		[r'^Preview: EditorAndPreview, top line 1[01][0-9], editor top line 1[01][0-9], caret line 120$',
+		 r'^Paragraph 119-119 "Typed Paragraph 43 of the tail, so the page scrolls\."$'], []),
 	('virtual-after-edits', {
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcExpression.h', 'CARET': '37:18',
 		'EDIT': 'renamable,replace:37|virtual |,caret:37:9,renamable'},

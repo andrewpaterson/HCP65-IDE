@@ -35,6 +35,7 @@ void CIDEEditorSettings::Init(CIDEContent* pcContent)
 	mbBreadcrumbs = true;
 	mbStickyLines = true;
 	mbNameToolTips = true;
+	mbPreviewScrollSync = true;
 	PostInit();
 }
 
@@ -49,6 +50,7 @@ void CIDEEditorSettings::Class(void)
 	U_Bool(mbBreadcrumbs);
 	U_Bool(mbStickyLines);
 	U_Bool(mbNameToolTips);
+	U_Bool(mbPreviewScrollSync);
 }
 
 
@@ -64,14 +66,16 @@ void CIDEEditorSettings::Free(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // <Editor Breadcrumbs="true" StickyLines="true"/> in the settings, with
-// NameToolTips="false" when names have no tool tips.  An attribute that
-// isn't there is true.
+// NameToolTips="false" when names have no tool tips and
+// PreviewScrollSync="false" when a page's preview doesn't scroll with its
+// editor.  An attribute that isn't there is true.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEEditorSettings::ReadSettings(CMarkupTag* pcSettings)
 {
 	CMarkupTag*	pcTag;
 	char*		szValue;
+	bool		bNameToolTips;
 
 	pcTag = pcSettings->GetTag("Editor");
 	if (pcTag != NULL)
@@ -81,7 +85,9 @@ void CIDEEditorSettings::ReadSettings(CMarkupTag* pcSettings)
 		szValue = pcTag->GetStringAttribute("StickyLines");
 		mbStickyLines = (szValue == NULL) || (StringCompare(szValue, "false") != 0);
 		szValue = pcTag->GetStringAttribute("NameToolTips");
-		Set(mbBreadcrumbs, mbStickyLines, (szValue == NULL) || (StringCompare(szValue, "false") != 0));
+		bNameToolTips = (szValue == NULL) || (StringCompare(szValue, "false") != 0);
+		szValue = pcTag->GetStringAttribute("PreviewScrollSync");
+		Set(mbBreadcrumbs, mbStickyLines, bNameToolTips, (szValue == NULL) || (StringCompare(szValue, "false") != 0));
 	}
 }
 
@@ -95,6 +101,10 @@ void CIDEEditorSettings::WriteSettings(CXMLWriter* pcWriter)
 	{
 		pcWriter->Attribute("NameToolTips", false);
 	}
+	if (!mbPreviewScrollSync)
+	{
+		pcWriter->Attribute("PreviewScrollSync", false);
+	}
 	pcWriter->End();
 }
 
@@ -106,11 +116,12 @@ void CIDEEditorSettings::WriteSettings(CXMLWriter* pcWriter)
 // tips are turned off.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEEditorSettings::Set(bool bBreadcrumbs, bool bStickyLines, bool bNameToolTips)
+void CIDEEditorSettings::Set(bool bBreadcrumbs, bool bStickyLines, bool bNameToolTips, bool bPreviewScrollSync)
 {
 	mbBreadcrumbs = bBreadcrumbs;
 	mbStickyLines = bStickyLines;
 	mbNameToolTips = bNameToolTips;
+	mbPreviewScrollSync = bPreviewScrollSync;
 	if (!bNameToolTips)
 	{
 		mpcContent->GetQuickDocumentation()->ToolTipsTurnedOff();
@@ -121,4 +132,5 @@ void CIDEEditorSettings::Set(bool bBreadcrumbs, bool bStickyLines, bool bNameToo
 bool CIDEEditorSettings::IsBreadcrumbs(void) const { return mbBreadcrumbs; }
 bool CIDEEditorSettings::IsStickyLines(void) const { return mbStickyLines; }
 bool CIDEEditorSettings::IsNameToolTips(void) const { return mbNameToolTips; }
+bool CIDEEditorSettings::IsPreviewScrollSync(void) const { return mbPreviewScrollSync; }
 

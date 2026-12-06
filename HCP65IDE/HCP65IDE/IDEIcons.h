@@ -70,6 +70,9 @@ enum EIDEToolIcon
 	ITI_Callees,		//An arrow out to the right from a bar.
 	ITI_Autoscroll,		//An arrow into a box.
 	ITI_Export,			//An arrow up out of a tray.
+	ITI_EditorOnly,		//A pane of lines of text.
+	ITI_EditorAndPreview,	//A pane split down the middle: lines of text, and a hill.
+	ITI_PreviewOnly,	//A pane with a hill and a sun in it.
 	ITI_Count
 };
 

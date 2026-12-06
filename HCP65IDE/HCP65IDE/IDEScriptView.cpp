@@ -34,6 +34,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEScript.h"
 
 
+static void CountPreviewColours(CRichBlock* pcBlock, size* puiRuns, size* puiColours);
+static int32 FindPreviewLink(CRichBlock* pcBlock, const char* szText);
+
+
 //HCP65_IDE_EDIT's steps the others don't take, the last of CIDEScript::FindEditStep's tables: what is printed, the
 //pointer, keys and the rest.
 
@@ -866,6 +870,191 @@ void CIDEScript::ViewScroll(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 		pTab->GetPane()->SetScrollPosition(0, cLine.GetTop());
 		mpcContent->GetWindow()->Layout();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printpreview:
+// The active tab's preview: "Preview: <layout>, top line <n>, editor top line <n>, caret line <n>" (from 1), its
+// document's blocks (CRichDocument::Print: kind, source lines from 0, level, title, runs with their style and link),
+// the page's links ("Link <n>: <kind> <target> -> <file>:<line>", a reference's error, a page link's anchor) and how
+// many runs and code colours are coloured; "Preview: none" for a tab without one, "Preview: not parsed" before the
+// edits thread has parsed it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPrintpreview(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEMarkdownPreview>	pPreview;
+	CMarkdownDocument*			pcMarkdown;
+	CRichDocument*				pcDocument;
+	SMarkdownLinkTarget*		psLink;
+	CChars						szText;
+	size						i;
+	size						uiRuns;
+	size						uiColours;
+	int32						iLineHeight;
+	static const char*			aszKinds[] = { "reference", "page", "anchor", "external", "image" };
+
+	pPreview = pTab->GetPreview();
+	if (pPreview.IsNull())
+	{
+		printf("Preview: none\n");
+		fflush(stdout);
+		return;
+	}
+	pcMarkdown = pPreview->GetMarkdown();
+	pcDocument = pPreview->GetView()->GetDocument();
+	if ((pcMarkdown == NULL) || (pcDocument == NULL))
+	{
+		printf("Preview: not parsed\n");
+		fflush(stdout);
+		return;
+	}
+
+	iLineHeight = pTab->GetEditor()->GetFont()->GetLineHeight();
+	printf("Preview: %s, top line %d, editor top line %d, caret line %d\n", CIDEMarkdownPreview::GetLayoutName(pPreview->GetLayout()),
+		   pPreview->IsPreviewShown() ? pPreview->GetView()->GetTopLine() + 1 : 0,
+		   pPreview->IsEditorShown() ? (int)(pTab->GetPane()->GetScrollPosition().y / ((iLineHeight > 0) ? iLineHeight : 1)) + 1 : 0,
+		   (int)pTab->GetEditor()->FindLine(pTab->GetEditor()->GetCaretPosition()) + 1);
+	szText.Init();
+	pcDocument->Print(&szText);
+	printf("%s", szText.Text());
+	szText.Kill();
+
+	for (i = 0; i < pcMarkdown->NumLinks(); i++)
+	{
+		psLink = pcMarkdown->GetLink(i);
+		printf("Link %d: %s %s", (int)i, aszKinds[psLink->eKind], psLink->szTarget.Text());
+		if ((psLink->eKind == MLK_Reference) && (psLink->eReference == MR_Error))
+		{
+			printf(" error: %s", psLink->szMessage.Text());
+		}
+		else if ((psLink->eKind == MLK_Reference) || (psLink->eKind == MLK_Page) || (psLink->eKind == MLK_Image))
+		{
+			printf(" -> %s", psLink->bFound ? GetIDEFileNamePart(psLink->szFile.Text()) : "not found");
+			if (psLink->eKind == MLK_Reference)
+			{
+				printf(":%d", psLink->iTargetLine);
+			}
+		}
+		if (!psLink->szAnchor.Empty())
+		{
+			printf(" #%s", psLink->szAnchor.Text());
+		}
+		printf("\n");
+	}
+
+	uiRuns = 0;
+	uiColours = 0;
+	CountPreviewColours(pcDocument->GetRoot(), &uiRuns, &uiColours);
+	printf("Preview coloured: %d runs, %d code colours\n", (int)uiRuns, (int)uiColours);
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of a block's runs, and its children's, have colours of their
+// own, and how many colours are over its code.
+//
+//////////////////////////////////////////////////////////////////////////
+static void CountPreviewColours(CRichBlock* pcBlock, size* puiRuns, size* puiColours)
+{
+	size	i;
+
+	for (i = 0; i < pcBlock->NumRuns(); i++)
+	{
+		if (pcBlock->GetRun(i)->bColour)
+		{
+			(*puiRuns)++;
+		}
+	}
+	*puiColours += pcBlock->asColours.NumElements();
+	for (i = 0; i < pcBlock->NumChildren(); i++)
+	{
+		CountPreviewColours(pcBlock->GetChild(i), puiRuns, puiColours);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// previewlink:<...>:
+// previewlink:<text>: as a press on the active tab's preview's first link whose run's text is <text>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPreviewlink(const char* szArgument, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEMarkdownPreview>	pPreview;
+	CRichDocument*				pcDocument;
+	int32						iLink;
+
+	pPreview = pTab->GetPreview();
+	pcDocument = pPreview.IsNotNull() ? pPreview->GetView()->GetDocument() : NULL;
+	iLink = pcDocument ? FindPreviewLink(pcDocument->GetRoot(), szArgument) : -1;
+	if (iLink < 0)
+	{
+		printf("The preview has no link %s\n", szArgument);
+		fflush(stdout);
+		return;
+	}
+	mpcContent->GetMarkdownPreviews()->LinkPressed(&pPreview->GetView(), pcDocument->GetLink(iLink));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The link of the first run in pcBlock, or its children, whose text is
+// szText; -1 if none.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 FindPreviewLink(CRichBlock* pcBlock, const char* szText)
+{
+	size		i;
+	SRichRun*	psRun;
+	int32		iLink;
+
+	for (i = 0; i < pcBlock->NumRuns(); i++)
+	{
+		psRun = pcBlock->GetRun(i);
+		if ((psRun->iLink >= 0) && (psRun->uiLength == strlen(szText)) && (memcmp(pcBlock->szText.Text() + psRun->uiStart, szText, psRun->uiLength) == 0))
+		{
+			return psRun->iLink;
+		}
+	}
+	for (i = 0; i < pcBlock->NumChildren(); i++)
+	{
+		iLink = FindPreviewLink(pcBlock->GetChild(i), szText);
+		if (iLink >= 0)
+		{
+			return iLink;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// previewscroll:<...>:
+// previewscroll:<line>: the active tab's preview scrolled as the user would, putting the source line (from 1) at its
+// top, and laid out so.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewPreviewscroll(const char* szArgument, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEMarkdownPreview>	pPreview;
+	Ptr<CScrollPane>			pPane;
+
+	pPreview = pTab->GetPreview();
+	if (pPreview.IsNull())
+	{
+		return;
+	}
+	pPane = pPreview->GetView()->GetScrollPane();
+	pPane->SetScrollPosition(pPane->GetScrollPosition().x, pPreview->GetView()->FindLineY(atoi(szArgument) - 1));
+	mpcContent->GetWindow()->Layout();
 }
 
 

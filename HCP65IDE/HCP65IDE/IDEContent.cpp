@@ -44,6 +44,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_FONT_CHARACTERS		" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
 #define IDE_EXPLORER_WIDTH		320
 #define IDE_BOLD_WEIGHT			700.0f	//Inter's bold.
+#define IDE_PREVIEW_FONT_SIZE	14		//A page's preview's text, in pixels.
+//The preview's characters: the code's, and the punctuation and symbols the pages use (a missing one isn't drawn).
+#define IDE_PREVIEW_FONT_CHARACTERS	IDE_FONT_CHARACTERS "\xE2\x80\xA2\xE2\x97\xA6\xE2\x80\x93\xE2\x80\x94\xE2\x80\x98\xE2\x80\x99\xE2\x80\x9C\xE2\x80\x9D\xE2\x80\xA6\xC3\x97\xE2\x86\x92\xE2\x86\x90\xE2\x89\xA4\xE2\x89\xA5\xE2\x89\xA0\xC2\xB0\xC2\xB1\xC3\xA9"
 #define IDE_BOTTOM_HEIGHT		180
 #define IDE_STATUS_SHOWN		10000	//How long (ms) a status message stays.
 #define IDE_PROGRESS_POLL		250		//How often (ms) the indexing's progress is shown while it lasts.
@@ -197,6 +200,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpBoldColours);
 	M_Pointer(mpTheme);
 	M_Pointer(mpCodeFamily);
+	M_Pointer(mpPreviewFamily);
 	M_Pointer(mpDimFont);
 	U_Pointer(msDialogLook.pcTheme);
 	U_Pointer(msDialogLook.pcDimFont);
@@ -273,6 +277,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpProblems);
 	M_Pointer(mpDocuments);
 	M_Pointer(mpDocumentAnchors);
+	M_Pointer(mpMarkdownPreviews);
 	M_Pointer(mpEditedFiles);
 	M_Pointer(mpSolutions);
 	M_Pointer(mpBuilding);
@@ -442,6 +447,14 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 		return gcLogger.Error2(__METHOD__, " Could not load the code font [", szCodeFont, "].", NULL);
 	}
 
+	//A page's preview: the interface's font (Inter has no italic face here: italic is upright).
+	mpPreviewFamily = OMalloc<CFontFamily>("Inter", IDE_PREVIEW_FONT_CHARACTERS, (float32)IDE_PREVIEW_FONT_SIZE, pWindow->GetColourOrder());
+	if (!mpPreviewFamily->SetFace(FS_Regular, szUIFont) || !mpPreviewFamily->SetFace(FS_Bold, szUIFont, IDE_BOLD_WEIGHT) ||
+		!mpPreviewFamily->SetFace(FS_Italic, szUIFont) || !mpPreviewFamily->SetFace(FS_BoldItalic, szUIFont, IDE_BOLD_WEIGHT))
+	{
+		return gcLogger.Error2(__METHOD__, " Could not load the preview's font [", szUIFont, "].", NULL);
+	}
+
 	//The docking: the open files in the document well, the tool windows around it, see CDockManager.
 	mpTurnedWhite = GenerateIDEFont(szUIFont, "Inter 13px Turned", 13.0f, pWindow->GetColourOrder(), FT_Clockwise);
 	if (mpTurnedWhite.IsNotNull())
@@ -533,6 +546,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpIndexing = OMalloc<CIDEIndexing>(this);
 	mpProblems = OMalloc<CIDEProblems>(this);
 	mpDocumentAnchors = OMalloc<CIDEDocumentAnchors>(this);
+	mpMarkdownPreviews = OMalloc<CIDEMarkdownPreviews>(this);
 	mpEditedFiles = OMalloc<CIDEEditedFiles>(this);
 	mpDocuments = OMalloc<CIDEDocuments>(this);
 	mpSolutions = OMalloc<CIDESolutions>(this);
@@ -549,6 +563,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpUserFile->AddPart(&mpBookmarks);
 	mpUserFile->AddPart(&mpRecent);
 	mpUserFile->AddPart(&mpNavigator);
+	mpUserFile->AddPart(&mpMarkdownPreviews);
 	mpGitStatus = OMalloc<CIDEGitStatus>(this);
 	mpDiffs = OMalloc<CIDEDiffs>(this);
 	mpAskClaude = OMalloc<CIDEAskClaude>(this);
@@ -720,6 +735,7 @@ void CIDEContent::ViewMenuOpening(CMenuContainer* pcMenu)
 	mpViewMenu->AddItem(mpCommands->Find("View.ParameterInfo"));
 	mpViewMenu->AddItem(mpCommands->Find("View.TypeInfo"));
 	mpViewMenu->AddItem(mpCommands->Find("View.QuickDocumentation"));
+	mpMarkdownPreviews->AddViewItems(mpViewMenu);
 	mpSettings->AddViewItems(mpViewMenu);
 }
 
@@ -767,6 +783,7 @@ void CIDEContent::AddCommands(void)
 	mpQuickDefinition->AddCommands(mpCommands);
 	mpParameterInfo->AddCommands(mpCommands);
 	mpQuickDocumentation->AddCommands(mpCommands);
+	mpMarkdownPreviews->AddCommands(mpCommands);
 	mpCompletion->AddCommands(mpCommands);
 	mpHierarchy->AddCommands(mpCommands);
 	mpToolWindows->AddCommands(mpCommands);
@@ -1008,7 +1025,10 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 		}
 		pTab->ShowModified();
 	}
+	//A page's preview does what waited for it to be laid out (laid out since the last tick) before it is given more.
+	mpMarkdownPreviews->Poll();
 	iSoonest = ChooseIDESoonerWait(iSoonest, mpEditedFiles->UpdateEditedTabs(iNow));
+	iSoonest = ChooseIDESoonerWait(iSoonest, mpMarkdownPreviews->GetWait());
 	iSoonest = ChooseIDESoonerWait(iSoonest, UpdateStatusLine(iNow));
 
 	//Each editor's breadcrumbs and sticky lines follow its caret, its scrolling and its outline.
@@ -1163,6 +1183,7 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 	mpLinkInfo->TabClosed(pTab);
 	mpParameterInfo->TabClosed(pTab);
 	mpQuickDocumentation->TabClosed(pTab);
+	mpMarkdownPreviews->TabClosed(pTab);
 	mpCompletion->TabClosed(pTab);
 	mpRecent->FileClosed(pTab);
 	pTab->GetEditor()->GetUndoEvent()->Remove(&mpEdit);
@@ -1348,6 +1369,7 @@ Ptr<CIDEBuilding> CIDEContent::GetBuilding(void) const { return mpBuilding; }
 Ptr<CIDESolutions> CIDEContent::GetSolutions(void) const { return mpSolutions; }
 Ptr<CIDEDocuments> CIDEContent::GetDocuments(void) const { return mpDocuments; }
 Ptr<CIDEDocumentAnchors> CIDEContent::GetDocumentAnchors(void) const { return mpDocumentAnchors; }
+Ptr<CIDEMarkdownPreviews> CIDEContent::GetMarkdownPreviews(void) const { return mpMarkdownPreviews; }
 Ptr<CIDEEditedFiles> CIDEContent::GetEditedFiles(void) const { return mpEditedFiles; }
 
 
@@ -1365,6 +1387,7 @@ Ptr<CIDEPasteHistory> CIDEContent::GetPasteHistory(void) const { return mpPasteH
 Ptr<CFontColours> CIDEContent::GetFontColours(void) const { return mpFontColours; }
 Ptr<CFontColours> CIDEContent::GetBoldColours(void) const { return mpBoldColours; }
 Ptr<CFontFamily> CIDEContent::GetCodeFamily(void) const { return mpCodeFamily; }
+Ptr<CFontFamily> CIDEContent::GetPreviewFamily(void) const { return mpPreviewFamily; }
 Ptr<CFont> CIDEContent::GetDimFont(void) const { return mpDimFont; }
 Ptr<CFont> CIDEContent::GetMatchFont(void) const { return mpMatchFont; }
 Ptr<CImageCel> CIDEContent::GetFolderIcon(void) const { return mpFolderIcon; }

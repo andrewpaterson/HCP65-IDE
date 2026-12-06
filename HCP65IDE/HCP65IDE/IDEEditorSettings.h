@@ -32,8 +32,9 @@ class CIDEContent;
 //What Settings' Editor page says of the editors, kept as <Editor Breadcrumbs="true" StickyLines="true"/> in the
 //settings (CleanupPlan3 G12: three features each kept an attribute of it): whether an editor shows breadcrumbs (what
 //its caret is in) and sticky lines (the first lines of what the top of its view is in), which CIDEStructure shows,
-//and whether a name has a tool tip, which CIDEQuickDocumentation shows.  Without the tag editors show both and names
-//have tool tips; NameToolTips="false" is written only when they don't.
+//whether a name has a tool tip, which CIDEQuickDocumentation shows, and whether a page's preview and its editor scroll
+//together (CIDEMarkdownPreview).  Without the tag editors show both, names have tool tips and previews scroll with
+//their editors; NameToolTips="false" and PreviewScrollSync="false" are written only when they don't.
 class CIDEEditorSettings : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEEditorSettings);
@@ -42,6 +43,7 @@ protected:
 	bool	mbBreadcrumbs;
 	bool	mbStickyLines;
 	bool	mbNameToolTips;
+	bool	mbPreviewScrollSync;
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -50,10 +52,11 @@ public:
 
 	void	ReadSettings(CMarkupTag* pcSettings);
 	void	WriteSettings(CXMLWriter* pcWriter);
-	void	Set(bool bBreadcrumbs, bool bStickyLines, bool bNameToolTips);
+	void	Set(bool bBreadcrumbs, bool bStickyLines, bool bNameToolTips, bool bPreviewScrollSync);
 	bool	IsBreadcrumbs(void) const;
 	bool	IsStickyLines(void) const;
 	bool	IsNameToolTips(void) const;
+	bool	IsPreviewScrollSync(void) const;
 };
 
 

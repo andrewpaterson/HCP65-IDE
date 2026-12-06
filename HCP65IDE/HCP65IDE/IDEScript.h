@@ -480,6 +480,9 @@ protected:
 	void	ViewSwitcherRelease(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintbookmarks(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewScroll(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewPrintpreview(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewPreviewlink(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewPreviewscroll(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintprompt(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintoutline(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewChooserbutton(const char* szArgument, Ptr<CIDEEditorTab> pTab);

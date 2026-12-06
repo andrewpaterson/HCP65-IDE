@@ -294,7 +294,8 @@ void CIDEEditedFiles::AddEditedFile(size uiProject, const char* szFileName, cons
 //
 // What the edits thread made shown: the highlights of each file whose
 // editor hasn't changed since its text was given (one that has is given
-// again), and the text each file's index has.  Without bWait, false if
+// again), with a page's parse for its preview, and the text each file's
+// index has.  Without bWait, false if
 // the thread hasn't finished.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -328,6 +329,7 @@ bool CIDEEditedFiles::TakeEditedFiles(bool bWait)
 			pTab->SetHighlights(&psFile->acHighlights);
 			pTab->SetSyntaxRanges(&psFile->asSyntaxRanges, psFile->uiChanges);
 			pTab->SetOutline(&psFile->cOutline, psFile->uiChanges);
+			mpcContent->GetMarkdownPreviews()->PageParsed(pTab, psFile);
 		}
 		if (pTab.IsNotNull() && psFile->bChecked && (pTab->GetEditor()->GetChangeCount() == psFile->uiChanges))
 		{

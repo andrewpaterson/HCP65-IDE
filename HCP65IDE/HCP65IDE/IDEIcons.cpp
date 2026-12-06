@@ -301,6 +301,41 @@ static const float64 gafPreview[] =
 	9.0, 8.0, 11.5, 8.0,
 	9.0, 10.0, 11.5, 10.0,
 };
+static const float64 gafEditorOnly[] =
+{
+	2.5, 3.5, 13.5, 3.5,
+	13.5, 3.5, 13.5, 12.5,
+	13.5, 12.5, 2.5, 12.5,
+	2.5, 12.5, 2.5, 3.5,
+	4.5, 6.0, 11.5, 6.0,
+	4.5, 8.0, 9.5, 8.0,
+	4.5, 10.0, 11.5, 10.0,
+};
+static const float64 gafEditorAndPreview[] =
+{
+	2.5, 3.5, 13.5, 3.5,
+	13.5, 3.5, 13.5, 12.5,
+	13.5, 12.5, 2.5, 12.5,
+	2.5, 12.5, 2.5, 3.5,
+	8.0, 3.5, 8.0, 12.5,
+	4.0, 6.0, 6.5, 6.0,
+	4.0, 8.0, 6.5, 8.0,
+	4.0, 10.0, 6.5, 10.0,
+	9.5, 10.5, 10.75, 8.0,
+	10.75, 8.0, 12.0, 10.5,
+};
+static const float64 gafPreviewOnly[] =
+{
+	2.5, 3.5, 13.5, 3.5,
+	13.5, 3.5, 13.5, 12.5,
+	13.5, 12.5, 2.5, 12.5,
+	2.5, 12.5, 2.5, 3.5,
+	4.5, 10.5, 7.0, 7.0,
+	7.0, 7.0, 9.0, 9.5,
+	9.0, 9.5, 10.0, 8.5,
+	10.0, 8.5, 11.5, 10.5,
+	10.5, 5.5, 11.0, 5.5,
+};
 static const float64 gafSingleClick[] =
 {
 	4.5, 2.5, 4.5, 12.5,
@@ -453,6 +488,9 @@ static const SIDEIconLines	gasIDEToolIcons[] =
 	IDE_ICON_LINES(Callees),
 	IDE_ICON_LINES(Autoscroll),
 	IDE_ICON_LINES(Export),
+	IDE_ICON_LINES(EditorOnly),
+	IDE_ICON_LINES(EditorAndPreview),
+	IDE_ICON_LINES(PreviewOnly),
 };
 static_assert(sizeof(gasIDEToolIcons) / sizeof(SIDEIconLines) == ITI_Count, "Each EIDEToolIcon needs its lines in gasIDEToolIcons.");
 

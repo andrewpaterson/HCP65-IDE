@@ -303,6 +303,12 @@
     <ClCompile Include="IDEDocumentAnchors.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEMarkdownPreview.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEMarkdownPreviews.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEEditedFiles.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -711,6 +717,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEDocumentAnchors.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEMarkdownPreview.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEMarkdownPreviews.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditedFiles.h">

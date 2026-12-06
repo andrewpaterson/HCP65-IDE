@@ -53,6 +53,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "GitLib/GitStatus.h"
 #include "GitLib/GitLineChanges.h"
 #include "IDEListingSource.h"
+#include "IDEMarkdownPreview.h"
 
 
 #define IDE_RECOLOUR_DELAY		400		//Milliseconds after the last edit before the text is highlighted again.
@@ -85,6 +86,7 @@ protected:
 	Ptr<CIDEBreadcrumbs>	mpBreadcrumbs;	//Made when breadcrumbs are first shown.
 	Ptr<CIDEStickyLines>	mpStickyLines;	//Made when sticky lines are first shown.
 	Ptr<CIDEFindBar>	mpFindBar;		//Made when Find is first opened in it.
+	Ptr<CIDEMarkdownPreview>	mpPreview;	//A documentation page's: the view in a split beside its preview (MakePreview).
 	size				muiKeptUsagesLayer;	//The editor's layer of highlights for usages kept highlighted, MAX_SIZE until made.
 	size				muiLinkLayer;		//Its layer for the name underlined as a link, MAX_SIZE until made.
 	Ptr<CDockPane>		mpDockPane;  //The document pane it is shown in.
@@ -152,6 +154,8 @@ public:
 	Ptr<CIDEStickyLines>	GetStickyLines(void) const;
 	void				SetFindBar(Ptr<CIDEFindBar> pFindBar);
 	Ptr<CIDEFindBar>	GetFindBar(void) const;
+	Ptr<CIDEMarkdownPreview>	MakePreview(CIDEContent* pcContent, EIDEPreviewLayout eLayout);
+	Ptr<CIDEMarkdownPreview>	GetPreview(void) const;
 	size				GetKeptUsagesLayer(ARGB32 sColour);
 	size				GetLinkLayer(ARGB32 sColour);
 	size				GetBarChanges(void) const;

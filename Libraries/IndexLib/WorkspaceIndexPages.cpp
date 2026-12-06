@@ -76,9 +76,10 @@ bool CWorkspaceIndex::SetSiteSymbols(const char* szTable, const char* szFiles, c
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The website whose mkdocs.yml is szMkdocsFile: its symbol table and list
-// of files (made by its build in .symbols beside it), relative to the
-// folder holding the repositories, two up.  False if there are none.
+// The website whose mkdocs.yml is szMkdocsFile: its map of pages
+// (GetDocsSiteMap), and its symbol table and list of files (made by its
+// build in .symbols beside it), relative to the folder holding the
+// repositories, two up.  False if there are none.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWorkspaceIndex::SetDocsSite(const char* szMkdocsFile)
@@ -95,6 +96,9 @@ bool CWorkspaceIndex::SetDocsSite(const char* szMkdocsFile)
 	szName.Init();
 	mszDocsSite.Set(szMkdocsFile);
 	cFileUtil.FullPath(&mszDocsSite);
+	mcDocsSite.Kill();
+	mcDocsSite.Init();
+	mcDocsSite.Read(mszDocsSite.Text());
 	cFileUtil.SplitPath(szMkdocsFile, &szName, &szFolder);
 	cFileUtil.FullPath(&szFolder);
 	szTable.Init(szFolder);
@@ -782,4 +786,5 @@ void CWorkspaceIndex::GetPageFiles(CArrayChars* paszDest)
 
 bool CWorkspaceIndex::HasSiteSymbols(void) const { return mbSiteSymbols; }
 char* CWorkspaceIndex::GetDocsSite(void) { return mszDocsSite.Text(); }
+CDocsSite* CWorkspaceIndex::GetDocsSiteMap(void) { return mcDocsSite.IsRead() ? &mcDocsSite : NULL; }
 

@@ -99,6 +99,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEReformat.h"
 #include "IDEOccurrences.h"
 #include "IDEDocumentAnchors.h"
+#include "IDEMarkdownPreviews.h"
 #include "IDEEditedFiles.h"
 #include "IDEBreakpoints.h"
 #include "IDENavigationHistory.h"
@@ -202,6 +203,7 @@ protected:
 	Ptr<CFontColours>			mpBoldColours;
 	Ptr<CWindowTheme>			mpTheme;
 	Ptr<CFontFamily>			mpCodeFamily;
+	Ptr<CFontFamily>			mpPreviewFamily;	//A documentation page's preview's text: the interface's font, 14 pixels.
 	Ptr<CFont>					mpDimFont;			//A dialog's dividers' titles.
 	SDialogLook					msDialogLook;
 	Ptr<CMenuBar>				mpMenuBar;
@@ -280,6 +282,7 @@ protected:
 	Ptr<CIDEProblems>			mpProblems;			//The Problems tab.
 	Ptr<CIDEDocuments>			mpDocuments;		//The open files' tabs.
 	Ptr<CIDEDocumentAnchors>	mpDocumentAnchors;	//The places in the open files that follow their edits.
+	Ptr<CIDEMarkdownPreviews>	mpMarkdownPreviews;	//The documentation pages' previews in their tabs.
 	Ptr<CIDEEditedFiles>		mpEditedFiles;		//The open files' traffic with the code model's edits thread.
 	Ptr<CIDESolutions>			mpSolutions;		//Opening, adding and removing solutions, and the recent ones.
 	Ptr<CIDEBuilding>			mpBuilding;			//Build, its menu and tab, and the listings.
@@ -347,6 +350,7 @@ public:
 	Ptr<CFontColours>	GetFontColours(void) const;
 	Ptr<CFontColours>	GetBoldColours(void) const;
 	Ptr<CFontFamily>	GetCodeFamily(void) const;
+	Ptr<CFontFamily>	GetPreviewFamily(void) const;
 	Ptr<CFont>			GetDimFont(void) const;
 	Ptr<CFont>			GetMatchFont(void) const;
 	Ptr<CImageCel>		GetFolderIcon(void) const;
@@ -364,6 +368,7 @@ public:
 	Ptr<CIDEScript>			GetScript(void) const;
 	Ptr<CIDEDocuments>		GetDocuments(void) const;
 	Ptr<CIDEDocumentAnchors>	GetDocumentAnchors(void) const;
+	Ptr<CIDEMarkdownPreviews>	GetMarkdownPreviews(void) const;
 	Ptr<CIDEEditedFiles>		GetEditedFiles(void) const;
 	Ptr<CIDESolutions>		GetSolutions(void) const;
 	Ptr<CIDEBuilding>		GetBuilding(void) const;

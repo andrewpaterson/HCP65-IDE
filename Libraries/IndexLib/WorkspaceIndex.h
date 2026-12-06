@@ -37,6 +37,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BuildLib/BuildWorkspace.h"
 #include "SymbolTable.h"
 #include "ReferenceResolver.h"
+#include "DocsSite.h"
 
 
 //A problem a build would give in one file of a unit: a preprocessor's message, the parser's or a check's error, or a
@@ -177,6 +178,7 @@ protected:
 	CChars						mszSiteRoot;			//the folder they are relative to (ending in a separator),
 	bool						mbSiteSymbols;			//and whether it was read (SetSiteSymbols).
 	CChars						mszDocsSite;			//The website's mkdocs.yml (SetDocsSite), empty if there is none.
+	CDocsSite					mcDocsSite;				//Its map of the pages (links between them, snippets), read by SetDocsSite.
 
 	CWorkspaceProjectFiles		mcProjectFiles;			//Each project item's full path, in any case, to its project's index (FindProjectOfFile), in the projects' order.
 	bool						mbProjectFiles;			//They have been found since the workspace last changed (FindProjectFiles).
@@ -213,6 +215,7 @@ public:
 	bool			SetSiteSymbols(const char* szTable, const char* szFiles, const char* szRoot);
 	bool			SetDocsSite(const char* szMkdocsFile);
 	char*			GetDocsSite(void);
+	CDocsSite*		GetDocsSiteMap(void);
 	virtual bool	FindDocsSite(CChars* pszMkdocsFile);
 	bool			HasSiteSymbols(void) const;
 	void			IndexPages(void);

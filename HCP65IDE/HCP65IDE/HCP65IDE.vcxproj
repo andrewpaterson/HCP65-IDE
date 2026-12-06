@@ -250,6 +250,8 @@
     <ClCompile Include="IDEPasteHistory.cpp" />
     <ClCompile Include="IDEOccurrences.cpp" />
     <ClCompile Include="IDEDocumentAnchors.cpp" />
+    <ClCompile Include="IDEMarkdownPreview.cpp" />
+    <ClCompile Include="IDEMarkdownPreviews.cpp" />
     <ClCompile Include="IDEEditedFiles.cpp" />
     <ClCompile Include="IDELineTables.cpp" />
     <ClCompile Include="IDEBreakpoints.cpp" />
@@ -388,6 +390,8 @@
     <ClInclude Include="IDEPasteHistory.h" />
     <ClInclude Include="IDEOccurrences.h" />
     <ClInclude Include="IDEDocumentAnchors.h" />
+    <ClInclude Include="IDEMarkdownPreview.h" />
+    <ClInclude Include="IDEMarkdownPreviews.h" />
     <ClInclude Include="IDEEditedFiles.h" />
     <ClInclude Include="IDELineTables.h" />
     <ClInclude Include="IDEBreakpoints.h" />

@@ -33,13 +33,13 @@ class CMarkdownHighlighter
 {
 public:
 	static void				Highlight(const char* szPage, CArrayPageReferences* pasReferences, CArrayHighlights* pacDest);
+	static void				HighlightCppLine(int iLine, const char* szLine, int iLength, bool* pbComment, CArrayHighlights* pacDest);
+	static ECPPHighlight	GetSymbolHighlight(int iSymbolKind);
+	static bool				IsCppFence(const char* szInfo, int iLength);
 
 protected:
-	static void				HighlightCppLine(int iLine, const char* szLine, int iLength, bool* pbComment, CArrayHighlights* pacDest);
 	static void				HighlightComments(int iLine, const char* szLine, int iLength, bool* pbComment, CArrayHighlights* pacDest);
-	static ECPPHighlight	GetSymbolHighlight(int iSymbolKind);
 	static bool				IsHeading(const char* szLine, int iLength);
-	static bool				IsCppFence(const char* szInfo, int iLength);
 	static bool				IsCppKeyword(const char* szWord, int iLength);
 	static void				Add(CArrayHighlights* pacDest, int iLine, int iColumn, int iLength, ECPPHighlight eKind);
 };

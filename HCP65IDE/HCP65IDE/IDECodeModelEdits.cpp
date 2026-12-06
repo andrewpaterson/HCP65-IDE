@@ -21,6 +21,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/TextFile.h"
 #include "IndexLib/MarkdownHighlighter.h"
+#include "IndexLib/MarkdownParser.h"
+#include "BaseLib/ConstructorCall.h"
+#include "BaseLib/PointerFunctions.h"
 #include "CppCompilerLib/CPPSemanticPass.h"
 #include "IDECodeModel.h"
 
@@ -51,6 +54,7 @@ void SIDEEditedFile::Init(size uiProject, const char* szFileName, const char* sz
 	bHighlighted = false;
 	asSyntaxRanges.Init();
 	cOutline.Init();
+	pcMarkdown = NULL;
 	bCheck = false;
 	cProblems.Init();
 	bChecked = false;
@@ -80,6 +84,7 @@ void SIDEEditedFile::SetUnit(size uiProject, const char* szUnit, const char* szT
 void SIDEEditedFile::Kill(void)
 {
 	cProblems.Kill();
+	SafeKill(pcMarkdown);
 	cOutline.Kill();
 	asSyntaxRanges.Kill();
 	acHighlights.Kill();
@@ -349,9 +354,10 @@ void CIDECodeModel::WaitForEditedFiles(void)
 // An edited documentation page: its references to code resolved again
 // from its editor's text (CWorkspaceIndex::IndexPage), so its places in
 // the index are where they are now; its colours (CMarkdownHighlighter: a
-// reference as what it names); and its problems, what the website's build
-// would say of it: a reference that names nothing is an error, a plain
-// code span naming a symbol a warning.  It isn't C++: nothing is parsed.
+// reference as what it names) with the page parsed for its preview
+// (ParsePage); and its problems, what the website's build would say of
+// it: a reference that names nothing is an error, a plain code span
+// naming a symbol a warning.  It isn't C++: nothing is compiled.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::ProcessEditedPage(SIDEEditedFile* psFile)
@@ -375,6 +381,7 @@ void CIDECodeModel::ProcessEditedPage(SIDEEditedFile* psFile)
 	if (psFile->bHighlight && szText)
 	{
 		CMarkdownHighlighter::Highlight(szText, &asReferences, &psFile->acHighlights);
+		psFile->pcMarkdown = ParsePage(psFile->szFileName.Text(), szText, &asReferences);
 		psFile->bHighlighted = true;
 	}
 	if (psFile->bCheck)
@@ -393,6 +400,64 @@ void CIDECodeModel::ProcessEditedPage(SIDEEditedFile* psFile)
 	}
 	CReferenceResolver::KillPageReferences(&asReferences);
 	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A page parsed for its preview (CMarkdownParser, with the website's map
+// of pages for its links and snippets).  Its references are those the
+// page's references were resolved to (pasReferences, by the index and
+// the website's table, as its colours are), each found by its line and
+// text in the order they are written.
+//
+//////////////////////////////////////////////////////////////////////////
+CMarkdownDocument* CIDECodeModel::ParsePage(const char* szFileName, const char* szText, CArrayPageReferences* pasReferences)
+{
+	CMarkdownParser			cParser;
+	CMarkdownDocument*		pcDocument;
+	SMarkdownLinkTarget*	psLink;
+	SPageReference*			psReference;
+	CArrayInt				aiUsed;
+	size					i;
+	size					j;
+
+	pcDocument = NewMalloc<CMarkdownDocument>();
+	pcDocument->Init();
+	cParser.Init(GetDocsSiteMap(), NULL);
+	cParser.Parse(szText, szFileName, pcDocument);
+	cParser.Kill();
+
+	aiUsed.Init();
+	for (j = 0; j < pasReferences->NumElements(); j++)
+	{
+		aiUsed.Add(0);
+	}
+	for (i = 0; i < pcDocument->NumLinks(); i++)
+	{
+		psLink = pcDocument->GetLink(i);
+		if (psLink->eKind != MLK_Reference)
+		{
+			continue;
+		}
+		for (j = 0; j < pasReferences->NumElements(); j++)
+		{
+			psReference = pasReferences->Get(j);
+			if ((aiUsed.GetValue(j) == 0) && (psReference->eKind != PRK_Warning) && (psReference->iLine == psLink->iLine) && psReference->szText.Equals(psLink->szTarget))
+			{
+				aiUsed.SetValue(j, 1);
+				psLink->eReference = (psReference->eKind == PRK_Link) ? MR_Link : MR_Error;
+				psLink->bFound = psReference->eKind == PRK_Link;
+				psLink->iSymbolKind = psReference->iSymbolKind;
+				psLink->iTargetLine = psReference->iTargetLine;
+				psLink->szFile.Set(psReference->szFile);
+				psLink->szMessage.Set(psReference->szMessage);
+				break;
+			}
+		}
+	}
+	aiUsed.Kill();
+	return pcDocument;
 }
 
 
