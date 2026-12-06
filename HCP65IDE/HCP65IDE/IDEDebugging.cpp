@@ -1009,9 +1009,10 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 //
 // The debugger's script's first step, as its row says (FindDebugStep):
 // taken off once it is done, else asked again at the next poll.  A step
-// that waits for the debugger to be stopped waits; one that is no row
-// says so and is taken off (CleanupPlan2 question 17: it waited for a
-// stop, and outside debugging for ever).
+// that waits for the debugger to be stopped waits, or with no session
+// says so and is taken off; one that is no row says so and is taken off
+// (CleanupPlan2 question 17: it waited for a stop, and outside debugging
+// for ever).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::RunDebugScript(void)
@@ -1052,6 +1053,12 @@ void CIDEDebugging::RunDebugScript(void)
 	else if ((psStep->eWhen == IDSW_Any) || mcDebugger.IsStopped() || ((psStep->eWhen == IDSW_StoppedOrIdle) && !mcDebugger.IsDebugging()))
 	{
 		bDone = (this->*psStep->fStep)(GetIDEScriptStepArgument(szCommand, psStep->szName, psStep->bPrefix));
+	}
+	else if (psStep->eWhen == IDSW_Stopped)
+	{
+		//A step that waits for a stop (stop, over, continue...) with no session to stop says so and is taken off, as
+		//stopped and settled are (CleanupPlan2 K6): it waited until the checks' time limit.
+		bDone = SayNoSession(psStep->szName);
 	}
 	else
 	{

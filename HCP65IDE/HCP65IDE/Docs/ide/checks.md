@@ -56,7 +56,8 @@ now), `gitread` (git's statuses read and shown), `editsdone` (the open files' ed
 and taken back), `placesshown` (usages, the Project tab's problems and bookmarks that edits moved shown where they
 are now), `completed` (no completion list waiting for its parse), `claudedone` (no Claude request running)
 and `diskfile:<name>` (the file, named from the first solution's folder, on the disk) each hold the script until that
-is so.  `stopped` and `settled` with no debugging session to stop say so and end at once.  What checks one of the
+is so.  `stopped` and `settled`, and the debugger's steps that wait for a stop (`stop`, `over`, `out`, `continue`, `restart`,
+`toggle`), with no debugging session to stop say so and end at once.  What checks one of the
 IDE's own delays waits it out by name, `waitdelay:<name>` (`tip`, `caretusages`, `userfile`, `recent`, `navigation`,
 `bookmarks`, `doubleclick` (the next press a click of its own), `recolour` (an edited text given to the edits
 thread), or `edits` for `EDITS_DELAY`'s), the IDE's constant and a margin.  `wait:<ms>` is left for what has nothing
