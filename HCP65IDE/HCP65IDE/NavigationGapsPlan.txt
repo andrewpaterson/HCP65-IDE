@@ -265,6 +265,11 @@ and tables, or this is a new one; whether the edits thread's colouring of a page
 J. Parameter Info: using-declarations
 -------------------------------------
 
+BUILT 2026-12-06: CIDECodeModel::FindUsingFunctions (FindSiblingFunctions is left as it is: the refactorings use
+it), called by CIDEParameterInfo::FindOverloads after the siblings.  The index already records a using-declaration:
+a reference of usage CPPUT_Alias whose iContainer is the class, so CppCompilerLib is unchanged.  The check
+quick-parameters-using.
+
 What there is: Parameter Info lists the functions CIDECodeModel::FindSiblingFunctions gives (those of the name in
 the called function's class or file).  A base class's functions brought in by "using CBase::Set;" are missed.
 CppCompilerLib's classes know a class's using-declarations (CCPPClasses::ClassUsing, CPPSyntaxUsingDeclaration).

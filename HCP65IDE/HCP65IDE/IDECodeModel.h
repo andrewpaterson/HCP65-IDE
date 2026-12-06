@@ -341,6 +341,7 @@ public:
 	size	FindCallers(const char* szKey, CArrayIDECallRelations* pasDest);
 	size	FindCallees(const char* szKey, CArrayIDECallRelations* pasDest);
 	size	FindSiblingFunctions(const char* szKey, const char* szFileName, CArrayIDELocations* pasDeclared, CArrayIDELocations* pasDefined);
+	size	FindUsingFunctions(const char* szKey, CArrayChars* paszDest);
 	bool	FindAssemblyTarget(const char* szKey, SIDERenameTarget* psDest);
 	size	FindOverrideLocations(const char* szKey, CArrayIDELocations* pasDest);
 	void	GetUsageGroup(SIDELocation* psLocation, CChars* pszProject, CChars* pszClass);

@@ -86,6 +86,7 @@ public:
 protected:
 	bool	UpdateParameterInfo(bool bSay, const char* szKey = NULL);
 	void	FindOverloads(const char* szKey);
+	void	AddOverload(const char* szKey);
 	void	ShowParameters(void);
 	void	ShowOverCaret(void);
 	void	KillOverloads(void);

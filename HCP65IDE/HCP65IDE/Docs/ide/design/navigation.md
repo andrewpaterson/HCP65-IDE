@@ -94,7 +94,9 @@ took 3 to 6 ms together (Release x64, the ModPlay workspace, files not open, 202
 
 Parameter Info finds the call from the text before the caret ([`FindIDECall`]: the innermost open bracket after a
 name that isn't a statement's), and lists the functions of that name that [`CIDECodeModel::FindSiblingFunctions`]
-gives.  Type Info gives a name's declared type as it is written; for an expression it is the checked parse.  A
+gives, then those [`CIDECodeModel::FindUsingFunctions`] gives: every function of the name in a scope that one of the
+class's using-declarations names, found by the index's references of usage [`CPPUT_Alias`] whose container is the class.
+A call that resolves to the base's function itself (`p->Set(1)` on a `CDerived*`) lists the base's only.  Type Info gives a name's declared type as it is written; for an expression it is the checked parse.  A
 macro's name, which the index hasn't, falls back to [`CIDEConvertMacro::FindDefine`], which reads the files' text:
 a place the name is written is its `#define`'s if `# define` is all before it on its line.  A name that isn't a
 macro costs 2 to 3 ms over the IDE's 190 files (2026-11-21), so the pointer asks it too.
@@ -410,7 +412,6 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
   it, which is won't do (the user kept the wait, 2026-12-06).
 - Method Hierarchy's classes are the class view's, up the first base class only; Call Hierarchy has no scope.
 - Quick Documentation reads no markup in a comment (by decision, 2026-12-06).
-- Parameter Info misses a function a using-declaration brings in.
 - Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, not shared between tabs.
 - The Duplicates window has one results pane, without [`CIDEResultsTabs`]' tabs and pin; Extract Method's
   duplicates are looked for in the selection's file only.

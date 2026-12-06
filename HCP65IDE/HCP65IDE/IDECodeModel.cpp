@@ -2334,6 +2334,135 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The functions a using-declaration in the class of the function szKey
+// brings in with szKey's name ("using CBase::Set;" in CDerived for
+// CDerived::Set(float) gives every CBase::Set): their keys added to
+// paszDest, each base's in the order it declares them.  The number of
+// them.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindUsingFunctions(const char* szKey, CArrayChars* paszDest)
+{
+	CCPPIndexSymbol*		pcSymbol;
+	CCPPIndexSymbol*		pcOther;
+	SCPPIndexLocation*		psLocation;
+	SCPPIndexLocation*		psFirst;
+	CArrayChars				aszScopes;
+	CArrayIndexLocations	asFirsts;
+	CArrayInt				aiSymbols;
+	CChars					szScope;
+	CChars					szName;
+	CChars					szParameters;
+	CChars					szOtherScope;
+	CChars					szOtherName;
+	int32					iClass;
+	size					i;
+	size					j;
+	size					uiAt;
+	size					uiFirst;
+	bool					bUsed;
+
+	SplitIDESymbolKey(szKey, &szScope, &szName, &szParameters);
+	szParameters.Kill();
+	uiFirst = paszDest->NumElements();
+	aszScopes.Init();
+
+	mcIndexMutex.Lock();
+	iClass = szScope.Empty() ? -1 : mcIndex.FindSymbolIndex(szScope.Text());
+	if ((iClass >= 0) && !IsCPPClassKind(mcIndex.GetSymbol(iClass)->meKind))
+	{
+		iClass = -1;
+	}
+
+	//The scopes the class's using-declarations of the name name.
+	for (i = 0; (iClass >= 0) && (i < mcIndex.NumSymbols()); i++)
+	{
+		pcSymbol = mcIndex.GetSymbol(i);
+		if (!IsCPPFunctionKind(pcSymbol->meKind))
+		{
+			continue;
+		}
+		bUsed = false;
+		for (j = 0; (j < pcSymbol->NumLocations()) && !bUsed; j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			bUsed = (psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == CPPUT_Alias) && (psLocation->iContainer == iClass);
+		}
+		if (!bUsed)
+		{
+			continue;
+		}
+		SplitIDESymbolKey(pcSymbol->mszKey.Text(), &szOtherScope, &szOtherName, &szParameters);
+		if (szOtherName.Equals(szName) && !szOtherScope.Equals(szScope) && !aszScopes.Contains(szOtherScope.Text()))
+		{
+			aszScopes.Add(szOtherScope.Text());
+		}
+		szParameters.Kill();
+		szOtherName.Kill();
+		szOtherScope.Kill();
+	}
+
+	//Every function of the name in those scopes, in the order they are declared.
+	asFirsts.Init();
+	aiSymbols.Init();
+	for (i = 0; (aszScopes.NumElements() > 0) && (i < mcIndex.NumSymbols()); i++)
+	{
+		pcOther = mcIndex.GetSymbol(i);
+		if (!IsCPPFunctionKind(pcOther->meKind))
+		{
+			continue;
+		}
+		SplitIDESymbolKey(pcOther->mszKey.Text(), &szOtherScope, &szOtherName, &szParameters);
+		bUsed = szOtherName.Equals(szName) && aszScopes.Contains(szOtherScope.Text());
+		szParameters.Kill();
+		szOtherName.Kill();
+		szOtherScope.Kill();
+		if (!bUsed)
+		{
+			continue;
+		}
+		psFirst = NULL;
+		for (j = 0; (j < pcOther->NumLocations()) && !psFirst; j++)
+		{
+			psLocation = pcOther->GetLocation(j);
+			if (psLocation->uiRole != CPPIR_Reference)
+			{
+				psFirst = psLocation;
+			}
+		}
+		if (!psFirst)
+		{
+			continue;
+		}
+		for (uiAt = 0; uiAt < asFirsts.NumElements(); uiAt++)
+		{
+			psLocation = asFirsts.Get(uiAt);
+			if ((psFirst->uiFile < psLocation->uiFile) ||
+				((psFirst->uiFile == psLocation->uiFile) && ComesBeforeIDEPlace(psFirst->iLine, psFirst->iColumn, psLocation->iLine, psLocation->iColumn)))
+			{
+				break;
+			}
+		}
+		asFirsts.InsertAt(psFirst, uiAt);
+		aiSymbols.InsertAt((int)i, uiAt);
+	}
+	for (i = 0; i < aiSymbols.NumElements(); i++)
+	{
+		paszDest->Add(mcIndex.GetSymbol(aiSymbols.GetValue(i))->mszKey.Text());
+	}
+	mcIndexMutex.Unlock();
+
+	aiSymbols.Kill();
+	asFirsts.Kill();
+	aszScopes.Kill();
+	szName.Kill();
+	szScope.Kill();
+	return paszDest->NumElements() - uiFirst;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How hand written assembly's labels name the symbol szKey, in psDest
 // (its key, name, scope, assembly kind and overloads: what
 // FindIDEAssemblyEdits is asked with).  False if there is no such symbol.

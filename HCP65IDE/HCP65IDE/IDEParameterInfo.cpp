@@ -337,23 +337,23 @@ bool CIDEParameterInfo::UpdateParameterInfo(bool bSay, const char* szKey)
 //////////////////////////////////////////////////////////////////////////
 //
 // The function szKey and the others of its name that its class (or, with
-// no class, its file) declares beside it, in the order they are declared:
-// each one's parameters as they are written.
+// no class, its file) declares beside it, in the order they are declared,
+// then those its class's using-declarations bring in from its bases
+// ("using CBase::Set;"): each one's parameters as they are written.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEParameterInfo::FindOverloads(const char* szKey)
 {
 	CArrayIDELocations	asDeclared;
 	CArrayIDELocations	asDefined;
+	CArrayChars			aszUsed;
 	SIDESymbolInfo*		psInfo;
 	SIDELocation*		psLocation;
 	CChars				szName;
 	CChars				szOtherKey;
 	CChars				szOtherName;
 	size				i;
-	size				j;
 	uint8				uiKind;
-	bool				bKnown;
 
 	psInfo = masOverloads.Add();
 	psInfo->Init();
@@ -369,7 +369,7 @@ void CIDEParameterInfo::FindOverloads(const char* szKey)
 	asDeclared.Init();
 	asDefined.Init();
 	mpcContent->GetCodeModel()->FindSiblingFunctions(szKey, masOverloads.Get(0)->sPlace.szFileName.Text(), &asDeclared, &asDefined);
-	for (i = 0; (i < asDeclared.NumElements()) && (masOverloads.NumElements() < IDE_QUICK_OVERLOADS); i++)
+	for (i = 0; i < asDeclared.NumElements(); i++)
 	{
 		psLocation = asDeclared.Get(i);
 		szOtherKey.Init();
@@ -377,20 +377,9 @@ void CIDEParameterInfo::FindOverloads(const char* szKey)
 		if (mpcContent->GetCodeModel()->GetSymbolAt(psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn, &szOtherKey, &uiKind))
 		{
 			GetIDEScopedName(szOtherKey.Text(), &szOtherName);
-			bKnown = false;
-			for (j = 0; j < masOverloads.NumElements(); j++)
+			if (szOtherName.Equals(szName))
 			{
-				bKnown = bKnown || masOverloads.Get(j)->szKey.Equals(szOtherKey);
-			}
-			if (!bKnown && szOtherName.Equals(szName))
-			{
-				psInfo = masOverloads.Add();
-				psInfo->Init();
-				if (!ReadIDESymbolInfo(mpcContent, szOtherKey.Text(), psInfo))
-				{
-					psInfo->Kill();
-					masOverloads.RemoveAt(masOverloads.NumElements() - 1);
-				}
+				AddOverload(szOtherKey.Text());
 			}
 		}
 		szOtherName.Kill();
@@ -399,6 +388,46 @@ void CIDEParameterInfo::FindOverloads(const char* szKey)
 	KillIDELocations(&asDefined);
 	KillIDELocations(&asDeclared);
 	szName.Kill();
+
+	aszUsed.Init();
+	mpcContent->GetCodeModel()->FindUsingFunctions(szKey, &aszUsed);
+	for (i = 0; i < aszUsed.NumElements(); i++)
+	{
+		AddOverload(aszUsed.GetText(i));
+	}
+	aszUsed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function szKey added to the overloads shown, unless it is there
+// already or there are as many as are shown.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEParameterInfo::AddOverload(const char* szKey)
+{
+	SIDESymbolInfo*	psInfo;
+	size			i;
+
+	if (masOverloads.NumElements() >= IDE_QUICK_OVERLOADS)
+	{
+		return;
+	}
+	for (i = 0; i < masOverloads.NumElements(); i++)
+	{
+		if (masOverloads.Get(i)->szKey.Equals(szKey))
+		{
+			return;
+		}
+	}
+	psInfo = masOverloads.Add();
+	psInfo->Init();
+	if (!ReadIDESymbolInfo(mpcContent, szKey, psInfo))
+	{
+		psInfo->Kill();
+		masOverloads.RemoveAt(masOverloads.NumElements() - 1);
+	}
 }
 
 

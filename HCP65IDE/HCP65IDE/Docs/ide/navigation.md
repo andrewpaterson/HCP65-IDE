@@ -106,7 +106,8 @@ The four commands are in the View menu.
   macro's `#define`.
 - **Parameter Info** shows, over the caret's line, the parameters of the function whose call the caret
   is in, with the one the caret's argument is given to brighter than the rest.  If the class has other
-  functions of that name, each has a row, the one called first.  It follows the caret from argument to
+  functions of that name, each has a row, the one called first, then those a `using` declaration brings
+  in from a base class (`using CBase::Set;`).  It follows the caret from argument to
   argument and into a call inside the call, stays while you type, and goes when the caret leaves the
   brackets, on Escape or on a click.
 - **Type Info** shows the type the name at the caret is declared with: a variable's, a field's or a

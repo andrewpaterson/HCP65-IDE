@@ -627,6 +627,18 @@ CHECKS = [
 		 r'^  int iX, \[int iY\], int iWidth, int iHeight, EPaintMode eMode = PM_Fill$', r'^Info: parameters$', r'^  int iX, \[int iY\]$', r'^Info: parameters$', r'^  <no parameters>$',
 		 r'^Info: none$', r"^Status line: The caret isn.t among a call.s arguments\.$", r"^Status line: The caret isn.t among a call.s arguments\.$",
 		 r'^Info: parameters$', r'^  \[int iX\], int iY, int iWidth, int iHeight, EPaintMode eMode = PM_Fill$', r'^Info: none$', r'Paint\.cpp \* \(focus\) line 15: '], [r'ERROR', r'^Link: \[']),
+	('quick-parameters-using', dict(MakeUsagesKernel('class CBase\n{\npublic:\n\tvoid Set(int i);\n\tvoid Set(const char* sz);\n};\n'
+	                                                 'class CDerived : public CBase\n{\npublic:\n\tusing CBase::Set;\n\tvoid Set(float f);\n};\n'
+	                                                 'void F(CDerived* p) { p->Set(1.5f); }\n'
+	                                                 'class COther : public CBase\n{\npublic:\n\tvoid Set(float f);\n};\n'
+	                                                 'void G(COther* p) { p->Set(2.5f); }\n'
+	                                                 'int main(void) { return 0; }\n'), **{
+		#Parameter Info lists after the called function the base class's functions of its name that a
+		#using-declaration brings into its class, in the order the base declares them; a class without one hides them.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'CARET': '13:30',
+		'DEBUG': 'command:View.ParameterInfo,edit:printinfo,edit:key:escape,edit:caret:19:30,command:View.ParameterInfo,edit:printinfo'}),
+		[r'^Info: parameters$', r'^  \[float f\]$', r'^  \[int i\]$', r'^  \[const char\* sz\]$', r'^Info: parameters$', r'^  \[float f\]$'],
+		[r'ERROR']),
 	('quick-type', {
 		#Type Info (Control+Shift+P): the type the symbol at the caret is declared with (a local variable's, a
 		#parameter's, what a function returns, a field's with its array's bounds, a class as it is declared), or the
