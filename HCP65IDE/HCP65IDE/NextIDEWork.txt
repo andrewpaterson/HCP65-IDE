@@ -24,7 +24,7 @@ work by what is cheapest.
   13  Menu items show a command that is on             built 2026-12-05
   14  offsetof's members, goto labels, empty panes     built 2026-12-05
   15  The compiler's IDE parts written up              added 2026-12-05, planned 2026-12-06
-  16  Exclude, Include and Remove in the results trees planned 2026-12-06
+  16  Exclude, Include and Remove in the results trees built 2026-12-06
 
 How this was checked (2026-11-26): each item against the IDE's sources, WindowLib's and BaseLib's, the commits since
 2026-11-17 and NavigationPlan.txt's "What is built".  Nothing was built or run for it: "built" below means the code,
@@ -634,7 +634,7 @@ Checks when built: check_test_coverage.py -page on each page changed, with every
 once and none planned; the site's strict build with the pages; the cpp blocks, if any, through hcp65index -examples.
 
 
-16. Exclude, Include and Remove in the results trees: planned 2026-12-06
+16. Exclude, Include and Remove in the results trees: built 2026-12-06
 ------------------------------------------------------------------------
 
 Item 8 left them out.  Planned with me 2026-12-06 (answers to questions asked one at a time; a plan, not a go-ahead
@@ -693,6 +693,27 @@ and on a file (what the tree prints, struck rows marked), Next Occurrence over a
 grouping change keeping the marks, Rerun clearing them, Replace All and Replace Selected skipping excluded rows and
 the marks kept after, and Bookmarks' Delete still removing the bookmark; the results-menu checks' expected menus;
 the whole IDE check run.  Looked at in Xephyr: a struck-through row and group, and the keys typed.
+
+Built 2026-12-06 as planned.  WindowLib (CommonLibraries): CTreeContainer::SetNodeStruck draws a line through each of a
+row's labels in its own font's colour (CFont::GetColour), checked by its pixels in TestTreeStruckNodes; CIC_Include on
+Insert outside an editor (Window.Include), which still toggles the insert lock.  The pane: CIDEResultsPane keeps the
+excluded and removed by a result's data (IsResultExcluded, IsResultRemoved, ClearMarks), EndShow strikes the rows
+(ShowMarks), Step and CanStep skip struck rows, Export writes "(excluded) "; an owner says it takes them
+(CIDEResultsSource::ExcludesResults) and makes its tree again after a Remove (ShowResultsAgain).  Find's title and
+file counts, Duplicates' parts and Bookmarks' counts are made as the tree is, without the removed.  Find carries its
+marks through the search again after a replace by file, line and column (SearchAgain); Replace All's question counts
+what it will replace.  Bookmarks keep their marks while the bookmarks listed are the same (mszListed), as printbookmarks
+makes the list again.  Bookmarks' Exclude and Include have no keys, Insert there doing nothing.  The script keyboard
+has Insert now; printresults:<window> prints any results tree.  Checks results-exclude-find, -replace, -usages,
+-duplicates and -bookmarks; results-menu and results-menu-replace have the new items.  TestWindowLib passes (25,242,
+Debug x64); the IDE's checks pass (724; the same three as before fail, item 15 says why).  Not yet looked at in
+Xephyr.
+
+The first whole run of the checks found the debugger's checks timing out with their emulators left running: the
+emulators were built before CommonLibraries 3be85063a made the protocol version 9, and the IDE waited for a welcome
+the emulator had refused.  Both emulators and TestHCP65Lib's card were built again (TestHCP65Lib passes, 3,368), and a
+refused hello now ends the session and says why (CDebugClient::IsRefused, CIDEDebugger::Refused, check
+debug-refused; TestEmulatorDebugLib passes, 927).
 
 
 My answers (2026-11-17)
