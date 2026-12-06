@@ -181,11 +181,31 @@ P4. The preview in the IDE.
     preview's blocks, their lines and links), the layouts, a link to code and to a page pressed, the preview
     following an edit, the scroll sync; and a snapshot of the preview at the IDE's size.
 
-P5. The pages.
+P5. The pages (of P1 to P4).
     Docs/ide/documentation.md (the preview and its layouts), editor.md, settings.md (its settings and View
     commands); the design pages: navigation.md or editing.md (the preview), code-model.md (the edits thread's parse);
     WindowLib's design pages (CRichView, the family span) and IndexLib's if it has one.  NavigationGapsPlan.txt's
     stage I and Navigation.txt marked built.
+
+P6. The mermaid flowchart drawn (SupportLib, HCP65-Sculpt, WindowLib, IndexLib, the IDE).
+    What there is, in three places: WindowLib's CNodeEditor and CNodeBox (the node editor Sculpt uses: boxes with
+    titles, links between sockets, panning); HCP65-Sculpt's CSculptNodes::Arrange (a node's column its depth from
+    the output, each column's nodes one under another, no ordering against crossings); LogiCim's
+    CTraceAutoConnector (orthogonal wires routed round components on a grid; not needed: a flowchart's arrows run
+    between columns).
+      - SupportLib: CGraphLayout, a layered layout: nodes with their sizes and edges in, positions out; the layers
+        by longest path, the nodes of each layer ordered to cross fewer edges (the barycentre heuristic, a few
+        sweeps), then each node's position; left to right or top to bottom.  Tests in TestSupportLib (a chain, a
+        fan out and in, the compiler page's 16 nodes, a cycle broken).
+      - HCP65-Sculpt: CSculptNodes::Arrange on CGraphLayout, its arranged graphs as before or better (its checks).
+      - WindowLib: the node editor gets a read only use (boxes with a title of wrapped lines and no sockets, links
+        between boxes' edges with arrowheads, no dragging), or CRichView draws the same boxes itself in the editor's
+        theme: whichever reads better once P2 is built.  A flowchart is a block of CRichDocument.
+      - IndexLib: the parser reads a mermaid fence's flowchart (flowchart or graph, LR, RL, TB, TD; nodes id,
+        id["label"], id[label], id(label); edges -->, with <br> in labels); anything else in a mermaid fence stays
+        source.
+      - Tests at each level, and an IDE check of compiler/index.md's preview.
+    ListAgents first for who is in HCP65-Sculpt and SupportLib.
 
 Also in stage I, apart from this plan and small: ReadIDEComment reads /* */, /** */ and ///< comments as plain text
 (NavigationGapsPlan.txt, stage I).  It can be done at any time.
@@ -198,13 +218,15 @@ Decided (the user, 2026-12-06)
   2. Selection is within one block at a time (a paragraph, a cell, a code block), as CTextArea gives it.
   3. The raw HTML the pages use is rendered: <br>, <sup>, entities, and opcode-encoding.md's table (<table>, <tr>,
      <td>); any other HTML is shown as its source.
+  4. The mermaid flowchart is drawn, in a step of its own after the preview works (P6); until then it is shown as
+     its source.  The graph layout it needs is shared: SupportLib gets it, and Sculpt's node arranging moves onto
+     it, so there is one copy ("Should those pieces for a flowchart that already exist scattered across different
+     libraries be in a single place?").  LogiCim's router stays LogiCim's; the drawing is WindowLib's node editor's.
 
 
 Questions still open, to be put to the user one at a time, in this order
 ------------------------------------------------------------------------
 
-  4. The one mermaid diagram: shown as its source in a code block (recommended), or drawn (a flowchart layout of its
-     own).
   5. When a page opens: Editor and Preview (IntelliJ's default; recommended) or Editor only; and whether each page
      keeps the layout it was left in (IntelliJ's, kept in the workspace's .hcp65user) or there is one setting.
   6. Scroll sync: both ways (the preview scrolled moves the editor too; recommended) or the editor's scroll only.
