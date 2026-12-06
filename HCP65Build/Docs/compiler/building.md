@@ -256,5 +256,5 @@ cBuilder.Kill();
 | `SetListingDirectory`, `SetLineTable` | Listings, and the line table a debugger reads. |
 | `SetLayoutsFile` | The file each class's layout is written to (see [Class layouts](#class-layouts)). |
 | `SetJobs`, `SetHeaderCache`, `SetLazyHeaders` | Compile units on several threads; share preprocessed headers between units; parse only the header code a unit uses. |
-| `SetFrameProfile` | A measured profile for the W65C816's aligned frames (see [W65C816 Code](w65c816.md#frames)). |
+| `SetFrameProfile` | A measured profile for the W65C816's aligned frames (see [Calling Conventions](reference/calling.md#aligned-frames)). |
 | `GetStatistics` | What the compile counted and timed. |

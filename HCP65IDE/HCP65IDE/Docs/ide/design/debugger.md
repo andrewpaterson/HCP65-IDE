@@ -131,7 +131,7 @@ function's records say is how to find the frame address once its body runs: a re
 `#!text cpy V, S`, D after `#!text tcd`, S itself), the address held at a register plus an offset (the W65C816's
 aligned frame, S kept in the frame), or "follow S" (frameless code: the walker follows the instructions from the
 function's start).  In a prologue or epilogue the walker always follows the instructions.  The directives are in
-[Linker and Outputs](../../compiler/linker.md#debug-info).
+[Debug Records](../../compiler/reference/debug.md#frames).
 
 One walker interprets the rules for both processors.  [`CAsm65StackWalker`] has the records, the walk, the rules,
 the saved registers and the return; a processor's part ([`CAsmW65C816StackWalker`], [`CAsm65C64StackWalker`]) gives
