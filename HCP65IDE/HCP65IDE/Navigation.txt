@@ -90,7 +90,7 @@ Symbols
     out.)
   - Type Info and Go to Type Declaration from an expression with no name at the caret (a call's bracket, an
     operator) parse and check the file each press: 1.7 s in a file as large as IDEUsages.cpp, 47 ms in a small
-    one.  The user accepted the wait (NavigationPlan.txt's follow-up 3f); a parse on a thread would take it away.
+    one.  The user accepted the wait (NavigationPlan.txt's follow-up 3f), and kept it: won't do (2026-12-06).
   - Method Hierarchy's classes are the class view's, which goes up by a class's first base class: a function that
     overrides one of another base class doesn't have that class among its rows (the class is named on the row,
     "also:").  The Call Hierarchy has no scope to keep it to, and its "via" callers are those of the functions the

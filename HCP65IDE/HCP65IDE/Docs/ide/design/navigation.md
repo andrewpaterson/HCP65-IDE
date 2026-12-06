@@ -342,7 +342,7 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
   declaration (won't do, 2026-12-06); Select In offers Solution Explorer and Structure only.
 - A macro has no usages, hierarchy or rename through navigation; its `#define` is the first of its name.
 - Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
-  it.
+  it, which is won't do (the user kept the wait, 2026-12-06).
 - Method Hierarchy's classes are the class view's, up the first base class only; Call Hierarchy has no scope.
 - Quick Documentation reads `//` comments only, not `/* */`, and no markup.
 - Parameter Info misses a function a using-declaration brings in.

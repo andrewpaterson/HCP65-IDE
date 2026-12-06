@@ -23,13 +23,14 @@ These are in Navigation.txt's list, or were, but the user has ruled them out, or
   - The count of a declaration's usages over it: ruled out on 2026-11-20, won't do (the user, 2026-12-06).
   - Call Hierarchy's "via" callers being those of what the function overrides only: by decision (2026-11-21).
   - A middle click to go to a macro's declaration (2026-11-20).
+  - Type Info on an expression without the wait (a checked parse on the edits thread): the user kept "accept the
+    wait" (2026-11-21, again 2026-12-06).  It was this plan's stage M.
 
-One is in only if the user takes back an earlier ruling, and is planned so that it can:
-  - Stage M, Type Info on an expression without the wait: the user chose "accept the wait" (2026-11-21).
+Navigation.txt was out of date in two places, put right on 2026-12-06: the editor does show the check's errors
+(CIDEEditorTab's problem layers, since 2026-11-23), and the Problems tool window is built (CIDEProblems).
 
-Navigation.txt is out of date in two places: the editor does show the check's errors now (CIDEEditorTab's problem
-layers, since 2026-11-23), and the Problems tool window is built (CIDEProblems).  Stage A and stage E say what that
-changes.
+Every stage's questions were answered on 2026-12-06; each stage's "Decided" says how.  Answering them was not a
+go-ahead to build.
 
 
 The stages
@@ -48,7 +49,6 @@ They are in an order that builds a shared piece before its second user; the user
   J   Parameter Info: using-declarations            small     CppCompilerLib?, IDE
   K   Hierarchies: every base class; a scope        medium    IDE
   L   Macros as symbols                             large     CppCompilerLib, IndexLib, IDE
-  M   Type Info without the wait (if asked for)     medium    IDE
 
 Each stage ends as NextIDEWork.txt's items did: checks in Checks/IDEChecksAreas (navigation's module) on a small
 solution of its own under Checks/Input; library tests for library code; the pages (Docs/ide/navigation.md, the
@@ -362,7 +362,7 @@ L4. Rename renames a macro (HCP65-IDE).
     CIDECodeModel::FindRenameTarget accepts a macro; its places are its #defines, #undefs, tests and uses, those in
     other macros' bodies too.  Rename refuses, saying why, when a use is made by ## pasting (L1's count), as it
     can't be changed where it is written.  The new name is checked as an identifier that isn't a keyword and isn't
-    another macro's.  Uses the index can't see (inactive code, question 2) are dealt with as decided.  IDE checks.
+    another macro's.  Inactive code is left (decision 2).  IDE checks.
 
 L5. Safe Delete deletes a macro (HCP65-IDE).
     What there is: CIDESafeDelete (Alt+Delete) finds the symbol's declarations and definitions as the syntax tree
@@ -374,13 +374,13 @@ L5. Safe Delete deletes a macro (HCP65-IDE).
         line's end), and its #undefs; with them, as for a declaration, the comment lines directly over it and the
         blank lines after it.
       - What counts as a use: an expansion, an #ifdef, #ifndef or defined() test, and the name in another macro's
-        body (question 3), outside what is taken out; a use made by ## pasting counts too, and is said to be one.  An
-        include guard is used by its own #ifndef, so it is never deleted as unused (question 7).
+        body (decision 3), outside what is taken out; a use made by ## pasting counts too, and is said to be one.  An
+        include guard is used by its own #ifndef, so it is never deleted as unused.
       - Refused, with the reason on the status line: a macro defined by the project's configuration or the compiler
         (no #define in a file: the .vcxproj's PreprocessorDefinitions, __LINE__); a #define in a file outside the
         solution.
-      - A #define in inactive code (another configuration's branch) isn't in the index: the text search, which
-        Safe Delete already has, finds it; question 8 says whether it is taken out too.
+      - A #define in inactive code (another configuration's branch) isn't in the index: it is left, and counted in
+        the dialog from Safe Delete's text search (decision 8).
       - The dialog, Find Usages on what is left, "delete anyway" and undo are Safe Delete's as they are.
     IDE checks on L3's Macros solution: an unused macro deleted with its comment and continuation lines, a used one
     refused and then deleted anyway, an #undef taken with it, a configuration macro refused.
@@ -398,60 +398,40 @@ L6. Macros in the Structure window and File Structure (HCP65-IDE).
       - Its icon is L3's macro icon.  A #define in inactive code isn't listed (it isn't preprocessed).
       - Next and Previous Method don't stop at macros, the breadcrumbs and sticky lines don't show them: a #define
         has no body to be in (as CLion, as far as is known: check).
-      - A Show Macros toggle in the Structure window's menu beside Hide Fields, kept in the settings, if wanted
-        (question 6).
+      - A Show Macros toggle in the Structure window's menu beside Hide Fields, kept in the settings, on to start
+        with (decision 6); include guards aren't listed (decision 7).
     IDE checks: the outline of Macros.h printed (nav-outline's way), File Structure filtering to a macro and going
     to it, the toggle.
 
-L7. Convert Macro on the index (HCP65-IDE), if the user wants it (question 5).
+L7. Convert Macro on the index (HCP65-IDE) (decision 5).
     CIDEConvertMacro::FindUses asks the index for the macro's uses rather than reading every file's text.
 
 L8. The pages.
     code-model.md and refactoring.md lose "macros aren't in the index" (refactoring.md and the refactoring pages
     get Rename and Safe Delete of a macro); navigation.md (both) say what works on a macro and that the Structure
     window lists them; CppCompilerLib's front-end.md and index pages get L1 and L2; settings or user pages as
-    needed.  If the website may name macros (question 4): IndexLib's symbol table tables them (IsTabled,
+    needed.  As the website may name macros (decision 4): IndexLib's symbol table tables them (IsTabled,
     GetKindName, GetKind's bound) and CommonLibraries' and HCP65-IDE's CLAUDE.md rule "a macro is never a
     reference" changes.
 
 Hierarchy: a macro has none, in CLion either; the gap's "hierarchy" is left out.
 
-Questions, one at a time, in this order:
-  1. A name #defined in several places (under #if branches, or #undef and #define again): one symbol, every
-     #define a definition of it (recommended: Rename has to change them all or the code breaks), or one symbol for
-     each #define (CLion's, as far as is known: check).
-  2. Uses the index can't see: in code an #if leaves out (another configuration's branch, #if 0).  Rename leaves
-     them (what the index knows), or also changes the name where it is written as a whole word in inactive code
-     of the files it changes (recommended, listed apart in what Rename says it will change).
-  3. A macro's name in another macro's body that is never expanded (#define B A + 1, B never used): not a use the
-     index sees.  Recommended: the preprocessor also places names in a #define's body that are macros defined at
-     that point, so they are found and renamed whether or not the body is expanded.
-  4. Whether the website's pages may name macros as references once the index has them.
-  5. Whether Convert Macro moves onto the index (L7) or keeps reading the texts.
-  6. The Structure window: macros always shown, or a Show Macros toggle as Hide Fields is (recommended: the toggle,
-     on to start with).
-  7. Include guards (#ifndef __FOO_H__ / #define __FOO_H__): listed in the Structure window and File Structure like
-     any macro, or left out of them (recommended: left out, as they say nothing about the file).
-  8. Safe Delete and a #define of the macro in inactive code: taken out too (recommended, so no definition is left
-     behind), or left and counted.
+Decided (the user, 2026-12-06), and the steps above are to be read with these:
+  1. One symbol for each name: every #define of it is a definition, so Find Usages lists them together and Rename
+     changes them all.
+  2. Rename leaves inactive code (#if 0, another configuration's branch) alone: only what the index sees changes.
+  3. A name in a #define's body that is a macro defined at that point is a use, whether or not the body is ever
+     expanded: L1 records it when it reads the #define (and Gather then needs no expansion's copy of it).
+  4. The website's pages may name macros as references: L8 tables them and the CLAUDE.md rules change.  Plain macro
+     names already on the pages stay; the site build warns on them as it does on a plain class name.
+  5. Convert Macro asks the index (L7 is built); like Rename it doesn't see inactive code.
+  6. A Show Macros toggle in the Structure window's menu, beside Hide Fields, kept in the settings, on to start with.
+  7. Include guards are left out of the Structure window and File Structure (a #define whose name the file's first
+     #ifndef tests, with nothing before it but comments); they are still symbols for Find Usages and Rename.
+  8. Safe Delete leaves a #define of the macro in inactive code, and its dialog counts it ("1 #define in inactive
+     code left"), found by its existing text search.
 
 To find out before building: who is working in CppCompilerLib; what reads CDefine's line and column (L1 moves it to
 the name); every user of FindSymbolAt and what it wants at a macro's place (L2); the indexing time with macros;
 whether the edits thread's parse keeps the preprocessor's output long enough for the outline to read L1's places
 (L6); what CLion's Structure view and Next Method do with macros.
-
-
-M. Type Info without the wait (only if the user takes back "accept the wait")
------------------------------------------------------------------------------
-
-What there is: Type Info and Go to Type Declaration on an expression with no name at the caret parse and check the
-file on the main thread each press (CIDEIntroduceVariable::FindCaretExpressionType): 1.7 s in IDEUsages.cpp, 47 ms in
-a small file (2026-11-21).
-
-Build: the checked parse done on the edits thread, which already parses each edited tab after a pause, kept with
-the tab's change count as the outline is; a press with a current parse answers at once, without one it shows
-"Finding the type..." and answers when the thread has it.  Completion's smart types need the same parse, so it would
-share it.
-
-Questions:
-  1. Whether to build it (the 2026-11-21 ruling).
