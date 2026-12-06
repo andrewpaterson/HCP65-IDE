@@ -431,7 +431,8 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
   it, which is won't do (the user kept the wait, 2026-12-06).
 - Quick Documentation reads no markup in a comment (by decision, 2026-12-06).
-- Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, not shared between tabs.
+- Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, each tab its own, as
+  IntelliJ's (the user checked it, 2026-12-06).
 - The Duplicates window has one results pane, without [`CIDEResultsTabs`]' tabs and pin; Extract Method's
   duplicates are looked for in the selection's file only.
 - Duplicates and Indexing have no tool window keys of their own (their View commands can be given some).  Panes

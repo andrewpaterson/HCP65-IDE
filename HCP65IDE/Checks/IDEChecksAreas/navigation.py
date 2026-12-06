@@ -735,11 +735,12 @@ CHECKS = [
 		[r'ERROR', r'^    \+ Free', r'No tool button']),
 	('goto-recent-preview', {
 		#The Go to dialog previews its selected result's code, and with nothing typed lists what was gone to last
-		#first: on the Files tab the recent files, the one shown before this one at the top; on the Classes and
-		#Symbols tabs what each went to before.  A line typed after a file's name is the line previewed and gone to.
+		#first: on the Files tab the recent files, this one at the top and the one shown before it selected, as
+		#IntelliJ's (NavigationGapsPlan.txt H); on the Classes and Symbols tabs what each went to before.  A line typed after a file's name is the line previewed and gone to.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
 		'DEBUG': 'edit:open:Shapes.h,edit:open:Main.cpp,edit:gotolist:1:,printtabs,edit:gotolist:0:,edit:gotolist:0:CSquare,edit:gotolist:0:,edit:gotolist:2:Area,edit:gotolist:2:,edit:gotolist:1:Shape.h:15,edit:print'},
-		[r'^Go to \[\]: 6 results', r'^  Shapes\.h  \[.*Navigation\]  score 1000000$', r'^  Shapes\.cpp  \[.*Navigation\]  score 999999$', r'^Go to preview: Shapes\.h$',
+		[r'^Go to \[\]: 6 results', r'^  Main\.cpp  \[.*Navigation\]  score 1000000$', r'^  Shapes\.h  \[.*Navigation\]  score 999999$',
+		 r'^  Shapes\.cpp  \[.*Navigation\]  score 999998$', r'^Go to preview: Shapes\.h$',
 		 r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$', r'^Go to \[\]: 5 results', r'^  CShape  \[Shape\.h:6\]  score -\d+$', r'^Go to preview: Shape\.h$',
 		 r'^Go to \[CSquare\]: 2 results', r'^  CSquare  \[Shapes\.h:17\]', r'^Go to preview: Shapes\.h$', r'^Go to \[\]: 5 results', r'^  CSquare  \[Shapes\.h:17\]  score 1000000$',
 		 r'^  CShape  \[Shape\.h:6\]  score 999999$', r'^Go to \[Area\]: 4 results', r'^  Area\(\)  \[CCircle  Shapes\.cpp:10\]', r'^Go to preview: Shapes\.cpp$',

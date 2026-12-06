@@ -18,8 +18,8 @@ Under the list is a **preview** of the selected result's code: the file, or the 
 is defined, so you can see it is the one you want before you go.
 
 With **nothing typed**, what you went to last is listed first: on the Files tab the files you have had
-in editors, the one before this one at the top (so Ctrl+Shift+N, Enter goes back to it, as
-[Recent Files](#recent-files) does); on the Classes and Symbols tabs what each took you to before; on
+in editors, this one at the top and the one before it selected under it (so Ctrl+Shift+N, Enter goes back to
+it, as [Recent Files](#recent-files) does), as IntelliJ's Search Everywhere lists them; on the Classes and Symbols tabs what each took you to before; on
 the Actions tab the commands you ran from it, the last one at the top.  The classes and symbols are kept
 with the workspace, in its [`.hcp65user`](solutions.md#files-kept-beside-the-solution) file, and the
 actions with [how you left the IDE](settings.md#where-settings-are-kept).

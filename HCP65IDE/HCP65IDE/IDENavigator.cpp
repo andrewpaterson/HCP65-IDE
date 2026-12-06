@@ -122,6 +122,8 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 	CFileUtil	cFileUtil;
 	const char*	szHome;
 	size		uiHome;
+	bool		bActive;
+	bool		bIsActive;
 
 	pcCodeModel = mpcContent->GetCodeModel();
 	if (uiTab == IDE_GO_TO_ACTION)
@@ -165,27 +167,31 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 		}
 	}
 
-	//With nothing typed, the recent files come first, the last shown before the active one at the top.
+	//With nothing typed, the recent files come first, the active one at the top and the one before it selected, as
+	//IntelliJ's Search Everywhere has them (NavigationGapsPlan.txt H).
 	if (pcMatcher->IsEmpty())
 	{
 		pActive = mpcContent->GetDocuments()->GetActiveTab();
-		uiRank = 0;
+		uiRank = 1;
+		bActive = false;
 		for (i = 0; i < mpcContent->GetRecent()->NumFiles(); i++)
 		{
 			szPath = mpcContent->GetRecent()->GetFile(i)->szFile.Text();
-			if (pActive.IsNotNull() && (StringCompare(szPath, pActive->GetFileName()) == 0))
-			{
-				continue;
-			}
+			bIsActive = pActive.IsNotNull() && (StringCompare(szPath, pActive->GetFileName()) == 0);
 			for (j = 0; j < pcCodeModel->NumProjectFiles(); j++)
 			{
 				if (StringCompare(pcCodeModel->GetProjectFile(j), szPath) == 0)
 				{
-					PutGoToFirst(pcDest, j, uiRank);
-					uiRank++;
+					PutGoToFirst(pcDest, j, bIsActive ? 0 : uiRank);
+					uiRank += bIsActive ? 0 : 1;
+					bActive |= bIsActive;
 					break;
 				}
 			}
+		}
+		if (bActive && (uiRank > 1))
+		{
+			pcDest->SetSelected(1);
 		}
 	}
 }
