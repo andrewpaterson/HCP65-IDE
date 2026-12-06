@@ -292,6 +292,5 @@ copy it is tested in TestWindowLib, not by the checks.
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
 - The startup project: MSVC has no default run of it.
-- The Markdown preview: Find (Control+F) in Preview Only doesn't search the preview's text, as it isn't known
-  whether IntelliJ's does; ```` ```asm ```` blocks are
-  plain, as the IDE doesn't colour assembly; keeping the caret's line in view with scroll sync off isn't checked.
+- The Markdown preview: Find (Control+F) in Preview Only doesn't search the preview's text yet, though the user
+  has decided it should (2026-12-06); ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's line in view with scroll sync off isn't checked.

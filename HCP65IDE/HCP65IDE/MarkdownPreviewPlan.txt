@@ -240,4 +240,7 @@ Decided (the user, 2026-12-06)
   8. A press on an external link shows its address on the status line and copies it; nothing outside the IDE is
      run.
 
+  9. Find (Control+F) in Preview Only searches the preview's text (2026-12-06, after P4 was built): "Yes, Find in
+     Preview Only should search the preview".  Not built yet.
+
 Every question is answered.  Answering them was not a go-ahead: each step waits to be started.
