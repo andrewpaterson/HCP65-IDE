@@ -1,13 +1,12 @@
 The IDE's next work (planned 2026-11-17, checked against the code and planned again 2026-11-26)
 ============================================================================================
 
-Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth
-planned and built on 2026-12-05, a fifteenth added that day and planned on 2026-12-06, a sixteenth planned on
-2026-12-06 (neither built), and a seventeenth added on 2026-12-06 (not planned).  The first fourteen are built;
-each item below says what was built, where it differs from what was planned, what was checked and what wasn't, and
-what is left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My
-rule for the IDE: build the whole feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the
-work by what is cheapest.
+Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth planned and
+built on 2026-12-05, a fifteenth added that day and planned on 2026-12-06, a sixteenth planned and built on 2026-12-06,
+and a seventeenth added and planned on 2026-12-06 (not built).  The first fourteen and the sixteenth are built; each
+item below says what was built, where it differs from what was planned, what was checked and what wasn't, and what is
+left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My rule for the IDE: build the whole
+feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the work by what is cheapest.
 
   1   The tree's rows in view                          built 2026-11-17
   2   Find and Replace in the file, CRegex             built 2026-11-20
@@ -25,7 +24,7 @@ work by what is cheapest.
   14  offsetof's members, goto labels, empty panes     built 2026-12-05
   15  The compiler's IDE parts written up              added 2026-12-05, planned 2026-12-06
   16  Exclude, Include and Remove in the results trees built 2026-12-06
-  17  Profiles recorded in the emulator, read by builds added 2026-12-06
+  17  Profiles recorded in the emulator, read by builds planned 2026-12-06
 
 How this was checked (2026-11-26): each item against the IDE's sources, WindowLib's and BaseLib's, the commits since
 2026-11-17 and NavigationPlan.txt's "What is built".  Nothing was built or run for it: "built" below means the code,
@@ -725,12 +724,13 @@ refused hello now ends the session and says why (CDebugClient::IsRefused, CIDEDe
 debug-refused; TestEmulatorDebugLib passes, 927).
 
 
-17. Profiles recorded as a program runs in the emulator, read by the build: added 2026-12-06
-------------------------------------------------------------------------------------------
+17. Profiles recorded as a program runs in the emulator, read by the build: planned 2026-12-06
+-------------------------------------------------------------------------------------------
 
 From CommonLibraries' CompilerDocsPlan.txt question 60 (decided 2026-12-06): hcp65build and the IDE neither write nor
 read a profile; only the Lib65 suites' runner does (TEST_PROJECT65_PROFILE).  I decided that the IDE records a profile
-while a program runs in the emulator, and the build uses it.  Not planned yet; to plan with me before it is built.
+while a program runs in the emulator, and the build uses it.  Planned with me 2026-12-06 (below); not built until I
+say so.
 
 What is there (from the code and the compiler's reference/listings.md, Profiles):
   - A profile (CAsm65Profile, Assembler65Lib) is made by CAsm65Profile::Run stepping a linked program through
@@ -750,6 +750,31 @@ hcp65build option, -profile <file>); what happens to a profile whose functions h
 say which counts are stale); the kernal and other programs run from the card, whose functions the map of each says;
 and the pages: listings.md's "hcp65build and the IDE don't profile", building.md, and the IDE's running and debugging
 pages.
+
+Planned with me 2026-12-06 (answers to questions asked one at a time; a plan, not a go-ahead to build):
+
+a. The run is measured in the emulator: while profiling it counts only in the program's own space and process (each
+   function's calls and recursion, its lines' cycles and entries, its direct page accesses), and at the end sends the
+   counts over the debug protocol; the IDE makes a CAsm65Profile of them with the program's map and line table and
+   writes it.  The program runs on the whole machine, kernal and devices, a little slower while profiled.  (Not a
+   trace file the IDE replays, gigabytes for seconds; not a run again on CAsm65Profile's own core, without the
+   kernal.)
+b. A Profile command, as IntelliJ's beside Run and Debug: in the Run menu and the toolbar, it runs the chosen run
+   configuration profiled.  Run and Debug stay unprofiled.  (No "record a profile" setting in the configuration.)
+c. The profile file is beside the project, one per configuration (as ModPlay.Release-HCP65C816.profile), tracked in
+   git as a source, so a build reads the same profile on every machine.  (Not the output folder, as MSVC's .pgd,
+   nor the workspace's user folder.)
+d. Each Profile run adds its counts to the file (a profile holds many runs); Clear Profile starts it again.  A
+   function whose code changed is told by its fingerprint and its old counts aren't used.
+e. A build uses the configuration's profile whenever the file is there, the IDE's and hcp65build's; a UseProfile
+   project setting (on, in the configurations dialog) and hcp65build's -no-profile turn it off.  Only the
+   W65C816's build changes with it.
+f. A Profile run measures only the configuration's own program, in its own space and process; when that program is
+   the kernal, its code wherever it runs.  Kernal calls and other programs aren't counted in it.  (Not every program
+   with a map, each into its own project's file.)
+g. The IDE shows what was measured in a Profiler tool window, as IntelliJ's, opened when the run ends: the functions
+   by cycles (their own and with their callees), a call tree, and each line's cycles in the editor's gutter.
+h. Both emulators profile, the HCP65's (W65C816) and the 65C64's, sharing the counting where they can.
 
 
 My answers (2026-11-17)
