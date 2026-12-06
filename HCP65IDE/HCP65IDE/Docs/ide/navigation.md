@@ -202,7 +202,7 @@ and close it.  Rerun makes the hierarchy again after the code has changed, and
 | Ctrl+Tab, Ctrl+Shift+Tab | The **Switcher**: the open files and the tool windows |
 | Alt+Right, Alt+Left | **Select Next Tab** and **Select Previous Tab** |
 | Ctrl+Shift+Backspace | **Last Edit Location** |
-| Alt+F1 | **Select In**: show the file in Solution Explorer or Structure |
+| Alt+F1 | **Select In**: show the file in Solution Explorer, Structure, Bookmarks or Problems |
 
 They are in the Navigate menu, and the Switcher and the tab commands in Window, where **Reopen Closed
 Tab** is too: it opens the tab you closed last, with its caret where it was.
@@ -243,7 +243,10 @@ places follow their text as it is edited, and are kept for the session only.
 ### Select In
 
 Alt+F1 asks where to show the active file: **Solution Explorer** selects it in the tree, which gets the
-keys, and **Structure** opens its outline at the caret.  Solution Explorer can also follow the editor
+keys, and **Structure** opens its outline at the caret.  **Bookmarks** is offered when the file has a bookmark: it
+selects the file's bookmark nearest the caret.  **Problems** is offered when the file has a problem: it opens the
+Current File tab with the problem at or after the caret selected.  Either window gets the keys, so Enter goes there.
+Solution Explorer can also follow the editor
 by itself: see [Always Select Opened File](solutions.md#solution-explorer).
 
 ## Moving in a file

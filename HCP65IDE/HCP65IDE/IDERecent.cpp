@@ -44,6 +44,7 @@ void CIDERecent::Init(CIDEContent* pcContent)
 	masFiles.Init();
 	maszClosed.Init();
 	meChooser = IRC_None;
+	maiSelectIn.Init();
 	mbChangedOnly = false;
 	mbEditedOnly = false;
 	mbDirty = false;
@@ -64,6 +65,7 @@ void CIDERecent::Class(void)
 	U_Unknown(CArrayChars, maszClosed);
 	M_Pointer(mpChooser);
 	U_Enum(meChooser);
+	U_Unknown(CArrayInt, maiSelectIn);
 	U_Bool(mbChangedOnly);
 	U_Bool(mbEditedOnly);
 	U_Bool(mbDirty);
@@ -87,6 +89,7 @@ void CIDERecent::Free(void)
 	}
 	RemoveAll();
 	maszClosed.Kill();
+	maiSelectIn.Kill();
 	masFiles.Kill();
 }
 
@@ -539,19 +542,34 @@ void CIDERecent::ReopenFiles(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDERecent::ShowSelectIn(void)
 {
-	SIDELocation	sLocation;
-	size			i;
-	const char*		aszTargets[] = { "Solution Explorer", "Structure" };
+	Ptr<CIDEEditorTab>	pTab;
+	SIDELocation		sLocation;
+	size				i;
+	const char*			aszTargets[ISI_Count] = { "Solution Explorer", "Structure", "Bookmarks", "Problems" };
 
 	if (!HasEditor())
 	{
 		return false;
 	}
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+
+	//Each target only where it applies: Bookmarks for a file with a bookmark, Problems for one with a problem.
+	maiSelectIn.ReInit();
+	maiSelectIn.Add(ISI_SolutionExplorer);
+	maiSelectIn.Add(ISI_Structure);
+	if (mpcContent->GetBookmarks()->HasBookmarkIn(pTab->GetFileName()))
+	{
+		maiSelectIn.Add(ISI_Bookmarks);
+	}
+	if (pTab->GetProblems()->NumProblems() > 0)
+	{
+		maiSelectIn.Add(ISI_Problems);
+	}
 	BeginChooser(IRC_SelectIn, "Select In", false, false, NULL);
-	for (i = 0; i < 2; i++)
+	for (i = 0; i < maiSelectIn.NumElements(); i++)
 	{
 		sLocation.Init();
-		mpChooser->AddPlace(aszTargets[i], "", -1, &sLocation);
+		mpChooser->AddPlace(aszTargets[maiSelectIn.GetValue(i)], "", -1, &sLocation);
 		sLocation.szFileName.Kill();
 	}
 	return mpChooser->OpenAtWindowTop(0);
@@ -569,19 +587,26 @@ void CIDERecent::Chosen(void)
 	int32	iChosen;
 
 	iChosen = mpChooser->GetChosenIndex();
-	if ((iChosen < 0) || (meChooser != IRC_SelectIn))
+	if ((iChosen < 0) || (meChooser != IRC_SelectIn) || ((size)iChosen >= maiSelectIn.NumElements()))
 	{
 		return;
 	}
-	if (iChosen == 0)
+	switch (maiSelectIn.GetValue((size)iChosen))
 	{
+	case ISI_SolutionExplorer:
 		mpcContent->GetSolutions()->ShowActiveFileInExplorer();
 		mpcContent->GetDock()->Activate(mpcContent->GetSolutions()->GetExplorerTool());
 		mpcContent->GetWindow()->GetFocus()->SetFocus(mpcContent->GetSolutions()->GetExplorer()->GetTree());
-	}
-	else
-	{
+		break;
+	case ISI_Structure:
 		mpcContent->GetStructure()->ShowStructureWindow();
+		break;
+	case ISI_Bookmarks:
+		mpcContent->GetBookmarks()->SelectIn(mpcContent->GetDocuments()->GetActiveTab());
+		break;
+	case ISI_Problems:
+		mpcContent->GetProblems()->SelectIn(mpcContent->GetDocuments()->GetActiveTab());
+		break;
 	}
 }
 

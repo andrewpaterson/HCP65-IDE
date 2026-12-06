@@ -82,6 +82,9 @@ Decided (the user, 2026-12-06):
 B. Select In: more targets
 --------------------------
 
+BUILT 2026-12-06: CIDERecent::ShowSelectIn, CIDEBookmarks::SelectIn and CIDEProblems::SelectIn (the check
+select-in-bookmarks-problems).
+
 What there is: CIDERecent::ShowSelectIn offers Solution Explorer and Structure.
 
 Build: more targets in the chooser, each shown only where it applies, with IntelliJ's mnemonic numbers:

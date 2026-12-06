@@ -296,6 +296,30 @@ void CIDEResultsPane::EndShow(int64 iSelectedData)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The row whose data is iData selected and shown, as a show selects it:
+// nothing is opened.  False if there is no such row.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEResultsPane::SelectResult(int64 iData)
+{
+	int32	iNode;
+
+	iNode = FindResultNode(iData);
+	if (iNode == TREE_NO_NODE)
+	{
+		return false;
+	}
+	mbShowing = true;
+	mpTree->SelectNode(iNode);
+	mbShowing = false;
+	ShowPreview();
+	RefreshToolbar();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////

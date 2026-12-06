@@ -87,6 +87,7 @@ public:
 	bool				NextHighlightedError(void);
 	bool				PreviousHighlightedError(void);
 	bool				HasEditor(void);
+	bool				SelectIn(Ptr<CIDEEditorTab> pTab);
 	bool				Update(void);
 	void				FileRenamed(const char* szFrom, const char* szTo);
 	Ptr<CDockPane>		GetTool(void) const;

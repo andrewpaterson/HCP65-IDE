@@ -79,7 +79,8 @@ In a file
 
 Between files
   - A navigation bar (Alt+Home): ruled out (2026-11-20).
-  - Select In (Alt+F1) offers Solution Explorer and Structure only.
+  - Select In (Alt+F1) offers Bookmarks and Problems too, each where it applies: built 2026-12-06
+    (NavigationGapsPlan.txt stage B).  Not the file manager.
   - Splitting the editor and moving between the splits as commands: won't do (2026-12-06); docking puts documents
     side by side, by hand.
 

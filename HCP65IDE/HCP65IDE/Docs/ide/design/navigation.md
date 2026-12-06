@@ -48,6 +48,11 @@ it if it is open and has the edits thread colour it a moment later.  The usages 
 Files, Recent Locations, the Switcher, Select In, Quick Definition and the breadcrumbs' siblings are all
 [`CIDEChooser`]s.
 
+Select In ([`CIDERecent::ShowSelectIn`]) lists only the targets that apply to the active file, keeping which is which
+in its own list: Bookmarks when the file has a bookmark ([`CIDEBookmarks::SelectIn`] selects the nearest to the
+caret) and Problems when it has a problem ([`CIDEProblems::SelectIn`], the first at or after the caret).  A results
+window selects a row by its data with [`CIDEResultsPane::SelectResult`], which neither opens nor previews a place.
+
 Everything that opens a place goes through [`CIDEDocuments::OpenLocation`] or [`CIDEDocuments::OpenFile`], which
 tell [`CIDENavigationHistory`], so every jump is on Back.  Back and Forward are the session's: a hundred places, a
 move of ten lines or more from where the caret had stayed for a second counting as one.  Places kept by the
@@ -345,7 +350,8 @@ can run before the layout settles: print the breadcrumbs first.
 From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 
 - A navigation bar and Go to Test (ruled out); commands that split the editor and the count of usages over a
-  declaration (won't do, 2026-12-06); Select In offers Solution Explorer and Structure only.
+  declaration (won't do, 2026-12-06); Select In doesn't offer the file manager (the user, 2026-12-06: nothing
+  outside the IDE is run).
 - A macro has no usages, hierarchy or rename through navigation; its `#define` is the first of its name.
 - Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
   it, which is won't do (the user kept the wait, 2026-12-06).

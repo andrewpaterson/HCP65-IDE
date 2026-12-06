@@ -585,6 +585,82 @@ void CIDEBookmarks::ShowBookmarks(Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the file szFile has a bookmark, for Select In.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBookmarks::HasBookmarkIn(const char* szFile)
+{
+	size	i;
+
+	for (i = 0; i < masBookmarks.NumElements(); i++)
+	{
+		if (masBookmarks.Get(i)->szFile.Equals(szFile))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Select In's Bookmarks: the tool window shown with the tab's file's
+// bookmark nearest its caret selected, the tree having the keys.  False
+// if the file has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBookmarks::SelectIn(Ptr<CIDEEditorTab> pTab)
+{
+	SIDEBookmark*	psBookmark;
+	int				iLine;
+	int				iColumn;
+	int32			iNearest;
+	int32			iDistance;
+	int32			iBest;
+	size			i;
+
+	if (mpPane.IsNull() || !pTab->GetCaretPlace(&iLine, &iColumn))
+	{
+		return false;
+	}
+	iNearest = -1;
+	iBest = MAX_INT32;
+	for (i = 0; i < masBookmarks.NumElements(); i++)
+	{
+		psBookmark = masBookmarks.Get(i);
+		if (psBookmark->szFile.Equals(pTab->GetFileName()))
+		{
+			iDistance = (psBookmark->iLine > iLine) ? psBookmark->iLine - iLine : iLine - psBookmark->iLine;
+			if (iDistance < iBest)
+			{
+				iBest = iDistance;
+				iNearest = (int32)i;
+			}
+		}
+	}
+	if (iNearest < 0)
+	{
+		return false;
+	}
+
+	ShowList(true);
+	mpcContent->GetDock()->Activate(mpTool);
+	for (i = 0; i < maiListed.NumElements(); i++)
+	{
+		if (maiListed.GetValue(i) == iNearest)
+		{
+			mpPane->SelectResult((int64)i + 1);
+			break;
+		}
+	}
+	mpcContent->GetWindow()->GetFocus()->SetFocus(mpPane->GetTree());
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A press in an editor's gutter, on its bookmark column: a bookmark there
 // is taken off.
 //

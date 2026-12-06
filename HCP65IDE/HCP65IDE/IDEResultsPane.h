@@ -189,6 +189,7 @@ public:
 
 	int64				BeginShow(bool bKeepSelected);
 	void				EndShow(int64 iSelectedData);
+	bool				SelectResult(int64 iData);
 	void				Clear(void);
 	int32				AddGroup(int32 iParent, const char* szName, const char* szDetail, const char* szFileName = NULL);
 	int32				AddTitle(const char* szTitle);

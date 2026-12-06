@@ -125,6 +125,8 @@ public:
 	int32			FindBookmark(const char* szFile, int32 iLine);
 	int32			FindMnemonic(char cMnemonic);
 	void			ShowBookmarks(Ptr<CIDEEditorTab> pTab);
+	bool			HasBookmarkIn(const char* szFile);
+	bool			SelectIn(Ptr<CIDEEditorTab> pTab);
 	void			IconClicked(CCodeEditor* pcEditor, SInt32Vec2 sIcon);
 	void			AdjustPlaces(const char* szFile, SIDEPlaceChange* psChange) override;
 	void			FileRenamed(const char* szFrom, const char* szTo);

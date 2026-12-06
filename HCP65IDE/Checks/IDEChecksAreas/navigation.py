@@ -576,6 +576,17 @@ CHECKS = [
 		'DEBUG': 'command:Navigate.SelectIn,edit:printchooser,edit:key:enter,printexplorer,edit:print,edit:focus:editor,command:Navigate.SelectIn,edit:key:down,edit:key:enter,edit:printstructure'},
 		[r'^Chooser: Select In$', r'^  >Solution Explorer \| $', r'^   Structure \| $', r'^Explorer: \[.*Navigation/Shapes\.cpp\]$', r'Shapes\.cpp line 12: ',
 		 r'^Structure: 5 rows$', r'^> CCircle::Area\(void\)$'], [r'ERROR', r'not found, not enabled']),
+	('select-in-bookmarks-problems', dict(MakeNavigationCopy('  <Bookmark File="{folder}/Shapes.cpp" Line="4"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="16"/>\n  <Bookmark File="{folder}/Shapes.h" Line="6"/>\n'), **{
+		#Select In offers Bookmarks when the file has a bookmark and Problems when it has a problem.  Bookmarks selects
+		#the file's bookmark nearest the caret, Problems the file's first problem at or after it, each in its tool window
+		#with the keys, so Enter goes there.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
+		'DEBUG': 'command:Navigate.SelectIn,edit:printchooser,edit:key:down,edit:key:down,edit:key:enter,edit:key:enter,edit:print,'
+		         'edit:caret:12:5,edit:replace:23|miSide * miSide|miSide * ,wait:700,checked,command:Navigate.SelectIn,edit:printchooser,'
+		         'edit:key:down,edit:key:down,edit:key:down,edit:key:enter,edit:key:enter,edit:print,edit:problems:file'}),
+		[r'^Chooser: Select In$', r'^  >Solution Explorer \| $', r'^   Structure \| $', r'^   Bookmarks \| $', r'Shapes\.cpp \(focus\) line 16: ',
+		 r'^Chooser: Select In$', r'^  >Solution Explorer \| $', r'^   Structure \| $', r'^   Bookmarks \| $', r'^   Problems \| $',
+		 r'Shapes\.cpp \* \(focus\) line 23: ', r'^Problems selected: '], [r'ERROR', r'not found, not enabled']),
 	('hierarchy-type', {
 		#Type Hierarchy (Control+H): the class at the caret under its base class with the classes derived from it under
 		#it, in the Hierarchy tool window; the toolbar shows its base classes alone or its derived classes alone, the

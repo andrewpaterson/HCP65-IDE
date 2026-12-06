@@ -231,6 +231,61 @@ bool CIDEProblems::StepHighlightedError(bool bNext)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Select In's Problems: the Current File tab shown with the tab's
+// problem at or after its caret selected (the first in the file past the
+// last), the tree having the keys.  False if the file has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEProblems::SelectIn(Ptr<CIDEEditorTab> pTab)
+{
+	CIDEProblemList*	pcProblems;
+	SIDEProblem*		psProblem;
+	SIDEProblem*		psBest;
+	int					iLine;
+	int					iColumn;
+	size				i;
+	int32				iChosen;
+	int32				iFirst;
+
+	pcProblems = pTab->GetProblems();
+	if (mpTool.IsNull() || (pcProblems->NumProblems() == 0) || !pTab->GetCaretPlace(&iLine, &iColumn))
+	{
+		return false;
+	}
+
+	//The list is errors then warnings: the nearest at or after the caret of either, else the first in the file.
+	iChosen = -1;
+	iFirst = 0;
+	psBest = NULL;
+	for (i = 0; i < pcProblems->NumProblems(); i++)
+	{
+		psProblem = pcProblems->Get(i);
+		if (!ComesBeforeIDEPlace(psProblem->iLine, psProblem->iColumn, iLine, iColumn) && ((psBest == NULL) || ComesBeforeIDEPlace(psProblem->iLine, psProblem->iColumn, psBest->iLine, psBest->iColumn)))
+		{
+			psBest = psProblem;
+			iChosen = (int32)i;
+		}
+		if (ComesBeforeIDEPlace(psProblem->iLine, psProblem->iColumn, pcProblems->Get((size)iFirst)->iLine, pcProblems->Get((size)iFirst)->iColumn))
+		{
+			iFirst = (int32)i;
+		}
+	}
+	if (iChosen < 0)
+	{
+		iChosen = iFirst;
+	}
+
+	ShowFileTab(true);
+	mpcContent->GetDock()->Activate(mpTool);
+	UpdateFile();
+	mpFilePane->SelectResult((int64)iChosen + 1);
+	mpcContent->GetWindow()->GetFocus()->SetFocus(mpFilePane->GetTree());
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each tick of the status line: the Current File tab shows the active
 // editor's problems if they have changed (it is another file, or its
 // check has found them again), and the Project tab the last build's

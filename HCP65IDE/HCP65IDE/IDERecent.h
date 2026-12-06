@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_RECENT_H__
 #define __IDE_RECENT_H__
 #include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayInt.h"
 #include "StandardLib/Object.h"
 #include "IDEFeature.h"
 #include "WindowLib/CommandSet.h"
@@ -61,6 +62,17 @@ enum EIDERecentChooser
 };
 
 
+//Select In's targets.
+enum EIDESelectInTarget
+{
+	ISI_SolutionExplorer,
+	ISI_Structure,
+	ISI_Bookmarks,
+	ISI_Problems,
+	ISI_Count
+};
+
+
 //Getting about between files by where the user has been (NavigationPlan.txt's stage E), as IntelliJ IDEA's.  It
 //keeps the files shown in editors, the most recently shown first, the closed ones too (heard from the content as a
 //tab is chosen or closed).  The places the text was edited are CIDENavigationHistory's, and the Switcher and Select
@@ -85,6 +97,7 @@ protected:
 	CArrayChars					maszClosed;  //The files of tabs that were closed, the last closed last.
 	Ptr<CIDEChooser>			mpChooser;
 	EIDERecentChooser			meChooser;
+	CArrayInt					maiSelectIn;  //Select In's targets as its chooser lists them (EIDESelectInTarget).
 	bool						mbChangedOnly;  //Recent Locations lists the places edited.
 	bool						mbEditedOnly;  //Recent Files lists the files edited.
 	bool						mbDirty;  //The recent files have changed since the user's file was written, at miDirty.
