@@ -57,6 +57,7 @@ public:
 	bool		Read(const char* szMkdocsFile);
 	bool		IsRead(void) const;
 	size		NumSources(void) const;
+	const char*	GetSourceFolder(size uiIndex);
 
 	bool		GetSitePath(const char* szFile, CChars* pszDest);
 	bool		GetFile(const char* szSitePath, CChars* pszDest);

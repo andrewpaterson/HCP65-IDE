@@ -33,6 +33,15 @@
     <ClCompile Include="PageExamples.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="MarkdownDocument.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="MarkdownParser.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="MarkdownParserInline.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="WorkspaceIndex.h">
@@ -57,6 +66,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="PageExamples.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="MarkdownDocument.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="MarkdownParser.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

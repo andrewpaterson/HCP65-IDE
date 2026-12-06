@@ -12,6 +12,7 @@ void TestWorkspacePages(void);
 void TestDocsSite(void);
 void TestPageExamples(void);
 void TestMarkdownHighlighter(void);
+void TestMarkdownParser(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -35,6 +36,7 @@ int __cdecl main(void)
 	TestDocsSite();
 	TestPageExamples();
 	TestMarkdownHighlighter();
+	TestMarkdownParser();
 
 	MemoryKill();
 	TypeConverterKill();

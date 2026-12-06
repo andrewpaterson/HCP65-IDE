@@ -462,4 +462,5 @@ bool CDocsSite::Normalise(CChars* pszSitePath)
 
 bool CDocsSite::IsRead(void) const { return mbRead; }
 size CDocsSite::NumSources(void) const { return masSources.NumElements(); }
+const char* CDocsSite::GetSourceFolder(size uiIndex) { return masSources.Get(uiIndex)->szFolder.Text(); }
 

@@ -78,6 +78,7 @@
     <ClCompile Include="TestDocsSite.cpp" />
     <ClCompile Include="TestPageExamples.cpp" />
     <ClCompile Include="TestMarkdownHighlighter.cpp" />
+    <ClCompile Include="TestMarkdownParser.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\CommonLibraries\Libraries\BaseLib\BaseLib.vcxproj">

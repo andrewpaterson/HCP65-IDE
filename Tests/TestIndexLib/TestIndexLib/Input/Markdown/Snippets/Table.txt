@@ -1,0 +1,5 @@
+<!-- Generated: a table. -->
+
+| Name | Value |
+|---|---|
+| `a\|b` | 1&#124;2 |

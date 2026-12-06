@@ -1,0 +1,12 @@
+site_name: Markdown
+extra:
+  sources:
+    - folder: Markdown/Docs
+      site: guide
+      branch: main
+markdown_extensions:
+  - pymdownx.snippets:
+      base_path:
+        - ../Snippets
+      check_paths: true
+      dedent_subsections: true
