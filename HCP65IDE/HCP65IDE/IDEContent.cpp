@@ -92,6 +92,40 @@ SIDEHighlightColour gasHighlightColours[] =
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How the editor colours a name of a symbol of the kind, as the
+// highlighter does (CCPPHighlighter::GetIdentifierKind), for what knows
+// the symbol from the index rather than a parse: a results row.
+//
+//////////////////////////////////////////////////////////////////////////
+ECPPHighlight GetIDESymbolHighlight(ECPPSymbolKind eKind)
+{
+	switch (eKind)
+	{
+	case CPPSK_Namespace:			return CPPH_Namespace;
+	case CPPSK_Class:
+	case CPPSK_ClassTemplate:		return CPPH_Class;
+	case CPPSK_Enum:				return CPPH_Enum;
+	case CPPSK_Typedef:
+	case CPPSK_AliasTemplate:		return CPPH_Typedef;
+	case CPPSK_TypeParameter:
+	case CPPSK_TemplateTemplateParameter:	return CPPH_TypeParameter;
+	case CPPSK_BuiltinType:			return CPPH_BuiltinType;
+	case CPPSK_Function:
+	case CPPSK_FunctionTemplate:	return CPPH_Function;
+	case CPPSK_Variable:
+	case CPPSK_VariableTemplate:	return CPPH_Variable;
+	case CPPSK_Field:				return CPPH_Field;
+	case CPPSK_Parameter:
+	case CPPSK_ValueParameter:		return CPPH_Parameter;
+	case CPPSK_Enumerator:			return CPPH_Enumerator;
+	case CPPSK_Label:				return CPPH_Label;
+	}
+	return CPPH_Identifier;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 ARGB32 GetHighlightColour(ECPPHighlight eKind)

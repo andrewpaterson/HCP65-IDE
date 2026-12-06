@@ -109,8 +109,8 @@ Find in Files
     window (NavigationGapsPlan.txt stage F).
 
 Find Usages tool window
-  - A result's row is coloured by its own text (keywords, numbers, strings, comments), not by what its names are:
-    that is the preview's.
+  - A result's row's names coloured by what they are: built 2026-12-06, from the index as each row is first shown
+    (NavigationGapsPlan.txt stage G).
 
 Go to dialogs
   - The recent actions are the IDE's (the settings'), the recent classes and symbols the workspace's: neither is

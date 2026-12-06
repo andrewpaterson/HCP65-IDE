@@ -208,7 +208,13 @@ Export pass over excluded rows, and Find's Replace All and Replace Selected leav
 matches are listed again unexcluded.
 
 A row's code is coloured by a scan of its own line ([`FindIDELineColours`]: directives, comments, strings,
-characters, numbers, keywords), not by what its names are, which would take a parse of every file.  Autoscroll from
+characters, numbers, keywords) as it is added, and its names by the index when its row is first made
+([`CIDEResultsPane::NodeShowing`], from [`CTreeContainer`]'s showing event): each name outside the scan's parts and
+the text found is looked up at its place ([`CIDECodeModel::FindSymbolKindAt`]) and coloured as the highlighter
+colours its kind ([`GetIDESymbolHighlight`]).  Only the rows seen are looked up: on ModPlay (Release x64, 2026-12-06,
+"Size", 10,000 matches), 32 µs a row on average and 0.44 ms at most, so a screenful is a few milliseconds.  A row of
+a file whose editor has changed since it was indexed keeps the scan's colours, as the index's places are the old
+text's.  Autoscroll from
 Source is told by [`CIDEOccurrences::Poll`] when the active caret has moved to another line.  Typing in the tree
 finds a row ([`CListContainer::SetTypeToFind`], the pattern in a note over the corner, [`CScrollPane::SetNote`]),
 as in Solution Explorer and the Structure tree; Space opens nothing.  The tree makes rows only for what is in view:
@@ -405,7 +411,6 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - Method Hierarchy's classes are the class view's, up the first base class only; Call Hierarchy has no scope.
 - Quick Documentation reads no markup in a comment (by decision, 2026-12-06).
 - Parameter Info misses a function a using-declaration brings in.
-- A results row isn't coloured by what its names are.
 - Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, not shared between tabs.
 - The Duplicates window has one results pane, without [`CIDEResultsTabs`]' tabs and pin; Extract Method's
   duplicates are looked for in the selection's file only.

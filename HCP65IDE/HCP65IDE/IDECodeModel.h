@@ -312,6 +312,7 @@ public:
 	void	WaitForEditsThread(void);
 	void	SetEditsDelay(int iMilliseconds);
 	bool	FindDefinition(const char* szFileName, int iLine, int iColumn, SIDELocation* psDest);
+	bool	FindSymbolKindAt(const char* szFileName, int iLine, int iColumn, ECPPSymbolKind* peKind);
 	bool	FindReferences(const char* szFileName, int iLine, int iColumn, CArrayIDELocations* pasDest, CChars* pszKey);
 	bool	FindRoleAt(const char* szFileName, int iLine, int iColumn, uint8* puiRole);
 	bool	FindFileReferences(const char* szFileName, int iLine, int iColumn, CArrayIDELocations* pasDest);

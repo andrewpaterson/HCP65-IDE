@@ -135,7 +135,9 @@ public:
 //WriteSettings) and are written when they change.
 //
 //A result's line is coloured as code is, as far as its own text says (keywords, numbers, strings, comments and
-//directives; not what a name is, which takes a parse), except the text found, which keeps the match font.
+//directives), except the text found, which keeps the match font.  When its row is first shown (the tree's showing
+//event, NodeShowing) its names are coloured too, by what the index has at their places, as the editor colours them;
+//not in a file whose editor has changed since it was indexed.
 //
 //Down its left is a toolbar, as IntelliJ's: Rerun (its source looks again), Previous and Next Occurrence, Expand All
 //and Collapse All, then whatever its source adds (Find Usages' groupings; AddToolbarCommand), then Preview,
@@ -156,6 +158,24 @@ public:
 //(BeginShow keeping the selection), and forgotten when new ones are (BeginShow not keeping it).
 //
 //Whatever lets go of a pane before the IDE closes calls Detach first.
+//A result's row, for colouring its names when it is first shown: its node, its place (its file in the pane's list),
+//and where in its text the line's code starts and ends and how much white space was trimmed from the line's start.
+struct SIDEResultRow
+{
+	int32	iNode;
+	size	uiFile;
+	int32	iLine;
+	int32	iColumn;
+	int32	iLength;
+	size	uiNumber;
+	size	uiTrimmed;
+	size	uiLineEnd;
+};
+
+
+typedef CArrayTemplate<SIDEResultRow>	CArrayIDEResultRows;
+
+
 class CIDEResultsPane : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEResultsPane);
@@ -186,6 +206,9 @@ protected:
 	Ptr<CMessageDialog>	mpExportDialog;  //Export's, while it is shown.
 	Ptr<CFileChooser>	mpExportChooser;
 	CArrayInt64			maiExcluded;  //The data of the results left out, sorted.
+	CArrayIDEResultRows	masRows;  //The results' rows (AddResult's), by node.
+	CArrayChars			maszRowFiles;  //Their files, each run of a file's results one entry.
+	size				muiLastRowFile;
 	Ptr<CCommand>		mpExcludeCommand;
 
 public:
@@ -277,6 +300,8 @@ protected:
 	void				IncludeRow(void);
 	bool				CanExclude(void);
 	bool				CanInclude(void);
+	void				SetResultRanges(SIDEResultRow* psRow, const char* szText, size uiTextLength, bool bNames);
+	void				NodeShowing(CTreeContainer* pcTree, int32 iNode);
 	void				SetNodeExcluded(int32 iNode, bool bExclude);
 	bool				HasNodeExclusion(int32 iNode, bool bExcluded);
 	void				StrikeExcluded(void);

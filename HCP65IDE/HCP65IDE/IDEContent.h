@@ -456,6 +456,7 @@ protected:
 
 Ptr<CFont> GenerateIDEFont(const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder, EFontTurn eTurn = FT_Upright, float32 fWeight = 0.0f);
 ARGB32     GetHighlightColour(ECPPHighlight eKind);
+ECPPHighlight GetIDESymbolHighlight(ECPPSymbolKind eKind);
 bool       SameIDEText(const char* szText1, const char* szText2);
 
 

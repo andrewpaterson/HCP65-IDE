@@ -380,6 +380,27 @@ bool CIDECodeModel::FindDefinition(const char* szFileName, int iLine, int iColum
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The kind of what the index has named at a place (0 based): false if
+// nothing is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::FindSymbolKindAt(const char* szFileName, int iLine, int iColumn, ECPPSymbolKind* peKind)
+{
+	CCPPIndexSymbol*	pcSymbol;
+
+	mcIndexMutex.Lock();
+	pcSymbol = mcIndex.FindSymbolAt(szFileName, iLine, iColumn);
+	if (pcSymbol)
+	{
+		*peKind = pcSymbol->meKind;
+	}
+	mcIndexMutex.Unlock();
+	return pcSymbol != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every place what is named at a place is declared, defined and used,
 // added to pasDest, and its key to pszKey.  False if nothing indexed is
 // named there.

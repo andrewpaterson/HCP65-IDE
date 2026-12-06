@@ -468,8 +468,10 @@ Next and Previous Occurrence and Export pass over excluded rows, and Replace in 
 matches.  Exclusions last until the window is filled with new results.  In Bookmarks, Delete still removes
 the bookmark: Exclude has no key there.
 
-A usage's line is coloured as code where its own text says how (keywords, numbers, strings, comments),
-with the name found bold; what each name is, is only coloured in the preview.  Preview, Navigate with
+A usage's line is coloured as code, as the editor colours it, with the name found bold: its keywords,
+numbers, strings and comments, and its names by what they are (classes, functions, variables, fields,
+parameters), as the index has them.  A line of a file edited since it was last indexed has only the first
+colours until the index catches up.  Preview, Navigate with
 Single Click, Autoscroll from Source and Export are on every results tool window: Find Usages, Find,
 Duplicates, Bookmarks and Hierarchy.
 

@@ -1569,7 +1569,11 @@ void CIDEScript::PrintPanePreview(Ptr<CIDEResultsPane> pPane)
 // its name that have fonts of their own marked: {d:...} for the dim font,
 // {m:...} for the match font (the text found), {k:...} a keyword's
 // colour, {n:...} a number's, {s:...} a string's or a character's,
-// {c:...} a comment's, {p:...} a directive's, {?:...} for any other; and
+// {c:...} a comment's, {p:...} a directive's, the colours the index
+// gives names: {t:...} a class's or a typedef's, {e:...} an enum's, an
+// enumerator's or a template parameter's, {f:...} a function's, {v:...}
+// a variable's, {i:...} a field's, {a:...} a parameter's, {N:...} a
+// namespace's or a label's; {?:...} for any other; and
 // "(icon)" after a node that has one, "(struck)" after one struck through
 // (a result left out).
 //
@@ -1628,6 +1632,34 @@ void CIDEScript::PrintTreeParts(Ptr<CTreeContainer> pTree)
 			else if (pFont == mpcContent->GetFontColours()->GetFont(GetHighlightColour(CPPH_Directive)))
 			{
 				szLine.Append("{p:");
+			}
+			else if (pFont == mpcContent->GetFontColours()->GetFont(GetHighlightColour(CPPH_Class)))
+			{
+				szLine.Append("{t:");
+			}
+			else if (pFont == mpcContent->GetFontColours()->GetFont(GetHighlightColour(CPPH_Enumerator)))
+			{
+				szLine.Append("{e:");
+			}
+			else if (pFont == mpcContent->GetFontColours()->GetFont(GetHighlightColour(CPPH_Function)))
+			{
+				szLine.Append("{f:");
+			}
+			else if (pFont == mpcContent->GetFontColours()->GetFont(GetHighlightColour(CPPH_Variable)))
+			{
+				szLine.Append("{v:");
+			}
+			else if (pFont == mpcContent->GetFontColours()->GetFont(GetHighlightColour(CPPH_Field)))
+			{
+				szLine.Append("{i:");
+			}
+			else if (pFont == mpcContent->GetFontColours()->GetFont(GetHighlightColour(CPPH_Parameter)))
+			{
+				szLine.Append("{a:");
+			}
+			else if (pFont == mpcContent->GetFontColours()->GetFont(GetHighlightColour(CPPH_Namespace)))
+			{
+				szLine.Append("{N:");
 			}
 			else
 			{

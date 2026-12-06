@@ -584,13 +584,26 @@ CHECKS = [
 		[r"^    \{d:\d+: \}\{k:int\} giPaint\{m:Thousand\} = \{n:1'000\};  \{c://Paint\}$"], [r'ERROR', r'\{\?:']),
 	('results-coloured-rows', {
 		#A result's line is coloured as code where its own text says how: keywords, numbers, strings, comments and a
-		#directive, round the text found, which keeps the match font; the line's number is dim.
+		#directive, round the text found, which keeps the match font; the line's number is dim.  A row in view also has
+		#its names coloured by what the index says they are, as the editor colours them; the rows not yet seen don't.
 		'SOLUTION': QUICK_INFO, 'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp', 'CARET': '1:1', 'DIALOG_ANSWER': 'Open in Find Window',
 		'DEBUG': 'find:0:Paint,answered:1,printfindparts'},
-		[r'^    \{d:1: \}\{p:#include\} \{s:"\}\{m:Paint\}\{s:\.h"\}$', r'^    \{d:4: \}\{k:static\} C\{m:Paint\}er gcDefaultPainter;$',
+		[r'^    \{d:1: \}\{p:#include\} \{s:"\}\{m:Paint\}\{s:\.h"\}$', r'^    \{d:4: \}\{k:static\} C\{m:Paint\}er \{v:gcDefaultPainter\};$',
+		 r'^    \{d:4: \}\{k:static\} \{t:CPainter\} gcDefault\{m:Paint\}er;$', r'^    \{d:7: \}\{k:void\} C\{m:Paint\}er::\{f:Init\}\(\{t:PaintColour\} \{a:uiColour\}\)$',
 		 r'^    \{d:27: \}\{k:return\} \{m:PAINT\}_MAXIMUM;$', r'^    \{d:43: \}\{k:int\} \{m:Paint\}All\(CPainter\* pcPainter, \{k:int\} iCount\)$',
 		 r'^    \{d:51: \}pc\{m:Paint\}er->Rect\(i, Blend\(i, iCount, \{n:0\.5f\}\), \{n:2\}, \{n:2\}, PM_Outline\);$',
 		 r'^    \{d:5: \}\{p:#define\} \{m:PAINT\}_MAXIMUM \{n:8\}$', r'^    \{d:15: \}\{k:typedef\} \{k:unsigned\} \{k:int\} \{m:Paint\}Colour;$', r'^    \{d:18: \}\{c://\}\{m:Paint\}\{c:s rectangles\.\}$'], [r'ERROR', r'\{\?:']),
+	('results-coloured-rows-scrolled', {
+		#A row scrolled into view has its names coloured then.
+		'SOLUTION': QUICK_INFO, 'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp', 'CARET': '1:1', 'DIALOG_ANSWER': 'Open in Find Window',
+		'DEBUG': 'find:0:Paint,answered:1,resultsselect:find:20,resultsselect:find:33,printfindparts'},
+		[r'^    \{d:54: \}pc\{m:Paint\}er->\{f:Rect\}\(\{v:iTotal\}, \{n:0\}\);$', r'^    \{d:28: \}\{k:void\} \{f:Rect\}\(\{k:int\} \{a:iX\}, '], [r'ERROR', r'\{\?:']),
+	('results-coloured-rows-edited', {
+		#A row of a file edited since it was indexed keeps the colours of its own text: the index's places are out of
+		#date.
+		'SOLUTION': QUICK_INFO, 'WAIT_INDEX': '1', 'OPEN': 'Paint.h', 'CARET': '1:1', 'DIALOG_ANSWER': 'Open in Find Window',
+		'DEBUG': 'edit:caret:40:1,edit:type:\\n,find:0:Paint,answered:1,resultsselect:find:33,printfindparts'},
+		[r'^    \{d:28: \}\{k:void\} Rect\(\{k:int\} iX, '], [r'ERROR', r'\{\?:']),
 	('results-export-autoscroll', {
 		#A results pane's Export copies its rows as they are shown to the clipboard (or saves them to a file).  With
 		#Autoscroll from Source the result nearest the active editor's caret in its file is selected as the caret moves

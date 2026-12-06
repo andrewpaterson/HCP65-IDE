@@ -115,10 +115,14 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	mbAutoscroll = false;
 	mbEmptyShown = false;
 	maiExcluded.Init();
+	masRows.Init();
+	maszRowFiles.Init();
+	muiLastRowFile = MAX_SIZE;
 
 	mpTree = OMalloc<CTreeContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpTree->SetAlignment(CSH_Stretch, CSV_Top);
 	mpTree->SetStruckFont(mpcContent->GetDimFont());
+	mpTree->GetShowingEvent()->Add(this, &CIDEResultsPane::NodeShowing);
 	mpTree->GetActivationEvent()->Add(this, &CIDEResultsPane::ResultActivated);
 
 	//As IntelliJ's: enter and double clicking go to a result (the list's own actions), Jump to Source (F4) goes to the
@@ -216,6 +220,9 @@ void CIDEResultsPane::Class(void)
 	M_Pointer(mpExportDialog);
 	M_Pointer(mpExportChooser);
 	U_Unknown(CArrayInt64, maiExcluded);
+	U_Unknown(CArrayIDEResultRows, masRows);
+	U_Unknown(CArrayChars, maszRowFiles);
+	U_Size(muiLastRowFile);
 	M_Pointer(mpExcludeCommand);
 }
 
@@ -242,6 +249,7 @@ void CIDEResultsPane::Free(void)
 	{
 		mpTree->GetSelectionEvent()->Remove(this);
 		mpTree->GetActivationEvent()->Remove(this);
+		mpTree->GetShowingEvent()->Remove(this);
 		if (mpEscapeAction.IsNotNull())
 		{
 			mpTree->RemoveInputAction(mpEscapeAction);
@@ -257,6 +265,8 @@ void CIDEResultsPane::Free(void)
 			mpCopyAction = NULL;
 		}
 	}
+	maszRowFiles.Kill();
+	masRows.Kill();
 	maiExcluded.Kill();
 	mszNoun.Kill();
 }
@@ -283,6 +293,9 @@ int64 CIDEResultsPane::BeginShow(bool bKeepSelected)
 		maiExcluded.ReInit();
 	}
 	mpTree->RemoveAllNodes();
+	masRows.ReInit();
+	maszRowFiles.ReInit();
+	muiLastRowFile = MAX_SIZE;
 	mpPreview->Clear();
 	return iSelectedData;
 }
@@ -341,6 +354,10 @@ bool CIDEResultsPane::SelectResult(int64 iData)
 void CIDEResultsPane::Clear(void)
 {
 	mpTree->RemoveAllNodes();
+	masRows.ReInit();
+	maszRowFiles.ReInit();
+	muiLastRowFile = MAX_SIZE;
+	maiExcluded.ReInit();
 	mpPreview->Clear();
 	UpdateEmpty();
 	RefreshToolbar();
@@ -629,22 +646,11 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 //////////////////////////////////////////////////////////////////////////
 int32 CIDEResultsPane::AddResult(int32 iParent, CIDEFileLines* pcLines, const char* szFileName, int32 iLine, int32 iColumn, int32 iLength, const char* szNote, int64 iData)
 {
-	SIDELineColour	asColours[IDE_RESULTS_LINE_COLOURS];
-	SIDERowRange	asRanges[IDE_RESULTS_LINE_COLOURS * 2 + 1];
-	SIDERowRange	sRange;
-	EIDEFileType	eType;
+	SIDEResultRow*	psRow;
 	CChars			szText;
 	size			uiNumber;
 	size			uiTrimmed;
 	size			uiLineEnd;
-	size			uiMatch;
-	size			uiMatchEnd;
-	size			uiColours;
-	size			uiRanges;
-	size			uiStart;
-	size			uiEnd;
-	size			i;
-	size			j;
 	int32			iNode;
 
 	szText.Init();
@@ -656,20 +662,89 @@ int32 CIDEResultsPane::AddResult(int32 iParent, CIDEFileLines* pcLines, const ch
 	szText.Append(szNote ? szNote : "");
 	iNode = mpTree->AddNode(iParent, szText.Text(), NULL, iData);
 
+	//Its row is coloured by its own text now, and by what its names are when it is first shown (NodeShowing).  The
+	//rows are kept in the order of their nodes; a tree emptied without BeginShow starts them again.
+	if ((masRows.NumElements() > 0) && (masRows.Tail()->iNode >= iNode))
+	{
+		masRows.ReInit();
+		maszRowFiles.ReInit();
+		muiLastRowFile = MAX_SIZE;
+	}
+	psRow = masRows.Add();
+	psRow->iNode = iNode;
+	if ((muiLastRowFile < maszRowFiles.NumElements()) && maszRowFiles.Get(muiLastRowFile)->Equals(szFileName))
+	{
+		psRow->uiFile = muiLastRowFile;
+	}
+	else
+	{
+		muiLastRowFile = maszRowFiles.NumElements();
+		maszRowFiles.Add(szFileName);
+		psRow->uiFile = muiLastRowFile;
+	}
+	psRow->iLine = iLine;
+	psRow->iColumn = iColumn;
+	psRow->iLength = iLength;
+	psRow->uiNumber = uiNumber;
+	psRow->uiTrimmed = uiTrimmed;
+	psRow->uiLineEnd = uiLineEnd;
+	SetResultRanges(psRow, szText.Text(), szText.Length(), false);
+	szText.Kill();
+	return iNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A result's row's parts given their fonts: its line number dim, the
+// text found in the match font, the line's code coloured as its own text
+// says (FindIDELineColours), and its note dim.  With bNames, each name
+// in the code the index knows at its place is coloured by what it is too,
+// as the editor colours it, unless its file's editor has changed since
+// it was indexed (the places would be wrong).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::SetResultRanges(SIDEResultRow* psRow, const char* szText, size uiTextLength, bool bNames)
+{
+	SIDELineColour		asColours[IDE_RESULTS_LINE_COLOURS];
+	SIDERowRange		asRanges[IDE_RESULTS_LINE_COLOURS * 3 + 1];
+	SIDERowRange		sRange;
+	Ptr<CIDEEditorTab>	pTab;
+	ECPPSymbolKind		eKind;
+	ECPPHighlight		eHighlight;
+	const char*			szFileName;
+	size				uiNumber;
+	size				uiLineEnd;
+	size				uiMatch;
+	size				uiMatchEnd;
+	size				uiColours;
+	size				uiRanges;
+	size				uiStart;
+	size				uiEnd;
+	size				uiColour;
+	size				i;
+	size				j;
+	int32				iNode;
+
+	iNode = psRow->iNode;
+	szFileName = maszRowFiles.GetText(psRow->uiFile);
+	uiNumber = psRow->uiNumber;
+	uiLineEnd = psRow->uiLineEnd;
+	mpTree->ClearNodeRanges(iNode);
 	mpTree->AddNodeRange(iNode, 0, uiNumber, mpcContent->GetDimFont());
 
 	//The text found.
 	uiRanges = 0;
 	uiMatch = uiLineEnd;
 	uiMatchEnd = uiLineEnd;
-	if ((iColumn >= 0) && ((size)iColumn >= uiTrimmed) && (iLength > 0))
+	if ((psRow->iColumn >= 0) && ((size)psRow->iColumn >= psRow->uiTrimmed) && (psRow->iLength > 0))
 	{
-		uiMatch = uiNumber + (size)iColumn - uiTrimmed;
-		if ((uiMatch < uiLineEnd) && ((size)iLength <= uiLineEnd - uiMatch))
+		uiMatch = uiNumber + (size)psRow->iColumn - psRow->uiTrimmed;
+		if ((uiMatch < uiLineEnd) && ((size)psRow->iLength <= uiLineEnd - uiMatch))
 		{
-			uiMatchEnd = uiMatch + (size)iLength;
+			uiMatchEnd = uiMatch + (size)psRow->iLength;
 			asRanges[uiRanges].uiStart = uiMatch;
-			asRanges[uiRanges].uiLength = (size)iLength;
+			asRanges[uiRanges].uiLength = (size)psRow->iLength;
 			asRanges[uiRanges].pcFont = &mpcContent->GetMatchFont();
 			uiRanges++;
 		}
@@ -680,28 +755,65 @@ int32 CIDEResultsPane::AddResult(int32 iParent, CIDEFileLines* pcLines, const ch
 	}
 
 	//The line's colours, round the text found.
-	eType = FindIDEFileType(szFileName);
-	if (eType != IFT_Other)
+	uiColours = 0;
+	if (FindIDEFileType(szFileName) != IFT_Other)
 	{
-		uiColours = FindIDELineColours(&szText.Text()[uiNumber], uiLineEnd - uiNumber, asColours, IDE_RESULTS_LINE_COLOURS);
+		uiColours = FindIDELineColours(&szText[uiNumber], uiLineEnd - uiNumber, asColours, IDE_RESULTS_LINE_COLOURS);
 		for (i = 0; i < uiColours; i++)
 		{
 			uiStart = uiNumber + asColours[i].uiStart;
 			uiEnd = uiStart + asColours[i].uiLength;
 			sRange.pcFont = &mpcContent->GetFontColours()->GetFont(GetHighlightColour(asColours[i].eKind));
-			if ((uiStart < uiMatch) && (uiRanges < IDE_RESULTS_LINE_COLOURS * 2))
+			if ((uiStart < uiMatch) && (uiRanges < IDE_RESULTS_LINE_COLOURS * 3))
 			{
 				sRange.uiStart = uiStart;
 				sRange.uiLength = ((uiEnd < uiMatch) ? uiEnd : uiMatch) - uiStart;
 				asRanges[uiRanges] = sRange;
 				uiRanges++;
 			}
-			if ((uiEnd > uiMatchEnd) && (uiRanges < IDE_RESULTS_LINE_COLOURS * 2))
+			if ((uiEnd > uiMatchEnd) && (uiRanges < IDE_RESULTS_LINE_COLOURS * 3))
 			{
 				sRange.uiStart = (uiStart > uiMatchEnd) ? uiStart : uiMatchEnd;
 				sRange.uiLength = uiEnd - sRange.uiStart;
 				asRanges[uiRanges] = sRange;
 				uiRanges++;
+			}
+		}
+
+		//The names: each not in a coloured part (a keyword, a comment, a string) or the text found.
+		pTab = bNames ? mpcContent->GetDocuments()->FindTab(szFileName) : Ptr<CIDEEditorTab>();
+		if (bNames && (pTab.IsNull() || pTab->IsIndexCurrent()))
+		{
+			uiColour = 0;
+			i = uiNumber;
+			while (i < uiLineEnd)
+			{
+				if (!IsIDENameChar(szText[i]) || ((szText[i] >= '0') && (szText[i] <= '9')))
+				{
+					i++;
+					continue;
+				}
+				for (j = i; (j < uiLineEnd) && IsIDENameChar(szText[j]); j++)
+				{
+				}
+				while ((uiColour < uiColours) && (uiNumber + asColours[uiColour].uiStart + asColours[uiColour].uiLength <= i))
+				{
+					uiColour++;
+				}
+				if (((uiColour >= uiColours) || (uiNumber + asColours[uiColour].uiStart >= j)) && ((j <= uiMatch) || (i >= uiMatchEnd)) &&
+					(uiRanges < IDE_RESULTS_LINE_COLOURS * 3) &&
+					mpcContent->GetCodeModel()->FindSymbolKindAt(szFileName, psRow->iLine, (int)(i - uiNumber + psRow->uiTrimmed), &eKind))
+				{
+					eHighlight = GetIDESymbolHighlight(eKind);
+					if (eHighlight != CPPH_Identifier)
+					{
+						asRanges[uiRanges].uiStart = i;
+						asRanges[uiRanges].uiLength = j - i;
+						asRanges[uiRanges].pcFont = &mpcContent->GetFontColours()->GetFont(GetHighlightColour(eHighlight));
+						uiRanges++;
+					}
+				}
+				i = j;
 			}
 		}
 	}
@@ -720,12 +832,52 @@ int32 CIDEResultsPane::AddResult(int32 iParent, CIDEFileLines* pcLines, const ch
 	{
 		mpTree->AddNodeRange(iNode, asRanges[i].uiStart, asRanges[i].uiLength, asRanges[i].pcFont);
 	}
-	if (szText.Length() > uiLineEnd)
+	if (uiTextLength > uiLineEnd)
 	{
-		mpTree->AddNodeRange(iNode, uiLineEnd, szText.Length() - uiLineEnd, mpcContent->GetDimFont());
+		mpTree->AddNodeRange(iNode, uiLineEnd, uiTextLength - uiLineEnd, mpcContent->GetDimFont());
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A node's row is made for the first time: a result's line has its names
+// coloured by what they are, now that it is seen (the lookups for a
+// screenful of rows are cheap; for every result of a large search they
+// wouldn't be).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEResultsPane::NodeShowing(CTreeContainer* pcTree, int32 iNode)
+{
+	SIDEResultRow*	psRow;
+	CChars			szText;
+	size			uiLow;
+	size			uiHigh;
+	size			uiMiddle;
+
+	uiLow = 0;
+	uiHigh = masRows.NumElements();
+	while (uiLow < uiHigh)
+	{
+		uiMiddle = (uiLow + uiHigh) / 2;
+		if (masRows.Get(uiMiddle)->iNode < iNode)
+		{
+			uiLow = uiMiddle + 1;
+		}
+		else
+		{
+			uiHigh = uiMiddle;
+		}
+	}
+	if ((uiLow >= masRows.NumElements()) || (masRows.Get(uiLow)->iNode != iNode))
+	{
+		return;
+	}
+	psRow = masRows.Get(uiLow);
+	szText.Init();
+	pcTree->GetNodeText(iNode, &szText);
+	SetResultRanges(psRow, szText.Text(), szText.Length(), true);
 	szText.Kill();
-	return iNode;
 }
 
 

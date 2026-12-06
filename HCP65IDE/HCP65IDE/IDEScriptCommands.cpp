@@ -331,7 +331,8 @@ void CIDEScript::CommandResultsmenu(const char* szArgument, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // resultsselect:<...>:
-// resultsselect:<window>:<row>: that row (from 0) of the window's results tree selected, the keys in the tree.
+// resultsselect:<window>:<row>: that row (from 0) of the window's results tree selected and scrolled into view, as
+// the keys would, the keys in the tree.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandResultsselect(const char* szArgument, Ptr<CIDEEditorTab>)
@@ -344,6 +345,8 @@ void CIDEScript::CommandResultsselect(const char* szArgument, Ptr<CIDEEditorTab>
 		pPane->Focus();
 		pPane->GetTree()->UpdateRows();
 		pPane->GetTree()->SelectNode(pPane->GetTree()->GetRowNode(atoi(strchr(szArgument, ':') + 1)));
+		pPane->ShowSelected();
+		mpcContent->GetWindow()->Layout();
 	}
 }
 
