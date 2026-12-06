@@ -160,7 +160,11 @@ Hide All Tool Windows and Jump to Last Tool Window are [`CIDEToolWindows`]: "has
 window's focus in the pane, and the last tool window is found as the content ticks ([`CIDEToolWindows::Poll`]), not
 from the dock's active pane event, as the tab that comes to the front as a pane is hidden is the active pane for a
 moment.  What Hide All hid is kept, each with its dock restore place ([`SIDEHiddenToolWindow`]), until it is put
-back.  Building it found a docking bug, fixed in WindowLib ([`CDockRestorer::DockDefault`];
+back.  The restore place says what the window was, docked, floating or auto hidden, and WindowLib puts a hidden pane
+back as that ([`CDockRestorer::Reopen`]), so Hide All hides floating and auto hidden windows too.  The list is kept
+in the workspace's layout file, a `<HiddenByHideAll>` tag of the IDE's own ([`CIDEToolWindows::WriteHidden`] and
+[`CIDEToolWindows::ReadHidden`], through the dock listener's [`CIDEContent::LayoutWriting`] and
+[`CIDEContent::LayoutRead`]).  Building it found a docking bug, fixed in WindowLib ([`CDockRestorer::DockDefault`];
 [Docking](../../libraries/windowlib/docking.md)).
 
 ## Hierarchies
@@ -330,8 +334,11 @@ can run before the layout settles: print the breadcrumbs first.
   function overrides followed; Type Hierarchy's "also:" note on the class and any class over it with more than one
   base; tool window keys Alt+2 Bookmarks, 3 Find Usages, 4 Run, 5 Debug, 6 Build, 9 Find, each hiding its window
   when pressed there, Alt+7 and Alt+8 toggling too, Alt+1 as it was, Hide All on Control+Shift+F12 for the session,
-  Jump to Last Tool Window with no key.  Hide All leaves floating and auto hidden windows, as a floating one hidden
-  would come back docked (told to me).
+  Jump to Last Tool Window with no key.  Hide All left floating and auto hidden windows then, as a floating one
+  hidden would come back docked (told to me); NavigationGapsPlan.txt stage D changed that.
+- Tool windows (the user, 2026-12-06, NavigationGapsPlan.txt stage D): Alt+0 for Claude, View commands with no key
+  for Duplicates and Indexing, Jump to Last Tool Window still with no key; Hide All hides floating and auto hidden
+  windows too and puts them back so; what it hid survives a restart (IntelliJ's), kept with the workspace's layout.
 - Type Info and Go to Type Declaration on an expression parse and check the file each press: 47 ms in BaseLib's
   CalculatorParser.cpp, 1.7 s in IDEUsages.cpp (2026-11-21), over the plan's 100 ms rule; I chose "accept
   the wait" over leaving it out or parsing on a thread.  It runs only where the symbol at the caret gives nothing.
@@ -363,7 +370,8 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, not shared between tabs.
 - The Duplicates window has one results pane, without [`CIDEResultsTabs`]' tabs and pin; Extract Method's
   duplicates are looked for in the selection's file only.
-- Duplicates, Indexing and Claude have no tool window keys; Hide All is the session's and leaves floating windows.
+- Duplicates and Indexing have no tool window keys of their own (their View commands can be given some).  Panes
+  that shared a floating window in a split come back as tabs of one group.
 - A TODO tool window.
 - Not moved onto shared code (as decided): the refactorings' own "function the caret is in" and unit caches; the
   lists of who follows edits, who is stepped through and who has settings, still named where they are called.

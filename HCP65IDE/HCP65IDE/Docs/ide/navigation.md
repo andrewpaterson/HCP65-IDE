@@ -570,6 +570,7 @@ with are parsed.
 | Alt+7 | Structure |
 | Alt+8 | Hierarchy |
 | Alt+9 | Find |
+| Alt+0 | Claude |
 | Shift+Escape | Hides the tool window that has the keys |
 | Ctrl+Shift+F12 | **Hide All Tool Windows**, and again to put them back |
 
@@ -577,16 +578,21 @@ A tool window's key shows the window, brings its tab to the front and puts the k
 same key again while the keys are still in it and the window is hidden, and the keys go back to the
 editor: so Alt+6 looks at the build's errors and Alt+6 again gets them out of the way.  If the window
 is showing but the keys are elsewhere, its key just moves the keys to it.  Alt+1 is the exception: it
-always shows Solution Explorer with the file you are editing selected, and never hides it.  Duplicates,
-Indexing and Claude have no keys; all of them are in the View menu, each with its keys beside its name,
-and the keys can be changed in [Settings](settings.md#the-keymap).
+always shows Solution Explorer with the file you are editing selected, and never hides it.  Duplicates
+and Indexing have no keys, but you can give them some; all of them are in the View menu, each with its
+keys beside its name, and the keys can be changed in [Settings](settings.md#the-keymap).
 
-**Hide All Tool Windows** (Ctrl+Shift+F12, in the View menu) hides every docked tool window so the
-editor has the whole window.  Press it again and they come back as they were: each group the size it
-was, its tabs in the same order, the same tab in front.  If you show a tool window or two by their
+**Hide All Tool Windows** (Ctrl+Shift+F12, in the View menu) hides every tool window, docked, floating
+or auto hidden on an edge, so the editor has the whole window.  Press it again and they come back as
+they were: each group the size it was, its tabs in the same order, the same tab in front, floating
+windows where they were and auto hidden ones on their edges.  If you show a tool window or two by their
 keys while the rest are hidden, and hide them again, the next Ctrl+Shift+F12 still brings the whole
-layout back.  A tool window that is floating, or auto hidden on an edge, is left where it is.  What was
-hidden is remembered until the IDE is closed.
+layout back.  What was hidden is kept with the workspace's window layout: close the IDE with the tool
+windows hidden, and they are still hidden when you open it again, with Ctrl+Shift+F12 to bring them
+back.
+
+A tool window hidden any other way, by its key or its close button, also comes back as it was when it
+is shown again: floating, or on its edge.
 
 **Jump to Last Tool Window** (in the View menu; it has no key until you give it one) shows the tool
 window that last had the keys, if it has been hidden since, and puts the keys back in it.

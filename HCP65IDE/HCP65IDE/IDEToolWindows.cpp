@@ -19,9 +19,12 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/MarkupTag.h"
+#include "BaseLib/XMLWriter.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/DockGroup.h"
+#include "WindowLib/DockLayoutFile.h"
 #include "WindowLib/DockManager.h"
 #include "IDEContent.h"
 #include "IDEToolWindows.h"
@@ -46,6 +49,9 @@ static SIDEToolWindowCommand	gasIDEToolWindowCommands[] =
 	{ IDE_STRUCTURE_ID,	"View.Structure" },
 	{ IDE_HIERARCHY_ID,	"View.Hierarchy" },
 	{ IDE_FIND_ID,		"View.Find" },
+	{ IDE_DUPLICATES_ID,	"View.Duplicates" },
+	{ IDE_INDEXING_ID,	"View.Indexing" },
+	{ IDE_CLAUDE_ID,	"View.Claude" },
 };
 
 
@@ -92,7 +98,8 @@ void CIDEToolWindows::Free(void)
 // View's, with IntelliJ IDEA's keys where it has the window: its Alt+3 is
 // Find (here Find Usages, as its Find tool window is what Find Usages
 // fills), its Alt+6 Problems (here Build, which lists them) and its Alt+9
-// Git (here Find in Files' window).
+// Git (here Find in Files' window).  Its Alt+0 is Commit, which the IDE
+// hasn't: here Claude.  Duplicates and Indexing have no keys.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEToolWindows::AddCommands(Ptr<CCommandSet> pCommands)
@@ -103,6 +110,9 @@ void CIDEToolWindows::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("View.Debug", "Debug", "Alt+5", Ptr<CImageCel>(), this, &CIDEToolWindows::ToggleDebug);
 	pCommands->Add("View.Build", "Build", "Alt+6", Ptr<CImageCel>(), this, &CIDEToolWindows::ToggleBuild);
 	pCommands->Add("View.Find", "Find", "Alt+9", Ptr<CImageCel>(), this, &CIDEToolWindows::ToggleFind);
+	pCommands->Add("View.Claude", "Claude", "Alt+0", Ptr<CImageCel>(), this, &CIDEToolWindows::ToggleClaude);
+	pCommands->Add("View.Duplicates", "Duplicates", "", Ptr<CImageCel>(), this, &CIDEToolWindows::ToggleDuplicates);
+	pCommands->Add("View.Indexing", "Indexing", "", Ptr<CImageCel>(), this, &CIDEToolWindows::ToggleIndexing);
 	pCommands->Add("View.HideAllToolWindows", "Hide All Tool Windows", "Control+Shift+F12", Ptr<CImageCel>(), this, &CIDEToolWindows::HideAll);
 	pCommands->Add("View.JumpToLastToolWindow", "Jump to Last Tool Window", "", Ptr<CImageCel>(), this, &CIDEToolWindows::JumpToLast)->SetEnabledCheck(this, &CIDEToolWindows::HasLast);
 }
@@ -114,6 +124,9 @@ bool CIDEToolWindows::ToggleRun(void) { return Toggle(IDE_RUN_ID); }
 bool CIDEToolWindows::ToggleDebug(void) { return Toggle(IDE_DEBUG_ID); }
 bool CIDEToolWindows::ToggleBuild(void) { return Toggle(IDE_BUILD_ID); }
 bool CIDEToolWindows::ToggleFind(void) { return Toggle(IDE_FIND_ID); }
+bool CIDEToolWindows::ToggleDuplicates(void) { return Toggle(IDE_DUPLICATES_ID); }
+bool CIDEToolWindows::ToggleIndexing(void) { return Toggle(IDE_INDEXING_ID); }
+bool CIDEToolWindows::ToggleClaude(void) { return Toggle(IDE_CLAUDE_ID); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -235,13 +248,14 @@ bool CIDEToolWindows::HideWithKeys(const char* szID)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Hide All Tool Windows: every docked tool pane is hidden, a group's last
-// tab first so each remembers its own place among the tabs, and a pane
-// slid out from the edge slides back.  With none docked, the ones it hid
-// come back, the last hidden first, and then the tabs that were in front
-// are in front again.  Each goes back to where it was docked when it was
-// hidden, whatever it has been shown as since.  The editor has the keys
-// after both.
+// Hide All Tool Windows: every tool pane shown, docked, floating or auto
+// hidden, is hidden, a group's last tab first so each remembers its own
+// place among the tabs.  With none shown, the ones it hid come back, the
+// last hidden first, and then the tabs that were in front are in front
+// again.  Each goes back as it was when it was hidden, whatever it has been
+// shown as since: docked where it was, floating where it was with the panes
+// of its window, or auto hidden on its edge (CDockRestorer::Reopen).  The
+// editor has the keys after both.
 // False, the status line saying so, if there is nothing to hide or to put
 // back.
 //
@@ -251,7 +265,7 @@ bool CIDEToolWindows::HideAll(void)
 	CDockManager*			pcDock;
 	Ptr<CDockPane>			pPane;
 	Ptr<CDockPane>			pLast;
-	CArray<CDockPane>		apDocked;
+	CArray<CDockPane>		apDocked;  //The panes shown, docked, floating or auto hidden.
 	CArrayChars				aszFront;
 	SIDEHiddenToolWindow*	psHidden;
 	size					uiIndex;
@@ -265,7 +279,7 @@ bool CIDEToolWindows::HideAll(void)
 	for (i = 0; i < pcDock->NumPanes(); i++)
 	{
 		pPane = pcDock->GetPane(i);
-		if (pPane->IsTool() && (pPane->GetState() == DPS_Docked) && pPane->GetGroup().IsNotNull())
+		if (pPane->IsTool() && (((pPane->GetState() == DPS_Docked) && pPane->GetGroup().IsNotNull()) || (pPane->GetState() == DPS_Floating) || (pPane->GetState() == DPS_AutoHidden)))
 		{
 			apDocked.Add(pPane);
 		}
@@ -280,18 +294,19 @@ bool CIDEToolWindows::HideAll(void)
 		for (i = 0; (masHidden.NumElements() == 0) && (i < apDocked.NumElements()); i++)
 		{
 			pPane = apDocked.Get(i);
-			if (pPane->GetGroup()->GetSelectedPane() == pPane)
+			if (pPane->GetGroup().IsNotNull() && (pPane->GetGroup()->GetSelectedPane() == pPane))
 			{
 				aszFront.Add(pPane->GetID());
 			}
 		}
 
-		//Group by group, as the dock has their first panes; a group's panes from its last tab to its first.
+		//Group by group, as the dock has their first panes; a group's panes from its last tab to its first.  An auto
+		//hidden pane is in no group: it goes by itself.
 		while (apDocked.NumElements() > 0)
 		{
 			pLast = apDocked.Get(0);
 			uiLast = 0;
-			for (j = 1; j < apDocked.NumElements(); j++)
+			for (j = 1; pLast->GetGroup().IsNotNull() && (j < apDocked.NumElements()); j++)
 			{
 				pPane = apDocked.Get(j);
 				if (pPane->GetGroup() == apDocked.Get(0)->GetGroup())
@@ -325,7 +340,7 @@ bool CIDEToolWindows::HideAll(void)
 
 	if (masHidden.NumElements() == 0)
 	{
-		mpcContent->ShowStatus("No tool windows are docked");
+		mpcContent->ShowStatus("No tool windows are shown");
 		return false;
 	}
 	for (i = masHidden.NumElements(); i > 0; i--)
@@ -342,11 +357,12 @@ bool CIDEToolWindows::HideAll(void)
 	{
 		psHidden = masHidden.Get(i);
 		pPane = pcDock->GetPane(psHidden->szID.Text());
-		if (psHidden->bFront && pPane.IsNotNull() && (pPane->GetState() == DPS_Docked))
+		if (psHidden->bFront && pPane.IsNotNull() && ((pPane->GetState() == DPS_Docked) || (pPane->GetState() == DPS_Floating)))
 		{
 			pcDock->Show(pPane);
 		}
 	}
+	pcDock->CloseFlyout();  //Show slides out an auto hidden pane put back.
 	ForgetHidden();
 	mpcContent->GetDocuments()->FocusActiveEditor();
 	return true;
@@ -387,6 +403,87 @@ void CIDEToolWindows::ForgetHidden(void)
 		masHidden.Get(i)->sRestore.Kill();
 	}
 	masHidden.ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Hide All hid, in the layout file (CIDEContent::LayoutWriting):
+//
+//   <HiddenByHideAll>
+//     <ToolWindow ID="Build" Front="true" RestoreGroup="3" RestoreIndex="0" .../>
+//   </HiddenByHideAll>
+//
+// in the order they were hidden, each with where it goes back to
+// (WriteDockRestore's attributes).  Nothing if it hid nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEToolWindows::WriteHidden(CXMLWriter* pcWriter)
+{
+	SIDEHiddenToolWindow*	psHidden;
+	size					i;
+
+	if (masHidden.NumElements() == 0)
+	{
+		return;
+	}
+	pcWriter->Begin("HiddenByHideAll");
+	for (i = 0; i < masHidden.NumElements(); i++)
+	{
+		psHidden = masHidden.Get(i);
+		pcWriter->Begin("ToolWindow");
+		pcWriter->Attribute("ID", psHidden->szID.Text());
+		if (psHidden->bFront)
+		{
+			pcWriter->Attribute("Front", true);
+		}
+		WriteDockRestore(pcWriter, &psHidden->sRestore);
+		pcWriter->End();
+	}
+	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// WriteHidden's, from a layout just read (CIDEContent::LayoutRead), in
+// place of what was hidden: a window it names that isn't hidden now is
+// left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEToolWindows::ReadHidden(CMarkupTag* pcRoot)
+{
+	CMarkupTag*				pcHidden;
+	CMarkupTag*				pcTool;
+	STagIterator			sIter;
+	SIDEHiddenToolWindow*	psHidden;
+	Ptr<CDockPane>			pPane;
+	char*					szID;
+	bool					bFront;
+
+	ForgetHidden();
+	pcHidden = pcRoot->GetTag("HiddenByHideAll", (STagIterator*)NULL);
+	if (pcHidden == NULL)
+	{
+		return;
+	}
+	pcTool = pcHidden->GetTag("ToolWindow", &sIter);
+	while (pcTool)
+	{
+		szID = pcTool->GetStringAttribute("ID");
+		pPane = (szID != NULL) ? mpcContent->GetDock()->GetPane(szID) : Ptr<CDockPane>();
+		if (pPane.IsNotNull() && pPane->IsTool() && (pPane->GetState() == DPS_Hidden) && !IsHidden(szID))
+		{
+			bFront = false;
+			pcTool->GetBoolAttribute("Front", &bFront);
+			psHidden = masHidden.Add();
+			psHidden->szID.Init(szID);
+			psHidden->sRestore.Init();
+			ReadDockRestore(pcTool, &psHidden->sRestore);
+			psHidden->bFront = bFront;
+		}
+		pcTool = pcHidden->GetNextTag(&sIter);
+	}
 }
 
 

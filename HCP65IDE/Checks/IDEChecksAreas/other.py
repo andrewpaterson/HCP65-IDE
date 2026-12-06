@@ -4,6 +4,18 @@ import atexit, os, shutil, tempfile
 from IDEChecks import *
 
 
+def MakeHideAllKeptCopy():
+	#A copy of Input/Navigation whose layout was saved by a run that floated Structure, auto hid Build and then hid
+	#every tool window with Hide All Tool Windows.
+	asCopy = MakeNavigationCopy()
+	def Prepare():
+		import IDEChecks
+		IDEChecks.Run(IDEChecks.REFERENCE_EXECUTABLE, 'tool-windows-hide-all-kept-first', dict(asCopy, **{
+			'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'SAVE_LAYOUT': '1', 'DOCK': 'float:Structure,autohide:Build',
+			'DEBUG': 'command:View.HideAllToolWindows'}))
+	return dict(asCopy, PREPARE=Prepare)
+
+
 def MakeIndexTarget(szSolution):
 	#Input/Debugging's solution for a processor opened and indexed, not built, and Go to asked for the functions it
 	#has one of for each compiler.  What opening it leaves beside it goes at the end.
@@ -131,7 +143,7 @@ CHECKS = [
 		 r'^Menu File/Recent Solutions: 1 ',
 		 r'^Menu Edit: Undo \[Ctrl\+Z\](\(disabled\))?, Redo \[Ctrl\+Shift\+Z\](\(disabled\))?, Cut \[Ctrl\+X\], Copy \[Ctrl\+C\], Paste \[Ctrl\+V\], Paste from History\.\.\. \[Ctrl\+Shift\+V\], Select All \[Ctrl\+A\], Extend Selection \[Ctrl\+W\], Shrink Selection \[Ctrl\+Shift\+W\], Comment Selection \[Ctrl\+K, C\], Uncomment Selection \[Ctrl\+K, U\], Comment with Block Comment \[Ctrl\+Shift\+/\], Move Line Up \[Ctrl\+Shift\+Up\], Move Line Down \[Ctrl\+Shift\+Down\], Reformat Code \[Ctrl\+Alt\+L\], Find\.\.\. \[Ctrl\+F\], Replace\.\.\. \[Ctrl\+R\], Find Next \[F3\], Find Previous \[Shift\+F3\], Find Word at Caret \[Ctrl\+F3\], Find in Files\.\.\. \[Ctrl\+Shift\+F\], Replace in Files\.\.\. \[Ctrl\+Shift\+R\], Find Duplicates\.\.\. \[Ctrl\+Alt\+Shift\+D\], Complete Code \[Ctrl\+Space\], Complete Code by Type \[Ctrl\+Shift\+Space\]$',
 		 r'^Menu Navigate: Back \[Ctrl\+Alt\+Left\](\(disabled\))?, Forward \[Ctrl\+Alt\+Right\](\(disabled\))?, Class\.\.\. \[Ctrl\+N\], File\.\.\. \[Ctrl\+Shift\+N\], Symbol\.\.\. \[Ctrl\+Alt\+Shift\+N\], Action\.\.\. \[Ctrl\+Shift\+A\], Line:Column\.\.\. \[Ctrl\+G\], Go to Source \[Ctrl\+B\], Go to Definition \[F12\], Go to Implementation\(s\) \[Ctrl\+Alt\+B\], Go to Type Declaration \[Ctrl\+Shift\+B\], Go to Super Method \[Ctrl\+U\], Go to Related Symbol \[Ctrl\+Alt\+Home\], Switch Header/Source \[Alt\+O\], File Structure \[Ctrl\+F12\], Next Method \[Alt\+Down\], Previous Method \[Alt\+Up\], Next Highlighted Error \[F2\], Previous Highlighted Error \[Shift\+F2\], Toggle Bookmark \[Ctrl\+F11\], Toggle Bookmark with Mnemonic\.\.\. \[Ctrl\+Shift\+F11\], Next Bookmark \[Alt\+F2\], Previous Bookmark \[Alt\+Shift\+F2\], Next Change \[Ctrl\+Alt\+Shift\+Down\], Previous Change \[Ctrl\+Alt\+Shift\+Up\], Highlight Usages in File \[Ctrl\+Shift\+F7\], Recent Files \[Ctrl\+E\], Recent Locations \[Ctrl\+Shift\+E\], Last Edit Location \[Ctrl\+Shift\+Backspace\], Next Edit Location, Select In\.\.\. \[Alt\+F1\], Type Hierarchy \[Ctrl\+H\], Method Hierarchy \[Ctrl\+Shift\+H\], Call Hierarchy \[Ctrl\+Alt\+H\], Find Usages \[Alt\+F7\], Show Usages \[Ctrl\+Alt\+F7\], Find All References \[Shift\+F12\], Find Usages Settings\.\.\. \[Ctrl\+Alt\+Shift\+F7\], Next Occurrence \[Ctrl\+Alt\+Down\], Previous Occurrence \[Ctrl\+Alt\+Up\]$',
-		 r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Find Usages \[Alt\+3\], Find \[Alt\+9\], Duplicates, Bookmarks \[Alt\+2\], Hierarchy \[Alt\+8\], Build \[Alt\+6\], Indexing, Problems, Run \[Alt\+4\], Debug \[Alt\+5\], Locals, Call Stack, Autos, Watch 1, Watch 2, Watch 3, Watch 4, Claude, Hide All Tool Windows \[Ctrl\+Shift\+F12\], Jump to Last Tool Window(\(disabled\))?, Quick Definition \[Ctrl\+Shift\+I\], Parameter Info \[Ctrl\+P\], Type Info \[Ctrl\+Shift\+P\], Quick Documentation \[Ctrl\+Q\], Editor Only\(disabled\), Editor and Preview\(disabled\), Preview Only\(disabled\), Increase Font Size \[Ctrl\+=\], Decrease Font Size \[Ctrl\+-\], Reset Font Size \[Ctrl\+0\]$',
+		 r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Find Usages \[Alt\+3\], Find \[Alt\+9\], Duplicates, Bookmarks \[Alt\+2\], Hierarchy \[Alt\+8\], Build \[Alt\+6\], Indexing, Problems, Run \[Alt\+4\], Debug \[Alt\+5\], Locals, Call Stack, Autos, Watch 1, Watch 2, Watch 3, Watch 4, Claude \[Alt\+0\], Hide All Tool Windows \[Ctrl\+Shift\+F12\], Jump to Last Tool Window(\(disabled\))?, Quick Definition \[Ctrl\+Shift\+I\], Parameter Info \[Ctrl\+P\], Type Info \[Ctrl\+Shift\+P\], Quick Documentation \[Ctrl\+Q\], Editor Only\(disabled\), Editor and Preview\(disabled\), Preview Only\(disabled\), Increase Font Size \[Ctrl\+=\], Decrease Font Size \[Ctrl\+-\], Reset Font Size \[Ctrl\+0\]$',
 		 r'^Menu Git: Compare with HEAD, Compare with Branch\.\.\., Compare with Revision\.\.\.$',
 		 r'^Menu Build: Build \[Ctrl\+F9\], Rebuild All, Edit Build Configurations\.\.\.$',
 		 r'^Menu Debug: Start Debugging \[F5\], Start Without Debugging \[Ctrl\+F5\], Stop Debugging \[Shift\+F5\], Stop Running(\(disabled\))?, Restart \[Ctrl\+Shift\+F5\], Break All \[Ctrl\+Pause/Break\], Attach to Emulator\.\.\., Step Into \[F11\], Step Over \[F10\], Step Out \[Shift\+F11\], Toggle Breakpoint \[F9\], New Breakpoint at Address\.\.\., New Data Breakpoint\.\.\.(\(disabled\))?, Delete All Breakpoints, Edit Configurations\.\.\., Windows>, QuickWatch\.\.\. \[Shift\+F9\](\(disabled\))?$',
@@ -191,7 +203,7 @@ CHECKS = [
 		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front, keys\), ',
 		 r'^Tool windows: .*Hierarchy 4 \(front, keys\), ', r'^Tool windows: .*Hierarchy \(hidden\), ', r'^Tool windows: .*Hierarchy 4 \(front, keys\), ',
 		 r'^Tool windows: .*Find 2 \(front, keys\), ', r'^Last tool window: Find$',
-		 r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Find Usages \[Alt\+3\], Find \[Alt\+9\], Duplicates, Bookmarks \[Alt\+2\], Hierarchy \[Alt\+8\], Build \[Alt\+6\], Indexing, Problems, Run \[Alt\+4\], Debug \[Alt\+5\], Locals, Call Stack, Autos, Watch 1, Watch 2, Watch 3, Watch 4, Claude, '
+		 r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Find Usages \[Alt\+3\], Find \[Alt\+9\], Duplicates, Bookmarks \[Alt\+2\], Hierarchy \[Alt\+8\], Build \[Alt\+6\], Indexing, Problems, Run \[Alt\+4\], Debug \[Alt\+5\], Locals, Call Stack, Autos, Watch 1, Watch 2, Watch 3, Watch 4, Claude \[Alt\+0\], '
 		 r'Hide All Tool Windows \[Ctrl\+Shift\+F12\], Jump to Last Tool Window, Quick Definition'], [r'ERROR']),
 	('tool-window-real-keys', {
 		#The tool windows' keys as a keyboard's presses: Alt+2 from the editor shows Bookmarks with the keys, and Alt+2
@@ -231,6 +243,15 @@ CHECKS = [
 		 r'^Tool window areas: none$', r'^Hidden by Hide All: Structure, Solution Explorer, Claude, Debug, Run, Problems, Indexing, Build, Hierarchy, Bookmarks, Duplicates, Find, Find Usages$',
 		 r'^Tool windows: Solution Explorer 1, Structure 2 \(front\), Find Usages 1, Find 2, Duplicates 3, Bookmarks 4, Hierarchy 5, Build 6 \(front\), Indexing 7, Problems 8, Run 9, Debug 10, Locals \(hidden\), Call Stack \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Claude 11$',
 		 r'^Tool window areas: Structure 5,72 320x699, Build 330,591 945x180$', r'^Last tool window: Bookmarks$', r'^Hidden by Hide All: none$'], [r'ERROR']),
+	('tool-windows-hide-all-kept', dict(MakeHideAllKeptCopy(), **{
+		#Hide All Tool Windows hides floating and auto hidden windows too, and what it hid is kept in the workspace's
+		#layout: opened again, the IDE has them still hidden, and the command puts them back as they were, Structure
+		#floating and Build on its edge.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp',
+		'DEBUG': 'edit:printtoolwindows,command:View.HideAllToolWindows,edit:printtoolwindows'}),
+		[r'^Tool windows: Solution Explorer \(hidden\), Structure \(hidden\), .*Build \(hidden\), .*Claude \(hidden\)$',
+		 r'^Hidden by Hide All: Solution Explorer, Structure, Claude, Debug, Run, Problems, Indexing, Hierarchy, Bookmarks, Duplicates, Find, Find Usages, Build$',
+		 r'^Tool windows: Solution Explorer \(front\), Structure \(floating\), Find Usages 1 \(front\), .*Build \(edge\), .*Claude 10$', r'^Hidden by Hide All: none$'], [r'ERROR']),
 	('tool-windows-jump-to-last', {
 		#Jump to Last Tool Window does nothing until a tool window has had the keys.  Then it shows the last that had
 		#them and gives them back: one hidden by its own key, and one hidden with the rest by Hide All Tool Windows,

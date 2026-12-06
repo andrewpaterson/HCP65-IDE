@@ -72,7 +72,7 @@ Workspaces](solutions.md#files-kept-beside-the-solution).
 | Alt+1 | Solution Explorer, with the active file selected |
 | Alt+2, Alt+3, Alt+4, Alt+5, Alt+6 | Bookmarks, Find Usages, Run, Debug, Build: shown, or hidden if the keys are in it |
 | Alt+7 | Structure: the active file's outline (hidden if the keys are in it) |
-| Alt+8, Alt+9 | Hierarchy, Find (the same) |
+| Alt+8, Alt+9, Alt+0 | Hierarchy, Find, Claude (the same) |
 | Shift+Escape | Hide the tool window that has the keys |
 | Ctrl+Shift+F12 | Hide All Tool Windows, and again to put them back |
 | Ctrl+Tab, Ctrl+Shift+Tab | The Switcher: the open files and the tool windows |

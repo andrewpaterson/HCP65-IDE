@@ -331,6 +331,8 @@ public:
 	void				PaneClosed(CDockPane* pcPane) override;
 	void				DocumentSelected(CDockPane* pcPane) override;
 	Ptr<CDockPane>		CreatePane(const char* szID) override;
+	void				LayoutWriting(CXMLWriter* pcWriter) override;
+	void				LayoutRead(CMarkupTag* pcRoot) override;
 	bool				SaveLayout(void);
 	bool				LoadLayout(void);
 	bool				GetLayoutFileName(CChars* pszDest);

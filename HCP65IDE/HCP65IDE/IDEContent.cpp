@@ -1203,6 +1203,23 @@ void CIDEContent::PaneClosed(CDockPane* pcPane)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The IDE's own part of the layout file: what Hide All Tool Windows hid.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEContent::LayoutWriting(CXMLWriter* pcWriter)
+{
+	mpToolWindows->WriteHidden(pcWriter);
+}
+
+
+void CIDEContent::LayoutRead(CMarkupTag* pcRoot)
+{
+	mpToolWindows->ReadHidden(pcRoot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A layout read names a document that isn't open: its file is opened
 // again, if it is still there.  Diffs aren't.
 //

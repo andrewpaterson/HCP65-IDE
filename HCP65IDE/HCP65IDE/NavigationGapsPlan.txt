@@ -102,6 +102,11 @@ Decided (the user, 2026-12-06):
 D. Tool windows: keys, Jump to Last, Hide All
 ---------------------------------------------
 
+BUILT 2026-12-06: View.Claude (Alt+0), View.Duplicates and View.Indexing (CIDEToolWindows); WindowLib's
+CDockRestorer::RecordState and Reopen (a hidden pane comes back docked, floating or auto hidden, as it was), and the
+dock listener's LayoutWriting and LayoutRead, through which CIDEToolWindows::WriteHidden and ReadHidden keep Hide
+All's list in the layout file (TestDockingHiddenKeepsState; the check tool-windows-hide-all-kept).
+
 What there is: CIDEToolWindows.  Alt+1 to Alt+9 are taken; Alt+0 and Alt+F12 are free; F12 is Go to Definition.
 Duplicates, Indexing and Claude have no View command of their own with a key.  Hide All
 (CIDEToolWindows::HideAll) hides only docked tool windows, keeping each one's SDockRestore in memory: a hidden pane

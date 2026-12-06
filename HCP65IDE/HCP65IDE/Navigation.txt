@@ -119,10 +119,11 @@ Go to dialogs
   - No "include non-solution items" (won't do, 2026-12-06).
 
 Tool windows
-  - Duplicates, Indexing and Claude have no keys: they are on View.  Jump to Last Tool Window has none either
-    (IntelliJ's F12 is Go to Definition here); the keymap can give it one.
-  - Hide All Tool Windows leaves a floating tool window and one auto hidden to an edge, and what it hid is the
-    session's: after a restart the hidden ones are shown from View, by their keys or by Reset Window Layout.
+  - Duplicates and Indexing have View commands with no keys, Claude Alt+0: built 2026-12-06 (NavigationGapsPlan.txt
+    stage D).  Jump to Last Tool Window has no key (IntelliJ's F12 is Go to Definition here); the keymap can give it
+    one.
+  - Hide All Tool Windows hides floating and auto hidden windows too, and what it hid survives a restart: built
+    2026-12-06 (NavigationGapsPlan.txt stage D).
   - A TODO tool window.  (The Problems tool window is built.)
 
 

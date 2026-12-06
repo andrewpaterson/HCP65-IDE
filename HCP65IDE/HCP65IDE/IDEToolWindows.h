@@ -31,6 +31,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+class CXMLWriter;
+class CMarkupTag;
 
 
 //A tool pane Hide All Tool Windows hid: where it was docked then, which a pane shown and hidden again since has lost,
@@ -49,16 +51,17 @@ typedef CArrayTemplate<SIDEHiddenToolWindow>	CArrayIDEHiddenToolWindows;
 //The tool windows' keys (NavigationPlan.txt's follow-up 3e), as IntelliJ IDEA's:
 //
 //Alt and a digit shows a tool window and gives it the keys; pressed while that window has the keys, it hides it and
-//the editor has them again.  2 Bookmarks, 3 Find Usages, 4 Run, 5 Debug, 6 Build, 9 Find, and Structure's 7 and
-//Hierarchy's 8 (their own commands, which ask here whether to hide).  Solution Explorer's Alt+1 is its own and doesn't
-//hide: it selects the active file.  Duplicates, Indexing and Claude have no keys.  View has them all, each with its
-//keys beside its name.
+//the editor has them again.  2 Bookmarks, 3 Find Usages, 4 Run, 5 Debug, 6 Build, 9 Find, 0 Claude, and Structure's 7
+//and Hierarchy's 8 (their own commands, which ask here whether to hide).  Solution Explorer's Alt+1 is its own and
+//doesn't hide: it selects the active file.  Duplicates and Indexing have View commands with no keys.  View has them
+//all, each with its keys beside its name.
 //
-//Hide All Tool Windows (Control+Shift+F12) hides every docked tool window, so the editor has the window's room, and
-//pressed again with none shown puts back the ones it hid, as they were: their tabs' order and the tab in front.
-//What it hid is the session's, and is kept until it is put back: a window shown by itself in between and hidden by
-//the command again doesn't take the others' place.  A floating tool window and one auto hidden to the edge are left:
-//neither takes the editor's room, and a floating one hidden would come back docked.
+//Hide All Tool Windows (Control+Shift+F12) hides every tool window shown, docked, floating or auto hidden, and pressed
+//again with none shown puts back the ones it hid, as they were: docked in their places, their tabs' order and the tab
+//in front, floating where they were with the panes of their windows, or auto hidden on their edges.  What it hid is
+//kept until it is put back: a window shown by itself in between and hidden by the command again doesn't take the
+//others' place.  It is kept in the workspace's layout file (WriteHidden), so the IDE opens with them still hidden
+//and the command still puts them back.
 //
 //Jump to Last Tool Window (no key of its own: IntelliJ IDEA's F12 is Go to Definition here) shows the tool window
 //that last had the keys, one hidden since too, and gives them back to it.
@@ -87,6 +90,9 @@ public:
 	bool		HasLast(void);
 	void		Poll(void);
 
+	void		WriteHidden(CXMLWriter* pcWriter);
+	void		ReadHidden(CMarkupTag* pcRoot);
+
 	void		Print(CChars* pszDest);
 
 protected:
@@ -98,6 +104,9 @@ protected:
 	bool		ToggleDebug(void);
 	bool		ToggleBuild(void);
 	bool		ToggleFind(void);
+	bool		ToggleDuplicates(void);
+	bool		ToggleIndexing(void);
+	bool		ToggleClaude(void);
 };
 
 
