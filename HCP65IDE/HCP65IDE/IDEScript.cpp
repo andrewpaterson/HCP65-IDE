@@ -970,6 +970,8 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "hierarchyexpand:", true, false, &CIDEScript::ViewHierarchyexpand },
 		{ "hierarchytool:", true, false, &CIDEScript::ViewHierarchytool },
 		{ "printhierarchytoolbar", false, false, &CIDEScript::ViewPrinthierarchytoolbar },
+		{ "hierarchyscopemenu", false, false, &CIDEScript::ViewHierarchyscopemenu },
+		{ "hierarchyscopemenu:", true, false, &CIDEScript::ViewHierarchyscopemenuArg },
 		{ "hierarchytabs", false, false, &CIDEScript::ViewHierarchytabs },
 		{ "printinfo", false, false, &CIDEScript::ViewPrintinfo },
 		{ "pointer:", true, false, &CIDEScript::ViewPointer },

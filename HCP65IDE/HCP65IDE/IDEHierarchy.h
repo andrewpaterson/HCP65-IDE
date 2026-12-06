@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDECodeModel.h"
 #include "IDEResultsPane.h"
 #include "IDEResultsTabs.h"
+#include "IDEScope.h"
 #include "IDESteppable.h"
 
 
@@ -51,7 +52,7 @@ enum EIDEHierarchyKind
 //How it is shown, by the buttons on its toolbar.
 enum EIDEHierarchyMode
 {
-	IHM_Class,			//The class under its first base class's, and so on up; the classes derived from it under it.
+	IHM_Class,			//The class under each of its base classes, and so on up; the classes derived from it under it.
 	IHM_Supertypes,		//The class, its base classes under it, theirs under them.
 	IHM_Subtypes,		//The class, the classes derived from it under it, those derived from them under them.
 	IHM_Callers,		//The function, the functions that call it under it, their callers under them as each is opened.
@@ -92,6 +93,7 @@ public:
 	CArrayIDEHierarchyNodes	masNodes;
 	int32					miSubject;		//The row that is what it is of.
 	bool					mbShown;		//It has been given something to show.
+	CIDEScope				mcScope;		//A Call Hierarchy's callers are those in it; This Class is the function's class.
 
 	void	Init(Ptr<CIDEResultsPane> pPane);
 	void	Class(void) override;
@@ -116,7 +118,8 @@ public:
 //    or should define it and doesn't (!).  Enter on a class that defines it goes to its function.
 //  - Call Hierarchy (Control+Alt+H): the function at the caret (or the one the caret is in) with the functions that
 //    call it under it, and theirs under them as each is opened, without end but for a function that calls itself;
-//    or, by the toolbar, the functions it calls.  Enter goes to the call.  The callers of a virtual function have
+//    or, by the toolbar, the functions it calls.  The toolbar's Scope keeps the callers to a scope's (CIDEScope's,
+//    This Class being the function's class).  Enter goes to the call.  The callers of a virtual function have
 //    after them the callers of what it overrides, each saying which ("via CShape::Draw"): a call through the base
 //    class may land in it.
 //
@@ -133,6 +136,9 @@ protected:
 	Ptr<CIDEResultsPane>	mpExpandedPane;  //A row of this pane was opened and its rows aren't found yet: found at the next tick.
 	int64					miExpandedData;
 	bool					mbShowing;  //The tree is being made: its rows opening aren't the user's doing.
+	EIDEScope				meCallScope;  //The scope a new Call Hierarchy's callers are in, kept with the settings.
+	Ptr<CMenuContainer>		mpScopeMenu;  //The toolbar's Scope's scopes, made when it is first opened.
+	EIDEScope				maeMenuScopes[IS_Count];  //The scope of each of its items.
 
 public:
 	const char*			GetResultsWindowName(void) override;
@@ -176,6 +182,9 @@ public:
 	Ptr<CIDEHierarchySearch>	GetSearch(void);
 	void					Print(CChars* pszDest);
 	bool					ExpandRow(const char* szName);
+	void					OpenScopeMenu(void);
+	void					ScopeMenuClicked(CMenuItem* pcItem);
+	Ptr<CMenuContainer>		GetScopeMenu(void) const;
 
 protected:
 	void	AddModeCommand(Ptr<CIDEResultsPane> pPane, const char* szName, const char* szCaption, EIDEToolIcon eIcon, void(CIDEHierarchy::*fShow)(void), bool(CIDEHierarchy::*fIsShown)(void), bool(CIDEHierarchy::*fCanShow)(void));
@@ -202,6 +211,8 @@ protected:
 	void	FindCalls(Ptr<CIDEHierarchySearch> pSearch, int32 iNode);
 	void	AddCallRows(Ptr<CIDEHierarchySearch> pSearch, int32 iNode, CArrayIDECallRelations* pasRelations, const char* szVia);
 	void	RemoveQualifiedCalls(CArrayIDECallRelations* pasRelations);
+	void	RemoveCallsOutOfScope(Ptr<CIDEHierarchySearch> pSearch, CArrayIDECallRelations* pasRelations);
+	bool	CanChooseScope(void);
 	void	ShowTree(Ptr<CIDEHierarchySearch> pSearch, int64 iSelectedData);
 	void	AddTreeRows(Ptr<CIDEHierarchySearch> pSearch, int32 iParent, int32 iParentNode);
 	void	KeepExpanded(Ptr<CIDEHierarchySearch> pSearch);

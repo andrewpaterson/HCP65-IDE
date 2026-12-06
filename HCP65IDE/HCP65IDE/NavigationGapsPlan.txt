@@ -291,6 +291,9 @@ member function's or class definition's it is in, else the class or member named
 by its container's class (ContainsLocation); Find in Files searches the class's files (CIDECodeModel::FindClassFiles)
 and keeps the matches in the ranges a parse gives (FindClassRanges).  Find Duplicates offers it too, as the class's
 files.  The checks usages-scope-this-class and find-in-this-class.
+BUILT 2026-12-06 (2, Call Hierarchy): its toolbar's Scope, a menu as Find Usages' is (CIDEHierarchy::OpenScopeMenu),
+of the shared scopes without Directory and with This Class when the function is a class's; the callers' calls out of
+it are taken out (RemoveCallsOutOfScope).  Kept with the settings (CallScope).  The check hierarchy-calls-scope.
 
 What there is: Type Hierarchy's class view and Method Hierarchy follow a class's first base class, naming the
 others ("also: CNamed", CIDEHierarchy::NoteOtherBases).  Call Hierarchy has no scope.

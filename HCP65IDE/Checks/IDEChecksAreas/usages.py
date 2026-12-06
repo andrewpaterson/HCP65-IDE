@@ -148,7 +148,7 @@ CHECKS = [
 		#(CleanupPlan3 G1, question 10: their toggles wrote the settings file with nothing of theirs).
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'SETTINGS': MakeSettingsFile(),
 		'DEBUG': 'resultstool:hierarchy:Navigate with Single Click,resultstool:bookmarks:Navigate with Single Click,resultstool:problems:Navigate with Single Click,printsettings'}),
-		[r'^Settings file:$', r'<Hierarchy NavigateWithSingleClick="true"', r'<Bookmarks NavigateWithSingleClick="true"', r'<Problems NavigateWithSingleClick="true"'], []),
+		[r'^Settings file:$', r'<Hierarchy CallScope="Solution" NavigateWithSingleClick="true"', r'<Bookmarks NavigateWithSingleClick="true"', r'<Problems NavigateWithSingleClick="true"'], []),
 	('results-settings-read', dict(MakeUsagesKernel(), **{
 		#Those kept come back as the IDE starts.
 		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp',

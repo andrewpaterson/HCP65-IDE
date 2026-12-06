@@ -188,6 +188,10 @@ pane's.
   be.  A virtual function's callers are followed by the callers of what it overrides, marked "via", leaving out
   calls that name their class ([`CIDEHierarchy::RemoveQualifiedCalls`]: such a call isn't virtual).  Enter doesn't
   open and close a row here ([`CTreeContainer::SetActivationToggles`]).
+- Call Hierarchy's scope is a [`CIDEScope`] on its tab ([`CIDEHierarchySearch`]), captured when it is shown, its class
+  set to the function's ([`CIDEScope::SetClass`]); the callers' calls out of it are taken out, and callers left with
+  none ([`CIDEHierarchy::RemoveCallsOutOfScope`]).  Its toolbar's Scope is a menu, as Find Usages' is, where
+  IntelliJ has a combo box.
 
 [`CIDENavigator::FindCaretFunction`] asks the file's outline for the function round the caret before it parses.
 
@@ -420,7 +424,6 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - A macro has no usages, hierarchy or rename through navigation; its `#define` is the first of its name.
 - Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
   it, which is won't do (the user kept the wait, 2026-12-06).
-- Call Hierarchy has no scope.
 - Quick Documentation reads no markup in a comment (by decision, 2026-12-06).
 - Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, not shared between tabs.
 - The Duplicates window has one results pane, without [`CIDEResultsTabs`]' tabs and pin; Extract Method's

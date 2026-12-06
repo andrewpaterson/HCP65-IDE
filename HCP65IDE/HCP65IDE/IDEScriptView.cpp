@@ -577,6 +577,48 @@ void CIDEScript::ViewPrinthierarchytoolbar(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// hierarchyscopemenu:
+// The Hierarchy toolbar's Scope menu's items, after it was opened (hierarchytool:Scope).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewHierarchyscopemenu(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CMenuContainer>	pMenu;
+	CChars				szItems;
+	size				i;
+
+	pMenu = mpcContent->GetHierarchy()->GetScopeMenu();
+	szItems.Init();
+	for (i = 0; pMenu.IsNotNull() && (i < pMenu->NumItems()); i++)
+	{
+		szItems.Append((i > 0) ? ", " : "");
+		szItems.Append(pMenu->GetItem(i)->GetText());
+	}
+	printf("Hierarchy scope menu%s: %s\n", (pMenu.IsNotNull() && pMenu->IsOpen()) ? " (open)" : "", szItems.Text());
+	szItems.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// hierarchyscopemenu:<...>:
+// hierarchyscopemenu:<n>: that item of the Hierarchy toolbar's Scope menu clicked, from 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewHierarchyscopemenuArg(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CMenuContainer>	pMenu;
+
+	pMenu = mpcContent->GetHierarchy()->GetScopeMenu();
+	if (pMenu.IsNotNull() && ((size)atoi(szArgument) < pMenu->NumItems()))
+	{
+		mpcContent->GetHierarchy()->ScopeMenuClicked(&pMenu->GetItem((size)atoi(szArgument)));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // hierarchytabs:
 // The Hierarchy tool window's tabs, the chosen one after a '>'.
 //

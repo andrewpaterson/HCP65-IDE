@@ -644,7 +644,7 @@ CHECKS = [
 		         'edit:printhierarchy,edit:key:down,edit:key:enter,edit:print,edit:hierarchytabs,edit:hierarchytool:Pin Tab,edit:open:Main.cpp,edit:caret:6:19,command:Navigate.TypeHierarchy,edit:printhierarchy,edit:hierarchytabs,'
 		         'edit:focus:editor,edit:caret:1:1,command:Navigate.TypeHierarchy,printstatus'},
 		[r'^Hierarchy: none$', r'^Hierarchy: Type: CSquare \(class hierarchy\)$', r'^  CShape  Shape\.h$', r'^ >  CSquare  Shapes\.h$', r'^      CRoundedSquare  Shapes\.h$',
-		 r'^Toolbar: Rerun, Previous Occurrence, Next Occurrence, Expand All, Collapse All, Class Hierarchy\(on\), Supertypes Hierarchy, Subtypes Hierarchy, Caller Hierarchy\(disabled\), Callee Hierarchy\(disabled\), Preview\(on\), Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab$',
+		 r'^Toolbar: Rerun, Previous Occurrence, Next Occurrence, Expand All, Collapse All, Class Hierarchy\(on\), Supertypes Hierarchy, Subtypes Hierarchy, Caller Hierarchy\(disabled\), Callee Hierarchy\(disabled\), Scope\(disabled\), Preview\(on\), Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab$',
 		 r'^Hierarchy: Type: CSquare \(supertypes\)$', r'^ >CSquare  Shapes\.h$', r'^    CShape  Shape\.h$', r'^Hierarchy: Type: CSquare \(subtypes\)$', r'^ >CSquare  Shapes\.h$', r'^    CRoundedSquare  Shapes\.h$',
 		 r'Shapes\.h \(focus\) line 28: \[class CRoundedSquare : public CSquare\]', r'^Hierarchy tabs: >Type: CSquare$',
 		 r'^Hierarchy: Type: CShape \(class hierarchy\)$', r'^ >CShape  Shape\.h$', r'^    CCircle  Shapes\.h$', r'^    CSquare  Shapes\.h$', r'^      CRoundedSquare  Shapes\.h$',
@@ -689,12 +689,26 @@ CHECKS = [
 		[r'^Hierarchy: Calls: CCircle::Draw \(callers\)$', r'^ >CCircle::Draw$', r'^    \+ DrawAll  Main\.cpp:13$', r'^ >  DrawAll  Main\.cpp:13$', r'^      \+ main  Main\.cpp:24$',
 		 r'^  CCircle::Draw$', r'^    DrawAll  Main\.cpp:13$', r'^ >    main  Main\.cpp:24$', r'Main\.cpp \(focus\) line 24: \[\tDrawAll\(&cCircle, &cCircle\);\]',
 		 r'^Hierarchy: Calls: main \(callers\)$', r'^ >main$',
-		 r'^Toolbar: Rerun, Previous Occurrence\(disabled\), Next Occurrence\(disabled\), Expand All, Collapse All, Class Hierarchy\(disabled\), Supertypes Hierarchy\(disabled\), Subtypes Hierarchy\(disabled\), Caller Hierarchy\(on\), Callee Hierarchy, Preview\(on\), Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab$',
+		 r'^Toolbar: Rerun, Previous Occurrence\(disabled\), Next Occurrence\(disabled\), Expand All, Collapse All, Class Hierarchy\(disabled\), Supertypes Hierarchy\(disabled\), Subtypes Hierarchy\(disabled\), Caller Hierarchy\(on\), Callee Hierarchy, Scope, Preview\(on\), Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab$',
 		 r'^Hierarchy: Calls: main \(callees\)$', r'^ >main$', r'^    \+ CShape::Init  2 calls  Main\.cpp:22$', r'^    \+ DrawAll  Main\.cpp:24$', r'^    \+ TotalArea  Main\.cpp:25$',
 		 r'^ >  DrawAll  Main\.cpp:24$', r'^      \+ CShape::Draw  Main\.cpp:12$', r'^      \+ CCircle::Draw  Main\.cpp:13$', r'^    \+ TotalArea  Main\.cpp:25$', r'Main\.cpp \(focus\) line 12: \[\tpcShape->Draw\(\);\]',
 		 r'^Hierarchy: Calls: CShape::Move \(callers\)$', r'^ >CShape::Move$', r'^    CCircle::Draw  Shapes\.cpp:6$', r'^      \.\.\.$',
 		 r'^Hierarchy: Calls: CShape::Move \(callers\)$', r'^ >  CCircle::Draw  Shapes\.cpp:6$', r'^      \+ DrawAll  Main\.cpp:13$',
 		 r'^Hierarchy: Calls: CShape::Move \(callers\)$', r'^ >CShape::Move$', r'^    \+ CCircle::Draw  Shapes\.cpp:6$', r'^Status line: There is no function at the caret to show the calls of\.$'], [r'ERROR', r'No hierarchy row']),
+	('hierarchy-calls-scope', dict(MakeUsagesKernel('class CShape\n{\npublic:\n\tvoid Draw(void);\n\tvoid Move(void);\n\tvoid Paint(void);\n};\n'
+	                                                'void CShape::Draw(void) { }\nvoid CShape::Move(void) { Draw(); }\nvoid CShape::Paint(void) { Draw(); Draw(); }\n'
+	                                                'void Free(CShape* p) { p->Draw(); }\nint main(void) { CShape c; Free(&c); return 0; }\n'), **{
+		#Call Hierarchy's toolbar Scope: a menu of the scopes (This Class, the function's class, as it is a member; no
+		#Directory), the one shown saying so.  This Class keeps the callers to those in the class, the header saying
+		#so; a new Call Hierarchy is in the scope chosen, but a function of no class's is in the solution.
+		'WAIT_INDEX': '1', 'OPEN': 'Kernel.cpp', 'CARET': '8:15',
+		'DEBUG': 'command:Navigate.CallHierarchy,edit:hierarchytool:Scope,edit:hierarchyscopemenu,edit:hierarchyscopemenu:5,edit:printhierarchy,'
+		         'edit:hierarchytool:Scope,edit:hierarchyscopemenu,edit:caret:11:7,command:Navigate.CallHierarchy,edit:printhierarchy,edit:printhierarchytoolbar'}),
+		[r'^Hierarchy scope menu \(open\): Solution  \(shown\), Startup Solution, Project, Current File, Open Files, This Class$',
+		 r'^Hierarchy: Calls: CShape::Draw \(callers, in CShape\)$', r'^ >CShape::Draw$', r'^    \+ CShape::Move  Kernel\.cpp:9$', r'^    \+ CShape::Paint  2 calls  Kernel\.cpp:10$',
+		 r'^Hierarchy scope menu \(open\): Solution, Startup Solution, Project, Current File, Open Files, This Class  \(shown\)$',
+		 r'^Hierarchy: Calls: Free \(callers\)$', r'^    \+ main  Kernel\.cpp:12$', r'Callee Hierarchy, Scope, Preview'],
+		[r'ERROR', r'^    \+ Free', r'No tool button']),
 	('goto-recent-preview', {
 		#The Go to dialog previews its selected result's code, and with nothing typed lists what was gone to last
 		#first: on the Files tab the recent files, the one shown before this one at the top; on the Classes and

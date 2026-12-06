@@ -469,6 +469,8 @@ protected:
 	void	ViewHierarchyexpand(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewHierarchytool(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrinthierarchytoolbar(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewHierarchyscopemenu(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewHierarchyscopemenuArg(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewHierarchytabs(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintinfo(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewPointer(const char* szArgument, Ptr<CIDEEditorTab> pTab);

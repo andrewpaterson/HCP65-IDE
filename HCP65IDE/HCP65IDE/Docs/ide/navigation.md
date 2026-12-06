@@ -188,6 +188,10 @@ another.  The commands are in the Navigate menu.
   its class (`CSquare::Draw()`) always goes to that class's function, so it is listed for that one
   alone.  The toolbar's **Callee Hierarchy** turns it round: what the function calls, in the order it
   calls them, and what each of those calls as it is opened.  **Caller Hierarchy** turns it back.
+  The toolbar's **Scope** keeps the callers to those in a [scope](#scopes) (not Directory); This Class
+  is the class the function is a member of, and isn't offered for a function of no class.  The
+  hierarchy is made again in the scope chosen, and the next Call Hierarchy starts in it, but in the
+  solution if This Class was chosen and the function is of no class.  The scope is kept with the settings.
 
 In all three, the preview beside the tree shows the selected row's code, and Enter or a double click
 goes there: a class's definition, a function's, or the call.  A row's chevron, or Left and Right, open

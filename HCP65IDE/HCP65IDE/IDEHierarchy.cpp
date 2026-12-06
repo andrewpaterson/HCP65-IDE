@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define IDE_HIERARCHY_SETTINGS_TAG	"Hierarchy"	//Its pane's part of the settings' file (CIDESettings).
+#define IDE_HIERARCHY_SCOPE_ATTRIBUTE	"CallScope"	//The Call Hierarchy's scope, by its name.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -80,6 +81,7 @@ void CIDEHierarchySearch::Init(Ptr<CIDEResultsPane> pPane)
 	masNodes.Init();
 	miSubject = -1;
 	mbShown = false;
+	mcScope.Init();
 	PostInit();
 }
 
@@ -94,12 +96,14 @@ void CIDEHierarchySearch::Class(void)
 	U_Unknown(CArrayIDEHierarchyNodes, masNodes);
 	U_Int32(miSubject);
 	U_Bool(mbShown);
+	U_Unknown(CIDEScope, mcScope);
 }
 
 
 void CIDEHierarchySearch::Free(void)
 {
 	ClearNodes();
+	mcScope.Kill();
 	masNodes.Kill();
 	mszClassKey.Kill();
 	mszKey.Kill();
@@ -163,6 +167,7 @@ void CIDEHierarchy::Init(CIDEContent* pcContent)
 	mpcContent = pcContent;
 	miExpandedData = 0;
 	mbShowing = false;
+	meCallScope = IS_Solution;
 	PostInit();
 }
 
@@ -179,6 +184,9 @@ void CIDEHierarchy::Class(void)
 	M_Pointer(mpExpandedPane);
 	U_Int64(miExpandedData);
 	U_Bool(mbShowing);
+	U_Enum(meCallScope);
+	M_Pointer(mpScopeMenu);
+	U_Data(EIDEScope[IS_Count], maeMenuScopes);
 }
 
 
@@ -199,6 +207,10 @@ void CIDEHierarchy::Free(void)
 			mpTabs->GetSearch(i)->mpPane->GetTree()->GetExpandedEvent()->Remove(this);
 			mpTabs->GetSearch(i)->mpPane->GetTree()->GetActivationEvent()->Remove(this);
 		}
+	}
+	if (mpScopeMenu.IsNotNull())
+	{
+		mpScopeMenu->GetItemClickEvent()->Remove(this);
 	}
 }
 
@@ -276,6 +288,7 @@ void CIDEHierarchy::CreatePane(SDockPlace* psPlace)
 Ptr<CIDEResultsSearch> CIDEHierarchy::CreateResultsSearch(void)
 {
 	Ptr<CIDEResultsPane>	pPane;
+	Ptr<CCommand>			pCommand;
 
 	pPane = OMalloc<CIDEResultsPane>(mpcContent, this, "rows", true);
 	pPane->GetTree()->SetActivationToggles(false);
@@ -287,6 +300,9 @@ Ptr<CIDEResultsSearch> CIDEHierarchy::CreateResultsSearch(void)
 	AddModeCommand(pPane, "Hierarchy.Subtypes", "Subtypes Hierarchy", ITI_Subtypes, &CIDEHierarchy::ShowSubtypesMode, &CIDEHierarchy::IsSubtypesMode, &CIDEHierarchy::IsOfClasses);
 	AddModeCommand(pPane, "Hierarchy.Callers", "Caller Hierarchy", ITI_Callers, &CIDEHierarchy::ShowCallersMode, &CIDEHierarchy::IsCallersMode, &CIDEHierarchy::IsOfCalls);
 	AddModeCommand(pPane, "Hierarchy.Callees", "Callee Hierarchy", ITI_Callees, &CIDEHierarchy::ShowCalleesMode, &CIDEHierarchy::IsCalleesMode, &CIDEHierarchy::IsOfCalls);
+	pCommand = pPane->GetCommands()->Add("Hierarchy.Scope", "Scope", "", mpcContent->GetToolIcon(ITI_Settings), this, &CIDEHierarchy::OpenScopeMenu);
+	pCommand->SetEnabledCheck(this, &CIDEHierarchy::CanChooseScope);
+	pPane->AddToolbarCommand(pCommand, ITI_Settings);
 	pPane->AddToolbarSeparator();
 	pPane->AddViewCommands();
 	mpTabs->AddPinCommand(pPane);
@@ -564,6 +580,19 @@ bool CIDEHierarchy::Show(EIDEHierarchyKind eKind, EIDEHierarchyMode eMode, const
 	pSearch->mszKey.Set(szKey);
 	pSearch->mszClassKey.Set(szClassKey);
 	pSearch->mbShown = true;
+	if (eKind == IHK_Call)
+	{
+		//Its scope as the IDE is now; This Class is the function's class, and with none it is the solution.
+		pSearch->mcScope.Capture(mpcContent, meCallScope, NULL);
+		szName.Init();
+		AppendIDEKeyScope(szKey, &szName);
+		pSearch->mcScope.SetClass(mpcContent, (!szName.Empty() && mpcContent->GetCodeModel()->IsClassKey(szName.Text())) ? szName.Text() : "");
+		szName.Kill();
+		if ((meCallScope == IS_ThisClass) && (pSearch->mcScope.GetClass()[0] == '\0'))
+		{
+			pSearch->mcScope.SetScope(IS_Solution);
+		}
+	}
 	Build(pSearch);
 
 	szName.Init((eKind == IHK_Type) ? "Type: " : ((eKind == IHK_Method) ? "Method: " : "Calls: "));
@@ -977,6 +1006,7 @@ void CIDEHierarchy::FindCalls(Ptr<CIDEHierarchySearch> pSearch, int32 iNode)
 	else
 	{
 		mpcContent->GetCodeModel()->FindCallers(szKey.Text(), &asRelations);
+		RemoveCallsOutOfScope(pSearch, &asRelations);
 	}
 	AddCallRows(pSearch, iNode, &asRelations, NULL);
 	KillIDECallRelations(&asRelations);
@@ -990,6 +1020,7 @@ void CIDEHierarchy::FindCalls(Ptr<CIDEHierarchySearch> pSearch, int32 iNode)
 			asRelations.Init();
 			mpcContent->GetCodeModel()->FindCallers(asSupers.Get(i)->szKey.Text(), &asRelations);
 			RemoveQualifiedCalls(&asRelations);
+			RemoveCallsOutOfScope(pSearch, &asRelations);
 			szVia.Init();
 			GetIDEScopedName(asSupers.Get(i)->szKey.Text(), &szVia);
 			AddCallRows(pSearch, iNode, &asRelations, szVia.Text());
@@ -999,6 +1030,46 @@ void CIDEHierarchy::FindCalls(Ptr<CIDEHierarchySearch> pSearch, int32 iNode)
 		KillIDETargets(&asSupers);
 	}
 	szKey.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The calls out of the hierarchy's scope are taken out, and the callers
+// left with none (IntelliJ's Call Hierarchy's scope).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEHierarchy::RemoveCallsOutOfScope(Ptr<CIDEHierarchySearch> pSearch, CArrayIDECallRelations* pasRelations)
+{
+	SIDECallRelation*	psRelation;
+	SIDELocation*		psCall;
+	size				i;
+	size				j;
+
+	if (pSearch->mcScope.GetScope() == IS_Solution)
+	{
+		return;
+	}
+	for (i = pasRelations->NumElements(); i > 0; i--)
+	{
+		psRelation = pasRelations->Get(i - 1);
+		for (j = psRelation->asCalls.NumElements(); j > 0; j--)
+		{
+			psCall = psRelation->asCalls.Get(j - 1);
+			if (!pSearch->mcScope.ContainsLocation(mpcContent, psCall))
+			{
+				psCall->szFileName.Kill();
+				psRelation->asCalls.RemoveAt(j - 1);
+			}
+		}
+		if (psRelation->asCalls.NumElements() == 0)
+		{
+			psRelation->asCalls.Kill();
+			psRelation->sPlace.szFileName.Kill();
+			psRelation->szKey.Kill();
+			pasRelations->RemoveAt(i - 1);
+		}
+	}
 }
 
 
@@ -1215,6 +1286,119 @@ void CIDEHierarchy::KeepExpanded(Ptr<CIDEHierarchySearch> pSearch)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The toolbar's Scope, for a Call Hierarchy's callers.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEHierarchy::CanChooseScope(void)
+{
+	return IsCallersMode();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The toolbar's Scope: a menu of the scopes the callers can be kept to,
+// right of its button, the one shown saying so.  This Class is there if
+// the function is a class's; Directory isn't, as there is no directory
+// to type.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEHierarchy::OpenScopeMenu(void)
+{
+	Ptr<CIDEHierarchySearch>	pSearch;
+	Ptr<CToolbar>				pToolbar;
+	Ptr<CButton>				pButton;
+	EIDEScope					aeScopes[IS_Count];
+	CInt32Rect					cBounds;
+	SInt32Vec2					sPosition;
+	CChars						szText;
+	size						uiScopes;
+	size						uiItems;
+	size						i;
+
+	pSearch = GetSearch();
+	if (pSearch.IsNull() || !IsCallersMode())
+	{
+		return;
+	}
+	if (mpScopeMenu.IsNull())
+	{
+		mpScopeMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+		mpScopeMenu->GetItemClickEvent()->Add(this, &CIDEHierarchy::ScopeMenuClicked);
+	}
+	mpScopeMenu->RemoveAllItems();
+	uiScopes = CIDEScope::ListOffered(mpcContent, aeScopes);
+	uiItems = 0;
+	for (i = 0; i < uiScopes; i++)
+	{
+		if ((aeScopes[i] != IS_Directory) && (aeScopes[i] != IS_ThisClass))
+		{
+			maeMenuScopes[uiItems++] = aeScopes[i];
+		}
+	}
+	if (pSearch->mcScope.GetClass()[0] != '\0')
+	{
+		maeMenuScopes[uiItems++] = IS_ThisClass;
+	}
+	for (i = 0; i < uiItems; i++)
+	{
+		szText.Init(CIDEScope::GetScopeName(maeMenuScopes[i]));
+		if (pSearch->mcScope.GetScope() == maeMenuScopes[i])
+		{
+			szText.Append("  (shown)");
+		}
+		mpScopeMenu->AddItem(szText.Text());
+		szText.Kill();
+	}
+
+	//Right of the button whose command it is.
+	pToolbar = pSearch->mpPane->GetToolbar();
+	for (i = 0; i < pToolbar->NumCommandButtons(); i++)
+	{
+		pButton = pToolbar->GetCommandButton(i);
+		if (StringCompare(pButton->GetCommand()->GetName(), "Hierarchy.Scope") == 0)
+		{
+			pButton->GetActualBounds(&cBounds);
+			sPosition.Init(cBounds.GetRight(), cBounds.GetTop());
+			mpScopeMenu->Open(sPosition, pButton, true);
+			return;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A scope was chosen from the toolbar's menu: the hierarchy is made again
+// in it, and new ones are made in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEHierarchy::ScopeMenuClicked(CMenuItem* pcItem)
+{
+	Ptr<CIDEHierarchySearch>	pSearch;
+	size						i;
+
+	pSearch = GetSearch();
+	for (i = 0; pSearch.IsNotNull() && (i < mpScopeMenu->NumItems()); i++)
+	{
+		if (&mpScopeMenu->GetItem(i) == pcItem)
+		{
+			meCallScope = maeMenuScopes[i];
+			pSearch->mcScope.SetScope(meCallScope);
+			Build(pSearch);
+			ShowTree(pSearch, (int64)pSearch->miSubject + 1);
+			mpcContent->GetSettings()->WriteSettings();
+			return;
+		}
+	}
+}
+
+
+Ptr<CMenuContainer> CIDEHierarchy::GetScopeMenu(void) const { return mpScopeMenu; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A row of a hierarchy's tree was opened.  If its own rows haven't been
 // looked for they are, at the next tick, once the tree is done with the
 // press that opened it.
@@ -1413,6 +1597,11 @@ void CIDEHierarchy::Print(CChars* pszDest)
 	pszDest->Append(pSearch->mszName);
 	pszDest->Append(" (");
 	pszDest->Append(aszModes[pSearch->meMode]);
+	if ((pSearch->meMode == IHM_Callers) && (pSearch->mcScope.GetScope() != IS_Solution))
+	{
+		pszDest->Append(", ");
+		pSearch->mcScope.AppendName(mpcContent, pszDest);
+	}
 	pszDest->Append(")\n");
 	pTree = pSearch->mpPane->GetTree();
 	pTree->UpdateRows();
@@ -1481,6 +1670,11 @@ void CIDEHierarchy::ReadSettings(CMarkupTag* pcSettings)
 	{
 		return;
 	}
+	CIDEScope::FindScope(pcTag->GetStringAttribute(IDE_HIERARCHY_SCOPE_ATTRIBUTE), &meCallScope);
+	if (meCallScope == IS_Directory)
+	{
+		meCallScope = IS_Solution;
+	}
 	pPane->ReadSettings(pcTag);
 	pPane->RefreshToolbar();
 }
@@ -1496,6 +1690,7 @@ void CIDEHierarchy::WriteSettings(CXMLWriter* pcWriter)
 		return;
 	}
 	pcWriter->Begin(IDE_HIERARCHY_SETTINGS_TAG);
+	pcWriter->Attribute(IDE_HIERARCHY_SCOPE_ATTRIBUTE, CIDEScope::GetScopeName(meCallScope));
 	pPane->WriteSettings(pcWriter);
 	pcWriter->End();
 }
