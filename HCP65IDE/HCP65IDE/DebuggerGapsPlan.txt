@@ -1,10 +1,10 @@
 The debugger's smaller gaps (plan, 2026-11-24)
 =============================================
 
-The user (2026-11-24): "Plan out fixes for the smaller gaps (include showing this in Release)".  The gaps are the ones
+2026-11-24: "Plan out fixes for the smaller gaps (include showing this in Release)".  The gaps are the ones
 left after Debugger65C64Plan.txt and Release parameters were built; F1 (every variable in optimised code), F2 (inlined
 frames), F4 (calls in watches) and F5 (data breakpoints) are DebuggerPlan.txt's and not here.  Nothing here is a
-go-ahead: the questions at the end are the user's, asked one at a time (all four decided 2026-11-24).
+go-ahead: the questions at the end are mine, asked one at a time (all four decided 2026-11-24).
 
 
 What there is (surveyed 2026-11-24)
@@ -94,25 +94,25 @@ E. The small ones
       already runs (TestAsm65StackWalker65C64's Framed), and noted in DebuggerPlan.txt's F1.
 
 
-What is the user's to decide
-----------------------------
+What is mine to decide
+----------------------
 
-Asked one at a time, with my recommendation first.
+Asked one at a time, the recommendation first.
 
-Decided (2026-11-24, the user's):
+Decided (2026-11-24, by me):
   1. this in Release is left to F1 ("Leave it until F1"): no copy, no Release code added.  this arrives in a register
      and usually keeps one home for the whole function, so F1 (or a cut-down F1 describing values with one home for
      the whole body: a register, a pseudo-register or V) shows it for nothing.  Until then Release shows no this.
   2. The every-step walk check is on for every test program that doesn't compare generated code ("On for every test
      program that doesn't compare generated code"), both processors (B2, B3).  B1 still measures it first; if it
-     turns out expensive the user is asked again before falling back to a sample.
+     turns out expensive I am asked again before falling back to a sample.
   3. A missing function is an error ("Your recommendation"): the build fails naming each one; a configuration that
      wants stubs says StubMissing="true".  C2's survey of what builds today comes first, so none breaks without its
      configuration saying so.
   4. No console input in the IDE for now ("none for now"): a 65C64 program the IDE starts reads EOF on stdin.  An
      input line in the Build tab can come when a program needs it.
 
-Every question is decided; the user said to build it on 2026-11-24 ("Go ahead, all the stages"): B, C, D and E are
+Every question is decided; I said to build it on 2026-11-24 ("Go ahead, all the stages"): B, C, D and E are
 built (below); A is left to F1.
 
 

@@ -8,7 +8,7 @@ model](code-model.md).  Every feature copies IntelliJ IDEA's, and each is a clas
 be changed.
 
 Most of it was built from one plan, NavigationPlan.txt (2026-11-20 and 21, kept beside the code as the record),
-which the user asked for "with a focus on keeping code reusable".  It was arranged by what the features share,
+which I asked for "with a focus on keeping code reusable".  It was arranged by what the features share,
 twelve shared pieces built once each with their first user, and the features thin users of them.  Find Usages' tool
 window, the Go to dialog and Find in Files came before it; the plan made them users of the same pieces.
 [`HCP65IDE/Navigation.txt`] lists what IntelliJ has that the IDE hasn't: a list to choose from, not to finish.
@@ -218,8 +218,8 @@ edit by polling at each tick ([`CIDEFindBar::Update`]).  [`CIDEFind`] keeps what
 Find in Files is WindowLib's [`CFindInFilesDialog`], whose searcher ([`CFindInFilesSearcher`]) is the IDE's
 [`CIDEFindInFiles`].  The search ([`CIDEFindEngine`]) is a step at a time between the dialog's ticks ([`CIDEFindEngine::SearchSome`]),
 starting again with each character typed, so typing never waits.  Each result row is a grid of its own, the line on
-the left and its file on the right, each shrinking in proportion to its width, rather than columns of a table (the
-user, 2026-11-11).  The preview is coloured by the edits thread ([`CIDEEditedFiles::HighlightPreview`]), and the
+the left and its file on the right, each shrinking in proportion to its width, rather than columns of a table
+(2026-11-11).  The preview is coloured by the edits thread ([`CIDEEditedFiles::HighlightPreview`]), and the
 dialog's ticks ask for what it made.  Replace in Files edits the files in their editors, all as one undo group
 ([`CIDEEdit::BeginUndoGroup`]), and leaves them for Save All, as Rename does.  A result whose text has changed
 since it was found is left.  The Find tool window is [`CIDEFindWindow`], a feature of its own with its own search, so Open in Find
@@ -289,21 +289,21 @@ can run before the layout settles: print the breadcrumbs first.
 
 ## Decisions
 
-- Go to (the user, 2026-11-06): Class on Control+N, File on Control+Shift+N, Symbol on Control+Alt+Shift+N, with
+- Go to (2026-11-06): Class on Control+N, File on Control+Shift+N, Symbol on Control+Alt+Shift+N, with
   Alt added to key chords for it; no All tab, no Shift Shift, no Text tab; the solutions' files only; a dialog in
-  its own window, not a popup.  The same keys pressed in the dialog change its tab (the user, 2026-11-11).
-- Find in Files (the user, 2026-11-11): scopes In Solution, In Project (the active file's) and Directory; rows with
+  its own window, not a popup.  The same keys pressed in the dialog change its tab (2026-11-11).
+- Find in Files (2026-11-11): scopes In Solution, In Project (the active file's) and Directory; rows with
   the found text left and the file darker right, each row sized by its own contents, not a table; the code
   previewed under the rows; a button that lists every result in the Find tool window.
-- Find Usages' tool window (the user, 2026-11-12): the preview right of the tree, on a new [`CSplitContainer`];
+- Find Usages' tool window (2026-11-12): the preview right of the tree, on a new [`CSplitContainer`];
   Enter opens a usage and F4 goes to the declaration whatever row is selected; Space doesn't open a usage as Enter
   does; a tab for each search, which can be pinned; the scopes Solution, Startup Solution, Project, Current File,
   Open Files and Directory, one list with Find in Files, chosen in a settings dialog and on the toolbar,
   remembered, honoured by Find Usages and Find All References but not the usages popup or Rename; Include
   Declarations for Alt+F7, while Shift+F12 always has them; no text occurrences.  The session widened the Space
-  ruling to "typed characters go to the editor"; the user corrected it on 2026-11-20 and it was taken out.
-- Navigation.txt stays a list: "Keep this as a list; we're not closing all the gaps" (the user, 2026-11-12).
-- NavigationPlan.txt's decisions (the user, 2026-11-20): the stages in the order A, B, D, C, E, F, G, H; Build
+  ruling to "typed characters go to the editor"; I corrected it on 2026-11-20 and it was taken out.
+- Navigation.txt stays a list: "Keep this as a list; we're not closing all the gaps" (2026-11-12).
+- NavigationPlan.txt's decisions (2026-11-20): the stages in the order A, B, D, C, E, F, G, H; Build
   moved to Control+F9 so Go to Type Declaration has Control+Shift+B (confirmed 2026-11-26); Show Bookmarks has no
   key (Shift+F11 is Step Out), the tool window is the list; no middle click to go to a declaration; Control+click
   goes to it, taking Control and button one from the selection drag; typing finds a row in every tree, the results
@@ -311,21 +311,21 @@ can run before the layout settles: print the breadcrumbs first.
   lines both, each with an off setting; an Actions tab in Go to; bookmarks and recent files kept with the
   workspace, Back, Forward and the places edited the session's; one Hierarchy window with tabs; no commands to
   split the editor until asked; no navigation bar; of the refactorings, only the usages popup's callers moved onto
-  the shared pieces, the rest when each is next changed.  The user said to build all of it ("Implement everything
+  the shared pieces, the rest when each is next changed.  I said to build all of it ("Implement everything
   from 1 through to 66").
 - Quick Documentation and the tool tip over a name were put off "later if at all" (2026-11-20), then asked for and
-  built as [`HCP65IDE/NextIDEWork.txt`]'s item 11 (the user, 2026-11-26).
-- The follow-ups (the user, 2026-11-21): Call Hierarchy's "via" callers always shown and marked, only what the
+  built as [`HCP65IDE/NextIDEWork.txt`]'s item 11 (2026-11-26).
+- The follow-ups (2026-11-21): Call Hierarchy's "via" callers always shown and marked, only what the
   function overrides followed; Type Hierarchy's "also:" note on the class and any class over it with more than one
   base; tool window keys Alt+2 Bookmarks, 3 Find Usages, 4 Run, 5 Debug, 6 Build, 9 Find, each hiding its window
   when pressed there, Alt+7 and Alt+8 toggling too, Alt+1 as it was, Hide All on Control+Shift+F12 for the session,
   Jump to Last Tool Window with no key.  Hide All leaves floating and auto hidden windows, as a floating one hidden
-  would come back docked (told to the user).
+  would come back docked (told to me).
 - Type Info and Go to Type Declaration on an expression parse and check the file each press: 47 ms in BaseLib's
-  CalculatorParser.cpp, 1.7 s in IDEUsages.cpp (2026-11-21), over the plan's 100 ms rule; the user chose "accept
+  CalculatorParser.cpp, 1.7 s in IDEUsages.cpp (2026-11-21), over the plan's 100 ms rule; I chose "accept
   the wait" over leaving it out or parsing on a thread.  It runs only where the symbol at the caret gives nothing.
 - A symbol's declaration and comment are read from its file's text, not a parse: no unit cache was needed.
-- Find Duplicates (the user, 2026-11-16, asked for as "Look for duplicates of selected text / function"): Find
+- Find Duplicates (2026-11-16, asked for as "Look for duplicates of selected text / function"): Find
   Duplicates... on the Edit menu after Find in Files, on Control+Alt+Shift+D; expressions too, as IntelliJ's, a
   selected expression found inside any statement and a run of statements as a run of statements; a selection looked
   for whole, a function's whole body first and then runs of its statements, longest first, the smallest a setting

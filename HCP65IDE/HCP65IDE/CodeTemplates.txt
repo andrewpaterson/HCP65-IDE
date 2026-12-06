@@ -1,7 +1,7 @@
 File and Code Templates in the HCP65 IDE (plan, 2026-11-16)
 ============================================================
 
-The intent (the user, 2026-11-16): the IDE has file and code templates as IntelliJ IDEA has them (Settings, Editor,
+The intent (2026-11-16): the IDE has file and code templates as IntelliJ IDEA has them (Settings, Editor,
 File and Code Templates), and every file a refactoring makes is written from them, always, so new files come out
 consistent ("templates always").  Refactorings.txt, "When the plan is done", e; RefactoringQuestions.txt 24.
 
@@ -35,7 +35,7 @@ of slashes over a definition, a getter, an Init) is written in each generator.
 
 The licence differs by library today: WindowLib and the CommonLibraries are LGPL, the IDE is AGPL, Libc65's headers
 have none, and each names its library ("This file is part of The Codaphela Project: Codaphela WindowLib").  They are
-all meant to be LGPL (the user, 2026-11-16: the AGPL was chosen by mistake on GitHub; putting it right is
+all meant to be LGPL (2026-11-16: the AGPL was chosen by mistake on GitHub; putting it right is
 Refactorings.txt's "When the plan is done", f).  The File Header still has to know a project's licence, since
 some have none (T1).
 
@@ -236,7 +236,7 @@ Questions (answered 2026-11-16)
 -------------------------------
 
   T1. The licence.  The File Header can't be one text: the libraries are LGPL, the IDE AGPL, Libc65's headers have
-      none, and each names its project.  I propose ${PROJECT_NAME} in it for the name, and the licence as a
+      none, and each names its project.  Proposed: ${PROJECT_NAME} in it for the name, and the licence as a
       project's setting ("Licence: LGPL 3, AGPL 3, none") that the File Header's #if picks, set once per project
       in its properties and kept beside the .vcxproj.  Or would you rather have a File Header per workspace
       scheme, or per directory?
@@ -246,9 +246,9 @@ Questions (answered 2026-11-16)
       the nearer match.  Right, or should it be per solution?
       Answered: per workspace.
   T3. The language: a Velocity subset so templates move between IntelliJ, CLion and here.  The guard rule and
-      the C-less stem need methods Velocity hasn't (toUpperSnakeCase(), withoutPrefix()); I add them as methods
+      the C-less stem need methods Velocity hasn't (toUpperSnakeCase(), withoutPrefix()); they are added as methods
       rather than as your ToSnakeCase(ToUpperCase(...)) functions, so the syntax stays Velocity's.  All right?
-      Answered: Velocity's syntax (the user's was only an example).
+      Answered: Velocity's syntax (mine was only an example).
   T4. ${AUTHOR}: from a Settings field, empty until you fill it in (the IDE never reads it from git or Windows),
       or from git's user.name?
       Answered: the Settings field, and git's user.name where the field is empty.

@@ -6,16 +6,16 @@ than repeat them.
 
 ## The goal
 
-The IDE's end goal is refactoring C++ (the user, 2026-11-03 and 04).  Everything under it, the index of every name,
+The IDE's end goal is refactoring C++ (2026-11-03 and 04).  Everything under it, the index of every name,
 the type checking of every unit, undo across files, is groundwork for that.  Two references decide how it looks and
-behaves (the user, 2026-11-04 and 2026-11-06):
+behaves (2026-11-04 and 2026-11-06):
 
 - **Visual Studio's project model.**  The `.sln` and `.vcxproj` files are the projects, read and written as they
   are, so Visual Studio still opens the same solution.  The IDE adds files of its own beside them only for what
   Visual Studio has no place for (a workspace of several solutions, build configurations for the HCP65).
 - **IntelliJ IDEA's behaviour.**  Its keys, its navigation, its refactorings and their dialogs, Alt+Enter, Problems
   Detected before a change, one undo for a refactoring.  What IntelliJ does is copied; where C++ needs something
-  Java doesn't (templates, macros, headers and their definitions, hand written assembly), the user is asked before
+  Java doesn't (templates, macros, headers and their definitions, hand written assembly), I am asked before
   semantics are invented.
 
 It also builds HCP65 programs and debugs them in the emulators.
@@ -52,5 +52,5 @@ for the website's references, so the IDE and the website resolve a reference the
 | [Checks](checks.md) | How the IDE is tested: the scripted checks and the reference build. |
 
 The plans the IDE is still being built from stay beside its code in `HCP65IDE/HCP65IDE`:
-[`HCP65IDE/NextIDEWork.txt`] (what is missing), [`HCP65IDE/Navigation.txt`] (IntelliJ's navigation, a gap list the
-user picks from) and the others the repository's `CLAUDE.md` lists.
+[`HCP65IDE/NextIDEWork.txt`] (what is missing), [`HCP65IDE/Navigation.txt`] (IntelliJ's navigation, a gap list I
+pick from) and the others the repository's `CLAUDE.md` lists.

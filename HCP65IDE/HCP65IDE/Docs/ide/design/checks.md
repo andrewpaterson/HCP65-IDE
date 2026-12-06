@@ -170,14 +170,14 @@ scrolling that way (2026-11-12).
 - The reference screen gives a program the standard keyboard and mouse, never pressed, rather than a program with
   no native input guarding against it everywhere (2026-11-12).
 - HCP65IDERef's `main` is `__cdecl` so Reference|x64 builds on Windows and the checks run there with no window too
-  (the user, 2026-11-16).
+  (2026-11-16).
 - The checks that only need BaseLib's calculator files open a solution of just those (2026-11-19, CommonLibraries'
   [`Tests/TestSpeedPlan.txt`] step 2).
 - Real input is tried in Xephyr, with the user's leave each time, never on the user's display (2026-11-08).
 - The debugger's checks are written once for both processors (2026-11-24).
-- The checks are split by the IDE's areas, a module each (the user, 2026-12-03, CleanupPlan2 question 18).
-- The checks can run side by side, `-jobs N`.  It is 1 unless given, so a run is as before (the user, 2026-12-06:
-  TestSpeedPlan step 2b and 2c, which had waited for them).
+- The checks are split by the IDE's areas, a module each (2026-12-03, CleanupPlan2 question 18).
+- The checks can run side by side, `-jobs N`.  It is 1 unless given, so a run is as before (2026-12-06:
+  TestSpeedPlan step 2b and 2c, which had waited for me).
 
 ## Not done
 

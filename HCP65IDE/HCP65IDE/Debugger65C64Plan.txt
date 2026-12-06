@@ -1,7 +1,7 @@
 Debugging 65C64 programs (DebuggerPlan.txt F3, plan, 2026-11-24)
 =================================================================
 
-The user (2026-11-24): "Plan out how to debug 65C64 programs".  The decisions at the end are the user's.
+2026-11-24: "Plan out how to debug 65C64 programs".  The decisions at the end are mine.
 
 Every decision made 2026-11-24, and the go-ahead given the same day for A to E (see the end); "What is built" says how
 far it has got.
@@ -10,7 +10,7 @@ Today the IDE debugs W65C816 programs on the HCP65 in its emulator (DebuggerPlan
 Autos, Watch, QuickWatch and data tips.  The goal is the same windows, unchanged, for a program built by a 65C64
 configuration, Debug or Release.
 
-Reworked 2026-11-24 after the user's "Reconsider this plan in terms of release builds (you're focusing on V as the
+Reworked 2026-11-24 after my "Reconsider this plan in terms of release builds (you're focusing on V as the
 only frame again, which it needn't be)": the first drafts described a 65C64 frame by V.  A Release build's frame may be
 found from S, from V, or from any register holding a copy of S (the 65C64's psh and pul take any of A, B, S, V, W, X
 and Y as their stack register), and V may hold a value instead.  So nothing here is built on one frame register: a
@@ -169,7 +169,7 @@ C. Values and watches on the 65C64 (CppCompilerLib)
   C2. TestCPP65C64Debug: TestCPPW65C816Debug's tests (frames, stack, values, edits, watches, windows) made generic
       and run on both processors, Debug and Release (Release's: the frames, and the variables A3 keeps).
 
-D. An emulator to debug 65C64 programs in (decision 5): HCP65/X65C64-Emulator (the user, 2026-11-24)
+D. An emulator to debug 65C64 programs in (decision 5): HCP65/X65C64-Emulator (2026-11-24)
   D1. A 65C64 emulator, the HCP65 repository's X65C64-Emulator project (beside HCP65-Emulator, with its Visual Studio
       project and a Linux CMake build as HCP65-Emulator has): CFlat65C64DebugTarget with the host file device (stdio to
       its console), loading the image a 65C64 configuration builds at its address and running it from its entry; debuggable by EmulatorDebugLib's
@@ -185,12 +185,12 @@ E. Checks
   E2. The website's debugging.md: the 65C64, and what a Release build shows.
 
 
-What is the user's to decide
-----------------------------
+What is mine to decide
+----------------------
 
-Asked one at a time, with my recommendation first.
+Asked one at a time, the recommendation first.
 
-Decided (2026-11-24, the user's):
+Decided (2026-11-24, by me):
   - The debugger finds each frame from whatever register has it; Debug builds don't change frames for it.  Then not V
     alone either ("Reconsider this plan in terms of release builds"): the frame model above.
   - 1. The frame model, for both processors ("That sounds good, move both to it please"): the 65C64's records and the
@@ -284,7 +284,7 @@ What is built
     once and run on both (the 65C64's with a -65C64 suffix); debug-optimised stops in main in Release and shows the
     object it keeps and the int it doesn't.
   - E2: the website's ide/debugging.md: the two emulators, what a Release build shows, and Debugging a 65C64 program.
-  - After E (the user, 2026-11-24: "describe parameters that were already passed in memory, which needs no copy"):
+  - After E (2026-11-24: "describe parameters that were already passed in memory, which needs no copy"):
     Release describes a parameter where it was passed, its argaddr named as a variable's slot (DebugParameter): it is
     the parameter's own while the argaddr survives (the W65C816 shares no parameter's place in a function with one; the
     65C64 gives it a frame slot or the caller's pushed bytes, from SIR65Frame::iArguments), and isn't kept once the

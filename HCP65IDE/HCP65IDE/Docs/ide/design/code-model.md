@@ -190,23 +190,23 @@ is on.
 
 ## Decisions
 
-- The index and the semantic pass live in CppCompilerLib; the IDE only drives them and shows what they find (the
-  user, 2026-11-04).
-- A symbol is the same across units by its qualified name and signature, a local by its declaring place (the user,
-  2026-11-04): the user chose the signature over the first declaration's place, knowing a signature's types need
+- The index and the semantic pass live in CppCompilerLib; the IDE only drives them and shows what they find
+  (2026-11-04).
+- A symbol is the same across units by its qualified name and signature, a local by its declaring place (2026-11-04):
+  I chose the signature over the first declaration's place, knowing a signature's types need
   normalising (typedefs, where `const` is written).
 - The semantic pass reuses the compiler's type checker, the front end the 65C64 and W65C816 back ends share, rather
-  than a checker of its own (the user, 2026-11-06), so anything the front end gets wrong shows in both the IDE and
+  than a checker of its own (2026-11-06), so anything the front end gets wrong shows in both the IDE and
   the build.
 - The indexing setup is a library, IndexLib's [`CWorkspaceIndex`], which [`CIDECodeModel`] derives from, so the IDE
-  and `hcp65index` index a workspace identically (the user, 2026-11-24; `HCP65/Website/DocsPlan.txt` decision 20).
-- Templates are checked as themselves in the index: 6% more time (above), turned on (the user, 2026-11-15, having
+  and `hcp65index` index a workspace identically (2026-11-24; `HCP65/Website/DocsPlan.txt` decision 20).
+- Templates are checked as themselves in the index: 6% more time (above), turned on (2026-11-15, after I
   asked for it to be measured).
 - 8 indexing threads, not 16 (2026-11-06, above).
 - A 65 configuration is indexed as `hcp65build` compiles it: none of the host's headers or MSVC's defines, the
-  target's own defines from the code the build uses (the user, 2026-11-26).
+  target's own defines from the code the build uses (2026-11-26).
 - Claude's tools on the index (find definition, find usages, the pages that cover a symbol) are to be served by the
-  running IDE only, whose index is live and has the unsaved edits (the user, 2026-11-24; `DocsPlan.txt` decision
+  running IDE only, whose index is live and has the unsaved edits (2026-11-24; `DocsPlan.txt` decision
   18).  Not built yet.
 
 ## Not done

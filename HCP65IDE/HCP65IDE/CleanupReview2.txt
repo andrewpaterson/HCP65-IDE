@@ -2,10 +2,10 @@ Cleaning up the IDE's own code: what a second look found (record, 2026-11-28; do
 ==============================================================================================
 
 Done (2026-11-30): every finding here was checked again against the code and taken into CleanupPlan3.txt, which has
-the steps, the corrected figures and the user's answers; its section N says what this record's "Not read" became.  This
+the steps, the corrected figures and my answers; its section N says what this record's "Not read" became.  This
 file is kept as the record and isn't added to.
 
-The user (2026-11-28): "Now with everything you know in CleanupPlan2.txt (and CleanupPlan.txt) do another thorough
+2026-11-28: "Now with everything you know in CleanupPlan2.txt (and CleanupPlan.txt) do another thorough
 look through the IDE code and see what else needs to be cleaned up or was missed by those plans."
 
 This is a record, not a plan: nothing here has steps, and nothing is a go-ahead.  It lists what the two plans

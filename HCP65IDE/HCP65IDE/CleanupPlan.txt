@@ -1,11 +1,11 @@
 Cleaning up the IDE's own code (plan, 2026-11-28)
 =================================================
 
-The user (2026-11-28): "Look through the HCP65-IDE for code that could be better, repetition, smells, large classes,
+2026-11-28: "Look through the HCP65-IDE for code that could be better, repetition, smells, large classes,
 long functions.  Anything that is inelegant.", then "Plan 2, 3 and 5 and make sure they really are mechanical.  Record
 the rest".  The review found seven things; 2, 3 and 5 are planned here and the rest are recorded at the end.
-Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are the
-user's, asked one at a time.
+Nothing here is a go-ahead: each step is built only when I say so, and the questions at the end are
+mine, asked one at a time.
 
 This is about the IDE's code, not the refactorings it offers (those are Refactorings.txt).
 
@@ -97,7 +97,7 @@ T3. The word at the caret.  IDETemplateParameter.cpp:426 and :1916, IDEConvertMa
     of the four (Template Parameter's two, Convert Macro's) step back a place first when the caret is just after a
     name, and Convert Macro returns false there if there is no name; those lines are as they were.  They are now
     what FindIDEWordAt does itself, so they could go, but that is more than the substitution.
-    Those step-backs went after, at the user's asking, on 2026-11-29: Template Parameter's two lines go, and Convert
+    Those step-backs went after, at my asking, on 2026-11-29: Template Parameter's two lines go, and Convert
     Macro returns false when FindIDEWordAt finds no name.  The checks were as the baseline.
 
 M. Things that are in the wrong class (the review's 3)
@@ -130,7 +130,7 @@ M2. CIDEFileEdits (the edits to several files, applied as one undo) is declared 
 M3. Problems Detected.  CIDEChangeSignature::ShowConflicts (IDEChangeSignature.cpp:509) is the dialog 13 other
     refactorings show before they change anything.  It uses only the content and its own dialog pointer.  It moves
     to a class of its own, CIDEConflicts, reached through the content as the features are; 14 call sites change
-    name, and refactoring.md's row for it.  The least of the steps; the user decided it is done (question 1).
+    name, and refactoring.md's row for it.  The least of the steps; I decided it is done (question 1).
     Built 2026-11-29, 322a5b9.  14 sites, as counted (13 in 12 files through GetChangeSignature(), and Change Signature's
     own).  The class is IDEConflicts.h and .cpp, items of the project beside IDEChangeSignature's; the method keeps
     its name, ShowConflicts, and the calls are "mpcContent->GetConflicts()->ShowConflicts(".  With it went Change
@@ -281,20 +281,20 @@ R6. Smaller repetition:
 
 R7. Left on purpose.  CIDEContent has 118 functions and about 70 features, and a new feature is written in five
     places (the field, Class, Setup, the getter's declaration and its definition).  One class per feature behind the
-    content's getters is the user's design of 2026-11-06 (architecture.md).
+    content's getters is my design of 2026-11-06 (architecture.md).
 
 
-Questions for the user
-----------------------
+Questions for me
+----------------
 
-1. Decided (the user, 2026-11-28: "Should M3 be done at all?  Yes, as suggested."): Problems Detected moves out of
+1. Decided (2026-11-28: "Should M3 be done at all?  Yes, as suggested."): Problems Detected moves out of
    Change Signature to a class of its own, CIDEConflicts (M3).  Thirteen refactorings stop reaching into Change
    Signature for a dialog; it costs one more feature in the content (five places) and 14 renamed calls.  The other
    considered: leaving it, as refactoring.md already says it is shared.  Not a go-ahead to build it.
 
-2. Decided (the user, 2026-11-28: "make B3 the member version, with the Move Members second cache as a separate
+2. Decided (2026-11-28: "make B3 the member version, with the Move Members second cache as a separate
    step"): what keeps the parsed files is a class the seven hold, CIDERefactorUnits, not a base they derive from
-   (B3), and Move Members' second cache is a step of its own after it (B4).  It began as the base's name: the user
+   (B3), and Move Members' second cache is a step of its own after it (B4).  It began as the base's name: I
    asked "Have you got a better name?  Does it fit what it does?" of CIDEUnitRefactoring.  It didn't: it reads as
    "a refactoring of a unit", and no base's name was better, because the cache is something the seven have.
    The other considered: the base.  It changes no calls where the member changes 54, but it can give a class only
@@ -302,8 +302,8 @@ Questions for the user
    need, it parts the refactorings into seven of one base and fourteen of another by how they parse, and it waits
    for B1.  Not a go-ahead to build it.
 
-3. Decided (the user, 2026-11-28: "Add a ninth helper."): the six loops that skip spaces, tabs and returns but not
+3. Decided (2026-11-28: "Add a ninth helper."): the six loops that skip spaces, tabs and returns but not
    new lines get a helper of their own, SkipIDEBlanksAndReturns, and are rewritten with the rest (T2: 141 loops,
    nine forms).  Each of the six goes on to ask whether it has reached the line's end, in a file whose lines may
-   end in a return and a new line.  The name is the plan's, not the user's words.  The other considered: leaving
+   end in a return and a new line.  The name is the plan's, not my words.  The other considered: leaving
    the six as loops.  Not a go-ahead to build it.

@@ -1,13 +1,13 @@
 Running TestBaseLib from the IDE in the HCP65 emulator (plan, 2026-12-02)
 =========================================================================
 
-The user (2026-12-02): "How do I run TestBaseLib in the HCP65 emulator?" (from the IDE), then "Plan out what it would
+2026-12-02: "How do I run TestBaseLib in the HCP65 emulator?" (from the IDE), then "Plan out what it would
 take to run TestBaseLib through the IDE in the HCP65-emulator.  No pressure".  Nothing here is a go-ahead: the
-questions at the end are the user's, asked one at a time, and each stage is built only when the user says so.
-The code area section and its stages A1-A5 were HCP65/Kernal/CodeAreaPlan.txt, planned the same day after the user's
+questions at the end are mine, asked one at a time, and each stage is built only when I say so.
+The code area section and its stages A1-A5 were HCP65/Kernal/CodeAreaPlan.txt, planned the same day after my
 "The kernal allows at most 2 MB for a program's code and data.  What?!", "Can we remove the kernal's code area
-limit?", "I think there is space for 3 memory board (12MB)" and "Please plan it out in full"; moved here at the
-user's word ("Please move it into the TestBaseLibOnHCP65Plan").
+limit?", "I think there is space for 3 memory board (12MB)" and "Please plan it out in full"; moved here at
+my word ("Please move it into the TestBaseLibOnHCP65Plan").
 Built: all of it, A1-A5, T1-T9 and questions 1-14 (2026-12-04; Built notes with each); kept as the record the code and
 checks cite.  The whole TestBaseLib run from the IDE on the Large machine passes, 263,857 asserts.
 
@@ -77,7 +77,7 @@ G2 The whole program doesn't fit: 2MB at most for code and data under the kernal
    than the default machine's one 4MB Memory Board.
    The limit is the kernal's layout, not the hardware's (the remap table maps any bank): The code area, below, and
    its stages A1-A5 remove it, the maths tables mapped at the top of a process's banks and the heap started after
-   the program.  With them and a machine of three Memory Boards (12MB, the user's), all of TestBaseLib loads as one
+   the program.  With them and a machine of three Memory Boards (12MB, mine), all of TestBaseLib loads as one
    program even preferring speed (5.80MB, about 5.7MB of heap left), and T2's split becomes a choice (question 5).
 G3 No output: Libc65's stdio writes to the simulators' console address.
 G4 No files: BaseLib's 65 file code needs host.h's handles, seeks, truncate, rename, directories and a current
@@ -122,11 +122,11 @@ so a program linked without -limit can't be loaded over its heap (design/kernal.
 The tables have two addresses, which are the same number today.  Physically they are main memory's banks $40-$43:
 the kernal gives the first Memory Board window 1 ($400000-$7FFFFF, the second 4MB: window 0's lower 2MB can't be
 reached in kernel mode) and then takes the first four free banks for them (KernalInitMainMemory,
-K/KernalMemory.cpp:358-364), so the kernal finds them there whatever else is installed (the user, 2026-12-02: "The
+K/KernalMemory.cpp:358-364), so the kernal finds them there whatever else is installed (2026-12-02: "The
 kernal needs to find those tables there").  In a process they are wherever its remap page maps those physical banks,
 KERNAL_TABLES_USER_BANK, which was made $40 to match; a program's code past $3F runs into them, as the linker places a
 program in one run and can't leave a gap (Assembler65Lib's CAsm65Linker has a limit, no reserved ranges).  Only that
-second address moves: "user programs can map those banks to $FB-$FE" (the user).
+second address moves: "user programs can map those banks to $FB-$FE" (my words).
 
 What knows the layout (2026-12-02):
 
@@ -248,7 +248,7 @@ T1 (S) The solution.  solution_rows.py gives an added project rows of its own (-
    0xFB0000 (question 8), MathTables false, and UserLib's two units as its HCP65C816 sources.  Built in the IDE it
    compiles all of BaseLib under the kernal's Libc65 and links as one program (A3 lets the kernal load it): the
    first measure of the whole program as the IDE builds it.
-   Built 2026-12-03, CommonLibraries a741ad0db: MathTables false is dropped (the user, 2026-12-03: BaseLib's
+   Built 2026-12-03, CommonLibraries a741ad0db: MathTables false is dropped (2026-12-03: BaseLib's
    multiplies need MathMult, so TestBaseLib links UserMathTables.asm and uses the tables).  TESTBASE.EXE is 4,555,817
    bytes Release (last section ends $47B5FC) and 3,289,027 Debug ($33D6CC).
 
@@ -282,7 +282,7 @@ T3 (M) The console under the kernal.  Libc65 built for a kernal program (UserLib
    STARTUP.TXT's first.  The kernal idles with interrupts off once the start up program ends, so CKernalConsole::Finish
    sends what the UART still has queued first.  Found on the way: with a Video Board and three Memory Boards the Video
    Board took window 0, which kernel mode can't reach; private boards now take the windows first, from the top
-   (HCP65 e4788d0, the user's ruling; HCP65/Kernal/LowBanksPlan.txt plans heap in the banks $01-$1F that leaves
+   (HCP65 e4788d0, my ruling; HCP65/Kernal/LowBanksPlan.txt plans heap in the banks $01-$1F that leaves
    unused).  And T1 had broken TestBaseLib65 (the 65 builder compiled UserLib items the Win32 build excludes): fixed in
    CommonLibraries 18e2cbc84.  TestHCP65Lib 2935 passed, TestLibc65 154963 (W65C816) and 154903 (65C64), the IDE's 46
    debugger checks pass.
@@ -295,7 +295,7 @@ T4 (L) Files under the kernal (question 1).  Recommended: the kernal's file call
    each call; TestLibc65's file tests run under the kernal too.  This is real HCP65 work: every program gets files.
    Built 2026-12-03, HCP65 7c95943, CommonLibraries 30aad8093 (CFatFile::SetCache, CFatVolume::RemoveDirectory).  The calls
    are COP 16, 32 handles among all processes; open files' cluster buffers are in main memory and a program starts in
-   its executable's folder (the user, 2026-12-03).  The kernal flushes the FAT volume after each call that changes the
+   its executable's folder (2026-12-03).  The kernal flushes the FAT volume after each call that changes the
    card: nothing did before, so written files' directory entries and FAT chains stayed in its cache.  TestLibc65 runs
    on the bare simulator and can't boot the kernal, so its large stdio read and write runs in TestHCP65Lib's Files test
    instead (FileTest).  Left for T8: seeking past a file's end is refused, the same file open twice may not see the
@@ -368,30 +368,30 @@ running and printing, without files: the tests that touch no file pass from ther
 run; T7 and T8 make the whole suite worth running.
 
 
-Questions for the user
-----------------------
+Questions for me
+----------------
 
 1. Files under the kernal (T4).  A: the kernal's file calls grow handles and Libc65 is written on them
    (recommended: it is what the HCP65 itself can do, every HCP65 program gets real files, and fopen stops
    "succeeding" with a garbage handle; the biggest stage).  B: an emulator-only host folder device, as the
    simulators' (quick, but tests then don't run on anything the real machine has, and the HCP65's FAT code isn't
    exercised).
-   Decided A, the user, 2026-12-02.
+   Decided A, 2026-12-02.
 2. Speed (T7).  A: an unthrottled mode for the emulator (--fast, and a run configuration setting), running as fast
    as HCP65Lib can, which is unmeasured in user mode (every access goes through the bank remap) (recommended).  B:
    real time only: the whole suite is then about 20 minutes, the heavy tests left out.
-   Decided A, the user, 2026-12-02.
+   Decided A, 2026-12-02.
 3. Where the output shows (T3).  The machine has a Video Board (question 9), so the kernal's
    console is the screen.  A: a kernal setting, off by default, sends the console's output to the UART as well, and
    the emulator copies what the UART sends to its standard output, which the IDE already shows (recommended: least
    new).  B: a debug protocol message carrying console text (v9), shown in the Debug tab.  C: a second machine for
    tests, with no Video Board.
-   Decided A, the user, 2026-12-02.
+   Decided A, 2026-12-02.
 4. The left-out tests (T2).  A: one file beside each test project (TestBaseLib.hcp65tests: name, processors,
    reason), read by both TestBaseLib65 and the IDE's build.  B: kept in TestBaseLib65Tests.cpp, the IDE's runner
-   taking a list of its own.  C (the user's): #ifndef NO_65X, NO_816 or NO_65C64 around the calls in the tests'
+   taking a list of its own.  C (mine): #ifndef NO_65X, NO_816 or NO_65C64 around the calls in the tests'
    main.
-   Decided C, the user, 2026-12-02.  Still to settle while building it: the ones left out only for the
+   Decided C, 2026-12-02.  Still to settle while building it: the ones left out only for the
    simulators' instruction budget (TestNumber, TestFloatPrinter, the FAT tests, TestMapStringIntAndPointer on the
    W65C816) are guarded too unless the emulator's fast mode (question 2) shows they run in reasonable time.
 5. How TestBaseLib is linked (T2).  With A1-A5 built, A: one program, all the tests (recommended for a
@@ -399,32 +399,32 @@ Questions for the user
    own totals end it).  B: a program per test as the harness does (a crash or a hang costs only its test, one test
    can be run or debugged alone, and none waits on A1-A5), the runner choosing which.  Without A1-A5 only B
    fits.
-   Decided A, the user, 2026-12-02.  T2's guards still go in (the one program needs them); its split into
+   Decided A, 2026-12-02.  T2's guards still go in (the one program needs them); its split into
    CCPP65Builder and ProgramPerTest wait until a program per test is wanted.
 6. (A1) Where a process sees the maths tables (they stay in main memory's $40-$43 either way).  A: mapped at the top
-   of its banks, $FB-$FE (the user's suggestion, recommended: code grows up from bank 1 and the heap after it with
+   of its banks, $FB-$FE (my suggestion, recommended: code grows up from bank 1 and the heap after it with
    nothing in the way; only UserMathTables.asm's two numbers and the constants change, and every program is rebuilt
    anyway).  B: stay at $40-$43, code up to $3F (3.94MB: TestBaseLib fits only compiled for size with its path strings
    merged, 2.98MB).  C: stay, and the linker learns to place sections around a reserved range (more work in
    Assembler65Lib for what A gives).
-   Decided A, the user, 2026-12-02 ("user programs can map those banks to $FB-$FE").
+   Decided A, 2026-12-02 ("user programs can map those banks to $FB-$FE").
 7. (A2) Where the heap starts for a program smaller than 2MB.  A: at $20 as now, the program's end only when it goes
    past (recommended: nothing a program sees changes, BootTest's checks and the timed tests' heap addresses stay; the
    unused banks between cost nothing, as they aren't mapped).  B: always right after the program (one rule, no floor,
    but every program's heap moves).
-   Decided A, the user, 2026-12-02.
+   Decided A, 2026-12-02.
 8. (A3) Each program's Limit.  A: leave them at 0x200000 and raise only a program that needs more, TestBaseLib's
    (recommended: the limit is the program's own check that it hasn't grown by accident).  B: every kernal program
    to $FB0000.
-   Decided A, the user, 2026-12-02: the ten programs the kernal loads (Shell, ModPlay, Sprites, Init, BootTest,
+   Decided A, 2026-12-02: the ten programs the kernal loads (Shell, ModPlay, Sprites, Init, BootTest,
    VIATest, UARTTest, LCDTest, PS2Test, VideoTest) keep 0x200000; TestBaseLib's HCP65 link (it has none yet) gets
    0xFB0000.  The kernal's own (0x7FC00, MPU RAM), Boot's (0x60000) and the drivers' (0x20000) are not this
    question and don't change.
-9. (A4, A5) The big machine.  A: a Video Board and three Memory Boards, 12MB (the user's), with the SD Card Board and
+9. (A4, A5) The big machine.  A: a Video Board and three Memory Boards, 12MB (mine), with the SD Card Board and
    the UART Board in the other two of the small mainboard's six sockets, so no PS2 Board.  B: no Video Board and four
    Memory Boards, 16MB, for test runs only (the console is the UART Board's anyway).  The kernal handles either; the
    question is which machine files there are.
-   Decided A, the user, 2026-12-02.
+   Decided A, 2026-12-02.
 10. (T6) The maths tables for a program the kernal starts.  TESTBASE.EXE uses the tables (T1), and only the start up
    program loads them (INIT, BootTest: the 2026-11-06 ruling), so TESTBASE.EXE named as STARTUP.TXT's program would
    multiply with an empty table.  Built meanwhile, B (recommended: the smallest change, and the ruling stands): INIT
@@ -433,7 +433,7 @@ Questions for the user
    A: the kernal loads the tables at start up when the card has \OS\Math (every start up program has them; INIT then
    needn't; every boot reads 384KB more).  C: UserStart loads them for a program linked with them when they aren't
    loaded yet (the kernal would have to say whether they are).  Open: say if A or C is wanted instead.
-   Decided, the user, 2026-12-03: "UserStart asks the kernal to load them.": a program linked with the tables asks
+   Decided, 2026-12-03: "UserStart asks the kernal to load them.": a program linked with the tables asks
    the kernal at its start up, and the kernal loads them if they aren't loaded.  Built 2026-12-03, HCP65 228d5f3:
    KernalLoadMathTables (system call 7) is in UserMathTables.asm, so only a program linked with the tables has it;
    UserStart calls it, through a weak symbol, before main, and goes on if it fails.  The kernal loads \OS\Math's two
@@ -444,7 +444,7 @@ Questions for the user
    BaseLib's break switch off.  A (recommended): TestLib reads the program's argument (INIT's "run <path> [argument]")
    or a define, and counts failures as BASELIB_BREAK=0 does on the host, so a run gives its totals; debugging keeps the
    break.  B: leave it; a run is pass or stop-at-the-first.  Open.
-   Decided A, the user, 2026-12-03.  Built 2026-12-03, HCP65 6c9d0f3, CommonLibraries 4a71390d5: by the define (__LIBC65__),
+   Decided A, 2026-12-03.  Built 2026-12-03, HCP65 6c9d0f3, CommonLibraries 4a71390d5: by the define (__LIBC65__),
    so every TestLib program does it and no run configuration changes.  TestLib's InitTotalStatistics asks Libc65
    (__BreakGoesOnUnwatched); Libc65's __Break passes that to the kernal's break call (COP 15's argument,
    KERNAL_BREAK_GO_ON), which tells the debug port and ends the program only if a debugger watches (the emulator
@@ -455,7 +455,7 @@ Questions for the user
    writing 2MB a byte at a time ran for over 30 minutes.  Built meanwhile (recommended, as C's stdio does): a FILE
    under the kernal is written 512 bytes at a time, flushed before a read, seek, tell, fflush or fclose and when the
    program ends; the 65 suites' host isn't buffered, as before.  Say if it isn't wanted.
-   Decided, the user, 2026-12-03: "Keep it with the option to set a different buffer size defaulting to 512 bytes."
+   Decided, 2026-12-03: "Keep it with the option to set a different buffer size defaulting to 512 bytes."
    (C's way is setvbuf.)  Built 2026-12-03, HCP65 d7d378e: setvbuf and setbuf.  A FILE's buffer is 512 bytes unless
    setvbuf gives another size or the caller's own buffer (size 0 keeps 512), full (_IOFBF), line (_IOLBF: a newline
    writes it) or none (_IONBF).  It is refused once the file is written to, for the console and for another mode.
@@ -463,7 +463,7 @@ Questions for the user
 13. (T8) FAT names starting with a dot (".gitignore", Linux's hidden files) were refused (FAT_INVALID_FILENAME).  Built
    meanwhile (recommended: Windows' and Linux's FAT allow them): only a name ending with a dot is refused.  BaseLib's
    FAT code, C++ and W65C816 assembly, and a FAT16 test.  Say if it isn't wanted.
-   Decided: keep it, the user, 2026-12-03.
+   Decided: keep it, 2026-12-03.
 14. (T8) Memory.  The whole TESTBASE.EXE is 4.6MB and leaves about 4.3MB of heap (66 banks) on the Large machine.
    TestLayeredConnection peaks at 4.75MB (its Codabases' caches are 3.25MB each on the W65C816, CCodabaseFactory), and
    TestFat16 makes an 8MB memory drive.  Each passes run alone (a TESTBASE.EXE of one test is smaller).  In a whole run
@@ -478,19 +478,19 @@ Questions for the user
    (about 8.3MB of heap).  Open.
    E (added 2026-12-03): the kernal hands programs window 0's lower 2MB too, once it has a way to reach it (the
    Blitter Board or a kernal user program): about 6.3MB of heap, enough for TestLayeredConnection but not TestFat16.
-   Decided E, the user, 2026-12-03; and A for TestFat16: a smaller FAT16 drive on the W65C816 (at least 4085 clusters,
+   Decided E, 2026-12-03; and A for TestFat16: a smaller FAT16 drive on the W65C816 (at least 4085 clusters,
    about 2MB at one sector a cluster), its tests checked to test the same.  A built 2026-12-03, CommonLibraries
    8f845c451: on the W65C816 a 2.25MB drive (4608 sectors) of 512 byte clusters, about 4.5K of them; the hosts and the
    65C64 keep the 8MB drive of 1KB clusters.  The given cache test checks its last cluster by the cluster size.
    TestBaseLib65's W65C816 run passes it (192 asserts).
-   E's way, the user, 2026-12-03: a kernal user program (recommended; not the Blitter Board, nor both): for a copy
+   E's way, 2026-12-03: a kernal user program (recommended; not the Blitter Board, nor both): for a copy
    that touches a bank there the kernal drops to user mode into a copy routine of its own, mapped to see that bank
    and a bounce bank in main memory, and comes back by COP.  Every machine has it (the Large machine has no socket
    free for a Blitter Board).  Only heap banks come from there; code, bank 0 and bank $FF stay where the kernal
    reaches them.  HCP65's Kernal/LowBanksPlan.txt (2026-12-03) is the plan for it.
    The kernal had no room for it: OS.SYS must end at $03FFFF (the boot loader runs from MPU RAM banks 4-5).  The
    Release kernal was 193,712 bytes of 196,864, and E's first stage made it 196,791, too big once linked.  The Debug
-   kernal hasn't fitted since HCP65 7c95943 (the file calls, +6.5KB; 197,458 bytes).  Decided, the user, 2026-12-03:
+   kernal hasn't fitted since HCP65 7c95943 (the file calls, +6.5KB; 197,458 bytes).  Decided, 2026-12-03:
    a second kernal region in main memory (recommended; not shrinking the kernal, nor moving the boot loader, which
    would mean reprogramming the ROM): code not needed at start up runs from a main memory bank, and the kernal loads
    it from the card as it starts.  Programs lose that bank of heap.  Built 2026-12-03 and 04 as HCP65's

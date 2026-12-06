@@ -1,10 +1,10 @@
 The IDE's next work (planned 2026-11-17, checked against the code and planned again 2026-11-26)
 ============================================================================================
 
-Ten items, in the order the user chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth
+Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth
 planned and built on 2026-12-05, and a fifteenth added that day (not planned).  The first fourteen are built;
 each item below says what was built, where it differs from what was planned, what was checked and what wasn't, and
-what is left for the user to rule on.  The user's answers of 2026-11-17 are at the end and still hold.  The user's
+what is left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My
 rule for the IDE: build the whole feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the
 work by what is cheapest.
 
@@ -102,7 +102,7 @@ HCP65-IDE 3f7deda (WindowLib's CPromptPopup: CommonLibraries 39e33708e).  Check 
 5. Code completion, basic and smart: built 2026-11-26
 -----------------------------------------------------
 
-The user's decisions: it opens by itself only straight after "." "->" and "::", otherwise on Control+Space (basic)
+My decisions: it opens by itself only straight after "." "->" and "::", otherwise on Control+Space (basic)
 or Control+Shift+Space (smart), not as an identifier is typed; smart is built with basic (2026-11-17).  The light
 path and the kept parse both, from the start, with six points that make it friendly (2026-11-26, below).
 
@@ -141,7 +141,7 @@ The six points, as built:
   4. The kept parse a few keys old: this is the index, which the edits thread keeps up to date and the light
      path reads; and the file's last outline, for what function and class the caret is in.  No syntax tree is
      kept between keys.
-  5. The light path offers only what it is sure of, with one exception the user DECIDED 2026-11-26 ("members appear
+  5. The light path offers only what it is sure of, with one exception I DECIDED 2026-11-26 ("members appear
      at once"): "->" on a class template that isn't a pointer (Ptr<CGauge>) is taken to reach its first argument, at
      once, rather than waiting for the parse.  Ptr<M> is the only template in CommonLibraries, the IDE and LogiCim
      that defines operator->, and it returns M*, so the rule is right for all of today's code; a template whose
@@ -153,7 +153,7 @@ The six points, as built:
 Where it differs from the plan:
   - The parse is asked after every "." and "->", whether the light path answered or not, as decided.  It costs a
     check of the file on the edits thread each time, behind which the file's highlighting waits.
-  - Completion doesn't open by itself in an #include (the user's rule); Control+Space there.
+  - Completion doesn't open by itself in an #include (my rule); Control+Space there.
   - Access: friends aren't known, so a friend's private members aren't offered to it.
   - A local variable is offered from the start of its function (the index has no block scopes); using directives
     aren't followed; macros aren't listed (the index has none).
@@ -179,7 +179,7 @@ reading only); a large file's parse while typing goes on.
 6. Automatic indenting, Tab, and the editor's other line commands: built 2026-11-26
 ---------------------------------------------------------------------------------
 
-The user's decisions: Tab types a tab, and spaces are no longer typed by Tab anywhere (2026-11-17); on each row of a
+My decisions: Tab types a tab, and spaces are no longer typed by Tab anywhere (2026-11-17); on each row of a
 box selection too, and in the documentation pages too (2026-11-26).
 
 CommonLibraries 6b0e13db3; HCP65-IDE: the commit after 58dc302 named "Indenting".  Checks editor-indent,
@@ -199,7 +199,7 @@ Where it differs from the plan, or wasn't said:
   - A "}" goes under the line of its own "{", found by matching brackets, not just back one tab.
   - Enter between "{" and "}" splitting them is IntelliJ's and wasn't in the plan.
   - Indenting selected lines leaves lines with nothing on them alone, as IntelliJ does.
-  - Line comments are Visual Studio's, not IntelliJ's (the user, 2026-11-26: "chords ctrl+k, C for comment and
+  - Line comments are Visual Studio's, not IntelliJ's (2026-11-26: "chords ctrl+k, C for comment and
     ctrl+k, U for uncomment", and the "//" "indented as the house style writes comments"): two commands in place
     of the Control+/ toggle first built, which has no key now.  The mark goes at the indent, on several lines in
     the column of the line indented least; Uncomment takes one mark off each line that has one after its indent.
@@ -224,7 +224,7 @@ TestWindowLib 64 bit Debug (24116); the IDE's 569 checks again, all but enum-to-
 
 CommonLibraries 4a2a6275c (CCodeEditor's icon columns); HCP65-IDE 1584745.  Checks bookmarks, bookmarks-read.
 
-As planned, with the user's keys (Control+F11, Control+Shift+F11, F2, Shift+F2), the Bookmarks tool window, kept in
+As planned, with my keys (Control+F11, Control+Shift+F11, F2, Shift+F2), the Bookmarks tool window, kept in
 the .hcp65user (CIDEUserFile) and moved by edits.  Where it differs:
   - F2 and Shift+F2 stay in the active file, round its ends;
   - Control+1 to 9 go to a mnemonic bookmark; Control+0 doesn't since 2026-11-23 (HCP65-IDE e1ad157: it is Reset
@@ -262,7 +262,7 @@ Where it differs from the plan, or wasn't said:
   - Exclude and Remove in the Find Usages and Duplicates trees aren't built.  The results are kept by their index
     and WindowLib's tree can't lose a node, so Remove means each owner making its list again without the row; and
     Exclude in IntelliJ is read by its refactoring previews, which this IDE hasn't, so here it would only grey a
-    row.  For the user to decide whether either is wanted.
+    row.  For me to decide whether either is wanted.
   - The Claude tab has no Clear: New Conversation is what empties it, as its button does.  Emptying the text and
     keeping the conversation would hide what Claude still remembers.
   - The Build tab keeps Select All beside Copy All.
@@ -293,7 +293,7 @@ and breakpoint; TestIndexLib's TestWorkspaceIndexTarget.
      that takes lines out doesn't say enough to undo it (AdjustIDEPlace's own note).  The edited text and the
      file are diffed instead (MakeIDESavedLines) and each place's line is looked up: a place on a line the edits
      changed goes to the start of what that line was.
-  b. A 65 configuration is indexed as hcp65build compiles it (the user, 2026-11-26): the target's own defines from
+  b. A 65 configuration is indexed as hcp65build compiles it (2026-11-26): the target's own defines from
      the code the build uses (CCPPTarget::AddDefines, through CWorkspaceIndex::AddTargetDefines), Libc65's headers
      in place of this machine's (CWorkspaceIndex::SetLibc65Directory; the IDE's is the build's, hcp65index has
      -libc65 or finds it above the first solution), and, which wasn't said, the type check is for the target too
@@ -303,7 +303,7 @@ and breakpoint; TestIndexLib's TestWorkspaceIndexTarget.
      What the host's headers alone had resolved: nothing.  HCP65's Kernal, ModPlay and Shell solutions index with
      no unit unable to include what it names (25712, 34617 and 24932 symbols, the same tables as before the type
      check changed).
-     For the user to know: the website's symbol table is made by hcp65index from solutions whose first
+     For me to know: the website's symbol table is made by hcp65index from solutions whose first
      configuration is a 65's, so it is now made this way too.  The site build wasn't run (another session's pages
      stop it).
   c. The `breakpoint` check is on a copy of Checks/Input/Navigation.
@@ -326,7 +326,7 @@ What was built: Reformat Code (Control+Alt+L, Edit menu) on the active file, or 
 and in Solution Explorer's menu on the selected file, or every C and C++ file of the selected folder, project or
 solution.  One undo; the files are left changed, as a refactoring leaves them.  The status line says what changed.
 
-The rules, each measured from CommonLibraries' 3819 sources first and shown to the user before the code:
+The rules, each measured from CommonLibraries' 3819 sources first and shown to me before the code:
   - a tab for each brace; case and access labels level with their switch and class; directives at the margin;
   - a block's brace that ends a line goes on its own line;
   - a space after a comma, a for's ';' and if, for, while, switch, return, and beside = == != <= >= || += ... and
@@ -360,7 +360,7 @@ come out as they went in.  In the other 1071:
      304 banners added, in 47 files                97 commas spaced, in 13 files
       11 keywords spaced, in 6 files               10 braces moved, in 1 file
        7 stars put against their types, in 2 files
-  What those are, for the user to rule on (none is a rule to fix that I could see):
+  What those are, for me to rule on (none looked like a rule to fix):
   - Files indented with four spaces, the bulk of the lines: X11Lib (X11Window, X11Input, X11Clipboard, X11Canvas,
     X11WindowFactory), WinGdiLib (WinGDIWindow, WinGDICanvas, WinGDIClipboard), ThreadLib's
     ResizableSharedMemory.cpp, MicroprocessorLib's W65CCore.cpp and W65C816InstructionFactory.cpp, BaseLib's
@@ -373,7 +373,7 @@ come out as they went in.  In the other 1071:
     (35), BaseLib's Number.cpp (14) and MD5.cpp (13).
   Nothing was reformatted on disk or committed then.
 
-CommonLibraries reformatted (the user, 2026-11-26: "Please reformat those libraries using the new reformatter
+CommonLibraries reformatted (2026-11-26: "Please reformat those libraries using the new reformatter
 code"): its libraries' 3819 sources through CCodeFormatter, 1058 of them changed, one commit a library
 (CommonLibraries cfac9e494 to c4dcb0829).  Each file was checked to differ only in white space and banner lines
 and to keep its first bytes, and a second pass changes nothing.  Doing it found three faults in the formatter,
@@ -395,7 +395,7 @@ Reformat Code on a large project from Solution Explorer, which opens every file 
 11. Quick Documentation and the tool tip over a name: built 2026-11-26
 ----------------------------------------------------------------------
 
-Added by the user 2026-11-26 ("Build both now, as a new item 11", then "Yes, build item 11 now"); until then
+Added by me 2026-11-26 ("Build both now, as a new item 11", then "Yes, build item 11 now"); until then
 NavigationPlan.txt's decision 11 had them put off.
 
 CommonLibraries 567be6eeb (an input action that goes first) and 57e0a0ba8 (CInfoPopup: a maximum height and
@@ -420,7 +420,7 @@ What was built:
     Down could not be kept from it otherwise); CInfoPopup::SetMaximumHeight, Scroll, ScrollPages,
     SetTakesPointer and GetPressEvent.
 
-Where it differs from what the user was told:
+Where it differs from what I was told:
   - "Gone when a key is pressed" is: gone when the caret moves or the text changes, and on Escape.  A key that
     does neither (Control+C) leaves the tip.
   - Control+Q a third time lets it go with the caret again; it wasn't said.
@@ -447,7 +447,7 @@ Left: Control+Q for the selected entry of completion's list, with item 5.
 ------------------------------------------------------------------------
 
 Seen in Xephyr on 2026-12-05 while checking the build switches' rows of the build configurations dialog
-(CppCompilerLib's Cpp14CompliancePlan.txt C3; pictures were in that session's scratch folder).  Planned with the user
+(CppCompilerLib's Cpp14CompliancePlan.txt C3; pictures were in that session's scratch folder).  Planned with me
 (answers to questions asked one at a time; a plan, not a go-ahead to build):
 
 a. A combo box's text wider than the box: today CComboBox's label and chevron share a grid row, so a long item pushes
@@ -497,7 +497,7 @@ Found while building item 12: WindowLib's CMenuItem has no on state.  A command 
 (CCommand::SetCheckedCheck, IsChecked) but only CToolbar::Refresh reads it, so every menu item made from an on/off
 command looks the same on or off: the toolbar's more menu (item 12d), the IDE's Hexadecimal Display, Always Select
 Opened File and Open Files with Single Click, and LogiCim's Power Up at Zero, Random and at Half Supply.  Planned
-with the user (answers to questions asked one at a time; a plan, not a go-ahead to build):
+with me (answers to questions asked one at a time; a plan, not a go-ahead to build):
 
 a. An item with no icon that is on shows a tick in its icon column.  The tick is a new theme image, TI_Tick, drawn
    by the Jewel theme's generator with the check box's tick stroke in the menu's icon colour (as the chevrons and
@@ -533,7 +533,7 @@ compiler gets both right.  Causes: __builtin_offsetof's member is parsed as an e
 looks up (CCPP65TypeChecker's type traits return a size for it), so it is no use of the field; and no label is a
 symbol (CPPSK_Label is a kind the highlighter maps, but nothing makes one), so neither a label nor a goto is in the
 index.  Also seen: the Find tool window before a search shows an empty preview (a lone line number 1), the fault
-item 12 fixed for Find Usages; Duplicates and Hierarchy open the same way.  Planned with the user (answers to
+item 12 fixed for Find Usages; Duplicates and Hierarchy open the same way.  Planned with me (answers to
 questions asked one at a time; a plan, not a go-ahead to build):
 
 a. offsetof(S, m): m is a full use of the field.  The type checker looks the member designator up in S (a path,
@@ -573,7 +573,7 @@ field.
 ---------------------------------------------------------------------
 
 From CommonLibraries' CompilerDocsPlan.txt (decision 7): the compiler's pages are to say what every one of its tests
-shows, but the parts of CppCompilerLib only the IDE uses are left to the IDE's pages, and the user asked for them to
+shows, but the parts of CppCompilerLib only the IDE uses are left to the IDE's pages, and I asked for them to
 be on this list (2026-12-05).  Their tests, in TestCppCompilerLib, and what each shows:
   - TestCppIndex (28 tests): the index (CCPPIndex): units, signatures, constructor definitions, macro names, C
     linkage, containers, usage types, overrides, a file removed (and its hierarchy), template instances, a variable
@@ -590,15 +590,15 @@ What is there already: Docs/ide/design/code-model.md and index.md name CCPPIndex
 design/editing.md names CCPPHighlighter; nothing names CCPPSyntaxBlock; the compiler's design/front-end.md describes
 the semantic pass, the highlighter and the error list from the compiler's side.
 
-To plan with the user before anything is written: which pages take which tests (proposed: the index and the semantic
+To plan with me before anything is written: which pages take which tests (proposed: the index and the semantic
 pass in design/code-model.md, the highlighter in design/editing.md, the syntax blocks and the error list where their
 users are); whether each test's home is named the way CompilerDocsPlan.txt's coverage check names them (a hidden
 "<!-- tests ... -->" comment under the section), so that check can count these tests too once their pages exist;
 and whether front-end.md's parts on them move here or stay as the compiler's side.
 
 
-The user's answers (2026-11-17)
--------------------------------
+My answers (2026-11-17)
+-----------------------
 
   Q1  A regular expression engine: written, CRegex in BaseLib (not std::regex).                   Item 2, built.
   Q2  Completion opens by itself only after . -> and ::; otherwise on Ctrl+Space.                  Item 5.
@@ -611,8 +611,8 @@ The user's answers (2026-11-17)
       indenting, bookmarks, context menus, the small things, Reformat Code).
 
 
-For the user to decide (2026-11-26)
------------------------------------
+For me to decide (2026-11-26)
+-----------------------------
 
   Item 5   DECIDED and built: the light path and the kept parse both, with the six points as the item says; and
            "->" on a class template (Ptr<CGauge>) lists its first argument's members at once (as built).

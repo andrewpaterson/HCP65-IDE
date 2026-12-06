@@ -2,7 +2,7 @@ Renaming files in the HCP65 IDE
 ===============================
 
 Written 2026-11-13, after CPreprocessor was renamed CCPPPreprocessor with Rename (CommonLibraries ae946688c) and its
-files were left as Preprocessor.h, Preprocessor.cpp, Preprocessor_Linux.cpp and Preprocessor_Windows.cpp.  The user
+files were left as Preprocessor.h, Preprocessor.cpp, Preprocessor_Linux.cpp and Preprocessor_Windows.cpp.  I
 asked for two things:
   - Rename File, a refactoring of its own, so the files of a class renamed earlier (as CCPPPreprocessor's) can be
     renamed after it;

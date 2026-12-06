@@ -1,13 +1,13 @@
 The projects as the one place configurations are kept (plan, 2026-11-25)
 =========================================================================
 
-The user (2026-11-25): "How do I make the projects (and solution) files the one source of truth for configurations for
+2026-11-25: "How do I make the projects (and solution) files the one source of truth for configurations for
 MSVC, GCC and the HCP65 compiler?", then "Write it up as a plan please".  It started from a Release|GCC build of
 TestBaseLib in the IDE failing in BaseLib/ArrayEmbeddedInt.cpp: 'EngineOutput' was not declared in this scope.
-Nothing here is a go-ahead: the questions at the end are the user's, asked one at a time, and each stage is built
-only when the user says so.
+Nothing here is a go-ahead: the questions at the end are mine, asked one at a time, and each stage is built
+only when I say so.
 
-Reviewed 2026-11-27 (the user: "Please go through the ConfigurationsPlan.txt and check it for issues", then "Yes,
+Reviewed 2026-11-27 ("Please go through the ConfigurationsPlan.txt and check it for issues", then "Yes,
 write them into the plan"): 20 issues.  Corrections are made where they stood and say (2026-11-27) where they change
 what a stage does; what needed deciding is questions 4b and 15 to 21 (and 12 D and 13 D); new are C1-4, C7-4, C9-6,
 C11 and the Windows trials.
@@ -134,7 +134,7 @@ Most share, the rest add to it:
     UserLib;CommonLibraries\Libraries;HCP65\Libraries; drivers: Kernal;CommonLibraries\Libraries;HCP65\Libraries.
     Into HCP65.props as two properties.  Their compile options are the .hcp65build file's (C4).
 
-Settings that differ for no reason seen (drift).  A sheet makes them one; each is the user's (question 8):
+Settings that differ for no reason seen (drift).  A sheet makes them one; each is mine (question 8):
   - ExceptionHandling: false in most, unset (so /EHsc, exceptions on) in 4 to 19 projects depending on the
     configuration, and sometimes only in some of a project's configurations (EmulatorDebugLib, KicadLib, ThreadLib:
     false in Debug, unset in Release).  Turning it off where it is on breaks a project that uses try or throw.
@@ -174,7 +174,7 @@ C0. A stopgap: CGCCBuild adds the Linux options itself (question 7)
      with baselib_options and no vcxproj_sources): the 20 build folders there were built with it, and the 12 test
      suites among them pass (Release x64 but TestSupportLib, TestThreadLib, TestProceduralLib and TestVulkanLib,
      which are Debug folders).
-  Built 2026-11-27 (the user: "add C0 too"): the lists are in GCCBuild.cpp under LINUX_GNU, Debug being a solution
+  Built 2026-11-27 ("add C0 too"): the lists are in GCCBuild.cpp under LINUX_GNU, Debug being a solution
   configuration named Debug|...; TestBuildGCC (Debug) and TestBuildGCCRelease (Tools, compiles and links) check them.
   Not -Wall -Wextra or -flto, which CMake also passes.  On the way: a GCC application was linked to
   Output\GCC\<configuration>\<project>, its own objects' folder without Windows' .exe, so no GCC application linked
@@ -291,7 +291,7 @@ C4. HCP65 compiles with the project's HCP65 configuration
      configuration's rows build gives the runtime and the system headers' directory, in place of the directory
      CSolutionBuild::Start is handed.  hcp65build's plain command line keeps naming it.
 
-  Built 2026-11-27 (the user: "Carry on with the rest of C in your suggested order"): C4-1 was C3's (a project's
+  Built 2026-11-27 ("Carry on with the rest of C in your suggested order"): C4-1 was C3's (a project's
   HCP65C816 configuration is the one built when it has one); C4-2, C4-3, C4-6 and the compile and link half of C4-5.
   - The settings' form, chosen when built (MSBuild's item metadata can't hold elements, so <Region> and <Symbol> rows
     can't be kept as they were): HCP65Link has one of Executable, Module or Image naming the file, then Entry, Limit,
@@ -331,7 +331,7 @@ C4. HCP65 compiles with the project's HCP65 configuration
   nothing of theirs to give rows; the mechanism is the same code for both processors and is run for the 65C64 by
   the IDE's checks, whose fixture (Checks/Input/Debugging65C64) lists Debug|HCP65C64 and Release|HCP65C64, builds
   Libc65 in their rows and is built and debugged by the debug-...-65C64 checks (noted 2026-11-28).
-  The index, built 2026-11-28 (the user: "carry on with C5 then C9"): a project read with an HCP65 configuration
+  The index, built 2026-11-28 ("carry on with C5 then C9"): a project read with an HCP65 configuration
   has the system headers of the Libc65 project its solution's configuration builds, and that project's include
   directories (CWorkspaceIndex::AddLibc65, as CHCP65Build::FindLibc65); the directory the index is handed is for a
   solution that builds none.  HCP65VIABoard.sln indexed with a directory that isn't there: 389 of its 430 units
@@ -350,7 +350,7 @@ C5. The code index reads with the configuration's toolchain
   is TestWorkspaceIndexTarget's fixture read a fourth way.  hcp65index -config names the configuration: TestBaseLib's
   solution in Release|GCC-x64 indexes its 642 units with nothing it can't include, and has the _Linux.cpp files'
   symbols where Release|x64 has the _Windows.cpp files'.  Not done: the type model stays the host's (LLP64).
-  Decided (the user, 2026-11-28: "Leave it, recorded"): it is left.  A GCC configuration's code is checked with
+  Decided (2026-11-28: "Leave it, recorded"): it is left.  A GCC configuration's code is checked with
   long as 4 bytes where g++ on Linux has 8; that is only what the editor's checks take sizeof(long) to be, and
   builds aren't affected, g++ compiling them.  CppCompilerLib has long's size as 4 in its type model, its mangler,
   its constant folder, its overload resolution and its literals' types (a target says only its int's and its
@@ -377,7 +377,7 @@ C6. CMake reads the projects too
   C6-2. baselib_options is made from the sheet's GCC options, so a change to them is one edit for CMake and the IDE.
   C6-3. The linux test builds (32-bit Release and 64-bit) build and pass as before: TestBaseLib, TestBaseLib65 both
      ways (no argument and "816"), and every other test project; their command lines compared before and after.
-  Built 2026-11-27 (the user: "Carry on with the rest of C in your suggested order"): CL/CMake/Codaphela.cmake, which
+  Built 2026-11-27 ("Carry on with the rest of C in your suggested order"): CL/CMake/Codaphela.cmake, which
   the 42 CMakeLists.txt include in place of their copies (VcxprojSources.cmake, which the two emulators' did include,
   became it).  codaphela_options(<include directories>) makes baselib_options from Common.props' GCC-x64 groups
   (project_sheets.py --cmake prints them as CMake lists), with CMake's own beside them: -m32 for -m64 in a 32-bit
@@ -400,8 +400,8 @@ C7. The projects move to the shared sheets
      that removes from a project only what equals the sheet.  MSVC's settings for each project are compared, before
      and after, by MSBuild's /pp (the evaluated project) on Windows.
   C7-3. Windows: each solution opens in Visual Studio with no new warnings, lists only its MSVC configurations
-     (Win32 and x64, or MSVC-x86 and MSVC-x64 once C11-2 is done), and builds and passes its tests in each.  Only the
-     user can do this (no Windows here).
+     (Win32 and x64, or MSVC-x86 and MSVC-x64 once C11-2 is done), and builds and passes its tests in each.  Only I
+     can do this (no Windows here).
   C7-4. (2026-11-27) When the last repository has moved, C0's lists go from GCCBuild.cpp, and TestBuildGCC and
      TestBuildGCCRelease expect the groups' options instead.  A project still without a GCC-x64 group is then built
      with x64's include directories and defines and no more, and the build names it (C3-1).
@@ -463,7 +463,7 @@ C8. Shared run configurations hold how a program is debugged
      list; the IDE's debugging checks pass with their setup only in shared run configurations; hcp65build -run writes
      the same card as -card did.
 
-  Built 2026-11-27 (the user: "Let's go with 3", "Go with 1 please"): C8-1, C8-2, C8-4, C8-5 and C8-6's HCP65 half.
+  Built 2026-11-27 ("Let's go with 3", "Go with 1 please"): C8-1, C8-2, C8-4, C8-5 and C8-6's HCP65 half.
   - BL/BuildCard (a card file, question 27), CRunConfiguration's Card, <Load>s, BreakpointSpace and its shared
     folder; CBuildWorkspace reads each solution's .run/*.hcp65run with the solution and writes them back.
   - Not as C8-4 is written: debugging still reads the build configuration.  CBuildWorkspace::ApplyRunConfiguration
@@ -520,7 +520,7 @@ C9. Edit Build Configurations writes the projects and sheets
      dialog and build with it.
   C9-6. (2026-11-27) Adding, removing and renaming a build configuration, which the dialog does in the .hcp65build
      file now, as question 17 decides.
-  Built 2026-11-28 (the user: "Carry on with C9"), all of it, as questions 30 and 33 to 35 decided:
+  Built 2026-11-28 ("Carry on with C9"), all of it, as questions 30 and 33 to 35 decided:
   - VisualStudioLib: a configuration keeps where each of its item definitions' settings was set (the file, the
     condition of its group, the value: CVcxConfiguration's sources), which is how the dialog knows where a value comes
     from.  VcxSolutionRows adds, removes and renames a solution configuration and sets the project configuration a
@@ -557,7 +557,7 @@ C9. Edit Build Configurations writes the projects and sheets
     copy of TestVisualStudioLib's Input/Configurations.
   - C9-5's second half, built 2026-11-28: the IDE check build-options-built gives a program's image another name and
     twice the size in the dialog, builds, and the build writes that file, that long, with nothing opened again.
-  - A complete settings editor, in stages (the user, 2026-11-28: "Can we not start building out to the complete
+  - A complete settings editor, in stages (2026-11-28: "Can we not start building out to the complete
     settings editor eventually?", then "Yes, build stage 1 and record stages 2 and 3").  The dialog is driven by a
     table of options (SBuildOption: its tool, its tag, its label, whether it is the whole program's, its kind), so the
     editor grows by rows.  Throughout: a setting the dialog doesn't know is left alone, since only the lines it
@@ -576,7 +576,7 @@ C9. Edit Build Configurations writes the projects and sheets
     - Not as said when it was put: the include directories aren't a row.  The projects say them as IncludePath, a
       property of the project for every toolchain, MSVC's too, not one of g++'s settings: it goes with stage 2.
       And the page's sections don't fold: g++'s page is eight lines; folding goes with stage 2's longer one.
-    Stage 2, built 2026-11-28 (the user: "Carry on with stage 2"): MSVC's settings.  The survey: the 118 real
+    Stage 2, built 2026-11-28 ("Carry on with stage 2"): MSVC's settings.  The survey: the 118 real
     projects and sheets set 29 ClCompile tags and 11 Link tags outside their GCC and HCP65 groups, and each is a
     row (BOK_MSVC, any platform that is no toolchain's own), with ClCompile's and Link's AdditionalOptions: 42 rows.
     One with values has them from Visual Studio's property pages (SBuildOption::szChoices) and is a drop-down whose
@@ -588,7 +588,7 @@ C9. Edit Build Configurations writes the projects and sheets
     three toolchains each have a ClCompile.PreprocessorDefinitions).  TestBuildOptionEditsMSVC; the IDE check
     build-options-msvc.
     - Checked by a build since (Verification still owed, V3): MSBuild reads what the dialog writes.
-    Stage 3, built 2026-11-28 (the user: "Carry on with stage 3"), its second half first: every setting of Visual
+    Stage 3, built 2026-11-28 ("Carry on with stage 3"), its second half first: every setting of Visual
     Studio's compiler, linker and librarian pages.  Visual Studio describes its own pages in cl.xml, link.xml and
     lib.xml (MSBuild/Microsoft/VC/v160/1033), and BuildLib/MakeMSVCOptions.py writes the rows from them
     (BuildOptionsMSVC.inc, committed, 201 settings; stage 2's 42 by hand are replaced): each one's tag, the name and
@@ -609,7 +609,7 @@ C9. Edit Build Configurations writes the projects and sheets
     configuration's include directories are its base's, so those rows show and write the base's lines
     ("This project, every Win32 configuration").  TestVcxPropertySetting (Input/Property), and in
     TestBuildOptionEditsMSVC and GCC.
-    - The rest of the pages, built 2026-11-28 (the user: "Carry on with what's left of the plan"): the generator
+    - The rest of the pages, built 2026-11-28 ("Carry on with what's left of the plan"): the generator
       reads thirteen of Visual Studio's descriptions, the project's own pages (general.xml, general_advanced.xml,
       directories.xml) and every tool's (the compiler, linker, librarian, resource compiler, MIDL, manifest tool,
       browse information, XML documents, build events, custom build step): 341 settings in 39 sections.  Each
@@ -621,7 +621,7 @@ C9. Edit Build Configurations writes the projects and sheets
 
 
 C10. What a GCC build on Linux builds: the platforms' own projects and files (added 2026-11-27)
-  The user (2026-11-27), after C0: "Does ConfigurationsPlan cover: lists WinGdiLib and WinInputLib, whose sources have
+  2026-11-27, after C0: "Does ConfigurationsPlan cover: lists WinGdiLib and WinInputLib, whose sources have
   no guards, and doesn't list X11Lib?", then "Yes, write it up as a new stage".  It started from LogiCim's Release|GCC
   build in the IDE failing in LogiCim.cpp on windows.h; the mains are guarded since (C0's note), the rest is here.
   Where it stands (surveyed 2026-11-27):
@@ -682,8 +682,8 @@ C10. What a GCC build on Linux builds: the platforms' own projects and files (ad
   C10-6. Tests: TestVisualStudioLib reads ExcludedFromBuild per configuration, as an item's and as a group's default;
      TestBuildLib's GCC build of a solution with a Windows-only library, a Linux-only one and an excluded file builds
      only what Linux builds and links the program's own system libraries.  The IDE builds LogiCim, HCP65IDE,
-     HCP65Emulator, HCP65Tester, HCP65Sculpt and WindowInputTester in Release|GCC-x64 and each starts.  Windows (the
-     user): each of the eight solutions opens and builds in Visual Studio with no new warnings.
+     HCP65Emulator, HCP65Tester, HCP65Sculpt and WindowInputTester in Release|GCC-x64 and each starts.  Windows (by
+     me): each of the eight solutions opens and builds in Visual Studio with no new warnings.
 
 
 C11. Question 1's names (added 2026-11-27: the decision had no stage)
@@ -710,9 +710,9 @@ C11. Question 1's names (added 2026-11-27: the decision had no stage)
      which the rename takes away.  MSVCBuild passes the solution's name (/p:Platform=MSVC-x64).  After trial W5.
   C11-3. Tests: TestVisualStudioLib reads a solution whose configurations are named otherwise than its projects'
      (question 1's mapping); TestBuildConfigurations' defaults for a solution named the old way and the new; a
-     workspace, a user file and a build file with the old names read as the new.  Windows (the user): each solution
+     workspace, a user file and a build file with the old names read as the new.  Windows (by me): each solution
      shows Release|MSVC-x64 and builds.
-  C11-2 and C11-3, built 2026-11-28 (the user: "go ahead with C11-2 and C11-3").  CL/solution_platforms.py renamed
+  C11-2 and C11-3, built 2026-11-28 ("go ahead with C11-2 and C11-3").  CL/solution_platforms.py renamed
   the 58 solutions' own platforms, Win32 to MSVC-x86 and x64 to MSVC-x64: each line of SolutionConfigurationPlatforms
   and the left side of each project's row, in place, 3,590 lines, nothing else (LogiCim-W3.sln and LogiCim-W5.sln, the
   trials', are left).  The projects' Win32 and x64 are as they were.
@@ -828,7 +828,7 @@ C13. The reference programs as a configuration, read by both builders (added 202
   each compiles alone, so HCP65IDE's CMakeLists.txt names no main.  (It had to come with C13-1: the module read only
   an exclusion for the whole platform, so C13-1's project put HCP65IDERef.cpp in the IDE's library until this.)
   Found, for C13-4: CGCCBuild compiles every file every time (it has no check of what is up to date), so there is
-  nothing for a shared objects folder to save until it has one; that is a feature of its own, asked of the user.
+  nothing for a shared objects folder to save until it has one; that is a feature of its own, asked of me.
   Question 31 and C13-4, built 2026-11-28: BL/BuildUpToDate (a command's output is up to date if it is there, its
   .cmd beside it says the same command line, and nothing it is made from is newer or missing; a compile's are what
   g++ -MMD wrote to its .d).  CGCCBuild takes away each command whose output is; one that runs has its old output
@@ -846,7 +846,7 @@ C13. The reference programs as a configuration, read by both builders (added 202
   Release, the readers know a fourth condition, '$(Configuration)'!='Debug' (every configuration but that one), and
   Common.props' Release groups are written with it; MSVC's Release command lines for HCP65IDE are the same before
   and after.  The three programs' CMakeLists.txt name no main.
-  C13-3, built 2026-11-28 (the user: "carry on with C4-7, then C13-3 and C13-6"): CL/CMake/Codaphela.cmake's
+  C13-3, built 2026-11-28 ("carry on with C4-7, then C13-3 and C13-6"): CL/CMake/Codaphela.cmake's
   codaphela_solution(<solution> PROGRAMS <Project>[=<Target>]... REFERENCE <Project>=<Target>...) makes a program's
   targets from its solution's rows, which CL/solution_projects.py reads for it as CGCCBuild does: each static library
   the build's configuration on GCC-x64 builds is a library target, each program named is linked with all of them in
@@ -857,7 +857,7 @@ C13. The reference programs as a configuration, read by both builders (added 202
   - Not as written: the include directories are still the CMakeLists.txt's (codaphela_options), every target's
     alike, where the IDE's build gives each project its own.  In a Debug build Reference's libraries are Debug's
     (its rows say Release): one set of libraries for both programs, as before.
-  - The other CMakeLists.txt, built 2026-11-28 (the user: "Carry on with converting the other CMakeLists.txt
+  - The other CMakeLists.txt, built 2026-11-28 ("Carry on with converting the other CMakeLists.txt
     files"): the 39 left (LogiCim, HCP65Tester, WindowInputTester, Battle, DeviceROM, X65C64Emulator, PNGToSFT and the
     32 test projects) name their solution too, 21 to 42 lines for 54 to 154.  The module gained what they needed:
     TESTS (a program and its ctest test, run in the project's folder); REFERENCED (only the libraries the named
@@ -867,7 +867,7 @@ C13. The reference programs as a configuration, read by both builders (added 202
     shared library named <Project>Shared where a library is <Project>Lib already (Battle's BattleLib).  Battle.sln and
     Battle.vcxproj got a Reference configuration from reference_configuration.py and solution_rows.py, as C13-5's
     two; MSVC under Wine builds its Reference|x64 and Release|x64 (BattleRef.cpp's main is __cdecl for it).
-  - DEBUG_POINTER (the user, 2026-11-28: "Add it to the project"): StandardLib.vcxproj said it for Debug|Win32 and
+  - DEBUG_POINTER (2026-11-28: "Add it to the project"): StandardLib.vcxproj said it for Debug|Win32 and
     Debug|x64 alone, 32 CMakeLists.txt added it by hand and the IDE's GCC build never had it.  The project has a
     Debug|GCC-x64 group now, so both Linux builds define it, read from the one place.
   - Checked: every old file's compile commands against its new one's, Release and Debug (72,752 sources): alike but
@@ -875,7 +875,7 @@ C13. The reference programs as a configuration, read by both builders (added 202
     Each program links the libraries it did, and pthread and dl by name.  The IDE's own GCC build of a test solution
     (TestStandardLib.sln, whose rows name the projects' x64 configurations: each is built as its GCC-x64 one, the
     sheet's) against CMake's by compare_builds.py: 640 sources and the link, no differences in Debug or Release.
-  - HCP65IDE.vcxproj's Reference|x64 group, done 2026-11-28 (the user: "Carry on with what's left of the plan"): it
+  - HCP65IDE.vcxproj's Reference|x64 group, done 2026-11-28 ("Carry on with what's left of the plan"): it
     was the old Release settings copied whole, 27 compiler and 8 linker lines, from before the sheet.  It has what
     Release|x64's has now (RemoveUnreferencedCodeData, its SubSystem, Console, and its libraries); the sheet says the
     rest.  MSBuild's own record of the commands (the .tlog files of a Reference|x64 build under Wine, before and
@@ -911,7 +911,7 @@ C12. The break switch (added 2026-11-27, question 20)
   C12-5. Tests: TestBaseLib runs a small program of its own three ways (unset, 0, 1) and checks which end with
      SIGTRAP after a logged error and after a failed assert; the Debug suites pass with BASELIB_BREAK=0 from ctest
      and, as the IDE's Debug|GCC builds do now, by hand without it.
-  Built 2026-11-27 (the user: "Carry on with the plan in your suggested order"): C12-1, C12-2, C12-4 and C12-5
+  Built 2026-11-27 ("Carry on with the plan in your suggested order"): C12-1, C12-2, C12-4 and C12-5
   (CommonLibraries 514fadadc).  GetBreakSwitch (BaseLib/Validation.cpp) reads the variable once, CLogger::Init applies
   it (ApplyBreakSwitch) and Validate asks it.  C12-5 as built: TestLoggerBreakSwitch tests the values and what each
   does to the logger's configuration; the three-ways run was done once by hand, not kept as a test (a failed assert
@@ -933,8 +933,8 @@ C6, and not before C12-1: a CMake Debug run with the defines and no switch ends 
 C13 after C6 and C10 (C13-3 only with the solution's rows); C13-5 after C13-1 to C13-4 have worked for HCP65IDE.
 
 
-Verification still owed (gathered 2026-11-28; the user: "Please add the verification gaps into the plan")
---------------------------------------------------------------------------------------------------------
+Verification still owed (gathered 2026-11-28: "Please add the verification gaps into the plan")
+-----------------------------------------------------------------------------------------------
 What was built and reported without one of its checks being run.  Each can be run here; none needs Windows.
 V1, run 2026-11-28: all four pass with "816" (TestBaseLib65 1,215, TestStandardLib65 500, TestSupportLib65 473,
     TestLibc65 154,963).  As it was put:
@@ -975,13 +975,13 @@ hcp65index over its five solutions peaks above 5.3 GB, with or without C5's chan
 3.5 GB, measured before and after it).  systemd-run --user --scope -p MemoryMax=5000M -p MemorySwapMax=3000M
 finishes it in three and a half minutes.
 
-Windows trials (the user's: there is no Windows here; gathered 2026-11-27)
----------------------------------------------------------------------------
+Windows trials (mine: there is no Windows here; gathered 2026-11-27)
+--------------------------------------------------------------------
 
 Each is a small experiment on one project or solution, wanted before the stage or answer that leans on it.
 
 The trials' builds, run 2026-11-27 with MSBuild 16.11 and MSVC 19.29 (Visual Studio 2019's) under Wine, the Windows
-machine being dead (the user: "can you get MSVC going with wine?"; how it is set up is in the session's notes, and
+machine being dead ("can you get MSVC going with wine?"; how it is set up is in the session's notes, and
 ~/msvc/bin/x64/msbuild160 builds a .sln).  Each in a copy of LogiCim and the ten CommonLibraries projects its
 solution names:
   - W1, the build passes.  LogiCim-W1.sln as Release|GCC-x64: MSBuild takes the name, builds the ten libraries its
@@ -1064,10 +1064,10 @@ What Microsoft's pages say (read 2026-11-27, the Windows machine not starting; a
      itself named Release|MSVC-x64 does: question 1 says it fails with MSB8006, which nobody has checked.
 
 
-Questions (the user's, one at a time)
--------------------------------------
+Questions (for me, one at a time)
+---------------------------------
 
-1. Decided (the user, 2026-11-25): "Release|X64 should be Release|MSVC-x64 and Release|GCC should be Release|GCC-x64
+1. Decided (2026-11-25): "Release|X64 should be Release|MSVC-x64 and Release|GCC should be Release|GCC-x64
    and the W65C816 should be Release|HCP65C816 (and Release|HCP65C64 for the 65C64)".
    - GCC-x64, HCP65C816 and HCP65C64 are the platforms of the projects' own groups.  Visual Studio never evaluates
      those groups, so any name works there.
@@ -1083,7 +1083,7 @@ Questions (the user's, one at a time)
      .hcp65user files, the IDE checks' fixtures, hcp65build's documentation (building.md) and the IDE's toolchain
      names (BL/BuildConfiguration.cpp gaszBuildToolchainNames).  A file with an old name is read as the new one.
    - Release|Win32 (the 32-bit MSVC build) is Release|MSVC-x86, a solution name mapped to the projects' Win32 as
-     MSVC-x64 is to x64 (the user, 2026-11-25: "I would prefer Release|MSVC-x86").  A GCC-x86 would sit beside it
+     MSVC-x64 is to x64 (2026-11-25: "I would prefer Release|MSVC-x86").  A GCC-x86 would sit beside it
      if the 32-bit Linux test builds move into the IDE.
    - The rename is done in each .sln (or Visual Studio's Configuration Manager, <Edit...>, Rename): the
      SolutionConfigurationPlatforms names and the left side of each ActiveCfg and Build.0, the right side kept.
@@ -1092,7 +1092,7 @@ Questions (the user's, one at a time)
      define such a property, and nothing needs it).  MSBuild is given the solution's name (/p:Platform=MSVC-x64:
      MSVCBuild.cpp).  C11 builds this, and C11-3's tests check VisualStudioLib follows the mapping (a solution
      configuration whose projects' configurations are named otherwise).
-2. Decided (the user, 2026-11-25: "let's go with your recommendation: C, done as E"): layered property sheets in
+2. Decided (2026-11-25: "let's go with your recommendation: C, done as E"): layered property sheets in
    Visual Studio's slot for them.  CommonLibraries/Common.props holds what every project has (MSVC's shared
    settings, the GCC-x64 groups' LINUX_GNU and g++ correctness options); HCP65, HCP65-IDE and LogiCim each have
    their own sheet (HCP65.props and so on) that imports ../CommonLibraries/Common.props and adds their own (the
@@ -1101,77 +1101,77 @@ Questions (the user's, one at a time)
    project's own groups after it override it.  Splitting by toolchain or kind (MSVC.props, Library.props) can come
    later without changing how projects import.  Also asked: what of the projects' settings now can move to a sheet
    (see What the projects share).
-3. Decided (the user, 2026-11-25: "D for question 3"): the .hcp65build file goes.  Linking moves into the projects
+3. Decided (2026-11-25: "D for question 3"): the .hcp65build file goes.  Linking moves into the projects
    (HCP65Link, C4-3) and debugging into run configurations, which can be shared as IntelliJ IDEA's are (C8).  The
    others considered: keep the file for linking and debugging; move linking only and keep the file for debugging;
    move debugging into the projects too (it names test cards, so the same driver on another card would mean editing
    its project).  Run configurations are kept in the gitignored .hcp65workspace now, so sharing them is new (C8-2).
-4. Decided (the user, 2026-11-25: "Split"): the whole program's options (NoFloats, MathTables, StubMissing,
+4. Decided (2026-11-25: "Split"): the whole program's options (NoFloats, MathTables, StubMissing,
    KeepUnusedObjects, Exceptions) are the startup project's HCP65Compile group's and apply to everything linked into
    it, as now (BaseLib has no floats in the kernal and floats in ModPlay).  The options about one project's code
    (Debug, not optimised, WarnStringToPointer, MultiWordCasts, CConversions) are each project's own, from its group
    or its sheet; Unoptimised="Init, Shell" becomes those projects' own setting.
-4b. Decided (the user, 2026-11-27: "4b -> A as recommended"): PreferSize and WarnMissingOverride, which were in
+4b. Decided (2026-11-27: "4b -> A as recommended"): PreferSize and WarnMissingOverride, which were in
    neither of question 4's lists.  PreferSize is the whole program's (the startup project's HCP65Compile group's), as
    NoFloats: a ROM's kernal wants the BaseLib linked into it small too, and the same BaseLib fast in a program on a
    card.  WarnMissingOverride is each project's own, from its group or its sheet: it is about how one project's code
    is written.  The others considered: both each project's own (BaseLib would then be small or fast everywhere it is
    linked); both the whole program's, as every option is now.
-5. Decided (the user, 2026-11-25: "Editable now"): Edit Build Configurations edits the projects' compile and link
+5. Decided (2026-11-25: "Editable now"): Edit Build Configurations edits the projects' compile and link
    options, writing each to the project or sheet it comes from (C9).  VisualStudioLib already edits .vcxproj files in
    place, byte for byte but the change (CVcxProject::RenameItem, RenameIncludes and adding files), so C9 extends that.
-6. Decided (the user, 2026-11-25: "Read the projects"): C6 as written.  One CMake module reads each project's
+6. Decided (2026-11-25: "Read the projects"): C6 as written.  One CMake module reads each project's
    sources and its GCC-x64 group's defines and options, following the sheets; the CMakeLists.txt files keep their
    targets and CMake's own switches (BASELIB_ASAN, BASELIB_SIZE16, BASELIB_64, LTO).  Not replaced by hcp65build.
-7. Decided (the user, 2026-11-25: "Stopgap now"): C0, before C1, and taken out by C3.  (2026-11-27: taken out by
+7. Decided (2026-11-25: "Stopgap now"): C0, before C1, and taken out by C3.  (2026-11-27: taken out by
    C7-4 instead, for the reason C3-2 gives.)
 8. The drift (What the projects share): for each, the sheet's value, and which projects keep their own.
-   - ExceptionHandling, decided (the user, 2026-11-25: "Off everywhere"): Common.props sets it false for every
+   - ExceptionHandling, decided (2026-11-25: "Off everywhere"): Common.props sets it false for every
      configuration and no project overrides it.  A project that uses try, throw or catch stops compiling and is
      fixed then (C7-3 builds every solution).
    - Settings unset in some projects with the same result (FloatingPointExceptions false, Release's Optimization
      MaxSpeed, EnableASAN false, PreserveSbr, CodeAnalysisRuleSet AllRules.ruleset, Configuration's
-     WholeProgramOptimization, OutDir and IntDir), decided (the user, 2026-11-25: "Set once in the sheet"):
+     WholeProgramOptimization, OutDir and IntDir), decided (2026-11-25: "Set once in the sheet"):
      Common.props sets each explicitly and the projects' copies go.  OutDir and IntDir: one layout for all, chosen
      after comparing the 22 projects that set them (9 of them x64's too; "31 projects" stood here until 2026-11-27)
      with Visual Studio's default, so no project's output moves without it being said.
-   - DisableSpecificWarnings, decided (the user, 2026-11-25: "All four"): Common.props disables
+   - DisableSpecificWarnings, decided (2026-11-25: "All four"): Common.props disables
      26440;26447;26455;26476 (the Core Guidelines checks /analyze runs: noexcept and naked unions) everywhere.
-   - TestInputLib's Release CharacterSet Unicode, decided (the user, 2026-11-25: "NotSet like the rest"): it takes the
+   - TestInputLib's Release CharacterSet Unicode, decided (2026-11-25: "NotSet like the rest"): it takes the
      sheet's NotSet in every configuration, as its Debug has.
-   - Release LinkIncremental in TestBaseLib, TestEmulatorDebugLib and TestThreadLib, decided (the user, 2026-11-25:
+   - Release LinkIncremental in TestBaseLib, TestEmulatorDebugLib and TestThreadLib, decided (2026-11-25:
      "Off like the rest"): they take the sheet's false (/LTCG already made the linker ignore it).
-   - Microsoft.CPP.UpgradeFromVC70.props, decided (the user, 2026-11-25: "Drop it"): the 43 projects stop importing it;
+   - Microsoft.CPP.UpgradeFromVC70.props, decided (2026-11-25: "Drop it"): the 43 projects stop importing it;
      every project's PropertySheets slot holds only its repository's sheet.  C7-2's /pp comparison shows any setting
      it changes.
-   - _LIB, decided (the user, 2026-11-25: "Drop it everywhere"): no project or sheet defines it (no source tests it).
-   - The other defines, decided (the user, 2026-11-25: "One shared set"): Common.props defines, Debug,
+   - _LIB, decided (2026-11-25: "Drop it everywhere"): no project or sheet defines it (no source tests it).
+   - The other defines, decided (2026-11-25: "One shared set"): Common.props defines, Debug,
      _DEBUG;DEBUG;_CRT_SECURE_NO_DEPRECATE;BREAK_ON_WARNING;BREAK_ON_ERROR and, Release, NDEBUG;_CRT_SECURE_NO_DEPRECATE.
      WIN32, _WINDOWS, _CONSOLE and D3D_DEBUG_INFO go (nothing tests them: the code tests _WIN32, the compiler's).
      EmulatorDebugLib, KicadLib and ThreadLib gain DEBUG in Debug (it changes CPPToken's layout, CppCompilerLib/
      PPToken.h).  BREAK_ON_* is tested only in BaseLib/Logger.cpp, so only BaseLib's matters; the window projects'
      Release BREAK_ON_* go with the rest.  StandardLib keeps DEBUG_POINTER as its own (PointerObject.h's logging).
-9. Decided (the user, 2026-11-25: ".run folder per solution"): each shared run configuration is its own file in a
+9. Decided (2026-11-25: ".run folder per solution"): each shared run configuration is its own file in a
    .run folder beside its .sln (HCP65/Drivers/VIABoard/.run/VIA on VIACard.hcp65run), as IntelliJ IDEA's .run
    folder; private ones stay in the .hcp65workspace file.
-10. Decided (the user, 2026-11-25: "Derive, allow override"): the breakpoint space is worked out from what is
+10. Decided (2026-11-25: "Derive, allow override"): the breakpoint space is worked out from what is
    debugged: an executable's is User, a module's or an image's Kernel, and on a processor without spaces (the flat
    65C64) breakpoints stop everywhere.  A run configuration may still set BreakpointSpace to override it.  Every
    build file now fits the rule (12 executables User, 9 modules and 4 images Kernel, the 65C64 image none), so none
    is written when they move.
-11. Decided (the user, 2026-11-25: "In the run configuration"): a run configuration lists its card image and each
+11. Decided (2026-11-25: "In the run configuration"): a run configuration lists its card image and each
    program written onto it with its path (the kernal, drivers, Init, the program debugged), so the same driver goes
    on VIACard.img in one and SDCard.img in another.  Projects name no card; CBuildWorkspace::GetCardPrograms reads
    the run configuration's list instead of every solution's build configuration.
 12. Decided; whole projects are D, trial W1's build having passed under Wine 2026-11-27 (C10-2): how a project or a
    file says it isn't built for a toolchain.
-   Files, decided (the user, 2026-11-27: "for 12 let's ExcludedFromBuild on each file for GCC"): a file that one
+   Files, decided (2026-11-27: "for 12 let's ExcludedFromBuild on each file for GCC"): a file that one
    toolchain doesn't build says so on its own item, ExcludedFromBuild for that toolchain's configurations, as
    HCP65IDERef.cpp has for MSVC's: HCP65Tester's six board files (AddressDecodeBoard, BoardPins, CommonBoard,
    TestBoard, UART, WindowsCOM) and HCP65IDERef.cpp for GCC-x64.  Whatever trial W1 shows, the solution's ticks are
    for whole projects only, so files needed their own answer; the other considered was #ifdef _WIN32 in the board
    files.  C10-1's reading is needed either way.
-   Whole projects (WinGdiLib, WinInputLib and WinWaveoutLib for GCC-x64), decided (the user, 2026-11-27: "13 A looks
+   Whole projects (WinGdiLib, WinInputLib and WinWaveoutLib for GCC-x64), decided (2026-11-27: "13 A looks
    like it plays best with 12 D?", then "tick design if W1 passes"): D here with 13 D and 17 C, one design, the
    solution's rows saying what each configuration builds (The solution's rows, after the Windows trials), if trial
    W1 passes (LogiCim/LogiCim/LogiCim-W1.sln, pushed for it); A here with 13 A and 17 A if it doesn't.  The options
@@ -1196,7 +1196,7 @@ Questions (the user's, one at a time)
       by having no .Build.0 for Release|GCC-x64, as Configuration Manager unticks one.  The native place for what a
       solution builds, but said in each solution a library is in (WinGdiLib is in seven), and only for whole
       projects: a file still needs A.
-13. Decided (the user, 2026-11-27: "tick design if W1 passes"): D if trial W1 passes, A if it doesn't (see question
+13. Decided (2026-11-27: "tick design if W1 passes"): D if trial W1 passes, A if it doesn't (see question
    12); D, its build having passed under Wine.  (C10-3) How X11Lib and PulseAudioLib come into the solutions Visual
    Studio made.
    A. Recommended: listed in each .sln, with an .ActiveCfg but no .Build.0 for its Windows configurations, so
@@ -1209,7 +1209,7 @@ Questions (the user's, one at a time)
       the IDE loads them.  Visual Studio never shows them; a second place the solution's projects are listed.
    D. (2026-11-27) Only if trial W1 shows a .sln can list the GCC configurations: listed in each .sln and built
       (.Build.0) only in its GCC configurations.  As A, without leaning on the fallback.
-14. Decided (the user, 2026-11-27: "14 -> B, update the plan"): the system libraries a Linux program links are written
+14. Decided (2026-11-27: "14 -> B, update the plan"): the system libraries a Linux program links are written
    in the program's own GCC-x64 Link group, AdditionalDependencies, which C3-2 already passes to the link: X11;Xext in
    the six window programs (LogiCim, HCP65IDE, HCP65Emulator, HCP65Tester, HCP65Sculpt, WindowInputTester).  pthread
    and dl are in the shared sheet's GCC-x64 Link group, as shlwapi.lib is every Windows program's, so HCP65Emulator
@@ -1225,7 +1225,7 @@ Questions (the user's, one at a time)
    CMake's PUBLIC target_link_libraries: written once each and a new program gets them, but a rule MSBuild hasn't,
    written twice (CGCCBuild and CMake's module), and not how Windows has it; C, all in the shared sheet, every Linux
    program linking X11 and every Linux build needing libx11-dev, the console tests too.
-15. Decided: B (the user, 2026-11-27: "15 and 16, your recommendation", which was A with B if trial W4 failed; then,
+15. Decided: B (2026-11-27: "15 and 16, your recommendation", which was A with B if trial W4 failed; then,
    Microsoft's page read and B advised without waiting for the trial, "Yes").  A toolchain's configuration takes its
    ConfigurationType and include directories from the project's x64 configuration (HCP65: Win32), its defines and
    options from its own group.  The page (.vcxproj and .props file structure) has a Configuration group "in
@@ -1243,7 +1243,7 @@ Questions (the user's, one at a time)
       reader, and the MSVC groups stay the hidden source of a GCC build's include directories.
    C. Repeated in each toolchain's group: six more copies in each project (Debug and Release for GCC-x64, HCP65C816
       and HCP65C64).  What the plan exists to stop.
-16. Decided (the user, 2026-11-27: "15 and 16, your recommendation"): A, and B if trial W4 fails.  (C2-1) How a
+16. Decided (2026-11-27: "15 and 16, your recommendation"): A, and B if trial W4 fails.  (C2-1) How a
    toolchain's configuration comes to import the sheet.  A project imports it in
    <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="PropertySheets">, one for each MSVC
    configuration (question 2: as Visual Studio writes it), and none is true for Release|GCC-x64.
@@ -1257,7 +1257,7 @@ Questions (the user's, one at a time)
       hasn't, written again in CMake's reader.
    C. Six more ImportGroups in each project, one for each toolchain configuration.  Visual Studio never evaluates
       them.
-17. Decided (the user, 2026-11-27: "tick design if W1 passes"): C if trial W1 passes, A if it doesn't (see question
+17. Decided (2026-11-27: "tick design if W1 passes"): C if trial W1 passes, A if it doesn't (see question
    12); C, its build having passed under Wine.  (C4-5 and C9-6) Where a solution's build configurations are kept once
    the .hcp65build file has
    gone.  The file lists them now: with names of their own (TestBuildLib's "Fast GCC" over Release|x64), several over
@@ -1272,7 +1272,7 @@ Questions (the user's, one at a time)
       and several over one group; but a file again where question 3 took one away.
    C. In the .sln, as solution configurations mapped to the projects' (only if trial W1 shows Visual Studio accepts
       them).  The native place, and Visual Studio lists them.
-18. Decided (the user, 2026-11-27: "18 -> A all three join"): HCP65-Sculpt, WindowInputTester and StarControlRedux,
+18. Decided (2026-11-27: "18 -> A all three join"): HCP65-Sculpt, WindowInputTester and StarControlRedux,
    which the survey missed, join.  Their own 7 projects and 5 CMakeLists.txt build CommonLibraries' projects, which
    change under them whatever was chosen (_LIB gone, exceptions off, the shared defines).  Each gets a sheet of its own
    importing ../CommonLibraries/Common.props, as question 2 gave HCP65, HCP65-IDE and LogiCim; its projects move in C7-2
@@ -1281,7 +1281,7 @@ Questions (the user's, one at a time)
    what they share with the sheet and what is their own is known.  The others considered: HCP65-Sculpt and
    WindowInputTester only, StarControlRedux's three projects and two CMakeLists.txt kept by hand; none, with C0's list
    kept for them.
-19. Decided (the user, 2026-11-27: "19 -> A as recommended"): GCC-x64 is g++ for 64-bit Linux, as the plan had
+19. Decided (2026-11-27: "19 -> A as recommended"): GCC-x64 is g++ for 64-bit Linux, as the plan had
    assumed: the sheet's GCC-x64 group defines LINUX_GNU and C10 leaves the Windows libraries out of it.  The IDE's GCC
    toolchain is "g++ and ar from the path" on either system now (GCCBuild.cpp links <project>.exe on Windows), so on
    Windows the IDE lists a GCC-x64 configuration but doesn't build it, and says why (C3-4).  MinGW, for which BaseLib
@@ -1289,9 +1289,9 @@ Questions (the user's, one at a time)
    Windows libraries in it.  The others considered: GCC-x64 as g++ on whichever system the IDE runs on, the system's
    define added by CGCCBuild and C10's exclusions by system (one name for two targets whose sources and libraries
    differ); renaming it GCC-Linux-x64, which would reopen question 1.
-20. Decided (the user, 2026-11-27: "20: the new A, as recommended"): a switch read when a program starts, the
+20. Decided (2026-11-27: "20: the new A, as recommended"): a switch read when a program starts, the
    environment variable BASELIB_BREAK, the builds the same for both (C12).  First asked as BREAK_ON_ERROR and
-   BREAK_ON_WARNING in or out of Debug|GCC-x64; the user
+   BREAK_ON_WARNING in or out of Debug|GCC-x64; my answer
    (2026-11-27): "There needs to be an easy optional way to allow you to run builds that don't stop on an error but
    also to allow me to run builds that do signal an error."  So a switch, not one answer for every run.
    How it stands.  Two things break:
@@ -1305,7 +1305,7 @@ Questions (the user's, one at a time)
      too, with no define to turn it off: a failed assert ends a run that has no debugger with SIGTRAP.  So the
      sweeps run under gdb with "handle SIGTRAP nostop noprint nopass" (CommonLibraries/CLAUDE.md).
    What was chosen.  Debug|GCC-x64 defines BREAK_ON_ERROR and BREAK_ON_WARNING as MSVC's Debug does (question 8's
-   one shared set; after C6 the CMake Debug builds too).  Unset, a program breaks as it was built to: the user's
+   one shared set; after C6 the CMake Debug builds too).  Unset, a program breaks as it was built to: my
    runs signal an error, on its line in a debugger and by ending without one.  BASELIB_BREAK=0 turns both breaks off
    for that run: the logger's starts off, and a failed assert is counted and the run goes on to its totals, so a run
    gets through its errors without gdb.  BASELIB_BREAK=1 turns the logger's on in a build without the defines
@@ -1315,7 +1315,7 @@ Questions (the user's, one at a time)
    configuration whose group leaves the defines out (no new code, but everything built twice to have both, a sweep's
    builds being 9 GB each, and nothing for the asserts' break); breaking only when a debugger is attached (TracerPid
    in /proc/self/status, IsDebuggerPresent: nothing to set, but a run without a debugger never signals an error).
-21. Decided (the user, 2026-11-27: "I thought exceptions were off everywhere except for tests that test the HCP
+21. Decided (2026-11-27: "I thought exceptions were off everywhere except for tests that test the HCP
    compiler exceptions?", then "turn them off for g++ too"): -fno-exceptions in the GCC-x64 groups, as MSVC's
    ExceptionHandling false (question 8), so a try or throw is an error on both.
    How it stood (surveyed 2026-11-27).  No code g++ or MSVC compiles has a try, a catch or a throw: they are only in
@@ -1331,19 +1331,19 @@ Questions (the user's, one at a time)
    programs and hcp65build).
    The recommendation was to leave g++'s on, until the survey showed nothing uses them.  The other considered: left
    on and the difference recorded (no Linux build changes, but a try or throw compiles on Linux and fails on Windows).
-22. Decided (the user, 2026-11-27: "The alternative is a Reference|GCC-x64 configuration; that sounds better", "How
+22. Decided (2026-11-27: "The alternative is a Reference|GCC-x64 configuration; that sounds better", "How
    could it be made buildable one way only?  Could cmake be taught to use / respect it?", then "Yes please"): the
    reference programs are a configuration, Reference|GCC-x64, described once in the projects (and the solution's rows,
    if trial W1 passes) and read by both builders, the IDE's GCC build and CMake (C13).  HCP65IDE first, which has the
    configuration for MSVC already; HCP65Emulator and HCP65Sculpt after.
    One way means one description, not one builder: the IDE's GCC build and CMake both stay (question 6 kept CMake,
-   for its sanitizer builds, LTO and Ninja; Ninja was dropped on 2026-11-29, the user's "Remove all dependencies on
+   for its sanitizer builds, LTO and Ninja; Ninja was dropped on 2026-11-29, my "Remove all dependencies on
    ninja", as it saved only its no-op time over Makefiles), neither with a list of its own, so they can't differ in
    what they build.  The costs set out before it was chosen: every file compiled twice unless objects are shared (C13-2 and
    C13-4); the CMake targets stay, since the checks run them; two projects gain a configuration they haven't on any
    system; more configurations in the lists and the solutions' rows.  The other considered: the three programs left
    as targets only CMake has, their mains and libraries by hand.
-23. Decided (the user, 2026-11-27: "Libc65's ticks, yes"), if the solution's rows go ahead (trial W1; questions 12, 13
+23. Decided (2026-11-27: "Libc65's ticks, yes"), if the solution's rows go ahead (trial W1; questions 12, 13
    and 17): Libc65 is built in a solution's HCP65 configurations and in no other, by its rows.
    How it stands: each of the 21 HCP65 solutions lists Libc65 with no .Build.0 in any configuration, so Visual Studio
    doesn't build it, and the HCP65 build doesn't find it there either: it is given Libc65's directory beside the
@@ -1356,21 +1356,21 @@ Questions (the user's, one at a time)
    (hcp65build's plain command line, -program and -lib) still names the directory, having no rows to read.  A
    solution with an HCP65 configuration and no Libc65 built in it is an error the build names.
    C4 gains this as C4-7; TestBuildLib's HCP65 fixtures get Libc65 rows.
-24. Decided (the user, 2026-11-27: "1. A - in the .vcxproj, as the plan says"): a project's own settings for a toolchain
+24. Decided (2026-11-27: "1. A - in the .vcxproj, as the plan says"): a project's own settings for a toolchain
    (a program's X11 link line, a file's ExcludedFromBuild, later its HCP65 options) are written in its .vcxproj, though
    whether Visual Studio keeps them when it saves the project can't be tried until there is one (trial W3).  If it
    drops them, git shows it and they move to a sheet beside the project (W3's contingency).  The other considered:
    that sheet from the start, which can't hold a file's exclusion anyway.
-25. Decided (the user, 2026-11-27: "1 A"): the solutions get what adds to them now, before there is a Visual Studio to
+25. Decided (2026-11-27: "1 A"): the solutions get what adds to them now, before there is a Visual Studio to
    show it (MSBuild under Wine builds it): the GCC-x64 and HCP65 solution configurations with their rows, and X11Lib
    and PulseAudioLib (The solution's rows).  Their x64 and Win32 configurations aren't touched.  C11-2's rename to
    MSVC-x64 and MSVC-x86 waits for a Visual Studio: it changes what every user of one sees and types, and Linux gains
    nothing by it.  The others considered: both now; nothing in the solutions until then.
-26. Decided (the user, 2026-11-27: "2 A"): the Vulkan headers are fetched from Khronos's repository and VULKAN_SDK
+26. Decided (2026-11-27: "2 A"): the Vulkan headers are fetched from Khronos's repository and VULKAN_SDK
    pointed at them for the builds under Wine, so the projects that include them (VulkanLib and what is built on it)
-   are checked as the others are.  The others considered: no build of those, only the script's own comparison; the
-   user installing LunarG's SDK.
-27. Decided (the user, 2026-11-27: "Cool, I'm sold.  Let's go with 3"): a card is a file of its own.  A card file
+   are checked as the others are.  The others considered: no build of those, only the script's own comparison;
+   me installing LunarG's SDK.
+27. Decided (2026-11-27: "Cool, I'm sold.  Let's go with 3"): a card is a file of its own.  A card file
    (BootCard.hcp65card, committed, beside what owns the card) names the card's image and each program on it with
    its path on the card; a program's file may have $(Configuration) and $(Platform) in it, which are the run
    configuration's build configuration's.  A run configuration names its card file and what it debugs, and lists no
@@ -1384,8 +1384,8 @@ Questions (the user's, one at a time)
    Costs: another kind of file, and the Run Configurations dialog needs to choose and open one.
    Corrected the same day, before anything was moved: the 20 solutions use six card images, not two (SDCard.img
    with 8 programs, BootCard.img 3, and PS2Card, UARTCard, VIACard and VideoCard a driver and its test program
-   each).  Six card files still stand for the lists of 38 run configurations; the user was told and the answer stood.
-28. Decided (the user, 2026-11-27: "Right, that makes sense.  Go with 1 please"): choosing a shared run configuration
+   each).  Six card files still stand for the lists of 38 run configurations; I was told and the answer stood.
+28. Decided (2026-11-27: "Right, that makes sense.  Go with 1 please"): choosing a shared run configuration
    also makes its solution the startup solution, as an IntelliJ IDEA run configuration names what it runs.  A shared
    run configuration is beside one solution and says how that solution's program is debugged (its card, its boot
    ROM), so with several solutions open most choices wouldn't fit the startup solution, and one that doesn't
@@ -1397,9 +1397,9 @@ Questions (the user's, one at a time)
    The others considered: the two left independent (easy to get wrong); only the startup solution's shared ones
    listed (nothing to get wrong, but what is debugged couldn't be changed from the toolbar); independent, the IDE
    refusing to start when the card hasn't the startup program.
-29. Decided (the user, 2026-11-28: "Go with it for now", then "Use all your recommendations for these questions
+29. Decided (2026-11-28: "Go with it for now", then "Use all your recommendations for these questions
    please"): the Run Configurations dialog's new rows (C8-3).
-   - Load first: the file and its address, two fields on a row (the user's: "What if you split Option A into two
+   - Load first: the file and its address, two fields on a row (mine: "What if you split Option A into two
      fields").  One file is all any run configuration has; one with several shows the first, says so, and keeps them
      all, to be edited in its file.  The others considered: one field of file @ address; a list with Add and Remove.
    - Card: a drop-down of the card files found, by name ("BootCard"), "(none)" first, and under it what the card
@@ -1413,25 +1413,25 @@ Questions (the user's, one at a time)
    - The breakpoint space isn't in the dialog: none of the 40 run configurations overrides it, and it stays a
      setting of the file.  The other considered: a drop-down of (worked out), Kernel and User.
    WindowLib can't grey out or hide a component, so the rows are there for every run configuration.
-30. Decided (the user, 2026-11-28: "1. -> A"): Edit Build Configurations is one page with two sections, the whole
+30. Decided (2026-11-28: "1. -> A"): Edit Build Configurations is one page with two sections, the whole
    program's options (the startup project's) and one project's own, chosen from a drop-down, each option with where
    its value comes from beside it: the project's file, a sheet's with how many projects share it, or the default.
    The others considered: two tabs; a table of value, source and "set here".
-31. Decided (the user, 2026-11-28: "Add a Rebuild all and then also Build which does an up to date check"): the IDE's
+31. Decided (2026-11-28: "Add a Rebuild all and then also Build which does an up to date check"): the IDE's
    GCC build, which compiled every file every time, checks what is up to date.  Build compiles a file only if it, a
    header it includes or its command line has changed since its object was made, and archives and links only what
    that changes; Rebuild All compiles everything, as Build did.  Found when C13-4 (objects shared between Release and
    Reference) turned out to have nothing to save without it.  The others considered: leaving it and dropping C13-4;
    only compiling on all the cores (not asked for, and still worth doing later).
-32. Decided (the user, 2026-11-28: "3. -> A"): HCP65Emulator and HCP65Sculpt get Reference|GCC-x64 only (C13-5).
+32. Decided (2026-11-28: "3. -> A"): HCP65Emulator and HCP65Sculpt get Reference|GCC-x64 only (C13-5).
    Their reference programs have only been built on Linux, and a Windows one could be compiled under Wine but not
    run.  Reference|x64 for them waits for a Windows machine.
-   Changed the same day (the user: "Give the two projects Reference|x64 after all"): a solution's row names a project
+   Changed the same day ("Give the two projects Reference|x64 after all"): a solution's row names a project
    configuration Visual Studio has, so a project with no Reference|x64 could only be named as Release|x64 by its
    Reference|GCC-x64 row and would be built with its window main.  The two projects get Reference|x64, compiled under
    Wine and not run.  The others considered: a rule of the IDE's that a project whose own file names the solution
    configuration on the toolchain's platform is built as that; rows naming Reference|GCC-x64 itself.
-33. Decided (the user, 2026-11-28: "33 -> A"): how a sheet's value is overridden in one project, and how to go back
+33. Decided (2026-11-28: "33 -> A"): how a sheet's value is overridden in one project, and how to go back
    (C9-2).  Where an option's value comes from, beside it (question 30), is a drop-down: "This project", the sheet
    with how many projects share it, and "Default".  A changed value is written to what the drop-down shows, so a
    sheet's changes every project that takes it; choosing "This project" writes the value in the project, over the
@@ -1439,14 +1439,14 @@ Questions (the user's, one at a time)
    (an edit is always the project's, a "Use the sheet's" button removes it, a sheet is edited only in its file),
    which takes back part of question 5; a label with two buttons, Override Here and Use the Sheet's, both always
    there as WindowLib can't grey one out.
-34. Decided (the user, 2026-11-28: "34 -> A"): whether an edit is one configuration's or every configuration's of
+34. Decided (2026-11-28: "34 -> A"): whether an edit is one configuration's or every configuration's of
    the platform (C9-2).  Question 33's drop-down says it and chooses it: "This project, Release only", "This project,
    every HCP65C816 configuration", the sheet with its count, and "Default".  An edit is written to what it shows (the
    configuration's group or the platform's); choosing the platform's again takes the configuration's line away.  So
    an option Debug and Release share stays written once.  The others considered: Visual Studio's "All
    Configurations" in the dialog's list of configurations (an option whose values differ can only show that they
    do, and an edit made in Release always writes a line for Release); always the one configuration shown.
-35. Decided (the user, 2026-11-28: "35 -> A with a dialog note on the hidden step and a clean up configurations
+35. Decided (2026-11-28: "35 -> A with a dialog note on the hidden step and a clean up configurations
    option somewhere meaningful"): what Add, Remove and Rename of a build configuration do (C9-6).  They change the
    solution's rows only.  Add copies the configuration selected under a new name, on its toolchain, each project's
    row as the copied one's, so only the .sln changes and the new one builds what the old one does.  A project is
@@ -1455,17 +1455,17 @@ Questions (the user's, one at a time)
    project and the solution it wrote.  Remove takes the rows away and Rename renames them; the projects keep their
    own configurations, which another solution may build.  What that leaves, a project's configuration no solution
    builds, is taken away by a clean up the user asks for.  Where the clean up is, chosen when the plan was written
-   and not the user's words: a Clean Up button in the dialog beside Add and Remove, which lists each project's
+   and not my words: a Clean Up button in the dialog beside Add and Remove, which lists each project's
    configurations that no row of the workspace's solutions names, ticked to remove, and removes nothing until
    confirmed; it can only know the solutions the workspace has, and says so.  The others considered: Visual Studio's
    "create new project configurations" (every project of the solution, the shared libraries too, given the
    configuration at once); no Add, Remove or Rename in the dialog.
-36. Decided (the user, 2026-11-28: "36 -> A"): once the tests' and the checks' own .hcp65build files are moved into
+36. Decided (2026-11-28: "36 -> A"): once the tests' and the checks' own .hcp65build files are moved into
    their projects and solutions (C8's remainder), the code that reads the file goes too: the reader and writer
    (CBuildConfigurations::Read, Write), hcp65build's .hcp65build argument, Edit Build Configurations opening the file
    in place of the dialog, and the file's section of the documentation.  The other considered: keeping it read, two
    ways of saying one thing, with the old way's tests.  Not answered: whether a solution that still has the file is
-   told it is no longer read; a line saying so is what is built unless the user says otherwise.
+   told it is no longer read; a line saying so is what is built unless I say otherwise.
    Built 2026-11-28, once C8's remainder had moved the last files: CBuildConfigurations::Read, Write and GetFileName
    and CBuildConfiguration's LoadXML and SaveXML are gone, with the names only they used; a solution's build
    configurations are its solution configurations (AddDefaults) and nothing else.  hcp65build given a .hcp65build

@@ -1,10 +1,10 @@
 The debugger's bugs after F (plan, 2026-11-24)
 ==============================================
 
-The user (2026-11-24): "Please plan fixes for the bugs".  The bugs are those left when DebuggerFPlan.txt's F1 and F2
+2026-11-24: "Please plan fixes for the bugs".  The bugs are those left when DebuggerFPlan.txt's F1 and F2
 were built ("Not done" in its What is built), and two more found since: one F2 brought in (G1) and one older (G2).
-Nothing here is a go-ahead: the questions at the end are the user's, asked one at a time, and each item is built only
-when the user says so.
+Nothing here is a go-ahead: the questions at the end are mine, asked one at a time, and each item is built only
+when I say so.
 
 Paths: CCL = CommonLibraries/Libraries/CppCompilerLib, A65 = HCP65/Libraries/Assembler65Lib, EDL =
 CommonLibraries/Libraries/EmulatorDebugLib, IDE = HCP65-IDE/HCP65IDE/HCP65IDE.
@@ -133,7 +133,7 @@ Where the 122 G go (callgrind, inclusive): the place markers' own CIRSourceMarke
 done again: Put 97 G against 47 G, Take 25 G against 12 G), about 63 G; CIRBackend::DebugPlaces, 33 G (a place
 string made for every variable before every instruction run); the rest, mostly the extra CIRLiveness.
 
-The user (2026-11-24) chose to speed them up first: one marker pass for both kinds, places made only when a variable's
+I chose (2026-11-24) to speed them up first: one marker pass for both kinds, places made only when a variable's
 value changes, the 65C64's liveness used again; measured again the same way.
 
 After the speed-up (CommonLibraries 74f3583a0, with G4 and G6 in), measured the same way:
@@ -159,7 +159,7 @@ Questions
 ---------
 
   1. G4: show the values the optimiser knows (constants, and addresses in the frame), as Visual Studio does?
-     Recommendation: yes; the alternative leaves them (optimised away).  DECIDED (the user, 2026-11-24): show them.
+     Recommendation: yes; the alternative leaves them (optimised away).  DECIDED (2026-11-24): show them.
   2. G5: Step Into at an inlined call's line steps into it without running anything (Visual Studio's), or runs one
      instruction?  Recommendation: Visual Studio's.  DECIDED: enter, run nothing.
   3. F1-M: measure markers' cost now?  Recommendation: yes, before G4 (which adds more debug records).  DECIDED:

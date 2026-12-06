@@ -3,20 +3,20 @@ The navigation plan: in a file, between files, symbols, and the search dialogs a
 
 Navigation.txt lists what IntelliJ IDEA's navigation has that the IDE hasn't.  This plans four of its groups (In a
 file, Between files, Symbols, and the search dialogs and their results; not Tool windows), written so another session
-can take it over.  The user asked for it with "a focus on keeping code reusable" and added "a lot of the refactoring
+can take it over.  I asked for it with "a focus on keeping code reusable" and added "a lot of the refactoring
 code might be similar and reusable", so it is arranged by what is shared: first what is there to build on, then the
 few shared pieces to build, then the features, each of which should come out as a thin user of those.
 
-Nothing here is built, and writing it was not a go-ahead.  Each stage is the user's to start: bring it up with them,
-say how you mean to do it, and go on when they say (NextIDEWork.txt's rule, and the user's: build the whole feature
+Nothing here is built, and writing it was not a go-ahead.  Each stage is mine to start: bring it up with me,
+say how you mean to do it, and go on when I say (NextIDEWork.txt's rule, and mine: build the whole feature
 as IntelliJ has it, not a cut-down one, and don't order the work by what is cheapest).  The stages are in an order
-that builds each shared piece once, before its second user.  The user chose the order on 2026-11-20: A, B, D, C,
+that builds each shared piece once, before its second user.  I chose the order on 2026-11-20: A, B, D, C,
 E, F, G, H (decision 1).
 
-NextIDEWork.txt already has four of these as items the user has answered questions on: 2 (Find and Replace in the
+NextIDEWork.txt already has four of these as items I have answered questions on: 2 (Find and Replace in the
 file, with CRegex in BaseLib), 3 (Find in Files: regular expressions, file masks, Replace in Files), 4 (Go to Line)
-and 7 (Bookmarks, with the user's keys).  They are placed in the stages here and what they share is said, but where
-the two files differ NextIDEWork.txt's answers are the user's and win.
+and 7 (Bookmarks, with my keys).  They are placed in the stages here and what they share is said, but where
+the two files differ NextIDEWork.txt's answers are mine and win.
 
 The facts about the code below were read from it on 2026-11-20 (commits HCP65-IDE 2cf7031, CommonLibraries
 2267e5ece and the CTextArea enter event after it).  Lines move: find things by name.
@@ -25,7 +25,7 @@ The facts about the code below were read from it on 2026-11-20 (commits HCP65-ID
 What is built
 -------------
 
-The user said to build all of it on 2026-11-20 ("Implement everything from 1 through to 66"), in the order decided.
+I said to build all of it on 2026-11-20 ("Implement everything from 1 through to 66"), in the order decided.
 What is built is taken out of Navigation.txt's gaps and put on the website's pages as each stage ends.
 
 Stage A, going from a symbol: built 2026-11-20.
@@ -165,7 +165,7 @@ Stage F, what a name is: built 2026-11-21.
     themselves), quick-parameters, quick-type, quick-definition, quick-definition-several, on a project of their
     own, Checks/Input/QuickInfo (CPainter with two Rects, an enum, a typedef, a macro).
     Quick Documentation and the tool tip for a name the pointer rests on weren't built then: put off, "later if at
-    all" (decision 11), as read.  Built 2026-11-26, when the user asked: NextIDEWork.txt's item 11.
+    all" (decision 11), as read.  Built 2026-11-26, when I asked: NextIDEWork.txt's item 11.
     As built it differs from the plan in these:
       - S6: a symbol's declaration is read from its file's text, not from a parse (ReadIDEDeclaration: the
         statement its name is in, from the ; { or } before it to its body or semicolon; a parameter's between the
@@ -250,13 +250,13 @@ What is left
 ------------
 
 Every stage is built.  What wasn't, and why:
-  - Ruled out by the user (the decisions below): a middle click that goes to a declaration, Go to Test, the count of
+  - Ruled out by me (the decisions below): a middle click that goes to a declaration, Go to Test, the count of
     usages over a declaration, a key or a popup for Show Bookmarks, the navigation bar, commands that split the
     editor, an All tab and Shift Shift in Go to.
   - Put off, "later if at all" (decision 11): Quick Documentation, and the tool tip for a name the pointer rests
-    on.  Changed by the user 2026-11-26, and built that day: NextIDEWork.txt's item 11 (HCP65-IDE 1232369).
+    on.  Changed by me 2026-11-26, and built that day: NextIDEWork.txt's item 11 (HCP65-IDE 1232369).
   - Decision 2 was read as: Build on Control+F9, so Go to Type Declaration has Control+Shift+B.  Confirmed by
-    the user 2026-11-26: both stay as they are.
+    me 2026-11-26: both stay as they are.
   - Not moved onto shared code, as decision 17 allows: the refactorings' own "function the caret is in" and unit
     caches; the lists of who follows edits, who is stepped through and who has settings (S11), which are still
     named where they are called.  (Find Usages' tabs, S12, were: follow-up 1.)
@@ -276,10 +276,10 @@ Every stage is built.  What wasn't, and why:
 Follow-ups: planned 2026-11-21; all built that day
 --------------------------------------------------
 
-The user asked for these three to be planned ("plan out the 3 optionals"), then decided 3a, 3b and 3e, then asked
+I asked for these three to be planned ("plan out the 3 optionals"), then decided 3a, 3b and 3e, then asked
 for 1, 2, 3a, 3b and 3e to be built ("all of them", of that list), then for the rest ("Please continue with all
 the planned items": 3c, 3d, 3f and 3g).
-Each says what there was, what was to be done, how it was to be checked, and what the user had to decide; "Built"
+Each says what there was, what was to be done, how it was to be checked, and what I had to decide; "Built"
 at the end of this section says what was done and where it differs.
 
 1. Find Usages on the shared results tabs (S12's last part).  No change to what the user sees.
@@ -339,7 +339,7 @@ at the end of this section says what was done and where it differs.
      e. Tool windows: a key for more of them, Hide All Tool Windows (Control+Shift+F12: every tool pane hidden, and
         again to put back the ones it hid), Jump to Last Tool Window (no key: IntelliJ's F12 is Go to Definition
         here).  CDockManager has Show, Hide and AutoHide; it needs to say whether a pane is shown.  Small to
-        medium.  Decided 2026-11-21 ("3e, as suggested", of what was put to the user that day, which is not the
+        medium.  Decided 2026-11-21 ("3e, as suggested", of what was put to me that day, which is not the
         first suggestion written here):
           - Alt+2 Bookmarks, Alt+3 Find Usages, Alt+4 Run, Alt+5 Debug, Alt+6 Build, Alt+9 Find.  Duplicates,
             Indexing and Claude stay on the View menu without keys.  (IntelliJ's own: 2 Bookmarks, 3 Find, 4 Run, 5
@@ -347,7 +347,7 @@ at the end of this section says what was done and where it differs.
           - A new key shows its window and puts the keys in it; pressed while its window has the keys, it hides the
             window, as IntelliJ's does.  Alt+1 stays as it is (the active file selected, the keys left in the
             editor).  Alt+7 (Structure) and Alt+8 (Hierarchy) toggle like the new ones
-            (the user, 2026-11-21: "Alt+7 Structure and Alt+8 toggle like the new ones"): today each shows its
+            (2026-11-21: "Alt+7 Structure and Alt+8 toggle like the new ones"): today each shows its
             window with the keys and a second press does nothing.
           - The View menu shows each window's keys beside its name.
           - Hide All Tool Windows on Control+Shift+F12; what it hid is remembered for the session only.
@@ -430,7 +430,7 @@ Built (2026-11-21), in that order:
      commands Go to Action ran, the last fifteen, are the settings' (<GoTo> with a <RecentAction Name=""/> each):
      they are the IDE's, not a workspace's.  With nothing typed the Actions tab lists them first.  A key or a
      name that is no longer there puts nothing first.  Checks goto-recent-kept and goto-recent-read.
-  3f. Type Info and Go to Type Declaration for the expression at the caret (HCP65-IDE 21b5a91).  Built as planned, on the user's
+  3f. Type Info and Go to Type Declaration for the expression at the caret (HCP65-IDE 21b5a91).  Built as planned, on my
      word.  CIDEIntroduceVariable::FindCaretExpressionType: the checked parse, the innermost expression at the
      caret that FindType gives a type (a function's name has none: the call it is in has), and its class's key
      through pointers, references and arrays.  Both commands use it only where the symbol at the caret gives
@@ -439,7 +439,7 @@ Built (2026-11-21), in that order:
      Measured first, as the plan asked: the checked parse took 47 ms for BaseLib's CalculatorParser.cpp and 1.7 s
      for this IDE's IDEUsages.cpp, each press (nothing keeps the parse); Go to Type Declaration from a variable
      takes 0.3 s in that file (an unchecked parse).  That is over the plan's rule (about 100 ms from the key,
-     else Type Info stays as it is), so it was left out and put to the user, who chose "2. accept the wait"
+     else Type Info stays as it is), so it was left out and put to me, and I chose "2. accept the wait"
      (2026-11-21) over leaving it out or parsing on a thread.  The thread, or a parse kept between presses, is
      what would take the wait away.  Check type-of-expression.
   3g. A macro's #define (HCP65-IDE 7567e03).  CIDEConvertMacro::FindDefine: from the files' text, no parse; a
@@ -475,8 +475,8 @@ How work is done here
     rather than writing another.
   - Each stage ends with the website's pages brought up to date from what the code does (HCP65IDE/HCP65IDE/Docs/ide:
     navigation.md, editor.md's "Not there yet", settings.md's keys) and its gaps taken out of Navigation.txt.
-  - The user decides what isn't IntelliJ's to decide.  Ask one question at a time, with what it means for them.
-    The questions known now are under "For the user to decide".
+  - I decide what isn't IntelliJ's to decide.  Ask one question at a time, with what it means for the user.
+    The questions known now are under "For me to decide".
 
 
 What there is to build on
@@ -627,8 +627,8 @@ S3. Typing to find a row (WindowLib, on CListContainer and so CTreeContainer and
     matches and Escape ending it.  Users: Solution Explorer, the results trees (Find Usages, Find, Duplicates),
     the Structure and Hierarchy trees, the chooser without a field.
     The results trees gave typed characters to the active editor until 2026-11-20, which typed them into the
-    file.  That was never the user's: their ruling of 2026-11-12 was only that Space doesn't open a usage as
-    Enter does (the user, 2026-11-20), and the session that built it widened it to every character.  It was taken
+    file.  That was never mine: my ruling of 2026-11-12 was only that Space doesn't open a usage as
+    Enter does (2026-11-20), and the session that built it widened it to every character.  It was taken
     out that day (CIDEResultsPane; the check usages-typing; navigation.md's row): Space and a character typed in
     a results tree now do nothing.  When this is built a character typed there finds a row, as in every other
     tree, and Space still opens nothing.
@@ -714,7 +714,7 @@ S8. The gutter's marks, and stepping through lines (WindowLib and IDE).
         Bookmark, Method and highlighted usage, and later errors, are each a list of lines given to it.
 
 S9. Searching a text (BaseLib and WindowLib).
-      - CRegex in BaseLib, as NextIDEWork.txt's item 2 says (the user's answer Q1).
+      - CRegex in BaseLib, as NextIDEWork.txt's item 2 says (my answer Q1).
       - CTextSearch takes it as a third option beside case and words, and gives a match's length and groups, so
         the Find bar, Find in Files, Replace (with $1) and Find Word at Caret search with one class.
       - CTextArea's occurrence drawing becomes layers, each with its colours and whether it outlives a selection
@@ -847,7 +847,7 @@ E. Between files
      - Solution Explorer: Always Select Opened File and Open Files with Single Click, on its toolbar or menu and
        kept in the settings (the results panes' Navigate with Single Click is the same idea the other way
        round); typing to find a row (S3).
-     - Splitting the editor and moving between the halves as commands: not until the user asks (decision 15).
+     - Splitting the editor and moving between the halves as commands: not until I ask (decision 15).
        The dock puts documents side by side by dragging; no call for it was found in CDockManager's header.
 
 F. What a name is (Symbols)
@@ -885,7 +885,7 @@ H. The dialogs and the results (the search dialogs and results)
      - The results panes: Export, Autoscroll from Source, coloured rows.  S12.
      - An Actions tab (Control+Shift+A): a command found by its name and run, from the keymap's commands, each
        row with its keys (decision 12).
-     - Left out, as the user ruled when Go to was built: an All tab, Shift Shift, and things outside the
+     - Left out, as I ruled when Go to was built: an All tab, Shift Shift, and things outside the
        solution.
 
 
@@ -904,19 +904,19 @@ Free, and wanted here with IntelliJ's meaning:
   key is named "["); Control+Tab; Control+F3, F11, F12; Control+Shift+F7, F11; Control+Alt+F7; Control+Alt+Home;
   Control+Alt+Shift+Up and Down; Control+Shift+Backspace; Alt+Up, Down, Left, Right; Alt+Home; Alt+F1; Alt+7; F2,
   Shift+F2, F3, Shift+F3; Control+0 to 9.
-Taken, so to be decided: Shift+F11 (Show Bookmarks; Step Out has it).  Control+Shift+B was Build's; the user moved
+Taken, so to be decided: Shift+F11 (Show Bookmarks; Step Out has it).  Control+Shift+B was Build's; I moved
 Build to Control+F9, IntelliJ's Build Project, on 2026-11-20, so Type Declaration has IntelliJ's key.  F2 and Shift+F2
-are IntelliJ's next and previous error; the user gave them to bookmarks.
+are IntelliJ's next and previous error; I gave them to bookmarks.
 
 
-For the user to decide
-----------------------
+For me to decide
+----------------
 
 All but one were answered on 2026-11-20; 11 was put off.  What comes up while building is asked one at a time,
 saying what it changes for the user.
 
    1. Decided 2026-11-20: the stages in the order A, B, D, C, E, F, G, H.  (D is NextIDEWork.txt's items 2 and 3,
-      which the user had put first there; where these stages come among that file's other items wasn't asked.)
+      which I had put first there; where these stages come among that file's other items wasn't asked.)
    2. Decided 2026-11-20: "Change Build to Ctrl+F9".  Build is on Control+F9 (done that day, IDEBuilding.cpp), so
       Go to Type Declaration takes Control+Shift+B, IntelliJ's key for it.  That it takes the key is this plan's
       reading of the answer: say so when stage A is brought up.
@@ -926,7 +926,7 @@ saying what it changes for the user.
    5. Decided 2026-11-20: Control+click goes to the declaration, taking Control+Button 1 from starting a
       selection drag (Shift+click and a plain drag still select).
    6. Decided 2026-11-20: typing finds a row in every tree, the results trees too, as IntelliJ's; see S3.  The
-      results trees typing into the editor was a misreading of the user's answer about Space.
+      results trees typing into the editor was a misreading of my answer about Space.
    7. Decided 2026-11-20: marks on the scroll bar for matches, usages, changed lines and bookmarks, built with
       the Find bar.
    8. Decided 2026-11-20: Go to Test is left out.
@@ -941,7 +941,7 @@ saying what it changes for the user.
       and the edit locations are the session's, as Back is now.
   14. Decided 2026-11-20: one Hierarchy tool window with a tab for each hierarchy, as Find Usages has a tab for
       each search.
-  15. Decided 2026-11-20: no commands to split the editor until the user asks.
+  15. Decided 2026-11-20: no commands to split the editor until I ask.
   16. Decided 2026-11-20: no navigation bar.
   17. Decided 2026-11-20: of the refactorings, only CIDEUsages::OpenCaretPopup's callers move onto the shared
       pieces with this plan (onto CIDEPopups, which moves anyway).  The seven GetUnit and KillUnits go onto the

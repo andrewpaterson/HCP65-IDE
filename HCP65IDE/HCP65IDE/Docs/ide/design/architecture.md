@@ -173,23 +173,23 @@ the startup solution's folder, its repository, or a folder chosen).  That folder
 
 ## Decisions
 
-- One class per feature, behind [`CIDEContent`]'s getters (2026-11-06, the user's cleanup): the private state the
+- One class per feature, behind [`CIDEContent`]'s getters (2026-11-06, my cleanup): the private state the
   content had of other features moved to them (the build to [`CIDEBuilding`], git to [`CIDEGitStatus`], diffs to
   [`CIDEDiffs`], the configuration to [`CIDEConfigurations`]), each feature has its own dialogs, and the `friend`
   lines went but [`CIDEScript`]'s.  Built 2026-11-06 (HCP65-IDE a0679e5 to 831c5f8).
-- The features share a base, [`CIDEFeature`] (2026-11-29, the user's cleanup of the IDE's code): the content's
+- The features share a base, [`CIDEFeature`] (2026-11-29, my cleanup of the IDE's code): the content's
   pointer, the `Save` and `Load` each wrote returning false, and the caret checks fifteen commands had each written.
   It is no more than that: the content still makes, holds and names each feature.
-- A menu item has its own click event, and each class adds and handles its own menu items (the user, 2026-11-06),
+- A menu item has its own click event, and each class adds and handles its own menu items (2026-11-06),
   so the content's one click handler and its 25 or so menu members went (CommonLibraries ebf5fc141, HCP65-IDE
   831c5f8).
-- View is made from the dock's tool windows (the user, 2026-11-06), so a new tool window needs no menu code.
-- A command that shows a dialog is added posted (the user, 2026-11-28, CleanupPlan2 P): the 46 functions that only
+- View is made from the dock's tool windows (2026-11-06), so a new tool window needs no menu code.
+- A command that shows a dialog is added posted (2026-11-28, CleanupPlan2 P): the 46 functions that only
   posted the real one, and Solution Explorer's and the diffs' chains that ran a queued command by its name, went.
-- Solution Explorer belongs to [`CIDESolutions`] (the user, 2026-11-06): its making, docking, menu and refreshes
+- Solution Explorer belongs to [`CIDESolutions`] (2026-11-06): its making, docking, menu and refreshes
   (HCP65-IDE d5d919c).
 - Commands are named strings, not enumerators, so menus, keymaps and scripts name them the same way.
-- The `.sln` and `.vcxproj` files are the projects (the user, 2026-11-03 and 04): the IDE never keeps a project
+- The `.sln` and `.vcxproj` files are the projects (2026-11-03 and 04): the IDE never keeps a project
   model of its own beside them.
 
 ## Not done

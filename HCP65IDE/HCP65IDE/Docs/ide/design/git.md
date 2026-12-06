@@ -85,10 +85,10 @@ IDE Checks](checks.md)).
 ## Decisions
 
 - GitLib lives in HCP65-IDE/Libraries, and runs the git command line only ([`CProcess`]): no libgit2 and no reader
-  of `.git` of its own, for now (the user, 2026-11-05).
-- The first features were the status colours with the branch, and the gutter's change bars (the user, 2026-11-05);
+  of `.git` of its own, for now (2026-11-05).
+- The first features were the status colours with the branch, and the gutter's change bars (2026-11-05);
   diffs followed the same day, unaligned and read only as IntelliJ's default (see the diff view's page).
-- Rename File uses `git mv` for a tracked file (the user, with Rename File, 2026-11-13).
+- Rename File uses `git mv` for a tracked file (decided with Rename File, 2026-11-13).
 
 ## Not done
 

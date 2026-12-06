@@ -1,8 +1,8 @@
 The debugger's Locals, Watch and Call Stack (plan, 2026-11-23)
 ================================================================
 
-The user (2026-11-23): "Plan the debugger: locals, watches and call stack".  Nothing here is a go-ahead to build:
-the decisions at the end are the user's, and each stage is brought up before it is started.
+2026-11-23: "Plan the debugger: locals, watches and call stack".  Nothing here is a go-ahead to build:
+the decisions at the end are mine, and each stage is brought up before it is started.
 
 Today the IDE debugs at the instruction level only (debugging.md): breakpoints on lines through the line tables,
 stepping by line or instruction, the registers and the disassembly.  It knows nothing of functions' frames,
@@ -68,7 +68,7 @@ What is to be built
 -------------------
 
 Stages in order; each builds, is checked and committed on its own.  M and A to E are done (2026-11-24): F's items are
-each the user's to ask for.
+each mine to ask for.
 
 What is built (2026-11-23 and 24), where it differs from the steps below
   A1-A5. The records are the assembler's .dfunction, .dframe (none | frame | saved, an offset: how the caller's D
@@ -194,13 +194,13 @@ M's results (2026-11-23)
   IDE polls the client in a short loop (or asks for a tick in 1 ms); then a stop fills Locals in about two round
   trips after it is seen.
 
-  So decision 1 is open again (the user's): the kernal and the boot loader don't fit unoptimised, and modplay
+  So decision 1 is open again (mine): the kernal and the boot loader don't fit unoptimised, and modplay
   unoptimised can't play in time at 25 MHz.
 
   M1 again, a middle mode, as GCC's -Og: the optimiser on, but slots kept (no SplitSlots, PromoteSlots,
   RemoveRedundantLoads, SinkLoads or HoistInvariants: HCP65_M1_KEEPSLOTS), so every local stays in its frame slot
   and memory always holds its value; no inliner (HCP65_M1_NOINLINE); frames kept.  (Which passes to leave out
-  was my estimate of what keeps memory true; A2 would settle it.)
+  was an estimate of what keeps memory true; A2 would settle it.)
                       size                                    fits?
     kernal OS.SYS     194,259 (+4%), ends $03F6EF             yes, 2.3 KB to spare
     boot loader ROM   102,774 (+7%)                           yes
@@ -210,7 +210,7 @@ M's results (2026-11-23)
   modplay.exe in the middle mode: 22.1 M cycles per second of audio (88% of 25 MHz: it keeps up, just), about 53 M
   user cycles before the first sound; it played exactly what the host renders.
 
-  DECISION 1 RE-DECIDED 2026-11-23 (the user, from these numbers): "Middle + per-project -O0".  A2 changes:
+  DECISION 1 RE-DECIDED 2026-11-23 (by me, from these numbers): "Middle + per-project -O0".  A2 changes:
   Debug configurations compile in the middle mode (the optimiser on; every named local and parameter kept in its
   frame slot, its loads and stores never removed, moved or merged; no inliner; frames kept, so no DropFrame,
   AlignFrame or forwarders).  A project can also be ticked for no optimisation at all (the per-project setting, as
@@ -316,16 +316,16 @@ F. After the first version (each its own item, if asked for)
   F5. Data breakpoints (break when a variable is written), which the emulator can do cheaply.
 
 
-What is the user's to decide
-----------------------------
+What is mine to decide
+----------------------
 
 All six DECIDED 2026-11-23: 1 first as recommended (an unoptimised Debug mode), then RE-DECIDED after M showed the
 kernal and boot loader don't fit unoptimised: "Middle + per-project -O0" (see M's results and A2); Release shows
 frames and only the variables still in memory; 2 Visual Studio's windows; 3 no function calls in watches;
 4 W65C816 first; 5 data tips as a late step; 6 the call stack goes through the kernal's stubs in the first version.
-Not a go-ahead to build: the user says when, and each stage is brought up before it starts.
+Not a go-ahead to build: I say when, and each stage is brought up before it starts.
 
-Asked one at a time, with my recommendation first.
+Asked one at a time, the recommendation first.
   1. Optimised code.  The Debug configuration compiles without the optimiser (A2) so every variable is in the
      frame and can be shown; Release code shows its call stack but its variables only where they stayed in memory,
      others "not available in optimised code" (as Visual Studio's Release builds).  Full information for

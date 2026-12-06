@@ -12,7 +12,7 @@ hands out a writable pointer or reference into its object stays as it is: they a
   - Takes the address of a Ptr<> member, (CPins*)&mpPins: Ptr<>'s operator& (the address of what it points to) isn't
     const, so in a const getter &mpPins is the Ptr's own address, which the cast takes with no error.  Kept back
     without asking the compiler (found when TestMicroprocessorLib crashed).  Ptr<> keeps its operator& as it is: a
-    const one was tried before and skipped the copy constructor's memory management (the user, 2026-11-17).
+    const one was tried before and skipped the copy constructor's memory management (2026-11-17).
   - Other: anything else the compiler said.
 
 Totals
@@ -43,7 +43,7 @@ back what breaks) can be run again over what it frees.
   1. CChars::Text (and CCharsImmutable's) has no const overload: char* Text(void) only.  221 getters' first error is
      calling it, GetName's family among them.  A const char* Text(void) const beside it would free those that only
      read the text; those that return its char* would need to return const char*, and their callers to take it.
-     Being done (the user, 2026-11-19: a const Text beside the char* one, and the getters it held back const,
+     Being done (2026-11-19: a const Text beside the char* one, and the getters it held back const,
      returning const char*, a library at a time).  CChars and CCharsImmutable have the const Text, and these
      libraries' getters are done, each with its callers: BaseLib, StandardLib, SupportLib, WindowLib, InputLib,
      MicroprocessorLib, VulkanLib, GerberLib, EmulatorDebugLib, KicadLib and CppCompilerLib (CommonLibraries);
@@ -57,11 +57,11 @@ back what breaks) can be run again over what it frees.
   3. Getters that hand out a pointer or a reference into their object: 444 (C2440: GetData, GetArray, GetFiles and
      the like).  Either a const pair (const X* GetX(void) const beside X* GetX(void)) or const returns, which change
      their callers.
-     Tried 2026-11-20 (the user: every one const X*, not pairs, and give up or ask if it breaks too much): the 435
+     Tried 2026-11-20 (I said: every one const X*, not pairs, and give up or ask if it breaks too much): the 435
      that return a plain pointer were all made const X* ... const.  The first build broke in 3,155 places, most of them
      callers writing through what they were given: editing through CTextField::GetEditing, the IDE through
      GetCodeModel, events' listeners added and removed through GetChangeEvent and GetClickEvent, errors added through
-     GetErrors, a list node handed to MoveToHead.  The user chose to keep only those nothing writes through: 39 are
+     GetErrors, a list node handed to MoveToHead.  I chose to keep only those nothing writes through: 39 are
      const now (CommonLibraries 55dbc7639, HCP65-IDE 3f493d9, LogiCim 5985072), mostly the processors' pin getters.
      The other 396 are accessors: something writes through what they return, directly or after handing it on.  They
      are as they were; each wants a const pair, a name that says it gives the object to change, or nothing.  The 10

@@ -1,7 +1,7 @@
-Questions for the user from the work on Refactorings.txt
-========================================================
+Questions for me from the work on Refactorings.txt
+==================================================
 
-Kept while working through the plan (started the night of 2026-11-14).  Each says what I did meanwhile, so nothing
+Kept while working through the plan (started the night of 2026-11-14).  Each says what was done meanwhile, so nothing
 waits on an answer; an answer that differs is a change to make.  Answered ones are moved to the end.
 
 
@@ -22,16 +22,16 @@ Answered
     Done: HCP65IDERef's main is __cdecl; Reference|x64 builds, and the checks run on x64/Reference/HCP65IDERef.exe.
 
  3. TestCppCompilerLib in Debug stops at TestProject.cpp:249: AddIncludeDirectory("NoSuchDirectory") logs a fatal
-    error the test expects, and a Debug build breaks on any logged error.  It isn't mine (the test is from
-    2026-11-13) and I left it; the suite was proved in Release|x64.  Should the test silence the logger around
+    error the test expects, and a Debug build breaks on any logged error.  It isn't this plan's (the test is from
+    2026-11-13) and was left; the suite was proved in Release|x64.  Should the test silence the logger around
     that line?
     Answered 2026-11-16: silence the logger around that line.
     Done by the CppCompilerLib session (master 705b03267): the call is wrapped in gcLogger.SetSilent(), and a Debug x64 run gets through TestProject.cpp.
 
- 8. Introduce Variable's suggested names follow the prefixes I see in your code (i, ui, b, f, sz, c, pc, s, ps, e, p,
+ 8. Introduce Variable's suggested names follow the prefixes seen in your code (i, ui, b, f, sz, c, pc, s, ps, e, p,
     pv; CChars is sz; Ptr<> is p) with what the expression's last name says, without its own prefix or a leading
-    Get/Is/Has/Find/Calculate/Create/Make/Read.  Tell me any prefix I have wrong or missing (int64? float32 arrays
-    "a"?  size as ui?) and I will put it right.
+    Get/Is/Has/Find/Calculate/Create/Make/Read.  Say if any prefix is wrong or missing (int64? float32 arrays
+    "a"?  size as ui?) and it will be put right.
     Answered 2026-11-16: they are right; no change.
 
 15. Where a new definition goes: after the definition of the function declared before it in the class (so a .cpp
@@ -80,14 +80,14 @@ Answered
     Answered 2026-11-16: that style, as it is.
 
 63. A class moved out of a namespace loses argument dependent lookup of that namespace's functions and operators
-    that take it (operator+(X, X) in Old).  I warn of them (Problems Detected) and leave them where they are; should
+    that take it (operator+(X, X) in Old).  They are warned of (Problems Detected) and left where they are; should
     they be offered to move with it?
     Answered 2026-11-16: offer to move them: listed in the dialog, ticked, to go to the new namespace with the class.
     Done: the dialog's "Functions that take it" table, each ticked; those ticked move with the class as one undo
     (their declarations, uses and labels), and Problems Detected warns only of those left.
 
  6. A value parameter of a template as itself has no value, and is 1 where the check needs one: "M maItems[N]" is
-    an array of 1 inside the check.  Nothing I have built writes such an array's type; if a refactoring ever would,
+    an array of 1 inside the check.  Nothing built so far writes such an array's type; if a refactoring ever would,
     it has to write N.  Noted in case it surprises you; no answer needed unless you want it done another way.
     Answered 2026-11-16: no change.
 
@@ -110,7 +110,7 @@ Answered
 31. Introduce Field puts the field after the class's last field (with that field's access), or at the end of the
     protected part of a class that has no fields, and assigns it in the function where the variable would have
     been assigned.  IntelliJ can also initialise it in the constructor or at its declaration: with Init functions
-    and no constructors here I left those out.  Right?
+    and no constructors here those were left out.  Right?
     Answered 2026-11-16: as recommended, with "assign it in Init" as a choice of where the field is assigned.
 
 24. The new files' names are the class's without its C (CKeg: Keg.h, Keg.cpp), in the directories of the files it
@@ -122,11 +122,11 @@ Answered
     consistent, and the default templates are laid out as the files are made now.  To do (Refactorings.txt,
     "When the plan is done", e).
 
-18. Two of the IDE's checks fail here that aren't in the list of known failures, and I don't think tonight's work
+18. Two of the IDE's checks fail here that aren't in the list of known failures, and tonight's work seems not to have
     made them: usages-scope-menu expects "Startup Solution" in the menu, which needs a workspace of more than one
-    solution (I run the checks on HCP65ModPlay.sln alone, since HCP65ModPlay.hcp65workspace isn't on this disk);
+    solution (the checks are run on HCP65ModPlay.sln alone, since HCP65ModPlay.hcp65workspace isn't on this disk);
     usages-tabs gets "Usage tabs: >Evaluate, * IsParentheses" where it expects "* IsParentheses, >Evaluate" (the
-    tab that isn't pinned is used again, but not in its place).  Nothing I changed is in Find Usages' tabs.  Do
+    tab that isn't pinned is used again, but not in its place).  Nothing changed tonight is in Find Usages' tabs.  Do
     they pass for you?
     Answered 2026-11-16: with one solution it is implicitly the startup solution.  Done: Startup Solution is a
     scope whenever there is a solution (CIDEScope::IsOffered), and usages-scope-menu passes.  usages-tabs was a
@@ -163,13 +163,13 @@ Answered
     renamed with the other classes' members of that name the template is instantiated with, and the dialog and
     status line say so ("CHolder::Start names it and CBar::Init by one name: renamed together.").  There is no way
     to rename one alone, because the template would stop compiling for the others.  IntelliJ asks about a base
-    method ("rename base method too?"); I didn't add a question here because "no" has no working outcome.  Is
+    method ("rename base method too?"); no question was added here because "no" has no working outcome.  Is
     all-or-cancel right, or do you want a choice that leaves the template for you to fix?
     Answered 2026-11-15: all-or-cancel is right; it stays as it is.  Nothing to do.
 
  4. Safe Delete and a class's files.  Deleting a class leaves its .h and .cpp there with their #includes and include
-    guard, still in the projects and still #included.  IntelliJ deletes a class's file with it.  I mean to add it as
-    Rename has "Rename files": when a class's files (CIDEFileRename::FindClassFiles) have nothing else in them, a
+    guard, still in the projects and still #included.  IntelliJ deletes a class's file with it.  The plan is to add it
+    as Rename has "Rename files": when a class's files (CIDEFileRename::FindClassFiles) have nothing else in them, a
     "Delete files" box, ticked, that deletes them, takes their items out of the projects and the #includes of the
     header out of the files that have them.  Is that what you want, and should the files go to the recycle bin or
     be deleted outright (git has them either way)?
@@ -181,15 +181,15 @@ Answered
  5. Templates as themselves and the index (T3).  A kept check, which a refactoring makes for the one file it works
     on, now types a template's body in the template's own words.  The index's checks don't: so in a template nothing
     instantiates, mcArray.Add(x) on a member that is a CArray<M> still isn't a reference of CArray::Add for Find
-    Usages and Rename.  Doing it while indexing would find those, and costs indexing time I haven't measured.  Do
+    Usages and Rename.  Doing it while indexing would find those, and costs indexing time not yet measured.  Do
     you want it measured and, if it is cheap, turned on?
     Answered 2026-11-15: yes, measure it.  To do: the indexing time with templates checked as themselves and
-    without, on the libraries; turned on if it is cheap, and the numbers shown to the user either way.
+    without, on the libraries; turned on if it is cheap, and the numbers shown to me either way.
     Done 2026-11-15.  Measured on HCP65ModPlay.sln (793 files, Debug|W65C816, Release x64 IDE), three runs each:
     25.3, 25.2 and 25.1 s without; 26.7, 26.8 and 27.0 s with: about 1.6 s more, 6%.  It is on
     (CIDECodeModel::mbIndexTemplates; CCPPSemanticPass::SetTemplatesAsThemselves).
 
- 7. Introduce Variable and where the variable is declared.  I followed what every function in your code does: the
+ 7. Introduce Variable and where the variable is declared.  It follows what every function in your code does: the
     variable is declared with the others at the top of the function, its name lined up in their column with tabs
     (theirs are moved over if the new type is longer), and assigned on a line before the statement that first uses
     it.  IntelliJ would write "int iDouble = miScale * 2;" at the use.  Is the top of the function always right, or
@@ -240,8 +240,8 @@ Answered
 
 13. Change Signature of a constructor changes its declarations and definitions, but an object made with arguments
     isn't written as a call (CFoo x(1, 2); new CFoo(1); a member's initialiser), and those places aren't changed
-    yet: they show as "named without being called" in Problems Detected.  Your code makes objects with Init, so I
-    left constructors until the rest of the plan is done.  Say if you want them sooner.
+    yet: they show as "named without being called" in Problems Detected.  Your code makes objects with Init, so
+    constructors were left until the rest of the plan is done.  Say if you want them sooner.
     Answered 2026-11-15: leave it until the rest of the queue is done.  To do then: an object made with arguments
     (CFoo x(1, 2); new CFoo(1); a member's initialiser) changed as a call is, in Change Signature of a
     constructor.
@@ -312,10 +312,10 @@ Answered
     Done 2026-11-15 (WindowLib's CCompletionField; CIDESolutionFileChooser; CIDEMoveClass::HeaderTyped and
     ChooseHeader).  A header whose name another file of the solution has is written with its path.
 
-26. Moving to another namespace isn't built: your code has one file with a namespace in it, so I left it rather
-    than build it untried.  A function that is in a namespace is refused by Move to File.  Say if you want it.
-    Answered 2026-11-15, in his words: "There is a plan to bring the HCP65 C++ compiler into full compliance
-    with C++2014..." and no more.  Taken to mean yes (my reading, said to him, his to correct): code in
+26. Moving to another namespace isn't built: your code has one file with a namespace in it, so it was left rather
+    than built untried.  A function that is in a namespace is refused by Move to File.  Say if you want it.
+    Answered 2026-11-15, in my words: "There is a plan to bring the HCP65 C++ compiler into full compliance
+    with C++2014..." and no more.  Taken to mean yes (the session's reading, said to me, mine to correct): code in
     namespaces is coming, so moving into, out of and between namespaces is built in full, every use qualified
     again, and Move to File takes a function that is in one.  To do, as plan item 21.
 
@@ -345,8 +345,8 @@ Answered
 
 33. Introduce Typedef (Ctrl+Alt+K, CLion's key) replaces the type only in the file it is selected in.  A typedef
     written in a header could also replace the type in every file that #includes the header: not done.  Do you
-    want that (it would be a search of the files that include it, as Rename File's is)?  It suggests no name: I
-    couldn't see a rule for one (CArrayIDELocations for CArrayTemplate<SIDELocation>).
+    want that (it would be a search of the files that include it, as Rename File's is)?  It suggests no name: no
+    rule for one was found (CArrayIDELocations for CArrayTemplate<SIDELocation>).
     Answered 2026-11-15: yes: where the typedef is written in a header, a tick "all files that include it", not
     ticked to begin with, and the files that would change shown first (as Optimise #includes shows them).
     Done 2026-11-15 (CIDEIntroduceTypedef::FindIncluders; the files are compiled with the name first).
@@ -371,15 +371,15 @@ Answered
     method is the default).  To do: the tick.  And an instance method made static must be a refactoring of its
     own if there is no Alt+Enter way to do it: there is, as a refactoring (Refactor's Make Member Function
     static, plan item 18); the IDE has no Alt+Enter menu of what can be done at the caret at all, which is asked
-    of the user (question 54).
+    of me (question 54).
     Done 2026-11-15 (the dialog's "Static", where the selection uses nothing of its object: FindObjectUse; where it
     does, the dialog says so and has no tick, WindowLib's check box having no way to be shown and not ticked).
 
 37. Extract Method doesn't look for other places the same statements are written (IntelliJ offers to replace
     duplicates), and a variable declared in the selection and used after it is only handled when it is the one
-    thing returned.  It suggests no name.  Tell me which of these matter.
+    thing returned.  It suggests no name.  Say which of these matter.
     Answered 2026-11-15: find duplicates in the same file (the comparison not minding what the variables are
-    called) and offer to replace them with calls.  And when the refactoring plan is done, remind the user of a
+    called) and offer to replace them with calls.  And when the refactoring plan is done, remind me of a
     feature of its own to come back to: "Look for duplicates of selected text / function".  The one variable
     declared in the selection and used after it, and the name suggested, weren't answered.
     Done 2026-11-15, the duplicates (CIDEExtractMethod::FindDuplicates, IsDuplicate, ChooseDuplicates): after the
@@ -435,13 +435,13 @@ Answered
     the one-line functions are ("int32 CListContainer::GetSelected(void) { return miSelected; }": there is a
     pattern for it, not kept to everywhere), and the getter const.  To do: Encapsulate Field writes them so (in
     the class as now where the class has no source file, or is a template).  And when the refactoring plan is
-    done, remind the user to come back to this: all the getters there are need looking at for const too.
+    done, remind me to come back to this: all the getters there are need looking at for const too.
     Done 2026-11-15, what Encapsulate Field writes (the getters there are stay for when the plan is done).
 
 45. Optimise #includes (Ctrl+Alt+O) on a header: when an #include goes (nothing the header names comes from it, or
     it becomes a forward declaration), the files that #include the header and got a name through it are each given
     their own #include of that name's header, after their last #include.  That can change many files at once (one
-    undo).  Is that what you want, or should such an #include stay in the header, or should I show the files and
+    undo).  Is that what you want, or should such an #include stay in the header, or should it show the files and
     ask first?
     Answered 2026-11-15: show the files and ask first, then do it as it does now.  To do: Optimise #includes lists
     the files that would be given their own #include (as Problems Detected lists conflicts) before anything is
@@ -547,8 +547,8 @@ Answered
     to make an instance method static: Make Member Function static does it from the Refactor menu today.  Do you
     want the Alt+Enter popup built, listing the refactorings that apply at the caret (Make static, Make const,
     Convert Pointer to Reference, Introduce Variable, and the rest), as its own piece of work?
-    (2026-11-15: answering 12 he asked for a refactoring "as an Alt+Enter pop-up", so the popup is taken as
-    wanted; when it is built, before or after the queue, is still his to say.)
+    (2026-11-15: answering 12 I asked for a refactoring "as an Alt+Enter pop-up", so the popup is taken as
+    wanted; when it is built, before or after the queue, is still mine to say.)
     Answered 2026-11-15: yes, and first: "push the context aware Alt+Enter refactoring pop-up to the top of the
     queue".  Done: Show Context Actions (CIDEContextActions; Refactorings.txt, Where it is, 22).  What it offers
     is found cheaply, so a refactoring offered may still say why it can't be done once it has looked.

@@ -4,10 +4,10 @@ Navigation in the HCP65 IDE against IntelliJ IDEA
 Written 2026-11-12 from the IDE's commands and the Find Usages, Go to and Find in Files code; the gaps brought up to
 date 2026-11-20 against IntelliJ's Navigate menu and its editor's navigation, from the commands, the code and the
 website's pages (HCP65IDE\HCP65IDE\Docs\ide), not by trying each one.  The gaps are a list to choose from, not a list to
-finish: only what is planned is to be built.  "Planned" below is an item of NextIDEWork.txt, which says how the user
-wants it; the plan further down, the Find Usages tool window's, is all built.  NavigationPlan.txt (2026-11-20) planned
-the gaps In a file, Between files, Symbols and those of the search dialogs and results, by what they can share; the
-user said to build all of it, and its stages A to H were built on 2026-11-20 and 21 (its "What is built" says how each
+finish: only what is planned is to be built.  "Planned" below is an item of NextIDEWork.txt, which says how I
+want it; the plan further down, the Find Usages tool window's, is all built.  NavigationPlan.txt (2026-11-20) planned
+the gaps In a file, Between files, Symbols and those of the search dialogs and results, by what they can share; I
+said to build all of it, and its stages A to H were built on 2026-11-20 and 21 (its "What is built" says how each
 differs from the plan).  What is left below is what was ruled out, put off, or found short while building.
 NavigationGapsPlan.txt (2026-12-06) plans the gaps below; nothing of it is built.
 
@@ -90,7 +90,7 @@ Symbols
     out.)
   - Type Info and Go to Type Declaration from an expression with no name at the caret (a call's bracket, an
     operator) parse and check the file each press: 1.7 s in a file as large as IDEUsages.cpp, 47 ms in a small
-    one.  The user accepted the wait (NavigationPlan.txt's follow-up 3f), and kept it: won't do (2026-12-06).
+    one.  I accepted the wait (NavigationPlan.txt's follow-up 3f), and kept it: won't do (2026-12-06).
   - Method Hierarchy's classes are the class view's, which goes up by a class's first base class: a function that
     overrides one of another base class doesn't have that class among its rows (the class is named on the row,
     "also:").  The Call Hierarchy has no scope to keep it to, and its "via" callers are those of the functions the
@@ -172,7 +172,7 @@ the shared pane of step 1.
    results have no declaration, so there F4 stays the same as Enter.
    Space isn't a key of the tree's: like any other key that types a character it goes to the active editor, which
    gets the keys and has it typed in it.
-   (Wrong, 2026-11-20: the user's answer was only that Space doesn't open a usage as Enter does.  Characters typed
+   (Wrong, 2026-11-20: my answer was only that Space doesn't open a usage as Enter does.  Characters typed
    in the tree going to the editor was this plan's own widening of it, taken out of the code that day: they do
    nothing now, and find a row when typing to find one is built: NavigationPlan.txt, S3.)
    A single click, or the arrow keys, only select (and so preview).  "Navigate with Single Click" (off to start
@@ -232,7 +232,7 @@ Decided 2026-11-12:
    - step 3: a new CSplitContainer in WindowLib; the preview right of the tree.
    - step 4: Enter does what F4 does today; F4 goes to the declaration whichever line is selected.
    - step 4: space doesn't open a usage as Enter does.  (Written here at the time as "space, as any key that types
-     a character, is typed in the active editor", which was more than the user said: see step 4.)
+     a character, is typed in the active editor", which was more than I said: see step 4.)
    - step 7: each search in its own tab that can be pinned.
    - step 8: the scopes are Solution, Startup Solution, Project, Current File, Open Files and Directory, one list
      shared with Find in Files; chosen in a settings dialog and on the tool window's toolbar; remembered between

@@ -1,7 +1,7 @@
 Cleaning up the IDE's own code: what a third look found, faults first (plan, started 2026-11-30)
 ==============================================================================================
 
-The user (2026-11-30): "Please go through the review and use it to look for problems in the source code being very
+2026-11-30: "Please go through the review and use it to look for problems in the source code being very
 thorough.  Create a plan CleanupPlan3.txt from the result."
 
 CleanupReview2.txt (2026-11-28) is a record of what a second look found by reading.  This plan goes through it again
@@ -10,14 +10,14 @@ CleanupPlan2.txt were built, checks each of its findings, and looks further wher
 classes (its section N says nobody read them again), the parts it lists as not read, and what the two plans changed on
 2026-11-29 and 30.  Six readers took a part each; nothing was built or run by any of them.
 
-Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are the
-user's, asked one at a time.
+Nothing here is a go-ahead: each step is built only when I say so, and the questions at the end are
+mine, asked one at a time.
 
 Finished 2026-12-02: every part is built (H1-H5, R1-R18, P1-P8, W1-W14, C1, A1-A19, X1-X3, G1-G16; G13's cache measured
 and not built), but for what each part records as left.  Kept as the record the code cites.
 
 How far each finding is to be trusted.  Each ends with one of:
-  [me]  looked up again in the code while this plan was written, after a reader reported it;
+  [re]  looked up again in the code while this plan was written, after a reader reported it;
   [c]   checked by the reader in the code itself (read through, or counted with the script named);
   [l]   likely: the reader traced it by reading but not to the end, or the input wasn't confirmed;
   [?]   possible: suspected, not traced.
@@ -40,7 +40,7 @@ The parts, in the order proposed:
   X.  Dead code and comments that no longer fit.                                           (mechanical, 3 steps)
   G.  Classes that are several things, and other design (CleanupReview2's G).                (design, outlined)
   N.  Looked for and not found; not read.
-Questions for the user at the end (1 to 16, all decided 2026-11-30).
+Questions for me at the end (1 to 16, all decided 2026-11-30).
 
 What the review said that no longer holds, or changed:
   - Done since by CleanupPlan2: A1 (P2), A2's variable list and CLAUDE.md (E2).  The rest of the review holds.
@@ -54,7 +54,7 @@ What the review said that no longer holds, or changed:
 H. Hangs and freed memory
 -------------------------
 
-H1. Completion in a header waits for itself, and the IDE hangs (F1).  [me]
+H1. Completion in a header waits for itself, and the IDE hangs (F1).  [re]
     The completion's job runs on the edits thread (CIDEExpressionTyper::Job, handed over by CIDECodeModel::RunEditsJob
     -> mcEdits.Run).  For a header an indexed unit includes, CIDERefactorUnit::Parse sets the header's trial text
     (pcModel->SetHeaderText), and Job sets it back at its end (IDEExpressionTyper.cpp:356).  SetHeaderText (IXL
@@ -86,7 +86,7 @@ H1. Completion in a header waits for itself, and the IDE hangs (F1).  [me]
     header is parsed now.
 
 H2. The debugger's line tables are read again under a live session, and its stopped frames point into freed records
-    (F2).  [me: no IsDebugging test in ReadLineTables or its callers]
+    (F2).  [re: no IsDebugging test in ReadLineTables or its callers]
     CIDEDebugging::ReadLineTables (IDEDebugging.cpp:1422) clears every table at once (CIDEDebugger::ClearLineTables ->
     CAsm65DebugInfo::Clear frees each SAsm65DebugFunction).  Still pointing into them while stopped: CIDEDebugStop's
     frames (each psFunction), msLeaving, msReturned and CIDEDebugger::mpsAtCallFunction; the stop isn't walked again, as
@@ -197,7 +197,7 @@ Most of these write code that compiles and does something else, or code that doe
 Four causes are under many of them; R1 is the one to build first, as it turns a group of silent corruptions into
 refusals.
 
-R1. Edits that overlap are written run together, silently.  [me]
+R1. Edits that overlap are written run together, silently.  [re]
     CIDETextEdits::Replace (IDERefactorUnit.cpp:67) keeps edits sorted by start alone and accepts any range; Apply and
     ApplyTo write each edit's text after the last and move on to the furthest end, so an edit inside another (a renamed
     parameter inside a call's arguments that are replaced whole) writes both texts one after the other and loses the
@@ -291,7 +291,7 @@ R5. Inline Variable.  [c]
        IDEInlineVariable.cpp:496): int iX; if (bReady)<nl>iX = 5;<nl>Use(iX); gives if (bReady)<nl>Use(5);.  Silent.
        Fix: the statement's own parent must be the compound statement.
     2. A unary value under a unary or binary operator isn't bracketed (IsWrapped, 221-224): int iNeg = -iA; iB = -iNeg;
-       gives iB = --iA; (compiles, and decrements iA); iSum/iV with iV = *p gives iSum/*p (a comment opens).  [me]
+       gives iB = --iA; (compiles, and decrements iA); iSum/iV with iV = *p gives iSum/*p (a comment opens).  [re]
     3. A value with effects used once in a loop runs every pass (uses counted, not executions).  [l]
     Built 2026-11-30.  1: an assignment that isn't an expression statement directly in a block (an if's, a loop's or a
     case's statement) is refused, "it is given its value in a statement that doesn't always run".  2: a unary value is
@@ -526,7 +526,7 @@ P. Projects and files written wrong
 -----------------------------------
 
 P1. An item whose name has an & is never found in its project, and Rename File silently leaves the project naming a file
-    that's gone (F7).  [me]
+    that's gone (F7).  [re]
     BaseLib's XML reader decodes &amp; and the rest, so CVcxItem::GetInclude holds "Q&A.cpp"; VSL's RenameIncludes,
     RemoveIncludes and AddIncludesBeside (VcxProject.cpp) find Include=" by strstr and compare the raw "Q&amp;A.cpp"
     with it: never equal.  RenameIncludes then returns true when nothing changed, so Rename File moves the file, counts
@@ -677,7 +677,7 @@ P8. GL: git's error text is kept (CGitCommand::GetErrors) but read only by TestG
 W. Wrong results and misleading messages
 ----------------------------------------
 
-W1. Text appended before GetIDESymbolName is wiped (and leaked).  [me]
+W1. Text appended before GetIDESymbolName is wiped (and leaked).  [re]
     GetIDESymbolName (IDECodeModel.cpp:996) Inits its destination (directly, or through SplitIDESymbolKey), where its
     sisters GetIDEScopedName and GetIDESymbolScope append; 62 calls.  Callers that append first lose it:
     CIDEConvertMember::ToMember (562-563: the inner namespace qualifier is dropped from the definition it writes, when
@@ -1049,7 +1049,7 @@ A16. Strings, characters and comments skipped: 9 functions in 8 files (CIDEClass
     lines would join).  AppendIDEOneLine used it already; the backward form is W3's, in FindIDEBracketOpen.
     IDEChecks.py passes (673).
 A17. Smaller copies, each mechanical:
-    - CIDEDefinitions::FindBannerStart is FindIDECommentStart but for a parameter's name [me] (2 calls).
+    - CIDEDefinitions::FindBannerStart is FindIDECommentStart but for a parameter's name [re] (2 calls).
     - FindIDEDirective (IDECodeModel.cpp:2845) and FindIDEMacroDirective (IDEConvertMacro.cpp:344): one body, 6 uses.
     - CIDEFileRename::FindEditedFile and CIDERename::FindRenameFile: one 24-line body, 8 uses; OpenFileTab(x,
       FindProjectOfFile(x), false) written 7 times (A2).
@@ -1140,7 +1140,7 @@ X1. Dead functions: about 68, 172 lines, named nowhere but their declaration and
       CIDETextEdits::NumEdits, CIDEUsages::NumSearches and SetPinned, CIDEFileRename::SetSearches).
     - The debugger's WriteSourceBreakpoints(const char*) and ReadSourceBreakpoints(const char*), 37 lines.
     - GetIDEOutlineKindName, IsIDECompletionKeyword; CIDEHierarchy::AppendName (declared, never defined); the field
-      CIDEFindInFiles::mbReplacing (written in three places and IDEScript.cpp, read nowhere) [me];
+      CIDEFindInFiles::mbReplacing (written in three places and IDEScript.cpp, read nowhere) [re];
       BUILD_CONFIGURATIONS_TAG and IDE_VALUES_COLUMNS.
     - The Detach functions are H5's, not this step's.
     The step: each taken out, a commit for the IDE and one for each library; the script's list kept in the step's note.
@@ -1278,9 +1278,9 @@ G4. CIDEDocuments (G1): three parts that share almost nothing: the tabs (34 func
     280 lines), the places that follow edits (6, and CIDEDocumentAnchor).  The places as CIDEDocumentAnchors, a feature
     keyed by tab (H3a's home; 2 outside calls), owning AdjustPlaces' list.  The edits thread's part splits cleanly but
     moves 66 calls in 36 files (UpdateEditedTabsNow 50 of them): left unless wanted.
-    Settled (the user, 2026-12-01: "let's go the split route, investigate thoroughly before you continue with the
+    Settled (2026-12-01: "let's go the split route, investigate thoroughly before you continue with the
     implementation"): the edits thread's part is split out too, after reading it closely to confirm it splits cleanly
-    (what it needs of the tabs); if it doesn't, the user is told before anything moves.
+    (what it needs of the tabs); if it doesn't, I am told before anything moves.
     Looked at 2026-12-01 (build/cleanup3tools/fieldtable.py, the function-by-field table): the edits thread's part is
     13 functions (UpdateEditedTabs, UpdateEditedTabsNow, GiveEditedTabs, ReindexAll, ReindexDiscarded, AddEditedFile,
     TakeEditedFiles, and the previews' HighlightPreview, ForgetPreviewAsker, RemovePreview, GivePreviews, TakePreview,
@@ -1292,7 +1292,7 @@ G4. CIDEDocuments (G1): three parts that share almost nothing: the tabs (34 func
     CIDEDocumentAnchor, now its), DocumentChanged, AdjustPlaces, RestorePlaces and ReloadTab, with mapcAnchors and
     mbReloading, out of CIDEDocuments; the content's RestorePlaces and Ask Claude's ReloadTab reach it.  navigation.md
     and the comments name it.  No behaviour changes: no new check.  IDEChecks.py passes (690).
-    b built 2026-12-01 as the user chose: CIDEEditedFiles (IDEEditedFiles.h, .cpp), a feature: the 13 functions and
+    b built 2026-12-01 as I chose: CIDEEditedFiles (IDEEditedFiles.h, .cpp), a feature: the 13 functions and
     their 3 fields, with CIDEPreviewAsker and SIDEPreviewRequest, out of CIDEDocuments; it reaches the tabs through
     its NumTabs, GetTab and FindTab, and a tab's syntax-behind event calls its UpdateEditedTabsNow.  51 calls now
     GetEditedFiles()'s, and the content's three.  The pages and comments name it; architecture.md says the tabs, their
@@ -1305,7 +1305,7 @@ G5. The debugger (G1, G2).  CIDEDebugger, 44 fields and 101 functions, held by v
     it takes CIDEDebugging's breakpoint half, about 220 lines, with the gutter's drawing shared).  CIDEDebugStop moves
     from CIDEDebugWindows to CIDEDebugging, beside the debugger.  "Watch" has three meanings: the data breakpoints'
     CanWatch becomes CanBreakOnData in the IDE (about 13 uses).  Leave line stepping and the stack where they are.
-    Settled (the user, 2026-12-01: "Feature, model and UI (more elegant)"): CIDEBreakpoints is a feature owning the
+    Settled (2026-12-01: "Feature, model and UI (more elegant)"): CIDEBreakpoints is a feature owning the
     breakpoints' model (out of CIDEDebugger) and their UI (out of CIDEDebugging: the gutter, toggling, the Breakpoints
     window), the gutter's drawing shared with the debugger's arrows.  The other considered: a member class of the
     debugger, model only.
@@ -1406,7 +1406,7 @@ G9. BL (G11): CHCP65Build::Describe reads each project again with CommonLibrarie
     sources from the CVcxProject items; CIDEBuilding::SaveEdits' rule for run configurations when build configurations
     change into CBuildWorkspace (hcp65build and BL's tests reach it); one function to put a program on its card (two
     today, IDEDebugging.cpp:387 and BuildCommandLine.cpp:943); one build-order driver later.
-    Settled (the user, 2026-12-02: "Build it in G9"): the build-order driver is part of G9.  The order is one function
+    Settled (2026-12-02: "Build it in G9"): the build-order driver is part of G9.  The order is one function
     already (CBuildWorkspace::GetBuildOrder); the stepping through it is written twice, in CIDEBuilding (a project a
     tick, so the window stays live) and CBuildCommandLine (blocking, BuildCommandLine.cpp:468).  One BuildLib driver
     steps it for both through a callback, with a check of hcp65build's output for a workspace of several projects.
@@ -1464,7 +1464,7 @@ G10. CIDERecent (G1): the Switcher (13 functions) as CIDESwitcher, a feature; th
 G11. CIDEQuickInfo (G1): five popups that share no state (link, parameter and type info, quick definition, quick
     documentation, the tool tip) as four features or four member classes, with one SIDEEditorPlace for its five "tab,
     place, change count" records; G12's single tip rule with it (W12).
-    Settled (the user, 2026-12-01: "Separate features (more elegant)"): each popup a feature of its own, owning its
+    Settled (2026-12-01: "Separate features (more elegant)"): each popup a feature of its own, owning its
     commands, reached from the content.  The other considered: member classes of CIDEQuickInfo.
     Built 2026-12-02.  CIDEQuickInfo is gone; four features (the tool tip writes Quick Documentation's text, so the two
     are one): CIDELinkInfo (IDELinkInfo.h, .cpp: the link and declaration with Control held), CIDEParameterInfo
@@ -1479,7 +1479,7 @@ G11. CIDEQuickInfo (G1): five popups that share no state (link, parameter and ty
     The 35 quick info, tip and link checks, keys-and-buttons and the data tip checks pass; IDEChecks.py passes (694).
 G12. The Editor page's settings (G7): Go to Line (4 functions, 1 field, 1 call) from CIDEStructure to CIDENavigator; one
     OK writes the settings file once, not three times; optionally one owner of the <Editor> tag.
-    Settled (the user, 2026-12-01: "One owner (more elegant)"): one class owns <Editor> and its attributes, and
+    Settled (2026-12-01: "One owner (more elegant)"): one class owns <Editor> and its attributes, and
     breadcrumbs, sticky lines and Go to Line ask it; OK writes the settings file once.  The other considered: each
     feature keeping its own attributes.
     Built 2026-12-02.  CIDEEditorSettings (IDEEditorSettings.h, .cpp), a feature, owns <Editor> (Breadcrumbs,
@@ -1517,8 +1517,8 @@ G15. Enable or disable a breakpoint (question 15, added 2026-12-02): a breakpoin
     the one at the caret's line), ShowGutter draws a disabled one as IntelliJ does, and the Breakpoints window shows it.
     Checks, failing first: a script step disables the caret's breakpoint and the gutter and the Breakpoints window say
     so; the user file keeps Enabled="false" across a reopen; a debugger check (both processors) runs past a disabled
-    breakpoint and stops at it once enabled again.  [me]
-    Settled (the user, 2026-12-02: "All three kinds"): source, address and data breakpoints can all be disabled.
+    breakpoint and stops at it once enabled again.  [re]
+    Settled (2026-12-02: "All three kinds"): source, address and data breakpoints can all be disabled.
     Source and address breakpoints have bEnabled and send it; SIDEDataBreakpoint gets one, and a disabled data
     breakpoint is left out of what is sent (no protocol change).  Only source breakpoints are in the user file
     (WriteSourceBreakpoints); address and data breakpoints aren't kept, and this doesn't change that.  One more check,
@@ -1549,10 +1549,10 @@ G16. Source breakpoints follow edits (question 16, added 2026-12-02): SIDESource
     guessed it goes with the line), and to one on a line split or joined; whether one moved while debugging is sent at
     once or at the next build.  Checks, failing first: a breakpoint on a line, lines typed above it, the gutter and
     printuserfile show it on the moved line; one whose line is deleted does what IntelliJ does; undo puts it back.
-    Comes after G15 (both are CIDEBreakpoints) and is independent of it.  [me]
+    Comes after G15 (both are CIDEBreakpoints) and is independent of it.  [re]
     Built 2026-12-02.  IntelliJ's Help (the "Breakpoints" page, 2026.3) says only that breakpoints follow line changes
-    made outside the IDE, and nothing of a deleted, split or joined line, or of a move while debugging.  Settled (the
-    user, 2026-12-02: "Removed, undo restores it (Recommended)"): a breakpoint whose line is taken out goes, and an
+    made outside the IDE, and nothing of a deleted, split or joined line, or of a move while debugging.  Settled
+    (2026-12-02: "Removed, undo restores it (Recommended)"): a breakpoint whose line is taken out goes, and an
     undo of that edit puts it back.  The others considered: removed with no undo; moved to the next line.  Built:
     CIDEBreakpoints::AdjustPlaces, told by CIDEDocumentAnchors::AdjustPlaces: lines put in above (or at the start of)
     a breakpoint's line move it down, lines taken out above move it up, a line split leaves it on the first part, a
@@ -1603,100 +1603,100 @@ Proposed order
 H1 and H2 first: each stops the IDE or reads freed memory in ordinary use.  Then R1 (one change, and the refactorings it
 catches refuse rather than garble), then the R steps a refactoring at a time, each with a check of its own; H3, P1, P6,
 W1, W7 as they come, being wrong edits or wrong files too.  The rest of P, W and C after.  A and X when a file they
-touch is next being changed, or as a sweep the user asks for; G's parts only when the user chooses, each planned first.
+touch is next being changed, or as a sweep I ask for; G's parts only when I choose, each planned first.
 
 Each fault's step is proved by a check written first, which fails (or, for a hang, times out under a short limit) on
 the code as it is and passes after; the whole of IDEChecks.py (591 now) passes as before.  A WindowLib, IndexLib or
 CommonLibraries change is finished only when every program on it builds and passes what it has.
 
 
-Questions for the user
-----------------------
+Questions for me
+----------------
 
-1. Decided (the user, 2026-11-30: "(a) The parse alone sees it"): H1's header text is given to the one parse that
+1. Decided (2026-11-30: "(a) The parse alone sees it"): H1's header text is given to the one parse that
    wants it (ParseUnit or the preprocessor told it, the header cache passed over for that file), so the edits thread
    changes no shared text and SetHeaderText is no longer called from it; this also closes the race in which a
    window-thread parse could see the trial text.  It changes IndexLib and CppCompilerLib's preprocessor, where another
    session works: its plan is read first.  The others considered: (b) a SetHeaderText that doesn't wait, used by the
    job, with the window thread's parses waiting for the edits thread; (c) WaitForEditedFiles returning at once on the
    edits thread; (d) no checked parse in a header that has an includer.  Not a go-ahead to build it.
-2. Decided (the user, 2026-11-30: "(a) As Visual Studio (Recommended)"): while a debugging session is live the line
+2. Decided (2026-11-30: "(a) As Visual Studio (Recommended)"): while a debugging session is live the line
    tables are only marked due and are read when it ends; the toolbar's run configuration combo is disabled while
    debugging; Build while debugging asks whether to stop debugging first, as Visual Studio does (the option said "or
    builds without rebinding": taken as Visual Studio's question, since the answer was "As Visual Studio").  A workspace
    change while stopped no longer touches the tables.  The others considered: (b) read them again and walk the stop
    again (the old program still given the new addresses); (c) refuse builds and configuration changes while debugging.
    Not a go-ahead to build it.
-3. Decided (the user, 2026-11-30: "Both follow (Recommended)"): with H3b, a renamed file's source breakpoints take its
+3. Decided (2026-11-30: "Both follow (Recommended)"): with H3b, a renamed file's source breakpoints take its
    new name and bind by either the new or the old name until the next build replaces the .debug files; the results
    windows' file lists take the new name, as IntelliJ's usage views do.  The others considered: breakpoints follow and
    the results stay a snapshot; breakpoints renamed but unbound until rebuilt; neither.  Not a go-ahead to build it.
-4. Decided (the user, 2026-11-30: "Refuse, compose in R2 (Recommended)"): CIDETextEdits refuses an edit that overlaps
+4. Decided (2026-11-30: "Refuse, compose in R2 (Recommended)"): CIDETextEdits refuses an edit that overlaps
    one it has (edits that only touch at an end don't overlap), so a refactoring that would garble refuses with "its
    edits overlap"; then Change Signature (R2), which knows where its calls nest, builds an outer call's text with the
    inner edits applied, so recursive and nested calls succeed.  The others considered: refuse only; compose in the edit
    list itself.  Not a go-ahead to build it.
-5. Decided (the user, 2026-11-30: "Refuse and escape (Recommended)"): Build Configurations refuses & < > " ' in a
+5. Decided (2026-11-30: "Refuse and escape (Recommended)"): Build Configurations refuses & < > " ' in a
    configuration's name, saying why, and the project writer escapes what it writes anyway.  The others considered:
    refuse only; escape only (a ' would still end a Condition's string).  Not a go-ahead to build it.
-6. Decided (the user, 2026-11-30: "Its solution's folder (Recommended)"): a shared run configuration's Tool and
+6. Decided (2026-11-30: "Its solution's folder (Recommended)"): a shared run configuration's Tool and
    Directory are relative to its solution's folder, as building.md ("its paths are relative to the solution's folder",
    checked) and BL's GetRunConfigurationDirectory have it for the Card and Loads: the debugger resolves them through it,
    and the Run Configurations dialog rebases them too when Stored in changes; a private one's stay the workspace
    file's.  The other considered: the workspace file's folder, with building.md and BL changed to match.  Not a go-ahead
    to build it.
-7. Decided (the user, 2026-11-30: "One writer for the file"): P7 is built as G2: the parts of the user file only say
+7. Decided (2026-11-30: "One writer for the file"): P7 is built as G2: the parts of the user file only say
    they changed (CIDEUserFile::Changed); CIDEUserFile writes once, on a short delay, with one test of whether settings
    are kept, and flushes at closing (LetGo); its name is worked out in CIDEUserFile, not the debugger.  So G2 is planned
    as P7's step.  Still to settle when it is planned: in a scripted run, whether the bookmark checks that print the user
    file (printuserfile) set HCP65_IDE_SAVE_LAYOUT or the one writer writes bookmarks and breakpoints regardless as now.
    The others considered: a declining part's tags kept as last read; no writes at all in a scripted run.  Not a go-ahead
    to build it.
-   Settled (the user, 2026-12-01: "One rule (Recommended)"): the one writer writes only when settings are kept; the
+   Settled (2026-12-01: "One rule (Recommended)"): the one writer writes only when settings are kept; the
    checks that read the user file back set HCP65_IDE_SAVE_LAYOUT, their expectations as they were.  The other
    considered: bookmarks, breakpoints and watches written in a scripted run as now, the recent files' parts writing
    theirs too.
-8. Decided (the user, 2026-11-30: "Also the extensions"): A13's one list, from CppCompilerLib's tokeniser table, holds
+8. Decided (2026-11-30: "Also the extensions"): A13's one list, from CppCompilerLib's tokeniser table, holds
    the standard's 73 reserved words, the 11 alternative tokens, and MSVC's and GCC's extension keywords (__int64,
    __declspec, __forceinline, __attribute__ and the rest the tokeniser knows), all coloured, offered by completion and
    refused as new names; final and override are marked contextual: coloured and offered, never refused (they are
    legal names).  Which extensions: those the tokeniser's table has, counted when the step is planned.  The others
    considered: the standard's and the alternative tokens without the extensions; the standard's alone.  Not a go-ahead
    to build it.
-9. Decided (the user, 2026-11-30: "Ask TemplateLib's lexer (Recommended)"): TL gives the spans its own lexer finds
+9. Decided (2026-11-30: "Ask TemplateLib's lexer (Recommended)"): TL gives the spans its own lexer finds
    (a public function over its protected Lex), the File Templates page colours those and its own list goes, and Save
    File as Template uses the same to know what to escape.  The other considered: the page matching whole words and the
    "(" itself.  Not a go-ahead to build it.
-10. Decided (the user, 2026-11-30: "All alike, by one interface (Recommended)"): all six results windows keep their
+10. Decided (2026-11-30: "All alike, by one interface (Recommended)"): all six results windows keep their
    settings, Problems autoscrolls from source, Hierarchy and Problems follow edits, Bookmarks is steppable, and Rerun is
    hidden where its source can't rerun; done as G1, one CIDEResultsWindow interface and one list on the content, so W6
    is built as G1's step.  The others considered: the same gaps patched one by one without the interface; Hierarchy
    kept as a snapshot.  Not a go-ahead to build it.
-11. Decided (the user, 2026-11-30: "The page's project's target (Recommended)"): a page's examples are checked for
+11. Decided (2026-11-30: "The page's project's target (Recommended)"): a page's examples are checked for
    the page's project's target, the unit's meTarget, as the index checks every other unit (checked: PageExamples.cpp:506
    passes CPPT_Host where WorkspaceIndex.cpp:898 passes pcUnit->meTarget).  HCP65 pages whose examples then report
    problems are fixed in the pages.  The other considered: the host's, written down.  Not a go-ahead to build it.
-12. Decided (the user, 2026-11-30: "All of them (Recommended)"): A7's one test (FindIDEFileType, in IDEText) takes
+12. Decided (2026-11-30: "All of them (Recommended)"): A7's one test (FindIDEFileType, in IDEText) takes
    headers .h .hpp .hh .hxx .inl, C++ sources .cpp .cc .cxx and C sources .c: the union of today's lists (checked:
    GetFileType has .cpp .cc .cxx .c .h .hpp .hxx .inl, IXL's IsIndexedSourceFile .cpp .cc .cxx .c, IsIDEHeaderFile .h
    .hpp .hh .inl).  The others considered: GetFileType's list; the common ones only.  Not a go-ahead to build it.
-13. Decided (the user, 2026-11-30: "Yes, after the argument helper (Recommended)"): first FindIDEStepArgument (A10),
+13. Decided (2026-11-30: "Yes, after the argument helper (Recommended)"): first FindIDEStepArgument (A10),
    then the debugger's script as a table of its own rows {name, prefix, when (any or stopped), polled function} for its
    27 names, sharing the name test with the IDE's FindIDEScriptStep; a malformed window step says so.  The five names no
    check uses (bp:, toggle, restart, printbreakpoints, break) get checks first, as S0's did, so the table is proved for
    every row.  The others considered: only the argument helper; leave it.  Not a go-ahead to build it.
-14. Decided (the user, 2026-11-30: "Everything nothing calls (Recommended)"): X1 takes out all the functions nothing
+14. Decided (2026-11-30: "Everything nothing calls (Recommended)"): X1 takes out all the functions nothing
    calls, the one-line getters too, and mbIndexTemplates becomes the constant it is; a check or step that later wants a
    getter adds it back; the script's list is kept in the step's Built note.  The script is run again when the step is
    built (the code will have changed).  The others considered: the bodies only, keeping the getters; leave them.  Not
    a go-ahead to build it.
-15. Decided (the user, 2026-11-30: "Build Enable/Disable (Recommended)"): a breakpoint can be disabled without being
+15. Decided (2026-11-30: "Build Enable/Disable (Recommended)"): a breakpoint can be disabled without being
    removed, as IntelliJ's and Visual Studio's can: a command flips the one at the caret (in the gutter's and the
    editor's menus), a disabled one is drawn hollow, and the rest (the user file, SendBreakpoints, the protocol's enabled
    field) already works.  The command's name, menu place and gesture are to be copied from IntelliJ when the step is
    planned (the question named them from memory, not checked).  A debugger check disables one and runs past it.  The
    others considered: remove the flag; leave it.  Not a go-ahead to build it.  Its step: G15.
-16. Decided (the user, 2026-11-30: "Yes, they follow edits (Recommended)"): source breakpoints join the places that
+16. Decided (2026-11-30: "Yes, they follow edits (Recommended)"): source breakpoints join the places that
    follow edits (CIDEDocuments::AdjustPlaces' list, or G4's CIDEDocumentAnchors'), so a breakpoint stays on its
    statement as lines are added or removed above it, and the user file saves where it is now.  What happens to one
    whose line is deleted is to be copied from IntelliJ when the step is planned (the question said it goes with the

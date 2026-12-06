@@ -282,36 +282,35 @@ kernal's loader resolves, so modules aren't checked.
 ## Decisions
 
 - Visual Studio's windows, not IntelliJ's single Debug window: separate Call Stack, Locals, Autos and Watch 1-4,
-  Name | Value | Type, values edited in place, as the Debug menu and keys already were (the user, 2026-11-23).
+  Name | Value | Type, values edited in place, as the Debug menu and keys already were (2026-11-23).
 - No function calls in watches: a call runs the program inside a stop, can hit a breakpoint, change memory or never
-  return, and the kernal's single COP save area makes it unsafe there (the user, 2026-11-23; asked again with F in
+  return, and the kernal's single COP save area makes it unsafe there (2026-11-23; asked again with F in
   2026-11-24 and left unbuilt).
 - The W65C816 first, the 65C64 after; data tips as a late step; the call stack through the kernal's COP and IRQ
-  stubs in the first version, since the kernal and a program are debugged together (the user, 2026-11-23).
+  stubs in the first version, since the kernal and a program are debugged together (2026-11-23).
 - Debug builds: first unoptimised, then, once the kernal and boot loader were measured not to fit and ModPlay not
   to keep up, re-decided as "Middle + per-project -O0": the optimiser on with every named variable kept in its
-  slot, and a per-project tick for no optimisation at all (the user, 2026-11-23).
+  slot, and a per-project tick for no optimisation at all (2026-11-23).
 - The file is `<program>.debug`, replacing `.lines`; values can be edited; format suffixes and Hexadecimal Display
-  as Visual Studio's; watches kept per workspace beside the breakpoints (my choices of 2026-11-23, not asked).
+  as Visual Studio's; watches kept per workspace beside the breakpoints (Claude's choices of 2026-11-23, not asked).
 - The frame model for both processors, the W65C816's records rewritten in it with its walks unchanged ("That sounds
-  good, move both to it please", 2026-11-24).  It came from the user's correction: "Reconsider this plan in terms
+  good, move both to it please", 2026-11-24).  It came from my correction: "Reconsider this plan in terms
   of release builds (you're focusing on V as the only frame again, which it needn't be)".  A frame is never
   described by V or D alone.
 - Release variables on both processors, and every register a function saves described, not only those a walk needs
-  (the user, 2026-11-24).
+  (2026-11-24).
 - One walker base interpreting the rules, a derived class per processor, not composition ("Those choices are fine",
   2026-11-24).
 - The 65C64 is debugged on a flat 65C64 console emulator in the HCP65 repository, X65C64-Emulator; the same day
   HCP65/W65C64 became HCP65/X65C64-Proposal and Kicad/W65C64 Kicad/X65C64, "to keep the 65C64 near the end
-  alphabetically" (the user, 2026-11-24).
+  alphabetically" (2026-11-24).
 - A 65C64 program lists its start up, Libc65's `Start65C64.asm`, as a W65C816 program lists `UserStart.asm`;
-  BuildLib adds nothing (the user, 2026-11-24).
+  BuildLib adds nothing (2026-11-24).
 - Release describes a parameter where it was passed in memory, which needs no copy ("describe parameters that were
   already passed in memory, which needs no copy", 2026-11-24).
 - `this` in Release left to the markers rather than a copy that costs Release code ("Leave it until F1",
   2026-11-24); the markers then gave it.
-- The every-step walk check on for every test program that doesn't compare generated code, both processors (the
-  user, 2026-11-24).
+- The every-step walk check on for every test program that doesn't compare generated code, both processors (2026-11-24).
 - A missing function is a build error; `StubMissing="true"` for a configuration that wants stubs ("Your
   recommendation", 2026-11-24).
 - No console input in the IDE for now ("none for now", 2026-11-24).
@@ -320,7 +319,7 @@ kernal's loader resolves, so modules aren't checked.
 - Optimised code's variables as location ranges from debug value markers ("Location ranges (Recommended)"), with
   full markers in the IR rather than a single-value subset ("We're going to do full markers"), 2026-11-24.
 - A caller's variable in a register its callee didn't save shows "(optimised away)", the same text as a variable
-  that is nowhere: no new wording and no guessing (the user, 2026-11-24).
+  that is nowhere: no new wording and no guessing (2026-11-24).
 - A Call Stack row per inlined level, "[inlined]", each selectable as a call ("A row per inlined level
   (Recommended)", 2026-11-24).
 - Data breakpoints stop on writes, with reads as an option ("Writes and an option for reads."), cost nothing while
@@ -328,7 +327,7 @@ kernal's loader resolves, so modules aren't checked.
   or debugging stops ("Stays until removed (Recommended)"), all 2026-11-24.
 - The values the optimiser knows (constants, addresses in the frame) are shown, as Visual Studio does; Step Into at
   an inlined call enters it running nothing; the markers' cost measured, then cut, before more was built on them
-  (the user, 2026-11-24).
+  (2026-11-24).
 - Debug information never changes code, and a value is never shown where it might be wrong (the rules of the plan
   for the later items, 2026-11-24).
 

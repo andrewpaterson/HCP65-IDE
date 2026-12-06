@@ -5,7 +5,7 @@ the index, and the types of expressions from the compiler's own type checker, ne
 refactoring does is on the [Refactoring](../refactoring/index.md) pages; this page is how they are built, and the
 rulings that shaped them.
 
-The intent (the user, 2026-11-14): the IDE refactors C++ as IntelliJ IDEA refactors Java, each refactoring whole,
+The intent (2026-11-14): the IDE refactors C++ as IntelliJ IDEA refactors Java, each refactoring whole,
 with its dialog, its preview and its conflicts, and templates planned for from the start rather than left as a
 limit.  Every refactoring the plan named is built: IntelliJ's, and C++ ones IntelliJ hasn't (declarations and
 definitions, `#include`s, macros, templates, namespaces, pointers and references).
@@ -122,7 +122,7 @@ out as the New commands make them.
 
 ## Templates
 
-Templates are a large part of this code (the user, 2026-11-14), and a name in a template's body is one of three
+Templates are a large part of this code (2026-11-14), and a name in a template's body is one of three
 kinds: one that doesn't depend on the arguments (`miUsedElements`), one that depends only on the template's own
 shape (`mcArray.Add(x)` where `mcArray` is a `CArrayTemplate<M>`), and one only an instance decides (`pv->Init()`).
 
@@ -174,7 +174,7 @@ log.
 
 ## Decisions
 
-The refactorings' rulings are the user's unless said; most were answers to questions asked while building them
+The refactorings' rulings are mine unless said; most were answers to questions asked while building them
 (2026-11-14 to 16).
 
 **The plan**
@@ -201,7 +201,7 @@ The refactorings' rulings are the user's unless said; most were answers to quest
 **Rename and Rename File**
 
 - An editor right-click menu with Rename... (greyed where nothing can be renamed) and a Refactor menu (2026-11-06).
-- Rename's two searches, as IntelliJ's (2026-11-13, the comments one asked for by the user).
+- Rename's two searches, as IntelliJ's (2026-11-13, the comments one asked for by me).
 - Rename File (2026-11-13): a tracked file is renamed with `git mv`; the files it edits are saved; it is undoable,
   the whole refactoring one group; a type's files are the stem rule's only (`PreprocessorHeaderCache.cpp` keeps its
   name though it has `CPreprocessor`'s members).

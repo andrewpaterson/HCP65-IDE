@@ -1,15 +1,15 @@
 Cleaning up the IDE's own code: what isn't mechanical (plan, started 2026-11-28)
 ===============================================================================
 
-The user (2026-11-28): "Now looking at the non-mechanical fix issues...", then "Start adding them to a
+2026-11-28: "Now looking at the non-mechanical fix issues...", then "Start adding them to a
 CleanupPlan2.txt."  CleanupPlan.txt plans what is mechanical (its steps T, M and B) and records the rest as R1 to R7
 and "Checked and left out".  This file takes that rest up.  It is a second file because another session builds the
 first and writes into it as it goes.
 
-Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are the
-user's, asked one at a time.
+Nothing here is a go-ahead: each step is built only when I say so, and the questions at the end are
+mine, asked one at a time.
 
-Finished 2026-12-03: every part is built, but for what the user ruled out (MoveNamespace::MoveSite's split, L3) and
+Finished 2026-12-03: every part is built, but for what I ruled out (MoveNamespace::MoveSite's split, L3) and
 what each part records as left.  Kept as the record the code cites.  Each part said how far it had been looked into:
   - planned:   its steps are written and its figures counted;
   - outlined:  what would be done is known, and what must be found out before steps can be written is listed;
@@ -61,7 +61,7 @@ P0. WL: a dialog shown from input says so (question 1b).  CWindow::ShowModal's c
     Then the whole of IDEChecks.py, before P1.  Only 116 of its checks forbid "ERROR" in what the IDE prints, so
     the message is made a line every check forbids (Check in IDEChecks.py, as it forbids "A partial paint of" in
     every check when asked to): a dialog shown from input then fails the check that shows it.  Each one found is
-    a fault that is there today.  They are listed and put to the user, not mended unasked; those that are
+    a fault that is there today.  They are listed and put to me, not mended unasked; those that are
     commands with no Queue function are mended by P2's AddPosted.  The run finds what the checks do, no more: a
     dialog no check shows from input stays unfound until a person does it.
     Built 2026-11-29, CommonLibraries f218ac318 and HCP65-IDE c95e047.  The window counts itself in miInputDepth in
@@ -75,7 +75,7 @@ P0. WL: a dialog shown from input says so (question 1b).  CWindow::ShowModal's c
     alone), and the native explorer; after P0, 585 and the native explorer pass, and one fails on the new line:
       move-function-completion: "Choose the Header" shown from input to "Move ReadGauge to File".  The button
       beside Move to File's header field calls CIDEMoveClass::ChooseHeader from its click event, and that shows the
-      solution file chooser.  Not a command, so not P2's; not mended (put to the user).
+      solution file chooser.  Not a command, so not P2's; not mended (put to me).
     LogiCim builds and its checks pass; the HCP65 emulator (both programs), the tester, WindowInputTester and
     HCP65 Sculpt build; the IDE's 13 W65C816 debugger checks pass on the emulator built with P0.
 
@@ -118,7 +118,7 @@ P2. IDE: CIDEContent::Setup tells the set its window (SetPostWindow, beside SetC
     46 functions and their declarations.  Nothing a user sees changes: a posted command runs at the same tick its
     Queue function's Post did, on the same window (the content's).  As now, whether it is enabled is asked when it
     is run, not again at the tick.
-    Built 2026-11-29, 926d2a5, from the list the user approved ("Build P2 as shown").  The counts differed: 36 one-line
+    Built 2026-11-29, 926d2a5, from the list I approved ("Build P2 as shown").  The counts differed: 36 one-line
     Queue functions (35 above), the same at 273a571; 32 named only by a command (31), and the four left are
     CIDEIntroduceVariable::PostIntroduce, CIDEConfigurations::RequestEditDialog (called by code), CIDEResultsPane::Export
     (the pane's own command) and CIDEClaudePage::BrowseClicked (a button's click).  Of the 32: 14 name the real function
@@ -211,9 +211,9 @@ W2. IDE: the script is the content's look's watcher (CIDEScript is a CKeymapPage
 D. A form of rows as a component (R6, and what was behind it).  Built (questions 3 to 3l; D12 2026-12-03).
 ------------------------------------------------------------------------------------------
 
-How it came to this.  D began as two copied helpers, AddFormRow and CreateLabel, and where to put them.  The user
+How it came to this.  D began as two copied helpers, AddFormRow and CreateLabel, and where to put them.  I
 asked (2026-11-29) "Is there a Form view panel that contains (conceptually) rows?".  There isn't, and that is why
-the helpers were copied; the user then said "Plan the form component".
+the helpers were copied; I then said "Plan the form component".
 
 What is there.  WindowLib has no form.  "A form of rows" is a convention inside CDialog (WL Dialog.cpp): a plain
 CGridContainer (mpForm), a count of rows (miRows) and the rules in AddRow (:233) and AddDivider (:337): a gap row
@@ -239,7 +239,7 @@ again on a grid of their own:
          SNES Mapping dialog                   MakeFields: label, field, gap, three times a row     12 pairs
          the controllers' list (main window)   label, combo box; in a window that isn't a dialog    2
 
-Whether that is all of them (the user, 2026-11-29: "Have you caught every location in the IDE that uses a form like
+Whether that is all of them (2026-11-29: "Have you caught every location in the IDE that uses a form like
 structure?").  The table was first made from two things measured: who uses the dialog's row and label gaps
 outside CDialog, and who has an AddFormRow or a CreateLabel.  It was then searched for by its shape: in every
 function of the IDE and of WindowLib, every grid on which a label and something else are put on one row.  That
@@ -276,7 +276,7 @@ it is put: in a dialog, a tab, a settings page.  As the plan has it until the qu
   - AddText(text, dim or not): a row that is a line of text; CreateLabel(text, dim or not) for a label put
     somewhere by hand;
   - the first editor that takes the focus, for whoever shows the form;
-  - a row can be hidden and shown again (the user, 2026-11-29: "include hiding of rows in the plan").  WindowLib's
+  - a row can be hidden and shown again (2026-11-29: "include hiding of rows in the plan").  WindowLib's
     components have no hidden state (no SetVisible in CComponent or CGridContainer): what is hidden today is
     taken out of its grid and put back, as Build Configurations does with a folded section's grid
     (IDEBuildConfigurationsDialog.cpp:629) and Board Configuration with a row's breakouts.  So the form keeps,
@@ -294,7 +294,7 @@ What the emulator's three ask of it besides (read 2026-11-29, when they came int
 D1. WL: CForm, with a test of its own in TestWindowLib (rows' places and sizes, as TestDialog.cpp asserts them: it
     compares no pictures; and a row hidden, the rows under it moved up, and shown again where it was).  Nothing
     uses it yet.
-    D1's design (2026-11-29; shown to the user before it is written):
+    D1's design (2026-11-29; shown to me before it is written):
       CForm : CGridContainer, in WL Form.h and Form.cpp, made with OMalloc<CForm>(pWindow, psLook): the look's theme
       and dim font are what it draws labels with, so a form needs no dialog.  A row is a record the form keeps
       (SFormRow: the components it put on the row, each with its column and span, and the gap above it), not a
@@ -346,7 +346,7 @@ D1. WL: CForm, with a test of its own in TestWindowLib (rows' places and sizes, 
       it moved up by its height and its gap) and shown again where it was, the first row hidden taking the next
       one's gap.
 
-    D1 built 2026-11-29, CommonLibraries fa90acd51, to the design above, which the user approved ("Build D1 to this
+    D1 built 2026-11-29, CommonLibraries fa90acd51, to the design above, which I approved ("Build D1 to this
     design").  Not said above: SDialogLook moved from Dialog.h to Form.h (Dialog.h includes it, so no user of it
     changed), as Dialog.h must include Form.h for D2; SetLabelWidth's width replaces the label's text and gap, as
     Build Configurations' does.  A part already in the grid only has its cell changed when the form is placed again,
@@ -391,7 +391,7 @@ D4. IDE: the Editor, Duplicates and Claude pages are CForms, and File Templates'
     Templates' Name, Extension and File name labels were against their fields (0, not 6): they are now 12 from them,
     and its top bar 12 after each label and before Author (24), Scheme keeping its width (3j).  Pictures: the pages
     can't be pictured in a scripted run (it pictures Settings as it opens, on Keymap), so before and after were taken
-    on the unscripted IDE in Xephyr, Settings opened and each page clicked (the user chose it): only the decided
+    on the unscripted IDE in Xephyr, Settings opened and each page clicked (I chose it): only the decided
     moves, and 3i's combo.  IDEChecks.py as after S0; every other dialog's picture as D3's; every program builds,
     LogiCim's and the debugger checks pass.
 D5. IDE: Build Configurations' rows.  Each folding section is a grid today (maSections), taken off its page when
@@ -411,13 +411,13 @@ D6. IDE: the 33 places that write a label out.  Each is read: a line of text tha
     AddText; one put somewhere by hand becomes CreateLabel.
     Built 2026-11-29, c62cce4 and c393c34.  The count differed: 39 labels written out in the IDE's dialogs, not 33 (the
     settings pages, D4's, and the windows that aren't dialogs, the breadcrumbs, the Claude tab, the Find bar and
-    git's status, not counted); the user said go on with the 37 that are a form's (2 are rows of the configuration
+    git's status, not counted); I said go on with the 37 that are a form's (2 are rows of the configuration
     dialogs' lists).  19, each a line given to CDialog::AddEditor("", label), are CForm::AddText through the dialog's
     GetForm (a label put back in a local only to be set NULL now isn't); 17 are the form's CreateLabel: the editors
     of labelled rows (Signature:, Type: twice, Template Interface's), and those put by hand or across D3's and D5's
     forms (Change Signature's preview and error, Run Configurations' error, At and card lines, Build
     Configurations' toolchain, note, error, headings and totals).  The 37th, Find Duplicates' Of:, was made on the
-    main window, not the dialog's, and so wasn't drawn: the user said fix it in D6 (c393c34), and the dialog now says
+    main window, not the dialog's, and so wasn't drawn: I said fix it in D6 (c393c34), and the dialog now says
     what it searches for.  Every dialog's picture as D5's (Find Duplicates' after c393c34 but for its line), the same
     fonts; IDEChecks.py as after S0.
 D7. WL: CFileChooser's rows, if they fit without bending the form; and the Find in Files dialog's File mask and
@@ -445,30 +445,30 @@ D10. HCP65 emulator: SNES Mapping's MakeFields is a CForm of three pairs a row.
 D11. HCP65 emulator: the controllers' list is a CForm of two rows.
      D9 to D11 are HCP65's commits, after D2.  The emulator has no checks of its dialogs (its only scripted
      settings are HCP65_EMULATOR_SECONDS, _TRACE and _VERIFY_REDRAW), so each is proved by a picture of it
-     before and after, taken as the user's recipe for real input has it (an isolated X server, asked for
-     first), and compared: the same pixels, or the difference said and put to the user.
+     before and after, taken as my recipe for real input has it (an isolated X server, asked for
+     first), and compared: the same pixels, or the difference said and put to me.
 
      Built 2026-11-29, HCP65 4a751e3 (D9), 0ac755f (D10) and 13eae13 (D11).  D9: Board Configuration's mpRows is a
      CForm, the picture a row across it, a socket's label and combo box a row (AddRow's number kept in
      maiComboRows), its breakouts AddPair'd and RemovePair'd as the combo box changes; miNumRows, AddRowGap and
      BOARD_CONFIGURATION_COLUMNS went.  D10: MakeFields is a CForm, SNES_MAPPING_COLUMNS pairs a row: four, not the
      three said above.  D11: the controllers' list is a CForm on the main window's panel, given the app's look.
-     Pictures (the user allowed Xephyr for all three): the emulator unscripted on Xephyr :5, given a machine with an
+     Pictures (I allowed Xephyr for all three): the emulator unscripted on Xephyr :5, given a machine with an
      LCD and SNES Board and a VIA Board with two breakouts so the controllers' list and the breakouts show, before
      and after.  What moved: Board Configuration's breakouts are 12 from their combo box, the combo boxes 12
      narrower (3f); SNES Mapping's pairs 12 closer, the fields wider (3f), and, not decided, the 4 pixel gap its grid
      had after its last row of fields is gone, so the controller's picture and the buttons are 4 higher and the
-     dialog 4 shorter (the user, told: "doesn't matter"); the controllers' list the same pixels (its gap was painted in the panel's colour, the form's
+     dialog 4 shorter (told to me: "doesn't matter"); the controllers' list the same pixels (its gap was painted in the panel's colour, the form's
      is empty over that panel).  The 3D picture turns and the shell's cursor blinks, so those differ between any two
      pictures.  The emulator builds; the 13 W65C816 debugger checks pass on it.
      At the end (2026-11-29): the IDE's solution (HCP65IDE.sln) and CommonLibraries' TestWindowLib.sln build with
      MSBuild (VS 2019 under Wine, Release, MSVC-x64, from git archive copies), no errors.  The design pages say what
      changed (WindowLib's components.md and input.md, CommonLibraries 00b7d8cce; the IDE's architecture.md and
      checks.md, 1da3e3c).  Their references to code weren't resolved then: the five solutions' index, run capped but on 8
-     threads beside another session's work, squeezed the machine and was stopped, and the user said leave it ("Not
+     threads beside another session's work, squeezed the machine and was stopped, and I said leave it ("Not
      now", and later "We'll get to it when there is more memory").  They were on 2026-12-03 (D12).  architecture.md named CIDERename::QueueRename, which had gone before this plan; its sentence is rewritten.
 D12. The design pages' references to code resolved against the five solutions, as D's note above left undone.  In
-     detail (2026-12-03, the user: "Plan 2 and 3"); not a go-ahead.  Found that day: the memory is there now (this
+     detail (2026-12-03: "Plan 2 and 3"); not a go-ahead.  Found that day: the memory is there now (this
      machine has 125 GB, 99 free), and another session made the symbol table of all five of mkdocs.yml's solutions
      at 14:07 (HCP65 Website/.symbols).  hcp65index -resolve over every page against that table (a script in the
      session's scratchpad, as code_references.py calls it): 152 pages, 6001 references resolve, no warnings, six
@@ -508,7 +508,7 @@ To find out before D1:
   - hiding: what the focus does when the row that has it is hidden, and whether a hidden first row's gap is the
     next row's to lose (the first row shown has no gap above it);
   - which of the 33 labels are rows.
-What was found (2026-11-29, by reading; none of it a choice for the user):
+What was found (2026-11-29, by reading; none of it a choice for me):
   - An empty column.  CGridContainer gives a column no component sits only in no size and no weight; a component
     spanning it shares what it needs and its weight among the spanned columns that have weight, or gives them to
     the last (CalculateTracks).  So a row across the form can span every column: the form keeps how many columns its
@@ -619,7 +619,7 @@ S0. The 12 steps no check uses (question 2, which says why for each).  Before S1
         that uses undo.  Each is shown to pass on the code as it is, and to fail with its step's branch broken;
       - templateinterface with nothing after it: left, as its forms with an argument run every line it does;
       - group, endgroup, menu and indextemplates: taken out, with their names in IDEScript.h's list.
-    Built 2026-11-29, 9dfc821.  The user, asked whether any of the four is run by hand: "Nope, none are run by hand".
+    Built 2026-11-29, 9dfc821.  Asked whether any of the four is run by hand: "Nope, none are run by hand".
     The checks: move-members-push-down-dialog, introduce-parameter-dialog (Introduce Field's dialog a second step of
     it, typing miTwice as the name it suggests is taken), extract-interface-dialog, extract-class-dialog (its field's
     name typed too), each beside its sister; redo in find-bar-replace, as redo, a line printed and undo again, so what
@@ -645,7 +645,7 @@ S2. Each function is given its argument (what follows the prefix) in place of th
     counted by hand go with the lengths.  The branches for more than one name become a function for each name,
     over the one that does the work.  Saving after a refactoring becomes one function.  This is rewriting, a few
     functions at a time, each proved by the checks that use its steps.
-    Planned in detail 2026-12-03 (the user: "Plan S2 and K in detail please"); not a go-ahead.  See "S2 in detail"
+    Planned in detail 2026-12-03 ("Plan S2 and K in detail please"); not a go-ahead.  See "S2 in detail"
     below.
 
 Checked by: every check runs through it, so the whole of IDEChecks.py proves S1, for the steps the checks use.
@@ -893,7 +893,7 @@ Not planned as steps: there is no one change to make to them all, and each is as
 What is proposed is one trial, RemoveParameter, to see what it costs and whether the result reads better
 (question 4), and after that a function is split when it is next being changed for another reason.
 
-The trial, built 2026-11-29 (the user: "Have a go at splitting RemoveParameter into one function per phase, see if it
+The trial, built 2026-11-29 ("Have a go at splitting RemoveParameter into one function per phase, see if it
 is better"): RemoveParameter (476 lines, 56 locals, counted again) is now 42 lines and 3 locals, running five
 functions in turn, each going on only if the one before found what it needs: FindRemovedParameter (79 lines, 16
 locals), FindOwnTemplates (143, 24), FindRemovedArguments (107, 19), MakeRemovalEdits (60, 9) and ApplyRemoval (57,
@@ -905,7 +905,7 @@ has 24 locals, not 56.  Not done: FindOwnTemplates is still two loops (the decla
 template<...>), which could be two functions.  Checked by the whole of IDEChecks.py, 591 pass (extract-template-
 assembly, template-fold and template-remove are the checks that remove a parameter).
 
-In detail (2026-12-03, the user: "plan out the last 4 still open items"); not a go-ahead.  Counted again at 28b4ebe
+In detail (2026-12-03: "plan out the last 4 still open items"); not a go-ahead.  Counted again at 28b4ebe
 (body lines, a script in the session's scratchpad, tools/longfuncs.py): 31 functions over 200 lines and 112 over 100.
 Three of the 31 are the script's and the content's (CIDEScript::RunStartup 252, CIDEScript::FindEditStep 246,
 CIDEContent::Setup 208), and they are left out here.  The 15 longest refactoring functions were each read whole.
@@ -978,7 +978,7 @@ L1 (M each) The split, as RemoveParameter's: a function for each phase, in the o
     locals.
 
 L2 (S) The end the refactorings that make files share: recorded at L1 for ExtractClass::Extract and MoveClass::Move,
-    and New File's Create is a third.  In detail (2026-12-03, the user: "Plan 2 and 3"; the six splits of L1 stay
+    and New File's Create is a third.  In detail (2026-12-03: "Plan 2 and 3"; the six splits of L1 stay
     out, "Leave 1 out"); not a go-ahead.  After BeginCreating and CreateFile each puts its new files' text in by an
     edit apiece (so undo empties them), checks the edits don't overlap, applies them, saves every file, calls
     EndCreating told whether it was written, and has the model and the projects read again:
@@ -1026,7 +1026,7 @@ L2 (S) The end the refactorings that make files share: recorded at L1 for Extrac
     343 checks pass, then the full run 707 of 707 (599 s, beside another session's run of the checks).
 
 L3 (M each) The five splits with care that are worth it, planned (question 30); MoveNamespace::MoveSite won't be done.
-    In detail (2026-12-03, the user: "Plan the five, close MoveSite as won't do"); not a go-ahead.  Each read again at
+    In detail (2026-12-03: "Plan the five, close MoveSite as won't do"); not a go-ahead.  Each read again at
     cbbf3d7 (the counts are body lines and locals, tools/longfuncs.py and a script that outlines a function, both in
     the session's scratchpad).  As L1: a function for each phase in the order they run, the locals that cross phases
     in a struct with Init and Kill beside the function, the bodies moved as they are, one commit each checked by its
@@ -1128,7 +1128,7 @@ V. The libraries (R6).  Built (questions 26, 27): V1 to V3 2026-12-03, the GitLi
     "--error-unmatch").  This one is mechanical after all: its body becomes that one call.
     Built with CleanupPlan3's P8, 4e13645: IsTracked is one RunOnPath call.
 
-In detail (2026-12-03, the user: "plan out the last 4 still open items"); not a go-ahead.  VisualStudioLib and BuildLib
+In detail (2026-12-03: "plan out the last 4 still open items"); not a go-ahead.  VisualStudioLib and BuildLib
 are HCP65-IDE/Libraries, not CommonLibraries, so nothing outside this repository changes.
 
 V1 (M) VcxProject's element finding (VisualStudioLib/VcxProject.cpp, at HCP65-IDE 28b4ebe).
@@ -1218,7 +1218,7 @@ fixed time (wait:1500 is 59 of them, wait:6000 13): a check that waits too littl
 waits too much costs the time on every run.  What would mend them: the list in files by what is checked, and waits
 for the thing waited for (as waitindex waits for the index).
 
-Planned in detail 2026-12-03 (the user: "Plan S2 and K in detail please"); not a go-ahead.
+Planned in detail 2026-12-03 ("Plan S2 and K in detail please"); not a go-ahead.
 
 What was found (2026-12-03, HCP65-IDE 37cec9d, by reading and by scripts in the session's scratchpad):
   - IDEChecks.py is 7,489 lines now: 1,425 of constants and fixtures (about 70 Make...Copy functions, and
@@ -1267,11 +1267,11 @@ K2 (S) Times.  Each check's line says how long it took ("pass usages-rename  6.2
     reads the pass and FAIL lines (build/cleanup3tools' scripts were searched).  Its checksver.py finds checks by
     their text in IDEChecks.py, so K4 breaks it; it served CleanupPlan3, which is finished.
     Built 2026-12-03, 8b1c8a6.  Two full runs side by side (one from before S2a, one of S2a) fail the same two
-    checks, startup-project-one-application and build-options-built, which S2 didn't touch: left for the user.
+    checks, startup-project-one-application and build-options-built, which S2 didn't touch: left for me.
     build-options-built's wait:300 was too short (K3a's built mended it).  startup-project-one-application failed
     while another session had Libc65's files changed and not committed: printstartup called any project row with a
     font bold, and Solution Explorer gives a project with a changed file the modified colour's font (the Kernel
-    solution builds the real HCP65/Libraries/Libc65).  The user asked for the cause, then for the fix: printstartup
+    solution builds the real HCP65/Libraries/Libc65).  I asked for the cause, then for the fix: printstartup
     calls a row bold only in the bold font, in whatever colour (2026-12-03).
     debug-breakpoint-disabled timed out once in the S2a run, with two full runs beside it, and passed 5 of 5
     times alone: a K3 wait to look at.
@@ -1365,7 +1365,7 @@ K6 (S) stopped and settled with no session (question 23): the step ends with "Sc
     the checks wait for built before it), and Restart keeps the session.  So both steps end with the line when
     IsDebugging is false (SayNoSession).  One check, debug-no-session, has both cases: before start, and after stop.
 
-In detail, the rest (2026-12-03, the user: "plan out the last 4 still open items"); not a go-ahead.
+In detail, the rest (2026-12-03: "plan out the last 4 still open items"); not a go-ahead.
 
 K7 (M) The written waits left.  54 in the checks, 53.75 s; the 55th counted at K3g is inside debug-settled's
     comment.  Sorted by what they wait for, from the steps on either side (a script in the session's scratchpad,
@@ -1477,21 +1477,21 @@ K4.
 2026-12-03, the last open parts planned in detail: N1, V1 to V3, L0 and L1, K7 and K8 (questions 25 to 28).  Proposed:
 L0 first (a bug), then N1 and K8 (small), then V2, V3 and V1, then K7 a letter at a time, then L1 as question 28
 says.
-2026-12-03, all of that built; then the last two planned (the user: "Leave 1 out.  Plan 2 and 3", 1 being L1's six
+2026-12-03, all of that built; then the last two planned ("Leave 1 out.  Plan 2 and 3", 1 being L1's six
 splits with care): L2, the end the refactorings that make files share, and D12, the references to code.  Proposed:
 D12 first (it is mostly checking), then L2 once question 29 is answered.
-2026-12-03, D12 and L2 built; then L1's six with care looked at again (the user: "Tell me about splits with care.  Is
+2026-12-03, D12 and L2 built; then L1's six with care looked at again ("Tell me about splits with care.  Is
 this something we look into or do we close it as won't do?"): waiting for each to be changed for another reason
 hadn't worked (L2 changed MoveClass::Move and didn't split it).  L3 planned: a to e, shortest first.
 
 
-Questions for the user
-----------------------
+Questions for me
+----------------
 
-1. Decided (the user, 2026-11-28: "Yes", to "Shall P use AddPosted?"): a command is told it is posted by how it is
+1. Decided (2026-11-28: "Yes", to "Shall P use AddPosted?"): a command is told it is posted by how it is
    added, CCommandSet::AddPosted, and the set is told its window once, CCommandSet::SetPostWindow (P1, P2; C
    below).  Not a go-ahead to build it.  How it was come to:
-   The question as first put had two choices, A and B.  The user asked "Is there another better solution for how
+   The question as first put had two choices, A and B.  I asked "Is there another better solution for how
    is a command told it is posted?".  Looking found two faults in the choices first given, and a third choice:
      - 31 of the 33 lines that add these commands are "pCommands->Add(...)->SetEnabledCheck(...);", and
        SetEnabledCheck returns nothing, so a SetPosted can't be put on the end of the line as A said;
@@ -1515,20 +1515,20 @@ Questions for the user
      - posting every command, so none is told.  A command would run after the keys typed later in the same batch
        (paste and then a letter would put the letter first).
 
-1d. Decided (the user, 2026-11-29: "Post it (Recommended)", then "Fix the script too (Recommended)"): P0's one dialog
+1d. Decided (2026-11-29: "Post it (Recommended)", then "Fix the script too (Recommended)"): P0's one dialog
    shown from input, Move to File's chooser, is posted from its button's click; and as that left
    move-function-completion waiting for a chooser the script had already answered past, the script's DialogTick
    waits for the calls a dialog's keys posted before answering it.  The others considered: leaving it failing,
    recorded in CleanupReview2.txt.
 
-1b. Decided (the user, 2026-11-28: "Sounds like the check should be added."): CWindow::ShowModal says in the log
+1b. Decided (2026-11-28: "Sounds like the check should be added."): CWindow::ShowModal says in the log
    when it is called while input is being handled, as a step before P1 (P0).  Each dialog the IDE's checks then
-   show from input is a fault there today, listed and put to the user.  When the question was put, the mark was
+   show from input is a fault there today, listed and put to me.  When the question was put, the mark was
    said to be kept by the input reader; that was wrong, as the checks' input doesn't come through the reader, and
    P0 says where it is kept.  The other considered: no check, the rule staying one that is only written down.
    Not a go-ahead to build it.
 
-1c. Decided (the user, 2026-11-29: "Use the weak pointer (1)"), asked while P1 was being built: a posted command
+1c. Decided (2026-11-29: "Use the weak pointer (1)"), asked while P1 was being built: a posted command
    holds its window by a Weak<CWindow> (W_Pointer), and so does the set its post window; a command's Free takes its
    posted run back (CWindow::CancelPosted) if that pointer is still set.  A weak pointer is NULL before the Free of
    any object freed with its object (StandardLib's weak-references.md), so the Free touches no window that is going,
@@ -1540,13 +1540,13 @@ Questions for the user
    is the combo box's, whose menu is held by neither kind of pointer); a Nes pointer, which would keep a window
    alive while any posted command of it is.
 
-2. Decided (the user, 2026-11-28: "record it as: seven checked, one left alone, four removed"): of the 12 steps no
+2. Decided (2026-11-28: "record it as: seven checked, one left alone, four removed"): of the 12 steps no
    check uses, seven get a check before S1, one is left as it is and four are taken out (S0; A below).  Not a
-   go-ahead to build it.  How it was come to: the user asked of the first form of the question "Take a closer
+   go-ahead to build it.  How it was come to: I asked of the first form of the question "Take a closer
    look and see if you can give me a more solid suggestion".  Looked into one by one, they aren't one kind of
    thing, so one answer for all twelve was the wrong question.  None is built from pieces by a check, and four
    were never in a check since they were written (pushmembersdown, indextemplates:, renamefilesearch:, endgroup,
-   by git log -S).  Not asked: whether the user runs any of the four by hand; if so they stay.
+   by git log -S).  Not asked: whether I run any of the four by hand; if so they stay.
    A (chosen): by what each is.
      Seven get a check before S1, because five of them are the only way a check reaches something of the IDE's
      that no check covers today.  These are holes in the checks, not only in the script:
@@ -1574,87 +1574,87 @@ Questions for the user
    B: keep all twelve, moved on trust.  S1 moves their bodies unchanged, so only their rows in the table are new.
    C: take all twelve out.  Cheapest, and it would take out the only hooks to five things worth checking.
 
-2a. Decided (the user, 2026-11-29: "1."), asked while S0 was built: renamefilesearch:'s check gives its own copy of
+2a. Decided (2026-11-29: "1."), asked while S0 was built: renamefilesearch:'s check gives its own copy of
    Input/RenameFile a text file (Notes.txt, naming Engine.h, an item of the copy's Engine.vcxproj), so the search for
    text occurrences has something to find.  No fixture had a project's .txt or .md naming a file.  The others
    considered: Notes.txt in Input/RenameFile itself, which 15 of the 16 checks that copy it would see (their project
    files' lines and the dialog's counts, with its text search ticked as it starts, would change); and checking only
    the comments half (renamefilesearch:c-), leaving the text search unchecked.
 
-3. Decided (the user, 2026-11-29: "Plan the form component"): D is a form component in WindowLib, not two
+3. Decided (2026-11-29: "Plan the form component"): D is a form component in WindowLib, not two
    helpers moved.  It was first put as where AddFormRow and CreateLabel should go (on CDialog, in the IDE, one of
-   each, or only the copies taken out), with both on CDialog recommended.  The user asked to clarify, and then:
+   each, or only the copies taken out), with both on CDialog recommended.  I asked to clarify, and then:
    "Is there a Form view panel that contains (conceptually) rows?".  There was none, which was the cause of the
    copies; the choices put then were the form component (recommended), the two helpers on CDialog, or helpers
    now and the form later.  Not a go-ahead to build it.  Its own questions follow, to be asked one at a time.
 
-3a. Decided (the user, 2026-11-29: "A grid"): the form is a grid, CForm deriving from CGridContainer, and a row
+3a. Decided (2026-11-29: "A grid"): the form is a grid, CForm deriving from CGridContainer, and a row
    is cells in it, as it is in CDialog now.  A section that folds is a form of its own.  The other considered: a
    form that holds row objects which can be hidden, shown, taken out or disabled one at a time; nothing in the
-   IDE asks for it yet.  Asked because the user's own words were a panel that "contains (conceptually) rows".
+   IDE asks for it yet.  Asked because my own words were a panel that "contains (conceptually) rows".
    Not a go-ahead to build it.
 
-3b. Decided (the user, 2026-11-29: "CForm."): the component is CForm.  No class in CommonLibraries, the IDE,
+3b. Decided (2026-11-29: "CForm."): the component is CForm.  No class in CommonLibraries, the IDE,
    LogiCim or HCP65 has "Form" as a word of its name.  The others considered: CFormContainer, as WindowLib's
-   layouts are named, and CFormPanel, nearest the user's own "Form view panel", which would be WindowLib's only
+   layouts are named, and CFormPanel, nearest my own "Form view panel", which would be WindowLib's only
    panel.
 
-3c. Decided (the user, 2026-11-29: "the emulator's three hand-built forms should be done as steps of this plan"):
+3c. Decided (2026-11-29: "the emulator's three hand-built forms should be done as steps of this plan"):
    they are steps D9 to D11, in HCP65's repository, after CDialog has the form.  The plan had recommended
    designing for them and recording them for later.  Read when they came in: Board Configuration doesn't show
    and hide rows, as this file had it; a row's third part comes and goes, which a grid does.  SNES Mapping is
    pairs beside each other (question 3e).  Not a go-ahead to build them.
 
-3d. Decided (the user, 2026-11-29: "The form's 12 (recommended): every form in the IDE is spaced alike, and the
+3d. Decided (2026-11-29: "The form's 12 (recommended): every form in the IDE is spaced alike, and the
    form has one gap to know about.  The pages' editors move 4 pixels to the right"): a form's labels are
    TM_DialogLabelGap (12 pixels) from their editors everywhere; the settings pages lose their own 8 (File
    Templates' 6), and their gap columns and defines go.  A change a user can see, and meant.  The other
    considered: the form told its gap, the pages keeping 8.  Not a go-ahead to build it.
 
-3f. Decided (the user, 2026-11-29: "12"): the gap before a pair that isn't the row's first, and so before a
+3f. Decided (2026-11-29: "12"): the gap before a pair that isn't the row's first, and so before a
    row's right part, is TM_DialogLabelGap, 12 pixels, in every form; the form has no setting for it.  Build
    Configurations stays as it is (12 today); SNES Mapping's pairs come 12 closer (24 today); Board
    Configuration's breakouts move 12 from their combo box (none today).  The emulator's two changes can be seen
    and are in D9 and D10's pictures.  How the breakouts are drawn wasn't looked at when this was asked.  The
    other considered: the form told the gap.  Not a go-ahead to build it.
 
-3g. Decided (the user, 2026-11-29: "Make the rows 4 pixels apart passed in as a parameter somewhere meaningfil if
+3g. Decided (2026-11-29: "Make the rows 4 pixels apart passed in as a parameter somewhere meaningfil if
    possible", then, of where, "A CForm setting the pages pass"), asked before D4: the settings pages' rows are 4 pixels
    apart, where they touch today, and the pages say so: CForm::SetRowGap, the theme's TM_DialogRowGap unless set, which
    the four pages give 4.  The pages grow by 4 pixels a row (the Editor page 28, Duplicates and Claude 12; File
    Templates' editor 8 shorter).  The others considered: the theme's metric alone, the pages saying nothing (it was
    recommended); a metric of the form's own (TM_FormRowGap).  First put as: the form's 4 (recommended) or the rows
    touching, by a setting the pages give 0.
-3h. Decided (the user, 2026-11-29: "Right part, 12 (Recommended)"): the Claude page's "..." Browse button is the Folder
+3h. Decided (2026-11-29: "Right part, 12 (Recommended)"): the Claude page's "..." Browse button is the Folder
    row's right part, 12 pixels after the field (3f), where it is 8 in a grid of its own today; that grid and
    IDE_CLAUDE_PAGE_GAP go, and the field is 4 pixels narrower.  The other considered: the field and button kept as a
    grid of their own, 8 apart, as the row's editor.
 
-3i. Decided (the user, 2026-11-29: "Keep it (Recommended)"), seen in D4's pictures: with Browse the Folder row's right
+3i. Decided (2026-11-29: "Keep it (Recommended)"), seen in D4's pictures: with Browse the Folder row's right
    part (3h), the Claude page's "Claude Code is started in" combo box above it ends where the Folder field ends, 56
    pixels short of the button's right edge where it reached it before.  A row's editor stays in its column.  The
    others considered: the field and button kept as one editor; CForm spanning a row's last editor to the form's
    edge, which would make Board Configuration's combo boxes change width as their breakouts come and go.
-3j. Decided (the user, 2026-11-29: "No share unless it stretches (Recommended)"), asked in D4: an editor that doesn't
+3j. Decided (2026-11-29: "No share unless it stretches (Recommended)"), asked in D4: an editor that doesn't
    stretch (as a grid has it: not aligned to stretch and with a desired width) and is followed on its row by a pair
    with a label takes no spare width, so the next pair follows it 12 pixels on (File Templates' Scheme, then
    Author).  Rows of one pair are as they were.  As first built it was any editor not its row's last; a section of
    Build Configurations with only check boxes and their places would then have had no spare width and been
    centred, so a right part after an editor doesn't count.  The others considered: Author's label moving mid-bar as
    the spare width is shared; the top bar left a grid with its 6 and 24 pixel gaps.
-3k. Decided (the user, 2026-11-29: "A CForm per section (Recommended)"), D5's design: each folding section of Build
+3k. Decided (2026-11-29: "A CForm per section (Recommended)"), D5's design: each folding section of Build
    Configurations, and its Name, Toolchain and Project head, is a CForm (labels IDE_BUILD_DIALOG_LABEL_WIDTH wide,
    the places right parts), as each section is a grid today; a page stays a grid of headings and sections, and a
    section folds by being taken off it.  The other considered: a page one CForm whose sections fold by HideRow,
    which would need a gap per row (12 before the project's own heading, 4 before a section, none under a heading).
 
-3l. Decided (the user, 2026-11-29: "Keep it (Recommended)"), seen in D7's pictures: Find in Files' File mask and
+3l. Decided (2026-11-29: "Keep it (Recommended)"), seen in D7's pictures: Find in Files' File mask and
    Replace with row as a CForm row of two pairs.  The File mask field is 12 from its label, 4 further right; in Replace
    in Files "Replace with:" follows the File mask field 12 pixels on and its field takes the rest, where a quarter of
    the spare width sat between them before.  The other considered: the row left a grid, 8 pixel gaps and the quarter
    gap, and D7 dropped for the dialog.
 
-3e. Decided (the user, 2026-11-29: "Yes"): a row of a CForm may have more than one label and editor.  A pair after
+3e. Decided (2026-11-29: "Yes"): a row of a CForm may have more than one label and editor.  A pair after
    the first goes in the next three columns (gap, label, editor), and each column of labels lines up down the
    form.  A row's right part (Build Configurations', Board Configuration's) is a second pair with no label, so
    the form has one idea, not two.  SNES Mapping (D10), File Templates' top bar (with D4) and the Find in Files
@@ -1662,10 +1662,10 @@ Questions for the user
    that changed when the emulator's forms came into the plan (3c).  The other considered: left out, CreateLabel
    serving the labels.  Not a go-ahead to build it.
 
-4. Decided (the user, 2026-11-29: "Have a go at splitting RemoveParameter into one function per phase, see if it is
+4. Decided (2026-11-29: "Have a go at splitting RemoveParameter into one function per phase, see if it is
    better", then "and the RemoveParameter split if appropriate"): the trial is built, see L.
 
-5. Decided (the user, 2026-11-29: "The dialog's look (Recommended)"): W's one place is the dialog's look.  SDialogLook
+5. Decided (2026-11-29: "The dialog's look (Recommended)"): W's one place is the dialog's look.  SDialogLook
    carries a CDialogWatcher (WindowLib's, which the keymap page uses already); CDialog::Show tells it before a dialog
    is shown and after it closes.  The IDE's look's watcher is its script, every other program's NULL; the 46
    WatchDialog and 28 StopWatchingDialog calls go, every dialog is stopped watching when it closes, and the six file
@@ -1673,58 +1673,58 @@ Questions for the user
    (the IDE has none that isn't a CDialog, and a window knows nothing of the buttons to answer); keeping the calls
    and adding the 17 missing stops.  Not a go-ahead to build it.
 
-6. Decided (the user, 2026-11-29: "Keep the list, fix CLAUDE.md (Recommended)"): which variables make a run scripted
+6. Decided (2026-11-29: "Keep the list, fix CLAUDE.md (Recommended)"): which variables make a run scripted
    stays as gaszIDEScriptVariables has it (47 of 65; a variable that only changes a script step, names a file or is
    for checking doesn't drive a run); E2's struct records it of each variable, and HCP65-IDE's CLAUDE.md, which says
    any HCP65_IDE_* variable does, is corrected.  The other considered: any variable but the checking-only ones
    scripting a run, as CLAUDE.md says, so SETTINGS, KEYMAP, SAVE_LAYOUT or SYSTEM_OPEN alone would.  Not a go-ahead
    to build it.
 
-7. Decided (the user, 2026-11-29: "A file per chain (Recommended)"): S1's step functions go into a file for each of the
+7. Decided (2026-11-29: "A file per chain (Recommended)"): S1's step functions go into a file for each of the
    five chains, by what they drive (IDEScriptCommands.cpp, IDEScriptEdit.cpp, IDEScriptUsages.cpp, IDEScriptOutput.cpp,
    IDEScriptView.cpp, items of the project); IDEScript.cpp keeps the class, the table and the dialog watching.  The
    other considered: everything in IDEScript.cpp, about 5,300 lines.  Not a go-ahead to build it.
 
-8. Decided (the user, 2026-11-29: "Keep them (Recommended)"): the 20 step names that only show a refactoring's dialog
+8. Decided (2026-11-29: "Keep them (Recommended)"): the 20 step names that only show a refactoring's dialog
    stay steps, moved by S1 as rows like the rest.  They show the dialog from the script's tick without the command's
    enabled check or its post.  The other considered: the 32 checks that use them moved to command:Refactor.<Name> and
    the 15 rows dropped before S1.  Not a go-ahead to build it.
 
-9. Decided (the user, 2026-11-29: "With the assembly renaming (Recommended)"): G2's six label functions go into
+9. Decided (2026-11-29: "With the assembly renaming (Recommended)"): G2's six label functions go into
    CIDERenameAssembly, which is already what Rename changes in hand-written assembly's labels and comments; the
    signature's model stays plain C++.  The others considered: with the model, as they take a signature; left in Change
    Signature.  Not a go-ahead to build it.
 
-10. Decided (the user, 2026-11-29: "CIDESignatures (Recommended)"): G1's class is CIDESignatures, in IDESignatures.h
+10. Decided (2026-11-29: "CIDESignatures (Recommended)"): G1's class is CIDESignatures, in IDESignatures.h
    and .cpp, reached by GetSignatures(), named for what it keeps and finds as CIDEUsages and CIDEDefinitions are.  The
    others considered: CIDESignatureModel, CIDESignatureFinder.  Not a go-ahead to build it.
 
-11. Decided (the user, 2026-11-30: "SDialogLook::Init (Recommended)"), asked while W1 was built: SDialogLook has an
+11. Decided (2026-11-30: "SDialogLook::Init (Recommended)"), asked while W1 was built: SDialogLook has an
    Init(pcTheme, pcDimFont), which sets the watcher NULL, and the 19 places that filled a look in by hand call it.
    The other considered: an assignment of the watcher beside the two at each place.
 
-12. Decided (the user, 2026-11-30: "The 11 checks' only (Recommended)"), asked while E2 was counted: the struct holds
+12. Decided (2026-11-30: "The 11 checks' only (Recommended)"), asked while E2 was counted: the struct holds
    the 11 HCP65_IDE_* variables the features read (eight *_EDITS, CLEANUP, RECENT, SYSTEM_OPEN), not 14; HOME,
    USERNAME and USER, the system's, stay read where they are.  The other considered: all 14.
 
-13. Decided (the user, 2026-11-30: "Go on, drop claudemenu (Recommended)"), asked while S1 was counted: the chains
+13. Decided (2026-11-30: "Go on, drop claudemenu (Recommended)"), asked while S1 was counted: the chains
    are 210 branches and 284 rows (RunOutputStep is four parts, and RunUsagesStep's link to it no branch), and
    gaszIDEScriptCommands' claudemenu, which RunCommand has no branch for, goes with the list.  Five rows are
    prefixes without a colon (pullable, pushable, pullup, pushdown, makeconst), as their compares are.  The other
    considered: a claudemenu row that does nothing.
 
-14. Decided (the user, 2026-11-30: "A free function (Recommended)"), asked while G was built: AppendPlace, which both
+14. Decided (2026-11-30: "A free function (Recommended)"), asked while G was built: AppendPlace, which both
    halves call (PrintSignature, moved with the model, and FindConflicts four times), so not the refactoring's alone
    as G's findings said, is AppendIDEPlace, a free function in IDESignatures beside AppendIDERangeText, which the
    model uses too.  The other considered: a member of CIDESignatures that FindConflicts calls through.
 
-15. Decided (the user, 2026-11-30: "New CIDERenameAssembly feature (Recommended)"), asked while G2 was built: no class
+15. Decided (2026-11-30: "New CIDERenameAssembly feature (Recommended)"), asked while G2 was built: no class
    CIDERenameAssembly existed, and the six label functions use the content (its code model, documents and build
    configurations), so CIDERenameAssembly is a new feature in IDERenameAssembly.h and .cpp beside the free functions,
    made by the content, the six its members.  The others considered: free functions given the content; into
    CIDESignatures after all.
 
-16. Decided (the user, 2026-12-03: "Function per name (Recommended)"): (a).  Not a go-ahead to build it.
+16. Decided (2026-12-03: "Function per name (Recommended)"): (a).  Not a go-ahead to build it.
    How a step that answers to several names knows which it was given:
    (a) Recommended: a function for each name, over a worker given what the names differ by (EditRenamable is
      RenameAtCaret(NULL), EditRename is RenameAtCaret(szArgument)).  The table then says what each name runs, and
@@ -1734,7 +1734,7 @@ Questions for the user
      fewer lines.  But either every step function takes a third parameter that 178 of them don't use, or there are
      two kinds of row.
 
-17. Decided (the user, 2026-12-03: "Say so, checks fail (Recommended)"): (a).  Not a go-ahead to build it.
+17. Decided (2026-12-03: "Say so, checks fail (Recommended)"): (a).  Not a go-ahead to build it.
    Whether a step the IDE doesn't know, or an argument it can't read, says so:
    (a) Recommended: it prints "Script step <step>: <what is wrong>", and IDEChecks.py forbids that line in every
      check.  Today a mistyped edit step does nothing silently, so a check whose expected lines don't depend on it
@@ -1743,7 +1743,7 @@ Questions for the user
      be mended: the first run finds them.
    (b) Left as it is.
 
-18. Decided (the user, 2026-12-03: "By feature area (Recommended)"): (a).  Not a go-ahead to build it.
+18. Decided (2026-12-03: "By feature area (Recommended)"): (a).  Not a go-ahead to build it.
    How the list of checks is split:
    (a) Recommended: by area, the feature a check is about (K4's nine), each with the fixtures only it uses.  A new
      check's place is plain from its name.
@@ -1751,7 +1751,7 @@ Questions for the user
      with its checks, but one feature's checks end up in several files.
    (c) Not split: K1 to K3 only.  The file stays one list of about 6,000 lines.
 
-19. Decided (the user, 2026-12-03: "Named delay step (Recommended)"): (a).  Not a go-ahead to build it.
+19. Decided (2026-12-03: "Named delay step (Recommended)"): (a).  Not a go-ahead to build it.
    The waits that are the IDE's own delays (quick info, completion, caret usages, the edits delay, the user file's
    save), about 40 s a run:
    (a) Recommended: a step that waits out a named delay, waitdelay:<name>, as long as the IDE's own constant for it
@@ -1761,56 +1761,56 @@ Questions for the user
    (c) A clock the script moves on, so no real time passes.  This saves the 40 s, but every timer in the IDE would
      have to read that clock: much the biggest change of the three.
 
-20. Decided (the user, 2026-12-03: "Find the fix", then "Fix printstartup (Recommended)"): startup-project-one-
+20. Decided (2026-12-03: "Find the fix", then "Fix printstartup (Recommended)"): startup-project-one-
    application failed at K2 and passed later, untouched.  The cause, found: printstartup called any project row with
    a font bold, and a project with a changed file has the modified colour's font (another session had Libc65's
    files changed).  Built, 0c70bee: printstartup calls a row bold only in the bold font.
 
-21. Decided (the user, 2026-12-03: "Leave it (Recommended)"): build/cleanup3tools/checksver.py, which K4 broke
+21. Decided (2026-12-03: "Leave it (Recommended)"): build/cleanup3tools/checksver.py, which K4 broke
    (it finds checks by their text in IDEChecks.py), is left as it is: CleanupPlan3, which it served, is finished.
 
-22. Decided (the user, 2026-12-03: "Private copies (Recommended)"): each run of the checks copies Input/Debugging
+22. Decided (2026-12-03: "Private copies (Recommended)"): each run of the checks copies Input/Debugging
    and Input/Debugging65C64 into a folder of its own (K5), so two runs side by side don't empty each other's build.
    The other choices were: only stop a run that ran no debugger check cleaning the folder at exit; or leave it.
 
-23. Decided (the user, 2026-12-03: "End it with a line (Recommended)"): stopped and settled end at once with
+23. Decided (2026-12-03: "End it with a line (Recommended)"): stopped and settled end at once with
    "Script step stopped: no debugging session" when no session is under way, rather than wait for the 300 s limit
    (K6).  Built once the session editing IDEDebugging.cpp had committed.
 
-24. Decided (the user, 2026-12-03: "Add the steps (Recommended)"): the 12 checks that keep an opening wait (K3e)
+24. Decided (2026-12-03: "Add the steps (Recommended)"): the 12 checks that keep an opening wait (K3e)
    wait for what they need through new condition steps (K3g): the Indexing tab's text, the open file's problems
    (and a page's), git's status.  The other choices were: only record it; or leave the waits.
 
-25. Decided (the user, 2026-12-03: "Rename MoveClass's (Recommended)"): (a).  Not a go-ahead to build it.
+25. Decided (2026-12-03: "Rename MoveClass's (Recommended)"): (a).  Not a go-ahead to build it.
    (a) IDEMoveClass.cpp's becomes FindIDEIncludeName, and IDEFileRename.cpp's keeps its name.  Both stay in their
        files, as each has one caller.
    (b) As (a), but FindIDEIncludeName goes into IDEText for any later caller.
    (c) One function for both, taking "#include MACRO" or not as a flag.
 
-26. Decided (the user, 2026-12-03: "Positive names (Recommended)"): (a).  Not a go-ahead to build it.
+26. Decided (2026-12-03: "Positive names (Recommended)"): (a).  Not a go-ahead to build it.
    (a) MathTables and WarnMissingOverride, as the configuration file and CBuildConfiguration name them.
        -no-mathtables and -no-override-warning set them false.
    (b) NoMathTables and NoOverrideWarning, as CBuildPlain and its options name them.
 
-27. Decided (the user, 2026-12-03: "Tables + functions (Recommended)"): (a).  Not a go-ahead to build it.
+27. Decided (2026-12-03: "Tables + functions (Recommended)"): (a).  Not a go-ahead to build it.
    (a) Three tables (flags, text values, numbers) and four functions for the rest, as the script's steps became.
        About 40 lines.
    (b) Keep the chain and add one function each kind of option calls.  About 150 lines, still one chain.
    (c) Leave it.
 
-28. Decided (the user, 2026-12-03: "Nine clean now (Recommended)"): (a).  Not a go-ahead to build it.
+28. Decided (2026-12-03: "Nine clean now (Recommended)"): (a).  Not a go-ahead to build it.
    (a) L0, and the nine clean splits now; the six that need care when each is next changed for another reason
        (question 4's rule).
    (b) L0 and all 15 now.
    (c) L0 only; question 4's rule for the rest, as now.
 
-29. Decided (the user, 2026-12-03: "Say it (Recommended)"): (a), and then "build D12 then L2".  What Extract
+29. Decided (2026-12-03: "Say it (Recommended)"): (a), and then "build D12 then L2".  What Extract
    Superclass, Interface and Class say when the new files can't be made or opened (L2).
    (a) "Can't extract a superclass: its new files couldn't be made or opened." (an interface, a class), as Move and
        Copy Class say since CleanupPlan3 R11.  Recommended: nothing should fail silently.  No check reaches it.
    (b) Leave it saying nothing.
 
-30. Decided (the user, 2026-12-03: "Plan the five, close MoveSite as won't do"), asked after L2: question 28's rule
+30. Decided (2026-12-03: "Plan the five, close MoveSite as won't do"), asked after L2: question 28's rule
    (split when next changed) is given up for L1's six with care.  Five are planned as L3; MoveNamespace::MoveSite
    won't be done (most of its locals cross its phases; the gain is small).  Not a go-ahead to build L3.
    The other choice was to close all six as won't do.

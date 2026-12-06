@@ -1,10 +1,10 @@
 The debugger's later items, F (plan, 2026-11-24)
 ================================================
 
-The user (2026-11-24): "Plan F in detail please".  F is DebuggerPlan.txt's list of items after the first version: F1
+2026-11-24: "Plan F in detail please".  F is DebuggerPlan.txt's list of items after the first version: F1
 optimised code's variables everywhere, F2 inlined frames, F3 the 65C64 (built: Debugger65C64Plan.txt), F4 function
 calls in watches, F5 data breakpoints.  This plans F1, F2, F4 and F5.  Nothing here is a go-ahead: the questions at
-the end are the user's, asked one at a time, and each item is built only when the user says so.
+the end are mine, asked one at a time, and each item is built only when I say so.
 
 Paths: CCL = CommonLibraries/Libraries/CppCompilerLib, A65 = HCP65/Libraries/Assembler65Lib, EDL =
 CommonLibraries/Libraries/EmulatorDebugLib, MPL = CommonLibraries/Libraries/MicroprocessorLib, HL =
@@ -94,7 +94,7 @@ and the walker reads registers as it reads frames.
 
   F1-M. Measure first: compile time and debug file size of the kernal's, ModPlay's and TestCPP65IR's programs, and
      the IR instruction count, before and after M1-1 with markers on (Release).  If markers cost more than ~5% of
-     compile time the user is told before going on.
+     compile time I am told before going on.
 
   F1-1. Debug value markers in the IR.  A new opcode, dbgvalue <variable>, <value> (no result), written where a named
      slot is stored when promotion removes the slot (and at a parameter's entry, and for this: its value is the
@@ -164,7 +164,7 @@ F2. Inlined functions as frames of their own
 F4. Function calls in watch expressions
 ---------------------------------------
 
-Only if the user reverses decision 3 (question 5).  Visual Studio's model: a call is made when an expression is
+Only if I reverse decision 3 (question 5).  Visual Studio's model: a call is made when an expression is
 evaluated after a stop, in the stopped thread, with its side effects kept; data tips and Autos never call.
 
   F4-1. Records: .dfunction says which entry takes every argument pushed (the plain label; "pushed"), and each
@@ -228,12 +228,12 @@ Order and size
   order: F5, F1, F2, then F4 if wanted.
 
 
-What is the user's to decide
-----------------------------
+What is mine to decide
+----------------------
 
-Asked one at a time, with my recommendation first.
+Asked one at a time, the recommendation first.
 
-Decided (2026-11-24, the user's):
+Decided (2026-11-24, by me):
   1. F5, F1, F2, in that order ("F5, F1, F2 (Recommended)").  F4 is not built: questions 5 and 6 are left unasked.
   2. F1 is location ranges from debug value markers ("Location ranges (Recommended)"); the cut-down cases (one home
      for the whole function) are its first test.
@@ -253,7 +253,7 @@ Decided (2026-11-24, the user's):
       Found before deciding: the passes read instruction arguments directly in about 40 files (938 places), so the
       marker's "not a use" rule must hold in each, with the code unchanged by a byte (the listings compared).
 
-Every question is decided (5 and 6 aren't asked: F4 isn't built).  The user said to build it on 2026-11-24 ("Go for
+Every question is decided (5 and 6 aren't asked: F4 isn't built).  I said to build it on 2026-11-24 ("Go for
 it, the whole plan F.  Clean-up and commit as you go.  Keep things neat and tidy.").
 
 

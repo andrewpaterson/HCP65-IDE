@@ -1,7 +1,7 @@
 Code analysis and refactoring for AI-written code (plan, started 2026-11-29)
 ===========================================================================
 
-The user (2026-11-29): "Find me literature on C++ code analysis (in the context of the HCP65 IDE) with a particular
+2026-11-29: "Find me literature on C++ code analysis (in the context of the HCP65 IDE) with a particular
 focus on picking up issues and bad patterns caused or introduced by AI coding", then "read that report for me and
 plan an analysis and refactoring tool for the IDE".
 
@@ -10,22 +10,22 @@ reports/Cpp analysis for AI written code/ beside it.  A source named below by it
 first author is in that report, with its link and how far it was checked.  Several of the report's figures were read
 through a page summariser: check a figure in the paper before a decision rests on it.
 
-Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are the
-user's, asked one at a time.
+Nothing here is a go-ahead: each step is built only when I say so, and the questions at the end are
+mine, asked one at a time.
 
 It is outlined, not planned: what each part would do is written, and what must be found out before steps can be
 written is listed with it.  Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise; CCL is
 CommonLibraries/Libraries/CppCompilerLib.  Checked against the code on 2026-11-29 at HCP65-IDE 643cbdb.
 
-FIRST, WHEN THIS PLAN IS TAKEN UP AGAIN: go through the report very thoroughly again (the user, 2026-11-29: "We're
+FIRST, WHEN THIS PLAN IS TAKEN UP AGAIN: go through the report very thoroughly again (2026-11-29: "We're
 going to come back to analysis later but please leave a note in AnalysisPlan.txt to go through the report very
 thoroughly again").  The first pass missed the plan's major issue, agents writing the same functions and patterns
-again (part R was added only when the user pointed it out), though the report covers it.  So, before any step is
+again (part R was added only when I pointed it out), though the report covers it.  So, before any step is
 written:
   - Read the report and all five sets of notes whole, every entry, not only the report's summary tables.
   - For each fault or pattern they name, say where the plan catches it (a part and an inspection), or why it is left
     out; list what isn't caught.
-  - Rank by the user's goal (faults and bad patterns agents bring into this code) and by measuring this code for it,
+  - Rank by my goal (faults and bad patterns agents bring into this code) and by measuring this code for it,
     as part R's script did; use the report's evidence grades for how to detect a fault, not for whether to.  The
     duplication evidence was graded weak, and the report gives the reason: token-based clone detectors under-report
     the same job written in other text.
@@ -140,7 +140,7 @@ Where the results show:
   - Claude's changes (part C): what the turn brought in, after each turn.
   - Settings > Editor > Inspections: the profile (WindowLib's form, CleanupPlan2's D, once built).
 
-Where the code lives (question 1).  What each part needs, which decides it (the user asked 2026-11-29):
+Where the code lives (question 1).  What each part needs, which decides it (I asked 2026-11-29):
   - Per file (B1's syntax checks, B2, B3): the checked unit only, its syntax and types.  The unit is compiled with
     the build configuration's include directories, defines, target and options, which IndexLib makes into the
     compiler's input (CWorkspaceIndex from BuildLib and VisualStudioLib).  So it needs the build's configuration,
@@ -246,7 +246,7 @@ B4. Change inspections (part C supplies the before and after).
 
 R. Repetition: the same functions and patterns written again.  Outlined.
 
-The user (2026-11-29): the plan "doesn't seem to catch the major LLM code issue which is repeatedly re-implementing
+2026-11-29: the plan "doesn't seem to catch the major LLM code issue which is repeatedly re-implementing
 the same functions and patterns".  It had one change inspection for it (ReinventedHelper, step 7), which looked only
 at what a change added and only for whole functions.  With all code taken to be agent-written (question 8), the
 repetition already in the code is the agents' too, so this part looks at the whole workspace as well as each change.
@@ -353,7 +353,7 @@ E. The agent loop.  Outlined.
   - A gate.  Claude Code's hooks can run a command after each edit and block it, giving its text back to Claude.  The
     command would ask the running IDE (H4 again), since indexing the workspace cold for each edit takes seconds to
     minutes.  Errors only; warnings go in the turn's report.
-  - From the command line (the user, 2026-11-29: added as a step, so Claude Code in a terminal, where most of the
+  - From the command line (2026-11-29: added as a step, so Claude Code in a terminal, where most of the
     code is written, can use the inspections without H4 or a running IDE).  hcp65index runs InspectionLib as the IDE
     does (question 1):
         hcp65index -inspect <solution or workspace> -config "<configuration>" [-changes] [-errors]
@@ -363,7 +363,7 @@ E. The agent loop.  Outlined.
     10 s for HCP65Kernal's 782 units, 25 s for HCP65ModPlay.sln: code-model.md, Speed), so it is for the end of a
     turn or before a commit, not each edit: an end-of-turn (Stop) hook in a repository's .claude/settings.json that
     runs it with -changes and gives Claude what it prints, and a line in the CLAUDE.md files saying to run it before
-    committing.  Which repositories get the hook, and whether it blocks on errors, is the user's to say when step 7
+    committing.  Which repositories get the hook, and whether it blocks on errors, is mine to say when step 7
     is reached.
   - No model dismisses an inspection's result.  A model may rank or explain one; only the user or a fix removes it
     (Evident; Xiong and Zhang).
@@ -394,7 +394,7 @@ Steps, once the questions are answered.  Each is a commit or a few, with its che
      Problems' Current File and the underlines.  The compiler's warnings (missing override, the 16 bit ones the check
      raises) wrapped as inspections, so they can be turned off.
   2. R1: the workspace's fingerprints and Locate Duplicates over a scope; R6's Replace with Call and Merge
-     Duplicates.  (Second, as the user's "major" issue: question 10.)
+     Duplicates.  (Second, as my "major" issue: question 10.)
   3. B1's unused, include and house-rule inspections, with their fixes (Safe Delete, Change Signature, Rename, Add
      #include).
   4. B2: the 16 bit warnings raised by the check (CCL, coordinated with the SemanticLayerPlan session).
@@ -420,8 +420,8 @@ To find out before steps can be written:
   - The member prefix table, from the code base's own members.
 
 
-Questions for the user
-----------------------
+Questions for me
+----------------
 
 Asked one at a time, the recommended option first.
 
@@ -440,7 +440,7 @@ Asked one at a time, the recommended option first.
      calls are expanded), so a warning's place and wording have to be worked back to the source.  (a) is new code (a
      block per statement run, edges for if, loops, switch, break, continue, return and goto, which CCPPCheck's
      CheckJump and SwitchJumps already walk), but it sees the code as written, as CLion's and Cppcheck's do.
-     The user asked what (a) costs and whether it is worth it (2026-11-29).  Counted that day by grep: 1 goto and 12
+     I asked what (a) costs and whether it is worth it (2026-11-29).  Counted that day by grep: 1 goto and 12
      try or catch in 810,000 lines of .cpp (CommonLibraries/Libraries and HCP65-IDE), so the code is structured, and
      about 6,850 locals are Init in a function.  A text heuristic (a local's Init, then a return before its Kill) found
      600 such returns; both looked at were not faults (SDebugBreakpoint has no Kill; IDEConvertPointer.cpp's
@@ -455,14 +455,14 @@ Asked one at a time, the recommended option first.
      a check needs what is reached first (UnboundedIndex's dominating test).  Value ranges for bounds come last, if at
      all: the static tools measured on C find 9 to 29% of such faults (CASTLE), and none found the proven integer
      faults in one study (Blain).
-     DEFERRED 2026-11-29 (the user: "come back to this question when necessary"): asked again when step 9 (B3) is
+     DEFERRED 2026-11-29 ("come back to this question when necessary"): asked again when step 9 (B3) is
      reached, with what steps 1 to 8 have measured (renumbered as steps went in before it).
   3. Suppression: IntelliJ's "//noinspection Name" comment (recommended), or only the profile.
      Found 2026-11-29: the code has no suppression of any kind today (no NOLINT, noinspection or #pragma warning in
      CommonLibraries/Libraries, HCP65-IDE or HCP65).  A comment is what an agent can add to silence a result, so
      with (a) a suppression a change adds is itself a change inspection's result (SuppressionAdded), shown in
      Claude's changes and counted in M.
-     The user (2026-11-29): suppression by statement is wanted, but a comment may break how the parser works.
+     My answer (2026-11-29): suppression by statement is wanted, but a comment may break how the parser works.
      Checked that day: comments never reach the parser.  CPreprocessorParser skips them (SkipCStyleComment,
      SkipCPPStyleComment) and records each as byte offsets (SPPComment) in its file's CSourceFile::GetComments, for
      every file tokenised (CCPPPreprocessor), which is what the highlighter's comments come from (CCPPHighlighter::
@@ -480,7 +480,7 @@ Asked one at a time, the recommended option first.
      DECIDED 2026-11-29: one file per repository, found by walking up the folders from the file inspected, the
      nearest one winning (as .clang-tidy and .editorconfig are; not IntelliJ's), so a subfolder (third-party code,
      test fixtures) can have its own.  Its name and form are part of step 1.
-  5. MemberPrefix's table: read from the code base and written down for the user to settle, or the user's own.
+  5. MemberPrefix's table: read from the code base and written down for me to settle, or my own.
      Read 2026-11-29 from 8,605 members declared "Type<tabs>mName;" in the headers of CommonLibraries/Libraries and
      HCP65-IDE (Checks/Input left out), by the type as written (a typedef not followed):
        a prefix is m, then p for each pointer, then a for an array or an array class, then the type's letters:
@@ -501,7 +501,7 @@ Asked one at a time, the recommended option first.
        through; the inspection uses the type checker's types, so it would see through them.
      To settle: size as mi (83) as well as mui (371); ms on a class.
      DECIDED 2026-11-29: (a), this table; at first only members a change adds are flagged, Inspect Code lists the
-     existing ones; size as mi and ms on a class are accepted both ways until the user rules on them.
+     existing ones; size as mi and ms on a class are accepted both ways until I rule on them.
   6. Portability: check host-configured files' arithmetic as a 65 target types it, for projects built for both.
      Found 2026-11-29 (corrected the same day: a grep of the .vcxproj files alone missed their sheets): every
      CommonLibraries library imports Common.props, which imports HCP65Compile.props with its Debug|HCP65C816 and
@@ -518,7 +518,7 @@ Asked one at a time, the recommended option first.
      too, by Inspect Code and the change inspections only, not at each pause in typing (recommended); (b) the same, as
      you type too; (c) no: the 16 bit warnings only when the workspace's configuration is a 65's, and the catchers as
      now.
-     The user (2026-11-29): "The checks only happen for the selected configuration.  Does that tie up with your
+     2026-11-29: "The checks only happen for the selected configuration.  Does that tie up with your
      recommendation?"  It doesn't: the index, the check, Find Usages and every refactoring see the code as the
      selected configuration compiles it (code-model.md: an #if the configuration leaves out isn't indexed), and (a)
      and (b) would show problems from a configuration that isn't selected, in code the rest of the IDE may not see.
@@ -533,13 +533,13 @@ Asked one at a time, the recommended option first.
      late.  On the HCP65, Libc65's malloc is CBankMallocator::Malloc, "NULL if no bank (or run) the source gives holds
      it"; address 0 is probably ordinary memory on the W65C816, so NewMalloc's memset would write over it rather than
      stop (not checked against the memory map).
-     DECIDED 2026-11-29: left out ("(c)").  Recorded for the user, not part of this plan: NewMalloc doesn't test
+     DECIDED 2026-11-29: left out ("(c)").  Recorded for me, not part of this plan: NewMalloc doesn't test
      malloc's result before its memset, which on the HCP65 may write over low memory when the heap is full.
   8. Provenance: kept in .hcp65user in the IDE's own form (recommended), or as Agent Trace records.
      Found 2026-11-29: most code here is written by Claude Code sessions in terminals, which the IDE sees only as
      files changed on disk, and commits carry no Co-Authored-By line; Claude Code's own records of this folder's
      sessions are 41 files, 371 MB.
-     The user asked: "What if you assume all code is agent written?"  Then:
+     I asked: "What if you assume all code is agent written?"  Then:
        - no provenance is kept, and C's provenance and the "Written by Claude" scope go;
        - a change is what the inspections compare, whoever made it: a Claude tab turn, the uncommitted change against
          HEAD, or a range of commits.  The uncommitted change covers the terminal sessions' work without reading
@@ -560,6 +560,6 @@ Asked one at a time, the recommended option first.
      made to send automatically later, once M shows Claude fixes its results correctly.
  10. Where part R goes in the order of work.  (a) Second, straight after the framework: R1's Locate Duplicates over
      a scope and Merge Duplicates first, R4's change inspection with the other change inspections (recommended: it is
-     the user's major issue, Find Duplicates' matcher is already built, and the measurements above show the
+     my major issue, Find Duplicates' matcher is already built, and the measurements above show the
      workspace has the repetition now).  (b) Where ReinventedHelper was, after the change inspections.
      DECIDED 2026-11-29: (a) ("(a)").

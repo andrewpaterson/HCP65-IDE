@@ -67,7 +67,7 @@ highlights are, so a file's carriage returns don't matter.
 
 When the ranges are behind the text, the tab raises [`CIDEEditorTab::GetSyntaxBehindEvent`] and the documents work
 the edited tabs out there and then ([`CIDEEditedFiles::UpdateEditedTabsNow`]), on the UI thread, as Find Usages does:
-the user's choice was to parse on demand rather than fall back to the text's ranges.  A header gives only what its
+my choice was to parse on demand rather than fall back to the text's ranges.  A header gives only what its
 includer's parse reached.
 
 ## The clipboard history
@@ -91,7 +91,7 @@ Area](../../libraries/windowlib/text-area.md#undo).
 ## File and code templates
 
 Every file the IDE makes and every piece of code its generators write comes from a template, as IntelliJ IDEA's
-File and Code Templates: the user's intent was "templates always", so new files come out consistent.  Built from
+File and Code Templates: my intent was "templates always", so new files come out consistent.  Built from
 CodeTemplates.txt in five steps on 2026-11-16 (the plan is kept beside the code as the record).  Before it, a
 refactoring that made a file copied the old file's licence comment, guard form and blank lines; that inference is
 gone, and only what a template can't know (the class's text, its includes) is taken from the code.
@@ -215,24 +215,24 @@ copy it is tested in TestWindowLib, not by the checks.
 
 ## Decisions
 
-- Selection (the user, 2026-11-12): Extend and Shrink Selection, box selection, and the pointer's extras; not
+- Selection (2026-11-12): Extend and Shrink Selection, box selection, and the pointer's extras; not
   multiple carets.  Extend Selection parses on demand when the syntax ranges are behind.  Box selection is Visual
   Studio's (Shift+Alt with the arrows or a drag, every line edited).  The occurrences are both the selected text's
   matches and, as IntelliJ's, the usages of the symbol at the caret from the index.
 - How a box and the line commands meet was left to the session (2026-11-12): back tab, delete line, duplicate and
   cut line act on the box's lines; enter and deleting a word end the box at its caret corner.
-- Clipboard history (the user, 2026-11-12): "as close to IntelliJ as possible"; the rest is [Input's
+- Clipboard history (2026-11-12): "as close to IntelliJ as possible"; the rest is [Input's
   decisions](../../libraries/windowlib/input.md#decisions).
-- Templates (the user, 2026-11-16): every file a refactoring makes is written from them, always.  Not Live
+- Templates (2026-11-16): every file a refactoring makes is written from them, always.  Not Live
   Templates, which are a feature of their own; the engine is the one they would use.  T1: the File Header picks the
   licence by a project setting with `${PROJECT_NAME}` in it, every project meant to be LGPL (the AGPL was chosen by
   mistake on GitHub).  T2: the second scheme is the workspace's, not the solution's.  T3: Velocity's syntax, the
   IDE's own string functions as methods.  T4: `${AUTHOR}` from a Settings field, else git's user.name.  T5: New on
   Alt+Insert, not Control+Shift+A.
-- The startup project (2026-11-11): the user asked for one ("we have a startup solution but not a startup project
+- The startup project (2026-11-11): I asked for one ("we have a startup solution but not a startup project
   within a solution - shouldn't that be a thing?") and for the run configuration side to be built properly.  What
   an application is, the first application as the default, an HCP65 build building only it and GCC running it were
-  the session's choices, which the user hasn't reviewed.
+  the session's choices, which I haven't reviewed.
 
 ## Not done
 
