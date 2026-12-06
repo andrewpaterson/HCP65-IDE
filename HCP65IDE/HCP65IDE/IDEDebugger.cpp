@@ -393,6 +393,11 @@ bool CIDEDebugger::Connect(CProcessChannel* pcChannel)
 	muiSeenDisassemblies = 0;
 	muiSeenErrors = 0;
 	mszStatus.Set("Connecting to the emulator.");
+	if (getenv("HCP65_IDE_DEBUG_VERSION") != NULL)
+	{
+		//For checking an emulator that refuses the debugger (Refused).
+		return mcClient.HelloVersion((uint32)atoi(getenv("HCP65_IDE_DEBUG_VERSION"))) != 0;
+	}
 	return mcClient.Hello() != 0;
 }
 
@@ -1587,6 +1592,11 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 	}
 
 	mcClient.Poll(0);
+	if (mcClient.IsRefused())
+	{
+		Refused(paszOutput);
+		return true;
+	}
 	if (mcClient.GetState() == DCS_Closed)
 	{
 		End(mbLaunched ? "The emulator closed the connection." : "Detached: the emulator went.");
@@ -1642,6 +1652,31 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 		return true;
 	}
 	return (GetState() != eOldState) || (muiSeenDisassemblies != uiOldDisassemblies);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The emulator answered the hello with an error: it doesn't speak this
+// IDE's version of the protocol (built from other sources), and won't
+// answer anything else.  It is ended if the IDE started it (it can't be
+// asked to quit), and the Build tab and the status line say why.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::Refused(CArrayChars* paszOutput)
+{
+	CChars	szStatus;
+
+	szStatus.Init("The emulator refused the debugger: ");
+	szStatus.Append(mcClient.GetError());
+	szStatus.Append("  The emulator and the IDE must be built from the same sources.");
+	paszOutput->Add("Debugger: ")->Append(szStatus);
+	if (mbLaunched && mcProcess.IsRunning())
+	{
+		mcProcess.Terminate();
+	}
+	End(szStatus.Text());
+	szStatus.Kill();
 }
 
 

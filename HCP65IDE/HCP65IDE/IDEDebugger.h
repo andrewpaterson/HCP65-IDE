@@ -280,6 +280,7 @@ protected:
 	void					AddInlineSpans(CAsm65DebugRecords* pcRecords, SAsm65DebugFunction* psFunction, int32 iInline, CArrayUint32* pauiRanges);
 	void					AddInlinedCalls(uint32 uiAddress, CArrayUint32* pauiRanges);
 	void					End(const char* szStatus);
+	void					Refused(CArrayChars* paszOutput);
 };
 
 

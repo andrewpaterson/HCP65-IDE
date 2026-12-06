@@ -104,6 +104,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_WAIT_INDEX", true },
 	{ "HCP65_IDE_EMULATOR", false },			//which emulator runs a W65C816 program
 	{ "HCP65_IDE_65C64_EMULATOR", false },		//and a 65C64 one
+	{ "HCP65_IDE_DEBUG_VERSION", false },		//the debug protocol's version the debugger says hello in
 	{ "HCP65_IDE_SETTINGS", false },			//a settings file in the user's place
 	{ "HCP65_IDE_KEYMAP", false },				//a keymap file in the user's place
 	{ "HCP65_IDE_SAVE_LAYOUT", false },			//a scripted run saves its layout after all

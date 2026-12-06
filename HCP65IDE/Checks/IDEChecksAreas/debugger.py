@@ -84,6 +84,12 @@ def DebuggingChecks(P):
 	('debug-restart' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,out,stopped,settled,printstopped,restart,stopped,settled,printstopped,stop'),
 		#Restart from a stop after the breakpoint runs the program again from its start, to the breakpoint.
 		[r'^Stopped: yes, .*Debugging\.cpp:39$', r'^Stopped: yes, .*Debugging\.cpp:37$', r'^Debug status: Stopped at a breakpoint'], [r'\?\?\?']),
+	('debug-refused' + P['SUFFIX'], dict(MakeDebugging(P, 'start,ended,printstopped,printbuild'), DEBUG_VERSION='9999'),
+		#An emulator that doesn't speak the debugger's protocol version refuses its hello: the session ends at once and
+		#says why, in the status and the Build tab, and the emulator the IDE started is ended (they waited for each other
+		#until the check timed out, the emulator left running).
+		[r'^Debug status: The emulator refused the debugger: Protocol version not supported\.  The emulator and the IDE must be built from the same sources\.$',
+		 r'^Debugger: The emulator refused the debugger: Protocol version not supported\.'], [r'ERROR']),
 	('debug-call-stack' + P['SUFFIX'], MakeDebugging(P, 'line:37,start,stopped,settled,printstopped,printcallstack,print:Locals,stop'),
 		#Stopped at a breakpoint: Call Stack's calls, Locals the innermost's parameters and locals.
 		['^Stopped: yes, ' + P['ADDRESS'] + r', .*Debugging\.cpp:37$'] + DebugCallStack(P) +
