@@ -370,7 +370,7 @@ CHECKS = [
 		'DEBUG': 'command:View.Structure,edit:printstructure,edit:key:type:are,edit:printstructure,edit:key:enter,edit:print,'
 		         'edit:focus:explorer,edit:key:type:sha,printexplorer,edit:key:down,printexplorer,edit:key:escape,edit:key:enter,edit:print'},
 		[r'^>   miSide$', r'^Structure: 10 rows$', r'^  CSquare$', r'^    Draw\(void\) override$', r'^>   Area\(void\) override$', r'^  CRoundedSquare$',
-		 r'Shapes\.h \(focus\) line 24: \[\tint\t\tArea\(void\) override;\]', r'^Explorer: \[.*Navigation/Shapes\.h\]$', r'^Explorer: \[.*Navigation/Shape\.cpp\]$',
+		 r'Shapes\.h \(focus\) line 24: \[\tint\t\tArea\(void\) override;\]', r'^Explorer: \[.*Navigation[/\\]Shapes\.h\]$', r'^Explorer: \[.*Navigation[/\\]Shape\.cpp\]$',
 		 r'Shape\.cpp \(focus\) line 1: '], []),
 	('nav-type-to-find-usages', {
 		#In the Find Usages tree too: characters typed find a row, where once they did nothing.  Escape ends the find
@@ -400,7 +400,7 @@ CHECKS = [
 		 r'^Status line: There is no bookmark 5: Toggle Bookmark with Mnemonic \(Control\+Shift\+F11\) makes one\.$', r'Shapes\.cpp \(focus\) line 23: ',
 		 r'^Bookmarks: 3$', r'^  Shapes\.cpp:5$', r'^  Shapes\.cpp:13$', r'^  Shapes\.cpp:24 \[3\]$', r'^Bookmark gutter: 5\[ \] 13\[ \] 24\[3\], 3 marks$',
 		 r'^Bookmarks: 2$', r'^Bookmark gutter: 13\[ \] 24\[3\], 2 marks$',
-		 r'^  <Bookmark File=".*Navigation/Shapes\.cpp" Line="13"/>$', r'^  <Bookmark File=".*Navigation/Shapes\.cpp" Line="24" Mnemonic="3"/>$'], []),
+		 r'^  <Bookmark File=".*Navigation[/\\]Shapes\.cpp" Line="13"/>$', r'^  <Bookmark File=".*Navigation[/\\]Shapes\.cpp" Line="24" Mnemonic="3"/>$'], []),
 	('bookmarks-empty-toolbar', dict(MakeNavigationCopy(), **{
 		#The last bookmark taken away: the Bookmarks window's toolbar is an empty tree's, Expand All, Collapse All and
 		#Export... off (CleanupPlan3 W14: the show of an empty list didn't end, so they stayed on).
@@ -456,8 +456,8 @@ CHECKS = [
 		'DEBUG': 'edit:printbookmarks,command:Bookmarks.ToggleMnemonic,edit:key:type:a,edit:key:enter,edit:printbookmarks,printuserfile'}),
 		[r'^Bookmarks: 2$', r'^  Shapes\.cpp:16 \[A\]$', r'^  Shapes\.h:6$', r'^Bookmark gutter: 16\[A\], 1 marks$',
 		 r'^Bookmarks: 2$', r'^  Shapes\.cpp:4 \[A\]$', r'^  Shapes\.h:6$', r'^Bookmark gutter: 4\[A\], 1 marks$',
-		 r'^  <Breakpoint File=".*Navigation/Start\.asm" Line="42" Enabled="true"/>$', r'^  <Bookmark File=".*Navigation/Shapes\.h" Line="6"/>$',
-		 r'^  <Bookmark File=".*Navigation/Shapes\.cpp" Line="4" Mnemonic="A"/>$'], [r'Line="16"']),
+		 r'^  <Breakpoint File=".*Navigation[/\\]Start\.asm" Line="42" Enabled="true"/>$', r'^  <Bookmark File=".*Navigation[/\\]Shapes\.h" Line="6"/>$',
+		 r'^  <Bookmark File=".*Navigation[/\\]Shapes\.cpp" Line="4" Mnemonic="A"/>$'], [r'Line="16"']),
 	('nav-override-marks', {
 		#The gutter's override marks, from the file's outline and the index: ^ beside a function that overrides, v
 		#beside one that is overridden and a class with derived classes, x beside one that does both.  A press on ^
@@ -514,8 +514,8 @@ CHECKS = [
 		[r'^Recent files: Shapes\.h:6 \(closed\), Shapes\.cpp:12 \(closed\), Main\.cpp:2 \(closed\)$',
 		 r'^Chooser: Recent Files$', r'^  >Shapes\.h \| ', r'^   Shapes\.cpp \| ', r'^   Main\.cpp \| ', r'Shapes\.cpp \(focus\) line 12: ',
 		 r'^Recent files: Shapes\.cpp, Shapes\.h:6 \(closed\), Main\.cpp:2 \(closed\)$',
-		 r'^  <RecentFile File=".*Navigation/Shapes\.cpp" Line="12" Column="5"/>$', r'^  <RecentFile File=".*Navigation/Shapes\.h" Line="6" Column="2"/>$',
-		 r'^  <RecentFile File=".*Navigation/Main\.cpp" Line="2" Column="1"/>$'], [r'ERROR']),
+		 r'^  <RecentFile File=".*Navigation[/\\]Shapes\.cpp" Line="12" Column="5"/>$', r'^  <RecentFile File=".*Navigation[/\\]Shapes\.h" Line="6" Column="2"/>$',
+		 r'^  <RecentFile File=".*Navigation[/\\]Main\.cpp" Line="2" Column="1"/>$'], [r'ERROR']),
 	('recent-files-not-kept', {
 		#A run that doesn't keep settings leaves no user's file beside the solution for the files it showed.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
@@ -609,7 +609,7 @@ CHECKS = [
 		#in the tree, which gets the keys; Structure shows the file's outline with the caret's entry selected.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
 		'DEBUG': 'command:Navigate.SelectIn,edit:printchooser,edit:key:enter,printexplorer,edit:print,edit:focus:editor,command:Navigate.SelectIn,edit:key:down,edit:key:enter,edit:printstructure'},
-		[r'^Chooser: Select In$', r'^  >Solution Explorer \| $', r'^   Structure \| $', r'^Explorer: \[.*Navigation/Shapes\.cpp\]$', r'Shapes\.cpp line 12: ',
+		[r'^Chooser: Select In$', r'^  >Solution Explorer \| $', r'^   Structure \| $', r'^Explorer: \[.*Navigation[/\\]Shapes\.cpp\]$', r'Shapes\.cpp line 12: ',
 		 r'^Structure: 5 rows$', r'^> CCircle::Area\(void\)$'], [r'ERROR', r'not found, not enabled']),
 	('select-in-bookmarks-problems', dict(MakeNavigationCopy('  <Bookmark File="{folder}/Shapes.cpp" Line="4"/>\n  <Bookmark File="{folder}/Shapes.cpp" Line="16"/>\n  <Bookmark File="{folder}/Shapes.h" Line="6"/>\n'), **{
 		#Select In offers Bookmarks when the file has a bookmark and Problems when it has a problem.  Bookmarks selects

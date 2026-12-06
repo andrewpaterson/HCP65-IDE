@@ -174,16 +174,16 @@ CHECKS = [
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5', 'SETTINGS': MakeSettingsFile(),
 		'DEBUG': 'edit:open:Shapes.h,edit:open:Main.cpp,command:Window.PreviousTab,printtabs,printexplorer,command:Explorer.AlwaysSelectOpenedFile,printexplorer,command:Window.PreviousTab,printexplorer,'
 		         'command:Explorer.OpenFilesWithSingleClick,printexplorer,edit:print,printsettings,command:Explorer.AlwaysSelectOpenedFile,command:Explorer.OpenFilesWithSingleClick,command:Window.NextTab,printtabs,printexplorer,printsettings'},
-		[r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$', r'^Explorer: \[.*Navigation/Main\.cpp\]$', r'^Explorer: \[.*Navigation/Shapes\.h\]$', r'^Explorer options: always select$',
-		 r'^Explorer: \[.*Navigation/Shapes\.cpp\]$', r'^Explorer options: always select$', r'^Explorer: \[.*Navigation/Shapes\.cpp\]$', r'^Explorer options: always select single click$',
+		[r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$', r'^Explorer: \[.*Navigation[/\\]Main\.cpp\]$', r'^Explorer: \[.*Navigation[/\\]Shapes\.h\]$', r'^Explorer options: always select$',
+		 r'^Explorer: \[.*Navigation[/\\]Shapes\.cpp\]$', r'^Explorer options: always select$', r'^Explorer: \[.*Navigation[/\\]Shapes\.cpp\]$', r'^Explorer options: always select single click$',
 		 r'Shapes\.cpp \(focus\) line 12: ', r'<Explorer AlwaysSelect="true" SingleClick="true"/>', r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$',
-		 r'^Explorer: \[.*Navigation/Shapes\.cpp\]$', r'^Settings file:$', r'^</Settings>$'], [r'ERROR', r'not found, not enabled']),
+		 r'^Explorer: \[.*Navigation[/\\]Shapes\.cpp\]$', r'^Settings file:$', r'^</Settings>$'], [r'ERROR', r'not found, not enabled']),
 	('explorer-options-read', {
 		#The settings as they were written: the tree follows the editor shown and opens with one click.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '12:5',
 		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Explorer AlwaysSelect="true" SingleClick="true"/>\n</Settings>\n'),
 		'DEBUG': 'edit:open:Shapes.h,edit:open:Main.cpp,command:Window.PreviousTab,printexplorer'},
-		[r'^Explorer: \[.*Navigation/Shapes\.h\]$', r'^Explorer options: always select single click$'], [r'ERROR']),
+		[r'^Explorer: \[.*Navigation[/\\]Shapes\.h\]$', r'^Explorer options: always select single click$'], [r'ERROR']),
 	('tool-window-keys', {
 		#A tool window's key (Alt+2 Bookmarks ... Alt+9 Find, and Structure's and Hierarchy's): the window is shown, in
 		#front of its group's tabs, and has the keys; run again while it has them, it is hidden and the editor has the

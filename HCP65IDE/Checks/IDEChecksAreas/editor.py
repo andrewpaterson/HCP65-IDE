@@ -95,7 +95,7 @@ CHECKS = [
 		#in Solution Explorer, which selects it there.
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'SETTINGS': MakeSettingsFile(),
 		'DEBUG': 'tabmenu,command:Document.CopyPath,edit:printclipboard,tabmenu,command:Document.SelectInExplorer,printexplorer,printstatus'}),
-		[r'^Clipboard:$', r'^/.*/RenameFile/Engine\.h$', r'^Explorer: \[/.*/RenameFile/Engine\.h\]$', r'^Status line: $'], [r'ERROR']),
+		[r'^Clipboard:$', r'^.*[/\\]RenameFile[/\\]Engine\.h$', r'^Explorer: \[.*[/\\]RenameFile[/\\]Engine\.h\]$', r'^Status line: $'], [r'ERROR']),
 	('compare-with-clipboard', {
 		#The editor's menu has Toggle Bookmark, Toggle Breakpoint, Compare with Clipboard and Ask Claude.  Compare with
 		#Clipboard opens a diff tab of the clipboard's text (left) and the selection (right); with nothing selected the
