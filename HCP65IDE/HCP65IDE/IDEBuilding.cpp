@@ -775,6 +775,7 @@ void CIDEBuilding::FindUnbuiltConfigurations(CArrayChars* paszFiles, CArrayChars
 			for (k = 0; k < pcWorkspace->NumSolutions(); k++)
 			{
 				pcSolution = &pcWorkspace->GetSolution(k)->mcSolution;
+				pcOther = NULL;
 				for (l = 0; l < pcSolution->NumProjects(); l++)
 				{
 					pcOther = pcSolution->GetProject(l);
