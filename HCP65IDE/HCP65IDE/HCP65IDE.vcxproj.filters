@@ -955,6 +955,9 @@
     <None Include="GettersNotConst.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="MarkdownPreviewPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="Navigation.txt">
       <Filter>Plans</Filter>
     </None>

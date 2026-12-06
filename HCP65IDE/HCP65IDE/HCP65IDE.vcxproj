@@ -528,6 +528,7 @@
     <None Include="DebuggerPlan.txt" />
     <None Include="EndOfPlanTasks.txt" />
     <None Include="GettersNotConst.txt" />
+    <None Include="MarkdownPreviewPlan.txt" />
     <None Include="Navigation.txt" />
     <None Include="NavigationGapsPlan.txt" />
     <None Include="NavigationPlan.txt" />

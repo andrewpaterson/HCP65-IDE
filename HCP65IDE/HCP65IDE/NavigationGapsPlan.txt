@@ -209,7 +209,8 @@ Decided (the user, 2026-12-06):
     preview, as IntelliJ's Markdown plugin has it.  Not chosen: a rendered excerpt in Control+Q, and opening the page
     on the website.
 
-Build (an outline; to be planned in detail when the user asks):
+Planned in detail in MarkdownPreviewPlan.txt (2026-12-06), to be done first of these stages (the user).  The
+outline as first written:
   - WindowLib: a Markdown view, a component that lays out and draws a page: headings, paragraphs, emphasis, code
     spans, lists, tables, block quotes, links, images (SupportLib's PNG), fenced code blocks coloured as C++, and the
     MkDocs Material extras the pages use (admonitions "!!! note", code block titles, snippets "--8<--" read from

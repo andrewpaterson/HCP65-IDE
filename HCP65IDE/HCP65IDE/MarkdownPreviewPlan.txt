@@ -1,0 +1,211 @@
+The Markdown preview: a page's source beside its rendered page (2026-12-06)
+==========================================================================
+
+NavigationGapsPlan.txt's stage I, planned on its own at the user's asking ("Plan Stage I as its own plan.  We'll do
+it first", 2026-12-06).  The user's words that made it: "All the website documentation is done in markdown.  The
+ability to view that through the IDE would be useful", and, of the ways offered, "Number 3. with the source side by
+side with the rendered Markdown preview": a .md page opens with its source and its rendered preview side by side,
+as IntelliJ IDEA's Markdown editor has it.  Not chosen: a rendered excerpt in Quick Documentation, opening the page on
+the website, markup in comments.
+
+Nothing here is built, and writing it was not a go-ahead.  Its questions are put to the user one at a time; then each
+step is the user's to start.  The user's rule for the IDE holds: the whole feature as IntelliJ has it, not a cut-down
+one.  Where this says what IntelliJ does it is from memory, not checked against a running IntelliJ.
+
+The facts below were read on 2026-12-06 (HCP65-IDE and CommonLibraries main).  Lines move: find things by name.
+
+
+What the pages use
+------------------
+
+184 pages from the website's 22 sources (HCP65/Website/mkdocs.yml, extra.sources), 27,613 lines, 1.9 MB.  The
+preview has to show what these use, and needn't show what they don't.
+
+Used:
+  - Headings # to #### (one # each page); {#id} on three headings (X65C64-Proposal's operands.md); toc's permalinks.
+  - Paragraphs, **bold** (679 lines), *italic* (100), `code` spans, one > block quote; no hard line breaks.
+  - Lists: 2,132 bullet and 198 numbered lines, nested two deep at most.
+  - Pipe tables: about 415, none aligned; cells with code, <br>, &nbsp;, &#124; and \|.
+  - Fenced code, 233 blocks: asm 110, text 78, {.cpp .no-check} 14, xml 13, cpp 9, bash 5, python 1, mermaid 1 (a
+    flowchart in compiler/index.md); 24 indented inside ??? blocks and lists; no titles, line numbers or highlighted
+    lines.
+  - Inline highlighting: `#!text ...` (121), `#!kicad Board:Net` (3, shown as "Net" by kicad_references.py).
+  - Admonitions: five "!!! note", eleven collapsed "??? example" (Assembler65Lib's examples.md, each an asm fence of a
+    snippet).
+  - Links: 804 lines of relative .md links, 309 with #anchors, 138 same-page anchors, 2 external.
+  - References to code, the site's own: [`CTextArea`], [`CTextArea::ReplaceRanges`], [`BaseLib/Chars.h`] (6,139 in 92
+    pages), turned into GitHub links by tools/code_references.py.  Some lines start "[`Sym`]: text", which a plain
+    Markdown parser would take for a link definition: here it is a reference.
+  - Snippets (--8<--), 49 in 22 pages: generated tables (instruction and device tables, .txt), .asm files, and two
+    section snippets ("TestAsm65C64Website.cpp:emulator", between "--8<-- [start:emulator]" and its end marker), with
+    the base paths mkdocs.yml gives.
+  - Raw HTML: <br> (45), <sup> (13), entities; one generated page, opcode-encoding.md, is a raw HTML table
+    (<div class="x-sheet-scroll"><table class="x-sheet"> with about 3,600 cells).
+  - HTML comments, hidden: <!-- tests-planned -->, <!-- cpp -->, banners (48).
+  - Images: three PNGs (65c64/images).
+Not used: content tabs, footnotes, definition lists, task lists, abbreviations, math, emoji, keys, mark,
+strikethrough, sub and superscript markup, SVG, front matter but one page's "hide".
+
+
+What there is to build on
+-------------------------
+
+A .md page opens as an ordinary editor tab (CIDEDocuments::OpenFileTab makes a CIDEEditorTab, a CCodeEditor in a
+CScrollPane, for every file).  The tab's holder (CIDEEditorTab::GetHolder, a CGridContainer) has a top strip
+(SetTopBar: the Find bar), the view (the scroll pane, SetOverlay: sticky lines) and a bottom strip (SetBottomBar:
+breadcrumbs).
+
+The edits thread already reads a page after each pause in its edits (IDE_RECOLOUR_DELAY, 400 ms):
+CIDECodeModel::ProcessEditedPage indexes it again (CWorkspaceIndex::IndexPage), gives its references
+(GetPageReferences: SPageReference, each a link to a symbol or file and line, or an error) and colours it
+(IndexLib's CMarkdownHighlighter: headings, code spans, references, comments, fences, ```cpp blocks); the main thread
+takes it in CIDEEditedFiles::TakeEditedFiles if the editor's change count still matches.  IndexLib also has
+CMarkdownSpans (code spans, links, images, snippets, fences) and CDocsSite (mkdocs.yml's sources: ResolveLink and
+ResolveSnippet).  There is no Markdown block parser anywhere: nothing knows a paragraph, a list or a table.
+
+WindowLib:
+  - CTextArea wraps (SetWordWrap), takes spans of colour, bold, italic, size, underline and super and subscript
+    (AddSpan, STextStyleOverride), selects and copies read only (SetEditable(false), CopyToClipboard), and gives a
+    line's bounds (GetLineBounds) and the character at a point.  One CFontFamily for the whole area: a span can't be
+    in another family, so `code` in a paragraph can't be monospaced.  Its link event is Control and a press only.
+  - Drawing: a CCanvas with a CCanvasDraw; boxes, images (DrawImage), clipping; text through CTextLayout and a
+    CMapFontDraw; lines and rules through SupportLib's CGeometryMap.  Images: SupportLib's ReadImage reads PNG;
+    CImageCanvasDraw scales.  No SVG reader.
+  - CScrollPane (wrapped content gets the view's width; SetScrollPosition, ScrollToShow, GetScrollEvent),
+    CSplitContainer (two components, a sash, SetShare, SetSecondShown), CGridContainer.
+  - CDiffView is the nearest thing to the preview: two scroll panes kept in step (CDiffView::Scrolled,
+    ScrollToMatch, by the middle line).
+  - Pointer: MovedOver and SetCursor(NC_Hand), set per component, not per range.
+  - No rich text component, no HTML.
+
+
+The shape of it
+---------------
+
+Three parts, each in the library it belongs to:
+
+  1. IndexLib: a Markdown parser, CMarkdownDocument: the page's blocks (heading, paragraph, list and item, table,
+     code, quote, admonition, collapsible, image, rule, HTML table) each with its first and last source line, and
+     their inline runs (text, bold, italic, code, link, reference, line break, superscript).  It knows this site:
+     references resolved by CReferenceResolver to their places, page links and snippets by CDocsSite, snippets read
+     in (sections too), hidden comments dropped, #!text and #!kicad spans, {.cpp .no-check} fences, the
+     "[`Sym`]: text" lines.  IndexLib, not WindowLib or BaseLib: it is where the site's knowledge already is, and
+     hcp65index can use it (a page that doesn't parse can fail the site build).  Question 1.
+  2. WindowLib: a rich text view, CRichView, that shows a document of blocks and runs given in WindowLib's own terms
+     (CRichDocument), knowing nothing of Markdown: blocks laid out down the width, wrapped, scrolled, links pressed,
+     text selected and copied, a source line mapped to a place and back.  Any rich text the IDE shows later (Quick
+     Documentation's popup could) can use it.
+  3. The IDE: a page's tab holds its editor and the preview in a CSplitContainer, with IntelliJ's three layouts;
+     the edits thread parses the page with its other work, and the main thread turns the CMarkdownDocument into a
+     CRichDocument and keeps the view's place.
+
+
+The steps
+---------
+
+Each step is built, tested and committed on its own, in this order.  Before each, git fetch and read what changed in
+its files; before changing SupportLib or WindowLib, ListAgents for who else is in them.
+
+P1. A span in another font family (SupportLib, WindowLib).
+    STextStyleOverride gets a family (or a face of the family: monospace), so a CTextArea's span can be in the
+    code font: CFontFamily and CTextLayout lay a run out in its own family, its line height the tallest of the line.
+    It is what `code` in a paragraph needs, and anything else that mixes fonts (NameRow's labels could become one
+    area).  To find out first: how CTextLayout measures runs and whether a run's family can reach it.  Tests in
+    TestSupportLib (a line with two families, its widths and height) and TestWindowLib (a wrapped area with a code
+    span).
+
+P2. The rich text view (WindowLib).
+    CRichDocument: blocks, each a kind, its source lines, its runs or its rows, and its children (a list's items, a
+    quote's blocks, a table's cells, a collapsible's blocks with whether it is open).  Runs: text, style (bold,
+    italic, code, superscript), a link (an opaque target the owner gives meaning to).
+    CRichView: a component in a CScrollPane laying its blocks out down the width it is given:
+      - a paragraph or heading: a read only, wrapped CTextArea (headings larger and bold, with space over them);
+      - a list: its items indented, each with its bullet or number;
+      - a table: a grid of cells, each a wrapped CTextArea, with rules between rows and a heading row in bold; a
+        column's width from its contents, shrinking to the view's width;
+      - code: a CTextArea in the code font, not wrapped, scrolling sideways, with colours the owner gives (spans);
+      - a quote and an admonition: a coloured bar or box round their blocks, an admonition with its title;
+      - a collapsible: its title with an arrow, a press opens and closes it;
+      - an image: the picture, scaled down to the width (CImageCanvasDraw);
+      - a rule: a line.
+    Links: drawn as links; the pointer is NC_Hand over one (the text area finds the range under the pointer; a
+    plain press, not Control's, is the view's); a press gives the owner the link's target (an event).
+    Selection: question 2.  Copy (Control+C and the context menu) copies the selected text as plain text.
+    The source: FindBlockAtLine(line) gives the y of a source line (within a block by its share of the block's
+    lines) and FindLineAtY(y) the line at a height, for the scroll sync; ScrollToLine and GetTopLine.
+    Layout is incremental: a block whose runs didn't change keeps its components when the document is given again
+    (each block keyed by its kind, lines and text), so the preview doesn't flicker as the page is edited, and the
+    scroll position is kept.
+    To find out first: how long laying out the largest pages takes (opcode-encoding.md's 3,600 cells; devices.md's
+    tables), and whether the blocks out of view need components at all (CTreeContainer makes rows only for what is
+    in view; the same may be needed here).
+    Tests in TestWindowLib: each block kind laid out at two widths, links pressed, selection and copy, the line
+    mapping.
+
+P3. The Markdown parser (IndexLib).
+    CMarkdownParser makes a CMarkdownDocument from a page's text: CommonMark's block rules for what the pages use
+    (ATX headings, paragraphs, lists with their indents, fences with their indents, block quotes, thematic breaks,
+    HTML blocks) and Python-Markdown's where they differ (a list needs four spaces to nest, as MkDocs reads it), with
+    the extensions mkdocs.yml has: tables, admonition and pymdownx.details (!!! and ???), attr_list ({#id} on a
+    heading), toc (each heading's anchor, made from its text as toc's slugify makes it, so page links' #anchors
+    find it), pymdownx.highlight and inlinehilite (#!text, #!kicad), superfences (fences inside admonitions and
+    lists; mermaid), snippets (through CDocsSite::ResolveSnippet, with mkdocs.yml's base paths and sections), and
+    md_in_html as far as the pages use raw HTML (<br>, <sup>, entities; the HTML table of opcode-encoding.md,
+    question 3).  The site's own: references ([`X`]) as links to what CReferenceResolver resolves them to, an
+    unresolved one marked; "[`Sym`]: text" read as a reference, not a link definition; hidden comments left out.
+    CMarkdownSpans and CMarkdownHighlighter keep what they do; whatever they share with the parser (fence stepping,
+    code spans) is used by both, not copied.
+    Tests in TestIndexLib: each construct, and every page of the website's sources parsed without an error (a test
+    that reads them from ../HCP65/Website/mkdocs.yml's sources when they are there).
+
+P4. The preview in the IDE.
+    A .md tab's holder has a CSplitContainer of the editor's view and a CRichView.  Three layouts on the tab, as
+    IntelliJ's: Editor only, Editor and Preview, Preview only (three buttons at the top right of the tab, on the top
+    strip, with commands in the View menu that the keymap can give keys); the default layout and whether each page
+    keeps its own: question 5.
+    The edits thread parses the page in ProcessEditedPage beside its colouring (the page opened, and after each
+    pause in its edits) and gives the main thread its CMarkdownDocument with the change count; the main thread
+    makes the CRichDocument and gives it to the view.  Code blocks are coloured: cpp as the edits thread colours
+    ```cpp blocks already (HighlightCppLine), asm as the IDE colours .asm files (to find out how), the others plain.
+    Images are read from the page's folder.  A reference is a link in the colour of its symbol's kind, as in the
+    editor; an unresolved one is in the error colour.
+    A press on a link: a reference goes to its place in the code (CIDEDocuments::OpenLocation, so Back returns); a
+    page link opens that page (CDocsSite::ResolveLink) at its anchor, in its own tab; a same-page anchor scrolls the
+    preview there; an external link: question 8.  Find (Control+F) in Preview only searches the preview's text:
+    to find out whether that is IntelliJ's.
+    Scrolling: the editor's scroll moves the preview to the same source line (CDiffView's way, by the top line);
+    the other way: question 6.  The caret's line is kept in view in the preview as it is typed.
+    Colours: question 7.  The settings (the default layout, scroll sync) on Settings' Editor page (CIDEEditorPage,
+    CIDEEditorSettings).
+    IDE checks on Checks/Input/Docs (a page made to have each construct): printpreview (a new step printing the
+    preview's blocks, their lines and links), the layouts, a link to code and to a page pressed, the preview
+    following an edit, the scroll sync; and a snapshot of the preview at the IDE's size.
+
+P5. The pages.
+    Docs/ide/documentation.md (the preview and its layouts), editor.md, settings.md (its settings and View
+    commands); the design pages: navigation.md or editing.md (the preview), code-model.md (the edits thread's parse);
+    WindowLib's design pages (CRichView, the family span) and IndexLib's if it has one.  NavigationGapsPlan.txt's
+    stage I and Navigation.txt marked built.
+
+Also in stage I, apart from this plan and small: ReadIDEComment reads /* */, /** */ and ///< comments as plain text
+(NavigationGapsPlan.txt, stage I).  It can be done at any time.
+
+
+Questions, to be put to the user one at a time, in this order
+-------------------------------------------------------------
+
+  1. Where the parser lives: IndexLib, beside the site's other Markdown code (recommended), or BaseLib (then it
+     also runs in the 16 bit size build and on the 65C64 and W65C816, as BaseLib's code must).
+  2. Selection: within one block at a time (a paragraph, a cell, a code block: what CTextArea gives; recommended to
+     begin with), or across the whole page as a browser does (one text for the page, much more work).
+  3. Raw HTML: the tags the pages use rendered (<br>, <sup>, entities, and opcode-encoding.md's table, which is
+     generated from a spreadsheet; recommended), or any raw HTML shown as its source.
+  4. The one mermaid diagram: shown as its source in a code block (recommended), or drawn (a flowchart layout of its
+     own).
+  5. When a page opens: Editor and Preview (IntelliJ's default; recommended) or Editor only; and whether each page
+     keeps the layout it was left in (IntelliJ's, kept in the workspace's .hcp65user) or there is one setting.
+  6. Scroll sync: both ways (the preview scrolled moves the editor too; recommended) or the editor's scroll only.
+  7. Colours: the IDE's own dark colours, the code as the editor colours it (recommended), or the website's look
+     (Material's indigo, light or dark).
+  8. The two external links: shown on the status line and copied on a press, not opened (recommended, as the file
+     manager was turned down for Select In), or opened in the desktop's browser.
