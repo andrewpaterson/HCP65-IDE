@@ -90,7 +90,6 @@ Ptr<CMenuContainer> CIDEEdit::CreateEditMenu(void)
 	Ptr<CCommandSet>	pCommands;
 
 	pCommands = mpcContent->GetCommands();
-	mpcContent->GetTheme()->GetMenuStyle()->SetDimFont(mpcContent->GetDimFont());
 	mpEditMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpEditMenu->AddItem(pCommands->Find("Edit.Undo"));
 	mpEditMenu->AddItem(pCommands->Find("Edit.Redo"));

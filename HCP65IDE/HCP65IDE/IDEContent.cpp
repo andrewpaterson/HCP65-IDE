@@ -474,6 +474,8 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 
 	//The dialogs share the window's theme: they have the same colour format.
 	mpDimFont = mpFontColours->GetFont(mpTheme->GetColour(TC_DimText));
+	//Before any menu is made: an item disabled as it is added takes the dim font then (the results panes' menus).
+	mpTheme->GetMenuStyle()->SetDimFont(mpDimFont);
 	msDialogLook.Init(&mpTheme, &mpDimFont);
 	mpFolderIcon = CJewelImageGenerator::CreateFolder(mpTheme->GetColour(TC_Icon), &cFormat);
 	mpFileIcon = CJewelImageGenerator::CreateFile(mpTheme->GetColour(TC_Icon), &cFormat);
