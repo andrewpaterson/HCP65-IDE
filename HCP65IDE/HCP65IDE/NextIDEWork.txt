@@ -2,7 +2,8 @@ The IDE's next work (planned 2026-11-17, checked against the code and planned ag
 ============================================================================================
 
 Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth
-planned and built on 2026-12-05, and a fifteenth added that day and planned on 2026-12-06 (not built).  The first fourteen are built;
+planned and built on 2026-12-05, a fifteenth added that day and planned on 2026-12-06, and a sixteenth planned on
+2026-12-06 (neither built).  The first fourteen are built;
 each item below says what was built, where it differs from what was planned, what was checked and what wasn't, and
 what is left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My
 rule for the IDE: build the whole feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the
@@ -23,6 +24,7 @@ work by what is cheapest.
   13  Menu items show a command that is on             built 2026-12-05
   14  offsetof's members, goto labels, empty panes     built 2026-12-05
   15  The compiler's IDE parts written up              added 2026-12-05, planned 2026-12-06
+  16  Exclude, Include and Remove in the results trees planned 2026-12-06
 
 How this was checked (2026-11-26): each item against the IDE's sources, WindowLib's and BaseLib's, the commits since
 2026-11-17 and NavigationPlan.txt's "What is built".  Nothing was built or run for it: "built" below means the code,
@@ -267,8 +269,9 @@ What was built:
 Where it differs from the plan, or wasn't said:
   - Exclude and Remove in the Find Usages and Duplicates trees aren't built.  The results are kept by their index
     and WindowLib's tree can't lose a node, so Remove means each owner making its list again without the row; and
-    Exclude in IntelliJ is read by its refactoring previews, which this IDE hasn't, so here it would only grey a
-    row.  For me to decide whether either is wanted.
+    Exclude in IntelliJ is read by its refactoring previews, which this IDE hasn't, so in those two trees it would
+    only strike a row through (Find in Files' Replace All reads it too, which wasn't said).  Decided 2026-12-06:
+    item 16.
   - The Claude tab has no Clear: New Conversation is what empties it, as its button does.  Emptying the text and
     keeping the conversation would hide what Claude still remembers.
   - The Build tab keeps Select All beside Copy All.
@@ -629,6 +632,67 @@ d. Of the parser's tests only TestCppParserRecovery and TestCppParserErrorRecove
 
 Checks when built: check_test_coverage.py -page on each page changed, with every one of these tests homed exactly
 once and none planned; the site's strict build with the pages; the cpp blocks, if any, through hcp65index -examples.
+
+
+16. Exclude, Include and Remove in the results trees: planned 2026-12-06
+------------------------------------------------------------------------
+
+Item 8 left them out.  Planned with me 2026-12-06 (answers to questions asked one at a time; a plan, not a go-ahead
+to build).  What IntelliJ does is from its Find tool window page and its source (intellij-community's
+platform/usageView-impl: UsageViewImpl, UsageViewTreeCellRenderer, Node, GroupNode, ExporterToTextFile), read
+2026-12-06; what neither says is marked as worked out here.
+
+Which trees: Find Usages, Find in Files, Duplicates and Bookmarks.  Not Problems or the Hierarchy: IntelliJ's
+windows of those have none of the three, and nothing here would read them (my answers).
+
+a. The commands, as IntelliJ's usage view has them, in the results trees' context menu after Copy and on the tree's
+   own keys (WindowLib's widget keymap, so they can be changed):
+   - Exclude (Delete): the row is struck through, its colours kept (STYLE_STRIKEOUT added, as IntelliJ's
+     patchAttrs).  On a group or file row, everything under it is excluded.  A group is struck through once
+     every row under it is excluded, and not while only some are.
+   - Include (Insert): undoes Exclude, the same way down and up the tree.  Insert is free in the widget keymap
+     (Control+Insert and Shift+Insert are Copy and Paste); it needs a component command of its own.
+   - Remove (Control+X, the tree's Cut): the row goes from the list; on a group, every row under it.  A group left
+     with nothing under it goes too.  Nothing brings a row back but Rerun.  (Remove on a group taking all under it
+     is worked out here: IntelliJ's Remove takes usages, and its action's code wasn't read.)
+   Each is dim when the selection gives it nothing to do (Include on a row that isn't excluded).
+b. Bookmarks (my answer): Delete stays Remove Bookmark, as now and as IntelliJ's Bookmarks window.  Exclude and
+   Include are in its menu with no key, and mark a row that nothing reads.  Remove (Control+X) only takes the row
+   out of the list until the list is made again (a bookmark added, removed or moved); the bookmark stays, in the
+   .hcp65user too.
+c. What reads an exclusion:
+   - Find in Files' Replace All and Replace Selected skip excluded rows (IntelliJ's page: "the excluded items are
+     not affected").  Replace Selected on an excluded row replaces nothing and the status line says it is excluded;
+     on a file, it replaces the rows under it that aren't (my answer).  After a replace, "what is left is found
+     again" (CIDEFindWindow::ReplaceFound): the excluded results that are left stay excluded, matched by place
+     (file, line and column), so excluding a few and replacing the rest in steps works.
+   - Previous and Next Occurrence step over excluded rows (IntelliJ's OccurenceNavigator gives an excluded node no
+     place: read from a summary of UsageViewImpl, not its text).
+   - Export writes an excluded row with "(excluded) " before it (ExporterToTextFile.appendNodeText; the bundle's
+     English text wasn't read).  Copy copies a row's text with no mark.
+d. Counts: a group's count ("3 usages") still counts its excluded rows, and drops its removed ones (GroupNode's
+   recursive count changes only on add and remove).  Any other count the window shows does the same.
+e. How long marks last: as long as the tab's search.  A change of grouping, filter or sort keeps them (IntelliJ's
+   rulesChangedImpl excludes the same usages again after rebuilding); Rerun is a new search and starts with none.
+   Searches aren't saved (CIDEResultsSearch::Save), so neither are marks.
+f. How it is built (worked out here): each owner makes its whole tree again from its own list, a result's data its
+   index in it plus 1, between BeginShow and EndShow; the tree can't lose a node.  So CIDEResultsPane keeps, by a
+   result's data, which are excluded and which removed: AddResult, AddSymbol and AddMessage mark an excluded row;
+   an owner asks IsRemovedResult before adding a row and leaves its groups out when nothing is left in them, and
+   counts without the removed.  Remove makes the owner show its list again (a Show the source gives the pane, as
+   Rerun is given now).  Find in Files carries its marks through a replace's search again by place (c).
+   WindowLib: CTreeContainer gets a struck-through node (the line drawn through its name and its ranges in each
+   range's own colour), and the widget keymap an Include command on Insert.  The pane's Delete key: Exclude, or
+   the owner's command where it has one (SetDeleteCommand: Bookmarks').
+g. Pages: Docs/ide/navigation.md (the results windows' menu and keys), Docs/ide/index.md's "Right-click menus",
+   settings.md's key list; WindowLib's components page for the struck-through node and the Include key.
+
+Checks when built: TestWindowLib (the struck-through node by its pixels; Insert's command), Debug x64 from a private
+copy; IDE checks on a copy of Checks/Input/Navigation's solution for each tree: Exclude, Include and Remove on a row
+and on a file (what the tree prints, struck rows marked), Next Occurrence over an excluded row, Export's text, a
+grouping change keeping the marks, Rerun clearing them, Replace All and Replace Selected skipping excluded rows and
+the marks kept after, and Bookmarks' Delete still removing the bookmark; the results-menu checks' expected menus;
+the whole IDE check run.  Looked at in Xephyr: a struck-through row and group, and the keys typed.
 
 
 My answers (2026-11-17)
