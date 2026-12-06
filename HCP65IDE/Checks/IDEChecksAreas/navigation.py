@@ -252,6 +252,30 @@ CHECKS = [
 		[r'^Chooser: Structure of Shapes\.h$', r'^   CCircle \| 6$', r'^       Draw\(void\) override \| 12$', r'^   CSquare \| 17$', r'^  >    miSide \| 20$',
 		 r'^   CRoundedSquare \| 28$', r'^Chooser filter: \[\]$', r'^  >    Draw\(void\) override \| 12$', r'^       Draw\(void\) override \| 23$',
 		 r'^       Draw\(void\) override \| 31$', r'^Chooser filter: \[dra\]$', r'^Chooser: none$', r'Shapes\.h \(focus\) line 23: '], [r'miSide \| 20\n.*\[dra\]']),
+	('nav-outline-macros', dict(MakeMacroSymbolsCopy(), **{
+		#A file's #defines are in its outline, each at the top, by its name, a function-like one's parameters after it, with
+		#all of its lines; the include guard isn't, nor a #define in inactive code.
+		'WAIT_INDEX': '1', 'OPEN': 'Limits.h', 'CARET': '15:10', 'DEBUG': 'edit:printoutline'}),
+		[r'^Outline: 6 entries$', r'^macro\* MAX_ITEMS 5 \[5:1-5:46\]$', r'^macro\* HALF_ITEMS 6 \[6:1-6:35\]$', r'^macro\* USE_CHECKS 7 \[7:1-7:19\]$',
+		 r'^macro\* LIST_SIZE 9 \[9:1-9:28\]$', r'^macro\* UNUSED_PAIR\(a, b\) 15 \[15:1-16:13\]$', r'^function Count\(void\) 19 \[19:1-19:17\]$'],
+		[r'__LIMITS_H__', r'LIST_SIZE 11']),
+	('nav-structure-macros', dict(MakeMacroSymbolsCopy(), **{
+		#The Structure window lists the #defines, the one the caret is on selected; its menu's Hide Macros leaves them out,
+		#written with the settings.  File Structure lists them too, and typing filters to one.
+		'WAIT_INDEX': '1', 'OPEN': 'Limits.h', 'CARET': '15:10', 'SETTINGS': MakeSettingsFile(),
+		'DEBUG': 'edit:printstructure,edit:structure:macros,edit:printstructure,printsettings,'
+		         'command:Navigate.FileStructure,edit:printchooser,edit:key:type:pair,edit:printchooser,edit:key:enter,edit:print'}),
+		[r'^Structure: 6 rows$', r'^  MAX_ITEMS$', r'^  LIST_SIZE$', r'^> UNUSED_PAIR\(a, b\)$', r'^  Count\(void\)$',
+		 r'^Structure: 1 row, no macros$', r'^  Count\(void\)$', r'<Structure SortByName="false" ShowFields="true" ShowMacros="false"/>',
+		 r'^Chooser: Structure of Limits\.h$', r'^   MAX_ITEMS \| 5$', r'^  >UNUSED_PAIR\(a, b\) \| 15$', r'^   Count\(void\) \| 19$',
+		 r'^Chooser filter: \[\]$', r'^  >UNUSED_PAIR\(a, b\) \| 15$', r'^Chooser filter: \[pair\]$', r'Limits\.h \(focus\) line 15: \[#define UNUSED_PAIR'],
+		[r'__LIMITS_H__', r'ERROR']),
+	('nav-structure-macros-read', dict(MakeMacroSymbolsCopy(), **{
+		#Hide Macros as it was written.
+		'WAIT_INDEX': '1', 'OPEN': 'Limits.h', 'CARET': '15:10',
+		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <Structure ShowMacros="false"/>\n</Settings>\n'),
+		'DEBUG': 'edit:printstructure'}),
+		[r'^Structure: 1 row, no macros$', r'^  Count\(void\)$'], [r'MAX_ITEMS']),
 	('nav-next-method', {
 		#Next Method (Alt+Down) and Previous Method (Alt+Up) put the caret on the next function's name after the caret, or
 		#the last before it; with none that way the status line says so.
@@ -330,7 +354,7 @@ CHECKS = [
 		 r'^Structure: 10 rows$', r'^>   Draw\(void\) override$', r'^  CSquare$', r'Shapes\.h \(focus\) line 20: \[\tint\t\tmiSide;\]',
 		 r'^Structure: 8 rows, no fields$', r'^  CCircle$', r'^    Draw\(void\) override$', r'^> CSquare$',
 		 r'^Structure: 8 rows, by name, no fields$', r'^  CCircle$', r'^    Area\(void\) override$', r'^    Draw\(void\) override$', r'^  CRoundedSquare$', r'^> CSquare$',
-		 r'<Structure SortByName="true" ShowFields="false"/>', r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Find Usages \[Alt\+3\], '], []),
+		 r'<Structure SortByName="true" ShowFields="false" ShowMacros="true"/>', r'^Menu View: Solution Explorer \[Alt\+1\], Structure \[Alt\+7\], Find Usages \[Alt\+3\], '], []),
 	('nav-structure-settings-read', {
 		#The Structure tree's choices as they were written.
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '20:5',

@@ -955,6 +955,7 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "structureclick:", true, false, &CIDEScript::ViewStructureclick },
 		{ "structure:sort", false, false, &CIDEScript::ViewStructureSort },
 		{ "structure:fields", false, false, &CIDEScript::ViewStructureFields },
+		{ "structure:macros", false, false, &CIDEScript::ViewStructureMacros },
 		{ "printfindbar", false, true, &CIDEScript::ViewPrintfindbar },
 		{ "findbar:", true, true, &CIDEScript::ViewFindbar },
 		{ "printline:", true, true, &CIDEScript::ViewPrintline },

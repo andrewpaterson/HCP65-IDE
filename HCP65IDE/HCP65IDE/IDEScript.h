@@ -453,6 +453,7 @@ protected:
 	void	ViewStructureclick(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewStructureSort(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewStructureFields(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	ViewStructureMacros(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	Ptr<CIDEFindBar>	TickFindBar(Ptr<CIDEEditorTab> pTab);
 	void	ViewPrintfindbar(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	ViewFindbar(const char* szArgument, Ptr<CIDEEditorTab> pTab);

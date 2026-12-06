@@ -36,10 +36,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSyntaxName.h"
 #include "CppCompilerLib/CPPSyntaxNameComponent.h"
 #include "IDERename.h"
+#include "IDEText.h"
 #include "IDEOutline.h"
 
 
-static const char*	gaszIDEOutlineKinds[IOK_NumKinds] = { "namespace", "class", "enum", "function", "field", "variable", "typedef" };
+static const char*	gaszIDEOutlineKinds[IOK_NumKinds] = { "namespace", "class", "enum", "function", "field", "variable", "typedef", "macro" };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -397,6 +398,189 @@ void CIDEOutline::Gather(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser, CCPPSy
 	cVisitor.miParent = -1;
 	pcTree->GetRoot()->VisitFields(&cVisitor);
 	cHighlighter.Kill();
+	GatherMacros(pcFile, pcTokeniser);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The include guard's name: what the file's first #ifndef tests, with
+// nothing but blanks and comments before it and a #define of the same
+// name on the next line that has anything.  Empty if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FindIDEIncludeGuard(const char* szText, CChars* pszDest)
+{
+	size	uiAt;
+	size	uiName;
+	size	uiLength;
+
+	uiAt = 0;
+	for (;;)
+	{
+		uiAt = SkipIDEWhiteSpace(szText, uiAt);
+		if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '/'))
+		{
+			uiAt = FindIDELineEnd(szText, uiAt);
+		}
+		else if ((szText[uiAt] == '/') && (szText[uiAt + 1] == '*'))
+		{
+			for (uiAt += 2; (szText[uiAt] != '\0') && !((szText[uiAt] == '*') && (szText[uiAt + 1] == '/')); uiAt++)
+			{
+			}
+			uiAt += (szText[uiAt] != '\0') ? 2 : 0;
+		}
+		else
+		{
+			break;
+		}
+	}
+	if ((szText[uiAt] != '#') || (strncmp(&szText[SkipIDEBlanks(szText, uiAt + 1)], "ifndef", 6) != 0))
+	{
+		return;
+	}
+	uiName = SkipIDEBlanks(szText, SkipIDEBlanks(szText, uiAt + 1) + 6);
+	for (uiLength = 0; IsIDENameChar(szText[uiName + uiLength]); uiLength++)
+	{
+	}
+	uiAt = SkipIDEWhiteSpace(szText, FindIDELineEnd(szText, uiName));
+	if ((uiLength == 0) || (szText[uiAt] != '#') || (strncmp(&szText[SkipIDEBlanks(szText, uiAt + 1)], "define", 6) != 0))
+	{
+		return;
+	}
+	uiAt = SkipIDEBlanks(szText, SkipIDEBlanks(szText, uiAt + 1) + 6);
+	if ((strncmp(&szText[uiAt], &szText[uiName], uiLength) == 0) && !IsIDENameChar(szText[uiAt + uiLength]))
+	{
+		pszDest->Append(&szText[uiName], uiLength);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's own #defines, from the places the preprocessor saw macros'
+// names at (SMacroPlace), each an entry at the top (a macro has no
+// scope), after the top level entry it is written in or before the first
+// that comes after it.  The name is the macro's, the detail a function
+// like macro's parameters ("(a, b)"); its range is the directive's lines.
+// Not the include guard's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEOutline::GatherMacros(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser)
+{
+	CPreprocessedTokens*	pcSource;
+	SMacroPlace*			psPlace;
+	SIDEOutlineEntry		sEntry;
+	SIDEOutlineEntry*		psEntry;
+	CChars					szGuard;
+	const char*				szText;
+	size					uiLine;
+	size					uiAt;
+	size					uiEnd;
+	size					i;
+	size					j;
+	size					uiInsert;
+	int32					iLine;
+	int32					iEndLine;
+
+	pcSource = pcTokeniser->mpcSource;
+	szText = pcFile->GetContents();
+	if ((pcSource == NULL) || (szText == NULL))
+	{
+		return;
+	}
+	szGuard.Init();
+	FindIDEIncludeGuard(szText, &szGuard);
+	uiLine = 0;
+	iLine = 0;
+	for (i = 0; i < pcSource->NumMacroPlaces(); i++)
+	{
+		psPlace = pcSource->GetMacroPlace(i);
+		if ((psPlace->uiKind != MPK_Definition) || (psPlace->pcFile != pcFile) || psPlace->bPasted ||
+			((szGuard.Length() == psPlace->uiNameLength) && (strncmp(szGuard.Text(), psPlace->szName, psPlace->uiNameLength) == 0)))
+		{
+			continue;
+		}
+
+		//Its line's start, from the last one found (the places are mostly in the file's order).
+		if (psPlace->iLine < iLine)
+		{
+			uiLine = 0;
+			iLine = 0;
+		}
+		for (; (iLine < psPlace->iLine) && (szText[uiLine] != '\0'); iLine++)
+		{
+			uiLine = FindIDENextLine(szText, uiLine);
+		}
+		if (iLine != psPlace->iLine)
+		{
+			continue;
+		}
+
+		memset(&sEntry, 0, sizeof(SIDEOutlineEntry));
+		sEntry.eKind = IOK_Macro;
+		sEntry.bDefinition = true;
+		sEntry.iParent = -1;
+		sEntry.iDepth = 0;
+		sEntry.szName.Init();
+		sEntry.szName.Append(psPlace->szName, psPlace->uiNameLength);
+		sEntry.szDetail.Init();
+		uiAt = uiLine + (size)psPlace->iColumn + psPlace->uiNameLength;
+		if (szText[uiAt] == '(')
+		{
+			for (; (szText[uiAt] != '\0') && (szText[uiAt] != '\n') && (szText[uiAt] != ')'); uiAt++)
+			{
+				if ((szText[uiAt] != ' ') && (szText[uiAt] != '\t'))
+				{
+					sEntry.szDetail.Append(szText[uiAt]);
+					if (szText[uiAt] == ',')
+					{
+						sEntry.szDetail.Append(' ');
+					}
+				}
+			}
+			sEntry.szDetail.Append(')');
+		}
+		sEntry.sName.iLine = psPlace->iLine;
+		sEntry.sName.iColumn = psPlace->iColumn;
+		sEntry.sName.iEndLine = psPlace->iLine;
+		sEntry.sName.iEndColumn = psPlace->iColumn + (int32)psPlace->uiNameLength;
+
+		//The directive's lines: a line ending with a \ goes on to the next.
+		uiAt = uiLine;
+		iEndLine = psPlace->iLine;
+		uiEnd = FindIDELineEnd(szText, uiAt);
+		while ((uiEnd > uiAt) && (szText[uiEnd - 1] == '\\') && (szText[uiEnd] == '\n'))
+		{
+			uiAt = uiEnd + 1;
+			uiEnd = FindIDELineEnd(szText, uiAt);
+			iEndLine++;
+		}
+		sEntry.sRange.iLine = psPlace->iLine;
+		sEntry.sRange.iColumn = 0;
+		sEntry.sRange.iEndLine = iEndLine;
+		sEntry.sRange.iEndColumn = (int32)(uiEnd - uiAt);
+
+		//Before the first top level entry that comes after it; the entries after it are one further on.
+		for (uiInsert = 0; uiInsert < masEntries.NumElements(); uiInsert++)
+		{
+			psEntry = masEntries.Get(uiInsert);
+			if ((psEntry->iDepth == 0) && ComesBeforeIDEPlace(sEntry.sRange.iLine, sEntry.sRange.iColumn, psEntry->sRange.iLine, psEntry->sRange.iColumn))
+			{
+				break;
+			}
+		}
+		for (j = uiInsert; j < masEntries.NumElements(); j++)
+		{
+			psEntry = masEntries.Get(j);
+			if (psEntry->iParent >= (int32)uiInsert)
+			{
+				psEntry->iParent++;
+			}
+		}
+		masEntries.InsertAt(&sEntry, uiInsert);
+	}
+	szGuard.Kill();
 }
 
 
@@ -404,10 +588,12 @@ void CIDEOutline::Gather(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser, CCPPSy
 //
 // The innermost entry a place (a line and column, from 0) is in, -1 if
 // it is in none.  Entries are in the order the file has them, each after
-// the one it is in, so the last that has the place is the innermost.
+// the one it is in, so the last that has the place is the innermost.  A
+// macro's #define has no body to be in: it is passed over unless
+// bMacros (the Structure window and File Structure select it).
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CIDEOutline::FindEntryAt(int iLine, int iColumn)
+int32 CIDEOutline::FindEntryAt(int iLine, int iColumn, bool bMacros)
 {
 	SIDEOutlineEntry*	psEntry;
 	size				i;
@@ -421,7 +607,7 @@ int32 CIDEOutline::FindEntryAt(int iLine, int iColumn)
 		{
 			break;
 		}
-		if (ComesBeforeIDEPlace(iLine, iColumn, psEntry->sRange.iEndLine, psEntry->sRange.iEndColumn))
+		if ((bMacros || (psEntry->eKind != IOK_Macro)) && ComesBeforeIDEPlace(iLine, iColumn, psEntry->sRange.iEndLine, psEntry->sRange.iEndColumn))
 		{
 			iFound = (int32)i;
 		}

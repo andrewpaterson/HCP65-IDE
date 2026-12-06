@@ -53,6 +53,7 @@ protected:
 	int32					miShownEntry;  //The entry the caret was in when a node was last selected for it.
 	bool					mbSortByName;
 	bool					mbShowFields;
+	bool					mbShowMacros;  //The file's #defines are shown (Show Macros, on to start with: NavigationGapsPlan.txt L6).
 	bool					mbDirty;  //How it is sorted or what it shows has changed since the tree was made.
 
 public:
@@ -65,6 +66,8 @@ public:
 	bool				IsSortByName(void) const;
 	void				SetShowFields(bool bShowFields);
 	bool				IsShowFields(void) const;
+	void				SetShowMacros(bool bShowMacros);
+	bool				IsShowMacros(void) const;
 	bool				ActivateRow(int32 iRow);
 	void				Print(CChars* pszDest);
 	Ptr<CComponent>		GetComponent(void) const;

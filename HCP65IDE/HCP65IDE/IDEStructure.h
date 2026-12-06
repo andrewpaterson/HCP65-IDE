@@ -67,7 +67,7 @@ public:
 	void	CreatePane(SDockPlace* psPlace);
 	bool	ShowStructureWindow(void);
 	bool	ToggleStructureWindow(void);
-	void	SetStructureSettings(bool bSortByName, bool bShowFields);
+	void	SetStructureSettings(bool bSortByName, bool bShowFields, bool bShowMacros);
 	Ptr<CIDEStructurePane>	GetStructurePane(void) const;
 	Ptr<CDockPane>	GetTool(void) const;
 	bool	ShowSiblings(Ptr<CIDEEditorTab> pTab, int32 iEntry, SInt32Vec2 sPosition);

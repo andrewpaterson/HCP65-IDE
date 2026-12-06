@@ -206,7 +206,7 @@ void CIDEScript::ViewStructureSort(const char*, Ptr<CIDEEditorTab> pTab)
 	Ptr<CIDEStructure>	pStructure;
 
 	pStructure = mpcContent->GetStructure();
-	pStructure->SetStructureSettings(!pStructure->GetStructurePane()->IsSortByName(), pStructure->GetStructurePane()->IsShowFields());
+	pStructure->SetStructureSettings(!pStructure->GetStructurePane()->IsSortByName(), pStructure->GetStructurePane()->IsShowFields(), pStructure->GetStructurePane()->IsShowMacros());
 	TickStructure(pTab);
 }
 
@@ -222,7 +222,23 @@ void CIDEScript::ViewStructureFields(const char*, Ptr<CIDEEditorTab> pTab)
 	Ptr<CIDEStructure>	pStructure;
 
 	pStructure = mpcContent->GetStructure();
-	pStructure->SetStructureSettings(pStructure->GetStructurePane()->IsSortByName(), !pStructure->GetStructurePane()->IsShowFields());
+	pStructure->SetStructureSettings(pStructure->GetStructurePane()->IsSortByName(), !pStructure->GetStructurePane()->IsShowFields(), pStructure->GetStructurePane()->IsShowMacros());
+	TickStructure(pTab);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// structure:macros:
+// The Structure tool window's menu's Show Macros.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::ViewStructureMacros(const char*, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CIDEStructure>	pStructure;
+
+	pStructure = mpcContent->GetStructure();
+	pStructure->SetStructureSettings(pStructure->GetStructurePane()->IsSortByName(), pStructure->GetStructurePane()->IsShowFields(), !pStructure->GetStructurePane()->IsShowMacros());
 	TickStructure(pTab);
 }
 

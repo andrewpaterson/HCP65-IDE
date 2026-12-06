@@ -492,6 +492,14 @@ L6. Macros in the Structure window and File Structure (HCP65-IDE).
     IDE checks: the outline of Macros.h printed (nav-outline's way), File Structure filtering to a macro and going
     to it, the toggle.
 
+BUILT 2026-12-06 (L6): CIDEOutline::GatherMacros, after Gather's walk: the file's own definition places, not pasted
+ones and not the include guard (FindIDEIncludeGuard: the first #ifndef with only comments before it, and a #define of
+its name next), each put before the first top-level entry after it.  FindEntryAt passes over macros but for the
+Structure window and File Structure, which select the #define the caret is on (as CLion).  The Structure window's
+menu has Hide Macros / Show Macros (CIDEStructurePane::mbShowMacros, the settings' ShowMacros); File Structure has
+no toggle and always lists them.  The script step structure:macros.  The checks nav-outline-macros,
+nav-structure-macros and nav-structure-macros-read.
+
 L7. Convert Macro on the index (HCP65-IDE) (decision 5).
     CIDEConvertMacro::FindUses asks the index for the macro's uses rather than reading every file's text.
 

@@ -27,6 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 #define IDE_STRUCTURE_SORT		0	//The menu's items' tags.
 #define IDE_STRUCTURE_FIELDS	1
+#define IDE_STRUCTURE_MACROS	2
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -42,6 +43,7 @@ void CIDEStructurePane::Init(CIDEContent* pcContent)
 	miShownEntry = -1;
 	mbSortByName = false;
 	mbShowFields = true;
+	mbShowMacros = true;
 	mbDirty = false;
 
 	mpTree = OMalloc<CTreeContainer>(pcContent->GetWindow(), pcContent->GetTheme());
@@ -76,6 +78,7 @@ void CIDEStructurePane::Class(void)
 	U_Int32(miShownEntry);
 	U_Bool(mbSortByName);
 	U_Bool(mbShowFields);
+	U_Bool(mbShowMacros);
 	U_Bool(mbDirty);
 }
 
@@ -139,7 +142,7 @@ void CIDEStructurePane::Update(Ptr<CIDEEditorTab> pTab)
 		bRebuilt = true;
 	}
 
-	iEntry = pTab->GetCaretPlace(&iLine, &iColumn) ? pcOutline->FindEntryAt(iLine, iColumn) : -1;
+	iEntry = pTab->GetCaretPlace(&iLine, &iColumn) ? pcOutline->FindEntryAt(iLine, iColumn, true) : -1;
 	if (!bRebuilt && (iEntry == miShownEntry))
 	{
 		return;
@@ -213,7 +216,7 @@ void CIDEStructurePane::AddEntries(CIDEOutline* pcOutline, int32 iParentEntry, i
 		{
 			break;
 		}
-		if ((psEntry->iParent != iParentEntry) || (!mbShowFields && (psEntry->eKind == IOK_Field)))
+		if ((psEntry->iParent != iParentEntry) || (!mbShowFields && (psEntry->eKind == IOK_Field)) || (!mbShowMacros && (psEntry->eKind == IOK_Macro)))
 		{
 			continue;
 		}
@@ -296,7 +299,8 @@ bool CIDEStructurePane::ActivateRow(int32 iRow)
 //////////////////////////////////////////////////////////////////////////
 //
 // The tree's menu, made as it opens: how the entries are ordered and
-// whether fields are shown, each item saying what choosing it does.
+// whether fields and macros are shown, each item saying what choosing it
+// does.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEStructurePane::MenuOpening(CMenuContainer* pcMenu)
@@ -304,6 +308,7 @@ void CIDEStructurePane::MenuOpening(CMenuContainer* pcMenu)
 	mpMenu->RemoveAllItems();
 	mpMenu->AddItem(mbSortByName ? "Sort by Place in the File" : "Sort by Name")->SetTag(IDE_STRUCTURE_SORT);
 	mpMenu->AddItem(mbShowFields ? "Hide Fields" : "Show Fields")->SetTag(IDE_STRUCTURE_FIELDS);
+	mpMenu->AddItem(mbShowMacros ? "Hide Macros" : "Show Macros")->SetTag(IDE_STRUCTURE_MACROS);
 }
 
 
@@ -311,11 +316,15 @@ void CIDEStructurePane::MenuItemClicked(CMenuItem* pcItem)
 {
 	if (pcItem->GetTag() == IDE_STRUCTURE_SORT)
 	{
-		mpcContent->GetStructure()->SetStructureSettings(!mbSortByName, mbShowFields);
+		mpcContent->GetStructure()->SetStructureSettings(!mbSortByName, mbShowFields, mbShowMacros);
 	}
 	else if (pcItem->GetTag() == IDE_STRUCTURE_FIELDS)
 	{
-		mpcContent->GetStructure()->SetStructureSettings(mbSortByName, !mbShowFields);
+		mpcContent->GetStructure()->SetStructureSettings(mbSortByName, !mbShowFields, mbShowMacros);
+	}
+	else if (pcItem->GetTag() == IDE_STRUCTURE_MACROS)
+	{
+		mpcContent->GetStructure()->SetStructureSettings(mbSortByName, mbShowFields, !mbShowMacros);
 	}
 }
 
@@ -344,6 +353,10 @@ void CIDEStructurePane::Print(CChars* pszDest)
 	{
 		pszDest->Append(", no fields");
 	}
+	if (!mbShowMacros)
+	{
+		pszDest->Append(", no macros");
+	}
 	pszDest->Append('\n');
 	for (iRow = 0; iRow < mpTree->NumRows(); iRow++)
 	{
@@ -365,6 +378,8 @@ void CIDEStructurePane::SetSortByName(bool bSortByName) { mbDirty = mbDirty || (
 bool CIDEStructurePane::IsSortByName(void) const { return mbSortByName; }
 void CIDEStructurePane::SetShowFields(bool bShowFields) { mbDirty = mbDirty || (bShowFields != mbShowFields); mbShowFields = bShowFields; }
 bool CIDEStructurePane::IsShowFields(void) const { return mbShowFields; }
+void CIDEStructurePane::SetShowMacros(bool bShowMacros) { mbDirty = mbDirty || (bShowMacros != mbShowMacros); mbShowMacros = bShowMacros; }
+bool CIDEStructurePane::IsShowMacros(void) const { return mbShowMacros; }
 Ptr<CComponent> CIDEStructurePane::GetComponent(void) const { return mpScrollPane; }
 Ptr<CTreeContainer> CIDEStructurePane::GetTree(void) const { return mpTree; }
 

@@ -42,6 +42,7 @@ enum EIDEOutlineKind
 	IOK_Field,
 	IOK_Variable,
 	IOK_Typedef,
+	IOK_Macro,			//A #define, at the top whatever it is written in (NavigationGapsPlan.txt L6).
 
 	IOK_NumKinds
 };
@@ -69,8 +70,10 @@ typedef CArrayTemplate<SIDEOutlineEntry>	CArrayIDEOutlineEntries;
 
 
 //A file's outline (NavigationPlan.txt, S4): what it declares, in the order it declares it, each entry after the one
-//it is in: namespaces, classes, enums, functions (declared and defined), fields, variables and typedefs.  What is
-//declared inside a function's body isn't in it, nor what a macro made or another file declares.
+//it is in: namespaces, classes, enums, functions (declared and defined), fields, variables and typedefs, and the
+//file's #defines (but an include guard's), each at the top as a macro has no scope.  What is declared inside a
+//function's body isn't in it, nor what a macro made or another file declares.  A #define has no body to be in:
+//FindEntryAt passes over macros but for the Structure window and File Structure, which select the one the caret is on.
 //
 //It is gathered from the syntax tree of a parse of the file (Gather: the edits thread's one parse of an edited file,
 //which makes its highlights too), and kept by the file's tab with the change count it was parsed at.  File Structure,
@@ -87,11 +90,12 @@ public:
 	void				Clear(void);
 
 	void				Gather(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree);
+	void				GatherMacros(CSourceFile* pcFile, CCPPTokeniser* pcTokeniser);
 	void				TakeFrom(CIDEOutline* pcSource);
 
 	size				NumEntries(void) const;
 	SIDEOutlineEntry*	Get(size uiIndex);
-	int32				FindEntryAt(int iLine, int iColumn);
+	int32				FindEntryAt(int iLine, int iColumn, bool bMacros = false);
 	int32				FindFunctionAt(int iLine, int iColumn);
 	void				Print(CChars* pszDest);
 

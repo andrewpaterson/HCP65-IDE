@@ -133,10 +133,11 @@ bool CIDEStructure::ShowStructureWindow(void)
 // The Structure tree's menu's choices, written with the settings.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEStructure::SetStructureSettings(bool bSortByName, bool bShowFields)
+void CIDEStructure::SetStructureSettings(bool bSortByName, bool bShowFields, bool bShowMacros)
 {
 	mpPane->SetSortByName(bSortByName);
 	mpPane->SetShowFields(bShowFields);
+	mpPane->SetShowMacros(bShowMacros);
 	mpcContent->GetSettings()->WriteSettings();
 }
 
@@ -183,6 +184,8 @@ uint8 CIDEStructure::GetEntrySymbolKind(SIDEOutlineEntry* psEntry)
 		return (uint8)CPPSK_Field;
 	case IOK_Typedef:
 		return (uint8)CPPSK_Typedef;
+	case IOK_Macro:
+		return (uint8)CPPSK_Macro;
 	default:
 		return (uint8)CPPSK_Variable;
 	}
@@ -259,7 +262,7 @@ bool CIDEStructure::ShowFileStructure(void)
 
 	szTitle.Init("Structure of ");
 	szTitle.Append(GetIDEFileNamePart(pTab->GetFileName()));
-	iAtCaret = pTab->GetCaretPlace(&iLine, &iColumn) ? pcOutline->FindEntryAt(iLine, iColumn) : -1;
+	iAtCaret = pTab->GetCaretPlace(&iLine, &iColumn) ? pcOutline->FindEntryAt(iLine, iColumn, true) : -1;
 	pTab->GetPane()->GetActualBounds(&cBounds);
 	sPosition.Init(cBounds.GetLeft() + cBounds.GetWidth() / 4, cBounds.GetTop() + 24);
 	bResult = OpenOutlineChooser(pTab, pcOutline, szTitle.Text(), -1, iAtCaret, sPosition, false);
@@ -507,7 +510,8 @@ void CIDEStructure::Poll(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// <Structure SortByName="false" ShowFields="true"/> in the settings: the
+// <Structure SortByName="false" ShowFields="true" ShowMacros="true"/> in
+// the settings, written when one isn't as it starts: the
 // Structure tree's menu's choices.  (<Editor> is CIDEEditorSettings'.)
 //
 //////////////////////////////////////////////////////////////////////////
@@ -520,17 +524,19 @@ void CIDEStructure::ReadSettings(CMarkupTag* pcSettings)
 	{
 		mpPane->SetSortByName(ReadIDEBoolAttribute(pcTag, "SortByName", false));
 		mpPane->SetShowFields(ReadIDEBoolAttribute(pcTag, "ShowFields", true));
+		mpPane->SetShowMacros(ReadIDEBoolAttribute(pcTag, "ShowMacros", true));
 	}
 }
 
 
 void CIDEStructure::WriteSettings(CXMLWriter* pcWriter)
 {
-	if (mpPane.IsNotNull() && (mpPane->IsSortByName() || !mpPane->IsShowFields()))
+	if (mpPane.IsNotNull() && (mpPane->IsSortByName() || !mpPane->IsShowFields() || !mpPane->IsShowMacros()))
 	{
 		pcWriter->Begin("Structure");
 		pcWriter->Attribute("SortByName", mpPane->IsSortByName());
 		pcWriter->Attribute("ShowFields", mpPane->IsShowFields());
+		pcWriter->Attribute("ShowMacros", mpPane->IsShowMacros());
 		pcWriter->End();
 	}
 }
