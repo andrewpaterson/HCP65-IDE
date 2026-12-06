@@ -773,7 +773,14 @@ g. The IDE shows what was measured in a Profiler tool window, as IntelliJ's, ope
    by cycles (their own and with their callees), a call tree, and each line's cycles in the editor's gutter.
 h. Both emulators profile, the HCP65's (W65C816) and the 65C64's, sharing the counting where they can.
 
-The steps (planned 2026-12-06), each a commit or more with its tests, each checked before the next:
+The steps (planned 2026-12-06), each a commit or more with its tests, each checked before the next.
+
+The order (2026-12-06), not the steps' numbers: CommonLibraries' LabelsPlan.txt is built first, all of it, as the
+profile files are by label and step 0 compares profiles byte for byte.  Then 0; 1; 5, which needs only the file and
+can be tested with a profile made as the Lib65 suites make theirs; 2 and 3 together, so the protocol's version never
+changes without both emulators answering it (else the debugger's checks wait on emulators that refuse the hello);
+4; 6; 8.  Step 7's pages go with each step that changes what they say, not at the end, so the coverage check passes
+after every commit.
 
 0. The counting taken out of CAsm65Profile::Run into a recorder (Assembler65Lib, CAsm65ProfileRecorder) given the
    functions' ranges and register entries, and the lines' addresses, then fed one instruction at a time: its address,
