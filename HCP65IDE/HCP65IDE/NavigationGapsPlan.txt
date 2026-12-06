@@ -17,8 +17,8 @@ Not planned
 
 These are in Navigation.txt's list, or were, but the user has ruled them out, or a gap is a decision:
   - Go to Test (2026-11-20); Shift Shift and the All tab (2026-11-06); "include non-solution items" (2026-12-06).
-  - A navigation bar (Alt+Home) and the count of a declaration's usages over it: both ruled out on 2026-11-20
-    (Docs/ide/design/navigation.md, Decisions).  Navigation.txt still lists them as gaps without saying so.
+  - A navigation bar (Alt+Home): ruled out on 2026-11-20 (Docs/ide/design/navigation.md, Decisions).
+  - The count of a declaration's usages over it: ruled out on 2026-11-20, won't do (the user, 2026-12-06).
   - Call Hierarchy's "via" callers being those of what the function overrides only: by decision (2026-11-21).
   - A middle click to go to a macro's declaration (2026-11-20).
 

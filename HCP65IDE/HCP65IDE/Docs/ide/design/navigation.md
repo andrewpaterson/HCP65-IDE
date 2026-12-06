@@ -338,8 +338,8 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 
 - Next and Previous Highlighted Error.  Navigation.txt says the editor has no errors to go to; since 2026-11-23 it
   has the check's problems (the Problems tool window, the scroll bar's marks), but no command steps through them.
-- A navigation bar, commands that split the editor, Go to Test and the count of usages over a declaration (ruled
-  out); Select In offers Solution Explorer and Structure only.
+- A navigation bar, commands that split the editor, Go to Test (ruled out) and the count of usages over a
+  declaration (won't do, 2026-12-06); Select In offers Solution Explorer and Structure only.
 - A macro has no usages, hierarchy or rename through navigation; its `#define` is the first of its name.
 - Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
   it.

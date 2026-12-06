@@ -99,7 +99,7 @@ Symbols
   - Parameter Info lists the functions of the name that the called one's class (or file) declares beside it.  A
     base class's of that name are hidden by them in C++, so they aren't ways the call could go: only one brought in
     by a using-declaration (using CBase::Set;) is missed.  Type Info gives a name's declared type as it is written.
-  - The count of a declaration's usages shown above it: ruled out (2026-11-20).
+  - The count of a declaration's usages shown above it: won't do (2026-11-20, again 2026-12-06).
   - Go to Test (ruled out, 2026-11-20).
 
 Find in Files
