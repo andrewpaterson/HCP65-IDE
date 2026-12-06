@@ -4,6 +4,7 @@
 #include "IndexLib/SymbolTable.h"
 #include "IndexLib/ReferenceResolver.h"
 #include "IndexLib/MarkdownParser.h"
+#include "IndexLib/MermaidFlowchart.h"
 #include "TestLib/Assert.h"
 
 
@@ -660,6 +661,125 @@ void TestMarkdownParserWebsite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The flowchart a mermaid block holds, printed, or "" if it isn't read.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMermaidFlowchartCheck(const char* szText, const char* szExpected)
+{
+	CMermaidFlowchart	cFlowchart;
+	CChars				szPrinted;
+
+	cFlowchart.Init();
+	szPrinted.Init();
+	if (cFlowchart.Read(szText))
+	{
+		cFlowchart.Print(&szPrinted);
+	}
+	AssertString(szExpected, szPrinted.Text());
+	szPrinted.Kill();
+	cFlowchart.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Mermaid flowcharts: the header and its directions, nodes with and
+// without labels in each shape, <br> as a line feed, chained edges, a
+// node's label given after it was first named, comments and semicolons.
+// Anything else isn't read.  A mermaid code block's flowchart is read by
+// the parser; the compiler page's is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMarkdownParserMermaid(void)
+{
+	CMarkdownParser		cParser;
+	CMarkdownDocument	cDocument;
+	CMarkdownBlock*		pcCode;
+	CTextFile			cFile;
+	CFileUtil			cFileUtil;
+	CChars				szPage;
+
+	TestMermaidFlowchartCheck(
+		"flowchart LR\n"
+		"    src[\"C++ sources<br>.cpp .h\"] --> pp[\"Preprocessor\"]\n"
+		"    pp --> parse(Parser) --> gen{Generator}\n"
+		"    %% a comment\n"
+		"\n"
+		"    lib --> gen;\n"
+		"    lib[\"Libc65 and<br/>runtime\"]\n",
+		"flowchart LR\n"
+		"  src \"C++ sources|.cpp .h\"\n"
+		"  pp \"Preprocessor\"\n"
+		"  parse \"Parser\"\n"
+		"  gen \"Generator\"\n"
+		"  lib \"Libc65 and|runtime\"\n"
+		"  src --> pp\n"
+		"  pp --> parse\n"
+		"  parse --> gen\n"
+		"  lib --> gen\n");
+	TestMermaidFlowchartCheck("graph TD\n a --> b\n", "flowchart TB\n  a \"a\"\n  b \"b\"\n  a --> b\n");
+	TestMermaidFlowchartCheck("graph\n a\n", "flowchart TB\n  a \"a\"\n");
+	TestMermaidFlowchartCheck("flowchart BT\n a\n", "flowchart BT\n  a \"a\"\n");
+	TestMermaidFlowchartCheck("flowchart RL\n a\n", "flowchart RL\n  a \"a\"\n");
+
+	//Not read: no nodes, another diagram, another direction, another arrow, subgraphs, styles, a label not closed.
+	TestMermaidFlowchartCheck("flowchart LR\n", "");
+	TestMermaidFlowchartCheck("sequenceDiagram\n A->>B: hello\n", "");
+	TestMermaidFlowchartCheck("flowchart XY\n a\n", "");
+	TestMermaidFlowchartCheck("flowchart LR\n a --- b\n", "");
+	TestMermaidFlowchartCheck("flowchart LR\n a -.-> b\n", "");
+	TestMermaidFlowchartCheck("flowchart LR\n subgraph one\n a\n end\n", "");
+	TestMermaidFlowchartCheck("flowchart LR\n a --> b\n style a fill:#f9f\n", "");
+	TestMermaidFlowchartCheck("flowchart LR\n a[\"open\n", "");
+
+	//The parser reads a mermaid block's flowchart, not another language's.
+	TestMarkdownParserCheck(
+		"```mermaid\n"
+		"flowchart TB\n"
+		"    a --> b\n"
+		"```\n"
+		"```text\n"
+		"flowchart TB\n"
+		"```\n",
+		"code 0-3 \"mermaid\" flowchart\n"
+		"  | flowchart TB\n"
+		"  |     a --> b\n"
+		"code 4-6 \"text\"\n"
+		"  | flowchart TB\n");
+
+	//The compiler page's: fifteen nodes, sixteen edges.
+	szPage.Init(".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "CommonLibraries" _FS_ "Libraries" _FS_ "CppCompilerLib" _FS_ "Docs" _FS_ "compiler" _FS_ "index.md");
+	if (cFileUtil.Exists(szPage.Text()))
+	{
+		cFile.Init();
+		AssertTrue(cFile.Read(szPage.Text()));
+		cParser.Init(NULL, NULL);
+		cDocument.Init();
+		cParser.Parse(cFile.Text(), "compiler/index.md", &cDocument);
+		pcCode = NULL;
+		for (size i = 0; i < cDocument.GetRoot()->NumChildren(); i++)
+		{
+			if (cDocument.GetRoot()->GetChild(i)->mszLanguage.Equals("mermaid"))
+			{
+				pcCode = cDocument.GetRoot()->GetChild(i);
+			}
+		}
+		AssertNotNull(pcCode);
+		AssertNotNull(pcCode->mpcFlowchart);
+		AssertSize(15, pcCode->mpcFlowchart->NumNodes());
+		AssertSize(16, pcCode->mpcFlowchart->NumEdges());
+		AssertInt(MD_LeftToRight, pcCode->mpcFlowchart->GetDirection());
+		AssertString("Executable, ROM image,\nmodule or loaded program", pcCode->mpcFlowchart->GetNode(14)->szLabel.Text());
+		cDocument.Kill();
+		cParser.Kill();
+		cFile.Kill();
+	}
+	szPage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMarkdownParser(void)
@@ -674,6 +794,7 @@ void TestMarkdownParser(void)
 	TestMarkdownParserSnippets();
 	TestMarkdownParserReferences();
 	TestMarkdownParserSlugify();
+	TestMarkdownParserMermaid();
 	TestMarkdownParserWebsite();
 
 	TestStatistics();

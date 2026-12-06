@@ -30,6 +30,7 @@
     <ClCompile Include="PageExamples.cpp" />
     <ClCompile Include="MarkdownDocument.cpp" />
     <ClCompile Include="MarkdownParser.cpp" />
+    <ClCompile Include="MermaidFlowchart.cpp" />
     <ClCompile Include="MarkdownParserInline.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -43,6 +44,7 @@
     <ClInclude Include="PageExamples.h" />
     <ClInclude Include="MarkdownDocument.h" />
     <ClInclude Include="MarkdownParser.h" />
+    <ClInclude Include="MermaidFlowchart.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{B474CBEE-A34B-4F12-8944-8283752EB887}</ProjectGuid>

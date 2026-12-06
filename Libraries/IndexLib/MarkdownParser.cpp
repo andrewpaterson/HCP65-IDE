@@ -24,6 +24,8 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "MarkdownSpans.h"
+#include "BaseLib/ConstructorCall.h"
+#include "BaseLib/PointerFunctions.h"
 #include "MarkdownParser.h"
 
 
@@ -1050,12 +1052,41 @@ int CMarkdownParser::ParseFence(CArrayMarkdownLines* pasLines, int iStart, int i
 		eFenceLine = CMarkdownSpans::StepFence(&sFence, psLine->szText.Text(), (int)psLine->szText.Length(), &iAfter);
 		if (eFenceLine == MFL_Closes)
 		{
+			ReadFlowchart(pcCode);
 			return i + 1;
 		}
 		pszLine = pcCode->maszLines.Add();
 		DedentMarkdownLine(psLine->szText.Text(), iIndent, pszLine);
 	}
+	ReadFlowchart(pcCode);
 	return iEnd;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A mermaid code block's flowchart, read from its lines; none if they
+// aren't a flowchart CMermaidFlowchart reads, and the block stays source.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMarkdownParser::ReadFlowchart(CMarkdownBlock* pcCode)
+{
+	CMermaidFlowchart*	pcFlowchart;
+
+	if (!pcCode->mszLanguage.Equals("mermaid"))
+	{
+		return;
+	}
+	pcFlowchart = NewMalloc<CMermaidFlowchart>();
+	pcFlowchart->Init();
+	if (pcFlowchart->Read(&pcCode->maszLines))
+	{
+		pcCode->mpcFlowchart = pcFlowchart;
+	}
+	else
+	{
+		SafeKill(pcFlowchart);
+	}
 }
 
 

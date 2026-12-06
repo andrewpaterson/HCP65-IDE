@@ -39,6 +39,9 @@
     <ClCompile Include="MarkdownParser.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="MermaidFlowchart.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="MarkdownParserInline.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -72,6 +75,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="MarkdownParser.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="MermaidFlowchart.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

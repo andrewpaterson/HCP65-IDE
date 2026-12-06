@@ -79,6 +79,7 @@ protected:
 	int				ParseBlock(CArrayMarkdownLines* pasLines, int iStart, int iEnd, CMarkdownBlock* pcParent, bool bInList);
 	int				ParseComment(CArrayMarkdownLines* pasLines, int iStart, int iEnd);
 	int				ParseFence(CArrayMarkdownLines* pasLines, int iStart, int iEnd, CMarkdownBlock* pcParent);
+	void			ReadFlowchart(CMarkdownBlock* pcCode);
 	int				ParseIndentedCode(CArrayMarkdownLines* pasLines, int iStart, int iEnd, CMarkdownBlock* pcParent);
 	int				ParseTable(CArrayMarkdownLines* pasLines, int iStart, int iEnd, CMarkdownBlock* pcParent);
 	int				ParseContainer(CArrayMarkdownLines* pasLines, int iStart, int iEnd, CMarkdownBlock* pcParent);

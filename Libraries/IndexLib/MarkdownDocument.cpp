@@ -82,6 +82,7 @@ void CMarkdownBlock::Init(EMarkdownBlockKind eKind, int iFirstLine, int iLastLin
 	mszPath.Init();
 	mszFile.Init();
 	maszLines.Init();
+	mpcFlowchart = NULL;
 	masRuns.Init();
 	mapcChildren.Init();
 }
@@ -107,6 +108,7 @@ void CMarkdownBlock::Kill(void)
 		masRuns.Get(i)->szText.Kill();
 	}
 	masRuns.Kill();
+	SafeKill(mpcFlowchart);
 	maszLines.Kill();
 	mszFile.Kill();
 	mszPath.Kill();
@@ -532,6 +534,10 @@ void CMarkdownDocument::PrintBlock(CMarkdownBlock* pcBlock, int iDepth, CChars* 
 		if (pcBlock->mbNoCheck)
 		{
 			pszDest->Append(" no-check");
+		}
+		if (pcBlock->mpcFlowchart != NULL)
+		{
+			pszDest->Append(" flowchart");
 		}
 		break;
 	case MBK_Admonition:

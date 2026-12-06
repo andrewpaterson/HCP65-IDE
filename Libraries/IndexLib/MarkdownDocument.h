@@ -20,6 +20,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __MARKDOWN_DOCUMENT_H__
 #define __MARKDOWN_DOCUMENT_H__
+#include "MermaidFlowchart.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
@@ -40,7 +41,7 @@ enum EMarkdownBlockKind
 	MBK_HtmlTable,		//A raw <table>: its rows are its children.
 	MBK_TableRow,		//mbHeader for a heading row; its cells are its children.
 	MBK_TableCell,		//Its runs; mbHeader (a heading row's cell, a <th>), miColumnSpan and miRowSpan.
-	MBK_Code,			//A fenced or indented block: mszLanguage ("asm", "mermaid", "" for none), maszLines, mbNoCheck.
+	MBK_Code,			//A fenced or indented block: mszLanguage ("asm", "mermaid", "" for none), maszLines, mbNoCheck, mpcFlowchart.
 	MBK_Quote,			//> lines: its blocks are its children.
 	MBK_Admonition,		//!!! type "title": mszType, mszTitle; its blocks are its children.
 	MBK_Collapsible,	//??? type "title" (closed) or ???+ (mbOpen): mszType, mszTitle; its blocks are its children.
@@ -154,6 +155,7 @@ public:
 	CChars					mszPath;		//An image's, as written.
 	CChars					mszFile;		//An image's file, full path, "" if not found.
 	CArrayChars				maszLines;		//A code block's or raw HTML's.
+	CMermaidFlowchart*		mpcFlowchart;	//A mermaid code block's, read: NULL if it isn't a flowchart CMermaidFlowchart reads.
 	CArrayMarkdownRuns		masRuns;		//A heading's, a paragraph's or a cell's.
 	CArrayMarkdownBlocks	mapcChildren;
 
