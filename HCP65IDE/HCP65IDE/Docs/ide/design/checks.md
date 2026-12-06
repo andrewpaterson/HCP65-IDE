@@ -103,6 +103,23 @@ in `sys.modules` as `IDEChecks` before importing them, so they use it, not a sec
 process of its own on copies of its own, so the order they run in doesn't matter: the split was checked by comparing
 the list before and after (the same names, variables, and expected and forbidden lines) and by a full run.
 
+`-jobs N` runs N checks at once, each its own IDE (CommonLibraries' [`Tests/TestSpeedPlan.txt`] step 2b and 2c).
+Because the checks are apart already, little had to change: each run gets its own snapshot file and its own copy of
+the recent solutions it is given (`RecentForRun`).  The IDE writes that file as it opens and closes solutions, and in
+one run with twelve jobs an IDE read it while another was writing it, opened nothing and wrote that back, so every
+later check on the default workspace opened nothing.  The checks that build and debug the run's one copy of
+`Input/Debugging` run one after another in a lane for each processor's folder.  Each lane's start empties only its
+own folder (`CleanDebugging` takes the folders).  The two TestBaseLib checks share their copy, so they have a lane
+too (`Lane`).  The lanes start first, beside the others.  The report is in the checks' order, and the kernal's
+breakpoints file is tidied once at the end.  The plan also gave each worker its own copies of ModPlay and Kernal and
+its own settings folder.  That wasn't needed: a scripted run writes none of them (`WATCHED`), and nothing in them
+changed in the trial runs.
+
+On 6 December 2026 (712 checks, Release x64, with other sessions' runs on the machine), one after another took
+602–712 s and twelve at once about 170 s (sixteen no faster), with the same verdicts in the same order.  The IDEs
+index with threads of their own, so the checks' summed time grows as more run at once (465 s alone, about 1,800 s
+twelve at once).  The machine's cores are the limit, not the number of jobs.
+
 ## Fixtures, and the user's files
 
 A check works on a solution of its own wherever it can: the small solutions in `Checks/Input` (one per refactoring
@@ -159,6 +176,8 @@ scrolling that way (2026-11-12).
 - Real input is tried in Xephyr, with the user's leave each time, never on the user's display (2026-11-08).
 - The debugger's checks are written once for both processors (2026-11-24).
 - The checks are split by the IDE's areas, a module each (the user, 2026-12-03, CleanupPlan2 question 18).
+- The checks can run side by side, `-jobs N`.  It is 1 unless given, so a run is as before (the user, 2026-12-06:
+  TestSpeedPlan step 2b and 2c, which had waited for them).
 
 ## Not done
 

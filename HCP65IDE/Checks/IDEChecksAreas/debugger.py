@@ -6,14 +6,19 @@ from IDEChecks import *
 
 def PrepareDebugging():
 	#Input/Debugging as from nothing, before each run: no build, no breakpoints or watches saved, and its card a fresh
-	#copy of the boot card (a sparse file: copied sparsely, it is small).
-	CleanDebugging()
+	#copy of the boot card (a sparse file: copied sparsely, it is small).  The 65C64's folder is left as it is.
+	CleanDebugging([DEBUGGING])
 	os.makedirs(os.path.join(DEBUGGING, 'Output'))
 	szCard = os.path.join(DEBUGGING, 'Output', 'Debugging.img')
 	if os.name == 'nt':
 		shutil.copyfile(DEBUGGING_CARD, szCard)
 	else:
 		subprocess.run(['cp', '--sparse=always', DEBUGGING_CARD, szCard], check=True)
+
+
+def PrepareDebugging65C64():
+	#Input/Debugging65C64 as from nothing, before each run; the W65C816's folder is left as it is.
+	CleanDebugging([DEBUGGING_65C64_FOLDER])
 
 
 #What the debugging checks differ in on each processor: the check names' suffix, the solution, the emulator (the
@@ -23,7 +28,7 @@ DEBUGGING_W65C816 = {'SUFFIX': '', 'SOLUTION': 'Debugging.sln', 'EMULATOR_VARIAB
 	'PREPARE': PrepareDebugging, 'MODULE': r'debugging\.exe', 'POINTER': r'0x00[0-9a-f]{4}', 'TEXT_POINTER': r'0x[0-9a-f]{6}',
 	'ADDRESS': r'\$[0-9A-F]{2}:[0-9A-F]{4}', 'HEX_INT': '0x0000', 'RELEASE': 'Release|HCP65C816'}
 DEBUGGING_65C64 = {'SUFFIX': '-65C64', 'SOLUTION': os.path.join('..', 'Debugging65C64', 'Debugging65C64.sln'), 'EMULATOR_VARIABLE': '65C64_EMULATOR', 'EMULATOR': X65C64_EMULATOR,
-	'PREPARE': CleanDebugging, 'MODULE': r'debugging\.bin', 'POINTER': r'0x[0-9a-f]{8}', 'TEXT_POINTER': r'0x[0-9a-f]{8}',
+	'PREPARE': PrepareDebugging65C64, 'MODULE': r'debugging\.bin', 'POINTER': r'0x[0-9a-f]{8}', 'TEXT_POINTER': r'0x[0-9a-f]{8}',
 	'ADDRESS': r'\$[0-9A-F]{8}', 'HEX_INT': '0x00000000', 'RELEASE': 'Release|HCP65C64'}
 
 

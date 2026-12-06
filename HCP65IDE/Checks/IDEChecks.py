@@ -3,7 +3,7 @@
 #ModPlay and Kernal solutions together, and what it prints is checked.  The files it is pointed at (in CommonLibraries)
 #must be as committed, and none of them, nor the user's layout, workspace or recent solutions, may change.
 #
-#  IDEChecks.py [ide executable] [-native] [-outputs <directory>] [-open <file>...] [check name...]
+#  IDEChecks.py [ide executable] [-native] [-outputs <directory>] [-open <file>...] [-jobs N] [check name...]
 #
 #The checks run on the IDE drawn on the reference screen (HCP65IDERef, see HCP65IDERef.cpp), in memory: no display is
 #needed and nothing typed or clicked reaches it.  Then, unless checks are named, the native smoke checks (NATIVE_SMOKE)
@@ -12,6 +12,14 @@
 #runs every check.  Exits non-zero if a check fails.  Each check's line says how long it took.  -outputs <directory>
 #writes what each check printed to <directory>/<check>.txt (<check>.native.txt for a smoke check), to compare runs,
 #and <directory>/times.txt: a line a check, its name, its seconds and how many of them were fixed waits (wait:<ms>).
+#
+#-jobs N runs N checks at once (1 unless given: one after another), each its own IDE (CommonLibraries
+#Tests/TestSpeedPlan.txt step 2b and 2c).  The checks are apart already: each has its own copies, recent solutions,
+#keys and settings, and none may write the files they share (WATCHED).  Those that build and debug the run's one copy
+#of Input/Debugging run one after another in a lane for each processor's folder, and others that make something
+#first (PREPARE) in a lane for that function (Lane); the lanes start first, beside the others.  A check starts only
+#with FREE_TO_START memory free.  The report is in the checks' order, whatever order they
+#end in.  A WATCHED file a check changed is still found, but it may be blamed on a check beside it as well.
 #
 #The checks are in IDEChecksAreas, a module for each area of the IDE (moving.py, renaming.py, introducing.py,
 #refactoring.py, navigation.py, usages.py, editor.py, building.py, debugger.py, other.py), and run area by area: a new
@@ -31,7 +39,7 @@
 #each: they are opened together, the first the startup one, as a workspace made for the checks); -open user opens
 #whatever the user had open last, as the IDE itself would.  The user's own recent solutions, and the workspace's file
 #and layout, are put back as they were when the checks end if anything changed them.
-import atexit, hashlib, os, re, shutil, subprocess, sys, tempfile, time
+import atexit, hashlib, os, re, shutil, subprocess, sys, tempfile, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDE_DIR = os.path.join(HERE, '..', 'HCP65IDE')
@@ -81,6 +89,10 @@ BREAKPOINTS = os.path.join(KERNAL, 'HCP65Kernal.hcp65user')
 OUTPUTS = None
 #How long a check's IDE may run, in seconds: one still running then is stopped and the check fails (CleanupPlan2 K1).
 RUN_LIMIT = 300
+#With -jobs, a check starts only with this much memory free (an IDE with ModPlay indexed is about 2.3 GB).
+FREE_TO_START = 3 << 30
+#times.txt's lines, written by checks running side by side.
+OUTPUTS_LOCK = threading.Lock()
 
 
 def MakeRecentSolutions(aszFiles):
@@ -199,10 +211,11 @@ else:
 	X65C64_EMULATOR = os.path.join(ROOT, 'build', 'X65C64Emulator', 'X65C64Emulator')
 
 
-def CleanDebugging():
+def CleanDebugging(aszFolders=None):
 	#What building and debugging the run's copy of Input/Debugging leaves: its build, the card, and the breakpoints and
-	#watches it saved.
-	for szFolder in [DEBUGGING, DEBUGGING_65C64_FOLDER]:
+	#watches it saved; in aszFolders only (both processors' folders unless given), so one processor's checks can start
+	#from nothing while the other's run beside them (-jobs).
+	for szFolder in (aszFolders or [DEBUGGING, DEBUGGING_65C64_FOLDER]):
 		for szName in ['Output', 'Listing']:
 			shutil.rmtree(os.path.join(szFolder, szName), True)
 		for szName in os.listdir(szFolder):
@@ -483,18 +496,38 @@ def Hashes():
 	return asHashes
 
 
+def RecentForRun(szRecent):
+	#The recent solutions a run is given, and the folder to delete after it (None for none): a copy of its own of
+	#szRecent if that is there (the run's CHECKS_RECENT and CALCULATOR_RECENT are many checks'), else szRecent as it is
+	#(a check's own, for the IDE to make).  The IDE writes its recent solutions as it opens and closes them, and with
+	#-jobs one run read the file another was writing, opened nothing and wrote that back, and every check after it on
+	#the default workspace opened nothing (2026-12-06).
+	if not os.path.isfile(szRecent):
+		return szRecent, None
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	szCopy = os.path.join(szRoot, os.path.basename(szRecent))
+	shutil.copyfile(szRecent, szCopy)
+	return szCopy, szRoot
+
+
 def Run(szExecutable, szName, asVariables):
 	asEnv = dict(os.environ)
 	#The IDE sets it for Claude Code itself (claude-request); one inherited from here would hide that it didn't.
 	asEnv.pop('CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD', None)
-	szSnapshot = os.path.join(tempfile.gettempdir(), 'IDEChecks-%d.png' % os.getpid())
+	#A snapshot of its own for each run, as runs go side by side with -jobs.
+	iSnapshot, szSnapshot = tempfile.mkstemp(prefix='IDEChecks-', suffix='.png')
+	os.close(iSnapshot)
+	os.remove(szSnapshot)
 	asEnv['HCP65_IDE_SNAPSHOT'] = szSnapshot
 	asEnv['HCP65_IDE_SNAPSHOT_TICKS'] = '3'
+	szRecentCopy = None
 	if CHECKS_RECENT and ('RECENT' not in asVariables):
-		asEnv['HCP65_IDE_RECENT'] = CHECKS_RECENT
+		asEnv['HCP65_IDE_RECENT'], szRecentCopy = RecentForRun(CHECKS_RECENT)
 	aszArguments = []
 	for szKey, szValue in asVariables.items():
-		if szKey == 'PREPARE':
+		if szKey == 'RECENT':
+			asEnv['HCP65_IDE_RECENT'], szRecentCopy = RecentForRun(szValue)
+		elif szKey == 'PREPARE':
 			#What the run needs made first, not a variable.
 			szValue()
 		elif szKey == 'SOLUTION':
@@ -512,6 +545,8 @@ def Run(szExecutable, szName, asVariables):
 		iCode, abOut, abErr = None, cTimeout.stdout, cTimeout.stderr
 	if os.path.exists(szSnapshot):
 		os.remove(szSnapshot)
+	if szRecentCopy:
+		shutil.rmtree(szRecentCopy, True)
 	szOut = (abOut or b'').decode('latin-1') + (abErr or b'').decode('latin-1')
 	#The indexer's threads print each file they process (CProject::DumpProcessedCPPFileName), which can land in the
 	#middle of a line the script prints: taking it out wherever it is joins that line up again.
@@ -528,7 +563,16 @@ def FixedWaits(asVariables):
 	return iWaits
 
 
-def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutputSuffix=''):
+def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutputSuffix='', bRemoveBreakpoints=True):
+	#Runs one check and prints its report.  Returns whether it passed.
+	bPassed, szReport = CheckReport(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutputSuffix, bRemoveBreakpoints)
+	print(szReport, flush=True)
+	return bPassed
+
+
+def CheckReport(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutputSuffix='', bRemoveBreakpoints=True):
+	#Runs one check: whether it passed, and its report (its line and, if it failed, why).  bRemoveBreakpoints takes away
+	#the kernal's breakpoints file if the check made it; checks side by side leave that to the end of the run.
 	asBefore = Hashes()
 	bBreakpoints = os.path.exists(BREAKPOINTS)
 	fStart = time.time()
@@ -536,7 +580,7 @@ def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutput
 	fSeconds = time.time() - fStart
 	if OUTPUTS:
 		open(os.path.join(OUTPUTS, szName + szOutputSuffix + '.txt'), 'w').write('\n'.join(aszLines))
-		with open(os.path.join(OUTPUTS, 'times.txt'), 'a') as cTimes:
+		with OUTPUTS_LOCK, open(os.path.join(OUTPUTS, 'times.txt'), 'a') as cTimes:
 			cTimes.write('%s\t%.1f\t%.1f\n' % (szName + szOutputSuffix, fSeconds, FixedWaits(asVariables) / 1000.0))
 	aszProblems = []
 	if iCode is None:
@@ -575,18 +619,15 @@ def Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutput
 	for szFile in WATCHED:
 		if asBefore.get(szFile) != asAfter.get(szFile):
 			aszProblems.append('changed: ' + szFile)
-	if not bBreakpoints and os.path.exists(BREAKPOINTS):
+	if bRemoveBreakpoints and not bBreakpoints and os.path.exists(BREAKPOINTS):
 		os.remove(BREAKPOINTS)
 	if aszProblems:
-		print('FAIL %s  %.1f s' % (szName, fSeconds))
-		for szProblem in aszProblems:
-			print('    ' + szProblem)
-		print('    output:')
-		for szLine in aszLines[-40:]:
-			print('    | ' + szLine)
-		return False
-	print('pass %s  %.1f s' % (szName, fSeconds))
-	return True
+		aszReport = ['FAIL %s  %.1f s' % (szName, fSeconds)]
+		aszReport += ['    ' + szProblem for szProblem in aszProblems]
+		aszReport.append('    output:')
+		aszReport += ['    | ' + szLine for szLine in aszLines[-40:]]
+		return False, '\n'.join(aszReport)
+	return True, 'pass %s  %.1f s' % (szName, fSeconds)
 
 
 def TakeOption(aszArgs, szOption, bValue):
@@ -604,14 +645,91 @@ def TakeOption(aszArgs, szOption, bValue):
 	return szValue
 
 
-def RunChecks(szExecutable, aszNames, szOutputSuffix=''):
-	#The checks named (all of them if none are) on szExecutable.  Returns how many failed.
+def FreeMemory():
+	#Bytes of memory free (MemAvailable), or None where /proc/meminfo isn't.
+	try:
+		for szLine in open('/proc/meminfo'):
+			if szLine.startswith('MemAvailable:'):
+				return int(szLine.split()[1]) * 1024
+	except OSError:
+		pass
+	return None
+
+
+def Lane(asVariables):
+	#The lane a check runs in with -jobs, one after another with the others in it, or None for none: a check on the
+	#run's copy of Input/Debugging is in its processor's folder's lane (the folder it builds, debugs and cleans), and
+	#another that makes something first (PREPARE) in that function's.
+	for szValue in asVariables.values():
+		if isinstance(szValue, str) and szValue.startswith(DEBUGGING_COPY + os.sep):
+			return os.path.relpath(os.path.normpath(szValue), DEBUGGING_COPY).split(os.sep)[0]
+	if 'PREPARE' in asVariables:
+		return asVariables['PREPARE'].__name__
+	return None
+
+
+def RunChecks(szExecutable, aszNames, szOutputSuffix='', iJobs=1):
+	#The checks named (all of them if none are) on szExecutable, iJobs at once.  Returns how many failed.
+	aChecks = [sCheck for sCheck in CHECKS if not aszNames or sCheck[0] in aszNames]
+	if iJobs <= 1:
+		iFailed = 0
+		for szName, asVariables, aszExpected, aszForbidden in aChecks:
+			if not Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutputSuffix):
+				iFailed += 1
+		return iFailed
+
+	bBreakpoints = os.path.exists(BREAKPOINTS)
+	cSlots = threading.Semaphore(iJobs)			#A slot for each check running.
+	cStart = threading.Lock()					#One start at a time, so two don't both see the same memory free.
+	acResults = [None] * len(aChecks)			#Each check's (passed, report).
+	acEnded = [threading.Event() for sCheck in aChecks]
+
+	def RunOne(i):
+		#Check i, in a slot taken for it, when there is memory for it; the slot is given back when it ends.
+		with cStart:
+			while (FreeMemory() is not None) and (FreeMemory() < FREE_TO_START):
+				time.sleep(1)
+		try:
+			acResults[i] = CheckReport(szExecutable, aChecks[i][0], aChecks[i][1], aChecks[i][2], aChecks[i][3], szOutputSuffix, False)
+		except Exception as cException:
+			acResults[i] = (False, 'FAIL %s\n    the runner: %r' % (aChecks[i][0], cException))
+		cSlots.release()
+		acEnded[i].set()
+
+	def RunLane(aiLane):
+		#A lane's checks, one after another.
+		for i in aiLane:
+			cSlots.acquire()
+			RunOne(i)
+
+	#The lanes first, the longest first, as they are the longest part of the run; then the other checks.
+	aszLanes = {}
+	for i, sCheck in enumerate(aChecks):
+		szLane = Lane(sCheck[1])
+		if szLane:
+			aszLanes.setdefault(szLane, []).append(i)
+	acThreads = [threading.Thread(target=RunLane, args=(aiLane,)) for aiLane in sorted(aszLanes.values(), key=len, reverse=True)]
+	for cThread in acThreads:
+		cThread.start()
+		time.sleep(0.1)
+	for i, sCheck in enumerate(aChecks):
+		if not Lane(sCheck[1]):
+			cSlots.acquire()
+			cThread = threading.Thread(target=RunOne, args=(i,))
+			cThread.start()
+			acThreads.append(cThread)
+
+	#The report in the checks' order: each as soon as it and those before it have ended.
 	iFailed = 0
-	for szName, asVariables, aszExpected, aszForbidden in CHECKS:
-		if aszNames and szName not in aszNames:
-			continue
-		if not Check(szExecutable, szName, asVariables, aszExpected, aszForbidden, szOutputSuffix):
+	for i in range(len(aChecks)):
+		acEnded[i].wait()
+		print(acResults[i][1], flush=True)
+		if not acResults[i][0]:
 			iFailed += 1
+	for cThread in acThreads:
+		cThread.join()
+	if not bBreakpoints and os.path.exists(BREAKPOINTS):
+		os.remove(BREAKPOINTS)
 	return iFailed
 
 
@@ -622,6 +740,8 @@ def main():
 	if aszArgs and os.path.isfile(aszArgs[0]):
 		szGiven = os.path.abspath(aszArgs.pop(0))
 	bNative = TakeOption(aszArgs, '-native', False)
+	szJobs = TakeOption(aszArgs, '-jobs', True)
+	iJobs = int(szJobs) if szJobs else 1
 	OUTPUTS = TakeOption(aszArgs, '-outputs', True)
 	if OUTPUTS:
 		os.makedirs(OUTPUTS, exist_ok=True)
@@ -634,11 +754,11 @@ def main():
 	atexit.register(RestoreUserFiles, {szFile: (open(szFile, 'rb').read() if os.path.exists(szFile) else None) for szFile in RESTORED})
 
 	if szGiven:
-		iFailed = RunChecks(szGiven, aszArgs)
+		iFailed = RunChecks(szGiven, aszArgs, iJobs=iJobs)
 	elif bNative:
-		iFailed = RunChecks(NATIVE_EXECUTABLE, aszArgs)
+		iFailed = RunChecks(NATIVE_EXECUTABLE, aszArgs, iJobs=iJobs)
 	else:
-		iFailed = RunChecks(REFERENCE_EXECUTABLE, aszArgs)
+		iFailed = RunChecks(REFERENCE_EXECUTABLE, aszArgs, iJobs=iJobs)
 		if not aszArgs:
 			print('Native smoke checks on %s' % NATIVE_EXECUTABLE)
 			iFailed += RunChecks(NATIVE_EXECUTABLE, NATIVE_SMOKE, '.native')

@@ -56,8 +56,9 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   argument opens that.  The `HCP65_IDE_*` environment variables `gasIDEScriptVariables` (`IDEScript.cpp`) marks as
   scripting a run make it scripted (no native input); the others it lists name a file or a program, change what a
   script step does, or check drawing, and don't.
-- Checks: `cd HCP65IDE/Checks && python3 IDEChecks.py [check names]`.  They run `HCP65IDERef` and restore
-  the user's recent-files and layout files.  A new check goes in its area's module in `IDEChecksAreas`.
+- Checks: `cd HCP65IDE/Checks && python3 IDEChecks.py [-jobs N] [check names]`.  They run `HCP65IDERef` and restore
+  the user's recent-files and layout files.  `-jobs 12` runs them side by side (about 3 minutes, not 10-12); a check
+  that shares a folder with others goes in a lane (`Lane`).  A new check goes in its area's module in `IDEChecksAreas`.
   Delete `Checks/__pycache__` and `Checks/IDEChecksAreas/__pycache__` if a run leaves them.
 - The debugger checks run `../build/HCP65EmulatorRelease/HCP65EmulatorRef` and `../build/X65C64Emulator` on
   TestHCP65Lib's `Output/BootCard.img`: build both and run TestHCP65Lib first, and rebuild both after a change to the
