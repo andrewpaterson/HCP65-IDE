@@ -81,7 +81,8 @@ In a file
 Between files
   - A navigation bar (Alt+Home): ruled out (2026-11-20).
   - Select In (Alt+F1) offers Solution Explorer and Structure only.
-  - Splitting the editor and moving between the splits as commands: docking puts documents side by side, by hand.
+  - Splitting the editor and moving between the splits as commands: won't do (2026-12-06); docking puts documents
+    side by side, by hand.
 
 Symbols
   - A macro is no symbol of the index's: its #define is shown with Control held and gone to (the first #define

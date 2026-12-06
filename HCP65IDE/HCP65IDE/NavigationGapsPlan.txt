@@ -17,13 +17,14 @@ Not planned
 
 These are in Navigation.txt's list, or were, but the user has ruled them out, or a gap is a decision:
   - Go to Test (2026-11-20); Shift Shift and the All tab (2026-11-06); "include non-solution items" (2026-12-06).
+  - Commands that split the editor (Split Right, Move to Opposite Group, Unsplit ...): ruled out "until asked" on
+    2026-11-20, won't do (the user, 2026-12-06).  It was this plan's stage C; the letters of the others are kept.
   - A navigation bar (Alt+Home): ruled out on 2026-11-20 (Docs/ide/design/navigation.md, Decisions).
   - The count of a declaration's usages over it: ruled out on 2026-11-20, won't do (the user, 2026-12-06).
   - Call Hierarchy's "via" callers being those of what the function overrides only: by decision (2026-11-21).
   - A middle click to go to a macro's declaration (2026-11-20).
 
-Two are in only if the user takes back an earlier ruling, and are planned so that they can:
-  - Stage C, commands that split the editor: "no commands to split the editor until asked" (2026-11-20).
+One is in only if the user takes back an earlier ruling, and is planned so that it can:
   - Stage M, Type Info on an expression without the wait: the user chose "accept the wait" (2026-11-21).
 
 Navigation.txt is out of date in two places: the editor does show the check's errors now (CIDEEditorTab's problem
@@ -38,7 +39,6 @@ They are in an order that builds a shared piece before its second user; the user
 
   A   Next and Previous Highlighted Error           small     IDE
   B   Select In: more targets                       small     IDE
-  C   Splitting the editor (if asked for)           medium    WindowLib, IDE
   D   Tool windows: keys, Hide All                  medium    WindowLib, IDE
   E   The TODO tool window                          medium    IDE
   F   Excluding results (Replace in Files)          medium    IDE
@@ -90,35 +90,6 @@ Build: more targets in the chooser, each shown only where it applies, with Intel
 Questions:
   1. Which targets.  Recommended: Bookmarks, Problems and the file manager.
   2. The file manager runs a program outside the IDE: whether that is wanted at all.
-
-
-C. Splitting the editor (only if the user takes back "until asked")
-------------------------------------------------------------------
-
-What there is: WindowLib's CDocumentWell already holds several document groups side by side (a tree of CDockSplit
-and CDockGroup nodes), made today by dragging a tab to the well's guide arrows, and kept in the layout file.
-CDockManager::DockPaneAt with an SDockTarget (DTK_Group, the group, DS_Right or DS_Bottom) puts a pane beside a
-group; DS_Centre puts it in the group.  CDockState::GetDocumentGroup is the group new documents go to.  An empty
-group is taken out and its split tidied (CDockMover::TakeOut, Tidy).  Nothing finds "the next group".
-
-Build, as IntelliJ's Window > Editor Tabs:
-  - WindowLib: CDocumentWell::FindNextGroup(group, forwards), the groups in reading order (a walk of the well's
-    tree); CDockManager::GetDocumentGroup (today only through its state).  TestWindowLib tests for both.
-  - The IDE: Split Right and Split Down (a second editor of the same file in a new group beside the active one),
-    Move Right and Move Down (the tab itself), Move to Opposite Group, Unsplit (the active group's tabs moved into
-    the next group) and Unsplit All, Go to Next Splitter and Previous Splitter (the next group's front tab gets the
-    keys).
-
-The hard part: Split Right opens the same file twice.  The IDE has one CIDEEditorTab for each file today
-(CIDEDocuments::FindTab by file name), and the edits thread, the anchors, the Find bar, the problems and the history
-all assume it.  Two views of one text need either two tabs sharing one text (and one undo) or a second view of one
-tab.  This needs reading CIDEEditorTab and CTextArea before it can be planned further; Move Right and Move Down
-don't need it and could come first.
-
-Questions:
-  1. Whether to build it at all (the 2026-11-20 ruling).
-  2. Whether Split Right opens a second view of the file (IntelliJ's) or moves the tab (cheaper, not IntelliJ's).
-  3. Keys: IntelliJ has none for these by default.  Recommended: none.
 
 
 D. Tool windows: keys, Jump to Last, Hide All
