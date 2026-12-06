@@ -28,7 +28,8 @@ knowledge on the IDE's side is what the debug records carry.
 [`EmulatorDebugLib/DebugProtocol.h`] (version 8) is a request and reply protocol: each request has an ID, and a
 request that moves the processor (continue, step, step range, step out, reset) is always answered by a stop or
 running message with its ID, so the debugger knows what the processor is doing without guessing.  The IDE starts
-the emulator itself on a shared memory channel named for it, the emulator holding before its first instruction
+the emulator itself on a shared memory channel named for it (its name starts with the IDE's thread id, which no
+other live thread on the machine has, so IDEs debugging side by side never share one), the emulator holding before its first instruction
 (`--debug-shm`, `--debug-wait`, from [`EmulatorDebugLib/DebugLaunch.h`]) until the IDE has loaded what it loads and
 given the breakpoints; Attach connects to one started with `--debug-tcp`.  The emulator's end, the channel and the
 server, is [`CEmulatorDebugger`], shared by both emulators.

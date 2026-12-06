@@ -280,8 +280,13 @@ bool CIDEDebugger::Start(bool bBreakAtStart)
 		return false;
 	}
 
+	//The channel's name is this IDE's alone: the thread's id (no other live thread, in any process, has it: on Linux
+	//the main thread's is the process's id), then the time and how many this IDE has made.  Without the id, two IDEs
+	//starting to debug in the same millisecond (the checks' lanes side by side, IDEChecks.py -jobs) shared a channel.
 	guiIDEDebugChannels++;
 	mszChannel.Set(IDE_DEBUG_CHANNEL);
+	mszChannel.Append(CurrentThreadId());
+	mszChannel.Append('-');
 	mszChannel.Append((int)(GetDebugTickCount() % 1000000000));
 	mszChannel.Append('-');
 	mszChannel.Append((int)guiIDEDebugChannels);
