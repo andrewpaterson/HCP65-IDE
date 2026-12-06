@@ -242,45 +242,131 @@ Questions:
 L. Macros as symbols
 --------------------
 
-What there is: the index has no macros (code-model.md, Not done).  A macro's #define is found by text
-(CIDEConvertMacro::FindDefine).  In CppCompilerLib:
-  - CCPPPreprocessor::ProcessHashDefine keeps the define's file, line and column (CDefine, with an ID that changes
-    on a redefinition).  ProcessHashUndef keeps no place.  #ifdef and #ifndef throw the name's place away
-    (ProcessConditional rebuilds the token without one); defined() in #if has it but doesn't record it.
-  - CPPMacroExpander::ExpandMacro records each expansion (SMacroExpansion: the name, where it was written, its
-    parent), and each token from it points there (SPreprocessedToken::iExpansion): the uses are known, but not which
-    CDefine was expanded.
-  - CCPPIndex::Gather walks the parser's tokens only, skipping those from expansions; CCPPIndex::GetMacroUse finds a
-    token's outermost use.  A place holds one symbol (AddLocation keeps the first), and a macro's use already holds
-    the CPPIF_MACRO declaration of what it made (ARRAY_BLOCK holds CArrayBlock's): a macro symbol at the same place
-    would collide.
-  - Headers are indexed once, by their first includer; the header cache replays #define and #undef as events.
+Planned in detail on 2026-12-06 ("Plan L").  The gap: a macro has no usages, hierarchy or rename through the
+navigation, and its #define is found as the first of its name in the files' texts.  When this is built, a macro is
+a symbol of the index like any other: Go to Declaration, Find Usages, Show Usages, Highlight Usages, the caret's
+usages, Go to Symbol and Rename work on it, as they do in CLion.
 
-Build:
-  1. CppCompilerLib: a symbol kind CPPSK_Macro (after the others, so saved kinds don't move, or wherever the saved
-     form allows); a side table in CPreprocessedTokens of macro places: each #define (Definition), #undef, #ifdef,
-     #ifndef and defined() (new usage types, CPPUT_*), and each expansion (Reference) with the CDefine it expanded.
-     CCPPIndex::Gather adds them as places of a symbol keyed by the macro's name and its define (a macro defined
-     differently in two places is two symbols).  The header cache keeps the table when it replays a header.
-     TestCppCompilerLib's index tests.
-  2. Two symbols at one place: a place keeps the macro and what it made, and FindSymbolAt prefers the macro when the
-     name written is the macro's (the place is the macro's name, not a token it made).
-  3. The IDE: Find Usages, Show Usages, Highlight Usages and Go to Declaration work on a macro (gasIDEUsageTypes gets
-     the new usage types; GetIDESymbolType an icon; SplitIDESymbolKey a macro's key).  Rename renames a macro's
-     define, uses, #undef and #ifdef, and refuses where the name is made by ## pasting.  Go to Symbol lists macros.
-     Convert Macro and Inline Macro move to the index (code-model.md, refactoring.md).  Every switch on CPPSK_* is
-     read for the new kind.
-  4. IndexLib's symbol table (CSymbolTable::IsTabled, GetKindName, GetKind's bound) and so the website: a macro
-     becomes a reference a page can name.  CommonLibraries' CLAUDE.md rule "a macro is never a reference" changes.
+What there is (read 2026-12-06)
 
-Questions:
-  1. Whether the website's pages may name macros as references once the index has them.
-  2. A macro defined differently under #if branches: one symbol or one each (recommended: one each, as CLion).
-  3. Hierarchy for a macro: there is none in IntelliJ either.  Recommended: Find Usages and Rename only, which is
-     what the gap asks for apart from "hierarchy".
+  The index has no macros (code-model.md, Not done; no plan or stated reason for leaving them out).  What needs a
+  macro reads the files' texts: CIDEConvertMacro::FindDefine (the first #define of the name; used by
+  CIDELinkInfo, CIDEQuickDocumentation and CIDEIntroduceVariable's Type Info) and CIDEConvertMacro::FindUses
+  (Convert Macro's #defines and uses).
 
-To find out before building: who is working in CppCompilerLib (ListAgents); whether the index's saved form or its
-tests pin the symbol kinds; how much the side table adds to indexing the ModPlay workspace.
+  CppCompilerLib's preprocessor knows most of what is needed and throws some of it away:
+    - #define: CCPPPreprocessor::ProcessHashDefine makes a CDefine with its file and the directive's line and
+      column (SetPosition(pcDirective->Line(), pcDirective->Column()): the directive's, not the name's).  A CDefine
+      has an ID that changes when the name is defined again.
+    - #undef: ProcessHashUndef keeps no place.
+    - #ifdef and #ifndef: ProcessConditional rebuilds the name's token without its place before IsDefined.
+    - defined() in #if: ReplaceConditionOperators has the name's place but records nothing.
+    - Each expansion: CPPMacroExpander::ExpandMacro adds an SMacroExpansion (the name, where it was written, its
+      parent expansion) to the output (CPreprocessedTokens::AddExpansion), and each token it made points there
+      (SPreprocessedToken::iExpansion).  Which CDefine was expanded isn't kept.  A name a macro's body names is
+      where it is written in that body, so a use inside another macro's body is a place in that #define.
+    - The output's other lists (expansions, inactive regions, directive lines) are kept by the header cache in
+      segments and replayed when a cached header is included again (PreprocessorHeaderCache.cpp: AddChildSegment,
+      EndSegment, the replay's loops); #define and #undef are replayed as events (PPHE_Define, PPHE_Undef).
+  CCPPIndex:
+    - A symbol is a key (CCPPSymbolKey: the qualified name, a function's with its parameters, a local's its place
+      after an @) and a kind (ECPPSymbolKind, CPPSymbol.h), with places (SCPPIndexLocation: file, line, column,
+      length, role, flags, usage type, container).
+    - CCPPIndex::Gather walks the parser's tokens only and leaves out those from expansions, but for what a macro
+      declares (class ARRAY_BLOCK), put where the macro was used and flagged CPPIF_MACRO (GetMacroUse).
+    - One symbol is kept at a place (AddLocation keeps the first; FindSymbolAt returns it): a macro's name where it
+      declares a class (ARRAY_BLOCK) already holds that class.
+    - A header is indexed by the first unit that includes it (CCPPIndexedFiles; CWorkspaceIndex::IsIndexedByAnother),
+      in the one build configuration the workspace is indexed for.
+    - The index isn't saved to disk: nothing pins its layout but TestCppCompilerLib's TestCppIndex.
+  The IDE: CIDEDocuments::FindSymbolPlace and CIDECodeModel::GetSymbolAt find the symbol at the caret;
+  CIDECodeModel::FindReferences gives Find Usages its places, grouped by usage type (gasIDEUsageTypes, a
+  static_assert per CPPUT_*); CIDECodeModel::FindRenameTarget and GetIDERenameProblem (which refuses a place
+  flagged CPPIF_MACRO) decide Rename; SplitIDESymbolKey and GetIDESymbolName read keys; GetIDESymbolType gives the
+  icon.  About 25 IDE files switch on CPPSK_*: each is read for the new kind.
+  IndexLib's symbol table (the website's references): CSymbolTable::IsTabled, GetKindName, GetKind's last kind.
+
+The steps
+
+Each step is built, tested and committed on its own, in this order.  Before step L1: ListAgents for whoever is in
+CppCompilerLib, and git fetch for the plan's files.
+
+L1. The preprocessor records every place a macro's name is written (CppCompilerLib).
+    A new list in CPreprocessedTokens beside the expansions, SMacroPlace: the name, its file, line, column, what
+    it is (definition, undefinition, test: #ifdef, #ifndef or defined(), expansion) and the CDefine's identity for
+    an expansion and a test of a defined macro (the defining #define's file, line and column: unlike the ID it is
+    the same in every unit, which the index needs).
+      - ProcessHashDefine records the name's own place (the identifier's, not the directive's) and keeps it in the
+        CDefine (SetPosition moves to the name; check what reads GetLine and GetColumn first).
+      - ProcessHashUndef, ProcessConditional and ReplaceConditionOperators record theirs, keeping the token's
+        place.
+      - ExpandMacro records the expansion's: SMacroExpansion gets the defining place too, which also serves
+        anything later that wants to go from a token to its #define.
+      - A name made by ## pasting has no place (its file is NULL): it is counted against its macro, not placed.
+      - Places in inactive regions aren't seen: nothing is expanded there.
+    The header cache keeps the list in its segments and replays it as it does expansions.  Tests in TestPreprocessor
+    (each kind of place, a redefinition, a use inside another macro's body, pasting) and
+    TestPreprocessorHeaderCache (the same header included twice gives the same places).
+
+L2. The index has macros (CppCompilerLib).
+    CPPSK_Macro after the existing kinds.  The key: "#" and the name ("#MAX_PATH"), which no C++ name or local key
+    can be.  The places: the #define a definition (CPPIR_Definition), the rest references, each with a usage type
+    of its own: CPPUT_MacroUse (expanded), CPPUT_MacroTest (#ifdef, #ifndef, defined) and CPPUT_MacroUndef.
+    Gather reads L1's list after the tokens, leaving out files another unit indexed as it does for names, and the
+    same place once however many expansions put it there (a use inside a macro's body is placed once for every
+    expansion of that macro).
+    At one place a macro comes first: where ARRAY_BLOCK declares CArrayBlock, FindSymbolAt gives the macro, as the
+    text written there is the macro's name; CArrayBlock keeps its CPPIF_MACRO place among its own.  Every user of
+    FindSymbolAt is read for what it wants there (Go to Declaration on ARRAY_BLOCK goes to its #define, as
+    CLion's; whether the class's own commands still find the class from that place needs checking).
+    Tests in TestCppIndex.  Measured: indexing the IDE's and the ModPlay workspaces before and after (Release x64,
+    callgrind and the clock), as a macro use is the most common place there is after a name.
+
+L3. The IDE finds macros (HCP65-IDE).
+    SplitIDESymbolKey, GetIDESymbolName and the key readers know "#NAME"; GetIDESymbolType has a macro icon
+    (CIDEIcons); gasIDEUsageTypes names the three usage types ("Macro uses", "Tested by #ifdef and defined",
+    "#undef").  Then from the index, each checked: Go to Declaration and Definition, Control+click and the link
+    with Control held, Find Usages (its groups and scopes as any symbol's), Show Usages, Highlight Usages in File,
+    the caret's usages, Go to Symbol (CIDECodeModel::FindGoToSymbols lists macros), Quick Definition, Quick
+    Documentation and the tool tip (the #define's comment), Type Info (a macro's value as it is written, as now).
+    CIDEConvertMacro::FindDefine stays only for a file the index hasn't (outside the solutions).  Every CPPSK_*
+    switch in the IDE is read and the macro kind given its case or left to the default on purpose.
+    IDE checks on a solution of its own (Checks/Input/Macros: a header with macros, two files using it, one #undef
+    and #ifdef, a macro used in another's body, a redefinition under #if).
+
+L4. Rename renames a macro (HCP65-IDE).
+    CIDECodeModel::FindRenameTarget accepts a macro; its places are its #defines, #undefs, tests and uses, those in
+    other macros' bodies too.  Rename refuses, saying why, when a use is made by ## pasting (L1's count), as it
+    can't be changed where it is written.  The new name is checked as an identifier that isn't a keyword and isn't
+    another macro's.  Uses the index can't see (inactive code, question 2) are dealt with as decided.  IDE checks.
+
+L5. Convert Macro on the index (HCP65-IDE), if the user wants it (question 5).
+    CIDEConvertMacro::FindUses asks the index for the macro's uses rather than reading every file's text.
+
+L6. The pages.
+    code-model.md and refactoring.md lose "macros aren't in the index"; navigation.md (both) say what works on a
+    macro; CppCompilerLib's front-end.md and index pages get L1 and L2; settings or user pages as needed.  If the
+    website may name macros (question 4): IndexLib's symbol table tables them (IsTabled, GetKindName, GetKind's
+    bound) and CommonLibraries' and HCP65-IDE's CLAUDE.md rule "a macro is never a reference" changes.
+
+Hierarchy: a macro has none, in CLion either; the gap's "hierarchy" is left out.  Safe Delete of a macro and
+macros in the Structure window and File Structure are also CLion's and not planned here: say if wanted.
+
+Questions, one at a time, in this order:
+  1. A name #defined in several places (under #if branches, or #undef and #define again): one symbol, every
+     #define a definition of it (recommended: Rename has to change them all or the code breaks), or one symbol for
+     each #define (CLion's, as far as is known: check).
+  2. Uses the index can't see: in code an #if leaves out (another configuration's branch, #if 0).  Rename leaves
+     them (what the index knows), or also changes the name where it is written as a whole word in inactive code
+     of the files it changes (recommended, listed apart in what Rename says it will change).
+  3. A macro's name in another macro's body that is never expanded (#define B A + 1, B never used): not a use the
+     index sees.  Recommended: the preprocessor also places names in a #define's body that are macros defined at
+     that point, so they are found and renamed whether or not the body is expanded.
+  4. Whether the website's pages may name macros as references once the index has them.
+  5. Whether Convert Macro moves onto the index (L5) or keeps reading the texts.
+
+To find out before building: who is working in CppCompilerLib; what reads CDefine's line and column (L1 moves it to
+the name); every user of FindSymbolAt and what it wants at a macro's place (L2); the indexing time with macros.
 
 
 M. Type Info without the wait (only if the user takes back "accept the wait")
