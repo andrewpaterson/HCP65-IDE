@@ -8,8 +8,9 @@ side with the rendered Markdown preview": a .md page opens with its source and i
 as IntelliJ IDEA's Markdown editor has it.  Not chosen: a rendered excerpt in Quick Documentation, opening the page on
 the website, markup in comments.
 
-Nothing here is built, and writing it was not a go-ahead.  Its questions are put to the user one at a time; then each
-step is the user's to start.  The user's rule for the IDE holds: the whole feature as IntelliJ has it, not a cut-down
+Built (the user: "Build the whole plan P1 to P6 in the order you feel best", 2026-12-06): P1, P2, P3 and P6 but its IDE
+check (each step below says what was made and where).  P4 and P5 to come.  Writing the plan was not a go-ahead; that
+was.  The user's rule for the IDE holds: the whole feature as IntelliJ has it, not a cut-down
 one.  Where this says what IntelliJ does it is from memory, not checked against a running IntelliJ.
 
 The facts below were read on 2026-12-06 (HCP65-IDE and CommonLibraries main).  Lines move: find things by name.
@@ -106,7 +107,7 @@ The steps
 Each step is built, tested and committed on its own, in this order.  Before each, git fetch and read what changed in
 its files; before changing SupportLib or WindowLib, ListAgents for who else is in them.
 
-P1. A span in another font family (SupportLib, WindowLib).
+P1. A span in another font family (SupportLib, WindowLib).  BUILT 2026-12-06: STextStyle::pcFamily, TSO_Family.
     STextStyleOverride gets a family (or a face of the family: monospace), so a CTextArea's span can be in the
     code font: CFontFamily and CTextLayout lay a run out in its own family, its line height the tallest of the line.
     It is what `code` in a paragraph needs, and anything else that mixes fonts (NameRow's labels could become one
@@ -114,7 +115,8 @@ P1. A span in another font family (SupportLib, WindowLib).
     TestSupportLib (a line with two families, its widths and height) and TestWindowLib (a wrapped area with a code
     span).
 
-P2. The rich text view (WindowLib).
+P2. The rich text view (WindowLib).  BUILT 2026-12-06: CRichDocument, CRichView, plain links (WindowLib's
+    rich-view.md).
     CRichDocument: blocks, each a kind, its source lines, its runs or its rows, and its children (a list's items, a
     quote's blocks, a table's cells, a collapsible's blocks with whether it is open).  Runs: text, style (bold,
     italic, code, superscript), a link (an opaque target the owner gives meaning to).
@@ -143,7 +145,7 @@ P2. The rich text view (WindowLib).
     Tests in TestWindowLib: each block kind laid out at two widths, links pressed, selection and copy, the line
     mapping.
 
-P3. The Markdown parser (IndexLib).
+P3. The Markdown parser (IndexLib).  BUILT 2026-12-06: CMarkdownParser, CMarkdownDocument (TestMarkdownParser).
     CMarkdownParser makes a CMarkdownDocument from a page's text: CommonMark's block rules for what the pages use
     (ATX headings, paragraphs, lists with their indents, fences with their indents, block quotes, thematic breaks,
     HTML blocks) and Python-Markdown's where they differ (a list needs four spaces to nest, as MkDocs reads it), with
@@ -188,7 +190,10 @@ P5. The pages (of P1 to P4).
     WindowLib's design pages (CRichView, the family span) and IndexLib's if it has one.  NavigationGapsPlan.txt's
     stage I and Navigation.txt marked built.
 
-P6. The mermaid flowchart drawn (SupportLib, HCP65-Sculpt, WindowLib, IndexLib, the IDE).
+P6. The mermaid flowchart drawn (SupportLib, HCP65-Sculpt, WindowLib, IndexLib, the IDE).  BUILT 2026-12-06 but the
+    IDE check, which waits for P4: CGraphLayout (SupportLib's graph-layout.md), CSculptNodes::Arrange on it,
+    CRichFlowchart (the rich view draws boxes and arrows itself: the node editor stays an editor), CMermaidFlowchart
+    (CMarkdownBlock::mpcFlowchart).
     What there is, in three places: WindowLib's CNodeEditor and CNodeBox (the node editor Sculpt uses: boxes with
     titles, links between sockets, panning); HCP65-Sculpt's CSculptNodes::Arrange (a node's column its depth from
     the output, each column's nodes one under another, no ordering against crossings); LogiCim's
