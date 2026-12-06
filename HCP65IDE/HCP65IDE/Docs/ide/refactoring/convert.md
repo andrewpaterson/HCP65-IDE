@@ -37,8 +37,9 @@ stays as it is and is shown first in Problems Detected: it won't compile if the 
 
 ## Convert Macro
 
-Refactor, Convert Macro..., on a macro's name at its `#define` or a use.  A macro isn't in the index: its `#define` and
-uses are found by its name in the solution's files, as the preprocessor would find them (not in comments or strings).
+Refactor, Convert Macro..., on a macro's name at its `#define` or a use.  Its `#define` and uses are the index's, as
+[Rename](rename.md) finds them: code a configuration leaves out isn't seen.  A use that `##` pasting makes still
+works after it is converted, as the pasted name is the constant's or the function's.
 
 - **A macro of a value** becomes a constant of the type the compiler gives its value: `const int MAX_UNITS = 8;`; a
   string becomes a `const char` array.  The dialog shows what it becomes ("It becomes: ...").

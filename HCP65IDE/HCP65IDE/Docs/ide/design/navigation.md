@@ -30,7 +30,7 @@ What the index knows and doesn't decides how a feature is made:
 | Callers and callees | [`CIDECodeModel::FindCallers`]: the function's places that are calls, by the function each is in; [`CIDECodeModel::FindCallees`]: a scan of every symbol's call places for those inside the function |
 | A variable's type | Not in the index: [`CIDENavigator::FindTypeOf`] reads it from the declaration's syntax ([`CIDERefactorUnit::FindDeclaredTypeName`]) |
 | An expression's type | The checked parse ([`CIDEIntroduceVariable::FindCaretExpressionType`]), only where the symbol at the caret gives nothing |
-| A macro | Not in the index: [`CIDEConvertMacro::FindDefine`] finds its `#define` in the files' text |
+| A macro | The index's symbol `#!text #NAME` ([code model](code-model.md#the-index)); one the index hasn't (in code a configuration leaves out) from the files' text, [`CIDEConvertMacro::FindDefine`] |
 | What a file declares, in order | Not in the index: the file's outline (below) |
 
 ## Going to places
@@ -97,7 +97,7 @@ name that isn't a statement's), and lists the functions of that name that [`CIDE
 gives, then those [`CIDECodeModel::FindUsingFunctions`] gives: every function of the name in a scope that one of the
 class's using-declarations names, found by the index's references of usage [`CPPUT_Alias`] whose container is the class.
 A call that resolves to the base's function itself (`p->Set(1)` on a `CDerived*`) lists the base's only.  Type Info gives a name's declared type as it is written; for an expression it is the checked parse.  A
-macro's name, which the index hasn't, falls back to [`CIDEConvertMacro::FindDefine`], which reads the files' text:
+macro's name the index hasn't (in code a configuration leaves out) falls back to [`CIDEConvertMacro::FindDefine`], which reads the files' text:
 a place the name is written is its `#define`'s if `# define` is all before it on its line.  A name that isn't a
 macro costs 2 to 3 ms over the IDE's 190 files (2026-11-21), so the pointer asks it too.
 
@@ -110,7 +110,13 @@ popup's scrolling keys go before the editor's own Page Up and Page Down by [`CIn
 [`CIDEOutline`] is what a file declares, in order and nested ([`SIDEOutlineEntry`]: kind, name as written, what
 follows it, whether it is a definition, where its name and all of it are, the entry it is in).  It is gathered in
 the IDE by a walk of the syntax tree the edits thread already has ([`CIDEOutline::Gather`]), not by the index, so
-nothing in CppCompilerLib changed; its entries have no index keys and no access, and macros aren't in it.  A tab
+nothing in CppCompilerLib changed; its entries have no index keys and no access.  [`CIDEOutline::GatherMacros`] adds
+the file's own `#define`s from the preprocessor's places in the same parse ([`SMacroPlace`]), each at the top, but
+not the include guard (the first `#ifndef` with only comments before it, and a `#define` of its name next) or a
+name `##` pasting made (NavigationGapsPlan.txt decision 7).  A `#define` has no body to be in, so
+[`CIDEOutline::FindEntryAt`] passes over macros but for the Structure window and File Structure, which select the
+`#define` the caret is on, as CLion's do; the breadcrumbs, the sticky lines and Next Method don't stop at them.  The
+Structure window's Hide Macros is [`CIDEStructurePane::SetShowMacros`], kept in the settings.  A tab
 keeps it with the change count it was parsed at, and what needs it now (File Structure, Next Method) has the tab
 parsed then and there, as Extend Selection does; what only shows it waits for the thread.
 
@@ -421,7 +427,7 @@ From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 - A navigation bar and Go to Test (ruled out); commands that split the editor and the count of usages over a
   declaration (won't do, 2026-12-06); Select In doesn't offer the file manager (the user, 2026-12-06: nothing
   outside the IDE is run).
-- A macro has no usages, hierarchy or rename through navigation; its `#define` is the first of its name.
+- A macro has no hierarchy, in CLion either.
 - Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
   it, which is won't do (the user kept the wait, 2026-12-06).
 - Quick Documentation reads no markup in a comment (by decision, 2026-12-06).

@@ -20,6 +20,12 @@ What it renames with it:
   `PC5CTank`);
 - with **Rename files**, a type's files.
 
+A macro is renamed too, on its name at a `#define` or a use: every `#define` of the name, its uses, its `#ifdef`,
+`#ifndef` and `defined()` tests and its `#undef`s, as the index has them.  A `#define` in code a configuration
+leaves out is left as it is (it is a text occurrence).  Refused for a macro the project's configuration or the
+compiler defines (it has no `#define` to rename), one a use of which `##` pasting makes (`JOIN(SIZE, _A)` for
+`SIZE_A`: the name isn't written there), and a new name another macro has.
+
 The dialog:
 
 | Field | What it does |

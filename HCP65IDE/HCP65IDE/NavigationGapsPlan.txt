@@ -519,6 +519,12 @@ L8. The pages.
     GetKindName, GetKind's bound) and CommonLibraries' and HCP65-IDE's CLAUDE.md rule "a macro is never a
     reference" changes.
 
+BUILT 2026-12-06 (L8): IndexLib's CSymbolTable tables macros at their #define (kind "macro", key "#NAME") and
+CReferenceResolver also names each by its name alone, so a page's [`MAX_ITEMS`] links to its #define.  The pages:
+the IDE's code-model, refactoring and navigation design pages, its navigation, settings, Rename, Safe Delete,
+Convert and Inline pages, and CppCompilerLib's front-end page (SMacroPlace).  Both CLAUDE.md files say a macro is a
+reference.  The site build passes; the plain macro names already on the pages now warn, 344 of them (decision 4).
+
 Hierarchy: a macro has none, in CLion either; the gap's "hierarchy" is left out.
 
 Decided (the user, 2026-12-06), and the steps above are to be read with these:

@@ -6,7 +6,7 @@
 |---|---|
 | Ctrl+N | Go to Class |
 | Ctrl+Shift+N | Go to File |
-| Ctrl+Alt+Shift+N | Go to Symbol: any function, variable, type or namespace |
+| Ctrl+Alt+Shift+N | Go to Symbol: any function, variable, type, namespace or macro |
 | Ctrl+Shift+A | Go to Action: any command of the IDE |
 
 All four are one dialog with a tab for each.  Type part of a name and the best matches are listed as
@@ -266,7 +266,8 @@ by itself: see [Always Select Opened File](solutions.md#solution-explorer).
 | Ctrl+[, Ctrl+] | Move Caret to Code Block Start and End; with Shift the text between is selected. |
 
 What a file declares is its **outline**: its namespaces, classes, enums, functions, fields, variables
-and typedefs, each inside the one it is written in, with a function's parameters after its name.  The
+and typedefs, each inside the one it is written in, with a function's parameters after its name, and its
+`#define`s (but its include guard's), each at the top as a macro has no scope, with its parameters after it.  The
 outline is read from the file as it is in the editor, saved or not.
 
 **File Structure** lists the outline in a chooser over the editor, each entry indented under the one it
@@ -276,7 +277,7 @@ as Go to filters; Enter or a click puts the caret on the entry's name.
 The **Structure** tool window, tabbed with Solution Explorer, shows the outline of the file you are
 editing as a tree and keeps up as you edit.  The entry the caret is in is selected as the caret moves.
 A click or Enter on an entry puts the caret on its name.  Its context menu sorts the entries by name in
-place of the order they are in the file, and hides fields; both choices are kept.
+place of the order they are in the file, hides fields, and hides macros; the choices are kept.
 
 **Go to Line** opens a small prompt over the editor with the caret's line and column in it.  Enter goes
 there (a line past the end is the last line), and where you were goes on Back.  What isn't a line is
@@ -423,7 +424,8 @@ Usages of Init in Solution  14 usages
 ```
 
 The tree groups the usages by **how each is used** (a call, a value read, a value written, a type in a
-field's declaration, a base class...; a label's `goto`s are unclassified usages), then **project**, **file** and **class**, with each usage's line
+field's declaration, a base class...; a label's `goto`s are unclassified usages; a macro's are its uses, its
+`#ifdef`, `#ifndef` and `defined()` tests, and its `#undef`s, as CLion groups them), then **project**, **file** and **class**, with each usage's line
 under them, its line number dim and the name itself highlighted.  Select a line and its code is shown in
 the preview on the right.  Every group and file starts open, however many usages there are: tens of
 thousands in one file open and scroll as quickly as ten.

@@ -101,5 +101,6 @@ preprocessor would make of it (its arguments put in its body, `#` and `##` done)
 | All uses, and take the #define out | Every use is expanded, and the `#define` goes. |
 | This use only | Only the use at the caret. |
 
-Refused for a macro an `#if`, `#ifdef` or `#undef` names, or one defined more than once.  To turn a macro into a
+Refused for a macro an `#if`, `#ifdef` or `#undef` names, or one defined more than once; every use is refused
+too for one a use of which `##` pasting makes, as its `#define` must stay.  To turn a macro into a
 constant or a function instead, see [Convert Macro](convert.md#convert-macro).

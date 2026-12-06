@@ -17,7 +17,7 @@ refactoring ask it; none of them reads C++ as text.
 [`CCPPIndex`] is the compiler's, not the IDE's: the IDE drives it and shows what it finds.  A symbol is the same
 symbol in every translation unit that names it, matched by its key ([`CCPPSymbolKey`]): its qualified name, a
 function's with its parameter types (`#!text CChars::Append(char const*)`), and a local's the place it is declared
-(`#!text @File.cpp:12:5`).
+(`#!text @File.cpp:12:5`), and a macro's `#` and its name (`#!text #MAX_ITEMS`).
 
 Each symbol ([`CCPPIndexSymbol`]) has its places ([`SCPPIndexLocation`]): the file, line, column and length of each
 time its name is written, with
@@ -34,6 +34,14 @@ forgotten with the file ([`CCPPIndex::RemoveFile`]); [`CCPPIndex::FindOverrides`
 [`CCPPIndex::FindFamily`] answers from the places an instance resolved: a family is the members of different
 classes one template's body names by one name (`mp->Init()` in `CHolder<M>`), which a refactoring must change
 together.
+
+A macro is one symbol for its name, whatever `#define`s it ([`CCPPIndex::GatherMacros`], from the places the
+preprocessor records, [`SMacroPlace`]): each `#define` a definition, and as references each expansion, each name in
+another `#define`'s body that is a macro there, each `#ifdef`, `#ifndef` and `defined()` test and each `#undef`, of
+usages [`CPPUT_MacroUse`], [`CPPUT_MacroTest`] and [`CPPUT_MacroUndef`].  A name `##` pasting makes is placed at the
+use of the macro that pasted it, flagged as a name a macro made.  The macros are gathered before the unit's other
+names, so where a macro's use declares something (`ARRAY_BLOCK(...)` declaring a class) the macro is the symbol at
+that place.  What only the configuration or the compiler defines has no definition.
 
 A unit is gathered without touching the index ([`CCPPIndex::Gather`] into a [`CCPPIndexUnit`]), so units are
 gathered on several threads at once, and then merged ([`CCPPIndex::Merge`]) one at a time.  A header's names are
@@ -229,7 +237,8 @@ is on.
 
 - A cache of parsed headers across units, the one large cut left in indexing time.
 - Code an `#if` leaves out in the chosen configuration isn't in the index, and a file only another configuration
-  builds is only text.  Macros aren't in the index at all: what needs them reads the files' texts.
+  builds is only text.  A `#define` or a macro's use in such code isn't either, so Rename, Safe Delete and Convert
+  Macro don't see it (Safe Delete counts the `#define`s from the text and leaves them).
 - A partial specialisation isn't checked as itself, and a template's value parameter is 1 in the check
   (`M maItems[N]` is an array of 1).
 - The index over MCP for Claude (`DocsPlan.txt` H4).

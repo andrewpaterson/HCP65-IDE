@@ -110,6 +110,13 @@ projects, the index having it declared in one of them.  A file that only shares 
 File offers the same files as a file's related files.  The new stem is the new name without the same prefix
 ([`CCPPPreprocessor`]: `CPPPreprocessor_Linux.cpp`).
 
+**Macros.**  Rename refuses a macro with no `#define` (the configuration's or the compiler's: to
+[`CIDECodeModel::FindRenameTarget`] the index's symbol has no definition), and [`CIDERename::FindNameProblem`] a
+new name another macro has.  Every `#define` of the name is renamed: one symbol for each name (NavigationGapsPlan.txt
+decision 1).  Safe Delete takes a macro's ranges from the index's places ([`CIDESafeDelete::PlanMacro`]): each
+`#define` and `#undef` the whole directive with its continuation lines, then a statement's comment and blank lines
+with it; its text search counts the `#define`s in inactive code, which are left (decision 8).
+
 ## Refactorings that make and delete files
 
 Move Class, Move to File, Copy Class, Extract Superclass, Interface and Class make files; Safe Delete deletes a
@@ -159,8 +166,12 @@ log.
 ## What they refuse
 
 - **Code a macro made.**  It has no source of its own, so a refactoring refuses where its selection or a place it
-  would change is in a macro's expansion (the index flags such names), and says so.  Convert Macro and Inline Macro
-  find a macro's `#define` and uses by its name in the files' texts, since macros aren't in the index.
+  would change is in a macro's expansion (the index flags such names), and says so.  A macro itself is the
+  index's symbol (`#!text #NAME`, the [code model](code-model.md#the-index)), so Rename, Safe Delete, Convert Macro
+  and Inline Macro find its `#define`s and uses there ([`CIDEConvertMacro::FindUses`]), and none of them sees a
+  `#define` or a use in code a configuration leaves out.  A use `##` pasting makes is placed at the use of the macro
+  that pasted it and flagged: Rename refuses the macro, Safe Delete counts it as a use, and Inline Macro won't take
+  out the `#define`.
 - **Files outside the solution.**  A place in a file the workspace's projects don't have can't be changed; Rename
   refuses the symbol.
 - **What can't be told apart**: a call the parser can't tell the overload of, an assembly label that fits more than
