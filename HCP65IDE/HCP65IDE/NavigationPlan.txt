@@ -270,6 +270,9 @@ Every stage is built.  What wasn't, and why:
   - Not checked: an MSVC build (the .vcxproj files and their filters have every new file, by hand); the IDE on
     Windows; the rest of the 65 suites, which take none of this stage's code but BaseLib's; and anything by hand
     with a real pointer beyond what the checks' script keyboard and pointer do.
+  - Windows, 2026-12-06 (CommonLibraries Tests/Sweep.py): HCP65IDE.sln, the hand-made .vcxproj and filters entries
+    with it, builds with MSVC in Release x64, Release Win32 and Debug x64, and the 65 suites pass on both
+    processors.  The IDE on Windows is still not run.
   Navigation.txt's Gaps has what is short in what was built.
 
 

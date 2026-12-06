@@ -684,6 +684,9 @@ C10. What a GCC build on Linux builds: the platforms' own projects and files (ad
      only what Linux builds and links the program's own system libraries.  The IDE builds LogiCim, HCP65IDE,
      HCP65Emulator, HCP65Tester, HCP65Sculpt and WindowInputTester in Release|GCC-x64 and each starts.  Windows (by
      me): each of the eight solutions opens and builds in Visual Studio with no new warnings.
+     Windows, 2026-12-06: the six of them on the test list (LogiCim, HCP65IDE, HCP65Emulator, HCP65Tester,
+     HCP65Sculpt, WindowInputTester) build with MSBuild 16.11 in Release|MSVC-x64, Release|MSVC-x86 and
+     Debug|MSVC-x64 with no warnings (they are errors; see C7-3).  Not done: opening them in Visual Studio.
 
 
 C11. Question 1's names (added 2026-11-27: the decision had no stage)
@@ -737,6 +740,9 @@ C11. Question 1's names (added 2026-11-27: the decision had no stage)
     renamed solutions (it reads their GCC-x64 rows), its module's test passes, and the IDE's checks pass.
   - Not checked, and waiting for Visual Studio itself: what its configuration boxes show, and that each of the 58
     builds there.  Only four were built by MSBuild here.
+  - Windows, 2026-12-06: the 24 solutions on the test list build as Release|MSVC-x64, Release|MSVC-x86 and
+    Debug|MSVC-x64 with MSBuild 16.11 (CommonLibraries Tests/Sweep.py gives MSBuild the solution's platform).  Still
+    to check: the other 34, and what Visual Studio's boxes show.
 
 
 The solution's rows (2026-11-27; what questions 12 D, 13 D, 17 C, 22 and 23 come to, if trial W1 passes)
@@ -1008,6 +1014,7 @@ solution names:
     A Debug build stops in BSCMAKE (BK1506, the browse information), Wine's doing; TestBaseLib.sln builds clean and
     its MSVC build runs under Wine to TestFileUtil.cpp line 914 (a read then a write of an "r+b" file with no seek
     between), 65653 asserts passed.  A program under Wine runs on Wine's own C runtime, not Microsoft's.
+    On Windows (2026-12-06) Debug builds and the MSVC suites run to the end: see C7-3.
 
 What Microsoft's pages say (read 2026-11-27, the Windows machine not starting; a trial still settles each):
   - W1 and W5, likely to pass.  A solution's configurations and platforms are names of its own ("you can create your
@@ -1128,7 +1135,8 @@ Questions (for me, one at a time)
 8. The drift (What the projects share): for each, the sheet's value, and which projects keep their own.
    - ExceptionHandling, decided (2026-11-25: "Off everywhere"): Common.props sets it false for every
      configuration and no project overrides it.  A project that uses try, throw or catch stops compiling and is
-     fixed then (C7-3 builds every solution).
+     fixed then (C7-3 builds every solution).  2026-12-06: every solution on the test list compiles with it off,
+     with MSVC in Release x64, Release Win32 and Debug x64.
    - Settings unset in some projects with the same result (FloatingPointExceptions false, Release's Optimization
      MaxSpeed, EnableASAN false, PreserveSbr, CodeAnalysisRuleSet AllRules.ruleset, Configuration's
      WholeProgramOptimization, OutDir and IntDir), decided (2026-11-25: "Set once in the sheet"):

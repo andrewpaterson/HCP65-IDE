@@ -29,6 +29,12 @@ How this was checked (2026-11-26): each item against the IDE's sources, WindowLi
 its commands and its checks are in the tree, as their commits say.  What no one has run since those commits: an MSVC
 build, and the IDE on Windows.
 
+Windows, 2026-12-06 (the machine mended): CommonLibraries' Tests/Sweep.py built HCP65IDE.sln with MSBuild 16.11 and
+MSVC 19.29 in Release|MSVC-x64, Release|MSVC-x86 and Debug|MSVC-x64, items 1 to 14 with it, and TestBuildLib (1320),
+TestGitLib (289), TestClaudeLib (3182), TestVisualStudioLib (533) and TestTemplateLib (341) pass in each.  Debug
+needed IDEBuilding.cpp's pcOther set before its search (C4703, ef35436).  Still not done on Windows: the IDE itself
+run, its checks, and a real keyboard and pointer.
+
 
 How work is done here
 ---------------------
@@ -390,6 +396,10 @@ TestWindowLib, TestThreadLib, TestInputLib, TestMicroprocessorLib, TestGerberLib
 TestRasterLib, TestSceneViewLib, TestEmulatorDebugLib, TestOldDragonLib, TestJavaParserLib and
 TestCppCompilerLib, 64 bit Release, all passing; the IDE's window program built (X11Lib).  Not compiled here:
 WinGdiLib, WinInputLib and the other Windows-only files; the 65 suites and a 32 bit build weren't run.
+Windows, 2026-12-06: all three done since (CommonLibraries Tests/Sweep.py).  WinGdiLib, WinInputLib and the other
+Windows-only files build with MSVC in Release x64, Release Win32 and Debug x64; the 65 suites pass on the 65C64 and
+the W65C816 (TestBaseLib65 1218 and 1216, TestStandardLib65 503 and 501, TestSupportLib65 496 and 492); every suite
+on the list passes in the 32 bit build.
 
 Checked: TestTemplateLib 64 bit Debug (293 asserts); the formatter against the prototype as above, and that its
 edits, made to each source, give its text; the IDE's 582 checks on a private Release build, all passing but
