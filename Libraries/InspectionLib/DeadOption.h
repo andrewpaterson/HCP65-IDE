@@ -54,6 +54,10 @@ protected:
 	void			FindZeroedClasses(void);
 	bool			IsZeroed(CCPPIndexSymbol* pcField);
 	bool			IsOption(SCPPIndexLocation* psDeclaration);
+	virtual bool	IsOptionType(CChars* pszType);
+	virtual bool	IsOnlyInInit(void);
+	virtual void	AppendMessage(CCPPIndexSymbol* pcField, CChars* pszValue, size uiWrites, CChars* pszDest);
+	bool			GetType(SCPPIndexLocation* psDeclaration, CChars* pszDest);
 	bool			FindOnlyValue(CCPPIndexSymbol* pcField, CChars* pszValue, size* puiWrites);
 	int				ReadWrite(SCPPIndexLocation* psLocation, bool bDeclaration, CChars* pszValue);
 	bool			IsInInit(CCPPIndexSymbol* pcField, int32 iContainer);

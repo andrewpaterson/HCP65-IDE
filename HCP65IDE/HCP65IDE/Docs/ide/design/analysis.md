@@ -34,6 +34,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CUnusedField`] | A public or protected field nothing reads. |
 | [`CUnusedEnumerator`] | The enumerators nothing names, an enum's in one finding. |
 | [`CUnusedResult`] | A function whose result no call reads. |
+| [`CFieldNeverWrittenAfterInit`] | A field only set where its object starts, always to the same constant. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -505,6 +506,18 @@ Of 20 read before the last two rules, none was wrong: 7 real (a count the caller
 "anything changed" no one asks), 2 errors ignored (the fix is to check them, as the message offers), 11 small (a UI
 action's bool, and 7 the builder families).  Measured 2026-12-07 (Release): 51 in HCP65-IDE, 113 in CommonLibraries.
 
+## FieldNeverWrittenAfterInit
+
+AnalysisPlan.txt S1 (Cotroneo's ImmutableField): a field that is read but only ever set where its object starts, its
+default initialiser, a constructor or an `Init`, `Clear`, `Reset` or `Zero` member, always to the same constant: a
+constant kept in every object.  Java's and IntelliJ's form, a field that could be `final`, doesn't fit the house's
+`Init` and `Kill`: a field set from `Init`'s parameters can't be `const` here, and most fields are.  So only the
+constant is reported, and the fix is `static const` or a `#define`.  It is DeadOption's reading of writes with two
+changes ([`CDeadOption::IsOptionType`], [`CDeadOption::IsOnlyInInit`]): any type but `bool` and the enums (those are
+DeadOption's), and every write where the object starts, none after.  Measured 2026-12-07 (Release): none in
+HCP65-IDE; 2 in CommonLibraries, both real: [`CNativeSoundMixer`]'s dropped frames, which nothing counts, so
+`NumDroppedFrames` is always 0, and [`CPPBlockSet`]'s `miColumn`, always 0.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -514,7 +527,7 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- The rest of step 4 (DeadCluster and the others) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".
+- Steps 5 on (LongParameterList and the checks after it): the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.

@@ -22,6 +22,7 @@
     <ClCompile Include="Inspection.cpp" />
     <ClCompile Include="Analysis.cpp" />
     <ClCompile Include="DuplicatedCode.cpp" />
+    <ClCompile Include="FieldNeverWrittenAfterInit.cpp" />
     <ClCompile Include="UnusedStaticFunction.cpp" />
     <ClCompile Include="ValueTests.cpp" />
     <ClCompile Include="RepeatedValueSet.cpp" />
@@ -52,6 +53,7 @@
     <ClInclude Include="Inspection.h" />
     <ClInclude Include="Analysis.h" />
     <ClInclude Include="DuplicatedCode.h" />
+    <ClInclude Include="FieldNeverWrittenAfterInit.h" />
     <ClInclude Include="UnusedStaticFunction.h" />
     <ClInclude Include="ValueTests.h" />
     <ClInclude Include="RepeatedValueSet.h" />

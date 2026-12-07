@@ -15,6 +15,9 @@
     <ClCompile Include="DuplicatedCode.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="FieldNeverWrittenAfterInit.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -99,6 +102,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="DuplicatedCode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="FieldNeverWrittenAfterInit.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedStaticFunction.h">

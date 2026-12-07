@@ -1014,6 +1014,10 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      UnusedResult done 2026-12-07, Review: a function whose every call discards its result, by name.  Of 20 read,
      none wrong (7 real, 2 ignored errors, 11 small); builders' pointer families and functions whose address is taken
      left out after.  HCP65-IDE 51; CommonLibraries 113.
+     FieldNeverWrittenAfterInit done 2026-12-07, Review: a read field only set where its object starts, always to the
+     same constant (one set from Init's parameters can't be const in the house's style, so isn't reported); DeadOption's
+     reading of writes, for the types DeadOption leaves.  HCP65-IDE none; CommonLibraries 2, both real.  Step 4 is
+     done (DeadStore waits with B3, the command's 9).
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.

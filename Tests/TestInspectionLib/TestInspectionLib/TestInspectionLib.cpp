@@ -28,6 +28,7 @@ void TestDeadOption(void);
 void TestUnusedField(void);
 void TestUnusedEnumerator(void);
 void TestUnusedResult(void);
+void TestFieldNeverWrittenAfterInit(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -67,6 +68,7 @@ int __cdecl main(void)
 	TestUnusedField();
 	TestUnusedEnumerator();
 	TestUnusedResult();
+	TestFieldNeverWrittenAfterInit();
 
 	MemoryKill();
 	TypeConverterKill();

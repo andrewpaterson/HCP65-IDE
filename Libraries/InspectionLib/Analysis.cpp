@@ -50,6 +50,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "UnusedField.h"
 #include "UnusedEnumerator.h"
 #include "UnusedResult.h"
+#include "FieldNeverWrittenAfterInit.h"
 #include "SourceLines.h"
 #include "Analysis.h"
 
@@ -136,7 +137,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[24];
+	CInspection*	apcInspections[25];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -163,7 +164,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[21] = NewMalloc<CUnusedField>();
 	apcInspections[22] = NewMalloc<CUnusedEnumerator>();
 	apcInspections[23] = NewMalloc<CUnusedResult>();
-	for (i = 0; i < 24; i++)
+	apcInspections[24] = NewMalloc<CFieldNeverWrittenAfterInit>();
+	for (i = 0; i < 25; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

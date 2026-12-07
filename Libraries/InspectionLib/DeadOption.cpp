@@ -110,13 +110,7 @@ void CDeadOption::Inspect(CAnalysis* pcAnalysis)
 		if (FindOnlyValue(pcSymbol, &szValue, &uiWrites))
 		{
 			szMessage.Init();
-			szMessage.Append(pcSymbol->mszKey);
-			szMessage.Append(" is only ever set to ");
-			szMessage.Append(szValue);
-			szMessage.Append(" (");
-			szMessage.Append(uiWrites);
-			szMessage.Append(uiWrites == 1 ? " place)" : " places)");
-			szMessage.Append(", so the code that tests it for another value never runs.  Set it where it should change, or make it a constant and delete that code.");
+			AppendMessage(pcSymbol, &szValue, uiWrites, &szMessage);
 			pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
 			szMessage.Kill();
 		}
@@ -127,6 +121,36 @@ void CDeadOption::Inspect(CAnalysis* pcAnalysis)
 	mcEnumerators.Kill();
 	mcEnums.Kill();
 	mcLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The finding's text for pcField, only ever set to pszValue in uiWrites
+// places.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDeadOption::AppendMessage(CCPPIndexSymbol* pcField, CChars* pszValue, size uiWrites, CChars* pszDest)
+{
+	pszDest->Append(pcField->mszKey);
+	pszDest->Append(" is only ever set to ");
+	pszDest->Append(*pszValue);
+	pszDest->Append(" (");
+	pszDest->Append(uiWrites);
+	pszDest->Append(uiWrites == 1 ? " place)" : " places)");
+	pszDest->Append(", so the code that tests it for another value never runs.  Set it where it should change, or make it a constant and delete that code.");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether every write must be where the object starts: DeadOption lets a
+// later write set the same value.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDeadOption::IsOnlyInInit(void)
+{
+	return false;
 }
 
 
@@ -200,17 +224,44 @@ bool CDeadOption::IsZeroed(CCPPIndexSymbol* pcField)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the field psDeclaration declares is a bool or an enum: the name
-// before its own on its line.
+// Whether the field psDeclaration declares is a bool or an enum.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDeadOption::IsOption(SCPPIndexLocation* psDeclaration)
 {
+	CChars	szType;
+	bool	bOption;
+
+	szType.Init();
+	bOption = GetType(psDeclaration, &szType) && IsOptionType(&szType);
+	szType.Kill();
+	return bOption;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pszType is bool or an enum's name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDeadOption::IsOptionType(CChars* pszType)
+{
+	return pszType->Equals("bool") || (mcEnums.Get(pszType->Text(), 0) == 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of the field psDeclaration declares, in pszDest: the name
+// before its own on its line.  False if there is none (a pointer's * is
+// there, or it is on another line).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDeadOption::GetType(SCPPIndexLocation* psDeclaration, CChars* pszDest)
+{
 	const char*	szLine;
 	const char*	szEnd;
 	const char*	szStart;
-	CChars		szType;
-	bool		bOption;
 
 	szLine = GetLine(psDeclaration);
 	if (szLine == NULL)
@@ -231,10 +282,8 @@ bool CDeadOption::IsOption(SCPPIndexLocation* psDeclaration)
 	{
 		return false;
 	}
-	szType.Init(szStart, 0, (size)(szEnd - szStart));
-	bOption = szType.Equals("bool") || (mcEnums.Get(szType.Text(), 0) == 1);
-	szType.Kill();
-	return bOption;
+	pszDest->Append(szStart, (size)(szEnd - szStart));
+	return true;
 }
 
 
@@ -253,6 +302,7 @@ bool CDeadOption::FindOnlyValue(CCPPIndexSymbol* pcField, CChars* pszValue, size
 	bool				bWrite;
 	bool				bDeclaration;
 	bool				bInitialised;
+	bool				bInInit;
 
 	*puiWrites = 0;
 	bInitialised = false;
@@ -281,15 +331,17 @@ bool CDeadOption::FindOnlyValue(CCPPIndexSymbol* pcField, CChars* pszValue, size
 		iWrite = ReadWrite(psLocation, bDeclaration, &szValue);
 		if (iWrite == DEAD_OPTION_CONSTANT)
 		{
-			if (bDeclaration || IsInInit(pcField, psLocation->iContainer))
+			bInInit = bDeclaration || IsInInit(pcField, psLocation->iContainer);
+			bInitialised |= bInInit;
+			if (!bInInit && IsOnlyInInit())
 			{
-				bInitialised = true;
+				iWrite = DEAD_OPTION_NOT_CONSTANT;
 			}
 			if (*puiWrites == 0)
 			{
 				pszValue->Append(szValue);
 			}
-			else if (!pszValue->Equals(szValue))
+			else if ((iWrite == DEAD_OPTION_CONSTANT) && !pszValue->Equals(szValue))
 			{
 				iWrite = DEAD_OPTION_NOT_CONSTANT;
 			}
