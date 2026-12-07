@@ -980,6 +980,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "waitindex", false, false, &CIDEScript::CommandWaitindex },
 		{ "printconfig", false, false, &CIDEScript::CommandPrintconfig },
 		{ "configurationbox", false, false, &CIDEScript::CommandConfigurationbox },
+		{ "contextsubmenu:", true, false, &CIDEScript::CommandContextsubmenu },
 		{ "dock:", true, false, &CIDEScript::CommandDock },
 		{ "printkeymap", false, false, &CIDEScript::CommandPrintkeymap },
 		{ "printproblems", false, false, &CIDEScript::CommandPrintproblems },
@@ -2632,10 +2633,6 @@ void CIDEScript::DialogTick(void)
 		pWindow->RequestTick(0);
 		return;
 	}
-	if (getenv("HCP65_IDE_DIALOG_SNAPSHOT") != NULL)
-	{
-		SavePNG(pWindow->GetCanvas()->GetImageOrNull(), getenv("HCP65_IDE_DIALOG_SNAPSHOT"));
-	}
 	if (msDialogDrawn.IsSet())
 	{
 		sDrawn = msDialogDrawn;
@@ -2661,6 +2658,16 @@ void CIDEScript::DialogTick(void)
 		PrintDialogFocus(pWindow);
 		fflush(stdout);
 		mbDialogWaited = false;
+	}
+	if (getenv("HCP65_IDE_DIALOG_SNAPSHOT") != NULL)
+	{
+		//Saved as its keys left it (a name typed), drawn again first.
+		if (pWindow->IsLayoutDirty())
+		{
+			pWindow->Layout();
+		}
+		pWindow->PaintNow();
+		SavePNG(pWindow->GetCanvas()->GetImageOrNull(), getenv("HCP65_IDE_DIALOG_SNAPSHOT"));
 	}
 	mbDialogKeyed = false;
 	szAnswer = getenv("HCP65_IDE_DIALOG_ANSWER");

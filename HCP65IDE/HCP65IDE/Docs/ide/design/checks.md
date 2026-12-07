@@ -71,7 +71,10 @@ margin ([`CIDEScript::SaveSnapshot`]): a tool window by its pane's ID, the edito
 the menu bar or the toolbar, or several of them together ([`CIDEScript::FindSnapshotPart`]), each cut to a size from
 its top left where it is larger than what it shows ([`CIDEScript::FindSnapshotPartSized`]).  The parts are named
 rather than measured, so a picture still shows its feature after the layout changes.  A dialog's picture is its own
-window (`#!text HCP65_IDE_DIALOG_SNAPSHOT`).  A tool window's picture makes its group taller than the bottom's 180
+window (`#!text HCP65_IDE_DIALOG_SNAPSHOT`), saved once its keys have run (`#!text HCP65_IDE_DIALOG_KEYS`: a name typed,
+members ticked) and it is painted again, just before it is answered; a refactoring's after is that dialog answered OK, so
+the two agree.  A settings page's picture opens Settings on it (`#!text HCP65_IDE_SETTINGS_PAGE`), and the Refactor
+menu's opens the editor's right-click menu and that submenu (`contextsubmenu:Refactor`).  A tool window's picture makes its group taller than the bottom's 180
 pixels with the dock move `size:<pane>:<pixels>` ([`CIDEScript::RunDockSize`]).  The snapshot's countdown is in ticks,
 which come faster than the frame rate paints, so each tick lays out a window whose layout changed (a preview's
 centring, posted to the next tick, waits for its size) and the window is painted once more before it is saved.

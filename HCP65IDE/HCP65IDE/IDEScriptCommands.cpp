@@ -1135,6 +1135,38 @@ void CIDEScript::CommandConfigurationbox(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// contextsubmenu:<caption>
+// The editor's right-click menu opened, then its submenu captioned so, as
+// moving onto it opens it (the pictures' refactoring/index.md).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandContextsubmenu(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CMenuContainer>	pMenu;
+	size				i;
+
+	if (!HasActiveTab())
+	{
+		return;
+	}
+	mpcContent->GetDocuments()->GetEditor()->OpenContextMenu(mpcContent->GetDocuments()->GetEditor()->GetContextMenuPosition());
+	pMenu = mpcContent->GetEditorMenu();
+	for (i = 0; i < pMenu->NumItems(); i++)
+	{
+		if (pMenu->GetItem(i)->HasSubMenu() && (StringCompare(pMenu->GetItem(i)->GetText(), szArgument) == 0))
+		{
+			mpcContent->GetWindow()->Layout();
+			pMenu->OpenSubMenu(pMenu->GetItemRow(pMenu->GetItem(i)), false);
+			return;
+		}
+	}
+	printf("No submenu [%s].\n", szArgument);
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // dock:<move>
 // One of HCP65_IDE_DOCK's moves (RunDockMove) made now: for a tool window
 // placed after the script starts (the debugger's, when debugging starts).

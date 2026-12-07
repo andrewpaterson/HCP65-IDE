@@ -220,6 +220,11 @@ CHECKS = [
 		 r'^Hidden by Hide All: Solution Explorer, Claude, Debug, Run, TODO, Problems, Indexing, Build, Hierarchy, Duplicates, Find, Find Usages$',
 		 r'^Tool windows: Solution Explorer \(front\), Structure \(hidden\), Find Usages 1, Find 2, Duplicates 3, Bookmarks \(hidden\), Hierarchy 4 \(front\), Build 5, Indexing 6, Problems 7, TODO 8, Run 9, Debug 10, Locals \(hidden\), Call Stack \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Claude 11$',
 		 r'^Hidden by Hide All: none$', r'Main\.cpp \(focus\) line 6: '], [r'ERROR']),
+	('context-submenu', dict(MakeNamespacesCopy(), **{
+		#contextsubmenu: (the Refactor menu's picture) opens the editor's right-click menu and its Refactor menu, which
+		#is the popup open last; a submenu it hasn't is said.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '24:19', 'DEBUG': 'contextsubmenu:Refactor,edit:printpopup,contextsubmenu:Nothing'}),
+		[r'^Popup: Rename File\.\.\. \| Safe Delete\.\.\. \| Introduce Variable\.\.\.', r'^No submenu \[Nothing\]\.$'], []),
 	('dock-size', {
 		#HCP65_IDE_DOCK's size:<pane>:<pixels> makes the pane's group that tall, as its sash dragged would: the
 		#pictures' tool windows (IDEImages.py) are taller than the bottom's 180.  A pane that isn't there is logged.  The

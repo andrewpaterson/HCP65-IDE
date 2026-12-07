@@ -267,6 +267,7 @@ protected:
 	void	CommandPrintpath(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintrunconfigurations(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandConfigurationbox(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandContextsubmenu(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandDock(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintsystem(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintrun(const char* szArgument, Ptr<CIDEEditorTab> pTab);
