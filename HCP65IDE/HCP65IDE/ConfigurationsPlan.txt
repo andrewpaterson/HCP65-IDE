@@ -1097,6 +1097,10 @@ What Microsoft's pages say (read 2026-11-27, the Windows machine not starting; a
      one PropertyGroup Label="Configuration" with no condition, and whose sheet is imported in one ImportGroup
      Label="PropertySheets" with no condition: does it load, build each configuration, show the sheet in Property
      Manager, and keep both when saved?  Questions 15 A and 16 A.
+     The sheet's half passed in Visual Studio 2019 on Windows, 2026-12-07 (the user, LogiCim-W3.sln): Property
+     Manager shows LogiCim-W3.props under every configuration; Debug|x64's C/C++ Command Line has /D "W3_SHEET_DEBUG"
+     and /D "W3_SHEET_ALL" after the project's own, so the one import with no condition is read and its groups
+     conditioned by configuration apply; and the import is kept when the project is saved (W3).
   W5. A .sln whose platforms are renamed MSVC-x64 and MSVC-x86, its ActiveCfg lines still x64 and Win32: Visual
      Studio's lists, a build from it, and MSBuild Solution.sln /p:Platform=MSVC-x64.  C11-2.  Also what a project
      itself named Release|MSVC-x64 does: question 1 says it fails with MSB8006, which nobody has checked.
