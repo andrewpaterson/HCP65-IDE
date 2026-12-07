@@ -32,6 +32,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CNameVariantPair`] | An unused function beside a used variant of its name. |
 | [`CDeadOption`] | A bool or enum field only ever set to one constant. |
 | [`CUnusedField`] | A public or protected field nothing reads. |
+| [`CUnusedEnumerator`] | The enumerators nothing names, an enum's in one finding. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -465,6 +466,24 @@ Of 20 read after the first rules, 14 were real and 2 small (a magic number never
 the last two rules, one is read only in HCP65-IDE (right "in this solution"), and one,
 [`CFatInfoSectorCache::muiCaches`], is held in place by the W65C816 assembly's offsets.  Measured 2026-12-07
 (Release): 8 in HCP65-IDE, 91 in CommonLibraries.
+
+## UnusedEnumerator
+
+AnalysisPlan.txt S1 (the unused checks widened): the enumerators nothing names.  An enum's are one finding, at the
+first, naming them and counting the enum's (as UnusedLibraryFunction reports a family once, question 11); a
+library's says "in this solution".  An enumerator's enum is found from its key (`EMode::M_Fast`): its declaration's
+container isn't the enum.  Left out:
+
+- an enum something casts a value to ([`CPPUT_TypeInExpression`]): its values come as numbers, from a file, a
+  protocol or a table ([`EThemeColour`]'s colours, [`ESoundSpeaker`]'s channels).
+- its enum's first enumerator, the value a zeroed object has; a bound, whose name after its prefix starts Num, Max,
+  Count, First, Last or End.
+- a test's, one a macro declares, and one whose name a unit that didn't parse has.
+
+The first run, one finding an enumerator, found 154; grouped, and with the cast rule working, 22.  Of those read, the
+vocabularies a reader doesn't use yet are most (17 of [`EWavefrontMTLPrefix`]'s 18, 13 of the W65C816's mnemonics),
+[`DME_Cleared`] is used only by HCP65 (right "in this solution"), and [`IRI_Memcpy`] is kept on purpose, as its comment
+says.  Measured 2026-12-07 (Release): none in HCP65-IDE, 22 in CommonLibraries.
 
 ## Threads
 

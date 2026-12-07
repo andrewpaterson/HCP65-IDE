@@ -33,6 +33,7 @@
     <ClCompile Include="UnusedPrivateMember.cpp" />
     <ClCompile Include="UnusedFunction.cpp" />
     <ClCompile Include="UnusedField.cpp" />
+    <ClCompile Include="UnusedEnumerator.cpp" />
     <ClCompile Include="UnusedLibraryFunction.cpp" />
     <ClCompile Include="DeadCluster.cpp" />
     <ClCompile Include="DeadOption.cpp" />
@@ -61,6 +62,7 @@
     <ClInclude Include="UnusedPrivateMember.h" />
     <ClInclude Include="UnusedFunction.h" />
     <ClInclude Include="UnusedField.h" />
+    <ClInclude Include="UnusedEnumerator.h" />
     <ClInclude Include="UnusedLibraryFunction.h" />
     <ClInclude Include="DeadCluster.h" />
     <ClInclude Include="DeadOption.h" />

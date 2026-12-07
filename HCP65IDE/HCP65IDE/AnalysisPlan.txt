@@ -1009,6 +1009,8 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      UnusedField done 2026-12-07, Review: a public or protected field nothing reads ("in this solution" for a
      library's).  First run 191; after its rules (code not all in the solution, statics, layouts, hash keys) 8 and 91;
      of 20 read, 14 real, 2 small, 4 wrong (two gave rules).
+     UnusedEnumerator done 2026-12-07, Review: an enum's unused enumerators in one finding.  Enums something casts to
+     are left out (their values come as numbers).  HCP65-IDE none; CommonLibraries 22.
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.
