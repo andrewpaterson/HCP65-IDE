@@ -11,8 +11,10 @@
 #opens) and fails it.
 #
 #The IDE is HCP65IDERef (IDEChecks.REFERENCE_EXECUTABLE, or $HCP65_IDE_REF), drawn on the reference screen in memory:
-#no display is needed, and the pictures are the same on every machine.  Each run has a HOME of its own (no user's
-#settings, keymap or recent solutions are read or written) and its own recent solutions.
+#no display is needed, and the pictures are the same on every machine.  Its window is 1920 by 1080 (WINDOW_SIZE; the
+#checks' is 1280 by 800), and a picture is cropped to the part of it that shows the feature (IDEDocsPlan.txt part 2).
+#Each run has a HOME of its own (no user's settings, keymap or recent solutions are read or written) and its own recent
+#solutions.
 import argparse, os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
@@ -26,12 +28,17 @@ else:
 	REFERENCE_EXECUTABLE = os.path.join(ROOT, 'build', 'HCP65IDERelease', 'HCP65IDERef')
 #How long a picture's IDE may run, in seconds, as a check's (IDEChecks.RUN_LIMIT).
 RUN_LIMIT = 300
+#The window's size for every picture (HCP65_IDE_WINDOW_SIZE).
+WINDOW_SIZE = '1920x1080'
 
 #Each picture: its file, relative to Docs (where the pages are), the solution, project or workspace the IDE opens
 #(relative to this folder), and its HCP65_IDE_* variables without the prefix, as a check's (IDEChecksAreas): the file
 #opened, the caret, the commands run.  SNAPSHOT_TICKS (3 unless given) is how many ticks the window is drawn for
-#after the script ends.  With 'dialog' the picture is of the first dialog the script opens, in its own window, once it
-#is drawn (HCP65_IDE_DIALOG_SNAPSHOT; it is then cancelled), not of the IDE's window.  Input/Pictures is their solution, the Shapes and Geometry the pages' examples name.
+#after the script ends.  'part' is what of the window the picture shows (HCP65_IDE_SNAPSHOT_PART, CIDEScript::
+#FindSnapshotPart): a tool window by its pane's ID (FindUsages, Build), editor, popup, menubar or toolbar, or several
+#joined by + (editor+popup); a margin is kept round it.  Without one the picture is the whole window.  With 'dialog'
+#the picture is of the first dialog the script opens, in its own window, once it is drawn (HCP65_IDE_DIALOG_SNAPSHOT;
+#it is then cancelled), not of the IDE's window.  Input/Pictures is their solution, the Shapes and Geometry the pages' examples name.
 IMAGES = [
 	{'image': 'ide/images/window.png', 'solution': 'Input/Pictures/Namespaces.vcxproj', 'variables': {
 		#The window as index.md describes it: Shapes.cpp in front of the files the examples use.
@@ -64,6 +71,9 @@ def Draw(sImage):
 		asEnv['HCP65_IDE_RECENT'] = os.path.join(szRoot, 'RecentSolutions.xml')
 		asEnv['HCP65_IDE_SNAPSHOT'] = szSnapshot
 		asEnv['HCP65_IDE_SNAPSHOT_TICKS'] = '3'
+		asEnv['HCP65_IDE_WINDOW_SIZE'] = WINDOW_SIZE
+		if sImage.get('part'):
+			asEnv['HCP65_IDE_SNAPSHOT_PART'] = sImage['part']
 		if sImage.get('dialog'):
 			szDrawn = os.path.join(szRoot, 'Dialog.png')
 			asEnv['HCP65_IDE_DIALOG_SNAPSHOT'] = szDrawn
@@ -77,7 +87,8 @@ def Draw(sImage):
 		if cResult.returncode != 0:
 			return 'the IDE ended with %d: %s' % (cResult.returncode, cResult.stderr.decode('latin-1').strip()[-300:])
 		if not os.path.isfile(szDrawn):
-			return 'the IDE ended without saving its %s' % ('dialog' if szDrawn != szSnapshot else 'window')
+			szSaid = cResult.stderr.decode('latin-1').strip()
+			return 'the IDE ended without saving its %s%s' % ('dialog' if szDrawn != szSnapshot else 'window', (': ' + szSaid[-300:]) if szSaid else '')
 		os.makedirs(os.path.dirname(szImage), exist_ok=True)
 		shutil.copyfile(szDrawn, szImage)
 		return None

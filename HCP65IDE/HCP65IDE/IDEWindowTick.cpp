@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdlib.h>
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/PNGWriter.h"
 #include "WindowLib/Window.h"
@@ -97,8 +98,12 @@ void CIDEWindowTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds, 
 			if (mpContent.IsNotNull())
 			{
 				mpContent->GetScript()->WarnUnsaved();
+				mpContent->GetScript()->SaveSnapshot(pWindow->GetCanvas()->GetImageOrNull(), mszSnapshot.Text(), getenv("HCP65_IDE_SNAPSHOT_PART"));
 			}
-			SavePNG(pWindow->GetCanvas()->GetImageOrNull(), mszSnapshot.Text());
+			else
+			{
+				SavePNG(pWindow->GetCanvas()->GetImageOrNull(), mszSnapshot.Text());
+			}
 			pWindow->Stop();
 		}
 		else

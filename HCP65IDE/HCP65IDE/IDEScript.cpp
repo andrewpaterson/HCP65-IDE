@@ -24,6 +24,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/PNGWriter.h"
+#include "SupportLib/ImageCopier.h"
 #include "WindowLib/CompletionField.h"
 #include "WindowLib/TreeContainer.h"
 #include "IDEContent.h"
@@ -52,6 +53,10 @@ struct SIDEScriptVariable
 	const char*	szName;
 	bool		bScripts;
 };
+#define IDE_SNAPSHOT_MARGIN		8	//Pixels round a picture's parts (SaveSnapshot).
+#define IDE_SNAPSHOT_LINE_ROOM	40	//Pixels after the longest of a picture's lines (FindSnapshotPart).
+
+
 static const SIDEScriptVariable	gasIDEScriptVariables[] =
 {
 	{ "HCP65_IDE_ADD", true },
@@ -97,6 +102,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_SCROLL", true },
 	{ "HCP65_IDE_SNAPSHOT", true },
 	{ "HCP65_IDE_SNAPSHOT_TICKS", true },
+	{ "HCP65_IDE_SNAPSHOT_PART", true },
 	{ "HCP65_IDE_STARTUP", true },
 	{ "HCP65_IDE_SYSTEM_ROOT", true },
 	{ "HCP65_IDE_TYPE", true },
@@ -107,6 +113,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_DEBUG_VERSION", false },		//the debug protocol's version the debugger says hello in
 	{ "HCP65_IDE_SETTINGS", false },			//a settings file in the user's place
 	{ "HCP65_IDE_KEYMAP", false },				//a keymap file in the user's place
+	{ "HCP65_IDE_WINDOW_SIZE", false },		//the window's size, "1920x1080" (the pictures'), 1280 by 800 unset
 	{ "HCP65_IDE_SAVE_LAYOUT", false },			//a scripted run saves its layout after all
 	{ "HCP65_IDE_SYSTEM_OPEN", false },			//the program Open with System Program runs
 	{ "HCP65_IDE_CLEANUP", false },				//Clean Up's boxes printed, and all ticked: a script step's
@@ -544,6 +551,174 @@ void CIDEScript::PrintConflict(const char* szConflict)
 		printf("Conflict: %s\n", szConflict);
 		fflush(stdout);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The snapshot saved as szFileName: the whole of pImage, or with szParts
+// ("FindUsages", "editor+popup") only those parts and a margin round them
+// (FindSnapshotPart), clipped to the window.  False, said on stderr, if a
+// part isn't there; nothing is saved then.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::SaveSnapshot(Ptr<CImage> pImage, const char* szFileName, const char* szParts)
+{
+	CArrayChars		aszParts;
+	SInt32Vec2		sTopLeft;
+	SInt32Vec2		sBottomRight;
+	SInt32Vec2		sPartTopLeft;
+	SInt32Vec2		sPartBottomRight;
+	Ptr<CImage>		pPart;
+	size			i;
+	bool			bResult;
+
+	if ((szParts == NULL) || (szParts[0] == '\0'))
+	{
+		return SavePNG(pImage, (char*)szFileName);
+	}
+	aszParts.Init();
+	aszParts.Split(szParts, '+');
+	bResult = true;
+	for (i = 0; i < aszParts.NumElements(); i++)
+	{
+		if (!FindSnapshotPart(aszParts.GetText(i), &sPartTopLeft, &sPartBottomRight))
+		{
+			fprintf(stderr, "Snapshot: there is no %s to picture.\n", aszParts.GetText(i));
+			bResult = false;
+		}
+		else if (i == 0)
+		{
+			sTopLeft = sPartTopLeft;
+			sBottomRight = sPartBottomRight;
+		}
+		else
+		{
+			sTopLeft.x = (sPartTopLeft.x < sTopLeft.x) ? sPartTopLeft.x : sTopLeft.x;
+			sTopLeft.y = (sPartTopLeft.y < sTopLeft.y) ? sPartTopLeft.y : sTopLeft.y;
+			sBottomRight.x = (sPartBottomRight.x > sBottomRight.x) ? sPartBottomRight.x : sBottomRight.x;
+			sBottomRight.y = (sPartBottomRight.y > sBottomRight.y) ? sPartBottomRight.y : sBottomRight.y;
+		}
+	}
+	aszParts.Kill();
+	if (!bResult)
+	{
+		return false;
+	}
+
+	//A margin round the parts, so a pane's edge isn't the picture's.
+	sTopLeft.x = (sTopLeft.x > IDE_SNAPSHOT_MARGIN) ? sTopLeft.x - IDE_SNAPSHOT_MARGIN : 0;
+	sTopLeft.y = (sTopLeft.y > IDE_SNAPSHOT_MARGIN) ? sTopLeft.y - IDE_SNAPSHOT_MARGIN : 0;
+	sBottomRight.x = (sBottomRight.x + IDE_SNAPSHOT_MARGIN < (int32)pImage->GetWidth()) ? sBottomRight.x + IDE_SNAPSHOT_MARGIN : (int32)pImage->GetWidth();
+	sBottomRight.y = (sBottomRight.y + IDE_SNAPSHOT_MARGIN < (int32)pImage->GetHeight()) ? sBottomRight.y + IDE_SNAPSHOT_MARGIN : (int32)pImage->GetHeight();
+
+	pPart = OMalloc<CImage>((uint32)(sBottomRight.x - sTopLeft.x), (uint32)(sBottomRight.y - sTopLeft.y), pImage);
+	CImageCopier::Copy(pImage, pPart, 0, 0, sTopLeft.x, sTopLeft.y, sBottomRight.x, sBottomRight.y);
+	return SavePNG(pPart, (char*)szFileName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a part of the window is, its top left and the pixel after its
+// bottom right: "editor" (the active file's dock group, its tabs and its
+// editor), "popup" (the last popup opened: a chooser, a menu, a list),
+// "menubar", "toolbar", "window", "lines:<first>-<last>" (those lines of
+// the active editor, from 1: from its gutter to the end of the longest,
+// within what the editor shows), or a tool window by its dock pane's ID
+// ("FindUsages", "Build"), with its group's tabs.  False if it isn't
+// shown.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::FindSnapshotPart(const char* szPart, SInt32Vec2* psTopLeft, SInt32Vec2* psBottomRight)
+{
+	Ptr<CComponent>		pComponent;
+	Ptr<CDockPane>		pPane;
+	Ptr<CWindow>		pWindow;
+	Ptr<CTextArea>		pEditor;
+	CInt32Rect			cLine;
+	int					iFirst;
+	int					iLast;
+	int					iLine;
+	int32				iRight;
+	int32				iEnd;
+
+	pWindow = mpcContent->GetWindow();
+	if (strncmp(szPart, "lines:", 6) == 0)
+	{
+		if ((sscanf(&szPart[6], "%d-%d", &iFirst, &iLast) != 2) || (iFirst < 1) || (iLast < iFirst) || !HasActiveTab() ||
+			!FindSnapshotPart("editor", psTopLeft, psBottomRight))
+		{
+			return false;
+		}
+		pEditor = mpcContent->GetDocuments()->GetEditor();
+		pWindow->Layout();
+		iRight = psTopLeft->x;
+		for (iLine = iFirst; iLine <= iLast; iLine++)
+		{
+			if (!pEditor->GetLineBounds((size)(iLine - 1), &cLine))
+			{
+				return false;
+			}
+			if (iLine == iFirst)
+			{
+				psTopLeft->y = (pEditor->GetPosition().y + cLine.GetTop() > psTopLeft->y) ? pEditor->GetPosition().y + cLine.GetTop() : psTopLeft->y;
+			}
+			if (iLine == iLast)
+			{
+				psBottomRight->y = (pEditor->GetPosition().y + cLine.GetBottom() < psBottomRight->y) ? pEditor->GetPosition().y + cLine.GetBottom() : psBottomRight->y;
+			}
+			iEnd = pEditor->GetPosition().x + pEditor->GetPositionX(pEditor->GetLineEnd((size)(iLine - 1)), true);
+			iRight = (iEnd > iRight) ? iEnd : iRight;
+		}
+		//A few characters' room after the longest line.
+		psBottomRight->x = (iRight + IDE_SNAPSHOT_LINE_ROOM < psBottomRight->x) ? iRight + IDE_SNAPSHOT_LINE_ROOM : psBottomRight->x;
+		return psBottomRight->y > psTopLeft->y;
+	}
+	else if (StringCompare(szPart, "window") == 0)
+	{
+		psTopLeft->Init(0, 0);
+		psBottomRight->Init(pWindow->GetActualSize().x, pWindow->GetActualSize().y);
+		return true;
+	}
+	else if (StringCompare(szPart, "editor") == 0)
+	{
+		if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
+		{
+			pPane = mpcContent->GetDocuments()->GetActiveTab()->GetDockPane();
+		}
+	}
+	else if (StringCompare(szPart, "popup") == 0)
+	{
+		if (pWindow->NumPopups() > 0)
+		{
+			pComponent = pWindow->GetOpenPopup(pWindow->NumPopups() - 1);
+		}
+	}
+	else if (StringCompare(szPart, "menubar") == 0)
+	{
+		pComponent = mpcContent->GetMenuBar();
+	}
+	else if (StringCompare(szPart, "toolbar") == 0)
+	{
+		pComponent = mpcContent->GetBuildConfigurations()->GetRunConfigurationBox()->GetParent();
+	}
+	else
+	{
+		pPane = mpcContent->GetDock()->GetPane(szPart);
+	}
+
+	if (pPane.IsNotNull())
+	{
+		pComponent = pPane->GetGroup();
+	}
+	if (pComponent.IsNull() || (pComponent->GetActualSize().x <= 0) || (pComponent->GetActualSize().y <= 0))
+	{
+		return false;
+	}
+	psTopLeft->Init(pComponent->GetPosition().x, pComponent->GetPosition().y);
+	psBottomRight->Init(psTopLeft->x + pComponent->GetActualSize().x, psTopLeft->y + pComponent->GetActualSize().y);
+	return true;
 }
 
 

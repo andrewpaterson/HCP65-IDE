@@ -63,6 +63,15 @@ edits, Clean Up's, the recent file's, the system program) are read once by the s
   (waiting while the debugger's script or Claude is still running) and closed ([`CIDEWindowTick::SetSnapshot`]).
   IDEChecks.py sets it, three ticks, for every run.
 
+The pictures in the IDE's pages are scripted runs too, drawn by `Checks/IDEImages.py` from `Checks/Input/Pictures`
+(the site's build draws the missing ones; HCP65-IDE's `IDEDocsPlan.txt` part 2).  Two variables only they set:
+`#!text HCP65_IDE_WINDOW_SIZE` makes the window 1920 by 1080 (the checks keep 1280 by 800, as what they scroll to
+depends on it), and `#!text HCP65_IDE_SNAPSHOT_PART` saves only the part of the window that shows the feature, with a
+margin ([`CIDEScript::SaveSnapshot`]): a tool window by its pane's ID, the editor, some of its lines, the open popup,
+the menu bar or the toolbar, or several of them together ([`CIDEScript::FindSnapshotPart`]).  The parts are named
+rather than measured, so a picture still shows its feature after the layout changes.  A dialog's picture is its own
+window (`#!text HCP65_IDE_DIALOG_SNAPSHOT`).
+
 [`CIDEScript`] runs the steps (`HCP65_IDE_EDIT`, and the IDE's commands in `HCP65_IDE_DEBUG`).  Each step is a row
 of a table, its name (whole, or a prefix an argument follows), whether it needs a file open, and the function that
 runs it: the IDE's commands are [`CIDEScript::FindCommandStep`]'s, and `HCP65_IDE_EDIT`'s steps

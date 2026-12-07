@@ -184,6 +184,8 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 	Ptr<CIDEWindowTick>		pTick;
 	Ptr<CClearCanvasDraw>	pBackground;
 	CChars					szPath;
+	int						iWidth;
+	int						iHeight;
 
 	pTick = OMalloc<CIDEWindowTick>();
 	if (getenv("HCP65_IDE_SNAPSHOT") != NULL)
@@ -237,8 +239,15 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		mpContent->GetSettings()->ReadSettings(szPath.Text());  //How the user left the IDE.
 		szPath.Kill();
 
-		//Sized first: what the checks scroll to depends on the size (CIDEScript::RunStartup).
-		mpWindow->SetWindowSize(1280, 800);
+		//Sized first: what the checks scroll to depends on the size (CIDEScript::RunStartup).  The pictures of the IDE in
+		//its pages are drawn larger (HCP65_IDE_WINDOW_SIZE, "1920x1080"; Checks/IDEImages.py).
+		iWidth = 1280;
+		iHeight = 800;
+		if (getenv("HCP65_IDE_WINDOW_SIZE") != NULL)
+		{
+			sscanf(getenv("HCP65_IDE_WINDOW_SIZE"), "%dx%d", &iWidth, &iHeight);
+		}
+		mpWindow->SetWindowSize(iWidth, iHeight);
 		mpContent->GetScript()->RunStartup(paszSolutions);
 
 		mpInput = OMalloc<CInput>((CNativeInput*)NULL);

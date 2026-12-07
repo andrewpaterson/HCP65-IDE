@@ -132,6 +132,8 @@ public:
 	bool		IsCommand(const char* szCommand);
 	void		RunCommand(const char* szCommand);
 	void		WarnUnsaved(void);
+	bool		SaveSnapshot(Ptr<CImage> pImage, const char* szFileName, const char* szParts);
+	bool		FindSnapshotPart(const char* szPart, SInt32Vec2* psTopLeft, SInt32Vec2* psBottomRight);
 	void		PrintConflict(const char* szConflict);
 	void		PrintMenu(const char* szName, Ptr<CMenuContainer> pMenu);
 	void		PrintOpenMenu(const char* szName, Ptr<CMenuContainer> pMenu);
