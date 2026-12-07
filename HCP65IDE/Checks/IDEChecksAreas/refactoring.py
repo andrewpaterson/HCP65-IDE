@@ -927,6 +927,13 @@ CHECKS = [
 		 r'^12\|\tmsMark\.iAt = 0;$', r'^33\|\tpcDial->GetMark\(\)->iAt = iRead;$', r'^34\|\tpsMark = cOther\.GetMark\(\);$', r'^35\|\tpcKnob->SetGrip\(\*piStep \+ psMark->iAt\);$',
 		 r'^40\|int CKnob::GetGrip\(void\) const \{ return miGrip; \}$', r'^41\|void CKnob::SetGrip\(int iGrip\) \{ miGrip = iGrip; \}$', r'^42\|SMark\* CDial::GetMark\(void\) \{ return &msMark; \}$'],
 		[r'^Conflict']),
+	('encapsulate-field-namespace', dict(MakeNamespacesCopy(), **{
+		#Encapsulate Field of a public field of a class in a namespace: the protected: and public: written for it are
+		#indented as the class is.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '13:12', 'DEBUG': 'edit:encapsulate:gsp,edit:saveall,printdisklines:Shapes.h'}),
+		[r'^Status: Encapsulated Geometry::CPoint::miX: GetX and SetX', r'^11\|\t\{$', r'^12\|\tprotected:$', r'^13\|\t\tTLength\tmiX;$',
+		 r'^14\|$', r'^15\|\tpublic:$', r'^16\|\t\tTLength\tmiY;$'],
+		[r'^[0-9]+\|(protected|public|private):']),
 	('encapsulate-field-refused', dict(MakeEncapsulateFieldCopy(), **{
 		#A place that uses the field in a way no getter or setter stands for (its address is taken) stays, and is
 		#in the way if the field is to be protected: nothing is done.  A field declared with another is refused, and

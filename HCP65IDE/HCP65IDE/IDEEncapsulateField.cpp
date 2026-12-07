@@ -642,6 +642,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 	SCPPSyntaxRange		sRange;
 	CChars				szText;
 	CChars				szLine;
+	CChars				szIndent;
 	CChars				szMessage;
 	CChars				szSource;
 	CChars				szScoped;
@@ -791,6 +792,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 			pcUnit = pcMembers->GetUnit(psEncapsulation->szFileName.Text());
 			uiAt = 0;
 			bLabelled = false;
+			szIndent.Init();
 			if (pcUnit && pcUnit->FindTokensIn(sClass.sRange.iLine, sClass.sRange.iColumn, sClass.sRange.iEndLine, sClass.sRange.iEndColumn, &iFirst, &iLast))
 			{
 				for (; (iFirst <= iLast) && !pcUnit->IsToken(iFirst, "{"); iFirst++)
@@ -798,6 +800,12 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 				}
 				if (pcUnit->GetTokensRange(iFirst, iFirst, &sRange))
 				{
+					//The labels are indented as the { is (a class in a namespace).
+					uiAt = FindIDELineStart(szFile, FindIDETextOffset(szFile, sRange.iLine, sRange.iColumn));
+					for (; (szFile[uiAt] == '\t') || (szFile[uiAt] == ' '); uiAt++)
+					{
+						szIndent.Append(szFile[uiAt]);
+					}
 					uiAt = FindIDELineEnd(szFile, FindIDETextOffset(szFile, sRange.iLine, sRange.iColumn));
 					uiAt = (szFile[uiAt] == '\n') ? uiAt + 1 : uiAt;
 				}
@@ -810,13 +818,15 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 			if (uiAt > 0)
 			{
 				szLine.Insert(0, "protected:\n");
+				szLine.Insert(0, szIndent.Text());
 				szLine.Append("\n");
 				if (!bLabelled)
 				{
-					szLine.Append(sClass.bStruct ? "public:\n" : "private:\n");
+					szLine.Append(szIndent)->Append(sClass.bStruct ? "public:\n" : "private:\n");
 				}
 				cFiles.GetEdits(psEncapsulation->szFileName.Text())->Insert(uiAt, szLine.Text());
 			}
+			szIndent.Kill();
 		}
 		sClass.Kill();
 		szLine.Kill();
