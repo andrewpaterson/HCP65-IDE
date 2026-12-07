@@ -477,7 +477,8 @@ S5. How each kind nothing catches is to be caught (planned 2026-12-07; the liter
   The order these go in, with the rest, is "Order of work" (merged there 2026-12-07, from the precisions in S6).
 
 S6. Precision, measured 2026-12-07.  Each prototype (S3, with near sets and string literals added to
-RepeatedValueSet and the set and reset form to HiddenArgumentMember) run over the 4,250 files; 20 findings of each
+RepeatedValueSet and the set and reset form to HiddenArgumentMember) run over the 4,250 files (the scripts are
+HCP65-IDE's reports/Analysis prototypes, sample.py drawing the samples); 20 findings of each
 drawn at random and judged against the code by readers (three agents; four judgements checked by hand held): TP, a
 change a reviewer of this code would want; weak, real but small; idiom, matched but right as it is; tool, matched
 wrongly.
