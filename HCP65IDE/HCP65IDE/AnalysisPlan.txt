@@ -1,9 +1,15 @@
-Code analysis and refactoring for AI-written code (plan, started 2026-11-29)
-===========================================================================
+Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
+===========================================================================================================
 
 2026-11-29: "Find me literature on C++ code analysis (in the context of the HCP65 IDE) with a particular
 focus on picking up issues and bad patterns caused or introduced by AI coding", then "read that report for me and
 plan an analysis and refactoring tool for the IDE".
+
+2026-12-07: the plan written on 2026-11-29 "went off the rails".  "We will come to designing and implementing
+inspections later but the actual plan was supposed to find code written by yourself (LLMs) that needs fixing or
+clean-up.  That check was supposed to be invoked by a command very much like compile whole project."  So the plan is
+now one command, Analyse (below), run over the code already written, as Rebuild All is.  The design of 2026-11-29
+for inspections as you type and on each change is kept, unchanged, under "Later", with its decisions.
 
 The literature is HCP65-IDE's reports/Cpp analysis for AI written code.md, with its five sets of notes in
 reports/Cpp analysis for AI written code/ beside it.  A source named below by its
@@ -15,7 +21,23 @@ mine, asked one at a time.
 
 It is outlined, not planned: what each part would do is written, and what must be found out before steps can be
 written is listed with it.  Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise; CCL is
-CommonLibraries/Libraries/CppCompilerLib.  Checked against the code on 2026-11-29 at HCP65-IDE 643cbdb.
+CommonLibraries/Libraries/CppCompilerLib.  Checked against the code on 2026-11-29 at HCP65-IDE 643cbdb; the
+Analyse command's section on 2026-12-07.
+
+
+The goal
+--------
+
+One command finds the code agents wrote that needs fixing or clean-up, over a whole solution, as Rebuild All
+compiles one.  All code here is taken to be agent-written (question 8), so it looks at all of it, not only at what a
+change brought in.  What it gives is a work list: each finding a place, the check's name and what to do, in the
+compiler's message form, to be fixed by hand or handed to an agent.  Not as you type, not on each change, no
+quick-fixes: those are the inspections, later.
+
+The major issue it is for (2026-11-29): agents writing the same functions and patterns again (part R).  Then
+the residue agents leave: code nothing uses, old code kept beside its replacement, stubs, stale comments, includes,
+and the house rules broken.
+
 
 FIRST, WHEN THIS PLAN IS TAKEN UP AGAIN: go through the report very thoroughly again (2026-11-29: "We're
 going to come back to analysis later but please leave a note in AnalysisPlan.txt to go through the report very
@@ -23,14 +45,15 @@ thoroughly again").  The first pass missed the plan's major issue, agents writin
 again (part R was added only when I pointed it out), though the report covers it.  So, before any step is
 written:
   - Read the report and all five sets of notes whole, every entry, not only the report's summary tables.
-  - For each fault or pattern they name, say where the plan catches it (a part and an inspection), or why it is left
-    out; list what isn't caught.
-  - Rank by my goal (faults and bad patterns agents bring into this code) and by measuring this code for it,
-    as part R's script did; use the report's evidence grades for how to detect a fault, not for whether to.  The
-    duplication evidence was graded weak, and the report gives the reason: token-based clone detectors under-report
-    the same job written in other text.
-  - Check every decision against every part it touches (question 8 widened the scope to the code already there,
-    and the duplication check wasn't changed with it).
+  - For each fault or pattern they name, say where the Analyse command catches it (a check in B or R), or why it is
+    left out or left to the inspections; list what isn't caught.
+  - Rank by my goal (faults and bad patterns agents brought into the code already here) and by measuring this
+    code for it, as part R's script did; use the report's evidence grades for how to detect a fault, not for
+    whether to.  The duplication evidence was graded weak, and the report gives the reason: token-based clone
+    detectors under-report the same job written in other text.
+  - Check every decision against every part it touches: the questions were answered for the inspections, and each
+    must be read again for a command over the whole code (question 8 widened the scope to the code already there,
+    and the duplication check wasn't changed with it; finding 1 below is about changes, which the command is not).
   - Look again at each "what the IDE has already" item for what it really does (Find Duplicates was listed as
     there, but it only starts from the caret).
 
@@ -74,6 +97,11 @@ Where the literature has nothing, this code base is on its own: no study of LLMs
 agent-written C++ without the STL, none of lifetime faults (dangling, use after free, Init/Kill) in AI C++.  The checks
 below for those are extrapolations, marked so, and the IDE is placed to measure them (part M).
 
+For the Analyse command (2026-12-07): finding 1 is about showing results as code is written, which is the
+inspections' (Later).  A command run over the whole code reports everything there is, as the studies that measure
+AI code do (Liu counts what is still there at HEAD); findings 2 to 5 apply to it as written.  Finding 5 most of all: a
+work list of thousands that is mostly noise won't be worked through, so each check's precision is measured on this
+code before it is in the command (Order of work, its last line; part M's counts later).
 
 What the IDE has already (checked 2026-11-29)
 ---------------------------------------------
@@ -108,60 +136,71 @@ What the IDE has already (checked 2026-11-29)
     IROptimiserRanges), but only for the 65 targets, and only when code is made.
   - Two records of reviews by reading, to measure checks against: CCL SmellCheckFindings.txt (106 findings,
     2026-11-21) and CleanupReview2.txt (F1 to F14).
+  - The Build menu's commands, Build.Build (Control+F9) and Build.RebuildAll (CIDEBuilding, IDEBuilding.cpp), and
+    the Build pane their messages go to, where a "file:line:col:" line opens its place.  The Analyse command sits
+    beside them.
+  - hcp65index's command line today (checked 2026-12-07): -root, -out, -problems (what the units couldn't
+    include), -progress, -config, -libc65, -threads, -dumps, -dumpsfull, -files, -pages, -examples, -resolve.
 
 
-The design
+The Analyse command
+-------------------
+
+The plan's subject (2026-12-07).  Outlined.
+
+In the IDE: Build > Analyse Solution, a command Build.Analyse beside Build.Build and Build.RebuildAll
+(IDEBuilding.cpp).  It uses the code model's index of the open solution, as the selected configuration compiles it
+(question 6: one configuration, the selected one; the 16 bit findings when it is a 65's), so it doesn't index again
+when the index is up to date.  It runs every check below over the solution's files and writes the findings to the
+Build pane as a build writes its messages:
+    file:line:col: warning: [UnusedPrivateMember] CFoo::mbOld is never read.  Delete it (Safe Delete).
+A repetition finding is a group: its first line names the group and its size, and a line per place follows, so the
+pane opens each.  A summary at the end: findings per check, and the share of lines in repeated runs (R7).  Grouped
+results in a tool window of their own (IntelliJ's Inspection Results) are the inspections' Inspect Code, later.
+
+On the command line: hcp65index -analyse, as the IDE's command, for a solution indexed cold (about 10 s for
+HCP65Kernal's 782 units, 25 s for HCP65ModPlay.sln: code-model.md, Speed), printing the same lines.  So Claude Code
+in a terminal, where most of the code is written, can run it and work through what it prints.  Its exit code is
+question 12.
+
+What is analysed: the files under the solution's own repository (as hcp65index's -root), not the system headers or
+third-party code; the scope is question 11.
+
+The checks, in the order they come (the detail of each is in B and R):
+  1. Repetition (R): R1's identical functions and runs of statements over the solution, R2's near ones, R3's
+     repeated patterns (reported as Info: a helper to write, not a fault).
+  2. Dead and superseded code (B1 and B4's checks, over the whole code rather than a change): UnusedLocal,
+     UnusedParameter, UnusedPrivateMember, UnusedStaticFunction, and, needing the whole solution's index, a function
+     nothing calls, or that only a test calls (AddedUnused without the change); a function whose only caller is one
+     forwarding call; Old and New variants of one name with one unused (SupersededKept without the change).
+  3. Stubs and noise (B1): StubBody, NoEffectStatement, SelfAssignment, IdenticalBranches, SwappedArguments,
+     StaleCommentName.
+  4. Includes (B1): IncludeHygiene, as Optimise #includes finds them, over every file.
+  5. House rules (B1): MemberPrefix, HouseCalls, ObjectRules, InitKillMembers.
+  6. Integer width (B2): the 16 bit warnings, in a 65 configuration; the front end's are only in a build today,
+     so the command either runs the front end or waits for B2's move to the check.
+  7. Within a function (B3), last, when question 2 is taken up again.
+Change-only checks (TestTampering, ChangeSummary, SuppressionAdded, R4) need a before and after, so are the
+inspections', later.
+
+The checks are written once, so the inspections (Later) run the same code: each has its short name, its message
+written as an instruction (what is wrong, what to do, where the rule is written), and what it needs (one file, or the
+whole index).  They live in InspectionLib (question 1).  Suppression is question 3's comment, "//noinspection Name",
+so a finding judged not to be one doesn't come back on the next run.  No profile in the command at first: every
+check is on, and one not precise enough on this code isn't in the command yet (question 4's file comes with the
+inspections).
+
+
+The checks
 ----------
 
-A. Inspections, as IntelliJ IDEA's.  Outlined.
+B and R are the checks the Analyse command runs, as designed 2026-11-29; the inspections (Later) run them too.
 
-An inspection is a named check (IntelliJ's short names: "UnusedParameter") with
-  - a default severity: Error, Warning, Weak Warning, Info (IntelliJ's), shown in Problems and as underlines;
-  - a kind, by what it needs and so when it can run:
-      local:  one file, its syntax and the index (run on the edits thread with the check, as you type);
-      global: the whole workspace's index (run by Inspect Code, not as you type: "unused" needs every usage);
-      change: a change's before and after (run on a Claude turn and on the uncommitted change; part C);
-  - a message written as an instruction: what is wrong, what to do, where the convention is written.  The same text
-    goes to the user and to Claude (finding 4; OpenAI's and Factory's custom lints);
-  - quick-fixes, each an existing refactoring where there is one, offered in Show Context Actions and in the
-    results' menu, and "Fix all in scope" through CIDEConflicts' preview;
-  - suppression by a comment on the line or the declaration, as IntelliJ's "//noinspection UnusedParameter"
-    (question 3).
-
-A profile turns inspections on and off and sets severities.  It is the solution's, not the user's (Tricorder:
-project customisation, not user customisation), so Claude working on the solution is held to the same one (question
-4).
-
-Where the results show:
-  - Problems' Current File tab: the local inspections beside the compiler's errors and warnings.
-  - Code > Inspect Code... with a scope (IDEScope: file, project, solution, workspace, uncommitted, a range of
-    commits, the Claude tab's last turn): IntelliJ's Inspection Results, a results pane tab grouped by inspection then
-    file.
-  - Claude's changes (part C): what the turn brought in, after each turn.
-  - Settings > Editor > Inspections: the profile (WindowLib's form, CleanupPlan2's D, once built).
-
-Where the code lives (question 1).  What each part needs, which decides it (I asked 2026-11-29):
-  - Per file (B1's syntax checks, B2, B3): the checked unit only, its syntax and types.  The unit is compiled with
-    the build configuration's include directories, defines, target and options, which IndexLib makes into the
-    compiler's input (CWorkspaceIndex from BuildLib and VisualStudioLib).  So it needs the build's configuration,
-    not the IDE's, and could live in CommonLibraries.
-  - Across the workspace (unused anywhere, N of M callers, fingerprints): CCPPIndex (CCL) filled for the whole
-    workspace, which only IndexLib does.
-  - On a change (B4, C): git (GitLib) and Claude's turns (ClaudeLib), both HCP65-IDE's.
-  - The fixes: the IDE's refactorings, which edit in its editors.  IDE only.
-  - The profile and suppressions: the analyser's own file and comments; nothing of the IDE's.
-Everything that would run the inspections (the IDE, hcp65index, hcp65build) is in HCP65-IDE, and nothing in
-CommonLibraries asks for them today.  The recommendation: one library beside IndexLib (InspectionLib), its per-file
-part depending only on CCL and BaseLib so it can move down to CommonLibraries if a program there ever wants it; what
-the compiler itself should say in a build (the 16 bit warnings, B2) stays in CCL and is wrapped as inspections.  It
-keeps the inspections out of CCL, which other sessions restructure under proofs (SemanticLayerPlan,
-ConsolidationPlan).
-
-
-B. The inspections, by what they need.  Outlined.
+B. The checks, by what they need.  Outlined.
 
 Each says what it finds, the evidence (measured / measured, not C++ / benchmark only / anecdotal / extrapolation), how,
-and its fix.  The first stage is B1; the order is in "Order of work".
+and its fix (the fix is the inspections', later; the Analyse command's message names it).  The order is in
+"Order of work".
 
 B1. Syntax and index, local (the cheap tier; high precision expected).
 
@@ -247,9 +286,10 @@ B4. Change inspections (part C supplies the before and after).
 R. Repetition: the same functions and patterns written again.  Outlined.
 
 2026-11-29: the plan "doesn't seem to catch the major LLM code issue which is repeatedly re-implementing
-the same functions and patterns".  It had one change inspection for it (ReinventedHelper, step 7), which looked only
-at what a change added and only for whole functions.  With all code taken to be agent-written (question 8), the
-repetition already in the code is the agents' too, so this part looks at the whole workspace as well as each change.
+the same functions and patterns".  It had one change inspection for it (ReinventedHelper, step 7 of 2026-11-29's
+order), which looked only at what a change added and only for whole functions.  With all code taken to be
+agent-written (question 8), the repetition already in the code is the agents' too, so this part looks at the whole
+workspace as well as each change.
 
 The literature: agent pull requests 1.87 times as redundant as human ones (Huang, one Python repository, by
 embeddings); AI C++ at Google with about twice the loops and 0.4 times the library calls (Tran); copied lines up and
@@ -311,6 +351,61 @@ R6. The fixes (part D): Replace with Call; Merge Duplicates (choose the one to k
 R7. Measured (part M): the share of lines in repeated runs, per repository over time and per change, beside
     GitClear's "function connectivity".
 
+Later: inspections, as you type and on each change
+--------------------------------------------------
+
+The design of 2026-11-29, kept as it was written.  It is the inspections, to be come back to (2026-12-07), and
+it runs the Analyse command's checks (above) in more places: as you type, on a Claude turn or the uncommitted change,
+with quick-fixes and the agent loop.  B and R above are the checks both use; what here is not needed by the command
+waits for this.  E's hcp65index -inspect is the Analyse command's hcp65index -analyse now; its -changes comes with C.
+
+The inspections' design
+-----------------------
+
+A. Inspections, as IntelliJ IDEA's.  Outlined.
+
+An inspection is a named check (IntelliJ's short names: "UnusedParameter") with
+  - a default severity: Error, Warning, Weak Warning, Info (IntelliJ's), shown in Problems and as underlines;
+  - a kind, by what it needs and so when it can run:
+      local:  one file, its syntax and the index (run on the edits thread with the check, as you type);
+      global: the whole workspace's index (run by Inspect Code, not as you type: "unused" needs every usage);
+      change: a change's before and after (run on a Claude turn and on the uncommitted change; part C);
+  - a message written as an instruction: what is wrong, what to do, where the convention is written.  The same text
+    goes to the user and to Claude (finding 4; OpenAI's and Factory's custom lints);
+  - quick-fixes, each an existing refactoring where there is one, offered in Show Context Actions and in the
+    results' menu, and "Fix all in scope" through CIDEConflicts' preview;
+  - suppression by a comment on the line or the declaration, as IntelliJ's "//noinspection UnusedParameter"
+    (question 3).
+
+A profile turns inspections on and off and sets severities.  It is the solution's, not the user's (Tricorder:
+project customisation, not user customisation), so Claude working on the solution is held to the same one (question
+4).
+
+Where the results show:
+  - Problems' Current File tab: the local inspections beside the compiler's errors and warnings.
+  - Code > Inspect Code... with a scope (IDEScope: file, project, solution, workspace, uncommitted, a range of
+    commits, the Claude tab's last turn): IntelliJ's Inspection Results, a results pane tab grouped by inspection then
+    file.
+  - Claude's changes (part C): what the turn brought in, after each turn.
+  - Settings > Editor > Inspections: the profile (WindowLib's form, CleanupPlan2's D, once built).
+
+Where the code lives (question 1).  What each part needs, which decides it (I asked 2026-11-29):
+  - Per file (B1's syntax checks, B2, B3): the checked unit only, its syntax and types.  The unit is compiled with
+    the build configuration's include directories, defines, target and options, which IndexLib makes into the
+    compiler's input (CWorkspaceIndex from BuildLib and VisualStudioLib).  So it needs the build's configuration,
+    not the IDE's, and could live in CommonLibraries.
+  - Across the workspace (unused anywhere, N of M callers, fingerprints): CCPPIndex (CCL) filled for the whole
+    workspace, which only IndexLib does.
+  - On a change (B4, C): git (GitLib) and Claude's turns (ClaudeLib), both HCP65-IDE's.
+  - The fixes: the IDE's refactorings, which edit in its editors.  IDE only.
+  - The profile and suppressions: the analyser's own file and comments; nothing of the IDE's.
+Everything that would run the inspections (the IDE, hcp65index, hcp65build) is in HCP65-IDE, and nothing in
+CommonLibraries asks for them today.  The recommendation: one library beside IndexLib (InspectionLib), its per-file
+part depending only on CCL and BaseLib so it can move down to CommonLibraries if a program there ever wants it; what
+the compiler itself should say in a build (the 16 bit warnings, B2) stays in CCL and is wrapped as inspections.  It
+keeps the inspections out of CCL, which other sessions restructure under proofs (SemanticLayerPlan,
+ConsolidationPlan).
+
 
 C. Changes: the before and after.  Outlined.
 
@@ -363,7 +458,7 @@ E. The agent loop.  Outlined.
     10 s for HCP65Kernal's 782 units, 25 s for HCP65ModPlay.sln: code-model.md, Speed), so it is for the end of a
     turn or before a commit, not each edit: an end-of-turn (Stop) hook in a repository's .claude/settings.json that
     runs it with -changes and gives Claude what it prints, and a line in the CLAUDE.md files saying to run it before
-    committing.  Which repositories get the hook, and whether it blocks on errors, is mine to say when step 7
+    committing.  Which repositories get the hook, and whether it blocks on errors, is mine to say when that
     is reached.
   - No model dismisses an inspection's result.  A model may rank or explain one; only the user or a fix removes it
     (Evident; Xiong and Zhang).
@@ -378,8 +473,8 @@ M. Measuring the inspections.  Outlined.
   - A rule mined from the code (IgnoredResult's "N of M callers") is shown to the user to confirm before it is
     enforced, since the majority it is mined from is the agents' habit (question 8).
   - Replay: for each commit in the repositories' history that fixed a fault, does the inspection flag the code before
-    the commit and not after (KNighter's test of a checker)?  The fixes for SmellCheckFindings.txt and CleanupReview2.txt
-    findings are the first corpus.
+    the commit and not after (KNighter's test of a checker)?  The fixes for SmellCheckFindings.txt and
+    CleanupReview2.txt findings are the first corpus.
   - Each inspection's checks (Checks/IDEChecks.py, fixtures in Checks/Input) have code it must flag and code like it
     it must not.
 
@@ -387,43 +482,47 @@ M. Measuring the inspections.  Outlined.
 Order of work
 -------------
 
-Steps, once the questions are answered.  Each is a commit or a few, with its checks, and a design page
-(Docs/ide/design/inspections.md) and a user page (Docs/ide/inspections.md) from the first.
+Steps, once the questions are answered.  Each is a commit or a few, with its checks (Checks/IDEChecks.py and
+TestInspectionLib: code each check must flag and code like it that it must not), and a design page
+(Docs/ide/design/analysis.md) and a user page (Docs/ide/analysis.md) from the first.
 
-  1. The framework (A): an inspection, the profile, suppression, local inspections on the edits thread into
-     Problems' Current File and the underlines.  The compiler's warnings (missing override, the 16 bit ones the check
-     raises) wrapped as inspections, so they can be turned off.
-  2. R1: the workspace's fingerprints and Locate Duplicates over a scope; R6's Replace with Call and Merge
-     Duplicates.  (Second, as my "major" issue: question 10.)
-  3. B1's unused, include and house-rule inspections, with their fixes (Safe Delete, Change Signature, Rename, Add
-     #include).
-  4. B2: the 16 bit warnings raised by the check (CCL, coordinated with the SemanticLayerPlan session).
-  5. Inspect Code with a scope and Inspection Results; the global unused inspections; IgnoredResult's caller counts.
-  6. hcp65index -inspect (E, "From the command line"): the workspace's inspections without a window, printed in the
-     compiler's form; hcp65index -similar (R5); a line in the repositories' CLAUDE.md files.
-  7. C: a Claude turn's before and after; Claude's changes tab; SupersededKept, AddedUnused, TestTampering,
-     ChangeSummary, and R4's ReinventedHelper; hcp65index -inspect -changes, and the end-of-turn hook that runs it.
-  8. R2's near duplicates and R3's repeated patterns (RepeatedPattern on a change with them); R6's Extract Method
-     from a group.
-  9. B3, as question 2 is answered (recommended: KillPaths and UninitialisedLocal by data flow over the tree, with
-     what calls do to their arguments; a graph only if a later check needs it).
-  10. M's counts, R7's repetition share, and the replay.
-  11. The rest of E, once DocsPlan H4 is built.
+  0. The report read again (the FIRST note above), and what it gives written into B and R.
+  1. The command, with one check: InspectionLib, hcp65index -analyse and Build.Analyse, the Build pane's lines and
+     summary, suppression comments; UnusedStaticFunction as the first check, since the index answers it exactly.
+  2. R1: the solution's fingerprints and the groups of identical functions and runs (question 10: repetition
+     first after the framework).
+  3. The dead and superseded code checks (the command's 2).
+  4. Stubs and noise, StaleCommentName, IncludeHygiene (3 and 4).
+  5. The house rules (5).
+  6. R2's near duplicates and R3's repeated patterns.
+  7. B2's 16 bit findings in the command (CCL, coordinated with the SemanticLayerPlan session).
+  8. B3, as question 2 is answered.
+Each check's precision is measured on this code (a sample of its findings read) before it goes in.
+
+Later (the inspections): A's framework as you type; Inspect Code with a scope; C's before and after and the change
+inspections with R4, and -changes for hcp65index; R5's hcp65index -similar; D's fixes (Replace with Call, Merge
+Duplicates, Add #include, Add Kill, Fix All in Scope); E's agent loop; M's counts and replay.  2026-11-29's order for
+them is in git (HCP65-IDE 682ebed).
 
 To find out before steps can be written:
+  - What the solution's fingerprints cost in memory and time, on the ModPlay workspace, and what they add to
+    indexing; how many groups R1 finds there, and how many are only the same shape (the Kill bodies).
+  - The member prefix table, from the code base's own members (question 5 has the count).
+  - How many findings each of the command's checks gives on HCP65-IDE and CommonLibraries, and how many of a sample
+    are real (finding 5).
+  - Whether the command can run the front end's 16 bit warnings without making code, before B2.
+For the inspections, later:
   - Which 16 bit warnings the Current File tab shows today (run a 65 file with each of the five).
   - What a local inspection pass adds to a pause in typing (the check is 47 ms in a BaseLib file and 1.7 s in
     IDEUsages.cpp: code-model.md, Code completion).
   - What indexing HEAD's text again costs, for the uncommitted change.
-  - What the workspace's fingerprints cost in memory and time, on the ModPlay workspace, and what they add to
-    indexing; how many groups R1 finds there, and how many are only the same shape (the Kill bodies).
-  - The member prefix table, from the code base's own members.
 
 
 Questions for me
 ----------------
 
-Asked one at a time, the recommended option first.
+Asked one at a time, the recommended option first.  Questions 1 to 10 were answered for the inspections
+(2026-11-29); what each means for the Analyse command is noted under it (2026-12-07).  11 and 12 are the command's.
 
   1. Where the inspections live (see "Where the code lives" in A).  (a) One library beside IndexLib
      (InspectionLib), its per-file part depending only on CCL and BaseLib, the compiler's own warnings staying in
@@ -431,6 +530,8 @@ Asked one at a time, the recommended option first.
      workspace and change checks beside IndexLib.  (c) In the IDE only.
      DECIDED 2026-11-29: (a) ("Go with (a) your recommendation").  HCP65-IDE/Libraries/InspectionLib, with
      Tests/TestInspectionLib; the per-file part includes nothing but CCL's and BaseLib's headers.
+     For the Analyse command: the same.  Its checks are InspectionLib's; hcp65index -analyse and Build.Analyse run
+     them.
   2. How B3 gets a control-flow graph.  (a) A graph over CCL's typed syntax tree, with a small lattice framework,
      in InspectionLib's per-file part (question 1), for host and 65 code alike (recommended).  (b) The IR's blocks,
      dominators, liveness and ranges (CCL IRBlock, IRDominators, IRLiveness, IROptimiserRanges).
@@ -457,6 +558,8 @@ Asked one at a time, the recommended option first.
      faults in one study (Blain).
      DEFERRED 2026-11-29 ("come back to this question when necessary"): asked again when step 9 (B3) is
      reached, with what steps 1 to 8 have measured (renumbered as steps went in before it).
+     For the Analyse command: the same; B3 is its step 8, and the question is asked then (the step
+     numbers above are the order of 2026-11-29's).
   3. Suppression: IntelliJ's "//noinspection Name" comment (recommended), or only the profile.
      Found 2026-11-29: the code has no suppression of any kind today (no NOLINT, noinspection or #pragma warning in
      CommonLibraries/Libraries, HCP65-IDE or HCP65).  A comment is what an agent can add to silence a result, so
@@ -474,12 +577,15 @@ Asked one at a time, the recommended option first.
      inspection and the symbol key of the function or class it is in, so it survives edits and Rename can keep it, but
      what is suppressed can't be seen in the code.
      DECIDED 2026-11-29: (a) ("(a) is fine then"), read from CSourceFile::GetComments, the parser untouched.
+     For the Analyse command: the comment is how a finding judged not to be one is kept out of the next run.
   4. Where the profile is kept: beside the solution, shared (recommended), or in the user's settings.
      Found 2026-11-29: BaseLib.vcxproj is in 50 solutions, so a profile per solution would inspect one file by
      whichever solution is open.
      DECIDED 2026-11-29: one file per repository, found by walking up the folders from the file inspected, the
      nearest one winning (as .clang-tidy and .editorconfig are; not IntelliJ's), so a subfolder (third-party code,
-     test fixtures) can have its own.  Its name and form are part of step 1.
+     test fixtures) can have its own.  Its name and form are part of step 1
+     (of 2026-11-29's order; now the inspections', Later).
+     For the Analyse command: not needed at first (every check on); the file comes with the inspections.
   5. MemberPrefix's table: read from the code base and written down for me to settle, or my own.
      Read 2026-11-29 from 8,605 members declared "Type<tabs>mName;" in the headers of CommonLibraries/Libraries and
      HCP65-IDE (Checks/Input left out), by the type as written (a typedef not followed):
@@ -502,6 +608,7 @@ Asked one at a time, the recommended option first.
      To settle: size as mi (83) as well as mui (371); ms on a class.
      DECIDED 2026-11-29: (a), this table; at first only members a change adds are flagged, Inspect Code lists the
      existing ones; size as mi and ms on a class are accepted both ways until I rule on them.
+     For the Analyse command: the existing members are listed too, since it reports all the code.
   6. Portability: check host-configured files' arithmetic as a 65 target types it, for projects built for both.
      Found 2026-11-29 (corrected the same day: a grep of the .vcxproj files alone missed their sheets): every
      CommonLibraries library imports Common.props, which imports HCP65Compile.props with its Debug|HCP65C816 and
@@ -525,6 +632,7 @@ Asked one at a time, the recommended option first.
      Recommended now: (c).  Every inspection runs for the selected configuration only; the 16 bit ones show when it
      is a 65's.  To check a change as the W65C816, select its configuration.
      DECIDED 2026-11-29: (c) ("(c)").
+     For the Analyse command: the same; it analyses the solution as the selected configuration compiles it.
   7. UncheckedAllocation: does this code base want the null test after NewMalloc and malloc, or do they never return
      null here?
      Found 2026-11-29, by a text count (an assignment from malloc, Malloc or NewMalloc<>, and an if testing the
@@ -535,6 +643,7 @@ Asked one at a time, the recommended option first.
      stop (not checked against the memory map).
      DECIDED 2026-11-29: left out ("(c)").  Recorded for me, not part of this plan: NewMalloc doesn't test
      malloc's result before its memset, which on the HCP65 may write over low memory when the heap is full.
+     For the Analyse command: the same.
   8. Provenance: kept in .hcp65user in the IDE's own form (recommended), or as Agent Trace records.
      Found 2026-11-29: most code here is written by Claude Code sessions in terminals, which the IDE sees only as
      files changed on disk, and commits carry no Co-Authored-By line; Claude Code's own records of this folder's
@@ -550,6 +659,7 @@ Asked one at a time, the recommended option first.
          bad ones too (most allocations untested, question 7), so a mined rule is shown to the user to confirm before
          it is enforced; the user's written rules (the CLAUDE.md files) are the authority.
      DECIDED 2026-11-29: "Yes, assume all code is agent-written", with the four consequences above.
+     For the Analyse command: this is why it looks at all the code, not at changes.
   9. Findings back to Claude after a turn: offered with a button (recommended at first), or sent automatically.
      Noted 2026-11-29 (after question 8): this is the Claude tab's turns only.  The terminal sessions, where most of
      the code is written, get the inspections' results only through E's gate and tools (DocsPlan H4), or by the user
@@ -558,8 +668,16 @@ Asked one at a time, the recommended option first.
      67 to 68% of programs still right; Dai: secure-code techniques that delete the vulnerable lines).
      DECIDED 2026-11-29: the first option ("(1)"): a Send to Claude button on Claude's changes; an inspection may be
      made to send automatically later, once M shows Claude fixes its results correctly.
+     For the Analyse command: not its question (it is the Claude tab's, later).
  10. Where part R goes in the order of work.  (a) Second, straight after the framework: R1's Locate Duplicates over
      a scope and Merge Duplicates first, R4's change inspection with the other change inspections (recommended: it is
      my major issue, Find Duplicates' matcher is already built, and the measurements above show the
      workspace has the repetition now).  (b) Where ReinventedHelper was, after the change inspections.
      DECIDED 2026-11-29: (a) ("(a)").
+     For the Analyse command: the same; repetition is its step 2, straight after the command itself.
+ 11. The command's scope: (a) the open solution's files under its repository (recommended: it is what Rebuild All
+     builds, and the index the IDE holds); (b) every repository in the workspace; (c) a scope chosen each time
+     (IDEScope), as Inspect Code will have.
+ 12. hcp65index -analyse's exit code: (a) zero unless it couldn't run, the findings being a work list (recommended
+     at first: the existing code has findings, so a non-zero exit would always fail); (b) non-zero when there is any
+     finding, for a hook or a commit check, which needs a baseline of the findings accepted.
