@@ -42,10 +42,10 @@ cd HCP65-IDE/HCP65IDE/HCP65IDE
 Without MinGW's headers almost nothing parses: Go to Source, Find Usages and Rename are dim or find nothing, and
 when a solution opens the status line says "MinGW's headers weren't found, so code navigation won't work".
 
-`HCP65IDE -vulkan` draws the IDE's windows with Vulkan and presents them through a swapchain, if there's a device
-that can; otherwise, and without it, they are drawn as before, with X11.  Vulkan's headers are in CommonLibraries
-(`ThirdParty/Vulkan-Headers`), so building needs nothing more; running with `-vulkan` needs a Vulkan driver
-(`libvulkan1` and Mesa's `mesa-vulkan-drivers`, or the graphics card's).
+The IDE's windows are drawn with Vulkan and presented through a swapchain, if there's a device that can (a Vulkan
+driver: `libvulkan1` and Mesa's `mesa-vulkan-drivers`, or the graphics card's); otherwise, and with `HCP65IDE -gdi`,
+they are drawn with X11.  A window whose swapchain fails is read back and drawn with X11.  Vulkan's headers are in
+CommonLibraries (`ThirdParty/Vulkan-Headers`), so building needs nothing more.
 
 ## Windows
 
@@ -63,9 +63,10 @@ Open `HCP65-IDE\HCP65IDE\HCP65IDE.sln`, choose the **Release** configuration and
 build the solution.  The IDE is `HCP65-IDE\HCP65IDE\x64\Release\HCP65IDE.exe`, with `hcp65build.exe` and
 `hcp65index.exe` beside it.
 
-`HCP65IDE.exe -vulkan` draws the IDE's windows with Vulkan and presents them through a swapchain, if there's a
-device that can; otherwise, and without it, they are drawn with GDI.  Vulkan's headers are in CommonLibraries, so
-there's no Vulkan SDK to install; running with `-vulkan` needs only a graphics driver.
+The IDE's windows are drawn with Vulkan and presented through a swapchain, if there's a device that can; otherwise,
+and with `HCP65IDE.exe -gdi`, they are drawn with GDI.  A window whose swapchain fails (a remote desktop whose device
+can't present, say) is read back and drawn with GDI.  Vulkan's headers are in CommonLibraries, so there's no Vulkan
+SDK to install; running needs only a graphics driver.
 
 Start it from Visual Studio (Ctrl+F5), which runs it in the project's folder, `HCP65-IDE\HCP65IDE\HCP65IDE`, or
 from a command prompt in that folder:

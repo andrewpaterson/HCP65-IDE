@@ -36,9 +36,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 // HCP65_IDE_SNAPSHOT=file.png (and HCP65_IDE_SNAPSHOT_TICKS) saves the
 // window and closes it.  HCP65_IDE_EXPAND opens every folder in Solution
 // Explorer and HCP65_IDE_OPEN=name opens the file of that name, as a
-// double click on it does.  -vulkan draws the windows with Vulkan and
-// presents them through a swapchain (CommonLibraries' WindowLib/Vulkan.txt),
-// if there's a device that can; otherwise, and without it, X11Lib's.
+// double click on it does.  The windows are drawn with Vulkan and
+// presented through a swapchain (CommonLibraries' WindowLib/Vulkan.txt), if
+// there's a device that can; otherwise, and with -gdi, X11Lib's.  -vulkan,
+// the default, is taken off the solutions too.
 //
 //////////////////////////////////////////////////////////////////////////
 int main(int argc, char* argv[])
@@ -51,12 +52,15 @@ int main(int argc, char* argv[])
 	StartIDE();
 
 	aszSolutions.Init();
-	bVulkan = false;
+	bVulkan = true;
 	for (i = 1; i < argc; i++)
 	{
-		if (StringCompare(argv[i], "-vulkan") == 0)
+		if (StringCompare(argv[i], "-gdi") == 0)
 		{
-			bVulkan = true;
+			bVulkan = false;
+		}
+		else if (StringCompare(argv[i], "-vulkan") == 0)
+		{
 		}
 		else
 		{

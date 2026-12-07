@@ -101,9 +101,10 @@ bool RemoveIDESwitch(CArrayChars* paszArguments, const char* szSwitch)
 // The IDE's window on Windows, showing the .sln, .vcxproj or
 // .hcp65workspace on the command line (or nothing).  More than
 // one solution are opened together, the first the startup solution.
-// -vulkan draws the windows with Vulkan and presents them through a
-// swapchain (CommonLibraries' WindowLib/Vulkan.txt), if there's a device
-// that can; otherwise, and without it, GDI.
+// The windows are drawn with Vulkan and presented through a swapchain
+// (CommonLibraries' WindowLib/Vulkan.txt), if there's a device that can;
+// otherwise, and with -gdi, GDI.  -vulkan, the default, is taken off the
+// solutions too.
 //
 //////////////////////////////////////////////////////////////////////////
 int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPTSTR lpCmdLine, int nCmdShow)
@@ -118,7 +119,8 @@ int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 
 	aszSolutions.Init();
 	SplitIDECommandLine((lpCmdLine != NULL) ? lpCmdLine : "", &aszSolutions);
-	bVulkan = RemoveIDESwitch(&aszSolutions, "-vulkan");
+	RemoveIDESwitch(&aszSolutions, "-vulkan");
+	bVulkan = !RemoveIDESwitch(&aszSolutions, "-gdi");
 
 	{
 		Ptr<CWinGDIWindowFactory>	pNativeFactory;
