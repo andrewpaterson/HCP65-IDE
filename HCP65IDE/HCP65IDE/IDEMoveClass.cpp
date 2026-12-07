@@ -1628,11 +1628,14 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 		IncludeNewHeader(&sMoving);
 	}
 
+	//The parsed files are forgotten first: their translation units are the code model's projects', which FinishCreating
+	//frees when it reads the projects again (CWorkspaceIndex::Reset).
+	mcUnits.Clear();
+
 	//The new files filled and everything written, or what was begun taken away again.
 	bResult = FinishCreating(&sMoving.cEdits, &sMoving.aszNewFiles, &sMoving.aszNewTexts, bResult && sMoving.bTemplates, &bOverlap);
 	ShowClassMovedStatus(&sMoving, bResult, bOverlap, pszStatus);
 	sMoving.Kill();
-	mcUnits.Clear();
 	return bResult;
 }
 
