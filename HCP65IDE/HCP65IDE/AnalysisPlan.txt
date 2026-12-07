@@ -102,7 +102,7 @@ For the Analyse command (2026-12-07): finding 1 is about showing results as code
 inspections' (Later).  A command run over the whole code reports everything there is, as the studies that measure
 AI code do (Liu counts what is still there at HEAD); findings 2 to 5 apply to it as written.  Finding 5 most of all: a
 work list of thousands that is mostly noise won't be worked through, so each check's precision is measured on this
-code before it is in the command (Order of work, its last line; part M's counts later).
+code before it is in the command ("Order of work"; part M's counts later).
 
 Step 0: the report read again (2026-12-07)
 ------------------------------------------
@@ -392,8 +392,8 @@ S3. The checks this adds (NEW), prototyped as scripts over the 4,250 files where
 S4. What it means for the order.  The problems readers found here are mostly the same knowledge written again in
 other text, which the plan's R1 (the same text) doesn't reach.  So RepeatedValueSet and HelperBypassed go with
 repetition, straight after R1; HiddenArgumentMember and LongParameterList beside the dead code checks; the
-literature-led local, buffer and width checks after them.  Still to do in step 0b: each prototype's precision on a
-sample of 20 read, near sets and string literals in RepeatedValueSet, the set and reset form.
+literature-led local, buffer and width checks after them.  The precisions measured are S6; the order is in "Order of
+work".
 
 S5. How each kind nothing catches is to be caught (planned 2026-12-07; the literature searched that day).
   2026-12-07: "Plan out What nothing catches, again find code or literature on the internet to solve these if you
@@ -474,10 +474,48 @@ S5. How each kind nothing catches is to be caught (planned 2026-12-07; the liter
   What stays uncaught: the same job in wholly other text (K1's last), behaviour that compiles and is wrong (the
   tests'), and judgement about design.
 
-  Order, by rows covered and cost: RepeatedValueSet with EnumFactScatter and StringDispatch; HelperBypassed (Find
-  Duplicates' matcher is built); HiddenArgumentMember; DataClump and LongParameterList; the unused checks widened;
-  then CoChange (measured first), ClassShape, LockConsistency, RepeatedExpression; ThreadRole, differential and
-  mutation runs last, as plans of their own.
+  The order these go in, with the rest, is "Order of work" (merged there 2026-12-07, from the precisions in S6).
+
+S6. Precision, measured 2026-12-07.  Each prototype (S3, with near sets and string literals added to
+RepeatedValueSet and the set and reset form to HiddenArgumentMember) run over the 4,250 files; 20 findings of each
+drawn at random and judged against the code by readers (three agents; four judgements checked by hand held): TP, a
+change a reviewer of this code would want; weak, real but small; idiom, matched but right as it is; tool, matched
+wrongly.
+                          found                        TP  weak  idiom  tool   precision  strict
+  RepeatedValueSet        63 groups in 238 places       7     7      6     0      70%      35%
+  HelperBypassed          97 places, 46 helpers         6     8      1     5      70%      30%
+  LongParameterList       128 functions (8 or more)     7     8      5     0      75%      35%
+  HiddenArgumentMember    132 places in 63 files        4     2     11     3      30%      20%
+  DataClump               687 clumps (3 in 3)           2     5     12     1      35%      10%
+  StringDispatch          52 ladders of 4 or more       2     5     12     1      35%      10%
+  (precision counts TP and weak; strict counts TP only.)
+  What they found that was real: IRInterpreter.cpp writes out IsIRDivision's four opcodes; IRW65C816Compares.cpp
+  tests !IsIRIntegerComparison longhand; IDESymbolInfo.cpp spells BaseLib's CTextNavigation::IsClosingBracket three
+  times; "a variable, field or parameter" in 7 places wants IsCPPVariableKind beside IsCPPFunctionKind; the compound
+  assignment set in 4 places; the public, protected, private table copied 3 times; VcxProject's mszReadingFile and
+  SpriteMap's viewport and cache swapped round a call as hidden arguments; CPPBuild::CheckDebugCode saving six
+  members round Generate.  Near sets: none of those read was drift; each difference was deliberate.
+  None is precise enough for a Warning yet (finding 5: developers accept up to 5%, few 20% false).  All come in as
+  Review, and each is measured again after the changes below:
+  - RepeatedValueSet: name the helper when one tests exactly that set; count a switch only when it is a true or false
+    test, not a dispatch to different code; pair character sets only within one library; don't pair an ordered
+    encoding table with a switch.
+  - HelperBypassed: bind a member name only in the helper's class or one derived from it (all five tool errors); a
+    helper the caller can't call (file-local, another class's member, a higher library) is reported as "move the
+    helper down", its places grouped; helpers with the same one-line body are duplicate helpers.
+  - LongParameterList: report a virtual once, at its base; skip parameters all of one type with indexed names (a
+    3x3 determinant); rank Init functions that only copy their parameters into fields lower; rank two or more
+    bools, two or more out parameters, or ten or more parameters higher.
+  - HiddenArgumentMember: leave out bools whose readers are only early returns in handlers (event and re-entrancy
+    guards: 7 of the 11 idioms); the reset must follow the call on the same path (all three tool errors); leave out
+    members handed to listeners or saved; one finding per function.
+  - DataClump: a virtual and its overrides, and a name's overloads, count once; leave out pointer and size (and
+    stride), address, data and size, and one small type with component names (r, g, b; out, in, in); rank higher
+    when a struct with those fields exists already (SIDELocation's file, line and column) or the clump has four or
+    more.
+  - StringDispatch: only a ladder whose every branch assigns or returns a constant to one target (a table's
+    shape); leave out argv loops and script step handlers; don't join separate ifs.  Seen beside it: 7 ladders use
+    strcmp, which HouseCalls reports.
 
 What the IDE has already (checked 2026-11-29; corrected 2026-12-07, Step 0's S6)
 ---------------------------------------------
@@ -897,22 +935,28 @@ TestInspectionLib: code each check must flag and code like it that it must not),
        - The leading checks prototyped as scripts over CommonLibraries and HCP65-IDE: their counts and a sample's
          precision.
        - The order of work and the tiers set again from what was measured.
-     Started 2026-12-07 ("Step 0b"): the recall and the prototypes done; each prototype's precision on 20 read, and
-     the prototypes' missing forms, still to do.
+     Done 2026-12-07 ("Step 0b", S1 to S6); this order set from it, S5's merged in.
   1. The command, with one check: InspectionLib, hcp65index -analyse and Build.Analyse, the Build pane's lines, two
      tiers and summary, suppression comments; UnusedStaticFunction as the first check, since the index answers it
      exactly.
   2. R1: the solution's fingerprints and the groups of identical functions and runs (question 10: repetition
-     first after the framework); then RepeatedValueSet and HelperBypassed (Step 0b: the kind readers found most).
-  3. The dead, superseded and speculative code checks (the command's 2), with HiddenArgumentMember and
-     LongParameterList.
-  4. Drift between places, includes and layers (3 and 4).
-  5. The house rules (5).
-  6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop.
-  7. Stubs and slips, unsafe buffers (6 and 7).
-  8. B2's 16 bit findings in the command (CCL, coordinated with the SemanticLayerPlan session).
-  9. B3, as question 2 is answered.
-Each check's precision is measured on this code (a sample of its findings read) before it goes in.
+     first after the framework).
+  3. The same knowledge in other text: RepeatedValueSet with EnumFactScatter, and HelperBypassed, with Step 0b
+     S6's changes (70% each as prototyped, and the kind readers found most).
+  4. The dead, superseded and speculative code checks (the command's 2), the unused checks widened.
+  5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
+     have been measured again (30 to 35% as prototyped).
+  6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.
+  7. Drift between places, includes and layers (the command's 3 and 4).
+  8. The house rules (5).
+  9. CoChange (measured on this history first), ClassShape, LockConsistency.
+  10. Stubs and slips, unsafe buffers (6 and 7).
+  11. B2's 16 bit findings in the command (CCL, coordinated with the SemanticLayerPlan session).
+  12. B3, as question 2 is answered.
+Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
+comes in as Review until it is precise enough to be a Warning.
+As plans of their own, not the command's (Step 0b S5's K6 and K7): ThreadRole; differential testing of the
+compilers (Csmith, YARPGen, EMI against g++ in the emulators); mutation testing (Mull, which needs a clang build).
 
 Later (the inspections): A's framework as you type; Inspect Code with a scope; C's before and after and the change
 inspections with R4, and -changes for hcp65index; R5's hcp65index -similar; D's fixes (Replace with Call, Merge
