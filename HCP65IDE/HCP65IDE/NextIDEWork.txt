@@ -37,6 +37,12 @@ MSVC 19.29 in Release|MSVC-x64, Release|MSVC-x86 and Debug|MSVC-x64, items 1 to 
 TestGitLib (289), TestClaudeLib (3182), TestVisualStudioLib (533) and TestTemplateLib (341) pass in each.  Debug
 needed IDEBuilding.cpp's pcOther set before its search (C4703, ef35436).  Still not done on Windows: the IDE itself
 run, its checks, and a real keyboard and pointer.
+Since, 2026-12-06 and 12-07: the IDE runs on Windows (its window opens a solution and draws whole), and its checks
+run there (IDEChecks.py -jobs 8 -open the ModPlay and Kernal solutions, as the default workspace is only on Linux):
+739 pass, after 80c6db6 (the user's files' paths read with either separator), 1896b44, e8b73a6, b466026 and 90a6efc
+(a debugger step waiting for a stop with no session ended the run only at the 300 s limit).  The 15 that fail test
+Linux's own (the GCC-x64 build, MinGW's system folders, /bin/sh run configurations).  Still not done: a real
+keyboard and pointer.
 
 
 How work is done here

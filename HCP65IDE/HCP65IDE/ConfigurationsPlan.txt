@@ -410,7 +410,9 @@ C7. The projects move to the shared sheets
      NaN as a number, and MSVC's NAN is negative), 9678f367d (a power port's step outlived the port), 4462b9555 (a
      member function pointer's padding compared), HCP65-IDE ef35436 (C4703) and LogiCim c187d30 (a Debug break on an
      expected warning).  After them every suite passes in every configuration (TestCppCompilerLib 279026 in
-     Release x64, TestHCP65Lib 3368).  Not done: the solutions opened in Visual Studio, and the window programs run.
+     Release x64, TestHCP65Lib 3368).  Not done: the solutions opened in Visual Studio.  The window programs (the
+     IDE, LogiCim, HCP65Emulator, HCP65Tester, HCP65Sculpt, WindowInputTester), built Release x64 on 2026-12-07, each
+     open, draw their window and close cleanly; the emulator boots to the shell's prompt.
   C7-4. (2026-11-27) When the last repository has moved, C0's lists go from GCCBuild.cpp, and TestBuildGCC and
      TestBuildGCCRelease expect the groups' options instead.  A project still without a GCC-x64 group is then built
      with x64's include directories and defines and no more, and the build names it (C3-1).
