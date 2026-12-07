@@ -152,6 +152,8 @@ typedef CArrayTemplate<SIDESourceBreakpoint>	CArrayIDESourceBreakpoints;
 //emulator counts the own program in its process from when it starts (its process's stop), or a program that isn't a
 //process (a kernal) in the breakpoint space from the start.  The counts come when the process ends, and the session
 //is stopped; Stop asks for them first if they haven't come.  They are kept for the IDE to take (GetProfileCounts).
+//A module's (a driver's, SetProfileModule) is counted in the breakpoint space wherever it runs, from when the kernal
+//loads it (its stop), the program moved there first; it ends when the session is stopped.
 //Design page: Docs/ide/design/debugger.md
 class CIDEBreakpoints;
 class CIDEPaths;
@@ -204,6 +206,8 @@ protected:
 	CChars					mszStatus;
 	CAsm65ProfileProgram*	mpcProfile;				//What a profiled session counts (SetProfile), NULL when debugging.
 	bool					mbProfileSent;			//The emulator was given it, and counts.
+	CChars					mszProfileModule;		//The module profiled (its file on the card), empty for a program.
+	uint32					muiProfileAddress;		//Where mpcProfile's module is: its link address until it is moved.
 	CAsm65ProfileCounts		mcProfileCounts;		//What it counted, once they have come (mbProfileCounted).
 	bool					mbProfileCounted;
 	size					muiSeenProfileCounts;
@@ -221,7 +225,9 @@ public:
 	void					SetCard(const char* szCard);
 	void					SetKeepCard(const char* szKeepCard);
 	void					SetProfile(CAsm65ProfileProgram* pcProgram);
+	void					SetProfileModule(const char* szModule, uint32 uiLinkAddress);
 	bool					IsProfiling(void) const;
+	bool					IsProfileSent(void) const;
 	bool					HasProfileCounts(void) const;
 	CAsm65ProfileCounts*	GetProfileCounts(void);
 	void					ClearProfileCounts(void);
@@ -300,6 +306,8 @@ protected:
 	void					End(const char* szStatus);
 	bool					IsOwnProcess(void);
 	void					SendProfile(uint32 uiProcess);
+	bool					IsProfiledFromStart(void);
+	void					SendModuleProfile(void);
 	bool					TakeProfileCounts(void);
 	void					EndProfile(void);
 	void					Refused(CArrayChars* paszOutput);

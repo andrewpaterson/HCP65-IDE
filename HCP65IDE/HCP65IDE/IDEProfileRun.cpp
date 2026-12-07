@@ -33,6 +33,7 @@ void CIDEProfileRun::Init(void)
 	mcDebug.Init();
 	mszFile.Init();
 	mbReady = false;
+	muiModuleBase = 0;
 }
 
 
@@ -52,15 +53,17 @@ void CIDEProfileRun::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Ready to profile the program built at szProgram (its map and debug file
-// beside it), adding to szProfile.  False, with why in pszMessage, if the
+// beside it; bModule a module's, its line table moved to its map's
+// addresses), adding to szProfile.  False, with why in pszMessage, if the
 // program's files aren't there or the profile can't be read.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEProfileRun::Prepare(const char* szProgram, const char* szProfile, const char* szRegisterLetters, CChars* pszMessage)
+bool CIDEProfileRun::Prepare(const char* szProgram, bool bModule, const char* szProfile, const char* szRegisterLetters, CChars* pszMessage)
 {
 	CFileUtil	cFileUtil;
 	CTextFile	cMap;
 	CChars		szFile;
+	const char*	szBase;
 
 	Clear();
 	szFile.Init(szProgram);
@@ -84,6 +87,25 @@ bool CIDEProfileRun::Prepare(const char* szProgram, const char* szProfile, const
 		cMap.Kill();
 		szFile.Kill();
 		return false;
+	}
+	if (bModule)
+	{
+		//The link's first address, as the map's symbols give it: "  0x00010000 G __text_start (linker)".
+		szBase = strstr(cMap.Text(), " G __text_start ");
+		while (szBase && (szBase > cMap.Text()) && (szBase[-1] != '\n'))
+		{
+			szBase--;
+		}
+		if (!szBase || (sscanf(szBase, " 0x%x", &muiModuleBase) != 1))
+		{
+			pszMessage->Set("Could not find where ");
+			pszMessage->Append(szFile);
+			pszMessage->Append(" says the module starts: build it again to profile it.");
+			cMap.Kill();
+			szFile.Kill();
+			return false;
+		}
+		mcDebug.Move((int64)muiModuleBase);
 	}
 	szFile.Kill();
 	if (cFileUtil.Exists(szProfile) && !mcProfile.Read(szProfile))
@@ -155,10 +177,12 @@ void CIDEProfileRun::Clear(void)
 	mcDebug.Kill();
 	mcDebug.Init();
 	mszFile.Set("");
+	muiModuleBase = 0;
 }
 
 
 bool CIDEProfileRun::IsReady(void) const			{ return mbReady; }
+uint32 CIDEProfileRun::GetModuleBase(void) const	{ return muiModuleBase; }
 CAsm65Profile* CIDEProfileRun::GetProfile(void)		{ return &mcProfile; }
 const char* CIDEProfileRun::GetFile(void) const		{ return mszFile.Text(); }
 

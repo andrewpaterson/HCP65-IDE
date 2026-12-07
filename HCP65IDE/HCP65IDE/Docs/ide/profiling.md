@@ -4,11 +4,13 @@ Profile (in the Debug menu, or the toolbar's Profile) runs the chosen run config
 as Start Debugging does, and the emulator counts where the program spends its time: each function's calls and
 cycles, each source line's cycles and entries, the calls by the path of functions that made them.  Only the
 program's own code is counted: on the HCP65 its process, not the kernal it calls or the other programs; a kernal's
-configuration counts the kernal's code wherever it runs.  The program runs on the whole emulated machine, devices
-and all, a little slower than unprofiled.
+configuration counts the kernal's code wherever it runs, and a driver's the driver's, where the kernal loaded it,
+under whatever the run configuration runs.  The program runs on the whole emulated machine, devices and all, a
+little slower than unprofiled.
 
 A profiled run takes no breakpoints and ends with the program: when its process ends, or when it stops the processor
-(a 65C64 program).  Stop Debugging ends it early, keeping what was counted.  What it counted is added to the
+(a 65C64 program).  Stop Debugging ends it early, keeping what was counted; a kernal's or a driver's run ends only
+so.  What it counted is added to the
 configuration's profile, the file beside the startup project that a W65C816 build
 [reads](../compiler/building.md#the-programs-profile): `<project>.<configuration>.profile`
 (`HCP65ModPlay.Release-HCP65C816.profile`).  The Build tab says which file it adds to, and the status line when it
@@ -17,7 +19,7 @@ measured starts again from that run.  Clear Profile deletes the file.
 
 Profile builds the configuration first, as IntelliJ IDEA's does (Start Debugging doesn't), and runs it only if the
 build succeeds: a profile is always of the code the editors show.  It needs the files the build writes beside the
-program, its debug info and its map; a configuration that links a driver has nothing to profile.
+program, its debug info and its map, and a driver must be on the run configuration's card for the kernal to load.
 
 ## The Profiler
 

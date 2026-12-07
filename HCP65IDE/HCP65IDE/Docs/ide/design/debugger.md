@@ -25,7 +25,7 @@ takes data breakpoints or profiles (`DEBUG_CAN_*`); and it disassembles its own 
 Debug tab ([`CIDEDebugView`]) shows what it was told.  So one debugger serves both processors; the only processor
 knowledge on the IDE's side is what the debug records carry.
 
-[`EmulatorDebugLib/DebugProtocol.h`] (version 10) is a request and reply protocol: each request has an ID, and a
+[`EmulatorDebugLib/DebugProtocol.h`] (version 11) is a request and reply protocol: each request has an ID, and a
 request that moves the processor (continue, step, step range, step out, reset) is always answered by a stop or
 running message with its ID, so the debugger knows what the processor is doing without guessing.  The IDE starts
 the emulator itself on a shared memory channel named for it (its name starts with the IDE's thread id, which no
@@ -290,7 +290,7 @@ makes the program from the linker's map (`<program>.map`, which the build writes
 by [`CAsm65ProfileRecorder`]; the emulator sends back the counts, and the recorder adds them to the profile by label
 ([`CAsm65ProfileRecorder::AddCounts`]), so the emulator needs no names.
 
-The protocol (version 10): [`EDebugMessage::DM_Profile`] gives the program and the space and process to count in,
+The protocol (version 11): [`EDebugMessage::DM_Profile`] gives the program and the space and process to count in,
 in parts of a message (a program's lines can be many times a message's size); [`EDebugMessage::DM_EndProfile`]
 asks for the counts; [`EDebugMessage::DM_ProfileCounts`] sends them, in parts.  The server ([`CDebugServer`])
 keeps a [`CDebugProfiler`] and gives it to the target ([`CDebugTarget::SetProfiler`]), which feeds it each
@@ -304,6 +304,15 @@ the interrupts (which enter kernel mode) and the other processes aren't in its c
 mode in every process.  The IDE sends the program when its process starts ([`CIDEDebugger::SendProfile`], at the
 process's stop), or from the reset for a kernal or a bare processor's program.  On the flat W65C816 an interrupt's
 entry isn't counted but its handler is; the 65C64 enters an interrupt in the step of the instruction before it.
+
+A driver (a module) is counted as a kernal is, in kernel mode in every process, but only once the kernal has loaded
+it: at the module's stop ([`CIDEDebugger::SendModuleProfile`]) the program is moved to where it was put
+([`CAsm65ProfileProgram::Move`]), as the debugger's line tables are, and sent with the module's range as its code
+([`CAsm65ProfileProgram::msCode`], version 11): the kernal's code round it, which has no lines, would otherwise be
+counted as the driver's runtime.  Its map is at the link's addresses
+(from `__text_start`) and its line table from the module's start, so [`CIDEProfileRun::Prepare`] first moves the
+line table to the map's.  Nothing it does ends the run, so it ends when stopped, as a kernal's does
+(NextIDEWork.txt item 17 question 18).
 
 What it costs, measured with callgrind on TestHCP65Lib's profiled card program (64-bit Release, 2026-12-07): a
 step of the HCP65 is about 88 host instructions, and a counted instruction about 147 more (describing it, then

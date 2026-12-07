@@ -814,7 +814,11 @@ CommonLibraries' AssemblerLibPlan.txt (below).  Q14 asked again with the maps' r
   Q16 b: Profile builds first, as IntelliJ's does, and starts only if the build succeeds.  Built 2026-12-07
          (CIDEDebugging::BuildFinished); checked by profile, profile-65C64 and profile-build-fails.
   Q18 b: drivers too: a module counted where the kernal loaded it (moved there, as the debugger's line tables are),
-         in kernel mode while its code runs, under whichever program the run configuration runs.
+         in kernel mode while its code runs, under whichever program the run configuration runs.  Built 2026-12-07
+         (CIDEDebugger::SendModuleProfile); it ends when stopped, as a kernal's run does.  Only the module's code is
+         counted (CAsm65ProfileProgram's code range, the debug protocol's version 11): without it the kernal's
+         code, which has no lines, was counted as the driver's runtime.  Checked by profile-driver (the Sound
+         board's driver, Input/DebuggingDriver).
 
 Q1  Step 8 checks the Lib65 suites' profiles unchanged, but step 1 adds records (total and tree), so the files can't
     be the same byte for byte after it.  a. Compare them without those records (the counts there were before are

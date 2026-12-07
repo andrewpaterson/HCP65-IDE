@@ -32,6 +32,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //functions and lines from its map and line table beside it (<program>.map and <program>.debug), as the emulator is
 //told them (GetProgram).  When the run's counts come they are added and the file written (Save): a function whose
 //code changed since forgets what the file had of it (its fingerprint).
+//
+//A module's (a driver's) line table is from its start but its map at its link's addresses (from __text_start,
+//GetModuleBase): the line table is moved to the map's, and the debugger moves the program to where the kernal loads
+//it (CAsm65ProfileProgram::Move).
 //Design page: Docs/ide/design/debugger.md
 class CIDEProfileRun
 {
@@ -41,12 +45,14 @@ protected:
 	CAsm65DebugInfo			mcDebug;
 	CChars					mszFile;
 	bool					mbReady;
+	uint32					muiModuleBase;		//A module's link address (its map's __text_start), 0 for a program.
 
 public:
 	void					Init(void);
 	void					Kill(void);
 
-	bool					Prepare(const char* szProgram, const char* szProfile, const char* szRegisterLetters, CChars* pszMessage);
+	bool					Prepare(const char* szProgram, bool bModule, const char* szProfile, const char* szRegisterLetters, CChars* pszMessage);
+	uint32					GetModuleBase(void) const;
 	CAsm65ProfileProgram*	GetProgram(void);
 	bool					Save(CAsm65ProfileCounts* pcCounts, CChars* pszMessage);
 	void					Clear(void);

@@ -186,6 +186,7 @@ protected:
 	bool				ScriptCompleted(const char* szArgument);
 	bool				ScriptClaudedone(const char* szArgument);
 	bool				ScriptEnded(const char* szArgument);
+	bool				ScriptProfiling(const char* szArgument);
 	bool				ScriptDiskfile(const char* szArgument);
 	bool				SayNoSession(const char* szStep);
 	bool				ScriptPrintbreakpoints(const char* szArgument);

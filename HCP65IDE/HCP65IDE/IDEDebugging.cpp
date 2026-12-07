@@ -635,8 +635,9 @@ void CIDEDebugging::BuildFinished(bool bSucceeded)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::StartBuiltProfile(void)
 {
-	CChars	szMessage;
-	bool	bResult;
+	CBuildConfiguration*	pcConfiguration;
+	CChars					szMessage;
+	bool					bResult;
 
 	mbProfileAfterBuild = false;
 	if (mcDebugger.IsDebugging() || !ChooseEmulator(true))
@@ -654,6 +655,11 @@ void CIDEDebugging::StartBuiltProfile(void)
 	ShowBuildLine(szMessage.Text());
 	szMessage.Kill();
 	mcDebugger.SetProfile(mcProfileRun.GetProgram());
+	pcConfiguration = mpcContent->GetBuildConfigurations()->GetConfiguration();
+	if (pcConfiguration->HasModule())
+	{
+		mcDebugger.SetProfileModule(pcConfiguration->GetCardPath(), mcProfileRun.GetModuleBase());
+	}
 	bResult = mcDebugger.Start(false);
 	ShowDebugMessages();
 	if (!bResult)
@@ -674,8 +680,8 @@ bool CIDEDebugging::IsProfilePending(void) const { return mbProfileAfterBuild; }
 //
 // The configuration's program made ready to profile: its map and line
 // table read, and its profile file if it is there.  pszMessage says which
-// file it will add to, or why it can't be profiled: only a program or a
-// kernal, built with its map, is.
+// file it will add to, or why it can't be profiled: a program, a kernal
+// or a driver on the card, built with its map, is.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::PrepareProfile(CChars* pszMessage)
@@ -691,16 +697,22 @@ bool CIDEDebugging::PrepareProfile(CChars* pszMessage)
 	szProgram.Init();
 	szProfile.Init();
 	bResult = false;
-	if (pcConfiguration->HasModule() || !CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szProgram))
+	if (!CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szProgram))
 	{
 		pszMessage->Set(pcConfiguration->GetName());
-		pszMessage->Append(" links no program or kernal: there is nothing to profile.");
+		pszMessage->Append(" links no program, kernal or driver: there is nothing to profile.");
+	}
+	else if (pcConfiguration->HasModule() && !pcConfiguration->HasCard())
+	{
+		//A driver is counted where the kernal loads it, from the card the run boots.
+		pszMessage->Set(pcConfiguration->GetName());
+		pszMessage->Append(" puts its driver on no card for the kernal to load: there is nothing to profile.");
 	}
 	else if (!GetProfileFile(&szProfile))
 	{
 		pszMessage->Set("The startup solution has no application to profile.");
 	}
-	else if (mcProfileRun.Prepare(szProgram.Text(), szProfile.Text(), szLetters, pszMessage))
+	else if (mcProfileRun.Prepare(szProgram.Text(), pcConfiguration->HasModule(), szProfile.Text(), szLetters, pszMessage))
 	{
 		pszMessage->Set("Profiling into ");
 		mpcContent->GetPaths()->AppendShown(pszMessage, szProfile.Text());
@@ -1250,8 +1262,9 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // Indexing tab shows the last indexing's end), checked (the active
 // file's problems found), gitread (git's statuses shown: K3g), and K7's
 // editsdone, placesshown, completed, claudedone, ended and diskfile:
-// (Docs/ide/checks.md).  stopped and settled say so and end when there
-// is no session (K6).  wait:<ms> waits a time;
+// (Docs/ide/checks.md); profiling (the profiled program counted: a
+// driver's once the kernal has loaded it, or the session gone).  stopped
+// and settled say so and end when there is no session (K6).  wait:<ms> waits a time;
 // waitdelay:<name> waits out one of the IDE's own delays (ScriptWaitdelay).
 // The windows' steps, done at once: printcallstack; print:<window>
 // (Locals, Autos, Watch1-4, QuickWatch, DataTip: each value shown,
@@ -1287,6 +1300,7 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "completed", false, IDSW_Any, &CIDEDebugging::ScriptCompleted },
 		{ "claudedone", false, IDSW_Any, &CIDEDebugging::ScriptClaudedone },
 		{ "ended", false, IDSW_Any, &CIDEDebugging::ScriptEnded },
+		{ "profiling", false, IDSW_Any, &CIDEDebugging::ScriptProfiling },
 		{ "diskfile:", true, IDSW_Any, &CIDEDebugging::ScriptDiskfile },
 		{ "printbreakpoints", false, IDSW_Any, &CIDEDebugging::ScriptPrintbreakpoints },
 		{ "printlinetables", false, IDSW_Any, &CIDEDebugging::ScriptPrintlinetables },
@@ -1512,6 +1526,7 @@ bool CIDEDebugging::ScriptPlacesshown(const char*) { return mpcContent->GetUsage
 bool CIDEDebugging::ScriptCompleted(const char*) { return !mpcContent->GetCompletion()->IsWorking(); }
 bool CIDEDebugging::ScriptClaudedone(const char*) { return !mpcContent->GetAskClaude()->IsClaudeRunning(); }
 bool CIDEDebugging::ScriptEnded(const char*) { return !mcDebugger.IsDebugging() && !mbProfileAfterBuild; }
+bool CIDEDebugging::ScriptProfiling(const char*) { return !mbProfileAfterBuild && (mcDebugger.IsProfileSent() || !mcDebugger.IsDebugging()); }
 
 
 //////////////////////////////////////////////////////////////////////////

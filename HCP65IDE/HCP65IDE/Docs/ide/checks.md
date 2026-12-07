@@ -51,6 +51,7 @@ A step the IDE can't read, a name it has no step for or an argument that isn't w
 A check waits for what it needs, not for a time: `built` (no build running), `analysed` (no Analyse Solution
 waiting for the index), `stopped` (the debugger stopped),
 `settled` (stopped, with everything the debugger's windows read of the stop come), `ended` (no debugging session),
+`profiling` (the profiled program is being counted: a driver's once the kernal has loaded it),
 `ran` (no run configuration's tool running), `searched` (no Find Duplicates search under way), `indexshown` (the
 Indexing tab shows the end of the last indexing), `checked` (the active file's problems found for its text as it is
 now), `gitread` (git's statuses read and shown), `editsdone` (the open files' edits worked out by the edits thread

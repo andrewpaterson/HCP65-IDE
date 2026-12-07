@@ -16,6 +16,18 @@ def PrepareDebugging():
 		subprocess.run(['cp', '--sparse=always', DEBUGGING_CARD, szCard], check=True)
 
 
+def PrepareDebuggingDriver():
+	#Input/DebuggingDriver as from nothing, its card a fresh copy of the boot card (the Sound driver's build is written
+	#over the one there).
+	CleanDebugging([DEBUGGING_DRIVER])
+	os.makedirs(os.path.join(DEBUGGING_DRIVER, 'Output'))
+	szCard = os.path.join(DEBUGGING_DRIVER, 'Output', 'DebuggingDriver.img')
+	if os.name == 'nt':
+		shutil.copyfile(DEBUGGING_CARD, szCard)
+	else:
+		subprocess.run(['cp', '--sparse=always', DEBUGGING_CARD, szCard], check=True)
+
+
 def PrepareDebugging65C64():
 	#Input/Debugging65C64 as from nothing, before each run; the W65C816's folder is left as it is.
 	CleanDebugging([DEBUGGING_65C64_FOLDER])
@@ -259,6 +271,18 @@ CHECKS = [
 		#Profile builds first, as IntelliJ IDEA's does, and runs nothing when the build fails (NextIDEWork.txt item 17
 		#question 16): the Build tab has the errors and no profile.
 		[r'giMissing', r'build failed'], [r'Profiling into', r'^Stopped: yes', r'Started']),
+	('profile-driver', {'SOLUTION': os.path.join(DEBUGGING_DRIVER, 'DebuggingDriver.sln'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),
+	                    'EMULATOR': REFERENCE_EMULATOR, 'PREPARE': PrepareDebuggingDriver,
+	                    'DEBUG': 'command:Run.Profile,profiling,wait:1000,command:Debug.Stop,ended,printprofile:_KernalCreateDriver,printprofiler,printbuild'},
+		#A driver is profiled where the kernal loaded it, in kernel mode, under whatever the run configuration runs (the
+		#boot card's boottest.exe here), until Stop Debugging (NextIDEWork.txt item 17 question 18): the Sound board's,
+		#built from HCP65's sources onto a copy of the boot card.  Its map is at its link's addresses and its line table
+		#from its start; both are moved to where the kernal put it, so its entry is counted, called once.  Only its own
+		#code is counted: the kernal's round it isn't its runtime.
+		[r'^Profile: \w+\.Release-HCP65C816\.profile _KernalCreateDriver 1 calls, not recursive, some cycles$',
+		 r'^Function: KernalCreateDriver \d+ \d+ 1$', r'build succeeded', r'Profiling into .*DebuggingDriver\.Release-HCP65C816\.profile\.',
+		 r'^Module \\OS\\Drivers\\SOUND\.DRV at ', r'^Profiling \\OS\\Drivers\\SOUND\.DRV where it was loaded\.$', r'^Profile written: '],
+		[r'^Stopped: yes', r'ERROR', r"can't profile", r'nothing to profile', r'Profiling from the start']),
 	('debug-no-session', MakeDebugging(DEBUGGING_W65C816, 'stopped,settled,line:37,start,stopped,stop,stopped'),
 		#stopped and settled with no session, before one is started and after it is stopped, say so and end at once:
 		#they waited for the checks' time limit (CleanupPlan2 K6, question 23).  Started, stopped waits for the

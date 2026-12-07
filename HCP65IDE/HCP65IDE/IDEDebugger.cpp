@@ -96,6 +96,8 @@ void CIDEDebugger::Init(void)
 	mszStatus.Init("Not debugging.");
 	mpcProfile = NULL;
 	mbProfileSent = false;
+	mszProfileModule.Init();
+	muiProfileAddress = 0;
 	mcProfileCounts.Init();
 	mbProfileCounted = false;
 	muiSeenProfileCounts = 0;
@@ -121,6 +123,7 @@ void CIDEDebugger::Kill(void)
 	maszMessages.Kill();
 	mszKeepCard.Kill();
 	mszCard.Kill();
+	mszProfileModule.Kill();
 	mszOwnProgram.Kill();
 	mszBreakpointSpace.Kill();
 	mauiLoadAddresses.Kill();
@@ -1640,6 +1643,10 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 				{
 					SendProfile(uiProcess);
 				}
+				else if (mpcProfile && !mbProfileSent && !mszProfileModule.Empty())
+				{
+					SendModuleProfile();
+				}
 				Continue();
 			}
 			else
@@ -1843,7 +1850,7 @@ void CIDEDebugger::Welcomed(void)
 			Stop();
 			return;
 		}
-		if (mpcProfile && !IsOwnProcess())
+		if (IsProfiledFromStart())
 		{
 			//After the reset, which would end it.
 			SendProfile(DEBUG_PROCESS_ANY);
@@ -1851,7 +1858,7 @@ void CIDEDebugger::Welcomed(void)
 		mszStatus.Set("Loading.");
 		return;
 	}
-	if (mpcProfile && !IsOwnProcess())
+	if (IsProfiledFromStart())
 	{
 		SendProfile(DEBUG_PROCESS_ANY);
 	}
@@ -2179,7 +2186,23 @@ void CIDEDebugger::SetProfile(CAsm65ProfileProgram* pcProgram)
 {
 	mpcProfile = pcProgram;
 	mbProfileSent = false;
+	mszProfileModule.Set("");
+	muiProfileAddress = 0;
 	ClearProfileCounts();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The program SetProfile gave is a module's, szModule on the card ("\OS\
+// Drivers\SOUND.DRV"), linked at uiLinkAddress: it is counted from when
+// the kernal loads it, moved to where it was put (SendModuleProfile).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::SetProfileModule(const char* szModule, uint32 uiLinkAddress)
+{
+	mszProfileModule.Set(szModule);
+	muiProfileAddress = uiLinkAddress;
 }
 
 
@@ -2188,6 +2211,7 @@ void CIDEDebugger::SetProfile(CAsm65ProfileProgram* pcProgram)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::IsProfiling(void) const					{ return mpcProfile != NULL; }
+bool CIDEDebugger::IsProfileSent(void) const				{ return mbProfileSent; }
 bool CIDEDebugger::HasProfileCounts(void) const				{ return mbProfileCounted; }
 CAsm65ProfileCounts* CIDEDebugger::GetProfileCounts(void)	{ return mbProfileCounted ? &mcProfileCounts : NULL; }
 
@@ -2231,7 +2255,11 @@ void CIDEDebugger::SendProfile(uint32 uiProcess)
 		return;
 	}
 	mbProfileSent = true;
-	if (uiProcess == DEBUG_PROCESS_ANY)
+	if (!mszProfileModule.Empty())
+	{
+		maszMessages.Add("Profiling ")->Append(mszProfileModule)->Append(" where it was loaded.");
+	}
+	else if (uiProcess == DEBUG_PROCESS_ANY)
 	{
 		maszMessages.Add("Profiling from the start.");
 	}
@@ -2239,6 +2267,43 @@ void CIDEDebugger::SendProfile(uint32 uiProcess)
 	{
 		maszMessages.Add("Profiling ")->Append(mszOwnProgram)->Append('.');
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A profiled program that isn't a process (a kernal, a bare processor's)
+// is counted from the start; the own program from when its process starts
+// and a module from when it is loaded.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::IsProfiledFromStart(void)
+{
+	return mpcProfile && !IsOwnProcess() && mszProfileModule.Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The profiled module, if the kernal has loaded it: moved to where it is,
+// and counted there in the breakpoint space whichever process runs it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::SendModuleProfile(void)
+{
+	SDebugModule*	psModule;
+
+	psModule = mcClient.FindModule(mszProfileModule.Text());
+	if (psModule == NULL)
+	{
+		return;
+	}
+	mpcProfile->Move(psModule->uiAddress - muiProfileAddress);
+	muiProfileAddress = psModule->uiAddress;
+	//Only its code: the kernal's round it, which has no lines, would be counted as its runtime.
+	mpcProfile->msCode.uiStart = psModule->uiAddress;
+	mpcProfile->msCode.uiEnd = psModule->uiAddress + psModule->uiSize;
+	SendProfile(DEBUG_PROCESS_ANY);
 }
 
 
