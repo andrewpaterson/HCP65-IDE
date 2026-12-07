@@ -56,7 +56,7 @@ tick a frame.
 is debugging, with their UI: the editors' glyph columns, F9 and the Debug menu's breakpoint commands.
 [`CIDEDebugger`] gives them all to the emulator whenever one changes, and draws its arrows over them
 ([`CIDEDebugging`]'s `ShowArrows`).  A source breakpoint is bound through the line tables ([`CIDELineTables`], the
-debugger's) of up to eight programs ([`SIDESourceBreakpoint`], `IDE_DEBUG_LINE_TABLES`): to each place its line's
+debugger's) of up to eight programs ([`SIDESourceBreakpoint`], [`IDE_DEBUG_LINE_TABLES`]): to each place its line's
 code starts, or the next line with code.  Whose a table's breakpoints are says where they go ([`SIDELineTableTarget`]):
 
 | The table's program | Its breakpoints |
@@ -122,7 +122,7 @@ it walks and shows again ([`CIDEDebugStop::Update`]).
 - **The records** of every program running there are given to it, each in the memory it runs in
   ([`CIDEDebugger::AddStackRecords`]): a kernal's in kernel mode's, the process's in user mode's.  So a walk from a
   kernal call goes on through "[Kernal call]" into the program that made it.
-- At most 64 calls (`IDE_DEBUG_MOST_FRAMES`); code with no records ends the walk as "[External Code]".
+- At most 64 calls ([`IDE_DEBUG_MOST_FRAMES`]); code with no records ends the walk as "[External Code]".
 
 ### The frame model
 

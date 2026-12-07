@@ -170,7 +170,7 @@ kernal).  What the measuring settled:
   one tab, and doesn't move the others.
 - One statement a line isn't a rule: nearly all of the 120 lines with two are matrix code laid out as tables
   (`Float4x4.cpp`).  For the same reason white space is only ever added, never taken out or made one space.
-- A class's friends and macros (`CONSTRUCTABLE`) are at the margin, and its members can be written further in so
+- A class's friends and macros ([`CONSTRUCTABLE`]) are at the margin, and its members can be written further in so
   their types line up after `virtual`: both are left.
 
 Formatting twice changes nothing: only names with room to spare vote for a run's column, and the names put in

@@ -68,7 +68,7 @@ declaration or any use):
   `p` and anything else `&c`); a local variable's initialiser changes the same way.
 
 Refused, to a reference: a pointer that is assigned to, stepped, compared or tested (a reference never changes and is
-never `NULL`), used as an array, or deleted; one with a default value; a call that gives it `NULL`; a local variable with
+never `#!text NULL`), used as an array, or deleted; one with a default value; a call that gives it `#!text NULL`; a local variable with
 no initialiser.  Either way: a function named without being called, and a use or argument a macro makes.
 
 ## Convert Enum to Enum Class
