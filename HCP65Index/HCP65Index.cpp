@@ -33,6 +33,8 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPProofDump.h"
+#include "GitLib/GitRepository.h"
+#include "InspectionLib/Analysis.h"
 
 
 #define HCP65_INDEX_EXIT_OK			0
@@ -184,6 +186,12 @@ static void PrintUsage(void)
 	printf("  A solution whose configuration is the W65C816's or the 65C64's is indexed as hcp65build compiles it, with\n");
 	printf("  Libc65's headers: those of the Libc65 project its configuration builds; if it builds none, -libc65's, or\n");
 	printf("  HCP65\\Libraries\\Libc65 found above the first solution.\n");
+	printf("hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] <solution.sln>...\n");
+	printf("  Indexes the solutions as above and runs the IDE's Analyse Solution checks over the files under -root (by\n");
+	printf("  default the git repository the first solution is in): each finding a line, <file>:<line>:<column>:\n");
+	printf("  warning: [Check] <message> (a Review finding's \"note\"), the file relative to -root, then a summary.  A\n");
+	printf("  //noinspection Check comment on the line or directly above it suppresses a finding.  The exit code is 0\n");
+	printf("  whatever is found, unless the solutions couldn't be read.\n");
 	printf("hcp65index -resolve <table> -files <list> <page.md>...\n");
 	printf("  Resolves the pages' references to code ([`Name`]) against a written table and a list of files (one a line,\n");
 	printf("  relative to the table's root), and prints each reference's link or error and each plain span's warning\n");
@@ -320,6 +328,85 @@ static int IndexSolutions(const char* szRoot, const char* szOut, const char* szC
 		cIndex.Kill();
 	}
 	cWorkspace.Kill();
+	return iResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The solutions indexed and the Analyse command's checks run over the
+// files under szRoot (NULL for the repository the first solution is in,
+// or its folder if it isn't in one): the findings and the summary
+// printed (CAnalysis::Print), the files relative to the root.
+//
+//////////////////////////////////////////////////////////////////////////
+static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, bool bProgress, int iThreads)
+{
+	CBuildWorkspace		cWorkspace;
+	CHCP65Index			cIndex;
+	CAnalysis			cAnalysis;
+	CArrayChars			aszProblems;
+	CArrayChars			aszUnparsed;
+	CFileUtil			cFileUtil;
+	CChars				szFolder;
+	CChars				szFound;
+	CChars				szOutput;
+	size				i;
+	int					iResult;
+
+	szFolder.Init(szRoot ? szRoot : paszSolutions->GetText(0));
+	cFileUtil.FullPath(&szFolder);
+	if (szRoot == NULL)
+	{
+		cFileUtil.RemoveLastFromPath(&szFolder);
+		szFound.Init();
+		if (FindGitRoot(szFolder.Text(), &szFound))
+		{
+			szFolder.Kill();
+			szFolder.Init(szFound);
+		}
+		szFound.Kill();
+	}
+
+	iResult = OpenSolutions(&cWorkspace, paszSolutions);
+	if (iResult == HCP65_INDEX_EXIT_OK)
+	{
+		InitIndex(&cIndex, &cWorkspace, szConfiguration, szLibc65, paszSolutions);
+		cIndex.SetProgress(szFolder.Text(), bProgress);
+		cIndex.SetDumps(NULL, NULL);
+		cIndex.SetThreads(iThreads);
+		if (cIndex.IsMissingSystemDirectories())
+		{
+			fprintf(stderr, "hcp65index: warning: some of the compiler's own headers aren't on this machine.\n");
+		}
+		cIndex.StartIndexing();
+		cIndex.WaitForIndexing();
+		aszProblems.Init();
+		cIndex.TakeIndexingProblems(&aszProblems);
+		aszProblems.Kill();
+
+		cAnalysis.Init(cIndex.GetIndex(), szFolder.Text());
+		cAnalysis.AddInspections();
+		aszUnparsed.Init();
+		cIndex.GetUnparsedUnits(&aszUnparsed);
+		for (i = 0; i < aszUnparsed.NumElements(); i++)
+		{
+			if (cAnalysis.IsAnalysed(aszUnparsed.GetText(i)))
+			{
+				cAnalysis.AddUnparsed(aszUnparsed.GetText(i));
+			}
+		}
+		aszUnparsed.Kill();
+		cAnalysis.Run();
+		szOutput.Init();
+		cAnalysis.Print(&szOutput, true);
+		fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
+		szOutput.Kill();
+		cAnalysis.Kill();
+		cIndex.Kill();
+	}
+	cWorkspace.Kill();
+	szFolder.Kill();
 	return iResult;
 }
 
@@ -465,6 +552,7 @@ int __cdecl main(int argc, char* argv[])
 	CArrayChars		aszPages;		//With -examples, after -pages.
 	bool			bExamples;
 	bool			bPages;
+	bool			bAnalyse;
 	const char*		szRoot;
 	const char*		szOut;
 	const char*		szTable;
@@ -498,6 +586,7 @@ int __cdecl main(int argc, char* argv[])
 	bUsage = false;
 	bExamples = false;
 	bPages = false;
+	bAnalyse = false;
 	aszArguments.Init();
 	aszPages.Init();
 	for (i = 1; i < argc; i++)
@@ -554,6 +643,10 @@ int __cdecl main(int argc, char* argv[])
 		{
 			bPages = true;
 		}
+		else if (StringCompare(argv[i], "-analyse") == 0)
+		{
+			bAnalyse = true;
+		}
 		else if (argv[i][0] == '-')
 		{
 			bUsage = true;
@@ -568,15 +661,19 @@ int __cdecl main(int argc, char* argv[])
 		}
 	}
 
-	if (!bUsage && bExamples && bPages && (szTable == NULL) && (szFiles == NULL) && (szRoot == NULL) && (szOut == NULL) && (aszArguments.NumElements() > 0))
+	if (!bUsage && bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+	{
+		iResult = AnalyseSolutions(szRoot, szConfiguration, szLibc65, &aszArguments, bProgress, iThreads);
+	}
+	else if (!bUsage && !bAnalyse && bExamples && bPages && (szTable == NULL) && (szFiles == NULL) && (szRoot == NULL) && (szOut == NULL) && (aszArguments.NumElements() > 0))
 	{
 		iResult = CheckExamples(szConfiguration, szLibc65, &aszArguments, &aszPages);
 	}
-	else if (!bUsage && !bExamples && !bPages && (szTable != NULL) && (szFiles != NULL) && (szRoot == NULL) && (szOut == NULL))
+	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable != NULL) && (szFiles != NULL) && (szRoot == NULL) && (szOut == NULL))
 	{
 		iResult = ResolvePages(szTable, szFiles, &aszArguments);
 	}
-	else if (!bUsage && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
+	else if (!bUsage && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szRoot != NULL) && (szOut != NULL) && (aszArguments.NumElements() > 0))
 	{
 		iResult = IndexSolutions(szRoot, szOut, szConfiguration, szLibc65, &aszArguments, bProblems, bProgress, szDumps, szDumpsFull, iThreads);
 	}

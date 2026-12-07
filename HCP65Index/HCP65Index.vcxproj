@@ -103,6 +103,12 @@
     <ProjectReference Include="..\Libraries\VisualStudioLib\VisualStudioLib.vcxproj">
       <Project>{fc0549f1-8ed0-4949-8587-1902f6b20264}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Libraries\InspectionLib\InspectionLib.vcxproj">
+      <Project>{f9ebb100-514e-4385-b978-19d2faba0e68}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Libraries\GitLib\GitLib.vcxproj">
+      <Project>{7eed24ec-0c65-4849-9e57-ca05799f0791}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
