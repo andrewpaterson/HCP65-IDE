@@ -240,3 +240,5 @@ My answers (2026-12-07, asked one at a time; a plan, not a go-ahead to build):
   Q5  All of them: the new class takes every base the class has, and the class derives from the new class alone.
   Q6  In that header: where a base is declared in the class's own header, the new class goes there, above the class
       and below its base, with no header of its own; its functions defined outside go to the class's source file.
+  Q7  Private made protected: the new class derives from each base with the class's access, private made protected,
+      and the class derives from the new class public.
