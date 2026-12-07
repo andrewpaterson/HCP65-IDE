@@ -26,7 +26,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A function declared in two files or more (clang-tidy's readability-redundant-declaration, across files): prototypes
-//to keep in step.  Reported once, at its first declaration; the fix is one declaration, in a header.
+//to keep in step.  Reported once, at its first declaration; the fix is one declaration, in a header.  Not one defined
+//in two files: two programs' functions of one name.
 class CRedundantDeclaration : public CInspection
 {
 public:
@@ -36,6 +37,7 @@ public:
 
 protected:
 	bool			IsHeader(const char* szFileName);
+	bool			IsDefinedTwice(CCPPIndexSymbol* pcFunction);
 };
 
 

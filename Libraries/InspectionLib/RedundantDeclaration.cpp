@@ -51,7 +51,8 @@ EInspectionTier CRedundantDeclaration::GetTier(void)
 // Each function declared in two files or more, reported once at its first
 // declaration.  Two in one file are a template and a function the index
 // gives one key (Get(OIndex) and template<class M> Get(OIndex)), not
-// redundant.
+// redundant; nor is one defined in two files, which is two programs'
+// functions of one name (IsDefinedTwice).
 //
 //////////////////////////////////////////////////////////////////////////
 void CRedundantDeclaration::Inspect(CAnalysis* pcAnalysis)
@@ -75,6 +76,10 @@ void CRedundantDeclaration::Inspect(CAnalysis* pcAnalysis)
 	{
 		pcSymbol = pcIndex->GetSymbol(i);
 		if (!IsCPPFunctionKind(pcSymbol->meKind))
+		{
+			continue;
+		}
+		if (IsDefinedTwice(pcSymbol))
 		{
 			continue;
 		}
@@ -160,4 +165,39 @@ bool CRedundantDeclaration::IsHeader(const char* szFileName)
 
 	uiLength = strlen(szFileName);
 	return ((uiLength > 2) && (strcmp(szFileName + uiLength - 2, ".h") == 0)) || ((uiLength > 4) && (strcmp(szFileName + uiLength - 4, ".hpp") == 0)) || ((uiLength > 4) && (strcmp(szFileName + uiLength - 4, ".inl") == 0));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcFunction is defined in two files or more: two programs'
+// functions the index gives one key (TestBaseLib's and TestThreadLib's
+// TestMutex, each its own suite's, each declared by its own main), not
+// one function declared twice.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRedundantDeclaration::IsDefinedTwice(CCPPIndexSymbol* pcFunction)
+{
+	SCPPIndexLocation*	psLocation;
+	size				i;
+	int32				iFile;
+
+	iFile = -1;
+	for (i = 0; i < pcFunction->NumLocations(); i++)
+	{
+		psLocation = pcFunction->GetLocation(i);
+		if ((psLocation->uiRole != CPPIR_Definition) || (psLocation->uiFlags & CPPIF_MACRO))
+		{
+			continue;
+		}
+		if (iFile == -1)
+		{
+			iFile = (int32)psLocation->uiFile;
+		}
+		else if (iFile != (int32)psLocation->uiFile)
+		{
+			return true;
+		}
+	}
+	return false;
 }

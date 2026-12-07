@@ -432,7 +432,16 @@ Reported once per function, at its first declaration, naming the next file and h
 one file aren't reported: all 14 found were a function and a template the index gives one key (`Get(OIndex)` and
 `template<class M> Get(OIndex)`).  Measured 2026-12-07 (Release): none in HCP65-IDE; 35 in CommonLibraries, 34 of
 them tests' helpers each test file declares for itself (`StartCapturingLog` in 6 files), and the Linux sockets'
-`SocketHandle`.  All true by construction; Review until it is settled whether tests' helpers want a header.
+[`SocketHandle`].
+
+The user ruled that shared test helpers have a header (question 14, 2026-12-07), so the findings were work: the
+helpers of TestGerberLib, TestSupportLib, TestStandardLib, TestWindowLib and TestCppCompilerLib went into headers
+beside their definitions (`TestMenu.h`, `TestObjectFreeOrdering.h`, `TestCPPW65C816.h` and the rest), and
+[`SocketHandle`] into [`BaseLib/Socket_Linux.h`].  Four were wrong: each of TestBaseLib, TestThreadLib and
+TestStandardLib has its own `TestMutex.cpp` (and `TestSafeArrayBlock`, `TestSafeLinkedListBlock`,
+`TestIndexTreeMemory`), each declared by its own main, and the index, given all the solutions, gives them one key.  A
+function defined in two files is such a pair, not one function declared twice, and is left out
+([`CRedundantDeclaration::IsDefinedTwice`]).  None left in either.
 
 ## UnreachableCode
 
