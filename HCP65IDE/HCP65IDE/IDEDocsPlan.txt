@@ -135,3 +135,12 @@ My answers (2026-12-07, asked one at a time; a plan, not a go-ahead to build):
       dialog (or Introduce Variable's choice), and the editor after (editor, scrolled to the change), each a run of its
       own, the after's answering the dialog OK (HCP65_IDE_DIALOG_ANSWER).  Problems Detected is the dialog only.  The
       pages' code blocks stay: the pictures go beside them.  About 80 pictures in all.
+
+Built 2026-12-07: 73 pictures in IDEImages.py, each looked at and placed under what it shows, with alt text; the
+site's strict build and every IDE check pass.  Where it differs from the above: Problems Detected is the page's Usages
+Detected (refactor-usages-detected.png); Change Signature shows the call it changes, not the definition (they don't fit
+one window); Extract Superclass is drawn on CPoint, as on a class with a base it moves overrides into a second base,
+where they stop overriding.  Drawing them found and fixed: QuickWatch's empty value, the data
+tip drawn 0 by 0, Safe Delete leaving an extern "C" behind, Encapsulate Field's unindented protected:, and Introduce
+Variable offering the function a call calls.  Open: Extract Superclass on a class that derives from another; the Run
+tab's picture (left out: it shows the emulator's absolute path).
