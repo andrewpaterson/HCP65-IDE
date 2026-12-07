@@ -48,7 +48,9 @@ EInspectionTier CSingleImplementation::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each abstract class with one derived class, which has none, at the
-// class's definition.
+// class's definition.  A library's is reported too, judged against this
+// solution only: its other users can't all be known (AnalysisPlan.txt
+// question 13).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSingleImplementation::Inspect(CAnalysis* pcAnalysis)
@@ -89,9 +91,18 @@ void CSingleImplementation::Inspect(CAnalysis* pcAnalysis)
 		}
 		szMessage.Init();
 		szMessage.Append(pcClass->mszKey);
-		szMessage.Append(" is abstract and only ");
-		szMessage.Append(pcDerived->mszKey);
-		szMessage.Append(" derives from it.  Until a second class does, push its members down into ");
+		if (pcAnalysis->IsProgramFile(szFileName))
+		{
+			szMessage.Append(" is abstract and only ");
+			szMessage.Append(pcDerived->mszKey);
+			szMessage.Append(" derives from it.  Until a second class does, push its members down into ");
+		}
+		else
+		{
+			szMessage.Append(" is a library's abstract class and in this solution only ");
+			szMessage.Append(pcDerived->mszKey);
+			szMessage.Append(" derives from it.  If no other solution derives from it, push its members down into ");
+		}
 		szMessage.Append(pcDerived->mszKey);
 		szMessage.Append(" and use that (Push Members Down).");
 		pcAnalysis->AddFinding(this, szFileName, psPlace->iLine, psPlace->iColumn, szMessage.Text());

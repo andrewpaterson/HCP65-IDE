@@ -47,7 +47,8 @@ EInspectionTier CNeverOverriddenVirtual::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each virtual function with no override either way, at its first
-// declaration.
+// declaration.  A library's is reported too, judged against this solution
+// only: its other users can't all be known (AnalysisPlan.txt question 13).
 //
 //////////////////////////////////////////////////////////////////////////
 void CNeverOverriddenVirtual::Inspect(CAnalysis* pcAnalysis)
@@ -92,7 +93,14 @@ void CNeverOverriddenVirtual::Inspect(CAnalysis* pcAnalysis)
 		}
 		szMessage.Init();
 		szMessage.Append(pcSymbol->mszKey);
-		szMessage.Append(" is virtual, but it overrides nothing and nothing overrides it.  Make it an ordinary function.");
+		if (pcAnalysis->IsProgramFile(szFileName))
+		{
+			szMessage.Append(" is virtual, but it overrides nothing and nothing overrides it.  Make it an ordinary function.");
+		}
+		else
+		{
+			szMessage.Append(" is a library's virtual, but in this solution it overrides nothing and nothing overrides it.  If no other solution overrides it, make it an ordinary function.");
+		}
 		pcAnalysis->AddFinding(this, szFileName, psPlace->iLine, psPlace->iColumn, szMessage.Text());
 		szMessage.Kill();
 	}

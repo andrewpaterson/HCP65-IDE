@@ -392,8 +392,13 @@ CommonLibraries, the three `Config` classes real, [`CHashFile`] and [`CSoundModi
 NeverOverriddenVirtual: a virtual function (not a destructor) that overrides nothing and nothing overrides.  Of 20
 read, 7 real ([`CPPToken::IsFile`], always false; [`CRefered::ReferenceAdded`]), 10 wrong: [`CDebugTarget`]'s, which
 HCP65's debug target overrides.  A library's virtual may be another repository's to override, and no rule the index
-supports tells those apart, so the fix is indexing the repositories that use the library together.  Tests' are left
-out.  Left: 1 and 51.
+supports tells those apart.  Tests' are left out.  Left: 1 and 51.
+
+A library's virtuals and abstract classes stay in both checks, in Review, judged against the open solution: their
+findings say so ("a library's virtual, but in this solution ...", "a library's abstract class and in this solution
+only ..."), as UnusedLibraryFunction's do.  The user ruled it (question 13, 2026-12-07): a library's users can never
+all be known, as some aren't in a repository or on this computer, so indexing every repository together wouldn't
+settle it either.
 
 TemplateOneInstantiation: a class template of a program's files only written with one set of arguments, read from
 each reference's line.  A reference in another template is left out (its arguments may be that template's

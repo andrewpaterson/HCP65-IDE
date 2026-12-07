@@ -996,8 +996,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      ConstantParameter, ConstantResult, SingleImplementation, NeverOverriddenVirtual and TemplateOneInstantiation done
      2026-12-07, all Review, each sampled and its rules made from the readings (Docs/ide/design/analysis.md, "The
      speculative generality checks").  Left: 7 and 1, 4 and 13, 0 and 6, 1 and 51, 0 and 0 in HCP65-IDE and
-     CommonLibraries.  NeverOverriddenVirtual's wrong ones (CDebugTarget, overridden in HCP65) need the repositories
-     that use a library indexed together.
+     CommonLibraries.  NeverOverriddenVirtual's wrong ones (CDebugTarget, overridden in HCP65) can't be told apart:
+     a library's virtuals and abstract classes stay, their messages saying "in this solution" (question 13, the
+     user 2026-12-07; no multi-solution run).
      RedundantDeclaration done 2026-12-07, Review: a function declared in two files or more, once per function.
      HCP65-IDE none; CommonLibraries 35, 34 of them tests' helpers declared in each test file.
      UnreachableCode done 2026-12-07, Review: none in either (the one found followed a return inside #ifndef _WIN32,
