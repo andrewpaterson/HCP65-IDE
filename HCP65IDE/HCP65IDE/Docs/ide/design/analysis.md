@@ -22,6 +22,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CHelperBypassed`] | An expression written out that a short function returns. |
 | [`CUnusedLocal`], [`CUnusedParameter`], [`CUnusedPrivateMember`] | Locals, parameters and private members nothing uses ([`CAnalysis::GetUses`]). |
 | [`CUnusedFunction`], [`CUnusedLibraryFunction`] | Functions nothing calls, a program's and a library's ([`CWorkspaceIndex::GetProgramFiles`]). |
+| [`CDeadCluster`] | A program's functions only dead functions call. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -300,6 +301,23 @@ checks are Review.
 
 Not done: a family's functions reported once as a group, names in global initialisers, and a second configuration's
 calls.
+
+## DeadCluster
+
+AnalysisPlan.txt S1's dead code by reachability (Chen): a program's function that only dead functions call.  The
+function nothing calls is UnusedFunction's (or UnusedStaticFunction's, UnusedPrivateMember's); DeadCluster reports
+the helpers it keeps alive, and two or more functions that call only each other, which the unused checks can't see.
+Its candidates are UnusedFunction's, in a program's files, with static and private ones too.  Every other function
+counts as run: a library's (another solution may call it), and the virtuals, overrides, special members,
+`extern "C"` ones and `main` UnusedFunction leaves out.  A candidate a run function calls, or one referred to
+outside any function, is run; so is each candidate a run one calls, until nothing changes.  A candidate left with
+a caller is reported at its first declaration, with its first caller.  The names in other bodies count as calls,
+as in UnusedFunction: from one body, a call of that body's function; from several, it is run.
+
+Measured 2026-12-07 (Release): none in HCP65-IDE; 4 in CommonLibraries' 16 native test solutions indexed together,
+all dead: `TestArrayVoidPtrFind` (the test TestBaseLib never runs), the helpers of two Java parser tests commented out
+in their suite, and of a string test its suite doesn't call.  Review, as UnusedFunction is, since what is dead
+includes tests turned off on purpose.
 
 ## Threads
 

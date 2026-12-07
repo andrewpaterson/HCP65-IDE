@@ -34,6 +34,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "UnusedParameter.h"
 #include "UnusedPrivateMember.h"
 #include "UnusedLibraryFunction.h"
+#include "DeadCluster.h"
 #include "Analysis.h"
 
 
@@ -119,7 +120,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[10];
+	CInspection*	apcInspections[11];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -132,7 +133,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[7] = NewMalloc<CUnusedPrivateMember>();
 	apcInspections[8] = NewMalloc<CUnusedFunction>();
 	apcInspections[9] = NewMalloc<CUnusedLibraryFunction>();
-	for (i = 0; i < 10; i++)
+	apcInspections[10] = NewMalloc<CDeadCluster>();
+	for (i = 0; i < 11; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

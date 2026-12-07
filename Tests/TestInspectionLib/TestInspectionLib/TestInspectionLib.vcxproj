@@ -80,6 +80,7 @@
     <ClCompile Include="TestUnusedParameter.cpp" />
     <ClCompile Include="TestUnusedPrivateMember.cpp" />
     <ClCompile Include="TestUnusedFunction.cpp" />
+    <ClCompile Include="TestDeadCluster.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

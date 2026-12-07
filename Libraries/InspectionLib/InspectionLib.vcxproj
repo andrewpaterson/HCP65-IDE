@@ -32,6 +32,7 @@
     <ClCompile Include="UnusedPrivateMember.cpp" />
     <ClCompile Include="UnusedFunction.cpp" />
     <ClCompile Include="UnusedLibraryFunction.cpp" />
+    <ClCompile Include="DeadCluster.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h" />
@@ -47,6 +48,7 @@
     <ClInclude Include="UnusedPrivateMember.h" />
     <ClInclude Include="UnusedFunction.h" />
     <ClInclude Include="UnusedLibraryFunction.h" />
+    <ClInclude Include="DeadCluster.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{F9EBB100-514E-4385-B978-19D2FABA0E68}</ProjectGuid>

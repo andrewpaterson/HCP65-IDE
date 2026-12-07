@@ -15,6 +15,7 @@ void TestUnusedLocal(void);
 void TestUnusedParameter(void);
 void TestUnusedPrivateMember(void);
 void TestUnusedFunction(void);
+void TestDeadCluster(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -41,6 +42,7 @@ int __cdecl main(void)
 	TestUnusedParameter();
 	TestUnusedPrivateMember();
 	TestUnusedFunction();
+	TestDeadCluster();
 
 	MemoryKill();
 	TypeConverterKill();

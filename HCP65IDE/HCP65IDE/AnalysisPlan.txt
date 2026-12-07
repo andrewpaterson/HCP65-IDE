@@ -984,6 +984,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      index misses calls through Ptr, getters' results, macros and #includes in bodies (UnusedStaticFunction too, in
      its file).  HCP65-IDE 5 and 2, 6 real; CommonLibraries' test solutions together 26 and 798, of 20 read 8 real,
      the rest families (Vec2/3/4), tests kept on purpose, a #ifndef _DEBUG call and a macro's global initialiser.
+     DeadCluster done 2026-12-07, Review: a program's functions only dead functions call (a library's count as run).
+     HCP65-IDE none; CommonLibraries' test solutions 4, all dead (TestArrayVoidPtrFind, two disabled tests' helpers,
+     a string test its suite doesn't call).
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.
