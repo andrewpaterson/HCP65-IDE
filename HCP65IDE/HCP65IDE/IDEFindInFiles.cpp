@@ -365,6 +365,18 @@ void CIDEFindInFiles::FindStart(SFindInFilesQuery* psQuery)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The preview's title, a file's full path, shown as the IDE shows paths
+// (CIDEPaths).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindInFiles::FindPreviewShownTitle(const char* szTitle, CChars* pszDest)
+{
+	mpcContent->GetPaths()->AppendShown(pszDest, szTitle);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The dialog's searcher: the button beside the directory.  A chooser of
 // folders, from the directory typed, over the dialog.
 //

@@ -34,6 +34,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEDebugStop.h"
 #include "IDEText.h"
 #include "IDEBreakpoints.h"
+#include "IDEPaths.h"
 
 
 #define IDE_DEBUG_QUIT_WAIT		2000		//Milliseconds the emulator has to quit before it is ended.
@@ -90,6 +91,7 @@ void CIDEDebugger::Init(void)
 	muiSeenDisassemblies = 0;
 	muiSeenErrors = 0;
 	mpcBreakpoints = NULL;
+	mpcPaths = NULL;
 	mcLineTables.Init();
 	mszStatus.Init("Not debugging.");
 }
@@ -319,7 +321,7 @@ bool CIDEDebugger::Start(bool bBreakAtStart)
 
 	//What is run, as a command line: an argument with a space is quoted.
 	pszLine = maszMessages.Add("Debugging: ");
-	pszLine->Append(mszEmulator);
+	AppendShown(pszLine, mszEmulator.Text());
 	for (i = 0; i < aszArguments.NumElements(); i++)
 	{
 		pszLine->Append(strchr(aszArguments.GetText(i), ' ') ? " \"" : " ");
@@ -329,7 +331,7 @@ bool CIDEDebugger::Start(bool bBreakAtStart)
 			pszLine->Append('"');
 		}
 	}
-	maszMessages.Add("In: ")->Append(mszEmulatorDirectory);
+	AppendShown(maszMessages.Add("In: "), mszEmulatorDirectory.Text());
 
 	mcProcess.Kill();
 	mcProcess.Init();
@@ -1840,7 +1842,7 @@ bool CIDEDebugger::LoadFile(const char* szFile, uint32 uiAddress)
 	pvData = cFileUtil.ReadAll(szFile, &uiSize);
 	if (!pvData)
 	{
-		maszMessages.Add("Could not read ")->Append(szFile)->Append('.');
+		AppendShown(maszMessages.Add("Could not read "), szFile)->Append('.');
 		mszStatus.Set("Could not read the program to load.");
 		return false;
 	}
@@ -1848,13 +1850,13 @@ bool CIDEDebugger::LoadFile(const char* szFile, uint32 uiAddress)
 	free(pvData);
 	if (!bResult)
 	{
-		maszMessages.Add("Could not load ")->Append(szFile)->Append(" into the emulator.");
+		AppendShown(maszMessages.Add("Could not load "), szFile)->Append(" into the emulator.");
 		mszStatus.Set("Could not load the program.");
 		return false;
 	}
 
 	snprintf(szLine, sizeof(szLine), "Loaded %u bytes at $%06X from ", (unsigned int)uiSize, (unsigned int)uiAddress);
-	maszMessages.Add(szLine)->Append(szFile)->Append('.');
+	AppendShown(maszMessages.Add(szLine), szFile)->Append('.');
 	return true;
 }
 
@@ -2089,6 +2091,27 @@ CIDELineTables* CIDEDebugger::GetLineTables(void) { return &mcLineTables; }
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::SetBreakpoints(CIDEBreakpoints* pcBreakpoints) { mpcBreakpoints = pcBreakpoints; }
+void CIDEDebugger::SetPaths(CIDEPaths* pcPaths) { mpcPaths = pcPaths; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A path in a message, as the IDE shows it (CIDEPaths); in full before
+// SetPaths.
+//
+//////////////////////////////////////////////////////////////////////////
+CChars* CIDEDebugger::AppendShown(CChars* pszDest, const char* szPath)
+{
+	if (mpcPaths)
+	{
+		mpcPaths->AppendShown(pszDest, szPath);
+	}
+	else
+	{
+		pszDest->Append(szPath);
+	}
+	return pszDest;
+}
 CIDEBreakpoints* CIDEDebugger::GetBreakpoints(void) { return mpcBreakpoints; }
 
 

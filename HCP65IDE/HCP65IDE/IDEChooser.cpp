@@ -316,14 +316,15 @@ bool CIDEChooser::OpenAtWindowTop(size uiSelectedPlace)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A place that is a file: its name, the folder it is in after it, and
-// where its caret goes.
+// A place that is a file: its name, the folder it is in after it (as the
+// IDE shows paths, CIDEPaths), and where its caret goes.
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEChooser::AddFilePlace(const char* szFile, int32 iLine, int32 iColumn)
 {
 	SIDELocation	sLocation;
 	CChars			szWhere;
+	CChars			szFolder;
 	const char*		szName;
 	size			uiPlace;
 
@@ -331,7 +332,10 @@ size CIDEChooser::AddFilePlace(const char* szFile, int32 iLine, int32 iColumn)
 	szWhere.Init();
 	if (szName > szFile + 1)
 	{
-		szWhere.Append(szFile, (size)(szName - szFile) - 1);
+		szFolder.Init();
+		szFolder.Append(szFile, (size)(szName - szFile) - 1);
+		mpcContent->GetPaths()->AppendShown(&szWhere, szFolder.Text());
+		szFolder.Kill();
 	}
 	sLocation.Init(szFile);
 	sLocation.iLine = iLine;

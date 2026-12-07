@@ -61,6 +61,7 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	mpDialog = NULL;
 	mcDebugger.Init();
 	mcDebugger.SetBreakpoints(&mpcContent->GetBreakpoints());
+	mcDebugger.SetPaths(&mpcContent->GetPaths());
 	mpcContent->GetBreakpoints()->SetDebugger(&mcDebugger);
 	mcStop.Init(&mcDebugger);
 	mpWindows = OMalloc<CIDEDebugWindows>(pcContent, &mcStop);
@@ -316,7 +317,7 @@ bool CIDEDebugging::ChooseRunCard(CArrayChars* paszArguments, CArrayChars* paszL
 		pszMessage->Set("Build ");
 		pszMessage->Append(pcConfiguration->GetName());
 		pszMessage->Append(" first: ");
-		pszMessage->Append(szProgram);
+		mpcContent->GetPaths()->AppendShown(pszMessage, szProgram.Text());
 		pszMessage->Append(" isn't there.");
 		szProgram.Kill();
 		return false;
@@ -394,7 +395,7 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 		if (!cFileUtil.Exists(szFile.Text()))
 		{
 			pszMessage->Set("Could not find ");
-			pszMessage->Append(szFile);
+			mpcContent->GetPaths()->AppendShown(pszMessage, szFile.Text());
 			pszMessage->Append(" to load: build what makes it first.");
 			szFile.Kill();
 			szCard.Kill();
@@ -408,7 +409,7 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 		pszMessage->Set("Build ");
 		pszMessage->Append(pcConfiguration->GetName());
 		pszMessage->Append(" first: ");
-		pszMessage->Append(szFile);
+		mpcContent->GetPaths()->AppendShown(pszMessage, szFile.Text());
 		pszMessage->Append(" isn't there.");
 		szFile.Kill();
 		szCard.Kill();

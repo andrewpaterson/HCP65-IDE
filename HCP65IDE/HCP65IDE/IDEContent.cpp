@@ -575,6 +575,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpQuickDocumentation = OMalloc<CIDEQuickDocumentation>(this);
 	mpEditorSettings = OMalloc<CIDEEditorSettings>(this);
 	mpPaths = OMalloc<CIDEPaths>(this);
+	mcFileTemplates.SetPaths(&mpPaths);
 	mpCompletion = OMalloc<CIDECompletion>(this);
 	mpHierarchy = OMalloc<CIDEHierarchy>(this);
 	mpToolWindows = OMalloc<CIDEToolWindows>(this);

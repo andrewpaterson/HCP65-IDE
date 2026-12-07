@@ -1640,7 +1640,7 @@ bool CIDEChangeSignature::OpenSignatureFiles(SIDESignatureEditing* psEditing, CC
 		else
 		{
 			szMessage.Init("Change Signature stopped: ");
-			szMessage.Append(szFileName);
+			mpcContent->GetPaths()->AppendShown(&szMessage, szFileName);
 			szMessage.Append(" couldn't be opened.");
 			mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 			szMessage.Kill();

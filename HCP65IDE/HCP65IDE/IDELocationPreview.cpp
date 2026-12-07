@@ -83,6 +83,7 @@ bool CIDELocationPreview::ShowLocation(SIDELocation* psLocation)
 {
 	Ptr<CIDEEditorTab>	pTab;
 	CChars				szFile;
+	CChars				szShown;
 	const char*			szText;
 	size				uiChanges;
 
@@ -97,7 +98,10 @@ bool CIDELocationPreview::ShowLocation(SIDELocation* psLocation)
 			mpPreview->Clear();
 			return false;
 		}
-		mpPreview->SetCode(psLocation->szFileName.Text(), szFile.Text());
+		szShown.Init();
+		mpcContent->GetPaths()->AppendShown(&szShown, psLocation->szFileName.Text());
+		mpPreview->SetCode(psLocation->szFileName.Text(), szFile.Text(), szShown.Text());
+		szShown.Kill();
 		muiPreviewChanges = uiChanges;
 		mpcContent->GetEditedFiles()->HighlightPreview(this, psLocation->szFileName.Text(), szFile.Text());
 		szFile.Kill();

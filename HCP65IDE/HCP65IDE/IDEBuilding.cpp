@@ -425,7 +425,7 @@ void CIDEBuilding::ReadListings(CArrayChars* paszLines)
 	uiRead = mcListings.NumListings() - uiRead;
 	szLine.Init("Read ");
 	AppendIDECount(&szLine, uiRead, " listing from ", " listings from ");
-	szLine.Append(szDirectory);
+	mpcContent->GetPaths()->AppendShown(&szLine, szDirectory.Text());
 	szLine.Append('.');
 	paszLines->Add(szLine.Text());
 	szLine.Kill();

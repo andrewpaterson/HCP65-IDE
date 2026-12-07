@@ -88,6 +88,9 @@ struct SIDEFileTemplate
 typedef CArrayTemplate<SIDEFileTemplate>	CArrayIDEFileTemplates;
 
 
+class CIDEPaths;
+
+
 //Every file and code template by its tab and name: the built-in ones (written as the IDE wrote its files and code
 //before there were templates), and the Default and Workspace schemes' changes to them and additions, read from their
 //directories (Read) and written back (Write) by Settings' File and Code Templates.  Each scheme's is an entry of its
@@ -100,11 +103,13 @@ protected:
 	CChars					mszError;					//Why the last Apply, Read or Write failed.
 	CChars					maszDirectories[3];			//Each scheme's directory (ITS_), empty for none.
 	CChars					mszAuthor;					//Settings' ${AUTHOR}; empty for git's user.name.
+	CIDEPaths*				mpcPaths;					//How mszError shows a folder (the content's), NULL for in full.
 
 public:
 	void				Init(void);
 	void				Kill(void);
 	void				Copy(CIDEFileTemplates* pcSource);
+	void				SetPaths(CIDEPaths* pcPaths);
 
 	bool				Read(const char* szDefaultDirectory, const char* szWorkspaceDirectory);
 	bool				Write(EIDETemplateScheme eScheme);
@@ -138,6 +143,7 @@ public:
 
 protected:
 	void				AddBuiltIns(void);
+	void				AppendErrorFolder(const char* szFolder);
 	void				Clear(void);
 	bool				ReadScheme(EIDETemplateScheme eScheme, const char* szDirectory);
 	void				AppendTemplateFile(const char* szDirectory, SIDEFileTemplate* psTemplate, CChars* pszDest);

@@ -122,6 +122,7 @@ public:
 	void					FindPreviewShown(SFindInFilesItem* psItem, Ptr<CTextArea> pPreview, bool bNewText) override;
 	bool					FindProblem(CChars* pszDest) override;
 	bool					FindChooseDirectory(const char* szDirectory, CChars* pszDest) override;
+	void					FindPreviewShownTitle(const char* szTitle, CChars* pszDest) override;
 	void					PreviewHighlighted(const char* szFileName, CArrayHighlights* pacHighlights) override;
 	void					DialogTick(void);
 

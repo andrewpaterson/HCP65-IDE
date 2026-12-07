@@ -161,6 +161,7 @@ CHECKS = [
 		'DEBUG': 'command:Navigate.GoToImplementation,edit:printchooser,edit:key:down,edit:printchooser,edit:key:enter,edit:printchooser,edit:printselection,edit:print'},
 		[r'^Chooser: Implementations of CShape::Draw  3$', r'^  >CCircle::Draw \| Shapes\.cpp:4$', r'^   CSquare::Draw \| Shapes\.cpp:16$',
 		 r'^   CRoundedSquare::Draw \| Shapes\.cpp:27$', r'^Chooser filter: \[\]$', r'^Chooser preview: Shapes\.cpp$',
+		 r'^Chooser preview header: HCP65-IDE[/\\]HCP65IDE[/\\]Checks[/\\]Input[/\\]Navigation[/\\]Shapes\.cpp$',
 		 r'^  >CSquare::Draw \| Shapes\.cpp:16$', r'^Chooser: none$', r'^Selection: \[Draw\] on line 16',
 		 r'Shapes\.cpp \(focus\) line 16: \[void CSquare::Draw\(void\)\]'], []),
 	('nav-implementations-filter', {
@@ -567,7 +568,8 @@ CHECKS = [
 		 r'Main\.cpp \* \(focus\) line 21: ', r'Shapes\.cpp \* \(focus\) line 13: ', r'^Status line: There is no edit location after this one\.$',
 		 r'^Edit locations: 3 at 2$', r'Main\.cpp \* \(focus\) line 21: '], [r'ERROR']),
 	('switcher', {
-		#The Switcher (Control+Tab): held open, the open files most recent first then the tool windows, the file before
+		#The Switcher (Control+Tab): held open, the open files most recent first (each with its folder, from the folder above
+		#its repository) then the tool windows, the file before
 		#this one selected; each Control+Tab moves on and Control+Shift+Tab back, round the ends, and letting Control go
 		#chooses.  A quick Control+Tab goes straight to the file before this one.  Select Next Tab and Select Previous
 		#Tab (Alt+Right, Alt+Left) go along the tabs, round the ends.  A tool window chosen is shown.
@@ -576,7 +578,7 @@ CHECKS = [
 		         'command:Window.Switcher,edit:switcher:release,printtabs,command:Window.Switcher,printtabs,command:Window.Switcher,printtabs,'
 		         'command:Window.NextTab,printtabs,command:Window.NextTab,printtabs,command:Window.PreviousTab,printtabs,'
 		         'edit:switcher:hold,command:Window.SwitcherBackward,command:Window.SwitcherBackward,edit:printchooser,edit:switcher:release,edit:print,edit:printrecent'},
-		[r'^Chooser: Switcher$', r'^   Main\.cpp \| ', r'^  >Shapes\.h \| ', r'^   Shapes\.cpp \| ', r'^   \[Tool Windows\]$', r'^   Solution Explorer \| $', r'^   Structure \| $', r'^   Claude \| $',
+		[r'^Chooser: Switcher$', r'^   Main\.cpp \| HCP65-IDE[/\\]HCP65IDE[/\\]Checks[/\\]Input[/\\]Navigation$', r'^  >Shapes\.h \| ', r'^   Shapes\.cpp \| ', r'^   \[Tool Windows\]$', r'^   Solution Explorer \| $', r'^   Structure \| $', r'^   Claude \| $',
 		 r'^Chooser: Switcher$', r'^  >Shapes\.cpp \| ', r'^   \[Tool Windows\]$', r'^Chooser: Switcher$', r'^  >Main\.cpp \| ',
 		 r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$', r'^Tabs: Shapes\.cpp Shapes\.h >Main\.cpp$', r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$',
 		 r'^Tabs: Shapes\.cpp Shapes\.h >Main\.cpp$', r'^Tabs: >Shapes\.cpp Shapes\.h Main\.cpp$', r'^Tabs: Shapes\.cpp Shapes\.h >Main\.cpp$',

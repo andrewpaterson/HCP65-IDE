@@ -169,6 +169,7 @@ bool CIDEAskClaude::AskClaude(const char* szRequest)
 {
 	CChars	szDirectory;
 	CChars	szFull;
+	CChars	szMessage;
 	bool	bResult;
 
 	ShowClaudeTab();
@@ -187,9 +188,11 @@ bool CIDEAskClaude::AskClaude(const char* szRequest)
 		}
 		else
 		{
-			szDirectory.Insert(0, "Claude wasn't asked: its folder [");
-			szDirectory.Append("] isn't there.  It is set in File, Settings, Claude.");
-			mpClaudePane->SetStatus(szDirectory.Text());
+			szMessage.Init("Claude wasn't asked: its folder [");
+			mpcContent->GetPaths()->AppendShown(&szMessage, szDirectory.Text());
+			szMessage.Append("] isn't there.  It is set in File, Settings, Claude.");
+			mpClaudePane->SetStatus(szMessage.Text());
+			szMessage.Kill();
 		}
 		szDirectory.Kill();
 		return false;

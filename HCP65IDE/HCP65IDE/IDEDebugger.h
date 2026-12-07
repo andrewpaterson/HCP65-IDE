@@ -149,6 +149,7 @@ typedef CArrayTemplate<SIDESourceBreakpoint>	CArrayIDESourceBreakpoints;
 //on (the stop isn't shown).
 //Design page: Docs/ide/design/debugger.md
 class CIDEBreakpoints;
+class CIDEPaths;
 
 
 class CIDEDebugger
@@ -194,6 +195,7 @@ protected:
 	size					muiSeenErrors;
 	CIDELineTables			mcLineTables;			//The programs' line tables (CleanupPlan3 G5).
 	CIDEBreakpoints*		mpcBreakpoints;			//The breakpoints it sends (CIDEBreakpoints, the content's).
+	CIDEPaths*				mpcPaths;				//How its messages show paths (the content's).
 	CChars					mszStatus;
 
 public:
@@ -232,6 +234,7 @@ public:
 	bool					AddModuleLineTable(const char* szProgram, const char* szSpace, const char* szModule);
 	CIDELineTables*			GetLineTables(void);
 	void					SetBreakpoints(CIDEBreakpoints* pcBreakpoints);
+	void					SetPaths(CIDEPaths* pcPaths);
 	CIDEBreakpoints*		GetBreakpoints(void);
 	void					BindSourceBreakpoint(SIDESourceBreakpoint* psBreakpoint);
 	void					BreakpointsChanged(void);
@@ -281,6 +284,7 @@ protected:
 	void					AddInlinedCalls(uint32 uiAddress, CArrayUint32* pauiRanges);
 	void					End(const char* szStatus);
 	void					Refused(CArrayChars* paszOutput);
+	CChars*					AppendShown(CChars* pszDest, const char* szPath);
 };
 
 

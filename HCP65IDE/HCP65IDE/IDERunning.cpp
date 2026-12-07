@@ -177,7 +177,7 @@ bool CIDERunning::Start(void)
 		if (bResult)
 		{
 			szMessage.Set("Running: ");
-			szMessage.Append(szExecutable);
+			mpcContent->GetPaths()->AppendShown(&szMessage, szExecutable.Text());
 			for (i = 0; i < aszArguments.NumElements(); i++)
 			{
 				szMessage.Append(' ');
@@ -186,7 +186,7 @@ bool CIDERunning::Start(void)
 			ShowMessage(szMessage.Text());
 			bResult = mcProcess.Start(szExecutable.Text(), &aszArguments, szDirectory.Empty() ? NULL : szDirectory.Text());
 			szMessage.Set("Could not start ");
-			szMessage.Append(szExecutable);
+			mpcContent->GetPaths()->AppendShown(&szMessage, szExecutable.Text());
 			szMessage.Append('.');
 		}
 		aszArguments.Kill();

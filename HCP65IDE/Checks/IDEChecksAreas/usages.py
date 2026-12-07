@@ -391,9 +391,11 @@ CHECKS = [
 		[r'^Find \[Parse\]: \d+\+? matches in \d+\+? files', r'^  CCalcObject\* CCalculatorParser::Parse\(const char\* szText\)  \[CalculatorParser\.cpp 57\]  match 32\+5$',
 		 r"^Occurrences of 'Parse' in BaseLib  \d+ matches in \d+ files"], [r'\[CalculatorParser\.cpp 33\]', r'ERROR']),
 	('find-in-directory', {
-		#In a directory and under it, whatever is in a project.
+		#In a directory and under it, whatever is in a project; the preview's header shows its path from the folder above its
+		#repository (NextIDEWork.txt item 18).
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'FIND': '2:-:class CCalculatorParser', 'FIND_DIRECTORY': os.path.join(ROOT, 'CommonLibraries', 'Libraries')},
 		[r'^Find \[class CCalculatorParser\]: 1 match in 1 file', r'^  class CCalculatorParser  \[CalculatorParser\.h 29\]  match 0\+23$',
+		 r'^Preview header: CommonLibraries[/\\]Libraries[/\\]BaseLib[/\\]CalculatorParser\.h$',
 		 r"^Occurrences of 'class CCalculatorParser' in .*Libraries  1 match in 1 file$", r'^  CalculatorParser\.h  1 match$'], [r'ERROR']),
 	('find-in-current-file', {
 		#The Current File scope: only the active file is searched, though others have the text.

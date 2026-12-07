@@ -418,7 +418,7 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 			//gives, Jump to Source for F4), claudeclick:<request|conversation|send|stop|new> (that part of the Claude
 			//tab pressed, through the window), claudetype:<text> (typed to whatever has the keys), printclaude (where
 			//the Claude tab's parts are, which has the keys, and its texts) and printchooser (the open chooser of
-			//places: its title, its rows with the selected one marked, its filter and its preview's file).
+			//places: its title, its rows with the selected one marked, its filter and its preview's file and header).
 			//What each open file's caret line then is is printed.
 			aszOpen.Init();
 			aszOpen.Split(getenv("HCP65_IDE_EDIT"), ',');
@@ -1468,6 +1468,7 @@ void CIDEScript::RunFind(const char* szFind)
 	}
 	pPreview = pFind->GetPreview()->GetTextArea();
 	printf("Preview: %s line %d of %d\n", GetIDEFileNamePart(pFind->GetPreviewTitle()), (int)pPreview->FindLine(pPreview->GetCaretPosition()) + 1, (int)pPreview->NumLines());
+	printf("Preview header: %s\n", pFind->GetCodePreview()->GetShownTitle());
 
 	if (pFind->Approve() && pFindInFiles->OpenFindChoice() && mpcContent->GetDocuments()->GetCaretPlace(&iLine, &iColumn))
 	{
@@ -1792,8 +1793,9 @@ void CIDEScript::ClickEditor(int32 iClicks, const char* szPlace)
 // a symbol's usages...): "Chooser: <its title>", then a line for each row,
 // "  >CDrum::Fill | Drum.cpp:22" ('>' before the selected one, a heading
 // in brackets), "Chooser filter: [<what is typed in it>]" if it has a
-// field and "Chooser preview: <the file its preview shows>" if it has a
-// preview; "Chooser: none" if none is open.
+// field, "Chooser preview: <the file its preview shows>" and "Chooser
+// preview header: <its header, the path as shown>" if it has a preview;
+// "Chooser: none" if none is open.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::PrintChooser(void)
@@ -1829,6 +1831,7 @@ void CIDEScript::PrintChooser(void)
 	if (pPopup->GetPreview().IsNotNull())
 	{
 		printf("Chooser preview: %s\n", GetIDEFileNamePart(pPopup->GetPreview()->GetTitle()));
+		printf("Chooser preview header: %s\n", pPopup->GetPreview()->GetShownTitle());
 	}
 	fflush(stdout);
 }

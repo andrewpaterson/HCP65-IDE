@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
 #include "IDEFileTemplates.h"
+#include "IDEPaths.h"
 
 
 //What a template's text can use (the Templates page shows it under the text): a file's, an include's, a code
@@ -235,6 +236,7 @@ void CIDEFileTemplates::Init(void)
 	masTemplates.Init();
 	mszError.Init();
 	mszAuthor.Init();
+	mpcPaths = NULL;
 	for (i = 0; i < 3; i++)
 	{
 		maszDirectories[i].Init();
@@ -300,6 +302,32 @@ void CIDEFileTemplates::Copy(CIDEFileTemplates* pcSource)
 		maszDirectories[i].Set(pcSource->maszDirectories[i]);
 	}
 	mszAuthor.Set(pcSource->mszAuthor);
+	mpcPaths = pcSource->mpcPaths;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFileTemplates::SetPaths(CIDEPaths* pcPaths) { mpcPaths = pcPaths; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A folder in mszError, as the IDE shows it (CIDEPaths).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFileTemplates::AppendErrorFolder(const char* szFolder)
+{
+	if (mpcPaths)
+	{
+		mpcPaths->AppendShown(&mszError, szFolder);
+	}
+	else
+	{
+		mszError.Append(szFolder);
+	}
 }
 
 
@@ -516,7 +544,9 @@ bool CIDEFileTemplates::ReadScheme(EIDETemplateScheme eScheme, const char* szDir
 	cFile.Kill();
 	if (!bResult)
 	{
-		mszError.Append(mszError.Empty() ? "" : " ")->Append("The templates in ")->Append(szFolder)->Append(" couldn't all be read.");
+		mszError.Append(mszError.Empty() ? "" : " ")->Append("The templates in ");
+		AppendErrorFolder(szFolder.Text());
+		mszError.Append(" couldn't all be read.");
 	}
 	szIndex.Kill();
 	szFolder.Kill();
@@ -633,7 +663,9 @@ bool CIDEFileTemplates::Write(EIDETemplateScheme eScheme)
 	aszWritten.Kill();
 	if (!bResult)
 	{
-		mszError.Append("The templates couldn't all be written to ")->Append(szFolder)->Append('.');
+		mszError.Append("The templates couldn't all be written to ");
+		AppendErrorFolder(szFolder.Text());
+		mszError.Append('.');
 	}
 	szFolder.Kill();
 	return bResult;

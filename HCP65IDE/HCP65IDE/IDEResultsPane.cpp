@@ -454,9 +454,9 @@ int32 CIDEResultsPane::AddTitle(const char* szTitle)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file's group under iParent: its name, szDetail after it, its icon and
-// its full name for its tool tip and Export; opened.  Each results window
-// says its own detail (CleanupPlan3 A14: five wrote this out).
+// A file's group under iParent: its name, szDetail after it and the icon
+// of its type (from szFileName); opened.  Each results window says its own
+// detail (CleanupPlan3 A14: five wrote this out).
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CIDEResultsPane::AddFileGroup(int32 iParent, const char* szFileName, const char* szDetail)

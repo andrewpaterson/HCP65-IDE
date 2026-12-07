@@ -873,13 +873,15 @@ int32 CIDEUsages::AddGroupNode(int32 iParent, const char* szName, size uiCount, 
 //////////////////////////////////////////////////////////////////////////
 //
 // The node of the file whose rows are the uiCount from uiFirst of
-// pasRows: "Calculator.cpp  3", with its folder after it if the file
-// before or after it in the group is another of that name.
+// pasRows: "Calculator.cpp  3", with its folder after it, as the IDE
+// shows paths (CIDEPaths), if the file before or after it in the group is
+// another of that name.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CIDEUsages::AddFileNode(int32 iParent, SIDEUsageRow* pasRows, size uiRows, size uiFirst, size uiCount)
 {
 	CChars		szDetail;
+	CChars		szFolder;
 	const char*	szFile;
 	const char*	szName;
 	int32		iNode;
@@ -894,7 +896,10 @@ int32 CIDEUsages::AddFileNode(int32 iParent, SIDEUsageRow* pasRows, size uiRows,
 	if (bShared && (szName > szFile + 1))
 	{
 		szDetail.Append("  ");
-		szDetail.AppendSubString(szFile, szName - 1);
+		szFolder.Init();
+		szFolder.AppendSubString(szFile, szName - 1);
+		mpcContent->GetPaths()->AppendShown(&szDetail, szFolder.Text());
+		szFolder.Kill();
 	}
 	iNode = mpSearch->mpPane->AddFileGroup(iParent, szFile, szDetail.Text());
 	szDetail.Kill();

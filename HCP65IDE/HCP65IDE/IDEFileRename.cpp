@@ -1282,7 +1282,7 @@ bool CIDEFileRename::ShowRenameFile(const char* szFileName)
 	if (!IsRenamable(szFileName))
 	{
 		szPrompt.Init("Can't rename ");
-		szPrompt.Append(szFileName);
+		mpcContent->GetPaths()->AppendShown(&szPrompt, szFileName);
 		szPrompt.Append(": it isn't one of the solution's files.");
 		mpcContent->ShowStatus(szPrompt.Text());
 		szPrompt.Kill();

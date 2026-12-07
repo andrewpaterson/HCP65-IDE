@@ -103,7 +103,8 @@ void CIDENavigator::Free(void)
 //
 // Go to Class (uiTab 0) and Go to Symbol (2) find the index's symbols
 // declared in the projects' files, Go to File (1) the files.  A file is
-// shown by its name, with its folder, "~" for the home folder, after it.
+// shown by its name, with its folder after it, as the IDE shows paths
+// (CIDEPaths).
 // The content is its Go to dialog's searcher.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -118,10 +119,9 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 	SNameMatch	sMatch;
 	const char*	szPath;
 	CChars		szFolder;
+	CChars		szShownFolder;
 	CChars		szName;
 	CFileUtil	cFileUtil;
-	const char*	szHome;
-	size		uiHome;
 	bool		bActive;
 	bool		bIsActive;
 
@@ -147,8 +147,6 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 		return;
 	}
 
-	szHome = getenv("HOME");
-	uiHome = szHome ? strlen(szHome) : 0;
 	for (i = 0; i < pcCodeModel->NumProjectFiles(); i++)
 	{
 		szPath = pcCodeModel->GetProjectFile(i);
@@ -157,11 +155,10 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 			szName.Init();
 			szFolder.Init();
 			cFileUtil.SplitPath(szPath, &szName, &szFolder);
-			if ((uiHome > 0) && (strncmp(szFolder.Text(), szHome, uiHome) == 0))
-			{
-				szFolder.Replace(szHome, "~");
-			}
-			pcDest->Add(szName.Text(), szFolder.Text(), miGoToFileIcon + (int32)FindIDEFileType(szPath), i, &sMatch);
+			szShownFolder.Init();
+			mpcContent->GetPaths()->AppendShown(&szShownFolder, szFolder.Text());
+			pcDest->Add(szName.Text(), szShownFolder.Text(), miGoToFileIcon + (int32)FindIDEFileType(szPath), i, &sMatch);
+			szShownFolder.Kill();
 			szFolder.Kill();
 			szName.Kill();
 		}
