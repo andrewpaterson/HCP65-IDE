@@ -1135,6 +1135,19 @@ void CIDEScript::CommandConfigurationbox(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// dock:<move>
+// One of HCP65_IDE_DOCK's moves (RunDockMove) made now: for a tool window
+// placed after the script starts (the debugger's, when debugging starts).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandDock(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	RunDockMove(szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // printkeymap:
 // The user's keys, as they're kept.
 //

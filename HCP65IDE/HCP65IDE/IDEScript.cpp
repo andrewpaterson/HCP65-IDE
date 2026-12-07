@@ -980,6 +980,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "waitindex", false, false, &CIDEScript::CommandWaitindex },
 		{ "printconfig", false, false, &CIDEScript::CommandPrintconfig },
 		{ "configurationbox", false, false, &CIDEScript::CommandConfigurationbox },
+		{ "dock:", true, false, &CIDEScript::CommandDock },
 		{ "printkeymap", false, false, &CIDEScript::CommandPrintkeymap },
 		{ "printproblems", false, false, &CIDEScript::CommandPrintproblems },
 		{ "printindexing", false, false, &CIDEScript::CommandPrintindexing },
