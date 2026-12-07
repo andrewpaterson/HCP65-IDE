@@ -146,8 +146,8 @@ Variable offering the function a call calls.  Open: Extract Superclass on a clas
 tab's picture (left out: it shows the emulator's absolute path).
 
 
-Part 3: Extract Superclass between a class and its base (planned 2026-12-07, not built)
-----------------------------------------------------------------------------------------
+Part 3: Extract Superclass between a class and its base (planned 2026-12-07, answers folded in)
+-----------------------------------------------------------------------------------------------
 The ruling (2026-12-07): the new class goes between the class and its base, as IntelliJ's does.  Java has one
 superclass, so there IntelliJ makes "Square extends Shape" into "Polygon extends Shape" and "Square extends Polygon".
 Whether CLion does the same in C++ isn't known; nothing here relies on it.
@@ -176,18 +176,24 @@ B. The class's bases are read from its syntax, not its text: the class's header 
    written (so "CBox<M>", "Shapes::CShape", "virtual", attributes and a pack's "..." come as they are) and its
    access.  DeriveFromExtracted's own scan for a ':' that isn't "::" goes.  Where no access is written, the class's
    default is written out (public for a struct, private for a class), as the new class is always a class.
-C. The new class takes the bases: "class CPolygon : public CShape".  Which of them when there are several is Q5;
-   with what access is Q7.  SIDEClassExtraction gains szBases, the new class's base list, and MakeExtractedHeader
-   writes it after the name.
-D. The class's base list, from its ':' to the end of its last base, becomes ": public CPolygon" (with the template's
-   arguments, as szUsed has them now): one replacement, so it can't overlap the members' edits.
+C. The new class takes all the class's bases, in their order (Q5): "class CPolygon : public CShape, public
+   CNamed".  Each keeps the access the class derived with, written out, a private one made protected (Q7):
+   "class CSquare : private CShape" gives "class CPolygon : protected CShape".  SIDEClassExtraction gains szBases,
+   the new class's base list, and MakeExtractedHeader writes it after the name.
+D. The class's base list, from its ':' to the end of its last base, becomes ": public CPolygon", public whatever
+   the bases were (Q7), with the template's arguments as szUsed has them now: one replacement, so it can't overlap
+   the members' edits.
 E. A class template whose base list names its parameters ("CCrate<M> : public CBox<M>") makes the new class a
    template of the same parameters even if nothing that moves names them (NamesParameters looks at the bases too),
    as CSized<M> : public CBox<M> can't be written otherwise.
 F. Includes: the new header already starts with the class's header's #includes (AppendIncludes), which have the
    base's header, so Polygon.h has Shape.h.  The class's header keeps its own #includes.  Where a base is declared in
    the class's own header (CBox, in Crate.h with CCrate) the new header can't include it: Crate.h would #include
-   Sized.h above CBox.  What to do then is Q6.
+   Sized.h above CBox.  Then (Q6) the new class goes in the class's header, just above the class (and so below
+   its base), and gets no header of its own: no file is made for it and no #include is added.  Its functions
+   defined outside the class go to the class's source file, after the class's own, as Pull Members Up places a
+   base class's; a template's go with their bodies in the class, as now.  The status line then names the class's
+   header ("in Crate.h").
 G. Init: nothing changes.  CSquare's "CShape::Init(...)" still names its indirect base, which is legal and calls the
    same function as before; a moved Init that calls CShape::Init now calls its own direct base, where today it fails.
    Rewriting the call to CPolygon::Init would call the same CShape::Init and is left out.
@@ -196,14 +202,17 @@ H. Overrides: a moved function keeps its override, and overrides again.  "Make a
    which is legal C++; the class keeps its own, marked override, as now.
 I. Problems Detected: FindConflicts stays as it is.  With the new class below the base, a moved member's use of the
    base's members is right, and a use of the class's own that isn't moving is still reported.
-J. The status line, undo and the files made don't change: one undo puts it all back, as now.
+J. Undo doesn't change: one undo puts it all back, as now.  The status line and the files made change only as F
+   says.
 K. The code's comments: IDEExtractClass.h's class comment (Extract Superclass: "and the class derives from it, the
    new class from the class's bases") and DeriveFromExtracted's.
 
 Checks (introducing.py; all IDE checks and the site's strict build run after):
   extract-superclass               changed: "class CDrum : public CBarrel" and Barrel.h's "class CBarrel : public
                                    CVessel"; Drum.cpp's "CVessel::Init(iVolume);" unchanged (G).
-  extract-superclass-template      changed, as Q6 says (CBox is in Crate.h).
+  extract-superclass-template      changed (F, Q6: CBox is in Crate.h): no Sized.h; Crate.h has
+                                   "template<class M>", "class CSized : public CBox<M>" with Size, between CBox
+                                   and CCrate, and "class CCrate : public CSized<M>"; the status says "in Crate.h".
   extract-superclass-between       new, in a copy of Pictures/Navigation: CPolygon from CSquare with Area (an
                                    override) and a field; Polygon.h has "class CPolygon : public CShape" and
                                    #include "Shape.h", Area keeps override, Shapes.h has "class CSquare : public
@@ -211,8 +220,9 @@ Checks (introducing.py; all IDE checks and the site's strict build run after):
                                    CShape, CPolygon, CSquare; and command:Build.Build,built builds it with no error.
   extract-superclass-base-use      new: a moved function that uses its base's protected field: no Conflict line, and
                                    it builds.
-  extract-superclass-bases         new, as Q5 and Q7 say: several bases; a struct's unwritten public; a protected
-                                   base; a virtual base; a qualified base name.
+  extract-superclass-bases         new: several bases, all taken (Q5); a struct's unwritten public written out; a
+                                   protected base kept protected and a private one made protected (Q7); a virtual
+                                   base; a qualified base name; each class derives from the new one public.
   extract-interface                unchanged: an interface is still a second base (A).
   Before relying on a build in a check, its solution is built once as it is, to know it builds.
 
