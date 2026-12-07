@@ -663,7 +663,7 @@ bool CIDEScript::FindSnapshotPartSized(const char* szPart, SInt32Vec2* psTopLeft
 //////////////////////////////////////////////////////////////////////////
 //
 // Where a part of the window is, its top left and the pixel after its
-// bottom right: "editor" (the active file's dock group, its tabs and its
+// bottom right: "editor" (the active document's dock group, a file's or a diff's, its tabs and its
 // editor), "popup" (the last popup opened: a chooser, a menu, a list),
 // "menubar", "toolbar", "window", "lines:<first>-<last>" (those lines of
 // the active editor, from 1: from its gutter to the end of the longest,
@@ -725,10 +725,8 @@ bool CIDEScript::FindSnapshotPart(const char* szPart, SInt32Vec2* psTopLeft, SIn
 	}
 	else if (StringCompare(szPart, "editor") == 0)
 	{
-		if (mpcContent->GetDocuments()->GetActiveTab().IsNotNull())
-		{
-			pPane = mpcContent->GetDocuments()->GetActiveTab()->GetDockPane();
-		}
+		//The active document's: a file's editor, or a diff.
+		pPane = mpcContent->GetDock()->GetActiveDocument();
 	}
 	else if (StringCompare(szPart, "popup") == 0)
 	{
