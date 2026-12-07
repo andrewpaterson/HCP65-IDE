@@ -89,7 +89,8 @@ struct SIDEScriptStep
 //  HCP65_IDE_STARTUP_PROJECT  <solution>:<project>, a solution's startup project set and each solution's printed.
 //  HCP65_IDE_FIND        <scope>:<options>:<text>, Find in Files' results printed, the first opened and all of them
 //                        listed in the Find tool window (RunFind); HCP65_IDE_FIND_DIRECTORY is scope 2's directory.
-//  HCP65_IDE_DOCK        a comma separated list of dock moves: <action>:<pane ID> or reset (RunDockMove).
+//  HCP65_IDE_DOCK        a comma separated list of dock moves: <action>:<pane ID>, size:<pane ID>:<pixels> or
+//                        reset (RunDockMove).
 //  HCP65_IDE_DEBUG       the debug script: the debugger's commands (CIDEDebugging::RunDebugScript) and these, the IDE's
 //                        (RunCommand): goto:<tab>[:<pattern>], rename, closetab, closeall, exit, gotosource,
 //                        switchfile, printtabs, tabmenu and contextmenu.
@@ -167,6 +168,7 @@ public:
 	void		PrintPaneToolbar(Ptr<CIDEResultsPane> pPane);
 	void		ClickPaneTool(Ptr<CIDEResultsPane> pPane, const char* szCaption);
 	void		RunDockMove(const char* szMove);
+	void		RunDockSize(const char* szPaneAndSize);
 
 	void	WatchDialog(Ptr<CDialog> pDialog) override;
 	void	StopWatchingDialog(void) override;

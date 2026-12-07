@@ -220,6 +220,12 @@ CHECKS = [
 		 r'^Hidden by Hide All: Solution Explorer, Claude, Debug, Run, TODO, Problems, Indexing, Build, Hierarchy, Duplicates, Find, Find Usages$',
 		 r'^Tool windows: Solution Explorer \(front\), Structure \(hidden\), Find Usages 1, Find 2, Duplicates 3, Bookmarks \(hidden\), Hierarchy 4 \(front\), Build 5, Indexing 6, Problems 7, TODO 8, Run 9, Debug 10, Locals \(hidden\), Call Stack \(hidden\), Autos \(hidden\), Watch 1 \(hidden\), Watch 2 \(hidden\), Watch 3 \(hidden\), Watch 4 \(hidden\), Claude 11$',
 		 r'^Hidden by Hide All: none$', r'Main\.cpp \(focus\) line 6: '], [r'ERROR']),
+	('dock-size', {
+		#HCP65_IDE_DOCK's size:<pane>:<pixels> makes the pane's group that tall, as its sash dragged would: the
+		#pictures' tool windows (IDEImages.py) are taller than the bottom's 180.  A pane that isn't there is logged.
+		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DOCK': 'size:Build:300,size:NoSuchPane:300',
+		'DEBUG': 'command:View.Build,edit:printtoolwindows'},
+		[r'^Tool window areas: Solution Explorer 5,72 320x699, Build 330,471 945x300$', r'No docked pane \[NoSuchPane\]'], []),
 	('tool-windows-hide-all', {
 		#Hide All Tool Windows: every docked tool window is hidden and the editor has the keys; again, they are back
 		#where they were, each group as large, its tabs in their order and the same tab in front.  Windows shown by

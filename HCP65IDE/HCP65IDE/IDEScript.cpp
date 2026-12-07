@@ -357,7 +357,8 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		if (getenv("HCP65_IDE_DOCK") != NULL)
 		{
 			//A comma separated list of moves, each as a pane's window position menu does it: float:<pane>,
-			//dock:<pane>, autohide:<pane>, hide:<pane>, document:<pane>, show:<pane>, and reset.  Panes are named
+			//dock:<pane>, autohide:<pane>, hide:<pane>, document:<pane>, show:<pane>, and reset; size:<pane>:<pixels>
+			//as its sash dragged sets.  Panes are named
 			//by their IDs in the layout file (SolutionExplorer, FindUsages, Build, Indexing, Debug, Claude).
 			aszOpen.Init();
 			aszOpen.Split(getenv("HCP65_IDE_DOCK"), ',');
@@ -2426,6 +2427,12 @@ void CIDEScript::RunDockMove(const char* szMove)
 	{
 		return;
 	}
+	if (strncmp(szMove, "size:", 5) == 0)
+	{
+		//size:<pane>:<pixels>, the pane's group that tall (or wide) across its split, as its sash dragged makes it.
+		RunDockSize(szColon + 1);
+		return;
+	}
 	pPane = pDock->GetPane(szColon + 1);
 	if (pPane.IsNull())
 	{
@@ -2460,6 +2467,39 @@ void CIDEScript::RunDockMove(const char* szMove)
 	szAction.Kill();
 }
 
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// HCP65_IDE_DOCK's size:<pane>:<pixels>: the pane's group made that size
+// along the split it is in (the bottom tool windows' height), for the
+// pictures' tool windows (IDEImages.py).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::RunDockSize(const char* szPaneAndSize)
+{
+	const char*			szColon;
+	CChars				szPane;
+	Ptr<CDockPane>		pPane;
+
+	szColon = strrchr(szPaneAndSize, ':');
+	if (szColon == NULL)
+	{
+		return;
+	}
+	szPane.Init(szPaneAndSize, 0, (size)(szColon - szPaneAndSize));
+	pPane = mpcContent->GetDock()->GetPane(szPane.Text());
+	if (pPane.IsNull() || pPane->GetGroup().IsNull())
+	{
+		gcLogger.Error2(__METHOD__, " No docked pane [", szPane.Text(), "].", NULL);
+	}
+	else
+	{
+		pPane->GetGroup()->SetDockSize(atoi(szColon + 1));
+		mpcContent->GetWindow()->InvalidateLayout();
+	}
+	szPane.Kill();
+}
 
 
 //////////////////////////////////////////////////////////////////////////

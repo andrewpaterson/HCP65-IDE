@@ -111,7 +111,12 @@ void CIDEWindowTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds, 
 		}
 		else
 		{
-			//The window would otherwise wait for input before the next tick.
+			//The window would otherwise wait for input before the next tick.  It is laid out as a paint would: work posted
+			//to the next tick waits for its components' sizes (CCodePreview::Centre, a results pane's preview).
+			if (pWindow->IsLayoutDirty())
+			{
+				pWindow->Layout();
+			}
 			pWindow->Invalidate();
 			pWindow->RequestTick(0);
 		}

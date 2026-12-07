@@ -71,7 +71,10 @@ margin ([`CIDEScript::SaveSnapshot`]): a tool window by its pane's ID, the edito
 the menu bar or the toolbar, or several of them together ([`CIDEScript::FindSnapshotPart`]), each cut to a size from
 its top left where it is larger than what it shows ([`CIDEScript::FindSnapshotPartSized`]).  The parts are named
 rather than measured, so a picture still shows its feature after the layout changes.  A dialog's picture is its own
-window (`#!text HCP65_IDE_DIALOG_SNAPSHOT`).
+window (`#!text HCP65_IDE_DIALOG_SNAPSHOT`).  A tool window's picture makes its group taller than the bottom's 180
+pixels with the dock move `size:<pane>:<pixels>` ([`CIDEScript::RunDockSize`]).  The snapshot's countdown is in ticks,
+which come faster than the frame rate paints, so each tick lays out a window whose layout changed (a preview's
+centring, posted to the next tick, waits for its size) and the window is painted once more before it is saved.
 
 [`CIDEScript`] runs the steps (`HCP65_IDE_EDIT`, and the IDE's commands in `HCP65_IDE_DEBUG`).  Each step is a row
 of a table, its name (whole, or a prefix an argument follows), whether it needs a file open, and the function that
