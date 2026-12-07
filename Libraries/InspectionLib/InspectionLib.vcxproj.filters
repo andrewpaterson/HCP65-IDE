@@ -72,6 +72,9 @@
     <ClCompile Include="UnreachableCode.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="NameVariantPair.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h">
@@ -138,6 +141,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnreachableCode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="NameVariantPair.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

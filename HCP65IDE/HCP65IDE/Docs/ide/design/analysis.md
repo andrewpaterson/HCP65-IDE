@@ -29,6 +29,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CSingleImplementation`], [`CNeverOverriddenVirtual`], [`CTemplateOneInstantiation`] | An abstract class with one derived class, a virtual nothing overrides, a template with one set of arguments. |
 | [`CRedundantDeclaration`] | A function declared in two files or more. |
 | [`CUnreachableCode`] | A statement after a jump in its block. |
+| [`CNameVariantPair`] | An unused function beside a used variant of its name. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -408,6 +409,17 @@ same block ([`SCPPIndexStatement`]'s block), reported at that statement.  Not on
 starts, nor an empty one.  The one found, in [`CMSVCBuild`], followed a `return` inside `#ifndef _WIN32`: under
 Windows the rest runs.  So a jump inside an `#if` isn't judged ([`CAnalysis::IsConditional`]).  Measured 2026-12-07
 (Release): none in either repository after that.  Review until it has found some.
+
+## NameVariantPair
+
+AnalysisPlan.txt S1 (Ebrahimi's old code kept beside its replacement): a function nothing calls, its signature its
+own ([`CAnalysis::IsOwnSignature`]), whose name in the same scope is a used function's with a marker taken off, put
+on or changed for another: `Old`, `#!text New`, `Orig`, `Original`, `Backup`, `Legacy`, `V1` or `V2`, at the name's end or
+its start (`ParseOld` beside `Parse`, `DrawV2` beside `DrawV1`).  A function is used if a call reads it or a body
+other than its own has its name, as UnusedFunction judges.  The first run had digits, `Prev` and `Copy` as markers:
+its 4 in CommonLibraries were [`Min`] beside `Min3`, `GetInt2` and `GetInt3` beside `GetInt`, and `ClearPrev` beside
+`Clear`, none of them a replaced version, so those markers were taken out.  Measured 2026-12-07 (Release): none in
+either repository.  Review until it has found some.
 
 ## Threads
 

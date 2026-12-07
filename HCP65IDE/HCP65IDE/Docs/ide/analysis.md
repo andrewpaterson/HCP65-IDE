@@ -51,6 +51,7 @@ to date.
 | TemplateOneInstantiation (review) | A program's class template only ever used with one set of arguments. | Make it a class of those arguments. |
 | RedundantDeclaration (review) | A function declared in two files or more: each declaration a copy to keep in step.  Listed once, at the first. | Declare it once, in a header the others include. |
 | UnreachableCode (review) | A statement after a `return`, `break`, `continue`, `goto` or `throw` in the same block.  Not one a `case`, `default` or label starts, nor one after a jump inside an `#if`. | Delete it, or move it before the jump. |
+| NameVariantPair (review) | A function nothing calls whose name, in the same scope, is a used one's with `Old`, `#!text New`, `Orig`, `Original`, `Backup`, `Legacy`, `V1` or `V2` taken off, put on or changed (`ParseOld` beside `Parse`). | Delete it with Safe Delete, or call it instead and delete the other. |
 
 ## Keeping a finding out
 

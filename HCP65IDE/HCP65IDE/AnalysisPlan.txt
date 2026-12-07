@@ -1000,6 +1000,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      HCP65-IDE none; CommonLibraries 35, 34 of them tests' helpers declared in each test file.
      UnreachableCode done 2026-12-07, Review: none in either (the one found followed a return inside #ifndef _WIN32,
      so a jump inside an #if isn't judged).
+     NameVariantPair done 2026-12-07, Review: none in either.  The first run's 4 were digit, Prev and Copy markers
+     (Min beside Min3, ClearPrev beside Clear), so the markers are only Old, New, Orig, Original, Backup, Legacy, V1
+     and V2.
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.

@@ -45,6 +45,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TemplateOneInstantiation.h"
 #include "RedundantDeclaration.h"
 #include "UnreachableCode.h"
+#include "NameVariantPair.h"
 #include "Analysis.h"
 
 
@@ -130,7 +131,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[19];
+	CInspection*	apcInspections[20];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -152,7 +153,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[16] = NewMalloc<CTemplateOneInstantiation>();
 	apcInspections[17] = NewMalloc<CRedundantDeclaration>();
 	apcInspections[18] = NewMalloc<CUnreachableCode>();
-	for (i = 0; i < 19; i++)
+	apcInspections[19] = NewMalloc<CNameVariantPair>();
+	for (i = 0; i < 20; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

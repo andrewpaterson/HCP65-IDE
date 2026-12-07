@@ -23,6 +23,7 @@ void TestVirtuals(void);
 void TestTemplateOneInstantiation(void);
 void TestRedundantDeclaration(void);
 void TestUnreachableCode(void);
+void TestNameVariantPair(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -57,6 +58,7 @@ int __cdecl main(void)
 	TestTemplateOneInstantiation();
 	TestRedundantDeclaration();
 	TestUnreachableCode();
+	TestNameVariantPair();
 
 	MemoryKill();
 	TypeConverterKill();

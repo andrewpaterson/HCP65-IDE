@@ -60,6 +60,9 @@
     <ClCompile Include="TestUnreachableCode.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestNameVariantPair.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
