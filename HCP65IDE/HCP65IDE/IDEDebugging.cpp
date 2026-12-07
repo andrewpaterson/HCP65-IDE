@@ -166,7 +166,7 @@ void CIDEDebugging::AddCommands(Ptr<CCommandSet> pCommands)
 	CColourFormatHelper	cFormat;
 
 	mpcContent->GetWindow()->GetColourFormat(&cFormat);
-	pCommands->Add("Debug.Start", "Start Debugging", "F5", CIDEIcons::CreateRunIcon(IRI_Debug, &cFormat), this, &CIDEDebugging::StartDebugging);
+	pCommands->Add("Debug.Start", "Start Debugging", "F5", CIDEIcons::CreateRunIcon(IRI_Debug, mpcContent->GetTheme()->GetColour(TC_Icon), &cFormat), this, &CIDEDebugging::StartDebugging);
 	pCommands->Add("Debug.Stop", "Stop Debugging", "Shift+F5", pNoIcon, this, &CIDEDebugging::StopDebugging);
 	pCommands->Add("Debug.Restart", "Restart", "Control+Shift+F5", pNoIcon, this, &CIDEDebugging::RestartDebugging);
 	pCommands->Add("Debug.BreakAll", "Break All", "Control+Pause/Break", pNoIcon, this, &CIDEDebugging::BreakAll);
@@ -174,7 +174,7 @@ void CIDEDebugging::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Debug.StepInto", "Step Into", "F11", pNoIcon, this, &CIDEDebugging::StepInto);
 	pCommands->Add("Debug.StepOver", "Step Over", "F10", pNoIcon, this, &CIDEDebugging::StepOver);
 	pCommands->Add("Debug.StepOut", "Step Out", "Shift+F11", pNoIcon, this, &CIDEDebugging::StepOut);
-	pCommands->Add("Run.Profile", "Profile", "", CIDEIcons::CreateRunIcon(IRI_Profile, &cFormat), this, &CIDEDebugging::StartProfiling);
+	pCommands->Add("Run.Profile", "Profile", "", CIDEIcons::CreateRunIcon(IRI_Profile, mpcContent->GetTheme()->GetColour(TC_Icon), &cFormat), this, &CIDEDebugging::StartProfiling);
 	pCommands->Add("Run.ShowProfile", "Show Profile", "", pNoIcon, this, &CIDEDebugging::ShowProfile);
 	pCommands->Add("Run.ClearProfile", "Clear Profile", "", pNoIcon, this, &CIDEDebugging::ClearProfile);
 	mpcContent->GetBreakpoints()->AddCommands(pCommands);

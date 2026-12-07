@@ -8,8 +8,9 @@ code model parses the files as its solution configuration builds them.  A pair t
 box just changed and takes the first configuration with it.  Each box's last item, Edit Build Configurations...,
 edits the build configurations.
 
-Beside them are IntelliJ IDEA's Run (the green triangle: Start Without Debugging, Ctrl+F5), Debug (the bug: Start
-Debugging, F5) and Profile (the stopwatch: [Profile](profiling.md)).  What they run is the **run configuration**
+Beside them are IntelliJ IDEA's Run (the green triangle: Start Without Debugging, Ctrl+F5), Debug (a grey bug: Start
+Debugging, F5) and Profile (a grey stopwatch: [Profile](profiling.md)), the last two with a small green triangle in
+their corner.  What they run is the **run configuration**
 that builds the chosen pair: the first in the workspace's list that does, or, if none does, a default one named
 after the pair (`Debug|Win32`), made when the pair is chosen.
 

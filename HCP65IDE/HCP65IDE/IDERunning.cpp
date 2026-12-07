@@ -102,8 +102,8 @@ void CIDERunning::AddCommands(Ptr<CCommandSet> pCommands)
 	CColourFormatHelper	cFormat;
 
 	mpcContent->GetWindow()->GetColourFormat(&cFormat);
-	mpRunIcon = CIDEIcons::CreateRunIcon(IRI_Run, &cFormat);
-	mpStopIcon = CIDEIcons::CreateRunIcon(IRI_Stop, &cFormat);
+	mpRunIcon = CIDEIcons::CreateRunIcon(IRI_Run, mpcContent->GetTheme()->GetColour(TC_Icon), &cFormat);
+	mpStopIcon = CIDEIcons::CreateRunIcon(IRI_Stop, mpcContent->GetTheme()->GetColour(TC_Icon), &cFormat);
 	pCommands->Add("Run.Start", "Start Without Debugging", "Control+F5", mpRunIcon, this, &CIDERunning::StartOrStop);
 	pStop = pCommands->Add("Run.Stop", "Stop Running", "", Ptr<CImageCel>(), this, &CIDERunning::Stop);
 	pStop->SetEnabledCheck(this, &CIDERunning::IsRunning);

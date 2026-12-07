@@ -531,12 +531,14 @@ Ptr<CImageCel> CIDEIcons::CreateToolIcon(EIDEToolIcon eIcon, ARGB32 sColour, CCo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The main toolbar's icons: Run a triangle, Debug a bug (a body, a head,
-// three legs a side and two feelers), Profile a stopwatch (a ring, its
-// button and a hand), all green; Stop a red square.
+// The main toolbar's icons: Run a green triangle and Stop a red square.
+// Debug a bug (a body, a head, three legs a side and two feelers) and
+// Profile a stopwatch (a ring, its button and a hand), both in sGrey and
+// each with a small green Run triangle in its bottom right corner; what
+// of the bug or the watch would touch the triangle is left out.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImageCel> CIDEIcons::CreateRunIcon(EIDERunIcon eIcon, CColourFormatHelper* pcFormat)
+Ptr<CImageCel> CIDEIcons::CreateRunIcon(EIDERunIcon eIcon, ARGB32 sGrey, CColourFormatHelper* pcFormat)
 {
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
@@ -544,6 +546,10 @@ Ptr<CImageCel> CIDEIcons::CreateRunIcon(EIDERunIcon eIcon, CColourFormatHelper* 
 	SFloat64Vec2	asShape[4];
 	float64			fAngle;
 	float64			fNext;
+	float64			x1;
+	float64			y1;
+	float64			x2;
+	float64			y2;
 	size			i;
 
 	pImage = BeginIcon();
@@ -556,6 +562,7 @@ Ptr<CImageCel> CIDEIcons::CreateRunIcon(EIDERunIcon eIcon, CColourFormatHelper* 
 		asShape[1].Init(13.5, 8.0);
 		asShape[2].Init(4.0, 13.5);
 		cPath.AddPolygon(asShape, 3, false);
+		Fill(&cDraw, &cPath, IDE_ICON_RUN_COLOUR);
 	}
 	else if (eIcon == IRI_Stop)
 	{
@@ -564,34 +571,56 @@ Ptr<CImageCel> CIDEIcons::CreateRunIcon(EIDERunIcon eIcon, CColourFormatHelper* 
 		asShape[2].Init(13.0, 13.0);
 		asShape[3].Init(3.0, 13.0);
 		cPath.AddPolygon(asShape, 4, false);
-	}
-	else if (eIcon == IRI_Debug)
-	{
-		AddCircle(&cPath, 8.0, 10.2, 3.5);
-		AddCircle(&cPath, 8.0, 4.6, 1.9);
-		AddLine(&cPath, 4.8, 8.0, 2.0, 6.5);
-		AddLine(&cPath, 4.4, 10.5, 1.5, 10.5);
-		AddLine(&cPath, 5.0, 12.8, 2.5, 14.5);
-		AddLine(&cPath, 11.2, 8.0, 14.0, 6.5);
-		AddLine(&cPath, 11.6, 10.5, 14.5, 10.5);
-		AddLine(&cPath, 11.0, 12.8, 13.5, 14.5);
-		AddLine(&cPath, 7.0, 3.2, 5.5, 1.0);
-		AddLine(&cPath, 9.0, 3.2, 10.5, 1.0);
+		Fill(&cDraw, &cPath, IDE_ICON_STOP_COLOUR);
 	}
 	else
 	{
-		for (i = 0; i < 20; i++)
+		if (eIcon == IRI_Debug)
 		{
-			fAngle = (float64)i * 2.0 * 3.14159265358979 / 20.0;
-			fNext = (float64)(i + 1) * 2.0 * 3.14159265358979 / 20.0;
-			AddLine(&cPath, 8.0 + 5.5 * cos(fAngle), 9.0 + 5.5 * sin(fAngle), 8.0 + 5.5 * cos(fNext), 9.0 + 5.5 * sin(fNext));
+			//The bottom right leg is under the triangle.
+			AddCircle(&cPath, 6.5, 7.9, 3.0);
+			AddCircle(&cPath, 6.5, 3.4, 1.6);
+			AddLine(&cPath, 3.7, 6.3, 1.3, 4.9);
+			AddLine(&cPath, 3.4, 8.3, 0.9, 8.3);
+			AddLine(&cPath, 3.9, 10.1, 1.8, 11.9);
+			AddLine(&cPath, 9.3, 6.3, 11.7, 4.9);
+			AddLine(&cPath, 9.6, 8.1, 12.0, 8.1);
+			AddLine(&cPath, 5.7, 2.1, 4.6, 0.8);
+			AddLine(&cPath, 7.3, 2.1, 8.4, 0.8);
 		}
-		AddLine(&cPath, 8.0, 1.5, 8.0, 3.5);
-		AddLine(&cPath, 6.0, 1.5, 10.0, 1.5);
-		AddLine(&cPath, 8.0, 9.0, 10.5, 6.5);
-		AddCircle(&cPath, 8.0, 9.0, 1.0);
+		else
+		{
+			//The ring's segments near the triangle are left out.
+			for (i = 0; i < 24; i++)
+			{
+				fAngle = (float64)i * 2.0 * 3.14159265358979 / 24.0;
+				fNext = (float64)(i + 1) * 2.0 * 3.14159265358979 / 24.0;
+				x1 = 6.5 + 4.8 * cos(fAngle);
+				y1 = 8.0 + 4.8 * sin(fAngle);
+				x2 = 6.5 + 4.8 * cos(fNext);
+				y2 = 8.0 + 4.8 * sin(fNext);
+				if (((x1 > 9.0) && (y1 > 8.5)) || ((x2 > 9.0) && (y2 > 8.5)))
+				{
+					continue;
+				}
+				AddLine(&cPath, x1, y1, x2, y2);
+			}
+			AddLine(&cPath, 6.5, 1.2, 6.5, 3.2);
+			AddLine(&cPath, 4.7, 1.2, 8.3, 1.2);
+			AddLine(&cPath, 6.5, 8.0, 8.6, 5.9);
+			AddCircle(&cPath, 6.5, 8.0, 0.9);
+		}
+		Fill(&cDraw, &cPath, sGrey);
+		cPath.Kill();
+
+		cPath.Init();
+		cPath.BeginPart(true);
+		asShape[0].Init(10.0, 9.5);
+		asShape[1].Init(15.5, 12.5);
+		asShape[2].Init(10.0, 15.5);
+		cPath.AddPolygon(asShape, 3, false);
+		Fill(&cDraw, &cPath, IDE_ICON_RUN_COLOUR);
 	}
-	Fill(&cDraw, &cPath, (eIcon == IRI_Stop) ? IDE_ICON_STOP_COLOUR : IDE_ICON_RUN_COLOUR);
 	cPath.Kill();
 	cDraw.Kill();
 	return FinishIcon(pImage, pcFormat);
