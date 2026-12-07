@@ -328,6 +328,73 @@ S7. Measured here (2026-12-07, a grep of 4,250 .cpp and .h files: CommonLibrarie
   - Names with Old, Legacy, V2 and the like: few (WarnDeprecated, GetNewIndexFromOld), mostly legitimate.
 
 
+Step 0b: the checks against what this code's own reviews found (2026-12-07)
+---------------------------------------------------------------------------
+
+Asked 2026-12-07: "Are you sure this analysis is going to turn up real LLM style problems?"  Not from the literature
+alone, so the checks were measured against the problems readers found in this code: CppCompilerLib's
+SmellCheckFindings.txt (106 findings) and CleanupReview2.txt (F, A, M, G).  Each finding, split into its parts
+(462 rows), was classed by the check that would have found it mechanically, strictly (a finding at a place it names,
+without a reader's insight).  Three agents classed them; rows checked by hand held.  The tables are in the session's
+scratch notes, not kept; the counts are here.
+
+S1. Recall of the checks in "The Analyse command" (rows: caught / partly / not):
+                              rows   caught   partly   not
+  SmellCheckFindings 1-59      231       36       40   155
+  SmellCheckFindings 60-106    151       26       26    99   (and finding 92, not a problem)
+  CleanupReview2                79       21       18    40
+  All                          461   83 (18%) 84 (18%) 294 (64%)
+  What catches: R1, R2 and R3 on copied text and repeated call sequences (45 of 61 such rows caught, the rest
+  partly); the unused checks on dead code (27 of 35); CheckAfterUse (F3), DeadOption (F13), RepeatedLookup (M16a),
+  StaleCommentName (29g), LongFunction (86c), R2 with CloneInconsistency (41, 47a).
+  What finds nothing in these records: B2, B3 (but PairedCalls), the include, house rule, buffer and test checks.  The
+  reviews looked for the shape of the code, not for value faults, so this lowers their rank, not their worth.
+  Caveats: the reviews were made by agents reading, so this is recall against what readers notice; many of findings
+  60 to 73 are fixed since; a row is a part of a finding, not a unit of harm.
+
+S2. What none of them catches, by kind (rows, the three tables together, roughly):
+  - The same knowledge written in other text, in several places: a list of an enum's values, a ladder of string
+    compares, the same literal, facts kept outside their table (the operator list in 11 places, the keywords 4
+    times, five scanners that disagree): about 90 rows.
+  - Hidden arguments: a member saved, set and put back round a call, or set and reset: about 20.
+  - Long parameter lists and the same group of parameters passed together: about 20.
+  - Short idioms repeated below R1's six statements, and helpers that exist and aren't called: about 35.
+  - Class shape (classes of many jobs, shells, feature envy): about 15.
+  - Real faults: concurrency and lifecycle (F1, F2, F4, F6, F12, F14), the compiler's wrong programs (89 to 91), the
+    IDE's check disagreeing with the build (95): about 20.  No index check reaches them: they are the tests', and
+    differential runs' (the check against the build, the compiler against g++).
+  - Untested diagnostics (93, 97, Appendix A) and speed (98 to 103): coverage and profiling, not checks.
+
+S3. The checks this adds (NEW), prototyped as scripts over the 4,250 files where marked:
+  RepeatedValueSet: the same set of three or more values (enumerators, string or character literals) in a switch's
+    case group, an || or && chain over one expression, or a table, in N places; a set nearly the same as another
+    (one more or less) is reported as drift, a ladder of string compares as a table to write.  Covers about 60 rows.
+    Prototype (exact enumerator sets only): 35 sets in 93 places in two or more places, 10 sets in 43 places in
+    three or more; the first is the IR's ten compare opcodes in three files (SmellCheck 62, 75).  Exact sets
+    undercount: "a variable, field or parameter" is tested longhand about 18 times, 7 of them the exact set, the rest
+    drifting (CleanupReview2 M2).
+  HelperBypassed: an expression equal to the body of a short function there is, written inline: "call X".  Covers
+    about 12.  Seen: IsCPPFunctionKind (CPPSymbol.h) called 37 times, CCPPSymbol::IsFunction and a function in
+    CPPSymbolKey.cpp with the same body, and the test still written longhand in CppParserDeclarations.cpp.
+  HiddenArgumentMember: a member saved to a local, set, and put back, or set and reset to the opposite literal, round
+    a call in one function.  Covers about 20.  Prototype (saved form only): 68 places in 23 files, mbNoGreater 20 of
+    them (SmellCheck 5); three read, three real.  The set and reset form (SmellCheck 68's mbBranchRanges) is still
+    to add.  Grouped by member.
+  LongParameterList and DataClump (the same parameters passed together to several functions).  Covers about 20.
+    Prototype: 128 of 30,371 functions take 8 or more (CCPP65IRFrontEnd::Call 11, SmellCheck 45); some deliberate
+    (FloatPrinter, Rasteriser), so Review.
+  RepeatedExpression: the same expression or statement pair in N places, below R1's minimum.  Covers about 25;
+    expected noisy, Review until measured.
+  Unused checks widened to public fields, enumerators and results no caller reads.  Covers 7.
+  CloneInconsistency widened: a member of an R2 group missing a call the others make.  Covers 6.
+  ClassCohesion (LCOM4) and FeatureEnvy, Review.  Covers about 8.
+
+S4. What it means for the order.  The problems readers found here are mostly the same knowledge written again in
+other text, which the plan's R1 (the same text) doesn't reach.  So RepeatedValueSet and HelperBypassed go with
+repetition, straight after R1; HiddenArgumentMember and LongParameterList beside the dead code checks; the
+literature-led local, buffer and width checks after them.  Still to do in step 0b: each prototype's precision on a
+sample of 20 read, near sets and string literals in RepeatedValueSet, the set and reset form.
+
 What the IDE has already (checked 2026-11-29; corrected 2026-12-07, Step 0's S6)
 ---------------------------------------------
 
@@ -399,15 +466,18 @@ What is analysed: the files under the solution's own repository (as hcp65index's
 third-party code; the scope is question 11 (decided: the open solution).
 
 The checks, in the order they come (the detail of each is in B and R, and for those Step 0 added, in its S2):
-  1. Repetition (R): R1's identical functions and runs of statements over the solution, R2's near ones with
-     CloneInconsistency, R3's repeated patterns and HandLoop (R3 reported as Review: a helper to write, not a fault).
+  1. Repetition (R): R1's identical functions and runs of statements over the solution; the same knowledge in other
+     text, RepeatedValueSet and HelperBypassed (Step 0b); R2's near ones with CloneInconsistency, R3's repeated
+     patterns, HandLoop and RepeatedExpression (R3 and RepeatedExpression reported as Review).
   2. Dead, superseded and speculative code (B1 and B4's checks, over the whole code rather than a change):
      UnusedLocal, UnusedParameter, UnusedPrivateMember, UnusedStaticFunction, and, needing the whole solution's
      index, UnusedFunction (nothing calls it, or only a test: AddedUnused without the change), DeadCluster,
      ForwardingFunction, NameVariantPair (SupersededKept without the change), DeadOption, ConstantParameter,
      ConstantResult, SingleImplementation, NeverOverriddenVirtual, TemplateOneInstantiation, UnreachableCode,
-     RedundantDeclaration.  A library's public function the open solution doesn't use is Review, not a Warning
-     (question 13): the other solutions that use a library can't all be known.
+     RedundantDeclaration, and the unused public fields, enumerators and results (Step 0b); HiddenArgumentMember
+     and LongParameterList with DataClump (Step 0b, Review at first).  A library's public function the open
+     solution doesn't use is Review, not a Warning (question 13): the other solutions that use a library can't all
+     be known.
   3. Drift between places: InconsistentDeclarationParameterName, VirtualNearMiss, StaleCommentName.
   4. Includes and layers (B1): IncludeHygiene, as Optimise #includes finds them, over every file; LayerViolation;
      HeaderIncludeCycle.
@@ -743,12 +813,15 @@ TestInspectionLib: code each check must flag and code like it that it must not),
        - The leading checks prototyped as scripts over CommonLibraries and HCP65-IDE: their counts and a sample's
          precision.
        - The order of work and the tiers set again from what was measured.
+     Started 2026-12-07 ("Step 0b"): the recall and the prototypes done; each prototype's precision on 20 read, and
+     the prototypes' missing forms, still to do.
   1. The command, with one check: InspectionLib, hcp65index -analyse and Build.Analyse, the Build pane's lines, two
      tiers and summary, suppression comments; UnusedStaticFunction as the first check, since the index answers it
      exactly.
   2. R1: the solution's fingerprints and the groups of identical functions and runs (question 10: repetition
-     first after the framework).
-  3. The dead, superseded and speculative code checks (the command's 2).
+     first after the framework); then RepeatedValueSet and HelperBypassed (Step 0b: the kind readers found most).
+  3. The dead, superseded and speculative code checks (the command's 2), with HiddenArgumentMember and
+     LongParameterList.
   4. Drift between places, includes and layers (3 and 4).
   5. The house rules (5).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop.
