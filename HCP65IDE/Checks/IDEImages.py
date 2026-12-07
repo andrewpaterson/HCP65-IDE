@@ -33,17 +33,26 @@ WINDOW_SIZE = '1920x1080'
 
 #Each picture: its file, relative to Docs (where the pages are), the solution, project or workspace the IDE opens
 #(relative to this folder), and its HCP65_IDE_* variables without the prefix, as a check's (IDEChecksAreas): the file
-#opened, the caret, the commands run.  SNAPSHOT_TICKS (3 unless given) is how many ticks the window is drawn for
-#after the script ends.  'part' is what of the window the picture shows (HCP65_IDE_SNAPSHOT_PART, CIDEScript::
-#FindSnapshotPart): a tool window by its pane's ID (FindUsages, Build), editor, popup, menubar or toolbar, or several
-#joined by + (editor+popup); a margin is kept round it.  Without one the picture is the whole window.  With 'dialog'
-#the picture is of the first dialog the script opens, in its own window, once it is drawn (HCP65_IDE_DIALOG_SNAPSHOT;
-#it is then cancelled), not of the IDE's window.  Input/Pictures is their solution, the Shapes and Geometry the pages' examples name.
+#opened, the caret, the commands run.  SNAPSHOT_TICKS (30 unless given: a popup takes a few to be drawn) is how many
+#ticks the window is drawn for after the script ends.
+#
+#'part' is what of the window the picture shows (HCP65_IDE_SNAPSHOT_PART, CIDEScript::FindSnapshotPart): a tool
+#window by its pane's ID (FindUsages, Build), editor, lines:<first>-<last> of it, popup, menubar or toolbar, or
+#several joined by + (lines:13-17+popup); a margin is kept round it.  Without one the picture is the whole window.
+#With 'dialog' the picture is of the first dialog the script opens, in its own window, once it is drawn
+#(HCP65_IDE_DIALOG_SNAPSHOT; it is then cancelled), not of the IDE's window.
+#
+#Input/Pictures is their solution unless 'solution' names another (PICTURES), the Shapes and Geometry the pages'
+#examples name.
+PICTURES = 'Input/Pictures/Namespaces.vcxproj'
 IMAGES = [
-	{'image': 'ide/images/window.png', 'solution': 'Input/Pictures/Namespaces.vcxproj', 'variables': {
+	{'image': 'ide/images/window.png', 'variables': {
 		#The window as index.md describes it: Shapes.cpp in front of the files the examples use.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'EDIT': 'open:Shapes.cpp,open:Main.cpp,open:Shapes.cpp'}},
-	{'image': 'ide/images/go-to-file.png', 'solution': 'Input/Pictures/Namespaces.vcxproj', 'dialog': True, 'variables': {
+	{'image': 'ide/images/editor-menu.png', 'part': 'lines:13-17+popup', 'variables': {
+		#The editor's right-click menu, opened on CPoint::Init's name.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '13:16', 'DEBUG': 'contextmenu'}},
+	{'image': 'ide/images/go-to-file.png', 'dialog': True, 'variables': {
 		#Go to File with "sha" typed: the files found, each with its folder, and the first one's preview.
 		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DEBUG': 'goto:1:sha'}},
 ]
@@ -56,7 +65,7 @@ def Executable():
 def Draw(sImage):
 	#Draws one picture: None, or why it couldn't be.
 	szImage = os.path.join(DOCS, sImage['image'])
-	szSolution = os.path.join(HERE, sImage['solution'])
+	szSolution = os.path.join(HERE, sImage.get('solution', PICTURES))
 	if not os.path.isfile(szSolution):
 		#The IDE would open nothing and draw its empty window.
 		return 'there is no %s to open' % os.path.abspath(szSolution)
@@ -70,7 +79,7 @@ def Draw(sImage):
 		asEnv['HOME'] = os.path.join(szRoot, 'home')
 		asEnv['HCP65_IDE_RECENT'] = os.path.join(szRoot, 'RecentSolutions.xml')
 		asEnv['HCP65_IDE_SNAPSHOT'] = szSnapshot
-		asEnv['HCP65_IDE_SNAPSHOT_TICKS'] = '3'
+		asEnv['HCP65_IDE_SNAPSHOT_TICKS'] = '30'
 		asEnv['HCP65_IDE_WINDOW_SIZE'] = WINDOW_SIZE
 		if sImage.get('part'):
 			asEnv['HCP65_IDE_SNAPSHOT_PART'] = sImage['part']
@@ -79,6 +88,9 @@ def Draw(sImage):
 			asEnv['HCP65_IDE_DIALOG_SNAPSHOT'] = szDrawn
 		for szKey, szValue in sImage.get('variables', {}).items():
 			asEnv['HCP65_IDE_' + szKey] = szValue
+		#The script ends once the open files are coloured (the debug script's editsdone), so every picture has its colours.
+		szDebug = asEnv.get('HCP65_IDE_DEBUG', '')
+		asEnv['HCP65_IDE_DEBUG'] = (szDebug + ',' if szDebug else '') + 'editsdone'
 		aszCommand = [Executable(), szSolution]
 		try:
 			cResult = subprocess.run(aszCommand, cwd=IDE_DIR, env=asEnv, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=RUN_LIMIT)

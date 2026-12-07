@@ -43,6 +43,8 @@ The layout and the files that were open are kept beside the solution, in
 The right button opens the menu of what is under the pointer; the Menu key and Shift+F10 open the
 menu of what has the keys.  An item that can't be used where the menu was opened is dim.
 
+![The editor's right-click menu, opened on a function's name: Go to Source, Find Usages, Rename, Refactor, bookmarks, breakpoints, watches, the clipboard and Ask Claude](images/editor-menu.png)
+
 | Where | Its menu |
 |---|---|
 | The editor | Go to Source, Find Usages, Find Usages Settings, Show Context Actions, Rename, Refactor, Toggle Bookmark, Toggle Breakpoint, Add Watch, QuickWatch, Cut, Copy, Paste, Paste from History, [Compare with Clipboard](git.md#diffs), [Ask Claude](claude-tab.md#asking). |

@@ -517,6 +517,7 @@
     <None Include="Docs\ide\templates.md" />
   </ItemGroup>
   <ItemGroup>
+    <Image Include="Docs\ide\images\editor-menu.png" />
     <Image Include="Docs\ide\images\go-to-file.png" />
     <Image Include="Docs\ide\images\window.png" />
   </ItemGroup>
