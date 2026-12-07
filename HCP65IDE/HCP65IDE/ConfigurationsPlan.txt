@@ -1108,7 +1108,8 @@ What Microsoft's pages say (read 2026-11-27, the Windows machine not starting; a
      Release with MSVC-x86 and MSVC-x64, and Configuration Manager shows each project's x64 or Win32.  Its own build
      fails at the link (LNK1104, VulkanLib.lib), as the solution is a copy from 2026-11-27 without VulkanLib, which
      LogiCim.vcxproj now references; the renamed LogiCim.sln itself builds Release|MSVC-x64 in Visual Studio (W1).
-     The project named Release|MSVC-x64 is still untried.
+     The project named Release|MSVC-x64 is still untried.  The trials' files (LogiCim-W3.sln, LogiCim-W3.vcxproj and
+     its .filters and .props, LogiCim-W5.sln) are deleted, LogiCim 4da61c4.
 
 
 Questions (for me, one at a time)
