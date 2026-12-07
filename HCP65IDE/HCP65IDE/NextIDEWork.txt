@@ -756,6 +756,9 @@ after every commit.
    its cycles, S and D, and whether it calls, returns or sets the frame.  Run becomes its own core's loop feeding it.
    Checked: TestCPP65Profile and TestCPPListingProfileFile pass, and the three Lib65 suites' profiles
    (TEST_PROJECT65_PROFILE, both processors) are the same byte for byte before and after.
+   Done 2026-12-07: all six profiles the same after step 1 as before step 0, but for the total and tree records
+   (Q1 a) and each function record's time it was measured (its seventh field, which two runs of the same code
+   differ in); all three suites pass on both processors.
 1. What the Profiler window needs, recorded: each function's cycles with its callees, and the call tree (calls and
    cycles by the path of functions that made them, recursion folded), as new records in the profile file; a file
    without them is still read.  Tests: TestCPPListingProfileFile's records, and a program whose tree is known.
@@ -790,6 +793,70 @@ after every commit.
    building.md's -no-profile and UseProfile; the optimiser page's profile-guided optimisation.
 8. Everything again: TestCppCompilerLib, the Lib65 suites' profiles unchanged, TestEmulatorDebugLib, TestHCP65Lib
    and the card rebuilt, both emulators rebuilt (the protocol's version), TestBuildLib, and all of the IDE's checks.
+
+Questions for me while it is built (asked 2026-12-07; each is built as recommended until I answer, the first choice
+the recommendation):
+
+Q1  Step 8 checks the Lib65 suites' profiles unchanged, but step 1 adds records (total and tree), so the files can't
+    be the same byte for byte after it.  a. Compare them without those records (the counts there were before are
+    the same).  b. Write the new records only when asked (the suites' runner wouldn't).
+Q2  A call still running when the program ends (the start-up's, or main's when it calls exit): its cycles so far are
+    in its function's total and its tree node's.  a. Yes, and not in its call site's (as a call site was counted
+    before).  b. Left out of all of them.
+Q3  A recursive call in the call tree is folded into the node of the first call of it on the path, as IntelliJ's
+    tree does; its calls are counted there (Down called 4 times by itself: one node, 4 calls), its cycles aren't
+    counted again.  a. As that.  b. Count only the first call.
+Q4  A function whose code changed since its profile was made (another fingerprint): the inliner already left its
+    counts out; the W65C816's frames used them.  a. Its frame is decided as without a profile (estimated from its
+    loops), as its calls are.  b. As a function the profile never saw (its frame left where it is).
+Q5  The profile's file is named by the build configuration, not the project's own (Release|Win32): the startup
+    project's HCP65ModPlay.Release-HCP65C816.profile beside HCP65ModPlay.vcxproj.  a. As that.  b. Another name.
+Q6  hcp65build's plain command line (no solution) has -profile <file>, so -show-plain writes a build that used its
+    profile as one that does the same; -no-profile works in both.  a. As that.  b. No -profile.
+Q7  A build given its profile says so in its output: "Profile: HCP65ModPlay.Release-HCP65C816.profile".  a. As that.
+    b. Nothing said.
+Q8  UseProfile in the configurations dialog: "Built with the profile beside the project", with the whole program's
+    options (the startup project's, as PreferSize), on unless set false.  a. As that.  b. Another label or place.
+Q9  The emulator is sent the program as functions and lines by index (CAsm65ProfileProgram) and sends back counts by
+    index (CAsm65ProfileCounts), each in their binary form in parts of a message; the IDE makes a profile by label of
+    them.  So EmulatorDebugLib uses Assembler65Lib's counter (TestEmulatorDebugLib's solution has it now).  a. As that.
+    b. The protocol's own structs, EmulatorDebugLib without Assembler65Lib.
+Q10 The counts are sent when the process counted ends (before its end is told), when the computer resets, or when the
+    debugger asks (DM_EndProfile); if the debugger goes they are thrown away.  A program that stops the processor
+    (stp) isn't over until the debugger asks.  a. As that.  b. Also sent when the processor stops.
+Q11 A profiled session's breakpoints are cleared when counting starts, and one set, added or enabled while it counts
+    is refused (DM_Error).  a. As that.  b. Ignored without an error.
+Q12 Interrupts: on the HCP65 an interrupt enters kernel mode, so it and its handler aren't the program's; on a bare
+    W65C816 the interrupt's entry isn't counted but its handler is, in the function it interrupted; the 65C64 enters
+    an interrupt in the step of the instruction before it, so the entry's cycles are that instruction's.  a. As that.
+    b. Leave interrupts out on the bare processors too.
+Q13 Step 3's check was to be against CAsm65Profile::Run's counts of the same program where no kernal call is made,
+    but Run can't run a kernal program (its start-up calls the kernal).  It checks calls whose counts are known
+    instead: print.exe's argument 5 (PrintProfileFib's 177, recursive, and PrintProfileLeaf's 50, under
+    PrintProfileWork).  a. As that.  b. Also build those functions bare, run them with Run and compare line by line.
+Q14 The IDE needs the linker's map to profile (the .debug file's functions are by C++ name, not label), so the HCP65
+    build writes it beside the program, <program>.map (as hello.exe.map), every build.  a. As that.  b. Only when
+    asked (a build option).  c. The map's sections in the .debug file instead.
+Q15 There is no Run menu: Profile and Clear Profile are in the Debug menu after Start Without Debugging, and a Profile
+    button is on the toolbar after Start.  a. As that.  b. A Run menu made for them (and Start Without Debugging).
+Q16 Profile builds nothing first, as Start Debugging (F5) doesn't; it says to build if the program, its map or its
+    debug file isn't there.  a. As that.  b. Profile builds first, as IntelliJ's does.
+Q17 A profiled session ends with the program: when its process ends (the HCP65) or it stops the processor (a bare
+    W65C816 or the 65C64); the emulator is quit and the counts written.  Stopped by hand (Stop Debugging), what was
+    counted so far is written.  a. As that.  b. The emulator left running, as a debugged session's is.
+Q18 Only a program (an executable the kernal runs, or a bare processor's) and a kernal are profiled; a configuration
+    that links a module (a driver, loaded anywhere) says there is nothing to profile.  a. As that.  b. Drivers too,
+    moved to where the kernal loads them.
+Q19 The Profiler names a function by its label read as the C++ name (_Sum__FP8CCounteri is Sum, _CCounter__Add
+    CCounter::Add), without its parameters: the profile has labels, and there is no demangler.  a. As that.
+    b. The debug records' names (with parameters), found by the function's address.  c. The label as it is.
+Q20 The Functions tab is sorted from its context menu (Sort by Name, Own Cycles, Total Cycles, Calls), not by
+    clicking a column's caption as IntelliJ's is: the tree table's captions take no clicks.  a. As that.  b. Captions
+    made to take clicks (WindowLib's CTreeTable).
+Q21 A line's note in the gutter is its cycles, whole: 1234, then 12k, then 12M; IntelliJ's shows time.  a. As that.
+    b. Time at the configuration's clock.  c. A share of the run (12%).
+Q22 Show Profile (the configuration's file in the Profiler) is in the Debug menu with Profile; the Profiler opens
+    by itself when a profiled run ends.  a. As that.  b. The Profiler in View > Tool Windows too.
 
 
 18. Paths shown relative to the folder above a file's repository: built 2026-12-07

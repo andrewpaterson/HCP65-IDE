@@ -832,7 +832,7 @@ void CIDEScript::CommandPrintkeys(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintbuttons(const char*, Ptr<CIDEEditorTab>)
 {
-	printf("Buttons: Start [%s]\n", GetCommandName(mpcContent->GetRunning()->GetStartButton()));
+	printf("Buttons: Start [%s] Profile [%s]\n", GetCommandName(mpcContent->GetRunning()->GetStartButton()), GetCommandName(mpcContent->GetDebugging()->GetProfileButton()));
 	fflush(stdout);
 }
 

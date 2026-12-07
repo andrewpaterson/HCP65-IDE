@@ -311,6 +311,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpIndexing);
 	M_Pointer(mpProblems);
 	M_Pointer(mpTodo);
+	M_Pointer(mpProfiler);
 	M_Pointer(mpDocuments);
 	M_Pointer(mpDocumentAnchors);
 	M_Pointer(mpMarkdownPreviews);
@@ -588,6 +589,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpIndexing = OMalloc<CIDEIndexing>(this);
 	mpProblems = OMalloc<CIDEProblems>(this);
 	mpTodo = OMalloc<CIDETodo>(this);
+	mpProfiler = OMalloc<CIDEProfiler>(this);
 	mpDocumentAnchors = OMalloc<CIDEDocumentAnchors>(this);
 	mpMarkdownPreviews = OMalloc<CIDEMarkdownPreviews>(this);
 	mpEditedFiles = OMalloc<CIDEEditedFiles>(this);
@@ -643,13 +645,15 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpRunning->CreatePane(&sPlace);
 
 	mpDebugging->CreatePane(&sPlace);
+	mpProfiler->CreatePane(&sPlace);
 	mpAskClaude->CreatePane(&sPlace);
 	mpDock->Show(mpUsages->GetTool());
 
-	//The toolbar: the run configuration, as IntelliJ IDEA has them, and Start.
+	//The toolbar: the run configuration, as IntelliJ IDEA has them, Start and Profile.
 	pToolbar = OMalloc<CToolbar>(pWindow, mpTheme, false);
 	pToolbar->Append(mpBuildConfigurations->CreateComboBox());
 	pToolbar->Append(mpRunning->CreateStartButton());
+	pToolbar->Append(mpDebugging->CreateProfileButton());
 
 	//The branch checked out, at the toolbar's right, as IntelliJ IDEA shows it.
 	pToolbar->AddStretch();
@@ -1036,6 +1040,9 @@ int64 CIDEContent::UpdateStatusLine(int64 iNow)
 	{
 		iWait = ((iWait < 0) || (iWait > IDE_PROGRESS_POLL)) ? IDE_PROGRESS_POLL : iWait;
 	}
+
+	//While the Profiler is open each editor has its lines' cycles in its gutter.
+	mpProfiler->Update();
 	return iWait;
 }
 
@@ -1516,6 +1523,7 @@ Ptr<CIDENavigationHistory> CIDEContent::GetNavigationHistory(void) const { retur
 Ptr<CIDEIndexing> CIDEContent::GetIndexing(void) const { return mpIndexing; }
 Ptr<CIDEProblems> CIDEContent::GetProblems(void) const { return mpProblems; }
 Ptr<CIDETodo> CIDEContent::GetTodo(void) const { return mpTodo; }
+Ptr<CIDEProfiler> CIDEContent::GetProfiler(void) const { return mpProfiler; }
 
 
 //////////////////////////////////////////////////////////////////////////

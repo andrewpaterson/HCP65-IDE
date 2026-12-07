@@ -83,6 +83,8 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	mbLineTablesDue = false;
 	muiLineTableReads = 0;
 	mbSessionSeen = false;
+	mcProfileRun.Init();
+	mpProfileButton = NULL;
 	PostInit();
 }
 
@@ -114,6 +116,8 @@ void CIDEDebugging::Class(void)
 	U_Bool(mbLineTablesDue);
 	U_Size(muiLineTableReads);
 	U_Bool(mbSessionSeen);
+	U_Unknown(CIDEProfileRun, mcProfileRun);
+	M_Pointer(mpProfileButton);
 }
 
 
@@ -134,6 +138,7 @@ void CIDEDebugging::Free(void)
 	mszStoppedFile.Kill();
 	mcStop.Kill();
 	mcDebugger.Kill();
+	mcProfileRun.Kill();
 	maszDefaultEmulatorDirectories.Kill();
 	maszDefaultEmulators.Kill();
 	maszDebugScript.Kill();
@@ -143,7 +148,7 @@ void CIDEDebugging::Free(void)
 
 
 //Debug's items, in order.
-const char*	gaszDebugMenu[] = { "Debug.Start", "Run.Start", "Debug.Stop", "Run.Stop", "Debug.Restart", "Debug.BreakAll", "Debug.Attach", "Debug.StepInto", "Debug.StepOver",
+const char*	gaszDebugMenu[] = { "Debug.Start", "Run.Start", "Run.Profile", "Run.ShowProfile", "Run.ClearProfile", "Debug.Stop", "Run.Stop", "Debug.Restart", "Debug.BreakAll", "Debug.Attach", "Debug.StepInto", "Debug.StepOver",
 							"Debug.StepOut", "Debug.ToggleBreakpoint", "Debug.NewBreakpoint", "Debug.NewDataBreakpoint", "Debug.DeleteBreakpoints", "Run.EditConfigurations", NULL };
 
 
@@ -164,6 +169,9 @@ void CIDEDebugging::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Debug.StepInto", "Step Into", "F11", pNoIcon, this, &CIDEDebugging::StepInto);
 	pCommands->Add("Debug.StepOver", "Step Over", "F10", pNoIcon, this, &CIDEDebugging::StepOver);
 	pCommands->Add("Debug.StepOut", "Step Out", "Shift+F11", pNoIcon, this, &CIDEDebugging::StepOut);
+	pCommands->Add("Run.Profile", "Profile", "", pNoIcon, this, &CIDEDebugging::StartProfiling);
+	pCommands->Add("Run.ShowProfile", "Show Profile", "", pNoIcon, this, &CIDEDebugging::ShowProfile);
+	pCommands->Add("Run.ClearProfile", "Clear Profile", "", pNoIcon, this, &CIDEDebugging::ClearProfile);
 	mpcContent->GetBreakpoints()->AddCommands(pCommands);
 	mpWindows->AddCommands(pCommands);
 }
@@ -570,6 +578,261 @@ bool CIDEDebugging::StartDebugging(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Profile: starts the emulator as F5 does (nothing is built first), in a
+// profiled session that counts the configuration's program and takes no
+// breakpoints.  When it ends the counts are added to the configuration's
+// profile file (SaveProfile).  False, told in the Build tab, if the
+// program can't be profiled.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::StartProfiling(void)
+{
+	CChars	szMessage;
+	bool	bResult;
+
+	if (mcDebugger.IsDebugging() || !PrepareDebugging(true))
+	{
+		return false;
+	}
+	szMessage.Init();
+	if (!PrepareProfile(&szMessage))
+	{
+		ShowBuildLine(szMessage.Text());
+		mpcContent->GetDock()->Show(mpcContent->GetBuilding()->GetBuildTool());
+		szMessage.Kill();
+		return false;
+	}
+	ShowBuildLine(szMessage.Text());
+	szMessage.Kill();
+	mcDebugger.SetProfile(mcProfileRun.GetProgram());
+	bResult = mcDebugger.Start(false);
+	ShowDebugMessages();
+	if (!bResult)
+	{
+		mcDebugger.SetProfile(NULL);
+		mcProfileRun.Clear();
+		return false;
+	}
+	ShowDebugging();
+	UpdateDebugView(false);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The configuration's program made ready to profile: its map and line
+// table read, and its profile file if it is there.  pszMessage says which
+// file it will add to, or why it can't be profiled: only a program or a
+// kernal, built with its map, is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::PrepareProfile(CChars* pszMessage)
+{
+	CBuildConfiguration*	pcConfiguration;
+	const char*				szLetters;
+	CChars					szProgram;
+	CChars					szProfile;
+	bool					bResult;
+
+	pcConfiguration = mpcContent->GetBuildConfigurations()->GetConfiguration();
+	szLetters = (pcConfiguration->GetToolchain() == BT_65C64) ? ASM65_PROFILE_REGISTERS_65C64 : ASM65_PROFILE_REGISTERS_W65C816;
+	szProgram.Init();
+	szProfile.Init();
+	bResult = false;
+	if (pcConfiguration->HasModule() || !CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szProgram))
+	{
+		pszMessage->Set(pcConfiguration->GetName());
+		pszMessage->Append(" links no program or kernal: there is nothing to profile.");
+	}
+	else if (!GetProfileFile(&szProfile))
+	{
+		pszMessage->Set("The startup solution has no application to profile.");
+	}
+	else if (mcProfileRun.Prepare(szProgram.Text(), szProfile.Text(), szLetters, pszMessage))
+	{
+		pszMessage->Set("Profiling into ");
+		mpcContent->GetPaths()->AppendShown(pszMessage, szProfile.Text());
+		pszMessage->Append('.');
+		bResult = true;
+	}
+	szProfile.Kill();
+	szProgram.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The profiled session has ended: its counts, if they came, are added to
+// the profile file, and the status line says so.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::SaveProfile(void)
+{
+	CChars	szMessage;
+	bool	bWritten;
+
+	bWritten = false;
+	szMessage.Init();
+	if (!mcDebugger.HasProfileCounts())
+	{
+		szMessage.Set("The profiled run ended without its counts: nothing was written.");
+	}
+	else if (mcProfileRun.Save(mcDebugger.GetProfileCounts(), &szMessage))
+	{
+		szMessage.Set("Profile written: ");
+		mpcContent->GetPaths()->AppendShown(&szMessage, mcProfileRun.GetFile());
+		szMessage.Append('.');
+		bWritten = true;
+	}
+	ShowBuildLine(szMessage.Text());
+	if (bWritten)
+	{
+		//What it measured, in the Profiler, as IntelliJ IDEA's opens when a profiled run ends.
+		mpcContent->GetProfiler()->Show(mcProfileRun.GetFile());
+	}
+	mpcContent->ShowStatus(szMessage.Text());
+	szMessage.Kill();
+	mcDebugger.SetProfile(NULL);
+	mcProfileRun.Clear();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Show Profile: the configuration's profile file in the Profiler.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ShowProfile(void)
+{
+	CChars	szProfile;
+	bool	bResult;
+
+	szProfile.Init();
+	if (!GetProfileFile(&szProfile))
+	{
+		mpcContent->ShowStatus("There is no configuration's profile to show.");
+		szProfile.Kill();
+		return false;
+	}
+	bResult = mpcContent->GetProfiler()->Show(szProfile.Text());
+	szProfile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Clear Profile: the configuration's profile file is deleted, so the next
+// Profile starts it again and the next build has no profile.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ClearProfile(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szProfile;
+	CChars		szMessage;
+	bool		bResult;
+
+	szProfile.Init();
+	szMessage.Init();
+	bResult = false;
+	if (mpcContent->GetBuildConfigurations()->GetConfiguration() == NULL || !GetProfileFile(&szProfile))
+	{
+		szMessage.Set("There is no configuration's profile to clear.");
+	}
+	else if (!cFileUtil.Exists(szProfile.Text()))
+	{
+		szMessage.Set("There is no profile to clear: ");
+		mpcContent->GetPaths()->AppendShown(&szMessage, szProfile.Text());
+		szMessage.Append(" isn't there.");
+	}
+	else if (!cFileUtil.Delete(szProfile.Text()))
+	{
+		szMessage.Set("Could not delete ");
+		mpcContent->GetPaths()->AppendShown(&szMessage, szProfile.Text());
+		szMessage.Append('.');
+	}
+	else
+	{
+		mpcContent->GetProfiler()->Show(szProfile.Text());
+		szMessage.Set("Profile cleared: ");
+		mpcContent->GetPaths()->AppendShown(&szMessage, szProfile.Text());
+		szMessage.Append(" deleted.");
+		bResult = true;
+	}
+	mpcContent->ShowStatus(szMessage.Text());
+	szMessage.Kill();
+	szProfile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chosen configuration's profile file: beside the startup solution's
+// startup project (CHCP65Build::GetProfileFile), as a build reads it.
+// False if there is no configuration or no application.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::GetProfileFile(CChars* pszDest)
+{
+	CBuildWorkspaceSolution*	pcSolution;
+	CBuildConfiguration*		pcConfiguration;
+	size						uiProject;
+
+	pcSolution = mpcContent->GetWorkspace()->GetStartupSolution();
+	pcConfiguration = mpcContent->GetBuildConfigurations()->GetConfiguration();
+	if ((pcSolution == NULL) || (pcConfiguration == NULL))
+	{
+		return false;
+	}
+	uiProject = pcSolution->GetStartupProject();
+	if ((uiProject == MAX_SIZE) || (pcSolution->mcSolution.GetProject(uiProject)->GetProject() == NULL))
+	{
+		return false;
+	}
+	CHCP65Build::GetProfileFile(pcSolution->mcSolution.GetProject(uiProject)->GetProject(), pcConfiguration, pszDest);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line added to the Build tab.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::ShowBuildLine(const char* szLine)
+{
+	CArrayChars	aszLines;
+
+	aszLines.Init();
+	aszLines.Add(szLine);
+	mpcContent->GetBuilding()->GetBuildPane()->AppendLines(&aszLines);
+	aszLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The toolbar's Profile button, beside Start.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CButton> CIDEDebugging::CreateProfileButton(void)
+{
+	mpProfileButton = OMalloc<CButton>(mpcContent->GetWindow(), mpcContent->GetTheme(), "Profile");
+	mpProfileButton->SetAlignment(CSH_Left, CSV_Center);
+	mpProfileButton->SetCommand(mpcContent->GetCommands()->Find("Run.Profile"));
+	return mpProfileButton;
+}
+
+
+Ptr<CButton> CIDEDebugging::GetProfileButton(void) const { return mpProfileButton; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Before the emulator is started (bLaunch) or attached to: the Build tab
 // cleared for its messages and the emulator chosen.  False if there is
 // none (CleanupPlan3 A17: F5, F11 and Attach each did this).
@@ -861,6 +1124,10 @@ void CIDEDebugging::CheckSession(void)
 	{
 		ReadLineTables();
 	}
+	if (!bDebugging && mcDebugger.IsProfiling())
+	{
+		SaveProfile();
+	}
 }
 
 
@@ -972,6 +1239,10 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "diskfile:", true, IDSW_Any, &CIDEDebugging::ScriptDiskfile },
 		{ "printbreakpoints", false, IDSW_Any, &CIDEDebugging::ScriptPrintbreakpoints },
 		{ "printlinetables", false, IDSW_Any, &CIDEDebugging::ScriptPrintlinetables },
+		{ "printprofile:", true, IDSW_Any, &CIDEDebugging::ScriptPrintprofile },
+		{ "printprofiler", false, IDSW_Any, &CIDEDebugging::ScriptPrintprofiler },
+		{ "profilersort:", true, IDSW_Any, &CIDEDebugging::ScriptProfilersort },
+		{ "profilerjump:", true, IDSW_Any, &CIDEDebugging::ScriptProfilerjump },
 		{ "printstopped", false, IDSW_Any, &CIDEDebugging::ScriptPrintstopped },
 		{ "printcallstack", false, IDSW_Any, &CIDEDebugging::ScriptPrintcallstack },
 		{ "print:", true, IDSW_Any, &CIDEDebugging::ScriptPrint },
@@ -1210,6 +1481,136 @@ bool CIDEDebugging::ScriptDiskfile(const char* szArgument)
 	bThere = cFileUtil.Exists(szPath.Text());
 	szPath.Kill();
 	return bThere;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printprofiler
+// The Profiler's tabs (CIDEProfiler::Print), and the active editor's
+// gutter notes: "Notes: <line> <note>" for each line that has one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptPrintprofiler(const char*)
+{
+	CChars				sz;
+	Ptr<CIDEEditorTab>	pTab;
+	Ptr<CCodeEditor>	pEditor;
+	size				uiLine;
+
+	CheckSession();
+	mpcContent->GetProfiler()->Update();
+	sz.Init();
+	mpcContent->GetProfiler()->Print(&sz);
+	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	pEditor = pTab.IsNotNull() ? pTab->GetCodeEditor() : Ptr<CCodeEditor>();
+	if (pEditor.IsNotNull())
+	{
+		sz.Append("Notes:");
+		for (uiLine = 0; uiLine < pEditor->GetTextArea()->NumLines(); uiLine++)
+		{
+			if (pEditor->GetLineNote(uiLine)[0] != '\0')
+			{
+				sz.Append(' ');
+				sz.Append((int)(uiLine + 1));
+				sz.Append('=');
+				sz.Append(pEditor->GetLineNote(uiLine));
+			}
+		}
+		sz.AppendNewLine();
+	}
+	printf("%s", sz.Text());
+	fflush(stdout);
+	sz.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// profilersort:<name|own|total|calls>
+// The Profiler's Functions tab sorted, as its context menu sorts it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptProfilersort(const char* szArgument)
+{
+	static const char*	aszSorts[IPS_NumSorts] = { "name", "own", "total", "calls" };
+	size				i;
+
+	for (i = 0; i < IPS_NumSorts; i++)
+	{
+		if (StringCompare(szArgument, aszSorts[i]) == 0)
+		{
+			mpcContent->GetProfiler()->Sort((EIDEProfilerSort)i);
+			return true;
+		}
+	}
+	return SayMalformedStep("profilersort:<name|own|total|calls>", szArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// profilerjump:<label>
+// As a double click on the function's row: its first measured line.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptProfilerjump(const char* szArgument)
+{
+	mpcContent->GetProfiler()->JumpToFunction(szArgument);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printprofile:<label>
+// The configuration's profile file: its name and the label's calls and
+// whether it was recursive, "none" if the file isn't there.  A profiled
+// session that has just ended has its counts written first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptPrintprofile(const char* szArgument)
+{
+	CFileUtil				cFileUtil;
+	CAsm65Profile			cProfile;
+	SAsm65FunctionProfile*	psFunction;
+	CChars					szFile;
+	CChars					szName;
+	CChars					szDirectory;
+
+	CheckSession();
+	szFile.Init();
+	if (!GetProfileFile(&szFile) || !cFileUtil.Exists(szFile.Text()))
+	{
+		printf("Profile: none\n");
+	}
+	else
+	{
+		szName.Init();
+		szDirectory.Init();
+		cFileUtil.SplitPath(szFile.Text(), &szName, &szDirectory);
+		cProfile.Init();
+		if (!cProfile.Read(szFile.Text()))
+		{
+			printf("Profile: %s can't be read\n", szName.Text());
+		}
+		else if ((psFunction = cProfile.Get(szArgument)) == NULL)
+		{
+			printf("Profile: %s has no %s\n", szName.Text(), szArgument);
+		}
+		else
+		{
+			printf("Profile: %s %s %llu calls, %s, %s cycles\n", szName.Text(), szArgument, (unsigned long long)psFunction->ulliCalls, psFunction->bRecursive ? "recursive" : "not recursive",
+				   (psFunction->ulliCycles > 0) ? "some" : "no");
+		}
+		cProfile.Kill();
+		szDirectory.Kill();
+		szName.Kill();
+	}
+	fflush(stdout);
+	szFile.Kill();
+	return true;
 }
 
 

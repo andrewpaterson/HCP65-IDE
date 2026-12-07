@@ -1,0 +1,39 @@
+# Profiling
+
+Profile (in the Debug menu, or the toolbar's Profile) runs the chosen run configuration's program in its emulator,
+as Start Debugging does, and the emulator counts where the program spends its time: each function's calls and
+cycles, each source line's cycles and entries, the calls by the path of functions that made them.  Only the
+program's own code is counted: on the HCP65 its process, not the kernal it calls or the other programs; a kernal's
+configuration counts the kernal's code wherever it runs.  The program runs on the whole emulated machine, devices
+and all, a little slower than unprofiled.
+
+A profiled run takes no breakpoints and ends with the program: when its process ends, or when it stops the processor
+(a 65C64 program).  Stop Debugging ends it early, keeping what was counted.  What it counted is added to the
+configuration's profile, the file beside the startup project that a W65C816 build
+[reads](../compiler/building.md#the-programs-profile): `<project>.<configuration>.profile`
+(`HCP65ModPlay.Release-HCP65C816.profile`).  The Build tab says which file it adds to, and the status line when it
+was written.  Each run adds to it, so a profile can hold many runs; a function whose code has changed since it was
+measured starts again from that run.  Clear Profile deletes the file.
+
+Profile builds nothing first: build the configuration (Ctrl+F9) before it.  It needs the program and the files its
+build writes beside it, its debug info and its map; a configuration that links a driver has nothing to profile.
+
+## The Profiler
+
+When a profiled run ends, the **Profiler** tool window shows the configuration's profile, as IntelliJ IDEA's opens
+on what its profiler recorded; Show Profile (in the Debug menu) shows it at any time.  It has two tabs:
+
+- **Functions**: each function the profile measured, with its own cycles (its lines' code and the runtime routines
+  they called), its total cycles (with everything it called) and its calls, the most own cycles first.  Its context
+  menu sorts it by any column.
+- **Call Tree**: the calls by the path of functions that made them, from the program's start: each node's total and
+  own cycles and its calls, its children the most cycles first, open down the hottest path.  A function that calls
+  itself is one node, its inner calls counted there.
+
+A double click (or Enter) on a function goes to the first line of it that was measured.  While the Profiler is open,
+each editor shows its lines' cycles in the gutter, after the line numbers (the code of every function on the line
+added up: `1.2k` for 1200, `34k` and `5M` for more); closed, they go.  A function is named by its label as the C++
+name it is of: `Sum`, `CCounter::Add`.
+
+The profile is the [profile file](../compiler/reference/listings.md#the-profile-file), so the Profiler shows one the
+Lib65 suites' runner wrote just as well.

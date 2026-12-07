@@ -122,6 +122,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEIndexing.h"
 #include "IDEProblems.h"
 #include "IDETodo.h"
+#include "IDEProfiler.h"
 #include "IDEDocuments.h"
 #include "IDESolutions.h"
 #include "IDEBuilding.h"
@@ -150,6 +151,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_INDEXING_ID			"Indexing"
 #define IDE_PROBLEMS_ID			"Problems"
 #define IDE_TODO_ID				"TODO"
+#define IDE_PROFILER_ID			"Profiler"
 
 
 #define IDE_DOCUMENT_PREFIX		"Document:"
@@ -285,6 +287,7 @@ protected:
 	Ptr<CIDEIndexing>			mpIndexing;			//The Indexing tab.
 	Ptr<CIDEProblems>			mpProblems;			//The Problems tab.
 	Ptr<CIDETodo>				mpTodo;				//The TODO tab.
+	Ptr<CIDEProfiler>			mpProfiler;			//The Profiler tab.
 	Ptr<CIDEDocuments>			mpDocuments;		//The open files' tabs.
 	Ptr<CIDEDocumentAnchors>	mpDocumentAnchors;	//The places in the open files that follow their edits.
 	Ptr<CIDEMarkdownPreviews>	mpMarkdownPreviews;	//The documentation pages' previews in their tabs.
@@ -415,6 +418,7 @@ public:
 	Ptr<CIDEIndexing>		GetIndexing(void) const;
 	Ptr<CIDEProblems>		GetProblems(void) const;
 	Ptr<CIDETodo>			GetTodo(void) const;
+	Ptr<CIDEProfiler>		GetProfiler(void) const;
 	size					GetResultsWindows(CIDEResultsWindow** apcDest);
 	Ptr<CIDERename>			GetRename(void) const;
 	Ptr<CIDEFileRename>		GetFileRename(void) const;

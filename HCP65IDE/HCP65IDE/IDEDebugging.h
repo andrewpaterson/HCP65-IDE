@@ -31,6 +31,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/MenuContainer.h"
 #include "BuildLib/BuildConfiguration.h"
 #include "IDEDebugger.h"
+#include "IDEProfileRun.h"
 #include "IDEDebugView.h"
 #include "IDEDebugWindows.h"
 #include "WindowLib/Button.h"
@@ -71,6 +72,9 @@ struct SIDEDebugStep
 //disassembly, by instruction, see CIDEDebugger:
 //the Debug tab under the editor shows its disassembly and registers, and breakpoints are set in the editors'
 //gutters.  It also runs HCP65_IDE_DEBUG's script (CIDEScript's commands), which waits for the debugger.
+//Profile (Run.Profile, as IntelliJ's, in the Debug menu and on the toolbar) runs the program in a profiled session
+//(CIDEProfileRun): when it ends its counts are added to the configuration's profile file, which the next build reads;
+//Clear Profile deletes the file.
 class CIDEDebugging : public CIDEFeature, public CIDEUserPart
 {
 friend class CIDEScript;
@@ -97,6 +101,8 @@ protected:
 	bool						mbLineTablesDue;	//The line tables are to be read when the session ends: they were
 	size						muiLineTableReads;	//asked for while it was live (ReadLineTables).  Reads, for checking.
 	bool						mbSessionSeen;		//Debugging when it was last polled (CheckSession).
+	CIDEProfileRun				mcProfileRun;		//The profiled session's profile, while there is one.
+	Ptr<CButton>				mpProfileButton;	//The toolbar's.
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
@@ -118,6 +124,12 @@ public:
 	bool				ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CChars* pszArguments, CChars* pszMessage);
 	bool				ChooseRunCard(CArrayChars* paszArguments, CArrayChars* paszLines, CChars* pszMessage);
 	Ptr<CMenuContainer>	CreateDebugMenu(void);
+	Ptr<CButton>		CreateProfileButton(void);
+	Ptr<CButton>		GetProfileButton(void) const;
+	bool				StartProfiling(void);
+	bool				ClearProfile(void);
+	bool				ShowProfile(void);
+	bool				GetProfileFile(CChars* pszDest);
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	void				PollDebugger(Ptr<CWindow> pWindow);
 	void				ShowArrows(Ptr<CIDEEditorTab> pTab);
@@ -143,6 +155,9 @@ protected:
 	void				CheckCardImages(const char* szCard, CArrayChars* paszLines);
 	void				ResolveRunPath(CRunConfiguration* pcRun, const char* szPath, CChars* pszDest);
 	bool				StartDebugging(void);
+	bool				PrepareProfile(CChars* pszMessage);
+	void				SaveProfile(void);
+	void				ShowBuildLine(const char* szLine);
 	bool				RestartDebugging(void);
 	bool				BreakAll(void);
 	bool				StepInto(void);
@@ -171,6 +186,10 @@ protected:
 	bool				SayNoSession(const char* szStep);
 	bool				ScriptPrintbreakpoints(const char* szArgument);
 	bool				ScriptPrintlinetables(const char* szArgument);
+	bool				ScriptPrintprofile(const char* szArgument);
+	bool				ScriptPrintprofiler(const char* szArgument);
+	bool				ScriptProfilersort(const char* szArgument);
+	bool				ScriptProfilerjump(const char* szArgument);
 	bool				ScriptPrintstopped(const char* szArgument);
 	bool				ScriptPrintcallstack(const char* szArgument);
 	bool				ScriptPrint(const char* szArgument);

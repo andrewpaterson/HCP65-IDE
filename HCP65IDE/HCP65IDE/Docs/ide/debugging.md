@@ -12,6 +12,9 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 |---|---|---|
 | Start Debugging | F5 | Starts the emulator under the debugger, running to the first breakpoint; while stopped, continues. |
 | Start Without Debugging | Ctrl+F5 | [Runs](building.md#running) the run configuration's tool without the debugger. |
+| Profile | | Runs the program in the emulator and measures it, adding what it measured to the configuration's profile (see [Profiling](profiling.md)). |
+| Show Profile | | Shows the configuration's profile in the [Profiler](profiling.md#the-profiler). |
+| Clear Profile | | Deletes the configuration's profile. |
 | Stop Debugging | Shift+F5 | Ends the emulator. |
 | Stop Running | | Ends what Ctrl+F5 started. |
 | Restart | Ctrl+Shift+F5 | Starts it again from the beginning. |

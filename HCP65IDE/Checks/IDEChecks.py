@@ -212,14 +212,14 @@ else:
 
 
 def CleanDebugging(aszFolders=None):
-	#What building and debugging the run's copy of Input/Debugging leaves: its build, the card, and the breakpoints and
-	#watches it saved; in aszFolders only (both processors' folders unless given), so one processor's checks can start
+	#What building and debugging the run's copy of Input/Debugging leaves: its build, the card, the breakpoints and
+	#watches it saved, and the profile its Profile runs wrote; in aszFolders only (both processors' folders unless given), so one processor's checks can start
 	#from nothing while the other's run beside them (-jobs).
 	for szFolder in (aszFolders or [DEBUGGING, DEBUGGING_65C64_FOLDER]):
 		for szName in ['Output', 'Listing']:
 			shutil.rmtree(os.path.join(szFolder, szName), True)
 		for szName in os.listdir(szFolder):
-			if szName.endswith('.hcp65user') or szName.endswith('.layout.user'):
+			if szName.endswith('.hcp65user') or szName.endswith('.layout.user') or szName.endswith('.profile'):
 				os.remove(os.path.join(szFolder, szName))
 
 

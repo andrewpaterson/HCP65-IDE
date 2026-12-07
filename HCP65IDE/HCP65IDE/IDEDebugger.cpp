@@ -94,6 +94,11 @@ void CIDEDebugger::Init(void)
 	mpcPaths = NULL;
 	mcLineTables.Init();
 	mszStatus.Init("Not debugging.");
+	mpcProfile = NULL;
+	mbProfileSent = false;
+	mcProfileCounts.Init();
+	mbProfileCounted = false;
+	muiSeenProfileCounts = 0;
 }
 
 
@@ -105,6 +110,7 @@ void CIDEDebugger::Init(void)
 void CIDEDebugger::Kill(void)
 {
 	Stop();
+	mcProfileCounts.Kill();
 	mszStepFile.Kill();
 	mszStatus.Kill();
 	mcLineTables.Kill();
@@ -394,6 +400,8 @@ bool CIDEDebugger::Connect(CProcessChannel* pcChannel)
 	muiSeenModuleChanges = 0;
 	muiSeenDisassemblies = 0;
 	muiSeenErrors = 0;
+	mbProfileSent = false;
+	muiSeenProfileCounts = 0;
 	mszStatus.Set("Connecting to the emulator.");
 	if (getenv("HCP65_IDE_DEBUG_VERSION") != NULL)
 	{
@@ -415,6 +423,7 @@ void CIDEDebugger::Stop(void)
 	CArrayChars	aszLines;
 	int64		iStart;
 
+	EndProfile();
 	if (mbClient)
 	{
 		if (mbLaunched)
@@ -1010,7 +1019,7 @@ void CIDEDebugger::SendBreakpoints(void)
 	uint32								uiOwnProcess;
 	bool								bOwnRunning;
 
-	if (mpcBreakpoints == NULL)
+	if ((mpcBreakpoints == NULL) || (mpcProfile != NULL))
 	{
 		return;
 	}
@@ -1547,6 +1556,7 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 {
 	EIDEDebugState	eOldState;
 	size			uiOldDisassemblies;
+	uint32			uiProcess;
 	bool			bRunning;
 
 	eOldState = GetState();
@@ -1623,8 +1633,13 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 		{
 			if ((mcClient.GetStopReason() == DS_Process) || (mcClient.GetStopReason() == DS_Module))
 			{
-				//A process started or a module loaded: it has its breakpoints now, and goes on.
+				//A process started or a module loaded: it has its breakpoints now (or the own program's process is
+				//counted from here), and goes on.
 				muiSeenStops = mcClient.NumStops();
+				if (mpcProfile && !mbProfileSent && IsOwnProcess() && GetOwnProcess(&uiProcess))
+				{
+					SendProfile(uiProcess);
+				}
 				Continue();
 			}
 			else
@@ -1646,6 +1661,15 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 	{
 		muiSeenErrors = mcClient.NumErrors();
 		paszOutput->Add("Debugger: ")->Append(mcClient.GetError());
+	}
+	if (TakeProfileCounts() || (mpcProfile && mcClient.IsStopped() && (mcClient.GetStopReason() == DS_Stopped)))
+	{
+		//The program counted has ended (its process, or it stopped the processor): so has the session, its counts
+		//asked for if they haven't come (Stop).
+		Stop();
+		TakeMessages(paszOutput);
+		mszStatus.Set("Profiled.");
+		return true;
 	}
 
 	if (muiViews != muiSeenViews)
@@ -1775,7 +1799,19 @@ void CIDEDebugger::Welcomed(void)
 		return;
 	}
 
-	maszMessages.Add("Debugging a ")->Append(mcClient.GetProcessorName());
+	if (mpcProfile && !mcClient.CanProfile())
+	{
+		sz.Init("The emulator, a ");
+		sz.Append(mcClient.GetProcessorName());
+		sz.Append(", can't profile.");
+		maszMessages.Add(sz.Text());
+		Stop();
+		mszStatus.Set(sz.Text());
+		sz.Kill();
+		return;
+	}
+
+	maszMessages.Add(mpcProfile ? "Profiling a " : "Debugging a ")->Append(mcClient.GetProcessorName());
 	muiBreakpointSpace = DEBUG_SPACE_ANY;
 	if (!mszBreakpointSpace.Empty())
 	{
@@ -1807,8 +1843,17 @@ void CIDEDebugger::Welcomed(void)
 			Stop();
 			return;
 		}
+		if (mpcProfile && !IsOwnProcess())
+		{
+			//After the reset, which would end it.
+			SendProfile(DEBUG_PROCESS_ANY);
+		}
 		mszStatus.Set("Loading.");
 		return;
+	}
+	if (mpcProfile && !IsOwnProcess())
+	{
+		SendProfile(DEBUG_PROCESS_ANY);
 	}
 	if (mcClient.IsRunning())
 	{
@@ -2121,4 +2166,123 @@ void CIDEDebugger::BindSourceBreakpoints(void)
 	{
 		mpcBreakpoints->BindSourceBreakpoints();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next session is profiled, counting pcProgram (NULL for a debugging
+// one).  It isn't owned: it is kept until the session has ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::SetProfile(CAsm65ProfileProgram* pcProgram)
+{
+	mpcProfile = pcProgram;
+	mbProfileSent = false;
+	ClearProfileCounts();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::IsProfiling(void) const					{ return mpcProfile != NULL; }
+bool CIDEDebugger::HasProfileCounts(void) const				{ return mbProfileCounted; }
+CAsm65ProfileCounts* CIDEDebugger::GetProfileCounts(void)	{ return mbProfileCounted ? &mcProfileCounts : NULL; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The counts have been taken (or the next session starts).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::ClearProfileCounts(void)
+{
+	mcProfileCounts.Kill();
+	mcProfileCounts.Init();
+	mbProfileCounted = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the own program is a process the emulator's kernal runs (its
+// counts are its process's), not a kernal or a bare processor's program.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::IsOwnProcess(void)
+{
+	return !mszOwnProgram.Empty() && (muiBreakpointSpace != DEBUG_SPACE_ANY) && mcClient.HasProcesses();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The emulator counts the program from here, in the breakpoint space and
+// uiProcess (DEBUG_PROCESS_ANY for a kernal's code wherever it runs).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::SendProfile(uint32 uiProcess)
+{
+	if (mcClient.Profile(mpcProfile, muiBreakpointSpace, uiProcess) == 0)
+	{
+		maszMessages.Add("The program to profile couldn't be sent to the emulator.");
+		return;
+	}
+	mbProfileSent = true;
+	if (uiProcess == DEBUG_PROCESS_ANY)
+	{
+		maszMessages.Add("Profiling from the start.");
+	}
+	else
+	{
+		maszMessages.Add("Profiling ")->Append(mszOwnProgram)->Append('.');
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The counts, if they have come since the last time: kept (GetProfileCounts).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::TakeProfileCounts(void)
+{
+	if (!mpcProfile || !mbClient || (mcClient.NumProfileCounts() == muiSeenProfileCounts))
+	{
+		return false;
+	}
+	muiSeenProfileCounts = mcClient.NumProfileCounts();
+	mbProfileCounted = mcClient.GetProfileCounts(&mcProfileCounts);
+	maszMessages.Add(mbProfileCounted ? "The profile's counts came." : "The profile's counts couldn't be read.");
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A profiled session is stopped before its counts came (a kernal's, or a
+// program stopped part way): they are asked for, and waited for a while.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::EndProfile(void)
+{
+	int64	iStart;
+
+	if (!mpcProfile || !mbProfileSent || mbProfileCounted || !mbClient || (mcClient.GetState() == DCS_Closed) || (mcClient.NumProfileCounts() != muiSeenProfileCounts))
+	{
+		TakeProfileCounts();
+		return;
+	}
+	if (mcClient.EndProfile() == 0)
+	{
+		return;
+	}
+	iStart = GetDebugTickCount();
+	while ((mcClient.NumProfileCounts() == muiSeenProfileCounts) && (mcClient.GetState() != DCS_Closed) && (GetDebugTickCount() - iStart < IDE_DEBUG_QUIT_WAIT))
+	{
+		mcClient.Poll(10);
+	}
+	TakeProfileCounts();
 }

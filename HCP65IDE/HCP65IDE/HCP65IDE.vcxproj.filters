@@ -60,6 +60,12 @@
     <ClCompile Include="IDENavigator.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEProfiler.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IDEProfileRun.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDERename.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -435,6 +441,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEContent.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEProfiler.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEProfileRun.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEScript.h">
@@ -865,6 +877,9 @@
       <Filter>Docs\ide</Filter>
     </None>
     <None Include="Docs\ide\navigation.md">
+      <Filter>Docs\ide</Filter>
+    </None>
+    <None Include="Docs\ide\profiling.md">
       <Filter>Docs\ide</Filter>
     </None>
     <None Include="Docs\ide\refactoring\change-signature.md">

@@ -147,6 +147,11 @@ typedef CArrayTemplate<SIDESourceBreakpoint>	CArrayIDESourceBreakpoints;
 //The own program's breakpoints (the disassembly's, and its line table's) stop only in its process, and wait unbound
 //while it isn't running.  A process started stops the emulator before it runs: its breakpoints are given and it goes
 //on (the stop isn't shown).
+//
+//A profiled session (SetProfile: the program's functions and lines, CAsm65ProfileProgram) sends no breakpoints: the
+//emulator counts the own program in its process from when it starts (its process's stop), or a program that isn't a
+//process (a kernal) in the breakpoint space from the start.  The counts come when the process ends, and the session
+//is stopped; Stop asks for them first if they haven't come.  They are kept for the IDE to take (GetProfileCounts).
 //Design page: Docs/ide/design/debugger.md
 class CIDEBreakpoints;
 class CIDEPaths;
@@ -197,6 +202,11 @@ protected:
 	CIDEBreakpoints*		mpcBreakpoints;			//The breakpoints it sends (CIDEBreakpoints, the content's).
 	CIDEPaths*				mpcPaths;				//How its messages show paths (the content's).
 	CChars					mszStatus;
+	CAsm65ProfileProgram*	mpcProfile;				//What a profiled session counts (SetProfile), NULL when debugging.
+	bool					mbProfileSent;			//The emulator was given it, and counts.
+	CAsm65ProfileCounts		mcProfileCounts;		//What it counted, once they have come (mbProfileCounted).
+	bool					mbProfileCounted;
+	size					muiSeenProfileCounts;
 
 public:
 	void					Init(void);
@@ -210,6 +220,11 @@ public:
 	void					SetOwnProgram(const char* szProgram);
 	void					SetCard(const char* szCard);
 	void					SetKeepCard(const char* szKeepCard);
+	void					SetProfile(CAsm65ProfileProgram* pcProgram);
+	bool					IsProfiling(void) const;
+	bool					HasProfileCounts(void) const;
+	CAsm65ProfileCounts*	GetProfileCounts(void);
+	void					ClearProfileCounts(void);
 	bool					GetOwnProcess(uint32* puiProcess);
 	void					TakeMessages(CArrayChars* paszDest);
 
@@ -283,6 +298,10 @@ protected:
 	void					AddInlineSpans(CAsm65DebugRecords* pcRecords, SAsm65DebugFunction* psFunction, int32 iInline, CArrayUint32* pauiRanges);
 	void					AddInlinedCalls(uint32 uiAddress, CArrayUint32* pauiRanges);
 	void					End(const char* szStatus);
+	bool					IsOwnProcess(void);
+	void					SendProfile(uint32 uiProcess);
+	bool					TakeProfileCounts(void);
+	void					EndProfile(void);
 	void					Refused(CArrayChars* paszOutput);
 	CChars*					AppendShown(CChars* pszDest, const char* szPath);
 };

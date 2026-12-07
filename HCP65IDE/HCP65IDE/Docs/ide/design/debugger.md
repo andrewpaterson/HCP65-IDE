@@ -21,11 +21,11 @@ program is run on the fast emulator, stopped, walked and its variables read with
 
 The IDE knows nothing of a processor.  The emulator says what it is in its welcome: its registers (with their
 flags' letters), how its addresses are written, whether it decodes instructions, has processes, loads modules or
-takes data breakpoints (`DEBUG_CAN_*`); and it disassembles its own code ([`EDebugMessage::DM_Disassemble`]).  The
+takes data breakpoints or profiles (`DEBUG_CAN_*`); and it disassembles its own code ([`EDebugMessage::DM_Disassemble`]).  The
 Debug tab ([`CIDEDebugView`]) shows what it was told.  So one debugger serves both processors; the only processor
 knowledge on the IDE's side is what the debug records carry.
 
-[`EmulatorDebugLib/DebugProtocol.h`] (version 9) is a request and reply protocol: each request has an ID, and a
+[`EmulatorDebugLib/DebugProtocol.h`] (version 10) is a request and reply protocol: each request has an ID, and a
 request that moves the processor (continue, step, step range, step out, reset) is always answered by a stop or
 running message with its ID, so the debugger knows what the processor is doing without guessing.  The IDE starts
 the emulator itself on a shared memory channel named for it (its name starts with the IDE's thread id, which no
@@ -278,16 +278,50 @@ otherwise stub it with a stop, and the program would build, run and stop with no
 that wants the stubs says `StubMissing="true"`.  A module's (a driver's) missing names are its imports, which the
 kernal's loader resolves, so modules aren't checked.
 
+## Profiling
+
+A profiled session ([Profiling](../profiling.md)) counts the program in the emulator, not in the IDE: a
+trace of every instruction would be gigabytes for seconds of a run, and running the program again on the compiler's
+own core ([`CAsm65Profile::Run`]) would leave out the kernal and the devices it waits on.  The counting is
+[`CAsm65ProfileCounter`], which [`CAsm65Profile::Run`] and the emulators share: it is given the program as numbers,
+its functions' ranges, the addresses that start a call and where each line starts ([`CAsm65ProfileProgram`]), and
+an instruction at a time ([`CAsm65ProfileCounter::Record`]) counts by index into [`CAsm65ProfileCounts`].  The IDE
+makes the program from the linker's map (`<program>.map`, which the build writes beside it) and the line table,
+by [`CAsm65ProfileRecorder`]; the emulator sends back the counts, and the recorder adds them to the profile by label
+([`CAsm65ProfileRecorder::AddCounts`]), so the emulator needs no names.
+
+The protocol (version 10): [`EDebugMessage::DM_Profile`] gives the program and the space and process to count in,
+in parts of a message (a program's lines can be many times a message's size); [`EDebugMessage::DM_EndProfile`]
+asks for the counts; [`EDebugMessage::DM_ProfileCounts`] sends them, in parts.  The server ([`CDebugServer`])
+keeps a [`CDebugProfiler`] and gives it to the target ([`CDebugTarget::SetProfiler`]), which feeds it each
+instruction in the space and process counted ([`CDebugProfiler::IsCountedIn`]) and nothing else, and runs as fast
+as before when there is none.  The counts are sent when the process counted ends (before its end is told), on a
+reset, or when asked; a detach throws them away.  A profiled session takes no breakpoints: those there are cleared
+when counting starts, and one set while it counts is refused.
+
+On the HCP65 ([`CHCP65::ProfiledStep`]) the program's process is counted in user mode only, so its kernal calls,
+the interrupts (which enter kernel mode) and the other processes aren't in its counts; a kernal is counted in kernel
+mode in every process.  The IDE sends the program when its process starts ([`CIDEDebugger::SendProfile`], at the
+process's stop), or from the reset for a kernal or a bare processor's program.  On the flat W65C816 an interrupt's
+entry isn't counted but its handler is; the 65C64 enters an interrupt in the step of the instruction before it.
+
+When the session ends the IDE adds the counts to the configuration's profile file ([`CIDEProfileRun`]) and shows
+it in the Profiler ([`CIDEProfiler`]): two [`CTreeTable`]s, the functions and the call tree, read from the file as
+written, so the window shows a file the Lib65 suites' runner wrote the same way.  Each line's cycles go in the
+editors' gutters as notes ([`CCodeEditor::SetLineNote`]), all the functions' code on a line added, while the
+window is open.  Functions are named by their labels read as the C++ names they are of; the labels are what the
+map and the profile have, and the debug records' names are by address, not label.
+
 ## Tests
 
 | Test | Checks |
 |---|---|
 | TestAssembler65Lib | The directives linked and read back; the walker on hand written frames of each shape, every step ([`TestAssembler65Lib/TestAsm65StackWalker.cpp`] and its 65C64, interrupt and inline variants). |
 | TestCppCompilerLib ([`TestCppCompilerLib/TestCPP65Debug.cpp`]) | On both processors, Release, Debug and unoptimised: frames, the stack in a recursion, values, edits, watches, the windows' text, Release variables, inlined rows, constants, every value Release shows one the Debug run held. |
-| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving. |
+| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, a profiled session's counts and their messages in parts. |
 | TestMicroprocessorLib | Each simulator's data watches. |
-| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch). |
-| The IDE's checks | The `debug-*` checks, written once and run on both processors ([The IDE Checks](checks.md)). |
+| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile). |
+| The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([The IDE Checks](checks.md)). |
 
 ## Decisions
 
