@@ -808,6 +808,7 @@ after every commit.
 
 Questions for me while it is built (asked 2026-12-07; each is built as recommended until I answer, the first choice
 the recommendation):
+Answered 2026-12-07: Q1-Q8 a (as built).
 
 Q1  Step 8 checks the Lib65 suites' profiles unchanged, but step 1 adds records (total and tree), so the files can't
     be the same byte for byte after it.  a. Compare them without those records (the counts there were before are
@@ -833,6 +834,9 @@ Q9  The emulator is sent the program as functions and lines by index (CAsm65Prof
     index (CAsm65ProfileCounts), each in their binary form in parts of a message; the IDE makes a profile by label of
     them.  So EmulatorDebugLib uses Assembler65Lib's counter (TestEmulatorDebugLib's solution has it now).  a. As that.
     b. The protocol's own structs, EmulatorDebugLib without Assembler65Lib.
+    Talked over 2026-12-07: I'd rather CommonLibraries had an AssemblerLib of interfaces that Assembler65Lib
+    implements, as X11Lib implements WindowLib's; planned in CommonLibraries' CppCompilerLib/AssemblerLibPlan.txt.
+    As built until that plan's step 1.
 Q10 The counts are sent when the process counted ends (before its end is told), when the computer resets, or when the
     debugger asks (DM_EndProfile); if the debugger goes they are thrown away.  A program that stops the processor
     (stp) isn't over until the debugger asks.  a. As that.  b. Also sent when the processor stops.
