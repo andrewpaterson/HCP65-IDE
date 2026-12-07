@@ -2495,7 +2495,8 @@ void CIDEScript::RunDockSize(const char* szPaneAndSize)
 	pPane = mpcContent->GetDock()->GetPane(szPane.Text());
 	if (pPane.IsNull() || pPane->GetGroup().IsNull())
 	{
-		gcLogger.Error2(__METHOD__, " No docked pane [", szPane.Text(), "].", NULL);
+		//Printed, as the script's other messages are: the logger writes to Log.txt on Windows, where the checks don't read.
+		printf("No docked pane [%s].\n", szPane.Text());
 	}
 	else
 	{

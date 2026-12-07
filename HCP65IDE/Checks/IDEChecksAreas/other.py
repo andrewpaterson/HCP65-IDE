@@ -227,12 +227,12 @@ CHECKS = [
 		[r'^Popup: Rename File\.\.\. \| Safe Delete\.\.\. \| Introduce Variable\.\.\.', r'^No submenu \[Nothing\]\.$'], []),
 	('dock-size', {
 		#HCP65_IDE_DOCK's size:<pane>:<pixels> makes the pane's group that tall, as its sash dragged would: the
-		#pictures' tool windows (IDEImages.py) are taller than the bottom's 180.  A pane that isn't there is logged.  The
+		#pictures' tool windows (IDEImages.py) are taller than the bottom's 180.  A pane that isn't there is said, first.  The
 		#step dock:<move> makes one later, as the script runs (the debugger's windows are placed when debugging starts).
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DOCK': 'size:Build:300,size:NoSuchPane:300',
 		'DEBUG': 'command:View.Build,edit:printtoolwindows,dock:size:Build:250,edit:printtoolwindows'},
-		[r'^Tool window areas: Solution Explorer 5,72 320x699, Build 330,471 945x300$',
-		 r'^Tool window areas: Solution Explorer 5,72 320x699, Build 330,521 945x250$', r'No docked pane \[NoSuchPane\]'], []),
+		[r'^No docked pane \[NoSuchPane\]\.$', r'^Tool window areas: Solution Explorer 5,72 320x699, Build 330,471 945x300$',
+		 r'^Tool window areas: Solution Explorer 5,72 320x699, Build 330,521 945x250$'], []),
 	('tool-windows-hide-all', {
 		#Hide All Tool Windows: every docked tool window is hidden and the editor has the keys; again, they are back
 		#where they were, each group as large, its tabs in their order and the same tab in front.  Windows shown by
