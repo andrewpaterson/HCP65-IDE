@@ -206,6 +206,7 @@ public:
 	void			TakeIndexingProblems(CArrayChars* paszDest);
 	size			NumIndexingProblemUnits(void);
 	void			GetUnparsedUnits(CArrayChars* paszDest);
+	void			GetProgramFiles(CArrayChars* paszDest);
 	int64			GetIndexingMilliseconds(void);
 	bool			IsIndexing(void);
 	size			NumIndexings(void) const;

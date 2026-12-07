@@ -18,7 +18,6 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include <string.h>
 #include "BaseLib/Chars.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
@@ -88,7 +87,7 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 		}
 		if (bFunction)
 		{
-			if (pcSymbol->mbVirtual || IsSpecial(pcSymbol))
+			if (pcSymbol->mbVirtual || CAnalysis::IsSpecialMember(pcSymbol->mszKey.Text()))
 			{
 				continue;
 			}
@@ -142,67 +141,3 @@ bool CUnusedPrivateMember::IsPrivate(CCPPIndexSymbol* pcSymbol, SCPPIndexLocatio
 	}
 	return false;
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A constructor, a destructor or an operator: made private to forbid it
-// (copying, assigning, deleting), not to be called.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CUnusedPrivateMember::IsSpecial(CCPPIndexSymbol* pcSymbol)
-{
-	const char*	szKey;
-	size		ui;
-	size		uiStart;
-	size		uiEnd;
-	size		uiClass;
-	size		uiClassEnd;
-	int			iDepth;
-
-	//The key is the class's, then ::, then the name and parameters: "CList<T>::CList(int)".  Each part's name ends
-	//at its template arguments.
-	szKey = pcSymbol->mszKey.Text();
-	iDepth = 0;
-	uiStart = 0;
-	uiEnd = 0;
-	uiClass = 0;
-	uiClassEnd = 0;
-	for (ui = 0; szKey[ui] != '\0'; ui++)
-	{
-		if (szKey[ui] == '<')
-		{
-			if ((iDepth == 0) && (uiEnd == 0))
-			{
-				uiEnd = ui;
-			}
-			iDepth++;
-		}
-		else if (szKey[ui] == '>')
-		{
-			iDepth--;
-		}
-		else if ((iDepth == 0) && (szKey[ui] == ':') && (szKey[ui + 1] == ':'))
-		{
-			uiClass = uiStart;
-			uiClassEnd = (uiEnd != 0) ? uiEnd : ui;
-			uiStart = ui + 2;
-			uiEnd = 0;
-			ui++;
-		}
-		else if ((iDepth == 0) && (szKey[ui] == '('))
-		{
-			break;
-		}
-	}
-	if (uiEnd == 0)
-	{
-		uiEnd = ui;
-	}
-	if ((szKey[uiStart] == '~') || (strncmp(&szKey[uiStart], "operator", 8) == 0))
-	{
-		return true;
-	}
-	return (uiStart > 0) && ((uiEnd - uiStart) == (uiClassEnd - uiClass)) && (strncmp(&szKey[uiStart], &szKey[uiClass], uiEnd - uiStart) == 0);
-}
-

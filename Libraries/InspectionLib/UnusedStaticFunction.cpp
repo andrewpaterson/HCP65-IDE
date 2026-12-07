@@ -50,7 +50,9 @@ EInspectionTier CUnusedStaticFunction::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each internal function's definition in a unit's file, unused there
-// and in the files it includes.
+// and in the files it includes.  Not one a macro defines, nor one whose
+// name another function's body in its file has (a call the index misses,
+// through a macro or an #include in the body).
 // Static functions of one name in different files share a key, so each
 // definition is judged by its own file's references.
 //
@@ -64,6 +66,8 @@ void CUnusedStaticFunction::Inspect(CAnalysis* pcAnalysis)
 	size				i;
 	size				j;
 	CChars				szMessage;
+	CMapStringInt		cNamed;
+	bool				bNamed;
 
 	pcIndex = pcAnalysis->GetIndex();
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
@@ -85,7 +89,15 @@ void CUnusedStaticFunction::Inspect(CAnalysis* pcAnalysis)
 			{
 				continue;
 			}
-			if (IsUsedInUnit(pcIndex, pcSymbol, (int32)i, psLocation->uiFile))
+			if ((psLocation->uiFlags & CPPIF_MACRO) || IsUsedInUnit(pcIndex, pcSymbol, (int32)i, psLocation->uiFile))
+			{
+				continue;
+			}
+			cNamed.Init();
+			CAnalysis::FindNamesInBodies(pcIndex->GetBodies(), psLocation->uiFile, &cNamed);
+			bNamed = CAnalysis::IsNamedElsewhere(pcIndex->GetBodies(), &cNamed, pcSymbol);
+			cNamed.Kill();
+			if (bNamed)
 			{
 				continue;
 			}

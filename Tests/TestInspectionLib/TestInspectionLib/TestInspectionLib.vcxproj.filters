@@ -33,6 +33,9 @@
     <ClCompile Include="TestUnusedPrivateMember.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestUnusedFunction.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

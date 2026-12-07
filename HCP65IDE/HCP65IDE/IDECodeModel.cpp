@@ -1925,12 +1925,13 @@ void CIDECodeModel::AddCall(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psCa
 //
 // The Analyse command's checks run over the index (pcAnalysis made on
 // GetIndex), with the index to themselves, and told the units under its
-// root whose last parse had errors.
+// root whose last parse had errors and the programs' files.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::Analyse(CAnalysis* pcAnalysis)
 {
 	CArrayChars	aszUnparsed;
+	CArrayChars	aszPrograms;
 	size		i;
 
 	aszUnparsed.Init();
@@ -1943,6 +1944,13 @@ void CIDECodeModel::Analyse(CAnalysis* pcAnalysis)
 		}
 	}
 	aszUnparsed.Kill();
+	aszPrograms.Init();
+	GetProgramFiles(&aszPrograms);
+	for (i = 0; i < aszPrograms.NumElements(); i++)
+	{
+		pcAnalysis->AddProgramFile(aszPrograms.GetText(i));
+	}
+	aszPrograms.Kill();
 
 	mcIndexMutex.Lock();
 	pcAnalysis->Run();

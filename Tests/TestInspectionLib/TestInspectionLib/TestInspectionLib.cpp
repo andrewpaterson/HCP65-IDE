@@ -14,6 +14,7 @@ void TestHelperBypassed(void);
 void TestUnusedLocal(void);
 void TestUnusedParameter(void);
 void TestUnusedPrivateMember(void);
+void TestUnusedFunction(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -39,6 +40,7 @@ int __cdecl main(void)
 	TestUnusedLocal();
 	TestUnusedParameter();
 	TestUnusedPrivateMember();
+	TestUnusedFunction();
 
 	MemoryKill();
 	TypeConverterKill();

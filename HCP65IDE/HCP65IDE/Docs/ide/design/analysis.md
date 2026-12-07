@@ -21,6 +21,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CEnumFactScatter`] | An enum's facts written in the functions that use it. |
 | [`CHelperBypassed`] | An expression written out that a short function returns. |
 | [`CUnusedLocal`], [`CUnusedParameter`], [`CUnusedPrivateMember`] | Locals, parameters and private members nothing uses ([`CAnalysis::GetUses`]). |
+| [`CUnusedFunction`], [`CUnusedLibraryFunction`] | Functions nothing calls, a program's and a library's ([`CWorkspaceIndex::GetProgramFiles`]). |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -268,6 +269,38 @@ UnusedPrivateMember is a Warning; UnusedLocal and UnusedParameter are Review.  A
 to be a bug rather than a leftover: [`CTypeParser::Parse`] takes `cOpen`, `cSplit` and `cClose` and passes none of
 them on to the vector parsers.
 
+## UnusedFunction
+
+AnalysisPlan.txt question 13: a program's function nothing in the solution calls is dead; a library's may be another
+solution's to call, so is UnusedLibraryFunction's, said as "nothing in this solution calls it".  A program's files
+are the C and C++ items of the projects that aren't static libraries ([`CWorkspaceIndex::GetProgramFiles`], as
+[`CBuildWorkspaceSolution::IsApplication`] tells them apart); the IDE and `hcp65index` give them to the run
+([`CAnalysis::AddProgramFile`]).  A function is judged at its first declaration, else its definition.  A static or
+private one is UnusedStaticFunction's or UnusedPrivateMember's; a virtual function or an override, a constructor,
+destructor or operator ([`CAnalysis::IsSpecialMember`]), an `extern "C"` one (assembly may call it), one a macro
+writes and `main` aren't judged.
+
+The index misses calls: through a [`Ptr`] (`pTick->SetSnapshot(...)`), through a getter's result
+(`GetGitStatus()->QueueChange(...)`), and those a macro or an `#include` in a body writes.  The first run listed 36
+in HCP65-IDE's program, most of them called that way.  So a function whose name another function's body has (its
+tokens after preprocessing, [`CAnalysis::FindNamesInBodies`]) is taken as used.  That hides a real one whose name
+another function shares, a smaller cost than calling a used function dead.  UnusedStaticFunction uses
+the same names, from its own file's bodies only (a static function's name in another file is another function):
+it had listed 8 test helpers reached through macros and an `#include` inside a function.
+
+Measured 2026-12-07 (Release): HCP65-IDE (HCP65IDE.sln) 5 and 2, 6 of the 7 real (the seventh is called only under
+`#else` of `LINUX_GNU`); CommonLibraries with its 16 native test solutions indexed together, 26 and 798.  A sample of
+20 there: of 10 programs' functions, 5 real (one a test that never runs: TestBaseLib calls `TestArrayVoidPtrGet`
+where `TestArrayVoidPtr` was meant), 3 kept on purpose (a unit the test compiles as data, a disabled test, a handler
+of a family the others are bound from), 1 called under `#ifndef _DEBUG`, 1 whose address a macro's global
+initialiser takes (the index doesn't see it); of 10 libraries' functions, 3 real and 7 of families whose other
+members are used (the vectors' `Vec2`, `Vec3` and `Vec4` functions, `PutKeyShort` beside `PutKeyInt`, the
+trigonometry).  Searched in HCP65, HCP65-IDE, LogiCim and HCP65-Sculpt too, none of the ten had a caller.  Both
+checks are Review.
+
+Not done: a family's functions reported once as a group, names in global initialisers, and a second configuration's
+calls.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -277,7 +310,7 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- The rest of step 4 (UnusedFunction and the others) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".
+- The rest of step 4 (DeadCluster and the others) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.

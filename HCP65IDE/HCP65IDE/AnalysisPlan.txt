@@ -979,6 +979,11 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      2 small, 5 right as they were (guards and holders, an overload's type, a Load contract) and 1 wrong (a counter
      read in a test): the rules that leave those 6 out are in.  All 11 private members real: a Warning; the other two
      Review.  UnusedStaticFunction counts a call from a .inl or header its unit includes (TimSort.inl).
+     UnusedFunction and UnusedLibraryFunction (question 13) done 2026-12-07, both Review: the programs' files from
+     the workspace (CWorkspaceIndex::GetProgramFiles); a function whose name another body has counts as used, as the
+     index misses calls through Ptr, getters' results, macros and #includes in bodies (UnusedStaticFunction too, in
+     its file).  HCP65-IDE 5 and 2, 6 real; CommonLibraries' test solutions together 26 and 798, of 20 read 8 real,
+     the rest families (Vec2/3/4), tests kept on purpose, a #ifndef _DEBUG call and a macro's global initialiser.
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.

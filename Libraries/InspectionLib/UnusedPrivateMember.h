@@ -36,7 +36,6 @@ public:
 
 protected:
 	bool			IsPrivate(CCPPIndexSymbol* pcSymbol, SCPPIndexLocation** ppsDeclaration);
-	bool			IsSpecial(CCPPIndexSymbol* pcSymbol);
 };
 
 

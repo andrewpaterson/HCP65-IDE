@@ -46,6 +46,7 @@ protected:
 	CArrayInspectionFindings	masFindings;		//After Run, in order of file, line and column.
 	CArrayInt					maiSuppressed;		//Each inspection's suppressed findings.
 	CArrayChars					maszUnparsed;		//The units that didn't parse: no check sees their code.
+	CMapStringInt				mcProgramFiles;		//The files of the solution's programs (AddProgramFile); the rest are libraries'.
 
 public:
 			void					Init(CCPPIndex* pcIndex, const char* szRoot);
@@ -54,6 +55,8 @@ public:
 			void					AddInspections(const char* szOnly = NULL);
 			void					AddInspection(CInspection* pcInspection);
 			void					AddUnparsed(const char* szFileName);
+			void					AddProgramFile(const char* szFileName);
+			bool					IsProgramFile(const char* szFileName);
 			void					Run(void);
 
 			CCPPIndex*				GetIndex(void);
@@ -77,8 +80,10 @@ public:
 	static	int						GetUses(CCPPIndexSymbol* pcSymbol, int32 iExcept);
 	static	const char*				GetLocalName(CCPPIndexSymbol* pcSymbol);
 	static	size					FindFunctionName(const char* szKey, size* puiOpen);
+	static	bool					IsSpecialMember(const char* szKey);
+	static	void					FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest);
+	static	bool					IsNamedElsewhere(CCPPIndexBodies* pcBodies, CMapStringInt* pcNamed, CCPPIndexSymbol* pcFunction);
 	static	size					CountParameters(const char* szKey, size uiOpen);
-	static	void					AppendWithoutArguments(const char* szName, size uiLength, CChars* pszDest);
 	static	void					GetCountsFile(const char* szSolution, CChars* pszDest);
 	static	bool					ReadCounts(const char* szFileName, CMapStringInt* pcDest);
 			bool					WriteCounts(const char* szFileName);

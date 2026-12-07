@@ -33,6 +33,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "UnusedLocal.h"
 #include "UnusedParameter.h"
 #include "UnusedPrivateMember.h"
+#include "UnusedLibraryFunction.h"
 #include "Analysis.h"
 
 
@@ -84,6 +85,7 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	masFindings.Init();
 	maiSuppressed.Init();
 	maszUnparsed.Init();
+	mcProgramFiles.Init();
 }
 
 
@@ -96,6 +98,7 @@ void CAnalysis::Kill(void)
 	size			i;
 	CInspection*	pcInspection;
 
+	mcProgramFiles.Kill();
 	maszUnparsed.Kill();
 	maiSuppressed.Kill();
 	KillInspectionFindings(&masFindings);
@@ -116,7 +119,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[8];
+	CInspection*	apcInspections[10];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -127,7 +130,9 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[5] = NewMalloc<CUnusedLocal>();
 	apcInspections[6] = NewMalloc<CUnusedParameter>();
 	apcInspections[7] = NewMalloc<CUnusedPrivateMember>();
-	for (i = 0; i < 8; i++)
+	apcInspections[8] = NewMalloc<CUnusedFunction>();
+	apcInspections[9] = NewMalloc<CUnusedLibraryFunction>();
+	for (i = 0; i < 10; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -163,6 +168,28 @@ void CAnalysis::AddInspection(CInspection* pcInspection)
 void CAnalysis::AddUnparsed(const char* szFileName)
 {
 	maszUnparsed.Add(szFileName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szFileName (a full path) is one of a program's in the solution: a
+// project that isn't a library lists it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::AddProgramFile(const char* szFileName)
+{
+	mcProgramFiles.Put(szFileName, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsProgramFile(const char* szFileName)
+{
+	return mcProgramFiles.Get(szFileName, 0) != 0;
 }
 
 
@@ -404,6 +431,68 @@ size CAnalysis::FindFunctionName(const char* szKey, size* puiOpen)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the member function szKey is a constructor, a destructor or an
+// operator: one made private to forbid it (copying, assigning, deleting),
+// or that is called without its name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsSpecialMember(const char* szKey)
+{
+	size		ui;
+	size		uiStart;
+	size		uiEnd;
+	size		uiClass;
+	size		uiClassEnd;
+	int			iDepth;
+
+	//The key is the class's, then ::, then the name and parameters: "CList<T>::CList(int)".  Each part's name ends
+	//at its template arguments.
+	iDepth = 0;
+	uiStart = 0;
+	uiEnd = 0;
+	uiClass = 0;
+	uiClassEnd = 0;
+	for (ui = 0; szKey[ui] != '\0'; ui++)
+	{
+		if (szKey[ui] == '<')
+		{
+			if ((iDepth == 0) && (uiEnd == 0))
+			{
+				uiEnd = ui;
+			}
+			iDepth++;
+		}
+		else if (szKey[ui] == '>')
+		{
+			iDepth--;
+		}
+		else if ((iDepth == 0) && (szKey[ui] == ':') && (szKey[ui + 1] == ':'))
+		{
+			uiClass = uiStart;
+			uiClassEnd = (uiEnd != 0) ? uiEnd : ui;
+			uiStart = ui + 2;
+			uiEnd = 0;
+			ui++;
+		}
+		else if ((iDepth == 0) && (szKey[ui] == '('))
+		{
+			break;
+		}
+	}
+	if (uiEnd == 0)
+	{
+		uiEnd = ui;
+	}
+	if ((szKey[uiStart] == '~') || (strncmp(&szKey[uiStart], "operator", 8) == 0))
+	{
+		return true;
+	}
+	return (uiStart > 0) && ((uiEnd - uiStart) == (uiClassEnd - uiClass)) && (strncmp(&szKey[uiStart], &szKey[uiClass], uiEnd - uiStart) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How many parameters a function's key has after its bracket, uiOpen.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -444,31 +533,86 @@ size CAnalysis::CountParameters(const char* szKey, size uiOpen)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szName's first uiLength characters appended without template arguments:
-// "Ptr<M>::X" is "Ptr::X".
+// The names the bodies have (their CPPBT_Fixed tokens, macros expanded),
+// each with the one body that has it, or -1 if more than one has.  Only
+// the bodies in the file iFile, if it isn't -1.
 //
 //////////////////////////////////////////////////////////////////////////
-void CAnalysis::AppendWithoutArguments(const char* szName, size uiLength, CChars* pszDest)
+void CAnalysis::FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest)
 {
-	size	ui;
-	int		iDepth;
+	CArrayInt		aiBodies;
+	SCPPIndexBody*	psBody;
+	size			i;
+	size			j;
+	int				iToken;
+	int				iText;
+	int				iFirst;
 
-	iDepth = 0;
-	for (ui = 0; ui < uiLength; ui++)
+	aiBodies.Init();
+	aiBodies.Resize(pcBodies->NumTexts());
+	aiBodies.SetArrayValues(-2);
+	for (i = 0; i < pcBodies->NumBodies(); i++)
 	{
-		if (szName[ui] == '<')
+		psBody = pcBodies->GetBody(i);
+		if ((iFile >= 0) && ((int64)psBody->uiFile != iFile))
 		{
-			iDepth++;
+			continue;
 		}
-		else if (szName[ui] == '>')
+		for (j = 0; j < psBody->maiTokens.NumElements(); j++)
 		{
-			iDepth--;
-		}
-		else if (iDepth == 0)
-		{
-			pszDest->Append(szName[ui]);
+			iToken = psBody->maiTokens.GetValue(j);
+			if ((iToken & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Fixed)
+			{
+				continue;
+			}
+			iText = iToken >> CPP_BODY_TOKEN_KIND_BITS;
+			iFirst = aiBodies.GetValue((size)iText);
+			if (iFirst == -2)
+			{
+				aiBodies.SetValue((size)iText, (int)i);
+			}
+			else if (iFirst != (int)i)
+			{
+				aiBodies.SetValue((size)iText, -1);
+			}
 		}
 	}
+	for (i = 0; i < aiBodies.NumElements(); i++)
+	{
+		if (aiBodies.GetValue(i) != -2)
+		{
+			pcDest->Put(pcBodies->GetText((int32)(i << CPP_BODY_TOKEN_KIND_BITS)), aiBodies.GetValue(i));
+		}
+	}
+	aiBodies.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a body other than pcFunction's own has its name (pcNamed from
+// FindNamesInBodies).  The index misses some calls: through a Ptr, a
+// getter's result, a macro, an #include in a body.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsNamedElsewhere(CCPPIndexBodies* pcBodies, CMapStringInt* pcNamed, CCPPIndexSymbol* pcFunction)
+{
+	const char*	szKey;
+	size		uiName;
+	size		uiOpen;
+	CChars		szName;
+	int			iBody;
+
+	szKey = pcFunction->mszKey.Text();
+	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
+	szName.Init(szKey, uiName, uiOpen);
+	iBody = pcNamed->Get(szName.Text(), -2);
+	szName.Kill();
+	if ((iBody == -1) || (iBody == -2))
+	{
+		return iBody == -1;
+	}
+	return !pcBodies->GetBody((size)iBody)->szName.Equals(szKey, uiOpen);
 }
 
 

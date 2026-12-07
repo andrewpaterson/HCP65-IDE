@@ -348,6 +348,7 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 	CAnalysis			cAnalysis;
 	CArrayChars			aszProblems;
 	CArrayChars			aszUnparsed;
+	CArrayChars			aszPrograms;
 	CFileUtil			cFileUtil;
 	CChars				szFolder;
 	CChars				szFound;
@@ -402,6 +403,13 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 			}
 		}
 		aszUnparsed.Kill();
+		aszPrograms.Init();
+		cIndex.GetProgramFiles(&aszPrograms);
+		for (i = 0; i < aszPrograms.NumElements(); i++)
+		{
+			cAnalysis.AddProgramFile(aszPrograms.GetText(i));
+		}
+		aszPrograms.Kill();
 		cAnalysis.Run();
 		szCounts.Init(paszSolutions->GetText(0));
 		cFileUtil.FullPath(&szCounts);

@@ -1417,6 +1417,47 @@ void CWorkspaceIndex::GetUnparsedUnits(CArrayChars* paszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The C and C++ files (units and headers) the workspace's programs list,
+// full paths added to paszDest: those of its projects that aren't static
+// libraries (CBuildWorkspaceSolution::IsApplication).  A library's
+// function no program of the workspace calls may be another's to call.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::GetProgramFiles(CArrayChars* paszDest)
+{
+	SBuildWorkspaceProject*	psProject;
+	CVcxProject*			pcProject;
+	CVcxItem*				pcItem;
+	CChars					szFileName;
+	size					i;
+	size					j;
+
+	for (i = 0; i < mpcWorkspace->NumProjects(); i++)
+	{
+		psProject = mpcWorkspace->GetProject(i);
+		pcProject = mpcWorkspace->GetSolutionProject(i)->GetProject();
+		if ((pcProject == NULL) || !mpcWorkspace->GetSolution(psProject->uiSolution)->IsApplication(psProject->uiProject))
+		{
+			continue;
+		}
+		for (j = 0; j < pcProject->NumItems(); j++)
+		{
+			pcItem = pcProject->GetItem(j);
+			if ((pcItem->GetType() != VIT_ClCompile) && (pcItem->GetType() != VIT_ClInclude))
+			{
+				continue;
+			}
+			szFileName.Init();
+			pcProject->GetFullPath(pcItem, &szFileName);
+			paszDest->Add(szFileName.Text());
+			szFileName.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How long the index took to build, -1 while it is being.
 //
 //////////////////////////////////////////////////////////////////////////

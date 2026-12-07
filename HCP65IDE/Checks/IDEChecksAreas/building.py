@@ -720,10 +720,14 @@ CHECKS = [
 		[r'NOT BOUND', r'ERROR']),
 	('analyse', dict(MakeAnalysisCopy(), **{
 		#Analyse Solution: UnusedStaticFunction's findings in the Build tab as a build's warnings, the one a
-		#//noinspection comment names taken out, and the summary.  No run before it, so no last run.
+		#//noinspection comment names taken out, and the summary.  No run before it, so no last run.  Copied.cpp's
+		#functions are a program's (the project is an application), so UnusedFunction's, not UnusedLibraryFunction's.
 		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
-		[ANALYSIS_UNUSED % (2, 'Unused'), ANALYSIS_UNUSED % (15, 'Dead'), r'^Analysed 2 files: 4 warnings, 0 for review, 1 suppressed\.$',
-		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$'], [r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR']),
+		[ANALYSIS_UNUSED % (2, 'Unused'), ANALYSIS_UNUSED % (15, 'Dead'),
+		 r'/Analysis/Copied\.cpp:2:5: note: \[UnusedFunction\] Sum\(int\*, int\) is never called\.  Delete it \(Safe Delete\)\.$',
+		 r'^Analysed 2 files: 4 warnings, 2 for review, 1 suppressed\.$',
+		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$', r'^  UnusedFunction \(review\): 2$', r'^  UnusedLibraryFunction \(review\): 0$'],
+		[r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR']),
 	('analyse-last-run', dict(MakeAnalysisCopy('UnusedStaticFunction\t5\n'), **{
 		#The last run's counts are read from the file beside the solution, whichever program wrote them.
 		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
@@ -743,7 +747,7 @@ CHECKS = [
 		'DEBUG': 'command:Build.Analyse,analysed,edit:replace:14||//noinspection UnusedStaticFunction,'
 		         'command:Build.Analyse,analysed,printbuild'}),
 		[r'^Analyse Solution runs when the index is up to date\.$', ANALYSIS_UNUSED % (2, 'Unused'),
-		 r'^Analysed 2 files: 3 warnings, 0 for review, 2 suppressed\.$',
+		 r'^Analysed 2 files: 3 warnings, 2 for review, 2 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'Dead\(\) is static', r'ERROR']),
 	('settings-tab', {
 		#Tab goes round the dialog from the filter: the list, its buttons, OK and Cancel, its pages and back to the filter.
