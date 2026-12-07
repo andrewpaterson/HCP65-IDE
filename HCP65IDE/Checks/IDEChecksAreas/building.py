@@ -1,7 +1,32 @@
 #The IDE checks of building and running: builds, run configurations, Problems, the system headers, settings, startup.
 #IDEChecks.py runs them, and its constants and the fixtures several areas use are theirs (CleanupPlan2 K4).
-import atexit, os, shutil, tempfile
+import atexit, os, re, shutil, tempfile
 from IDEChecks import *
+
+
+#The run configurations' tools: Linux's, and on Windows what does the same there (cmd.exe for sh and pwd, ping.exe's
+#waits for sleep, a .cmd file for a shell script).
+if os.name == 'nt':
+	RUN_SHELL = os.path.join(os.environ['SystemRoot'], 'System32', 'cmd.exe')
+	RUN_SHELL_ARGUMENTS = '/c cd'
+	RUN_FOLDER = os.environ['SystemRoot']
+	RUN_WAIT = os.path.join(os.environ['SystemRoot'], 'System32', 'ping.exe')
+	RUN_WAIT_LONG = '-n 31 127.0.0.1'		#About 30 seconds.
+	RUN_WAIT_SHORT = '-n 2 127.0.0.1'		#About a second.
+	RUN_MISSING = 'C:\\no\\such\\tool.exe'
+	RUN_SCRIPT, RUN_SCRIPT_TEXT = 'tool.cmd', '@echo tool ran\r\n'
+else:
+	RUN_SHELL = '/bin/sh'
+	RUN_SHELL_ARGUMENTS = '-c pwd'
+	RUN_FOLDER = '/tmp'
+	RUN_WAIT = '/bin/sleep'
+	RUN_WAIT_LONG = '30'
+	RUN_WAIT_SHORT = '1'
+	RUN_MISSING = '/no/such/tool'
+	RUN_SCRIPT, RUN_SCRIPT_TEXT = 'tool.sh', '#!/bin/sh\necho tool ran\n'
+#What Start says it runs, and the folder the shell prints.
+RUNNING_SHELL = r'(?i)^Running: ' + re.escape(RUN_SHELL + ' ' + RUN_SHELL_ARGUMENTS) + '$'
+RUN_FOLDER_LINE = r'(?i)^' + re.escape(RUN_FOLDER) + '$'
 
 
 def MakeSolutionCopy():
@@ -57,16 +82,17 @@ def MakeCardCopy():
 def MakeDeepWorkspaceCopy():
 	#MakeCardCopy's Program solution opened by a workspace file two folders down from the solutions (Deep/Er), so a
 	#private run configuration's paths (relative to the workspace file) and a shared one's (relative to its solution)
-	#differ; and Program/tool.sh, a tool that says it ran.
+	#differ; and Program/tool.sh (tool.cmd on Windows), a tool that says it ran.
 	asCopy = MakeCardCopy()
 	szProgram = os.path.dirname(asCopy['SOLUTION'])
 	szDeep = os.path.join(os.path.dirname(szProgram), 'Deep', 'Er')
 	os.makedirs(szDeep)
 	szWorkspace = os.path.join(szDeep, 'Checks.hcp65workspace')
 	open(szWorkspace, 'w', newline='').write('<?xml version="1.0" encoding="UTF-8"?>\n<Workspace>\n  <Solution File="%s" Startup="true"/>\n</Workspace>\n' % asCopy['SOLUTION'])
-	szTool = os.path.join(szProgram, 'tool.sh')
-	open(szTool, 'w', newline='').write('#!/bin/sh\necho tool ran\n')
-	os.chmod(szTool, 0o755)
+	szTool = os.path.join(szProgram, RUN_SCRIPT)
+	open(szTool, 'w', newline='').write(RUN_SCRIPT_TEXT)
+	if os.name != 'nt':
+		os.chmod(szTool, 0o755)
 	asCopy['SOLUTION'] = szWorkspace
 	return asCopy
 
@@ -533,30 +559,30 @@ CHECKS = [
 		#A run configuration made in the dialog is chosen with its build configuration, and Start runs its tool with its
 		#arguments and working directory, without the debugger, and says how it exited.
 		'DIALOG_ANSWER': 'OK',
-		'RUN_EDITS': 'add;name:Echo;build:Release|HCP65C816;tool:/bin/sh;directory:/tmp;arguments:-c pwd',
+		'RUN_EDITS': 'add;name:Echo;build:Release|HCP65C816;tool:%s;directory:%s;arguments:%s' % (RUN_SHELL, RUN_FOLDER, RUN_SHELL_ARGUMENTS),
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,printconfig,command:Run.Start,ran,printrun'},
 		[r'^Dialog \[Run Configurations\] answered OK$',
 		 r'^Configuration: \[Echo\] \[Release\|HCP65C816\]: ModPlay Debug, ModPlay Release, .*Echo, Edit Configurations\.\.\.,$',
-		 r'^Run: not running \[Start\]$', r'^Running: /bin/sh -c pwd$', r'^/tmp$', r'^Exited with code 0\.$'], []),
+		 r'^Run: not running \[Start\]$', RUNNING_SHELL, RUN_FOLDER_LINE, r'^Exited with code 0\.$'], []),
 	('run-menu', {
 		#The Run tab's menu: Copy, Copy All and Select All, Clear All, and Start Without Debugging and Stop Running
 		#(dim while nothing runs).  Copy All copies what the tool wrote; Clear All empties the tab.
 		'DIALOG_ANSWER': 'OK',
-		'RUN_EDITS': 'add;name:Echo;build:Release|HCP65C816;tool:/bin/sh;directory:/tmp;arguments:-c pwd',
+		'RUN_EDITS': 'add;name:Echo;build:Release|HCP65C816;tool:%s;directory:%s;arguments:%s' % (RUN_SHELL, RUN_FOLDER, RUN_SHELL_ARGUMENTS),
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,edit:outputmenu:run:Exited,edit:outputmenuclick:Copy All,edit:printclipboard,'
 		         'edit:outputmenu:run:Exited,edit:outputmenuclick:Clear All,printrun'},
 		[r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Clear All, Start Without Debugging \[Ctrl\+F5\], Stop Running\(disabled\)$',
-		 r'^Clipboard:$', r'^Running: /bin/sh -c pwd$', r'^/tmp$', r'^Exited with code 0\.$', r'^Run: not running \[Start\]$'], [r'ERROR', r'(?s)Run: not running.*Exited with code']),
+		 r'^Clipboard:$', RUNNING_SHELL, RUN_FOLDER_LINE, r'^Exited with code 0\.$', r'^Run: not running \[Start\]$'], [r'ERROR', r'(?s)Run: not running.*Exited with code']),
 	('run-configuration-stop', {
 		#Start again while it runs stops it, and the button says Stop until then.
-		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Sleep;tool:/bin/sleep;arguments:30',
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Sleep;tool:%s;arguments:%s' % (RUN_WAIT, RUN_WAIT_LONG),
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,printrun,command:Run.Stop,ran,printrun'},
-		[r'^Run: running \[Stop\]$', r'^Running: /bin/sleep 30$', r'^Run: not running \[Start\]$', r'^Exited with code '], []),
+		[r'^Run: running \[Stop\]$', r'(?i)^Running: ' + re.escape(RUN_WAIT + ' ' + RUN_WAIT_LONG) + '$', r'^Run: not running \[Start\]$', r'^Exited with code '], []),
 	('run-configuration-default-tool', {
 		#Without a tool a W65C816 one starts the default emulator, with its own folder and arguments.
-		'EMULATOR': '/bin/sh', 'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Default;directory:/tmp;arguments:-c pwd',
+		'EMULATOR': RUN_SHELL, 'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Default;directory:%s;arguments:%s' % (RUN_FOLDER, RUN_SHELL_ARGUMENTS),
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
-		[r'^Running: /bin/sh -c pwd$', r'^/tmp$', r'^Exited with code 0\.$'], []),
+		[RUNNING_SHELL, RUN_FOLDER_LINE, r'^Exited with code 0\.$'], []),
 	('run-configuration-nothing-to-start', {
 		#Without a tool, and no build configuration to say it is a W65C816 one, it says what to do.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Nothing;build:No|Such',
@@ -593,10 +619,10 @@ CHECKS = [
 		#tool wasn't rebased), and Start finds the tool
 		#from there, as a shared one's paths are its solution's (question 6).
 		'DIALOG_ANSWER': 'OK',
-		'RUN_EDITS': 'add;name:Tool;build:Release|HCP65C816;tool:..\\..\\Program\\tool.sh;load:..\\..\\Kernel\\k.rom;at:0x8000;stored:1;check',
+		'RUN_EDITS': 'add;name:Tool;build:Release|HCP65C816;tool:..\\..\\Program\\%s;load:..\\..\\Kernel\\k.rom;at:0x8000;stored:1;check' % RUN_SCRIPT,
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,printdisklines:.run/Tool.hcp65run,command:Run.Start,ran,printrun'}),
-		[r'<RunConfiguration Name="Tool" .*Tool="tool\.sh"', r'<Load File="\.\.\\Kernel\\k\.rom" Address="0x8000"/>$',
-		 r'^Running: \S*/Program/tool\.sh$', r'^tool ran$'], [r'Tool="\.\.', r'File="\.\.\\\.\.', r'^Running: \S*/Deep/']),
+		[r'<RunConfiguration Name="Tool" .*Tool="' + re.escape(RUN_SCRIPT) + '"', r'<Load File="\.\.\\Kernel\\k\.rom" Address="0x8000"/>$',
+		 r'^Running: \S*[/\\]Program[/\\]' + re.escape(RUN_SCRIPT) + '$', r'^tool ran$'], [r'Tool="\.\.', r'File="\.\.\\\.\.', r'^Running: \S*[/\\]Deep[/\\]']),
 	('run-configuration-address-kept', dict(MakeCardCopy(), **{
 		#An address that isn't a number keeps its row selected, saying why, rather than becoming 0 when another row is
 		#chosen (CleanupPlan3 P4); put right, the other row is chosen.
@@ -616,14 +642,14 @@ CHECKS = [
 	('run-configuration-ran', {
 		#ran waits until the run configuration's tool has exited, whatever it takes: here a second (CleanupPlan2 K3: the
 		#checks waited half a second, and would have printed it still running).
-		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Second;tool:/bin/sleep;arguments:1',
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Second;tool:%s;arguments:%s' % (RUN_WAIT, RUN_WAIT_SHORT),
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
-		[r'^Run: not running \[Start\]$', r'^Running: /bin/sleep 1$', r'^Exited with code 0\.$'], [r'^Run: running']),
+		[r'^Run: not running \[Start\]$', r'(?i)^Running: ' + re.escape(RUN_WAIT + ' ' + RUN_WAIT_SHORT) + '$', r'^Exited with code 0\.$'], [r'^Run: running']),
 	('run-configuration-no-tool', {
 		#A tool that isn't there says so when it starts.
-		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Missing;tool:/no/such/tool',
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Missing;tool:%s' % RUN_MISSING,
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
-		[r'^Run: not running \[Start\]$', r'^Running: /no/such/tool$'], []),
+		[r'^Run: not running \[Start\]$', r'^Running: ' + re.escape(RUN_MISSING) + '$'], []),
 	('settings-templates', dict(MakeDefinitionsCopy(), **{
 		#Settings' File and Code Templates: the Workspace scheme (a solution is open) and its Files templates, C++ Class
 		#first with its child under it; the Code tab's; a template changed (marked) with an error shown under it, then reset; an added one
@@ -675,3 +701,9 @@ CHECKS = [
 		[r'^Focus: CListContainer$', r'^Focus: CButton$', r'^Focus: CButton$', r'^Focus: CButton$', r'^Focus: CButton$', r'^Focus: CButton$', r'^Focus: CButton$',
 		 r'^Focus: CListContainer$', r'^Focus: CTextField$', r'^Focus: CListContainer$', r'^Focus: CButton$'], [r'ERROR']),
 ]
+
+if os.name == 'nt':
+	#Linux's own: MinGW's headers found in Linux's folders, and a GCC-x64 build, which on Windows doesn't start
+	#(ConfigurationsPlan.txt C3-4).
+	CHECKS = [sCheck for sCheck in CHECKS if sCheck[0] not in ('system-directories-newest', 'system-directories-threads', 'system-directories-newer-threads',
+																'system-directories-none', 'system-directories-no-library', 'build-options-gcc-built')]

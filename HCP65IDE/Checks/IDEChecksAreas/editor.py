@@ -951,3 +951,8 @@ CHECKS = [
 		'DEBUG': 'command:View.QuickDefinition,edit:printchooser,edit:key:escape'},
 		[r'^Chooser: Definition of CShape::Draw  4$', r'^  >CShape::Draw \| Shape\.cpp:\d+$', r'CCircle::Draw \| Shapes\.cpp:4$', r'CSquare::Draw \| Shapes\.cpp:16$', r'CRoundedSquare::Draw \| Shapes\.cpp:27$'], [r'ERROR']),
 ]
+
+if os.name == 'nt':
+	#Linux's own: the site's Makefile project built as Debug|GCC-x64, a build that on Windows doesn't start
+	#(ConfigurationsPlan.txt C3-4).
+	CHECKS = [sCheck for sCheck in CHECKS if sCheck[0] not in ('docs-build', 'docs-build-problems')]
