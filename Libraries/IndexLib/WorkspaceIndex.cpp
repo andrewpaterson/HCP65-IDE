@@ -348,6 +348,8 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mcProblems.Init();
 	muiProblemUnits = 0;
 	miIndexStart = 0;
+	maszUnparsed.Init();
+	mcUnparsedMutex.Init();
 	miIndexEnd = -1;
 
 	mapsPages.Init();
@@ -381,6 +383,8 @@ void CWorkspaceIndex::Kill(void)
 	mszSiteRoot.Kill();
 	maszSiteFiles.Kill();
 	mcSiteTable.Kill();
+	mcUnparsedMutex.Kill();
+	maszUnparsed.Kill();
 	mcProblems.Kill();
 	maszProblems.Kill();
 	mcIncluders.Kill();
@@ -620,8 +624,38 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 	cParser.Init(&pcDest->mcTokeniser, &pcDest->mcTree);
 	cParser.Parse();
 	cParser.Kill();
+	NoteParse(szFileName, pcDest->mcTree.NumErrors() > 0);
 	UnitParsed(szFileName, pcDest);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the unit's last parse had errors, for GetUnparsedUnits.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::NoteParse(const char* szFileName, bool bErrors)
+{
+	size	i;
+
+	mcUnparsedMutex.Lock();
+	for (i = 0; i < maszUnparsed.NumElements(); i++)
+	{
+		if (StringCompare(maszUnparsed.GetText(i), szFileName) == 0)
+		{
+			break;
+		}
+	}
+	if (bErrors && (i == maszUnparsed.NumElements()))
+	{
+		maszUnparsed.Add(szFileName);
+	}
+	else if (!bErrors && (i < maszUnparsed.NumElements()))
+	{
+		maszUnparsed.Remove(i);
+	}
+	mcUnparsedMutex.Unlock();
 }
 
 
@@ -899,6 +933,9 @@ void CWorkspaceIndex::StartIndexing(void)
 	mcProblems.ReInit();
 	muiProblemUnits = 0;
 	miIndexStart = GetDebugTickCount();
+	mcUnparsedMutex.Lock();
+	maszUnparsed.ReInit();
+	mcUnparsedMutex.Unlock();
 	miIndexEnd = -1;
 	muiIndexed = 0;
 	muiIndexings++;
@@ -1348,6 +1385,33 @@ size CWorkspaceIndex::NumIndexingProblemUnits(void)
 	uiUnits = muiProblemUnits;
 	mcIndexMutex.Unlock();
 	return uiUnits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The units whose last parse had errors (the parser skips what it can't
+// read, so no check sees it), in order of name, added to paszDest.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::GetUnparsedUnits(CArrayChars* paszDest)
+{
+	CArrayChars	aszUnits;
+	size		i;
+
+	aszUnits.Init();
+	mcUnparsedMutex.Lock();
+	for (i = 0; i < maszUnparsed.NumElements(); i++)
+	{
+		aszUnits.Add(maszUnparsed.GetText(i));
+	}
+	mcUnparsedMutex.Unlock();
+	aszUnits.QuickSort();
+	for (i = 0; i < aszUnits.NumElements(); i++)
+	{
+		paszDest->Add(aszUnits.GetText(i));
+	}
+	aszUnits.Kill();
 }
 
 

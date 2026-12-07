@@ -169,6 +169,8 @@ protected:
 	CArrayChars					maszProblems;			//What the units indexed couldn't include, each once, until taken (TakeIndexingProblems).
 	CHashSetString<>			mcProblems;				//Every one found since the index was started.
 	size						muiProblemUnits;		//How many units had any.
+	CArrayChars					maszUnparsed;			//The units whose last parse had errors, by full path (with mcUnparsedMutex): no
+	CMutex						mcUnparsedMutex;		//check sees what the parser skipped (GetUnparsedUnits).
 	int64						miIndexStart;			//When the index was started (GetDebugTickCount),
 	int64						miIndexEnd;				//and when its last unit was done, -1 until then.
 
@@ -203,6 +205,7 @@ public:
 	void			GetIndexingProgress(size* puiIndexed, size* puiToIndex);
 	void			TakeIndexingProblems(CArrayChars* paszDest);
 	size			NumIndexingProblemUnits(void);
+	void			GetUnparsedUnits(CArrayChars* paszDest);
 	int64			GetIndexingMilliseconds(void);
 	bool			IsIndexing(void);
 	size			NumIndexings(void) const;
@@ -252,6 +255,7 @@ protected:
 	CBuildConfiguration*	FindProjectBuildConfiguration(size uiProject);
 	bool					AddLibc65(size uiProject, CBuildConfiguration* pcBuild, CProject* pcProject);
 	void					SetOwnOptions(size uiProject, CCPPCompileOptions* pcOptions);
+	void					NoteParse(const char* szFileName, bool bErrors);
 	void					KillProjects(void);
 	void					KillJobs(void);
 	void					StopJobs(void);
