@@ -122,7 +122,7 @@ Src/A.cpp:1:12: warning: [UnusedStaticFunction] Unused() is static and nothing i
 Analysed 1 files: 1 warnings, 0 for review, 0 suppressed.\n\
   UnusedStaticFunction (warning): 1\n\
 Not analysed, units that didn't parse: 1\n\
-  /Repo/Src/Broken.cpp\n", cText.Run(&sz));
+  Src/Broken.cpp\n", cText.Run(&sz));
 	sz.Kill();
 
 	sz.Init();

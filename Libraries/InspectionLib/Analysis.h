@@ -71,6 +71,7 @@ protected:
 	virtual	bool					ReadText(const char* szFileName, CChars* pszDest);
 			void					Suppress(void);
 			size					FindInspection(const char* szName);
+			const char*				Shown(const char* szFileName, bool bRelative);
 };
 
 

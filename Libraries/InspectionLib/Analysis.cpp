@@ -521,20 +521,28 @@ void CAnalysis::GetCounts(CMapStringInt* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// szFileName relative to the root if bRelative and it is under it.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CAnalysis::Shown(const char* szFileName, bool bRelative)
+{
+	if (bRelative && !mszRoot.Empty() && IsAnalysed(szFileName))
+	{
+		return szFileName + mszRoot.Length();
+	}
+	return szFileName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // "<file>:<line>:<column>: warning: [Name] message", a Review finding's
 // kind "note"; its file relative to the root if bRelative.
 //
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::PrintFinding(CChars* pszDest, SInspectionFinding* psFinding, bool bRelative)
 {
-	if (bRelative && !mszRoot.Empty() && psFinding->szFile.StartsWith(mszRoot.Text()))
-	{
-		pszDest->Append(psFinding->szFile.Text() + mszRoot.Length());
-	}
-	else
-	{
-		pszDest->Append(psFinding->szFile.Text());
-	}
+	pszDest->Append(Shown(psFinding->szFile.Text(), bRelative));
 	pszDest->Append(':');
 	pszDest->Append(psFinding->iLine + 1);
 	pszDest->Append(':');
@@ -622,7 +630,7 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 		for (i = 0; i < maszUnparsed.NumElements(); i++)
 		{
 			pszDest->Append("  ");
-			pszDest->Append(maszUnparsed.GetText(i));
+			pszDest->Append(Shown(maszUnparsed.GetText(i), bRelative));
 			pszDest->AppendNewLine();
 		}
 	}
