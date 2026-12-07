@@ -56,6 +56,7 @@ written:
     and the duplication check wasn't changed with it; finding 1 below is about changes, which the command is not).
   - Look again at each "what the IDE has already" item for what it really does (Find Duplicates was listed as
     there, but it only starts from the caret).
+Done 2026-12-07: "Step 0" below.
 
 
 What the literature says, for this IDE
@@ -103,7 +104,231 @@ AI code do (Liu counts what is still there at HEAD); findings 2 to 5 apply to it
 work list of thousands that is mostly noise won't be worked through, so each check's precision is measured on this
 code before it is in the command (Order of work, its last line; part M's counts later).
 
-What the IDE has already (checked 2026-11-29)
+Step 0: the report read again (2026-12-07)
+------------------------------------------
+
+Done 2026-12-07, as the FIRST note asked: the report and its five sets of notes read whole (2,189 lines), every
+fault and pattern they name taken out and placed below.  Nothing built.  The checks new here (marked NEW) are
+written into the Analyse command's list and B; their detail is outlined only.
+
+S1. A command over the whole code: what the literature says for and against it.
+
+  For:
+  - Models reproduce the patterns in their context, bad ones too (Improta, "quality in, quality out"), so the code
+    already here is what the next agent copies; cleaning all of it is the point, not only each change.
+  - OpenAI's harness report: agents copy existing bad patterns; the team spent every Friday cleaning "AI slop" until
+    background agents ran "garbage collection" passes that open refactoring changes (Böckeler).  That is this
+    command's use: a periodic pass over the whole code whose output is work for agents.
+  - Precedents: ReSharper C++'s InspectCode (the IDE's inspections, headless, over a solution); IntelliJ's global
+    inspections; Google's Sensenmann, dead code deleted at scale.
+  - Google's dead code is at parity in AI changes (Tran 0.97), plausibly because its presubmit removes it.  Nothing
+    here does, so more is expected.
+  Against:
+  - Batch results are fixed least: Facebook's batch fix rate near zero against over 70% at diff time (Distefano);
+    74% of issues found at compile time judged real against 21% in checked-in code, and a FindBugs Fixit fixed 16% of
+    3,954 reviewed; a dashboard outside the workflow went unused (Sadowski).  "True but nobody cares" (Ayewah).
+  So the command's rules (written into "The Analyse command"):
+  - Its reader is an agent given the list, for whom the context switch costs little, and the list is in the Build
+    pane, where builds' messages are, not a dashboard.
+  - Two tiers: Warnings, from checks whose precision has been measured on this code; Review, the rest (Info).  A new
+    check comes in as Review and is promoted when a sample of its findings has been read (Factory: rules come in as
+    warnings and are promoted once their false positives are gone; CASTLE's tiers).
+  - Each message names a fix worth making and its witness: the other places of a group, the caller count, the value
+    every caller passes (Tricorder: three quarters of one analyser's bug reports were about its wording).
+  - Worked a check at a time, the command run again after each batch, a few rounds at most (Blyth), the tests run
+    for behaviour (LintEval: warnings gone, behaviour broken).
+  - The summary: each check's count against the last run's (Shukla: agent sessions bring back faults an earlier pass
+    fixed), the suppressions counted, and the units that didn't parse listed, since no check sees code that wasn't
+    parsed (CLion falls back to local checks for a unit with errors).
+
+S2. Every fault and pattern, and where the command catches it.
+
+  Repetition and reinvention (the major issue):
+    The same function or run again (Huang 1.87x; Uchoa; GitClear; Copycat)  R1, R2.
+    The same job in other text (Huang's embeddings)  R3's call sequences; embeddings aren't planned, an option if
+      R1 to R3 measure low.
+    A loop where a project helper does it (Tran: 2.0x the loops, 0.4x the library; Google's list, item 4)  NEW
+      HandLoop: a loop shaped as a helper already here (copy, find, string length, compare: CArray's, StringCompare,
+      memcpy), from a table of shapes and helpers.
+    Copied then changed inconsistently (CP-Miner; Juergens: inconsistently changed clones are faults; PVS-Studio's
+      last-line effect)  NEW CloneInconsistency: in an R2 group, or in statements alike one after another, one name
+      differs where the rest are consistent (a.x = b.x; a.y = b.x).
+    New code that calls little of the project (GitClear's function connectivity)  NEW LowConnectivity (Review): a
+      large function with few calls to project functions per line.
+  Dead, superseded and speculative code:
+    Unused locals, parameters, members, functions (Liu; Cotroneo; Sabra 15 to 43% of smells; Molison; Romano)  B1,
+      and UnusedFunction over the whole index.
+    Functions only dead functions call (Chen's reachability)  NEW DeadCluster.
+    Old code kept beside its replacement (Ebrahimi 29%)  NEW NameVariantPair (Old and New variants of one name, one
+      unused: SupersededKept without the change), DeadOption (a flag or option never set to a second value).  Names
+      and comments with "legacy", "fallback", "old" are left out: measured below, mostly legitimate.
+    Speculative generality (Osmani, Karpathy; the maintainability notes' index queries)  NEW ConstantParameter
+      (every caller passes the same constant: CLion's global inspection), ConstantResult, SingleImplementation (an
+      abstract class with one derived class), NeverOverriddenVirtual, TemplateOneInstantiation, ForwardingFunction
+      (a body that only calls another with the same arguments, with one caller).  The index answers each exactly, so
+      they fit the command best of all.
+    A field set in Init and never again (Cotroneo's ImmutableField)  NEW FieldNeverWrittenAfterInit (Review).
+    Unreachable statements, values written and never read (Liu's dead code; useless statements 6%)  NEW
+      UnreachableCode (B1), DeadStore (B3).
+    A function declared twice (clang-tidy)  NEW RedundantDeclaration.
+  Stubs, slips and noise:
+    Placeholder bodies (Tambon 9.57%; KarpeSlop)  StubBody.
+    Wrong operator, swapped arguments, useless statements (Jesse; Liu F.; SStuBs)  B1's NoEffectStatement,
+      SelfAssignment, IdenticalBranches, SwappedArguments; NEW AssignmentInCondition, BitwiseLogicalMix,
+      RedundantExpression (a == a, x && x), SimplifyBooleanReturn, SizeofPointer (sizeof(p) where sizeof(*p) was
+      meant), SuspiciousMemset (the value and size swapped), IntegerDivisionToFloat (the MS linter's first six).
+    Redundant conditions and needless casts (Tambon's "silly mistakes")  NEW RedundantCondition, UnnecessaryCast.
+    Over-defensive guards (the debloat essay; guard-and-go)  NEW CheckAfterUse (a pointer tested for null after it
+      was dereferenced: Engler's MUST belief contradicted, so precise), RedundantGuard (Review: a test of what can't
+      be null: this, an address, a reference, just tested).
+    A name that hides another (Liu 4.3%)  NEW ShadowedName.
+    Debugging output left in (Cotroneo; KarpeSlop)  NEW DebugOutputLeft (Review): printf and the like in library
+      code; how it is told from real output is to be measured.
+    Comments naming code that isn't there (ReCite)  StaleCommentName.
+    TODO and FIXME (GIST)  the TODO tool window has them (IDETodo); 19 in the code, so not the command's.
+    Comments that restate, narrate, step or tell history; "... rest unchanged" (KarpeSlop; sloplint; Agarwal +22%)
+      left out: measured below, nearly all the house style's own words.  Commented-out code: #if 0 is 0; a comment
+      that parses as code is left for later.
+    Errors swallowed: a function returning one literal on every error path (GitClear's error-masking; KarpeSlop)  NEW
+      SwallowedError (Review, B3).
+  Declarations and overrides:
+    A definition's parameter names changed and its declaration's not (clang-tidy)  NEW
+      InconsistentDeclarationParameterName: an agent edits one and leaves the other.
+    An override misnamed (clang-tidy's virtual-near-miss)  NEW VirtualNearMiss (a name a letter or case from a base
+      virtual's); a missing override is the compiler's already (mbWarnMissingOverride, on).
+    Missing virtual destructor, rule of three (the C++ notes)  left out: the house style is Init and Kill, which
+      ObjectRules and InitKillMembers cover.
+  Includes and structure:
+    Include hygiene, definitions in headers (Tran: 98.95% of the coupling findings)  B1 IncludeHygiene.
+    A lower library reaching a higher one (Reflexion; the notes)  NEW LayerViolation: an #include of a header from a
+      project the including project doesn't reference.
+    Header cycles (clang-tidy)  NEW HeaderIncludeCycle.
+    Long and complex functions, erosion (SlopCodeBench; Wang; Zhu; He)  NEW LongFunction (Review) and, in the
+      summary, SlopCodeBench's erosion (the share of complexity in functions over 10); thresholds from this code's own
+      spread, since none are validated for C++.
+  House rules and conventions:
+    Project standards (Watanabe: style 23.4% of revisions)  B1's house rules.
+    Naming beyond members (Naturalize)  MemberPrefix extended, NEW NamingConvention: C, S, E types; pc, ps, sz
+      parameters; its table read from the code as question 5's was.
+    Superseded calls; agents copy the old idiom nearby (Tran 1.41x; Wang ICSE 2025: 70 to 90% when the context is
+      outdated; Kharma: outdated methods common in C++)  NEW SupersededCall: a table of this code's superseded
+      functions and the code's own "use X instead" comments, beside HouseCalls.
+    Paired calls (Zhong; Engler; PR-Miner)  NEW PairedCalls (Review): Lock and Unlock, Begin and End, mined N of M,
+      shown for me to confirm first (question 8).
+    Copies where a reference does (Tran 1.39x; Google's list, item 3)  NEW ByValueParameter: a CChars or struct
+      parameter by value that is never changed.
+    The same lookup twice (Google)  NEW RepeatedLookup (Review).
+    Formatting and I/O inefficiency (Tran 3.16x)  left out: printf and CChars appends, little here.
+  Values and memory (B2, B3):
+    Signed overflow, heap and stack overflow (Mahmud; Perry)  B2 (a 65 configuration), B3.
+    Out of bounds (Nogueira 60%)  B3 UnboundedIndex.
+    A missing guard before a memory operation (SecRepoBench; Li)  B3 UnguardedParameter (division too).
+    Unchecked allocation (Pearce; FormAI)  left out, question 7.
+    Unchecked lookups, fopen (FormAI)  question 7 left out allocators only; these go in IgnoredResult's N of M.
+    Ignored results (LLM-CSEC)  B3 IgnoredResult, demoted to Review: unchecked return values are rarer in AI C than
+      human (Mahmud: 0.04% against 0.9%).
+    Uninitialised use (CodeHalu; CWE-665)  B3 UninitialisedLocal; NEW MemberNotInitialised, in InitKillMembers (a
+      member Init never sets).
+    Double free, use after free (SecureVibeBench)  B1 InitKillMembers, B3 KillPaths.
+    sprintf, strcpy, strcat into fixed buffers (Pearce; Sandoval)  NEW UnboundedFormat (55 calls here).
+    No room for the terminator (CWE-170, CWE-131)  NEW TerminatorRoom (malloc(strlen(s)); char a[N] then N copied).
+    A caller's pointer kept in a member (Sandoval's shallow copy)  NEW StoredBorrowedPointer (Review, extrapolation:
+      an Init(char*) keeping the pointer).
+    Returning a local's address; a missing return (FormAI; Chen)  the compiler's, if it warns: not found by grep
+      (to find out).
+    Size arithmetic for allocations (Blain)  NEW AllocationSizeArithmetic: malloc(a * b) with no overflow test.
+    Big local arrays, unbounded recursion (Nogueira)  NEW LargeStackArray (a 65 configuration: its stack is small),
+      UnboundedRecursion (Review).
+    The 16 bit list (the security notes)  B2's five; NEW FormatSpecifierWidth (%d given a long), PointerToIntCast,
+      SizeofNarrowed, EndianCast (bytes cast to a multi-byte int), LiteralBeyondInt.  All in a 65 configuration only
+      (question 6).
+    Races; state an interrupt shares with the main code (Belozerov)  left out: extrapolation; later, as Review.
+    A clear before free the compiler removes (CWE-14)  left out: no secrets held here.
+  Tests:
+    Tests that check the bug, an assertion of a value with itself, a test with no assertion (Mathews; the notes)
+      NEW TautologicalAssert, TestWithoutAssert, over the Tests folders (TestLib's Assert*).
+    Tests changed to pass, special cases for them (ImpossibleBench)  change-only, Later.  Over-mocking: no mocks here.
+  Not the command's:
+    Compile errors: a missing include, an undeclared name, a hallucinated API or header (Nogueira; Tambon; Jain)  the
+      code compiles; UnresolvedName stays for the inspections.
+    Change size, a description the change doesn't match, cosmetic refactoring, behaviour silently broken (Chen;
+      Gong; Horikawa; Pan; Faros)  the changes (Later), or the tests.
+    Broad exception handling (Liu's top rule)  12 try or catch in 810,000 lines.
+    Idioms from other languages (Pan); string literals naming files that aren't there (Zhang)  weak; left out.
+    Plans and notes naming code that isn't there (Gong's phantom changes)  StaleCommentName may read the .txt plans
+      later; the pages are checked by the site build already.
+
+S3. What nothing planned catches.
+  - The same job in other text beyond R3's call sequences (no embeddings).
+  - A wrong function that exists, with the same arguments (Wang; SStuBs), and behaviour broken that still compiles:
+    the tests' job.
+  - Value faults the static tools measured miss (CASTLE: 9 to 29%; Blain: none of the proven integer faults).  The
+    complements are runs, not checks: the ASan builds, the BASELIB_SIZE16 build with -Wconversion; a UBSan sweep of
+    the test suites would add signed overflow.
+  - Races, and the comment tropes (measured as noise here).
+
+S4. The ranking: by my goal, and by what was measured here.
+  The goal is the faults and bad patterns agents brought into the code already here.  Stronger models leave less dead
+  code and more complexity and duplication (Sabra), and Claude writes this code, so repetition comes first:
+    1. Repetition: R1 (measured: 4.5% of functions, 6.5% in HCP65-IDE), R2 with CloneInconsistency, R3, HandLoop.
+    2. Dead, superseded and speculative code from the index: UnusedFunction, DeadCluster, NameVariantPair,
+       ConstantParameter, ConstantResult, SingleImplementation, NeverOverriddenVirtual, TemplateOneInstantiation,
+       ForwardingFunction, DeadOption.  Exact, and only a whole-solution command can find them.
+    3. What drifts between places: InconsistentDeclarationParameterName, RedundantDeclaration, VirtualNearMiss,
+       StaleCommentName.  Cheap and precise.
+    4. Includes and layers: IncludeHygiene, LayerViolation, HeaderIncludeCycle.
+    5. House rules: MemberPrefix and NamingConvention, HouseCalls with SupersededCall, ObjectRules, InitKillMembers
+       with MemberNotInitialised, ByValueParameter.
+    6. Stubs and slips, the local checks of S2.
+    7. Unsafe buffers: UnboundedFormat (55 to read), TerminatorRoom, AllocationSizeArithmetic.
+    8. B2's width checks with S2's new ones, in a 65 configuration.
+    9. B3.
+  Review throughout, until measured: LowConnectivity, LongFunction, RedundantGuard, FieldNeverWrittenAfterInit,
+  PairedCalls, SwallowedError, DebugOutputLeft, RepeatedLookup, StoredBorrowedPointer, the tests' checks.  The ranking
+  is firm only when each check's count and a sample's precision are known ("To find out").
+
+S5. The decisions checked against the command and against each other.
+  1 (InspectionLib)  holds; every new check is one of its.
+  2 (B3's graph)  deferred still; S2 adds DeadStore, SwallowedError and CheckAfterUse to B3's list; CheckAfterUse in
+    straight-line code needs no graph, (c)'s walk is enough.
+  3 (the //noinspection comment)  holds; the summary counts them.
+  4 (the profile)  not needed at first; the two tiers do its first job.
+  5 (MemberPrefix's table)  holds; NamingConvention needs a table of its own, read and settled the same way.
+  6 (the selected configuration)  holds, with a cost: the width checks, the gap the literature says other tools won't
+    fill, show only when a 65 configuration is selected, and most solutions are opened in x64.  hcp65index -config
+    chooses the configuration already, so the command line can run them; the IDE needs the 65 configuration
+    selected.  Noted, not reopened.
+  7 (allocations left out)  holds; lookups weren't part of it (S2).
+  8 (all code agent-written)  holds; it is why mined rules (PairedCalls, NamingConvention, R3, IgnoredResult) are
+    shown to me to confirm before they are Warnings.
+  9 (findings back to Claude)  the Claude tab's, Later.
+  10 (repetition first)  holds; S4 agrees.
+  11 (the open solution)  conflicts with the whole-index dead code checks: a shared library's projects are in many
+    solutions (BaseLib.vcxproj is in 50), so a function no project of the open solution calls may be called from
+    another solution.  To ask as question 13.
+  12 (exit zero)  holds.
+
+S6. The "What the IDE has already" items, looked at again (the list above is corrected):
+  - Find Duplicates searches a scope (CIDEDuplicateSearch::Begin takes a CIDEScope, 2026-12-01), but for the code at
+    the caret or the selection only; nothing lists every group in a scope, so R1 is new.
+  - Optimise #includes works on the active editor's file (CIDEIncludes::FindPlan); IncludeHygiene over every file
+    runs that plan for each.
+  - The missing-override warning is on by default (CPPCompileOptions.cpp) and leaves out destructors (CPPClasses.cpp).
+  - The TODO tool window (IDETodo) lists TODO and FIXME comments over the workspace, so the command needn't.
+  - IDEScope serves Find Usages, Find in Files, Find Duplicates, TODO and the hierarchies.
+  - The Claude tab's CClaudeStream::GetChangedFiles is there.
+  - The front end's five 16 bit warnings: still by grep, not run.
+
+S7. Measured here (2026-12-07, a grep of 4,250 .cpp and .h files: CommonLibraries/Libraries 3,871, HCP65-IDE 379):
+  - TODO, FIXME, XXX, HACK: 19.  #if 0: none.
+  - "for now" and "temporary": 274; history words ("previously", "no longer", "was changed"): 99; elided comments
+    ("...", "rest of", "same as above"): 203.  The samples read were nearly all the house style's own legitimate
+    words, so text checks on comments would be noise here.
+  - sprintf, strcpy, strcat: 55.
+  - Names with Old, Legacy, V2 and the like: few (WarnDeprecated, GetNewIndexFromOld), mostly legitimate.
+
+
+What the IDE has already (checked 2026-11-29; corrected 2026-12-07, Step 0's S6)
 ---------------------------------------------
 
   - The index (CCPPIndex): every symbol's places, each with its role (declaration, definition, reference) and usage
@@ -117,11 +342,13 @@ What the IDE has already (checked 2026-11-29)
     ConversionOverflow, WideningArithmetic, ShiftCount, NarrowMultiply and LoopCounterWidth are raised by the IR front
     end (CPP65IRFrontEnd*.cpp), so they are seen only in a build's messages (the Project tab), not as you type.
     (By grep of GetWarner; not yet run to confirm.)
-  - The missing-override warning (mbWarnMissingOverride).
+  - The missing-override warning (mbWarnMissingOverride), on by default, destructors left out.
   - Find Duplicates (CIDEDuplicateMatcher): runs of tokens equal but for the function's own names and, optionally,
-    literals; Extract Method replaces the duplicates it finds with calls.
+    literals; Extract Method replaces the duplicates it finds with calls.  It searches a scope (CIDEDuplicateSearch),
+    but only for the code at the caret or the selection: nothing lists every group in a scope.
   - Optimise #includes (CIDEIncludes, CIDECodeModel::FindNeeds): unused includes, includes that only give classes
-    named by pointer become forward declarations.
+    named by pointer become forward declarations.  For the active editor's file only (CIDEIncludes::FindPlan).
+  - The TODO tool window (IDETodo): TODO and FIXME comments over the workspace, IntelliJ's.
   - The refactorings a fix can be: Safe Delete, Change Signature (remove a parameter), Inline Function, Inline
     Variable, Rename, Extract Method, Move.  Their shared preview, CIDEConflicts (IntelliJ's Problems Detected).
   - Show Context Actions (Alt+Enter, CIDEContextActions): where a quick-fix is offered.
@@ -155,8 +382,13 @@ when the index is up to date.  It runs every check below over the solution's fil
 Build pane as a build writes its messages:
     file:line:col: warning: [UnusedPrivateMember] CFoo::mbOld is never read.  Delete it (Safe Delete).
 A repetition finding is a group: its first line names the group and its size, and a line per place follows, so the
-pane opens each.  A summary at the end: findings per check, and the share of lines in repeated runs (R7).  Grouped
-results in a tool window of their own (IntelliJ's Inspection Results) are the inspections' Inspect Code, later.
+pane opens each.  Two tiers (Step 0, S1): Warnings, from checks whose precision has been measured on this code, then
+Review (Info), the rest; a new check comes in as Review.  Each message names its fix and its witness (the group's
+other places, the caller count, the value every caller passes).  A summary at the end: findings per check against the
+last run's, the suppressions, the units that didn't parse, the share of lines in repeated runs (R7) and the erosion
+(S2).  Grouped results in a tool window of their own (IntelliJ's Inspection Results) are the inspections' Inspect
+Code, later.  The list is worked a check at a time, the command run again after each batch, the tests run for
+behaviour.
 
 On the command line: hcp65index -analyse, as the IDE's command, for a solution indexed cold (about 10 s for
 HCP65Kernal's 782 units, 25 s for HCP65ModPlay.sln: code-model.md, Speed), printing the same lines.  So Claude Code
@@ -166,20 +398,31 @@ question 12 (decided: zero unless it couldn't run).
 What is analysed: the files under the solution's own repository (as hcp65index's -root), not the system headers or
 third-party code; the scope is question 11 (decided: the open solution).
 
-The checks, in the order they come (the detail of each is in B and R):
-  1. Repetition (R): R1's identical functions and runs of statements over the solution, R2's near ones, R3's
-     repeated patterns (reported as Info: a helper to write, not a fault).
-  2. Dead and superseded code (B1 and B4's checks, over the whole code rather than a change): UnusedLocal,
-     UnusedParameter, UnusedPrivateMember, UnusedStaticFunction, and, needing the whole solution's index, a function
-     nothing calls, or that only a test calls (AddedUnused without the change); a function whose only caller is one
-     forwarding call; Old and New variants of one name with one unused (SupersededKept without the change).
-  3. Stubs and noise (B1): StubBody, NoEffectStatement, SelfAssignment, IdenticalBranches, SwappedArguments,
-     StaleCommentName.
-  4. Includes (B1): IncludeHygiene, as Optimise #includes finds them, over every file.
-  5. House rules (B1): MemberPrefix, HouseCalls, ObjectRules, InitKillMembers.
-  6. Integer width (B2): the 16 bit warnings, in a 65 configuration; the front end's are only in a build today,
-     so the command either runs the front end or waits for B2's move to the check.
-  7. Within a function (B3), last, when question 2 is taken up again.
+The checks, in the order they come (the detail of each is in B and R, and for those Step 0 added, in its S2):
+  1. Repetition (R): R1's identical functions and runs of statements over the solution, R2's near ones with
+     CloneInconsistency, R3's repeated patterns and HandLoop (R3 reported as Review: a helper to write, not a fault).
+  2. Dead, superseded and speculative code (B1 and B4's checks, over the whole code rather than a change):
+     UnusedLocal, UnusedParameter, UnusedPrivateMember, UnusedStaticFunction, and, needing the whole solution's
+     index, UnusedFunction (nothing calls it, or only a test: AddedUnused without the change), DeadCluster,
+     ForwardingFunction, NameVariantPair (SupersededKept without the change), DeadOption, ConstantParameter,
+     ConstantResult, SingleImplementation, NeverOverriddenVirtual, TemplateOneInstantiation, UnreachableCode,
+     RedundantDeclaration.  The functions of a project other solutions build too wait for question 13.
+  3. Drift between places: InconsistentDeclarationParameterName, VirtualNearMiss, StaleCommentName.
+  4. Includes and layers (B1): IncludeHygiene, as Optimise #includes finds them, over every file; LayerViolation;
+     HeaderIncludeCycle.
+  5. House rules (B1): MemberPrefix and NamingConvention, HouseCalls with SupersededCall, ObjectRules,
+     InitKillMembers with MemberNotInitialised, ByValueParameter.
+  6. Stubs and slips (B1): StubBody, NoEffectStatement, SelfAssignment, IdenticalBranches, SwappedArguments,
+     AssignmentInCondition, BitwiseLogicalMix, RedundantExpression, RedundantCondition, UnnecessaryCast,
+     SimplifyBooleanReturn, SizeofPointer, SuspiciousMemset, IntegerDivisionToFloat, CheckAfterUse, ShadowedName;
+     over the Tests folders, TautologicalAssert and TestWithoutAssert.
+  7. Unsafe buffers: UnboundedFormat, TerminatorRoom, AllocationSizeArithmetic.
+  8. Integer width (B2): the 16 bit warnings and Step 0's (FormatSpecifierWidth, PointerToIntCast, SizeofNarrowed,
+     EndianCast, LiteralBeyondInt, LargeStackArray), in a 65 configuration; the front end's are only in a build
+     today, so the command either runs the front end or waits for B2's move to the check.
+  9. Within a function (B3), last, when question 2 is taken up again; DeadStore and SwallowedError with it.
+  Review until measured: LowConnectivity, LongFunction, RedundantGuard, FieldNeverWrittenAfterInit, PairedCalls,
+  SwallowedError, DebugOutputLeft, RepeatedLookup, StoredBorrowedPointer, UnboundedRecursion, the tests' checks.
 Change-only checks (TestTampering, ChangeSummary, SuppressionAdded, R4) need a before and after, so are the
 inspections', later.
 
@@ -486,17 +729,20 @@ Steps, once the questions are answered.  Each is a commit or a few, with its che
 TestInspectionLib: code each check must flag and code like it that it must not), and a design page
 (Docs/ide/design/analysis.md) and a user page (Docs/ide/analysis.md) from the first.
 
-  0. The report read again (the FIRST note above), and what it gives written into B and R.
-  1. The command, with one check: InspectionLib, hcp65index -analyse and Build.Analyse, the Build pane's lines and
-     summary, suppression comments; UnusedStaticFunction as the first check, since the index answers it exactly.
+  0. The report read again (the FIRST note above), and what it gives written into B and R.  Done 2026-12-07
+     ("Step 0").
+  1. The command, with one check: InspectionLib, hcp65index -analyse and Build.Analyse, the Build pane's lines, two
+     tiers and summary, suppression comments; UnusedStaticFunction as the first check, since the index answers it
+     exactly.
   2. R1: the solution's fingerprints and the groups of identical functions and runs (question 10: repetition
      first after the framework).
-  3. The dead and superseded code checks (the command's 2).
-  4. Stubs and noise, StaleCommentName, IncludeHygiene (3 and 4).
+  3. The dead, superseded and speculative code checks (the command's 2), after question 13.
+  4. Drift between places, includes and layers (3 and 4).
   5. The house rules (5).
-  6. R2's near duplicates and R3's repeated patterns.
-  7. B2's 16 bit findings in the command (CCL, coordinated with the SemanticLayerPlan session).
-  8. B3, as question 2 is answered.
+  6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop.
+  7. Stubs and slips, unsafe buffers (6 and 7).
+  8. B2's 16 bit findings in the command (CCL, coordinated with the SemanticLayerPlan session).
+  9. B3, as question 2 is answered.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in.
 
 Later (the inspections): A's framework as you type; Inspect Code with a scope; C's before and after and the change
@@ -511,6 +757,10 @@ To find out before steps can be written:
   - How many findings each of the command's checks gives on HCP65-IDE and CommonLibraries, and how many of a sample
     are real (finding 5).
   - Whether the command can run the front end's 16 bit warnings without making code, before B2.
+  - How many findings each of Step 0's new checks gives here, which sets its tier and its place in the order.
+  - Whether CCL warns of a missing return and of returning a local's address (not found by grep, 2026-12-07).
+  - HandLoop's table of loop shapes and the helpers they duplicate; SupersededCall's table of superseded functions.
+  - Which of LayerViolation's edges the projects' references allow (from the .vcxproj files).
 For the inspections, later:
   - Which 16 bit warnings the Current File tab shows today (run a 65 file with each of the five).
   - What a local inspection pass adds to a pause in typing (the check is 47 ms in a BaseLib file and 1.7 s in
@@ -523,7 +773,7 @@ Questions for me
 
 Asked one at a time, the recommended option first.  Questions 1 to 10 were answered for the inspections
 (2026-11-29); what each means for the Analyse command is noted under it (2026-12-07).  11 and 12 are the command's,
-answered 2026-12-07.
+answered 2026-12-07; 13 is still to ask.
 
   1. Where the inspections live (see "Where the code lives" in A).  (a) One library beside IndexLib
      (InspectionLib), its per-file part depending only on CCL and BaseLib, the compiler's own warnings staying in
@@ -684,3 +934,8 @@ answered 2026-12-07.
      at first: the existing code has findings, so a non-zero exit would always fail); (b) non-zero when there is any
      finding, for a hook or a commit check, which needs a baseline of the findings accepted.
      DECIDED 2026-12-07: (a), zero unless it couldn't run; the findings are a work list.
+ 13. To ask (found by Step 0, 2026-12-07): the whole-index dead code checks over the open solution (question 11).
+     A shared library's projects are in many solutions (BaseLib.vcxproj is in 50), so a function no project of the
+     open solution calls may be called from another solution's.  The ways to be put: flag such functions only in
+     projects no other solution builds; index every solution that builds the project; or flag them as Review with
+     the other solutions named.
