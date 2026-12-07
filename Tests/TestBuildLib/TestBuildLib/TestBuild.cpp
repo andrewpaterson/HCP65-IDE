@@ -1,6 +1,7 @@
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NativeThread.h"
+#include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPP65ListingIndex.h"
 #include "BuildLib/SolutionBuild.h"
 #include "BuildLib/BuildWorkspace.h"
@@ -141,7 +142,9 @@ void TestBuildHCP65(void)
 // build is handed no directory, and the program has its system header and
 // is linked with the runtime, which isn't compiled as a project of the
 // program's.  NoRuntime.sln lists the configuration without it, which the
-// build says and fails for, whatever directory it is handed.
+// build says and fails for, whatever directory it is handed.  Beside the
+// program, its debug info and the linker's map (NextIDEWork.txt item 17,
+// step 4: the IDE's Profile command reads them).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuildHCP65Runtime(void)
@@ -173,6 +176,8 @@ void TestBuildHCP65Runtime(void)
 	AssertFalse(TestBuildHasLine(&aszLines, "Libc65: Release|"));
 	AssertFalse(TestBuildHasLine(&aszLines, "stdint.h"));
 	AssertTrue(cFileUtil.Exists("Output" _FS_ "Runtime" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe"));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "Runtime" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe.debug"));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "Runtime" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe.map"));
 	cSolution.Kill();
 
 	aszLines.ReInit();
@@ -867,6 +872,156 @@ void TestBuildStartupProject(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many of Sum and Cold the build put on a page of their own, from its
+// listing: an aligned prologue's "sbc" then "and 0xFF00" in the function's
+// code (main's frame is aligned too, and a multiply has "and 0xFF00" of
+// its own); -1 if it isn't there.
+//
+//////////////////////////////////////////////////////////////////////////
+int TestBuildAlignedFrames(const char* szRoot)
+{
+	CTextFile	cFile;
+	CChars		szListing;
+	const char*	sz;
+	const char*	szLine;
+	const char*	szFunction;
+	int			iAligned;
+
+	szListing.Init("Output" _FS_);
+	szListing.Append(szRoot);
+	szListing.Append(_FS_ "Listing" _FS_ "HCP65C816" _FS_ "Release" _FS_ "Profiled.lst");
+	cFile.Init();
+	iAligned = -1;
+	if (cFile.Read(szListing.Text()))
+	{
+		iAligned = 0;
+		for (sz = strstr(cFile.Text(), "\tand 0xFF00"); sz; sz = strstr(sz + 1, "\tand 0xFF00"))
+		{
+			//The line before it, and the label of the function it is in (not a line's __dbg label).
+			for (szLine = sz; (szLine > cFile.Text()) && (szLine[-1] == '\t'); szLine--)
+			{
+			}
+			for (szLine = szLine - 1; (szLine > cFile.Text()) && (szLine[-1] != '\n'); szLine--)
+			{
+			}
+			if (strncmp(szLine, "\t\tsbc ", 6) != 0)
+			{
+				continue;
+			}
+			for (szFunction = szLine; (szFunction > cFile.Text()) && !((szFunction[-1] == '\n') && (szFunction[0] == '_') && (szFunction[1] != '_')); szFunction--)
+			{
+			}
+			if ((strncmp(szFunction, "_Sum__", 6) == 0) || (strncmp(szFunction, "_Cold__", 7) == 0))
+			{
+				iAligned++;
+			}
+		}
+	}
+	cFile.Kill();
+	szListing.Kill();
+	return iAligned;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes a profile beside the copy of Profiled: Cold measured called once
+// with few direct page accesses (with a fingerprint other than its code's
+// when bStale), Sum many.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildWriteProfile(bool bStale)
+{
+	CTextFile	cFile;
+
+	cFile.Init(bStale ?
+		"cycles 1000\nfunction _Cold__FPii 3 1 0 1 0 0\nfunction _Sum__FPiii 100000 5 0 0 0 0\n" :
+		"cycles 1000\nfunction _Cold__FPii 3 1 0 0 0 0\nfunction _Sum__FPiii 100000 5 0 0 0 0\n");
+	AssertTrue(cFile.Write("Output" _FS_ "Profiled" _FS_ "Profiled.Release-HCP65C816.profile"));
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A W65C816 build is given the profile beside its startup project,
+// <project>.<configuration>.profile (NextIDEWork.txt item 17, step 5):
+// without one Sum's and Cold's loops put both their frames on a page; with
+// one that measured Cold called once with few accesses, only Sum's, and
+// the build says which profile it used.  -no-profile (SetNoProfile) and
+// UseProfile false build without it; a function whose code changed since
+// (another fingerprint) is built as without one.  The 65C64's build isn't
+// given it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildHCP65Profile(void)
+{
+	CVcxSolution			cSolution;
+	CBuildConfiguration		cConfiguration;
+	CBuildConfiguration		c65C64;
+	CSolutionBuild			cBuild;
+	CArrayChars				aszLines;
+	CFileUtil				cFileUtil;
+	CChars					szProfile;
+
+	cFileUtil.RemoveDir("Output" _FS_ "Profiled");
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "Profiled", "Output" _FS_ "Profiled"));
+	cSolution.Init();
+	AssertTrue(cSolution.ReadProject("Output" _FS_ "Profiled" _FS_ "Profiled.vcxproj"));
+	cConfiguration.Init("Release|HCP65C816", BT_W65C816, "Release|Win32");
+	cBuild.Init();
+	aszLines.Init();
+
+	szProfile.Init();
+	CHCP65Build::GetProfileFile(cSolution.GetProject(0)->GetProject(), &cConfiguration, &szProfile);
+	AssertTrue(TestBuildEndsWith(szProfile.Text(), _FS_ "Profiled.Release-HCP65C816.profile"));
+	szProfile.Kill();
+
+	AssertInt(BS_Succeeded, TestBuildProject(&cBuild, &cSolution, &cConfiguration, "ProfiledNone", &aszLines));
+	AssertFalse(TestBuildHasLine(&aszLines, "Profile:"));
+	AssertInt(2, TestBuildAlignedFrames("ProfiledNone"));
+
+	TestBuildWriteProfile(false);
+	aszLines.ReInit();
+	AssertInt(BS_Succeeded, TestBuildProject(&cBuild, &cSolution, &cConfiguration, "ProfiledUsed", &aszLines));
+	AssertTrue(TestBuildHasLine(&aszLines, "Profile: Profiled.Release-HCP65C816.profile"));
+	AssertInt(1, TestBuildAlignedFrames("ProfiledUsed"));
+
+	aszLines.ReInit();
+	cBuild.SetNoProfile(true);
+	AssertInt(BS_Succeeded, TestBuildProject(&cBuild, &cSolution, &cConfiguration, "ProfiledNoProfile", &aszLines));
+	AssertFalse(TestBuildHasLine(&aszLines, "Profile:"));
+	AssertInt(2, TestBuildAlignedFrames("ProfiledNoProfile"));
+	cBuild.SetNoProfile(false);
+
+	aszLines.ReInit();
+	cConfiguration.SetUseProfile(false);
+	AssertInt(BS_Succeeded, TestBuildProject(&cBuild, &cSolution, &cConfiguration, "ProfiledUnused", &aszLines));
+	AssertFalse(TestBuildHasLine(&aszLines, "Profile:"));
+	AssertInt(2, TestBuildAlignedFrames("ProfiledUnused"));
+	cConfiguration.SetUseProfile(true);
+
+	TestBuildWriteProfile(true);
+	aszLines.ReInit();
+	AssertInt(BS_Succeeded, TestBuildProject(&cBuild, &cSolution, &cConfiguration, "ProfiledStale", &aszLines));
+	AssertTrue(TestBuildHasLine(&aszLines, "Profile: Profiled.Release-HCP65C816.profile"));
+	AssertInt(2, TestBuildAlignedFrames("ProfiledStale"));
+
+	c65C64.Init("Release|HCP65C64", BT_65C64, "Release|Win32");
+	aszLines.ReInit();
+	AssertInt(BS_Succeeded, TestBuildProject(&cBuild, &cSolution, &c65C64, "Profiled65C64", &aszLines));
+	AssertFalse(TestBuildHasLine(&aszLines, "Profile:"));
+	c65C64.Kill();
+
+	aszLines.Kill();
+	cBuild.Kill();
+	cConfiguration.Kill();
+	cSolution.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBuild(void)
@@ -875,6 +1030,7 @@ void TestBuild(void)
 
 	TestBuildHCP65();
 	TestBuildHCP65Runtime();
+	TestBuildHCP65Profile();
 	TestBuildStartupProject();
 #ifdef _WIN32
 	TestBuildMSVC();

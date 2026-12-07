@@ -27,6 +27,9 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "HCP65BuildDescription.h"
 
 
+#define HCP65_BUILD_MAP_EXTENSION	".map"		//The linker's map, beside the program (the IDE profiles by it).
+
+
 //Compiles the solution's projects for the W65C816 or the 65C64 with the HCP65 compiler (CCPP65Builder), on a thread of
 //its own with the units compiled on the jobs' threads, each unit's listing written with its source lines (.line) in
 //Listing\<toolchain>\<configuration>.  <stdint.h> and the other system headers are Libc65's.  A configuration with an
@@ -34,7 +37,9 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //Output\<toolchain>\<configuration>; one without is only compiled.  A build can't be stopped part way; cancelling it
 //says so once the compile (or link) it was in has finished.  What is compiled is the build's description: the
 //solution's projects (Describe), unless the description was filled before Start (hcp65build's plain command line,
-//with no solution).
+//with no solution).  A W65C816 build is given the profile beside the startup project,
+//<project>.<configuration>-<platform>.profile (the build configuration's: "Release|HCP65C816"), when it is there and the configuration uses it (UseProfile); a plain
+//command line names its own (SetProfileFile).  The 65C64's build is the same with one or without.
 class CHCP65Build : public CBuild
 {
 protected:
@@ -48,12 +53,18 @@ protected:
 	bool					mbCancel;
 	size					muiReported;	//Units reported (each a line, its name and how many have compiled).
 	CHCP65BuildDescription	mcDescription;
+	CChars					mszProfile;		//The profile's file, if the build has one; empty if not.
+	CAsm65Profile			mcProfile;		//Read from it when it is there.
 
 public:
 	void		Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfiguration, const char* szRoot) override;
 	void		Kill(void) override;
 
 	void		SetLibc65Directory(const char* szDirectory);
+	void		SetProfileFile(const char* szFile);
+	char*		GetProfileFile(void);
+	char*		GetUsedProfileFile(void);
+	static void	GetProfileFile(CVcxProject* pcProject, CBuildConfiguration* pcConfiguration, CChars* pszDest);
 	void		Describe(void);
 	CHCP65BuildDescription*	GetDescription(void);
 
@@ -68,6 +79,7 @@ protected:
 	void		SetOwnOptions(CHCP65BuildProject* pcProject);
 	bool		ReadStartupProject(CArrayChars* paszLines);
 	bool		FindLibc65(CArrayChars* paszLines);
+	bool		ReadProfile(CArrayChars* paszLines);
 	bool		WriteProgram(CArrayChars* paszLines);
 	bool		CheckMissing(CArrayChars* paszLines);
 	bool		MakeProgram(CChars* pszErrors);

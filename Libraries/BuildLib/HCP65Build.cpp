@@ -22,6 +22,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "VisualStudioLib/VcxItem.h"
 #include "VisualStudioLib/VcxText.h"
 #include "BuildWorkspace.h"
@@ -45,6 +46,8 @@ void CHCP65Build::Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfigur
 	mbCancel = false;
 	muiReported = 0;
 	mcDescription.Init();
+	mszProfile.Init();
+	mcProfile.Init();
 }
 
 
@@ -56,6 +59,8 @@ void CHCP65Build::Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfigur
 void CHCP65Build::Kill(void)
 {
 	Wait();
+	mcProfile.Kill();
+	mszProfile.Kill();
 	mcDescription.Kill();
 	mcThread.Kill();
 	mcJobs.Kill();
@@ -189,6 +194,13 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 	{
 		Describe();
 	}
+
+	//Once Describe has found the startup project's profile.
+	if (!ReadProfile(paszLines))
+	{
+		Finish(BS_Failed, paszLines);
+		return false;
+	}
 	AddDescription(paszLines);
 	if (mpcConfiguration->IsLinked())
 	{
@@ -292,12 +304,122 @@ bool CHCP65Build::ReadStartupProject(CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The profile a plain command line's build is given (hcp65build's
+// -profile), used as the startup project's is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHCP65Build::SetProfileFile(const char* szFile)
+{
+	mszProfile.Set(szFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The profile's file the build looks for, empty if none (known once Start
+// has read the startup project).
+//
+//////////////////////////////////////////////////////////////////////////
+char* CHCP65Build::GetProfileFile(void)
+{
+	return mszProfile.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The profile's file if the build is given it, NULL if not: a W65C816
+// build that uses its profile (UseProfile, on unless so, and not
+// -no-profile) whose file is there.
+//
+//////////////////////////////////////////////////////////////////////////
+char* CHCP65Build::GetUsedProfileFile(void)
+{
+	CFileUtil	cFileUtil;
+
+	if (mszProfile.Empty() || mbNoProfile || !mpcConfiguration->IsUseProfile() || (mpcConfiguration->GetToolchain() != BT_W65C816) || !cFileUtil.Exists(mszProfile.Text()))
+	{
+		return NULL;
+	}
+	return mszProfile.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The profile of a project built in a configuration: beside the project,
+// <project>.<configuration>.profile, the configuration's name with its |
+// a - ("HCP65ModPlay.Release-HCP65C816.profile").  The IDE's Profile
+// command adds to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CHCP65Build::GetProfileFile(CVcxProject* pcProject, CBuildConfiguration* pcConfiguration, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+
+	szName.Init(pcProject->GetName());
+	szName.Append('.');
+	szName.Append(pcConfiguration->GetName());
+	szName.Replace('|', '-');
+	szName.Append(".profile");
+	pszDest->Set(pcProject->GetDirectory());
+	cFileUtil.AppendToPath(pszDest, szName.Text());
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The build is given its profile if it uses it (GetUsedProfileFile), and
+// says so ("Profile: <file's name>").  A profile that is there and can't
+// be read fails the build.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHCP65Build::ReadProfile(CArrayChars* paszLines)
+{
+	CFileUtil	cFileUtil;
+	CChars		szLine;
+	CChars		szName;
+	CChars		szDirectory;
+
+	if (!GetUsedProfileFile())
+	{
+		return true;
+	}
+	szLine.Init();
+	if (!mcProfile.Read(mszProfile.Text()))
+	{
+		szLine.Append("Could not read the profile ");
+		szLine.Append(mszProfile);
+		szLine.Append('.');
+		paszLines->Add(szLine.Text());
+		szLine.Kill();
+		return false;
+	}
+	mcBuilder.SetFrameProfile(&mcProfile);
+	szName.Init();
+	szDirectory.Init();
+	cFileUtil.SplitPath(mszProfile.Text(), &szName, &szDirectory);
+	szLine.Append("Profile: ");
+	szLine.Append(szName);
+	szDirectory.Kill();
+	szName.Kill();
+	paszLines->Add(szLine.Text());
+	szLine.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The solution's projects that the configuration builds, in order, as the
 // build's description: each project's own directory and its include
 // directories that are there (with their sub directories, which includes
 // like "BaseLib/Chars.h" are in), its sources (its ClCompile items, as
 // the project was read, that the configuration doesn't exclude), its
-// defines and its own compile options (its HCP65Compile group's).
+// defines and its own compile options (its HCP65Compile group's).  The
+// startup project's profile is the build's (GetProfileFile).
 //
 //////////////////////////////////////////////////////////////////////////
 void CHCP65Build::Describe(void)
@@ -358,6 +480,11 @@ void CHCP65Build::Describe(void)
 
 		psProject->pcProject->GetPreprocessorDefinitions(psProject->pcConfiguration, mpcSolution->GetDirectory(), &pcProject->maszDefines);
 		CBuildConfiguration::ReadOwnOptions(psProject->pcConfiguration, &pcProject->maszOptions);
+		if (!psProject->bLibrary && !psProject->bCommand && mszProfile.Empty())
+		{
+			//The program's: the startup project's (ReadStartupProject's).
+			GetProfileFile(psProject->pcProject, mpcConfiguration, &mszProfile);
+		}
 	}
 	asProjects.Kill();
 }
@@ -630,7 +757,7 @@ bool CHCP65Build::WriteProgramFile(const char* szPath, size* puiSize)
 // in the Output folder.  Says where each linked segment went and where it
 // was written, or why it couldn't be.  Beside it its line table: a
 // module's addresses are from its start, which a debugger adds to where
-// the kernal put it.
+// the kernal put it, and its map (<program>.map, at its link addresses).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
@@ -640,6 +767,7 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 	CChars			szErrors;
 	CChars			szPath;
 	CFileUtil		cFileUtil;
+	CTextFile		cMap;
 	char			szLine[128];
 	size			uiSize;
 	size			i;
@@ -690,6 +818,24 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 		szErrors.Append(".");
 		paszLines->Add(szErrors.Text());
 		szErrors.Kill();
+	}
+
+	//And the linker's map, where each function's code is: what the IDE's Profile command counts the program by.
+	if (bResult)
+	{
+		GetProgramPath(&szPath);
+		szPath.Append(HCP65_BUILD_MAP_EXTENSION);
+		cMap.Init(mcBuilder.GetMap());
+		bResult = cMap.Write(szPath.Text());
+		cMap.Kill();
+		if (!bResult)
+		{
+			szErrors.Init("Could not write its map to ");
+			szErrors.Append(szPath);
+			szErrors.Append(".");
+			paszLines->Add(szErrors.Text());
+			szErrors.Kill();
+		}
 	}
 	szPath.Kill();
 	return bResult;

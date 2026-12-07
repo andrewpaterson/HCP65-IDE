@@ -54,6 +54,7 @@ class CVcxConfiguration;
 #define BUILD_CONFIGURATION_STUB_MISSING	"StubMissing"
 #define BUILD_CONFIGURATION_DEBUG	"Debug"
 #define BUILD_CONFIGURATION_UNOPTIMISED	"Unoptimised"
+#define BUILD_CONFIGURATION_USE_PROFILE	"UseProfile"
 
 
 //What a configuration is built with: the HCP65 compiler for one of its processors, or a compiler for this computer.
@@ -94,6 +95,7 @@ struct SBuildFlags
 	bool	bCConversions;
 	bool	bStubMissing;
 	bool	bDebug;
+	bool	bUseProfile;
 
 	void	Init(void);
 };
@@ -128,7 +130,9 @@ struct SBuildFlags
 //no cast (CCPPCompileOptions::mbCConversions).  A function the program calls and no unit defines is an error;
 //StubMissing="true" links a stub for it that stops the program, and the build succeeds.  Debug="true" builds it for a debugger: each variable is kept where a
 //debugger reads it, nothing is inlined and every frame keeps its shape, the rest still optimised
-//(CCPPCompileOptions::mbDebuggable).  Unoptimised="Init, Shell" names projects compiled for a debugger without the
+//(CCPPCompileOptions::mbDebuggable).  UseProfile="false" builds it without its profile: with it (on unless so) a W65C816
+//build is given the profile beside the startup project, <project>.<configuration>.profile, if it is there
+//(CHCP65Build::FindProfile, CCPP65Builder::SetFrameProfile).  Unoptimised="Init, Shell" names projects compiled for a debugger without the
 //optimiser at all, whose every line steps as written (CCPP65Builder::SetUnoptimised).  Its BreakpointSpace is the emulator's space ("Kernel", "User") that debugging puts breakpoints in; without
 //one they stop in every space.
 //
@@ -216,6 +220,8 @@ public:
 	bool			IsStubMissing(void) const;
 	void			SetDebug(bool bDebug);
 	bool			IsDebug(void) const;
+	void			SetUseProfile(bool bUseProfile);
+	bool			IsUseProfile(void) const;
 	void			SetUnoptimised(const char* szProjects);
 	char*			GetUnoptimised(void);
 	void			GetUnoptimisedProjects(CArrayChars* paszDest);

@@ -145,7 +145,7 @@ static bool GetNumber(CVcxConfiguration* pcConfiguration, const char* szName, ui
 //
 // Takes from the startup project's configuration what it says of the
 // whole program: HCP65Compile's NoFloats, MathTables, PreferSize,
-// Exceptions, KeepUnusedObjects and StubMissing, and what HCP65Link links
+// Exceptions, KeepUnusedObjects, StubMissing and UseProfile, and what HCP65Link links
 // it into.  Its own options (ReadOwnOptions) become the program's too:
 // they are what the runtime and a project that says nothing of its own
 // are compiled with.  What it doesn't say is left as it is.  False, with
@@ -187,6 +187,10 @@ bool CBuildConfiguration::ReadProject(CVcxConfiguration* pcConfiguration, CChars
 	if (GetBoolean(pcConfiguration, BUILD_CONFIGURATION_DEBUG, &bValue))
 	{
 		SetDebug(bValue);
+	}
+	if (GetBoolean(pcConfiguration, BUILD_CONFIGURATION_USE_PROFILE, &bValue))
+	{
+		SetUseProfile(bValue);
 	}
 	if (GetBoolean(pcConfiguration, BUILD_CONFIGURATION_WARN_MISSING_OVERRIDE, &bValue))
 	{

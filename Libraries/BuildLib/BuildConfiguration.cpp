@@ -403,8 +403,8 @@ void CBuildConfiguration::ClearDebugging(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The defaults: the maths tables in memory and the missing override
-// warned of; the rest off.
+// The defaults: the maths tables in memory, the missing override warned
+// of and the profile used; the rest off.
 //
 //////////////////////////////////////////////////////////////////////////
 void SBuildFlags::Init(void)
@@ -421,6 +421,7 @@ void SBuildFlags::Init(void)
 	bCConversions = false;
 	bStubMissing = false;
 	bDebug = false;
+	bUseProfile = true;
 }
 
 
@@ -718,6 +719,28 @@ void CBuildConfiguration::SetDebug(bool bDebug)
 bool CBuildConfiguration::IsDebug(void) const
 {
 	return msFlags.bDebug;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a W65C816 build is given the startup project's profile when it
+// is there (true unless set).
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildConfiguration::SetUseProfile(bool bUseProfile)
+{
+	msFlags.bUseProfile = bUseProfile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildConfiguration::IsUseProfile(void) const
+{
+	return msFlags.bUseProfile;
 }
 
 

@@ -44,6 +44,7 @@ static const SBuildOption gasBuildOptions[] =
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_EXCEPTIONS, "C++ exceptions", true, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_KEEP_UNUSED_OBJECTS, "Keep unused globals that are made or destroyed", true, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_STUB_MISSING, "A missing function stops the program, not the build", true, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
+	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_USE_PROFILE, "Built with the profile beside the project", true, true, "true", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_DEBUG, "Built for the debugger", false, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_UNOPTIMISED, "Compiled without the optimiser", false, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_WARN_MISSING_OVERRIDE, "Warn about overrides not declared override", false, true, "true", BOK_HCP65, false, '\0', NULL, NULL },

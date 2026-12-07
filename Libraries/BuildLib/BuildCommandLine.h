@@ -38,7 +38,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //Optionally each program and driver the kernal runs is put on the configuration's card as the debugger does.
 //
 //	hcp65build <file> [-config "Release|HCP65C816"] [-startup <project>] [-card] [-libc65 <directory>] [-quiet]
-//	           [-show-plain <file>] [-layouts <file>]
+//	           [-show-plain <file>] [-layouts <file>] [-no-profile]
 //	hcp65build -program <name> [-dir <dir>] [-D <define>]... <source>... [-lib ...]... [options]
 //
 //The second is a plain command line (CBuildPlain): what to compile and link given as options, with no solution.  It is
@@ -60,6 +60,7 @@ protected:
 	CChars				mszConfiguration;
 	CChars				mszRun;				//-run's run configuration, empty if not given.
 	bool				mbRebuild;			//-rebuild: everything is built, up to date or not.
+	bool				mbNoProfile;		//-no-profile: a W65C816 build isn't given its profile.
 	CChars				mszLibc65;
 	CChars				mszLayouts;
 	CChars				mszShowPlain;

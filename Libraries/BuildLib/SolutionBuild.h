@@ -37,6 +37,7 @@ protected:
 	CGCCBuild		mcGCC;
 	CBuild*			mpcBuild;	//The last build started, NULL before the first.
 	bool			mbRebuild;	//The next build started builds everything (SetRebuild).
+	bool			mbNoProfile;	//The next build started isn't given a profile (SetNoProfile).
 
 public:
 	void			Init(void);
@@ -46,6 +47,7 @@ public:
 
 	static void	AddOldFileLine(CVcxSolution* pcSolution, CArrayChars* paszLines);
 	void			SetRebuild(bool bRebuild);
+	void			SetNoProfile(bool bNoProfile);
 	bool			Poll(CArrayChars* paszLines);
 	void			Cancel(void);
 

@@ -31,6 +31,7 @@ hcp65build <file.sln | file.vcxproj | file.hcp65workspace> [options]
 | `-run "ModPlay Debug"` | The [run configuration](../ide/building.md#run-configurations): it names the configuration to build, and its card file says which card `-card` writes.  Default: the first run configuration that builds the configuration. |
 | `-rebuild` | Build everything.  Without it a GCC or MSVC build leaves what is up to date; an HCP65 build compiles everything either way. |
 | `-startup <project>` | The project whose program is built.  Default: the one the workspace names, else the first. |
+| `-no-profile` | Build without the [profile](#the-programs-profile) beside the startup project. |
 | `-card` | Also copy each executable, module and carded image (such as `OS.SYS`) onto the run configuration's SD card image, at the path its card file gives. |
 | `-show-plain <file>` | Write the build as a [plain command line](#a-plain-command-line) instead of building.  `hcp65build @<file>` then builds the same thing. |
 
@@ -66,8 +67,8 @@ compiler builds imports, has `Debug` for the Debug configurations.
 `HCP65Compile` has the compile options, each named as in the table below with `true` or `false`.
 They are of two kinds:
 
-- **The whole program's**: `NoFloats`, `MathTables`, `PreferSize`, `Exceptions`, `KeepUnusedObjects` and
-  `StubMissing`.  They are read from the program's own project (the solution's startup project) and apply to every
+- **The whole program's**: `NoFloats`, `MathTables`, `PreferSize`, `Exceptions`, `KeepUnusedObjects`,
+  `StubMissing` and `UseProfile`.  They are read from the program's own project (the solution's startup project) and apply to every
   library linked into it, so one BaseLib is built without floats in the kernal and with them in a program.
 - **A project's own**: `Debug`, `Unoptimised`, `WarnMissingOverride`, `WarnStringToPointer`, `WarnNarrowing`,
   `MultiWordCasts` and `CConversions`.  Each project's are its own code's.  A project that says nothing of one, and the runtime, have
@@ -86,6 +87,7 @@ They are of two kinds:
 | `MultiWordCasts` `true` | Accept `unsigned int(3)`, a cast written as a type of more than one word and brackets, as the Microsoft compiler does.  Without it that is an error, as C++14 has it: write `unsigned(3)` or `(unsigned int)3`. |
 | `CConversions` `true` | The sources are C: a `void*` becomes a pointer to any object and a number an enum's value with no cast, an enum is incremented, and a pointer is compared with `0` by `<` and `>`.  C++ refuses each of these. |
 | `StubMissing` `true` | A function used but defined by no unit is a warning, and the program stops if it gets there.  Without it the build fails naming each one.  A module (a driver) is never checked: what it doesn't define is imported from the kernal when it is loaded. |
+| `UseProfile` `false` | Build without the [profile](#the-programs-profile) beside the project, though it is there. |
 | `Debug` `true` | Built for the debugger: each variable, parameters too, is kept in its frame where the debugger reads it, nothing is inlined, and every function has a frame of its own.  The rest is still optimised, so the kernal still fits.  Usually set on the `Debug\|HCP65C816` configuration. |
 | `Unoptimised` `true` | The project is built for the debugger without the optimiser at all, so stepping follows every line as it is written: for a program that is being stepped through, at the cost of its size and speed. |
 
@@ -117,7 +119,24 @@ copied onto and where, and which programs' line tables the debugger reads withou
 A solution's build configurations were once kept in a file beside it, `<solution>.hcp65build`.  It isn't read any
 more: a build of a solution that still has one says so.
 
-[Linker and Outputs](linker.md) describes the three kinds of file.
+[Linker and Outputs](linker.md) describes the three kinds of file.  Beside the program the build writes its
+debug info, `<program>.debug` (which source line each address is for, the frames and the variables), and the
+linker's map, `<program>.map` (where each function's code is): the IDE's debugger and its Profile command read them.
+
+### The program's profile
+
+A W65C816 build of a solution is guided by a measured profile when there is one: the file
+`<project>.<configuration>.profile` beside the startup project, the configuration's name with a `-` for its `|`
+(`HCP65ModPlay.Release-HCP65C816.profile` beside `HCP65ModPlay.vcxproj`).  The IDE's Profile command runs the
+program in the emulator and adds what it measured to that file, so the next build of that configuration uses it:
+calls that ran often are inlined first, byte divisions that ran often read a table, and frames are aligned where
+it saves cycles ([Profile-guided optimisation](optimiser.md#profile-guided-optimisation)).  A function whose code
+has changed since it was measured is built as without a profile, until it is measured again.
+
+A build given its profile says so, `Profile: HCP65ModPlay.Release-HCP65C816.profile`; one that can't read it fails.
+`-no-profile`, or `UseProfile` `false` in the program's project, builds without it.  A 65C64 build is the same with
+a profile or without.  The file is the [profile file](reference/listings.md#the-profile-file) the Lib65 suites'
+runner writes, and can be kept with the project's sources.
 
 ## A plain command line
 
@@ -153,6 +172,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] -region <start>,<end>,<offset>...` | Link an image. |
 | `-late <file>,<start>,<end> -late-entry <symbol>...` | The image's late code. |
 | `-module <file> -entry <symbol> [-limit <n>]` | Link a module (a driver). |
+| `-profile <file>` | Build the W65C816 code with this [profile](#the-programs-profile).  `-show-plain` writes it when the solution's build would use one. |
 | `-o <dir>`, `-listings <dir>` | Where the program and the listings go (default: `Output/<target>/Plain` and `Listing/<target>/Plain`). |
 
 Options for both ways of building:

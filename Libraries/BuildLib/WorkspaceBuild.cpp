@@ -66,6 +66,17 @@ void CWorkspaceBuild::SetRebuild(bool bRebuild)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The builds started after this aren't given their profiles.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceBuild::SetNoProfile(bool bNoProfile)
+{
+	mcBuild.SetNoProfile(bNoProfile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Starts building pcWorkspace's solutions that have szConfiguration, in
 // its build order; szLayoutsFile (NULL for none) is where an HCP65
 // build writes its structs' layouts.  pcListener (NULL for none) is told

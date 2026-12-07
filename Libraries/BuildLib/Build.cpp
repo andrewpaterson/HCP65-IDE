@@ -43,6 +43,7 @@ void CBuild::Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfiguration
 	mszLayoutsFile.Init();
 	mszStartupProject.Init();
 	mbRebuild = false;
+	mbNoProfile = false;
 	meState = BS_NotStarted;
 	mszProgress.Init();
 	muiDone = 0;
@@ -199,6 +200,15 @@ char* CBuild::GetStartupProject(void) { return mszStartupProject.Text(); }
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuild::SetRebuild(bool bRebuild) { mbRebuild = bRebuild; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An HCP65 build isn't given its profile though its configuration uses one
+// (hcp65build's -no-profile).
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuild::SetNoProfile(bool bNoProfile) { mbNoProfile = bNoProfile; }
 
 
 //////////////////////////////////////////////////////////////////////////

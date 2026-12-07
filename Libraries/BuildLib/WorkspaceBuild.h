@@ -56,6 +56,7 @@ public:
 	void				Kill(void);
 
 	void				SetRebuild(bool bRebuild);
+	void				SetNoProfile(bool bNoProfile);
 	bool				Start(CBuildWorkspace* pcWorkspace, const char* szConfiguration, const char* szLibc65Directory, const char* szLayoutsFile, CWorkspaceBuildListener* pcListener, CArrayChars* paszLines);
 	bool				Poll(CArrayChars* paszLines);
 

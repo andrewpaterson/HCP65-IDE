@@ -30,6 +30,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 void CSolutionBuild::Init(void)
 {
 	mbRebuild = false;
+	mbNoProfile = false;
 	mpcBuild = NULL;
 }
 
@@ -120,6 +121,7 @@ bool CSolutionBuild::Start(CVcxSolution* pcSolution, CBuildConfiguration* pcConf
 	}
 	mpcBuild->SetStartupProject(szStartupProject);
 	mpcBuild->SetRebuild(mbRebuild);
+	mpcBuild->SetNoProfile(mbNoProfile);
 	mpcBuild->SetLayoutsFile(szLayoutsFile);
 	return mpcBuild->Start(paszLines);
 }
@@ -132,6 +134,17 @@ bool CSolutionBuild::Start(CVcxSolution* pcSolution, CBuildConfiguration* pcConf
 void CSolutionBuild::SetRebuild(bool bRebuild)
 {
 	mbRebuild = bRebuild;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The builds started after this aren't given their profiles.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSolutionBuild::SetNoProfile(bool bNoProfile)
+{
+	mbNoProfile = bNoProfile;
 }
 
 

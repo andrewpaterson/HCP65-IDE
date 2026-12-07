@@ -77,6 +77,7 @@ protected:
 	CChars					mszLayoutsFile;			//Where an HCP65 build writes its classes' layouts (CCPP65Builder::SetLayoutsFile), if not empty.
 	CChars					mszStartupProject;		//The solution's startup project's name, empty if it hasn't been said.
 	bool					mbRebuild;				//Everything is built, whether or not it is up to date (SetRebuild).
+	bool					mbNoProfile;			//An HCP65 build isn't given its profile, used or not (SetNoProfile: hcp65build's -no-profile).
 	EBuildState				meState;
 	CChars					mszProgress;
 	size					muiDone;	//How many of the build's steps (units compiled, commands run) are done,
@@ -102,6 +103,7 @@ public:
 			bool		GetProgramPath(CChars* pszDest);
 			void		SetStartupProject(const char* szName);
 			void		SetRebuild(bool bRebuild);
+			void		SetNoProfile(bool bNoProfile);
 			char*		GetStartupProject(void);
 			void		GetProjects(CArrayBuildProjects* pasDest, bool bOneApplication = false);
 

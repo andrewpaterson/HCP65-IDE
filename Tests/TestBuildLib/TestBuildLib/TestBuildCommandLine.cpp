@@ -821,6 +821,65 @@ void TestBuildCommandLineOwnOptions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// hcp65build gives a W65C816 build the profile beside its startup project
+// (NextIDEWork.txt item 17, step 5) and says so; -no-profile builds
+// without it.  -show-plain writes it as -profile, and the plain command
+// line built from that is given it too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLineProfile(void)
+{
+	CTestBuildCommandLine	cCommandLine;
+	CFileUtil				cFileUtil;
+	CTextFile				cFile;
+
+	cFileUtil.RemoveDir(TEST_COMMAND_LINE_OUTPUT _FS_ "Profiled");
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "Profiled", TEST_COMMAND_LINE_OUTPUT _FS_ "Profiled"));
+	cFile.Init("cycles 1000\nfunction _Cold__FPii 3 1 0 0 0 0\nfunction _Sum__FPiii 100000 5 0 0 0 0\n");
+	AssertTrue(cFile.Write(TEST_COMMAND_LINE_OUTPUT _FS_ "Profiled" _FS_ "Profiled.Release-HCP65C816.profile"));
+	cFile.Kill();
+
+	const char* aszBuild[] = { "hcp65build", TEST_COMMAND_LINE_OUTPUT _FS_ "Profiled" _FS_ "Profiled.vcxproj", "-libc65", TEST_COMMAND_LINE_LIBC65 };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(4, aszBuild));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertTrue(cCommandLine.HasLine("Profile: Profiled.Release-HCP65C816.profile"));
+	cCommandLine.Kill();
+
+	const char* aszNoProfile[] = { "hcp65build", TEST_COMMAND_LINE_OUTPUT _FS_ "Profiled" _FS_ "Profiled.vcxproj", "-libc65", TEST_COMMAND_LINE_LIBC65, "-no-profile" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(5, aszNoProfile));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertFalse(cCommandLine.HasLine("Profile:"));
+	cCommandLine.Kill();
+
+	const char* aszShow[] = { "hcp65build", TEST_COMMAND_LINE_OUTPUT _FS_ "Profiled" _FS_ "Profiled.vcxproj", "-libc65", TEST_COMMAND_LINE_LIBC65, "-show-plain", TEST_COMMAND_LINE_OUTPUT _FS_ "Profiled.plain" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(6, aszShow));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertTrue(strstr(cCommandLine.GetLastLine(), "Profiled.Release-HCP65C816.profile") != NULL);
+	AssertTrue(strstr(cCommandLine.GetLastLine(), " -profile ") != NULL);
+	cCommandLine.Kill();
+
+	const char* aszPlain[] = { "hcp65build", "@" TEST_COMMAND_LINE_OUTPUT _FS_ "Profiled.plain", "-listings", TEST_COMMAND_LINE_OUTPUT _FS_ "ProfiledPlain" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(4, aszPlain));
+	AssertTrue(cCommandLine.IsPlain());
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertTrue(cCommandLine.HasLine("Profile: Profiled.Release-HCP65C816.profile"));
+	cCommandLine.Kill();
+
+	const char* aszPlainNoProfile[] = { "hcp65build", "@" TEST_COMMAND_LINE_OUTPUT _FS_ "Profiled.plain", "-listings", TEST_COMMAND_LINE_OUTPUT _FS_ "ProfiledPlain", "-no-profile" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(5, aszPlainNoProfile));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertFalse(cCommandLine.HasLine("Profile:"));
+	cCommandLine.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A plain command line linking an executable whose entry nothing in the
 // program calls keeps it (an extern "C" Start).  Its source is given as a
 // full path, and CommonLibraries without its sub directories (-I): Libc65's
@@ -1109,6 +1168,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLinePlainParse();
 	TestBuildCommandLinePlainSameAsProject();
 	TestBuildCommandLineOwnOptions();
+	TestBuildCommandLineProfile();
 	TestBuildCommandLinePlainEntry();
 	TestBuildCommandLinePlainMissing();
 	TestBuildCommandLineLayouts();

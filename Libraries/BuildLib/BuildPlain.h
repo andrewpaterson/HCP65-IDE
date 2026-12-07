@@ -74,6 +74,8 @@ bool	BuildParseUint32(const char* szNumber, uint32* puiValue);
 //										LateEntries (CAsm65Linker::SetLate).
 //	-module <file> -entry <symbol> [-limit <n>]
 //										Link a module (a driver), as HCP65Link's Module.
+//	-profile <file>						A W65C816 build given this profile (CAsm65Profile's), as a solution's build is
+//										given its startup project's (CHCP65Build::GetProfileFile).
 //	-o <dir>, -listings <dir>			Where the program and listings go: Output\<target>\Plain and
 //										Listing\<target>\Plain by default.
 //
@@ -106,6 +108,7 @@ protected:
 	CArrayChars				maszRegions;		//"Start,End,Offset", checked.
 	CChars					mszLate;			//"File,Start,End", checked.
 	CArrayChars				maszLateEntries;
+	CChars					mszProfile;			//-profile's file, empty if none.
 
 public:
 	void		Init(void);
@@ -120,10 +123,11 @@ public:
 	void		MakeDescription(CHCP65BuildDescription* pcDest);
 	char*		GetOutput(void);
 	char*		GetListings(void);
+	char*		GetProfile(void);
 	CHCP65BuildDescription*	GetDescription(void);
 
-	static bool	Describe(CArrayChars* paszArguments, const char* szUnitsDirectory, CHCP65BuildDescription* pcDescription, CBuildConfiguration* pcConfiguration, const char* szLibc65, CArrayChars* paszWritten);
-	static bool	Write(const char* szFile, CHCP65BuildDescription* pcDescription, CBuildConfiguration* pcConfiguration, const char* szLibc65, const char* szComment, CArrayChars* paszArguments, CArrayChars* paszWritten);
+	static bool	Describe(CArrayChars* paszArguments, const char* szUnitsDirectory, CHCP65BuildDescription* pcDescription, CBuildConfiguration* pcConfiguration, const char* szLibc65, const char* szProfile, CArrayChars* paszWritten);
+	static bool	Write(const char* szFile, CHCP65BuildDescription* pcDescription, CBuildConfiguration* pcConfiguration, const char* szLibc65, const char* szProfile, const char* szComment, CArrayChars* paszArguments, CArrayChars* paszWritten);
 	static void	MakePowerShellLine(const char* szProgram, CArrayChars* paszArguments, CChars* pszDest);
 
 protected:

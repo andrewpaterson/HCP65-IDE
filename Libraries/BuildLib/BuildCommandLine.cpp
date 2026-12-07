@@ -52,6 +52,7 @@ void CBuildCommandLine::Init(void)
 	mszStartupProject.Init();
 	mbCard = false;
 	mbRebuild = false;
+	mbNoProfile = false;
 	mbQuiet = false;
 	mbHelp = false;
 	mbPlain = false;
@@ -208,6 +209,10 @@ bool CBuildCommandLine::Parse(int iArgc, const char* const* aszArgv)
 		else if (IsOption(szArgument, "rebuild"))
 		{
 			mbRebuild = true;
+		}
+		else if (IsOption(szArgument, "no-profile"))
+		{
+			mbNoProfile = true;
 		}
 		else if (IsOption(szArgument, "card") || IsOption(szArgument, "config") || IsOption(szArgument, "show-plain") || IsOption(szArgument, "startup") || IsOption(szArgument, "run"))
 		{
@@ -490,6 +495,7 @@ int CBuildCommandLine::Run(const char* szToolDirectory)
 
 	aszLines.Init();
 	mcBuild.SetRebuild(mbRebuild);
+	mcBuild.SetNoProfile(mbNoProfile);
 	bRunning = mcBuild.Start(&mcWorkspace, mszConfiguration.Text(), mszLibc65.Text(), mszLayouts.Text(), this, &aszLines);
 	WriteLines(&aszLines);
 	while (bRunning)
@@ -548,6 +554,13 @@ int CBuildCommandLine::RunPlain(const char* szToolDirectory)
 		cBuild.SetListingDirectory(szPath.Text());
 	}
 	cBuild.SetLayoutsFile(mszLayouts.Text());
+	if (!StrEmpty(mcPlain.GetProfile()))
+	{
+		szPath.Set(mcPlain.GetProfile());
+		cFileUtil.FullPath(&szPath);
+		cBuild.SetProfileFile(szPath.Text());
+	}
+	cBuild.SetNoProfile(mbNoProfile);
 	szPath.Kill();
 	mcPlain.MakeDescription(cBuild.GetDescription());
 
@@ -639,7 +652,8 @@ int CBuildCommandLine::ShowPlain(CArrayInt* paiOrder, const char* szToolDirector
 	szCurrent.Kill();
 	aszWritten.Init();
 	aszArguments.Init();
-	bResult = CBuildPlain::Write(mszShowPlain.Text(), pcDescription, pcConfiguration, mszLibc65.Text(), szLine.Text(), &aszArguments, &aszWritten);
+	cBuild.SetNoProfile(mbNoProfile);
+	bResult = CBuildPlain::Write(mszShowPlain.Text(), pcDescription, pcConfiguration, mszLibc65.Text(), cBuild.GetUsedProfileFile(), szLine.Text(), &aszArguments, &aszWritten);
 	for (i = 0; i < aszWritten.NumElements(); i++)
 	{
 		szLine.Set(bResult ? "Wrote " : "Writing ");
@@ -1007,6 +1021,9 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("                             which card -card writes.  Default: the first that builds the configuration.");
 	WriteLine("  -rebuild                   Build everything.  Without it a GCC or MSVC build leaves what is up to date;");
 	WriteLine("                             an HCP65 build compiles everything either way.");
+	WriteLine("  -no-profile                A W65C816 build without the profile beside its startup project");
+	WriteLine("                             (<project>.<configuration>-<platform>.profile), which it is otherwise given");
+	WriteLine("                             when it is there and the project's UseProfile isn't false.");
 	WriteLine("  -card                      Also put each executable and module on its configuration's card (Card,");
 	WriteLine("                             CardPath).");
 	WriteLine("  -show-plain <file>         Write the build as a plain command line (and a .units file per project)");
@@ -1051,6 +1068,7 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("  -module <file> -entry <symbol> [-limit <n>]");
 	WriteLine("                                Link a module (a driver).  Without -exe, -image or -module the units");
 	WriteLine("                                are only compiled.");
+	WriteLine("  -profile <file>               A W65C816 build given this profile (CAsm65Profile's file).");
 	WriteLine("  -o <dir>, -listings <dir>     Where the program and listings go (default: Output\\<target>\\Plain and");
 	WriteLine("                                Listing\\<target>\\Plain in the current directory).");
 	WriteLine("");

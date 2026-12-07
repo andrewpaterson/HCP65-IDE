@@ -151,6 +151,7 @@ void CBuildPlain::Init(void)
 	maszRegions.Init();
 	mszLate.Init();
 	maszLateEntries.Init();
+	mszProfile.Init();
 }
 
 
@@ -160,6 +161,7 @@ void CBuildPlain::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CBuildPlain::Kill(void)
 {
+	mszProfile.Kill();
 	maszLateEntries.Kill();
 	mszLate.Kill();
 	maszRegions.Kill();
@@ -315,6 +317,7 @@ int CBuildPlain::ParseValueOption(CArrayChars* paszArguments, size* puiIndex, co
 		{ "entry", false, &CBuildPlain::ParseText },
 		{ "image", false, &CBuildPlain::ParseText },
 		{ "module", false, &CBuildPlain::ParseText },
+		{ "profile", false, &CBuildPlain::ParseText },
 		{ "limit", false, &CBuildPlain::ParseNumber },
 		{ "size", false, &CBuildPlain::ParseNumber },
 		{ "fill", false, &CBuildPlain::ParseNumber },
@@ -461,6 +464,7 @@ bool CBuildPlain::ParseText(const char* szOption, const char* szValue, CChars* p
 		{ "entry", &CBuildPlain::mszEntry, false },
 		{ "image", &CBuildPlain::mszImage, false },
 		{ "module", &CBuildPlain::mszModule, false },
+		{ "profile", &CBuildPlain::mszProfile, false },
 	};
 	CChars*	psz;
 	size	i;
@@ -856,7 +860,7 @@ void CBuildPlain::MakeDescription(CHCP65BuildDescription* pcDest)
 // lists written are added to paszWritten.  False if one couldn't be.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirectory, CHCP65BuildDescription* pcDescription, CBuildConfiguration* pcConfiguration, const char* szLibc65, CArrayChars* paszWritten)
+bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirectory, CHCP65BuildDescription* pcDescription, CBuildConfiguration* pcConfiguration, const char* szLibc65, const char* szProfile, CArrayChars* paszWritten)
 {
 	CFileUtil				cFileUtil;
 	CTextFile				cFile;
@@ -893,6 +897,12 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 	if (pcConfiguration->IsPreferSize())
 	{
 		paszArguments->Add("-prefer-size");
+	}
+	if (szProfile)
+	{
+		MakeWrittenPath(szProfile, &szPath);
+		paszArguments->Add("-profile");
+		paszArguments->Add(szPath.Text());
 	}
 	if (!pcConfiguration->IsWarnMissingOverride())
 	{
@@ -1091,7 +1101,7 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 // and the files written to paszWritten.  False if one couldn't be.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CBuildPlain::Write(const char* szFile, CHCP65BuildDescription* pcDescription, CBuildConfiguration* pcConfiguration, const char* szLibc65, const char* szComment, CArrayChars* paszArguments, CArrayChars* paszWritten)
+bool CBuildPlain::Write(const char* szFile, CHCP65BuildDescription* pcDescription, CBuildConfiguration* pcConfiguration, const char* szLibc65, const char* szProfile, const char* szComment, CArrayChars* paszArguments, CArrayChars* paszWritten)
 {
 	CFileUtil	cFileUtil;
 	CTextFile	cFile;
@@ -1108,7 +1118,7 @@ bool CBuildPlain::Write(const char* szFile, CHCP65BuildDescription* pcDescriptio
 	szName.Kill();
 
 	uiFirst = paszArguments->NumElements();
-	bResult = Describe(paszArguments, szDirectory.Text(), pcDescription, pcConfiguration, szLibc65, paszWritten);
+	bResult = Describe(paszArguments, szDirectory.Text(), pcDescription, pcConfiguration, szLibc65, szProfile, paszWritten);
 
 	szText.Init();
 	if (szComment)
@@ -1274,5 +1284,6 @@ void CBuildPlain::MakeWrittenPath(const char* szPath, CChars* pszDest)
 
 char* CBuildPlain::GetOutput(void) { return mszOutput.Text(); }
 char* CBuildPlain::GetListings(void) { return mszListings.Text(); }
+char* CBuildPlain::GetProfile(void) { return mszProfile.Text(); }
 CHCP65BuildDescription* CBuildPlain::GetDescription(void) { return &mcDescription; }
 
