@@ -8,37 +8,39 @@ built; not built until I say so.
 From CommonLibraries' CompilerDocsPlan.txt (decision 7): the compiler's pages are to say what every one of its tests
 shows, but the parts of CppCompilerLib only the IDE uses are left to the IDE's pages, and I asked for them to
 be on this list (2026-12-05).  Their tests, in TestCppCompilerLib, and what each shows:
-  - TestCppIndex (28 tests): the index (CCPPIndex): units, signatures, constructor definitions, macro names, C
-    linkage, containers, usage types, overrides, a file removed (and its hierarchy), template instances, a variable
-    template's specialisation, labels, offsetof's members; and the semantic pass (CCPPSemanticPass): queued checks,
-    declarations, exceptions off, lambda bodies, a recorded enum, undeclared types, the host's check, enumerator
-    chains, warnings, what is kept, a template checked as itself.
+  - TestCppIndex (28 tests): the index (CCPPIndex): units, signatures, constructor definitions, macro names and
+    places, C linkage, internal linkage, containers, usage types, overrides, a file removed (and its hierarchy),
+    template instances, a variable template's specialisation, labels, offsetof's members; and the semantic pass
+    (CCPPSemanticPass): queued checks, declarations, exceptions off, lambda bodies, a recorded enum, undeclared types,
+    the host's check, enumerator chains, warnings, what is kept, a template checked as itself.
   - TestCppHighlighter (7): CCPPHighlighter's spans over the source, splices, respelled and raw tokens, inactive
     groups, names, a header included twice, syntax ranges.
-  - TestCPPSyntaxBlock (3): CCPPSyntaxBlock, its round trip for every kind, and a wrong block.
-  - TestCppErrors (2): the error list (CCPPErrors), adding and appending.
-  - TestCppParser's recovery: CppParserRecovery and CppParserErrorRecovery (and which of CppParserSkimmedErrors,
-    CppParserWorkspace and CppParserTentativeMemory belong here is for the planning).
-What is there already: Docs/ide/design/code-model.md and index.md name CCPPIndex and CCPPSemanticPass,
-design/editing.md names CCPPHighlighter; nothing names CCPPSyntaxBlock; the compiler's design/front-end.md describes
-the semantic pass, the highlighter and the error list from the compiler's side.
+  - TestCppParser's recovery (2): TestCppParserRecovery and TestCppParserErrorRecovery (d says why the parser's
+    other tests stay the compiler's).
+37 tests in all.  TestCPPSyntaxBlock (3) and TestCppErrors (2) were on this list until 2026-12-07, when I moved them
+back to the compiler's plan: every build uses the syntax blocks and the error list (CompilerDocsPlan.txt's decision 7
+and step 41).  TestCPP65ListingIndex tests CCPP65ListingIndex, which only the IDE uses, but it reads the compiler's
+listings and is written up with them on the compiler's reference/listings.md: it stays there.
+What is there already: Docs/ide/design/code-model.md, index.md and refactoring.md name CCPPIndex and CCPPSemanticPass,
+design/editing.md names CCPPHighlighter; the compiler's design/front-end.md describes the semantic pass and the
+highlighter from the compiler's side.
 
 Planned with me 2026-12-06 (answers to questions asked one at a time; a plan, not a go-ahead to build):
 
 a. Each part is written up on the page of the IDE's code that uses it: the index and the semantic pass in
-   design/code-model.md (index.md where it is the index's own use), the highlighter in design/editing.md.  The
-   syntax blocks are read back by the parser's lazy declarations (CppParserLazy.cpp), which is how the index reads
-   headers, so design/index.md; the error list's IDE users are IndexLib's CWorkspaceIndex and the IDE's includes and
-   problems, so design/code-model.md.  (Those two placements are worked out from the code, not asked.)
+   design/code-model.md (index.md where it is the index's own use), the highlighter in design/editing.md.  (The
+   syntax blocks and the error list were placed here too, worked out from the code; they went back to the compiler
+   on 2026-12-07.)
 b. Each section names the tests it writes up in a hidden "<!-- tests ... -->" comment under its heading, as
    CompilerDocsPlan.txt's coverage check reads them, and the check counts these tests: IDE_ENTRY_POINTS and IDE_TESTS
    in HCP65/Website/tools/compiler_tests.py stop being left out (is_ide_part goes, or is used only by -left's
-   grouping).  Once the check is strict (CompilerDocsPlan.txt step 38), a new test of the index or the highlighter
-   needs its section written before the site builds.  CompilerDocsPlan.txt's decision 7 and its 3b ("Left out ...")
-   are brought up to this when it is built.
-c. front-end.md's passages on CCPPErrors, CCPPHighlighter, the syntax blocks and CCPPSemanticPass stay as the
-   compiler's view (builds use the error list and the syntax blocks too); each links to the IDE's section that has
-   it in full.
+   grouping; case_references.py's all_tests(ide_parts=True) and test_check_test_coverage.py's test of is_ide_part
+   change with it).  The check is already strict (STRICT is True, CompilerDocsPlan.txt step 38): the 37 tests stop
+   being left out in the same commit as their sections are written, as a planned or homeless test fails the site's
+   build, and a new test of the index or the highlighter then needs its section before the site builds.
+   CompilerDocsPlan.txt's decision 7 and its 3b ("Left out ...") are brought up to this when it is built.
+c. front-end.md's passages on CCPPHighlighter and CCPPSemanticPass stay as the compiler's view; each links to the
+   IDE's section that has it in full.
 d. Of the parser's tests only TestCppParserRecovery and TestCppParserErrorRecovery are the IDE's.
    TestCppParserSkimmedErrors (nothing outside the parser calls ReportSkimmedErrors), TestCppParserWorkspace (a
    build's CCPP65UnitWorkspace) and TestCppParserTentativeMemory (lookaheads leave nothing in the tree) stay the
