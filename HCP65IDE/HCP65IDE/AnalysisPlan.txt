@@ -304,8 +304,8 @@ S5. The decisions checked against the command and against each other.
   9 (findings back to Claude)  the Claude tab's, Later.
   10 (repetition first)  holds; S4 agrees.
   11 (the open solution)  conflicts with the whole-index dead code checks: a shared library's projects are in many
-    solutions (BaseLib.vcxproj is in 50), so a function no project of the open solution calls may be called from
-    another solution.  To ask as question 13.
+    solutions, so a function no project of the open solution calls may be called from another solution.  Question
+    13, decided: a library's public functions are Review.
   12 (exit zero)  holds.
 
 S6. The "What the IDE has already" items, looked at again (the list above is corrected):
@@ -406,7 +406,8 @@ The checks, in the order they come (the detail of each is in B and R, and for th
      index, UnusedFunction (nothing calls it, or only a test: AddedUnused without the change), DeadCluster,
      ForwardingFunction, NameVariantPair (SupersededKept without the change), DeadOption, ConstantParameter,
      ConstantResult, SingleImplementation, NeverOverriddenVirtual, TemplateOneInstantiation, UnreachableCode,
-     RedundantDeclaration.  The functions of a project other solutions build too wait for question 13.
+     RedundantDeclaration.  A library's public function the open solution doesn't use is Review, not a Warning
+     (question 13): the other solutions that use a library can't all be known.
   3. Drift between places: InconsistentDeclarationParameterName, VirtualNearMiss, StaleCommentName.
   4. Includes and layers (B1): IncludeHygiene, as Optimise #includes finds them, over every file; LayerViolation;
      HeaderIncludeCycle.
@@ -736,7 +737,7 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      exactly.
   2. R1: the solution's fingerprints and the groups of identical functions and runs (question 10: repetition
      first after the framework).
-  3. The dead, superseded and speculative code checks (the command's 2), after question 13.
+  3. The dead, superseded and speculative code checks (the command's 2).
   4. Drift between places, includes and layers (3 and 4).
   5. The house rules (5).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop.
@@ -773,7 +774,7 @@ Questions for me
 
 Asked one at a time, the recommended option first.  Questions 1 to 10 were answered for the inspections
 (2026-11-29); what each means for the Analyse command is noted under it (2026-12-07).  11 and 12 are the command's,
-answered 2026-12-07; 13 is still to ask.
+answered 2026-12-07, and 13, found by Step 0, the same day.
 
   1. Where the inspections live (see "Where the code lives" in A).  (a) One library beside IndexLib
      (InspectionLib), its per-file part depending only on CCL and BaseLib, the compiler's own warnings staying in
@@ -934,8 +935,16 @@ answered 2026-12-07; 13 is still to ask.
      at first: the existing code has findings, so a non-zero exit would always fail); (b) non-zero when there is any
      finding, for a hook or a commit check, which needs a baseline of the findings accepted.
      DECIDED 2026-12-07: (a), zero unless it couldn't run; the findings are a work list.
- 13. To ask (found by Step 0, 2026-12-07): the whole-index dead code checks over the open solution (question 11).
-     A shared library's projects are in many solutions (BaseLib.vcxproj is in 50), so a function no project of the
-     open solution calls may be called from another solution's.  The ways to be put: flag such functions only in
-     projects no other solution builds; index every solution that builds the project; or flag them as Review with
-     the other solutions named.
+ 13. The whole-index dead code checks over the open solution (question 11; found by Step 0, 2026-12-07).  A
+     shared library's projects are in many solutions (counted 2026-12-07: 83 .sln, 135 projects, 37 in more than one;
+     BaseLib.vcxproj in 59, StandardLib 37, Libc65 32), so a function no project of the open solution calls may be
+     called from another solution's.
+     My point (2026-12-07): "There is probably no way to know a full list of solutions.  Some might not be checked out
+     on this computer some are off a different 'root' directory."  So a library's public function is never proven
+     unused.  What is known is a program's: its project's ConfigurationType is Application, and nothing outside it
+     calls into it.  Private and static functions are exact everywhere.
+     Options: (a) Warnings for a program's functions nothing calls and for private and static ones anywhere; a
+     library's public function the open solution doesn't call goes in Review, "not called in this solution"
+     (recommended); (b) the same Warnings, a library's public functions never reported; (c) a file in each
+     repository listing the solutions that count as a library's users, indexed too.
+     DECIDED 2026-12-07: (a).
