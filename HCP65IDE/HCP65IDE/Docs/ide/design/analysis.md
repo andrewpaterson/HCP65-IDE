@@ -25,6 +25,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CDeadCluster`] | A program's functions only dead functions call. |
 | [`CForwardingFunction`] | A function that only passes its parameters on, with one caller. |
 | [`CAnalysis::IsConditional`] | Whether a body may do more under another configuration: an `#if` round it or in it. |
+| [`CConstantParameter`], [`CConstantResult`] | A parameter every call passes the same constant; a function that always returns success. |
+| [`CSingleImplementation`], [`CNeverOverriddenVirtual`], [`CTemplateOneInstantiation`] | An abstract class with one derived class, a virtual nothing overrides, a template with one set of arguments. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -340,6 +342,51 @@ include guard), or with one in it, isn't judged ([`CAnalysis::IsConditional`], r
 Measured 2026-12-07 (Release): none in HCP65-IDE; 3 in CommonLibraries' 17 native test solutions, 1 real
 (`CW65CCore::IsOverflowSet`, another name for `IsOverflowFlag`), a library's function giving `LoadRAW` its family's
 argument order, and a test that returns through two calls on purpose.  Review.
+
+## The speculative generality checks
+
+AnalysisPlan.txt S1: generality nothing uses.  Each was measured on HCP65-IDE (HCP65IDE.sln) and CommonLibraries' 17
+native test solutions indexed together (Release, 2026-12-07), samples of 20 read, the rules below made from what
+the readers found, and measured again.  All five are Review.
+
+ConstantParameter: a parameter every call passes the same constant (a literal, `true`, `NULL`, an enumerator, with
+or without its enum's name), or that every call leaves to its default.  The calls are read from the bodies
+([`CCPPIndexBodies`]), so only a function whose name no other symbol has is judged (a call written with the name is
+then its call), and every reference must be a call the bodies have.  The first run listed 282; samples read 3 and
+then 3 real of 20.  The rules: a library's public function isn't judged (HCP65-IDE and HCP65 call CommonLibraries'
+functions with other values: all 5 wrong in the first sample), only a program's or a static or private one; three
+calls at least; not when a function of the same file has a parameter of the name that varies (the instruction
+encoders' `eStack` and `bSigned`, a family), nor when its partner varies (`iLow` and `iHigh`, `Expected` and
+`Actual`); not when the function's files or its calls' have an `#if` ([`CAnalysis::HasConditional`]: a call may be
+compiled out; a static function's one varying call was); not a test's helper ([`CAnalysis::IsTestFile`]: tests are
+parameterised on purpose).  Left: 7 in HCP65-IDE, 1 in CommonLibraries; of those read, `AppendSignature`'s
+`bQualified`, `AppendBlockLines`' indent and `SceneViewPhrases`' separator are real, and `FindIDEVisualColumn`'s
+tab width is `IDE_TAB_WIDTH` at some calls and `4` at others (the macro is expanded before the check sees it).
+
+ConstantResult: a function that does some work and returns success on every path (`true` or `TRITRUE`), so its
+callers' tests of it are dead.  The first run listed 170; of 20 read, 2 real.  The rules: not a callback (its
+address is taken: its type is its table's); not one a body returns, `return Fail(...)` (an error helper: its constant
+is its caller's result); only success (every function that always returned `false` or [`TRIERROR`] was an error's
+reporter, `Warning`, `FailFlush`, `ReportErrorAt`; a constant count is a fact).  Left: 4 and 13; of the 20 read
+before the last rule, the 7 real ones (`CreateGoTo` and `CreateFind`, tested by some callers; `ReadNames` under
+`ReturnOnFalse`; `DefineMemberTemplate`, tested by four) are all kept.
+
+SingleImplementation: an abstract class (a virtual function of it declared and never defined, which the index takes
+as pure) that one class derives from, and nothing from that.  Of 20 read, 2 real and 7 wrong: the one derived class
+indexed was a test's, the real implementations in HCP65-IDE, HCP65 and LogiCim, which weren't indexed.  The rules:
+not when the derived class is a test's, nor a pure interface (no base, no field, every member pure: a callback's type,
+a library calling back into another, as `CVulkanTarget` and `CIRInterpreterHost`).  Left: none in HCP65-IDE, 6 in
+CommonLibraries, the three `Config` classes real, `CHashFile` and `CSoundModifier` frameworks' bases.
+
+NeverOverriddenVirtual: a virtual function (not a destructor) that overrides nothing and nothing overrides.  Of 20
+read, 7 real (`CPPToken::IsFile`, always false; `CRefered::ReferenceAdded`), 10 wrong: `CDebugTarget`'s, which
+HCP65's debug target overrides.  A library's virtual may be another repository's to override, and no rule the index
+supports tells those apart, so the fix is indexing the repositories that use the library together.  Tests' are left
+out.  Left: 1 and 51.
+
+TemplateOneInstantiation: a class template of a program's files only written with one set of arguments, read from
+each reference's line.  A reference in another template is left out (its arguments may be that template's
+parameters): the two found in CommonLibraries' tests were.  None left in either.
 
 ## Threads
 

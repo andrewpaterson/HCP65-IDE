@@ -84,6 +84,13 @@ public:
 	static	void					FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest);
 	static	void					FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest);
 	static	bool					IsConditional(const char* szFileName, SCPPIndexBody* psBody);
+	static	bool					IsConditional(const char* szFileName, int32 iFirst, int32 iLast);
+	static	bool					HasConditional(const char* szFileName);
+	static	bool					IsTestFile(const char* szFileName);
+	static	bool					IsTestSymbol(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol);
+	static	bool					IsOwnSignature(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
+	static	void					FindEnumerators(CCPPIndex* pcIndex, CMapStringInt* pcDest);
+	static	int32					FindConstant(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, int32 iFirst, int32 iEnd, CMapStringInt* pcEnumerators);
 	static	bool					IsNamedElsewhere(CCPPIndexBodies* pcBodies, CMapStringInt* pcNamed, CCPPIndexSymbol* pcFunction);
 	static	size					CountParameters(const char* szKey, size uiOpen);
 	static	void					GetCountsFile(const char* szSolution, CChars* pszDest);

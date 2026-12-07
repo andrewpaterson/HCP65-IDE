@@ -34,6 +34,11 @@
     <ClCompile Include="UnusedLibraryFunction.cpp" />
     <ClCompile Include="DeadCluster.cpp" />
     <ClCompile Include="ForwardingFunction.cpp" />
+    <ClCompile Include="ConstantParameter.cpp" />
+    <ClCompile Include="ConstantResult.cpp" />
+    <ClCompile Include="SingleImplementation.cpp" />
+    <ClCompile Include="NeverOverriddenVirtual.cpp" />
+    <ClCompile Include="TemplateOneInstantiation.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h" />
@@ -51,6 +56,11 @@
     <ClInclude Include="UnusedLibraryFunction.h" />
     <ClInclude Include="DeadCluster.h" />
     <ClInclude Include="ForwardingFunction.h" />
+    <ClInclude Include="ConstantParameter.h" />
+    <ClInclude Include="ConstantResult.h" />
+    <ClInclude Include="SingleImplementation.h" />
+    <ClInclude Include="NeverOverriddenVirtual.h" />
+    <ClInclude Include="TemplateOneInstantiation.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{F9EBB100-514E-4385-B978-19D2FABA0E68}</ProjectGuid>

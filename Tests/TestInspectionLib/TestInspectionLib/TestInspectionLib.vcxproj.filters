@@ -42,6 +42,18 @@
     <ClCompile Include="TestForwardingFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestConstantParameter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestConstantResult.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestVirtuals.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestTemplateOneInstantiation.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

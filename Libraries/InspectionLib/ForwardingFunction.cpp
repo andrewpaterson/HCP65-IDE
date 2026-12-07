@@ -94,7 +94,7 @@ void CForwardingFunction::Inspect(CAnalysis* pcAnalysis)
 		CAnalysis::FindFunctionName(pcFunction->mszKey.Text(), &uiOpen);
 		uiParameters = CAnalysis::CountParameters(pcFunction->mszKey.Text(), uiOpen);
 		szCallee.Init();
-		if (IsForwarding(pcBodies, psBody, uiParameters, &szCallee) && IsCandidate(pcIndex, pcFunction) && !IsNamedInSeveral(&cNamed, pcFunction) && !CAnalysis::IsConditional(szFileName, psBody))
+		if (IsForwarding(pcBodies, psBody, uiParameters, &szCallee) && CAnalysis::IsOwnSignature(pcIndex, pcFunction) && !IsNamedInSeveral(&cNamed, pcFunction) && !CAnalysis::IsConditional(szFileName, psBody))
 		{
 			iCaller = FindOnlyCaller(pcFunction, iFunction);
 			pcCaller = (iCaller >= 0) ? pcIndex->GetSymbol((size)iCaller) : NULL;
@@ -210,38 +210,6 @@ bool CForwardingFunction::IsForwarding(CCPPIndexBodies* pcBodies, SCPPIndexBody*
 	bForwards = bForwards && (StringCompare(pcBodies->GetText(psBody->maiTokens.GetValue(i + 1)), ";") == 0);
 	aiArguments.Kill();
 	return bForwards;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Not a virtual function or an override, a special member, main, one with
-// C linkage or one a macro wrote.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CForwardingFunction::IsCandidate(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction)
-{
-	SCPPIndexLocation*	psLocation;
-	size				i;
-	CArrayInt			aiOverrides;
-	bool				bOverrides;
-
-	if (pcFunction->mbVirtual || pcFunction->mszKey.StartsWith("main(") || CAnalysis::IsSpecialMember(pcFunction->mszKey.Text()))
-	{
-		return false;
-	}
-	for (i = 0; i < pcFunction->NumLocations(); i++)
-	{
-		psLocation = pcFunction->GetLocation(i);
-		if (((psLocation->uiRole == CPPIR_Declaration) || (psLocation->uiRole == CPPIR_Definition)) && (psLocation->uiFlags & (CPPIF_C_LINKAGE | CPPIF_MACRO)))
-		{
-			return false;
-		}
-	}
-	aiOverrides.Init();
-	bOverrides = pcIndex->FindOverrides(pcFunction, &aiOverrides);
-	aiOverrides.Kill();
-	return !bOverrides;
 }
 
 

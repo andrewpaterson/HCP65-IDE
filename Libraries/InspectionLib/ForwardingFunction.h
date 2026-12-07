@@ -41,7 +41,6 @@ public:
 
 protected:
 	bool			IsForwarding(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, size uiParameters, CChars* pszCallee);
-	bool			IsCandidate(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
 	int32			FindOnlyCaller(CCPPIndexSymbol* pcFunction, int32 iFunction);
 	bool			IsNamedInSeveral(CMapStringInt* pcNamed, CCPPIndexSymbol* pcFunction);
 	bool			IsInClassOf(CCPPIndexSymbol* pcFunction, CCPPIndexSymbol* pcCaller);

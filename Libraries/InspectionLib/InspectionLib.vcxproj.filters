@@ -51,6 +51,21 @@
     <ClCompile Include="ForwardingFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ConstantParameter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="ConstantResult.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SingleImplementation.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="NeverOverriddenVirtual.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TemplateOneInstantiation.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h">
@@ -96,6 +111,21 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ForwardingFunction.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ConstantParameter.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ConstantResult.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SingleImplementation.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="NeverOverriddenVirtual.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="TemplateOneInstantiation.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

@@ -44,6 +44,11 @@ to date.
 | UnusedLibraryFunction (review) | The same, in a library's files: nothing in the open solution calls it, but another solution may. | If no other solution calls it, delete it. |
 | DeadCluster (review) | A program's function only functions that are never run call: the helpers of an unused function, or functions that only call each other. | Delete them together with the unused function. |
 | ForwardingFunction (review) | A function whose body only passes its parameters on to another function (`return Other(a, b);`), that only one call calls.  Not a callback (its address is taken), a member called from outside its class, a virtual function or an override, an overload, nor one inside an `#if` or with one in its body (it may do more under another configuration). | Inline it, with [Inline](refactoring/inline.md#inline-a-function), so its caller calls the other function. |
+| ConstantParameter (review) | A parameter every call (three or more) passes the same constant, or leaves to its default, of a program's function or a static or private one.  Not a test's helper, one whose files have an `#if`, nor one a sibling in its file or its partner (`iLow`, `iHigh`) varies. | Remove it, with [Change Signature](refactoring/change-signature.md), and use the constant in the body. |
+| ConstantResult (review) | A function that does some work and returns `true` (or `TRITRUE`) on every path: its callers' tests of it are dead.  Not a callback, nor an error helper a caller returns. | Make it return nothing, and take out its callers' tests. |
+| SingleImplementation (review) | An abstract class that only one class derives from.  Not a pure interface (no base, no field, every member pure), nor one a test derives from. | Push its members down into the derived class, with [Push Members Down](refactoring/members.md#push-members-down), until a second one comes. |
+| NeverOverriddenVirtual (review) | A virtual function, not a destructor, that overrides nothing and nothing overrides.  A library's may be overridden by a solution not open. | Make it an ordinary function. |
+| TemplateOneInstantiation (review) | A program's class template only ever used with one set of arguments. | Make it a class of those arguments. |
 
 ## Keeping a finding out
 

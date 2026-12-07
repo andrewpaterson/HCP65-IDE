@@ -38,6 +38,11 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "UnusedLibraryFunction.h"
 #include "DeadCluster.h"
 #include "ForwardingFunction.h"
+#include "ConstantParameter.h"
+#include "ConstantResult.h"
+#include "SingleImplementation.h"
+#include "NeverOverriddenVirtual.h"
+#include "TemplateOneInstantiation.h"
 #include "Analysis.h"
 
 
@@ -123,7 +128,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[12];
+	CInspection*	apcInspections[17];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -138,7 +143,12 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[9] = NewMalloc<CUnusedLibraryFunction>();
 	apcInspections[10] = NewMalloc<CDeadCluster>();
 	apcInspections[11] = NewMalloc<CForwardingFunction>();
-	for (i = 0; i < 12; i++)
+	apcInspections[12] = NewMalloc<CConstantParameter>();
+	apcInspections[13] = NewMalloc<CConstantResult>();
+	apcInspections[14] = NewMalloc<CSingleImplementation>();
+	apcInspections[15] = NewMalloc<CNeverOverriddenVirtual>();
+	apcInspections[16] = NewMalloc<CTemplateOneInstantiation>();
+	for (i = 0; i < 17; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -672,20 +682,9 @@ void CAnalysis::FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest)
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::IsConditional(const char* szFileName, SCPPIndexBody* psBody)
 {
-	CTextFile		cFile;
-	CChars			szText;
-	CArrayChars		aszLines;
-	CArrayInt		aiGuards;
-	int32			iFirst;
-	int32			iLast;
-	size			i;
-	int32			iLine;
-	const char*		sz;
-	CChars			szWord;
-	bool			bConditional;
-	bool			bInRange;
+	int32	iLast;
+	size	i;
 
-	iFirst = psBody->iLine;
 	iLast = psBody->iLine;
 	for (i = 0; i < psBody->masStatements.NumElements(); i++)
 	{
@@ -694,6 +693,39 @@ bool CAnalysis::IsConditional(const char* szFileName, SCPPIndexBody* psBody)
 			iLast = psBody->masStatements.Get(i)->iLastLine + 1;
 		}
 	}
+	return IsConditional(szFileName, psBody->iLine, iLast);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szFileName has an #if anywhere but its include guard.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::HasConditional(const char* szFileName)
+{
+	return IsConditional(szFileName, 0, INT32_MAX - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szFileName's lines iFirst to iLast (from 0) are inside an #if
+// that isn't an include guard, or have one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsConditional(const char* szFileName, int32 iFirst, int32 iLast)
+{
+	CTextFile		cFile;
+	CChars			szText;
+	CArrayChars		aszLines;
+	CArrayInt		aiGuards;
+	int32			iLine;
+	const char*		sz;
+	CChars			szWord;
+	bool			bConditional;
+	bool			bInRange;
+	bool			bGuard;
 
 	cFile.Init();
 	if (!cFile.Read(szFileName))
@@ -740,8 +772,9 @@ bool CAnalysis::IsConditional(const char* szFileName, SCPPIndexBody* psBody)
 		bInRange = iLine >= iFirst;
 		if (szWord.Equals("if") || szWord.Equals("ifdef") || szWord.Equals("ifndef"))
 		{
-			aiGuards.Add((szWord.Equals("ifndef") && IsIncludeGuard(&aszLines, (size)iLine, aiGuards.NumElements() == 0)) ? 1 : 0);
-			bConditional = bInRange;
+			bGuard = szWord.Equals("ifndef") && IsIncludeGuard(&aszLines, (size)iLine, aiGuards.NumElements() == 0);
+			aiGuards.Add(bGuard ? 1 : 0);
+			bConditional = bInRange && !bGuard;
 		}
 		else if (szWord.StartsWith("el"))
 		{
@@ -749,8 +782,9 @@ bool CAnalysis::IsConditional(const char* szFileName, SCPPIndexBody* psBody)
 		}
 		else if (szWord.Equals("endif") && (aiGuards.NumElements() > 0))
 		{
+			bGuard = aiGuards.GetValue(aiGuards.NumElements() - 1) == 1;
 			aiGuards.RemoveTail();
-			bConditional = bInRange;
+			bConditional = bInRange && !bGuard;
 		}
 		szWord.Kill();
 	}
@@ -814,6 +848,143 @@ bool CAnalysis::IsIncludeGuard(CArrayChars* paszLines, size uiLine, bool bOuterm
 	}
 	szName.Kill();
 	return bGuard;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the constant psBody's tokens from iFirst to before iEnd are
+// starts, -1 if they aren't one: a literal, a negative number, true,
+// false, NULL, nullptr or an enumerator (pcEnumerators, FindEnumerators;
+// its qualifier left out, so E::A and A are the same).
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CAnalysis::FindConstant(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, int32 iFirst, int32 iEnd, CMapStringInt* pcEnumerators)
+{
+	int32		iToken;
+	int32		iKind;
+	const char*	szText;
+	int32		iValue;
+
+	iValue = iFirst;
+	if ((iEnd - iFirst == 2) && (StringCompare(pcBodies->GetText(psBody->maiTokens.GetValue((size)iFirst)), "-") == 0))
+	{
+		iFirst++;
+	}
+	if ((iEnd - iFirst == 3) && (StringCompare(pcBodies->GetText(psBody->maiTokens.GetValue((size)iFirst + 1)), "::") == 0))
+	{
+		iFirst += 2;
+		iValue = iFirst;
+	}
+	if (iEnd - iFirst != 1)
+	{
+		return -1;
+	}
+	iToken = psBody->maiTokens.GetValue((size)iFirst);
+	iKind = iToken & CPP_BODY_TOKEN_KIND_MASK;
+	if ((iKind == CPPBT_Number) || (iKind == CPPBT_String) || (iKind == CPPBT_Character))
+	{
+		return iValue;
+	}
+	if (iKind != CPPBT_Fixed)
+	{
+		return -1;
+	}
+	szText = pcBodies->GetText(iToken);
+	if ((StringCompare(szText, "true") == 0) || (StringCompare(szText, "false") == 0) || (StringCompare(szText, "NULL") == 0) || (StringCompare(szText, "nullptr") == 0) || (pcEnumerators->Get(szText, 0) == 1))
+	{
+		return iValue;
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The enumerators' names, unqualified, each to 1.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::FindEnumerators(CCPPIndex* pcIndex, CMapStringInt* pcDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	size				i;
+
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol(i);
+		if (pcSymbol->meKind == CPPSK_Enumerator)
+		{
+			pcDest->Put(GetLocalName(pcSymbol), 1);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcFunction's signature is its own to change: not a virtual
+// function or an override (its base's), a constructor, destructor or
+// operator, main, one with C linkage (assembly may call it) or one a macro
+// wrote.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsOwnSignature(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction)
+{
+	SCPPIndexLocation*	psLocation;
+	size				i;
+	CArrayInt			aiOverrides;
+	bool				bOverrides;
+
+	if (pcFunction->mbVirtual || pcFunction->mszKey.StartsWith("main(") || IsSpecialMember(pcFunction->mszKey.Text()))
+	{
+		return false;
+	}
+	for (i = 0; i < pcFunction->NumLocations(); i++)
+	{
+		psLocation = pcFunction->GetLocation(i);
+		if (((psLocation->uiRole == CPPIR_Declaration) || (psLocation->uiRole == CPPIR_Definition)) && (psLocation->uiFlags & (CPPIF_C_LINKAGE | CPPIF_MACRO)))
+		{
+			return false;
+		}
+	}
+	aiOverrides.Init();
+	bOverrides = pcIndex->FindOverrides(pcFunction, &aiOverrides);
+	aiOverrides.Kill();
+	return !bOverrides;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szFileName is a test's: in a Tests folder.  A test's helpers are
+// parameterised and its classes derived for the test's sake.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsTestFile(const char* szFileName)
+{
+	return (strncmp(szFileName, "Tests/", 6) == 0) || (strstr(szFileName, "/Tests/") != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcSymbol is declared or defined in a test's file (IsTestFile).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsTestSymbol(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol)
+{
+	SCPPIndexLocation*	psLocation;
+	size				i;
+
+	for (i = 0; i < pcSymbol->NumLocations(); i++)
+	{
+		psLocation = pcSymbol->GetLocation(i);
+		if (((psLocation->uiRole == CPPIR_Declaration) || (psLocation->uiRole == CPPIR_Definition)) && IsTestFile(pcIndex->GetFileName(psLocation->uiFile)))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

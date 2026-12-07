@@ -82,6 +82,10 @@
     <ClCompile Include="TestUnusedFunction.cpp" />
     <ClCompile Include="TestDeadCluster.cpp" />
     <ClCompile Include="TestForwardingFunction.cpp" />
+    <ClCompile Include="TestConstantParameter.cpp" />
+    <ClCompile Include="TestConstantResult.cpp" />
+    <ClCompile Include="TestVirtuals.cpp" />
+    <ClCompile Include="TestTemplateOneInstantiation.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>
