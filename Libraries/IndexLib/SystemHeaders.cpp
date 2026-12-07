@@ -432,7 +432,8 @@ static bool FindGCCHeaderDirectoriesIn(const char* szRoot, CArrayChars* paszDest
 //GUID in DefaultDistribution.
 #define WSL_DISTRIBUTIONS_KEY	"Software\\Microsoft\\Windows\\CurrentVersion\\Lxss"
 //A distribution's files, by its name.  \\wsl$ fails at once when WSL can't start; \\wsl.localhost takes ten seconds.
-#define WSL_ROOT				"//wsl$/"
+//Written with backslashes: BaseLib takes a path that starts with // for a relative one on Windows.
+#define WSL_ROOT				"\\\\wsl$\\"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -548,11 +549,13 @@ bool FindGCCHeaderDirectories(CArrayChars* paszDest)
 	}
 #ifdef _WIN32
 	CArrayChars		aszDistributions;
+	CArrayChars		aszFound;
 	CFileUtil		cFileUtil;
 	CChars			szDistributionRoot;
 	CChars			szPath;
 	bool			bFound;
 	size			i;
+	size			j;
 
 	bFound = false;
 	aszDistributions.Init();
@@ -565,9 +568,19 @@ bool FindGCCHeaderDirectories(CArrayChars* paszDest)
 		szDistributionRoot.Append(aszDistributions.GetText(i));
 		szPath.Set(szDistributionRoot);
 		szPath.Append(LINUX_GCC_DIRECTORY);
+		szPath.Replace('/', '\\');
 		if (cFileUtil.IsDirectory(szPath.Text()))
 		{
-			bFound = FindGCCHeaderDirectoriesIn(szDistributionRoot.Text(), paszDest);
+			//Its folders with backslashes all through, so each is a network path (\\wsl$\Ubuntu\usr\include).
+			aszFound.Init();
+			bFound = FindGCCHeaderDirectoriesIn(szDistributionRoot.Text(), &aszFound);
+			for (j = 0; j < aszFound.NumElements(); j++)
+			{
+				szPath.Set(aszFound.GetText(j));
+				szPath.Replace('/', '\\');
+				paszDest->Add(szPath.Text());
+			}
+			aszFound.Kill();
 			break;
 		}
 		gcLogger.Info2(__METHOD__, " The WSL distribution [", aszDistributions.GetText(i), "] has no GCC in [", szPath.Text(), "].", NULL);
