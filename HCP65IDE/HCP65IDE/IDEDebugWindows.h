@@ -113,6 +113,8 @@ public:
 
 	bool			ChooseFrame(size uiFrame);
 	bool			AddWatch(size uiWatch, const char* szExpression);
+	void			QuickWatchTick(void);
+	bool			IsQuickWatchReading(void);
 	bool			ShowDataTip(Ptr<CIDEEditorTab> pTab, size uiPosition);
 	void			HideDataTip(void);
 	bool			ToggleHexadecimal(void);

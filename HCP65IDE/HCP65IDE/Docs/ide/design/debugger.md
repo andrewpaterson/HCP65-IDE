@@ -188,6 +188,14 @@ A variable in a register is written to the register ([`CIDEDebugger::WriteStackR
 only: a caller's register is wherever its callee saved it, or nowhere.  A data tip shows after the pointer has
 rested on a name for 500 ms.
 
+QuickWatch is a modal dialog, and the IDE's window isn't ticked while it is shown, so the dialog has a ticker of its
+own ([`CIDEDebugWindows::QuickWatchTick`]) that takes the debugger's replies and shows them, as the window's tick
+does; its values pane is made for the dialog's window, and its body is the expression's row over the table, which
+fills the rest (as a form's row the table kept its own height).  A data tip is a popup sized by its table
+([`CIDEValuesPane::SetSizedByContent`]: a popup is its content's desired size, and a table has none of its own), with
+the panel's colour and a border, as the change bars' popup.  Both were drawn empty until the pages' pictures showed
+it (2026-12-07).
+
 ## What the compiler records
 
 Debugging needs the compiler's help: by default it packs temporaries, promotes locals out of memory and inlines,

@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_CALL_STACK_WIDTH		800
 #define IDE_QUICK_WATCH_WIDTH		600
 #define IDE_QUICK_WATCH_HEIGHT		360
+#define IDE_QUICK_WATCH_POLL		20		//Milliseconds between looks at the debugger while QuickWatch is shown.
 #define IDE_DATA_TIP_REST			500		//Milliseconds the pointer rests on a name before its data tip shows.
 #define IDE_WATCH_TAG				"Watch"
 #define IDE_CHANGED_VALUE_COLOUR	Set32BitColour((uint8)0xF0, (uint8)0x50, (uint8)0x50)	//A value changed since the last stop.
@@ -809,24 +810,39 @@ bool CIDEDebugWindows::QueueQuickWatch(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugWindows::ShowQuickWatch(void)
 {
-	Ptr<CTextField>	pField;
-	bool			bAgain;
+	Ptr<CTextField>		pField;
+	Ptr<CForm>			pExpression;
+	Ptr<CGridContainer>	pBody;
+	Ptr<CComponent>		pValue;
+	bool				bAgain;
 
 	mszQuickExpression.Clear();
 	GetEditorExpression(&mszQuickExpression);
-	mpQuickPane = OMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, false);
-	mpQuickPane->GetWrittenEvent()->Add(this, &CIDEDebugWindows::ValueWritten);
 	do
 	{
+		//The value's pane is the dialog window's: made for the IDE's window, it wasn't drawn in the dialog.
 		mpQuickWatch = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "QuickWatch");
-		pField = mpQuickWatch->AddTextField("Expression", mszQuickExpression.Text());
-		mpQuickWatch->AddEditor("Value", mpQuickPane->GetComponent());
+		mpQuickPane = OMalloc<CIDEValuesPane>(mpQuickWatch->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, false);
+		mpQuickPane->GetWrittenEvent()->Add(this, &CIDEDebugWindows::ValueWritten);
+		//Its body, as Visual Studio's: the expression on a row, then the value's table filling the rest under its
+		//label.  As a form's row the table kept its own height, its label centred beside the space left.
+		pExpression = OMalloc<CForm>(mpQuickWatch->GetWindow(), mpcContent->GetDialogLook());
+		pField = pExpression->AddTextField("Expression", mszQuickExpression.Text());
+		pExpression->AddRow("Value", pExpression->CreateLabel("", false));
+		pExpression->SetAlignment(CSH_Stretch, CSV_Top);
+		pValue = mpQuickPane->GetComponent();
+		pValue->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pBody = OMalloc<CGridContainer>(mpQuickWatch->GetWindow());
+		pBody->AddComponent(pExpression, 0, 0, 1, 1, 1, 0);
+		pBody->AddComponent(pValue, 0, 1, 1, 1, 1, 1);
+		mpQuickWatch->SetBody(pBody, pField);
 		mpQuickWatch->AddExtraButton("Reevaluate");
 		mpQuickWatch->SetOKCaption("Add Watch");
 		mpQuickWatch->SetCancelCaption("Close");
 		mpQuickWatch->SetResizable(IDE_QUICK_WATCH_WIDTH, IDE_QUICK_WATCH_HEIGHT);
 		ShowQuick();
 		mpcStop->Fetch();
+		mpQuickWatch->SetTicker(this, &CIDEDebugWindows::QuickWatchTick);  //A check's script, watching the dialog, replaces it with its own, which calls QuickWatchTick.
 		if (mpQuickWatch->Show(IDE_QUICK_WATCH_WIDTH, IDE_QUICK_WATCH_HEIGHT))
 		{
 			AddWatch(0, pField->GetText());
@@ -834,11 +850,54 @@ void CIDEDebugWindows::ShowQuickWatch(void)
 		bAgain = StringCompare(mpQuickWatch->GetClicked(), "Reevaluate") == 0;
 		mszQuickExpression.Set(pField->GetText());
 		mszQuickExpression.StripWhitespace();
+		mpQuickPane->GetWrittenEvent()->Remove(this);
+		mpQuickPane = NULL;
 		mpQuickWatch = NULL;
 	}
 	while (bAgain && IsStopped());
-	mpQuickPane->GetWrittenEvent()->Remove(this);
-	mpQuickPane = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each tick of QuickWatch: its owner, the IDE's window, isn't ticked while
+// it is shown, so the debugger's replies, the memory its value is read
+// from, are taken here as PollDebugger takes them, and the value shown.
+// The program is stopped, so nothing else has changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugWindows::QuickWatchTick(void)
+{
+	CArrayChars	aszOutput;
+
+	if (mpQuickWatch.IsNull())
+	{
+		return;
+	}
+	aszOutput.Init();
+	mpcStop->GetDebugger()->Poll(&aszOutput);
+	mpcContent->GetBuilding()->GetBuildPane()->AppendLines(&aszOutput);
+	aszOutput.Kill();
+	Poll(GetDebugTickCount());
+	if (mpcStop->GetDebugger()->IsDebugging())
+	{
+		mpQuickWatch->GetWindow()->RequestTick(IDE_QUICK_WATCH_POLL);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// QuickWatch is shown and the debugger is still reading what it needs
+// (what the settled step waits for), for a check's script to wait on.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugWindows::IsQuickWatchReading(void)
+{
+	CDebugClient*	pcClient;
+
+	pcClient = mpcStop->GetDebugger()->GetClient();
+	return mpQuickWatch.IsNotNull() && (pcClient != NULL) && (pcClient->IsBusy() || !pcClient->IsMemoryFilled());
 }
 
 
@@ -923,6 +982,8 @@ bool CIDEDebugWindows::ShowDataTip(Ptr<CIDEEditorTab> pTab, size uiPosition)
 	CIDEDebugRoots	cRoots;
 	CInt32Rect		cLine;
 	CInt32Rect		cBounds;
+	Ptr<CPopup>		pPopup;
+	SInsets			sInsets;
 	size			uiStart;
 	size			uiEnd;
 	bool			bValue;
@@ -943,6 +1004,7 @@ bool CIDEDebugWindows::ShowDataTip(Ptr<CIDEEditorTab> pTab, size uiPosition)
 	{
 		mpTipPane = OMalloc<CIDEValuesPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(IDE_CHANGED_VALUE_COLOUR), mpcStop, false);
 		mpTipPane->GetWrittenEvent()->Add(this, &CIDEDebugWindows::ValueWritten);
+		mpTipPane->SetSizedByContent();  //A popup is its content's desired size: without one the tip was empty.
 		mpTipPane->Show(&cRoots);
 		mpTipTab = pTab;
 		muiTipStart = uiStart;
@@ -953,7 +1015,9 @@ bool CIDEDebugWindows::ShowDataTip(Ptr<CIDEEditorTab> pTab, size uiPosition)
 		{
 			cLine.Init(0, 0, 0, 0);
 		}
-		mpcContent->GetWindow()->OpenPopup(mpTipPane->GetComponent(), SInt32Vec2(mpcContent->GetWindow()->GetFocus()->GetPointer().x, cBounds.GetTop() + cLine.GetBottom()), pEditor);
+		pPopup = mpcContent->GetWindow()->OpenPopup(mpTipPane->GetComponent(), SInt32Vec2(mpcContent->GetWindow()->GetFocus()->GetPointer().x, cBounds.GetTop() + cLine.GetBottom()), pEditor);
+		sInsets.Init(4, 4);
+		pPopup->SetLook(mpcContent->GetTheme()->GetColour(TC_Panel), mpcContent->GetTheme()->GetColour(TC_Separator), &sInsets);  //Over the code, as the change bars' popup.
 		mpcStop->Fetch();
 	}
 	cRoots.Kill();

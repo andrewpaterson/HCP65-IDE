@@ -1466,6 +1466,8 @@ bool CIDEDebugging::ScriptDatatip(const char* szArgument)
 {
 	Ptr<CIDEEditorTab>	pTab;
 	CArrayChars			aszParts;
+	int32				x;
+	int32				y;
 
 	aszParts.Init();
 	aszParts.Split(szArgument, ':');
@@ -1475,6 +1477,11 @@ bool CIDEDebugging::ScriptDatatip(const char* szArgument)
 		return SayMalformedStep("datatip:<line>:<column>", szArgument);
 	}
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
+	//The pointer is put over the name first, as a person's rests on it: the tip opens there and stays while it does.
+	if (mpcContent->GetScript()->FindEditorPoint(szArgument, false, &x, &y))
+	{
+		mpcContent->GetWindow()->PointerMoved(x, y);
+	}
 	if (pTab.IsNull() || !mpWindows->ShowDataTip(pTab, pTab->FindPosition(atoi(aszParts.GetText(0)) - 1, atoi(aszParts.GetText(1)) - 1)))
 	{
 		printf("No data tip at %s:%s\n", aszParts.GetText(0), aszParts.GetText(1));
@@ -1879,3 +1886,4 @@ void CIDEDebugging::SetDefaultEmulator(EBuildToolchain eToolchain, const char* s
 //////////////////////////////////////////////////////////////////////////
 Ptr<CIDEDebugView> CIDEDebugging::GetDebugView(void) const { return mpDebugView; }
 CIDEDebugStop* CIDEDebugging::GetStop(void) { return &mcStop; }
+Ptr<CIDEDebugWindows> CIDEDebugging::GetWindows(void) const { return mpWindows; }

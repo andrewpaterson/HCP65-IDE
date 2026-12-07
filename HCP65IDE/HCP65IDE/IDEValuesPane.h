@@ -76,6 +76,7 @@ public:
 
 	void								Show(CIDEDebugRoots* pcRoots);
 	void								Poll(void);
+	void								SetSizedByContent(void);
 	bool								Open(const char* szPath);
 	bool								WriteValue(const char* szPath, const char* szText);
 	bool								ToggleDataBreakpoint(const char* szPath);

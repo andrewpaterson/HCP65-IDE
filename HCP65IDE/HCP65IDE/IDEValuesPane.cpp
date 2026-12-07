@@ -171,6 +171,18 @@ void CIDEValuesPane::Poll(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The table is as big as its columns and rows want (a popup's content:
+// the data tip's), not the size its parent gives it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEValuesPane::SetSizedByContent(void)
+{
+	mpTable->SetSizedByContent(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The value at szPath ("cSquare/CShape") is opened, as its chevron opens
 // it.  False if it isn't shown, or has no children.
 //

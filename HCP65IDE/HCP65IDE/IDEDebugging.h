@@ -125,6 +125,7 @@ public:
 	bool				ShowAddressDialog(const char* szTitle, const char* szLabel, const char* szDefault, bool bHex, uint32* puiValue);
 	Ptr<CIDEDebugView>	GetDebugView(void) const;
 	CIDEDebugStop*		GetStop(void);
+	Ptr<CIDEDebugWindows>	GetWindows(void) const;
 
 protected:
 	void				CheckSession(void);

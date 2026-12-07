@@ -2592,6 +2592,7 @@ void CIDEScript::DialogTick(void)
 	CChars			szThisAnswer;
 	SMemberCall		sDrawn;
 	bool			bHighlighting;
+	bool			bReading;
 	size			i;
 
 	pWindow = mpDialog->GetWindow();
@@ -2616,7 +2617,15 @@ void CIDEScript::DialogTick(void)
 			return;
 		}
 	}
-	if (miDialogTicks < 5)
+	//QuickWatch reads its value's memory from the emulator on its ticks: the value is shown before it is saved.
+	bReading = mpcContent->GetDebugging()->GetWindows()->IsQuickWatchReading();
+	mpcContent->GetDebugging()->GetWindows()->QuickWatchTick();
+	if (mpcContent->GetDebugging()->GetWindows()->IsQuickWatchReading() && (miDialogTicks < 20000))
+	{
+		pWindow->RequestTick(5);
+		return;
+	}
+	if ((miDialogTicks < 5) || bReading)
 	{
 		pWindow->Invalidate();
 		pWindow->RequestTick(0);
