@@ -49,7 +49,12 @@ struct SIDEClassExtraction;
 //a source file of its own if any of the members is defined in one:
 //  - Extract Superclass: the members move to the new class (Pull Members Up's way: each declaration with the
 //    comment over it, under its access; a definition outside the class renamed for the new class), and the class
-//    derives from it.  A function can be left where it is and only declared in the new class, pure virtual.
+//    derives from it.  A function can be left where it is and only declared in the new class, pure virtual.  A
+//    class with bases has the new class put between it and them, as IntelliJ's is: the new class takes all of
+//    them, each with the access the class had (private made protected, so the class still reaches it), and the
+//    class derives from the new class alone, public.  Where one of them is declared in the class's own header the
+//    new class goes there, above the class, as a header of its own couldn't include it; its functions defined
+//    outside the class then go to the class's source file.
 //  - Extract Interface: the functions chosen are declared pure virtual in the new class, the class keeps its own,
 //    and derives from it.
 //  - Extract Class: the members move to the new class, all public, and the class gets a field of it where the
@@ -97,7 +102,9 @@ protected:
 	void	ShowQueuedDelegate(void);
 	bool	ApproveName(void);
 	void	SetTarget(SIDEMembersMove* psMove, int iKind, const char* szName);
-	bool	NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, CChars* pszTemplate, CChars* pszArguments);
+	bool	NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, const char* szBases, CChars* pszTemplate, CChars* pszArguments);
+	bool	ReadBases(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles);
+	bool	IsBaseInHeader(SIDEMembersMove* psMove);
 	bool	IsMoved(SIDEMembersMove* psMove, const char* szFileName, int32 iLine);
 	void	ExtractMember(SIDEClassExtraction* psExtraction, SIDEMovedMember* psMember, CIDEFileEdits* pcFiles);
 	void	MoveMemberLabels(SIDEClassExtraction* psExtraction, SIDEMovedMember* psMember, CIDEFileEdits* pcFiles);
@@ -106,7 +113,9 @@ protected:
 	void	NameThroughField(SIDEClassExtraction* psExtraction, SIDEMovedMember* psMember, CIDEFileEdits* pcFiles);
 	bool	WriteExtractedInit(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles);
 	void	DeriveFromExtracted(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles);
+	void	AppendExtractedClass(SIDEClassExtraction* psExtraction, CChars* pszDest);
 	bool	MakeExtractedHeader(SIDEClassExtraction* psExtraction, const char* szNewHeader, CChars* pszDest);
+	void	PutExtractedInHeader(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles);
 	bool	MakeExtractedSource(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles, const char* szNewSource, CChars* pszDest);
 	void	ShowExtractedStatus(SIDEClassExtraction* psExtraction, bool bResult, bool bOverlap, bool bTemplates, const char* szNewHeader, const char* szNewSource, CChars* pszStatus);
 };

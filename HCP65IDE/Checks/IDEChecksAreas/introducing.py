@@ -161,6 +161,36 @@ def MakeInlineFunctionMoreCopy():
 	return asCopy
 
 
+#The kernel Extract Superclass between a class and its base is checked on: CShape (Shape.h), CSquare, which derives from
+#it, and CRoundedSquare, from CSquare (Shapes.h); Kernel.cpp uses them, so the kernel builds only if they compile.
+EXTRACT_SHAPES = {
+	'Shape.h': '#ifndef __SHAPE_H__\n#define __SHAPE_H__\n\n\nclass CShape\n{\nprotected:\n\tint\t\tmiX;\n\tint\t\tmiY;\n\npublic:\n'
+	           '\tvoid\t\t\tInit(int iX, int iY);\n\tvirtual int\t\tArea(void) = 0;\n};\n\n\n#endif // __SHAPE_H__\n',
+	'Shape.cpp': '#include "Shape.h"\n\n\nvoid CShape::Init(int iX, int iY)\n{\n\tmiX = iX;\n\tmiY = iY;\n}\n',
+	'Shapes.h': '#ifndef __SHAPES_H__\n#define __SHAPES_H__\n#include "Shape.h"\n\n\nclass CSquare : public CShape\n{\nprotected:\n\tint\t\tmiSide;\n\npublic:\n'
+	            '\tvoid\tInit(int iSide);\n\tint\t\tArea(void) override;\n\tint\t\tCorner(void);\n};\n\n\n'
+	            'class CRoundedSquare : public CSquare\n{\npublic:\n\tint\t\tArea(void) override;\n};\n\n\n#endif // __SHAPES_H__\n',
+	'Shapes.cpp': '#include "Shapes.h"\n\n\nvoid CSquare::Init(int iSide)\n{\n\tCShape::Init(0, 0);\n\tmiSide = iSide;\n}\n\n\n'
+	              'int CSquare::Area(void)\n{\n\treturn miSide * miSide;\n}\n\n\nint CSquare::Corner(void)\n{\n\treturn miX + miSide;\n}\n\n\n'
+	              'int CRoundedSquare::Area(void)\n{\n\treturn CSquare::Area() - 1;\n}\n'}
+EXTRACT_KERNEL = ('#include "Shapes.h"\n\n\nint main(void)\n{\n\tCRoundedSquare\tcSquare;\n\tCShape*\t\t\tpcShape;\n\n'
+                  '\tcSquare.Init(3);\n\tpcShape = &cSquare;\n\treturn pcShape->Area() + cSquare.Corner();\n}\n')
+
+
+#The kernel Extract Superclass takes a class's bases on: SWidget, a struct, derives from Parts::CNamed (its public not
+#written), CCounted (protected) and CSized (private, virtual), all in Bases.h.
+EXTRACT_BASES = {
+	'Bases.h': '#ifndef __BASES_H__\n#define __BASES_H__\n\n\nnamespace Parts\n{\n\tclass CNamed\n\t{\n\tprotected:\n\t\tint\t\tmiName;\n\n\tpublic:\n'
+	           '\t\tint\t\tName(void) { return miName; }\n\t};\n}\n\n\nclass CCounted\n{\nprotected:\n\tint\t\tmiCount;\n};\n\n\n'
+	           'class CSized\n{\nprotected:\n\tint\t\tmiSize;\n};\n\n\n#endif // __BASES_H__\n',
+	'Widget.h': '#ifndef __WIDGET_H__\n#define __WIDGET_H__\n#include "Bases.h"\n\n\nstruct SWidget : Parts::CNamed, protected CCounted, private virtual CSized\n{\n'
+	            '\tint\t\tmiOwn;\n\n\tvoid\tInit(void);\n\tint\t\tTotal(void);\n};\n\n\n#endif // __WIDGET_H__\n',
+	'Widget.cpp': '#include "Widget.h"\n\n\nvoid SWidget::Init(void)\n{\n\tmiName = 1;\n\tmiCount = 2;\n\tmiSize = 3;\n\tmiOwn = 4;\n}\n\n\n'
+	              'int SWidget::Total(void)\n{\n\treturn miName + miCount + miSize + miOwn;\n}\n'}
+EXTRACT_BASES_KERNEL = ('#include "Widget.h"\n\n\nint main(void)\n{\n\tSWidget\tsWidget;\n\n'
+                        '\tsWidget.Init();\n\treturn sWidget.Total() + sWidget.Name();\n}\n')
+
+
 CHECKS = [
 	('introduce-variable-all', dict(MakeIntroduceVariableCopy(), **{
 		#Introduce Variable (Refactorings.txt, 5) for an expression written twice in a function: declared with the
@@ -286,11 +316,15 @@ CHECKS = [
 		[r'iScaled[A-Za-z]', r'[A-Za-z]iScaled', r'overlap']),
 	('extract-superclass-assembly', dict(MakeMoveAssemblyCopy(), **{
 		#Extract Superclass where hand written assembly names the members that go: their labels get the new class.
+		#CTun's base, CVat, is declared in Tun.h too, so CKettle goes there, between them (a header of its own
+		#couldn't include CVat's), and Fill and Stir go to the end of Tun.cpp; Fill uses CVat's miSize.
 		'WAIT_INDEX': '1', 'OPEN': 'Tun.h', 'CARET': '14:7',
-		'DEBUG': 'edit:renamesearch:---s,edit:extractsuperclass:CKettle|miLevel;Fill();Stir(),printdisklines:TunW65C816.asm'}),
-		[r'^Status: Extracted the superclass CKettle from CTun: 3 members, in Kettle\.h and Kettle\.cpp; 4 labels in assembly changed\.$',
-		 r'^6\|\t\tlda CKettle_miLevel,x$', r'^7\|\t\tjsr _CKettle__Fill$', r'^8\|\t\tjsr _CKettle__Stir$', r'^9\|\t\tjsr _CTun__Drain__Fi$', r'^12\|\t\tjsr _CVat__Init$', r'^13\|\t\tjsr _CKettle__Fill$'],
-		[]),
+		'DEBUG': 'edit:renamesearch:---s,edit:extractsuperclass:CKettle|miLevel;Fill();Stir(),printdisklines:TunW65C816.asm,printdisklines:Tun.h,printdisklines:Tun.cpp'}),
+		[r'^Status: Extracted the superclass CKettle from CTun: 3 members, in Tun\.h and Tun\.cpp; 4 labels in assembly changed\.$',
+		 r'^6\|\t\tlda CKettle_miLevel,x$', r'^7\|\t\tjsr _CKettle__Fill$', r'^8\|\t\tjsr _CKettle__Stir$', r'^9\|\t\tjsr _CTun__Drain__Fi$', r'^12\|\t\tjsr _CVat__Init$', r'^13\|\t\tjsr _CKettle__Fill$',
+		 r'^5\|class CVat$', r'^14\|class CKettle : public CVat$', r'^17\|\tint\t\tmiLevel;$', r'^18\|\tvoid\tFill\(void\);$', r'^19\|\tvoid\tStir\(void\);$', r'^20\|\};$',
+		 r'^23\|class CTun : public CKettle$', r'^33 lines$', r'^18\|void CTun::Drain\(int iBy\)$', r'^48\|void CKettle::Fill\(void\)$', r'^50\|\tmiLevel = miSize;$', r'^58\|void CKettle::Stir\(void\)$', r'^60 lines$'],
+		[r'Kettle\.h', r'CTun::Fill', r'CTun::Stir']),
 	('extract-template-assembly', dict(MakeTemplateAssemblyCopy(), **{
 		#Extract Template Parameter from a class whose functions hand written assembly calls: they are the functions
 		#of the template's instance afterwards, and their labels have its argument in them.
@@ -889,20 +923,50 @@ CHECKS = [
 	('extract-superclass', dict(MakeMoveMembersCopy(), **{
 		#Extract Superclass: a field and two functions of CDrum become CBarrel, in Barrel.h (a guard, Drum.h's
 		#includes, each under its access, with its comment) and Barrel.cpp (the function defined outside, renamed);
-		#Roll is only declared there, pure virtual, and stays CDrum's; CDrum derives from CBarrel too and its header
-		#includes Barrel.h; the files are in the project.
+		#Roll is only declared there, pure virtual, and stays CDrum's.  CBarrel goes between CDrum and its base:
+		#it derives from CVessel, and CDrum from CBarrel alone, whose Init still calls CVessel's.  Drum.h includes
+		#Barrel.h; the files are in the project.
 		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'CARET': '20:8',
 		'DEBUG': 'edit:renamesearch:---s,edit:extractsuperclass:CKeg|Fill(int),edit:extractsuperclass:CBarrel|Fill(int),edit:extractsuperclass:CBarrel|miLevel;GetLevel();Fill(int)|Roll(),'
 		         'printdisklines:Barrel.h,printdisklines:Barrel.cpp,printdisklines:Drum.h,printdisklines:Drum.cpp,printdisklines:MoveMembers.vcxproj'}),
 		[r'^Extract Class: there is a CKeg already$', r"^Conflict: Fill\(int\) uses CDrum::miLevel, which CBarrel doesn't have\.$", r'^Extract Class: not extracted$',
 		 r'^Status: Extracted the superclass CBarrel from CDrum: 4 members, in Barrel\.h and Barrel\.cpp\.$',
-		 r'^1\|#ifndef __BARREL_H__$', r'^3\|#include "Vessel\.h"$', r'^4\|$', r'^5\|$', r'^6\|class CBarrel$', r'^7\|\{$', r'^8\|protected:$', r'^9\|\tint\t\tmiLevel;$', r'^10\|$', r'^11\|public:$',
+		 r'^1\|#ifndef __BARREL_H__$', r'^3\|#include "Vessel\.h"$', r'^4\|$', r'^5\|$', r'^6\|class CBarrel : public CVessel$', r'^7\|\{$', r'^8\|protected:$', r'^9\|\tint\t\tmiLevel;$', r'^10\|$', r'^11\|public:$',
 		 r'^12\|\t//How full it is\.$', r'^13\|\tint\t\tGetLevel\(void\) \{ return miLevel; \}$', r'^14\|\tvoid\tFill\(int iAmount\);$', r'^15\|\tvirtual void\tRoll\(void\) =0;$', r'^16\|\};$', r'^19\|#endif // __BARREL_H__$',
 		 r'^1\|#include "Barrel\.h"$', r'^2\|#include "Drum\.h"$', r'^9\|void CBarrel::Fill\(int iAmount\)$', r'^11\|\tmiLevel \+= iAmount;$', r'^12 lines$',
-		 r'^4\|#include "Barrel\.h"$', r'^7\|class CDrum : public CVessel, public CBarrel$', r'^13\|\tint\t\tmiRate, miStep;$', r'^16\|\tvoid\tInit\(int iVolume\);$', r'^17\|\tint\t\tSpare\(void\);$',
-		 r'^18\|\tvoid\tRoll\(void\) override;$', r'^32 lines$', r'^19\|int CDrum::Spare\(void\)$', r'^29\|void CDrum::Roll\(void\)$', r'^72 lines$',
+		 r'^4\|#include "Barrel\.h"$', r'^7\|class CDrum : public CBarrel$', r'^13\|\tint\t\tmiRate, miStep;$', r'^16\|\tvoid\tInit\(int iVolume\);$', r'^17\|\tint\t\tSpare\(void\);$',
+		 r'^18\|\tvoid\tRoll\(void\) override;$', r'^32 lines$', r'^10\|\tCVessel::Init\(iVolume\);$', r'^19\|int CDrum::Spare\(void\)$', r'^29\|void CDrum::Roll\(void\)$', r'^72 lines$',
 		 r'^\d+\|    <ClCompile Include="Barrel\.cpp" />$', r'^\d+\|    <ClInclude Include="Barrel\.h" />$'],
 		[r'CDrum::Fill']),
+	('extract-superclass-between', dict(MakeUsagesKernel(EXTRACT_KERNEL, EXTRACT_SHAPES), **{
+		#Extract Superclass from a class with a base puts the new class between them, as IntelliJ's does: CPolygon
+		#takes CSquare's base, CShape, and CSquare derives from CPolygon alone.  Area, which overrides CShape's,
+		#moves and still overrides it; Corner uses CShape's miX, which CPolygon has, so nothing stands in the way;
+		#CSquare's Init still calls CShape's; CRoundedSquare doesn't change.  The kernel builds, and Type Hierarchy
+		#shows CPolygon between them.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '6:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:extractsuperclass:CPolygon|miSide;Area();Corner(),printdisklines:Polygon.h,printdisklines:Polygon.cpp,printdisklines:Shapes.h,'
+		         'printdisklines:Shapes.cpp,waitindex,edit:caret:7:8,command:Navigate.TypeHierarchy,edit:printhierarchy,command:Build.Build,built,printbuild'}),
+		[r'^Status: Extracted the superclass CPolygon from CSquare: 3 members, in Polygon\.h and Polygon\.cpp\.$',
+		 r'^\d+\|#include "Shape\.h"$', r'^\d+\|class CPolygon : public CShape$', r'^\d+\|\tint\t\tmiSide;$', r'^\d+\|\tint\t\tArea\(void\) override;$', r'^\d+\|\tint\t\tCorner\(void\);$',
+		 r'^\d+\|int CPolygon::Area\(void\)$', r'^\d+\|int CPolygon::Corner\(void\)$', r'^\d+\|\treturn miX \+ miSide;$',
+		 r'^4\|#include "Polygon\.h"$', r'^7\|class CSquare : public CPolygon$', r'^12\|\tvoid\tInit\(int iSide\);$', r'^16\|class CRoundedSquare : public CSquare$', r'^23 lines$',
+		 r'^6\|\tCShape::Init\(0, 0\);$', r'^13\|\treturn CSquare::Area\(\) - 1;$', r'^14 lines$',
+		 r'^Hierarchy: Type: CSquare', r'^  CShape  Shape\.h$', r'^    CPolygon  Polygon\.h$', r'^ >    CSquare  Shapes\.h$', r'^        CRoundedSquare  Shapes\.h$',
+		 r'^Polygon\.cpp \(\d+/\d+\)$', r'build succeeded\.$'],
+		[r'^Conflict', r'^\d+\|int CSquare::(Area|Corner)', r'error']),
+	('extract-superclass-bases', dict(MakeUsagesKernel(EXTRACT_BASES_KERNEL, EXTRACT_BASES), **{
+		#The new class takes all the class's bases, each with the access the class had: a struct's public, not
+		#written, written out; a protected one protected; a private one protected, so SWidget still reaches it; a
+		#virtual one virtual; a qualified name as it is.  SWidget derives from CPart alone, public.  The kernel builds.
+		'WAIT_INDEX': '1', 'OPEN': 'Widget.h', 'CARET': '6:9',
+		'DEBUG': 'edit:renamesearch:---s,edit:extractsuperclass:CPart|miOwn;Total(),printdisklines:Part.h,printdisklines:Widget.h,command:Build.Build,built,printbuild'}),
+		[r'^Status: Extracted the superclass CPart from SWidget: 2 members, in Part\.h and Part\.cpp\.$',
+		 r'^\d+\|#include "Bases\.h"$', r'^\d+\|class CPart : public Parts::CNamed, protected CCounted, protected virtual CSized$', r'^\d+\|public:$',
+		 r'^\d+\|\tint\t\tmiOwn;$', r'^\d+\|\tint\t\tTotal\(void\);$',
+		 r'^4\|#include "Part\.h"$', r'^7\|struct SWidget : public CPart$', r'^\d+\|\tvoid\tInit\(void\);$',
+		 r'build succeeded\.$'],
+		[r'^Conflict', r'error']),
 	('extract-interface', dict(MakeMoveMembersCopy(), **{
 		#Extract Interface: the functions chosen are declared pure virtual in the new class, CDrum keeps its own and
 		#derives from it.  A field can't go in one.
@@ -950,11 +1014,13 @@ CHECKS = [
 	('extract-superclass-template', dict(MakeMoveMembersCopy(), **{
 		#From a class template, where what moves names the template's parameter: the new class is a template of the
 		#same parameters, the class derives from it with them, and the function defined outside the class goes with
-		#its body in the new class.  The dialog (Cancel) is Extract Superclass's.
+		#its body in the new class.  CCrate's base, CBox<M>, is declared in Crate.h too, so CSized goes there,
+		#between them, and no Sized.h is made.  The dialog (Cancel) is Extract Superclass's.
 		'WAIT_INDEX': '1', 'OPEN': 'Crate.h', 'CARET': '19:8', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'Cancel',
 		'DEBUG': 'edit:renamesearch:---s,extractsuperclass,answered:1,edit:extractsuperclass:CSized|Size(),printdisklines:Sized.h,printdisklines:Crate.h'}),
-		[r'^Dialog \[Extract Superclass from CCrate\] answered Cancel$', r'^Status: Extracted the superclass CSized from CCrate: 1 member, in Sized\.h\.$',
-		 r'^5\|template<class M>$', r'^6\|class CSized$', r'^8\|public:$', r'^9\|\tint\t\tSize\(void\) \{ return sizeof\(M\); \}$', r'^13 lines$',
-		 r'^3\|#include "Sized\.h"$', r'^16\|template<class M>$', r'^17\|class CCrate : public CBox<M>, public CSized<M>$', r'^23 lines$'],
-		[r'CCrate<M>::Size']),
+		[r'^Dialog \[Extract Superclass from CCrate\] answered Cancel$', r'^Status: Extracted the superclass CSized from CCrate: 1 member, in Crate\.h\.$',
+		 r'^Disk lines Sized\.h:$', r'^\(none\)$',
+		 r'^6\|class CBox$', r'^15\|template<class M>$', r'^16\|class CSized : public CBox<M>$', r'^18\|public:$', r'^19\|\tint\t\tSize\(void\) \{ return sizeof\(M\); \}$', r'^20\|\};$',
+		 r'^23\|template<class M>$', r'^24\|class CCrate : public CSized<M>$', r'^30 lines$'],
+		[r'CCrate<M>::Size', r'#include "Sized\.h"']),
 ]

@@ -23,6 +23,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileUtil.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "CppCompilerLib/CPPSyntaxBaseSpecifier.h"
+#include "CppCompilerLib/CPPSyntaxClassSpecifier.h"
+#include "CppCompilerLib/CPPSyntaxName.h"
 #include "WindowLib/CheckBox.h"
 #include "IDEContent.h"
 #include "IDERename.h"
@@ -280,8 +283,9 @@ bool CIDEExtractClass::FindProblem(SIDEMembersMove* psMove, int iKind, const cha
 		}
 		szKey.Kill();
 	}
-	if (pszDest->Empty())
+	if (pszDest->Empty() && !((iKind == IDE_EXTRACT_SUPERCLASS) && IsBaseInHeader(psMove)))
 	{
+		//Its header (none is made where it goes in the class's).
 		szPath.Init();
 		mpcContent->GetMoveClass()->AppendNewPath(psMove->sClass.szFileName.Text(), &szName[((szName[0] == 'C') && (szName[1] >= 'A') && (szName[1] <= 'Z')) ? 1 : 0], ".h", &szPath);
 		if (cFileUtil.Exists(szPath.Text()))
@@ -355,14 +359,15 @@ bool CIDEExtractClass::IsMoved(SIDEMembersMove* psMove, const char* szFileName, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether what moves names a parameter of the class template the class
-// is: then the new class is a template of the same parameters.  Its
-// template<...> as the class writes it, and the parameters as a use of
-// the new class names them ("<M>").  False, and nothing, if the class is
-// no template or nothing that moves names its parameters.
+// Whether what moves, or the bases the new class takes (szBases), names a
+// parameter of the class template the class is: then the new class is a
+// template of the same parameters.  Its template<...> as the class writes
+// it, and the parameters as a use of the new class names them ("<M>").
+// False, and nothing, if the class is no template or nothing that moves
+// names its parameters.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEExtractClass::NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, CChars* pszTemplate, CChars* pszArguments)
+bool CIDEExtractClass::NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, const char* szBases, CChars* pszTemplate, CChars* pszArguments)
 {
 	SIDEMovedMember*	psMember;
 	CArrayChars			aszPieces;
@@ -425,21 +430,29 @@ bool CIDEExtractClass::NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* p
 	aszPieces.Kill();
 	szInside.Kill();
 
-	//Does a chosen member's text name one of them?
+	//Does a base the new class takes, or a chosen member's text, name one of them?
 	bNames = false;
-	for (i = 0; !bNames && (i < psMove->apsMembers.NumElements()); i++)
+	for (i = 0; !bNames && (i <= psMove->apsMembers.NumElements()); i++)
 	{
-		psMember = psMove->apsMembers.GetPtr(i);
-		if (!psMember->bChosen)
-		{
-			continue;
-		}
 		szMoved.Init();
-		AppendIDERangeText(szText, &psMember->sDeclared, &szMoved);
-		szOutside = psMember->bOutside ? pcEdits->GetText(psMember->szOutsideFile.Text()) : NULL;
-		if (szOutside)
+		if (i == psMove->apsMembers.NumElements())
 		{
-			AppendIDERangeText(szOutside, &psMember->sDefinition.sBody, &szMoved);
+			szMoved.Append(szBases);
+		}
+		else
+		{
+			psMember = psMove->apsMembers.GetPtr(i);
+			if (!psMember->bChosen)
+			{
+				szMoved.Kill();
+				continue;
+			}
+			AppendIDERangeText(szText, &psMember->sDeclared, &szMoved);
+			szOutside = psMember->bOutside ? pcEdits->GetText(psMember->szOutsideFile.Text()) : NULL;
+			if (szOutside)
+			{
+				AppendIDERangeText(szOutside, &psMember->sDefinition.sBody, &szMoved);
+			}
 		}
 		for (j = 0; !bNames && (j < aszNames.NumElements()); j++)
 		{
@@ -576,6 +589,10 @@ struct SIDEClassExtraction
 	CChars				szTemplate;			//Its template<...>, if it is a template,
 	CChars				szUsed;				//and its name as the class uses it, with its arguments.
 	bool				bTemplate;
+	CChars				szBases;			//Its bases, the class's (Extract Superclass): "public CShape".  Empty if it has none.
+	size				uiBasesStart;		//The class's base list in its header, from its ':'
+	size				uiBasesEnd;			//to the end of its last base.
+	bool				bInHeader;			//One of them is declared in the class's header: the new class goes there.
 	CChars				aszSections[3];		//Its members' declarations, by access.
 	CChars				szHeaderBlocks;		//Its members' definitions in its header,
 	CChars				szSourceBlocks;		//and in its source file,
@@ -613,6 +630,10 @@ void SIDEClassExtraction::Init(SIDEMembersMove* psMove, int iKind, const char* s
 	szTemplate.Init();
 	szUsed.Init(szName);
 	bTemplate = false;
+	szBases.Init();
+	uiBasesStart = 0;
+	uiBasesEnd = 0;
+	bInHeader = false;
 	for (i = 0; i < 3; i++)
 	{
 		aszSections[i].Init();
@@ -649,8 +670,144 @@ void SIDEClassExtraction::Kill(void)
 	{
 		aszSections[i].Kill();
 	}
+	szBases.Kill();
 	szUsed.Kill();
 	szTemplate.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Extract Superclass: the bases the new class takes from the class, all
+// of them, each as the class names it ("CBox<M>", "Shapes::CShape") with
+// the access the class has it with written out (a struct's unwritten
+// public too), a private one made protected so the class still reaches
+// it; and where the class's base list is in its header, from its ':' to
+// the end of its last base.  Nothing if the class has no bases.  False
+// if its header can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractClass::ReadBases(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles)
+{
+	static const char*			aszAccess[] = { "", "public", "protected", "private" };
+	CIDERefactorUnit			cUnit;
+	CCPPSyntaxClassSpecifier*	pcClass;
+	CCPPSyntaxBaseSpecifier*	pcBase;
+	CCPPSyntax*					pcAttribute;
+	SIDEMoveClass*				psClass;
+	SCPPSyntaxRange				sRange;
+	CChars*						pszBases;
+	const char*					szText;
+	size						uiStart;
+	size						uiEnd;
+	size						i;
+	size						j;
+	ECPPAccess					eAccess;
+	bool						bResult;
+
+	psClass = &psExtraction->psMove->sClass;
+	szText = pcFiles->GetText(psClass->szFileName.Text());
+	pszBases = &psExtraction->szBases;
+	cUnit.Init();
+	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psClass->szFileName.Text(), false);
+	pcClass = bResult ? (CCPPSyntaxClassSpecifier*)cUnit.FindAncestor(cUnit.FindNodeAt(psClass->sRange.iLine, psClass->sRange.iColumn), CPPS_ClassSpecifier) : NULL;
+	bResult = (pcClass != NULL);
+	for (i = 0; bResult && (i < pcClass->macpBases.NumElements()); i++)
+	{
+		pcBase = (CCPPSyntaxBaseSpecifier*)pcClass->macpBases.GetPtr(i);
+		bResult = cUnit.GetRange(pcBase, &sRange);
+		if (bResult)
+		{
+			FindIDERangeOffsets(szText, &sRange, &uiStart, &uiEnd);
+			psExtraction->uiBasesStart = (i == 0) ? uiStart : psExtraction->uiBasesStart;
+			psExtraction->uiBasesEnd = uiEnd;
+		}
+		pszBases->Append((i > 0) ? ", " : "");
+		for (j = 0; bResult && (j < pcBase->macpAttributes.NumElements()); j++)
+		{
+			pcAttribute = pcBase->macpAttributes.GetPtr(j);
+			bResult = cUnit.GetRange(pcAttribute, &sRange);
+			if (bResult)
+			{
+				AppendIDERangeText(szText, &sRange, pszBases);
+				pszBases->Append(' ');
+			}
+		}
+		eAccess = pcBase->meAccess;
+		if (eAccess == CPPA_None)
+		{
+			eAccess = psClass->bStruct ? CPPA_Public : CPPA_Private;
+		}
+		if (eAccess == CPPA_Private)
+		{
+			eAccess = CPPA_Protected;
+		}
+		pszBases->Append(aszAccess[eAccess]);
+		pszBases->Append(pcBase->mbVirtual ? " virtual " : " ");
+		bResult = bResult && pcBase->mpcName && cUnit.GetRange(pcBase->mpcName, &sRange);
+		if (bResult)
+		{
+			AppendIDERangeText(szText, &sRange, pszBases);
+			pszBases->Append(pcBase->mbPack ? "..." : "");
+		}
+	}
+
+	//The class's ':': the last before its first base that isn't half of a "::".
+	for (i = psExtraction->uiBasesStart; bResult && !pszBases->Empty() && (i > 1); i--)
+	{
+		if ((szText[i - 1] == ':') && (szText[i - 2] != ':') && (szText[i] != ':'))
+		{
+			psExtraction->uiBasesStart = i - 1;
+			break;
+		}
+	}
+	bResult = bResult && (pszBases->Empty() || (szText[psExtraction->uiBasesStart] == ':'));
+	cUnit.Kill();
+	if (!bResult)
+	{
+		pszBases->Clear();
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether one of the bases the class names is declared in the class's
+// header: a header of the new class's couldn't include it there, as the
+// class's header would include the new one above it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEExtractClass::IsBaseInHeader(SIDEMembersMove* psMove)
+{
+	CIDECodeModel*		pcModel;
+	CArrayChars			aszBases;
+	CArrayIDELocations	asLocations;
+	SIDELocation*		psLocation;
+	size				i;
+	size				j;
+	uint8				uiKind;
+	bool				bInHeader;
+
+	pcModel = mpcContent->GetCodeModel();
+	aszBases.Init();
+	pcModel->FindClassBases(psMove->sClass.szKey.Text(), false, &aszBases);
+	bInHeader = false;
+	for (i = 0; !bInHeader && (i < aszBases.NumElements()); i++)
+	{
+		asLocations.Init();
+		if (pcModel->GetSymbolLocations(aszBases.GetText(i), &asLocations, &uiKind))
+		{
+			for (j = 0; !bInHeader && (j < asLocations.NumElements()); j++)
+			{
+				psLocation = asLocations.Get(j);
+				bInHeader = (psLocation->uiRole == CPPIR_Definition) && (StringInsensitiveCompare(psLocation->szFileName.Text(), psMove->sClass.szFileName.Text()) == 0);
+			}
+		}
+		KillIDELocations(&asLocations);
+	}
+	aszBases.Kill();
+	return bInHeader;
 }
 
 
@@ -694,8 +851,20 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 	}
 	szStem = &szName[((szName[0] == 'C') && (szName[1] >= 'A') && (szName[1] <= 'Z')) ? 1 : 0];
 	sExtraction.Init(psMove, iKind, szName, szField, szText);
+	if ((iKind == IDE_EXTRACT_SUPERCLASS) && !ReadBases(&sExtraction, &cFiles))
+	{
+		szLine.Init("Can't extract a superclass: ");
+		GetIDEScopedName(psMove->sClass.szKey.Text(), &szLine);
+		szLine.Append("'s bases can't be read.");
+		mpcContent->ShowStatus(szLine.Text(), pszStatus);
+		szLine.Kill();
+		sExtraction.Kill();
+		cFiles.Kill();
+		return false;
+	}
+	sExtraction.bInHeader = !sExtraction.szBases.Empty() && IsBaseInHeader(psMove);
 	szArguments.Init();
-	sExtraction.bTemplate = NamesParameters(psMove, &cFiles, &sExtraction.szTemplate, &szArguments);
+	sExtraction.bTemplate = NamesParameters(psMove, &cFiles, sExtraction.szBases.Text(), &sExtraction.szTemplate, &szArguments);
 	sExtraction.psTo->szKey.Append(szArguments);
 	sExtraction.psTo->bTemplate = sExtraction.bTemplate;
 	sExtraction.szUsed.Append(szArguments);
@@ -718,36 +887,54 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 		DeriveFromExtracted(&sExtraction, &cFiles);
 	}
 	szNewHeader.Init();
-	pcMoveClass->AppendNewPath(psMove->sClass.szFileName.Text(), szStem, ".h", &szNewHeader);
 	szNewSource.Init();
-	if (!sExtraction.szSourceBlocks.Empty())
-	{
-		pcMoveClass->AppendNewPath(sExtraction.szSourceFile.Text(), szStem, ".cpp", &szNewSource);
-	}
-	szLine.Init();
-	pcMoveClass->FindIncludePlace(szText, "", GetIDEFileNamePart(szNewHeader.Text()), &uiAt, &szLine);
-	if (!szLine.Empty())
-	{
-		cFiles.GetEdits(psMove->sClass.szFileName.Text())->Insert(uiAt, szLine.Text());
-	}
-	szLine.Kill();
-
 	aszNewFiles.Init();
 	aszNewTexts.Init();
-	aszNewFiles.Add(szNewHeader.Text());
-	pszNewText = aszNewTexts.Add();
-	bTemplates = bTemplates && MakeExtractedHeader(&sExtraction, szNewHeader.Text(), pszNewText);
-	if (!szNewSource.Empty())
+	if (sExtraction.bInHeader)
 	{
-		aszNewFiles.Add(szNewSource.Text());
+		//A base of the class is declared in its header, which a header of the new class's couldn't include: the new
+		//class goes in the class's header, and its functions defined outside the class in the class's source file.
+		szNewHeader.Set(psMove->sClass.szFileName);
+		if (!sExtraction.szSourceBlocks.Empty())
+		{
+			szNewSource.Set(sExtraction.szSourceFile);
+		}
+		PutExtractedInHeader(&sExtraction, &cFiles);
+	}
+	else
+	{
+		pcMoveClass->AppendNewPath(psMove->sClass.szFileName.Text(), szStem, ".h", &szNewHeader);
+		if (!sExtraction.szSourceBlocks.Empty())
+		{
+			pcMoveClass->AppendNewPath(sExtraction.szSourceFile.Text(), szStem, ".cpp", &szNewSource);
+		}
+		szLine.Init();
+		pcMoveClass->FindIncludePlace(szText, "", GetIDEFileNamePart(szNewHeader.Text()), &uiAt, &szLine);
+		if (!szLine.Empty())
+		{
+			cFiles.GetEdits(psMove->sClass.szFileName.Text())->Insert(uiAt, szLine.Text());
+		}
+		szLine.Kill();
+
+		aszNewFiles.Add(szNewHeader.Text());
 		pszNewText = aszNewTexts.Add();
-		bTemplates = bTemplates && MakeExtractedSource(&sExtraction, &cFiles, szNewSource.Text(), pszNewText);
+		bTemplates = bTemplates && MakeExtractedHeader(&sExtraction, szNewHeader.Text(), pszNewText);
+		if (!szNewSource.Empty())
+		{
+			aszNewFiles.Add(szNewSource.Text());
+			pszNewText = aszNewTexts.Add();
+			bTemplates = bTemplates && MakeExtractedSource(&sExtraction, &cFiles, szNewSource.Text(), pszNewText);
+		}
 	}
 
 	//The new files made, filled and everything written, or what was begun taken away again.
 	pcMoveClass->BeginCreating();
-	bResult = bTemplates && (sExtraction.uiMoved > 0) && pcMoveClass->CreateFile(szNewHeader.Text(), psMove->sClass.szFileName.Text());
-	bResult = bResult && (szNewSource.Empty() || pcMoveClass->CreateFile(szNewSource.Text(), sExtraction.szSourceFile.Text()));
+	bResult = bTemplates && (sExtraction.uiMoved > 0);
+	if (!sExtraction.bInHeader)
+	{
+		bResult = bResult && pcMoveClass->CreateFile(szNewHeader.Text(), psMove->sClass.szFileName.Text());
+		bResult = bResult && (szNewSource.Empty() || pcMoveClass->CreateFile(szNewSource.Text(), sExtraction.szSourceFile.Text()));
+	}
 	bResult = pcMoveClass->FinishCreating(&cFiles, &aszNewFiles, &aszNewTexts, bResult, &bOverlap);
 	ShowExtractedStatus(&sExtraction, bResult, bOverlap, bTemplates, szNewHeader.Text(), szNewSource.Text(), pszStatus);
 	aszNewTexts.Kill();
@@ -1011,7 +1198,8 @@ bool CIDEExtractClass::WriteExtractedInit(SIDEClassExtraction* psExtraction, CID
 //////////////////////////////////////////////////////////////////////////
 //
 // The class derives from the new class (a superclass, an interface):
-// after its other bases, or its first.
+// after its other bases, or its first.  A superclass of a class with
+// bases has taken them: the class derives from it alone, public.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEExtractClass::DeriveFromExtracted(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles)
@@ -1022,6 +1210,15 @@ void CIDEExtractClass::DeriveFromExtracted(SIDEClassExtraction* psExtraction, CI
 	size		uiBrace;
 	size		i;
 	bool		bBases;
+
+	if (!psExtraction->szBases.Empty())
+	{
+		szLine.Init(": public ");
+		szLine.Append(psExtraction->szUsed);
+		pcFiles->GetEdits(psExtraction->psMove->sClass.szFileName.Text())->Replace(psExtraction->uiBasesStart, psExtraction->uiBasesEnd, szLine.Text());
+		szLine.Kill();
+		return;
+	}
 
 	szText = psExtraction->szText;
 	uiAt = FindIDETextOffset(szText, psExtraction->psMove->sClass.sRange.iLine, psExtraction->psMove->sClass.sRange.iColumn);
@@ -1043,10 +1240,46 @@ void CIDEExtractClass::DeriveFromExtracted(SIDEClassExtraction* psExtraction, CI
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The new header's text, from the C++ Header template: the class's
-// header's #includes, and the new class with its sections (private,
+// The new class: its template<...>, its bases, its sections (private,
 // protected, public: as classes here are written) and the definitions
-// that go in its header.  False if the template can't be applied.
+// that go in its header.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractClass::AppendExtractedClass(SIDEClassExtraction* psExtraction, CChars* pszDest)
+{
+	size	i;
+	bool	bAfter;
+
+	if (psExtraction->bTemplate)
+	{
+		pszDest->Append(psExtraction->szTemplate)->Append('\n');
+	}
+	pszDest->Append("class ")->Append(psExtraction->szName);
+	if (!psExtraction->szBases.Empty())
+	{
+		pszDest->Append(" : ")->Append(psExtraction->szBases);
+	}
+	pszDest->Append("\n{\n");
+	bAfter = false;
+	for (i = 3; i > 0; i--)
+	{
+		if (!psExtraction->aszSections[i - 1].Empty())
+		{
+			pszDest->Append(bAfter ? "\n" : "");
+			pszDest->Append(gaszIDEExtractAccess[i - 1])->Append(":\n")->Append(psExtraction->aszSections[i - 1]);
+			bAfter = true;
+		}
+	}
+	pszDest->Append("};\n");
+	pszDest->Append(psExtraction->szHeaderBlocks);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The new header's text, from the C++ Header template: the class's
+// header's #includes (its bases' headers among them), and the new class.
+// False if the template can't be applied.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEExtractClass::MakeExtractedHeader(SIDEClassExtraction* psExtraction, const char* szNewHeader, CChars* pszDest)
@@ -1054,31 +1287,13 @@ bool CIDEExtractClass::MakeExtractedHeader(SIDEClassExtraction* psExtraction, co
 	CIDEMoveClass*	pcMoveClass;
 	CChars			szHeaderIncludes;
 	CChars			szHeaderBody;
-	size			i;
-	bool			bAfter;
 	bool			bResult;
 
 	pcMoveClass = &mpcContent->GetMoveClass();
 	szHeaderIncludes.Init();
 	pcMoveClass->AppendIncludes(psExtraction->szText, &szHeaderIncludes);
 	szHeaderBody.Init();
-	if (psExtraction->bTemplate)
-	{
-		szHeaderBody.Append(psExtraction->szTemplate)->Append('\n');
-	}
-	szHeaderBody.Append("class ")->Append(psExtraction->szName)->Append("\n{\n");
-	bAfter = false;
-	for (i = 3; i > 0; i--)
-	{
-		if (!psExtraction->aszSections[i - 1].Empty())
-		{
-			szHeaderBody.Append(bAfter ? "\n" : "");
-			szHeaderBody.Append(gaszIDEExtractAccess[i - 1])->Append(":\n")->Append(psExtraction->aszSections[i - 1]);
-			bAfter = true;
-		}
-	}
-	szHeaderBody.Append("};\n");
-	szHeaderBody.Append(psExtraction->szHeaderBlocks);
+	AppendExtractedClass(psExtraction, &szHeaderBody);
 	bResult = pcMoveClass->AppendNewFileText(IDE_TEMPLATE_CPP_HEADER, szNewHeader, psExtraction->psMove->sClass.szFileName.Text(), psExtraction->szName, szHeaderIncludes.Text(), szHeaderBody.Text(), pszDest);
 	szHeaderBody.Kill();
 	szHeaderIncludes.Kill();
@@ -1111,6 +1326,58 @@ bool CIDEExtractClass::MakeExtractedSource(SIDEClassExtraction* psExtraction, CI
 	bResult = pcMoveClass->AppendNewFileText(IDE_TEMPLATE_CPP_SOURCE, szNewSource, psExtraction->szSourceFile.Text(), psExtraction->szName, szIncludes.Text(), psExtraction->szSourceBlocks.Text(), pszDest);
 	szIncludes.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The new class put in the class's header, as a base of the class is
+// declared there: just above the class (its template<...> and the
+// comment over it), so below the base.  Its functions defined outside
+// the class go at the end of the class's source file they came from.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEExtractClass::PutExtractedInHeader(SIDEClassExtraction* psExtraction, CIDEFileEdits* pcFiles)
+{
+	SIDEMoveClass*	psClass;
+	CChars			szClass;
+	const char*		szText;
+	const char*		szSource;
+	size			uiAt;
+	size			uiEnd;
+
+	psClass = &psExtraction->psMove->sClass;
+	szText = psExtraction->szText;
+	uiAt = FindIDETextOffset(szText, psClass->sRange.iLine, psClass->sRange.iColumn);
+	uiEnd = SkipIDEWhiteSpaceBack(szText, uiAt);
+	if (psClass->bTemplate && (uiEnd > 0) && (szText[uiEnd - 1] == '>'))
+	{
+		for (uiEnd--; (uiEnd > 0) && (strncmp(&szText[uiEnd], "template", 8) != 0); uiEnd--)
+		{
+		}
+		uiAt = (strncmp(&szText[uiEnd], "template", 8) == 0) ? uiEnd : uiAt;
+	}
+	szClass.Init();
+	AppendExtractedClass(psExtraction, &szClass);
+	if (!szClass.EndsWith("\n"))
+	{
+		szClass.Append('\n');
+	}
+	szClass.Append("\n\n");
+	pcFiles->GetEdits(psClass->szFileName.Text())->Insert(FindIDECommentStart(szText, uiAt), szClass.Text());
+	szClass.Kill();
+
+	szSource = psExtraction->szSourceBlocks.Empty() ? NULL : pcFiles->GetText(psExtraction->szSourceFile.Text());
+	if (szSource)
+	{
+		szClass.Init(psExtraction->szSourceBlocks);
+		if (!szClass.EndsWith("\n"))
+		{
+			szClass.Append('\n');
+		}
+		pcFiles->GetEdits(psExtraction->szSourceFile.Text())->Insert(strlen(szSource), szClass.Text());
+		szClass.Kill();
+	}
 }
 
 
