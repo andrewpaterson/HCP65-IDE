@@ -40,9 +40,10 @@ run, its checks, and a real keyboard and pointer.
 Since, 2026-12-06 and 12-07: the IDE runs on Windows (its window opens a solution and draws whole), and its checks
 run there (IDEChecks.py -jobs 8 -open the ModPlay and Kernal solutions, as the default workspace is only on Linux):
 739 pass, after 80c6db6 (the user's files' paths read with either separator), 1896b44, e8b73a6, b466026 and 90a6efc
-(a debugger step waiting for a stop with no session ended the run only at the 300 s limit).  The 15 that fail test
-Linux's own (the GCC-x64 build, MinGW's system folders, /bin/sh run configurations).  Still not done: a real
-keyboard and pointer.
+(a debugger step waiting for a stop with no session ended the run only at the 300 s limit).  The 15 that failed test
+Linux's own: the run configurations' checks have a Windows form now (cmd.exe /c cd, ping.exe's waits, tool.cmd), and
+the GCC-x64 build's and MinGW's system folders' 8 are left out on Windows; 746 pass, none fail (2026-12-07).  Still
+not done: a real keyboard and pointer.
 
 
 How work is done here
