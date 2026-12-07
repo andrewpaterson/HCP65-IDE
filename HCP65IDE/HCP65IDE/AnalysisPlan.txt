@@ -161,10 +161,10 @@ results in a tool window of their own (IntelliJ's Inspection Results) are the in
 On the command line: hcp65index -analyse, as the IDE's command, for a solution indexed cold (about 10 s for
 HCP65Kernal's 782 units, 25 s for HCP65ModPlay.sln: code-model.md, Speed), printing the same lines.  So Claude Code
 in a terminal, where most of the code is written, can run it and work through what it prints.  Its exit code is
-question 12.
+question 12 (decided: zero unless it couldn't run).
 
 What is analysed: the files under the solution's own repository (as hcp65index's -root), not the system headers or
-third-party code; the scope is question 11.
+third-party code; the scope is question 11 (decided: the open solution).
 
 The checks, in the order they come (the detail of each is in B and R):
   1. Repetition (R): R1's identical functions and runs of statements over the solution, R2's near ones, R3's
@@ -522,7 +522,8 @@ Questions for me
 ----------------
 
 Asked one at a time, the recommended option first.  Questions 1 to 10 were answered for the inspections
-(2026-11-29); what each means for the Analyse command is noted under it (2026-12-07).  11 and 12 are the command's.
+(2026-11-29); what each means for the Analyse command is noted under it (2026-12-07).  11 and 12 are the command's,
+answered 2026-12-07.
 
   1. Where the inspections live (see "Where the code lives" in A).  (a) One library beside IndexLib
      (InspectionLib), its per-file part depending only on CCL and BaseLib, the compiler's own warnings staying in
@@ -678,6 +679,8 @@ Asked one at a time, the recommended option first.  Questions 1 to 10 were answe
  11. The command's scope: (a) the open solution's files under its repository (recommended: it is what Rebuild All
      builds, and the index the IDE holds); (b) every repository in the workspace; (c) a scope chosen each time
      (IDEScope), as Inspect Code will have.
+     DECIDED 2026-12-07: (a), the open solution's files under its repository.
  12. hcp65index -analyse's exit code: (a) zero unless it couldn't run, the findings being a work list (recommended
      at first: the existing code has findings, so a non-zero exit would always fail); (b) non-zero when there is any
      finding, for a hook or a commit check, which needs a baseline of the findings accepted.
+     DECIDED 2026-12-07: (a), zero unless it couldn't run; the findings are a work list.
