@@ -70,11 +70,11 @@ bool Third(EToken e)\n\
 }\n");
 
 	AssertString("\
-A.cpp:4:2: note: [RepeatedValueSet] {T_MINUS, T_PLUS, T_STAR} is tested here and in Second (B.cpp:5) and 1 other place.  Write a function that tests it, beside the values, and call it in each place.\n\
-B.cpp:5:2: note: [RepeatedValueSet] {T_MINUS, T_PLUS, T_STAR} is tested here and in First (A.cpp:4) and 1 other place.  Write a function that tests it, beside the values, and call it in each place.\n\
-C.cpp:16:2: note: [RepeatedValueSet] {T_MINUS, T_PLUS, T_STAR} is tested here and in First (A.cpp:4) and 1 other place.  Write a function that tests it, beside the values, and call it in each place.\n\
-Analysed 4 files: 0 warnings, 3 for review, 0 suppressed.\n\
-  RepeatedValueSet (review): 3\n", cText.Run(&sz));
+A.cpp:4:2: warning: [RepeatedValueSet] {T_MINUS, T_PLUS, T_STAR} is tested here and in Second (B.cpp:5) and 1 other place.  Write a function that tests it, beside the values, and call it in each place.\n\
+B.cpp:5:2: warning: [RepeatedValueSet] {T_MINUS, T_PLUS, T_STAR} is tested here and in First (A.cpp:4) and 1 other place.  Write a function that tests it, beside the values, and call it in each place.\n\
+C.cpp:16:2: warning: [RepeatedValueSet] {T_MINUS, T_PLUS, T_STAR} is tested here and in First (A.cpp:4) and 1 other place.  Write a function that tests it, beside the values, and call it in each place.\n\
+Analysed 4 files: 3 warnings, 0 for review, 0 suppressed.\n\
+  RepeatedValueSet (warning): 3\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }
@@ -120,10 +120,10 @@ static bool IsAdding(EToken e)\n\
 }\n");
 
 	AssertString("\
-A.cpp:4:2: note: [RepeatedValueSet] {T_MINUS, T_PLUS, T_SLASH} is what IsSum (Token.h:2) tests.  Call it.\n\
-A.cpp:14:2: note: [RepeatedValueSet] IsAdding tests {T_MINUS, T_PLUS, T_SLASH}, as IsSum (Token.h:2) does.  Keep one.\n\
-Analysed 2 files: 0 warnings, 2 for review, 0 suppressed.\n\
-  RepeatedValueSet (review): 2\n", cText.Run(&sz));
+A.cpp:4:2: warning: [RepeatedValueSet] {T_MINUS, T_PLUS, T_SLASH} is what IsSum (Token.h:2) tests.  Call it.\n\
+A.cpp:14:2: warning: [RepeatedValueSet] IsAdding tests {T_MINUS, T_PLUS, T_SLASH}, as IsSum (Token.h:2) does.  Keep one.\n\
+Analysed 2 files: 2 warnings, 0 for review, 0 suppressed.\n\
+  RepeatedValueSet (warning): 2\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }
@@ -162,11 +162,11 @@ bool CBrackets::IsClosing(char c) { return ((c == ')') || (c == ']') || (c == '}
 int Close(char c) { if (c == '}' || c == ')' || c == ']') { return 1; } return 0; }\n");
 
 	AssertString("\
-Left/Close.cpp:1:21: note: [RepeatedValueSet] {')', ']', '}'} is what CBrackets::IsClosing (Brackets.cpp:2) tests.  Call it.\n\
-Strings.cpp:6:20: note: [RepeatedValueSet] D tests {\"one\", \"three\", \"two\"}, as C (Strings.cpp:5) does.  Keep one.\n\
-Strings.cpp:7:20: note: [RepeatedValueSet] E tests {\"one\", \"three\", \"two\"}, as C (Strings.cpp:5) does.  Keep one.\n\
-Analysed 5 files: 0 warnings, 3 for review, 0 suppressed.\n\
-  RepeatedValueSet (review): 3\n", cText.Run(&sz));
+Left/Close.cpp:1:21: warning: [RepeatedValueSet] {')', ']', '}'} is what CBrackets::IsClosing (Brackets.cpp:2) tests.  Call it.\n\
+Strings.cpp:6:20: warning: [RepeatedValueSet] D tests {\"one\", \"three\", \"two\"}, as C (Strings.cpp:5) does.  Keep one.\n\
+Strings.cpp:7:20: warning: [RepeatedValueSet] E tests {\"one\", \"three\", \"two\"}, as C (Strings.cpp:5) does.  Keep one.\n\
+Analysed 5 files: 3 warnings, 0 for review, 0 suppressed.\n\
+  RepeatedValueSet (warning): 3\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }

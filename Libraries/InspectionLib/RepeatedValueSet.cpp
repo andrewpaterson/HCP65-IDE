@@ -76,7 +76,7 @@ const char* CRepeatedValueSet::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 EInspectionTier CRepeatedValueSet::GetTier(void)
 {
-	return IT_Review;
+	return IT_Warning;
 }
 
 

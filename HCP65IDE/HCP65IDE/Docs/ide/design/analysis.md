@@ -192,7 +192,7 @@ sample of 20 read: 14 real, 4 real but small, 2 matched wrongly (a `//` test, `c
 test of `c`; the rule about the other operator came from them).  None was right as it was.  The most: `' ', '\t',
 '\n', '\r'` written out about 30 times where [`CTextNavigation::IsWhitespace`] is; "a variable, field or
 parameter" ([`CPPSK_Variable`], [`CPPSK_Field`], [`CPPSK_Parameter`]) 7 times; a type checker's error path repeating the
-operators [`CCPP65Types::Operation`] allows.  Review until the user promotes it.
+operators [`CCPP65Types::Operation`] allows.  A Warning since 2026-12-07: the user promoted it after the sample (18 of 20 read real).
 
 Not done: near sets (one value more or less; S6 found none of those read was drift), tables (array initialisers are
 outside bodies, which the index keeps only for functions), and helpers that skip a set in a loop
