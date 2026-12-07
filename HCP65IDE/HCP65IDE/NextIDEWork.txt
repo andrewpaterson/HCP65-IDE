@@ -3,8 +3,8 @@ The IDE's next work (planned 2026-11-17, checked against the code and planned ag
 
 Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth planned and
 built on 2026-12-05, a fifteenth added that day and planned on 2026-12-06, a sixteenth planned and built on 2026-12-06,
-a seventeenth added and planned on 2026-12-06 (not built), and an eighteenth added and planned on 2026-12-07 (not
-built).  The first fourteen and the sixteenth are built; each item below says what was built, where it differs from
+a seventeenth added and planned on 2026-12-06 (not built), and an eighteenth added, planned and
+built on 2026-12-07.  The first fourteen, the sixteenth and the eighteenth are built; each item below says what was built, where it differs from
 what was planned, what was checked and what wasn't, and what is left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My rule for the IDE: build the whole
 feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the work by what is cheapest.
 
@@ -25,7 +25,7 @@ feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the wo
   15  The compiler's IDE parts written up              added 2026-12-05, planned 2026-12-06
   16  Exclude, Include and Remove in the results trees built 2026-12-06
   17  Profiles recorded in the emulator, read by builds planned 2026-12-06
-  18  Paths shown from the Codaphela root            planned 2026-12-07
+  18  Paths shown from the Codaphela root            built 2026-12-07
 
 How this was checked (2026-11-26): each item against the IDE's sources, WindowLib's and BaseLib's, the commits since
 2026-11-17 and NavigationPlan.txt's "What is built".  Nothing was built or run for it: "built" below means the code,
@@ -831,7 +831,7 @@ after every commit.
    and the card rebuilt, both emulators rebuilt (the protocol's version), TestBuildLib, and all of the IDE's checks.
 
 
-18. Paths shown relative to the folder above a file's repository: planned 2026-12-07
+18. Paths shown relative to the folder above a file's repository: built 2026-12-07
 ------------------------------------------------------------------------------------
 
 Why: the IDE's pages are to have pictures of the IDE, drawn by scripted runs (Checks/IDEImages.py, run by HCP65's
@@ -889,6 +889,16 @@ The steps, each a commit or more with its tests, each checked before the next:
    records a to d and why the folder is found from git.
 5. Then the pictures: a docs fixture solution matching the pages' examples (Shapes.h, Geometry), and the first
    pictures in IDEImages.py's IMAGES.
+
+What was built (2026-12-07): CIDEPaths, and every place in c through it; the debugger and the file templates, which
+aren't features, are given it by the content.  WindowLib's code preview takes the header's text apart from its key,
+and Find in Files asks its searcher for it.  Scripted runs print the previews' headers (printchooser, the Find run) and
+the find, chooser and Switcher checks expect the shown paths; paths-repository and paths-solution check CIDEPaths.
+The pages are navigation.md's "How paths are shown" and the navigation design page.  The pictures are drawn from
+Checks/Input/Pictures (the Namespaces checks' Shapes.h, Shapes.cpp and Main.cpp): the window in index.md, in place of
+its sketch, and Go to File in navigation.md, a dialog's picture ('dialog' in IMAGES).  Left: a file built into build/,
+in no repository or solution, is shown in full (b); StarControlRedux and WindowInputTester, outside the five
+repositories, still find CommonLibraries their old way.
 
 My answers (2026-11-17)
 -----------------------
