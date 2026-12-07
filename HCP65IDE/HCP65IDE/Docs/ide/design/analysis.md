@@ -46,7 +46,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 What is analysed is the open solutions' files under the repository the first solution is in, or under its folder if
 it isn't in a repository (question 11, 2026-12-07).  On the command line `-root` can name another folder.  The index
 is the code model's, in the chosen build configuration only (question 6).  A finding's file must be under the root,
-so system headers and other repositories' code are left out.
+so system headers and other repositories' code are left out.  [`CAnalysis::IsAnalysed`] takes `/` and `\` as the same
+separator: on Windows the index's files have `\` and a repository's root `/`.
 
 Each check adds its findings.  They are sorted by file, line, column and check, because the index's order differs
 from run to run, and then the suppressed ones are taken out.  The rest are printed Warnings first, then Review:

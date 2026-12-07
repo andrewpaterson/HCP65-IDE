@@ -738,7 +738,7 @@ CHECKS = [
 		#functions are a program's (the project is an application), so UnusedFunction's, not UnusedLibraryFunction's.
 		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
 		[ANALYSIS_UNUSED % (2, 'Unused'), ANALYSIS_UNUSED % (15, 'Dead'),
-		 r'/Analysis/Copied\.cpp:2:5: note: \[UnusedFunction\] Sum\(int\*, int\) is never called\.  Delete it \(Safe Delete\)\.$',
+		 r'[/\\]Analysis[/\\]Copied\.cpp:2:5: note: \[UnusedFunction\] Sum\(int\*, int\) is never called\.  Delete it \(Safe Delete\)\.$',
 		 r'^Analysed 2 files: 4 warnings, 2 for review, 1 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$', r'^  UnusedFunction \(review\): 2$', r'^  UnusedLibraryFunction \(review\): 0$'],
 		[r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR']),

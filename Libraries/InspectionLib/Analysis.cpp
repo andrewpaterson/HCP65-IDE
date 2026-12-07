@@ -301,16 +301,36 @@ CCPPIndex* CAnalysis::GetIndex(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szFileName is under the root.
+// Whether c separates a path's folders, '/' or '\'.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsPathSeparator(char c)
+{
+	return (c == '/') || (c == '\\');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szFileName is under the root.  '/' and '\' are the same
+// separator: on Windows the index's files have '\' and a repository's
+// root (FindGitRoot) and the root's last separator '/'.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::IsAnalysed(const char* szFileName)
 {
-	if (mszRoot.Empty())
+	const char*	szRoot;
+	size		i;
+
+	szRoot = mszRoot.Text();
+	for (i = 0; i < mszRoot.Length(); i++)
 	{
-		return true;
+		if ((szFileName[i] != szRoot[i]) && (!IsPathSeparator(szFileName[i]) || !IsPathSeparator(szRoot[i])))
+		{
+			return false;
+		}
 	}
-	return strncmp(szFileName, mszRoot.Text(), mszRoot.Length()) == 0;
+	return true;
 }
 
 
