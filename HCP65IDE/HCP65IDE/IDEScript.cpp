@@ -2667,7 +2667,7 @@ void CIDEScript::DialogTick(void)
 			pWindow->Layout();
 		}
 		pWindow->PaintNow();
-		SavePNG(pWindow->GetCanvas()->GetImageOrNull(), getenv("HCP65_IDE_DIALOG_SNAPSHOT"));
+		SavePNG(pWindow->GetCanvas()->ReadPixels(), getenv("HCP65_IDE_DIALOG_SNAPSHOT"));
 	}
 	mbDialogKeyed = false;
 	szAnswer = getenv("HCP65_IDE_DIALOG_ANSWER");

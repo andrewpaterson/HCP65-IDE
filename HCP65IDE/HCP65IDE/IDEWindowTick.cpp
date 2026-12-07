@@ -101,11 +101,11 @@ void CIDEWindowTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds, 
 			if (mpContent.IsNotNull())
 			{
 				mpContent->GetScript()->WarnUnsaved();
-				mpContent->GetScript()->SaveSnapshot(pWindow->GetCanvas()->GetImageOrNull(), mszSnapshot.Text(), getenv("HCP65_IDE_SNAPSHOT_PART"));
+				mpContent->GetScript()->SaveSnapshot(pWindow->GetCanvas()->ReadPixels(), mszSnapshot.Text(), getenv("HCP65_IDE_SNAPSHOT_PART"));
 			}
 			else
 			{
-				SavePNG(pWindow->GetCanvas()->GetImageOrNull(), mszSnapshot.Text());
+				SavePNG(pWindow->GetCanvas()->ReadPixels(), mszSnapshot.Text());
 			}
 			pWindow->Stop();
 		}
