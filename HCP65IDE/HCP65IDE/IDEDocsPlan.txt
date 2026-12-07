@@ -1,5 +1,12 @@
-The compiler's IDE parts written up (IDEDocsPlan.txt, plan, 2026-12-06)
-=======================================================================
+The IDE's documentation (IDEDocsPlan.txt, plan, 2026-12-06)
+===========================================================
+
+Two parts: the compiler's parts only the IDE uses, written up in the IDE's pages (part 1, planned 2026-12-06), and
+the pictures of the IDE in its pages (part 2, planned 2026-12-07).  Neither is a go-ahead to build.
+
+
+Part 1: the compiler's IDE parts written up
+-------------------------------------------
 
 Added 2026-12-05 and planned 2026-12-06 as NextIDEWork.txt's item 15; moved here on 2026-12-07, as it is
 documentation, not an IDE feature, and has no IDE code.  The pages it writes are the IDE's (Docs/ide/design).  Not
@@ -48,3 +55,78 @@ d. Of the parser's tests only TestCppParserRecovery and TestCppParserErrorRecove
 
 Checks when built: check_test_coverage.py -page on each page changed, with every one of these tests homed exactly
 once and none planned; the site's strict build with the pages; the cpp blocks, if any, through hcp65index -examples.
+
+
+Part 2: the pictures
+--------------------
+
+What I asked for (2026-12-07): the IDE's pages lack pictures showing how each feature works; they are drawn by
+scripts (Checks/IDEImages.py, which the site's build runs; I chose generated pictures over hand-taken ones), and
+"Run the IDE in at least Full HD resolution to get pictures but try and crop pictures to only the demonstrated
+feature."  NextIDEWork.txt's item 18 drew the first two (the window, index.md; Go to File, navigation.md) from
+Checks/Input/Pictures, at the checks' 1280 by 800.
+
+What there is (checked 2026-12-07):
+  - HCP65IDERef draws on a reference screen of 2560 by 1440 (HCP65IDERef.cpp); the IDE sizes its window 1280 by 800
+    before the script runs (IDEApp.cpp), and the checks depend on that size (what they scroll to).
+  - HCP65_IDE_SNAPSHOT saves the whole window as the script ends; HCP65_IDE_DIALOG_SNAPSHOT saves the first dialog the
+    script opens, in its own window, and cancels it (IDEImages.py's 'dialog').
+  - Popups, choosers, menus and the completion list are components in the window (WindowLib's CPopup is a
+    CContainer), so a window's snapshot has them; dialogs (Go to, Find in Files, the refactorings', Settings) are
+    windows of their own.
+  - Every component knows its place in the window (GetPosition, GetActualSize), and every tool window is a dock pane
+    with an ID (IDE_USAGES_ID "FindUsages", IDE_BUILD_ID "Build"...).  Nothing prints or saves a part of the window yet.
+  - The script can open files, move the caret, run any command, open the Go to dialog with a pattern, type into what
+    has the keys and press keys (HCP65_IDE_EDIT, HCP65_IDE_DEBUG, HCP65_IDE_DIALOG_KEYS).  The debugger's need the
+    emulators and TestHCP65Lib's BootCard.img (CLAUDE.md, the debugger checks).
+
+Proposed (to be decided, below):
+A. Full HD: a scripted run sizes its window from HCP65_IDE_WINDOW_SIZE ("1920x1080"), read where it is sized now;
+   unset, 1280 by 800, so the checks are unchanged.  IDEImages.py sets it for every picture.
+B. Cropped by name: HCP65_IDE_SNAPSHOT_PART names what the picture shows, and the IDE saves only that rectangle,
+   with a margin of 8 pixels, clipped to the window: a dock pane by its ID (FindUsages, Build, Hierarchy...), editor
+   (the active editor's pane), popup (the open popup, chooser, menu or list), menubar, toolbar, or several joined by
+   + (editor+popup: the completion list with the lines it is over).  A part that isn't there fails the picture.
+   Named, not given as coordinates, so a picture follows a change to the layout.  IDEImages.py's IMAGES gains 'part'.
+   A dialog's picture stays the dialog's whole window.  The window's picture (index.md) is the only one not cropped.
+C. Drawn at 1:1, not scaled: a crop is the size the IDE draws it, and the page shows it no wider than its column.
+D. The solution: Checks/Input/Pictures grows with each picture, kept to the Shapes and Geometry the pages use as
+   examples, with what a feature needs added (a second class for a hierarchy, a TODO, a breakpoint...).  The git
+   pictures need a change that isn't committed: their run copies the solution into a scratch git repository first.
+E. The pictures, page by page (what each shows; its part):
+   index.md            the window at 1920 by 1080 (whole); a right-click menu on a tab (editor+popup)
+   solutions.md        Solution Explorer with a workspace of two solutions (SolutionExplorer)
+   editor.md           code completion's list after "->" (editor+popup); a box selection (editor); what the editor
+                       shows: an error's underline and its tool tip, the gutter's marks (editor+popup)
+   navigation.md       Go to File (dialog, drawn); Go to Implementation's chooser (editor+popup); Quick Documentation
+                       (editor+popup); Type and Call Hierarchy (Hierarchy); Recent Files (popup); the Switcher
+                       (popup); breadcrumbs and a sticky line (editor); Bookmarks (Bookmarks); Find and Replace in the
+                       file (editor); Find Usages grouped (FindUsages); Find in Files (dialog); Find Duplicates
+                       (Duplicates); TODO (TODO)
+   building.md         the run configuration on the toolbar (toolbar+popup); Edit Build Configurations (dialog); a
+                       build with an error (Build); Indexing (Indexing); a listing beside the code (editor); Run
+                       Configurations (dialog); a program's output (Run)
+   debugging.md        stopped at a breakpoint (editor); the Debug tab (Debug); Call Stack, Locals and Watch (their
+                       panes); QuickWatch (dialog); a data tip (editor+popup); New Data Breakpoint (dialog)
+   git.md              the colours in Solution Explorer (SolutionExplorer); change bars and a change's popup
+                       (editor+popup); a diff tab (editor)
+   claude-tab.md       the Claude tab with a request and the stand-in's answer (Claude)
+   settings.md         Settings' Keymap page (dialog)
+   templates.md        New File (dialog); File and Code Templates (dialog)
+   documentation.md    a page and its preview side by side (editor)
+   refactoring/        index.md: the Refactor menu (popup) and Alt+Enter's list (editor+popup); each refactoring's
+                       dialog, one a page: Rename, Change Signature, Extract Method, Extract Superclass, Pull Members
+                       Up, Move to Namespace, Safe Delete, Encapsulate Field (dialogs), Introduce Variable's choice of
+                       expressions (editor+popup), and a Problems Detected dialog
+   checks.md, building-the-ide.md and the design pages: none.
+   About 60 pictures.  Each goes under the paragraph that describes what it shows, with alt text saying what is in it.
+F. The two drawn for item 18 are drawn again: the window at 1920 by 1080, Go to File as it is (a dialog).
+G. Checks when built: IDEImages.py --all draws every picture; each looked at by me before it is committed; the
+   site's strict build (images are items of HCP65IDE.vcxproj, check_files.py); the IDE's checks unchanged (A).
+
+Questions for me, one at a time (not yet asked):
+  Q1  Cropping: by named parts in the IDE (B, recommended), or by coordinates written in IMAGES, cropped in Python.
+  Q2  The list (E): all of it, or which pages first.
+  Q3  The debugger's pictures: drawn with the emulators like the debugger checks (IDEImages.py then needs them built
+      and BootCard.img made), or left out.
+  Q4  The refactorings: the dialog only (E), or the code before and after as well.
