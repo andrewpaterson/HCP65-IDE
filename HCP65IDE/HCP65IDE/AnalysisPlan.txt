@@ -682,7 +682,8 @@ B2. Integer width (the 65 targets; the platform gap).
   you type.  Measured on 32 and 64 bit hosts: signed overflow about 8 times as common in AI C++ (Mahmud); integer
   overflow mistakes more likely with an assistant (Perry); overflow in allocation sizes is what pattern tools miss
   (Blain).  That an agent trained on 32 bit int code gets 16 bit int wrong is extrapolation; no study looked.  This is
-  CCL work: the SemanticLayerPlan session restructures the check, so coordinate before touching it.
+  CCL work.  (2026-11-29: the SemanticLayerPlan session was restructuring the check, so coordinate first.  That plan
+  finished 2026-12-06, CCL bdf946fb3, so nothing waits on it; the shared checkout's rules hold as for any change.)
   Portability (question 6): a project built for the host and a 65 target (BaseLib is) is indexed for one
   configuration.  An inspection could check a host-configured file's arithmetic as the 65 target types it.
 
@@ -841,7 +842,7 @@ CommonLibraries asks for them today.  The recommendation: one library beside Ind
 part depending only on CCL and BaseLib so it can move down to CommonLibraries if a program there ever wants it; what
 the compiler itself should say in a build (the 16 bit warnings, B2) stays in CCL and is wrapped as inspections.  It
 keeps the inspections out of CCL, which other sessions restructure under proofs (SemanticLayerPlan,
-ConsolidationPlan).
+ConsolidationPlan; both finished since, 2026-12-06 and 2026-12-01).
 
 
 C. Changes: the before and after.  Outlined.
@@ -952,7 +953,7 @@ TestInspectionLib: code each check must flag and code like it that it must not),
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, LockConsistency.
   10. Stubs and slips, unsafe buffers (6 and 7).
-  11. B2's 16 bit findings in the command (CCL, coordinated with the SemanticLayerPlan session).
+  11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
   12. B3, as question 2 is answered.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
