@@ -89,6 +89,7 @@
     <ClCompile Include="TestRedundantDeclaration.cpp" />
     <ClCompile Include="TestUnreachableCode.cpp" />
     <ClCompile Include="TestNameVariantPair.cpp" />
+    <ClCompile Include="TestDeadOption.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

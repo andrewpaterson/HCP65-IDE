@@ -24,6 +24,7 @@ void TestTemplateOneInstantiation(void);
 void TestRedundantDeclaration(void);
 void TestUnreachableCode(void);
 void TestNameVariantPair(void);
+void TestDeadOption(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -59,6 +60,7 @@ int __cdecl main(void)
 	TestRedundantDeclaration();
 	TestUnreachableCode();
 	TestNameVariantPair();
+	TestDeadOption();
 
 	MemoryKill();
 	TypeConverterKill();

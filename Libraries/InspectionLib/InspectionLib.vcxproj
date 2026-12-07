@@ -34,6 +34,7 @@
     <ClCompile Include="UnusedFunction.cpp" />
     <ClCompile Include="UnusedLibraryFunction.cpp" />
     <ClCompile Include="DeadCluster.cpp" />
+    <ClCompile Include="DeadOption.cpp" />
     <ClCompile Include="ForwardingFunction.cpp" />
     <ClCompile Include="ConstantParameter.cpp" />
     <ClCompile Include="ConstantResult.cpp" />
@@ -60,6 +61,7 @@
     <ClInclude Include="UnusedFunction.h" />
     <ClInclude Include="UnusedLibraryFunction.h" />
     <ClInclude Include="DeadCluster.h" />
+    <ClInclude Include="DeadOption.h" />
     <ClInclude Include="ForwardingFunction.h" />
     <ClInclude Include="ConstantParameter.h" />
     <ClInclude Include="ConstantResult.h" />

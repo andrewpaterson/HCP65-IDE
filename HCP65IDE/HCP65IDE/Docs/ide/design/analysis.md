@@ -30,6 +30,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CRedundantDeclaration`] | A function declared in two files or more. |
 | [`CUnreachableCode`] | A statement after a jump in its block. |
 | [`CNameVariantPair`] | An unused function beside a used variant of its name. |
+| [`CDeadOption`] | A bool or enum field only ever set to one constant. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -421,6 +422,28 @@ other than its own has its name, as UnusedFunction judges.  The first run had di
 its 4 in CommonLibraries were [`Min`] beside `Min3`, `GetInt2` and `GetInt3` beside `GetInt`, and `ClearPrev` beside
 `Clear`, none of them a replaced version, so those markers were taken out.  Measured 2026-12-07 (Release): none in
 either repository.  Review until it has found some.
+
+## DeadOption
+
+AnalysisPlan.txt S1 (CleanupReview2's F13, a breakpoint's `bEnabled` never set false): a `bool` or enum field that is
+read, but that every write and its default initialiser set to the same constant, reported at its declaration.  The
+index says which references write ([`CPPUT_Write`]); what each writes is read from its line ([`CSourceLines`]):
+`= value` to the `;`, `,` or `)`, or an initialiser list's `(value)`.  A value that isn't `true`, `false`, a number
+or an enumerator (its scope taken off) leaves the field out.  The first run found 16 in HCP65-IDE and 46 in
+CommonLibraries, and each rule after it came from reading them:
+
+- A struct's flag set to `true` in one place was most of them: the struct is zeroed (`#!text memset`, `= {}`) and the flag
+  set when something is so.  So one write must start the field: its default initialiser, a constructor, or a member
+  whose name starts `Init`, `Clear`, `Reset` or `Zero`.  A class that zeroes itself (`memset(this, ...)`) is left out,
+  as its fields' starting value is that 0.
+- `&CBuildPlain::mbSize` in a table of options is written through: a reference with `&` before it, past `.`, `->`
+  and `::`, leaves the field out, as does one in a macro's arguments (`U_Enum(meAddressU)` takes its address).
+- [`CCTInt`]'s `mbDecimal` is written in `CppTokeniser.cpp`, a unit that didn't parse, so its writes aren't in the
+  index: a field whose name a unit that didn't parse has is left out.
+
+Measured 2026-12-07 (Release): none in HCP65-IDE; 6 in CommonLibraries, all options nothing changes:
+[`CMD5HashFile`]'s two reset flags, `CGerberParser`'s `mbSkipWhitespace`, [`SBC7Settings`]'s least squares and
+partition filter, and [`CWinInput`]'s `mbNotInitialised`.  Review: a tuning switch kept for experiments is one too.
 
 ## Threads
 

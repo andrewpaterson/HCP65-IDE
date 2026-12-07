@@ -52,6 +52,7 @@ to date.
 | RedundantDeclaration (review) | A function declared in two files or more: each declaration a copy to keep in step.  Listed once, at the first. | Declare it once, in a header the others include. |
 | UnreachableCode (review) | A statement after a `return`, `break`, `continue`, `goto` or `throw` in the same block.  Not one a `case`, `default` or label starts, nor one after a jump inside an `#if`. | Delete it, or move it before the jump. |
 | NameVariantPair (review) | A function nothing calls whose name, in the same scope, is a used one's with `Old`, `#!text New`, `Orig`, `Original`, `Backup`, `Legacy`, `V1` or `V2` taken off, put on or changed (`ParseOld` beside `Parse`). | Delete it with Safe Delete, or call it instead and delete the other. |
+| DeadOption (review) | A `bool` or enum field that is read, but that every assignment and its initialiser set to the same constant, one of them where the object starts (its initialiser, a constructor, or an `Init`, `Clear`, `Reset` or `Zero` member).  Not one whose address is taken. | Set it where it should change, or make it a constant and delete the code that tests it. |
 
 ## Keeping a finding out
 

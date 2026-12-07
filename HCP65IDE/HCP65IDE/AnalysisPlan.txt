@@ -1003,6 +1003,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      NameVariantPair done 2026-12-07, Review: none in either.  The first run's 4 were digit, Prev and Copy markers
      (Min beside Min3, ClearPrev beside Clear), so the markers are only Old, New, Orig, Original, Backup, Legacy, V1
      and V2.
+     DeadOption done 2026-12-07, Review: a read bool or enum field only ever set to one constant, one of its writes
+     where the object starts.  The first run's 16 and 46 were mostly zeroed structs' flags set true in one place; the
+     rules after reading them are on the design page.  HCP65-IDE none; CommonLibraries 6, all real.
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.

@@ -46,6 +46,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RedundantDeclaration.h"
 #include "UnreachableCode.h"
 #include "NameVariantPair.h"
+#include "DeadOption.h"
 #include "SourceLines.h"
 #include "Analysis.h"
 
@@ -132,7 +133,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[20];
+	CInspection*	apcInspections[21];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -155,7 +156,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[17] = NewMalloc<CRedundantDeclaration>();
 	apcInspections[18] = NewMalloc<CUnreachableCode>();
 	apcInspections[19] = NewMalloc<CNameVariantPair>();
-	for (i = 0; i < 20; i++)
+	apcInspections[20] = NewMalloc<CDeadOption>();
+	for (i = 0; i < 21; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -191,6 +193,17 @@ void CAnalysis::AddInspection(CInspection* pcInspection)
 void CAnalysis::AddUnparsed(const char* szFileName)
 {
 	maszUnparsed.Add(szFileName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The units that didn't parse: their names, as AddUnparsed was given them.
+//
+//////////////////////////////////////////////////////////////////////////
+CArrayChars* CAnalysis::GetUnparsed(void)
+{
+	return &maszUnparsed;
 }
 
 
