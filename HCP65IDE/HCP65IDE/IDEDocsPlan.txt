@@ -143,8 +143,10 @@ one window); Extract Superclass is drawn on CPoint, which has no base (a class w
 was then made to derive from the new class as a second base, so moved overrides stopped overriding; part 3 fixed
 that).  Drawing them found and fixed: QuickWatch's empty value, the data
 tip drawn 0 by 0, Safe Delete leaving an extern "C" behind, Encapsulate Field's unindented protected:, and Introduce
-Variable offering the function a call calls.  Open: the Run tab's picture (left out: it shows the emulator's absolute
-path).  Extract Superclass on a class that derives from another was open here; part 3 built it.
+Variable offering the function a call calls.  Extract Superclass on a class that derives from another was open here;
+part 3 built it.  The Run tab's picture was left out, as the tab prints full paths (the emulator's, the card's) and
+they named the home folder of whoever drew it; drawn 2026-12-07 (run-output.png, building.md) from a copy in a
+neutral folder under /tmp laid out as the checkout is (IDEImages.py's 'neutral'), so it names only /tmp.
 
 
 Part 3: Extract Superclass between a class and its base (planned 2026-12-07, answers folded in, built)
