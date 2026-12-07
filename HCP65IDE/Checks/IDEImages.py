@@ -86,6 +86,10 @@ PICTURES_CHANGED = {'copy': 'Pictures', 'solution': 'Namespaces.vcxproj', 'chang
 def Debugging(sImage, szSteps, asVariables={}):
 	return dict(DEBUGGING_COPY, card='Debugging.img', **dict(sImage, variables=dict({'OPEN': 'Debugging.cpp', 'BUILD': '1',
 		'EMULATOR': REFERENCE_EMULATOR, 'DEBUG': 'built,line:37,start,stopped,settled' + (',' + szSteps if szSteps else '')}, **asVariables)))
+#The Run tab's: main checks its answer, as a test does, and exits 0 when it is right, so the run ends green (the checks'
+#return 9, which keeps iTotal for debug-optimised, and would end red as if it had failed).  Line 54 is still main's last.
+DEBUGGING_PASSES = open(os.path.join(HERE, 'Input', 'Debugging', 'Debugging.cpp'), newline='').read().replace(
+	"\treturn iTotal + gszName[0] - 'D';", "\treturn (iTotal + gszName[0] - 'D' == 9) ? 0 : 1;")
 #Its Sum with an error a build reports: giMissing is declared nowhere.
 #A refactoring's three pictures (refactoring/*.md): the code before, the caret where it starts (szSelect selects first); its
 #dialog, opened by szDialog, with asDialog's variables (a name typed); and the code after, in a copy, that dialog answered
@@ -189,7 +193,7 @@ IMAGES = [
 	dict(DEBUGGING_COPY, **{'image': 'ide/images/build-listing.png', 'part': 'lines:50-56', 'variables': {
 		#After a build, the code main's call of Sum compiled to, shown under its line as its gutter mark's click shows it.
 		'WAIT_INDEX': '1', 'OPEN': 'Debugging.cpp', 'CARET': '53:2', 'LISTING': '53', 'BUILD': '1', 'DEBUG': 'built'}}),
-	Debugging({'image': 'ide/images/run-output.png', 'part': 'Run', 'neutral': True}, '', {
+	Debugging({'image': 'ide/images/run-output.png', 'part': 'Run', 'neutral': True, 'changes': {'Debugging.cpp': DEBUGGING_PASSES}}, '', {
 		#Start Without Debugging: the program written onto the card, the emulator's command line and what it printed,
 		#and the program's exit code.  Drawn in a neutral folder, as the tab prints full paths.
 		'DOCK': 'size:Run:260', 'DEBUG': 'built,command:Run.Start,ran'}),
