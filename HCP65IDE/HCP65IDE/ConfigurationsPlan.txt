@@ -404,6 +404,13 @@ C7. The projects move to the shared sheets
   C7-3. Windows: each solution opens in Visual Studio with no new warnings, lists only its MSVC configurations
      (Win32 and x64, or MSVC-x86 and MSVC-x64 once C11-2 is done), and builds and passes its tests in each.  Only I
      can do this (no Windows here).
+     In Visual Studio 2019 itself (2026-12-07, by the user, under way): TestBaseLib.sln, HCP65Emulator.sln and
+     LogiCim.sln load with no warning and build Release|MSVC-x64 (TestBaseLib's suite passes).  They also list the
+     rows' configurations, GCC-x64 and (TestBaseLib, TestBaseLibOnHCP65Plan T1) HCP65C816, and HCP65Emulator its
+     Reference: "only its MSVC configurations" was written before the rows (W1).  Two things a save does: a project
+     becomes CRLF with its empty elements split (W1, W3), and a solution with a configuration on one platform only
+     (HCP65Emulator's Reference|MSVC-x64) gains the other's rows (Reference|MSVC-x86, each project mapped to some
+     configuration of its own), reverted.  So a solution saved in Visual Studio is checked before it is committed.
      Done 2026-12-06 on the mended Windows machine, but for Visual Studio itself: CommonLibraries' Tests/Sweep.py
      built the 24 solutions on the test list with MSBuild 16.11 and MSVC 19.29 in Release|MSVC-x64, Release|MSVC-x86
      and Debug|MSVC-x64 (and Debug|MSVC-x86 where a Release one had failed), with no warnings (they are errors), and
