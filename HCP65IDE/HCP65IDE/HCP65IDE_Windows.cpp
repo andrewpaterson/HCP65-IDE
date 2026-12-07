@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "WinGdiLib/WinGDIWindowFactory.h"
 #include "WinInputLib/WinInput.h"
+#include "VulkanWindowLib/VulkanWinGDIWindowFactory.h"
 #include "IDEMain.h"
 
 
@@ -73,9 +74,36 @@ void SplitIDECommandLine(const char* szCommandLine, CArrayChars* paszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Takes szSwitch out of the command line's files: true if it was there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool RemoveIDESwitch(CArrayChars* paszArguments, const char* szSwitch)
+{
+	size	uiIndex;
+	bool	bFound;
+
+	bFound = false;
+	for (;;)
+	{
+		uiIndex = paszArguments->GetIndex(szSwitch);
+		if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
+		{
+			return bFound;
+		}
+		paszArguments->Remove(uiIndex);
+		bFound = true;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The IDE's window on Windows, showing the .sln, .vcxproj or
 // .hcp65workspace on the command line (or nothing).  More than
 // one solution are opened together, the first the startup solution.
+// -vulkan draws the windows with Vulkan and presents them through a
+// swapchain (CommonLibraries' WindowLib/Vulkan.txt), if there's a device
+// that can; otherwise, and without it, GDI.
 //
 //////////////////////////////////////////////////////////////////////////
 int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPTSTR lpCmdLine, int nCmdShow)
@@ -83,23 +111,21 @@ int PASCAL WinMain(HINSTANCE hInstance,	HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 	bool		bResult;
 	CArrayChars	aszSolutions;
 	int			iResult;
+	bool		bVulkan;
 
 	BreakOnAllocation(0);
 	StartIDE();
 
 	aszSolutions.Init();
 	SplitIDECommandLine((lpCmdLine != NULL) ? lpCmdLine : "", &aszSolutions);
+	bVulkan = RemoveIDESwitch(&aszSolutions, "-vulkan");
 
 	{
 		Ptr<CWinGDIWindowFactory>	pNativeFactory;
 		CWinInput					cWinInput;
 
 		//Rooted while the IDE runs.  Its windows hold it too, so it's freed after the last of them.
-		pNativeFactory = OMalloc<CWinGDIWindowFactory>(&gcMemoryAllocator,
-			hInstance,
-			hPrevInstance,
-			nCmdShow,
-			"HCP65IDE");
+		pNativeFactory = CreateVulkanOrGDIWindowFactory(bVulkan, &gcMemoryAllocator, hInstance, hPrevInstance, nCmdShow, "HCP65IDE");
 		ORoot()->Add(pNativeFactory);
 
 		//The app's input reads the devices from the XML, then adds these.

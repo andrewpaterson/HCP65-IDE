@@ -26,6 +26,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "WinRefLib/WinRefInput.h"
+#ifdef _WIN32
+#include "VulkanWindowLib/VulkanRefWindowFactory.h"
+#endif // _WIN32
 #include "IDEMain.h"
 
 
@@ -49,6 +52,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 // every one or every HCP65_IDE_FRAME_INTERVAL'th.
 // HCP65_IDE_CONTINUOUS ticks and paints as fast as it can rather than
 // sleeping until something is due.
+// HCP65_IDE_VULKAN draws the windows' canvases on a Vulkan device
+// (CVulkanRefWindowFactory, on Windows): the run fails if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool SetUpReferenceScreen(CWinRefWindowFactory* pcFactory)
@@ -72,6 +77,37 @@ static bool SetUpReferenceScreen(CWinRefWindowFactory* pcFactory)
 		return pcFactory->SetHashPresents(getenv("HCP65_IDE_PRESENT_HASH"), eHashArea);
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The reference screen's factory: its canvases in memory, or on a Vulkan
+// device with HCP65_IDE_VULKAN.  NULL, with an error, if that was asked
+// for and there's no device.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CWinRefWindowFactory> CreateReferenceFactory(void)
+{
+#ifdef _WIN32
+	Ptr<CVulkanRefWindowFactory>	pVulkanFactory;
+#endif // _WIN32
+
+	if (getenv("HCP65_IDE_VULKAN") == NULL)
+	{
+		return OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, IDE_REF_WINDOW_WIDTH, IDE_REF_WINDOW_HEIGHT, getenv("HCP65_IDE_FRAMES"));
+	}
+#ifdef _WIN32
+	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, IDE_REF_WINDOW_WIDTH, IDE_REF_WINDOW_HEIGHT, getenv("HCP65_IDE_FRAMES"));
+	if (pVulkanFactory->IsReady())
+	{
+		return pVulkanFactory;
+	}
+	gcLogger.Error2(__METHOD__, " HCP65_IDE_VULKAN is set but there's no Vulkan device.", NULL);
+#else
+	gcLogger.Error2(__METHOD__, " HCP65_IDE_VULKAN is set but the reference screen has Vulkan canvases only on Windows.", NULL);
+#endif // _WIN32
+	return NULL;
 }
 
 
@@ -103,27 +139,31 @@ int __cdecl main(int argc, char* argv[])
 		CWinRefInput				cRefInput;
 
 		//Rooted while the IDE runs.  Its windows hold it too, so it's freed after the last of them.
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, IDE_REF_WINDOW_WIDTH, IDE_REF_WINDOW_HEIGHT, getenv("HCP65_IDE_FRAMES"));
-		ORoot()->Add(pNativeFactory);
-		bResult = SetUpReferenceScreen(&pNativeFactory);
+		pNativeFactory = CreateReferenceFactory();
+		bResult = pNativeFactory.IsNotNull();
 		if (bResult)
 		{
-			cRefInput.Init();
-			bResult = RunIDE(&pNativeFactory, &cRefInput, &aszSolutions);
-			cRefInput.Kill();
+			ORoot()->Add(pNativeFactory);
+			bResult = SetUpReferenceScreen(&pNativeFactory);
+			if (bResult)
+			{
+				cRefInput.Init();
+				bResult = RunIDE(&pNativeFactory, &cRefInput, &aszSolutions);
+				cRefInput.Kill();
+			}
+			if (pNativeFactory->NumPixelsMisuses() > 0)
+			{
+				//Something drew on a canvas, or read it, while its pixels were lent (CCanvas::BeginPixels).
+				bResult = gcLogger.Error2(__METHOD__, " Canvases were drawn on while their pixels were lent [", IntToString(pNativeFactory->NumPixelsMisuses()), "] times.", NULL);
+			}
+			if (pNativeFactory->NumMissedChanges() > 0)
+			{
+				//An image was drawn again with other pixels but the same change stamp (CImage::Changed).
+				bResult = gcLogger.Error2(__METHOD__, " Images were drawn changed but not stamped [", IntToString(pNativeFactory->NumMissedChanges()), "] times.", NULL);
+			}
+			ORoot()->Remove(pNativeFactory);
+			pNativeFactory = NULL;
 		}
-		if (pNativeFactory->NumPixelsMisuses() > 0)
-		{
-			//Something drew on a canvas, or read it, while its pixels were lent (CCanvas::BeginPixels).
-			bResult = gcLogger.Error2(__METHOD__, " Canvases were drawn on while their pixels were lent [", IntToString(pNativeFactory->NumPixelsMisuses()), "] times.", NULL);
-		}
-		if (pNativeFactory->NumMissedChanges() > 0)
-		{
-			//An image was drawn again with other pixels but the same change stamp (CImage::Changed).
-			bResult = gcLogger.Error2(__METHOD__, " Images were drawn changed but not stamped [", IntToString(pNativeFactory->NumMissedChanges()), "] times.", NULL);
-		}
-		ORoot()->Remove(pNativeFactory);
-		pNativeFactory = NULL;
 	}
 
 	aszSolutions.Kill();
