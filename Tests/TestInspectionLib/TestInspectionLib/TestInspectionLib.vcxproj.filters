@@ -81,6 +81,9 @@
     <ClCompile Include="TestLongParameterList.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestHiddenArgumentMember.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

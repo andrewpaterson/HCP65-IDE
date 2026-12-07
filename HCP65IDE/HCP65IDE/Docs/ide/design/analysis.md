@@ -36,6 +36,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CUnusedResult`] | A function whose result no call reads. |
 | [`CFieldNeverWrittenAfterInit`] | A field only set where its object starts, always to the same constant. |
 | [`CLongParameterList`] | A function of eight parameters or more. |
+| [`CHiddenArgumentMember`] | A member set round a function's calls and put back: an argument those calls' code reads. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -567,6 +568,24 @@ in the message instead.  Measured 2026-12-07 (Release): 23 in HCP65-IDE, 136 in 
 20 read, 11 real (parameters a struct already holds, [`SIRInstruction`] and [`STextParserConfig`]; the float printer's
 format constants in three functions; three bools steering one function), 6 small, 3 right as they are (an `Init`
 taking one value per field, a table row's helper, an inline kernel), none wrong: 85%, 55% strict.  Review.
+
+## HiddenArgumentMember
+
+AnalysisPlan.txt S3 K3 (Fowler's Temporary Field, as a hidden argument): within one block of a body, a member saved to a local, set and put back
+after a call ([`CHiddenArgumentMember::IsSaved`], [`CHiddenArgumentMember::IsRestored`]), or set to `true`, 1 or 0
+and reset to the opposite after a call with no other write between ([`CHiddenArgumentMember::IsSet`]).  Only the
+body's own class's members ([`CHiddenArgumentMember::FindField`]): another object's, set round a call, is a test's
+setup.  Left out: a member every read of which is in an `if`'s condition, a guard against re-entrancy or an update's
+events ([`CHiddenArgumentMember::IsGuard`]; a mention in `Class()` isn't a read); one no other function reads (dead),
+or more than [`HIDDEN_ARGUMENT_MOST_READERS`] do (the class's state, [`CHiddenArgumentMember::IsFewReaders`]); one
+set so in [`HIDDEN_ARGUMENT_CONTEXT_FUNCTIONS`] functions of its class or more (a parser's scope, its context); and a
+function saving [`HIDDEN_ARGUMENT_SNAPSHOT_MEMBERS`] members or more (a snapshot round a nested parse).  One finding
+per function, at its first member's statement ([`CHiddenArgumentMember::Report`], after every body is read, as the
+context rule counts across them).  Measured 2026-12-07 (Release): before the last four rules 37 in HCP65-IDE and 82
+in CommonLibraries, of 20 read none real; after, 4 and 9.  Of those 13, 6 real (one or two readers a call or two
+down: the parser's `mbMemberName` and `mbLambdaDeclarator`, [`CVcxProject`]'s reading file and folder,
+DuplicatedCode's `mbLiteralsFree`), 7 right as they are (a visitor's context, whose callbacks' signature is fixed;
+a modal flag another class reads through a getter; a value reset round a nested call): 46%.  Review.
 
 ## Threads
 

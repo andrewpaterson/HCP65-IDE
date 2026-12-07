@@ -58,6 +58,7 @@ to date.
 | UnusedResult (review) | A function returning a value that every call discards (`F(...);`), judged by name; a library's says "in this solution".  Not one returning void, its own class or a parameter's type, a builder's pointer when its family's results are read, nor one whose address is taken. | Make it return void, or use the result where it is called. |
 | FieldNeverWrittenAfterInit (review) | A field that is read, but only ever set where its object starts (its initialiser, a constructor, an `Init`, `Clear`, `Reset` or `Zero` member), always to the same constant.  A `bool` or enum is DeadOption's. | Make it a constant (`static const` or `#define`) and delete the field. |
 | LongParameterList (review) | A function taking eight parameters or more; a virtual one once, at its base.  Not one whose parameters are all of one type, each named with a final digit (a matrix's elements). | Group the parameters that go together into a struct, or split the function. |
+| HiddenArgumentMember (review) | A function setting one of its class's members round the calls it makes and putting it back after (saving it to a local, or setting a flag and resetting it): the code those calls run reads it as an argument it isn't given.  Not a member only ifs' conditions read (a guard), one set so in three functions of its class or more (its context), one no other function reads or more than two do, nor a function saving three members or more. | Pass the member's value to the code that reads it as a parameter. |
 
 ## Keeping a finding out
 

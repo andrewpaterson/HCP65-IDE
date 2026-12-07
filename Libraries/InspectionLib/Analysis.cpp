@@ -52,6 +52,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "UnusedResult.h"
 #include "FieldNeverWrittenAfterInit.h"
 #include "LongParameterList.h"
+#include "HiddenArgumentMember.h"
 #include "SourceLines.h"
 #include "Analysis.h"
 
@@ -138,7 +139,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[26];
+	CInspection*	apcInspections[27];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -167,7 +168,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[23] = NewMalloc<CUnusedResult>();
 	apcInspections[24] = NewMalloc<CFieldNeverWrittenAfterInit>();
 	apcInspections[25] = NewMalloc<CLongParameterList>();
-	for (i = 0; i < 26; i++)
+	apcInspections[26] = NewMalloc<CHiddenArgumentMember>();
+	for (i = 0; i < 27; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

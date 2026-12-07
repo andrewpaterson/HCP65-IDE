@@ -95,6 +95,7 @@
     <ClCompile Include="TestUnusedResult.cpp" />
     <ClCompile Include="TestFieldNeverWrittenAfterInit.cpp" />
     <ClCompile Include="TestLongParameterList.cpp" />
+    <ClCompile Include="TestHiddenArgumentMember.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

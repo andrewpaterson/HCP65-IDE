@@ -30,6 +30,7 @@ void TestUnusedEnumerator(void);
 void TestUnusedResult(void);
 void TestFieldNeverWrittenAfterInit(void);
 void TestLongParameterList(void);
+void TestHiddenArgumentMember(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -71,6 +72,7 @@ int __cdecl main(void)
 	TestUnusedResult();
 	TestFieldNeverWrittenAfterInit();
 	TestLongParameterList();
+	TestHiddenArgumentMember();
 
 	MemoryKill();
 	TypeConverterKill();
