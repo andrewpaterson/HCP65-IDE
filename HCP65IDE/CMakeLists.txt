@@ -3,7 +3,8 @@
 # HCP65IDE shows its window on the X display; HCP65IDERef draws it on WinRefLib's reference screen, in
 # memory, for the checks (Checks/IDEChecks.py) to run without a display.  The checks themselves are in
 # Checks/IDEChecksAreas, a module for each area: __init__.py, moving.py, renaming.py, introducing.py, refactoring.py,
-# navigation.py, usages.py, editor.py, building.py, debugger.py and other.py.
+# navigation.py, usages.py, editor.py, building.py, debugger.py and other.py.  Checks/IDEImages.py draws the pictures
+# in the IDE's pages with HCP65IDERef the same way (the website's build runs it).
 #
 # 64-bit only: there is no 32-bit libX11 installed.  Needs libx11-dev.
 #

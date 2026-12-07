@@ -9,7 +9,9 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
 - `HCP65IDE/HCP65IDE`: the IDE, one class per feature (`IDE*.cpp`) reached through `CIDEContent`'s getters.
   Commands are named strings (`"Refactor.Rename"`, `"Navigate.FindUsages"`).
 - `HCP65IDE/Checks`: the IDE checks: `IDEChecks.py` (the runner and shared fixtures), `IDEChecksAreas/` (the checks,
-  a module for each area) and their solutions (`Input/`).
+  a module for each area) and their solutions (`Input/`).  `IDEImages.py` draws the pictures in the IDE's pages
+  with `HCP65IDERef`, each a scripted run listed in its `IMAGES`; the website's build (`../HCP65/web.py`) draws the
+  missing ones, and `web.py --ide-images` (or `IDEImages.py --all`) all of them.
 - `HCP65Build`: `hcp65build`, the command-line builder for HCP65 programs.
 - `HCP65Index`: `hcp65index`, which indexes solutions with IndexLib and writes the symbol table the website's
   references to code resolve against (`../HCP65/Website/DocsPlan.txt` D).

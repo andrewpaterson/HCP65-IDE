@@ -107,7 +107,7 @@ A press on a link:
 ## Building the website
 
 `Website.sln` is the website as a Visual Studio solution: its projects are Makefile projects, and building one
-runs its build command (`bash ../web.sh build`).  Their output goes to the Build tab, and its problems, each
+runs its build command (`python3 ../web.py build`).  Their output goes to the Build tab, and its problems, each
 `<file>:<line>:<column>: error:`, to the Problems tab.
 
 ## Files that aren't text
