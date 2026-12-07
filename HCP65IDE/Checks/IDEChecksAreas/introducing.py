@@ -247,6 +247,12 @@ CHECKS = [
 		'DEBUG': 'edit:selecttext:66:29-66:40,introducevariable,answered:1,printstatus'}),
 		[r'^Dialog \[Introduce Variable\] answered OK$', r'^Status: Introduced int iTwice = miScale \* 2: 2 occurrences replaced\.$'],
 		[r"can't"]),
+	('introduce-variable-call', dict(MakeNamespacesCopy(), **{
+		#The caret on a member function's name in its call: the call is offered, not the function it calls, which has
+		#no type to declare a variable with.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '37:19', 'DEBUG': 'edit:introducecandidates'}),
+		[r'^Expressions: pcPoint->Sum\(\) \| pcPoint->Sum\(\) \* giCount$'],
+		[r'Sum \|']),
 	('introduce-variable-choose', dict(MakeIntroduceVariableCopy(), **{
 		#With nothing selected the expressions the caret is in are offered, the innermost first, in a popup under it;
 		#the one chosen is selected and introduced.

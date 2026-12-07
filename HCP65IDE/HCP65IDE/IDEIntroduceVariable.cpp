@@ -355,6 +355,28 @@ void CIDEIntroduceVariable::FindReplaceWarnings(CIDERefactorUnit* pcUnit, CCPPSy
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether pcNode is what a call calls and is a function, which has no
+// type a variable could be declared with (a pointer to one has).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIntroduceVariable::IsCalledFunction(CIDERefactorUnit* pcUnit, CCPPSyntax* pcNode)
+{
+	CChars	szType;
+	bool	bTyped;
+
+	if (!pcNode->mpcParent || (pcNode->mpcParent->GetKind() != CPPS_CallExpression) || (((CCPPSyntaxCallExpression*)pcNode->mpcParent)->mpcCallee != pcNode))
+	{
+		return false;
+	}
+	szType.Init();
+	bTyped = pcUnit->AppendDeclaredType(pcNode, &szType);
+	szType.Kill();
+	return !bTyped;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The expressions the active editor's caret is in, from the innermost
 // out to the whole of the expression it is part of: where each is in the
 // text (masCandidates) and, on one line, how each is written (paszTexts).
@@ -401,6 +423,11 @@ size CIDEIntroduceVariable::FindCandidates(CArrayChars* paszTexts)
 			}
 			if (!cUnit.IsExpression(pcNode) || ((pcNode->miFirstToken == iLastFirst) && (pcNode->miLastToken == iLastLast)) || !cUnit.GetRange(pcNode, &sRange))
 			{
+				continue;
+			}
+			if (IsCalledFunction(&cUnit, pcNode))
+			{
+				//pcPoint->Sum of pcPoint->Sum(): only its call is a value.
 				continue;
 			}
 			iLastFirst = pcNode->miFirstToken;
