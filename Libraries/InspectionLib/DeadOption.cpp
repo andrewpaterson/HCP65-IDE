@@ -77,7 +77,8 @@ void CDeadOption::Inspect(CAnalysis* pcAnalysis)
 	mcEnums.Init();
 	mcEnumerators.Init();
 	CAnalysis::FindEnumerators(mpcIndex, &mcEnumerators);
-	FindUnparsedNames(pcAnalysis);
+	mcUnparsedNames.Init();
+	pcAnalysis->FindUnparsedNames(&mcUnparsedNames);
 	FindZeroedClasses();
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
 	{
@@ -126,50 +127,6 @@ void CDeadOption::Inspect(CAnalysis* pcAnalysis)
 	mcEnumerators.Kill();
 	mcEnums.Kill();
 	mcLines.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Every name the units that didn't parse have, in mcUnparsedNames.
-//
-//////////////////////////////////////////////////////////////////////////
-void CDeadOption::FindUnparsedNames(CAnalysis* pcAnalysis)
-{
-	CArrayChars*	paszUnparsed;
-	CArrayChars*	paszLines;
-	size			i;
-	size			j;
-	const char*		sz;
-	const char*		szStart;
-	CChars			szName;
-
-	mcUnparsedNames.Init();
-	paszUnparsed = pcAnalysis->GetUnparsed();
-	for (i = 0; i < paszUnparsed->NumElements(); i++)
-	{
-		paszLines = mcLines.Get(paszUnparsed->GetText(i));
-		for (j = 0; (paszLines != NULL) && (j < paszLines->NumElements()); j++)
-		{
-			sz = paszLines->GetText(j);
-			while (*sz != '\0')
-			{
-				if (!CTextNavigation::IsWordChar(*sz))
-				{
-					sz++;
-					continue;
-				}
-				szStart = sz;
-				while (CTextNavigation::IsWordChar(*sz))
-				{
-					sz++;
-				}
-				szName.Init(szStart, 0, (size)(sz - szStart));
-				mcUnparsedNames.Put(szName.Text(), 1);
-				szName.Kill();
-			}
-		}
-	}
 }
 
 

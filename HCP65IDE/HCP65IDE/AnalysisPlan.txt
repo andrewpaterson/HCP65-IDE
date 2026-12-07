@@ -1006,6 +1006,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      DeadOption done 2026-12-07, Review: a read bool or enum field only ever set to one constant, one of its writes
      where the object starts.  The first run's 16 and 46 were mostly zeroed structs' flags set true in one place; the
      rules after reading them are on the design page.  HCP65-IDE none; CommonLibraries 6, all real.
+     UnusedField done 2026-12-07, Review: a public or protected field nothing reads ("in this solution" for a
+     library's).  First run 191; after its rules (code not all in the solution, statics, layouts, hash keys) 8 and 91;
+     of 20 read, 14 real, 2 small, 4 wrong (two gave rules).
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.

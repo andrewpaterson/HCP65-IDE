@@ -51,7 +51,6 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	void			FindUnparsedNames(CAnalysis* pcAnalysis);
 	void			FindZeroedClasses(void);
 	bool			IsZeroed(CCPPIndexSymbol* pcField);
 	bool			IsOption(SCPPIndexLocation* psDeclaration);

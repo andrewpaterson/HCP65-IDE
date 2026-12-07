@@ -47,6 +47,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "UnreachableCode.h"
 #include "NameVariantPair.h"
 #include "DeadOption.h"
+#include "UnusedField.h"
 #include "SourceLines.h"
 #include "Analysis.h"
 
@@ -133,7 +134,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[21];
+	CInspection*	apcInspections[22];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -157,7 +158,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[18] = NewMalloc<CUnreachableCode>();
 	apcInspections[19] = NewMalloc<CNameVariantPair>();
 	apcInspections[20] = NewMalloc<CDeadOption>();
-	for (i = 0; i < 21; i++)
+	apcInspections[21] = NewMalloc<CUnusedField>();
+	for (i = 0; i < 22; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -198,17 +200,6 @@ void CAnalysis::AddUnparsed(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The units that didn't parse: their names, as AddUnparsed was given them.
-//
-//////////////////////////////////////////////////////////////////////////
-CArrayChars* CAnalysis::GetUnparsed(void)
-{
-	return &maszUnparsed;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // szFileName (a full path) is one of a program's in the solution: a
 // project that isn't a library lists it.
 //
@@ -216,6 +207,50 @@ CArrayChars* CAnalysis::GetUnparsed(void)
 void CAnalysis::AddProgramFile(const char* szFileName)
 {
 	mcProgramFiles.Put(szFileName, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every name the units that didn't parse have, added to pcDest
+// (initialised): what they do with a symbol isn't in the index.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::FindUnparsedNames(CMapStringInt* pcDest)
+{
+	CArrayChars		aszLines;
+	size			i;
+	size			j;
+	const char*		sz;
+	const char*		szStart;
+	CChars			szName;
+
+	for (i = 0; i < maszUnparsed.NumElements(); i++)
+	{
+		aszLines.Init();
+		CSourceLines::Read(maszUnparsed.GetText(i), &aszLines);
+		for (j = 0; j < aszLines.NumElements(); j++)
+		{
+			sz = aszLines.GetText(j);
+			while (*sz != '\0')
+			{
+				if (!CTextNavigation::IsWordChar(*sz))
+				{
+					sz++;
+					continue;
+				}
+				szStart = sz;
+				while (CTextNavigation::IsWordChar(*sz))
+				{
+					sz++;
+				}
+				szName.Init(szStart, 0, (size)(sz - szStart));
+				pcDest->Put(szName.Text(), 1);
+				szName.Kill();
+			}
+		}
+		aszLines.Kill();
+	}
 }
 
 

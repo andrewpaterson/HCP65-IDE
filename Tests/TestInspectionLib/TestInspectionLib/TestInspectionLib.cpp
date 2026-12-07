@@ -25,6 +25,7 @@ void TestRedundantDeclaration(void);
 void TestUnreachableCode(void);
 void TestNameVariantPair(void);
 void TestDeadOption(void);
+void TestUnusedField(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -61,6 +62,7 @@ int __cdecl main(void)
 	TestUnreachableCode();
 	TestNameVariantPair();
 	TestDeadOption();
+	TestUnusedField();
 
 	MemoryKill();
 	TypeConverterKill();

@@ -31,6 +31,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CUnreachableCode`] | A statement after a jump in its block. |
 | [`CNameVariantPair`] | An unused function beside a used variant of its name. |
 | [`CDeadOption`] | A bool or enum field only ever set to one constant. |
+| [`CUnusedField`] | A public or protected field nothing reads. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -444,6 +445,26 @@ CommonLibraries, and each rule after it came from reading them:
 Measured 2026-12-07 (Release): none in HCP65-IDE; 6 in CommonLibraries, all options nothing changes:
 [`CMD5HashFile`]'s two reset flags, `CGerberParser`'s `mbSkipWhitespace`, [`SBC7Settings`]'s least squares and
 partition filter, and [`CWinInput`]'s `mbNotInitialised`.  Review: a tuning switch kept for experiments is one too.
+
+## UnusedField
+
+AnalysisPlan.txt S1 (the unused checks widened, 7 of the review rows): a public or protected field nothing reads,
+written or not (a private one is UnusedPrivateMember's).  A library's field may be read by a program the solution
+doesn't have, so as with UnusedLibraryFunction its finding says "in this solution" and stays in Review (question 13,
+2026-12-07).  The first run found 191; reading them gave the rules that leave out:
+
+- a class whose code isn't all in the solution: a member function declared and not defined (not a virtual, which may
+  be pure).  X11Lib's headers are included by solutions that don't compile its `.cpp` files: 34 of the first run's.
+- a static member: a template names it through its parameter (`M::NotFound`).
+- a layout's fields: a struct with a field whose name has pad, reserved, unused or spare in it, a file with
+  `#pragma pack`, and a hash map's or set's key (hashed and compared whole, [`SCPPHeaderPlace`]).
+- a test's, one a macro declares, and one whose name a unit that didn't parse has
+  ([`CAnalysis::FindUnparsedNames`]).
+
+Of 20 read after the first rules, 14 were real and 2 small (a magic number never checked); of the 4 wrong, two gave
+the last two rules, one is read only in HCP65-IDE (right "in this solution"), and one,
+[`CFatInfoSectorCache::muiCaches`], is held in place by the W65C816 assembly's offsets.  Measured 2026-12-07
+(Release): 8 in HCP65-IDE, 91 in CommonLibraries.
 
 ## Threads
 

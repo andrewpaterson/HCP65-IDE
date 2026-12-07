@@ -45,6 +45,9 @@
     <ClCompile Include="UnusedFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="UnusedField.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedLibraryFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -120,6 +123,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedFunction.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnusedField.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedLibraryFunction.h">

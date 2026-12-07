@@ -90,6 +90,7 @@
     <ClCompile Include="TestUnreachableCode.cpp" />
     <ClCompile Include="TestNameVariantPair.cpp" />
     <ClCompile Include="TestDeadOption.cpp" />
+    <ClCompile Include="TestUnusedField.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

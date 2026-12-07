@@ -55,7 +55,7 @@ public:
 			void					AddInspections(const char* szOnly = NULL);
 			void					AddInspection(CInspection* pcInspection);
 			void					AddUnparsed(const char* szFileName);
-			CArrayChars*			GetUnparsed(void);
+			void					FindUnparsedNames(CMapStringInt* pcDest);
 			void					AddProgramFile(const char* szFileName);
 			bool					IsProgramFile(const char* szFileName);
 			void					Run(void);

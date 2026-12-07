@@ -66,6 +66,9 @@
     <ClCompile Include="TestDeadOption.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestUnusedField.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
