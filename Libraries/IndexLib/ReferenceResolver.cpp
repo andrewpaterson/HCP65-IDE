@@ -22,6 +22,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <ctype.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "CppCompilerLib/CppTokeniser.h"
 #include "WorkspaceIndex.h"
 #include "MarkdownSpans.h"
 #include "ReferenceResolver.h"
@@ -545,8 +546,10 @@ bool CReferenceResolver::IsFileReference(const char* szText)
 //
 // Whether a plain code span is worth a warning if it names a symbol: not
 // a file, not code in another language (inlinehilite's `#!asm lda`, or
-// `#!text abs` for a word that isn't C++), and not a name of one or two
-// letters (the registers X, Y, S, PC).
+// `#!text abs` for a word that isn't C++), not a name of one or two
+// letters (the registers X, Y, S, PC), and not a keyword: `__cdecl` and
+// `restrict` are the language's, even where a header #defines them for
+// another compiler (BaseLib's Define.h).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CReferenceResolver::CouldBeReference(const char* szText)
@@ -555,7 +558,7 @@ bool CReferenceResolver::CouldBeReference(const char* szText)
 	CChars	szRest;
 	bool	bCould;
 
-	if (((szText[0] == '#') && (szText[1] == '!')) || IsFileReference(szText))
+	if (((szText[0] == '#') && (szText[1] == '!')) || IsFileReference(szText) || IsKeyword(szText))
 	{
 		return false;
 	}
@@ -566,6 +569,34 @@ bool CReferenceResolver::CouldBeReference(const char* szText)
 	szRest.Kill();
 	szName.Kill();
 	return bCould;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szText is a C++ keyword the compiler knows (with MSVC's and
+// GCC's extension keywords: __cdecl, __restrict...) or one C has and C++
+// hasn't (restrict, _Bool...).  Not the contextual final and override,
+// which are names too.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CReferenceResolver::IsKeyword(const char* szText)
+{
+	static const char*	aszCKeywords[] = { "restrict", "_Alignas", "_Alignof", "_Atomic", "_Bool", "_Complex", "_Generic", "_Imaginary", "_Noreturn", "_Static_assert", "_Thread_local" };
+	size				i;
+
+	if (IsCPPKeyword(szText, strlen(szText), false))
+	{
+		return true;
+	}
+	for (i = 0; i < sizeof(aszCKeywords) / sizeof(const char*); i++)
+	{
+		if (strcmp(aszCKeywords[i], szText) == 0)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

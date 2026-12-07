@@ -26,8 +26,9 @@ declaration; an enumerator can leave out its enum; a file is named by the end of
 | Edit a page | Its references are resolved again as you type. |
 
 A reference that names nothing is an error, underlined and in the Problems tab, as the website's build fails on
-it.  A plain code span that names a real symbol is a warning: it could be a reference.  A span that isn't C++ but
-looks like it is written with a language, `` `#!text abs` ``.
+it.  A plain code span that names a real symbol is a warning: it could be a reference.  A keyword isn't one, even where
+a header `#define`s it (`__cdecl`, `restrict`).  A span that isn't C++ but looks like it is written with a language,
+`` `#!text abs` ``.
 
 What the open solutions don't have (a kernal structure named in a compiler page while only the IDE's solution is
 open) is looked up in the website's symbol table, which its build keeps in `.symbols` beside its `mkdocs.yml`:

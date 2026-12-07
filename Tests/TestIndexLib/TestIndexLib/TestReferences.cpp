@@ -14,8 +14,9 @@
 // references (an overload with and without its parameters, an enumerator
 // with and without its enum, files), broken ones, plain spans that could
 // be references and ones that couldn't (a made-up name, code, a .cpp
-// file's main, a register, another language, a file), link texts, an
-// escaped bracket, a definition, a fence and an HTML comment.
+// file's main, a register, another language, a file, keywords a header
+// #defines), link texts, an escaped bracket, a definition, a fence and an
+// HTML comment.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestReferencesPage(void)
@@ -29,7 +30,7 @@ void TestReferencesPage(void)
 
 	cTable.Init(NULL);
 	AssertTrue(cTable.Read(TEST_REFERENCES_FOLDER "Symbols.txt"));
-	AssertSize(9, cTable.NumEntries());
+	AssertSize(11, cTable.NumEntries());
 	aszFiles.Init();
 	AssertTrue(CReferenceResolver::ReadFiles(TEST_REFERENCES_FOLDER "Files.txt", &aszFiles));
 	AssertSize(5, aszFiles.NumElements());

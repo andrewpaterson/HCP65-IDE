@@ -74,7 +74,8 @@ typedef CArrayTemplate<SPageReference>	CArrayPageReferences;
 //    [`MAX_ITEMS`] (its key is "#MAX_ITEMS").
 //  - A file by the end of its path among the files given: [`BaseLib/Chars.h`].
 //A plain code span that names a symbol whose place is in a header, by a name of three letters or more, could be a
-//reference: a warning.  Not one in another language (`#!asm lda`, `#!text abs`), nor a file.
+//reference: a warning.  Not one in another language (`#!asm lda`, `#!text abs`), nor a file, nor a keyword (`__cdecl`,
+//`restrict`: the language's, even where a header #defines it for another compiler).
 class CReferenceResolver
 {
 protected:
@@ -93,6 +94,7 @@ public:
 
 	static bool			IsFileReference(const char* szText);
 	static bool			CouldBeReference(const char* szText);
+	static bool			IsKeyword(const char* szText);
 	static bool			IsInHeader(SSymbolTableEntry* psEntry);
 	static void			SplitName(const char* szKey, CChars* pszName, CChars* pszRest);
 	static bool			SplitParameters(const char* szText, CArrayChars* paszParameters, CChars* pszAfter);

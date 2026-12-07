@@ -1,4 +1,6 @@
 #MAX_SHAPES	macro	Lib/Shapes/Shape.h	3
+#__cdecl	macro	Lib/Shapes/Shape.h	1
+#restrict	macro	Lib/Shapes/Shape.h	2
 CShape	class	Lib/Shapes/Shape.h	5
 CShape::GetSides() const	function	Lib/Shapes/Shape.h	13
 CShape::Init(char const*, int)	function	Lib/Shapes/Shape.h	12
