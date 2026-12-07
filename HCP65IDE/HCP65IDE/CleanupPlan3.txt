@@ -622,7 +622,10 @@ P5. BL CommandBuild runs a Makefile project's command line through the shell raw
 
     Built 2026-12-01.  AddMakefileCommand expands the command line's macros (CVcxProject::ExpandMacros, with the
     solution's folder) before the shell has it; the build's description shows it expanded.  The quoting for cmd.exe
-    on Windows (likely) isn't changed: it can't be tried here.  TestBuildLib's TestBuildMakefile builds
+    on Windows (likely) isn't changed: it can't be tried here.  (Tried on Windows 2026-12-07: it was wrong, echo "a b"
+    printed \"a b\" and an if exist "..." found nothing; ThreadLib's CProcess now gives cmd.exe what follows /c as it
+    is written, cmd.exe /S /C "<command>", CommonLibraries' TestThreadLib TestProcessCommandInterpreter.)
+    TestBuildLib's TestBuildMakefile builds
     Input/Makefile/Macros.vcxproj (echo $(ProjectName) built as $(Configuration)), failing on the old code.  IDEChecks.py
     passes (677), TestBuildLib (1246).
 P6. Refactorings that change the disk before they know they can finish.  [c unless said]
