@@ -46,12 +46,13 @@ public:
 			void					Init(CCPPIndex* pcIndex, const char* szRoot);
 	virtual	void					Kill(void);
 
-			void					AddInspections(void);
+			void					AddInspections(const char* szOnly = NULL);
 			void					AddInspection(CInspection* pcInspection);
 			void					AddUnparsed(const char* szFileName);
 			void					Run(void);
 
 			CCPPIndex*				GetIndex(void);
+			CInspection*			GetInspection(const char* szName);
 			bool					IsAnalysed(const char* szFileName);
 			void					AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage);
 

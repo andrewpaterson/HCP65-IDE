@@ -960,6 +960,11 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      (CAnalysis::GetCountsFile, ReadCounts, WriteCounts; the check analyse-last-run).  Step 1 is complete.
   2. R1: the solution's fingerprints and the groups of identical functions and runs (question 10: repetition
      first after the framework).
+     Done 2026-12-07: DuplicatedCode (InspectionLib), over CCPPIndexBodies (CommonLibraries 96766a678, 316b927e1),
+     a Warning after samples of 20 read in HCP65-IDE (20 real) and CommonLibraries (19); 84 findings in HCP65-IDE,
+     920 in CommonLibraries; 30 MB for the bodies, 0.05 s a run.  Literals must be the same (the kind alone matched
+     every test's asserts); declarations that set nothing and a local's calls with no arguments don't count; where
+     groups overlap only the biggest is listed.  Docs/ide/design/analysis.md, DuplicatedCode, has the measurements.
   3. The same knowledge in other text: RepeatedValueSet with EnumFactScatter, and HelperBypassed, with Step 0b
      S6's changes (70% each as prototyped, and the kind readers found most).
   4. The dead, superseded and speculative code checks (the command's 2), the unused checks widened.

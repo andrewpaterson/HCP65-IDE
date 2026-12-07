@@ -1,0 +1,1121 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/Chars.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/HashMapPrimitiveTemplate.h"
+#include "BaseLib/StringHelper.h"
+#include "Analysis.h"
+#include "DuplicatedCode.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareDuplicateWindows(const void* pvLeft, const void* pvRight)
+{
+	SDuplicateWindow*	psLeft;
+	SDuplicateWindow*	psRight;
+
+	psLeft = (SDuplicateWindow*)pvLeft;
+	psRight = (SDuplicateWindow*)pvRight;
+	if (psLeft->ulHash != psRight->ulHash)
+	{
+		return (psLeft->ulHash < psRight->ulHash) ? -1 : 1;
+	}
+	if (psLeft->iBody != psRight->iBody)
+	{
+		return (psLeft->iBody < psRight->iBody) ? -1 : 1;
+	}
+	if (psLeft->iStatement != psRight->iStatement)
+	{
+		return (psLeft->iStatement < psRight->iStatement) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static uint64 MixDuplicateHash(uint64 ulHash, uint64 ulValue)
+{
+	ulHash ^= ulValue + 0x9E3779B97F4A7C15ULL + (ulHash << 6) + (ulHash >> 2);
+	return ulHash * 0x100000001B3ULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The places' key: equal for groups of the same places.
+//
+//////////////////////////////////////////////////////////////////////////
+static int64 GetDuplicatePlacesKey(CArrayDuplicatePlaces* pasPlaces, int32 iShift)
+{
+	uint64				ulHash;
+	size				i;
+	SDuplicatePlace*	psPlace;
+
+	ulHash = 0xCBF29CE484222325ULL;
+	for (i = 0; i < pasPlaces->NumElements(); i++)
+	{
+		psPlace = pasPlaces->Get(i);
+		ulHash = MixDuplicateHash(ulHash, (uint64)(uint32)psPlace->iBody);
+		ulHash = MixDuplicateHash(ulHash, (uint64)(uint32)(psPlace->iStatement + iShift));
+	}
+	return (int64)ulHash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::Init(void)
+{
+	CInspection::Init();
+	mpcBodies = NULL;
+	mbLiteralsFree = false;
+	maiWholeClass.Init();
+	masGroups.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::Kill(void)
+{
+	KillGroups(&masGroups);
+	maiWholeClass.Kill();
+	CInspection::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::KillGroups(CArrayDuplicateGroups* pasGroups)
+{
+	size	i;
+
+	for (i = 0; i < pasGroups->NumElements(); i++)
+	{
+		pasGroups->Get(i)->masPlaces.Kill();
+	}
+	pasGroups->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CDuplicatedCode::GetName(void)
+{
+	return "DuplicatedCode";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Measured 2026-12-07: 20 of 20 findings sampled in HCP65-IDE and 19 of
+// 20 in CommonLibraries were code written again (Docs/ide/design/
+// analysis.md).
+//
+//////////////////////////////////////////////////////////////////////////
+EInspectionTier CDuplicatedCode::GetTier(void)
+{
+	return IT_Warning;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The whole bodies written again, then the runs of statements (where
+// groups overlap, the biggest only), a finding at each place naming
+// another.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::Inspect(CAnalysis* pcAnalysis)
+{
+	KillGroups(&masGroups);
+	masGroups.Init();
+	maiWholeClass.ReInit();
+	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
+
+	FindWholeBodies();
+	FindRuns();
+	DropWholeRuns();
+	DropOverlapping();
+	Report(pcAnalysis);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Bodies of DUPLICATED_CODE_MINIMUM_TOKENS or more, between their
+// braces and boilerplate not counted, grouped by their hash and then
+// matched.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::FindWholeBodies(void)
+{
+	CArrayDuplicateWindows	asWindows;
+	CArrayDuplicateGroups	asGroups;
+	SDuplicateWindow*		psWindow;
+	SCPPIndexBody*			psBody;
+	SDuplicateGroup*		psGroup;
+	size					i;
+	size					j;
+	int32					iTokens;
+
+	asWindows.Init();
+	for (i = 0; i < mpcBodies->NumBodies(); i++)
+	{
+		maiWholeClass.Add(-1);
+		psBody = mpcBodies->GetBody(i);
+		iTokens = (int32)psBody->maiTokens.NumElements();
+		if (CountMeaningfulTokens(psBody) < DUPLICATED_CODE_MINIMUM_TOKENS)
+		{
+			continue;
+		}
+		psWindow = asWindows.Add();
+		psWindow->ulHash = HashTokens(psBody, 0, iTokens - 1);
+		psWindow->iBody = (int32)i;
+		psWindow->iStatement = -1;
+		psWindow->iCount = 0;
+	}
+	asGroups.Init();
+	GroupWindows(&asWindows, &asGroups);
+	asWindows.Kill();
+
+	for (i = 0; i < asGroups.NumElements(); i++)
+	{
+		psGroup = masGroups.Add();
+		memcpy(psGroup, asGroups.Get(i), sizeof(SDuplicateGroup));
+		psGroup->bWhole = true;
+		psGroup->bDropped = false;
+		for (j = 0; j < psGroup->masPlaces.NumElements(); j++)
+		{
+			maiWholeClass.SetValue((size)psGroup->masPlaces.Get(j)->iBody, (int)(masGroups.NumElements() - 1));
+		}
+	}
+	asGroups.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The runs: the shortest run long enough from each statement (a window),
+// grouped by hash and matched, then each group of windows chained to the
+// group of the next statements' windows at the same places, as far as
+// the same places go on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::FindRuns(void)
+{
+	CArrayDuplicateWindows	asWindows;
+	CArrayDuplicateGroups	asWindowGroups;
+
+	asWindows.Init();
+	AddWindows(&asWindows);
+	asWindowGroups.Init();
+	GroupWindows(&asWindows, &asWindowGroups);
+	asWindows.Kill();
+	ChainGroups(&asWindowGroups);
+	KillGroups(&asWindowGroups);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From each statement, the fewest statements of its block that are
+// DUPLICATED_CODE_MINIMUM_STATEMENTS (those inside them counted) and
+// DUPLICATED_CODE_MINIMUM_TOKENS, if the block has as many after it.
+// Boilerplate (IsBoilerplate) neither starts one nor counts: every
+// function's is alike once its locals are renamed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::AddWindows(CArrayDuplicateWindows* pasDest)
+{
+	size				i;
+	size				j;
+	size				k;
+	SCPPIndexBody*		psBody;
+	SCPPIndexStatement*	psFirst;
+	SCPPIndexStatement*	psStatement;
+	int32				iSize;
+	int32				iTokens;
+	SDuplicateWindow*	psWindow;
+	size				uiStatements;
+
+	for (i = 0; i < mpcBodies->NumBodies(); i++)
+	{
+		psBody = mpcBodies->GetBody(i);
+		uiStatements = psBody->masStatements.NumElements();
+		for (j = 0; j < uiStatements; j++)
+		{
+			psFirst = psBody->masStatements.Get(j);
+			if (IsBoilerplate(psBody, psFirst))
+			{
+				continue;
+			}
+			iSize = 0;
+			iTokens = 0;
+			for (k = j; k < uiStatements; k++)
+			{
+				psStatement = psBody->masStatements.Get(k);
+				if (psStatement->iBlock != psFirst->iBlock)
+				{
+					break;
+				}
+				if (IsBoilerplate(psBody, psStatement))
+				{
+					continue;
+				}
+				iSize += psStatement->iSize;
+				iTokens += psStatement->iLast - psStatement->iFirst + 1;
+				if ((iSize >= DUPLICATED_CODE_MINIMUM_STATEMENTS) && (iTokens >= DUPLICATED_CODE_MINIMUM_TOKENS))
+				{
+					psWindow = pasDest->Add();
+					psWindow->ulHash = HashTokens(psBody, psFirst->iFirst, psStatement->iLast);
+					psWindow->iBody = (int32)i;
+					psWindow->iStatement = (int32)j;
+					psWindow->iCount = (int32)(k - j + 1);
+					break;
+				}
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The windows of each hash split into groups that match (Matches), a
+// window that overlaps one of its group's in the same body left out.
+// Groups of two or more places go in pasDest.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::GroupWindows(CArrayDuplicateWindows* pasWindows, CArrayDuplicateGroups* pasDest)
+{
+	size				i;
+	size				uiStart;
+	size				j;
+	size				k;
+	size				uiGroups;
+	SDuplicateWindow*	psWindow;
+	SDuplicatePlace		sPlace;
+	SDuplicateGroup*	psGroup;
+	bool				bPlaced;
+	bool				bOverlaps;
+
+	pasWindows->TimSort(CompareDuplicateWindows);
+	uiStart = 0;
+	while (uiStart < pasWindows->NumElements())
+	{
+		uiGroups = pasDest->NumElements();
+		for (i = uiStart; (i < pasWindows->NumElements()) && (pasWindows->Get(i)->ulHash == pasWindows->Get(uiStart)->ulHash); i++)
+		{
+			psWindow = pasWindows->Get(i);
+			sPlace.iBody = psWindow->iBody;
+			sPlace.iStatement = psWindow->iStatement;
+			sPlace.iCount = psWindow->iCount;
+			bPlaced = false;
+			for (j = uiGroups; j < pasDest->NumElements(); j++)
+			{
+				psGroup = pasDest->Get(j);
+				if (!Matches(psGroup->masPlaces.Get(0), &sPlace))
+				{
+					continue;
+				}
+				bOverlaps = false;
+				for (k = 0; k < psGroup->masPlaces.NumElements(); k++)
+				{
+					if (Overlaps(psGroup->masPlaces.Get(k), &sPlace))
+					{
+						bOverlaps = true;
+						break;
+					}
+				}
+				if (!bOverlaps)
+				{
+					psGroup->masPlaces.Add(&sPlace);
+				}
+				bPlaced = true;
+				break;
+			}
+			if (!bPlaced)
+			{
+				psGroup = pasDest->Add();
+				psGroup->masPlaces.Init();
+				psGroup->masPlaces.Add(&sPlace);
+				psGroup->bWhole = false;
+				psGroup->bDropped = false;
+			}
+		}
+
+		//The groups of one place aren't kept.
+		for (j = pasDest->NumElements(); j > uiGroups; j--)
+		{
+			psGroup = pasDest->Get(j - 1);
+			if (psGroup->masPlaces.NumElements() < 2)
+			{
+				psGroup->masPlaces.Kill();
+				pasDest->RemoveAt(j - 1, true);
+			}
+		}
+		uiStart = i;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each group of windows whose places, a statement on, are another
+// group's (in the same blocks) goes on into it: a chain of them is one
+// run at each of its places, from its first group's window to its last's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::ChainGroups(CArrayDuplicateGroups* pasWindowGroups)
+{
+	CHashMapLongTemplate<int32>	cKeys;
+	CArrayInt					aiNext;
+	CArrayInt					aiHasPrevious;
+	size						i;
+	size						j;
+	int32*						piGroup;
+	int32						iGroup;
+	SDuplicateGroup*			psGroup;
+	SDuplicateGroup*			psNext;
+	SDuplicateGroup*			psLast;
+	SDuplicateGroup*			psRun;
+	SDuplicatePlace*			psPlace;
+	SDuplicatePlace*			psNextPlace;
+	SCPPIndexBody*				psBody;
+	bool						bSame;
+
+	cKeys.Init();
+	for (i = 0; i < pasWindowGroups->NumElements(); i++)
+	{
+		iGroup = (int32)i;
+		cKeys.Put(GetDuplicatePlacesKey(&pasWindowGroups->Get(i)->masPlaces, 0), &iGroup);
+	}
+	aiNext.Init();
+	aiHasPrevious.Init();
+	for (i = 0; i < pasWindowGroups->NumElements(); i++)
+	{
+		aiNext.Add(-1);
+		aiHasPrevious.Add(0);
+	}
+	for (i = 0; i < pasWindowGroups->NumElements(); i++)
+	{
+		psGroup = pasWindowGroups->Get(i);
+		piGroup = cKeys.Get(GetDuplicatePlacesKey(&psGroup->masPlaces, 1));
+		if ((piGroup == NULL) || (*piGroup == (int32)i))
+		{
+			continue;
+		}
+		psNext = pasWindowGroups->Get((size)*piGroup);
+		if (psNext->masPlaces.NumElements() != psGroup->masPlaces.NumElements())
+		{
+			continue;
+		}
+		bSame = true;
+		for (j = 0; j < psGroup->masPlaces.NumElements(); j++)
+		{
+			psPlace = psGroup->masPlaces.Get(j);
+			psNextPlace = psNext->masPlaces.Get(j);
+			psBody = mpcBodies->GetBody((size)psPlace->iBody);
+			if ((psNextPlace->iBody != psPlace->iBody) || (psNextPlace->iStatement != psPlace->iStatement + 1) ||
+				(psBody->masStatements.Get((size)psNextPlace->iStatement)->iBlock != psBody->masStatements.Get((size)psPlace->iStatement)->iBlock))
+			{
+				bSame = false;
+				break;
+			}
+		}
+		if (bSame)
+		{
+			aiNext.SetValue(i, *piGroup);
+			aiHasPrevious.SetValue((size)*piGroup, 1);
+		}
+	}
+
+	for (i = 0; i < pasWindowGroups->NumElements(); i++)
+	{
+		if (aiHasPrevious.GetValue(i))
+		{
+			continue;
+		}
+		psGroup = pasWindowGroups->Get(i);
+		psLast = psGroup;
+		for (iGroup = aiNext.GetValue(i); iGroup >= 0; iGroup = aiNext.GetValue((size)iGroup))
+		{
+			psLast = pasWindowGroups->Get((size)iGroup);
+		}
+		psRun = masGroups.Add();
+		psRun->masPlaces.Init();
+		psRun->bWhole = false;
+		psRun->bDropped = false;
+		for (j = 0; j < psGroup->masPlaces.NumElements(); j++)
+		{
+			psPlace = psRun->masPlaces.Add();
+			*psPlace = *psGroup->masPlaces.Get(j);
+			psPlace->iCount = psLast->masPlaces.Get(j)->iStatement + psLast->masPlaces.Get(j)->iCount - psPlace->iStatement;
+		}
+		VerifyGroup(psRun);
+	}
+	aiHasPrevious.Kill();
+	aiNext.Kill();
+	cKeys.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A chained run's places that don't match its first over the whole run,
+// or overlap one before them in the same body, taken out; dropped if
+// fewer than two are left.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::VerifyGroup(SDuplicateGroup* psGroup)
+{
+	size	i;
+	size	j;
+	bool	bKeep;
+
+	for (i = psGroup->masPlaces.NumElements(); i > 1; i--)
+	{
+		bKeep = Matches(psGroup->masPlaces.Get(0), psGroup->masPlaces.Get(i - 1));
+		for (j = 0; bKeep && (j < i - 1); j++)
+		{
+			if (Overlaps(psGroup->masPlaces.Get(j), psGroup->masPlaces.Get(i - 1)))
+			{
+				bKeep = false;
+			}
+		}
+		if (!bKeep)
+		{
+			psGroup->masPlaces.RemoveAt(i - 1, true);
+		}
+	}
+	if (psGroup->masPlaces.NumElements() < 2)
+	{
+		psGroup->bDropped = true;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A run that is the whole of each of its bodies, which are a group of
+// whole bodies, is that group's: dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::DropWholeRuns(void)
+{
+	size				i;
+	size				j;
+	SDuplicateGroup*	psGroup;
+	SDuplicatePlace*	psPlace;
+	int					iClass;
+	bool				bWhole;
+
+	for (i = 0; i < masGroups.NumElements(); i++)
+	{
+		psGroup = masGroups.Get(i);
+		if (psGroup->bWhole || psGroup->bDropped)
+		{
+			continue;
+		}
+		iClass = maiWholeClass.GetValue((size)psGroup->masPlaces.Get(0)->iBody);
+		bWhole = iClass >= 0;
+		for (j = 0; bWhole && (j < psGroup->masPlaces.NumElements()); j++)
+		{
+			psPlace = psGroup->masPlaces.Get(j);
+			bWhole = IsWholeBlock(psPlace) && (maiWholeClass.GetValue((size)psPlace->iBody) == iClass);
+		}
+		if (bWhole)
+		{
+			psGroup->bDropped = true;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where groups overlap (a run inside a whole body or a longer run, or
+// the same statements matched at another alignment), only the one of
+// most tokens times places is kept: the others are its parts, or show
+// again once it is fixed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::DropOverlapping(void)
+{
+	CArrayInt			aiOrder;
+	CArrayInt			aiScores;
+	CArrayTemplate<CArrayInt>	aaiTaken;	//Each body's places kept, pairs of their first and last tokens.
+	size				i;
+	size				j;
+	size				k;
+	SDuplicateGroup*	psGroup;
+	SDuplicatePlace*	psPlace;
+	CArrayInt*			paiTaken;
+	int32				iFirst;
+	int32				iLast;
+	int32				iTokens;
+	int					iGroup;
+	int					iMoved;
+	bool				bOverlaps;
+
+	aiOrder.Init();
+	aiScores.Init();
+	for (i = 0; i < masGroups.NumElements(); i++)
+	{
+		psGroup = masGroups.Get(i);
+		GetSpan(psGroup->masPlaces.Get(0), &iFirst, &iLast);
+		iTokens = iLast - iFirst + 1;
+		aiScores.Add(iTokens * (int)psGroup->masPlaces.NumElements());
+		if (psGroup->bDropped)
+		{
+			continue;
+		}
+		//Insertion by score, most first; groups of one score kept in their order.
+		iGroup = (int)i;
+		aiOrder.Add(iGroup);
+		for (j = aiOrder.NumElements() - 1; (j > 0) && (aiScores.GetValue((size)aiOrder.GetValue(j - 1)) < aiScores.GetValue(i)); j--)
+		{
+			iMoved = aiOrder.GetValue(j - 1);
+			aiOrder.SetValue(j, iMoved);
+			aiOrder.SetValue(j - 1, iGroup);
+		}
+	}
+
+	aaiTaken.Init();
+	aaiTaken.GrowToAtLeastNumElements(mpcBodies->NumBodies(), false);
+	for (i = 0; i < mpcBodies->NumBodies(); i++)
+	{
+		aaiTaken.Get(i)->Init();
+	}
+	for (i = 0; i < aiOrder.NumElements(); i++)
+	{
+		psGroup = masGroups.Get((size)aiOrder.GetValue(i));
+		bOverlaps = false;
+		for (j = 0; !bOverlaps && (j < psGroup->masPlaces.NumElements()); j++)
+		{
+			psPlace = psGroup->masPlaces.Get(j);
+			GetSpan(psPlace, &iFirst, &iLast);
+			paiTaken = aaiTaken.Get((size)psPlace->iBody);
+			for (k = 0; k + 1 < paiTaken->NumElements(); k += 2)
+			{
+				if ((iFirst <= paiTaken->GetValue(k + 1)) && (paiTaken->GetValue(k) <= iLast))
+				{
+					bOverlaps = true;
+					break;
+				}
+			}
+		}
+		if (bOverlaps)
+		{
+			psGroup->bDropped = true;
+			continue;
+		}
+		for (j = 0; j < psGroup->masPlaces.NumElements(); j++)
+		{
+			psPlace = psGroup->masPlaces.Get(j);
+			GetSpan(psPlace, &iFirst, &iLast);
+			paiTaken = aaiTaken.Get((size)psPlace->iBody);
+			paiTaken->Add(iFirst);
+			paiTaken->Add(iLast);
+		}
+	}
+	for (i = 0; i < aaiTaken.NumElements(); i++)
+	{
+		aaiTaken.Get(i)->Kill();
+	}
+	aaiTaken.Kill();
+	aiScores.Kill();
+	aiOrder.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding at each place of each group left, naming the first other
+// place in order of file and line, and how many more there are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
+{
+	size				i;
+	size				j;
+	SDuplicateGroup*	psGroup;
+	SDuplicatePlace*	psPlace;
+	SDuplicatePlace*	psOther;
+	SCPPIndexBody*		psBody;
+	CChars				szMessage;
+	size				uiOthers;
+	int32				iLine;
+	int32				iColumn;
+
+	for (i = 0; i < masGroups.NumElements(); i++)
+	{
+		psGroup = masGroups.Get(i);
+		if (psGroup->bDropped)
+		{
+			continue;
+		}
+		SortPlaces(pcAnalysis, &psGroup->masPlaces);
+		for (j = 0; j < psGroup->masPlaces.NumElements(); j++)
+		{
+			psPlace = psGroup->masPlaces.Get(j);
+			psBody = mpcBodies->GetBody((size)psPlace->iBody);
+			psOther = psGroup->masPlaces.Get((j == 0) ? 1 : 0);
+			uiOthers = psGroup->masPlaces.NumElements() - 2;
+
+			szMessage.Init();
+			if (psGroup->bWhole)
+			{
+				szMessage.Append(psBody->szName.Text());
+				szMessage.Append("'s body is the same as ");
+				AppendPlace(pcAnalysis, psOther, &szMessage);
+			}
+			else
+			{
+				szMessage.Append("These ");
+				szMessage.Append(CountStatements(psPlace));
+				szMessage.Append(" statements of ");
+				szMessage.Append(psBody->szName.Text());
+				szMessage.Append(" are also in ");
+				AppendPlace(pcAnalysis, psOther, &szMessage);
+			}
+			if (uiOthers == 1)
+			{
+				szMessage.Append(" and 1 other place");
+			}
+			else if (uiOthers > 1)
+			{
+				szMessage.Append(" and ");
+				szMessage.Append((int)uiOthers);
+				szMessage.Append(" other places");
+			}
+			if (psGroup->bWhole)
+			{
+				szMessage.Append(".  Keep one and call it from the others.");
+			}
+			else
+			{
+				szMessage.Append(".  Extract them into a function and call it in each place (Extract Method).");
+			}
+			GetPlace(psPlace, &iLine, &iColumn);
+			pcAnalysis->AddFinding(this, pcAnalysis->GetIndex()->GetFileName(psBody->uiFile), iLine, iColumn, szMessage.Text());
+			szMessage.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "CShape::Draw (Shape.cpp:12)": a place's function, file and line.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::AppendPlace(CAnalysis* pcAnalysis, SDuplicatePlace* psPlace, CChars* pszDest)
+{
+	SCPPIndexBody*	psBody;
+	CFileUtil		cFileUtil;
+	CChars			szFile;
+	int32			iLine;
+	int32			iColumn;
+
+	psBody = mpcBodies->GetBody((size)psPlace->iBody);
+	GetPlace(psPlace, &iLine, &iColumn);
+	szFile.Init();
+	cFileUtil.GetFileName(&szFile, pcAnalysis->GetIndex()->GetFileName(psBody->uiFile));
+	pszDest->Append(psBody->szName.Text());
+	pszDest->Append(" (");
+	pszDest->Append(szFile);
+	pszDest->Append(':');
+	pszDest->Append(iLine + 1);
+	pszDest->Append(')');
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two places' tokens are the same but for the locals, each always
+// the same other one and no two the same one, and the literals, each
+// another of its kind.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::Matches(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond)
+{
+	int32	iFirst;
+	int32	iLast;
+	int32	iSecondFirst;
+	int32	iSecondLast;
+
+	GetSpan(psFirst, &iFirst, &iLast);
+	GetSpan(psSecond, &iSecondFirst, &iSecondLast);
+	if (iLast - iFirst != iSecondLast - iSecondFirst)
+	{
+		return false;
+	}
+	return MatchTokens(mpcBodies->GetBody((size)psFirst->iBody), iFirst, mpcBodies->GetBody((size)psSecond->iBody), iSecondFirst, iLast - iFirst + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::MatchTokens(SCPPIndexBody* psFirst, int32 iFirst, SCPPIndexBody* psSecond, int32 iSecond, int32 iTokens)
+{
+	CArrayInt	aiPairs;	//A local of the first and its name in the second, by text.
+	int32		i;
+	size		j;
+	int32		iLeft;
+	int32		iRight;
+	int32		iKind;
+	bool		bMatch;
+	bool		bFound;
+
+	aiPairs.Init();
+	bMatch = true;
+	for (i = 0; bMatch && (i < iTokens); i++)
+	{
+		iLeft = psFirst->maiTokens.GetValue((size)(iFirst + i));
+		iRight = psSecond->maiTokens.GetValue((size)(iSecond + i));
+		iKind = iLeft & CPP_BODY_TOKEN_KIND_MASK;
+		if (iKind != (iRight & CPP_BODY_TOKEN_KIND_MASK))
+		{
+			bMatch = false;
+		}
+		else if (iKind == CPPBT_Local)
+		{
+			bFound = false;
+			for (j = 0; j < aiPairs.NumElements(); j += 2)
+			{
+				if ((aiPairs.GetValue(j) == iLeft) || (aiPairs.GetValue(j + 1) == iRight))
+				{
+					bFound = true;
+					bMatch = (aiPairs.GetValue(j) == iLeft) && (aiPairs.GetValue(j + 1) == iRight);
+					break;
+				}
+			}
+			if (!bFound)
+			{
+				aiPairs.Add(iLeft);
+				aiPairs.Add(iRight);
+			}
+		}
+		else if ((iKind == CPPBT_Fixed) || !mbLiteralsFree)
+		{
+			bMatch = iLeft == iRight;
+		}
+	}
+	aiPairs.Kill();
+	return bMatch;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A place's tokens in its body: a run's, from its first statement's
+// first to its last's last; a whole body's, between its braces.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::GetSpan(SDuplicatePlace* psPlace, int32* piFirst, int32* piLast)
+{
+	SCPPIndexBody*	psBody;
+
+	psBody = mpcBodies->GetBody((size)psPlace->iBody);
+	if (psPlace->iStatement < 0)
+	{
+		*piFirst = 1;
+		*piLast = (int32)psBody->maiTokens.NumElements() - 2;
+	}
+	else
+	{
+		*piFirst = psBody->masStatements.Get((size)psPlace->iStatement)->iFirst;
+		*piLast = psBody->masStatements.Get((size)(psPlace->iStatement + psPlace->iCount - 1))->iLast;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::Overlaps(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond)
+{
+	int32	iFirst;
+	int32	iLast;
+	int32	iSecondFirst;
+	int32	iSecondLast;
+
+	if (psFirst->iBody != psSecond->iBody)
+	{
+		return false;
+	}
+	GetSpan(psFirst, &iFirst, &iLast);
+	GetSpan(psSecond, &iSecondFirst, &iSecondLast);
+	return (iFirst <= iSecondLast) && (iSecondFirst <= iLast);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a run is every statement of its body's own block.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::IsWholeBlock(SDuplicatePlace* psPlace)
+{
+	SCPPIndexBody*	psBody;
+	size			uiEnd;
+
+	psBody = mpcBodies->GetBody((size)psPlace->iBody);
+	if (psPlace->iStatement != 0)
+	{
+		return false;
+	}
+	uiEnd = (size)(psPlace->iStatement + psPlace->iCount);
+	return (psBody->masStatements.Get(0)->iBlock == 0) && ((uiEnd == psBody->masStatements.NumElements()) || (psBody->masStatements.Get(uiEnd)->iBlock != 0));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tokens' hash: the locals all alike, the literals by their kind.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CDuplicatedCode::HashTokens(SCPPIndexBody* psBody, int32 iFirst, int32 iLast)
+{
+	uint64	ulHash;
+	int32	i;
+	int32	iToken;
+	int32	iKind;
+
+	ulHash = 0xCBF29CE484222325ULL;
+	for (i = iFirst; i <= iLast; i++)
+	{
+		iToken = psBody->maiTokens.GetValue((size)i);
+		iKind = iToken & CPP_BODY_TOKEN_KIND_MASK;
+		ulHash = MixDuplicateHash(ulHash, ((iKind == CPPBT_Fixed) || (!mbLiteralsFree && (iKind != CPPBT_Local))) ? (uint64)(uint32)iToken : (uint64)iKind);
+	}
+	return ulHash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many statements a run is, those inside them counted, boilerplate
+// not.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CDuplicatedCode::CountStatements(SDuplicatePlace* psPlace)
+{
+	SCPPIndexBody*		psBody;
+	SCPPIndexStatement*	psStatement;
+	int32				i;
+	int32				iSize;
+
+	psBody = mpcBodies->GetBody((size)psPlace->iBody);
+	iSize = 0;
+	for (i = 0; i < psPlace->iCount; i++)
+	{
+		psStatement = psBody->masStatements.Get((size)(psPlace->iStatement + i));
+		if (!IsBoilerplate(psBody, psStatement))
+		{
+			iSize += psStatement->iSize;
+		}
+	}
+	return iSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A group's places in order of file, line and column, so a finding
+// names the same other place whatever order the index's bodies are in.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::SortPlaces(CAnalysis* pcAnalysis, CArrayDuplicatePlaces* pasPlaces)
+{
+	size			i;
+	size			j;
+	SDuplicatePlace	sPlace;
+
+	for (i = 1; i < pasPlaces->NumElements(); i++)
+	{
+		sPlace = *pasPlaces->Get(i);
+		for (j = i; (j > 0) && (ComparePlaces(pcAnalysis, &sPlace, pasPlaces->Get(j - 1)) < 0); j--)
+		{
+			*pasPlaces->Get(j) = *pasPlaces->Get(j - 1);
+		}
+		*pasPlaces->Get(j) = sPlace;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CDuplicatedCode::ComparePlaces(CAnalysis* pcAnalysis, SDuplicatePlace* psLeft, SDuplicatePlace* psRight)
+{
+	SCPPIndexBody*	psLeftBody;
+	SCPPIndexBody*	psRightBody;
+	int				iCompare;
+	int32			iLeftLine;
+	int32			iRightLine;
+	int32			iLeftColumn;
+	int32			iRightColumn;
+
+	psLeftBody = mpcBodies->GetBody((size)psLeft->iBody);
+	psRightBody = mpcBodies->GetBody((size)psRight->iBody);
+	iCompare = StringCompare(pcAnalysis->GetIndex()->GetFileName(psLeftBody->uiFile), pcAnalysis->GetIndex()->GetFileName(psRightBody->uiFile));
+	if (iCompare != 0)
+	{
+		return iCompare;
+	}
+	GetPlace(psLeft, &iLeftLine, &iLeftColumn);
+	GetPlace(psRight, &iRightLine, &iRightColumn);
+	if (iLeftLine != iRightLine)
+	{
+		return (iLeftLine < iRightLine) ? -1 : 1;
+	}
+	if (iLeftColumn != iRightColumn)
+	{
+		return (iLeftColumn < iRightColumn) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a place's finding is: a run's first statement, a whole body's
+// definition.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::GetPlace(SDuplicatePlace* psPlace, int32* piLine, int32* piColumn)
+{
+	SCPPIndexBody*		psBody;
+	SCPPIndexStatement*	psStatement;
+
+	psBody = mpcBodies->GetBody((size)psPlace->iBody);
+	if (psPlace->iStatement < 0)
+	{
+		*piLine = psBody->iLine;
+		*piColumn = psBody->iColumn;
+	}
+	else
+	{
+		psStatement = psBody->masStatements.Get((size)psPlace->iStatement);
+		*piLine = psStatement->iLine;
+		*piColumn = psStatement->iColumn;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A declaration that initialises nothing ("CChars sz;"), or a call with
+// no arguments of a local's function ("sz.Init();", "sz.Kill();"): once
+// the locals are renamed, every function's are alike, so they say
+// nothing about whether two runs are a copy.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
+{
+	static const char*	aszCall[] = { NULL, ".", NULL, "(", ")", ";" };
+	int32				i;
+	int32				iToken;
+
+	if (psStatement->iFlags & CPPIS_DECLARES_ONLY)
+	{
+		return true;
+	}
+	if (psStatement->iLast - psStatement->iFirst + 1 != 6)
+	{
+		return false;
+	}
+	for (i = 0; i < 6; i++)
+	{
+		iToken = psBody->maiTokens.GetValue((size)(psStatement->iFirst + i));
+		if (i == 0)
+		{
+			if ((iToken & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Local)
+			{
+				return false;
+			}
+		}
+		else if (aszCall[i] && (StringCompare(mpcBodies->GetText(iToken), aszCall[i]) != 0))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a literal may be another of its kind at another place (Find
+// Duplicates' option); otherwise it must be the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::SetLiteralsFree(bool bLiteralsFree)
+{
+	mbLiteralsFree = bLiteralsFree;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A body's tokens between its braces, its boilerplate statements' not
+// counted.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CDuplicatedCode::CountMeaningfulTokens(SCPPIndexBody* psBody)
+{
+	int32				iTokens;
+	size				i;
+	SCPPIndexStatement*	psStatement;
+
+	iTokens = (int32)psBody->maiTokens.NumElements() - 2;
+	for (i = 0; i < psBody->masStatements.NumElements(); i++)
+	{
+		psStatement = psBody->masStatements.Get(i);
+		if (IsBoilerplate(psBody, psStatement))
+		{
+			iTokens -= psStatement->iLast - psStatement->iFirst + 1;
+		}
+	}
+	return iTokens;
+}

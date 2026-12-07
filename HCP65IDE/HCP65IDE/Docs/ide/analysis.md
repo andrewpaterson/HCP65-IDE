@@ -33,6 +33,7 @@ to date.
 | Check | Finds | Do |
 |---|---|---|
 | UnusedStaticFunction | A function declared `static` (or in an unnamed namespace) in a `.cpp` or `.c` file that nothing in its file calls.  Nothing else can call it. | Delete it, with [Safe Delete](refactoring/safe-delete.md). |
+| DuplicatedCode | A function's body, or a run of six or more statements, written again elsewhere: the same but for the names of its parameters and local variables.  Declarations that set nothing (`CChars sz;`) and calls like `sz.Init();` don't count towards the six.  Where copies overlap, the biggest is listed; the rest show once it is fixed. | Keep one: call it from the others, or [Extract Method](refactoring/extract.md#extract-method) from one copy and call that. |
 
 ## Keeping a finding out
 

@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "BaseLib/FileUtil.h"
 #include "IDEContent.h"
+#include "CppCompilerLib/CPPIndexBodies.h"
 #include "IDEDuplicateSearch.h"
 
 
@@ -488,7 +489,7 @@ void CIDEDuplicateSearch::AddBlocks(CCPPSyntax* pcNode)
 			psStatement->uiIndex = j;
 			psStatement->iFirstToken = pcStatement->miFirstToken;
 			psStatement->iLastToken = pcStatement->miLastToken;
-			psStatement->uiStatements = CountIDEStatements(pcStatement);
+			psStatement->uiStatements = CountCPPStatements(pcStatement);
 		}
 	}
 	cFinder.mapcBlocks.Kill();

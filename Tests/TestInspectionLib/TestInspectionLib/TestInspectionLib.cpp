@@ -7,6 +7,7 @@
 
 void TestAnalysis(void);
 void TestUnusedStaticFunction(void);
+void TestDuplicatedCode(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -25,6 +26,7 @@ int __cdecl main(void)
 
 	TestAnalysis();
 	TestUnusedStaticFunction();
+	TestDuplicatedCode();
 
 	MemoryKill();
 	TypeConverterKill();

@@ -49,11 +49,11 @@ void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexedText::Init(const char* szRoot)
+void CIndexedText::Init(const char* szRoot, const char* szOnly)
 {
 	mcIndex.Init();
 	mcAnalysis.Init(&mcIndex, szRoot);
-	mcAnalysis.AddInspections();
+	mcAnalysis.AddInspections(szOnly);
 }
 
 

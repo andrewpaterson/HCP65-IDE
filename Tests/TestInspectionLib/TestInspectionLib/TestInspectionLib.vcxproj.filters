@@ -12,6 +12,9 @@
     <ClCompile Include="TestAnalysis.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestDuplicatedCode.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

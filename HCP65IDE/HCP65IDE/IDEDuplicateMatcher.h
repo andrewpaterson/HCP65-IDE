@@ -73,7 +73,6 @@ public:
 
 
 void	FindIDEFunctionLocals(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, CArrayChars* paszDest);
-size	CountIDEStatements(CCPPSyntax* pcNode);
 bool	IsIDETokenOfFile(CIDERefactorUnit* pcUnit, int32 iToken);
 
 

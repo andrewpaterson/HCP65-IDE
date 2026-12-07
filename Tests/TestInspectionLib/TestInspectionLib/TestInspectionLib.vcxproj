@@ -72,6 +72,7 @@
   <ItemGroup>
     <ClCompile Include="TestInspectionLib.cpp" />
     <ClCompile Include="TestAnalysis.cpp" />
+    <ClCompile Include="TestDuplicatedCode.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

@@ -47,7 +47,7 @@ struct SIDEDuplicateStatement
 	size	uiIndex;
 	int32	iFirstToken;
 	int32	iLastToken;
-	size	uiStatements;	//It and those inside it (CountIDEStatements).
+	size	uiStatements;	//It and those inside it (CountCPPStatements).
 };
 
 

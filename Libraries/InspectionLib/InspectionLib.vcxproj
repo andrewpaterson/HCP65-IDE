@@ -21,11 +21,13 @@
   <ItemGroup>
     <ClCompile Include="Inspection.cpp" />
     <ClCompile Include="Analysis.cpp" />
+    <ClCompile Include="DuplicatedCode.cpp" />
     <ClCompile Include="UnusedStaticFunction.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h" />
     <ClInclude Include="Analysis.h" />
+    <ClInclude Include="DuplicatedCode.h" />
     <ClInclude Include="UnusedStaticFunction.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

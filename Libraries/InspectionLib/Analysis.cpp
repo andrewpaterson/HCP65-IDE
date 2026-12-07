@@ -25,6 +25,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "UnusedStaticFunction.h"
+#include "DuplicatedCode.h"
 #include "Analysis.h"
 
 
@@ -103,16 +104,28 @@ void CAnalysis::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every check the Analyse command runs.
+// Every check the Analyse command runs, or only the one named szOnly.
 //
 //////////////////////////////////////////////////////////////////////////
-void CAnalysis::AddInspections(void)
+void CAnalysis::AddInspections(const char* szOnly)
 {
-	CUnusedStaticFunction*	pcUnusedStaticFunction;
+	CInspection*	apcInspections[2];
+	size			i;
 
-	pcUnusedStaticFunction = NewMalloc<CUnusedStaticFunction>();
-	pcUnusedStaticFunction->Init();
-	AddInspection(pcUnusedStaticFunction);
+	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
+	apcInspections[1] = NewMalloc<CDuplicatedCode>();
+	for (i = 0; i < 2; i++)
+	{
+		apcInspections[i]->Init();
+		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
+		{
+			AddInspection(apcInspections[i]);
+		}
+		else
+		{
+			SafeKill(apcInspections[i]);
+		}
+	}
 }
 
 
@@ -313,6 +326,20 @@ bool CAnalysis::NamesInclude(const char* szNames, const char* szName)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The check named szName, NULL if it isn't run.
+//
+//////////////////////////////////////////////////////////////////////////
+CInspection* CAnalysis::GetInspection(const char* szName)
+{
+	size	uiIndex;
+
+	uiIndex = FindInspection(szName);
+	return (uiIndex < mapcInspections.NumElements()) ? mapcInspections.GetPtr(uiIndex) : NULL;
 }
 
 

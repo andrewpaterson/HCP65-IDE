@@ -1,0 +1,118 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __DUPLICATED_CODE_H__
+#define __DUPLICATED_CODE_H__
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "CppCompilerLib/CPPIndex.h"
+#include "Inspection.h"
+
+
+#define DUPLICATED_CODE_MINIMUM_STATEMENTS	6	//The shortest run of statements reported: statements inside one counted.
+#define DUPLICATED_CODE_MINIMUM_TOKENS		30	//The fewest tokens in a run, or in a whole body reported.
+
+
+//A run of one block's statements of a body: the first, by its index in the body's statements, and how many.
+struct SDuplicatePlace
+{
+	int32	iBody;
+	int32	iStatement;
+	int32	iCount;
+};
+
+
+typedef CArrayTemplate<SDuplicatePlace>	CArrayDuplicatePlaces;
+
+
+//A run's places (or whole bodies', iStatement -1), the same but for their locals' names and literals.
+struct SDuplicateGroup
+{
+	CArrayDuplicatePlaces	masPlaces;
+	bool					bWhole;
+	bool					bDropped;
+};
+
+
+typedef CArrayTemplate<SDuplicateGroup>	CArrayDuplicateGroups;
+
+
+//A run of statements of minimum's length starting at a body's statement, by the hash of its tokens.
+struct SDuplicateWindow
+{
+	uint64	ulHash;
+	int32	iBody;
+	int32	iStatement;
+	int32	iCount;
+};
+
+
+typedef CArrayTemplate<SDuplicateWindow>	CArrayDuplicateWindows;
+
+
+//Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
+//R1 of AnalysisPlan.txt: function bodies, and runs of a block's statements, written again elsewhere the same but for
+//their locals' names (each always the same other name, as Find Duplicates matches), and with SetLiteralsFree their
+//literals (each another of its kind).  The index keeps each body's tokens (CCPPIndexBodies).  IntelliJ IDEA's name for the inspection.
+class CDuplicatedCode : public CInspection
+{
+protected:
+	CCPPIndexBodies*		mpcBodies;
+	bool					mbLiteralsFree;
+	CArrayInt				maiWholeClass;	//Each body's group of whole bodies, -1 for none.
+	CArrayDuplicateGroups	masGroups;
+
+public:
+	void			Init(void) override;
+	void			Kill(void) override;
+
+	const char*		GetName(void) override;
+	EInspectionTier	GetTier(void) override;
+	void			Inspect(CAnalysis* pcAnalysis) override;
+	void			SetLiteralsFree(bool bLiteralsFree);
+
+protected:
+	void			FindWholeBodies(void);
+	void			FindRuns(void);
+	void			AddWindows(CArrayDuplicateWindows* pasDest);
+	void			GroupWindows(CArrayDuplicateWindows* pasWindows, CArrayDuplicateGroups* pasDest);
+	void			ChainGroups(CArrayDuplicateGroups* pasWindowGroups);
+	void			VerifyGroup(SDuplicateGroup* psGroup);
+	void			DropWholeRuns(void);
+	void			DropOverlapping(void);
+	void			Report(CAnalysis* pcAnalysis);
+	bool			Matches(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond);
+	bool			MatchTokens(SCPPIndexBody* psFirst, int32 iFirst, SCPPIndexBody* psSecond, int32 iSecond, int32 iTokens);
+	void			GetSpan(SDuplicatePlace* psPlace, int32* piFirst, int32* piLast);
+	bool			Overlaps(SDuplicatePlace* psFirst, SDuplicatePlace* psSecond);
+	bool			IsWholeBlock(SDuplicatePlace* psPlace);
+	uint64			HashTokens(SCPPIndexBody* psBody, int32 iFirst, int32 iLast);
+	void			AppendPlace(CAnalysis* pcAnalysis, SDuplicatePlace* psPlace, CChars* pszDest);
+	int32			CountStatements(SDuplicatePlace* psPlace);
+	bool			IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
+	int32			CountMeaningfulTokens(SCPPIndexBody* psBody);
+	void			SortPlaces(CAnalysis* pcAnalysis, CArrayDuplicatePlaces* pasPlaces);
+	int				ComparePlaces(CAnalysis* pcAnalysis, SDuplicatePlace* psLeft, SDuplicatePlace* psRight);
+	void			GetPlace(SDuplicatePlace* psPlace, int32* piLine, int32* piColumn);
+	void			KillGroups(CArrayDuplicateGroups* pasGroups);
+};
+
+
+#endif // __DUPLICATED_CODE_H__

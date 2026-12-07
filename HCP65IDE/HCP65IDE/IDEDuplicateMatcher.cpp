@@ -344,48 +344,6 @@ void FindIDEFunctionLocals(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinitio
 }
 
 
-//Counts the statements under a node, CountIDEStatements's.
-class CIDEStatementCounter : public CCPPSyntaxChildVisitor
-{
-public:
-	size	muiStatements;
-
-	void	Visit(CCPPSyntax* pcChild) override
-	{
-		Count(pcChild);
-	}
-
-	void	Count(CCPPSyntax* pcNode)
-	{
-		bool	bInitialiser;
-
-		bInitialiser = pcNode->mpcParent && (pcNode->mpcParent->GetKind() == CPPS_ForStatement) && (((CCPPSyntaxForStatement*)pcNode->mpcParent)->mpcInitialiser == pcNode);
-		if ((pcNode->GetKind() > CPPS_CompoundStatement) && (pcNode->GetKind() <= CPPS_SkippedStatement) && !bInitialiser)
-		{
-			muiStatements++;
-		}
-		pcNode->VisitFields(this);
-	}
-};
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many statements pcNode is and has inside it, a block's braces and
-// a for's first part not counted: "if (a) { b; c; }" is three.  How big
-// a run of statements is.
-//
-//////////////////////////////////////////////////////////////////////////
-size CountIDEStatements(CCPPSyntax* pcNode)
-{
-	CIDEStatementCounter	cCounter;
-
-	cCounter.muiStatements = 0;
-	cCounter.Count(pcNode);
-	return cCounter.muiStatements;
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether pcUnit's token iToken is its file's own (not a header's it

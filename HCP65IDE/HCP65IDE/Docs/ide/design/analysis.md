@@ -14,6 +14,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CInspection`] | A check: its name (the one a `//noinspection` comment gives), its tier, and [`CInspection::Inspect`], which adds its findings to the run. |
 | [`CAnalysis`] | One run: every check over an index ([`CAnalysis::Run`]), its findings in the files under a root, those a comment suppresses taken out, printed with a summary ([`CAnalysis::Print`]). |
 | [`CUnusedStaticFunction`] | The first check. |
+| [`CDuplicatedCode`] | R1: bodies and runs of statements written again. |
+| [`CCPPIndexBodies`] | Each function body's tokens and statements, kept by the index for [`CDuplicatedCode`]. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -94,6 +96,51 @@ in an unnamed namespace) can only be called from its own unit.  If nothing in it
 It found nothing in CommonLibraries' libraries or HCP65-IDE on 2026-12-07, and a search of the text agreed.  It is
 a Warning because what it reports is exact.
 
+## DuplicatedCode
+
+R1 of the plan, IntelliJ IDEA's name for the inspection.  A function's body, or a run of a block's statements, that
+is written again: the same token for token but for the locals (parameters and variables named alone, not after `.`,
+`->` or `::`), each of which is always the same other name, as Find Duplicates matches
+([`CIDEDuplicateMatcher`]).
+
+The index keeps what it needs ([`CCPPIndexBodies`], CommonLibraries commits 96766a678 and 316b927e1): as each unit is
+gathered, each function body's tokens, a local or a literal marked, the text of each kept once, and the statements
+of its blocks, with how many statements each is ([`CountCPPStatements`], which Find Duplicates also uses) and
+whether it only declares.  The bodies are merged once per place and forgotten with their file, so the edits thread
+keeps them current as it does the rest of the index.
+
+The check:
+
+1. Whole bodies of 30 or more tokens (boilerplate not counted) are hashed, the locals all alike, and the bodies of a
+   hash split into groups that match.
+2. From each statement, the fewest statements of its block that are six statements (those inside counted) and 30
+   tokens make a window; windows are grouped the same way, a window overlapping one of its group in the same body
+   left out.
+3. A group of windows whose places, a statement on, are another group's is chained into it: a chain is one run at
+   each place, matched again over its whole length.
+4. Where groups overlap (a run inside a duplicated body, or the same statements matched at another alignment), only
+   the one of most tokens times places is kept (the plan's ranking).
+5. A finding at each place names the first other place in order of file and line, and how many more there are.
+
+Boilerplate is a declaration that sets nothing (`CChars sz;`) or a call with no arguments of a local's function
+(`sz.Init();`, `sz.Kill();`): once locals are renamed every function's is alike.  It doesn't start a run or count
+towards its six statements or a body's 30 tokens.  Literals must be the same; [`CDuplicatedCode::SetLiteralsFree`]
+lets them be others of their kind, as Find Duplicates' option does.
+
+Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
+
+- The index's bodies: 34,743 bodies, 2.9 million tokens, 304,368 statements, 63,060 texts: about 30 MB, about what
+  its 1.3 million symbol locations take.  The whole analysis run takes 0.05 s.
+- Findings in HCP65-IDE: 2,886 at first.  Keeping only the biggest of overlapping groups: 1,098.  Literals the same
+  rather than of a kind: 241 (they had matched every test's asserts).  A sample read: 14 of 20 real, the rest runs
+  of declarations.  Declarations that set nothing left out: 138, 17 of 20 real, the rest clean-up tails
+  (`sz.Kill(); ...; return b;`).  Those left out too: 84, 20 of 20 real.
+- In CommonLibraries (`-root`): 920, 19 of 20 real; the other a run of read-and-check pairs.  Many are functions
+  written once per type (BaseLib's vectors), which a template would be.
+- So it is a Warning.  What it found includes a highlight switch written in both the IDE and CppCompilerLib, the
+  refactorings' "Can't ..." status lines, and the statement counter this step had copied into CppCompilerLib (now
+  shared).
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -103,12 +150,14 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- Every check after the first: the order of work is AnalysisPlan.txt's "Order of work".
+- The checks after R1: the order of work is AnalysisPlan.txt's "Order of work".
+- DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.
 
 ## Checks
 
-TestInspectionLib tests the run and each check on indexed text.  The IDE checks `analyse`, `analyse-last-run` and
-`analyse-edited` (building) run the command on a copy of `Checks/Input/Analysis`: its findings, a suppression, a last
-run's counts read from the file, and a comment typed and not yet saved.
+TestInspectionLib tests the run and each check on indexed text.  The IDE checks `analyse`, `analyse-last-run`,
+`analyse-duplicated` and `analyse-edited` (building) run the command on a copy of `Checks/Input/Analysis`: its
+findings, a suppression, a last run's counts read from the file, a copied body and an edit that makes it differ, and a
+comment typed and not yet saved.

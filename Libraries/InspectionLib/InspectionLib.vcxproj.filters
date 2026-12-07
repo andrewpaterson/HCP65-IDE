@@ -12,6 +12,9 @@
     <ClCompile Include="Analysis.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="DuplicatedCode.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -21,6 +24,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="Analysis.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="DuplicatedCode.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedStaticFunction.h">

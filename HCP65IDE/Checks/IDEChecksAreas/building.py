@@ -30,6 +30,8 @@ RUN_FOLDER_LINE = r'(?i)^' + re.escape(RUN_FOLDER) + '$'
 
 
 #An UnusedStaticFunction finding of Input/Analysis's Analysed.cpp, at a line, of a function.
+#A DuplicatedCode finding of Input/Analysis's Copied.cpp: at a line, a function's body the same as another's at a line.
+ANALYSIS_COPIED = r'Copied\.cpp:%d:1: warning: \[DuplicatedCode\] %s\'s body is the same as %s \(Copied\.cpp:%d\)\.  Keep one and call it from the others\.$'
 ANALYSIS_UNUSED = r'Analysed\.cpp:%d:12: warning: \[UnusedStaticFunction\] %s\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$'
 
 
@@ -720,12 +722,20 @@ CHECKS = [
 		#Analyse Solution: UnusedStaticFunction's findings in the Build tab as a build's warnings, the one a
 		#//noinspection comment names taken out, and the summary.  No run before it, so no last run.
 		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
-		[ANALYSIS_UNUSED % (2, 'Unused'), ANALYSIS_UNUSED % (15, 'Dead'), r'^Analysed 1 files: 2 warnings, 0 for review, 1 suppressed\.$',
+		[ANALYSIS_UNUSED % (2, 'Unused'), ANALYSIS_UNUSED % (15, 'Dead'), r'^Analysed 2 files: 4 warnings, 0 for review, 1 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$'], [r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR']),
 	('analyse-last-run', dict(MakeAnalysisCopy('UnusedStaticFunction\t5\n'), **{
 		#The last run's counts are read from the file beside the solution, whichever program wrote them.
 		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
 		[r'^  UnusedStaticFunction \(warning\): 2, last run 5, 1 suppressed$'], [r'ERROR']),
+	('analyse-duplicated', dict(MakeAnalysisCopy(), **{
+		#DuplicatedCode: Sum and Total in Copied.cpp are one body, their locals renamed.  Once Total's literal is changed
+		#and not saved, the edit is indexed and they aren't.
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp',
+		'DEBUG': 'command:Build.Analyse,analysed,printbuild,edit:replace:24||		iTotal += aiData[j] * 3;,'
+		         'command:Build.Analyse,analysed,printbuild'}),
+		[ANALYSIS_COPIED % (2, 'Sum', 'Total', 16), ANALYSIS_COPIED % (16, 'Total', 'Sum', 2), r'^  DuplicatedCode \(warning\): 2$',
+		 r'^  DuplicatedCode \(warning\): 0, last run 2$'], [r'ERROR']),
 	('analyse-edited', dict(MakeAnalysisCopy(), **{
 		#Run again at once after a //noinspection comment is typed above Dead and not saved: it waits for the edit to be
 		#indexed (the index keeps the comment), and the summary has the last run's count beside this one's.
@@ -733,7 +743,7 @@ CHECKS = [
 		'DEBUG': 'command:Build.Analyse,analysed,edit:replace:14||//noinspection UnusedStaticFunction,'
 		         'command:Build.Analyse,analysed,printbuild'}),
 		[r'^Analyse Solution runs when the index is up to date\.$', ANALYSIS_UNUSED % (2, 'Unused'),
-		 r'^Analysed 1 files: 1 warnings, 0 for review, 2 suppressed\.$',
+		 r'^Analysed 2 files: 3 warnings, 0 for review, 2 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'Dead\(\) is static', r'ERROR']),
 	('settings-tab', {
 		#Tab goes round the dialog from the filter: the list, its buttons, OK and Cancel, its pages and back to the filter.

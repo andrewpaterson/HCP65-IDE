@@ -7,14 +7,14 @@
 void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource);
 
 
-//Indexes each file, adds UnusedStaticFunction and the rest, runs the analysis and prints it.
+//Indexes each file, adds a check (szOnly; NULL for every one), runs the analysis and prints it.
 class CIndexedText
 {
 public:
 	CCPPIndex		mcIndex;
 	CAnalysis		mcAnalysis;
 
-	void	Init(const char* szRoot = NULL);
+	void	Init(const char* szRoot = NULL, const char* szOnly = "UnusedStaticFunction");
 	void	Kill(void);
 	void	Add(const char* szFileName, const char* szSource);
 	char*	Run(CChars* pszDest);
