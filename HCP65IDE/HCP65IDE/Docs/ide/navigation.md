@@ -17,6 +17,8 @@ the one selected; Escape closes the dialog.
 Under the list is a **preview** of the selected result's code: the file, or the class or symbol where it
 is defined, so you can see it is the one you want before you go.
 
+![Go to File with sha typed: Shapes.h and Shapes.cpp, each with its folder, and Shapes.h previewed under them](images/go-to-file.png)
+
 With **nothing typed**, what you went to last is listed first: on the Files tab the files you have had
 in editors, this one at the top and the one before it selected under it (so Ctrl+Shift+N, Enter goes back to
 it, as [Recent Files](#recent-files) does), as IntelliJ's Search Everywhere lists them; on the Classes and Symbols tabs what each took you to before; on

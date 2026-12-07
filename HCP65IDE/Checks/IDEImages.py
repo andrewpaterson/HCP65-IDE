@@ -30,8 +30,15 @@ RUN_LIMIT = 300
 #Each picture: its file, relative to Docs (where the pages are), the solution, project or workspace the IDE opens
 #(relative to this folder), and its HCP65_IDE_* variables without the prefix, as a check's (IDEChecksAreas): the file
 #opened, the caret, the commands run.  SNAPSHOT_TICKS (3 unless given) is how many ticks the window is drawn for
-#after the script ends.  None yet.
+#after the script ends.  With 'dialog' the picture is of the first dialog the script opens, in its own window, once it
+#is drawn (HCP65_IDE_DIALOG_SNAPSHOT; it is then cancelled), not of the IDE's window.  Input/Pictures is their solution, the Shapes and Geometry the pages' examples name.
 IMAGES = [
+	{'image': 'ide/images/window.png', 'solution': 'Input/Pictures/Namespaces.vcxproj', 'variables': {
+		#The window as index.md describes it: Shapes.cpp in front of the files the examples use.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'EDIT': 'open:Shapes.cpp,open:Main.cpp,open:Shapes.cpp'}},
+	{'image': 'ide/images/go-to-file.png', 'solution': 'Input/Pictures/Namespaces.vcxproj', 'dialog': True, 'variables': {
+		#Go to File with "sha" typed: the files found, each with its folder, and the first one's preview.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DEBUG': 'goto:1:sha'}},
 ]
 
 
@@ -49,6 +56,7 @@ def Draw(sImage):
 	szRoot = tempfile.mkdtemp(prefix='IDEImages-')
 	try:
 		szSnapshot = os.path.join(szRoot, 'Snapshot.png')
+		szDrawn = szSnapshot
 		os.mkdir(os.path.join(szRoot, 'home'))
 		asEnv = dict(os.environ)
 		asEnv.pop('CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD', None)
@@ -56,6 +64,9 @@ def Draw(sImage):
 		asEnv['HCP65_IDE_RECENT'] = os.path.join(szRoot, 'RecentSolutions.xml')
 		asEnv['HCP65_IDE_SNAPSHOT'] = szSnapshot
 		asEnv['HCP65_IDE_SNAPSHOT_TICKS'] = '3'
+		if sImage.get('dialog'):
+			szDrawn = os.path.join(szRoot, 'Dialog.png')
+			asEnv['HCP65_IDE_DIALOG_SNAPSHOT'] = szDrawn
 		for szKey, szValue in sImage.get('variables', {}).items():
 			asEnv['HCP65_IDE_' + szKey] = szValue
 		aszCommand = [Executable(), szSolution]
@@ -65,10 +76,10 @@ def Draw(sImage):
 			return 'the IDE was still running after %d seconds' % RUN_LIMIT
 		if cResult.returncode != 0:
 			return 'the IDE ended with %d: %s' % (cResult.returncode, cResult.stderr.decode('latin-1').strip()[-300:])
-		if not os.path.isfile(szSnapshot):
-			return 'the IDE ended without saving its window'
+		if not os.path.isfile(szDrawn):
+			return 'the IDE ended without saving its %s' % ('dialog' if szDrawn != szSnapshot else 'window')
 		os.makedirs(os.path.dirname(szImage), exist_ok=True)
-		shutil.copyfile(szSnapshot, szImage)
+		shutil.copyfile(szDrawn, szImage)
 		return None
 	finally:
 		shutil.rmtree(szRoot, True)

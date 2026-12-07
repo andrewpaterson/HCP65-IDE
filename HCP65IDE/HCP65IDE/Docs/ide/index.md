@@ -18,25 +18,7 @@ build W65C816 programs with it.
 
 ## The window
 
-```text
-+--------------------------------------------------------------------------------------+
-| File  Edit  Navigate  View  Git  Build  Debug  Window                                 |
-| [Run configuration v] [Start]                                         main             |
-+-------------------+--------------------------------------------------------------------+
-| Solution Explorer |  Shapes.h  |  Shapes.cpp*  |  Main.cpp                             |
-|                   |                                                                    |
-|  Namespaces       |   1 | #include "Shapes.h"                                          |
-|   + Shapes.h      |   2 |                                                              |
-|   + Shapes.cpp    |   3 | namespace Geometry                                           |
-|   + Main.cpp      |   4 | {                                                            |
-|                   |                                                                    |
-+-------------------+--------------------------------------------------------------------+
-| Find Usages | Find | Build | Indexing | Run | Debug | Claude                          |
-|                                                                                       |
-+--------------------------------------------------------------------------------------+
-| Status line                                                                           |
-+--------------------------------------------------------------------------------------+
-```
+![The IDE's window: Solution Explorer on the left, Shapes.cpp open in the editor, the tool windows underneath](images/window.png)
 
 - **The menu bar and toolbar.**  The toolbar has the [run
   configuration](building.md#run-configurations) chosen, Start beside it (Stop while it runs),

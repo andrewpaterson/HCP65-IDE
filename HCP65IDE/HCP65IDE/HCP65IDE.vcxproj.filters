@@ -829,6 +829,9 @@
     <Filter Include="Docs\ide\refactoring">
       <UniqueIdentifier>{64b5439b-17ca-4d97-9922-35fe30fd9de5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Docs\ide\images">
+      <UniqueIdentifier>{5a0d3c7e-8b21-4f6e-9c4d-2e7f1a6b9d30}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\ide\building-the-ide.md">
@@ -912,6 +915,14 @@
     <None Include="Docs\ide\templates.md">
       <Filter>Docs\ide</Filter>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Docs\ide\images\go-to-file.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\window.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\ide\design\index.md">
