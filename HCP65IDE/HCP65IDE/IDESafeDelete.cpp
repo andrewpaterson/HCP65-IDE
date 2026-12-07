@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "CppCompilerLib/CPPSyntaxLinkageSpecification.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDERenameAssembly.h"
@@ -336,8 +337,8 @@ void CIDESafeDelete::SetSearches(bool bComments, bool bText)
 //     name ("class CFoo;", which sets *pbForward);
 //   - an enumerator, and a comma;
 //   - an alias ("using T = ..."), a namespace's block;
-// with the template<...> it is declared in, and as a statement if it is
-// a local's.  *pbStatement is whether it is a whole declaration.
+// with the template<...> it is declared in and an extern "C" without
+// braces in front of it, and as a statement if it is a local's.  *pbStatement is whether it is a whole declaration.
 //
 // False, with why in *pszWhyNot, if it can't be taken out: a macro made
 // it or the configuration leaves it out (there is no token of it), it is
@@ -441,7 +442,10 @@ bool CIDESafeDelete::FindDeclarationRange(SIDELocation* psLocation, SIDEFileRang
 
 	if (pcDelete)
 	{
-		while (pcDelete->mpcParent && ((pcDelete->mpcParent->GetKind() == CPPS_TemplateDeclaration) || (pcDelete->mpcParent->GetKind() == CPPS_DeclarationStatement)))
+		//With the template<...> it is declared in, its statement, and the extern "C" in front of it (not a braced one,
+		//which holds others).
+		while (pcDelete->mpcParent && ((pcDelete->mpcParent->GetKind() == CPPS_TemplateDeclaration) || (pcDelete->mpcParent->GetKind() == CPPS_DeclarationStatement) ||
+				((pcDelete->mpcParent->GetKind() == CPPS_LinkageSpecification) && !((CCPPSyntaxLinkageSpecification*)pcDelete->mpcParent)->mbBraced)))
 		{
 			pcDelete = pcDelete->mpcParent;
 		}

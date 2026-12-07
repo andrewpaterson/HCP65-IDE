@@ -418,6 +418,13 @@ CHECKS = [
 		 r'^25\|\tint\t\tArea\(void\);$', r'^26\|\tvirtual void\tDraw\(void\);$', r'^27\|\};$', r'^54 lines$',
 		 r'^35\|\}$', r'^36\|$', r'^37\|$', r'^38\|/+$', r'^39\|//$', r'^40\|//$', r'^41\|/+$', r'^42\|void CShape::Draw\(void\)$'],
 		[r'\|.*Unused\(int', r'Safe Delete stopped', r'not deleted']),
+	('safe-delete-extern-c', dict(MakeNamespacesCopy(), **{
+		#Safe Delete of a function declared extern "C" without braces (only the assembly calls it, so anyway): the
+		#extern "C" goes with it.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '37:19', 'DEBUG': 'edit:safedelete:anyway,edit:saveall,printdisklines:Shapes.h'}),
+		[r'^  takes out Shapes\.h 37:1-38:1$', r'^Status: Deleted Drawing::Clear: 1 declaration in 1 file\.',
+		 r'^35\|\tvoid\tPlot\(Geometry::CPoint\* pcPoint\);$', r'^36\|$', r'^37\|\}$', r'^40 lines$'],
+		[r'extern "C"', r'Unsaved']),
 	('safe-delete-used', dict(MakeSafeDeleteCopy(), **{
 		#What is used isn't deleted: the usages are listed, and the files are as they were.
 		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'CARET': '23:9', 'DEBUG': 'edit:renamesearch:---s,edit:safedelete,printdisklines:Shape.h'}),
