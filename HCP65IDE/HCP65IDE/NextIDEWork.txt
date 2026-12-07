@@ -3,9 +3,9 @@ The IDE's next work (planned 2026-11-17, checked against the code and planned ag
 
 Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth planned and
 built on 2026-12-05, a fifteenth added that day and planned on 2026-12-06, a sixteenth planned and built on 2026-12-06,
-and a seventeenth added and planned on 2026-12-06 (not built).  The first fourteen and the sixteenth are built; each
-item below says what was built, where it differs from what was planned, what was checked and what wasn't, and what is
-left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My rule for the IDE: build the whole
+a seventeenth added and planned on 2026-12-06 (not built), and an eighteenth added and planned on 2026-12-07 (not
+built).  The first fourteen and the sixteenth are built; each item below says what was built, where it differs from
+what was planned, what was checked and what wasn't, and what is left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My rule for the IDE: build the whole
 feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the work by what is cheapest.
 
   1   The tree's rows in view                          built 2026-11-17
@@ -25,6 +25,7 @@ feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the wo
   15  The compiler's IDE parts written up              added 2026-12-05, planned 2026-12-06
   16  Exclude, Include and Remove in the results trees built 2026-12-06
   17  Profiles recorded in the emulator, read by builds planned 2026-12-06
+  18  Paths shown from the Codaphela root            planned 2026-12-07
 
 How this was checked (2026-11-26): each item against the IDE's sources, WindowLib's and BaseLib's, the commits since
 2026-11-17 and NavigationPlan.txt's "What is built".  Nothing was built or run for it: "built" below means the code,
@@ -822,6 +823,65 @@ after every commit.
 8. Everything again: TestCppCompilerLib, the Lib65 suites' profiles unchanged, TestEmulatorDebugLib, TestHCP65Lib
    and the card rebuilt, both emulators rebuilt (the protocol's version), TestBuildLib, and all of the IDE's checks.
 
+
+18. Paths shown relative to the folder above a file's repository: planned 2026-12-07
+------------------------------------------------------------------------------------
+
+Why: the IDE's pages are to have pictures of the IDE, drawn by scripted runs (Checks/IDEImages.py, run by HCP65's
+web.py; I chose generated pictures over hand-taken ones on 2026-12-07).  The first test picture, Find Usages on the
+Calculator solution, showed the preview's header as /home/r2d2/Codaphela/CommonLibraries/Libraries/BaseLib/
+Calculator.cpp: the machine's full path, on a public page.  I decided the IDE shows paths relative to the Codaphela
+folder instead (CommonLibraries/Libraries/BaseLib/Calculator.cpp), not that the pictures be drawn from a copy at a
+neutral path.  "Git: master" in the toolbar doesn't matter.  Planned with me 2026-12-07; not built until I say so.
+
+What is there:
+  - Nothing in the IDE knows the Codaphela folder.  Outside it, each tool finds it from its own place: CMake's
+    CODAPHELA_ROOT (written six ways in 40 CMakeLists.txt: ../../.., ${IDE_ROOT}/.., ${HCP65_ROOT}/.. ...), the
+    website's site_sources.ROOT (Website/../.., given to hcp65index as -root), IDEChecks.py's and IDEImages.py's ROOT,
+    LogicimChecks.py's, web.py's, and repos.py, which takes the repositories as beside each other.
+  - GitLib's CGitRepositories::FindRepository finds any file's repository (kept per folder), and
+    CGitRepository::GetRoot its top folder: the folder above that is the Codaphela folder.
+  - Where the IDE shows a full path (surveyed 2026-12-07; only the ShowStatus calls that add a path were looked at,
+    not all 217): the Find Usages preview's header (IDELocationPreview.cpp, CCodePreview's title), Find Usages' group
+    rows when two files share a name (IDEUsages.cpp), the Switcher's and Recent Files' rows (IDEChooser.cpp
+    AddFilePlace), Go to File's folder column (IDENavigator.cpp, ~ for the home folder), status lines (Change
+    Signature's "couldn't be opened", Rename File's "Can't rename", the Claude tab's folder), the Debug tab's and
+    debugger's messages (IDEDebugger.cpp, IDEDebugging.cpp), the Run tab's "Running:" and "Could not start"
+    (IDERunning.cpp), the Build tab's "Read N listings from" (IDEBuilding.cpp), and the file templates' errors
+    (IDEFileTemplates.cpp, where they are shown not traced).  Already short: the editor and diff tabs, the results
+    trees, Find in Files' rows (relative to what the results share), the breadcrumbs and the call stack.
+  - AddFileGroup's comment (IDEResultsPane.cpp) says the group keeps the full name for its tool tip; no tool tip is
+    set.
+
+Planned with me 2026-12-07 (answers to questions asked one at a time; a plan, not a go-ahead to build):
+
+a. A file in a git repository is shown relative to the folder above its repository:
+   CommonLibraries/Libraries/BaseLib/Calculator.cpp.  The folder is found from git, not configured: no setting, no
+   environment variable, no marker file (the IDE isn't Codaphela's alone; for someone with one repository it shows
+   <repository>/<path>).  The platform's separator.
+b. A file in no repository is shown relative to its solution's folder if it is inside it, else as its full path.
+c. Everywhere the IDE shows a path: the lists above, the status line, and the IDE's own lines in the Debug, Run and
+   Build tabs.  Not the Find in Files Directory box nor Copy Path, which are for a path to type or paste, nor
+   compiler output copied into the Build tab, nor anything the IDE does with paths inside.
+d. No common provider of the Codaphela folder for the other programs: each tool keeps finding it from its own place.
+   CMake gets one helper: CommonLibraries/CMake/Codaphela.cmake sets CODAPHELA_ROOT from its own folder, and the 40
+   CMakeLists.txt keep only their include of it.  Python doesn't (each script would need a sys.path line to find a
+   helper, more than its one ROOT line).
+
+The steps, each a commit or more with its tests, each checked before the next:
+
+1. CMake: Codaphela.cmake sets CODAPHELA_ROOT (CMAKE_CURRENT_LIST_DIR/../..); every CMakeLists.txt in the five
+   repositories drops its own.  Checked: every build folder configured and built again, the same programs and tests.
+2. IDEPaths.cpp (through CIDEContent): a full path to the text shown, by a and b, with CGitRepositories.  Checked: a
+   check on a Calculator file (CommonLibraries/...), on a solution in no repository (relative to it), and on a file
+   outside both (full).
+3. Every place in c uses it.  Go to File's ~ goes.  Checks: the preview's header and a Switcher row for a Calculator
+   file; the checks that expect full paths changed to match.  AddFileGroup's comment corrected (no tool tip is added
+   unless I ask).
+4. The pages: navigation.md and the others that show a path say how paths are shown; the navigation design page
+   records a to d and why the folder is found from git.
+5. Then the pictures: a docs fixture solution matching the pages' examples (Shapes.h, Geometry), and the first
+   pictures in IDEImages.py's IMAGES.
 
 My answers (2026-11-17)
 -----------------------
