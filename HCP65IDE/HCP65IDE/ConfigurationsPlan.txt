@@ -747,6 +747,8 @@ C11. Question 1's names (added 2026-11-27: the decision had no stage)
     LogiCim.sln as Release|MSVC-x64, each with no errors.  HCP65Kernal.sln as Release|MSVC-x86 stops where it did
     as Release|Win32 (MSB3644, the .NET reference assemblies Wine's install hasn't).  CMake configures from the
     renamed solutions (it reads their GCC-x64 rows), its module's test passes, and the IDE's checks pass.
+    On Windows (2026-12-07) HCP65Kernal.sln builds as Release|MSVC-x86 with no errors; its one warning is MSB8005,
+    the kernal's project having no build command for MSVC (the kernal is built for the HCP65).
   - Not checked, and waiting for Visual Studio itself: what its configuration boxes show, and that each of the 58
     builds there.  Only four were built by MSBuild here.
   - Windows, 2026-12-06: the 24 solutions on the test list build as Release|MSVC-x64, Release|MSVC-x86 and
@@ -1448,6 +1450,9 @@ Questions (for me, one at a time)
    Reference|GCC-x64 row and would be built with its window main.  The two projects get Reference|x64, compiled under
    Wine and not run.  The others considered: a rule of the IDE's that a project whose own file names the solution
    configuration on the toolchain's platform is built as that; rows naming Reference|GCC-x64 itself.
+   Run on Windows 2026-12-06 and 12-07: both build as Reference|MSVC-x64.  HCP65EmulatorRef runs the IDE's debugger
+   checks (all pass); HCP65Sculpt's (x64\Reference\HCP65Sculpt.exe, HCP65SculptRef.cpp's main) draws its window
+   with Vulkan on the RTX 2080 SUPER, saves the snapshot and exits, in about a second.
 33. Decided (2026-11-28: "33 -> A"): how a sheet's value is overridden in one project, and how to go back
    (C9-2).  Where an option's value comes from, beside it (question 30), is a drop-down: "This project", the sheet
    with how many projects share it, and "Default".  A changed value is written to what the drop-down shows, so a
