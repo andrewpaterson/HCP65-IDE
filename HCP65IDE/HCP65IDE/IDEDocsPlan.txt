@@ -142,12 +142,12 @@ Detected (refactor-usages-detected.png); Change Signature shows the call it chan
 one window); Extract Superclass is drawn on CPoint, as on a class with a base it moves overrides into a second base,
 where they stop overriding.  Drawing them found and fixed: QuickWatch's empty value, the data
 tip drawn 0 by 0, Safe Delete leaving an extern "C" behind, Encapsulate Field's unindented protected:, and Introduce
-Variable offering the function a call calls.  Open: Extract Superclass on a class that derives from another; the Run
-tab's picture (left out: it shows the emulator's absolute path).
+Variable offering the function a call calls.  Open: the Run tab's picture (left out: it shows the emulator's absolute
+path).  Extract Superclass on a class that derives from another was open here; part 3 built it.
 
 
-Part 3: Extract Superclass between a class and its base (planned 2026-12-07, answers folded in)
------------------------------------------------------------------------------------------------
+Part 3: Extract Superclass between a class and its base (planned 2026-12-07, answers folded in, built)
+------------------------------------------------------------------------------------------------------
 The ruling (2026-12-07): the new class goes between the class and its base, as IntelliJ's does.  Java has one
 superclass, so there IntelliJ makes "Square extends Shape" into "Polygon extends Shape" and "Square extends Polygon".
 Whether CLion does the same in C++ isn't known; nothing here relies on it.
@@ -252,3 +252,15 @@ My answers (2026-12-07, asked one at a time; a plan, not a go-ahead to build):
       and below its base, with no header of its own; its functions defined outside go to the class's source file.
   Q7  Private made protected: the new class derives from each base with the class's access, private made protected,
       and the class derives from the new class public.
+
+Built 2026-12-07, as A-K and Q5-Q7 say.  Where it differs from the above:
+  - extract-superclass-base-use is part of extract-superclass-between (CSquare's Corner uses CShape's miX), and both
+    new checks run on the test kernel (MakeUsagesKernel, its files written by the check) rather than Navigation,
+    which has only an MSVC configuration: each builds the kernel for the HCP65 after extracting, and it builds.
+    extract-superclass-bases' virtual base compiles too.
+  - extract-superclass-assembly changed as well: CTun's base, CVat, is in Tun.h, so CKettle goes there (Q6) and its
+    functions to the end of Tun.cpp; its Fill uses CVat's miSize, which the second-base version couldn't.
+Seen, not changed: a class left with no member of an access keeps that access's label (CSquare's empty protected:
+in extract-superclass-between); Pull Members Up does the same.  The full check run at the time: every refactoring
+check passes; 53 debugger, profiler, menu and tool-window checks fail on another session's Profiler work (its tool
+window isn't in those checks' lists yet, and the shared emulators aren't rebuilt), none of them Extract's.
