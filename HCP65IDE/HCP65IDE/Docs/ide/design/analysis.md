@@ -38,6 +38,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CLongParameterList`] | A function of eight parameters or more. |
 | [`CHiddenArgumentMember`] | A member set round a function's calls and put back: an argument those calls' code reads. |
 | [`CDataClump`] | Parameters passed together to several functions. |
+| [`CStringDispatch`] | An if-else ladder of string compares, each branch giving one target a constant. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -608,6 +609,20 @@ first 103 in HCP65-IDE and 497 in CommonLibraries; with S6's rules and the first
 of 20 of which was 5 real, 2 small, 12 right as they are, 1 wrong (35%); with the helpers and tests rules, 28 and
 138, which leave out 8 of those 12 and keep the 5 real ones: [`SIDELocation`]'s file, line and column passed to 9
 of [`CIDECodeModel`]'s queries, the float printer's 12 format parameters, the undo log's step key.  Review.
+
+## StringDispatch
+
+AnalysisPlan.txt S2 (a table written as code): an if-else chain is one statement of its block, so each statement
+starting `if` is read rung by rung ([`CStringDispatch::InspectStatement`]).  A rung's condition compares a subject
+with one string literal ([`CStringDispatch::MatchCompare`]: `StringCompare(s, "x") == 0`, `!strcmp(s, "x")`, the
+literal first, `s.Equals("x")`); its branch, braced or not, is one statement, `return constant;` or `target =
+constant;` ([`CStringDispatch::MatchConstantStatement`]), a constant being a literal, a negative number or a name
+not a local's ([`CStringDispatch::IsConstant`]).  Every rung, and the last `else` if there is one, must have the same
+subject and target; [`STRING_DISPATCH_MINIMUM_RUNGS`] rungs or more are reported, at the first `if`.  S6's rules:
+separate ifs aren't joined, a branch doing more or setting another target ends it, and a subject naming an argument
+(`szArg`, `argv[i]`) is a command line's, left out.  Measured 2026-12-07 (Release): 1 in HCP65-IDE, 2 in
+CommonLibraries, all real ([`CVcxItem::TypeOf`]'s item kinds, the character encodings' names, the Gerber layer
+functions).  The prototype's other ladders set different targets in different branches.  Review.
 
 ## Threads
 

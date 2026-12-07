@@ -1000,6 +1000,11 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      in 9 queries; FloatPrinter's 12 format parameters; the undo log's step key), 2 small, 12 right as they are, 1
      wrong (35%); the last two rules leave out 8 of those 12 and keep all 5 real ones (the undo log's by its 6
      functions).  Of the first sample's 3 real ones, they lose VectorShapes' four control points (one file's).
+     StringDispatch done 2026-12-07, Review (Step 5): S6's rules as written (every branch, the else's too, giving one
+     target a constant or returning one; an else-if chain only; a subject naming an argument out).  1 in HCP65-IDE,
+     2 in CommonLibraries, all 3 real (CVcxItem::TypeOf, CharEncoding's names, the Gerber layer functions).  The 49
+     the prototype also found set different targets in different branches (a parser's fields, a script's steps).
+     Step 5 is done.
      HelperBypassed done 2026-12-07, Review: 283 and 130 findings; of 20 read, 8 real, 4 small, 8 right as they were
      (static ASCII tests, a loop bound), none wrong; the rules that leave those 8 out are in.  Step 3 is done.
   4. The dead, superseded and speculative code checks (the command's 2), the unused checks widened.

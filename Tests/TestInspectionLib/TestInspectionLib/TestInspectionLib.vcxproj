@@ -97,6 +97,7 @@
     <ClCompile Include="TestLongParameterList.cpp" />
     <ClCompile Include="TestHiddenArgumentMember.cpp" />
     <ClCompile Include="TestDataClump.cpp" />
+    <ClCompile Include="TestStringDispatch.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

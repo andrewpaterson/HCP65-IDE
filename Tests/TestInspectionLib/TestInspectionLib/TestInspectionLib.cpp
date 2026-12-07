@@ -32,6 +32,7 @@ void TestFieldNeverWrittenAfterInit(void);
 void TestLongParameterList(void);
 void TestHiddenArgumentMember(void);
 void TestDataClump(void);
+void TestStringDispatch(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -75,6 +76,7 @@ int __cdecl main(void)
 	TestLongParameterList();
 	TestHiddenArgumentMember();
 	TestDataClump();
+	TestStringDispatch();
 
 	MemoryKill();
 	TypeConverterKill();
