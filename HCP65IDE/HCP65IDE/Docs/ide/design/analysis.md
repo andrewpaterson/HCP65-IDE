@@ -33,6 +33,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CDeadOption`] | A bool or enum field only ever set to one constant. |
 | [`CUnusedField`] | A public or protected field nothing reads. |
 | [`CUnusedEnumerator`] | The enumerators nothing names, an enum's in one finding. |
+| [`CUnusedResult`] | A function whose result no call reads. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -484,6 +485,25 @@ The first run, one finding an enumerator, found 154; grouped, and with the cast 
 vocabularies a reader doesn't use yet are most (17 of [`EWavefrontMTLPrefix`]'s 18, 13 of the W65C816's mnemonics),
 [`DME_Cleared`] is used only by HCP65 (right "in this solution"), and [`IRI_Memcpy`] is kept on purpose, as its comment
 says.  Measured 2026-12-07 (Release): none in HCP65-IDE, 22 in CommonLibraries.
+
+## UnusedResult
+
+AnalysisPlan.txt S1 (the unused checks widened): a function that returns a value no call reads.  A call's result is
+discarded when its statement ([`SCPPIndexStatement`]) is only the call: names joined by `.`, `->` or `::`, then
+`Name(...)` and `;`.  Calls are judged by name, as the bodies keep names, not symbols: a name any call reads, of any
+class, leaves every function of that name out.  The return type is read from the declaration's line.  Left out:
+
+- a function returning void, or a pointer or reference to its own class or to a parameter's type (the destination it
+  was given, for chained calls: BaseLib's vectors' [`Float32Vec3Cross`], which took the first run from 276 to 205).
+- a function returning a pointer in a family whose results are read: a class's functions whose names start with the
+  same word, as a builder's `Add...` return what they made for the callers that want it (`CGerberCommands`).  Only a
+  pointer's: the rule first took bools and counts too, and with them real findings ([`CIDELightTyper::FindMembers`]).
+- one whose address is taken: what it is given to may read the result (a command's handler).
+- one whose signature isn't its own ([`CAnalysis::IsOwnSignature`]), and a test's.
+
+Of 20 read before the last two rules, none was wrong: 7 real (a count the callers read from the array instead, an
+"anything changed" no one asks), 2 errors ignored (the fix is to check them, as the message offers), 11 small (a UI
+action's bool, and 7 the builder families).  Measured 2026-12-07 (Release): 51 in HCP65-IDE, 113 in CommonLibraries.
 
 ## Threads
 

@@ -42,6 +42,9 @@
     <ClCompile Include="UnusedPrivateMember.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="UnusedResult.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -123,6 +126,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedPrivateMember.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnusedResult.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedFunction.h">

@@ -49,6 +49,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "DeadOption.h"
 #include "UnusedField.h"
 #include "UnusedEnumerator.h"
+#include "UnusedResult.h"
 #include "SourceLines.h"
 #include "Analysis.h"
 
@@ -135,7 +136,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[23];
+	CInspection*	apcInspections[24];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -161,7 +162,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[20] = NewMalloc<CDeadOption>();
 	apcInspections[21] = NewMalloc<CUnusedField>();
 	apcInspections[22] = NewMalloc<CUnusedEnumerator>();
-	for (i = 0; i < 23; i++)
+	apcInspections[23] = NewMalloc<CUnusedResult>();
+	for (i = 0; i < 24; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

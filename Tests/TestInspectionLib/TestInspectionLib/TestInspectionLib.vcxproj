@@ -92,6 +92,7 @@
     <ClCompile Include="TestDeadOption.cpp" />
     <ClCompile Include="TestUnusedField.cpp" />
     <ClCompile Include="TestUnusedEnumerator.cpp" />
+    <ClCompile Include="TestUnusedResult.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

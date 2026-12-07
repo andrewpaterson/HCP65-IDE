@@ -72,6 +72,9 @@
     <ClCompile Include="TestUnusedEnumerator.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestUnusedResult.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

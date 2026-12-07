@@ -55,6 +55,7 @@ to date.
 | DeadOption (review) | A `bool` or enum field that is read, but that every assignment and its initialiser set to the same constant, one of them where the object starts (its initialiser, a constructor, or an `Init`, `Clear`, `Reset` or `Zero` member).  Not one whose address is taken. | Set it where it should change, or make it a constant and delete the code that tests it. |
 | UnusedField (review) | A public or protected field nothing reads, written or not; a library's says "in this solution".  Not a static one, a layout's (padding, `#pragma pack`, a hash's key), nor one of a class whose member functions aren't all defined in the solution. | Delete it and its assignments, keeping any calls in them. |
 | UnusedEnumerator (review) | The enumerators nothing names, an enum's in one finding that names them; a library's says "in this solution".  Not an enum's first, a bound (Num, Max, Count, First, Last, End), nor any of an enum something casts to. | Delete what isn't wanted. |
+| UnusedResult (review) | A function returning a value that every call discards (`F(...);`), judged by name; a library's says "in this solution".  Not one returning void, its own class or a parameter's type, a builder's pointer when its family's results are read, nor one whose address is taken. | Make it return void, or use the result where it is called. |
 
 ## Keeping a finding out
 

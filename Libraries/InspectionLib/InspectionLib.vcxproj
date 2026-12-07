@@ -31,6 +31,7 @@
     <ClCompile Include="UnusedLocal.cpp" />
     <ClCompile Include="UnusedParameter.cpp" />
     <ClCompile Include="UnusedPrivateMember.cpp" />
+    <ClCompile Include="UnusedResult.cpp" />
     <ClCompile Include="UnusedFunction.cpp" />
     <ClCompile Include="UnusedField.cpp" />
     <ClCompile Include="UnusedEnumerator.cpp" />
@@ -60,6 +61,7 @@
     <ClInclude Include="UnusedLocal.h" />
     <ClInclude Include="UnusedParameter.h" />
     <ClInclude Include="UnusedPrivateMember.h" />
+    <ClInclude Include="UnusedResult.h" />
     <ClInclude Include="UnusedFunction.h" />
     <ClInclude Include="UnusedField.h" />
     <ClInclude Include="UnusedEnumerator.h" />

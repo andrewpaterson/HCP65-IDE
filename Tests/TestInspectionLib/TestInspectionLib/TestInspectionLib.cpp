@@ -27,6 +27,7 @@ void TestNameVariantPair(void);
 void TestDeadOption(void);
 void TestUnusedField(void);
 void TestUnusedEnumerator(void);
+void TestUnusedResult(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -65,6 +66,7 @@ int __cdecl main(void)
 	TestDeadOption();
 	TestUnusedField();
 	TestUnusedEnumerator();
+	TestUnusedResult();
 
 	MemoryKill();
 	TypeConverterKill();

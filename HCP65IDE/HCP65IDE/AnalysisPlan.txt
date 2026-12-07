@@ -1011,6 +1011,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      of 20 read, 14 real, 2 small, 4 wrong (two gave rules).
      UnusedEnumerator done 2026-12-07, Review: an enum's unused enumerators in one finding.  Enums something casts to
      are left out (their values come as numbers).  HCP65-IDE none; CommonLibraries 22.
+     UnusedResult done 2026-12-07, Review: a function whose every call discards its result, by name.  Of 20 read,
+     none wrong (7 real, 2 ignored errors, 11 small); builders' pointer families and functions whose address is taken
+     left out after.  HCP65-IDE 51; CommonLibraries 113.
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.
