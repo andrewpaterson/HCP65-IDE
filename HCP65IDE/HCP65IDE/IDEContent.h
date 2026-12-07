@@ -294,7 +294,7 @@ protected:
 	Ptr<CIDEEditedFiles>		mpEditedFiles;		//The open files' traffic with the code model's edits thread.
 	Ptr<CIDESolutions>			mpSolutions;		//Opening, adding and removing solutions, and the recent ones.
 	Ptr<CIDEBuilding>			mpBuilding;			//Build, its menu and tab, and the listings.
-	Ptr<CIDEConfigurations>		mpBuildConfigurations;	//The toolbar's run configuration, and the build configuration it builds.
+	Ptr<CIDEConfigurations>		mpBuildConfigurations;	//The toolbar's configuration and platform boxes, and the run configuration that builds the pair.
 	Ptr<CIDERunning>			mpRunning;			//Start, running the run configuration's tool, and the Run tab.
 	Ptr<CIDESettings>			mpSettings;			//File, Settings, and the user's keys.
 	Ptr<CIDEBreakpoints>		mpBreakpoints;		//The breakpoints, at addresses, on data and on lines.

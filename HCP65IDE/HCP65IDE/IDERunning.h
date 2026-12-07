@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/DockManager.h"
 #include "WindowLib/Window.h"
+#include "WindowLib/Toolbar.h"
 #include "IDEBuildPane.h"
 #include "IDEOutputMenu.h"
 
@@ -36,7 +37,7 @@ class CIDEContent;
 
 
 //Runs the chosen run configuration's external tool without the debugger, as IntelliJ IDEA's Run does: the toolbar's
-//Start (Stop while it runs) and the Run tab, which shows what the tool writes and, along its bottom, that it is running
+//Run (Stop, a red square, while it runs) and the Run tab, which shows what the tool writes and, along its bottom, that it is running
 //(blue) or has exited well (green) or not (red).  The tool is stopped when the IDE closes.
 class CIDERunning : public CIDEFeature
 {
@@ -49,6 +50,8 @@ protected:
 	Ptr<CDockPane>		mpRunTool;
 	Ptr<CIDEOutputMenu>	mpRunMenu;  //The Run tab's context menu.
 	Ptr<CButton>		mpStartButton;
+	Ptr<CImageCel>		mpRunIcon;	//Its icon, and Start Without Debugging's.
+	Ptr<CImageCel>		mpStopIcon;	//Its icon while the tool runs.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -57,8 +60,9 @@ public:
 
 	void			CreatePane(SDockPlace* psPlace);
 	void			AddCommands(Ptr<CCommandSet> pCommands);
-	Ptr<CButton>	CreateStartButton(void);
+	Ptr<CButton>	CreateStartButton(Ptr<CToolbar> pToolbar);
 	Ptr<CButton>	GetStartButton(void) const;
+	bool			IsStopShown(void);
 	Ptr<CIDEBuildPane>	GetRunPane(void) const;
 	Ptr<CIDEOutputMenu>	GetRunMenu(void) const;
 	Ptr<CDockPane>		GetRunTool(void) const;

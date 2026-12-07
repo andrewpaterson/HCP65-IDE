@@ -88,8 +88,8 @@ The IDE has the HCP65 C++ compiler built in, so building a program for the HCP65
 than the IDE.  It finds the compiler's C library, Libc65, in `HCP65/Libraries/Libc65`.
 
 1. Open the program's solution, for example `HCP65/VIATest/HCP65VIATest.sln`.
-2. Choose a run configuration that builds for the W65C816 in the toolbar's combo box: "VIATest Release" builds
-   `Release|HCP65C816`.
+2. Choose `Release` and `HCP65C816` in the toolbar's two combo boxes: the run configuration "VIATest Release"
+   builds that pair.
 3. Build (Ctrl+F9).  The Build tab shows the compiler's messages, and the program goes in
    `Output/HCP65C816/Release/` beside the solution, its listings in `Listing/`.
 

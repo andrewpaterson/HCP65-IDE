@@ -317,9 +317,10 @@ CHECKS = [
 		[r'Second: Release\|Win32', r'Shared: Release\|Win32', r'build succeeded'], [r'First: Release\|Win32', r'ERROR']),
 	('configuration', {
 		'CONFIGURATION': 'Debug|HCP65C816', 'DEBUG': 'printconfig'},
-		#The toolbar lists run configurations: ModPlay's shared ones (HCP65/ModPlay/.run), then those of whatever other
-		#solutions the user's ModPlay workspace has.  The one that builds the configuration asked for is chosen.
-		[r'^Configuration: \[ModPlay Debug\] \[Debug\|HCP65C816\]: ModPlay Debug, ModPlay Release, .*Edit Configurations\.\.\.,$'], []),
+		#The toolbar's two boxes, as Visual Studio's: the configurations and the platforms of ModPlay's solution (then those
+		#of whatever other solutions the user's ModPlay workspace has), each ending in Edit Build Configurations.  The pair
+		#asked for is chosen, and the run configuration that builds it (ModPlay's shared one, HCP65/ModPlay/.run).
+		[r'^Configuration: \[Debug\|HCP65C816\] \[ModPlay Debug\] \[Debug\|HCP65C816\]: Debug, Release, .*Edit Build Configurations\.\.\., \| HCP65C816, .*Edit Build Configurations\.\.\.,$'], []),
 	('system-directories-newest', {
 		#The newest MinGW GCC by its number, not its name, and not a folder that isn't a version.
 		'SYSTEM_ROOT': MakeSystemRoot(['9-win32', '13-win32', 'notes']), 'DEBUG': 'printsystem'},
@@ -355,7 +356,7 @@ CHECKS = [
 		 r'^Build dialog: refused \[HCP65Link names more than one of Executable, Module and Image\.\]$',
 		 r'^Build dialog: OK \[\]$', r'^Dialog \[Build Configurations: Program\] answered OK$',
 		 r"^Status: A scripted run doesn't save build configurations\.$",
-		 r'^Configuration: \[.*\] \[.*\]: Debug\|HCP65C816, Debug\|Win32, Release\|HCP65C816, Release\|Win32, Edit Configurations\.\.\.,$',
+		 r'^Configuration: \[.*\] \[.*\] \[.*\]: Debug, Release, Edit Build Configurations\.\.\., \| HCP65C816, Win32, Edit Build Configurations\.\.\.,$',
 		 r'^\t\tRelease\|HCP65C816 = Release\|HCP65C816'], [r'Fine']),
 	('build-configuration-name-characters', dict(MakeOptionsCopy(bSave=False), **{
 		#A name with a character a project file can't hold as it is (CleanupPlan3 P2): & < > and " are XML's, and a '
@@ -415,7 +416,7 @@ CHECKS = [
 		#Cancel changes nothing.
 		'DIALOG_ANSWER': 'Cancel', 'BUILD_EDITS': 'select:2;set:NoFloats=false;name:Gone;add',
 		'DEBUG': 'command:Build.EditConfigurations,answered:1,printconfig,printdiskfile:Program.vcxproj,printdiskfile:Program.sln'}),
-		[r'^Configuration: \[.*\] \[.*\]: Debug\|HCP65C816, Debug\|Win32, Release\|HCP65C816, Release\|Win32, Edit Configurations\.\.\.,$',
+		[r'^Configuration: \[.*\] \[.*\] \[.*\]: Debug, Release, Edit Build Configurations\.\.\., \| HCP65C816, Win32, Edit Build Configurations\.\.\.,$',
 		 r'^      <NoFloats>true</NoFloats>', r'^\t\tRelease\|HCP65C816 = Release\|HCP65C816'], [r'Gone', r'<NoFloats>false<']),
 	('build-configuration-add', dict(MakeOptionsCopy(), **{
 		#Add copies the configuration selected, on its toolchain: only the solution's rows are new, each project built as
@@ -429,7 +430,7 @@ CHECKS = [
 		 r'^Build option: PreferSize \[false\] from \[This project, Fast only\]$',
 		 r"^Build note: \[OK gives Program a Fast configuration of its own, a copy of its Release, and the solution's Fast\|HCP65C816 builds it as that\.\]$",
 		 r'^Status line: Saved the build configurations\.  Program has a Fast configuration of its own now, a copy of its Release, which Fast\|HCP65C816 builds it as\.$',
-		 r'^Configuration: \[.*\] \[.*\]: Debug\|HCP65C816, Debug\|Win32, Release\|HCP65C816, Release\|Win32, Fast\|HCP65C816, Edit Configurations\.\.\.,$',
+		 r'^Configuration: \[.*\] \[.*\] \[.*\]: Debug, Fast, Release, Edit Build Configurations\.\.\., \| HCP65C816, Win32, Edit Build Configurations\.\.\.,$',
 		 r'^Run configuration: Fast\|HCP65C816 builds Fast\|HCP65C816$',
 		 r'^\t\tFast\|HCP65C816 = Fast\|HCP65C816', r'^\t\t\{AAAAAAAA-.*\}\.Fast\|HCP65C816\.ActiveCfg = Release\|Win32',
 		 r'^\t\t\{11111111-.*\}\.Fast\|HCP65C816\.ActiveCfg = Fast\|Win32', r'^\t\t\{11111111-.*\}\.Fast\|HCP65C816\.Build\.0 = Fast\|Win32',
@@ -453,7 +454,7 @@ CHECKS = [
 		'DIALOG_ANSWER': 'OK', 'BUILD_EDITS': 'select:2;remove',
 		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus,printconfig,printrunconfigurations,printdiskfile:Program.sln,printdiskfile:Program.vcxproj'}),
 		[r'^Status line: Saved the build configurations\.$',
-		 r'^Configuration: \[.*\] \[.*\]: Debug\|HCP65C816, Debug\|Win32, Release\|Win32, Edit Configurations\.\.\.,$',
+		 r'^Configuration: \[.*\] \[.*\] \[.*\]: Debug, Release, Edit Build Configurations\.\.\., \| HCP65C816, Win32, Edit Build Configurations\.\.\.,$',
 		 r'^Run configuration: Release\|Win32 builds Release\|Win32$',
 		 r"^  <ItemDefinitionGroup Condition=\"'\$\(Configuration\)\|\$\(Platform\)'=='Release\|HCP65C816'\">"],
 		[r'ERROR', r'Release\|HCP65C816 = ', r'^Run configuration: Release\|HCP65C816']),
@@ -569,10 +570,10 @@ CHECKS = [
 		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus'}),
 		[r'^Status line: Nothing to clean up: every configuration of the open solutions. projects is built by one of them\.$'], [r'ERROR', r'^Clean up:']),
 	('configuration-box', {
-		#configurationbox opens the toolbar's run configuration box, as a click on it does: its list of the run
-		#configurations, then Edit Configurations... (the pictures' building.md).
+		#configurationbox opens the toolbar's configuration box, as a click on it does: its list of the configurations,
+		#then Edit Build Configurations... (the pictures' building.md).
 		'DEBUG': 'printconfig,configurationbox,printconfig'},
-		[r'^Configuration: \[ModPlay Debug\] .*Edit Configurations\.\.\.,$', r'^Configuration: \[ModPlay Debug\] .*Edit Configurations\.\.\., \(open\)$'], []),
+		[r'^Configuration: .*Edit Build Configurations\.\.\.,$', r'^Configuration: .*Edit Build Configurations\.\.\., \(open\)$'], []),
 	('build-nothing-to-build', {
 		#However it came to be, a run configuration whose build configuration isn't there says so when built.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Nothing;build:No|Such',
@@ -585,8 +586,8 @@ CHECKS = [
 		'RUN_EDITS': 'add;name:Echo;build:Release|HCP65C816;tool:%s;directory:%s;arguments:%s' % (RUN_SHELL, RUN_FOLDER, RUN_SHELL_ARGUMENTS),
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,printconfig,command:Run.Start,ran,printrun'},
 		[r'^Dialog \[Run Configurations\] answered OK$',
-		 r'^Configuration: \[Echo\] \[Release\|HCP65C816\]: ModPlay Debug, ModPlay Release, .*Echo, Edit Configurations\.\.\.,$',
-		 r'^Run: not running \[Start\]$', RUNNING_SHELL, RUN_FOLDER_LINE, r'^Exited with code 0\.$'], []),
+		 r'^Configuration: \[Release\|HCP65C816\] \[Echo\] \[Release\|HCP65C816\]: Debug, Release, .*Edit Build Configurations\.\.\., \| HCP65C816, .*Edit Build Configurations\.\.\.,$',
+		 r'^Run: not running \[Run\]$', RUNNING_SHELL, RUN_FOLDER_LINE, r'^Exited with code 0\.$'], []),
 	('run-menu', {
 		#The Run tab's menu: Copy, Copy All and Select All, Clear All, and Start Without Debugging and Stop Running
 		#(dim while nothing runs).  Copy All copies what the tool wrote; Clear All empties the tab.
@@ -595,12 +596,12 @@ CHECKS = [
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,edit:outputmenu:run:Exited,edit:outputmenuclick:Copy All,edit:printclipboard,'
 		         'edit:outputmenu:run:Exited,edit:outputmenuclick:Clear All,printrun'},
 		[r'^Menu Output: Copy \[Ctrl\+C\], Copy All, Select All \[Ctrl\+A\], Clear All, Start Without Debugging \[Ctrl\+F5\], Stop Running\(disabled\)$',
-		 r'^Clipboard:$', RUNNING_SHELL, RUN_FOLDER_LINE, r'^Exited with code 0\.$', r'^Run: not running \[Start\]$'], [r'ERROR', r'(?s)Run: not running.*Exited with code']),
+		 r'^Clipboard:$', RUNNING_SHELL, RUN_FOLDER_LINE, r'^Exited with code 0\.$', r'^Run: not running \[Run\]$'], [r'ERROR', r'(?s)Run: not running.*Exited with code']),
 	('run-configuration-stop', {
 		#Start again while it runs stops it, and the button says Stop until then.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Sleep;tool:%s;arguments:%s' % (RUN_WAIT, RUN_WAIT_LONG),
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,printrun,command:Run.Stop,ran,printrun'},
-		[r'^Run: running \[Stop\]$', r'(?i)^Running: ' + re.escape(RUN_WAIT + ' ' + RUN_WAIT_LONG) + '$', r'^Run: not running \[Start\]$', r'^Exited with code '], []),
+		[r'^Run: running \[Stop\]$', r'(?i)^Running: ' + re.escape(RUN_WAIT + ' ' + RUN_WAIT_LONG) + '$', r'^Run: not running \[Run\]$', r'^Exited with code '], []),
 	('run-configuration-default-tool', {
 		#Without a tool a W65C816 one starts the default emulator, with its own folder and arguments.
 		'EMULATOR': RUN_SHELL, 'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Default;directory:%s;arguments:%s' % (RUN_FOLDER, RUN_SHELL_ARGUMENTS),
@@ -610,7 +611,7 @@ CHECKS = [
 		#Without a tool, and no build configuration to say it is a W65C816 one, it says what to do.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Nothing;build:No|Such',
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
-		[r'^Run: not running \[Start\]$', r'^No tool is set for Nothing: give it one in Edit Configurations\.$'], []),
+		[r'^Run: not running \[Run\]$', r'^No tool is set for Nothing: give it one in Edit Configurations\.$'], []),
 	('run-configuration-rules', {
 		#OK is refused for a name used twice or none; Cancel changes nothing.  Which of ModPlay's is chosen is whatever
 		#the user's ModPlay workspace last chose, so either is.
@@ -620,7 +621,20 @@ CHECKS = [
 		[r'^Run dialog: refused \[Another run configuration has this name\.\]$',
 		 r'^Run dialog: refused \[A run configuration needs a name\.\]$',
 		 r'^Run dialog: OK \[\]$', r'^Run dialog: OK \[\]$',
-		 r'^Configuration: \[ModPlay (Debug|Release)\] \[\1\|HCP65C816\]: ModPlay Debug, ModPlay Release, .*Edit Configurations\.\.\.,$'], []),
+		 r'^Configuration: \[(Debug|Release)\|HCP65C816\] \[ModPlay \1\] \[\1\|HCP65C816\]: Debug, Release, .*Edit Build Configurations\.\.\., \| HCP65C816, .*Edit Build Configurations\.\.\.,$'], []),
+	('configuration-boxes', dict(MakeCardCopy(), **{
+		#The toolbar's boxes choose the configuration and the platform as Visual Studio's do; how the pair runs is the run
+		#configuration that builds it.  With Release|Win32's removed in Edit Configurations, choosing Win32 (there is no
+		#Debug|Win32: the box changed is kept) chooses Release|Win32 and gives it a default run configuration, named
+		#after it; Debug then keeps Debug, so HCP65C816, and its run configuration is chosen.
+		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'select:2;remove',
+		'DEBUG': 'command:Run.EditConfigurations,answered:1,printrunconfigurations,toolbarchoose:platform:Win32,printconfig,'
+		         'printrunconfigurations,toolbarchoose:configuration:Debug,printconfig'}),
+		[r'^Run configuration: Release\|HCP65C816 builds Release\|HCP65C816$',
+		 r'^Configuration: \[Release\|Win32\] \[Release\|Win32\] \[Release\|Win32\]: Debug, Release, Edit Build Configurations\.\.\., \| HCP65C816, Win32, ',
+		 r'^Run configuration: Release\|Win32 builds Release\|Win32$',
+		 r'^Configuration: \[Debug\|HCP65C816\] \[Debug\|HCP65C816\] \[Debug\|HCP65C816\]: '],
+		[r'no item', r'(?s)Release\|HCP65C816 builds Release\|HCP65C816\nRun configuration: Release\|Win32.*Configuration: \[Release\|Win32']),
 	('run-configuration-shared', dict(MakeCardCopy(), **{
 		#The form's debugging rows (ConfigurationsPlan.txt question 29): the file loaded first and its address, which
 		#must be a number; the card chosen by name from those found beside the solutions, with its image and its one
@@ -632,7 +646,7 @@ CHECKS = [
 		[r"^Run dialog: refused \[The address the file is loaded at isn't a number\.\]$",
 		 r'^Run form: \[On Card\] load \[\.\.\\Kernel\\k\.rom\] at \[0x8000\] card \[Test\] stored in \[Program\] cards: Card Test; on it: 3 lines$',
 		 r'^Run dialog: OK \[\]$', r'^Dialog \[Run Configurations\] answered OK$',
-		 r'^Configuration: \[On Card\] \[Release\|HCP65C816\]: .*On Card, Edit Configurations\.\.\.,$',
+		 r'^Configuration: \[Release\|HCP65C816\] \[On Card\] \[Release\|HCP65C816\]: .*Edit Build Configurations\.\.\.,$',
 		 r'<RunConfiguration Name="On Card" Configuration="Release\|HCP65C816" Card="\.\.\\Cards\\Test\.hcp65card">$',
 		 r'<Load File="\.\.\\Kernel\\k\.rom" Address="0x8000"/>$'], []),
 	('run-configuration-stored-elsewhere', dict(MakeDeepWorkspaceCopy(), **{
@@ -667,12 +681,12 @@ CHECKS = [
 		#checks waited half a second, and would have printed it still running).
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Second;tool:%s;arguments:%s' % (RUN_WAIT, RUN_WAIT_SHORT),
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
-		[r'^Run: not running \[Start\]$', r'(?i)^Running: ' + re.escape(RUN_WAIT + ' ' + RUN_WAIT_SHORT) + '$', r'^Exited with code 0\.$'], [r'^Run: running']),
+		[r'^Run: not running \[Run\]$', r'(?i)^Running: ' + re.escape(RUN_WAIT + ' ' + RUN_WAIT_SHORT) + '$', r'^Exited with code 0\.$'], [r'^Run: running']),
 	('run-configuration-no-tool', {
 		#A tool that isn't there says so when it starts.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Missing;tool:%s' % RUN_MISSING,
 		'DEBUG': 'command:Run.EditConfigurations,answered:1,command:Run.Start,ran,printrun'},
-		[r'^Run: not running \[Start\]$', r'^Running: ' + re.escape(RUN_MISSING) + '$'], []),
+		[r'^Run: not running \[Run\]$', r'^Running: ' + re.escape(RUN_MISSING) + '$'], []),
 	('settings-templates', dict(MakeDefinitionsCopy(), **{
 		#Settings' File and Code Templates: the Workspace scheme (a solution is open) and its Files templates, C++ Class
 		#first with its child under it; the Code tab's; a template changed (marked) with an error shown under it, then reset; an added one

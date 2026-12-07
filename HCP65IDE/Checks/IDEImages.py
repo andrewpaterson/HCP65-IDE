@@ -178,8 +178,9 @@ IMAGES = [
 	{'image': 'ide/images/nav-todo.png', 'solution': NAVIGATION, 'part': 'TODO', 'variables': {
 		#The TODO tool window: the project's TODO and FIXME comments by file.
 		'WAIT_INDEX': '1', 'DOCK': 'size:TODO:300', 'OPEN': 'Shape.cpp', 'DEBUG': 'checked,edit:todo:project'}},
-	{'image': 'ide/images/build-run-configuration.png', 'solution': DEBUGGING, 'part': 'toolbar@420x50+popup', 'variables': {
-		#The toolbar's run configuration box opened: the run configurations, then Edit Configurations...
+	{'image': 'ide/images/build-run-configuration.png', 'solution': DEBUGGING, 'part': 'toolbar@540x50+popup', 'variables': {
+		#The toolbar's configuration box opened: Debug, Release, then Edit Build Configurations...; the platform box and
+		#the Run, Debug and Profile buttons beside it.
 		'OPEN': 'Debugging.cpp', 'DEBUG': 'configurationbox'}},
 	{'image': 'ide/images/build-configurations.png', 'solution': DEBUGGING, 'dialog': True, 'variables': {
 		#Edit Build Configurations: the solution's configurations, Release|HCP65C816 selected.

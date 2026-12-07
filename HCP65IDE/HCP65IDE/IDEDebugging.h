@@ -35,6 +35,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEDebugView.h"
 #include "IDEDebugWindows.h"
 #include "WindowLib/Button.h"
+#include "WindowLib/Toolbar.h"
 #include "WindowLib/DockManager.h"
 #include "IDEEditorTab.h"
 
@@ -103,6 +104,7 @@ protected:
 	bool						mbSessionSeen;		//Debugging when it was last polled (CheckSession).
 	CIDEProfileRun				mcProfileRun;		//The profiled session's profile, while there is one.
 	bool						mbProfileAfterBuild;	//Profile is building first: the session starts if it succeeds.
+	Ptr<CButton>				mpDebugButton;		//The toolbar's.
 	Ptr<CButton>				mpProfileButton;	//The toolbar's.
 public:
 	void	Init(CIDEContent* pcContent);
@@ -125,7 +127,9 @@ public:
 	bool				ChooseTool(CChars* pszExecutable, CChars* pszDirectory, CChars* pszArguments, CChars* pszMessage);
 	bool				ChooseRunCard(CArrayChars* paszArguments, CArrayChars* paszLines, CChars* pszMessage);
 	Ptr<CMenuContainer>	CreateDebugMenu(void);
-	Ptr<CButton>		CreateProfileButton(void);
+	Ptr<CButton>		CreateDebugButton(Ptr<CToolbar> pToolbar);
+	Ptr<CButton>		CreateProfileButton(Ptr<CToolbar> pToolbar);
+	Ptr<CButton>		GetDebugButton(void) const;
 	Ptr<CButton>		GetProfileButton(void) const;
 	bool				StartProfiling(void);
 	void				BuildFinished(bool bSucceeded);

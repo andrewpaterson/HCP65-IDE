@@ -743,7 +743,7 @@ bool CIDEScript::FindSnapshotPart(const char* szPart, SInt32Vec2* psTopLeft, SIn
 	}
 	else if (StringCompare(szPart, "toolbar") == 0)
 	{
-		pComponent = mpcContent->GetBuildConfigurations()->GetRunConfigurationBox()->GetParent();
+		pComponent = mpcContent->GetBuildConfigurations()->GetConfigurationBox()->GetParent();
 	}
 	else
 	{
@@ -980,6 +980,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "waitindex", false, false, &CIDEScript::CommandWaitindex },
 		{ "printconfig", false, false, &CIDEScript::CommandPrintconfig },
 		{ "configurationbox", false, false, &CIDEScript::CommandConfigurationbox },
+		{ "toolbarchoose:", true, false, &CIDEScript::CommandToolbarchoose },
 		{ "contextsubmenu:", true, false, &CIDEScript::CommandContextsubmenu },
 		{ "dock:", true, false, &CIDEScript::CommandDock },
 		{ "printkeymap", false, false, &CIDEScript::CommandPrintkeymap },

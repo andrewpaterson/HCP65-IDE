@@ -23,6 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
+#include "IDEIcons.h"
 #include "IDERunning.h"
 
 
@@ -54,6 +55,8 @@ void CIDERunning::Class(void)
 	M_Pointer(mpRunTool);
 	M_Pointer(mpRunMenu);
 	M_Pointer(mpStartButton);
+	M_Pointer(mpRunIcon);
+	M_Pointer(mpStopIcon);
 }
 
 
@@ -89,15 +92,19 @@ void CIDERunning::CreatePane(SDockPlace* psPlace)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Start Without Debugging (Control+F5, as Visual Studio's) and Stop
-// Running.
+// Start Without Debugging (Control+F5, as Visual Studio's), its icon
+// IntelliJ IDEA's Run's green triangle, and Stop Running.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDERunning::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	Ptr<CCommand>	pStop;
+	Ptr<CCommand>		pStop;
+	CColourFormatHelper	cFormat;
 
-	pCommands->Add("Run.Start", "Start Without Debugging", "Control+F5", Ptr<CImageCel>(), this, &CIDERunning::StartOrStop);
+	mpcContent->GetWindow()->GetColourFormat(&cFormat);
+	mpRunIcon = CIDEIcons::CreateRunIcon(IRI_Run, &cFormat);
+	mpStopIcon = CIDEIcons::CreateRunIcon(IRI_Stop, &cFormat);
+	pCommands->Add("Run.Start", "Start Without Debugging", "Control+F5", mpRunIcon, this, &CIDERunning::StartOrStop);
 	pStop = pCommands->Add("Run.Stop", "Stop Running", "", Ptr<CImageCel>(), this, &CIDERunning::Stop);
 	pStop->SetEnabledCheck(this, &CIDERunning::IsRunning);
 }
@@ -105,14 +112,13 @@ void CIDERunning::AddCommands(Ptr<CCommandSet> pCommands)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The toolbar's Start button: Stop while the tool runs.
+// The toolbar's Run button, an icon as IntelliJ IDEA's is: Stop, a red
+// square, while the tool runs.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CButton> CIDERunning::CreateStartButton(void)
+Ptr<CButton> CIDERunning::CreateStartButton(Ptr<CToolbar> pToolbar)
 {
-	mpStartButton = OMalloc<CButton>(mpcContent->GetWindow(), mpcContent->GetTheme(), "Start");
-	mpStartButton->SetAlignment(CSH_Left, CSV_Center);
-	mpStartButton->SetCommand(mpcContent->GetCommands()->Find("Run.Start"));
+	mpStartButton = pToolbar->AddCommand(mpcContent->GetCommands()->Find("Run.Start"));
 	return mpStartButton;
 }
 
@@ -195,7 +201,8 @@ bool CIDERunning::Start(void)
 	if (bResult)
 	{
 		mpRunPane->SetProgress(1.0f, mpcContent->GetTheme()->GetColour(TC_Accent));
-		mpStartButton->SetCaption("Stop");
+		mpStartButton->SetIcon(mpStopIcon);
+		mpStartButton->SetToolTip("Stop Running");
 		mpcContent->GetWindow()->RequestTick(IDE_RUN_POLL);
 	}
 	else
@@ -275,7 +282,8 @@ void CIDERunning::Finished(CArrayChars* paszLines)
 	szMessage.Kill();
 	mpRunPane->AppendLines(paszLines);
 	mpRunPane->SetProgress(1.0f, mpcContent->GetTheme()->GetColour((iExitCode == 0) ? TC_Success : TC_Failure));
-	mpStartButton->SetCaption("Start");
+	mpStartButton->SetIcon(mpRunIcon);
+	mpStartButton->SetToolTip("");
 }
 
 
@@ -295,6 +303,7 @@ void CIDERunning::ShowMessage(const char* szMessage)
 
 
 Ptr<CButton> CIDERunning::GetStartButton(void) const { return mpStartButton; }
+bool CIDERunning::IsStopShown(void) { return mpStartButton->GetIcon() == mpStopIcon; }
 Ptr<CIDEBuildPane> CIDERunning::GetRunPane(void) const { return mpRunPane; }
 Ptr<CIDEOutputMenu> CIDERunning::GetRunMenu(void) const { return mpRunMenu; }
 void CIDERunning::ClearOutput(void) { mpRunPane->Clear(); }

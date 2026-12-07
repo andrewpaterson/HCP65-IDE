@@ -1,13 +1,19 @@
 # Building and Running
 
-## The run configuration
+## The toolbar
 
-The combo box at the left of the toolbar chooses a **run configuration**: a name for one way of building
-and running what is open.  It says which **build configuration** Build builds, and what Start (Ctrl+F5)
-and Start Debugging (F5) run.  Its last item, Edit Configurations..., edits them.  The code model also
-parses the files as that build configuration's solution configuration builds them.
+The two combo boxes at the left of the toolbar choose the **build configuration**, as Visual Studio's do: one the
+configuration (`Debug`, `Release`), the other the platform (`HCP65C816`, `Win32`).  Build builds that pair, and the
+code model parses the files as its solution configuration builds them.  A pair the solutions don't have keeps the
+box just changed and takes the first configuration with it.  Each box's last item, Edit Build Configurations...,
+edits the build configurations.
 
-![The toolbar's run configuration box opened: Debugging Debug, Debugging Release and Edit Configurations...](images/build-run-configuration.png)
+Beside them are IntelliJ IDEA's Run (the green triangle: Start Without Debugging, Ctrl+F5), Debug (the bug: Start
+Debugging, F5) and Profile (the stopwatch: [Profile](profiling.md)).  What they run is the **run configuration**
+that builds the chosen pair: the first in the workspace's list that does, or, if none does, a default one named
+after the pair (`Debug|Win32`), made when the pair is chosen.
+
+![The toolbar's configuration box opened: Debug, Release and Edit Build Configurations...; beside it the platform box, HCP65C816, and the Run, Debug and Profile buttons](images/build-run-configuration.png)
 
 ## Build configurations
 
@@ -222,12 +228,12 @@ Testing](../compiler/testing.md#listings).
 
 ## Run configurations
 
-Edit Configurations... (the last item of the toolbar's combo box, or Debug, Edit Configurations...)
+Edit Configurations... (in the Debug menu)
 shows the run configurations on the left, Add and Remove under them, and the one selected in a form:
 
 | Field | Meaning |
 |---|---|
-| Name | What the toolbar shows. |
+| Name | Its name in the list. |
 | Build configuration | The build configuration it builds and debugs ("Release&#124;HCP65C816"). |
 | Tool | The program Start runs.  Empty for the default (below). |
 | Working directory | The folder it runs in. |
@@ -254,8 +260,8 @@ which is yours alone (Stored in: My workspace).  A shared one is a file of its o
 committed with the solution so everyone has it, as IntelliJ IDEA's "Store as project file" does.  It is read with
 its solution, and its paths are relative to the solution's folder.
 
-A shared run configuration says how its solution's program is debugged, so choosing one in the toolbar also makes
-its solution the startup solution; making a solution the startup solution chooses its run configuration for the
+A shared run configuration says how its solution's program is debugged, so the toolbar's boxes choosing its pair
+also make its solution the startup solution; making a solution the startup solution chooses its run configuration for the
 configuration being built (Debug stays Debug).  A private one belongs to no solution and leaves the startup
 solution as it is.  If a private one has the name of a shared one, the private one is renamed (`ModPlay
 (private)`).  A private one that is nothing but a build configuration's name, as each build configuration is given
@@ -354,12 +360,12 @@ question 14).
 
 ## Running
 
-Start Without Debugging (Ctrl+F5, or the toolbar's Start) runs the chosen run configuration's tool without
+Start Without Debugging (Ctrl+F5, or the toolbar's Run) runs the chosen run configuration's tool without
 the debugger.  The **Run** tab shows what the tool writes and, along its bottom, that it is running (blue)
 or has finished well (green) or not (red).  An HCP65 program on a card has its card made ready as debugging
 makes it, and the emulator is told to boot that card and to close once the program has ended
 (`--exit-when-done`), with the program's exit code: a test suite's run ends green when nothing failed.  Stop
-Running (the toolbar's Stop) ends it, and it is stopped when the IDE closes.  Right-clicking in the tab gives Copy, Copy All, Select All, Clear All, Start Without
+Running (the Run button, a red square while the tool runs) ends it, and it is stopped when the IDE closes.  Right-clicking in the tab gives Copy, Copy All, Select All, Clear All, Start Without
 Debugging and Stop Running.
 
 ![The Run tab after Start Without Debugging: the program written onto its card, the emulator's command line, what the emulator printed, and "Exited with code 0." over a green line: the program checked its answer and returned 0](images/run-output.png)

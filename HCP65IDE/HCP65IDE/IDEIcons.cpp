@@ -29,6 +29,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //The badges' colours: C++'s logo blue, C's slate and a header purple, as Visual Studio's are.
 #define IDE_ICON_CPP_COLOUR		Set32BitColour((uint8)0x55, (uint8)0x8C, (uint8)0xD6)
+#define IDE_ICON_RUN_COLOUR		Set32BitColour((uint8)0x59, (uint8)0xA8, (uint8)0x69)
+#define IDE_ICON_STOP_COLOUR	Set32BitColour((uint8)0xDB, (uint8)0x58, (uint8)0x60)
 #define IDE_ICON_C_COLOUR		Set32BitColour((uint8)0x6B, (uint8)0x8F, (uint8)0xB5)
 #define IDE_ICON_HEADER_COLOUR	Set32BitColour((uint8)0xA0, (uint8)0x74, (uint8)0xC4)
 
@@ -521,6 +523,75 @@ Ptr<CImageCel> CIDEIcons::CreateToolIcon(EIDEToolIcon eIcon, ARGB32 sColour, CCo
 	cPath.BeginPart(true);
 	AddLines(&cPath, gasIDEToolIcons[eIcon].pafLines, gasIDEToolIcons[eIcon].uiNumLines);
 	Fill(&cDraw, &cPath, sColour);
+	cPath.Kill();
+	cDraw.Kill();
+	return FinishIcon(pImage, pcFormat);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The main toolbar's icons: Run a triangle, Debug a bug (a body, a head,
+// three legs a side and two feelers), Profile a stopwatch (a ring, its
+// button and a hand), all green; Stop a red square.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CIDEIcons::CreateRunIcon(EIDERunIcon eIcon, CColourFormatHelper* pcFormat)
+{
+	Ptr<CImage>		pImage;
+	CImageDraw		cDraw;
+	CVectorPath		cPath;
+	SFloat64Vec2	asShape[4];
+	float64			fAngle;
+	float64			fNext;
+	size			i;
+
+	pImage = BeginIcon();
+	cDraw.Init(&pImage);
+	cPath.Init();
+	cPath.BeginPart(true);
+	if (eIcon == IRI_Run)
+	{
+		asShape[0].Init(4.0, 2.5);
+		asShape[1].Init(13.5, 8.0);
+		asShape[2].Init(4.0, 13.5);
+		cPath.AddPolygon(asShape, 3, false);
+	}
+	else if (eIcon == IRI_Stop)
+	{
+		asShape[0].Init(3.0, 3.0);
+		asShape[1].Init(13.0, 3.0);
+		asShape[2].Init(13.0, 13.0);
+		asShape[3].Init(3.0, 13.0);
+		cPath.AddPolygon(asShape, 4, false);
+	}
+	else if (eIcon == IRI_Debug)
+	{
+		AddCircle(&cPath, 8.0, 10.2, 3.5);
+		AddCircle(&cPath, 8.0, 4.6, 1.9);
+		AddLine(&cPath, 4.8, 8.0, 2.0, 6.5);
+		AddLine(&cPath, 4.4, 10.5, 1.5, 10.5);
+		AddLine(&cPath, 5.0, 12.8, 2.5, 14.5);
+		AddLine(&cPath, 11.2, 8.0, 14.0, 6.5);
+		AddLine(&cPath, 11.6, 10.5, 14.5, 10.5);
+		AddLine(&cPath, 11.0, 12.8, 13.5, 14.5);
+		AddLine(&cPath, 7.0, 3.2, 5.5, 1.0);
+		AddLine(&cPath, 9.0, 3.2, 10.5, 1.0);
+	}
+	else
+	{
+		for (i = 0; i < 20; i++)
+		{
+			fAngle = (float64)i * 2.0 * 3.14159265358979 / 20.0;
+			fNext = (float64)(i + 1) * 2.0 * 3.14159265358979 / 20.0;
+			AddLine(&cPath, 8.0 + 5.5 * cos(fAngle), 9.0 + 5.5 * sin(fAngle), 8.0 + 5.5 * cos(fNext), 9.0 + 5.5 * sin(fNext));
+		}
+		AddLine(&cPath, 8.0, 1.5, 8.0, 3.5);
+		AddLine(&cPath, 6.0, 1.5, 10.0, 1.5);
+		AddLine(&cPath, 8.0, 9.0, 10.5, 6.5);
+		AddCircle(&cPath, 8.0, 9.0, 1.0);
+	}
+	Fill(&cDraw, &cPath, (eIcon == IRI_Stop) ? IDE_ICON_STOP_COLOUR : IDE_ICON_RUN_COLOUR);
 	cPath.Kill();
 	cDraw.Kill();
 	return FinishIcon(pImage, pcFormat);

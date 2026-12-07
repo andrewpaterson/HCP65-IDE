@@ -78,6 +78,17 @@ enum EIDEToolIcon
 };
 
 
+//The main toolbar's buttons' icons, filled and coloured as IntelliJ IDEA's are (but drawn here).
+enum EIDERunIcon
+{
+	IRI_Run,		//A green triangle pointing right: Start Without Debugging.
+	IRI_Debug,		//A green bug: Start Debugging.
+	IRI_Profile,	//A green stopwatch: Profile.
+	IRI_Stop,		//A red square: Run while its tool runs (Stop Running).
+	IRI_Count
+};
+
+
 //The IDE's 16 x 16 icons of the kinds of file: an outlined page, as the Jewel icons are, with a coloured badge on
 //its bottom left that says what the file is: ++ for C++, C for C and h for a header.  And a tool window's toolbar's
 //icons, drawn in one colour (the theme's icon colour, or its dim text's for a button that can't be used).
@@ -88,6 +99,7 @@ public:
 	static Ptr<CImageCel>	CreateSymbolIcon(EIDESymbolType eType, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>	CreateToolIcon(EIDEToolIcon eIcon, ARGB32 sColour, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>	CreateProblemIcon(bool bWarning, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat);
+	static Ptr<CImageCel>	CreateRunIcon(EIDERunIcon eIcon, CColourFormatHelper* pcFormat);
 
 protected:
 	static void				Fill(CImageDraw* pcDraw, CVectorPath* pcPath, ARGB32 sColour);

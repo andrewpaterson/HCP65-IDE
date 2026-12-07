@@ -649,11 +649,14 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpAskClaude->CreatePane(&sPlace);
 	mpDock->Show(mpUsages->GetTool());
 
-	//The toolbar: the run configuration, as IntelliJ IDEA has them, Start and Profile.
+	//The toolbar: the configuration and the platform, as Visual Studio has them, then Run, Debug and Profile, as
+	//IntelliJ IDEA has them.
 	pToolbar = OMalloc<CToolbar>(pWindow, mpTheme, false);
-	pToolbar->Append(mpBuildConfigurations->CreateComboBox());
-	pToolbar->Append(mpRunning->CreateStartButton());
-	pToolbar->Append(mpDebugging->CreateProfileButton());
+	pToolbar->Append(mpBuildConfigurations->CreateConfigurationBox());
+	pToolbar->Append(mpBuildConfigurations->CreatePlatformBox());
+	mpRunning->CreateStartButton(pToolbar);
+	mpDebugging->CreateDebugButton(pToolbar);
+	mpDebugging->CreateProfileButton(pToolbar);
 
 	//The branch checked out, at the toolbar's right, as IntelliJ IDEA shows it.
 	pToolbar->AddStretch();

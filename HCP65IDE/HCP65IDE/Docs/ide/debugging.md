@@ -10,7 +10,7 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 
 | Item | Keys | What it does |
 |---|---|---|
-| Start Debugging | F5 | Starts the emulator under the debugger, running to the first breakpoint; while stopped, continues. |
+| Start Debugging | F5 | Starts the emulator under the debugger, running to the first breakpoint; while stopped, continues.  The toolbar's bug. |
 | Start Without Debugging | Ctrl+F5 | [Runs](building.md#running) the run configuration's tool without the debugger. |
 | Profile | | Runs the program in the emulator and measures it, adding what it measured to the configuration's profile (see [Profiling](profiling.md)). |
 | Show Profile | | Shows the configuration's profile in the [Profiler](profiling.md#the-profiler). |
@@ -34,7 +34,7 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 A step is one instruction when the disassembly has the keys, and one source line in a source file.
 
 F5 debugs what was last built: build first (Ctrl+F9).  While debugging, Build asks whether to stop debugging
-first, and the toolbar's run configuration can't be changed, as in Visual Studio.
+first, and the toolbar's configuration and platform can't be changed, as in Visual Studio.
 
 ## What debugging starts
 

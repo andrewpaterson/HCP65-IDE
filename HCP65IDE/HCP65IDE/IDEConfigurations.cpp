@@ -44,7 +44,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEConfigurations.h"
 
 
-#define IDE_EDIT_CONFIGURATIONS	"Edit Configurations..."
+#define IDE_EDIT_CONFIGURATIONS			"Edit Configurations..."
+#define IDE_EDIT_BUILD_CONFIGURATIONS	"Edit Build Configurations..."
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -70,7 +71,8 @@ void CIDEConfigurations::Class(void)
 	CIDEFeature::Class();
 	U_String(mszRunConfiguration);
 	U_String(mszConfiguration);
-	M_Pointer(mpRunConfigurations);
+	M_Pointer(mpConfigurations);
+	M_Pointer(mpPlatforms);
 	M_Pointer(mpDialog);
 }
 
@@ -85,9 +87,13 @@ void CIDEConfigurations::Free(void)
 {
 	mszConfiguration.Kill();
 	mszRunConfiguration.Kill();
-	if (mpRunConfigurations.IsNotNull())
+	if (mpConfigurations.IsNotNull())
 	{
-		mpRunConfigurations->GetSelectionEvent()->Remove(this);
+		mpConfigurations->GetSelectionEvent()->Remove(this);
+	}
+	if (mpPlatforms.IsNotNull())
+	{
+		mpPlatforms->GetSelectionEvent()->Remove(this);
 	}
 }
 
@@ -105,42 +111,42 @@ void CIDEConfigurations::AddCommands(Ptr<CCommandSet> pCommands)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The workspace's run configurations in the toolbar; it is given defaults
-// if it has none.  The one chosen stays chosen if it is still there;
-// otherwise the first of the chosen build configuration is, as a workspace
-// saved before there were run configurations remembers only that, or the
-// first.  The code model is told but not indexed again.
+// The workspace's configurations and platforms in the toolbar; it is
+// given default run configurations if it has none.  The run configuration
+// chosen stays chosen if it is still there, with its pair; otherwise the
+// build configuration chosen does, as a workspace saved before there were
+// run configurations remembers only that; otherwise the first run
+// configuration's.  The code model is told but not indexed again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEConfigurations::ShowConfigurations(void)
 {
 	CBuildWorkspace*	pcWorkspace;
 	CRunConfiguration*	pcRun;
-	size				i;
 
 	pcWorkspace = mpcContent->GetWorkspace();
 	pcWorkspace->AddDefaultRunConfigurations();
 	pcRun = pcWorkspace->FindRunConfiguration(mszRunConfiguration.Text());
-	if (pcRun == NULL)
+	if ((pcRun == NULL) && !mszConfiguration.Empty() && (pcWorkspace->FindAnyConfiguration(mszConfiguration.Text()) != NULL))
 	{
 		pcRun = pcWorkspace->FindRunConfigurationBuilding(mszConfiguration.Text());
 	}
-	if (pcRun == NULL)
+	else if (pcRun == NULL)
 	{
 		pcRun = pcWorkspace->GetRunConfiguration(0);
+		mszConfiguration.Set(pcRun ? pcRun->GetConfiguration() : "");
+	}
+	else
+	{
+		mszConfiguration.Set(pcRun->GetConfiguration());
 	}
 	mszRunConfiguration.Set(pcRun ? pcRun->GetName() : "");
-	mszConfiguration.Set((pcRun && pcWorkspace->FindAnyConfiguration(pcRun->GetConfiguration())) ? pcRun->GetConfiguration() : "");
-
-	mpRunConfigurations->RemoveAllItems();
-	for (i = 0; i < pcWorkspace->NumRunConfigurations(); i++)
+	if (pcWorkspace->FindAnyConfiguration(mszConfiguration.Text()) == NULL)
 	{
-		mpRunConfigurations->AddItem(pcWorkspace->GetRunConfiguration(i)->GetName());
+		mszConfiguration.Set("");
 	}
-	if (mpcContent->GetSolutions()->IsSolutionOpen())
-	{
-		mpRunConfigurations->AddItem(IDE_EDIT_CONFIGURATIONS);
-	}
+	SetComboBoxItems(mpConfigurations, false);
+	SetComboBoxItems(mpPlatforms, true);
 	if (!mszConfiguration.Empty() && (StringCompare(mszConfiguration.Text(), mpcContent->GetCodeModel()->GetConfiguration()) != 0))
 	{
 		mpcContent->GetCodeModel()->SetConfiguration(mszConfiguration.Text());
@@ -151,43 +157,100 @@ void CIDEConfigurations::ShowConfigurations(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A run configuration, or the last item, Edit Configurations, chosen in
-// the toolbar.  That one isn't kept: the one before stays chosen, and the
-// dialog is shown once the input has been read.
+// Every solution's configurations' configuration names, or platforms, in
+// pComboBox, then Edit Build Configurations while a solution is open.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEConfigurations::RunConfigurationChosen(void)
+void CIDEConfigurations::SetComboBoxItems(Ptr<CComboBox> pComboBox, bool bPlatforms)
 {
-	int32	iSelected;
+	CArrayChars		aszNames;
+	size			i;
 
-	iSelected = mpRunConfigurations->GetSelected();
-	if (iSelected < 0)
+	aszNames.Init();
+	mpcContent->GetWorkspace()->GetConfigurationNames(&aszNames, bPlatforms);
+	pComboBox->RemoveAllItems();
+	for (i = 0; i < aszNames.NumElements(); i++)
 	{
-		return;
+		pComboBox->AddItem(aszNames.GetText(i));
 	}
-	if ((size)iSelected < mpcContent->GetWorkspace()->NumRunConfigurations())
+	aszNames.Kill();
+	if (mpcContent->GetSolutions()->IsSolutionOpen())
 	{
-		SetRunConfiguration(mpRunConfigurations->GetItemText((size)iSelected));
-	}
-	else
-	{
-		ShowConfiguration();
-		RequestEditDialog();
+		pComboBox->AddItem(IDE_EDIT_BUILD_CONFIGURATIONS);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The chosen run configuration selected in the toolbar and applied
-// (CBuildWorkspace::ApplyRunConfiguration), and its programs' line tables
-// bind the source breakpoints.
+// The configuration and platform chosen in the toolbar.  If there's no
+// build configuration with both, the one changed is kept: the first with
+// it is chosen.  Edit Build Configurations, the last item of each, isn't
+// kept: the pair before stays chosen, and the dialog is shown once the
+// input has been read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEConfigurations::ConfigurationChosen(void)
+{
+	const char*				szConfiguration;
+	const char*				szPlatform;
+	CBuildConfiguration*	pcCurrent;
+	CBuildConfiguration*	pcChosen;
+
+	szConfiguration = mpConfigurations->GetSelectedText();
+	szPlatform = mpPlatforms->GetSelectedText();
+	if ((szConfiguration == NULL) || (szPlatform == NULL))
+	{
+		return;
+	}
+	if ((StringCompare(szConfiguration, IDE_EDIT_BUILD_CONFIGURATIONS) == 0) || (StringCompare(szPlatform, IDE_EDIT_BUILD_CONFIGURATIONS) == 0))
+	{
+		ShowConfiguration();
+		RequestBuildEditDialog();
+		return;
+	}
+	pcCurrent = GetConfiguration();
+	if ((pcCurrent != NULL) && pcCurrent->Is(szConfiguration, szPlatform))
+	{
+		return;
+	}
+
+	pcChosen = mpcContent->GetWorkspace()->FindAnyConfiguration(szConfiguration, szPlatform);
+	if (pcChosen == NULL)
+	{
+		if ((pcCurrent != NULL) && pcCurrent->Is(NULL, szPlatform))
+		{
+			pcChosen = mpcContent->GetWorkspace()->FindAnyConfiguration(szConfiguration, NULL);
+		}
+		else
+		{
+			pcChosen = mpcContent->GetWorkspace()->FindAnyConfiguration(NULL, szPlatform);
+		}
+	}
+	if (pcChosen != NULL)
+	{
+		SetConfiguration(pcChosen->GetName());
+	}
+	else
+	{
+		ShowConfiguration();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chosen run configuration applied (CBuildWorkspace::
+// ApplyRunConfiguration), its build configuration's configuration and
+// platform selected in the toolbar, and its programs' line tables bind
+// the source breakpoints.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEConfigurations::ShowConfiguration(void)
 {
-	CChars	szError;
-	size	i;
+	CChars					szError;
+	CChars					szName;
+	CBuildConfiguration*	pcConfiguration;
 
 	//How it is debugged (its card, what is loaded first) is the build configurations' to hand on from here.
 	szError.Init();
@@ -196,16 +259,38 @@ void CIDEConfigurations::ShowConfiguration(void)
 		mpcContent->ShowStatus(szError.Text());
 	}
 	szError.Kill();
-	for (i = 0; i < mpcContent->GetWorkspace()->NumRunConfigurations(); i++)
+	pcConfiguration = mpcContent->GetWorkspace()->FindAnyConfiguration(mszConfiguration.Text());
+	if (pcConfiguration == NULL)
 	{
-		if (StringCompare(mpRunConfigurations->GetItemText(i), mszRunConfiguration.Text()) == 0)
-		{
-			mpRunConfigurations->Select((int32)i);
-		}
+		return;
 	}
-	if (!mszConfiguration.Empty())
+	szName.Init();
+	pcConfiguration->GetConfigurationName(&szName);
+	SelectComboBoxItem(mpConfigurations, szName.Text());
+	szName.Clear();
+	pcConfiguration->GetPlatformName(&szName);
+	SelectComboBoxItem(mpPlatforms, szName.Text());
+	szName.Kill();
+	mpcContent->GetDebugging()->ReadLineTables();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pComboBox's item szText selected (selecting doesn't tell the listeners).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEConfigurations::SelectComboBoxItem(Ptr<CComboBox> pComboBox, const char* szText)
+{
+	size	i;
+
+	for (i = 0; i < pComboBox->NumItems(); i++)
 	{
-		mpcContent->GetDebugging()->ReadLineTables();
+		if (StringCompare(pComboBox->GetItemText(i), szText) == 0)
+		{
+			pComboBox->Select((int32)i);
+			return;
+		}
 	}
 }
 
@@ -213,28 +298,71 @@ void CIDEConfigurations::ShowConfiguration(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The run configuration szName is chosen, and with it its build
-// configuration and, if it is a shared one, the solution it is beside as
-// the startup solution: it says how that solution's program is debugged
-// (ConfigurationsPlan.txt question 28).  The code is parsed as that
-// builds it: if it changed the solutions are indexed again and the open
-// files are highlighted again.  False if there's no such run
-// configuration.
+// configuration (Choose).  False if there's no such run configuration.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEConfigurations::SetRunConfiguration(const char* szName)
 {
 	CRunConfiguration*	pcRun;
-	size				uiSolution;
-	size				i;
 
 	pcRun = mpcContent->GetWorkspace()->FindRunConfiguration(szName);
 	if (pcRun == NULL)
 	{
 		return false;
 	}
-	mszRunConfiguration.Set(pcRun->GetName());
-	mszConfiguration.Set(mpcContent->GetWorkspace()->FindAnyConfiguration(pcRun->GetConfiguration()) ? pcRun->GetConfiguration() : "");
-	uiSolution = mpcContent->GetWorkspace()->FindRunConfigurationSolution(pcRun);
+	Choose(pcRun, pcRun->GetConfiguration());
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The build configuration szConfiguration is chosen, with the run
+// configuration chosen if it builds it, or else the first that does, or
+// else a default one named after it (its name and nothing more, as
+// AddDefaultRunConfigurations gives).  False if no solution has it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEConfigurations::SetConfiguration(const char* szConfiguration)
+{
+	CRunConfiguration*	pcRun;
+
+	if (mpcContent->GetWorkspace()->FindAnyConfiguration(szConfiguration) == NULL)
+	{
+		return false;
+	}
+	pcRun = GetRunConfiguration();
+	if ((pcRun == NULL) || (StringCompare(pcRun->GetConfiguration(), szConfiguration) != 0))
+	{
+		pcRun = mpcContent->GetWorkspace()->FindRunConfigurationBuilding(szConfiguration);
+	}
+	if (pcRun == NULL)
+	{
+		pcRun = mpcContent->GetWorkspace()->AddRunConfiguration(szConfiguration, szConfiguration);
+	}
+	Choose(pcRun, szConfiguration);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcRun and the build configuration szConfiguration it builds chosen,
+// and if pcRun is a shared one, the solution it is beside as the startup
+// solution: it says how that solution's program is debugged
+// (ConfigurationsPlan.txt question 28).  The code is parsed as that
+// builds it: if it changed the solutions are indexed again and the open
+// files are highlighted again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEConfigurations::Choose(CRunConfiguration* pcRun, const char* szConfiguration)
+{
+	size	uiSolution;
+	size	i;
+
+	mszRunConfiguration.Set(pcRun ? pcRun->GetName() : "");
+	mszConfiguration.Set(mpcContent->GetWorkspace()->FindAnyConfiguration(szConfiguration) ? szConfiguration : "");
+	uiSolution = pcRun ? mpcContent->GetWorkspace()->FindRunConfigurationSolution(pcRun) : MAX_SIZE;
 	if (uiSolution != MAX_SIZE)
 	{
 		mpcContent->GetSolutions()->SetStartupSolution(uiSolution);
@@ -245,7 +373,6 @@ bool CIDEConfigurations::SetRunConfiguration(const char* szName)
 		mpcContent->GetSolutions()->WriteWorkspace();
 	}
 	ShowConfiguration();
-
 	if (!mszConfiguration.Empty() && (StringCompare(mszConfiguration.Text(), mpcContent->GetCodeModel()->GetConfiguration()) != 0))
 	{
 		mpcContent->GetCodeModel()->SetConfiguration(mszConfiguration.Text());
@@ -255,26 +382,18 @@ bool CIDEConfigurations::SetRunConfiguration(const char* szName)
 			mpcContent->GetDocuments()->RequestHighlight(mpcContent->GetDocuments()->GetTab(i));
 		}
 	}
-	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The first run configuration of the build configuration szConfiguration
-// is chosen, unless the one chosen already builds it.  False if none does.
+// Edit Build Configurations, chosen in a box, runs on the next tick (its
+// command is posted).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEConfigurations::SetConfiguration(const char* szConfiguration)
+void CIDEConfigurations::RequestBuildEditDialog(void)
 {
-	CRunConfiguration*	pcRun;
-
-	pcRun = GetRunConfiguration();
-	if ((pcRun == NULL) || (StringCompare(pcRun->GetConfiguration(), szConfiguration) != 0))
-	{
-		pcRun = mpcContent->GetWorkspace()->FindRunConfigurationBuilding(szConfiguration);
-	}
-	return (pcRun != NULL) && SetRunConfiguration(pcRun->GetName());
+	mpcContent->GetCommands()->Find("Build.EditConfigurations")->Run();
 }
 
 
@@ -377,20 +496,31 @@ char* CIDEConfigurations::GetRunConfigurationName(void) { return mszRunConfigura
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The toolbar's run configuration combo box.
+// The toolbar's combo boxes, with Visual Studio's tool tips.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CComboBox> CIDEConfigurations::CreateComboBox(void)
+Ptr<CComboBox> CIDEConfigurations::CreateConfigurationBox(void)
 {
-	mpRunConfigurations = OMalloc<CComboBox>(mpcContent->GetWindow(), mpcContent->GetTheme());
-	mpRunConfigurations->SetAlignment(CSH_Left, CSV_Center);
-	mpRunConfigurations->SetToolTip("Run Configurations");
-	mpRunConfigurations->GetSelectionEvent()->Add(this, &CIDEConfigurations::RunConfigurationChosen);
-	return mpRunConfigurations;
+	mpConfigurations = OMalloc<CComboBox>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	mpConfigurations->SetAlignment(CSH_Left, CSV_Center);
+	mpConfigurations->SetToolTip("Solution Configurations");
+	mpConfigurations->GetSelectionEvent()->Add(this, &CIDEConfigurations::ConfigurationChosen);
+	return mpConfigurations;
 }
 
 
-Ptr<CComboBox> CIDEConfigurations::GetRunConfigurationBox(void) const { return mpRunConfigurations; }
+Ptr<CComboBox> CIDEConfigurations::CreatePlatformBox(void)
+{
+	mpPlatforms = OMalloc<CComboBox>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	mpPlatforms->SetAlignment(CSH_Left, CSV_Center);
+	mpPlatforms->SetToolTip("Solution Platforms");
+	mpPlatforms->GetSelectionEvent()->Add(this, &CIDEConfigurations::ConfigurationChosen);
+	return mpPlatforms;
+}
+
+
+Ptr<CComboBox> CIDEConfigurations::GetConfigurationBox(void) const { return mpConfigurations; }
+Ptr<CComboBox> CIDEConfigurations::GetPlatformBox(void) const { return mpPlatforms; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -405,15 +535,16 @@ void CIDEConfigurations::SetRunConfigurationName(const char* szName) { mszRunCon
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The toolbar's run configuration can't be chosen while debugging, as
-// Visual Studio's can't (CIDEDebugging::CheckSession).
+// The toolbar's configuration and platform can't be chosen while
+// debugging, as Visual Studio's can't (CIDEDebugging::CheckSession).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEConfigurations::SetRunConfigurationChoosable(bool bChoosable)
 {
-	if (mpRunConfigurations.IsNotNull())
+	if (mpConfigurations.IsNotNull())
 	{
-		mpRunConfigurations->SetEnabled(bChoosable);
+		mpConfigurations->SetEnabled(bChoosable);
+		mpPlatforms->SetEnabled(bChoosable);
 	}
 }
 bool CIDEConfigurations::HasConfiguration(void) const { return !mszConfiguration.Empty(); }

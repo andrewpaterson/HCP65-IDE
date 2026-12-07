@@ -1,6 +1,6 @@
 # Profiling
 
-Profile (in the Debug menu, or the toolbar's Profile) runs the chosen run configuration's program in its emulator,
+Profile (in the Debug menu, or the toolbar's stopwatch) runs the chosen run configuration's program in its emulator,
 as Start Debugging does, and the emulator counts where the program spends its time: each function's calls and
 cycles, each source line's cycles and entries, the calls by the path of functions that made them.  Only the
 program's own code is counted: on the HCP65 its process, not the kernal it calls or the other programs; a kernal's

@@ -256,7 +256,7 @@ CHECKS = [
 		 r'^Keys: Edit\.FindInFiles Control\+Shift\+F bound$', r'^Keys: Edit\.ReplaceInFiles Control\+Shift\+R bound$',
 		 r'^Keys: Build\.Build Control\+F9 bound$', r'^Keys: Run\.Start Control\+F5 bound$', r'^Keys: Debug\.Start F5 bound$',
 		 r'^Keys: Debug\.BreakAll Control\+Pause/Break bound$',
-		 r'^Buttons: Start \[Run\.Start\] Profile \[Run\.Profile\]$'], [r'NOT BOUND', r'\[none\]']),
+		 r'^Buttons: Run \[Run\.Start\] Debug \[Debug\.Start\] Profile \[Run\.Profile\]$'], [r'NOT BOUND', r'\[none\]']),
 	('docs-go-to-source', dict(MakeDocsCopy(), **{
 		#Control+B on a page's reference to code goes where the website's link goes: CShape::Init's declaration in its
 		#header (not its definition in Shapes.cpp).

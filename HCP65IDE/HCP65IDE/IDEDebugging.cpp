@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
+#include "IDEIcons.h"
 #include "IDEDebugging.h"
 
 
@@ -118,6 +119,7 @@ void CIDEDebugging::Class(void)
 	U_Size(muiLineTableReads);
 	U_Bool(mbSessionSeen);
 	U_Unknown(CIDEProfileRun, mcProfileRun);
+	M_Pointer(mpDebugButton);
 	M_Pointer(mpProfileButton);
 }
 
@@ -160,9 +162,11 @@ const char*	gaszDebugMenu[] = { "Debug.Start", "Run.Start", "Run.Profile", "Run.
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::AddCommands(Ptr<CCommandSet> pCommands)
 {
-	Ptr<CImageCel>	pNoIcon;
+	Ptr<CImageCel>		pNoIcon;
+	CColourFormatHelper	cFormat;
 
-	pCommands->Add("Debug.Start", "Start Debugging", "F5", pNoIcon, this, &CIDEDebugging::StartDebugging);
+	mpcContent->GetWindow()->GetColourFormat(&cFormat);
+	pCommands->Add("Debug.Start", "Start Debugging", "F5", CIDEIcons::CreateRunIcon(IRI_Debug, &cFormat), this, &CIDEDebugging::StartDebugging);
 	pCommands->Add("Debug.Stop", "Stop Debugging", "Shift+F5", pNoIcon, this, &CIDEDebugging::StopDebugging);
 	pCommands->Add("Debug.Restart", "Restart", "Control+Shift+F5", pNoIcon, this, &CIDEDebugging::RestartDebugging);
 	pCommands->Add("Debug.BreakAll", "Break All", "Control+Pause/Break", pNoIcon, this, &CIDEDebugging::BreakAll);
@@ -170,7 +174,7 @@ void CIDEDebugging::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Debug.StepInto", "Step Into", "F11", pNoIcon, this, &CIDEDebugging::StepInto);
 	pCommands->Add("Debug.StepOver", "Step Over", "F10", pNoIcon, this, &CIDEDebugging::StepOver);
 	pCommands->Add("Debug.StepOut", "Step Out", "Shift+F11", pNoIcon, this, &CIDEDebugging::StepOut);
-	pCommands->Add("Run.Profile", "Profile", "", pNoIcon, this, &CIDEDebugging::StartProfiling);
+	pCommands->Add("Run.Profile", "Profile", "", CIDEIcons::CreateRunIcon(IRI_Profile, &cFormat), this, &CIDEDebugging::StartProfiling);
 	pCommands->Add("Run.ShowProfile", "Show Profile", "", pNoIcon, this, &CIDEDebugging::ShowProfile);
 	pCommands->Add("Run.ClearProfile", "Clear Profile", "", pNoIcon, this, &CIDEDebugging::ClearProfile);
 	mpcContent->GetBreakpoints()->AddCommands(pCommands);
@@ -879,18 +883,25 @@ void CIDEDebugging::ShowBuildLine(const char* szLine)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The toolbar's Profile button, beside Start.
+// The toolbar's Debug and Profile buttons, after Run, icons as IntelliJ
+// IDEA's are.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CButton> CIDEDebugging::CreateProfileButton(void)
+Ptr<CButton> CIDEDebugging::CreateDebugButton(Ptr<CToolbar> pToolbar)
 {
-	mpProfileButton = OMalloc<CButton>(mpcContent->GetWindow(), mpcContent->GetTheme(), "Profile");
-	mpProfileButton->SetAlignment(CSH_Left, CSV_Center);
-	mpProfileButton->SetCommand(mpcContent->GetCommands()->Find("Run.Profile"));
+	mpDebugButton = pToolbar->AddCommand(mpcContent->GetCommands()->Find("Debug.Start"));
+	return mpDebugButton;
+}
+
+
+Ptr<CButton> CIDEDebugging::CreateProfileButton(Ptr<CToolbar> pToolbar)
+{
+	mpProfileButton = pToolbar->AddCommand(mpcContent->GetCommands()->Find("Run.Profile"));
 	return mpProfileButton;
 }
 
 
+Ptr<CButton> CIDEDebugging::GetDebugButton(void) const { return mpDebugButton; }
 Ptr<CButton> CIDEDebugging::GetProfileButton(void) const { return mpProfileButton; }
 
 

@@ -832,7 +832,8 @@ void CIDEScript::CommandPrintkeys(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintbuttons(const char*, Ptr<CIDEEditorTab>)
 {
-	printf("Buttons: Start [%s] Profile [%s]\n", GetCommandName(mpcContent->GetRunning()->GetStartButton()), GetCommandName(mpcContent->GetDebugging()->GetProfileButton()));
+	printf("Buttons: Run [%s] Debug [%s] Profile [%s]\n", GetCommandName(mpcContent->GetRunning()->GetStartButton()), GetCommandName(mpcContent->GetDebugging()->GetDebugButton()),
+		   GetCommandName(mpcContent->GetDebugging()->GetProfileButton()));
 	fflush(stdout);
 }
 
@@ -1100,22 +1101,31 @@ void CIDEScript::CommandWaitindex(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // printconfig:
-// The toolbar's run configuration, the build configuration it builds and each it can choose, then "(open)" if its
+// The toolbar's configuration and platform, the run configuration that runs them and the build configuration
+// chosen, then each item of the configuration box and, after a bar, of the platform box, then "(open)" if either's
 // list is open (configurationbox).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintconfig(const char*, Ptr<CIDEEditorTab>)
 {
-	Ptr<CComboBox>	pBox;
+	Ptr<CComboBox>	pConfigurations;
+	Ptr<CComboBox>	pPlatforms;
 	size			i;
 
-	pBox = mpcContent->GetBuildConfigurations()->GetRunConfigurationBox();
-	printf("Configuration: [%s] [%s]:", pBox->GetSelectedText(), mpcContent->GetBuildConfigurations()->GetConfigurationName());
-	for (i = 0; i < pBox->NumItems(); i++)
+	pConfigurations = mpcContent->GetBuildConfigurations()->GetConfigurationBox();
+	pPlatforms = mpcContent->GetBuildConfigurations()->GetPlatformBox();
+	printf("Configuration: [%s|%s] [%s] [%s]:", pConfigurations->GetSelectedText() ? pConfigurations->GetSelectedText() : "", pPlatforms->GetSelectedText() ? pPlatforms->GetSelectedText() : "",
+		   mpcContent->GetBuildConfigurations()->GetRunConfigurationName(), mpcContent->GetBuildConfigurations()->GetConfigurationName());
+	for (i = 0; i < pConfigurations->NumItems(); i++)
 	{
-		printf(" %s,", pBox->GetItemText(i));
+		printf(" %s,", pConfigurations->GetItemText(i));
 	}
-	printf(pBox->IsOpen() ? " (open)\n" : "\n");
+	printf(" |");
+	for (i = 0; i < pPlatforms->NumItems(); i++)
+	{
+		printf(" %s,", pPlatforms->GetItemText(i));
+	}
+	printf((pConfigurations->IsOpen() || pPlatforms->IsOpen()) ? " (open)\n" : "\n");
 	fflush(stdout);
 }
 
@@ -1123,13 +1133,49 @@ void CIDEScript::CommandPrintconfig(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // configurationbox:
-// The toolbar's run configuration box opened, as a click on it opens it: its
+// The toolbar's configuration box opened, as a click on it opens it: its
 // list under it (the pictures' building.md).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandConfigurationbox(const char*, Ptr<CIDEEditorTab>)
 {
-	mpcContent->GetBuildConfigurations()->GetRunConfigurationBox()->Open();
+	mpcContent->GetBuildConfigurations()->GetConfigurationBox()->Open();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// toolbarchoose:<configuration|platform>:<item>
+// The item of the toolbar's configuration or platform box chosen, as a
+// click on it in the box's list chooses it (its selection event).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandToolbarchoose(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CComboBox>	pBox;
+	const char*		szItem;
+	size			i;
+
+	szItem = strchr(szArgument, ':');
+	if (szItem == NULL)
+	{
+		printf("toolbarchoose wants <configuration|platform>:<item>\n");
+		fflush(stdout);
+		return;
+	}
+	pBox = (strncmp(szArgument, "platform:", 9) == 0) ? mpcContent->GetBuildConfigurations()->GetPlatformBox() : mpcContent->GetBuildConfigurations()->GetConfigurationBox();
+	szItem++;
+	for (i = 0; i < pBox->NumItems(); i++)
+	{
+		if (StringCompare(pBox->GetItemText(i), szItem) == 0)
+		{
+			pBox->Select((int32)i);
+			pBox->GetSelectionEvent()->Call(pBox.operator->());
+			return;
+		}
+	}
+	printf("The toolbar has no item [%s]\n", szItem);
+	fflush(stdout);
 }
 
 
@@ -1391,12 +1437,12 @@ void CIDEScript::CommandPrintsystem(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // printrun:
-// Whether the tool is running, the Start button's caption, and what the Run tab shows.
+// Whether the tool is running, the Run button's icon (Run, or Stop while it runs), and what the Run tab shows.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintrun(const char*, Ptr<CIDEEditorTab>)
 {
-	printf("Run: %s [%s]\n%s\n", mpcContent->GetRunning()->IsRunning() ? "running" : "not running", mpcContent->GetRunning()->GetStartButton()->GetCaption(), mpcContent->GetRunning()->GetRunPane()->GetOutput());
+	printf("Run: %s [%s]\n%s\n", mpcContent->GetRunning()->IsRunning() ? "running" : "not running", mpcContent->GetRunning()->IsStopShown() ? "Stop" : "Run", mpcContent->GetRunning()->GetRunPane()->GetOutput());
 	fflush(stdout);
 }
 

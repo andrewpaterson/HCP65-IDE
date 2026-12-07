@@ -34,9 +34,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 class CIDEContent;
 
 
-//The toolbar's run configuration, as IntelliJ IDEA has them: the workspace's run configurations (CRunConfiguration),
-//the one chosen and Edit Configurations.  The one chosen says which build configuration is built and debugged, each
-//solution's of that name, and the code model parses as its solution configuration.
+//The toolbar's configuration and platform, in two combo boxes as Visual Studio has them, each ending in Edit Build
+//Configurations (Visual Studio's Configuration Manager).  The pair chosen is the build configuration built and
+//debugged, each solution's of that name, and the code model parses as its solution configuration.  How it runs is
+//the run configuration (CRunConfiguration) that builds it, the first in Edit Configurations' list, or a default one
+//named after it if none does.  Choosing a run configuration (Edit Configurations' OK) chooses its pair.
 class CIDEConfigurations : public CIDEFeature
 {
 friend class CIDEScript;
@@ -44,8 +46,9 @@ CONSTRUCTABLE(CIDEConfigurations);
 DESTRUCTABLE(CIDEConfigurations);
 protected:
 	CChars						mszRunConfiguration;	//The chosen run configuration's name; empty if none.
-	CChars						mszConfiguration;	//The name of the build configuration it builds; empty if none has it.
-	Ptr<CComboBox>				mpRunConfigurations;  //Each run configuration, then Edit Configurations.
+	CChars						mszConfiguration;	//The name of the build configuration chosen ("Release|HCP65C816"); empty if none has it.
+	Ptr<CComboBox>				mpConfigurations;	//Each solution configuration's configuration ("Release"), then Edit Build Configurations.
+	Ptr<CComboBox>				mpPlatforms;		//Each platform ("HCP65C816"), then Edit Build Configurations.
 	Ptr<CIDERunConfigurationsDialog>	mpDialog;  //While it's shown.
 
 public:
@@ -54,8 +57,10 @@ public:
 	void	Free(void) override;
 
 	void				AddCommands(Ptr<CCommandSet> pCommands);
-	Ptr<CComboBox>		CreateComboBox(void);
-	Ptr<CComboBox>		GetRunConfigurationBox(void) const;
+	Ptr<CComboBox>		CreateConfigurationBox(void);
+	Ptr<CComboBox>		CreatePlatformBox(void);
+	Ptr<CComboBox>		GetConfigurationBox(void) const;
+	Ptr<CComboBox>		GetPlatformBox(void) const;
 	bool			SetRunConfiguration(const char* szName);
 	CRunConfiguration*	GetRunConfiguration(void);
 	char*			GetRunConfigurationName(void);
@@ -69,8 +74,12 @@ public:
 	void				ShowConfigurations(void);
 
 protected:
-	void			RunConfigurationChosen(void);
+	void			ConfigurationChosen(void);
+	void			Choose(CRunConfiguration* pcRun, const char* szConfiguration);
+	void			SetComboBoxItems(Ptr<CComboBox> pComboBox, bool bPlatforms);
+	void			SelectComboBoxItem(Ptr<CComboBox> pComboBox, const char* szText);
 	void			ShowConfiguration(void);
+	void			RequestBuildEditDialog(void);
 	void			RequestEditDialog(void);
 	void			ShowEditDialog(void);
 };

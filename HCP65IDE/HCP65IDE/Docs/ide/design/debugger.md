@@ -85,8 +85,8 @@ again.
 The line tables are read when a build finishes and when the configuration changes, but never while a session is
 live: the stopped calls, the values' types and the inline-call state point into them, and the emulator runs the
 program they were read for.  [`CIDEDebugging::ReadLineTables`] then only marks them due, and they are read when the
-session ends ([`CIDEDebugging::CheckSession`], which also stops the toolbar's run configuration being chosen while
-debugging, as Visual Studio's can't be).  Build and Rebuild All while debugging ask whether to stop debugging first
+session ends ([`CIDEDebugging::CheckSession`], which also stops the toolbar's configuration and platform being chosen
+while debugging, as Visual Studio's can't be).  Build and Rebuild All while debugging ask whether to stop debugging first
 ([`CIDEBuilding::AskToStopDebugging`]), as Visual Studio does.  (Before CleanupPlan3 H2, a build, the run
 configuration or a file renamed while stopped read them again under the stopped frames.)
 
