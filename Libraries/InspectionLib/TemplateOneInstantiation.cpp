@@ -20,14 +20,12 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/Chars.h"
-#include "BaseLib/TextFile.h"
 #include "BaseLib/PointerFunctions.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
 #include "TemplateOneInstantiation.h"
 
 
-#define TEMPLATE_ONE_INSTANTIATION_FILES	4096	//The most files whose lines are kept at once.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -72,9 +70,7 @@ void CTemplateOneInstantiation::Inspect(CAnalysis* pcAnalysis)
 	CChars				szMessage;
 
 	pcIndex = pcAnalysis->GetIndex();
-	mcFiles.Init();
-	maaszLines = (CArrayChars*)malloc(sizeof(CArrayChars) * TEMPLATE_ONE_INSTANTIATION_FILES);
-	muiFiles = 0;
+	mcLines.Init();
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
 		pcTemplate = pcIndex->GetSymbol(i);
@@ -132,12 +128,7 @@ void CTemplateOneInstantiation::Inspect(CAnalysis* pcAnalysis)
 		}
 		szFirst.Kill();
 	}
-	for (i = 0; i < muiFiles; i++)
-	{
-		maaszLines[i].Kill();
-	}
-	free(maaszLines);
-	mcFiles.Kill();
+	mcLines.Kill();
 }
 
 
@@ -154,7 +145,7 @@ bool CTemplateOneInstantiation::FindArguments(CCPPIndex* pcIndex, SCPPIndexLocat
 	const char*		sz;
 	int				iDepth;
 
-	paszLines = GetLines(pcIndex->GetFileName(psLocation->uiFile));
+	paszLines = mcLines.Get(pcIndex->GetFileName(psLocation->uiFile));
 	if ((paszLines == NULL) || (psLocation->iLine < 0) || ((size)psLocation->iLine >= paszLines->NumElements()) || (psLocation->uiFlags & CPPIF_MACRO))
 	{
 		return false;
@@ -203,44 +194,6 @@ bool CTemplateOneInstantiation::FindArguments(CCPPIndex* pcIndex, SCPPIndexLocat
 			return true;
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// szFileName's lines, each file read once.
-//
-//////////////////////////////////////////////////////////////////////////
-CArrayChars* CTemplateOneInstantiation::GetLines(const char* szFileName)
-{
-	int32		iFile;
-	CTextFile	cFile;
-	CChars		szText;
-
-	iFile = mcFiles.Get(szFileName, -1);
-	if (iFile >= 0)
-	{
-		return &maaszLines[iFile];
-	}
-	if (muiFiles >= TEMPLATE_ONE_INSTANTIATION_FILES)
-	{
-		return NULL;
-	}
-	cFile.Init();
-	if (!cFile.Read(szFileName))
-	{
-		cFile.Kill();
-		return NULL;
-	}
-	szText.Init();
-	szText.Append(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
-	maaszLines[muiFiles].Init();
-	szText.SplitLines(&maaszLines[muiFiles]);
-	szText.Kill();
-	mcFiles.Put(szFileName, (int32)muiFiles);
-	muiFiles++;
-	return &maaszLines[muiFiles - 1];
 }
 
 

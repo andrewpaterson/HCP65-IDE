@@ -46,6 +46,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RedundantDeclaration.h"
 #include "UnreachableCode.h"
 #include "NameVariantPair.h"
+#include "SourceLines.h"
 #include "Analysis.h"
 
 
@@ -722,8 +723,6 @@ bool CAnalysis::HasConditional(const char* szFileName)
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::IsConditional(const char* szFileName, int32 iFirst, int32 iLast)
 {
-	CTextFile		cFile;
-	CChars			szText;
 	CArrayChars		aszLines;
 	CArrayInt		aiGuards;
 	int32			iLine;
@@ -733,18 +732,12 @@ bool CAnalysis::IsConditional(const char* szFileName, int32 iFirst, int32 iLast)
 	bool			bInRange;
 	bool			bGuard;
 
-	cFile.Init();
-	if (!cFile.Read(szFileName))
+	aszLines.Init();
+	if (!CSourceLines::Read(szFileName, &aszLines))
 	{
-		cFile.Kill();
+		aszLines.Kill();
 		return false;
 	}
-	szText.Init();
-	szText.Append(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
-	aszLines.Init();
-	szText.SplitLines(&aszLines);
-	szText.Kill();
 
 	aiGuards.Init();
 	bConditional = false;
@@ -1226,25 +1219,18 @@ void CAnalysis::GetCountsFile(const char* szSolution, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::ReadCounts(const char* szFileName, CMapStringInt* pcDest)
 {
-	CTextFile	cFile;
-	CChars		szText;
 	CArrayChars	aszLines;
 	size		i;
 	const char*	szLine;
 	const char*	szTab;
 	CChars		szName;
 
-	cFile.Init();
-	if (!cFile.Read(szFileName))
+	aszLines.Init();
+	if (!CSourceLines::Read(szFileName, &aszLines))
 	{
-		cFile.Kill();
+		aszLines.Kill();
 		return false;
 	}
-	szText.Init();
-	szText.Append(cFile.Text(), (size)cFile.Length());
-	cFile.Kill();
-	aszLines.Init();
-	szText.SplitLines(&aszLines);
 	for (i = 0; i < aszLines.NumElements(); i++)
 	{
 		szLine = aszLines.GetText(i);
@@ -1258,7 +1244,6 @@ bool CAnalysis::ReadCounts(const char* szFileName, CMapStringInt* pcDest)
 		}
 	}
 	aszLines.Kill();
-	szText.Kill();
 	return true;
 }
 

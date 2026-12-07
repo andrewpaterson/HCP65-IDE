@@ -25,6 +25,7 @@
     <ClCompile Include="UnusedStaticFunction.cpp" />
     <ClCompile Include="ValueTests.cpp" />
     <ClCompile Include="RepeatedValueSet.cpp" />
+    <ClCompile Include="SourceLines.cpp" />
     <ClCompile Include="EnumFactScatter.cpp" />
     <ClCompile Include="HelperBypassed.cpp" />
     <ClCompile Include="UnusedLocal.cpp" />
@@ -50,6 +51,7 @@
     <ClInclude Include="UnusedStaticFunction.h" />
     <ClInclude Include="ValueTests.h" />
     <ClInclude Include="RepeatedValueSet.h" />
+    <ClInclude Include="SourceLines.h" />
     <ClInclude Include="EnumFactScatter.h" />
     <ClInclude Include="HelperBypassed.h" />
     <ClInclude Include="UnusedLocal.h" />

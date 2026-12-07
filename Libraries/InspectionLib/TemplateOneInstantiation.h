@@ -20,10 +20,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __TEMPLATE_ONE_INSTANTIATION_H__
 #define __TEMPLATE_ONE_INSTANTIATION_H__
-#include "BaseLib/ArrayChars.h"
-#include "BaseLib/MapStringInt.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "Inspection.h"
+#include "SourceLines.h"
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -35,9 +34,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 class CTemplateOneInstantiation : public CInspection
 {
 protected:
-	CMapStringInt	mcFiles;	//A file's name to its lines in maaszLines.
-	CArrayChars*	maaszLines;
-	size			muiFiles;
+	CSourceLines	mcLines;
 
 public:
 	const char*		GetName(void) override;
@@ -46,7 +43,6 @@ public:
 
 protected:
 	bool			FindArguments(CCPPIndex* pcIndex, SCPPIndexLocation* psLocation, CChars* pszDest);
-	CArrayChars*	GetLines(const char* szFileName);
 	bool			IsInTemplate(CCPPIndex* pcIndex, CCPPIndexSymbol* pcTemplate, int32 iContainer);
 	bool			IsInOtherTemplate(CCPPIndex* pcIndex, int32 iContainer);
 };

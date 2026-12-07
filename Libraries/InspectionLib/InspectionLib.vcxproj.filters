@@ -24,6 +24,9 @@
     <ClCompile Include="RepeatedValueSet.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="SourceLines.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="EnumFactScatter.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -93,6 +96,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="RepeatedValueSet.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SourceLines.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="EnumFactScatter.h">

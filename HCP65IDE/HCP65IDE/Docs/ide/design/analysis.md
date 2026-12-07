@@ -30,6 +30,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CRedundantDeclaration`] | A function declared in two files or more. |
 | [`CUnreachableCode`] | A statement after a jump in its block. |
 | [`CNameVariantPair`] | An unused function beside a used variant of its name. |
+| [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
