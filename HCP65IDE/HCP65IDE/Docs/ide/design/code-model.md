@@ -125,8 +125,20 @@ A unit is gathered without touching the index ([`CCPPIndex::Gather`] into a [`CC
 gathered on several threads at once, and then merged ([`CCPPIndex::Merge`]) one at a time.  A header's names are
 the same in every unit that includes it, so a unit skips the names of a file another unit has indexed already
 ([`CCPPIndexedFiles`]); it keeps the names its semantic pass resolved there, because a template's body is typed
-only in the units that instantiate it.  The index also keeps each file's `//noinspection` comments and function
-bodies for the checks ([Analysis](analysis.md#suppression)).
+only in the units that instantiate it.
+
+### What the checks read
+
+<!-- tests TestCppIndexSuppressions TestCppIndexBodies -->
+
+The index also keeps two things for the checks ([Analysis](analysis.md)), merged with the rest of a unit and
+forgotten with its file, so the edits thread keeps them current.  Each `//noinspection` comment
+([`SCPPIndexSuppression`], [`CCPPIndex::GatherSuppressions`]) applies to the outermost declaration or statement whose
+first token is the next after it: the comments between and the blank lines don't matter, and one at the end of a line
+applies to the next line's `#!case TestCppIndexSuppressions`.  Each function body ([`CCPPIndexBodies`]) is kept as its
+tokens, its locals (parameters and variables written alone) and literals marked, with its blocks' statements, those
+that only declare marked, for DuplicatedCode; a body is merged once
+`#!case TestCppIndexBodies`.
 
 ## The semantic pass
 
