@@ -14,6 +14,14 @@ written where they were.
 | Pass what it changes by pointer | Ticked to begin with: a variable the statements change, that is used afterwards, is passed by pointer, as the house style does (`int* piLow`), and its uses in the moved statements are rewritten (`*piLow`, `psOther->`), not its name in a comment or a string.  Unticked, by reference (`int& iLow`).  A selected expression keeps references. |
 | Static | Makes a member function static.  Only where it uses nothing of the object; not ticked to begin with. |
 
+Extracting main's two calls of `Init` as `InitShapes`: before, the dialog, and after.
+
+![main with cCircle.Init(1, 2); and cSquare.Init(3, 4); selected](../images/refactor-extract-method-before.png)
+
+![The Extract Method dialog: Name InitShapes, the signature void ...(CCircle& cCircle, CRoundedSquare* pcSquare), Pass what it changes by pointer ticked](../images/refactor-extract-method-dialog.png)
+
+![After: void InitShapes(CCircle& cCircle, CRoundedSquare* pcSquare) above main, calling cCircle.Init(1, 2) and pcSquare->Init(3, 4), and main calling InitShapes(cCircle, &cSquare); cCircle stays a reference as pcCircle is a name Main.cpp has](../images/refactor-extract-method-after.png)
+
 ### What it is given and gives back
 
 It works out from how the selection uses the function's variables and parameters:
@@ -105,6 +113,14 @@ only declares it in the new class, pure virtual.
 
 The members move to the new class, and the class derives from it.  Each declaration goes with the comment over it,
 under its access; a definition outside the class is renamed for the new class and moves with it.
+
+Extracting `CPair` from `CPoint` with `miX`, `miY` and `Sum`: before, the dialog, and after.
+
+![Shapes.h with the caret on CPoint: its fields miX and miY, and Init and Sum](../images/refactor-extract-superclass-before.png)
+
+![The Extract Superclass dialog: New class CPair, miX, miY and Sum() ticked to extract, Init not](../images/refactor-extract-superclass-dialog.png)
+
+![After: class CPoint : public CPair, with only Init left in it](../images/refactor-extract-superclass-after.png)
 
 ### Extract Interface
 

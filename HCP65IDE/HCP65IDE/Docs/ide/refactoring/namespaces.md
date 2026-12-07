@@ -14,6 +14,14 @@ function, a variable, a class, function, alias or variable template, or a namesp
 | Add using-declarations in source files instead of qualifying | Where a source file's uses would have to be qualified, it gets one `using New::X;` instead, and its uses are left as they are. |
 | Functions that take it | For a class: its old namespace's functions and operators that take it (a parameter of the class itself, not of one whose name starts with its), ticked, to move with it (below). |
 
+Moving `CCircle` to the namespace `Shapes`: before, the dialog, and after.
+
+![Shapes.h with the caret on CCircle](../images/refactor-move-to-namespace-before.png)
+
+![The Move to Namespace dialog with Shapes typed](../images/refactor-move-to-namespace-dialog.png)
+
+![After: class CCircle inside namespace Shapes { }](../images/refactor-move-to-namespace-after.png)
+
 ### Its declarations
 
 Its declarations stay where they are in their files; the namespaces round them change:

@@ -27,6 +27,14 @@ calls there already are pass for it.  Under the table is the signature as it wou
 type.  **Refactor** isn't allowed while what is written can't be a signature, and the reason is shown.  Cancel
 changes nothing.
 
+Adding `int iTimes` to `Geometry::Detail::Twice`, passed 2 in its calls: before, the dialog, and after.
+
+![CPoint::Init with the caret on Twice in miY = Detail::Twice(iY);](../images/refactor-change-signature-before.png)
+
+![The Change Signature dialog for Twice: return type int, the parameters int i and the new int iTimes with 2 in calls, and int Geometry::Detail::Twice(int i, int iTimes) under them](../images/refactor-change-signature-dialog.png)
+
+![After: the call is Detail::Twice(iY, 2)](../images/refactor-change-signature-after.png)
+
 ## What it changes
 
 - **Each declaration and definition keeps what it wrote.**  A parameter that is kept stays as that file wrote

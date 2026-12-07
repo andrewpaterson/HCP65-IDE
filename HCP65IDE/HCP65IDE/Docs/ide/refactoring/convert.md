@@ -15,6 +15,14 @@ field call those instead.
 | The class's own functions use them too | Otherwise only the places outside the class's own functions are changed. |
 | Make the field protected | Which is what it is for. |
 
+Encapsulating `CPoint::miX`: before, the dialog, and after.
+
+![Shapes.h with the caret on miX, a public field of CPoint](../images/refactor-encapsulate-field-before.png)
+
+![The Encapsulate Field dialog: Getter GetX and Setter SetX ticked, The class's own functions use them too unticked, Make the field protected ticked](../images/refactor-encapsulate-field-dialog.png)
+
+![After: miX under a new protected: at the class's start, and TLength GetX(void) const; and void SetX(TLength iX); at the end of its public part](../images/refactor-encapsulate-field-after.png)
+
 They are declared at the end of the class's public part and defined on one line each at the bottom of the class's
 `.cpp`, where the one-line functions are, the getter `const`; in the class itself where it has no `.cpp` or is a
 template.  For a `static` field both are `static` (and the getter not `const`).  Their bodies come from the

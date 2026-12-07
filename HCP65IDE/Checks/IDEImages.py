@@ -74,6 +74,9 @@ DEBUGGING_COPY = {'copy': 'Debugging', 'solution': 'Debugging.sln'}
 SHAPES_CHANGED = open(os.path.join(HERE, 'Input', 'Pictures', 'Shapes.cpp'), newline='').read().replace(
 	'\t\tmiY = Detail::Twice(iY);', '\t\tmiY = iY * 2;').replace(
 	'\t\treturn miX + miY;', '\t\t//The point\'s coordinates added together.\n\t\treturn miX + miY;')
+#A copy of it, for the refactorings' pictures of the code after.
+PICTURES_COPY = {'copy': 'Pictures', 'solution': 'Namespaces.vcxproj'}
+NAVIGATION_COPY = {'copy': 'Pictures', 'solution': 'Navigation/Navigation.vcxproj'}
 PICTURES_CHANGED = {'copy': 'Pictures', 'solution': 'Namespaces.vcxproj', 'changes': {'Shapes.cpp': SHAPES_CHANGED}}
 #One that debugs it: built, on its card in the emulator, stopped on Sum's 'return 0;' (line 37, the recursion's end:
 #iDepth 0, with Sum four times on the stack) and settled, then the steps after.
@@ -81,6 +84,21 @@ def Debugging(sImage, szSteps, asVariables={}):
 	return dict(DEBUGGING_COPY, card='Debugging.img', **dict(sImage, variables=dict({'OPEN': 'Debugging.cpp', 'BUILD': '1',
 		'EMULATOR': REFERENCE_EMULATOR, 'DEBUG': 'built,line:37,start,stopped,settled' + (',' + szSteps if szSteps else '')}, **asVariables)))
 #Its Sum with an error a build reports: giMissing is declared nowhere.
+#A refactoring's three pictures (refactoring/*.md): the code before, the caret where it starts (szSelect selects first); its
+#dialog, opened by szDialog, with asDialog's variables (a name typed); and the code after, in a copy, that dialog answered
+#OK, then szAfter's steps (or, with szInstead, those steps' doing).  Each shows szPart of szOpen in sCopy's solution, the
+#after szAfterPart if the change makes it longer.
+def Refactoring(szName, sCopy, szOpen, szCaret, szSelect, szPart, szDialog, asDialog, szAfter='', szAfterPart=None, szInstead=None):
+	asStart = {'WAIT_INDEX': '1', 'OPEN': szOpen, 'CARET': szCaret}
+	szImages = 'ide/images/refactor-' + szName
+	return [
+		{'image': szImages + '-before.png', 'solution': NAVIGATION if sCopy is NAVIGATION_COPY else PICTURES, 'part': szPart,
+			'variables': dict(asStart, DEBUG=szSelect + 'checked')},
+		{'image': szImages + '-dialog.png', 'solution': NAVIGATION if sCopy is NAVIGATION_COPY else PICTURES, 'dialog': True,
+			'variables': dict(asStart, DEBUG=szSelect + szDialog, **asDialog)},
+		dict(sCopy, **{'image': szImages + '-after.png', 'part': szAfterPart or szPart, 'variables':
+			dict(asStart, DEBUG=szSelect + szInstead) if szInstead else
+			dict(asStart, DEBUG=szSelect + szDialog + ',answered:1' + szAfter, DIALOG_ANSWER='OK', **asDialog)})]
 DEBUGGING_BROKEN = open(os.path.join(HERE, 'Input', 'Debugging', 'Debugging.cpp'), newline='').read().replace(
 	'\treturn iBelow + gaiValues[iDepth - 1];', '\treturn iBelow + giMissing;')
 IMAGES = [
@@ -224,6 +242,43 @@ IMAGES = [
 	{'image': 'ide/images/documentation.png', 'solution': NAVIGATION, 'part': 'editor@330', 'variables': {
 		#A page in Editor and Preview: its text on the left, its references to code resolved; the page drawn on the right.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.md', 'DEBUG': 'checked'}},
+	{'image': 'ide/images/refactor-menu.png', 'part': 'lines:20-27+popup', 'variables': {
+		#The editor's right-click menu on CPoint::Sum, its Refactor menu opened.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '24:19', 'DEBUG': 'contextsubmenu:Refactor'}},
+	{'image': 'ide/images/refactor-context-actions.png', 'part': 'lines:18-23+popup', 'variables': {
+		#Alt+Enter on Area's call in main: the refactorings and fixes that can be made there.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '21:7', 'DEBUG': 'command:Refactor.ContextActions'}},
+]
+#Rename on CPoint::Sum: Total, at its definition and its call in Area.
+IMAGES += Refactoring('rename', PICTURES_COPY, 'Shapes.cpp', '24:19', '', 'lines:20-38', 'rename', {'DIALOG_KEYS': 'type:Total'})
+#Change Signature on Geometry::Detail::Twice, at its call in CPoint::Init: a parameter int iTimes added, 2 in the call.
+IMAGES += Refactoring('change-signature', PICTURES_COPY, 'Shapes.cpp', '16:18', '', 'lines:13-17', 'changesignature',
+	{'SIGNATURE_EDITS': 'add;type:int;name:iTimes;value:2'})
+#Extract Method on main's two calls of Init: InitShapes, called where they were.
+IMAGES += Refactoring('extract-method', NAVIGATION_COPY, 'Main.cpp', '28:1', 'edit:selecttext:28:1-29:21,', 'lines:20-32', 'extractmethod',
+	{'DIALOG_KEYS': 'type:InitShapes'}, szAfterPart='lines:20-40')
+#Extract Superclass on CPoint: CPair, in Pair.h, given miX, miY and Sum.
+IMAGES += Refactoring('extract-superclass', PICTURES_COPY, 'Shapes.h', '10:9', '', 'lines:8-20', 'extractsuperclass',
+	{'DIALOG_KEYS': 'type:CPair,tab,down,space,down,space,down,down,space'})
+#Pull Members Up on CCircle: miRadius moved up to CShape.
+IMAGES += Refactoring('pull-members-up', NAVIGATION_COPY, 'Shapes.h', '6:8', '', 'lines:1-16', 'pullmembersup', {'DIALOG_KEYS': 'tab,space'},
+	',edit:open:Shape.h')
+#Move to Namespace on CCircle: into Shapes, its uses named Shapes::CCircle.
+IMAGES += Refactoring('move-to-namespace', NAVIGATION_COPY, 'Shapes.h', '6:8', '', 'lines:1-20', 'command:Refactor.MoveToNamespace',
+	{'DIALOG_KEYS': 'type:Shapes'})
+#Safe Delete on Drawing::Clear, used nowhere: its declaration gone.
+IMAGES += Refactoring('safe-delete', PICTURES_COPY, 'Shapes.h', '37:19', '', 'lines:29-41', 'safedelete', {})
+#Encapsulate Field on CPoint::miX: protected, with GetX and SetX.
+IMAGES += Refactoring('encapsulate-field', PICTURES_COPY, 'Shapes.h', '13:12', '', 'lines:8-28', 'encapsulatefield', {})
+#Introduce Variable on pcPoint->Sum() in Area: its choice of expressions, then iSum.
+IMAGES += Refactoring('introduce-variable', PICTURES_COPY, 'Shapes.cpp', '37:19', '', 'lines:31-40', 'introducevariable', {},
+	szInstead='edit:selecttext:37:9-37:23,edit:introduce:iSum')
+IMAGES[-2] = dict(IMAGES[-2], image='ide/images/refactor-introduce-variable-choice.png', part='lines:31-40+popup')
+del IMAGES[-2]['dialog']
+IMAGES += [
+	{'image': 'ide/images/refactor-usages-detected.png', 'dialog': True, 'variables': {
+		#Safe Delete on Geometry::Detail::Twice, which is used: Usages Detected, saying how many.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '26:8', 'DIALOG_ANSWER': 'OK|Cancel', 'DEBUG': 'safedelete'}},
 	{'image': 'ide/images/new-menu.png', 'part': 'SolutionExplorer@340x200+popup', 'variables': {
 		#Alt+Insert in Solution Explorer: the Files templates.
 		'OPEN': 'Shapes.cpp', 'EDIT': 'explorer', 'DEBUG': 'command:File.New'}},

@@ -1034,6 +1034,96 @@
     <Image Include="Docs\ide\images\new-menu.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
+    <Image Include="Docs\ide\images\refactor-change-signature-after.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-change-signature-before.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-change-signature-dialog.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-context-actions.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-encapsulate-field-after.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-encapsulate-field-before.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-encapsulate-field-dialog.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-extract-method-after.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-extract-method-before.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-extract-method-dialog.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-extract-superclass-after.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-extract-superclass-before.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-extract-superclass-dialog.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-introduce-variable-after.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-introduce-variable-before.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-introduce-variable-choice.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-menu.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-move-to-namespace-after.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-move-to-namespace-before.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-move-to-namespace-dialog.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-pull-members-up-after.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-pull-members-up-before.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-pull-members-up-dialog.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-rename-after.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-rename-before.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-rename-dialog.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-safe-delete-after.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-safe-delete-before.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-safe-delete-dialog.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\refactor-usages-detected.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
     <Image Include="Docs\ide\images\run-configurations.png">
       <Filter>Docs\ide\images</Filter>
     </Image>

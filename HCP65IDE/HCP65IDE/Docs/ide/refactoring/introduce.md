@@ -5,6 +5,12 @@ parameter or a typedef.  Select the expression and press the key.  With nothing 
 offers the expressions the caret is in, in a popup under it, the innermost first; the one chosen is selected and
 introduced, or, if there is only one, it is taken.
 
+![Area's return pcPoint->Sum() * giCount; with the caret on Sum](../images/refactor-introduce-variable-before.png)
+
+![Introduce Variable with nothing selected: the Expressions popup offering pcPoint->Sum() and pcPoint->Sum() * giCount](../images/refactor-introduce-variable-choice.png)
+
+![After pcPoint->Sum() is introduced as iSum: TLength iSum; declared, iSum = pcPoint->Sum(); and return iSum * giCount;](../images/refactor-introduce-variable-after.png)
+
 The dialog suggests a name from the expression's last name, without its own prefix or a leading Get, Is, Has,
 Find, Calculate, Create, Make or Read, given the prefix of the expression's type as the house style has it (`i`,
 `ui`, `b`, `f`, `sz`, `c`, `pc`, `s`, `ps`, `e`, `p`, `pv`): `pcTank->GetLevel()` suggests `iLevel`.  Under

@@ -14,7 +14,9 @@ so a program built with exceptions (or multi word casts, or C conversions) is re
   pointer, Convert Pointer to Reference; on selected statements, Extract Method; Rename wherever there is
   something to rename.  Choose one and it runs as its own command does.  This is the quickest way to find
   what can be done.
-- **The Refactor menu**, in the editor's right-click menu.
+
+  ![Alt+Enter on the call of Area in main: Rename..., Change Signature..., Unify Parameter Names, Inline..., Move Definition into Class, Convert Function to Member Function, Move... and Move to Namespace...](../images/refactor-context-actions.png)
+- **The Refactor menu**, in the editor's right-click menu (Rename... is in that menu itself, above it).
 - **A key**, for those that have one (below).
 
 Each works on the symbol at the caret (the name the caret is in), or on what is selected.
@@ -62,6 +64,8 @@ Each works on the symbol at the caret (the name the caret is in), or on what is 
 | Remove Template Parameter | | [Templates](templates.md#remove-template-parameter) |
 
 An item is greyed out where it can't be used (Extract Method with nothing selected).
+
+![The editor's right-click menu on CPoint::Sum with its Refactor menu open beside it, from Rename File... to Remove Template Parameter; Introduce Typedef... and Extract Method... greyed](../images/refactor-menu.png)
 
 ## How they all behave
 

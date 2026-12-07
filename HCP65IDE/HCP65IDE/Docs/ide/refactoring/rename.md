@@ -2,7 +2,7 @@
 
 ## Rename
 
-**Shift+F6**, or Refactor, Rename...: the symbol at the caret, or the name the selection is in, is renamed
+**Shift+F6**, or Rename... in the editor's right-click menu: the symbol at the caret, or the name the selection is in, is renamed
 everywhere the index has it.  Any symbol can be: a class, struct, union or enum, an enumerator, a typedef,
 a namespace, a function, a member function, a variable, a field, a parameter, a local variable, a template,
 a template's parameter or a `goto` label.  A label is renamed with its `goto`s, and the dialog refuses a name
@@ -37,6 +37,14 @@ The dialog:
 
 The two searches are remembered, separately for types and for everything else.  Nothing is changed if a
 file has changed since it was indexed.  The changes are one undo.
+
+Renaming `CPoint::Sum` `Total`: before, the dialog, and after.
+
+![Shapes.cpp with the caret on Sum in CPoint::Sum's definition, and Area calling pcPoint->Sum() below it](../images/refactor-rename-before.png)
+
+![The Rename dialog: Rename 'Sum' to: Total, the two searches unticked, Refactor and Cancel](../images/refactor-rename-dialog.png)
+
+![After: CPoint::Total(void) defined and Area calling pcPoint->Total(), each changed line with a change bar](../images/refactor-rename-after.png)
 
 ```{.cpp .no-check}
 // Before: Shift+F6 on Fill, renamed Top

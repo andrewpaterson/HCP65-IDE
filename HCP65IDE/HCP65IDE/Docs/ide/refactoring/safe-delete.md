@@ -25,6 +25,14 @@ It says what will be deleted, and has:
 | Search for text occurrences | Counts the name as text where the index doesn't have it (code a configuration leaves out, macro bodies, the projects' `.txt` and `.md` files). |
 | Delete files (`Keg.h`, `Keg.cpp`) | Shown for a class whose files would have nothing else left in them: the files are deleted too, and taken out of their projects. |
 
+Deleting `Drawing::Clear`, which nothing uses: before, the dialog, and after.
+
+![Shapes.h with the caret on Clear in extern "C" void Clear(void);](../images/refactor-safe-delete-before.png)
+
+![The Safe Delete dialog: Delete 'Drawing::Clear'?, the two searches unticked, Refactor and Cancel](../images/refactor-safe-delete-dialog.png)
+
+![After: the namespace Drawing without the declaration](../images/refactor-safe-delete-after.png)
+
 ## When it is used
 
 What counts as a use:
@@ -41,6 +49,8 @@ A macro's `#define` in code a configuration leaves out isn't deleted: the dialog
 ("1 #define in inactive code left").
 
 If it has uses, **Usages Detected** says how many ("'Fill' has 3 usages in 2 files."):
+
+![Usages Detected: 'Geometry::Detail::Twice' has 2 usages, with View Usages, Delete Anyway and Cancel](../images/refactor-usages-detected.png)
 
 | Button | What it does |
 |---|---|
