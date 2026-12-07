@@ -76,6 +76,9 @@
     <ClCompile Include="TestRepeatedValueSet.cpp" />
     <ClCompile Include="TestEnumFactScatter.cpp" />
     <ClCompile Include="TestHelperBypassed.cpp" />
+    <ClCompile Include="TestUnusedLocal.cpp" />
+    <ClCompile Include="TestUnusedParameter.cpp" />
+    <ClCompile Include="TestUnusedPrivateMember.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

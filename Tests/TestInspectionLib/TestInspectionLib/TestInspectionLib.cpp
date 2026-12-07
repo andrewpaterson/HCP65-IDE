@@ -11,6 +11,9 @@ void TestDuplicatedCode(void);
 void TestRepeatedValueSet(void);
 void TestEnumFactScatter(void);
 void TestHelperBypassed(void);
+void TestUnusedLocal(void);
+void TestUnusedParameter(void);
+void TestUnusedPrivateMember(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -33,6 +36,9 @@ int __cdecl main(void)
 	TestRepeatedValueSet();
 	TestEnumFactScatter();
 	TestHelperBypassed();
+	TestUnusedLocal();
+	TestUnusedParameter();
+	TestUnusedPrivateMember();
 
 	MemoryKill();
 	TypeConverterKill();

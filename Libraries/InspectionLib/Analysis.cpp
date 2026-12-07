@@ -30,6 +30,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RepeatedValueSet.h"
 #include "EnumFactScatter.h"
 #include "HelperBypassed.h"
+#include "UnusedLocal.h"
+#include "UnusedParameter.h"
+#include "UnusedPrivateMember.h"
 #include "Analysis.h"
 
 
@@ -113,7 +116,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[5];
+	CInspection*	apcInspections[8];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -121,7 +124,10 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[2] = NewMalloc<CRepeatedValueSet>();
 	apcInspections[3] = NewMalloc<CEnumFactScatter>();
 	apcInspections[4] = NewMalloc<CHelperBypassed>();
-	for (i = 0; i < 5; i++)
+	apcInspections[5] = NewMalloc<CUnusedLocal>();
+	apcInspections[6] = NewMalloc<CUnusedParameter>();
+	apcInspections[7] = NewMalloc<CUnusedPrivateMember>();
+	for (i = 0; i < 8; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -305,6 +311,164 @@ bool CAnalysis::IsSuppressed(SInspectionFinding* psFinding, int32 iFile)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How pcSymbol is used (ANALYSIS_USE_READ, ANALYSIS_USE_WRITE): its
+// references, but those in the definition iExcept (a function's own
+// recursive calls; -1 for none) and in documentation pages.  A write
+// whose value is used (if (i++ > 3)) is a read too.
+//
+//////////////////////////////////////////////////////////////////////////
+int CAnalysis::GetUses(CCPPIndexSymbol* pcSymbol, int32 iExcept)
+{
+	SCPPIndexLocation*	psLocation;
+	size				i;
+	int					iUses;
+
+	iUses = 0;
+	for (i = 0; i < pcSymbol->NumLocations(); i++)
+	{
+		psLocation = pcSymbol->GetLocation(i);
+		if ((psLocation->uiRole != CPPIR_Reference) || (psLocation->uiUsage == CPPUT_Documentation) || ((iExcept >= 0) && (psLocation->iContainer == iExcept)))
+		{
+			continue;
+		}
+		if (psLocation->uiUsage == CPPUT_Write)
+		{
+			iUses |= (psLocation->uiFlags & CPPIF_WRITE_READ) ? (ANALYSIS_USE_WRITE | ANALYSIS_USE_READ) : ANALYSIS_USE_WRITE;
+		}
+		else
+		{
+			iUses |= ANALYSIS_USE_READ;
+		}
+	}
+	return iUses;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A local's or a parameter's name: the end of its key, "@A.cpp:3:9:iCount".
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CAnalysis::GetLocalName(CCPPIndexSymbol* pcSymbol)
+{
+	const char*	szName;
+
+	szName = strrchr(pcSymbol->mszKey.Text(), ':');
+	return szName ? szName + 1 : pcSymbol->mszKey.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a function's key ("CList<T>::Add(int, char*)") has its name, after
+// its class's, and its parameters' bracket (*puiOpen).
+//
+//////////////////////////////////////////////////////////////////////////
+size CAnalysis::FindFunctionName(const char* szKey, size* puiOpen)
+{
+	size	ui;
+	size	uiName;
+	int		iDepth;
+
+	iDepth = 0;
+	uiName = 0;
+	for (ui = 0; szKey[ui] != '\0'; ui++)
+	{
+		if (szKey[ui] == '<')
+		{
+			iDepth++;
+		}
+		else if (szKey[ui] == '>')
+		{
+			iDepth--;
+		}
+		else if ((iDepth == 0) && (szKey[ui] == ':') && (szKey[ui + 1] == ':'))
+		{
+			uiName = ui + 2;
+			ui++;
+		}
+		else if ((iDepth == 0) && (szKey[ui] == '('))
+		{
+			break;
+		}
+	}
+	*puiOpen = ui;
+	return uiName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many parameters a function's key has after its bracket, uiOpen.
+//
+//////////////////////////////////////////////////////////////////////////
+size CAnalysis::CountParameters(const char* szKey, size uiOpen)
+{
+	size	ui;
+	size	uiCount;
+	int		iDepth;
+
+	if ((szKey[uiOpen] != '(') || (szKey[uiOpen + 1] == ')'))
+	{
+		return 0;
+	}
+	iDepth = 0;
+	uiCount = 1;
+	for (ui = uiOpen + 1; szKey[ui] != '\0'; ui++)
+	{
+		if ((szKey[ui] == '<') || (szKey[ui] == '('))
+		{
+			iDepth++;
+		}
+		else if ((szKey[ui] == '>') || (szKey[ui] == ')'))
+		{
+			if (iDepth == 0)
+			{
+				break;
+			}
+			iDepth--;
+		}
+		else if ((szKey[ui] == ',') && (iDepth == 0))
+		{
+			uiCount++;
+		}
+	}
+	return uiCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szName's first uiLength characters appended without template arguments:
+// "Ptr<M>::X" is "Ptr::X".
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::AppendWithoutArguments(const char* szName, size uiLength, CChars* pszDest)
+{
+	size	ui;
+	int		iDepth;
+
+	iDepth = 0;
+	for (ui = 0; ui < uiLength; ui++)
+	{
+		if (szName[ui] == '<')
+		{
+			iDepth++;
+		}
+		else if (szName[ui] == '>')
+		{
+			iDepth--;
+		}
+		else if (iDepth == 0)
+		{
+			pszDest->Append(szName[ui]);
+		}
+	}
 }
 
 

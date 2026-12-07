@@ -27,6 +27,9 @@
     <ClCompile Include="RepeatedValueSet.cpp" />
     <ClCompile Include="EnumFactScatter.cpp" />
     <ClCompile Include="HelperBypassed.cpp" />
+    <ClCompile Include="UnusedLocal.cpp" />
+    <ClCompile Include="UnusedParameter.cpp" />
+    <ClCompile Include="UnusedPrivateMember.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h" />
@@ -37,6 +40,9 @@
     <ClInclude Include="RepeatedValueSet.h" />
     <ClInclude Include="EnumFactScatter.h" />
     <ClInclude Include="HelperBypassed.h" />
+    <ClInclude Include="UnusedLocal.h" />
+    <ClInclude Include="UnusedParameter.h" />
+    <ClInclude Include="UnusedPrivateMember.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{F9EBB100-514E-4385-B978-19D2FABA0E68}</ProjectGuid>

@@ -974,6 +974,11 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      HelperBypassed done 2026-12-07, Review: 283 and 130 findings; of 20 read, 8 real, 4 small, 8 right as they were
      (static ASCII tests, a loop bound), none wrong; the rules that leave those 8 out are in.  Step 3 is done.
   4. The dead, superseded and speculative code checks (the command's 2), the unused checks widened.
+     UnusedLocal, UnusedParameter and UnusedPrivateMember done 2026-12-07: the index flags private members
+     (CPPIF_PRIVATE) and writes whose value is read (CPPIF_WRITE_READ).  Of 20 locals and parameters read, 12 real,
+     2 small, 5 right as they were (guards and holders, an overload's type, a Load contract) and 1 wrong (a counter
+     read in a test): the rules that leave those 6 out are in.  All 11 private members real: a Warning; the other two
+     Review.  UnusedStaticFunction counts a call from a .inl or header its unit includes (TimSort.inl).
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.

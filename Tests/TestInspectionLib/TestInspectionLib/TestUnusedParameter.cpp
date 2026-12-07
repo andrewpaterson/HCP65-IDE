@@ -1,0 +1,65 @@
+#include "BaseLib/Chars.h"
+#include "TestLib/Assert.h"
+#include "InspectionLib/UnusedParameter.h"
+#include "IndexText.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A definition's parameter its body never names is found: a free
+// function's, a member's and a constructor's.  Not a declaration's, a
+// virtual's or an override's, one whose function's address is taken,
+// main's or an unnamed one, nor one of an overload with as many
+// parameters or of a member whose signature another class has, nor a
+// function type's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnusedParameterDefinitions(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UnusedParameter");
+	cText.Add("A.cpp", "\
+int Add(int a, int b) { return a; }\n\
+int Declared(int x);\n\
+int Declared(int x) { return 0; }\n\
+class CBase { public: virtual int Run(int i) { return 0; } };\n\
+class CDerived : public CBase { public: int Run(int i) override { return 1; } };\n\
+int Handler(int i) { return 0; }\n\
+int (*gpf)(int) = Handler;\n\
+struct SPoint { int x; SPoint(int ix, int iy) : x(ix) {} };\n\
+class CShape { public: int Area(int iScale); };\n\
+int CShape::Area(int iScale) { return 0; }\n\
+int Unnamed(int) { return 0; }\n\
+class CGuard { public: CGuard(const char* sz) { } CGuard(const int* pi) { } };\n\
+class CFloat { public: bool Load(int* pi, int iSize) { return iSize > 0; } };\n\
+class CVoid { public: bool Load(int* pi, int iSize) { return true; } };\n\
+int Call(int (*pf)(int iValue)) { return pf(1); }\n\
+int main(int argc, char** argv) { return Add(1, 2) + Declared(3) + Unnamed(4); }\n");
+
+	AssertString("\
+A.cpp:1:20: note: [UnusedParameter] Parameter b of Add(int, int) is never used.  Remove it (Change Signature).\n\
+A.cpp:3:18: note: [UnusedParameter] Parameter x of Declared(int) is never used.  Remove it (Change Signature).\n\
+A.cpp:8:43: note: [UnusedParameter] Parameter iy of SPoint::SPoint(int, int) is never used.  Remove it (Change Signature).\n\
+A.cpp:10:22: note: [UnusedParameter] Parameter iScale of CShape::Area(int) is never used.  Remove it (Change Signature).\n\
+Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
+  UnusedParameter (review): 4\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnusedParameter(void)
+{
+	BeginTests();
+
+	TestUnusedParameterDefinitions();
+
+	TestStatistics();
+}
+

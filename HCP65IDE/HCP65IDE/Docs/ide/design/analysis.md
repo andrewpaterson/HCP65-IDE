@@ -20,6 +20,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CRepeatedValueSet`] | The same set of values tested in several places. |
 | [`CEnumFactScatter`] | An enum's facts written in the functions that use it. |
 | [`CHelperBypassed`] | An expression written out that a short function returns. |
+| [`CUnusedLocal`], [`CUnusedParameter`], [`CUnusedPrivateMember`] | Locals, parameters and private members nothing uses ([`CAnalysis::GetUses`]). |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -94,6 +95,9 @@ in an unnamed namespace) can only be called from its own unit.  If nothing in it
   Two unused functions that call each other are left for DeadCluster.
 - A function defined `static` in a header is left alone: every unit that includes the header has a copy, and most
   never call it.
+- A reference in a file that isn't a unit counts: a unit may include a `.inl` or a header that calls its static
+  functions (`TimSort.cpp` includes `TimSort.inl` three times, and the calls are there).  A reference in another
+  `.cpp` names that unit's own function of the name.
 - A use the configuration leaves out (`#if`) isn't in the index, so the function is reported.  That is the check's
   known false positive.
 
@@ -227,6 +231,43 @@ a tab where [`CTextNavigation::IsSpaceOrTab`] is.  Review.
 
 Not done: helpers of more than a `return` (S3 allows three statements), and the call written out with its arguments.
 
+## The unused checks
+
+UnusedLocal, UnusedParameter and UnusedPrivateMember (AnalysisPlan.txt B1) read the index's places only.
+[`CAnalysis::GetUses`] says how a symbol is used: read (any reference but a write or a documentation page's) or
+written.  A write whose value is used, `if (i++ > 3)` or `while ((c = Next()) != 0)`, is a read too: the index flags
+it [`CPPIF_WRITE_READ`] (CommonLibraries, 2026-12-07) and keeps its usage a write, which the refactorings rely on.  A
+reader found the first version reporting such a counter.
+
+- **UnusedLocal**: a local (a `@file:line:column:name` key) with no read.  Not one a macro declares, nor one of a
+  class with a destructor: a guard (`CUnknownsGuard cGuard(&mcLock)`) or a holder (`Ptr<CWindow> pHeld = this`)
+  does its work as it is made, assigned and destroyed.  The index keeps a destructor's name as its class's, so a class
+  with two definitions has one; the local's class is the class named as a local's type on its line, nearest before
+  its name.
+- **UnusedParameter**: a parameter whose container is a function (a parameter of a declaration that isn't a
+  definition has its class or none) and that has no reference.  Not when something else sets the signature: a
+  virtual function or an override ([`CCPPIndex::FindOverrides`]), a function whose address is taken (a reference that
+  isn't a call), `main`; an overload with as many parameters (`CObjectsGuard(const void*)` beside
+  `CObjectsGuard(const CObjects*)`: the type picks it); a member whose name and parameters another class has (a
+  template's or a macro's contract, `Load(CFileReader*)`); a function type's parameter, `void (M::*)(int x, int y)`
+  (its name is in the function's key).  The shared-signature rule also hides a few real ones ([`CClasses::Init`]), the
+  price of not reporting the `Load` and `Save` families.
+- **UnusedPrivateMember**: a member the index flags [`CPPIF_PRIVATE`] where its class declares it (CommonLibraries,
+  2026-12-07; [`CCPPAccess::DeclaredAccess`], a friend isn't a member): a function nothing calls but its own body,
+  a field (or static member) nothing reads.  Not a constructor, destructor or operator (made private to forbid
+  them), nor a virtual function or an override.  Only the class and its friends can use it, and they are in the
+  solution, so it is a Warning.
+
+Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln): at first 6 locals, 11 parameters and no private members
+in HCP65-IDE, and 73, 123 and 11 in CommonLibraries.  A sample of 20 locals and parameters read: 12 real, 2 small (a
+debug overload's parameter, an empty uncalled function's), 5 right as they were (three guards and holders, an
+overload's type, a `Load` contract) and 1 wrong (the counter read in a test); the rules above remove those 6.  All
+11 private members read were real: a stub class whose functions nothing calls, five fields only ever assigned, an
+uncalled function.  After the rules: 5, 11 and 0 in HCP65-IDE; 56, 100 and 11 in CommonLibraries.
+UnusedPrivateMember is a Warning; UnusedLocal and UnusedParameter are Review.  A reader found one of the parameters
+to be a bug rather than a leftover: [`CTypeParser::Parse`] takes `cOpen`, `cSplit` and `cClose` and passes none of
+them on to the vector parsers.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -236,7 +277,7 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- The checks after step 3's: the order of work is AnalysisPlan.txt's "Order of work".
+- The rest of step 4 (UnusedFunction and the others) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.

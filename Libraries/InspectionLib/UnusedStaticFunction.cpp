@@ -49,7 +49,8 @@ EInspectionTier CUnusedStaticFunction::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each internal function's definition in a unit's file, unused there.
+// Each internal function's definition in a unit's file, unused there
+// and in the files it includes.
 // Static functions of one name in different files share a key, so each
 // definition is judged by its own file's references.
 //
@@ -84,7 +85,7 @@ void CUnusedStaticFunction::Inspect(CAnalysis* pcAnalysis)
 			{
 				continue;
 			}
-			if (IsUsedInFile(pcSymbol, (int32)i, psLocation->uiFile))
+			if (IsUsedInUnit(pcIndex, pcSymbol, (int32)i, psLocation->uiFile))
 			{
 				continue;
 			}
@@ -99,10 +100,14 @@ void CUnusedStaticFunction::Inspect(CAnalysis* pcAnalysis)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a reference in uiFile, outside the function itself, names it.
+// Whether a reference outside the function itself names it, in uiFile or
+// in a file that isn't a unit: a .inl or a header the unit includes may
+// call it (TimSort.cpp includes TimSort.inl, which calls its static
+// functions).  Another unit's reference names its own function of the
+// name.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CUnusedStaticFunction::IsUsedInFile(CCPPIndexSymbol* pcSymbol, int32 iSymbol, uint32 uiFile)
+bool CUnusedStaticFunction::IsUsedInUnit(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, int32 iSymbol, uint32 uiFile)
 {
 	size				i;
 	SCPPIndexLocation*	psLocation;
@@ -110,7 +115,7 @@ bool CUnusedStaticFunction::IsUsedInFile(CCPPIndexSymbol* pcSymbol, int32 iSymbo
 	for (i = 0; i < pcSymbol->NumLocations(); i++)
 	{
 		psLocation = pcSymbol->GetLocation(i);
-		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiFile == uiFile) && (psLocation->iContainer != iSymbol))
+		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->iContainer != iSymbol) && ((psLocation->uiFile == uiFile) || !IsUnitFile(pcIndex->GetFileName(psLocation->uiFile))))
 		{
 			return true;
 		}

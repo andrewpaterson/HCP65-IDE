@@ -26,7 +26,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A function with internal linkage (static, or in an unnamed namespace) defined in a .cpp or .c file that nothing in
-//its file uses: only its own unit could, so it is dead.  Its own recursive calls don't count.
+//its unit uses (its file, or a header or .inl the unit includes): only its own unit could, so it is dead.  Its own recursive calls don't count.
 class CUnusedStaticFunction : public CInspection
 {
 public:
@@ -35,7 +35,7 @@ public:
 	void			Inspect(CAnalysis* pcAnalysis) override;
 
 protected:
-	bool			IsUsedInFile(CCPPIndexSymbol* pcSymbol, int32 iSymbol, uint32 uiFile);
+	bool			IsUsedInUnit(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, int32 iSymbol, uint32 uiFile);
 	bool			IsUnitFile(const char* szFileName);
 };
 

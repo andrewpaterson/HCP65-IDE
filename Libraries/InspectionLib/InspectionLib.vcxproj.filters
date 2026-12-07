@@ -30,6 +30,15 @@
     <ClCompile Include="HelperBypassed.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="UnusedLocal.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="UnusedParameter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="UnusedPrivateMember.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h">
@@ -54,6 +63,15 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="HelperBypassed.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnusedLocal.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnusedParameter.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnusedPrivateMember.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

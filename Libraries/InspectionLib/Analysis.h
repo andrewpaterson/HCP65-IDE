@@ -28,6 +28,11 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Inspection.h"
 
 
+//What CAnalysis::GetUses finds of a symbol.
+#define ANALYSIS_USE_READ		0x01	//A reference that isn't only a write: read, called, its address taken.
+#define ANALYSIS_USE_WRITE		0x02	//A reference that assigns it, increments or decrements it.
+
+
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The Analyse command's run: every check over an index, its findings in the files under a root, those a
 //"//noinspection Name" comment suppresses (the index keeps them) taken out, printed as a build prints its messages with a summary after.
@@ -69,6 +74,11 @@ public:
 	static	int						ComparePlaces(const char* szLeftFile, int32 iLeftLine, int32 iLeftColumn, const char* szRightFile, int32 iRightLine, int32 iRightColumn);
 
 	static	bool					NamesInclude(const char* szNames, const char* szName);
+	static	int						GetUses(CCPPIndexSymbol* pcSymbol, int32 iExcept);
+	static	const char*				GetLocalName(CCPPIndexSymbol* pcSymbol);
+	static	size					FindFunctionName(const char* szKey, size* puiOpen);
+	static	size					CountParameters(const char* szKey, size uiOpen);
+	static	void					AppendWithoutArguments(const char* szName, size uiLength, CChars* pszDest);
 	static	void					GetCountsFile(const char* szSolution, CChars* pszDest);
 	static	bool					ReadCounts(const char* szFileName, CMapStringInt* pcDest);
 			bool					WriteCounts(const char* szFileName);

@@ -24,6 +24,15 @@
     <ClCompile Include="TestHelperBypassed.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestUnusedLocal.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestUnusedParameter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestUnusedPrivateMember.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
