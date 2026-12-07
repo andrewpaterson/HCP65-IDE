@@ -104,6 +104,7 @@ public:
 
 protected:
 	void	ShowDialog(void);
+	size	FindPage(const char* szTitle);
 	void	ReadKeyRepeat(CMarkupTag* pcSettings);
 	void	ReadCodeFont(CMarkupTag* pcSettings);
 	void	ZoomCodeFont(uint32 uiSize);

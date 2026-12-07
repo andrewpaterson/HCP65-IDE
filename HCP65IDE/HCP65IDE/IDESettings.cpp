@@ -538,7 +538,7 @@ void CIDESettings::ShowDialog(void)
 	{
 		mpTodoPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szTodoEdits);
 	}
-	bOK = mpDialog->Show();
+	bOK = mpDialog->Show(FindPage(mpcContent->GetScript()->GetVariables()->szSettingsPage));
 	szProblem.Init(mpTemplatesPage->GetKeepProblem());
 	mpKeymapPage = NULL;
 	mpTemplatesPage = NULL;
@@ -569,5 +569,38 @@ void CIDESettings::ShowDialog(void)
 		}
 	}
 	szProblem.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The place among Settings' pages of the one titled szTitle (a picture
+// of a page opens Settings on it), the first's if NULL or none is.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDESettings::FindPage(const char* szTitle)
+{
+	CSettingsPage*	apcPages[6];
+	size			i;
+
+	if (szTitle == NULL)
+	{
+		return 0;
+	}
+	apcPages[0] = &mpKeymapPage;
+	apcPages[1] = &mpTemplatesPage;
+	apcPages[2] = &mpDuplicatesPage;
+	apcPages[3] = &mpClaudePage;
+	apcPages[4] = &mpEditorPage;
+	apcPages[5] = &mpTodoPage;
+	for (i = 0; i < 6; i++)
+	{
+		if (StringCompare(apcPages[i]->GetTitle(), szTitle) == 0)
+		{
+			return i;
+		}
+	}
+	gcLogger.Warning2(__METHOD__, " Settings has no page [", szTitle, "].", NULL);
+	return 0;
 }
 

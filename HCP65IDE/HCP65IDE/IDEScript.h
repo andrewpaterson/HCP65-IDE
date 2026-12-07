@@ -47,6 +47,7 @@ struct SIDEScriptVariables
 {
 	const char*	szKeymapEdits;		//HCP65_IDE_KEYMAP_EDITS
 	const char*	szTemplateEdits;	//HCP65_IDE_TEMPLATE_EDITS
+	const char*	szSettingsPage;		//HCP65_IDE_SETTINGS_PAGE
 	const char*	szDuplicatesEdits;	//HCP65_IDE_DUPLICATES_EDITS
 	const char*	szClaudeEdits;		//HCP65_IDE_CLAUDE_EDITS
 	const char*	szEditorEdits;		//HCP65_IDE_EDITOR_EDITS
