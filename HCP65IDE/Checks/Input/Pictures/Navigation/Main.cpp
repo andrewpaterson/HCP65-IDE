@@ -7,6 +7,12 @@ int TotalArea(CShape* pcFirst, CShape* pcSecond)
 }
 
 
+int SumOfAreas(CShape* pcA, CShape* pcB)
+{
+	return pcA->Area() + pcB->Area();
+}
+
+
 void DrawAll(CShape* pcShape, CCircle* pcCircle)
 {
 	pcShape->Draw();
