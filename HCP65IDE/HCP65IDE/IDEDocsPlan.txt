@@ -80,7 +80,7 @@ What there is (checked 2026-12-07):
     has the keys and press keys (HCP65_IDE_EDIT, HCP65_IDE_DEBUG, HCP65_IDE_DIALOG_KEYS).  The debugger's need the
     emulators and TestHCP65Lib's BootCard.img (CLAUDE.md, the debugger checks).
 
-Proposed (to be decided, below):
+Proposed (decided by my answers, below):
 A. Full HD: a scripted run sizes its window from HCP65_IDE_WINDOW_SIZE ("1920x1080"), read where it is sized now;
    unset, 1280 by 800, so the checks are unchanged.  IDEImages.py sets it for every picture.
 B. Cropped by name: HCP65_IDE_SNAPSHOT_PART names what the picture shows, and the IDE saves only that rectangle,
