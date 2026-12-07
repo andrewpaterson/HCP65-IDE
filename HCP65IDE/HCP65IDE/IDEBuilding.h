@@ -33,28 +33,12 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPP65ListingIndex.h"
 #include "IDEBuildPane.h"
 #include "IDEMessageOutput.h"
-#include "BaseLib/MapStringInt.h"
 #include "BuildLib/WorkspaceBuild.h"
 #include "InspectionLib/Analysis.h"
 #include "IDESteppable.h"
 
 
 class CIDEContent;
-
-
-//The Analyse command's run in the IDE: a file open in a tab is read from its text (a //noinspection comment typed
-//there counts before it is saved).
-class CIDEAnalysis : public CAnalysis
-{
-protected:
-	CIDEContent*	mpcContent;
-
-public:
-	void	Init(CIDEContent* pcContent, CCPPIndex* pcIndex, const char* szRoot);
-
-protected:
-	bool	ReadText(const char* szFileName, CChars* pszDest) override;
-};
 
 
 //Build (Control+F9, or Build, Build): the solutions a build configuration builds, in order, one build
@@ -82,8 +66,6 @@ protected:
 	size						muiListingToShow;	//The line to show the code of after the next build, MAX_SIZE for none.
 	size						muiBuilds;			//How many builds have started (the Problems pane's Project tab follows it).
 	bool						mbAnalysePending;	//Analyse Solution waits for the index to be up to date.
-	CMapStringInt				mcLastAnalysis;		//The last analysis's count of each check, for the next one's summary,
-	bool						mbAnalysed;			//if there has been one.
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
@@ -132,6 +114,7 @@ protected:
 	bool				IsIndexBusy(void);
 	void				RunAnalysis(void);
 	void				FindAnalysisRoot(CChars* pszDest);
+	void				GetFirstSolution(CChars* pszDest);
 	void				ClearBuildTab(void);
 };
 

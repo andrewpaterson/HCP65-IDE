@@ -190,8 +190,9 @@ static void PrintUsage(void)
 	printf("  Indexes the solutions as above and runs the IDE's Analyse Solution checks over the files under -root (by\n");
 	printf("  default the git repository the first solution is in): each finding a line, <file>:<line>:<column>:\n");
 	printf("  warning: [Check] <message> (a Review finding's \"note\"), the file relative to -root, then a summary.  A\n");
-	printf("  //noinspection Check comment on the line or directly above it suppresses a finding.  The exit code is 0\n");
-	printf("  whatever is found, unless the solutions couldn't be read.\n");
+	printf("  //noinspection Check comment suppresses its findings in the declaration or statement after it.  Each\n");
+	printf("  check's count is compared with the last run's, kept in <first solution>.analysis beside it.  The exit\n");
+	printf("  code is 0 whatever is found, unless the solutions couldn't be read.\n");
 	printf("hcp65index -resolve <table> -files <list> <page.md>...\n");
 	printf("  Resolves the pages' references to code ([`Name`]) against a written table and a list of files (one a line,\n");
 	printf("  relative to the table's root), and prints each reference's link or error and each plain span's warning\n");
@@ -351,6 +352,10 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 	CChars				szFolder;
 	CChars				szFound;
 	CChars				szOutput;
+	CChars				szSolution;
+	CChars				szCounts;
+	CMapStringInt		cLastCounts;
+	bool				bLast;
 	size				i;
 	int					iResult;
 
@@ -398,8 +403,19 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 		}
 		aszUnparsed.Kill();
 		cAnalysis.Run();
+		szCounts.Init(paszSolutions->GetText(0));
+		cFileUtil.FullPath(&szCounts);
+		szSolution.Init(szCounts.Text());
+		szCounts.Clear();
+		CAnalysis::GetCountsFile(szSolution.Text(), &szCounts);
+		cLastCounts.Init();
+		bLast = CAnalysis::ReadCounts(szCounts.Text(), &cLastCounts);
 		szOutput.Init();
-		cAnalysis.Print(&szOutput, true);
+		cAnalysis.Print(&szOutput, true, bLast ? &cLastCounts : NULL);
+		cAnalysis.WriteCounts(szCounts.Text());
+		cLastCounts.Kill();
+		szSolution.Kill();
+		szCounts.Kill();
 		fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
 		szOutput.Kill();
 		cAnalysis.Kill();

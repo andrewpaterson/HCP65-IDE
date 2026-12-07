@@ -33,6 +33,18 @@ RUN_FOLDER_LINE = r'(?i)^' + re.escape(RUN_FOLDER) + '$'
 ANALYSIS_UNUSED = r'Analysed\.cpp:%d:12: warning: \[UnusedStaticFunction\] %s\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$'
 
 
+def MakeAnalysisCopy(szCounts=None):
+	#A copy of Input/Analysis, so the counts a run keeps beside its solution (Analysis.analysis) are its own; szCounts
+	#is a last run's, written there first.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'Analysis')
+	shutil.copytree(os.path.join(HERE, 'Input', 'Analysis'), szFolder)
+	if szCounts is not None:
+		open(os.path.join(szFolder, 'Analysis.analysis'), 'w').write(szCounts)
+	return {'SOLUTION': os.path.join(szFolder, 'Analysis.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeSolutionCopy():
 	#A copy of the test solutions (CopyWorkspace), opened on Kernel: a scripted run told to keep its settings with
 	#SAVE_LAYOUT, and its recent solutions apart, writes only beside the copy.
@@ -699,18 +711,22 @@ CHECKS = [
 		 r'^Dialog \[Settings\] answered Cancel$', r'^Keys: Edit\.Copy Control\+C bound$', r'^Keys: Edit\.Copy Control\+Insert bound$',
 		 r'^Keys: Editor\.Up Cursor Up bound$', r'^Keys: Window\.CloseDocument Control\+F4 bound$', r'^Keymap file:$', r'^\(none\)$'],
 		[r'NOT BOUND', r'ERROR']),
-	('analyse', {
+	('analyse', dict(MakeAnalysisCopy(), **{
 		#Analyse Solution: UnusedStaticFunction's findings in the Build tab as a build's warnings, the one a
-		#//noinspection comment names taken out, and the summary.
-		'SOLUTION': ANALYSIS, 'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'},
+		#//noinspection comment names taken out, and the summary.  No run before it, so no last run.
+		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
 		[ANALYSIS_UNUSED % (2, 'Unused'), ANALYSIS_UNUSED % (15, 'Dead'), r'^Analysed 1 files: 2 warnings, 0 for review, 1 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$'], [r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR']),
-	('analyse-edited', {
-		#Run again at once after a //noinspection comment is typed and not saved: it waits for the edit to be indexed,
-		#the tab's text is read, and the summary has the last run's count beside this one's.
-		'SOLUTION': ANALYSIS, 'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
-		'DEBUG': 'command:Build.Analyse,analysed,edit:replace:15|static int Dead(void)|static int Dead(void)  //noinspection UnusedStaticFunction,'
-		         'command:Build.Analyse,analysed,printbuild'},
+	('analyse-last-run', dict(MakeAnalysisCopy('UnusedStaticFunction\t5\n'), **{
+		#The last run's counts are read from the file beside the solution, whichever program wrote them.
+		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
+		[r'^  UnusedStaticFunction \(warning\): 2, last run 5, 1 suppressed$'], [r'ERROR']),
+	('analyse-edited', dict(MakeAnalysisCopy(), **{
+		#Run again at once after a //noinspection comment is typed above Dead and not saved: it waits for the edit to be
+		#indexed (the index keeps the comment), and the summary has the last run's count beside this one's.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'command:Build.Analyse,analysed,edit:replace:14||//noinspection UnusedStaticFunction,'
+		         'command:Build.Analyse,analysed,printbuild'}),
 		[r'^Analyse Solution runs when the index is up to date\.$', ANALYSIS_UNUSED % (2, 'Unused'),
 		 r'^Analysed 1 files: 1 warnings, 0 for review, 2 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'Dead\(\) is static', r'ERROR']),

@@ -29,3 +29,6 @@ Log.txt
 
 # What Python leaves beside the checks
 __pycache__/
+
+# The counts of the last Analyse Solution run, beside the first solution (the IDE and hcp65index -analyse write them).
+*.analysis

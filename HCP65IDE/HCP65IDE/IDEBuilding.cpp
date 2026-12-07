@@ -68,8 +68,6 @@ void CIDEBuilding::Init(CIDEContent* pcContent)
 	mpStopDialog = NULL;
 	mbStopRebuild = false;
 	mbAnalysePending = false;
-	mcLastAnalysis.Init();
-	mbAnalysed = false;
 	PostInit();
 }
 
@@ -95,8 +93,6 @@ void CIDEBuilding::Class(void)
 	U_Size(muiListingToShow);
 	U_Size(muiBuilds);
 	U_Bool(mbAnalysePending);
-	U_Unknown(CMapStringInt, mcLastAnalysis);
-	U_Bool(mbAnalysed);
 }
 
 
@@ -109,7 +105,6 @@ void CIDEBuilding::Class(void)
 void CIDEBuilding::Free(void)
 {
 	mszLibc65.Kill();
-	mcLastAnalysis.Kill();
 	mcBuild.Kill();
 	mcListings.Kill();
 }
@@ -256,30 +251,42 @@ bool CIDEBuilding::IsIndexBusy(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The analysis run and written to the Build tab, its files in full (the
-// tab opens them), each check's count against the last run's.  The bar
-// is green if it found nothing, else the warnings' colour.
+// tab opens them), each check's count against the last run's, kept
+// beside the first solution (CAnalysis::GetCountsFile) whichever of the
+// IDE and hcp65index ran it.  The bar is green if it found nothing, else
+// the warnings' colour.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::RunAnalysis(void)
 {
-	CIDEAnalysis	cAnalysis;
+	CAnalysis		cAnalysis;
 	CChars			szRoot;
 	CChars			szOutput;
 	CArrayChars		aszLines;
+	CChars			szSolution;
+	CChars			szCounts;
+	CMapStringInt	cLastCounts;
+	bool			bLast;
 
 	mbAnalysePending = false;
 	szRoot.Init();
 	FindAnalysisRoot(&szRoot);
-	cAnalysis.Init(mpcContent, mpcContent->GetCodeModel()->GetIndex(), szRoot.Text());
+	cAnalysis.Init(mpcContent->GetCodeModel()->GetIndex(), szRoot.Text());
 	cAnalysis.AddInspections();
 	mpcContent->GetCodeModel()->Analyse(&cAnalysis);
 
+	szSolution.Init();
+	GetFirstSolution(&szSolution);
+	szCounts.Init();
+	CAnalysis::GetCountsFile(szSolution.Text(), &szCounts);
+	cLastCounts.Init();
+	bLast = CAnalysis::ReadCounts(szCounts.Text(), &cLastCounts);
 	szOutput.Init();
-	cAnalysis.Print(&szOutput, false, mbAnalysed ? &mcLastAnalysis : NULL);
-	mcLastAnalysis.Kill();
-	mcLastAnalysis.Init();
-	cAnalysis.GetCounts(&mcLastAnalysis);
-	mbAnalysed = true;
+	cAnalysis.Print(&szOutput, false, bLast ? &cLastCounts : NULL);
+	cAnalysis.WriteCounts(szCounts.Text());
+	cLastCounts.Kill();
+	szCounts.Kill();
+	szSolution.Kill();
 	if (szOutput.EndsWith('\n'))
 	{
 		szOutput.RemoveFromEnd(1);
@@ -307,8 +314,8 @@ void CIDEBuilding::FindAnalysisRoot(CChars* pszDest)
 	CFileUtil	cFileUtil;
 	CChars		szFolder;
 
-	szFolder.Init(mpcContent->GetWorkspace()->GetSolution(0)->mszFile.Text());
-	cFileUtil.FullPath(&szFolder);
+	szFolder.Init();
+	GetFirstSolution(&szFolder);
 	cFileUtil.RemoveLastFromPath(&szFolder);
 	if (!FindGitRoot(szFolder.Text(), pszDest))
 	{
@@ -320,31 +327,15 @@ void CIDEBuilding::FindAnalysisRoot(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The first open solution's file, in full.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEAnalysis::Init(CIDEContent* pcContent, CCPPIndex* pcIndex, const char* szRoot)
+void CIDEBuilding::GetFirstSolution(CChars* pszDest)
 {
-	CAnalysis::Init(pcIndex, szRoot);
-	mpcContent = pcContent;
-}
+	CFileUtil	cFileUtil;
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A file open in a tab is its tab's text, saved or not.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEAnalysis::ReadText(const char* szFileName, CChars* pszDest)
-{
-	Ptr<CIDEEditorTab>	pTab;
-
-	pTab = mpcContent->GetDocuments()->FindTab(szFileName);
-	if (pTab.IsNotNull())
-	{
-		pszDest->Append(pTab->GetEditor()->GetText());
-		return true;
-	}
-	return CAnalysis::ReadText(szFileName, pszDest);
+	pszDest->Append(mpcContent->GetWorkspace()->GetSolution(0)->mszFile.Text());
+	cFileUtil.FullPath(pszDest);
 }
 
 

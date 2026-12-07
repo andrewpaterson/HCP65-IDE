@@ -1,64 +1,32 @@
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
+#include "BaseLib/FileUtil.h"
 #include "TestLib/Assert.h"
 #include "IndexText.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A //noinspection comment's names, at the end of a line or on its own.
+// A suppression's names, as the index keeps them, joined by commas.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestAnalysisSuppressedBy(void)
+void TestAnalysisNamesInclude(void)
 {
-	AssertTrue(CAnalysis::IsSuppressedBy("//noinspection UnusedStaticFunction", "UnusedStaticFunction"));
-	AssertTrue(CAnalysis::IsSuppressedBy("\t// noinspection UnusedLocal, UnusedStaticFunction\r", "UnusedStaticFunction"));
-	AssertTrue(CAnalysis::IsSuppressedBy("int F(void)  //noinspection UnusedLocal,UnusedStaticFunction", "UnusedLocal"));
-	AssertTrue(CAnalysis::IsSuppressedBy("int i;  //Kept.  //noinspection UnusedLocal", "UnusedLocal"));
-	AssertFalse(CAnalysis::IsSuppressedBy("//noinspection UnusedStaticFunctions", "UnusedStaticFunction"));
-	AssertFalse(CAnalysis::IsSuppressedBy("//noinspection UnusedStatic", "UnusedStaticFunction"));
-	AssertFalse(CAnalysis::IsSuppressedBy("//noinspectionUnusedStaticFunction", "UnusedStaticFunction"));
-	AssertFalse(CAnalysis::IsSuppressedBy("//Not used: noinspection UnusedStaticFunction", "UnusedStaticFunction"));
-	AssertFalse(CAnalysis::IsSuppressedBy("//noinspection UnusedLocal, because UnusedStaticFunction", "UnusedStaticFunction"));
-	AssertFalse(CAnalysis::IsSuppressedBy("int F(void);", "UnusedStaticFunction"));
+	AssertTrue(CAnalysis::NamesInclude("UnusedStaticFunction", "UnusedStaticFunction"));
+	AssertTrue(CAnalysis::NamesInclude("UnusedLocal,UnusedStaticFunction", "UnusedStaticFunction"));
+	AssertTrue(CAnalysis::NamesInclude("UnusedLocal,UnusedStaticFunction", "UnusedLocal"));
+	AssertFalse(CAnalysis::NamesInclude("UnusedStaticFunctions", "UnusedStaticFunction"));
+	AssertFalse(CAnalysis::NamesInclude("UnusedStatic,Function", "UnusedStaticFunction"));
+	AssertFalse(CAnalysis::NamesInclude("", "UnusedStaticFunction"));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The comments directly above a line, blank lines between them, apply to
-// it; a line of code above ends them.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestAnalysisSuppressed(void)
-{
-	CArrayChars	aszLines;
-
-	aszLines.Init();
-	aszLines.Add("int a;  //noinspection UnusedLocal");
-	aszLines.Add("//noinspection UnusedStaticFunction");
-	aszLines.Add("");
-	aszLines.Add("//////////");
-	aszLines.Add("// The banner.");
-	aszLines.Add("//////////");
-	aszLines.Add("static int F(void) { return 0; }");
-	aszLines.Add("static int G(void) { return 0; }");
-
-	AssertTrue(CAnalysis::IsSuppressed(&aszLines, 0, "UnusedLocal"));
-	AssertFalse(CAnalysis::IsSuppressed(&aszLines, 0, "UnusedStaticFunction"));
-	AssertTrue(CAnalysis::IsSuppressed(&aszLines, 6, "UnusedStaticFunction"));
-	AssertFalse(CAnalysis::IsSuppressed(&aszLines, 6, "UnusedLocal"));
-	AssertFalse(CAnalysis::IsSuppressed(&aszLines, 7, "UnusedStaticFunction"));
-	AssertFalse(CAnalysis::IsSuppressed(&aszLines, 8, "UnusedStaticFunction"));
-	AssertFalse(CAnalysis::IsSuppressed(&aszLines, -1, "UnusedStaticFunction"));
-	aszLines.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A finding suppressed is taken out and counted, and the last run's
-// count is shown beside this run's.
+// A finding a //noinspection comment applies to is taken out and
+// counted: the comment above a declaration, or at the end of the line
+// before it, naming its check.  The last run's count is shown beside
+// this run's.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestAnalysisSuppression(void)
@@ -72,12 +40,17 @@ void TestAnalysisSuppression(void)
 //noinspection UnusedStaticFunction\n\
 static int Kept(void) { return 1; }\n\
 static int Gone(void) { return 2; }\n\
-static int Also(void) { return 3; }  //noinspection UnusedStaticFunction\n");
+static int Also(void) { return 3; }  //noinspection UnusedStaticFunction\n\
+static int Next(void) { return 4; }\n\
+//noinspection UnusedLocal\n\
+static int Other(void) { return 5; }\n");
 
 	AssertString("\
 A.cpp:3:12: warning: [UnusedStaticFunction] Gone() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
-Analysed 1 files: 1 warnings, 0 for review, 2 suppressed.\n\
-  UnusedStaticFunction (warning): 1, 2 suppressed\n", cText.Run(&sz));
+A.cpp:4:12: warning: [UnusedStaticFunction] Also() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
+A.cpp:7:12: warning: [UnusedStaticFunction] Other() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
+Analysed 1 files: 3 warnings, 0 for review, 2 suppressed.\n\
+  UnusedStaticFunction (warning): 3, 2 suppressed\n", cText.Run(&sz));
 	sz.Kill();
 
 	cLast.Init();
@@ -86,14 +59,16 @@ Analysed 1 files: 1 warnings, 0 for review, 2 suppressed.\n\
 	cText.mcAnalysis.Print(&sz, true, &cLast);
 	AssertString("\
 A.cpp:3:12: warning: [UnusedStaticFunction] Gone() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
-Analysed 1 files: 1 warnings, 0 for review, 2 suppressed.\n\
-  UnusedStaticFunction (warning): 1, last run 3, 2 suppressed\n", sz.Text());
+A.cpp:4:12: warning: [UnusedStaticFunction] Also() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
+A.cpp:7:12: warning: [UnusedStaticFunction] Other() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n\
+Analysed 1 files: 3 warnings, 0 for review, 2 suppressed.\n\
+  UnusedStaticFunction (warning): 3, last run 3, 2 suppressed\n", sz.Text());
 	sz.Kill();
 
 	cLast.Kill();
 	cLast.Init();
 	cText.mcAnalysis.GetCounts(&cLast);
-	AssertInt(1, cLast.Get("UnusedStaticFunction", -1));
+	AssertInt(3, cLast.Get("UnusedStaticFunction", -1));
 	cLast.Kill();
 	cText.Kill();
 }
@@ -135,16 +110,61 @@ Not analysed, units that didn't parse: 1\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each check's count is kept beside the first solution, its extension
+// replaced by .analysis, and read back by the next run.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestAnalysisCounts(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+	CMapStringInt	cCounts;
+	CFileUtil		cFileUtil;
+
+	sz.Init();
+	CAnalysis::GetCountsFile("/Repo/HCP65IDE.sln", &sz);
+	AssertString("/Repo/HCP65IDE.analysis", sz.Text());
+	sz.Kill();
+	sz.Init();
+	CAnalysis::GetCountsFile("Folder.d/Project", &sz);
+	AssertString("Folder.d/Project.analysis", sz.Text());
+	sz.Kill();
+
+	cFileUtil.MakeDir("Output");
+	cFileUtil.Delete("Output/Counts.analysis");
+	cCounts.Init();
+	AssertFalse(CAnalysis::ReadCounts("Output/Counts.analysis", &cCounts));
+	AssertSize(0, cCounts.NumElements());
+
+	cText.Init();
+	cText.Add("A.cpp", "\
+static int Gone(void) { return 1; }\n\
+static int Also(void) { return 2; }\n");
+	sz.Init();
+	cText.Run(&sz);
+	sz.Kill();
+	AssertTrue(cText.mcAnalysis.WriteCounts("Output/Counts.analysis"));
+	cText.Kill();
+
+	AssertTrue(CAnalysis::ReadCounts("Output/Counts.analysis", &cCounts));
+	AssertSize(1, cCounts.NumElements());
+	AssertInt(2, cCounts.Get("UnusedStaticFunction", -1));
+	cCounts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestAnalysis(void)
 {
 	BeginTests();
 
-	TestAnalysisSuppressedBy();
-	TestAnalysisSuppressed();
+	TestAnalysisNamesInclude();
 	TestAnalysisSuppression();
 	TestAnalysisRoot();
+	TestAnalysisCounts();
 
 	TestStatistics();
 }

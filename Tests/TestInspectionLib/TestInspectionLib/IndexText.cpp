@@ -49,61 +49,6 @@ void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTextAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
-{
-	CAnalysis::Init(pcIndex, szRoot);
-	maszFiles.Init();
-	maszTexts.Init();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CTextAnalysis::Kill(void)
-{
-	maszTexts.Kill();
-	maszFiles.Kill();
-	CAnalysis::Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CTextAnalysis::AddText(const char* szFileName, const char* szText)
-{
-	maszFiles.Add(szFileName);
-	maszTexts.Add(szText);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CTextAnalysis::ReadText(const char* szFileName, CChars* pszDest)
-{
-	size	i;
-
-	for (i = 0; i < maszFiles.NumElements(); i++)
-	{
-		if (maszFiles.Get(i)->Equals(szFileName))
-		{
-			pszDest->Append(maszTexts.GetText(i));
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CIndexedText::Init(const char* szRoot)
 {
 	mcIndex.Init();
@@ -130,7 +75,6 @@ void CIndexedText::Kill(void)
 void CIndexedText::Add(const char* szFileName, const char* szSource)
 {
 	IndexText(&mcIndex, szFileName, szSource);
-	mcAnalysis.AddText(szFileName, szSource);
 }
 
 

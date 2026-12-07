@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdlib.h>
 #include <string.h>
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
@@ -209,41 +210,32 @@ void CAnalysis::AddFinding(CInspection* pcInspection, const char* szFileName, in
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Takes out the findings a //noinspection comment names their check in,
-// reading each file once (the findings are in order of file).
+// Takes out the findings a //noinspection comment naming their check
+// applies to: the index keeps each comment with the declaration or
+// statement it applies to (CCPPIndex::GetSuppression).
 //
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::Suppress(void)
 {
 	size				i;
 	SInspectionFinding*	psFinding;
-	CChars				szFile;
-	CChars				szText;
-	CArrayChars			aszLines;
-	bool				bRead;
+	CMapStringInt		cFiles;
 	size				uiInspection;
 
-	szFile.Init();
-	aszLines.Init();
-	bRead = false;
+	if (mpcIndex->NumSuppressions() == 0)
+	{
+		return;
+	}
+	cFiles.Init();
+	for (i = 0; i < mpcIndex->NumFiles(); i++)
+	{
+		cFiles.Put(mpcIndex->GetFileName(i), (int32)i);
+	}
 	i = 0;
 	while (i < masFindings.NumElements())
 	{
 		psFinding = masFindings.Get(i);
-		if (!szFile.Equals(psFinding->szFile.Text()))
-		{
-			szFile.Kill();
-			szFile.Init(psFinding->szFile.Text());
-			aszLines.ReInit();
-			szText.Init();
-			bRead = ReadText(szFile.Text(), &szText);
-			if (bRead)
-			{
-				szText.SplitLines(&aszLines);
-			}
-			szText.Kill();
-		}
-		if (bRead && IsSuppressed(&aszLines, psFinding->iLine, psFinding->szName))
+		if (IsSuppressed(psFinding, cFiles.Get(psFinding->szFile.Text(), -1)))
 		{
 			uiInspection = FindInspection(psFinding->szName);
 			if (uiInspection < maiSuppressed.NumElements())
@@ -259,48 +251,35 @@ void CAnalysis::Suppress(void)
 			i++;
 		}
 	}
-	aszLines.Kill();
-	szFile.Kill();
+	cFiles.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a "//noinspection Name" comment names szName for the
-// declaration or statement at iLine (from 0): at the end of the line, or
-// in the comments directly above it (blank lines between are allowed;
-// the first line above with code ends the search).
+// Whether a //noinspection comment in the finding's file (iFile, the
+// index's, -1 if the index hasn't it) names its check and applies to
+// the declaration or statement its place is in.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CAnalysis::IsSuppressed(CArrayChars* paszLines, int32 iLine, const char* szName)
+bool CAnalysis::IsSuppressed(SInspectionFinding* psFinding, int32 iFile)
 {
-	int32		i;
-	const char*	szLine;
+	size					i;
+	SCPPIndexSuppression*	psSuppression;
 
-	if ((iLine < 0) || ((size)iLine >= paszLines->NumElements()))
+	if (iFile < 0)
 	{
 		return false;
 	}
-	if (IsSuppressedBy(paszLines->GetText((size)iLine), szName))
+	for (i = 0; i < mpcIndex->NumSuppressions(); i++)
 	{
-		return true;
-	}
-	for (i = iLine - 1; i >= 0; i--)
-	{
-		szLine = paszLines->GetText((size)i);
-		while ((*szLine == ' ') || (*szLine == '\t') || (*szLine == '\r'))
-		{
-			szLine++;
-		}
-		if (*szLine == '\0')
+		psSuppression = mpcIndex->GetSuppression(i);
+		if ((psSuppression->uiFile != (uint32)iFile) || !NamesInclude(psSuppression->szNames.Text(), psFinding->szName))
 		{
 			continue;
 		}
-		if ((szLine[0] != '/') || (szLine[1] != '/'))
-		{
-			return false;
-		}
-		if (IsSuppressedBy(szLine, szName))
+		if (((psFinding->iLine > psSuppression->iFirstLine) || ((psFinding->iLine == psSuppression->iFirstLine) && (psFinding->iColumn >= psSuppression->iFirstColumn))) &&
+			((psFinding->iLine < psSuppression->iLastLine) || ((psFinding->iLine == psSuppression->iLastLine) && (psFinding->iColumn <= psSuppression->iLastColumn))))
 		{
 			return true;
 		}
@@ -311,83 +290,29 @@ bool CAnalysis::IsSuppressed(CArrayChars* paszLines, int32 iLine, const char* sz
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szLine has a "//noinspection A,B" comment naming szName.
+// Whether szNames ("UnusedLocal,UnusedStaticFunction") has szName.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CAnalysis::IsSuppressedBy(const char* szLine, const char* szName)
+bool CAnalysis::NamesInclude(const char* szNames, const char* szName)
 {
-	const char*	szComment;
-	const char*	sz;
 	size		uiName;
-	size		uiLength;
+	const char*	sz;
+	const char*	szEnd;
 
 	uiName = strlen(szName);
-	for (szComment = strstr(szLine, "//"); szComment != NULL; szComment = strstr(szComment + 2, "//"))
+	for (sz = szNames; *sz != '\0'; sz = (*szEnd == ',') ? szEnd + 1 : szEnd)
 	{
-		sz = szComment + 2;
-		while ((*sz == ' ') || (*sz == '\t'))
+		szEnd = strchr(sz, ',');
+		if (szEnd == NULL)
 		{
-			sz++;
+			szEnd = sz + strlen(sz);
 		}
-		if (strncmp(sz, "noinspection", 12) != 0)
+		if (((size)(szEnd - sz) == uiName) && (strncmp(sz, szName, uiName) == 0))
 		{
-			continue;
-		}
-		sz += 12;
-		if ((*sz != ' ') && (*sz != '\t'))
-		{
-			continue;
-		}
-		for (;;)
-		{
-			while ((*sz == ' ') || (*sz == '\t') || (*sz == ','))
-			{
-				sz++;
-			}
-			for (uiLength = 0; (sz[uiLength] != '\0') && (sz[uiLength] != ',') && (sz[uiLength] != ' ') && (sz[uiLength] != '\t') && (sz[uiLength] != '\r'); uiLength++)
-			{
-			}
-			if (uiLength == 0)
-			{
-				break;
-			}
-			if ((uiLength == uiName) && (strncmp(sz, szName, uiName) == 0))
-			{
-				return true;
-			}
-			sz += uiLength;
-			while ((*sz == ' ') || (*sz == '\t'))
-			{
-				sz++;
-			}
-			if (*sz != ',')
-			{
-				break;
-			}
+			return true;
 		}
 	}
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The text of a file a finding is in, to read its suppressions.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CAnalysis::ReadText(const char* szFileName, CChars* pszDest)
-{
-	CTextFile	cFile;
-	bool		bRead;
-
-	cFile.Init();
-	bRead = cFile.Read(szFileName);
-	if (bRead)
-	{
-		pszDest->Append(cFile.Text(), (size)cFile.Length());
-	}
-	cFile.Kill();
-	return bRead;
 }
 
 
@@ -531,6 +456,124 @@ const char* CAnalysis::Shown(const char* szFileName, bool bRelative)
 		return szFileName + mszRoot.Length();
 	}
 	return szFileName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file the last run's counts are kept in, for the next run's
+// summary: the solution's name with ".analysis" for its extension, beside
+// it (HCP65IDE.analysis beside HCP65IDE.sln).  Git ignores it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::GetCountsFile(const char* szSolution, CChars* pszDest)
+{
+	size	uiDot;
+	size	uiSlash;
+	size	i;
+
+	uiDot = MAX_SIZE;
+	uiSlash = MAX_SIZE;
+	for (i = 0; szSolution[i] != '\0'; i++)
+	{
+		if (szSolution[i] == '.')
+		{
+			uiDot = i;
+		}
+		else if ((szSolution[i] == '/') || (szSolution[i] == '\\'))
+		{
+			uiSlash = i;
+		}
+	}
+	if ((uiDot != MAX_SIZE) && ((uiSlash == MAX_SIZE) || (uiDot > uiSlash)))
+	{
+		pszDest->Append(szSolution, uiDot);
+	}
+	else
+	{
+		pszDest->Append(szSolution);
+	}
+	pszDest->Append(".analysis");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The counts a run wrote (WriteCounts), added to pcDest (initialised):
+// a line a check, its name, a tab and its count.  False if there is no
+// such file.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::ReadCounts(const char* szFileName, CMapStringInt* pcDest)
+{
+	CTextFile	cFile;
+	CChars		szText;
+	CArrayChars	aszLines;
+	size		i;
+	const char*	szLine;
+	const char*	szTab;
+	CChars		szName;
+
+	cFile.Init();
+	if (!cFile.Read(szFileName))
+	{
+		cFile.Kill();
+		return false;
+	}
+	szText.Init();
+	szText.Append(cFile.Text(), (size)cFile.Length());
+	cFile.Kill();
+	aszLines.Init();
+	szText.SplitLines(&aszLines);
+	for (i = 0; i < aszLines.NumElements(); i++)
+	{
+		szLine = aszLines.GetText(i);
+		szTab = strchr(szLine, '\t');
+		if ((szTab != NULL) && (szTab > szLine))
+		{
+			szName.Init();
+			szName.Append(szLine, (size)(szTab - szLine));
+			pcDest->Put(szName.Text(), (int32)atoi(szTab + 1));
+			szName.Kill();
+		}
+	}
+	aszLines.Kill();
+	szText.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// This run's count of each check, for the next run (ReadCounts).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::WriteCounts(const char* szFileName)
+{
+	CMapStringInt	cCounts;
+	CChars			szText;
+	CTextFile		cFile;
+	size			i;
+	bool			bWritten;
+	const char*		szName;
+
+	cCounts.Init();
+	GetCounts(&cCounts);
+	szText.Init();
+	for (i = 0; i < mapcInspections.NumElements(); i++)
+	{
+		szName = mapcInspections.GetPtr(i)->GetName();
+		szText.Append(szName);
+		szText.Append('\t');
+		szText.Append(cCounts.Get(szName, 0));
+		szText.AppendNewLine();
+	}
+	cFile.Init(szText.Text());
+	bWritten = cFile.Write(szFileName);
+	cFile.Kill();
+	szText.Kill();
+	cCounts.Kill();
+	return bWritten;
 }
 
 

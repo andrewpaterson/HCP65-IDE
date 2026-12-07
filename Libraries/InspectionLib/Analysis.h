@@ -30,7 +30,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The Analyse command's run: every check over an index, its findings in the files under a root, those a
-//"//noinspection Name" comment suppresses taken out, printed as a build prints its messages with a summary after.
+//"//noinspection Name" comment suppresses (the index keeps them) taken out, printed as a build prints its messages with a summary after.
 //The caller has the index to itself while it runs (a code model's index is locked).
 class CAnalysis
 {
@@ -64,12 +64,14 @@ public:
 			void					Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts = NULL);
 			void					PrintFinding(CChars* pszDest, SInspectionFinding* psFinding, bool bRelative);
 
-	static	bool					IsSuppressed(CArrayChars* paszLines, int32 iLine, const char* szName);
-	static	bool					IsSuppressedBy(const char* szLine, const char* szName);
+	static	bool					NamesInclude(const char* szNames, const char* szName);
+	static	void					GetCountsFile(const char* szSolution, CChars* pszDest);
+	static	bool					ReadCounts(const char* szFileName, CMapStringInt* pcDest);
+			bool					WriteCounts(const char* szFileName);
 
 protected:
-	virtual	bool					ReadText(const char* szFileName, CChars* pszDest);
 			void					Suppress(void);
+			bool					IsSuppressed(SInspectionFinding* psFinding, int32 iFile);
 			size					FindInspection(const char* szName);
 			const char*				Shown(const char* szFileName, bool bRelative);
 };
