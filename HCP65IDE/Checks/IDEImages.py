@@ -56,6 +56,18 @@ IMAGES = [
 	{'image': 'ide/images/solution-explorer.png', 'solution': 'Input/Pictures/Pictures.hcp65workspace', 'part': 'SolutionExplorer@340x240', 'variables': {
 		#A workspace of two solutions: the startup solution and its startup project bold.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'EDIT': 'explorer'}},
+	{'image': 'ide/images/editor-completion.png', 'part': 'lines:35-38+popup', 'variables': {
+		#Code completion opened by itself after "->": CPoint's fields and functions.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp',
+		'DEBUG': 'edit:caret:37:1,edit:selectto:37:200,edit:key:type:\treturn pcPoint->,edit:printcompletion'}},
+	{'image': 'ide/images/editor-box.png', 'part': 'lines:13-17', 'variables': {
+		#A box selection: miX and miY, made with Alt+Shift and the arrows.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '15:3',
+		'DEBUG': 'edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,'
+		         'edit:keys:Alt+Shift+Cursor Right'}},
+	{'image': 'ide/images/editor-usages.png', 'part': 'lines:23-38', 'variables': {
+		#The usages of the name at the caret, CPoint::Sum: its definition in the write colour, its call in the read colour.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '24:19', 'DEBUG': 'waitdelay:caretusages,edit:printcaretusages'}},
 	{'image': 'ide/images/go-to-file.png', 'dialog': True, 'variables': {
 		#Go to File with "sha" typed: the files found, each with its folder, and the first one's preview.
 		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DEBUG': 'goto:1:sha'}},

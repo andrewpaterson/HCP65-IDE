@@ -100,6 +100,8 @@ Pasting as many lines as the box has puts one on each line; anything else goes o
 Ctrl+D, Ctrl+Y and Cut with no width work on the box's whole lines.  Moving without Shift, Escape or a
 click ends it.
 
+![A box selection over miX and miY on two lines, made with Alt+Shift and the arrows](images/editor-box.png)
+
 ### Drag and drop
 
 Press in the selected text and drag: a drop caret follows the pointer, and letting go moves the text
@@ -156,6 +158,8 @@ A list under the caret of what can be written there.  It opens by itself straigh
 `->` or `::`, and anywhere else on **Complete Code** (Ctrl+Space, in the Edit menu).  It does not open as
 you type a name.  **Complete Code by Type** (Ctrl+Shift+Space) is the same list with only what has the
 type wanted where the caret is.
+
+![Code completion opened by itself after pcPoint->: CPoint's fields miX and miY and its function Init, each with its type](images/editor-completion.png)
 
 | Where the caret is | What is listed |
 |---|---|
@@ -252,6 +256,8 @@ for its type.  Where no type is known to be wanted, or nothing has it, the statu
   its line.  See [TODO](navigation.md#todo).
 - **Marks on the scroll bar.**  Find's matches, bookmarks, changed lines and usages kept highlighted
   each mark where they are in the file; press the scroll bar at one to go there.
+
+![The usages of CPoint::Sum with the caret on its name: its definition and its call in Area highlighted](images/editor-usages.png)
 
 ## The font size
 

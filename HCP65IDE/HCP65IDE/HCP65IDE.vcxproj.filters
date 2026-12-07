@@ -920,7 +920,16 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <Image Include="Docs\ide\images\editor-box.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\editor-completion.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
     <Image Include="Docs\ide\images\editor-menu.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\editor-usages.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
     <Image Include="Docs\ide\images\go-to-file.png">
