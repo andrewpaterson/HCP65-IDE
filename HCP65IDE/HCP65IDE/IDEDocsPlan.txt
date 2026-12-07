@@ -264,6 +264,7 @@ Built 2026-12-07, as A-K and Q5-Q7 say.  Where it differs from the above:
   - extract-superclass-assembly changed as well: CTun's base, CVat, is in Tun.h, so CKettle goes there (Q6) and its
     functions to the end of Tun.cpp; its Fill uses CVat's miSize, which the second-base version couldn't.
 Seen, not changed: a class left with no member of an access keeps that access's label (CSquare's empty protected:
-in extract-superclass-between); Pull Members Up does the same.  The full check run at the time: every refactoring
-check passes; 53 debugger, profiler, menu and tool-window checks fail on another session's Profiler work (its tool
-window isn't in those checks' lists yet, and the shared emulators aren't rebuilt), none of them Extract's.
+in extract-superclass-between); Pull Members Up does the same.  I ruled it is left as it is (2026-12-07): not to do.
+The full check run at the time: every refactoring check passes; 53 debugger, profiler, menu and tool-window checks
+fail on another session's Profiler work (its tool window isn't in those checks' lists yet, and the shared emulators
+aren't rebuilt), none of them Extract's.
