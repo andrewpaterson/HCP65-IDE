@@ -139,8 +139,9 @@ My answers (2026-12-07, asked one at a time; a plan, not a go-ahead to build):
 Built 2026-12-07: 73 pictures in IDEImages.py, each looked at and placed under what it shows, with alt text; the
 site's strict build and every IDE check pass.  Where it differs from the above: Problems Detected is the page's Usages
 Detected (refactor-usages-detected.png); Change Signature shows the call it changes, not the definition (they don't fit
-one window); Extract Superclass is drawn on CPoint, as on a class with a base it moves overrides into a second base,
-where they stop overriding.  Drawing them found and fixed: QuickWatch's empty value, the data
+one window); Extract Superclass is drawn on CPoint, which has no base (a class with a base
+was then made to derive from the new class as a second base, so moved overrides stopped overriding; part 3 fixed
+that).  Drawing them found and fixed: QuickWatch's empty value, the data
 tip drawn 0 by 0, Safe Delete leaving an extern "C" behind, Encapsulate Field's unindented protected:, and Introduce
 Variable offering the function a call calls.  Open: the Run tab's picture (left out: it shows the emulator's absolute
 path).  Extract Superclass on a class that derives from another was open here; part 3 built it.
