@@ -28,8 +28,10 @@ def MakeDocsCopy():
 	atexit.register(shutil.rmtree, szRoot, True)
 	szFolder = os.path.join(szRoot, 'Docs')
 	shutil.copytree(os.path.join(HERE, 'Input', 'Docs'), szFolder)
-	#Open.sh stands in for the system's program that opens a file (Open with System Program).
-	return {'SOLUTION': os.path.join(szFolder, 'Docs.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'), 'SYSTEM_OPEN': os.path.join(szFolder, 'Open.sh')}
+	#Open.sh (Open.cmd on Windows, which ShellExecute runs itself: Open.sh ran only as Git's bash had .sh files) stands in
+	#for the system's program that opens a file (Open with System Program).
+	return {'SOLUTION': os.path.join(szFolder, 'Docs.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'),
+			'SYSTEM_OPEN': os.path.join(szFolder, 'Open.cmd' if os.name == 'nt' else 'Open.sh')}
 
 
 def MakeDocsPreviewCopy(szUser):
