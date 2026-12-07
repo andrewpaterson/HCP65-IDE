@@ -23,10 +23,7 @@ project(TestVisualStudioLib CXX)
 
 # This test is in the HCP65-IDE repository (with VisualStudioLib), which is beside CommonLibraries.
 get_filename_component(IDE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
-get_filename_component(CODAPHELA_ROOT "${IDE_ROOT}/.." ABSOLUTE)
-set(COMMON_DIR "${CODAPHELA_ROOT}/CommonLibraries/Libraries")
-
-include("${COMMON_DIR}/../CMake/Codaphela.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
 
 codaphela_options("${COMMON_DIR}" "${IDE_ROOT}/Libraries")
 

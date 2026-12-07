@@ -27,10 +27,7 @@ project(HCP65IDE CXX)
 
 # The HCP65-IDE repository is beside CommonLibraries and HCP65 (Assembler65Lib, and Libc65 for what it builds).
 get_filename_component(IDE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-get_filename_component(CODAPHELA_ROOT "${IDE_ROOT}/.." ABSOLUTE)
-set(COMMON_DIR "${CODAPHELA_ROOT}/CommonLibraries/Libraries")
-
-include("${COMMON_DIR}/../CMake/Codaphela.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../CommonLibraries/CMake/Codaphela.cmake")
 
 codaphela_options(ONLY_64 "${COMMON_DIR}" "${CODAPHELA_ROOT}/HCP65/Libraries" "${IDE_ROOT}/Libraries")
 
