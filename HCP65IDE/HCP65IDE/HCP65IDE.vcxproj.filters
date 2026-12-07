@@ -926,6 +926,9 @@
     <Image Include="Docs\ide\images\go-to-file.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
+    <Image Include="Docs\ide\images\solution-explorer.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
     <Image Include="Docs\ide\images\window.png">
       <Filter>Docs\ide\images</Filter>
     </Image>

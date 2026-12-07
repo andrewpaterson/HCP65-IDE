@@ -68,7 +68,8 @@ The pictures in the IDE's pages are scripted runs too, drawn by `Checks/IDEImage
 `#!text HCP65_IDE_WINDOW_SIZE` makes the window 1920 by 1080 (the checks keep 1280 by 800, as what they scroll to
 depends on it), and `#!text HCP65_IDE_SNAPSHOT_PART` saves only the part of the window that shows the feature, with a
 margin ([`CIDEScript::SaveSnapshot`]): a tool window by its pane's ID, the editor, some of its lines, the open popup,
-the menu bar or the toolbar, or several of them together ([`CIDEScript::FindSnapshotPart`]).  The parts are named
+the menu bar or the toolbar, or several of them together ([`CIDEScript::FindSnapshotPart`]), each cut to a size from
+its top left where it is larger than what it shows ([`CIDEScript::FindSnapshotPartSized`]).  The parts are named
 rather than measured, so a picture still shows its feature after the layout changes.  A dialog's picture is its own
 window (`#!text HCP65_IDE_DIALOG_SNAPSHOT`).
 

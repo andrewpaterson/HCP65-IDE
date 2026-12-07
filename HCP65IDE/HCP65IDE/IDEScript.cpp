@@ -582,7 +582,7 @@ bool CIDEScript::SaveSnapshot(Ptr<CImage> pImage, const char* szFileName, const 
 	bResult = true;
 	for (i = 0; i < aszParts.NumElements(); i++)
 	{
-		if (!FindSnapshotPart(aszParts.GetText(i), &sPartTopLeft, &sPartBottomRight))
+		if (!FindSnapshotPartSized(aszParts.GetText(i), &sPartTopLeft, &sPartBottomRight))
 		{
 			fprintf(stderr, "Snapshot: there is no %s to picture.\n", aszParts.GetText(i));
 			bResult = false;
@@ -615,6 +615,47 @@ bool CIDEScript::SaveSnapshot(Ptr<CImage> pImage, const char* szFileName, const 
 	pPart = OMalloc<CImage>((uint32)(sBottomRight.x - sTopLeft.x), (uint32)(sBottomRight.y - sTopLeft.y), pImage);
 	CImageCopier::Copy(pImage, pPart, 0, 0, sTopLeft.x, sTopLeft.y, sBottomRight.x, sBottomRight.y);
 	return SavePNG(pPart, (char*)szFileName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A part as FindSnapshotPart finds it, cut to "@<height>" or
+// "@<width>x<height>" after its name from its top left ("Explorer@300x200"):
+// a pane taller or wider than what it shows.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEScript::FindSnapshotPartSized(const char* szPart, SInt32Vec2* psTopLeft, SInt32Vec2* psBottomRight)
+{
+	const char*	szAt;
+	CChars		szName;
+	bool		bResult;
+	int			iWidth;
+	int			iHeight;
+
+	szAt = strchr(szPart, '@');
+	if (szAt == NULL)
+	{
+		return FindSnapshotPart(szPart, psTopLeft, psBottomRight);
+	}
+	szName.Init();
+	szName.AppendSubString(szPart, szAt);
+	bResult = FindSnapshotPart(szName.Text(), psTopLeft, psBottomRight);
+	szName.Kill();
+	if (!bResult)
+	{
+		return false;
+	}
+	if (sscanf(&szAt[1], "%dx%d", &iWidth, &iHeight) == 2)
+	{
+		psBottomRight->x = (psTopLeft->x + iWidth < psBottomRight->x) ? psTopLeft->x + iWidth : psBottomRight->x;
+	}
+	else if (sscanf(&szAt[1], "%d", &iHeight) != 1)
+	{
+		return false;
+	}
+	psBottomRight->y = (psTopLeft->y + iHeight < psBottomRight->y) ? psTopLeft->y + iHeight : psBottomRight->y;
+	return true;
 }
 
 

@@ -38,9 +38,10 @@ WINDOW_SIZE = '1920x1080'
 #
 #'part' is what of the window the picture shows (HCP65_IDE_SNAPSHOT_PART, CIDEScript::FindSnapshotPart): a tool
 #window by its pane's ID (FindUsages, Build), editor, lines:<first>-<last> of it, popup, menubar or toolbar, or
-#several joined by + (lines:13-17+popup); a margin is kept round it.  Without one the picture is the whole window.
-#With 'dialog' the picture is of the first dialog the script opens, in its own window, once it is drawn
-#(HCP65_IDE_DIALOG_SNAPSHOT; it is then cancelled), not of the IDE's window.
+#several joined by + (lines:13-17+popup), each cut to @<height> or @<width>x<height> from its top left if it is
+#larger than what it shows (SolutionExplorer@340x240); a margin is kept round it.  Without one the picture is the
+#whole window.  With 'dialog' the picture is of the first dialog the script opens, in its own window, once it is
+#drawn (HCP65_IDE_DIALOG_SNAPSHOT; it is then cancelled), not of the IDE's window.
 #
 #Input/Pictures is their solution unless 'solution' names another (PICTURES), the Shapes and Geometry the pages'
 #examples name.
@@ -52,6 +53,9 @@ IMAGES = [
 	{'image': 'ide/images/editor-menu.png', 'part': 'lines:13-17+popup', 'variables': {
 		#The editor's right-click menu, opened on CPoint::Init's name.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'CARET': '13:16', 'DEBUG': 'contextmenu'}},
+	{'image': 'ide/images/solution-explorer.png', 'solution': 'Input/Pictures/Pictures.hcp65workspace', 'part': 'SolutionExplorer@340x240', 'variables': {
+		#A workspace of two solutions: the startup solution and its startup project bold.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'EDIT': 'explorer'}},
 	{'image': 'ide/images/go-to-file.png', 'dialog': True, 'variables': {
 		#Go to File with "sha" typed: the files found, each with its folder, and the first one's preview.
 		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DEBUG': 'goto:1:sha'}},

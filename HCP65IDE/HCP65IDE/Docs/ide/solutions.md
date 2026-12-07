@@ -59,6 +59,8 @@ files in them, as Visual Studio does.  Folders come first, then projects or file
 alphabetical order.  With more than one solution the startup solution's name is bold, and each
 solution's startup project is bold, as Visual Studio shows them.
 
+![Solution Explorer with a workspace of two solutions: Shapes, the startup solution, and its startup project Namespaces in bold, then Drawing](images/solution-explorer.png)
+
 Files are coloured by their [git status](git.md#colours): changed, added, not tracked or ignored.
 
 Double-click a file, or press Enter on it, to open it.  Its right-click menu has:
