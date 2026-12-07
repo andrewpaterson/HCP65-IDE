@@ -144,3 +144,94 @@ where they stop overriding.  Drawing them found and fixed: QuickWatch's empty va
 tip drawn 0 by 0, Safe Delete leaving an extern "C" behind, Encapsulate Field's unindented protected:, and Introduce
 Variable offering the function a call calls.  Open: Extract Superclass on a class that derives from another; the Run
 tab's picture (left out: it shows the emulator's absolute path).
+
+
+Part 3: Extract Superclass between a class and its base (planned 2026-12-07, not built)
+----------------------------------------------------------------------------------------
+The ruling (2026-12-07): the new class goes between the class and its base, as IntelliJ's does.  Java has one
+superclass, so there IntelliJ makes "Square extends Shape" into "Polygon extends Shape" and "Square extends Polygon".
+Whether CLion does the same in C++ isn't known; nothing here relies on it.
+
+What it does now (IDEExtractClass.cpp, DeriveFromExtracted): the new class is added to the end of the class's base
+list, with no base of its own.  Extracting CPolygon with Area from "class CSquare : public CShape" gives "class
+CPolygon" (Area's override overrides nothing: an error) and "class CSquare : public CShape, public CPolygon"
+(CShape::Area is still pure, so CSquare is abstract).  A moved member that uses CShape's protected field fails the
+same way, and Problems Detected doesn't see it: it looks only for members of the class itself (FindConflicts'
+aszBetween is the class alone, as the new class isn't in the index).  Two checks write today's result down:
+extract-superclass ("class CDrum : public CVessel, public CBarrel") and extract-superclass-template ("class CCrate :
+public CBox<M>, public CSized<M>").  Extract Interface uses the same function, and for it a second base is right.
+
+Read for this plan: IDEExtractClass.cpp (all), IDEMoveMembers.cpp (FindMove, FindConflicts, AppendDeclarationText,
+AppendPureText), IDECodeModel.cpp (FindClassRelatives), CppCompilerLib's CCPPSyntaxClassSpecifier (macpBases) and
+CCPPSyntaxBaseSpecifier (meAccess, mbVirtual, mbPack, mpcName), Checks/Input/MoveMembers and introducing.py's
+extract checks.  In CommonLibraries and the IDE, 110 of the 1331 classes that derive public name more than one
+base, four derive protected (CSingleChannelAccessor, CHashMapTemplate, CArrayTemplateEmbedded,
+CThreadMallocatorArena) and structs derive with no access written (SInputDeviceTimeValue : SInputDeviceValue): each
+of these happens.
+
+A. Only Extract Superclass changes, and only for a class that has a base.  A class with no base gets "class CSquare
+   : public CPolygon" as now; Extract Interface and Extract Class don't change.
+B. The class's bases are read from its syntax, not its text: the class's header parsed (CIDERefactorUnit, as
+   AddInitCalls parses), the ClassSpecifier at sClass.sRange found, and from its macpBases each base's text as
+   written (so "CBox<M>", "Shapes::CShape", "virtual", attributes and a pack's "..." come as they are) and its
+   access.  DeriveFromExtracted's own scan for a ':' that isn't "::" goes.  Where no access is written, the class's
+   default is written out (public for a struct, private for a class), as the new class is always a class.
+C. The new class takes the bases: "class CPolygon : public CShape".  Which of them when there are several is Q5;
+   with what access is Q7.  SIDEClassExtraction gains szBases, the new class's base list, and MakeExtractedHeader
+   writes it after the name.
+D. The class's base list, from its ':' to the end of its last base, becomes ": public CPolygon" (with the template's
+   arguments, as szUsed has them now): one replacement, so it can't overlap the members' edits.
+E. A class template whose base list names its parameters ("CCrate<M> : public CBox<M>") makes the new class a
+   template of the same parameters even if nothing that moves names them (NamesParameters looks at the bases too),
+   as CSized<M> : public CBox<M> can't be written otherwise.
+F. Includes: the new header already starts with the class's header's #includes (AppendIncludes), which have the
+   base's header, so Polygon.h has Shape.h.  The class's header keeps its own #includes.  Where a base is declared in
+   the class's own header (CBox, in Crate.h with CCrate) the new header can't include it: Crate.h would #include
+   Sized.h above CBox.  What to do then is Q6.
+G. Init: nothing changes.  CSquare's "CShape::Init(...)" still names its indirect base, which is legal and calls the
+   same function as before; a moved Init that calls CShape::Init now calls its own direct base, where today it fails.
+   Rewriting the call to CPolygon::Init would call the same CShape::Init and is left out.
+H. Overrides: a moved function keeps its override, and overrides again.  "Make abstract" on a function that
+   overrides CShape's declares it again, pure, in CPolygon (AppendPureText writes "virtual float Area(void) =0;"),
+   which is legal C++; the class keeps its own, marked override, as now.
+I. Problems Detected: FindConflicts stays as it is.  With the new class below the base, a moved member's use of the
+   base's members is right, and a use of the class's own that isn't moving is still reported.
+J. The status line, undo and the files made don't change: one undo puts it all back, as now.
+K. The code's comments: IDEExtractClass.h's class comment (Extract Superclass: "and the class derives from it, the
+   new class from the class's bases") and DeriveFromExtracted's.
+
+Checks (introducing.py; all IDE checks and the site's strict build run after):
+  extract-superclass               changed: "class CDrum : public CBarrel" and Barrel.h's "class CBarrel : public
+                                   CVessel"; Drum.cpp's "CVessel::Init(iVolume);" unchanged (G).
+  extract-superclass-template      changed, as Q6 says (CBox is in Crate.h).
+  extract-superclass-between       new, in a copy of Pictures/Navigation: CPolygon from CSquare with Area (an
+                                   override) and a field; Polygon.h has "class CPolygon : public CShape" and
+                                   #include "Shape.h", Area keeps override, Shapes.h has "class CSquare : public
+                                   CPolygon", CRoundedSquare is unchanged; Type Hierarchy (edit:printhierarchy) shows
+                                   CShape, CPolygon, CSquare; and command:Build.Build,built builds it with no error.
+  extract-superclass-base-use      new: a moved function that uses its base's protected field: no Conflict line, and
+                                   it builds.
+  extract-superclass-bases         new, as Q5 and Q7 say: several bases; a struct's unwritten public; a protected
+                                   base; a virtual base; a qualified base name.
+  extract-interface                unchanged: an interface is still a second base (A).
+  Before relying on a build in a check, its solution is built once as it is, to know it builds.
+
+Pages: refactoring/extract.md's Extract Superclass paragraph says the new class goes between the class and its
+bases, with a short code block (CSquare : public CShape, before and after); its pictures stay (drawn on CPoint, which
+has no base).  This plan's Part 2 "Open" line updated when built.  design/refactoring.md names Extract Superclass
+only as a refactoring that makes files: unchanged.
+
+Questions (to be asked one at a time, the recommended answer first; answers settle them, they aren't a go-ahead):
+  Q5  Several bases ("class CSquare : public CShape, public CNamed"): the new class takes them all and the class
+      derives from it alone (recommended: nothing a moved member uses is lost, and CSquare still converts to both);
+      or only those the moved members use; or only the first.
+  Q6  A base declared in the class's own header: the new class goes in that header, just above the class and below
+      its base, with no header of its own, and its functions defined outside go to the class's source file
+      (recommended: it always gives code that compiles, with no step first); or it is refused, saying to move the
+      base to its own files first (Move Class).
+  Q7  Access: the new class derives from each base with the access the class did, private made protected, and the
+      class derives from the new class public (recommended: the class's members and the outside see what they saw,
+      and the class's own members keep their reach into a private base; classes below the class can reach a base
+      that was private, which loosens but breaks nothing); or a class with a base that isn't public is refused.
+      Copying the access as it is doesn't work: "CPolygon : private CShape" hides CShape from CSquare, and
+      "CSquare : private CPolygon" makes the moved public members private.
