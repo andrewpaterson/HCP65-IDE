@@ -95,6 +95,9 @@ void CIDEWindowTick::Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds, 
 	{
 		if (miSnapshotTicks == 0)
 		{
+			//The countdown is in ticks, which come faster than the frame rate paints: what the script did last may not
+			//have been painted yet (command:Navigate.TypeHierarchy's tool window brought to the front).
+			pWindow->PaintNow();
 			if (mpContent.IsNotNull())
 			{
 				mpContent->GetScript()->WarnUnsaved();
