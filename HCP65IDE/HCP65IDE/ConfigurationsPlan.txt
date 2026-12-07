@@ -1060,6 +1060,14 @@ What Microsoft's pages say (read 2026-11-27, the Windows machine not starting; a
      (or, as prepared, to x64): does it load, what do its configuration lists show, does building another
      configuration still work, and are the rows kept when it saves?  Decides question 1's third point, and whether
      questions 12 D, 13 D and 17 C are open at all.
+     Passed in Visual Studio 2019 (16.11) on Windows, 2026-12-07, tried by the user on LogiCim.sln itself, which has
+     had the rows since fbb03c6: it loads with no warning; Debug|GCC-x64 and Release|GCC-x64 are listed beside the
+     MSVC ones as ordinary configurations; Release|MSVC-x64 builds as before; and after a change in Configuration
+     Manager and Save All the .sln is byte for byte as it was, the rows kept.  Building Release|GCC-x64 in Visual
+     Studio builds the rows' x64 configurations with MSVC and fails at LogiCim's link for want of WinInputLib.lib,
+     as the Wine build found.  Saving a project property rewrote LogiCim.vcxproj: CRLF for its LF, and each empty
+     element (<AdditionalIncludeDirectories></AdditionalIncludeDirectories>) split over two lines, besides the
+     property (reverted).  So W3 is judged by what the project still says, not byte for byte.
   W2. An ItemDefinitionGroup giving ClCompile ExcludedFromBuild true for one configuration: is every file left out of
      that build, and shown as excluded?  Question 12 A.
   W3 and W4, prepared 2026-11-27 (LogiCim/LogiCim/LogiCim-W3.sln, with LogiCim/LogiCim-W3.vcxproj, its .filters and
