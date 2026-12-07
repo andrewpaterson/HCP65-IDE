@@ -103,7 +103,9 @@ IntelliJ's Extract Superclass, Extract Interface and Extract Class (Extract Dele
 Each makes a new class of members chosen from it, in a header of its own named for the new class without its `C`
 (`CGauge` gives `Gauge.h`), in the class's header's directory, and a source file of its own if any member that moves
 is defined in one.  The files are written from the [C++ Header and C++ Source templates](../templates.md#the-templates),
-added to the projects, staged in git and saved.  The class's header `#include`s the new one.
+added to the projects, staged in git and saved.  The class's header `#include`s the new one.  (A superclass whose
+class has a base declared in the class's own header goes in that header instead: see
+[Extract Superclass](#extract-superclass).)
 
 The dialog has the new class's name (and, for Extract Class, the field's name), and the class's members in a table:
 **Extract** ticks the members that go, and, for Extract Superclass, **Make abstract** leaves a function where it is and
@@ -121,6 +123,51 @@ Extracting `CPair` from `CPoint` with `miX`, `miY` and `Sum`: before, the dialog
 ![The Extract Superclass dialog: New class CPair, miX, miY and Sum() ticked to extract, Init not](../images/refactor-extract-superclass-dialog.png)
 
 ![After: class CPoint : public CPair, with only Init left in it](../images/refactor-extract-superclass-after.png)
+
+A class that has bases gets the new class between it and them, as IntelliJ's does: the new class takes all of the
+class's bases, and the class derives from the new class alone, public.  What moves keeps reaching the bases: a
+function that overrides one of theirs still overrides it, and one that uses their protected members still can.  The
+class's own calls to a base's functions, such as `CShape::Init(...)` in its `Init`, are left as they are: the base is
+still above it.
+
+```{.cpp .no-check}
+// Before: Extract Superclass on CSquare, CPolygon with miSide and Area
+class CSquare : public CShape
+{
+protected:
+	int		miSide;
+
+public:
+	void	Init(int iSide);
+	int		Area(void) override;
+};
+
+// After, in Polygon.h and Shapes.h
+class CPolygon : public CShape
+{
+protected:
+	int		miSide;
+
+public:
+	int		Area(void) override;
+};
+
+class CSquare : public CPolygon
+{
+public:
+	void	Init(int iSide);
+};
+```
+
+Each base keeps the access the class had it with, written out (a struct's unwritten `public` too), except that a
+private base becomes protected, so the class still reaches it through the new class.  `struct SWidget :
+Parts::CNamed, protected CCounted, private virtual CSized` gives `class CPart : public Parts::CNamed, protected
+CCounted, protected virtual CSized` and `struct SWidget : public CPart`.
+
+Where one of the class's bases is declared in the class's own header, the new class goes in that header, just above
+the class (and so below the base), and gets no header of its own: a header of its own couldn't include the base, as
+the class's header would include it first.  Its functions defined outside the class go to the end of the class's
+source file.
 
 ### Extract Interface
 
@@ -140,8 +187,8 @@ The new class gets an empty `Init`, and the class's own `Init`, where it has one
 
 ### Templates
 
-Where the class is a class template and what moves names its parameters, the new class is a template of the same
-parameters, and the class derives from (or has) it with them.  A function defined outside the class then goes with
+Where the class is a class template and what moves names its parameters, or the bases a superclass takes do
+(`CBox<M>`), the new class is a template of the same parameters, and the class derives from (or has) it with them.  A function defined outside the class then goes with
 its body in the new class, as a class template's must.
 
 ### Problems Detected
