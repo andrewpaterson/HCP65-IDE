@@ -2,7 +2,7 @@ The IDE's next work (planned 2026-11-17, checked against the code and planned ag
 ============================================================================================
 
 Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth planned and
-built on 2026-12-05, a fifteenth added that day and planned on 2026-12-06, a sixteenth planned and built on 2026-12-06,
+built on 2026-12-05, a fifteenth added that day and planned on 2026-12-06 (since moved to IDEDocsPlan.txt), a sixteenth planned and built on 2026-12-06,
 a seventeenth added and planned on 2026-12-06 (not built), and an eighteenth added, planned and
 built on 2026-12-07.  The first fourteen, the sixteenth and the eighteenth are built; each item below says what was built, where it differs from
 what was planned, what was checked and what wasn't, and what is left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My rule for the IDE: build the whole
@@ -22,7 +22,7 @@ feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the wo
   12  Four display faults seen in C3                   built 2026-12-05
   13  Menu items show a command that is on             built 2026-12-05
   14  offsetof's members, goto labels, empty panes     built 2026-12-05
-  15  The compiler's IDE parts written up              added 2026-12-05, planned 2026-12-06
+  15  The compiler's IDE parts written up              moved 2026-12-07 to IDEDocsPlan.txt
   16  Exclude, Include and Remove in the results trees built 2026-12-06
   17  Profiles recorded in the emulator, read by builds planned 2026-12-06
   18  Paths shown from the Codaphela root            built 2026-12-07
@@ -596,50 +596,11 @@ checks pass (709; the same three as before fail, item 12 says why).  Seen in Xep
 Hierarchy panes' lines, a goto's label marked with it and Ctrl+B to it, and Ctrl+B from offsetof's member to the
 field.
 
-15. The compiler's IDE parts written up: added 2026-12-05, planned 2026-12-06
-----------------------------------------------------------------------------
+15. The compiler's IDE parts written up: moved 2026-12-07 to IDEDocsPlan.txt
+--------------------------------------------------------------------------
 
-From CommonLibraries' CompilerDocsPlan.txt (decision 7): the compiler's pages are to say what every one of its tests
-shows, but the parts of CppCompilerLib only the IDE uses are left to the IDE's pages, and I asked for them to
-be on this list (2026-12-05).  Their tests, in TestCppCompilerLib, and what each shows:
-  - TestCppIndex (28 tests): the index (CCPPIndex): units, signatures, constructor definitions, macro names, C
-    linkage, containers, usage types, overrides, a file removed (and its hierarchy), template instances, a variable
-    template's specialisation, labels, offsetof's members; and the semantic pass (CCPPSemanticPass): queued checks,
-    declarations, exceptions off, lambda bodies, a recorded enum, undeclared types, the host's check, enumerator
-    chains, warnings, what is kept, a template checked as itself.
-  - TestCppHighlighter (7): CCPPHighlighter's spans over the source, splices, respelled and raw tokens, inactive
-    groups, names, a header included twice, syntax ranges.
-  - TestCPPSyntaxBlock (3): CCPPSyntaxBlock, its round trip for every kind, and a wrong block.
-  - TestCppErrors (2): the error list (CCPPErrors), adding and appending.
-  - TestCppParser's recovery: CppParserRecovery and CppParserErrorRecovery (and which of CppParserSkimmedErrors,
-    CppParserWorkspace and CppParserTentativeMemory belong here is for the planning).
-What is there already: Docs/ide/design/code-model.md and index.md name CCPPIndex and CCPPSemanticPass,
-design/editing.md names CCPPHighlighter; nothing names CCPPSyntaxBlock; the compiler's design/front-end.md describes
-the semantic pass, the highlighter and the error list from the compiler's side.
-
-Planned with me 2026-12-06 (answers to questions asked one at a time; a plan, not a go-ahead to build):
-
-a. Each part is written up on the page of the IDE's code that uses it: the index and the semantic pass in
-   design/code-model.md (index.md where it is the index's own use), the highlighter in design/editing.md.  The
-   syntax blocks are read back by the parser's lazy declarations (CppParserLazy.cpp), which is how the index reads
-   headers, so design/index.md; the error list's IDE users are IndexLib's CWorkspaceIndex and the IDE's includes and
-   problems, so design/code-model.md.  (Those two placements are worked out from the code, not asked.)
-b. Each section names the tests it writes up in a hidden "<!-- tests ... -->" comment under its heading, as
-   CompilerDocsPlan.txt's coverage check reads them, and the check counts these tests: IDE_ENTRY_POINTS and IDE_TESTS
-   in HCP65/Website/tools/compiler_tests.py stop being left out (is_ide_part goes, or is used only by -left's
-   grouping).  Once the check is strict (CompilerDocsPlan.txt step 38), a new test of the index or the highlighter
-   needs its section written before the site builds.  CompilerDocsPlan.txt's decision 7 and its 3b ("Left out ...")
-   are brought up to this when it is built.
-c. front-end.md's passages on CCPPErrors, CCPPHighlighter, the syntax blocks and CCPPSemanticPass stay as the
-   compiler's view (builds use the error list and the syntax blocks too); each links to the IDE's section that has
-   it in full.
-d. Of the parser's tests only TestCppParserRecovery and TestCppParserErrorRecovery are the IDE's.
-   TestCppParserSkimmedErrors (nothing outside the parser calls ReportSkimmedErrors), TestCppParserWorkspace (a
-   build's CCPP65UnitWorkspace) and TestCppParserTentativeMemory (lookaheads leave nothing in the tree) stay the
-   compiler's, homed in front-end.md.
-
-Checks when built: check_test_coverage.py -page on each page changed, with every one of these tests homed exactly
-once and none planned; the site's strict build with the pages; the cpp blocks, if any, through hcp65index -examples.
+Added 2026-12-05 and planned 2026-12-06 here; it is documentation, not an IDE feature, so it is a plan of its own now,
+IDEDocsPlan.txt, beside this one.
 
 
 16. Exclude, Include and Remove in the results trees: built 2026-12-06
@@ -714,7 +675,7 @@ what it will replace.  Bookmarks keep their marks while the bookmarks listed are
 makes the list again.  Bookmarks' Exclude and Include have no keys, Insert there doing nothing.  The script keyboard
 has Insert now; printresults:<window> prints any results tree.  Checks results-exclude-find, -replace, -usages,
 -duplicates and -bookmarks; results-menu and results-menu-replace have the new items.  TestWindowLib passes (25,242,
-Debug x64); the IDE's checks pass (724; the same three as before fail, item 15 says why).  Seen in Xephyr: Delete on a
+Debug x64); the IDE's checks pass (724; the same three as before fail, item 12 says why).  Seen in Xephyr: Delete on a
 result and on a file's row strikes them through, each part of a row in its own colour and the file's count too, the
 title not; Next Occurrence (its button: Xephyr keeps Control+Alt+Down) steps over the excluded row; Insert includes a
 file's rows again; Control+X takes a file's row out and the title's counts drop; the menu has Exclude [Delete], Include
