@@ -40,9 +40,15 @@ sees short ones.
 The summary follows.  It gives:
 
 - the files analysed and the findings of each tier, with the suppressed ones counted;
-- each check's count, against the last run's count in the IDE;
+- each check's count, against the last run's;
 - the units whose parse had errors, since no check sees the code the parser skipped (CLion falls back to local
   checks for such a unit).
+
+The last run's counts are a file beside the first solution, its extension replaced by `.analysis`
+([`CAnalysis::GetCountsFile`]): a line a check, its name, a tab and its count ([`CAnalysis::ReadCounts`],
+[`CAnalysis::WriteCounts`]).  The IDE and `hcp65index` both read it before printing and write it after, so a terminal
+run and an IDE run compare with each other (step 1 question b, 2026-12-07).  Every repository's `.gitignore` has
+`*.analysis`.
 
 `hcp65index -analyse`'s exit code is 0 whatever it finds, and 1 only if the solutions couldn't be read (question
 12): the findings are a list of work to do, not a failure.
@@ -56,18 +62,19 @@ that use the library can't all be known (question 13).
 
 ## Suppression
 
-A `//noinspection Name` comment keeps a finding out of the next run.  It goes at the end of the finding's line, or
-among the comment lines directly above it; blank lines may come between, and the first line of code ends the
-search.  Several names are separated by commas (`//noinspection UnusedLocal, UnusedStaticFunction`).  This is
+A `//noinspection Name` comment keeps a finding out of the next run.  It applies to the declaration or statement
+whose first token follows it: a finding anywhere in that span, from its first token to its last, is suppressed.  So
+a comment on its own line covers what comes below it, other comments between them, and a comment at a line's end
+covers the next line's declaration, not its own line's.  Several names are separated by commas (`//noinspection UnusedLocal, UnusedStaticFunction`).  This is
 IntelliJ IDEA's comment (question 3, decided 2026-11-29).  The summary counts the suppressions, so a run shows how
 many findings were silenced.
 
-The decision was to read the comments from the preprocessor's list of them ([`CSourceFile::GetComments`]), so a
-comment applies to the declaration or statement whose first token follows it.  The index doesn't keep the comments,
-so they are read from the file's text, line by line ([`CAnalysis::IsSuppressed`]): in the IDE the open tab's text,
-saved or not, so a comment just typed counts.  For the first check this is the same thing, since its findings are on
-a declaration's line.  The checks that find statements inside functions will need the token rule, and with it the
-comment list.
+The comments come from the preprocessor's list of them ([`CSourceFile::GetComments`]).  The index keeps only those
+that start `noinspection` ([`SCPPIndexSuppression`]: the file, the names, and the span of the outermost syntax node
+whose first token is the first after the comment; [`CCPPIndex::GatherSuppressions`], CommonLibraries commit
+48d041497), so they are merged, removed with their file and kept current by the IDE's edits thread like the rest of
+the index: a comment just typed and not saved counts once it is indexed (step 1 question c, 2026-12-07).
+[`CAnalysis::IsSuppressed`] matches a finding's file, check name and place against them.
 
 ## UnusedStaticFunction
 
@@ -97,12 +104,11 @@ and the Build tab's progress bar, as a build has.
 ## What isn't done
 
 - Every check after the first: the order of work is AnalysisPlan.txt's "Order of work".
-- The last run's counts on the command line: `hcp65index` keeps nothing between runs, so it prints this run's only.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.
 
 ## Checks
 
-TestInspectionLib tests the run and each check on indexed text.  The IDE checks `analyse` and `analyse-edited`
-(building) run the command on `Checks/Input/Analysis`: its findings, a suppression, and a comment typed and not yet
-saved.
+TestInspectionLib tests the run and each check on indexed text.  The IDE checks `analyse`, `analyse-last-run` and
+`analyse-edited` (building) run the command on a copy of `Checks/Input/Analysis`: its findings, a suppression, a last
+run's counts read from the file, and a comment typed and not yet saved.

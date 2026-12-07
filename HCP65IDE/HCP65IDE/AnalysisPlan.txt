@@ -955,6 +955,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
         token follows the comment), not the file's text.  DECIDED: the index keeps only the comments starting
         "noinspection" as each unit is indexed (the file, the names, the next token's place); the edits thread
         keeps them current.
+     All three built 2026-12-07: a. CommonLibraries 572a7447e (nothing read the line); c. CommonLibraries 48d041497
+     (CCPPIndex's SCPPIndexSuppression), with b in HCP65-IDE's "Analysis: suppressions from the index's ..." commit
+     (CAnalysis::GetCountsFile, ReadCounts, WriteCounts; the check analyse-last-run).  Step 1 is complete.
   2. R1: the solution's fingerprints and the groups of identical functions and runs (question 10: repetition
      first after the framework).
   3. The same knowledge in other text: RepeatedValueSet with EnumFactScatter, and HelperBypassed, with Step 0b

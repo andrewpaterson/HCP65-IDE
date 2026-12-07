@@ -16,6 +16,9 @@ fine.
 
 The summary after the findings gives the number of files analysed and the findings of each check.  From the second
 run on, it also gives each check's count from the last run, so you can see the list shrink as you work through it.
+The counts are kept beside the first solution, in a file named as it is with `.analysis` for its extension
+(`Project.analysis` beside `Project.sln`), whether the IDE or `hcp65index` made the run.  The repositories' git
+settings ignore it.
 It also lists any files that didn't parse: the checks can't see code the parser couldn't read, so fix those first.
 
 ## What is analysed
@@ -33,8 +36,9 @@ to date.
 
 ## Keeping a finding out
 
-When a finding is right as the code stands, a comment naming its check keeps it out of later runs.  Put it at the
-end of the line, or on its own line above:
+When a finding is right as the code stands, a comment naming its check keeps it out of later runs.  It applies to
+the declaration or statement that starts after it, all of it, so put it on its own line above (or at the end of the
+line before):
 
 ```{.cpp .no-check}
 //noinspection UnusedStaticFunction
@@ -57,4 +61,4 @@ hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-th
 ```
 
 `-root` is the folder whose files are analysed; by default it is the git repository the first solution is in.  The
-exit code is 0 whatever is found, and 1 only if a solution couldn't be read.
+last run's counts are read from, and written to, the same file the IDE uses.  The exit code is 0 whatever is found, and 1 only if a solution couldn't be read.
