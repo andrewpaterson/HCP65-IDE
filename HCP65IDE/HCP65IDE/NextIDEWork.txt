@@ -808,7 +808,11 @@ after every commit.
 
 Questions for me while it is built (asked 2026-12-07; each is built as recommended until I answer, the first choice
 the recommendation):
-Answered 2026-12-07: Q1-Q8 a (as built).
+Answered 2026-12-07, each asked one at a time: Q1-Q8, Q10-Q15, Q17 and Q19-Q22 a (as built); Q9 waits on
+CommonLibraries' AssemblerLibPlan.txt (below).  Two changes, not built yet:
+  Q16 b: Profile builds first, as IntelliJ's does, and starts only if the build succeeds.
+  Q18 b: drivers too: a module counted where the kernal loaded it (moved there, as the debugger's line tables are),
+         in kernel mode while its code runs, under whichever program the run configuration runs.
 
 Q1  Step 8 checks the Lib65 suites' profiles unchanged, but step 1 adds records (total and tree), so the files can't
     be the same byte for byte after it.  a. Compare them without those records (the counts there were before are
