@@ -175,6 +175,21 @@ in the workspace's layout file, a `<HiddenByHideAll>` tag of the IDE's own ([`CI
 [`CIDEContent::LayoutRead`]).  Building it found a docking bug, fixed in WindowLib ([`CDockRestorer::DockDefault`];
 [Docking](../../libraries/windowlib/docking.md)).
 
+## How paths are shown
+
+[`CIDEPaths`] shows a path as the user reads it ([`CIDEPaths::AppendShown`]): from the folder above its git
+repository, else from the folder of the open solution it is in, else in full, with the platform's separator.  The
+repository is found with GitLib's [`FindGitRoot`], and the folder each path's folder is shown from is kept
+(`mcShownFrom`), so a list of results asks git once a folder; the solutions changing forget them.  It doesn't ask
+[`CGitRepositories::FindRepository`], which would add the repository to the git status polling.
+
+Everything that shows a path calls it: the Go to and chooser previews through [`CIDELocationPreview`], Find in
+Files through its searcher ([`CFindInFilesSearcher::FindPreviewShownTitle`]), the Switcher's, choosers' and Find
+Usages' folders, and the messages.  A [`CCodePreview`]'s title is also the key [`CCodePreview::IsShowing`] compares,
+so the header's text is given apart from it ([`CCodePreview::SetCode`]'s third argument).  [`CIDEDebugger`] and
+[`CIDEFileTemplates`] aren't features, so the content gives them the paths ([`CIDEDebugger::SetPaths`],
+[`CIDEFileTemplates::SetPaths`]).  The script step `printpath:` prints how a path is shown.
+
 ## Hierarchies
 
 [`CIDEHierarchy`] is the one Hierarchy tool window, a tab for each hierarchy asked for.  A tab is a
@@ -415,6 +430,14 @@ can run before the layout settles: print the breadcrumbs first.
   page, TODO and FIXME to start with; no key (View opens it); the editor colours the items in a colour of their
   own over the comment's.  The IDE has no colour settings yet, so the colour is fixed, as the other highlight
   colours are.
+
+- How paths are shown (the user, 2026-12-07, [`HCP65IDE/NextIDEWork.txt`] item 18): from the folder above the
+  file's repository (`CommonLibraries/Libraries/BaseLib/Calculator.cpp`, not the full path); found from git, not set
+  in Settings, so it needs nothing set up and follows any checkout; a file in no repository from its solution's
+  folder if it is in it, else in full; everywhere a path is shown but the Find in Files Directory box, Copy Path and
+  the compiler's output in the Build tab; the platform's separator.  Nothing provides the root to every program:
+  CMake has one helper (`CODAPHELA_ROOT` in `CommonLibraries/CMake/Codaphela.cmake`), Python none.  A file built
+  into `build/`, outside every repository and solution, is shown in full.
 
 ## Not done
 

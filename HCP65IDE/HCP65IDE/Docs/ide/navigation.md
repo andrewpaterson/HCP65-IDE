@@ -40,6 +40,19 @@ What you type is matched as IntelliJ IDEA matches it:
 
 Exact names come first, then names that start with what you typed, then the closest matches.
 
+## How paths are shown
+
+Wherever the IDE shows where a file is (the folder after a result in Go to, the Switcher and Find Usages, a
+preview's header, and the paths in its messages), it shows the path from the folder above the file's git
+repository.  With CommonLibraries, HCP65 and HCP65-IDE checked out side by side in `/work/Codaphela`,
+`/work/Codaphela/CommonLibraries/Libraries/BaseLib/Calculator.cpp` is shown as
+`CommonLibraries/Libraries/BaseLib/Calculator.cpp`.  Nothing is set up for this: the repository is found from git.
+
+A file in no repository is shown from the folder of the open solution it is in, and in full if it is in none.  The
+folders are separated as the platform separates them, `\` on Windows.  Three places keep the full path: the
+Directory box of [Find in Files](#find-in-files), Copy Path on a file's tab, and the compiler's output in the Build
+tab, which is shown as the compiler wrote it.
+
 ## Going to a definition
 
 | Keys | What they do |
@@ -231,7 +244,8 @@ place's line, its file and line number, and the code around it beside the list. 
 
 ### The Switcher
 
-Hold Ctrl and press Tab: the Switcher lists the open files, most recent first, then the tool windows.
+Hold Ctrl and press Tab: the Switcher lists the open files, most recent first, each with its folder
+([as paths are shown](#how-paths-are-shown)), then the tool windows.
 Still holding Ctrl, Tab (or Down) moves on and Shift+Tab (or Up) moves back, round the ends; let Ctrl
 go and the selected file or tool window is shown.  So a quick Ctrl+Tab goes to the file you were in
 before, and another returns.  Delete (or Backspace) closes the selected file and leaves the Switcher
