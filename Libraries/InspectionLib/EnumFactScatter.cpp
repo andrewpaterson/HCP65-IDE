@@ -220,6 +220,10 @@ void CEnumFactScatter::Report(int32 iEnum, CArrayInt* paiBodies)
 	{
 		return;
 	}
+	if (IsResultEnum(pcEnum))
+	{
+		return;
+	}
 
 	for (i = 1; i < paiBodies->NumElements(); i++)
 	{
@@ -259,6 +263,43 @@ void CEnumFactScatter::Report(int32 iEnum, CArrayInt* paiBodies)
 	szMessage.Append(".  Keep the facts those functions know about its values beside it, in a table or functions of it, and use them.");
 	mpcAnalysis->AddFinding(this, pcIndex->GetFileName(psDefinition->uiFile), psDefinition->iLine, psDefinition->iColumn, szMessage.Text());
 	szMessage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcEnum is a result's type (TRISTATE): more functions return it
+// than fields, locals, parameters, globals and aliases declare it
+// together.  Its values are tested where each call returns, by design
+// (AnalysisPlan.txt question 5).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEnumFactScatter::IsResultEnum(CCPPIndexSymbol* pcEnum)
+{
+	SCPPIndexLocation*	psLocation;
+	size				i;
+	size				uiReturns;
+	size				uiDeclarations;
+
+	uiReturns = 0;
+	uiDeclarations = 0;
+	for (i = 0; i < pcEnum->NumLocations(); i++)
+	{
+		psLocation = pcEnum->GetLocation(i);
+		if (psLocation->uiRole != CPPIR_Reference)
+		{
+			continue;
+		}
+		if (psLocation->uiUsage == CPPUT_Function)
+		{
+			uiReturns++;
+		}
+		else if ((psLocation->uiUsage == CPPUT_Field) || (psLocation->uiUsage == CPPUT_Local) || (psLocation->uiUsage == CPPUT_Parameter) || (psLocation->uiUsage == CPPUT_Global) || (psLocation->uiUsage == CPPUT_Alias))
+		{
+			uiDeclarations++;
+		}
+	}
+	return uiReturns > uiDeclarations;
 }
 
 

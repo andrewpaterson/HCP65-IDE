@@ -213,6 +213,11 @@ left 19; of the 12 sampled enums still reported, 6 are real (the FAT types' cons
 dock side's geometry, the 65C64's register widths) and 5 small, and the one right as it is is [`TRISTATE`], a result.
 The size of an enum doesn't separate them (enums of 4 values were both).  Review.
 
+A result's type is left out (the user, question 5, 2026-12-07): an enum more functions return than fields, locals,
+parameters, globals and aliases declare together (the index's [`CPPUT_Function`] places against the others).
+[`TRISTATE`] is returned 533 times against 320; of the other enums listed, the most returned, [`EDockSide`], is 14
+against 63.  Left: 1 and 18.  Its own files stay those of its file's name (question 6: other files count).
+
 Not done: an enum's own files are only those of its file's name, so functions of it written elsewhere
 (`DockPane.cpp` for [`EDockPaneState`]) count against it.
 

@@ -55,6 +55,46 @@ Analysed 7 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A result's type, which more functions return than anything declares,
+// isn't reported: its values are tested where each call returns.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestEnumFactScatterResult(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "EnumFactScatter");
+	cText.Add("Result.h", "\
+enum EResult { R_OK, R_ERROR, R_NONE };\n\
+EResult Open(void);\n\
+EResult Read(void);\n\
+EResult Write(void);\n\
+EResult Seek(void);\n\
+EResult Close(void);\n");
+	cText.Add("A.cpp", "\
+enum EResult { R_OK, R_ERROR, R_NONE };\n\
+bool A(EResult r) { return r == R_OK || r == R_NONE; }\n");
+	cText.Add("B.cpp", "\
+enum EResult { R_OK, R_ERROR, R_NONE };\n\
+bool B(EResult r) { return r == R_ERROR || r == R_NONE; }\n");
+	cText.Add("C.cpp", "\
+enum EResult { R_OK, R_ERROR, R_NONE };\n\
+int C(EResult r) { switch (r) { case R_OK: return 1; case R_ERROR: return 2; default: return 0; } }\n");
+	cText.Add("D.cpp", "\
+enum EResult { R_OK, R_ERROR, R_NONE };\n\
+bool D(EResult r) { return r == R_OK || r == R_ERROR; }\n");
+
+	AssertString("\
+Analysed 5 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  EnumFactScatter (review): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestEnumFactScatter(void)
@@ -62,6 +102,7 @@ void TestEnumFactScatter(void)
 	BeginTests();
 
 	TestEnumFactScatterScattered();
+	TestEnumFactScatterResult();
 
 	TestStatistics();
 }

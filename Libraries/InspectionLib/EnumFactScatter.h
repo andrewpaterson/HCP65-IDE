@@ -30,13 +30,15 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CAnalysis;
+class CCPPIndexSymbol;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //An enum whose facts are written in N functions outside its own files (those of its file's name): a switch on it whose
 //case groups return or assign what calls nothing (a size, a name, another value), or an || chain testing a set of
 //its values.  Fowler's Repeated Switches (AnalysisPlan.txt S5 K1), with the reading of its first sample: a switch
-//that does different work for each value is dispatch, not a fact.  Reported once, at the enum, with its places.
+//that does different work for each value is dispatch, not a fact.  Not a result's type (TRISTATE: more functions
+//return it than anything else declares it).  Reported once, at the enum, with its places.
 class CEnumFactScatter : public CInspection
 {
 protected:
@@ -51,6 +53,7 @@ public:
 protected:
 	void			AddBodyFacts(size uiFirst, size uiEnd, CArrayInt* paiEnumBodies);
 	void			Report(int32 iEnum, CArrayInt* paiBodies);
+	bool			IsResultEnum(CCPPIndexSymbol* pcEnum);
 	bool			IsOwnFile(const char* szEnumFile, const char* szFile);
 	void			GetBaseName(const char* szFile, CChars* pszDest);
 };
