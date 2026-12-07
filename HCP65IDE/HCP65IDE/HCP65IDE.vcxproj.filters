@@ -1142,6 +1142,9 @@
     <Image Include="Docs\ide\images\run-configurations.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
+    <Image Include="Docs\ide\images\run-output.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
     <Image Include="Docs\ide\images\settings.png">
       <Filter>Docs\ide\images</Filter>
     </Image>

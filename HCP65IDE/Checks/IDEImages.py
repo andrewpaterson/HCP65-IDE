@@ -61,7 +61,10 @@ BOOT_CARD = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'TestHCP65Lib', 'TestH
 #'copy' names a folder of Input that is copied first (to COPIES), and 'solution' is then in the copy.  The copy is a git
 #repository of its own with everything committed, so Solution Explorer shows its files as unchanged and the toolbar
 #'Git: main'; 'changes' are then written over its files, by name, so git sees them changed.  'card' copies the boot
-#card to the copy's Output folder under that name, for a picture that debugs in the emulator.
+#card to the copy's Output folder under that name, for a picture that debugs in the emulator.  'neutral' makes the
+#copy in a folder of its own under /tmp, laid out as the checkout is (HCP65 and CommonLibraries linked beside it, and
+#the emulator linked in as build/...), for a picture whose tab prints full paths (the Run tab): it then names /tmp,
+#not the home folder of whoever drew it.  Not on Windows, where making links needs rights a build may not have.
 PICTURES = 'Input/Pictures/Namespaces.vcxproj'
 #navigation.md's: CShape and the classes derived from it.
 NAVIGATION = 'Input/Pictures/Navigation/Navigation.vcxproj'
@@ -186,6 +189,10 @@ IMAGES = [
 	dict(DEBUGGING_COPY, **{'image': 'ide/images/build-listing.png', 'part': 'lines:50-56', 'variables': {
 		#After a build, the code main's call of Sum compiled to, shown under its line as its gutter mark's click shows it.
 		'WAIT_INDEX': '1', 'OPEN': 'Debugging.cpp', 'CARET': '53:2', 'LISTING': '53', 'BUILD': '1', 'DEBUG': 'built'}}),
+	Debugging({'image': 'ide/images/run-output.png', 'part': 'Run', 'neutral': True}, '', {
+		#Start Without Debugging: the program written onto the card, the emulator's command line and what it printed,
+		#and the program's exit code.  Drawn in a neutral folder, as the tab prints full paths.
+		'DOCK': 'size:Run:260', 'DEBUG': 'built,command:Run.Start,ran'}),
 	{'image': 'ide/images/run-configurations.png', 'solution': DEBUGGING, 'dialog': True, 'variables': {
 		#Edit Configurations: the run configurations, the selected one's build configuration, card and where it is kept.
 		'OPEN': 'Debugging.cpp', 'DEBUG': 'command:Run.EditConfigurations'}},
@@ -292,11 +299,23 @@ def Executable():
 	return os.environ.get('HCP65_IDE_REF', REFERENCE_EXECUTABLE)
 
 
-def MakeCopy(sImage):
-	#sImage's 'copy' of Input in COPIES, a repository of its own with it committed, then its 'changes' and 'card': its
-	#folder, or why it couldn't be made.
-	shutil.rmtree(COPIES, True)
-	szCopy = os.path.join(COPIES, sImage['copy'])
+def MakeNeutral():
+	#A folder under /tmp laid out as the checkout is, for a 'neutral' picture's copy: HCP65 and CommonLibraries linked
+	#in, which the copy's projects reach by relative paths, and the emulator linked in where it is built.  The folder.
+	szNeutral = tempfile.mkdtemp(prefix='Run-', dir='/tmp')
+	for szName in ['CommonLibraries', 'HCP65']:
+		os.symlink(os.path.join(ROOT, szName), os.path.join(szNeutral, szName))
+	szEmulator = os.path.join(szNeutral, os.path.relpath(REFERENCE_EMULATOR, ROOT))
+	os.makedirs(os.path.dirname(szEmulator))
+	os.symlink(REFERENCE_EMULATOR, szEmulator)
+	return szNeutral
+
+
+def MakeCopy(sImage, szCopies=COPIES):
+	#sImage's 'copy' of Input in szCopies, a repository of its own with it committed, then its 'changes' and 'card':
+	#its folder, or why it couldn't be made.
+	shutil.rmtree(szCopies, True)
+	szCopy = os.path.join(szCopies, sImage['copy'])
 	shutil.copytree(os.path.join(HERE, 'Input', sImage['copy']), szCopy,
 					ignore=shutil.ignore_patterns('Output', 'Listing', '*.hcp65user', '*.layout.user'))
 	asGit = ['git', '-c', 'user.name=IDEImages', '-c', 'user.email=ideimages@invalid', '-c', 'commit.gpgsign=false']
@@ -322,11 +341,16 @@ def Draw(sImage):
 	if not sImage.get('copy'):
 		return DrawIn(sImage, HERE)
 	with COPY_LOCK:
+		szNeutral = MakeNeutral() if sImage.get('neutral') and (os.name != 'nt') else None
 		try:
-			szCopy, szProblem = MakeCopy(sImage)
+			if szNeutral:
+				szCopy, szProblem = MakeCopy(sImage, os.path.join(szNeutral, os.path.relpath(COPIES, ROOT)))
+				sImage = dict(sImage, variables=dict(sImage.get('variables', {}), EMULATOR=os.path.join(szNeutral, os.path.relpath(REFERENCE_EMULATOR, ROOT))))
+			else:
+				szCopy, szProblem = MakeCopy(sImage)
 			return szProblem if szProblem else DrawIn(sImage, szCopy)
 		finally:
-			shutil.rmtree(COPIES, True)
+			shutil.rmtree(szNeutral or COPIES, True)
 
 
 def DrawIn(sImage, szFolder):

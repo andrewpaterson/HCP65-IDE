@@ -600,6 +600,7 @@
     <Image Include="Docs\ide\images\refactor-safe-delete-dialog.png" />
     <Image Include="Docs\ide\images\refactor-usages-detected.png" />
     <Image Include="Docs\ide\images\run-configurations.png" />
+    <Image Include="Docs\ide\images\run-output.png" />
     <Image Include="Docs\ide\images\settings.png" />
     <Image Include="Docs\ide\images\solution-explorer.png" />
     <Image Include="Docs\ide\images\templates.png" />

@@ -362,5 +362,7 @@ makes it, and the emulator is told to boot that card and to close once the progr
 Running (the toolbar's Stop) ends it, and it is stopped when the IDE closes.  Right-clicking in the tab gives Copy, Copy All, Select All, Clear All, Start Without
 Debugging and Stop Running.
 
+![The Run tab after Start Without Debugging: the program written onto its card, the emulator's command line, what the emulator printed, and "Exited with code 9." over a red line, as the program returned 9](images/run-output.png)
+
 To run and debug in the emulator, see [Debugging](debugging.md); to measure a program there for the build, see
 [Profiling](profiling.md).
