@@ -24,7 +24,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Inspection.h"
 
 
-//Design page: Docs/ide/design/analysis.md
+//Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A function with internal linkage (static, or in an unnamed namespace) defined in a .cpp or .c file that nothing in
 //its file uses: only its own unit could, so it is dead.  Its own recursive calls don't count.
 class CUnusedStaticFunction : public CInspection

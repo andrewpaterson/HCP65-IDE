@@ -51,7 +51,7 @@ void KillInspectionFindings(CArrayInspectionFindings* pasFindings);
 
 
 class CAnalysis;
-//Design page: Docs/ide/design/analysis.md
+//Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A check: its name, its tier, and what it finds in an analysis's index.
 class CInspection
 {

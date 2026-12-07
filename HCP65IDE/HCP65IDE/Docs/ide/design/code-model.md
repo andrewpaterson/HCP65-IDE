@@ -27,7 +27,9 @@ time its name is written, with
   documentation page's reference and so on, worked out from the syntax round it, as IntelliJ groups Find Usages;
 - the class or function definition it is in;
 - flags: a call the parser can't tell the overload of (a reference of each it could be), a name a macro made, a
-  declaration inside `extern "C"`, and a name in a template's body that an instance resolved.
+  declaration inside `extern "C"`, a name in a template's body that an instance resolved, and a free function's
+  declaration with internal linkage ([`CPPIF_INTERNAL`]: `static`, or in an unnamed namespace), whose key another
+  file's function of the same name shares ([Analysis](analysis.md)).
 
 The class hierarchy is kept from what each file says (a class's bases, a function declared virtual), so it can be
 forgotten with the file ([`CCPPIndex::RemoveFile`]); [`CCPPIndex::FindOverrides`] answers from it.

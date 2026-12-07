@@ -840,6 +840,9 @@
     <None Include="Docs\ide\building.md">
       <Filter>Docs\ide</Filter>
     </None>
+    <None Include="Docs\ide\analysis.md">
+      <Filter>Docs\ide</Filter>
+    </None>
     <None Include="Docs\ide\checks.md">
       <Filter>Docs\ide</Filter>
     </None>
@@ -947,6 +950,9 @@
       <Filter>Docs\ide\design</Filter>
     </None>
     <None Include="Docs\ide\design\git.md">
+      <Filter>Docs\ide\design</Filter>
+    </None>
+    <None Include="Docs\ide\design\analysis.md">
       <Filter>Docs\ide\design</Filter>
     </None>
     <None Include="Docs\ide\design\checks.md">

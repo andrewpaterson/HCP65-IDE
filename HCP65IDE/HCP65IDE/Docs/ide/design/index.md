@@ -32,6 +32,7 @@ It also builds HCP65 programs and debugs them in the emulators.
 | GitLib | HCP65-IDE/Libraries | [`CGitRepositories`]: the git command line, file statuses and changed lines. |
 | ClaudeLib | HCP65-IDE/Libraries | [`CClaudeCommand`]: Claude Code run headless for the Claude tab. |
 | TemplateLib | HCP65-IDE/Libraries | [`CTemplateText`]: the file and code templates new files and generated code are written from. |
+| InspectionLib | HCP65-IDE/Libraries | [`CAnalysis`]: the checks Analyse Solution runs over a solution's index. |
 | StandardLib, BaseLib | CommonLibraries | Objects and [`Ptr`] (every part of the IDE is a [`CObject`]), text, containers, [`CUndoLog`]. |
 
 The IDE itself is `HCP65IDE/HCP65IDE`: one class per feature, reached through [`CIDEContent`]
@@ -49,6 +50,7 @@ for the website's references, so the IDE and the website resolve a reference the
 | [Editing](editing.md) | The selection, clipboard history, code templates, the startup project. |
 | [The Debugger](debugger.md) | Debugging HCP65 programs in the emulators. |
 | [Git](git.md) | GitLib, file statuses, change bars and diffs. |
+| [Analysis](analysis.md) | Analyse Solution and `hcp65index -analyse`: InspectionLib's run, tiers, suppression comments, the checks. |
 | [Checks](checks.md) | How the IDE is tested: the scripted checks and the reference build. |
 
 The plans the IDE is still being built from stay beside its code in `HCP65IDE/HCP65IDE`:

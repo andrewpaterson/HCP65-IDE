@@ -28,7 +28,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Inspection.h"
 
 
-//Design page: Docs/ide/design/analysis.md
+//Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The Analyse command's run: every check over an index, its findings in the files under a root, those a
 //"//noinspection Name" comment suppresses taken out, printed as a build prints its messages with a summary after.
 //The caller has the index to itself while it runs (a code model's index is locked).

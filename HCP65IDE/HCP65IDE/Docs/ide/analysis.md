@@ -1,0 +1,60 @@
+# Analysing a Solution
+
+**Build > Analyse Solution** looks over the whole solution for code that needs fixing or cleaning up, and lists what
+it finds in the Build tab, as a build lists its warnings.  Double-click a line, or step through them with the keys
+that step through a build's messages, to go to each place.
+
+```text
+/home/me/Project/Source/Shapes.cpp:41:12: warning: [UnusedStaticFunction] Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).
+Analysed 214 files: 1 warnings, 0 for review, 0 suppressed.
+  UnusedStaticFunction (warning): 1, last run 3
+```
+
+Each line names its check in brackets, says what is wrong, and says what to do.  A **warning** comes from a check
+known to be right on this code.  A **note** is for review: its check is newer, and some of what it finds may be
+fine.
+
+The summary after the findings gives the number of files analysed and the findings of each check.  From the second
+run on, it also gives each check's count from the last run, so you can see the list shrink as you work through it.
+It also lists any files that didn't parse: the checks can't see code the parser couldn't read, so fix those first.
+
+## What is analysed
+
+The open solutions' C++ files under the git repository the first solution is in, as the chosen build configuration
+compiles them.  Other repositories' files and the compiler's own headers are left out.  If the files are still
+being indexed, or an edit hasn't been indexed yet, the Build tab says so and the analysis runs when the index is up
+to date.
+
+## The checks
+
+| Check | Finds | Do |
+|---|---|---|
+| UnusedStaticFunction | A function declared `static` (or in an unnamed namespace) in a `.cpp` or `.c` file that nothing in its file calls.  Nothing else can call it. | Delete it, with [Safe Delete](refactoring/safe-delete.md). |
+
+## Keeping a finding out
+
+When a finding is right as the code stands, a comment naming its check keeps it out of later runs.  Put it at the
+end of the line, or on its own line above:
+
+```{.cpp .no-check}
+//noinspection UnusedStaticFunction
+static int KeptForTheDebugger(void)
+{
+	return 0;
+}
+```
+
+Name several checks with commas: `//noinspection UnusedLocal, UnusedStaticFunction`.  The summary counts the
+findings kept out.
+
+## On the command line
+
+`hcp65index -analyse` runs the same checks after indexing the solutions, and prints the same lines with files
+relative to the root.  This is the form Claude Code in a terminal works through.
+
+```text
+hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] <solution.sln>...
+```
+
+`-root` is the folder whose files are analysed; by default it is the git repository the first solution is in.  The
+exit code is 0 whatever is found, and 1 only if a solution couldn't be read.
