@@ -122,6 +122,45 @@ Analysed 2 files: 0 warnings, 3 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A library's family (one class's functions whose names differ in type
+// words and digits) is one finding naming its unused functions; a family
+// with one unused is reported as itself, and another class's functions of
+// the same names are another family.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnusedFunctionFamily(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UnusedLibraryFunction");
+	cText.mcAnalysis.AddProgramFile("Main.cpp");
+	cText.Add("Lib.cpp", "\
+class CFile { public: void PutKeyInt(int i); void PutKeyShort(short i); void PutKeyLong(long l); void PutKeyFloat(float f); void ReadVec2(void); void ReadVec3(void); };\n\
+void CFile::PutKeyInt(int i) {}\n\
+void CFile::PutKeyShort(short i) {}\n\
+void CFile::PutKeyLong(long l) {}\n\
+void CFile::PutKeyFloat(float f) {}\n\
+void CFile::ReadVec2(void) {}\n\
+void CFile::ReadVec3(void) {}\n\
+class CStream { public: void PutKeyShort(short i) {} };\n");
+
+	cText.Add("Main.cpp", "\
+class CFile { public: void PutKeyInt(int i); void PutKeyShort(short i); void PutKeyLong(long l); void PutKeyFloat(float f); void ReadVec2(void); void ReadVec3(void); };\n\
+int main(void) { CFile c; c.PutKeyInt(1); c.ReadVec2(); return 0; }\n");
+	AssertString("\
+Lib.cpp:1:51: note: [UnusedLibraryFunction] CFile::PutKeyShort(short), CFile::PutKeyLong(long) and CFile::PutKeyFloat(float) are a library's family and nothing in this solution calls them.  If no other solution does, delete them (Safe Delete).\n\
+Lib.cpp:1:151: note: [UnusedLibraryFunction] CFile::ReadVec3() is a library's and nothing in this solution calls it.  If no other solution does, delete it (Safe Delete).\n\
+Lib.cpp:8:30: note: [UnusedLibraryFunction] CStream::PutKeyShort(short) is a library's and nothing in this solution calls it.  If no other solution does, delete it (Safe Delete).\n\
+Analysed 2 files: 0 warnings, 3 for review, 0 suppressed.\n\
+  UnusedLibraryFunction (review): 3\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnusedFunction(void)
@@ -130,6 +169,7 @@ void TestUnusedFunction(void)
 
 	TestUnusedFunctionProgram();
 	TestUnusedFunctionLibrary();
+	TestUnusedFunctionFamily();
 
 	TestStatistics();
 }

@@ -20,6 +20,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __UNUSED_FUNCTION_H__
 #define __UNUSED_FUNCTION_H__
+#include "BaseLib/ArrayInt.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "Inspection.h"
 
@@ -40,6 +41,7 @@ public:
 protected:
 	virtual bool	IsProgramCheck(void);
 	virtual void	AppendMessage(CCPPIndexSymbol* pcFunction, CChars* pszDest);
+	virtual void	Report(CAnalysis* pcAnalysis, CArrayInt* paiFound);
 	bool			IsCandidate(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction, SCPPIndexLocation** ppsPlace);
 	bool			IsOverride(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
 };

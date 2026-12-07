@@ -323,8 +323,14 @@ members are used (the vectors' `Vec2`, `Vec3` and `Vec4` functions, `PutKeyShort
 trigonometry).  Searched in HCP65, HCP65-IDE, LogiCim and HCP65-Sculpt too, none of the ten had a caller.  Both
 checks are Review.
 
-Not done: a family's functions reported once as a group, names in global initialisers, and a second configuration's
-calls.
+A family is reported once (the user, question 11, 2026-12-07): UnusedLibraryFunction's functions of one scope whose
+names are the same without their type words (`Int`, `Short`, `Long`, `Float`, `Double`, `Vec`, `Size` and the like) and
+digits are one finding at the first of them, naming each; a family with one unused function is reported as itself.
+The family is the name's alone, not the parameters', so overloads are one too.  CommonLibraries' 826 became 603, 42 of
+them families (the vectors' [`Float64Vec2Lerp`] to [`Float64Vec4Lerp`], [`CIndexAccess`]'s [`CIndexAccess::PutKeyShort`] and
+[`CIndexAccess::PutKeyLong`]).  A free family can span files: [`SwapInt16`] and [`Float64Vec2Swap`] are one.
+
+Not done: names in global initialisers, and a second configuration's calls.
 
 ## DeadCluster
 

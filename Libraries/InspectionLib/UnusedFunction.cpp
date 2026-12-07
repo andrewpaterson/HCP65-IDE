@@ -63,10 +63,11 @@ void CUnusedFunction::Inspect(CAnalysis* pcAnalysis)
 	SCPPIndexLocation*	psPlace;
 	const char*			szFileName;
 	size				i;
-	CChars				szMessage;
 	CMapStringInt		cNamed;
+	CArrayInt			aiFound;
 
 	pcIndex = pcAnalysis->GetIndex();
+	aiFound.Init();
 	cNamed.Init();
 	CAnalysis::FindNamesInBodies(pcIndex->GetBodies(), -1, &cNamed);
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
@@ -85,12 +86,37 @@ void CUnusedFunction::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		szMessage.Init();
-		AppendMessage(pcSymbol, &szMessage);
-		pcAnalysis->AddFinding(this, szFileName, psPlace->iLine, psPlace->iColumn, szMessage.Text());
-		szMessage.Kill();
+		aiFound.Add((int)i);
 	}
 	cNamed.Kill();
+	Report(pcAnalysis, &aiFound);
+	aiFound.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding for each function found (paiFound, their symbols).
+//
+//////////////////////////////////////////////////////////////////////////
+void CUnusedFunction::Report(CAnalysis* pcAnalysis, CArrayInt* paiFound)
+{
+	CCPPIndex*			pcIndex;
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psPlace;
+	size				i;
+	CChars				szMessage;
+
+	pcIndex = pcAnalysis->GetIndex();
+	for (i = 0; i < paiFound->NumElements(); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol((size)paiFound->GetValue(i));
+		IsCandidate(pcIndex, pcSymbol, &psPlace);
+		szMessage.Init();
+		AppendMessage(pcSymbol, &szMessage);
+		pcAnalysis->AddFinding(this, pcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, psPlace->iColumn, szMessage.Text());
+		szMessage.Kill();
+	}
 }
 
 
