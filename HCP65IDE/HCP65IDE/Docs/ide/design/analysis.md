@@ -149,8 +149,10 @@ The check:
 
 Boilerplate is a declaration that sets nothing (`CChars sz;`) or a call with no arguments of a local's function
 (`sz.Init();`, `sz.Kill();`): once locals are renamed every function's is alike.  It doesn't start a run or count
-towards its six statements or a body's 30 tokens.  Literals must be the same; [`CDuplicatedCode::SetLiteralsFree`]
-lets them be others of their kind, as Find Duplicates' option does.
+towards its six statements or a body's 30 tokens.  A literal may be another of its kind, as Find Duplicates' option
+lets it (the user, question 2, 2026-12-07), but a copy with a place in a test must have the same literals (question
+3, [`CDuplicatedCode::KeepTestsLiterals`]): a test written again with other values is how tests are written.
+[`CDuplicatedCode::SetLiteralsFree`]`(false)` wants them the same everywhere.
 
 Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
 
@@ -162,7 +164,10 @@ Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
   (`sz.Kill(); ...; return b;`).  Those left out too: 84, 20 of 20 real.
 - In CommonLibraries (`-root`): 920, 19 of 20 real; the other a run of read-and-check pairs.  Many are functions
   written once per type (BaseLib's vectors), which a template would be.
-- So it is a Warning.  What it found includes a highlight switch written in both the IDE and CppCompilerLib, the
+- With literals of a kind and tests' the same (questions 2 and 3): 169 in HCP65-IDE and 2,489 in CommonLibraries,
+  929 of those in tests (their literals the same), 676 in BaseLib (the vectors' functions, which differ by type), 247
+  in TestLib (its asserts, one for each type).
+- So it is a Warning (question 1: kept one).  What it found includes a highlight switch written in both the IDE and CppCompilerLib, the
   refactorings' "Can't ..." status lines, and the statement counter this step had copied into CppCompilerLib (now
   shared).
 

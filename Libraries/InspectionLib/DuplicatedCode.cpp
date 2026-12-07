@@ -93,7 +93,7 @@ void CDuplicatedCode::Init(void)
 {
 	CInspection::Init();
 	mpcBodies = NULL;
-	mbLiteralsFree = false;
+	mbLiteralsFree = true;
 	maiWholeClass.Init();
 	masGroups.Init();
 }
@@ -166,6 +166,7 @@ void CDuplicatedCode::Inspect(CAnalysis* pcAnalysis)
 
 	FindWholeBodies();
 	FindRuns();
+	KeepTestsLiterals(pcAnalysis);
 	DropWholeRuns();
 	DropOverlapping();
 	Report(pcAnalysis);
@@ -524,6 +525,71 @@ void CDuplicatedCode::VerifyGroup(SDuplicateGroup* psGroup)
 	{
 		psGroup->bDropped = true;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A group with a place in a test keeps only the places whose literals are
+// the same as its first's (AnalysisPlan.txt question 3): a test written
+// again with other values is how tests are written.  Elsewhere a literal
+// may be another of its kind (question 2).  A whole body taken out is no
+// longer of its group.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::KeepTestsLiterals(CAnalysis* pcAnalysis)
+{
+	size				i;
+	size				j;
+	SDuplicateGroup*	psGroup;
+	SDuplicatePlace*	psPlace;
+	bool				bTest;
+	bool				bLiteralsFree;
+
+	if (!mbLiteralsFree)
+	{
+		return;
+	}
+	bLiteralsFree = mbLiteralsFree;
+	mbLiteralsFree = false;
+	for (i = 0; i < masGroups.NumElements(); i++)
+	{
+		psGroup = masGroups.Get(i);
+		if (psGroup->bDropped)
+		{
+			continue;
+		}
+		bTest = false;
+		for (j = 0; !bTest && (j < psGroup->masPlaces.NumElements()); j++)
+		{
+			bTest = CAnalysis::IsTestFile(pcAnalysis->GetIndex()->GetFileName(mpcBodies->GetBody((size)psGroup->masPlaces.Get(j)->iBody)->uiFile));
+		}
+		if (!bTest)
+		{
+			continue;
+		}
+		for (j = psGroup->masPlaces.NumElements(); j > 1; j--)
+		{
+			psPlace = psGroup->masPlaces.Get(j - 1);
+			if (!Matches(psGroup->masPlaces.Get(0), psPlace))
+			{
+				if (psGroup->bWhole)
+				{
+					maiWholeClass.SetValue((size)psPlace->iBody, -1);
+				}
+				psGroup->masPlaces.RemoveAt(j - 1, true);
+			}
+		}
+		if (psGroup->masPlaces.NumElements() < 2)
+		{
+			psGroup->bDropped = true;
+			if (psGroup->bWhole)
+			{
+				maiWholeClass.SetValue((size)psGroup->masPlaces.Get(0)->iBody, -1);
+			}
+		}
+	}
+	mbLiteralsFree = bLiteralsFree;
 }
 
 

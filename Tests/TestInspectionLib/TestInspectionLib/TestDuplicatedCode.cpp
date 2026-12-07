@@ -143,8 +143,9 @@ Analysed 1 files: 3 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A literal must be the same, unless literals are free (SetLiteralsFree),
-// when it may be another of its kind.  A run's declarations that
+// A literal may be another of its kind (AnalysisPlan.txt question 2),
+// unless literals aren't free (SetLiteralsFree(false)), or a place is a
+// test's (question 3), when it must be the same.  A run's declarations that
 // initialise nothing and its locals' calls with no arguments (sz.Kill())
 // don't count to its six statements.
 //
@@ -208,6 +209,7 @@ void Clean(void)\n\
 }\n";
 
 	cText.Init(NULL, "DuplicatedCode");
+	((CDuplicatedCode*)cText.mcAnalysis.GetInspection("DuplicatedCode"))->SetLiteralsFree(false);
 	cText.Add("A.cpp", szSource);
 	AssertString("\
 Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
@@ -216,7 +218,14 @@ Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
 	cText.Kill();
 
 	cText.Init(NULL, "DuplicatedCode");
-	((CDuplicatedCode*)cText.mcAnalysis.GetInspection("DuplicatedCode"))->SetLiteralsFree(true);
+	cText.Add("Tests/A.cpp", szSource);
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
 	cText.Add("A.cpp", szSource);
 	AssertString("\
 A.cpp:3:1: warning: [DuplicatedCode] Hello's body is the same as Goodbye (A.cpp:15).  Keep one and call it from the others.\n\
