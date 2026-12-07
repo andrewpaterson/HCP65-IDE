@@ -732,6 +732,17 @@ TestInspectionLib: code each check must flag and code like it that it must not),
 
   0. The report read again (the FIRST note above), and what it gives written into B and R.  Done 2026-12-07
      ("Step 0").
+  0b. The checks measured against what this code's own reviews found (2026-12-07: "Are you sure this analysis
+     is going to turn up real LLM style problems?").  Step 0 placed the literature's faults; it didn't show the checks
+     catch the problems this code has.  Reading only, and scripts; nothing built in the IDE:
+       - Each finding of CppCompilerLib's SmellCheckFindings.txt (106) and CleanupReview2.txt (F, M, G and the rest)
+         classed by the check that would have found it, or none, so each check has a recall on real problems here.
+       - Checks for the largest classes nothing catches.  Expected from the titles: the same knowledge written in
+         several places in other text (an operator list in 11 places, the keywords 4 times, five scanners), members
+         saved and put back round a call, long parameter lists, classes of many jobs.
+       - The leading checks prototyped as scripts over CommonLibraries and HCP65-IDE: their counts and a sample's
+         precision.
+       - The order of work and the tiers set again from what was measured.
   1. The command, with one check: InspectionLib, hcp65index -analyse and Build.Analyse, the Build pane's lines, two
      tiers and summary, suppression comments; UnusedStaticFunction as the first check, since the index answers it
      exactly.
