@@ -42,6 +42,11 @@ cd HCP65-IDE/HCP65IDE/HCP65IDE
 Without MinGW's headers almost nothing parses: Go to Source, Find Usages and Rename are dim or find nothing, and
 when a solution opens the status line says "MinGW's headers weren't found, so code navigation won't work".
 
+`HCP65IDE -vulkan` draws the IDE's windows with Vulkan and presents them through a swapchain, if there's a device
+that can; otherwise, and without it, they are drawn as before, with X11.  Vulkan's headers are in CommonLibraries
+(`ThirdParty/Vulkan-Headers`), so building needs nothing more; running with `-vulkan` needs a Vulkan driver
+(`libvulkan1` and Mesa's `mesa-vulkan-drivers`, or the graphics card's).
+
 ## Windows
 
 Install Visual Studio 2019 or later with the **Desktop development with C++** workload, which brings the MSVC
@@ -54,15 +59,13 @@ A GCC configuration (`Release|GCC-x64`) is read with Linux's headers, which on W
 with `g++` installed (`sudo apt install build-essential`), read through `\\wsl$`.  Without one, the Indexing tab says
 so in one line and the configuration's `#include <...>` lines are skipped.
 
-Install the Vulkan SDK too (LunarG's): the IDE is built with its headers, found through `VULKAN_SDK`, which its
-installer sets.  Running needs only a graphics driver, and only with `-vulkan`.
-
 Open `HCP65-IDE\HCP65IDE\HCP65IDE.sln`, choose the **Release** configuration and the **MSVC-x64** platform, and
 build the solution.  The IDE is `HCP65-IDE\HCP65IDE\x64\Release\HCP65IDE.exe`, with `hcp65build.exe` and
 `hcp65index.exe` beside it.
 
 `HCP65IDE.exe -vulkan` draws the IDE's windows with Vulkan and presents them through a swapchain, if there's a
-device that can; otherwise, and without it, they are drawn with GDI.
+device that can; otherwise, and without it, they are drawn with GDI.  Vulkan's headers are in CommonLibraries, so
+there's no Vulkan SDK to install; running with `-vulkan` needs only a graphics driver.
 
 Start it from Visual Studio (Ctrl+F5), which runs it in the project's folder, `HCP65-IDE\HCP65IDE\HCP65IDE`, or
 from a command prompt in that folder:

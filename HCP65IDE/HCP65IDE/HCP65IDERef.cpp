@@ -26,9 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "WinRefLib/WinRefInput.h"
-#ifdef _WIN32
 #include "VulkanWindowLib/VulkanRefWindowFactory.h"
-#endif // _WIN32
 #include "IDEMain.h"
 
 
@@ -53,7 +51,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 // HCP65_IDE_CONTINUOUS ticks and paints as fast as it can rather than
 // sleeping until something is due.
 // HCP65_IDE_VULKAN draws the windows' canvases on a Vulkan device
-// (CVulkanRefWindowFactory, on Windows): the run fails if there's none.
+// (CVulkanRefWindowFactory): the run fails if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool SetUpReferenceScreen(CWinRefWindowFactory* pcFactory)
@@ -89,24 +87,18 @@ static bool SetUpReferenceScreen(CWinRefWindowFactory* pcFactory)
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CWinRefWindowFactory> CreateReferenceFactory(void)
 {
-#ifdef _WIN32
 	Ptr<CVulkanRefWindowFactory>	pVulkanFactory;
-#endif // _WIN32
 
 	if (getenv("HCP65_IDE_VULKAN") == NULL)
 	{
 		return OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, IDE_REF_WINDOW_WIDTH, IDE_REF_WINDOW_HEIGHT, getenv("HCP65_IDE_FRAMES"));
 	}
-#ifdef _WIN32
 	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, IDE_REF_WINDOW_WIDTH, IDE_REF_WINDOW_HEIGHT, getenv("HCP65_IDE_FRAMES"));
 	if (pVulkanFactory->IsReady())
 	{
 		return pVulkanFactory;
 	}
 	gcLogger.Error2(__METHOD__, " HCP65_IDE_VULKAN is set but there's no Vulkan device.", NULL);
-#else
-	gcLogger.Error2(__METHOD__, " HCP65_IDE_VULKAN is set but the reference screen has Vulkan canvases only on Windows.", NULL);
-#endif // _WIN32
 	return NULL;
 }
 

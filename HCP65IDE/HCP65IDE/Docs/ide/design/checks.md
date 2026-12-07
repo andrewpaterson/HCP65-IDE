@@ -33,7 +33,7 @@ for it.  So the checks:
   every layout (`HCP65_IDE_VERIFY_REDRAW`, `HCP65_IDE_VERIFY_LAYOUT`), failing the check that showed one.
 
 The reference windows wait for something to be due, as a real window does, unless `HCP65_IDE_CONTINUOUS` says to
-paint continuously.  With `HCP65_IDE_VULKAN` (Windows) their canvases are on a Vulkan device
+paint continuously.  With `HCP65_IDE_VULKAN` their canvases are on a Vulkan device
 ([`CVulkanRefWindowFactory`]), read back to the reference screen, and a run with no device fails.  Every check passes
 that way too (2026-12-07), once Move Class stopped unloading the units the code model had freed, though with eight
 IDEs sharing the GPU `usages-thousands-open` can miss its time limits (alone it paints in 15 ms).

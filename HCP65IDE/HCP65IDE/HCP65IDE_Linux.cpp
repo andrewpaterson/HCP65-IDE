@@ -20,9 +20,11 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifdef LINUX_GNU
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/Objects.h"
 #include "X11Lib/X11WindowFactory.h"
 #include "X11Lib/X11Input.h"
+#include "VulkanWindowLib/VulkanX11WindowFactory.h"
 #include "IDEMain.h"
 
 
@@ -34,7 +36,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 // HCP65_IDE_SNAPSHOT=file.png (and HCP65_IDE_SNAPSHOT_TICKS) saves the
 // window and closes it.  HCP65_IDE_EXPAND opens every folder in Solution
 // Explorer and HCP65_IDE_OPEN=name opens the file of that name, as a
-// double click on it does.
+// double click on it does.  -vulkan draws the windows with Vulkan and
+// presents them through a swapchain (CommonLibraries' WindowLib/Vulkan.txt),
+// if there's a device that can; otherwise, and without it, X11Lib's.
 //
 //////////////////////////////////////////////////////////////////////////
 int main(int argc, char* argv[])
@@ -42,13 +46,22 @@ int main(int argc, char* argv[])
 	bool		bResult;
 	CArrayChars	aszSolutions;
 	int			i;
+	bool		bVulkan;
 
 	StartIDE();
 
 	aszSolutions.Init();
+	bVulkan = false;
 	for (i = 1; i < argc; i++)
 	{
-		aszSolutions.Add(argv[i]);
+		if (StringCompare(argv[i], "-vulkan") == 0)
+		{
+			bVulkan = true;
+		}
+		else
+		{
+			aszSolutions.Add(argv[i]);
+		}
 	}
 
 	{
@@ -56,7 +69,7 @@ int main(int argc, char* argv[])
 		CX11Input				cX11Input;
 
 		//Rooted while the IDE runs.  Its windows hold it too, so it's freed after the last of them.
-		pNativeFactory = OMalloc<CX11WindowFactory>(&gcMemoryAllocator, (const char*)NULL);
+		pNativeFactory = CreateVulkanOrX11WindowFactory(bVulkan, &gcMemoryAllocator, (const char*)NULL);
 		ORoot()->Add(pNativeFactory);
 		bResult = pNativeFactory->IsOpen();
 		if (bResult)

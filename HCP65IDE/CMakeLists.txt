@@ -1,5 +1,5 @@
-# Linux build of the HCP65 IDE (BaseLib + StandardLib + SupportLib + InputLib + WindowLib + X11Lib +
-# VisualStudioLib + BuildLib + IndexLib + GitLib + ClaudeLib + TemplateLib + the IDE's window sources).
+# Linux build of the HCP65 IDE (BaseLib + StandardLib + SupportLib + InputLib + WindowLib + X11Lib + VulkanLib +
+# VulkanWindowLib + VisualStudioLib + BuildLib + IndexLib + GitLib + ClaudeLib + TemplateLib + the IDE's window sources).
 # HCP65IDE shows its window on the X display; HCP65IDERef draws it on WinRefLib's reference screen, in
 # memory, for the checks (Checks/IDEChecks.py) to run without a display.  The checks themselves are in
 # Checks/IDEChecksAreas, a module for each area: __init__.py, moving.py, renaming.py, introducing.py, refactoring.py,
@@ -29,7 +29,7 @@ project(HCP65IDE CXX)
 get_filename_component(IDE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../CommonLibraries/CMake/Codaphela.cmake")
 
-codaphela_options(ONLY_64 "${COMMON_DIR}" "${CODAPHELA_ROOT}/HCP65/Libraries" "${IDE_ROOT}/Libraries")
+codaphela_options(ONLY_64 "${COMMON_DIR}" "${CODAPHELA_ROOT}/HCP65/Libraries" "${IDE_ROOT}/Libraries" "${VULKAN_INCLUDE_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/HCP65IDE.sln"
 	PROGRAMS HCP65IDE HCP65Build=hcp65build HCP65Index=hcp65index
