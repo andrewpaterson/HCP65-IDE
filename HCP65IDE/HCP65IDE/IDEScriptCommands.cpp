@@ -1272,6 +1272,25 @@ void CIDEScript::CommandPrintstatus(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// printpath:<path>
+// How the IDE shows the path (CIDEPaths), a file's or a folder's, full or
+// from the IDE's folder.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintpath(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	CChars	szShown;
+
+	szShown.Init();
+	mpcContent->GetPaths()->AppendShown(&szShown, szArgument);
+	printf("Path shown: %s\n", szShown.Text());
+	fflush(stdout);
+	szShown.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // printrunconfigurations:
 // What each of the workspace's run configurations builds.
 //

@@ -116,6 +116,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEQuickDefinition.h"
 #include "IDEQuickDocumentation.h"
 #include "IDEEditorSettings.h"
+#include "IDEPaths.h"
 #include "IDECompletion.h"
 #include "IDEHierarchy.h"
 #include "IDEIndexing.h"
@@ -271,6 +272,7 @@ protected:
 	Ptr<CIDEQuickDefinition>	mpQuickDefinition;	//Quick Definition.
 	Ptr<CIDEQuickDocumentation>	mpQuickDocumentation;	//Quick Documentation, a name's tool tip.
 	Ptr<CIDEEditorSettings>		mpEditorSettings;	//The <Editor> settings: breadcrumbs, sticky lines, names' tool tips.
+	Ptr<CIDEPaths>				mpPaths;			//How a path is shown: from the folder above its repository.
 	Ptr<CIDECompletion>			mpCompletion;		//Code completion: the list of what can be written at the caret.
 	Ptr<CIDEHierarchy>			mpHierarchy;		//The Hierarchy tool window: type, method and call hierarchies.
 	Ptr<CIDEToolWindows>		mpToolWindows;		//The tool windows' keys, Hide All and Jump to Last.
@@ -405,6 +407,7 @@ public:
 	Ptr<CIDEQuickDefinition>	GetQuickDefinition(void) const;
 	Ptr<CIDEQuickDocumentation>	GetQuickDocumentation(void) const;
 	Ptr<CIDEEditorSettings>	GetEditorSettings(void) const;
+	Ptr<CIDEPaths>			GetPaths(void) const;
 	Ptr<CIDECompletion>		GetCompletion(void) const;
 	Ptr<CIDEHierarchy>		GetHierarchy(void) const;
 	Ptr<CIDEDuplicates>		GetDuplicates(void) const;

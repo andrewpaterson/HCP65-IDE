@@ -770,6 +770,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "printsettings", false, false, &CIDEScript::CommandPrintsettings },
 		{ "printbuild", false, false, &CIDEScript::CommandPrintbuild },
 		{ "printstatus", false, false, &CIDEScript::CommandPrintstatus },
+		{ "printpath:", true, false, &CIDEScript::CommandPrintpath },
 		{ "printrunconfigurations", false, false, &CIDEScript::CommandPrintrunconfigurations },
 		{ "printsystem", false, false, &CIDEScript::CommandPrintsystem },
 		{ "printrun", false, false, &CIDEScript::CommandPrintrun },

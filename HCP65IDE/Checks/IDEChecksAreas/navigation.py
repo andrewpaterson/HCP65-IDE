@@ -13,6 +13,21 @@ def MakeLabelsCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Labels.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakePathsCopy():
+	#A copy of Input/Docs in a folder of its own, in no git repository, and Outside.h beside the copy, in neither it nor
+	#a repository: how the IDE shows a path in a solution and outside one (NextIDEWork.txt item 18).
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'Docs')
+	shutil.copytree(os.path.join(HERE, 'Input', 'Docs'), szFolder)
+	open(os.path.join(szRoot, 'Outside.h'), 'w').write('int giOutside;\n')
+	return {'SOLUTION': os.path.join(szFolder, 'Docs.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+PATHS_COPY = MakePathsCopy()
+PATHS_OUTSIDE = os.path.join(os.path.dirname(os.path.dirname(PATHS_COPY['SOLUTION'])), 'Outside.h')
+
+
 #The TODO tool window's checks' kernel: TODO and FIXME items in line and block comments, one over two lines; a word
 #that only starts with TODO and a TODO in a string, which aren't items.
 TODO_KERNEL = ('// TODO: first thing\n'
@@ -836,4 +851,15 @@ CHECKS = [
 		'SOLUTION': NAVIGATION, 'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '13:5',
 		'DEBUG': 'command:Navigate.GoToTypeDeclaration,edit:print,edit:open:Main.cpp,edit:caret:20:5,command:Navigate.GoToTypeDeclaration,edit:print'},
 		[r'Shapes\.h \(focus\) line 6: \[class CCircle : public CShape\]', r'Shapes\.h \(focus\) line 28: \[class CRoundedSquare : public CSquare\]'], []),
+	('paths-repository', {
+		#A path in a git repository is shown from the folder above it, where the repositories are side by side: a file, a
+		#repository's own folder, and a path given from the IDE's folder (NextIDEWork.txt item 18).
+		'RECENT': CALCULATOR_RECENT,
+		'DEBUG': 'printpath:' + os.path.join(BASELIB, 'Calculator.cpp') + ',printpath:' + os.path.join(ROOT, 'HCP65') + ',printpath:../Checks/IDEChecks.py'},
+		[r'^Path shown: CommonLibraries[/\\]Libraries[/\\]BaseLib[/\\]Calculator\.cpp$', r'^Path shown: HCP65$',
+		 r'^Path shown: HCP65-IDE[/\\]HCP65IDE[/\\]Checks[/\\]IDEChecks\.py$'], []),
+	('paths-solution', dict(PATHS_COPY, **{
+		#A path in no repository is shown from the open solution's folder when it is in it, else as it is.
+		'DEBUG': 'printpath:' + os.path.join(os.path.dirname(PATHS_COPY['SOLUTION']), 'Docs', 'shapes.md') + ',printpath:' + PATHS_OUTSIDE}),
+		[r'^Path shown: Docs[/\\]shapes\.md$', r'^Path shown: ' + re.escape(PATHS_OUTSIDE) + '$'], []),
 ]

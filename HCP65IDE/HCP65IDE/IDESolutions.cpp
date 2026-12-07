@@ -723,6 +723,7 @@ void CIDESolutions::LetGoOfWorkspace(void)
 
 	//The repositories are found again from the new solutions' files, and read at the next tick.
 	mpcContent->GetGitStatus()->ForgetRepositories();
+	mpcContent->GetPaths()->Forget();
 }
 
 

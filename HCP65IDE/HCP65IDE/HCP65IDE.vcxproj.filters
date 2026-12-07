@@ -168,6 +168,9 @@
     <ClCompile Include="IDEEditorSettings.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEPaths.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDECompletion.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -588,6 +591,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEEditorSettings.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEPaths.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDECompletion.h">
