@@ -7,6 +7,8 @@ and running what is open.  It says which **build configuration** Build builds, a
 and Start Debugging (F5) run.  Its last item, Edit Configurations..., edits them.  The code model also
 parses the files as that build configuration's solution configuration builds them.
 
+![The toolbar's run configuration box opened: Debugging Debug, Debugging Release and Edit Configurations...](images/build-run-configuration.png)
+
 ## Build configurations
 
 A build configuration is one way a solution is built: a name, a **toolchain**, and the Visual Studio
@@ -58,6 +60,8 @@ Build, Edit Build Configurations... shows the startup solution's build configura
 its solution configurations, and the one selected on the right.  What it edits is in the solution, its projects
 and the property sheets they import, each file changed only in the lines meant, so Visual Studio and git see an
 ordinary edit.
+
+![Edit Build Configurations: the solution's four configurations on the left, Debug|HCP65C816 selected, and its toolchain, project and options on the right, each with where its value is from](images/build-configurations.png)
 
 Above the options are the configuration's name, its toolchain and the project whose own code's options show.
 A name can't have `#!text & < > " '` in it, as a project file can't hold them (a `'` would end the string of
@@ -193,6 +197,8 @@ one solution, a line says which is being built.
 Next and Previous Occurrence (Ctrl+Alt+Down and Up) step through the build's errors and warnings,
 opening each in the editor.  Enter, a double click or F4 on a message's line opens it too.
 
+![The Build tab after a build that failed: the compiler's error on Debugging.cpp's line 41 in red among the files it compiled, and the bar red](images/build-error.png)
+
 Right-clicking in the tab gives Copy, Copy All (the whole output, whatever is selected), Select All, Jump
 to Source (what F4 does) and Clear All, which empties the tab.  The Indexing tab has the same menu.
 
@@ -202,6 +208,8 @@ The Indexing tab beside it follows the code model's index as it is built: a bar 
 then green, or red if some files had problems), the files it couldn't find for an `#include`, each once,
 and how long it took.
 
+![The Indexing tab: 12 files indexed for Debug|HCP65C816, and the bar green](images/build-indexing.png)
+
 ### Listings in the editor
 
 An HCP65 build writes a listing of the code each line compiled to.  After a build the editor shows a
@@ -209,6 +217,8 @@ mark in the gutter beside each line that has code; click it to show that code un
 with its listing and function ("Main.lst - _main").  A line whose code is in several places (a `for`'s
 parts) shows each, with `...` between them.  Click again to hide it.  See [Listings, Profiling and
 Testing](../compiler/testing.md#listings).
+
+![The code main's call of Sum compiled to, shown under its line, titled Debugging.lst - _main](images/build-listing.png)
 
 ## Run configurations
 
@@ -225,6 +235,8 @@ shows the run configurations on the left, Add and Remove under them, and the one
 | Load first, At | For an HCP65 program: a file the debugger loads into the emulator first, and the address it goes at (the boot loader's ROM at `0x0`). |
 | Card | For an HCP65 program: the card it runs on, chosen by name from the card files found in the solutions' folders, the three folders above each, and a `Cards` folder of any of those.  What the card file says is shown under it: its image, then each program's path on the card and the file that goes there. |
 | Stored in | Where the run configuration is kept: your workspace (private) or beside one of the solutions (shared). |
+
+![Edit Configurations: the run configurations Debugging Debug and Debugging Release, and the first's build configuration, the boot loader loaded first, its card and what is on it, and where it is kept](images/run-configurations.png)
 
 **Open Card File** closes the dialog and opens the selected run configuration's card file, where its programs
 are edited.

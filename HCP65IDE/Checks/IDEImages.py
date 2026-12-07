@@ -15,7 +15,7 @@
 #checks' is 1280 by 800), and a picture is cropped to the part of it that shows the feature (IDEDocsPlan.txt part 2).
 #Each run has a HOME of its own (no user's settings, keymap or recent solutions are read or written) and its own recent
 #solutions.
-import argparse, os, shutil, subprocess, sys, tempfile
+import argparse, os, shutil, subprocess, sys, tempfile, threading
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +30,18 @@ else:
 RUN_LIMIT = 300
 #The window's size for every picture (HCP65_IDE_WINDOW_SIZE).
 WINDOW_SIZE = '1920x1080'
+#Where a picture that changes its solution (a build's output, an edit git sees) works on a copy of it ('copy'):
+#Checks/Copies/<folder>, as deep as Input/<folder>, so the projects' relative paths to HCP65 and CommonLibraries hold.  The
+#name is fixed, as the IDE shows it in paths, so those pictures are drawn one at a time (COPY_LOCK).
+COPIES = os.path.join(HERE, 'Copies')
+COPY_LOCK = threading.Lock()
+#The emulator a debugging picture runs (IDEChecks.REFERENCE_EMULATOR), and the boot card TestHCP65Lib makes, which a
+#'card' picture's copy is given as Output/<card> (IDEChecks.DEBUGGING_CARD).
+if os.name == 'nt':
+	REFERENCE_EMULATOR = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'x64', 'Reference', 'HCP65EmulatorRef.exe')
+else:
+	REFERENCE_EMULATOR = os.path.join(ROOT, 'build', 'HCP65EmulatorRelease', 'HCP65EmulatorRef')
+BOOT_CARD = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'TestHCP65Lib', 'TestHCP65Lib', 'Output', 'BootCard.img')
 
 #Each picture: its file, relative to Docs (where the pages are), the solution, project or workspace the IDE opens
 #(relative to this folder), and its HCP65_IDE_* variables without the prefix, as a check's (IDEChecksAreas): the file
@@ -45,7 +57,32 @@ WINDOW_SIZE = '1920x1080'
 #
 #Input/Pictures is their solution unless 'solution' names another (PICTURES), the Shapes and Geometry the pages'
 #examples name.
+#
+#'copy' names a folder of Input that is copied first (to COPIES), and 'solution' is then in the copy.  The copy is a git
+#repository of its own with everything committed, so Solution Explorer shows its files as unchanged and the toolbar
+#'Git: main'; 'changes' are then written over its files, by name, so git sees them changed.  'card' copies the boot
+#card to the copy's Output folder under that name, for a picture that debugs in the emulator.
 PICTURES = 'Input/Pictures/Namespaces.vcxproj'
+#navigation.md's: CShape and the classes derived from it.
+NAVIGATION = 'Input/Pictures/Navigation/Navigation.vcxproj'
+#building.md's and debugging.md's: the debugger checks' program, built for the W65C816 and run on the emulator.
+DEBUGGING = 'Input/Debugging/Debugging.sln'
+#A copy of it, for those that build it ('copy').
+DEBUGGING_COPY = {'copy': 'Debugging', 'solution': 'Debugging.sln'}
+#git.md's: a copy of Input/Pictures with Shapes.cpp changed since its commit: CPoint::Init's second line changed and a
+#line added to CPoint::Sum.
+SHAPES_CHANGED = open(os.path.join(HERE, 'Input', 'Pictures', 'Shapes.cpp'), newline='').read().replace(
+	'\t\tmiY = Detail::Twice(iY);', '\t\tmiY = iY * 2;').replace(
+	'\t\treturn miX + miY;', '\t\t//The point\'s coordinates added together.\n\t\treturn miX + miY;')
+PICTURES_CHANGED = {'copy': 'Pictures', 'solution': 'Namespaces.vcxproj', 'changes': {'Shapes.cpp': SHAPES_CHANGED}}
+#One that debugs it: built, on its card in the emulator, stopped on Sum's 'return 0;' (line 37, the recursion's end:
+#iDepth 0, with Sum four times on the stack) and settled, then the steps after.
+def Debugging(sImage, szSteps, asVariables={}):
+	return dict(DEBUGGING_COPY, card='Debugging.img', **dict(sImage, variables=dict({'OPEN': 'Debugging.cpp', 'BUILD': '1',
+		'EMULATOR': REFERENCE_EMULATOR, 'DEBUG': 'built,line:37,start,stopped,settled' + (',' + szSteps if szSteps else '')}, **asVariables)))
+#Its Sum with an error a build reports: giMissing is declared nowhere.
+DEBUGGING_BROKEN = open(os.path.join(HERE, 'Input', 'Debugging', 'Debugging.cpp'), newline='').read().replace(
+	'\treturn iBelow + gaiValues[iDepth - 1];', '\treturn iBelow + giMissing;')
 IMAGES = [
 	{'image': 'ide/images/window.png', 'variables': {
 		#The window as index.md describes it: Shapes.cpp in front of the files the examples use.
@@ -71,6 +108,121 @@ IMAGES = [
 	{'image': 'ide/images/go-to-file.png', 'dialog': True, 'variables': {
 		#Go to File with "sha" typed: the files found, each with its folder, and the first one's preview.
 		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DEBUG': 'goto:1:sha'}},
+	{'image': 'ide/images/nav-implementations.png', 'solution': NAVIGATION, 'part': 'lines:12-16+popup', 'variables': {
+		#Go to Implementation on CShape::Draw: the chooser of its overrides, each with its place, and the preview.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'CARET': '14:17', 'DEBUG': 'command:Navigate.GoToImplementation'}},
+	{'image': 'ide/images/nav-quick-documentation.png', 'solution': NAVIGATION, 'part': 'lines:4-7+popup', 'variables': {
+		#Quick Documentation on CShape: its declaration, where it is and its comment.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'CARET': '4:16', 'DEBUG': 'command:View.QuickDocumentation'}},
+	{'image': 'ide/images/nav-type-hierarchy.png', 'solution': NAVIGATION, 'part': 'Hierarchy', 'variables': {
+		#Type Hierarchy on CSquare: under CShape, with CRoundedSquare under it.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '17:8', 'DOCK': 'size:Hierarchy:300', 'DEBUG': 'command:Navigate.TypeHierarchy'}},
+	{'image': 'ide/images/nav-call-hierarchy.png', 'solution': NAVIGATION, 'part': 'Hierarchy', 'variables': {
+		#Call Hierarchy on CShape::Draw: its callers, DrawAll opened to main.
+		'WAIT_INDEX': '1', 'DOCK': 'size:Hierarchy:300', 'OPEN': 'Shape.h', 'CARET': '14:17',
+		'DEBUG': 'command:Navigate.CallHierarchy,edit:hierarchyexpand:DrawAll,edit:hierarchyexpand:main'}},
+	{'image': 'ide/images/nav-recent-files.png', 'solution': NAVIGATION, 'part': 'popup', 'variables': {
+		#Recent Files (Control+E): the files shown in editors, the one before this selected.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'EDIT': 'open:Shapes.h,open:Shapes.cpp,open:Main.cpp',
+		'DEBUG': 'command:Navigate.RecentFiles'}},
+	{'image': 'ide/images/nav-switcher.png', 'solution': NAVIGATION, 'part': 'popup', 'variables': {
+		#The Switcher (Control+Tab held): the open files, most recent first, then the tool windows.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'EDIT': 'open:Shapes.h,open:Shapes.cpp,open:Main.cpp',
+		'DEBUG': 'edit:switcher:hold'}},
+	{'image': 'ide/images/nav-sticky-lines.png', 'solution': NAVIGATION, 'part': 'editor@900x2000', 'variables': {
+		#Scrolled into CLadder::Climb: the namespace's, class's and function's first lines kept at the top, and the
+		#breadcrumbs under the code.
+		'WAIT_INDEX': '1', 'OPEN': 'Long.cpp', 'CARET': '45:9', 'DEBUG': 'edit:scroll:30'}},
+	{'image': 'ide/images/nav-bookmarks.png', 'solution': NAVIGATION, 'part': 'Bookmarks', 'variables': {
+		#The Bookmarks tool window: three bookmarks, one with a mnemonic.
+		'WAIT_INDEX': '1', 'DOCK': 'size:Bookmarks:300', 'OPEN': 'Shapes.cpp', 'CARET': '4:6',
+		'DEBUG': 'command:Bookmarks.Toggle,edit:caret:16:6,command:Bookmarks.Toggle,edit:open:Main.cpp,edit:caret:4:5,'
+		         'command:Bookmarks.ToggleMnemonic,edit:key:type:1,edit:key:enter,command:View.Bookmarks'}},
+	{'image': 'ide/images/nav-find-bar.png', 'solution': NAVIGATION, 'part': 'editor@900x220', 'variables': {
+		#Find in the file (Control+F): the bar over the editor, its matches highlighted.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'command:Edit.Find,edit:findbar:text:Draw'}},
+	{'image': 'ide/images/nav-find-usages.png', 'solution': NAVIGATION, 'part': 'FindUsages', 'variables': {
+		#Find Usages on CShape::Draw: grouped by how each is used, project, file and class, the preview beside.
+		'WAIT_INDEX': '1', 'DOCK': 'size:FindUsages:300', 'OPEN': 'Shape.h', 'CARET': '14:17', 'DEBUG': 'edit:usages,edit:select:4'}},
+	{'image': 'ide/images/nav-find-in-files.png', 'solution': NAVIGATION, 'dialog': True, 'variables': {
+		#Find in Files with Area typed: the matches as found, the selected one's code under them.
+		'WAIT_INDEX': '1', 'OPEN': 'Main.cpp', 'DEBUG': 'find:0:Area'}},
+	{'image': 'ide/images/nav-find-duplicates.png', 'solution': NAVIGATION, 'part': 'Duplicates', 'variables': {
+		#Find Duplicates on TotalArea: SumOfAreas, the same with its parameters named otherwise.
+		'WAIT_INDEX': '1', 'DOCK': 'size:Duplicates:300', 'OPEN': 'Main.cpp', 'CARET': '6:2', 'DEBUG': 'edit:duplicates'}},
+	{'image': 'ide/images/nav-todo.png', 'solution': NAVIGATION, 'part': 'TODO', 'variables': {
+		#The TODO tool window: the project's TODO and FIXME comments by file.
+		'WAIT_INDEX': '1', 'DOCK': 'size:TODO:300', 'OPEN': 'Shape.cpp', 'DEBUG': 'checked,edit:todo:project'}},
+	{'image': 'ide/images/build-run-configuration.png', 'solution': DEBUGGING, 'part': 'toolbar@420x50+popup', 'variables': {
+		#The toolbar's run configuration box opened: the run configurations, then Edit Configurations...
+		'OPEN': 'Debugging.cpp', 'DEBUG': 'configurationbox'}},
+	{'image': 'ide/images/build-configurations.png', 'solution': DEBUGGING, 'dialog': True, 'variables': {
+		#Edit Build Configurations: the solution's configurations, Release|HCP65C816 selected.
+		'OPEN': 'Debugging.cpp', 'DEBUG': 'command:Build.EditConfigurations'}},
+	dict(DEBUGGING_COPY, **{'image': 'ide/images/build-error.png', 'part': 'Build', 'changes': {'Debugging.cpp': DEBUGGING_BROKEN}, 'variables': {
+		#A build that failed: the compiler's error on Sum's line, and the bar red.
+		'OPEN': 'Debugging.cpp', 'DOCK': 'size:Build:300', 'BUILD': '1', 'DEBUG': 'built'}}),
+	{'image': 'ide/images/build-indexing.png', 'solution': DEBUGGING, 'part': 'Indexing', 'variables': {
+		#The Indexing tab once the index is made: the bar green and how long it took.
+		'WAIT_INDEX': '1', 'OPEN': 'Debugging.cpp', 'DEBUG': 'command:View.Indexing'}},
+	dict(DEBUGGING_COPY, **{'image': 'ide/images/build-listing.png', 'part': 'lines:50-56', 'variables': {
+		#After a build, the code main's call of Sum compiled to, shown under its line as its gutter mark's click shows it.
+		'WAIT_INDEX': '1', 'OPEN': 'Debugging.cpp', 'CARET': '53:2', 'LISTING': '53', 'BUILD': '1', 'DEBUG': 'built'}}),
+	{'image': 'ide/images/run-configurations.png', 'solution': DEBUGGING, 'dialog': True, 'variables': {
+		#Edit Configurations: the run configurations, the selected one's build configuration, card and where it is kept.
+		'OPEN': 'Debugging.cpp', 'DEBUG': 'command:Run.EditConfigurations'}},
+	Debugging({'image': 'ide/images/debug-stopped.png', 'part': 'lines:31-42'}, '', {
+		#Stopped at the breakpoint on line 37: its red cell under the yellow arrow.
+		}),
+	Debugging({'image': 'ide/images/debug-tab.png', 'part': 'Debug'}, 'command:View.Debug', {
+		#The Debug tab stopped there: the disassembly round the program address, and the registers.
+		'DOCK': 'size:Debug:320'}),
+	Debugging({'image': 'ide/images/debug-call-stack.png', 'part': 'CallStack@760x220'}, 'command:View.CallStack,dock:size:CallStack:760', {
+		#Call Stack: Sum four times, each with its parameters and line, main, and the start up's [External Code].
+		}),
+	Debugging({'image': 'ide/images/debug-locals.png', 'part': 'Locals@540x230'}, 'frame:1,settled,open:Locals:pcCounter,settled', {
+		#Locals of the call above (iDepth 1, at line 39): pcCounter opened to its members.
+		}),
+	Debugging({'image': 'ide/images/debug-watch.png', 'part': 'Watch1@540x230'},
+		'watch:1:gaiValues,watch:1:gszName,watch:1:pcCounter->miCount,watch:1:gaiValues[iDepth + 2] + 1,settled,open:Watch1:gaiValues,settled', {
+		#Watch 1: an array opened to its elements, a char* with its string, a member through a pointer and an expression.
+		}),
+	Debugging({'image': 'ide/images/debug-quick-watch.png', 'dialog': True}, 'edit:caret:40:18,command:Debug.QuickWatch', {
+		#QuickWatch of gaiValues, at the caret on line 40.
+		}),
+	Debugging({'image': 'ide/images/debug-data-tip.png', 'part': 'lines:38-41+popup'}, 'datatip:40:18,settled,open:DataTip:gaiValues,settled', {
+		#The pointer resting on gaiValues: its value under it, opened to its elements.
+		}),
+	Debugging({'image': 'ide/images/debug-data-breakpoint.png', 'dialog': True}, 'command:Debug.NewDataBreakpoint', {
+		#New Data Breakpoint: an expression or an address, how many bytes, and whether reads stop it too.
+		}),
+	dict(PICTURES_CHANGED, **{'image': 'ide/images/git-colours.png', 'part': 'SolutionExplorer@340x180', 'variables': {
+		#Solution Explorer once git is read: Shapes.cpp blue, changed, and its project blue for it.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'EDIT': 'explorer', 'DEBUG': 'gitread'}}),
+	dict(PICTURES_CHANGED, **{'image': 'ide/images/git-change-bars.png', 'part': 'lines:12-28+popup', 'variables': {
+		#The change bars beside Init's changed line and Sum's added one, and the changed line's popup opened: the line as
+		#it was, Rollback and Show Diff.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,edit:changebarclick:16'}}),
+	dict(PICTURES_CHANGED, **{'image': 'ide/images/git-diff.png', 'part': 'editor@2000x520', 'variables': {
+		#Git, Compare with HEAD: the last commit on the left, the file as it is on the right, each change's band joined
+		#across the divider.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DEBUG': 'gitread,command:Git.CompareWithHead'}}),
+	{'image': 'ide/images/claude-tab.png', 'part': 'Claude', 'variables': {
+		#A request answered in the Claude tab, by a stand-in for Claude Code (Input/Pictures/Claude/claude) that reads
+		#Shapes.cpp and Shapes.h and answers it: nothing is asked of Claude.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.cpp', 'DOCK': 'size:Claude:300',
+		'CLAUDE_EXECUTABLE': os.path.join(HERE, 'Input', 'Pictures', 'Claude', 'claude'),
+		'DEBUG': 'clickmenu:View/Claude,edit:claudeclick:request,edit:claudetype:What does Area return for the point Plot makes?,'
+		         'edit:claudeclick:send,claudedone'}},
+	{'image': 'ide/images/settings.png', 'dialog': True, 'variables': {
+		#File, Settings...: its pages on the left, the keymap first.
+		'OPEN': 'Shapes.cpp', 'DEBUG': 'command:File.Settings'}},
+	{'image': 'ide/images/new-menu.png', 'part': 'SolutionExplorer@340x200+popup', 'variables': {
+		#Alt+Insert in Solution Explorer: the Files templates.
+		'OPEN': 'Shapes.cpp', 'EDIT': 'explorer', 'DEBUG': 'command:File.New'}},
+	{'image': 'ide/images/new-file.png', 'dialog': True, 'variables': {
+		#File, New, C++ Class...: the class's name asked for.
+		'OPEN': 'Shapes.cpp', 'EDIT': 'explorer', 'DEBUG': 'clickmenu:File/New/C++ Class...'}},
 ]
 
 
@@ -78,10 +230,47 @@ def Executable():
 	return os.environ.get('HCP65_IDE_REF', REFERENCE_EXECUTABLE)
 
 
+def MakeCopy(sImage):
+	#sImage's 'copy' of Input in COPIES, a repository of its own with it committed, then its 'changes' and 'card': its
+	#folder, or why it couldn't be made.
+	shutil.rmtree(COPIES, True)
+	szCopy = os.path.join(COPIES, sImage['copy'])
+	shutil.copytree(os.path.join(HERE, 'Input', sImage['copy']), szCopy,
+					ignore=shutil.ignore_patterns('Output', 'Listing', '*.hcp65user', '*.layout.user'))
+	asGit = ['git', '-c', 'user.name=IDEImages', '-c', 'user.email=ideimages@invalid', '-c', 'commit.gpgsign=false']
+	for aszCommand in [['init', '-q', '-b', 'main'], ['add', '-A'], ['commit', '-q', '-m', 'The picture\'s solution']]:
+		cResult = subprocess.run(asGit + aszCommand, cwd=szCopy, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+		if cResult.returncode != 0:
+			return None, 'git %s in its copy failed: %s' % (aszCommand[0], cResult.stderr.decode('latin-1').strip())
+	for szName, szText in sImage.get('changes', {}).items():
+		open(os.path.join(szCopy, szName), 'w', newline='').write(szText)
+	if sImage.get('card'):
+		if not os.path.isfile(BOOT_CARD):
+			return None, 'there is no %s (run TestHCP65Lib first)' % BOOT_CARD
+		os.makedirs(os.path.join(szCopy, 'Output'), exist_ok=True)
+		if os.name == 'nt':
+			shutil.copyfile(BOOT_CARD, os.path.join(szCopy, 'Output', sImage['card']))
+		else:
+			subprocess.run(['cp', '--sparse=always', BOOT_CARD, os.path.join(szCopy, 'Output', sImage['card'])], check=True)
+	return szCopy, None
+
+
 def Draw(sImage):
-	#Draws one picture: None, or why it couldn't be.
+	#Draws one picture: None, or why it couldn't be.  One with a copy holds COPY_LOCK while it is drawn.
+	if not sImage.get('copy'):
+		return DrawIn(sImage, HERE)
+	with COPY_LOCK:
+		try:
+			szCopy, szProblem = MakeCopy(sImage)
+			return szProblem if szProblem else DrawIn(sImage, szCopy)
+		finally:
+			shutil.rmtree(COPIES, True)
+
+
+def DrawIn(sImage, szFolder):
+	#Draws sImage with its solution in szFolder.
 	szImage = os.path.join(DOCS, sImage['image'])
-	szSolution = os.path.join(HERE, sImage.get('solution', PICTURES))
+	szSolution = os.path.join(szFolder, sImage.get('solution', PICTURES))
 	if not os.path.isfile(szSolution):
 		#The IDE would open nothing and draw its empty window.
 		return 'there is no %s to open' % os.path.abspath(szSolution)

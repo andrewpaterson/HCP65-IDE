@@ -12,7 +12,11 @@ and any you have added.  In Solution Explorer the files go where the selection i
 a filter's files' directory (and into that filter), or a file's directory and filter.  In the editor they
 go beside the active file.
 
+![Shapes.cpp selected in Solution Explorer and the New menu open: C++ Class..., C++ Header..., C++ Source..., and Copy Class... greyed as no class is at the caret](images/new-menu.png)
+
 The dialog asks for the name, and for any variable the template uses that has no value.
+
+![The dialog C++ Class... opens: the Name box, Create and Cancel](images/new-file.png)
 
 | Template | Name typed | Files made |
 |---|---|---|

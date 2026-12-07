@@ -24,6 +24,8 @@ Type in its filter to find one.  The buttons beside the list:
 Only the keys you change are kept, in `Keymap.xml` in your settings directory, so a new version of the
 IDE's own keys still reaches every command you haven't changed.
 
+![Settings' Keymap page: the commands in their groups with their keys, the filter, and the Add Shortcut, Remove, Reset and Reset All buttons](images/settings.png)
+
 ## Find Duplicates
 
 The smallest run of a function's statements that [Find Duplicates](navigation.md#find-duplicates)

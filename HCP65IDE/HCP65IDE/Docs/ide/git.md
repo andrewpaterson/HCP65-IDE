@@ -22,6 +22,8 @@ last commit:
 
 A folder or project with changed files in it is blue too.
 
+![Solution Explorer with Shapes.cpp changed since the last commit: it, its project Namespaces and the solution in blue](images/git-colours.png)
+
 ## Change bars
 
 The lines changed since the last commit are marked in the editor's gutter, beside the line numbers: a bar
@@ -32,6 +34,8 @@ lines as they were in the last commit, with:
 - **Show Diff**, which opens the file's diff against HEAD.
 
 The bars follow your edits as you type.
+
+![Change bars beside line 16, changed, and line 26, added; line 16's popup open: 1 line changed, Show Diff, Rollback, and the line as it was](images/git-change-bars.png)
 
 ## Diffs
 
@@ -54,6 +58,8 @@ highlighted, and how many differences there are.  A diff follows its files: edit
 the diff is shown again a moment later, and a revision is read again when its repository gets a new
 commit.  The clipboard's side and a selection's stay as they were when the diff was opened.  Right-clicking
 in a diff gives Next and Previous Difference, Copy and Select All.
+
+![Shapes.cpp compared with HEAD: the last commit on the left, the file on the right, line 16 changed and line 26 added, each band joined across the divider](images/git-diff.png)
 
 ## What the IDE does to git
 

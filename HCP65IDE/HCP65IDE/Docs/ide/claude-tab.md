@@ -18,6 +18,8 @@ fails.  A line under the conversation says how the request is going.  **Stop** e
 The conversation carries on from one request to the next, as a conversation with Claude Code does.
 **New Conversation** starts a fresh one.
 
+![The Claude tab: the request "What does Area return for the point Plot makes?", Claude reading Shapes.cpp and Shapes.h, its answer, and Done, $0.02](images/claude-tab.png)
+
 **Ask Claude...**, in the editor's right-click menu, shows the tab and puts the keys in the request box,
 so a selection can be asked about without reaching for the tab.  Right-clicking in the conversation gives
 Copy, Copy All, Select All, Stop and New Conversation.

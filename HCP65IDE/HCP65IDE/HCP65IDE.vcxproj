@@ -517,11 +517,45 @@
     <None Include="Docs\ide\templates.md" />
   </ItemGroup>
   <ItemGroup>
+    <Image Include="Docs\ide\images\build-configurations.png" />
+    <Image Include="Docs\ide\images\build-error.png" />
+    <Image Include="Docs\ide\images\build-indexing.png" />
+    <Image Include="Docs\ide\images\build-listing.png" />
+    <Image Include="Docs\ide\images\build-run-configuration.png" />
+    <Image Include="Docs\ide\images\claude-tab.png" />
+    <Image Include="Docs\ide\images\debug-call-stack.png" />
+    <Image Include="Docs\ide\images\debug-data-breakpoint.png" />
+    <Image Include="Docs\ide\images\debug-data-tip.png" />
+    <Image Include="Docs\ide\images\debug-locals.png" />
+    <Image Include="Docs\ide\images\debug-quick-watch.png" />
+    <Image Include="Docs\ide\images\debug-stopped.png" />
+    <Image Include="Docs\ide\images\debug-tab.png" />
+    <Image Include="Docs\ide\images\debug-watch.png" />
     <Image Include="Docs\ide\images\editor-box.png" />
     <Image Include="Docs\ide\images\editor-completion.png" />
     <Image Include="Docs\ide\images\editor-menu.png" />
     <Image Include="Docs\ide\images\editor-usages.png" />
+    <Image Include="Docs\ide\images\git-change-bars.png" />
+    <Image Include="Docs\ide\images\git-colours.png" />
+    <Image Include="Docs\ide\images\git-diff.png" />
     <Image Include="Docs\ide\images\go-to-file.png" />
+    <Image Include="Docs\ide\images\nav-bookmarks.png" />
+    <Image Include="Docs\ide\images\nav-call-hierarchy.png" />
+    <Image Include="Docs\ide\images\nav-find-bar.png" />
+    <Image Include="Docs\ide\images\nav-find-duplicates.png" />
+    <Image Include="Docs\ide\images\nav-find-in-files.png" />
+    <Image Include="Docs\ide\images\nav-find-usages.png" />
+    <Image Include="Docs\ide\images\nav-implementations.png" />
+    <Image Include="Docs\ide\images\nav-quick-documentation.png" />
+    <Image Include="Docs\ide\images\nav-recent-files.png" />
+    <Image Include="Docs\ide\images\nav-sticky-lines.png" />
+    <Image Include="Docs\ide\images\nav-switcher.png" />
+    <Image Include="Docs\ide\images\nav-todo.png" />
+    <Image Include="Docs\ide\images\nav-type-hierarchy.png" />
+    <Image Include="Docs\ide\images\new-file.png" />
+    <Image Include="Docs\ide\images\new-menu.png" />
+    <Image Include="Docs\ide\images\run-configurations.png" />
+    <Image Include="Docs\ide\images\settings.png" />
     <Image Include="Docs\ide\images\solution-explorer.png" />
     <Image Include="Docs\ide\images\window.png" />
   </ItemGroup>

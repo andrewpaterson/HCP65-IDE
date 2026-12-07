@@ -920,6 +920,48 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <Image Include="Docs\ide\images\build-configurations.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\build-error.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\build-indexing.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\build-listing.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\build-run-configuration.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\claude-tab.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\debug-call-stack.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\debug-data-breakpoint.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\debug-data-tip.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\debug-locals.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\debug-quick-watch.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\debug-stopped.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\debug-tab.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\debug-watch.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
     <Image Include="Docs\ide\images\editor-box.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
@@ -932,7 +974,67 @@
     <Image Include="Docs\ide\images\editor-usages.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
+    <Image Include="Docs\ide\images\git-change-bars.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\git-colours.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\git-diff.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
     <Image Include="Docs\ide\images\go-to-file.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-bookmarks.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-call-hierarchy.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-find-bar.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-find-duplicates.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-find-in-files.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-find-usages.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-implementations.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-quick-documentation.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-recent-files.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-sticky-lines.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-switcher.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-todo.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\nav-type-hierarchy.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\new-file.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\new-menu.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\run-configurations.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\settings.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
     <Image Include="Docs\ide\images\solution-explorer.png">

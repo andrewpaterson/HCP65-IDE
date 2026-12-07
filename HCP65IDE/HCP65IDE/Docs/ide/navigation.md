@@ -77,6 +77,8 @@ them:
 - Up and Down move through them, Enter or a click goes to the one selected, Escape closes it;
 - the usages' chooser has **Open in Find Window**, which lists them all in Find Usages.
 
+![Go to Implementation on CShape::Draw: a chooser of CCircle::Draw, CSquare::Draw and CRoundedSquare::Draw, each with its file and line, and the selected one's code beside them](images/nav-implementations.png)
+
 When it has nowhere to go, the status line says so ("No implementations of CRoundedSquare.").
 A `goto` label is a name like any other: Ctrl+B on a `goto` goes to its label, and the field in
 `offsetof(SPoint, iTop)` goes to `SPoint::iTop`.
@@ -149,6 +151,7 @@ Ctrl+Q on a name shows, under the caret's line:
 - its declaration, in the code's colours, as the box under the pointer shows it;
 - where it is declared, dimmer: its class if it has one, its file and its line;
 - the comment over it, as it is written;
+
 - **Documentation:** and the [documentation pages](documentation.md) that name it with a reference to
   code, each once, at the first place in it (`shapes.md:3`), at most eight.
 
@@ -169,6 +172,8 @@ It goes when the caret moves, on Escape, or on a click elsewhere.  Press Ctrl+Q 
 and it stays: it then follows the caret, showing each name the caret comes to and keeping the last where
 there is none, until Ctrl+Q once more or Escape.  Where the caret is on nothing with a declaration, the
 status line says so.
+
+![Quick Documentation on CShape: class CShape, Shape.h:6 under it, and its comment, A shape that can be drawn.](images/nav-quick-documentation.png)
 
 ## Hierarchies
 
@@ -213,6 +218,10 @@ goes there: a class's definition, a function's, or the call.  A row's chevron, o
 and close it.  Rerun makes the hierarchy again after the code has changed, and
 [Next and Previous Occurrence](#next-and-previous-occurrence) step through its rows.
 
+![Type Hierarchy on CSquare: CShape, CSquare under it, selected, and CRoundedSquare under that, with CSquare's code beside them](images/nav-type-hierarchy.png)
+
+![Call Hierarchy on CShape::Draw: DrawAll calls it at Main.cpp:18 and main calls DrawAll at Main.cpp:30, with that call beside them](images/nav-call-hierarchy.png)
+
 ## Moving between files
 
 | Keys | What they do |
@@ -235,6 +244,8 @@ to narrow the list, as [Go to File](#go-to-class-file-symbol-and-action) matches
 closed since opens with its caret where it was.  **Show Edited Only** lists just the files you have
 changed since the IDE was opened, and **Show All** goes back.
 
+![Recent Files: Shapes.cpp, the file before this one, selected, then Shapes.h and Shape.h, each with its folder, and Show Edited Only](images/nav-recent-files.png)
+
 The recent files are kept with the workspace, in its [`.hcp65user`](solutions.md#files-kept-beside-the-solution)
 file: they are there the next time you open it.
 
@@ -253,6 +264,8 @@ go and the selected file or tool window is shown.  So a quick Ctrl+Tab goes to t
 before, and another returns.  Delete (or Backspace) closes the selected file and leaves the Switcher
 open on the next one, so several files can be closed without leaving it; a file with changes asks
 whether to save them first.
+
+![The Switcher: Main.cpp, Shapes.cpp selected, Shapes.h and Shape.h, each with its folder, then the tool windows](images/nav-switcher.png)
 
 ### Edit locations
 
@@ -318,6 +331,8 @@ top of the view over the code, with the first lines of the class and the namespa
 outermost first and five at most.  As you scroll on into the next function its first line takes the
 place of the last one's.  A press on a kept line puts the caret on what it starts.
 
+![Long.cpp scrolled into CLadder::Climb: namespace Deep, class CLadder and int Climb(int iSteps) kept at the top, and the breadcrumbs Deep, CLadder, Climb under the code](images/nav-sticky-lines.png)
+
 Breadcrumbs and sticky lines can each be turned off: File, Settings..., **Editor**.
 
 ### Bookmarks
@@ -337,6 +352,8 @@ The **Bookmarks** tool window (View, Bookmarks) lists them by file, each with it
 preview; Enter or a double click goes to one, and Delete (Remove Bookmark in its right-click menu) takes
 the selected one away.  Its menu's [Exclude and Include](#excluding-results) have no keys there, and its
 Remove (Ctrl+X) only takes a row out of the list, until a bookmark is added, removed or moved.
+
+![The Bookmarks tool window: three bookmarks under Main.cpp and Shapes.cpp, TotalArea's with the mnemonic 1, and its line in the preview](images/nav-bookmarks.png)
 
 Bookmarks move with their lines as you edit, and are kept with the workspace, in your own
 [`.hcp65user`](solutions.md#files-kept-beside-the-solution) file beside it.
@@ -386,6 +403,8 @@ nothing matches, the corner's border is red and the selection stays where it was
 **Find** opens a bar over the code, not a dialog, with the selected text in it (if it is on one line) or
 the word at the caret.  As you type, every match in the file is highlighted and marked on the scroll
 bar, the first one from the caret is selected, and the bar says which it is of how many: `3 of 17`.
+
+![The find bar over Shapes.cpp with Draw typed: Previous, Next, Match Case, Words, Regex, In Selection and 1 of 4, the first Draw selected](images/nav-find-bar.png)
 
 - **Enter** or **F3** goes to the next match and **Shift+Enter** or **Shift+F3** to the previous, round
   the ends of the file.
@@ -439,6 +458,8 @@ Usages of Init in Solution  14 usages
         CChars
           128  Init();
 ```
+
+![Find Usages on CShape::Draw: its 4 calls grouped by use, project, file and class, the call on Main.cpp's line 18 selected and in the preview](images/nav-find-usages.png)
 
 The tree groups the usages by **how each is used** (a call, a value read, a value written, a type in a
 field's declaration, a base class...; a label's `goto`s are unclassified usages; a macro's are its uses, its
@@ -544,6 +565,8 @@ case, Words (whole words only) and Regex (a [regular expression](#regular-expres
 and a preview of the first results as you type, each with its file's code under it.  Text selected in the editor (on one line) is what it looks for; otherwise what you looked
 for last.  Enter opens the result selected.
 
+![Find in Files with Area typed in the solution: 12 matches in 4 files, each line with its file and line number, and the selected one's code under them](images/nav-find-in-files.png)
+
 **Open in Find Window** lists every result in the **Find** tool window beside Find Usages: a tree of the
 files and their lines, with the same keys, preview and toolbar as Find Usages (without the groupings and
 the filters).  Open files are searched as their editors have them, unsaved changes included.  The search
@@ -605,6 +628,8 @@ toolbar as Find, and **Rerun** looks again for the same code in the same scope. 
 little at a time, so the IDE carries on meanwhile, and only files with the names the code is written
 with are parsed.
 
+![Duplicates of TotalArea: its whole body is written again in SumOfAreas, at Main.cpp's line 12, with its parameters named pcA and pcB](images/nav-find-duplicates.png)
+
 ## TODO
 
 View, TODO opens the **TODO** tool window, as IntelliJ IDEA's: the comments that match a TODO
@@ -616,6 +641,8 @@ Change them on [Settings' TODO page](settings.md#todo).
 - **Project** lists the items of every C and C++ file of the open solutions.  It searches a few files
   at a time once the window is shown, so the IDE carries on meanwhile; **Rerun** searches again.
 - **Current File** lists the active editor's items, as the editor has them, again after each edit.
+
+![The TODO tool window's Project tab: Shape.cpp's TODO and FIXME comments, the TODO selected and in the preview](images/nav-todo.png)
 
 It has the same keys, preview and toolbar as Find: Enter, a double click or Jump to Source (F4) opens
 an item, and [Next and Previous Occurrence](#next-and-previous-occurrence) step through the tab shown.

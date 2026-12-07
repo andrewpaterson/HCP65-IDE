@@ -71,6 +71,10 @@ The Debug tab under the editor shows the **disassembly** beside the **registers*
 F9 in the disassembly toggles a breakpoint at the instruction the caret is on.  When it stops at code a
 built program has a line for, that file is opened with its line marked.
 
+![The Debug tab stopped at a breakpoint: the disassembly with => at $01:018D, and the W65C816's registers beside it](images/debug-tab.png)
+
+![Debugging.cpp stopped at the breakpoint on line 37: its red cell with the yellow arrow on it](images/debug-stopped.png)
+
 ## The debugger's windows
 
 Visual Studio's Call Stack, Locals, Autos and Watch windows, docked together beside the editors on the
@@ -104,6 +108,8 @@ function it was inlined into, which is at the call's line:
 Enter or a double click on a call chooses it: its line is shown in its editor, with a green arrow in the
 gutter, and Locals, Autos and the Watches show that call (an inlined call's own variables).
 
+![Call Stack stopped in Sum's recursion: Sum four times, each with pcCounter and iDepth and its line, then main and the start up's External Code](images/debug-call-stack.png)
+
 ### Locals, Autos and Watch
 
 Each is a tree of values, Name | Value | Type:
@@ -122,6 +128,10 @@ through a base class pointer with its own class (`CShape* {CSquare}`).  A value 
 last stop is red.  Typing into a Value writes it, if what is typed fits its type.  A row's context menu
 has Break When Value Changes, a [data breakpoint](#data-breakpoints) on it.
 
+![Locals of Sum with iDepth 1: pcCounter opened to miCount, meColour and mfScale, then iDepth and iBelow](images/debug-locals.png)
+
+![Watch 1: gaiValues opened to its four elements, gszName with its string, pcCounter->miCount and an expression](images/debug-watch.png)
+
 Watch expressions are evaluated with the program's types (an `int` is 16 bits on the W65C816, 32 on the
 65C64): names (locals, then
 `this`'s members, statics and globals, enumerators), `. -> [] * &`, casts, `sizeof`, and the arithmetic,
@@ -134,11 +144,15 @@ array of 10.
 Shift+F9 (or the editor's QuickWatch) shows the expression at the caret, or what is selected, with its
 value: Reevaluate evaluates what is typed, Add Watch adds it to Watch 1.
 
+![QuickWatch of gaiValues: the expression over its value's table, Reevaluate, Add Watch and Close](images/debug-quick-watch.png)
+
 ### Data tips
 
 The pointer resting on a name in the editor while stopped shows its value under it, opened like a Locals
 row; a member's (`pcCounter->miCount`) from the name it is a member of.  It goes when the pointer moves off
 the name and the tip.
+
+![The data tip of gaiValues under line 40, opened to its elements](images/debug-data-tip.png)
 
 ## Breakpoints
 
@@ -171,6 +185,8 @@ When Value Changes on a Locals, Autos or Watch row (again on the same row, Remov
 Data Breakpoint... in the Debug menu, which takes an expression (`cCounter.miCount`, `gaiValues[2]`,
 evaluated in the call shown) or an address (`$12:3400`, with how many bytes).  Its tick makes reads stop
 too.  It watches a value of 1 to 8 bytes in memory; one in a register can't be watched.
+
+![New Data Breakpoint: an address or expression, the bytes at an address, and Stop when read too](images/debug-data-breakpoint.png)
 
 The program stops after the instruction, which has done its write, and the Debug tab says what changed:
 "Data breakpoint: cCounter.miCount changed from 0 to 3 at $01:0141".  In the X65C64 Emulator only the
