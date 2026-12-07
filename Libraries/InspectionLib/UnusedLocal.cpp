@@ -42,7 +42,7 @@ const char* CUnusedLocal::GetName(void)
 //////////////////////////////////////////////////////////////////////////
 EInspectionTier CUnusedLocal::GetTier(void)
 {
-	return IT_Review;
+	return IT_Warning;
 }
 
 

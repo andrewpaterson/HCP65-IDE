@@ -281,7 +281,8 @@ debug overload's parameter, an empty uncalled function's), 5 right as they were 
 overload's type, a `Load` contract) and 1 wrong (the counter read in a test); the rules above remove those 6.  All
 11 private members read were real: a stub class whose functions nothing calls, five fields only ever assigned, an
 uncalled function.  After the rules: 5, 11 and 0 in HCP65-IDE; 56, 100 and 11 in CommonLibraries.
-UnusedPrivateMember is a Warning; UnusedLocal and UnusedParameter are Review.  A reader found one of the parameters
+UnusedPrivateMember and UnusedLocal are Warnings (UnusedLocal since 2026-12-07: the user promoted it, question 8);
+UnusedParameter is Review.  A reader found one of the parameters
 to be a bug rather than a leftover: [`CTypeParser::Parse`] takes `cOpen`, `cSplit` and `cClose` and passes none of
 them on to the vector parsers.
 

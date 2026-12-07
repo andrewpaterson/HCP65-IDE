@@ -60,11 +60,11 @@ int Guarded(int* pi)\n\
 }\n");
 
 	AssertString("\
-A.cpp:5:6: note: [UnusedLocal] Local iUnused in Open() is never used.  Delete it (Safe Delete), keeping any call in its initialiser.\n\
-A.cpp:6:6: note: [UnusedLocal] Local iWritten in Open() is assigned but never read.  Delete it and its assignments, keeping any calls in them.\n\
-A.cpp:21:11: note: [UnusedLocal] Local j in Loop() is never used.  Delete it (Safe Delete), keeping any call in its initialiser.\n\
-Analysed 1 files: 0 warnings, 3 for review, 0 suppressed.\n\
-  UnusedLocal (review): 3\n", cText.Run(&sz));
+A.cpp:5:6: warning: [UnusedLocal] Local iUnused in Open() is never used.  Delete it (Safe Delete), keeping any call in its initialiser.\n\
+A.cpp:6:6: warning: [UnusedLocal] Local iWritten in Open() is assigned but never read.  Delete it and its assignments, keeping any calls in them.\n\
+A.cpp:21:11: warning: [UnusedLocal] Local j in Loop() is never used.  Delete it (Safe Delete), keeping any call in its initialiser.\n\
+Analysed 1 files: 3 warnings, 0 for review, 0 suppressed.\n\
+  UnusedLocal (warning): 3\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }
