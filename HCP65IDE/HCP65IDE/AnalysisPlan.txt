@@ -949,9 +949,12 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      a. CProject::ProcessUnit's "Process (<file>)" line on stdout (435 of them before hcp65index -analyse's findings
         on HCP65IDE.sln): DECIDED, printed only with its log dumps on (mbDumpLogs).  Check first what reads it.
      b. The last run's counts: DECIDED, a file beside the first solution, read and written by the IDE and
-        hcp65index alike, kept out of git.  Its name is still to be asked.
+        hcp65index alike, kept out of git.  DECIDED: <solution>.analysis (HCP65IDE.analysis beside HCP65IDE.sln),
+        each repository's .gitignore given a *.analysis line.
      c. Suppression: DECIDED, the comment list now (question 3's rule: the declaration or statement whose first
-        token follows the comment), not the file's text; the index or the analysis keeps each file's comments.
+        token follows the comment), not the file's text.  DECIDED: the index keeps only the comments starting
+        "noinspection" as each unit is indexed (the file, the names, the next token's place); the edits thread
+        keeps them current.
   2. R1: the solution's fingerprints and the groups of identical functions and runs (question 10: repetition
      first after the framework).
   3. The same knowledge in other text: RepeatedValueSet with EnumFactScatter, and HelperBypassed, with Step 0b
