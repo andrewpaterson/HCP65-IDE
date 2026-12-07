@@ -254,6 +254,8 @@ C3. GCC builds with the project's GCC configuration
      configuration is built on Linux, where now it runs whatever g++ is on the path (and fails with "Could not run
      g++." without one).  CGCCBuild's .exe for Windows goes with it.  TestBuildGCC and TestBuildGCCRelease expect
      that line on Windows.
+     Run on Windows 2026-12-06 and 12-07: TestBuildLib passes there (1324), these two with it.  The IDE's checks of
+     a GCC-x64 build and MinGW's system folders are left out on Windows (HCP65-IDE 426029b).
 
   Built 2026-11-27, differently in C3-1.  No build configuration changes its solution configuration and AddDefault
   is as it was: CBuild::FindProjectConfiguration gives a toolchain's build the project's own configuration on the
