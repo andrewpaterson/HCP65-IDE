@@ -15,6 +15,12 @@
     <ClCompile Include="TestDuplicatedCode.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestRepeatedValueSet.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestEnumFactScatter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

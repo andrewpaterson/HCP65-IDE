@@ -73,6 +73,8 @@
     <ClCompile Include="TestInspectionLib.cpp" />
     <ClCompile Include="TestAnalysis.cpp" />
     <ClCompile Include="TestDuplicatedCode.cpp" />
+    <ClCompile Include="TestRepeatedValueSet.cpp" />
+    <ClCompile Include="TestEnumFactScatter.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

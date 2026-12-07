@@ -967,6 +967,10 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      groups overlap only the biggest is listed.  Docs/ide/design/analysis.md, DuplicatedCode, has the measurements.
   3. The same knowledge in other text: RepeatedValueSet with EnumFactScatter, and HelperBypassed, with Step 0b
      S6's changes (70% each as prototyped, and the kind readers found most).
+     RepeatedValueSet and EnumFactScatter done 2026-12-07, both Review: 79 and 38 sets' places in HCP65-IDE and
+     CommonLibraries, 18 of 20 read real (the 2 others gave the rule that a compare joined by the other operator
+     isn't in a chain); 19 enums, of the 12 read still reported 11 real (dispatch switches left out: only switches
+     of facts and chains count).  Docs/ide/design/analysis.md has the measurements.
   4. The dead, superseded and speculative code checks (the command's 2), the unused checks widened.
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).

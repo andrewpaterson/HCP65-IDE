@@ -8,6 +8,8 @@
 void TestAnalysis(void);
 void TestUnusedStaticFunction(void);
 void TestDuplicatedCode(void);
+void TestRepeatedValueSet(void);
+void TestEnumFactScatter(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -27,6 +29,8 @@ int __cdecl main(void)
 	TestAnalysis();
 	TestUnusedStaticFunction();
 	TestDuplicatedCode();
+	TestRepeatedValueSet();
+	TestEnumFactScatter();
 
 	MemoryKill();
 	TypeConverterKill();

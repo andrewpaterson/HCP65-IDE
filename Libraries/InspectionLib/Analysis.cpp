@@ -21,11 +21,14 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include <string.h>
 #include "BaseLib/ConstructorCall.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "UnusedStaticFunction.h"
 #include "DuplicatedCode.h"
+#include "RepeatedValueSet.h"
+#include "EnumFactScatter.h"
 #include "Analysis.h"
 
 
@@ -109,12 +112,14 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[2];
+	CInspection*	apcInspections[4];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
 	apcInspections[1] = NewMalloc<CDuplicatedCode>();
-	for (i = 0; i < 2; i++)
+	apcInspections[2] = NewMalloc<CRepeatedValueSet>();
+	apcInspections[3] = NewMalloc<CEnumFactScatter>();
+	for (i = 0; i < 4; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -706,3 +711,72 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "CShape::Draw (Shape.cpp:12)": a function, its file's name and a line
+// (from 0) in it, as a finding names another place.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::AppendPlace(const char* szFunction, const char* szFileName, int32 iLine, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFile;
+
+	szFile.Init();
+	cFileUtil.GetFileName(&szFile, szFileName);
+	pszDest->Append(szFunction);
+	pszDest->Append(" (");
+	pszDest->Append(szFile);
+	pszDest->Append(':');
+	pszDest->Append(iLine + 1);
+	pszDest->Append(')');
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// " and 1 other place", " and 3 other places", or nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::AppendOtherPlaces(size uiOthers, CChars* pszDest)
+{
+	if (uiOthers == 1)
+	{
+		pszDest->Append(" and 1 other place");
+	}
+	else if (uiOthers > 1)
+	{
+		pszDest->Append(" and ");
+		pszDest->Append((int)uiOthers);
+		pszDest->Append(" other places");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Places in order of file, line and column, so a finding names the same
+// other place whatever order the index holds them in.
+//
+//////////////////////////////////////////////////////////////////////////
+int CAnalysis::ComparePlaces(const char* szLeftFile, int32 iLeftLine, int32 iLeftColumn, const char* szRightFile, int32 iRightLine, int32 iRightColumn)
+{
+	int	iCompare;
+
+	iCompare = StringCompare(szLeftFile, szRightFile);
+	if (iCompare != 0)
+	{
+		return iCompare;
+	}
+	if (iLeftLine != iRightLine)
+	{
+		return (iLeftLine < iRightLine) ? -1 : 1;
+	}
+	if (iLeftColumn != iRightColumn)
+	{
+		return (iLeftColumn < iRightColumn) ? -1 : 1;
+	}
+	return 0;
+}

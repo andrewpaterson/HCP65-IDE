@@ -15,7 +15,10 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CAnalysis`] | One run: every check over an index ([`CAnalysis::Run`]), its findings in the files under a root, those a comment suppresses taken out, printed with a summary ([`CAnalysis::Print`]). |
 | [`CUnusedStaticFunction`] | The first check. |
 | [`CDuplicatedCode`] | R1: bodies and runs of statements written again. |
-| [`CCPPIndexBodies`] | Each function body's tokens and statements, kept by the index for [`CDuplicatedCode`]. |
+| [`CCPPIndexBodies`] | Each function body's tokens and statements, kept by the index for the checks that read code. |
+| [`CValueTests`] | Each body's tests of one expression against values: case groups, chains of `==` or `!=`, single compares. |
+| [`CRepeatedValueSet`] | The same set of values tested in several places. |
+| [`CEnumFactScatter`] | An enum's facts written in the functions that use it. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -141,6 +144,56 @@ Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln):
   refactorings' "Can't ..." status lines, and the statement counter this step had copied into CppCompilerLib (now
   shared).
 
+## RepeatedValueSet
+
+AnalysisPlan.txt S3, with S6's changes.  [`CValueTests`] reads each body's tokens for the tests of one expression
+against values (enumerators, macros, string and character literals):
+
+- a case group: `case` labels together, unless one isn't a value or `default` is among them.  It counts when the
+  statement it leads to returns or assigns `true` or `false` (a test, not a dispatch to different code);
+- a chain: two or more compares of the same tokens with values, joined by `||` (`==`) or `&&` (`!=`), brackets
+  allowed.  A compare that is an operand of the other operator (`c == '/' && d == '/'`) isn't in one.
+
+An enumerator is known by its name (the last part of a qualified one), its enum the last defined before it in its
+file; a name two enums have is neither's.  A macro is one the index has.
+
+The check groups the tests of three or more values with the same set.  A group of two places, or three when they are
+all in one file, is reported at each place.  A helper is a function whose body is the test (`return e == A || ...;`,
+in brackets or not, or a switch with that case group and perhaps a `return` after it).  One other files can call (a
+class's member, or one a header defines) is preferred; the others are told to call it, and another helper of the same
+set is one to keep or remove.  Sets of characters are compared only within one folder (S6: two libraries testing for
+the same punctuation share no knowledge), but a helper other files can call is named to every folder's places: that
+is how BaseLib's [`CTextNavigation::IsWhitespace`] is found written out across the IDE.
+
+Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln): 79 findings in HCP65-IDE, 38 in CommonLibraries.  A
+sample of 20 read: 14 real, 4 real but small, 2 matched wrongly (a `//` test, `c == '/' && d == '/'`, taken as a
+test of `c`; the rule about the other operator came from them).  None was right as it was.  The most: `' ', '\t',
+'\n', '\r'` written out about 30 times where [`CTextNavigation::IsWhitespace`] is; "a variable, field or
+parameter" ([`CPPSK_Variable`], [`CPPSK_Field`], [`CPPSK_Parameter`]) 7 times; a type checker's error path repeating the
+operators [`CCPP65Types::Operation`] allows.  Review until the user promotes it.
+
+Not done: near sets (one value more or less; S6 found none of those read was drift), tables (array initialisers are
+outside bodies, which the index keeps only for functions), and helpers that skip a set in a loop
+([`SkipIDEBlanksAndReturns`]) named where a loop does the same.
+
+## EnumFactScatter
+
+AnalysisPlan.txt S5 K1, Fowler's Repeated Switches: an enum whose facts are written in four or more functions
+outside its own files (those of its file's name), reported once at the enum with the first three functions.  A
+function has a fact of the enum when it has two or more case groups of its values whose statements return or assign
+an expression that calls nothing (a size, a name, another value: a switch of facts), or a chain testing two or more
+of its values (a set of them).
+
+The first measure counted any switch on the enum, or three of its values compared in one function: 29 enums in
+CommonLibraries; a sample of 20 read 8 real, 5 small, 7 right as they were (dispatch: each value's own work, a
+visitor, a parser's handling of each token, a result checked by callers).  Counting only switches of facts and chains
+left 19; of the 12 sampled enums still reported, 6 are real (the FAT types' constants each in its own switch, the
+dock side's geometry, the 65C64's register widths) and 5 small, and the one right as it is is [`TRISTATE`], a result.
+The size of an enum doesn't separate them (enums of 4 values were both).  Review.
+
+Not done: an enum's own files are only those of its file's name, so functions of it written elsewhere
+(`DockPane.cpp` for [`EDockPaneState`]) count against it.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -150,14 +203,16 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- The checks after R1: the order of work is AnalysisPlan.txt's "Order of work".
+- The checks after step 3's: the order of work is AnalysisPlan.txt's "Order of work".
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.
 
 ## Checks
 
-TestInspectionLib tests the run and each check on indexed text.  The IDE checks `analyse`, `analyse-last-run`,
+TestInspectionLib tests the run and each check on indexed text.  Every check names places alike
+([`CAnalysis::AppendPlace`], [`CAnalysis::AppendOtherPlaces`], [`CAnalysis::ComparePlaces`]): DuplicatedCode found
+the second check's copy of the first's.  The IDE checks `analyse`, `analyse-last-run`,
 `analyse-duplicated` and `analyse-edited` (building) run the command on a copy of `Checks/Input/Analysis`: its
 findings, a suppression, a last run's counts read from the file, a copied body and an edit that makes it differ, and a
 comment typed and not yet saved.

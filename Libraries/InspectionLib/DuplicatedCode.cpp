@@ -19,7 +19,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
-#include "BaseLib/FileUtil.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "BaseLib/StringHelper.h"
 #include "Analysis.h"
@@ -712,16 +711,7 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 				szMessage.Append(" are also in ");
 				AppendPlace(pcAnalysis, psOther, &szMessage);
 			}
-			if (uiOthers == 1)
-			{
-				szMessage.Append(" and 1 other place");
-			}
-			else if (uiOthers > 1)
-			{
-				szMessage.Append(" and ");
-				szMessage.Append((int)uiOthers);
-				szMessage.Append(" other places");
-			}
+			CAnalysis::AppendOtherPlaces(uiOthers, &szMessage);
 			if (psGroup->bWhole)
 			{
 				szMessage.Append(".  Keep one and call it from the others.");
@@ -746,22 +736,12 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 void CDuplicatedCode::AppendPlace(CAnalysis* pcAnalysis, SDuplicatePlace* psPlace, CChars* pszDest)
 {
 	SCPPIndexBody*	psBody;
-	CFileUtil		cFileUtil;
-	CChars			szFile;
 	int32			iLine;
 	int32			iColumn;
 
 	psBody = mpcBodies->GetBody((size)psPlace->iBody);
 	GetPlace(psPlace, &iLine, &iColumn);
-	szFile.Init();
-	cFileUtil.GetFileName(&szFile, pcAnalysis->GetIndex()->GetFileName(psBody->uiFile));
-	pszDest->Append(psBody->szName.Text());
-	pszDest->Append(" (");
-	pszDest->Append(szFile);
-	pszDest->Append(':');
-	pszDest->Append(iLine + 1);
-	pszDest->Append(')');
-	szFile.Kill();
+	CAnalysis::AppendPlace(psBody->szName.Text(), pcAnalysis->GetIndex()->GetFileName(psBody->uiFile), iLine, pszDest);
 }
 
 
@@ -990,7 +970,6 @@ int CDuplicatedCode::ComparePlaces(CAnalysis* pcAnalysis, SDuplicatePlace* psLef
 {
 	SCPPIndexBody*	psLeftBody;
 	SCPPIndexBody*	psRightBody;
-	int				iCompare;
 	int32			iLeftLine;
 	int32			iRightLine;
 	int32			iLeftColumn;
@@ -998,22 +977,9 @@ int CDuplicatedCode::ComparePlaces(CAnalysis* pcAnalysis, SDuplicatePlace* psLef
 
 	psLeftBody = mpcBodies->GetBody((size)psLeft->iBody);
 	psRightBody = mpcBodies->GetBody((size)psRight->iBody);
-	iCompare = StringCompare(pcAnalysis->GetIndex()->GetFileName(psLeftBody->uiFile), pcAnalysis->GetIndex()->GetFileName(psRightBody->uiFile));
-	if (iCompare != 0)
-	{
-		return iCompare;
-	}
 	GetPlace(psLeft, &iLeftLine, &iLeftColumn);
 	GetPlace(psRight, &iRightLine, &iRightColumn);
-	if (iLeftLine != iRightLine)
-	{
-		return (iLeftLine < iRightLine) ? -1 : 1;
-	}
-	if (iLeftColumn != iRightColumn)
-	{
-		return (iLeftColumn < iRightColumn) ? -1 : 1;
-	}
-	return 0;
+	return CAnalysis::ComparePlaces(pcAnalysis->GetIndex()->GetFileName(psLeftBody->uiFile), iLeftLine, iLeftColumn, pcAnalysis->GetIndex()->GetFileName(psRightBody->uiFile), iRightLine, iRightColumn);
 }
 
 

@@ -18,6 +18,15 @@
     <ClCompile Include="UnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ValueTests.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="RepeatedValueSet.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="EnumFactScatter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h">
@@ -30,6 +39,15 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedStaticFunction.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ValueTests.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="RepeatedValueSet.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="EnumFactScatter.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

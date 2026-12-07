@@ -64,6 +64,9 @@ public:
 			void					GetCounts(CMapStringInt* pcDest);
 			void					Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts = NULL);
 			void					PrintFinding(CChars* pszDest, SInspectionFinding* psFinding, bool bRelative);
+	static	void					AppendPlace(const char* szFunction, const char* szFileName, int32 iLine, CChars* pszDest);
+	static	void					AppendOtherPlaces(size uiOthers, CChars* pszDest);
+	static	int						ComparePlaces(const char* szLeftFile, int32 iLeftLine, int32 iLeftColumn, const char* szRightFile, int32 iRightLine, int32 iRightColumn);
 
 	static	bool					NamesInclude(const char* szNames, const char* szName);
 	static	void					GetCountsFile(const char* szSolution, CChars* pszDest);
