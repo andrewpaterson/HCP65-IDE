@@ -395,6 +395,90 @@ repetition, straight after R1; HiddenArgumentMember and LongParameterList beside
 literature-led local, buffer and width checks after them.  Still to do in step 0b: each prototype's precision on a
 sample of 20 read, near sets and string literals in RepeatedValueSet, the set and reset form.
 
+S5. How each kind nothing catches is to be caught (planned 2026-12-07; the literature searched that day).
+  2026-12-07: "Plan out What nothing catches, again find code or literature on the internet to solve these if you
+  need".  Each kind: what finds it, from where, what it needs here, its tier.  Outlined; nothing built.
+
+  K1. The same knowledge in other text (about 90 rows).  Fowler's second edition calls the smell Repeated Switches
+  (the same branching on a type code in several places; one switch is fine, the repetition is the smell).  The tools
+  found check one switch against its enum (CodeQL's cpp/missing-case-in-switch, PVS-Studio V6002, ReSharper); none
+  found compares the places with each other, so these are this IDE's own:
+    RepeatedValueSet (S3): exact sets, then near sets (one more or less: the odd one is the finding, Engler's N of M),
+      over switch case groups, || and && chains, and array initialisers; enumerators, and string and character
+      literals.  MinHash over the sets so near sets are found without comparing every pair.
+    EnumFactScatter: an enum switched on, or three or more of its values tested, in N functions outside its own files:
+      reported once per enum with its places.  Fix: a table of the facts beside the enum (SmellCheck 62, 75, 81).
+    StringDispatch: a chain of N or more string compares of one value against literals: a table (CMapStringInt is the
+      house's).  Sonar's S1192 (a string literal repeated, under 5 characters ignored) as RepeatedStringLiteral.
+    CoChange: functions that changed together in K or more commits and don't call each other, from the git history
+      (ROSE, Zimmermann et al. ICSE 2004: association rules over version history find coupling program analysis
+      can't; Gall et al.'s threshold, five co-changes).  Git's hunk headers name each hunk's function, so no history
+      needs indexing.  That co-change finds duplicated knowledge is my inference, to be measured on this history.
+      Review.
+    Semantic clones (Type 4, the same job in other text in general): graph matching over IR (SEED, 2021, Java
+      measured) or embeddings.  Not planned: costly, not shown on C++; taken up only if the checks above leave much.
+
+  K2. Short idioms repeated, and helpers that exist and aren't called (about 35).
+    HelperBypassed (S3): code that does what an existing function does, instead of calling it: Kawrykow and
+      Robillard (ASE 2009) found over 400 such places in 10 Java systems; Sun, Khoo and Zhang (ICSM 2011) reported
+      82% precision on the same systems.  Here: each short function's body (a return expression, or up to three
+      statements) with its parameters as holes, searched for over the solution with Find Duplicates' expression
+      matcher (CIDEDuplicateMatcher, IDK_Expression), which already matches code equal but for names.  Warning once
+      measured: the fix (call it) is plain.
+    RepeatedExpression: a fragment repeated below R1's six statements, scored by size times places; Allamanis and
+      Sutton's idiom mining (Haggis, 2014, a tree substitution grammar) is the principled form, frequent subtrees the
+      cheap one.  Review.
+
+  K3. Hidden arguments (about 20).  Fowler's Temporary Field: a member that holds a value only while some code runs.
+  TFfinder (Gupta and Singh, 2020, Java) found it in every project it was run on, 3 to 22% of classes.
+    HiddenArgumentMember (S3), its three forms: saved, set and put back; set and reset to the opposite literal round
+      a call; and a member written in one function and read only in the functions it calls while it is set (the
+      index's write and read places with the call graph).  Grouped by member.  Fix: a parameter, or a small query
+      object.  Review, a Warning for the first two forms once measured.
+
+  K4. Long parameter lists and data clumps (about 20).  Hall et al.'s definition: three or more parameters (or
+  fields) with the same names and types in two or more places.  Baumgartner, Adleh and Pulvermüller (2023) find them
+  live in IntelliJ in under 0.5 s on ArgoUML; cha-core offers Introduce Parameter Object.
+    LongParameterList (S3) and DataClump: the index's parameters grouped by name and type sets; OutputParameters (many
+      out pointers).  Review; the fix is a struct, which Change Signature could make (part D).
+
+  K5. Class shape (about 15).  Marinescu's detection strategies (Lanza and Marinescu, 2006): God Class is many uses of
+  other classes' data, very high complexity and low cohesion (TCC under a third); Feature Envy is a function using
+  more of another class's data than its own; about 70% precision in his case study, with thresholds set per system.
+  Extract Class suggestions: Bavota, De Lucia and Oliveto (2011), chains of methods related by the fields and calls
+  they share.
+    ClassShape: for a class over the thresholds, its functions grouped by the fields they use (what CleanupReview2's
+      G1 did by hand), as the suggested split.  FeatureEnvy per function.  Review only.
+
+  K6. Real faults (about 20): not index checks; what can find them:
+    Concurrency.  Clang's Thread Safety Analysis (-Wthread-safety; GUARDED_BY, REQUIRES on members and functions;
+      static, not interprocedural, so callers declare what they need) and Infer (RacerD's lock consistency for C++;
+      Starvation for deadlocks, mainly a mutex taken twice).  Both need clang; the host builds use g++.  In this
+      IDE: LockConsistency, a member written under a lock in N places and without one in M (RacerD's idea, Engler's
+      N of M: F6); ThreadRole, functions marked by a comment with the thread they run on and the threads they wait for,
+      and a call path from one to a wait for its own thread reported (F1).  The marks are the cost; Review.
+    Lifecycle.  PairedCalls (B3) with posts and their removals (F5).
+    The compiler's wrong programs.  Differential testing: Csmith and YARPGen (random C and C++ programs; YARPGen over
+      220 bugs in GCC, LLVM and Intel's), EMI (Le, Afshari and Su, PLDI 2014: programs equal on an input, made by
+      deleting code it doesn't run; Orion was about 1,500 lines).  Here: the 65 compilers against g++ on the host, the
+      programs run in the emulators.  Tests, not the Analyse command: a plan of its own if wanted.
+    The IDE's check against the build (SmellCheck 95): already a differential run; kept as one.
+
+  K7. Untested code and speed.  Coverage (gcov, used for SmellCheck 93); mutation testing (Mull, on LLVM IR, clang
+  built, can mutate only a git diff's lines) to show tests that run code without checking it.  UntestedDiagnostic: a
+  diagnostic's text no test expects (a cheap proxy for 93, 97 and Appendix A), Review.  Speed is profiling's.
+
+  Also from the tables: unused public fields, enumerators and results no caller reads (7 rows); RetiredName: a name
+  removed in the git history still in a comment (stale comments were 1 of 19 caught); HeaderGuardMismatch.
+
+  What stays uncaught: the same job in wholly other text (K1's last), behaviour that compiles and is wrong (the
+  tests'), and judgement about design.
+
+  Order, by rows covered and cost: RepeatedValueSet with EnumFactScatter and StringDispatch; HelperBypassed (Find
+  Duplicates' matcher is built); HiddenArgumentMember; DataClump and LongParameterList; the unused checks widened;
+  then CoChange (measured first), ClassShape, LockConsistency, RepeatedExpression; ThreadRole, differential and
+  mutation runs last, as plans of their own.
+
 What the IDE has already (checked 2026-11-29; corrected 2026-12-07, Step 0's S6)
 ---------------------------------------------
 
