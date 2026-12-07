@@ -24,6 +24,9 @@
     <ClCompile Include="HiddenArgumentMember.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="DataClump.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -117,6 +120,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="HiddenArgumentMember.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="DataClump.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedStaticFunction.h">

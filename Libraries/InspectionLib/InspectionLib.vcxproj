@@ -25,6 +25,7 @@
     <ClCompile Include="FieldNeverWrittenAfterInit.cpp" />
     <ClCompile Include="LongParameterList.cpp" />
     <ClCompile Include="HiddenArgumentMember.cpp" />
+    <ClCompile Include="DataClump.cpp" />
     <ClCompile Include="UnusedStaticFunction.cpp" />
     <ClCompile Include="ValueTests.cpp" />
     <ClCompile Include="RepeatedValueSet.cpp" />
@@ -58,6 +59,7 @@
     <ClInclude Include="FieldNeverWrittenAfterInit.h" />
     <ClInclude Include="LongParameterList.h" />
     <ClInclude Include="HiddenArgumentMember.h" />
+    <ClInclude Include="DataClump.h" />
     <ClInclude Include="UnusedStaticFunction.h" />
     <ClInclude Include="ValueTests.h" />
     <ClInclude Include="RepeatedValueSet.h" />

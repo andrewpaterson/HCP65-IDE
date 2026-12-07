@@ -37,6 +37,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CFieldNeverWrittenAfterInit`] | A field only set where its object starts, always to the same constant. |
 | [`CLongParameterList`] | A function of eight parameters or more. |
 | [`CHiddenArgumentMember`] | A member set round a function's calls and put back: an argument those calls' code reads. |
+| [`CDataClump`] | Parameters passed together to several functions. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -586,6 +587,27 @@ in CommonLibraries, of 20 read none real; after, 4 and 9.  Of those 13, 6 real (
 down: the parser's `mbMemberName` and `mbLambdaDeclarator`, [`CVcxProject`]'s reading file and folder,
 DuplicatedCode's `mbLiteralsFree`), 7 right as they are (a visitor's context, whose callbacks' signature is fixed;
 a modal flag another class reads through a getter; a value reset round a nested call): 46%.  Review.
+
+## DataClump
+
+AnalysisPlan.txt S3 K4 (a data clump): the parameters of every function's definition, as "type name", each three
+of a function's ([`CDataClump::AddFunction`]) gathering the functions passed it, by identity
+([`CDataClump::GetIdentity`]: a virtual's name, so its overrides count once; another's scope and name, so its
+overloads do), each slot keeping the function that has the three, not its identity's first overload.  Threes passed
+to [`DATA_CLUMP_MINIMUM_FUNCTIONS`] or more join into a clump when passed to the same functions
+([`CDataClump::FindClumps`]); clumps are reported largest first, each only if three of its functions are in none
+reported already, so a function's parameters make one finding, not one for each three of them.  Left out: a buffer's
+plumbing (a name ending in Size, Length, Count, Stride, Data, Address, Buffer, Bytes: [`CDataClump::IsPlumbing`]);
+an output, a pointer or reference not to const named Dest, Out, Status or Result ([`CDataClump::IsOutput`]); three
+of one type named as a value's components, or one letter and a number (r, g, b; psA, psB, psC; x1, y2:
+[`CDataClump::IsComponents`]); a test's function; a clump whose functions' names begin with one word of four
+letters or more ([`CDataClump::IsOneName`]: each class's `Init` in a family, [`LoadBMP`] and [`LoadPNG`]); and fewer than
+[`DATA_CLUMP_HELPERS_PARAMETERS`] parameters between fewer than [`DATA_CLUMP_HELPERS_FUNCTIONS`] functions all of one
+class or one file ([`CDataClump::IsHelpers`]: a context handed down its own helpers).  Measured 2026-12-07 (Release):
+first 103 in HCP65-IDE and 497 in CommonLibraries; with S6's rules and the first three above, 46 and 188, a sample
+of 20 of which was 5 real, 2 small, 12 right as they are, 1 wrong (35%); with the helpers and tests rules, 28 and
+138, which leave out 8 of those 12 and keep the 5 real ones: [`SIDELocation`]'s file, line and column passed to 9
+of [`CIDECodeModel`]'s queries, the float printer's 12 format parameters, the undo log's step key.  Review.
 
 ## Threads
 

@@ -992,6 +992,14 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      another object's, one no other function reads or more than 2 read, nor a function saving 3 or more (a snapshot).
      37 and 82 became 4 and 9; of the 13, 6 real (a reader or two a call or two down: the parser's mbMemberName,
      CVcxProject's reading file and folder), 7 right as they are (a visitor's context, a modal flag): 46%.
+     DataClump done 2026-12-07, Review (Step 5): S6's rules (a family once, plumbing and components out) and five
+     more from reading two samples of 20: a function in its largest clump only; outputs (pszDest) out; one letter and
+     a number (psA, x1) as components; names beginning with one word (LoadBMP, LoadPNG) a family; a small clump of
+     one class's or one file's helpers (under 5 parameters and 6 functions) and tests' helpers out.  103 and 497
+     became 28 and 138.  The second sample, before the last two rules: 5 real (SIDELocation's file, line and column
+     in 9 queries; FloatPrinter's 12 format parameters; the undo log's step key), 2 small, 12 right as they are, 1
+     wrong (35%); the last two rules leave out 8 of those 12 and keep all 5 real ones (the undo log's by its 6
+     functions).  Of the first sample's 3 real ones, they lose VectorShapes' four control points (one file's).
      HelperBypassed done 2026-12-07, Review: 283 and 130 findings; of 20 read, 8 real, 4 small, 8 right as they were
      (static ASCII tests, a loop bound), none wrong; the rules that leave those 8 out are in.  Step 3 is done.
   4. The dead, superseded and speculative code checks (the command's 2), the unused checks widened.
