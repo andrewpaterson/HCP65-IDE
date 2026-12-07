@@ -973,6 +973,8 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      of facts and chains count).  Docs/ide/design/analysis.md has the measurements.
      RepeatedValueSet a Warning 2026-12-07 (question 4).
      UnusedLocal a Warning 2026-12-07 (question 8).
+     UnusedParameter's shared-signature rule narrowed 2026-12-07 (question 9): skipped only when another class's
+     definition uses the same parameter.  No count changed (12 and 116).
      HelperBypassed done 2026-12-07, Review: 283 and 130 findings; of 20 read, 8 real, 4 small, 8 right as they were
      (static ASCII tests, a loop bound), none wrong; the rules that leave those 8 out are in.  Step 3 is done.
   4. The dead, superseded and speculative code checks (the command's 2), the unused checks widened.

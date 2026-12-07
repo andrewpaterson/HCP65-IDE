@@ -10,8 +10,9 @@
 // function's, a member's and a constructor's.  Not a declaration's, a
 // virtual's or an override's, one whose function's address is taken,
 // main's or an unnamed one, nor one of an overload with as many
-// parameters or of a member whose signature another class has, nor a
-// function type's.
+// parameters or of a member whose signature another class has and whose
+// same parameter it uses (CVoid::Load's iSize: CFloat's uses it; both
+// Loads' pi is found), nor a function type's.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnusedParameterDefinitions(void)
@@ -43,8 +44,10 @@ A.cpp:1:20: note: [UnusedParameter] Parameter b of Add(int, int) is never used. 
 A.cpp:3:18: note: [UnusedParameter] Parameter x of Declared(int) is never used.  Remove it (Change Signature).\n\
 A.cpp:8:43: note: [UnusedParameter] Parameter iy of SPoint::SPoint(int, int) is never used.  Remove it (Change Signature).\n\
 A.cpp:10:22: note: [UnusedParameter] Parameter iScale of CShape::Area(int) is never used.  Remove it (Change Signature).\n\
-Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
-  UnusedParameter (review): 4\n", cText.Run(&sz));
+A.cpp:13:39: note: [UnusedParameter] Parameter pi of CFloat::Load(int*, int) is never used.  Remove it (Change Signature).\n\
+A.cpp:14:38: note: [UnusedParameter] Parameter pi of CVoid::Load(int*, int) is never used.  Remove it (Change Signature).\n\
+Analysed 1 files: 0 warnings, 6 for review, 0 suppressed.\n\
+  UnusedParameter (review): 6\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }

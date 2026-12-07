@@ -50,6 +50,34 @@ EInspectionTier CUnusedParameter::GetTier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Parameters by their function, then their place.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareParameterPlaces(const void* pvLeft, const void* pvRight)
+{
+	SParameterPlace*	psLeft;
+	SParameterPlace*	psRight;
+
+	psLeft = (SParameterPlace*)pvLeft;
+	psRight = (SParameterPlace*)pvRight;
+	if (psLeft->iFunction != psRight->iFunction)
+	{
+		return (psLeft->iFunction < psRight->iFunction) ? -1 : 1;
+	}
+	if (psLeft->iLine != psRight->iLine)
+	{
+		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
+	}
+	if (psLeft->iColumn != psRight->iColumn)
+	{
+		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each parameter of a function's definition, in a file analysed, that
 // nothing in the function names.  A parameter in a declaration that isn't
 // a definition has no container, or its class.
@@ -57,18 +85,71 @@ EInspectionTier CUnusedParameter::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 void CUnusedParameter::Inspect(CAnalysis* pcAnalysis)
 {
+	CCPPIndex*				pcIndex;
+	CCPPIndexSymbol*		pcSymbol;
+	CCPPIndexSymbol*		pcFunction;
+	SCPPIndexLocation*		psDeclaration;
+	SParameterPlace*		psParameter;
+	size					i;
+	CArrayParameterPlaces	asParameters;
+	CMapStringInt			cShapes;
+	CMapStringInt			cUsedPositions;
+	CChars					szMessage;
+
+	pcIndex = pcAnalysis->GetIndex();
+	asParameters.Init();
+	FindParameters(pcAnalysis, &asParameters);
+	cShapes.Init();
+	cUsedPositions.Init();
+	CountShapes(pcIndex, &cShapes);
+	FindUsedPositions(pcIndex, &asParameters, &cUsedPositions);
+	for (i = 0; i < asParameters.NumElements(); i++)
+	{
+		psParameter = asParameters.Get(i);
+		if (!psParameter->bCandidate)
+		{
+			continue;
+		}
+		pcSymbol = pcIndex->GetSymbol((size)psParameter->iSymbol);
+		pcFunction = pcIndex->GetSymbol((size)psParameter->iFunction);
+		if (IsSharedShape(&cShapes, &cUsedPositions, pcFunction, psParameter->iPosition))
+		{
+			continue;
+		}
+		psDeclaration = pcSymbol->GetDeclaration();
+		szMessage.Init("Parameter ");
+		szMessage.Append(CAnalysis::GetLocalName(pcSymbol));
+		szMessage.Append(" of ");
+		szMessage.Append(pcFunction->mszKey);
+		szMessage.Append(" is never used.  Remove it (Change Signature).");
+		pcAnalysis->AddFinding(this, pcIndex->GetFileName(psDeclaration->uiFile), psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
+		szMessage.Kill();
+	}
+	cUsedPositions.Kill();
+	cShapes.Kill();
+	asParameters.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every parameter of a function's definition (pasDest), sorted by its
+// function and place, each with its position and whether it is one to
+// report (unused, in a file analysed, its signature not fixed).
+//
+//////////////////////////////////////////////////////////////////////////
+void CUnusedParameter::FindParameters(CAnalysis* pcAnalysis, CArrayParameterPlaces* pasDest)
+{
 	CCPPIndex*			pcIndex;
 	CCPPIndexSymbol*	pcSymbol;
 	CCPPIndexSymbol*	pcFunction;
 	SCPPIndexLocation*	psDeclaration;
-	const char*			szFileName;
+	SParameterPlace*	psParameter;
 	size				i;
-	CArrayInt			aiParameters;
-	CMapStringInt		cShapes;
-	CChars				szMessage;
+	int32				iFunction;
+	int32				iPosition;
 
 	pcIndex = pcAnalysis->GetIndex();
-	aiParameters.Init();
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
 		pcSymbol = pcIndex->GetSymbol(i);
@@ -77,51 +158,45 @@ void CUnusedParameter::Inspect(CAnalysis* pcAnalysis)
 			continue;
 		}
 		psDeclaration = pcSymbol->GetDeclaration();
-		if (!psDeclaration || (psDeclaration->uiFlags & CPPIF_MACRO) || (psDeclaration->iContainer < 0))
+		if (!psDeclaration || (psDeclaration->iContainer < 0))
 		{
 			continue;
 		}
 		pcFunction = pcIndex->GetSymbol((size)psDeclaration->iContainer);
-		if (IsCPPFunctionKind(pcFunction->meKind) && pcAnalysis->IsAnalysed(pcIndex->GetFileName(psDeclaration->uiFile)) && (CAnalysis::GetUses(pcSymbol, -1) == 0) && !IsInFunctionType(pcSymbol, pcFunction) && !IsSignatureFixed(pcIndex, pcFunction))
+		if (!IsCPPFunctionKind(pcFunction->meKind))
 		{
-			aiParameters.Add((int)i);
+			continue;
 		}
+		psParameter = pasDest->Add();
+		psParameter->iSymbol = (int32)i;
+		psParameter->iFunction = psDeclaration->iContainer;
+		psParameter->iLine = psDeclaration->iLine;
+		psParameter->iColumn = psDeclaration->iColumn;
+		psParameter->iPosition = 0;
+		psParameter->bCandidate = !(psDeclaration->uiFlags & CPPIF_MACRO) && pcAnalysis->IsAnalysed(pcIndex->GetFileName(psDeclaration->uiFile)) && (CAnalysis::GetUses(pcSymbol, -1) == 0) && !IsInFunctionType(pcSymbol, pcFunction) && !IsSignatureFixed(pcIndex, pcFunction);
 	}
+	pasDest->TimSort(CompareParameterPlaces);
 
-	cShapes.Init();
-	if (aiParameters.NumElements() > 0)
+	iFunction = -1;
+	iPosition = 0;
+	for (i = 0; i < pasDest->NumElements(); i++)
 	{
-		CountShapes(pcIndex, &cShapes);
-	}
-	for (i = 0; i < aiParameters.NumElements(); i++)
-	{
-		pcSymbol = pcIndex->GetSymbol((size)aiParameters.GetValue(i));
-		psDeclaration = pcSymbol->GetDeclaration();
-		pcFunction = pcIndex->GetSymbol((size)psDeclaration->iContainer);
-		if (IsSharedShape(&cShapes, pcFunction))
+		psParameter = pasDest->Get(i);
+		if (psParameter->iFunction != iFunction)
 		{
-			continue;
+			iFunction = psParameter->iFunction;
+			iPosition = 0;
 		}
-		szFileName = pcIndex->GetFileName(psDeclaration->uiFile);
-		szMessage.Init("Parameter ");
-		szMessage.Append(CAnalysis::GetLocalName(pcSymbol));
-		szMessage.Append(" of ");
-		szMessage.Append(pcFunction->mszKey);
-		szMessage.Append(" is never used.  Remove it (Change Signature).");
-		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
-		szMessage.Kill();
+		psParameter->iPosition = iPosition;
+		iPosition++;
 	}
-	cShapes.Kill();
-	aiParameters.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The functions' shapes counted (pcDest): each function adds one to its
-// overloads' ("CFoo::Make/2": its name with as many parameters) and, a
-// member, to its signature's ("Load(CFileReader*)": its name and
-// parameters in any class).
+// The functions' overload shapes counted (pcDest): each function adds one
+// to its overloads' ("CFoo::Make/2": its name with as many parameters).
 //
 //////////////////////////////////////////////////////////////////////////
 void CUnusedParameter::CountShapes(CCPPIndex* pcIndex, CMapStringInt* pcDest)
@@ -140,9 +215,33 @@ void CUnusedParameter::CountShapes(CCPPIndex* pcIndex, CMapStringInt* pcDest)
 		AppendOverloadShape(pcSymbol, &szShape);
 		pcDest->Put(szShape.Text(), pcDest->Get(szShape.Text(), 0) + 1);
 		szShape.Kill();
-		if (AppendSignatureShape(pcSymbol, &szShape))
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For each member signature ("::Load(CFileReader*)"), the positions of the
+// parameters some definition of it uses, as bits (pcDest).  A position
+// past the 31st isn't counted.
+//
+//////////////////////////////////////////////////////////////////////////
+void CUnusedParameter::FindUsedPositions(CCPPIndex* pcIndex, CArrayParameterPlaces* pasParameters, CMapStringInt* pcDest)
+{
+	SParameterPlace*	psParameter;
+	CChars				szShape;
+	size				i;
+
+	for (i = 0; i < pasParameters->NumElements(); i++)
+	{
+		psParameter = pasParameters->Get(i);
+		if ((psParameter->iPosition >= 31) || (CAnalysis::GetUses(pcIndex->GetSymbol((size)psParameter->iSymbol), -1) == 0))
 		{
-			pcDest->Put(szShape.Text(), pcDest->Get(szShape.Text(), 0) + 1);
+			continue;
+		}
+		if (AppendSignatureShape(pcIndex->GetSymbol((size)psParameter->iFunction), &szShape))
+		{
+			pcDest->Put(szShape.Text(), pcDest->Get(szShape.Text(), 0) | (1 << psParameter->iPosition));
 		}
 		szShape.Kill();
 	}
@@ -151,14 +250,16 @@ void CUnusedParameter::CountShapes(CCPPIndex* pcIndex, CMapStringInt* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcFunction's parameters are another's too: an overload with as
-// many parameters is chosen by their types (CObjectsGuard(const void*)
-// beside CObjectsGuard(const CObjects*)), and a member's signature that
-// another class has is a template's or a macro's contract
-// (Load(CFileReader*)).
+// Whether pcFunction's parameter at iPosition is another's too: an
+// overload with as many parameters is chosen by their types
+// (CObjectsGuard(const void*) beside CObjectsGuard(const CObjects*)), and
+// a member's signature another class has, which uses that parameter, is
+// a template's or a macro's contract (Load(CFileReader*)).  Another class's
+// that doesn't use it either is no reason to keep it (AnalysisPlan.txt
+// question 9).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CUnusedParameter::IsSharedShape(CMapStringInt* pcShapes, CCPPIndexSymbol* pcFunction)
+bool CUnusedParameter::IsSharedShape(CMapStringInt* pcShapes, CMapStringInt* pcUsedPositions, CCPPIndexSymbol* pcFunction, int32 iPosition)
 {
 	CChars	szShape;
 	bool	bShared;
@@ -166,9 +267,13 @@ bool CUnusedParameter::IsSharedShape(CMapStringInt* pcShapes, CCPPIndexSymbol* p
 	AppendOverloadShape(pcFunction, &szShape);
 	bShared = pcShapes->Get(szShape.Text(), 0) > 1;
 	szShape.Kill();
-	if (!bShared && AppendSignatureShape(pcFunction, &szShape))
+	if (bShared || (iPosition >= 31))
 	{
-		bShared = pcShapes->Get(szShape.Text(), 0) > 1;
+		return bShared;
+	}
+	if (AppendSignatureShape(pcFunction, &szShape))
+	{
+		bShared = (pcUsedPositions->Get(szShape.Text(), 0) & (1 << iPosition)) != 0;
 	}
 	szShape.Kill();
 	return bShared;

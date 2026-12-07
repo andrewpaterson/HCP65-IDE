@@ -265,10 +265,13 @@ reader found the first version reporting such a counter.
   definition has its class or none) and that has no reference.  Not when something else sets the signature: a
   virtual function or an override ([`CCPPIndex::FindOverrides`]), a function whose address is taken (a reference that
   isn't a call), `main`; an overload with as many parameters (`CObjectsGuard(const void*)` beside
-  `CObjectsGuard(const CObjects*)`: the type picks it); a member whose name and parameters another class has (a
-  template's or a macro's contract, `Load(CFileReader*)`); a function type's parameter, `void (M::*)(int x, int y)`
-  (its name is in the function's key).  The shared-signature rule also hides a few real ones ([`CClasses::Init`]), the
-  price of not reporting the `Load` and `Save` families.
+  `CObjectsGuard(const CObjects*)`: the type picks it); a member whose name and parameters another class has and
+  whose same parameter, by position, that class's definition uses (a template's or a macro's contract,
+  `Load(CFileReader*)`); a function type's parameter, `void (M::*)(int x, int y)` (its name is in the function's
+  key).  The shared-signature rule was narrowed to "and uses it" on 2026-12-07 (the user, question 9): a parameter no
+  class with the signature uses is reported in each.  It changed no count (12 and 116): every shared signature it
+  hid has a class that uses the parameter, so [`CClasses::Init`] is still hidden, as seven other `Init(CObjects*)`
+  use theirs.
 - **UnusedPrivateMember**: a member the index flags [`CPPIF_PRIVATE`] where its class declares it (CommonLibraries,
   2026-12-07; [`CCPPAccess::DeclaredAccess`], a friend isn't a member): a function nothing calls but its own body,
   a field (or static member) nothing reads.  Not a constructor, destructor or operator (made private to forbid

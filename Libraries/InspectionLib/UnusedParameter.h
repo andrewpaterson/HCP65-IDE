@@ -22,14 +22,31 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __UNUSED_PARAMETER_H__
 #include "CppCompilerLib/CPPIndex.h"
 #include "BaseLib/MapStringInt.h"
+#include "BaseLib/ArrayTemplate.h"
 #include "Inspection.h"
+
+
+//A parameter of a function's definition, with its place among the function's parameters.
+struct SParameterPlace
+{
+	int32	iSymbol;
+	int32	iFunction;
+	int32	iLine;
+	int32	iColumn;
+	int32	iPosition;
+	bool	bCandidate;
+};
+
+
+typedef CArrayTemplate<SParameterPlace>	CArrayParameterPlaces;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A parameter of a function's definition its body never names.  Not a virtual function's or an override's (the
 //signature is the family's), nor one whose address is taken (a function pointer's type sets it), nor main's.  Not
 //one of an overload with as many parameters (the types choose it), nor of a member whose signature another class
-//has too (a template's or a macro's contract, Load(CFileReader*)).  A function type's parameter isn't one.
+//has too and whose same parameter it uses (a template's or a macro's contract, Load(CFileReader*)).  A function
+//type's parameter isn't one.
 class CUnusedParameter : public CInspection
 {
 public:
@@ -40,8 +57,10 @@ public:
 protected:
 	bool			IsSignatureFixed(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction);
 	bool			IsInFunctionType(CCPPIndexSymbol* pcParameter, CCPPIndexSymbol* pcFunction);
+	void			FindParameters(CAnalysis* pcAnalysis, CArrayParameterPlaces* pasDest);
 	void			CountShapes(CCPPIndex* pcIndex, CMapStringInt* pcDest);
-	bool			IsSharedShape(CMapStringInt* pcShapes, CCPPIndexSymbol* pcFunction);
+	void			FindUsedPositions(CCPPIndex* pcIndex, CArrayParameterPlaces* pasParameters, CMapStringInt* pcDest);
+	bool			IsSharedShape(CMapStringInt* pcShapes, CMapStringInt* pcUsedPositions, CCPPIndexSymbol* pcFunction, int32 iPosition);
 	void			AppendOverloadShape(CCPPIndexSymbol* pcFunction, CChars* pszDest);
 	bool			AppendSignatureShape(CCPPIndexSymbol* pcFunction, CChars* pszDest);
 };
