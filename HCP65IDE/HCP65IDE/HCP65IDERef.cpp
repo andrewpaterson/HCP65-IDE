@@ -20,6 +20,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/LogString.h"
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/Objects.h"
 #include "WinRefLib/WinRefWindowFactory.h"
@@ -109,6 +111,11 @@ int __cdecl main(int argc, char* argv[])
 			cRefInput.Init();
 			bResult = RunIDE(&pNativeFactory, &cRefInput, &aszSolutions);
 			cRefInput.Kill();
+		}
+		if (pNativeFactory->NumPixelsMisuses() > 0)
+		{
+			//Something drew on a canvas, or read it, while its pixels were lent (CCanvas::BeginPixels).
+			bResult = gcLogger.Error2(__METHOD__, " Canvases were drawn on while their pixels were lent [", IntToString(pNativeFactory->NumPixelsMisuses()), "] times.", NULL);
 		}
 		ORoot()->Remove(pNativeFactory);
 		pNativeFactory = NULL;
