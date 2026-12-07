@@ -941,6 +941,10 @@ TestInspectionLib: code each check must flag and code like it that it must not),
   1. The command, with one check: InspectionLib, hcp65index -analyse and Build.Analyse, the Build pane's lines, two
      tiers and summary, suppression comments; UnusedStaticFunction as the first check, since the index answers it
      exactly.
+     Done 2026-12-07: InspectionLib and TestInspectionLib, hcp65index -analyse, Build > Analyse Solution with the IDE
+     checks analyse and analyse-edited, the pages Docs/ide/analysis.md and Docs/ide/design/analysis.md.
+     UnusedStaticFunction finds nothing in CommonLibraries or HCP65-IDE.  Suppression is read from the file's text,
+     not CSourceFile::GetComments (the design page says why); the last run's counts are the IDE session's only.
   2. R1: the solution's fingerprints and the groups of identical functions and runs (question 10: repetition
      first after the framework).
   3. The same knowledge in other text: RepeatedValueSet with EnumFactScatter, and HelperBypassed, with Step 0b
