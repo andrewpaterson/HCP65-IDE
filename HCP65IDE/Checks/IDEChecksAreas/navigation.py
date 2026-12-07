@@ -594,7 +594,7 @@ CHECKS = [
 		         'edit:press:Left Control,edit:tap:Tab,edit:release:Left Control,printtabs,edit:press:Left Control,edit:press:Left Shift,edit:tap:Tab,edit:release:Left Shift,edit:tap:Cursor Up,edit:tap:Cursor Up,edit:printchooser,'
 		         'edit:release:Left Control,printtabs,edit:press:Left Alt,edit:tap:Cursor Left,edit:release:Left Alt,printtabs,edit:press:Left Control,edit:tap:E,edit:release:Left Control,edit:printchooser,edit:tap:Enter,edit:print'},
 		[r'^Chooser: Switcher$', r'^  >Shapes\.h \| ', r'^Chooser: none$', r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$', r'Shapes\.h \(focus\) line 1: ',
-		 r'^Tabs: Shapes\.cpp Shapes\.h >Main\.cpp$', r'^Chooser: Switcher$', r'^  >Watch 3 \| $', r'^Tabs: Shapes\.cpp Shapes\.h >Main\.cpp$', r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$',
+		 r'^Tabs: Shapes\.cpp Shapes\.h >Main\.cpp$', r'^Chooser: Switcher$', r'^  >Watch 4 \| $', r'^Tabs: Shapes\.cpp Shapes\.h >Main\.cpp$', r'^Tabs: Shapes\.cpp >Shapes\.h Main\.cpp$',
 		 r'^Chooser: Recent Files$', r'^  >Main\.cpp \| ', r'^   Shapes\.cpp \| ', r'Main\.cpp \(focus\) line 1: '], [r'ERROR']),
 	('switcher-close', {
 		#Delete in the Switcher closes the selected file and leaves the Switcher open, the row that took its place

@@ -21,7 +21,8 @@ build writes beside it, its debug info and its map; a configuration that links a
 ## The Profiler
 
 When a profiled run ends, the **Profiler** tool window shows the configuration's profile, as IntelliJ IDEA's opens
-on what its profiler recorded; Show Profile (in the Debug menu) shows it at any time.  It has two tabs:
+on what its profiler recorded; Show Profile (in the Debug menu) shows it at any time.  It is a tool window as the
+others are, in the View menu and on its side's stripe.  It has two tabs:
 
 - **Functions**: each function the profile measured, with its own cycles (its lines' code and the runtime routines
   they called), its total cycles (with everything it called) and its calls, the most own cycles first.  Its context
@@ -32,7 +33,7 @@ on what its profiler recorded; Show Profile (in the Debug menu) shows it at any 
 
 A double click (or Enter) on a function goes to the first line of it that was measured.  While the Profiler is open,
 each editor shows its lines' cycles in the gutter, after the line numbers (the code of every function on the line
-added up: `1.2k` for 1200, `34k` and `5M` for more); closed, they go.  A function is named by its label as the C++
+added up: `1234` as it is, then `34k` from 10,000 and `56M` from 10 million); closed, they go.  A function is named by its label as the C++
 name it is of: `Sum`, `CCounter::Add`.
 
 The profile is the [profile file](../compiler/reference/listings.md#the-profile-file), so the Profiler shows one the

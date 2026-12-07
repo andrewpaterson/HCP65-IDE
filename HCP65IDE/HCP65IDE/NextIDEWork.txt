@@ -799,6 +799,12 @@ after every commit.
    building.md's -no-profile and UseProfile; the optimiser page's profile-guided optimisation.
 8. Everything again: TestCppCompilerLib, the Lib65 suites' profiles unchanged, TestEmulatorDebugLib, TestHCP65Lib
    and the card rebuilt, both emulators rebuilt (the protocol's version), TestBuildLib, and all of the IDE's checks.
+   Done 2026-12-07, after the pull of the other machine's work: TestCppCompilerLib 282,945 run, 0 failed; the Lib65
+   profiles as step 0 says; TestEmulatorDebugLib 989, 0 failed; the kernal and boot rebuilt, TestHCP65Lib 3,471, 0
+   failed, its cards written again; both emulators and the IDE rebuilt; TestBuildLib 1,463, 0 failed; the IDE's
+   checks 775 of 776 passed, all but configuration-box, which isn't item 17's (it doesn't set its configuration, so
+   it gets whichever the machine's ModPlay workspace last chose: here Release).  The tool window checks now list the
+   Profiler.
 
 Questions for me while it is built (asked 2026-12-07; each is built as recommended until I answer, the first choice
 the recommendation):
@@ -861,8 +867,10 @@ Q20 The Functions tab is sorted from its context menu (Sort by Name, Own Cycles,
     made to take clicks (WindowLib's CTreeTable).
 Q21 A line's note in the gutter is its cycles, whole: 1234, then 12k, then 12M; IntelliJ's shows time.  a. As that.
     b. Time at the configuration's clock.  c. A share of the run (12%).
-Q22 Show Profile (the configuration's file in the Profiler) is in the Debug menu with Profile; the Profiler opens
-    by itself when a profiled run ends.  a. As that.  b. The Profiler in View > Tool Windows too.
+Q22 Show Profile (the configuration's file in the Profiler) is in the Debug menu with Profile.  The Profiler is a
+    tool window as the others are, in the View menu and on its side's stripe from the start, as IntelliJ's; it opens
+    by itself when a profiled run ends.  a. As that.  b. Hidden until a profile is shown, as the debugger's windows
+    are until a session starts.
 
 
 18. Paths shown relative to the folder above a file's repository: built 2026-12-07
