@@ -54,9 +54,15 @@ A GCC configuration (`Release|GCC-x64`) is read with Linux's headers, which on W
 with `g++` installed (`sudo apt install build-essential`), read through `\\wsl$`.  Without one, the Indexing tab says
 so in one line and the configuration's `#include <...>` lines are skipped.
 
+Install the Vulkan SDK too (LunarG's): the IDE is built with its headers, found through `VULKAN_SDK`, which its
+installer sets.  Running needs only a graphics driver, and only with `-vulkan`.
+
 Open `HCP65-IDE\HCP65IDE\HCP65IDE.sln`, choose the **Release** configuration and the **MSVC-x64** platform, and
 build the solution.  The IDE is `HCP65-IDE\HCP65IDE\x64\Release\HCP65IDE.exe`, with `hcp65build.exe` and
 `hcp65index.exe` beside it.
+
+`HCP65IDE.exe -vulkan` draws the IDE's windows with Vulkan and presents them through a swapchain, if there's a
+device that can; otherwise, and without it, they are drawn with GDI.
 
 Start it from Visual Studio (Ctrl+F5), which runs it in the project's folder, `HCP65-IDE\HCP65IDE\HCP65IDE`, or
 from a command prompt in that folder:
