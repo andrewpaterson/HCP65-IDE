@@ -44,6 +44,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "NeverOverriddenVirtual.h"
 #include "TemplateOneInstantiation.h"
 #include "RedundantDeclaration.h"
+#include "UnreachableCode.h"
 #include "Analysis.h"
 
 
@@ -129,7 +130,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[18];
+	CInspection*	apcInspections[19];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -150,7 +151,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[15] = NewMalloc<CNeverOverriddenVirtual>();
 	apcInspections[16] = NewMalloc<CTemplateOneInstantiation>();
 	apcInspections[17] = NewMalloc<CRedundantDeclaration>();
-	for (i = 0; i < 18; i++)
+	apcInspections[18] = NewMalloc<CUnreachableCode>();
+	for (i = 0; i < 19; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

@@ -50,6 +50,7 @@ to date.
 | NeverOverriddenVirtual (review) | A virtual function, not a destructor, that overrides nothing and nothing overrides.  A library's may be overridden by a solution not open. | Make it an ordinary function. |
 | TemplateOneInstantiation (review) | A program's class template only ever used with one set of arguments. | Make it a class of those arguments. |
 | RedundantDeclaration (review) | A function declared in two files or more: each declaration a copy to keep in step.  Listed once, at the first. | Declare it once, in a header the others include. |
+| UnreachableCode (review) | A statement after a `return`, `break`, `continue`, `goto` or `throw` in the same block.  Not one a `case`, `default` or label starts, nor one after a jump inside an `#if`. | Delete it, or move it before the jump. |
 
 ## Keeping a finding out
 

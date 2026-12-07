@@ -28,6 +28,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CConstantParameter`], [`CConstantResult`] | A parameter every call passes the same constant; a function that always returns success. |
 | [`CSingleImplementation`], [`CNeverOverriddenVirtual`], [`CTemplateOneInstantiation`] | An abstract class with one derived class, a virtual nothing overrides, a template with one set of arguments. |
 | [`CRedundantDeclaration`] | A function declared in two files or more. |
+| [`CUnreachableCode`] | A statement after a jump in its block. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -399,6 +400,14 @@ one file aren't reported: all 14 found were a function and a template the index 
 `template<class M> Get(OIndex)`).  Measured 2026-12-07 (Release): none in HCP65-IDE; 35 in CommonLibraries, 34 of
 them tests' helpers each test file declares for itself (`StartCapturingLog` in 6 files), and the Linux sockets'
 `SocketHandle`.  All true by construction; Review until it is settled whether tests' helpers want a header.
+
+## UnreachableCode
+
+AnalysisPlan.txt S1 (Liu's dead code): a statement after a `return`, `break`, `continue`, `goto` or `throw` in the
+same block ([`SCPPIndexStatement`]'s block), reported at that statement.  Not one a `case`, `default` or label
+starts, nor an empty one.  The one found, in [`CMSVCBuild`], followed a `return` inside `#ifndef _WIN32`: under
+Windows the rest runs.  So a jump inside an `#if` isn't judged ([`CAnalysis::IsConditional`]).  Measured 2026-12-07
+(Release): none in either repository after that.  Review until it has found some.
 
 ## Threads
 
