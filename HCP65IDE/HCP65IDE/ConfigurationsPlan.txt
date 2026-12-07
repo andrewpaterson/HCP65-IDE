@@ -1085,6 +1085,14 @@ What Microsoft's pages say (read 2026-11-27, the Windows machine not starting; a
   W3. A project with groups for configurations it doesn't list (a Release|GCC-x64 ItemDefinitionGroup, HCP65Compile
      and HCP65Link tags): after a file is added and a property changed in Visual Studio, and the project saved, are
      they still there, byte for byte?  The idea, C1 and C7 all lean on it.
+     Passed in Visual Studio 2019 on Windows, 2026-12-07 (the user, LogiCim-W3.sln): it loads with no warning, and
+     after a property changed (PreprocessSuppressLineNumbers) and a file added (TestPresence.cpp), saved, the project
+     differs only by those, all four GCC-x64 groups, the HCP65C816 group, the HCP65Compile and HCP65Link tags, the
+     ExcludedFromBuild lines and the sheet's import kept; the .filters gained the file and a None row for the sheet.
+     Not byte for byte: the save made the file CRLF and split each empty element over two lines (as W1 found), which
+     a check of what a project says ignores.  The contingency (a sheet of its own) isn't needed.  Its build failed
+     only for vulkan/vulkan.h: LogiCim-W3.vcxproj is a copy from 2026-11-27, before the Vulkan include folder and
+     VulkanLib reached LogiCim.vcxproj (Vulkan.txt step 6).
   W4. (Its ConfigurationType half isn't wanted since question 15 became B.)  A project whose ConfigurationType is in
      one PropertyGroup Label="Configuration" with no condition, and whose sheet is imported in one ImportGroup
      Label="PropertySheets" with no condition: does it load, build each configuration, show the sheet in Property
@@ -1092,6 +1100,11 @@ What Microsoft's pages say (read 2026-11-27, the Windows machine not starting; a
   W5. A .sln whose platforms are renamed MSVC-x64 and MSVC-x86, its ActiveCfg lines still x64 and Win32: Visual
      Studio's lists, a build from it, and MSBuild Solution.sln /p:Platform=MSVC-x64.  C11-2.  Also what a project
      itself named Release|MSVC-x64 does: question 1 says it fails with MSB8006, which nobody has checked.
+     Passed in Visual Studio 2019 on Windows, 2026-12-07 (the user): LogiCim-W5.sln's configuration box lists
+     Release with MSVC-x86 and MSVC-x64, and Configuration Manager shows each project's x64 or Win32.  Its own build
+     fails at the link (LNK1104, VulkanLib.lib), as the solution is a copy from 2026-11-27 without VulkanLib, which
+     LogiCim.vcxproj now references; the renamed LogiCim.sln itself builds Release|MSVC-x64 in Visual Studio (W1).
+     The project named Release|MSVC-x64 is still untried.
 
 
 Questions (for me, one at a time)
