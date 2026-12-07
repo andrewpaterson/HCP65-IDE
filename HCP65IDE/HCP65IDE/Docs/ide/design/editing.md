@@ -21,6 +21,34 @@ Model](code-model.md).  When the tab is made it turns on the selected text's occ
 ([`CTextArea::SetHighlightOccurrences`]) and makes itself the editor's source of syntax ranges
 ([`CTextArea::SetSelectionRanges`]).
 
+## The colours
+
+<!-- tests TestCppHighlighterSource TestCppHighlighterSplices TestCppHighlighterRespelledAndRawTokens
+TestCppHighlighterInactiveGroups TestCppHighlighterNames TestCppHighlighterHeaderIncludedTwice -->
+
+The edits thread colours a file from the same parse it indexes ([The Code Model](code-model.md#the-edits-thread)):
+CppCompilerLib's [`CCPPHighlighter`] makes a sorted list of spans ([`SCPPHighlight`]: line, column, length, kind and
+whether it is a declaration) from the preprocessor's side tables and the parser's tokens and tree.  The kinds
+([`ECPPHighlight`]) are the comments, the lines conditional compilation skipped, directives, a macro's name where it
+is used, keywords, operators, numbers, characters and strings, and each kind of name the parser looked up: a class,
+an enum and its enumerators, a function, a variable, a field, a parameter, a label, a member of a type the parser
+doesn't know, and a name it didn't find.  A name's declaration is marked ([`CPPHF_DECLARATION`]), so the editor can
+draw it apart `#!case TestCppHighlighterSource`.  A macro's expansion is coloured at its name and its arguments as
+written, and a string continued over a splice has a span on each line `#!case TestCppHighlighterSplices`.
+
+A span is as long as its token is written, not as the compiler holds it: an identifier's universal character names
+count as they are in the source, over a splice too, and a raw string's backslashes and new lines are its own, with a
+span on each of its lines `#!case TestCppHighlighterRespelledAndRawTokens`.  A skipped group is inactive from the
+line after the directive that starts skipping to the line before the one that stops it, its comments and nested
+conditionals too; blank lines have no span, and a comment after skipped code keeps its own
+`#!case TestCppHighlighterInactiveGroups`.  Namespaces, typedefs, type parameters, built-in types with identifier
+names, and identifiers the parser doesn't look up (attribute names) have their kinds; `override` and `final` are
+keywords where they are specifiers and names elsewhere `#!case TestCppHighlighterNames`.  A header included twice is
+skipped the second time by its include guard, but what its first inclusion compiled isn't shown as skipped: only
+lines no inclusion compiled are `#!case TestCppHighlighterHeaderIncludedTwice`.
+
+The preprocessor's tables the spans come from are in [the front end's design](../../compiler/design/front-end.md).
+
 ## Selection
 
 The selection was built from Selection.txt in nine steps, each a commit, all on 2026-11-12 (the plan is in the
@@ -57,9 +85,12 @@ selected text's own occurrences.
 
 ### Extend Selection's syntax
 
+<!-- tests TestCppHighlighterSyntaxRanges -->
+
 The parse the edits thread makes for an edited file's colours also gives every syntax node's range
 ([`CCPPHighlighter::FindSyntaxRanges`]): each node whose first and last tokens are written in that file (not made
-by a macro, not from another file), as lines and columns, sorted.  A node ending in a macro's tokens has none.  The
+by a macro, not from another file), as lines and columns, sorted, each once.  A node ending in a macro's tokens has none
+`#!case TestCppHighlighterSyntaxRanges`.  The
 thread puts them in [`SIDEEditedFile::asSyntaxRanges`]; the tab converts them once to ranges of its text
 ([`CIDEEditorTab::masSyntaxRanges`]) and gives Extend Selection those around the selection, mixed with the text's
 own ranges (inside a string or a comment the parser has no nodes).  Lines and columns rather than bytes, as the

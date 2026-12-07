@@ -9,8 +9,8 @@ Part 1: the compiler's IDE parts written up
 -------------------------------------------
 
 Added 2026-12-05 and planned 2026-12-06 as NextIDEWork.txt's item 15; moved here on 2026-12-07, as it is
-documentation, not an IDE feature, and has no IDE code.  The pages it writes are the IDE's (Docs/ide/design).  Not
-built; not built until I say so.
+documentation, not an IDE feature, and has no IDE code.  The pages it writes are the IDE's (Docs/ide/design).  Built
+2026-12-07 (below).
 
 From CommonLibraries' CompilerDocsPlan.txt (decision 7): the compiler's pages are to say what every one of its tests
 shows, but the parts of CppCompilerLib only the IDE uses are left to the IDE's pages, and I asked for them to
@@ -55,6 +55,29 @@ d. Of the parser's tests only TestCppParserRecovery and TestCppParserErrorRecove
 
 Checks when built: check_test_coverage.py -page on each page changed, with every one of these tests homed exactly
 once and none planned; the site's strict build with the pages; the cpp blocks, if any, through hcp65index -examples.
+
+Built 2026-12-07.  41 tests, not 37: TestCppIndex has 32 (the list above missed TestCppIndexWriteRead,
+TestCppIndexPrivateMember, TestCppIndexSuppressions and TestCppIndexBodies).  Their homes: code-model.md's The index
+(Symbols, Places, The class hierarchy and template families, Macros), The semantic pass (and A kept check) and A file
+that doesn't parse; editing.md's The colours and Extend Selection's syntax; analysis.md's Suppression and
+DuplicatedCode, the checks that read what those two tests show.  compiler_tests.py leaves out only TestCPPSyntaxBlock
+and TestCppErrors (UNWRITTEN_ENTRY_POINTS, is_unwritten, all_tests(unwritten=...)), until CompilerDocsPlan.txt's step
+41.  front-end.md links to the three sections; CompilerDocsPlan.txt's 3b, decision 7 and step 41 say so.  Checked:
+check_test_coverage.py -strict and -page on each page, the unit tests of the tools, the site's build.  No cpp blocks.
+
+Questions for me from building it (asked one at a time, the recommended answer first):
+  Q1. TestCPPSyntaxBlock and TestCppErrors are still left out, now as "unwritten" until step 41, rather than homed as
+      planned in a tests-planned comment (which the strict check refuses).  Recommended: keep it so until step 41 is
+      built; the other way is to build step 41 now.
+  Q2. TestCppIndexSuppressions and TestCppIndexBodies are homed on analysis.md, beside the checks that use what they
+      show, not on code-model.md as (a) said.  Recommended: keep them there; code-model.md's Gathering and merging
+      links to them.
+  Q3. CCPPIndex, CCPPSemanticPass and CCPPHighlighter have no "//Design page:" line (DocsPlan.txt G1).  Their design
+      is now on the IDE's pages, in another repository.  Recommended: add "//Design page: HCP65-IDE's
+      Docs/ide/design/code-model.md" (editing.md for the highlighter), the repository named, as their pages are now;
+      the other way is to leave them without one.
+  Q4. front-end.md's record of the reference still says the 2709 tests left out "the IDE's own parts": true of that
+      count when it was made.  Recommended: leave the record as it is.
 
 
 Part 2: the pictures

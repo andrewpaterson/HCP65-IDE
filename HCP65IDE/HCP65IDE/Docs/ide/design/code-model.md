@@ -14,50 +14,195 @@ refactoring ask it; none of them reads C++ as text.
 
 ## The index
 
-[`CCPPIndex`] is the compiler's, not the IDE's: the IDE drives it and shows what it finds.  A symbol is the same
-symbol in every translation unit that names it, matched by its key ([`CCPPSymbolKey`]): its qualified name, a
-function's with its parameter types (`#!text CChars::Append(char const*)`), and a local's the place it is declared
-(`#!text @File.cpp:12:5`), and a macro's `#` and its name (`#!text #MAX_ITEMS`).
+[`CCPPIndex`] is the compiler's, not the IDE's: the IDE drives it and shows what it finds.  Its tests are
+TestCppCompilerLib's TestCppIndex, each written up below under what it shows.
+
+### Symbols
+
+<!-- tests TestCppIndexUnits TestCppIndexSignatures TestCppIndexConstructorDefinitions
+TestCppIndexVariableTemplateSpecialisation TestCppIndexLabels -->
+
+A symbol is the same symbol in every translation unit that names it, matched by its key ([`CCPPSymbolKey`]): its
+qualified name, a function's with its parameter types (`#!text CChars::Append(char const*)`), and a local's the
+place it is declared (`#!text @File.cpp:12:5`), and a macro's `#` and its name (`#!text #MAX_ITEMS`).  Two units
+that declare the same class have the same symbols, overloads are kept apart by their parameter types, and a
+definition is found from its declarator, whatever the parser looked its name up as `#!case TestCppIndexUnits`.
+
+A function's key doesn't depend on how its declaration is spelled: `const` before or after the type, a top level
+`const`, `(void)` or `()`, the parameters' names and defaults.  Without the semantic pass, a call is the overload
+its number of arguments fits; a call that number doesn't decide is a reference of each overload it could be,
+flagged [`CPPIF_AMBIGUOUS`] `#!case TestCppIndexSignatures`.  A constructor defined outside its class
+(`#!text CTank::CTank(int)`) is that overload's definition, though its name finds the class's own name inside the
+class, and the class before the `::` is a use of the class `#!case TestCppIndexConstructorDefinitions`.  A variable
+template's explicit specialisation (`#!text template<> int gmPi<int> = 3;`) is another declaration of the variable
+template, and its use a reference of it `#!case TestCppIndexVariableTemplateSpecialisation`.  A label is a symbol
+of its function (its scope, [stmt.label] 1): the labelled statement declares it, each `goto`, before or after it, is
+a reference, and another function's label of the same name, or a lambda's, is another symbol
+`#!case TestCppIndexLabels`.
+
+[`CCPPIndex::FindSymbolAt`] gives the symbol whose name is written at a line and column, and nothing between names.
+
+### Places
+
+<!-- tests TestCppIndexUsageTypes TestCppIndexContainers TestCppIndexWriteRead TestCppIndexCLinkage
+TestCppIndexInternalLinkage TestCppIndexPrivateMember TestCppIndexOffsetof -->
 
 Each symbol ([`CCPPIndexSymbol`]) has its places ([`SCPPIndexLocation`]): the file, line, column and length of each
 time its name is written, with
 
 - its role ([`ECPPIndexRole`]): a declaration, a definition or a reference;
 - its usage ([`ECPPUsageType`]): a call, a read, a write, a base class, a field's type, a template argument, a
-  documentation page's reference and so on, worked out from the syntax round it, as IntelliJ groups Find Usages;
-- the class or function definition it is in;
-- flags: a call the parser can't tell the overload of (a reference of each it could be), a name a macro made, a
-  declaration inside `extern "C"`, a name in a template's body that an instance resolved, and a free function's
-  declaration with internal linkage ([`CPPIF_INTERNAL`]: `static`, or in an unnamed namespace), whose key another
-  file's function of the same name shares ([Analysis](analysis.md)).
+  documentation page's reference and so on, worked out from the syntax round it, as IntelliJ groups Find Usages.
+  A type named in a declaration is that declaration's kind (a field's, a parameter's, a local's, a global's, a
+  function's, a typedef's, a base class); a cast's type is a type in an expression; a variable is read or written
+  and a function called.  A class in a template's arguments, however deep, is a template argument wherever the
+  template is named (a variable's type, a base class, a typedef, a call, `sizeof`, a type parameter's default)
+  `#!case TestCppIndexUsageTypes`.  `#!text offsetof`'s member (`__builtin_offsetof`, as MinGW's and `g++`'s
+  `<stddef.h>` write it) is a read of the field, each name of a path (`#!text p.a[1]`) its own class's
+  `#!case TestCppIndexOffsetof`;
+- the class or function definition it is in: a member's declaration is in its class, a use in the function whose
+  body has it, a global's declaration in nothing `#!case TestCppIndexContainers`;
+- flags:
+    - [`CPPIF_AMBIGUOUS`]: a call the parser can't tell the overload of (above);
+    - [`CPPIF_MACRO`]: a name a macro made (below);
+    - [`CPPIF_C_LINKAGE`]: a function or variable declared inside `extern "C"`, braced or not, in a namespace too,
+      whose label is only its name; not inside `extern "C++"`, a class's members, or the definition outside it
+      `#!case TestCppIndexCLinkage`;
+    - [`CPPIF_INTERNAL`]: a free function's declaration or definition with internal linkage (`static`, or in an
+      unnamed namespace), whose key another file's function of the same name shares
+      ([Analysis](analysis.md)); not a static member, a member of a class in an unnamed namespace, a static
+      variable or an `extern` function `#!case TestCppIndexInternalLinkage`;
+    - [`CPPIF_PRIVATE`]: a class's private member where its class declares it, those before any access specifier
+      and those after `private:`; not a struct's, a public or protected one, a friend, the definition outside the
+      class or a local `#!case TestCppIndexPrivateMember`;
+    - [`CPPIF_WRITE_READ`]: a write whose expression's value is used, so a read too (an increment in a condition,
+      an assignment compared); not one that is a statement of its own, a `for`'s increment or a comma's left side
+      `#!case TestCppIndexWriteRead`;
+    - a name in a template's body that an instance resolved (below).
+
+### The class hierarchy and template families
+
+<!-- tests TestCppIndexOverrides TestCppIndexRemoveFile TestCppIndexRemoveFileHierarchy
+TestCppIndexTemplateInstances -->
 
 The class hierarchy is kept from what each file says (a class's bases, a function declared virtual), so it can be
-forgotten with the file ([`CCPPIndex::RemoveFile`]); [`CCPPIndex::FindOverrides`] answers from it.
-[`CCPPIndex::FindFamily`] answers from the places an instance resolved: a family is the members of different
-classes one template's body names by one name (`mp->Init()` in `CHolder<M>`), which a refactoring must change
-together.
+forgotten with the file ([`CCPPIndex::RemoveFile`]); [`CCPPIndex::FindOverrides`] answers from it.  The overrides of
+a virtual member function are those with its name and parameters up and down its class's hierarchy, siblings too,
+whichever unit (and whichever class of them) said `virtual` or `override`; a function no class made virtual has
+none, nor has one in an unrelated class.  `override` and `final` say a function
+overrides a virtual one; with none virtual above it, they override nothing (an error), so no one of the family
+overrides another `#!case TestCppIndexOverrides`.  A file that changed is forgotten and indexed again: its old
+places go, the other files' stay and its new ones are found `#!case TestCppIndexRemoveFile`; its bases and virtual
+declarations go with it, so indexed again without them nothing overrides, while another file's are kept
+`#!case TestCppIndexRemoveFileHierarchy`.
+
+What a name in a template's body names depends on the arguments: `mp->Init()` in `CHolder<M>` is `CFoo::Init` in
+`CHolder<CFoo>` and `CBar::Init` in `CHolder<CBar>`.  It is a reference of each, in whichever unit the instance is,
+so Find Usages and Rename of either have it: when the unit that indexed the template's header has no instance, and
+when one unit has two.  [`CCPPIndex::FindFamily`] answers from those places: a family is the members of different
+classes one template's body names by one name, which a refactoring must change together.  A class with the same
+member that no instance uses is in no family, nor is the template's own member
+`#!case TestCppIndexTemplateInstances`.
+
+### Macros
+
+<!-- tests TestCppIndexMacroNames TestCppIndexMacroPlaces -->
 
 A macro is one symbol for its name, whatever `#define`s it ([`CCPPIndex::GatherMacros`], from the places the
 preprocessor records, [`SMacroPlace`]): each `#define` a definition, and as references each expansion, each name in
 another `#define`'s body that is a macro there, each `#ifdef`, `#ifndef` and `defined()` test and each `#undef`, of
 usages [`CPPUT_MacroUse`], [`CPPUT_MacroTest`] and [`CPPUT_MacroUndef`].  A name `##` pasting makes is placed at the
-use of the macro that pasted it, flagged as a name a macro made.  The macros are gathered before the unit's other
-names, so where a macro's use declares something (`ARRAY_BLOCK(...)` declaring a class) the macro is the symbol at
-that place.  What only the configuration or the compiler defines has no definition.
+use of the macro that pasted it, flagged as a name a macro made, the use itself first there
+`#!case TestCppIndexMacroPlaces`.  The macros are gathered before the unit's other names, so where a macro's use
+declares something the macro is the symbol at that place.  A class whose name a macro makes, as BaseLib's
+`ARRAY_BLOCK` made [`CArrayBlock`] and, included again, [`CArrayLargeBlock`], is defined where the macro was used
+([`CPPIF_MACRO`]), so Go to Class and Go to Definition find it; the names a macro's body only uses aren't references
+`#!case TestCppIndexMacroNames`.  What only the configuration or the compiler defines has no definition.
+
+### Gathering and merging
 
 A unit is gathered without touching the index ([`CCPPIndex::Gather`] into a [`CCPPIndexUnit`]), so units are
 gathered on several threads at once, and then merged ([`CCPPIndex::Merge`]) one at a time.  A header's names are
 the same in every unit that includes it, so a unit skips the names of a file another unit has indexed already
 ([`CCPPIndexedFiles`]); it keeps the names its semantic pass resolved there, because a template's body is typed
-only in the units that instantiate it.
+only in the units that instantiate it.  The index also keeps each file's `//noinspection` comments and function
+bodies for the checks ([Analysis](analysis.md#suppression)).
+
+## The semantic pass
+
+<!-- tests TestCppIndexSemanticPass TestCppSemanticPassQueued TestCppSemanticPassDeclarations
+TestCppSemanticPassExceptionsOff TestCppSemanticPassLambdaBodies TestCppSemanticPassUndeclaredTypes
+TestCppSemanticPassHost TestCppSemanticPassEnumeratorChain TestCppIndexSemanticPassWarnings -->
 
 The parser alone can't say what `o.Init()` names or which overload `f(x)` calls.  [`CCPPSemanticPass`] runs the
 compiler's own type checker over the unit, checking only (no code made; for [`CPPT_Host`] unless the
-configuration is a 65's) and going on past
-what it can't type, and gives each such name the symbol and overload it resolved to.  A name in a template's body
-can resolve to something different in each instance, and each is kept.  The index also checks each template as
-itself ([`CCPPSemanticPass::SetTemplatesAsThemselves`]), so what a template nothing instantiates names is in it
-too.
+configuration is a 65's) and going on past what it can't type, and gives each such name the symbol and overload it
+resolved to.  So members named through objects (`pc->Init(1)`, `c.miCount`) are references, a call is the one
+overload its argument types pick, and a statement it can't type doesn't stop the others: the names in it are still
+resolved where they can be `#!case TestCppIndexSemanticPass`.  A name in a template's body can resolve to something
+different in each instance, and each is kept.  The index also checks each template as itself
+([`CCPPSemanticPass::SetTemplatesAsThemselves`]), so what a template nothing instantiates names is in it too.
+
+It checks every function of the unit, called or not, as [the front end's design](../../compiler/design/front-end.md)
+says of the check.  What it is shown to check as the compiler does:
+
+- Checking a function queues those it calls, a template's instance not made yet among them, and they are checked
+  in turn, so what is wrong in one of them is found `#!case TestCppSemanticPassQueued`.
+- A variable's declaration is checked as it is compiled: what the compiler makes isn't an error (an aggregate's
+  default member initialiser naming an earlier member, a character array from a string in braces, a `bool`
+  initialised directly from `nullptr`, a `const` reference to an object made from a value, string literals for an
+  array of `char*`), and what it refuses is (an object nothing can make, a reference with nothing to refer to)
+  `#!case TestCppSemanticPassDeclarations`.
+- Built without exceptions (the options' default), `throw` and `try` are refused as the compiler refuses them: a
+  `try` block, and a function's or a constructor's function-try-block `#!case TestCppSemanticPassExceptionsOff`.
+- A lambda's body is checked where the lambda is, whether anything calls it or not, a lambda inside it too
+  `#!case TestCppSemanticPassLambdaBodies`.
+- A type a declaration names that nothing declares is an error, whether what is declared is used or not: in a
+  parameter, a return type, a field, a variable, a base class or a member held by value.  A class declared ahead of
+  where it is named isn't one, nor is a name in a template that only an instance has
+  `#!case TestCppSemanticPassUndeclaredTypes`.
+- The host's own C++ checks without errors: calling conventions in declarators (`void* __cdecl f()`), its
+  compiler's builtins and intrinsics (`__builtin_va_arg(ap, T)` is a `T`), and its 8 byte pointers and `#!text size_t`
+  `#!case TestCppSemanticPassHost`.
+- An enum of chained enumerators is checked in a moment: an enumerator's value doesn't work out those before it
+  again, which doubled the work with each `#!case TestCppSemanticPassEnumeratorChain`.
+- What a build would warn of is kept apart from what it can't compile ([`CCPPSemanticPass::GetWarnings`]): an
+  override not declared `override` is a warning, a name not declared an error
+  `#!case TestCppIndexSemanticPassWarnings`.
+
+### A kept check
+
+<!-- tests TestCppSemanticPassKept TestCppSemanticPassTemplateAsItself TestCppSemanticPassRecordedEnum -->
+
+A refactoring checks one unit with the check kept ([`CCPPSemanticPass::Check`]'s `bKeep`, through
+[`CIDERefactorUnit`]).  A kept check remembers the type of every expression ([`CCPPSemanticPass::GetType`]), which
+is written as C++ (a class in its namespace, a template's instance with its arguments, an enum by its name), and how
+the place a name names is changed where it is used ([`CCPPSemanticPass::FindChanges`]): assigned, bound to a
+reference that isn't `const`, its address taken, or a member function that isn't `const` called on it, through its
+members and elements too.  A check that isn't kept, as the index's are, remembers none of it
+`#!case TestCppSemanticPassKept`.
+
+A kept check types a template's body as it is written, its parameters standing for themselves: `M*` and
+`CHolder<M, N>*`, whatever it is instantiated with, and when nothing instantiates it.  What only an argument would
+have (`pv->Init()`) has no type, but what is round it and in it has.  Code outside templates is typed as ever, an
+instance by its arguments `#!case TestCppSemanticPassTemplateAsItself`.
+
+[`CCPPSemanticPass::SetRecordedEnum`] names an enum to check as if it were an enum class, for the refactoring that
+makes it one: each place its value would be refused is recorded ([`CCPPSemanticPass::GetEnumCast`]), not reported,
+and the check goes on, so what follows from a cast is found too.  Another enum that is an enum class is still
+refused `#!case TestCppSemanticPassRecordedEnum`.
+
+## A file that doesn't parse
+
+<!-- tests TestCppParserRecovery TestCppParserErrorRecovery -->
+
+The index is built from files as they are being written, so most of a file must be indexed while part of it can't
+be parsed.  A declaration (in a namespace or a class) or a statement that can't be parsed is skipped and kept as its
+tokens, and the parser goes on as it was before it ([`CCPPParser::RecoverAt`]): in the same scope, so what follows is
+declared where it should be `#!case TestCppParserRecovery`.  Each error is kept with its token
+([`CCPPSyntaxTree::GetErrorToken`]) and its line, the declarations after it are still symbols, and the tree prints
+the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The rest of the parser is the compiler's
+([the parser](../../compiler/design/front-end.md#the-parser-and-the-syntax-tree)).
 
 ## How a workspace is indexed
 

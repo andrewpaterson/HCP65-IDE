@@ -73,6 +73,8 @@ that use the library can't all be known (question 13).
 
 ## Suppression
 
+<!-- tests TestCppIndexSuppressions -->
+
 A `//noinspection Name` comment keeps a finding out of the next run.  It applies to the declaration or statement
 whose first token follows it: a finding anywhere in that span, from its first token to its last, is suppressed.  So
 a comment on its own line covers what comes below it, other comments between them, and a comment at a line's end
@@ -84,7 +86,8 @@ The comments come from the preprocessor's list of them ([`CSourceFile::GetCommen
 that start `noinspection` ([`SCPPIndexSuppression`]: the file, the names, and the span of the outermost syntax node
 whose first token is the first after the comment; [`CCPPIndex::GatherSuppressions`], CommonLibraries commit
 48d041497), so they are merged, removed with their file and kept current by the IDE's edits thread like the rest of
-the index: a comment just typed and not saved counts once it is indexed (step 1 question c, 2026-12-07).
+the index: a comment just typed and not saved counts once it is indexed (step 1 question c, 2026-12-07).  The
+comments between it and its declaration and the blank lines don't matter `#!case TestCppIndexSuppressions`.
 [`CAnalysis::IsSuppressed`] matches a finding's file, check name and place against them.
 
 ## UnusedStaticFunction
@@ -110,6 +113,8 @@ a Warning because what it reports is exact.
 
 ## DuplicatedCode
 
+<!-- tests TestCppIndexBodies -->
+
 R1 of the plan, IntelliJ IDEA's name for the inspection.  A function's body, or a run of a block's statements, that
 is written again: the same token for token but for the locals (parameters and variables named alone, not after `.`,
 `->` or `::`), each of which is always the same other name, as Find Duplicates matches
@@ -119,7 +124,7 @@ The index keeps what it needs ([`CCPPIndexBodies`], CommonLibraries commits 9676
 gathered, each function body's tokens, a local or a literal marked, the text of each kept once, and the statements
 of its blocks, with how many statements each is ([`CountCPPStatements`], which Find Duplicates also uses) and
 whether it only declares.  The bodies are merged once per place and forgotten with their file, so the edits thread
-keeps them current as it does the rest of the index.
+keeps them current as it does the rest of the index `#!case TestCppIndexBodies`.
 
 The check:
 
