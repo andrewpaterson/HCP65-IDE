@@ -547,15 +547,24 @@ bool CIDEBuilding::SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfigu
 //////////////////////////////////////////////////////////////////////////
 //
 // When the build has finished and every solution built, the programs' new
-// line tables bind the breakpoints in their source.
+// line tables bind the breakpoints in their source.  Debugging is told it
+// has finished either way (a Profile waiting on it).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::FinishBuild(void)
 {
-	if (!mcBuild.IsRunning() && (mcBuild.GetState() == BS_Succeeded))
+	bool	bSucceeded;
+
+	if (mcBuild.IsRunning())
+	{
+		return;
+	}
+	bSucceeded = mcBuild.GetState() == BS_Succeeded;
+	if (bSucceeded)
 	{
 		mpcContent->GetDebugging()->ReadLineTables();
 	}
+	mpcContent->GetDebugging()->BuildFinished(bSucceeded);
 }
 
 

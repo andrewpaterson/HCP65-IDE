@@ -83,6 +83,7 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	mbLineTablesDue = false;
 	muiLineTableReads = 0;
 	mbSessionSeen = false;
+	mbProfileAfterBuild = false;
 	mcProfileRun.Init();
 	mpProfileButton = NULL;
 	PostInit();
@@ -578,21 +579,69 @@ bool CIDEDebugging::StartDebugging(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Profile: starts the emulator as F5 does (nothing is built first), in a
+// Profile: builds first, as IntelliJ IDEA's does (NextIDEWork.txt item 17
+// question 16), then, if the build succeeded, starts the emulator in a
 // profiled session that counts the configuration's program and takes no
-// breakpoints.  When it ends the counts are added to the configuration's
-// profile file (SaveProfile).  False, told in the Build tab, if the
-// program can't be profiled.
+// breakpoints (StartBuiltProfile).  When it ends the counts are added to
+// the configuration's profile file (SaveProfile).  False if a session or
+// a build is running, or the build couldn't start.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugging::StartProfiling(void)
 {
+	if (mcDebugger.IsDebugging() || mbProfileAfterBuild || mpcContent->GetBuilding()->IsBuilding())
+	{
+		return false;
+	}
+	mbProfileAfterBuild = true;
+	if (!mpcContent->GetBuilding()->Build())
+	{
+		mbProfileAfterBuild = false;
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A build has finished (CIDEBuilding::FinishBuild).  If Profile started
+// it, the profiled session starts once the build's output is in the
+// Build tab, if it succeeded; if it failed or was cancelled, nothing is
+// run, the Build tab saying why.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::BuildFinished(bool bSucceeded)
+{
+	if (!mbProfileAfterBuild)
+	{
+		return;
+	}
+	if (!bSucceeded)
+	{
+		mbProfileAfterBuild = false;
+		return;
+	}
+	mpcContent->GetWindow()->Post(this, &CIDEDebugging::StartBuiltProfile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The profiled session started on what Profile built, its messages in
+// the Build tab after the build's (which PrepareDebugging would clear).
+// Told there if the program can't be profiled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::StartBuiltProfile(void)
+{
 	CChars	szMessage;
 	bool	bResult;
 
-	if (mcDebugger.IsDebugging() || !PrepareDebugging(true))
+	mbProfileAfterBuild = false;
+	if (mcDebugger.IsDebugging() || !ChooseEmulator(true))
 	{
-		return false;
+		return;
 	}
 	szMessage.Init();
 	if (!PrepareProfile(&szMessage))
@@ -600,7 +649,7 @@ bool CIDEDebugging::StartProfiling(void)
 		ShowBuildLine(szMessage.Text());
 		mpcContent->GetDock()->Show(mpcContent->GetBuilding()->GetBuildTool());
 		szMessage.Kill();
-		return false;
+		return;
 	}
 	ShowBuildLine(szMessage.Text());
 	szMessage.Kill();
@@ -611,12 +660,14 @@ bool CIDEDebugging::StartProfiling(void)
 	{
 		mcDebugger.SetProfile(NULL);
 		mcProfileRun.Clear();
-		return false;
+		return;
 	}
 	ShowDebugging();
 	UpdateDebugView(false);
-	return true;
 }
+
+
+bool CIDEDebugging::IsProfilePending(void) const { return mbProfileAfterBuild; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1460,7 +1511,7 @@ bool CIDEDebugging::ScriptEditsdone(const char*) { return mpcContent->GetEditedF
 bool CIDEDebugging::ScriptPlacesshown(const char*) { return mpcContent->GetUsages()->IsMovedShown() && mpcContent->GetProblems()->IsMovedShown() && mpcContent->GetBookmarks()->IsMovedShown(); }
 bool CIDEDebugging::ScriptCompleted(const char*) { return !mpcContent->GetCompletion()->IsWorking(); }
 bool CIDEDebugging::ScriptClaudedone(const char*) { return !mpcContent->GetAskClaude()->IsClaudeRunning(); }
-bool CIDEDebugging::ScriptEnded(const char*) { return !mcDebugger.IsDebugging(); }
+bool CIDEDebugging::ScriptEnded(const char*) { return !mcDebugger.IsDebugging() && !mbProfileAfterBuild; }
 
 
 //////////////////////////////////////////////////////////////////////////

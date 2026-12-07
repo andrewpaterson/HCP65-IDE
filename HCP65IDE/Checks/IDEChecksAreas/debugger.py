@@ -185,7 +185,8 @@ def DebuggingChecks(P):
 	                                           'printprofiler,printbuild'),
 		#Profile runs the program in a profiled session, which takes no breakpoints (line 37's isn't stopped at) and ends
 		#with the program, its counts added to the configuration's profile file beside the project: a second run adds to
-		#it (main called twice), and Clear Profile deletes it (NextIDEWork.txt item 17, step 4).  When a run ends the
+		#it (main called twice), and Clear Profile deletes it (NextIDEWork.txt item 17, step 4).  Each Profile builds
+		#first, so the Build tab has the build before the file it profiles into (question 16).  When a run ends the
 		#Profiler shows the file: the functions most own cycles first (sorted by calls, Sum's 5 first), the call tree,
 		#and the open file's lines' cycles in its gutter (line 39 calls Sum); a double click on main goes to its first
 		#measured line (step 6: on the 65C64 its first statement's).  Cleared, the Profiler has nothing, and the gutter
@@ -196,7 +197,7 @@ def DebuggingChecks(P):
 		 r'^Profiler: .*, sorted by Calls$', r'^Function: Sum \d+ \d+ 5$', r'^Function: CCounter::Add \d+ \d+ 4$', r'^Function: main \d+ \d+ 1$',
 		 r'Debugging\.cpp.* line (4[5-9]|5[0-4]): ',
 		 r'^Profile: \w+\.Debug-HCP65C(816|64)\.profile _main 2 calls, not recursive, some cycles$', r'^Status: Profile cleared: ', r'^Profile: none$',
-		 r'^Profiler: none$', r'^Notes:$', r'Profiling into .*\.profile\.'], [r'^Stopped: yes', r'ERROR', r"can't profile"]),
+		 r'^Profiler: none$', r'^Notes:$', r'build succeeded', r'Profiling into .*\.profile\.'], [r'^Stopped: yes', r'ERROR', r"can't profile"]),
 	('profile-not-by-start' + P['SUFFIX'], MakeDebugging(P, ('command:Run.Start,ran,' if P['SUFFIX'] == '' else 'command:Run.Start,wait:3000,command:Run.Stop,ran,') +
 	                                                        'printprofile:_main,line:37,start,stopped,settled,stop,ended,printprofile:_main'),
 		#Start Without Debugging and Start Debugging write no profile.  The 65C64's emulator goes on after its program
@@ -254,6 +255,10 @@ CHECKS = [
 		#fixed wait:1500 did that, on a good day).
 		[r'^Locals:$', r'^pcCounter = 0x00[0-9a-f]{4} \[CCounter\*\]$', r'^iDepth = 0 \[int\]$', r'^Call Stack:$',
 		 r'^   debugging\.exe!main\(\) Line 53$'], [r'\?\?\?', r' \*$']),
+	('profile-build-fails', dict(MakeBrokenKernel(), **{'DEBUG': 'command:Run.Profile,ended,printbuild'}),
+		#Profile builds first, as IntelliJ IDEA's does, and runs nothing when the build fails (NextIDEWork.txt item 17
+		#question 16): the Build tab has the errors and no profile.
+		[r'giMissing', r'build failed'], [r'Profiling into', r'^Stopped: yes', r'Started']),
 	('debug-no-session', MakeDebugging(DEBUGGING_W65C816, 'stopped,settled,line:37,start,stopped,stop,stopped'),
 		#stopped and settled with no session, before one is started and after it is stopped, say so and end at once:
 		#they waited for the checks' time limit (CleanupPlan2 K6, question 23).  Started, stopped waits for the

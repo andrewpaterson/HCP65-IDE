@@ -15,8 +15,9 @@ configuration's profile, the file beside the startup project that a W65C816 buil
 was written.  Each run adds to it, so a profile can hold many runs; a function whose code has changed since it was
 measured starts again from that run.  Clear Profile deletes the file.
 
-Profile builds nothing first: build the configuration (Ctrl+F9) before it.  It needs the program and the files its
-build writes beside it, its debug info and its map; a configuration that links a driver has nothing to profile.
+Profile builds the configuration first, as IntelliJ IDEA's does (Start Debugging doesn't), and runs it only if the
+build succeeds: a profile is always of the code the editors show.  It needs the files the build writes beside the
+program, its debug info and its map; a configuration that links a driver has nothing to profile.
 
 ## The Profiler
 

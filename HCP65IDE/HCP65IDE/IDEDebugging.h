@@ -102,6 +102,7 @@ protected:
 	size						muiLineTableReads;	//asked for while it was live (ReadLineTables).  Reads, for checking.
 	bool						mbSessionSeen;		//Debugging when it was last polled (CheckSession).
 	CIDEProfileRun				mcProfileRun;		//The profiled session's profile, while there is one.
+	bool						mbProfileAfterBuild;	//Profile is building first: the session starts if it succeeds.
 	Ptr<CButton>				mpProfileButton;	//The toolbar's.
 public:
 	void	Init(CIDEContent* pcContent);
@@ -127,6 +128,8 @@ public:
 	Ptr<CButton>		CreateProfileButton(void);
 	Ptr<CButton>		GetProfileButton(void) const;
 	bool				StartProfiling(void);
+	void				BuildFinished(bool bSucceeded);
+	bool				IsProfilePending(void) const;
 	bool				ClearProfile(void);
 	bool				ShowProfile(void);
 	bool				GetProfileFile(CChars* pszDest);
@@ -156,6 +159,7 @@ protected:
 	void				ResolveRunPath(CRunConfiguration* pcRun, const char* szPath, CChars* pszDest);
 	bool				StartDebugging(void);
 	bool				PrepareProfile(CChars* pszMessage);
+	void				StartBuiltProfile(void);
 	void				SaveProfile(void);
 	void				ShowBuildLine(const char* szLine);
 	bool				RestartDebugging(void);

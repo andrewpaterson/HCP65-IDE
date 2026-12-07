@@ -310,6 +310,11 @@ step of the HCP65 is about 88 host instructions, and a counted instruction about
 [`CAsm65ProfileCounter::Record`]), so the program's own code runs about 2.7 times slower; every step not counted
 pays about 1.7 more for the question ([`CFastW65C816::IsInstructionNext`], [`CDebugProfiler::IsCountedIn`]), 2%.
 
+Profile builds first ([`CIDEDebugging::StartProfiling`]): the build's end ([`CIDEBuilding::FinishBuild`]) tells
+debugging ([`CIDEDebugging::BuildFinished`]), which starts the profiled session on the next tick if it succeeded, so
+the session's lines follow the build's in the Build tab.  Start Debugging builds nothing first; Profile copies
+IntelliJ IDEA's, which builds before it launches (NextIDEWork.txt item 17 question 16).
+
 When the session ends the IDE adds the counts to the configuration's profile file ([`CIDEProfileRun`]) and shows
 it in the Profiler ([`CIDEProfiler`]): two [`CTreeTable`]s, the functions and the call tree, read from the file as
 written, so the window shows a file the Lib65 suites' runner wrote the same way.  Each line's cycles go in the
