@@ -1923,6 +1923,35 @@ void CIDECodeModel::AddCall(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psCa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The Analyse command's checks run over the index (pcAnalysis made on
+// GetIndex), with the index to themselves, and told the units under its
+// root whose last parse had errors.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::Analyse(CAnalysis* pcAnalysis)
+{
+	CArrayChars	aszUnparsed;
+	size		i;
+
+	aszUnparsed.Init();
+	GetUnparsedUnits(&aszUnparsed);
+	for (i = 0; i < aszUnparsed.NumElements(); i++)
+	{
+		if (pcAnalysis->IsAnalysed(aszUnparsed.GetText(i)))
+		{
+			pcAnalysis->AddUnparsed(aszUnparsed.GetText(i));
+		}
+	}
+	aszUnparsed.Kill();
+
+	mcIndexMutex.Lock();
+	pcAnalysis->Run();
+	mcIndexMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The functions that call the function szKey, added to pasDest in the
 // order the index has their calls, each with its calls of it: the
 // function's places that are calls, by the function each is in.  A call

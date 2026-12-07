@@ -48,7 +48,8 @@ shows is answered with the button named in `DIALOG_ANSWER`, and can be typed int
 A step the IDE can't read, a name it has no step for or an argument that isn't what the step takes, prints
 `Script step <step>: <what is wrong>`, and fails its check unless the check expects that line.
 
-A check waits for what it needs, not for a time: `built` (no build running), `stopped` (the debugger stopped),
+A check waits for what it needs, not for a time: `built` (no build running), `analysed` (no Analyse Solution
+waiting for the index), `stopped` (the debugger stopped),
 `settled` (stopped, with everything the debugger's windows read of the stop come), `ended` (no debugging session),
 `ran` (no run configuration's tool running), `searched` (no Find Duplicates search under way), `indexshown` (the
 Indexing tab shows the end of the last indexing), `checked` (the active file's problems found for its text as it is

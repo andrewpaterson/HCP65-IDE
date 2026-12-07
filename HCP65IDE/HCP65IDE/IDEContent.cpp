@@ -1058,6 +1058,7 @@ void CIDEContent::Tick(Ptr<CWindow> pWindow)
 	int64				iSoonest;
 
 	mpBuilding->PollBuild(pWindow);
+	mpBuilding->PollAnalysis(pWindow);
 	mpRunning->PollRun(pWindow);
 	mpDebugging->PollDebugger(pWindow);
 	mpAskClaude->PollClaude(pWindow);

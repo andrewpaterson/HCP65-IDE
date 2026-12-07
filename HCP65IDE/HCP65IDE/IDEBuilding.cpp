@@ -39,6 +39,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/JewelImageGenerator.h"
 #include "VisualStudioLib/VcxProjectConfigurations.h"
+#include "GitLib/GitRepository.h"
 #include "IDEGit.h"
 #include "StandardLib/ClassDefines.h"
 #include "VisualStudioLib/VcxText.h"
@@ -66,6 +67,9 @@ void CIDEBuilding::Init(CIDEContent* pcContent)
 	muiBuilds = 0;
 	mpStopDialog = NULL;
 	mbStopRebuild = false;
+	mbAnalysePending = false;
+	mcLastAnalysis.Init();
+	mbAnalysed = false;
 	PostInit();
 }
 
@@ -90,6 +94,9 @@ void CIDEBuilding::Class(void)
 	U_String(mszLibc65);
 	U_Size(muiListingToShow);
 	U_Size(muiBuilds);
+	U_Bool(mbAnalysePending);
+	U_Unknown(CMapStringInt, mcLastAnalysis);
+	U_Bool(mbAnalysed);
 }
 
 
@@ -102,6 +109,7 @@ void CIDEBuilding::Class(void)
 void CIDEBuilding::Free(void)
 {
 	mszLibc65.Kill();
+	mcLastAnalysis.Kill();
 	mcBuild.Kill();
 	mcListings.Kill();
 }
@@ -177,6 +185,171 @@ bool CIDEBuilding::RebuildAll(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Analyse Solution: the Analyse command's checks (InspectionLib) over the
+// open solutions' files under the first one's repository, in the chosen
+// build configuration as the code model has indexed it, the findings in
+// the Build tab.  When the index isn't up to date it runs once it is
+// (PollAnalysis).  False if there is no solution or a build is running.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::Analyse(void)
+{
+	CArrayChars	aszLines;
+
+	if (!mpcContent->GetSolutions()->IsSolutionOpen() || mcBuild.IsRunning())
+	{
+		return false;
+	}
+	ClearBuildTab();
+	ShowBuildTab();
+	mpBuildPane->SetProgress(0.0f, mpcContent->GetTheme()->GetColour(TC_Accent));
+	mbAnalysePending = true;
+	if (IsIndexBusy())
+	{
+		aszLines.Init();
+		aszLines.Add("Analyse Solution runs when the index is up to date.");
+		mpBuildPane->AppendLines(&aszLines);
+		aszLines.Kill();
+		mpcContent->GetWindow()->RequestTick(IDE_BUILD_POLL);
+		return true;
+	}
+	RunAnalysis();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A waiting Analyse Solution runs once the index is up to date.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::PollAnalysis(Ptr<CWindow> pWindow)
+{
+	if (!mbAnalysePending)
+	{
+		return;
+	}
+	if (IsIndexBusy())
+	{
+		pWindow->RequestTick(IDE_BUILD_POLL);
+		return;
+	}
+	RunAnalysis();
+}
+
+
+bool CIDEBuilding::IsAnalysing(void) { return mbAnalysePending; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index is being made, or an open file's edits aren't in it yet
+// (CIDEEditedFiles::IsCaughtUp).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::IsIndexBusy(void)
+{
+	return mpcContent->GetCodeModel()->IsIndexing() || !mpcContent->GetEditedFiles()->IsCaughtUp();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The analysis run and written to the Build tab, its files in full (the
+// tab opens them), each check's count against the last run's.  The bar
+// is green if it found nothing, else the warnings' colour.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::RunAnalysis(void)
+{
+	CIDEAnalysis	cAnalysis;
+	CChars			szRoot;
+	CChars			szOutput;
+	CArrayChars		aszLines;
+
+	mbAnalysePending = false;
+	szRoot.Init();
+	FindAnalysisRoot(&szRoot);
+	cAnalysis.Init(mpcContent, mpcContent->GetCodeModel()->GetIndex(), szRoot.Text());
+	cAnalysis.AddInspections();
+	mpcContent->GetCodeModel()->Analyse(&cAnalysis);
+
+	szOutput.Init();
+	cAnalysis.Print(&szOutput, false, mbAnalysed ? &mcLastAnalysis : NULL);
+	mcLastAnalysis.Kill();
+	mcLastAnalysis.Init();
+	cAnalysis.GetCounts(&mcLastAnalysis);
+	mbAnalysed = true;
+	if (szOutput.EndsWith('\n'))
+	{
+		szOutput.RemoveFromEnd(1);
+	}
+	aszLines.Init();
+	szOutput.SplitLines(&aszLines);
+	mpBuildPane->AppendLines(&aszLines);
+	mpBuildPane->SetProgress(1.0f, mpcContent->GetTheme()->GetColour((cAnalysis.NumFindings() == 0) ? TC_Success : TC_Warning));
+	aszLines.Kill();
+	szOutput.Kill();
+	cAnalysis.Kill();
+	szRoot.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is analysed: the files under the git repository the first open
+// solution is in, or under its folder if it isn't in one (AnalysisPlan.txt
+// question 11).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::FindAnalysisRoot(CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFolder;
+
+	szFolder.Init(mpcContent->GetWorkspace()->GetSolution(0)->mszFile.Text());
+	cFileUtil.FullPath(&szFolder);
+	cFileUtil.RemoveLastFromPath(&szFolder);
+	if (!FindGitRoot(szFolder.Text(), pszDest))
+	{
+		pszDest->Append(szFolder);
+	}
+	szFolder.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEAnalysis::Init(CIDEContent* pcContent, CCPPIndex* pcIndex, const char* szRoot)
+{
+	CAnalysis::Init(pcIndex, szRoot);
+	mpcContent = pcContent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file open in a tab is its tab's text, saved or not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEAnalysis::ReadText(const char* szFileName, CChars* pszDest)
+{
+	Ptr<CIDEEditorTab>	pTab;
+
+	pTab = mpcContent->GetDocuments()->FindTab(szFileName);
+	if (pTab.IsNotNull())
+	{
+		pszDest->Append(pTab->GetEditor()->GetText());
+		return true;
+	}
+	return CAnalysis::ReadText(szFileName, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Build or Rebuild All while debugging, from the tick after (a dialog is
 // shown from a tick): as Visual Studio, it asks whether to stop debugging;
 // stopped, the build starts.  A build while debugging would rebind the
@@ -232,6 +405,7 @@ bool CIDEBuilding::StartBuild(bool bRebuild)
 	}
 
 	//The listings of every solution built are read, in place of the last build's.
+	mbAnalysePending = false;
 	muiBuilds++;
 	SetListings(false);
 	ClearBuildTab();
@@ -518,6 +692,7 @@ void CIDEBuilding::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	pCommands->Add("Build.Build", "Build", "Control+F9", Ptr<CImageCel>(), this, &CIDEBuilding::Build);
 	pCommands->Add("Build.RebuildAll", "Rebuild All", "", Ptr<CImageCel>(), this, &CIDEBuilding::RebuildAll);
+	pCommands->Add("Build.Analyse", "Analyse Solution", "", Ptr<CImageCel>(), this, &CIDEBuilding::Analyse);
 	pCommands->AddPosted("Build.EditConfigurations", "Edit Build Configurations...", "", Ptr<CImageCel>(), this, &CIDEBuilding::ShowEditDialog)->SetEnabledCheck(this, &CIDEBuilding::CanEditConfigurations);
 }
 
@@ -534,6 +709,7 @@ Ptr<CMenuContainer> CIDEBuilding::CreateBuildMenu(void)
 	pMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Build"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.RebuildAll"));
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Analyse"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.EditConfigurations"));
 	return pMenu;
 }

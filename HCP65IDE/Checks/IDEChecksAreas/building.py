@@ -29,6 +29,10 @@ RUNNING_SHELL = r'(?i)^Running: ' + re.escape(RUN_SHELL + ' ' + RUN_SHELL_ARGUME
 RUN_FOLDER_LINE = r'(?i)^' + re.escape(RUN_FOLDER) + '$'
 
 
+#An UnusedStaticFunction finding of Input/Analysis's Analysed.cpp, at a line, of a function.
+ANALYSIS_UNUSED = r'Analysed\.cpp:%d:12: warning: \[UnusedStaticFunction\] %s\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$'
+
+
 def MakeSolutionCopy():
 	#A copy of the test solutions (CopyWorkspace), opened on Kernel: a scripted run told to keep its settings with
 	#SAVE_LAYOUT, and its recent solutions apart, writes only beside the copy.
@@ -695,6 +699,21 @@ CHECKS = [
 		 r'^Dialog \[Settings\] answered Cancel$', r'^Keys: Edit\.Copy Control\+C bound$', r'^Keys: Edit\.Copy Control\+Insert bound$',
 		 r'^Keys: Editor\.Up Cursor Up bound$', r'^Keys: Window\.CloseDocument Control\+F4 bound$', r'^Keymap file:$', r'^\(none\)$'],
 		[r'NOT BOUND', r'ERROR']),
+	('analyse', {
+		#Analyse Solution: UnusedStaticFunction's findings in the Build tab as a build's warnings, the one a
+		#//noinspection comment names taken out, and the summary.
+		'SOLUTION': ANALYSIS, 'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'},
+		[ANALYSIS_UNUSED % (2, 'Unused'), ANALYSIS_UNUSED % (15, 'Dead'), r'^Analysed 1 files: 2 warnings, 0 for review, 1 suppressed\.$',
+		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$'], [r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR']),
+	('analyse-edited', {
+		#Run again at once after a //noinspection comment is typed and not saved: it waits for the edit to be indexed,
+		#the tab's text is read, and the summary has the last run's count beside this one's.
+		'SOLUTION': ANALYSIS, 'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'command:Build.Analyse,analysed,edit:replace:15|static int Dead(void)|static int Dead(void)  //noinspection UnusedStaticFunction,'
+		         'command:Build.Analyse,analysed,printbuild'},
+		[r'^Analyse Solution runs when the index is up to date\.$', ANALYSIS_UNUSED % (2, 'Unused'),
+		 r'^Analysed 1 files: 1 warnings, 0 for review, 2 suppressed\.$',
+		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'Dead\(\) is static', r'ERROR']),
 	('settings-tab', {
 		#Tab goes round the dialog from the filter: the list, its buttons, OK and Cancel, its pages and back to the filter.
 		'DIALOG_ANSWER': 'Cancel', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,tab,tab,tab,tab,backtab,backtab', 'DEBUG': 'command:File.Settings,answered:1'},

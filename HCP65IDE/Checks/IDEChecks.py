@@ -52,6 +52,8 @@ RENAME_FILE = os.path.join(HERE, 'Input', 'RenameFile', 'RenameFile.sln')
 #changed in it.
 NAVIGATION = os.path.join(HERE, 'Input', 'Navigation', 'Navigation.vcxproj')
 QUICK_INFO = os.path.join(HERE, 'Input', 'QuickInfo', 'QuickInfo.vcxproj')
+#Static functions unused, used and suppressed (Input/Analysis): what Analyse Solution finds.  Nothing is changed in it.
+ANALYSIS = os.path.join(HERE, 'Input', 'Analysis', 'Analysis.vcxproj')
 #CVehicle and CTruck with members of every access, a namespace, an enum, a typedef and a template that holds, and a
 #header in a folder (Input/Completion): what code completion lists.
 COMPLETION = os.path.join(HERE, 'Input', 'Completion', 'Completion.vcxproj')

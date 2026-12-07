@@ -33,17 +33,35 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPP65ListingIndex.h"
 #include "IDEBuildPane.h"
 #include "IDEMessageOutput.h"
+#include "BaseLib/MapStringInt.h"
 #include "BuildLib/WorkspaceBuild.h"
+#include "InspectionLib/Analysis.h"
 #include "IDESteppable.h"
 
 
 class CIDEContent;
 
 
+//The Analyse command's run in the IDE: a file open in a tab is read from its text (a //noinspection comment typed
+//there counts before it is saved).
+class CIDEAnalysis : public CAnalysis
+{
+protected:
+	CIDEContent*	mpcContent;
+
+public:
+	void	Init(CIDEContent* pcContent, CCPPIndex* pcIndex, const char* szRoot);
+
+protected:
+	bool	ReadText(const char* szFileName, CChars* pszDest) override;
+};
+
+
 //Build (Control+F9, or Build, Build): the solutions a build configuration builds, in order, one build
 //step after another while the IDE goes on (CWorkspaceBuild, polled on the window's tick, as hcp65build waits on it),
 //the Build tab's output and progress, and the HCP65 listings the last build wrote, shown in the editors' gutters.  The Build tab's messages are gone to as IntelliJ IDEA's Build window's are
-//(CIDEMessageOutput).
+//(CIDEMessageOutput).  Analyse Solution (Build.Analyse) writes its findings to the Build tab as a build writes its
+//messages (Docs/ide/design/analysis.md).
 class CIDEBuilding : public CIDEFeature, public CIDESteppable, public CWorkspaceBuildListener
 {
 friend class CIDEScript;
@@ -63,6 +81,9 @@ protected:
 	CChars						mszLibc65;			//The HCP65 compiler's system headers.
 	size						muiListingToShow;	//The line to show the code of after the next build, MAX_SIZE for none.
 	size						muiBuilds;			//How many builds have started (the Problems pane's Project tab follows it).
+	bool						mbAnalysePending;	//Analyse Solution waits for the index to be up to date.
+	CMapStringInt				mcLastAnalysis;		//The last analysis's count of each check, for the next one's summary,
+	bool						mbAnalysed;			//if there has been one.
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
@@ -77,6 +98,9 @@ public:
 	const char*			GetLibc65Directory(void);
 	bool				Build(void);
 	bool				RebuildAll(void);
+	bool				Analyse(void);
+	void				PollAnalysis(Ptr<CWindow> pWindow);
+	bool				IsAnalysing(void);
 	void				AskToStopDebugging(void);
 	void				StopBuild(void);
 	bool				IsBuilding(void);
@@ -105,6 +129,9 @@ protected:
 	void				FinishBuild(void);
 	void				ReadListings(CArrayChars* paszLines);
 	void				ShowBuildTab(void);
+	bool				IsIndexBusy(void);
+	void				RunAnalysis(void);
+	void				FindAnalysisRoot(CChars* pszDest);
 	void				ClearBuildTab(void);
 };
 

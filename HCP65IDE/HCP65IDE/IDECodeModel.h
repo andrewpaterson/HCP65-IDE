@@ -46,6 +46,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEProblemList.h"
 #include "IDERenameAssembly.h"
 #include "IDEOutline.h"
+#include "InspectionLib/Analysis.h"
 
 
 //A place found in the index, copied out of it for the editor.
@@ -339,6 +340,7 @@ public:
 	size	FindSuperMethods(const char* szKey, CArrayIDETargets* pasDest);
 	bool	FindTarget(const char* szKey, CArrayIDETargets* pasDest);
 	size	FindCallers(const char* szKey, CArrayIDECallRelations* pasDest);
+	void	Analyse(CAnalysis* pcAnalysis);
 	size	FindCallees(const char* szKey, CArrayIDECallRelations* pasDest);
 	size	FindSiblingFunctions(const char* szKey, const char* szFileName, CArrayIDELocations* pasDeclared, CArrayIDELocations* pasDefined);
 	size	FindUsingFunctions(const char* szKey, CArrayChars* paszDest);
