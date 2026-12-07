@@ -35,6 +35,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CUnusedEnumerator`] | The enumerators nothing names, an enum's in one finding. |
 | [`CUnusedResult`] | A function whose result no call reads. |
 | [`CFieldNeverWrittenAfterInit`] | A field only set where its object starts, always to the same constant. |
+| [`CLongParameterList`] | A function of eight parameters or more. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -552,6 +553,20 @@ changes ([`CDeadOption::IsOptionType`], [`CDeadOption::IsOnlyInInit`]): any type
 DeadOption's), and every write where the object starts, none after.  Measured 2026-12-07 (Release): none in
 HCP65-IDE; 2 in CommonLibraries, both real: [`CNativeSoundMixer`]'s dropped frames, which nothing counts, so
 `NumDroppedFrames` is always 0, and [`CPPBlockSet`]'s `miColumn`, always 0.
+
+## LongParameterList
+
+AnalysisPlan.txt S3 K4 (Fowler's Long Parameter List): a function of eight parameters or more
+([`LONG_PARAMETER_LIST_MINIMUM`]), counted from its key, at its first declaration; the message counts its bools when
+there are two or more.  S6's rules: a virtual family is reported once, at its base ([`CLongParameterList::IsOverride`]:
+a member whose class another member of its family has among its derived classes is left out); a function whose
+parameters are all of one type, each name ending in a digit, is one value written out (a matrix's `f11` to `f33`, a
+determinant's `a1` to `c3`) and is left out.  S6's ranking (Init functions that only copy their parameters lower, two
+or more bools or out parameters, or ten or more, higher) isn't built: findings have no rank, so the bools are named
+in the message instead.  Measured 2026-12-07 (Release): 23 in HCP65-IDE, 136 in CommonLibraries (35 in tests).  Of
+20 read, 11 real (parameters a struct already holds, [`SIRInstruction`] and [`STextParserConfig`]; the float printer's
+format constants in three functions; three bools steering one function), 6 small, 3 right as they are (an `Init`
+taking one value per field, a table row's helper, an inline kernel), none wrong: 85%, 55% strict.  Review.
 
 ## Threads
 

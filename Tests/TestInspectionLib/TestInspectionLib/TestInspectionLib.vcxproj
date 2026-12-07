@@ -94,6 +94,7 @@
     <ClCompile Include="TestUnusedEnumerator.cpp" />
     <ClCompile Include="TestUnusedResult.cpp" />
     <ClCompile Include="TestFieldNeverWrittenAfterInit.cpp" />
+    <ClCompile Include="TestLongParameterList.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

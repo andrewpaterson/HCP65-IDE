@@ -78,6 +78,9 @@
     <ClCompile Include="TestFieldNeverWrittenAfterInit.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestLongParameterList.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

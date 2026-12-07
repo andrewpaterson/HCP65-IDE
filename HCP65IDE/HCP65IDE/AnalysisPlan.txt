@@ -984,6 +984,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      RedundantDeclaration's 35 fixed 2026-12-07 (question 14): shared test helpers in headers beside their
      definitions, SocketHandle in BaseLib/Socket_Linux.h; the 4 wrong (each suite's own TestMutex and the like) left
      out by a rule, a function defined in two files.  None left.
+     LongParameterList done 2026-12-07, Review (Step 5): 8 or more parameters, a virtual family once at its base,
+     all-one-type parameters with digit-ended names left out.  HCP65-IDE 23; CommonLibraries 136.  Of 20 read, 11
+     real, 6 small, 3 right as they are, none wrong (85%).  S6's ranking isn't built (findings have no rank).
      HelperBypassed done 2026-12-07, Review: 283 and 130 findings; of 20 read, 8 real, 4 small, 8 right as they were
      (static ASCII tests, a loop bound), none wrong; the rules that leave those 8 out are in.  Step 3 is done.
   4. The dead, superseded and speculative code checks (the command's 2), the unused checks widened.
