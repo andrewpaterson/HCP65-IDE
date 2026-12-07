@@ -69,15 +69,19 @@ Questions for me from building it (asked one at a time, the recommended answer f
   Q1. TestCPPSyntaxBlock and TestCppErrors are still left out, now as "unwritten" until step 41, rather than homed as
       planned in a tests-planned comment (which the strict check refuses).  Recommended: keep it so until step 41 is
       built; the other way is to build step 41 now.
+      Answered 2026-12-07: build step 41 now.
   Q2. TestCppIndexSuppressions and TestCppIndexBodies are homed on analysis.md, beside the checks that use what they
       show, not on code-model.md as (a) said.  Recommended: keep them there; code-model.md's Gathering and merging
       links to them.
+      Answered 2026-12-07: move them to code-model.md (analysis.md links to them there).
   Q3. CCPPIndex, CCPPSemanticPass and CCPPHighlighter have no "//Design page:" line (DocsPlan.txt G1).  Their design
       is now on the IDE's pages, in another repository.  Recommended: add "//Design page: HCP65-IDE's
       Docs/ide/design/code-model.md" (editing.md for the highlighter), the repository named, as their pages are now;
       the other way is to leave them without one.
+      Answered 2026-12-07: add them, naming the repository.
   Q4. front-end.md's record of the reference still says the 2709 tests left out "the IDE's own parts": true of that
       count when it was made.  Recommended: leave the record as it is.
+      Answered 2026-12-07: leave it.
 
 
 Part 2: the pictures
