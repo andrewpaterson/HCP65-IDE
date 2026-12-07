@@ -33,6 +33,7 @@
     <ClCompile Include="UnusedFunction.cpp" />
     <ClCompile Include="UnusedLibraryFunction.cpp" />
     <ClCompile Include="DeadCluster.cpp" />
+    <ClCompile Include="ForwardingFunction.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h" />
@@ -49,6 +50,7 @@
     <ClInclude Include="UnusedFunction.h" />
     <ClInclude Include="UnusedLibraryFunction.h" />
     <ClInclude Include="DeadCluster.h" />
+    <ClInclude Include="ForwardingFunction.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{F9EBB100-514E-4385-B978-19D2FABA0E68}</ProjectGuid>

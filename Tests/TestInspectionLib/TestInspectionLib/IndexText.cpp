@@ -1,3 +1,5 @@
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "CppCompilerLib/HeaderFileMap.h"
 #include "CppCompilerLib/HeaderFiles.h"
 #include "CppCompilerLib/CPPPreprocessor.h"
@@ -77,6 +79,25 @@ void CIndexedText::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CIndexedText::Add(const char* szFileName, const char* szSource)
 {
+	IndexText(&mcIndex, szFileName, szSource);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The source written to szFileName (under Output) as well as indexed, for
+// a check that reads the file's text (CAnalysis::IsConditional).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexedText::AddWritten(const char* szFileName, const char* szSource)
+{
+	CFileUtil	cFileUtil;
+	CTextFile	cFile;
+
+	cFileUtil.TouchDir(szFileName, true);
+	cFile.Init(szSource);
+	AssertTrue(cFile.Write(szFileName));
+	cFile.Kill();
 	IndexText(&mcIndex, szFileName, szSource);
 }
 

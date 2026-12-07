@@ -43,6 +43,7 @@ to date.
 | UnusedFunction (review) | A function in one of a program's files (a project that isn't a library) that nothing in the solution calls but itself, and whose name no other function's body has.  Not a static or private one (the checks above), a virtual function or an override, a constructor, destructor or operator, an `extern "C"` one, one a macro writes, or `main`. | Delete it, with [Safe Delete](refactoring/safe-delete.md). |
 | UnusedLibraryFunction (review) | The same, in a library's files: nothing in the open solution calls it, but another solution may. | If no other solution calls it, delete it. |
 | DeadCluster (review) | A program's function only functions that are never run call: the helpers of an unused function, or functions that only call each other. | Delete them together with the unused function. |
+| ForwardingFunction (review) | A function whose body only passes its parameters on to another function (`return Other(a, b);`), that only one call calls.  Not a callback (its address is taken), a member called from outside its class, a virtual function or an override, an overload, nor one inside an `#if` or with one in its body (it may do more under another configuration). | Inline it, with [Inline](refactoring/inline.md#inline-a-function), so its caller calls the other function. |
 
 ## Keeping a finding out
 

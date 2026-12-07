@@ -66,18 +66,15 @@ void CDeadCluster::Inspect(CAnalysis* pcAnalysis)
 	maiState.Init();
 	maiCalls.Init();
 	mcBodyNames.Init();
+	CAnalysis::FindBodyFunctions(pcIndex, &mcBodyNames);
 	maiState.Resize(pcIndex->NumSymbols());
 	maiState.SetArrayValues(DEAD_CLUSTER_RUN);
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
 		pcSymbol = pcIndex->GetSymbol(i);
-		if (IsCPPFunctionKind(pcSymbol->meKind))
+		if (IsCPPFunctionKind(pcSymbol->meKind) && IsCandidate(pcAnalysis, pcIndex, pcSymbol))
 		{
-			AddBodyName(pcSymbol, (int32)i);
-			if (IsCandidate(pcAnalysis, pcIndex, pcSymbol))
-			{
-				maiState.SetValue(i, DEAD_CLUSTER_CANDIDATE);
-			}
+			maiState.SetValue(i, DEAD_CLUSTER_CANDIDATE);
 		}
 	}
 
@@ -328,31 +325,3 @@ void CDeadCluster::Report(CAnalysis* pcAnalysis, CCPPIndex* pcIndex, int32 iFunc
 	szMessage.Kill();
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pcFunction's name as a body has it, its class's and its own without its
-// parameters, so a body's calls are its function's.
-//
-//////////////////////////////////////////////////////////////////////////
-void CDeadCluster::AddBodyName(CCPPIndexSymbol* pcFunction, int32 iSymbol)
-{
-	const char*	szKey;
-	size		uiOpen;
-	CChars		szName;
-	int32		iFound;
-
-	szKey = pcFunction->mszKey.Text();
-	CAnalysis::FindFunctionName(szKey, &uiOpen);
-	szName.Init(szKey, 0, uiOpen);
-	iFound = mcBodyNames.Get(szName.Text(), -2);
-	if (iFound == -2)
-	{
-		mcBodyNames.Put(szName.Text(), iSymbol);
-	}
-	else if (iFound != iSymbol)
-	{
-		mcBodyNames.Put(szName.Text(), -1);
-	}
-	szName.Kill();
-}

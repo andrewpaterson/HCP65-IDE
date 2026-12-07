@@ -39,6 +39,9 @@
     <ClCompile Include="TestDeadCluster.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestForwardingFunction.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

@@ -81,6 +81,7 @@
     <ClCompile Include="TestUnusedPrivateMember.cpp" />
     <ClCompile Include="TestUnusedFunction.cpp" />
     <ClCompile Include="TestDeadCluster.cpp" />
+    <ClCompile Include="TestForwardingFunction.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

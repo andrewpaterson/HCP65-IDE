@@ -987,6 +987,10 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      DeadCluster done 2026-12-07, Review: a program's functions only dead functions call (a library's count as run).
      HCP65-IDE none; CommonLibraries' test solutions 4, all dead (TestArrayVoidPtrFind, two disabled tests' helpers,
      a string test its suite doesn't call).
+     ForwardingFunction done 2026-12-07, Review: a body only passing its parameters on, one call calling it.  The first
+     run's 31 in HCP65-IDE were callbacks and an access wrapper, and 8 of CommonLibraries' 11 a configuration's shims:
+     the rules that leave them out are in (a call, not an address; a member called from its class; no #if round or
+     in the body, CAnalysis::IsConditional).  HCP65-IDE none; CommonLibraries 3, 1 real.
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.

@@ -23,6 +23,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CUnusedLocal`], [`CUnusedParameter`], [`CUnusedPrivateMember`] | Locals, parameters and private members nothing uses ([`CAnalysis::GetUses`]). |
 | [`CUnusedFunction`], [`CUnusedLibraryFunction`] | Functions nothing calls, a program's and a library's ([`CWorkspaceIndex::GetProgramFiles`]). |
 | [`CDeadCluster`] | A program's functions only dead functions call. |
+| [`CForwardingFunction`] | A function that only passes its parameters on, with one caller. |
+| [`CAnalysis::IsConditional`] | Whether a body may do more under another configuration: an `#if` round it or in it. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -314,10 +316,29 @@ outside any function, is run; so is each candidate a run one calls, until nothin
 a caller is reported at its first declaration, with its first caller.  The names in other bodies count as calls,
 as in UnusedFunction: from one body, a call of that body's function; from several, it is run.
 
-Measured 2026-12-07 (Release): none in HCP65-IDE; 4 in CommonLibraries' 16 native test solutions indexed together,
+Measured 2026-12-07 (Release): none in HCP65-IDE; 4 in CommonLibraries' 17 native test solutions indexed together,
 all dead: `TestArrayVoidPtrFind` (the test TestBaseLib never runs), the helpers of two Java parser tests commented out
 in their suite, and of a string test its suite doesn't call.  Review, as UnusedFunction is, since what is dead
 includes tests turned off on purpose.
+
+## ForwardingFunction
+
+AnalysisPlan.txt S1's speculative generality: a body that only passes its parameters on, `{ return Other(a, b); }`
+(each parameter once, in any order, or none), whose function only one call calls: a layer that adds nothing, to
+inline.  Read from the bodies ([`CCPPIndexBodies`]): a local in a body that declares nothing is a parameter.  The
+function is the body's by its name ([`CAnalysis::FindBodyFunctions`]), so an overload isn't judged.
+
+The first run listed 31 in HCP65-IDE, 30 of them callbacks: a command's handler (`GenerateDefinitionCommand` calling
+`GenerateDefinition`), a button's, a queued call's, whose one reference takes its address.  A callback's signature is
+the one its caller wants, so the one reference must be a call (`CPPUT_Call`).  The thirty-first was a public member
+passing on to a protected one, the class's interface: a member is judged only when a member of its own class calls
+it.  In CommonLibraries 8 of 11 were a configuration's shims: `memcpy32` calling `memcpy` everywhere but the W65C816,
+`SpinPause`, the Linux `FreeSlab`.  The index is made under one configuration, so a body inside an `#if` (not an
+include guard), or with one in it, isn't judged ([`CAnalysis::IsConditional`], reading the file's lines).
+
+Measured 2026-12-07 (Release): none in HCP65-IDE; 3 in CommonLibraries' 17 native test solutions, 1 real
+(`CW65CCore::IsOverflowSet`, another name for `IsOverflowFlag`), a library's function giving `LoadRAW` its family's
+argument order, and a test that returns through two calls on purpose.  Review.
 
 ## Threads
 

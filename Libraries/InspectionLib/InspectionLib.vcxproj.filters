@@ -48,6 +48,9 @@
     <ClCompile Include="DeadCluster.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ForwardingFunction.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h">
@@ -90,6 +93,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="DeadCluster.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ForwardingFunction.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

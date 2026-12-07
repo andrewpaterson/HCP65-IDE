@@ -16,6 +16,7 @@ void TestUnusedParameter(void);
 void TestUnusedPrivateMember(void);
 void TestUnusedFunction(void);
 void TestDeadCluster(void);
+void TestForwardingFunction(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -43,6 +44,7 @@ int __cdecl main(void)
 	TestUnusedPrivateMember();
 	TestUnusedFunction();
 	TestDeadCluster();
+	TestForwardingFunction();
 
 	MemoryKill();
 	TypeConverterKill();

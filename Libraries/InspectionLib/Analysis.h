@@ -82,6 +82,8 @@ public:
 	static	size					FindFunctionName(const char* szKey, size* puiOpen);
 	static	bool					IsSpecialMember(const char* szKey);
 	static	void					FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest);
+	static	void					FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest);
+	static	bool					IsConditional(const char* szFileName, SCPPIndexBody* psBody);
 	static	bool					IsNamedElsewhere(CCPPIndexBodies* pcBodies, CMapStringInt* pcNamed, CCPPIndexSymbol* pcFunction);
 	static	size					CountParameters(const char* szKey, size uiOpen);
 	static	void					GetCountsFile(const char* szSolution, CChars* pszDest);
@@ -93,6 +95,7 @@ protected:
 			bool					IsSuppressed(SInspectionFinding* psFinding, int32 iFile);
 			size					FindInspection(const char* szName);
 			const char*				Shown(const char* szFileName, bool bRelative);
+	static	bool					IsIncludeGuard(CArrayChars* paszLines, size uiLine, bool bOutermost);
 };
 
 

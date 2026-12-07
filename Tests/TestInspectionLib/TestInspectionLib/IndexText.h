@@ -17,6 +17,7 @@ public:
 	void	Init(const char* szRoot = NULL, const char* szOnly = "UnusedStaticFunction");
 	void	Kill(void);
 	void	Add(const char* szFileName, const char* szSource);
+	void	AddWritten(const char* szFileName, const char* szSource);
 	char*	Run(CChars* pszDest);
 };
 

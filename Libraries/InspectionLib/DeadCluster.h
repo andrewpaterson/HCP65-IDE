@@ -37,7 +37,7 @@ class CDeadCluster : public CInspection
 protected:
 	CArrayInt		maiState;		//Each symbol's DEAD_CLUSTER_* state.
 	CArrayInt		maiCalls;		//Pairs: the caller, then the function it calls; both candidates.
-	CMapStringInt	mcBodyNames;	//A function's name without its parameters ("CApp::Run") to its symbol, -1 if several have it.
+	CMapStringInt	mcBodyNames;	//CAnalysis::FindBodyFunctions.
 
 public:
 	const char*		GetName(void) override;
@@ -50,7 +50,6 @@ protected:
 	void			AddCall(int32 iCaller, int32 iCalled);
 	void			MarkRun(void);
 	void			Report(CAnalysis* pcAnalysis, CCPPIndex* pcIndex, int32 iFunction);
-	void			AddBodyName(CCPPIndexSymbol* pcFunction, int32 iSymbol);
 };
 
 

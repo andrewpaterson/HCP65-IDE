@@ -25,6 +25,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/TextNavigation.h"
+#include "CppCompilerLib/CPPSymbol.h"
 #include "UnusedStaticFunction.h"
 #include "DuplicatedCode.h"
 #include "RepeatedValueSet.h"
@@ -35,6 +37,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "UnusedPrivateMember.h"
 #include "UnusedLibraryFunction.h"
 #include "DeadCluster.h"
+#include "ForwardingFunction.h"
 #include "Analysis.h"
 
 
@@ -120,7 +123,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[11];
+	CInspection*	apcInspections[12];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -134,7 +137,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[8] = NewMalloc<CUnusedFunction>();
 	apcInspections[9] = NewMalloc<CUnusedLibraryFunction>();
 	apcInspections[10] = NewMalloc<CDeadCluster>();
-	for (i = 0; i < 11; i++)
+	apcInspections[11] = NewMalloc<CForwardingFunction>();
+	for (i = 0; i < 12; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -615,6 +619,201 @@ bool CAnalysis::IsNamedElsewhere(CCPPIndexBodies* pcBodies, CMapStringInt* pcNam
 		return iBody == -1;
 	}
 	return !pcBodies->GetBody((size)iBody)->szName.Equals(szKey, uiOpen);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each function's name as its body has it (SCPPIndexBody::szName: its
+// class's and its own, without its parameters, "CApp::Run") to its symbol,
+// or -1 when several functions have it (overloads).
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::FindBodyFunctions(CCPPIndex* pcIndex, CMapStringInt* pcDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	const char*			szKey;
+	size				uiOpen;
+	CChars				szName;
+	int32				iFound;
+	size				i;
+
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol(i);
+		if (!IsCPPFunctionKind(pcSymbol->meKind))
+		{
+			continue;
+		}
+		szKey = pcSymbol->mszKey.Text();
+		FindFunctionName(szKey, &uiOpen);
+		szName.Init(szKey, 0, uiOpen);
+		iFound = pcDest->Get(szName.Text(), -2);
+		if (iFound == -2)
+		{
+			pcDest->Put(szName.Text(), (int32)i);
+		}
+		else if (iFound != (int32)i)
+		{
+			pcDest->Put(szName.Text(), -1);
+		}
+		szName.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether psBody's function is another under another configuration: its
+// definition is inside an #if (not an include guard), or its body has one.
+// The index is made under one configuration only, so what a body does
+// there may not be all it does (a platform's shim, a W65C816 version).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsConditional(const char* szFileName, SCPPIndexBody* psBody)
+{
+	CTextFile		cFile;
+	CChars			szText;
+	CArrayChars		aszLines;
+	CArrayInt		aiGuards;
+	int32			iFirst;
+	int32			iLast;
+	size			i;
+	int32			iLine;
+	const char*		sz;
+	CChars			szWord;
+	bool			bConditional;
+	bool			bInRange;
+
+	iFirst = psBody->iLine;
+	iLast = psBody->iLine;
+	for (i = 0; i < psBody->masStatements.NumElements(); i++)
+	{
+		if (psBody->masStatements.Get(i)->iLastLine + 1 > iLast)
+		{
+			iLast = psBody->masStatements.Get(i)->iLastLine + 1;
+		}
+	}
+
+	cFile.Init();
+	if (!cFile.Read(szFileName))
+	{
+		cFile.Kill();
+		return false;
+	}
+	szText.Init();
+	szText.Append(cFile.Text(), (size)cFile.Length());
+	cFile.Kill();
+	aszLines.Init();
+	szText.SplitLines(&aszLines);
+	szText.Kill();
+
+	aiGuards.Init();
+	bConditional = false;
+	for (iLine = 0; (iLine <= iLast) && (iLine < (int32)aszLines.NumElements()) && !bConditional; iLine++)
+	{
+		if ((iLine == iFirst) && (aiGuards.Find(0) != ARRAY_ELEMENT_NOT_FOUND))
+		{
+			bConditional = true;
+			break;
+		}
+		sz = aszLines.GetText((size)iLine);
+		while ((*sz == ' ') || (*sz == '\t'))
+		{
+			sz++;
+		}
+		if (*sz != '#')
+		{
+			continue;
+		}
+		sz++;
+		while ((*sz == ' ') || (*sz == '\t'))
+		{
+			sz++;
+		}
+		szWord.Init();
+		while (CTextNavigation::IsWordChar(*sz))
+		{
+			szWord.Append(*sz);
+			sz++;
+		}
+		bInRange = iLine >= iFirst;
+		if (szWord.Equals("if") || szWord.Equals("ifdef") || szWord.Equals("ifndef"))
+		{
+			aiGuards.Add((szWord.Equals("ifndef") && IsIncludeGuard(&aszLines, (size)iLine, aiGuards.NumElements() == 0)) ? 1 : 0);
+			bConditional = bInRange;
+		}
+		else if (szWord.StartsWith("el"))
+		{
+			bConditional = bInRange;
+		}
+		else if (szWord.Equals("endif") && (aiGuards.NumElements() > 0))
+		{
+			aiGuards.RemoveTail();
+			bConditional = bInRange;
+		}
+		szWord.Kill();
+	}
+	aiGuards.Kill();
+	aszLines.Kill();
+	return bConditional;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether paszLines' line uiLine is a header's include guard: an outermost
+// "#ifndef NAME" whose next directive is "#define NAME".
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsIncludeGuard(CArrayChars* paszLines, size uiLine, bool bOutermost)
+{
+	const char*	sz;
+	CChars		szName;
+	size		i;
+	bool		bGuard;
+
+	sz = strstr(paszLines->GetText(uiLine), "ifndef");
+	if (!bOutermost || (sz == NULL))
+	{
+		return false;
+	}
+	sz += 6;
+	while ((*sz == ' ') || (*sz == '\t'))
+	{
+		sz++;
+	}
+	szName.Init();
+	while (CTextNavigation::IsWordChar(*sz))
+	{
+		szName.Append(*sz);
+		sz++;
+	}
+	bGuard = false;
+	for (i = uiLine + 1; i < paszLines->NumElements(); i++)
+	{
+		sz = paszLines->GetText(i);
+		while ((*sz == ' ') || (*sz == '\t'))
+		{
+			sz++;
+		}
+		if (*sz == '#')
+		{
+			sz = strstr(sz, "define");
+			if (sz != NULL)
+			{
+				sz += 6;
+				while ((*sz == ' ') || (*sz == '\t'))
+				{
+					sz++;
+				}
+				bGuard = !szName.Empty() && (strncmp(sz, szName.Text(), szName.Length()) == 0) && !CTextNavigation::IsWordChar(sz[szName.Length()]);
+			}
+			break;
+		}
+	}
+	szName.Kill();
+	return bGuard;
 }
 
 
