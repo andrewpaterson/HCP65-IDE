@@ -772,6 +772,12 @@ after every commit.
    own; a kernal's code wherever it runs.  Tests: TestHCP65Lib runs a card program profiled and checks its counts
    against CAsm65Profile::Run's of the same program where no kernal call is made; the 65C64's the same.  How much
    slower a profiled run is, measured (callgrind, the same program profiled and not) and written here.
+   Measured 2026-12-07 (callgrind, TestHCP65Lib's Profile test, 64-bit Release with -g, CHCP65::Run only; the
+   32-bit build won't run under valgrind): 35.6 million steps in 3,144 million host instructions, 88 a step.  The
+   14,875 counted instructions cost about 147 more each (2.19 million: CHCP65::ProfiledStep's own lines, MemoryAt,
+   Asm65ProfileStepW65C816, CDebugProfiler and CAsm65ProfileCounter), so the program's own code runs about 2.7
+   times slower profiled; every other step pays 1.7 (IsInstructionNext and IsCountedIn), about 2%.  Read from the
+   one profiled run's costs by source line, not from a second run without the profiler.
 4. The IDE's Profile command (Run.Profile, "Profile", as IntelliJ's): the Run menu and the toolbar, beside Start
    Debugging and Start Without Debugging; it builds as Start Debugging does and starts a profiled session with the
    toolbar's run configuration.  When it ends the IDE makes a CAsm65Profile of the counts with the program's map and

@@ -305,6 +305,11 @@ mode in every process.  The IDE sends the program when its process starts ([`CID
 process's stop), or from the reset for a kernal or a bare processor's program.  On the flat W65C816 an interrupt's
 entry isn't counted but its handler is; the 65C64 enters an interrupt in the step of the instruction before it.
 
+What it costs, measured with callgrind on TestHCP65Lib's profiled card program (64-bit Release, 2026-12-07): a
+step of the HCP65 is about 88 host instructions, and a counted instruction about 147 more (describing it, then
+[`CAsm65ProfileCounter::Record`]), so the program's own code runs about 2.7 times slower; every step not counted
+pays about 1.7 more for the question ([`CFastW65C816::IsInstructionNext`], [`CDebugProfiler::IsCountedIn`]), 2%.
+
 When the session ends the IDE adds the counts to the configuration's profile file ([`CIDEProfileRun`]) and shows
 it in the Profiler ([`CIDEProfiler`]): two [`CTreeTable`]s, the functions and the call tree, read from the file as
 written, so the window shows a file the Lib65 suites' runner wrote the same way.  Each line's cycles go in the
