@@ -10,6 +10,7 @@ void TestUnusedStaticFunction(void);
 void TestDuplicatedCode(void);
 void TestRepeatedValueSet(void);
 void TestEnumFactScatter(void);
+void TestHelperBypassed(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -31,6 +32,7 @@ int __cdecl main(void)
 	TestDuplicatedCode();
 	TestRepeatedValueSet();
 	TestEnumFactScatter();
+	TestHelperBypassed();
 
 	MemoryKill();
 	TypeConverterKill();

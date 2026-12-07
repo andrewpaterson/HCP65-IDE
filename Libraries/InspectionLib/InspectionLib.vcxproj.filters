@@ -27,6 +27,9 @@
     <ClCompile Include="EnumFactScatter.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="HelperBypassed.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h">
@@ -48,6 +51,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="EnumFactScatter.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="HelperBypassed.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

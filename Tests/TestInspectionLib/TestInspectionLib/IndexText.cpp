@@ -10,8 +10,10 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Preprocesses and parses szSource as szFileName and adds it to pcIndex
-// (as TestCppIndex.cpp's IndexText does).
+// Preprocesses, parses and checks szSource as szFileName and adds it to
+// pcIndex (as TestCppIndex.cpp's IndexText does with bSemantic): the
+// semantic pass resolves members after -> and ., as the IDE's index has
+// them.
 //
 //////////////////////////////////////////////////////////////////////////
 void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource)
@@ -36,6 +38,7 @@ void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource)
 	cParser.Kill();
 
 	cPass.Init();
+	cPass.Check(&cTree);
 	pcIndex->AddUnit(&cTokeniser, &cTree, &cPass);
 	cPass.Kill();
 

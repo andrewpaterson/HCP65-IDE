@@ -19,6 +19,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CValueTests`] | Each body's tests of one expression against values: case groups, chains of `==` or `!=`, single compares. |
 | [`CRepeatedValueSet`] | The same set of values tested in several places. |
 | [`CEnumFactScatter`] | An enum's facts written in the functions that use it. |
+| [`CHelperBypassed`] | An expression written out that a short function returns. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -193,6 +194,38 @@ The size of an enum doesn't separate them (enums of 4 values were both).  Review
 
 Not done: an enum's own files are only those of its file's name, so functions of it written elsewhere
 (`DockPane.cpp` for [`EDockPaneState`]) count against it.
+
+## HelperBypassed
+
+AnalysisPlan.txt S3, with S6's changes (Kawrykow and Robillard's idea: code that does what an existing function
+does, instead of calling it).  A helper is a function whose body is `{ return expression; }`.  Its expression is a
+pattern: each parameter a hole any operand fills (a name, perhaps qualified, a literal or a bracketed expression,
+with `*` or `&` before it and member accesses, subscripts and calls after it), the same each time it is used; a
+member of its class (or a base's) matches alone only in that class or one derived from it, or after an object
+(`p->m`, `o.m`) where the index has a reference to that class's member, which is how S6's five wrong bindings are
+avoided.  Its other tokens match exactly.
+
+A helper must have an operator, a parameter or a member (one with neither returns a constant: a macro's expansion,
+[`ARRAY_ELEMENT_NOT_FOUND`], matched every use of the macro), and three or more parts that aren't parameters or
+brackets, one of them a name that isn't a type, a member, or a string or character (a cast, `(size)(i - 1)`, names
+nothing).  A chain of compares with three or more values is RepeatedValueSet's.  Each helper is searched for from
+its rarest token's places, starting back as far as its holes before that token may reach.  A match must be a whole
+expression where it is: what is before and after it binds less tightly than its loosest operator.  A match that is
+the whole of another helper is that helper, not a bypass; helpers with the same pattern are duplicates, the one more
+code can call kept (a class's member or one a header defines, then a .cpp's, then a static one).
+
+A static helper another file writes out is reported as one to move, unless it is only parameters and literals
+(`c >= '0' && c <= '9'`): the readers judged all seven such places right as they were.  A relational helper written
+as a `for` or `while` condition is the loop's bound, not a call.
+
+Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln): 1,198 findings in CommonLibraries and 896 in HCP65-IDE at
+first, almost all returned constants and casts, and template classes' members taken for other names (a template
+class is now found without its arguments); then 362 and 219.  A sample of 20 read: 8 real, 4 small (a member compared
+with a constant in its own class), 8 right as they were (the seven static ASCII tests and a loop bound), none matched
+wrongly.  With the two rules above: 283 and 130, the sample's 12 real kept.  The most: 71 places that test a space or
+a tab where [`CTextNavigation::IsSpaceOrTab`] is.  Review.
+
+Not done: helpers of more than a `return` (S3 allows three statements), and the call written out with its arguments.
 
 ## Threads
 

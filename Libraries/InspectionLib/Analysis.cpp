@@ -29,6 +29,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "DuplicatedCode.h"
 #include "RepeatedValueSet.h"
 #include "EnumFactScatter.h"
+#include "HelperBypassed.h"
 #include "Analysis.h"
 
 
@@ -112,14 +113,15 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[4];
+	CInspection*	apcInspections[5];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
 	apcInspections[1] = NewMalloc<CDuplicatedCode>();
 	apcInspections[2] = NewMalloc<CRepeatedValueSet>();
 	apcInspections[3] = NewMalloc<CEnumFactScatter>();
-	for (i = 0; i < 4; i++)
+	apcInspections[4] = NewMalloc<CHelperBypassed>();
+	for (i = 0; i < 5; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

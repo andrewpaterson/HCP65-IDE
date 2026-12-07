@@ -26,6 +26,7 @@
     <ClCompile Include="ValueTests.cpp" />
     <ClCompile Include="RepeatedValueSet.cpp" />
     <ClCompile Include="EnumFactScatter.cpp" />
+    <ClCompile Include="HelperBypassed.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h" />
@@ -35,6 +36,7 @@
     <ClInclude Include="ValueTests.h" />
     <ClInclude Include="RepeatedValueSet.h" />
     <ClInclude Include="EnumFactScatter.h" />
+    <ClInclude Include="HelperBypassed.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{F9EBB100-514E-4385-B978-19D2FABA0E68}</ProjectGuid>

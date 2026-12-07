@@ -21,6 +21,9 @@
     <ClCompile Include="TestEnumFactScatter.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestHelperBypassed.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
