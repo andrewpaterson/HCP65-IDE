@@ -217,6 +217,13 @@ CHECKS = [
 		[r'^Status: Renamed Engine\.h to Motor\.h: 7 #includes, 1 in comments and strings, 1 text occurrence in 8 files, 2 projects\.$',
 		 r'^Disk file Notes\.txt:$', r'^The engine is declared in Motor\.h\.$', r'^Disk file Commented\.cpp:$', r'^//#include "Motor\.h"$'],
 		[r'Rename stopped', r'declared in Engine\.h']),
+	('rename-file-case-only', dict(MakeRenameFileCopy(), **{
+		#A rename of the case alone (CleanupPlan3 P6's 2): on Windows the file system finds the new name is the old, so
+		#it moves by a name of its own first; the #includes, the projects and the tab take the new case.
+		'WAIT_INDEX': '1', 'OPEN': 'Engine.h',
+		'DEBUG': 'edit:renamefile:engine.h,printprojectfiles,printtabs,printdiskfile:Engine.cpp,printdiskfile:Sub/User.cpp'}),
+		[r'^Status: Renamed Engine\.h to engine\.h', r'^Project files: .* engine\.h ', r'^Tabs: >?engine\.h', r'^#include "engine\.h"',
+		 r'^#include "\.\./engine\.h"'], [r'Rename stopped', r'couldn.t be renamed', r'\.renaming']),
 	('rename-file-undo', dict(MakeRenameFileCopy(), **{
 		#Undo Across Files undoes all of Rename File (step 4): the files renamed back on the disk, in the projects and in
 		#Engine.h's tab, the #includes as they were, saved.  The first press shows a file it changed; the second undoes.

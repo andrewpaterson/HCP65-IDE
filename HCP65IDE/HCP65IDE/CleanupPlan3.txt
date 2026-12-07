@@ -653,7 +653,9 @@ P6. Refactorings that change the disk before they know they can finish.  [c unle
     resets the model and shows the workspace again.  templates.md says where the new files go in a CMakeLists.txt.
     Checks, each failing on the old code: rename-file-move-fails and safe-delete-files-delete-fails (their folder
     locked, MakeLockedFolder: files there can be written, none made, deleted or renamed), move-class-list-line.
-    IDEChecks.py passes (680).
+    IDEChecks.py passes (680).  On Windows (2026-12-07) the case-only rename is checked too, rename-file-case-only
+    (Engine.h to engine.h: the file, its 7 #includes, both projects and its tab), and the locked folder holds its
+    files open there, as a folder's permissions don't stop a rename or delete on Windows.
 P7. The scripted run's user file (F14).  [c]
     CIDEUserFile::Write has 8 callers; Bookmarks (Changed, Poll), the debug windows (WatchRenamed, AddWatch) and
     SaveBreakpoints don't ask whether settings are kept, and CIDERecent's and CIDENavigator's WriteUser return early
