@@ -217,6 +217,13 @@ IMAGES = [
 	{'image': 'ide/images/settings.png', 'dialog': True, 'variables': {
 		#File, Settings...: its pages on the left, the keymap first.
 		'OPEN': 'Shapes.cpp', 'DEBUG': 'command:File.Settings'}},
+	{'image': 'ide/images/templates.png', 'dialog': True, 'variables': {
+		#Settings' File and Code Templates page: the Files templates, C++ Class selected and its text.
+		'OPEN': 'Shapes.cpp', 'SETTINGS_PAGE': 'File and Code Templates', 'TEMPLATE_EDITS': 'select:C++ Class',
+		'DEBUG': 'command:File.Settings'}},
+	{'image': 'ide/images/documentation.png', 'solution': NAVIGATION, 'part': 'editor@330', 'variables': {
+		#A page in Editor and Preview: its text on the left, its references to code resolved; the page drawn on the right.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.md', 'DEBUG': 'checked'}},
 	{'image': 'ide/images/new-menu.png', 'part': 'SolutionExplorer@340x200+popup', 'variables': {
 		#Alt+Insert in Solution Explorer: the Files templates.
 		'OPEN': 'Shapes.cpp', 'EDIT': 'explorer', 'DEBUG': 'command:File.New'}},

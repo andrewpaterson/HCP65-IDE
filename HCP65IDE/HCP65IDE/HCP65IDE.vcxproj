@@ -531,6 +531,7 @@
     <Image Include="Docs\ide\images\debug-stopped.png" />
     <Image Include="Docs\ide\images\debug-tab.png" />
     <Image Include="Docs\ide\images\debug-watch.png" />
+    <Image Include="Docs\ide\images\documentation.png" />
     <Image Include="Docs\ide\images\editor-box.png" />
     <Image Include="Docs\ide\images\editor-completion.png" />
     <Image Include="Docs\ide\images\editor-menu.png" />
@@ -557,6 +558,7 @@
     <Image Include="Docs\ide\images\run-configurations.png" />
     <Image Include="Docs\ide\images\settings.png" />
     <Image Include="Docs\ide\images\solution-explorer.png" />
+    <Image Include="Docs\ide\images\templates.png" />
     <Image Include="Docs\ide\images\window.png" />
   </ItemGroup>
   <ItemGroup>

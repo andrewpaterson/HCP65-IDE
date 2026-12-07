@@ -173,7 +173,7 @@ and it stays: it then follows the caret, showing each name the caret comes to an
 there is none, until Ctrl+Q once more or Escape.  Where the caret is on nothing with a declaration, the
 status line says so.
 
-![Quick Documentation on CShape: class CShape, Shape.h:6 under it, and its comment, A shape that can be drawn.](images/nav-quick-documentation.png)
+![Quick Documentation on CShape: class CShape, Shape.h:6 under it, its comment, A shape that can be drawn., and the page that names it, Shapes.md:3](images/nav-quick-documentation.png)
 
 ## Hierarchies
 
@@ -459,7 +459,7 @@ Usages of Init in Solution  14 usages
           128  Init();
 ```
 
-![Find Usages on CShape::Draw: its 4 calls grouped by use, project, file and class, the call on Main.cpp's line 18 selected and in the preview](images/nav-find-usages.png)
+![Find Usages on CShape::Draw: 5 usages, its 4 calls grouped by use, project, file and class, the call on Main.cpp's line 18 selected and in the preview](images/nav-find-usages.png)
 
 The tree groups the usages by **how each is used** (a call, a value read, a value written, a type in a
 field's declaration, a base class...; a label's `goto`s are unclassified usages; a macro's are its uses, its
@@ -565,7 +565,7 @@ case, Words (whole words only) and Regex (a [regular expression](#regular-expres
 and a preview of the first results as you type, each with its file's code under it.  Text selected in the editor (on one line) is what it looks for; otherwise what you looked
 for last.  Enter opens the result selected.
 
-![Find in Files with Area typed in the solution: 12 matches in 4 files, each line with its file and line number, and the selected one's code under them](images/nav-find-in-files.png)
+![Find in Files with Area typed in the solution: 13 matches in 5 files, each line with its file and line number, and the selected one's code under them](images/nav-find-in-files.png)
 
 **Open in Find Window** lists every result in the **Find** tool window beside Find Usages: a tree of the
 files and their lines, with the same keys, preview and toolbar as Find Usages (without the groupings and

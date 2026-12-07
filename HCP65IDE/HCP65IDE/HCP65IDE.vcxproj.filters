@@ -962,6 +962,9 @@
     <Image Include="Docs\ide\images\debug-watch.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
+    <Image Include="Docs\ide\images\documentation.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
     <Image Include="Docs\ide\images\editor-box.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
@@ -1038,6 +1041,9 @@
       <Filter>Docs\ide\images</Filter>
     </Image>
     <Image Include="Docs\ide\images\solution-explorer.png">
+      <Filter>Docs\ide\images</Filter>
+    </Image>
+    <Image Include="Docs\ide\images\templates.png">
       <Filter>Docs\ide\images</Filter>
     </Image>
     <Image Include="Docs\ide\images\window.png">

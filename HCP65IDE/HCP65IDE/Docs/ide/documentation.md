@@ -77,6 +77,8 @@ begin with; the [keymap](settings.md#the-keymap) can give them some):
 | **Editor and Preview** | The text on the left and the preview on the right.  A page opens this way. |
 | **Preview Only** | The preview alone. |
 
+![A page in Editor and Preview: its Markdown on the left with its references to code coloured as what they name, the page drawn on the right with its table, and the three layout buttons at the top right](images/documentation.png)
+
 Each page keeps the layout it was left in, in the workspace's `.hcp65user` file, so it opens that way again.
 
 The preview follows the text: after a pause in typing it is drawn again, and the line being typed is kept in view.

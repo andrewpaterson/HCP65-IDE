@@ -16,6 +16,9 @@
     <ClInclude Include="Shape.h" />
     <ClInclude Include="Shapes.h" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Shapes.md" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{8E3F4051-0000-4000-8000-000000000074}</ProjectGuid>
     <RootNamespace>Navigation</RootNamespace>

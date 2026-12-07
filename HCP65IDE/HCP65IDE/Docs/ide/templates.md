@@ -54,6 +54,8 @@ Class Source) makes another file with its parent.  On the page:
 - under it are the variables the template can use, and what each is;
 - **Author** is what `${AUTHOR}` is; left empty, it is git's `user.name`.
 
+![Settings' File and Code Templates page: the Workspace scheme, the Files tab with C++ Class selected and C++ Class Source under it, its name, extension and file name, and its text with #parse lines and ${CLASS_NAME} coloured](images/templates.png)
+
 OK keeps the changes and writes them; Cancel throws them away.  The built-in templates write exactly what
 the IDE always wrote, so nothing changes until you change one.
 
