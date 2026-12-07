@@ -54,6 +54,9 @@
     <ClCompile Include="TestTemplateOneInstantiation.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestRedundantDeclaration.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

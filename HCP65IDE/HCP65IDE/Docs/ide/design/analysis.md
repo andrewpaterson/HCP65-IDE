@@ -27,6 +27,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CAnalysis::IsConditional`] | Whether a body may do more under another configuration: an `#if` round it or in it. |
 | [`CConstantParameter`], [`CConstantResult`] | A parameter every call passes the same constant; a function that always returns success. |
 | [`CSingleImplementation`], [`CNeverOverriddenVirtual`], [`CTemplateOneInstantiation`] | An abstract class with one derived class, a virtual nothing overrides, a template with one set of arguments. |
+| [`CRedundantDeclaration`] | A function declared in two files or more. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
@@ -387,6 +388,17 @@ out.  Left: 1 and 51.
 TemplateOneInstantiation: a class template of a program's files only written with one set of arguments, read from
 each reference's line.  A reference in another template is left out (its arguments may be that template's
 parameters): the two found in CommonLibraries' tests were.  None left in either.
+
+## RedundantDeclaration
+
+AnalysisPlan.txt S1 (clang-tidy's readability-redundant-declaration): a function declared in two files or more, a
+prototype to keep in step in each.  clang-tidy looks in one translation unit; across them each `.cpp` needs its own
+declaration, so the fix is one declaration in a header the others include (or the header's kept, where one has it).
+Reported once per function, at its first declaration, naming the next file and how many more.  Two declarations in
+one file aren't reported: all 14 found were a function and a template the index gives one key (`Get(OIndex)` and
+`template<class M> Get(OIndex)`).  Measured 2026-12-07 (Release): none in HCP65-IDE; 35 in CommonLibraries, 34 of
+them tests' helpers each test file declares for itself (`StartCapturingLog` in 6 files), and the Linux sockets'
+`SocketHandle`.  All true by construction; Review until it is settled whether tests' helpers want a header.
 
 ## Threads
 

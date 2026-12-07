@@ -49,6 +49,7 @@ to date.
 | SingleImplementation (review) | An abstract class that only one class derives from.  Not a pure interface (no base, no field, every member pure), nor one a test derives from. | Push its members down into the derived class, with [Push Members Down](refactoring/members.md#push-members-down), until a second one comes. |
 | NeverOverriddenVirtual (review) | A virtual function, not a destructor, that overrides nothing and nothing overrides.  A library's may be overridden by a solution not open. | Make it an ordinary function. |
 | TemplateOneInstantiation (review) | A program's class template only ever used with one set of arguments. | Make it a class of those arguments. |
+| RedundantDeclaration (review) | A function declared in two files or more: each declaration a copy to keep in step.  Listed once, at the first. | Declare it once, in a header the others include. |
 
 ## Keeping a finding out
 

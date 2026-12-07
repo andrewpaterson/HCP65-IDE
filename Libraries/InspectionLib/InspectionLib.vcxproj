@@ -39,6 +39,7 @@
     <ClCompile Include="SingleImplementation.cpp" />
     <ClCompile Include="NeverOverriddenVirtual.cpp" />
     <ClCompile Include="TemplateOneInstantiation.cpp" />
+    <ClCompile Include="RedundantDeclaration.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h" />
@@ -61,6 +62,7 @@
     <ClInclude Include="SingleImplementation.h" />
     <ClInclude Include="NeverOverriddenVirtual.h" />
     <ClInclude Include="TemplateOneInstantiation.h" />
+    <ClInclude Include="RedundantDeclaration.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{F9EBB100-514E-4385-B978-19D2FABA0E68}</ProjectGuid>

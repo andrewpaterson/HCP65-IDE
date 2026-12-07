@@ -21,6 +21,7 @@ void TestConstantParameter(void);
 void TestConstantResult(void);
 void TestVirtuals(void);
 void TestTemplateOneInstantiation(void);
+void TestRedundantDeclaration(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -53,6 +54,7 @@ int __cdecl main(void)
 	TestConstantResult();
 	TestVirtuals();
 	TestTemplateOneInstantiation();
+	TestRedundantDeclaration();
 
 	MemoryKill();
 	TypeConverterKill();

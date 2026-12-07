@@ -1,0 +1,43 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __REDUNDANT_DECLARATION_H__
+#define __REDUNDANT_DECLARATION_H__
+#include "CppCompilerLib/CPPIndex.h"
+#include "Inspection.h"
+
+
+//Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
+//A function declared in two files or more (clang-tidy's readability-redundant-declaration, across files): prototypes
+//to keep in step.  Reported once, at its first declaration; the fix is one declaration, in a header.
+class CRedundantDeclaration : public CInspection
+{
+public:
+	const char*		GetName(void) override;
+	EInspectionTier	GetTier(void) override;
+	void			Inspect(CAnalysis* pcAnalysis) override;
+
+protected:
+	bool			IsHeader(const char* szFileName);
+};
+
+
+#endif // __REDUNDANT_DECLARATION_H__
+

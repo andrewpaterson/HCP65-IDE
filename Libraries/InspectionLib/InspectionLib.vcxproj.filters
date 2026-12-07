@@ -66,6 +66,9 @@
     <ClCompile Include="TemplateOneInstantiation.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="RedundantDeclaration.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Inspection.h">
@@ -126,6 +129,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="TemplateOneInstantiation.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="RedundantDeclaration.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

@@ -996,6 +996,8 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      speculative generality checks").  Left: 7 and 1, 4 and 13, 0 and 6, 1 and 51, 0 and 0 in HCP65-IDE and
      CommonLibraries.  NeverOverriddenVirtual's wrong ones (CDebugTarget, overridden in HCP65) need the repositories
      that use a library indexed together.
+     RedundantDeclaration done 2026-12-07, Review: a function declared in two files or more, once per function.
+     HCP65-IDE none; CommonLibraries 35, 34 of them tests' helpers declared in each test file.
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.
