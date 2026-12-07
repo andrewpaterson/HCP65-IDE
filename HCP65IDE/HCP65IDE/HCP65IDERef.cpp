@@ -117,6 +117,11 @@ int __cdecl main(int argc, char* argv[])
 			//Something drew on a canvas, or read it, while its pixels were lent (CCanvas::BeginPixels).
 			bResult = gcLogger.Error2(__METHOD__, " Canvases were drawn on while their pixels were lent [", IntToString(pNativeFactory->NumPixelsMisuses()), "] times.", NULL);
 		}
+		if (pNativeFactory->NumMissedChanges() > 0)
+		{
+			//An image was drawn again with other pixels but the same change stamp (CImage::Changed).
+			bResult = gcLogger.Error2(__METHOD__, " Images were drawn changed but not stamped [", IntToString(pNativeFactory->NumMissedChanges()), "] times.", NULL);
+		}
 		ORoot()->Remove(pNativeFactory);
 		pNativeFactory = NULL;
 	}
