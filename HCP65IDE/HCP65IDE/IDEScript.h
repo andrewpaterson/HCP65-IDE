@@ -265,6 +265,7 @@ protected:
 	void	CommandPrintstatus(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintpath(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintrunconfigurations(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandConfigurationbox(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintsystem(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintrun(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintexplorer(const char* szArgument, Ptr<CIDEEditorTab> pTab);

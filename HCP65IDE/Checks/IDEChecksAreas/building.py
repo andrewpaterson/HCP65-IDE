@@ -566,6 +566,11 @@ CHECKS = [
 		'DIALOG_ANSWER': 'Clean Up', 'BUILD_EDITS': 'select:2',
 		'DEBUG': 'command:Build.EditConfigurations,answered:1,printstatus'}),
 		[r'^Status line: Nothing to clean up: every configuration of the open solutions. projects is built by one of them\.$'], [r'ERROR', r'^Clean up:']),
+	('configuration-box', {
+		#configurationbox opens the toolbar's run configuration box, as a click on it does: its list of the run
+		#configurations, then Edit Configurations... (the pictures' building.md).
+		'DEBUG': 'printconfig,configurationbox,printconfig'},
+		[r'^Configuration: \[ModPlay Debug\] .*Edit Configurations\.\.\.,$', r'^Configuration: \[ModPlay Debug\] .*Edit Configurations\.\.\., \(open\)$'], []),
 	('build-nothing-to-build', {
 		#However it came to be, a run configuration whose build configuration isn't there says so when built.
 		'DIALOG_ANSWER': 'OK', 'RUN_EDITS': 'add;name:Nothing;build:No|Such',

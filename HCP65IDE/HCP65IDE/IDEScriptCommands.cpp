@@ -1100,7 +1100,8 @@ void CIDEScript::CommandWaitindex(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // printconfig:
-// The toolbar's run configuration, the build configuration it builds and each it can choose.
+// The toolbar's run configuration, the build configuration it builds and each it can choose, then "(open)" if its
+// list is open (configurationbox).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::CommandPrintconfig(const char*, Ptr<CIDEEditorTab>)
@@ -1114,8 +1115,21 @@ void CIDEScript::CommandPrintconfig(const char*, Ptr<CIDEEditorTab>)
 	{
 		printf(" %s,", pBox->GetItemText(i));
 	}
-	printf("\n");
+	printf(pBox->IsOpen() ? " (open)\n" : "\n");
 	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// configurationbox:
+// The toolbar's run configuration box opened, as a click on it opens it: its
+// list under it (the pictures' building.md).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandConfigurationbox(const char*, Ptr<CIDEEditorTab>)
+{
+	mpcContent->GetBuildConfigurations()->GetRunConfigurationBox()->Open();
 }
 
 
