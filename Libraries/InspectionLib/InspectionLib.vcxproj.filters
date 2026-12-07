@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{A2E0E902-5762-49EC-A180-5560C36AA0D0}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Inspection.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Analysis.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="UnusedStaticFunction.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Inspection.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Analysis.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="UnusedStaticFunction.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,78 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __ANALYSIS_H__
+#define __ANALYSIS_H__
+#include "BaseLib/Chars.h"
+#include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/MapStringInt.h"
+#include "CppCompilerLib/CPPIndex.h"
+#include "Inspection.h"
+
+
+//Design page: Docs/ide/design/analysis.md
+//The Analyse command's run: every check over an index, its findings in the files under a root, those a
+//"//noinspection Name" comment suppresses taken out, printed as a build prints its messages with a summary after.
+//The caller has the index to itself while it runs (a code model's index is locked).
+class CAnalysis
+{
+protected:
+	CCPPIndex*					mpcIndex;
+	CChars						mszRoot;			//Only files under it are analysed; empty, every file.
+	CArrayInspections			mapcInspections;
+	CArrayInspectionFindings	masFindings;		//After Run, in order of file, line and column.
+	CArrayInt					maiSuppressed;		//Each inspection's suppressed findings.
+	CArrayChars					maszUnparsed;		//The units that didn't parse: no check sees their code.
+
+public:
+			void					Init(CCPPIndex* pcIndex, const char* szRoot);
+	virtual	void					Kill(void);
+
+			void					AddInspections(void);
+			void					AddInspection(CInspection* pcInspection);
+			void					AddUnparsed(const char* szFileName);
+			void					Run(void);
+
+			CCPPIndex*				GetIndex(void);
+			bool					IsAnalysed(const char* szFileName);
+			void					AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage);
+
+			size					NumFindings(void);
+			SInspectionFinding*		GetFinding(size uiIndex);
+			size					NumFindings(EInspectionTier eTier);
+			size					NumSuppressed(void);
+			size					NumAnalysedFiles(void);
+			void					GetCounts(CMapStringInt* pcDest);
+			void					Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts = NULL);
+			void					PrintFinding(CChars* pszDest, SInspectionFinding* psFinding, bool bRelative);
+
+	static	bool					IsSuppressed(CArrayChars* paszLines, int32 iLine, const char* szName);
+	static	bool					IsSuppressedBy(const char* szLine, const char* szName);
+
+protected:
+	virtual	bool					ReadText(const char* szFileName, CChars* pszDest);
+			void					Suppress(void);
+			size					FindInspection(const char* szName);
+};
+
+
+#endif // __ANALYSIS_H__
+

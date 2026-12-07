@@ -1,0 +1,72 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __INSPECTION_H__
+#define __INSPECTION_H__
+#include "BaseLib/Chars.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayTemplatePtr.h"
+
+
+//How sure a check is of its findings.  A Warning's check has had its precision measured on this code; a new check
+//comes in as Review and is promoted when a sample of its findings has been read (Docs/ide/design/analysis.md).
+enum EInspectionTier
+{
+	IT_Warning,
+	IT_Review,
+};
+
+
+//A place a check found, and what to do about it.
+struct SInspectionFinding
+{
+	CChars			szFile;
+	int32			iLine;		//0 based.
+	int32			iColumn;	//0 based.
+	EInspectionTier	eTier;
+	const char*		szName;		//The check's name, the one a //noinspection comment gives.
+	CChars			szMessage;	//What is wrong and what to do: "Count() is never called...  Delete it (Safe Delete)."
+};
+
+
+typedef CArrayTemplate<SInspectionFinding>	CArrayInspectionFindings;
+void KillInspectionFindings(CArrayInspectionFindings* pasFindings);
+
+
+class CAnalysis;
+//Design page: Docs/ide/design/analysis.md
+//A check: its name, its tier, and what it finds in an analysis's index.
+class CInspection
+{
+public:
+	virtual void			Init(void);
+	virtual void			Kill(void);
+
+	virtual const char*		GetName(void) = 0;
+	virtual EInspectionTier	GetTier(void) = 0;
+	virtual void			Inspect(CAnalysis* pcAnalysis) = 0;
+};
+
+
+typedef CArrayTemplatePtr<CInspection>	CArrayInspections;
+
+
+#endif // __INSPECTION_H__
+
