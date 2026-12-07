@@ -235,3 +235,6 @@ Questions (to be asked one at a time, the recommended answer first; answers sett
       that was private, which loosens but breaks nothing); or a class with a base that isn't public is refused.
       Copying the access as it is doesn't work: "CPolygon : private CShape" hides CShape from CSquare, and
       "CSquare : private CPolygon" makes the moved public members private.
+
+My answers (2026-12-07, asked one at a time; a plan, not a go-ahead to build):
+  Q5  All of them: the new class takes every base the class has, and the class derives from the new class alone.
