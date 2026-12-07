@@ -124,9 +124,14 @@ F. The two drawn for item 18 are drawn again: the window at 1920 by 1080, Go to 
 G. Checks when built: IDEImages.py --all draws every picture; each looked at by me before it is committed; the
    site's strict build (images are items of HCP65IDE.vcxproj, check_files.py); the IDE's checks unchanged (A).
 
-Questions for me, one at a time (not yet asked):
-  Q1  Cropping: by named parts in the IDE (B, recommended), or by coordinates written in IMAGES, cropped in Python.
-  Q2  The list (E): all of it, or which pages first.
-  Q3  The debugger's pictures: drawn with the emulators like the debugger checks (IDEImages.py then needs them built
-      and BootCard.img made), or left out.
-  Q4  The refactorings: the dialog only (E), or the code before and after as well.
+My answers (2026-12-07, asked one at a time; a plan, not a go-ahead to build):
+  Q1  Cropping by named parts in the IDE (B), not by coordinates in Python.
+  Q2  The whole list (E), built page by page, each page finished before the next.
+  Q3  The debugger's pictures are drawn, with the emulators as the debugger checks run them; a picture whose emulator
+      or BootCard.img is missing fails saying what to build or run first.
+  Q4  The refactorings: the code before and after as well as the dialog, so each refactoring in E's list (Rename,
+      Change Signature, Extract Method, Extract Superclass, Pull Members Up, Move to Namespace, Safe Delete,
+      Encapsulate Field, Introduce Variable) has three: the editor before (editor, the caret where it starts), its
+      dialog (or Introduce Variable's choice), and the editor after (editor, scrolled to the change), each a run of its
+      own, the after's answering the dialog OK (HCP65_IDE_DIALOG_ANSWER).  Problems Detected is the dialog only.  The
+      pages' code blocks stay: the pictures go beside them.  About 80 pictures in all.
