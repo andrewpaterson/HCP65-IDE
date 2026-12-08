@@ -27,6 +27,8 @@
     <ClCompile Include="HiddenArgumentMember.cpp" />
     <ClCompile Include="DataClump.cpp" />
     <ClCompile Include="StringDispatch.cpp" />
+    <ClCompile Include="NearDuplicates.cpp" />
+    <ClCompile Include="NearDuplicate.cpp" />
     <ClCompile Include="UnusedStaticFunction.cpp" />
     <ClCompile Include="ValueTests.cpp" />
     <ClCompile Include="RepeatedValueSet.cpp" />
@@ -62,6 +64,8 @@
     <ClInclude Include="HiddenArgumentMember.h" />
     <ClInclude Include="DataClump.h" />
     <ClInclude Include="StringDispatch.h" />
+    <ClInclude Include="NearDuplicates.h" />
+    <ClInclude Include="NearDuplicate.h" />
     <ClInclude Include="UnusedStaticFunction.h" />
     <ClInclude Include="ValueTests.h" />
     <ClInclude Include="RepeatedValueSet.h" />

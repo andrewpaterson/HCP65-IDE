@@ -33,6 +33,7 @@ void TestLongParameterList(void);
 void TestHiddenArgumentMember(void);
 void TestDataClump(void);
 void TestStringDispatch(void);
+void TestNearDuplicate(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -77,6 +78,7 @@ int __cdecl main(void)
 	TestHiddenArgumentMember();
 	TestDataClump();
 	TestStringDispatch();
+	TestNearDuplicate();
 
 	MemoryKill();
 	TypeConverterKill();

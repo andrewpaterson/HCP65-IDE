@@ -30,6 +30,12 @@
     <ClCompile Include="StringDispatch.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="NearDuplicates.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="NearDuplicate.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -129,6 +135,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="StringDispatch.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="NearDuplicates.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="NearDuplicate.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedStaticFunction.h">

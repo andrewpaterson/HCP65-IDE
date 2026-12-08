@@ -39,6 +39,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CHiddenArgumentMember`] | A member set round a function's calls and put back: an argument those calls' code reads. |
 | [`CDataClump`] | Parameters passed together to several functions. |
 | [`CStringDispatch`] | An if-else ladder of string compares, each branch giving one target a constant. |
+| [`CNearDuplicates`], [`CNearDuplicate`] | Bodies nearly the same: copied and then changed. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -624,6 +625,44 @@ separate ifs aren't joined, a branch doing more or setting another target ends i
 CommonLibraries, all real ([`CVcxItem::TypeOf`]'s item kinds, the character encodings' names, the Gerber layer
 functions).  The prototype's other ladders set different targets in different branches.  Review.
 
+## NearDuplicate
+
+R2 of the plan: a function's body copied and then changed, so not the same token for token (DuplicatedCode's).
+[`CNearDuplicates`] reads the index's bodies ([`CCPPIndexBodies`]) of [`NEAR_DUPLICATES_MINIMUM_TOKENS`] tokens and
+[`NEAR_DUPLICATES_MINIMUM_STATEMENTS`] statements or more (R1's minimums), and no more than
+[`NEAR_DUPLICATES_MOST_TOKENS`], leaving out tests' ([`CNearDuplicates::IsCandidate`]): tests are written alike, a
+case each.
+
+1. Candidates, as SourcererCC finds them: each body's names (its identifiers and keywords, not its locals or
+   literals) are a bag, and two bodies are compared when they share [`NEAR_DUPLICATES_PERCENT`] of the larger's.
+   Each body's rarest names are its prefix, n - 0.7n + 1 of them, and only bodies sharing a name of their prefixes
+   can share that much ([`CNearDuplicates::FindCandidates`]), so not every pair is compared.
+2. A candidate is near when the two bodies' tokens in order share 70% of the larger's (their longest common
+   subsequence, NiCad's measure), a local matching any local and a literal any of its kind
+   ([`CNearDuplicates::Compare`]).  Two that share all of them are DuplicatedCode's.
+3. The pair's tokens aligned, each gap where one has a single name and the other another is a swap, and the tokens of
+   every other gap are other differences ([`CNearDuplicates::CountDifferences`]).  A pair with
+   [`NEAR_DUPLICATES_SWAP_WEIGHT`] times as many swaps as other differences, or more, is a family's
+   ([`SNearPair::IsFamily`]): the same shape calling another function or naming another field, merged only through a
+   function pointer.
+4. [`CNearDuplicate`] reports each body of a near pair at its definition, naming the body most like it and how many
+   more there are.  A body in a family's pair isn't reported: its other pairs are the family's shape again.
+
+[`CNearDuplicates::Align`] gives the alignment of a pair's own tokens (locals by name), for CloneInconsistency.
+
+Measured 2026-12-08 (Release, hcp65index on HCP65IDE.sln and CommonLibraries' test solutions, which hold some of
+HCP65-IDE's and HCP65's libraries too): 375 and 5,066 at first, 3,254 of those in tests.  Tests left out: 236 and
+1,982.  Two samples of 20 read (TP a merge worth making; weak real but small; idiom right as it is; tool wrong): 4,
+8, 8, 0 in HCP65-IDE and 4, 11, 5, 0 in CommonLibraries.  The readers agreed what separates them: where what differs
+is only which function is called or which field is set (the Codabase's session wrappers, Kill's and Class()'s lists,
+the script steps, the scene writer's chunks), a merge needs a callback and isn't worth it; the real ones differ in
+literals, arguments or a few statements.  Families left out (step 3): 172 and 1,091, and the samples' 24 left are 6
+real and 16 small (92%, 25% strictly).  What it found includes [`CIDEConvertEnum::Refuse`] building again the
+refusal text [`KeepIDERefusal`] builds, a file name's characters checked in a copy of [`GetIDEFileNamePart`]'s loop,
+InputLib's chord criteria printed by two copies of one switch, and the assembler's number attribute reading written
+again from [`CMarkupTag::GetInt64Attribute`].  Its time is lost in the indexing's: hcp65index over CommonLibraries'
+solutions takes 67 s with it alone, as with DuplicatedCode alone.  Review.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -633,7 +672,7 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- Steps 5 on (LongParameterList and the checks after it): the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- Step 6's other checks (CloneInconsistency, R3, HandLoop, RepeatedExpression) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.

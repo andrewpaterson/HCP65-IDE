@@ -90,6 +90,9 @@
     <ClCompile Include="TestStringDispatch.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestNearDuplicate.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

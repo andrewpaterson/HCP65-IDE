@@ -1056,6 +1056,11 @@ TestInspectionLib: code each check must flag and code like it that it must not),
   5. LongParameterList (75%); then HiddenArgumentMember, DataClump and StringDispatch, each only after S6's changes
      have been measured again (30 to 35% as prototyped).
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.
+     NearDuplicate done 2026-12-08, Review (R2): SourcererCC's bag of names and prefix filter for candidates, NiCad's
+     70% of the larger body's tokens in order to confirm; bodies of R1's minimums, not tests'.  375 and 5,066, then
+     236 and 1,982 without tests.  Of two samples of 20, 8 real, 19 small, 13 right as they were, none wrong; the
+     readers' rule, a pair differing mostly in which names it uses is a family's (wrappers, field lists) and its
+     bodies aren't reported, left 172 and 1,091, and of the samples 6 real and 16 small (92%, 25% strictly).
   7. Drift between places, includes and layers (the command's 3 and 4).
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
