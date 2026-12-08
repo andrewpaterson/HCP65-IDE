@@ -153,10 +153,10 @@ inlines), with its own variables, its line the innermost code's and its caller's
 A wrong walk is the worst a debugger can do, so the walker has an oracle: [`CAsm65FrameCheck`] (and
 [`CAsmW65C816FrameCheck`], [`CAsm65C64FrameCheck`]) follows a running program's calls a step at a time, and
 [`CAsm65FrameCheck::RunWalking`] walks before every step and compares.  Every W65C816 and 65C64 test program built
-with debug records is walked at every step in the normal runs of TestCppCompilerLib; those that compare generated
+with debug records is walked at every step in the normal runs of TestCppCompiler65Lib; those that compare generated
 code or cycle counts build without records.  Turned on for all of them (2026-11-24), the suite went from about 75 s
 to 84 s (12 jobs), and it found two W65C816 bugs the first day.  TestCPP65Debug's every-step check
-([`TestCppCompilerLib/TestCPP65Debug.cpp`]) also reads each described variable at every step of a Release run and
+([`TestCppCompiler65Lib/TestCPP65Debug.cpp`]) also reads each described variable at every step of a Release run and
 checks the value is one it held in the Debug run.
 
 ## Values, watches and the windows
@@ -225,7 +225,7 @@ is "(optimised away)".
 Two rules hold for all of it:
 
 - **Debug information never changes code.**  [`CCPPBuild::SetCheckDebugCode`] (`TEST_CPP65_SAME_CODE=1` on
-  TestCppCompilerLib) compiles everything with and without it and compares the code.
+  TestCppCompiler65Lib) compiles everything with and without it and compares the code.
 - **Never show a wrong value.**  A slot is described only while it is the variable's own; a register only while the
   value is live in it; a caller's register only if its callee saved it.  Anything else is "(optimised away)".
 
@@ -336,7 +336,7 @@ map and the profile have, and the debug records' names are by address, not label
 | Test | Checks |
 |---|---|
 | TestAssembler65Lib | The directives linked and read back; the walker on hand written frames of each shape, every step ([`TestAssembler65Lib/TestAsm65StackWalker.cpp`] and its 65C64, interrupt and inline variants). |
-| TestCppCompilerLib ([`TestCppCompilerLib/TestCPP65Debug.cpp`]) | On both processors, Release, Debug and unoptimised: frames, the stack in a recursion, values, edits, watches, the windows' text, Release variables, inlined rows, constants, every value Release shows one the Debug run held. |
+| TestCppCompiler65Lib ([`TestCppCompiler65Lib/TestCPP65Debug.cpp`]) | On both processors, Release, Debug and unoptimised: frames, the stack in a recursion, values, edits, watches, the windows' text, Release variables, inlined rows, constants, every value Release shows one the Debug run held. |
 | TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, a profiled session's counts and their messages in parts. |
 | TestMicroprocessorLib | Each simulator's data watches. |
 | TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile). |

@@ -10,10 +10,10 @@ of the user's changed.
 
 Most of what the IDE does is the meeting of several parts: the index, the editor, the dock, a dialog, the undo log,
 the build, an emulator.  The libraries under it have their own tests (TestWindowLib, TestCppCompilerLib,
-TestIndexLib, TestBuildLib, TestGitLib and the rest); the checks test the IDE as a whole, through what a user does
-and what the IDE shows.  A check is a name, the `HCP65_IDE_*` variables that set the run up, the lines it must
-print, in order, and lines it mustn't.  Matching printed lines rather than pictures keeps a check's meaning
-readable and its failure explained: the last 40 lines of what the IDE printed come with it.
+TestCppCompiler65Lib, TestIndexLib, TestBuildLib, TestGitLib and the rest); the checks test the IDE as a whole,
+through what a user does and what the IDE shows.  A check is a name, the `HCP65_IDE_*` variables that set the run
+up, the lines it must print, in order, and lines it mustn't.  Matching printed lines rather than pictures keeps a
+check's meaning readable and its failure explained: the last 40 lines of what the IDE printed come with it.
 
 ## HCP65IDERef: the IDE drawn into memory
 
