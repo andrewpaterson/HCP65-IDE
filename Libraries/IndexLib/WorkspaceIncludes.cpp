@@ -23,7 +23,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/HashSetString.h"
 #include "CppCompilerLib/CPPSymbol.h"
-#include "ProjectProperties.h"
+#include "SolutionSettings.h"
 #include "SourceText.h"
 #include "WorkspaceIndex.h"
 #include "WorkspaceIncludes.h"
@@ -682,34 +682,93 @@ void CWorkspaceIndex::FindWrittenNamesHeld(CWrittenNames* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the file is test data of the project it is an item of, as the
-// project's properties say (SProjectProperties::IsTestData): a test reads
-// it as it is, so Optimise #includes and IncludeHygiene leave it alone.
+// The solution a file is judged by (IncludesPlan.txt B3): the solution
+// of the project it is an item of, else the first open solution whose
+// folder it is in.  *pbHas: the solution has the file as an item.  NULL
+// if no open solution has it.
+//
+//////////////////////////////////////////////////////////////////////////
+CBuildWorkspaceSolution* CWorkspaceIndex::FindSolutionOfFile(const char* szFileName, bool* pbHas)
+{
+	SBuildWorkspaceProject*		psProject;
+	CBuildWorkspaceSolution*	pcSolution;
+	size						uiProject;
+	size						uiSolution;
+	size						uiNumSolutions;
+
+	*pbHas = false;
+	if (mpcWorkspace == NULL)
+	{
+		return NULL;
+	}
+	uiProject = FindProjectOfFile(szFileName);
+	if (uiProject != WORKSPACE_NO_PROJECT)
+	{
+		psProject = mpcWorkspace->GetProject(uiProject);
+		pcSolution = psProject ? mpcWorkspace->GetSolution(psProject->uiSolution) : NULL;
+		if (pcSolution)
+		{
+			*pbHas = true;
+			return pcSolution;
+		}
+	}
+	uiNumSolutions = mpcWorkspace->NumSolutions();
+	for (uiSolution = 0; uiSolution < uiNumSolutions; uiSolution++)
+	{
+		pcSolution = mpcWorkspace->GetSolution(uiSolution);
+		if (IsInSolutionFolder(pcSolution->mszFile.Text(), szFileName))
+		{
+			return pcSolution;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file is one of the files its solution's settings name
+// (SSolutionSettings, its .hcp65solution): test data, which a test reads
+// as it is, so Optimise #includes and IncludeHygiene leave it alone; or
+// an exported header (B4), whose #includes are what it gives its
+// includers, so they are never taken out and an includer has all they
+// bring.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWorkspaceIndex::IsTestData(const char* szFileName)
 {
-	SProjectProperties		sProperties;
-	CVcxSolutionProject*	pcSolutionProject;
-	CVcxProject*			pcProject;
-	size					uiProject;
-	bool					bTestData;
+	return IsSolutionFile(szFileName, false);
+}
 
-	uiProject = FindProjectOfFile(szFileName);
-	if (uiProject == WORKSPACE_NO_PROJECT)
+
+bool CWorkspaceIndex::IsExported(const char* szFileName)
+{
+	return IsSolutionFile(szFileName, true);
+}
+
+
+bool CWorkspaceIndex::IsSolutionFile(const char* szFileName, bool bExported)
+{
+	SSolutionSettings			sSettings;
+	CBuildWorkspaceSolution*	pcSolution;
+	const char*					szSolutionFile;
+	bool						bHas;
+	bool						bResult;
+
+	pcSolution = FindSolutionOfFile(szFileName, &bHas);
+	if (pcSolution == NULL)
 	{
 		return false;
 	}
-	pcSolutionProject = mpcWorkspace->GetSolutionProject(uiProject);
-	pcProject = pcSolutionProject ? pcSolutionProject->GetProject() : NULL;
-	if (pcProject == NULL)
+	szSolutionFile = pcSolution->mszFile.Text();
+	sSettings.Init();
+	bResult = false;
+	if (sSettings.Read(szSolutionFile))
 	{
-		return false;
+		bResult = bExported ? sSettings.IsExported(szSolutionFile, szFileName, bHas) : sSettings.IsTestData(szSolutionFile, szFileName, bHas);
 	}
-	sProperties.Init();
-	bTestData = sProperties.Read(pcProject->GetFileName()) && sProperties.IsTestData(pcProject->GetFileName(), szFileName);
-	sProperties.Kill();
-	return bTestData;
+	sSettings.Kill();
+	return bResult;
 }
 
 
@@ -1151,6 +1210,7 @@ int CIncludeGraph::Get(const char* szFileName)
 	psFile->szFileName.Init(szFileName);
 	psFile->bRead = false;
 	psFile->bOpaque = false;
+	psFile->iExported = -1;
 	psFile->aiIncludes.Init();
 	return (int)(masFiles.NumElements() - 1);
 }
@@ -1159,6 +1219,26 @@ int CIncludeGraph::Get(const char* szFileName)
 char* CIncludeGraph::GetFileName(int iFile) { return masFiles.Get((size)iFile)->szFileName.Text(); }
 bool CIncludeGraph::IsOpaque(int iFile) { return masFiles.Get((size)iFile)->bOpaque; }
 size CIncludeGraph::NumFiles(void) { return masFiles.NumElements(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file is an exported header (IncludesPlan.txt B4): its
+// solution's settings say it bundles others on purpose, so its #includes
+// are what it gives its includers.  Asked of its solution once.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIncludeGraph::IsExported(int iFile)
+{
+	SIncludeGraphFile*	psFile;
+
+	psFile = masFiles.Get((size)iFile);
+	if (psFile->iExported == -1)
+	{
+		psFile->iExported = mpcIndex->IsExported(psFile->szFileName.Text()) ? 1 : 0;
+	}
+	return psFile->iExported == 1;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1320,12 +1400,15 @@ bool CIncludeGraph::Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutT
 //
 // Which of a file's #includes (paiIncluded, the files they find, -1 for
 // none) a thing declared in iDeclared comes from: the one of iDeclared
-// itself, else the first that reaches it.  -1 if none does.
+// itself, else the first exported header that reaches it (B4: a file
+// that #includes one has what it brings), else the first that reaches
+// it.  -1 if none does.
 //
 //////////////////////////////////////////////////////////////////////////
 int CIncludeGraph::FindProvider(CArrayInt* paiIncluded, int iDeclared)
 {
 	size	j;
+	int		iFirst;
 
 	for (j = 0; j < paiIncluded->NumElements(); j++)
 	{
@@ -1334,14 +1417,19 @@ int CIncludeGraph::FindProvider(CArrayInt* paiIncluded, int iDeclared)
 			return (int)j;
 		}
 	}
+	iFirst = -1;
 	for (j = 0; j < paiIncluded->NumElements(); j++)
 	{
 		if ((paiIncluded->GetValue(j) != -1) && Reaches(paiIncluded->GetValue(j), iDeclared, -1, NULL))
 		{
-			return (int)j;
+			if (IsExported(paiIncluded->GetValue(j)))
+			{
+				return (int)j;
+			}
+			iFirst = (iFirst == -1) ? (int)j : iFirst;
 		}
 	}
-	return -1;
+	return iFirst;
 }
 
 

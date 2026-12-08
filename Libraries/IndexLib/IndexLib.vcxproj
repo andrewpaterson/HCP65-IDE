@@ -24,6 +24,7 @@
     <ClCompile Include="WorkspaceIncludes.cpp" />
     <ClCompile Include="SystemHeaders.cpp" />
     <ClCompile Include="ProjectProperties.cpp" />
+    <ClCompile Include="SolutionSettings.cpp" />
     <ClCompile Include="SourceText.cpp" />
     <ClCompile Include="SymbolTable.cpp" />
     <ClCompile Include="MarkdownSpans.cpp" />
@@ -41,6 +42,7 @@
     <ClInclude Include="WorkspaceIncludes.h" />
     <ClInclude Include="SystemHeaders.h" />
     <ClInclude Include="ProjectProperties.h" />
+    <ClInclude Include="SolutionSettings.h" />
     <ClInclude Include="SourceText.h" />
     <ClInclude Include="SymbolTable.h" />
     <ClInclude Include="MarkdownSpans.h" />

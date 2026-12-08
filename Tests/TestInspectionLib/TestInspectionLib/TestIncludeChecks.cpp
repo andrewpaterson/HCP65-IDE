@@ -1,6 +1,7 @@
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
 #include "BuildLib/BuildWorkspace.h"
+#include "IndexLib/SolutionSettings.h"
 #include "IndexLib/WorkspaceIndex.h"
 #include "TestLib/Assert.h"
 #include "InspectionLib/Analysis.h"
@@ -138,6 +139,36 @@ Analysed 32 files: 0 warnings, 2 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// IncludeFaults with Rack.h an exported header (its solution's settings
+// say: IncludesPlan.txt B4): its #include of Slots.h, which it names
+// nothing of, is what it gives its includers, so only Text.cpp's Spare.h
+// goes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludeHygieneExported(void)
+{
+	CFileUtil			cFileUtil;
+	SSolutionSettings	sSettings;
+	CChars				sz;
+
+	cFileUtil.RemoveDir("Output" _FS_ "IncludeFaultsExported");
+	AssertTrue(cFileUtil.CopyDir(TEST_INCLUDE_FAULTS_FOLDER, "Output" _FS_ "IncludeFaultsExported"));
+	sSettings.Init();
+	AssertTrue(sSettings.Read("Output" _FS_ "IncludeFaultsExported" _FS_ "IncludeFaults.sln"));
+	sSettings.szExported.Set("Rack.h");
+	AssertTrue(sSettings.Write("Output" _FS_ "IncludeFaultsExported" _FS_ "IncludeFaults.sln"));
+	sSettings.Kill();
+
+	AssertString("\
+Text.cpp:1:11: note: [IncludeHygiene] Nothing this file names comes from \"Spare.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does).\n\
+Analysed 32 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  IncludeHygiene (review): 1\n", AnalyseIncludesSolution("IncludeHygiene", &sz, "Output" _FS_ "IncludeFaultsExported" _FS_ "IncludeFaults.sln", "Output" _FS_ "IncludeFaultsExported"));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeChecks(void)
@@ -148,6 +179,7 @@ void TestIncludeChecks(void)
 	TestLayerViolationCycle();
 	TestIncludeHygieneFound();
 	TestIncludeHygieneFaults();
+	TestIncludeHygieneExported();
 
 	TestStatistics();
 }

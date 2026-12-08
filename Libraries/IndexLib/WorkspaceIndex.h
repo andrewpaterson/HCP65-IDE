@@ -236,7 +236,10 @@ public:
 	bool			IndexPage(const char* szFileName, const char* szText);
 	size			NumPages(void);
 	size			FindProjectOfFile(const char* szFileName);
+	CBuildWorkspaceSolution*	FindSolutionOfFile(const char* szFileName, bool* pbHas);
 	bool			IsTestData(const char* szFileName);
+	bool			IsExported(const char* szFileName);
+	bool			IsSolutionFile(const char* szFileName, bool bExported);
 	size			NumProjects(void);
 	const char*		GetProjectName(size uiProject);
 	size			NumProjectFiles(void);

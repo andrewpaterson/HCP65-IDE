@@ -19,8 +19,6 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
-#include "BaseLib/FileUtil.h"
-#include "BaseLib/StringHelper.h"
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
 #include "VisualStudioLib/VcxProject.h"
@@ -30,7 +28,6 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #define PROJECT_PROPERTIES_TAG			"HCP65Project"
 #define PROJECT_LICENCE_ATTRIBUTE		"Licence"
 #define PROJECT_DOCS_SITE_ATTRIBUTE		"DocsSite"
-#define PROJECT_TEST_DATA_ATTRIBUTE		"TestData"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -69,22 +66,20 @@ char* AppendProjectPropertiesFile(const char* szProjectFile, CChars* pszDest)
 // its files are written with (<HCP65Project Licence="None"/>, LGPL 3 if
 // it says none), the mkdocs.yml of the website its pages are part of
 // (DocsSite, relative to the project's folder, for a workspace without
-// one as an item: CIDECodeModel::FindDocsSite), empty if it says none,
-// and its test data (TestData: IsTestData).  False if it has no
-// properties file.
+// one as an item: CIDECodeModel::FindDocsSite), empty if it says none.
+// False if it has no properties file.  (Its test data are its
+// solution's: SSolutionSettings.)
 //
 //////////////////////////////////////////////////////////////////////////
 void SProjectProperties::Init(void)
 {
 	szLicence.Init(PROJECT_LICENCE_DEFAULT);
 	szDocsSite.Init();
-	szTestData.Init();
 }
 
 
 void SProjectProperties::Kill(void)
 {
-	szTestData.Kill();
 	szDocsSite.Kill();
 	szLicence.Kill();
 }
@@ -100,7 +95,6 @@ bool SProjectProperties::Read(const char* szProjectFile)
 
 	szLicence.Set(PROJECT_LICENCE_DEFAULT);
 	szDocsSite.Set("");
-	szTestData.Set("");
 	szPath.Init();
 	AppendProjectPropertiesFile(szProjectFile, &szPath);
 	cFile.Init();
@@ -118,8 +112,6 @@ bool SProjectProperties::Read(const char* szProjectFile)
 			}
 			szValue = pcRoot->GetAttribute(PROJECT_DOCS_SITE_ATTRIBUTE);
 			szDocsSite.Set(szValue ? szValue : "");
-			szValue = pcRoot->GetAttribute(PROJECT_TEST_DATA_ATTRIBUTE);
-			szTestData.Set(szValue ? szValue : "");
 		}
 	}
 	cFile.Kill();
@@ -131,8 +123,7 @@ bool SProjectProperties::Read(const char* szProjectFile)
 //////////////////////////////////////////////////////////////////////////
 //
 // The properties written to the project's properties file (Properties...
-// in the IDE's Solution Explorer): the website and the test data only if
-// they are given.  False if they couldn't be.
+// in the IDE's Solution Explorer): the website only if it is given.  False if they couldn't be.
 //
 //////////////////////////////////////////////////////////////////////////
 bool SProjectProperties::Write(const char* szProjectFile)
@@ -150,123 +141,9 @@ bool SProjectProperties::Write(const char* szProjectFile)
 	{
 		cWriter.Attribute(PROJECT_DOCS_SITE_ATTRIBUTE, szDocsSite.Text());
 	}
-	if (!szTestData.Empty())
-	{
-		cWriter.Attribute(PROJECT_TEST_DATA_ATTRIBUTE, szTestData.Text());
-	}
 	cWriter.End();
 	bResult = cWriter.Write(szPath.Text());
 	cWriter.Kill();
 	szPath.Kill();
 	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether szName matches szPattern, both lower case: * is any run of
-// characters but /, ? any one but /.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool MatchesProjectPattern(const char* szPattern, const char* szName)
-{
-	if (*szPattern == '\0')
-	{
-		return *szName == '\0';
-	}
-	if (*szPattern == '*')
-	{
-		for (;;)
-		{
-			if (MatchesProjectPattern(szPattern + 1, szName))
-			{
-				return true;
-			}
-			if ((*szName == '\0') || (*szName == '/'))
-			{
-				return false;
-			}
-			szName++;
-		}
-	}
-	if ((*szName == '\0') || ((*szPattern != '?') && (*szPattern != *szName)) || ((*szPattern == '?') && (*szName == '/')))
-	{
-		return false;
-	}
-	return MatchesProjectPattern(szPattern + 1, szName + 1);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the file is one of the project's test data, as szTestData
-// names them: paths relative to the project's folder, ; between them, in
-// any case and with / or \.  One ending in / is a folder and all that is
-// in it; * and ? match within a name; one with no / matches a file of
-// that name in any of the project's folders.  "TestUnit*.cpp;Input/".
-//
-//////////////////////////////////////////////////////////////////////////
-bool SProjectProperties::IsTestData(const char* szProjectFile, const char* szFileName)
-{
-	CFileUtil	cFileUtil;
-	CChars		szFolder;
-	CChars		szRelative;
-	CChars		szPattern;
-	const char*	szStart;
-	const char*	szEnd;
-	const char*	szName;
-	bool		bTestData;
-
-	if (szTestData.Empty())
-	{
-		return false;
-	}
-	szFolder.Init(szProjectFile);
-	cFileUtil.FixSeparators(&szFolder);
-	cFileUtil.RemoveLastFromPath(&szFolder);
-	szFolder.Replace('\\', '/');
-	szFolder.Append('/');
-	szRelative.Init(szFileName);
-	szRelative.Replace('\\', '/');
-	bTestData = false;
-	if ((szRelative.Length() > szFolder.Length()) && (MemICmp(szRelative.Text(), szFolder.Text(), szFolder.Length()) == 0))
-	{
-		szRelative.RemoveFromStart(szFolder.Length());
-		szRelative.LowerCase();
-		szName = strrchr(szRelative.Text(), '/');
-		szName = szName ? szName + 1 : szRelative.Text();
-		for (szStart = szTestData.Text(); !bTestData && (*szStart != '\0'); szStart = (*szEnd == ';') ? szEnd + 1 : szEnd)
-		{
-			szEnd = strchr(szStart, ';');
-			szEnd = szEnd ? szEnd : szStart + strlen(szStart);
-			szPattern.Init();
-			szPattern.AppendSubString(szStart, szEnd);
-			szPattern.StripWhitespace();
-			szPattern.Replace('\\', '/');
-			szPattern.LowerCase();
-			if (szPattern.StartsWith("./"))
-			{
-				szPattern.RemoveFromStart(2);
-			}
-			if (szPattern.Empty())
-			{
-			}
-			else if (szPattern.EndsWith("/"))
-			{
-				bTestData = szRelative.StartsWith(szPattern.Text());
-			}
-			else if (szPattern.Contains('/'))
-			{
-				bTestData = MatchesProjectPattern(szPattern.Text(), szRelative.Text());
-			}
-			else
-			{
-				bTestData = MatchesProjectPattern(szPattern.Text(), szName);
-			}
-			szPattern.Kill();
-		}
-	}
-	szRelative.Kill();
-	szFolder.Kill();
-	return bTestData;
 }

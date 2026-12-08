@@ -30,6 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEFileTemplatesPage.h"
 #include "IDEDuplicatesPage.h"
 #include "IDERefactoringPage.h"
+#include "IDESolutionPage.h"
 #include "IDEClaudePage.h"
 #include "IDEEditorPage.h"
 #include "IDETodoPage.h"
@@ -67,6 +68,7 @@ protected:
 	Ptr<CIDEFileTemplatesPage>	mpTemplatesPage;
 	Ptr<CIDEDuplicatesPage>		mpDuplicatesPage;
 	Ptr<CIDERefactoringPage>	mpRefactoringPage;
+	Ptr<CIDESolutionPage>		mpSolutionPage;
 	Ptr<CIDEClaudePage>			mpClaudePage;
 	Ptr<CIDEEditorPage>			mpEditorPage;
 	Ptr<CIDETodoPage>			mpTodoPage;

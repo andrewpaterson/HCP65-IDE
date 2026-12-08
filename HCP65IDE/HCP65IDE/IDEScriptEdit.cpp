@@ -33,6 +33,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDERefactorUnit.h"
 #include "IDEScript.h"
 #include "IDERenameAssembly.h"
+#include "IndexLib/SolutionSettings.h"
 
 
 //HCP65_IDE_EDIT's steps for the editor and the refactorings (CIDEScript::RunEditStep), the first of FindEditStep's
@@ -1396,12 +1397,28 @@ void CIDEScript::EditOptimiseincludes(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // printincludesettings: Optimise #includes' settings, as Settings'
-// Refactoring page leaves them.
+// Refactoring page leaves them, and each open solution's, as its
+// Solution page leaves them (its .hcp65solution).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditPrintincludesettings(const char*, Ptr<CIDEEditorTab>)
 {
+	SSolutionSettings	sSettings;
+	CBuildWorkspace*	pcWorkspace;
+	const char*			szSolutionFile;
+	size				i;
+	bool				bRead;
+
 	printf("Optimise #includes settings: %u units checked\n", (unsigned)mpcContent->GetIncludes()->GetUnitsChecked());
+	pcWorkspace = mpcContent->GetWorkspace();
+	for (i = 0; pcWorkspace && (i < pcWorkspace->NumSolutions()); i++)
+	{
+		szSolutionFile = pcWorkspace->GetSolution(i)->mszFile.Text();
+		sSettings.Init();
+		bRead = sSettings.Read(szSolutionFile);
+		printf("Solution %s: %s, test data [%s], exported [%s]\n", GetIDEFileNamePart(szSolutionFile), bRead ? "settings" : "no settings", sSettings.szTestData.Text(), sSettings.szExported.Text());
+		sSettings.Kill();
+	}
 }
 
 

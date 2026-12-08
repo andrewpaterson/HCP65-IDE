@@ -336,6 +336,9 @@
     <ClCompile Include="IDEDocuments.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDESolutionPage.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDESolutions.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -459,6 +462,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEDocuments.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDESolutionPage.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDESolutions.h">

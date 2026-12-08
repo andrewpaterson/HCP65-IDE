@@ -128,7 +128,7 @@ def MakeIncludesCopy():
 def MakeIncludeFaultsCopy():
 	#A copy of Input/IncludeFaults, one or two files for each fault Optimise #includes had when it was run over the
 	#repositories (IncludesPlan.txt): code included as text (Table.cpp), #include lines in strings (Text.cpp), test
-	#data (SampleUnit.cpp, its properties say), names in a macro's body (Scale.h), a template's body (Box.h) and code
+	#data (SampleUnit.cpp, its solution's settings say), names in a macro's body (Scale.h), a template's body (Box.h) and code
 	#an #if leaves out (Port.cpp), a class converted to its base's (Draw.h) or measured in a macro (Size.h), a
 	#header's #include that brought a macro to a file that #includes it (Rack.h, Shelf.cpp), and one whose class a
 	#file that #includes it uses whole in its own macro (Pump.h, Station.cpp).
@@ -137,6 +137,16 @@ def MakeIncludeFaultsCopy():
 	szFolder = os.path.join(szRoot, 'IncludeFaults')
 	shutil.copytree(os.path.join(HERE, 'Input', 'IncludeFaults'), szFolder)
 	return {'SOLUTION': os.path.join(szFolder, 'IncludeFaults.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+def MakeIncludeFaultsExportedCopy():
+	#A copy of Input/IncludeFaults whose solution's settings name Rack.h an exported header (IncludesPlan.txt B4): its
+	##includes are what it gives the files that #include it.
+	asCopy = MakeIncludeFaultsCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'IncludeFaults.hcp65solution')
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write('<?xml version="1.0" encoding="utf-8"?>\n<HCP65Solution TestData="Sample*.cpp" Exported="Rack.h"/>\n')
+	return asCopy
 
 
 def MakeIncludesSeparatorCopy():
@@ -1042,12 +1052,30 @@ CHECKS = [
 		 r'^Status: Optimised the #includes of Text\.cpp: 1 removed, 1 added\.$', r'^1\|#include "Shape\.h"$', r'^9\|#include <Lost\.h>\\n";$', r'^10\|$'],
 		[r'Lost\.h" \(line', r'Lost\.h> \(line']),
 	('includes-test-data', dict(MakeIncludeFaultsCopy(), **{
-		#A file its project's properties name as test data (TestData="Sample*.cpp") is left as it is: a test reads it
-		#(IncludesPlan.txt B3: TestCppCompilerLib's TestUnit*.cpp).
+		#A file its solution's settings name as test data (IncludeFaults.hcp65solution's TestData="Sample*.cpp") is left
+		#as it is: a test reads it (IncludesPlan.txt B3: TestCppCompilerLib's TestUnit*.cpp).
 		'WAIT_INDEX': '1', 'OPEN': 'SampleUnit.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,printdisklines:SampleUnit.cpp'}),
-		[r'^  "Spare\.h" \(line 1\): left, the project\'s test data$', r'^  "Numbers\.h" \(line 2\): left, the project\'s test data$',
-		 r"^Status: The #includes of SampleUnit\.cpp are left as they are: it is its project's test data \(its properties say\)\.$",
+		[r'^  "Spare\.h" \(line 1\): left, its solution\'s test data$', r'^  "Numbers\.h" \(line 2\): left, its solution\'s test data$',
+		 r"^Status: The #includes of SampleUnit\.cpp are left as they are: it is its solution's test data \(its \.hcp65solution says\)\.$",
 		 r'^1\|#include "Spare\.h"$', r'^2\|#include "Numbers\.h"$'],
+		[]),
+	('includes-exported', dict(MakeIncludeFaultsExportedCopy(), **{
+		#An exported header's #includes are left as they are (IncludesPlan.txt B4): Rack.h's Slots.h, which Rack.h
+		#names nothing of, stays, and Shelf.cpp, which uses its macro through Rack.h, isn't given its own.
+		'WAIT_INDEX': '1', 'OPEN': 'Rack.h', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,printdisklines:Rack.h,printdisklines:Shelf.cpp'}),
+		[r'^  "Slots\.h" \(line 3\): left, an exported header$',
+		 r'^Status: The #includes of Rack\.h are left as they are: it is an exported header \(its \.hcp65solution says\)\.$',
+		 r'^3\|#include "Slots\.h"$', r'^1\|#include "Rack\.h"$'],
+		[r'Shelf\.cpp is given', r'^2\|#include "Slots\.h"$']),
+	('solution-settings', dict(MakeIncludeFaultsCopy(), **{
+		#Settings' Solution page: the open solution's test data and exported headers (a project opened alone is a
+		#solution of its own), written to its .hcp65solution by OK (IncludesPlan.txt B3, B4).  The edits write a
+		#list's ; as ,.
+		'SETTINGS': MakeSettingsFile(), 'SOLUTION_EDITS': 'solution:IncludeFaults.vcxproj;testdata:Sample*.cpp,Input/;exported:Rack.h', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:printincludesettings,clickmenu:File/Settings...,answered:1,edit:printincludesettings,printdisklines:IncludeFaults.hcp65solution'}),
+		[r'^Solution IncludeFaults\.vcxproj: settings, test data \[Sample\*\.cpp\], exported \[\]$', r'^Dialog \[Settings\] answered OK$',
+		 r'^Solution IncludeFaults\.vcxproj: settings, test data \[Sample\*\.cpp;Input/\], exported \[Rack\.h\]$',
+		 r'^\d+\|<HCP65Solution TestData="Sample\*\.cpp;Input/" Exported="Rack\.h"/>$'],
 		[]),
 	('includes-word-net', dict(MakeIncludeFaultsCopy(), **{
 		#An #include is kept while the file writes the name of something it brings that the index has no use of here:
@@ -1082,9 +1110,9 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Box.h', 'DIALOG_ANSWER': 'OK',
 		'DEBUG': 'edit:explorerselect:IncludeFaults,command:Explorer.OptimiseIncludes,printstatus,printtabs,edit:explorerselect:Text.cpp,command:Explorer.OptimiseIncludes,printstatus'}),
 		[r'^Status: Optimised the #includes of Rack\.h: 1 removed; 1 file that got a name through it given its own #include\.$',
-		 r'^Status: The #includes of SampleUnit\.cpp are left as they are: it is its project\'s test data \(its properties say\)\.$',
+		 r'^Status: The #includes of SampleUnit\.cpp are left as they are: it is its solution\'s test data \(its \.hcp65solution says\)\.$',
 		 r'^Status: Optimised the #includes of Text\.cpp: 1 removed, 1 added\.$',
-		 r"^Status line: Optimise #includes: 3 of 32 files changed; 1 left as it is, the project's test data\.  Save All keeps them\.$",
+		 r"^Status line: Optimise #includes: 3 of 32 files changed; 1 left as it is, its solution's test data\.  Save All keeps them\.$",
 		 r'^Tabs: >Box\.h Rack\.h\* Shelf\.cpp\* Text\.cpp\*$', r'^Status line: Optimise #includes: Text\.cpp is as it should be\.$'],
 		[]),
 	('includes-unit-checked', dict(MakeIncludeFaultsCopy(), **{

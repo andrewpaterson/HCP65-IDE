@@ -1,5 +1,5 @@
 #include "BaseLib/FileUtil.h"
-#include "IndexLib/ProjectProperties.h"
+#include "IndexLib/SolutionSettings.h"
 #include "IndexLib/WorkspaceIncludes.h"
 #include "TestLib/Assert.h"
 
@@ -100,29 +100,77 @@ void TestIncludeDirectivesBraces(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A project's test data, as its properties name it: a name in any of its
-// folders, a path with * and ?, a folder and all in it; in any case, with
-// / or \; not a file of another folder (IncludesPlan.txt B3).
+// A solution's files, as its settings name them (IncludesPlan.txt B3,
+// B4): a path with * and ?, relative to the solution's folder, climbing
+// out of it with ../; a folder and all in it; a name alone, a file of
+// that name in the solution's folder or one the solution has as an
+// item; in any case, with / or \; not a file of another folder.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestProjectPropertiesTestData(void)
+void TestSolutionSettingsFiles(void)
 {
-	SProjectProperties	sProperties;
+	SSolutionSettings	sSettings;
 
-	sProperties.Init();
-	sProperties.szTestData.Set("TestUnit*.cpp; Input\\ ;Data/Head?.h");
-	AssertTrue(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Test/TestUnit1.cpp"));
-	AssertTrue(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Test/Deep/testunit22.CPP"));
-	AssertTrue(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Test/Input/Any/File.h"));
-	AssertTrue(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Test/Data/Head1.h"));
-	AssertFalse(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Test/Data/Head12.h"));
-	AssertFalse(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Test/Deep/Data/Head1.h"));
-	AssertFalse(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Test/TestUnit.h"));
-	AssertFalse(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Other/TestUnit1.cpp"));
-	AssertFalse(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Test/InputFile.cpp"));
-	sProperties.szTestData.Set("");
-	AssertFalse(sProperties.IsTestData("/code/Test/Test.vcxproj", "/code/Test/TestUnit1.cpp"));
-	sProperties.Kill();
+	sSettings.Init();
+	sSettings.szTestData.Set("TestUnit*.cpp; Input\\ ;Data/Head?.h");
+	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/TestUnit1.cpp", false));
+	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Deep/testunit22.CPP", false));
+	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Input/Any/File.h", false));
+	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Data/Head1.h", false));
+	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Data/Head12.h", false));
+	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Deep/Data/Head1.h", false));
+	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/TestUnit.h", false));
+	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Other/TestUnit1.cpp", false));
+	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Other/TestUnit1.cpp", true));
+	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/InputFile.cpp", false));
+	AssertFalse(sSettings.IsExported("/code/Test/Test.sln", "/code/Test/TestUnit1.cpp", false));
+
+	sSettings.szExported.Set("../Lib/TestLib/Assert.h;../Lib/Bundle/");
+	AssertTrue(sSettings.IsExported("/code/Test/Test.sln", "/code/Lib/TestLib/Assert.h", false));
+	AssertTrue(sSettings.IsExported("/code/Test/Test.sln", "/code/Test/../Lib/TestLib/assert.H", false));
+	AssertTrue(sSettings.IsExported("/code/Test/Test.sln", "/code/Lib/Bundle/All.h", false));
+	AssertFalse(sSettings.IsExported("/code/Test/Test.sln", "/code/Lib/TestLib/AssertStatistics.h", true));
+	AssertFalse(sSettings.IsExported("/code/Test/Test.sln", "/code/Test/Lib/TestLib/Assert.h", false));
+
+	sSettings.szTestData.Set("");
+	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/TestUnit1.cpp", false));
+	sSettings.Kill();
+
+	AssertTrue(IsInSolutionFolder("/code/Test/Test.sln", "/code/Test/Deep/A.h"));
+	AssertFalse(IsInSolutionFolder("/code/Test/Test.sln", "/code/TestOther/A.h"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A solution's settings written to its .hcp65solution and read again:
+// each only if it is given; none read for a solution without one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSolutionSettingsFile(void)
+{
+	SSolutionSettings	sSettings;
+	CFileUtil			cFileUtil;
+	CChars				szFile;
+
+	cFileUtil.MakeDir("Output/SolutionSettings");
+	cFileUtil.Delete("Output/SolutionSettings/Test.hcp65solution");
+	szFile.Init();
+	AssertString("Output/SolutionSettings/Test.hcp65solution", AppendSolutionSettingsFile("Output/SolutionSettings/Test.sln", &szFile));
+	szFile.Kill();
+
+	sSettings.Init();
+	AssertFalse(sSettings.Read("Output/SolutionSettings/Test.sln"));
+	sSettings.szExported.Set("../TestLib/Assert.h");
+	AssertTrue(sSettings.Write("Output/SolutionSettings/Test.sln"));
+	sSettings.Kill();
+
+	sSettings.Init();
+	sSettings.szTestData.Set("Left.cpp");
+	AssertTrue(sSettings.Read("Output/SolutionSettings/Test.sln"));
+	AssertString("", sSettings.szTestData.Text());
+	AssertString("../TestLib/Assert.h", sSettings.szExported.Text());
+	sSettings.Kill();
 }
 
 
@@ -136,7 +184,8 @@ void TestWorkspaceIncludes(void)
 
 	TestIncludeDirectivesLiterals();
 	TestIncludeDirectivesBraces();
-	TestProjectPropertiesTestData();
+	TestSolutionSettingsFiles();
+	TestSolutionSettingsFile();
 
 	TestStatistics();
 }

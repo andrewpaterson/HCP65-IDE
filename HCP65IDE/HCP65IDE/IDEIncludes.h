@@ -82,7 +82,8 @@ struct SIDEIncludePlan
 	size					uiErrors;		//The errors the file's check has as it is.
 	bool					bOrder;			//Its #includes are put in order too, and those added go where they belong.
 	bool					bReordered;		//Made with its edits: those it had change their order.
-	bool					bTestData;		//Its project's test data (its properties say): left as it is.
+	bool					bTestData;		//Its solution's test data (its .hcp65solution says): left as it is.
+	bool					bExported;		//An exported header (its .hcp65solution says, B4): its #includes are left as they are.
 
 	void	Init(void);
 	void	Kill(void);

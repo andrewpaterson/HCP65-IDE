@@ -88,6 +88,7 @@ void SIDEIncludePlan::Init(void)
 	bOrder = true;
 	bReordered = false;
 	bTestData = false;
+	bExported = false;
 }
 
 
@@ -216,6 +217,7 @@ size CIDEIncludes::OptimiseExplorerSelection(void)
 	Ptr<CIDEEditorTab>	pTab;
 	size				uiChanged;
 	size				uiTestData;
+	size				uiExported;
 	size				i;
 	int					iPass;
 
@@ -253,12 +255,14 @@ size CIDEIncludes::OptimiseExplorerSelection(void)
 
 	uiChanged = 0;
 	uiTestData = 0;
+	uiExported = 0;
 	for (i = 0; i < aszOrdered.NumElements(); i++)
 	{
 		sPlan.Init();
 		if (FindFilePlan(aszOrdered.GetText(i), &sPlan))
 		{
 			uiTestData += sPlan.bTestData ? 1 : 0;
+			uiExported += sPlan.bExported ? 1 : 0;
 			if (Optimise(&sPlan))
 			{
 				uiChanged++;
@@ -284,7 +288,11 @@ size CIDEIncludes::OptimiseExplorerSelection(void)
 		szStatus.Append("Optimise #includes: ")->Append((uint64)uiChanged)->Append(" of ")->Append((uint64)aszOrdered.NumElements())->Append(" files changed");
 		if (uiTestData > 0)
 		{
-			AppendIDECount(szStatus.Append("; "), uiTestData, " left as it is, the project's test data", " left as they are, their projects' test data");
+			AppendIDECount(szStatus.Append("; "), uiTestData, " left as it is, its solution's test data", " left as they are, their solutions' test data");
+		}
+		if (uiExported > 0)
+		{
+			AppendIDECount(szStatus.Append("; "), uiExported, " exported header left as it is", " exported headers left as they are");
 		}
 		szStatus.Append('.');
 	}
@@ -778,9 +786,11 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 	psDest->szFileName.Set(szFileName);
 	bHeader = FindSourceFileKind(psDest->szFileName.Text()) == SFK_Header;
 	psDest->bTestData = pcModel->IsTestData(psDest->szFileName.Text());
-	if (psDest->bTestData)
+	psDest->bExported = !psDest->bTestData && bHeader && pcModel->IsExported(psDest->szFileName.Text());
+	if (psDest->bTestData || psDest->bExported)
 	{
-		//A test reads it as it is (its project's properties say: IncludesPlan.txt B3).
+		//A test reads it as it is, or its #includes are what it gives its includers (its solution's settings say:
+		//IncludesPlan.txt B3, B4).
 		cFile.Init();
 		if (pcTexts->GetFileText(psDest->szFileName.Text(), &cFile, &szText, &uiLength))
 		{
@@ -792,7 +802,7 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 				psUse->Init();
 				psUse->iWhat = IDE_INCLUDE_LEFT;
 				psUse->szWritten.AppendSubString(szText, psInclude->uiNameStart - 1, psInclude->uiNameEnd + 1);
-				psUse->szWhy.Set("the project's test data");
+				psUse->szWhy.Set(psDest->bTestData ? "its solution's test data" : "an exported header");
 			}
 		}
 		cFile.Kill();
@@ -1015,14 +1025,12 @@ void CIDEIncludes::FindWholeClasses(SIDEIncludePlan* psPlan, const char* szText)
 	SIDEIncludeUse*	psUse;
 	size			i;
 	size			j;
-	bool			bNeeded;
 
 	aiWhats.Init();
 	for (i = 0; i < psPlan->asUses.NumElements(); i++)
 	{
 		aiWhats.Add(psPlan->asUses.Get(i)->iWhat);
 	}
-	bNeeded = false;
 	for (i = 0; i < psPlan->asUses.NumElements(); i++)
 	{
 		if (aiWhats.GetValue(i) != IDE_INCLUDE_FORWARD)
@@ -1039,7 +1047,6 @@ void CIDEIncludes::FindWholeClasses(SIDEIncludePlan* psPlan, const char* szText)
 		{
 			aiWhats.SetValue(i, IDE_INCLUDE_NEEDED);
 			psPlan->asUses.Get(i)->szWhy.Set("a forward declaration doesn't do: the file uses the whole class");
-			bNeeded = true;
 		}
 	}
 	for (i = 0; i < psPlan->asUses.NumElements(); i++)
@@ -2175,10 +2182,10 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		aiWhats.Kill();
 	}
 
-	//In order, unless the file has more errors that way.
+	//In order, unless the file has more errors that way (test data and an exported header are left as they are).
 	bTried = (uiRemoved > 0);
 	bUnordered = false;
-	if (szText)
+	if (szText && !psPlan->bTestData && !psPlan->bExported)
 	{
 		psPlan->bOrder = true;
 		cTrial.Init();
@@ -2303,7 +2310,11 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	}
 	else if (psPlan->bTestData)
 	{
-		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are left as they are: it is its project's test data (its properties say)");
+		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are left as they are: it is its solution's test data (its .hcp65solution says)");
+	}
+	else if (psPlan->bExported)
+	{
+		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are left as they are: it is an exported header (its .hcp65solution says)");
 	}
 	else
 	{

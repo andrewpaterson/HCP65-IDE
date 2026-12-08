@@ -21,6 +21,9 @@
     <ClCompile Include="ProjectProperties.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="SolutionSettings.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="SourceText.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -66,6 +69,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ProjectProperties.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SolutionSettings.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SourceText.h">

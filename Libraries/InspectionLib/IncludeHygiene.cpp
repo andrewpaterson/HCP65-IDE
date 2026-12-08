@@ -169,7 +169,7 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 		return;
 	}
 	bHeader = FindSourceFileKind(szFileName) == SFK_Header;
-	if (bHeader && IsUmbrellaHeader(szText, uiLength))
+	if (bHeader && (IsUmbrellaHeader(szText, uiLength) || mpcWorkspace->IsExported(szFileName)))
 	{
 		cFile.Kill();
 		return;

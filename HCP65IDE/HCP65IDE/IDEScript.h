@@ -50,6 +50,7 @@ struct SIDEScriptVariables
 	const char*	szSettingsPage;		//HCP65_IDE_SETTINGS_PAGE
 	const char*	szDuplicatesEdits;	//HCP65_IDE_DUPLICATES_EDITS
 	const char*	szRefactoringEdits;	//HCP65_IDE_REFACTORING_EDITS
+	const char*	szSolutionEdits;	//HCP65_IDE_SOLUTION_EDITS
 	const char*	szClaudeEdits;		//HCP65_IDE_CLAUDE_EDITS
 	const char*	szEditorEdits;		//HCP65_IDE_EDITOR_EDITS
 	const char*	szTodoEdits;		//HCP65_IDE_TODO_EDITS

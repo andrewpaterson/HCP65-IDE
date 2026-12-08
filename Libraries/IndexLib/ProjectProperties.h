@@ -31,18 +31,16 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A project's properties, from its .hcp65project beside its .vcxproj, as Properties... in the IDE's Solution Explorer
-//shows them (moved from the IDE so hcp65index's Analyse reads the test data too).
+//shows them.
 struct SProjectProperties
 {
 	CChars	szLicence;
 	CChars	szDocsSite;
-	CChars	szTestData;		//The files Optimise #includes and IncludeHygiene leave as they are, relative to the project's folder, ; between.
 
 	void	Init(void);
 	void	Kill(void);
 	bool	Read(const char* szProjectFile);
 	bool	Write(const char* szProjectFile);
-	bool	IsTestData(const char* szProjectFile, const char* szFileName);
 };
 
 

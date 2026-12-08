@@ -169,9 +169,16 @@ Progress
   The base conversion and the sizeof in a macro (Draw.h, Size.h) wait for D1 and D2: the trial check keeps them now.
 - B1, B2: FindIncludeDirectives follows braces (extern "C"'s apart) and skips comments and literals that run on
   over lines, an #if's branches restoring the braces; SWorkspaceInclude::bText marks code included as text.
-- B3: kept per project, not per solution: SProjectProperties (IndexLib ProjectProperties.h, moved from the IDE)
-  reads TestData from the project's .hcp65project, which its Properties dialog edits, as Licence and DocsSite
-  are.  A solution has no settings file of its own to keep it in (a question for the user, below).
+- B3: first kept per project (SProjectProperties' TestData), then, as decided below, in the solution's settings
+  file: IndexLib's SSolutionSettings (SolutionSettings.h) reads and writes <solution>.hcp65solution (a project
+  opened alone is a solution of its own: <project>.hcp65solution).  CWorkspaceIndex::FindSolutionOfFile gives the
+  solution a file is judged by (its project's, else the first whose folder has it); IsTestData and IsExported ask
+  its settings.  Settings' Solution page (IDESolutionPage) edits them; the project's TestData and its Properties
+  field are gone.  TestCppCompilerLib.hcp65solution names its TestUnit*.cpp and TestHeader*.h.
+- B4: SSolutionSettings' Exported.  An exported header's #includes are left (SIDEIncludePlan::bExported) and
+  IncludeHygiene skips it; CIncludeGraph::FindProvider credits a file's #include of an exported header that reaches
+  a thing before another #include that only reaches it (the thing's own header's #include still first).
+  TestCppCompilerLib's solution exports ../../Libraries/TestLib/Assert.h; the other test solutions don't yet.
 - C1: CWrittenNames, CWorkspaceIndex::FindWrittenNames; IncludeHygiene uses the same.
 - C4: CWorkspaceIndex::FindMacroNeeds, called from FindDependants.
 - E1: CIDEIncludes::FindUnitsChecked and IsPlanWorse; CountIDEUnitTrialErrors parses a unit with the header's new
@@ -190,7 +197,7 @@ Progress
   the headers first; the files that don't change are closed again.
 - The IDE checks that placed the caret by line in CommonLibraries' Calculator.cpp and CalculatorParser.cpp were put
   right for the lines commit 4dcc04d10 moved (34 checks).
-- Still to build: B3 again (a solution file, decided below), C2 (decided below), F1.
+- Still to build: C2 (decided below), F1.
 
 Decided 2026-12-08, while planning (not yet a go to build)
 - B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML

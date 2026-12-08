@@ -86,6 +86,7 @@ void CIDESettings::Class(void)
 	M_Pointer(mpTemplatesPage);
 	M_Pointer(mpDuplicatesPage);
 	M_Pointer(mpRefactoringPage);
+	M_Pointer(mpSolutionPage);
 	M_Pointer(mpClaudePage);
 	M_Pointer(mpEditorPage);
 	M_Pointer(mpTodoPage);
@@ -513,6 +514,8 @@ void CIDESettings::ShowDialog(void)
 	mpDialog->AddPage(mpDuplicatesPage);
 	mpRefactoringPage = OMalloc<CIDERefactoringPage>(mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpRefactoringPage);
+	mpSolutionPage = OMalloc<CIDESolutionPage>(mpcContent, mpDialog->GetDialog());
+	mpDialog->AddPage(mpSolutionPage);
 	mpClaudePage = OMalloc<CIDEClaudePage>(mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpClaudePage);
 	mpEditorPage = OMalloc<CIDEEditorPage>(mpcContent, mpDialog->GetDialog());
@@ -535,6 +538,10 @@ void CIDESettings::ShowDialog(void)
 	{
 		mpRefactoringPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szRefactoringEdits);
 	}
+	if (mpcContent->GetScript()->GetVariables()->szSolutionEdits != NULL)
+	{
+		mpSolutionPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szSolutionEdits);
+	}
 	if (mpcContent->GetScript()->GetVariables()->szClaudeEdits != NULL)
 	{
 		mpClaudePage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szClaudeEdits);
@@ -553,6 +560,7 @@ void CIDESettings::ShowDialog(void)
 	mpTemplatesPage = NULL;
 	mpDuplicatesPage = NULL;
 	mpRefactoringPage = NULL;
+	mpSolutionPage = NULL;
 	mpClaudePage = NULL;
 	mpEditorPage = NULL;
 	mpTodoPage = NULL;
@@ -590,7 +598,7 @@ void CIDESettings::ShowDialog(void)
 //////////////////////////////////////////////////////////////////////////
 size CIDESettings::FindPage(const char* szTitle)
 {
-	CSettingsPage*	apcPages[7];
+	CSettingsPage*	apcPages[8];
 	size			i;
 
 	if (szTitle == NULL)
@@ -601,10 +609,11 @@ size CIDESettings::FindPage(const char* szTitle)
 	apcPages[1] = &mpTemplatesPage;
 	apcPages[2] = &mpDuplicatesPage;
 	apcPages[3] = &mpRefactoringPage;
-	apcPages[4] = &mpClaudePage;
-	apcPages[5] = &mpEditorPage;
-	apcPages[6] = &mpTodoPage;
-	for (i = 0; i < 7; i++)
+	apcPages[4] = &mpSolutionPage;
+	apcPages[5] = &mpClaudePage;
+	apcPages[6] = &mpEditorPage;
+	apcPages[7] = &mpTodoPage;
+	for (i = 0; i < 8; i++)
 	{
 		if (StringCompare(apcPages[i]->GetTitle(), szTitle) == 0)
 		{

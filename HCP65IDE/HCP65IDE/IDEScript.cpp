@@ -119,6 +119,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_CLEANUP", false },				//Clean Up's boxes printed, and all ticked: a script step's
 	{ "HCP65_IDE_DUPLICATES_EDITS", false },	//the Duplicates page's edits: a script step's
 	{ "HCP65_IDE_REFACTORING_EDITS", false },	//the Refactoring page's edits: a script step's
+	{ "HCP65_IDE_SOLUTION_EDITS", false },		//the Solution page's edits: a script step's
 	{ "HCP65_IDE_TEMPLATE_EDITS", false },		//the File Templates page's edits: a script step's
 	{ "HCP65_IDE_SETTINGS_PAGE", false },		//the page Settings opens on, by its title, the first unset
 	{ "HCP65_IDE_FIND_DIRECTORY", false },		//Find in Files' directory: a script step's
@@ -230,6 +231,7 @@ void CIDEScript::ReadVariables(void)
 	msVariables.szSettingsPage = getenv("HCP65_IDE_SETTINGS_PAGE");
 	msVariables.szDuplicatesEdits = getenv("HCP65_IDE_DUPLICATES_EDITS");
 	msVariables.szRefactoringEdits = getenv("HCP65_IDE_REFACTORING_EDITS");
+	msVariables.szSolutionEdits = getenv("HCP65_IDE_SOLUTION_EDITS");
 	msVariables.szClaudeEdits = getenv("HCP65_IDE_CLAUDE_EDITS");
 	msVariables.szEditorEdits = getenv("HCP65_IDE_EDITOR_EDITS");
 	msVariables.szTodoEdits = getenv("HCP65_IDE_TODO_EDITS");
