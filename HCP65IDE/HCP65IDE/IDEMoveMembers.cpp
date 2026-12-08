@@ -171,7 +171,7 @@ size FindIDENameColumn(const char* szText, size uiAt)
 		return 0;
 	}
 	uiLineStart = FindIDELineStart(szText, uiAt - 1);
-	i = SkipIDEBlanks(szText, uiLineStart);
+	i = SkipSourceBlanks(szText, uiLineStart);
 	if ((szText[i] == '/') || (szText[i] == '{') || (szText[i] == '}'))
 	{
 		return 0;
@@ -218,7 +218,7 @@ void RealignIDEDeclaration(CChars* pszLines, size uiNameColumn)
 	uiLineStart = 0;
 	for (;;)
 	{
-		i = SkipIDEBlanks(szText, uiLineStart);
+		i = SkipSourceBlanks(szText, uiLineStart);
 		if ((szText[i] != '/') || (szText[i + 1] != '/'))
 		{
 			break;
@@ -311,7 +311,7 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 		return;
 	}
 	uiLineStart = FindIDELineStart(szText, uiAt - 1);
-	i = SkipIDEBlanks(szText, uiLineStart);
+	i = SkipSourceBlanks(szText, uiLineStart);
 	if ((szText[i] == '/') || (szText[i] == '{') || (szText[i] == '}'))
 	{
 		return;
@@ -334,7 +334,7 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 	uiDeclaration = 0;
 	for (;;)
 	{
-		i = SkipIDEBlanks(szLines, uiDeclaration);
+		i = SkipSourceBlanks(szLines, uiDeclaration);
 		if ((szLines[i] != '/') || (szLines[i + 1] != '/'))
 		{
 			break;
@@ -828,11 +828,11 @@ void CIDEMoveMembers::AddForwardDeclarations(SIDEMoveClass* psClass, const char*
 	for (szFrom = szDeclaration; *szFrom != '\0'; szFrom = szEnd)
 	{
 		szEnd = szFrom + 1;
-		if (!IsIDENameChar(*szFrom))
+		if (!IsSourceNameChar(*szFrom))
 		{
 			continue;
 		}
-		for (; IsIDENameChar(*szEnd); szEnd++)
+		for (; IsSourceNameChar(*szEnd); szEnd++)
 		{
 		}
 		if (((*szFrom >= '0') && (*szFrom <= '9')) || ((szFrom - szDeclaration >= 2) && (szFrom[-1] == ':') && (szFrom[-2] == ':')))
@@ -881,7 +881,7 @@ void CIDEMoveMembers::AddForwardDeclarations(SIDEMoveClass* psClass, const char*
 				while (uiLine > 0)
 				{
 					uiPrevious = FindIDELineStart(szText, uiLine - 1);
-					uiAt = SkipIDEBlanks(szText, uiPrevious);
+					uiAt = SkipSourceBlanks(szText, uiPrevious);
 					if ((strncmp(&szText[uiAt], "//", 2) != 0) && (strncmp(&szText[uiAt], "template", 8) != 0))
 					{
 						break;
@@ -1785,7 +1785,7 @@ void CIDEMoveMembers::FindSourceFile(SIDEMoveClass* psClass, CChars* pszDest)
 		mpcContent->GetFileRename()->FindRelatedFiles(psClass->szFileName.Text(), &aszRelated);
 		for (i = 0; i < aszRelated.NumElements(); i++)
 		{
-			if (IsIDESourceFile(aszRelated.Get(i)->Text()) && pszDest->Empty())
+			if (IsSourceUnitFile(aszRelated.Get(i)->Text()) && pszDest->Empty())
 			{
 				pszDest->Set(aszRelated.GetText(i));
 			}
@@ -1847,7 +1847,7 @@ void CIDEMoveMembers::AppendDeclarationText(SIDEMembersMove* psMove, SIDEMovedMe
 	}
 
 	uiLineStart = FindIDETextOffset(szText, psMember->sDeclared.iLine, 0);
-	i = SkipIDEBlanks(szText, uiLineStart);
+	i = SkipSourceBlanks(szText, uiLineStart);
 	szIndent.Init();
 	szIndent.AppendSubString(szText, uiLineStart, i);
 	szBody.Init();
@@ -2140,7 +2140,7 @@ void CIDEMoveMembers::AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass
 	int		iDepth;
 
 	FindIDERangeOffsets(szText, &psMember->sOutside, &uiStart, &uiEnd);
-	i = SkipIDEBlanks(szText, uiEnd);
+	i = SkipSourceBlanks(szText, uiEnd);
 	uiEnd = (szText[i] == ';') ? i + 1 : uiEnd;
 	FindIDERangeOffsets(szText, &psMember->sOutsideName, &uiName, &uiNameEnd);
 

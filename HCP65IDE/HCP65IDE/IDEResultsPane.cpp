@@ -485,7 +485,7 @@ int32 CIDEResultsPane::AddGroup(int32 iParent, const char* szName, const char* s
 
 	if (szFileName)
 	{
-		pIcon = mpcContent->GetFileTypeIcon((size)FindIDEFileType(szFileName));
+		pIcon = mpcContent->GetFileTypeIcon((size)FindSourceFileKind(szFileName));
 	}
 	szText.Init(szName);
 	szText.Append(szDetail ? szDetail : "");
@@ -594,7 +594,7 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 		{
 			j++;
 		}
-		while ((j < uiLength) && IsIDENameChar(szLine[j]))
+		while ((j < uiLength) && IsSourceNameChar(szLine[j]))
 		{
 			j++;
 		}
@@ -608,12 +608,12 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 	{
 		j = i;
 		eKind = CPPH_Identifier;
-		iSkipped = SkipIDENonCode(szLine, uiLength, &j);
-		if (iSkipped == IDE_SKIPPED_COMMENT)
+		iSkipped = SkipSourceNonCode(szLine, uiLength, &j);
+		if (iSkipped == SOURCE_SKIPPED_COMMENT)
 		{
 			eKind = CPPH_Comment;
 		}
-		else if (iSkipped == IDE_SKIPPED_LITERAL)
+		else if (iSkipped == SOURCE_SKIPPED_LITERAL)
 		{
 			//A comment, a string, a raw string or a character, as every scanner steps over them (CleanupPlan3 A16: a
 			//digit separator was taken for a character's quote, which ran to the line's end).
@@ -621,15 +621,15 @@ size FindIDELineColours(const char* szLine, size uiLength, SIDELineColour* asDes
 		}
 		else if ((szLine[i] >= '0') && (szLine[i] <= '9'))
 		{
-			while ((j < uiLength) && (IsIDENameChar(szLine[j]) || (szLine[j] == '.') || ((szLine[j] == '\'') && (j + 1 < uiLength) && IsIDENameChar(szLine[j + 1]))))
+			while ((j < uiLength) && (IsSourceNameChar(szLine[j]) || (szLine[j] == '.') || ((szLine[j] == '\'') && (j + 1 < uiLength) && IsSourceNameChar(szLine[j + 1]))))
 			{
 				j++;
 			}
 			eKind = CPPH_Number;
 		}
-		else if (IsIDENameChar(szLine[i]))
+		else if (IsSourceNameChar(szLine[i]))
 		{
-			while ((j < uiLength) && IsIDENameChar(szLine[j]))
+			while ((j < uiLength) && IsSourceNameChar(szLine[j]))
 			{
 				j++;
 			}
@@ -778,7 +778,7 @@ void CIDEResultsPane::SetResultRanges(SIDEResultRow* psRow, const char* szText, 
 
 	//The line's colours, round the text found.
 	uiColours = 0;
-	if (FindIDEFileType(szFileName) != IFT_Other)
+	if (FindSourceFileKind(szFileName) != SFK_Other)
 	{
 		uiColours = FindIDELineColours(&szText[uiNumber], uiLineEnd - uiNumber, asColours, IDE_RESULTS_LINE_COLOURS);
 		for (i = 0; i < uiColours; i++)
@@ -810,12 +810,12 @@ void CIDEResultsPane::SetResultRanges(SIDEResultRow* psRow, const char* szText, 
 			i = uiNumber;
 			while (i < uiLineEnd)
 			{
-				if (!IsIDENameChar(szText[i]) || ((szText[i] >= '0') && (szText[i] <= '9')))
+				if (!IsSourceNameChar(szText[i]) || ((szText[i] >= '0') && (szText[i] <= '9')))
 				{
 					i++;
 					continue;
 				}
-				for (j = i; (j < uiLineEnd) && IsIDENameChar(szText[j]); j++)
+				for (j = i; (j < uiLineEnd) && IsSourceNameChar(szText[j]); j++)
 				{
 				}
 				while ((uiColour < uiColours) && (uiNumber + asColours[uiColour].uiStart + asColours[uiColour].uiLength <= i))

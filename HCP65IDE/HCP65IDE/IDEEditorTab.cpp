@@ -47,7 +47,7 @@ void SetIDEEditorCode(Ptr<CTextArea> pEditor, const char* szFileName)
 	CChars	szName;
 
 	szName.Fake(szFileName);
-	if (FindIDEFileType(szFileName) != IFT_Other)
+	if (FindSourceFileKind(szFileName) != SFK_Other)
 	{
 		pEditor->SetCode(true, "//", "/*", "*/");
 	}

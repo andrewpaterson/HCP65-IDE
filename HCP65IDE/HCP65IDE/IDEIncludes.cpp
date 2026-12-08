@@ -360,14 +360,14 @@ void CIDEIncludes::AddContextActions(SIDECaretContext* psContext)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::CanOptimise(void)
 {
-	EIDEFileType	eType;
+	ESourceFileKind	eType;
 
 	if (!HasActiveTab())
 	{
 		return false;
 	}
-	eType = FindIDEFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
-	return eType != IFT_Other;
+	eType = FindSourceFileKind(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	return eType != SFK_Other;
 }
 
 
@@ -426,7 +426,7 @@ static bool HasIDEWord(const char* szText, const char* szName)
 	uiLength = strlen(szName);
 	for (szFound = strstr(szText, szName); szFound; szFound = strstr(szFound + 1, szName))
 	{
-		if (((szFound == szText) || !IsIDENameChar(szFound[-1])) && !IsIDENameChar(szFound[uiLength]))
+		if (((szFound == szText) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[uiLength]))
 		{
 			return true;
 		}
@@ -446,14 +446,14 @@ static bool IsIDELineOf(const char* szText, size uiLine, const char* szWord, siz
 {
 	size	uiLength;
 
-	uiLine = SkipIDEBlanks(szText, uiLine);
+	uiLine = SkipSourceBlanks(szText, uiLine);
 	if ((szWord[0] == '#') && (szText[uiLine] == '#'))
 	{
 		szWord++;
-		uiLine = SkipIDEBlanks(szText, uiLine + 1);
+		uiLine = SkipSourceBlanks(szText, uiLine + 1);
 	}
 	uiLength = strlen(szWord);
-	if ((strncmp(&szText[uiLine], szWord, uiLength) != 0) || IsIDENameChar(szText[uiLine + uiLength]))
+	if ((strncmp(&szText[uiLine], szWord, uiLength) != 0) || IsSourceNameChar(szText[uiLine + uiLength]))
 	{
 		return false;
 	}
@@ -628,11 +628,11 @@ bool CIDEIncludes::AppendForwardDeclaration(const char* szKey, const char* szDec
 			//The word before its name.
 			uiAt = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
 			uiAt = SkipIDEBlanksBack(szText, uiAt);
-			if ((uiAt >= 5) && (strncmp(&szText[uiAt - 5], "class", 5) == 0) && ((uiAt == 5) || !IsIDENameChar(szText[uiAt - 6])))
+			if ((uiAt >= 5) && (strncmp(&szText[uiAt - 5], "class", 5) == 0) && ((uiAt == 5) || !IsSourceNameChar(szText[uiAt - 6])))
 			{
 				szWord = "class";
 			}
-			else if ((uiAt >= 6) && (strncmp(&szText[uiAt - 6], "struct", 6) == 0) && ((uiAt == 6) || !IsIDENameChar(szText[uiAt - 7])))
+			else if ((uiAt >= 6) && (strncmp(&szText[uiAt - 6], "struct", 6) == 0) && ((uiAt == 6) || !IsSourceNameChar(szText[uiAt - 7])))
 			{
 				szWord = "struct";
 			}
@@ -690,7 +690,7 @@ bool CIDEIncludes::FindUsedMacro(CIDEIncludeGraph* pcGraph, int iInclude, const 
 					continue;
 				}
 				szName.Init();
-				for (j = uiAfter; IsIDENameChar(szFile[j]); j++)
+				for (j = uiAfter; IsSourceNameChar(szFile[j]); j++)
 				{
 					szName.Append(szFile[j]);
 				}
@@ -900,7 +900,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 	pcTexts = &mpcContent->GetDocuments();
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	psDest->szFileName.Set(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
-	bHeader = FindIDEFileType(psDest->szFileName.Text()) == IFT_Header;
+	bHeader = FindSourceFileKind(psDest->szFileName.Text()) == SFK_Header;
 
 	cUnit.Init();
 	cUnit.Parse(pcModel, pcTexts, psDest->szFileName.Text(), true);
@@ -1011,7 +1011,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 				psDest->aszDeclared.AddIfUnique(szLine.Text());
 			}
 		}
-		else if ((FindIDEFileType(psNeed->szDeclared.Text()) == IFT_Header) && !cGraph.Reaches(iDeclared, iFile, -1, NULL))
+		else if ((FindSourceFileKind(psNeed->szDeclared.Text()) == SFK_Header) && !cGraph.Reaches(iDeclared, iFile, -1, NULL))
 		{
 			//...or it needs the header (which doesn't #include the file itself).
 			AddPlanned(psDest, psNeed->szDeclared.Text(), psNeed->szKey.Text());
@@ -1109,7 +1109,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 
 	psPlan->aszDependants.ReInit();
 	psPlan->aszDependantHeaders.ReInit();
-	if (FindIDEFileType(psPlan->szFileName.Text()) != IFT_Header)
+	if (FindSourceFileKind(psPlan->szFileName.Text()) != SFK_Header)
 	{
 		return;
 	}
@@ -1393,7 +1393,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 
 	//Those that stay, then those added: each one's line, library and file.
 	pcModel = mpcContent->GetCodeModel();
-	bHeader = FindIDEFileType(szFileName) == IFT_Header;
+	bHeader = FindSourceFileKind(szFileName) == SFK_Header;
 	asEntries.Init();
 	uiExisting = 0;
 	for (i = uiFirst; i <= uiLast + paszAdded->NumElements(); i++)
@@ -1938,7 +1938,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		}
 	}
 	bReordered = psPlan->bReordered;
-	if (szText && bTried && (FindIDEFileType(psPlan->szFileName.Text()) == IFT_Header))
+	if (szText && bTried && (FindSourceFileKind(psPlan->szFileName.Text()) == SFK_Header))
 	{
 		//The checks gave the code model the header's text as it would be.
 		mpcContent->GetCodeModel()->SetHeaderText(psPlan->szFileName.Text(), szText);

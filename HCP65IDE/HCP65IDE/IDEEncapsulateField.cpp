@@ -332,7 +332,7 @@ void CIDEEncapsulateField::ReadUses(SIDEEncapsulation* psDest)
 			if (psDest->bObject)
 			{
 				//An object: a member of it named (the . after it goes too), or its address taken.
-				uiAt = SkipIDEBlanks(szText, psUse->uiEnd);
+				uiAt = SkipSourceBlanks(szText, psUse->uiEnd);
 				if (pcParent && (pcParent->GetKind() == CPPS_MemberExpression) && (((CCPPSyntaxMemberExpression*)pcParent)->mpcObject == pcTop) && (pcTop == pcUse) && (szText[uiAt] == '.'))
 				{
 					psUse->iKind = IDE_FIELD_OBJECT_MEMBER;

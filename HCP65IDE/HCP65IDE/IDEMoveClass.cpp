@@ -127,12 +127,12 @@ static bool FindIDEIncludeName(const char* szText, size uiLine, size* puiName, s
 	size	i;
 	char	cClose;
 
-	i = SkipIDEBlanks(szText, uiLine);
+	i = SkipSourceBlanks(szText, uiLine);
 	if (szText[i] != '#')
 	{
 		return false;
 	}
-	i = SkipIDEBlanks(szText, i + 1);
+	i = SkipSourceBlanks(szText, i + 1);
 	if (strncmp(&szText[i], "include", 7) != 0)
 	{
 		return false;
@@ -673,7 +673,7 @@ bool CIDEMoveClass::FindProblem(SIDEClassMove* psMove, const char* szStem, CChar
 	bProblem = (szStem[0] == '\0');
 	for (i = 0; szStem[i] != '\0'; i++)
 	{
-		bProblem = bProblem || !(IsIDENameChar(szStem[i]) || (szStem[i] == '-'));
+		bProblem = bProblem || !(IsSourceNameChar(szStem[i]) || (szStem[i] == '-'));
 	}
 	if (bProblem)
 	{
@@ -863,10 +863,10 @@ void CIDEMoveClass::AppendIncludes(const char* szText, CChars* pszDest)
 	for (uiLine = 0; (szText[uiLine] != '\0') && !bCode; uiLine = uiNext)
 	{
 		uiNext = FindIDENextLine(szText, uiLine);
-		uiAt = SkipIDEBlanks(szText, (uiLine == 0) ? SkipIDEByteOrderMark(szText) : uiLine);
+		uiAt = SkipSourceBlanks(szText, (uiLine == 0) ? SkipIDEByteOrderMark(szText) : uiLine);
 		if (szText[uiAt] == '#')
 		{
-			uiAt = SkipIDEBlanks(szText, uiAt + 1);
+			uiAt = SkipSourceBlanks(szText, uiAt + 1);
 			if (strncmp(&szText[uiAt], "if", 2) == 0)
 			{
 				iDepth++;
@@ -1397,7 +1397,7 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 				break;
 			}
 			uiAt = (size)(szFound - szText.Text());
-			if (((uiAt > 0) && IsIDENameChar(szText.Text()[uiAt - 1])) || IsIDENameChar(szText.Text()[uiAt + uiOldLength]))
+			if (((uiAt > 0) && IsSourceNameChar(szText.Text()[uiAt - 1])) || IsSourceNameChar(szText.Text()[uiAt + uiOldLength]))
 			{
 				uiAt += uiOldLength;
 				continue;
@@ -2318,7 +2318,7 @@ bool CIDEMoveClass::FindFunctionProblem(SIDEFunctionMove* psMove, const char* sz
 	bool		bThere;
 
 	aszFound.Init();
-	if (!IsIDEHeaderFile(szHeaderName))
+	if (!IsSourceHeaderFile(szHeaderName))
 	{
 		pszDest->Set("it goes to a header: a .h file of the solution");
 	}
@@ -2348,13 +2348,13 @@ bool CIDEMoveClass::FindFunctionProblem(SIDEFunctionMove* psMove, const char* sz
 			pszDest->Append(szHeaderName);
 			pszDest->Append(" already");
 		}
-		else if (psMove->bDefinition && !IsIDEHeaderFile(psMove->sDefinition.szFileName.Text()))
+		else if (psMove->bDefinition && !IsSourceHeaderFile(psMove->sDefinition.szFileName.Text()))
 		{
 			aszRelated.Init();
 			mpcContent->GetFileRename()->FindRelatedFiles(pszHeader->Text(), &aszRelated);
 			for (i = 0; i < aszRelated.NumElements(); i++)
 			{
-				if (IsIDESourceFile(aszRelated.Get(i)->Text()) && pszSource->Empty())
+				if (IsSourceUnitFile(aszRelated.Get(i)->Text()) && pszSource->Empty())
 				{
 					pszSource->Set(aszRelated.GetText(i));
 				}
@@ -2535,7 +2535,7 @@ void CIDEMoveClass::AddUsedIncludes(SIDEFileRange* psRange, const char* szTarget
 				szDeclared = NULL;
 				break;
 			}
-			if (!szDeclared && IsIDEHeaderFile(psLocation->szFileName.Text()) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT))
+			if (!szDeclared && IsSourceHeaderFile(psLocation->szFileName.Text()) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT))
 			{
 				szDeclared = psLocation->szFileName.Text();
 			}
@@ -2767,7 +2767,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		//Its declarations to the header; its definition to the header's source file, or to the header if a
 		//header had it.
 		psRange = psMove->GetPiece(i);
-		szTarget = (psMove->IsDeclarationPiece(i) || IsIDEHeaderFile(psRange->szFileName.Text())) ? szHeader : szSource;
+		szTarget = (psMove->IsDeclarationPiece(i) || IsSourceHeaderFile(psRange->szFileName.Text())) ? szHeader : szSource;
 		szText = cEdits.GetText(psRange->szFileName.Text());
 		szTargetText = cEdits.GetText(szTarget);
 		if (!szText || !szTargetText)
@@ -2775,7 +2775,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 			bResult = false;
 			break;
 		}
-		if (psMove->IsDeclarationPiece(i) && IsIDEHeaderFile(psRange->szFileName.Text()) && (szOldHeader[0] == '\0'))
+		if (psMove->IsDeclarationPiece(i) && IsSourceHeaderFile(psRange->szFileName.Text()) && (szOldHeader[0] == '\0'))
 		{
 			szOldHeader = psRange->szFileName.Text();
 		}
@@ -2825,7 +2825,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 	if (bResult)
 	{
 		//Its definition's file #includes the header it is declared in, and so does each file that names it.
-		if (psMove->bDefinition && !IsIDEHeaderFile(psMove->sDefinition.szFileName.Text()))
+		if (psMove->bDefinition && !IsSourceHeaderFile(psMove->sDefinition.szFileName.Text()))
 		{
 			AddInclude(szSource, "", szHeader, &cEdits, &asInserts, &aszTexts);
 		}
@@ -2955,7 +2955,7 @@ void CIDEMoveClass::AppendNamespacedBlock(const char* szNamespace, const char* s
 		*puiAt = sBlock.uiCloseStart;
 		if (sBlock.uiCloseStart > sBlock.uiOpenEnd)
 		{
-			pszDest->Append(IsIDEHeaderFile(szTarget) ? "\n" : "\n\n");
+			pszDest->Append(IsSourceHeaderFile(szTarget) ? "\n" : "\n\n");
 		}
 		mpcContent->GetMoveNamespace()->AppendBlockLines(szNamespace, uiFound, "\t", uiFound, true, pszDest);
 		mpcContent->GetMoveNamespace()->AppendReindented(szMoved.Text(), uiStrip, uiDepth, pszDest);
@@ -3100,7 +3100,7 @@ void CIDEMoveClass::HeaderTyped(CTextField* pcField)
 		for (i = 0; i < pcModel->NumProjectFiles(); i++)
 		{
 			szPath = pcModel->GetProjectFile(i);
-			if (IsIDEHeaderFile(szPath) && !aszPaths.Contains(szPath) && cMatcher.MatchPath(szPath, &sMatch))
+			if (IsSourceHeaderFile(szPath) && !aszPaths.Contains(szPath) && cMatcher.MatchPath(szPath, &sMatch))
 			{
 				aszPaths.Add(szPath);
 				aiScores.Add((int)sMatch.iScore);
@@ -3322,7 +3322,7 @@ static void AddIDECommentPlaces(const char* szText, size uiStart, size uiEnd, co
 	for (i = uiStart; i < uiEnd; i++)
 	{
 		uiSkipped = i;
-		if (((szText[i] == '"') || (szText[i] == '\'')) && (SkipIDENonCode(szText, uiEnd, &uiSkipped) == IDE_SKIPPED_LITERAL))
+		if (((szText[i] == '"') || (szText[i] == '\'')) && (SkipSourceNonCode(szText, uiEnd, &uiSkipped) == SOURCE_SKIPPED_LITERAL))
 		{
 			//(As every scanner steps over them: CleanupPlan3 A16.)
 			i = uiSkipped - 1;
@@ -3433,7 +3433,7 @@ bool CIDEMoveClass::FindCopyProblem(SIDEClassMove* psMove, const char* szNewName
 	bName = (szNewName[0] != '\0') && !((szNewName[0] >= '0') && (szNewName[0] <= '9'));
 	for (i = 0; szNewName[i] != '\0'; i++)
 	{
-		bName = bName && IsIDENameChar(szNewName[i]);
+		bName = bName && IsSourceNameChar(szNewName[i]);
 	}
 	if (!bName)
 	{

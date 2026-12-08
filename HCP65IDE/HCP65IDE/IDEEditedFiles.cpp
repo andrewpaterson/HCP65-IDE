@@ -254,21 +254,21 @@ void CIDEEditedFiles::ReindexDiscarded(Ptr<CIDEEditorTab> pTab)
 void CIDEEditedFiles::AddEditedFile(size uiProject, const char* szFileName, const char* szText, size uiChanges, bool bHighlight, bool bIndex, bool bEdited, CArrayIDEEditedFiles* papsFiles)
 {
 	SIDEEditedFile*		psFile;
-	EIDEFileType		eType;
+	ESourceFileKind		eType;
 	size				uiUnitProject;
 	CChars				szUnit;
 	Ptr<CIDEEditorTab>	pUnitTab;
 
 	//C and C++, and the documentation pages, whose references to code are resolved (CIDECodeModel::ProcessEditedPage).
-	eType = FindIDEFileType(szFileName);
-	if ((eType == IFT_Other) && !CWorkspaceIndex::IsPageFile(szFileName))
+	eType = FindSourceFileKind(szFileName);
+	if ((eType == SFK_Other) && !CWorkspaceIndex::IsPageFile(szFileName))
 	{
 		return;
 	}
 
 	psFile = NewMalloc<SIDEEditedFile>();
 	psFile->Init(uiProject, szFileName, szText, uiChanges, bHighlight, bIndex);
-	if ((eType == IFT_Header) && (bIndex || !bEdited))
+	if ((eType == SFK_Header) && (bIndex || !bEdited))
 	{
 		if (bIndex)
 		{

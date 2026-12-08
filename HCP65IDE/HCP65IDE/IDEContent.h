@@ -217,7 +217,7 @@ protected:
 	Ptr<CDockManager>			mpDock;
 	Ptr<CImageCel>				mpFolderIcon;		//The file chooser's.
 	Ptr<CImageCel>				mpFileIcon;
-	CArray<CImageCel>			maFileIcons;		//By EIDEFileType.
+	CArray<CImageCel>			maFileIcons;		//By ESourceFileKind.
 	CArray<CImageCel>			maSymbolIcons;		//By EIDESymbolType.
 	CArray<CImageCel>			maProblemIcons;		//An error's, then a warning's.
 	CArray<CImageCel>			maToolIcons;		//By EIDEToolIcon, then each again dim for a button that can't be used.

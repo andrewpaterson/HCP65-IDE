@@ -70,11 +70,11 @@ void AppendIDETokens(CCPPTokeniser* pcTokeniser, int32 iFirstToken, int32 iLastT
 		{
 			cLast = pszDest->Text()[pszDest->Length() - 1];
 			cFirst = psSource->szText[0];
-			if ((IsIDENameChar(cLast) && IsIDENameChar(cFirst)) || (cLast == ','))
+			if ((IsSourceNameChar(cLast) && IsSourceNameChar(cFirst)) || (cLast == ','))
 			{
 				pszDest->Append(' ');
 			}
-			else if (bDeclaration && IsIDENameChar(cFirst) && ((cLast == ')') || (cLast == '*') || (cLast == '&') || (cLast == '>')))
+			else if (bDeclaration && IsSourceNameChar(cFirst) && ((cLast == ')') || (cLast == '*') || (cLast == '&') || (cLast == '>')))
 			{
 				pszDest->Append(' ');
 			}
@@ -435,21 +435,21 @@ static void FindIDEIncludeGuard(const char* szText, CChars* pszDest)
 			break;
 		}
 	}
-	if ((szText[uiAt] != '#') || (strncmp(&szText[SkipIDEBlanks(szText, uiAt + 1)], "ifndef", 6) != 0))
+	if ((szText[uiAt] != '#') || (strncmp(&szText[SkipSourceBlanks(szText, uiAt + 1)], "ifndef", 6) != 0))
 	{
 		return;
 	}
-	uiName = SkipIDEBlanks(szText, SkipIDEBlanks(szText, uiAt + 1) + 6);
-	for (uiLength = 0; IsIDENameChar(szText[uiName + uiLength]); uiLength++)
+	uiName = SkipSourceBlanks(szText, SkipSourceBlanks(szText, uiAt + 1) + 6);
+	for (uiLength = 0; IsSourceNameChar(szText[uiName + uiLength]); uiLength++)
 	{
 	}
 	uiAt = SkipIDEWhiteSpace(szText, FindIDELineEnd(szText, uiName));
-	if ((uiLength == 0) || (szText[uiAt] != '#') || (strncmp(&szText[SkipIDEBlanks(szText, uiAt + 1)], "define", 6) != 0))
+	if ((uiLength == 0) || (szText[uiAt] != '#') || (strncmp(&szText[SkipSourceBlanks(szText, uiAt + 1)], "define", 6) != 0))
 	{
 		return;
 	}
-	uiAt = SkipIDEBlanks(szText, SkipIDEBlanks(szText, uiAt + 1) + 6);
-	if ((strncmp(&szText[uiAt], &szText[uiName], uiLength) == 0) && !IsIDENameChar(szText[uiAt + uiLength]))
+	uiAt = SkipSourceBlanks(szText, SkipSourceBlanks(szText, uiAt + 1) + 6);
+	if ((strncmp(&szText[uiAt], &szText[uiName], uiLength) == 0) && !IsSourceNameChar(szText[uiAt + uiLength]))
 	{
 		pszDest->Append(&szText[uiName], uiLength);
 	}

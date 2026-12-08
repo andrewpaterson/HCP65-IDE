@@ -157,7 +157,7 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 			cFileUtil.SplitPath(szPath, &szName, &szFolder);
 			szShownFolder.Init();
 			mpcContent->GetPaths()->AppendShown(&szShownFolder, szFolder.Text());
-			pcDest->Add(szName.Text(), szShownFolder.Text(), miGoToFileIcon + (int32)FindIDEFileType(szPath), i, &sMatch);
+			pcDest->Add(szName.Text(), szShownFolder.Text(), miGoToFileIcon + (int32)FindSourceFileKind(szPath), i, &sMatch);
 			szShownFolder.Kill();
 			szFolder.Kill();
 			szName.Kill();
@@ -1093,7 +1093,7 @@ bool CIDENavigator::FindHeaderSource(CChars* pszDest)
 	CChars				szBase;
 	CChars				szPath;
 	CChars				szName;
-	EIDEFileType		eType;
+	ESourceFileKind		eType;
 	size				i;
 	bool				bFound;
 
@@ -1101,13 +1101,13 @@ bool CIDENavigator::FindHeaderSource(CChars* pszDest)
 	{
 		return false;
 	}
-	eType = FindIDEFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
-	if (eType == IFT_Header)
+	eType = FindSourceFileKind(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	if (eType == SFK_Header)
 	{
 		aszWanted = aszSources;
 		uiWanted = sizeof(aszSources) / sizeof(char*);
 	}
-	else if ((eType == IFT_CPP) || (eType == IFT_C))
+	else if ((eType == SFK_CPP) || (eType == SFK_C))
 	{
 		aszWanted = aszHeaders;
 		uiWanted = sizeof(aszHeaders) / sizeof(char*);
@@ -1614,7 +1614,7 @@ bool CIDENavigator::GoToRelatedSymbol(void)
 		mpTargets->SetSelectName(true);
 		if (bOther)
 		{
-			mpTargets->AddHeading((FindIDEFileType(szOther.Text()) == IFT_Header) ? "Header" : "Source");
+			mpTargets->AddHeading((FindSourceFileKind(szOther.Text()) == SFK_Header) ? "Header" : "Source");
 			sFile.Init(szOther.Text());
 			sFile.uiRole = CPPIR_Declaration;
 			mpTargets->AddPlace(GetIDEFileNamePart(szOther.Text()), "", mpTargets->GetFileIcon(szOther.Text()), &sFile);

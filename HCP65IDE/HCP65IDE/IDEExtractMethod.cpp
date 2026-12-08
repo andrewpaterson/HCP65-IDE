@@ -743,7 +743,7 @@ bool CIDEExtractMethod::FindExtraction(SIDEExtraction* psDest)
 		{
 			Refuse(psDest, "the selection isn't an expression, or whole statements of one block");
 		}
-		else if (SkipIDEBlanks(szText, FindIDETextOffset(szText, sRange.iLine, 0)) < FindIDETextOffset(szText, sRange.iLine, sRange.iColumn))
+		else if (SkipSourceBlanks(szText, FindIDETextOffset(szText, sRange.iLine, 0)) < FindIDETextOffset(szText, sRange.iLine, sRange.iColumn))
 		{
 			//The line's code before it would be written again with the call (CleanupPlan3 R13).
 			Refuse(psDest, "the statements start after other code on their line");
@@ -909,7 +909,7 @@ bool CIDEExtractMethod::FindObjectUse(SIDEExtraction* psDest, const char* szText
 	bUses = false;
 	for (szFound = strstr(&szText[psDest->uiStart], "this"); szFound && ((size)(szFound - szText) + 4 <= psDest->uiEnd) && !bUses; szFound = strstr(szFound + 1, "this"))
 	{
-		bUses = !IsIDENameChar(szFound[-1]) && !IsIDENameChar(szFound[4]);
+		bUses = !IsSourceNameChar(szFound[-1]) && !IsSourceNameChar(szFound[4]);
 	}
 	if (bUses)
 	{
@@ -1006,11 +1006,11 @@ static void RenameIDEWord(CChars* pszText, const char* szOld, const char* szNew)
 	for (uiAt = 0; uiAt < uiLength; uiAt = uiNext)
 	{
 		uiNext = uiAt;
-		if (SkipIDENonCode(szText, uiLength, &uiNext) != IDE_SKIPPED_NOTHING)
+		if (SkipSourceNonCode(szText, uiLength, &uiNext) != SOURCE_SKIPPED_NOTHING)
 		{
 			continue;
 		}
-		if (!IsIDENameChar(szText[uiAt]))
+		if (!IsSourceNameChar(szText[uiAt]))
 		{
 			uiNext = uiAt + 1;
 			continue;
@@ -1837,7 +1837,7 @@ void CIDEExtractMethod::AppendDefinitionInClass(SIDEExtraction* psExtraction, co
 
 	uiAt = FindIDETextOffset(szText, psExtraction->sFunction.sAll.iLine, 0);
 	szMemberIndent.Init();
-	szMemberIndent.AppendSubString(szText, uiAt, SkipIDEBlanks(szText, uiAt));
+	szMemberIndent.AppendSubString(szText, uiAt, SkipSourceBlanks(szText, uiAt));
 	pszDest->Append(szMemberIndent);
 	szLine.Init(bStatic ? "static " : "");
 	AppendReturnType(psExtraction, &szLine);

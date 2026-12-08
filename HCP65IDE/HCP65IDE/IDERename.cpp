@@ -88,18 +88,18 @@ void FindIDEWords(const char* szText, size uiStart, size uiEnd, const char* szNa
 
 	for (i = uiStart; i + uiNameLength <= uiEnd; i++)
 	{
-		if ((i != 0) && IsIDENameChar(szText[i - 1]))
+		if ((i != 0) && IsSourceNameChar(szText[i - 1]))
 		{
 			continue;
 		}
-		if ((szText[i] == szName[0]) && (strncmp(&szText[i], szName, uiNameLength) == 0) && !IsIDENameChar(szText[i + uiNameLength]))
+		if ((szText[i] == szName[0]) && (strncmp(&szText[i], szName, uiNameLength) == 0) && !IsSourceNameChar(szText[i + uiNameLength]))
 		{
 			AddIDEOccurrence(psLines, i, bComment, pasDest);
 			i += uiNameLength - 1;
 		}
-		else if (bLayout && IsIDENameChar(szText[i]))
+		else if (bLayout && IsSourceNameChar(szText[i]))
 		{
-			for (j = i; (j < uiEnd) && IsIDENameChar(szText[j]); j++)
+			for (j = i; (j < uiEnd) && IsSourceNameChar(szText[j]); j++)
 			{
 			}
 			if ((j - i == 7 + uiNameLength) && (strncmp(&szText[i], "SIZEOF_", 7) == 0) && (strncmp(&szText[i + 7], szName, uiNameLength) == 0))
@@ -118,14 +118,14 @@ void FindIDEWords(const char* szText, size uiStart, size uiEnd, const char* szNa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Past the string or character literal at uiAt (SkipIDENonCode), into
+// Past the string or character literal at uiAt (SkipSourceNonCode), into
 // *puiEnd; false if none starts there (a digit separator).
 //
 //////////////////////////////////////////////////////////////////////////
 static bool FindIDELiteralEnd(const char* szText, size uiLength, size uiAt, size* puiEnd)
 {
 	*puiEnd = uiAt;
-	return SkipIDENonCode(szText, uiLength, puiEnd) == IDE_SKIPPED_LITERAL;
+	return SkipSourceNonCode(szText, uiLength, puiEnd) == SOURCE_SKIPPED_LITERAL;
 }
 
 
@@ -197,7 +197,7 @@ void FindIDECppOccurrences(const char* szText, size uiLength, const char* szName
 			//A number, with its suffix, exponent sign and digit separators.
 			for (j = i + 1; j < uiLength; j++)
 			{
-				if (IsIDENameChar(szText[j]) || (szText[j] == '.') || ((szText[j] == '\'') && (j + 1 < uiLength) && IsIDENameChar(szText[j + 1])))
+				if (IsSourceNameChar(szText[j]) || (szText[j] == '.') || ((szText[j] == '\'') && (j + 1 < uiLength) && IsSourceNameChar(szText[j + 1])))
 				{
 					continue;
 				}
@@ -209,9 +209,9 @@ void FindIDECppOccurrences(const char* szText, size uiLength, const char* szName
 			}
 			i = j;
 		}
-		else if (IsIDENameChar(c))
+		else if (IsSourceNameChar(c))
 		{
-			for (j = i + 1; (j < uiLength) && IsIDENameChar(szText[j]); j++)
+			for (j = i + 1; (j < uiLength) && IsSourceNameChar(szText[j]); j++)
 			{
 			}
 			if ((j < uiLength) && (szText[j] == '"') && (szText[j - 1] == 'R') &&
@@ -661,7 +661,7 @@ bool CIDERename::SearchRenameFiles(const char* szName, bool bComments, bool bTex
 	CIDECodeModel*				pModel;
 	size						uiProjectFile;
 	const char*					szFileName;
-	EIDEFileType				eType;
+	ESourceFileKind				eType;
 	bool						bCpp;
 	CTextFile					cFile;
 	const char*					szText;
@@ -683,8 +683,8 @@ bool CIDERename::SearchRenameFiles(const char* szName, bool bComments, bool bTex
 	for (uiProjectFile = 0; (uiProjectFile < pModel->NumProjectFiles()) && bResult; uiProjectFile++)
 	{
 		szFileName = pModel->GetProjectFile(uiProjectFile);
-		eType = FindIDEFileType(szFileName);
-		bCpp = eType != IFT_Other;
+		eType = FindSourceFileKind(szFileName);
+		bCpp = eType != SFK_Other;
 		if (!bCpp && !(bText && IsIDERenameTextFile(szFileName)))
 		{
 			continue;

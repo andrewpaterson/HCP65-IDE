@@ -157,14 +157,14 @@ void CIDETemplateParameter::AddContextActions(SIDECaretContext* psContext)
 //////////////////////////////////////////////////////////////////////////
 bool CIDETemplateParameter::CanExtract(void)
 {
-	EIDEFileType	eType;
+	ESourceFileKind	eType;
 
 	if (!HasActiveTab())
 	{
 		return false;
 	}
-	eType = FindIDEFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
-	return (eType == IFT_CPP) || (eType == IFT_Header);
+	eType = FindSourceFileKind(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	return (eType == SFK_CPP) || (eType == SFK_Header);
 }
 
 
@@ -574,7 +574,7 @@ const char* CIDETemplateParameter::GetProblem(SIDETemplateExtraction* psExtracti
 		AppendIDERangeText(szText, &psSite->sAll, &szSite);
 		for (szFound = strstr(szSite.Text(), szName); szFound && !szProblem; szFound = strstr(szFound + 1, szName))
 		{
-			if (((szFound == szSite.Text()) || !IsIDENameChar(szFound[-1])) && !IsIDENameChar(szFound[uiLength]))
+			if (((szFound == szSite.Text()) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[uiLength]))
 			{
 				szProblem = "The function has something of the parameter's name already.";
 			}
@@ -713,12 +713,12 @@ void CIDETemplateParameter::FindTemplateMove(SIDETemplateExtraction* psExtractio
 		{
 			psMove->psDefinition = psSite;
 		}
-		else if (!psMove->psHeader && (FindIDEFileType(psSite->szFileName.Text()) == IFT_Header))
+		else if (!psMove->psHeader && (FindSourceFileKind(psSite->szFileName.Text()) == SFK_Header))
 		{
 			psMove->psHeader = psSite;
 		}
 	}
-	psMove->bMove = psMove->psDefinition && psMove->psHeader && (FindIDEFileType(psMove->psDefinition->szFileName.Text()) != IFT_Header);
+	psMove->bMove = psMove->psDefinition && psMove->psHeader && (FindSourceFileKind(psMove->psDefinition->szFileName.Text()) != SFK_Header);
 
 	szWhyNot.Init();
 	psMove->bInBlocks = psMove->bMove && !psMove->psHeader->bInClass && !psMove->szScope.Empty() && mpcContent->GetMoveNamespace()->IsNamespace(psMove->szScope.Text()) &&
@@ -1395,7 +1395,7 @@ const char* CIDETemplateParameter::GetClassProblem(SIDETemplateExtraction* psExt
 		AppendIDERangeText(szText, &psExtraction->sClass, &szClass);
 		for (szFound = strstr(szClass.Text(), szName); szFound && !szProblem; szFound = strstr(szFound + 1, szName))
 		{
-			if (((szFound == szClass.Text()) || !IsIDENameChar(szFound[-1])) && !IsIDENameChar(szFound[uiName]))
+			if (((szFound == szClass.Text()) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[uiName]))
 			{
 				szProblem = "The class has something of the parameter's name already.";
 			}
@@ -1888,7 +1888,7 @@ static bool FindIDETemplateArguments(const char* szText, size uiAt, CArrayInt* p
 	int		iDepth;
 	int		iBrackets;
 
-	uiAt = SkipIDEBlanks(szText, uiAt);
+	uiAt = SkipSourceBlanks(szText, uiAt);
 	if (szText[uiAt] != '<')
 	{
 		return false;
@@ -2577,7 +2577,7 @@ bool CIDETemplateParameter::FindRemovedArguments(SIDEParameterRemoval* psRemoval
 		{
 			uiStart = (size)aiStarts.GetValue(uiParameter);
 			uiEnd = (size)aiStarts.GetValue(uiParameter + 1);
-			uiEnd = SkipIDEBlanks(szText, uiEnd);
+			uiEnd = SkipSourceBlanks(szText, uiEnd);
 		}
 		else
 		{
@@ -2634,7 +2634,7 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 		if (psRemoval->uiParameters == 1)
 		{
 			//No template any more; a member defined in a header is inline, as every file that has it defines it.
-			pcFiles->GetEdits(psOwn->szFileName.Text())->Replace(psOwn->uiStart, psOwn->uiHeaderEnd, (psOwn->bMember && (FindIDEFileType(psOwn->szFileName.Text()) == IFT_Header)) ? "inline " : "");
+			pcFiles->GetEdits(psOwn->szFileName.Text())->Replace(psOwn->uiStart, psOwn->uiHeaderEnd, (psOwn->bMember && (FindSourceFileKind(psOwn->szFileName.Text()) == SFK_Header)) ? "inline " : "");
 		}
 		else
 		{
@@ -2644,12 +2644,12 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 		for (j = psOwn->uiHeaderEnd; j < psOwn->uiEnd; j++)
 		{
 			uiEnd = j;
-			if (SkipIDENonCode(szText, psOwn->uiEnd, &uiEnd) != IDE_SKIPPED_NOTHING)
+			if (SkipSourceNonCode(szText, psOwn->uiEnd, &uiEnd) != SOURCE_SKIPPED_NOTHING)
 			{
 				j = uiEnd - 1;
 				continue;
 			}
-			if (!IsIDENameChar(szText[j]) || IsIDENameChar(szText[j - 1]))
+			if (!IsSourceNameChar(szText[j]) || IsSourceNameChar(szText[j - 1]))
 			{
 				continue;
 			}

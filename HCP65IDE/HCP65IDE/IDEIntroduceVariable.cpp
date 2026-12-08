@@ -834,7 +834,7 @@ static bool IsIDEBlankBefore(const char* szText, size uiAt)
 	size	uiLine;
 
 	uiLine = FindIDELineStart(szText, uiAt);
-	return SkipIDEBlanks(szText, uiLine) >= uiAt;
+	return SkipSourceBlanks(szText, uiLine) >= uiAt;
 }
 
 
@@ -1031,7 +1031,7 @@ void CIDEIntroduceVariable::SuggestName(CIDERefactorUnit* pcUnit, CCPPSyntax* pc
 	for (i = pcExpression->miLastToken; i >= pcExpression->miFirstToken; i--)
 	{
 		psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)i));
-		if ((psSource->uiLength > 0) && (IsIDENameChar(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9'))) && pcUnit->GetTokeniser()->Get((size)i)->IsIdentifier())
+		if ((psSource->uiLength > 0) && (IsSourceNameChar(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9'))) && pcUnit->GetTokeniser()->Get((size)i)->IsIdentifier())
 		{
 			szBase.Append(psSource->szText, psSource->uiLength);
 			break;
@@ -1594,7 +1594,7 @@ bool CIDEIntroduceVariable::FindDefinePlace(const char* szText, size* puiAt)
 		}
 		else if (szText[i] == '#')
 		{
-			i = SkipIDEBlanks(szText, i + 1);
+			i = SkipSourceBlanks(szText, i + 1);
 			if ((strncmp(&szText[i], "include", 7) == 0) || (strncmp(&szText[i], "define", 6) == 0))
 			{
 				*puiAt = uiNext;
@@ -1638,7 +1638,7 @@ static bool IsIDETemplateClose(const char* szText, size uiAt)
 			if (iDepth == 0)
 			{
 				uiBefore = SkipIDEBlanksBack(szText, uiAt);
-				return (uiBefore > 0) && IsIDENameChar(szText[uiBefore - 1]);
+				return (uiBefore > 0) && IsSourceNameChar(szText[uiBefore - 1]);
 			}
 		}
 		else if ((szText[uiAt] == ';') || (szText[uiAt] == '{') || (szText[uiAt] == '}') || (szText[uiAt] == '\n'))
@@ -1671,10 +1671,10 @@ static void WidenIDEToBrackets(const char* szText, size* puiStart, size* puiEnd)
 		return;
 	}
 	uiBefore = SkipIDEBlanksBack(szText, *puiStart - 1);
-	if ((uiBefore > 0) && IsIDENameChar(szText[uiBefore - 1]))
+	if ((uiBefore > 0) && IsSourceNameChar(szText[uiBefore - 1]))
 	{
 		//Only after return: a name before the brackets makes them a call's, or an if's or a while's.
-		uiWord = FindIDENameStart(szText, uiBefore);
+		uiWord = FindSourceNameStart(szText, uiBefore);
 		if ((uiBefore - uiWord != 6) || (strncmp(&szText[uiWord], "return", 6) != 0) || (uiBefore == *puiStart - 1))
 		{
 			return;
@@ -2119,7 +2119,7 @@ static bool HasIDEArgumentEffects(const char* szArgument)
 
 	for (i = 0; szArgument[i] != '\0'; i++)
 	{
-		if ((szArgument[i] == '(') && (i > 0) && (IsIDENameChar(szArgument[i - 1]) || (szArgument[i - 1] == ')') || (szArgument[i - 1] == ' ')))
+		if ((szArgument[i] == '(') && (i > 0) && (IsSourceNameChar(szArgument[i - 1]) || (szArgument[i - 1] == ')') || (szArgument[i - 1] == ' ')))
 		{
 			return true;
 		}

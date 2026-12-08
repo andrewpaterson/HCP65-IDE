@@ -60,7 +60,7 @@ struct SIDEIconLines
 #define IDE_ICON_LINES(name)	{ gaf##name, sizeof(gaf##name) / (4 * sizeof(float64)) }
 
 
-//A source file's badge's mark, by EIDEFileType: ++, C and h.
+//A source file's badge's mark, by ESourceFileKind: ++, C and h.
 static const float64 gafBadgeCPP[] =
 {
 	1.5, 11.5, 5.5, 11.5,
@@ -90,7 +90,7 @@ static const SIDEIconLines	gasIDEBadgeMarks[] =
 	IDE_ICON_LINES(BadgeC),
 	IDE_ICON_LINES(BadgeHeader),
 };
-static_assert(sizeof(gasIDEBadgeMarks) / sizeof(SIDEIconLines) == IFT_Other, "Each source EIDEFileType needs its mark in gasIDEBadgeMarks.");
+static_assert(sizeof(gasIDEBadgeMarks) / sizeof(SIDEIconLines) == SFK_Other, "Each source ESourceFileKind needs its mark in gasIDEBadgeMarks.");
 
 
 //A symbol's letter, by EIDESymbolType: C, E, T, N, f, v and #.
@@ -159,7 +159,7 @@ static_assert(sizeof(gasIDESymbolLetters) / sizeof(SIDEIconLines) == IST_Count, 
 // Points on pixel centres keep the strokes sharp.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImageCel> CIDEIcons::CreateFileIcon(EIDEFileType eType, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat)
+Ptr<CImageCel> CIDEIcons::CreateFileIcon(ESourceFileKind eType, Ptr<CWindowTheme> pTheme, CColourFormatHelper* pcFormat)
 {
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
@@ -186,7 +186,7 @@ Ptr<CImageCel> CIDEIcons::CreateFileIcon(EIDEFileType eType, Ptr<CWindowTheme> p
 	}
 	AddLine(&cPath, 9.5, 1.5, 9.5, 4.5);
 	AddLine(&cPath, 9.5, 4.5, 12.5, 4.5);
-	if (eType == IFT_Other)
+	if (eType == SFK_Other)
 	{
 		AddLine(&cPath, 5.5, 8.5, 10.5, 8.5);
 		AddLine(&cPath, 5.5, 11.5, 10.5, 11.5);
@@ -194,9 +194,9 @@ Ptr<CImageCel> CIDEIcons::CreateFileIcon(EIDEFileType eType, Ptr<CWindowTheme> p
 	Fill(&cDraw, &cPath, pTheme->GetColour(TC_Icon));
 	cPath.Kill();
 
-	if (eType != IFT_Other)
+	if (eType != SFK_Other)
 	{
-		sBadge = (eType == IFT_CPP) ? IDE_ICON_CPP_COLOUR : (eType == IFT_C) ? IDE_ICON_C_COLOUR : IDE_ICON_HEADER_COLOUR;
+		sBadge = (eType == SFK_CPP) ? IDE_ICON_CPP_COLOUR : (eType == SFK_C) ? IDE_ICON_C_COLOUR : IDE_ICON_HEADER_COLOUR;
 
 		//A rounded rectangle from (0, 7) to (12, 16), its corners cut one pixel.
 		asBadge[0].Init(1.0, 7.0);

@@ -473,7 +473,7 @@ void CIDEDefinitions::AppendBanner(const char* szText, size uiDefinition, CChars
 		bSaysNothing = (uiEnd > uiStart);
 		for (i = uiStart; bSaysNothing && (i < uiEnd); i++)
 		{
-			bSaysNothing = !IsIDENameChar(szText[i]);
+			bSaysNothing = !IsSourceNameChar(szText[i]);
 		}
 	}
 	if (bSaysNothing)
@@ -746,7 +746,7 @@ bool CIDEDefinitions::FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdit
 		mpcContent->GetFileRename()->FindRelatedFiles(psDeclared->szFileName.Text(), &aszRelated);
 		for (i = 0; i < aszRelated.NumElements(); i++)
 		{
-			if (IsIDESourceFile(aszRelated.Get(i)->Text()) && pszFileName->Empty())
+			if (IsSourceUnitFile(aszRelated.Get(i)->Text()) && pszFileName->Empty())
 			{
 				pszFileName->Set(aszRelated.GetText(i));
 			}
@@ -827,12 +827,12 @@ bool CIDEDefinitions::IsNamespaceType(const char* szNamespace, const char* szTyp
 	size	uiEnd;
 	bool	bResult;
 
-	for (uiStart = 0; (szType[uiStart] != '\0') && !IsIDENameChar(szType[uiStart]); uiStart++)
+	for (uiStart = 0; (szType[uiStart] != '\0') && !IsSourceNameChar(szType[uiStart]); uiStart++)
 	{
 	}
 	if (StartsWithIDEWord(&szType[uiStart], "const"))
 	{
-		uiStart = SkipIDEBlanks(szType, uiStart + 5);
+		uiStart = SkipSourceBlanks(szType, uiStart + 5);
 	}
 	uiEnd = FindIDENameEnd(szType, uiStart);
 	if ((uiEnd == uiStart) || (szType[uiEnd] == ':'))
@@ -1389,7 +1389,7 @@ const char* CIDEDefinitions::FindHeaderPlace(SIDEDeclarationPlace* psPlace)
 	mpcContent->GetFileRename()->FindRelatedFiles(psPlace->psDefinition->szFileName.Text(), &aszRelated);
 	for (i = 0; i < aszRelated.NumElements(); i++)
 	{
-		if (IsIDEHeaderFile(aszRelated.Get(i)->Text()) && psPlace->szHeader.Empty())
+		if (IsSourceHeaderFile(aszRelated.Get(i)->Text()) && psPlace->szHeader.Empty())
 		{
 			psPlace->szHeader.Set(aszRelated.GetText(i));
 		}
@@ -1530,7 +1530,7 @@ void CIDEDefinitions::MakeDeclarationLine(SIDEDeclarationPlace* psPlace, CChars*
 	if (psPlace->bLast)
 	{
 		uiLineStart = FindIDETextOffset(szText, psPlace->sLast.sAll.iLine, 0);
-		uiIndentEnd = SkipIDEBlanks(szText, uiLineStart);
+		uiIndentEnd = SkipSourceBlanks(szText, uiLineStart);
 		pszLine->AppendSubString(szText, uiLineStart, uiIndentEnd);
 		uiNameColumn = FindIDEVisualColumn(szText, FindIDETextOffset(szText, psPlace->sLast.sName.iLine, 0), FindIDETextOffset(szText, psPlace->sLast.sName.iLine, psPlace->sLast.sName.iColumn), 4);
 		psPlace->uiAt = FindIDELineEnd(szText, FindIDETextOffset(szText, psPlace->sLast.sAll.iEndLine, psPlace->sLast.sAll.iEndColumn));
@@ -1717,7 +1717,7 @@ bool CIDEDefinitions::FindUndeclaredDefinition(SIDEFunction* psFunction, CIDEFil
 		}
 		for (szFound = strstr(szText, szWritten.Text()); szFound; szFound = strstr(szFound + 1, szWritten.Text()))
 		{
-			if (((szFound > szText) && IsIDENameChar(szFound[-1])) || IsIDENameChar(szFound[szWritten.Length()]))
+			if (((szFound > szText) && IsSourceNameChar(szFound[-1])) || IsSourceNameChar(szFound[szWritten.Length()]))
 			{
 				continue;
 			}
@@ -2164,7 +2164,7 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 		szWhyNot = NULL;
 		cEdits.Init(mpcContent);
 		szFileName.Init();
-		if (sFunction.bDefinition && !psDefinition->bInClass && (!sFunction.bDeclaration || !sFunction.sDeclaration.bInClass) && IsIDEHeaderFile(psDefinition->szFileName.Text()))
+		if (sFunction.bDefinition && !psDefinition->bInClass && (!sFunction.bDeclaration || !sFunction.sDeclaration.bInClass) && IsSourceHeaderFile(psDefinition->szFileName.Text()))
 		{
 			//A function outside any class, defined in a header: to the header's source file.
 			bResult = MoveFunctionToSource(&sFunction, &cEdits, &szFileName, &szWhyNot);
@@ -2305,8 +2305,8 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 		psDeclaration = &sFunction.sDeclaration;
 		psDefinition = &sFunction.sDefinition;
 		szWhyNot = NULL;
-		if (sFunction.bDeclaration && sFunction.bDefinition && !psDeclaration->bInClass && !psDefinition->bInClass && IsIDEHeaderFile(psDeclaration->szFileName.Text()) &&
-			!IsIDEHeaderFile(psDefinition->szFileName.Text()))
+		if (sFunction.bDeclaration && sFunction.bDefinition && !psDeclaration->bInClass && !psDefinition->bInClass && IsSourceHeaderFile(psDeclaration->szFileName.Text()) &&
+			!IsSourceHeaderFile(psDefinition->szFileName.Text()))
 		{
 			//A function outside any class, declared in a header and defined in a source file: into the header, inline.
 			cEdits.Init(mpcContent);
@@ -2381,7 +2381,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 			szInitialisers.StripWhitespace(true);
 
 			uiLineStart = FindIDETextOffset(szText, psDeclaration->sAll.iLine, 0);
-			i = SkipIDEBlanks(szText, uiLineStart);
+			i = SkipSourceBlanks(szText, uiLineStart);
 			szIndent.AppendSubString(szText, uiLineStart, i);
 			if (!szInitialisers.Empty())
 			{
@@ -2392,7 +2392,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 			//The declaration's ; (and nothing else: it isn't pure) becomes the body.
 			uiStart = FindIDETextOffset(szText, psDeclaration->sAfter.iEndLine, psDeclaration->sAfter.iEndColumn);
 			uiEnd = FindIDETextOffset(szText, psDeclaration->sAll.iEndLine, psDeclaration->sAll.iEndColumn);
-			uiEnd = SkipIDEBlanks(szText, uiEnd);
+			uiEnd = SkipSourceBlanks(szText, uiEnd);
 			if (szText[uiEnd] == ';')
 			{
 				uiEnd++;

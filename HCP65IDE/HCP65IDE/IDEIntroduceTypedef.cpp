@@ -201,7 +201,7 @@ bool CIDEIntroduceTypedef::IsTypeToken(CIDERefactorUnit* pcUnit, int32 iToken)
 	size				i;
 
 	psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
-	if ((psSource->uiLength > 0) && IsIDENameChar(psSource->szText[0]))
+	if ((psSource->uiLength > 0) && IsSourceNameChar(psSource->szText[0]))
 	{
 		return true;
 	}
@@ -426,7 +426,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 	}
 
 	psDest->bPossible = true;
-	psDest->bHeader = (psDest->iPlace == IDE_TYPEDEF_FILE) && IsIDEHeaderFile(pTab->GetFileName());
+	psDest->bHeader = (psDest->iPlace == IDE_TYPEDEF_FILE) && IsSourceHeaderFile(pTab->GetFileName());
 	bSelectedPlace = FindTypedefPlaces(&cUnit, szText, iFirst, iLast, pcScope, psDest);
 	psSource = cUnit.GetTokeniser()->GetSource(cUnit.GetTokeniser()->Get((size)iFirst));
 	if (!bSelectedPlace && ((psSource->pcFile != cUnit.GetFile()) || (psSource->iExpansion != -1)))
@@ -443,7 +443,7 @@ bool CIDEIntroduceTypedef::FindTypedef(SIDETypedef* psDest)
 		//A member's, or a statement's, indentation: one tab in from the brace of what it is in.
 		cUnit.GetTokensRange(pcScope->miLastToken, pcScope->miLastToken, &sRange);
 		uiAt = FindIDETextOffset(szText, sRange.iLine, 0);
-		psDest->szIndent.AppendSubString(szText, uiAt, SkipIDEBlanks(szText, uiAt));
+		psDest->szIndent.AppendSubString(szText, uiAt, SkipSourceBlanks(szText, uiAt));
 		psDest->szIndent.Append('\t');
 	}
 	if ((psDest->iPlace == IDE_TYPEDEF_CLASS) && (psDest->aiStarts.NumElements() > 0))
@@ -495,7 +495,7 @@ bool CIDEIntroduceTypedef::IsWrittenType(CIDERefactorUnit* pcUnit, const char* s
 		iDepth += pcUnit->IsToken(iToken, "<") ? 1 : (pcUnit->IsToken(iToken, ">") ? -1 : 0);
 		bType = bType && (iDepth >= 0) && !((iDepth == 0) && pcUnit->IsToken(iToken, ","));
 		psSource = pcUnit->GetTokeniser()->GetSource(pcUnit->GetTokeniser()->Get((size)iToken));
-		bName = bName || ((psSource->uiLength > 0) && IsIDENameChar(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9')));
+		bName = bName || ((psSource->uiLength > 0) && IsSourceNameChar(psSource->szText[0]) && !((psSource->szText[0] >= '0') && (psSource->szText[0] <= '9')));
 
 		if (bType && pcUnit->GetTokeniser()->Get((size)iToken)->IsIdentifier())
 		{
@@ -706,7 +706,7 @@ bool CIDEIntroduceTypedef::FindTypedefAt(CIDERefactorUnit* pcUnit, const char* s
 	{
 		pcUnit->GetTokensRange(pcScope->miFirstToken, pcScope->miFirstToken, &sRange);
 		*puiAt = FindIDELineAfter(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), &psDest->szBreak, &psDest->szBreakIndent);
-		psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipIDEBlanks(szText, *puiAt) - *puiAt;
+		psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipSourceBlanks(szText, *puiAt) - *puiAt;
 		return true;
 	}
 	pcMember = pcParent;
@@ -746,12 +746,12 @@ void CIDEIntroduceTypedef::PlaceAtClassTop(CIDERefactorUnit* pcUnit, const char*
 		return;
 	}
 	uiAt = FindIDELineAfter(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn), &psDest->szBreak, &psDest->szBreakIndent);
-	psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipIDEBlanks(szText, uiAt) - uiAt;
+	psDest->uiBreakBlanks = psDest->szBreak.Empty() ? 0 : SkipSourceBlanks(szText, uiAt) - uiAt;
 	for (; psDest->szBreak.Empty(); )
 	{
-		i = SkipIDEBlanks(szText, uiAt);
+		i = SkipSourceBlanks(szText, uiAt);
 		if ((strncmp(&szText[i], "public:", 7) == 0) || (strncmp(&szText[i], "protected:", 10) == 0) || (strncmp(&szText[i], "private:", 8) == 0) ||
-			((strncmp(&szText[i], "typedef", 7) == 0) && !IsIDENameChar(szText[i + 7])))
+			((strncmp(&szText[i], "typedef", 7) == 0) && !IsSourceNameChar(szText[i + 7])))
 		{
 			uiAt = FindIDENextLine(szText, i);
 		}
@@ -911,7 +911,7 @@ void CIDEIntroduceTypedef::AddReplacement(CIDETextEdits* pcEdits, const char* sz
 	for (uiRunEnd = uiStars; szText[uiRunEnd] == '\t'; uiRunEnd++)
 	{
 	}
-	if (IsIDENameChar(szText[uiEnd]))
+	if (IsSourceNameChar(szText[uiEnd]))
 	{
 		szLine.Append(' ');
 	}

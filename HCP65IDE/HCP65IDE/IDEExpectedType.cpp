@@ -53,12 +53,12 @@ void NormaliseIDEType(const char* szType, CChars* pszDest)
 			continue;
 		}
 		bWord = false;
-		if ((i == 0) || !IsIDENameChar(szType[i - 1]))
+		if ((i == 0) || !IsSourceNameChar(szType[i - 1]))
 		{
 			for (j = 0; !bWord && (j < sizeof(aszWords) / sizeof(const char*)); j++)
 			{
 				uiLength = strlen(aszWords[j]);
-				if ((strncmp(&szType[i], aszWords[j], uiLength) == 0) && !IsIDENameChar(szType[i + uiLength]))
+				if ((strncmp(&szType[i], aszWords[j], uiLength) == 0) && !IsSourceNameChar(szType[i + uiLength]))
 				{
 					i += uiLength;
 					bWord = true;
@@ -68,7 +68,7 @@ void NormaliseIDEType(const char* szType, CChars* pszDest)
 		if (!bWord)
 		{
 			//Two words keep a space between them: "unsigned int".
-			if (IsIDENameChar(szType[i]) && (i > 0) && (szType[i - 1] == ' ') && !pszDest->Empty() && IsIDENameChar(pszDest->Text()[pszDest->Length() - 1]))
+			if (IsSourceNameChar(szType[i]) && (i > 0) && (szType[i - 1] == ' ') && !pszDest->Empty() && IsSourceNameChar(pszDest->Text()[pszDest->Length() - 1]))
 			{
 				pszDest->Append(' ');
 			}
@@ -204,7 +204,7 @@ bool CIDEExpectedTypes::FindArgument(const char* szText, size uiExpression)
 			{
 				uiEnd--;
 			}
-			while ((uiEnd > 0) && IsIDENameChar(szParameter[uiEnd - 1]))
+			while ((uiEnd > 0) && IsSourceNameChar(szParameter[uiEnd - 1]))
 			{
 				uiEnd--;
 			}
@@ -303,7 +303,7 @@ bool CIDEExpectedTypes::FindSwitched(const char* szText, size uiCase)
 
 	for (uiSwitch = uiCase; (uiSwitch >= 6) && (uiCase - uiSwitch < IDE_EXPECTED_STATEMENT); uiSwitch--)
 	{
-		if ((strncmp(&szText[uiSwitch - 6], "switch", 6) == 0) && !IsIDENameChar(szText[uiSwitch]) && ((uiSwitch == 6) || !IsIDENameChar(szText[uiSwitch - 7])))
+		if ((strncmp(&szText[uiSwitch - 6], "switch", 6) == 0) && !IsSourceNameChar(szText[uiSwitch]) && ((uiSwitch == 6) || !IsSourceNameChar(szText[uiSwitch - 7])))
 		{
 			break;
 		}
@@ -312,7 +312,7 @@ bool CIDEExpectedTypes::FindSwitched(const char* szText, size uiCase)
 	{
 		return false;
 	}
-	uiOpen = SkipIDEBlanks(szText, uiSwitch);
+	uiOpen = SkipSourceBlanks(szText, uiSwitch);
 	if (szText[uiOpen] != '(')
 	{
 		return false;
@@ -389,7 +389,7 @@ bool CIDEExpectedTypes::Find(const char* szText, size uiLength, size uiExpressio
 		}
 		return FindAssigned(szText, uiBefore);
 	}
-	if ((uiBefore >= 6) && (strncmp(&szText[uiBefore - 6], "return", 6) == 0) && ((uiBefore == 6) || !IsIDENameChar(szText[uiBefore - 7])))
+	if ((uiBefore >= 6) && (strncmp(&szText[uiBefore - 6], "return", 6) == 0) && ((uiBefore == 6) || !IsSourceNameChar(szText[uiBefore - 7])))
 	{
 		sType.Init();
 		szType.Init();
@@ -402,7 +402,7 @@ bool CIDEExpectedTypes::Find(const char* szText, size uiLength, size uiExpressio
 		sType.Kill();
 		return bResult;
 	}
-	if ((uiBefore >= 4) && (strncmp(&szText[uiBefore - 4], "case", 4) == 0) && ((uiBefore == 4) || !IsIDENameChar(szText[uiBefore - 5])))
+	if ((uiBefore >= 4) && (strncmp(&szText[uiBefore - 4], "case", 4) == 0) && ((uiBefore == 4) || !IsSourceNameChar(szText[uiBefore - 5])))
 	{
 		return FindSwitched(szText, uiBefore - 4);
 	}

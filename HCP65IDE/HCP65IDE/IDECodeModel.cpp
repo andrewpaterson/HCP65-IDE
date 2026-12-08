@@ -2752,7 +2752,7 @@ typedef CArrayTemplate<SIDEIncludeDirective>	CArrayIDEIncludeDirectives;
 //////////////////////////////////////////////////////////////////////////
 //
 // Where the next comment starts on a line from uiStart (before uiEnd),
-// past any string or character literal (SkipIDENonCode's: CleanupPlan3
+// past any string or character literal (SkipSourceNonCode's: CleanupPlan3
 // A16, a digit separator was taken for a character's quote, which hid a
 // /* after it): MAX_SIZE if none.  pbBlock says if it is a /* comment,
 // rather than a // one.
@@ -2767,13 +2767,13 @@ static size FindIDELineComment(const char* szText, size uiStart, size uiEnd, boo
 	for (i = uiStart; i + 1 < uiEnd; i++)
 	{
 		uiSkipped = i;
-		iSkipped = SkipIDENonCode(szText, uiEnd, &uiSkipped);
-		if (iSkipped == IDE_SKIPPED_COMMENT)
+		iSkipped = SkipSourceNonCode(szText, uiEnd, &uiSkipped);
+		if (iSkipped == SOURCE_SKIPPED_COMMENT)
 		{
 			*pbBlock = (szText[i + 1] == '*');
 			return i;
 		}
-		if (iSkipped == IDE_SKIPPED_LITERAL)
+		if (iSkipped == SOURCE_SKIPPED_LITERAL)
 		{
 			i = uiSkipped - 1;
 		}
@@ -2900,7 +2900,7 @@ size CIDECodeModel::FindIncludesOf(const char* szFileName, CIDEFileTexts* pcText
 	CArrayIDEIncludeDirectives	asDirectives;
 	SIDEIncludeDirective*		psDirective;
 	SIDELocation*				psLocation;
-	EIDEFileType				eType;
+	ESourceFileKind				eType;
 	const char*					szIncluder;
 	const char*					szText;
 	size						uiLength;
@@ -2918,8 +2918,8 @@ size CIDECodeModel::FindIncludesOf(const char* szFileName, CIDEFileTexts* pcText
 	for (i = 0; i < mcProjectFiles.NumElements(); i++)
 	{
 		szIncluder = mcProjectFiles.GetKey(i);
-		eType = FindIDEFileType(szIncluder);
-		if (eType == IFT_Other)
+		eType = FindSourceFileKind(szIncluder);
+		if (eType == SFK_Other)
 		{
 			continue;
 		}
@@ -3182,7 +3182,7 @@ size CIDECodeModel::FindIncludesIn(const char* szFileName, const char* szText, C
 			continue;
 		}
 
-		uiDirective = FindIDEDirective(szText, uiLine, &uiName, &uiAfter);
+		uiDirective = FindSourceDirective(szText, uiLine, &uiName, &uiAfter);
 		if (uiDirective == 0)
 		{
 			continue;
@@ -3203,10 +3203,10 @@ size CIDECodeModel::FindIncludesIn(const char* szFileName, const char* szText, C
 		else if ((uiDirectives == 2) && (uiGuard != 0) && (uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0))
 		{
 			//The guard's #define: the same name as its #ifndef.
-			for (uiLength = 0; IsIDENameChar(szText[uiGuard + uiLength]) && (szText[uiGuard + uiLength] == szText[uiAfter + uiLength]); uiLength++)
+			for (uiLength = 0; IsSourceNameChar(szText[uiGuard + uiLength]) && (szText[uiGuard + uiLength] == szText[uiAfter + uiLength]); uiLength++)
 			{
 			}
-			if (!IsIDENameChar(szText[uiGuard + uiLength]) && !IsIDENameChar(szText[uiAfter + uiLength]))
+			if (!IsSourceNameChar(szText[uiGuard + uiLength]) && !IsSourceNameChar(szText[uiAfter + uiLength]))
 			{
 				iGuardDepth = 1;
 			}
@@ -3315,7 +3315,7 @@ int CIDECodeModel::FindDeclaringFile(CCPPIndexSymbol* pcSymbol)
 		{
 			continue;
 		}
-		if (FindIDEFileType(mcIndex.GetFileName(psLocation->uiFile)) == IFT_Header)
+		if (FindSourceFileKind(mcIndex.GetFileName(psLocation->uiFile)) == SFK_Header)
 		{
 			return (int)psLocation->uiFile;
 		}
@@ -3486,7 +3486,7 @@ size CIDECodeModel::FindHeadersDeclaring(const char* szName, CArrayChars* paszDe
 		}
 		iDeclared = FindDeclaringFile(pcSymbol);
 		szFile = (iDeclared != -1) ? mcIndex.GetFileName((size)iDeclared) : NULL;
-		if (!szFile || (FindIDEFileType(szFile) != IFT_Header))
+		if (!szFile || (FindSourceFileKind(szFile) != SFK_Header))
 		{
 			continue;
 		}

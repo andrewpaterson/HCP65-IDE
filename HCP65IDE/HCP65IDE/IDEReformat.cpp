@@ -87,10 +87,10 @@ void CIDEReformat::ExplorerReformatQueued(void) { ReformatExplorerSelection(); }
 //////////////////////////////////////////////////////////////////////////
 bool CIDEReformat::IsReformatted(const char* szFileName)
 {
-	EIDEFileType	eType;
+	ESourceFileKind	eType;
 
-	eType = FindIDEFileType(szFileName);
-	return eType != IFT_Other;
+	eType = FindSourceFileKind(szFileName);
+	return eType != SFK_Other;
 }
 
 
@@ -154,7 +154,7 @@ bool CIDEReformat::AddFileEdits(CIDEFileEdits* pcEdits, const char* szFileName, 
 	else
 	{
 		SetBanner(&cOwn);
-		cOwn.Format(szSource, FindIDEFileType(szFileName) != IFT_Header);
+		cOwn.Format(szSource, FindSourceFileKind(szFileName) != SFK_Header);
 	}
 	uiAdded = 0;
 	pcFileEdits = NULL;
@@ -356,7 +356,7 @@ size CIDEReformat::ReformatExplorerSelection(void)
 		if (mpcContent->GetDocuments()->GetFileText(aszFiles.GetText(i), &cFile, &szText, &uiLength))
 		{
 			SetBanner(&cFormatter);
-			cFormatter.Format(szText, FindIDEFileType(aszFiles.GetText(i)) != IFT_Header);
+			cFormatter.Format(szText, FindSourceFileKind(aszFiles.GetText(i)) != SFK_Header);
 			bChanges = cFormatter.IsChanged();
 			szFormatted.Set(szText);
 		}

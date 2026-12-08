@@ -860,7 +860,7 @@ static bool ReplaceIDETemplateWord(CChars* pszText, const char* szWord, const ch
 	bFound = false;
 	for (i = 0; sz[i] != '\0'; i++)
 	{
-		if ((strncmp(&sz[i], szWord, uiLength) == 0) && ((i == 0) || !IsIDENameChar(sz[i - 1])) && !IsIDENameChar(sz[i + uiLength]))
+		if ((strncmp(&sz[i], szWord, uiLength) == 0) && ((i == 0) || !IsSourceNameChar(sz[i - 1])) && !IsSourceNameChar(sz[i + uiLength]))
 		{
 			szResult.Append(szReplacement);
 			i += uiLength - 1;
@@ -929,7 +929,7 @@ void CIDENewFile::MakeTemplateText(const char* szText, const char* szStem, CChar
 	szIfndef = strstr(pszDest->Text(), "#ifndef ");
 	if (szIfndef)
 	{
-		for (i = 8; IsIDENameChar(szIfndef[i]); i++)
+		for (i = 8; IsSourceNameChar(szIfndef[i]); i++)
 		{
 			szGuard.Append(szIfndef[i]);
 		}

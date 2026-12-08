@@ -1201,7 +1201,7 @@ size CIDERenameAssembly::ChangeLabels(SIDESignature* psSignature, CArrayChars* p
 				for (szFound = strstr(szText, szOld); szFound; szFound = strstr(szFound + 1, szOld))
 				{
 					uiAt = (size)(szFound - szText);
-					if (((uiAt == 0) || !IsIDENameChar(szText[uiAt - 1])) && !IsIDENameChar(szText[uiAt + uiOldLength]))
+					if (((uiAt == 0) || !IsSourceNameChar(szText[uiAt - 1])) && !IsSourceNameChar(szText[uiAt + uiOldLength]))
 					{
 						cEdits.Replace(uiAt, uiAt + uiOldLength, paszTo->GetText(uiSite));
 						uiInFile++;

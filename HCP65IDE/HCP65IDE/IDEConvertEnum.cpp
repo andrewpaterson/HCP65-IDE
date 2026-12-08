@@ -206,7 +206,7 @@ bool CIDEConvertEnum::FindEnumKeyword(const char* szText, size uiName, size* pui
 	size	i;
 
 	i = SkipIDEWhiteSpaceBack(szText, uiName);
-	if ((i < 4) || (i == uiName) || (strncmp(&szText[i - 4], "enum", 4) != 0) || ((i > 4) && IsIDENameChar(szText[i - 5])))
+	if ((i < 4) || (i == uiName) || (strncmp(&szText[i - 4], "enum", 4) != 0) || ((i > 4) && IsSourceNameChar(szText[i - 5])))
 	{
 		return false;
 	}
@@ -234,7 +234,7 @@ bool CIDEConvertEnum::IsQualified(const char* szText, size uiName, const char* s
 	{
 	}
 	uiEnd = i;
-	i = FindIDENameStart(szText, i);
+	i = FindSourceNameStart(szText, i);
 	return (uiEnd - i == strlen(szEnumName)) && (strncmp(&szText[i], szEnumName, uiEnd - i) == 0);
 }
 
@@ -276,7 +276,7 @@ void CIDEConvertEnum::FindUses(const char* szEnumeratorKey, const char* szEnumer
 			continue;
 		}
 		uiAt = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-		if ((strncmp(&szText[uiAt], szEnumerator, strlen(szEnumerator)) != 0) || IsIDENameChar(szText[uiAt + strlen(szEnumerator)]))
+		if ((strncmp(&szText[uiAt], szEnumerator, strlen(szEnumerator)) != 0) || IsSourceNameChar(szText[uiAt + strlen(szEnumerator)]))
 		{
 			Refuse(psDest, "a macro names one of its enumerators", psLocation->szFileName.Text(), psLocation->iLine);
 		}

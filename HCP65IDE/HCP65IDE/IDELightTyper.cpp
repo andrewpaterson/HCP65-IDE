@@ -458,7 +458,7 @@ bool CIDELightTyper::TypeOfText(const char* szType, const char* szDeclaredIn, SI
 		for (j = 0; j < sizeof(aszWords) / sizeof(const char*); j++)
 		{
 			uiLength = strlen(aszWords[j]);
-			if ((strncmp(&szType[i], aszWords[j], uiLength) == 0) && !IsIDENameChar(szType[i + uiLength]))
+			if ((strncmp(&szType[i], aszWords[j], uiLength) == 0) && !IsSourceNameChar(szType[i + uiLength]))
 			{
 				i += uiLength;
 				bFound = true;
@@ -468,7 +468,7 @@ bool CIDELightTyper::TypeOfText(const char* szType, const char* szDeclaredIn, SI
 
 	//Its name, with its scopes, to its template arguments (the first is kept) or what follows it.
 	szName.Init();
-	for (; IsIDENameChar(szType[i]) || ((szType[i] == ':') && (szType[i + 1] == ':')); i++)
+	for (; IsSourceNameChar(szType[i]) || ((szType[i] == ':') && (szType[i + 1] == ':')); i++)
 	{
 		szName.Append(szType[i]);
 		if (szType[i] == ':')

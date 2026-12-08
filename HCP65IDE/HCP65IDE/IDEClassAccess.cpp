@@ -65,7 +65,7 @@ static bool IsIDEWordBefore(const char* szText, size uiEnd, const char* szWord)
 	size	uiLength;
 
 	uiLength = strlen(szWord);
-	return (uiEnd >= uiLength) && (strncmp(&szText[uiEnd - uiLength], szWord, uiLength) == 0) && ((uiEnd == uiLength) || !IsIDENameChar(szText[uiEnd - uiLength - 1]));
+	return (uiEnd >= uiLength) && (strncmp(&szText[uiEnd - uiLength], szWord, uiLength) == 0) && ((uiEnd == uiLength) || !IsSourceNameChar(szText[uiEnd - uiLength - 1]));
 }
 
 
@@ -132,7 +132,7 @@ bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 			{
 				//(As every scanner steps over them: CleanupPlan3 A16, a digit separator was a character's quote.)
 				uiSkipped = i;
-				if (SkipIDENonCode(szText, uiLength, &uiSkipped) != IDE_SKIPPED_NOTHING)
+				if (SkipSourceNonCode(szText, uiLength, &uiSkipped) != SOURCE_SKIPPED_NOTHING)
 				{
 					i = uiSkipped - 1;
 				}

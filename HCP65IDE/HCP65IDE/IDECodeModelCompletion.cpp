@@ -407,7 +407,7 @@ size CIDECodeModel::FindIncludeNames(const char* szIncluder, const char* szFolde
 						paszFolders->Add(szName);
 					}
 				}
-				else if ((FindIDEFileType(szName) == IFT_Header) && (paszFiles->GetIndex(szName) == ARRAY_ELEMENT_NOT_FOUND))
+				else if ((FindSourceFileKind(szName) == SFK_Header) && (paszFiles->GetIndex(szName) == ARRAY_ELEMENT_NOT_FOUND))
 				{
 					paszFiles->Add(szName);
 				}

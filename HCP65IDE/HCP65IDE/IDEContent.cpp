@@ -508,9 +508,9 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 		mpDock = OMalloc<CDockManager>(pWindow, mpTheme, Ptr<CFont>());
 	}
 	mpDock->SetListener(this);
-	for (i = 0; i < IFT_Count; i++)
+	for (i = 0; i < SFK_Count; i++)
 	{
-		maFileIcons.Add(CIDEIcons::CreateFileIcon((EIDEFileType)i, mpTheme, &cFormat));
+		maFileIcons.Add(CIDEIcons::CreateFileIcon((ESourceFileKind)i, mpTheme, &cFormat));
 	}
 	for (i = 0; i < IST_Count; i++)
 	{

@@ -168,7 +168,7 @@ void CIDEFileRename::FindRelatedFiles(const char* szFileName, CArrayChars* paszD
 	CChars			szOtherName;
 	CChars			szOtherDirectory;
 	const char*		szOther;
-	EIDEFileType	eType;
+	ESourceFileKind	eType;
 	size			uiStem;
 	size			uiOtherStem;
 	size			i;
@@ -182,8 +182,8 @@ void CIDEFileRename::FindRelatedFiles(const char* szFileName, CArrayChars* paszD
 	for (i = 0; i < pcModel->NumProjectFiles(); i++)
 	{
 		szOther = pcModel->GetProjectFile(i);
-		eType = FindIDEFileType(szOther);
-		if ((eType == IFT_Other) || (StringInsensitiveCompare(szOther, szFileName) == 0))
+		eType = FindSourceFileKind(szOther);
+		if ((eType == SFK_Other) || (StringInsensitiveCompare(szOther, szFileName) == 0))
 		{
 			continue;
 		}
@@ -663,7 +663,7 @@ bool CIDEFileRename::SearchFiles(CArrayChars* paszOldNames, bool bComments, bool
 	CIDECodeModel*				pcModel;
 	size						uiProjectFile;
 	const char*					szFileName;
-	EIDEFileType				eType;
+	ESourceFileKind				eType;
 	bool						bCpp;
 	CTextFile					cFile;
 	const char*					szText;
@@ -680,8 +680,8 @@ bool CIDEFileRename::SearchFiles(CArrayChars* paszOldNames, bool bComments, bool
 	for (uiProjectFile = 0; (uiProjectFile < pcModel->NumProjectFiles()) && bResult; uiProjectFile++)
 	{
 		szFileName = pcModel->GetProjectFile(uiProjectFile);
-		eType = FindIDEFileType(szFileName);
-		bCpp = eType != IFT_Other;
+		eType = FindSourceFileKind(szFileName);
+		bCpp = eType != SFK_Other;
 		if (!(bCpp && bComments) && !(bText && IsIDERenameTextFile(szFileName)))
 		{
 			continue;

@@ -380,7 +380,7 @@ bool CIDETemplateInterface::FindDeclaration(const char* szFileName, int32 iLine,
 
 	//Its line, from its first word to its ; or its body.
 	uiStart = FindIDETextOffset(szText, psDeclared->iLine, 0);
-	uiStart = SkipIDEBlanks(szText, uiStart);
+	uiStart = SkipSourceBlanks(szText, uiStart);
 	for (uiEnd = FindIDETextOffset(szText, psDeclared->iLine, psDeclared->iColumn); (szText[uiEnd] != '\0') && (szText[uiEnd] != ';') && (szText[uiEnd] != '{'); uiEnd++)
 	{
 	}

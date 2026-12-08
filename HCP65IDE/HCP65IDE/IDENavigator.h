@@ -71,7 +71,7 @@ protected:
 	Ptr<CMenuContainer>	mpNavigateMenu;
 	Ptr<CGoToDialog>	mpGoTo;  //While Go to Class, File or Symbol is shown.
 	CChars				mszGoToPattern;  //What was typed in Go to last.
-	int32				miGoToFileIcon;  //The dialog's first file icon, by EIDEFileType from it.
+	int32				miGoToFileIcon;  //The dialog's first file icon, by ESourceFileKind from it.
 	int32				maiGoToSymbolIcons[IST_Count];
 	int32				miQueuedGoTo;  //The Go to tab posted to be shown at the next tick (ShowQueuedGoTo).
 	Ptr<CIDEChooser>	mpTargets;  //The chooser of a "go to" with several targets.

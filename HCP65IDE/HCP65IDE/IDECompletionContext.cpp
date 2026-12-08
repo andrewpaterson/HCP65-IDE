@@ -38,13 +38,13 @@ static char FindIDELineState(const char* szText, size uiLineStart, size uiCaret)
 	size	uiSkipped;
 	int		iSkipped;
 
-	//What is stepped over as every scanner steps over it (SkipIDENonCode: CleanupPlan3 A16): a raw string too, and a
+	//What is stepped over as every scanner steps over it (SkipSourceNonCode: CleanupPlan3 A16): a raw string too, and a
 	//block comment closed before the caret is code after it.
 	for (i = uiLineStart; i < uiCaret; i++)
 	{
 		uiSkipped = i;
-		iSkipped = SkipIDENonCode(szText, uiCaret, &uiSkipped);
-		if (iSkipped == IDE_SKIPPED_COMMENT)
+		iSkipped = SkipSourceNonCode(szText, uiCaret, &uiSkipped);
+		if (iSkipped == SOURCE_SKIPPED_COMMENT)
 		{
 			if ((szText[i + 1] == '/') || (uiSkipped >= uiCaret))
 			{
@@ -52,7 +52,7 @@ static char FindIDELineState(const char* szText, size uiLineStart, size uiCaret)
 			}
 			i = uiSkipped - 1;
 		}
-		else if (iSkipped == IDE_SKIPPED_LITERAL)
+		else if (iSkipped == SOURCE_SKIPPED_LITERAL)
 		{
 			if ((uiSkipped >= uiCaret) && !((uiSkipped - 1 > i) && (szText[uiSkipped - 1] == szText[i])))
 			{
@@ -139,7 +139,7 @@ static bool FindIDEBracketOpen(const char* szText, size uiClose, size* puiOpen)
 				cQuote = 0;
 			}
 		}
-		else if ((szText[i - 1] == '\'') && (i > 1) && IsIDENameChar(szText[i - 2]) && IsIDENameChar(szText[i]))
+		else if ((szText[i - 1] == '\'') && (i > 1) && IsSourceNameChar(szText[i - 2]) && IsSourceNameChar(szText[i]))
 		{
 			//A digit separator (1'000): a character's quotes have no name's character on both sides (CleanupPlan3 W3).
 		}
@@ -206,7 +206,7 @@ bool FindIDEChainStart(const char* szText, size uiEnd, size* puiStart)
 			i = uiOpen;
 			bPart = true;
 			uiName = SkipIDEWhiteSpaceBack(szText, i);
-			if ((uiName == 0) || !IsIDENameChar(szText[uiName - 1]))
+			if ((uiName == 0) || !IsSourceNameChar(szText[uiName - 1]))
 			{
 				//A group: nothing joins on before it.
 				*puiStart = i;
@@ -215,7 +215,7 @@ bool FindIDEChainStart(const char* szText, size uiEnd, size* puiStart)
 			i = uiName;
 		}
 		uiName = i;
-		while ((i > 0) && IsIDENameChar(szText[i - 1]))
+		while ((i > 0) && IsSourceNameChar(szText[i - 1]))
 		{
 			i--;
 		}
@@ -241,7 +241,7 @@ bool FindIDEChainStart(const char* szText, size uiEnd, size* puiStart)
 		else if ((uiName > 1) && (((szText[uiName - 2] == '-') && (szText[uiName - 1] == '>')) || ((szText[uiName - 2] == ':') && (szText[uiName - 1] == ':'))))
 		{
 			i = SkipIDEWhiteSpaceBack(szText, uiName - 2);
-			if ((szText[uiName - 1] == ':') && ((i == 0) || !IsIDENameChar(szText[i - 1])))
+			if ((szText[uiName - 1] == ':') && ((i == 0) || !IsSourceNameChar(szText[i - 1])))
 			{
 				//"::name": what is outside any scope.
 				*puiStart = uiName - 2;
@@ -311,7 +311,7 @@ bool ParseIDEChain(const char* szText, size uiStart, size uiEnd, CArrayIDEChainL
 		}
 		else
 		{
-			while ((i < uiEnd) && IsIDENameChar(szText[i]))
+			while ((i < uiEnd) && IsSourceNameChar(szText[i]))
 			{
 				i++;
 			}
@@ -341,7 +341,7 @@ bool ParseIDEChain(const char* szText, size uiStart, size uiEnd, CArrayIDEChainL
 			for (i = j; i < uiEnd; i++)
 			{
 				uiSkipped = i;
-				if (SkipIDENonCode(szText, uiEnd, &uiSkipped) != IDE_SKIPPED_NOTHING)
+				if (SkipSourceNonCode(szText, uiEnd, &uiSkipped) != SOURCE_SKIPPED_NOTHING)
 				{
 					//A string's or a character's brackets aren't the call's (CleanupPlan3 W3).
 					i = uiSkipped - 1;
@@ -439,7 +439,7 @@ bool FindIDECompletionContext(const char* szText, size uiLength, size uiCaret, S
 		for (psDest->uiPrefixStart = uiCaret; (psDest->uiPrefixStart > psDest->uiIncludeStart) && (szText[psDest->uiPrefixStart - 1] != '/') && (szText[psDest->uiPrefixStart - 1] != '\\'); psDest->uiPrefixStart--)
 		{
 		}
-		for (psDest->uiWordEnd = uiCaret; (psDest->uiWordEnd < uiLength) && (IsIDENameChar(szText[psDest->uiWordEnd]) || (szText[psDest->uiWordEnd] == '.')); psDest->uiWordEnd++)
+		for (psDest->uiWordEnd = uiCaret; (psDest->uiWordEnd < uiLength) && (IsSourceNameChar(szText[psDest->uiWordEnd]) || (szText[psDest->uiWordEnd] == '.')); psDest->uiWordEnd++)
 		{
 		}
 		psDest->eKind = ICK_Include;
@@ -451,10 +451,10 @@ bool FindIDECompletionContext(const char* szText, size uiLength, size uiCaret, S
 	{
 		return false;
 	}
-	for (psDest->uiPrefixStart = uiCaret; (psDest->uiPrefixStart > uiLineStart) && IsIDENameChar(szText[psDest->uiPrefixStart - 1]); psDest->uiPrefixStart--)
+	for (psDest->uiPrefixStart = uiCaret; (psDest->uiPrefixStart > uiLineStart) && IsSourceNameChar(szText[psDest->uiPrefixStart - 1]); psDest->uiPrefixStart--)
 	{
 	}
-	for (psDest->uiWordEnd = uiCaret; (psDest->uiWordEnd < uiLength) && IsIDENameChar(szText[psDest->uiWordEnd]); psDest->uiWordEnd++)
+	for (psDest->uiWordEnd = uiCaret; (psDest->uiWordEnd < uiLength) && IsSourceNameChar(szText[psDest->uiWordEnd]); psDest->uiWordEnd++)
 	{
 	}
 	if ((psDest->uiPrefixStart < uiCaret) && isdigit((unsigned char)szText[psDest->uiPrefixStart]))
@@ -481,7 +481,7 @@ bool FindIDECompletionContext(const char* szText, size uiLength, size uiCaret, S
 		psDest->uiChainEnd = uiBefore - 2;
 		psDest->eKind = ICK_Scope;
 	}
-	else if ((uiBefore >= 4) && (uiBefore < psDest->uiPrefixStart) && (strncmp(&szText[uiBefore - 4], "goto", 4) == 0) && ((uiBefore == 4) || !IsIDENameChar(szText[uiBefore - 5])))
+	else if ((uiBefore >= 4) && (uiBefore < psDest->uiPrefixStart) && (strncmp(&szText[uiBefore - 4], "goto", 4) == 0) && ((uiBefore == 4) || !IsSourceNameChar(szText[uiBefore - 5])))
 	{
 		psDest->eKind = ICK_Label;
 		return true;

@@ -22,6 +22,7 @@
     <ClCompile Include="WorkspaceIndex.cpp" />
     <ClCompile Include="WorkspaceIndexPages.cpp" />
     <ClCompile Include="SystemHeaders.cpp" />
+    <ClCompile Include="SourceText.cpp" />
     <ClCompile Include="SymbolTable.cpp" />
     <ClCompile Include="MarkdownSpans.cpp" />
     <ClCompile Include="ReferenceResolver.cpp" />
@@ -36,6 +37,7 @@
   <ItemGroup>
     <ClInclude Include="WorkspaceIndex.h" />
     <ClInclude Include="SystemHeaders.h" />
+    <ClInclude Include="SourceText.h" />
     <ClInclude Include="SymbolTable.h" />
     <ClInclude Include="MarkdownSpans.h" />
     <ClInclude Include="ReferenceResolver.h" />

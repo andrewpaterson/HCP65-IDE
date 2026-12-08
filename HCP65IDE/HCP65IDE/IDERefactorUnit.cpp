@@ -426,7 +426,7 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 		//text couldn't be had: it would be "" and not be set back (CleanupPlan3 R18).
 		for (j = 0; bEdited && (j < maszFiles.NumElements()); j++)
 		{
-			if ((FindIDEFileType(maszFiles.GetText(j)) == IFT_Header) && GetText(maszFiles.GetText(j)))
+			if ((FindSourceFileKind(maszFiles.GetText(j)) == SFK_Header) && GetText(maszFiles.GetText(j)))
 			{
 				pcModel->SetHeaderText(maszFiles.GetText(j), aszTexts.GetText(j));
 			}
@@ -450,7 +450,7 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 	for (i = 0; bEdited && (i < maszFiles.NumElements()); i++)
 	{
 		szText = GetText(maszFiles.GetText(i));
-		if (szText && (FindIDEFileType(maszFiles.GetText(i)) == IFT_Header))
+		if (szText && (FindSourceFileKind(maszFiles.GetText(i)) == SFK_Header))
 		{
 			pcModel->SetHeaderText(maszFiles.GetText(i), szText);
 		}
@@ -568,7 +568,7 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, con
 	size		uiProject;
 	size		uiUnitProject;
 	CChars		szUnit;
-	EIDEFileType	eType;
+	ESourceFileKind	eType;
 	bool		bResult;
 
 	mpcModel = pcModel;
@@ -585,8 +585,8 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, con
 	cUnitFile.Init();
 	szUnit.Init();
 	bResult = pcTexts->GetFileText(szFileName, &cFile, &szText, &uiLength);
-	eType = FindIDEFileType(szFileName);
-	if (bResult && (eType == IFT_Header) && pcModel->GetIncluder(szFileName, &uiUnitProject, &szUnit) && (StringInsensitiveCompare(szUnit.Text(), szFileName) != 0))
+	eType = FindSourceFileKind(szFileName);
+	if (bResult && (eType == SFK_Header) && pcModel->GetIncluder(szFileName, &uiUnitProject, &szUnit) && (StringInsensitiveCompare(szUnit.Text(), szFileName) != 0))
 	{
 		//The header's text is given to this parse alone: the index and other parses keep theirs, and this can run on the
 		//edits thread (code completion's checked parse), which mustn't wait for the projects' other users as setting a
@@ -1034,7 +1034,7 @@ void InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToke
 	szLine.Init();
 	if (szPrefix.Empty())
 	{
-		szLine.AppendSubString(szText, uiAt, SkipIDEBlanks(szText, uiAt));
+		szLine.AppendSubString(szText, uiAt, SkipSourceBlanks(szText, uiAt));
 		szLine.Append(bIn ? "\t" : "")->Append(szCode)->Append('\n');
 	}
 	else
@@ -1247,7 +1247,7 @@ bool CIDERefactorUnit::AppendDeclaredTypeOf(CCPPSyntaxDeclSpecifiers* pcSpecifie
 				return false;
 			}
 		}
-		if (!szSpecifiers.Empty() && (IsIDENameChar(szSpecifiers.Text()[szSpecifiers.Length() - 1]) && IsIDENameChar(psSource->szText[0])))
+		if (!szSpecifiers.Empty() && (IsSourceNameChar(szSpecifiers.Text()[szSpecifiers.Length() - 1]) && IsSourceNameChar(psSource->szText[0])))
 		{
 			szSpecifiers.Append(' ');
 		}

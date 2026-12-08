@@ -216,7 +216,7 @@ bool CIDEContextActions::FindContext(SIDECaretContext* psDest)
 {
 	Ptr<CIDEEditorTab>	pTab;
 	Ptr<CTextArea>		pEditor;
-	EIDEFileType		eType;
+	ESourceFileKind		eType;
 	const char*			szText;
 	size				uiStart;
 	size				uiEnd;
@@ -232,8 +232,8 @@ bool CIDEContextActions::FindContext(SIDECaretContext* psDest)
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	pEditor = pTab->GetEditor();
 	psDest->szFileName.Set(pTab->GetFileName());
-	eType = FindIDEFileType(pTab->GetFileName());
-	psDest->bCode = eType != IFT_Other;
+	eType = FindSourceFileKind(pTab->GetFileName());
+	psDest->bCode = eType != SFK_Other;
 	psDest->bSelection = pEditor->GetSelection(&uiStart, &uiEnd);
 	if (!psDest->bSelection)
 	{
@@ -252,18 +252,18 @@ bool CIDEContextActions::FindContext(SIDECaretContext* psDest)
 	}
 
 	szText = pEditor->GetText();
-	uiAt = SkipIDEBlanks(szText, pEditor->GetLineStart(uiLine));
+	uiAt = SkipSourceBlanks(szText, pEditor->GetLineStart(uiLine));
 	if (szText[uiAt] == '#')
 	{
-		uiAt = SkipIDEBlanks(szText, uiAt + 1);
+		uiAt = SkipSourceBlanks(szText, uiAt + 1);
 		psDest->bInclude = (strncmp(&szText[uiAt], "include", 7) == 0);
 	}
 
 	//A selection is of a symbol if it is its name and no more.
-	for (uiAt = uiStart; (uiAt < uiEnd) && IsIDENameChar(szText[uiAt]); uiAt++)
+	for (uiAt = uiStart; (uiAt < uiEnd) && IsSourceNameChar(szText[uiAt]); uiAt++)
 	{
 	}
-	if (!psDest->bSelection || ((uiAt == uiEnd) && ((uiStart == 0) || !IsIDENameChar(szText[uiStart - 1])) && !IsIDENameChar(szText[uiEnd])))
+	if (!psDest->bSelection || ((uiAt == uiEnd) && ((uiStart == 0) || !IsSourceNameChar(szText[uiStart - 1])) && !IsSourceNameChar(szText[uiEnd])))
 	{
 		FindSymbol(psDest);
 	}
@@ -361,7 +361,7 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 		if (psDest->bFunction)
 		{
 			psDest->bDefined |= (psLocation->uiRole == CPPIR_Definition);
-			psDest->bHeaderDefined |= (psLocation->uiRole == CPPIR_Definition) && (FindIDEFileType(psLocation->szFileName.Text()) == IFT_Header);
+			psDest->bHeaderDefined |= (psLocation->uiRole == CPPIR_Definition) && (FindSourceFileKind(psLocation->szFileName.Text()) == SFK_Header);
 			psDest->bDeclared |= (psLocation->uiRole != CPPIR_Definition);
 
 			//One that overrides is virtual without saying so: "Fill(SLevel* psLevel) override;".
@@ -370,8 +370,8 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 			{
 				for (uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn); (szText[uiName] != '\0') && (szText[uiName] != ';') && (szText[uiName] != '{'); uiName++)
 				{
-					if (!IsIDENameChar(szText[uiName - 1]) && (((strncmp(&szText[uiName], "override", 8) == 0) && !IsIDENameChar(szText[uiName + 8])) ||
-															   ((strncmp(&szText[uiName], "final", 5) == 0) && !IsIDENameChar(szText[uiName + 5]))))
+					if (!IsSourceNameChar(szText[uiName - 1]) && (((strncmp(&szText[uiName], "override", 8) == 0) && !IsSourceNameChar(szText[uiName + 8])) ||
+															   ((strncmp(&szText[uiName], "final", 5) == 0) && !IsSourceNameChar(szText[uiName + 5]))))
 					{
 						psDest->bVirtual = true;
 					}
@@ -562,10 +562,10 @@ void CIDEContextActions::FindSyntax(SIDECaretContext* psDest, const char* szText
 			psDest->bMacro = cUnit.FindExpansionTokens(psDest->iLine, iWordColumn, psDest->iLine, iWordColumn + (int)(uiWordEnd - uiWordStart), &iFirst, &iLast);
 			if (!psDest->bMacro)
 			{
-				uiAt = SkipIDEBlanks(szText, uiCaret - (size)psDest->iColumn);
+				uiAt = SkipSourceBlanks(szText, uiCaret - (size)psDest->iColumn);
 				if (szText[uiAt] == '#')
 				{
-					uiAt = SkipIDEBlanks(szText, uiAt + 1);
+					uiAt = SkipSourceBlanks(szText, uiAt + 1);
 					if (strncmp(&szText[uiAt], "define", 6) == 0)
 					{
 						for (uiAt += 6; (szText[uiAt] == ' ') || (szText[uiAt] == '\t'); uiAt++)

@@ -150,7 +150,7 @@ static void AppendIDEOneLine(const char* szText, size uiStart, size uiEnd, CChar
 		}
 		if ((szText[i] == '/') && (i + 1 < uiEnd) && ((szText[i + 1] == '/') || (szText[i + 1] == '*')))
 		{
-			SkipIDENonCode(szText, uiEnd, &i);
+			SkipSourceNonCode(szText, uiEnd, &i);
 			bSpace = true;
 			continue;
 		}
@@ -162,7 +162,7 @@ static void AppendIDEOneLine(const char* szText, size uiStart, size uiEnd, CChar
 
 		//A string or a character is as it is written: its spaces are its own, and a // in it starts no comment.
 		uiLiteral = i;
-		if (((szText[i] == '"') || (szText[i] == '\'')) && (SkipIDENonCode(szText, uiEnd, &uiLiteral) == IDE_SKIPPED_LITERAL))
+		if (((szText[i] == '"') || (szText[i] == '\'')) && (SkipSourceNonCode(szText, uiEnd, &uiLiteral) == SOURCE_SKIPPED_LITERAL))
 		{
 			pszDest->Append(&szText[i], uiLiteral - i);
 			i = uiLiteral;
@@ -198,7 +198,7 @@ static bool IsIDELabelStart(const char* szText, size uiBoundary, size uiColon)
 	for (i = 0; i < 5; i++)
 	{
 		uiLength = strlen(aszWords[i]);
-		if ((uiBoundary + uiLength <= uiColon) && (memcmp(&szText[uiBoundary], aszWords[i], uiLength) == 0) && !IsIDENameChar(szText[uiBoundary + uiLength]))
+		if ((uiBoundary + uiLength <= uiColon) && (memcmp(&szText[uiBoundary], aszWords[i], uiLength) == 0) && !IsSourceNameChar(szText[uiBoundary + uiLength]))
 		{
 			return true;
 		}
@@ -227,7 +227,7 @@ static void ReadIDEParameters(const char* szText, size uiLength, size uiOpen, CA
 	uiStart = uiOpen + 1;
 	for (i = uiOpen + 1; i < uiLength; )
 	{
-		if (SkipIDENonCode(szText, uiLength, &i) != IDE_SKIPPED_NOTHING)
+		if (SkipSourceNonCode(szText, uiLength, &i) != SOURCE_SKIPPED_NOTHING)
 		{
 			continue;
 		}
@@ -337,10 +337,10 @@ bool ReadIDEDeclaration(const char* szText, size uiLength, size uiName, size uiN
 			i++;
 			continue;
 		}
-		iSkipped = SkipIDENonCode(szText, uiLength, &i);
-		if (iSkipped != IDE_SKIPPED_NOTHING)
+		iSkipped = SkipSourceNonCode(szText, uiLength, &i);
+		if (iSkipped != SOURCE_SKIPPED_NOTHING)
 		{
-			bLineStart = bLineStart && (iSkipped == IDE_SKIPPED_COMMENT);
+			bLineStart = bLineStart && (iSkipped == SOURCE_SKIPPED_COMMENT);
 			continue;
 		}
 		if ((c == '#') && bLineStart)
@@ -465,7 +465,7 @@ bool ReadIDEDeclaration(const char* szText, size uiLength, size uiName, size uiN
 	bEnd = false;
 	for (i = uiName + uiNameLength; (i < uiLength) && !bEnd; )
 	{
-		if (SkipIDENonCode(szText, uiLength, &i) != IDE_SKIPPED_NOTHING)
+		if (SkipSourceNonCode(szText, uiLength, &i) != SOURCE_SKIPPED_NOTHING)
 		{
 			continue;
 		}
@@ -736,7 +736,7 @@ static size FindIDEBlockCommentAbove(const char* szText, size uiLineStart, size*
 	}
 	uiOpen--;
 	uiOpenLine = FindIDELineStart(szText, uiOpen);
-	if (SkipIDEBlanks(szText, uiOpenLine) != uiOpen)
+	if (SkipSourceBlanks(szText, uiOpenLine) != uiOpen)
 	{
 		return MAX_SIZE;
 	}
@@ -1061,7 +1061,7 @@ void AppendIDEDeclaredType(SIDESymbolInfo* psInfo, CChars* pszDest)
 		if (bFound)
 		{
 			uiEnd -= 2;
-			while ((uiEnd > 0) && IsIDENameChar(szDeclaration[uiEnd - 1]))
+			while ((uiEnd > 0) && IsSourceNameChar(szDeclaration[uiEnd - 1]))
 			{
 				uiEnd--;
 			}
@@ -1130,11 +1130,11 @@ bool FindIDENameAt(const char* szText, size uiPosition, size* puiStart, size* pu
 
 	uiStart = uiPosition;
 	uiEnd = uiPosition;
-	while (IsIDENameChar(szText[uiEnd]))
+	while (IsSourceNameChar(szText[uiEnd]))
 	{
 		uiEnd++;
 	}
-	while ((uiStart > 0) && IsIDENameChar(szText[uiStart - 1]))
+	while ((uiStart > 0) && IsSourceNameChar(szText[uiStart - 1]))
 	{
 		uiStart--;
 	}
@@ -1194,7 +1194,7 @@ bool FindIDECall(const char* szText, size uiCaret, size* puiNameStart, size* pui
 	for (i = uiStart; i < uiCaret; )
 	{
 		j = i;
-		if (SkipIDENonCode(szText, uiCaret, &j) != IDE_SKIPPED_NOTHING)
+		if (SkipSourceNonCode(szText, uiCaret, &j) != SOURCE_SKIPPED_NOTHING)
 		{
 			//The caret inside a comment or a string is in no call's arguments... but a string's is: only a comment ends it.
 			if ((j >= uiCaret) && (szText[i] == '/') && (szText[uiCaret - 1] != '\n') && (szText[i + 1] == '/'))
@@ -1267,7 +1267,7 @@ bool FindIDECall(const char* szText, size uiCaret, size* puiNameStart, size* pui
 			}
 		}
 		uiName = uiEnd;
-		while ((uiName > uiStart) && IsIDENameChar(szText[uiName - 1]))
+		while ((uiName > uiStart) && IsSourceNameChar(szText[uiName - 1]))
 		{
 			uiName--;
 		}

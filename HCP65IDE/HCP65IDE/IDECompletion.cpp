@@ -345,7 +345,7 @@ bool CIDECompletion::Open(bool bAutomatic, bool bByType)
 void CIDECompletion::AskParse(void)
 {
 	muiAsked = 0;
-	if (!mbByType && (msContext.eKind == ICK_Member) && (msContext.uiChainStart < msContext.uiChainEnd) && (FindIDEFileType(mpTab->GetFileName()) != IFT_Other))
+	if (!mbByType && (msContext.eKind == ICK_Member) && (msContext.uiChainStart < msContext.uiChainEnd) && (FindSourceFileKind(mpTab->GetFileName()) != SFK_Other))
 	{
 		muiAsked = mcParse.Ask(mpTab, msContext.uiChainStart, msContext.uiChainEnd, msContext.uiWordEnd, msContext.bArrow);
 	}
@@ -590,7 +590,7 @@ size CIDECompletion::AddSymbols(CArrayIDEScopeSymbols* pasSymbols, bool bMembers
 			//Not written by name: a constructor (named as its class is), a destructor, an operator.
 			szClass.Init();
 			GetIDESymbolName(psSymbol->szScope.Text(), &szClass);
-			bUnnamed = szClass.Equals(psSymbol->szName) || (psSymbol->szName.Text()[0] == '~') || ((strncmp(psSymbol->szName.Text(), "operator", 8) == 0) && !IsIDENameChar(psSymbol->szName.Text()[8]));
+			bUnnamed = szClass.Equals(psSymbol->szName) || (psSymbol->szName.Text()[0] == '~') || ((strncmp(psSymbol->szName.Text(), "operator", 8) == 0) && !IsSourceNameChar(psSymbol->szName.Text()[8]));
 			szClass.Kill();
 			if (bUnnamed)
 			{
@@ -742,7 +742,7 @@ void CIDECompletion::FillIncludes(void)
 	}
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
-		AddEntry(aszFiles.GetText(i), "", (miFileIcon < 0) ? -1 : miFileIcon + (int32)IFT_Header, aszFiles.GetText(i), ICW_Name, "");
+		AddEntry(aszFiles.GetText(i), "", (miFileIcon < 0) ? -1 : miFileIcon + (int32)SFK_Header, aszFiles.GetText(i), ICW_Name, "");
 	}
 	aszFolders.Kill();
 	aszFiles.Kill();

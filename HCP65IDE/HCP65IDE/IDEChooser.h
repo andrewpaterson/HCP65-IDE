@@ -49,7 +49,7 @@ protected:
 	Ptr<CChooserPopup>			mpPopup;  //From Begin on.
 	Ptr<CIDELocationPreview>	mpPreview;  //If it has a preview.
 	CArrayIDELocations			masPlaces;  //A row's item's data is its place's index.
-	int32						miFileIcon;  //The popup's first file icon, by EIDEFileType from it.
+	int32						miFileIcon;  //The popup's first file icon, by ESourceFileKind from it.
 	int32						maiSymbolIcons[IST_Count];
 	bool						mbSelectName;  //The place's name is selected when it is gone to.
 	bool						mbGoesToChosen;

@@ -703,7 +703,7 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 				szScope.SetLength(szScope.Find('='));
 			}
 			szScope.StripWhitespace();
-			j = FindIDENameStart(szScope.Text(), szScope.Length());
+			j = FindSourceNameStart(szScope.Text(), szScope.Length());
 			psDest->aszTemplateParameters.Add(&szScope.Text()[j]);
 			szScope.Kill();
 		}

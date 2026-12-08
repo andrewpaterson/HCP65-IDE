@@ -181,7 +181,7 @@ void CIDEDuplicateSearch::Begin(CIDEScope* pcScope, bool bLiteralsFree, size uiM
 	for (i = 0; i < pcModel->NumProjectFiles(); i++)
 	{
 		szFile = pcModel->GetProjectFile(i);
-		if ((FindIDEFileType(szFile) != IFT_Other) && pcScope->Contains(mpcContent, szFile))
+		if ((FindSourceFileKind(szFile) != SFK_Other) && pcScope->Contains(mpcContent, szFile))
 		{
 			maszToSearch.Add(szFile);
 		}

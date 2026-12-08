@@ -396,7 +396,7 @@ bool CIDEDiffs::ShowDiffTab(Ptr<CIDEDiffTab> pDiff)
 		szID.Init(IDE_DIFF_PREFIX);
 		szID.Append((uint64)muiNextDiff);
 		muiNextDiff++;
-		pPane = mpcContent->GetDock()->AddPane(szID.Text(), szTabTitle.Text(), mpcContent->GetFileTypeIcon(FindIDEFileType(pcRight->mszFile.Text())), pView, DPK_Document);
+		pPane = mpcContent->GetDock()->AddPane(szID.Text(), szTabTitle.Text(), mpcContent->GetFileTypeIcon(FindSourceFileKind(pcRight->mszFile.Text())), pView, DPK_Document);
 		szID.Kill();
 		pDiff->SetDockPane(pPane);
 		mpcContent->GetDock()->Show(pPane);
@@ -678,7 +678,7 @@ void CIDEDiffs::HighlightDiffSide(Ptr<CDiffView> pView, ETextDiffSide eSide, siz
 	CArrayHighlights	acHighlights;
 	CChars				szErrors;
 
-	if ((uiProject == WORKSPACE_NO_PROJECT) || (FindIDEFileType(szFileName) == IFT_Other))
+	if ((uiProject == WORKSPACE_NO_PROJECT) || (FindSourceFileKind(szFileName) == SFK_Other))
 	{
 		return;
 	}

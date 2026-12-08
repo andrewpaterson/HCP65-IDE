@@ -28,16 +28,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsIDENameChar(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A C++ identifier: a letter or underscore then letters, digits and
 // underscores.
 //
@@ -260,7 +250,7 @@ size FindIDECommentStart(const char* szText, size uiAt)
 	while (uiStart > 0)
 	{
 		uiPrevious = FindIDELineStart(szText, uiStart - 1);
-		i = SkipIDEBlanks(szText, uiPrevious);
+		i = SkipSourceBlanks(szText, uiPrevious);
 		if ((szText[i] != '/') || (szText[i + 1] != '/'))
 		{
 			break;
@@ -271,37 +261,6 @@ size FindIDECommentStart(const char* szText, size uiAt)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The directive a line of a text starts with ("if", "include", "endif"),
-// its length; 0 if the line isn't a directive's.  *puiAfter is where what
-// follows the directive's name starts (CleanupPlan3 A17: the code
-// model and Convert Macro each had this).
-//
-//////////////////////////////////////////////////////////////////////////
-size FindIDEDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter)
-{
-	size	p;
-	size	uiLength;
-
-	p = SkipIDEBlanks(szText, uiLineStart);
-	if (szText[p] != '#')
-	{
-		return 0;
-	}
-	p = SkipIDEBlanks(szText, p + 1);
-	*puiName = p;
-	for (uiLength = 0; (szText[p + uiLength] >= 'a') && (szText[p + uiLength] <= 'z'); uiLength++)
-	{
-	}
-	for (p += uiLength; (szText[p] == ' ') || (szText[p] == '\t'); p++)
-	{
-	}
-	*puiAfter = p;
-	return uiLength;
-}
-
-
 size SkipIDEWhiteSpaceBack(const char* szText, size ui)
 {
 	while ((ui > 0) && ((szText[ui - 1] == ' ') || (szText[ui - 1] == '\t') || (szText[ui - 1] == '\r') || (szText[ui - 1] == '\n')))
@@ -309,21 +268,6 @@ size SkipIDEWhiteSpaceBack(const char* szText, size ui)
 		ui--;
 	}
 	return ui;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The first place from uiAt that isn't a space or a tab.
-//
-//////////////////////////////////////////////////////////////////////////
-size SkipIDEBlanks(const char* szText, size uiAt)
-{
-	while ((szText[uiAt] == ' ') || (szText[uiAt] == '\t'))
-	{
-		uiAt++;
-	}
-	return uiAt;
 }
 
 
@@ -381,7 +325,7 @@ size FindIDELineEnd(const char* szText, size uiAt)
 //////////////////////////////////////////////////////////////////////////
 size FindIDENameEnd(const char* szText, size uiAt)
 {
-	while (IsIDENameChar(szText[uiAt]))
+	while (IsSourceNameChar(szText[uiAt]))
 	{
 		uiAt++;
 	}
@@ -406,146 +350,6 @@ size SkipIDEBlanksBack(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The start of the name (letters, digits and underscores) that ends at
-// uiAt; uiAt if there is none.
-//
-//////////////////////////////////////////////////////////////////////////
-size FindIDENameStart(const char* szText, size uiAt)
-{
-	while ((uiAt > 0) && IsIDENameChar(szText[uiAt - 1]))
-	{
-		uiAt--;
-	}
-	return uiAt;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the name that ends at uiAt is a literal's encoding prefix (u8,
-// u, U, L) with nothing of a name before it, or (bRaw) a raw string's (R,
-// u8R, uR, UR, LR).
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDELiteralPrefix(const char* szText, size uiAt, bool bRaw)
-{
-	static const char*	aszPrefixes[] = { "u8", "u", "U", "L" };
-	static const char*	aszRawPrefixes[] = { "R", "u8R", "uR", "UR", "LR" };
-	const char**		aszList;
-	size				uiStart;
-	size				uiLength;
-	size				uiNum;
-	size				i;
-
-	uiStart = FindIDENameStart(szText, uiAt);
-	uiLength = uiAt - uiStart;
-	aszList = bRaw ? aszRawPrefixes : aszPrefixes;
-	uiNum = bRaw ? 5 : 4;
-	for (i = 0; i < uiNum; i++)
-	{
-		if ((strlen(aszList[i]) == uiLength) && (strncmp(&szText[uiStart], aszList[i], uiLength) == 0))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the ' at uiAt starts a character: not after a name's or a
-// number's character (1'000, 0xFF'FF: a digit separator), unless that is
-// an encoding prefix (L'x', u8'x').
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsIDECharacterStart(const char* szText, size uiAt)
-{
-	return (uiAt == 0) || !IsIDENameChar(szText[uiAt - 1]) || IsIDELiteralPrefix(szText, uiAt, false);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A comment, a string or a character at *pui (before uiLength) is stepped
-// over: which it was, IDE_SKIPPED_NOTHING if none starts there.  A ' after
-// a number's digit is a digit separator (1'000, 0xFF'FF), not a character;
-// a raw string (R"x(...)x") runs to its delimiter, lines and quotes in
-// it.  The one rule for every scanner of the IDE's that steps over what
-// isn't code (CleanupPlan3 A16).
-//
-//////////////////////////////////////////////////////////////////////////
-int SkipIDENonCode(const char* szText, size uiLength, size* pui)
-{
-	size	i;
-	size	uiDelimiter;
-	size	uiDelimiterLength;
-	char	cQuote;
-
-	i = *pui;
-	if (i >= uiLength)
-	{
-		return IDE_SKIPPED_NOTHING;
-	}
-	if ((szText[i] == '/') && (i + 1 < uiLength) && (szText[i + 1] == '/'))
-	{
-		while ((i < uiLength) && (szText[i] != '\n'))
-		{
-			i++;
-		}
-		*pui = i;
-		return IDE_SKIPPED_COMMENT;
-	}
-	if ((szText[i] == '/') && (i + 1 < uiLength) && (szText[i + 1] == '*'))
-	{
-		i += 2;
-		while ((i + 1 < uiLength) && !((szText[i] == '*') && (szText[i + 1] == '/')))
-		{
-			i++;
-		}
-		*pui = (i + 2 < uiLength) ? i + 2 : uiLength;
-		return IDE_SKIPPED_COMMENT;
-	}
-	if ((szText[i] == '\'') && !IsIDECharacterStart(szText, i))
-	{
-		return IDE_SKIPPED_NOTHING;
-	}
-	if ((szText[i] == '"') && (i > 0) && IsIDENameChar(szText[i - 1]) && IsIDELiteralPrefix(szText, i, true))
-	{
-		uiDelimiter = i + 1;
-		for (i = uiDelimiter; (i < uiLength) && (szText[i] != '(') && (i - uiDelimiter < 16); i++)
-		{
-		}
-		uiDelimiterLength = i - uiDelimiter;
-		for (; i < uiLength; i++)
-		{
-			if ((szText[i] == ')') && (i + uiDelimiterLength + 1 < uiLength + 1) && (strncmp(&szText[i + 1], &szText[uiDelimiter], uiDelimiterLength) == 0) &&
-				(szText[i + 1 + uiDelimiterLength] == '"'))
-			{
-				*pui = i + uiDelimiterLength + 2;
-				return IDE_SKIPPED_LITERAL;
-			}
-		}
-		*pui = uiLength;
-		return IDE_SKIPPED_LITERAL;
-	}
-	if ((szText[i] == '"') || (szText[i] == '\''))
-	{
-		cQuote = szText[i];
-		i++;
-		while ((i < uiLength) && (szText[i] != cQuote) && (szText[i] != '\n'))
-		{
-			i += ((szText[i] == '\\') && (i + 1 < uiLength)) ? 2 : 1;
-		}
-		*pui = (i < uiLength) ? i + 1 : uiLength;
-		return IDE_SKIPPED_LITERAL;
-	}
-	return IDE_SKIPPED_NOTHING;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether szText has szWord as a whole word: no name's character just
 // before or after it ("virtual", not in "virtualScale").
 //
@@ -558,7 +362,7 @@ bool ContainsIDEWord(const char* szText, const char* szWord)
 	uiLength = strlen(szWord);
 	for (szAt = strstr(szText, szWord); szAt; szAt = strstr(szAt + 1, szWord))
 	{
-		if (((szAt == szText) || !IsIDENameChar(szAt[-1])) && !IsIDENameChar(szAt[uiLength]))
+		if (((szAt == szText) || !IsSourceNameChar(szAt[-1])) && !IsSourceNameChar(szAt[uiLength]))
 		{
 			return true;
 		}
@@ -578,7 +382,7 @@ bool StartsWithIDEWord(const char* szText, const char* szWord)
 	size	uiLength;
 
 	uiLength = strlen(szWord);
-	return (strncmp(szText, szWord, uiLength) == 0) && !IsIDENameChar(szText[uiLength]);
+	return (strncmp(szText, szWord, uiLength) == 0) && !IsSourceNameChar(szText[uiLength]);
 }
 
 
@@ -603,7 +407,7 @@ bool IsIDECompoundText(const char* szText)
 	{
 		c = szText[i];
 		uiNext = i;
-		if (SkipIDENonCode(szText, uiLength, &uiNext) != IDE_SKIPPED_NOTHING)
+		if (SkipSourceNonCode(szText, uiLength, &uiNext) != SOURCE_SKIPPED_NOTHING)
 		{
 			i = uiNext - 1;
 		}
@@ -662,8 +466,8 @@ bool ContainsIDEScopedName(const char* szText, const char* szName)
 	uiLength = strlen(szName);
 	for (szAt = strstr(szText, szName); szAt; szAt = strstr(szAt + 1, szName))
 	{
-		bStart = (szAt == szText) || (!IsIDENameChar(szAt[-1]) && (szAt[-1] != ':'));
-		bEnd = !IsIDENameChar(szAt[uiLength]) && (szAt[uiLength] != ':');
+		bStart = (szAt == szText) || (!IsSourceNameChar(szAt[-1]) && (szAt[-1] != ':'));
+		bEnd = !IsSourceNameChar(szAt[uiLength]) && (szAt[uiLength] != ':');
 		if (bStart && bEnd)
 		{
 			return true;
@@ -690,12 +494,12 @@ size FindIDELineBefore(const char* szText, size uiToken, CChars* pszPrefix, CCha
 	uiLine = FindIDELineStart(szText, uiToken);
 	pszPrefix->Clear();
 	pszSuffix->Clear();
-	if (SkipIDEBlanks(szText, uiLine) >= uiToken)
+	if (SkipSourceBlanks(szText, uiLine) >= uiToken)
 	{
 		return uiLine;
 	}
 	pszPrefix->Append('\n');
-	pszSuffix->AppendSubString(szText, uiLine, SkipIDEBlanks(szText, uiLine));
+	pszSuffix->AppendSubString(szText, uiLine, SkipSourceBlanks(szText, uiLine));
 	return uiToken;
 }
 
@@ -717,14 +521,14 @@ size FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChar
 
 	pszPrefix->Clear();
 	pszSuffix->Clear();
-	uiAt = SkipIDEBlanks(szText, uiToken);
+	uiAt = SkipSourceBlanks(szText, uiToken);
 	if ((szText[uiAt] == '\0') || (szText[uiAt] == '\n') || (szText[uiAt] == '\r') || ((szText[uiAt] == '/') && (szText[uiAt + 1] == '/')))
 	{
 		return FindIDENextLine(szText, uiToken);
 	}
 	uiLine = FindIDELineStart(szText, uiToken);
 	pszPrefix->Append('\n');
-	pszSuffix->AppendSubString(szText, uiLine, SkipIDEBlanks(szText, uiLine));
+	pszSuffix->AppendSubString(szText, uiLine, SkipSourceBlanks(szText, uiLine));
 	pszSuffix->Append('\t');
 	return uiToken;
 }
@@ -755,7 +559,7 @@ bool IsIDEConstructorName(const char* szScope, const char* szName)
 			szOwn = szAt + 2;
 		}
 	}
-	for (uiLength = 0; IsIDENameChar(szOwn[uiLength]); uiLength++)
+	for (uiLength = 0; IsSourceNameChar(szOwn[uiLength]); uiLength++)
 	{
 	}
 	if (szName[0] == '~')
@@ -792,46 +596,6 @@ static const char*	gaszIDENotTypeWords[] =
 
 size NumIDENotTypeWords(void) { return sizeof(gaszIDENotTypeWords) / sizeof(const char*); }
 const char* GetIDENotTypeWord(size uiIndex) { return gaszIDENotTypeWords[uiIndex]; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The kind of file by its extension, whatever its case: a C++ source
-// (.cpp .cc .cxx), a C source (.c), a header (.h .hpp .hh .hxx .inl) or
-// another.  IXL's IsIndexedSourceFile has the same sources.
-//
-//////////////////////////////////////////////////////////////////////////
-EIDEFileType FindIDEFileType(const char* szFileName)
-{
-	CChars	szName;
-
-	szName.Fake(szFileName);
-	if (szName.EndsWithIgnoreCase(".cpp") || szName.EndsWithIgnoreCase(".cc") || szName.EndsWithIgnoreCase(".cxx"))
-	{
-		return IFT_CPP;
-	}
-	if (szName.EndsWithIgnoreCase(".c"))
-	{
-		return IFT_C;
-	}
-	if (szName.EndsWithIgnoreCase(".h") || szName.EndsWithIgnoreCase(".hpp") || szName.EndsWithIgnoreCase(".hh") || szName.EndsWithIgnoreCase(".hxx") || szName.EndsWithIgnoreCase(".inl"))
-	{
-		return IFT_Header;
-	}
-	return IFT_Other;
-}
-
-
-bool IsIDEHeaderFile(const char* szFileName) { return FindIDEFileType(szFileName) == IFT_Header; }
-
-
-bool IsIDESourceFile(const char* szFileName)
-{
-	EIDEFileType	eType;
-
-	eType = FindIDEFileType(szFileName);
-	return (eType == IFT_CPP) || (eType == IFT_C);
-}
 
 
 //////////////////////////////////////////////////////////////////////////

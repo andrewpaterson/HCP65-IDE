@@ -149,7 +149,7 @@ void ExtendIDEDeletion(const char* szText, size* puiStart, size* puiEnd, bool bS
 	uiEnd = *puiEnd;
 	if (bStatement)
 	{
-		uiAfter = SkipIDEBlanks(szText, uiEnd);
+		uiAfter = SkipSourceBlanks(szText, uiEnd);
 		if (szText[uiAfter] == ';')
 		{
 			uiEnd = uiAfter + 1;
@@ -164,7 +164,7 @@ void ExtendIDEDeletion(const char* szText, size* puiStart, size* puiEnd, bool bS
 	if (!bLineStart || !bLineEnd)
 	{
 		//Other things are on its lines: what follows closes up.
-		uiEnd = SkipIDEBlanks(szText, uiEnd);
+		uiEnd = SkipSourceBlanks(szText, uiEnd);
 		*puiStart = uiStart;
 		*puiEnd = uiEnd;
 		return;
@@ -674,7 +674,7 @@ bool CIDESafeDelete::PlanMacro(SIDESafeDeletion* psDeletion)
 		else
 		{
 			uiLine = FindIDETextOffset(szText, psLocation->iLine, 0);
-			if (szText[SkipIDEBlanks(szText, uiLine)] != '#')
+			if (szText[SkipSourceBlanks(szText, uiLine)] != '#')
 			{
 				psDeletion->szWhyNot.Set("its name isn't on the line its # is on");
 			}
@@ -822,18 +822,18 @@ static bool IsIDEDefineName(const char* szText, size uiName)
 	for (uiLine = uiName; (uiLine > 0) && (szText[uiLine - 1] != '\n'); uiLine--)
 	{
 	}
-	uiAt = SkipIDEBlanks(szText, uiLine);
+	uiAt = SkipSourceBlanks(szText, uiLine);
 	if (szText[uiAt] != '#')
 	{
 		return false;
 	}
-	uiAt = SkipIDEBlanks(szText, uiAt + 1);
+	uiAt = SkipSourceBlanks(szText, uiAt + 1);
 	if (strncmp(&szText[uiAt], "define", 6) != 0)
 	{
 		return false;
 	}
 	uiAt += 6;
-	return (uiAt < uiName) && (SkipIDEBlanks(szText, uiAt) == uiName);
+	return (uiAt < uiName) && (SkipSourceBlanks(szText, uiAt) == uiName);
 }
 
 
@@ -858,7 +858,7 @@ void CIDESafeDelete::SearchFiles(SIDESafeDeletion* psDeletion)
 	const char*					szFileName;
 	const char*					szText;
 	size						uiLength;
-	EIDEFileType				eType;
+	ESourceFileKind				eType;
 	uint8						uiRole;
 	size						i;
 	size						j;
@@ -876,11 +876,11 @@ void CIDESafeDelete::SearchFiles(SIDESafeDeletion* psDeletion)
 	for (i = 0; i < pcModel->NumProjectFiles(); i++)
 	{
 		szFileName = pcModel->GetProjectFile(i);
-		eType = FindIDEFileType(szFileName);
+		eType = FindSourceFileKind(szFileName);
 		cFile.Init();
 		asOccurrences.Init();
 		sLocation.szFileName.Init(szFileName);
-		if ((eType != IFT_Other) && mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+		if ((eType != SFK_Other) && mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			sLines.Init(szText);
 			FindIDECppOccurrences(szText, uiLength, szName.Text(), mbText || bMacro, mbComments, &sLines, &asOccurrences);
@@ -1370,7 +1370,7 @@ static bool IsIDEFileEmptied(const char* szText, CArrayTextRange* pasRanges)
 				for (sz += 6; (*sz == ' ') || (*sz == '\t'); sz++)
 				{
 				}
-				for (; IsIDENameChar(*sz); sz++)
+				for (; IsSourceNameChar(*sz); sz++)
 				{
 				}
 				for (; (*sz == ' ') || (*sz == '\t') || (*sz == '\r'); sz++)

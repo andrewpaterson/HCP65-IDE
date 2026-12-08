@@ -328,7 +328,7 @@ The TODO tool window ([Finding Your Way](../navigation.md#todo), its [settings](
 [`CIDETodo`], IntelliJ's TODO window, built as NavigationGapsPlan.txt's stage E.  Its patterns are [`CRegex`]es,
 compiled whatever their case into an array made once, so they don't move ([`CIDETodo::SetPatterns`]); one that
 doesn't compile is kept as typed and finds nothing.  [`CIDETodo::FindTodos`] reads a file's comments as the code
-model's scans skip them ([`SkipIDENonCode`], from the file's top, so a `/* */` comment over several lines is known
+model's scans skip them ([`SkipSourceNonCode`], from the file's top, so a `/* */` comment over several lines is known
 on each line) and takes, on each comment line, the first match to the comment's end on the line, white space and a
 closing `*/` left out.
 

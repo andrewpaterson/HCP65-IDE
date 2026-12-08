@@ -302,13 +302,13 @@ void CIDETodo::FindTodos(const char* szText, size uiLength, size uiFile, CArrayI
 	while (i < uiLength)
 	{
 		j = i;
-		iSkipped = SkipIDENonCode(szText, uiLength, &j);
-		if (iSkipped == IDE_SKIPPED_NOTHING)
+		iSkipped = SkipSourceNonCode(szText, uiLength, &j);
+		if (iSkipped == SOURCE_SKIPPED_NOTHING)
 		{
 			i++;
 			continue;
 		}
-		if (iSkipped == IDE_SKIPPED_COMMENT)
+		if (iSkipped == SOURCE_SKIPPED_COMMENT)
 		{
 			//Each of the comment's lines.
 			for (uiPart = i; uiPart < j; uiPart = uiPartEnd + 1)
@@ -436,7 +436,7 @@ void CIDETodo::StartProject(void)
 	cScope.ListFiles(mpcContent, &aszFiles, &aszDirectories);
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
-		if (FindIDEFileType(aszFiles.GetText(i)) != IFT_Other)
+		if (FindSourceFileKind(aszFiles.GetText(i)) != SFK_Other)
 		{
 			maszProjectFiles.AddIfUnique(aszFiles.GetText(i));
 		}
@@ -533,7 +533,7 @@ void CIDETodo::UpdateFile(void)
 	maszShownFile.Add(szFileName);
 
 	szNone.Init();
-	bCode = pTab.IsNotNull() && (FindIDEFileType(szFileName) != IFT_Other);
+	bCode = pTab.IsNotNull() && (FindSourceFileKind(szFileName) != SFK_Other);
 	if (pTab.IsNull())
 	{
 		szNone.Append("No file is open");

@@ -1,0 +1,60 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela IndexLib
+
+Codaphela IndexLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela IndexLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __SOURCE_TEXT_H__
+#define __SOURCE_TEXT_H__
+#include "BaseLib/PrimitiveTypes.h"
+
+
+//What kind of file a name is, by its extension in any case (CleanupPlan3 A7, question 12: one list, the union of
+//the IDE's four).
+enum ESourceFileKind
+{
+	SFK_CPP,		//.cpp .cc .cxx
+	SFK_C,			//.c
+	SFK_Header,		//.h .hpp .hh .hxx .inl
+	SFK_Other,
+
+	SFK_Count
+};
+
+
+//What SkipSourceNonCode stepped over.
+#define SOURCE_SKIPPED_NOTHING		0
+#define SOURCE_SKIPPED_COMMENT		1
+#define SOURCE_SKIPPED_LITERAL		2
+
+
+//What the IDE's and the Analyse command's scanners ask of a file's text that isn't preprocessed: names, directives,
+//and the comments and literals to step over (moved from the IDE's IDEText so the include checks read #includes as
+//Optimise #includes does).
+bool			IsSourceNameChar(char c);
+size			FindSourceNameStart(const char* szText, size uiAt);
+bool			IsSourceCharacterStart(const char* szText, size uiAt);
+int				SkipSourceNonCode(const char* szText, size uiLength, size* pui);
+size			SkipSourceBlanks(const char* szText, size uiAt);
+size			FindSourceDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter);
+ESourceFileKind	FindSourceFileKind(const char* szFileName);
+bool			IsSourceHeaderFile(const char* szFileName);
+bool			IsSourceUnitFile(const char* szFileName);
+
+
+#endif // __SOURCE_TEXT_H__
+

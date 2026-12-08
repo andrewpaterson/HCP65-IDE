@@ -171,7 +171,7 @@ bool CIDEDuplicates::CanFindDuplicates(void)
 	Ptr<CIDEEditorTab>	pTab;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	return pTab.IsNotNull() && (FindIDEFileType(pTab->GetFileName()) != IFT_Other) && mpDialog.IsNull();
+	return pTab.IsNotNull() && (FindSourceFileKind(pTab->GetFileName()) != SFK_Other) && mpDialog.IsNull();
 }
 
 

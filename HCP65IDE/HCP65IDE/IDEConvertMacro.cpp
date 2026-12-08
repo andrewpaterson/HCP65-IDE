@@ -219,7 +219,7 @@ void CIDEConvertMacro::AddContextActions(SIDECaretContext* psContext)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEConvertMacro::CanConvert(void)
 {
-	EIDEFileType	eType;
+	ESourceFileKind	eType;
 	CChars			szWord;
 	size			uiStart;
 	bool			bWord;
@@ -228,8 +228,8 @@ bool CIDEConvertMacro::CanConvert(void)
 	{
 		return false;
 	}
-	eType = FindIDEFileType(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
-	if (eType == IFT_Other)
+	eType = FindSourceFileKind(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	if (eType == SFK_Other)
 	{
 		return false;
 	}
@@ -318,7 +318,7 @@ static size SkipIDELiteral(const char* szText, size uiAt)
 {
 	char	cQuote;
 
-	if ((szText[uiAt] == '\'') && !IsIDECharacterStart(szText, uiAt))
+	if ((szText[uiAt] == '\'') && !IsSourceCharacterStart(szText, uiAt))
 	{
 		//A digit separator (1'000), part of its number (CleanupPlan3 R3).
 		return uiAt + 1;
@@ -461,7 +461,7 @@ void CIDEConvertMacro::ReadDefine(const char* szText, size uiLine, size uiName, 
 		{
 			//The next line is this one's: one space for the line's end and what it starts with.
 			p += (szText[p + 1] == '\n') ? 2 : 3;
-			p = SkipIDEBlanks(szText, p);
+			p = SkipSourceBlanks(szText, p);
 			szBody.StripWhitespace();
 			szBody.Append(' ');
 		}
@@ -561,14 +561,14 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 			continue;
 		}
 		uiPlace = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
-		if ((uiPlace + uiNameLength > uiLength) || (strncmp(&szText[uiPlace], szName, uiNameLength) != 0) || IsIDENameChar(szText[uiPlace + uiNameLength]))
+		if ((uiPlace + uiNameLength > uiLength) || (strncmp(&szText[uiPlace], szName, uiNameLength) != 0) || IsSourceNameChar(szText[uiPlace + uiNameLength]))
 		{
 			//The file has changed since it was indexed.
 			continue;
 		}
 
 		uiLine = FindIDELogicalLine(szText, uiPlace);
-		uiDirective = FindIDEDirective(szText, uiLine, &uiName, &uiAfter);
+		uiDirective = FindSourceDirective(szText, uiLine, &uiName, &uiAfter);
 		if ((uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0) && (uiAfter == uiPlace))
 		{
 			if (*puiDefines == 0)
@@ -694,7 +694,7 @@ bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 	CIDECodeModel*	pcModel;
 	CIDEFileTexts*	pcTexts;
 	CTextFile		cFile;
-	EIDEFileType	eType;
+	ESourceFileKind	eType;
 	const char*		szFileName;
 	const char*		szText;
 	const char*		szFound;
@@ -719,8 +719,8 @@ bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 		for (i = 0; !mbDefineFound && (i < pcModel->NumProjectFiles()); i++)
 		{
 			szFileName = pcModel->GetProjectFile(i);
-			eType = FindIDEFileType(szFileName);
-			if (eType == IFT_Other)
+			eType = FindSourceFileKind(szFileName);
+			if (eType == SFK_Other)
 			{
 				continue;
 			}
@@ -730,7 +730,7 @@ bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 				for (szFound = strstr(szText, szName); szFound && !mbDefineFound; szFound = strstr(szFound + uiNameLength, szName))
 				{
 					uiAt = (size)(szFound - szText);
-					if (IsIDENameChar(szText[uiAt + uiNameLength]) || (uiAt < 8))
+					if (IsSourceNameChar(szText[uiAt + uiNameLength]) || (uiAt < 8))
 					{
 						continue;
 					}
@@ -892,7 +892,7 @@ bool CIDEConvertMacro::IsUsedAsMacroOnly(SIDEMacro* psMacro)
 		Refuse(psMacro, "an #undef names it");
 		return true;
 	}
-	if (FindIDEFileType(psMacro->szFileName.Text()) == IFT_C)
+	if (FindSourceFileKind(psMacro->szFileName.Text()) == SFK_C)
 	{
 		Refuse(psMacro, "it is C's: there it must stay a macro");
 		return true;
@@ -905,7 +905,7 @@ bool CIDEConvertMacro::IsUsedAsMacroOnly(SIDEMacro* psMacro)
 			Refuse(psMacro, "an #if names it", psUse);
 			return true;
 		}
-		if (FindIDEFileType(psUse->szFileName.Text()) == IFT_C)
+		if (FindSourceFileKind(psUse->szFileName.Text()) == SFK_C)
 		{
 			Refuse(psMacro, "C code uses it", psUse);
 			return true;
@@ -1009,7 +1009,7 @@ size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayCh
 	}
 
 	//A header's text is the code model's for every unit: the files that use the macro are checked with it.
-	bHeader = szNewText && (FindIDEFileType(psMacro->szFileName.Text()) == IFT_Header);
+	bHeader = szNewText && (FindSourceFileKind(psMacro->szFileName.Text()) == SFK_Header);
 	if (bHeader)
 	{
 		pcModel->WaitForIndexing();
@@ -1162,7 +1162,7 @@ void CIDEConvertMacro::FindConstantConversion(SIDEMacro* psMacro)
 			}
 			cUnit.Kill();
 			szNew.Kill();
-			if (FindIDEFileType(psMacro->szFileName.Text()) == IFT_Header)
+			if (FindSourceFileKind(psMacro->szFileName.Text()) == SFK_Header)
 			{
 				pcModel->SetHeaderText(psMacro->szFileName.Text(), szText);
 			}
@@ -1214,7 +1214,7 @@ static bool NextIDEBodyToken(const char* szBody, size* puiAt, CChars* pszToken)
 	size				uiEnd;
 	size				i;
 
-	p = SkipIDEBlanks(szBody, *puiAt);
+	p = SkipSourceBlanks(szBody, *puiAt);
 	pszToken->Clear();
 	if (szBody[p] == '\0')
 	{
@@ -1226,9 +1226,9 @@ static bool NextIDEBodyToken(const char* szBody, size* puiAt, CChars* pszToken)
 	{
 		uiEnd = SkipIDELiteral(szBody, p);
 	}
-	else if (IsIDENameChar(szBody[p]))
+	else if (IsSourceNameChar(szBody[p]))
 	{
-		for (; IsIDENameChar(szBody[uiEnd]) || (szBody[uiEnd] == '.') || ((szBody[uiEnd] == '\'') && IsIDENameChar(szBody[uiEnd + 1])); uiEnd++)
+		for (; IsSourceNameChar(szBody[uiEnd]) || (szBody[uiEnd] == '.') || ((szBody[uiEnd] == '\'') && IsSourceNameChar(szBody[uiEnd + 1])); uiEnd++)
 		{
 		}
 		if (!((szBody[p] >= '0') && (szBody[p] <= '9')))
@@ -1816,7 +1816,7 @@ void CIDEConvertMacro::FindRun(SIDEMacro* psMacro)
 		while (uiFirst > 0)
 		{
 			uiLine = FindIDELineStart(szText, uiFirst - 1);
-			uiDirective = FindIDEDirective(szText, uiLine, &uiName, &uiAfter);
+			uiDirective = FindSourceDirective(szText, uiLine, &uiName, &uiAfter);
 			bConstant = (uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0);
 			if (bConstant)
 			{
@@ -1833,7 +1833,7 @@ void CIDEConvertMacro::FindRun(SIDEMacro* psMacro)
 		}
 		for (uiLine = uiFirst; szText[uiLine] != '\0'; )
 		{
-			uiDirective = FindIDEDirective(szText, uiLine, &uiName, &uiAfter);
+			uiDirective = FindSourceDirective(szText, uiLine, &uiName, &uiAfter);
 			if ((uiDirective != 6) || (strncmp(&szText[uiName], "define", 6) != 0))
 			{
 				break;
@@ -2116,16 +2116,16 @@ void CIDEConvertMacro::AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArgu
 			{
 				pszDest->RemoveLastCharacter();
 			}
-			uiNext = SkipIDEBlanks(szBody, p + 2);
+			uiNext = SkipSourceBlanks(szBody, p + 2);
 			continue;
 		}
 		else if (psMacro->bFunction && (szBody[p] == '#'))
 		{
-			uiNext = SkipIDEBlanks(szBody, uiNext);
+			uiNext = SkipSourceBlanks(szBody, uiNext);
 			bString = true;
 			continue;
 		}
-		else if (IsIDENameChar(szBody[p]) && !((szBody[p] >= '0') && (szBody[p] <= '9')))
+		else if (IsSourceNameChar(szBody[p]) && !((szBody[p] >= '0') && (szBody[p] <= '9')))
 		{
 			uiNext = FindIDENameEnd(szBody, uiNext);
 			szWord.Init();
@@ -2164,10 +2164,10 @@ void CIDEConvertMacro::AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArgu
 			}
 			szWord.Kill();
 		}
-		else if (IsIDENameChar(szBody[p]))
+		else if (IsSourceNameChar(szBody[p]))
 		{
 			//A number: its letters aren't names, and a ' between its digits is a separator (1'000).
-			for (; IsIDENameChar(szBody[uiNext]) || (szBody[uiNext] == '.') || ((szBody[uiNext] == '\'') && IsIDENameChar(szBody[uiNext + 1])); uiNext++)
+			for (; IsSourceNameChar(szBody[uiNext]) || (szBody[uiNext] == '.') || ((szBody[uiNext] == '\'') && IsSourceNameChar(szBody[uiNext + 1])); uiNext++)
 			{
 			}
 			pszDest->AppendSubString(szBody, p, uiNext);
@@ -2210,7 +2210,7 @@ void CIDEConvertMacro::AppendExpanded(SIDEMacro* psMacro, const char* szText, CC
 			pszDest->AppendSubString(szText, p, uiNext);
 			continue;
 		}
-		if (!IsIDENameChar(szText[p]))
+		if (!IsSourceNameChar(szText[p]))
 		{
 			pszDest->Append(szText[p]);
 			continue;
