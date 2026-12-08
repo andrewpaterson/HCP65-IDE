@@ -449,8 +449,9 @@ bool CLockConsistency::IsAccessed(CCPPIndex* pcIndex, CThreadModel* pcModel, CCP
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The field is assigned, or is the object of a call (. or -> right after
-// it) whose name doesn't start as a getter's.
+// The field is assigned, or is the object of a call (. right after it)
+// whose name doesn't start as a getter's.  A call through a pointer (->)
+// changes what it points to, not the field.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLockConsistency::IsWrite(CCPPIndex* pcIndex, CThreadModel* pcModel, size uiReference)
@@ -474,7 +475,7 @@ bool CLockConsistency::IsWrite(CCPPIndex* pcIndex, CThreadModel* pcModel, size u
 	}
 	psCall = pcModel->GetReference(uiReference + 1);
 	iEnd = psField->iColumn + psField->iLength;
-	if ((psCall->iContainer != psField->iContainer) || (psCall->uiFile != psField->uiFile) || (psCall->iLine != psField->iLine) || (psCall->uiUsage != CPPUT_Call) || ((psCall->iColumn != iEnd + 1) && (psCall->iColumn != iEnd + 2)))
+	if ((psCall->iContainer != psField->iContainer) || (psCall->uiFile != psField->uiFile) || (psCall->iLine != psField->iLine) || (psCall->uiUsage != CPPUT_Call) || (psCall->iColumn != iEnd + 1))
 	{
 		return false;
 	}

@@ -589,7 +589,8 @@ Analysed 1 files: 0 warnings, 1 for review, 1 suppressed.\n\
 //
 // An Unlock leaving early in a branch, another after it, doesn't end the
 // lock: miShown, read after the branch, is under it; miLast, read after
-// the last Unlock, isn't.
+// the last Unlock, isn't.  A call through a pointer field (mpcScreen->)
+// doesn't write it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLockConsistencyEarlyUnlock(void)
@@ -599,7 +600,7 @@ void TestLockConsistencyEarlyUnlock(void)
 
 	cText.Init(NULL, "LockConsistency");
 	cText.Add("Board.cpp", THREAD_ROLE_PRELUDE "\
-class CMutex { public: void Lock(void); void Unlock(void); };\n\
+class CMutex { public: void Lock(void); void Unlock(void); };  class CScreen { public: void Draw(void); };\n\
 THREAD_NAME(Runner);\n\
 class CBoard\n\
 {\n\
@@ -608,7 +609,7 @@ public:\n\
 	CWorkerThreadJobs	mcRunner;\n\
 	CMutex				mcMutex;\n\
 	int					miShown;\n\
-	int					miLast;\n\
+	int					miLast;  CScreen*  mpcScreen;\n\
 \n\
 	void	EndFrame(void);\n\
 	int		GetFrame(void);\n\
@@ -619,7 +620,7 @@ void CBoard::EndFrame(void)\n\
 {\n\
 	mcMutex.Lock();\n\
 	miShown++;\n\
-	miLast = 1;\n\
+	miLast = 1;  mpcScreen->Draw();\n\
 	mcMutex.Unlock();\n\
 }\n\
 int CBoard::GetFrame(void)\n\
@@ -634,7 +635,7 @@ int CBoard::GetFrame(void)\n\
 	}\n\
 	i = miShown;\n\
 	mcMutex.Unlock();\n\
-	return i + miLast;\n\
+	mpcScreen->Draw();  return i + miLast;\n\
 }\n\
 void CBoard::StartRunner(void) { mcRunner.Run(&RunJob, this); }\n");
 

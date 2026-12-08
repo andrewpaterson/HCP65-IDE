@@ -55,10 +55,10 @@ typedef CArrayTemplate<SLockConsistencyAccess>	CArrayLockConsistencyAccesses;
 //Lock (or LockShared) and its Unlock in the same function (an Unlock leaving early, another after it, doesn't end it).
 //A field whose uses are all on one thread is reported, Engler's N of M, if it is used under a lock in 3 places or more
 //and without one in a third as many or fewer.  A field is written where it is assigned, or is the object of a call
-//whose name doesn't start as a getter's (Get, Num, Is...): the index can't tell a member function that changes its
-//object.  Init, Kill, constructors and destructors are left out (no thread runs yet), as are the locks and the thread
-//objects themselves.  Reported at the field's declaration, so a field kept safe by order is suppressed there, saying
-//why.
+//through . (not ->, which changes what it points to) whose name doesn't start as a getter's (Get, Num, Is...): the
+//index can't tell a member function that changes its object.  Init, Kill, constructors and destructors are left out (no
+//thread runs yet), as are the locks and the thread objects themselves.  Reported at the field's declaration, so a field
+//kept safe by order is suppressed there, saying why.
 class CLockConsistency : public CInspection
 {
 protected:
