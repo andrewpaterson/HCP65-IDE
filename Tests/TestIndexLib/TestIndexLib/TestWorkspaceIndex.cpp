@@ -593,8 +593,9 @@ void TestWorkspaceIndexGCCVersions(void)
 //
 // BaseLib's ThreadRole.h marks, in a header two units include and in each
 // unit, through the workspace's include folders: the header's are kept
-// once (its first unit gathers them), and each is of the symbol it marks
-// (CommonLibraries' ThreadSafetyPlan.txt step 26).
+// once (its first unit gathers them), and each is of the symbol it marks,
+// but for one in a function's body, which marks nothing (CommonLibraries'
+// ThreadSafetyPlan.txt step 26).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexThreadMarks(void)
@@ -636,7 +637,7 @@ void TestWorkspaceIndexThreadMarks(void)
 		szMark.Append(':');
 		szMark.Append(psMark->iLine + 1);
 		szMark.Append(' ');
-		szMark.Append((psMark->iSymbol >= 0) ? pcIndex->GetSymbol((size)psMark->iSymbol)->mszKey.Text() : "(none)");
+		szMark.Append(psMark->bInBody ? "(in a body)" : (psMark->iSymbol >= 0) ? pcIndex->GetSymbol((size)psMark->iSymbol)->mszKey.Text() : "(none)");
 		aszMarks.Add(szMark.Text());
 		szMark.Kill();
 		szFile.Kill();
@@ -646,7 +647,7 @@ void TestWorkspaceIndexThreadMarks(void)
 	if (aszMarks.NumElements() == 4)
 	{
 		AssertString("THREAD_ON(Edits) B.cpp:4 UseModel(CModel*)", aszMarks.GetText(0));
-		AssertString("THREAD_ON(Window) A.cpp:6 CModel::WaitForEdits()", aszMarks.GetText(1));
+		AssertString("THREAD_ON(Window) A.cpp:6 (in a body)", aszMarks.GetText(1));
 		AssertString("THREAD_ROLE(Edits) Model.h:18 CModel::msEdits", aszMarks.GetText(2));
 		AssertString("THREAD_WAITS(Edits) Model.h:21 CModel::WaitForEdits()", aszMarks.GetText(3));
 	}

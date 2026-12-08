@@ -139,7 +139,8 @@ applies to the next line's `#!case TestCppIndexSuppressions`.  Each mark of [`Ba
 ([`SCPPIndexThreadMark`], [`CCPPIndex::GatherThreadMarks`]), for ThreadRole (CommonLibraries' `ThreadSafetyPlan.txt`
 step 26), is read from its expansion: its thread is the name it pastes onto `SThreadName_`, and it applies, as a
 `//noinspection` comment does, to the declaration after it, passing semicolons and other marks, and is of the first
-name that declaration declares; a mark in a function's body is of the function `#!case TestCppIndexThreadMarks`.
+name that declaration declares; one in a function's body marks nothing, and is kept as being there for the check to
+report `#!case TestCppIndexThreadMarks`.
 Each function body ([`CCPPIndexBodies`]) is kept as its tokens, its locals (parameters and variables written alone)
 and literals marked, with its blocks' statements, those that only declare marked, for DuplicatedCode; a body is merged
 once `#!case TestCppIndexBodies`.
