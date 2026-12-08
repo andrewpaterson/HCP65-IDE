@@ -14,6 +14,7 @@
 #define TEST_WORKSPACE_INDEX_LIBC65		"Input" _FS_ "Target" _FS_ "Libc65"
 #define TEST_WORKSPACE_INDEX_RUNTIME		"Input" _FS_ "Runtime" _FS_ "Runtime.sln"
 #define TEST_WORKSPACE_INDEX_NO_RUNTIME	"Input" _FS_ "Runtime" _FS_ "NoRuntime.sln"
+#define TEST_WORKSPACE_INDEX_THREAD_MARKS	"Input" _FS_ "ThreadMarks" _FS_ "ThreadMarks.sln"
 #define TEST_WORKSPACE_INDEX_SYSTEM_ROOT	"HCP65_IDE_SYSTEM_ROOT"
 
 
@@ -590,6 +591,74 @@ void TestWorkspaceIndexGCCVersions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// BaseLib's ThreadRole.h marks, in a header two units include and in each
+// unit, through the workspace's include folders: the header's are kept
+// once (its first unit gathers them), and each is of the symbol it marks
+// (CommonLibraries' ThreadSafetyPlan.txt step 26).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexThreadMarks(void)
+{
+	CBuildWorkspace			cWorkspace;
+	CWorkspaceIndex			cIndex;
+	CCPPIndex*				pcIndex;
+	SCPPIndexThreadMark*	psMark;
+	CArrayChars				aszProblems;
+	CArrayChars				aszMarks;
+	CChars					szMark;
+	CChars					szFile;
+	CFileUtil				cFileUtil;
+	size					i;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_THREAD_MARKS));
+	cIndex.Init(&cWorkspace);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+
+	aszProblems.Init();
+	cIndex.TakeIndexingProblems(&aszProblems);
+	AssertSize(0, aszProblems.NumElements());
+	aszProblems.Kill();
+
+	pcIndex = cIndex.GetIndex();
+	aszMarks.Init();
+	for (i = 0; i < pcIndex->NumThreadMarks(); i++)
+	{
+		psMark = pcIndex->GetThreadMark(i);
+		szFile.Init();
+		cFileUtil.GetFileName(&szFile, pcIndex->GetFileName(psMark->uiFile));
+		szMark.Init(GetCPPThreadMarkName((ECPPThreadMark)psMark->uiKind));
+		szMark.Append('(');
+		szMark.Append(psMark->szThread);
+		szMark.Append(") ");
+		szMark.Append(szFile);
+		szMark.Append(':');
+		szMark.Append(psMark->iLine + 1);
+		szMark.Append(' ');
+		szMark.Append((psMark->iSymbol >= 0) ? pcIndex->GetSymbol((size)psMark->iSymbol)->mszKey.Text() : "(none)");
+		aszMarks.Add(szMark.Text());
+		szMark.Kill();
+		szFile.Kill();
+	}
+	aszMarks.QuickSort();
+	AssertSize(4, aszMarks.NumElements());
+	if (aszMarks.NumElements() == 4)
+	{
+		AssertString("THREAD_ON(Edits) B.cpp:4 UseModel(CModel*)", aszMarks.GetText(0));
+		AssertString("THREAD_ON(Window) A.cpp:6 CModel::WaitForEdits()", aszMarks.GetText(1));
+		AssertString("THREAD_ROLE(Edits) Model.h:18 CModel::msEdits", aszMarks.GetText(2));
+		AssertString("THREAD_WAITS(Edits) Model.h:21 CModel::WaitForEdits()", aszMarks.GetText(3));
+	}
+	aszMarks.Kill();
+
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndex(void)
@@ -598,6 +667,7 @@ void TestWorkspaceIndex(void)
 
 	TestWorkspaceIndexSourceFiles();
 	TestWorkspaceIndexSample();
+	TestWorkspaceIndexThreadMarks();
 	TestWorkspaceIndexConfiguration();
 	TestWorkspaceIndexTarget();
 	TestWorkspaceIndexNoGCCHeaders();

@@ -129,16 +129,20 @@ only in the units that instantiate it.
 
 ### What the checks read
 
-<!-- tests TestCppIndexSuppressions TestCppIndexBodies -->
+<!-- tests TestCppIndexSuppressions TestCppIndexThreadMarks TestCppIndexBodies -->
 
-The index also keeps two things for the checks ([Analysis](analysis.md)), merged with the rest of a unit and
+The index also keeps three things for the checks ([Analysis](analysis.md)), merged with the rest of a unit and
 forgotten with its file, so the edits thread keeps them current.  Each `//noinspection` comment
 ([`SCPPIndexSuppression`], [`CCPPIndex::GatherSuppressions`]) applies to the outermost declaration or statement whose
 first token is the next after it: the comments between and the blank lines don't matter, and one at the end of a line
-applies to the next line's `#!case TestCppIndexSuppressions`.  Each function body ([`CCPPIndexBodies`]) is kept as its
-tokens, its locals (parameters and variables written alone) and literals marked, with its blocks' statements, those
-that only declare marked, for DuplicatedCode; a body is merged once
-`#!case TestCppIndexBodies`.
+applies to the next line's `#!case TestCppIndexSuppressions`.  Each mark of [`BaseLib/ThreadRole.h`]
+([`SCPPIndexThreadMark`], [`CCPPIndex::GatherThreadMarks`]), for ThreadRole (CommonLibraries' `ThreadSafetyPlan.txt`
+step 26), is read from its expansion: its thread is the name it pastes onto `SThreadName_`, and it applies, as a
+`//noinspection` comment does, to the declaration after it, passing semicolons and other marks, and is of the first
+name that declaration declares; a mark in a function's body is of the function `#!case TestCppIndexThreadMarks`.
+Each function body ([`CCPPIndexBodies`]) is kept as its tokens, its locals (parameters and variables written alone)
+and literals marked, with its blocks' statements, those that only declare marked, for DuplicatedCode; a body is merged
+once `#!case TestCppIndexBodies`.
 
 ## The semantic pass
 
