@@ -5,7 +5,7 @@ Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, 
 built on 2026-12-05, a fifteenth added that day and planned on 2026-12-06 (since moved to IDEDocsPlan.txt), a sixteenth planned and built on 2026-12-06,
 a seventeenth added and planned on 2026-12-06 (not built), an eighteenth added, planned and
 built on 2026-12-07, and a nineteenth
-planned on 2026-12-08 (not built).  The first fourteen, the sixteenth and the eighteenth are built; each item below says what was built, where it differs from
+planned and built on 2026-12-08.  The first fourteen, the sixteenth and the eighteenth are built; each item below says what was built, where it differs from
 what was planned, what was checked and what wasn't, and what is left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My rule for the IDE: build the whole
 feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the work by what is cheapest.
 
@@ -27,7 +27,7 @@ feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the wo
   16  Exclude, Include and Remove in the results trees built 2026-12-06
   17  Profiles recorded in the emulator, read by builds planned 2026-12-06
   18  Paths shown from the Codaphela root            built 2026-12-07
-  19  The freeze when indexing ends: Gather          planned 2026-12-08
+  19  The freeze when indexing ends: Gather          built 2026-12-08
 
 How this was checked (2026-11-26): each item against the IDE's sources, WindowLib's and BaseLib's, the commits since
 2026-11-17 and NavigationPlan.txt's "What is built".  Nothing was built or run for it: "built" below means the code,
@@ -961,8 +961,8 @@ its sketch, and Go to File in navigation.md, a dialog's picture ('dialog' in IMA
 in no repository or solution, is shown in full (b); StarControlRedux and WindowInputTester, outside the five
 repositories, still find CommonLibraries their old way.
 
-19. The freeze when indexing ends: CSymbolTable::Gather: planned 2026-12-08
---------------------------------------------------------------------------
+19. The freeze when indexing ends: CSymbolTable::Gather: built 2026-12-08
+------------------------------------------------------------------------
 
 Found by CommonLibraries' WindowLib/WindowThreads.txt's step 0 (2026-12-08, Release x64, Windows): in every run of
 its scene S1, the IDE opened on BaseLib.vcxproj spent 10.7 to 11.5 s in one tick about 15 s after it started, painting
@@ -985,6 +985,13 @@ a hold (a) makes short.
 Proof: the table identical, entry for entry, before and after (a test of Gather with keys out of order and repeated,
 and the website's hcp65index -resolve output unchanged); Gather's time on HCP65-IDE's own workspace before and after;
 S1 run again (WindowInputTester's Measures/RunScenes.ps1 -Only S1) with no tick over 100 ms once indexing ends.
+
+Built (2026-12-08, Release x64, Windows): Gather adds its entries to an array unsorted, TimSorts it, keeps the first of
+each key and TimSorts the table once.  hcp65index -root D:\gameengine on HCP65IDE.sln, the old build and the new:
+the two tables (99,107 symbols) byte for byte the same.  The IDE on BaseLib.vcxproj with WINDOWLIB_INPUT_TIMES for
+40 s: its longest tick 155 ms, at start (the solution opened), where it was 10.7 to 11.5 s when indexing ended.
+TestIndexLib passes (405).  Not done: a test of Gather with repeated keys; an index can't be made to hold one key
+twice without the compiler, and the identical tables cover the order.
 
 
 My answers (2026-11-17)

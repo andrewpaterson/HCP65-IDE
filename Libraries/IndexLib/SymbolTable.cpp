@@ -86,18 +86,25 @@ void CSymbolTable::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds each symbol of pcIndex a page can name, with the place a reference
-// to it links to.  A key already in the table keeps its place.
+// to it links to.  A key already in the table keeps its place, and of a
+// key pcIndex has twice the first is kept.  The entries are gathered
+// unsorted and sorted once: put in one at a time at their sorted places,
+// each moved those after it, and a solution's symbols took seconds
+// (with the IDE's index lock held: HCP65-IDE's NextIDEWork.txt item 19).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSymbolTable::Gather(CCPPIndex* pcIndex)
 {
-	CArrayChars			aszFiles;
-	size				i;
-	CChars*				pszFile;
-	CCPPIndexSymbol*	pcSymbol;
-	SCPPIndexLocation*	psPlace;
-	SSymbolTableEntry	sEntry;
-	size				iIndex;
+	CArrayChars					aszFiles;
+	size						i;
+	CChars*						pszFile;
+	CCPPIndexSymbol*			pcSymbol;
+	SCPPIndexLocation*			psPlace;
+	SSymbolTableEntry			sEntry;
+	size						iIndex;
+	CArraySymbolTableEntries	asGathered;
+	SSymbolTableEntry*			psEntry;
+	SSymbolTableEntry*			psKept;
 
 	//Each of the index's files relative to the root, empty when it isn't under it.
 	aszFiles.Init();
@@ -107,6 +114,7 @@ void CSymbolTable::Gather(CCPPIndex* pcIndex)
 		GetRelativeFile(pcIndex->GetFileName(i), pszFile);
 	}
 
+	asGathered.Init();
 	for (i = 0; i < pcIndex->NumSymbols(); i++)
 	{
 		pcSymbol = pcIndex->GetSymbol(i);
@@ -129,9 +137,31 @@ void CSymbolTable::Gather(CCPPIndex* pcIndex)
 		sEntry.eKind = pcSymbol->meKind;
 		sEntry.szFile.Init(aszFiles.Get(psPlace->uiFile)->Text());
 		sEntry.iLine = psPlace->iLine + 1;
-		masEntries.InsertAt(&sEntry, iIndex);
+		asGathered.Add(&sEntry);
 	}
 	aszFiles.Kill();
+
+	//Stable, so of a key gathered twice the first comes first and is the one kept.  None is in the table already.
+	asGathered.TimSort(CompareSymbolTableEntries);
+	psKept = NULL;
+	for (i = 0; i < asGathered.NumElements(); i++)
+	{
+		psEntry = asGathered.Get(i);
+		if (psKept && (CompareSymbolTableEntries(psKept, psEntry) == 0))
+		{
+			psEntry->szFile.Kill();
+			psEntry->szKey.Kill();
+		}
+		else
+		{
+			psKept = psEntry;
+			masEntries.Add(psEntry);
+		}
+	}
+
+	//The entries' text is the table's now: only the array goes.
+	asGathered.Kill();
+	masEntries.TimSort(CompareSymbolTableEntries);
 }
 
 
