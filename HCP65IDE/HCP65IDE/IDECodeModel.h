@@ -254,13 +254,10 @@ protected:
 	THREAD_ROLE(Edits);
 	CWorkerThreadJobs	mcEdits;				//The edits thread: one, working out the edited files away from the UI thread.
 	bool				mbEdits;				//It has been started.
-	//noinspection LockConsistency: ProcessEditedFiles waits for the edits thread first (WaitForEditedFiles), then gives it these.
 	CArrayIDEEditedFiles	mapsEdited;			//The files given it, until they are taken.
 	bool				mbEditsBusy;			//Under the index mutex.
-	//noinspection LockConsistency: set once, by a script as it starts (HCP65_IDE_EDITS_DELAY), before anything is edited.
 	int					miEditsDelay;			//Milliseconds the edits thread waits before it starts, for checking.
 	JobFunction			mfEditsJob;				//Something else the edits thread is doing (RunEditsJob), with its data,
-	//noinspection LockConsistency: RunEditsJob waits for the edits thread first (WaitForEditedFiles), then gives it the job.
 	void*				mpvEditsJobData;
 	size				muiEditsJobs;			//how many such it has been given, and how many it has finished: under the index mutex.
 	size				muiEditsJobsDone;
