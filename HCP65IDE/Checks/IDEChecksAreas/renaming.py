@@ -135,7 +135,7 @@ CHECKS = [
 		 r"^Rename: LIST_CHECKED \[#LIST_CHECKED\] can't be renamed: it is defined by the configuration or the compiler, not by a #define$",
 		 r"^Rename: MAX_ITEMS \[#MAX_ITEMS\] can't be HALF_ITEMS: Another macro has that name\.$"], [r'^Status: Renamed']),
 	('rename-after-edits', {
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '38:2',
 		'EDIT': 'type:int i; ,rename:mpcCalc2,rename:mpcCalc3,renamable'},
 		[r'^Status: Renamed mpcCalculator to mpcCalc2: 19 places in 2 files\.$',
 		 r'^Status: Renamed mpcCalc2 to mpcCalc3: 19 places in 2 files\.$',
@@ -143,7 +143,7 @@ CHECKS = [
 	('rename-class-twice', {
 		#A class renamed (its header, its constructor and destructor, files opened as hidden tabs) and renamed again: the
 		#second rename finds every place by the new name, as the renamed files are indexed again before it looks.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '33:8',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalculatorParser.cpp', 'CARET': '35:8',
 		'EDIT': 'rename:CCalcParser2,rename:CCalcParser3,renamable'},
 		[r'^Status: Renamed CCalculatorParser to CCalcParser2: 12 places in 2 files\.$',
 		 r'^Status: Renamed CCalcParser2 to CCalcParser3: 12 places in 2 files\.$',

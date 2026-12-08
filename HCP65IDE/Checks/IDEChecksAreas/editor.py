@@ -209,18 +209,18 @@ CHECKS = [
 	('undo-out-of-view', {
 		#Ctrl+Z in an editor undoes an edit in view at once; one scrolled out of view is shown by the first press, which
 		#says so, and undone by the second.
-		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2', 'TYPE': 'X',
-		'DEBUG': 'edit:caret:400:1,edit:keys:Control+Z,edit:print,edit:keys:Control+Z,edit:print'},
-		[r'^Status: Ctrl\+Z again to undo the change in CalculatorParser\.cpp at line 36\.$', r'CalculatorParser\.cpp \* \(focus\) line 400: ',
-		 r'CalculatorParser\.cpp \(focus\) line 36: \[\tmpcCalculator'], []),
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '38:2', 'TYPE': 'X',
+		'DEBUG': 'edit:caret:402:1,edit:keys:Control+Z,edit:print,edit:keys:Control+Z,edit:print'},
+		[r'^Status: Ctrl\+Z again to undo the change in CalculatorParser\.cpp at line 38\.$', r'CalculatorParser\.cpp \* \(focus\) line 402: ',
+		 r'CalculatorParser\.cpp \(focus\) line 38: \[\tmpcCalculator'], []),
 	('undo-keys-across-files', {
 		#Ctrl+Z in an editor undoes the other open files' edits too, newest first, as they were made: typed in one file,
 		#then in another, the second's is undone, then the first's is shown and undone; Ctrl+Shift+Z redoes them.
-		'OPEN': 'CalculatorParser.cpp', 'CARET': '36:2',
+		'OPEN': 'CalculatorParser.cpp', 'CARET': '38:2',
 		'DEBUG': 'edit:type:X,edit:open:CalculatorSymbols.cpp,edit:type:Y,edit:keys:Control+Z,edit:print,edit:keys:Control+Z,edit:print,'
 		         'edit:keys:Control+Z,edit:print,edit:keys:Control+Shift+Z,edit:keys:Control+Shift+Z,edit:keys:Control+Shift+Z,edit:print'},
-		[r'CalculatorSymbols\.cpp \(focus\) line 1: \[#include "Logger\.h"\]', r'^Status: Ctrl\+Z again to undo the change in CalculatorParser\.cpp at line 36\.$',
-		 r'CalculatorParser\.cpp \* \(focus\) line 36: \[\tXmpcCalculator', r'CalculatorParser\.cpp \(focus\) line 36: \[\tmpcCalculator',
+		[r'CalculatorSymbols\.cpp \(focus\) line 1: \[#include "Logger\.h"\]', r'^Status: Ctrl\+Z again to undo the change in CalculatorParser\.cpp at line 38\.$',
+		 r'CalculatorParser\.cpp \* \(focus\) line 38: \[\tXmpcCalculator', r'CalculatorParser\.cpp \(focus\) line 38: \[\tmpcCalculator',
 		 r'^Status: Ctrl\+Shift\+Z again to redo the change in CalculatorSymbols\.cpp at line 1\.$',
 		 r'CalculatorSymbols\.cpp \* \(focus\) line 1: \[Y#include'], []),
 	('edit-menu-focus', {
@@ -374,8 +374,8 @@ CHECKS = [
 		 r'^Find bar: \[Sides\] 2 of 2 in preview line 2[01] no In Selection, 2 marks$', r'^Find bar: \[Sides\] [12] of 2, 2 marks$', r'^Find bar: closed, 0 marks$',
 		 r'^Find bar: \[Sides\] 1 of 2 in preview line 13 no In Selection, 2 marks$'], [r'replace \[']),
 	('virtual-after-edits', {
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcExpression.h', 'CARET': '37:18',
-		'EDIT': 'renamable,replace:37|virtual |,caret:37:9,renamable'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcExpression.h', 'CARET': '36:18',
+		'EDIT': 'renamable,replace:36|virtual |,caret:36:9,renamable'},
 		[r'^Rename: IsParentheses \[CCalcExpression::IsParentheses\(\) const\] at 7 places, 1 overrides$',
 		 r'^Rename: IsParentheses \[CCalcExpression::IsParentheses\(\) const\] at 5 places, 0 overrides$'], []),
 	('keymap-save', {
@@ -475,24 +475,24 @@ CHECKS = [
 		#Calculator.cpp's StripParentheses.  Moved within one they stay; moved off, or the file edited, they go at once;
 		#after an edit they come back once the index has the edited text (where the edit moved one, there).  Only this
 		#file's: StripParentheses' definition and uses, not its declaration in Calculator.h.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'Calculator.cpp', 'CARET': '363:21',
-		'DEBUG': 'waitdelay:caretusages,edit:printcaretusages,edit:caret:369:5,edit:printcaretusages,edit:caret:365:3,edit:printcaretusages,'
-		         'edit:caret:363:21,edit:printcaretusages,waitdelay:caretusages,edit:printcaretusages,edit:replace:370|= pcChild|=  pcChild,edit:printcaretusages,'
-		         'editsdone,edit:printcaretusages,edit:caret:361:20,waitdelay:caretusages,edit:printcaretusages'},
-		[r'^Caret usages: 4 at 363:20w 369:4 370:21 371:13$', r'^Caret usages: 4 at 363:20w 369:4 370:21 371:13$', r'^Caret usages: 0 at$', r'^Caret usages: 0 at$',
-		 r'^Caret usages: 4 at 363:20w 369:4 370:21 371:13$', r'^Caret usages: 0 at$', r'^Caret usages: 4 at 363:20w 369:4 370:22 371:13$',
-		 r'^Caret usages: 6 at 361:19w 394:3 400:3 401:3 408:3 423:3$'], []),
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'Calculator.cpp', 'CARET': '366:21',
+		'DEBUG': 'waitdelay:caretusages,edit:printcaretusages,edit:caret:372:5,edit:printcaretusages,edit:caret:368:3,edit:printcaretusages,'
+		         'edit:caret:366:21,edit:printcaretusages,waitdelay:caretusages,edit:printcaretusages,edit:replace:373|= pcChild|=  pcChild,edit:printcaretusages,'
+		         'editsdone,edit:printcaretusages,edit:caret:364:20,waitdelay:caretusages,edit:printcaretusages'},
+		[r'^Caret usages: 4 at 366:20w 372:4 373:21 374:13$', r'^Caret usages: 4 at 366:20w 372:4 373:21 374:13$', r'^Caret usages: 0 at$', r'^Caret usages: 0 at$',
+		 r'^Caret usages: 4 at 366:20w 372:4 373:21 374:13$', r'^Caret usages: 0 at$', r'^Caret usages: 4 at 366:20w 372:4 373:22 374:13$',
+		 r'^Caret usages: 6 at 364:19w 397:3 403:3 404:3 411:3 426:3$'], []),
 	('editor-extend-selection', {
 		#Extend Selection grows through the syntax as well as the text: from mpcLeft to the member access (the syntax's),
 		#the brackets' inside then the brackets (the text's), the call (the syntax's); Shrink goes back.  Straight after an
 		#edit (before the edits pause) the text is parsed for it then and there.
-		'OPEN': 'Calculator.cpp', 'CARET': '400:33',
+		'OPEN': 'Calculator.cpp', 'CARET': '403:33',
 		'DEBUG': 'edit:extend,edit:printselection,edit:extend,edit:printselection,edit:extend,edit:printselection,'
 		         'edit:extend,edit:printselection,edit:extend,edit:printselection,edit:shrink,edit:printselection,'
-		         'edit:replace:401|->mpcRight)|->mpcRight ),edit:caret:401:33,edit:extend,edit:extend,edit:printselection'},
-		[r'^Selection: \[mpcLeft\] on line 400', r'^Selection: \[pcBinary->mpcLeft\] on line 400', r'^Selection: \[&pcBinary->mpcLeft\] on line 400',
-		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 400', r'^Selection: \[StripParentheses\(&pcBinary->mpcLeft\)\] on line 400',
-		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 400', r'^Selection: \[pcBinary->mpcRight\] on line 401'], []),
+		         'edit:replace:404|->mpcRight)|->mpcRight ),edit:caret:404:33,edit:extend,edit:extend,edit:printselection'},
+		[r'^Selection: \[mpcLeft\] on line 403', r'^Selection: \[pcBinary->mpcLeft\] on line 403', r'^Selection: \[&pcBinary->mpcLeft\] on line 403',
+		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 403', r'^Selection: \[StripParentheses\(&pcBinary->mpcLeft\)\] on line 403',
+		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 403', r'^Selection: \[pcBinary->mpcRight\] on line 404'], []),
 	('editor-box-selection', {
 		#Alt+Shift and the arrows make a box (column) selection, as Visual Studio's: from void on line 37 down two rows and
 		#right four characters is each row's first word.  Typing replaces each, leaving a caret on each row; undo puts the
@@ -533,7 +533,7 @@ CHECKS = [
 		#where it was unless something else happened to lay the window out.
 		'OPEN': 'CalculatorParser.cpp',
 		'DEBUG': 'edit:printview,edit:press:Left Control,edit:tap:End,edit:release:Left Control,edit:printview,edit:press:Left Control,edit:tap:Home,edit:release:Left Control,edit:printview'},
-		[r'^View: lines 1 to \d+, caret line 1$', r'^View: lines \d+ to 420, caret line 420$', r'^View: lines 1 to \d+, caret line 1$'], []),
+		[r'^View: lines 1 to \d+, caret line 1$', r'^View: lines \d+ to 422, caret line 422$', r'^View: lines 1 to \d+, caret line 1$'], []),
 	('key-repeat-default', {
 		#Held keys repeat in the IDE (CComponentInput::SetRepeat) as Windows' defaults do: after half a second, thirty
 		#times a second.
