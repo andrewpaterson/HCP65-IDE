@@ -1058,15 +1058,17 @@ TestInspectionLib: code each check must flag and code like it that it must not),
   6. R2's near duplicates with CloneInconsistency, R3's repeated patterns, HandLoop, RepeatedExpression.
   7. Drift between places, includes and layers (the command's 3 and 4).
   8. The house rules (5).
-  9. CoChange (measured on this history first), ClassShape, LockConsistency.
+  9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
+     function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the
+     command's, macro marks on the thread objects, threads inferred from where they start).
   10. Stubs and slips, unsafe buffers (6 and 7).
   11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
   12. B3, as question 2 is answered.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
-As plans of their own, not the command's (Step 0b S5's K6 and K7): ThreadRole (CommonLibraries ThreadSafetyPlan.txt
-step 26, open since 2026-12-08); differential testing of the compilers (Csmith, YARPGen, EMI against g++ in the
-emulators); mutation testing (Mull, which needs a clang build).
+As plans of their own, not the command's (Step 0b S5's K6 and K7): differential testing of the compilers (Csmith,
+YARPGen, EMI against g++ in the emulators); mutation testing (Mull, which needs a clang build).  ThreadRole was one
+until 2026-12-08, when it was made the command's (step 9).
 
 Later (the inspections): A's framework as you type; Inspect Code with a scope; C's before and after and the change
 inspections with R4, and -changes for hcp65index; R5's hcp65index -similar; D's fixes (Replace with Call, Merge
