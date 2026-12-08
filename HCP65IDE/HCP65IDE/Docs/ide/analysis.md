@@ -68,6 +68,9 @@ to date.
 | HandLoop (review) | A for or while loop shaped as a BaseLib helper's: skipping spaces and tabs (SkipBlanks), stepping back over them (SkipBlanksBack), reading decimal digits (ReadDecimal), finding a string's end (StrLen).  Not a test's, nor the helper's own. | Call the helper. |
 | InconsistentDeclarationParameterName (review) | A function's declaration that names a parameter otherwise than its definition does, by position.  Not a parameter one of them leaves unnamed, nor names differing only in their prefix or case (iLen and uiLen). | Rename the parameter where it is wrong, usually in the header. |
 | VirtualNearMiss (review) | A member function that overrides nothing, a letter from a virtual of a base class with the same parameters (a letter added, dropped, changed or two swapped) or the same but for its letters' case, where the class doesn't override that virtual.  Names of five letters or more. | Rename it to the virtual's name if it was meant to override it (add `override`), else further from it. |
+| ThreadRole (review) | A job that waits for its own thread's jobs, itself among them, so never finishes: a path from where a thread's job starts to a wait for that thread, written out call by call.  Also a mark in a function's body or before no declaration, and a function marked [`THREAD_ON`] for threads it doesn't only run on.  The threads are found from the [marks](#marking-threads). | Wait for the thread only from other threads: give the job what it waits for. |
+| SharedPool (review) | A thread object waited for from two threads, each wait waiting for the other's jobs too, with a path to a wait from each.  Not one only the window waits for. | Give each thread its own thread object, or wait from one. |
+| LockConsistency (review) | A field used on two threads, written on at least one, with no lock (a [`CMutex`], [`CSpinLock`] or [`CRecursiveLock`] field, between its Lock and Unlock) held at both, naming both places; only a field of a class that has a lock field, or that is used under a lock somewhere.  A field used on one thread, under a lock in three places or more and without it in a third as many or fewer, is reported too.  Not in Init, Kill, constructors or destructors. | Hold one lock over both.  If one thread waits for the other first, keep the finding out, saying why. |
 
 ## Keeping a finding out
 
@@ -85,6 +88,24 @@ static int KeptForTheDebugger(void)
 
 Name several checks with commas: `//noinspection UnusedLocal, UnusedStaticFunction`.  The summary counts the
 findings kept out.
+
+## Marking threads
+
+ThreadRole, SharedPool and LockConsistency know which thread each function runs on from marks in the code, macros
+from [`BaseLib/ThreadRole.h`] that compile to nothing:
+
+- [`THREAD_NAME`] beside a thread object declares its thread's name, which the other marks take as their argument:
+  a misspelt name fails the build.  The window's thread is `Window`, which the header declares.
+- [`THREAD_ROLE`] on the line above a thread object (a [`CWorkerThreadJobs`] or [`CNativeThread`] field or
+  global) says the functions given to its Run or Start run on that thread, and its Wait and Join wait for it.
+- [`THREAD_RUNS`] above a function that hands a job, a function pointer, on to the thread.
+- [`THREAD_WAITS`] above a function that waits for the thread by other means, such as a condition variable.
+- [`THREAD_ON`] above a function says which threads it runs on: ThreadRole reports it if it runs on another.
+
+The functions a thread's jobs call run on it too; a function no job reaches runs on the window's thread.  An
+unmarked thread object starts nothing the checks can see, so its jobs read as the window's.  A field kept safe by
+order, written before the thread that reads it is started or after it has been waited for, is kept out with a
+comment saying so, as `#!text //noinspection LockConsistency: ForgetProjectFiles waits for the edits thread first.`
 
 ## On the command line
 

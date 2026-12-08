@@ -46,6 +46,10 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CHandLoop`] | A loop written by hand where a helper does it. |
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
+| [`CThreadModel`] | Each function's threads, from the [`BaseLib/ThreadRole.h`] marks, and each thread's starts and waits: what the three thread checks share. |
+| [`CThreadRoleInspection`] | A job that waits for its own thread. |
+| [`CSharedPool`] | A thread object waited for from two threads. |
+| [`CLockConsistency`] | A field used on two threads with no lock held at both. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -800,6 +804,47 @@ Measured 2026-12-08 (Release, as NearDuplicate): with names of four letters, 1 i
 ([`CIDECompletion::Fill`] a letter from [`CKillable::Kill`]), and none in CommonLibraries; with five, none. It stays to
 catch an agent's misspelt override as it is written. Review.
 
+## ThreadRole, SharedPool and LockConsistency
+
+The thread checks of CommonLibraries' [`StandardLib/ThreadSafetyPlan.txt`] step 26 (the IDE's F1, a job waiting for
+its own thread, and F6, a field filled on the window's thread and read on the edits thread).  All three take each
+function's threads from [`CThreadModel`], built from the [`BaseLib/ThreadRole.h`] marks the index keeps
+([`SCPPIndexThreadMark`]): the threads are the [`THREAD_ROLE`] objects' names and Window.  A function given to a
+marked object's Run or Start (on [`CJobs`] or a class derived from it, or [`CNativeThread`]), or to a
+[`THREAD_RUNS`] function, starts on its thread; Wait and Join, and a [`THREAD_WAITS`] function, wait for it
+([`CThreadModel::ReadCall`]).  A pool passed on through a `CJobs*` parameter or assigned to a field is followed
+([`CThreadModel::Flow`]).  The threads spread from the starts along the index's calls, not into other starts, and a
+function no start reaches is the window's, with what it calls ([`CThreadModel::Infer`]).  A virtual's call goes to its
+overrides in derived classes, unless there are more than [`THREAD_MODEL_MAX_OVERRIDES`] ([`CBaseObject`]'s Free has
+hundreds).  A call in a template's body that calls another function at the same place depends on the template's
+parameters (the index joins the instantiations: [`OMalloc`]'s Init called every class's) and isn't read
+([`CThreadModel::IsDependentCall`]).  A test's functions, and those only tests call, aren't the window's: a test is its
+own program ([`CThreadModel::FindTestOnly`]).
+
+[`CThreadRoleInspection`] reports, for each start, the shortest path from it to a wait for its own thread
+([`CThreadModel::FindPath`]), once, at the first call leaving the thread's own code; a mark in a body or before no
+declaration; and a [`THREAD_ON`] function running on a thread it leaves out, with the path.  [`CSharedPool`] reports a
+pool waited for from two threads, each wait waiting for the other's jobs too, at its [`THREAD_ROLE`] declaration with
+a path to a wait from each.  [`CLockConsistency`] follows each function's references in order: a lock field's Lock
+or LockShared holds it, its Unlock lets it go, unless another Unlock of it comes before the next Lock (one leaving
+early in a branch).  A field read or written (assigned, or the object of a `.` call not named as a getter's) on two
+threads, written on at least one, with no lock held at both, is reported at its declaration, naming both places
+(RacerD's rule); only for a class that has a lock field, or a base with one, or whose field is used under a lock
+(RacerD's too: the user, 2026-12-08).  A field used on one thread is reported if it is under a lock in three places
+or more and without it in a third as many or fewer (Engler's N of M).  Init, Kill, constructors and destructors are
+left out.
+
+Measured 2026-12-08 (Release): ThreadRole and SharedPool find nothing at HEAD in the IDE, the emulator, Sculpt or
+LogiCim; daddfae~1 reports F1, CIDEExpressionTyper::Job waiting for Edits through SetHeaderText and
+WaitForEditedFiles.  LockConsistency found 290 in the IDE and 199 in the emulator at first: the template calls left
+63 and 81 (the dialogs had been put on Edits through [`OMalloc`]), the classes without a lock 6 and 24, the early Unlock
+21, a call through a pointer not being a write 19, and the tests 15.  987f092~1 reports F6 (mcProjectFiles and
+mbProjectFiles).  Of the 21 left at HEAD, 18 are kept safe by order, the reader's thread waited for or not yet started
+(W13's shape, suppressed saying why: the IDE's edited files and edits jobs, the emulator's runner settings and the
+video board, changed by the window only in a reset with the runner paused), 2 are real (the emulator's sound mixer
+reading the audio board's rate while it is reset, and its screen reading the video board's frame count without the
+frame lock) and 1 wrong (a query's own field read before the index's lock is taken).  Review.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -810,6 +855,11 @@ and the Build tab's progress bar, as a build has.
 ## What isn't done
 
 - Step 7 and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own), order isn't
+  modelled (a write before a thread is started or after it is waited for reads as a race, to suppress), a virtual's
+  call reaches every override it has (four or fewer), so a path may go through one the object never is, and a
+  function given away by its address (a callback) is the window's.  Later, as the plan says: a wait for a thread made
+  while holding a lock that the thread's jobs take.
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.
