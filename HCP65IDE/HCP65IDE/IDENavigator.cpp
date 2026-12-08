@@ -912,7 +912,7 @@ bool CIDENavigator::GetIncludeAtCaret(CChars* pszName, bool* pbSystem)
 //////////////////////////////////////////////////////////////////////////
 //
 // The file the active editor's #include names, found as the compiler
-// would (see CIDECodeModel::FindIncludeFile), or else a solution file
+// would (see CWorkspaceIndex::FindIncludeFile), or else a solution file
 // with that path.  False if the caret line isn't an #include or the file
 // isn't found.
 //

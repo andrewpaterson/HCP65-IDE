@@ -80,7 +80,7 @@ struct SIDEPlaceChange
 
 //The open files: each in its editor tab (CIDEEditorTab), opened from Solution Explorer, a place found or a script,
 //saved, closed, coloured and indexed again from the editor as it changes; and the caret's place in the active one.
-class CIDEDocuments : public CIDEFeature, public CIDEFileTexts
+class CIDEDocuments : public CIDEFeature, public CWorkspaceFileTexts
 {
 friend class CIDEScript;
 CONSTRUCTABLE(CIDEDocuments);

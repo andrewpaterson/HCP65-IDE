@@ -1505,26 +1505,26 @@ bool CIDESafeDelete::FindFileBeside(SIDESafeDeletion* psDeletion, const char* sz
 //////////////////////////////////////////////////////////////////////////
 size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion, CArrayChars* paszUndeleted)
 {
-	CIDECodeModel*		pcModel;
-	CArrayIDELocations	asLocations;
-	CArrayIDEIncludes	asIncludes;
-	CArrayTextRange		asTextRanges;
-	CArrayTextRange		asUserRanges;
-	CArrayInt			aiRangeUsers;
-	CArrayChars			aszUsers;
-	STextRange			sTextRange;
-	Ptr<CIDEEditorTab>	pTab;
-	CTextFile			cFile;
-	CChars				szContent;
-	CChars				szBeside;
-	const char*			szFileName;
-	const char*			szText;
-	size				uiLength;
-	size				uiDeleted;
-	size				i;
-	size				j;
-	size				k;
-	bool				bDeleted;
+	CIDECodeModel*			pcModel;
+	CArrayIDELocations		asLocations;
+	CArrayWorkspaceIncludes	asIncludes;
+	CArrayTextRange			asTextRanges;
+	CArrayTextRange			asUserRanges;
+	CArrayInt				aiRangeUsers;
+	CArrayChars				aszUsers;
+	STextRange				sTextRange;
+	Ptr<CIDEEditorTab>		pTab;
+	CTextFile				cFile;
+	CChars					szContent;
+	CChars					szBeside;
+	const char*				szFileName;
+	const char*				szText;
+	size					uiLength;
+	size					uiDeleted;
+	size					i;
+	size					j;
+	size					k;
+	bool					bDeleted;
 
 	pcModel = mpcContent->GetCodeModel();
 	uiDeleted = 0;
@@ -1568,7 +1568,7 @@ size CIDESafeDelete::DeleteFiles(SIDESafeDeletion* psDeletion, CArrayChars* pasz
 					aiRangeUsers.Add((int)j);
 				}
 			}
-			KillIDEIncludes(&asIncludes);
+			KillWorkspaceIncludes(&asIncludes);
 		}
 		pTab = NULL;
 

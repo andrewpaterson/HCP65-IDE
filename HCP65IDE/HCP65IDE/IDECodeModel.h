@@ -149,47 +149,8 @@ struct SIDEScopeQuery
 };
 
 
-//An #include a file writes (CIDECodeModel::FindIncludesIn), where it is in the file's text.
-struct SIDEInclude
-{
-	size	uiLineStart;	//Its line,
-	size	uiLineEnd;		//and the start of the next.
-	size	uiNameStart;	//The name it gives, between its quotes or angle brackets.
-	size	uiNameEnd;
-	int32	iLine;			//From 0.
-	bool	bSystem;		//<> rather than "".
-	bool	bConditional;	//Inside an #if, other than its file's include guard.
-	CChars	szFileName;		//The file it finds, empty if none.
-};
-
-
-typedef CArrayTemplate<SIDEInclude>	CArrayIDEIncludes;
-
-
-//A symbol a file names that another file declares (CIDECodeModel::FindNeeds).
-struct SIDENeed
-{
-	CChars	szUser;			//The file that names it,
-	CChars	szKey;
-	uint8	uiKind;			//ECPPSymbolKind.
-	CChars	szDeclared;		//the file that declares it (a class's or an enum's is the one that defines it),
-	bool	bDeclaredByUser;	//and whether the file that names it declares it too (a class's forward declaration).
-};
-
-
-typedef CArrayTemplate<SIDENeed>	CArrayIDENeeds;
-
-
 //What Rename found at a place in a file: the symbol (its key and name), every place its name is written (the
 //declarations, definitions and uses, a class's constructors and destructor too) and, if it can't be renamed, why.
-//Where the code model gets a file's text: its editor's if it is open, else the disk's (pcFile reads it and keeps it).
-class CIDEFileTexts
-{
-public:
-	virtual bool	GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) =0;
-};
-
-
 struct SIDERenameTarget;
 typedef CArrayTemplatePtr<SIDERenameTarget>	CArrayIDERenameTargets;
 
@@ -361,11 +322,7 @@ public:
 	bool	FindAssemblyTarget(const char* szKey, SIDERenameTarget* psDest);
 	size	FindOverrideLocations(const char* szKey, CArrayIDELocations* pasDest);
 	void	GetUsageGroup(SIDELocation* psLocation, CChars* pszProject, CChars* pszClass);
-	bool	FindIncludeFile(size uiProject, const char* szIncluder, const char* szName, bool bSystem, CChars* pszDest);
-	size	FindIncludesOf(const char* szFileName, CIDEFileTexts* pcTexts, CArrayIDELocations* pasDest);
-	size	FindIncludesIn(const char* szFileName, const char* szText, CArrayIDEIncludes* pasDest);
-	bool	MakeIncludeName(const char* szIncluder, const char* szTarget, CChars* pszDest);
-	size	FindNeeds(const char* szUser, CArrayChars* paszDeclared, CArrayIDENeeds* pasDest);
+	size	FindIncludesOf(const char* szFileName, CWorkspaceFileTexts* pcTexts, CArrayIDELocations* pasDest);
 	size	FindHeadersDeclaring(const char* szName, CArrayChars* paszDest);
 	size	FindScopeSymbols(SIDEScopeQuery* psQuery, CArrayIDEScopeSymbols* pasDest);
 	bool	FindTypeSymbol(const char* szName, CArrayChars* paszScopes, CChars* pszKey, uint8* puiKind);
@@ -373,9 +330,6 @@ public:
 
 protected:
 	void				WaitForProjectUsers(bool bForget) override;
-	size				FindIncludeProject(const char* szIncluder);
-	void				GetIncludeDirectories(size uiProject, const char* szIncluder, bool bSystem, CArrayChars* paszDest);
-	int					FindDeclaringFile(CCPPIndexSymbol* pcSymbol);
 	CSourceFile*		FindFileInUnit(CParsedUnit* pcUnit, const char* szFileName);
 	void				WaitForEditedFiles(void);
 	void				ProcessEditedFile(SIDEEditedFile* psFile);
@@ -402,8 +356,6 @@ void SortIDELocations(CArrayIDELocations* pasLocations);
 void KillIDETargets(CArrayIDETargets* pasTargets);
 void KillIDECallRelations(CArrayIDECallRelations* pasRelations);
 int GetIDESymbolIconType(uint8 uiKind);
-void KillIDEIncludes(CArrayIDEIncludes* pasIncludes);
-void KillIDENeeds(CArrayIDENeeds* pasNeeds);
 void KillIDEFileRanges(CArrayIDEFileRanges* pasRanges);
 void KillIDEScopeSymbols(CArrayIDEScopeSymbols* pasSymbols);
 void SplitIDESymbolKey(const char* szKey, CChars* pszScope, CChars* pszName, CChars* pszParameters);

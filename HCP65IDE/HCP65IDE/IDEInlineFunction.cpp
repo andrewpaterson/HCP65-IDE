@@ -206,9 +206,9 @@ static CCPPSyntax* FindIDEHoistStatement(CIDERefactorUnit* pcUnit, CCPPSyntax* p
 //////////////////////////////////////////////////////////////////////////
 static const char* GetIDEInlineText(CIDEContent* pcContent, const char* szFileName, CTextFile* pcFile)
 {
-	CIDEFileTexts*	pcTexts;
-	const char*		szText;
-	size			uiLength;
+	CWorkspaceFileTexts*	pcTexts;
+	const char*				szText;
+	size					uiLength;
 
 	pcTexts = &pcContent->GetDocuments();
 	szText = NULL;

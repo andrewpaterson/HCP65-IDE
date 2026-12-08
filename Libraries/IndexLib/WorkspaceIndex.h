@@ -37,6 +37,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BuildLib/BuildWorkspace.h"
 #include "SymbolTable.h"
 #include "ReferenceResolver.h"
+#include "WorkspaceIncludes.h"
 #include "DocsSite.h"
 #include "BaseLib/ThreadRole.h"
 
@@ -244,6 +245,11 @@ public:
 	bool			FindPageReference(const char* szFileName, int iLine, int iColumn, CChars* pszFile, int* piLine);
 	static bool		IsPageFile(const char* szFileName);
 
+	bool			FindIncludeFile(size uiProject, const char* szIncluder, const char* szName, bool bSystem, CChars* pszDest);
+	size			FindIncludesIn(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest);
+	bool			MakeIncludeName(const char* szIncluder, const char* szTarget, CChars* pszDest);
+	size			FindNeeds(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
+
 protected:
 	virtual void			WaitForProjectUsers(bool bForget);
 	virtual void			UnitIndexed(const char* szFileName, size uiIndexed, size uiToIndex);
@@ -260,6 +266,9 @@ protected:
 	void					AddGCCDefines(CConfig* pcConfig);
 	void					AddTargetDefines(size uiProject, CVcxConfiguration* pcConfiguration, CConfig* pcConfig);
 	CBuildConfiguration*	FindProjectBuildConfiguration(size uiProject);
+	size					FindIncludeProject(const char* szIncluder);
+	void					GetIncludeDirectories(size uiProject, const char* szIncluder, bool bSystem, CArrayChars* paszDest);
+	int						FindDeclaringFile(CCPPIndexSymbol* pcSymbol);
 	bool					AddLibc65(size uiProject, CBuildConfiguration* pcBuild, CProject* pcProject);
 	void					SetOwnOptions(size uiProject, CCPPCompileOptions* pcOptions);
 	void					NoteParse(const char* szFileName, bool bErrors);

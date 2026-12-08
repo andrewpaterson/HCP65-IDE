@@ -12,6 +12,9 @@
     <ClCompile Include="WorkspaceIndexPages.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="WorkspaceIncludes.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="SystemHeaders.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -51,6 +54,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="WorkspaceIndex.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="WorkspaceIncludes.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SystemHeaders.h">

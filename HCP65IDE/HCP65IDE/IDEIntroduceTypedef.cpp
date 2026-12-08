@@ -825,7 +825,7 @@ const char* CIDEIntroduceTypedef::GetNameProblem(SIDETypedef* psTypedef, const c
 void CIDEIntroduceTypedef::FindIncluders(SIDETypedef* psTypedef)
 {
 	CIDECodeModel*		pcModel;
-	CIDEIncludeGraph	cGraph;
+	CIncludeGraph		cGraph;
 	CIDERefactorUnit	cUnit;
 	CArrayChars			aszSeen;
 	CTextFile			cFile;

@@ -123,7 +123,7 @@ public:
 	void			Init(void);
 	void			Kill(void);
 
-	bool			Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, const char* szFileName, bool bCheck, CCPPTarget* pcTarget = NULL);
+	bool			Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, bool bCheck, CCPPTarget* pcTarget = NULL);
 	void			SetRecordedEnum(const char* szQualifiedName) { mcPass.SetRecordedEnum(szQualifiedName); }  //Before Parse: see CCPPSemanticPass.
 	bool			IsParsed(void) const;
 	bool			IsChecked(void) const;
@@ -181,20 +181,20 @@ public:
 
 //A file's text, and its unit's, as a refactoring would leave them, for checking the file before they are changed
 //(CountIDETrialErrors).  A text that is NULL is the file's as it is.
-class CIDETrialTexts : public CIDEFileTexts
+class CIDETrialTexts : public CWorkspaceFileTexts
 {
 public:
-	CIDEFileTexts*	mpcTexts;
-	const char*		mszFileName;
-	char*			mszText;
-	const char*		mszUnit;
-	char*			mszUnitText;
+	CWorkspaceFileTexts*	mpcTexts;
+	const char*				mszFileName;
+	char*					mszText;
+	const char*				mszUnit;
+	char*					mszUnitText;
 
 	bool	GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) override;
 };
 
 
-size	CountIDETrialErrors(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText);
+size	CountIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText);
 void	InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToken, const char* szCode, bool bIn);
 
 

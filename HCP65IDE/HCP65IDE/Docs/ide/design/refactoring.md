@@ -14,7 +14,7 @@ definitions, `#include`s, macros, templates, namespaces, pointers and references
 
 | Block | Is |
 |---|---|
-| [`CIDECodeModel`] | What is at the caret and everywhere it is named: [`CIDECodeModel::FindRenameTarget`], [`CIDECodeModel::GetSymbolLocations`], [`CIDECodeModel::FindNeeds`] (what a file needs declared), [`CIDECodeModel::FindIncludesOf`] ... |
+| [`CIDECodeModel`] | What is at the caret and everywhere it is named: [`CIDECodeModel::FindRenameTarget`], [`CIDECodeModel::GetSymbolLocations`], [`CWorkspaceIndex::FindNeeds`] (what a file needs declared), [`CIDECodeModel::FindIncludesOf`] ... |
 | [`CIDERefactorUnit`] | One file parsed as its project builds it, from its editor's text (a header in a unit that includes it), with its syntax tree to find the node at a place, and if asked a kept check of it ([`CCPPSemanticPass`]): the type of any expression, the type written as C++, and how a variable is changed where it is used ([`CCPPSemanticPass::FindChanges`]). |
 | [`CIDERefactorUnits`] | The files a refactoring parses while it works: each parsed once, when it is first asked for ([`CIDERefactorUnits::Get`]), and kept until the refactoring is done with them ([`CIDERefactorUnits::Clear`]).  A member of each refactoring that has them, not a base: Move Members has two, the second made checked, for the types of its expressions. |
 | [`CIDERefactorUnit::AppendDeclaredType`] | A variable's or function's type copied from its declaration, so [`uint32`] and [`size`] stay what they are: the compiler's types have no typedefs in them. |

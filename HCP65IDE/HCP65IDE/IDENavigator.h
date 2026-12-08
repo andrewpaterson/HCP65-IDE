@@ -68,19 +68,19 @@ friend class CIDEScript;
 CONSTRUCTABLE(CIDENavigator);
 DESTRUCTABLE(CIDENavigator);
 protected:
-	Ptr<CMenuContainer>	mpNavigateMenu;
-	Ptr<CGoToDialog>	mpGoTo;  //While Go to Class, File or Symbol is shown.
-	CChars				mszGoToPattern;  //What was typed in Go to last.
-	int32				miGoToFileIcon;  //The dialog's first file icon, by ESourceFileKind from it.
-	int32				maiGoToSymbolIcons[IST_Count];
-	int32				miQueuedGoTo;  //The Go to tab posted to be shown at the next tick (ShowQueuedGoTo).
-	Ptr<CIDEChooser>	mpTargets;  //The chooser of a "go to" with several targets.
+	Ptr<CMenuContainer>			mpNavigateMenu;
+	Ptr<CGoToDialog>			mpGoTo;  //While Go to Class, File or Symbol is shown.
+	CChars						mszGoToPattern;  //What was typed in Go to last.
+	int32						miGoToFileIcon;  //The dialog's first file icon, by ESourceFileKind from it.
+	int32						maiGoToSymbolIcons[IST_Count];
+	int32						miQueuedGoTo;  //The Go to tab posted to be shown at the next tick (ShowQueuedGoTo).
+	Ptr<CIDEChooser>			mpTargets;  //The chooser of a "go to" with several targets.
 	Ptr<CIDELocationPreview>	mpGoToPreview;  //Fills the Go to dialog's preview, while it is shown.
-	CArrayChars			maszRecentClasses;  //The keys of what Go to Class went to, the last one last,
-	CArrayChars			maszRecentSymbols;  //and Go to Symbol: the workspace's user's (its .hcp65user).
-	CArrayChars			maszRecentActions;  //The names of the commands Go to Action ran, the last one last: the settings'.
-	CChars				mszQueuedAction;  //The command Go to Action chose, run at the next tick.
-	Ptr<CPromptPopup>	mpPrompt;  //Go to Line's, made when it is first shown.
+	CArrayChars					maszRecentClasses;  //The keys of what Go to Class went to, the last one last,
+	CArrayChars					maszRecentSymbols;  //and Go to Symbol: the workspace's user's (its .hcp65user).
+	CArrayChars					maszRecentActions;  //The names of the commands Go to Action ran, the last one last: the settings'.
+	CChars						mszQueuedAction;  //The command Go to Action chose, run at the next tick.
+	Ptr<CPromptPopup>			mpPrompt;  //Go to Line's, made when it is first shown.
 
 public:
 	void	Init(CIDEContent* pcContent);

@@ -222,7 +222,7 @@ void CIDEEncapsulateField::ReadUses(SIDEEncapsulation* psDest)
 	CIDECodeModel*					pcModel;
 	CIDERefactorUnit				cUnit;
 	CTextFile						cFile;
-	CIDEFileTexts*					pcTexts;
+	CWorkspaceFileTexts*			pcTexts;
 	CArrayIDELocations				asLocations;
 	CArrayChars						aszFiles;
 	SIDELocation*					psLocation;
@@ -397,7 +397,7 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 	CIDECodeModel*					pcModel;
 	CIDERefactorUnit				cUnit;
 	CTextFile						cFile;
-	CIDEFileTexts*					pcTexts;
+	CWorkspaceFileTexts*			pcTexts;
 	CArrayIDELocations				asLocations;
 	SIDELocation*					psLocation;
 	CCPPSyntaxDeclarator*			pcDeclarator;

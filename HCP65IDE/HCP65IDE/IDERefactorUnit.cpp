@@ -558,18 +558,18 @@ void CIDERefactorUnit::Kill(void)
 // have there.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, const char* szFileName, bool bCheck, CCPPTarget* pcTarget)
+bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, bool bCheck, CCPPTarget* pcTarget)
 {
-	CTextFile	cFile;
-	CTextFile	cUnitFile;
-	const char*	szText;
-	const char*	szUnitText;
-	size		uiLength;
-	size		uiProject;
-	size		uiUnitProject;
-	CChars		szUnit;
+	CTextFile		cFile;
+	CTextFile		cUnitFile;
+	const char*		szText;
+	const char*		szUnitText;
+	size			uiLength;
+	size			uiProject;
+	size			uiUnitProject;
+	CChars			szUnit;
 	ESourceFileKind	eType;
-	bool		bResult;
+	bool			bResult;
 
 	mpcModel = pcModel;
 	mszFileName.Set(szFileName);
@@ -1065,7 +1065,7 @@ void InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToke
 // (CWorkspaceIndex::SetHeaderText).
 //
 //////////////////////////////////////////////////////////////////////////
-size CountIDETrialErrors(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText)
+size CountIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText)
 {
 	CIDETrialTexts		cTexts;
 	CIDERefactorUnit	cUnit;

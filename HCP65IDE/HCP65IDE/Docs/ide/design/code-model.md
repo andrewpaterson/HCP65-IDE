@@ -305,7 +305,7 @@ holds the index's own memory: [`CIDECodeModel::FindDefinition`], [`CIDECodeModel
 [`CIDECodeModel::FindRenameTarget`], [`CIDECodeModel::FindOverriders`], [`CIDECodeModel::FindImplementations`],
 [`CIDECodeModel::FindSuperMethods`], [`CIDECodeModel::FindCallers`], [`CIDECodeModel::FindClassBases`],
 [`CIDECodeModel::FindGoToSymbols`] and the rest.  The `#include` queries read the files' texts, not the index, and
-find an `#include` as the compiler would ([`CIDECodeModel::FindIncludeFile`]: beside the includer for `""`, then
+find an `#include` as the compiler would ([`CWorkspaceIndex::FindIncludeFile`]: beside the includer for `""`, then
 the project's directories, then the system's), so Rename File and Optimise #includes change only the `#include`s
 that find the file.
 

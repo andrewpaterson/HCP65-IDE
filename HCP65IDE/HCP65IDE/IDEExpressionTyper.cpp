@@ -27,7 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A file's text from the disk, for the edits thread, which mustn't ask the editors.
-class CIDEDiskTexts : public CIDEFileTexts
+class CIDEDiskTexts : public CWorkspaceFileTexts
 {
 public:
 	bool GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) override

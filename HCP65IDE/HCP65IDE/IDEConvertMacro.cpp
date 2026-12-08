@@ -495,7 +495,7 @@ void CIDEConvertMacro::ReadDefine(const char* szText, size uiLine, size uiName, 
 void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* puiDefines)
 {
 	CIDECodeModel*				pcModel;
-	CIDEFileTexts*				pcTexts;
+	CWorkspaceFileTexts*		pcTexts;
 	CArrayIDELocations			asLocations;
 	SIDELocation*				psLocation;
 	SIDEMacroUse*				psUse;
@@ -691,18 +691,18 @@ void CIDEConvertMacro::FindUses(const char* szName, SIDEMacro* psDest, size* pui
 //////////////////////////////////////////////////////////////////////////
 bool CIDEConvertMacro::FindDefine(const char* szName, SIDELocation* psDest)
 {
-	CIDECodeModel*	pcModel;
-	CIDEFileTexts*	pcTexts;
-	CTextFile		cFile;
-	ESourceFileKind	eType;
-	const char*		szFileName;
-	const char*		szText;
-	const char*		szFound;
-	size			uiLength;
-	size			uiNameLength;
-	size			uiAt;
-	size			p;
-	size			i;
+	CIDECodeModel*			pcModel;
+	CWorkspaceFileTexts*	pcTexts;
+	CTextFile				cFile;
+	ESourceFileKind			eType;
+	const char*				szFileName;
+	const char*				szText;
+	const char*				szFound;
+	size					uiLength;
+	size					uiNameLength;
+	size					uiAt;
+	size					p;
+	size					i;
 
 	pcModel = mpcContent->GetCodeModel();
 	uiNameLength = strlen(szName);
@@ -978,16 +978,16 @@ bool CIDEConvertMacro::AppendValueType(CIDERefactorUnit* pcUnit, CCPPSyntax* pcE
 //////////////////////////////////////////////////////////////////////////
 size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayChars* paszMore)
 {
-	CIDECodeModel*	pcModel;
-	CIDEFileTexts*	pcTexts;
-	CArrayChars		aszFiles;
-	CTextFile		cFile;
-	const char*		szText;
-	size			uiLength;
-	size			uiErrors;
-	size			uiFile;
-	size			i;
-	bool			bHeader;
+	CIDECodeModel*			pcModel;
+	CWorkspaceFileTexts*	pcTexts;
+	CArrayChars				aszFiles;
+	CTextFile				cFile;
+	const char*				szText;
+	size					uiLength;
+	size					uiErrors;
+	size					uiFile;
+	size					i;
+	bool					bHeader;
 
 	pcModel = mpcContent->GetCodeModel();
 	pcTexts = &mpcContent->GetDocuments();
@@ -1084,24 +1084,24 @@ bool CIDEConvertMacro::CheckConverted(SIDEMacro* psMacro, size uiStart, size uiE
 //////////////////////////////////////////////////////////////////////////
 void CIDEConvertMacro::FindConstantConversion(SIDEMacro* psMacro)
 {
-	CIDECodeModel*		pcModel;
-	CIDEFileTexts*		pcTexts;
-	CIDETrialTexts		cTrial;
-	CIDERefactorUnit	cUnit;
-	CCPPSyntax*			pcNode;
-	SIDEMacroUse*		psUse;
-	CTextFile			cFile;
-	CChars				szNew;
-	CChars				szType;
-	const char*			szText;
-	size				uiLength;
-	size				uiBefore;
-	size				uiAfter;
-	size				i;
-	int32				iFirst;
-	int32				iLast;
-	int					iColumn;
-	bool				bString;
+	CIDECodeModel*			pcModel;
+	CWorkspaceFileTexts*	pcTexts;
+	CIDETrialTexts			cTrial;
+	CIDERefactorUnit		cUnit;
+	CCPPSyntax*				pcNode;
+	SIDEMacroUse*			psUse;
+	CTextFile				cFile;
+	CChars					szNew;
+	CChars					szType;
+	const char*				szText;
+	size					uiLength;
+	size					uiBefore;
+	size					uiAfter;
+	size					i;
+	int32					iFirst;
+	int32					iLast;
+	int						iColumn;
+	bool					bString;
 
 	pcModel = mpcContent->GetCodeModel();
 	pcTexts = &mpcContent->GetDocuments();
@@ -1396,16 +1396,16 @@ void CIDEConvertMacro::CheckMacroBody(SIDEMacro* psMacro, CArrayInt* paiCounts)
 //////////////////////////////////////////////////////////////////////////
 size CIDEConvertMacro::ReadMacroUses(SIDEMacro* psMacro, CArrayInt* paiCounts, CArrayChars* paszVectors, bool* pbStatement)
 {
-	CIDEFileTexts*		pcTexts;
-	CIDERefactorUnit	cUnit;
-	SIDEMacroUse*		psUse;
-	CTextFile			cFile;
-	CArrayChars			aszChecked;
-	const char*			szText;
-	size				uiLength;
-	size				uiUses;
-	size				i;
-	size				j;
+	CWorkspaceFileTexts*	pcTexts;
+	CIDERefactorUnit		cUnit;
+	SIDEMacroUse*			psUse;
+	CTextFile				cFile;
+	CArrayChars				aszChecked;
+	const char*				szText;
+	size					uiLength;
+	size					uiUses;
+	size					i;
+	size					j;
 
 	pcTexts = &mpcContent->GetDocuments();
 	aszChecked.Init();

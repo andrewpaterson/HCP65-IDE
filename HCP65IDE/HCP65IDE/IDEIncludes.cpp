@@ -96,194 +96,8 @@ void SIDEIncludePlan::Kill(void)
 		asUses.Get(i)->Kill();
 	}
 	asUses.Kill();
-	KillIDEIncludes(&asIncludes);
+	KillWorkspaceIncludes(&asIncludes);
 	szFileName.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEIncludeGraph::Init(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts)
-{
-	mpcModel = pcModel;
-	mpcTexts = pcTexts;
-	masFiles.Init();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEIncludeGraph::Kill(void)
-{
-	size	i;
-
-	for (i = 0; i < masFiles.NumElements(); i++)
-	{
-		masFiles.Get(i)->aiIncludes.Kill();
-		masFiles.Get(i)->szFileName.Kill();
-	}
-	masFiles.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A file's number here, given one if it has none.
-//
-//////////////////////////////////////////////////////////////////////////
-int CIDEIncludeGraph::Get(const char* szFileName)
-{
-	SIDEGraphFile*	psFile;
-	size			i;
-
-	for (i = 0; i < masFiles.NumElements(); i++)
-	{
-		if (StringInsensitiveCompare(masFiles.Get(i)->szFileName.Text(), szFileName) == 0)
-		{
-			return (int)i;
-		}
-	}
-	psFile = masFiles.Add();
-	psFile->szFileName.Init(szFileName);
-	psFile->bRead = false;
-	psFile->bOpaque = false;
-	psFile->aiIncludes.Init();
-	return (int)(masFiles.NumElements() - 1);
-}
-
-
-char* CIDEIncludeGraph::GetFileName(int iFile) { return masFiles.Get((size)iFile)->szFileName.Text(); }
-bool CIDEIncludeGraph::IsOpaque(int iFile) { return masFiles.Get((size)iFile)->bOpaque; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The files a file #includes, read from its text once.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEIncludeGraph::Read(int iFile)
-{
-	CTextFile			cFile;
-	CArrayIDEIncludes	asIncludes;
-	SIDEInclude*		psInclude;
-	CChars				szFileName;
-	const char*			szText;
-	size				uiLength;
-	size				i;
-	int					iIncluded;
-
-	if (masFiles.Get((size)iFile)->bRead)
-	{
-		return;
-	}
-	masFiles.Get((size)iFile)->bRead = true;
-	if (masFiles.Get((size)iFile)->bOpaque)
-	{
-		return;
-	}
-
-	szFileName.Init(masFiles.Get((size)iFile)->szFileName);
-	cFile.Init();
-	if (mpcTexts->GetFileText(szFileName.Text(), &cFile, &szText, &uiLength))
-	{
-		asIncludes.Init();
-		mpcModel->FindIncludesIn(szFileName.Text(), szText, &asIncludes);
-		for (i = 0; i < asIncludes.NumElements(); i++)
-		{
-			psInclude = asIncludes.Get(i);
-			if (psInclude->szFileName.Empty())
-			{
-				continue;
-			}
-			iIncluded = Get(psInclude->szFileName.Text());
-			if (psInclude->bSystem && !masFiles.Get((size)iIncluded)->bRead)
-			{
-				masFiles.Get((size)iIncluded)->bOpaque = true;
-			}
-			masFiles.Get((size)iFile)->aiIncludes.AddIfUnique(iIncluded);
-		}
-		KillIDEIncludes(&asIncludes);
-	}
-	cFile.Kill();
-	szFileName.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Every file iFrom reaches through #includes (not itself, unless one of
-// them #includes it), added to paiDest.  The #includes that iCutFrom has
-// of the files of paiCutTo aren't followed (if it isn't NULL): what would
-// be reached without them.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEIncludeGraph::FindReached(int iFrom, int iCutFrom, CArrayInt* paiCutTo, CArrayInt* paiDest)
-{
-	CArrayInt	aiStack;
-	CArrayChar	acSeen;
-	size		i;
-	size		j;
-	int			iFile;
-	int			iIncluded;
-	bool		bCut;
-
-	acSeen.Init();
-	aiStack.Init();
-	aiStack.Add(iFrom);
-	while (aiStack.NumElements() > 0)
-	{
-		iFile = aiStack.GetValue(aiStack.NumElements() - 1);
-		aiStack.RemoveAt(aiStack.NumElements() - 1);
-		Read(iFile);
-		for (i = 0; i < masFiles.Get((size)iFile)->aiIncludes.NumElements(); i++)
-		{
-			iIncluded = masFiles.Get((size)iFile)->aiIncludes.GetValue(i);
-			bCut = false;
-			for (j = 0; paiCutTo && (iFile == iCutFrom) && (j < paiCutTo->NumElements()) && !bCut; j++)
-			{
-				bCut = (paiCutTo->GetValue(j) == iIncluded);
-			}
-			while (acSeen.NumElements() < masFiles.NumElements())
-			{
-				acSeen.Add(0);
-			}
-			if (bCut || acSeen.GetValue((size)iIncluded))
-			{
-				continue;
-			}
-			acSeen.SetValue((size)iIncluded, 1);
-			paiDest->Add(iIncluded);
-			aiStack.Add(iIncluded);
-		}
-	}
-	aiStack.Kill();
-	acSeen.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEIncludeGraph::Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutTo)
-{
-	CArrayInt	aiReached;
-	size		i;
-	bool		bReaches;
-
-	aiReached.Init();
-	FindReached(iFrom, iCutFrom, paiCutTo, &aiReached);
-	bReaches = false;
-	for (i = 0; (i < aiReached.NumElements()) && !bReaches; i++)
-	{
-		bReaches = (aiReached.GetValue(i) == iTo);
-	}
-	aiReached.Kill();
-	return bReaches;
 }
 
 
@@ -523,7 +337,7 @@ static size FindIDEIncludeTop(const char* szText)
 // #if, or where its first goes.
 //
 //////////////////////////////////////////////////////////////////////////
-static size FindIDEIncludePlace(CArrayIDEIncludes* pasIncludes, const char* szText)
+static size FindIDEIncludePlace(CArrayWorkspaceIncludes* pasIncludes, const char* szText)
 {
 	size	i;
 
@@ -657,7 +471,7 @@ bool CIDEIncludes::AppendForwardDeclaration(const char* szKey, const char* szDec
 // is one too, which only keeps an #include that could have gone.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEIncludes::FindUsedMacro(CIDEIncludeGraph* pcGraph, int iInclude, const char* szText, CChars* pszDest)
+bool CIDEIncludes::FindUsedMacro(CIncludeGraph* pcGraph, int iInclude, const char* szText, CChars* pszDest)
 {
 	CArrayInt	aiFiles;
 	CTextFile	cFile;
@@ -799,7 +613,7 @@ void CIDEIncludes::SortDependants(SIDEIncludePlan* psPlan)
 // that isn't named through anything (after a ., a -> or a ::).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEIncludes::FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* pcUnit, CIDEIncludeGraph* pcGraph, const char* szText)
+void CIDEIncludes::FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* pcUnit, CIncludeGraph* pcGraph, const char* szText)
 {
 	CIDECodeModel*		pcModel;
 	CCPPErrors*			pcErrors;
@@ -866,31 +680,31 @@ void CIDEIncludes::FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* p
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 {
-	CIDECodeModel*		pcModel;
-	CIDEFileTexts*		pcTexts;
-	CIDERefactorUnit	cUnit;
-	CIDEIncludeGraph	cGraph;
-	CTextFile			cFile;
-	CArrayIDENeeds		asNeeds;
-	CArrayInt			aiNodes;
-	CArrayInt			aiReached;
-	CArrayInt			aiCredits;
-	CArrayInt			aiOthers;
-	SIDENeed*			psNeed;
-	SIDEInclude*		psInclude;
-	SIDEIncludeUse*		psUse;
-	CChars				szLine;
-	CChars				szMacro;
-	const char*			szText;
-	size				uiLength;
-	size				i;
-	size				j;
-	size				k;
-	int					iFile;
-	int					iDeclared;
-	int					iProvider;
-	bool				bForward;
-	bool				bHeader;
+	CIDECodeModel*			pcModel;
+	CWorkspaceFileTexts*	pcTexts;
+	CIDERefactorUnit		cUnit;
+	CIncludeGraph			cGraph;
+	CTextFile				cFile;
+	CArrayWorkspaceNeeds	asNeeds;
+	CArrayInt				aiNodes;
+	CArrayInt				aiReached;
+	CArrayInt				aiCredits;
+	CArrayInt				aiOthers;
+	SWorkspaceNeed*			psNeed;
+	SWorkspaceInclude*		psInclude;
+	SIDEIncludeUse*			psUse;
+	CChars					szLine;
+	CChars					szMacro;
+	const char*				szText;
+	size					uiLength;
+	size					i;
+	size					j;
+	size					k;
+	int						iFile;
+	int						iDeclared;
+	int						iProvider;
+	bool					bForward;
+	bool					bHeader;
 
 	if (!CanOptimise())
 	{
@@ -1061,7 +875,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 			psUse->szWhy.Append((aiCredits.GetValue(i) > 1) ? " come from it" : " comes from it");
 		}
 	}
-	KillIDENeeds(&asNeeds);
+	KillWorkspaceNeeds(&asNeeds);
 	aiOthers.Kill();
 	aiCredits.Kill();
 	aiNodes.Kill();
@@ -1087,25 +901,25 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 //////////////////////////////////////////////////////////////////////////
 void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 {
-	CIDECodeModel*		pcModel;
-	CIDEIncludeGraph	cGraph;
-	CArrayIDENeeds		asNeeds;
-	CArrayInt			aiCut;
-	CArrayInt			aiKept;
-	CArrayInt			aiLost;
-	CArrayInt			aiReached;
-	CArrayChars			aszLost;
-	SIDENeed*			psNeed;
-	SIDEInclude*		psInclude;
-	SIDEIncludeUse*		psUse;
-	size				i;
-	size				j;
-	size				k;
-	int					iFile;
-	int					iUser;
-	int					iLost;
-	bool				bHas;
-	bool				bAgain;
+	CIDECodeModel*			pcModel;
+	CIncludeGraph			cGraph;
+	CArrayWorkspaceNeeds	asNeeds;
+	CArrayInt				aiCut;
+	CArrayInt				aiKept;
+	CArrayInt				aiLost;
+	CArrayInt				aiReached;
+	CArrayChars				aszLost;
+	SWorkspaceNeed*			psNeed;
+	SWorkspaceInclude*		psInclude;
+	SIDEIncludeUse*			psUse;
+	size					i;
+	size					j;
+	size					k;
+	int						iFile;
+	int						iUser;
+	int						iLost;
+	bool					bHas;
+	bool					bAgain;
 
 	psPlan->aszDependants.ReInit();
 	psPlan->aszDependantHeaders.ReInit();
@@ -1208,7 +1022,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 				psPlan->aszDependantHeaders.Add(psNeed->szDeclared.Text());
 			}
 		}
-		KillIDENeeds(&asNeeds);
+		KillWorkspaceNeeds(&asNeeds);
 		aszLost.Kill();
 		SortDependants(psPlan);
 	}
@@ -1246,7 +1060,7 @@ typedef CArrayTemplate<SIDEOrderedInclude>	CArrayIDEOrderedIncludes;
 //////////////////////////////////////////////////////////////////////////
 void CIDEIncludes::OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszLibraryFiles, CArrayChars* paszFileLibraries, CArrayChars* paszDest)
 {
-	CIDEIncludeGraph			cGraph;
+	CIncludeGraph				cGraph;
 	Ptr<COrderer>				pOrderer;
 	Ptr<CArray<CString>>		pLibraries;
 	Ptr<CArray<CBaseObject>>	pOrdered;
@@ -1343,13 +1157,13 @@ void CIDEIncludes::OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszL
 // edit, if the file has no #include outside an #if.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, CArrayIDEIncludes* pasIncludes, CArrayInt* paiGone, CArrayChars* paszAdded, bool bSort, CIDETextEdits* pcEdits, size* puiFirst, size* puiLast,
+bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasIncludes, CArrayInt* paiGone, CArrayChars* paszAdded, bool bSort, CIDETextEdits* pcEdits, size* puiFirst, size* puiLast,
 									bool* pbReordered)
 {
 	CIDECodeModel*				pcModel;
 	CArrayIDEOrderedIncludes	asEntries;
 	SIDEOrderedInclude*			psEntry;
-	SIDEInclude*				psInclude;
+	SWorkspaceInclude*			psInclude;
 	CArrayChars					aszLibraries;
 	CArrayChars					aszOrdered;
 	CArrayChars					aszLibraryFiles;
@@ -1699,17 +1513,17 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFileName, const char* szText, CIDETextEdits* pcEdits)
 {
-	CIDECodeModel*		pcModel;
-	CArrayIDEIncludes	asIncludes;
-	CArrayChars			aszAdded;
-	CChars				szAdded;
-	CChars				szName;
-	size				uiFirst;
-	size				uiLast;
-	size				i;
-	size				j;
-	bool				bHas;
-	bool				bReordered;
+	CIDECodeModel*			pcModel;
+	CArrayWorkspaceIncludes	asIncludes;
+	CArrayChars				aszAdded;
+	CChars					szAdded;
+	CChars					szName;
+	size					uiFirst;
+	size					uiLast;
+	size					i;
+	size					j;
+	bool					bHas;
+	bool					bReordered;
 
 	pcModel = mpcContent->GetCodeModel();
 	asIncludes.Init();
@@ -1743,7 +1557,7 @@ bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFil
 	}
 	aszAdded.Kill();
 	szAdded.Kill();
-	KillIDEIncludes(&asIncludes);
+	KillWorkspaceIncludes(&asIncludes);
 	return bHas;
 }
 
@@ -2071,12 +1885,12 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 //////////////////////////////////////////////////////////////////////////
 char* CIDEIncludes::PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest)
 {
-	CIDECodeModel*	pcModel;
-	SIDEInclude*	psInclude;
-	SIDEIncludeUse*	psUse;
-	CChars			szName;
-	size			i;
-	size			j;
+	CIDECodeModel*		pcModel;
+	SWorkspaceInclude*	psInclude;
+	SIDEIncludeUse*		psUse;
+	CChars				szName;
+	size				i;
+	size				j;
 
 	pcModel = mpcContent->GetCodeModel();
 	pszDest->Append("Optimise #includes: ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->AppendNewLine();

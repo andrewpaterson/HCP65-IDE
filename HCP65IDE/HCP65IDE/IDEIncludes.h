@@ -62,7 +62,7 @@ typedef CArrayTemplate<SIDEIncludeUse>	CArrayIDEIncludeUses;
 struct SIDEIncludePlan
 {
 	CChars					szFileName;
-	CArrayIDEIncludes		asIncludes;		//Its #includes, as it writes them,
+	CArrayWorkspaceIncludes	asIncludes;		//Its #includes, as it writes them,
 	CArrayIDEIncludeUses	asUses;			//and what becomes of each.
 	CArrayChars				aszAdded;		//The headers it is given an #include of (their files),
 	CArrayChars				aszAddedWhy;	//and what comes from each.
@@ -78,46 +78,10 @@ struct SIDEIncludePlan
 };
 
 
-struct SIDEGraphFile
-{
-	CChars		szFileName;
-	bool		bRead;
-	bool		bOpaque;		//Found by a <> #include: what it #includes isn't followed.
-	CArrayInt	aiIncludes;
-};
-
-
-typedef CArrayTemplate<SIDEGraphFile>	CArrayIDEGraphFiles;
-
-
-//Which file #includes which, read from the files' texts as it is asked (every #include a text writes, whatever #if
-//it is in).  A file a <> #include finds is a leaf: the compiler's own headers aren't followed.
-class CIDEIncludeGraph
-{
-protected:
-	CIDECodeModel*		mpcModel;
-	CIDEFileTexts*		mpcTexts;
-	CArrayIDEGraphFiles	masFiles;
-
-public:
-	void	Init(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts);
-	void	Kill(void);
-
-	int		Get(const char* szFileName);
-	char*	GetFileName(int iFile);
-	bool	IsOpaque(int iFile);
-	void	FindReached(int iFrom, int iCutFrom, CArrayInt* paiCutTo, CArrayInt* paiDest);
-	bool	Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutTo);
-
-protected:
-	void	Read(int iFile);
-};
-
-
 //A file's #includes put right (Refactorings.txt, 15; Refactor's Optimise #includes, Ctrl+Alt+O, IntelliJ IDEA's
 //Optimize Imports), for the file in the editor:
 //  - an #include nothing the file names comes from is removed.  What the file names, and which file declares each
-//    thing, is the index's answer (CIDECodeModel::FindNeeds); a thing declared in a header an #include only reaches
+//    thing, is the index's answer (CWorkspaceIndex::FindNeeds); a thing declared in a header an #include only reaches
 //    (through the #includes of what it finds) counts for that #include if the file has none of the header itself.
 //    One whose macros the file uses is kept (the #defines are read from the texts: a macro isn't a need);
 //  - an #include only classes come from, each named only as a pointer or a reference, becomes their forward
@@ -167,12 +131,12 @@ protected:
 	void	OptimiseQueued(void);
 	bool	IsOnlyPointedTo(CIDERefactorUnit* pcUnit, const char* szFileName, const char* szKey);
 	bool	AppendForwardDeclaration(const char* szKey, const char* szDeclared, CChars* pszDest);
-	bool	FindUsedMacro(CIDEIncludeGraph* pcGraph, int iInclude, const char* szText, CChars* pszDest);
-	void	FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* pcUnit, CIDEIncludeGraph* pcGraph, const char* szText);
+	bool	FindUsedMacro(CIncludeGraph* pcGraph, int iInclude, const char* szText, CChars* pszDest);
+	void	FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* pcUnit, CIncludeGraph* pcGraph, const char* szText);
 	void	SortDependants(SIDEIncludePlan* psPlan);
 	void	FindDependants(SIDEIncludePlan* psPlan);
 	void	MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETextEdits* pcEdits);
-	bool	MakeOrderedEdits(const char* szFileName, const char* szText, CArrayIDEIncludes* pasIncludes, CArrayInt* paiGone, CArrayChars* paszAdded, bool bSort, CIDETextEdits* pcEdits, size* puiFirst, size* puiLast, bool* pbReordered);
+	bool	MakeOrderedEdits(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasIncludes, CArrayInt* paiGone, CArrayChars* paszAdded, bool bSort, CIDETextEdits* pcEdits, size* puiFirst, size* puiLast, bool* pbReordered);
 	void	OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszLibraryFiles, CArrayChars* paszFileLibraries, CArrayChars* paszDest);
 	bool	MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFileName, const char* szText, CIDETextEdits* pcEdits);
 	size	CountErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText);

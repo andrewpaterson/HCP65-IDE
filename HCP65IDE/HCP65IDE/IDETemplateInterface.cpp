@@ -906,7 +906,7 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const char* szName, CIDEFileEdits* pcFiles, CArrayChars* paszClasses)
 {
 	CIDECodeModel*			pcModel;
-	CIDEIncludeGraph		cGraph;
+	CIncludeGraph			cGraph;
 	CArrayIDELocations		asLocations;
 	SIDELocation*			psLocation;
 	SIDELocation*			psDefinition;

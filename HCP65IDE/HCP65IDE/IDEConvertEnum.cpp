@@ -738,7 +738,7 @@ void CIDEConvertEnum::FindFileCasts(const char* szFileName, SIDEEnumConversion* 
 void CIDEConvertEnum::FindCasts(SIDEEnumConversion* psDest)
 {
 	CIDECodeModel*		pcModel;
-	CIDEIncludeGraph	cGraph;
+	CIncludeGraph		cGraph;
 	CArrayChars			aszSeen;
 	const char*			szFileName;
 	size				i;
