@@ -198,6 +198,24 @@ size CWorkspaceIndex::FindProjectOfFile(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The workspace's projects, numbered as FindProjectOfFile numbers them,
+// and each one's name as its solution gives it.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::NumProjects(void)
+{
+	return mpcWorkspace->NumProjects();
+}
+
+
+const char* CWorkspaceIndex::GetProjectName(size uiProject)
+{
+	return mpcWorkspace->GetSolutionProject(uiProject)->GetName();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The workspace's projects' files, each once by its full path, in the
 // projects' order: what Go to File searches, what Go to Class and Go to
 // Symbol show symbols from, and what Rename can edit.

@@ -235,6 +235,8 @@ public:
 	bool			IndexPage(const char* szFileName, const char* szText);
 	size			NumPages(void);
 	size			FindProjectOfFile(const char* szFileName);
+	size			NumProjects(void);
+	const char*		GetProjectName(size uiProject);
 	size			NumProjectFiles(void);
 	const char*		GetProjectFile(size uiIndex);
 	virtual void	ForgetProjectFiles(void);

@@ -71,6 +71,24 @@ Analysed 5 files: 0 warnings, 2 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// LibA's A.cpp #includes LibB's B.h and LibB's B.cpp LibA's A.h: a
+// cycle, broken at the first edge with the fewest #includes (one each).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLayerViolationCycle(void)
+{
+	CChars	sz;
+
+	AssertString("\
+LibA/A.cpp:2:11: note: [LayerViolation] LibA #includes LibB's B.h, but LibB reaches LibA too (LibB > LibA): neither is below the other.  Of the cycle's #includes these are the fewest: move what they need into LibA, or below both.\n\
+Analysed 5 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  LayerViolation (review): 1\n", AnalyseIncludesSolution("LayerViolation", &sz));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeChecks(void)
@@ -78,6 +96,7 @@ void TestIncludeChecks(void)
 	BeginTests();
 
 	TestHeaderIncludeCycleFound();
+	TestLayerViolationCycle();
 
 	TestStatistics();
 }

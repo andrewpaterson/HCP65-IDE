@@ -60,6 +60,9 @@
     <ClCompile Include="HeaderIncludeCycle.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="LayerViolation.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="ThreadModel.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -201,6 +204,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="HeaderIncludeCycle.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="LayerViolation.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ThreadModel.h">

@@ -65,6 +65,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VirtualNearMiss.h"
 #include "StaleCommentName.h"
 #include "HeaderIncludeCycle.h"
+#include "LayerViolation.h"
 #include "ThreadRoleInspection.h"
 #include "SharedPool.h"
 #include "LockConsistency.h"
@@ -158,7 +159,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[41];
+	CInspection*	apcInspections[42];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -202,7 +203,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[38] = NewMalloc<CVirtualNearMiss>();
 	apcInspections[39] = NewMalloc<CStaleCommentName>();
 	apcInspections[40] = NewMalloc<CHeaderIncludeCycle>();
-	for (i = 0; i < 41; i++)
+	apcInspections[41] = NewMalloc<CLayerViolation>();
+	for (i = 0; i < 42; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

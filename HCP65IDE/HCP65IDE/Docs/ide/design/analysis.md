@@ -48,6 +48,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
+| [`CLayerViolation`] | Projects whose files #include each other's headers. |
 | [`CThreadModel`] | Each function's threads, from the [`BaseLib/ThreadRole.h`] marks, and each thread's starts and waits: what the three thread checks share. |
 | [`CThreadRoleInspection`] | A job that waits for its own thread. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
@@ -855,6 +856,21 @@ itself has a message of its own.
 Measured 2026-12-08 (Release): none in HCP65-IDE; 3 in CommonLibraries, all real and all a header that #includes
 itself ([`BaseLib/IntAndPointer.h`], `InputLib/InputCategory.h`, `JavaParserLib/JavaSyntaxMemory.h`). No two headers
 #include each other. Review.
+
+## LayerViolation
+
+The plan's rule, an #include of a project the including project doesn't reference, can't be read here: no library's
+`.vcxproj` references another (only the programs' do), so every #include between libraries would break it. Question 24
+(2026-12-08) settled on the layers the #includes themselves make. [`CLayerViolation::FindEdges`] reads every project
+file's #includes and keeps, for each project that #includes another's file ([`CWorkspaceIndex::FindProjectOfFile`]),
+one edge with its first #include and how many there are; <> #includes and files of no project aren't edges. Then, while
+any edge is in a cycle (its far project reaches its near one, [`CLayerViolation::FindPath`]), the one with the fewest
+#includes is reported, with the way back round, and taken out: the fewest #includes to move to give the projects an
+order.
+
+Measured 2026-12-08 (Release): none in HCP65-IDE or CommonLibraries, whose libraries are layered (BaseLib, then
+StandardLib and ThreadLib, then the rest; a grep of their #includes agrees). It stays to catch a cycle as it is
+written. Review.
 
 ## ThreadRole, SharedPool and LockConsistency
 

@@ -1107,6 +1107,8 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      LayerViolation: no library's .vcxproj has a ProjectReference (only programs do), so "a project the including
      project doesn't reference" would be every #include between libraries.  Question 24, decided 2026-12-08: an
      #include that closes a cycle between libraries instead.
+     LayerViolation done 2026-12-08, Review: projects whose files #include each other's, each cycle broken where it
+     has the fewest #includes.  None in either (the libraries are layered); kept to catch one as it is written.
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
      function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the
