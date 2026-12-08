@@ -102,6 +102,7 @@
     <ClCompile Include="TestCloneInconsistency.cpp" />
     <ClCompile Include="TestRepeatedExpression.cpp" />
     <ClCompile Include="TestRepeatedPattern.cpp" />
+    <ClCompile Include="TestThreadRole.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

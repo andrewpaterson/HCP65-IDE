@@ -1,0 +1,221 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __THREAD_MODEL_H__
+#define __THREAD_MODEL_H__
+#include "BaseLib/Chars.h"
+#include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayInt64.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/HashMapPrimitiveTemplate.h"
+#include "CppCompilerLib/CPPIndex.h"
+
+
+#define THREAD_MODEL_WINDOW			0		//The program's main thread, which no mark names.
+#define THREAD_MODEL_MAX_THREADS	64		//A set of threads is a bit each in an int64.
+#define THREAD_MODEL_MAX_OVERRIDES	4		//A virtual with more overrides calls only itself: CBaseObject::Free's hundreds
+											//would make every function reach every other.
+
+
+//What a symbol is to the model (CThreadModel::maiFlags).
+#define THREAD_MODEL_POOL_CLASS		0x01	//CJobs, a class derived from it, or CNativeThread.
+#define THREAD_MODEL_SLOT			0x02	//A field or variable of a pool class or a pointer to one.
+#define THREAD_MODEL_PARAMETER		0x04	//A function with a parameter of a pool class or a pointer to one.
+
+
+//A name a function's body refers to, from the index: its symbol, its usage (ECPPUsageType) and its place.
+struct SThreadModelReference
+{
+	int32	iContainer;
+	uint32	uiFile;
+	int32	iLine;
+	int32	iColumn;
+	int32	iLength;
+	int32	iSymbol;
+	uint8	uiUsage;
+};
+
+
+//A call: the function calling, the one called (an override of a virtual called is called too) and the call's place.
+struct SThreadModelCall
+{
+	int32	iCaller;
+	int32	iCalled;
+	uint32	uiFile;
+	int32	iLine;
+	int32	iColumn;
+};
+
+
+//Where the threads a pool operation acts on come from: a slot (a thread object or a pool pointer), the pool
+//parameter of the function it is in, or a thread a mark names.
+enum EThreadModelSource
+{
+	TMS_None,
+	TMS_Slot,
+	TMS_Parameter,
+	TMS_Thread,
+};
+
+
+//A start (a function given to a thread object's Run or Start, or to a THREAD_RUNS function) or a wait (a thread
+//object's Wait or Join, or a call of a THREAD_WAITS function) in a function, before its threads are known.
+struct SThreadModelOperation
+{
+	bool				bStart;
+	int32				iContainer;		//The function it is in.
+	int32				iCalled;		//Run, Start, Wait, Join, or the marked function.
+	int32				iFunction;		//A start's function, -1 for a wait.
+	EThreadModelSource	eSource;
+	int32				iSource;		//The slot's symbol, the function, or the thread.
+	uint32				uiFile;
+	int32				iLine;
+	int32				iColumn;
+};
+
+
+//The threads a pool slot or parameter takes from another (SetJobs, an assignment).
+struct SThreadModelFlow
+{
+	EThreadModelSource	eFrom;
+	int32				iFrom;
+	EThreadModelSource	eTo;
+	int32				iTo;
+};
+
+
+//A start or a wait with its threads worked out.
+struct SThreadModelPlace
+{
+	int32	iContainer;
+	int32	iCalled;
+	int32	iFunction;		//A start's function, -1 for a wait.
+	int32	iThread;
+	uint32	uiFile;
+	int32	iLine;
+	int32	iColumn;
+};
+
+
+typedef CArrayTemplate<SThreadModelReference>	CArrayThreadModelReferences;
+typedef CArrayTemplate<SThreadModelCall>		CArrayThreadModelCalls;
+typedef CArrayTemplate<SThreadModelOperation>	CArrayThreadModelOperations;
+typedef CArrayTemplate<SThreadModelFlow>		CArrayThreadModelFlows;
+typedef CArrayTemplate<SThreadModelPlace>		CArrayThreadModelPlaces;
+
+
+//Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
+//Which threads each function of an index runs on, for the ThreadRole checks (CommonLibraries' ThreadSafetyPlan.txt
+//step 26).  The threads are the ones BaseLib/ThreadRole.h's THREAD_ROLE marks name, and Window.  A function given
+//to a marked object's Run or Start (or to a THREAD_RUNS function) starts on its thread, and every function it calls
+//runs there too; a function no start reaches runs on Window.  A pool handed on through a CJobs* (SetJobs, a field
+//assigned) takes the threads of what it was given.  The calls are the index's: a virtual's call calls its overrides,
+//if it has no more than THREAD_MODEL_MAX_OVERRIDES.
+//A call's object and arguments are found by their places on the line: the object right before the call's . or ->, a
+//pool or function argument right after its ( or (&.
+class CThreadModel
+{
+protected:
+	CCPPIndex*					mpcIndex;
+	CArrayChars					maszThreads;		//Each thread's name, Window first.
+	CArrayInt					maiFlags;			//Each symbol's THREAD_MODEL_ flags.
+	CArrayInt64					maiHeld;			//Each slot's threads, and each function's pool parameter's.
+	CArrayInt					maiRuns;			//Each THREAD_RUNS function's thread, else -1.
+	CArrayInt64					maiWaits;			//Each THREAD_WAITS function's threads.
+	CArrayInt64					maiOn;				//Each function's THREAD_ON threads.
+	CArrayInt64					maiThreads;			//Each function's threads, worked out.
+	CArrayInt64					maiStarts;			//The threads each function is started on.
+	CArrayInt64					maiWaitedFor;		//The threads each function waits for itself.
+	CArrayInt					maiOverrideStart;	//Each function called: its overrides' count in maiOverrides, -1 before.
+	CArrayInt					maiOverrides;		//A count, then the overrides in the called's class's derived classes.
+	CArrayThreadModelReferences	masReferences;		//In order of function, file, line and column.
+	CArrayThreadModelCalls		masCalls;			//In order of caller.
+	CArrayInt					maiFirstCalls;		//Each function's first call in masCalls, and one past the last's.
+	CArrayThreadModelOperations	masOperations;
+	CArrayThreadModelFlows		masFlows;
+	CArrayThreadModelPlaces		masStartPlaces;		//In order of function started.
+	CArrayThreadModelPlaces		masWaitPlaces;		//In order of function waiting.
+
+public:
+	void					Init(CCPPIndex* pcIndex);
+	void					Kill(void);
+
+	void					Build(void);
+
+	size					NumThreads(void);
+	const char*				GetThreadName(int32 iThread);
+	int32					FindThread(const char* szName);
+	int64					GetThreads(int32 iFunction);
+	int64					GetStartThreads(int32 iFunction);
+	int64					GetOnThreads(int32 iFunction);
+	bool					IsOwned(int32 iFunction, int32 iThread);
+
+	size					NumCalls(void);
+	SThreadModelCall*		GetCall(size uiIndex);
+	size					FirstCall(int32 iFunction);
+	size					EndCall(int32 iFunction);
+
+	size					NumStarts(void);
+	SThreadModelPlace*		GetStart(size uiIndex);
+	size					NumWaits(void);
+	SThreadModelPlace*		GetWait(size uiIndex);
+	int64					GetWaitThreads(int32 iFunction);
+	SThreadModelPlace*		FindWait(int32 iFunction, int64 iThreads);
+	int32					FindPath(CArrayInt* paiFrom, int32 iTarget, int64 iWaitsFor, CArrayInt* paiDest);
+	void					FindStarts(int32 iThread, CArrayInt* paiDest);
+	void					AppendPath(int32 iFrom, CArrayInt* paiCalls, int64 iWaitsFor, CChars* pszDest);
+	void					AppendFunction(int32 iFunction, CChars* pszDest);
+
+	void					Print(CChars* pszDest);
+	void					AppendThreads(int64 iThreads, CChars* pszDest);
+
+	static	int64			ThreadBit(int32 iThread);
+
+protected:
+			int32			AddThread(const char* szName);
+			void			ReadMarks(void);
+			void			FindPoolClasses(void);
+			void			AddPoolClass(int32 iClass);
+			void			FindPoolDeclarations(void);
+			void			GatherReferences(void);
+			void			ReadCalls(void);
+			void			ReadCall(size uiReference, SThreadModelReference* psCall);
+			void			ReadWrite(size uiReference, SThreadModelReference* psWrite);
+			void			AddCall(int32 iCaller, int32 iCalled, SThreadModelReference* psPlace);
+			void			AddOperation(bool bStart, SThreadModelReference* psCall, int32 iFunction, EThreadModelSource eSource, int32 iSource);
+			void			AddFlow(EThreadModelSource eFrom, int32 iFrom, EThreadModelSource eTo, int32 iTo);
+			bool			IsPoolOperation(CCPPIndexSymbol* pcFunction, bool* pbStart);
+			bool			IsDescendant(int32 iClass, int32 iAncestor);
+			int32			FindClassOf(CCPPIndexSymbol* pcFunction);
+			int32			FindObject(size uiReference);
+			int32			FindArgument(size uiReference, bool bFunction);
+			void			Flow(void);
+			int64			GetSourceThreads(EThreadModelSource eSource, int32 iSource);
+			void			PlaceOperations(void);
+			void			IndexCalls(void);
+			void			Infer(void);
+			void			Spread(int32 iFrom, int64 iThreads);
+	static	int64			GetLineKey(uint32 uiFile, int32 iLine);
+};
+
+
+#endif // __THREAD_MODEL_H__
+

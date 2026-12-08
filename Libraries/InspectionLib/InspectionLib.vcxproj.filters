@@ -45,6 +45,9 @@
     <ClCompile Include="RepeatedPattern.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ThreadModel.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -159,6 +162,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="RepeatedPattern.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ThreadModel.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedStaticFunction.h">

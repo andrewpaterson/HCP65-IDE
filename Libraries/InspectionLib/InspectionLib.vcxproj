@@ -32,6 +32,7 @@
     <ClCompile Include="CloneInconsistency.cpp" />
     <ClCompile Include="RepeatedExpression.cpp" />
     <ClCompile Include="RepeatedPattern.cpp" />
+    <ClCompile Include="ThreadModel.cpp" />
     <ClCompile Include="UnusedStaticFunction.cpp" />
     <ClCompile Include="ValueTests.cpp" />
     <ClCompile Include="RepeatedValueSet.cpp" />
@@ -72,6 +73,7 @@
     <ClInclude Include="CloneInconsistency.h" />
     <ClInclude Include="RepeatedExpression.h" />
     <ClInclude Include="RepeatedPattern.h" />
+    <ClInclude Include="ThreadModel.h" />
     <ClInclude Include="UnusedStaticFunction.h" />
     <ClInclude Include="ValueTests.h" />
     <ClInclude Include="RepeatedValueSet.h" />

@@ -1,0 +1,1432 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/Chars.h"
+#include "BaseLib/StringHelper.h"
+#include "CppCompilerLib/CPPSymbol.h"
+#include "Analysis.h"
+#include "ThreadModel.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsThreadModelIdentifierChar(char c)
+{
+	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
+}
+
+
+//The pool classes by name: CWorkerThreadJobs and CSerialJobs are CJobs' derived classes.
+static const char* gaszThreadModelPoolClasses[] =
+{
+	"CJobs",
+	"CNativeThread",
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szText names szName as a whole identifier: "(CJobs*)" names CJobs.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool HasThreadModelIdentifier(const char* szText, const char* szName)
+{
+	const char*	sz;
+	size		uiName;
+
+	uiName = strlen(szName);
+	for (sz = strstr(szText, szName); sz != NULL; sz = strstr(sz + 1, szName))
+	{
+		if (((sz == szText) || !IsThreadModelIdentifierChar(sz[-1])) && !IsThreadModelIdentifierChar(sz[uiName]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareThreadModelReferences(const void* pvLeft, const void* pvRight)
+{
+	SThreadModelReference*	psLeft;
+	SThreadModelReference*	psRight;
+
+	psLeft = (SThreadModelReference*)pvLeft;
+	psRight = (SThreadModelReference*)pvRight;
+	if (psLeft->iContainer != psRight->iContainer)
+	{
+		return (psLeft->iContainer < psRight->iContainer) ? -1 : 1;
+	}
+	if (psLeft->uiFile != psRight->uiFile)
+	{
+		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
+	}
+	if (psLeft->iLine != psRight->iLine)
+	{
+		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
+	}
+	if (psLeft->iColumn != psRight->iColumn)
+	{
+		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
+	}
+	if (psLeft->iSymbol != psRight->iSymbol)
+	{
+		return (psLeft->iSymbol < psRight->iSymbol) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareThreadModelCalls(const void* pvLeft, const void* pvRight)
+{
+	SThreadModelCall*	psLeft;
+	SThreadModelCall*	psRight;
+
+	psLeft = (SThreadModelCall*)pvLeft;
+	psRight = (SThreadModelCall*)pvRight;
+	if (psLeft->iCaller != psRight->iCaller)
+	{
+		return (psLeft->iCaller < psRight->iCaller) ? -1 : 1;
+	}
+	if (psLeft->uiFile != psRight->uiFile)
+	{
+		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
+	}
+	if (psLeft->iLine != psRight->iLine)
+	{
+		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
+	}
+	if (psLeft->iColumn != psRight->iColumn)
+	{
+		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
+	}
+	if (psLeft->iCalled != psRight->iCalled)
+	{
+		return (psLeft->iCalled < psRight->iCalled) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By the function started or waiting, then the thread and the place.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareThreadModelPlaces(const void* pvLeft, const void* pvRight)
+{
+	SThreadModelPlace*	psLeft;
+	SThreadModelPlace*	psRight;
+	int32				iLeft;
+	int32				iRight;
+
+	psLeft = (SThreadModelPlace*)pvLeft;
+	psRight = (SThreadModelPlace*)pvRight;
+	iLeft = (psLeft->iFunction >= 0) ? psLeft->iFunction : psLeft->iContainer;
+	iRight = (psRight->iFunction >= 0) ? psRight->iFunction : psRight->iContainer;
+	if (iLeft != iRight)
+	{
+		return (iLeft < iRight) ? -1 : 1;
+	}
+	if (psLeft->iThread != psRight->iThread)
+	{
+		return (psLeft->iThread < psRight->iThread) ? -1 : 1;
+	}
+	if (psLeft->uiFile != psRight->uiFile)
+	{
+		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
+	}
+	if (psLeft->iLine != psRight->iLine)
+	{
+		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
+	}
+	if (psLeft->iColumn != psRight->iColumn)
+	{
+		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::Init(CCPPIndex* pcIndex)
+{
+	mpcIndex = pcIndex;
+	maszThreads.Init();
+	maiFlags.Init();
+	maiHeld.Init();
+	maiRuns.Init();
+	maiWaits.Init();
+	maiOn.Init();
+	maiThreads.Init();
+	maiStarts.Init();
+	maiWaitedFor.Init();
+	maiOverrideStart.Init();
+	maiOverrides.Init();
+	masReferences.Init();
+	masCalls.Init();
+	maiFirstCalls.Init();
+	masOperations.Init();
+	masFlows.Init();
+	masStartPlaces.Init();
+	masWaitPlaces.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::Kill(void)
+{
+	masWaitPlaces.Kill();
+	masStartPlaces.Kill();
+	masFlows.Kill();
+	masOperations.Kill();
+	maiFirstCalls.Kill();
+	masCalls.Kill();
+	masReferences.Kill();
+	maiOverrides.Kill();
+	maiOverrideStart.Kill();
+	maiWaitedFor.Kill();
+	maiStarts.Kill();
+	maiThreads.Kill();
+	maiOn.Kill();
+	maiWaits.Kill();
+	maiRuns.Kill();
+	maiHeld.Kill();
+	maiFlags.Kill();
+	maszThreads.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The marks read, the pools' declarations found, each function's calls,
+// starts and waits read from its references, the pools handed on
+// followed, and each function's threads worked out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::Build(void)
+{
+	size	uiSymbols;
+
+	uiSymbols = mpcIndex->NumSymbols();
+	maiFlags.Resize(uiSymbols);
+	maiFlags.SetArrayValues(0);
+	maiHeld.Resize(uiSymbols);
+	maiHeld.SetArrayValues(0);
+	maiRuns.Resize(uiSymbols);
+	maiRuns.SetArrayValues(-1);
+	maiWaits.Resize(uiSymbols);
+	maiWaits.SetArrayValues(0);
+	maiOn.Resize(uiSymbols);
+	maiOn.SetArrayValues(0);
+	maiThreads.Resize(uiSymbols);
+	maiThreads.SetArrayValues(0);
+	maiStarts.Resize(uiSymbols);
+	maiStarts.SetArrayValues(0);
+	maiWaitedFor.Resize(uiSymbols);
+	maiWaitedFor.SetArrayValues(0);
+	maiOverrideStart.Resize(uiSymbols);
+	maiOverrideStart.SetArrayValues(-1);
+
+	AddThread("Window");
+	ReadMarks();
+	FindPoolClasses();
+	FindPoolDeclarations();
+	GatherReferences();
+	ReadCalls();
+	Flow();
+	PlaceOperations();
+	IndexCalls();
+	Infer();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The thread's index, added if it is new; -1 if there are too many.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CThreadModel::AddThread(const char* szName)
+{
+	int32	iThread;
+
+	iThread = FindThread(szName);
+	if (iThread >= 0)
+	{
+		return iThread;
+	}
+	if (maszThreads.NumElements() >= THREAD_MODEL_MAX_THREADS)
+	{
+		return -1;
+	}
+	maszThreads.Add(szName);
+	return (int32)maszThreads.NumElements() - 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each mark of a declaration: a thread object holds its thread, a
+// THREAD_RUNS function hands on to its thread, a THREAD_WAITS function
+// waits for its, THREAD_ON says where a function runs.  A mark in a body,
+// or of nothing, is the check's to report.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::ReadMarks(void)
+{
+	SCPPIndexThreadMark*	psMark;
+	size					i;
+	int32					iThread;
+	int32					iSymbol;
+
+	for (i = 0; i < mpcIndex->NumThreadMarks(); i++)
+	{
+		psMark = mpcIndex->GetThreadMark(i);
+		iThread = AddThread(psMark->szThread.Text());
+		iSymbol = psMark->iSymbol;
+		if ((iThread < 0) || psMark->bInBody || (iSymbol < 0))
+		{
+			continue;
+		}
+		if (psMark->uiKind == CPPTM_Role)
+		{
+			maiFlags.SetValue(iSymbol, maiFlags.GetValue(iSymbol) | THREAD_MODEL_SLOT);
+			maiHeld.SetValue(iSymbol, maiHeld.GetValue(iSymbol) | ThreadBit(iThread));
+		}
+		else if (psMark->uiKind == CPPTM_Runs)
+		{
+			maiRuns.SetValue(iSymbol, iThread);
+		}
+		else if (psMark->uiKind == CPPTM_Waits)
+		{
+			maiWaits.SetValue(iSymbol, maiWaits.GetValue(iSymbol) | ThreadBit(iThread));
+		}
+		else if (psMark->uiKind == CPPTM_On)
+		{
+			maiOn.SetValue(iSymbol, maiOn.GetValue(iSymbol) | ThreadBit(iThread));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CJobs and CNativeThread, and every class derived from them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::FindPoolClasses(void)
+{
+	size	i;
+
+	for (i = 0; i < sizeof(gaszThreadModelPoolClasses) / sizeof(gaszThreadModelPoolClasses[0]); i++)
+	{
+		AddPoolClass(mpcIndex->FindSymbolIndex(gaszThreadModelPoolClasses[i]));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::AddPoolClass(int32 iClass)
+{
+	CCPPIndexSymbol*	pcClass;
+	size				i;
+
+	if ((iClass < 0) || (maiFlags.GetValue(iClass) & THREAD_MODEL_POOL_CLASS))
+	{
+		return;
+	}
+	pcClass = mpcIndex->GetSymbol(iClass);
+	if (!IsCPPClassKind(pcClass->meKind))
+	{
+		return;
+	}
+	maiFlags.SetValue(iClass, maiFlags.GetValue(iClass) | THREAD_MODEL_POOL_CLASS);
+	for (i = 0; i < pcClass->maiDerived.NumElements(); i++)
+	{
+		AddPoolClass(pcClass->maiDerived.GetValue(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The fields and variables declared on a line whose type is a pool class
+// (a CJobs* or a CWorkerThreadJobs) are slots; a function whose
+// parameters name a pool class has a pool parameter.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::FindPoolDeclarations(void)
+{
+	CHashMapLongTemplate<int32>	cLines;
+	CCPPIndexSymbol*			pcSymbol;
+	SCPPIndexLocation*			psLocation;
+	size						i;
+	size						j;
+	int32						iOne;
+	CArrayChars					aszClasses;
+	const char*					szKey;
+	size						uiOpen;
+
+	cLines.Init();
+	aszClasses.Init();
+	iOne = 1;
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		if (!(maiFlags.GetValue(i) & THREAD_MODEL_POOL_CLASS))
+		{
+			continue;
+		}
+		pcSymbol = mpcIndex->GetSymbol(i);
+		aszClasses.Add(pcSymbol->mszKey.Text());
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if ((psLocation->uiRole == CPPIR_Reference) && ((psLocation->uiUsage == CPPUT_Field) || (psLocation->uiUsage == CPPUT_Global)))
+			{
+				cLines.Put(GetLineKey(psLocation->uiFile, psLocation->iLine), &iOne);
+			}
+		}
+	}
+
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = mpcIndex->GetSymbol(i);
+		if ((pcSymbol->meKind == CPPSK_Field) || (pcSymbol->meKind == CPPSK_Variable))
+		{
+			for (j = 0; j < pcSymbol->NumLocations(); j++)
+			{
+				psLocation = pcSymbol->GetLocation(j);
+				if (((psLocation->uiRole == CPPIR_Declaration) || (psLocation->uiRole == CPPIR_Definition)) && (cLines.Get(GetLineKey(psLocation->uiFile, psLocation->iLine)) != NULL))
+				{
+					maiFlags.SetValue(i, maiFlags.GetValue(i) | THREAD_MODEL_SLOT);
+					break;
+				}
+			}
+		}
+		else if (IsCPPFunctionKind(pcSymbol->meKind))
+		{
+			szKey = pcSymbol->mszKey.Text();
+			CAnalysis::FindFunctionName(szKey, &uiOpen);
+			for (j = 0; j < aszClasses.NumElements(); j++)
+			{
+				if (HasThreadModelIdentifier(&szKey[uiOpen], aszClasses.Get(j)->Text()))
+				{
+					maiFlags.SetValue(i, maiFlags.GetValue(i) | THREAD_MODEL_PARAMETER);
+					break;
+				}
+			}
+		}
+	}
+	aszClasses.Kill();
+	cLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every name a function's body refers to, in order of place.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::GatherReferences(void)
+{
+	CCPPIndexSymbol*		pcSymbol;
+	SCPPIndexLocation*		psLocation;
+	SThreadModelReference*	psReference;
+	size					i;
+	size					j;
+
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = mpcIndex->GetSymbol(i);
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if ((psLocation->uiRole != CPPIR_Reference) || (psLocation->uiUsage == CPPUT_Documentation) || (psLocation->iContainer < 0))
+			{
+				continue;
+			}
+			if (!IsCPPFunctionKind(mpcIndex->GetSymbol(psLocation->iContainer)->meKind))
+			{
+				continue;
+			}
+			psReference = masReferences.Add();
+			psReference->iContainer = psLocation->iContainer;
+			psReference->uiFile = psLocation->uiFile;
+			psReference->iLine = psLocation->iLine;
+			psReference->iColumn = psLocation->iColumn;
+			psReference->iLength = psLocation->iLength;
+			psReference->iSymbol = (int32)i;
+			psReference->uiUsage = psLocation->uiUsage;
+		}
+	}
+	masReferences.QuickSort(CompareThreadModelReferences);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::ReadCalls(void)
+{
+	SThreadModelReference*	psReference;
+	size					i;
+	CCPPIndexSymbol*		pcSymbol;
+
+	for (i = 0; i < masReferences.NumElements(); i++)
+	{
+		psReference = masReferences.Get(i);
+		pcSymbol = mpcIndex->GetSymbol(psReference->iSymbol);
+		if ((psReference->uiUsage == CPPUT_Call) && IsCPPFunctionKind(pcSymbol->meKind))
+		{
+			ReadCall(i, psReference);
+		}
+		else if ((psReference->uiUsage == CPPUT_Write) && (maiFlags.GetValue(psReference->iSymbol) & THREAD_MODEL_SLOT))
+		{
+			ReadWrite(i, psReference);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call: an edge of the call graph (and one to each override of a
+// virtual called), and maybe a start, a wait or a pool handed on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::ReadCall(size uiReference, SThreadModelReference* psCall)
+{
+	CCPPIndexSymbol*	pcCalled;
+	int32				iCalled;
+	int32				iContainer;
+	bool				bStart;
+	int32				iObject;
+	int32				iFunction;
+	int32				iArgument;
+	int64				iWaits;
+	int32				iThread;
+	EThreadModelSource	eSource;
+	int32				iSource;
+
+	iCalled = psCall->iSymbol;
+	iContainer = psCall->iContainer;
+	pcCalled = mpcIndex->GetSymbol(iCalled);
+	AddCall(iContainer, iCalled, psCall);
+
+	if (IsPoolOperation(pcCalled, &bStart))
+	{
+		iObject = FindObject(uiReference);
+		if (iObject >= 0)
+		{
+			eSource = TMS_Slot;
+			iSource = iObject;
+		}
+		else if (maiFlags.GetValue(iContainer) & THREAD_MODEL_PARAMETER)
+		{
+			eSource = TMS_Parameter;
+			iSource = iContainer;
+		}
+		else
+		{
+			eSource = TMS_None;
+			iSource = -1;
+		}
+		if (bStart)
+		{
+			iFunction = FindArgument(uiReference, true);
+			if (iFunction >= 0)
+			{
+				AddOperation(true, psCall, iFunction, eSource, iSource);
+			}
+		}
+		else
+		{
+			AddOperation(false, psCall, -1, eSource, iSource);
+		}
+	}
+
+	if (maiRuns.GetValue(iCalled) >= 0)
+	{
+		iFunction = FindArgument(uiReference, true);
+		if (iFunction >= 0)
+		{
+			AddOperation(true, psCall, iFunction, TMS_Thread, maiRuns.GetValue(iCalled));
+		}
+	}
+
+	iWaits = maiWaits.GetValue(iCalled);
+	for (iThread = 0; iWaits != 0; iThread++)
+	{
+		if (iWaits & ThreadBit(iThread))
+		{
+			AddOperation(false, psCall, -1, TMS_Thread, iThread);
+			iWaits &= ~ThreadBit(iThread);
+		}
+	}
+
+	if (maiFlags.GetValue(iCalled) & THREAD_MODEL_PARAMETER)
+	{
+		iArgument = FindArgument(uiReference, false);
+		if (iArgument >= 0)
+		{
+			AddFlow(TMS_Slot, iArgument, TMS_Parameter, iCalled);
+		}
+		else if (maiFlags.GetValue(iContainer) & THREAD_MODEL_PARAMETER)
+		{
+			AddFlow(TMS_Parameter, iContainer, TMS_Parameter, iCalled);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A slot assigned: it holds what it is given, another slot, or else the
+// function's pool parameter (mpcJobs = pcJobs).
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::ReadWrite(size uiReference, SThreadModelReference* psWrite)
+{
+	int32	iFrom;
+
+	iFrom = FindArgument(uiReference, false);
+	if (iFrom >= 0)
+	{
+		AddFlow(TMS_Slot, iFrom, TMS_Slot, psWrite->iSymbol);
+	}
+	else if (maiFlags.GetValue(psWrite->iContainer) & THREAD_MODEL_PARAMETER)
+	{
+		AddFlow(TMS_Parameter, psWrite->iContainer, TMS_Slot, psWrite->iSymbol);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iCaller calls iCalled, and each override of it in its class's derived
+// classes, unless there are more than THREAD_MODEL_MAX_OVERRIDES.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::AddCall(int32 iCaller, int32 iCalled, SThreadModelReference* psPlace)
+{
+	SThreadModelCall*	psCall;
+	CCPPIndexSymbol*	pcCalled;
+	CArrayInt			aiFamily;
+	int32				iStart;
+	int32				iCount;
+	int32				iClass;
+	int32				iOverride;
+	size				i;
+
+	pcCalled = mpcIndex->GetSymbol(iCalled);
+	iStart = maiOverrideStart.GetValue(iCalled);
+	if (iStart < 0)
+	{
+		iStart = (int32)maiOverrides.NumElements();
+		maiOverrideStart.SetValue(iCalled, iStart);
+		maiOverrides.Add(0);
+		iClass = FindClassOf(pcCalled);
+		if (iClass >= 0)
+		{
+			aiFamily.Init();
+			mpcIndex->FindOverrides(pcCalled, &aiFamily);
+			for (i = 0; i < aiFamily.NumElements(); i++)
+			{
+				iOverride = aiFamily.GetValue(i);
+				if ((iOverride != iCalled) && IsDescendant(FindClassOf(mpcIndex->GetSymbol(iOverride)), iClass))
+				{
+					maiOverrides.Add(iOverride);
+				}
+			}
+			aiFamily.Kill();
+			if ((int32)maiOverrides.NumElements() - iStart - 1 > THREAD_MODEL_MAX_OVERRIDES)
+			{
+				maiOverrides.Resize(iStart + 1);
+			}
+			maiOverrides.SetValue(iStart, (int32)maiOverrides.NumElements() - iStart - 1);
+		}
+	}
+
+	iCount = maiOverrides.GetValue(iStart);
+	for (i = 0; i <= (size)iCount; i++)
+	{
+		psCall = masCalls.Add();
+		psCall->iCaller = iCaller;
+		psCall->iCalled = (i == 0) ? iCalled : maiOverrides.GetValue(iStart + i);
+		psCall->uiFile = psPlace->uiFile;
+		psCall->iLine = psPlace->iLine;
+		psCall->iColumn = psPlace->iColumn;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::AddOperation(bool bStart, SThreadModelReference* psCall, int32 iFunction, EThreadModelSource eSource, int32 iSource)
+{
+	SThreadModelOperation*	psOperation;
+
+	psOperation = masOperations.Add();
+	psOperation->bStart = bStart;
+	psOperation->iContainer = psCall->iContainer;
+	psOperation->iCalled = psCall->iSymbol;
+	psOperation->iFunction = iFunction;
+	psOperation->eSource = eSource;
+	psOperation->iSource = iSource;
+	psOperation->uiFile = psCall->uiFile;
+	psOperation->iLine = psCall->iLine;
+	psOperation->iColumn = psCall->iColumn;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::AddFlow(EThreadModelSource eFrom, int32 iFrom, EThreadModelSource eTo, int32 iTo)
+{
+	SThreadModelFlow*	psFlow;
+
+	psFlow = masFlows.Add();
+	psFlow->eFrom = eFrom;
+	psFlow->iFrom = iFrom;
+	psFlow->eTo = eTo;
+	psFlow->iTo = iTo;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pool class's Run or Start (a start), or its Wait or Join (a wait).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadModel::IsPoolOperation(CCPPIndexSymbol* pcFunction, bool* pbStart)
+{
+	const char*	szKey;
+	size		uiName;
+	size		uiOpen;
+	int32		iClass;
+	CChars		szName;
+
+	szKey = pcFunction->mszKey.Text();
+	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
+	if (uiName == 0)
+	{
+		return false;
+	}
+	szName.Init(szKey, uiName, uiOpen);
+	if (szName.Equals("Run") || szName.Equals("Start"))
+	{
+		*pbStart = true;
+	}
+	else if (szName.Equals("Wait") || szName.Equals("Join"))
+	{
+		*pbStart = false;
+	}
+	else
+	{
+		szName.Kill();
+		return false;
+	}
+	szName.Kill();
+	iClass = FindClassOf(pcFunction);
+	return (iClass >= 0) && (maiFlags.GetValue(iClass) & THREAD_MODEL_POOL_CLASS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iClass is iAncestor or derives from it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadModel::IsDescendant(int32 iClass, int32 iAncestor)
+{
+	CCPPIndexSymbol*	pcClass;
+	size				i;
+
+	if (iClass < 0)
+	{
+		return false;
+	}
+	if (iClass == iAncestor)
+	{
+		return true;
+	}
+	pcClass = mpcIndex->GetSymbol(iClass);
+	for (i = 0; i < pcClass->maiBases.NumElements(); i++)
+	{
+		if (IsDescendant(pcClass->maiBases.GetValue(i), iAncestor))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member function's class, -1 for a free function.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CThreadModel::FindClassOf(CCPPIndexSymbol* pcFunction)
+{
+	const char*	szKey;
+	size		uiName;
+	size		uiOpen;
+	CChars		szClass;
+	int32		iClass;
+
+	szKey = pcFunction->mszKey.Text();
+	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
+	if (uiName < 2)
+	{
+		return -1;
+	}
+	szClass.Init(szKey, 0, uiName - 2);
+	iClass = mpcIndex->FindSymbolIndex(szClass.Text());
+	szClass.Kill();
+	if ((iClass >= 0) && !IsCPPClassKind(mpcIndex->GetSymbol(iClass)->meKind))
+	{
+		return -1;
+	}
+	return iClass;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The slot a call's object is: the name right before it, then . or ->
+// (mcJobs.Run, mpcJobs->Wait).  -1 if it isn't one, or isn't indexed (a
+// parameter or a local).
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CThreadModel::FindObject(size uiReference)
+{
+	SThreadModelReference*	psCall;
+	SThreadModelReference*	psObject;
+	size					i;
+	int32					iEnd;
+
+	psCall = masReferences.Get(uiReference);
+	for (i = uiReference; i > 0; i--)
+	{
+		psObject = masReferences.Get(i - 1);
+		if ((psObject->iContainer != psCall->iContainer) || (psObject->uiFile != psCall->uiFile) || (psObject->iLine != psCall->iLine))
+		{
+			return -1;
+		}
+		if (psObject->iColumn >= psCall->iColumn)
+		{
+			continue;
+		}
+		iEnd = psObject->iColumn + psObject->iLength;
+		if (((iEnd + 1 == psCall->iColumn) || (iEnd + 2 == psCall->iColumn)) && (maiFlags.GetValue(psObject->iSymbol) & THREAD_MODEL_SLOT))
+		{
+			return psObject->iSymbol;
+		}
+		return -1;
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call's first argument, the name right after its ( or (&, past the
+// classes and namespaces qualifying it (::): a function given (bFunction:
+// named, not called) or a slot.  -1 if it isn't one.  Also what a slot
+// written is assigned, the name after its = or = & (mpcJobs = &mcJobs).
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CThreadModel::FindArgument(size uiReference, bool bFunction)
+{
+	SThreadModelReference*	psCall;
+	SThreadModelReference*	psArgument;
+	CCPPIndexSymbol*		pcSymbol;
+	size					i;
+	int32					iEnd;
+	int32					iGap;
+
+	psCall = masReferences.Get(uiReference);
+	iEnd = psCall->iColumn + psCall->iLength;
+	iGap = (psCall->uiUsage == CPPUT_Write) ? 3 : 1;
+	for (i = uiReference + 1; i < masReferences.NumElements(); i++)
+	{
+		psArgument = masReferences.Get(i);
+		if ((psArgument->iContainer != psCall->iContainer) || (psArgument->uiFile != psCall->uiFile) || (psArgument->iLine != psCall->iLine))
+		{
+			return -1;
+		}
+		if (psArgument->iColumn < iEnd + iGap)
+		{
+			continue;
+		}
+		if (psArgument->iColumn > iEnd + iGap + 1)
+		{
+			return -1;
+		}
+		pcSymbol = mpcIndex->GetSymbol(psArgument->iSymbol);
+		if ((pcSymbol->meKind == CPPSK_Namespace) || IsCPPClassKind(pcSymbol->meKind))
+		{
+			iEnd = psArgument->iColumn + psArgument->iLength;
+			iGap = 2;
+			continue;
+		}
+		if (bFunction)
+		{
+			return (IsCPPFunctionKind(pcSymbol->meKind) && (psArgument->uiUsage != CPPUT_Call)) ? psArgument->iSymbol : -1;
+		}
+		return (maiFlags.GetValue(psArgument->iSymbol) & THREAD_MODEL_SLOT) ? psArgument->iSymbol : -1;
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each slot and pool parameter takes the threads of what flows into it,
+// until nothing changes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::Flow(void)
+{
+	SThreadModelFlow*	psFlow;
+	bool				bChanged;
+	size				i;
+	int64				iFrom;
+	int64				iTo;
+
+	do
+	{
+		bChanged = false;
+		for (i = 0; i < masFlows.NumElements(); i++)
+		{
+			psFlow = masFlows.Get(i);
+			iFrom = GetSourceThreads(psFlow->eFrom, psFlow->iFrom);
+			iTo = maiHeld.GetValue(psFlow->iTo);
+			if ((iFrom & iTo) != iFrom)
+			{
+				maiHeld.SetValue(psFlow->iTo, iTo | iFrom);
+				bChanged = true;
+			}
+		}
+	}
+	while (bChanged);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CThreadModel::GetSourceThreads(EThreadModelSource eSource, int32 iSource)
+{
+	if ((eSource == TMS_Slot) || (eSource == TMS_Parameter))
+	{
+		return maiHeld.GetValue(iSource);
+	}
+	else if (eSource == TMS_Thread)
+	{
+		return ThreadBit(iSource);
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each start and wait once for each thread it acts on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::PlaceOperations(void)
+{
+	SThreadModelOperation*	psOperation;
+	SThreadModelPlace*		psPlace;
+	size					i;
+	int64					iThreads;
+	int32					iThread;
+
+	for (i = 0; i < masOperations.NumElements(); i++)
+	{
+		psOperation = masOperations.Get(i);
+		iThreads = GetSourceThreads(psOperation->eSource, psOperation->iSource);
+		for (iThread = 0; iThreads != 0; iThread++)
+		{
+			if (!(iThreads & ThreadBit(iThread)))
+			{
+				continue;
+			}
+			iThreads &= ~ThreadBit(iThread);
+			psPlace = psOperation->bStart ? masStartPlaces.Add() : masWaitPlaces.Add();
+			psPlace->iContainer = psOperation->iContainer;
+			psPlace->iCalled = psOperation->iCalled;
+			psPlace->iFunction = psOperation->iFunction;
+			psPlace->iThread = iThread;
+			psPlace->uiFile = psOperation->uiFile;
+			psPlace->iLine = psOperation->iLine;
+			psPlace->iColumn = psOperation->iColumn;
+			if (psOperation->bStart)
+			{
+				maiStarts.SetValue(psOperation->iFunction, maiStarts.GetValue(psOperation->iFunction) | ThreadBit(iThread));
+			}
+			else
+			{
+				maiWaitedFor.SetValue(psOperation->iContainer, maiWaitedFor.GetValue(psOperation->iContainer) | ThreadBit(iThread));
+			}
+		}
+	}
+	masStartPlaces.QuickSort(CompareThreadModelPlaces);
+	masWaitPlaces.QuickSort(CompareThreadModelPlaces);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The calls in order of caller, each function's first found by index.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::IndexCalls(void)
+{
+	size	i;
+	size	uiCall;
+
+	masCalls.QuickSort(CompareThreadModelCalls);
+	maiFirstCalls.Resize(mpcIndex->NumSymbols() + 1);
+	uiCall = 0;
+	for (i = 0; i <= mpcIndex->NumSymbols(); i++)
+	{
+		while ((uiCall < masCalls.NumElements()) && (masCalls.Get(uiCall)->iCaller < (int32)i))
+		{
+			uiCall++;
+		}
+		maiFirstCalls.SetValue(i, (int32)uiCall);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each start's threads go to every function it calls, not past another
+// start; then each function no start reaches is Window's, and so is
+// every function it calls.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::Infer(void)
+{
+	size	i;
+	size	uiSymbols;
+
+	uiSymbols = mpcIndex->NumSymbols();
+	for (i = 0; i < uiSymbols; i++)
+	{
+		if (maiStarts.GetValue(i) != 0)
+		{
+			Spread((int32)i, maiStarts.GetValue(i));
+		}
+	}
+	for (i = 0; i < uiSymbols; i++)
+	{
+		if ((maiThreads.GetValue(i) == 0) && IsCPPFunctionKind(mpcIndex->GetSymbol(i)->meKind))
+		{
+			Spread((int32)i, ThreadBit(THREAD_MODEL_WINDOW));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::Spread(int32 iFrom, int64 iThreads)
+{
+	CArrayInt			aiStack;
+	SThreadModelCall*	psCall;
+	int32				iFunction;
+	int32				iCalled;
+	size				i;
+	size				uiEnd;
+
+	aiStack.Init();
+	maiThreads.SetValue(iFrom, maiThreads.GetValue(iFrom) | iThreads);
+	aiStack.Push(iFrom);
+	while (aiStack.NumElements() > 0)
+	{
+		iFunction = aiStack.Pop();
+		uiEnd = EndCall(iFunction);
+		for (i = FirstCall(iFunction); i < uiEnd; i++)
+		{
+			psCall = masCalls.Get(i);
+			iCalled = psCall->iCalled;
+			if ((maiStarts.GetValue(iCalled) != 0) || ((maiThreads.GetValue(iCalled) & iThreads) == iThreads))
+			{
+				continue;
+			}
+			maiThreads.SetValue(iCalled, maiThreads.GetValue(iCalled) | iThreads);
+			aiStack.Push(iCalled);
+		}
+	}
+	aiStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CThreadModel::NumThreads(void) { return maszThreads.NumElements(); }
+const char* CThreadModel::GetThreadName(int32 iThread) { return maszThreads.Get(iThread)->Text(); }
+int64 CThreadModel::GetThreads(int32 iFunction) { return maiThreads.GetValue(iFunction); }
+int64 CThreadModel::GetStartThreads(int32 iFunction) { return maiStarts.GetValue(iFunction); }
+int64 CThreadModel::GetOnThreads(int32 iFunction) { return maiOn.GetValue(iFunction); }
+int64 CThreadModel::GetWaitThreads(int32 iFunction) { return maiWaitedFor.GetValue(iFunction); }
+size CThreadModel::NumCalls(void) { return masCalls.NumElements(); }
+SThreadModelCall* CThreadModel::GetCall(size uiIndex) { return masCalls.Get(uiIndex); }
+size CThreadModel::FirstCall(int32 iFunction) { return (size)maiFirstCalls.GetValue(iFunction); }
+size CThreadModel::EndCall(int32 iFunction) { return (size)maiFirstCalls.GetValue(iFunction + 1); }
+size CThreadModel::NumStarts(void) { return masStartPlaces.NumElements(); }
+SThreadModelPlace* CThreadModel::GetStart(size uiIndex) { return masStartPlaces.Get(uiIndex); }
+size CThreadModel::NumWaits(void) { return masWaitPlaces.NumElements(); }
+SThreadModelPlace* CThreadModel::GetWait(size uiIndex) { return masWaitPlaces.Get(uiIndex); }
+int64 CThreadModel::ThreadBit(int32 iThread) { return ((int64)1) << iThread; }
+int64 CThreadModel::GetLineKey(uint32 uiFile, int32 iLine) { return (((int64)uiFile) << 32) | (uint32)iLine; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CThreadModel::FindThread(const char* szName)
+{
+	size	i;
+
+	for (i = 0; i < maszThreads.NumElements(); i++)
+	{
+		if (maszThreads.Get(i)->Equals(szName))
+		{
+			return (int32)i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function runs on the thread and no other.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadModel::IsOwned(int32 iFunction, int32 iThread)
+{
+	return maiThreads.GetValue(iFunction) == ThreadBit(iThread);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first wait in the function for one of the threads, NULL if none.
+//
+//////////////////////////////////////////////////////////////////////////
+SThreadModelPlace* CThreadModel::FindWait(int32 iFunction, int64 iThreads)
+{
+	SThreadModelPlace*	psPlace;
+	size				i;
+
+	for (i = 0; i < masWaitPlaces.NumElements(); i++)
+	{
+		psPlace = masWaitPlaces.Get(i);
+		if ((psPlace->iContainer == iFunction) && (iThreads & ThreadBit(psPlace->iThread)))
+		{
+			return psPlace;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The shortest path of calls from one of the functions to iTarget, or
+// (iTarget -1) to a function that waits for one of the threads, its calls
+// (in masCalls) added to paiDest in order.  The function it ends at, -1 if
+// there is no path.  A function that is the end itself is a path of no
+// calls.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CThreadModel::FindPath(CArrayInt* paiFrom, int32 iTarget, int64 iWaitsFor, CArrayInt* paiDest)
+{
+	CArrayInt	aiReachedBy;	//Each function's call from the one before it on the path, -2 if not reached, -1 if a start.
+	CArrayInt	aiQueue;
+	size		uiNext;
+	size		i;
+	size		uiEnd;
+	int32		iFunction;
+	int32		iCalled;
+	int32		iFound;
+	CArrayInt	aiReversed;
+
+	aiReachedBy.Init();
+	aiReachedBy.Resize(mpcIndex->NumSymbols());
+	aiReachedBy.SetArrayValues(-2);
+	aiQueue.Init();
+	for (i = 0; i < paiFrom->NumElements(); i++)
+	{
+		iFunction = paiFrom->GetValue(i);
+		if (aiReachedBy.GetValue(iFunction) == -2)
+		{
+			aiReachedBy.SetValue(iFunction, -1);
+			aiQueue.Add(iFunction);
+		}
+	}
+
+	iFound = -1;
+	for (uiNext = 0; uiNext < aiQueue.NumElements(); uiNext++)
+	{
+		iFunction = aiQueue.GetValue(uiNext);
+		if ((iFunction == iTarget) || ((iTarget < 0) && (maiWaitedFor.GetValue(iFunction) & iWaitsFor)))
+		{
+			iFound = iFunction;
+			break;
+		}
+		uiEnd = EndCall(iFunction);
+		for (i = FirstCall(iFunction); i < uiEnd; i++)
+		{
+			iCalled = masCalls.Get(i)->iCalled;
+			if (aiReachedBy.GetValue(iCalled) == -2)
+			{
+				aiReachedBy.SetValue(iCalled, (int32)i);
+				aiQueue.Add(iCalled);
+			}
+		}
+	}
+
+	if (iFound >= 0)
+	{
+		aiReversed.Init();
+		for (iFunction = iFound; aiReachedBy.GetValue(iFunction) >= 0; iFunction = masCalls.Get(aiReachedBy.GetValue(iFunction))->iCaller)
+		{
+			aiReversed.Add(aiReachedBy.GetValue(iFunction));
+		}
+		for (i = aiReversed.NumElements(); i > 0; i--)
+		{
+			paiDest->Add(aiReversed.GetValue(i - 1));
+		}
+		aiReversed.Kill();
+	}
+	aiQueue.Kill();
+	aiReachedBy.Kill();
+	return iFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The functions started on the thread, each once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::FindStarts(int32 iThread, CArrayInt* paiDest)
+{
+	SThreadModelPlace*	psPlace;
+	size				i;
+
+	for (i = 0; i < masStartPlaces.NumElements(); i++)
+	{
+		psPlace = masStartPlaces.Get(i);
+		if (psPlace->iThread == iThread)
+		{
+			paiDest->AddIfUnique(psPlace->iFunction);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "Job(void*) (Model.cpp:30) -> CModel::Shared() (Model.cpp:45), which
+// waits for Edits (Model.cpp:41)": the path FindPath found from iFrom,
+// each function at its definition, and the wait it ends at if it ends at
+// one for iWaitsFor.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::AppendPath(int32 iFrom, CArrayInt* paiCalls, int64 iWaitsFor, CChars* pszDest)
+{
+	size				i;
+	int32				iLast;
+	SThreadModelPlace*	psWait;
+
+	AppendFunction(iFrom, pszDest);
+	iLast = iFrom;
+	for (i = 0; i < paiCalls->NumElements(); i++)
+	{
+		iLast = masCalls.Get(paiCalls->GetValue(i))->iCalled;
+		pszDest->Append(" -> ");
+		AppendFunction(iLast, pszDest);
+	}
+	psWait = FindWait(iLast, iWaitsFor);
+	if (psWait != NULL)
+	{
+		pszDest->Append(", which waits for ");
+		pszDest->Append(GetThreadName(psWait->iThread));
+		CAnalysis::AppendPlace("", mpcIndex->GetFileName(psWait->uiFile), psWait->iLine, pszDest);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "CModel::Shared() (Model.cpp:45)": a function at its definition, or its
+// declaration if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::AppendFunction(int32 iFunction, CChars* pszDest)
+{
+	CCPPIndexSymbol*	pcFunction;
+	SCPPIndexLocation*	psPlace;
+
+	pcFunction = mpcIndex->GetSymbol(iFunction);
+	psPlace = pcFunction->GetDefinition();
+	if (psPlace == NULL)
+	{
+		psPlace = pcFunction->GetDeclaration();
+	}
+	if (psPlace == NULL)
+	{
+		pszDest->Append(pcFunction->mszKey);
+		return;
+	}
+	CAnalysis::AppendPlace(pcFunction->mszKey.Text(), mpcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The threads, the starts and the waits, then each function with a
+// definition and its threads, in order of key.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::Print(CChars* pszDest)
+{
+	SThreadModelPlace*	psPlace;
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psDefinition;
+	size				i;
+	CArrayChars			aszFunctions;
+	CChars*				psz;
+
+	pszDest->Append("Threads: ");
+	AppendThreads((maszThreads.NumElements() >= THREAD_MODEL_MAX_THREADS) ? -1 : (ThreadBit((int32)maszThreads.NumElements()) - 1), pszDest);
+	pszDest->AppendNewLine();
+	for (i = 0; i < masStartPlaces.NumElements(); i++)
+	{
+		psPlace = masStartPlaces.Get(i);
+		pszDest->Append("Start ");
+		pszDest->Append(GetThreadName(psPlace->iThread));
+		pszDest->Append(": ");
+		pszDest->Append(mpcIndex->GetSymbol(psPlace->iFunction)->mszKey);
+		pszDest->Append(" in ");
+		CAnalysis::AppendPlace(mpcIndex->GetSymbol(psPlace->iContainer)->mszKey.Text(), mpcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, pszDest);
+		pszDest->AppendNewLine();
+	}
+	for (i = 0; i < masWaitPlaces.NumElements(); i++)
+	{
+		psPlace = masWaitPlaces.Get(i);
+		pszDest->Append("Wait ");
+		pszDest->Append(GetThreadName(psPlace->iThread));
+		pszDest->Append(": in ");
+		CAnalysis::AppendPlace(mpcIndex->GetSymbol(psPlace->iContainer)->mszKey.Text(), mpcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, pszDest);
+		pszDest->AppendNewLine();
+	}
+
+	aszFunctions.Init();
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = mpcIndex->GetSymbol(i);
+		psDefinition = pcSymbol->GetDefinition();
+		if (!IsCPPFunctionKind(pcSymbol->meKind) || (psDefinition == NULL))
+		{
+			continue;
+		}
+		psz = aszFunctions.Add(pcSymbol->mszKey.Text());
+		psz->Append(": ");
+		AppendThreads(maiThreads.GetValue(i), psz);
+	}
+	aszFunctions.QuickSort();
+	for (i = 0; i < aszFunctions.NumElements(); i++)
+	{
+		pszDest->Append(aszFunctions.Get(i));
+		pszDest->AppendNewLine();
+	}
+	aszFunctions.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "Window, Edits", or "none".
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::AppendThreads(int64 iThreads, CChars* pszDest)
+{
+	int32	iThread;
+	bool	bFirst;
+
+	if (iThreads == 0)
+	{
+		pszDest->Append("none");
+		return;
+	}
+	bFirst = true;
+	for (iThread = 0; iThread < (int32)maszThreads.NumElements(); iThread++)
+	{
+		if (iThreads & ThreadBit(iThread))
+		{
+			if (!bFirst)
+			{
+				pszDest->Append(", ");
+			}
+			pszDest->Append(GetThreadName(iThread));
+			bFirst = false;
+		}
+	}
+}
+
