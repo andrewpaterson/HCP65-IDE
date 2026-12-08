@@ -230,6 +230,8 @@ void CThreadModel::Init(CCPPIndex* pcIndex)
 	maiWaitedFor.Init();
 	maiOverrideStart.Init();
 	maiOverrides.Init();
+	maiInits.Init();
+	maiFirstInits.Init();
 	masReferences.Init();
 	masCalls.Init();
 	maiFirstCalls.Init();
@@ -263,6 +265,8 @@ void CThreadModel::Kill(void)
 	maiFirstCalls.Kill();
 	masCalls.Kill();
 	masReferences.Kill();
+	maiFirstInits.Kill();
+	maiInits.Kill();
 	maiOverrides.Kill();
 	maiOverrideStart.Kill();
 	maiWaitedFor.Kill();
@@ -315,6 +319,7 @@ void CThreadModel::Build(void)
 	ReadMarks();
 	FindPoolClasses();
 	FindPoolDeclarations();
+	FindInits();
 	GatherReferences();
 	ReadCalls();
 	Flow();
@@ -586,6 +591,173 @@ void CThreadModel::ReadCalls(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each class's Init functions (Class::Init, every overload), for the
+// calls OMalloc makes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::FindInits(void)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	CArrayInt64			aiPairs;	//Each Init: its class in the top half, itself in the bottom.
+	size				i;
+	int32				iClass;
+	int32				iLast;
+	size				uiName;
+	size				uiOpen;
+	const char*			szKey;
+
+	aiPairs.Init();
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = mpcIndex->GetSymbol(i);
+		if (!IsCPPFunctionKind(pcSymbol->meKind))
+		{
+			continue;
+		}
+		szKey = pcSymbol->mszKey.Text();
+		uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
+		if ((uiName < 2) || (uiOpen - uiName != 4) || (strncmp(&szKey[uiName], "Init", 4) != 0))
+		{
+			continue;
+		}
+		iClass = FindClassOf(pcSymbol);
+		if (iClass >= 0)
+		{
+			aiPairs.Add((((int64)iClass) << 32) | (uint32)i);
+		}
+	}
+	aiPairs.QuickSort();
+
+	maiFirstInits.Resize(mpcIndex->NumSymbols());
+	maiFirstInits.SetArrayValues(-1);
+	iLast = -1;
+	for (i = 0; i < aiPairs.NumElements(); i++)
+	{
+		iClass = (int32)(aiPairs.GetValue(i) >> 32);
+		if (iClass != iLast)
+		{
+			if (iLast >= 0)
+			{
+				maiInits.Add(-1);
+			}
+			maiFirstInits.SetValue(iClass, (int32)maiInits.NumElements());
+			iLast = iClass;
+		}
+		maiInits.Add((int32)(aiPairs.GetValue(i) & 0xFFFFFFFF));
+	}
+	if (iLast >= 0)
+	{
+		maiInits.Add(-1);
+	}
+	aiPairs.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// OMalloc or ONMalloc, StandardLib's: a free function template that makes
+// an object and calls its Init.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadModel::IsObjectMalloc(CCPPIndexSymbol* pcFunction)
+{
+	const char*	szKey;
+
+	szKey = pcFunction->mszKey.Text();
+	return (strncmp(szKey, "OMalloc(", 8) == 0) || (strncmp(szKey, "ONMalloc(", 9) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class named right after a call's <, past the namespaces and classes
+// qualifying it: OMalloc<CApp>(), OMalloc<NS::CApp>().  -1 if there is
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CThreadModel::FindTemplateArgument(size uiReference)
+{
+	SThreadModelReference*	psCall;
+	SThreadModelReference*	psArgument;
+	CCPPIndexSymbol*		pcSymbol;
+	size					i;
+	int32					iEnd;
+	int32					iGap;
+	int32					iClass;
+
+	psCall = masReferences.Get(uiReference);
+	iEnd = psCall->iColumn + psCall->iLength;
+	iGap = 1;
+	iClass = -1;
+	for (i = uiReference + 1; i < masReferences.NumElements(); i++)
+	{
+		psArgument = masReferences.Get(i);
+		if ((psArgument->iContainer != psCall->iContainer) || (psArgument->uiFile != psCall->uiFile) || (psArgument->iLine != psCall->iLine))
+		{
+			break;
+		}
+		if (psArgument->iColumn < iEnd + iGap)
+		{
+			continue;
+		}
+		if (psArgument->iColumn > iEnd + iGap)
+		{
+			break;
+		}
+		pcSymbol = mpcIndex->GetSymbol(psArgument->iSymbol);
+		if (pcSymbol->meKind == CPPSK_Namespace)
+		{
+			iEnd = psArgument->iColumn + psArgument->iLength;
+			iGap = 2;
+			continue;
+		}
+		if (!IsCPPClassKind(pcSymbol->meKind))
+		{
+			break;
+		}
+		iClass = psArgument->iSymbol;
+		iEnd = psArgument->iColumn + psArgument->iLength;
+		iGap = 2;
+	}
+	return iClass;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iCaller calls the class's Init functions at the place, or those of the
+// nearest base that has one, as OMalloc does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::AddInitCalls(int32 iCaller, int32 iClass, SThreadModelReference* psPlace)
+{
+	CCPPIndexSymbol*	pcClass;
+	size				i;
+	int32				iFirst;
+
+	if (iClass < 0)
+	{
+		return;
+	}
+	iFirst = maiFirstInits.GetValue(iClass);
+	if (iFirst >= 0)
+	{
+		for (i = (size)iFirst; maiInits.GetValue(i) >= 0; i++)
+		{
+			AddCall(iCaller, maiInits.GetValue(i), psPlace);
+		}
+		return;
+	}
+	pcClass = mpcIndex->GetSymbol(iClass);
+	for (i = 0; i < pcClass->maiBases.NumElements(); i++)
+	{
+		AddInitCalls(iCaller, pcClass->maiBases.GetValue(i), psPlace);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A call in a template's body that calls another function at the same
 // place: the index joins a template's instantiations, so a call that
 // depends on its parameters (pObject->Init in OMalloc) calls every
@@ -640,6 +812,10 @@ void CThreadModel::ReadCall(size uiReference, SThreadModelReference* psCall)
 	iContainer = psCall->iContainer;
 	pcCalled = mpcIndex->GetSymbol(iCalled);
 	AddCall(iContainer, iCalled, psCall);
+	if (IsObjectMalloc(pcCalled))
+	{
+		AddInitCalls(iContainer, FindTemplateArgument(uiReference), psCall);
+	}
 
 	if (IsPoolOperation(pcCalled, &bStart))
 	{

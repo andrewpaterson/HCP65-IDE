@@ -442,6 +442,64 @@ main(): leaves running Runner; on Window, quiet at entry Runner, Edits\n", sz.Te
 
 //////////////////////////////////////////////////////////////////////////
 //
+// OMalloc<Class>(...) and ONMalloc call the class's Init, or its nearest
+// base's (step 27, question 5): an object made from main before the runner
+// starts has its Init run with the runner quiet (CApp, CNamed, CDerived
+// through CBase); one made from a menu hasn't (CLate).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadModelObjectMalloc(void)
+{
+	CIndexedText	cText;
+	CThreadModel	cModel;
+	CChars			sz;
+
+	cText.Init(NULL, "ThreadRole");
+	cText.Add("Malloc.cpp", THREAD_ROLE_PRELUDE "\
+template <class SpecificClass, typename ... Args> SpecificClass* OMalloc(Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+template <class SpecificClass, typename ... Args> SpecificClass* ONMalloc(const char* szName, Args&& ... args) { SpecificClass* p = new SpecificClass(); p->Init(args...); return p; }\n\
+THREAD_NAME(Runner);\n\
+class CRunner\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Runner);\n\
+	CNativeThread	mcThread;\n\
+\n\
+	void	Begin(void);\n\
+};\n\
+void RunnerThread(void* pvData) { }\n\
+void CRunner::Begin(void) { mcThread.Start(RunnerThread, this); }\n\
+class CApp { public: void Init(void); };\n\
+class CNamed { public: void Init(int i); };\n\
+class CBase { public: void Init(int i); };\n\
+class CDerived : public CBase { };\n\
+class CLate { public: void Init(void); };\n\
+void CApp::Init(void) { }\n\
+void CNamed::Init(int i) { }\n\
+void CBase::Init(int i) { }\n\
+void CLate::Init(void) { }\n\
+void Menu(void) { OMalloc<CLate>(); }\n\
+int main(void) { CRunner cRunner; OMalloc<CApp>(); ONMalloc<CNamed>(\"Named\", 1); OMalloc<CDerived>(2); cRunner.Begin(); return 0; }\n");
+
+	cModel.Init(&cText.mcIndex);
+	cModel.Build();
+	sz.Init();
+	cModel.PrintOrder(&sz);
+	AssertString("\
+CApp::Init(): on Window, quiet at entry Runner\n\
+CBase::Init(int): on Window, quiet at entry Runner\n\
+CNamed::Init(int): on Window, quiet at entry Runner\n\
+CRunner::Begin(): leaves running Runner; on Window, quiet at entry Runner\n\
+ONMalloc(char const*, Args&&...): on Window, quiet at entry Runner\n\
+main(): leaves running Runner; on Window, quiet at entry Runner\n", sz.Text());
+	sz.Kill();
+	cModel.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A job waiting for its own thread: directly, through a wrapper, through
 // a virtual's override, as a job handed on (THREAD_RUNS) and through a
 // pool given to a library.  Not a job waiting for another pool, nor the
@@ -1024,6 +1082,7 @@ void TestThreadRole(void)
 	TestThreadModelTemplateCalls();
 	TestThreadModelTests();
 	TestThreadModelOrder();
+	TestThreadModelObjectMalloc();
 	TestThreadRoleWaits();
 	TestThreadRoleMarks();
 	TestSharedPool();

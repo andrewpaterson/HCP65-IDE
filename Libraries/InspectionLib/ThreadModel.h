@@ -148,7 +148,9 @@ typedef CArrayTemplate<SThreadModelEvent>		CArrayThreadModelEvents;
 //assigned) takes the threads of what it was given.  The calls are the index's: a virtual's call calls its overrides,
 //if it has no more than THREAD_MODEL_MAX_OVERRIDES.
 //A call's object and arguments are found by their places on the line: the object right before the call's . or ->, a
-//pool or function argument right after its ( or (&.
+//pool or function argument right after its ( or (&.  OMalloc<Class>(...) and ONMalloc call Class's Init in their
+//template, a call the index joins for every class and so isn't read: the model calls it from OMalloc's place, the Init
+//of the class named in its <> or of the nearest base that has one (step 27, question 5).
 //Order (step 27): at each place in a function, the threads that are quiet there, for each thread the function runs on:
 //not started yet, or waited for and not given work since.  A start (or a THREAD_RUNS or THREAD_RESUMES call) makes its
 //thread running, a wait (or a THREAD_WAITS call) quiet, and a call does what its function's last start or wait does,
@@ -172,6 +174,8 @@ protected:
 	CArrayInt64					maiWaitedFor;		//The threads each function waits for itself.
 	CArrayInt					maiOverrideStart;	//Each function called: its overrides' count in maiOverrides, -1 before.
 	CArrayInt					maiOverrides;		//A count, then the overrides in the called's class's derived classes.
+	CArrayInt					maiInits;			//Each class's Init functions, then -1, from maiFirstInits (OMalloc).
+	CArrayInt					maiFirstInits;		//Each class's first in maiInits, -1 for none.
 	CArrayThreadModelReferences	masReferences;		//In order of function, file, line and column.
 	CArrayThreadModelCalls		masCalls;			//In order of caller.
 	CArrayInt					maiFirstCalls;		//Each function's first call in masCalls, and one past the last's.
@@ -240,6 +244,10 @@ protected:
 			void			GatherReferences(void);
 			void			ReadCalls(void);
 			bool			IsDependentCall(size uiReference);
+			void			FindInits(void);
+			bool			IsObjectMalloc(CCPPIndexSymbol* pcFunction);
+			int32			FindTemplateArgument(size uiReference);
+			void			AddInitCalls(int32 iCaller, int32 iClass, SThreadModelReference* psPlace);
 			void			ReadCall(size uiReference, SThreadModelReference* psCall);
 			void			ReadWrite(size uiReference, SThreadModelReference* psWrite);
 			void			AddCall(int32 iCaller, int32 iCalled, SThreadModelReference* psPlace);
