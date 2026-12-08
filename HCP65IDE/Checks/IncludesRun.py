@@ -3,7 +3,8 @@
 #(IncludesPlan.txt G1; the run of 2026-12-08 that found the faults the plan puts right).
 #
 #  IncludesRun.py snapshot <dir>               each repository's HEAD in <dir>/src (to be optimised) and <dir>/base
-#  IncludesRun.py solution <dir>               <dir>/src/All.sln: every solution's projects in one, GCC-x64 rows only
+#  IncludesRun.py solution <dir>               <dir>/src/All.sln: every solution's projects in one, GCC-x64 rows only,
+#                                              and All.hcp65solution: their test data and exported headers
 #  IncludesRun.py files <dir>                  <dir>/files.txt, the files IncludeHygiene says have an #include to
 #                                              go, and <dir>/symbols.txt, the symbol table (hcp65index)
 #  IncludesRun.py optimise <dir> [-timeout S]  a scripted run of HCP65IDERef over All.sln: each of files.txt opened
@@ -26,7 +27,7 @@
 #In that order.  <dir> is a private build folder (../build/includesRun, say: a snapshot's builds take about 9 GB).  The
 #IDE is HCP65IDERef and hcp65index from ../build/HCP65IDERelease, or -exe and -index.  Then the changed files go back
 #into the checkouts with a 3-way merge, a commit per repository.
-import argparse, collections, concurrent.futures, glob, json, os, re, shlex, shutil, subprocess, sys, tempfile
+import argparse, collections, concurrent.futures, fnmatch, glob, html, json, os, re, shlex, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
@@ -120,6 +121,43 @@ def Solution(cArgs):
 	aszLines += ['\tEndGlobalSection', 'EndGlobal', '']
 	open(os.path.join(szSrc, 'All.sln'), 'w', encoding='utf-8-sig', newline='\r\n').write('\n'.join(aszLines))
 	print(len(mcProjects), 'projects from', len(aszSolutions), 'solutions')
+	WriteAllSettings(szSrc, aszSolutions)
+
+
+def RebaseSolutionFiles(szSrc, szFolder, szFiles):
+	#A solution's list of files (SSolutionSettings: ; between, relative to its folder) relative to src instead.  A name
+	#alone means a file of that name the solution has: here each file of its folder it matches, as a path.
+	aszOut = []
+	for szPattern in [szPart.strip().replace('\\', '/') for szPart in szFiles.split(';')]:
+		if not szPattern:
+			continue
+		if '/' not in szPattern:
+			for szRoot, aszDirs, aszNames in os.walk(szFolder):
+				for szName in aszNames:
+					if fnmatch.fnmatch(szName.lower(), szPattern.lower()):
+						aszOut.append(os.path.relpath(os.path.join(szRoot, szName), szSrc).replace(os.sep, '/'))
+		else:
+			szPath = os.path.relpath(os.path.normpath(os.path.join(szFolder, szPattern)), szSrc).replace(os.sep, '/')
+			aszOut.append(szPath + ('/' if szPattern.endswith('/') else ''))
+	return aszOut
+
+
+def WriteAllSettings(szSrc, aszSolutions):
+	#All.hcp65solution: the test data and exported headers of every solution All.sln merges (IncludesPlan.txt B3, B4),
+	#so Optimise judges each file as its own solution would.
+	aszTestData, aszExported = [], []
+	for szSolution in aszSolutions:
+		szSettings = os.path.splitext(szSolution)[0] + '.hcp65solution'
+		if not os.path.exists(szSettings):
+			continue
+		szText = open(szSettings, encoding='utf-8', errors='replace').read()
+		for szAttribute, aszDest in (('TestData', aszTestData), ('Exported', aszExported)):
+			cMatch = re.search(r'\b%s="([^"]*)"' % szAttribute, szText)
+			if cMatch:
+				aszDest += [szFile for szFile in RebaseSolutionFiles(szSrc, os.path.dirname(szSolution), html.unescape(cMatch.group(1))) if szFile not in aszDest]
+	szText = '<?xml version="1.0" encoding="UTF-8"?>\n<HCP65Solution TestData="%s" Exported="%s"/>\n' % (html.escape(';'.join(aszTestData)), html.escape(';'.join(aszExported)))
+	open(os.path.join(szSrc, 'All.hcp65solution'), 'w', newline='\n').write(szText)
+	print(len(aszTestData), 'test data and', len(aszExported), 'exported headers in All.hcp65solution')
 
 
 #A path hcp65index printed (relative to a repository, or to src) made whole, or None.
