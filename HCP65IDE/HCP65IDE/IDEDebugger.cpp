@@ -1263,7 +1263,7 @@ bool CIDEDebugger::FindSourceLine(uint32 uiAddress, CChars* pszFile, uint32* pui
 {
 	size				ui;
 	size				uiRank;
-	SAsm65LineEntry*	psLine;
+	SAsmLineEntry*		psLine;
 
 	//Programs in different spaces have code at the same addresses: the tables of where it stopped are looked in, the
 	//most particular first.
@@ -1430,7 +1430,7 @@ uint32 CIDEDebugger::GetStackSpace(EAsm65StackSpace eSpace)
 bool CIDEDebugger::FindFrameLine(SAsm65StackFrame* psFrame, CChars* pszFile, uint32* puiLine)
 {
 	size				uiTable;
-	SAsm65LineEntry*	psLine;
+	SAsmLineEntry*		psLine;
 	SAsm65DebugInline*	psCalled;
 
 	psCalled = psFrame->GetCalled();
@@ -2182,7 +2182,7 @@ void CIDEDebugger::BindSourceBreakpoints(void)
 // one).  It isn't owned: it is kept until the session has ended.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDebugger::SetProfile(CAsm65ProfileProgram* pcProgram)
+void CIDEDebugger::SetProfile(CAsmProfileProgram* pcProgram)
 {
 	mpcProfile = pcProgram;
 	mbProfileSent = false;
@@ -2213,7 +2213,7 @@ void CIDEDebugger::SetProfileModule(const char* szModule, uint32 uiLinkAddress)
 bool CIDEDebugger::IsProfiling(void) const					{ return mpcProfile != NULL; }
 bool CIDEDebugger::IsProfileSent(void) const				{ return mbProfileSent; }
 bool CIDEDebugger::HasProfileCounts(void) const				{ return mbProfileCounted; }
-CAsm65ProfileCounts* CIDEDebugger::GetProfileCounts(void)	{ return mbProfileCounted ? &mcProfileCounts : NULL; }
+CAsmProfileCounts* CIDEDebugger::GetProfileCounts(void)		{ return mbProfileCounted ? &mcProfileCounts : NULL; }
 
 
 //////////////////////////////////////////////////////////////////////////

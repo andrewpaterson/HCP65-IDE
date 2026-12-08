@@ -22,7 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_PROFILE_RUN_H__
 #include "BaseLib/Chars.h"
 #include "Assembler65Lib/Asm65DebugInfo.h"
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
 #include "Assembler65Lib/Asm65ProfileRecorder.h"
 #include "Assembler65Lib/Asm65ProfiledCore.h"
 #include "BuildLib/HCP65Build.h"
@@ -35,12 +35,12 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //
 //A module's (a driver's) line table is from its start but its map at its link's addresses (from __text_start,
 //GetModuleBase): the line table is moved to the map's, and the debugger moves the program to where the kernal loads
-//it (CAsm65ProfileProgram::Move).
+//it (CAsmProfileProgram::Move).
 //Design page: Docs/ide/design/debugger.md
 class CIDEProfileRun
 {
 protected:
-	CAsm65Profile			mcProfile;
+	CAsmProfile				mcProfile;
 	CAsm65ProfileRecorder	mcRecorder;
 	CAsm65DebugInfo			mcDebug;
 	CChars					mszFile;
@@ -53,11 +53,11 @@ public:
 
 	bool					Prepare(const char* szProgram, bool bModule, const char* szProfile, const char* szRegisterLetters, CChars* pszMessage);
 	uint32					GetModuleBase(void) const;
-	CAsm65ProfileProgram*	GetProgram(void);
-	bool					Save(CAsm65ProfileCounts* pcCounts, CChars* pszMessage);
+	CAsmProfileProgram*		GetProgram(void);
+	bool					Save(CAsmProfileCounts* pcCounts, CChars* pszMessage);
 	void					Clear(void);
 	bool					IsReady(void) const;
-	CAsm65Profile*			GetProfile(void);
+	CAsmProfile*			GetProfile(void);
 	const char*				GetFile(void) const;
 };
 

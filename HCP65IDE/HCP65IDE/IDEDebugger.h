@@ -148,7 +148,7 @@ typedef CArrayTemplate<SIDESourceBreakpoint>	CArrayIDESourceBreakpoints;
 //while it isn't running.  A process started stops the emulator before it runs: its breakpoints are given and it goes
 //on (the stop isn't shown).
 //
-//A profiled session (SetProfile: the program's functions and lines, CAsm65ProfileProgram) sends no breakpoints: the
+//A profiled session (SetProfile: the program's functions and lines, CAsmProfileProgram) sends no breakpoints: the
 //emulator counts the own program in its process from when it starts (its process's stop), or a program that isn't a
 //process (a kernal) in the breakpoint space from the start.  The counts come when the process ends, and the session
 //is stopped; Stop asks for them first if they haven't come.  They are kept for the IDE to take (GetProfileCounts).
@@ -204,11 +204,11 @@ protected:
 	CIDEBreakpoints*		mpcBreakpoints;			//The breakpoints it sends (CIDEBreakpoints, the content's).
 	CIDEPaths*				mpcPaths;				//How its messages show paths (the content's).
 	CChars					mszStatus;
-	CAsm65ProfileProgram*	mpcProfile;				//What a profiled session counts (SetProfile), NULL when debugging.
+	CAsmProfileProgram*		mpcProfile;				//What a profiled session counts (SetProfile), NULL when debugging.
 	bool					mbProfileSent;			//The emulator was given it, and counts.
 	CChars					mszProfileModule;		//The module profiled (its file on the card), empty for a program.
 	uint32					muiProfileAddress;		//Where mpcProfile's module is: its link address until it is moved.
-	CAsm65ProfileCounts		mcProfileCounts;		//What it counted, once they have come (mbProfileCounted).
+	CAsmProfileCounts		mcProfileCounts;		//What it counted, once they have come (mbProfileCounted).
 	bool					mbProfileCounted;
 	size					muiSeenProfileCounts;
 
@@ -224,12 +224,12 @@ public:
 	void					SetOwnProgram(const char* szProgram);
 	void					SetCard(const char* szCard);
 	void					SetKeepCard(const char* szKeepCard);
-	void					SetProfile(CAsm65ProfileProgram* pcProgram);
+	void					SetProfile(CAsmProfileProgram* pcProgram);
 	void					SetProfileModule(const char* szModule, uint32 uiLinkAddress);
 	bool					IsProfiling(void) const;
 	bool					IsProfileSent(void) const;
 	bool					HasProfileCounts(void) const;
-	CAsm65ProfileCounts*	GetProfileCounts(void);
+	CAsmProfileCounts*		GetProfileCounts(void);
 	void					ClearProfileCounts(void);
 	bool					GetOwnProcess(uint32* puiProcess);
 	void					TakeMessages(CArrayChars* paszDest);

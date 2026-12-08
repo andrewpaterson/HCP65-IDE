@@ -29,7 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/TreeTable.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/CodeEditor.h"
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
 #include "IDEFeature.h"
 
 
@@ -47,7 +47,7 @@ enum EIDEProfilerSort
 class CIDEEditorTab;
 
 
-//The Profiler tool window, as IntelliJ IDEA's: what a profile measured (CAsm65Profile, a configuration's profile file),
+//The Profiler tool window, as IntelliJ IDEA's: what a profile measured (CAsmProfile, a configuration's profile file),
 //shown when a profiled run ends (CIDEDebugging::SaveProfile) or by Show Profile.  Its Functions tab lists each function
 //with its own cycles (its lines' and the runtime's they called), its cycles with its callees' and its calls, most own
 //cycles first; its context menu sorts by any column.  Its Call Tree tab is the calls by the path that made them, each
@@ -68,7 +68,7 @@ protected:
 	Ptr<CTabComponent>		mpCallTreeTab;
 	Ptr<CMenuContainer>		mpMenu;
 	Ptr<CDockPane>			mpTool;
-	CAsm65Profile			mcProfile;
+	CAsmProfile				mcProfile;
 	bool					mbProfile;		//A profile is shown.
 	CChars					mszFile;		//Its file.
 	CArrayChars				maszLabels;		//The functions, by the Functions tab's node.

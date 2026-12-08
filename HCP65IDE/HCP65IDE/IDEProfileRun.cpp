@@ -129,7 +129,7 @@ bool CIDEProfileRun::Prepare(const char* szProgram, bool bModule, const char* sz
 // The program as the emulator is told it.
 //
 //////////////////////////////////////////////////////////////////////////
-CAsm65ProfileProgram* CIDEProfileRun::GetProgram(void)
+CAsmProfileProgram* CIDEProfileRun::GetProgram(void)
 {
 	return mbReady ? mcRecorder.GetProgram() : NULL;
 }
@@ -142,7 +142,7 @@ CAsm65ProfileProgram* CIDEProfileRun::GetProgram(void)
 // written.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEProfileRun::Save(CAsm65ProfileCounts* pcCounts, CChars* pszMessage)
+bool CIDEProfileRun::Save(CAsmProfileCounts* pcCounts, CChars* pszMessage)
 {
 	if (!mbReady || !mcRecorder.AddCounts(pcCounts))
 	{
@@ -183,6 +183,6 @@ void CIDEProfileRun::Clear(void)
 
 bool CIDEProfileRun::IsReady(void) const			{ return mbReady; }
 uint32 CIDEProfileRun::GetModuleBase(void) const	{ return muiModuleBase; }
-CAsm65Profile* CIDEProfileRun::GetProfile(void)		{ return &mcProfile; }
+CAsmProfile* CIDEProfileRun::GetProfile(void)		{ return &mcProfile; }
 const char* CIDEProfileRun::GetFile(void) const		{ return mszFile.Text(); }
 

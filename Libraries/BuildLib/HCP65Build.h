@@ -54,7 +54,7 @@ protected:
 	size					muiReported;	//Units reported (each a line, its name and how many have compiled).
 	CHCP65BuildDescription	mcDescription;
 	CChars					mszProfile;		//The profile's file, if the build has one; empty if not.
-	CAsm65Profile			mcProfile;		//Read from it when it is there.
+	CAsmProfile				mcProfile;		//Read from it when it is there.
 
 public:
 	void		Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfiguration, const char* szRoot) override;

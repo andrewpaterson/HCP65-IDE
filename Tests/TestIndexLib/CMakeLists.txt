@@ -1,5 +1,5 @@
-# Linux build of TestIndexLib (BaseLib + TestLib + StandardLib + ThreadLib + MicroprocessorLib + Assembler65Lib +
-# CppCompilerLib + VisualStudioLib + BuildLib + IndexLib + TestIndexLib).
+# Linux build of TestIndexLib (BaseLib + TestLib + StandardLib + ThreadLib + MicroprocessorLib + AssemblerLib +
+# Assembler65Lib + CppCompilerLib + VisualStudioLib + BuildLib + IndexLib + TestIndexLib).
 #
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:

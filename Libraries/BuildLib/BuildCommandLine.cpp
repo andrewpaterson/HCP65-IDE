@@ -1068,7 +1068,7 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("  -module <file> -entry <symbol> [-limit <n>]");
 	WriteLine("                                Link a module (a driver).  Without -exe, -image or -module the units");
 	WriteLine("                                are only compiled.");
-	WriteLine("  -profile <file>               A W65C816 build given this profile (CAsm65Profile's file).");
+	WriteLine("  -profile <file>               A W65C816 build given this profile (CAsmProfile's file).");
 	WriteLine("  -o <dir>, -listings <dir>     Where the program and listings go (default: Output\\<target>\\Plain and");
 	WriteLine("                                Listing\\<target>\\Plain in the current directory).");
 	WriteLine("");

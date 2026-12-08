@@ -74,7 +74,7 @@ bool	BuildParseUint32(const char* szNumber, uint32* puiValue);
 //										LateEntries (CAsm65Linker::SetLate).
 //	-module <file> -entry <symbol> [-limit <n>]
 //										Link a module (a driver), as HCP65Link's Module.
-//	-profile <file>						A W65C816 build given this profile (CAsm65Profile's), as a solution's build is
+//	-profile <file>						A W65C816 build given this profile (CAsmProfile's), as a solution's build is
 //										given its startup project's (CHCP65Build::GetProfileFile).
 //	-o <dir>, -listings <dir>			Where the program and listings go: Output\<target>\Plain and
 //										Listing\<target>\Plain by default.

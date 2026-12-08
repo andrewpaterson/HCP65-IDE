@@ -1,5 +1,5 @@
-# Linux build of TestInspectionLib (BaseLib + TestLib + StandardLib + ThreadLib + MicroprocessorLib + Assembler65Lib +
-# CppCompilerLib + InspectionLib + TestInspectionLib).
+# Linux build of TestInspectionLib (BaseLib + TestLib + StandardLib + ThreadLib + MicroprocessorLib + AssemblerLib +
+# Assembler65Lib + CppCompilerLib + InspectionLib + TestInspectionLib).
 #
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:

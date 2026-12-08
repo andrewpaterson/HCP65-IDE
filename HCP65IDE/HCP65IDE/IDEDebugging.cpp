@@ -1650,8 +1650,8 @@ bool CIDEDebugging::ScriptProfilerjump(const char* szArgument)
 bool CIDEDebugging::ScriptPrintprofile(const char* szArgument)
 {
 	CFileUtil				cFileUtil;
-	CAsm65Profile			cProfile;
-	SAsm65FunctionProfile*	psFunction;
+	CAsmProfile				cProfile;
+	SAsmFunctionProfile*	psFunction;
 	CChars					szFile;
 	CChars					szName;
 	CChars					szDirectory;

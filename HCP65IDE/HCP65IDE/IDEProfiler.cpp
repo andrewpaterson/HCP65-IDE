@@ -71,7 +71,7 @@ void CIDEProfiler::Class(void)
 	M_Pointer(mpCallTreeTab);
 	M_Pointer(mpMenu);
 	M_Pointer(mpTool);
-	U_Unknown(CAsm65Profile, mcProfile);
+	U_Unknown(CAsmProfile, mcProfile);
 	U_Bool(mbProfile);
 	U_String(mszFile);
 	U_Unknown(CArrayChars, maszLabels);
@@ -208,8 +208,8 @@ void CIDEProfiler::FillFunctions(void)
 {
 	CArrayChars				aszLabels;
 	CArrayInt				aiOrder;
-	SAsm65FunctionProfile*	psA;
-	SAsm65FunctionProfile*	psB;
+	SAsmFunctionProfile*	psA;
+	SAsmFunctionProfile*	psB;
 	CChars					sz;
 	size					i;
 	size					j;
@@ -298,7 +298,7 @@ void CIDEProfiler::FillCallTree(void)
 	{
 		return;
 	}
-	AddTreeChildren(TREE_NO_NODE, ASM65_TREE_ROOT);
+	AddTreeChildren(TREE_NO_NODE, ASM_TREE_ROOT);
 
 	//Open down the hottest path a few calls, as IntelliJ IDEA opens its tree to where the time goes.
 	for (iNode = FirstChild(mpCallTree, TREE_NO_NODE); iNode >= 0; iNode = FirstChild(mpCallTree, iNode))
@@ -321,8 +321,8 @@ void CIDEProfiler::FillCallTree(void)
 void CIDEProfiler::AddTreeChildren(int32 iNode, uint32 uiProfileNode)
 {
 	CArrayInt				aiChildren;
-	SAsm65CallTreeNode*		psChild;
-	SAsm65CallTreeNode*		psOther;
+	SAsmCallTreeNode*		psChild;
+	SAsmCallTreeNode*		psOther;
 	int32					iChild;
 	size					i;
 	size					j;
@@ -386,7 +386,7 @@ void CIDEProfiler::MakeNotes(void)
 	CArrayChars			aszKeys;
 	CArrayChars			aszFiles;
 	CArrayTemplate<uint64>	aulliCycles;
-	SAsm65LineProfile*	psLine;
+	SAsmLineProfile*	psLine;
 	const char*			szKey;
 	const char*			szLine;
 	const char*			szFile;

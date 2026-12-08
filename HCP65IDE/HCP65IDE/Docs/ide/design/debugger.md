@@ -282,10 +282,10 @@ kernal's loader resolves, so modules aren't checked.
 
 A profiled session ([Profiling](../profiling.md)) counts the program in the emulator, not in the IDE: a
 trace of every instruction would be gigabytes for seconds of a run, and running the program again on the compiler's
-own core ([`CAsm65Profile::Run`]) would leave out the kernal and the devices it waits on.  The counting is
-[`CAsm65ProfileCounter`], which [`CAsm65Profile::Run`] and the emulators share: it is given the program as numbers,
-its functions' ranges, the addresses that start a call and where each line starts ([`CAsm65ProfileProgram`]), and
-an instruction at a time ([`CAsm65ProfileCounter::Record`]) counts by index into [`CAsm65ProfileCounts`].  The IDE
+own core ([`CAsm65ProfiledCore::Run`]) would leave out the kernal and the devices it waits on.  The counting is
+[`CAsmProfileCounter`], which [`CAsm65ProfiledCore::Run`] and the emulators share: it is given the program as numbers,
+its functions' ranges, the addresses that start a call and where each line starts ([`CAsmProfileProgram`]), and
+an instruction at a time ([`CAsmProfileCounter::Record`]) counts by index into [`CAsmProfileCounts`].  The IDE
 makes the program from the linker's map (`<program>.map`, which the build writes beside it) and the line table,
 by [`CAsm65ProfileRecorder`]; the emulator sends back the counts, and the recorder adds them to the profile by label
 ([`CAsm65ProfileRecorder::AddCounts`]), so the emulator needs no names.
@@ -307,8 +307,8 @@ entry isn't counted but its handler is; the 65C64 enters an interrupt in the ste
 
 A driver (a module) is counted as a kernal is, in kernel mode in every process, but only once the kernal has loaded
 it: at the module's stop ([`CIDEDebugger::SendModuleProfile`]) the program is moved to where it was put
-([`CAsm65ProfileProgram::Move`]), as the debugger's line tables are, and sent with the module's range as its code
-([`CAsm65ProfileProgram::msCode`], version 11): the kernal's code round it, which has no lines, would otherwise be
+([`CAsmProfileProgram::Move`]), as the debugger's line tables are, and sent with the module's range as its code
+([`CAsmProfileProgram::msCode`], version 11): the kernal's code round it, which has no lines, would otherwise be
 counted as the driver's runtime.  Its map is at the link's addresses
 (from `__text_start`) and its line table from the module's start, so [`CIDEProfileRun::Prepare`] first moves the
 line table to the map's.  Nothing it does ends the run, so it ends when stopped, as a kernal's does
@@ -316,7 +316,7 @@ line table to the map's.  Nothing it does ends the run, so it ends when stopped,
 
 What it costs, measured with callgrind on TestHCP65Lib's profiled card program (64-bit Release, 2026-12-07): a
 step of the HCP65 is about 88 host instructions, and a counted instruction about 147 more (describing it, then
-[`CAsm65ProfileCounter::Record`]), so the program's own code runs about 2.7 times slower; every step not counted
+[`CAsmProfileCounter::Record`]), so the program's own code runs about 2.7 times slower; every step not counted
 pays about 1.7 more for the question ([`CFastW65C816::IsInstructionNext`], [`CDebugProfiler::IsCountedIn`]), 2%.
 
 Profile builds first ([`CIDEDebugging::StartProfiling`]): the build's end ([`CIDEBuilding::FinishBuild`]) tells

@@ -845,10 +845,11 @@ Q9  The emulator is sent the program as functions and lines by index (CAsm65Prof
     them.  So EmulatorDebugLib uses Assembler65Lib's counter (TestEmulatorDebugLib's solution has it now).  a. As that.
     b. The protocol's own structs, EmulatorDebugLib without Assembler65Lib.
     Talked over 2026-12-07: I'd rather CommonLibraries had an AssemblerLib of interfaces that Assembler65Lib
-    implements, as X11Lib implements WindowLib's; planned in CommonLibraries' CppCompilerLib/AssemblerLibPlan.txt.
-    As built until that plan's step 1.
-    Answered 2026-12-08 by that plan's Q4-Q7: the counter goes behind AssemblerLib's counter interface, handed in by
-    the emulator; MicroprocessorLib describes each step; TestEmulatorDebugLib moves to HCP65.  Closed here.
+    implements, as X11Lib implements WindowLib's; planned in CommonLibraries' AssemblerLib/AssemblerLibPlan.txt
+    (in CppCompilerLib's folder until its step 1).  As built until that plan's step 1.
+    Answered 2026-12-08 by that plan's Q4-Q8: the counter moves whole into AssemblerLib (CAsmProfileCounter, with no
+    interface: Q8 replaced Q5's), held by the debug server's profiler; MicroprocessorLib describes each step;
+    TestEmulatorDebugLib moves to HCP65.  Closed here.  Built in that plan's step 1 (2026-12-08).
 Q10 The counts are sent when the process counted ends (before its end is told), when the computer resets, or when the
     debugger asks (DM_EndProfile); if the debugger goes they are thrown away.  A program that stops the processor
     (stp) isn't over until the debugger asks.  a. As that.  b. Also sent when the processor stops.
