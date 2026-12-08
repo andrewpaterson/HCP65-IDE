@@ -190,14 +190,25 @@ Progress
   the headers first; the files that don't change are closed again.
 - The IDE checks that placed the caret by line in CommonLibraries' Calculator.cpp and CalculatorParser.cpp were put
   right for the lines commit 4dcc04d10 moved (34 checks).
-- Not built: C2 (a question, below).  Still to build: F1.
+- Still to build: B3 again (a solution file, decided below), C2 (decided below), F1.
+
+Decided 2026-12-08, while planning (not yet a go to build)
+- B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML
+  as .hcp65project is, committed with the solution, so everyone who opens it has the same settings.  The test data
+  goes in it.  The .hcp65workspace stays the user's (the solutions open, the startup solution, the configuration).
+- C2: built as the template bodies' references are.  A name a macro's body gives an expansion is a reference at the
+  body's token in the #define, flagged as a macro body's; repeats of the same resolution are one.  Where every
+  expansion resolves it the same it is an ordinary reference (as C3 made a template body's non-dependent names):
+  Find Usages shows it, marked as in a macro body, Rename changes it, Safe Delete and the inspections count it.
+  Where expansions resolve it differently (#define CLEAR(o) (o).Init()), each resolution is kept and they are a
+  family (CCPPIndex::FindFamily), so Rename and Change Signature warn or rename them together as for templates.
+  Optimise #includes and IncludeHygiene take each as a need of the macro's file, so a macro's header gets the
+  #include it lacks.  C1's word net stays for macros never expanded and code an #if leaves out.  How CLion shows a
+  usage in a macro body is checked first, for Find Usages' wording.
 
 Open questions
-- B3 keeps the test data in each project's properties, not a solution setting in Settings: does that do, or should
-  there be a solution-level file?
-- C2: a name in a macro's body indexed at the #define would also reach Find Usages, Rename, Safe Delete and the
-  inspections, and a body can name different things where it is used (as a template's can).  Should they show and
-  rename it there, or should it only count for Optimise #includes?  C1 keeps those #includes meanwhile.
+- B3: does each project's TestData (in its .hcp65project, built first) stay beside the solution file's, or move into
+  it?
 
 
 Questions, answered 2026-12-08
