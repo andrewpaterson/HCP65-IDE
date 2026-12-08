@@ -392,6 +392,83 @@ Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pool given to the page (baking on the window's thread) and to the
+// baker's thread is waited for from both: reported.  One only the window
+// waits for isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSharedPool(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "SharedPool");
+	cText.Add("Bake.cpp", THREAD_ROLE_PRELUDE "\
+THREAD_NAME(Pool);\n\
+THREAD_NAME(Solo);\n\
+THREAD_NAME(Baker);\n\
+class CBake\n\
+{\n\
+public:\n\
+	CJobs*	mpcJobs;\n\
+\n\
+	void	SetJobs(CJobs* pcJobs);\n\
+	void	Bake(void);\n\
+};\n\
+void BakeRow(void* pvData) { }\n\
+void CBake::SetJobs(CJobs* pcJobs) { mpcJobs = pcJobs; }\n\
+void CBake::Bake(void)\n\
+{\n\
+	mpcJobs->Run(&BakeRow, this);\n\
+	mpcJobs->Wait();\n\
+}\n\
+class CBaker\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Baker);\n\
+	CNativeThread	mcThread;\n\
+	CBake			mcBake;\n\
+\n\
+	void	Begin(CJobs* pcJobs);\n\
+};\n\
+void BakerThread(void* pvData) { ((CBaker*)pvData)->mcBake.Bake(); }\n\
+void CBaker::Begin(CJobs* pcJobs)\n\
+{\n\
+	mcBake.SetJobs(pcJobs);\n\
+	mcThread.Start(BakerThread, this);\n\
+}\n\
+class CPage\n\
+{\n\
+public:\n\
+	CBake	mcBake;\n\
+\n\
+	void	SetJobs(CJobs* pcJobs);\n\
+	void	Draw(void);\n\
+};\n\
+void CPage::SetJobs(CJobs* pcJobs) { mcBake.SetJobs(pcJobs); }\n\
+void CPage::Draw(void) { mcBake.Bake(); }\n\
+THREAD_ROLE(Pool);\n\
+CWorkerThreadJobs	gcPool;\n\
+THREAD_ROLE(Solo);\n\
+CWorkerThreadJobs	gcSolo;\n\
+void SetUp(CPage* pcPage, CBaker* pcBaker)\n\
+{\n\
+	pcPage->SetJobs(&gcPool);\n\
+	pcBaker->Begin(&gcPool);\n\
+}\n\
+void Flush(void) { gcSolo.Wait(); }\n");
+
+	AssertString("\
+Bake.cpp:56:1: note: [SharedPool] Pool is waited for from Window and Baker, and a Wait waits for every job on it, the other threads' too: Window: CBake::Bake() (Bake.cpp:25), which waits for Pool (Bake.cpp:28); Baker: BakerThread(void*) (Bake.cpp:39) -> CBake::Bake() (Bake.cpp:25), which waits for Pool (Bake.cpp:28).  Give each thread a pool of its own, or, if their waits never overlap, suppress this saying why.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  SharedPool (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadRole(void)
@@ -403,6 +480,7 @@ void TestThreadRole(void)
 	TestThreadModelManyOverrides();
 	TestThreadRoleWaits();
 	TestThreadRoleMarks();
+	TestSharedPool();
 
 	TestStatistics();
 }

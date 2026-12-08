@@ -60,6 +60,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RepeatedExpression.h"
 #include "RepeatedPattern.h"
 #include "ThreadRoleInspection.h"
+#include "SharedPool.h"
 #include "SourceLines.h"
 #include "Analysis.h"
 
@@ -146,7 +147,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[34];
+	CInspection*	apcInspections[35];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -183,7 +184,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[31] = NewMalloc<CRepeatedExpression>();
 	apcInspections[32] = NewMalloc<CRepeatedPattern>();
 	apcInspections[33] = NewMalloc<CThreadRoleInspection>();
-	for (i = 0; i < 34; i++)
+	apcInspections[34] = NewMalloc<CSharedPool>();
+	for (i = 0; i < 35; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

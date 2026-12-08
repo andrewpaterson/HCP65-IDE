@@ -34,6 +34,7 @@
     <ClCompile Include="RepeatedPattern.cpp" />
     <ClCompile Include="ThreadModel.cpp" />
     <ClCompile Include="ThreadRoleInspection.cpp" />
+    <ClCompile Include="SharedPool.cpp" />
     <ClCompile Include="UnusedStaticFunction.cpp" />
     <ClCompile Include="ValueTests.cpp" />
     <ClCompile Include="RepeatedValueSet.cpp" />
@@ -76,6 +77,7 @@
     <ClInclude Include="RepeatedPattern.h" />
     <ClInclude Include="ThreadModel.h" />
     <ClInclude Include="ThreadRoleInspection.h" />
+    <ClInclude Include="SharedPool.h" />
     <ClInclude Include="UnusedStaticFunction.h" />
     <ClInclude Include="ValueTests.h" />
     <ClInclude Include="RepeatedValueSet.h" />
