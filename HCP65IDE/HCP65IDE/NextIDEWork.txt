@@ -808,9 +808,9 @@ after every commit.
 
 Questions for me while it is built (asked 2026-12-07; each is built as recommended until I answer, the first choice
 the recommendation):
-Answered 2026-12-07, each asked one at a time: Q1-Q8, Q10-Q15, Q17 and Q19-Q22 a (as built); Q9 waits on
-CommonLibraries' AssemblerLibPlan.txt (below).  Q14 asked again with the maps' real sizes (8 KB for a test program,
-3.0 MB for ModPlay, beside its 4.4 MB .debug): still a, every build writes it.  Two changes:
+Answered 2026-12-07, each asked one at a time: Q1-Q8, Q10-Q15, Q17 and Q19-Q22 a (as built); Q9 is answered by
+CommonLibraries' AssemblerLibPlan.txt (below; 2026-12-08).  Q14 asked again with the maps' real sizes (8 KB for a
+test program, 3.0 MB for ModPlay, beside its 4.4 MB .debug): still a, every build writes it.  Two changes:
   Q16 b: Profile builds first, as IntelliJ's does, and starts only if the build succeeds.  Built 2026-12-07
          (CIDEDebugging::BuildFinished); checked by profile, profile-65C64 and profile-build-fails.
   Q18 b: drivers too: a module counted where the kernal loaded it (moved there, as the debugger's line tables are),
@@ -847,6 +847,8 @@ Q9  The emulator is sent the program as functions and lines by index (CAsm65Prof
     Talked over 2026-12-07: I'd rather CommonLibraries had an AssemblerLib of interfaces that Assembler65Lib
     implements, as X11Lib implements WindowLib's; planned in CommonLibraries' CppCompilerLib/AssemblerLibPlan.txt.
     As built until that plan's step 1.
+    Answered 2026-12-08 by that plan's Q4-Q7: the counter goes behind AssemblerLib's counter interface, handed in by
+    the emulator; MicroprocessorLib describes each step; TestEmulatorDebugLib moves to HCP65.  Closed here.
 Q10 The counts are sent when the process counted ends (before its end is told), when the computer resets, or when the
     debugger asks (DM_EndProfile); if the debugger goes they are thrown away.  A program that stops the processor
     (stp) isn't over until the debugger asks.  a. As that.  b. Also sent when the processor stops.
