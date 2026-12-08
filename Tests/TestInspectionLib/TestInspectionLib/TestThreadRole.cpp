@@ -361,6 +361,87 @@ TestBoard(): none\n", sz.Text());
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Order (ThreadSafetyPlan.txt step 27): a wait makes its thread quiet and
+// a start, a THREAD_RUNS or a THREAD_RESUMES call running; a call does
+// what its function does last.  A function called only where a thread is
+// quiet has it quiet at its entry (Write, after the wait; Set, in a
+// pause); one also called where it runs (Show, from a menu) hasn't, nor
+// has a job.  At the program's entry nothing is started (Setup).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadModelOrder(void)
+{
+	CIndexedText	cText;
+	CThreadModel	cModel;
+	CChars			sz;
+
+	cText.Init(NULL, "ThreadRole");
+	cText.Add("Order.cpp", THREAD_ROLE_PRELUDE "\
+#define THREAD_RESUMES(Name) static_assert(sizeof(SThreadName_##Name*) != 0, \"Thread resumes\")\n\
+THREAD_NAME(Edits);\n\
+THREAD_NAME(Runner);\n\
+class CRunner\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Runner);\n\
+	CNativeThread	mcThread;\n\
+\n\
+	void	Begin(void);\n\
+	THREAD_WAITS(Runner);\n\
+	void	Pause(void);\n\
+	THREAD_RESUMES(Runner);\n\
+	void	Resume(void);\n\
+	void	Set(void);\n\
+	void	Show(void);\n\
+};\n\
+void RunnerThread(void* pvData) { ((CRunner*)pvData)->Show(); }\n\
+void CRunner::Begin(void) { mcThread.Start(RunnerThread, this); }\n\
+void CRunner::Pause(void) { }\n\
+void CRunner::Resume(void) { }\n\
+void CRunner::Set(void) { Show(); }\n\
+void CRunner::Show(void) { }\n\
+class CModel\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Edits);\n\
+	CWorkerThreadJobs	mcEdits;\n\
+\n\
+	void	WaitForEdits(void);\n\
+	void	Process(void);\n\
+	void	Write(void);\n\
+};\n\
+void EditsJob(void* pvData) { }\n\
+void CModel::WaitForEdits(void) { mcEdits.Wait(); }\n\
+void CModel::Process(void) { WaitForEdits(); Write(); mcEdits.Run(&EditsJob, this); }\n\
+void CModel::Write(void) { }\n\
+void Reset(CRunner* pcRunner) { pcRunner->Pause(); pcRunner->Set(); pcRunner->Resume(); }\n\
+void Menu(CRunner* pcRunner) { pcRunner->Show(); }\n\
+void Setup(CRunner* pcRunner) { }\n\
+int main(void) { CRunner cRunner; Setup(&cRunner); cRunner.Begin(); return 0; }\n");
+
+	cModel.Init(&cText.mcIndex);
+	cModel.Build();
+	sz.Init();
+	cModel.PrintOrder(&sz);
+	AssertString("\
+CModel::Process(): leaves running Edits\n\
+CModel::WaitForEdits(): leaves quiet Edits\n\
+CModel::Write(): on Window, quiet at entry Edits\n\
+CRunner::Begin(): leaves running Runner; on Window, quiet at entry Runner, Edits\n\
+CRunner::Pause(): leaves quiet Runner\n\
+CRunner::Resume(): leaves running Runner; on Window, quiet at entry Runner\n\
+CRunner::Set(): on Window, quiet at entry Runner\n\
+Reset(CRunner*): leaves running Runner\n\
+Setup(CRunner*): on Window, quiet at entry Runner, Edits\n\
+main(): leaves running Runner; on Window, quiet at entry Runner, Edits\n", sz.Text());
+	sz.Kill();
+	cModel.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A job waiting for its own thread: directly, through a wrapper, through
 // a virtual's override, as a job handed on (THREAD_RUNS) and through a
 // pool given to a library.  Not a job waiting for another pool, nor the
@@ -769,6 +850,7 @@ void TestThreadRole(void)
 	TestThreadModelManyOverrides();
 	TestThreadModelTemplateCalls();
 	TestThreadModelTests();
+	TestThreadModelOrder();
 	TestThreadRoleWaits();
 	TestThreadRoleMarks();
 	TestSharedPool();

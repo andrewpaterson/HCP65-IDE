@@ -137,6 +137,42 @@ static int CompareThreadModelCalls(const void* pvLeft, const void* pvRight)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// By function, then place.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareThreadModelEvents(const void* pvLeft, const void* pvRight)
+{
+	SThreadModelEvent*	psLeft;
+	SThreadModelEvent*	psRight;
+
+	psLeft = (SThreadModelEvent*)pvLeft;
+	psRight = (SThreadModelEvent*)pvRight;
+	if (psLeft->iContainer != psRight->iContainer)
+	{
+		return (psLeft->iContainer < psRight->iContainer) ? -1 : 1;
+	}
+	if (psLeft->uiFile != psRight->uiFile)
+	{
+		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
+	}
+	if (psLeft->iLine != psRight->iLine)
+	{
+		return (psLeft->iLine < psRight->iLine) ? -1 : 1;
+	}
+	if (psLeft->iColumn != psRight->iColumn)
+	{
+		return (psLeft->iColumn < psRight->iColumn) ? -1 : 1;
+	}
+	if (psLeft->iCalled != psRight->iCalled)
+	{
+		return (psLeft->iCalled < psRight->iCalled) ? -1 : 1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // By the function started or waiting, then the thread and the place.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -187,6 +223,7 @@ void CThreadModel::Init(CCPPIndex* pcIndex)
 	maiHeld.Init();
 	maiRuns.Init();
 	maiWaits.Init();
+	maiResumes.Init();
 	maiOn.Init();
 	maiThreads.Init();
 	maiStarts.Init();
@@ -200,6 +237,11 @@ void CThreadModel::Init(CCPPIndex* pcIndex)
 	masFlows.Init();
 	masStartPlaces.Init();
 	masWaitPlaces.Init();
+	masEvents.Init();
+	maiFirstEvents.Init();
+	maiQuietAfter.Init();
+	maiRunningAfter.Init();
+	maiQuietEntry.Init();
 }
 
 
@@ -209,6 +251,11 @@ void CThreadModel::Init(CCPPIndex* pcIndex)
 //////////////////////////////////////////////////////////////////////////
 void CThreadModel::Kill(void)
 {
+	maiQuietEntry.Kill();
+	maiRunningAfter.Kill();
+	maiQuietAfter.Kill();
+	maiFirstEvents.Kill();
+	masEvents.Kill();
 	masWaitPlaces.Kill();
 	masStartPlaces.Kill();
 	masFlows.Kill();
@@ -222,6 +269,7 @@ void CThreadModel::Kill(void)
 	maiStarts.Kill();
 	maiThreads.Kill();
 	maiOn.Kill();
+	maiResumes.Kill();
 	maiWaits.Kill();
 	maiRuns.Kill();
 	maiHeld.Kill();
@@ -234,7 +282,7 @@ void CThreadModel::Kill(void)
 //
 // The marks read, the pools' declarations found, each function's calls,
 // starts and waits read from its references, the pools handed on
-// followed, and each function's threads worked out.
+// followed, each function's threads worked out, and the order.
 //
 //////////////////////////////////////////////////////////////////////////
 void CThreadModel::Build(void)
@@ -250,6 +298,8 @@ void CThreadModel::Build(void)
 	maiRuns.SetArrayValues(-1);
 	maiWaits.Resize(uiSymbols);
 	maiWaits.SetArrayValues(0);
+	maiResumes.Resize(uiSymbols);
+	maiResumes.SetArrayValues(0);
 	maiOn.Resize(uiSymbols);
 	maiOn.SetArrayValues(0);
 	maiThreads.Resize(uiSymbols);
@@ -271,6 +321,7 @@ void CThreadModel::Build(void)
 	PlaceOperations();
 	IndexCalls();
 	Infer();
+	Order();
 }
 
 
@@ -301,7 +352,8 @@ int32 CThreadModel::AddThread(const char* szName)
 //
 // Each mark of a declaration: a thread object holds its thread, a
 // THREAD_RUNS function hands on to its thread, a THREAD_WAITS function
-// waits for its, THREAD_ON says where a function runs.  A mark in a body,
+// waits for its, a THREAD_RESUMES function lets it go on, THREAD_ON says
+// where a function runs.  A mark in a body,
 // or of nothing, is the check's to report.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -337,6 +389,10 @@ void CThreadModel::ReadMarks(void)
 		else if (psMark->uiKind == CPPTM_On)
 		{
 			maiOn.SetValue(iSymbol, maiOn.GetValue(iSymbol) | ThreadBit(iThread));
+		}
+		else if (psMark->uiKind == CPPTM_Resumes)
+		{
+			maiResumes.SetValue(iSymbol, maiResumes.GetValue(iSymbol) | ThreadBit(iThread));
 		}
 	}
 }
@@ -1246,6 +1302,465 @@ void CThreadModel::Spread(int32 iFrom, int64 iThreads)
 		}
 	}
 	aiStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which threads are quiet where (ThreadSafetyPlan.txt step 27): each
+// function's starts, waits and calls in order of place, what each
+// function leaves its threads as, and what they are at each function's
+// entry on each thread it runs on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::Order(void)
+{
+	size	uiSymbols;
+	int32	iThread;
+
+	uiSymbols = mpcIndex->NumSymbols();
+	GatherEvents();
+	FindEffects();
+	maiQuietEntry.Resize(uiSymbols * maszThreads.NumElements());
+	maiQuietEntry.SetArrayValues(0);
+	for (iThread = 0; iThread < (int32)maszThreads.NumElements(); iThread++)
+	{
+		FindEntries(iThread);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each call, start and wait as an event of the function it is in, in
+// order of function and place, each function's first found by index.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::GatherEvents(void)
+{
+	SThreadModelCall*	psCall;
+	SThreadModelPlace*	psPlace;
+	size				i;
+	size				uiEvent;
+
+	for (i = 0; i < masCalls.NumElements(); i++)
+	{
+		psCall = masCalls.Get(i);
+		AddEvent(psCall->iCaller, psCall->uiFile, psCall->iLine, psCall->iColumn, psCall->iCalled, 0, 0);
+	}
+	for (i = 0; i < masStartPlaces.NumElements(); i++)
+	{
+		psPlace = masStartPlaces.Get(i);
+		AddEvent(psPlace->iContainer, psPlace->uiFile, psPlace->iLine, psPlace->iColumn, -1, 0, ThreadBit(psPlace->iThread));
+	}
+	for (i = 0; i < masWaitPlaces.NumElements(); i++)
+	{
+		psPlace = masWaitPlaces.Get(i);
+		AddEvent(psPlace->iContainer, psPlace->uiFile, psPlace->iLine, psPlace->iColumn, -1, ThreadBit(psPlace->iThread), 0);
+	}
+	masEvents.QuickSort(CompareThreadModelEvents);
+
+	maiFirstEvents.Resize(mpcIndex->NumSymbols() + 1);
+	uiEvent = 0;
+	for (i = 0; i <= mpcIndex->NumSymbols(); i++)
+	{
+		while ((uiEvent < masEvents.NumElements()) && (masEvents.Get(uiEvent)->iContainer < (int32)i))
+		{
+			uiEvent++;
+		}
+		maiFirstEvents.SetValue(i, (int32)uiEvent);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::AddEvent(int32 iContainer, uint32 uiFile, int32 iLine, int32 iColumn, int32 iCalled, int64 iQuiet, int64 iRunning)
+{
+	SThreadModelEvent*	psEvent;
+
+	psEvent = masEvents.Add();
+	psEvent->iContainer = iContainer;
+	psEvent->uiFile = uiFile;
+	psEvent->iLine = iLine;
+	psEvent->iColumn = iColumn;
+	psEvent->iCalled = iCalled;
+	psEvent->iQuiet = iQuiet;
+	psEvent->iRunning = iRunning;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What each function leaves its threads as: a marked function what its
+// mark says (THREAD_WAITS quiet, THREAD_RUNS and THREAD_RESUMES running),
+// any other what its events do, in order, until nothing changes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::FindEffects(void)
+{
+	size		uiSymbols;
+	size		i;
+	size		uiEvent;
+	size		uiEnd;
+	int64		iQuiet;
+	int64		iRunning;
+	bool		bChanged;
+	int			iPass;
+	CArrayInt	aiMarked;
+
+	uiSymbols = mpcIndex->NumSymbols();
+	maiQuietAfter.Resize(uiSymbols);
+	maiQuietAfter.SetArrayValues(0);
+	maiRunningAfter.Resize(uiSymbols);
+	maiRunningAfter.SetArrayValues(0);
+	aiMarked.Init();
+	aiMarked.Resize(uiSymbols);
+	aiMarked.SetArrayValues(0);
+	for (i = 0; i < uiSymbols; i++)
+	{
+		iRunning = maiResumes.GetValue(i);
+		if (maiRuns.GetValue(i) >= 0)
+		{
+			iRunning |= ThreadBit(maiRuns.GetValue(i));
+		}
+		iQuiet = maiWaits.GetValue(i) & ~iRunning;
+		if ((iQuiet | iRunning) != 0)
+		{
+			maiQuietAfter.SetValue(i, iQuiet);
+			maiRunningAfter.SetValue(i, iRunning);
+			aiMarked.SetValue(i, 1);
+		}
+	}
+
+	for (iPass = 0; iPass < THREAD_MODEL_MAX_PASSES; iPass++)
+	{
+		bChanged = false;
+		for (i = 0; i < uiSymbols; i++)
+		{
+			uiEvent = (size)maiFirstEvents.GetValue(i);
+			uiEnd = (size)maiFirstEvents.GetValue(i + 1);
+			if ((uiEvent == uiEnd) || (aiMarked.GetValue(i) != 0))
+			{
+				continue;
+			}
+			iQuiet = 0;
+			iRunning = 0;
+			while (uiEvent < uiEnd)
+			{
+				uiEvent = ApplyEvents(uiEvent, uiEnd, &iQuiet, &iRunning);
+			}
+			if ((iQuiet != maiQuietAfter.GetValue(i)) || (iRunning != maiRunningAfter.GetValue(i)))
+			{
+				maiQuietAfter.SetValue(i, iQuiet);
+				maiRunningAfter.SetValue(i, iRunning);
+				bChanged = true;
+			}
+		}
+		if (!bChanged)
+		{
+			break;
+		}
+	}
+	aiMarked.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The threads quiet at each function's entry when it runs on iThread: at
+// one nothing on iThread calls, or one started, none (all the others at
+// the program's entry); at any other, those quiet at every call of it on
+// iThread, until nothing changes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::FindEntries(int32 iThread)
+{
+	size				uiSymbols;
+	size				i;
+	size				j;
+	size				uiEvent;
+	size				uiEnd;
+	size				uiNext;
+	size				uiBase;
+	int64				iBit;
+	int64				iAll;
+	int64				iQuiet;
+	int64				iRunning;
+	SThreadModelCall*	psCall;
+	SThreadModelEvent*	psEvent;
+	CArrayInt			aiRoots;
+	CArrayInt64			aiNew;
+	bool				bChanged;
+	int					iPass;
+
+	uiSymbols = mpcIndex->NumSymbols();
+	uiBase = (size)iThread * uiSymbols;
+	iBit = ThreadBit(iThread);
+	iAll = AllThreads();
+
+	aiRoots.Init();
+	aiRoots.Resize(uiSymbols);
+	aiRoots.SetArrayValues(1);
+	for (i = 0; i < masCalls.NumElements(); i++)
+	{
+		psCall = masCalls.Get(i);
+		if ((maiThreads.GetValue(psCall->iCaller) & iBit) && (maiThreads.GetValue(psCall->iCalled) & iBit))
+		{
+			aiRoots.SetValue(psCall->iCalled, 0);
+		}
+	}
+	for (i = 0; i < uiSymbols; i++)
+	{
+		if (!(maiThreads.GetValue(i) & iBit))
+		{
+			continue;
+		}
+		if (maiStarts.GetValue(i) & iBit)
+		{
+			aiRoots.SetValue(i, 1);
+		}
+		if (aiRoots.GetValue(i) != 0)
+		{
+			maiQuietEntry.SetValue(uiBase + i, ((iThread == THREAD_MODEL_WINDOW) && IsProgramEntry(mpcIndex->GetSymbol(i))) ? (iAll & ~iBit) : 0);
+		}
+		else
+		{
+			maiQuietEntry.SetValue(uiBase + i, iAll);
+		}
+	}
+
+	aiNew.Init();
+	aiNew.Resize(uiSymbols);
+	for (iPass = 0; iPass < THREAD_MODEL_MAX_PASSES; iPass++)
+	{
+		aiNew.SetArrayValues(iAll);
+		for (i = 0; i < uiSymbols; i++)
+		{
+			if (!(maiThreads.GetValue(i) & iBit))
+			{
+				continue;
+			}
+			uiEvent = (size)maiFirstEvents.GetValue(i);
+			uiEnd = (size)maiFirstEvents.GetValue(i + 1);
+			iQuiet = maiQuietEntry.GetValue(uiBase + i);
+			iRunning = iAll & ~iQuiet;
+			while (uiEvent < uiEnd)
+			{
+				uiNext = ApplyEvents(uiEvent, uiEnd, NULL, NULL);
+				for (j = uiEvent; j < uiNext; j++)
+				{
+					psEvent = masEvents.Get(j);
+					if ((psEvent->iCalled >= 0) && (maiThreads.GetValue(psEvent->iCalled) & iBit))
+					{
+						aiNew.SetValue(psEvent->iCalled, aiNew.GetValue(psEvent->iCalled) & iQuiet);
+					}
+				}
+				uiEvent = ApplyEvents(uiEvent, uiEnd, &iQuiet, &iRunning);
+			}
+		}
+		bChanged = false;
+		for (i = 0; i < uiSymbols; i++)
+		{
+			if ((maiThreads.GetValue(i) & iBit) && (aiRoots.GetValue(i) == 0) && (aiNew.GetValue(i) != maiQuietEntry.GetValue(uiBase + i)))
+			{
+				maiQuietEntry.SetValue(uiBase + i, aiNew.GetValue(i));
+				bChanged = true;
+			}
+		}
+		if (!bChanged)
+		{
+			break;
+		}
+	}
+	aiNew.Kill();
+	aiRoots.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The events at uiFirst's place (a virtual's call is a call of each of
+// its overrides there) applied to the threads quiet and running: a start
+// or a wait of the function's own decides; else a thread any call leaves
+// running is running, and one every call leaves quiet is quiet.  Returns
+// the first event past the place.  NULL threads: only finds it.
+//
+//////////////////////////////////////////////////////////////////////////
+size CThreadModel::ApplyEvents(size uiFirst, size uiEnd, int64* piQuiet, int64* piRunning)
+{
+	SThreadModelEvent*	psFirst;
+	SThreadModelEvent*	psEvent;
+	size				i;
+	int64				iOwnQuiet;
+	int64				iOwnRunning;
+	int64				iCallsQuiet;
+	int64				iCallsRunning;
+	bool				bCalls;
+	int64				iQuiet;
+	int64				iRunning;
+
+	psFirst = masEvents.Get(uiFirst);
+	iOwnQuiet = 0;
+	iOwnRunning = 0;
+	iCallsQuiet = AllThreads();
+	iCallsRunning = 0;
+	bCalls = false;
+	for (i = uiFirst; i < uiEnd; i++)
+	{
+		psEvent = masEvents.Get(i);
+		if ((psEvent->uiFile != psFirst->uiFile) || (psEvent->iLine != psFirst->iLine) || (psEvent->iColumn != psFirst->iColumn))
+		{
+			break;
+		}
+		if (psEvent->iCalled >= 0)
+		{
+			iCallsQuiet &= maiQuietAfter.GetValue(psEvent->iCalled);
+			iCallsRunning |= maiRunningAfter.GetValue(psEvent->iCalled);
+			bCalls = true;
+		}
+		else
+		{
+			iOwnQuiet |= psEvent->iQuiet;
+			iOwnRunning |= psEvent->iRunning;
+		}
+	}
+	if (piQuiet != NULL)
+	{
+		if (!bCalls)
+		{
+			iCallsQuiet = 0;
+		}
+		iRunning = iOwnRunning | (iCallsRunning & ~iOwnQuiet);
+		iQuiet = iOwnQuiet | (iCallsQuiet & ~iRunning);
+		*piQuiet = (*piQuiet & ~iRunning) | iQuiet;
+		*piRunning = (*piRunning & ~iQuiet) | iRunning;
+	}
+	return i;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// main, WinMain: no thread is started before it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadModel::IsProgramEntry(CCPPIndexSymbol* pcFunction)
+{
+	const char*	szKey;
+
+	szKey = pcFunction->mszKey.Text();
+	return (strncmp(szKey, "main(", 5) == 0) || (strncmp(szKey, "WinMain(", 8) == 0) || (strncmp(szKey, "wWinMain(", 9) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CThreadModel::AllThreads(void)
+{
+	return (maszThreads.NumElements() >= THREAD_MODEL_MAX_THREADS) ? -1 : (ThreadBit((int32)maszThreads.NumElements()) - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The threads quiet at a place in the function when it runs on iThread:
+// those at its entry, then its events before the place.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CThreadModel::GetQuietAt(int32 iFunction, int32 iThread, uint32 uiFile, int32 iLine, int32 iColumn)
+{
+	SThreadModelEvent*	psEvent;
+	size				uiEvent;
+	size				uiEnd;
+	int64				iQuiet;
+	int64				iRunning;
+
+	if ((iThread < 0) || (iThread >= (int32)maszThreads.NumElements()))
+	{
+		return 0;
+	}
+	iQuiet = maiQuietEntry.GetValue((size)iThread * mpcIndex->NumSymbols() + iFunction);
+	iRunning = AllThreads() & ~iQuiet;
+	uiEvent = (size)maiFirstEvents.GetValue(iFunction);
+	uiEnd = (size)maiFirstEvents.GetValue(iFunction + 1);
+	while (uiEvent < uiEnd)
+	{
+		psEvent = masEvents.Get(uiEvent);
+		if ((psEvent->uiFile != uiFile) || (psEvent->iLine > iLine) || ((psEvent->iLine == iLine) && (psEvent->iColumn >= iColumn)))
+		{
+			break;
+		}
+		uiEvent = ApplyEvents(uiEvent, uiEnd, &iQuiet, &iRunning);
+	}
+	return iQuiet;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each function with a definition whose order says something, in order
+// of key: "CModel::Process(): leaves running Edits; on Window, quiet at
+// entry Edits".
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::PrintOrder(CChars* pszDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	size				i;
+	int32				iThread;
+	int64				iQuiet;
+	CArrayChars			aszFunctions;
+	CChars				sz;
+
+	aszFunctions.Init();
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = mpcIndex->GetSymbol(i);
+		if (!IsCPPFunctionKind(pcSymbol->meKind) || (pcSymbol->GetDefinition() == NULL))
+		{
+			continue;
+		}
+		sz.Init();
+		if (maiQuietAfter.GetValue(i) != 0)
+		{
+			sz.Append("; leaves quiet ");
+			AppendThreads(maiQuietAfter.GetValue(i), &sz);
+		}
+		if (maiRunningAfter.GetValue(i) != 0)
+		{
+			sz.Append("; leaves running ");
+			AppendThreads(maiRunningAfter.GetValue(i), &sz);
+		}
+		for (iThread = 0; iThread < (int32)maszThreads.NumElements(); iThread++)
+		{
+			iQuiet = maiQuietEntry.GetValue((size)iThread * mpcIndex->NumSymbols() + i);
+			if ((maiThreads.GetValue(i) & ThreadBit(iThread)) && (iQuiet != 0))
+			{
+				sz.Append("; on ");
+				sz.Append(GetThreadName(iThread));
+				sz.Append(", quiet at entry ");
+				AppendThreads(iQuiet, &sz);
+			}
+		}
+		if (!sz.Empty())
+		{
+			aszFunctions.Add(pcSymbol->mszKey.Text())->Append(":");
+			aszFunctions.Get(aszFunctions.NumElements() - 1)->Append(sz.Text() + 1);
+		}
+		sz.Kill();
+	}
+	aszFunctions.QuickSort();
+	for (i = 0; i < aszFunctions.NumElements(); i++)
+	{
+		pszDest->Append(aszFunctions.Get(i));
+		pszDest->AppendNewLine();
+	}
+	aszFunctions.Kill();
 }
 
 

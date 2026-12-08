@@ -35,6 +35,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #define THREAD_MODEL_MAX_THREADS	64		//A set of threads is a bit each in an int64.
 #define THREAD_MODEL_MAX_OVERRIDES	4		//A virtual with more overrides calls only itself: CBaseObject::Free's hundreds
 											//would make every function reach every other.
+#define THREAD_MODEL_MAX_PASSES		64		//Order's passes over the calls before it takes what it has.
 
 
 //What a symbol is to the model (CThreadModel::maiFlags).
@@ -117,11 +118,26 @@ struct SThreadModelPlace
 };
 
 
+//Something in a function that changes which threads are quiet (ThreadSafetyPlan.txt step 27): a call (its function's
+//effect) or a start or a wait of the function's own, at its place.
+struct SThreadModelEvent
+{
+	int32	iContainer;
+	uint32	uiFile;
+	int32	iLine;
+	int32	iColumn;
+	int32	iCalled;		//The function called, -1 for a start or a wait.
+	int64	iQuiet;			//A wait's threads.
+	int64	iRunning;		//A start's.
+};
+
+
 typedef CArrayTemplate<SThreadModelReference>	CArrayThreadModelReferences;
 typedef CArrayTemplate<SThreadModelCall>		CArrayThreadModelCalls;
 typedef CArrayTemplate<SThreadModelOperation>	CArrayThreadModelOperations;
 typedef CArrayTemplate<SThreadModelFlow>		CArrayThreadModelFlows;
 typedef CArrayTemplate<SThreadModelPlace>		CArrayThreadModelPlaces;
+typedef CArrayTemplate<SThreadModelEvent>		CArrayThreadModelEvents;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -133,6 +149,12 @@ typedef CArrayTemplate<SThreadModelPlace>		CArrayThreadModelPlaces;
 //if it has no more than THREAD_MODEL_MAX_OVERRIDES.
 //A call's object and arguments are found by their places on the line: the object right before the call's . or ->, a
 //pool or function argument right after its ( or (&.
+//Order (step 27): at each place in a function, the threads that are quiet there, for each thread the function runs on:
+//not started yet, or waited for and not given work since.  A start (or a THREAD_RUNS or THREAD_RESUMES call) makes its
+//thread running, a wait (or a THREAD_WAITS call) quiet, and a call does what its function's last start or wait does,
+//worked out over the calls.  A thread is quiet at a function's entry if it is quiet at every call of it on the same
+//thread; at a function nothing on that thread calls, or one started, every thread is running, except at the
+//program's entry (main, WinMain), where none is started.  Places are in order of line: a loop isn't seen.
 class CThreadModel
 {
 protected:
@@ -142,6 +164,7 @@ protected:
 	CArrayInt64					maiHeld;			//Each slot's threads, and each function's pool parameter's.
 	CArrayInt					maiRuns;			//Each THREAD_RUNS function's thread, else -1.
 	CArrayInt64					maiWaits;			//Each THREAD_WAITS function's threads.
+	CArrayInt64					maiResumes;			//Each THREAD_RESUMES function's threads.
 	CArrayInt64					maiOn;				//Each function's THREAD_ON threads.
 	CArrayInt64					maiThreads;			//Each function's threads, worked out.
 	CArrayInt64					maiStarts;			//The threads each function is started on.
@@ -155,6 +178,12 @@ protected:
 	CArrayThreadModelFlows		masFlows;
 	CArrayThreadModelPlaces		masStartPlaces;		//In order of function started.
 	CArrayThreadModelPlaces		masWaitPlaces;		//In order of function waiting.
+	CArrayThreadModelEvents		masEvents;			//In order of function and place.
+	CArrayInt					maiFirstEvents;		//Each function's first event in masEvents, and one past the last's.
+	CArrayInt64					maiQuietAfter;		//The threads each function leaves quiet: its last event for them waits.
+	CArrayInt64					maiRunningAfter;	//And running: its last event for them starts.
+	CArrayInt64					maiQuietEntry;		//The threads quiet at each function's entry, on each thread it runs on:
+													//thread * functions + function.
 
 public:
 	void					Init(CCPPIndex* pcIndex);
@@ -196,6 +225,9 @@ public:
 	void					Print(CChars* pszDest);
 	void					AppendThreads(int64 iThreads, CChars* pszDest);
 
+	int64					GetQuietAt(int32 iFunction, int32 iThread, uint32 uiFile, int32 iLine, int32 iColumn);
+	void					PrintOrder(CChars* pszDest);
+
 	static	int64			ThreadBit(int32 iThread);
 
 protected:
@@ -223,6 +255,14 @@ protected:
 			void			FindTestOnly(CArrayInt* paiDest);
 			bool			IsTestFunction(CCPPIndexSymbol* pcFunction);
 			void			Spread(int32 iFrom, int64 iThreads);
+			void			Order(void);
+			void			GatherEvents(void);
+			void			AddEvent(int32 iContainer, uint32 uiFile, int32 iLine, int32 iColumn, int32 iCalled, int64 iQuiet, int64 iRunning);
+			void			FindEffects(void);
+			void			FindEntries(int32 iThread);
+			size			ApplyEvents(size uiFirst, size uiEnd, int64* piQuiet, int64* piRunning);
+			bool			IsProgramEntry(CCPPIndexSymbol* pcFunction);
+			int64			AllThreads(void);
 	static	int64			GetLineKey(uint32 uiFile, int32 iLine);
 };
 
