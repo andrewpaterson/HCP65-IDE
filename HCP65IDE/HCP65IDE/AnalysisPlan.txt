@@ -1086,6 +1086,10 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      of a few elements zeroed.  26 and 14; of 20 read, 18 real, 2 small (an int index); the 4 digit readers read
      into int32s (1 real, 3 small).  Step 6 is done.
   7. Drift between places, includes and layers (the command's 3 and 4).
+     InconsistentDeclarationParameterName done 2026-12-08, Review: a declaration's parameter names against its
+     definition's, read from the files by position; unnamed parameters, counts that differ and macros' declarations not
+     compared.  1 and 331; of 20 read, none misread, 3 real (the header's name wrong), 17 small, 7 of them only a prefix
+     or a letter's case, then left out: 1 and 227.  Swaps found: CArrayBlockBase::InsertBlockAt's header.
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
      function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the

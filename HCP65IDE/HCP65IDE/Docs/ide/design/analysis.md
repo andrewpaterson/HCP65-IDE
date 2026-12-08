@@ -44,6 +44,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CRepeatedExpression`] | A statement, or two, written the same in several places. |
 | [`CRepeatedPattern`] | The same four calls one after another in several functions. |
 | [`CHandLoop`] | A loop written by hand where a helper does it. |
+| [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -763,6 +764,25 @@ elements. A loop skipping spaces only, or other characters with the blanks, isn'
 Measured 2026-12-08 (Release, as NearDuplicate): 26 and 14. Of 20 read, 18 real and 2 small (an int index the
 helper's size would need casts for); the four reading digits read into int32s (one real, three small). What it found
 includes the IDE's own [`SkipIDEBlanksBack`], SkipBlanksBack written again. Review.
+
+## InconsistentDeclarationParameterName
+
+Step 7's first check, clang-tidy's readability-inconsistent-declaration-parameter-name: a function's declaration
+naming its parameters otherwise than its definition does, one renamed and the other left (an agent's edit to one of
+them). [`CInconsistentDeclarationParameterName`] reads both parameter lists from the files, as the index keeps no
+names for a declaration's parameters ([`CInconsistentDeclarationParameterName::ReadParameterList`], from the ( after
+the name to its ), across lines, comments left out). Each parameter's name is its last word, if a word of a type
+comes before it, its default value and array bounds left out, or a function pointer's word after its (*
+([`CInconsistentDeclarationParameterName::ReadParameterName`]). The names are compared by position: a parameter
+either leaves unnamed, a list whose count differs and a macro's declaration aren't compared, nor names differing only
+in their prefix or case (iLen and uiLen, pcinterruptVector). One finding a declaration, at it, naming the names that
+differ and the definition's.
+
+Measured 2026-12-08 (Release, as NearDuplicate): 1 and 331. Of 20 read, none misread: 3 real, where the header's name
+is wrong ([`CFileHeader::IsWriterVersion`]'s copied from IsEngineVersion beside it, [`CIndexTreeNode::SetDeletedNode`]'s
+bDirty, a tree's data pointer named a node), and 17 small, 7 of them a prefix or a letter's case. Leaving those out
+left 1 and 227, the sample's 3 real and 11 small. A swap it found: [`CArrayBlockBase::InsertBlockAt`]'s header has
+iIndex, iLength where the definition and every call have iLength, iIndex. Review.
 
 ## Threads
 
