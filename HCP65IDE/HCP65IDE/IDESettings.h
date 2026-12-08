@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/KeymapPage.h"
 #include "IDEFileTemplatesPage.h"
 #include "IDEDuplicatesPage.h"
+#include "IDERefactoringPage.h"
 #include "IDEClaudePage.h"
 #include "IDEEditorPage.h"
 #include "IDETodoPage.h"
@@ -65,6 +66,7 @@ protected:
 	Ptr<CKeymapPage>			mpKeymapPage;
 	Ptr<CIDEFileTemplatesPage>	mpTemplatesPage;
 	Ptr<CIDEDuplicatesPage>		mpDuplicatesPage;
+	Ptr<CIDERefactoringPage>	mpRefactoringPage;
 	Ptr<CIDEClaudePage>			mpClaudePage;
 	Ptr<CIDEEditorPage>			mpEditorPage;
 	Ptr<CIDETodoPage>			mpTodoPage;

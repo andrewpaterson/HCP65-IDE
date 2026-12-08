@@ -578,13 +578,15 @@ bool CIDESolutions::CanShowProjectProperties(void)
 // licence, what the File Header template writes at the top of the files
 // made in it (LGPL 3, AGPL 3 or None), and the mkdocs.yml of the website
 // its pages are part of, for a workspace without one as an item
-// (relative to the project's folder, HCP65/Website/DocsPlan.txt E3).
-// False if nothing was changed.
+// (relative to the project's folder, HCP65/Website/DocsPlan.txt E3), and
+// its test data, which Optimise #includes leaves as it is
+// (SProjectProperties::IsTestData; IncludesPlan.txt B3).  False if
+// nothing was changed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDESolutions::ShowProjectProperties(void)
 {
-	SIDEProjectProperties	sProperties;
+	SProjectProperties		sProperties;
 	static const char*		aszLicences[] = { IDE_LICENCE_LGPL, IDE_LICENCE_AGPL, IDE_LICENCE_NONE };
 	SSolutionExplorerNode*	psNode;
 	CVcxSolutionProject*	pcSolutionProject;
@@ -592,10 +594,13 @@ bool CIDESolutions::ShowProjectProperties(void)
 	Ptr<CDialog>			pDialog;
 	Ptr<CComboBox>			pLicence;
 	Ptr<CTextField>			pDocsSite;
+	Ptr<CTextField>			pTestData;
 	CChars					szFile;
 	CChars					szLicence;
 	CChars					szDocsSite;
+	CChars					szTestData;
 	CChars					szText;
+	CChars					szNewTestData;
 	int32					iSelected;
 	size					i;
 	bool					bResult;
@@ -618,7 +623,7 @@ bool CIDESolutions::ShowProjectProperties(void)
 	sProperties.Read(szFile.Text());
 	szLicence.Init(sProperties.szLicence);
 	szDocsSite.Init(sProperties.szDocsSite);
-	sProperties.Kill();
+	szTestData.Init(sProperties.szTestData);
 	iSelected = 0;
 	for (i = 0; i < 3; i++)
 	{
@@ -630,19 +635,25 @@ bool CIDESolutions::ShowProjectProperties(void)
 	pDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szText.Text());
 	pLicence = pDialog->AddComboBox("Licence of its new files:", aszLicences, 3, iSelected);
 	pDocsSite = pDialog->AddTextField("Its pages' website (mkdocs.yml):", szDocsSite.Text());
+	pTestData = pDialog->AddTextField("Test data Optimise #includes leaves (; between):", szTestData.Text());
 	bResult = pDialog->Show(420);
 	iSelected = pLicence->GetSelected();
 	szText.Set(pDocsSite->GetText());
+	szNewTestData.Init(pTestData->GetText());
+	pTestData = NULL;
 	pDocsSite = NULL;
 	pLicence = NULL;
 	pDialog = NULL;
 
-	bResult = bResult && (iSelected >= 0) && (!szLicence.Equals(aszLicences[iSelected]) || !szDocsSite.Equals(szText.Text()));
+	bResult = bResult && (iSelected >= 0) && (!szLicence.Equals(aszLicences[iSelected]) || !szDocsSite.Equals(szText.Text()) || !szTestData.Equals(szNewTestData.Text()));
 	if (bResult)
 	{
 		szDocsSite.Set(szText.Text());
 		szText.Set(pcProject->GetName());
-		if (WriteIDEProjectProperties(szFile.Text(), aszLicences[iSelected], szDocsSite.Text()))
+		sProperties.szLicence.Set(aszLicences[iSelected]);
+		sProperties.szDocsSite.Set(szDocsSite);
+		sProperties.szTestData.Set(szNewTestData);
+		if (sProperties.Write(szFile.Text()))
 		{
 			szText.Append("'s new files are written with the licence ")->Append(aszLicences[iSelected]);
 			if (szDocsSite.Empty())
@@ -653,6 +664,11 @@ bool CIDESolutions::ShowProjectProperties(void)
 			{
 				szText.Append("; its pages are part of ")->Append(szDocsSite)->Append('.');
 			}
+			if (!szNewTestData.Empty())
+			{
+				szText.RemoveLastCharacter();
+				szText.Append("; Optimise #includes leaves its test data, ")->Append(szNewTestData)->Append(", as it is.");
+			}
 		}
 		else
 		{
@@ -661,9 +677,12 @@ bool CIDESolutions::ShowProjectProperties(void)
 		}
 		mpcContent->ShowStatus(szText.Text());
 	}
+	szNewTestData.Kill();
 	szText.Kill();
+	szTestData.Kill();
 	szDocsSite.Kill();
 	szLicence.Kill();
+	sProperties.Kill();
 	szFile.Kill();
 	return bResult;
 }
@@ -1058,6 +1077,7 @@ Ptr<CMenuContainer> CIDESolutions::CreateExplorerMenu(void)
 	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.RenameFile"));
 	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.OpenWithSystemProgram"));
 	mpcContent->GetReformat()->AddExplorerItems(mpExplorerMenu);
+	mpcContent->GetIncludes()->AddExplorerItems(mpExplorerMenu);
 	mpExplorerMenu->AddSeparator();
 	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.ProjectProperties"));
 	mpExplorerMenu->AddSeparator();

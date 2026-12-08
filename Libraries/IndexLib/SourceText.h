@@ -53,6 +53,7 @@ size			SkipSourceBlanks(const char* szText, size uiAt);
 size			FindSourceDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter);
 ESourceFileKind	FindSourceFileKind(const char* szFileName);
 bool			IsSourceHeaderFile(const char* szFileName);
+bool			IsSourceDeclarationsFile(const char* szName, size uiLength);
 bool			IsSourceUnitFile(const char* szFileName);
 bool			IsSourceOwnHeader(const char* szFileName, const char* szHeader);
 bool			HasSourceWord(const char* szText, const char* szName);

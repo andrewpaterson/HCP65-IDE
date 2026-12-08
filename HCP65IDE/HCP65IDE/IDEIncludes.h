@@ -32,12 +32,19 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+class CMarkupTag;
+class CXMLWriter;
 struct SIDECaretContext;
+
+
+//How many of the units that #include a header Optimise #includes checks the header's change in, nearest first, unless
+//Settings' Refactoring page says (0 for all of them: IncludesPlan.txt E1).
+#define IDE_INCLUDES_UNITS_CHECKED	20
 
 
 //What becomes of one of the file's #includes.
 #define IDE_INCLUDE_KEPT		0	//Something the file names comes from it.
-#define IDE_INCLUDE_LEFT		1	//Not looked at: a <> one, one inside an #if, one whose file isn't found.
+#define IDE_INCLUDE_LEFT		1	//Not looked at: a <> one, one inside an #if, code included as text, one whose file isn't found, the project's test data.
 #define IDE_INCLUDE_REMOVED		2	//Nothing the file names comes from it.
 #define IDE_INCLUDE_FORWARD		3	//Only classes named as pointers or references come from it: it becomes their forward declarations.
 #define IDE_INCLUDE_NEEDED		4	//It was to go, but the file doesn't compile without it.
@@ -69,9 +76,13 @@ struct SIDEIncludePlan
 	CArrayChars				aszDeclared;	//The forward declarations it is given besides: "class CPipe;".
 	CArrayChars				aszDependants;	//The files that got a name through an #include that goes,
 	CArrayChars				aszDependantHeaders;	//and the header each is given an #include of for it.
+	CArrayChars				aszUnits;		//A header's: the units that #include it its change is checked in too,
+	CArrayInt				aiUnitErrors;	//the errors each has as it is (-1 until it is needed),
+	CChars					szBroken;		//and the last of them that had more errors with the plan done (empty for none).
 	size					uiErrors;		//The errors the file's check has as it is.
 	bool					bOrder;			//Its #includes are put in order too, and those added go where they belong.
 	bool					bReordered;		//Made with its edits: those it had change their order.
+	bool					bTestData;		//Its project's test data (its properties say): left as it is.
 
 	void	Init(void);
 	void	Kill(void);
@@ -95,7 +106,8 @@ struct SIDEIncludePlan
 //
 //Then the file is checked as it would be (CIDERefactorUnit, its text and its unit's as they will be): if it has
 //more errors than it had, the #includes that went are tried one at a time and those it needs are kept (a header
-//that needs another before it).  <> #includes, those inside an #if, and a file's #include of its own header are
+//that needs another before it).  <> #includes, those inside an #if, code included as text (an #include inside
+//braces, or of a file that isn't a header of declarations: .inl, .inc), and a file's #include of its own header are
 //left as they are.
 //
 //
@@ -114,6 +126,9 @@ class CIDEIncludes : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEIncludes);
 DESTRUCTABLE(CIDEIncludes);
+protected:
+	uint32	muiUnitsChecked;	//IDE_INCLUDES_UNITS_CHECKED, as Settings' Refactoring page has it.
+
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
@@ -121,25 +136,38 @@ public:
 
 	void	AddCommands(Ptr<CCommandSet> pCommands);
 	void	AddEditorItems(Ptr<CMenuContainer> pRefactor);
+	void	AddExplorerItems(Ptr<CMenuContainer> pMenu);
 	void	AddContextActions(SIDECaretContext* psContext);
 	bool	CanOptimise(void);
 	bool	FindPlan(SIDEIncludePlan* psDest);
+	bool	FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest);
+	size	OptimiseExplorerSelection(void);
 	bool	Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus = NULL);
 	char*	PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest);
+	uint32	GetUnitsChecked(void) const;
+	void	SetUnitsChecked(uint32 uiUnits);
+	void	ReadSettings(CMarkupTag* pcSettings);
+	void	WriteSettings(CXMLWriter* pcWriter);
 
 protected:
 	void	OptimiseQueued(void);
+	void	ExplorerOptimiseQueued(void);
+	bool	CanOptimiseExplorerSelection(void);
+	void	FindExplorerFiles(int32 iNode, CArrayChars* paszFiles);
 	bool	IsOnlyPointedTo(CIDERefactorUnit* pcUnit, const char* szFileName, const char* szKey);
 	bool	AppendForwardDeclaration(const char* szKey, const char* szDeclared, CChars* pszDest);
 	void	FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* pcUnit, CIncludeGraph* pcGraph, const char* szText);
 	void	SortDependants(SIDEIncludePlan* psPlan);
 	void	FindDependants(SIDEIncludePlan* psPlan);
+	void	FindWholeClasses(SIDEIncludePlan* psPlan, const char* szText);
 	void	MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETextEdits* pcEdits);
 	bool	MakeOrderedEdits(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasIncludes, CArrayInt* paiGone, CArrayChars* paszAdded, bool bSort, CIDETextEdits* pcEdits, size* puiFirst, size* puiLast, bool* pbReordered);
 	void	OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszLibraryFiles, CArrayChars* paszFileLibraries, CArrayChars* paszDest);
 	bool	MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFileName, const char* szText, CIDETextEdits* pcEdits);
 	size	CountErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText);
 	size	CountPlanErrors(SIDEIncludePlan* psPlan, const char* szText);
+	bool	IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText);
+	void	FindUnitsChecked(SIDEIncludePlan* psPlan);
 	void	AddPlanned(SIDEIncludePlan* psPlan, const char* szHeader, const char* szKey);
 };
 

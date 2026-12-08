@@ -1395,6 +1395,18 @@ void CIDEScript::EditOptimiseincludes(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// printincludesettings: Optimise #includes' settings, as Settings'
+// Refactoring page leaves them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditPrintincludesettings(const char*, Ptr<CIDEEditorTab>)
+{
+	printf("Optimise #includes settings: %u units checked\n", (unsigned)mpcContent->GetIncludes()->GetUnitsChecked());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Encapsulate Field found for the field at the caret: its names and every place it is used; or, with
 // szLetters, it encapsulated as the letters ask ("gsp": a getter, a setter, protected; i: in the class's own
 // functions too; a: all the same, whatever stands in the way), which is printed.

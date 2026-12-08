@@ -12,6 +12,9 @@
     <ClCompile Include="TestWorkspaceIndex.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestWorkspaceIncludes.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestSymbolTable.cpp">
       <Filter>Source</Filter>
     </ClCompile>

@@ -18,6 +18,9 @@
     <ClCompile Include="SystemHeaders.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ProjectProperties.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="SourceText.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -60,6 +63,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SystemHeaders.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ProjectProperties.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SourceText.h">

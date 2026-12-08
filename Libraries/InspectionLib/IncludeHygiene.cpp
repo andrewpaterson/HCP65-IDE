@@ -100,6 +100,8 @@ void CIncludeHygiene::Inspect(CAnalysis* pcAnalysis)
 	mpcWorkspace->FindNeedsHeld(NULL, NULL, &asNeeds);
 	mcFirstNeed.Init();
 	maiNextNeed.Init();
+	mcWritten.Init();
+	mpcWorkspace->FindWrittenNamesHeld(&mcWritten);
 	for (i = 0; i < asNeeds.NumElements(); i++)
 	{
 		maiNextNeed.Add(0);
@@ -115,11 +117,12 @@ void CIncludeHygiene::Inspect(CAnalysis* pcAnalysis)
 	for (i = 0; i < mpcWorkspace->NumProjectFiles(); i++)
 	{
 		szFileName = mpcWorkspace->GetProjectFile(i);
-		if (pcAnalysis->IsAnalysed(szFileName) && (FindSourceFileKind(szFileName) != SFK_Other))
+		if (pcAnalysis->IsAnalysed(szFileName) && (FindSourceFileKind(szFileName) != SFK_Other) && !mpcWorkspace->IsTestData(szFileName))
 		{
 			InspectIncludes(szFileName, &asNeeds);
 		}
 	}
+	mcWritten.Kill();
 	maiNextNeed.Kill();
 	mcFirstNeed.Kill();
 	KillWorkspaceNeeds(&asNeeds);
@@ -134,14 +137,16 @@ void CIncludeHygiene::Inspect(CAnalysis* pcAnalysis)
 // #includes decides it: each thing the file names is credited to the
 // #include of its header, else to the first that reaches it (a thing of
 // no project's to each #include that reaches a <> one).  Not a <> one,
-// one inside an #if, one that finds nothing, a source's of its own
-// header, nor one whose macro the file uses.
+// one inside an #if, code included as text (inside braces, or an .inl),
+// one that finds nothing, a source's of its own header, one whose macro
+// the file uses, nor one bringing a name the file writes (the word net).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNeeds* pasNeeds)
 {
 	CTextFile				cFile;
 	CArrayWorkspaceIncludes	asIncludes;
+	CArrayWorkspaceNeeds	asWritten;
 	SWorkspaceInclude*		psInclude;
 	SWorkspaceNeed*			psNeed;
 	CArrayInt				aiNodes;
@@ -201,10 +206,23 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 		}
 	}
 
+	//The word net: a name the file writes of something an #include brings keeps it, used or not as the index has it.
+	asWritten.Init();
+	mcWritten.Find(szFileName, szText, &asWritten);
+	for (j = 0; j < asWritten.NumElements(); j++)
+	{
+		iProvider = mpcGraph->FindProvider(&aiNodes, mpcGraph->Get(asWritten.Get(j)->szDeclared.Text()));
+		if (iProvider != -1)
+		{
+			aiCredits.SetValue((size)iProvider, aiCredits.GetValue((size)iProvider) + 1);
+		}
+	}
+	KillWorkspaceNeeds(&asWritten);
+
 	for (j = 0; j < asIncludes.NumElements(); j++)
 	{
 		psInclude = asIncludes.Get(j);
-		if (psInclude->bSystem || psInclude->bConditional || psInclude->szFileName.Empty() || (aiCredits.GetValue(j) != 0) ||
+		if (psInclude->bSystem || psInclude->bConditional || psInclude->bText || psInclude->szFileName.Empty() || (aiCredits.GetValue(j) != 0) ||
 			(!bHeader && IsSourceOwnHeader(szFileName, psInclude->szFileName.Text())))
 		{
 			continue;

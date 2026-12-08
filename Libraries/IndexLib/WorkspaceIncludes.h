@@ -23,6 +23,8 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayChars.h"
+#include "BaseLib/HashMapString.h"
 #include "BaseLib/TextFile.h"
 
 
@@ -37,6 +39,7 @@ struct SIncludeDirective
 	int32	iLine;		//0 based.
 	size	uiLineStart;
 	bool	bSystem;
+	bool	bInBraces;	//Inside braces (a function's body, a class's, an initialiser's), but not extern "C" { }'s.
 };
 
 
@@ -53,6 +56,7 @@ struct SWorkspaceInclude
 	int32	iLine;			//From 0.
 	bool	bSystem;		//<> rather than "".
 	bool	bConditional;	//Inside an #if, other than its file's include guard.
+	bool	bText;			//Code included as text: inside braces, or of a file that isn't a header of declarations (.inl, .inc).
 	CChars	szFileName;		//The file it finds, empty if none.
 };
 
@@ -72,6 +76,29 @@ struct SWorkspaceNeed
 
 
 typedef CArrayTemplate<SWorkspaceNeed>	CArrayWorkspaceNeeds;
+
+
+//What a file can name that another declares, by name, from the index (CWorkspaceIndex::FindWrittenNames): classes,
+//enums, typedefs, free functions, globals and enumerators, not members (Init would be every class's).  Find gives
+//those a text writes the names of, outside comments and literals, whether the index has the file using them or not:
+//a name in a macro's body, in a template's (resolved only in its instances) or in code an #if leaves out
+//(IncludesPlan.txt C1, the word net Optimise #includes and IncludeHygiene keep an #include by).
+class CWrittenNames
+{
+protected:
+	CHashMapString<int32>	mcFirst;		//Each name's first symbol, its index in the arrays below.
+	CArrayInt				maiNext;		//The next symbol of the same name, -1 for none.
+	CArrayInt				maiKinds;		//ECPPSymbolKind.
+	CArrayChars				maszKeys;
+	CArrayChars				maszDeclared;	//The file that declares each.
+
+public:
+	void	Init(void);
+	void	Kill(void);
+	void	Add(const char* szName, size uiNameLength, const char* szKey, int iKind, const char* szDeclared);
+	size	NumNames(void);
+	size	Find(const char* szUser, const char* szText, CArrayWorkspaceNeeds* pasDest);
+};
 
 
 //Where a file's text comes from: in the IDE its editor's if it is open, else the disk's (pcFile reads it and keeps it).

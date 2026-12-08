@@ -85,6 +85,7 @@ void CIDESettings::Class(void)
 	M_Pointer(mpKeymapPage);
 	M_Pointer(mpTemplatesPage);
 	M_Pointer(mpDuplicatesPage);
+	M_Pointer(mpRefactoringPage);
 	M_Pointer(mpClaudePage);
 	M_Pointer(mpEditorPage);
 	M_Pointer(mpTodoPage);
@@ -190,6 +191,7 @@ void CIDESettings::ReadSettings(const char* szFile)
 		mpcContent->GetFind()->ReadSettings(pcRoot);
 		mpcContent->GetSolutions()->ReadSettings(pcRoot);
 		mpcContent->GetNavigator()->ReadSettings(pcRoot);
+		mpcContent->GetIncludes()->ReadSettings(pcRoot);
 		ReadKeyRepeat(pcRoot);
 		ReadCodeFont(pcRoot);
 	}
@@ -237,6 +239,7 @@ bool CIDESettings::WriteSettings(void)
 	mpcContent->GetFind()->WriteSettings(&cWriter);
 	mpcContent->GetSolutions()->WriteSettings(&cWriter);
 	mpcContent->GetNavigator()->WriteSettings(&cWriter);
+	mpcContent->GetIncludes()->WriteSettings(&cWriter);
 	cWriter.Begin("KeyRepeat");
 	cWriter.Attribute("On", mbKeyRepeat);
 	cWriter.Attribute("Delay", (int32)muiKeyRepeatDelay);
@@ -508,6 +511,8 @@ void CIDESettings::ShowDialog(void)
 	mpDialog->AddPage(mpTemplatesPage);
 	mpDuplicatesPage = OMalloc<CIDEDuplicatesPage>(mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpDuplicatesPage);
+	mpRefactoringPage = OMalloc<CIDERefactoringPage>(mpcContent, mpDialog->GetDialog());
+	mpDialog->AddPage(mpRefactoringPage);
 	mpClaudePage = OMalloc<CIDEClaudePage>(mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpClaudePage);
 	mpEditorPage = OMalloc<CIDEEditorPage>(mpcContent, mpDialog->GetDialog());
@@ -526,6 +531,10 @@ void CIDESettings::ShowDialog(void)
 	{
 		mpDuplicatesPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szDuplicatesEdits);
 	}
+	if (mpcContent->GetScript()->GetVariables()->szRefactoringEdits != NULL)
+	{
+		mpRefactoringPage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szRefactoringEdits);
+	}
 	if (mpcContent->GetScript()->GetVariables()->szClaudeEdits != NULL)
 	{
 		mpClaudePage->ApplyEdits(mpcContent->GetScript()->GetVariables()->szClaudeEdits);
@@ -543,6 +552,7 @@ void CIDESettings::ShowDialog(void)
 	mpKeymapPage = NULL;
 	mpTemplatesPage = NULL;
 	mpDuplicatesPage = NULL;
+	mpRefactoringPage = NULL;
 	mpClaudePage = NULL;
 	mpEditorPage = NULL;
 	mpTodoPage = NULL;
@@ -580,7 +590,7 @@ void CIDESettings::ShowDialog(void)
 //////////////////////////////////////////////////////////////////////////
 size CIDESettings::FindPage(const char* szTitle)
 {
-	CSettingsPage*	apcPages[6];
+	CSettingsPage*	apcPages[7];
 	size			i;
 
 	if (szTitle == NULL)
@@ -590,10 +600,11 @@ size CIDESettings::FindPage(const char* szTitle)
 	apcPages[0] = &mpKeymapPage;
 	apcPages[1] = &mpTemplatesPage;
 	apcPages[2] = &mpDuplicatesPage;
-	apcPages[3] = &mpClaudePage;
-	apcPages[4] = &mpEditorPage;
-	apcPages[5] = &mpTodoPage;
-	for (i = 0; i < 6; i++)
+	apcPages[3] = &mpRefactoringPage;
+	apcPages[4] = &mpClaudePage;
+	apcPages[5] = &mpEditorPage;
+	apcPages[6] = &mpTodoPage;
+	for (i = 0; i < 7; i++)
 	{
 		if (StringCompare(apcPages[i]->GetTitle(), szTitle) == 0)
 		{

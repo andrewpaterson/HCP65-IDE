@@ -251,6 +251,26 @@ ESourceFileKind FindSourceFileKind(const char* szFileName)
 bool IsSourceHeaderFile(const char* szFileName) { return FindSourceFileKind(szFileName) == SFK_Header; }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a name an #include writes (uiLength characters, not ended) is a
+// header of declarations, .h, .hpp, .hh or .hxx: not one of code included
+// as text, .inl, .inc, .def or a source.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsSourceDeclarationsFile(const char* szName, size uiLength)
+{
+	CChars	szFile;
+	bool	bDeclarations;
+
+	szFile.Init();
+	szFile.Append(szName, uiLength);
+	bDeclarations = szFile.EndsWithIgnoreCase(".h") || szFile.EndsWithIgnoreCase(".hpp") || szFile.EndsWithIgnoreCase(".hh") || szFile.EndsWithIgnoreCase(".hxx");
+	szFile.Kill();
+	return bDeclarations;
+}
+
+
 bool IsSourceUnitFile(const char* szFileName)
 {
 	ESourceFileKind	eType;

@@ -125,6 +125,20 @@ def MakeIncludesCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Includes.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeIncludeFaultsCopy():
+	#A copy of Input/IncludeFaults, one or two files for each fault Optimise #includes had when it was run over the
+	#repositories (IncludesPlan.txt): code included as text (Table.cpp), #include lines in strings (Text.cpp), test
+	#data (SampleUnit.cpp, its properties say), names in a macro's body (Scale.h), a template's body (Box.h) and code
+	#an #if leaves out (Port.cpp), a class converted to its base's (Draw.h) or measured in a macro (Size.h), a
+	#header's #include that brought a macro to a file that #includes it (Rack.h, Shelf.cpp), and one whose class a
+	#file that #includes it uses whole in its own macro (Pump.h, Station.cpp).
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'IncludeFaults')
+	shutil.copytree(os.path.join(HERE, 'Input', 'IncludeFaults'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'IncludeFaults.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeIncludesSeparatorCopy():
 	#A copy of Input/Includes (MakeIncludesCopy) whose Tank.h has, after its #includes, a #define of 1'000 with a /*
 	#after it on its line, and an #include "Pipe.h" in that comment (CleanupPlan3 A16).
@@ -1012,6 +1026,77 @@ CHECKS = [
 		 r'^Dialog \[Problems Detected\] answered OK$',
 		 r'^Status: Optimised the #includes of Tank\.h: 1 removed, 1 made a forward declaration; 2 files that got names through it given their own #includes\.$'],
 		[]),
+	('includes-code-as-text', dict(MakeIncludeFaultsCopy(), **{
+		#Code included as text is left as it is: an .inl, an .inc and an #include inside braces (an X-macro list in an
+		#enum), nothing the file names coming from them (IncludesPlan.txt B1: TypeConverter.cpp's .inl was removed).
+		'WAIT_INDEX': '1', 'OPEN': 'Table.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,printdisklines:Table.cpp'}),
+		[r'^  "Table\.inl" \(line 3\): left, code included as text: not a header of declarations$', r'^  "Ops\.h" \(line 10\): left, code included as text: inside braces$',
+		 r'^  "Sum\.inc" \(line 25\): left, code included as text: not a header of declarations$', r'^Status: The #includes of Table\.cpp are as they should be\.$',
+		 r'^3\|#include "Table\.inl"$', r'^10\|#include "Ops\.h"$', r'^25\|#include "Sum\.inc"$'],
+		[r'removed']),
+	('includes-in-string', dict(MakeIncludeFaultsCopy(), **{
+		#Lines of strings continued with \ that start #include aren't #includes: the one added goes in place of the
+		#one removed, not after the <> line in the string (IncludesPlan.txt B2: TestPreprocessor.cpp).
+		'WAIT_INDEX': '1', 'OPEN': 'Text.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,printdisklines:Text.cpp'}),
+		[r'^Optimise #includes: Text\.cpp$', r'^  "Spare\.h" \(line 1\): removed, nothing named here comes from it$', r'^  added: #include "Shape\.h", CShape comes from it$',
+		 r'^Status: Optimised the #includes of Text\.cpp: 1 removed, 1 added\.$', r'^1\|#include "Shape\.h"$', r'^9\|#include <Lost\.h>\\n";$', r'^10\|$'],
+		[r'Lost\.h" \(line', r'Lost\.h> \(line']),
+	('includes-test-data', dict(MakeIncludeFaultsCopy(), **{
+		#A file its project's properties name as test data (TestData="Sample*.cpp") is left as it is: a test reads it
+		#(IncludesPlan.txt B3: TestCppCompilerLib's TestUnit*.cpp).
+		'WAIT_INDEX': '1', 'OPEN': 'SampleUnit.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,printdisklines:SampleUnit.cpp'}),
+		[r'^  "Spare\.h" \(line 1\): left, the project\'s test data$', r'^  "Numbers\.h" \(line 2\): left, the project\'s test data$',
+		 r"^Status: The #includes of SampleUnit\.cpp are left as they are: it is its project's test data \(its properties say\)\.$",
+		 r'^1\|#include "Spare\.h"$', r'^2\|#include "Numbers\.h"$'],
+		[]),
+	('includes-word-net', dict(MakeIncludeFaultsCopy(), **{
+		#An #include is kept while the file writes the name of something it brings that the index has no use of here:
+		#in a macro's body (Kilo, ScratchPad.h's MB), a template's (CountOne, called with an argument of the
+		#template's type) or code an #if leaves out (NativeCall, VcxPath.cpp's Windows code) (IncludesPlan.txt C1).
+		'WAIT_INDEX': '1', 'OPEN': 'Scale.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,edit:open:Box.h,edit:optimiseincludes,edit:open:Port.cpp,edit:optimiseincludes,printdisklines:Scale.h,printdisklines:Box.h,printdisklines:Port.cpp'}),
+		[r'^  "Numbers\.h" \(line 3\): kept, Kilo is written here \(in a macro, a template or code an #if leaves out\)$', r'^Status: The #includes of Scale\.h are as they should be\.$',
+		 r'^Status: The #includes of Box\.h are as they should be\.$', r'^Status: The #includes of Port\.cpp are as they should be\.$',
+		 r'^3\|#include "Numbers\.h"$', r'^3\|#include "Count\.h"$', r'^1\|#include "Native\.h"$'],
+		[r'removed', r'needed']),
+	('includes-dependant-macro', dict(MakeIncludeFaultsCopy(), **{
+		#A header's #include that goes brought a macro to a file that #includes the header: that file is given its own
+		##include of the macro's header (IncludesPlan.txt C4).
+		'WAIT_INDEX': '1', 'OPEN': 'Rack.h', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,printdisklines:Rack.h,printdisklines:Shelf.cpp'}),
+		[r'^  "Slots\.h" \(line 3\): removed, nothing named here comes from it$', r'^  Shelf\.cpp is given #include "Slots\.h"$',
+		 r'^Status: Optimised the #includes of Rack\.h: 1 removed; 1 file that got a name through it given its own #include\.$',
+		 r'^1\|#include "Rack\.h"$', r'^2\|#include "Slots\.h"$'],
+		[r'Rack\.cpp is given']),
+	('includes-whole-class', dict(MakeIncludeFaultsCopy(), **{
+		#A class the file only points to but converts to its base (Draw.h), or measures in a macro (Size.h): the plan
+		#tries the forward declaration in the file's check, and keeps the #include (IncludesPlan.txt D2).
+		'WAIT_INDEX': '1', 'OPEN': 'Draw.h', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:open:Size.h,edit:includes,edit:optimiseincludes,printdisklines:Size.h'}),
+		[r"^  \"Circle\.h\" \(line 3\): needed, a forward declaration doesn't do: the file uses the whole class$",
+		 r"^  \"Circle\.h\" \(line 3\): needed, a forward declaration doesn't do: the file uses the whole class$",
+		 r'^Status: The #includes of Size\.h are as they should be\.$', r'^3\|#include "Circle\.h"$'],
+		[r'forward declaration: class']),
+	('includes-explorer', dict(MakeIncludeFaultsCopy(), **{
+		#Solution Explorer's Optimise #includes on a project: each C and C++ file in turn, the headers first, and the
+		#test data left; the files that changed are left open and changed, the others closed again, but for one that
+		#was open (IncludesPlan.txt G2).  On one file, that file.
+		'WAIT_INDEX': '1', 'OPEN': 'Box.h', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:explorerselect:IncludeFaults,command:Explorer.OptimiseIncludes,printstatus,printtabs,edit:explorerselect:Text.cpp,command:Explorer.OptimiseIncludes,printstatus'}),
+		[r'^Status: Optimised the #includes of Rack\.h: 1 removed; 1 file that got a name through it given its own #include\.$',
+		 r'^Status: The #includes of SampleUnit\.cpp are left as they are: it is its project\'s test data \(its properties say\)\.$',
+		 r'^Status: Optimised the #includes of Text\.cpp: 1 removed, 1 added\.$',
+		 r"^Status line: Optimise #includes: 3 of 32 files changed; 1 left as it is, the project's test data\.  Save All keeps them\.$",
+		 r'^Tabs: >Box\.h Rack\.h\* Shelf\.cpp\* Text\.cpp\*$', r'^Status line: Optimise #includes: Text\.cpp is as it should be\.$'],
+		[]),
+	('includes-unit-checked', dict(MakeIncludeFaultsCopy(), **{
+		#A header's change is checked in the units that #include it: Station.cpp names Hose.h's function only in a macro,
+		#which the index doesn't see into, so the forward declaration that would do for Pump.h is not made
+		#(IncludesPlan.txt E1).  The unit the header is checked in first is the one that indexed it, Pump.cpp or
+		#Station.cpp, whichever was first: in Station.cpp the plan finds it needed itself (D2).
+		'WAIT_INDEX': '1', 'OPEN': 'Pump.h', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,printdisklines:Pump.h'}),
+		[r"^  \"Hose\.h\" \(line 3\): (a forward declaration: class CHose;|needed, a forward declaration doesn't do: the file uses the whole class)$",
+		 r"^Status: The #includes of Pump\.h are as they should be(; 1 kept that nothing named here comes from: Station\.cpp, which #includes this file, doesn't compile without it)?\.$",
+		 r"^  \"Hose\.h\" \(line 3\): needed, (Station\.cpp, which #includes this file, doesn't compile without it|a forward declaration doesn't do: the file uses the whole class)$", r'^3\|#include "Hose\.h"$'],
+		[r'^5\|class CHose;$']),
 	('macro-found', dict(MakeMacrosCopy(), **{
 		#Convert Macro: the macro at the caret, its #define and every place its name is written, and what it would
 		#become or why it can't: one an #if or an #ifdef names, one whose body has no brackets round it, one that

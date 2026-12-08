@@ -123,6 +123,7 @@ public:
 	void			Kill(void);
 
 	bool			Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, bool bCheck, CCPPTarget* pcTarget = NULL);
+	bool			ParseWithHeader(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, const char* szHeader, const char* szHeaderText, bool bCheck);
 	void			SetRecordedEnum(const char* szQualifiedName) { mcPass.SetRecordedEnum(szQualifiedName); }  //Before Parse: see CCPPSemanticPass.
 	bool			IsParsed(void) const;
 	bool			IsChecked(void) const;
@@ -194,6 +195,7 @@ public:
 
 
 size	CountIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText);
+size	CountIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText);
 void	InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToken, const char* szCode, bool bIn);
 
 

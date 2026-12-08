@@ -688,7 +688,7 @@ bool CIDECodeModel::FindDocsSite(CChars* pszMkdocsFile)
 	size			i;
 	CVcxProject*	pcProject;
 	CFileUtil		cFileUtil;
-	SIDEProjectProperties	sProperties;
+	SProjectProperties	sProperties;
 	bool			bFound;
 
 	if (CWorkspaceIndex::FindDocsSite(pszMkdocsFile))

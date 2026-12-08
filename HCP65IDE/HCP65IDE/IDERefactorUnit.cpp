@@ -615,6 +615,46 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcText
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The unit szUnit parsed from the text pcTexts has for it, with
+// szHeaderText the text of the header szHeader wherever the unit
+// includes it, given to this parse alone: a header's change checked in a
+// unit other than the one that indexed it (Optimise #includes,
+// IncludesPlan.txt E1).  With bCheck its expressions are typed.  False if
+// it isn't in a project or its text can't be had.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERefactorUnit::ParseWithHeader(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, const char* szHeader, const char* szHeaderText, bool bCheck)
+{
+	CTextFile	cFile;
+	const char*	szText;
+	size		uiLength;
+	size		uiProject;
+	bool		bResult;
+
+	mpcModel = pcModel;
+	mszFileName.Set(szUnit);
+	uiProject = pcModel->FindProjectOfFile(szUnit);
+	if (uiProject == WORKSPACE_NO_PROJECT)
+	{
+		return false;
+	}
+	pcModel->WaitForIndexing();
+	cFile.Init();
+	bResult = pcTexts->GetFileText(szUnit, &cFile, &szText, &uiLength) && pcModel->ParseUnit(uiProject, szUnit, szText, &mcUnit, &mszErrors, szHeader, szHeaderText);
+	cFile.Kill();
+	mpcFile = bResult ? mcUnit.mpcUnit : NULL;
+	mbParsed = bResult && (mpcFile != NULL);
+	if (mbParsed && bCheck)
+	{
+		mcUnit.Check(&mcPass, true, NULL);
+		mbChecked = true;
+	}
+	return mbParsed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The errors of the unit the file was parsed in: its preprocessing's (a
 // line each), its parse's and, if it was checked, its check's.  A
 // refactoring that checks what it would leave compares this with what
@@ -1078,6 +1118,32 @@ size CountIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, c
 	cTexts.mszUnitText = szUnitText;
 	cUnit.Init();
 	uiErrors = cUnit.Parse(pcModel, &cTexts, szFileName, true) ? cUnit.NumErrors() : MAX_SIZE;
+	cUnit.Kill();
+	return uiErrors;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The errors the unit szUnit's check has, with szUnitText as its text (as
+// it is, if NULL) and szHeaderText as the header szHeader's wherever it
+// includes it (CIDERefactorUnit::ParseWithHeader).  MAX_SIZE if it can't
+// be parsed.
+//
+//////////////////////////////////////////////////////////////////////////
+size CountIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText)
+{
+	CIDETrialTexts		cTexts;
+	CIDERefactorUnit	cUnit;
+	size				uiErrors;
+
+	cTexts.mpcTexts = pcTexts;
+	cTexts.mszFileName = szUnit;
+	cTexts.mszText = szUnitText;
+	cTexts.mszUnit = NULL;
+	cTexts.mszUnitText = NULL;
+	cUnit.Init();
+	uiErrors = cUnit.ParseWithHeader(pcModel, &cTexts, szUnit, szHeader, szHeaderText, true) ? cUnit.NumErrors() : MAX_SIZE;
 	cUnit.Kill();
 	return uiErrors;
 }

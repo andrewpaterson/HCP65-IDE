@@ -186,6 +186,15 @@ CHECKS = [
 		[r'^Dialog \[MoveMembers Properties\] answered OK$', r"^Status: MoveMembers's new files are written with the licence LGPL 3\.$",
 		 r'^\d+\|<HCP65Project Licence="LGPL 3"/>$'],
 		[r'Licence="None"']),
+	('project-test-data', dict(MakeMoveMembersCopy(), **{
+		#Properties... on a project: its test data, which Optimise #includes leaves as it is, written to the
+		#.hcp65project beside its licence (IncludesPlan.txt B3).
+		'WAIT_INDEX': '1', 'DIALOG_KEYS': 'tab,tab,type:TestUnit*.cpp;Input/', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:explorerselect:MoveMembers,command:Explorer.ProjectProperties,answered:1,printdisklines:MoveMembers.hcp65project'}),
+		[r'^Dialog \[MoveMembers Properties\] answered OK$',
+		 r"^Status: MoveMembers's new files are written with the licence None; Optimise #includes leaves its test data, TestUnit\*\.cpp;Input/, as it is\.$",
+		 r'^\d+\|<HCP65Project Licence="None" TestData="TestUnit\*\.cpp;Input/"/>$'],
+		[]),
 	('recolour-off-ui-thread', {
 		#Opened (not coloured yet) and typed in, given to the edits thread (held back), typed again while it is busy: what
 		#it made is of the old text, so it isn't shown; the new text is given to it once it has finished, and shown.

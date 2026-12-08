@@ -1,0 +1,27 @@
+int gaiTable[] =
+{
+#include "Table.inl"
+};
+
+
+#define OP(x)	OP_##x,
+enum EOp
+{
+#include "Ops.h"
+	OP_Count
+};
+#undef OP
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int Sum(void)
+{
+	int	i;
+
+	i = gaiTable[0];
+#include "Sum.inc"
+	return i;
+}

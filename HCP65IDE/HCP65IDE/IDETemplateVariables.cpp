@@ -22,133 +22,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include <time.h>
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/XMLFile.h"
-#include "BaseLib/XMLWriter.h"
 #include "GitLib/GitCommand.h"
 #include "TemplateLib/TemplateStrings.h"
 #include "IDEContent.h"
 #include "IDETemplateVariables.h"
-
-
-//The properties file's root, its licence and the website its pages are part of.
-#define IDE_PROJECT_PROPERTIES_TAG		"HCP65Project"
-#define IDE_PROJECT_LICENCE_ATTRIBUTE	"Licence"
-#define IDE_PROJECT_DOCS_SITE_ATTRIBUTE	"DocsSite"
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A project's properties file: its .vcxproj's path with .hcp65project in
-// place of .vcxproj.
-//
-//////////////////////////////////////////////////////////////////////////
-char* AppendIDEProjectPropertiesFile(const char* szProjectFile, CChars* pszDest)
-{
-	const char*	szDot;
-	const char*	szName;
-
-	szName = GetIDEFileNamePart(szProjectFile);
-	szDot = strrchr(szName, '.');
-	if (szDot)
-	{
-		pszDest->AppendSubString(szProjectFile, szDot);
-	}
-	else
-	{
-		pszDest->Append(szProjectFile);
-	}
-	return pszDest->Append(".hcp65project")->Text();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A project's properties, from its properties file read once
-// (CleanupPlan3 G3: it was read again for each attribute): the licence
-// its files are written with (<HCP65Project Licence="None"/>, LGPL 3 if
-// it says none), and the mkdocs.yml of the website its pages are part of
-// (DocsSite, relative to the project's folder, for a workspace without
-// one as an item: CIDECodeModel::FindDocsSite), empty if it says none.
-// False if it has no properties file.
-//
-//////////////////////////////////////////////////////////////////////////
-void SIDEProjectProperties::Init(void)
-{
-	szLicence.Init(IDE_LICENCE_DEFAULT);
-	szDocsSite.Init();
-}
-
-
-void SIDEProjectProperties::Kill(void)
-{
-	szDocsSite.Kill();
-	szLicence.Kill();
-}
-
-
-bool SIDEProjectProperties::Read(const char* szProjectFile)
-{
-	CXMLFile	cFile;
-	CChars		szPath;
-	CMarkupTag*	pcRoot;
-	char*		szValue;
-	bool		bResult;
-
-	szLicence.Set(IDE_LICENCE_DEFAULT);
-	szDocsSite.Set("");
-	szPath.Init();
-	AppendIDEProjectPropertiesFile(szProjectFile, &szPath);
-	cFile.Init();
-	bResult = false;
-	if (ReadVcxXMLFileIfThere(&cFile, szPath.Text()))
-	{
-		pcRoot = cFile.mcMarkup.mpcDoc->GetRootTag();
-		bResult = pcRoot && (strcmp(pcRoot->GetName(), IDE_PROJECT_PROPERTIES_TAG) == 0);
-		if (bResult)
-		{
-			szValue = pcRoot->GetAttribute(IDE_PROJECT_LICENCE_ATTRIBUTE);
-			if (szValue && (szValue[0] != '\0'))
-			{
-				szLicence.Set(szValue);
-			}
-			szValue = pcRoot->GetAttribute(IDE_PROJECT_DOCS_SITE_ATTRIBUTE);
-			szDocsSite.Set(szValue ? szValue : "");
-		}
-	}
-	cFile.Kill();
-	szPath.Kill();
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A project's properties written to its properties file (Properties... in
-// Solution Explorer): its licence, and the website its pages are part of
-// (empty for none).  False if they couldn't be.
-//
-//////////////////////////////////////////////////////////////////////////
-bool WriteIDEProjectProperties(const char* szProjectFile, const char* szLicence, const char* szDocsSite)
-{
-	CXMLWriter	cWriter;
-	CChars		szPath;
-	bool		bResult;
-
-	szPath.Init();
-	AppendIDEProjectPropertiesFile(szProjectFile, &szPath);
-	cWriter.Init();
-	cWriter.Begin(IDE_PROJECT_PROPERTIES_TAG);
-	cWriter.Attribute(IDE_PROJECT_LICENCE_ATTRIBUTE, szLicence);
-	if (szDocsSite && (szDocsSite[0] != '\0'))
-	{
-		cWriter.Attribute(IDE_PROJECT_DOCS_SITE_ATTRIBUTE, szDocsSite);
-	}
-	cWriter.End();
-	bResult = cWriter.Write(szPath.Text());
-	cWriter.Kill();
-	szPath.Kill();
-	return bResult;
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -277,7 +154,7 @@ void SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName,
 	CChars				szStem;
 	CChars				szDirectory;
 	CChars				sz;
-	SIDEProjectProperties	sProperties;
+	SProjectProperties		sProperties;
 	const char*			szName;
 	const char*			szDot;
 	const char*			szUser;

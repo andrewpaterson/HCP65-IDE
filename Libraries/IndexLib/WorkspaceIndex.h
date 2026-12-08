@@ -236,6 +236,7 @@ public:
 	bool			IndexPage(const char* szFileName, const char* szText);
 	size			NumPages(void);
 	size			FindProjectOfFile(const char* szFileName);
+	bool			IsTestData(const char* szFileName);
 	size			NumProjects(void);
 	const char*		GetProjectName(size uiProject);
 	size			NumProjectFiles(void);
@@ -253,6 +254,9 @@ public:
 	bool			MakeIncludeName(const char* szIncluder, const char* szTarget, CChars* pszDest);
 	size			FindNeeds(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
 	size			FindNeedsHeld(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
+	void			FindWrittenNames(CWrittenNames* pcDest);
+	size			FindMacroNeeds(CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
+	void			FindWrittenNamesHeld(CWrittenNames* pcDest);
 
 protected:
 	virtual void			WaitForProjectUsers(bool bForget);

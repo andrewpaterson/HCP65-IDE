@@ -49,6 +49,7 @@ struct SIDEScriptVariables
 	const char*	szTemplateEdits;	//HCP65_IDE_TEMPLATE_EDITS
 	const char*	szSettingsPage;		//HCP65_IDE_SETTINGS_PAGE
 	const char*	szDuplicatesEdits;	//HCP65_IDE_DUPLICATES_EDITS
+	const char*	szRefactoringEdits;	//HCP65_IDE_REFACTORING_EDITS
 	const char*	szClaudeEdits;		//HCP65_IDE_CLAUDE_EDITS
 	const char*	szEditorEdits;		//HCP65_IDE_EDITOR_EDITS
 	const char*	szTodoEdits;		//HCP65_IDE_TODO_EDITS
@@ -349,6 +350,7 @@ protected:
 	void	OptimiseIncludesStep(bool bOptimise);
 	void	EditIncludes(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditOptimiseincludes(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditPrintincludesettings(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EncapsulateFieldStep(const char* szLetters);
 	void	EditEncapsulable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditEncapsulate(const char* szArgument, Ptr<CIDEEditorTab> pTab);

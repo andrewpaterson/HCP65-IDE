@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="BoxUse.cpp" />
+    <ClCompile Include="Count.cpp" />
+    <ClCompile Include="Draw.cpp" />
+    <ClCompile Include="Paint.cpp" />
+    <ClCompile Include="Port.cpp" />
+    <ClCompile Include="Pump.cpp" />
+    <ClCompile Include="Rack.cpp" />
+    <ClCompile Include="SampleUnit.cpp" />
+    <ClCompile Include="ScaleUse.cpp" />
+    <ClCompile Include="Shelf.cpp" />
+    <ClCompile Include="SizeUse.cpp" />
+    <ClCompile Include="Station.cpp" />
+    <ClCompile Include="Table.cpp" />
+    <ClCompile Include="Text.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Box.h" />
+    <ClInclude Include="Circle.h" />
+    <ClInclude Include="Colour.h" />
+    <ClInclude Include="Count.h" />
+    <ClInclude Include="Draw.h" />
+    <ClInclude Include="Hose.h" />
+    <ClInclude Include="Native.h" />
+    <ClInclude Include="Numbers.h" />
+    <ClInclude Include="Ops.h" />
+    <ClInclude Include="Paint.h" />
+    <ClInclude Include="Pump.h" />
+    <ClInclude Include="Rack.h" />
+    <ClInclude Include="Scale.h" />
+    <ClInclude Include="Shape.h" />
+    <ClInclude Include="Size.h" />
+    <ClInclude Include="Slots.h" />
+    <ClInclude Include="Spare.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Sum.inc" />
+    <None Include="Table.inl" />
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{8E3F4051-0000-4000-8000-0000000000F7}</ProjectGuid>
+    <RootNamespace>IncludeFaults</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

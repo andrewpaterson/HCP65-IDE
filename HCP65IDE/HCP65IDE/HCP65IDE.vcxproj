@@ -238,6 +238,7 @@
     <ClCompile Include="IDEIntroduceVariable.cpp" />
     <ClCompile Include="IDESafeDelete.cpp" />
     <ClCompile Include="IDEText.cpp" />
+    <ClCompile Include="IDERefactoringPage.cpp" />
     <ClCompile Include="IDERefactorUnit.cpp" />
     <ClCompile Include="IDEFileRename.cpp" />
     <ClCompile Include="IDERenameAssembly.cpp" />
@@ -383,6 +384,7 @@
     <ClInclude Include="IDEIntroduceVariable.h" />
     <ClInclude Include="IDESafeDelete.h" />
     <ClInclude Include="IDEText.h" />
+    <ClInclude Include="IDERefactoringPage.h" />
     <ClInclude Include="IDERefactorUnit.h" />
     <ClInclude Include="IDEFileRename.h" />
     <ClInclude Include="IDERenameAssembly.h" />

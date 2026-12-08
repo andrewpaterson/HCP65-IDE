@@ -245,6 +245,18 @@ CHECKS = [
 		[r'^Duplicates settings: Solution, literals the same, at least 3 statements and 20 tokens$', r'^Dialog \[Settings\] answered OK$',
 		 r'^Duplicates settings: Solution, literals may differ, at least 4 statements and 12 tokens$'],
 		[]),
+	('refactoring-settings', dict(MakeFindDuplicatesCopy(), **{
+		#Settings' Refactoring page: the units Optimise #includes checks a header's change in, kept by OK and written
+		#with the settings; one that isn't a number keeps what there was (IncludesPlan.txt E1).
+		'SETTINGS': MakeSettingsFile(), 'REFACTORING_EDITS': 'units:5', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:printincludesettings,clickmenu:File/Settings...,answered:1,edit:printincludesettings'}),
+		[r'^Optimise #includes settings: 20 units checked$', r'^Dialog \[Settings\] answered OK$', r'^Optimise #includes settings: 5 units checked$'],
+		[]),
+	('refactoring-settings-not-number', dict(MakeFindDuplicatesCopy(), **{
+		'SETTINGS': MakeSettingsFile(), 'REFACTORING_EDITS': 'units:many', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'clickmenu:File/Settings...,answered:1,edit:printincludesettings'}),
+		[r'^Dialog \[Settings\] answered OK$', r'^Optimise #includes settings: 20 units checked$'],
+		[]),
 	('find-duplicates-dialog', dict(MakeFindDuplicatesCopy(), **{
 		#Control+Alt+Shift+D on the Edit menu: the dialog says what it looks for, and Find lists what it found in the
 		#Duplicates tool window; its first place opens with a click.  searched waits for the search to end (CleanupPlan2 K3).

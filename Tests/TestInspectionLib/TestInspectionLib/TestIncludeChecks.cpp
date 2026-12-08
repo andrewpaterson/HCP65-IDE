@@ -8,6 +8,8 @@
 
 #define TEST_INCLUDE_CHECKS_FOLDER		"Input" _FS_ "Includes"
 #define TEST_INCLUDE_CHECKS_SOLUTION	"Input" _FS_ "Includes" _FS_ "Includes.sln"
+#define TEST_INCLUDE_FAULTS_FOLDER		"Input" _FS_ "IncludeFaults"
+#define TEST_INCLUDE_FAULTS_SOLUTION	"Input" _FS_ "IncludeFaults" _FS_ "IncludeFaults.sln"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -17,7 +19,7 @@
 // printed with its files relative to its folder.
 //
 //////////////////////////////////////////////////////////////////////////
-char* AnalyseIncludesSolution(const char* szOnly, CChars* pszDest)
+char* AnalyseIncludesSolution(const char* szOnly, CChars* pszDest, const char* szSolution = TEST_INCLUDE_CHECKS_SOLUTION, const char* szFolder = TEST_INCLUDE_CHECKS_FOLDER)
 {
 	CBuildWorkspace		cWorkspace;
 	CWorkspaceIndex		cIndex;
@@ -27,12 +29,12 @@ char* AnalyseIncludesSolution(const char* szOnly, CChars* pszDest)
 	CChars				szRoot;
 
 	cWorkspace.Init();
-	AssertTrue(cWorkspace.Open(TEST_INCLUDE_CHECKS_SOLUTION));
+	AssertTrue(cWorkspace.Open(szSolution));
 	cIndex.Init(&cWorkspace);
 	cIndex.StartIndexing();
 	cIndex.WaitForIndexing();
 
-	szRoot.Init(TEST_INCLUDE_CHECKS_FOLDER);
+	szRoot.Init(szFolder);
 	cFileUtil.FullPath(&szRoot);
 	cAnalysis.Init(cIndex.GetIndex(), szRoot.Text());
 	cAnalysis.AddInspections(szOnly);
@@ -114,6 +116,28 @@ Analysed 9 files: 0 warnings, 4 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The IDE checks' IncludeFaults (IncludesPlan.txt A1), IncludeHygiene's
+// share: Rack.h's Slots.h and Text.cpp's Spare.h go; not the #includes
+// of code included as text (Table.cpp), the test data (SampleUnit.cpp),
+// those named only in a macro, a template or an #ifdef (Scale.h, Box.h,
+// Port.cpp), nor Text.cpp's strings' #include lines.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludeHygieneFaults(void)
+{
+	CChars	sz;
+
+	AssertString("\
+Rack.h:3:11: note: [IncludeHygiene] Nothing this file names comes from \"Slots.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does, and gives the files that needed it through this one their own).\n\
+Text.cpp:1:11: note: [IncludeHygiene] Nothing this file names comes from \"Spare.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does).\n\
+Analysed 32 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  IncludeHygiene (review): 2\n", AnalyseIncludesSolution("IncludeHygiene", &sz, TEST_INCLUDE_FAULTS_SOLUTION, TEST_INCLUDE_FAULTS_FOLDER));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeChecks(void)
@@ -123,6 +147,7 @@ void TestIncludeChecks(void)
 	TestHeaderIncludeCycleFound();
 	TestLayerViolationCycle();
 	TestIncludeHygieneFound();
+	TestIncludeHygieneFaults();
 
 	TestStatistics();
 }

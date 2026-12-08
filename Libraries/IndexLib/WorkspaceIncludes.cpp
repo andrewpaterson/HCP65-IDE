@@ -21,7 +21,9 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/HashSetString.h"
 #include "CppCompilerLib/CPPSymbol.h"
+#include "ProjectProperties.h"
 #include "SourceText.h"
 #include "WorkspaceIndex.h"
 #include "WorkspaceIncludes.h"
@@ -29,34 +31,61 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where the next comment starts on a line from uiStart (before uiEnd),
-// past any string or character literal (SkipSourceNonCode's: CleanupPlan3
-// A16, a digit separator was taken for a character's quote, which hid a
-// /* after it): MAX_SIZE if none.  pbBlock says if it is a /* comment,
-// rather than a // one.
+// Whether the literal from uiStart to uiEnd is "C" or "C++", as
+// extern "C" { } writes it.
 //
 //////////////////////////////////////////////////////////////////////////
-static size FindIncludeLineComment(const char* szText, size uiStart, size uiEnd, bool* pbBlock)
+static bool IsIncludeLinkageLiteral(const char* szText, size uiStart, size uiEnd)
 {
-	size	i;
-	size	uiSkipped;
-	int		iSkipped;
+	return (((uiEnd - uiStart) == 3) && (strncmp(&szText[uiStart], "\"C\"", 3) == 0)) || (((uiEnd - uiStart) == 5) && (strncmp(&szText[uiStart], "\"C++\"", 5) == 0));
+}
 
-	for (i = uiStart; i + 1 < uiEnd; i++)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The braces open at an #if, #elif, #else or #endif, as the branches
+// leave them: szBraces has a '1' for each brace of code that is open and
+// a '0' for each of extern "C"'s.  A branch starts with the braces open
+// at its #if (two branches that each open a function's body, its
+// declaration differing, open one), and after the #endif they are as the
+// first branch left them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FollowIncludeBranches(const char* szText, size uiName, size uiDirective, CArrayChars* paszAtIf, CArrayChars* paszFirstEnd, CChars* pszBraces)
+{
+	size	uiLast;
+
+	if ((uiDirective >= 2) && (strncmp(&szText[uiName], "if", 2) == 0))
 	{
-		uiSkipped = i;
-		iSkipped = SkipSourceNonCode(szText, uiEnd, &uiSkipped);
-		if (iSkipped == SOURCE_SKIPPED_COMMENT)
-		{
-			*pbBlock = (szText[i + 1] == '*');
-			return i;
-		}
-		if (iSkipped == SOURCE_SKIPPED_LITERAL)
-		{
-			i = uiSkipped - 1;
-		}
+		paszAtIf->Add(pszBraces->Text());
+		paszFirstEnd->Add("");
+		return;
 	}
-	return MAX_SIZE;
+	if (paszAtIf->NumElements() == 0)
+	{
+		return;
+	}
+	uiLast = paszAtIf->NumElements() - 1;
+	if (((uiDirective == 4) && ((strncmp(&szText[uiName], "elif", 4) == 0) || (strncmp(&szText[uiName], "else", 4) == 0))) ||
+		((uiDirective >= 6) && (strncmp(&szText[uiName], "elifdef", 7) == 0)) || ((uiDirective == 8) && (strncmp(&szText[uiName], "elifndef", 8) == 0)))
+	{
+		if (paszFirstEnd->Get(uiLast)->Empty())
+		{
+			//The first branch's braces, marked as set by the '#' before them.
+			paszFirstEnd->Get(uiLast)->Set("#");
+			paszFirstEnd->Get(uiLast)->Append(*pszBraces);
+		}
+		pszBraces->Set(paszAtIf->GetText(uiLast));
+	}
+	else if ((uiDirective == 5) && (strncmp(&szText[uiName], "endif", 5) == 0))
+	{
+		if (!paszFirstEnd->Get(uiLast)->Empty())
+		{
+			pszBraces->Set(paszFirstEnd->GetText(uiLast) + 1);
+		}
+		paszAtIf->RemoveTail();
+		paszFirstEnd->RemoveTail();
+	}
 }
 
 
@@ -64,94 +93,138 @@ static size FindIncludeLineComment(const char* szText, size uiStart, size uiEnd,
 //
 // Each #include in a file's text, as written: the text isn't
 // preprocessed, so an #include an #if leaves out is one too, but one in a
-// comment isn't.  "# include" and indented ones are found.
+// comment or a literal isn't.  A string continued onto the lines after it
+// with a \, a raw string and a /* comment are stepped over whole, lines
+// and all (TestPreprocessor.cpp's strings have lines that start
+// #include).  "# include" and indented ones are found.  Each says whether
+// it is inside braces (code included as text): those of code, not those
+// on a directive's lines nor extern "C"'s.
 //
 //////////////////////////////////////////////////////////////////////////
 void FindIncludeDirectives(const char* szText, size uiLength, CArrayIncludeDirectives* pasDest)
 {
+	CArrayChars				aszAtIf;
+	CArrayChars				aszFirstEnd;
+	CChars					szBraces;
 	size					uiLineStart;
 	size					uiLineEnd;
+	size					uiResume;
+	size					uiSkipped;
+	size					uiName;
+	size					uiAfter;
+	size					uiDirective;
 	size					p;
-	size					uiComment;
 	const char*				szNewLine;
 	const char*				szClose;
 	char					cClose;
-	bool					bInBlock;
-	bool					bBlock;
 	int32					iLine;
+	int						iSkipped;
+	bool					bDirective;
+	bool					bContinued;
+	bool					bLinkage;
 	SIncludeDirective*		psDirective;
 
-	bInBlock = false;
+	aszAtIf.Init();
+	aszFirstEnd.Init();
+	szBraces.Init();
+	uiResume = 0;
+	bContinued = false;
+	bLinkage = false;
 	iLine = 0;
 	for (uiLineStart = 0; uiLineStart < uiLength; uiLineStart = uiLineEnd + 1, iLine++)
 	{
 		szNewLine = (const char*)memchr(&szText[uiLineStart], '\n', uiLength - uiLineStart);
 		uiLineEnd = szNewLine ? (size)(szNewLine - szText) : uiLength;
-		p = uiLineStart;
-		if (bInBlock)
+		if (uiResume > uiLineEnd)
 		{
-			szClose = strstr(&szText[p], "*/");
-			if ((szClose == NULL) || ((size)(szClose - szText) >= uiLineEnd))
-			{
-				continue;
-			}
-			p = (size)(szClose - szText) + 2;
-			bInBlock = false;
+			//All of it in a comment or a literal begun on a line before.
+			continue;
 		}
 
-		while ((p < uiLineEnd) && ((szText[p] == ' ') || (szText[p] == '\t')))
+		p = uiLineStart;
+		bDirective = bContinued;
+		if ((uiResume > uiLineStart) || bContinued)
 		{
-			p++;
+			p = (uiResume > uiLineStart) ? uiResume : uiLineStart;
 		}
-		if ((p < uiLineEnd) && (szText[p] == '#'))
+		else
 		{
-			p++;
+			uiDirective = FindSourceDirective(szText, uiLineStart, &uiName, &uiAfter);
 			while ((p < uiLineEnd) && ((szText[p] == ' ') || (szText[p] == '\t')))
 			{
 				p++;
 			}
-			if ((p + 7 < uiLineEnd) && (strncmp(&szText[p], "include", 7) == 0) && ((szText[p + 7] == ' ') || (szText[p + 7] == '\t') || (szText[p + 7] == '"') || (szText[p + 7] == '<')))
+			if ((p < uiLineEnd) && (szText[p] == '#'))
 			{
-				p += 7;
+				bDirective = true;
+				FollowIncludeBranches(szText, uiName, uiDirective, &aszAtIf, &aszFirstEnd, &szBraces);
+				p++;
 				while ((p < uiLineEnd) && ((szText[p] == ' ') || (szText[p] == '\t')))
 				{
 					p++;
 				}
-				if ((p < uiLineEnd) && ((szText[p] == '"') || (szText[p] == '<')))
+				if ((p + 7 < uiLineEnd) && (strncmp(&szText[p], "include", 7) == 0) && ((szText[p + 7] == ' ') || (szText[p + 7] == '\t') || (szText[p + 7] == '"') || (szText[p + 7] == '<')))
 				{
-					cClose = (szText[p] == '"') ? '"' : '>';
-					szClose = (const char*)memchr(&szText[p + 1], cClose, uiLineEnd - (p + 1));
-					if (szClose && ((size)(szClose - szText) > p + 1))
+					p += 7;
+					while ((p < uiLineEnd) && ((szText[p] == ' ') || (szText[p] == '\t')))
 					{
-						psDirective = pasDest->Add();
-						psDirective->uiNameStart = p + 1;
-						psDirective->uiNameEnd = (size)(szClose - szText);
-						psDirective->iLine = iLine;
-						psDirective->uiLineStart = uiLineStart;
-						psDirective->bSystem = (cClose == '>');
-						p = psDirective->uiNameEnd + 1;
+						p++;
+					}
+					if ((p < uiLineEnd) && ((szText[p] == '"') || (szText[p] == '<')))
+					{
+						cClose = (szText[p] == '"') ? '"' : '>';
+						szClose = (const char*)memchr(&szText[p + 1], cClose, uiLineEnd - (p + 1));
+						if (szClose && ((size)(szClose - szText) > p + 1))
+						{
+							psDirective = pasDest->Add();
+							psDirective->uiNameStart = p + 1;
+							psDirective->uiNameEnd = (size)(szClose - szText);
+							psDirective->iLine = iLine;
+							psDirective->uiLineStart = uiLineStart;
+							psDirective->bSystem = (cClose == '>');
+							psDirective->bInBraces = szBraces.Contains('1');
+							p = psDirective->uiNameEnd + 1;
+						}
 					}
 				}
 			}
 		}
 
-		//A /* comment left open at the end of the line hides the lines after it.
-		for (;;)
+		//The rest of the line: its comments and literals stepped over (one may run on over the lines after it), and
+		//its braces counted, unless it is a directive's.
+		while (p < uiLineEnd)
 		{
-			uiComment = FindIncludeLineComment(szText, p, uiLineEnd, &bBlock);
-			if ((uiComment == MAX_SIZE) || !bBlock)
+			uiSkipped = p;
+			iSkipped = SkipSourceNonCode(szText, uiLength, &uiSkipped);
+			if (iSkipped != SOURCE_SKIPPED_NOTHING)
 			{
-				break;
+				if (iSkipped == SOURCE_SKIPPED_LITERAL)
+				{
+					bLinkage = IsIncludeLinkageLiteral(szText, p, uiSkipped);
+				}
+				p = uiSkipped;
+				continue;
 			}
-			szClose = strstr(&szText[uiComment + 2], "*/");
-			if ((szClose == NULL) || ((size)(szClose - szText) >= uiLineEnd))
+			if (!bDirective && (szText[p] == '{'))
 			{
-				bInBlock = true;
-				break;
+				szBraces.Append(bLinkage ? '0' : '1');
 			}
-			p = (size)(szClose - szText) + 2;
+			else if (!bDirective && (szText[p] == '}') && !szBraces.Empty())
+			{
+				szBraces.RemoveLastCharacter();
+			}
+			if ((szText[p] != ' ') && (szText[p] != '\t') && (szText[p] != '\r'))
+			{
+				bLinkage = false;
+			}
+			p++;
 		}
+		uiResume = p;
+		bContinued = bDirective && (uiLineEnd > uiLineStart) && ((szText[uiLineEnd - 1] == '\\') || ((szText[uiLineEnd - 1] == '\r') && (uiLineEnd - 1 > uiLineStart) && (szText[uiLineEnd - 2] == '\\')));
 	}
+	szBraces.Kill();
+	aszFirstEnd.Kill();
+	aszAtIf.Kill();
 }
 
 
@@ -295,6 +368,337 @@ void KillWorkspaceNeeds(CArrayWorkspaceNeeds* pasNeeds)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CWrittenNames::Init(void)
+{
+	mcFirst.Init();
+	maiNext.Init();
+	maiKinds.Init();
+	maszKeys.Init();
+	maszDeclared.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CWrittenNames::Kill(void)
+{
+	maszDeclared.Kill();
+	maszKeys.Kill();
+	maiKinds.Kill();
+	maiNext.Kill();
+	mcFirst.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A symbol szName (uiNameLength characters) names, and the file that
+// declares it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWrittenNames::Add(const char* szName, size uiNameLength, const char* szKey, int iKind, const char* szDeclared)
+{
+	int32*	piFirst;
+	bool	bAdded;
+
+	piFirst = mcFirst.FindOrAdd(szName, uiNameLength, &bAdded);
+	if (piFirst == NULL)
+	{
+		return;
+	}
+	maiNext.Add(bAdded ? -1 : *piFirst);
+	*piFirst = (int32)maszKeys.NumElements();
+	maiKinds.Add(iKind);
+	maszKeys.Add(szKey);
+	maszDeclared.Add(szDeclared);
+}
+
+
+size CWrittenNames::NumNames(void) { return maszKeys.NumElements(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each symbol whose name szText writes, outside its comments and
+// literals, that another file than szUser declares: a need of szUser's
+// (bDeclaredByUser false) whether the index has szUser using it or not.
+// The number added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWrittenNames::Find(const char* szUser, const char* szText, CArrayWorkspaceNeeds* pasDest)
+{
+	CHashSetString<>	cWords;
+	SWorkspaceNeed*		psNeed;
+	int32*				piFirst;
+	size				uiLength;
+	size				uiSkipped;
+	size				uiStart;
+	size				uiAdded;
+	size				i;
+	int32				iName;
+	bool				bAdded;
+
+	uiLength = strlen(szText);
+	uiAdded = 0;
+	cWords.Init();
+	i = 0;
+	while (i < uiLength)
+	{
+		uiSkipped = i;
+		if (SkipSourceNonCode(szText, uiLength, &uiSkipped) != SOURCE_SKIPPED_NOTHING)
+		{
+			i = uiSkipped;
+			continue;
+		}
+		if (!IsSourceNameChar(szText[i]))
+		{
+			i++;
+			continue;
+		}
+		if ((szText[i] >= '0') && (szText[i] <= '9'))
+		{
+			//A number's digits and letters are no name (0x1F, 10u).
+			for (i++; (i < uiLength) && IsSourceNameChar(szText[i]); i++)
+			{
+			}
+			continue;
+		}
+		uiStart = i;
+		for (i++; (i < uiLength) && IsSourceNameChar(szText[i]); i++)
+		{
+		}
+		cWords.FindOrAddIndex(&szText[uiStart], i - uiStart, &bAdded);
+		if (!bAdded)
+		{
+			continue;
+		}
+		piFirst = mcFirst.Get(&szText[uiStart], i - uiStart);
+		for (iName = piFirst ? *piFirst : -1; iName != -1; iName = maiNext.GetValue((size)iName))
+		{
+			if (StringInsensitiveCompare(maszDeclared.GetText((size)iName), szUser) == 0)
+			{
+				continue;
+			}
+			psNeed = pasDest->Add();
+			psNeed->szUser.Init(szUser);
+			psNeed->szKey.Init(maszKeys.GetText((size)iName));
+			psNeed->uiKind = (uint8)maiKinds.GetValue((size)iName);
+			psNeed->szDeclared.Init(maszDeclared.GetText((size)iName));
+			psNeed->bDeclaredByUser = false;
+			uiAdded++;
+		}
+	}
+	cWords.Kill();
+	return uiAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a file can name that another declares, by name (CWrittenNames):
+// the index's classes, enums, typedefs, free functions and function
+// templates, globals and enumerators, each by its name without its
+// scope, parameters or template arguments.  Not a class's members, not a
+// function's own names, not an operator.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::FindWrittenNames(CWrittenNames* pcDest)
+{
+	mcIndexMutex.Lock();
+	FindWrittenNamesHeld(pcDest);
+	mcIndexMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files that use a macro #defined in one of paszDeclared (expand it,
+// test it with #ifdef or defined(), #undef it), each once for each such
+// macro, as needs of the file that #defines it: a macro isn't a need
+// FindNeeds gives (Optimise #includes reads a file's own macros from the
+// texts), but a header's #include that goes may have brought one to the
+// files that #include the header (IncludesPlan.txt C4).  The number
+// added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::FindMacroNeeds(CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	SWorkspaceNeed*		psNeed;
+	CArrayInt			aiDefiners;
+	CArrayInt			aiUsers;
+	size				uiAdded;
+	size				i;
+	size				j;
+	size				k;
+	const char*			szFile;
+
+	uiAdded = 0;
+	aiDefiners.Init();
+	aiUsers.Init();
+	mcIndexMutex.Lock();
+	for (i = 0; i < mcIndex.NumSymbols(); i++)
+	{
+		pcSymbol = mcIndex.GetSymbol(i);
+		if (pcSymbol->meKind != CPPSK_Macro)
+		{
+			continue;
+		}
+		aiDefiners.ReInit();
+		aiUsers.ReInit();
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if (psLocation->uiRole != CPPIR_Reference)
+			{
+				szFile = mcIndex.GetFileName(psLocation->uiFile);
+				for (k = 0; k < paszDeclared->NumElements(); k++)
+				{
+					if (StringInsensitiveCompare(paszDeclared->GetText(k), szFile) == 0)
+					{
+						aiDefiners.AddIfUnique((int)psLocation->uiFile);
+					}
+				}
+			}
+			else
+			{
+				aiUsers.AddIfUnique((int)psLocation->uiFile);
+			}
+		}
+		for (j = 0; j < aiDefiners.NumElements(); j++)
+		{
+			for (k = 0; k < aiUsers.NumElements(); k++)
+			{
+				if (aiUsers.GetValue(k) == aiDefiners.GetValue(j))
+				{
+					continue;
+				}
+				psNeed = pasDest->Add();
+				psNeed->szUser.Init(mcIndex.GetFileName((size)aiUsers.GetValue(k)));
+				psNeed->szKey.Init(pcSymbol->mszKey);
+				psNeed->uiKind = CPPSK_Macro;
+				psNeed->szDeclared.Init(mcIndex.GetFileName((size)aiDefiners.GetValue(j)));
+				psNeed->bDeclaredByUser = false;
+				uiAdded++;
+			}
+		}
+	}
+	mcIndexMutex.Unlock();
+	aiUsers.Kill();
+	aiDefiners.Kill();
+	return uiAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindWrittenNames, called with the index's mutex held.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::FindWrittenNamesHeld(CWrittenNames* pcDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	CCPPIndexSymbol*	pcOuter;
+	CChars				szOuter;
+	const char*			szKey;
+	size				i;
+	size				uiEnd;
+	size				uiStart;
+	size				j;
+	int					iDeclared;
+	int					iKind;
+
+	for (i = 0; i < mcIndex.NumSymbols(); i++)
+	{
+		pcSymbol = mcIndex.GetSymbol(i);
+		iKind = pcSymbol->meKind;
+		if (!IsCPPClassKind(iKind) && !IsCPPFunctionKind(iKind) && (iKind != CPPSK_Enum) && (iKind != CPPSK_Typedef) && (iKind != CPPSK_AliasTemplate) &&
+			(iKind != CPPSK_Variable) && (iKind != CPPSK_VariableTemplate) && (iKind != CPPSK_Enumerator))
+		{
+			continue;
+		}
+		szKey = pcSymbol->mszKey.Text();
+		if (strchr(szKey, '@') != NULL)
+		{
+			//A function's own: a local.
+			continue;
+		}
+		for (uiEnd = 0; (szKey[uiEnd] != '\0') && (szKey[uiEnd] != '(') && (szKey[uiEnd] != '<'); uiEnd++)
+		{
+		}
+		uiStart = 0;
+		for (j = 0; j + 1 < uiEnd; j++)
+		{
+			if ((szKey[j] == ':') && (szKey[j + 1] == ':'))
+			{
+				uiStart = j + 2;
+			}
+		}
+		if ((uiStart >= uiEnd) || !IsSourceNameChar(szKey[uiStart]) || (strncmp(&szKey[uiStart], "operator", 8) == 0))
+		{
+			continue;
+		}
+		if (uiStart > 0)
+		{
+			//A member of a class is named through its object or its class, which is named too.
+			szOuter.Init();
+			szOuter.AppendSubString(szKey, uiStart - 2);
+			pcOuter = mcIndex.FindSymbol(szOuter.Text());
+			szOuter.Kill();
+			if (pcOuter && IsCPPClassKind(pcOuter->meKind))
+			{
+				continue;
+			}
+		}
+		iDeclared = FindDeclaringFile(pcSymbol);
+		if (iDeclared != -1)
+		{
+			pcDest->Add(&szKey[uiStart], uiEnd - uiStart, szKey, iKind, mcIndex.GetFileName((size)iDeclared));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file is test data of the project it is an item of, as the
+// project's properties say (SProjectProperties::IsTestData): a test reads
+// it as it is, so Optimise #includes and IncludeHygiene leave it alone.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWorkspaceIndex::IsTestData(const char* szFileName)
+{
+	SProjectProperties		sProperties;
+	CVcxSolutionProject*	pcSolutionProject;
+	CVcxProject*			pcProject;
+	size					uiProject;
+	bool					bTestData;
+
+	uiProject = FindProjectOfFile(szFileName);
+	if (uiProject == WORKSPACE_NO_PROJECT)
+	{
+		return false;
+	}
+	pcSolutionProject = mpcWorkspace->GetSolutionProject(uiProject);
+	pcProject = pcSolutionProject ? pcSolutionProject->GetProject() : NULL;
+	if (pcProject == NULL)
+	{
+		return false;
+	}
+	sProperties.Init();
+	bTestData = sProperties.Read(pcProject->GetFileName()) && sProperties.IsTestData(pcProject->GetFileName(), szFileName);
+	sProperties.Kill();
+	return bTestData;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each #include a file's text writes (as FindIncludesOf reads them: one
 // an #if leaves out is one too), in the text's order, with the file it
 // finds and whether it is inside an #if.  The #ifndef of an include
@@ -347,6 +751,7 @@ size CWorkspaceIndex::FindIncludesIn(const char* szFileName, const char* szText,
 			psInclude->iLine = psDirective->iLine;
 			psInclude->bSystem = psDirective->bSystem;
 			psInclude->bConditional = (iDepth > iGuardDepth);
+			psInclude->bText = psDirective->bInBraces || (!psDirective->bSystem && !IsSourceDeclarationsFile(&szText[psDirective->uiNameStart], psDirective->uiNameEnd - psDirective->uiNameStart));
 			psInclude->szFileName.Init();
 			szName.Init();
 			szName.AppendSubString(szText, psDirective->uiNameStart, psDirective->uiNameEnd);

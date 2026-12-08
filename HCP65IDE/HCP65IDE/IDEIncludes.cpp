@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <stdlib.h>
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
@@ -25,12 +26,20 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Orderer.h"
 #include "StandardLib/String.h"
 #include "StandardLib/Array.h"
+#include "BaseLib/XMLWriter.h"
+#include "BaseLib/MarkupTag.h"
 #include "IDEContent.h"
 #include "IDERefactorUnit.h"
 #include "IDERename.h"
 #include "IDESafeDelete.h"
+#include "IDESettings.h"
 #include "IDEIncludes.h"
 #include "IDEContextActions.h"
+
+
+//Optimise #includes' settings (ReadSettings): <OptimiseIncludes UnitsChecked="20"/>.
+#define IDE_INCLUDES_SETTINGS_TAG		"OptimiseIncludes"
+#define IDE_INCLUDES_UNITS_ATTRIBUTE	"UnitsChecked"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -72,9 +81,13 @@ void SIDEIncludePlan::Init(void)
 	aszDeclared.Init();
 	aszDependants.Init();
 	aszDependantHeaders.Init();
+	aszUnits.Init();
+	aiUnitErrors.Init();
+	szBroken.Init();
 	uiErrors = 0;
 	bOrder = true;
 	bReordered = false;
+	bTestData = false;
 }
 
 
@@ -86,6 +99,9 @@ void SIDEIncludePlan::Kill(void)
 {
 	size	i;
 
+	szBroken.Kill();
+	aiUnitErrors.Kill();
+	aszUnits.Kill();
 	aszDependantHeaders.Kill();
 	aszDependants.Kill();
 	aszDeclared.Kill();
@@ -109,6 +125,7 @@ void CIDEIncludes::Init(CIDEContent* pcContent)
 {
 	PreInit();
 	mpcContent = pcContent;
+	muiUnitsChecked = IDE_INCLUDES_UNITS_CHECKED;
 	PostInit();
 }
 
@@ -120,6 +137,7 @@ void CIDEIncludes::Init(CIDEContent* pcContent)
 void CIDEIncludes::Class(void)
 {
 	CIDEFeature::Class();
+	U_UInt32(muiUnitsChecked);
 }
 
 
@@ -134,12 +152,150 @@ void CIDEIncludes::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Ctrl+Alt+O is IntelliJ's Optimize Imports.
+// Ctrl+Alt+O is IntelliJ's Optimize Imports, which its Project view has
+// for a folder or module too.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEIncludes::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	pCommands->AddPosted("Refactor.OptimiseIncludes", "Optimise #includes", "Control+Alt+O", Ptr<CImageCel>(), this, &CIDEIncludes::OptimiseQueued)->SetEnabledCheck(this, &CIDEIncludes::CanOptimise);
+	pCommands->AddPosted("Explorer.OptimiseIncludes", "Optimise #includes", "", Ptr<CImageCel>(), this, &CIDEIncludes::ExplorerOptimiseQueued)->SetEnabledCheck(this, &CIDEIncludes::CanOptimiseExplorerSelection);
+}
+
+
+void CIDEIncludes::AddExplorerItems(Ptr<CMenuContainer> pMenu) { pMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.OptimiseIncludes")); }
+void CIDEIncludes::ExplorerOptimiseQueued(void) { OptimiseExplorerSelection(); }
+bool CIDEIncludes::CanOptimiseExplorerSelection(void) { return mpcContent->GetSolutions()->GetExplorer()->GetTree()->GetSelectedNode() != TREE_NO_NODE; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The C and C++ files under a node of Solution Explorer's tree: the
+// node's own, or those of everything in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIncludes::FindExplorerFiles(int32 iNode, CArrayChars* paszFiles)
+{
+	Ptr<CTreeContainer>	pTree;
+	CChars				szFile;
+	int32				iChild;
+
+	pTree = mpcContent->GetSolutions()->GetExplorer()->GetTree();
+	szFile.Init();
+	if (mpcContent->GetSolutions()->GetExplorer()->GetNodeFilePath(iNode, &szFile) && (FindSourceFileKind(szFile.Text()) != SFK_Other) && (paszFiles->GetIndex(szFile.Text()) == ARRAY_ELEMENT_NOT_FOUND))
+	{
+		paszFiles->Add(szFile.Text());
+	}
+	szFile.Kill();
+	for (iChild = pTree->GetFirstChild(iNode); iChild != TREE_NO_NODE; iChild = pTree->GetNextSibling(iChild))
+	{
+		FindExplorerFiles(iChild, paszFiles);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Solution Explorer's Optimise #includes (IncludesPlan.txt G2): the
+// selected file, or every C and C++ file of the selected folder, project
+// or solution, each in turn as Control+Alt+O does it, as one undo each,
+// with what other files are given shown first.  The headers go first, so
+// that a source file is judged with what they no longer bring.  A file
+// that changes is opened, not shown, and left changed; one that doesn't
+// is closed again, if it wasn't open.  How many files changed; the
+// status line says.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEIncludes::OptimiseExplorerSelection(void)
+{
+	SIDEIncludePlan		sPlan;
+	CArrayChars			aszFiles;
+	CArrayChars			aszOrdered;
+	CArrayChars			aszWereOpen;
+	CChars				szStatus;
+	Ptr<CIDEEditorTab>	pTab;
+	size				uiChanged;
+	size				uiTestData;
+	size				i;
+	int					iPass;
+
+	aszFiles.Init();
+	if (CanOptimiseExplorerSelection())
+	{
+		FindExplorerFiles(mpcContent->GetSolutions()->GetExplorer()->GetTree()->GetSelectedNode(), &aszFiles);
+	}
+	if (aszFiles.NumElements() == 0)
+	{
+		aszFiles.Kill();
+		mpcContent->ShowStatus("Optimise #includes is for C and C++: select a source file or a header, or a folder or project that has some.");
+		return 0;
+	}
+	aszOrdered.Init();
+	for (iPass = 0; iPass < 2; iPass++)
+	{
+		for (i = 0; i < aszFiles.NumElements(); i++)
+		{
+			if ((FindSourceFileKind(aszFiles.GetText(i)) == SFK_Header) == (iPass == 0))
+			{
+				aszOrdered.Add(aszFiles.GetText(i));
+			}
+		}
+	}
+	aszFiles.Kill();
+	aszWereOpen.Init();
+	for (i = 0; i < aszOrdered.NumElements(); i++)
+	{
+		if (mpcContent->GetDocuments()->FindTab(aszOrdered.GetText(i)).IsNotNull())
+		{
+			aszWereOpen.Add(aszOrdered.GetText(i));
+		}
+	}
+
+	uiChanged = 0;
+	uiTestData = 0;
+	for (i = 0; i < aszOrdered.NumElements(); i++)
+	{
+		sPlan.Init();
+		if (FindFilePlan(aszOrdered.GetText(i), &sPlan))
+		{
+			uiTestData += sPlan.bTestData ? 1 : 0;
+			if (Optimise(&sPlan))
+			{
+				uiChanged++;
+			}
+		}
+		sPlan.Kill();
+		pTab = mpcContent->GetDocuments()->FindTab(aszOrdered.GetText(i));
+		if (pTab.IsNotNull() && !pTab->IsModified() && (aszWereOpen.GetIndex(aszOrdered.GetText(i)) == ARRAY_ELEMENT_NOT_FOUND))
+		{
+			mpcContent->GetDocuments()->CloseFile(aszOrdered.GetText(i));
+		}
+	}
+	pTab = NULL;
+	aszWereOpen.Kill();
+
+	szStatus.Init();
+	if (aszOrdered.NumElements() == 1)
+	{
+		szStatus.Append("Optimise #includes: ")->Append(GetIDEFileNamePart(aszOrdered.GetText(0)))->Append((uiChanged > 0) ? " changed." : " is as it should be.");
+	}
+	else
+	{
+		szStatus.Append("Optimise #includes: ")->Append((uint64)uiChanged)->Append(" of ")->Append((uint64)aszOrdered.NumElements())->Append(" files changed");
+		if (uiTestData > 0)
+		{
+			AppendIDECount(szStatus.Append("; "), uiTestData, " left as it is, the project's test data", " left as they are, their projects' test data");
+		}
+		szStatus.Append('.');
+	}
+	if (uiChanged > 0)
+	{
+		szStatus.Append("  Save All keeps them.");
+	}
+	mpcContent->ShowStatus(szStatus.Text());
+	szStatus.Kill();
+	aszOrdered.Kill();
+	return uiChanged;
 }
 
 
@@ -287,7 +443,7 @@ static size FindIDEIncludeTop(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 //
 // Where a file gets another #include: after the last it has outside any
-// #if, or where its first goes.
+// #if that isn't code included as text, or where its first goes.
 //
 //////////////////////////////////////////////////////////////////////////
 static size FindIDEIncludePlace(CArrayWorkspaceIncludes* pasIncludes, const char* szText)
@@ -296,7 +452,7 @@ static size FindIDEIncludePlace(CArrayWorkspaceIncludes* pasIncludes, const char
 
 	for (i = pasIncludes->NumElements(); i > 0; i--)
 	{
-		if (!pasIncludes->Get(i - 1)->bConditional)
+		if (!pasIncludes->Get(i - 1)->bConditional && !pasIncludes->Get(i - 1)->bText)
 		{
 			return pasIncludes->Get(i - 1)->uiLineEnd;
 		}
@@ -573,15 +729,34 @@ void CIDEIncludes::FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* p
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 {
+	if (!CanOptimise())
+	{
+		return false;
+	}
+	return FindFilePlan(mpcContent->GetDocuments()->GetActiveTab()->GetFileName(), psDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Optimise #includes would do to a C or C++ file, open or not.
+// False if its text can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
+{
 	CIDECodeModel*			pcModel;
 	CWorkspaceFileTexts*	pcTexts;
 	CIDERefactorUnit		cUnit;
 	CIncludeGraph			cGraph;
 	CTextFile				cFile;
 	CArrayWorkspaceNeeds	asNeeds;
+	CArrayWorkspaceNeeds	asWritten;
+	CWrittenNames			cWritten;
 	CArrayInt				aiNodes;
 	CArrayInt				aiCredits;
 	CArrayInt				aiOthers;
+	CArrayChars				aszWritten;
 	SWorkspaceNeed*			psNeed;
 	SWorkspaceInclude*		psInclude;
 	SIDEIncludeUse*			psUse;
@@ -597,15 +772,32 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 	bool					bForward;
 	bool					bHeader;
 
-	if (!CanOptimise())
-	{
-		return false;
-	}
 	pcModel = mpcContent->GetCodeModel();
 	pcTexts = &mpcContent->GetDocuments();
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
-	psDest->szFileName.Set(mpcContent->GetDocuments()->GetActiveTab()->GetFileName());
+	psDest->szFileName.Set(szFileName);
 	bHeader = FindSourceFileKind(psDest->szFileName.Text()) == SFK_Header;
+	psDest->bTestData = pcModel->IsTestData(psDest->szFileName.Text());
+	if (psDest->bTestData)
+	{
+		//A test reads it as it is (its project's properties say: IncludesPlan.txt B3).
+		cFile.Init();
+		if (pcTexts->GetFileText(psDest->szFileName.Text(), &cFile, &szText, &uiLength))
+		{
+			pcModel->FindIncludesIn(psDest->szFileName.Text(), szText, &psDest->asIncludes);
+			for (i = 0; i < psDest->asIncludes.NumElements(); i++)
+			{
+				psInclude = psDest->asIncludes.Get(i);
+				psUse = psDest->asUses.Add();
+				psUse->Init();
+				psUse->iWhat = IDE_INCLUDE_LEFT;
+				psUse->szWritten.AppendSubString(szText, psInclude->uiNameStart - 1, psInclude->uiNameEnd + 1);
+				psUse->szWhy.Set("the project's test data");
+			}
+		}
+		cFile.Kill();
+		return true;
+	}
 
 	cUnit.Init();
 	cUnit.Parse(pcModel, pcTexts, psDest->szFileName.Text(), true);
@@ -624,6 +816,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 	aiNodes.Init();
 	aiCredits.Init();
 	aiOthers.Init();
+	aszWritten.Init();
 	for (i = 0; i < psDest->asIncludes.NumElements(); i++)
 	{
 		psInclude = psDest->asIncludes.Get(i);
@@ -632,6 +825,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 		aiNodes.Add(psInclude->szFileName.Empty() ? -1 : cGraph.Get(psInclude->szFileName.Text()));
 		aiCredits.Add(0);
 		aiOthers.Add(0);
+		aszWritten.Add("");
 	}
 
 	//What the file names, and the #include each thing comes from: the one of its header, or the first that reaches it.
@@ -702,18 +896,63 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 		szLine.Kill();
 	}
 
+	//The word net (IncludesPlan.txt C1): a name of something an #include brings that the file writes, though the index
+	//has no use of it here (in a macro's body, a template's, or code an #if leaves out), keeps that #include.
+	cWritten.Init();
+	pcModel->FindWrittenNames(&cWritten);
+	asWritten.Init();
+	cWritten.Find(psDest->szFileName.Text(), szText, &asWritten);
+	for (i = 0; i < asWritten.NumElements(); i++)
+	{
+		psNeed = asWritten.Get(i);
+		bForward = false;
+		for (j = 0; (j < asNeeds.NumElements()) && !bForward; j++)
+		{
+			bForward = psNeed->szKey.Equals(asNeeds.Get(j)->szKey);
+		}
+		if (bForward)
+		{
+			//The index has the file using it: judged above.
+			continue;
+		}
+		iProvider = cGraph.FindProvider(&aiNodes, cGraph.Get(psNeed->szDeclared.Text()));
+		if ((iProvider != -1) && !aiOthers.GetValue((size)iProvider))
+		{
+			aiOthers.SetValue((size)iProvider, 1);
+			GetIDEScopedName(psNeed->szKey.Text(), aszWritten.Get((size)iProvider));
+		}
+	}
+	KillWorkspaceNeeds(&asWritten);
+	cWritten.Kill();
+
 	for (i = 0; i < psDest->asIncludes.NumElements(); i++)
 	{
 		psInclude = psDest->asIncludes.Get(i);
 		psUse = psDest->asUses.Get(i);
-		if (psInclude->bSystem || psInclude->bConditional || psInclude->szFileName.Empty())
+		if (psInclude->bSystem || psInclude->bConditional || psInclude->bText || psInclude->szFileName.Empty())
 		{
 			psUse->iWhat = IDE_INCLUDE_LEFT;
-			psUse->szWhy.Set(psInclude->bSystem ? "a <> #include" : (psInclude->bConditional ? "inside an #if" : "its file isn't found"));
+			if (psInclude->bSystem)
+			{
+				psUse->szWhy.Set("a <> #include");
+			}
+			else if (psInclude->bText)
+			{
+				psUse->szWhy.Set(IsSourceDeclarationsFile(psUse->szWritten.Text() + 1, psUse->szWritten.Length() - 2) ? "code included as text: inside braces" : "code included as text: not a header of declarations");
+			}
+			else
+			{
+				psUse->szWhy.Set(psInclude->bConditional ? "inside an #if" : "its file isn't found");
+			}
 		}
 		else if (!bHeader && IsSourceOwnHeader(psDest->szFileName.Text(), psInclude->szFileName.Text()))
 		{
 			psUse->szWhy.Set("the file's own header");
+		}
+		else if ((aiCredits.GetValue(i) == 0) && !aszWritten.Get(i)->Empty())
+		{
+			psUse->szWhy.Set(aszWritten.GetText(i));
+			psUse->szWhy.Append(" is written here (in a macro, a template or code an #if leaves out)");
 		}
 		else if (aiCredits.GetValue(i) == 0)
 		{
@@ -745,16 +984,70 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 		}
 	}
 	KillWorkspaceNeeds(&asNeeds);
+	aszWritten.Kill();
 	aiOthers.Kill();
 	aiCredits.Kill();
 	aiNodes.Kill();
 
 	FindUnknownNames(psDest, &cUnit, &cGraph, szText);
 	cGraph.Kill();
-	cFile.Kill();
 	cUnit.Kill();
 	FindDependants(psDest);
+	FindWholeClasses(psDest, szText);
+	cFile.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each #include the plan makes a forward declaration tried alone in the
+// file's check (IncludesPlan.txt D2): one it has more errors with is
+// needed, as the file uses the whole class (converts a pointer to it to
+// a base's, deletes it, names a member or measures it), in a macro's
+// expansion too.  The type checker reports each of those uses of a class
+// not yet defined; a forward declaration's place in the text can't say.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIncludes::FindWholeClasses(SIDEIncludePlan* psPlan, const char* szText)
+{
+	CArrayInt		aiWhats;
+	SIDEIncludeUse*	psUse;
+	size			i;
+	size			j;
+	bool			bNeeded;
+
+	aiWhats.Init();
+	for (i = 0; i < psPlan->asUses.NumElements(); i++)
+	{
+		aiWhats.Add(psPlan->asUses.Get(i)->iWhat);
+	}
+	bNeeded = false;
+	for (i = 0; i < psPlan->asUses.NumElements(); i++)
+	{
+		if (aiWhats.GetValue(i) != IDE_INCLUDE_FORWARD)
+		{
+			continue;
+		}
+		for (j = 0; j < psPlan->asUses.NumElements(); j++)
+		{
+			psUse = psPlan->asUses.Get(j);
+			psUse->iWhat = ((j != i) && ((aiWhats.GetValue(j) == IDE_INCLUDE_FORWARD) || (aiWhats.GetValue(j) == IDE_INCLUDE_REMOVED))) ? IDE_INCLUDE_KEPT : aiWhats.GetValue(j);
+		}
+		FindDependants(psPlan);
+		if (CountPlanErrors(psPlan, szText) > psPlan->uiErrors)
+		{
+			aiWhats.SetValue(i, IDE_INCLUDE_NEEDED);
+			psPlan->asUses.Get(i)->szWhy.Set("a forward declaration doesn't do: the file uses the whole class");
+			bNeeded = true;
+		}
+	}
+	for (i = 0; i < psPlan->asUses.NumElements(); i++)
+	{
+		psPlan->asUses.Get(i)->iWhat = aiWhats.GetValue(i);
+	}
+	aiWhats.Kill();
+	FindDependants(psPlan);
 }
 
 
@@ -762,8 +1055,8 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 //
 // The files that got a name through one of the header's #includes that
 // go (they #include the header, name something declared in what the
-// #include brought, and reach that no other way): each is given its own
-// #include of the thing's header.  An #include that brought one of the
+// #include brought or use a macro #defined there, and reach that no
+// other way): each is given its own #include of the thing's header.  An #include that brought one of the
 // compiler's own headers (a <> #include, somewhere in what it reaches) is
 // kept instead: who names what of those isn't known.
 //
@@ -867,6 +1160,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 		}
 		asNeeds.Init();
 		pcModel->FindNeeds(NULL, &aszLost, &asNeeds);
+		pcModel->FindMacroNeeds(&aszLost, &asNeeds);
 		for (i = 0; i < asNeeds.NumElements(); i++)
 		{
 			psNeed = asNeeds.Get(i);
@@ -1059,7 +1353,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 	uiLast = MAX_SIZE;
 	for (i = pasIncludes->NumElements(); (i > 0) && (uiLast == MAX_SIZE); i--)
 	{
-		if (!pasIncludes->Get(i - 1)->bConditional)
+		if (!pasIncludes->Get(i - 1)->bConditional && !pasIncludes->Get(i - 1)->bText)
 		{
 			uiLast = i - 1;
 		}
@@ -1068,7 +1362,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 	{
 		return false;
 	}
-	for (uiFirst = uiLast; (uiFirst > 0) && !pasIncludes->Get(uiFirst - 1)->bConditional && (pasIncludes->Get(uiFirst - 1)->uiLineEnd == pasIncludes->Get(uiFirst)->uiLineStart); uiFirst--)
+	for (uiFirst = uiLast; (uiFirst > 0) && !pasIncludes->Get(uiFirst - 1)->bConditional && !pasIncludes->Get(uiFirst - 1)->bText && (pasIncludes->Get(uiFirst - 1)->uiLineEnd == pasIncludes->Get(uiFirst)->uiLineStart); uiFirst--)
 	{
 	}
 	*puiFirst = uiFirst;
@@ -1500,6 +1794,260 @@ size CIDEIncludes::CountPlanErrors(SIDEIncludePlan* psPlan, const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The units a header's change is checked in besides the one that indexed
+// it, which CountPlanErrors checks (IncludesPlan.txt E1): those that
+// #include it, directly or through other headers, the nearest first and
+// its own project's before others' at each step, as many as Settings'
+// Refactoring page says (0: all of them); and every dependant that is a
+// unit, whatever that says.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
+{
+	CIDECodeModel*	pcModel;
+	CIncludeGraph	cGraph;
+	CArrayInt		aiTo;			//Each #include of the projects' files: the file it finds,
+	CArrayInt		aiFrom;			//and the file that writes it.
+	CArrayInt		aiSeen;
+	CArrayInt		aiLevel;
+	CArrayInt		aiNextLevel;
+	CArrayChars		aszOwn;
+	CArrayChars		aszOthers;
+	CArrayChars*	paszFound;
+	CChars			szIndexed;
+	const char*		szFile;
+	size			uiProject;
+	size			uiIndexedProject;
+	size			i;
+	size			j;
+	size			k;
+	int				iFrom;
+	bool			bFull;
+
+	psPlan->aszUnits.ReInit();
+	psPlan->aiUnitErrors.ReInit();
+	psPlan->szBroken.Clear();
+	if (FindSourceFileKind(psPlan->szFileName.Text()) != SFK_Header)
+	{
+		return;
+	}
+	pcModel = mpcContent->GetCodeModel();
+	szIndexed.Init();
+	pcModel->GetIncluder(psPlan->szFileName.Text(), &uiIndexedProject, &szIndexed);
+
+	//Which file #includes which, read once for all the projects' files.
+	cGraph.Init(pcModel, &mpcContent->GetDocuments());
+	aiTo.Init();
+	aiFrom.Init();
+	for (i = 0; i < pcModel->NumProjectFiles(); i++)
+	{
+		szFile = pcModel->GetProjectFile(i);
+		if (FindSourceFileKind(szFile) == SFK_Other)
+		{
+			continue;
+		}
+		iFrom = cGraph.Get(szFile);
+		for (j = 0; j < cGraph.NumIncludes(iFrom); j++)
+		{
+			aiTo.Add(cGraph.GetInclude(iFrom, j));
+			aiFrom.Add(iFrom);
+		}
+	}
+
+	//Out from the header a step at a time.
+	uiProject = pcModel->FindProjectOfFile(psPlan->szFileName.Text());
+	aiSeen.Init();
+	aiLevel.Init();
+	aiNextLevel.Init();
+	aiLevel.Add(cGraph.Get(psPlan->szFileName.Text()));
+	aiSeen.Add(aiLevel.GetValue(0));
+	bFull = false;
+	while ((aiLevel.NumElements() > 0) && !bFull)
+	{
+		aszOwn.Init();
+		aszOthers.Init();
+		aiNextLevel.ReInit();
+		for (i = 0; i < aiLevel.NumElements(); i++)
+		{
+			for (k = 0; k < aiTo.NumElements(); k++)
+			{
+				if ((aiTo.GetValue(k) != aiLevel.GetValue(i)) || (aiSeen.Find(aiFrom.GetValue(k)) != ARRAY_ELEMENT_NOT_FOUND))
+				{
+					continue;
+				}
+				aiSeen.Add(aiFrom.GetValue(k));
+				aiNextLevel.Add(aiFrom.GetValue(k));
+				szFile = cGraph.GetFileName(aiFrom.GetValue(k));
+				if (IsSourceUnitFile(szFile) && (StringInsensitiveCompare(szFile, szIndexed.Text()) != 0))
+				{
+					paszFound = (pcModel->FindProjectOfFile(szFile) == uiProject) ? &aszOwn : &aszOthers;
+					paszFound->Add(szFile);
+				}
+			}
+		}
+		for (i = 0; (i < aszOwn.NumElements() + aszOthers.NumElements()) && !bFull; i++)
+		{
+			bFull = (muiUnitsChecked != 0) && (psPlan->aszUnits.NumElements() >= muiUnitsChecked);
+			if (!bFull)
+			{
+				psPlan->aszUnits.Add((i < aszOwn.NumElements()) ? aszOwn.GetText(i) : aszOthers.GetText(i - aszOwn.NumElements()));
+			}
+		}
+		aszOthers.Kill();
+		aszOwn.Kill();
+		aiLevel.ReInit();
+		for (i = 0; i < aiNextLevel.NumElements(); i++)
+		{
+			aiLevel.Add(aiNextLevel.GetValue(i));
+		}
+	}
+	for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
+	{
+		szFile = psPlan->aszDependants.GetText(i);
+		if (IsSourceUnitFile(szFile) && (StringInsensitiveCompare(szFile, szIndexed.Text()) != 0) && (psPlan->aszUnits.GetIndex(szFile) == ARRAY_ELEMENT_NOT_FOUND))
+		{
+			psPlan->aszUnits.Add(szFile);
+		}
+	}
+	for (i = 0; i < psPlan->aszUnits.NumElements(); i++)
+	{
+		psPlan->aiUnitErrors.Add(-1);
+	}
+	aiNextLevel.Kill();
+	aiLevel.Kill();
+	aiSeen.Kill();
+	aiFrom.Kill();
+	aiTo.Kill();
+	cGraph.Kill();
+	szIndexed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the plan done leaves more errors than there are: in the file's
+// check (CountPlanErrors), or in one of the units a header's change is
+// checked in (FindUnitsChecked), each given its own #include if it is a
+// dependant.  A unit's errors as it is are counted only when it has some
+// with the plan done.  szBroken is the unit that had more, if it was one
+// of those.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
+{
+	CIDECodeModel*	pcModel;
+	CIDETextEdits	cEdits;
+	CIDETextEdits	cUnitEdits;
+	CTextFile		cFile;
+	CChars			szNew;
+	CChars			szUnitNew;
+	CChars			szOld;
+	const char*		szUnit;
+	const char*		szUnitText;
+	size			uiLength;
+	size			uiErrors;
+	size			i;
+	bool			bWorse;
+	bool			bEdited;
+
+	psPlan->szBroken.Clear();
+	if (CountPlanErrors(psPlan, szText) > psPlan->uiErrors)
+	{
+		return true;
+	}
+	if (psPlan->aszUnits.NumElements() == 0)
+	{
+		return false;
+	}
+	pcModel = mpcContent->GetCodeModel();
+	cEdits.Init();
+	MakeEdits(psPlan, szText, &cEdits);
+	szNew.Init();
+	cEdits.ApplyTo(szText, &szNew);
+	cEdits.Kill();
+	szOld.Init(szText);
+	bWorse = false;
+	for (i = 0; (i < psPlan->aszUnits.NumElements()) && !bWorse; i++)
+	{
+		szUnit = psPlan->aszUnits.GetText(i);
+		szUnitNew.Init();
+		bEdited = false;
+		cFile.Init();
+		if (mpcContent->GetDocuments()->GetFileText(szUnit, &cFile, &szUnitText, &uiLength))
+		{
+			cUnitEdits.Init();
+			bEdited = MakeDependantEdits(psPlan, szUnit, szUnitText, &cUnitEdits);
+			if (bEdited)
+			{
+				cUnitEdits.ApplyTo(szUnitText, &szUnitNew);
+			}
+			cUnitEdits.Kill();
+		}
+		cFile.Kill();
+		uiErrors = CountIDEUnitTrialErrors(pcModel, &mpcContent->GetDocuments(), szUnit, bEdited ? szUnitNew.Text() : NULL, psPlan->szFileName.Text(), szNew.Text());
+		if (uiErrors > 0)
+		{
+			if (psPlan->aiUnitErrors.GetValue(i) == -1)
+			{
+				psPlan->aiUnitErrors.SetValue(i, (int)CountIDEUnitTrialErrors(pcModel, &mpcContent->GetDocuments(), szUnit, NULL, psPlan->szFileName.Text(), szOld.Text()));
+			}
+			bWorse = uiErrors > (size)psPlan->aiUnitErrors.GetValue(i);
+			if (bWorse)
+			{
+				psPlan->szBroken.Set(szUnit);
+			}
+		}
+		szUnitNew.Kill();
+	}
+	szOld.Kill();
+	szNew.Kill();
+	return bWorse;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Settings' Refactoring page: how many units a header's change is
+// checked in (0 for all of them).
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIDEIncludes::GetUnitsChecked(void) const { return muiUnitsChecked; }
+void CIDEIncludes::SetUnitsChecked(uint32 uiUnits) { muiUnitsChecked = uiUnits; mpcContent->GetSettings()->WriteSettings(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Optimise #includes' part of how the IDE was left, in the settings'
+// file (see CIDESettings): <OptimiseIncludes UnitsChecked="20"/>.  One
+// the file doesn't say stays as it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIncludes::ReadSettings(CMarkupTag* pcSettings)
+{
+	CMarkupTag*	pcTag;
+	char*		szValue;
+	int			iValue;
+
+	pcTag = pcSettings->GetTag(IDE_INCLUDES_SETTINGS_TAG);
+	szValue = pcTag ? pcTag->GetAttribute(IDE_INCLUDES_UNITS_ATTRIBUTE) : NULL;
+	if (szValue != NULL)
+	{
+		iValue = atoi(szValue);
+		muiUnitsChecked = (iValue >= 0) ? (uint32)iValue : IDE_INCLUDES_UNITS_CHECKED;
+	}
+}
+
+
+void CIDEIncludes::WriteSettings(CXMLWriter* pcWriter)
+{
+	pcWriter->Begin(IDE_INCLUDES_SETTINGS_TAG);
+	pcWriter->Attribute(IDE_INCLUDES_UNITS_ATTRIBUTE, (int32)muiUnitsChecked);
+	pcWriter->End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The plan done, as one undo.  The file is checked as it would be first:
 // if it would have more errors than it has, the #includes that go are
 // tried one at a time, and those it has more errors without are kept.
@@ -1514,6 +2062,8 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	CIDEFileEdits	cFiles;
 	CIDETextEdits	cTrial;
 	CArrayInt		aiWhats;
+	CArrayInt		aiMade;
+	CArrayChars		aszBroken;
 	CArrayChars		aszEdited;
 	CArrayChars		aszAsked;
 	SIDEIncludeUse*	psUse;
@@ -1543,12 +2093,24 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		psUse = psPlan->asUses.Get(i);
 		uiRemoved += ((psUse->iWhat == IDE_INCLUDE_REMOVED) || (psUse->iWhat == IDE_INCLUDE_FORWARD)) ? 1 : 0;
 	}
-	if (szText && (uiRemoved > 0) && (CountPlanErrors(psPlan, szText) > psPlan->uiErrors))
+	if (szText && (uiRemoved > 0))
+	{
+		FindUnitsChecked(psPlan);
+	}
+	//The #includes kept here that the plan had go (not those it found needed itself: FindWholeClasses).
+	aiMade.Init();
+	for (i = 0; i < psPlan->asUses.NumElements(); i++)
+	{
+		aiMade.Add(0);
+	}
+	if (szText && (uiRemoved > 0) && IsPlanWorse(psPlan, szText))
 	{
 		//Each alone; then those that could go alone, together.
 		aiWhats.Init();
+		aszBroken.Init();
 		for (i = 0; i < psPlan->asUses.NumElements(); i++)
 		{
+			aszBroken.Add("");
 			aiWhats.Add(psPlan->asUses.Get(i)->iWhat);
 			if ((aiWhats.GetValue(i) == IDE_INCLUDE_REMOVED) || (aiWhats.GetValue(i) == IDE_INCLUDE_FORWARD))
 			{
@@ -1563,9 +2125,11 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 			}
 			psPlan->asUses.Get(i)->iWhat = aiWhats.GetValue(i);
 			FindDependants(psPlan);
-			if (CountPlanErrors(psPlan, szText) > psPlan->uiErrors)
+			if (IsPlanWorse(psPlan, szText))
 			{
 				aiWhats.SetValue(i, IDE_INCLUDE_NEEDED);
+				aiMade.SetValue(i, 1);
+				aszBroken.Get(i)->Set(psPlan->szBroken);
 			}
 			psPlan->asUses.Get(i)->iWhat = IDE_INCLUDE_KEPT;
 		}
@@ -1578,7 +2142,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 			psPlan->asUses.Get(i)->iWhat = aiWhats.GetValue(i);
 		}
 		FindDependants(psPlan);
-		if (CountPlanErrors(psPlan, szText) > psPlan->uiErrors)
+		if (IsPlanWorse(psPlan, szText))
 		{
 			for (i = 0; i < psPlan->asUses.NumElements(); i++)
 			{
@@ -1586,17 +2150,28 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 				if ((psUse->iWhat == IDE_INCLUDE_REMOVED) || (psUse->iWhat == IDE_INCLUDE_FORWARD))
 				{
 					psUse->iWhat = IDE_INCLUDE_NEEDED;
+					aiMade.SetValue(i, 1);
+					aszBroken.Get(i)->Set(psPlan->szBroken);
 				}
 			}
 			FindDependants(psPlan);
 		}
 		for (i = 0; i < psPlan->asUses.NumElements(); i++)
 		{
-			if (psPlan->asUses.Get(i)->iWhat == IDE_INCLUDE_NEEDED)
+			if (aiMade.GetValue(i))
 			{
-				psPlan->asUses.Get(i)->szWhy.Set("the file doesn't compile without it");
+				if (aszBroken.Get(i)->Empty())
+				{
+					psPlan->asUses.Get(i)->szWhy.Set("the file doesn't compile without it");
+				}
+				else
+				{
+					psPlan->asUses.Get(i)->szWhy.Set(GetIDEFileNamePart(aszBroken.GetText(i)));
+					psPlan->asUses.Get(i)->szWhy.Append(", which #includes this file, doesn't compile without it");
+				}
 			}
 		}
+		aszBroken.Kill();
 		aiWhats.Kill();
 	}
 
@@ -1612,7 +2187,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		if (psPlan->bReordered)
 		{
 			bTried = true;
-			if (CountPlanErrors(psPlan, szText) > psPlan->uiErrors)
+			if (IsPlanWorse(psPlan, szText))
 			{
 				psPlan->bOrder = false;
 				psPlan->bReordered = false;
@@ -1635,7 +2210,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		psUse = psPlan->asUses.Get(i);
 		uiRemoved += (psUse->iWhat == IDE_INCLUDE_REMOVED) ? 1 : 0;
 		uiForward += (psUse->iWhat == IDE_INCLUDE_FORWARD) ? 1 : 0;
-		uiNeeded += (psUse->iWhat == IDE_INCLUDE_NEEDED) ? 1 : 0;
+		uiNeeded += aiMade.GetValue(i) ? 1 : 0;
 	}
 	bResult = szText && ((uiRemoved + uiForward + psPlan->aszAdded.NumElements() + psPlan->aszDeclared.NumElements() + (bReordered ? 1 : 0)) > 0);
 	bCancelled = false;
@@ -1726,6 +2301,10 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 			AppendIDECount(szMessage.Append("; "), aszEdited.NumElements(), " file that got a name through it given its own #include", " files that got names through it given their own #includes");
 		}
 	}
+	else if (psPlan->bTestData)
+	{
+		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are left as they are: it is its project's test data (its properties say)");
+	}
 	else
 	{
 		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are as they should be");
@@ -1736,12 +2315,24 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	}
 	if (uiNeeded > 0)
 	{
-		szMessage.Append("; ")->Append((uint32)uiNeeded)->Append(" kept that nothing named here comes from: the file doesn't compile without ")->Append((uiNeeded == 1) ? "it" : "them");
+		szMessage.Append("; ")->Append((uint32)uiNeeded)->Append(" kept that nothing named here comes from: ");
+		for (i = 0; i < psPlan->asUses.NumElements(); i++)
+		{
+			if ((uiNeeded == 1) && aiMade.GetValue(i))
+			{
+				szMessage.Append(psPlan->asUses.Get(i)->szWhy);
+			}
+		}
+		if (uiNeeded > 1)
+		{
+			szMessage.Append("the file, or one that #includes it, doesn't compile without them");
+		}
 	}
 	szMessage.Append('.');
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 	szMessage.Kill();
 	aszEdited.Kill();
+	aiMade.Kill();
 	cFiles.Kill();
 	return bResult;
 }

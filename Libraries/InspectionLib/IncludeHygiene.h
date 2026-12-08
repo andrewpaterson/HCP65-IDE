@@ -39,6 +39,7 @@ protected:
 	CIncludeGraph*		mpcGraph;
 	CMapStringInt		mcFirstNeed;	//Each file that needs something, to its first need's index + 1 in the needs found,
 	CArrayInt			maiNextNeed;	//and each need to the same file's next need's index + 1, 0 after its last.
+	CWrittenNames		mcWritten;		//What a file can name that another declares, by name: the word net (Optimise's too).
 
 public:
 	const char*		GetName(void) override;

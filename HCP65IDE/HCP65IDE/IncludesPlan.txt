@@ -158,6 +158,48 @@ tool, as on 2026-12-08: syntax compile of every file from each project's compile
 compared, generated code compared (-O0, __LINE__ and __FILE__ fixed), the 40 projects built and the suites run.
 
 
+Progress
+--------
+
+2026-12-08: A1, B1 to B3, C1, C4 and E1 built.
+- A1: Checks/Input/IncludeFaults, a file or two for each fault; the checks includes-code-as-text, includes-in-string,
+  includes-test-data, includes-word-net, includes-dependant-macro and includes-unit-checked (refactoring.py),
+  project-test-data (editor.py) and refactoring-settings (usages.py).  TestInspectionLib's TestIncludeHygieneFaults
+  runs IncludeHygiene over a copy of the same files; TestIndexLib's TestWorkspaceIncludes the directive scan.
+  The base conversion and the sizeof in a macro (Draw.h, Size.h) wait for D1 and D2: the trial check keeps them now.
+- B1, B2: FindIncludeDirectives follows braces (extern "C"'s apart) and skips comments and literals that run on
+  over lines, an #if's branches restoring the braces; SWorkspaceInclude::bText marks code included as text.
+- B3: kept per project, not per solution: SProjectProperties (IndexLib ProjectProperties.h, moved from the IDE)
+  reads TestData from the project's .hcp65project, which its Properties dialog edits, as Licence and DocsSite
+  are.  A solution has no settings file of its own to keep it in (a question for the user, below).
+- C1: CWrittenNames, CWorkspaceIndex::FindWrittenNames; IncludeHygiene uses the same.
+- C4: CWorkspaceIndex::FindMacroNeeds, called from FindDependants.
+- E1: CIDEIncludes::FindUnitsChecked and IsPlanWorse; CountIDEUnitTrialErrors parses a unit with the header's new
+  text.  The limit is on Settings' Refactoring page (IDERefactoringPage), written with the IDE's settings.
+- G1: Checks/IncludesRun.py, the scripts of 2026-12-08 as one tool (snapshot, solution, files, optimise, build,
+  syntax, mingw, code, why, repair, test); its header says the order.
+- D1: nothing to change.  The type checker reports every use of a class not yet defined that was tried: a pointer
+  converted to a base's, static_cast, delete, a member, a template's argument by value, a local, sizeof, *p, p++, a
+  call, a return and a parameter by value, and new.  Draw.h and Size.h were kept by the trial check already.
+- D2: CIDEIncludes::FindWholeClasses: each #include the plan would make a forward declaration is tried alone in the
+  file's check (the semantic pass's verdict, macro expansions included); one with more errors is needed, "a forward
+  declaration doesn't do: the file uses the whole class".  The plan shown is then what Optimise does.
+- C3: CommonLibraries' CCPPIndex::IsResolvedAsBound: a name the binder resolved in the template's definition that
+  every instance resolved to the same overload isn't CPPIF_INSTANCE.  Box.h's Count.h: "CountOne comes from it".
+- G2: Solution Explorer's Optimise #includes (Explorer.OptimiseIncludes), on a file, folder, project or solution;
+  the headers first; the files that don't change are closed again.
+- The IDE checks that placed the caret by line in CommonLibraries' Calculator.cpp and CalculatorParser.cpp were put
+  right for the lines commit 4dcc04d10 moved (34 checks).
+- Not built: C2 (a question, below).  Still to build: F1.
+
+Open questions
+- B3 keeps the test data in each project's properties, not a solution setting in Settings: does that do, or should
+  there be a solution-level file?
+- C2: a name in a macro's body indexed at the #define would also reach Find Usages, Rename, Safe Delete and the
+  inspections, and a body can name different things where it is used (as a template's can).  Should they show and
+  rename it there, or should it only count for Optimise #includes?  C1 keeps those #includes meanwhile.
+
+
 Questions, answered 2026-12-08
 ------------------------------
 

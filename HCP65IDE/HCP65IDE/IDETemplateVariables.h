@@ -22,31 +22,20 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_TEMPLATE_VARIABLES_H__
 #include "BaseLib/Chars.h"
 #include "TemplateLib/TemplateValues.h"
+#include "IndexLib/ProjectProperties.h"
 
 
 //A project's licence, as its properties have it (<Project>.hcp65project beside the .vcxproj): what the File Header
 //template writes.
-#define IDE_LICENCE_LGPL		"LGPL 3"
-#define IDE_LICENCE_AGPL		"AGPL 3"
-#define IDE_LICENCE_NONE		"None"
-#define IDE_LICENCE_DEFAULT		IDE_LICENCE_LGPL
+#define IDE_LICENCE_LGPL		PROJECT_LICENCE_LGPL
+#define IDE_LICENCE_AGPL		PROJECT_LICENCE_AGPL
+#define IDE_LICENCE_NONE		PROJECT_LICENCE_NONE
+#define IDE_LICENCE_DEFAULT		PROJECT_LICENCE_DEFAULT
 
 
 class CIDEContent;
 class CVcxProject;
 
-
-
-//A project's properties, from its .hcp65project (SIDEProjectProperties::Read).
-struct SIDEProjectProperties
-{
-	CChars	szLicence;
-	CChars	szDocsSite;
-
-	void	Init(void);
-	void	Kill(void);
-	bool	Read(const char* szProjectFile);
-};
 
 
 //The predefined variables of a new file's templates (IntelliJ's and CLion's, CodeTemplates.txt item 2), so every
@@ -55,8 +44,6 @@ struct SIDEProjectProperties
 void	SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName, const char* szProjectOf, const char* szClassName, CTemplateValues* pcDest);
 void	SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName, CVcxProject* pcProject, const char* szClassName, CTemplateValues* pcDest);
 void	SetIDETemplateDateVariables(CTemplateValues* pcDest);
-bool	WriteIDEProjectProperties(const char* szProjectFile, const char* szLicence, const char* szDocsSite);
-char*	AppendIDEProjectPropertiesFile(const char* szProjectFile, CChars* pszDest);
 
 
 #endif // __IDE_TEMPLATE_VARIABLES_H__
