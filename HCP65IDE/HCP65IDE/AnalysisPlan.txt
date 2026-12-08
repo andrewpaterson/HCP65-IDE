@@ -1109,6 +1109,12 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      #include that closes a cycle between libraries instead.
      LayerViolation done 2026-12-08, Review: projects whose files #include each other's, each cycle broken where it
      has the fewest #includes.  None in either (the libraries are layered); kept to catch one as it is written.
+     IncludeHygiene done 2026-12-08, Review: an #include nothing the file names comes from, as Optimise #includes
+     decides it (its parts moved to IndexLib's CIncludeGraph), umbrella headers left out; and a function defined in a
+     header without inline that two or more units reach.  53 in HCP65-IDE and 690 in CommonLibraries, none of the
+     second part; of 20 read all real (3 in headers whose #includers need them, which Optimise #includes gives their
+     own).  IWYU's other half (an #include of a thing reached through another) isn't reported: Optimise #includes
+     doesn't add those.  Step 7 is done.
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
      function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the

@@ -63,7 +63,7 @@ void TestHeaderIncludeCycleFound(void)
 	AssertString("\
 LibA/A.h:3:1: note: [HeaderIncludeCycle] A.h, A2.h and back to A.h #include each other in turn: which comes first decides what each sees.  Break the cycle with a forward declaration, or move what they share into a header of its own.\n\
 LibA/Self.h:3:1: note: [HeaderIncludeCycle] Self.h #includes itself: its include guard makes the #include do nothing.  Remove it.\n\
-Analysed 5 files: 0 warnings, 2 for review, 0 suppressed.\n\
+Analysed 9 files: 0 warnings, 2 for review, 0 suppressed.\n\
   HeaderIncludeCycle (review): 2\n", AnalyseIncludesSolution("HeaderIncludeCycle", &sz));
 	sz.Kill();
 }
@@ -81,8 +81,33 @@ void TestLayerViolationCycle(void)
 
 	AssertString("\
 LibA/A.cpp:2:11: note: [LayerViolation] LibA #includes LibB's B.h, but LibB reaches LibA too (LibB > LibA): neither is below the other.  Of the cycle's #includes these are the fewest: move what they need into LibA, or below both.\n\
-Analysed 5 files: 0 warnings, 1 for review, 0 suppressed.\n\
+Analysed 9 files: 0 warnings, 1 for review, 0 suppressed.\n\
   LayerViolation (review): 1\n", AnalyseIncludesSolution("LayerViolation", &sz));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// LibB's Hygiene.cpp names nothing of B.h, nor does Sizes.h: those
+// #includes go.  Hygiene.cpp uses Helpers.h's functions and only a macro of
+// Sizes.h: those stay.  All.h is only #includes, for its #includers.  Of
+// Helpers.h's functions Twice, not inline, static, a template or defined
+// in its class, and CHelper::Put, defined outside it, are defined again in
+// each unit: Hygiene.cpp and Twice.cpp #include it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludeHygieneFound(void)
+{
+	CChars	sz;
+
+	AssertString("\
+LibB/Helpers.h:8:5: note: [IncludeHygiene] Twice(int) is defined in a header without inline, and 2 units #include it: each defines it, so two linked into one program don't link.  Make it inline, or move its body to a source file.\n\
+LibB/Helpers.h:41:14: note: [IncludeHygiene] CHelper::Put() is defined in a header without inline, and 2 units #include it: each defines it, so two linked into one program don't link.  Make it inline, or move its body to a source file.\n\
+LibB/Hygiene.cpp:1:11: note: [IncludeHygiene] Nothing this file names comes from \"LibB/B.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does).\n\
+LibB/Sizes.h:3:11: note: [IncludeHygiene] Nothing this file names comes from \"LibB/B.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does, and gives the files that needed it through this one their own).\n\
+Analysed 9 files: 0 warnings, 4 for review, 0 suppressed.\n\
+  IncludeHygiene (review): 4\n", AnalyseIncludesSolution("IncludeHygiene", &sz));
 	sz.Kill();
 }
 
@@ -97,6 +122,7 @@ void TestIncludeChecks(void)
 
 	TestHeaderIncludeCycleFound();
 	TestLayerViolationCycle();
+	TestIncludeHygieneFound();
 
 	TestStatistics();
 }

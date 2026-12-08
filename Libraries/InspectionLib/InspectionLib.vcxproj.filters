@@ -63,6 +63,9 @@
     <ClCompile Include="LayerViolation.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IncludeHygiene.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="ThreadModel.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -207,6 +210,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="LayerViolation.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IncludeHygiene.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ThreadModel.h">

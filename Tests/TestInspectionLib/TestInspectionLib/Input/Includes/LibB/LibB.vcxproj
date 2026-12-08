@@ -22,9 +22,14 @@
   </PropertyGroup>
   <ItemGroup>
     <ClCompile Include="B.cpp" />
+    <ClCompile Include="Hygiene.cpp" />
+    <ClCompile Include="Twice.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="All.h" />
     <ClInclude Include="B.h" />
+    <ClInclude Include="Helpers.h" />
+    <ClInclude Include="Sizes.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

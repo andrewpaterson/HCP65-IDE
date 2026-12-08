@@ -49,6 +49,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CLayerViolation`] | Projects whose files #include each other's headers. |
+| [`CIncludeHygiene`] | An #include nothing comes from; a function defined in a header without inline. |
 | [`CThreadModel`] | Each function's threads, from the [`BaseLib/ThreadRole.h`] marks, and each thread's starts and waits: what the three thread checks share. |
 | [`CThreadRoleInspection`] | A job that waits for its own thread. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
@@ -872,6 +873,35 @@ Measured 2026-12-08 (Release): none in HCP65-IDE or CommonLibraries, whose libra
 StandardLib and ThreadLib, then the rest; a grep of their #includes agrees). It stays to catch a cycle as it is
 written. Review.
 
+## IncludeHygiene
+
+clang-tidy's misc-include-cleaner and misc-definitions-in-headers. [`CIncludeHygiene`] asks for every file's needs once
+([`CWorkspaceIndex::FindNeedsHeld`]: each thing a file names and the file that declares it) and, for each analysed
+file of the projects', credits each need to the #include that brings it first ([`CIncludeGraph::FindProvider`]), or,
+for a thing of no project's (the compiler's headers), to each #include that reaches a <> one
+([`CIncludeGraph::ReachesOpaque`]). An #include with no credit, whose header has no macro the file uses
+([`CIncludeGraph::FindUsedMacro`]), is reported ([`CIncludeHygiene::InspectIncludes`]): these are Optimise #includes'
+parts, so the command and the check agree. Not a <> one, one inside an #if, one that finds nothing, a source file's of
+its own header, nor any in a header that is only #includes and its guard ([`CIncludeHygiene::IsUmbrellaHeader`]: it
+gathers others for its #includers). An #include in a header that its #includers needed is still reported:
+Optimise #includes removes it and gives them their own.
+
+The second part ([`CIncludeHygiene::InspectDefinitions`]) takes each function defined in an analysed header, not a
+template's, not static and not in its class ([`CIncludeHygiene::IsDefinedInClass`]: a member whose name isn't
+qualified where it is defined), with no inline, static, constexpr or template before it, a word ending in inline
+counting (`__inline`, [`FORCE_INLINE`]; [`CIncludeHygiene::IsDeclaredInline`]), and reports it if two or more of the
+projects' units reach the header ([`CIncludeHygiene::CountUnits`]): one unit defining it links.
+
+IWYU's other half, a thing named through another header's #include that the file should #include itself, isn't
+reported: Optimise #includes doesn't add those (only a name the file can't see, and the #includes a removal takes
+away), and the plan's check is what it finds.
+
+Measured 2026-12-08 (Release): 53 in HCP65-IDE and 690 in CommonLibraries, 397 of them in headers; none of the second
+part. First the second part found 37, all [`FORCE_INLINE`] or `__inline` functions or headers only one unit #includes;
+the umbrella headers took 93 away. Of 20 read, all real: 16 go as they are (one a second #include of the same
+header), 3 in headers whose #includers need them through it (Optimise #includes gives them their own) and 1 an
+umbrella header's, since left out. Review.
+
 ## ThreadRole, SharedPool and LockConsistency
 
 The thread checks of CommonLibraries' [`StandardLib/ThreadSafetyPlan.txt`] step 26 (the IDE's F1, a job waiting for
@@ -954,7 +984,9 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- Step 7 and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- IncludeHygiene's other half (a thing reached through another header's #include, IWYU's "include what you use") isn't
+  reported, as Optimise #includes doesn't add those #includes.  The 743 unused #includes it finds aren't removed.
+- Step 8 and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
 - The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken
   in order of line, so a loop isn't seen (a write above a start in a loop reads as before it), and a thread is its
   name, not its object; a record handed to a thread isn't followed; a virtual's call reaches every override it has

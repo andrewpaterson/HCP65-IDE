@@ -38,6 +38,7 @@
     <ClCompile Include="StaleCommentName.cpp" />
     <ClCompile Include="HeaderIncludeCycle.cpp" />
     <ClCompile Include="LayerViolation.cpp" />
+    <ClCompile Include="IncludeHygiene.cpp" />
     <ClCompile Include="ThreadModel.cpp" />
     <ClCompile Include="ThreadRoleInspection.cpp" />
     <ClCompile Include="SharedPool.cpp" />
@@ -88,6 +89,7 @@
     <ClInclude Include="StaleCommentName.h" />
     <ClInclude Include="HeaderIncludeCycle.h" />
     <ClInclude Include="LayerViolation.h" />
+    <ClInclude Include="IncludeHygiene.h" />
     <ClInclude Include="ThreadModel.h" />
     <ClInclude Include="ThreadRoleInspection.h" />
     <ClInclude Include="SharedPool.h" />
