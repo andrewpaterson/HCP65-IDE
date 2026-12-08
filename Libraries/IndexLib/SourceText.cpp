@@ -20,6 +20,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/Chars.h"
+#include "BaseLib/StringHelper.h"
 #include "SourceText.h"
 
 
@@ -256,4 +257,73 @@ bool IsSourceUnitFile(const char* szFileName)
 
 	eType = FindSourceFileKind(szFileName);
 	return (eType == SFK_CPP) || (eType == SFK_C);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name of a path's file, after its last / or \.
+//
+//////////////////////////////////////////////////////////////////////////
+static const char* FindSourceFileNamePart(const char* szPath)
+{
+	const char*	szName;
+	const char*	szPosition;
+
+	szName = szPath;
+	for (szPosition = szPath; *szPosition != '\0'; szPosition++)
+	{
+		if ((*szPosition == '/') || (*szPosition == '\\'))
+		{
+			szName = szPosition + 1;
+		}
+	}
+	return szName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two files are one thing's source and header: the same name
+// before their extensions.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsSourceOwnHeader(const char* szFileName, const char* szHeader)
+{
+	const char*	szName;
+	const char*	szHeaderName;
+	const char*	szDot;
+	const char*	szHeaderDot;
+
+	szName = FindSourceFileNamePart(szFileName);
+	szHeaderName = FindSourceFileNamePart(szHeader);
+	szDot = strrchr(szName, '.');
+	szHeaderDot = strrchr(szHeaderName, '.');
+	if (!szDot || !szHeaderDot || ((szDot - szName) != (szHeaderDot - szHeaderName)))
+	{
+		return false;
+	}
+	return MemICmp(szName, szHeaderName, (size)(szDot - szName)) == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a text has szName as a whole word.
+//
+//////////////////////////////////////////////////////////////////////////
+bool HasSourceWord(const char* szText, const char* szName)
+{
+	const char*	szFound;
+	size		uiLength;
+
+	uiLength = strlen(szName);
+	for (szFound = strstr(szText, szName); szFound; szFound = strstr(szFound + 1, szName))
+	{
+		if (((szFound == szText) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[uiLength]))
+		{
+			return true;
+		}
+	}
+	return false;
 }

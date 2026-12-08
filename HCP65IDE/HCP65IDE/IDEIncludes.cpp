@@ -204,53 +204,6 @@ void CIDEIncludes::OptimiseQueued(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether two files are one thing's source and header: the same name
-// before their extensions.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsIDEOwnHeader(const char* szFileName, const char* szHeader)
-{
-	const char*	szName;
-	const char*	szHeaderName;
-	const char*	szDot;
-	const char*	szHeaderDot;
-
-	szName = GetIDEFileNamePart(szFileName);
-	szHeaderName = GetIDEFileNamePart(szHeader);
-	szDot = strrchr(szName, '.');
-	szHeaderDot = strrchr(szHeaderName, '.');
-	if (!szDot || !szHeaderDot || ((szDot - szName) != (szHeaderDot - szHeaderName)))
-	{
-		return false;
-	}
-	return MemICmp(szName, szHeaderName, (size)(szDot - szName)) == 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a text has szName as a whole word.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool HasIDEWord(const char* szText, const char* szName)
-{
-	const char*	szFound;
-	size		uiLength;
-
-	uiLength = strlen(szName);
-	for (szFound = strstr(szText, szName); szFound; szFound = strstr(szFound + 1, szName))
-	{
-		if (((szFound == szText) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[uiLength]))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether a line of a text starts with a word (after any white space, and
 // after its # if it starts with one), followed by something that isn't
 // part of a name.
@@ -465,66 +418,6 @@ bool CIDEIncludes::AppendForwardDeclaration(const char* szKey, const char* szDec
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A macro that szText uses and that the file iInclude, or a file it
-// reaches, #defines: its name in pszDest (true).  The index has no
-// macros, so the #defines are read from the texts: one an #if leaves out
-// is one too, which only keeps an #include that could have gone.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIDEIncludes::FindUsedMacro(CIncludeGraph* pcGraph, int iInclude, const char* szText, CChars* pszDest)
-{
-	CArrayInt	aiFiles;
-	CTextFile	cFile;
-	CChars		szName;
-	const char*	szFile;
-	size		uiLength;
-	size		uiLine;
-	size		uiAfter;
-	size		i;
-	size		j;
-	bool		bFound;
-
-	aiFiles.Init();
-	aiFiles.Add(iInclude);
-	pcGraph->FindReached(iInclude, -1, NULL, &aiFiles);
-	bFound = false;
-	for (i = 0; (i < aiFiles.NumElements()) && !bFound; i++)
-	{
-		if (pcGraph->IsOpaque(aiFiles.GetValue(i)))
-		{
-			continue;
-		}
-		cFile.Init();
-		if (mpcContent->GetDocuments()->GetFileText(pcGraph->GetFileName(aiFiles.GetValue(i)), &cFile, &szFile, &uiLength))
-		{
-			for (uiLine = 0; (szFile[uiLine] != '\0') && !bFound; uiLine = FindIDENextLine(szFile, uiLine))
-			{
-				if (!IsIDELineOf(szFile, uiLine, "#define", &uiAfter))
-				{
-					continue;
-				}
-				szName.Init();
-				for (j = uiAfter; IsSourceNameChar(szFile[j]); j++)
-				{
-					szName.Append(szFile[j]);
-				}
-				if (!szName.Empty() && HasIDEWord(szText, szName.Text()))
-				{
-					pszDest->Set(szName);
-					bFound = true;
-				}
-				szName.Kill();
-			}
-		}
-		cFile.Kill();
-	}
-	aiFiles.Kill();
-	return bFound;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The file is to be given an #include of a header, for the thing szKey
 // that comes from it.
 //
@@ -687,7 +580,6 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 	CTextFile				cFile;
 	CArrayWorkspaceNeeds	asNeeds;
 	CArrayInt				aiNodes;
-	CArrayInt				aiReached;
 	CArrayInt				aiCredits;
 	CArrayInt				aiOthers;
 	SWorkspaceNeed*			psNeed;
@@ -699,7 +591,6 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 	size					uiLength;
 	size					i;
 	size					j;
-	size					k;
 	int						iFile;
 	int						iDeclared;
 	int						iProvider;
@@ -750,21 +641,7 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 	{
 		psNeed = asNeeds.Get(i);
 		iDeclared = cGraph.Get(psNeed->szDeclared.Text());
-		iProvider = -1;
-		for (j = 0; (j < aiNodes.NumElements()) && (iProvider == -1); j++)
-		{
-			if (aiNodes.GetValue(j) == iDeclared)
-			{
-				iProvider = (int)j;
-			}
-		}
-		for (j = 0; (j < aiNodes.NumElements()) && (iProvider == -1); j++)
-		{
-			if ((aiNodes.GetValue(j) != -1) && cGraph.Reaches(aiNodes.GetValue(j), iDeclared, -1, NULL))
-			{
-				iProvider = (int)j;
-			}
-		}
+		iProvider = cGraph.FindProvider(&aiNodes, iDeclared);
 
 		szLine.Init();
 		bForward = (psNeed->uiKind == CPPSK_Class) && IsOnlyPointedTo(&cUnit, psDest->szFileName.Text(), psNeed->szKey.Text()) &&
@@ -798,23 +675,15 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 				{
 					continue;
 				}
-				aiReached.Init();
-				aiReached.Add(aiNodes.GetValue(j));
-				cGraph.FindReached(aiNodes.GetValue(j), -1, NULL, &aiReached);
-				for (k = 0; k < aiReached.NumElements(); k++)
+				if (cGraph.ReachesOpaque(aiNodes.GetValue(j)))
 				{
-					if (cGraph.IsOpaque(aiReached.GetValue(k)))
+					aiCredits.SetValue(j, aiCredits.GetValue(j) + 1);
+					aiOthers.SetValue(j, 1);
+					if (psDest->asUses.Get(j)->szWhy.Empty())
 					{
-						aiCredits.SetValue(j, aiCredits.GetValue(j) + 1);
-						aiOthers.SetValue(j, 1);
-						if (psDest->asUses.Get(j)->szWhy.Empty())
-						{
-							GetIDEScopedName(psNeed->szKey.Text(), &psDest->asUses.Get(j)->szWhy);
-						}
-						break;
+						GetIDEScopedName(psNeed->szKey.Text(), &psDest->asUses.Get(j)->szWhy);
 					}
 				}
-				aiReached.Kill();
 			}
 		}
 		else if (bForward)
@@ -842,14 +711,14 @@ bool CIDEIncludes::FindPlan(SIDEIncludePlan* psDest)
 			psUse->iWhat = IDE_INCLUDE_LEFT;
 			psUse->szWhy.Set(psInclude->bSystem ? "a <> #include" : (psInclude->bConditional ? "inside an #if" : "its file isn't found"));
 		}
-		else if (!bHeader && IsIDEOwnHeader(psDest->szFileName.Text(), psInclude->szFileName.Text()))
+		else if (!bHeader && IsSourceOwnHeader(psDest->szFileName.Text(), psInclude->szFileName.Text()))
 		{
 			psUse->szWhy.Set("the file's own header");
 		}
 		else if (aiCredits.GetValue(i) == 0)
 		{
 			szMacro.Init();
-			if (FindUsedMacro(&cGraph, aiNodes.GetValue(i), szText, &szMacro))
+			if (cGraph.FindUsedMacro(aiNodes.GetValue(i), szText, &szMacro))
 			{
 				psUse->szWhy.Set("its macro ");
 				psUse->szWhy.Append(szMacro)->Append(" is used");
@@ -1234,7 +1103,7 @@ bool CIDEIncludes::MakeOrderedEdits(const char* szFileName, const char* szText, 
 			}
 			szName.AppendSubString(szText, psInclude->uiNameStart, psInclude->uiNameEnd);
 			psEntry->szFileName.Set(psInclude->szFileName);
-			psEntry->bOwn = !bHeader && !psInclude->szFileName.Empty() && IsIDEOwnHeader(szFileName, psInclude->szFileName.Text());
+			psEntry->bOwn = !bHeader && !psInclude->szFileName.Empty() && IsSourceOwnHeader(szFileName, psInclude->szFileName.Text());
 			bSystem = psInclude->bSystem;
 		}
 		else

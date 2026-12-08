@@ -123,6 +123,9 @@ public:
 	int		GetInclude(int iFile, size uiIndex);
 	void	FindReached(int iFrom, int iCutFrom, CArrayInt* paiCutTo, CArrayInt* paiDest);
 	bool	Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutTo);
+	int		FindProvider(CArrayInt* paiIncluded, int iDeclared);
+	bool	ReachesOpaque(int iFile);
+	bool	FindUsedMacro(int iInclude, const char* szText, CChars* pszDest);
 
 protected:
 	void	Read(int iFile);

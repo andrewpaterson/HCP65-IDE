@@ -131,7 +131,6 @@ protected:
 	void	OptimiseQueued(void);
 	bool	IsOnlyPointedTo(CIDERefactorUnit* pcUnit, const char* szFileName, const char* szKey);
 	bool	AppendForwardDeclaration(const char* szKey, const char* szDeclared, CChars* pszDest);
-	bool	FindUsedMacro(CIncludeGraph* pcGraph, int iInclude, const char* szText, CChars* pszDest);
 	void	FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* pcUnit, CIncludeGraph* pcGraph, const char* szText);
 	void	SortDependants(SIDEIncludePlan* psPlan);
 	void	FindDependants(SIDEIncludePlan* psPlan);

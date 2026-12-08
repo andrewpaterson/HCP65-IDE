@@ -851,6 +851,123 @@ bool CIncludeGraph::Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutT
 }
 
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of a file's #includes (paiIncluded, the files they find, -1 for
+// none) a thing declared in iDeclared comes from: the one of iDeclared
+// itself, else the first that reaches it.  -1 if none does.
+//
+//////////////////////////////////////////////////////////////////////////
+int CIncludeGraph::FindProvider(CArrayInt* paiIncluded, int iDeclared)
+{
+	size	j;
+
+	for (j = 0; j < paiIncluded->NumElements(); j++)
+	{
+		if (paiIncluded->GetValue(j) == iDeclared)
+		{
+			return (int)j;
+		}
+	}
+	for (j = 0; j < paiIncluded->NumElements(); j++)
+	{
+		if ((paiIncluded->GetValue(j) != -1) && Reaches(paiIncluded->GetValue(j), iDeclared, -1, NULL))
+		{
+			return (int)j;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether iFile is, or reaches, a file a <> #include found: one of the
+// compiler's own headers, whose #includes aren't followed, so anything
+// not the solution's may come from it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIncludeGraph::ReachesOpaque(int iFile)
+{
+	CArrayInt	aiReached;
+	size		k;
+	bool		bOpaque;
+
+	aiReached.Init();
+	aiReached.Add(iFile);
+	FindReached(iFile, -1, NULL, &aiReached);
+	bOpaque = false;
+	for (k = 0; (k < aiReached.NumElements()) && !bOpaque; k++)
+	{
+		bOpaque = IsOpaque(aiReached.GetValue(k));
+	}
+	aiReached.Kill();
+	return bOpaque;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A macro #defined in the file iInclude finds, or in what it reaches,
+// that szText names (a macro isn't a need: the #defines are read from the
+// texts).  False if none is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIncludeGraph::FindUsedMacro(int iInclude, const char* szText, CChars* pszDest)
+{
+	CArrayInt	aiFiles;
+	CTextFile	cFile;
+	CChars		szName;
+	const char*	szFile;
+	const char*	szNewLine;
+	size		uiLength;
+	size		uiLine;
+	size		uiName;
+	size		uiAfter;
+	size		i;
+	size		j;
+	bool		bFound;
+
+	aiFiles.Init();
+	aiFiles.Add(iInclude);
+	FindReached(iInclude, -1, NULL, &aiFiles);
+	bFound = false;
+	for (i = 0; (i < aiFiles.NumElements()) && !bFound; i++)
+	{
+		if (IsOpaque(aiFiles.GetValue(i)))
+		{
+			continue;
+		}
+		cFile.Init();
+		if (mpcTexts->GetFileText(GetFileName(aiFiles.GetValue(i)), &cFile, &szFile, &uiLength))
+		{
+			for (uiLine = 0; (szFile[uiLine] != '\0') && !bFound; uiLine = szNewLine ? (size)(szNewLine - szFile) + 1 : strlen(szFile))
+			{
+				szNewLine = strchr(&szFile[uiLine], '\n');
+				if ((FindSourceDirective(szFile, uiLine, &uiName, &uiAfter) != 6) || (strncmp(&szFile[uiName], "define", 6) != 0))
+				{
+					continue;
+				}
+				szName.Init();
+				for (j = uiAfter; IsSourceNameChar(szFile[j]); j++)
+				{
+					szName.Append(szFile[j]);
+				}
+				if (!szName.Empty() && HasSourceWord(szText, szName.Text()))
+				{
+					pszDest->Set(szName);
+					bFound = true;
+				}
+				szName.Kill();
+			}
+		}
+		cFile.Kill();
+	}
+	aiFiles.Kill();
+	return bFound;
+}
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The file's text from the disk, kept by pcFile.  False if it can't be
