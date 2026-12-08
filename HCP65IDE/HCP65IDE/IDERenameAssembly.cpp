@@ -961,13 +961,14 @@ void CIDERenameAssembly::Init(CIDEContent* pcContent)
 //
 // Whether the solution has hand written assembly, and its build
 // configuration is for a processor (*ppcTarget), whose labels the caret's
-// label is asked for.
+// label is asked for.  *ppcTarget is NULL when it isn't.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERenameAssembly::GetAssemblyTarget(CCPPTarget** ppcTarget)
 {
 	CBuildConfiguration*	pcConfiguration;
 
+	*ppcTarget = NULL;
 	pcConfiguration = mpcContent->GetBuildConfigurations()->HasConfiguration() ? mpcContent->GetBuildConfigurations()->GetConfiguration() : NULL;
 	if (!pcConfiguration || !pcConfiguration->IsHCP65())
 	{
@@ -1050,6 +1051,7 @@ bool CIDERenameAssembly::AppendCaretLabel(CChars* pszDest)
 	uint8				uiRole;
 	bool				bResult;
 
+	pcTarget = NULL;
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
 	if (pTab.IsNull() || !GetAssemblyTarget(&pcTarget) || !mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole))
 	{
