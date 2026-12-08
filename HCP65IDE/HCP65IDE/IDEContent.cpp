@@ -386,6 +386,8 @@ void CIDEContent::Free(void)
 		mpWindow->CancelPosted(&mpSolutions);
 		mpWindow->CancelPosted(&mpBuildConfigurations);
 		mpWindow->CancelPosted(&mpBuilding);
+		mpWindow->CancelPosted(&mpNewFile);
+		mpWindow->CancelPosted(&mpDebugging);
 	}
 
 	//A build still running is stopped (an HCP65 build is waited for) before the solution it builds goes.

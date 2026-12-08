@@ -800,7 +800,8 @@ void CIDEScript::WarnUnsaved(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // One of the IDE's debug script commands, done at once.  A dialog it
-// shows is shown here, from the tick the script is run in.
+// shows is shown here, from the call the debugger's script posted
+// (CIDEDebugging::RunPostedCommand).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::RunCommand(const char* szCommand)
@@ -2637,9 +2638,10 @@ void CIDEScript::DialogTick(void)
 	}
 	if (msDialogDrawn.IsSet())
 	{
+		//Posted: what it does is a person's, a dialog shown over this one, which isn't shown from a tick.
 		sDrawn = msDialogDrawn;
 		msDialogDrawn.Clear();
-		sDrawn.Call(this);
+		pWindow->PostCallAfter(&sDrawn, 0);
 		return;
 	}
 	if (!mbDialogKeyed)

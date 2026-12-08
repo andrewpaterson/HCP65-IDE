@@ -77,6 +77,8 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	muiStoppedLine = 0;
 	muiShownViews = 0;
 	maszDebugScript.Init();
+	mszPostedCommand.Init();
+	mbPostedRan = false;
 	maszImageFiles.Init();
 	maszImageCardPaths.Init();
 	miDebugScriptTime = 0;
@@ -111,6 +113,8 @@ void CIDEDebugging::Class(void)
 	U_UInt32(muiStoppedLine);
 	U_Size(muiShownViews);
 	U_Unknown(CArrayChars, maszDebugScript);
+	U_String(mszPostedCommand);
+	U_Bool(mbPostedRan);
 	U_Unknown(CArrayChars, maszImageFiles);
 	U_Unknown(CArrayChars, maszImageCardPaths);
 	U_Int64(miDebugScriptTime);
@@ -145,6 +149,7 @@ void CIDEDebugging::Free(void)
 	maszDefaultEmulatorDirectories.Kill();
 	maszDefaultEmulators.Kill();
 	maszDebugScript.Kill();
+	mszPostedCommand.Kill();
 	maszImageCardPaths.Kill();
 	maszImageFiles.Kill();
 }
@@ -170,7 +175,7 @@ void CIDEDebugging::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Debug.Stop", "Stop Debugging", "Shift+F5", pNoIcon, this, &CIDEDebugging::StopDebugging);
 	pCommands->Add("Debug.Restart", "Restart", "Control+Shift+F5", pNoIcon, this, &CIDEDebugging::RestartDebugging);
 	pCommands->Add("Debug.BreakAll", "Break All", "Control+Pause/Break", pNoIcon, this, &CIDEDebugging::BreakAll);
-	pCommands->Add("Debug.Attach", "Attach to Emulator...", "", pNoIcon, this, &CIDEDebugging::ShowAttachDialog);
+	pCommands->AddPosted("Debug.Attach", "Attach to Emulator...", "", pNoIcon, this, &CIDEDebugging::ShowAttachDialog);
 	pCommands->Add("Debug.StepInto", "Step Into", "F11", pNoIcon, this, &CIDEDebugging::StepInto);
 	pCommands->Add("Debug.StepOver", "Step Over", "F10", pNoIcon, this, &CIDEDebugging::StepOver);
 	pCommands->Add("Debug.StepOut", "Step Out", "Shift+F11", pNoIcon, this, &CIDEDebugging::StepOut);
@@ -1369,10 +1374,17 @@ void CIDEDebugging::RunDebugScript(void)
 	const SIDEDebugStep*	psStep;
 	char*					szCommand;
 	bool					bDone;
-	CChars					szScriptCommand;
 
-	if (maszDebugScript.NumElements() == 0)
+	//The IDE's command posted is run first: the steps after it wait for it, as ticks go on while the posted calls
+	//wait (a frame being dragged); and for a poll after it, as when it was run from the poll, so what it started
+	//(indexing its edit, completion) has the poll's time before the next step.
+	if ((maszDebugScript.NumElements() == 0) || !mszPostedCommand.Empty())
 	{
+		return;
+	}
+	if (mbPostedRan)
+	{
+		mbPostedRan = false;
 		return;
 	}
 	if (mcDebugger.GetState() != IDS_Running)
@@ -1382,14 +1394,13 @@ void CIDEDebugging::RunDebugScript(void)
 
 	szCommand = maszDebugScript.GetText(0);
 
-	//The IDE's own commands (not the debugger's) are the script's; they're done at once, and may show a dialog, so
-	//they're taken off the list first.
+	//The IDE's own commands (not the debugger's) are the script's; they may show a dialog, which isn't shown from a
+	//tick (CWindow::ShowModal), so they're taken off the list and posted.
 	if (mpcContent->GetScript()->IsCommand(szCommand))
 	{
-		szScriptCommand.Init(szCommand);
+		mszPostedCommand.Set(szCommand);
 		maszDebugScript.Remove((size)0);
-		mpcContent->GetScript()->RunCommand(szScriptCommand.Text());
-		szScriptCommand.Kill();
+		mpcContent->GetWindow()->Post(this, &CIDEDebugging::RunPostedCommand);
 		return;
 	}
 
@@ -1417,6 +1428,23 @@ void CIDEDebugging::RunDebugScript(void)
 	{
 		maszDebugScript.Remove((size)0);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The script's IDE command RunDebugScript posted.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::RunPostedCommand(void)
+{
+	CChars	szCommand;
+
+	szCommand.Init(mszPostedCommand);
+	mszPostedCommand.Clear();
+	mpcContent->GetScript()->RunCommand(szCommand.Text());
+	szCommand.Kill();
+	mbPostedRan = true;
 }
 
 

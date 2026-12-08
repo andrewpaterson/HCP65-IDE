@@ -492,8 +492,8 @@ void CIDEBreakpoints::AddCommands(Ptr<CCommandSet> pCommands)
 	Ptr<CImageCel>	pNoIcon;
 
 	pCommands->Add("Debug.ToggleBreakpoint", "Toggle Breakpoint", "F9", pNoIcon, this, &CIDEBreakpoints::ToggleBreakpoint);
-	pCommands->Add("Debug.NewBreakpoint", "New Breakpoint at Address...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewBreakpointDialog);
-	pCommands->Add("Debug.NewDataBreakpoint", "New Data Breakpoint...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewDataBreakpointDialog)->SetEnabledCheck(this, &CIDEBreakpoints::CanBreakOnData);
+	pCommands->AddPosted("Debug.NewBreakpoint", "New Breakpoint at Address...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewBreakpointDialog);
+	pCommands->AddPosted("Debug.NewDataBreakpoint", "New Data Breakpoint...", "", pNoIcon, this, &CIDEBreakpoints::ShowNewDataBreakpointDialog)->SetEnabledCheck(this, &CIDEBreakpoints::CanBreakOnData);
 	pCommands->Add("Debug.DeleteBreakpoints", "Delete All Breakpoints", "", pNoIcon, this, &CIDEBreakpoints::DeleteAllBreakpoints);
 	pCommands->Add("Debug.DisableBreakpoint", "Disable Breakpoint", "", pNoIcon, this, &CIDEBreakpoints::DisableBreakpoint)->SetEnabledCheck(this, &CIDEBreakpoints::CanDisableBreakpoint);
 	pCommands->Add("Debug.EnableBreakpoint", "Enable Breakpoint", "", pNoIcon, this, &CIDEBreakpoints::EnableBreakpoint)->SetEnabledCheck(this, &CIDEBreakpoints::CanEnableBreakpoint);

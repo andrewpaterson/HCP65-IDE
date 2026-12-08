@@ -86,7 +86,6 @@ protected:
 	Ptr<CDialog>			mpQuickWatch;		//While it is shown,
 	Ptr<CIDEValuesPane>		mpQuickPane;		//its value,
 	CChars					mszQuickExpression;	//and what it evaluates.
-	bool					mbQuickWatchDue;	//Shift+F9 was pressed: it is shown at the next tick.
 	Ptr<CIDEValuesPane>		mpTipPane;			//The data tip's value, in a popup while it shows,
 	CChars					mszTipExpression;	//and its expression,
 	Ptr<CIDEEditorTab>		mpTipTab;			//where in which editor it is,

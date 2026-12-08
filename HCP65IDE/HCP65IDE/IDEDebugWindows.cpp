@@ -67,7 +67,6 @@ void CIDEDebugWindows::Init(CIDEContent* pcContent, CIDEDebugStop* pcStop)
 	mpChosenArrow = CIDEIcons::CreateToolIcon(ITI_Replace, IDE_CHOSEN_LINE_COLOUR, &cFormat);
 	mpNoArrow = CIDEIcons::CreateToolIcon(ITI_Replace, Set32BitColour((uint8)0, (uint8)0, (uint8)0, (uint8)0), &cFormat);
 	mszQuickExpression.Init();
-	mbQuickWatchDue = false;
 	mszTipExpression.Init();
 	muiTipStart = 0;
 	muiTipEnd = 0;
@@ -104,7 +103,6 @@ void CIDEDebugWindows::Class(void)
 	M_Pointer(mpQuickWatch);
 	M_Pointer(mpQuickPane);
 	U_String(mszQuickExpression);
-	U_Bool(mbQuickWatchDue);
 	M_Pointer(mpTipPane);
 	U_String(mszTipExpression);
 	M_Pointer(mpTipTab);
@@ -235,7 +233,7 @@ void CIDEDebugWindows::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Debug.Watch3", "Watch 3", "", pNoIcon, this, &CIDEDebugWindows::ShowWatch3Tool);
 	pCommands->Add("Debug.Watch4", "Watch 4", "", pNoIcon, this, &CIDEDebugWindows::ShowWatch4Tool);
 	pCommands->Add("Debug.Hexadecimal", "Hexadecimal Display", "", pNoIcon, this, &CIDEDebugWindows::ToggleHexadecimal)->SetCheckedCheck(this, &CIDEDebugWindows::IsHexadecimal);
-	pCommands->Add("Debug.QuickWatch", "QuickWatch...", "Shift+F9", pNoIcon, this, &CIDEDebugWindows::QueueQuickWatch)->SetEnabledCheck(this, &CIDEDebugWindows::IsStopped);
+	pCommands->AddPosted("Debug.QuickWatch", "QuickWatch...", "Shift+F9", pNoIcon, this, &CIDEDebugWindows::QueueQuickWatch)->SetEnabledCheck(this, &CIDEDebugWindows::IsStopped);
 	pCommands->Add("Debug.AddWatch", "Add Watch", "", pNoIcon, this, &CIDEDebugWindows::AddWatchAtCaret);
 }
 
@@ -322,11 +320,6 @@ void CIDEDebugWindows::Poll(int64 iNow)
 	if (mpTipPane.IsNotNull())
 	{
 		mpTipPane->Poll();
-	}
-	if (mbQuickWatchDue)
-	{
-		mbQuickWatchDue = false;
-		ShowQuickWatch();
 	}
 	PollDataTip(iNow);
 	mpcStop->Fetch();
@@ -786,7 +779,8 @@ bool CIDEDebugWindows::AddWatchAtCaret(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Shift+F9: QuickWatch is shown from the next tick, as a dialog must be.
+// Shift+F9: QuickWatch, its command posted (AddPosted), as a dialog
+// must be.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugWindows::QueueQuickWatch(void)
@@ -795,8 +789,7 @@ bool CIDEDebugWindows::QueueQuickWatch(void)
 	{
 		return false;
 	}
-	mbQuickWatchDue = true;
-	mpcContent->GetWindow()->RequestTick(0);
+	ShowQuickWatch();
 	return true;
 }
 

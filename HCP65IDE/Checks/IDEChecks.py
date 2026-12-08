@@ -612,9 +612,9 @@ def CheckReport(szExecutable, szName, asVariables, aszExpected, aszForbidden, sz
 			aszProblems.append('no line (in order) matching: ' + szExpected)
 			break
 		iLine += 1
-	#A dialog shown while the window is handling input (a key, a click, a menu item) rather than from a tick is logged by
-	#CWindow::ShowModal: every check fails on one.
-	aszForbidden = aszForbidden + [r'was shown from input to \[']
+	#A dialog shown while the window is handling input (a key, a click, a menu item) or ticking, rather than from a
+	#posted call, is logged by CWindow::ShowModal: every check fails on one.
+	aszForbidden = aszForbidden + [r'was shown from input to \[', r'was shown from a tick of \[']
 	#A step the script can't do as written says so (CIDEScript::SayScriptStepProblem, CleanupPlan2 question 17): every
 	#check fails on one, but a check of that.
 	if not any('Script step' in szExpected for szExpected in aszExpected):

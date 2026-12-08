@@ -95,6 +95,8 @@ protected:
 	uint32						muiStoppedLine;		//(1 based), 0 if it isn't stopped in one,
 	size						muiShownViews;		//as the debugger's views were then (CIDEDebugger::NumViews).
 	CArrayChars					maszDebugScript;	//HCP65_IDE_DEBUG's commands still to do, for checking.
+	CChars						mszPostedCommand;	//One of them, the IDE's, posted to run (RunPostedCommand), "" if none is,
+	bool						mbPostedRan;		//and it has run since the last poll: the next step waits for the poll after.
 	CArrayChars					maszImageFiles;		//The images whose line tables were read as they are (the kernal,
 	CArrayChars					maszImageCardPaths;	//OS.SYS), and each one's file on the card, "" if not checked.
 	int64						miDebugScriptTime;	//When the debugger was last seen not running, for a scripted break.
@@ -149,6 +151,7 @@ public:
 protected:
 	void				CheckSession(void);
 	void				RunDebugScript(void);
+	void				RunPostedCommand(void);
 	bool				ChooseEmulator(bool bLaunch);
 	void				ChooseRunDirectory(CRunConfiguration* pcRun, CChars* pszDirectory, CChars* pszArguments);
 	bool				PrepareDebugging(bool bLaunch);

@@ -64,6 +64,7 @@ void CIDENewFile::Init(CIDEContent* pcContent)
 	PreInit();
 	mpcContent = pcContent;
 	maszTemplates.Init();
+	mszClicked.Init();
 	mpFileMenu = OMalloc<CMenuContainer>(pcContent->GetWindow(), pcContent->GetTheme());
 	mpPopupMenu = OMalloc<CMenuContainer>(pcContent->GetWindow(), pcContent->GetTheme());
 	mpFileMenu->GetOpeningEvent()->Add(this, &CIDENewFile::FileMenuOpening);
@@ -85,6 +86,7 @@ void CIDENewFile::Class(void)
 	M_Pointer(mpFileMenu);
 	M_Pointer(mpPopupMenu);
 	U_Unknown(CArrayChars, maszTemplates);
+	U_String(mszClicked);
 }
 
 
@@ -107,6 +109,7 @@ void CIDENewFile::Free(void)
 		mpPopupMenu->GetItemClickEvent()->Remove(this);
 	}
 	maszTemplates.Kill();
+	mszClicked.Kill();
 }
 
 
@@ -138,7 +141,7 @@ Ptr<CMenuContainer> CIDENewFile::GetPopupMenu(void)
 void CIDENewFile::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	pCommands->Add("File.New", "New...", "Alt+Insert", Ptr<CImageCel>(), this, &CIDENewFile::OpenPopupCommand)->SetEnabledCheck(this, &CIDENewFile::CanCreate);
-	pCommands->Add("File.SaveAsTemplate", "Save File as Template...", "", Ptr<CImageCel>(), this, &CIDENewFile::SaveAsTemplateCommand)->SetEnabledCheck(this, &CIDENewFile::CanSaveAsTemplate);
+	pCommands->AddPosted("File.SaveAsTemplate", "Save File as Template...", "", Ptr<CImageCel>(), this, &CIDENewFile::SaveAsTemplateCommand)->SetEnabledCheck(this, &CIDENewFile::CanSaveAsTemplate);
 }
 
 
@@ -231,13 +234,13 @@ void CIDENewFile::OpenPopupCommand(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A template chosen in either menu: its dialog.
+// A template chosen in either menu: its dialog, from a posted call, as
+// it can't be shown from the click (CWindow::ShowModal).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDENewFile::ItemClicked(CMenuItem* pcItem)
 {
 	Ptr<CMenuItem>	pItem;
-	CChars			szTemplate;
 	size			i;
 	bool			bFound;
 
@@ -249,10 +252,9 @@ void CIDENewFile::ItemClicked(CMenuItem* pcItem)
 		bFound = bFound || (pItem.IsNotNull() && (pcItem == &pItem));
 		if (bFound)
 		{
-			szTemplate.Init(maszTemplates.GetText(i));
+			mszClicked.Set(maszTemplates.GetText(i));
 			mpPopupMenu->Close();
-			ShowNewDialog(szTemplate.Text());
-			szTemplate.Kill();
+			mpcContent->GetWindow()->Post(this, &CIDENewFile::ShowClickedDialog);
 			return;
 		}
 	}
@@ -453,6 +455,17 @@ bool CIDENewFile::FindPlace(SIDENewPlace* psDest, const char** pszWhyNot)
 	}
 	szFile.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The dialog of the template chosen in a menu (ItemClicked).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENewFile::ShowClickedDialog(void)
+{
+	ShowNewDialog(mszClicked.Text());
 }
 
 

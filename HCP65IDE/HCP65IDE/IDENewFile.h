@@ -66,6 +66,7 @@ protected:
 	Ptr<CMenuContainer>		mpFileMenu;  //File, New: filled as it opens.
 	Ptr<CMenuContainer>		mpPopupMenu;  //Alt+Insert's.
 	CArrayChars				maszTemplates;  //The Files templates the menus show, by item.
+	CChars					mszClicked;  //The one chosen, its dialog posted (ShowClickedDialog).
 
 public:
 	void				Init(CIDEContent* pcContent);
@@ -91,6 +92,7 @@ protected:
 	void				FileMenuOpening(CMenuContainer* pcMenu);
 	void				PopupMenuOpening(CMenuContainer* pcMenu);
 	void				ItemClicked(CMenuItem* pcItem);
+	void				ShowClickedDialog(void);
 	void				SetNameValues(const char* szName, CTemplateValues* pcDest);
 	bool				EvaluateFileName(const char* szTemplate, CTemplateValues* pcValues, CChars* pszDest);
 	bool				IsNamedInSolution(const char* szFileName);
