@@ -1333,7 +1333,9 @@ void CThreadModel::Order(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each call, start and wait as an event of the function it is in, in
-// order of function and place, each function's first found by index.
+// order of function and place, each function's first found by index.  A
+// wait for Window (the runner's THREAD_WAITS(Window), waiting while the
+// window pauses it) isn't one: the window's thread is never quiet.
 //
 //////////////////////////////////////////////////////////////////////////
 void CThreadModel::GatherEvents(void)
@@ -1356,7 +1358,10 @@ void CThreadModel::GatherEvents(void)
 	for (i = 0; i < masWaitPlaces.NumElements(); i++)
 	{
 		psPlace = masWaitPlaces.Get(i);
-		AddEvent(psPlace->iContainer, psPlace->uiFile, psPlace->iLine, psPlace->iColumn, -1, ThreadBit(psPlace->iThread), 0);
+		if (psPlace->iThread != THREAD_MODEL_WINDOW)
+		{
+			AddEvent(psPlace->iContainer, psPlace->uiFile, psPlace->iLine, psPlace->iColumn, -1, ThreadBit(psPlace->iThread), 0);
+		}
 	}
 	masEvents.QuickSort(CompareThreadModelEvents);
 
@@ -1395,8 +1400,9 @@ void CThreadModel::AddEvent(int32 iContainer, uint32 uiFile, int32 iLine, int32 
 //////////////////////////////////////////////////////////////////////////
 //
 // What each function leaves its threads as: a marked function what its
-// mark says (THREAD_WAITS quiet, THREAD_RUNS and THREAD_RESUMES running),
-// any other what its events do, in order, until nothing changes.
+// mark says (THREAD_WAITS quiet, but never Window, THREAD_RUNS and
+// THREAD_RESUMES running), any other what its events do, in order, until
+// nothing changes.
 //
 //////////////////////////////////////////////////////////////////////////
 void CThreadModel::FindEffects(void)
@@ -1426,7 +1432,7 @@ void CThreadModel::FindEffects(void)
 		{
 			iRunning |= ThreadBit(maiRuns.GetValue(i));
 		}
-		iQuiet = maiWaits.GetValue(i) & ~iRunning;
+		iQuiet = maiWaits.GetValue(i) & ~iRunning & ~ThreadBit(THREAD_MODEL_WINDOW);
 		if ((iQuiet | iRunning) != 0)
 		{
 			maiQuietAfter.SetValue(i, iQuiet);
@@ -1528,7 +1534,7 @@ void CThreadModel::FindEntries(int32 iThread)
 		}
 		else
 		{
-			maiQuietEntry.SetValue(uiBase + i, iAll);
+			maiQuietEntry.SetValue(uiBase + i, iAll & ~ThreadBit(THREAD_MODEL_WINDOW));
 		}
 	}
 
@@ -1536,7 +1542,7 @@ void CThreadModel::FindEntries(int32 iThread)
 	aiNew.Resize(uiSymbols);
 	for (iPass = 0; iPass < THREAD_MODEL_MAX_PASSES; iPass++)
 	{
-		aiNew.SetArrayValues(iAll);
+		aiNew.SetArrayValues(iAll & ~ThreadBit(THREAD_MODEL_WINDOW));
 		for (i = 0; i < uiSymbols; i++)
 		{
 			if (!(maiThreads.GetValue(i) & iBit))

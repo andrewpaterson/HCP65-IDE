@@ -154,7 +154,8 @@ typedef CArrayTemplate<SThreadModelEvent>		CArrayThreadModelEvents;
 //thread running, a wait (or a THREAD_WAITS call) quiet, and a call does what its function's last start or wait does,
 //worked out over the calls.  A thread is quiet at a function's entry if it is quiet at every call of it on the same
 //thread; at a function nothing on that thread calls, or one started, every thread is running, except at the
-//program's entry (main, WinMain), where none is started.  Places are in order of line: a loop isn't seen.
+//program's entry (main, WinMain), where none is started.  Window is never quiet: a THREAD_WAITS(Window) function waits
+//for a signal from it, not for it to stop.  Places are in order of line: a loop isn't seen.
 class CThreadModel
 {
 protected:

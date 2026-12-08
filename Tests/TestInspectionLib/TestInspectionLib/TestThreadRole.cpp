@@ -719,7 +719,9 @@ Analysed 1 files: 0 warnings, 1 for review, 1 suppressed.\n\
 // a wait for the edits thread and before its next job (miWaited), from
 // the program's entry before the runner starts (miBefore), in a pause
 // (miPaused).  One written after the job is given (miAfterRun), or from
-// a menu while the runner runs (miMenu), is (step 27).
+// a menu while the runner runs (miMenu), is (step 27), even read after
+// the runner waits for the window (THREAD_WAITS(Window): the window's
+// thread is never quiet).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLockConsistencyOrder(void)
@@ -752,6 +754,8 @@ public:\n\
 	void	SetPaused(void);\n\
 	void	SetMenu(void);\n\
 	void	Step(void);\n\
+	THREAD_WAITS(Window);\n\
+	void	WaitWhilePaused(void);\n\
 };\n\
 void RunnerThread(void* pvData) { ((CRunner*)pvData)->Step(); }\n\
 void CRunner::Begin(void) { mcThread.Start(RunnerThread, this); }\n\
@@ -760,7 +764,8 @@ void CRunner::Resume(void) { }\n\
 void CRunner::SetBefore(void) { miBefore = 1; }\n\
 void CRunner::SetPaused(void) { miPaused = 1; }\n\
 void CRunner::SetMenu(void) { miMenu = 1; }\n\
-void CRunner::Step(void) { miBefore++;  miPaused++;  miMenu++; }\n\
+void CRunner::WaitWhilePaused(void) { }\n\
+void CRunner::Step(void) { WaitWhilePaused();  miBefore++;  miPaused++;  miMenu++; }\n\
 class CModel\n\
 {\n\
 public:\n\
@@ -787,8 +792,8 @@ void Menu(CRunner* pcRunner) { pcRunner->SetMenu(); }\n\
 int main(void) { CRunner cRunner; cRunner.SetBefore(); cRunner.Begin(); return 0; }\n");
 
 	AssertString("\
-Order.cpp:24:9: note: [LockConsistency] CRunner::miMenu is written on Window, in CRunner::SetMenu() (Order.cpp:42), and written on Runner, in CRunner::Step() (Order.cpp:43), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
-Order.cpp:51:10: note: [LockConsistency] CModel::miAfterRun is written on Window, in CModel::Process() (Order.cpp:62), and written on Edits, in CModel::Parse() (Order.cpp:64), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Order.cpp:24:9: note: [LockConsistency] CRunner::miMenu is written on Window, in CRunner::SetMenu() (Order.cpp:44), and written on Runner, in CRunner::Step() (Order.cpp:46), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Order.cpp:54:10: note: [LockConsistency] CModel::miAfterRun is written on Window, in CModel::Process() (Order.cpp:65), and written on Edits, in CModel::Parse() (Order.cpp:67), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
 Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
   LockConsistency (review): 2\n", cText.Run(&sz));
 	sz.Kill();
