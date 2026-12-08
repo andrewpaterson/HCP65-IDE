@@ -983,6 +983,11 @@ void CIDEUsages::AddUsageLine(int32 iParent, SIDEUsageRow* psRow, CIDEFileLines*
 	{
 		szNote.Append("  [one of the overloads]");
 	}
+	if (psLocation->uiFlags & CPPIF_MACRO_BODY)
+	{
+		//A name a macro's body gives its expansions: changed there, it changes for every expansion (IncludesPlan.txt C2).
+		szNote.Append("  [in a macro body]");
+	}
 	mpSearch->mpPane->AddResult(iParent, pcLines, psLocation->szFileName.Text(), psLocation->iLine, psLocation->iColumn, psLocation->iLength, szNote.Text(), (int64)psRow->uiIndex + 1);
 	szNote.Kill();
 	psRow->bShown = true;

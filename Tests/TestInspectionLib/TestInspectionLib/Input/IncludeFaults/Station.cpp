@@ -1,12 +1,12 @@
 #include "Pump.h"
 
 
-//The pump's hose's length, named only in a macro the index doesn't see into (IncludesPlan.txt E1).
-#define STATION_LENGTH(p)	HoseLength(p)
+//The pump's hose's length, its name made by ## pasting, which the index doesn't see (IncludesPlan.txt E1).
+#define STATION_CALL(a, b, p)	a##b(p)
 
 
 int StationLength(CPump* pcPump)
 {
-	return STATION_LENGTH(pcPump->mpcHose);
+	return STATION_CALL(Hose, Length, pcPump->mpcHose);
 }
 

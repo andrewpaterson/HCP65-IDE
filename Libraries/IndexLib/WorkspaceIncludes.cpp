@@ -1106,8 +1106,9 @@ size CWorkspaceIndex::FindNeedsHeld(const char* szUser, CArrayChars* paszDeclare
 			{
 				aiDeclarers.AddIfUnique(iFile);
 			}
-			else if ((psLocation->uiRole == CPPIR_Definition) ? !bClass : !(psLocation->uiFlags & CPPIF_INSTANCE))
+			else if ((psLocation->uiRole == CPPIR_Definition) ? !bClass : !(psLocation->uiFlags & CPPIF_INSTANCE) && !((psLocation->uiFlags & CPPIF_MACRO_BODY) && mcIndex.IsSharedPlace(psLocation)))
 			{
+				//Not a name a template's instances or a macro's expansions resolve differently: the file can't need them all.
 				aiUsers.AddIfUnique(iFile);
 			}
 		}

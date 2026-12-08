@@ -130,8 +130,8 @@ def MakeIncludeFaultsCopy():
 	#repositories (IncludesPlan.txt): code included as text (Table.cpp), #include lines in strings (Text.cpp), test
 	#data (SampleUnit.cpp, its solution's settings say), names in a macro's body (Scale.h), a template's body (Box.h) and code
 	#an #if leaves out (Port.cpp), a class converted to its base's (Draw.h) or measured in a macro (Size.h), a
-	#header's #include that brought a macro to a file that #includes it (Rack.h, Shelf.cpp), and one whose class a
-	#file that #includes it uses whole in its own macro (Pump.h, Station.cpp).
+	#header's #include that brought a macro to a file that #includes it (Rack.h, Shelf.cpp), and one whose function a
+	#file that #includes it calls by a name made by ## pasting (Pump.h, Station.cpp).
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
 	szFolder = os.path.join(szRoot, 'IncludeFaults')
@@ -1079,12 +1079,14 @@ CHECKS = [
 		[]),
 	('includes-word-net', dict(MakeIncludeFaultsCopy(), **{
 		#An #include is kept while the file writes the name of something it brings that the index has no use of here:
-		#in a macro's body (Kilo, ScratchPad.h's MB), a template's (CountOne, called with an argument of the
-		#template's type) or code an #if leaves out (NativeCall, VcxPath.cpp's Windows code) (IncludesPlan.txt C1).
+		#code an #if leaves out (NativeCall, VcxPath.cpp's Windows code) (IncludesPlan.txt C1).  A name in a macro's
+		#body that a unit expands (Kilo, ScratchPad.h's MB) is the index's own reference since C2, and one in a
+		#template's body that every instance resolves the same (CountOne) since C3: each comes from its #include.
 		'WAIT_INDEX': '1', 'OPEN': 'Scale.h',
 		'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,edit:open:Box.h,edit:optimiseincludes,edit:open:Port.cpp,edit:optimiseincludes,printdisklines:Scale.h,printdisklines:Box.h,printdisklines:Port.cpp'}),
-		[r'^  "Numbers\.h" \(line 3\): kept, Kilo is written here \(in a macro, a template or code an #if leaves out\)$', r'^Status: The #includes of Scale\.h are as they should be\.$',
+		[r'^  "Numbers\.h" \(line 3\): kept, Kilo comes from it$', r'^Status: The #includes of Scale\.h are as they should be\.$',
 		 r'^Status: The #includes of Box\.h are as they should be\.$', r'^Status: The #includes of Port\.cpp are as they should be\.$',
+		 r'^  "Native\.h" \(line 1\): kept, NativeCall is written here \(in a macro, a template or code an #if leaves out\)$',
 		 r'^3\|#include "Numbers\.h"$', r'^3\|#include "Count\.h"$', r'^1\|#include "Native\.h"$'],
 		[r'removed', r'needed']),
 	('includes-dependant-macro', dict(MakeIncludeFaultsCopy(), **{
@@ -1096,11 +1098,12 @@ CHECKS = [
 		 r'^1\|#include "Rack\.h"$', r'^2\|#include "Slots\.h"$'],
 		[r'Rack\.cpp is given']),
 	('includes-whole-class', dict(MakeIncludeFaultsCopy(), **{
-		#A class the file only points to but converts to its base (Draw.h), or measures in a macro (Size.h): the plan
-		#tries the forward declaration in the file's check, and keeps the #include (IncludesPlan.txt D2).
+		#A class the file only points to but converts to its base (Draw.h): the plan tries the forward declaration in the
+		#file's check, and keeps the #include (IncludesPlan.txt D2).  One it measures in a macro (Size.h) is the index's
+		#own use of the whole class since C2 (the macro's body is a reference where a unit expands it).
 		'WAIT_INDEX': '1', 'OPEN': 'Draw.h', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:open:Size.h,edit:includes,edit:optimiseincludes,printdisklines:Size.h'}),
 		[r"^  \"Circle\.h\" \(line 3\): needed, a forward declaration doesn't do: the file uses the whole class$",
-		 r"^  \"Circle\.h\" \(line 3\): needed, a forward declaration doesn't do: the file uses the whole class$",
+		 r"^  \"Circle\.h\" \(line 3\): kept, CCircle comes from it$",
 		 r'^Status: The #includes of Size\.h are as they should be\.$', r'^3\|#include "Circle\.h"$'],
 		[r'forward declaration: class']),
 	('includes-explorer', dict(MakeIncludeFaultsCopy(), **{
@@ -1116,8 +1119,8 @@ CHECKS = [
 		 r'^Tabs: >Box\.h Rack\.h\* Shelf\.cpp\* Text\.cpp\*$', r'^Status line: Optimise #includes: Text\.cpp is as it should be\.$'],
 		[]),
 	('includes-unit-checked', dict(MakeIncludeFaultsCopy(), **{
-		#A header's change is checked in the units that #include it: Station.cpp names Hose.h's function only in a macro,
-		#which the index doesn't see into, so the forward declaration that would do for Pump.h is not made
+		#A header's change is checked in the units that #include it: Station.cpp calls Hose.h's function by a name made by
+		### pasting, which the index doesn't see, so the forward declaration that would do for Pump.h is not made
 		#(IncludesPlan.txt E1).  The unit the header is checked in first is the one that indexed it, Pump.cpp or
 		#Station.cpp, whichever was first: in Station.cpp the plan finds it needed itself (D2).
 		'WAIT_INDEX': '1', 'OPEN': 'Pump.h', 'DEBUG': 'edit:renamesearch:---s,edit:includes,edit:optimiseincludes,printdisklines:Pump.h'}),
