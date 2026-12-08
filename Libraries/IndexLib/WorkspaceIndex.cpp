@@ -1294,14 +1294,12 @@ bool CWorkspaceIndex::GetIncluder(const char* szFileName, size* puiProject, CCha
 //
 // Everything indexed again, a header having changed: its projects are
 // made again (so their files are read again) and the headers'
-// preprocessed output, kept for all the units, is forgotten.
+// preprocessed output, kept for all the units, is forgotten (Reset).
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::ReindexAll(void)
 {
 	Reset();
-	mcHeaderCache.Kill();
-	mcHeaderCache.Init();
 	StartIndexing();
 }
 
@@ -1692,8 +1690,12 @@ void CWorkspaceIndex::SetConfiguration(const char* szConfiguration)
 //
 // Nothing is being indexed and the projects will be made again: before
 // the workspace's solutions change, as the jobs use them.  StartIndexing
-// indexes them again.  A subclass forgets what it found of the projects
-// too.
+// indexes them again.  The headers' preprocessed output is forgotten with
+// the projects: it is kept by their files (CSourceFile) and header maps,
+// so kept past them a new project's file at a freed one's address would
+// find what was preprocessed from freed text (and a new configuration's
+// defines differ anyway).  A subclass forgets what it found of the
+// projects too.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::Reset(void)
@@ -1701,6 +1703,8 @@ void CWorkspaceIndex::Reset(void)
 	KillJobs();
 	mcProjectsMutex.Lock();
 	KillProjects();
+	mcHeaderCache.Kill();
+	mcHeaderCache.Init();
 	mcProjectsMutex.Unlock();
 	mcIndexMutex.Lock();
 	KillPages();
@@ -1712,6 +1716,7 @@ void CWorkspaceIndex::Reset(void)
 
 char* CWorkspaceIndex::GetConfiguration(void) { return mszConfiguration.Text(); }
 size CWorkspaceIndex::NumIndexings(void) const { return muiIndexings; }
+size CWorkspaceIndex::NumCachedHeaders(void) const { return mcHeaderCache.NumHeaders(); }
 CArrayChars* CWorkspaceIndex::GetSystemDirectories(void) { return &maszSystemDirectories; }
 bool CWorkspaceIndex::IsMissingSystemDirectories(void) const { return mbSystemDirectoriesMissing; }
 CCPPIndex* CWorkspaceIndex::GetIndex(void) { return &mcIndex; }

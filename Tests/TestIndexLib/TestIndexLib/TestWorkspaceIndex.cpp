@@ -222,7 +222,10 @@ void TestWorkspaceIndexSample(void)
 //
 // Indexed again as Release|Win32 (a build configuration a solution
 // that lists no toolchain's has for each of its own): the project's
-// Debug|x64 define is gone, and MSVC's are Win32's and not Debug's.
+// Debug|x64 define is gone, and MSVC's are Win32's and not Debug's.  The
+// headers preprocessed for Debug|x64 are forgotten with its projects:
+// kept, the new projects' files found what was preprocessed from the old
+// ones' freed text, and the headers' #defines failed in most runs.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndexConfiguration(void)
@@ -230,6 +233,7 @@ void TestWorkspaceIndexConfiguration(void)
 	CBuildWorkspace		cWorkspace;
 	CWorkspaceIndex		cIndex;
 	CCPPIndex*			pcIndex;
+	CArrayChars			aszProblems;
 
 	cWorkspace.Init();
 	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_SAMPLE));
@@ -238,12 +242,18 @@ void TestWorkspaceIndexConfiguration(void)
 	cIndex.StartIndexing();
 	cIndex.WaitForIndexing();
 	AssertNotNull(cIndex.GetIndex()->FindSymbol("Wide()"));
+	AssertTrue(cIndex.NumCachedHeaders() > 0);
 
 	cIndex.SetConfiguration("Release|Win32");
 	AssertString("Release|Win32", cIndex.GetConfiguration());
+	AssertSize(0, cIndex.NumCachedHeaders());
 	cIndex.StartIndexing();
 	cIndex.WaitForIndexing();
 	AssertSize(2, cIndex.NumIndexings());
+	aszProblems.Init();
+	cIndex.TakeIndexingProblems(&aszProblems);
+	AssertSize(0, aszProblems.NumElements());
+	aszProblems.Kill();
 
 	pcIndex = cIndex.GetIndex();
 	AssertNotNull(pcIndex->FindSymbol("CountSides(CShape*)"));

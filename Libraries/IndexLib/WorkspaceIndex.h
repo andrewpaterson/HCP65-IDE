@@ -210,6 +210,7 @@ public:
 	int64			GetIndexingMilliseconds(void);
 	bool			IsIndexing(void);
 	size			NumIndexings(void) const;
+	size			NumCachedHeaders(void) const;
 	void			SetHeaderText(const char* szFileName, const char* szText);
 	bool			GetIncluder(const char* szFileName, size* puiProject, CChars* pszUnit);
 	void			ReindexAll(void);
