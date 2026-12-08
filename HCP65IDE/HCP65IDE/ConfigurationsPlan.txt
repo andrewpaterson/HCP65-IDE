@@ -707,6 +707,8 @@ C10. What a GCC build on Linux builds: the platforms' own projects and files (ad
      Windows, 2026-12-06: the six of them on the test list (LogiCim, HCP65IDE, HCP65Emulator, HCP65Tester,
      HCP65Sculpt, WindowInputTester) build with MSBuild 16.11 in Release|MSVC-x64, Release|MSVC-x86 and
      Debug|MSVC-x64 with no warnings (they are errors; see C7-3).  Not done: opening them in Visual Studio.
+     In Visual Studio 2019 itself (2026-12-07 and 12-08, by the user): all six open, build in Release|MSVC-x64 and run.
+     WindowInputTester's Input Tester tab was very slow (being looked into, not a configuration matter).
 
 
 C11. Question 1's names (added 2026-11-27: the decision had no stage)
