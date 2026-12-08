@@ -1597,8 +1597,8 @@ void CIDEChangeSignature::ReadOldLabels(SIDESignatureEditing* psEditing)
 	psEditing->bLabels = mpcContent->GetRenameAssembly()->HasAssembly();
 	if (psEditing->bLabels)
 	{
-		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CPPT_W65C816, false, &psEditing->aszOldLabels);
-		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CPPT_65C64, false, &psEditing->aszOtherOldLabels);
+		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CBuildConfiguration::GetToolchainTarget(BT_W65C816), false, &psEditing->aszOldLabels);
+		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CBuildConfiguration::GetToolchainTarget(BT_65C64), false, &psEditing->aszOtherOldLabels);
 	}
 }
 
@@ -1998,8 +1998,8 @@ void CIDEChangeSignature::ChangeSignatureLabels(SIDESignatureEditing* psEditing)
 	{
 		aszNewLabels.Init();
 		aszOtherNewLabels.Init();
-		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CPPT_W65C816, true, &aszNewLabels);
-		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CPPT_65C64, true, &aszOtherNewLabels);
+		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CBuildConfiguration::GetToolchainTarget(BT_W65C816), true, &aszNewLabels);
+		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CBuildConfiguration::GetToolchainTarget(BT_65C64), true, &aszOtherNewLabels);
 		psEditing->uiLabels = mpcContent->GetRenameAssembly()->ChangeLabels(psEditing->psSignature, &psEditing->aszOldLabels, &aszNewLabels, &psEditing->aszOtherOldLabels, &aszOtherNewLabels);
 		aszOtherNewLabels.Kill();
 		aszNewLabels.Kill();

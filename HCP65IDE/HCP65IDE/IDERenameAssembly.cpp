@@ -960,11 +960,11 @@ void CIDERenameAssembly::Init(CIDEContent* pcContent)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the solution has hand written assembly, and its build
-// configuration is for a processor (*peTarget), whose labels the caret's
+// configuration is for a processor (*ppcTarget), whose labels the caret's
 // label is asked for.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDERenameAssembly::GetAssemblyTarget(ECPPTarget* peTarget)
+bool CIDERenameAssembly::GetAssemblyTarget(CCPPTarget** ppcTarget)
 {
 	CBuildConfiguration*	pcConfiguration;
 
@@ -973,7 +973,7 @@ bool CIDERenameAssembly::GetAssemblyTarget(ECPPTarget* peTarget)
 	{
 		return false;
 	}
-	*peTarget = pcConfiguration->GetTarget();
+	*ppcTarget = pcConfiguration->GetTarget();
 	return HasAssembly();
 }
 
@@ -1008,10 +1008,10 @@ bool CIDERenameAssembly::HasAssembly(void) const
 // selected build configuration's, or the W65C816.
 //
 //////////////////////////////////////////////////////////////////////////
-ECPPTarget CIDERenameAssembly::FindAssemblyFileTarget(const char* szFileName, const char* szText)
+CCPPTarget* CIDERenameAssembly::FindAssemblyFileTarget(const char* szFileName, const char* szText)
 {
 	CChars		szName;
-	ECPPTarget	eTarget;
+	CCPPTarget*	pcTarget;
 	bool		bSmall;
 	bool		bLarge;
 
@@ -1022,13 +1022,13 @@ ECPPTarget CIDERenameAssembly::FindAssemblyFileTarget(const char* szFileName, co
 	szName.Kill();
 	if (bSmall != bLarge)
 	{
-		return bSmall ? CPPT_65C64 : CPPT_W65C816;
+		return bSmall ? CBuildConfiguration::GetToolchainTarget(BT_65C64) : CBuildConfiguration::GetToolchainTarget(BT_W65C816);
 	}
 	if (szText && (strstr(szText, "\trtl") || strstr(szText, "\tjsl") || strstr(szText, "\trep") || strstr(szText, "\tsep")))
 	{
-		return CPPT_W65C816;
+		return CBuildConfiguration::GetToolchainTarget(BT_W65C816);
 	}
-	return GetAssemblyTarget(&eTarget) ? eTarget : CPPT_W65C816;
+	return GetAssemblyTarget(&pcTarget) ? pcTarget : CBuildConfiguration::GetToolchainTarget(BT_W65C816);
 }
 
 
@@ -1044,20 +1044,20 @@ bool CIDERenameAssembly::AppendCaretLabel(CChars* pszDest)
 {
 	CIDERefactorUnit	cUnit;
 	Ptr<CIDEEditorTab>	pTab;
-	ECPPTarget			eTarget;
+	CCPPTarget*			pcTarget;
 	int					iLine;
 	int					iColumn;
 	uint8				uiRole;
 	bool				bResult;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
-	if (pTab.IsNull() || !GetAssemblyTarget(&eTarget) || !mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole))
+	if (pTab.IsNull() || !GetAssemblyTarget(&pcTarget) || !mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole))
 	{
 		return false;
 	}
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
 	cUnit.Init();
-	bResult = cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true, eTarget) && cUnit.AppendFunctionLabel(iLine, iColumn, pszDest);
+	bResult = cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), pTab->GetFileName(), true, pcTarget) && cUnit.AppendFunctionLabel(iLine, iColumn, pszDest);
 	cUnit.Kill();
 	return bResult;
 }
@@ -1067,13 +1067,13 @@ bool CIDERenameAssembly::AppendCaretLabel(CChars* pszDest)
 //
 // The label of each symbol changed, asked of the compiler where the
 // symbol is first declared, or with bDefinitions where it is defined (for
-// a change that moves its declaration; a kept check of that file for eTarget), into
+// a change that moves its declaration; a kept check of that file for pcTarget), into
 // paszDest, one for each site (empty where it has none): as it is now
 // (bNew false), or as it is once the change is made, with the file
 // parsed from its editor's text and the name found where it now is.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDERenameAssembly::FindLabels(SIDESignature* psSignature, ECPPTarget eTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions)
+void CIDERenameAssembly::FindLabels(SIDESignature* psSignature, CCPPTarget* pcTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions)
 {
 	CIDERefactorUnit	cUnit;
 	SIDESignatureSite*	psSite;
@@ -1104,7 +1104,7 @@ void CIDERenameAssembly::FindLabels(SIDESignature* psSignature, ECPPTarget eTarg
 				iColumn = (int)(psSite->uiNewName - pTab->GetEditor()->GetLineStart(uiLine));
 			}
 			cUnit.Init();
-			if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psSite->szFileName.Text(), true, eTarget))
+			if (cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psSite->szFileName.Text(), true, pcTarget))
 			{
 				cUnit.AppendFunctionLabel(iLine, iColumn, &szLabel);
 			}
@@ -1183,7 +1183,7 @@ size CIDERenameAssembly::ChangeLabels(SIDESignature* psSignature, CArrayChars* p
 				szText = NULL;
 			}
 			uiInFile = 0;
-			bOther = szText && (FindAssemblyFileTarget(szFileName, szText) != CPPT_W65C816);
+			bOther = szText && (FindAssemblyFileTarget(szFileName, szText) != CBuildConfiguration::GetToolchainTarget(BT_W65C816));
 			for (j = 0; szText && (j < 2 * psSignature->apsSites.NumElements()); j++)
 			{
 				//Each site's label for the file's own processor, then for the other where that is spelled differently.

@@ -1082,8 +1082,8 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 		bLabels = mpcContent->GetRenameAssembly()->HasAssembly();
 		if (bLabels)
 		{
-			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CPPT_W65C816, false, &aszOldLabels, true);
-			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CPPT_65C64, false, &aszOtherOldLabels, true);
+			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CBuildConfiguration::GetToolchainTarget(BT_W65C816), false, &aszOldLabels, true);
+			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CBuildConfiguration::GetToolchainTarget(BT_65C64), false, &aszOtherOldLabels, true);
 			for (i = 0; i < sSignature.apsSites.NumElements(); i++)
 			{
 				psSite = sSignature.apsSites.GetPtr(i);
@@ -1098,8 +1098,8 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 		uiLabels = 0;
 		if (bLabels)
 		{
-			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CPPT_W65C816, true, &aszNewLabels, true);
-			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CPPT_65C64, true, &aszOtherNewLabels, true);
+			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CBuildConfiguration::GetToolchainTarget(BT_W65C816), true, &aszNewLabels, true);
+			mpcContent->GetRenameAssembly()->FindLabels(&sSignature, CBuildConfiguration::GetToolchainTarget(BT_65C64), true, &aszOtherNewLabels, true);
 
 			//Only a label that is this function's: it has its name in it.
 			szName.Init("_");

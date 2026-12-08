@@ -70,13 +70,13 @@ public:
 	bool				mbTree;		//The tree is made once the unit is tokenised.
 	bool				mbContents;	//Its contents were given, not read from its file.
 	CCPPCompileOptions	mcOptions;	//How its project's build configuration compiles it: a check of it is made with them,
-	ECPPTarget			meTarget;	//and for what it compiles it for (the host unless it is an HCP65 configuration).
+	CCPPTarget*			mpcTarget;	//and for what it compiles it for (the host unless it is an HCP65 configuration).
 	CHeaderFile*		mpcHeaderText;	//A header it was preprocessed with from text of its own (ParseUnit's szHeaderText), NULL for none.
 
 	void	Init(void);
 	void	Kill(void);
 
-	bool	Check(CCPPSemanticPass* pcPass, bool bKeep, ECPPTarget eTarget = CPPT_NumTargets);
+	bool	Check(CCPPSemanticPass* pcPass, bool bKeep, CCPPTarget* pcTarget = NULL);
 	void	FindProblems(const char* szMessages, const char* szFileName, bool bWarnings, CArrayUnitProblems* pasDest);
 
 protected:

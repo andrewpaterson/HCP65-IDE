@@ -27,6 +27,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Timer.h"
 #include "CppCompilerLib/CppParser.h"
 #include "CppCompilerLib/CPPSemanticPass.h"
+#include "CppCompilerLib/CPPTargetHost.h"
 #include "BuildLib/Build.h"
 #include "SystemHeaders.h"
 #include "WorkspaceIndex.h"
@@ -51,7 +52,7 @@ void CParsedUnit::Init(void)
 	mbTree = false;
 	mbContents = false;
 	mcOptions = *GetDefaultCPPCompileOptions();
-	meTarget = CPPT_Host;
+	mpcTarget = GetCPPHostTarget();
 	mpcHeaderText = NULL;
 }
 
@@ -59,16 +60,16 @@ void CParsedUnit::Init(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The parsed unit checked by pcPass (Init'd), with the options its
-// project compiles it with, for its target or eTarget (CPPT_NumTargets
-// for its own); bKeep keeps what the check made, for a refactoring to
+// project compiles it with, for its target or pcTarget (NULL for its
+// own); bKeep keeps what the check made, for a refactoring to
 // look at.  Whether it checked (CleanupPlan3 G14: four writers each did
 // this themselves).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CParsedUnit::Check(CCPPSemanticPass* pcPass, bool bKeep, ECPPTarget eTarget)
+bool CParsedUnit::Check(CCPPSemanticPass* pcPass, bool bKeep, CCPPTarget* pcTarget)
 {
 	pcPass->SetOptions(&mcOptions);
-	return pcPass->Check(&mcTree, (eTarget != CPPT_NumTargets) ? eTarget : meTarget, bKeep);
+	return pcPass->Check(&mcTree, pcTarget ? pcTarget : mpcTarget, bKeep);
 }
 
 
@@ -596,7 +597,7 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 	if (pcConfiguration != NULL)
 	{
 		pcConfiguration->SetCompileOptions(&pcDest->mcOptions);
-		pcDest->meTarget = pcConfiguration->GetTarget();
+		pcDest->mpcTarget = pcConfiguration->GetTarget();
 		if (pcConfiguration->IsHCP65())
 		{
 			SetOwnOptions(uiProject, &pcDest->mcOptions);
@@ -1592,7 +1593,7 @@ void CWorkspaceIndex::AddTargetDefines(size uiProject, CVcxConfiguration* pcConf
 	}
 	cOptions = *GetDefaultCPPCompileOptions();
 	pcBuild->SetCompileOptions(&cOptions);
-	GetCPPTarget(pcBuild->GetTarget())->AddDefines(pcConfig, &cOptions);
+	pcBuild->GetTarget()->AddDefines(pcConfig, &cOptions);
 }
 
 

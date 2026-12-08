@@ -2,6 +2,7 @@
 
 <!-- cpp
 #include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompilerLib/CPPTargetW65C816.h"
 char*	szLibc65;
 char*	szCommonLibraries;
 char*	szDirectory;
@@ -255,10 +256,11 @@ writes `Listing/Sum.lst`.  [Listings, Profiling and Testing](testing.md#listings
 `hcp65build` and the IDE drive [`CCPP65Builder`], which any program can use: the test suites do.
 
 ```cpp
-CCPP65Builder	cBuilder;
+CCPP65Builder		cBuilder;
+CCPPTargetW65C816	cTarget;						//It has no state: one may be shared by every build.
 
 cBuilder.Init();
-cBuilder.SetTarget(CPPT_W65C816);				//Before anything is added.
+cBuilder.SetTarget(&cTarget);					//Before anything is added; the 65C64 unless set.
 cBuilder.AddIncludeDirectory(szLibc65, false, true);
 cBuilder.AddIncludeDirectory(szCommonLibraries, true, false);
 cBuilder.AddUnit("Hello", szDirectory, "Hello.cpp");
@@ -270,7 +272,7 @@ cBuilder.Kill();
 
 | Method | Does |
 |---|---|
-| `SetTarget` | The processor.  It picks the predefined macros, the back end, the assembler and the linker's bank size. |
+| `SetTarget` | The processor, a [`CCPPTarget`] the caller makes ([`CCPPTargetW65C816`] or [`CCPPTarget65C64`]).  It picks the predefined macros, the back end, the assembler and the linker's bank size. |
 | `GetOptions` | The [`CCPPCompileOptions`]: speed or size, the optimiser, inlining, register arguments, the assembly units. |
 | `AddUnit`, `AddVisualStudioProject`, `AddProjectSources` | The units to compile.  `.asm` units are assembled. |
 | `AddLibc65`, `AddRuntime`, `AddMathTables` | Libc65's units, the W65C816 runtime, and the maths tables, as libraries. |

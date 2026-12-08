@@ -107,12 +107,12 @@ public:
 
 	bool		HasAssembly(void) const;
 	bool		AppendCaretLabel(CChars* pszDest);
-	void		FindLabels(SIDESignature* psSignature, ECPPTarget eTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions = false);
+	void		FindLabels(SIDESignature* psSignature, CCPPTarget* pcTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions = false);
 	size		ChangeLabels(SIDESignature* psSignature, CArrayChars* paszOld, CArrayChars* paszNew, CArrayChars* paszOtherOld, CArrayChars* paszOtherNew);
 
 protected:
-	bool		GetAssemblyTarget(ECPPTarget* peTarget);
-	ECPPTarget	FindAssemblyFileTarget(const char* szFileName, const char* szText);
+	bool		GetAssemblyTarget(CCPPTarget** ppcTarget);
+	CCPPTarget*	FindAssemblyFileTarget(const char* szFileName, const char* szText);
 };
 
 #endif // __IDE_RENAME_ASSEMBLY_H__

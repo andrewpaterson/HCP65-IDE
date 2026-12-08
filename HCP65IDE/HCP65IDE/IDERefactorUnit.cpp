@@ -554,11 +554,11 @@ void CIDERefactorUnit::Kill(void)
 // text can't be had, or nothing of it is in the unit (the unit no longer
 // includes it).  The check is for what the file's build configuration
 // compiles it for (the host's sizes unless it is an HCP65 one), or for
-// eTarget if one is given: a processor's, for the labels its functions
+// pcTarget if one is given: a processor's, for the labels its functions
 // have there.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, const char* szFileName, bool bCheck, ECPPTarget eTarget)
+bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, const char* szFileName, bool bCheck, CCPPTarget* pcTarget)
 {
 	CTextFile	cFile;
 	CTextFile	cUnitFile;
@@ -606,7 +606,7 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CIDEFileTexts* pcTexts, con
 	mbParsed = bResult && (mpcFile != NULL);
 	if (mbParsed && bCheck)
 	{
-		mcUnit.Check(&mcPass, true, eTarget);
+		mcUnit.Check(&mcPass, true, pcTarget);
 		mbChecked = true;
 	}
 	return mbParsed;

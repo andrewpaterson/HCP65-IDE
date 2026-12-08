@@ -184,7 +184,7 @@ public:
 	char*			GetSolutionConfiguration(void);
 	bool			IsHCP65(void) const;
 	const char*		GetProcessorName(void) const;
-	ECPPTarget		GetTarget(void) const;
+	CCPPTarget*		GetTarget(void) const;
 	bool			IsGCC(void) const;
 	CVcxConfiguration*	FindProjectConfiguration(CVcxProject* pcProject, const char* szName) const;
 	bool			ReadProject(CVcxConfiguration* pcConfiguration, CChars* pszError);
@@ -277,6 +277,7 @@ public:
 	static const char*	GetToolchainName(EBuildToolchain eToolchain);
 	static bool			FindToolchain(const char* szName, EBuildToolchain* peToolchain);
 	static const char*	GetToolchainPlatform(EBuildToolchain eToolchain);
+	static CCPPTarget*	GetToolchainTarget(EBuildToolchain eToolchain);
 	static bool			FindToolchainOfPlatform(const char* szPlatform, EBuildToolchain* peToolchain);
 	static void			CurrentName(const char* szName, CChars* pszDest);
 

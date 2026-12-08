@@ -23,7 +23,15 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Assembler65Lib/Asm65Attributes.h"
 #include "VisualStudioLib/VcxProject.h"
 #include "VisualStudioLib/VcxText.h"
+#include "CppCompilerLib/CPPTarget65C64.h"
+#include "CppCompilerLib/CPPTargetW65C816.h"
+#include "CppCompilerLib/CPPTargetHost.h"
 #include "BuildConfiguration.h"
+
+
+//The HCP65 compiler's targets: they have no state, so every build, index and refactoring shares one of each.
+static CCPPTarget65C64		gcBuildTarget65C64;
+static CCPPTargetW65C816	gcBuildTargetW65C816;
 
 
 //The toolchains' names, as saved, by EBuildToolchain.
@@ -150,13 +158,34 @@ const char* CBuildConfiguration::GetProcessorName(void) const
 // for any other, which it only checks.
 //
 //////////////////////////////////////////////////////////////////////////
-ECPPTarget CBuildConfiguration::GetTarget(void) const
+CCPPTarget* CBuildConfiguration::GetTarget(void) const
 {
 	if (!IsHCP65())
 	{
-		return CPPT_Host;
+		return GetCPPHostTarget();
 	}
-	return (meToolchain == BT_W65C816) ? CPPT_W65C816 : CPPT_65C64;
+	return GetToolchainTarget((meToolchain == BT_W65C816) ? BT_W65C816 : BT_65C64);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the HCP65 compiler compiles for with eToolchain, one of its
+// processors; the host for a compiler for this computer, which it only
+// checks.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTarget* CBuildConfiguration::GetToolchainTarget(EBuildToolchain eToolchain)
+{
+	switch (eToolchain)
+	{
+	case BT_W65C816:
+		return &gcBuildTargetW65C816;
+	case BT_65C64:
+		return &gcBuildTarget65C64;
+	default:
+		return GetCPPHostTarget();
+	}
 }
 
 

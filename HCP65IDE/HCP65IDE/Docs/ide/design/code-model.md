@@ -153,7 +153,7 @@ TestCppSemanticPassExceptionsOff TestCppSemanticPassLambdaBodies TestCppSemantic
 TestCppSemanticPassHost TestCppSemanticPassEnumeratorChain TestCppIndexSemanticPassWarnings -->
 
 The parser alone can't say what `o.Init()` names or which overload `f(x)` calls.  [`CCPPSemanticPass`] runs the
-compiler's own type checker over the unit, checking only (no code made; for [`CPPT_Host`] unless the
+compiler's own type checker over the unit, checking only (no code made; for the host, [`GetCPPHostTarget`], unless the
 configuration is a 65's) and going on past what it can't type, and gives each such name the symbol and overload it
 resolved to.  So members named through objects (`pc->Init(1)`, `c.miCount`) are references, a call is the one
 overload its argument types pick, and a statement it can't type doesn't stop the others: the names in it are still
