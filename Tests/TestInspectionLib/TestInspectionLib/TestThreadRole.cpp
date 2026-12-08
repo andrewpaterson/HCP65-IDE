@@ -922,6 +922,91 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A wait for the edits thread made holding a lock a job on it takes
+// (step 28): through a call (Save) and directly (Direct).  Not one made
+// after the lock is released (Released), nor holding a lock the thread
+// never takes (Other), nor a condition variable's Wait (Notify).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencyHeldWait(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Held.cpp", THREAD_ROLE_PRELUDE "\
+class CMutex { public: void Lock(void); void Unlock(void); };\n\
+class CConditionVariable { public: void Wait(CMutex* pcMutex); };\n\
+THREAD_NAME(Edits);\n\
+class CModel\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Edits);\n\
+	CWorkerThreadJobs	mcEdits;\n\
+	CMutex				mcMutex;\n\
+	CMutex				mcOther;\n\
+	CConditionVariable	mcChanged;\n\
+\n\
+	void	StartJobs(void);\n\
+	void	WaitForEdits(void);\n\
+	void	Parse(void);\n\
+	void	Save(void);\n\
+	void	Direct(void);\n\
+	void	Released(void);\n\
+	void	Other(void);\n\
+	void	Notify(void);\n\
+};\n\
+void EditsJob(void* pvData) { ((CModel*)pvData)->Parse(); }\n\
+void CModel::StartJobs(void) { mcEdits.Run(&EditsJob, this); }\n\
+void CModel::WaitForEdits(void) { mcEdits.Wait(); }\n\
+void CModel::Parse(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	mcMutex.Unlock();\n\
+}\n\
+void CModel::Save(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	WaitForEdits();\n\
+	mcMutex.Unlock();\n\
+}\n\
+void CModel::Direct(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	mcEdits.Wait();\n\
+	mcMutex.Unlock();\n\
+}\n\
+void CModel::Released(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	mcMutex.Unlock();\n\
+	WaitForEdits();\n\
+}\n\
+void CModel::Other(void)\n\
+{\n\
+	mcOther.Lock();\n\
+	WaitForEdits();\n\
+	mcOther.Unlock();\n\
+}\n\
+void CModel::Notify(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	mcChanged.Wait(&mcMutex);\n\
+	mcMutex.Unlock();\n\
+}\n");
+
+	AssertString("\
+Held.cpp:44:2: note: [LockConsistency] CModel::Save() holds CModel::mcMutex while it waits for Edits: CModel::Save() (Held.cpp:44) -> CModel::WaitForEdits() (Held.cpp:35), which waits for Edits (Held.cpp:35).  Edits takes CModel::mcMutex in CModel::Parse() (Held.cpp:38), so if a job there is waiting for the lock, neither it nor the wait ever ends.  Release the lock before the wait, or, if no job on Edits can be waiting for it then, suppress this saying why.\n\
+Held.cpp:50:10: note: [LockConsistency] CModel::Direct() holds CModel::mcMutex while it waits for Edits: CModel::Direct() (Held.cpp:50), which waits for Edits.  Edits takes CModel::mcMutex in CModel::Parse() (Held.cpp:38), so if a job there is waiting for the lock, neither it nor the wait ever ends.  Release the lock before the wait, or, if no job on Edits can be waiting for it then, suppress this saying why.\n\
+Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  LockConsistency (review): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadRole(void)
@@ -941,6 +1026,7 @@ void TestThreadRole(void)
 	TestLockConsistencyNofM();
 	TestLockConsistencyEarlyUnlock();
 	TestLockConsistencyOrder();
+	TestLockConsistencyHeldWait();
 
 	TestStatistics();
 }

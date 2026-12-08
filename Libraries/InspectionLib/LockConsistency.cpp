@@ -134,7 +134,8 @@ EInspectionTier CLockConsistency::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The locks found, every field's accesses gathered with the locks held,
-// and each field's accesses inspected.
+// and each field's accesses inspected; then the calls made under a lock
+// for a wait (step 28).
 //
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::Inspect(CAnalysis* pcAnalysis)
@@ -150,6 +151,9 @@ void CLockConsistency::Inspect(CAnalysis* pcAnalysis)
 	maiLocks.Init();
 	maiLocking.Init();
 	masAccesses.Init();
+	masHeldCalls.Init();
+	masLockSites.Init();
+	maiReachWaits.Init();
 	FindLocks(pcIndex);
 	GatherAccesses(pcIndex, &cModel);
 	masAccesses.QuickSort(CompareLockConsistencyAccesses);
@@ -160,6 +164,11 @@ void CLockConsistency::Inspect(CAnalysis* pcAnalysis)
 		}
 		InspectField(pcAnalysis, &cModel, uiFirst, uiEnd);
 	}
+	FindReachWaits(pcIndex, &cModel);
+	InspectHeldCalls(pcAnalysis, &cModel);
+	maiReachWaits.Kill();
+	masLockSites.Kill();
+	masHeldCalls.Kill();
 	masAccesses.Kill();
 	maiLocking.Kill();
 	maiLocks.Kill();
@@ -268,16 +277,19 @@ void CLockConsistency::AddLockClass(CCPPIndex* pcIndex, int32 iClass)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each function's references in order: a lock's Lock adds it to those
-// held, its Unlock takes it away, and each field read or written is kept
-// with the locks held there.
+// held (and is kept as a place the lock is taken), its Unlock takes it
+// away, and each field read or written, and each other call, is kept with
+// the locks held there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel)
 {
-	SThreadModelReference*	psReference;
-	SLockConsistencyAccess*	psAccess;
-	CCPPIndexSymbol*		pcSymbol;
-	CArrayInt				aiHeld;
+	SThreadModelReference*		psReference;
+	SLockConsistencyAccess*		psAccess;
+	SLockConsistencyHeldCall*	psCall;
+	SLockConsistencyLockSite*	psSite;
+	CCPPIndexSymbol*			pcSymbol;
+	CArrayInt					aiHeld;
 	size					i;
 	size					j;
 	int32					iContainer;
@@ -306,11 +318,30 @@ void CLockConsistency::GatherAccesses(CCPPIndex* pcIndex, CThreadModel* pcModel)
 					if (iLock > 0)
 					{
 						aiHeld.AddIfUnique(iObject);
+						psSite = masLockSites.Add();
+						psSite->iLock = iObject;
+						psSite->iFunction = iContainer;
+						psSite->uiFile = psReference->uiFile;
+						psSite->iLine = psReference->iLine;
 					}
 					else if ((aiHeld.Find(iObject) != ARRAY_ELEMENT_NOT_FOUND) && !IsEarlyUnlock(pcIndex, pcModel, i, iObject))
 					{
 						aiHeld.RemoveAt(aiHeld.Find(iObject));
 					}
+				}
+			}
+			else if (aiHeld.NumElements() > 0)
+			{
+				psCall = masHeldCalls.Add();
+				psCall->iFunction = iContainer;
+				psCall->uiFile = psReference->uiFile;
+				psCall->iLine = psReference->iLine;
+				psCall->iColumn = psReference->iColumn;
+				psCall->iHeld = 0;
+				for (j = 0; (j < aiHeld.NumElements()) && (j < LOCK_CONSISTENCY_MAX_HELD); j++)
+				{
+					psCall->aiHeld[j] = aiHeld.GetValue(j);
+					psCall->iHeld++;
 				}
 			}
 			continue;
@@ -864,3 +895,227 @@ bool CLockConsistency::Report(CAnalysis* pcAnalysis, int32 iField, CChars* pszMe
 	return true;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The threads each function waits for: its own waits, and those of every
+// function it calls, until nothing changes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::FindReachWaits(CCPPIndex* pcIndex, CThreadModel* pcModel)
+{
+	SThreadModelCall*	psCall;
+	size				i;
+	int64				iCaller;
+	int64				iCalled;
+	bool				bChanged;
+
+	maiReachWaits.Resize(pcIndex->NumSymbols());
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		maiReachWaits.SetValue(i, IsCPPFunctionKind(pcIndex->GetSymbol(i)->meKind) ? pcModel->GetWaitThreads((int32)i) : 0);
+	}
+	do
+	{
+		bChanged = false;
+		for (i = 0; i < pcModel->NumCalls(); i++)
+		{
+			psCall = pcModel->GetCall(i);
+			iCaller = maiReachWaits.GetValue(psCall->iCaller);
+			iCalled = maiReachWaits.GetValue(psCall->iCalled);
+			if ((iCaller | iCalled) != iCaller)
+			{
+				maiReachWaits.SetValue(psCall->iCaller, iCaller | iCalled);
+				bChanged = true;
+			}
+		}
+	}
+	while (bChanged);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The threads a call waits for: iOwnWaits, those of the waits at its
+// place (Wait, Join, a THREAD_WAITS function), and those its functions (a
+// virtual's overrides too) wait for.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CLockConsistency::FindCallWaits(CThreadModel* pcModel, SLockConsistencyHeldCall* psCall, int64 iOwnWaits)
+{
+	SThreadModelCall*	psModelCall;
+	size				i;
+	size				uiEnd;
+	int64				iWaits;
+
+	iWaits = iOwnWaits;
+	uiEnd = pcModel->EndCall(psCall->iFunction);
+	for (i = pcModel->FirstCall(psCall->iFunction); i < uiEnd; i++)
+	{
+		psModelCall = pcModel->GetCall(i);
+		if ((psModelCall->uiFile == psCall->uiFile) && (psModelCall->iLine == psCall->iLine) && (psModelCall->iColumn == psCall->iColumn))
+		{
+			iWaits |= maiReachWaits.GetValue(psModelCall->iCalled);
+		}
+	}
+	return iWaits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each call made under a lock that waits for a thread a function on
+// which takes the lock: reported once, for its first such lock and
+// thread.  Not a wait for the only thread the function runs on, which
+// ThreadRole reports.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::InspectHeldCalls(CAnalysis* pcAnalysis, CThreadModel* pcModel)
+{
+	SLockConsistencyHeldCall*	psCall;
+	SLockConsistencyLockSite*	psSite;
+	SThreadModelPlace*			psWait;
+	size						i;
+	size						k;
+	int32						j;
+	int32						iThread;
+	int64						iOwnWaits;
+	int64						iWaits;
+	bool						bReported;
+
+	for (i = 0; i < masHeldCalls.NumElements(); i++)
+	{
+		psCall = masHeldCalls.Get(i);
+		iOwnWaits = 0;
+		for (k = 0; k < pcModel->NumWaits(); k++)
+		{
+			psWait = pcModel->GetWait(k);
+			if ((psWait->iContainer == psCall->iFunction) && (psWait->uiFile == psCall->uiFile) && (psWait->iLine == psCall->iLine) && (psWait->iColumn == psCall->iColumn))
+			{
+				iOwnWaits |= CThreadModel::ThreadBit(psWait->iThread);
+			}
+		}
+		iWaits = FindCallWaits(pcModel, psCall, iOwnWaits);
+		if (iWaits == 0)
+		{
+			continue;
+		}
+		bReported = false;
+		for (j = 0; (j < psCall->iHeld) && !bReported; j++)
+		{
+			for (iThread = 0; (iThread < (int32)pcModel->NumThreads()) && !bReported; iThread++)
+			{
+				if (!(iWaits & CThreadModel::ThreadBit(iThread)) || (pcModel->GetThreads(psCall->iFunction) == CThreadModel::ThreadBit(iThread)))
+				{
+					continue;
+				}
+				for (k = 0; k < masLockSites.NumElements(); k++)
+				{
+					psSite = masLockSites.Get(k);
+					if ((psSite->iLock == psCall->aiHeld[j]) && (pcModel->GetThreads(psSite->iFunction) & CThreadModel::ThreadBit(iThread)))
+					{
+						ReportHeldWait(pcAnalysis, pcModel, psCall, psCall->aiHeld[j], iThread, psSite);
+						bReported = true;
+						break;
+					}
+				}
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "CModel::Save() holds CModel::mcMutex while it waits for Edits:
+// CModel::Save() (Model.cpp:30) -> CModel::WaitForEdits() (Model.cpp:20),
+// which waits for Edits (Model.cpp:20).  Edits takes CModel::mcMutex in
+// CModel::Parse() (Model.cpp:25), ..."  At the call.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLockConsistency::ReportHeldWait(CAnalysis* pcAnalysis, CThreadModel* pcModel, SLockConsistencyHeldCall* psCall, int32 iLock, int32 iThread, SLockConsistencyLockSite* psSite)
+{
+	CCPPIndex*			pcIndex;
+	CChars				szMessage;
+	const char*			szFileName;
+	const char*			szThread;
+	const char*			szLock;
+	SThreadModelCall*	psModelCall;
+	SThreadModelPlace*	psWait;
+	CArrayInt			aiFrom;
+	CArrayInt			aiCalls;
+	size				i;
+	size				uiEnd;
+	int32				iCalled;
+	int64				iBit;
+
+	pcIndex = pcAnalysis->GetIndex();
+	szFileName = pcIndex->GetFileName(psCall->uiFile);
+	if (!pcAnalysis->IsAnalysed(szFileName))
+	{
+		return;
+	}
+	szThread = pcModel->GetThreadName(iThread);
+	szLock = pcIndex->GetSymbol(iLock)->mszKey.Text();
+	iBit = CThreadModel::ThreadBit(iThread);
+
+	szMessage.Init();
+	szMessage.Append(pcIndex->GetSymbol(psCall->iFunction)->mszKey);
+	szMessage.Append(" holds ");
+	szMessage.Append(szLock);
+	szMessage.Append(" while it waits for ");
+	szMessage.Append(szThread);
+	szMessage.Append(": ");
+	CAnalysis::AppendPlace(pcIndex->GetSymbol(psCall->iFunction)->mszKey.Text(), szFileName, psCall->iLine, &szMessage);
+
+	iCalled = -1;
+	for (i = 0; i < pcModel->NumWaits(); i++)
+	{
+		psWait = pcModel->GetWait(i);
+		if ((psWait->iContainer == psCall->iFunction) && (psWait->iThread == iThread) && (psWait->uiFile == psCall->uiFile) && (psWait->iLine == psCall->iLine) && (psWait->iColumn == psCall->iColumn))
+		{
+			break;
+		}
+	}
+	if (i < pcModel->NumWaits())
+	{
+		szMessage.Append(", which waits for ");
+		szMessage.Append(szThread);
+	}
+	else
+	{
+		uiEnd = pcModel->EndCall(psCall->iFunction);
+		for (i = pcModel->FirstCall(psCall->iFunction); i < uiEnd; i++)
+		{
+			psModelCall = pcModel->GetCall(i);
+			if ((psModelCall->uiFile == psCall->uiFile) && (psModelCall->iLine == psCall->iLine) && (psModelCall->iColumn == psCall->iColumn) && (maiReachWaits.GetValue(psModelCall->iCalled) & iBit))
+			{
+				iCalled = psModelCall->iCalled;
+				break;
+			}
+		}
+		aiFrom.Init();
+		aiCalls.Init();
+		if (iCalled >= 0)
+		{
+			aiFrom.Add(iCalled);
+			pcModel->FindPath(&aiFrom, -1, iBit, &aiCalls);
+			szMessage.Append(" -> ");
+			pcModel->AppendPath(iCalled, &aiCalls, iBit, &szMessage);
+		}
+		aiCalls.Kill();
+		aiFrom.Kill();
+	}
+
+	szMessage.Append(".  ");
+	szMessage.Append(szThread);
+	szMessage.Append(" takes ");
+	szMessage.Append(szLock);
+	szMessage.Append(" in ");
+	CAnalysis::AppendPlace(pcIndex->GetSymbol(psSite->iFunction)->mszKey.Text(), pcIndex->GetFileName(psSite->uiFile), psSite->iLine, &szMessage);
+	szMessage.Append(", so if a job there is waiting for the lock, neither it nor the wait ever ends.  Release the lock before the wait, or, if no job on ");
+	szMessage.Append(szThread);
+	szMessage.Append(" can be waiting for it then, suppress this saying why.");
+	pcAnalysis->AddFinding(this, szFileName, psCall->iLine, psCall->iColumn, szMessage.Text());
+	szMessage.Kill();
+}

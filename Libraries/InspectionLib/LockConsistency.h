@@ -44,7 +44,31 @@ struct SLockConsistencyAccess
 };
 
 
-typedef CArrayTemplate<SLockConsistencyAccess>	CArrayLockConsistencyAccesses;
+//A call made while locks are held, for the waits under a lock (step 28).
+struct SLockConsistencyHeldCall
+{
+	int32	iFunction;
+	uint32	uiFile;
+	int32	iLine;
+	int32	iColumn;
+	int32	iHeld;
+	int32	aiHeld[LOCK_CONSISTENCY_MAX_HELD];
+};
+
+
+//A Lock of a lock field: the function and its place.
+struct SLockConsistencyLockSite
+{
+	int32	iLock;
+	int32	iFunction;
+	uint32	uiFile;
+	int32	iLine;
+};
+
+
+typedef CArrayTemplate<SLockConsistencyAccess>		CArrayLockConsistencyAccesses;
+typedef CArrayTemplate<SLockConsistencyHeldCall>	CArrayLockConsistencyHeldCalls;
+typedef CArrayTemplate<SLockConsistencyLockSite>	CArrayLockConsistencyLockSites;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -60,12 +84,19 @@ typedef CArrayTemplate<SLockConsistencyAccess>	CArrayLockConsistencyAccesses;
 //index can't tell a member function that changes its object.  Init, Kill, constructors and destructors are left out (no
 //thread runs yet), as are the locks and the thread objects themselves.  Reported at the field's declaration, so a field
 //kept safe in a way the check doesn't see (an object handed over, a loop) is suppressed there, saying why.
+//Also a wait for a thread made while holding a lock a function on that thread takes (step 28): the job blocks on the
+//lock and the wait never ends.  The wait is a call made under the lock that waits, or calls a function that does
+//(Wait, Join, a THREAD_WAITS function); reported at the call, with the path to the wait and where the thread takes the
+//lock.  A lock is its field, so two objects of a class are one lock; a condition variable's Wait releases its lock.
 class CLockConsistency : public CInspection
 {
 protected:
 	CArrayLockConsistencyAccesses	masAccesses;	//In order of field.
 	CArrayInt						maiLocks;		//Each symbol: 1 for a lock field or a lock class.
 	CArrayInt						maiLocking;		//Each class: 1 if it has a lock field.
+	CArrayLockConsistencyHeldCalls	masHeldCalls;	//The calls made under a lock, in order of function and place.
+	CArrayLockConsistencyLockSites	masLockSites;	//Each Lock of a lock field.
+	CArrayInt64						maiReachWaits;	//The threads each function waits for, itself or in a function it calls.
 
 public:
 	const char*		GetName(void) override;
@@ -90,6 +121,10 @@ protected:
 	void			ReportUnlocked(CAnalysis* pcAnalysis, CThreadModel* pcModel, size uiFirst, size uiEnd);
 	void			AppendAccess(CCPPIndex* pcIndex, SLockConsistencyAccess* psAccess, CChars* pszDest);
 	bool			Report(CAnalysis* pcAnalysis, int32 iField, CChars* pszMessage);
+	void			FindReachWaits(CCPPIndex* pcIndex, CThreadModel* pcModel);
+	int64			FindCallWaits(CThreadModel* pcModel, SLockConsistencyHeldCall* psCall, int64 iOwnWaits);
+	void			InspectHeldCalls(CAnalysis* pcAnalysis, CThreadModel* pcModel);
+	void			ReportHeldWait(CAnalysis* pcAnalysis, CThreadModel* pcModel, SLockConsistencyHeldCall* psCall, int32 iLock, int32 iThread, SLockConsistencyLockSite* psSite);
 };
 
 
