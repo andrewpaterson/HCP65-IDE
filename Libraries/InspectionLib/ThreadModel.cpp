@@ -1107,8 +1107,9 @@ void CThreadModel::IndexCalls(void)
 //////////////////////////////////////////////////////////////////////////
 void CThreadModel::Infer(void)
 {
-	size	i;
-	size	uiSymbols;
+	size		i;
+	size		uiSymbols;
+	CArrayInt	aiTestOnly;
 
 	uiSymbols = mpcIndex->NumSymbols();
 	for (i = 0; i < uiSymbols; i++)
@@ -1118,13 +1119,97 @@ void CThreadModel::Infer(void)
 			Spread((int32)i, maiStarts.GetValue(i));
 		}
 	}
+	FindTestOnly(&aiTestOnly);
 	for (i = 0; i < uiSymbols; i++)
 	{
-		if ((maiThreads.GetValue(i) == 0) && IsCPPFunctionKind(mpcIndex->GetSymbol(i)->meKind))
+		if ((maiThreads.GetValue(i) == 0) && IsCPPFunctionKind(mpcIndex->GetSymbol(i)->meKind) && (aiTestOnly.GetValue(i) == 0))
 		{
 			Spread((int32)i, ThreadBit(THREAD_MODEL_WINDOW));
 		}
 	}
+	aiTestOnly.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each function that is a test's, or that only tests and such functions
+// call: 1 in paiDest.  A test is its own program, so these aren't the window's
+// (the emulator's tests call its video board, which only the runner
+// does in the emulator).
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadModel::FindTestOnly(CArrayInt* paiDest)
+{
+	CArrayInt			aiCallers;
+	SThreadModelCall*	psCall;
+	size				uiSymbols;
+	size				i;
+	bool				bChanged;
+
+	uiSymbols = mpcIndex->NumSymbols();
+	paiDest->Init();
+	paiDest->Resize(uiSymbols);
+	paiDest->SetArrayValues(0);
+	aiCallers.Init();
+	aiCallers.Resize(uiSymbols);
+	aiCallers.SetArrayValues(0);
+	for (i = 0; i < uiSymbols; i++)
+	{
+		if (IsCPPFunctionKind(mpcIndex->GetSymbol(i)->meKind) && IsTestFunction(mpcIndex->GetSymbol(i)))
+		{
+			paiDest->SetValue(i, 1);
+		}
+	}
+	do
+	{
+		bChanged = false;
+		aiCallers.SetArrayValues(0);
+		for (i = 0; i < masCalls.NumElements(); i++)
+		{
+			psCall = masCalls.Get(i);
+			aiCallers.SetValue(psCall->iCalled, aiCallers.GetValue(psCall->iCalled) | ((paiDest->GetValue(psCall->iCaller) != 0) ? THREAD_MODEL_TEST_CALLER : THREAD_MODEL_OTHER_CALLER));
+		}
+		for (i = 0; i < uiSymbols; i++)
+		{
+			if ((aiCallers.GetValue(i) == THREAD_MODEL_TEST_CALLER) && (paiDest->GetValue(i) == 0))
+			{
+				paiDest->SetValue(i, 1);
+				bChanged = true;
+			}
+		}
+	}
+	while (bChanged);
+	aiCallers.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Declared or defined in a test's file: CAnalysis::IsTestFile's, or one
+// in a folder (HCP65's TestHCP65Lib), or itself, whose name starts Test.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadModel::IsTestFunction(CCPPIndexSymbol* pcFunction)
+{
+	SCPPIndexLocation*	psLocation;
+	const char*			szFileName;
+	size				i;
+
+	for (i = 0; i < pcFunction->NumLocations(); i++)
+	{
+		psLocation = pcFunction->GetLocation(i);
+		if ((psLocation->uiRole != CPPIR_Declaration) && (psLocation->uiRole != CPPIR_Definition))
+		{
+			continue;
+		}
+		szFileName = mpcIndex->GetFileName(psLocation->uiFile);
+		if (CAnalysis::IsTestFile(szFileName) || (strncmp(szFileName, "Test", 4) == 0) || (strstr(szFileName, "/Test") != NULL))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

@@ -30,6 +30,8 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define THREAD_MODEL_WINDOW			0		//The program's main thread, which no mark names.
+#define THREAD_MODEL_TEST_CALLER	1		//FindTestOnly: a function a test calls,
+#define THREAD_MODEL_OTHER_CALLER	2		//and one something else calls.
 #define THREAD_MODEL_MAX_THREADS	64		//A set of threads is a bit each in an int64.
 #define THREAD_MODEL_MAX_OVERRIDES	4		//A virtual with more overrides calls only itself: CBaseObject::Free's hundreds
 											//would make every function reach every other.
@@ -218,6 +220,8 @@ protected:
 			void			PlaceOperations(void);
 			void			IndexCalls(void);
 			void			Infer(void);
+			void			FindTestOnly(CArrayInt* paiDest);
+			bool			IsTestFunction(CCPPIndexSymbol* pcFunction);
 			void			Spread(int32 iFrom, int64 iThreads);
 	static	int64			GetLineKey(uint32 uiFile, int32 iLine);
 };

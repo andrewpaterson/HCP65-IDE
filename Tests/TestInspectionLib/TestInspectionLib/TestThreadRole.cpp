@@ -314,6 +314,53 @@ Use(T*): Edits\n", sz.Text());
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A test is its own program: its functions, and those only tests call
+// (Check, and Expect, which only Check calls), aren't the window's; Draw,
+// called by a test and by the runner's job, is the runner's alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadModelTests(void)
+{
+	CIndexedText	cText;
+	CThreadModel	cModel;
+	CChars			sz;
+
+	cText.Init(NULL, "ThreadRole");
+	cText.Add("Board.cpp", THREAD_ROLE_PRELUDE "\
+THREAD_NAME(Runner);\n\
+void Draw(void) { }\n\
+void Expect(void) { }\n\
+void Check(void) { Expect(); }\n\
+void Job(void* pvData) { Draw(); }\n\
+THREAD_ROLE(Runner);\n\
+CWorkerThreadJobs	gcRunner;\n\
+void Begin(void) { gcRunner.Run(&Job, 0); }\n");
+	cText.Add("TestBoard/TestBoard.cpp", "\
+void Draw(void);\n\
+void Check(void);\n\
+void TestBoard(void) { Draw(); Check(); }\n");
+
+	cModel.Init(&cText.mcIndex);
+	cModel.Build();
+	sz.Init();
+	cModel.Print(&sz);
+	AssertString("\
+Threads: Window, Runner\n\
+Start Runner: Job(void*) in Begin() (Board.cpp:19)\n\
+Begin(): Window\n\
+Check(): none\n\
+Draw(): Runner\n\
+Expect(): none\n\
+Job(void*): Runner\n\
+TestBoard(): none\n", sz.Text());
+	sz.Kill();
+	cModel.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A job waiting for its own thread: directly, through a wrapper, through
 // a virtual's override, as a job handed on (THREAD_RUNS) and through a
 // pool given to a library.  Not a job waiting for another pool, nor the
@@ -721,6 +768,7 @@ void TestThreadRole(void)
 	TestThreadModelHandedOn();
 	TestThreadModelManyOverrides();
 	TestThreadModelTemplateCalls();
+	TestThreadModelTests();
 	TestThreadRoleWaits();
 	TestThreadRoleMarks();
 	TestSharedPool();
