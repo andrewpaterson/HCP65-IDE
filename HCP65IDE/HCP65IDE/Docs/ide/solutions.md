@@ -93,6 +93,7 @@ with Set as Startup Project, or the solution's first application if none was cho
 | File | What is in it |
 |---|---|
 | `<workspace>.hcp65workspace` | The workspace, as above.  Shared. |
+| `<solution>.hcp65solution` | The solution's [test data and exported headers](settings.md#solution).  Shared. |
 | `<project>.hcp65project` | A project's licence for new files.  Shared. |
 | `fileTemplates\` | The workspace's [file and code templates](templates.md#schemes), where it has changed any.  Shared. |
 | `<workspace>.layout.user` | The window layout and the files that were open.  Yours alone. |

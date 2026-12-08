@@ -163,6 +163,31 @@ files, undoes them all.  A step can also be a file renamed, made or deleted, und
 away or making it again.  The log only records: each editor undoes its own step with its own stack and tells the
 log.
 
+## Optimise #includes
+
+[`CIDEIncludes::FindFilePlan`] works out what becomes of each of a file's `#include`s ([`SIDEIncludePlan`]) before
+anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (IncludesPlan.txt, 2026-12-08).
+
+- **What the file names** is the index's answer ([`CWorkspaceIndex::FindNeeds`]): each thing it names that another file
+  declares.  A name a macro's body gives its expansions is a reference at the body's token in the `#define`
+  ([`CCPPIndex::Gather`], `CPPIF_MACRO_BODY`), so the macro's own file needs what its expansions call; where expansions
+  resolve it differently (`#!text #define CLEAR(o) (o).Init()`) the place is shared ([`CCPPIndex::IsSharedPlace`]) and
+  isn't a need, and the symbols are a family ([`CCPPIndex::FindFamily`]), as a template's are, for Rename.  A name the
+  file writes that the index has no use of (a macro never expanded, code an `#if` leaves out) still keeps the `#include`
+  that brings it ([`CWrittenNames`]).
+- **Which `#include` a thing comes from** is [`CIncludeGraph::FindProvider`]: the one of its header, else the first
+  exported header that reaches it, else the first that reaches it.
+- **Forward declarations** are tried in the file's check one at a time ([`CIDEIncludes::FindWholeClasses`]): the type
+  checker reports each use of a class not yet defined, a forward declaration's place in the text can't say.
+- **The check**: the file's unit, and for a header the units that include it, the nearest first, as many as Settings'
+  Refactoring page allows ([`CIDEIncludes::FindUnitsChecked`], [`CIDEIncludes::IsPlanWorse`]).  An `#include` whose
+  removal gives any of them more errors is put back.
+- **The solution's settings** ([`SSolutionSettings`], `<solution>.hcp65solution`) name its test data and exported
+  headers; [`CWorkspaceIndex::FindSolutionOfFile`] gives the solution a file is judged by, its project's, else the first
+  whose folder has it.  A per-user file was no place for them: everyone who opens the solution needs the same answer.
+- Solution Explorer's command ([`CIDEIncludes::OptimiseExplorerSelection`]) does the headers first, so the files that
+  include them see their new `#include`s, and closes again the files it opened and didn't change.
+
 ## What they refuse
 
 - **Code a macro made.**  It has no source of its own, so a refactoring refuses where its selection or a place it
@@ -298,7 +323,9 @@ From the plan's last state (`HCP65IDE/Refactorings.txt`, 2026-11-16):
   returned; no name is suggested.
 - **Inline Function** refuses a function that returns before its end, and a function template.
 - **#includes**: the compiler's own headers aren't followed, so `<>` `#include`s are never touched; a class
-  template is never forward declared; the files given an `#include` aren't checked themselves.
+  template is never forward declared; the files given an `#include` aren't checked themselves; a header is checked in
+  only as many of its units as Settings says.  A macro body's references are kept once per place, so one that was
+  expanded in a unit that has changed since stays until its file is indexed again.
 - **Convert Macro**: a macro `#define`d more than once or in the compiler's headers; variadic macros (inlined, not
   converted); only the first 30 files that use a macro are checked.
 - **Templates**: Extract Template Parameter on a function or class that is a template already, and its inverse for

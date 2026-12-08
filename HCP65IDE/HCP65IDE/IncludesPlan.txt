@@ -197,7 +197,17 @@ Progress
   the headers first; the files that don't change are closed again.
 - The IDE checks that placed the caret by line in CommonLibraries' Calculator.cpp and CalculatorParser.cpp were put
   right for the lines commit 4dcc04d10 moved (34 checks).
-- Still to build: C2 (decided below), F1.
+- C2: CommonLibraries' CCPPIndex::Gather: a name a macro's body gives an expansion is a reference at the body's token
+  in the #define, flagged CPPIF_MACRO_BODY, of what the expansion resolved it to, kept whichever unit expands it
+  (AddLocation makes repeats one); a name made by ## pasting is left out (its place is its left part's).  Where
+  expansions resolve it differently, CCPPIndex::IsSharedPlace says so and FindFamily makes the symbols a family.
+  FindNeedsHeld takes a body reference as a need of the macro's file unless its place is shared.  Find Usages notes
+  the rows "[in a macro body]" (how CLion words it couldn't be found; the note is ours).  Scale.h's Kilo and Size.h's
+  CCircle are now the index's own uses; the E1 fixture (Station.cpp) calls Hose.h's function by a pasted name.
+- F1: refactoring/includes.md, settings.md (the Refactoring and Solution pages), solutions.md, analysis.md and the
+  design pages refactoring.md (an Optimise #includes section and its limits), analysis.md (IncludeHygiene) and
+  architecture.md (the solution's settings file).
+- All of the plan is built.
 
 Decided 2026-12-08, while planning (not yet a go to build)
 - B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML

@@ -1,8 +1,8 @@
 # Settings and Keys
 
-File, Settings... (Ctrl+Alt+S) has five pages: **Keymap**, [File and Code
-Templates](templates.md#the-templates), **Find Duplicates**, [Claude](claude-tab.md) and **Editor**.  What
-OK changes applies straight away.
+File, Settings... (Ctrl+Alt+S) has eight pages: **Keymap**, [File and Code
+Templates](templates.md#the-templates), **Find Duplicates**, **Refactoring**, **Solution**,
+[Claude](claude-tab.md), **Editor** and **TODO**.  What OK changes applies straight away.
 
 ## The keymap
 
@@ -33,6 +33,25 @@ lists: **Statements** (counting those inside an `if` or a loop, 3 to begin with)
 must be reached.  A function's whole body written elsewhere is always listed.  **Literals may differ** is
 what the Find Duplicates dialog's tick starts as.
 
+## Refactoring
+
+**Units checked** is how many of the units that include a header [Optimise
+#includes](refactoring/includes.md) checks the header's change in, the nearest first: 20 to begin with, 0 for all of
+them.  More is slower and surer.
+
+## Solution
+
+The settings of a solution, shared by everyone who opens it: they are kept in `<solution>.hcp65solution` beside its
+`.sln`, to be committed with it (a project opened alone has `<project>.hcp65solution`).  The drop-down chooses which of
+the open solutions, the startup solution first.
+
+- **Test data, left as it is**: the files [Optimise #includes](refactoring/includes.md#left-alone) and the
+  IncludeHygiene inspection leave alone, as a test reads them.
+- **Exported headers**: the headers whose `#include`s are what they give the files that include them.
+
+Each is a list of files, `;` between, relative to the solution's folder; see [Left
+alone](refactoring/includes.md#left-alone).  OK writes the file of each solution whose settings changed.
+
 ## Editor
 
 Three ticks for what the editor shows, all on to begin with: **Show breadcrumbs** (what the caret is in,
@@ -60,7 +79,7 @@ line, each a [regular expression](navigation.md#regular-expressions) whatever it
 | File | What is in it |
 |---|---|
 | `Keymap.xml` | The keys you have changed. |
-| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; the template Author; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; and the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last. |
+| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; the template Author; the units Optimise #includes checks; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; and the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last. |
 | `RecentSolutions.xml` | File, Recent Solutions, and what was open last. |
 | `fileTemplates\` | Your Default scheme's [templates](templates.md#schemes). |
 

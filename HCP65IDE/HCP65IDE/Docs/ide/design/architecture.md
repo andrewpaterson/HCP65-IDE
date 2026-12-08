@@ -71,6 +71,7 @@ What a feature keeps between runs it reads and writes itself:
 | Build configurations for the HCP65 | The solution's rows and the projects' HCP65 groups | [`CBuildConfiguration::ReadProject`], [`CBuildConfigurations`]; Edit Build Configurations writes them with [`CBuildOptionEdits`], and g++'s options in the projects' and sheets' GCC-x64 groups the same way. |
 | Shared run configurations | `.run/<Name>.hcp65run` beside a solution | [`CRunConfiguration`], [`CBuildWorkspace::ApplyRunConfiguration`]. |
 | Cards | `<Card>.hcp65card` | [`CBuildCard`]. |
+| A solution's test data and exported headers | `<solution>.hcp65solution` | Settings' Solution page ([`CIDESolutionPage`], [`SSolutionSettings`]); [`CWorkspaceIndex::FindSolutionOfFile`] gives the solution a file is judged by. |
 | A project's licence for new files, its website | `<project>.hcp65project` | Solution Explorer's Properties ([Documentation Pages](../documentation.md#which-website)). |
 
 Where each user file is kept is on [Settings](../settings.md).

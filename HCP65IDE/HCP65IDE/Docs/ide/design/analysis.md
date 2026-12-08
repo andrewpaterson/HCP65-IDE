@@ -883,7 +883,10 @@ for a thing of no project's (the compiler's headers), to each #include that reac
 ([`CIncludeGraph::FindUsedMacro`]), is reported ([`CIncludeHygiene::InspectIncludes`]): these are Optimise #includes'
 parts, so the command and the check agree. Not a <> one, one inside an #if, one that finds nothing, a source file's of
 its own header, nor any in a header that is only #includes and its guard ([`CIncludeHygiene::IsUmbrellaHeader`]: it
-gathers others for its #includers). An #include in a header that its #includers needed is still reported:
+gathers others for its #includers) or that its solution's settings name an exported header, nor any in the solution's
+test data ([`CWorkspaceIndex::IsExported`], [`CWorkspaceIndex::IsTestData`]; IncludesPlan.txt B3, B4). A name a
+macro's body gives its expansions is a need of the macro's file (C2), and one the file only writes (a macro never
+expanded, code an #if leaves out) keeps the #include that brings it, as in Optimise #includes. An #include in a header that its #includers needed is still reported:
 Optimise #includes removes it and gives them their own.
 
 The second part ([`CIncludeHygiene::InspectDefinitions`]) takes each function defined in an analysed header, not a
