@@ -2,6 +2,7 @@
 #include "IndexLib/SymbolTable.h"
 #include "IndexLib/ReferenceResolver.h"
 #include "TestLib/Assert.h"
+#include "CppCompilerLib/CPPSymbol.h"
 
 
 #define TEST_REFERENCES_FOLDER		"Input" _FS_ "References" _FS_

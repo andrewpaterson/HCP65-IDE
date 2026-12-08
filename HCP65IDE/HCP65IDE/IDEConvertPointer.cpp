@@ -21,8 +21,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include <string.h>
 #include "BaseLib/StringHelper.h"
-#include "BaseLib/PointerFunctions.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
+#include "CppCompilerLib/CPPSyntaxEnums.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDESafeDelete.h"

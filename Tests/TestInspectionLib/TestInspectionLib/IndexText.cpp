@@ -1,11 +1,11 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/HeaderFileMap.h"
-#include "CppCompilerLib/HeaderFiles.h"
 #include "CppCompilerLib/CPPPreprocessor.h"
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CppParser.h"
 #include "CppCompilerLib/CPPSemanticPass.h"
+#include "CppCompilerLib/TranslationUnit.h"
 #include "TestLib/Assert.h"
 #include "IndexText.h"
 

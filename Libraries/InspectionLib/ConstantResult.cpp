@@ -21,7 +21,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextNavigation.h"
-#include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
 #include "ConstantResult.h"
 

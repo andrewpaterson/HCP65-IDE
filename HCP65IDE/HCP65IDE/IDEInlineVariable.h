@@ -26,6 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayInt.h"
 #include "WindowLib/CommandSet.h"
 #include "WindowLib/MenuContainer.h"
+#include "WindowLib/Dialog.h"
 #include "IDECodeModel.h"
 #include "IDERefactorUnit.h"
 

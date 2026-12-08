@@ -26,6 +26,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPSyntaxBaseSpecifier.h"
 #include "CppCompilerLib/CPPSyntaxClassSpecifier.h"
 #include "CppCompilerLib/CPPSyntaxName.h"
+#include "CppCompilerLib/CPPSyntaxEnums.h"
 #include "WindowLib/CheckBox.h"
 #include "IDEContent.h"
 #include "IDERename.h"

@@ -32,6 +32,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/ComponentInput.h"
 #include "IDERefactorUnit.h"
 #include "IDEScript.h"
+#include "IDERenameAssembly.h"
 
 
 //HCP65_IDE_EDIT's steps for the editor and the refactorings (CIDEScript::RunEditStep), the first of FindEditStep's

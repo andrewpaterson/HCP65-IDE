@@ -21,7 +21,6 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 #ifndef __VCX_PROJECT_CONFIGURATIONS_H__
 #define __VCX_PROJECT_CONFIGURATIONS_H__
 #include "BaseLib/ArrayChars.h"
-#include "BaseLib/Chars.h"
 
 
 //A project's configurations edited in its .vcxproj, in place: the file is its text with only their lines added or

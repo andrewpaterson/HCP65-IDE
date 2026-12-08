@@ -22,6 +22,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "VisualStudioLib/VcxConfiguration.h"
+#include "CppCompilerLib/CPPCompileOptions.h"
 #include "BuildConfiguration.h"
 
 

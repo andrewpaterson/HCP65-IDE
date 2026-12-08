@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPP65Type.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "CppCompilerLib/CPPSyntaxMemberExpression.h"
+#include "CppCompilerLib/CPPSyntaxEnums.h"
 #include "WindowLib/ComboBox.h"
 #include "IDEContent.h"
 #include "IDERename.h"

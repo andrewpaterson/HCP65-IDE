@@ -21,33 +21,27 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_CODE_MODEL_H__
 #define __IDE_CODE_MODEL_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/HashMapString.h"
-#include "BaseLib/HashSetString.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
-#include "BaseLib/Mutex.h"
-#include "BaseLib/MapStringInt.h"
-#include "BaseLib/TextFile.h"
+#include "BaseLib/ThreadRole.h"
 #include "ThreadLib/WorkerThreadJobs.h"
-#include "CppCompilerLib/Config.h"
-#include "CppCompilerLib/Project.h"
-#include "CppCompilerLib/PPHeaderCache.h"
-#include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CPPSyntaxTree.h"
 #include "CppCompilerLib/CPPHighlighter.h"
-#include "IndexLib/MarkdownDocument.h"
-#include "CppCompilerLib/CPPIndex.h"
-#include "VisualStudioLib/VcxSolution.h"
-#include "BuildLib/BuildWorkspace.h"
 #include "IndexLib/WorkspaceIndex.h"
-#include "WindowLib/GoToDialog.h"
-#include "IDEIcons.h"
 #include "IDEProblemList.h"
-#include "IDERenameAssembly.h"
 #include "IDEOutline.h"
-#include "InspectionLib/Analysis.h"
-#include "BaseLib/ThreadRole.h"
+
+
+class CArrayInt;
+class CSourceFile;
+class CMarkdownDocument;
+struct SCPPIndexLocation;
+class CCPPIndexSymbol;
+class CBuildWorkspace;
+class CNameMatcher;
+class CGoToItems;
+class CAnalysis;
 
 
 THREAD_NAME(Edits);		//The IDE's edits thread, CIDECodeModel::mcEdits.

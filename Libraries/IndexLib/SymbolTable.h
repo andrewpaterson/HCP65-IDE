@@ -24,6 +24,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayChars.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "CppCompilerLib/CPPSymbol.h"
 
 
 //Where documentation links to a symbol (HCP65/Website/DocsPlan.txt D1).

@@ -21,17 +21,15 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __BUILD_CONFIGURATION_H__
 #define __BUILD_CONFIGURATION_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/XMLWriter.h"
-#include "BaseLib/MarkupTag.h"
+#include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArrayUint32.h"
 #include "Assembler65Lib/Asm65Image.h"
 #include "Assembler65Lib/Asm65Executable.h"
 #include "Assembler65Lib/Asm65Module.h"
-#include "BaseLib/ArrayChars.h"
-#include "BaseLib/ArrayUint32.h"
-#include "CppCompilerLib/CPPCompileOptions.h"
 #include "CppCompilerLib/CPPTarget.h"
 
 
+class CCPPCompileOptions;
 class CVcxProject;
 class CVcxConfiguration;
 

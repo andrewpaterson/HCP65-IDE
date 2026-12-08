@@ -27,10 +27,15 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
+#include "BaseLib/NameMatcher.h"
 #include "CppCompilerLib/CppParser.h"
+#include "WindowLib/NameRow.h"
+#include "InspectionLib/Analysis.h"
 #include "IDETemplateVariables.h"
 #include "IDECodeModel.h"
 #include "IDEText.h"
+#include "IDEIcons.h"
+#include "IDERenameAssembly.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -134,6 +134,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEDiffs.h"
 #include "IDEAskClaude.h"
 #include "SolutionExplorer.h"
+#include "IDERenameAssembly.h"
 
 
 //The tool windows' IDs in the layout file, and the prefixes of the documents'.

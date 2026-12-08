@@ -25,7 +25,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayInt64.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "CppCompilerLib/CPPIndex.h"
 
 

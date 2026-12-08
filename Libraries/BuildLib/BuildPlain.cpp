@@ -24,6 +24,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "CppCompilerLib/CPPCompileOptions.h"
 #include "BuildWorkspace.h"
 #include "BuildPlain.h"
 

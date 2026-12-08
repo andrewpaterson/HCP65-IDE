@@ -24,14 +24,12 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayUint32.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
-#include "BaseLib/MarkupTag.h"
-#include "BaseLib/XMLWriter.h"
 #include "ThreadLib/Process.h"
 #include "ThreadLib/NetworkConnection.h"
 #include "ThreadLib/SharedMemoryChannel.h"
-#include "EmulatorDebugLib/DebugClient.h"
 #include "AssemblerLib/AsmDebugInfo.h"
 #include "Assembler65Lib/Asm65StackWalker.h"
+#include "EmulatorDebugLib/DebugClient.h"
 #include "IDELineTables.h"
 
 

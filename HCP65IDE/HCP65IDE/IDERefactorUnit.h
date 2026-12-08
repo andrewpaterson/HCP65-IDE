@@ -21,15 +21,14 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_REFACTOR_UNIT_H__
 #define __IDE_REFACTOR_UNIT_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
 #include "CppCompilerLib/CPPSemanticPass.h"
 #include "CppCompilerLib/CPPHighlighter.h"
-#include "BaseLib/TextNavigation.h"
 #include "WindowLib/TextArea.h"
 #include "IDECodeModel.h"
 
 
+class CTextFile;
 class CIDEContent;
 
 

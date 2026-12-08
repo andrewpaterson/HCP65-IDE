@@ -1,6 +1,5 @@
 #include "BaseLib/Chars.h"
 #include "TestLib/Assert.h"
-#include "InspectionLib/UnusedPrivateMember.h"
 #include "IndexText.h"
 
 

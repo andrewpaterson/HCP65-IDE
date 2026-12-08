@@ -24,7 +24,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayChars.h"
 #include "IndexLib/WorkspaceIndex.h"
-#include "IDEMessageOutput.h"
 #include "IDEProblemList.h"
 
 

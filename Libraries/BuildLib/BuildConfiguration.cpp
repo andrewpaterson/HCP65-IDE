@@ -26,6 +26,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPPTarget65C64.h"
 #include "CppCompilerLib/CPPTargetW65C816.h"
 #include "CppCompilerLib/CPPTargetHost.h"
+#include "CppCompilerLib/CPPCompileOptions.h"
 #include "BuildConfiguration.h"
 
 

@@ -23,7 +23,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_PROBLEM_LIST_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "CppCompilerLib/CPPErrors.h"
 #include "IndexLib/WorkspaceIndex.h"
 
 

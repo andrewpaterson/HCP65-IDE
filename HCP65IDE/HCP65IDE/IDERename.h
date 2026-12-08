@@ -32,6 +32,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/CommandSet.h"
 #include "IDECodeModel.h"
 #include "IDEText.h"
+#include "IDERenameAssembly.h"
 
 
 class CIDEContent;

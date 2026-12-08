@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/FillContainer.h"
 #include "WindowLib/GridContainer.h"
 #include "IDEChangeSignatureDialog.h"
+#include "IDEText.h"
 
 
 #define IDE_SIGNATURE_DIALOG_WIDTH		820

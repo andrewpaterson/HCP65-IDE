@@ -21,7 +21,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_COMPLETION_CONTEXT_H__
 #define __IDE_COMPLETION_CONTEXT_H__
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/Chars.h"
 
 
 //What code completion would complete at a place in a text.

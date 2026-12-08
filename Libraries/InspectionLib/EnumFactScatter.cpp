@@ -20,7 +20,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 
 #include "BaseLib/Chars.h"
-#include "BaseLib/StringHelper.h"
 #include "Analysis.h"
 #include "EnumFactScatter.h"
 

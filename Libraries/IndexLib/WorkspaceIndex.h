@@ -40,6 +40,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WorkspaceIncludes.h"
 #include "DocsSite.h"
 #include "BaseLib/ThreadRole.h"
+#include "CppCompilerLib/CPPSemanticPass.h"
 
 
 THREAD_NAME(Indexing);		//The workspace's indexing threads, CWorkspaceIndex::mcJobs.

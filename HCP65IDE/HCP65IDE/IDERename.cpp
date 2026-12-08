@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDERename.h"
 #include "IDEDefinitions.h"
 #include "IDEContextActions.h"
+#include "IDERenameAssembly.h"
 
 
 #define IDE_RENAME_SETTINGS_TAG			"Rename"

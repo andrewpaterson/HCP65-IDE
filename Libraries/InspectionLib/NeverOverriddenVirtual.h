@@ -24,6 +24,9 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Inspection.h"
 
 
+class CAnalysis;
+
+
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //A virtual function that overrides nothing and nothing overrides: its virtual is for a derived class there isn't.
 //Not a destructor (a base's is virtual so that deleting through it works), nor a test's (it may test the table).

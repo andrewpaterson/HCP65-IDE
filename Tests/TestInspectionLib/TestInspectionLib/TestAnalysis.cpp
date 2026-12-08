@@ -1,5 +1,4 @@
 #include "BaseLib/Chars.h"
-#include "BaseLib/ArrayChars.h"
 #include "BaseLib/FileUtil.h"
 #include "TestLib/Assert.h"
 #include "IndexText.h"

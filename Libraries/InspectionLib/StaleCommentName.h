@@ -21,10 +21,12 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __STALE_COMMENT_NAME_H__
 #define __STALE_COMMENT_NAME_H__
 #include "BaseLib/ArrayChars.h"
-#include "BaseLib/Chars.h"
 #include "BaseLib/MapStringInt.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "Inspection.h"
+
+
+class CAnalysis;
 
 
 #define STALE_COMMENT_NAME_PREFIX		4	//The letters a project's class names share (CIDE, CCPP).

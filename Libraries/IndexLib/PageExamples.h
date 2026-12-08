@@ -22,7 +22,6 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __PAGE_EXAMPLES_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "CppCompilerLib/CPPErrors.h"
 
 
 //A ```cpp block of a page: an example that compiles (HCP65/Website/DocsPlan.txt F1).
