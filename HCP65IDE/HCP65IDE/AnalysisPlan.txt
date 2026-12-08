@@ -1101,7 +1101,8 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      where the measurements are): a job waiting for its own thread, a pool waited for from two threads, and a field
      used on two threads with no lock held at both in a class that has a lock (RacerD's rule).  F1 and F6 found in the
      commits before their fixes; at HEAD the first two find nothing, and of LockConsistency's 21, 18 kept safe by order
-     (suppressed saying why), 2 real in the emulator, 1 wrong.  CoChange and ClassShape are still to do.
+     (suppressed saying why), 2 real in the emulator (fixed, HCP65 cc57361), 1 wrong.  CoChange and ClassShape are
+     still to do.
   10. Stubs and slips, unsafe buffers (6 and 7).
   11. B2's 16 bit findings in the command (CCL work; SemanticLayerPlan, once in the way, finished 2026-12-06).
   12. B3, as question 2 is answered.

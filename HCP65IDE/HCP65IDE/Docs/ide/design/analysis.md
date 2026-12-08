@@ -843,7 +843,8 @@ mbProjectFiles).  Of the 21 left at HEAD, 18 are kept safe by order, the reader'
 (W13's shape, suppressed saying why: the IDE's edited files and edits jobs, the emulator's runner settings and the
 video board, changed by the window only in a reset with the runner paused), 2 are real (the emulator's sound mixer
 reading the audio board's rate while it is reset, and its screen reading the video board's frame count without the
-frame lock) and 1 wrong (a query's own field read before the index's lock is taken).  Review.
+frame lock; both fixed since, HCP65 cc57361) and 1 wrong (a query's own field read before the index's lock is
+taken).  Review.
 
 ## Threads
 
