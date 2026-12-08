@@ -705,9 +705,92 @@ int CModel::FindProjectOfFile(void)\n\
 void CModel::StartJobs(void) { mcEdits.Run(&ParseJob, this); }\n");
 
 	AssertString("\
-Files.cpp:20:12: note: [LockConsistency] CModel::mcProjectFiles is written on Window, in CModel::FindProjectFiles() (Files.cpp:36), and read on Edits, in CModel::FindProjectOfFile() (Files.cpp:49), with no lock held at both.  Hold one lock over both, or, if one thread waits for the other first, suppress this saying why.\n\
+Files.cpp:20:12: note: [LockConsistency] CModel::mcProjectFiles is written on Window, in CModel::FindProjectFiles() (Files.cpp:36), and read on Edits, in CModel::FindProjectOfFile() (Files.cpp:49), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
 Analysed 1 files: 0 warnings, 1 for review, 1 suppressed.\n\
   LockConsistency (review): 1, 1 suppressed\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field written where the other thread is quiet isn't reported: after
+// a wait for the edits thread and before its next job (miWaited), from
+// the program's entry before the runner starts (miBefore), in a pause
+// (miPaused).  One written after the job is given (miAfterRun), or from
+// a menu while the runner runs (miMenu), is (step 27).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencyOrder(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Order.cpp", THREAD_ROLE_PRELUDE "\
+#define THREAD_RESUMES(Name) static_assert(sizeof(SThreadName_##Name*) != 0, \"Thread resumes\")\n\
+class CMutex { public: void Lock(void); void Unlock(void); };\n\
+THREAD_NAME(Edits);\n\
+THREAD_NAME(Runner);\n\
+class CRunner\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Runner);\n\
+	CNativeThread	mcThread;\n\
+	CMutex			mcMutex;\n\
+	int				miBefore;\n\
+	int				miPaused;\n\
+	int				miMenu;\n\
+\n\
+	void	Begin(void);\n\
+	THREAD_WAITS(Runner);\n\
+	void	Pause(void);\n\
+	THREAD_RESUMES(Runner);\n\
+	void	Resume(void);\n\
+	void	SetBefore(void);\n\
+	void	SetPaused(void);\n\
+	void	SetMenu(void);\n\
+	void	Step(void);\n\
+};\n\
+void RunnerThread(void* pvData) { ((CRunner*)pvData)->Step(); }\n\
+void CRunner::Begin(void) { mcThread.Start(RunnerThread, this); }\n\
+void CRunner::Pause(void) { }\n\
+void CRunner::Resume(void) { }\n\
+void CRunner::SetBefore(void) { miBefore = 1; }\n\
+void CRunner::SetPaused(void) { miPaused = 1; }\n\
+void CRunner::SetMenu(void) { miMenu = 1; }\n\
+void CRunner::Step(void) { miBefore++;  miPaused++;  miMenu++; }\n\
+class CModel\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Edits);\n\
+	CWorkerThreadJobs	mcEdits;\n\
+	CMutex				mcMutex;\n\
+	int					miWaited;\n\
+	int					miAfterRun;\n\
+\n\
+	void	Process(void);\n\
+	void	Parse(void);\n\
+};\n\
+void EditsJob(void* pvData) { ((CModel*)pvData)->Parse(); }\n\
+void CModel::Process(void)\n\
+{\n\
+	mcEdits.Wait();\n\
+	miWaited = 1;\n\
+	mcEdits.Run(&EditsJob, this);\n\
+	miAfterRun = 1;\n\
+}\n\
+void CModel::Parse(void) { miWaited++;  miAfterRun++; }\n\
+void Reset(CRunner* pcRunner) { pcRunner->Pause(); pcRunner->SetPaused(); pcRunner->Resume(); }\n\
+void Menu(CRunner* pcRunner) { pcRunner->SetMenu(); }\n\
+int main(void) { CRunner cRunner; cRunner.SetBefore(); cRunner.Begin(); return 0; }\n");
+
+	AssertString("\
+Order.cpp:24:9: note: [LockConsistency] CRunner::miMenu is written on Window, in CRunner::SetMenu() (Order.cpp:42), and written on Runner, in CRunner::Step() (Order.cpp:43), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Order.cpp:51:10: note: [LockConsistency] CModel::miAfterRun is written on Window, in CModel::Process() (Order.cpp:62), and written on Edits, in CModel::Parse() (Order.cpp:64), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  LockConsistency (review): 2\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }
@@ -768,7 +851,7 @@ int CBoard::GetFrame(void)\n\
 void CBoard::StartRunner(void) { mcRunner.Run(&RunJob, this); }\n");
 
 	AssertString("\
-Board.cpp:21:10: note: [LockConsistency] CBoard::miLast is written on Runner, in CBoard::EndFrame() (Board.cpp:32), and read on Window, in CBoard::GetFrame() (Board.cpp:47), with no lock held at both.  Hold one lock over both, or, if one thread waits for the other first, suppress this saying why.\n\
+Board.cpp:21:10: note: [LockConsistency] CBoard::miLast is written on Runner, in CBoard::EndFrame() (Board.cpp:32), and read on Window, in CBoard::GetFrame() (Board.cpp:47), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
 Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
   LockConsistency (review): 1\n", cText.Run(&sz));
 	sz.Kill();
@@ -857,6 +940,7 @@ void TestThreadRole(void)
 	TestLockConsistencyThreads();
 	TestLockConsistencyNofM();
 	TestLockConsistencyEarlyUnlock();
+	TestLockConsistencyOrder();
 
 	TestStatistics();
 }

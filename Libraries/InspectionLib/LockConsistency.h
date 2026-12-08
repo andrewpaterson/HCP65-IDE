@@ -51,14 +51,15 @@ typedef CArrayTemplate<SLockConsistencyAccess>	CArrayLockConsistencyAccesses;
 //A field used on two threads, written on at least one, with no lock held at both (RacerD's rule; CommonLibraries'
 //ThreadSafetyPlan.txt step 26, the IDE's F6: CIDECodeModel::mcProjectFiles filled on the window's thread and read on
 //the edits thread), if its class means to be used by threads (RacerD's too): it or a base has a lock field, or a use is
-//under a lock.  The threads are CThreadModel's; the locks a CMutex's, CSpinLock's or CRecursiveLock's field between its
+//under a lock.  Not if one of them is made where the other's thread is quiet (CThreadModel's order, step 27): before it
+//is started, or after it is waited for and before it is given work again.  The threads are CThreadModel's; the locks a CMutex's, CSpinLock's or CRecursiveLock's field between its
 //Lock (or LockShared) and its Unlock in the same function (an Unlock leaving early, another after it, doesn't end it).
 //A field whose uses are all on one thread is reported, Engler's N of M, if it is used under a lock in 3 places or more
 //and without one in a third as many or fewer.  A field is written where it is assigned, or is the object of a call
 //through . (not ->, which changes what it points to) whose name doesn't start as a getter's (Get, Num, Is...): the
 //index can't tell a member function that changes its object.  Init, Kill, constructors and destructors are left out (no
 //thread runs yet), as are the locks and the thread objects themselves.  Reported at the field's declaration, so a field
-//kept safe by order is suppressed there, saying why.
+//kept safe in a way the check doesn't see (an object handed over, a loop) is suppressed there, saying why.
 class CLockConsistency : public CInspection
 {
 protected:
@@ -84,6 +85,7 @@ protected:
 	bool			IsLockingClass(CCPPIndex* pcIndex, int32 iClass);
 	int32			FindFieldClass(CCPPIndex* pcIndex, CCPPIndexSymbol* pcField);
 	bool			ShareLock(SLockConsistencyAccess* psLeft, SLockConsistencyAccess* psRight);
+	bool			IsOrdered(CThreadModel* pcModel, SLockConsistencyAccess* psLeft, int32 iLeftThread, SLockConsistencyAccess* psRight, int32 iRightThread);
 	void			ReportRace(CAnalysis* pcAnalysis, CThreadModel* pcModel, SLockConsistencyAccess* psWrite, int32 iWriteThread, SLockConsistencyAccess* psOther, int32 iOtherThread);
 	void			ReportUnlocked(CAnalysis* pcAnalysis, CThreadModel* pcModel, size uiFirst, size uiEnd);
 	void			AppendAccess(CCPPIndex* pcIndex, SLockConsistencyAccess* psAccess, CChars* pszDest);

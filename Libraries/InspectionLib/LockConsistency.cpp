@@ -488,9 +488,10 @@ bool CLockConsistency::IsWrite(CCPPIndex* pcIndex, CThreadModel* pcModel, size u
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A write on one thread and a use on another with no lock held at both is
-// reported, the first such pair; else, a field whose uses are all on one
-// thread may be reported for a lock left out (N of M).
+// A write on one thread and a use on another with no lock held at both,
+// neither made where the other's thread is quiet, is reported, the first
+// such pair; else, a field whose uses are all on one thread may be
+// reported for a lock left out (N of M).
 //
 //////////////////////////////////////////////////////////////////////////
 void CLockConsistency::InspectField(CAnalysis* pcAnalysis, CThreadModel* pcModel, size uiFirst, size uiEnd)
@@ -553,7 +554,7 @@ void CLockConsistency::InspectField(CAnalysis* pcAnalysis, CThreadModel* pcModel
 				}
 				for (iOtherThread = 0; iOtherThread < (int32)pcModel->NumThreads(); iOtherThread++)
 				{
-					if ((iOtherThread != iWriteThread) && (iOtherThreads & CThreadModel::ThreadBit(iOtherThread)))
+					if ((iOtherThread != iWriteThread) && (iOtherThreads & CThreadModel::ThreadBit(iOtherThread)) && !IsOrdered(pcModel, psWrite, iWriteThread, psOther, iOtherThread))
 					{
 						ReportRace(pcAnalysis, pcModel, psWrite, iWriteThread, psOther, iOtherThread);
 						return;
@@ -562,6 +563,23 @@ void CLockConsistency::InspectField(CAnalysis* pcAnalysis, CThreadModel* pcModel
 			}
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One access is made where the other's thread is quiet (not started, or
+// waited for and not given work since: CThreadModel's order), so they
+// can't meet.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLockConsistency::IsOrdered(CThreadModel* pcModel, SLockConsistencyAccess* psLeft, int32 iLeftThread, SLockConsistencyAccess* psRight, int32 iRightThread)
+{
+	if (pcModel->GetQuietAt(psLeft->iFunction, iLeftThread, psLeft->uiFile, psLeft->iLine, psLeft->iColumn) & CThreadModel::ThreadBit(iRightThread))
+	{
+		return true;
+	}
+	return (pcModel->GetQuietAt(psRight->iFunction, iRightThread, psRight->uiFile, psRight->iLine, psRight->iColumn) & CThreadModel::ThreadBit(iLeftThread)) != 0;
 }
 
 
@@ -705,7 +723,7 @@ void CLockConsistency::ReportRace(CAnalysis* pcAnalysis, CThreadModel* pcModel, 
 	szMessage.Append(pcModel->GetThreadName(iOtherThread));
 	szMessage.Append(", in ");
 	AppendAccess(pcIndex, psOther, &szMessage);
-	szMessage.Append(", with no lock held at both.  Hold one lock over both, or, if one thread waits for the other first, suppress this saying why.");
+	szMessage.Append(", with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.");
 	Report(pcAnalysis, psWrite->iField, &szMessage);
 	szMessage.Kill();
 }
