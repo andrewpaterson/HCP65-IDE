@@ -23,7 +23,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayUint32.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "CppCompilerLib/CPP65DebugWatch.h"
+#include "CppCompiler65Lib/CPP65DebugWatch.h"
 #include "IDEDebugger.h"
 
 

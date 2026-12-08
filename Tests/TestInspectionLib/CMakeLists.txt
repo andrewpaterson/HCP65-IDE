@@ -1,6 +1,6 @@
 # Linux build of TestInspectionLib (BaseLib + TestLib + StandardLib + ThreadLib + MicroprocessorLib + AssemblerLib +
-# Assembler65Lib + CppCompilerLib + VisualStudioLib + BuildLib + IndexLib (its includes checks read the workspace) +
-# InspectionLib + TestInspectionLib).
+# Assembler65Lib + CppCompilerLib + CppCompiler65Lib + VisualStudioLib + BuildLib + IndexLib (its includes checks read
+# the workspace) + InspectionLib + TestInspectionLib).
 #
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:
@@ -27,7 +27,7 @@ project(TestInspectionLib CXX)
 get_filename_component(IDE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
 
-# Assembler65Lib (which CppCompilerLib's HCP65 compiler uses) is in the HCP65 repository, beside CommonLibraries.
+# Assembler65Lib and CppCompiler65Lib (the HCP65 compiler's) are in the HCP65 repository, beside CommonLibraries.
 set(HCP65_LIBRARIES_DIR "${CODAPHELA_ROOT}/HCP65/Libraries")
 
 codaphela_options("${COMMON_DIR}" "${HCP65_LIBRARIES_DIR}" "${IDE_ROOT}/Libraries")

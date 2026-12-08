@@ -49,7 +49,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/DockPane.h"
 #include "WindowLib/LineZones.h"
 #include "CppCompilerLib/CPPHighlighter.h"
-#include "CppCompilerLib/CPP65ListingIndex.h"
+#include "CppCompiler65Lib/CPP65ListingIndex.h"
 #include "GitLib/GitStatus.h"
 #include "GitLib/GitLineChanges.h"
 #include "IDEListingSource.h"

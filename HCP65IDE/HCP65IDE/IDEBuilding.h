@@ -30,7 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEBuildConfigurationsDialog.h"
 #include "WindowLib/DockManager.h"
 #include "WindowLib/CommandSet.h"
-#include "CppCompilerLib/CPP65ListingIndex.h"
+#include "CppCompiler65Lib/CPP65ListingIndex.h"
 #include "IDEBuildPane.h"
 #include "IDEMessageOutput.h"
 #include "BuildLib/WorkspaceBuild.h"

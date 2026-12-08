@@ -2,7 +2,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/TextFile.h"
-#include "CppCompilerLib/CPP65ListingIndex.h"
+#include "CppCompiler65Lib/CPP65ListingIndex.h"
 #include "BuildLib/SolutionBuild.h"
 #include "BuildLib/BuildWorkspace.h"
 #include "BuildLib/BuildUpToDate.h"

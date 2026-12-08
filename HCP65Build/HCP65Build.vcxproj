@@ -94,6 +94,9 @@
     <ProjectReference Include="..\..\CommonLibraries\Libraries\CppCompilerLib\CppCompilerLib.vcxproj">
       <Project>{4d010c1e-4dce-4271-9b1c-87bbf0bc761c}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\HCP65\Libraries\CppCompiler65Lib\CppCompiler65Lib.vcxproj">
+      <Project>{d6b1c9a2-65c8-4e5a-9b3f-1c0a8e6f5d21}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\..\HCP65\Libraries\Assembler65Lib\Assembler65Lib.vcxproj">
       <Project>{785fc14c-ccfc-45f8-bf51-2fd3049cea4a}</Project>
     </ProjectReference>

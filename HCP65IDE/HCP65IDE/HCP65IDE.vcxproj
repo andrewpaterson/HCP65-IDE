@@ -468,6 +468,9 @@
     <ProjectReference Include="..\..\..\CommonLibraries\Libraries\CppCompilerLib\CppCompilerLib.vcxproj">
       <Project>{4d010c1e-4dce-4271-9b1c-87bbf0bc761c}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\HCP65\Libraries\CppCompiler65Lib\CppCompiler65Lib.vcxproj">
+      <Project>{d6b1c9a2-65c8-4e5a-9b3f-1c0a8e6f5d21}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\..\..\CommonLibraries\Libraries\EmulatorDebugLib\EmulatorDebugLib.vcxproj">
       <Project>{f13e4923-1574-4f23-984b-ae4b0b4e7d24}</Project>
     </ProjectReference>

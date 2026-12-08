@@ -1,8 +1,8 @@
 # Building Programs
 
 <!-- cpp
-#include "CppCompilerLib/CPP65Builder.h"
-#include "CppCompilerLib/CPPTargetW65C816.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPPTargetW65C816.h"
 char*	szLibc65;
 char*	szCommonLibraries;
 char*	szDirectory;
