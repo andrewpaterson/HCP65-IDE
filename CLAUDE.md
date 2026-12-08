@@ -48,7 +48,8 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
 - Plans beside the code in `HCP65IDE/HCP65IDE`, still being built from: `NextIDEWork.txt` (what's missing),
   `IDEDocsPlan.txt` (the compiler's parts only the IDE uses, written up in the IDE's pages, and the pages' pictures),
   `Navigation.txt` (the IntelliJ navigation gap list), `Refactorings.txt`, `GettersNotConst.txt` (questions for the
-  user).  Finished and kept only as the record the code cites (a note at the end names the page; don't add to them):
+  user), `IncludesPlan.txt` (Optimise #includes put right).  Finished and kept only as the record the code cites
+  (a note at the end names the page; don't add to them):
   `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`, `EndOfPlanTasks.txt`,
   `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerFPlan.txt`, `DebuggerFixesPlan.txt`, `DebuggerGapsPlan.txt`.
 

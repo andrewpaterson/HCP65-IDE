@@ -1,0 +1,159 @@
+Optimise #includes put right (plan, 2026-12-08)
+===============================================
+
+2026-12-08: "Plan out fixes to improve the #include optimser."
+
+Optimise #includes was run file by file over CommonLibraries, HCP65-IDE, HCP65, LogiCim and HCP65-Sculpt (commits
+CommonLibraries 4dcc04d10, HCP65-IDE efacb4b, HCP65 a127cf7, LogiCim 1b016e9, HCP65-Sculpt cfa67ea).  Its first
+result had 2636 compile errors; most were put back by a script that restored the removed #include nearest each error,
+and the rest by hand.  What it got wrong is below, each with its cause in the code.  IncludeHygiene (InspectionLib)
+finds unused #includes through the same CWorkspaceIndex::FindNeeds, so it shares the faults of part C.
+
+Nothing here is a go-ahead: each step is built only when the user says so, and the questions at the end are theirs,
+asked one at a time.  Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise; CCL is
+CommonLibraries/Libraries/CppCompilerLib.  Checked against the code on 2026-12-08 at HCP65-IDE efacb4b.
+
+
+What went wrong, and why
+------------------------
+
+1. Names it didn't see.  A name used only in a macro's body (ScratchPad.h's macro uses MB from Numbers.h), in a
+   template's body, or in code an #if leaves out, isn't a need, so the #include it comes from was removed.
+   - Macro bodies: CCPPIndex::Gather (CCL CPPIndex.cpp) drops every token a macro expansion made unless it declares
+     something ("Names from macro bodies are where the macro is defined, not used, so they are left out").  The
+     header defining the macro never needs what the body names.  CIncludeGraph::FindUsedMacro only keeps an
+     #include whose macros the file uses, not one whose names the file's own macros use.
+   - Template bodies: a name the type checker resolves only in an instance is flagged CPPIF_INSTANCE, and
+     FindNeedsHeld skips it for the template's file ("the #include goes where the instance is").  A name that
+     resolves to the same thing in every instance is skipped too.
+   - Code an #if leaves out: the parse sees one configuration (GCC).  VcxPath.cpp's #include of WindowsHeaders.h was
+     used only under _WIN32 and was removed.
+   - Enumerators: some uses were missed too.  The cases weren't recorded; step A1 finds them again.
+
+2. Forward declarations where the whole class is needed.  IsOnlyPointedTo (IDEIncludes.cpp) only looks at the token
+   after each name: a name followed by * or & is "only pointed to".  The code that then needs the class complete
+   isn't looked at: a CDerived* converted to a CBase*, sizeof inside a macro, delete.  The trial check didn't catch
+   it either (step D1 finds which of these the type checker doesn't report).
+
+3. #includes put inside a string.  FindIncludeDirectives (IndexLib WorkspaceIncludes.cpp) reads the text a line at a
+   time, so a string continued with backslashes whose lines start with #include (TestPreprocessor.cpp, line 803)
+   looks like #include directives.  Optimise put new #includes among them.
+
+4. Code included as text.  TypeConverter.cpp's #include of TypeConverter_Mapping.inl, BuildOptionEdits.cpp's of
+   BuildOptionsMSVC.inc, and TestCPP65Generator.cpp's #includes inside function bodies (X-macros) were removed:
+   nothing in them is "named", because they are code, not declarations.  TestTypeConverter failed 109 times.
+
+5. Dependants and macros.  When a header's #include goes, FindDependants gives the files that include the header an
+   #include for the names they lose, not for the macros they lose.
+
+6. Test data.  TestProject's input files (TestHeader.h, TestUnit1.cpp, TestUnit2.cpp, TestUnit4.cpp) were
+   optimised: a test reads their #includes.  And a test program inside a string (TestCPPW65C816.cpp) used
+   CCalculatorSymbols through Calculator.h, which now forward-declares it: nothing can see into the string.
+
+7. The net is the file and its unit.  CountPlanErrors checks only the file, in the one unit that includes it.  The
+   files that include a header, and the dependants given #includes, aren't checked ("Not done" in
+   Docs/ide/refactoring/includes.md).  So every fault above reached the build.
+
+
+Part A: the faults as checks, first
+-----------------------------------
+
+A1. One IDE check per fault in Checks/IDEChecksAreas/refactoring.py, beside includes-optimise, in MakeIncludesCopy's
+    solution: a macro body, a template body, an #ifdef _WIN32 use, an enumerator, a base conversion, sizeof in a
+    macro, a continued string of #include lines, an .inl, an #include inside a function, a dependant losing a macro,
+    and a header whose includer breaks.  Each fails now; each step below makes its own pass.  The ones FindNeeds
+    decides go in TestInspectionLib's TestIncludeChecks.cpp too, for IncludeHygiene.
+
+
+Part B: leave alone what it can't judge (small, and the most damage avoided)
+----------------------------------------------------------------------------
+
+B1. An #include of a file that isn't a header (.inl, .inc, .def, .cpp: FindSourceFileKind isn't SFK_Header), and one
+    inside braces (a function's body, a class's), is IDE_INCLUDE_LEFT: "code included as text".  FindIncludesIn
+    counts braces as it counts #if depth, skipping strings and comments.  Fault 4.  IncludeHygiene the same.
+
+B2. FindIncludeDirectives skips lines that are inside a string (continued with a backslash), a raw string, or a
+    /* */ comment.  The text scan stays: it has to work on files that don't parse.  Fault 3.
+
+B3. Test data left alone (fault 6, first half): how a file is marked is question 1.
+
+
+Part C: see the names it misses
+-------------------------------
+
+C1. The word net.  Before an #include is removed or made forward declarations, the file's text is searched for
+    the names that come from it: every class, free function, global, enumerator, typedef and macro declared in
+    what the #include reaches, as a whole word, outside comments and strings, in all of the text: macro bodies,
+    template bodies and code an #if leaves out included.  If one is there and FindNeeds didn't count it, the
+    #include is kept: "CWide is named in a macro" (or "...in code an #if leaves out").  Members aren't searched
+    for (Init would keep everything).  This covers faults 1 and 5 by text, as FindUsedMacro already does for
+    macros.  It keeps some #includes that could go; question 2 is how strict it is.
+
+C2. Macro bodies in the index (CCL CPPIndex.cpp): a token a macro body made, which resolves where the macro is used,
+    becomes a reference flagged CPPIF_MACRO_BODY at the macro's #define line.  The macro's file then needs its
+    header, and Find Usages shows the use in the body.  C1 already keeps these #includes; C2 makes it a need rather
+    than a guess, and lets Optimise add the #include a macro's header lacks.
+
+C3. Template bodies (CCL CPPIndex.cpp, IndexLib FindNeedsHeld): a name in a template's body that resolves to the
+    same symbol in every instance indexed isn't CPPIF_INSTANCE, so its file needs it.  Only the names that differ by
+    instance stay with the instances.
+
+C4. Dependants and macros: FindDependants also gives a dependant the #include of a macro it uses that it no longer
+    reaches (FindUsedMacro run over what the removed #include reached).  Fault 5.
+
+
+Part D: forward declarations only where they compile
+----------------------------------------------------
+
+D1. Find which uses of an incomplete class the type checker doesn't report: a pointer converted to a base's,
+    static_cast between them, delete, member access through the pointer, by value as a template's argument.  Those
+    are errors in C++ and the compiler should give them, so the fix is in CCL's type checker (CPPTypeChecker and
+    its conversions).  The trial check then catches the forward declaration and keeps the #include.
+
+D2. IsOnlyPointedTo asks the semantic pass, not the next token: a class is only pointed to when no expression in the
+    file converts, deletes or measures a pointer to it, macro expansions included (CIDERefactorUnit's semantic pass
+    has each expression's type).  Fault 2.
+
+
+Part E: a wider net
+-------------------
+
+E1. The files changed are all checked: the dependants given #includes, and for a header, the units of the solution
+    that include it directly, each in its own project (up to a limit; question 3).  More errors in any, and the
+    #includes that went are tried back one at a time, as for the file.  Fault 7, and the safety net for whatever
+    parts B to D miss.
+
+E2. A check of the test strings (fault 6, second half) isn't possible from the code model.  Analyse could list the
+    strings that write #include "<header>" of a header Optimise changed.  Low value; left unless the user wants it.
+
+
+Part F: the record
+------------------
+
+F1. Docs/ide/refactoring/includes.md: "Left alone" gets code included as text, #includes inside braces and the test
+    data; "Not done" loses what E1 checks.  Docs/ide/design/refactoring.md's limits the same.  The InspectionLib
+    page for IncludeHygiene's share.
+
+
+The order
+---------
+
+A1, then B1 and B2 (each a day or less, and they remove the worst faults), C1 and C4, E1, then D1, D2, C2 and C3
+(the compiler and index changes).  After each part, Optimise is run over the solutions again as on 2026-12-08: syntax
+compile of every file from each project's compile_commands.json, the MinGW compile compared, generated code compared
+(-O0, __LINE__ and __FILE__ fixed), the 40 projects built and the suites run.  The scripts that did it were scratch
+and are gone with the session's scratchpad unless question 4 keeps them.
+
+
+Questions (the user's, one at a time)
+-------------------------------------
+
+1. How is a file marked as test data Optimise leaves alone?  Recommended: a solution setting, a list of folders and
+   files (TestCppCompilerLib's TestUnit*.cpp and TestHeader*.h first), shown in Settings.  Or a comment in the file.
+2. The word net (C1): kept on, so an #include is never removed while a name from it is written in the file?
+   Recommended: yes, it keeps a few that could go, and none that are needed are lost.
+3. E1's limit on the units checked for a header: recommended 20, the units nearest the header first; a header used
+   everywhere (BaseLib's) would otherwise check hundreds.
+4. Keep the whole-tree verification scripts (Optimise over a solution, the syntax, MinGW and generated-code
+   comparisons) as a tool beside the IDE checks?  And a command Optimise #includes in Project/Solution?  Recommended:
+   the scripts yes, the command after parts B to E.

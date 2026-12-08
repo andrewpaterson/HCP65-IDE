@@ -637,6 +637,7 @@
     <None Include="EndOfPlanTasks.txt" />
     <None Include="GettersNotConst.txt" />
     <None Include="IDEDocsPlan.txt" />
+    <None Include="IncludesPlan.txt" />
     <None Include="MarkdownPreviewPlan.txt" />
     <None Include="Navigation.txt" />
     <None Include="NavigationGapsPlan.txt" />
