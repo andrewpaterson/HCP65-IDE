@@ -262,6 +262,136 @@ Job(void*): Edits\n", sz.Text());
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A job waiting for its own thread: directly, through a wrapper, through
+// a virtual's override, as a job handed on (THREAD_RUNS) and through a
+// pool given to a library.  Not a job waiting for another pool, nor the
+// window waiting for one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadRoleWaits(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "ThreadRole");
+	cText.Add("Jobs.cpp", THREAD_ROLE_PRELUDE "\
+THREAD_NAME(Edits);\n\
+THREAD_NAME(Indexing);\n\
+THREAD_NAME(Pool);\n\
+class CBake\n\
+{\n\
+public:\n\
+	CJobs*	mpcJobs;\n\
+\n\
+	void	SetJobs(CJobs* pcJobs);\n\
+	void	Bake(void);\n\
+};\n\
+void BakeRow(void* pvData) { }\n\
+void CBake::SetJobs(CJobs* pcJobs) { mpcJobs = pcJobs; }\n\
+void CBake::Bake(void) { mpcJobs->Run(&BakeRow, this); mpcJobs->Wait(); }\n\
+class CModel\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Edits);\n\
+	CWorkerThreadJobs	mcEdits;\n\
+	THREAD_ROLE(Indexing);\n\
+	CWorkerThreadJobs	mcIndex;\n\
+	THREAD_ROLE(Pool);\n\
+	CWorkerThreadJobs	mcPool;\n\
+	CBake				mcBake;\n\
+\n\
+			void	StartJobs(void);\n\
+			void	WaitForEdits(void);\n\
+	THREAD_RUNS(Edits);\n\
+			void	RunEditsJob(JobFunction fJob, void* pvData);\n\
+	virtual	void	WaitForUsers(void);\n\
+};\n\
+class CCodeModel : public CModel\n\
+{\n\
+public:\n\
+	void	WaitForUsers(void) override;\n\
+};\n\
+void DirectJob(void* pvData) { ((CModel*)pvData)->mcEdits.Wait(); }\n\
+void WrapperJob(void* pvData) { ((CModel*)pvData)->WaitForEdits(); }\n\
+void VirtualJob(void* pvData) { ((CModel*)pvData)->WaitForUsers(); }\n\
+void TyperJob(void* pvData) { ((CModel*)pvData)->WaitForEdits(); }\n\
+void PoolJob(void* pvData) { ((CModel*)pvData)->mcBake.Bake(); }\n\
+void IndexJob(void* pvData) { ((CModel*)pvData)->WaitForEdits(); }\n\
+void CModel::StartJobs(void)\n\
+{\n\
+	mcBake.SetJobs(&mcPool);\n\
+	mcEdits.Run(&DirectJob, this);\n\
+	mcEdits.Run(&WrapperJob, this);\n\
+	mcEdits.Run(&VirtualJob, this);\n\
+	mcIndex.Run(&IndexJob, this);\n\
+	mcPool.Run(&PoolJob, this);\n\
+}\n\
+void CModel::WaitForEdits(void) { mcEdits.Wait(); }\n\
+void CModel::RunEditsJob(JobFunction fJob, void* pvData) { mcEdits.Run(fJob, pvData); }\n\
+void CModel::WaitForUsers(void) { }\n\
+void CCodeModel::WaitForUsers(void) { WaitForEdits(); }\n\
+void Typer(CModel* pcModel) { pcModel->RunEditsJob(&TyperJob, pcModel); }\n\
+void Save(CModel* pcModel) { pcModel->WaitForEdits(); }\n");
+
+	AssertString("\
+Jobs.cpp:25:65: note: [ThreadRole] PoolJob(void*) runs on Pool and waits for every job on Pool, itself among them, so it never finishes: PoolJob(void*) (Jobs.cpp:52) -> CBake::Bake() (Jobs.cpp:25), which waits for Pool (Jobs.cpp:25).  Wait for Pool only from other threads: give the job what it waits for.\n\
+Jobs.cpp:48:59: note: [ThreadRole] DirectJob(void*) runs on Edits and waits for every job on Edits, itself among them, so it never finishes: DirectJob(void*) (Jobs.cpp:48), which waits for Edits (Jobs.cpp:48).  Wait for Edits only from other threads: give the job what it waits for.\n\
+Jobs.cpp:49:52: note: [ThreadRole] WrapperJob(void*) runs on Edits and waits for every job on Edits, itself among them, so it never finishes: WrapperJob(void*) (Jobs.cpp:49) -> CModel::WaitForEdits() (Jobs.cpp:63), which waits for Edits (Jobs.cpp:63).  Wait for Edits only from other threads: give the job what it waits for.\n\
+Jobs.cpp:51:50: note: [ThreadRole] TyperJob(void*) runs on Edits and waits for every job on Edits, itself among them, so it never finishes: TyperJob(void*) (Jobs.cpp:51) -> CModel::WaitForEdits() (Jobs.cpp:63), which waits for Edits (Jobs.cpp:63).  Wait for Edits only from other threads: give the job what it waits for.\n\
+Jobs.cpp:66:39: note: [ThreadRole] VirtualJob(void*) runs on Edits and waits for every job on Edits, itself among them, so it never finishes: VirtualJob(void*) (Jobs.cpp:50) -> CCodeModel::WaitForUsers() (Jobs.cpp:66) -> CModel::WaitForEdits() (Jobs.cpp:63), which waits for Edits (Jobs.cpp:63).  Wait for Edits only from other threads: give the job what it waits for.\n\
+Analysed 1 files: 0 warnings, 5 for review, 0 suppressed.\n\
+  ThreadRole (review): 5\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A mark in a function's body, or before no declaration, and a function
+// running on a thread its THREAD_ON marks don't name.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadRoleMarks(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "ThreadRole");
+	cText.Add("Marks.cpp", THREAD_ROLE_PRELUDE "\
+THREAD_NAME(Edits);\n\
+class CView\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Edits);\n\
+	CWorkerThreadJobs	mcEdits;\n\
+\n\
+	void	Begin(void);\n\
+	THREAD_ON(Window);\n\
+	void	Draw(void);\n\
+	THREAD_ON(Edits);\n\
+	void	Parse(void);\n\
+	THREAD_ON(Window);\n\
+};\n\
+void EditsJob(void* pvData) { ((CView*)pvData)->Draw(); ((CView*)pvData)->Parse(); }\n\
+void CView::Begin(void) { THREAD_ON(Window); mcEdits.Run(&EditsJob, this); Parse(); }\n\
+void CView::Draw(void) { }\n\
+void CView::Parse(void) { }\n");
+
+	AssertString("\
+Marks.cpp:21:7: note: [ThreadRole] CView::Draw() is marked THREAD_ON for Window but runs on Edits: EditsJob(void*) (Marks.cpp:26) -> CView::Draw() (Marks.cpp:28).  Mark the thread too, or call it only from the threads it is marked for.\n\
+Marks.cpp:23:7: note: [ThreadRole] CView::Parse() is marked THREAD_ON for Edits but runs on Window, called by a function no thread is started in.  Mark the thread too, or call it only from the threads it is marked for.\n\
+Marks.cpp:24:2: note: [ThreadRole] THREAD_ON(Window) marks nothing: no declaration follows it.  Move it to the line above the declaration it is about.\n\
+Marks.cpp:27:27: note: [ThreadRole] THREAD_ON(Window) is in a function's body, where it marks nothing.  Move it to the line above the declaration it is about.\n\
+Analysed 1 files: 0 warnings, 4 for review, 0 suppressed.\n\
+  ThreadRole (review): 4\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadRole(void)
@@ -271,6 +401,8 @@ void TestThreadRole(void)
 	TestThreadModelStarts();
 	TestThreadModelHandedOn();
 	TestThreadModelManyOverrides();
+	TestThreadRoleWaits();
+	TestThreadRoleMarks();
 
 	TestStatistics();
 }
