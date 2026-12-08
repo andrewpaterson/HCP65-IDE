@@ -38,6 +38,10 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SymbolTable.h"
 #include "ReferenceResolver.h"
 #include "DocsSite.h"
+#include "BaseLib/ThreadRole.h"
+
+
+THREAD_NAME(Indexing);		//The workspace's indexing threads, CWorkspaceIndex::mcJobs.
 
 
 //A problem a build would give in one file of a unit: a preprocessor's message, the parser's or a check's error, or a
@@ -158,6 +162,7 @@ protected:
 
 	CCPPIndex					mcIndex;
 	CMutex						mcIndexMutex;			//The index and the counts.
+	THREAD_ROLE(Indexing);
 	CWorkerThreadJobs			mcJobs;
 	bool						mbJobs;
 	int							miThreads;				//The worker threads StartIndexing runs (SetThreads).

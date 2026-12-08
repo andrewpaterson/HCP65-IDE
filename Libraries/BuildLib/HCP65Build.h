@@ -25,6 +25,11 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/CPP65Builder.h"
 #include "Build.h"
 #include "HCP65BuildDescription.h"
+#include "BaseLib/ThreadRole.h"
+
+
+THREAD_NAME(Build);			//An HCP65 build's thread, CHCP65Build::mcThread.
+THREAD_NAME(BuildUnits);	//The threads it compiles the units on, CHCP65Build::mcJobs.
 
 
 #define HCP65_BUILD_MAP_EXTENSION	".map"		//The linker's map, beside the program (the IDE profiles by it).
@@ -46,7 +51,9 @@ protected:
 	CChars					mszLibc65;
 	CArrayChars				maszLibc65Includes;	//The Libc65 project's include directories, when it is the solution's.
 	CCPP65Builder			mcBuilder;
+	THREAD_ROLE(BuildUnits);
 	CWorkerThreadJobs		mcJobs;
+	THREAD_ROLE(Build);
 	CNativeThread			mcThread;
 	volatile bool			mbCompiled;		//Set by the thread when it has finished.
 	bool					mbResult;

@@ -47,6 +47,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDERenameAssembly.h"
 #include "IDEOutline.h"
 #include "InspectionLib/Analysis.h"
+#include "BaseLib/ThreadRole.h"
+
+
+THREAD_NAME(Edits);		//The IDE's edits thread, CIDECodeModel::mcEdits.
 
 
 //A place found in the index, copied out of it for the editor.
@@ -283,6 +287,7 @@ class CIDECodeModel : public CWorkspaceIndex
 friend class CIDERefactorUnit;
 protected:
 
+	THREAD_ROLE(Edits);
 	CWorkerThreadJobs	mcEdits;				//The edits thread: one, working out the edited files away from the UI thread.
 	bool				mbEdits;				//It has been started.
 	CArrayIDEEditedFiles	mapsEdited;			//The files given it, until they are taken.
@@ -307,6 +312,7 @@ public:
 	bool	IsProcessingEditedFiles(void);
 	bool	HasEditedFiles(void);
 	void	RunEditsThread(void);
+	THREAD_RUNS(Edits);
 	size	RunEditsJob(JobFunction fJob, void* pvData);
 	bool	IsEditsJobDone(size uiJob);
 	void	RunEditsThreadJob(void);
