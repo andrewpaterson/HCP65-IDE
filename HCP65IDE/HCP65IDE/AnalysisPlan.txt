@@ -1064,8 +1064,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
   12. B3, as question 2 is answered.
 Each check's precision is measured on this code (a sample of its findings read) before it goes in, and a check
 comes in as Review until it is precise enough to be a Warning.
-As plans of their own, not the command's (Step 0b S5's K6 and K7): ThreadRole; differential testing of the
-compilers (Csmith, YARPGen, EMI against g++ in the emulators); mutation testing (Mull, which needs a clang build).
+As plans of their own, not the command's (Step 0b S5's K6 and K7): ThreadRole (CommonLibraries ThreadSafetyPlan.txt
+step 26, open since 2026-12-08); differential testing of the compilers (Csmith, YARPGen, EMI against g++ in the
+emulators); mutation testing (Mull, which needs a clang build).
 
 Later (the inspections): A's framework as you type; Inspect Code with a scope; C's before and after and the change
 inspections with R4, and -changes for hcp65index; R5's hcp65index -similar; D's fixes (Replace with Call, Merge
