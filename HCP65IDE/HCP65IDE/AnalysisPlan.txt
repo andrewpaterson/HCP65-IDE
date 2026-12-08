@@ -1061,6 +1061,12 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      236 and 1,982 without tests.  Of two samples of 20, 8 real, 19 small, 13 right as they were, none wrong; the
      readers' rule, a pair differing mostly in which names it uses is a family's (wrappers, field lists) and its
      bodies aren't reported, left 172 and 1,091, and of the samples 6 real and 16 small (92%, 25% strictly).
+     CloneInconsistency done 2026-12-08, Review: in a near pair, a type, field or constant renamed in 2 places or more
+     and left as it was in one, not a mirror and not used again in that body.  6 findings, 2 real: SIntToString's
+     32-bit branches cast to int16 (BaseLib LogString.cpp), CText::AllocateNewLine's sizeof.  Locals left out: 19 of
+     21 that were right were a parameter of one body named as the other's local.  The two other forms measured and
+     left out, none real: statements alike one after another (6 read) and a call missing from one of a group of 3 or
+     more (20 of 74 read).
   7. Drift between places, includes and layers (the command's 3 and 4).
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each

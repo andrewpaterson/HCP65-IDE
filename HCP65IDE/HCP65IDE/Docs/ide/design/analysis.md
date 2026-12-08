@@ -40,6 +40,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CDataClump`] | Parameters passed together to several functions. |
 | [`CStringDispatch`] | An if-else ladder of string compares, each branch giving one target a constant. |
 | [`CNearDuplicates`], [`CNearDuplicate`] | Bodies nearly the same: copied and then changed. |
+| [`CCloneInconsistency`] | A name a near copy renames everywhere but one place. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -663,6 +664,32 @@ InputLib's chord criteria printed by two copies of one switch, and the assembler
 again from [`CMarkupTag::GetInt64Attribute`].  Its time is lost in the indexing's: hcp65index over CommonLibraries'
 solutions takes 67 s with it alone, as with DuplicatedCode alone.  Review.
 
+## CloneInconsistency
+
+The slip of a copy changed by hand (AnalysisPlan.txt Step 0's finding of the copied line left unchanged): CP-Miner's
+renaming rule over NearDuplicate's pairs, families' included ([`CCloneInconsistency::Inspect`]). Each pair's own
+tokens are aligned ([`CNearDuplicates::Align`]); each name matched to the same name, and each gap of one name on
+each side (a rename), is kept ([`CCloneInconsistency::AddRenames`]), and read each way, since the slip may be in
+either body. A name one body renames to one other name in [`CLONE_INCONSISTENCY_MINIMUM_RENAMES`] places or more,
+and has as it was in exactly one, is reported at that one's statement ([`CCloneInconsistency::InspectRenames`]); not
+when the other name is renamed back to it (a mirror, [`CCloneInconsistency::IsMirrored`]), nor when the body has the
+name anywhere else (its own there). A name is an identifier not a keyword nor called
+([`CCloneInconsistency::IsRenameable`]): a type, a field or a constant.
+
+Measured 2026-12-08 (Release, as NearDuplicate): locals and called names included, 60 findings, 39 places. Called
+names out (Clear where the other calls Init again): 36. Mirrors out: 24, read whole: 1 bug, 1 slip, 21 right as they
+were, 1 wrong. 19 of the 21 were a local or parameter of the flagged body named as the other body's local in another
+role, so locals were left out, which kept both real ones (types in a cast and a sizeof): 6 findings, 2 real. The bug
+is [`SIntToString`]'s 32-bit branches casting to int16 (BaseLib LogString.cpp); the slip [`CText::AllocateNewLine`]
+allocating the size of the class of the line above it. The message asks what the name should be rather than naming
+the rename: for SIntToString the other body's name is wrong too.
+
+The plan's two other forms were built and measured, and left out: statements alike one after another, two names
+changing together in all but one (the last line effect): 43 at first, 6 when the names were only names (tables of
+numbers agree by chance), none real (an empty range set on purpose, overlap tests); and a group of three near bodies
+or more, a call all but one make: 74, 20 read, none real (Include beside Exclude, ReInit beside Init, a different
+helper for the same job). Review.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -672,7 +699,7 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- Step 6's other checks (CloneInconsistency, R3, HandLoop, RepeatedExpression) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- Step 6's other checks (R3, HandLoop, RepeatedExpression) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.

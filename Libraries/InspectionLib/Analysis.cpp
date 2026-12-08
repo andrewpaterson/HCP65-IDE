@@ -56,6 +56,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "DataClump.h"
 #include "StringDispatch.h"
 #include "NearDuplicate.h"
+#include "CloneInconsistency.h"
 #include "SourceLines.h"
 #include "Analysis.h"
 
@@ -142,7 +143,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[30];
+	CInspection*	apcInspections[31];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -175,7 +176,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[27] = NewMalloc<CDataClump>();
 	apcInspections[28] = NewMalloc<CStringDispatch>();
 	apcInspections[29] = NewMalloc<CNearDuplicate>();
-	for (i = 0; i < 30; i++)
+	apcInspections[30] = NewMalloc<CCloneInconsistency>();
+	for (i = 0; i < 31; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

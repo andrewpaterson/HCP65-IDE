@@ -36,6 +36,9 @@
     <ClCompile Include="NearDuplicate.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="CloneInconsistency.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -141,6 +144,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="NearDuplicate.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="CloneInconsistency.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedStaticFunction.h">

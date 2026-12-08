@@ -34,6 +34,7 @@ void TestHiddenArgumentMember(void);
 void TestDataClump(void);
 void TestStringDispatch(void);
 void TestNearDuplicate(void);
+void TestCloneInconsistency(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -79,6 +80,7 @@ int __cdecl main(void)
 	TestDataClump();
 	TestStringDispatch();
 	TestNearDuplicate();
+	TestCloneInconsistency();
 
 	MemoryKill();
 	TypeConverterKill();
