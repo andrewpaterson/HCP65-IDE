@@ -206,9 +206,9 @@ Decided 2026-12-08, while planning (not yet a go to build)
   #include it lacks.  C1's word net stays for macros never expanded and code an #if leaves out.  How CLion shows a
   usage in a macro body is checked first, for Find Usages' wording.
 
-Open questions
-- B3: does each project's TestData (in its .hcp65project, built first) stay beside the solution file's, or move into
-  it?
+- B3: the solution file only.  The TestData of .hcp65project and the Test data field of a project's Properties
+  dialog go (only the IncludeFaults fixtures set it; they get an IncludeFaults.hcp65solution).  TestCppCompilerLib's
+  solution file lists its TestHeader*.h and TestUnit*.cpp first.
 
 
 Questions, answered 2026-12-08
