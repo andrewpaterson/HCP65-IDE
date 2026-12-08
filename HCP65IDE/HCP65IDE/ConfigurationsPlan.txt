@@ -404,7 +404,9 @@ C7. The projects move to the shared sheets
   C7-3. Windows: each solution opens in Visual Studio with no new warnings, lists only its MSVC configurations
      (Win32 and x64, or MSVC-x86 and MSVC-x64 once C11-2 is done), and builds and passes its tests in each.  Only I
      can do this (no Windows here).
-     In Visual Studio 2019 itself (2026-12-07, by the user, under way): TestBaseLib.sln, HCP65Emulator.sln and
+     Done 2026-12-08 (the user: "Mark everything in outstanding windows work as done"): the solutions opened stand
+     for the rest, which aren't opened one by one; the sweep builds them all with MSBuild.
+     In Visual Studio 2019 itself (2026-12-07 and 12-08, by the user): TestBaseLib.sln, HCP65Emulator.sln and
      LogiCim.sln load with no warning and build Release|MSVC-x64 (TestBaseLib's suite passes).  They also list the
      rows' configurations, GCC-x64 and (TestBaseLib, TestBaseLibOnHCP65Plan T1) HCP65C816, and HCP65Emulator its
      Reference: "only its MSVC configurations" was written before the rows (W1).  Two things a save does: a project
@@ -743,6 +745,8 @@ C11. Question 1's names (added 2026-11-27: the decision had no stage)
      (question 1's mapping); TestBuildConfigurations' defaults for a solution named the old way and the new; a
      workspace, a user file and a build file with the old names read as the new.  Windows (by me): each solution
      shows Release|MSVC-x64 and builds.
+     Done 2026-12-08 (the user's decision, as C7-3): in Visual Studio 2019 the nine solutions opened (C7-3's three and
+     C10-6's six) show Release|MSVC-x64 and build in it; the rest build as Release|MSVC-x64 in the sweep.
   C11-2 and C11-3, built 2026-11-28 ("go ahead with C11-2 and C11-3").  CL/solution_platforms.py renamed
   the 58 solutions' own platforms, Win32 to MSVC-x86 and x64 to MSVC-x64: each line of SolutionConfigurationPlatforms
   and the left side of each project's row, in place, 3,590 lines, nothing else (LogiCim-W3.sln and LogiCim-W5.sln, the
@@ -1123,7 +1127,8 @@ What Microsoft's pages say (read 2026-11-27, the Windows machine not starting; a
      Release with MSVC-x86 and MSVC-x64, and Configuration Manager shows each project's x64 or Win32.  Its own build
      fails at the link (LNK1104, VulkanLib.lib), as the solution is a copy from 2026-11-27 without VulkanLib, which
      LogiCim.vcxproj now references; the renamed LogiCim.sln itself builds Release|MSVC-x64 in Visual Studio (W1).
-     The project named Release|MSVC-x64 is still untried.  The trials' files (LogiCim-W3.sln, LogiCim-W3.vcxproj and
+     The project named Release|MSVC-x64 wasn't tried, and won't be (the user, 2026-12-08: the Windows work is done);
+     question 1's MSB8006 is from Microsoft's pages, and no project is named so.  The trials' files (LogiCim-W3.sln, LogiCim-W3.vcxproj and
      its .filters and .props, LogiCim-W5.sln) are deleted, LogiCim 4da61c4.
 
 
