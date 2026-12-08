@@ -111,6 +111,9 @@
     <ClCompile Include="TestVirtualNearMiss.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestStaleCommentName.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestThreadRole.cpp">
       <Filter>Source</Filter>
     </ClCompile>

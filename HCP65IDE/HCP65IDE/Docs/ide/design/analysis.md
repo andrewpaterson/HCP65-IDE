@@ -46,6 +46,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CHandLoop`] | A loop written by hand where a helper does it. |
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
+| [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
 | [`CThreadModel`] | Each function's threads, from the [`BaseLib/ThreadRole.h`] marks, and each thread's starts and waits: what the three thread checks share. |
 | [`CThreadRoleInspection`] | A job that waits for its own thread. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
@@ -803,6 +804,32 @@ a constructor or destructor.
 Measured 2026-12-08 (Release, as NearDuplicate): with names of four letters, 1 in HCP65-IDE, wrong
 ([`CIDECompletion::Fill`] a letter from [`CKillable::Kill`]), and none in CommonLibraries; with five, none. It stays to
 catch an agent's misspelt override as it is written. Review.
+
+## StaleCommentName
+
+ReCite's stale references: a rename or a move that left a comment naming what was. [`CStaleCommentName`] keeps every
+symbol's name without its scope, each member's as Scope::Name, and each class's, struct's, enum's and namespace's
+symbol ([`CStaleCommentName::FindNames`]), then reads each analysed file's comments ([`CStaleCommentName::InspectFile`];
+strings and characters skipped) for two shapes ([`CStaleCommentName::InspectComment`]):
+
+- Scope::Member, where the scope is a class, struct, enum or namespace the index has, not std (whose headers it reads
+  only in part), and neither it nor a base above it has the member ([`CStaleCommentName::IsStaleMember`],
+  [`CStaleCommentName::HasMember`]).  A template parameter (Class::member) isn't a scope.
+- A class-shaped name (C, S or E, a capital, a small letter) that the index hasn't, starting with the same
+  [`STALE_COMMENT_NAME_PREFIX`] letters as [`STALE_COMMENT_NAME_FAMILY`] or more of its classes, structs and enums
+  ([`CStaleCommentName::IsProjectShaped`]): the project's names (CCPP, CIDE) and not an example's (CGauge, CLion).
+  Not a plural of a name it has (CLogicPorts), nor one with an _ (an assembler's CFat__Init).
+
+A name in double quotes in the comment is an example ("CShape::Draw (Shape.cpp:12)") and is skipped, as is a call
+(Name() names a function the index may have under another scope). Each name is reported once a file, at its first
+place.
+
+Measured 2026-12-08 (Release, as NearDuplicate): first 234 and 277, nearly all examples (CGauge, NS::CFoo, A::B);
+with the scope and prefix rules, inherited members, plurals and underscores, 30 and 122, of 20 read 12 real, 7 idiom
+(examples in quotes, test input's names), 1 wrong (CConversions, a project setting); with quoted names skipped, 12 and
+116, of 20 read 14 real, 1 small, 5 idiom, none wrong. The real ones are nearly all CCPPUnit::X, the functions moved
+to [`CCPPUnit`]'s parts when it was split ([`CCPPDesugarings::GetLiteralCall`], [`CCPPBuiltins::FindBuiltin`]).
+Review.
 
 ## ThreadRole, SharedPool and LockConsistency
 

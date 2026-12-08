@@ -1093,6 +1093,11 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      VirtualNearMiss done 2026-12-08, Review: a member overriding nothing, a letter (or case) from a base's virtual
      with the same parameters that the class doesn't override; names of 5 letters or more.  With 4, 1 wrong (Fill and
      Kill) and none else; with 5, none in either.  Kept to catch a misspelt override as it is written.
+     StaleCommentName done 2026-12-08, Review: a comment's Scope::Member where the scope is the index's and has no
+     such member (its bases' counted), or a class-shaped name the index hasn't that starts as 5 or more of its
+     classes do (CCPP, CIDE); std, template parameters, quoted names, plurals and names with _ left out.  First 234
+     and 277, nearly all examples; then 12 and 116, of 20 read 14 real (CCPPUnit::X moved to CCPPUnit's parts),
+     1 small, 5 idiom, none wrong.  The stale CCPPUnit names in CppCompilerLib's comments are not fixed here.
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
      function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the
