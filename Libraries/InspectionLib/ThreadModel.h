@@ -168,6 +168,13 @@ public:
 	int64					GetOnThreads(int32 iFunction);
 	bool					IsOwned(int32 iFunction, int32 iThread);
 
+	size					NumReferences(void);
+	SThreadModelReference*	GetReference(size uiIndex);
+	int32					FindObjectBefore(size uiReference);
+	bool					IsSlot(int32 iSymbol);
+	int32					FindClassOf(CCPPIndexSymbol* pcFunction);
+	bool					IsDescendant(int32 iClass, int32 iAncestor);
+
 	size					NumCalls(void);
 	SThreadModelCall*		GetCall(size uiIndex);
 	size					FirstCall(int32 iFunction);
@@ -197,14 +204,13 @@ protected:
 			void			FindPoolDeclarations(void);
 			void			GatherReferences(void);
 			void			ReadCalls(void);
+			bool			IsDependentCall(size uiReference);
 			void			ReadCall(size uiReference, SThreadModelReference* psCall);
 			void			ReadWrite(size uiReference, SThreadModelReference* psWrite);
 			void			AddCall(int32 iCaller, int32 iCalled, SThreadModelReference* psPlace);
 			void			AddOperation(bool bStart, SThreadModelReference* psCall, int32 iFunction, EThreadModelSource eSource, int32 iSource);
 			void			AddFlow(EThreadModelSource eFrom, int32 iFrom, EThreadModelSource eTo, int32 iTo);
 			bool			IsPoolOperation(CCPPIndexSymbol* pcFunction, bool* pbStart);
-			bool			IsDescendant(int32 iClass, int32 iAncestor);
-			int32			FindClassOf(CCPPIndexSymbol* pcFunction);
 			int32			FindObject(size uiReference);
 			int32			FindArgument(size uiReference, bool bFunction);
 			void			Flow(void);

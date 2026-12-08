@@ -515,13 +515,48 @@ void CThreadModel::ReadCalls(void)
 		pcSymbol = mpcIndex->GetSymbol(psReference->iSymbol);
 		if ((psReference->uiUsage == CPPUT_Call) && IsCPPFunctionKind(pcSymbol->meKind))
 		{
-			ReadCall(i, psReference);
+			if (!IsDependentCall(i))
+			{
+				ReadCall(i, psReference);
+			}
 		}
 		else if ((psReference->uiUsage == CPPUT_Write) && (maiFlags.GetValue(psReference->iSymbol) & THREAD_MODEL_SLOT))
 		{
 			ReadWrite(i, psReference);
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A call in a template's body that calls another function at the same
+// place: the index joins a template's instantiations, so a call that
+// depends on its parameters (pObject->Init in OMalloc) calls every
+// class's function there.  Which one runs isn't known: it isn't read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadModel::IsDependentCall(size uiReference)
+{
+	SThreadModelReference*	psCall;
+	SThreadModelReference*	psOther;
+	size					i;
+
+	psCall = masReferences.Get(uiReference);
+	for (i = uiReference - 1; i <= uiReference + 1; i += 2)
+	{
+		if (i >= masReferences.NumElements())
+		{
+			continue;
+		}
+		psOther = masReferences.Get(i);
+		if ((psOther->iContainer == psCall->iContainer) && (psOther->uiFile == psCall->uiFile) && (psOther->iLine == psCall->iLine) && (psOther->iColumn == psCall->iColumn) &&
+			(psOther->iSymbol != psCall->iSymbol) && (psOther->uiUsage == CPPUT_Call))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -835,12 +870,31 @@ int32 CThreadModel::FindClassOf(CCPPIndexSymbol* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The slot a call's object is: the name right before it, then . or ->
-// (mcJobs.Run, mpcJobs->Wait).  -1 if it isn't one, or isn't indexed (a
-// parameter or a local).
+// The slot a call's object is (mcJobs.Run, mpcJobs->Wait), -1 if it isn't
+// one.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CThreadModel::FindObject(size uiReference)
+{
+	int32	iObject;
+
+	iObject = FindObjectBefore(uiReference);
+	if ((iObject >= 0) && (maiFlags.GetValue(iObject) & THREAD_MODEL_SLOT))
+	{
+		return iObject;
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a reference is a member of: the name right before it, then . or
+// -> (mcLock.Lock, pcModel->mcFiles).  -1 if there is none, or it isn't
+// indexed (a parameter or a local).
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CThreadModel::FindObjectBefore(size uiReference)
 {
 	SThreadModelReference*	psCall;
 	SThreadModelReference*	psObject;
@@ -860,7 +914,7 @@ int32 CThreadModel::FindObject(size uiReference)
 			continue;
 		}
 		iEnd = psObject->iColumn + psObject->iLength;
-		if (((iEnd + 1 == psCall->iColumn) || (iEnd + 2 == psCall->iColumn)) && (maiFlags.GetValue(psObject->iSymbol) & THREAD_MODEL_SLOT))
+		if ((iEnd + 1 == psCall->iColumn) || (iEnd + 2 == psCall->iColumn))
 		{
 			return psObject->iSymbol;
 		}
@@ -1120,6 +1174,9 @@ int64 CThreadModel::GetThreads(int32 iFunction) { return maiThreads.GetValue(iFu
 int64 CThreadModel::GetStartThreads(int32 iFunction) { return maiStarts.GetValue(iFunction); }
 int64 CThreadModel::GetOnThreads(int32 iFunction) { return maiOn.GetValue(iFunction); }
 int64 CThreadModel::GetWaitThreads(int32 iFunction) { return maiWaitedFor.GetValue(iFunction); }
+bool CThreadModel::IsSlot(int32 iSymbol) { return (maiFlags.GetValue(iSymbol) & THREAD_MODEL_SLOT) != 0; }
+size CThreadModel::NumReferences(void) { return masReferences.NumElements(); }
+SThreadModelReference* CThreadModel::GetReference(size uiIndex) { return masReferences.Get(uiIndex); }
 size CThreadModel::NumCalls(void) { return masCalls.NumElements(); }
 SThreadModelCall* CThreadModel::GetCall(size uiIndex) { return masCalls.Get(uiIndex); }
 size CThreadModel::FirstCall(int32 iFunction) { return (size)maiFirstCalls.GetValue(iFunction); }

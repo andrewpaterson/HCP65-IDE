@@ -262,6 +262,58 @@ Job(void*): Edits\n", sz.Text());
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A template's calls: one that depends on its parameter calls each
+// instantiation's function at one place, so it isn't read (Make's Init);
+// one that doesn't (Count), and one of a template used once (Use's
+// Draw), are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadModelTemplateCalls(void)
+{
+	CIndexedText	cText;
+	CThreadModel	cModel;
+	CChars			sz;
+
+	cText.Init(NULL, "ThreadRole");
+	cText.Add("Make.cpp", THREAD_ROLE_PRELUDE "\
+THREAD_NAME(Edits);\n\
+class CDialog { public: void Init(void); };\n\
+class CLoader { public: void Init(void); };\n\
+class CShape { public: void Draw(void); };\n\
+void Count(void) { }\n\
+template <class T> T* Make(void) { T* p = new T; Count(); p->Init(); return p; }\n\
+template <class T> void Use(T* p) { p->Draw(); }\n\
+void CDialog::Init(void) { }\n\
+void CLoader::Init(void) { }\n\
+void CShape::Draw(void) { }\n\
+void Job(void* pvData) { Make<CLoader>(); Use<CShape>((CShape*)pvData); }\n\
+THREAD_ROLE(Edits);\n\
+CWorkerThreadJobs	gcEdits;\n\
+void Begin(void) { Make<CDialog>(); gcEdits.Run(&Job, 0); }\n");
+
+	cModel.Init(&cText.mcIndex);
+	cModel.Build();
+	sz.Init();
+	cModel.Print(&sz);
+	AssertString("\
+Threads: Window, Edits\n\
+Start Edits: Job(void*) in Begin() (Make.cpp:25)\n\
+Begin(): Window\n\
+CDialog::Init(): Window\n\
+CLoader::Init(): Window\n\
+CShape::Draw(): Edits\n\
+Count(): Window, Edits\n\
+Job(void*): Edits\n\
+Make(): Window, Edits\n\
+Use(T*): Edits\n", sz.Text());
+	sz.Kill();
+	cModel.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A job waiting for its own thread: directly, through a wrapper, through
 // a virtual's override, as a job handed on (THREAD_RUNS) and through a
 // pool given to a library.  Not a job waiting for another pool, nor the
@@ -478,6 +530,7 @@ void TestThreadRole(void)
 	TestThreadModelStarts();
 	TestThreadModelHandedOn();
 	TestThreadModelManyOverrides();
+	TestThreadModelTemplateCalls();
 	TestThreadRoleWaits();
 	TestThreadRoleMarks();
 	TestSharedPool();
