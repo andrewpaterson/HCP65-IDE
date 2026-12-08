@@ -129,7 +129,7 @@ only in the units that instantiate it.
 
 ### What the checks read
 
-<!-- tests TestCppIndexSuppressions TestCppIndexThreadMarks TestCppIndexBodies -->
+<!-- tests TestCppIndexSuppressions TestCppIndexThreadMarks TestCppIndexThreadResumes TestCppIndexBodies -->
 
 The index also keeps three things for the checks ([Analysis](analysis.md)), merged with the rest of a unit and
 forgotten with its file, so the edits thread keeps them current.  Each `//noinspection` comment
@@ -142,7 +142,8 @@ steps 26 and 27), is read from its
 expansion: its thread is the name it pastes onto `SThreadName_`, and it applies, as a
 `//noinspection` comment does, to the declaration after it, passing semicolons and other marks, and is of the first
 name that declaration declares; one in a function's body marks nothing, and is kept as being there for the check to
-report, as is one no declaration follows (a class's `}` does) `#!case TestCppIndexThreadMarks`.
+report, as is one no declaration follows (a class's `}` does) `#!case TestCppIndexThreadMarks`.  The last
+mark, [`THREAD_RESUMES`], is kept as the others are `#!case TestCppIndexThreadResumes`.
 Each function body ([`CCPPIndexBodies`]) is kept as its tokens, its locals (parameters and variables written alone)
 and literals marked, with its blocks' statements, those that only declare marked, for DuplicatedCode; a body is merged
 once `#!case TestCppIndexBodies`.
