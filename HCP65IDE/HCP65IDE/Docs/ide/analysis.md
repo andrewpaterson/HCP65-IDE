@@ -67,6 +67,7 @@ to date.
 | RepeatedPattern (review) | Four calls one after another, in one block and within three statements, calling three functions or more, two of them not common (not called in more than 1% of the functions), in five functions or more: one finding, at the first place, naming the next.  Not a test's, a builtin's, nor a call whose name ends ToString (a value written into a message). | Write a helper that makes the four calls, and call it. |
 | HandLoop (review) | A for or while loop shaped as a BaseLib helper's: skipping spaces and tabs (SkipBlanks), stepping back over them (SkipBlanksBack), reading decimal digits (ReadDecimal), finding a string's end (StrLen).  Not a test's, nor the helper's own. | Call the helper. |
 | InconsistentDeclarationParameterName (review) | A function's declaration that names a parameter otherwise than its definition does, by position.  Not a parameter one of them leaves unnamed, nor names differing only in their prefix or case (iLen and uiLen). | Rename the parameter where it is wrong, usually in the header. |
+| VirtualNearMiss (review) | A member function that overrides nothing, a letter from a virtual of a base class with the same parameters (a letter added, dropped, changed or two swapped) or the same but for its letters' case, where the class doesn't override that virtual.  Names of five letters or more. | Rename it to the virtual's name if it was meant to override it (add `override`), else further from it. |
 
 ## Keeping a finding out
 

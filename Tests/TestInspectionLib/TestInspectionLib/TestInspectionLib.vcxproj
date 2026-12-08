@@ -104,6 +104,7 @@
     <ClCompile Include="TestRepeatedPattern.cpp" />
     <ClCompile Include="TestHandLoop.cpp" />
     <ClCompile Include="TestInconsistentDeclarationParameterName.cpp" />
+    <ClCompile Include="TestVirtualNearMiss.cpp" />
     <ClCompile Include="TestThreadRole.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />

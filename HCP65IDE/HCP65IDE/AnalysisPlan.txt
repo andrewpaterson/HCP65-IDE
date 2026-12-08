@@ -1090,6 +1090,9 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      definition's, read from the files by position; unnamed parameters, counts that differ and macros' declarations not
      compared.  1 and 331; of 20 read, none misread, 3 real (the header's name wrong), 17 small, 7 of them only a prefix
      or a letter's case, then left out: 1 and 227.  Swaps found: CArrayBlockBase::InsertBlockAt's header.
+     VirtualNearMiss done 2026-12-08, Review: a member overriding nothing, a letter (or case) from a base's virtual
+     with the same parameters that the class doesn't override; names of 5 letters or more.  With 4, 1 wrong (Fill and
+     Kill) and none else; with 5, none in either.  Kept to catch a misspelt override as it is written.
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
      function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the

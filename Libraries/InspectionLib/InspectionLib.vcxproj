@@ -34,6 +34,7 @@
     <ClCompile Include="RepeatedPattern.cpp" />
     <ClCompile Include="HandLoop.cpp" />
     <ClCompile Include="InconsistentDeclarationParameterName.cpp" />
+    <ClCompile Include="VirtualNearMiss.cpp" />
     <ClCompile Include="ThreadModel.cpp" />
     <ClCompile Include="ThreadRoleInspection.cpp" />
     <ClCompile Include="SharedPool.cpp" />
@@ -80,6 +81,7 @@
     <ClInclude Include="RepeatedPattern.h" />
     <ClInclude Include="HandLoop.h" />
     <ClInclude Include="InconsistentDeclarationParameterName.h" />
+    <ClInclude Include="VirtualNearMiss.h" />
     <ClInclude Include="ThreadModel.h" />
     <ClInclude Include="ThreadRoleInspection.h" />
     <ClInclude Include="SharedPool.h" />

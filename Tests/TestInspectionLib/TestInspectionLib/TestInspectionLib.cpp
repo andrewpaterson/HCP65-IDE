@@ -39,6 +39,7 @@ void TestRepeatedExpression(void);
 void TestRepeatedPattern(void);
 void TestHandLoop(void);
 void TestInconsistentDeclarationParameterName(void);
+void TestVirtualNearMiss(void);
 void TestThreadRole(void);
 
 
@@ -90,6 +91,7 @@ int __cdecl main(void)
 	TestRepeatedPattern();
 	TestHandLoop();
 	TestInconsistentDeclarationParameterName();
+	TestVirtualNearMiss();
 	TestThreadRole();
 
 	MemoryKill();

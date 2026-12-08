@@ -51,6 +51,9 @@
     <ClCompile Include="InconsistentDeclarationParameterName.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="VirtualNearMiss.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="ThreadModel.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -183,6 +186,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="InconsistentDeclarationParameterName.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="VirtualNearMiss.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ThreadModel.h">

@@ -45,6 +45,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CRepeatedPattern`] | The same four calls one after another in several functions. |
 | [`CHandLoop`] | A loop written by hand where a helper does it. |
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
+| [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -783,6 +784,21 @@ is wrong ([`CFileHeader::IsWriterVersion`]'s copied from IsEngineVersion beside 
 bDirty, a tree's data pointer named a node), and 17 small, 7 of them a prefix or a letter's case. Leaving those out
 left 1 and 227, the sample's 3 real and 11 small. A swap it found: [`CArrayBlockBase::InsertBlockAt`]'s header has
 iIndex, iLength where the definition and every call have iLength, iIndex. Review.
+
+## VirtualNearMiss
+
+clang-tidy's bugprone-virtual-near-miss: a misspelt override is a new function, and the compiler's missing-override
+warning can't see it, as it overrides nothing. [`CVirtualNearMiss`] groups each class's member functions
+([`CVirtualNearMiss::GroupMembers`]); a member of a class with bases that overrides nothing
+([`CCPPIndex::FindOverrides`]) is compared with every virtual of every base above it with the same parameters
+([`CVirtualNearMiss::InspectMember`]). One a letter from it (one added, dropped or changed, or two next to each other
+swapped) or the same but for its letters' case ([`AreVirtualNamesNear`]), where the class doesn't override that virtual
+too, is reported at the member. Names shorter than [`VIRTUAL_NEAR_MISS_SHORTEST`] aren't compared. Not a test's, nor
+a constructor or destructor.
+
+Measured 2026-12-08 (Release, as NearDuplicate): with names of four letters, 1 in HCP65-IDE, wrong
+([`CIDECompletion::Fill`] a letter from [`CKillable::Kill`]), and none in CommonLibraries; with five, none. It stays to
+catch an agent's misspelt override as it is written. Review.
 
 ## Threads
 
