@@ -535,6 +535,12 @@ C9. Edit Build Configurations writes the projects and sheets
      project chosen in the dialog.
   C9-4. After a write the projects are read again (C2-2 watches the sheets), and an open solution in Visual Studio
      reloads them as it does any outside change.
+     Windows, 2026-12-08 (by the user, Visual Studio 2019 and the IDE with LogiCim.sln open in both): Edit Build
+     Configurations, Release|MSVC-x64, LogiCim's Preprocessor Definitions given C9_4_TRIAL, OK.  The IDE wrote five
+     lines into LogiCim.vcxproj, a new ItemDefinitionGroup on '$(Platform)'=='x64' with
+     "C9_4_TRIAL;%(PreprocessorDefinitions)" (the project's own for the platform, as the value had come from the
+     sheets), nothing else in the file changed; Visual Studio asked to reload the project and, reloaded, showed that
+     value in C/C++, Preprocessor.  The trial line was taken out again with git.
   C9-5. Tests: TestVisualStudioLib sets, overrides and removes a property in a project and a sheet, and compares the
      files with Expected copies byte for byte (as RenameItem's test does); the IDE's checks edit an option in the
      dialog and build with it.
