@@ -212,6 +212,11 @@ Decided 2026-12-08, while planning (not yet a go to build)
 - B3: Settings gets a Solution page: a drop-down of the open solutions, the startup solution first, and below it the
   chosen one's .hcp65solution fields (the test data, ; between, relative to the solution's folder).  A file is
   judged by the solution that has it.
+- B4 (new, from the run of 2026-12-08 over the five repositories): headers that bundle others on purpose are listed
+  in the .hcp65solution (exported headers, as include-what-you-use's export pragma, but in the settings file).
+  Optimise never removes an exported header's #includes, and a file that #includes one has what it brings.  The run
+  took TestLib/Assert.h's #include of AssertStatistics.h and gave 681 test files their own; listing Assert.h stops
+  that.  Shown on Settings' Solution page beside the test data.
 
 
 Questions, answered 2026-12-08
