@@ -1067,6 +1067,10 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      21 that were right were a parameter of one body named as the other's local.  The two other forms measured and
      left out, none real: statements alike one after another (6 read) and a call missing from one of a group of 3 or
      more (20 of 74 read).
+     RepeatedExpression built 2026-12-08, Review, not yet measured: a simple statement, or two one after the other, of
+     15 tokens or more written the same (locals by order of first use, literals as they are) in 3 places or more
+     and 2 bodies, not tests'; one finding a group, at its first place.  332 and 745 findings; a sample to read, then
+     its tests and pages.
   7. Drift between places, includes and layers (the command's 3 and 4).
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
