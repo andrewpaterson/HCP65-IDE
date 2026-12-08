@@ -209,6 +209,9 @@ Decided 2026-12-08, while planning (not yet a go to build)
 - B3: the solution file only.  The TestData of .hcp65project and the Test data field of a project's Properties
   dialog go (only the IncludeFaults fixtures set it; they get an IncludeFaults.hcp65solution).  TestCppCompilerLib's
   solution file lists its TestHeader*.h and TestUnit*.cpp first.
+- B3: Settings gets a Solution page: a drop-down of the open solutions, the startup solution first, and below it the
+  chosen one's .hcp65solution fields (the test data, ; between, relative to the solution's folder).  A file is
+  judged by the solution that has it.
 
 
 Questions, answered 2026-12-08
