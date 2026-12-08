@@ -57,6 +57,9 @@
     <ClCompile Include="SharedPool.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="LockConsistency.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="UnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -183,6 +186,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SharedPool.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="LockConsistency.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="UnusedStaticFunction.h">

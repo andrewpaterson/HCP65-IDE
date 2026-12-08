@@ -521,6 +521,195 @@ Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A field written on the window's thread and read on a job's with no
+// lock held at both is reported (the IDE's F6), at its declaration, where
+// one kept safe by order is suppressed; not one under a lock at both, nor
+// one written only in Init, nor one of a class with no lock (CQuestion: a
+// thread-safe class has one, RacerD's rule).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencyThreads(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Files.cpp", THREAD_ROLE_PRELUDE "\
+class CMutex { public: void Lock(void); void Unlock(void); };\n\
+class CFiles { public: void Put(int i); int Get(int i); };  class CQuestion { public: int miLine; };\n\
+THREAD_NAME(Edits);\n\
+class CModel\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Edits);\n\
+	CWorkerThreadJobs	mcEdits;\n\
+	CFiles				mcProjectFiles;\n\
+	CFiles				mcLocked;\n\
+	//noinspection LockConsistency: ForgetFiles waits for the edits thread first.\n\
+	CFiles				mcOrdered;\n\
+	CMutex				mcMutex;\n\
+	int					miCount;  CQuestion  mcQuestion;\n\
+\n\
+	void	Init(void);\n\
+	void	FindProjectFiles(void);\n\
+	int		FindProjectOfFile(void);\n\
+	void	StartJobs(void);\n\
+};\n\
+void ParseJob(void* pvData) { ((CModel*)pvData)->FindProjectOfFile(); }\n\
+void CModel::Init(void) { mcProjectFiles.Put(0); miCount = 0; }\n\
+void CModel::FindProjectFiles(void)\n\
+{\n\
+	mcProjectFiles.Put(1);\n\
+	mcMutex.Lock();\n\
+	mcLocked.Put(1);\n\
+	mcMutex.Unlock();\n\
+	mcOrdered.Put(1);  mcQuestion.miLine = 1;\n\
+}\n\
+int CModel::FindProjectOfFile(void)\n\
+{\n\
+	int	i;\n\
+\n\
+	mcMutex.Lock();\n\
+	i = mcLocked.Get(1);\n\
+	mcMutex.Unlock();\n\
+	return mcProjectFiles.Get(1) + mcOrdered.Get(1) + i + miCount + mcQuestion.miLine;\n\
+}\n\
+void CModel::StartJobs(void) { mcEdits.Run(&ParseJob, this); }\n");
+
+	AssertString("\
+Files.cpp:20:12: note: [LockConsistency] CModel::mcProjectFiles is written on Window, in CModel::FindProjectFiles() (Files.cpp:36), and read on Edits, in CModel::FindProjectOfFile() (Files.cpp:49), with no lock held at both.  Hold one lock over both, or, if one thread waits for the other first, suppress this saying why.\n\
+Analysed 1 files: 0 warnings, 1 for review, 1 suppressed.\n\
+  LockConsistency (review): 1, 1 suppressed\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An Unlock leaving early in a branch, another after it, doesn't end the
+// lock: miShown, read after the branch, is under it; miLast, read after
+// the last Unlock, isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencyEarlyUnlock(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Board.cpp", THREAD_ROLE_PRELUDE "\
+class CMutex { public: void Lock(void); void Unlock(void); };\n\
+THREAD_NAME(Runner);\n\
+class CBoard\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Runner);\n\
+	CWorkerThreadJobs	mcRunner;\n\
+	CMutex				mcMutex;\n\
+	int					miShown;\n\
+	int					miLast;\n\
+\n\
+	void	EndFrame(void);\n\
+	int		GetFrame(void);\n\
+	void	StartRunner(void);\n\
+};\n\
+void RunJob(void* pvData) { ((CBoard*)pvData)->EndFrame(); }\n\
+void CBoard::EndFrame(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	miShown++;\n\
+	miLast = 1;\n\
+	mcMutex.Unlock();\n\
+}\n\
+int CBoard::GetFrame(void)\n\
+{\n\
+	int	i;\n\
+\n\
+	mcMutex.Lock();\n\
+	if (miShown == 0)\n\
+	{\n\
+		mcMutex.Unlock();\n\
+		return 0;\n\
+	}\n\
+	i = miShown;\n\
+	mcMutex.Unlock();\n\
+	return i + miLast;\n\
+}\n\
+void CBoard::StartRunner(void) { mcRunner.Run(&RunJob, this); }\n");
+
+	AssertString("\
+Board.cpp:21:10: note: [LockConsistency] CBoard::miLast is written on Runner, in CBoard::EndFrame() (Board.cpp:32), and read on Window, in CBoard::GetFrame() (Board.cpp:47), with no lock held at both.  Hold one lock over both, or, if one thread waits for the other first, suppress this saying why.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  LockConsistency (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field whose uses are all on one thread, under a lock in 3 places and
+// without it in 1, is reported (N of M); one under it in 2 isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencyNofM(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Device.cpp", THREAD_ROLE_PRELUDE "\
+class CMutex { public: void Lock(void); void Unlock(void); };\n\
+class CDevice\n\
+{\n\
+public:\n\
+	CMutex	mcMutex;\n\
+	int		miFrame;\n\
+	int		miLine;\n\
+\n\
+	void	A(void);\n\
+	void	B(void);\n\
+	void	C(void);\n\
+	void	D(void);\n\
+};\n\
+void CDevice::A(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	miFrame = 1;\n\
+	miLine = 1;\n\
+	mcMutex.Unlock();\n\
+}\n\
+void CDevice::B(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	miFrame++;\n\
+	miLine++;\n\
+	mcMutex.Unlock();\n\
+}\n\
+void CDevice::C(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	miFrame--;\n\
+	mcMutex.Unlock();\n\
+}\n\
+void CDevice::D(void)\n\
+{\n\
+	miFrame = 4;\n\
+	miLine = 4;\n\
+}\n");
+
+	AssertString("\
+Device.cpp:17:7: note: [LockConsistency] CDevice::miFrame is used under CDevice::mcMutex in 3 places and without a lock in 1: CDevice::D() (Device.cpp:47).  Take the lock there too, or suppress this saying why it needn't be.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  LockConsistency (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadRole(void)
@@ -534,6 +723,9 @@ void TestThreadRole(void)
 	TestThreadRoleWaits();
 	TestThreadRoleMarks();
 	TestSharedPool();
+	TestLockConsistencyThreads();
+	TestLockConsistencyNofM();
+	TestLockConsistencyEarlyUnlock();
 
 	TestStatistics();
 }
