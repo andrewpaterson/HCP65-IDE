@@ -45,6 +45,9 @@
     <ClCompile Include="RepeatedPattern.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="HandLoop.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="ThreadModel.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -168,6 +171,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="RepeatedPattern.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="HandLoop.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ThreadModel.h">

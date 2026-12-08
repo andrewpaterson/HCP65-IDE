@@ -43,6 +43,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CCloneInconsistency`] | A name a near copy renames everywhere but one place. |
 | [`CRepeatedExpression`] | A statement, or two, written the same in several places. |
 | [`CRepeatedPattern`] | The same four calls one after another in several functions. |
+| [`CHandLoop`] | A loop written by hand where a helper does it. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -742,6 +743,27 @@ other functions, a directory entry written back to its sector in both [`CFatFile
 [`CFatVolume::UpdateDirectoryEntry`], and [`CNumber::One`]'s single-digit setters written again for each digit.
 Review.
 
+## HandLoop
+
+The plan's loop where a project helper does it (Tran: agents write twice the loops and use less of the library).
+[`CHandLoop`] matches each body's for and while statements of [`HAND_LOOP_MOST_TOKENS`] tokens or fewer against a
+table of shapes, each a helper's: the loop's tokens with their grouping parentheses left out (a ( after a name or a
+keyword is kept), $0 to $3 a name the same each time, ... a run of tokens with its brackets balanced
+([`CHandLoop::GatherTokens`], [`CHandLoop::Matches`]). Not tests', nor the helper's own body
+([`CHandLoop::IsHelper`]). One finding a loop, at it, naming the helper and its header.
+
+The table was mined first (2026-12-08, 5,475 loops of 80 tokens or fewer in HCP65-IDE and CommonLibraries, not
+tests'): about 30 loops had a helper already, mostly small or in the helper's own class (copies, a few ints zeroed,
+an element found in the array classes, a character found), and the loops written again and again had none: 98 skipped
+or stepped back over blanks, 11 read decimal digits. So BaseLib got the helpers, [`SkipBlanks`], [`SkipBlanksBack`]
+and [`ReadDecimal`], and the table is their shapes and [`StrLen`]'s. memcpy's and memset's were measured and left
+out: one copy forwards overlapped on purpose ([`CInflater::InflateCodes`]), and the arrays zeroed were of a few
+elements. A loop skipping spaces only, or other characters with the blanks, isn't SkipBlanks's: it isn't reported.
+
+Measured 2026-12-08 (Release, as NearDuplicate): 26 and 14. Of 20 read, 18 real and 2 small (an int index the
+helper's size would need casts for); the four reading digits read into int32s (one real, three small). What it found
+includes the IDE's own [`SkipIDEBlanksBack`], SkipBlanksBack written again. Review.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -751,7 +773,7 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- Step 6's last check (HandLoop) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- Step 7 and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.

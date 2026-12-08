@@ -37,6 +37,7 @@ void TestNearDuplicate(void);
 void TestCloneInconsistency(void);
 void TestRepeatedExpression(void);
 void TestRepeatedPattern(void);
+void TestHandLoop(void);
 void TestThreadRole(void);
 
 
@@ -86,6 +87,7 @@ int __cdecl main(void)
 	TestCloneInconsistency();
 	TestRepeatedExpression();
 	TestRepeatedPattern();
+	TestHandLoop();
 	TestThreadRole();
 
 	MemoryKill();

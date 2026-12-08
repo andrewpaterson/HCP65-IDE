@@ -1078,6 +1078,13 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      ...ToString's.  63 and 192 at first; a sample of 20 read 4 real, 5 small, 10 idiom, 1 wrong; 3 names and no
      builtins left 49 and 138, and a second sample read 6, 4, 9, 1 (logging, loops' NumElements and Get, calls in
      arguments); ToString out and one block left 34 and 85, and of that sample 5 real, 2 small (64%, 45% strictly).
+     HandLoop done 2026-12-08, Review: a small for or while loop of a shape in its table, a helper's (grouping
+     parentheses left out), not tests' nor the helper's own.  Mined from 5,475 loops: about 30 had a helper already
+     (copies, zeroing, finds, mostly small or in the helper's own class), the repeated ones none (98 skip blanks, 11
+     read digits), so BaseLib got SkipBlanks, SkipBlanksBack and ReadDecimal (question 22, the user 2026-12-08).
+     memcpy's and memset's shapes measured and left out: a copy forwards overlapping on purpose (CInflater), arrays
+     of a few elements zeroed.  26 and 14; of 20 read, 18 real, 2 small (an int index); the 4 digit readers read
+     into int32s (1 real, 3 small).  Step 6 is done.
   7. Drift between places, includes and layers (the command's 3 and 4).
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
@@ -1106,7 +1113,7 @@ To find out before steps can be written:
   - Whether the command can run the front end's 16 bit warnings without making code, before B2.
   - How many findings each of Step 0's new checks gives here, which sets its tier and its place in the order.
   - Whether CCL warns of a missing return and of returning a local's address (not found by grep, 2026-12-07).
-  - HandLoop's table of loop shapes and the helpers they duplicate; SupersededCall's table of superseded functions.
+  - SupersededCall's table of superseded functions (HandLoop's table was mined 2026-12-08: step 6).
   - Which of LayerViolation's edges the projects' references allow (from the .vcxproj files).
 For the inspections, later:
   - Which 16 bit warnings the Current File tab shows today (run a 65 file with each of the five).
