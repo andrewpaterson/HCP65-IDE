@@ -1,0 +1,56 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela InspectionLib
+
+Codaphela InspectionLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela InspectionLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __HEADER_INCLUDE_CYCLE_H__
+#define __HEADER_INCLUDE_CYCLE_H__
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/MapStringInt.h"
+#include "Inspection.h"
+
+
+class CIncludeGraph;
+
+
+//Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
+//clang-tidy's misc-header-include-cycle: headers that #include each other, through any others.  Their include guards
+//make them compile, but which comes first decides what each sees, and neither can be understood or moved without the
+//other.  One finding a cycle, at the #include of its first header (in file order) that goes on round it.  Every
+//#include counts, whatever #if it is in; a <> one isn't followed.  Review.
+class CHeaderIncludeCycle : public CInspection
+{
+protected:
+	CAnalysis*		mpcAnalysis;
+	CIncludeGraph*	mpcGraph;
+	CMapStringInt	mcReported;		//Each cycle reported, by its files' numbers in order.
+
+public:
+	const char*		GetName(void) override;
+	EInspectionTier	GetTier(void) override;
+	void			Inspect(CAnalysis* pcAnalysis) override;
+
+protected:
+	bool			FindCycle(int iFile, CArrayInt* paiDest);
+	void			Report(CArrayInt* paiCycle);
+	int32			FindIncludeLine(const char* szFileName, const char* szIncluded);
+};
+
+
+#endif // __HEADER_INCLUDE_CYCLE_H__
+

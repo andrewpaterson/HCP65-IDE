@@ -82,6 +82,14 @@ public:
 };
 
 
+//The files' texts as they are on the disk: a program without editors (hcp65index's Analyse).
+class CDiskFileTexts : public CWorkspaceFileTexts
+{
+public:
+	bool	GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) override;
+};
+
+
 struct SIncludeGraphFile
 {
 	CChars		szFileName;
@@ -110,6 +118,9 @@ public:
 	int		Get(const char* szFileName);
 	char*	GetFileName(int iFile);
 	bool	IsOpaque(int iFile);
+	size	NumFiles(void);
+	size	NumIncludes(int iFile);
+	int		GetInclude(int iFile, size uiIndex);
 	void	FindReached(int iFrom, int iCutFrom, CArrayInt* paiCutTo, CArrayInt* paiDest);
 	bool	Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutTo);
 

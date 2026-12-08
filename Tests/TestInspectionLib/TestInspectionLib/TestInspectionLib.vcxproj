@@ -106,6 +106,7 @@
     <ClCompile Include="TestInconsistentDeclarationParameterName.cpp" />
     <ClCompile Include="TestVirtualNearMiss.cpp" />
     <ClCompile Include="TestStaleCommentName.cpp" />
+    <ClCompile Include="TestIncludeChecks.cpp" />
     <ClCompile Include="TestThreadRole.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
@@ -137,6 +138,15 @@
     </ProjectReference>
     <ProjectReference Include="..\..\..\Libraries\InspectionLib\InspectionLib.vcxproj">
       <Project>{f9ebb100-514e-4385-b978-19d2faba0e68}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\Libraries\IndexLib\IndexLib.vcxproj">
+      <Project>{b474cbee-a34b-4f12-8944-8283752eb887}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\Libraries\BuildLib\BuildLib.vcxproj">
+      <Project>{6b2e1c9a-4d3f-4e5b-9a21-7c8d0e4f1a63}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\Libraries\VisualStudioLib\VisualStudioLib.vcxproj">
+      <Project>{fc0549f1-8ed0-4949-8587-1902f6b20264}</Project>
     </ProjectReference>
     <ProjectReference Include="..\..\..\..\HCP65\Libraries\Assembler65Lib\Assembler65Lib.vcxproj">
       <Project>{785fc14c-ccfc-45f8-bf51-2fd3049cea4a}</Project>

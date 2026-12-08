@@ -518,6 +518,23 @@ int CWorkspaceIndex::FindDeclaringFile(CCPPIndexSymbol* pcSymbol)
 //////////////////////////////////////////////////////////////////////////
 size CWorkspaceIndex::FindNeeds(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest)
 {
+	size	uiAdded;
+
+	mcIndexMutex.Lock();
+	uiAdded = FindNeedsHeld(szUser, paszDeclared, pasDest);
+	mcIndexMutex.Unlock();
+	return uiAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindNeeds, called with the index's mutex held (the Analyse command's
+// checks run with it held).
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::FindNeedsHeld(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest)
+{
 	CCPPIndexSymbol*	pcSymbol;
 	SCPPIndexLocation*	psLocation;
 	SWorkspaceNeed*		psNeed;
@@ -534,7 +551,6 @@ size CWorkspaceIndex::FindNeeds(const char* szUser, CArrayChars* paszDeclared, C
 	bool				bWanted;
 
 	uiAdded = 0;
-	mcIndexMutex.Lock();
 	iUser = -1;
 	for (i = 0; szUser && (i < mcIndex.NumFiles()); i++)
 	{
@@ -546,7 +562,6 @@ size CWorkspaceIndex::FindNeeds(const char* szUser, CArrayChars* paszDeclared, C
 	}
 	if (szUser && (iUser == -1))
 	{
-		mcIndexMutex.Unlock();
 		return 0;
 	}
 
@@ -625,7 +640,6 @@ size CWorkspaceIndex::FindNeeds(const char* szUser, CArrayChars* paszDeclared, C
 	}
 	aiDeclarers.Kill();
 	aiUsers.Kill();
-	mcIndexMutex.Unlock();
 	return uiAdded;
 }
 
@@ -687,6 +701,27 @@ int CIncludeGraph::Get(const char* szFileName)
 
 char* CIncludeGraph::GetFileName(int iFile) { return masFiles.Get((size)iFile)->szFileName.Text(); }
 bool CIncludeGraph::IsOpaque(int iFile) { return masFiles.Get((size)iFile)->bOpaque; }
+size CIncludeGraph::NumFiles(void) { return masFiles.NumElements(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files a file #includes (its text read once, as it is asked), each
+// once, in the order it first #includes them.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIncludeGraph::NumIncludes(int iFile)
+{
+	Read(iFile);
+	return masFiles.Get((size)iFile)->aiIncludes.NumElements();
+}
+
+
+int CIncludeGraph::GetInclude(int iFile, size uiIndex)
+{
+	Read(iFile);
+	return masFiles.Get((size)iFile)->aiIncludes.GetValue(uiIndex);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -813,4 +848,22 @@ bool CIncludeGraph::Reaches(int iFrom, int iTo, int iCutFrom, CArrayInt* paiCutT
 	}
 	aiReached.Kill();
 	return bReaches;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's text from the disk, kept by pcFile.  False if it can't be
+// read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDiskFileTexts::GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength)
+{
+	if (!pcFile->Read(szFileName))
+	{
+		return false;
+	}
+	*pszText = pcFile->Text();
+	*puiLength = (size)pcFile->Length();
+	return true;
 }

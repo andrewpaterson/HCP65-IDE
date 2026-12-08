@@ -346,6 +346,7 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
 	CAnalysis			cAnalysis;
+	CDiskFileTexts		cTexts;
 	CArrayChars			aszProblems;
 	CArrayChars			aszUnparsed;
 	CArrayChars			aszPrograms;
@@ -393,6 +394,7 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 
 		cAnalysis.Init(cIndex.GetIndex(), szFolder.Text());
 		cAnalysis.AddInspections();
+		cAnalysis.SetWorkspace(&cIndex, &cTexts);
 		aszUnparsed.Init();
 		cIndex.GetUnparsedUnits(&aszUnparsed);
 		for (i = 0; i < aszUnparsed.NumElements(); i++)

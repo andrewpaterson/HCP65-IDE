@@ -249,6 +249,7 @@ public:
 	size			FindIncludesIn(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest);
 	bool			MakeIncludeName(const char* szIncluder, const char* szTarget, CChars* pszDest);
 	size			FindNeeds(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
+	size			FindNeedsHeld(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
 
 protected:
 	virtual void			WaitForProjectUsers(bool bForget);

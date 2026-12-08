@@ -28,6 +28,11 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Inspection.h"
 
 
+class CWorkspaceIndex;
+class CWorkspaceFileTexts;
+class CIncludeGraph;
+
+
 //What CAnalysis::GetUses finds of a symbol.
 #define ANALYSIS_USE_READ		0x01	//A reference that isn't only a write: read, called, its address taken.
 #define ANALYSIS_USE_WRITE		0x02	//A reference that assigns it, increments or decrements it.
@@ -47,6 +52,9 @@ protected:
 	CArrayInt					maiSuppressed;		//Each inspection's suppressed findings.
 	CArrayChars					maszUnparsed;		//The units that didn't parse: no check sees their code.
 	CMapStringInt				mcProgramFiles;		//The files of the solution's programs (AddProgramFile); the rest are libraries'.
+	CWorkspaceIndex*			mpcWorkspace;		//The projects, their include directories and the files' texts (SetWorkspace): the
+	CWorkspaceFileTexts*		mpcTexts;			//includes checks need them, and do nothing without them.
+	CIncludeGraph*				mpcIncludeGraph;	//Made as a check first asks for it (GetIncludeGraph).
 
 public:
 			void					Init(CCPPIndex* pcIndex, const char* szRoot);
@@ -57,10 +65,14 @@ public:
 			void					AddUnparsed(const char* szFileName);
 			void					FindUnparsedNames(CMapStringInt* pcDest);
 			void					AddProgramFile(const char* szFileName);
+			void					SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* pcTexts);
 			bool					IsProgramFile(const char* szFileName);
 			void					Run(void);
 
 			CCPPIndex*				GetIndex(void);
+			CWorkspaceIndex*		GetWorkspace(void);
+			CWorkspaceFileTexts*	GetFileTexts(void);
+			CIncludeGraph*			GetIncludeGraph(void);
 			CInspection*			GetInspection(const char* szName);
 			bool					IsAnalysed(const char* szFileName);
 			void					AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage);

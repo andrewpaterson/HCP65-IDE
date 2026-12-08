@@ -57,6 +57,9 @@
     <ClCompile Include="StaleCommentName.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="HeaderIncludeCycle.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="ThreadModel.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -195,6 +198,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="StaleCommentName.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="HeaderIncludeCycle.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ThreadModel.h">

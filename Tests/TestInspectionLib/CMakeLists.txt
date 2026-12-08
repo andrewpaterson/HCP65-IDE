@@ -1,5 +1,6 @@
 # Linux build of TestInspectionLib (BaseLib + TestLib + StandardLib + ThreadLib + MicroprocessorLib + AssemblerLib +
-# Assembler65Lib + CppCompilerLib + InspectionLib + TestInspectionLib).
+# Assembler65Lib + CppCompilerLib + VisualStudioLib + BuildLib + IndexLib (its includes checks read the workspace) +
+# InspectionLib + TestInspectionLib).
 #
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:

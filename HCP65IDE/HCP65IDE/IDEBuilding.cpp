@@ -273,6 +273,7 @@ void CIDEBuilding::RunAnalysis(void)
 	FindAnalysisRoot(&szRoot);
 	cAnalysis.Init(mpcContent->GetCodeModel()->GetIndex(), szRoot.Text());
 	cAnalysis.AddInspections();
+	cAnalysis.SetWorkspace(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
 	mpcContent->GetCodeModel()->Analyse(&cAnalysis);
 
 	szSolution.Init();

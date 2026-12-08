@@ -1098,6 +1098,15 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      classes do (CCPP, CIDE); std, template parameters, quoted names, plurals and names with _ left out.  First 234
      and 277, nearly all examples; then 12 and 116, of 20 read 14 real (CCPPUnit::X moved to CCPPUnit's parts),
      1 small, 5 idiom, none wrong.  The stale CCPPUnit names in CppCompilerLib's comments are not fixed here.
+     The includes checks read #includes as Optimise #includes does (question 23, decided 2026-12-08: share the
+     IDE's code): its reading moved to IndexLib (SourceText, WorkspaceIncludes), CAnalysis::SetWorkspace gives the
+     checks the workspace and the files' texts.
+     HeaderIncludeCycle done 2026-12-08, Review: headers that #include each other, or one itself; the projects'
+     headers, every #include, <> ones not followed.  None in HCP65-IDE; 3 in CommonLibraries, all a header that
+     #includes itself (real, harmless).
+     LayerViolation: no library's .vcxproj has a ProjectReference (only programs do), so "a project the including
+     project doesn't reference" would be every #include between libraries.  Question 24, decided 2026-12-08: an
+     #include that closes a cycle between libraries instead.
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each
      function's threads from it (planned in CommonLibraries ThreadSafetyPlan.txt step 26, decided 2026-12-08: the

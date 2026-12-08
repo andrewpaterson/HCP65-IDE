@@ -27,6 +27,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextFile.h"
 #include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPSymbol.h"
+#include "IndexLib/WorkspaceIndex.h"
 #include "UnusedStaticFunction.h"
 #include "DuplicatedCode.h"
 #include "RepeatedValueSet.h"
@@ -63,6 +64,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "InconsistentDeclarationParameterName.h"
 #include "VirtualNearMiss.h"
 #include "StaleCommentName.h"
+#include "HeaderIncludeCycle.h"
 #include "ThreadRoleInspection.h"
 #include "SharedPool.h"
 #include "LockConsistency.h"
@@ -119,6 +121,9 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	maiSuppressed.Init();
 	maszUnparsed.Init();
 	mcProgramFiles.Init();
+	mpcWorkspace = NULL;
+	mpcTexts = NULL;
+	mpcIncludeGraph = NULL;
 }
 
 
@@ -131,6 +136,7 @@ void CAnalysis::Kill(void)
 	size			i;
 	CInspection*	pcInspection;
 
+	SafeKill(mpcIncludeGraph);
 	mcProgramFiles.Kill();
 	maszUnparsed.Kill();
 	maiSuppressed.Kill();
@@ -152,7 +158,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[40];
+	CInspection*	apcInspections[41];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -195,7 +201,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[37] = NewMalloc<CInconsistentDeclarationParameterName>();
 	apcInspections[38] = NewMalloc<CVirtualNearMiss>();
 	apcInspections[39] = NewMalloc<CStaleCommentName>();
-	for (i = 0; i < 40; i++)
+	apcInspections[40] = NewMalloc<CHeaderIncludeCycle>();
+	for (i = 0; i < 41; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -326,6 +333,45 @@ void CAnalysis::Run(void)
 CCPPIndex* CAnalysis::GetIndex(void)
 {
 	return mpcIndex;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The workspace the index was made from, and where its files' texts come
+// from: the includes checks read the files' #includes as Optimise
+// #includes does.  Without it they find nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* pcTexts)
+{
+	mpcWorkspace = pcWorkspace;
+	mpcTexts = pcTexts;
+}
+
+
+CWorkspaceIndex* CAnalysis::GetWorkspace(void) { return mpcWorkspace; }
+CWorkspaceFileTexts* CAnalysis::GetFileTexts(void) { return mpcTexts; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which file #includes which, shared by the includes checks; NULL without
+// a workspace.
+//
+//////////////////////////////////////////////////////////////////////////
+CIncludeGraph* CAnalysis::GetIncludeGraph(void)
+{
+	if (!mpcWorkspace || !mpcTexts)
+	{
+		return NULL;
+	}
+	if (!mpcIncludeGraph)
+	{
+		mpcIncludeGraph = NewMalloc<CIncludeGraph>();
+		mpcIncludeGraph->Init(mpcWorkspace, mpcTexts);
+	}
+	return mpcIncludeGraph;
 }
 
 

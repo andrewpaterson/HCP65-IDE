@@ -41,6 +41,7 @@ void TestHandLoop(void);
 void TestInconsistentDeclarationParameterName(void);
 void TestVirtualNearMiss(void);
 void TestStaleCommentName(void);
+void TestIncludeChecks(void);
 void TestThreadRole(void);
 
 
@@ -94,6 +95,7 @@ int __cdecl main(void)
 	TestInconsistentDeclarationParameterName();
 	TestVirtualNearMiss();
 	TestStaleCommentName();
+	TestIncludeChecks();
 	TestThreadRole();
 
 	MemoryKill();

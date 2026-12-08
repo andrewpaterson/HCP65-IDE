@@ -47,6 +47,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
+| [`CHeaderIncludeCycle`] | Headers that #include each other. |
 | [`CThreadModel`] | Each function's threads, from the [`BaseLib/ThreadRole.h`] marks, and each thread's starts and waits: what the three thread checks share. |
 | [`CThreadRoleInspection`] | A job that waits for its own thread. |
 | [`CSharedPool`] | A thread object waited for from two threads. |
@@ -830,6 +831,30 @@ with the scope and prefix rules, inherited members, plurals and underscores, 30 
 116, of 20 read 14 real, 1 small, 5 idiom, none wrong. The real ones are nearly all CCPPUnit::X, the functions moved
 to [`CCPPUnit`]'s parts when it was split ([`CCPPDesugarings::GetLiteralCall`], [`CCPPBuiltins::FindBuiltin`]).
 Review.
+
+## The includes checks
+
+HeaderIncludeCycle, LayerViolation and IncludeHygiene read the files' #includes as Optimise #includes does, so the
+command and the IDE agree. That reading is IndexLib's ([`IndexLib/WorkspaceIncludes.h`], moved from the IDE's
+[`CIDEIncludes`] and code model, and the text helpers it needs to [`IndexLib/SourceText.h`]): a file's #includes and the
+file each finds, through its project's include directories ([`CWorkspaceIndex::FindIncludesIn`]), what a file needs of
+others ([`CWorkspaceIndex::FindNeeds`]) and which file #includes which ([`CIncludeGraph`]). The checks need the
+workspace the index was made from and the files' texts, which the bare index hasn't: [`CAnalysis::SetWorkspace`] gives
+them (the IDE its code model and its editors' texts, `hcp65index` the disk's, [`CDiskFileTexts`]), and
+[`CAnalysis::GetIncludeGraph`] makes the graph they share. Without them the checks find nothing. The command runs with
+the index's mutex held, so they ask [`CWorkspaceIndex::FindNeedsHeld`].
+
+## HeaderIncludeCycle
+
+clang-tidy's misc-header-include-cycle. [`CHeaderIncludeCycle`] takes each analysed header of the projects' (whether a
+unit #includes it or not) and looks for its shortest way round back to itself through the graph
+([`CHeaderIncludeCycle::FindCycle`], breadth first; a <> #include isn't followed). A cycle is reported once, at the
+#include of the header that found it that goes on round it ([`CHeaderIncludeCycle::Report`]); a header that #includes
+itself has a message of its own.
+
+Measured 2026-12-08 (Release): none in HCP65-IDE; 3 in CommonLibraries, all real and all a header that #includes
+itself ([`BaseLib/IntAndPointer.h`], `InputLib/InputCategory.h`, `JavaParserLib/JavaSyntaxMemory.h`). No two headers
+#include each other. Review.
 
 ## ThreadRole, SharedPool and LockConsistency
 
