@@ -40,7 +40,7 @@ protected:
 
 public:
 	void	Init(CIDEDebugger* pcDebugger);
-	bool	Read(EAsm65StackSpace eSpace, uint32 uiAddress, void* pvDest, size uiBytes) override;
+	bool	Read(EAsmStackSpace eSpace, uint32 uiAddress, void* pvDest, size uiBytes) override;
 	bool	Write(SCPP65DebugWrite* psWrite);
 };
 
@@ -89,7 +89,7 @@ protected:
 	CAsm65StackWalker*		mpcWalker;		//The processor's, made when it is first walked (NULL until then).
 	CCPP65DebugValues		mcValues;
 	CCPP65DebugWatch		mcWatch;
-	CArrayAsm65StackFrames	masFrames;
+	CArrayAsmStackFrames	masFrames;
 	CArrayChars				maszFiles;		//Each frame's source file, "" if the line tables haven't its code,
 	CArrayUint32			mauiLines;		//and its line there.
 	size					muiSelected;	//The frame the windows show.
@@ -99,9 +99,9 @@ protected:
 	size					muiReplies;		//Its memory replies then,
 	size					muiRegisterReplies;	//and its register replies (an edited register variable read back),
 	size					muiViews;		//and the debugger's views (CIDEDebugger::NumViews).
-	SAsm65StackFrame		msLeaving;		//The call a Step Out is leaving (psFunction NULL when none is),
-	SAsm65StackFrame		msReturned;		//and the one it left, at the stop after.
-	SAsm65StackRegisters	msResult;		//The registers at that stop: what it returned.
+	SAsmStackFrame			msLeaving;		//The call a Step Out is leaving (psFunction NULL when none is),
+	SAsmStackFrame			msReturned;		//and the one it left, at the stop after.
+	SAsmStackRegisters		msResult;		//The registers at that stop: what it returned.
 	bool					mbHexadecimal;	//Integers are shown in hexadecimal (Visual Studio's Hexadecimal Display).
 
 public:
@@ -115,7 +115,7 @@ public:
 	bool				IsStopped(void) const;
 	size				GetStop(void) const;
 	size				NumFrames(void) const;
-	SAsm65StackFrame*	GetFrame(size uiFrame);
+	SAsmStackFrame*		GetFrame(size uiFrame);
 	const char*			GetFrameFile(size uiFrame);
 	uint32				GetFrameLine(size uiFrame);
 	void				AppendFrame(size uiFrame, CChars* pszDest);
@@ -138,11 +138,11 @@ public:
 
 protected:
 	void				Clear(void);
-	void				Walk(SAsm65StackRegisters* psRegisters);
-	bool				UseWalker(EAsm65DebugProcessor eProcessor);
+	void				Walk(SAsmStackRegisters* psRegisters);
+	bool				UseWalker(EAsmDebugProcessor eProcessor);
 	void				HideAtCall(void);
 	void				SelectBreakFrame(void);
-	SAsm65StackFrame*	GetSelected(void);
+	SAsmStackFrame*		GetSelected(void);
 };
 
 

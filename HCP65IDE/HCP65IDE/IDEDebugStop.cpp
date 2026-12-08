@@ -39,7 +39,7 @@ void CIDEDebugMemory::Init(CIDEDebugger* pcDebugger)
 // no emulator): the client asks for them at the next FetchMemory.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugMemory::Read(EAsm65StackSpace eSpace, uint32 uiAddress, void* pvDest, size uiBytes)
+bool CIDEDebugMemory::Read(EAsmStackSpace eSpace, uint32 uiAddress, void* pvDest, size uiBytes)
 {
 	CDebugClient*	pcClient;
 
@@ -70,7 +70,7 @@ bool CIDEDebugMemory::Write(SCPP65DebugWrite* psWrite)
 		memcpy(&uiValue, psWrite->auiBytes, sizeof(uiValue));
 		return mpcDebugger->WriteStackRegister(psWrite->uiRegister, uiValue);
 	}
-	return pcClient->WriteMemory(psWrite->uiAddress, psWrite->auiBytes, psWrite->uiSize, mpcDebugger->GetStackSpace((EAsm65StackSpace)psWrite->uiSpace)) != 0;
+	return pcClient->WriteMemory(psWrite->uiAddress, psWrite->auiBytes, psWrite->uiSize, mpcDebugger->GetStackSpace((EAsmStackSpace)psWrite->uiSpace)) != 0;
 }
 
 
@@ -210,7 +210,7 @@ void CIDEDebugStop::Kill(void)
 bool CIDEDebugStop::Update(void)
 {
 	CDebugClient*			pcClient;
-	SAsm65StackRegisters	sRegisters;
+	SAsmStackRegisters		sRegisters;
 
 	pcClient = mpcDebugger->GetClient();
 	if (!pcClient || !mpcDebugger->GetStackRegisters(&sRegisters))
@@ -335,9 +335,9 @@ void CIDEDebugStop::Clear(void)
 // one stopped at its call: HideAtCall), and each one's source line.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDebugStop::Walk(SAsm65StackRegisters* psRegisters)
+void CIDEDebugStop::Walk(SAsmStackRegisters* psRegisters)
 {
-	SAsm65StackFrame*	psFrame;
+	SAsmStackFrame*		psFrame;
 	CChars				szFile;
 	uint32				uiLine;
 	size				ui;
@@ -378,7 +378,7 @@ void CIDEDebugStop::Walk(SAsm65StackRegisters* psRegisters)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugStop::HideAtCall(void)
 {
-	SAsm65StackFrame*	psFrame;
+	SAsmStackFrame*		psFrame;
 	int32				iAtCall;
 	size				ui;
 
@@ -402,7 +402,7 @@ void CIDEDebugStop::HideAtCall(void)
 // walker.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugStop::UseWalker(EAsm65DebugProcessor eProcessor)
+bool CIDEDebugStop::UseWalker(EAsmDebugProcessor eProcessor)
 {
 	if (mpcWalker && (mpcWalker->GetProcessor() == eProcessor))
 	{
@@ -426,7 +426,7 @@ bool CIDEDebugStop::UseWalker(EAsm65DebugProcessor eProcessor)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugStop::AppendFrame(size uiFrame, CChars* pszDest)
 {
-	SAsm65StackFrame*	psFrame;
+	SAsmStackFrame*		psFrame;
 	const char*			szProgram;
 
 	psFrame = GetFrame(uiFrame);
@@ -460,13 +460,13 @@ void CIDEDebugStop::AppendFrame(size uiFrame, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // The chosen call's parameters and locals in scope at its line, as
-// Locals lists them (CAsm65DebugRecords::FindVisible).
+// Locals lists them (CAsmDebugRecords::FindVisible).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugStop::GetLocals(CIDEDebugRoots* pcRoots)
 {
-	SAsm65StackFrame*		psFrame;
-	SAsm65DebugVariable*	psVariable;
+	SAsmStackFrame*			psFrame;
+	SAsmDebugVariable*		psVariable;
 	SIDEDebugRoot*			psRoot;
 	CArrayUint32			auiVisible;
 	size					ui;
@@ -501,7 +501,7 @@ void CIDEDebugStop::GetLocals(CIDEDebugRoots* pcRoots)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugStop::GetAutos(const char* szSource, CIDEDebugRoots* pcRoots)
 {
-	SAsm65StackFrame*	psFrame;
+	SAsmStackFrame*		psFrame;
 	SIDEDebugRoot*		psRoot;
 	SCPP65DebugValue	sResult;
 	CArrayChars			aszAutos;
@@ -539,7 +539,7 @@ void CIDEDebugStop::GetAutos(const char* szSource, CIDEDebugRoots* pcRoots)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugStop::Evaluate(const char* szExpression, SIDEDebugRoot* psRoot)
 {
-	SAsm65StackFrame*	psFrame;
+	SAsmStackFrame*		psFrame;
 
 	psFrame = GetSelected();
 	psRoot->szError.Clear();
@@ -564,7 +564,7 @@ void CIDEDebugStop::Evaluate(const char* szExpression, SIDEDebugRoot* psRoot)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugStop::CanBreakOnData(SCPP65DebugValue* psValue)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 
 	if (!psValue->pcRecords || !psValue->bInMemory || (psValue->uiArrayCount != 0) || !mpcDebugger->CanBreakOnData())
 	{
@@ -582,7 +582,7 @@ bool CIDEDebugStop::CanBreakOnData(SCPP65DebugValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 SIDEDataBreakpoint* CIDEDebugStop::FindDataBreakpoint(SCPP65DebugValue* psValue)
 {
-	return mpcDebugger->GetBreakpoints()->FindDataBreakpoint(psValue->uiAddress, mpcDebugger->GetStackSpace((EAsm65StackSpace)psValue->uiSpace));
+	return mpcDebugger->GetBreakpoints()->FindDataBreakpoint(psValue->uiAddress, mpcDebugger->GetStackSpace((EAsmStackSpace)psValue->uiSpace));
 }
 
 
@@ -596,7 +596,7 @@ SIDEDataBreakpoint* CIDEDebugStop::FindDataBreakpoint(SCPP65DebugValue* psValue)
 bool CIDEDebugStop::AddDataBreakpoint(const char* szName, SCPP65DebugValue* psValue, bool bReads)
 {
 	SIDEDataBreakpoint*	psBreakpoint;
-	EAsm65StackSpace	eSpace;
+	EAsmStackSpace		eSpace;
 	uint64				uiNow;
 	size				i;
 
@@ -604,7 +604,7 @@ bool CIDEDebugStop::AddDataBreakpoint(const char* szName, SCPP65DebugValue* psVa
 	{
 		return false;
 	}
-	eSpace = (EAsm65StackSpace)psValue->uiSpace;
+	eSpace = (EAsmStackSpace)psValue->uiSpace;
 	psBreakpoint = mpcDebugger->GetBreakpoints()->AddDataBreakpoint(szName, psValue->uiAddress, psValue->pcRecords->GetType(psValue->uiType)->uiBytes, mpcDebugger->GetStackSpace(eSpace),
 												  mpcDebugger->GetSpaceProcess(eSpace), bReads);
 	psBreakpoint->pcRecords = psValue->pcRecords;
@@ -687,11 +687,11 @@ void CIDEDebugStop::SetHexadecimal(bool bHexadecimal)
 bool CIDEDebugStop::IsStopped(void) const { return muiStops != 0; }
 size CIDEDebugStop::GetStop(void) const { return muiStops; }
 size CIDEDebugStop::NumFrames(void) const { return masFrames.NumElements(); }
-SAsm65StackFrame* CIDEDebugStop::GetFrame(size uiFrame) { return masFrames.SafeGet(uiFrame); }
+SAsmStackFrame* CIDEDebugStop::GetFrame(size uiFrame) { return masFrames.SafeGet(uiFrame); }
 const char* CIDEDebugStop::GetFrameFile(size uiFrame) { return (uiFrame < maszFiles.NumElements()) ? maszFiles.GetText(uiFrame) : ""; }
 uint32 CIDEDebugStop::GetFrameLine(size uiFrame) { return (uiFrame < mauiLines.NumElements()) ? mauiLines.GetValue(uiFrame) : 0; }
 size CIDEDebugStop::GetSelectedFrame(void) const { return muiSelected; }
-SAsm65StackFrame* CIDEDebugStop::GetSelected(void) { return masFrames.SafeGet(muiSelected); }
+SAsmStackFrame* CIDEDebugStop::GetSelected(void) { return masFrames.SafeGet(muiSelected); }
 bool CIDEDebugStop::IsHexadecimal(void) { return mbHexadecimal; }
 CCPP65DebugValues* CIDEDebugStop::GetValues(void) { return &mcValues; }
 CIDEDebugger* CIDEDebugStop::GetDebugger(void) { return mpcDebugger; }

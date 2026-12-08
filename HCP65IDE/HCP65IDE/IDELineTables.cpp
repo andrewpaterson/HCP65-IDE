@@ -185,7 +185,7 @@ bool CIDELineTables::Read(const char* szProgram)
 		return false;
 	}
 	szFile.Init(szProgram);
-	szFile.Append(ASM65_DEBUG_INFO_EXTENSION);
+	szFile.Append(ASM_DEBUG_INFO_EXTENSION);
 	bResult = macDebugInfos[muiLineTables].ReadFile(szFile.Text());
 	IDEClearTableTarget(&masTableTargets[muiLineTables]);
 	szDirectory.Init();
@@ -233,7 +233,7 @@ bool CIDELineTables::IsLoaded(size uiTable)
 // The line table whose debug records these are, muiLineTables if none.
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDELineTables::FindRecords(CAsm65DebugRecords* pcRecords)
+size CIDELineTables::FindRecords(CAsmDebugRecords* pcRecords)
 {
 	size	ui;
 
@@ -254,7 +254,7 @@ size CIDELineTables::FindRecords(CAsm65DebugRecords* pcRecords)
 // "" if they aren't a line table's.
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CIDELineTables::GetProgramName(CAsm65DebugRecords* pcRecords)
+const char* CIDELineTables::GetProgramName(CAsmDebugRecords* pcRecords)
 {
 	size	uiTable;
 
@@ -263,6 +263,6 @@ const char* CIDELineTables::GetProgramName(CAsm65DebugRecords* pcRecords)
 }
 
 
-CAsm65DebugInfo* CIDELineTables::GetDebugInfo(size uiIndex) { return (uiIndex < muiLineTables) ? &macDebugInfos[uiIndex] : NULL; }
+CAsmDebugInfo* CIDELineTables::GetDebugInfo(size uiIndex) { return (uiIndex < muiLineTables) ? &macDebugInfos[uiIndex] : NULL; }
 SIDELineTableTarget* CIDELineTables::GetTarget(size uiIndex) { return (uiIndex < muiLineTables) ? &masTableTargets[uiIndex] : NULL; }
 size CIDELineTables::NumTables(void) const { return muiLineTables; }

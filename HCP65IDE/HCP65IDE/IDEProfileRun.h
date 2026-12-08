@@ -21,7 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_PROFILE_RUN_H__
 #define __IDE_PROFILE_RUN_H__
 #include "BaseLib/Chars.h"
-#include "Assembler65Lib/Asm65DebugInfo.h"
+#include "AssemblerLib/AsmDebugInfo.h"
 #include "AssemblerLib/AsmProfile.h"
 #include "Assembler65Lib/Asm65ProfileRecorder.h"
 #include "Assembler65Lib/Asm65ProfiledCore.h"
@@ -42,7 +42,7 @@ class CIDEProfileRun
 protected:
 	CAsmProfile				mcProfile;
 	CAsm65ProfileRecorder	mcRecorder;
-	CAsm65DebugInfo			mcDebug;
+	CAsmDebugInfo			mcDebug;
 	CChars					mszFile;
 	bool					mbReady;
 	uint32					muiModuleBase;		//A module's link address (its map's __text_start), 0 for a program.

@@ -30,7 +30,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "ThreadLib/NetworkConnection.h"
 #include "ThreadLib/SharedMemoryChannel.h"
 #include "EmulatorDebugLib/DebugClient.h"
-#include "Assembler65Lib/Asm65DebugInfo.h"
+#include "AssemblerLib/AsmDebugInfo.h"
 #include "Assembler65Lib/Asm65StackWalker.h"
 #include "IDELineTables.h"
 
@@ -38,7 +38,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_USER_SETTINGS_TAG	"UserSettings"	//The root of the per-user file beside the solution (<solution>.hcp65user).
 #define IDE_BREAKPOINT_TAG		"Breakpoint"
 
-//The emulator's spaces that are a stack walk's kernel and user mode memory (EAsm65StackSpace), as the HCP65 names them.
+//The emulator's spaces that are a stack walk's kernel and user mode memory (EAsmStackSpace), as the HCP65 names them.
 #define IDE_KERNEL_SPACE		"Kernel"
 #define IDE_USER_SPACE			"User"
 
@@ -93,7 +93,7 @@ struct SIDEDataBreakpoint
 	bool				bEnabled;  //Sent to the emulator only while it is (CleanupPlan3 G15).
 	bool				bKnown;
 	uint8				auiLast[DEBUG_MAX_WATCH_BYTES];
-	CAsm65DebugRecords*	pcRecords;
+	CAsmDebugRecords*	pcRecords;
 	uint32				uiType;
 	char				szName[IDE_DATA_BREAKPOINT_NAME];
 };
@@ -192,8 +192,8 @@ protected:
 	size					muiAutoSteps;			//The steps StepOnInto has taken on its own.
 	bool					mbLineStep;				//A StepLine is under way, from muiStepFrom...
 	uint32					muiStepFrom;
-	CAsm65DebugRecords*		mpcAtCallRecords;		//...and it stopped at a call that was inlined, none of its code run:
-	SAsm65DebugFunction*	mpsAtCallFunction;		//the windows show it as at the call (Visual Studio's), the inline
+	CAsmDebugRecords*		mpcAtCallRecords;		//...and it stopped at a call that was inlined, none of its code run:
+	SAsmDebugFunction*		mpsAtCallFunction;		//the windows show it as at the call (Visual Studio's), the inline
 	int32					miAtCall;				//miAtCall of the function and those inside it hidden, -1 for none.
 	size					muiViews;				//Changes to what is shown with no stop (Step Into at a call).
 	size					muiSeenViews;
@@ -246,7 +246,7 @@ public:
 	bool					Restart(void);
 
 	bool					CanBreakOnData(void);
-	uint32					GetSpaceProcess(EAsm65StackSpace eSpace);
+	uint32					GetSpaceProcess(EAsmStackSpace eSpace);
 	uint32					GetBreakpointSpace(void) const;
 
 	void					ClearLineTables(void);
@@ -261,14 +261,14 @@ public:
 	void					BreakpointsChanged(void);
 	bool					FindSourceLine(uint32 uiAddress, CChars* pszFile, uint32* puiLine);
 	bool					GetStoppedLine(CChars* pszFile, uint32* puiLine);
-	int32					GetAtCall(SAsm65DebugFunction* psFunction);
+	int32					GetAtCall(SAsmDebugFunction* psFunction);
 	size					NumViews(void) const;
 	void					AddStackRecords(CAsm65StackWalker* pcWalker);
-	bool					GetStackRegisters(SAsm65StackRegisters* psRegisters);
+	bool					GetStackRegisters(SAsmStackRegisters* psRegisters);
 	bool					WriteStackRegister(size uiRegister, uint64 uiValue);
-	EAsm65DebugProcessor	GetStackProcessor(void);
-	uint32					GetStackSpace(EAsm65StackSpace eSpace);
-	bool					FindFrameLine(SAsm65StackFrame* psFrame, CChars* pszFile, uint32* puiLine);
+	EAsmDebugProcessor		GetStackProcessor(void);
+	uint32					GetStackSpace(EAsmStackSpace eSpace);
+	bool					FindFrameLine(SAsmStackFrame* psFrame, CChars* pszFile, uint32* puiLine);
 
 	bool					Poll(CArrayChars* paszOutput);
 
@@ -299,9 +299,9 @@ protected:
 	bool					StepLineRanges(bool bOver);
 	bool					StepRanges(CArrayUint32* pauiRanges, bool bOver);
 	void					FindAtCall(uint32 uiAddress);
-	bool					IsInInline(SAsm65DebugFunction* psFunction, uint32 uiAddress, int32 iInline);
-	bool					FindInlineAt(uint32 uiAddress, CAsm65DebugRecords** ppcRecords, SAsm65DebugFunction** ppsFunction, int32* piInline);
-	void					AddInlineSpans(CAsm65DebugRecords* pcRecords, SAsm65DebugFunction* psFunction, int32 iInline, CArrayUint32* pauiRanges);
+	bool					IsInInline(SAsmDebugFunction* psFunction, uint32 uiAddress, int32 iInline);
+	bool					FindInlineAt(uint32 uiAddress, CAsmDebugRecords** ppcRecords, SAsmDebugFunction** ppsFunction, int32* piInline);
+	void					AddInlineSpans(CAsmDebugRecords* pcRecords, SAsmDebugFunction* psFunction, int32 iInline, CArrayUint32* pauiRanges);
 	void					AddInlinedCalls(uint32 uiAddress, CArrayUint32* pauiRanges);
 	void					End(const char* szStatus);
 	bool					IsOwnProcess(void);

@@ -811,7 +811,7 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 			mcBuilder.GetDebugInfo()->Move(-(int64)mpcConfiguration->GetModule()->GetBase());
 		}
 		GetProgramPath(&szPath);
-		szPath.Append(ASM65_DEBUG_INFO_EXTENSION);
+		szPath.Append(ASM_DEBUG_INFO_EXTENSION);
 		bResult = mcBuilder.GetDebugInfo()->WriteFile(szPath.Text());
 		szErrors.Init(bResult ? "Wrote its debug info to " : "Could not write its debug info to ");
 		szErrors.Append(szPath);

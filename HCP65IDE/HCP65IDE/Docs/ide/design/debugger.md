@@ -7,8 +7,8 @@ page is how it is put together, from the compiler to the windows.
 | Part | Where | Does |
 |---|---|---|
 | The compiler | CppCompilerLib | Writes debug records into the assembly: functions, frames, variables and where they are, types, inlined calls. |
-| The linker | Assembler65Lib | Links them into `<program>.debug` beside the program ([`CAsm65DebugInfo`]: the line table and [`CAsm65DebugRecords`]). |
-| The stack walker | Assembler65Lib | [`CAsm65StackWalker`]: the calls a stopped processor is in, from its registers, memory and records. |
+| The linker | Assembler65Lib | Links them into `<program>.debug` beside the program ([`CAsmDebugInfo`], CommonLibraries' AssemblerLib's: the line table and [`CAsmDebugRecords`]). |
+| The stack walker | Assembler65Lib | [`CAsm65StackWalker`]: the calls a stopped processor is in, from its registers, memory and records, as AssemblerLib's frames ([`SAsmStackFrame`]). |
 | Values and watches | CppCompilerLib | [`CCPP65DebugValues`] (a value formatted, its children, an edit) and [`CCPP65DebugWatch`] (a watch expression). |
 | The protocol | EmulatorDebugLib | [`CDebugClient`], [`CDebugServer`], [`CDebugTarget`]: the debugger and an emulator, over shared memory or the network. |
 | The emulators | HCP65 | [`CHCP65DebugTarget`] in the HCP65 Emulator; [`CFlat65C64DebugTarget`] in the X65C64 Emulator. |
@@ -171,7 +171,7 @@ and `int` size come from the records, which say which processor they are for.
 needs a unit's declarations to tell a cast from an expression, and its type checker has the host's sizes.  It binds
 names as it goes: locals in scope at the line, `this`'s members, statics, globals, enumerators.  A type an
 expression needs that no unit described (a `bool`, a pointer to a class) is added to the records
-([`CAsm65DebugRecords::FindTypeIndex`]).  Autos' rule and the Call Stack's text are its too
+([`CAsmDebugRecords::FindTypeIndex`]).  Autos' rule and the Call Stack's text are its too
 ([`CCPP65DebugWatch::Autos`], [`CCPP65DebugValues::AppendCall`]).
 
 The windows ([`CIDEDebugWindows`]) are docked together beside the editors on the right, not with the Debug tab, and

@@ -67,7 +67,7 @@ bool CIDEProfileRun::Prepare(const char* szProgram, bool bModule, const char* sz
 
 	Clear();
 	szFile.Init(szProgram);
-	szFile.Append(ASM65_DEBUG_INFO_EXTENSION);
+	szFile.Append(ASM_DEBUG_INFO_EXTENSION);
 	if (!mcDebug.ReadFile(szFile.Text()))
 	{
 		pszMessage->Set("Could not read ");

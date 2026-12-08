@@ -21,7 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_LINE_TABLES_H__
 #define __IDE_LINE_TABLES_H__
 #include "BaseLib/Chars.h"
-#include "Assembler65Lib/Asm65DebugInfo.h"
+#include "AssemblerLib/AsmDebugInfo.h"
 
 
 #define IDE_DEBUG_LINE_TABLES	8		//The most programs' line tables read (a kernal and a program).
@@ -51,7 +51,7 @@ struct SIDELineTableTarget
 class CIDELineTables
 {
 protected:
-	CAsm65DebugInfo			macDebugInfos[IDE_DEBUG_LINE_TABLES];	//Each program's line table and debug records (<program>.debug).
+	CAsmDebugInfo			macDebugInfos[IDE_DEBUG_LINE_TABLES];	//Each program's line table and debug records (<program>.debug).
 	SIDELineTableTarget		masTableTargets[IDE_DEBUG_LINE_TABLES];	//Whose each table's breakpoints are.
 	size					muiLineTables;
 
@@ -64,12 +64,12 @@ public:
 	bool					AddProcess(const char* szProgram, const char* szSpace, const char* szProcess);
 	bool					AddModule(const char* szProgram, const char* szSpace, const char* szModule);
 	size					NumTables(void) const;
-	CAsm65DebugInfo*		GetDebugInfo(size uiIndex);
+	CAsmDebugInfo*			GetDebugInfo(size uiIndex);
 	SIDELineTableTarget*	GetTarget(size uiIndex);
 	bool					IsProcess(const char* szProcess);
 	bool					IsLoaded(size uiTable);
-	size					FindRecords(CAsm65DebugRecords* pcRecords);
-	const char*				GetProgramName(CAsm65DebugRecords* pcRecords);
+	size					FindRecords(CAsmDebugRecords* pcRecords);
+	const char*				GetProgramName(CAsmDebugRecords* pcRecords);
 
 protected:
 	bool					Read(const char* szProgram);

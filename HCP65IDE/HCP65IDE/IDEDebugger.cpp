@@ -737,8 +737,8 @@ bool CIDEDebugger::StepRanges(CArrayUint32* pauiRanges, bool bOver)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::StepOut(void)
 {
-	CAsm65DebugRecords*		pcRecords;
-	SAsm65DebugFunction*	psFunction;
+	CAsmDebugRecords*		pcRecords;
+	SAsmDebugFunction*		psFunction;
 	CArrayUint32			auiRanges;
 	int32					iInline;
 	bool					bResult;
@@ -780,9 +780,9 @@ bool CIDEDebugger::StepOut(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::FindAtCall(uint32 uiAddress)
 {
-	CAsm65DebugRecords*		pcRecords;
-	SAsm65DebugFunction*	psFunction;
-	SAsm65DebugInline*		psInline;
+	CAsmDebugRecords*		pcRecords;
+	SAsmDebugFunction*		psFunction;
+	SAsmDebugInline*		psInline;
 	int32					iInline;
 	bool					bLineStep;
 
@@ -821,10 +821,10 @@ void CIDEDebugger::FindAtCall(uint32 uiAddress)
 // inside it).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::IsInInline(SAsm65DebugFunction* psFunction, uint32 uiAddress, int32 iInline)
+bool CIDEDebugger::IsInInline(SAsmDebugFunction* psFunction, uint32 uiAddress, int32 iInline)
 {
-	CAsm65DebugRecords*		pcRecords;
-	SAsm65DebugFunction*	psAt;
+	CAsmDebugRecords*		pcRecords;
+	SAsmDebugFunction*		psAt;
 	int32					iAt;
 
 	if (!FindInlineAt(uiAddress, &pcRecords, &psAt, &iAt) || (psAt != psFunction))
@@ -850,7 +850,7 @@ bool CIDEDebugger::IsInInline(SAsm65DebugFunction* psFunction, uint32 uiAddress,
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::GetStoppedLine(CChars* pszFile, uint32* puiLine)
 {
-	SAsm65DebugInline*	psInline;
+	SAsmDebugInline*	psInline;
 
 	if (miAtCall >= 0)
 	{
@@ -869,7 +869,7 @@ bool CIDEDebugger::GetStoppedLine(CChars* pszFile, uint32* puiLine)
 // its call, -1 for none.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CIDEDebugger::GetAtCall(SAsm65DebugFunction* psFunction)
+int32 CIDEDebugger::GetAtCall(SAsmDebugFunction* psFunction)
 {
 	return ((miAtCall >= 0) && (psFunction == mpsAtCallFunction)) ? miAtCall : -1;
 }
@@ -885,7 +885,7 @@ size CIDEDebugger::NumViews(void) const { return muiViews; }
 // False if no records have it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::FindInlineAt(uint32 uiAddress, CAsm65DebugRecords** ppcRecords, SAsm65DebugFunction** ppsFunction, int32* piInline)
+bool CIDEDebugger::FindInlineAt(uint32 uiAddress, CAsmDebugRecords** ppcRecords, SAsmDebugFunction** ppsFunction, int32* piInline)
 {
 	size	ui;
 
@@ -913,10 +913,10 @@ bool CIDEDebugger::FindInlineAt(uint32 uiAddress, CAsm65DebugRecords** ppcRecord
 // its start and end.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDebugger::AddInlineSpans(CAsm65DebugRecords* pcRecords, SAsm65DebugFunction* psFunction, int32 iInline, CArrayUint32* pauiRanges)
+void CIDEDebugger::AddInlineSpans(CAsmDebugRecords* pcRecords, SAsmDebugFunction* psFunction, int32 iInline, CArrayUint32* pauiRanges)
 {
-	SAsm65DebugInline*	psInline;
-	SAsm65DebugSpan*	psSpan;
+	SAsmDebugInline*	psInline;
+	SAsmDebugSpan*		psSpan;
 	size				ui;
 
 	psInline = pcRecords->GetInline(psFunction, (size)iInline);
@@ -938,9 +938,9 @@ void CIDEDebugger::AddInlineSpans(CAsm65DebugRecords* pcRecords, SAsm65DebugFunc
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::AddInlinedCalls(uint32 uiAddress, CArrayUint32* pauiRanges)
 {
-	CAsm65DebugRecords*		pcRecords;
-	SAsm65DebugFunction*	psFunction;
-	SAsm65DebugInline*		psInline;
+	CAsmDebugRecords*		pcRecords;
+	SAsmDebugFunction*		psFunction;
+	SAsmDebugInline*		psInline;
 	size					ui;
 	int32					iInline;
 
@@ -994,7 +994,7 @@ bool CIDEDebugger::CanBreakOnData(void)
 // every process's.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CIDEDebugger::GetSpaceProcess(EAsm65StackSpace eSpace)
+uint32 CIDEDebugger::GetSpaceProcess(EAsmStackSpace eSpace)
 {
 	if ((eSpace == ASS_User) && (GetStackSpace(ASS_User) != GetStackSpace(ASS_Kernel)))
 	{
@@ -1327,17 +1327,17 @@ void CIDEDebugger::AddStackRecords(CAsm65StackWalker* pcWalker)
 //////////////////////////////////////////////////////////////////////////
 //
 // The processor's registers at the stop for a stack walk, matched by name
-// to the ones its debug records name (Asm65DebugRegisterName), with the
+// to the ones its debug records name (AsmDebugRegisterName), with the
 // program address and the memory it was running in.  False if it isn't
 // stopped, or is a processor with no debug records.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::GetStackRegisters(SAsm65StackRegisters* psRegisters)
+bool CIDEDebugger::GetStackRegisters(SAsmStackRegisters* psRegisters)
 {
-	EAsm65DebugProcessor	eProcessor;
+	EAsmDebugProcessor		eProcessor;
 	size					ui;
 	size					uiClient;
-	EAsm65StackSpace		eSpace;
+	EAsmStackSpace			eSpace;
 
 	eProcessor = GetStackProcessor();
 	if (!IsStopped() || (eProcessor == ADP_None))
@@ -1346,11 +1346,11 @@ bool CIDEDebugger::GetStackRegisters(SAsm65StackRegisters* psRegisters)
 	}
 	eSpace = ((mcClient.GetStopSpace() != DEBUG_SPACE_ANY) && (mcClient.GetStopSpace() == GetStackSpace(ASS_User))) ? ASS_User : ASS_Kernel;
 	psRegisters->Init(mcClient.GetStopAddress(), eSpace);
-	for (ui = 0; ui < Asm65DebugNumRegisters(eProcessor); ui++)
+	for (ui = 0; ui < AsmDebugNumRegisters(eProcessor); ui++)
 	{
 		for (uiClient = 0; uiClient < mcClient.NumRegisters(); uiClient++)
 		{
-			if (StringCompare(mcClient.GetRegister(uiClient)->szName, Asm65DebugRegisterName(eProcessor, ui)) == 0)
+			if (StringCompare(mcClient.GetRegister(uiClient)->szName, AsmDebugRegisterName(eProcessor, ui)) == 0)
 			{
 				psRegisters->Set(ui, mcClient.GetRegisterValue(uiClient));
 			}
@@ -1369,17 +1369,17 @@ bool CIDEDebugger::GetStackRegisters(SAsm65StackRegisters* psRegisters)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::WriteStackRegister(size uiRegister, uint64 uiValue)
 {
-	EAsm65DebugProcessor	eProcessor;
+	EAsmDebugProcessor		eProcessor;
 	size					uiClient;
 
 	eProcessor = GetStackProcessor();
-	if (!IsStopped() || (eProcessor == ADP_None) || (uiRegister >= Asm65DebugNumRegisters(eProcessor)))
+	if (!IsStopped() || (eProcessor == ADP_None) || (uiRegister >= AsmDebugNumRegisters(eProcessor)))
 	{
 		return false;
 	}
 	for (uiClient = 0; uiClient < mcClient.NumRegisters(); uiClient++)
 	{
-		if (StringCompare(mcClient.GetRegister(uiClient)->szName, Asm65DebugRegisterName(eProcessor, uiRegister)) == 0)
+		if (StringCompare(mcClient.GetRegister(uiClient)->szName, AsmDebugRegisterName(eProcessor, uiRegister)) == 0)
 		{
 			return (mcClient.WriteRegister(uiClient, uiValue) != 0) && (mcClient.ReadRegisters() != 0);
 		}
@@ -1394,9 +1394,9 @@ bool CIDEDebugger::WriteStackRegister(size uiRegister, uint64 uiValue)
 // none, or one they don't).
 //
 //////////////////////////////////////////////////////////////////////////
-EAsm65DebugProcessor CIDEDebugger::GetStackProcessor(void)
+EAsmDebugProcessor CIDEDebugger::GetStackProcessor(void)
 {
-	return mbClient ? Asm65DebugProcessorNamed(mcClient.GetProcessorName()) : ADP_None;
+	return mbClient ? AsmDebugProcessorNamed(mcClient.GetProcessorName()) : ADP_None;
 }
 
 
@@ -1408,7 +1408,7 @@ EAsm65DebugProcessor CIDEDebugger::GetStackProcessor(void)
 // a user mode).
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CIDEDebugger::GetStackSpace(EAsm65StackSpace eSpace)
+uint32 CIDEDebugger::GetStackSpace(EAsmStackSpace eSpace)
 {
 	uint32	uiSpace;
 
@@ -1427,11 +1427,11 @@ uint32 CIDEDebugger::GetStackSpace(EAsm65StackSpace eSpace)
 // with an inlined call inside it, that inline's call.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugger::FindFrameLine(SAsm65StackFrame* psFrame, CChars* pszFile, uint32* puiLine)
+bool CIDEDebugger::FindFrameLine(SAsmStackFrame* psFrame, CChars* pszFile, uint32* puiLine)
 {
 	size				uiTable;
 	SAsmLineEntry*		psLine;
-	SAsm65DebugInline*	psCalled;
+	SAsmDebugInline*	psCalled;
 
 	psCalled = psFrame->GetCalled();
 	if (psCalled)
