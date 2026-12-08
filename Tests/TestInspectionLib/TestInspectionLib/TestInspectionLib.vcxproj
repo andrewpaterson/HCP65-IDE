@@ -100,6 +100,7 @@
     <ClCompile Include="TestStringDispatch.cpp" />
     <ClCompile Include="TestNearDuplicate.cpp" />
     <ClCompile Include="TestCloneInconsistency.cpp" />
+    <ClCompile Include="TestRepeatedExpression.cpp" />
     <ClCompile Include="TestUnusedStaticFunction.cpp" />
     <ClCompile Include="IndexText.cpp" />
   </ItemGroup>

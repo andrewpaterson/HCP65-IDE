@@ -54,22 +54,19 @@ static int CompareRepeatedHashes(const void* pvLeft, const void* pvRight)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Most tokens times places first.
 //
 //////////////////////////////////////////////////////////////////////////
-static int CompareRepeatedPlaces(const void* pvLeft, const void* pvRight)
+static int CompareRepeatedGroups(const void* pvLeft, const void* pvRight)
 {
-	SRepeatedFragment*	psLeft;
-	SRepeatedFragment*	psRight;
+	SRepeatedGroup*	psLeft;
+	SRepeatedGroup*	psRight;
 
-	psLeft = (SRepeatedFragment*)pvLeft;
-	psRight = (SRepeatedFragment*)pvRight;
-	if (psLeft->iBody != psRight->iBody)
+	psLeft = (SRepeatedGroup*)pvLeft;
+	psRight = (SRepeatedGroup*)pvRight;
+	if (psLeft->iScore != psRight->iScore)
 	{
-		return (psLeft->iBody < psRight->iBody) ? -1 : 1;
-	}
-	if (psLeft->iStatement != psRight->iStatement)
-	{
-		return (psLeft->iStatement < psRight->iStatement) ? -1 : 1;
+		return (psLeft->iScore > psRight->iScore) ? -1 : 1;
 	}
 	return 0;
 }
@@ -109,8 +106,8 @@ EInspectionTier CRepeatedExpression::GetTier(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Every body's simple statements and pairs of them, not tests' (a test
-// written again with other values is how tests are written).  Pairs are
-// grouped first; a statement of a pair reported isn't again alone.
+// written again with other values is how tests are written), grouped,
+// then reported most first (ReportGroups).
 //
 //////////////////////////////////////////////////////////////////////////
 void CRepeatedExpression::Inspect(CAnalysis* pcAnalysis)
@@ -121,7 +118,8 @@ void CRepeatedExpression::Inspect(CAnalysis* pcAnalysis)
 	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
 	masSingles.Init();
 	masPairs.Init();
-	masCovered.Init();
+	masGroups.Init();
+	masTaken.Init();
 	for (i = 0; i < mpcBodies->NumBodies(); i++)
 	{
 		if (!CAnalysis::IsTestFile(pcAnalysis->GetIndex()->GetFileName(mpcBodies->GetBody(i)->uiFile)))
@@ -130,9 +128,14 @@ void CRepeatedExpression::Inspect(CAnalysis* pcAnalysis)
 		}
 	}
 	FindGroups(&masPairs);
-	MarkCovered();
 	FindGroups(&masSingles);
-	masCovered.Kill();
+	ReportGroups();
+	masTaken.Kill();
+	for (i = 0; i < masGroups.NumElements(); i++)
+	{
+		masGroups.Get(i)->aiPlaces.Kill();
+	}
+	masGroups.Kill();
 	masPairs.Kill();
 	masSingles.Kill();
 }
@@ -197,7 +200,6 @@ void CRepeatedExpression::AddFragment(CArrayRepeatedFragments* pasDest, int32 iB
 	psFragment->iCount = iCount;
 	psFragment->iFirst = psBody->masStatements.Get((size)iStatement)->iFirst;
 	psFragment->iLast = psBody->masStatements.Get((size)(iStatement + iCount - 1))->iLast;
-	psFragment->bCovered = false;
 
 	aiTokens.Init();
 	Normalise(psFragment, &aiTokens);
@@ -298,40 +300,6 @@ void CRepeatedExpression::Normalise(SRepeatedFragment* psFragment, CArrayInt* pa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pairs' single statements, so a statement of a pair reported isn't
-// counted alone.
-//
-//////////////////////////////////////////////////////////////////////////
-void CRepeatedExpression::MarkCovered(void)
-{
-	size				i;
-	size				j;
-	SRepeatedFragment*	psSingle;
-	SRepeatedFragment*	psCovered;
-	int					iCompare;
-
-	masCovered.TimSort(CompareRepeatedPlaces);
-	j = 0;
-	for (i = 0; i < masSingles.NumElements(); i++)
-	{
-		psSingle = masSingles.Get(i);
-		while (j < masCovered.NumElements())
-		{
-			psCovered = masCovered.Get(j);
-			iCompare = CompareRepeatedPlaces(psCovered, psSingle);
-			if (iCompare >= 0)
-			{
-				psSingle->bCovered = (iCompare == 0);
-				break;
-			}
-			j++;
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The fragments sorted by hash, each run of one hash split into groups
 // whose tokens are the same.
 //
@@ -390,7 +358,7 @@ void CRepeatedExpression::FindGroups(CArrayRepeatedFragments* pasFragments)
 					abTaken.Set(k - i, true);
 				}
 			}
-			InspectGroup(pasFragments, &aiGroup);
+			AddGroup(pasFragments, &aiGroup);
 		}
 		abTaken.Kill();
 	}
@@ -402,51 +370,141 @@ void CRepeatedExpression::FindGroups(CArrayRepeatedFragments* pasFragments)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A group of REPEATED_EXPRESSION_MINIMUM_PLACES places or more not
-// covered, in two bodies or more, is reported; a pair's statements are
-// then covered.
+// A group of REPEATED_EXPRESSION_MINIMUM_PLACES places or more, kept to
+// be reported, scored by its tokens times its places.  A place
+// overlapping one already in it (two pairs of three statements alike)
+// isn't another.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRepeatedExpression::InspectGroup(CArrayRepeatedFragments* pasFragments, CArrayInt* paiGroup)
+void CRepeatedExpression::AddGroup(CArrayRepeatedFragments* pasFragments, CArrayInt* paiGroup)
 {
 	CArrayInt			aiPlaces;
 	size				i;
 	SRepeatedFragment*	psFragment;
-	SRepeatedFragment*	psCovered;
-	bool				bBodies;
+	SRepeatedGroup*		psGroup;
 
 	aiPlaces.Init();
-	bBodies = false;
 	for (i = 0; i < paiGroup->NumElements(); i++)
 	{
 		psFragment = pasFragments->Get((size)paiGroup->GetValue(i));
-		if (!psFragment->bCovered)
+		if (!Overlaps(pasFragments, &aiPlaces, psFragment))
 		{
-			if ((aiPlaces.NumElements() > 0) && (pasFragments->Get((size)aiPlaces.GetValue(0))->iBody != psFragment->iBody))
-			{
-				bBodies = true;
-			}
 			aiPlaces.Add(paiGroup->GetValue(i));
 		}
 	}
-	if ((aiPlaces.NumElements() >= REPEATED_EXPRESSION_MINIMUM_PLACES) && bBodies)
+	if (aiPlaces.NumElements() >= REPEATED_EXPRESSION_MINIMUM_PLACES)
 	{
-		Report(pasFragments, &aiPlaces);
-		for (i = 0; i < aiPlaces.NumElements(); i++)
+		psFragment = pasFragments->Get((size)aiPlaces.GetValue(0));
+		psGroup = masGroups.Add();
+		psGroup->pasFragments = pasFragments;
+		psGroup->aiPlaces.Init();
+		psGroup->aiPlaces.Copy(&aiPlaces);
+		psGroup->iScore = (psFragment->iLast - psFragment->iFirst + 1) * (int32)aiPlaces.NumElements();
+	}
+	aiPlaces.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The groups, most tokens times places first: a place beside or in one
+// reported (the same copied block seen again through another of its
+// statements) is left out, and what is left is reported when it is
+// still REPEATED_EXPRESSION_MINIMUM_PLACES places in two bodies or more,
+// and no more than REPEATED_EXPRESSION_MOST_PLACES (written so often it
+// is how the house writes it: a Class()'s fields, a status message).
+//
+//////////////////////////////////////////////////////////////////////////
+void CRepeatedExpression::ReportGroups(void)
+{
+	size				i;
+	size				j;
+	SRepeatedGroup*		psGroup;
+	SRepeatedFragment*	psFragment;
+	SRepeatedFragment*	psTaken;
+	CArrayInt			aiPlaces;
+	bool				bBodies;
+
+	masGroups.TimSort(CompareRepeatedGroups);
+	aiPlaces.Init();
+	for (i = 0; i < masGroups.NumElements(); i++)
+	{
+		psGroup = masGroups.Get(i);
+		if (psGroup->aiPlaces.NumElements() > REPEATED_EXPRESSION_MOST_PLACES)
 		{
-			psFragment = pasFragments->Get((size)aiPlaces.GetValue(i));
-			if (psFragment->iCount == 2)
+			continue;
+		}
+		aiPlaces.ReInit();
+		bBodies = false;
+		for (j = 0; j < psGroup->aiPlaces.NumElements(); j++)
+		{
+			psFragment = psGroup->pasFragments->Get((size)psGroup->aiPlaces.GetValue(j));
+			if (!IsNearTaken(psFragment))
 			{
-				psCovered = masCovered.Add();
-				psCovered->iBody = psFragment->iBody;
-				psCovered->iStatement = psFragment->iStatement;
-				psCovered = masCovered.Add();
-				psCovered->iBody = psFragment->iBody;
-				psCovered->iStatement = psFragment->iStatement + 1;
+				if ((aiPlaces.NumElements() > 0) && (psGroup->pasFragments->Get((size)aiPlaces.GetValue(0))->iBody != psFragment->iBody))
+				{
+					bBodies = true;
+				}
+				aiPlaces.Add(psGroup->aiPlaces.GetValue(j));
 			}
+		}
+		if ((aiPlaces.NumElements() < REPEATED_EXPRESSION_MINIMUM_PLACES) || !bBodies)
+		{
+			continue;
+		}
+		Report(psGroup->pasFragments, &aiPlaces);
+		for (j = 0; j < aiPlaces.NumElements(); j++)
+		{
+			psFragment = psGroup->pasFragments->Get((size)aiPlaces.GetValue(j));
+			psTaken = masTaken.Add();
+			memcpy(psTaken, psFragment, sizeof(SRepeatedFragment));
 		}
 	}
 	aiPlaces.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a fragment is in a place reported, or a statement beside one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRepeatedExpression::IsNearTaken(SRepeatedFragment* psFragment)
+{
+	size				i;
+	SRepeatedFragment*	psTaken;
+
+	for (i = 0; i < masTaken.NumElements(); i++)
+	{
+		psTaken = masTaken.Get(i);
+		if ((psTaken->iBody == psFragment->iBody) && (psTaken->iStatement - 1 < psFragment->iStatement + psFragment->iCount) && (psFragment->iStatement < psTaken->iStatement + psTaken->iCount + 1))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a fragment shares a statement with one of the places taken.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRepeatedExpression::Overlaps(CArrayRepeatedFragments* pasFragments, CArrayInt* paiPlaces, SRepeatedFragment* psFragment)
+{
+	size				i;
+	SRepeatedFragment*	psPlace;
+
+	for (i = 0; i < paiPlaces->NumElements(); i++)
+	{
+		psPlace = pasFragments->Get((size)paiPlaces->GetValue(i));
+		if ((psPlace->iBody == psFragment->iBody) && (psPlace->iStatement < psFragment->iStatement + psFragment->iCount) && (psFragment->iStatement < psPlace->iStatement + psPlace->iCount))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

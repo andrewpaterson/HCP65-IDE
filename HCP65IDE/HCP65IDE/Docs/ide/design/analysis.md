@@ -41,6 +41,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CStringDispatch`] | An if-else ladder of string compares, each branch giving one target a constant. |
 | [`CNearDuplicates`], [`CNearDuplicate`] | Bodies nearly the same: copied and then changed. |
 | [`CCloneInconsistency`] | A name a near copy renames everywhere but one place. |
+| [`CRepeatedExpression`] | A statement, or two, written the same in several places. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -690,6 +691,30 @@ numbers agree by chance), none real (an empty range set on purpose, overlap test
 or more, a call all but one make: 74, 20 read, none real (Include beside Exclude, ReInit beside Init, a different
 helper for the same job). Review.
 
+## RepeatedExpression
+
+The plan's fragment below DuplicatedCode's six statements, scored by size times places (the cheap form of idiom
+mining). [`CRepeatedExpression`] takes each body's statements with none inside them, and each two of them one after
+the other in a block, of [`REPEATED_EXPRESSION_MINIMUM_TOKENS`] tokens or more, leaving out tests' and
+DuplicatedCode's boilerplate ([`CRepeatedExpression::AddFragments`]). Each is hashed with its locals named by the
+order they are first used ([`CRepeatedExpression::Normalise`]: a = b + a is c = d + c, not c = c + d), literals as
+they are; the same hash and tokens make a group, a place overlapping another of its group (two pairs of three
+statements alike) not counted ([`CRepeatedExpression::AddGroup`]). The groups are reported most tokens times places
+first ([`CRepeatedExpression::ReportGroups`]): a place in or beside one already reported is left out, so a copied
+block is reported once, through its largest repeated part; what is left is reported when it is still
+[`REPEATED_EXPRESSION_MINIMUM_PLACES`] places in two bodies or more and no more than
+[`REPEATED_EXPRESSION_MOST_PLACES`]. One finding a group, at its first place in file and line order.
+
+Measured 2026-12-08 (Release, as NearDuplicate): 332 and 745 groups at first. Two samples of 20 read: 8, 6, 3, 3
+(TP, weak, idiom, tool) in HCP65-IDE, 7, 4, 9, 0 in CommonLibraries. The tool errors were overlapping places in one
+run of parallel-array writes; the readers saw one copied block (a dialog's list and buttons) reported four times
+through its pairs, and groups of eight places or more as the house's way (Class()'s fields, VisitFields, a status
+message, a matrix's cells). With those three rules: 256 and 574, and of the samples left 9 real, 9 small, 7 idiom
+(72%, 36% strictly). What it found includes the W65C816's rule that SH is 01 in emulation mode written in four
+places, a float's bits read through a pointer cast (a strict aliasing risk) in several, the locked branch of the
+Codabase's reads written again beside [`CCodabase::StoredGetIndex`], and a results row built the same in three of
+[`CIDEResultsPane`]'s functions. Review.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -699,7 +724,7 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- Step 6's other checks (R3, HandLoop, RepeatedExpression) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- Step 6's other checks (R3, HandLoop) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.

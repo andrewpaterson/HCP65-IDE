@@ -27,6 +27,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define REPEATED_EXPRESSION_MINIMUM_TOKENS	15	//The fewest tokens in a statement, or two, reported.
 #define REPEATED_EXPRESSION_MINIMUM_PLACES	3	//The fewest places a statement, or two, must be written in.
+#define REPEATED_EXPRESSION_MOST_PLACES		7	//The most: more is how the house writes it (a Class()'s fields, a status message).
 
 
 class CAnalysis;
@@ -43,17 +44,29 @@ struct SRepeatedFragment
 	int32	iCount;
 	int32	iFirst;
 	int32	iLast;
-	bool	bCovered;
 };
 
 
 typedef CArrayTemplate<SRepeatedFragment>	CArrayRepeatedFragments;
 
 
+//A group of fragments the same: the array they are in (the singles or the pairs), their indices in it, and its
+//tokens times its places.
+struct SRepeatedGroup
+{
+	CArrayRepeatedFragments*	pasFragments;
+	CArrayInt					aiPlaces;
+	int32						iScore;
+};
+
+
+typedef CArrayTemplate<SRepeatedGroup>	CArrayRepeatedGroups;
+
+
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //RepeatedExpression of AnalysisPlan.txt: a statement, or two, below DuplicatedCode's six, written the same (but for
 //its locals' names) in REPEATED_EXPRESSION_MINIMUM_PLACES places or more: a function or a variable not written.
-//One finding a group, at its first place.  Review.
+//One finding a group, at its first place, the groups most tokens times places first.  Review.
 class CRepeatedExpression : public CInspection
 {
 protected:
@@ -61,7 +74,8 @@ protected:
 	CCPPIndexBodies*			mpcBodies;
 	CArrayRepeatedFragments		masSingles;		//In body and statement order until FindGroups sorts them.
 	CArrayRepeatedFragments		masPairs;
-	CArrayRepeatedFragments		masCovered;		//The single statements of the pairs reported (iBody and iStatement).
+	CArrayRepeatedGroups		masGroups;
+	CArrayRepeatedFragments		masTaken;		//The places reported.
 
 public:
 	const char*		GetName(void) override;
@@ -74,9 +88,11 @@ protected:
 	bool			IsSimple(SCPPIndexStatement* psStatement);
 	bool			IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
 	void			Normalise(SRepeatedFragment* psFragment, CArrayInt* paiDest);
-	void			MarkCovered(void);
 	void			FindGroups(CArrayRepeatedFragments* pasFragments);
-	void			InspectGroup(CArrayRepeatedFragments* pasFragments, CArrayInt* paiGroup);
+	void			AddGroup(CArrayRepeatedFragments* pasFragments, CArrayInt* paiGroup);
+	void			ReportGroups(void);
+	bool			IsNearTaken(SRepeatedFragment* psFragment);
+	bool			Overlaps(CArrayRepeatedFragments* pasFragments, CArrayInt* paiPlaces, SRepeatedFragment* psFragment);
 	void			Report(CArrayRepeatedFragments* pasFragments, CArrayInt* paiGroup);
 };
 
