@@ -73,7 +73,7 @@ to date.
 | LayerViolation (review) | Projects whose files #include each other's headers, through any others: neither is below the other.  Each cycle is reported where it has the fewest #includes (the one project's #includes of the other's), at the first of them, with the way back round. | Move what those #includes need into the project that has them, or into a project below both. |
 | ThreadRole (review) | A job that waits for its own thread's jobs, itself among them, so never finishes: a path from where a thread's job starts to a wait for that thread, written out call by call.  Also a mark in a function's body or before no declaration, and a function marked [`THREAD_ON`] for threads it doesn't only run on.  The threads are found from the [marks](#marking-threads). | Wait for the thread only from other threads: give the job what it waits for. |
 | SharedPool (review) | A thread object waited for from two threads, each wait waiting for the other's jobs too, with a path to a wait from each.  Not one only the window waits for. | Give each thread its own thread object, or wait from one. |
-| LockConsistency (review) | A field used on two threads, written on at least one, with no lock (a [`CMutex`], [`CSpinLock`] or [`CRecursiveLock`] field, between its Lock and Unlock) held at both, naming both places; only a field of a class that has a lock field, or that is used under a lock somewhere.  A field used on one thread, under a lock in three places or more and without it in a third as many or fewer, is reported too.  Not in Init, Kill, constructors or destructors. | Hold one lock over both.  If one thread waits for the other first, keep the finding out, saying why. |
+| LockConsistency (review) | A field used on two threads, written on at least one, with no lock (a [`CMutex`], [`CSpinLock`] or [`CRecursiveLock`] field, between its Lock and Unlock) held at both, naming both places; only a field of a class that has a lock field, or that is used under a lock somewhere.  Not when one of the two is made where the other thread is quiet: before it is started, or after it is waited for and before it is given work again, as in a pause.  A field used on one thread, under a lock in three places or more and without it in a third as many or fewer, is reported too.  Not in Init, Kill, constructors or destructors.  Also a wait for a thread made while holding a lock a job on that thread takes, with the path to the wait: if the job is waiting for the lock, neither ever ends. | Hold one lock over both, or release the lock before the wait.  If an order the check doesn't see keeps them apart, keep the finding out, saying why. |
 
 ## Keeping a finding out
 
@@ -103,12 +103,15 @@ from [`BaseLib/ThreadRole.h`] that compile to nothing:
   global) says the functions given to its Run or Start run on that thread, and its Wait and Join wait for it.
 - [`THREAD_RUNS`] above a function that hands a job, a function pointer, on to the thread.
 - [`THREAD_WAITS`] above a function that waits for the thread by other means, such as a condition variable.
+- [`THREAD_RESUMES`] above a function that lets a thread it waited for go on again, the end of a pause: between
+  the two, LockConsistency takes the thread as quiet.
 - [`THREAD_ON`] above a function says which threads it runs on: ThreadRole reports it if it runs on another.
 
 The functions a thread's jobs call run on it too; a function no job reaches runs on the window's thread.  An
-unmarked thread object starts nothing the checks can see, so its jobs read as the window's.  A field kept safe by
-order, written before the thread that reads it is started or after it has been waited for, is kept out with a
-comment saying so, as `#!text //noinspection LockConsistency: ForgetProjectFiles waits for the edits thread first.`
+unmarked thread object starts nothing the checks can see, so its jobs read as the window's.  A field written before
+the thread that reads it is started, or after it has been waited for, isn't reported.  One kept safe in a way the
+check doesn't see, such as a record handed to the thread once it is filled in, is kept out with a comment saying so,
+as `#!text //noinspection LockConsistency: set before the file is given to the edits thread.`
 
 ## On the command line
 

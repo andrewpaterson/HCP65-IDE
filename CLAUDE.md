@@ -134,4 +134,5 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   ThreadRole check (`BaseLib/ThreadRole.h`; CommonLibraries' `ThreadSafetyPlan.txt` step 26): `THREAD_NAME(Name);`
   beside it declares its thread and `THREAD_ROLE(Name);` goes on the line above it; a function handing a job on to it
   through a function pointer has `THREAD_RUNS(Name);` above its declaration, and one waiting for a thread by other
-  means (a condition variable) `THREAD_WAITS(Name);`.  A mark goes before a declaration, never in a function's body.
+  means (a condition variable) `THREAD_WAITS(Name);`, and one letting a thread it waited for go on again (the end of a
+  pause) `THREAD_RESUMES(Name);`.  A mark goes before a declaration, never in a function's body.

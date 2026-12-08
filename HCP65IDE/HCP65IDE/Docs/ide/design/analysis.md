@@ -902,6 +902,23 @@ threads, written on at least one, with no lock held at both, is reported at its 
 or more and without it in a third as many or fewer (Engler's N of M).  Init, Kill, constructors and destructors are
 left out.
 
+Order (the plan's step 27): [`CThreadModel::Order`] works out, at each place in a function and for each thread it
+runs on, the threads that are quiet there, not started or waited for and not given work since.  A function's starts,
+waits and calls are taken in order of place ([`SThreadModelEvent`]); a start, a [`THREAD_RUNS`] call or a
+[`THREAD_RESUMES`] call makes its thread running, a wait or a [`THREAD_WAITS`] call quiet, and a call does what its
+function's last start or wait does, worked out over the calls ([`CThreadModel::FindEffects`]).  A thread is quiet at
+a function's entry if it is quiet at every call of it on the same thread; at a function nothing on that thread calls,
+or one started, none is, but at the program's entry (main, WinMain) none is started ([`CThreadModel::FindEntries`]).
+Window is never quiet: the runner's [`THREAD_WAITS`] for it waits for a signal from the window, not for it to stop.
+[`CLockConsistency::IsOrdered`] leaves out a pair one of whose accesses is made where the other's thread is quiet.
+
+A wait under a lock (step 28): each call [`CLockConsistency`] sees made under a lock is kept, with each Lock of a
+lock field.  A call that waits for a thread (a Wait, Join or [`THREAD_WAITS`] call at its place, or one in a function
+it calls, [`CLockConsistency::FindReachWaits`]) under a lock that a function on that thread takes is reported at the
+call, with the path to the wait and where the thread takes the lock ([`CLockConsistency::InspectHeldCalls`]).  A wait
+for the only thread the function runs on is ThreadRole's.  A condition variable's Wait releases its lock and isn't a
+wait for a thread.
+
 Measured 2026-12-08 (Release): ThreadRole and SharedPool find nothing at HEAD in the IDE, the emulator, Sculpt or
 LogiCim; daddfae~1 reports F1, CIDEExpressionTyper::Job waiting for Edits through SetHeaderText and
 WaitForEditedFiles.  LockConsistency found 290 in the IDE and 199 in the emulator at first: the template calls left
@@ -914,6 +931,18 @@ reading the audio board's rate while it is reset, and its screen reading the vid
 frame lock; both fixed since, HCP65 cc57361) and 1 wrong (a query's own field read before the index's lock is
 taken).  Review.
 
+Measured again 2026-12-08 with order and the wait under a lock (Release), every LockConsistency suppression taken out
+for the run: 6 of the 18 kept safe by order are found ordered (the runner's three settings, set before it starts; the
+IDE's edited files, edits job and edits delay, written after a wait for the edits thread or before it is given work)
+and their suppressions are gone.  The IDE's two of a record handed to the edits thread stay suppressed, as does the
+wrong one.  The emulator's ten (the video board's nine, a device's [`CHCP65Device::mpcHCP65`]) stay suppressed for
+other reasons: the processor writes the board's registers through [`CHCP65Device::Write`], which has more overrides
+than are followed, so [`CHCP65Registers::Write`] reads as the window's; and the app's Init is called by [`OMalloc`],
+a call in a template the model doesn't read, so it isn't seen to run before the runner starts.  A race planted in the
+emulator (a key press writing the board's line) was found, after a fix: a wait for Window had read as Window quiet.
+987f092~1 still reports F6.  The wait under a lock finds nothing in the four programs; one planted in the IDE (the
+index's lock held over a wait for the edits thread) was found.  Sculpt and LogiCim report nothing.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -924,11 +953,12 @@ and the Build tab's progress bar, as a build has.
 ## What isn't done
 
 - Step 7 and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
-- The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own), order isn't
-  modelled (a write before a thread is started or after it is waited for reads as a race, to suppress), a virtual's
-  call reaches every override it has (four or fewer), so a path may go through one the object never is, and a
-  function given away by its address (a callback) is the window's.  Later, as the plan says: a wait for a thread made
-  while holding a lock that the thread's jobs take.
+- The thread checks: a lock held by a caller isn't seen in its callee (the locks are a function's own); order is taken
+  in order of line, so a loop isn't seen (a write above a start in a loop reads as before it), and a thread is its
+  name, not its object; a record handed to a thread isn't followed; a virtual's call reaches every override it has
+  (four or fewer), so a path may go through one the object never is, and one with more reaches none, which then read
+  as the window's; a function given away by its address (a callback) is the window's; a call [`OMalloc`] makes in its
+  template (an object's Init) isn't read.  Locks are fields, so two objects of a class are one lock.
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.

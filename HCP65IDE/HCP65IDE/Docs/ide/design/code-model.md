@@ -136,8 +136,9 @@ forgotten with its file, so the edits thread keeps them current.  Each `//noinsp
 ([`SCPPIndexSuppression`], [`CCPPIndex::GatherSuppressions`]) applies to the outermost declaration or statement whose
 first token is the next after it: the comments between and the blank lines don't matter, and one at the end of a line
 applies to the next line's `#!case TestCppIndexSuppressions`.  Each mark of [`BaseLib/ThreadRole.h`] ([`THREAD_ROLE`],
-[`THREAD_RUNS`], [`THREAD_WAITS`] and [`THREAD_ON`], of a thread [`THREAD_NAME`] declares; [`SCPPIndexThreadMark`],
-[`CCPPIndex::GatherThreadMarks`]), for ThreadRole (CommonLibraries' `ThreadSafetyPlan.txt` step 26), is read from its
+[`THREAD_RUNS`], [`THREAD_WAITS`], [`THREAD_ON`] and [`THREAD_RESUMES`], of a thread [`THREAD_NAME`] declares;
+[`SCPPIndexThreadMark`], [`CCPPIndex::GatherThreadMarks`]), for ThreadRole (CommonLibraries' `ThreadSafetyPlan.txt`
+steps 26 and 27), is read from its
 expansion: its thread is the name it pastes onto `SThreadName_`, and it applies, as a
 `//noinspection` comment does, to the declaration after it, passing semicolons and other marks, and is of the first
 name that declaration declares; one in a function's body marks nothing, and is kept as being there for the check to
