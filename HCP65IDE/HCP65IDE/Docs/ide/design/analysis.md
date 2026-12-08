@@ -42,6 +42,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CNearDuplicates`], [`CNearDuplicate`] | Bodies nearly the same: copied and then changed. |
 | [`CCloneInconsistency`] | A name a near copy renames everywhere but one place. |
 | [`CRepeatedExpression`] | A statement, or two, written the same in several places. |
+| [`CRepeatedPattern`] | The same four calls one after another in several functions. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
 | [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
@@ -715,6 +716,32 @@ places, a float's bits read through a pointer cast (a strict aliasing risk) in s
 Codabase's reads written again beside [`CCodabase::StoredGetIndex`], and a results row built the same in three of
 [`CIDEResultsPane`]'s functions. Review.
 
+## RepeatedPattern
+
+R3 of the plan: the same calls in the same order in several functions, a helper not written (Engler's deviant
+behaviour the other way round: what is common is the finding). [`CRepeatedPattern`] lists each body's calls in order,
+a name followed by its (, not a keyword, a `__builtin` nor a name ending ToString (a value written into a message:
+messages are written alike everywhere), with the innermost statement holding each, leaving out tests'
+([`CRepeatedPattern::AddCalls`]). Each [`REPEATED_PATTERN_CALLS`] calls one after another make a place
+([`CRepeatedPattern::AddPlaces`]) when [`REPEATED_PATTERN_MINIMUM_RARE`] of them or more aren't common (a function
+called in more than [`REPEATED_PATTERN_COMMON_PERMILLE`] thousandths of the bodies, and more than
+[`REPEATED_PATTERN_COMMON_MINIMUM`]: Init, Append, Kill), they call [`REPEATED_PATTERN_MINIMUM_NAMES`] different
+functions or more, and they are in one block, no further apart than [`REPEATED_PATTERN_MOST_STATEMENTS`] statements
+([`CRepeatedPattern::AreClose`]). Places calling the same names make a pattern; one in
+[`REPEATED_PATTERN_MINIMUM_BODIES`] bodies or more is reported, most bodies first, one place a body and none
+overlapping a place already reported ([`CRepeatedPattern::FindPatterns`]). One finding a pattern, at its first place.
+
+Measured 2026-12-08 (Release, as NearDuplicate): 63 and 192 at first. A sample of 20 read: 4, 5, 10, 1 (TP, weak,
+idiom, tool); the idioms were one function called four times and the compiler's builtins. With three names or more
+and no builtins, 49 and 138; a second sample of 20: 6, 4, 9, 1, the idioms an error logged with its ToString calls,
+a loop's NumElements and Get, and a call in another's arguments read as the step after it, and the tool error a
+fourth call far from the other three. With ToString calls left out and the calls in one block, 34 and 85, and of
+that sample 11 left: 5 real, 2 small, 3 idiom, 1 wrong (64%, 45% strictly). What it found includes the test of
+whether the active tab's editor has the focus written out in [`CIDEBreakpoints::FindCaretBreakpoint`] and four
+other functions, a directory entry written back to its sector in both [`CFatFile::FlushCacheUpdateAccess`] and
+[`CFatVolume::UpdateDirectoryEntry`], and [`CNumber::One`]'s single-digit setters written again for each digit.
+Review.
+
 ## Threads
 
 The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
@@ -724,7 +751,7 @@ and the Build tab's progress bar, as a build has.
 
 ## What isn't done
 
-- Step 6's other checks (R3, HandLoop) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
+- Step 6's last check (HandLoop) and the steps after it: the order of work is AnalysisPlan.txt's "Order of work".  DeadStore waits with the checks within a function (B3).
 - DuplicatedCode's groups ranked in the Duplicates tool window, and Merge Duplicates (R6): the Build tab lists them.
 - IntelliJ's Inspection Results window (findings grouped by check), a profile of the checks turned on, and the
   inspections as you type: AnalysisPlan.txt's later steps.

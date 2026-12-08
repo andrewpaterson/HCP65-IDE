@@ -99,6 +99,9 @@
     <ClCompile Include="TestRepeatedExpression.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestRepeatedPattern.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnusedStaticFunction.cpp">
       <Filter>Source</Filter>
     </ClCompile>

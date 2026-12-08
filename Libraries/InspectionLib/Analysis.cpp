@@ -58,6 +58,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "NearDuplicate.h"
 #include "CloneInconsistency.h"
 #include "RepeatedExpression.h"
+#include "RepeatedPattern.h"
 #include "SourceLines.h"
 #include "Analysis.h"
 
@@ -144,7 +145,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[32];
+	CInspection*	apcInspections[33];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -179,7 +180,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[29] = NewMalloc<CNearDuplicate>();
 	apcInspections[30] = NewMalloc<CCloneInconsistency>();
 	apcInspections[31] = NewMalloc<CRepeatedExpression>();
-	for (i = 0; i < 32; i++)
+	apcInspections[32] = NewMalloc<CRepeatedPattern>();
+	for (i = 0; i < 33; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

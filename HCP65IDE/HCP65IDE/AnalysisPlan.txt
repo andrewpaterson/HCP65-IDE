@@ -1073,6 +1073,11 @@ TestInspectionLib: code each check must flag and code like it that it must not),
      once).  332 and 745 at first; of two samples of 20, 15 real, 10 small, 12 idiom, 3 wrong (overlapping places).
      The readers' rules (overlaps out, a block once, 8 places or more out) left 256 and 574, the samples' 25 left 9
      real, 9 small (72%, 36% strictly).
+     RepeatedPattern (R3) done 2026-12-08, Review: 4 calls one after another, in one block within 3 statements, 3
+     names or more and 2 not common (in 1% of bodies or fewer), in 5 bodies or more, not tests', builtins' or
+     ...ToString's.  63 and 192 at first; a sample of 20 read 4 real, 5 small, 10 idiom, 1 wrong; 3 names and no
+     builtins left 49 and 138, and a second sample read 6, 4, 9, 1 (logging, loops' NumElements and Get, calls in
+     arguments); ToString out and one block left 34 and 85, and of that sample 5 real, 2 small (64%, 45% strictly).
   7. Drift between places, includes and layers (the command's 3 and 4).
   8. The house rules (5).
   9. CoChange (measured on this history first), ClassShape, ThreadRole then LockConsistency, which takes each

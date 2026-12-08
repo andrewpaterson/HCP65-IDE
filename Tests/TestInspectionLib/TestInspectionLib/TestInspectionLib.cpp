@@ -36,6 +36,7 @@ void TestStringDispatch(void);
 void TestNearDuplicate(void);
 void TestCloneInconsistency(void);
 void TestRepeatedExpression(void);
+void TestRepeatedPattern(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -83,6 +84,7 @@ int __cdecl main(void)
 	TestNearDuplicate();
 	TestCloneInconsistency();
 	TestRepeatedExpression();
+	TestRepeatedPattern();
 
 	MemoryKill();
 	TypeConverterKill();
