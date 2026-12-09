@@ -950,6 +950,55 @@ void TestBuildCommandLinePlainEntry(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A coprocessor program has no kernal (CCPP65Builder::SetCoprocessor): one
+// that prints doesn't build, the error naming stdio.cpp, which wants the
+// kernal's device call; one that uses strings and the compiler's runtime
+// does.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLinePlainCoprocessor(void)
+{
+	CTestBuildCommandLine	cCommandLine;
+	CFileUtil				cFileUtil;
+	CTextFile				cFile;
+	CChars					szPrints;
+	CChars					szCalculates;
+
+	cFileUtil.TouchDir(TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor");
+	cFile.Init("#include <stdio.h>\nextern \"C\" int Start(void)\n{\n\tprintf(\"%d\\n\", 3);\n\treturn 0;\n}\n");
+	AssertTrue(cFile.Write(TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor" _FS_ "Prints.cpp"));
+	cFile.Kill();
+	cFile.Init("#include <string.h>\nchar gac[10];\nlong gl = 1234567;\nextern \"C\" int Start(void)\n{\n\tmemset(gac, 'a', 9);\n\treturn (int)(strlen(gac) + gl / 7);\n}\n");
+	AssertTrue(cFile.Write(TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor" _FS_ "Calculates.cpp"));
+	cFile.Kill();
+	szPrints.Init(TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor" _FS_ "Prints.cpp");
+	cFileUtil.FullPath(&szPrints);
+	szCalculates.Init(TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor" _FS_ "Calculates.cpp");
+	cFileUtil.FullPath(&szCalculates);
+
+	const char* aszPrints[] = { "hcp65build", "-quiet", "-libc65", TEST_COMMAND_LINE_LIBC65, "-I", TEST_COMMAND_LINE_LIBRARIES, "-program", "Prints", szPrints.Text(),
+								"-coprocessor", "prints.cop", "-entry", "_Start", "-no-mathtables", "-o", TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor" _FS_ "Out", "-listings", TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor" _FS_ "Listing" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(18, aszPrints));
+	AssertInt(BUILD_EXIT_FAILED, cCommandLine.Run(NULL));
+	AssertTrue(cCommandLine.HasLine("error: ___StdioDeviceCall.ax is used by stdio.cpp but no unit defines it: the program stops if it gets there."));
+	cCommandLine.Kill();
+
+	const char* aszCalculates[] = { "hcp65build", "-quiet", "-libc65", TEST_COMMAND_LINE_LIBC65, "-I", TEST_COMMAND_LINE_LIBRARIES, "-program", "Calculates", szCalculates.Text(),
+								   "-coprocessor", "calculates.cop", "-entry", "_Start", "-no-mathtables", "-o", TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor" _FS_ "Out", "-listings", TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor" _FS_ "Listing" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(18, aszCalculates));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Coprocessor" _FS_ "Out" _FS_ "calculates.cop"));
+	cCommandLine.Kill();
+
+	szCalculates.Kill();
+	szPrints.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A program that calls a function no unit defines doesn't build: the
 // Build tab names it (CHCP65Build::CheckMissing).  With -stub-missing (a
 // configuration's StubMissing="true") it builds, the function a stub that
@@ -1197,6 +1246,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLineProfile();
 	TestBuildCommandLinePlainEntry();
 	TestBuildCommandLinePlainMissing();
+	TestBuildCommandLinePlainCoprocessor();
 	TestBuildCommandLineLayouts();
 	TestBuildCommandLineCard();
 	TestBuildCommandLineWorkspace();
