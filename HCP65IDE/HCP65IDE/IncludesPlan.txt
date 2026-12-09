@@ -340,6 +340,14 @@ Progress
   Glow.cpp, Beam.cpp).  IncludesRun.py's optimise step gives the IDE a settings file with UnitsChecked="0".
 - H9: a .hcp65solution exporting TestLib/Assert.h beside each of the 27 solutions that have TestLib, a commit in each
   repository.
+  The four of them in CommonLibraries' 65 suites and TestEmulatorDebugLib went with those tests to HCP65/Tests.
+- H7, paused 2026-12-09 at the user's word, in ../build/incPlan/run3 (a snapshot taken before the 65 suites moved
+  to HCP65, so its build uses run3/projects.txt, the old paths): src/All.hcp65workspace opened (32 solutions);
+  files.txt has 175 files; optimise stopped after 27 of them (FloatPrinter.cpp, at a file's end; the log in
+  optimise.txt, the first attempt's in optimise.first.txt).  Every unit checked costs about 3 minutes a BaseLib
+  header, so the rest is some 8 hours.  base: 41 projects built with 0 errors, syntax-base.txt 0 errors over 3193
+  files, mingw-base.txt 9 error lines.  To go on: optimise again over the rest of files.txt (the first 27 taken
+  out, or left in: done files come out as they are), then build, syntax and mingw of src, code and test.
 
 Decided 2026-12-08, while planning (not yet a go to build)
 - B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML
