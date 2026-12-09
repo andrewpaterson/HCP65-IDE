@@ -131,7 +131,8 @@ def MakeIncludeNoiseCopy():
 	#check and adds one, no more errors than there were (IncludesPlan.txt fault 8, H3).  Chunk.h's CHUNK_SIZE uses
 	#Units.h's MB without #including it, and Pad.cpp expands it (H2); Alone.cpp #includes Chunk.h and expands nothing.
 	#Mine.cpp declares a CPairs of its own, a typedef of Grid.h's template, and calls its members; Pairs.h declares a class
-	#of that name, whose members PairsUse.cpp defines (H5).
+	#of that name, whose members PairsUse.cpp defines (H5).  Sub's files find only their own folder: Sub/Hall.h brings
+	#../Lamp.h to Sub/Dim.cpp, which Sub/Dark.h's LampLevel needs, and neither can #include Lamp.h itself (H6).
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
 	szFolder = os.path.join(szRoot, 'IncludeNoise')
@@ -1168,6 +1169,19 @@ CHECKS = [
 		[r'^  not added: #include "Pairs\.h", the file doesn\'t compile with it$', r'^Disk lines Mine\.cpp:$', r'^1\|#include "Grid\.h"$',
 		 r'^5\|typedef CGrid<int> CPairs;$'],
 		[r'^  added: #include "Pairs\.h"', r'#include "Pairs\.h"$']),
+	('includes-spelling-dependant', dict(MakeIncludeNoiseCopy(), **{
+		#A header's #include stays when a file that got a name through it couldn't be given its own: its build doesn't
+		#find the header (IncludesPlan.txt H6).
+		'WAIT_INDEX': '1', 'OPEN': 'Hall.h', 'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,printdisklines:Sub/Hall.h'}),
+		[r'^  "\.\./Lamp\.h" \(line 3\): kept, it brings Lamp\.h to Dim\.cpp, whose build doesn\'t find it to #include it itself$',
+		 r'^3\|#include "\.\./Lamp\.h"$'],
+		[r'is given #include']),
+	('includes-spelling-added', dict(MakeIncludeNoiseCopy(), **{
+		#An #include the file's build wouldn't find isn't added, and the status says so (IncludesPlan.txt H6).
+		'WAIT_INDEX': '1', 'OPEN': 'Dark.h', 'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,printdisklines:Sub/Dark.h'}),
+		[r'not given #include of Lamp\.h: its project\'s include directories don\'t find it',
+		 r'^  not added: #include "Lamp\.h", its project\'s include directories don\'t find it$', r'^Disk lines Sub/Dark\.h:$'],
+		[r'^  added: ', r'^\d+\|#include']),
 	('macro-found', dict(MakeMacrosCopy(), **{
 		#Convert Macro: the macro at the caret, its #define and every place its name is written, and what it would
 		#become or why it can't: one an #if or an #ifdef names, one whose body has no brackets round it, one that

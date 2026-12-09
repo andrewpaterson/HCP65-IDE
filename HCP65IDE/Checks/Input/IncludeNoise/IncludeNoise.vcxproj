@@ -8,16 +8,21 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Alone.cpp" />
+    <ClCompile Include="Lamp.cpp" />
     <ClCompile Include="Mine.cpp" />
     <ClCompile Include="Pad.cpp" />
     <ClCompile Include="PairsUse.cpp" />
+    <ClCompile Include="Sub\Dim.cpp" />
     <ClCompile Include="Use.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Chunk.h" />
     <ClInclude Include="Grid.h" />
+    <ClInclude Include="Lamp.h" />
     <ClInclude Include="Noisy.h" />
     <ClInclude Include="Pairs.h" />
+    <ClInclude Include="Sub\Dark.h" />
+    <ClInclude Include="Sub\Hall.h" />
     <ClInclude Include="Units.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

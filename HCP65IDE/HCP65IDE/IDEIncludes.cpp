@@ -79,6 +79,7 @@ void SIDEIncludePlan::Init(void)
 	aszAdded.Init();
 	aszAddedWhy.Init();
 	aszNotAdded.Init();
+	aszNotAddedWhy.Init();
 	aszDeclared.Init();
 	aszDependants.Init();
 	aszDependantHeaders.Init();
@@ -110,6 +111,7 @@ void SIDEIncludePlan::Kill(void)
 	aszDependantHeaders.Kill();
 	aszDependants.Kill();
 	aszDeclared.Kill();
+	aszNotAddedWhy.Kill();
 	aszNotAdded.Kill();
 	aszAddedWhy.Kill();
 	aszAdded.Kill();
@@ -665,7 +667,9 @@ void CIDEIncludes::AddPlanned(SIDEIncludePlan* psPlan, const char* szHeader, con
 //////////////////////////////////////////////////////////////////////////
 void CIDEIncludes::AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, const char* szWhy)
 {
+	CChars	szName;
 	size	i;
+	bool	bFound;
 
 	for (i = 0; i < psPlan->aszAdded.NumElements(); i++)
 	{
@@ -673,6 +677,21 @@ void CIDEIncludes::AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, 
 		{
 			return;
 		}
+	}
+	if (psPlan->aszNotAdded.GetIndex(szHeader) != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return;
+	}
+
+	//Only with a name the file's own build finds it by (IncludesPlan.txt H6).
+	szName.Init();
+	bFound = mpcContent->GetCodeModel()->MakeIncludeName(psPlan->szFileName.Text(), szHeader, &szName);
+	szName.Kill();
+	if (!bFound)
+	{
+		psPlan->aszNotAdded.Add(szHeader);
+		psPlan->aszNotAddedWhy.Add("its project's include directories don't find it");
+		return;
 	}
 	psPlan->aszAdded.Add(szHeader);
 	psPlan->aszAddedWhy.Add(szWhy);
@@ -1174,6 +1193,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 	int						iLost;
 	bool					bHas;
 	bool					bAgain;
+	CChars					szName;
 
 	psPlan->aszDependants.ReInit();
 	psPlan->aszDependantHeaders.ReInit();
@@ -1273,18 +1293,79 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 			iUser = cGraph.Get(psNeed->szUser.Text());
 			if (cGraph.Reaches(iUser, iFile, -1, NULL) && !cGraph.Reaches(iUser, cGraph.Get(psNeed->szDeclared.Text()), iFile, &aiCut))
 			{
-				psPlan->aszDependants.Add(psNeed->szUser.Text());
-				psPlan->aszDependantHeaders.Add(psNeed->szDeclared.Text());
+				szName.Init();
+				if (pcModel->MakeIncludeName(psNeed->szUser.Text(), psNeed->szDeclared.Text(), &szName))
+				{
+					psPlan->aszDependants.Add(psNeed->szUser.Text());
+					psPlan->aszDependantHeaders.Add(psNeed->szDeclared.Text());
+				}
+				else
+				{
+					//Its build doesn't find the header: the #includes that bring it stay (IncludesPlan.txt H6).
+					bAgain |= KeepBringing(psPlan, &cGraph, cGraph.Get(psNeed->szDeclared.Text()), psNeed->szUser.Text());
+				}
+				szName.Kill();
 			}
 		}
 		KillWorkspaceNeeds(&asNeeds);
 		aszLost.Kill();
+		if (bAgain)
+		{
+			aiLost.Kill();
+			aiKept.Kill();
+			aiCut.Kill();
+			cGraph.Kill();
+			FindDependants(psPlan);
+			return;
+		}
 		SortDependants(psPlan);
 	}
 	aiLost.Kill();
 	aiKept.Kill();
 	aiCut.Kill();
 	cGraph.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The #includes the plan takes away that reach the header iHeader are
+// kept: szUser, which got a name from it through them, can't be given its
+// own (its build doesn't find the header).  Whether any was.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIncludes::KeepBringing(SIDEIncludePlan* psPlan, CIncludeGraph* pcGraph, int iHeader, const char* szUser)
+{
+	SIDEIncludeUse*	psUse;
+	CArrayInt		aiReached;
+	size			i;
+	int				iInclude;
+	bool			bKept;
+
+	bKept = false;
+	for (i = 0; i < psPlan->asIncludes.NumElements(); i++)
+	{
+		psUse = psPlan->asUses.Get(i);
+		if ((psUse->iWhat != IDE_INCLUDE_REMOVED) && (psUse->iWhat != IDE_INCLUDE_FORWARD))
+		{
+			continue;
+		}
+		iInclude = pcGraph->Get(psPlan->asIncludes.Get(i)->szFileName.Text());
+		aiReached.Init();
+		aiReached.Add(iInclude);
+		pcGraph->FindReached(iInclude, -1, NULL, &aiReached);
+		if (aiReached.Find(iHeader) != ARRAY_ELEMENT_NOT_FOUND)
+		{
+			psUse->iWhat = IDE_INCLUDE_KEPT;
+			psUse->aszClasses.ReInit();
+			psUse->szWhy.Set("it brings ");
+			psUse->szWhy.Append(GetIDEFileNamePart(pcGraph->GetFileName(iHeader)))->Append(" to ")->Append(GetIDEFileNamePart(szUser));
+			psUse->szWhy.Append(", whose build doesn't find it to #include it itself");
+			bKept = true;
+		}
+		aiReached.Kill();
+	}
+	return bKept;
 }
 
 
@@ -2215,6 +2296,7 @@ bool CIDEIncludes::TakeBackAdditions(SIDEIncludePlan* psPlan, const char* szText
 		if (HasIDENewErrors(&aszWithout, &aszWith))
 		{
 			psPlan->aszNotAdded.Add(aszAll.GetText(i - 1));
+			psPlan->aszNotAddedWhy.Add("the file doesn't compile with it");
 			aszWith.ReInit();
 			aszWith.Copy(&aszWithout);
 		}
@@ -2560,6 +2642,10 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	{
 		szMessage.Append("; left in the order they are: the file doesn't compile with them in order (a header needs another before it)");
 	}
+	for (i = 0; i < psPlan->aszNotAdded.NumElements(); i++)
+	{
+		szMessage.Append("; not given #include of ")->Append(GetIDEFileNamePart(psPlan->aszNotAdded.GetText(i)))->Append(": ")->Append(psPlan->aszNotAddedWhy.GetText(i));
+	}
 	if (uiNeeded > 0)
 	{
 		szMessage.Append("; ")->Append((uint32)uiNeeded)->Append(" kept that nothing named here comes from: ");
@@ -2644,7 +2730,7 @@ char* CIDEIncludes::PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest)
 	{
 		szName.Init();
 		pcModel->MakeIncludeName(psPlan->szFileName.Text(), psPlan->aszNotAdded.GetText(i), &szName);
-		pszDest->Append("  not added: #include \"")->Append(szName)->Append("\", the file doesn't compile with it")->AppendNewLine();
+		pszDest->Append("  not added: #include \"")->Append(szName)->Append("\", ")->Append(psPlan->aszNotAddedWhy.GetText(i))->AppendNewLine();
 		szName.Kill();
 	}
 	for (i = 0; i < psPlan->aszDeclared.NumElements(); i++)
