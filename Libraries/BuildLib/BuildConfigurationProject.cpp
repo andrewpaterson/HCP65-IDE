@@ -284,6 +284,7 @@ bool CBuildConfiguration::ReadProjectLink(CVcxConfiguration* pcConfiguration, CC
 	CAsm65Image*		pcImage;
 	char*				szExecutable;
 	char*				szModule;
+	char*				szCoprocessor;
 	char*				szImage;
 	char*				szEntry;
 	char*				szList;
@@ -302,14 +303,15 @@ bool CBuildConfiguration::ReadProjectLink(CVcxConfiguration* pcConfiguration, CC
 
 	szExecutable = GetSetting(pcConfiguration, HCP65_LINK, BUILD_CONFIGURATION_EXECUTABLE);
 	szModule = GetSetting(pcConfiguration, HCP65_LINK, BUILD_CONFIGURATION_MODULE);
+	szCoprocessor = GetSetting(pcConfiguration, HCP65_LINK, BUILD_CONFIGURATION_COPROCESSOR);
 	szImage = GetSetting(pcConfiguration, HCP65_LINK, BUILD_CONFIGURATION_IMAGE);
-	if (!szExecutable && !szModule && !szImage)
+	if (!szExecutable && !szModule && !szCoprocessor && !szImage)
 	{
 		return true;
 	}
-	if (((szExecutable != NULL) + (szModule != NULL) + (szImage != NULL)) != 1)
+	if (((szExecutable != NULL) + (szModule != NULL) + (szCoprocessor != NULL) + (szImage != NULL)) != 1)
 	{
-		pszError->Set("HCP65Link names more than one of Executable, Module and Image.");
+		pszError->Set("HCP65Link names more than one of Executable, Module, Coprocessor and Image.");
 		return false;
 	}
 
@@ -350,11 +352,15 @@ bool CBuildConfiguration::ReadProjectLink(CVcxConfiguration* pcConfiguration, CC
 	else if (szEntry == NULL)
 	{
 		bResult = false;
-		pszError->Set("HCP65Link's Executable or Module needs an Entry.");
+		pszError->Set("HCP65Link's Executable, Module or Coprocessor needs an Entry.");
 	}
 	else if (szModule)
 	{
 		SetModule(szModule, szEntry, uiLimit);
+	}
+	else if (szCoprocessor)
+	{
+		SetCoprocessor(szCoprocessor, szEntry, uiLimit);
 	}
 	else
 	{

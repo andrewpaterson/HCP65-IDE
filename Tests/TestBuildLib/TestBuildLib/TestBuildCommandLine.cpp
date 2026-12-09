@@ -592,6 +592,24 @@ void TestBuildCommandLinePlainParse(void)
 	szError.Kill();
 	cCommandLine.Kill();
 
+	//A coprocessor program, linked into the coprocessor's own 1MB.
+	const char* aszCoprocessor[] = { "hcp65build", "-program", "Matrix", "Matrix.cpp", "-coprocessor", "matrix.cop", "-entry", "CoprocStart", "-limit", "0x100000", "-no-mathtables" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(11, aszCoprocessor));
+	szError.Init();
+	AssertTrue(cCommandLine.GetPlain()->MakeConfiguration(&cConfiguration, &szError));
+	AssertTrue(cConfiguration.HasCoprocessor());
+	AssertFalse(cConfiguration.HasModule());
+	AssertInt(BP_Coprocessor, cConfiguration.GetProgram());
+	AssertTrue(cConfiguration.IsLinked());
+	AssertString("matrix.cop", cConfiguration.GetCoprocessor()->GetFile());
+	AssertString("matrix.cop", cConfiguration.GetProgramFile());
+	AssertString("CoprocStart", cConfiguration.GetCoprocessor()->GetEntry());
+	AssertIntHex(0x100000, cConfiguration.GetProgramLimit());
+	cConfiguration.Kill();
+	szError.Kill();
+	cCommandLine.Kill();
+
 	//Arguments from files, which read others; blank lines and # lines are skipped.
 	cFile.Init("# The program\n\n-program\nFromFile\n@" TEST_COMMAND_LINE_OUTPUT _FS_ "Sources.args\n");
 	AssertTrue(cFile.Write(TEST_COMMAND_LINE_OUTPUT _FS_ "Main.args"));
@@ -634,7 +652,7 @@ void TestBuildCommandLinePlainParse(void)
 
 	const char* aszEntryOnly[] = { "hcp65build", "-program", "P", "A.cpp", "-entry", "Start" };
 	AssertFalse(TestBuildCommandLineParses(6, aszEntryOnly, &szLine));
-	AssertString("-entry is for an executable or a module: it needs -exe or -module.", szLine.Text());
+	AssertString("-entry is for an executable, a module or a coprocessor program: it needs -exe, -module or -coprocessor.", szLine.Text());
 
 	const char* aszSymbolOnly[] = { "hcp65build", "-program", "P", "A.cpp", "-module", "p.drv", "-entry", "S", "-symbol", "Heap=1" };
 	AssertFalse(TestBuildCommandLineParses(10, aszSymbolOnly, &szLine));
@@ -644,13 +662,21 @@ void TestBuildCommandLinePlainParse(void)
 	AssertFalse(TestBuildCommandLineParses(6, aszModuleNoEntry, &szLine));
 	AssertString("-module needs its entry symbol (-entry).", szLine.Text());
 
+	const char* aszCoprocessorNoEntry[] = { "hcp65build", "-program", "P", "A.cpp", "-coprocessor", "p.cop" };
+	AssertFalse(TestBuildCommandLineParses(6, aszCoprocessorNoEntry, &szLine));
+	AssertString("-coprocessor needs its entry symbol (-entry).", szLine.Text());
+
+	const char* aszModuleAndCoprocessor[] = { "hcp65build", "-program", "P", "A.cpp", "-module", "p.drv", "-entry", "S", "-coprocessor", "p.cop" };
+	AssertFalse(TestBuildCommandLineParses(10, aszModuleAndCoprocessor, &szLine));
+	AssertString("Link one of an executable (-exe), an image (-image), a module (-module) and a coprocessor program (-coprocessor).", szLine.Text());
+
 	const char* aszBoth[] = { "hcp65build", "-program", "P", "A.cpp", "-exe", "p.exe", "-entry", "S", "-image", "p.rom" };
 	AssertFalse(TestBuildCommandLineParses(10, aszBoth, &szLine));
-	AssertString("Link one of an executable (-exe), an image (-image) and a module (-module).", szLine.Text());
+	AssertString("Link one of an executable (-exe), an image (-image), a module (-module) and a coprocessor program (-coprocessor).", szLine.Text());
 
 	const char* aszExeAndModule[] = { "hcp65build", "-program", "P", "A.cpp", "-exe", "p.exe", "-entry", "S", "-module", "p.drv" };
 	AssertFalse(TestBuildCommandLineParses(10, aszExeAndModule, &szLine));
-	AssertString("Link one of an executable (-exe), an image (-image) and a module (-module).", szLine.Text());
+	AssertString("Link one of an executable (-exe), an image (-image), a module (-module) and a coprocessor program (-coprocessor).", szLine.Text());
 
 	const char* aszNoSize[] = { "hcp65build", "-program", "P", "A.cpp", "-image", "p.rom", "-region", "0,1,0" };
 	AssertFalse(TestBuildCommandLineParses(8, aszNoSize, &szLine));

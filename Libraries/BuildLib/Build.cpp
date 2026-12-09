@@ -298,8 +298,8 @@ void CBuild::GetOutputDirectory(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where this build writes its image, executable or module: in its output
-// directory.  False if it doesn't link.
+// Where this build writes its image, executable, module or coprocessor
+// program: in its output directory.  False if it doesn't link.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBuild::GetProgramPath(CChars* pszDest)

@@ -26,6 +26,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Assembler65Lib/Asm65Image.h"
 #include "Assembler65Lib/Asm65Executable.h"
 #include "Assembler65Lib/Asm65Module.h"
+#include "Assembler65Lib/Asm65Coprocessor.h"
 #include "CppCompilerLib/CPPTarget.h"
 
 
@@ -38,6 +39,7 @@ class CVcxConfiguration;
 #define BUILD_CONFIGURATION_IMAGE		"Image"
 #define BUILD_CONFIGURATION_EXECUTABLE	"Executable"
 #define BUILD_CONFIGURATION_MODULE		"Module"
+#define BUILD_CONFIGURATION_COPROCESSOR	"Coprocessor"
 #define BUILD_CONFIGURATION_LINES_DEFAULT_SPACE	"Kernel"
 #define BUILD_CONFIGURATION_NO_FLOATS	"NoFloats"
 #define BUILD_CONFIGURATION_MATH_TABLES	"MathTables"
@@ -74,6 +76,7 @@ enum EBuildProgram
 	BP_Image,
 	BP_Executable,
 	BP_Module,
+	BP_Coprocessor,
 };
 
 
@@ -108,8 +111,9 @@ struct SBuildFlags
 //
 //What it compiles and links with is the startup project's HCP65Compile and HCP65Link settings
 //(BuildConfigurationProject.cpp), each named here as the project writes it.  An HCP65 configuration with an Image
-//(CAsm65Image), an Executable (CAsm65Executable, a program a kernal loads) or a Module (CAsm65Module, a relocatable
-//driver a kernal loads) links what it builds into that file, in the build's Output folder; one without only
+//(CAsm65Image), an Executable (CAsm65Executable, a program a kernal loads), a Module (CAsm65Module, a relocatable
+//driver a kernal loads) or a Coprocessor (CAsm65Coprocessor, a program for a Coprocessor Board's processor, which a host
+//program loads) links what it builds into that file, in the build's Output folder; one without only
 //compiles.  NoFloats="true" makes floating
 //point an error (the kernal has none: CCPP65Builder::SetNoFloats).  MathTables="false" builds it to run without the
 //maths tables in memory (CCPP65Builder::SetMathTables: the kernal, its drivers and the operating system, which loads
@@ -156,6 +160,7 @@ protected:
 	CAsm65Image		mcImage;
 	CAsm65Executable	mcExecutable;
 	CAsm65Module	mcModule;
+	CAsm65Coprocessor	mcCoprocessor;
 	CArrayChars		maszLoadFiles;
 	CArrayUint32	mauiLoadAddresses;
 	CArrayChars		maszLinesFiles;
@@ -234,6 +239,9 @@ public:
 	bool			HasModule(void) const;
 	CAsm65Module*	GetModule(void);
 	CAsm65Module*	SetModule(const char* szFile, const char* szEntry, uint32 uiLimit);
+	bool			HasCoprocessor(void) const;
+	CAsm65Coprocessor*	GetCoprocessor(void);
+	CAsm65Coprocessor*	SetCoprocessor(const char* szFile, const char* szEntry, uint32 uiLimit);
 	EBuildProgram	GetProgram(void) const;
 	bool			IsLinked(void) const;
 	const char*		GetProgramFile(void);

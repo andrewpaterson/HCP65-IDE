@@ -61,6 +61,7 @@ void CBuildConfiguration::Init(const char* szName, EBuildToolchain eToolchain, c
 	mcImage.Init();
 	mcExecutable.Init();
 	mcModule.Init();
+	mcCoprocessor.Init();
 	maszLoadFiles.Init();
 	mauiLoadAddresses.Init();
 	maszLinesFiles.Init();
@@ -109,6 +110,7 @@ void CBuildConfiguration::Kill(void)
 	maszLinesFiles.Kill();
 	mauiLoadAddresses.Kill();
 	maszLoadFiles.Kill();
+	mcCoprocessor.Kill();
 	mcModule.Kill();
 	mcExecutable.Kill();
 	mcImage.Kill();
@@ -941,12 +943,53 @@ CAsm65Module* CBuildConfiguration::SetModule(const char* szFile, const char* szE
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The image, executable and module emptied: the build links nothing until
-// one is set.
+// Whether a build links what it compiles into a coprocessor program, an
+// absolute link into a Coprocessor Board processor's own memory, which a
+// host program loads (GetCoprocessor).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildConfiguration::HasCoprocessor(void) const
+{
+	return meProgram == BP_Coprocessor;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CAsm65Coprocessor* CBuildConfiguration::GetCoprocessor(void)
+{
+	return &mcCoprocessor;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The build links a coprocessor program (in place of what it linked
+// before), as a <Coprocessor> says.
+//
+//////////////////////////////////////////////////////////////////////////
+CAsm65Coprocessor* CBuildConfiguration::SetCoprocessor(const char* szFile, const char* szEntry, uint32 uiLimit)
+{
+	ClearProgram();
+	mcCoprocessor.Kill();
+	mcCoprocessor.Init(szFile, szEntry, uiLimit);
+	meProgram = BP_Coprocessor;
+	return &mcCoprocessor;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The image, executable, module and coprocessor program emptied: the
+// build links nothing until one is set.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::ClearProgram(void)
 {
+	mcCoprocessor.Kill();
+	mcCoprocessor.Init();
 	mcModule.Kill();
 	mcModule.Init();
 	mcExecutable.Kill();
@@ -959,8 +1002,8 @@ void CBuildConfiguration::ClearProgram(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a build links (an image, an executable or a module) or only
-// compiles.
+// Whether a build links (an image, an executable, a module or a
+// coprocessor program) or only compiles.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsLinked(void) const
@@ -981,8 +1024,8 @@ EBuildProgram CBuildConfiguration::GetProgram(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file the build links into (its image's, executable's or module's),
-// "" if it doesn't link.
+// The file the build links into (its image's, executable's, module's or
+// coprocessor program's), "" if it doesn't link.
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CBuildConfiguration::GetProgramFile(void)
@@ -995,6 +1038,8 @@ const char* CBuildConfiguration::GetProgramFile(void)
 		return mcExecutable.GetFile();
 	case BP_Module:
 		return mcModule.GetFile();
+	case BP_Coprocessor:
+		return mcCoprocessor.GetFile();
 	default:
 		return (char*)"";
 	}
@@ -1017,6 +1062,8 @@ uint32 CBuildConfiguration::GetProgramLimit(void)
 		return mcExecutable.GetLimit();
 	case BP_Module:
 		return mcModule.GetLimit();
+	case BP_Coprocessor:
+		return mcCoprocessor.GetLimit();
 	default:
 		return 0;
 	}
@@ -1108,13 +1155,14 @@ char* CBuildConfiguration::GetKeepCard(void)									{ return mszKeepCard.Text()
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether what it builds is put on its card for the HCP65 to load: an
-// executable (a program), a module (a driver) or an image (the kernal,
-// \OS\OS.SYS, which the boot loader loads), with a Card.
+// executable (a program), a module (a driver), a coprocessor program
+// (which a program loads) or an image (the kernal, \OS\OS.SYS, which the
+// boot loader loads), with a Card.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::IsOnCard(void) const
 {
-	return ((meProgram == BP_Executable) || (meProgram == BP_Module) || (meProgram == BP_Image)) && HasCard();
+	return ((meProgram == BP_Executable) || (meProgram == BP_Module) || (meProgram == BP_Coprocessor) || (meProgram == BP_Image)) && HasCard();
 }
 
 

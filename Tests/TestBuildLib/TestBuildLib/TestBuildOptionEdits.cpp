@@ -298,8 +298,13 @@ void TestBuildOptionEditsOwnConfiguration(void)
 	//Two files named to link is refused, in the build's words.
 	cEdits.SetValue(0, 0, FindBuildOption("Module"), "program.drv");
 	AssertFalse(cEdits.Check(0, &szNote));
-	AssertString("HCP65Link names more than one of Executable, Module and Image.", szNote.Text());
+	AssertString("HCP65Link names more than one of Executable, Module, Coprocessor and Image.", szNote.Text());
 	cEdits.SetValue(0, 0, FindBuildOption("Module"), "");
+	AssertTrue(cEdits.Check(0, &szNote));
+	cEdits.SetValue(0, 0, FindBuildOption("Coprocessor"), "program.cop");
+	AssertFalse(cEdits.Check(0, &szNote));
+	AssertString("HCP65Link names more than one of Executable, Module, Coprocessor and Image.", szNote.Text());
+	cEdits.SetValue(0, 0, FindBuildOption("Coprocessor"), "");
 	AssertTrue(cEdits.Check(0, &szNote));
 
 	//The solution is given the new configuration's rows, as Release's, and then the program's names its own.

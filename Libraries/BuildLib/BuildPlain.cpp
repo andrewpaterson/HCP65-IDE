@@ -139,6 +139,7 @@ void CBuildPlain::Init(void)
 	maszSymbols.Init();
 	mszImage.Init();
 	mszModule.Init();
+	mszCoprocessor.Init();
 	muiSize = 0;
 	muiFill = 0xFF;
 	muiLoad = 0;
@@ -166,6 +167,7 @@ void CBuildPlain::Kill(void)
 	maszLateEntries.Kill();
 	mszLate.Kill();
 	maszRegions.Kill();
+	mszCoprocessor.Kill();
 	mszModule.Kill();
 	mszImage.Kill();
 	maszSymbols.Kill();
@@ -318,6 +320,7 @@ int CBuildPlain::ParseValueOption(CArrayChars* paszArguments, size* puiIndex, co
 		{ "entry", false, &CBuildPlain::ParseText },
 		{ "image", false, &CBuildPlain::ParseText },
 		{ "module", false, &CBuildPlain::ParseText },
+		{ "coprocessor", false, &CBuildPlain::ParseText },
 		{ "profile", false, &CBuildPlain::ParseText },
 		{ "limit", false, &CBuildPlain::ParseNumber },
 		{ "size", false, &CBuildPlain::ParseNumber },
@@ -465,6 +468,7 @@ bool CBuildPlain::ParseText(const char* szOption, const char* szValue, CChars* p
 		{ "entry", &CBuildPlain::mszEntry, false },
 		{ "image", &CBuildPlain::mszImage, false },
 		{ "module", &CBuildPlain::mszModule, false },
+		{ "coprocessor", &CBuildPlain::mszCoprocessor, false },
 		{ "profile", &CBuildPlain::mszProfile, false },
 	};
 	CChars*	psz;
@@ -666,7 +670,7 @@ bool CBuildPlain::Finish(CChars* pszError)
 	}
 	if (NumPrograms() > 1)
 	{
-		pszError->Set("Link one of an executable (-exe), an image (-image) and a module (-module).");
+		pszError->Set("Link one of an executable (-exe), an image (-image), a module (-module) and a coprocessor program (-coprocessor).");
 		return false;
 	}
 	if (mszExecutable.Empty() && (maszSymbols.NumElements() > 0))
@@ -674,14 +678,24 @@ bool CBuildPlain::Finish(CChars* pszError)
 		pszError->Set("-symbol is for an executable: it needs -exe.");
 		return false;
 	}
-	if (mszExecutable.Empty() && mszModule.Empty() && !mszEntry.Empty())
+	if (mszExecutable.Empty() && mszModule.Empty() && mszCoprocessor.Empty() && !mszEntry.Empty())
 	{
-		pszError->Set("-entry is for an executable or a module: it needs -exe or -module.");
+		pszError->Set("-entry is for an executable, a module or a coprocessor program: it needs -exe, -module or -coprocessor.");
 		return false;
 	}
-	if ((!mszExecutable.Empty() || !mszModule.Empty()) && mszEntry.Empty())
+	if (!mszExecutable.Empty() && mszEntry.Empty())
 	{
-		pszError->Set(mszExecutable.Empty() ? "-module needs its entry symbol (-entry)." : "-exe needs its entry symbol (-entry).");
+		pszError->Set("-exe needs its entry symbol (-entry).");
+		return false;
+	}
+	if (!mszModule.Empty() && mszEntry.Empty())
+	{
+		pszError->Set("-module needs its entry symbol (-entry).");
+		return false;
+	}
+	if (!mszCoprocessor.Empty() && mszEntry.Empty())
+	{
+		pszError->Set("-coprocessor needs its entry symbol (-entry).");
 		return false;
 	}
 	if (mszImage.Empty() && (mbSize || mbFill || mbLoad || mbText || (maszRegions.NumElements() > 0) || !mszLate.Empty()))
@@ -696,7 +710,7 @@ bool CBuildPlain::Finish(CChars* pszError)
 	}
 	if ((NumPrograms() == 0) && mbLimit)
 	{
-		pszError->Set("-limit is for a program: it needs -exe, -image or -module.");
+		pszError->Set("-limit is for a program: it needs -exe, -image, -module or -coprocessor.");
 		return false;
 	}
 	if (!mszImage.Empty())
@@ -729,19 +743,19 @@ bool CBuildPlain::Finish(CChars* pszError)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many of -exe, -image and -module were given.
+// How many of -exe, -image, -module and -coprocessor were given.
 //
 //////////////////////////////////////////////////////////////////////////
 size CBuildPlain::NumPrograms(void) const
 {
-	return (mszExecutable.Empty() ? 0 : 1) + (mszImage.Empty() ? 0 : 1) + (mszModule.Empty() ? 0 : 1);
+	return (mszExecutable.Empty() ? 0 : 1) + (mszImage.Empty() ? 0 : 1) + (mszModule.Empty() ? 0 : 1) + (mszCoprocessor.Empty() ? 0 : 1);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The configuration the options describe: Plain|<target>, with the link
-// settings and the executable, image or module.
+// settings and the executable, image, module or coprocessor program.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBuildPlain::MakeConfiguration(CBuildConfiguration* pcConfiguration, CChars* pszError)
@@ -782,6 +796,10 @@ bool CBuildPlain::MakeConfiguration(CBuildConfiguration* pcConfiguration, CChars
 	else if (!mszModule.Empty())
 	{
 		pcConfiguration->SetModule(mszModule.Text(), mszEntry.Text(), muiLimit);
+	}
+	else if (!mszCoprocessor.Empty())
+	{
+		pcConfiguration->SetCoprocessor(mszCoprocessor.Text(), mszEntry.Text(), muiLimit);
 	}
 	else if (!mszImage.Empty())
 	{
@@ -874,6 +892,7 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 	CAsm65Executable*		pcExecutable;
 	CAsm65Image*			pcImage;
 	CAsm65Module*			pcModule;
+	CAsm65Coprocessor*		pcCoprocessor;
 	SAsm65ImageRegion*		psRegion;
 	CChars					szLate;
 	char					szNumber[64];
@@ -1036,6 +1055,20 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 		if (pcModule->GetLimit() != 0)
 		{
 			snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcModule->GetLimit());
+			paszArguments->Add("-limit");
+			paszArguments->Add(szNumber);
+		}
+	}
+	else if (pcConfiguration->HasCoprocessor())
+	{
+		pcCoprocessor = pcConfiguration->GetCoprocessor();
+		paszArguments->Add("-coprocessor");
+		paszArguments->Add(pcCoprocessor->GetFile());
+		paszArguments->Add("-entry");
+		paszArguments->Add(pcCoprocessor->GetEntry());
+		if (pcCoprocessor->GetLimit() != 0)
+		{
+			snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcCoprocessor->GetLimit());
 			paszArguments->Add("-limit");
 			paszArguments->Add(szNumber);
 		}

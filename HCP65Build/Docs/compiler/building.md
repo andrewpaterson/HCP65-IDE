@@ -101,6 +101,7 @@ a project with none is only compiled.
 | `Image`, with `Size`, `Fill`, `Limit`, `Load`, `Text` and `Regions` | A file of a fixed size, such as a ROM.  `Regions` say where the code linked at each range of addresses goes in the file, `Start-End@Offset` separated by semicolons. |
 | An `Image`'s `LateFile`, `LateRegion` and `LateEntries` | Its late code, which it loads itself, in `LateFile` beside it: what only the `LateEntries` (symbols separated by semicolons) lead to, linked in `LateRegion` (`Start-End`) as far as it holds ([Late code](../65c64/linking.md#late-code)).  The kernal's is `OS2.SYS`. |
 | `Module`, with `Entry` and `Limit` | A relocatable driver the kernal can load anywhere in a bank. |
+| `Coprocessor`, with `Entry` and `Limit` | A program for one of a Coprocessor Board's processors, which a host program loads into it: linked at the coprocessor's own addresses, `Limit` its 1MB (`0x100000`), and `Entry` CoprocLib's `CoprocStart`. |
 
 `Limit` is the highest address the linker may place anything at.  Numbers are decimal or `0x` hexadecimal.  A
 program the kernal loads can go up to `0xFB0000`, where a process sees the maths tables; the kernal's programs keep
@@ -173,6 +174,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] -region <start>,<end>,<offset>...` | Link an image. |
 | `-late <file>,<start>,<end> -late-entry <symbol>...` | The image's late code. |
 | `-module <file> -entry <symbol> [-limit <n>]` | Link a module (a driver). |
+| `-coprocessor <file> -entry <symbol> [-limit <n>]` | Link a coprocessor program. |
 | `-profile <file>` | Build the W65C816 code with this [profile](#the-programs-profile).  `-show-plain` writes it when the solution's build would use one. |
 | `-o <dir>`, `-listings <dir>` | Where the program and the listings go (default: `Output/<target>/Plain` and `Listing/<target>/Plain`). |
 
@@ -239,10 +241,10 @@ solution.
 
 Sources can be relative to the project's `-dir` or full paths.  An include directory given with
 `-I` finds headers in its sub directories by their path (`#include "BaseLib/Chars.h"`), as a C++
-compiler's does; `-I+` lists every header below it when the build starts.  An executable's or
-module's entry is always kept, even when nothing in the program calls it.
+compiler's does; `-I+` lists every header below it when the build starts.  An executable's,
+module's or coprocessor program's entry is always kept, even when nothing in the program calls it.
 
-Without `-exe`, `-image` or `-module` the units are compiled but not linked, which is a quick way
+Without `-exe`, `-image`, `-module` or `-coprocessor` the units are compiled but not linked, which is a quick way
 to see what the compiler writes for a file:
 
 ```text

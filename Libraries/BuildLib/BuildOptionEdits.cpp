@@ -54,6 +54,7 @@ static const SBuildOption gasBuildOptions[] =
 	{ BUILD_OPTION_COMPILE, BUILD_CONFIGURATION_C_CONVERSIONS, "C sources: void* and numbers convert as in C", false, true, "false", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, BUILD_CONFIGURATION_EXECUTABLE, "Executable", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, BUILD_CONFIGURATION_MODULE, "Module", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
+	{ BUILD_OPTION_LINK, BUILD_CONFIGURATION_COPROCESSOR, "Coprocessor program", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, BUILD_CONFIGURATION_IMAGE, "Image", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, "Entry", "Entry", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, "Limit", "Limit", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },

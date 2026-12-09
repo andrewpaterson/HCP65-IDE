@@ -244,6 +244,11 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 			//Its loader calls the entry, which nothing in the program need call.
 			mcBuilder.GetLinker()->KeepSymbol(mpcConfiguration->GetExecutable()->GetEntry());
 		}
+		else if (mpcConfiguration->HasCoprocessor())
+		{
+			//The coprocessor's reset starts it at the entry.
+			mcBuilder.GetLinker()->KeepSymbol(mpcConfiguration->GetCoprocessor()->GetEntry());
+		}
 	}
 	if (mcBuilder.NumUnitsToCompile() == 0)
 	{
@@ -714,8 +719,8 @@ bool CHCP65Build::CheckMissing(CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The linked program made as the configuration's image, executable or
-// module, its errors appended to pszErrors.
+// The linked program made as the configuration's image, executable,
+// module or coprocessor program, its errors appended to pszErrors.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CHCP65Build::MakeProgram(CChars* pszErrors)
@@ -731,6 +736,8 @@ bool CHCP65Build::MakeProgram(CChars* pszErrors)
 		return mpcConfiguration->GetExecutable()->Make(pcOutput, mcBuilder.GetLinker(), pszErrors);
 	case BP_Module:
 		return mpcConfiguration->GetModule()->Make(pcOutput, mcBuilder.GetLinker(), pszErrors);
+	case BP_Coprocessor:
+		return mpcConfiguration->GetCoprocessor()->Make(pcOutput, mcBuilder.GetLinker(), pszErrors);
 	default:
 		return false;
 	}
@@ -755,6 +762,9 @@ bool CHCP65Build::WriteProgramFile(const char* szPath, size* puiSize)
 	case BP_Module:
 		*puiSize = mpcConfiguration->GetModule()->GetSize();
 		return mpcConfiguration->GetModule()->Write(szPath);
+	case BP_Coprocessor:
+		*puiSize = mpcConfiguration->GetCoprocessor()->GetSize();
+		return mpcConfiguration->GetCoprocessor()->Write(szPath);
 	default:
 		*puiSize = 0;
 		return false;
@@ -764,8 +774,8 @@ bool CHCP65Build::WriteProgramFile(const char* szPath, size* puiSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The linked program as the configuration's image, executable or module,
-// in the Output folder.  Says where each linked segment went and where it
+// The linked program as the configuration's image, executable, module or
+// coprocessor program, in the Output folder.  Says where each linked segment went and where it
 // was written, or why it couldn't be.  Beside it its line table: a
 // module's addresses are from its start, which a debugger adds to where
 // the kernal put it, and its map (<program>.map, at its link addresses).

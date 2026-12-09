@@ -90,8 +90,8 @@ An HCP65 configuration's:
 | C++ exceptions | The program is compiled with `throw`, `try` and `catch`, which are errors without it. |
 | Keep unused globals that are made or destroyed | A global nothing refers to is linked, made and destroyed; without it, it is left out with its constructor and destructor. |
 | A missing function stops the program, not the build | A function used but defined by no unit is a warning, and the program stops if it gets there; without it, it is an error in the Build tab, naming it. |
-| Executable, Module, Image | The file the program is linked into: one of the three. |
-| Entry, Limit | An executable's or a module's entry, and the address the program must end before. |
+| Executable, Module, Coprocessor program, Image | The file the program is linked into: one of the four. |
+| Entry, Limit | An executable's, a module's or a coprocessor program's entry, and the address the program must end before. |
 | Executable's symbols | `Name=Value`, separated by semicolons. |
 | Image's size, fill, load address, text address, regions | An image's; its regions are `Start-End@Offset`, separated by semicolons. |
 | Built for the debugger | Every variable is kept where the [debugger](debugging.md) reads it, nothing is inlined and every function has a frame of its own, the rest still optimised. |

@@ -74,12 +74,14 @@ bool	BuildParseUint32(const char* szNumber, uint32* puiValue);
 //										LateEntries (CAsm65Linker::SetLate).
 //	-module <file> -entry <symbol> [-limit <n>]
 //										Link a module (a driver), as HCP65Link's Module.
+//	-coprocessor <file> -entry <symbol> [-limit <n>]
+//										Link a coprocessor program, as HCP65Link's Coprocessor.
 //	-profile <file>						A W65C816 build given this profile (CAsmProfile's), as a solution's build is
 //										given its startup project's (CHCP65Build::GetProfileFile).
 //	-o <dir>, -listings <dir>			Where the program and listings go: Output\<target>\Plain and
 //										Listing\<target>\Plain by default.
 //
-//Without -exe, -image or -module the units are only compiled.  A plain build adds exactly what a solution build with the same
+//Without -exe, -image, -module or -coprocessor the units are only compiled.  A plain build adds exactly what a solution build with the same
 //description adds (CHCP65Build), which -show-plain writes for a solution (Write).
 class CBuildPlain
 {
@@ -95,6 +97,7 @@ protected:
 	CArrayChars				maszSymbols;		//"Name=Value", checked.
 	CChars					mszImage;
 	CChars					mszModule;
+	CChars					mszCoprocessor;
 	uint32					muiSize;
 	uint32					muiFill;
 	uint32					muiLoad;
