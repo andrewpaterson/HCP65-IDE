@@ -367,7 +367,7 @@ CHECKS = [
 		[r'^Build dialog: refused \[A build configuration needs a name\.\]$',
 		 r"^Build dialog: refused \[A build configuration's name can't have \| or = in it, or start with ~\.\]$",
 		 r'^Build dialog: refused \[Another build configuration has this name\.\]$',
-		 r'^Build dialog: refused \[HCP65Link names more than one of Executable, Module and Image\.\]$',
+		 r'^Build dialog: refused \[HCP65Link names more than one of Executable, Module, Coprocessor and Image\.\]$',
 		 r'^Build dialog: OK \[\]$', r'^Dialog \[Build Configurations: Program\] answered OK$',
 		 r"^Status: A scripted run doesn't save build configurations\.$",
 		 r'^Configuration: \[.*\] \[.*\] \[.*\]: Debug, Release, Edit Build Configurations\.\.\., \| HCP65C816, Win32, Edit Build Configurations\.\.\.,$',
