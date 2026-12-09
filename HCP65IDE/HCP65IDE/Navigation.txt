@@ -1,3 +1,5 @@
+Status: reference 2026-12-06 — IntelliJ navigation gap list the user picks from; NavigationPlan's and NavigationGapsPlan's stages built, the rest ruled out
+
 Navigation in the HCP65 IDE against IntelliJ IDEA
 ==================================================
 

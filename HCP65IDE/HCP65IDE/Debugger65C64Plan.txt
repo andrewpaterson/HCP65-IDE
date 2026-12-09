@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — A to E built 2026-11-24; record cited by the code; design page Docs/ide/design/debugger.md
+
 Debugging 65C64 programs (DebuggerPlan.txt F3, plan, 2026-11-24)
 =================================================================
 

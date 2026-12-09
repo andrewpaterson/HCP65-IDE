@@ -1,3 +1,5 @@
+Status: finished 2026-11-29 — T1-T3, M1-M3 and B1-B4 built; R1-R7 only recorded, taken up by CleanupPlan2.txt
+
 Cleaning up the IDE's own code (plan, 2026-11-28)
 =================================================
 

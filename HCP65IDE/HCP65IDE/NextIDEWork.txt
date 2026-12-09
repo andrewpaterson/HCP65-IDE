@@ -1,3 +1,5 @@
+Status: finished 2026-12-08 — items 1-14 and 16-19 built (17 on 2026-12-07, 19 on 2026-12-08); item 15 moved to IDEDocsPlan.txt
+
 The IDE's next work (planned 2026-11-17, checked against the code and planned again 2026-11-26)
 ============================================================================================
 

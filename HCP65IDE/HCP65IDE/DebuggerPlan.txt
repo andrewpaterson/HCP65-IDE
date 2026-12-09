@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — M and A to E built 2026-11-24, F's items planned in DebuggerFPlan.txt; record cited by the code; design page Docs/ide/design/debugger.md
+
 The debugger's Locals, Watch and Call Stack (plan, 2026-11-23)
 ================================================================
 

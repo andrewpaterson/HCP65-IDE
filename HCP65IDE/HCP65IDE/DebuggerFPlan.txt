@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — F5, F1 and F2 built 2026-11-24 (F4 and F5-2 not, by decision); record cited by the code; design page Docs/ide/design/debugger.md
+
 The debugger's later items, F (plan, 2026-11-24)
 ================================================
 

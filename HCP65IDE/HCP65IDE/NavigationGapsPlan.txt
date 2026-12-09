@@ -1,3 +1,5 @@
+Status: finished 2026-12-06 — stages A, B and D to L built 2026-12-06 (F by NextIDEWork.txt item 16, I by MarkdownPreviewPlan.txt); C and M won't do
+
 The navigation gaps plan: what is left of Navigation.txt (2026-12-06)
 ===================================================================
 

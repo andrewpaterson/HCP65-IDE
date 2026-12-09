@@ -1,3 +1,7 @@
+Status: in progress 2026-12-09 — parts A-G built 2026-12-08; H2-H6, H8 and H9 built (H1 dropped); H7's run paused at the user's word after 27 of 175 files
+Next: H7: optimise the rest of files.txt, then build, syntax and mingw of src, code and test
+Waiting on the user: Q8 (the other refactorings to compared errors), Q9 (H3's second half), Q10 (H5's second half); H7 resumes at the user's word
+
 Optimise #includes put right (plan, 2026-12-08)
 ===============================================
 

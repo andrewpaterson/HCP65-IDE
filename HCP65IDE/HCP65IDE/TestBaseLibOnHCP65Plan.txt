@@ -1,3 +1,5 @@
+Status: finished 2026-12-04 — A1-A5, T1-T9 and questions 1-14 built; TestBaseLib runs from the IDE on the Large machine (263,857 asserts); kept as the record
+
 Running TestBaseLib from the IDE in the HCP65 emulator (plan, 2026-12-02)
 =========================================================================
 

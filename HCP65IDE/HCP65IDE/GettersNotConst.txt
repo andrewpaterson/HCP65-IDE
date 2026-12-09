@@ -1,3 +1,7 @@
+Status: in progress 2026-11-20 — item 1 (const CChars::Text) done in most libraries, nothing since; item 3 tried: 39 made const, 396 accessors left
+Next: item 1 in BuildLib, GitLib, ClaudeLib, TemplateLib, HCP65IDE, LogiCim's libraries and LogiCim, then the loop again over what they free
+Waiting on the user: For you to decide 2-7 (Ptr<>'s operator->, the 396 accessors, the containers' element getters, getters that lock, getters that do work, virtual families)
+
 The getters task b couldn't make const (EndOfPlanTasks.txt, b)
 ================================================================
 

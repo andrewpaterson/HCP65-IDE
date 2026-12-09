@@ -1,3 +1,5 @@
+Status: finished 2026-12-07 — part 1 (41 tests written up), part 2 (73 pictures) and part 3 (Extract Superclass between a class and its base) built 2026-12-07
+
 The IDE's documentation (IDEDocsPlan.txt, plan, 2026-12-06)
 ===========================================================
 

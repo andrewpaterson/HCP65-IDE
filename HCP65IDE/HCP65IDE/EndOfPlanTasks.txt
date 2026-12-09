@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — tasks a-f done 2026-11-16 to 18 (e by CodeTemplates.txt), b's open getters in GettersNotConst.txt; design pages navigation.md, refactoring.md
+
 The end-of-plan tasks, handed over (2026-11-16)
 ===============================================
 

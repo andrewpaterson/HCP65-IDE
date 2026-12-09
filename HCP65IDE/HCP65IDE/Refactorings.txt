@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — Where it is 1-30 done (Convert Macro but for T6); a-f done as EndOfPlanTasks.txt; design page Docs/ide/design/refactoring.md
+
 Refactorings in the HCP65 IDE (plan, 2026-11-14)
 ================================================
 

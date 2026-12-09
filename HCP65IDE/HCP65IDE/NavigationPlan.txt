@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — stages A-H built 2026-11-20 and 21, follow-ups 1, 2 and 3a-3g 2026-11-21; design page Docs/ide/design/navigation.md
+
 The navigation plan: in a file, between files, symbols, and the search dialogs and results (2026-11-20)
 ======================================================================================================
 

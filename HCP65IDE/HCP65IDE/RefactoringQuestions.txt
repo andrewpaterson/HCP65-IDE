@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — all 57 questions answered and done, none open; record cited by the code; design page Docs/ide/design/refactoring.md
+
 Questions for me from the work on Refactorings.txt
 ==================================================
 

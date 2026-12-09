@@ -1,3 +1,5 @@
+Status: finished 2026-12-06 — P1-P6 built 2026-12-06, with decision 9's Find in Preview Only; NavigationGapsPlan.txt's stage I
+
 The Markdown preview: a page's source beside its rendered page (2026-12-06)
 ==========================================================================
 

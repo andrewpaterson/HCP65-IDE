@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — B, C, D and E built 2026-11-24, A by DebuggerFPlan.txt's F1; record cited by the code; design page Docs/ide/design/debugger.md
+
 The debugger's smaller gaps (plan, 2026-11-24)
 =============================================
 

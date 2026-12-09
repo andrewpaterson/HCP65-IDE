@@ -1,3 +1,5 @@
+Status: finished 2026-12-03 — every part built (P, W, D, E, S, G, L, V, K) but MoveNamespace::MoveSite's split, ruled out; kept as the record the code cites
+
 Cleaning up the IDE's own code: what isn't mechanical (plan, started 2026-11-28)
 ===============================================================================
 

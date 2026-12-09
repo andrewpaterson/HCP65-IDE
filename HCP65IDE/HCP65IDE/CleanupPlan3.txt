@@ -1,3 +1,5 @@
+Status: finished 2026-12-02 — H1-H5, R1-R18, P1-P8, W1-W14, C1, A1-A19, X1-X3 and G1-G16 built (G13's cache measured, not built); kept as the record
+
 Cleaning up the IDE's own code: what a third look found, faults first (plan, started 2026-11-30)
 ==============================================================================================
 

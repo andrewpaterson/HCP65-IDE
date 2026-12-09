@@ -1,3 +1,5 @@
+Status: finished 2026-12-09 — parts A to D and questions 1-5 built; record cited by the code; design pages code-model.md, analysis.md, architecture.md
+
 The index's lock, and Analyse Solution off the UI thread (plan, 2026-12-09)
 ===========================================================================
 

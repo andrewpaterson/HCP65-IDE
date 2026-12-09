@@ -1,3 +1,5 @@
+Status: finished 2026-12-08 — stages C0-C13 built 2026-11-27 and 28 (but C2-2), V1-V4 run; the Windows checks and trials done 2026-12-07 and 08
+
 The projects as the one place configurations are kept (plan, 2026-11-25)
 =========================================================================
 

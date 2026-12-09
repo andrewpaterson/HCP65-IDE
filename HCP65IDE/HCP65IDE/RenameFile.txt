@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — steps 1-7 built; record cited by the code; design page Docs/ide/design/refactoring.md
+
 Renaming files in the HCP65 IDE
 ===============================
 

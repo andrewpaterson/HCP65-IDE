@@ -1,3 +1,6 @@
+Status: in progress 2026-12-08 — steps 0, 0b and 1-7 built; step 9's ThreadRole, SharedPool and LockConsistency built, its CoChange and ClassShape not
+Next: step 8, the house rules; then step 9's CoChange and ClassShape, and steps 10-12
+
 Finding what agents wrote that needs fixing or clean-up (plan, started 2026-11-29, restructured 2026-12-07)
 ===========================================================================================================
 
