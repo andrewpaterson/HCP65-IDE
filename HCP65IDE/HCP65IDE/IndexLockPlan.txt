@@ -128,6 +128,44 @@ C9. Build > Cancel stops a build too (question 3), as Visual Studio's does: the 
 C10. Docs: analysis.md (the run's row, and a section on its thread, lock and cancel), code-model.md (the lock: who
     reads, who writes, and the counts' mutex), the user page for Analyse Solution (progress and Cancel).
 
+Part D: Cancel stops a command build's whole tree of programs (question 4, (a))
+------------------------------------------------------------------------------
+
+A Visual Studio build runs MSBuild, a GCC build g++ or make (CCommandBuild).  Cancel (C9) kills that program alone:
+what it started (cl.exe, link.exe, MSBuild's worker processes, cc1plus, as, make's shells) goes on to the end, as
+an orphan, and is killed without being told, so it can leave a half-written file.
+
+D1. ThreadLib's CProcess gets SetOwnGroup, called before Start: the program and every program it starts are one
+    group.  On Windows it is started suspended, put in a job object of its own and only then let run, so nothing it
+    starts can be outside the job.  On Linux the child calls setpgid(0, 0) before exec, and the parent sets it too,
+    so neither has to wait for the other.
+D2. Terminate of a grouped program asks it to stop first, and returns at once.  On Windows that is a Ctrl+C on the
+    program's console: the IDE has none, so it attaches to the program's for the moment (AttachConsole,
+    GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0), FreeConsole), with a handler of its own taking the Ctrl+C it is sent
+    too.  MSBuild cancels on it as Visual Studio cancels it ("Attempting to cancel the build..."); cl.exe deletes
+    what it was writing.  Ctrl+Break isn't used: MSBuild exits at once on it.  On Linux it is SIGTERM to the
+    group: make deletes the target it was making, the gcc driver its output.
+D3. Then Poll and PollCapture stop the whole group outright (TerminateJobObject; SIGKILL to the group) once the
+    grace time has passed (SetStopGrace, 3 seconds by default), or once the program has exited after a Terminate
+    with others of its group still running.  On Linux the program is looked at with waitid(WNOWAIT) and reaped
+    only after its group has been killed, so its group's id can't belong to another program by then.  Kill with
+    the program still running stops the group outright.
+D4. Different from the suggestion: closing the job doesn't kill what is in it (no KILL_ON_JOB_CLOSE), and a
+    program that ends by itself leaves what it started running.  cl.exe and link.exe start mspdbsrv.exe, which
+    outlives a build and serves every build on the machine (another program's, another session's), so the end of
+    a build mustn't stop it.  A cancelled build still stops it if that build started it; the next build starts it
+    again.  An IDE that crashes leaves its build's programs running, as now.
+D5. CCommandBuild starts each command in a group of its own.  CMSVCBuild passes /nr:false: a worker process kept
+    from an earlier build (node reuse, 15 minutes) would do this build's work from outside its group, and a Cancel
+    wouldn't stop it.
+D6. Tests.  TestThreadLib: a program that starts another which writes a file after 3 seconds, cancelled at once:
+    the output ends within the grace time and the file is never written (it is written with the group taken
+    out); the same with a grace of 0 (stopped outright); a grouped program that ends by itself leaves what it
+    started running.  An IDE check: a Makefile project whose command waits and then writes a file, cancelled: the
+    Build tab says "build cancelled." and the file is never written.
+D7. Docs: building.md's Cancel, and the design page that describes builds.
+
+
 
 Order
 -----
@@ -217,6 +255,9 @@ Questions, answered 2026-12-09
 -----------------------------
 
 1. (a), writes wait (C6).  2. Move them too (B1).  3. Yes, builds too (C9).
+4. (a), the whole tree (part D; the user, 2026-12-09, "Write it into the plan and build it").  The question said
+   the Build tab waited for the orphans before saying "build cancelled."; it doesn't: Poll ends when the program
+   it started exits, and the orphans go on unseen.
 
 1. While an analysis runs, what happens to a write into the index (an edited file merged by the edits thread)?
    (a) It waits in the edits thread until the run ends; typing, highlights and problems carry on (they come from
@@ -230,11 +271,6 @@ Questions, answered 2026-12-09
    Linux either.  Move them to CSharedMutex in part B, or leave them?
 3. Build > Cancel (C4) stops Analyse Solution.  Should it stop a build as well, as Visual Studio's does?  Today a
    build can't be stopped from the IDE.
-
-
-Questions, open
----------------
-
 4. A Visual Studio or GCC build (CCommandBuild) runs MSBuild or make; Cancel stops that program alone
    (CProcess::Terminate).  What it started (cl.exe, MSBuild's nodes, gcc) goes on to the end, holding the build's
    output, so the Build tab says "build cancelled." only once they have finished; and a compiler stopped part way
@@ -243,6 +279,11 @@ Questions, open
        make first asked to stop (SIGTERM) so it deletes what it was half way through making.  ThreadLib's CProcess
        gains a way to start a program in its own group; nothing else that runs programs changes.
    (b) Leave it: HCP65 builds stop at once, the others when their tools finish.
+
+
+Questions, open
+---------------
+
 5. Build > Cancel has no key.  Visual Studio's is Ctrl+Break (Ctrl+Pause), but here that is Debug > Break All's
    (Visual Studio has Break All on Ctrl+Alt+Break).
    (a) Recommended: as Visual Studio, Cancel on Ctrl+Pause/Break and Break All moved to Ctrl+Alt+Pause/Break.
