@@ -1634,10 +1634,10 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 		TellModules(paszOutput);
 		if (mcClient.NumStops() != muiSeenStops)
 		{
-			if ((mcClient.GetStopReason() == DS_Process) || (mcClient.GetStopReason() == DS_Module))
+			if ((mcClient.GetStopReason() == DS_Process) || (mcClient.GetStopReason() == DS_Module) || (mcClient.GetStopReason() == DS_Program))
 			{
-				//A process started or a module loaded: it has its breakpoints now (or the own program's process is
-				//counted from here), and goes on.
+				//A process started, a module loaded or a coprocessor given a program: it has its breakpoints now (or
+				//the own program's process is counted from here), and goes on.
 				muiSeenStops = mcClient.NumStops();
 				if (mpcProfile && !mbProfileSent && IsOwnProcess() && GetOwnProcess(&uiProcess))
 				{
@@ -1943,6 +1943,7 @@ void CIDEDebugger::Stopped(void)
 	case DS_Reset:		mszStatus.Set("Reset, stopped at ");						break;
 	case DS_Process:	mszStatus.Set("A process started, stopped at ");			break;
 	case DS_Module:		mszStatus.Set("A module was loaded, stopped at ");			break;
+	case DS_Program:	mszStatus.Set("A processor was given a program, stopped at ");	break;
 	case DS_Break:
 		mszStatus.Set("The program failed a check at ");
 		mcClient.AppendAddress(&mszStatus, mcClient.GetStopDataAddress());
