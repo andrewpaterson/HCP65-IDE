@@ -32,6 +32,8 @@ void CCommandBuild::Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfig
 	masCommands.Init();
 	muiCommand = 0;
 	mcProcess.Init();
+	//What a command starts (cl.exe under MSBuild, make's shells) is stopped with it when the build is cancelled.
+	mcProcess.SetOwnGroup(true);
 	mbCancel = false;
 }
 
@@ -267,9 +269,11 @@ void CCommandBuild::RemoveLastCommand(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The running program is stopped, and no more are run: Poll says the
-// build was cancelled once its output has ended.  Not waited for here, so
-// the IDE goes on meanwhile.
+// The running program is asked to stop, with what it started (its own
+// group: MSBuild cancels its build, make deletes what it was making), and
+// no more are run; CProcess stops what is left outright after a grace
+// time.  Poll says the build was cancelled once the program has exited.
+// Not waited for here, so the IDE goes on meanwhile.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCommandBuild::Cancel(void)

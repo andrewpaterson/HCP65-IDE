@@ -1,3 +1,4 @@
+#include <string.h>
 #include "BaseLib/LeakDetector.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
@@ -11,15 +12,23 @@ void TestBuildWorkspace(void);
 void TestBuildOptionEdits(void);
 void TestBuild(void);
 void TestBuildCommandLine(void);
+int TestBuildLateMain(int argc, char* argv[]);
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With --test-build-late it is the program a cancelled build's command
+// runs (TestBuildMakefileCancel), not the tests.
 //
 //////////////////////////////////////////////////////////////////////////
-int __cdecl main(void)
+int __cdecl main(int argc, char* argv[])
 {
 	int iResult;
+
+	if ((argc >= 2) && (strcmp(argv[1], "--test-build-late") == 0))
+	{
+		return TestBuildLateMain(argc - 2, argv + 2);
+	}
 
 	BreakOnAllocation(0);
 	InitTotalStatistics();

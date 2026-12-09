@@ -2,6 +2,8 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/Timer.h"
+#include "ThreadLib/ProcessFork.h"
 #include "CppCompiler65Lib/CPP65ListingIndex.h"
 #include "BuildLib/SolutionBuild.h"
 #include "BuildLib/BuildWorkspace.h"
@@ -874,6 +876,151 @@ void TestBuildMakefile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The program TestBuildMakefileCancel's command runs (this one,
+// --test-build-late started marker ms): it makes the file started, and
+// the file marker ms milliseconds later.  Only the C library is used: none
+// of the tests' set up is done for it.
+//
+//////////////////////////////////////////////////////////////////////////
+int TestBuildLateMain(int argc, char* argv[])
+{
+	FILE*	pFile;
+
+	if (argc < 3)
+	{
+		return 2;
+	}
+	pFile = fopen(argv[0], "w");
+	if (pFile)
+	{
+		fclose(pFile);
+	}
+	ThreadSleep(atoi(argv[2]));
+	pFile = fopen(argv[1], "w");
+	if (pFile)
+	{
+		fclose(pFile);
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A build cancelled while its command runs stops what the command
+// started (IndexLockPlan.txt part D): a Makefile project whose command
+// runs this program to write a file three seconds on, cancelled once it
+// has started, is "build cancelled." and the file is never written (it is
+// with CCommandBuild's group taken out).  MSBuild builds it on Windows
+// (the command run by cmd.exe under it), the shell with GCC on Linux.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildMakefileCancel(void)
+{
+	CVcxSolution			cSolution;
+	CBuildConfiguration		cConfiguration;
+	CSolutionBuild			cBuild;
+	CArrayChars				aszLines;
+	CFileUtil				cFileUtil;
+	CTextFile				cFile;
+	CChars					szExecutable;
+	CChars					szFolder;
+	CChars					szStarted;
+	CChars					szMarker;
+	CChars					szProject;
+	int64					iStarted;
+	int						i;
+
+	szExecutable.Init();
+	AssertTrue(GetThisExecutable(&szExecutable));
+	szFolder.Init("Output" _FS_ "MakefileCancel");
+	cFileUtil.RemoveDir(szFolder.Text());
+	cFileUtil.MakeDir(szFolder.Text());
+	cFileUtil.FullPath(&szFolder);
+	szStarted.Init(szFolder);
+	cFileUtil.AppendToPath(&szStarted, "Started.txt");
+	szMarker.Init(szFolder);
+	cFileUtil.AppendToPath(&szMarker, "Late.txt");
+	szProject.Init(szFolder);
+	cFileUtil.AppendToPath(&szProject, "Late.vcxproj");
+
+	//The command echoes after the program, so the shell runs it as a program of its own rather than as itself.
+	cFile.Init();
+	cFile.mcText.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
+	cFile.mcText.Append("<Project DefaultTargets=\"Build\" ToolsVersion=\"14.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n");
+	cFile.mcText.Append("  <ItemGroup Label=\"ProjectConfigurations\">\n");
+	cFile.mcText.Append("    <ProjectConfiguration Include=\"Debug|Win32\">\n");
+	cFile.mcText.Append("      <Configuration>Debug</Configuration>\n");
+	cFile.mcText.Append("      <Platform>Win32</Platform>\n");
+	cFile.mcText.Append("    </ProjectConfiguration>\n");
+	cFile.mcText.Append("  </ItemGroup>\n");
+	cFile.mcText.Append("  <PropertyGroup Label=\"Globals\">\n");
+	cFile.mcText.Append("    <ProjectGuid>{5D2E8B61-7C1A-4E9F-8A3B-1F6D9E4C2B07}</ProjectGuid>\n");
+	cFile.mcText.Append("    <RootNamespace>Late</RootNamespace>\n");
+	cFile.mcText.Append("    <Keyword>MakeFileProj</Keyword>\n");
+	cFile.mcText.Append("  </PropertyGroup>\n");
+	cFile.mcText.Append("  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.Default.props\" />\n");
+	cFile.mcText.Append("  <PropertyGroup Condition=\"'$(Configuration)|$(Platform)'=='Debug|Win32'\" Label=\"Configuration\">\n");
+	cFile.mcText.Append("    <ConfigurationType>Makefile</ConfigurationType>\n");
+	cFile.mcText.Append("  </PropertyGroup>\n");
+	cFile.mcText.Append("  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.props\" />\n");
+	cFile.mcText.Append("  <PropertyGroup Condition=\"'$(Configuration)|$(Platform)'=='Debug|Win32'\">\n");
+	cFile.mcText.Append("    <NMakeBuildCommandLine>\"");
+	cFile.mcText.Append(szExecutable.Text());
+	cFile.mcText.Append("\" --test-build-late \"");
+	cFile.mcText.Append(szStarted.Text());
+	cFile.mcText.Append("\" \"");
+	cFile.mcText.Append(szMarker.Text());
+	cFile.mcText.Append("\" 3000 &amp;&amp; echo late finished</NMakeBuildCommandLine>\n");
+	cFile.mcText.Append("  </PropertyGroup>\n");
+	cFile.mcText.Append("  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.targets\" />\n");
+	cFile.mcText.Append("</Project>\n");
+	AssertTrue(cFile.Write(szProject.Text()));
+	cFile.Kill();
+
+#ifdef _WIN32
+	cConfiguration.Init("Debug|Win32", BT_MSVC, "Debug|Win32");
+#else
+	cConfiguration.Init("Debug|GCC-x64", BT_GCC, "Debug|Win32");
+#endif // _WIN32
+	cSolution.Init();
+	AssertTrue(cSolution.ReadProject(szProject.Text()));
+	cBuild.Init();
+	aszLines.Init();
+	AssertTrue(cBuild.Start(&cSolution, &cConfiguration, "Output" _FS_ "MakefileCancelBuild", NULL, &aszLines));
+	for (i = 0; (i < 6000) && !cFileUtil.Exists(szStarted.Text()) && cBuild.Poll(&aszLines); i++)
+	{
+		ThreadSleep(10);
+	}
+	iStarted = GetDebugTickCount();
+	AssertTrue(cFileUtil.Exists(szStarted.Text()));
+	AssertTrue(cBuild.IsRunning());
+	cBuild.Cancel();
+	AssertInt(BS_Cancelled, TestBuildWait(&cBuild, &aszLines));
+	AssertTrue(TestBuildEndsWith(aszLines.GetText(aszLines.NumElements() - 1), "build cancelled."));
+	AssertFalse(aszLines.Contains("late finished"));  //A whole line: on Linux the command's description has it.
+
+	//Past when it would have written the file.
+	while (GetDebugTickCount() - iStarted < 4500)
+	{
+		ThreadSleep(50);
+	}
+	AssertFalse(cFileUtil.Exists(szMarker.Text()));
+
+	aszLines.Kill();
+	cBuild.Kill();
+	cSolution.Kill();
+	cConfiguration.Kill();
+	szProject.Kill();
+	szMarker.Kill();
+	szStarted.Kill();
+	szFolder.Kill();
+	szExecutable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Tools has two applications and a library.  An HCP65 build, which links
 // the solution into one program, builds the startup project and the
 // library and leaves the other application out; told of none it builds
@@ -1118,6 +1265,7 @@ void TestBuild(void)
 	TestBuildHCP65Runtime();
 	TestBuildHCP65Profile();
 	TestBuildHCP65Cancel();
+	TestBuildMakefileCancel();
 	TestBuildStartupProject();
 #ifdef _WIN32
 	TestBuildMSVC();
