@@ -261,6 +261,7 @@ protected:
 	size				muiEditsJobsDone;
 
 	THREAD_ROLE(Analysis);
+	//noinspection SharedPool: only the UI thread Waits on the pool; the edits thread waits for the run's end on mcAnalysisEnded.
 	CWorkerThreadJobs	mcAnalysisThread;		//Analyse Solution's thread: one, running an analysis with the index held shared.
 	bool				mbAnalysisThread;		//It has been started.
 	CAnalysis*			mpcAnalysis;			//The analysis it runs (StartAnalysis); the caller's.  With mcAnalysisMutex, as is its delay.

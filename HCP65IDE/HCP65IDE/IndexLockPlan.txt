@@ -149,45 +149,6 @@ add tests as needed."
   A3: TestWorkspaceIndexProgressWhileHeld (TestIndexLib 440 pass, Release x64); with IsIndexing put back on the
   index's mutex it fails.  A4: hcp65index -analyse over HCP65IDE.sln (4 m 10 s) has no LockConsistency finding on
   the moved fields.  IDE checks on indexing, edits and analysis: 21 pass (Reference x64).
-
-
-Questions, answered 2026-12-09
------------------------------
-
-1. (a), writes wait (C6).  2. Move them too (B1).  3. Yes, builds too (C9).
-
-1. While an analysis runs, what happens to a write into the index (an edited file merged by the edits thread)?
-   (a) It waits in the edits thread until the run ends; typing, highlights and problems carry on (they come from
-       the edits thread's own parse), but what needs the index current (Rename, Find Usages, a refactoring, after
-       UpdateEditedTabsNow) waits too, showing that Analyse Solution is running, with Cancel.
-   (b) It cancels the run: the index is always current, but an analysis doesn't finish while you type.
-   (c) The run lets the index go between checks so writes go in, and reads a changed index after (IntelliJ's
-       background inspections yield to writes so): writes wait at most one check (10.5 s for HelperBypassed), and
-       the findings can mix the index before and after an edit.
-2. CMutex::LockShared's two other users (CppCompilerLib's CHeaderFileMap::GetFile and IRImports) share nothing on
-   Linux either.  Move them to CSharedMutex in part B, or leave them?
-3. Build > Cancel (C4) stops Analyse Solution.  Should it stop a build as well, as Visual Studio's does?  Today a
-   build can't be stopped from the IDE.
-
-
-Questions, open
----------------
-
-4. A Visual Studio or GCC build (CCommandBuild) runs MSBuild or make; Cancel stops that program alone
-   (CProcess::Terminate).  What it started (cl.exe, MSBuild's nodes, gcc) goes on to the end, holding the build's
-   output, so the Build tab says "build cancelled." only once they have finished; and a compiler stopped part way
-   can leave a half-written object that make takes as up to date next time.
-   (a) Recommended: Cancel stops the whole tree of programs (a job object on Windows, a process group on Linux),
-       make first asked to stop (SIGTERM) so it deletes what it was half way through making.  ThreadLib's CProcess
-       gains a way to start a program in its own group; nothing else that runs programs changes.
-   (b) Leave it: HCP65 builds stop at once, the others when their tools finish.
-5. Build > Cancel has no key.  Visual Studio's is Ctrl+Break (Ctrl+Pause), but here that is Debug > Break All's
-   (Visual Studio has Break All on Ctrl+Alt+Break).
-   (a) Recommended: as Visual Studio, Cancel on Ctrl+Pause/Break and Break All moved to Ctrl+Alt+Pause/Break.
-   (b) Cancel stays without a key.
-   Either way Windows' raw input gave Ctrl+Pause as another key (VK_CANCEL) that the keyboard's table
-   (WinRawStd104ButtonKeyboard.xml) didn't have, so Break All's Ctrl+Pause/Break may never have fired on Windows; it
-   is now read as Pause/Break, not yet tried with a real key press.
 - B built.  CSharedMutex (BaseLib SharedMutex.h, SRW on Windows, a writer-first pthread_rwlock_t on Linux, nothing
   on the 65C64); CMutex lost LockShared; CHeaderFileMap and CIRImports' module lock use CSharedMutex (question 2).
   B2's lists: readers, shared: every query in IDECodeModel.cpp and IDECodeModelCompletion.cpp, FindNeeds,
@@ -235,3 +196,57 @@ Questions, open
   (fewer units compile than in a whole build, no program, then built again to the same bytes; it fails with the
   builder's cancel taken out), TestBuildLib 1383 pass (Release x64); the check build-cancel.  A Visual Studio or
   GCC build stops only its top program: question 4.
+- C10 written: the user pages (analysis.md's While it runs, building.md's Cancel, checks.md's ANALYSIS_DELAY,
+  BUILD_DELAY and printanalysis) and the design pages (design/analysis.md, design/code-model.md).
+- C8 measured (Release x64): Analyse Solution over HCP65IDE.sln in the windowed IDE, its windows probed every second
+  for IsHungAppWindow from the start: 44 probes over 328 s, none hung.  The run took 39.8 s from Build > Analyse to
+  its end, beside a window that went on ticking (printanalysis at 4.6 s and 7.6 s answered while it ran).  Its
+  findings: LockConsistency 35 (37 before C: the two on mpcAnalysis and its delay fixed by handing them over under
+  mcAnalysisMutex), ThreadRole 0; SharedPool reported the analysis pool waited for from Window and Edits, suppressed
+  at mcAnalysisThread: only the UI thread Waits on the pool, the edits thread waits on mcAnalysisEnded.
+- B5 measured (Release x64): hcp65index -analyse over HCP65IDE.sln (2048 files, 8 threads) took 262.8 s before A
+  (indexing to about 230 s), 250 s after A and 258 s after C, one run each, so no slower, within the runs' noise;
+  the windowed IDE indexed 2054 files in 279 s with the hang probes beside it.  The query check
+  usages-thousands-open (20,004 usages found, opened, laid out, painted and scrolled) passes in 3.6, 3.7 and 3.6 s
+  run alone.  There is no like-for-like time from before A for it (the only one, 8.1 s, was with -jobs 8); an
+  uncontended LockShared is one interlocked operation, as the CMutex's Lock was.
+
+
+
+Questions, answered 2026-12-09
+-----------------------------
+
+1. (a), writes wait (C6).  2. Move them too (B1).  3. Yes, builds too (C9).
+
+1. While an analysis runs, what happens to a write into the index (an edited file merged by the edits thread)?
+   (a) It waits in the edits thread until the run ends; typing, highlights and problems carry on (they come from
+       the edits thread's own parse), but what needs the index current (Rename, Find Usages, a refactoring, after
+       UpdateEditedTabsNow) waits too, showing that Analyse Solution is running, with Cancel.
+   (b) It cancels the run: the index is always current, but an analysis doesn't finish while you type.
+   (c) The run lets the index go between checks so writes go in, and reads a changed index after (IntelliJ's
+       background inspections yield to writes so): writes wait at most one check (10.5 s for HelperBypassed), and
+       the findings can mix the index before and after an edit.
+2. CMutex::LockShared's two other users (CppCompilerLib's CHeaderFileMap::GetFile and IRImports) share nothing on
+   Linux either.  Move them to CSharedMutex in part B, or leave them?
+3. Build > Cancel (C4) stops Analyse Solution.  Should it stop a build as well, as Visual Studio's does?  Today a
+   build can't be stopped from the IDE.
+
+
+Questions, open
+---------------
+
+4. A Visual Studio or GCC build (CCommandBuild) runs MSBuild or make; Cancel stops that program alone
+   (CProcess::Terminate).  What it started (cl.exe, MSBuild's nodes, gcc) goes on to the end, holding the build's
+   output, so the Build tab says "build cancelled." only once they have finished; and a compiler stopped part way
+   can leave a half-written object that make takes as up to date next time.
+   (a) Recommended: Cancel stops the whole tree of programs (a job object on Windows, a process group on Linux),
+       make first asked to stop (SIGTERM) so it deletes what it was half way through making.  ThreadLib's CProcess
+       gains a way to start a program in its own group; nothing else that runs programs changes.
+   (b) Leave it: HCP65 builds stop at once, the others when their tools finish.
+5. Build > Cancel has no key.  Visual Studio's is Ctrl+Break (Ctrl+Pause), but here that is Debug > Break All's
+   (Visual Studio has Break All on Ctrl+Alt+Break).
+   (a) Recommended: as Visual Studio, Cancel on Ctrl+Pause/Break and Break All moved to Ctrl+Alt+Pause/Break.
+   (b) Cancel stays without a key.
+   Either way Windows' raw input gave Ctrl+Pause as another key (VK_CANCEL) that the keyboard's table
+   (WinRawStd104ButtonKeyboard.xml) didn't have, so Break All's Ctrl+Pause/Break may never have fired on Windows; it
+   is now read as Pause/Break, not yet tried with a real key press.
