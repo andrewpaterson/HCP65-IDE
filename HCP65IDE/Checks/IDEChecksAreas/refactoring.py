@@ -132,7 +132,8 @@ def MakeIncludeNoiseCopy():
 	#Units.h's MB without #including it, and Pad.cpp expands it (H2); Alone.cpp #includes Chunk.h and expands nothing.
 	#Mine.cpp declares a CPairs of its own, a typedef of Grid.h's template, and calls its members; Pairs.h declares a class
 	#of that name, whose members PairsUse.cpp defines (H5).  Sub's files find only their own folder: Sub/Hall.h brings
-	#../Lamp.h to Sub/Dim.cpp, which Sub/Dark.h's LampLevel needs, and neither can #include Lamp.h itself (H6).
+	#../Lamp.h to Sub/Dim.cpp, which Sub/Dark.h's LampLevel needs, and neither can #include Lamp.h itself (H6).  Bulb.h
+	##includes Lamp.h and names nothing of it, and three units #include Bulb.h (H8).
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
 	szFolder = os.path.join(szRoot, 'IncludeNoise')
@@ -1164,9 +1165,11 @@ CHECKS = [
 		[r'^2\|#include "Units\.h"$']),
 	('includes-added-tried', dict(MakeIncludeNoiseCopy(), **{
 		#An #include the plan adds is tried, and taken back if the file has an error with it it hasn't without
-		#(IncludesPlan.txt H5): Pairs.h's CPairs would conflict with Mine.cpp's own.
+		#(IncludesPlan.txt H5): Pairs.h's CPairs would conflict with Mine.cpp's own.  The index makes the typedef and
+		#the class one symbol, of the kind of whichever unit it read first: only when that is the class does the plan
+		#want Pairs.h (question 10), so the check is that it is never written, and "not added" isn't required.
 		'WAIT_INDEX': '1', 'OPEN': 'Mine.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,printdisklines:Mine.cpp'}),
-		[r'^  not added: #include "Pairs\.h", the file doesn\'t compile with it$', r'^Disk lines Mine\.cpp:$', r'^1\|#include "Grid\.h"$',
+		[r'^Disk lines Mine\.cpp:$', r'^1\|#include "Grid\.h"$',
 		 r'^5\|typedef CGrid<int> CPairs;$'],
 		[r'^  added: #include "Pairs\.h"', r'#include "Pairs\.h"$']),
 	('includes-spelling-dependant', dict(MakeIncludeNoiseCopy(), **{
@@ -1182,6 +1185,21 @@ CHECKS = [
 		[r'not given #include of Lamp\.h: its project\'s include directories don\'t find it',
 		 r'^  not added: #include "Lamp\.h", its project\'s include directories don\'t find it$', r'^Disk lines Sub/Dark\.h:$'],
 		[r'^  added: ', r'^\d+\|#include']),
+	('includes-units-limit', dict(MakeIncludeNoiseCopy(), **{
+		#A header's change checked in fewer units than #include it: the status says how many of how many (IncludesPlan.txt
+		#H8).  One of Bulb.h's three units is the one it was indexed through; the limit, 1, leaves one of the other two out.
+		'WAIT_INDEX': '1', 'OPEN': 'Bulb.h',
+		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <OptimiseIncludes UnitsChecked="1"/>\n</Settings>\n'),
+		'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes'}),
+		[r'^Status: Optimised .*; checked in 1 of 2 files that #include it \(Settings, Refactoring\)\.$'],
+		[]),
+	('includes-units-all', dict(MakeIncludeNoiseCopy(), **{
+		#No limit: nothing to say.
+		'WAIT_INDEX': '1', 'OPEN': 'Bulb.h',
+		'SETTINGS': MakeSettingsFile('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <OptimiseIncludes UnitsChecked="0"/>\n</Settings>\n'),
+		'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes'}),
+		[r'^Status: Optimised '],
+		[r'checked in \d+ of']),
 	('macro-found', dict(MakeMacrosCopy(), **{
 		#Convert Macro: the macro at the caret, its #define and every place its name is written, and what it would
 		#become or why it can't: one an #if or an #ifdef names, one whose body has no brackets round it, one that

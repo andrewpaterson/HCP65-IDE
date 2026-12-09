@@ -82,6 +82,8 @@ struct SIDEIncludePlan
 	CArrayChars				aszUnitErrors;	//the errors each has as it is (FindErrorKeys's, a line each; found when needed),
 	CArrayInt				aiUnitFound;	//whether they were found yet,
 	CChars					szBroken;		//and the last of them that had an error more with the plan done (empty for none).
+	size					uiUnitsWalked;	//The units found from the header that are checked (the limit's), of
+	size					uiUnitsReaching;	//all the units that #include it (H8).
 	CArrayChars				aszErrors;		//The errors the file's check has as it is (CIDERefactorUnit::FindErrorKeys).
 	bool					bOrder;			//Its #includes are put in order too, and those added go where they belong.
 	bool					bReordered;		//Made with its edits: those it had change their order.

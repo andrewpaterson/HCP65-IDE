@@ -87,6 +87,8 @@ void SIDEIncludePlan::Init(void)
 	aszUnitErrors.Init();
 	aiUnitFound.Init();
 	szBroken.Init();
+	uiUnitsWalked = 0;
+	uiUnitsReaching = 0;
 	aszErrors.Init();
 	bOrder = true;
 	bReordered = false;
@@ -2018,6 +2020,8 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 	psPlan->aszUnitErrors.ReInit();
 	psPlan->aiUnitFound.ReInit();
 	psPlan->szBroken.Clear();
+	psPlan->uiUnitsReaching = 0;
+	psPlan->uiUnitsWalked = 0;
 	if (FindSourceFileKind(psPlan->szFileName.Text()) != SFK_Header)
 	{
 		return;
@@ -2053,7 +2057,7 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 	aiLevel.Add(cGraph.Get(psPlan->szFileName.Text()));
 	aiSeen.Add(aiLevel.GetValue(0));
 	bFull = false;
-	while ((aiLevel.NumElements() > 0) && !bFull)
+	while (aiLevel.NumElements() > 0)
 	{
 		aszOwn.Init();
 		aszOthers.Init();
@@ -2076,14 +2080,17 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 				}
 			}
 		}
-		for (i = 0; (i < aszOwn.NumElements() + aszOthers.NumElements()) && !bFull; i++)
+		//Past the limit the walk goes on, counting the units it doesn't check, for the status (IncludesPlan.txt H8).
+		for (i = 0; i < aszOwn.NumElements() + aszOthers.NumElements(); i++)
 		{
+			psPlan->uiUnitsReaching++;
 			bFull = (muiUnitsChecked != 0) && (psPlan->aszUnits.NumElements() >= muiUnitsChecked);
 			if (!bFull)
 			{
 				psPlan->aszUnits.Add((i < aszOwn.NumElements()) ? aszOwn.GetText(i) : aszOthers.GetText(i - aszOwn.NumElements()));
 			}
 		}
+		psPlan->uiUnitsWalked = psPlan->aszUnits.NumElements();
 		aszOthers.Kill();
 		aszOwn.Kill();
 		aiLevel.ReInit();
@@ -2641,6 +2648,10 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	if (bUnordered)
 	{
 		szMessage.Append("; left in the order they are: the file doesn't compile with them in order (a header needs another before it)");
+	}
+	if (psPlan->uiUnitsReaching > psPlan->uiUnitsWalked)
+	{
+		szMessage.Append("; checked in ")->Append((uint32)psPlan->uiUnitsWalked)->Append(" of ")->Append((uint32)psPlan->uiUnitsReaching)->Append(" files that #include it (Settings, Refactoring)");
 	}
 	for (i = 0; i < psPlan->aszNotAdded.NumElements(); i++)
 	{
