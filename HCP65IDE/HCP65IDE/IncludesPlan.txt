@@ -232,6 +232,9 @@ H8. Units past the limit (10, question 6): IncludesRun.py runs the IDE with the 
     In the IDE the default stays 20, and when a header's change was tried in fewer units than reach it the status
     says so: "checked in 20 of 33 files that #include it".
 
+H9. The test solutions that use TestLib (question 7): each gets a .hcp65solution beside its .sln exporting
+    TestLib/Assert.h, as TestCppCompilerLib's, committed in its repository.
+
 H7. The run again: IncludesRun.py over a fresh snapshot.  Done when the optimised tree has no more syntax, MinGW or
     build errors than HEAD's, the code step's differences are all "not compiled", and the suites pass.  Each fault
     found is a check first (A1's way), then a fix.
@@ -245,7 +248,7 @@ C3 (the compiler and index changes), G2 and F1.  After each part, Optimise is ru
 tool, as on 2026-12-08: syntax compile of every file from each project's compile_commands.json, the MinGW compile
 compared, generated code compared (-O0, __LINE__ and __FILE__ fixed), the 40 projects built and the suites run.
 
-Part H: H1, H4 and H3 (the check sees errors, so the rest can be judged), then H2, H5, H6, H8 and H7.
+Part H: H1, H4 and H3 (the check sees errors, so the rest can be judged), then H2, H5, H6, H8, H9 and H7.
 
 
 Progress
@@ -337,15 +340,9 @@ Questions, answered 2026-12-08
    G2).
 
 
-Questions, open (2026-12-09)
-----------------------------
-
-7. The other 27 test solutions that use TestLib: each a .hcp65solution exporting TestLib/Assert.h, as
-   TestCppCompilerLib's (recommended), or only when Optimise is run over them?
-
-
 Decided 2026-12-09, while planning (not yet a go to build)
 - 5. The run's $(SolutionDir) (H6): "There's got to be a better solution than merging all the solution files into
   all.sln?"  The real solutions opened together as a workspace, not merged (H6); agreed.
 - 6. Units past the limit: the run checks all of a header's units; the IDE keeps 20 and its status says when fewer
   were checked than reach the header (H8).
+- 7. The other test solutions that use TestLib each get a .hcp65solution exporting TestLib/Assert.h, now (H9).
