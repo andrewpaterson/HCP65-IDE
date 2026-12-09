@@ -26,7 +26,7 @@ The members move to the base class:
   is declared ahead of it (`class CRack;`);
 - **Make abstract**: the base class gets the function pure virtual, and the class keeps it, marked `override`.
 
-Pulling `CCircle::miRadius` up to `CShape`: before, the dialog, and after.
+Pulling `CCircle::miRadius` up to `#!text CShape`: before, the dialog, and after.
 
 ![Shapes.h with the caret on CCircle, which has the field miRadius](../images/refactor-pull-members-up-before.png)
 
