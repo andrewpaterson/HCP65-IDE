@@ -73,15 +73,17 @@ public:
 
 	int64				UpdateEditedTabs(int64 iNow);
 	void				UpdateEditedTabsNow(void);
+	void				UpdateEditedSyntaxNow(void);
 	void				ReindexAll(void);
 	void				ReindexDiscarded(Ptr<CIDEEditorTab> pTab);
 	void				HighlightPreview(CIDEPreviewAsker* pcAsker, const char* szFileName, const char* szText);
 	void				ForgetPreviewAsker(CIDEPreviewAsker* pcAsker);
 	bool				IsHighlightingPreview(void) const;
 	bool				IsCaughtUp(void);
+	bool				HasStaleIndex(void);
 
 protected:
-	int64				GiveEditedTabs(int64 iNow, bool bNow);
+	int64				GiveEditedTabs(int64 iNow, bool bNow, bool bIndexNow);
 	void				AddEditedFile(size uiProject, const char* szFileName, const char* szText, size uiChanges, bool bHighlight, bool bIndex, bool bEdited, CArrayIDEEditedFiles* papsFiles);
 	bool				TakeEditedFiles(bool bWait);
 	void				GivePreviews(CArrayIDEEditedFiles* papsFiles);

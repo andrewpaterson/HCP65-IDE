@@ -134,6 +134,7 @@ public:
 	Ptr<CIDEEditorTab>	FindTab(CCodeEditor* pcEditor);
 	Ptr<CIDEEditorTab>	FindTab(CTextArea* pcEditor);
 	bool				GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) override;
+	static bool		GetDiskFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength);
 	bool				ReadFileText(const char* szFileName, CChars* pszDest, size* puiChanges = NULL);
 	void				RequestHighlight(Ptr<CIDEEditorTab> pTab);
 

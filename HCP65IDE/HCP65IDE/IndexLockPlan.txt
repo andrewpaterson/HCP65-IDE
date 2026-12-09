@@ -186,3 +186,20 @@ Questions, answered 2026-12-09
   (HelperBypassed's Search, IncludeHygiene, LayerViolation's FindEdges and cycles, ConstantParameter,
   CloneInconsistency, HeaderIncludeCycle, UnusedResult); NearDuplicate (1.1 s) spends its time finding pairs and
   isn't stopped inside.  TestAnalysisCancel (TestInspectionLib 408 pass, Release x64).
+- C1-C7 built.  CIDECodeModel runs the analysis (StartAnalysis, RunAnalysisThread on mcAnalysisThread, THREAD_NAME
+  (Analysis)) rather than a runner class, holding the index shared; IsAnalysing, CancelAnalysis, WaitForAnalysis
+  from the UI thread, WaitForAnalysisEnd (a condition variable) from the edits thread.  C2: CIDEAnalysisTexts
+  copies the open tabs' texts (CIDEDocuments::GetDiskFileText for the rest); FindProjectFiles fills its map before
+  the run starts.  C3: Reset, StartIndexing (now virtual), WaitForProjectUsers, ForgetProjectFiles and Kill cancel
+  the run first; CIDEContent::Free ends it before the code model goes.  C4: the Build tab's bar shows
+  NumInspected of NumInspections; Build > Cancel (Control+Pause) cancels a waiting or running Analyse Solution
+  ("Analyse Solution cancelled.", the counts file left alone); Analyse Solution is greyed while one runs.  C6, a
+  change from the plan: no edit is given to be indexed while a run goes (CIDEEditedFiles), so the edits thread
+  never waits on the lock and the UI's queries never queue behind it; highlights carry on.  What wants the index as
+  the editors have it (UpdateEditedTabsNow with a stale tab, ReindexDiscarded) waits in a progress dialog,
+  "Analyse Solution", with Cancel (CIDEBuilding::WaitForAnalysisOnUIThread), not the status bar.  Extend
+  Selection and File Structure only want the syntax: UpdateEditedSyntaxNow parses without indexing, so never
+  waits.  The merge and IndexPage still call WaitForAnalysisEnd, for an edit given just before a run.  C7:
+  HCP65_IDE_ANALYSIS_DELAY (the first run's) and printanalysis; checks analyse-running, analyse-cancel,
+  analyse-edit-waits, analyse-edit-cancel, analyse-extend-selection, analyse-reindex-cancels pass with the 22
+  focused ones and the syntax checks (Reference x64).

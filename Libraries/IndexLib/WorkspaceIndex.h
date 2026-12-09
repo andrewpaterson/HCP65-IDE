@@ -213,7 +213,7 @@ public:
 	CArrayChars*	GetSystemDirectories(void);
 	bool			IsMissingSystemDirectories(void) const;
 
-	void			StartIndexing(void);
+	virtual void	StartIndexing(void);
 	void			WaitForIndexing(void);
 	void			GetIndexingProgress(size* puiIndexed, size* puiToIndex);
 	void			TakeIndexingProblems(CArrayChars* paszDest);

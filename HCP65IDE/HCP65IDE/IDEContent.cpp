@@ -391,10 +391,12 @@ void CIDEContent::Free(void)
 		mpWindow->CancelPosted(&mpDebugging);
 	}
 
-	//A build still running is stopped (an HCP65 build is waited for) before the solution it builds goes.
+	//A build still running is stopped (an HCP65 build is waited for) before the solution it builds goes, and an analysis
+	//running is cancelled and waited for before the code model whose thread runs it goes.
 	if (mpBuilding.IsNotNull())
 	{
 		mpBuilding->StopBuild();
+		mpBuilding->KillAnalysis();
 	}
 	//The edits thread finishes what completion asked of it before the code model that has the thread goes.
 	if (mpCompletion.IsNotNull())

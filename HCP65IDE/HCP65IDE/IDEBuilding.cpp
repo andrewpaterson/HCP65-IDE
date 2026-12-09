@@ -68,6 +68,9 @@ void CIDEBuilding::Init(CIDEContent* pcContent)
 	mpStopDialog = NULL;
 	mbStopRebuild = false;
 	mbAnalysePending = false;
+	mpcAnalysis = NULL;
+	mcAnalysisTexts.Init();
+	mpAnalysisWait = NULL;
 	PostInit();
 }
 
@@ -93,6 +96,9 @@ void CIDEBuilding::Class(void)
 	U_Size(muiListingToShow);
 	U_Size(muiBuilds);
 	U_Bool(mbAnalysePending);
+	U_Pointer(mpcAnalysis);
+	U_Unknown(CIDEAnalysisTexts, mcAnalysisTexts);
+	M_Pointer(mpAnalysisWait);
 }
 
 
@@ -104,6 +110,8 @@ void CIDEBuilding::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::Free(void)
 {
+	KillAnalysis();
+	mcAnalysisTexts.Kill();
 	mszLibc65.Kill();
 	mcBuild.Kill();
 	mcListings.Kill();
@@ -184,14 +192,16 @@ bool CIDEBuilding::RebuildAll(void)
 // open solutions' files under the first one's repository, in the chosen
 // build configuration as the code model has indexed it, the findings in
 // the Build tab.  When the index isn't up to date it runs once it is
-// (PollAnalysis).  False if there is no solution or a build is running.
+// (PollAnalysis).  It runs on its own thread, the IDE going on beside it
+// (IndexLockPlan.txt part C).  False if there is no solution, or a build
+// or another analysis is running.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEBuilding::Analyse(void)
 {
 	CArrayChars	aszLines;
 
-	if (!mpcContent->GetSolutions()->IsSolutionOpen() || mcBuild.IsRunning())
+	if (!CanAnalyse())
 	{
 		return false;
 	}
@@ -208,18 +218,45 @@ bool CIDEBuilding::Analyse(void)
 		mpcContent->GetWindow()->RequestTick(IDE_BUILD_POLL);
 		return true;
 	}
-	RunAnalysis();
+	StartAnalysisRun();
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A waiting Analyse Solution runs once the index is up to date.
+// Analyse Solution is offered with a solution open, and no build or
+// analysis running.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::CanAnalyse(void)
+{
+	return mpcContent->GetSolutions()->IsSolutionOpen() && !mcBuild.IsRunning() && !IsAnalysing();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each tick: a waiting Analyse Solution starts once the index is up to
+// date, and a running one shows how far it has got, and its findings once
+// it has ended.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::PollAnalysis(Ptr<CWindow> pWindow)
 {
+	if (mpcAnalysis)
+	{
+		if (mpcContent->GetCodeModel()->IsAnalysing())
+		{
+			ShowAnalysisProgress();
+			pWindow->RequestTick(IDE_BUILD_POLL);
+		}
+		else
+		{
+			FinishAnalysis();
+		}
+		return;
+	}
 	if (!mbAnalysePending)
 	{
 		return;
@@ -229,11 +266,17 @@ void CIDEBuilding::PollAnalysis(Ptr<CWindow> pWindow)
 		pWindow->RequestTick(IDE_BUILD_POLL);
 		return;
 	}
-	RunAnalysis();
+	StartAnalysisRun();
 }
 
 
-bool CIDEBuilding::IsAnalysing(void) { return mbAnalysePending; }
+//////////////////////////////////////////////////////////////////////////
+//
+// Analyse Solution waits for the index, or runs, or has ended but isn't
+// shown yet (the script's analysed step waits for it).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::IsAnalysing(void) { return mbAnalysePending || (mpcAnalysis != NULL); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -250,17 +293,56 @@ bool CIDEBuilding::IsIndexBusy(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The analysis run and written to the Build tab, its files in full (the
-// tab opens them), each check's count against the last run's, kept
-// beside the first solution (CAnalysis::GetCountsFile) whichever of the
-// IDE and hcp65index ran it.  The bar is green if it found nothing, else
-// the warnings' colour.
+// Analyse Solution started on the code model's analysis thread
+// (CIDECodeModel::StartAnalysis), over the open files' texts as they are
+// now; PollAnalysis shows it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEBuilding::RunAnalysis(void)
+void CIDEBuilding::StartAnalysisRun(void)
 {
-	CAnalysis		cAnalysis;
-	CChars			szRoot;
+	CChars	szRoot;
+
+	mbAnalysePending = false;
+	szRoot.Init();
+	FindAnalysisRoot(&szRoot);
+	mpcAnalysis = NewMalloc<CAnalysis>();
+	mpcAnalysis->Init(mpcContent->GetCodeModel()->GetIndex(), szRoot.Text());
+	mpcAnalysis->AddInspections();
+	mcAnalysisTexts.Copy(mpcContent);
+	mpcAnalysis->SetWorkspace(mpcContent->GetCodeModel(), &mcAnalysisTexts);
+	mpcContent->GetCodeModel()->StartAnalysis(mpcAnalysis);
+	szRoot.Kill();
+	ShowAnalysisProgress();
+	mpcContent->GetWindow()->RequestTick(IDE_BUILD_POLL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Build tab's bar: the checks finished of all of them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::ShowAnalysisProgress(void)
+{
+	size	uiTotal;
+
+	uiTotal = mpcAnalysis->NumInspections();
+	mpBuildPane->SetProgress((uiTotal > 0) ? (float)mpcAnalysis->NumInspected() / (float)uiTotal : 0.0f, mpcContent->GetTheme()->GetColour(TC_Accent));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The run has ended: written to the Build tab, its files in full (the tab
+// opens them), each check's count against the last run's, kept beside the
+// first solution (CAnalysis::GetCountsFile) whichever of the IDE and
+// hcp65index ran it.  The bar is green if it found nothing, else the
+// warnings' colour.  A cancelled run's findings are partial: it says only
+// that it was cancelled, and the counts are left as they were.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::FinishAnalysis(void)
+{
 	CChars			szOutput;
 	CArrayChars		aszLines;
 	CChars			szSolution;
@@ -268,38 +350,205 @@ void CIDEBuilding::RunAnalysis(void)
 	CMapStringInt	cLastCounts;
 	bool			bLast;
 
-	mbAnalysePending = false;
-	szRoot.Init();
-	FindAnalysisRoot(&szRoot);
-	cAnalysis.Init(mpcContent->GetCodeModel()->GetIndex(), szRoot.Text());
-	cAnalysis.AddInspections();
-	cAnalysis.SetWorkspace(mpcContent->GetCodeModel(), &mpcContent->GetDocuments());
-	mpcContent->GetCodeModel()->Analyse(&cAnalysis);
-
-	szSolution.Init();
-	GetFirstSolution(&szSolution);
-	szCounts.Init();
-	CAnalysis::GetCountsFile(szSolution.Text(), &szCounts);
-	cLastCounts.Init();
-	bLast = CAnalysis::ReadCounts(szCounts.Text(), &cLastCounts);
-	szOutput.Init();
-	cAnalysis.Print(&szOutput, false, bLast ? &cLastCounts : NULL);
-	cAnalysis.WriteCounts(szCounts.Text());
-	cLastCounts.Kill();
-	szCounts.Kill();
-	szSolution.Kill();
-	if (szOutput.EndsWith('\n'))
-	{
-		szOutput.RemoveFromEnd(1);
-	}
+	mpcContent->GetCodeModel()->WaitForAnalysis();
 	aszLines.Init();
-	szOutput.SplitLines(&aszLines);
-	mpBuildPane->AppendLines(&aszLines);
-	mpBuildPane->SetProgress(1.0f, mpcContent->GetTheme()->GetColour((cAnalysis.NumFindings() == 0) ? TC_Success : TC_Warning));
+	if (mpcAnalysis->IsCancelled())
+	{
+		aszLines.Add("Analyse Solution cancelled.");
+		mpBuildPane->AppendLines(&aszLines);
+		mpBuildPane->SetProgress(1.0f, mpcContent->GetTheme()->GetColour(TC_Warning));
+	}
+	else
+	{
+		szSolution.Init();
+		GetFirstSolution(&szSolution);
+		szCounts.Init();
+		CAnalysis::GetCountsFile(szSolution.Text(), &szCounts);
+		cLastCounts.Init();
+		bLast = CAnalysis::ReadCounts(szCounts.Text(), &cLastCounts);
+		szOutput.Init();
+		mpcAnalysis->Print(&szOutput, false, bLast ? &cLastCounts : NULL);
+		mpcAnalysis->WriteCounts(szCounts.Text());
+		cLastCounts.Kill();
+		szCounts.Kill();
+		szSolution.Kill();
+		if (szOutput.EndsWith('\n'))
+		{
+			szOutput.RemoveFromEnd(1);
+		}
+		szOutput.SplitLines(&aszLines);
+		mpBuildPane->AppendLines(&aszLines);
+		mpBuildPane->SetProgress(1.0f, mpcContent->GetTheme()->GetColour((mpcAnalysis->NumFindings() == 0) ? TC_Success : TC_Warning));
+		szOutput.Kill();
+	}
 	aszLines.Kill();
-	szOutput.Kill();
-	cAnalysis.Kill();
-	szRoot.Kill();
+	KillAnalysis();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The run, cancelled and waited for if it is running, and what it read,
+// forgotten.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::KillAnalysis(void)
+{
+	if (mpcAnalysis)
+	{
+		mpcContent->GetCodeModel()->CancelAnalysis();
+		mpcAnalysis->Kill();
+		SafeFree(mpcAnalysis);
+	}
+	mcAnalysisTexts.Kill();
+	mcAnalysisTexts.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Build > Cancel (Control+Pause, Visual Studio's Ctrl+Break): Analyse
+// Solution, waiting or running, stops, its run at its next check or
+// inside a long one.  False if nothing is running.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEBuilding::Cancel(void)
+{
+	CArrayChars	aszLines;
+
+	if (mbAnalysePending)
+	{
+		mbAnalysePending = false;
+		aszLines.Init();
+		aszLines.Add("Analyse Solution cancelled.");
+		mpBuildPane->AppendLines(&aszLines);
+		aszLines.Kill();
+		mpBuildPane->SetProgress(1.0f, mpcContent->GetTheme()->GetColour(TC_Warning));
+		return true;
+	}
+	if (mpcAnalysis)
+	{
+		mpcContent->GetCodeModel()->CancelAnalysis();
+		FinishAnalysis();
+		return true;
+	}
+	return false;
+}
+
+
+bool CIDEBuilding::CanCancel(void) { return IsAnalysing(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On the UI thread, before it writes into the index (an edit indexed now,
+// for Rename, Find Usages or a refactoring): returns once Analyse
+// Solution's run has ended, a dialog saying so meanwhile, the window going
+// on.  Its Cancel cancels the run (IndexLockPlan.txt question 1).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::WaitForAnalysisOnUIThread(void)
+{
+	bool	bFinished;
+
+	if (!mpcContent->GetCodeModel()->IsAnalysing())
+	{
+		return;
+	}
+	mpAnalysisWait = OMalloc<CProgressDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Analyse Solution", "Waiting for Analyse Solution to finish: the index can't change while it runs.");
+	mpAnalysisWait->SetTicker(this, &CIDEBuilding::AnalysisWaitTick);
+	AnalysisWaitTick();
+	bFinished = mpAnalysisWait->Show();
+	mpAnalysisWait = NULL;
+	if (!bFinished)
+	{
+		Cancel();
+	}
+	mpcContent->GetCodeModel()->WaitForAnalysis();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The wait's dialog, each tick: how far the run has got, and closed once
+// it has ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::AnalysisWaitTick(void)
+{
+	if (!mpcContent->GetCodeModel()->IsAnalysing())
+	{
+		mpAnalysisWait->Finish();
+		return;
+	}
+	if (mpcAnalysis)
+	{
+		mpAnalysisWait->SetProgress((int64)mpcAnalysis->NumInspected(), (int64)mpcAnalysis->NumInspections());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEAnalysisTexts::Init(void)
+{
+	maszNames.Init();
+	maszTexts.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEAnalysisTexts::Kill(void)
+{
+	maszTexts.Kill();
+	maszNames.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On the UI thread: each open file's text, as its editor has it now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEAnalysisTexts::Copy(CIDEContent* pcContent)
+{
+	size				i;
+	Ptr<CIDEEditorTab>	pTab;
+
+	for (i = 0; i < pcContent->GetDocuments()->NumTabs(); i++)
+	{
+		pTab = pcContent->GetDocuments()->GetTab(i);
+		maszNames.Add(pTab->GetFileName());
+		maszTexts.Add(pTab->GetEditor()->GetText());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On any thread: a file's text as its editor had it when copied, else as
+// the disk has it (CIDEDocuments::GetFileText's rules).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEAnalysisTexts::GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength)
+{
+	size	i;
+
+	for (i = 0; i < maszNames.NumElements(); i++)
+	{
+		if (StringCompare(maszNames.GetText(i), szFileName) == 0)
+		{
+			*pszText = maszTexts.GetText(i);
+			*puiLength = maszTexts.Get(i)->Length();
+			return true;
+		}
+	}
+	return CIDEDocuments::GetDiskFileText(szFileName, pcFile, pszText, puiLength);
 }
 
 
@@ -693,7 +942,8 @@ void CIDEBuilding::AddCommands(Ptr<CCommandSet> pCommands)
 {
 	pCommands->Add("Build.Build", "Build", "Control+F9", Ptr<CImageCel>(), this, &CIDEBuilding::Build);
 	pCommands->Add("Build.RebuildAll", "Rebuild All", "", Ptr<CImageCel>(), this, &CIDEBuilding::RebuildAll);
-	pCommands->Add("Build.Analyse", "Analyse Solution", "", Ptr<CImageCel>(), this, &CIDEBuilding::Analyse);
+	pCommands->Add("Build.Analyse", "Analyse Solution", "", Ptr<CImageCel>(), this, &CIDEBuilding::Analyse)->SetEnabledCheck(this, &CIDEBuilding::CanAnalyse);
+	pCommands->Add("Build.Cancel", "Cancel", "Control+Pause", Ptr<CImageCel>(), this, &CIDEBuilding::Cancel)->SetEnabledCheck(this, &CIDEBuilding::CanCancel);
 	pCommands->AddPosted("Build.EditConfigurations", "Edit Build Configurations...", "", Ptr<CImageCel>(), this, &CIDEBuilding::ShowEditDialog)->SetEnabledCheck(this, &CIDEBuilding::CanEditConfigurations);
 }
 
@@ -711,6 +961,7 @@ Ptr<CMenuContainer> CIDEBuilding::CreateBuildMenu(void)
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Build"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.RebuildAll"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Analyse"));
+	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Cancel"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.EditConfigurations"));
 	return pMenu;
 }

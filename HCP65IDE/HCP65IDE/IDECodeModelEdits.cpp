@@ -372,6 +372,7 @@ void CIDECodeModel::ProcessEditedPage(SIDEEditedFile* psFile)
 	szText = psFile->bText ? psFile->szText.Text() : (cFile.Read(psFile->szFileName.Text()) ? cFile.Text() : NULL);
 	if (psFile->bIndex && szText)
 	{
+		WaitForAnalysisEnd();
 		IndexPage(psFile->szFileName.Text(), szText);
 	}
 	psFile->bIndexed = psFile->bIndex;
@@ -533,6 +534,7 @@ void CIDECodeModel::ProcessEditedFile(SIDEEditedFile* psFile)
 	if (bParsed && psFile->bIndex)
 	{
 		GatherUnit(&cUnit, &cGathered, NULL);
+		WaitForAnalysisEnd();
 		mcIndexMutex.Lock();
 		mcIndex.RemoveFile(psFile->bUnit ? psFile->szUnit.Text() : psFile->szFileName.Text());
 		if (psFile->bUnit)

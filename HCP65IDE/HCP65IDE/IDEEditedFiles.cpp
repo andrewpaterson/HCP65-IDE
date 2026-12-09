@@ -81,7 +81,7 @@ void CIDEEditedFiles::Free(void)
 //////////////////////////////////////////////////////////////////////////
 int64 CIDEEditedFiles::UpdateEditedTabs(int64 iNow)
 {
-	return GiveEditedTabs(iNow, false);
+	return GiveEditedTabs(iNow, false, true);
 }
 
 
@@ -95,7 +95,22 @@ int64 CIDEEditedFiles::UpdateEditedTabs(int64 iNow)
 //////////////////////////////////////////////////////////////////////////
 void CIDEEditedFiles::UpdateEditedTabsNow(void)
 {
-	GiveEditedTabs(GetDebugTickCount(), true);
+	GiveEditedTabs(GetDebugTickCount(), true, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tabs changed since they were highlighted are highlighted again (so
+// parsed: their outline and syntax ranges) straight away, on this thread,
+// for Extend Selection and File Structure, which want the text's syntax
+// and not the index.  Nothing is indexed, so nothing waits for Analyse
+// Solution: the tabs are indexed at a later tick.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEEditedFiles::UpdateEditedSyntaxNow(void)
+{
+	GiveEditedTabs(GetDebugTickCount(), true, false);
 }
 
 
@@ -104,12 +119,16 @@ void CIDEEditedFiles::UpdateEditedTabsNow(void)
 // The edited tabs given to the code model's edits thread, or with bNow
 // worked out on this thread.  A tab is indexed again only once the whole
 // solution has been (IsIndexing), and again after the index is built
-// again from the files.  Without bNow, nothing is given while the thread
+// again from the files.  While Analyse Solution runs nothing is indexed
+// (it holds the index), but with bNow, which wants the index as the
+// editors have it, it waits for the run to end, in a dialog with Cancel
+// (IndexLockPlan.txt question 1); without bIndexNow (bNow for the
+// syntax alone) nothing is indexed, so nothing waits.  Without bNow, nothing is given while the thread
 // is busy: the tabs keep their edits and are given once it has finished.
 // See UpdateEditedTabs for what is returned.
 //
 //////////////////////////////////////////////////////////////////////////
-int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow)
+int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow, bool bIndexNow)
 {
 	size					i;
 	Ptr<CIDEEditorTab>		pTab;
@@ -121,6 +140,10 @@ int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow)
 	size					uiGiven;
 	CArrayIDEEditedFiles	apsFiles;
 
+	if (bNow && bIndexNow && mpcContent->GetCodeModel()->IsAnalysing() && HasStaleIndex())
+	{
+		mpcContent->GetBuilding()->WaitForAnalysisOnUIThread();
+	}
 	if (!TakeEditedFiles(bNow))
 	{
 		return IDE_EDITS_POLL;
@@ -134,7 +157,7 @@ int64 CIDEEditedFiles::GiveEditedTabs(int64 iNow, bool bNow)
 		}
 	}
 
-	bCanIndex = !mpcContent->GetCodeModel()->IsIndexing();
+	bCanIndex = bIndexNow && !mpcContent->GetCodeModel()->IsIndexing() && !mpcContent->GetCodeModel()->IsAnalysing();
 	iSoonest = -1;
 	apsFiles.Init();
 	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
@@ -207,6 +230,28 @@ bool CIDEEditedFiles::IsCaughtUp(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An open file's index isn't its editor's text as it is now.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEEditedFiles::HasStaleIndex(void)
+{
+	size				i;
+	Ptr<CIDEEditorTab>	pTab;
+
+	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
+	{
+		pTab = mpcContent->GetDocuments()->GetTab(i);
+		if ((pTab->GetProject() != WORKSPACE_NO_PROJECT) && !pTab->IsIndexCurrent())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Everything is indexed again, from the files; the open files with edits
 // are indexed again from their editors once that has finished.  What the
 // edits thread made is shown first: the model forgets it.
@@ -232,6 +277,10 @@ void CIDEEditedFiles::ReindexDiscarded(Ptr<CIDEEditorTab> pTab)
 	if ((pTab->GetProject() == WORKSPACE_NO_PROJECT) || mpcContent->GetCodeModel()->IsIndexing())
 	{
 		return;
+	}
+	if (mpcContent->GetCodeModel()->IsAnalysing())
+	{
+		mpcContent->GetBuilding()->WaitForAnalysisOnUIThread();
 	}
 	TakeEditedFiles(true);
 	apsFiles.Init();

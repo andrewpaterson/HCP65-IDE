@@ -25,6 +25,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/ThreadRole.h"
+#include "BaseLib/Mutex.h"
+#include "BaseLib/ConditionVariable.h"
 #include "ThreadLib/WorkerThreadJobs.h"
 #include "CppCompilerLib/CPPSyntaxTree.h"
 #include "CppCompilerLib/CPPHighlighter.h"
@@ -45,6 +47,7 @@ class CAnalysis;
 
 
 THREAD_NAME(Edits);		//The IDE's edits thread, CIDECodeModel::mcEdits.
+THREAD_NAME(Analysis);	//Analyse Solution's thread, CIDECodeModel::mcAnalysisThread.
 
 
 //A place found in the index, copied out of it for the editor.
@@ -257,10 +260,21 @@ protected:
 	size				muiEditsJobs;			//how many such it has been given, and how many it has finished: with mcEditsMutex.
 	size				muiEditsJobsDone;
 
+	THREAD_ROLE(Analysis);
+	CWorkerThreadJobs	mcAnalysisThread;		//Analyse Solution's thread: one, running an analysis with the index held shared.
+	bool				mbAnalysisThread;		//It has been started.
+	CAnalysis*			mpcAnalysis;			//The analysis it runs (StartAnalysis); the caller's.  With mcAnalysisMutex, as is its delay.
+	CMutex				mcAnalysisMutex;		//Whether one runs, and its end signalled.  No edit is given to be indexed while one
+	CConditionVariable	mcAnalysisEnded;		//runs (CIDEEditedFiles); a merge given one anyway waits for it (WaitForAnalysisEnd).
+	bool				mbAnalysing;
+	int					miAnalysisDelay;		//Milliseconds the next run waits, the index held, before its checks: for checking.
+	int					miAnalysisRunDelay;		//This run's.
+
 public:
 	void	Init(CBuildWorkspace* pcWorkspace);
 	void	Kill(void);
 	void	Reset(void) override;
+	void	StartIndexing(void) override;
 	bool	FindDocsSite(CChars* pszMkdocsFile) override;
 
 
@@ -277,6 +291,13 @@ public:
 	void	RunEditsThreadJob(void);
 	void	WaitForEditsThread(void);
 	void	SetEditsDelay(int iMilliseconds);
+	THREAD_RUNS(Analysis);
+	void	StartAnalysis(CAnalysis* pcAnalysis);
+	void	RunAnalysisThread(void);
+	bool	IsAnalysing(void);
+	void	CancelAnalysis(void);
+	void	WaitForAnalysis(void);
+	void	SetAnalysisDelay(int iMilliseconds);
 	bool	FindDefinition(const char* szFileName, int iLine, int iColumn, SIDELocation* psDest);
 	bool	FindSymbolKindAt(const char* szFileName, int iLine, int iColumn, ECPPSymbolKind* peKind);
 	bool	FindReferences(const char* szFileName, int iLine, int iColumn, CArrayIDELocations* pasDest, CChars* pszKey);
@@ -305,7 +326,6 @@ public:
 	size	FindSuperMethods(const char* szKey, CArrayIDETargets* pasDest);
 	bool	FindTarget(const char* szKey, CArrayIDETargets* pasDest);
 	size	FindCallers(const char* szKey, CArrayIDECallRelations* pasDest);
-	void	Analyse(CAnalysis* pcAnalysis);
 	size	FindCallees(const char* szKey, CArrayIDECallRelations* pasDest);
 	size	FindSiblingFunctions(const char* szKey, const char* szFileName, CArrayIDELocations* pasDeclared, CArrayIDELocations* pasDefined);
 	size	FindUsingFunctions(const char* szKey, CArrayChars* paszDest);
@@ -324,6 +344,8 @@ protected:
 	void				WaitForProjectUsers(bool bForget) override;
 	CSourceFile*		FindFileInUnit(CParsedUnit* pcUnit, const char* szFileName);
 	void				WaitForEditedFiles(void);
+	THREAD_WAITS(Analysis);
+	void				WaitForAnalysisEnd(void);
 	void				ProcessEditedFile(SIDEEditedFile* psFile);
 	void				ProcessEditedPage(SIDEEditedFile* psFile);
 	CMarkdownDocument*	ParsePage(const char* szFileName, const char* szText, CArrayPageReferences* pasReferences);

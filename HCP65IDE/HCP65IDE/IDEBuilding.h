@@ -27,6 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/Window.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/MessageDialog.h"
+#include "WindowLib/ProgressDialog.h"
 #include "IDEBuildConfigurationsDialog.h"
 #include "WindowLib/DockManager.h"
 #include "WindowLib/CommandSet.h"
@@ -35,10 +36,27 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEMessageOutput.h"
 #include "BuildLib/WorkspaceBuild.h"
 #include "InspectionLib/Analysis.h"
+#include "IndexLib/WorkspaceIncludes.h"
 #include "IDESteppable.h"
 
 
 class CIDEContent;
+
+
+//The open files' texts as they were when Analyse Solution started, the disk's for the rest: what its thread reads, as
+//nothing of the UI's may be read from it (IndexLockPlan.txt C2).
+class CIDEAnalysisTexts : public CWorkspaceFileTexts
+{
+protected:
+	CArrayChars	maszNames;
+	CArrayChars	maszTexts;
+
+public:
+	void	Init(void);
+	void	Kill(void);
+	void	Copy(CIDEContent* pcContent);
+	bool	GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength) override;
+};
 
 
 //Build (Control+F9, or Build, Build): the solutions a build configuration builds, in order, one build
@@ -66,6 +84,9 @@ protected:
 	size						muiListingToShow;	//The line to show the code of after the next build, MAX_SIZE for none.
 	size						muiBuilds;			//How many builds have started (the Problems pane's Project tab follows it).
 	bool						mbAnalysePending;	//Analyse Solution waits for the index to be up to date.
+	CAnalysis*					mpcAnalysis;		//Analyse Solution's run, on the code model's analysis thread, until it is shown.
+	CIDEAnalysisTexts			mcAnalysisTexts;	//The texts it reads.
+	Ptr<CProgressDialog>		mpAnalysisWait;		//While the UI waits for the run to end (WaitForAnalysisOnUIThread).
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
@@ -83,6 +104,11 @@ public:
 	bool				Analyse(void);
 	void				PollAnalysis(Ptr<CWindow> pWindow);
 	bool				IsAnalysing(void);
+	bool				CanAnalyse(void);
+	bool				Cancel(void);
+	bool				CanCancel(void);
+	void				WaitForAnalysisOnUIThread(void);
+	void				KillAnalysis(void);
 	void				AskToStopDebugging(void);
 	void				StopBuild(void);
 	bool				IsBuilding(void);
@@ -112,7 +138,10 @@ protected:
 	void				ReadListings(CArrayChars* paszLines);
 	void				ShowBuildTab(void);
 	bool				IsIndexBusy(void);
-	void				RunAnalysis(void);
+	void				StartAnalysisRun(void);
+	void				ShowAnalysisProgress(void);
+	void				FinishAnalysis(void);
+	void				AnalysisWaitTick(void);
 	void				FindAnalysisRoot(CChars* pszDest);
 	void				GetFirstSolution(CChars* pszDest);
 	void				ClearBuildTab(void);

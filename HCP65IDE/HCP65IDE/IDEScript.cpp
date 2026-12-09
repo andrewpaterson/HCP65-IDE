@@ -95,6 +95,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_RECENT_OPEN", true },
 	{ "HCP65_IDE_REFERENCES", true },
 	{ "HCP65_IDE_EDITS_DELAY", true },
+	{ "HCP65_IDE_ANALYSIS_DELAY", true },
 	{ "HCP65_IDE_REMOVE", true },
 	{ "HCP65_IDE_REOPEN", true },
 	{ "HCP65_IDE_RUN_EDITS", true },
@@ -269,7 +270,9 @@ bool CIDEScript::IsCommand(const char* szCommand)
 // (a solution made the startup one, or removed, by its place),
 // HCP65_IDE_STARTUP_PROJECT, HCP65_IDE_CONFIGURATION,
 // HCP65_IDE_EDITS_DELAY (milliseconds the thread working out edits waits
-// before each start, to check what waits for it), HCP65_IDE_WAIT_INDEX
+// before each start, to check what waits for it), HCP65_IDE_ANALYSIS_DELAY
+// (milliseconds Analyse Solution's first run waits, the index held, before its
+// checks, to check what goes on beside it), HCP65_IDE_WAIT_INDEX
 // (the indexing finished), HCP65_IDE_EXPAND (every folder expanded),
 // HCP65_IDE_OPEN (files opened, a comma separated list, each in a tab),
 // HCP65_IDE_DOCK, HCP65_IDE_CLOSE, HCP65_IDE_CLOSE_SOLUTION (the solution
@@ -335,6 +338,10 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		if (getenv("HCP65_IDE_EDITS_DELAY") != NULL)
 		{
 			mpcContent->GetCodeModel()->SetEditsDelay(atoi(getenv("HCP65_IDE_EDITS_DELAY")));
+		}
+		if (getenv("HCP65_IDE_ANALYSIS_DELAY") != NULL)
+		{
+			mpcContent->GetCodeModel()->SetAnalysisDelay(atoi(getenv("HCP65_IDE_ANALYSIS_DELAY")));
 		}
 		if (getenv("HCP65_IDE_WAIT_INDEX") != NULL)
 		{
@@ -995,6 +1002,7 @@ const SIDEScriptStep* CIDEScript::FindCommandStep(const char* szCommand)
 		{ "printkeyrepeat", false, false, &CIDEScript::CommandPrintkeyrepeat },
 		{ "printsettings", false, false, &CIDEScript::CommandPrintsettings },
 		{ "printbuild", false, false, &CIDEScript::CommandPrintbuild },
+		{ "printanalysis", false, false, &CIDEScript::CommandPrintanalysis },
 		{ "printstatus", false, false, &CIDEScript::CommandPrintstatus },
 		{ "printpath:", true, false, &CIDEScript::CommandPrintpath },
 		{ "printrunconfigurations", false, false, &CIDEScript::CommandPrintrunconfigurations },

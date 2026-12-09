@@ -27,6 +27,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
+#include "BaseLib/NativeThread.h"
 #include "BaseLib/NameMatcher.h"
 #include "CppCompilerLib/CppParser.h"
 #include "WindowLib/NameRow.h"
@@ -205,6 +206,14 @@ void CIDECodeModel::Init(CBuildWorkspace* pcWorkspace)
 	muiEditsJobs = 0;
 	muiEditsJobsDone = 0;
 	miEditsDelay = 0;
+
+	mbAnalysisThread = false;
+	mpcAnalysis = NULL;
+	mcAnalysisMutex.Init();
+	mcAnalysisEnded.Init();
+	mbAnalysing = false;
+	miAnalysisDelay = 0;
+	miAnalysisRunDelay = 0;
 }
 
 
@@ -215,7 +224,15 @@ void CIDECodeModel::Init(CBuildWorkspace* pcWorkspace)
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::Kill(void)
 {
+	CancelAnalysis();
 	KillJobs();
+	if (mbAnalysisThread)
+	{
+		mcAnalysisThread.Kill();
+		mbAnalysisThread = false;
+	}
+	mcAnalysisEnded.Kill();
+	mcAnalysisMutex.Kill();
 	if (mbEdits)
 	{
 		mcEdits.Kill();
@@ -231,11 +248,13 @@ void CIDECodeModel::Kill(void)
 //
 // The edits thread uses the projects and the jobs (GetIncluder) too: it is
 // waited for, and with bForget what it made is forgotten, as it is of the
-// projects and the index as they were.
+// projects and the index as they were.  An analysis reads them, and the
+// index, and is cancelled first: the edits thread may be waiting for it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::WaitForProjectUsers(bool bForget)
 {
+	CancelAnalysis();
 	WaitForEditedFiles();
 	if (bForget)
 	{
@@ -658,6 +677,7 @@ size CIDECodeModel::FindFilesNamed(const char* szName, CArrayChars* paszDest)
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::ForgetProjectFiles(void)
 {
+	CancelAnalysis();
 	WaitForEditedFiles();
 	CWorkspaceIndex::ForgetProjectFiles();
 }
@@ -668,13 +688,28 @@ void CIDECodeModel::ForgetProjectFiles(void)
 // Nothing is being indexed and the projects will be made again
 // (CWorkspaceIndex::Reset), and their items found again: before the
 // workspace's solutions change, as the jobs use them.  StartIndexing
-// indexes them again.
+// indexes them again.  An analysis running reads them and holds the
+// index: it is cancelled first.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::Reset(void)
 {
+	CancelAnalysis();
 	CWorkspaceIndex::Reset();
 	ForgetProjectFiles();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The workspace indexed again: an analysis running holds the index, so
+// it is cancelled first (the jobs write into it).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::StartIndexing(void)
+{
+	CancelAnalysis();
+	CWorkspaceIndex::StartIndexing();
 }
 
 
@@ -1928,14 +1963,24 @@ void CIDECodeModel::AddCall(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psCa
 }
 
 
+static void IDEAnalysisJob(void* pvData)
+{
+	((CIDECodeModel*)pvData)->RunAnalysisThread();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
-// The Analyse command's checks run over the index (pcAnalysis made on
-// GetIndex), with the index to themselves, and told the units under its
-// root whose last parse had errors and the programs' files.
+// On the UI thread: the Analyse command's checks started on their own
+// thread (RunAnalysisThread) over the index (pcAnalysis made on
+// GetIndex), told the units under its root whose last parse had errors
+// and the programs' files.  pcAnalysis is the caller's, and is left alone
+// until the run has ended (IsAnalysing); its texts are copies, as nothing
+// of the UI's may be read from the run's thread.  The project items' map
+// is made here, so the run only reads it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDECodeModel::Analyse(CAnalysis* pcAnalysis)
+void CIDECodeModel::StartAnalysis(CAnalysis* pcAnalysis)
 {
 	CArrayChars	aszUnparsed;
 	CArrayChars	aszPrograms;
@@ -1958,11 +2003,131 @@ void CIDECodeModel::Analyse(CAnalysis* pcAnalysis)
 		pcAnalysis->AddProgramFile(aszPrograms.GetText(i));
 	}
 	aszPrograms.Kill();
+	FindProjectFiles();
+
+	if (!mbAnalysisThread)
+	{
+		mcAnalysisThread.Init(1);
+		mbAnalysisThread = true;
+	}
+	mcAnalysisMutex.Lock();
+	mpcAnalysis = pcAnalysis;
+	miAnalysisRunDelay = miAnalysisDelay;
+	mbAnalysing = true;
+	mcAnalysisMutex.Unlock();
+	miAnalysisDelay = 0;
+	mcAnalysisThread.Run(&IDEAnalysisJob, this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On the analysis thread: the run, the index held shared, so the UI's
+// queries go on beside it and a write into the index (the edits thread's
+// merge) waits for it to end (IndexLockPlan.txt question 1).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::RunAnalysisThread(void)
+{
+	int64		iStart;
+	CAnalysis*	pcAnalysis;
+	int			iDelay;
+
+	mcAnalysisMutex.Lock();
+	pcAnalysis = mpcAnalysis;
+	iDelay = miAnalysisRunDelay;
+	mcAnalysisMutex.Unlock();
 
 	mcIndexMutex.LockShared();
+	if (iDelay > 0)
+	{
+		iStart = GetDebugTickCount();
+		while (!pcAnalysis->IsCancelled() && (GetDebugTickCount() - iStart < iDelay))
+		{
+			ThreadSleep(10);
+		}
+	}
 	pcAnalysis->Run();
 	mcIndexMutex.UnlockShared();
+
+	mcAnalysisMutex.Lock();
+	mbAnalysing = false;
+	mcAnalysisEnded.WakeAll();
+	mcAnalysisMutex.Unlock();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an analysis started is still running: its findings are the
+// caller's to take once it isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::IsAnalysing(void)
+{
+	bool	bAnalysing;
+
+	mcAnalysisMutex.Lock();
+	bAnalysing = mbAnalysing;
+	mcAnalysisMutex.Unlock();
+	return bAnalysing;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On the UI thread: a running analysis stops at its next check, or inside
+// a long one, and is waited for.  Its findings are partial: don't print
+// them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::CancelAnalysis(void)
+{
+	mcAnalysisMutex.Lock();
+	if (mbAnalysing)
+	{
+		mpcAnalysis->Cancel();
+	}
+	mcAnalysisMutex.Unlock();
+	WaitForAnalysis();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On the UI thread: returns once the analysis thread has finished.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::WaitForAnalysis(void)
+{
+	if (mbAnalysisThread)
+	{
+		mcAnalysisThread.Wait();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On the edits thread, before it writes into the index: returns once no
+// analysis runs.  No edit is given to be indexed while one runs
+// (CIDEEditedFiles::GiveEditedTabs), so this waits only for one given just
+// before.  Waiting for the index's mutex instead would hold up the UI's
+// queries too, as a writer waiting keeps later readers out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::WaitForAnalysisEnd(void)
+{
+	mcAnalysisMutex.Lock();
+	while (mbAnalysing)
+	{
+		mcAnalysisEnded.Wait(&mcAnalysisMutex);
+	}
+	mcAnalysisMutex.Unlock();
+}
+
+
+void CIDECodeModel::SetAnalysisDelay(int iMilliseconds) { miAnalysisDelay = iMilliseconds; }  //The next run's, for checking.
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -1364,6 +1364,21 @@ void CIDEScript::CommandPrintbuild(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// printanalysis:
+// Whether Analyse Solution's run is going on its thread, and whether Analyse Solution and Build > Cancel are offered:
+// "Analysis: running, Analyse off, Cancel on".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::CommandPrintanalysis(const char*, Ptr<CIDEEditorTab>)
+{
+	printf("Analysis: %s, Analyse %s, Cancel %s\n", mpcContent->GetCodeModel()->IsAnalysing() ? "running" : "idle",
+		mpcContent->GetBuilding()->CanAnalyse() ? "on" : "off", mpcContent->GetBuilding()->CanCancel() ? "on" : "off");
+	fflush(stdout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // printstatus:
 // What the status line shows, as ShowStatus prints it only for a run that keeps no settings.
 //

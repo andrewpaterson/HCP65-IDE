@@ -774,6 +774,55 @@ CHECKS = [
 		#the mutex again waited on the IDE's own thread for ever (2026-12-08, LogiCim).
 		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
 		[ANALYSIS_UNUSED % (2, 'Unused'), r'^Analysed \d+ files: '], [r'ERROR']),
+	('analyse-running', dict(MakeAnalysisCopy(), **{
+		#Analyse Solution runs on its own thread, holding the index (IndexLockPlan.txt part C): while its run waits
+		#(ANALYSIS_DELAY) the IDE goes on, Analyse Solution isn't offered again, Build > Cancel is, and a query of the
+		#index (Rename's) is answered at once, the run still going.  Its findings are shown once it has ended.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'ANALYSIS_DELAY': '2000',
+		'DEBUG': 'command:Build.Analyse,printanalysis,command:Build.Analyse,edit:caret:15:13,edit:renamable,printanalysis,'
+		         'analysed,printanalysis,printbuild'}),
+		[r'^Analysis: running, Analyse off, Cancel on$', r'^Command \[Build\.Analyse\] not found, not enabled or did nothing\.$',
+		 r'^Rename: Dead ', r'^Analysis: idle, Analyse on, Cancel off$', ANALYSIS_UNUSED % (15, 'Dead'),
+		 r'^Analysed 2 files: 4 warnings, 2 for review, 1 suppressed\.$'], [r'ERROR']),
+	('analyse-cancel', dict(MakeAnalysisCopy('UnusedStaticFunction\t5\n'), **{
+		#Build > Cancel stops a run while it waits (a minute, were it not stopped): the Build tab says so, nothing it found
+		#is shown, and the last run's counts are kept for the next (which doesn't wait: the delay is the first
+		#run's).
+		'WAIT_INDEX': '1', 'ANALYSIS_DELAY': '60000',
+		'DEBUG': 'command:Build.Analyse,wait:200,command:Build.Cancel,printanalysis,printbuild,command:Build.Analyse,analysed,printbuild'}),
+		[r'^Analysis: idle, Analyse on, Cancel off$', r'^Analyse Solution cancelled\.$',
+		 r'^  UnusedStaticFunction \(warning\): 2, last run 5, 1 suppressed$'], [r'ERROR', r'Command \[Build\.Cancel\] not found']),
+	('analyse-edit-waits', dict(MakeAnalysisCopy(), **{
+		#An edit wanted in the index at once (Rename) while a run holds it waits for the run to end, in a dialog saying
+		#so; the run read the editor's text as it was when it started.  The edit is indexed after: the next run has
+		#the //noinspection comment typed above Dead.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'ANALYSIS_DELAY': '1500', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'command:Build.Analyse,edit:replace:14||//noinspection UnusedStaticFunction,edit:caret:15:13,edit:renamable,'
+		         'analysed,printbuild,command:Build.Analyse,analysed,printbuild'}),
+		[r'^Dialog \[Analyse Solution\] answered OK$', r'^Rename: Dead ', ANALYSIS_UNUSED % (15, 'Dead'),
+		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'ERROR']),
+	('analyse-edit-cancel', dict(MakeAnalysisCopy(), **{
+		#The wait's Cancel cancels the run, and the edit is indexed at once.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'ANALYSIS_DELAY': '60000', 'DIALOG_ANSWER': 'Cancel',
+		'DEBUG': 'command:Build.Analyse,edit:replace:14||//noinspection UnusedStaticFunction,edit:caret:15:13,edit:renamable,'
+		         'printanalysis,printbuild,command:Build.Analyse,analysed,printbuild'}),
+		[r'^Dialog \[Analyse Solution\] answered Cancel$', r'^Rename: Dead ', r'^Analysis: idle, Analyse on, Cancel off$',
+		 r'^Analyse Solution cancelled\.$', r'^  UnusedStaticFunction \(warning\): 1, 2 suppressed$'], [r'ERROR', r'last run']),
+	('analyse-extend-selection', dict(MakeAnalysisCopy(), **{
+		#Extend Selection wants the edited text's syntax, not the index: it is parsed at once, nothing waiting for the
+		#run (no dialog), and the edit is indexed once the run has ended.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp', 'ANALYSIS_DELAY': '3000', 'DIALOG_ANSWER': 'Cancel',
+		'DEBUG': 'command:Build.Analyse,edit:replace:14||//noinspection UnusedStaticFunction,edit:caret:17:3,edit:extend,'
+		         'printanalysis,analysed,command:Build.Analyse,analysed,printbuild'}),
+		[r'^Analysis: running, Analyse off, Cancel on$', r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'],
+		[r'^Dialog ', r'cancelled', r'ERROR']),
+	('analyse-reindex-cancels', dict(MakeAnalysisCopy(), **{
+		#Everything indexed again (a header saved) while a run holds the index cancels the run first: the indexing
+		#writes into the index, and the projects the run reads are made again.  The run's minute's wait isn't waited out.
+		#Its end is shown at the next tick: the indexing's wait ticks.
+		'WAIT_INDEX': '1', 'ANALYSIS_DELAY': '60000',
+		'DEBUG': 'command:Build.Analyse,wait:200,edit:reindexall,printanalysis,analysed,printbuild'}),
+		[r'^Analysis: idle, Analyse on, Cancel off$', r'^Analyse Solution cancelled\.$'], [r'ERROR', r'^Analysed ']),
 	('settings-tab', {
 		#Tab goes round the dialog from the filter: the list, its buttons, OK and Cancel, its pages and back to the filter.
 		'DIALOG_ANSWER': 'Cancel', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,tab,tab,tab,tab,backtab,backtab', 'DEBUG': 'command:File.Settings,answered:1'},

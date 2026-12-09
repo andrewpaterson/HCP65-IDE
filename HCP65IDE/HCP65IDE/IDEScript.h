@@ -265,6 +265,7 @@ protected:
 	void	CommandPrintkeyrepeat(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintsettings(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintbuild(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	CommandPrintanalysis(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintstatus(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintpath(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	CommandPrintrunconfigurations(const char* szArgument, Ptr<CIDEEditorTab> pTab);

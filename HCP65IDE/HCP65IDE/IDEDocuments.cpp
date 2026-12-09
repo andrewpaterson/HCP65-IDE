@@ -200,7 +200,7 @@ Ptr<CIDEEditorTab> CIDEDocuments::OpenFileTab(const char* szFileName, size uiPro
 	}
 	pTab = OMalloc<CIDEEditorTab>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text), szFileName, uiProject, cFile.Text());
 	cFile.Kill();
-	pTab->GetSyntaxBehindEvent()->Add(&mpcContent->GetEditedFiles(), &CIDEEditedFiles::UpdateEditedTabsNow);
+	pTab->GetSyntaxBehindEvent()->Add(&mpcContent->GetEditedFiles(), &CIDEEditedFiles::UpdateEditedSyntaxNow);
 	maTabs.Add(pTab);
 	mpcContent->GetMarkdownPreviews()->TabOpened(pTab);
 	RequestHighlight(pTab);
@@ -456,8 +456,6 @@ Ptr<CIDEEditorTab> CIDEDocuments::FindTab(CCodeEditor* pcEditor)
 bool CIDEDocuments::GetFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength)
 {
 	Ptr<CIDEEditorTab>	pTab;
-	CFileUtil			cFileUtil;
-	size				uiCheck;
 
 	pTab = FindTab(szFileName);
 	if (pTab.IsNotNull())
@@ -466,6 +464,21 @@ bool CIDEDocuments::GetFileText(const char* szFileName, CTextFile* pcFile, const
 		*puiLength = strlen(*pszText);
 		return true;
 	}
+	return GetDiskFileText(szFileName, pcFile, pszText, puiLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's text as the disk has it, read into pcFile, on any thread.
+// False if it can't be read, is too big or isn't text.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDocuments::GetDiskFileText(const char* szFileName, CTextFile* pcFile, const char** pszText, size* puiLength)
+{
+	CFileUtil	cFileUtil;
+	size		uiCheck;
+
 	if ((cFileUtil.Size(szFileName) > IDE_FIND_FILE_MAXIMUM) || !pcFile->Read(szFileName))
 	{
 		return false;
