@@ -414,6 +414,13 @@ Progress
   couldn't be loaded" (HCP65's kernel, another session's).
 - 2026-12-09, H13 written: includes.md and design/refactoring.md (question 9's limit under Not done).  H10's run
   (run4: 157 files merged into a fresh snapshot, none left out) is being built and compared.
+- 2026-12-09, H10 done: IncludesRun.py merge took run3's 157 changed sources (FindChanged: not the tests' logs and
+  Output files) into a fresh snapshot (run4), none left out.  Against its base: 41 projects built with 0 errors,
+  syntax 0 error lines over 3203 files, MinGW the same 9 lines, code the same for every file (TestCircuitEditor.cpp's
+  functions the same, sorted, in another section order), the native suites pass.  Then merged into the checkouts,
+  none left out (no other session had changes in them), each file the one tested; commits CommonLibraries eebc8cd68
+  (110 files), HCP65 dd6447c (17), HCP65-IDE 5c2eceb (4), LogiCim 36bec8d (24), HCP65-Sculpt 985a5eb (2).  Part H is
+  built; H13 closes the plan.
 
 Decided 2026-12-08, while planning (not yet a go to build)
 - B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML
@@ -483,3 +490,12 @@ for a name the file declares itself (H12).  Answers, not a go to build.
    (the first half) already takes the #include back.  Leave it at the trial (recommended: it costs one more check
    of the file, only when something is added), or widen the flags and build it?  (The question said the index
    would grow; put first, a 16-bit field fits in the place's padding, so it doesn't: H12.)
+
+
+Closed 2026-12-09
+-----------------
+
+Every step is built or ruled out (H1 dropped; question 9 left as a limit).  What Optimise #includes does and how is on
+the pages Docs/ide/refactoring/includes.md and Docs/ide/design/refactoring.md (Optimise #includes, What they refuse,
+Not done).  Kept as the record the code cites by step (IncludesPlan.txt C2, H2, H5 and the rest): don't add to it.
+The last commits: HCP65-IDE's after 5c2eceb, this note.
