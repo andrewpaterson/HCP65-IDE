@@ -57,7 +57,8 @@ typedef CArrayTemplate<SBuildProject>	CArrayBuildProjects;
 
 
 //One build of a solution in a build configuration, run a step at a time so whatever started it (a window's tick) can
-//carry on: Start, then Poll until it says the build has finished, adding the lines the build wrote.  What it makes
+//carry on: Start, then Poll until it says the build has finished, adding the lines the build wrote (Cancel stops it as
+//soon as it can, and Poll then says it was cancelled).  What it makes
 //goes in Output\<toolchain>\<configuration> beside the solution (or in another root), and listings in Listing\ beside
 //that.
 //
@@ -78,6 +79,7 @@ protected:
 	CChars					mszStartupProject;		//The solution's startup project's name, empty if it hasn't been said.
 	bool					mbRebuild;				//Everything is built, whether or not it is up to date (SetRebuild).
 	bool					mbNoProfile;			//An HCP65 build isn't given its profile, used or not (SetNoProfile: hcp65build's -no-profile).
+	int						miDelay;				//Milliseconds an HCP65 build waits before it compiles, unless cancelled (SetDelay): for checking.
 	EBuildState				meState;
 	CChars					mszProgress;
 	size					muiDone;	//How many of the build's steps (units compiled, commands run) are done,
@@ -104,6 +106,7 @@ public:
 			void		SetStartupProject(const char* szName);
 			void		SetRebuild(bool bRebuild);
 			void		SetNoProfile(bool bNoProfile);
+			void		SetDelay(int iMilliseconds);
 			char*		GetStartupProject(void);
 			void		GetProjects(CArrayBuildProjects* pasDest, bool bOneApplication = false);
 

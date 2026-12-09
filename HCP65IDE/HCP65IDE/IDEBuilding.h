@@ -107,6 +107,7 @@ public:
 	bool				CanAnalyse(void);
 	bool				Cancel(void);
 	bool				CanCancel(void);
+	void				SetBuildDelay(int iMilliseconds);
 	void				WaitForAnalysisOnUIThread(void);
 	void				KillAnalysis(void);
 	void				AskToStopDebugging(void);

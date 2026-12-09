@@ -407,15 +407,23 @@ void CIDEBuilding::KillAnalysis(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Build > Cancel (Control+Pause, Visual Studio's Ctrl+Break): Analyse
-// Solution, waiting or running, stops, its run at its next check or
-// inside a long one.  False if nothing is running.
+// Build > Cancel (no key yet: IndexLockPlan.txt question 5): a build
+// stops as soon as it can, the Build tab ending "build cancelled." once it
+// has (PollBuild; IndexLockPlan.txt question 3).  Analyse Solution,
+// waiting or running, stops, its run at its next check or inside a long
+// one.  False if nothing is running.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEBuilding::Cancel(void)
 {
 	CArrayChars	aszLines;
 
+	if (mcBuild.IsRunning())
+	{
+		mcBuild.Cancel();
+		mpcContent->GetWindow()->RequestTick(0);
+		return true;
+	}
 	if (mbAnalysePending)
 	{
 		mbAnalysePending = false;
@@ -436,7 +444,8 @@ bool CIDEBuilding::Cancel(void)
 }
 
 
-bool CIDEBuilding::CanCancel(void) { return IsAnalysing(); }
+bool CIDEBuilding::CanCancel(void) { return mcBuild.IsRunning() || IsAnalysing(); }
+void CIDEBuilding::SetBuildDelay(int iMilliseconds) { mcBuild.SetDelay(iMilliseconds); }  //HCP65 builds wait so long before they compile, unless cancelled: for checking.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -943,7 +952,7 @@ void CIDEBuilding::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Build.Build", "Build", "Control+F9", Ptr<CImageCel>(), this, &CIDEBuilding::Build);
 	pCommands->Add("Build.RebuildAll", "Rebuild All", "", Ptr<CImageCel>(), this, &CIDEBuilding::RebuildAll);
 	pCommands->Add("Build.Analyse", "Analyse Solution", "", Ptr<CImageCel>(), this, &CIDEBuilding::Analyse)->SetEnabledCheck(this, &CIDEBuilding::CanAnalyse);
-	pCommands->Add("Build.Cancel", "Cancel", "Control+Pause", Ptr<CImageCel>(), this, &CIDEBuilding::Cancel)->SetEnabledCheck(this, &CIDEBuilding::CanCancel);
+	pCommands->Add("Build.Cancel", "Cancel", "", Ptr<CImageCel>(), this, &CIDEBuilding::Cancel)->SetEnabledCheck(this, &CIDEBuilding::CanCancel);
 	pCommands->AddPosted("Build.EditConfigurations", "Edit Build Configurations...", "", Ptr<CImageCel>(), this, &CIDEBuilding::ShowEditDialog)->SetEnabledCheck(this, &CIDEBuilding::CanEditConfigurations);
 }
 

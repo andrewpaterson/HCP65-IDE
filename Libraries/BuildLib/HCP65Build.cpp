@@ -23,6 +23,8 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/Timer.h"
+#include "BaseLib/NativeThread.h"
 #include "VisualStudioLib/VcxItem.h"
 #include "VisualStudioLib/VcxText.h"
 #include "BuildWorkspace.h"
@@ -607,8 +609,17 @@ CHCP65BuildDescription* CHCP65Build::GetDescription(void)
 void CHCP65Build::CompileThread(void* pvBuild)
 {
 	CHCP65Build*	pcBuild;
+	int64			iStart;
 
 	pcBuild = (CHCP65Build*)pvBuild;
+	if (pcBuild->miDelay > 0)
+	{
+		iStart = GetDebugTickCount();
+		while (!pcBuild->mcBuilder.IsCancelled() && (GetDebugTickCount() - iStart < pcBuild->miDelay))
+		{
+			ThreadSleep(10);
+		}
+	}
 	if (pcBuild->mpcConfiguration->IsLinked())
 	{
 		pcBuild->mbResult = pcBuild->mcBuilder.Link();
@@ -844,8 +855,9 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The compiler can't be stopped part way: the build says it was cancelled
-// when it has finished.
+// The compiler starts no more units: those compiling finish, nothing is
+// linked or written, and Poll says the build was cancelled once they have
+// (CCPP65Builder::Cancel).
 //
 //////////////////////////////////////////////////////////////////////////
 void CHCP65Build::Cancel(void)
@@ -853,7 +865,8 @@ void CHCP65Build::Cancel(void)
 	if (meState == BS_Running)
 	{
 		mbCancel = true;
-		SetProgress("Cancelling, once the compile has finished.");
+		mcBuilder.Cancel();
+		SetProgress("Cancelling: the units compiling finish first.");
 	}
 }
 

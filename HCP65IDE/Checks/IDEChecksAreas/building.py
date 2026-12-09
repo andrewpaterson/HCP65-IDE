@@ -320,6 +320,15 @@ CHECKS = [
 		#An HCP65 build builds the startup project and the library, not the other application.
 		'STARTUP_PROJECT': '0:Second', 'CONFIGURATION': 'Release|HCP65C816', 'DEBUG': 'command:Build.Build,built,printbuild'}),
 		[r'Second: Release\|Win32', r'Shared: Release\|Win32', r'build succeeded'], [r'First: Release\|Win32', r'ERROR']),
+	('build-cancel', dict(MakeToolsCopy(), **{
+		#Build > Cancel stops an HCP65 build at once (IndexLockPlan.txt question 3): the units compiling finish, no more
+		#start, nothing is linked, and the Build tab ends "build cancelled."; Analyse Solution isn't offered while it
+		#runs.  The build waits a minute before it compiles (BUILD_DELAY), which Cancel ends, so no unit compiles.
+		#(TestBuildLib's TestBuildHCP65Cancel builds again to the same bytes.)
+		'STARTUP_PROJECT': '0:Second', 'CONFIGURATION': 'Release|HCP65C816', 'BUILD_DELAY': '60000',
+		'DEBUG': 'command:Build.Build,printanalysis,command:Build.Cancel,built,printbuild,printanalysis'}),
+		[r'^Analysis: idle, Analyse off, Cancel on$', r'^Release\|HCP65C816 build cancelled\.$', r'^Analysis: idle, Analyse on, Cancel off$'],
+		[r'ERROR', r'Command \[Build\.Cancel\] not found', r'Second\.cpp \(', r'build succeeded']),
 	('configuration', {
 		'CONFIGURATION': 'Debug|HCP65C816', 'DEBUG': 'printconfig'},
 		#The toolbar's two boxes, as Visual Studio's: the configurations and the platforms of ModPlay's solution (then those

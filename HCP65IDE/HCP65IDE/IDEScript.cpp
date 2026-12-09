@@ -96,6 +96,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_REFERENCES", true },
 	{ "HCP65_IDE_EDITS_DELAY", true },
 	{ "HCP65_IDE_ANALYSIS_DELAY", true },
+	{ "HCP65_IDE_BUILD_DELAY", true },
 	{ "HCP65_IDE_REMOVE", true },
 	{ "HCP65_IDE_REOPEN", true },
 	{ "HCP65_IDE_RUN_EDITS", true },
@@ -272,7 +273,9 @@ bool CIDEScript::IsCommand(const char* szCommand)
 // HCP65_IDE_EDITS_DELAY (milliseconds the thread working out edits waits
 // before each start, to check what waits for it), HCP65_IDE_ANALYSIS_DELAY
 // (milliseconds Analyse Solution's first run waits, the index held, before its
-// checks, to check what goes on beside it), HCP65_IDE_WAIT_INDEX
+// checks, to check what goes on beside it), HCP65_IDE_BUILD_DELAY
+// (milliseconds an HCP65 build waits before it compiles, unless
+// cancelled, to check Build > Cancel), HCP65_IDE_WAIT_INDEX
 // (the indexing finished), HCP65_IDE_EXPAND (every folder expanded),
 // HCP65_IDE_OPEN (files opened, a comma separated list, each in a tab),
 // HCP65_IDE_DOCK, HCP65_IDE_CLOSE, HCP65_IDE_CLOSE_SOLUTION (the solution
@@ -342,6 +345,10 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		if (getenv("HCP65_IDE_ANALYSIS_DELAY") != NULL)
 		{
 			mpcContent->GetCodeModel()->SetAnalysisDelay(atoi(getenv("HCP65_IDE_ANALYSIS_DELAY")));
+		}
+		if (getenv("HCP65_IDE_BUILD_DELAY") != NULL)
+		{
+			mpcContent->GetBuilding()->SetBuildDelay(atoi(getenv("HCP65_IDE_BUILD_DELAY")));
 		}
 		if (getenv("HCP65_IDE_WAIT_INDEX") != NULL)
 		{

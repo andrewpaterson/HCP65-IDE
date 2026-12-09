@@ -168,6 +168,26 @@ Questions, answered 2026-12-09
    Linux either.  Move them to CSharedMutex in part B, or leave them?
 3. Build > Cancel (C4) stops Analyse Solution.  Should it stop a build as well, as Visual Studio's does?  Today a
    build can't be stopped from the IDE.
+
+
+Questions, open
+---------------
+
+4. A Visual Studio or GCC build (CCommandBuild) runs MSBuild or make; Cancel stops that program alone
+   (CProcess::Terminate).  What it started (cl.exe, MSBuild's nodes, gcc) goes on to the end, holding the build's
+   output, so the Build tab says "build cancelled." only once they have finished; and a compiler stopped part way
+   can leave a half-written object that make takes as up to date next time.
+   (a) Recommended: Cancel stops the whole tree of programs (a job object on Windows, a process group on Linux),
+       make first asked to stop (SIGTERM) so it deletes what it was half way through making.  ThreadLib's CProcess
+       gains a way to start a program in its own group; nothing else that runs programs changes.
+   (b) Leave it: HCP65 builds stop at once, the others when their tools finish.
+5. Build > Cancel has no key.  Visual Studio's is Ctrl+Break (Ctrl+Pause), but here that is Debug > Break All's
+   (Visual Studio has Break All on Ctrl+Alt+Break).
+   (a) Recommended: as Visual Studio, Cancel on Ctrl+Pause/Break and Break All moved to Ctrl+Alt+Pause/Break.
+   (b) Cancel stays without a key.
+   Either way Windows' raw input gave Ctrl+Pause as another key (VK_CANCEL) that the keyboard's table
+   (WinRawStd104ButtonKeyboard.xml) didn't have, so Break All's Ctrl+Pause/Break may never have fired on Windows; it
+   is now read as Pause/Break, not yet tried with a real key press.
 - B built.  CSharedMutex (BaseLib SharedMutex.h, SRW on Windows, a writer-first pthread_rwlock_t on Linux, nothing
   on the 65C64); CMutex lost LockShared; CHeaderFileMap and CIRImports' module lock use CSharedMutex (question 2).
   B2's lists: readers, shared: every query in IDECodeModel.cpp and IDECodeModelCompletion.cpp, FindNeeds,
@@ -192,8 +212,9 @@ Questions, answered 2026-12-09
   copies the open tabs' texts (CIDEDocuments::GetDiskFileText for the rest); FindProjectFiles fills its map before
   the run starts.  C3: Reset, StartIndexing (now virtual), WaitForProjectUsers, ForgetProjectFiles and Kill cancel
   the run first; CIDEContent::Free ends it before the code model goes.  C4: the Build tab's bar shows
-  NumInspected of NumInspections; Build > Cancel (Control+Pause) cancels a waiting or running Analyse Solution
-  ("Analyse Solution cancelled.", the counts file left alone); Analyse Solution is greyed while one runs.  C6, a
+  NumInspected of NumInspections; Build > Cancel cancels a waiting or running Analyse Solution
+  ("Analyse Solution cancelled.", the counts file left alone; no key yet, question 5); Analyse Solution is greyed
+  while one runs.  C6, a
   change from the plan: no edit is given to be indexed while a run goes (CIDEEditedFiles), so the edits thread
   never waits on the lock and the UI's queries never queue behind it; highlights carry on.  What wants the index as
   the editors have it (UpdateEditedTabsNow with a stale tab, ReindexDiscarded) waits in a progress dialog,
@@ -203,3 +224,14 @@ Questions, answered 2026-12-09
   HCP65_IDE_ANALYSIS_DELAY (the first run's) and printanalysis; checks analyse-running, analyse-cancel,
   analyse-edit-waits, analyse-edit-cancel, analyse-extend-selection, analyse-reindex-cancels pass with the 22
   focused ones and the syntax checks (Reference x64).
+- C9 built for HCP65 builds.  CCPPUnitSchedule::Cancel (CommonLibraries' CppCompilerLib, an atomic) starts no more
+  units: those compiling finish (the units started are the first ones, so none waits for another's turn), none is
+  compiled again, the layouts aren't written; CCPP65Builder::Cancel (HCP65) passes it on and Link links nothing.
+  CHCP65Build::Cancel cancels the builder; its Poll ends "build cancelled." once the units compiling have finished.
+  Nothing half-written is kept: the program is written only after a link, and each listing is a whole unit's.
+  CCommandBuild::Cancel no longer waits for its program (Poll says it was cancelled once it has gone), so the IDE
+  doesn't stop; CWorkspaceBuild::Cancel; Build > Cancel stops a running build first.  CBuild::SetDelay (an HCP65
+  build waits before it compiles, unless cancelled), the IDE's HCP65_IDE_BUILD_DELAY.  Tests: TestBuildHCP65Cancel
+  (fewer units compile than in a whole build, no program, then built again to the same bytes; it fails with the
+  builder's cancel taken out), TestBuildLib 1383 pass (Release x64); the check build-cancel.  A Visual Studio or
+  GCC build stops only its top program: question 4.

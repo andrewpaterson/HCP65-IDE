@@ -31,6 +31,7 @@ void CSolutionBuild::Init(void)
 {
 	mbRebuild = false;
 	mbNoProfile = false;
+	miDelay = 0;
 	mpcBuild = NULL;
 }
 
@@ -122,6 +123,7 @@ bool CSolutionBuild::Start(CVcxSolution* pcSolution, CBuildConfiguration* pcConf
 	mpcBuild->SetStartupProject(szStartupProject);
 	mpcBuild->SetRebuild(mbRebuild);
 	mpcBuild->SetNoProfile(mbNoProfile);
+	mpcBuild->SetDelay(miDelay);
 	mpcBuild->SetLayoutsFile(szLayoutsFile);
 	return mpcBuild->Start(paszLines);
 }
@@ -145,6 +147,19 @@ void CSolutionBuild::SetRebuild(bool bRebuild)
 void CSolutionBuild::SetNoProfile(bool bNoProfile)
 {
 	mbNoProfile = bNoProfile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The HCP65 builds started after this wait so long before they compile,
+// unless cancelled: for checking Cancel (the IDE's
+// HCP65_IDE_BUILD_DELAY).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSolutionBuild::SetDelay(int iMilliseconds)
+{
+	miDelay = iMilliseconds;
 }
 
 

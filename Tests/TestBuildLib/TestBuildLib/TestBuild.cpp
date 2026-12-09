@@ -345,6 +345,92 @@ static EBuildState TestBuildWait(CSolutionBuild* pcBuild, CArrayChars* paszLines
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many of paszLines say a unit has compiled, "Name.cpp (3/20)".
+//
+//////////////////////////////////////////////////////////////////////////
+static size TestBuildNumUnitLines(CArrayChars* paszLines)
+{
+	size		i;
+	size		uiUnits;
+	const char*	szLine;
+
+	uiUnits = 0;
+	for (i = 0; i < paszLines->NumElements(); i++)
+	{
+		szLine = paszLines->GetText(i);
+		if (TestBuildEndsWith(szLine, ")") && strstr(szLine, " (") && strchr(szLine, '/') && !strchr(szLine, ':'))
+		{
+			uiUnits++;
+		}
+	}
+	return uiUnits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A build cancelled as soon as it starts (IndexLockPlan.txt C9, Build >
+// Cancel): the compiler starts no more units, so fewer compile than in a
+// build never cancelled; it ends cancelled, its last line saying so, and
+// writes no program.  Built again, the program is the same bytes as one
+// never cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildHCP65Cancel(void)
+{
+	CBuildWorkspaceSolution	cSolution;
+	CBuildConfiguration*	pcConfiguration;
+	CSolutionBuild			cBuild;
+	CArrayChars				aszLines;
+	CFileUtil				cFileUtil;
+	const char*				szProgram;
+	const char*				szFirst;
+	size					uiUnits;
+
+	szProgram = "Output" _FS_ "Cancel" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "r.exe";
+	szFirst = "Output" _FS_ "CancelFirst.exe";
+	cSolution.Init();
+	AssertTrue(cSolution.Open("Input" _FS_ "Runtime" _FS_ "Runtime.sln"));
+	pcConfiguration = cSolution.mcConfigurations.FindConfiguration("Release|HCP65C816");
+	AssertNotNull(pcConfiguration);
+	cBuild.Init();
+	aszLines.Init();
+	cFileUtil.RemoveDir("Output" _FS_ "Cancel");
+	cFileUtil.Delete(szFirst);
+
+	//Never cancelled.
+	cBuild.SetRebuild(true);
+	AssertTrue(cBuild.Start(&cSolution.mcSolution, pcConfiguration, "Output" _FS_ "Cancel", NULL, &aszLines));
+	AssertInt(BS_Succeeded, TestBuildWait(&cBuild, &aszLines));
+	uiUnits = TestBuildNumUnitLines(&aszLines);
+	AssertTrue(uiUnits > 1);
+	AssertTrue(cFileUtil.Copy(szProgram, szFirst));
+	AssertTrue(cFileUtil.Delete(szProgram));
+
+	//Cancelled before a unit has compiled.
+	aszLines.ReInit();
+	AssertTrue(cBuild.Start(&cSolution.mcSolution, pcConfiguration, "Output" _FS_ "Cancel", NULL, &aszLines));
+	AssertTrue(cBuild.IsRunning());
+	cBuild.Cancel();
+	AssertInt(BS_Cancelled, TestBuildWait(&cBuild, &aszLines));
+	AssertString("Release|HCP65C816 build cancelled.", aszLines.GetText(aszLines.NumElements() - 1));
+	AssertTrue(TestBuildNumUnitLines(&aszLines) < uiUnits);
+	AssertFalse(cFileUtil.Exists(szProgram));
+
+	//Built again.
+	aszLines.ReInit();
+	AssertTrue(cBuild.Start(&cSolution.mcSolution, pcConfiguration, "Output" _FS_ "Cancel", NULL, &aszLines));
+	AssertInt(BS_Succeeded, TestBuildWait(&cBuild, &aszLines));
+	AssertTrue(cFileUtil.Compare(szProgram, szFirst));
+
+	cSolution.Kill();
+	aszLines.Kill();
+	cBuild.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A GCC build leaves what is up to date (ConfigurationsPlan.txt question
 // 31).  A copy of Tiny built, then again: nothing is run.  Its header
 // written again, the file that includes it is compiled and its library
@@ -1031,6 +1117,7 @@ void TestBuild(void)
 	TestBuildHCP65();
 	TestBuildHCP65Runtime();
 	TestBuildHCP65Profile();
+	TestBuildHCP65Cancel();
 	TestBuildStartupProject();
 #ifdef _WIN32
 	TestBuildMSVC();

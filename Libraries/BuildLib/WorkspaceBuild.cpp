@@ -77,6 +77,18 @@ void CWorkspaceBuild::SetNoProfile(bool bNoProfile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The HCP65 builds started after this wait so long before they compile,
+// unless cancelled (CSolutionBuild::SetDelay).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceBuild::SetDelay(int iMilliseconds)
+{
+	mcBuild.SetDelay(iMilliseconds);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Starts building pcWorkspace's solutions that have szConfiguration, in
 // its build order; szLayoutsFile (NULL for none) is where an HCP65
 // build writes its structs' layouts.  pcListener (NULL for none) is told
@@ -244,6 +256,19 @@ size CWorkspaceBuild::NumSteps(void) const
 CSolutionBuild* CWorkspaceBuild::GetSolutionBuild(void)
 {
 	return &mcBuild;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The solution building stops as soon as it can (CBuild::Cancel), and no
+// more are built: Poll says so once it has (the last line its
+// configuration's "build cancelled.").
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceBuild::Cancel(void)
+{
+	mcBuild.Cancel();
 }
 
 

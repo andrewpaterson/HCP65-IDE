@@ -38,6 +38,7 @@ protected:
 	CBuild*			mpcBuild;	//The last build started, NULL before the first.
 	bool			mbRebuild;	//The next build started builds everything (SetRebuild).
 	bool			mbNoProfile;	//The next build started isn't given a profile (SetNoProfile).
+	int				miDelay;		//Milliseconds the builds started wait before they compile (SetDelay).
 
 public:
 	void			Init(void);
@@ -48,6 +49,7 @@ public:
 	static void	AddOldFileLine(CVcxSolution* pcSolution, CArrayChars* paszLines);
 	void			SetRebuild(bool bRebuild);
 	void			SetNoProfile(bool bNoProfile);
+	void			SetDelay(int iMilliseconds);
 	bool			Poll(CArrayChars* paszLines);
 	void			Cancel(void);
 

@@ -45,6 +45,7 @@ protected:
 	CArrayBuildCommands	masCommands;
 	size				muiCommand;		//The one running.
 	CProcess			mcProcess;
+	bool				mbCancel;		//Cancel stopped the program running: Poll says so once it has gone.
 
 public:
 			void			Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfiguration, const char* szRoot) override;

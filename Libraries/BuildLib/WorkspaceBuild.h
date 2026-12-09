@@ -57,6 +57,7 @@ public:
 
 	void				SetRebuild(bool bRebuild);
 	void				SetNoProfile(bool bNoProfile);
+	void				SetDelay(int iMilliseconds);
 	bool				Start(CBuildWorkspace* pcWorkspace, const char* szConfiguration, const char* szLibc65Directory, const char* szLayoutsFile, CWorkspaceBuildListener* pcListener, CArrayChars* paszLines);
 	bool				Poll(CArrayChars* paszLines);
 
@@ -65,6 +66,7 @@ public:
 	float				GetFraction(void) const;
 	size				NumSteps(void) const;
 	CSolutionBuild*		GetSolutionBuild(void);
+	void				Cancel(void);
 	void				Clear(void);
 
 protected:

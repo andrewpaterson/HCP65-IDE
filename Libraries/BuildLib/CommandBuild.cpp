@@ -32,6 +32,7 @@ void CCommandBuild::Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfig
 	masCommands.Init();
 	muiCommand = 0;
 	mcProcess.Init();
+	mbCancel = false;
 }
 
 
@@ -141,6 +142,7 @@ bool CCommandBuild::Start(CArrayChars* paszLines)
 {
 	ClearCommands();
 	muiCommand = 0;
+	mbCancel = false;
 	meState = BS_Running;
 	if (!AddCommands(paszLines))
 	{
@@ -217,6 +219,11 @@ bool CCommandBuild::Poll(CArrayChars* paszLines)
 	{
 		return true;
 	}
+	if (mbCancel)
+	{
+		Finish(BS_Cancelled, paszLines);
+		return false;
+	}
 
 	if (mcProcess.GetExitCode() != 0)
 	{
@@ -260,23 +267,20 @@ void CCommandBuild::RemoveLastCommand(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The running program is stopped; the build is cancelled.
+// The running program is stopped, and no more are run: Poll says the
+// build was cancelled once its output has ended.  Not waited for here, so
+// the IDE goes on meanwhile.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCommandBuild::Cancel(void)
 {
-	CArrayChars	aszLines;
-
-	if (meState != BS_Running)
+	if ((meState != BS_Running) || mbCancel)
 	{
 		return;
 	}
 	mcProcess.Terminate();
-	aszLines.Init();
-	mcProcess.Wait(&aszLines);
-	aszLines.Kill();
-	meState = BS_Cancelled;
-	SetProgress("Cancelled.");
+	mbCancel = true;
+	SetProgress("Cancelling.");
 }
 
 

@@ -44,6 +44,7 @@ void CBuild::Init(CVcxSolution* pcSolution, CBuildConfiguration* pcConfiguration
 	mszStartupProject.Init();
 	mbRebuild = false;
 	mbNoProfile = false;
+	miDelay = 0;
 	meState = BS_NotStarted;
 	mszProgress.Init();
 	muiDone = 0;
@@ -209,6 +210,7 @@ void CBuild::SetRebuild(bool bRebuild) { mbRebuild = bRebuild; }
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuild::SetNoProfile(bool bNoProfile) { mbNoProfile = bNoProfile; }
+void CBuild::SetDelay(int iMilliseconds) { miDelay = iMilliseconds; }  //An HCP65 build waits so long before it compiles, unless cancelled: for checking Cancel.
 
 
 //////////////////////////////////////////////////////////////////////////
