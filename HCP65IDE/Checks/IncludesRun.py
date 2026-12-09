@@ -37,19 +37,21 @@ JOBS = 12
 SOLUTIONS = ['HCP65-IDE/HCP65IDE/HCP65IDE.sln', 'CommonLibraries/Tests/*/*.sln', 'CommonLibraries/Tools/*/*.sln',
 			 'HCP65/HCP65-Emulator/HCP65Emulator.sln', 'HCP65/HCP65-Tester/HCP65Tester.sln',
 			 'HCP65/X65C64-Emulator/X65C64Emulator.sln', 'HCP65/Tests/TestAssembler65Lib/TestAssembler65Lib.sln',
-			 'HCP65/Tests/TestLibc65/TestLibc65.sln', 'LogiCim/LogiCim/LogiCim.sln', 'LogiCim/Tests/*/*.sln',
+			 'HCP65/Tests/TestLibc65/TestLibc65.sln', 'HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib.sln',
+			 'HCP65/Tests/TestEmulatorDebugLib/TestEmulatorDebugLib.sln', 'LogiCim/LogiCim/LogiCim.sln', 'LogiCim/Tests/*/*.sln',
 			 'HCP65-Sculpt/HCP65Sculpt/HCP65Sculpt.sln', 'HCP65-Sculpt/Tests/TestSculptLib/TestSculptLib.sln']
 #The native CMake projects built, from a tree's folder (the 65 suites build their native parts only).
 PROJECTS = ['CommonLibraries/Tests/TestBaseLib', 'CommonLibraries/Tests/TestCppCompilerLib',
-			'CommonLibraries/Tests/TestEmulatorDebugLib', 'CommonLibraries/Tests/TestGerberLib',
+			'CommonLibraries/Tests/TestGerberLib',
 			'CommonLibraries/Tests/TestInputLib', 'CommonLibraries/Tests/TestJavaParserLib',
 			'CommonLibraries/Tests/TestMicroprocessorLib', 'CommonLibraries/Tests/TestOldDragonLib',
 			'CommonLibraries/Tests/TestProceduralLib', 'CommonLibraries/Tests/TestRasterLib',
 			'CommonLibraries/Tests/TestSceneViewLib', 'CommonLibraries/Tests/TestStandardLib',
 			'CommonLibraries/Tests/TestSupportLib', 'CommonLibraries/Tests/TestThreadLib',
 			'CommonLibraries/Tests/TestVulkanLib', 'CommonLibraries/Tests/TestVulkanWindowLib',
-			'CommonLibraries/Tests/TestWindowLib', 'CommonLibraries/Tools/PNGToSFT', 'CommonLibraries/Tests/TestBaseLib65',
-			'CommonLibraries/Tests/TestStandardLib65', 'CommonLibraries/Tests/TestSupportLib65', 'HCP65-IDE/HCP65IDE',
+			'CommonLibraries/Tests/TestWindowLib', 'CommonLibraries/Tools/PNGToSFT', 'HCP65/Tests/TestBaseLib65',
+			'HCP65/Tests/TestStandardLib65', 'HCP65/Tests/TestSupportLib65', 'HCP65/Tests/TestEmulatorDebugLib',
+			'HCP65/Tests/TestCppCompiler65Lib', 'HCP65-IDE/HCP65IDE',
 			'HCP65-IDE/Tests/TestBuildLib', 'HCP65-IDE/Tests/TestClaudeLib', 'HCP65-IDE/Tests/TestGitLib',
 			'HCP65-IDE/Tests/TestIndexLib', 'HCP65-IDE/Tests/TestInspectionLib', 'HCP65-IDE/Tests/TestTemplateLib',
 			'HCP65-IDE/Tests/TestVisualStudioLib', 'HCP65-Sculpt/HCP65Sculpt', 'HCP65-Sculpt/Tests/TestSculptLib',
@@ -85,8 +87,7 @@ def Solution(cArgs):
 	szSrc = Tree(cArgs.dir, 'src')
 	aszSolutions = []
 	for szPattern in SOLUTIONS:
-		#Not CommonLibraries' 65 suites': their projects are the native suites' compiled for the 65C64.
-		aszSolutions += sorted(szName for szName in glob.glob(os.path.join(szSrc, szPattern)) if not (szPattern.startswith('CommonLibraries/Tests') and szName.endswith('65.sln')))
+		aszSolutions += sorted(glob.glob(os.path.join(szSrc, szPattern)))
 	mcProjects = {}
 	mcRows = {}
 	asNames = set()
