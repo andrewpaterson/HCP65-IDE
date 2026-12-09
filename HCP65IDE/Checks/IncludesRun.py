@@ -3,12 +3,13 @@
 #(IncludesPlan.txt G1; the run of 2026-12-08 that found the faults the plan puts right).
 #
 #  IncludesRun.py snapshot <dir>               each repository's HEAD in <dir>/src (to be optimised) and <dir>/base
-#  IncludesRun.py solution <dir>               <dir>/src/All.sln: every solution's projects in one, GCC-x64 rows only,
-#                                              and All.hcp65solution: their test data and exported headers
+#  IncludesRun.py solution <dir>               <dir>/src/All.hcp65workspace: the solutions, opened together in
+#                                              Release|GCC-x64, each with its own folder and .hcp65solution
 #  IncludesRun.py files <dir>                  <dir>/files.txt, the files IncludeHygiene says have an #include to
 #                                              go, and <dir>/symbols.txt, the symbol table (hcp65index)
-#  IncludesRun.py optimise <dir> [-timeout S]  a scripted run of HCP65IDERef over All.sln: each of files.txt opened
-#                                              and its #includes optimised, what it did in <dir>/optimise.txt
+#  IncludesRun.py optimise <dir> [-timeout S]  a scripted run of HCP65IDERef over the workspace: each of files.txt
+#                                              opened and its #includes optimised, a header's change checked in all
+#                                              its units, what it did in <dir>/optimise.txt
 #  IncludesRun.py build <dir> <tree> [proj]    every native CMake project of the tree (src or base), or those named
 #                                              (CommonLibraries/Tests/TestBaseLib), built Release x64 into
 #                                              <dir>/build-<tree>; each one's errors counted
@@ -27,13 +28,13 @@
 #In that order.  <dir> is a private build folder (../build/includesRun, say: a snapshot's builds take about 9 GB).  The
 #IDE is HCP65IDERef and hcp65index from ../build/HCP65IDERelease, or -exe and -index.  Then the changed files go back
 #into the checkouts with a 3-way merge, a commit per repository.
-import argparse, collections, concurrent.futures, fnmatch, glob, html, json, os, re, shlex, shutil, subprocess, sys, tempfile
+import argparse, collections, concurrent.futures, glob, html, json, os, re, shlex, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 REPOSITORIES = ['CommonLibraries', 'HCP65', 'HCP65-IDE', 'LogiCim', 'HCP65-Sculpt']
 JOBS = 12
-#The solutions All.sln merges, from a tree's folder: the IDE's first, so its projects keep their names.
+#The solutions the workspace opens, from a tree's folder: the IDE's first, the startup solution.
 SOLUTIONS = ['HCP65-IDE/HCP65IDE/HCP65IDE.sln', 'CommonLibraries/Tests/*/*.sln', 'CommonLibraries/Tools/*/*.sln',
 			 'HCP65/HCP65-Emulator/HCP65Emulator.sln', 'HCP65/HCP65-Tester/HCP65Tester.sln',
 			 'HCP65/X65C64-Emulator/X65C64Emulator.sln', 'HCP65/Tests/TestAssembler65Lib/TestAssembler65Lib.sln',
@@ -82,83 +83,25 @@ def Snapshot(cArgs):
 	print('src and base from', ', '.join(REPOSITORIES))
 
 
-#One solution with every project of the solutions (by path, the first's name and GUID), GCC-x64's rows only.
-def Solution(cArgs):
-	szSrc = Tree(cArgs.dir, 'src')
+#The solutions, as SOLUTIONS names them, found in src.
+def FindSolutions(szSrc):
 	aszSolutions = []
 	for szPattern in SOLUTIONS:
 		aszSolutions += sorted(glob.glob(os.path.join(szSrc, szPattern)))
-	mcProjects = {}
-	mcRows = {}
-	asNames = set()
-	for szSolution in aszSolutions:
-		szText = open(szSolution, encoding='utf-8-sig', errors='replace').read()
-		szFolder = os.path.dirname(szSolution)
-		asLocal = set()
-		for cMatch in re.finditer(r'Project\("(\{[^}]+\})"\) = "([^"]+)", "([^"]+)", "(\{[^}]+\})"', szText):
-			szType, szName, szRelative, szGuid = cMatch.groups()
-			szPath = os.path.normpath(os.path.join(szFolder, szRelative.replace('\\', '/')))
-			if not szRelative.lower().endswith('proj') or szPath in mcProjects or not os.path.exists(szPath):
-				continue
-			if any(aszProject[2] == szGuid for aszProject in mcProjects.values()):
-				print('Two projects have the GUID', szGuid, szPath, file=sys.stderr)
-				continue
-			while szName in asNames:
-				szName += '_'
-			asNames.add(szName)
-			mcProjects[szPath] = (szType, szName, szGuid)
-			asLocal.add(szGuid)
-		for cMatch in re.finditer(r'^\s*(\{[^}]+\})\.((Debug|Release)\|GCC-x64\.[^=]+?)\s*=\s*(.+?)\s*$', szText, re.M):
-			if cMatch.group(1) in asLocal:
-				mcRows.setdefault(cMatch.group(1), []).append('\t\t%s.%s = %s' % (cMatch.group(1), cMatch.group(2), cMatch.group(4)))
-	aszLines = ['', 'Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio Version 16',
-				'VisualStudioVersion = 16.0.31402.337', 'MinimumVisualStudioVersion = 10.0.40219.1']
-	for szPath, (szType, szName, szGuid) in mcProjects.items():
-		aszLines += ['Project("%s") = "%s", "%s", "%s"' % (szType, szName, os.path.relpath(szPath, szSrc).replace('/', '\\'), szGuid), 'EndProject']
-	aszLines += ['Global', '\tGlobalSection(SolutionConfigurationPlatforms) = preSolution', '\t\tDebug|GCC-x64 = Debug|GCC-x64',
-				 '\t\tRelease|GCC-x64 = Release|GCC-x64', '\tEndGlobalSection', '\tGlobalSection(ProjectConfigurationPlatforms) = postSolution']
-	for szType, szName, szGuid in mcProjects.values():
-		aszLines += mcRows.get(szGuid, [])
-	aszLines += ['\tEndGlobalSection', 'EndGlobal', '']
-	open(os.path.join(szSrc, 'All.sln'), 'w', encoding='utf-8-sig', newline='\r\n').write('\n'.join(aszLines))
-	print(len(mcProjects), 'projects from', len(aszSolutions), 'solutions')
-	WriteAllSettings(szSrc, aszSolutions)
+	return aszSolutions
 
 
-def RebaseSolutionFiles(szSrc, szFolder, szFiles):
-	#A solution's list of files (SSolutionSettings: ; between, relative to its folder) relative to src instead.  A name
-	#alone means a file of that name the solution has: here each file of its folder it matches, as a path.
-	aszOut = []
-	for szPattern in [szPart.strip().replace('\\', '/') for szPart in szFiles.split(';')]:
-		if not szPattern:
-			continue
-		if '/' not in szPattern:
-			for szRoot, aszDirs, aszNames in os.walk(szFolder):
-				for szName in aszNames:
-					if fnmatch.fnmatch(szName.lower(), szPattern.lower()):
-						aszOut.append(os.path.relpath(os.path.join(szRoot, szName), szSrc).replace(os.sep, '/'))
-		else:
-			szPath = os.path.relpath(os.path.normpath(os.path.join(szFolder, szPattern)), szSrc).replace(os.sep, '/')
-			aszOut.append(szPath + ('/' if szPattern.endswith('/') else ''))
-	return aszOut
-
-
-def WriteAllSettings(szSrc, aszSolutions):
-	#All.hcp65solution: the test data and exported headers of every solution All.sln merges (IncludesPlan.txt B3, B4),
-	#so Optimise judges each file as its own solution would.
-	aszTestData, aszExported = [], []
-	for szSolution in aszSolutions:
-		szSettings = os.path.splitext(szSolution)[0] + '.hcp65solution'
-		if not os.path.exists(szSettings):
-			continue
-		szText = open(szSettings, encoding='utf-8', errors='replace').read()
-		for szAttribute, aszDest in (('TestData', aszTestData), ('Exported', aszExported)):
-			cMatch = re.search(r'\b%s="([^"]*)"' % szAttribute, szText)
-			if cMatch:
-				aszDest += [szFile for szFile in RebaseSolutionFiles(szSrc, os.path.dirname(szSolution), html.unescape(cMatch.group(1))) if szFile not in aszDest]
-	szText = '<?xml version="1.0" encoding="UTF-8"?>\n<HCP65Solution TestData="%s" Exported="%s"/>\n' % (html.escape(';'.join(aszTestData)), html.escape(';'.join(aszExported)))
-	open(os.path.join(szSrc, 'All.hcp65solution'), 'w', newline='\n').write(szText)
-	print(len(aszTestData), 'test data and', len(aszExported), 'exported headers in All.hcp65solution')
+#A workspace of the solutions (IncludesPlan.txt H6): each project's $(SolutionDir) is its own solution's folder, as
+#its build has it, and each solution's .hcp65solution (test data, exported headers) is its own.
+def Solution(cArgs):
+	szSrc = Tree(cArgs.dir, 'src')
+	aszSolutions = FindSolutions(szSrc)
+	aszLines = ['<?xml version="1.0" encoding="UTF-8"?>', '<Workspace Configuration="Release|GCC-x64">']
+	for i, szSolution in enumerate(aszSolutions):
+		aszLines.append('  <Solution File="%s"%s/>' % (html.escape(os.path.relpath(szSolution, szSrc)), ' Startup="true"' if i == 0 else ''))
+	aszLines += ['</Workspace>', '']
+	open(os.path.join(szSrc, 'All.hcp65workspace'), 'w', newline='\n').write('\n'.join(aszLines))
+	print(len(aszSolutions), 'solutions in All.hcp65workspace')
 
 
 #A path hcp65index printed (relative to a repository, or to src) made whole, or None.
@@ -173,8 +116,8 @@ def FindPrinted(szSrc, szPrinted):
 #The files IncludeHygiene says have an #include nothing uses, and the symbol table repair reads.
 def Files(cArgs):
 	szSrc = Tree(cArgs.dir, 'src')
-	szSolution = os.path.join(szSrc, 'All.sln')
-	szAnalysis = subprocess.run([cArgs.index, '-analyse', '-threads', str(JOBS), szSolution], cwd=szSrc, capture_output=True, text=True, errors='replace', env=dict(os.environ, BASELIB_BREAK='0')).stdout
+	aszSolutions = FindSolutions(szSrc)
+	szAnalysis = subprocess.run([cArgs.index, '-analyse', '-root', szSrc, '-threads', str(JOBS), '-config', 'Release|GCC-x64'] + aszSolutions, cwd=szSrc, capture_output=True, text=True, errors='replace', env=dict(os.environ, BASELIB_BREAK='0')).stdout
 	aszFiles = []
 	for szLine in szAnalysis.split('\n'):
 		cMatch = re.match(r'^(.+?):\d+:\d+: note: \[IncludeHygiene\] Nothing this file names', szLine)
@@ -182,11 +125,12 @@ def Files(cArgs):
 		if szPath and szPath not in aszFiles:
 			aszFiles.append(szPath)
 	open(os.path.join(cArgs.dir, 'files.txt'), 'w').write(''.join(szPath + '\n' for szPath in aszFiles))
-	subprocess.run([cArgs.index, '-root', szSrc, '-out', os.path.join(cArgs.dir, 'symbols.txt'), szSolution], cwd=szSrc, capture_output=True, env=dict(os.environ, BASELIB_BREAK='0'))
+	subprocess.run([cArgs.index, '-root', szSrc, '-out', os.path.join(cArgs.dir, 'symbols.txt'), '-config', 'Release|GCC-x64'] + aszSolutions, cwd=szSrc, capture_output=True, env=dict(os.environ, BASELIB_BREAK='0'))
 	print(len(aszFiles), 'files in files.txt')
 
 
-#A scripted run of the IDE over All.sln, a scratch HOME so the user's recent files are untouched.
+#A scripted run of the IDE over the workspace, a scratch HOME so the user's recent files are untouched, and settings
+#that check a header's change in all its units (IncludesPlan.txt H8; the IDE's own default is 20).
 def Optimise(cArgs):
 	szDir = os.path.abspath(cArgs.dir)
 	szSrc = Tree(szDir, 'src')
@@ -195,11 +139,13 @@ def Optimise(cArgs):
 	szSteps = 'edit:renamesearch:---s' + ''.join(',edit:open:%s,edit:optimiseincludes' % os.path.relpath(szFile, szSrc) for szFile in aszFiles)
 	szHome = os.path.join(szDir, 'home')
 	os.makedirs(szHome, exist_ok=True)
-	asEnvironment = dict(os.environ, HOME=szHome, HCP65_IDE_SNAPSHOT=os.path.join(szDir, 'optimise.png'), HCP65_IDE_SNAPSHOT_TICKS='3',
+	szSettings = os.path.join(szHome, 'IncludesRunSettings.xml')
+	open(szSettings, 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<Settings>\n  <OptimiseIncludes UnitsChecked="0"/>\n</Settings>\n')
+	asEnvironment = dict(os.environ, HOME=szHome, HCP65_IDE_SETTINGS=szSettings, HCP65_IDE_SNAPSHOT=os.path.join(szDir, 'optimise.png'), HCP65_IDE_SNAPSHOT_TICKS='3',
 						 HCP65_IDE_WAIT_INDEX='1', HCP65_IDE_DEBUG=szSteps, BASELIB_BREAK='0')
 	with open(os.path.join(szDir, 'optimise.txt'), 'w') as cOut:
 		try:
-			iCode = subprocess.run([cArgs.exe, os.path.join(szSrc, 'All.sln')], cwd=os.path.join(szSrc, 'HCP65-IDE', 'HCP65IDE', 'HCP65IDE'),
+			iCode = subprocess.run([cArgs.exe, os.path.join(szSrc, 'All.hcp65workspace')], cwd=os.path.join(szSrc, 'HCP65-IDE', 'HCP65IDE', 'HCP65IDE'),
 								   stdout=cOut, stderr=subprocess.STDOUT, env=asEnvironment, timeout=cArgs.timeout).returncode
 		except subprocess.TimeoutExpired:
 			iCode = 'timed out'
