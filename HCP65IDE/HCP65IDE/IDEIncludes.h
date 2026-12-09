@@ -169,6 +169,8 @@ protected:
 	void	FindErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest);
 	void	FindPlanErrors(SIDEIncludePlan* psPlan, const char* szText, CArrayChars* paszDest);
 	bool	IsFileWorse(SIDEIncludePlan* psPlan, const char* szText);
+	void	AddMacroHeaders(SIDEIncludePlan* psPlan, CIncludeGraph* pcGraph, int iFile, CArrayInt* paiNodes);
+	void	AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, const char* szWhy);
 	bool	IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText);
 	void	FindUnitsChecked(SIDEIncludePlan* psPlan);
 	void	AddPlanned(SIDEIncludePlan* psPlan, const char* szHeader, const char* szKey);

@@ -7,10 +7,14 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Alone.cpp" />
+    <ClCompile Include="Pad.cpp" />
     <ClCompile Include="Use.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Chunk.h" />
     <ClInclude Include="Noisy.h" />
+    <ClInclude Include="Units.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{8E3F4051-0000-4000-8000-0000000000F8}</ProjectGuid>

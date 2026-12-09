@@ -1,5 +1,6 @@
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "BuildLib/BuildWorkspace.h"
 #include "IndexLib/SolutionSettings.h"
 #include "IndexLib/WorkspaceIndex.h"
@@ -169,6 +170,70 @@ Analysed 32 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file written into the copy of a solution, and the copy's project
+// given it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddIncludeFaultsFile(const char* szFolder, const char* szName, const char* szText, bool bUnit)
+{
+	CTextFile	cFile;
+	CChars		szPath;
+	CChars		szProject;
+	CChars		szItem;
+
+	szPath.Init(szFolder)->Append(_FS_)->Append(szName);
+	cFile.Init(szText);
+	AssertTrue(cFile.Write(szPath.Text()));
+	cFile.Kill();
+	szPath.Kill();
+
+	szPath.Init(szFolder)->Append(_FS_ "IncludeFaults.vcxproj");
+	cFile.Init();
+	AssertTrue(cFile.Read(szPath.Text()));
+	szProject.Init(cFile.Text());
+	cFile.Kill();
+	szItem.Init(bUnit ? "    <ClCompile Include=\"Text.cpp\" />\r\n" : "    <ClInclude Include=\"Spare.h\" />\r\n");
+	szItem.Append(bUnit ? "    <ClCompile Include=\"" : "    <ClInclude Include=\"")->Append(szName)->Append("\" />\r\n");
+	AssertInt(1, (int)szProject.Replace(bUnit ? "    <ClCompile Include=\"Text.cpp\" />\r\n" : "    <ClInclude Include=\"Spare.h\" />\r\n", szItem.Text()));
+	cFile.Init(szProject.Text());
+	AssertTrue(cFile.Write(szPath.Text()));
+	cFile.Kill();
+	szItem.Kill();
+	szProject.Kill();
+	szPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// IncludeFaults with Chunk.h, whose CHUNK_SIZE uses Units.h's MB without
+// #including it, and Pad.cpp, which expands CHUNK_SIZE: Pad.cpp's #include
+// of Units.h stays, its macro used in a macro it uses (IncludesPlan.txt
+// H2).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludeHygieneMacroBody(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		sz;
+
+	cFileUtil.RemoveDir("Output" _FS_ "IncludeFaultsMacroBody");
+	AssertTrue(cFileUtil.CopyDir(TEST_INCLUDE_FAULTS_FOLDER, "Output" _FS_ "IncludeFaultsMacroBody"));
+	AddIncludeFaultsFile("Output" _FS_ "IncludeFaultsMacroBody", "Chunk.h", "#define CHUNK_SIZE\t(6 MB)\n", false);
+	AddIncludeFaultsFile("Output" _FS_ "IncludeFaultsMacroBody", "Units.h", "#define MB\t*(1024LL*1024LL)\n", false);
+	AddIncludeFaultsFile("Output" _FS_ "IncludeFaultsMacroBody", "Pad.cpp", "#include \"Chunk.h\"\n#include \"Units.h\"\n\nlong long PadSize(void)\n{\n\treturn CHUNK_SIZE;\n}\n", true);
+
+	AssertString("\
+Rack.h:3:11: note: [IncludeHygiene] Nothing this file names comes from \"Slots.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does, and gives the files that needed it through this one their own).\n\
+Text.cpp:1:11: note: [IncludeHygiene] Nothing this file names comes from \"Spare.h\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does).\n\
+Analysed 35 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  IncludeHygiene (review): 2\n", AnalyseIncludesSolution("IncludeHygiene", &sz, "Output" _FS_ "IncludeFaultsMacroBody" _FS_ "IncludeFaults.sln", "Output" _FS_ "IncludeFaultsMacroBody"));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIncludeChecks(void)
@@ -180,6 +245,7 @@ void TestIncludeChecks(void)
 	TestIncludeHygieneFound();
 	TestIncludeHygieneFaults();
 	TestIncludeHygieneExported();
+	TestIncludeHygieneMacroBody();
 
 	TestStatistics();
 }

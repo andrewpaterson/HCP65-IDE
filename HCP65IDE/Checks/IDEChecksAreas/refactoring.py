@@ -128,7 +128,8 @@ def MakeIncludesCopy():
 def MakeIncludeNoiseCopy():
 	#A copy of Input/IncludeNoise: Use.cpp calls Noisy.h's NoisyValue by a name made by ## pasting, and Noisy.h has
 	#code the IDE's check refuses that g++ compiles, so taking its #include away takes Noisy.h's errors from Use.cpp's
-	#check and adds one, no more errors than there were (IncludesPlan.txt fault 8, H3).
+	#check and adds one, no more errors than there were (IncludesPlan.txt fault 8, H3).  Chunk.h's CHUNK_SIZE uses
+	#Units.h's MB without #including it, and Pad.cpp expands it (H2); Alone.cpp #includes Chunk.h and expands nothing.
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
 	szFolder = os.path.join(szRoot, 'IncludeNoise')
@@ -1145,6 +1146,19 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Use.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:printcheckerrors,edit:optimiseincludes,printdisklines:Use.cpp'}),
 		[r'^Check errors: [1-9]', r"^  \"Noisy\.h\" \(line 1\): needed, the file doesn't compile without it$", r'^1\|#include "Noisy\.h"$'],
 		[r'removed, nothing named here comes from it']),
+	('includes-macro-body-kept', dict(MakeIncludeNoiseCopy(), **{
+		#A file that expands a macro keeps the #include of a macro the body uses, while the macro's header lacks it
+		#(IncludesPlan.txt H2).
+		'WAIT_INDEX': '1', 'OPEN': 'Pad.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,printdisklines:Pad.cpp'}),
+		[r'^  "Units\.h" \(line 2\): kept, its macro MB is used, through CHUNK_SIZE$', r'^2\|#include "Units\.h"$'],
+		[r'removed, nothing named here comes from it']),
+	('includes-macro-body-added', dict(MakeIncludeNoiseCopy(), **{
+		#The macro's header is given the #include (the index places MB at CHUNK_SIZE's body though Alone.cpp, which
+		#expands nothing, may have indexed Chunk.h first), and then the file that expands it no longer needs its own.
+		'WAIT_INDEX': '1', 'OPEN': 'Chunk.h,Pad.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:open:Chunk.h,edit:optimiseincludes,edit:open:Pad.cpp,edit:optimiseincludes,printdisklines:Chunk.h,printdisklines:Pad.cpp'}),
+		[r'^  added: #include "Units\.h", its macro MB is used here$', r'^  "Units\.h" \(line 2\): removed, nothing named here comes from it$',
+		 r'^Disk lines Chunk\.h:$', r'^\d+\|#include "Units\.h"$', r'^Disk lines Pad\.cpp:$', r'^1\|#include "Chunk\.h"$'],
+		[r'^2\|#include "Units\.h"$']),
 	('macro-found', dict(MakeMacrosCopy(), **{
 		#Convert Macro: the macro at the caret, its #define and every place its name is written, and what it would
 		#become or why it can't: one an #if or an #ifdef names, one whose body has no brackets round it, one that

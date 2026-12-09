@@ -260,6 +260,7 @@ public:
 	size			FindNeedsHeld(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
 	void			FindWrittenNames(CWrittenNames* pcDest);
 	size			FindMacroNeeds(CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
+	size			FindFileMacroNeeds(const char* szFile, CArrayWorkspaceNeeds* pasDest);
 	void			FindWrittenNamesHeld(CWrittenNames* pcDest);
 
 protected:

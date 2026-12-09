@@ -139,7 +139,8 @@ void CIncludeHygiene::Inspect(CAnalysis* pcAnalysis)
 // no project's to each #include that reaches a <> one).  Not a <> one,
 // one inside an #if, code included as text (inside braces, or an .inl),
 // one that finds nothing, a source's of its own header, one whose macro
-// the file uses, nor one bringing a name the file writes (the word net).
+// the file uses (or a macro the file uses uses in its body: IncludesPlan.txt
+// H2), nor one bringing a name the file writes (the word net).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNeeds* pasNeeds)
@@ -152,6 +153,7 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 	CArrayInt				aiNodes;
 	CArrayInt				aiCredits;
 	CChars					szMacro;
+	CChars					szThrough;
 	CChars					szMessage;
 	CChars					szName;
 	const char*				szText;
@@ -228,7 +230,9 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 			continue;
 		}
 		szMacro.Init();
-		if (!mpcGraph->FindUsedMacro(aiNodes.GetValue(j), szText, &szMacro))
+		szThrough.Init();
+		if (!mpcGraph->FindUsedMacro(aiNodes.GetValue(j), szText, &szMacro) &&
+			!mpcGraph->FindUsedThroughMacro(mpcGraph->Get(szFileName), &aiNodes, aiNodes.GetValue(j), szText, &szMacro, &szThrough))
 		{
 			szName.Init();
 			szName.AppendSubString(szText, psInclude->uiNameStart, psInclude->uiNameEnd);
@@ -243,6 +247,7 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 			szMessage.Kill();
 			szName.Kill();
 		}
+		szThrough.Kill();
 		szMacro.Kill();
 	}
 	aiCredits.Kill();

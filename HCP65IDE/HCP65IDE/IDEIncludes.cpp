@@ -585,6 +585,60 @@ bool CIDEIncludes::AppendForwardDeclaration(const char* szKey, const char* szDec
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The headers #defining the macros the file expands that none of its
+// #includes reaches (CWorkspaceIndex::FindFileMacroNeeds), each given an
+// #include: a macro #defined in one header only, one of the solution's,
+// that doesn't #include the file itself.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIncludes::AddMacroHeaders(SIDEIncludePlan* psPlan, CIncludeGraph* pcGraph, int iFile, CArrayInt* paiNodes)
+{
+	CIDECodeModel*			pcModel;
+	CArrayWorkspaceNeeds	asNeeds;
+	SWorkspaceNeed*			psNeed;
+	CChars					szWhy;
+	size					i;
+	size					j;
+	size					uiDefiners;
+	int						iDeclared;
+	bool					bReached;
+
+	pcModel = mpcContent->GetCodeModel();
+	asNeeds.Init();
+	pcModel->FindFileMacroNeeds(psPlan->szFileName.Text(), &asNeeds);
+	for (i = 0; i < asNeeds.NumElements(); i = j)
+	{
+		//A macro's needs are together, one for each file that #defines it.
+		psNeed = asNeeds.Get(i);
+		bReached = false;
+		uiDefiners = 0;
+		for (j = i; (j < asNeeds.NumElements()) && asNeeds.Get(j)->szKey.Equals(psNeed->szKey); j++)
+		{
+			uiDefiners++;
+			iDeclared = pcGraph->Get(asNeeds.Get(j)->szDeclared.Text());
+			bReached |= (pcGraph->FindProvider(paiNodes, iDeclared) != -1);
+		}
+		if (bReached || (uiDefiners != 1))
+		{
+			continue;
+		}
+		iDeclared = pcGraph->Get(psNeed->szDeclared.Text());
+		if ((FindSourceFileKind(psNeed->szDeclared.Text()) != SFK_Header) || (pcModel->FindProjectOfFile(psNeed->szDeclared.Text()) == WORKSPACE_NO_PROJECT) ||
+			pcGraph->IsOpaque(iDeclared) || pcGraph->Reaches(iDeclared, iFile, -1, NULL))
+		{
+			continue;
+		}
+		szWhy.Init("its macro ");
+		szWhy.Append(psNeed->szKey.Text() + ((psNeed->szKey.Text()[0] == '#') ? 1 : 0))->Append(" is used here");
+		AddPlannedWhy(psPlan, psNeed->szDeclared.Text(), szWhy.Text());
+		szWhy.Kill();
+	}
+	KillWorkspaceNeeds(&asNeeds);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The file is to be given an #include of a header, for the thing szKey
 // that comes from it.
 //
@@ -592,6 +646,23 @@ bool CIDEIncludes::AppendForwardDeclaration(const char* szKey, const char* szDec
 void CIDEIncludes::AddPlanned(SIDEIncludePlan* psPlan, const char* szHeader, const char* szKey)
 {
 	CChars	szWhy;
+
+	szWhy.Init();
+	GetIDEScopedName(szKey, &szWhy);
+	szWhy.Append(" comes from it");
+	AddPlannedWhy(psPlan, szHeader, szWhy.Text());
+	szWhy.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file is to be given an #include of a header, for the reason szWhy.
+// Once for each header.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIncludes::AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, const char* szWhy)
+{
 	size	i;
 
 	for (i = 0; i < psPlan->aszAdded.NumElements(); i++)
@@ -601,12 +672,8 @@ void CIDEIncludes::AddPlanned(SIDEIncludePlan* psPlan, const char* szHeader, con
 			return;
 		}
 	}
-	szWhy.Init();
-	GetIDEScopedName(szKey, &szWhy);
-	szWhy.Append(" comes from it");
 	psPlan->aszAdded.Add(szHeader);
-	psPlan->aszAddedWhy.Add(szWhy.Text());
-	szWhy.Kill();
+	psPlan->aszAddedWhy.Add(szWhy);
 }
 
 
@@ -773,6 +840,7 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 	SIDEIncludeUse*			psUse;
 	CChars					szLine;
 	CChars					szMacro;
+	CChars					szThrough;
 	const char*				szText;
 	size					uiLength;
 	size					i;
@@ -909,6 +977,10 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 		szLine.Kill();
 	}
 
+	//Macros the file expands, in its code or in its own macros' bodies, that nothing it #includes #defines: the header
+	//that does is #included (IncludesPlan.txt H2: ScratchPad.h's SCRATCH_PAD_CHUNK_SIZE uses Numbers.h's MB).
+	AddMacroHeaders(psDest, &cGraph, iFile, &aiNodes);
+
 	//The word net (IncludesPlan.txt C1): a name of something an #include brings that the file writes, though the index
 	//has no use of it here (in a macro's body, a template's, or code an #if leaves out), keeps that #include.
 	cWritten.Init();
@@ -970,16 +1042,24 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 		else if (aiCredits.GetValue(i) == 0)
 		{
 			szMacro.Init();
+			szThrough.Init();
 			if (cGraph.FindUsedMacro(aiNodes.GetValue(i), szText, &szMacro))
 			{
 				psUse->szWhy.Set("its macro ");
 				psUse->szWhy.Append(szMacro)->Append(" is used");
+			}
+			else if (cGraph.FindUsedThroughMacro(iFile, &aiNodes, aiNodes.GetValue(i), szText, &szMacro, &szThrough))
+			{
+				//A macro's body uses it, of a macro the file uses (IncludesPlan.txt H2).
+				psUse->szWhy.Set("its macro ");
+				psUse->szWhy.Append(szMacro)->Append(" is used, through ")->Append(szThrough);
 			}
 			else
 			{
 				psUse->iWhat = IDE_INCLUDE_REMOVED;
 				psUse->szWhy.Set("nothing named here comes from it");
 			}
+			szThrough.Kill();
 			szMacro.Kill();
 		}
 		else if (!aiOthers.GetValue(i))

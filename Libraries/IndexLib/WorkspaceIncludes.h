@@ -158,6 +158,8 @@ public:
 	int		FindProvider(CArrayInt* paiIncluded, int iDeclared);
 	bool	ReachesOpaque(int iFile);
 	bool	FindUsedMacro(int iInclude, const char* szText, CChars* pszDest);
+	void	FindUsedMacroBodies(CArrayInt* paiFiles, const char* szText, CArrayChars* paszNames, CArrayChars* paszBodies);
+	bool	FindUsedThroughMacro(int iFile, CArrayInt* paiNodes, int iInclude, const char* szText, CChars* pszMacro, CChars* pszThrough);
 
 protected:
 	void	Read(int iFile);

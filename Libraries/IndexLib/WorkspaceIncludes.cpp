@@ -613,6 +613,81 @@ size CWorkspaceIndex::FindMacroNeeds(CArrayChars* paszDeclared, CArrayWorkspaceN
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The macros szFile expands (in its code, or in the body of a macro of
+// its own that a unit expanded: the index places a macro a body uses at
+// the body's token), each as a need of szFile on a file that #defines it,
+// one need for each such file.  A macro szFile #defines itself isn't one.
+// A header whose macro's body uses another's then gets the #include it
+// lacks (IncludesPlan.txt H2).  The number added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::FindFileMacroNeeds(const char* szFile, CArrayWorkspaceNeeds* pasDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	SWorkspaceNeed*		psNeed;
+	CArrayInt			aiDefiners;
+	size				uiAdded;
+	size				i;
+	size				j;
+	bool				bUsed;
+	bool				bOwn;
+
+	uiAdded = 0;
+	aiDefiners.Init();
+	mcIndexMutex.Lock();
+	for (i = 0; i < mcIndex.NumSymbols(); i++)
+	{
+		pcSymbol = mcIndex.GetSymbol(i);
+		if (pcSymbol->meKind != CPPSK_Macro)
+		{
+			continue;
+		}
+		aiDefiners.ReInit();
+		bUsed = false;
+		bOwn = false;
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if (StringInsensitiveCompare(mcIndex.GetFileName(psLocation->uiFile), szFile) != 0)
+			{
+				if (psLocation->uiRole != CPPIR_Reference)
+				{
+					aiDefiners.AddIfUnique((int)psLocation->uiFile);
+				}
+			}
+			else if (psLocation->uiRole != CPPIR_Reference)
+			{
+				bOwn = true;
+			}
+			else if (psLocation->uiUsage == CPPUT_MacroUse)
+			{
+				bUsed = true;
+			}
+		}
+		if (!bUsed || bOwn)
+		{
+			continue;
+		}
+		for (j = 0; j < aiDefiners.NumElements(); j++)
+		{
+			psNeed = pasDest->Add();
+			psNeed->szUser.Init(szFile);
+			psNeed->szKey.Init(pcSymbol->mszKey);
+			psNeed->uiKind = CPPSK_Macro;
+			psNeed->szDeclared.Init(mcIndex.GetFileName((size)aiDefiners.GetValue(j)));
+			psNeed->bDeclaredByUser = false;
+			uiAdded++;
+		}
+	}
+	mcIndexMutex.Unlock();
+	aiDefiners.Kill();
+	return uiAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // FindWrittenNames, called with the index's mutex held.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1520,6 +1595,164 @@ bool CIncludeGraph::FindUsedMacro(int iInclude, const char* szText, CChars* pszD
 	aiFiles.Kill();
 	return bFound;
 }
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The macros #defined in paiFiles (a file's reach) that szText uses, and
+// those their bodies use in turn: each one's name in paszNames and its
+// body in paszBodies.  A file that expands a macro needs what the body
+// names (ScratchPad.h's SCRATCH_PAD_CHUNK_SIZE is (6 MB), and MB is
+// Numbers.h's: IncludesPlan.txt H2) until the macro's header #includes
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIncludeGraph::FindUsedMacroBodies(CArrayInt* paiFiles, const char* szText, CArrayChars* paszNames, CArrayChars* paszBodies)
+{
+	CTextFile	cFile;
+	CChars		szName;
+	CChars		szBody;
+	const char*	szFile;
+	const char*	szNewLine;
+	size		uiLength;
+	size		uiLine;
+	size		uiName;
+	size		uiAfter;
+	size		uiEnd;
+	size		i;
+	size		j;
+	size		uiFound;
+	bool		bUsed;
+
+	do
+	{
+		uiFound = paszNames->NumElements();
+		for (i = 0; i < paiFiles->NumElements(); i++)
+		{
+			if ((paiFiles->GetValue(i) == -1) || IsOpaque(paiFiles->GetValue(i)))
+			{
+				continue;
+			}
+			cFile.Init();
+			if (mpcTexts->GetFileText(GetFileName(paiFiles->GetValue(i)), &cFile, &szFile, &uiLength))
+			{
+				for (uiLine = 0; szFile[uiLine] != '\0'; uiLine = szNewLine ? (size)(szNewLine - szFile) + 1 : strlen(szFile))
+				{
+					szNewLine = strchr(&szFile[uiLine], '\n');
+					if ((FindSourceDirective(szFile, uiLine, &uiName, &uiAfter) != 6) || (strncmp(&szFile[uiName], "define", 6) != 0))
+					{
+						continue;
+					}
+					szName.Init();
+					for (j = uiAfter; IsSourceNameChar(szFile[j]); j++)
+					{
+						szName.Append(szFile[j]);
+					}
+					bUsed = !szName.Empty() && (paszNames->GetIndex(szName.Text()) == ARRAY_ELEMENT_NOT_FOUND) && HasSourceWord(szText, szName.Text());
+					for (j = 0; (j < paszBodies->NumElements()) && !bUsed && !szName.Empty() && (paszNames->GetIndex(szName.Text()) == ARRAY_ELEMENT_NOT_FOUND); j++)
+					{
+						bUsed = HasSourceWord(paszBodies->GetText(j), szName.Text());
+					}
+					if (bUsed)
+					{
+						//Its body: the rest of the line, and the lines a backslash continues it on to.
+						szBody.Init();
+						for (uiEnd = uiAfter + szName.Length(); szFile[uiEnd] != '\0'; uiEnd++)
+						{
+							if ((szFile[uiEnd] == '\n') && ((uiEnd == 0) || (szFile[uiEnd - 1] != '\\')) && !((uiEnd >= 2) && (szFile[uiEnd - 1] == '\r') && (szFile[uiEnd - 2] == '\\')))
+							{
+								break;
+							}
+							szBody.Append(szFile[uiEnd]);
+						}
+						szNewLine = strchr(&szFile[uiEnd], '\n');
+						paszNames->Add(szName.Text());
+						paszBodies->Add(szBody.Text());
+						szBody.Kill();
+					}
+					szName.Kill();
+				}
+			}
+			cFile.Kill();
+		}
+	}
+	while (paszNames->NumElements() > uiFound);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a macro #defined in what the #include iInclude finds (of iFile,
+// whose #includes find paiNodes, -1 for none) is used in the body of a
+// macro szText (iFile's text) uses, and no other of iFile's #includes
+// brings it: ScratchPad.cpp expands SCRATCH_PAD_CHUNK_SIZE, ScratchPad.h's,
+// whose body uses Numbers.h's MB, so its #include of Numbers.h is kept
+// until ScratchPad.h has one (IncludesPlan.txt H2).  The macro in
+// pszMacro, the one whose body uses it in pszThrough.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIncludeGraph::FindUsedThroughMacro(int iFile, CArrayInt* paiNodes, int iInclude, const char* szText, CChars* pszMacro, CChars* pszThrough)
+{
+	CArrayInt	aiReach;
+	CArrayInt	aiReached;
+	CArrayChars	aszNames;
+	CArrayChars	aszBodies;
+	CChars		szMacro;
+	CChars		szOther;
+	size		i;
+	size		j;
+	bool		bFound;
+
+	aiReach.Init();
+	aiReach.Add(iFile);
+	aiReached.Init();
+	for (i = 0; i < paiNodes->NumElements(); i++)
+	{
+		if (paiNodes->GetValue(i) != -1)
+		{
+			aiReached.ReInit();
+			aiReached.Add(paiNodes->GetValue(i));
+			FindReached(paiNodes->GetValue(i), -1, NULL, &aiReached);
+			for (j = 0; j < aiReached.NumElements(); j++)
+			{
+				if (aiReach.Find(aiReached.GetValue(j)) == ARRAY_ELEMENT_NOT_FOUND)
+				{
+					aiReach.Add(aiReached.GetValue(j));
+				}
+			}
+		}
+	}
+	aiReached.Kill();
+	aszNames.Init();
+	aszBodies.Init();
+	FindUsedMacroBodies(&aiReach, szText, &aszNames, &aszBodies);
+	bFound = false;
+	for (i = 0; (i < aszBodies.NumElements()) && !bFound; i++)
+	{
+		szMacro.Init();
+		if (FindUsedMacro(iInclude, aszBodies.GetText(i), &szMacro))
+		{
+			//Not if another of the file's #includes brings it (once the macro's header #includes it).
+			bFound = true;
+			for (j = 0; (j < paiNodes->NumElements()) && bFound; j++)
+			{
+				szOther.Init();
+				bFound = (paiNodes->GetValue(j) == iInclude) || (paiNodes->GetValue(j) == -1) || !FindUsedMacro(paiNodes->GetValue(j), szMacro.Text(), &szOther);
+				szOther.Kill();
+			}
+			if (bFound)
+			{
+				pszMacro->Set(szMacro);
+				pszThrough->Set(aszNames.GetText(i));
+			}
+		}
+		szMacro.Kill();
+	}
+	aszBodies.Kill();
+	aszNames.Kill();
+	aiReach.Kill();
+	return bFound;
+}
+
 
 //////////////////////////////////////////////////////////////////////////
 //
