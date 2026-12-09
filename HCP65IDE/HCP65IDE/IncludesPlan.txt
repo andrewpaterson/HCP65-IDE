@@ -220,7 +220,13 @@ H5. An added #include is tried (11; IDEIncludes.cpp): IsPlanWorse's putting back
 
 H6. Spellings the build finds (12; IDEIncludes.cpp): an #include is written only with a spelling the file's own
     include directories (its project's configuration) resolve to the file meant; with none, nothing is added and the
-    status says so.  And the run (question 5).
+    status says so.  And the run opens the real solutions as a workspace (question 5): IncludesRun.py's solution
+    step writes src/All.hcp65workspace listing the solutions SOLUTIONS names, configuration Release|GCC-x64, and the
+    IDE is started on it.  Each project's include path is read with its own solution's folder (as
+    CWorkspaceIndex::GetIncludeDirectories does), so $(SolutionDir) is what the build has; each solution's own
+    .hcp65solution applies; a project several solutions have is indexed once.  All.sln, WriteAllSettings and
+    RebaseSolutionFiles go.  A project in two solutions takes the first's folder: of the projects using
+    $(SolutionDir), HCP65Emulator, TestHCP65Lib and X65C64Emulator are each in one solution (MiniLib is test input).
 
 H7. The run again: IncludesRun.py over a fresh snapshot.  Done when the optimised tree has no more syntax, MinGW or
     build errors than HEAD's, the code step's differences are all "not compiled", and the suites pass.  Each fault
@@ -330,9 +336,12 @@ Questions, answered 2026-12-08
 Questions, open (2026-12-09)
 ----------------------------
 
-5. The run's $(SolutionDir) (H6): rewrite it in both trees' project copies to each project's own solution folder
-   before indexing (recommended: cheap, the trees still compare), or optimise solution by solution, one IDE each?
 6. Units past the limit (10): the run checks all of a header's units (limit 0), and the status says when a header's
    change was checked in fewer units than reach it (recommended), or 0 the default for everyone (slower), or leave?
 7. The other 27 test solutions that use TestLib: each a .hcp65solution exporting TestLib/Assert.h, as
    TestCppCompilerLib's (recommended), or only when Optimise is run over them?
+
+
+Decided 2026-12-09, while planning (not yet a go to build)
+- 5. The run's $(SolutionDir) (H6): "There's got to be a better solution than merging all the solution files into
+  all.sln?"  The real solutions opened together as a workspace, not merged (H6); agreed.
