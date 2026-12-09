@@ -125,6 +125,17 @@ def MakeIncludesCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'Includes.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeIncludeNoiseCopy():
+	#A copy of Input/IncludeNoise: Use.cpp calls Noisy.h's NoisyValue by a name made by ## pasting, and Noisy.h has
+	#code the IDE's check refuses that g++ compiles, so taking its #include away takes Noisy.h's errors from Use.cpp's
+	#check and adds one, no more errors than there were (IncludesPlan.txt fault 8, H3).
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'IncludeNoise')
+	shutil.copytree(os.path.join(HERE, 'Input', 'IncludeNoise'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'IncludeNoise.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeIncludeFaultsCopy():
 	#A copy of Input/IncludeFaults, one or two files for each fault Optimise #includes had when it was run over the
 	#repositories (IncludesPlan.txt): code included as text (Table.cpp), #include lines in strings (Text.cpp), test
@@ -1128,6 +1139,12 @@ CHECKS = [
 		 r"^Status: The #includes of Pump\.h are as they should be(; 1 kept that nothing named here comes from: Station\.cpp, which #includes this file, doesn't compile without it)?\.$",
 		 r"^  \"Hose\.h\" \(line 3\): needed, (Station\.cpp, which #includes this file, doesn't compile without it|a forward declaration doesn't do: the file uses the whole class)$", r'^3\|#include "Hose\.h"$'],
 		[r'^5\|class CHose;$']),
+	('includes-errors-compared', dict(MakeIncludeNoiseCopy(), **{
+		#A plan is worse when its check has an error the file's check hasn't, not when it has more (IncludesPlan.txt
+		#H3): without Noisy.h, Use.cpp's check loses Noisy.h's errors and gains NoisyValue's, so the #include is kept.
+		'WAIT_INDEX': '1', 'OPEN': 'Use.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:printcheckerrors,edit:optimiseincludes,printdisklines:Use.cpp'}),
+		[r'^Check errors: [1-9]', r"^  \"Noisy\.h\" \(line 1\): needed, the file doesn't compile without it$", r'^1\|#include "Noisy\.h"$'],
+		[r'removed, nothing named here comes from it']),
 	('macro-found', dict(MakeMacrosCopy(), **{
 		#Convert Macro: the macro at the caret, its #define and every place its name is written, and what it would
 		#become or why it can't: one an #if or an #ifdef names, one whose body has no brackets round it, one that

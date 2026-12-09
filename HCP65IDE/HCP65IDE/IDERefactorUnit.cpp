@@ -680,6 +680,209 @@ size CIDERefactorUnit::NumErrors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An error as a key that stays the same when a refactoring moves lines:
+// the name of its file (without its folder) and its message with the
+// places in it taken out ("(12, 7)", and "(12)").
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendIDEErrorKey(const char* szFile, const char* szMessage, CChars* pszDest)
+{
+	const char*	szName;
+	const char*	szAt;
+	const char*	szEnd;
+
+	szName = szFile ? GetIDEFileNamePart(szFile) : "";
+	pszDest->Append(szName)->Append(": ");
+	for (szAt = szMessage; *szAt; szAt++)
+	{
+		if (*szAt == '(')
+		{
+			szEnd = szAt + 1;
+			while ((*szEnd >= '0') && (*szEnd <= '9'))
+			{
+				szEnd++;
+			}
+			if ((szEnd > szAt + 1) && (*szEnd == ','))
+			{
+				szEnd++;
+				while (*szEnd == ' ')
+				{
+					szEnd++;
+				}
+				while ((*szEnd >= '0') && (*szEnd <= '9'))
+				{
+					szEnd++;
+				}
+			}
+			if ((szEnd > szAt + 1) && (*szEnd == ')'))
+			{
+				szAt = szEnd;
+				continue;
+			}
+		}
+		pszDest->Append(*szAt);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The part of an error's text after its place ("Fault.cpp (3, 5): ").
+//
+//////////////////////////////////////////////////////////////////////////
+static const char* FindIDEErrorMessage(const char* szError)
+{
+	const char*	szMessage;
+
+	szMessage = strstr(szError, "): ");
+	return szMessage ? szMessage + 3 : szError;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The errors NumErrors counts, each as a key (AppendIDEErrorKey), sorted,
+// for a trial check to be compared with the check as the file is: a
+// refactoring is worse when its check has an error the other hasn't
+// (HasIDENewErrors), not when it has more (errors one takes away hide
+// one it adds: IncludesPlan.txt H3).  An error in a system header isn't
+// one: those are the front end's, not the code's.  A unit that wasn't
+// parsed has the one key "(not parsed)".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERefactorUnit::FindErrorKeys(CArrayChars* paszDest)
+{
+	CArrayChars			aszSystem;
+	CArrayChars			aszLines;
+	CCPPErrors*			apcErrors[2];
+	CCPPErrors*			pcErrors;
+	SPreprocessedToken*	psSource;
+	CSourceFile*		pcLast;
+	CChars				szKey;
+	const char*			szFile;
+	const char*			szName;
+	size				i;
+	size				j;
+	int32				iToken;
+	bool				bSystem;
+
+	paszDest->ReInit();
+	if (!mbParsed)
+	{
+		paszDest->Add("(not parsed)");
+		return;
+	}
+
+	//The system headers' names, for errors that have no token.
+	aszSystem.Init();
+	pcLast = NULL;
+	for (i = 0; i < mcUnit.mcTokeniser.NumTokens(); i++)
+	{
+		psSource = mcUnit.mcTokeniser.GetSource(mcUnit.mcTokeniser.Get(i));
+		if (psSource && psSource->pcFile && (psSource->pcFile != pcLast))
+		{
+			pcLast = psSource->pcFile;
+			if (pcLast->IsSystemFile())
+			{
+				aszSystem.AddIfUnique(pcLast->ShortName());
+			}
+		}
+	}
+
+	aszLines.Init();
+	aszLines.Split(mszErrors.Text(), '\n');
+	for (i = 0; i < aszLines.NumElements(); i++)
+	{
+		if (aszLines.Get(i)->Empty())
+		{
+			continue;
+		}
+		szKey.Init();
+		szName = strstr(aszLines.GetText(i), " (");
+		if (szName)
+		{
+			szKey.Append(aszLines.GetText(i), szName - aszLines.GetText(i));
+		}
+		if (aszSystem.Contains(GetIDEFileNamePart(szKey.Text())))
+		{
+			szKey.Kill();
+			continue;
+		}
+		szName = FindIDEErrorMessage(aszLines.GetText(i));
+		szFile = szKey.Empty() ? NULL : szKey.Text();
+		paszDest->Add()->Init();
+		AppendIDEErrorKey(szFile, szName, paszDest->Tail());
+		szKey.Kill();
+	}
+	aszLines.Kill();
+
+	apcErrors[0] = mcUnit.mcTree.GetErrors();
+	apcErrors[1] = mbChecked ? mcPass.GetErrors() : NULL;
+	for (j = 0; j < 2; j++)
+	{
+		pcErrors = apcErrors[j];
+		for (i = 0; pcErrors && (i < pcErrors->NumErrors()); i++)
+		{
+			iToken = pcErrors->GetToken(i);
+			psSource = ((iToken >= 0) && ((size)iToken < mcUnit.mcTokeniser.NumTokens())) ? mcUnit.mcTokeniser.GetSource(mcUnit.mcTokeniser.Get(iToken)) : NULL;
+			szFile = pcErrors->GetFile(i);
+			if (psSource && psSource->pcFile)
+			{
+				bSystem = psSource->pcFile->IsSystemFile();
+			}
+			else
+			{
+				bSystem = szFile && aszSystem.Contains(GetIDEFileNamePart(szFile));
+			}
+			if (!bSystem)
+			{
+				AppendIDEErrorKey(szFile, FindIDEErrorMessage(pcErrors->Get(i)), paszDest->Add());
+			}
+		}
+	}
+	aszSystem.Kill();
+	paszDest->QuickSort();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether paszAfter (a trial check's FindErrorKeys) has an error more
+// times than paszBefore (the check as the files are) has it.  Both are
+// sorted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool HasIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter)
+{
+	size	i;
+	size	j;
+	int		iCompare;
+
+	j = 0;
+	for (i = 0; i < paszAfter->NumElements(); i++)
+	{
+		iCompare = -1;
+		while (j < paszBefore->NumElements())
+		{
+			iCompare = StringCompare(paszBefore->GetText(j), paszAfter->GetText(i));
+			if (iCompare >= 0)
+			{
+				break;
+			}
+			j++;
+		}
+		if ((j == paszBefore->NumElements()) || (iCompare != 0))
+		{
+			return true;
+		}
+		j++;
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The token written at a place in the file: the one the place is in, or
 // that ends there if none starts there (a caret after a name is on it).
 // -1 if there is none: the place is in a comment, in white space, in code
@@ -1146,6 +1349,57 @@ size CountIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcText
 	uiErrors = cUnit.ParseWithHeader(pcModel, &cTexts, szUnit, szHeader, szHeaderText, true) ? cUnit.NumErrors() : MAX_SIZE;
 	cUnit.Kill();
 	return uiErrors;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CountIDETrialErrors's check, its errors as keys
+// (CIDERefactorUnit::FindErrorKeys) in paszDest.  False if it can't be
+// parsed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest)
+{
+	CIDETrialTexts		cTexts;
+	CIDERefactorUnit	cUnit;
+	bool				bParsed;
+
+	cTexts.mpcTexts = pcTexts;
+	cTexts.mszFileName = szFileName;
+	cTexts.mszText = szText;
+	cTexts.mszUnit = szUnit;
+	cTexts.mszUnitText = szUnitText;
+	cUnit.Init();
+	bParsed = cUnit.Parse(pcModel, &cTexts, szFileName, true);
+	cUnit.FindErrorKeys(paszDest);
+	cUnit.Kill();
+	return bParsed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CountIDEUnitTrialErrors's check, its errors as keys in paszDest.  False
+// if it can't be parsed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText, CArrayChars* paszDest)
+{
+	CIDETrialTexts		cTexts;
+	CIDERefactorUnit	cUnit;
+	bool				bParsed;
+
+	cTexts.mpcTexts = pcTexts;
+	cTexts.mszFileName = szUnit;
+	cTexts.mszText = szUnitText;
+	cTexts.mszUnit = NULL;
+	cTexts.mszUnitText = NULL;
+	cUnit.Init();
+	bParsed = cUnit.ParseWithHeader(pcModel, &cTexts, szUnit, szHeader, szHeaderText, true);
+	cUnit.FindErrorKeys(paszDest);
+	cUnit.Kill();
+	return bParsed;
 }
 
 

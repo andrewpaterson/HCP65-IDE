@@ -77,9 +77,10 @@ struct SIDEIncludePlan
 	CArrayChars				aszDependants;	//The files that got a name through an #include that goes,
 	CArrayChars				aszDependantHeaders;	//and the header each is given an #include of for it.
 	CArrayChars				aszUnits;		//A header's: the units that #include it its change is checked in too,
-	CArrayInt				aiUnitErrors;	//the errors each has as it is (-1 until it is needed),
-	CChars					szBroken;		//and the last of them that had more errors with the plan done (empty for none).
-	size					uiErrors;		//The errors the file's check has as it is.
+	CArrayChars				aszUnitErrors;	//the errors each has as it is (FindErrorKeys's, a line each; found when needed),
+	CArrayInt				aiUnitFound;	//whether they were found yet,
+	CChars					szBroken;		//and the last of them that had an error more with the plan done (empty for none).
+	CArrayChars				aszErrors;		//The errors the file's check has as it is (CIDERefactorUnit::FindErrorKeys).
 	bool					bOrder;			//Its #includes are put in order too, and those added go where they belong.
 	bool					bReordered;		//Made with its edits: those it had change their order.
 	bool					bTestData;		//Its solution's test data (its .hcp65solution says): left as it is.
@@ -165,8 +166,9 @@ protected:
 	bool	MakeOrderedEdits(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasIncludes, CArrayInt* paiGone, CArrayChars* paszAdded, bool bSort, CIDETextEdits* pcEdits, size* puiFirst, size* puiLast, bool* pbReordered);
 	void	OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszLibraryFiles, CArrayChars* paszFileLibraries, CArrayChars* paszDest);
 	bool	MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFileName, const char* szText, CIDETextEdits* pcEdits);
-	size	CountErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText);
-	size	CountPlanErrors(SIDEIncludePlan* psPlan, const char* szText);
+	void	FindErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest);
+	void	FindPlanErrors(SIDEIncludePlan* psPlan, const char* szText, CArrayChars* paszDest);
+	bool	IsFileWorse(SIDEIncludePlan* psPlan, const char* szText);
 	bool	IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText);
 	void	FindUnitsChecked(SIDEIncludePlan* psPlan);
 	void	AddPlanned(SIDEIncludePlan* psPlan, const char* szHeader, const char* szKey);

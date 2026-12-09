@@ -82,9 +82,10 @@ void SIDEIncludePlan::Init(void)
 	aszDependants.Init();
 	aszDependantHeaders.Init();
 	aszUnits.Init();
-	aiUnitErrors.Init();
+	aszUnitErrors.Init();
+	aiUnitFound.Init();
 	szBroken.Init();
-	uiErrors = 0;
+	aszErrors.Init();
 	bOrder = true;
 	bReordered = false;
 	bTestData = false;
@@ -100,8 +101,10 @@ void SIDEIncludePlan::Kill(void)
 {
 	size	i;
 
+	aszErrors.Kill();
 	szBroken.Kill();
-	aiUnitErrors.Kill();
+	aiUnitFound.Kill();
+	aszUnitErrors.Kill();
 	aszUnits.Kill();
 	aszDependantHeaders.Kill();
 	aszDependants.Kill();
@@ -811,7 +814,7 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 
 	cUnit.Init();
 	cUnit.Parse(pcModel, pcTexts, psDest->szFileName.Text(), true);
-	psDest->uiErrors = cUnit.NumErrors();
+	cUnit.FindErrorKeys(&psDest->aszErrors);
 	cFile.Init();
 	if (!pcTexts->GetFileText(psDest->szFileName.Text(), &cFile, &szText, &uiLength))
 	{
@@ -1043,7 +1046,7 @@ void CIDEIncludes::FindWholeClasses(SIDEIncludePlan* psPlan, const char* szText)
 			psUse->iWhat = ((j != i) && ((aiWhats.GetValue(j) == IDE_INCLUDE_FORWARD) || (aiWhats.GetValue(j) == IDE_INCLUDE_REMOVED))) ? IDE_INCLUDE_KEPT : aiWhats.GetValue(j);
 		}
 		FindDependants(psPlan);
-		if (CountPlanErrors(psPlan, szText) > psPlan->uiErrors)
+		if (IsFileWorse(psPlan, szText))
 		{
 			aiWhats.SetValue(i, IDE_INCLUDE_NEEDED);
 			psPlan->asUses.Get(i)->szWhy.Set("a forward declaration doesn't do: the file uses the whole class");
@@ -1734,24 +1737,24 @@ bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFil
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The errors a file's check has (its parse's too), with szText as its
-// text (as it is, if NULL) and szUnitText as its unit's.  MAX_SIZE if it
-// can't be parsed.
+// The errors a file's check has (its parse's too), as keys
+// (CIDERefactorUnit::FindErrorKeys), with szText as its text (as it is, if
+// NULL) and szUnitText as its unit's.
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDEIncludes::CountErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText)
+void CIDEIncludes::FindErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest)
 {
-	return CountIDETrialErrors(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, szText, szUnit, szUnitText);
+	FindIDETrialErrors(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, szText, szUnit, szUnitText, paszDest);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The errors the file's check would have with the plan done (the file's
-// text, and its unit's if the unit is given an #include).
+// text, and its unit's if the unit is given an #include), as keys.
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDEIncludes::CountPlanErrors(SIDEIncludePlan* psPlan, const char* szText)
+void CIDEIncludes::FindPlanErrors(SIDEIncludePlan* psPlan, const char* szText, CArrayChars* paszDest)
 {
 	CIDECodeModel*	pcModel;
 	CIDETextEdits	cEdits;
@@ -1763,7 +1766,6 @@ size CIDEIncludes::CountPlanErrors(SIDEIncludePlan* psPlan, const char* szText)
 	const char*		szUnitText;
 	size			uiLength;
 	size			uiProject;
-	size			uiErrors;
 	bool			bUnit;
 
 	pcModel = mpcContent->GetCodeModel();
@@ -1791,18 +1793,36 @@ size CIDEIncludes::CountPlanErrors(SIDEIncludePlan* psPlan, const char* szText)
 		}
 		cFile.Kill();
 	}
-	uiErrors = CountErrors(psPlan->szFileName.Text(), szNew.Text(), szUnit.Text(), bUnit ? szUnitNew.Text() : NULL);
+	FindErrors(psPlan->szFileName.Text(), szNew.Text(), szUnit.Text(), bUnit ? szUnitNew.Text() : NULL, paszDest);
 	szUnitNew.Kill();
 	szUnit.Kill();
 	szNew.Kill();
-	return uiErrors;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file's check with the plan done has an error it hasn't as
+// it is (IncludesPlan.txt H3: not more errors, an error more).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIncludes::IsFileWorse(SIDEIncludePlan* psPlan, const char* szText)
+{
+	CArrayChars	aszErrors;
+	bool		bWorse;
+
+	aszErrors.Init();
+	FindPlanErrors(psPlan, szText, &aszErrors);
+	bWorse = HasIDENewErrors(&psPlan->aszErrors, &aszErrors);
+	aszErrors.Kill();
+	return bWorse;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The units a header's change is checked in besides the one that indexed
-// it, which CountPlanErrors checks (IncludesPlan.txt E1): those that
+// it, which FindPlanErrors checks (IncludesPlan.txt E1): those that
 // #include it, directly or through other headers, the nearest first and
 // its own project's before others' at each step, as many as Settings'
 // Refactoring page says (0: all of them); and every dependant that is a
@@ -1832,7 +1852,8 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 	bool			bFull;
 
 	psPlan->aszUnits.ReInit();
-	psPlan->aiUnitErrors.ReInit();
+	psPlan->aszUnitErrors.ReInit();
+	psPlan->aiUnitFound.ReInit();
 	psPlan->szBroken.Clear();
 	if (FindSourceFileKind(psPlan->szFileName.Text()) != SFK_Header)
 	{
@@ -1918,7 +1939,8 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 	}
 	for (i = 0; i < psPlan->aszUnits.NumElements(); i++)
 	{
-		psPlan->aiUnitErrors.Add(-1);
+		psPlan->aszUnitErrors.Add("");
+		psPlan->aiUnitFound.Add(0);
 	}
 	aiNextLevel.Kill();
 	aiLevel.Kill();
@@ -1932,12 +1954,47 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the plan done leaves more errors than there are: in the file's
-// check (CountPlanErrors), or in one of the units a header's change is
-// checked in (FindUnitsChecked), each given its own #include if it is a
-// dependant.  A unit's errors as it is are counted only when it has some
-// with the plan done.  szBroken is the unit that had more, if it was one
-// of those.
+// Lines kept as one text ("" for none), and back.
+//
+//////////////////////////////////////////////////////////////////////////
+static void JoinIDELines(CArrayChars* paszLines, CChars* pszDest)
+{
+	size	i;
+
+	pszDest->Clear();
+	for (i = 0; i < paszLines->NumElements(); i++)
+	{
+		pszDest->Append(paszLines->GetText(i))->Append('\n');
+	}
+}
+
+
+static void SplitIDELines(const char* szText, CArrayChars* paszDest)
+{
+	const char*	szLine;
+	const char*	szEnd;
+
+	for (szLine = szText; *szLine; szLine = szEnd + 1)
+	{
+		szEnd = strchr(szLine, '\n');
+		if (!szEnd)
+		{
+			paszDest->Add(szLine);
+			return;
+		}
+		paszDest->Add(szLine, 0, szEnd - szLine);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the plan done leaves an error there isn't (IncludesPlan.txt H3:
+// errors compared, not counted): in the file's check (IsFileWorse), or in
+// one of the units a header's change is checked in (FindUnitsChecked),
+// each given its own #include if it is a dependant.  A unit's errors as it
+// is are found only when it has some with the plan done.  szBroken is the
+// unit that had an error more, if it was one of those.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
@@ -1951,14 +2008,15 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 	CChars			szOld;
 	const char*		szUnit;
 	const char*		szUnitText;
+	CArrayChars		aszErrors;
+	CArrayChars		aszBefore;
 	size			uiLength;
-	size			uiErrors;
 	size			i;
 	bool			bWorse;
 	bool			bEdited;
 
 	psPlan->szBroken.Clear();
-	if (CountPlanErrors(psPlan, szText) > psPlan->uiErrors)
+	if (IsFileWorse(psPlan, szText))
 	{
 		return true;
 	}
@@ -1991,19 +2049,29 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 			cUnitEdits.Kill();
 		}
 		cFile.Kill();
-		uiErrors = CountIDEUnitTrialErrors(pcModel, &mpcContent->GetDocuments(), szUnit, bEdited ? szUnitNew.Text() : NULL, psPlan->szFileName.Text(), szNew.Text());
-		if (uiErrors > 0)
+		aszErrors.Init();
+		FindIDEUnitTrialErrors(pcModel, &mpcContent->GetDocuments(), szUnit, bEdited ? szUnitNew.Text() : NULL, psPlan->szFileName.Text(), szNew.Text(), &aszErrors);
+		if (aszErrors.NumElements() > 0)
 		{
-			if (psPlan->aiUnitErrors.GetValue(i) == -1)
+			aszBefore.Init();
+			if (psPlan->aiUnitFound.GetValue(i) == 0)
 			{
-				psPlan->aiUnitErrors.SetValue(i, (int)CountIDEUnitTrialErrors(pcModel, &mpcContent->GetDocuments(), szUnit, NULL, psPlan->szFileName.Text(), szOld.Text()));
+				FindIDEUnitTrialErrors(pcModel, &mpcContent->GetDocuments(), szUnit, NULL, psPlan->szFileName.Text(), szOld.Text(), &aszBefore);
+				JoinIDELines(&aszBefore, psPlan->aszUnitErrors.Get(i));
+				psPlan->aiUnitFound.SetValue(i, 1);
 			}
-			bWorse = uiErrors > (size)psPlan->aiUnitErrors.GetValue(i);
+			else
+			{
+				SplitIDELines(psPlan->aszUnitErrors.GetText(i), &aszBefore);
+			}
+			bWorse = HasIDENewErrors(&aszBefore, &aszErrors);
 			if (bWorse)
 			{
 				psPlan->szBroken.Set(szUnit);
 			}
+			aszBefore.Kill();
 		}
+		aszErrors.Kill();
 		szUnitNew.Kill();
 	}
 	szOld.Kill();

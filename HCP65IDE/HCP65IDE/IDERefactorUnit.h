@@ -129,6 +129,7 @@ public:
 	bool			IsChecked(void) const;
 	bool			IsExceptions(void) const;
 	size			NumErrors(void);
+	void			FindErrorKeys(CArrayChars* paszDest);
 	char*			GetFileName(void);
 	CCPPTokeniser*	GetTokeniser(void);
 	CCPPSyntaxTree*	GetTree(void);
@@ -196,6 +197,9 @@ public:
 
 size	CountIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText);
 size	CountIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText);
+bool	FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest);
+bool	FindIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText, CArrayChars* paszDest);
+bool	HasIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter);
 void	InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToken, const char* szCode, bool bIn);
 
 
