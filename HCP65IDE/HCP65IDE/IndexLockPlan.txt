@@ -1,0 +1,156 @@
+The index's lock, and Analyse Solution off the UI thread (plan, 2026-12-09)
+===========================================================================
+
+2026-12-09: "Why does the UI thread takes the index's lock every tick?  That sounds very wrong" ... "Plan both".
+
+Analyse Solution runs its 43 checks on the UI thread, holding the index's mutex for the whole run: on HCP65IDE.sln
+CAnalysis::Run takes 33.5 s of CPU (VTune, Release x64, 2026-12-09; HelperBypassed 10.5 s, the three include
+checks 10.1 s, the other 39 about 13 s), so Windows shows the IDE as Not Responding.  Moving the run to another
+thread isn't enough on its own, because the UI thread takes the same mutex on every tick:
+
+- CIDEContent::Tick (IDEContent.cpp) calls UpdateStatusLine, which calls CWorkspaceIndex::GetIndexingProgress for
+  the status bar's "Indexing N of M files"; PollAnalysis calls IsIndexBusy, which calls CWorkspaceIndex::IsIndexing;
+  IDEMarks, IDECaretUsages and IDEEditedFiles poll IsIndexing or GetIndexingProgress too.
+- Those read only counts (muiIndexed, the jobs' number, mbPagesIndexed), but the counts share the index's mutex
+  (WorkspaceIndex.h: "mcIndexMutex; //The index and the counts.").  The indexing threads hold it only to merge a unit,
+  so the waits were never seen until something held it for long.
+
+So this plan has two halves, as the user asked: the counts out of the index's lock (part A), and a reader/writer
+lock so the UI's queries and a background analysis read the index at once (parts B and C).
+
+Nothing here is a go-ahead: each part is built only when the user says so, and the questions at the end are theirs,
+asked one at a time.  Paths are in HCP65-IDE/HCP65IDE/HCP65IDE unless they say otherwise.  Checked against the code
+on 2026-12-09 at HCP65-IDE 5aff479.
+
+
+What the code does now
+----------------------
+
+1. One mutex, CWorkspaceIndex::mcIndexMutex (a CMutex), guards the index (mcIndex), the includers (mcIncluders),
+   the pages, the indexing's counts and problems, and CIDECodeModel's edits state (mbEditsBusy, muiEditsJobs,
+   muiEditsJobsDone, mapsEdited's count).  Every reader takes it exclusively: about 35 CIDECodeModel queries
+   (IDECodeModel.cpp, IDECodeModelCompletion.cpp), FindIncluder, FindNeeds, FindWrittenNames, FindMacroNeeds and
+   the pages' getters.
+2. The writers hold it briefly: IndexUnit parses outside it and only merges inside (WorkspaceIndex.cpp), and the
+   edits thread's ProcessEditedFile likewise (IDECodeModelEdits.cpp); Reset, StartIndexing and the pages' updates
+   also write.
+3. CMutex::LockShared is shared only on Windows (SRW).  On Linux it is the plain pthread mutex (Mutex.h: "elsewhere
+   a shared lock is an exclusive one"), and CConditionVariable is built on that mutex, so CMutex can't simply become
+   a reader/writer lock.
+4. The analysis reads more than the index: the open editors' texts through CIDEDocuments::GetFileText
+   (IDEDocuments.cpp), which hands back the editor's own buffer, and the workspace (FindProjectOfFile,
+   GetProjectFile, IsTestData, IsExported).  FindProjectFiles fills a cache the first time it is asked: a write
+   inside what looks like a read.
+5. Before Rename, Find Usages, Go to or a refactoring asks the index, UpdateEditedTabsNow hands the edited tabs to
+   the edits thread and waits for their merge (Docs/ide/design/code-model.md, The edits thread).  A merge is a
+   write.
+
+
+Part A: the counts out of the index's lock
+------------------------------------------
+
+A1. CWorkspaceIndex gets a second mutex for the counts (mcCountsMutex): muiIndexed, the jobs' number (a new
+    muiToIndex, set wherever mapsJobs grows or is emptied, so nothing reads mapsJobs for it), mbPagesIndexed,
+    the indexing's start and end times, muiProblemUnits and the problems (mcProblems, maszProblems).
+    IsIndexing, GetIndexingProgress, GetIndexingMilliseconds, NumIndexingProblemUnits and TakeIndexingProblems take
+    only it.  IndexUnit sets them after it lets the index go (or inside it: the order is always the index's mutex
+    first, the counts' second, never the other way round).
+A2. CIDECodeModel's edits state moves to the same kind of mutex: mbEditsBusy, muiEditsJobs, muiEditsJobsDone and
+    the edited files' count (IsProcessingEditedFiles, HasEditedFiles, IsEditsJobDone, RunEditsJob, the end of
+    RunEditsThread and RunEditsThreadJob).
+A3. A test that proves it: TestIndexLib holds the index's mutex on another thread and asks IsIndexing,
+    GetIndexingProgress and the problem counts, which must answer at once.
+A4. LockConsistency over HCP65IDE.sln (Analyse Solution) finds nothing new in these classes: each count is now used
+    under its own lock on every thread.
+
+After part A the status bar, the progress and the polls never wait for the index.  Analyse Solution still runs
+on the UI thread, so the freeze stays until part C.
+
+
+Part B: a reader/writer lock for the index
+------------------------------------------
+
+B1. BaseLib: a new CSharedMutex (Lock, Unlock, LockShared, UnlockShared): an SRW lock on Windows, a
+    pthread_rwlock_t on Linux, nothing on the 65C64 (one thread).  CMutex stays as it is (CConditionVariable needs
+    it).  Its tests beside TestMutex (TestBaseLib), including several readers at once on Linux.  LockConsistency
+    learns the class (gaszLockConsistencyClasses, InspectionLib LockConsistency.cpp; it already knows LockShared).
+    CMutex::LockShared's two other users move to it too (question 2): CppCompilerLib's CHeaderFileMap::GetFile
+    (HeaderFileMap.cpp) and IRImports.cpp's mcModuleLock, checked with TestCppCompilerLib.  Then CMutex loses
+    LockShared and UnlockShared, so nothing takes for shared what isn't.
+B2. mcIndexMutex becomes a CSharedMutex.  Each user is read and put in one of two lists, kept in this plan: readers
+    take it shared (the queries, FindIncluder, FindNeeds, FindWrittenNames, FindMacroNeeds, the pages' getters,
+    IsIndexedByAnother), writers exclusively (the two merges, Reset, StartIndexing, StopJobs, the pages' updates).
+B3. Reads that write: every cache filled on first use under what is now a shared lock is found (FindProjectFiles is
+    one) and either filled while the lock is held exclusively (when the index is built) or given its own mutex.
+B4. Writers come first on Windows: a thread waiting for the lock exclusively makes later shared lockers wait too.  So
+    a long reader with a writer waiting would hold the UI's reads up behind the writer.  Part C keeps writers from
+    waiting on the analysis (question 1); this step is the check that nothing else reads for long.
+B5. Measured, Release x64: indexing HCP65IDE.sln (8 threads) no slower than before, and the queries' times as the
+    IDE checks print them unchanged.
+
+
+Part C: Analyse Solution on a thread of its own
+-----------------------------------------------
+
+C1. A runner (CIDEAnalysisRunner) with its own thread, marked as CLAUDE.md says (THREAD_NAME(Analysis),
+    THREAD_ROLE, THREAD_RUNS).  The run holds the index shared from start to end, so the index it reads doesn't
+    change under it.
+C2. What it reads besides the index is copied on the UI thread before it starts: the open editors' texts into a
+    snapshot (a CWorkspaceFileTexts of copies, the disk for the rest), and the workspace's answers it needs (each
+    project's files, the test data and exported settings), or the workspace is left unchanged while it runs (the
+    next step).
+C3. What stops it first: the workspace or the index built afresh (Reset, ReindexAll), a solution opened, closed or
+    reloaded, the configuration changed, the IDE closed.  Each cancels the run and waits for its thread, through the
+    hook the indexing threads already use (WaitForProjectUsers).
+C4. Progress and Cancel: the Build tab's bar shows the checks done of 43 (the count under its own lock, as in part
+    A); a new Build > Cancel (Visual Studio's, Ctrl+Break; the Build menu has none yet, so a build can't be stopped
+    either: question 3) sets a flag that CAnalysis checks between checks and inside the long checks'
+    main loops (HelperBypassed's Search, the include checks, ConstantParameter, CloneInconsistency, UnusedResult,
+    NearDuplicate), so a cancel ends within a fraction of a second.
+C5. The end: PollAnalysis takes the finished run, writes the findings to the Build tab and the counts file, as now.
+    Analyse Solution while one runs is refused (the command greyed).
+C6. Writes while it runs wait (question 1): the edits thread's merge waits for the lock until the run ends, while
+    typing, highlights, outline and problems carry on from the edits thread's own parse.  What needs the index
+    current (UpdateEditedTabsNow before Rename, Find Usages, Go to, a refactoring) waits too, but not silently:
+    the status bar says Analyse Solution is running, with Cancel.  Writers that wait make later shared lockers wait
+    on Windows (B4), so the UI's own queries are never made while the edits thread waits for a merge: a query asked
+    then waits with the same message, never blocks the tick.
+C7. Checks: a script delay for the run (HCP65_IDE_ANALYSIS_DELAY, as HCP65_IDE_EDITS_DELAY delays the edits
+    thread) so a check can act during it: the window keeps ticking and the status bar changes, caret usages and Find
+    Usages answer, Cancel ends it, a solution closed during it stops it, and what question 1 decides for an edit.
+    The analyse checks keep passing, the analysed script step now waiting for the thread.
+C8. Measured: Analyse Solution on HCP65IDE.sln in the windowed IDE, probed every second for IsHungAppWindow as on
+    2026-12-08: never hung, and the run's time no longer than now (33.5 s of CPU).
+C9. Build > Cancel stops a build too (question 3), as Visual Studio's does: the build's jobs are told to stop,
+    those running are waited for, nothing half-written is kept as built (a cancelled unit's output is deleted so
+    the next build makes it again), and the Build tab ends with "Build cancelled".  Its own checks: a build
+    delayed by script cancelled midway, then built again to the same bytes as an uncancelled build.
+C10. Docs: analysis.md (the run's row, and a section on its thread, lock and cancel), code-model.md (the lock: who
+    reads, who writes, and the counts' mutex), the user page for Analyse Solution (progress and Cancel).
+
+
+Order
+-----
+
+A first and alone: it is small, can't change what any feature answers, and is right whatever is decided for the
+rest.  Then B, then C, each committed with its checks.  B without C changes nothing a user sees but the speed of
+queries made while indexing.
+
+
+Questions, answered 2026-12-09
+-----------------------------
+
+1. (a), writes wait (C6).  2. Move them too (B1).  3. Yes, builds too (C9).
+
+1. While an analysis runs, what happens to a write into the index (an edited file merged by the edits thread)?
+   (a) It waits in the edits thread until the run ends; typing, highlights and problems carry on (they come from
+       the edits thread's own parse), but what needs the index current (Rename, Find Usages, a refactoring, after
+       UpdateEditedTabsNow) waits too, showing that Analyse Solution is running, with Cancel.
+   (b) It cancels the run: the index is always current, but an analysis doesn't finish while you type.
+   (c) The run lets the index go between checks so writes go in, and reads a changed index after (IntelliJ's
+       background inspections yield to writes so): writes wait at most one check (10.5 s for HelperBypassed), and
+       the findings can mix the index before and after an edit.
+2. CMutex::LockShared's two other users (CppCompilerLib's CHeaderFileMap::GetFile and IRImports) share nothing on
+   Linux either.  Move them to CSharedMutex in part B, or leave them?
+3. Build > Cancel (C4) stops Analyse Solution.  Should it stop a build as well, as Visual Studio's does?  Today a
+   build can't be stopped from the IDE.
