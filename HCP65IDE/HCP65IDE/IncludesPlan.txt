@@ -325,7 +325,21 @@ Progress
 - H5, added #includes tried: CIDEIncludes::TakeBackAdditions, last first, each against the plan as the later ones
   left it; one with a new error is "not added", and said so.  The check includes-added-tried (Mine.cpp's typedef
   CGrid<int> CPairs; and Pairs.h's class CPairs).  The second half, a name the file declares itself never a reason
-  to add: not built, question 10.
+  to add: not built, question 10.  Whether the plan wants Pairs.h at all depends on which unit the index read
+  first (the typedef and the class are one symbol, of the first's kind), so the check is that Pairs.h is never
+  written.
+- H6, spellings: CIDEIncludes::AddPlannedWhy adds only a header CWorkspaceIndex::MakeIncludeName spells from the
+  file's include directories; one it can't is "not added", and the status says "not given #include of ...".  A
+  dependant that can't be given its header keeps the #include that brought it (KeepBringing): "kept, it brings
+  Lamp.h to Dim.cpp, whose build doesn't find it to #include it itself".  Checks includes-spelling-dependant and
+  includes-spelling-added (Lamp.h, Sub/Hall.h, Sub/Dark.h, Sub/Dim.cpp).  IncludesRun.py's solution step writes
+  src/All.hcp65workspace (the solutions, Release|GCC-x64); files gives hcp65index the solutions with -config;
+  All.sln, WriteAllSettings and RebaseSolutionFiles are gone.
+- H8: the walk for a header's units goes on past the limit, counting; the status says "checked in 1 of 2 files that
+  #include it (Settings, Refactoring)".  Checks includes-units-limit and includes-units-all (Bulb.h, Bulb.cpp,
+  Glow.cpp, Beam.cpp).  IncludesRun.py's optimise step gives the IDE a settings file with UnitsChecked="0".
+- H9: a .hcp65solution exporting TestLib/Assert.h beside each of the 27 solutions that have TestLib, a commit in each
+  repository.
 
 Decided 2026-12-08, while planning (not yet a go to build)
 - B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML
