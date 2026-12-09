@@ -74,6 +74,10 @@ void CUnusedResult::Inspect(CAnalysis* pcAnalysis)
 	FindReadFamilies();
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
 	{
+		if (pcAnalysis->IsCancelled())
+		{
+			break;
+		}
 		pcFunction = mpcIndex->GetSymbol(i);
 		if (!IsCPPFunctionKind(pcFunction->meKind) || !CAnalysis::IsOwnSignature(mpcIndex, pcFunction))
 		{

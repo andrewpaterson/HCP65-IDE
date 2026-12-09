@@ -24,6 +24,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/MapStringInt.h"
+#include "BaseLib/Atomic.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "Inspection.h"
 
@@ -41,7 +42,8 @@ class CIncludeGraph;
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The Analyse command's run: every check over an index, its findings in the files under a root, those a
 //"//noinspection Name" comment suppresses (the index keeps them) taken out, printed as a build prints its messages with a summary after.
-//The caller has the index to itself while it runs (a code model's index is locked).
+//The index doesn't change while it runs: a code model's is held shared (CIDECodeModel::StartAnalysis).  Run may be on
+//a thread of its own: another thread may Cancel it and ask how far it has got (NumInspected); nothing else.
 class CAnalysis
 {
 protected:
@@ -55,6 +57,9 @@ protected:
 	CWorkspaceIndex*			mpcWorkspace;		//The projects, their include directories and the files' texts (SetWorkspace): the
 	CWorkspaceFileTexts*		mpcTexts;			//includes checks need them, and do nothing without them.
 	CIncludeGraph*				mpcIncludeGraph;	//Made as a check first asks for it (GetIncludeGraph).
+	int32						miCancelled;		//1 once Cancel is called (AtomicStore): Run stops at the next check, the long
+													//checks inside their loops (IsCancelled).
+	int32						miInspected;		//The checks Run has finished (AtomicStore).
 
 public:
 			void					Init(CCPPIndex* pcIndex, const char* szRoot);
@@ -68,6 +73,10 @@ public:
 			void					SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* pcTexts);
 			bool					IsProgramFile(const char* szFileName);
 			void					Run(void);
+			void					Cancel(void);
+			bool					IsCancelled(void);
+			size					NumInspected(void);
+			size					NumInspections(void);
 
 			CCPPIndex*				GetIndex(void);
 			CWorkspaceIndex*		GetWorkspace(void);

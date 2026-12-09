@@ -153,6 +153,80 @@ static int Also(void) { return 2; }\n");
 }
 
 
+//A check that cancels the run it is in, as another thread would (Build > Cancel), or counts its runs.
+class CTestCancelInspection : public CInspection
+{
+public:
+	bool	mbCancel;
+	int		miRuns;
+
+	const char*		GetName(void) override { return "TestCancel"; }
+	EInspectionTier	GetTier(void) override { return IT_Review; }
+	void			Inspect(CAnalysis* pcAnalysis) override
+	{
+		miRuns++;
+		if (mbCancel)
+		{
+			pcAnalysis->Cancel();
+		}
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A run counts its checks as it finishes each (NumInspected, the IDE's
+// progress), and a cancelled one stops before its next check
+// (IndexLockPlan.txt C4): cancelled by its second check, the third never
+// runs; cancelled before it starts, none does.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestAnalysisCancel(void)
+{
+	CIndexedText			cText;
+	CChars					sz;
+	CTestCancelInspection*	pcCancel;
+	CTestCancelInspection*	pcAfter;
+
+	cText.Init();
+	cText.Add("A.cpp", "static int Gone(void) { return 1; }\n");
+	AssertSize(1, cText.mcAnalysis.NumInspections());
+	AssertSize(0, cText.mcAnalysis.NumInspected());
+	sz.Init();
+	cText.Run(&sz);
+	sz.Kill();
+	AssertSize(1, cText.mcAnalysis.NumInspected());
+	AssertFalse(cText.mcAnalysis.IsCancelled());
+	cText.Kill();
+
+	cText.Init();
+	cText.Add("A.cpp", "static int Gone(void) { return 1; }\n");
+	pcCancel = NewMalloc<CTestCancelInspection>();
+	pcCancel->mbCancel = true;
+	pcCancel->miRuns = 0;
+	cText.mcAnalysis.AddInspection(pcCancel);
+	pcAfter = NewMalloc<CTestCancelInspection>();
+	pcAfter->mbCancel = false;
+	pcAfter->miRuns = 0;
+	cText.mcAnalysis.AddInspection(pcAfter);
+	AssertSize(3, cText.mcAnalysis.NumInspections());
+	cText.mcAnalysis.Run();
+	AssertTrue(cText.mcAnalysis.IsCancelled());
+	AssertInt(1, pcCancel->miRuns);
+	AssertInt(0, pcAfter->miRuns);
+	AssertSize(2, cText.mcAnalysis.NumInspected());
+	cText.Kill();
+
+	cText.Init();
+	cText.Add("A.cpp", "static int Gone(void) { return 1; }\n");
+	cText.mcAnalysis.Cancel();
+	cText.mcAnalysis.Run();
+	AssertSize(0, cText.mcAnalysis.NumInspected());
+	AssertSize(0, cText.mcAnalysis.NumFindings());
+	cText.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -165,6 +239,7 @@ void TestAnalysis(void)
 	TestAnalysisSuppression();
 	TestAnalysisRoot();
 	TestAnalysisCounts();
+	TestAnalysisCancel();
 
 	TestStatistics();
 }

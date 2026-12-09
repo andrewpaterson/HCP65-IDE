@@ -699,6 +699,10 @@ void CHelperBypassed::Search(void)
 
 	for (i = 0; i < masHelpers.NumElements(); i++)
 	{
+		if (mpcAnalysis->IsCancelled())
+		{
+			break;
+		}
 		psHelper = masHelpers.Get(i);
 		if (psHelper->iDuplicate < 0)
 		{

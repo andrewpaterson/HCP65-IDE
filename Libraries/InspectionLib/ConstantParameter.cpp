@@ -79,6 +79,10 @@ void CConstantParameter::Inspect(CAnalysis* pcAnalysis)
 	FindCalls();
 	for (i = 0; i < masCalls.NumElements(); i++)
 	{
+		if (pcAnalysis->IsCancelled())
+		{
+			break;
+		}
 		psCalls = masCalls.Get(i);
 		if ((psCalls->iCalls >= CONSTANT_PARAMETER_CALLS) && (CountCalls(mpcIndex->GetSymbol((size)psCalls->iFunction)) == psCalls->iCalls) && !IsConfigured(psCalls))
 		{

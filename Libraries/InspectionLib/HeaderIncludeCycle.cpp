@@ -70,6 +70,10 @@ void CHeaderIncludeCycle::Inspect(CAnalysis* pcAnalysis)
 	mcReported.Init();
 	for (i = 0; i < pcWorkspace->NumProjectFiles(); i++)
 	{
+		if (pcAnalysis->IsCancelled())
+		{
+			break;
+		}
 		szFileName = pcWorkspace->GetProjectFile(i);
 		if (!pcAnalysis->IsAnalysed(szFileName) || !IsSourceHeaderFile(szFileName))
 		{

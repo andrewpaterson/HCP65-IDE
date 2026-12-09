@@ -126,6 +126,8 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	mpcWorkspace = NULL;
 	mpcTexts = NULL;
 	mpcIncludeGraph = NULL;
+	miCancelled = 0;
+	miInspected = 0;
 }
 
 
@@ -323,11 +325,46 @@ void CAnalysis::Run(void)
 
 	for (i = 0; i < mapcInspections.NumElements(); i++)
 	{
+		if (IsCancelled())
+		{
+			return;
+		}
 		mapcInspections.GetPtr(i)->Inspect(this);
+		AtomicStore(&miInspected, (int32)(i + 1));
+	}
+	if (IsCancelled())
+	{
+		return;
 	}
 	masFindings.TimSort(CompareInspectionFindings);
 	Suppress();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From any thread: Run stops at its next check, and the long checks
+// within their loops (IsCancelled), so within a fraction of a second.
+// The findings of a cancelled run are partial: don't print them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::Cancel(void)
+{
+	AtomicStore(&miCancelled, 1);
+}
+
+
+bool CAnalysis::IsCancelled(void) { return AtomicLoad(&miCancelled) != 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From any thread: how many of the checks (NumInspections) Run has
+// finished.
+//
+//////////////////////////////////////////////////////////////////////////
+size CAnalysis::NumInspected(void) { return (size)AtomicLoad(&miInspected); }
+size CAnalysis::NumInspections(void) { return mapcInspections.NumElements(); }
 
 
 //////////////////////////////////////////////////////////////////////////

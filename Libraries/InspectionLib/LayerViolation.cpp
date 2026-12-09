@@ -72,6 +72,10 @@ void CLayerViolation::Inspect(CAnalysis* pcAnalysis)
 	FindEdges();
 	for (;;)
 	{
+		if (mpcAnalysis->IsCancelled())
+		{
+			break;
+		}
 		//The edge with the fewest #includes of those in a cycle: its far project reaches back to its near one.
 		psFewest = NULL;
 		aiFewestPath.Init();
@@ -136,6 +140,10 @@ void CLayerViolation::FindEdges(void)
 
 	for (i = 0; i < mpcWorkspace->NumProjectFiles(); i++)
 	{
+		if (mpcAnalysis->IsCancelled())
+		{
+			break;
+		}
 		szFileName = mpcWorkspace->GetProjectFile(i);
 		if (FindSourceFileKind(szFileName) == SFK_Other)
 		{

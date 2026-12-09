@@ -116,6 +116,10 @@ void CIncludeHygiene::Inspect(CAnalysis* pcAnalysis)
 
 	for (i = 0; i < mpcWorkspace->NumProjectFiles(); i++)
 	{
+		if (pcAnalysis->IsCancelled())
+		{
+			break;
+		}
 		szFileName = mpcWorkspace->GetProjectFile(i);
 		if (pcAnalysis->IsAnalysed(szFileName) && (FindSourceFileKind(szFileName) != SFK_Other) && !mpcWorkspace->IsTestData(szFileName))
 		{

@@ -181,3 +181,8 @@ Questions, answered 2026-12-09
   TestCppCompilerLib 12213, TestIndexLib 440, TestInspectionLib 391 pass (Release x64); the 21 IDE checks pass
   (Reference x64); SharedMutex_Linux.cpp compiles with g++ (WSL), its tests not yet run on Linux.  B5 (indexing
   and query times) is measured with C.
+- C4's half in InspectionLib built: CAnalysis::Cancel, IsCancelled, NumInspected and NumInspections (atomics, from
+  any thread); Run stops before its next check, and seven slow checks stop inside their outer loops
+  (HelperBypassed's Search, IncludeHygiene, LayerViolation's FindEdges and cycles, ConstantParameter,
+  CloneInconsistency, HeaderIncludeCycle, UnusedResult); NearDuplicate (1.1 s) spends its time finding pairs and
+  isn't stopped inside.  TestAnalysisCancel (TestInspectionLib 408 pass, Release x64).

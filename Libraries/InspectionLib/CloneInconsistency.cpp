@@ -84,6 +84,10 @@ void CCloneInconsistency::Inspect(CAnalysis* pcAnalysis)
 	maiReported.Init();
 	for (i = 0; i < mcNear.NumPairs(); i++)
 	{
+		if (mpcAnalysis->IsCancelled())
+		{
+			break;
+		}
 		InspectPair(mcNear.GetPair(i));
 	}
 	maiReported.Kill();
