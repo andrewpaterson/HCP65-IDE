@@ -137,6 +137,20 @@ rest.  Then B, then C, each committed with its checks.  B without C changes noth
 queries made while indexing.
 
 
+Progress
+--------
+
+2026-12-09, "Build A, B and C in the best order.  Clean up and commit as you go.  Keep a list of questions as needed
+add tests as needed."
+
+- A built.  mcCountsMutex (WorkspaceIndex.h) has muiIndexed, a new muiToIndex (mapsJobs' count, set once the jobs
+  are made, 0 when they are freed), mbCancelled, the problems, the times and mbPagesIndexed; IndexUnit lets the
+  index's mutex go before it counts.  mcEditsMutex (IDECodeModel.h) has the edits thread's busy flag and job counts.
+  A3: TestWorkspaceIndexProgressWhileHeld (TestIndexLib 440 pass, Release x64); with IsIndexing put back on the
+  index's mutex it fails.  A4: hcp65index -analyse over HCP65IDE.sln (4 m 10 s) has no LockConsistency finding on
+  the moved fields.  IDE checks on indexing, edits and analysis: 21 pass (Reference x64).
+
+
 Questions, answered 2026-12-09
 -----------------------------
 

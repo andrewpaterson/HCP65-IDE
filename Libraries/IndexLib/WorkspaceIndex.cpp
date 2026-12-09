@@ -341,20 +341,23 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mbJobs = false;
 	miThreads = WORKSPACE_INDEX_THREADS;
 	mapsJobs.Init();
-	muiIndexed = 0;
 	muiIndexings = 0;
-	mbCancelled = false;
 	mcIncluders.Init();
+	maszUnparsed.Init();
+	mcUnparsedMutex.Init();
+
+	mcCountsMutex.Init();
+	muiIndexed = 0;
+	muiToIndex = 0;
+	mbCancelled = false;
 	maszProblems.Init();
 	mcProblems.Init();
 	muiProblemUnits = 0;
 	miIndexStart = 0;
-	maszUnparsed.Init();
-	mcUnparsedMutex.Init();
 	miIndexEnd = -1;
+	mbPagesIndexed = true;
 
 	mapsPages.Init();
-	mbPagesIndexed = true;
 	mcSiteTable.Init(NULL);
 	maszSiteFiles.Init();
 	mszSiteRoot.Init();
@@ -388,6 +391,7 @@ void CWorkspaceIndex::Kill(void)
 	maszUnparsed.Kill();
 	mcProblems.Kill();
 	maszProblems.Kill();
+	mcCountsMutex.Kill();
 	mcIncluders.Kill();
 	mcIndexMutex.Kill();
 	mcIndex.Kill();
@@ -460,14 +464,17 @@ void CWorkspaceIndex::StopJobs(void)
 
 	if (mbJobs)
 	{
-		mcIndexMutex.Lock();
+		mcCountsMutex.Lock();
 		mbCancelled = true;
-		mcIndexMutex.Unlock();
+		mcCountsMutex.Unlock();
 		mcJobs.Wait();
 		mcJobs.Kill();
 		mbJobs = false;
 	}
+	mcCountsMutex.Lock();
 	mbCancelled = false;
+	muiToIndex = 0;
+	mcCountsMutex.Unlock();
 	for (i = 0; i < mapsJobs.NumElements(); i++)
 	{
 		psJob = mapsJobs.GetPtr(i);
@@ -943,19 +950,22 @@ void CWorkspaceIndex::StartIndexing(void)
 	mcIndex.Kill();
 	mcIndex.Init();
 	mcIncluders.ReInit();
+	mcIndexMutex.Unlock();
+	mcUnparsedMutex.Lock();
+	maszUnparsed.ReInit();
+	mcUnparsedMutex.Unlock();
+	muiIndexings++;
+	mcCountsMutex.Lock();
 	maszProblems.Kill();
 	maszProblems.Init();
 	mcProblems.ReInit();
 	muiProblemUnits = 0;
 	miIndexStart = GetDebugTickCount();
-	mcUnparsedMutex.Lock();
-	maszUnparsed.ReInit();
-	mcUnparsedMutex.Unlock();
 	miIndexEnd = -1;
 	muiIndexed = 0;
-	muiIndexings++;
+	muiToIndex = 0;
 	mbPagesIndexed = false;
-	mcIndexMutex.Unlock();
+	mcCountsMutex.Unlock();
 	szMkdocsFile.Init();
 	if (FindDocsSite(&szMkdocsFile))
 	{
@@ -1000,12 +1010,15 @@ void CWorkspaceIndex::StartIndexing(void)
 	if (mapsJobs.NumElements() == 0)
 	{
 		IndexPages();
-		mcIndexMutex.Lock();
+		mcCountsMutex.Lock();
 		mbPagesIndexed = true;
 		miIndexEnd = GetDebugTickCount();
-		mcIndexMutex.Unlock();
+		mcCountsMutex.Unlock();
 	}
 
+	mcCountsMutex.Lock();
+	muiToIndex = mapsJobs.NumElements();
+	mcCountsMutex.Unlock();
 	mcJobs.Init(miThreads);
 	mbJobs = true;
 	for (i = 0; i < mapsJobs.NumElements(); i++)
@@ -1094,9 +1107,9 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	bool					bNoGCCHeaders;
 	CChars					szNoGCCHeaders;
 
-	mcIndexMutex.Lock();
+	mcCountsMutex.Lock();
 	bCancelled = mbCancelled;
-	mcIndexMutex.Unlock();
+	mcCountsMutex.Unlock();
 	if (bCancelled)
 	{
 		return;
@@ -1144,8 +1157,10 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 			*piJob = (int32)psJob->uiIndex;
 		}
 	}
+	mcIndexMutex.Unlock();
 
 	//What it couldn't include (a header's problem is the same in every unit that includes it, so it is kept once).
+	mcCountsMutex.Lock();
 	if (!szErrors.Empty())
 	{
 		muiProblemUnits++;
@@ -1167,9 +1182,9 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	}
 	muiIndexed++;
 	uiIndexed = muiIndexed;
-	uiToIndex = mapsJobs.NumElements();
+	uiToIndex = muiToIndex;
 	bLast = uiIndexed == uiToIndex;
-	mcIndexMutex.Unlock();
+	mcCountsMutex.Unlock();
 	szNoGCCHeaders.Kill();
 
 	UnitIndexed(psJob->szFileName.Text(), uiIndexed, uiToIndex);
@@ -1178,10 +1193,10 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	if (bLast)
 	{
 		IndexPages();
-		mcIndexMutex.Lock();
+		mcCountsMutex.Lock();
 		mbPagesIndexed = true;
 		miIndexEnd = GetDebugTickCount();
-		mcIndexMutex.Unlock();
+		mcCountsMutex.Unlock();
 	}
 
 	aszErrors.Kill();
@@ -1329,9 +1344,9 @@ bool CWorkspaceIndex::IsIndexing(void)
 {
 	bool	bIndexing;
 
-	mcIndexMutex.Lock();
-	bIndexing = (muiIndexed < mapsJobs.NumElements()) || !mbPagesIndexed;
-	mcIndexMutex.Unlock();
+	mcCountsMutex.Lock();
+	bIndexing = (muiIndexed < muiToIndex) || !mbPagesIndexed;
+	mcCountsMutex.Unlock();
 	return bIndexing;
 }
 
@@ -1357,10 +1372,10 @@ void CWorkspaceIndex::WaitForIndexing(void)
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::GetIndexingProgress(size* puiIndexed, size* puiToIndex)
 {
-	mcIndexMutex.Lock();
+	mcCountsMutex.Lock();
 	*puiIndexed = muiIndexed;
-	*puiToIndex = mapsJobs.NumElements();
-	mcIndexMutex.Unlock();
+	*puiToIndex = muiToIndex;
+	mcCountsMutex.Unlock();
 }
 
 
@@ -1374,14 +1389,14 @@ void CWorkspaceIndex::TakeIndexingProblems(CArrayChars* paszDest)
 {
 	size	i;
 
-	mcIndexMutex.Lock();
+	mcCountsMutex.Lock();
 	for (i = 0; i < maszProblems.NumElements(); i++)
 	{
 		paszDest->Add(maszProblems.GetText(i));
 	}
 	maszProblems.Kill();
 	maszProblems.Init();
-	mcIndexMutex.Unlock();
+	mcCountsMutex.Unlock();
 }
 
 
@@ -1394,9 +1409,9 @@ size CWorkspaceIndex::NumIndexingProblemUnits(void)
 {
 	size	uiUnits;
 
-	mcIndexMutex.Lock();
+	mcCountsMutex.Lock();
 	uiUnits = muiProblemUnits;
-	mcIndexMutex.Unlock();
+	mcCountsMutex.Unlock();
 	return uiUnits;
 }
 
@@ -1478,9 +1493,9 @@ int64 CWorkspaceIndex::GetIndexingMilliseconds(void)
 {
 	int64	iMilliseconds;
 
-	mcIndexMutex.Lock();
+	mcCountsMutex.Lock();
 	iMilliseconds = (miIndexEnd >= 0) ? (miIndexEnd - miIndexStart) : -1;
-	mcIndexMutex.Unlock();
+	mcCountsMutex.Unlock();
 	return iMilliseconds;
 }
 
@@ -1723,8 +1738,10 @@ void CWorkspaceIndex::Reset(void)
 	mcProjectsMutex.Unlock();
 	mcIndexMutex.Lock();
 	KillPages();
-	mbPagesIndexed = true;
 	mcIndexMutex.Unlock();
+	mcCountsMutex.Lock();
+	mbPagesIndexed = true;
+	mcCountsMutex.Unlock();
 	mbProjectFiles = false;
 }
 

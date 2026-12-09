@@ -167,9 +167,9 @@ void CIDECodeModel::ProcessEditedFiles(CArrayIDEEditedFiles* papsFiles, bool bNo
 		mcEdits.Init(1);
 		mbEdits = true;
 	}
-	mcIndexMutex.Lock();
+	mcEditsMutex.Lock();
 	mbEditsBusy = true;
-	mcIndexMutex.Unlock();
+	mcEditsMutex.Unlock();
 	mcEdits.Run(&IDEEditsJob, this);
 }
 
@@ -191,9 +191,9 @@ void CIDECodeModel::RunEditsThread(void)
 	{
 		ProcessEditedFile(mapsEdited.GetPtr(i));
 	}
-	mcIndexMutex.Lock();
+	mcEditsMutex.Lock();
 	mbEditsBusy = false;
-	mcIndexMutex.Unlock();
+	mcEditsMutex.Unlock();
 }
 
 
@@ -228,11 +228,11 @@ size CIDECodeModel::RunEditsJob(JobFunction fJob, void* pvData)
 	}
 	mfEditsJob = fJob;
 	mpvEditsJobData = pvData;
-	mcIndexMutex.Lock();
+	mcEditsMutex.Lock();
 	mbEditsBusy = true;
 	muiEditsJobs++;
 	uiJob = muiEditsJobs;
-	mcIndexMutex.Unlock();
+	mcEditsMutex.Unlock();
 	mcEdits.Run(&IDEEditsOtherJob, this);
 	return uiJob;
 }
@@ -250,10 +250,10 @@ void CIDECodeModel::RunEditsThreadJob(void)
 		ThreadSleep(miEditsDelay);
 	}
 	mfEditsJob(mpvEditsJobData);
-	mcIndexMutex.Lock();
+	mcEditsMutex.Lock();
 	mbEditsBusy = false;
 	muiEditsJobsDone++;
-	mcIndexMutex.Unlock();
+	mcEditsMutex.Unlock();
 }
 
 
@@ -267,9 +267,9 @@ bool CIDECodeModel::IsEditsJobDone(size uiJob)
 {
 	bool	bDone;
 
-	mcIndexMutex.Lock();
+	mcEditsMutex.Lock();
 	bDone = muiEditsJobsDone >= uiJob;
-	mcIndexMutex.Unlock();
+	mcEditsMutex.Unlock();
 	return bDone;
 }
 
@@ -311,9 +311,9 @@ bool CIDECodeModel::IsProcessingEditedFiles(void)
 {
 	bool	bBusy;
 
-	mcIndexMutex.Lock();
+	mcEditsMutex.Lock();
 	bBusy = mbEditsBusy;
-	mcIndexMutex.Unlock();
+	mcEditsMutex.Unlock();
 	return bBusy;
 }
 
@@ -328,9 +328,9 @@ bool CIDECodeModel::HasEditedFiles(void)
 {
 	bool	bWaiting;
 
-	mcIndexMutex.Lock();
+	mcEditsMutex.Lock();
 	bWaiting = mapsEdited.NumElements() > 0;
-	mcIndexMutex.Unlock();
+	mcEditsMutex.Unlock();
 	return bWaiting;
 }
 

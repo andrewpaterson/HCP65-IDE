@@ -248,12 +248,13 @@ protected:
 	THREAD_ROLE(Edits);
 	CWorkerThreadJobs	mcEdits;				//The edits thread: one, working out the edited files away from the UI thread.
 	bool				mbEdits;				//It has been started.
-	CArrayIDEEditedFiles	mapsEdited;			//The files given it, until they are taken.
-	bool				mbEditsBusy;			//Under the index mutex.
+	CArrayIDEEditedFiles	mapsEdited;			//The files given it, until they are taken: its count with mcEditsMutex.
+	CMutex				mcEditsMutex;			//Whether the edits thread is busy and its jobs' counts, asked on the UI thread's
+	bool				mbEditsBusy;			//ticks: never behind the index's mutex, which the edits thread's merge holds.
 	int					miEditsDelay;			//Milliseconds the edits thread waits before it starts, for checking.
 	JobFunction			mfEditsJob;				//Something else the edits thread is doing (RunEditsJob), with its data,
 	void*				mpvEditsJobData;
-	size				muiEditsJobs;			//how many such it has been given, and how many it has finished: under the index mutex.
+	size				muiEditsJobs;			//how many such it has been given, and how many it has finished: with mcEditsMutex.
 	size				muiEditsJobsDone;
 
 public:

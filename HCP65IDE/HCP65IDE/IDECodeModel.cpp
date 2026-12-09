@@ -198,6 +198,7 @@ void CIDECodeModel::Init(CBuildWorkspace* pcWorkspace)
 
 	mbEdits = false;
 	mapsEdited.Init();
+	mcEditsMutex.Init();
 	mbEditsBusy = false;
 	mfEditsJob = NULL;
 	mpvEditsJobData = NULL;
@@ -221,6 +222,7 @@ void CIDECodeModel::Kill(void)
 		mbEdits = false;
 	}
 	mapsEdited.Kill();
+	mcEditsMutex.Kill();
 	CWorkspaceIndex::Kill();
 }
 

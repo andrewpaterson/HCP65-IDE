@@ -3,6 +3,9 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/NativeThread.h"
+#include "BaseLib/Atomic.h"
+#include "BaseLib/Timer.h"
 #include "BuildLib/BuildWorkspace.h"
 #include "IndexLib/WorkspaceIndex.h"
 #include "IndexLib/SystemHeaders.h"
@@ -668,6 +671,97 @@ void TestWorkspaceIndexThreadMarks(void)
 }
 
 
+//A workspace index whose test holds the index's mutex, as a merge or an analysis does.
+class CTestHeldIndex : public CWorkspaceIndex
+{
+public:
+	void	LockIndex(void) { mcIndexMutex.Lock(); }
+	void	UnlockIndex(void) { mcIndexMutex.Unlock(); }
+};
+
+
+//What the progress asked from another thread answered.
+struct STestHeldIndexProgress
+{
+	CTestHeldIndex*	pcIndex;
+	size			uiIndexed;
+	size			uiToIndex;
+	bool			bIndexing;
+	size			uiProblemUnits;
+	int64			iMilliseconds;
+	int32			iAnswered;		//1 once all were answered (AtomicStore).
+};
+
+
+static void TestWorkspaceIndexAskProgress(void* pvData)
+{
+	STestHeldIndexProgress*	psProgress;
+	CArrayChars				aszProblems;
+
+	psProgress = (STestHeldIndexProgress*)pvData;
+	psProgress->pcIndex->GetIndexingProgress(&psProgress->uiIndexed, &psProgress->uiToIndex);
+	psProgress->bIndexing = psProgress->pcIndex->IsIndexing();
+	psProgress->uiProblemUnits = psProgress->pcIndex->NumIndexingProblemUnits();
+	psProgress->iMilliseconds = psProgress->pcIndex->GetIndexingMilliseconds();
+	aszProblems.Init();
+	psProgress->pcIndex->TakeIndexingProblems(&aszProblems);
+	aszProblems.Kill();
+	AtomicStore(&psProgress->iAnswered, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The indexing's progress, problems and time are answered while another
+// thread holds the index's mutex: the IDE's UI thread asks them on every
+// tick, and an analysis holds the index for half a minute
+// (IndexLockPlan.txt A3).  Asked of a thread that waited, the answers
+// would come only once the mutex was let go, after the 10 s given.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexProgressWhileHeld(void)
+{
+	CBuildWorkspace			cWorkspace;
+	CTestHeldIndex			cIndex;
+	STestHeldIndexProgress	sProgress;
+	CNativeThread			cThread;
+	int64					iStart;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_THREAD_MARKS));
+	cIndex.Init(&cWorkspace);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+
+	memset(&sProgress, 0, sizeof(sProgress));
+	sProgress.pcIndex = &cIndex;
+	sProgress.bIndexing = true;
+	sProgress.iMilliseconds = -1;
+
+	cIndex.LockIndex();
+	cThread.Init();
+	AssertTrue(cThread.Start(&TestWorkspaceIndexAskProgress, &sProgress));
+	iStart = GetDebugTickCount();
+	while ((AtomicLoad(&sProgress.iAnswered) == 0) && (GetDebugTickCount() - iStart < 10000))
+	{
+		ThreadSleep(1);
+	}
+	AssertInt(1, AtomicLoad(&sProgress.iAnswered));
+	cIndex.UnlockIndex();
+	cThread.Join();
+	cThread.Kill();
+
+	AssertSize(2, sProgress.uiToIndex);
+	AssertSize(2, sProgress.uiIndexed);
+	AssertFalse(sProgress.bIndexing);
+	AssertSize(0, sProgress.uiProblemUnits);
+	AssertTrue(sProgress.iMilliseconds >= 0);
+
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -679,6 +773,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexSourceFiles();
 	TestWorkspaceIndexSample();
 	TestWorkspaceIndexThreadMarks();
+	TestWorkspaceIndexProgressWhileHeld();
 	TestWorkspaceIndexConfiguration();
 	TestWorkspaceIndexTarget();
 	TestWorkspaceIndexNoGCCHeaders();

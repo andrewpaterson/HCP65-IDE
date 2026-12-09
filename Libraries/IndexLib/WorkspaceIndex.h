@@ -163,26 +163,31 @@ protected:
 	CMutex						mcProjectsMutex;		//The projects, their libraries and units are made one thread at a time.
 
 	CCPPIndex					mcIndex;
-	CMutex						mcIndexMutex;			//The index and the counts.
+	CMutex						mcIndexMutex;			//The index, the includers and the pages.
 	THREAD_ROLE(Indexing);
 	CWorkerThreadJobs			mcJobs;
 	bool						mbJobs;
 	int							miThreads;				//The worker threads StartIndexing runs (SetThreads).
-	CArrayWorkspaceIndexJobs	mapsJobs;
-	size						muiIndexed;
+	CArrayWorkspaceIndexJobs	mapsJobs;				//Made and freed on the thread that starts and stops the indexing, never while a job runs.
 	size						muiIndexings;			//How many times the index has been started (StartIndexing).
-	bool						mbCancelled;			//The jobs not started yet do nothing (KillJobs).
 	CHashMapString<int32>		mcIncluders;			//A file to the first indexed unit that included it (the job's index).
+	CArrayChars					maszUnparsed;			//The units whose last parse had errors, by full path (with mcUnparsedMutex): no
+	CMutex						mcUnparsedMutex;		//check sees what the parser skipped (GetUnparsedUnits).
+
+	//The indexing's progress, asked on every tick of the IDE's UI thread, so with a mutex of their own: never waiting
+	//for the index's, which a merge or an analysis holds.  Taken after mcIndexMutex when both are, never before it.
+	CMutex						mcCountsMutex;
+	size						muiIndexed;				//The units indexed,
+	size						muiToIndex;				//of these (mapsJobs' count once they are all made).
+	bool						mbCancelled;			//The jobs not started yet do nothing (KillJobs).
 	CArrayChars					maszProblems;			//What the units indexed couldn't include, each once, until taken (TakeIndexingProblems).
 	CHashSetString<>			mcProblems;				//Every one found since the index was started.
 	size						muiProblemUnits;		//How many units had any.
-	CArrayChars					maszUnparsed;			//The units whose last parse had errors, by full path (with mcUnparsedMutex): no
-	CMutex						mcUnparsedMutex;		//check sees what the parser skipped (GetUnparsedUnits).
 	int64						miIndexStart;			//When the index was started (GetDebugTickCount),
 	int64						miIndexEnd;				//and when its last unit was done, -1 until then.
+	bool						mbPagesIndexed;			//The pages' references are resolved; false from StartIndexing until then.
 
 	CArrayWorkspacePages		mapsPages;				//The workspace's documentation pages (with mcIndexMutex).
-	bool						mbPagesIndexed;			//Their references are resolved; false from StartIndexing until then.
 	CSymbolTable				mcSiteTable;			//The website's symbol table, for what the workspace doesn't have,
 	CArrayChars					maszSiteFiles;			//the files its references can name,
 	CChars						mszSiteRoot;			//the folder they are relative to (ending in a separator),

@@ -300,6 +300,17 @@ preview ([`CIDECodeModel::ParsePage`]): IndexLib's [`CMarkdownParser`] reads it 
 page's resolve found for it on that line (its kind, the line it goes to, or its error).  The [`CMarkdownDocument`]
 goes to the UI thread with the highlights, which gives it to the tab's preview ([Editing](editing.md#the-markdown-preview)).
 
+## The index's locks
+
+The index, the includers and the pages are behind one mutex, which the indexing threads and the edits thread hold
+only to merge what they parsed (the parse is done outside it).  What the UI thread asks on every tick has mutexes of
+its own, so a tick never waits for the index ([`HCP65IDE/IndexLockPlan.txt`] part A, 2026-12-09): the indexing's
+progress, problems and time ([`CWorkspaceIndex::IsIndexing`], [`CWorkspaceIndex::GetIndexingProgress`]) are behind
+`mcCountsMutex`, and whether the edits thread is busy and its jobs' counts
+([`CIDECodeModel::IsProcessingEditedFiles`], [`CIDECodeModel::IsEditsJobDone`]) behind `mcEditsMutex`.  Before, they
+shared the index's mutex, and the IDE stopped answering while Analyse Solution held it.  Where both are taken the
+index's comes first.  TestIndexLib asks the counts while another thread holds the index (TestWorkspaceIndexProgressWhileHeld).
+
 ## Queries
 
 [`CIDECodeModel`] answers the IDE's features from the index, copying places out of it ([`SIDELocation`]) so nothing
