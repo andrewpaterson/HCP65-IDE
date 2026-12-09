@@ -668,14 +668,28 @@ void CWorkspaceIndex::NoteParse(const char* szFileName, bool bErrors)
 //////////////////////////////////////////////////////////////////////////
 SWorkspaceIndexJob* CWorkspaceIndex::FindIncluder(const char* szFileName)
 {
-	int32*	piJob;
-	int32	iJob;
+	SWorkspaceIndexJob*	psJob;
 
 	mcIndexMutex.Lock();
-	piJob = mcIncluders.Get(szFileName);
-	iJob = piJob ? *piJob : -1;
+	psJob = FindIncluderHeld(szFileName);
 	mcIndexMutex.Unlock();
-	return (iJob >= 0) ? mapsJobs.GetPtr((size)iJob) : NULL;
+	return psJob;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindIncluder, called with the index's mutex held (the Analyse command's
+// checks run with it held: the mutex isn't re-entrant, so FindIncluder
+// there waited on its own thread for ever).
+//
+//////////////////////////////////////////////////////////////////////////
+SWorkspaceIndexJob* CWorkspaceIndex::FindIncluderHeld(const char* szFileName)
+{
+	int32*	piJob;
+
+	piJob = mcIncluders.Get(szFileName);
+	return ((piJob != NULL) && (*piJob >= 0)) ? mapsJobs.GetPtr((size)*piJob) : NULL;
 }
 
 

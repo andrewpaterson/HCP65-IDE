@@ -146,7 +146,7 @@ void CLayerViolation::FindEdges(void)
 		if ((uiFrom != WORKSPACE_NO_PROJECT) && mpcAnalysis->GetFileTexts()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 		{
 			asIncludes.Init();
-			mpcWorkspace->FindIncludesIn(szFileName, szText, &asIncludes);
+			mpcWorkspace->FindIncludesInHeld(szFileName, szText, &asIncludes);
 			for (j = 0; j < asIncludes.NumElements(); j++)
 			{
 				psInclude = asIncludes.Get(j);

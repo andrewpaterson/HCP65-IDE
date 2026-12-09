@@ -373,7 +373,7 @@ CIncludeGraph* CAnalysis::GetIncludeGraph(void)
 	if (!mpcIncludeGraph)
 	{
 		mpcIncludeGraph = NewMalloc<CIncludeGraph>();
-		mpcIncludeGraph->Init(mpcWorkspace, mpcTexts);
+		mpcIncludeGraph->InitHeld(mpcWorkspace, mpcTexts);
 	}
 	return mpcIncludeGraph;
 }

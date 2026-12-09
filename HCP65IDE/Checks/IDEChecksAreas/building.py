@@ -35,15 +35,20 @@ ANALYSIS_COPIED = r'Copied\.cpp:%d:1: warning: \[DuplicatedCode\] %s\'s body is 
 ANALYSIS_UNUSED = r'Analysed\.cpp:%d:12: warning: \[UnusedStaticFunction\] %s\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$'
 
 
-def MakeAnalysisCopy(szCounts=None):
+def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False):
 	#A copy of Input/Analysis, so the counts a run keeps beside its solution (Analysis.analysis) are its own; szCounts
-	#is a last run's, written there first.
+	#is a last run's, written there first.  With bUnlistedHeader Analysed.cpp #includes, at its end, a header that isn't
+	#an item of the project (Unlisted.h, which #includes another, Deeper.h).
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
 	szFolder = os.path.join(szRoot, 'Analysis')
 	shutil.copytree(os.path.join(HERE, 'Input', 'Analysis'), szFolder)
 	if szCounts is not None:
 		open(os.path.join(szFolder, 'Analysis.analysis'), 'w').write(szCounts)
+	if bUnlistedHeader:
+		open(os.path.join(szFolder, 'Unlisted.h'), 'w', newline='\n').write('#ifndef UNLISTED_H\n#define UNLISTED_H\n#include "Deeper.h"\n#endif\n')
+		open(os.path.join(szFolder, 'Deeper.h'), 'w', newline='\n').write('#ifndef DEEPER_H\n#define DEEPER_H\n#endif\n')
+		open(os.path.join(szFolder, 'Analysed.cpp'), 'a', newline='\n').write('#include "Unlisted.h"\n')
 	return {'SOLUTION': os.path.join(szFolder, 'Analysis.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
@@ -763,6 +768,12 @@ CHECKS = [
 		[r'^Analyse Solution runs when the index is up to date\.$', ANALYSIS_UNUSED % (2, 'Unused'),
 		 r'^Analysed 2 files: 3 warnings, 2 for review, 2 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 1, last run 2, 2 suppressed$'], [r'Dead\(\) is static', r'ERROR']),
+	('analyse-unlisted-header', dict(MakeAnalysisCopy(bUnlistedHeader=True), **{
+		#The include checks read the #includes of a header no project has as an item, so look for them as the project
+		#of the unit that included it: with the index's mutex the run already holds (FindIncludesInHeld).  Asking for
+		#the mutex again waited on the IDE's own thread for ever (2026-12-08, LogiCim).
+		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),
+		[ANALYSIS_UNUSED % (2, 'Unused'), r'^Analysed \d+ files: '], [r'ERROR']),
 	('settings-tab', {
 		#Tab goes round the dialog from the filter: the list, its buttons, OK and Cancel, its pages and back to the filter.
 		'DIALOG_ANSWER': 'Cancel', 'DIALOG_KEYS': 'tab,tab,tab,tab,tab,tab,tab,tab,tab,backtab,backtab', 'DEBUG': 'command:File.Settings,answered:1'},

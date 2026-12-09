@@ -251,6 +251,7 @@ public:
 
 	bool			FindIncludeFile(size uiProject, const char* szIncluder, const char* szName, bool bSystem, CChars* pszDest);
 	size			FindIncludesIn(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest);
+	size			FindIncludesInHeld(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest);
 	bool			MakeIncludeName(const char* szIncluder, const char* szTarget, CChars* pszDest);
 	size			FindNeeds(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
 	size			FindNeedsHeld(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
@@ -264,6 +265,7 @@ protected:
 	virtual void			UnitParsed(const char* szFileName, CParsedUnit* pcUnit);
 	void					GatherUnit(CParsedUnit* pcUnit, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
 	SWorkspaceIndexJob*		FindIncluder(const char* szFileName);
+	SWorkspaceIndexJob*		FindIncluderHeld(const char* szFileName);
 	CTranslationUnit*		AddUnit(size uiProject, const char* szFileName);
 	CProject*				GetProject(size uiProject);
 	CArrayChars*			FindGCCDirectories(void);
@@ -275,6 +277,8 @@ protected:
 	void					AddTargetDefines(size uiProject, CVcxConfiguration* pcConfiguration, CConfig* pcConfig);
 	CBuildConfiguration*	FindProjectBuildConfiguration(size uiProject);
 	size					FindIncludeProject(const char* szIncluder);
+	size					FindIncludeProjectHeld(const char* szIncluder);
+	size					FindIncludesInProject(size uiProject, const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest);
 	void					GetIncludeDirectories(size uiProject, const char* szIncluder, bool bSystem, CArrayChars* paszDest);
 	int						FindDeclaringFile(CCPPIndexSymbol* pcSymbol);
 	bool					AddLibc65(size uiProject, CBuildConfiguration* pcBuild, CProject* pcProject);

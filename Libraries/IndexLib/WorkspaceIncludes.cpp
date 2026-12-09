@@ -315,18 +315,34 @@ void CWorkspaceIndex::GetIncludeDirectories(size uiProject, const char* szInclud
 //////////////////////////////////////////////////////////////////////////
 size CWorkspaceIndex::FindIncludeProject(const char* szIncluder)
 {
-	CChars	szUnit;
-	size	uiProject;
+	SWorkspaceIndexJob*	psJob;
+	size				uiProject;
 
 	uiProject = FindProjectOfFile(szIncluder);
 	if (uiProject == WORKSPACE_NO_PROJECT)
 	{
-		szUnit.Init();
-		if (!GetIncluder(szIncluder, &uiProject, &szUnit))
-		{
-			uiProject = WORKSPACE_NO_PROJECT;
-		}
-		szUnit.Kill();
+		psJob = FindIncluder(szIncluder);
+		uiProject = psJob ? psJob->uiProject : WORKSPACE_NO_PROJECT;
+	}
+	return uiProject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindIncludeProject, called with the index's mutex held.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::FindIncludeProjectHeld(const char* szIncluder)
+{
+	SWorkspaceIndexJob*	psJob;
+	size				uiProject;
+
+	uiProject = FindProjectOfFile(szIncluder);
+	if (uiProject == WORKSPACE_NO_PROJECT)
+	{
+		psJob = FindIncluderHeld(szIncluder);
+		uiProject = psJob ? psJob->uiProject : WORKSPACE_NO_PROJECT;
 	}
 	return uiProject;
 }
@@ -708,12 +724,35 @@ bool CWorkspaceIndex::IsTestData(const char* szFileName)
 //////////////////////////////////////////////////////////////////////////
 size CWorkspaceIndex::FindIncludesIn(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest)
 {
+	return FindIncludesInProject(FindIncludeProject(szFileName), szFileName, szText, pasDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindIncludesIn, called with the index's mutex held (the Analyse
+// command's checks run with it held).
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::FindIncludesInHeld(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest)
+{
+	return FindIncludesInProject(FindIncludeProjectHeld(szFileName), szFileName, szText, pasDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindIncludesIn's work, its #includes looked for as project uiProject's
+// (FindIncludeProject).
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::FindIncludesInProject(size uiProject, const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasDest)
+{
 	CArrayIncludeDirectives		asDirectives;
 	SIncludeDirective*			psDirective;
 	SWorkspaceInclude*			psInclude;
 	CChars						szName;
 	const char*					szNewLine;
-	size						uiProject;
 	size						uiLength;
 	size						uiLine;
 	size						uiNext;
@@ -727,7 +766,6 @@ size CWorkspaceIndex::FindIncludesIn(const char* szFileName, const char* szText,
 	int							iGuardDepth;
 
 	uiLength = strlen(szText);
-	uiProject = FindIncludeProject(szFileName);
 	asDirectives.Init();
 	FindIncludeDirectives(szText, uiLength, &asDirectives);
 
@@ -1058,6 +1096,20 @@ void CIncludeGraph::Init(CWorkspaceIndex* pcIndex, CWorkspaceFileTexts* pcTexts)
 	mpcIndex = pcIndex;
 	mpcTexts = pcTexts;
 	masFiles.Init();
+	mbIndexHeld = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As Init, for a graph read while its owner holds the index's mutex (the
+// Analyse command's checks).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIncludeGraph::InitHeld(CWorkspaceIndex* pcIndex, CWorkspaceFileTexts* pcTexts)
+{
+	Init(pcIndex, pcTexts);
+	mbIndexHeld = true;
 }
 
 
@@ -1160,7 +1212,14 @@ void CIncludeGraph::Read(int iFile)
 	if (mpcTexts->GetFileText(szFileName.Text(), &cFile, &szText, &uiLength))
 	{
 		asIncludes.Init();
-		mpcIndex->FindIncludesIn(szFileName.Text(), szText, &asIncludes);
+		if (mbIndexHeld)
+		{
+			mpcIndex->FindIncludesInHeld(szFileName.Text(), szText, &asIncludes);
+		}
+		else
+		{
+			mpcIndex->FindIncludesIn(szFileName.Text(), szText, &asIncludes);
+		}
 		for (i = 0; i < asIncludes.NumElements(); i++)
 		{
 			psInclude = asIncludes.Get(i);

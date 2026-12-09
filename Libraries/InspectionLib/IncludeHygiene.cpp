@@ -175,7 +175,7 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 		return;
 	}
 	asIncludes.Init();
-	mpcWorkspace->FindIncludesIn(szFileName, szText, &asIncludes);
+	mpcWorkspace->FindIncludesInHeld(szFileName, szText, &asIncludes);
 	aiNodes.Init();
 	aiCredits.Init();
 	for (j = 0; j < asIncludes.NumElements(); j++)

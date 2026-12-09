@@ -55,7 +55,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CSharedPool`] | A thread object waited for from two threads. |
 | [`CLockConsistency`] | A field used on two threads with no lock held at both. |
 | [`CSourceLines`] | Source files' lines, read once, for the checks that read what the index doesn't keep. |
-| [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added. |
+| [`CIDECodeModel::Analyse`] | The run in the IDE, with the index locked and the units that didn't parse added.  The index's mutex isn't re-entrant, so the checks ask the index only through what doesn't take it: the `Held` forms ([`CWorkspaceIndex::FindNeedsHeld`], [`CWorkspaceIndex::FindWrittenNamesHeld`], [`CWorkspaceIndex::FindIncludesInHeld`]) and the include graph made with [`CIncludeGraph::InitHeld`].  One that takes it waits on the IDE's own thread for ever. |
 | [`CIDEBuilding::Analyse`] | The Build.Analyse command: it waits for the index to be up to date, then writes the run to the Build tab. |
 | `hcp65index -analyse` | The same run from the command line, after indexing the solutions cold. |
 | [`CWorkspaceIndex::GetUnparsedUnits`] | The units whose last parse had errors, for the summary. |

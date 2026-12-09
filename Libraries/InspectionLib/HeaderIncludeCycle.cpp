@@ -239,7 +239,7 @@ int32 CHeaderIncludeCycle::FindIncludeLine(const char* szFileName, const char* s
 	if (mpcAnalysis->GetFileTexts()->GetFileText(szFileName, &cFile, &szText, &uiLength))
 	{
 		asIncludes.Init();
-		mpcAnalysis->GetWorkspace()->FindIncludesIn(szFileName, szText, &asIncludes);
+		mpcAnalysis->GetWorkspace()->FindIncludesInHeld(szFileName, szText, &asIncludes);
 		for (i = 0; (i < asIncludes.NumElements()) && (iLine == -1); i++)
 		{
 			if (StringInsensitiveCompare(asIncludes.Get(i)->szFileName.Text(), szIncluded) == 0)
