@@ -10,27 +10,39 @@ says how many changed:
 - **An `#include` nothing the file names comes from is removed.**  What the file names, and which file declares each thing,
   is the index's answer.  A thing declared in a header an `#include` only reaches through the headers it includes counts
   for that `#include`, if the file doesn't include the header itself.  One whose macros the file uses is kept (the macros
-  are read from the texts).  A name a macro's body gives its expansions counts in the macro's own file; an `#include`
-  that brings something whose name the file writes, though not in code the index sees (a macro never expanded, code an
-  `#if` leaves out), is kept too.
+  are read from the texts).  A name a macro's body gives its expansions counts in the macro's own file, and so does a
+  macro another macro's body uses: the macro's header is given the `#include` it lacks ("`MB` comes from it
+  (`SCRATCH_PAD_CHUNK_SIZE`'s body)"), and until it has it, a file that expands the macro keeps the `#include` the inner
+  macro comes from ("kept, `MB` comes from it, through `SCRATCH_PAD_CHUNK_SIZE`").  An `#include` that brings something
+  whose name the file writes, though not in code the index sees (a macro never expanded, code an `#if` leaves out), is
+  kept too.
 - **An `#include` only classes come from, each named only as a pointer or a reference, becomes their forward
   declarations** (`class CGauge;`), written two lines below the `#include`s, with any the file has there already.  This is
   done in `.cpp` files too, not only headers.  Each is tried in the file's check first: if the file uses the whole class
   (converts a pointer to its base's, deletes it, names a member, measures it, in a macro too), the `#include` stays,
   "a forward declaration doesn't do".
 - **A header that declares something the file names, and that none of its `#include`s reaches, is given an `#include`.**
-  (The file compiled only because whoever included it had the header first.)  Only headers of the solution.
+  (The file compiled only because whoever included it had the header first.)  Only headers of the solution, and only
+  with a spelling the file's own project's include directories find; with none it isn't added, and the status says so
+  ("not given `#include` of X: its project's include directories don't find it").  A name the file declares itself
+  with a `typedef` or an alias, or a member of one, is never a reason to add one, though another header declares a
+  class of that name.  Each `#include` added is tried in the file's check, the last first, and one the file has an
+  error with that it hasn't without isn't added ("not added").
 - **A name the file's check doesn't know, that one header of the solution declares, gets that header's `#include`**: type
   the name, then Ctrl+Alt+O.
 
 A header's `#include` that goes may be what brought a name to the files that include the header: each of those that names
 something it brought, and no longer reaches its header, is given its own `#include` of that header.  Those files are shown
-first, with what each will get (Problems Detected), and Cancel changes nothing.
+first, with what each will get (Problems Detected), and Cancel changes nothing.  One whose project's include directories
+don't find the header can't be given it, so the header keeps its `#include` ("kept, it brings Lamp.h to Dim.cpp, whose
+build doesn't find it to `#include` it itself").
 
 Then the file is checked as it would be, and a header in the units that include it too, the nearest first (20 of them;
-Settings' [Refactoring](../settings.md#refactoring) page says how many, 0 for all).  If one has more errors than it had,
-the `#include`s that went are tried back one at a time, and those it needs are kept (a header that needs another before
-it), saying which file didn't compile without it.
+Settings' [Refactoring](../settings.md#refactoring) page says how many, 0 for all; when fewer were checked than include
+it, the status says so: "checked in 20 of 33 files that `#include` it").  If one has an error it hadn't, the `#include`s
+that went are tried back one at a time, and those it needs are kept (a header that needs another before it), saying
+which file didn't compile without it.  The errors are compared, not counted: an error the change takes away doesn't
+hide one it brings.
 
 ### The order
 
@@ -43,8 +55,8 @@ The `#include`s are put in order too (there is no command to sort them alone):
 3. then the headers of the file's own directory, as they are, a new one last.
 
 The file's own header stays where it is.  The lines sorted are the run the file's last `#include` is in, with nothing
-between them.  If the file has more errors with them in order (a header needs another before it), they are left in the
-order they are, and a new one goes after the last.
+between them.  If the file has an error with them in order that it hasn't now (a header needs another before it), they
+are left in the order they are, and a new one goes after the last.
 
 ### Left alone
 
@@ -68,4 +80,5 @@ solution of the project it is an item of.
 
 The compiler's own headers aren't followed, so `<>` `#include`s are never touched, and a header's `#include` that brings one
 to its includers stays.  A class template is never forward declared.  The files given an `#include` aren't checked
-themselves.
+themselves.  The check is the IDE's, not a build: where it reports an error in one of a call's arguments it doesn't
+check the call's other arguments, so an error there that the change brings isn't seen.
