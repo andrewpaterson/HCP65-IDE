@@ -203,8 +203,8 @@ says of the check.  What it is shown to check as the compiler does:
   `#!case TestCppSemanticPassMemberPointers`.
 - A pointer to a class only declared isn't a pointer to its base, as an argument, a variable's initialiser or past a
   `...`: what the class derives from isn't known until it is defined.  Defined, it is, and a pointer to it is still a
-  `void*`.  g++'s `NULL`, `__null`, is a null pointer constant, so a call with one is checked past it to its other
-  arguments `#!case TestCppSemanticPassIncompleteBase`.
+  `void*`.  g++'s `#!text NULL`, `__null`, is a null pointer constant, so a call with one is checked past it to its
+  other arguments `#!case TestCppSemanticPassIncompleteBase`.
 - An enum of chained enumerators is checked in a moment: an enumerator's value doesn't work out those before it
   again, which doubled the work with each `#!case TestCppSemanticPassEnumeratorChain`.
 - What a build would warn of is kept apart from what it can't compile ([`CCPPSemanticPass::GetWarnings`]): an

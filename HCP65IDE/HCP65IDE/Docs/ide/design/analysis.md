@@ -980,10 +980,9 @@ index's lock held over a wait for the edits thread) was found.  Sculpt and LogiC
 
 ## Threads
 
-The run is made on the window's thread, under the index's lock ([`CIDECodeModel::Analyse`]), and Analyse Solution
-waits first for the index to be made and for the open files' edits to be in it.  That is quick for one check over
-the index.  The checks that compare every function's text (AnalysisPlan.txt step 2, R1) will need a worker thread
-and the Build tab's progress bar, as a build has.
+The run is made on Analyse Solution's own thread ([`CIDECodeModel::StartAnalysis`]), with the index held shared, so
+the window goes on working beside it ([While it runs](../analysis.md#while-it-runs)); Analyse Solution waits first for
+the index to be made and for the open files' edits to be in it, and [`CIDECodeModel::CancelAnalysis`] stops it.
 
 ## What isn't done
 
