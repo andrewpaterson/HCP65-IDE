@@ -218,13 +218,15 @@ def DebuggingChecks(P):
 ]
 
 
-#TestBaseLib built for the W65C816 and run on the HCP65 (TestBaseLibOnHCP65Plan.txt T9): a copy of its solution beside
-#it (CommonLibraries/Tests/IDEChecks-<process>, so its paths up to the libraries, HCP65 and the base card hold) whose
-#main runs TestDate only, the smallest test.  Its build, its card (TestHCP65Lib's SDCard.img, so TestHCP65Lib must have
-#been run, with TESTBASE.EXE and the kernal put on it) and its shared run configuration, TestBaseLib HCP65 (INIT runs
-#TESTBASE.EXE in place of the shell), are TestBaseLib's.  Made just before a check that uses it, as it is a folder in
-#CommonLibraries, and gone when the run ends.
-TESTBASELIB = os.path.join(ROOT, 'CommonLibraries', 'Tests', 'TestBaseLib')
+#TestBaseLib built for the W65C816 and run on the HCP65 (TestBaseLibOnHCP65Plan.txt T9): a copy of HCP65's
+#TestBaseLibHCP65 beside it (HCP65/Tests/IDEChecks-<process>, so its paths up to CommonLibraries' TestBaseLib and
+#libraries, HCP65's and the base card hold) with its own copy of TestBaseLib's main, which runs TestDate only, the
+#smallest test; the other files are TestBaseLib's, where they are.  Its build, its card (TestHCP65Lib's SDCard.img, so
+#TestHCP65Lib must have been run, with TESTBASE.EXE and the kernal put on it) and its shared run configuration,
+#TestBaseLib HCP65 (INIT runs TESTBASE.EXE in place of the shell), are TestBaseLibHCP65's.  Made just before a check
+#that uses it, as it is a folder in HCP65, and gone when the run ends.
+TESTBASELIB = os.path.join(ROOT, 'HCP65', 'Tests', 'TestBaseLibHCP65')
+TESTBASELIB_MAIN = os.path.join(ROOT, 'CommonLibraries', 'Tests', 'TestBaseLib', 'TestBaseLib', 'TestBaseLib.cpp')
 TESTBASELIB_COPY = os.path.join(os.path.dirname(TESTBASELIB), 'IDEChecks-%d' % os.getpid())
 
 
@@ -232,18 +234,24 @@ def PrepareTestBaseLib():
 	shutil.rmtree(TESTBASELIB_COPY, True)
 	atexit.register(shutil.rmtree, TESTBASELIB_COPY, True)
 	shutil.copytree(TESTBASELIB, TESTBASELIB_COPY, ignore=shutil.ignore_patterns('Output', 'Listing', '*.hcp65user', '*.layout.user', '*.hcp65workspace'))
-	szMain = os.path.join(TESTBASELIB_COPY, 'TestBaseLib', 'TestBaseLib.cpp')
-	szText = open(szMain, newline='').read()
+	szText = open(TESTBASELIB_MAIN, newline='').read()
 	iStart = szText.index('\tTestPrimitiveTypes();')
 	iEnd = szText.index('\tNumberKill();')
-	open(szMain, 'w', newline='').write(szText[:iStart] + '\tTestDate();\n\tNumberInit();\n\n' + szText[iEnd:])
+	szProject = os.path.join(TESTBASELIB_COPY, 'TestBaseLibHCP65')
+	open(os.path.join(szProject, 'TestBaseLib.cpp'), 'w', newline='').write(szText[:iStart] + '\tTestDate();\n\tNumberInit();\n\n' + szText[iEnd:])
+	szVcxproj = os.path.join(szProject, 'TestBaseLibHCP65.vcxproj')
+	szText = open(szVcxproj, newline='', encoding='utf-8-sig').read()
+	szItem = '<ClCompile Include="..\\..\\..\\..\\CommonLibraries\\Tests\\TestBaseLib\\TestBaseLib\\TestBaseLib.cpp" />'
+	if szItem not in szText:
+		raise Exception(szVcxproj + ' has no ' + szItem)
+	open(szVcxproj, 'w', newline='', encoding='utf-8-sig').write(szText.replace(szItem, '<ClCompile Include="TestBaseLib.cpp" />'))
 
 
 def MakeTestBaseLib(szDebug):
 	#A run of the TestDate copy with the IDE's script szDebug, after choosing TestBaseLib HCP65 and building it.
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
-	return {'PREPARE': PrepareTestBaseLib, 'SOLUTION': os.path.join(TESTBASELIB_COPY, 'TestBaseLib.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'),
+	return {'PREPARE': PrepareTestBaseLib, 'SOLUTION': os.path.join(TESTBASELIB_COPY, 'TestBaseLibHCP65.sln'), 'RECENT': os.path.join(szRoot, 'Recent.xml'),
 			'OPEN': 'TestDate.cpp', 'EMULATOR': REFERENCE_EMULATOR, 'DEBUG': 'configuration:TestBaseLib HCP65,command:Build.Build,built,' + szDebug}
 
 

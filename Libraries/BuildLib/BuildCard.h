@@ -48,10 +48,10 @@ class CBuildConfiguration;
 //(the system card, with the kernal, INIT and the maths tables), and has host folders and files copied onto it, each a
 //Folder or a File:
 //
-//	<Card Image="TestBaseLib\Output\HCP65Card.img" Base="..\..\..\HCP65\...\Output\SDCard.img">
-//		<Program File="TestBaseLib\Output\$(Platform)\$(Configuration)\TESTBASE.EXE" Path="\TESTBASE\TESTBASE.EXE"/>
-//		<Folder Source="TestBaseLib\Input" Path="\TESTBASE\Input"/>
-//		<File Source="TestBaseLib\First.xml" Path="\TESTBASE\First.xml"/>
+//	<Card Image="TestBaseLibHCP65\Output\HCP65Card.img" Base="..\..\HCP65-Emulator\...\Output\SDCard.img">
+//		<Program File="Output\$(Platform)\$(Configuration)\TESTBASE.EXE" Path="\TESTBASE\TESTBASE.EXE"/>
+//		<Folder Source="..\..\..\CommonLibraries\Tests\TestBaseLib\TestBaseLib\Input" Path="\TESTBASE\Input"/>
+//		<File Source="..\..\..\CommonLibraries\Tests\TestBaseLib\TestBaseLib\First.xml" Path="\TESTBASE\First.xml"/>
 //	</Card>
 class CBuildCard
 {

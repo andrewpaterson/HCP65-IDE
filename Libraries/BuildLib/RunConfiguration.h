@@ -46,8 +46,8 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 //\OS\STARTUP.TXT is on the card for the run, a line each (<StartUp Line=""/>), and where the card a run made is kept
 //(KeepCard, written by the emulator as it closes: --keep-card), to look at what it wrote:
 //
-//	<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Card="TestBaseLib.hcp65card"
-//	                  KeepCard="TestBaseLib\Output\HCP65Kept.img">
+//	<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Card="TestBaseLibHCP65.hcp65card"
+//	                  KeepCard="TestBaseLibHCP65\Output\HCP65Kept.img">
 //		<StartUp Line="\OS\INIT.EXE"/>
 //		<StartUp Line="run \TESTBASE\TESTBASE.EXE"/>
 //	</RunConfiguration>

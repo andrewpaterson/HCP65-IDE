@@ -312,14 +312,15 @@ copy isn't the one built.
 ### Running a test suite on the HCP65
 
 A program that needs files of its own on the card, as a test suite does, has a card that starts each run as a copy
-of another and has host folders and files copied onto it.  This is
-`CommonLibraries/Tests/TestBaseLib/TestBaseLib.hcp65card`, shortened:
+of another and has host folders and files copied onto it.  CommonLibraries' TestBaseLib built for the HCP65 is
+HCP65's `HCP65/Tests/TestBaseLibHCP65`, a project of TestBaseLib's files where they are; its card,
+`HCP65/Tests/TestBaseLibHCP65/TestBaseLibHCP65.hcp65card`, shortened:
 
 ```xml
-<Card Image="TestBaseLib\Output\HCP65Card.img" Base="..\..\..\HCP65\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\SDCard.img">
+<Card Image="TestBaseLibHCP65\Output\HCP65Card.img" Base="..\..\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\SDCard.img">
 	<Program File="Output\$(Platform)\$(Configuration)\TESTBASE.EXE" Path="\TESTBASE\TESTBASE.EXE"/>
-	<Folder Source="TestBaseLib\Input" Path="\TESTBASE\Input"/>
-	<File Source="TestBaseLib\First.xml" Path="\TESTBASE\First.xml"/>
+	<Folder Source="..\..\..\CommonLibraries\Tests\TestBaseLib\TestBaseLib\Input" Path="\TESTBASE\Input"/>
+	<File Source="..\..\..\CommonLibraries\Tests\TestBaseLib\TestBaseLib\First.xml" Path="\TESTBASE\First.xml"/>
 </Card>
 ```
 
@@ -329,12 +330,12 @@ of another and has host folders and files copied onto it.  This is
 | `<Folder Source Path/>` | A folder on this computer copied onto the card at `Path`, with everything in it, in the order this computer lists it. |
 | `<File Source Path/>` | One file copied onto the card at `Path`. |
 
-Its run configuration, `CommonLibraries/Tests/TestBaseLib/.run/TestBaseLib HCP65.hcp65run`, says what
+Its run configuration, `HCP65/Tests/TestBaseLibHCP65/.run/TestBaseLib HCP65.hcp65run`, says what
 `\OS\STARTUP.TXT` is for the run and where the card is kept afterwards:
 
 ```xml
-<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Arguments="--machine Machines/Large.xml --fast" Card="TestBaseLib.hcp65card" KeepCard="TestBaseLib\Output\HCP65Kept.img">
-	<Load File="..\..\..\HCP65\Boot\Output\HCP65C816\Release\Boot.rom" Address="0x0"/>
+<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Arguments="--machine Machines/Large.xml --fast" Card="TestBaseLibHCP65.hcp65card" KeepCard="TestBaseLibHCP65\Output\HCP65Kept.img">
+	<Load File="..\..\Boot\Output\HCP65C816\Release\Boot.rom" Address="0x0"/>
 	<StartUp Line="\OS\INIT.EXE"/>
 	<StartUp Line="console uart"/>
 	<StartUp Line="run \TESTBASE\TESTBASE.EXE"/>
@@ -353,7 +354,8 @@ again for where it now is, as it does its other paths.
 
 A run needs TestHCP65Lib run first, as it makes the base card, and the kernal and the boot loader built
 (`Release|HCP65C816`): the card file and the run configuration take them from their `Output` folders.  The tests the
-`65` suites leave out are left out here too (the guards in `TestBaseLib.cpp`).  A failed assert stops the program
+`65` suites leave out are left out here too (the guards in `TestBaseLib.cpp`).  A test file added to TestBaseLib is
+added to TestBaseLibHCP65's project too.  A failed assert stops the program
 under the debugger, at the assert; run without it, the failure is counted and the run goes on to its totals, as
 `BASELIB_BREAK=0` does on the host.  On the Large machine the whole run passes: 263,857 asserts, none failed, exit
 code 0, about five and a half minutes built and run from the IDE (2026-12-04; HCP65-IDE's TestBaseLibOnHCP65Plan.txt,
