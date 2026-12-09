@@ -141,6 +141,14 @@ name is chosen for the workspace, and each solution builds its own solution conf
 user sees is on [Solutions and Workspaces](../solutions.md); the startup solution and project are on
 [Editing](editing.md).
 
+An MSVC or GCC build runs programs, MSBuild or g++ and make, a command at a time ([`CCommandBuild`]), each in a group
+of its own with everything it starts ([`CProcess::SetOwnGroup`]: a job object on Windows, a process group on Linux).
+Cancel asks the group to stop, a Ctrl+C on the program's console or SIGTERM, so MSBuild cancels as Visual Studio's
+Cancel does and make deletes the target it was making, then stops what is left outright after three seconds.  A build
+that ends by itself leaves what it started running: cl.exe's `mspdbsrv.exe` serves every build on the machine.
+MSBuild is run with `/nr:false`, so no worker process from an earlier build does this one's work outside its group
+(`IndexLockPlan.txt` part D).
+
 ## The Claude tab
 
 The Claude tab ([The Claude Tab](../claude-tab.md)) sends a request to Claude Code run headless, as GitLib runs

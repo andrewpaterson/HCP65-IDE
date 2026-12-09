@@ -248,6 +248,21 @@ add tests as needed."
   usages-thousands-open (20,004 usages found, opened, laid out, painted and scrolled) passes in 3.6, 3.7 and 3.6 s
   run alone.  There is no like-for-like time from before A for it (the only one, 8.1 s, was with -jobs 8); an
   uncontended LockShared is one interlocked operation, as the CMutex's Lock was.
+- D built.  D1-D3: CProcess::SetOwnGroup and SetStopGrace (CommonLibraries' ThreadLib).  On Windows the Ctrl+C is
+  sent attached to the program's console, which each program has of its own (CREATE_NO_WINDOW makes one without a
+  window): a console process lets its own go first and takes its parent's after.  Attaching forgets the Ctrl+C
+  handlers set before, so this process's is set after each attach, and the console is let go only once the handler
+  has had the Ctrl+C (it comes on a thread of its own; let go first, the default handler ended TestThreadLib).  D5:
+  CCommandBuild's process has a group of its own; CMSVCBuild passes /nr:false.  D6: TestProcessGroup (TestThreadLib:
+  asked, outright, ignoring the request, ending by itself; with the group taken out the late program's file is
+  written) and TestBuildMakefileCancel (TestBuildLib: a Makefile project, MSBuild on Windows and the shell on Linux,
+  cancelled once its command has started: "build cancelled." and its program's file never written; written with
+  CCommandBuild's group taken out).  Not an IDE check, as planned: the IDE's Cancel reaches CCommandBuild::Cancel
+  through the same calls build-cancel checks.  A Makefile project is built by MSBuild without /t:Rebuild there, as
+  its NMakeReBuildCommandLine is what a rebuild runs.  D7: building.md's Cancel, architecture.md's Solutions and
+  projects.  TestThreadLib 17996 pass (Release x64 and Win32), 17988 on Linux (WSL, Release 64); TestBuildLib 1393
+  (Release x64), 1489 on Linux; the building checks pass (Reference x64).  Both new tests fail with the group taken
+  out, on Windows and on Linux.
 
 
 
