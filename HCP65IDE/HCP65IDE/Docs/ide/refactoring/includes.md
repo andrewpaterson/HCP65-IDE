@@ -12,8 +12,8 @@ says how many changed:
   for that `#include`, if the file doesn't include the header itself.  One whose macros the file uses is kept (the macros
   are read from the texts).  A name a macro's body gives its expansions counts in the macro's own file, and so does a
   macro another macro's body uses: the macro's header is given the `#include` it lacks ("`MB` comes from it
-  (`SCRATCH_PAD_CHUNK_SIZE`'s body)"), and until it has it, a file that expands the macro keeps the `#include` the inner
-  macro comes from ("kept, `MB` comes from it, through `SCRATCH_PAD_CHUNK_SIZE`").  An `#include` that brings something
+  ([`SCRATCH_PAD_CHUNK_SIZE`]'s body)"), and until it has it, a file that expands the macro keeps the `#include` the inner
+  macro comes from ("kept, `MB` comes from it, through [`SCRATCH_PAD_CHUNK_SIZE`]").  An `#include` that brings something
   whose name the file writes, though not in code the index sees (a macro never expanded, code an `#if` leaves out), is
   kept too.
 - **An `#include` only classes come from, each named only as a pointer or a reference, becomes their forward

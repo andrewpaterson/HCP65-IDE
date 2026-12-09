@@ -171,8 +171,8 @@ anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (Include
 - **What the file names** is the index's answer ([`CWorkspaceIndex::FindNeeds`]): each thing it names that another
   file declares, but a name it declares itself with a `typedef` or an alias, or a member of one: the index makes a
   typedef and a class of the same key one symbol, of the kind of whichever unit it read first, so the declaration's
-  place is marked (`CPPIF_TYPEDEF`, [`CWorkspaceIndex::IsTypedefOf`]).  A name a macro's body gives its expansions is
-  a reference at the body's token in the `#define` ([`CCPPIndex::Gather`], `CPPIF_MACRO_BODY`), so the macro's own
+  place is marked ([`CPPIF_TYPEDEF`], [`CWorkspaceIndex::IsTypedefOf`]).  A name a macro's body gives its expansions is
+  a reference at the body's token in the `#define` ([`CCPPIndex::Gather`], [`CPPIF_MACRO_BODY`]), so the macro's own
   file needs what its expansions call; where expansions resolve it differently (`#!text #define CLEAR(o) (o).Init()`)
   the place is shared ([`CCPPIndex::IsSharedPlace`]) and isn't a need, and the symbols are a family
   ([`CCPPIndex::FindFamily`]), as a template's are, for Rename.  A name the file writes that the index has no use of
@@ -352,8 +352,9 @@ From the plan's last state (`HCP65IDE/Refactorings.txt`, 2026-11-16):
 - **Make Member Function const** of a family has no check input.
 - **The check's calls**: where the type checker reports an error in one of a call's arguments, it doesn't check the
   call's other arguments (CCL's overload resolution, [`CCPPBinder::Resolve`]), so a false error there can hide a real
-  one the change brings in the same call.  g++'s `NULL`, `__null`, unknown to the tokeniser until 2026-12-09, was such
-  a false error, and hid 57 forward declarations that didn't compile (IncludesPlan.txt H7).  Left (question 9 of
-  2026-12-09): the calls that needed it are right since, and overload resolution is the compiler's riskiest code.
+  one the change brings in the same call.  g++'s `#!text NULL`, `#!text __null`, unknown to the tokeniser until
+  2026-12-09, was such a false error, and hid 57 forward declarations that didn't compile (IncludesPlan.txt H7).  Left
+  (question 9 of 2026-12-09): the calls that needed it are right since, and overload resolution is the compiler's
+  riskiest code.
 - **Rename**: no preview of the non-code places it finds, and files outside the workspace's projects (plans, notes)
   aren't searched.
