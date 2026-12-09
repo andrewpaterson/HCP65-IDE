@@ -396,12 +396,12 @@ void CWorkspaceIndex::GetResolvableFiles(CArrayChars* paszDest)
 	bool				bAdded;
 
 	aszFiles.Init();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; i < mcIndex.NumFiles(); i++)
 	{
 		aszFiles.Add(mcIndex.GetFileName(i));
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	for (i = 0; i < mpcWorkspace->NumProjects(); i++)
 	{
 		pcProject = mpcWorkspace->GetSolutionProject(i)->GetProject();
@@ -440,9 +440,9 @@ void CWorkspaceIndex::GetResolvableFiles(CArrayChars* paszDest)
 void CWorkspaceIndex::StartResolving(SWorkspaceResolvers* psResolvers)
 {
 	psResolvers->cLive.Init(NULL);
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	psResolvers->cLive.Gather(&mcIndex);
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	psResolvers->aszFiles.Init();
 	GetResolvableFiles(&psResolvers->aszFiles);
 	psResolvers->cLiveResolver.Init(&psResolvers->cLive, &psResolvers->aszFiles);
@@ -513,9 +513,9 @@ bool CWorkspaceIndex::IndexPage(const char* szFileName, const char* szText)
 	SWorkspaceResolvers	sResolvers;
 	SWorkspacePage*		psPage;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	psPage = FindPage(szFileName);
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	if (psPage == NULL)
 	{
 		return false;
@@ -697,9 +697,9 @@ size CWorkspaceIndex::NumPages(void)
 {
 	size	uiPages;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	uiPages = mapsPages.NumElements();
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return uiPages;
 }
 
@@ -712,9 +712,9 @@ bool CWorkspaceIndex::IsPage(const char* szFileName)
 {
 	bool	bPage;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	bPage = FindPage(szFileName) != NULL;
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return bPage;
 }
 
@@ -734,7 +734,7 @@ size CWorkspaceIndex::GetPageReferences(const char* szFileName, CArrayPageRefere
 	size			uiCopied;
 
 	uiCopied = 0;
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	psPage = FindPage(szFileName);
 	for (i = 0; (psPage != NULL) && (i < psPage->asReferences.NumElements()); i++)
 	{
@@ -746,7 +746,7 @@ size CWorkspaceIndex::GetPageReferences(const char* szFileName, CArrayPageRefere
 		psTo->szMessage.Init(psFrom->szMessage.Text());
 		uiCopied++;
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return uiCopied;
 }
 
@@ -767,7 +767,7 @@ bool CWorkspaceIndex::FindPageReference(const char* szFileName, int iLine, int i
 	bool			bFound;
 
 	bFound = false;
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	psPage = FindPage(szFileName);
 	for (i = 0; (psPage != NULL) && (i < psPage->asReferences.NumElements()) && !bFound; i++)
 	{
@@ -779,7 +779,7 @@ bool CWorkspaceIndex::FindPageReference(const char* szFileName, int iLine, int i
 			bFound = true;
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return bFound;
 }
 
@@ -793,12 +793,12 @@ void CWorkspaceIndex::GetPageFiles(CArrayChars* paszDest)
 {
 	size	i;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; i < mapsPages.NumElements(); i++)
 	{
 		paszDest->Add(mapsPages.GetPtr(i)->szFile.Text());
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 }
 
 

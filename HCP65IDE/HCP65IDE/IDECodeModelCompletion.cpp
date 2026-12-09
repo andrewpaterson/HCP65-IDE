@@ -181,7 +181,7 @@ size CIDECodeModel::FindScopeSymbols(SIDEScopeQuery* psQuery, CArrayIDEScopeSymb
 	aiFound.Init();
 	aiScopeOf.Init();
 	szEnum.Init();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	iFunction = -1;
 	if (psQuery->szFunctionFile != NULL)
 	{
@@ -300,7 +300,7 @@ size CIDECodeModel::FindScopeSymbols(SIDEScopeQuery* psQuery, CArrayIDEScopeSymb
 			CopyLocation(pcSymbol->GetDeclaration() ? pcSymbol->GetDeclaration() : psLocation, &psDest->sDeclared);
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	szEnum.Kill();
 	aiScopeOf.Kill();
 	aiFound.Kill();
@@ -325,7 +325,7 @@ bool CIDECodeModel::FindTypeSymbol(const char* szName, CArrayChars* paszScopes, 
 
 	pcSymbol = NULL;
 	szKey.Init();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; (pcSymbol == NULL) && (i <= paszScopes->NumElements()); i++)
 	{
 		szKey.Set("");
@@ -347,7 +347,7 @@ bool CIDECodeModel::FindTypeSymbol(const char* szName, CArrayChars* paszScopes, 
 		pszKey->Set(pcSymbol->mszKey);
 		*puiKind = (uint8)pcSymbol->meKind;
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	szKey.Kill();
 	return pcSymbol != NULL;
 }

@@ -168,3 +168,16 @@ Questions, answered 2026-12-09
    Linux either.  Move them to CSharedMutex in part B, or leave them?
 3. Build > Cancel (C4) stops Analyse Solution.  Should it stop a build as well, as Visual Studio's does?  Today a
    build can't be stopped from the IDE.
+- B built.  CSharedMutex (BaseLib SharedMutex.h, SRW on Windows, a writer-first pthread_rwlock_t on Linux, nothing
+  on the 65C64); CMutex lost LockShared; CHeaderFileMap and CIRImports' module lock use CSharedMutex (question 2).
+  B2's lists: readers, shared: every query in IDECodeModel.cpp and IDECodeModelCompletion.cpp, FindNeeds,
+  FindWrittenNames, FindMacroNeeds, FindFileMacroNeeds, FindIncluder, IsIndexedByAnother and the pages' getters
+  (GetResolvableFiles, StartResolving, IndexPage's FindPage, NumPages, IsPage, GetPageReferences,
+  FindPageReference, GetPageFiles).  Writers, alone: ProcessEditedFile's merge, StartIndexing, IndexUnit's merge,
+  Reset, AddPages, ResolvePage.  B3: no locked span writes a member but the writers'; CHashBlock's lookups write
+  nothing; FindProjectFiles fills its map outside the index's lock, and CIDECodeModel::ForgetProjectFiles waits for
+  the edits thread first (part C makes it stop the analysis too, and fills the map before the analysis starts).
+  Tests: TestSharedMutex (TestBaseLib, 9), TestLockConsistencySharedMutex (TestInspectionLib).  TestBaseLib 327267,
+  TestCppCompilerLib 12213, TestIndexLib 440, TestInspectionLib 391 pass (Release x64); the 21 IDE checks pass
+  (Reference x64); SharedMutex_Linux.cpp compiles with g++ (WSL), its tests not yet run on Linux.  B5 (indexing
+  and query times) is measured with C.

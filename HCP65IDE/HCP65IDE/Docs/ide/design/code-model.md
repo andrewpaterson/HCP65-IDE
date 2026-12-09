@@ -311,6 +311,14 @@ progress, problems and time ([`CWorkspaceIndex::IsIndexing`], [`CWorkspaceIndex:
 shared the index's mutex, and the IDE stopped answering while Analyse Solution held it.  Where both are taken the
 index's comes first.  TestIndexLib asks the counts while another thread holds the index (TestWorkspaceIndexProgressWhileHeld).
 
+The index's mutex is a [`CSharedMutex`] (part B): the queries, the include checks' reads and the pages' getters hold
+it shared, so they run side by side, and only the merges (an indexed unit, an edited file, a resolved page) and
+what empties the index ([`CWorkspaceIndex::StartIndexing`], [`CWorkspaceIndex::Reset`]) hold it alone.  A [`CMutex`]'s
+LockShared was shared only on Windows, so it went: [`CSharedMutex`] is an SRW lock there and a `pthread_rwlock_t` on
+Linux, asked to let a waiting writer in before later readers, as the SRW lock does.  A query never writes: the
+project items' map ([`CWorkspaceIndex::FindProjectFiles`]) is filled outside the index's lock, and only on threads
+the IDE waits for before it forgets it ([`CIDECodeModel::ForgetProjectFiles`]).
+
 ## Queries
 
 [`CIDECodeModel`] answers the IDE's features from the index, copying places out of it ([`SIDELocation`]) so nothing

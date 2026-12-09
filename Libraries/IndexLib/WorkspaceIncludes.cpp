@@ -524,9 +524,9 @@ size CWrittenNames::Find(const char* szUser, const char* szText, CArrayWorkspace
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::FindWrittenNames(CWrittenNames* pcDest)
 {
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	FindWrittenNamesHeld(pcDest);
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 }
 
 
@@ -557,7 +557,7 @@ size CWorkspaceIndex::FindMacroNeeds(CArrayChars* paszDeclared, CArrayWorkspaceN
 	uiAdded = 0;
 	aiDefiners.Init();
 	aiUsers.Init();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; i < mcIndex.NumSymbols(); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
@@ -604,7 +604,7 @@ size CWorkspaceIndex::FindMacroNeeds(CArrayChars* paszDeclared, CArrayWorkspaceN
 			}
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	aiUsers.Kill();
 	aiDefiners.Kill();
 	return uiAdded;
@@ -635,7 +635,7 @@ size CWorkspaceIndex::FindFileMacroNeeds(const char* szFile, CArrayWorkspaceNeed
 
 	uiAdded = 0;
 	aiDefiners.Init();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; i < mcIndex.NumSymbols(); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
@@ -680,7 +680,7 @@ size CWorkspaceIndex::FindFileMacroNeeds(const char* szFile, CArrayWorkspaceNeed
 			uiAdded++;
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	aiDefiners.Kill();
 	return uiAdded;
 }
@@ -1097,9 +1097,9 @@ size CWorkspaceIndex::FindNeeds(const char* szUser, CArrayChars* paszDeclared, C
 {
 	size	uiAdded;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	uiAdded = FindNeedsHeld(szUser, paszDeclared, pasDest);
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return uiAdded;
 }
 

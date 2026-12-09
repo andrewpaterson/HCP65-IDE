@@ -28,6 +28,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 static const char* gaszLockConsistencyClasses[] =
 {
 	"CMutex",
+	"CSharedMutex",
 	"CSpinLock",
 	"CRecursiveLock",
 };

@@ -773,6 +773,64 @@ Analysed 1 files: 0 warnings, 1 for review, 1 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A CSharedMutex is a lock: a field written under its Lock on the
+// window's thread and read under its LockShared on a job's isn't
+// reported (miShared), one written with no lock is (miUnlocked)
+// (IndexLockPlan.txt B1).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLockConsistencySharedMutex(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "LockConsistency");
+	cText.Add("Index.cpp", THREAD_ROLE_PRELUDE "\
+class CSharedMutex { public: void Lock(void); void Unlock(void); void LockShared(void); void UnlockShared(void); };\n\
+THREAD_NAME(Analysis);\n\
+class CIndex\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Analysis);\n\
+	CWorkerThreadJobs	mcAnalysis;\n\
+	CSharedMutex		mcMutex;\n\
+	int					miShared;\n\
+	int					miUnlocked;\n\
+\n\
+	void	Merge(void);\n\
+	int		Analyse(void);\n\
+	void	StartAnalysis(void);\n\
+};\n\
+void AnalysisJob(void* pvData) { ((CIndex*)pvData)->Analyse(); }\n\
+void CIndex::Merge(void)\n\
+{\n\
+	mcMutex.Lock();\n\
+	miShared = 1;\n\
+	mcMutex.Unlock();\n\
+	miUnlocked = 1;\n\
+}\n\
+int CIndex::Analyse(void)\n\
+{\n\
+	int	i;\n\
+\n\
+	mcMutex.LockShared();\n\
+	i = miShared + miUnlocked;\n\
+	mcMutex.UnlockShared();\n\
+	return i;\n\
+}\n\
+void CIndex::StartAnalysis(void) { mcAnalysis.Run(&AnalysisJob, this); }\n");
+
+	AssertString("\
+Index.cpp:21:10: note: [LockConsistency] CIndex::miUnlocked is written on Window, in CIndex::Merge() (Index.cpp:33), and read on Analysis, in CIndex::Analyse() (Index.cpp:40), with no lock held at both.  Hold one lock over both, or, if an order the check doesn't see keeps them apart, suppress this saying why.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  LockConsistency (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A field written where the other thread is quiet isn't reported: after
 // a wait for the edits thread and before its next job (miWaited), from
 // the program's entry before the runner starts (miBefore), in a pause
@@ -1087,6 +1145,7 @@ void TestThreadRole(void)
 	TestThreadRoleMarks();
 	TestSharedPool();
 	TestLockConsistencyThreads();
+	TestLockConsistencySharedMutex();
 	TestLockConsistencyNofM();
 	TestLockConsistencyEarlyUnlock();
 	TestLockConsistencyOrder();

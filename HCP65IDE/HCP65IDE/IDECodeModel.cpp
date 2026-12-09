@@ -373,14 +373,14 @@ bool CIDECodeModel::FindDefinition(const char* szFileName, int iLine, int iColum
 	CCPPIndexSymbol*	pcSymbol;
 	SCPPIndexLocation*	psLocation;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbolAt(szFileName, iLine, iColumn);
 	psLocation = pcSymbol ? GetIDESymbolPlace(pcSymbol) : NULL;
 	if (psLocation)
 	{
 		CopyLocation(psLocation, psDest);
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return psLocation != NULL;
 }
 
@@ -395,13 +395,13 @@ bool CIDECodeModel::FindSymbolKindAt(const char* szFileName, int iLine, int iCol
 {
 	CCPPIndexSymbol*	pcSymbol;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbolAt(szFileName, iLine, iColumn);
 	if (pcSymbol)
 	{
 		*peKind = pcSymbol->meKind;
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pcSymbol != NULL;
 }
 
@@ -417,14 +417,14 @@ bool CIDECodeModel::FindReferences(const char* szFileName, int iLine, int iColum
 {
 	CCPPIndexSymbol*	pcSymbol;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbolAt(szFileName, iLine, iColumn);
 	if (pcSymbol)
 	{
 		pszKey->Append(pcSymbol->mszKey);
 		CopyLocations(pcSymbol, pasDest);
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pcSymbol != NULL;
 }
 
@@ -441,13 +441,13 @@ bool CIDECodeModel::FindFileReferences(const char* szFileName, int iLine, int iC
 {
 	CCPPIndexSymbol*	pcSymbol;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbolAt(szFileName, iLine, iColumn);
 	if (pcSymbol)
 	{
 		CopyLocationsInFile(pcSymbol, szFileName, pasDest);
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pcSymbol != NULL;
 }
 
@@ -468,7 +468,7 @@ bool CIDECodeModel::FindRoleAt(const char* szFileName, int iLine, int iColumn, u
 	bool				bFound;
 
 	bFound = false;
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbolAt(szFileName, iLine, iColumn);
 	if (pcSymbol)
 	{
@@ -483,7 +483,7 @@ bool CIDECodeModel::FindRoleAt(const char* szFileName, int iLine, int iColumn, u
 			}
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return bFound;
 }
 
@@ -609,7 +609,7 @@ size CIDECodeModel::FindFilesNamed(const char* szName, CArrayChars* paszDest)
 	szWanted.Replace('\\', '/');
 	FindProjectFiles();
 	uiFound = 0;
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; i < mcProjectFiles.NumElements() + mcIndex.NumFiles(); i++)
 	{
 		szPath = (i < mcProjectFiles.NumElements()) ? mcProjectFiles.GetKey(i) : mcIndex.GetFileName(i - mcProjectFiles.NumElements());
@@ -641,7 +641,7 @@ size CIDECodeModel::FindFilesNamed(const char* szName, CArrayChars* paszDest)
 		}
 		szFile.Kill();
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	szWanted.Kill();
 	return uiFound;
 }
@@ -881,7 +881,7 @@ void CIDECodeModel::FindGoToSymbols(CNameMatcher* pcMatcher, bool bClasses, int3
 	const char*			szFile;
 
 	FindProjectFiles();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; i < mcIndex.NumSymbols(); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
@@ -920,7 +920,7 @@ void CIDECodeModel::FindGoToSymbols(CNameMatcher* pcMatcher, bool bClasses, int3
 		szName.Kill();
 		szScope.Kill();
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 }
 
 
@@ -933,13 +933,13 @@ bool CIDECodeModel::GetSymbolLocation(size uiSymbol, SIDELocation* psDest)
 {
 	SCPPIndexLocation*	psLocation;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	psLocation = (uiSymbol < mcIndex.NumSymbols()) ? GetIDESymbolPlace(mcIndex.GetSymbol(uiSymbol)) : NULL;
 	if (psLocation)
 	{
 		CopyLocation(psLocation, psDest);
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return psLocation != NULL;
 }
 
@@ -1244,11 +1244,11 @@ bool CIDECodeModel::FindRenameTarget(const char* szFileName, int iLine, int iCol
 	bool				bFamily;
 
 	FindProjectFiles();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbolAt(szFileName, iLine, iColumn);
 	if (pcSymbol == NULL)
 	{
-		mcIndexMutex.Unlock();
+		mcIndexMutex.UnlockShared();
 		return false;
 	}
 
@@ -1372,7 +1372,7 @@ bool CIDECodeModel::FindRenameTarget(const char* szFileName, int iLine, int iCol
 		}
 		aiWith.Kill();
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 
 	psDest->bRenamable = (szProblem == NULL);
 	if (szProblem)
@@ -1399,7 +1399,7 @@ size CIDECodeModel::FindOverrideLocations(const char* szKey, CArrayIDELocations*
 	size				uiOverrides;
 
 	aiOverrides.Init();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	if (pcSymbol)
 	{
@@ -1409,7 +1409,7 @@ size CIDECodeModel::FindOverrideLocations(const char* szKey, CArrayIDELocations*
 			CopyLocations(mcIndex.GetSymbol((size)aiOverrides.GetValue(i)), pasDest);
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	uiOverrides = aiOverrides.NumElements();
 	aiOverrides.Kill();
 	return uiOverrides;
@@ -1487,14 +1487,14 @@ bool CIDECodeModel::GetSymbolAt(const char* szFileName, int iLine, int iColumn, 
 {
 	CCPPIndexSymbol*	pcSymbol;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbolAt(szFileName, iLine, iColumn);
 	if (pcSymbol)
 	{
 		pszKey->Set(pcSymbol->mszKey);
 		*puiKind = (uint8)pcSymbol->meKind;
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pcSymbol != NULL;
 }
 
@@ -1509,14 +1509,14 @@ bool CIDECodeModel::GetSymbolLocations(const char* szKey, CArrayIDELocations* pa
 {
 	CCPPIndexSymbol*	pcSymbol;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	if (pcSymbol)
 	{
 		CopyLocations(pcSymbol, pasDest);
 		*puiKind = (uint8)pcSymbol->meKind;
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pcSymbol != NULL;
 }
 
@@ -1590,7 +1590,7 @@ size CIDECodeModel::FindClassRelatives(const char* szKey, bool bAll, bool bBases
 	size				i;
 
 	uiFirst = paszKeys->NumElements();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	uiNext = uiFirst;
 	while (pcSymbol)
@@ -1603,7 +1603,7 @@ size CIDECodeModel::FindClassRelatives(const char* szKey, bool bAll, bool bBases
 		pcSymbol = (bAll && (uiNext < paszKeys->NumElements())) ? mcIndex.FindSymbol(paszKeys->GetText(uiNext)) : NULL;
 		uiNext++;
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return paszKeys->NumElements() - uiFirst;
 }
 
@@ -1619,7 +1619,7 @@ bool CIDECodeModel::GetSymbolKey(int32 iSymbol, CChars* pszKey, uint8* puiKind)
 	CCPPIndexSymbol*	pcSymbol;
 	bool				bFound;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	bFound = (iSymbol >= 0) && ((size)iSymbol < mcIndex.NumSymbols());
 	if (bFound)
 	{
@@ -1627,7 +1627,7 @@ bool CIDECodeModel::GetSymbolKey(int32 iSymbol, CChars* pszKey, uint8* puiKind)
 		pszKey->Set(pcSymbol->mszKey);
 		*puiKind = (uint8)pcSymbol->meKind;
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return bFound;
 }
 
@@ -1644,9 +1644,9 @@ int32 CIDECodeModel::FindSymbolIndex(const char* szKey)
 	int32				iSymbol;
 
 	//By the index's hash of its keys (CleanupPlan3 A6: each symbol was looked at in turn).
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	iSymbol = mcIndex.FindSymbolIndex(szKey);
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return iSymbol;
 }
 
@@ -1661,7 +1661,7 @@ void CIDECodeModel::FindNamespaces(CArrayChars* paszDest)
 	CCPPIndexSymbol*	pcSymbol;
 	size				i;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; i < mcIndex.NumSymbols(); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
@@ -1670,7 +1670,7 @@ void CIDECodeModel::FindNamespaces(CArrayChars* paszDest)
 			paszDest->AddIfUnique(pcSymbol->mszKey.Text());
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 }
 
 
@@ -1702,7 +1702,7 @@ size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* p
 		cKeys.FindOrAddIndex(paszKeys->GetText(i));
 	}
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	//Each range's file as the index numbers it, -1 if the index hasn't the file.
 	aiRangeFiles.Init();
 	for (i = 0; i < pasRanges->NumElements(); i++)
@@ -1757,7 +1757,7 @@ size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* p
 		}
 	}
 	aiRangeFiles.Kill();
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	cKeys.Kill();
 	return uiAdded;
 }
@@ -1816,7 +1816,7 @@ size CIDECodeModel::FindOverriders(const char* szKey, CArrayIDELocations* pasDes
 	size				uiOverriders;
 
 	uiOverriders = 0;
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	SplitIDESymbolKey(szKey, &szScope, &szName, &szParameters);
 	pcClass = (pcSymbol && !szScope.Empty()) ? mcIndex.FindSymbol(szScope.Text()) : NULL;
@@ -1849,7 +1849,7 @@ size CIDECodeModel::FindOverriders(const char* szKey, CArrayIDELocations* pasDes
 		}
 		aiOverrides.Kill();
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return uiOverriders;
 }
 
@@ -1959,9 +1959,9 @@ void CIDECodeModel::Analyse(CAnalysis* pcAnalysis)
 	}
 	aszPrograms.Kill();
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcAnalysis->Run();
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 }
 
 
@@ -1983,7 +1983,7 @@ size CIDECodeModel::FindCallers(const char* szKey, CArrayIDECallRelations* pasDe
 	size				i;
 
 	uiBefore = pasDest->NumElements();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	for (i = 0; pcSymbol && (i < pcSymbol->NumLocations()); i++)
 	{
@@ -1997,7 +1997,7 @@ size CIDECodeModel::FindCallers(const char* szKey, CArrayIDECallRelations* pasDe
 			}
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pasDest->NumElements() - uiBefore;
 }
 
@@ -2020,7 +2020,7 @@ size CIDECodeModel::FindCallees(const char* szKey, CArrayIDECallRelations* pasDe
 	int32				iFunction;
 
 	uiBefore = pasDest->NumElements();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	iFunction = mcIndex.FindSymbolIndex(szKey);
 	for (i = 0; (iFunction >= 0) && (i < mcIndex.NumSymbols()); i++)
 	{
@@ -2038,7 +2038,7 @@ size CIDECodeModel::FindCallees(const char* szKey, CArrayIDECallRelations* pasDe
 			}
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pasDest->NumElements() - uiBefore;
 }
 
@@ -2107,10 +2107,10 @@ bool CIDECodeModel::FindTarget(const char* szKey, CArrayIDETargets* pasDest)
 	CCPPIndexSymbol*	pcSymbol;
 	bool				bFound;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	bFound = pcSymbol && AddTarget(pcSymbol, pasDest);
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return bFound;
 }
 
@@ -2197,7 +2197,7 @@ size CIDECodeModel::FindImplementations(const char* szKey, CArrayIDETargets* pas
 	size				i;
 
 	uiFirst = pasDest->NumElements();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	if (pcSymbol && (IsCPPClassKind(pcSymbol->meKind) || (pcSymbol->meKind == CPPSK_Function)))
 	{
@@ -2226,7 +2226,7 @@ size CIDECodeModel::FindImplementations(const char* szKey, CArrayIDETargets* pas
 			AddTarget(pcSymbol, pasDest);
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pasDest->NumElements() - uiFirst;
 }
 
@@ -2248,7 +2248,7 @@ size CIDECodeModel::FindSuperMethods(const char* szKey, CArrayIDETargets* pasDes
 	size				i;
 
 	uiFirst = pasDest->NumElements();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	if (pcSymbol && (IsCPPClassKind(pcSymbol->meKind)))
 	{
@@ -2268,7 +2268,7 @@ size CIDECodeModel::FindSuperMethods(const char* szKey, CArrayIDETargets* pasDes
 		aiOverrides.Kill();
 		aiClasses.Kill();
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pasDest->NumElements() - uiFirst;
 }
 
@@ -2311,7 +2311,7 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 	szParameters.Kill();
 	uiFirst = pasDeclared->NumElements();
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcScope = szScope.Empty() ? NULL : mcIndex.FindSymbol(szScope.Text());
 	bInClass = pcScope && (IsCPPClassKind(pcScope->meKind));
 	uiFile = MAX_SIZE;
@@ -2389,7 +2389,7 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 		pasDeclared->InsertAt(&sDeclared, uiAt);
 		pasDefined->InsertAt(&sDefined, uiAt);
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	szScope.Kill();
 	return pasDeclared->NumElements() - uiFirst;
 }
@@ -2430,7 +2430,7 @@ size CIDECodeModel::FindUsingFunctions(const char* szKey, CArrayChars* paszDest)
 	uiFirst = paszDest->NumElements();
 	aszScopes.Init();
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	iClass = szScope.Empty() ? -1 : mcIndex.FindSymbolIndex(szScope.Text());
 	if ((iClass >= 0) && !IsCPPClassKind(mcIndex.GetSymbol(iClass)->meKind))
 	{
@@ -2513,7 +2513,7 @@ size CIDECodeModel::FindUsingFunctions(const char* szKey, CArrayChars* paszDest)
 	{
 		paszDest->Add(mcIndex.GetSymbol(aiSymbols.GetValue(i))->mszKey.Text());
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 
 	aiSymbols.Kill();
 	asFirsts.Kill();
@@ -2534,10 +2534,10 @@ bool CIDECodeModel::IsClassKey(const char* szKey)
 	CCPPIndexSymbol*	pcSymbol;
 	bool				bClass;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	bClass = pcSymbol && IsCPPClassKind(pcSymbol->meKind);
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return bClass;
 }
 
@@ -2565,7 +2565,7 @@ size CIDECodeModel::FindClassFiles(const char* szClass, CArrayChars* paszDest)
 	szInside.Append("::");
 	uiLength = szInside.Length();
 	aiFiles.Init();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; i < mcIndex.NumSymbols(); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
@@ -2587,7 +2587,7 @@ size CIDECodeModel::FindClassFiles(const char* szClass, CArrayChars* paszDest)
 	{
 		paszDest->Add(mcIndex.GetFileName((size)aiFiles.GetValue(i)));
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	aiFiles.Kill();
 	szInside.Kill();
 	return paszDest->NumElements() - uiFirst;
@@ -2605,7 +2605,7 @@ bool CIDECodeModel::FindAssemblyTarget(const char* szKey, SIDERenameTarget* psDe
 {
 	CCPPIndexSymbol*	pcSymbol;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	if (pcSymbol)
 	{
@@ -2614,7 +2614,7 @@ bool CIDECodeModel::FindAssemblyTarget(const char* szKey, SIDERenameTarget* psDe
 		GetIDESymbolName(pcSymbol->mszKey.Text(), &psDest->szName);
 		FindAssemblyRename(pcSymbol, psDest);
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return pcSymbol != NULL;
 }
 
@@ -2629,10 +2629,10 @@ bool CIDECodeModel::HasSymbol(const char* szKey)
 	bool				bFound;
 	CCPPIndexSymbol*	pcSymbol;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcSymbol = mcIndex.FindSymbol(szKey);
 	bFound = (pcSymbol != NULL) && (pcSymbol->NumLocations() > 0);
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return bFound;
 }
 
@@ -2679,7 +2679,7 @@ bool CIDECodeModel::HasOtherLabel(const char* szKey, const char* szName)
 	bFound = false;
 	szEnd.Init(":");
 	szEnd.Append(szName);
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	pcLabel = mcIndex.FindSymbol(szKey);
 	psLabel = (pcLabel && (pcLabel->meKind == CPPSK_Label)) ? GetIDELabelPlace(pcLabel) : NULL;
 	for (i = 0; psLabel && !bFound && (i < mcIndex.NumSymbols()); i++)
@@ -2692,7 +2692,7 @@ bool CIDECodeModel::HasOtherLabel(const char* szKey, const char* szName)
 		psOther = GetIDELabelPlace(pcOther);
 		bFound = psOther && (psOther->uiFile == psLabel->uiFile) && (psOther->iContainer == psLabel->iContainer);
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	szEnd.Kill();
 	return bFound;
 }
@@ -2720,7 +2720,7 @@ void CIDECodeModel::GetUsageGroup(SIDELocation* psLocation, CChars* pszProject, 
 	pszProject->Init(pcProject ? pcProject->GetName() : "Other files");
 
 	pszClass->Init();
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	if ((psLocation->iContainer >= 0) && ((size)psLocation->iContainer < mcIndex.NumSymbols()))
 	{
 		pcContainer = mcIndex.GetSymbol((size)psLocation->iContainer);
@@ -2738,7 +2738,7 @@ void CIDECodeModel::GetUsageGroup(SIDELocation* psLocation, CChars* pszProject, 
 			szScope.Kill();
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 }
 
 
@@ -2865,7 +2865,7 @@ size CIDECodeModel::FindHeadersDeclaring(const char* szName, CArrayChars* paszDe
 
 	uiLength = strlen(szName);
 	uiAdded = 0;
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	for (i = 0; i < mcIndex.NumSymbols(); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
@@ -2891,6 +2891,6 @@ size CIDECodeModel::FindHeadersDeclaring(const char* szName, CArrayChars* paszDe
 			uiAdded++;
 		}
 	}
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return uiAdded;
 }

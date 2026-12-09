@@ -26,6 +26,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/Mutex.h"
+#include "BaseLib/SharedMutex.h"
 #include "ThreadLib/WorkerThreadJobs.h"
 #include "CppCompilerLib/Config.h"
 #include "CppCompilerLib/Project.h"
@@ -163,7 +164,7 @@ protected:
 	CMutex						mcProjectsMutex;		//The projects, their libraries and units are made one thread at a time.
 
 	CCPPIndex					mcIndex;
-	CMutex						mcIndexMutex;			//The index, the includers and the pages.
+	CSharedMutex				mcIndexMutex;			//The index, the includers and the pages: shared by readers, alone by the merges.
 	THREAD_ROLE(Indexing);
 	CWorkerThreadJobs			mcJobs;
 	bool						mbJobs;

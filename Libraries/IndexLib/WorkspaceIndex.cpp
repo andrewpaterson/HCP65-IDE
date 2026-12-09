@@ -677,9 +677,9 @@ SWorkspaceIndexJob* CWorkspaceIndex::FindIncluder(const char* szFileName)
 {
 	SWorkspaceIndexJob*	psJob;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	psJob = FindIncluderHeld(szFileName);
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return psJob;
 }
 
@@ -1076,10 +1076,10 @@ bool CWorkspaceIndex::IsIndexedByAnother(const char* szFileName, size uiJob)
 	int32*	piJob;
 	int32	iJob;
 
-	mcIndexMutex.Lock();
+	mcIndexMutex.LockShared();
 	piJob = mcIncluders.Get(szFileName);
 	iJob = piJob ? *piJob : -1;
-	mcIndexMutex.Unlock();
+	mcIndexMutex.UnlockShared();
 	return (iJob >= 0) && ((size)iJob != uiJob);
 }
 
