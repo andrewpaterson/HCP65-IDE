@@ -78,6 +78,7 @@ void SIDEIncludePlan::Init(void)
 	asUses.Init();
 	aszAdded.Init();
 	aszAddedWhy.Init();
+	aszNotAdded.Init();
 	aszDeclared.Init();
 	aszDependants.Init();
 	aszDependantHeaders.Init();
@@ -109,6 +110,7 @@ void SIDEIncludePlan::Kill(void)
 	aszDependantHeaders.Kill();
 	aszDependants.Kill();
 	aszDeclared.Kill();
+	aszNotAdded.Kill();
 	aszAddedWhy.Kill();
 	aszAdded.Kill();
 	for (i = 0; i < asUses.NumElements(); i++)
@@ -2162,6 +2164,86 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The #includes the plan adds, each tried (IncludesPlan.txt H5): one the
+// file's check has an error with that it hasn't without is taken back
+// (TestMap.cpp declares its own CMapIntInt, so MapIntInt.h's conflicts).
+// Last first, each against the plan as the later ones left it.  Whether
+// any was tried.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEIncludes::TakeBackAdditions(SIDEIncludePlan* psPlan, const char* szText)
+{
+	CArrayChars	aszAll;
+	CArrayChars	aszAllWhy;
+	CArrayChars	aszWith;
+	CArrayChars	aszWithout;
+	CArrayInt	aiTaken;
+	size		i;
+	size		j;
+
+	if (psPlan->aszAdded.NumElements() == 0)
+	{
+		return false;
+	}
+	aszAll.Init();
+	aszAll.Copy(&psPlan->aszAdded);
+	aszAllWhy.Init();
+	aszAllWhy.Copy(&psPlan->aszAddedWhy);
+	aiTaken.Init();
+	for (i = 0; i < aszAll.NumElements(); i++)
+	{
+		aiTaken.Add(0);
+	}
+	aszWith.Init();
+	FindPlanErrors(psPlan, szText, &aszWith);
+	for (i = aszAll.NumElements(); i > 0; i--)
+	{
+		//The plan without this one, and without those taken back already.
+		aiTaken.SetValue(i - 1, 1);
+		psPlan->aszAdded.ReInit();
+		psPlan->aszAddedWhy.ReInit();
+		for (j = 0; j < aszAll.NumElements(); j++)
+		{
+			if (!aiTaken.GetValue(j))
+			{
+				psPlan->aszAdded.Add(aszAll.GetText(j));
+				psPlan->aszAddedWhy.Add(aszAllWhy.GetText(j));
+			}
+		}
+		aszWithout.Init();
+		FindPlanErrors(psPlan, szText, &aszWithout);
+		if (HasIDENewErrors(&aszWithout, &aszWith))
+		{
+			psPlan->aszNotAdded.Add(aszAll.GetText(i - 1));
+			aszWith.ReInit();
+			aszWith.Copy(&aszWithout);
+		}
+		else
+		{
+			aiTaken.SetValue(i - 1, 0);
+		}
+		aszWithout.Kill();
+	}
+	psPlan->aszAdded.ReInit();
+	psPlan->aszAddedWhy.ReInit();
+	for (j = 0; j < aszAll.NumElements(); j++)
+	{
+		if (!aiTaken.GetValue(j))
+		{
+			psPlan->aszAdded.Add(aszAll.GetText(j));
+			psPlan->aszAddedWhy.Add(aszAllWhy.GetText(j));
+		}
+	}
+	aszWith.Kill();
+	aiTaken.Kill();
+	aszAllWhy.Kill();
+	aszAll.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Settings' Refactoring page: how many units a header's change is
 // checked in (0 for all of them).
 //
@@ -2330,8 +2412,14 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		aiWhats.Kill();
 	}
 
-	//In order, unless the file has more errors that way (test data and an exported header are left as they are).
+	//Each #include the plan adds that brings an error is taken back (IncludesPlan.txt H5).
 	bTried = (uiRemoved > 0);
+	if (szText && TakeBackAdditions(psPlan, szText))
+	{
+		bTried = true;
+	}
+
+	//In order, unless the file has more errors that way (test data and an exported header are left as they are).
 	bUnordered = false;
 	if (szText && !psPlan->bTestData && !psPlan->bExported)
 	{
@@ -2550,6 +2638,13 @@ char* CIDEIncludes::PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest)
 		szName.Init();
 		pcModel->MakeIncludeName(psPlan->szFileName.Text(), psPlan->aszAdded.GetText(i), &szName);
 		pszDest->Append("  added: #include \"")->Append(szName)->Append("\", ")->Append(psPlan->aszAddedWhy.GetText(i))->AppendNewLine();
+		szName.Kill();
+	}
+	for (i = 0; i < psPlan->aszNotAdded.NumElements(); i++)
+	{
+		szName.Init();
+		pcModel->MakeIncludeName(psPlan->szFileName.Text(), psPlan->aszNotAdded.GetText(i), &szName);
+		pszDest->Append("  not added: #include \"")->Append(szName)->Append("\", the file doesn't compile with it")->AppendNewLine();
 		szName.Kill();
 	}
 	for (i = 0; i < psPlan->aszDeclared.NumElements(); i++)

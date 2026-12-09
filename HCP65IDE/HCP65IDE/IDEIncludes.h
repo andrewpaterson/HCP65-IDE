@@ -73,6 +73,7 @@ struct SIDEIncludePlan
 	CArrayIDEIncludeUses	asUses;			//and what becomes of each.
 	CArrayChars				aszAdded;		//The headers it is given an #include of (their files),
 	CArrayChars				aszAddedWhy;	//and what comes from each.
+	CArrayChars				aszNotAdded;	//The headers it would have been given an #include of that its check has an error with (H5).
 	CArrayChars				aszDeclared;	//The forward declarations it is given besides: "class CPipe;".
 	CArrayChars				aszDependants;	//The files that got a name through an #include that goes,
 	CArrayChars				aszDependantHeaders;	//and the header each is given an #include of for it.
@@ -169,6 +170,7 @@ protected:
 	void	FindErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest);
 	void	FindPlanErrors(SIDEIncludePlan* psPlan, const char* szText, CArrayChars* paszDest);
 	bool	IsFileWorse(SIDEIncludePlan* psPlan, const char* szText);
+	bool	TakeBackAdditions(SIDEIncludePlan* psPlan, const char* szText);
 	void	AddMacroHeaders(SIDEIncludePlan* psPlan, CIncludeGraph* pcGraph, int iFile, CArrayInt* paiNodes);
 	void	AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, const char* szWhy);
 	bool	IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText);

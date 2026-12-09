@@ -130,6 +130,8 @@ def MakeIncludeNoiseCopy():
 	#code the IDE's check refuses that g++ compiles, so taking its #include away takes Noisy.h's errors from Use.cpp's
 	#check and adds one, no more errors than there were (IncludesPlan.txt fault 8, H3).  Chunk.h's CHUNK_SIZE uses
 	#Units.h's MB without #including it, and Pad.cpp expands it (H2); Alone.cpp #includes Chunk.h and expands nothing.
+	#Mine.cpp declares a CPairs of its own, a typedef of Grid.h's template, and calls its members; Pairs.h declares a class
+	#of that name, whose members PairsUse.cpp defines (H5).
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
 	atexit.register(shutil.rmtree, szRoot, True)
 	szFolder = os.path.join(szRoot, 'IncludeNoise')
@@ -1159,6 +1161,13 @@ CHECKS = [
 		[r'^  added: #include "Units\.h", its macro MB is used here$', r'^  "Units\.h" \(line 2\): removed, nothing named here comes from it$',
 		 r'^Disk lines Chunk\.h:$', r'^\d+\|#include "Units\.h"$', r'^Disk lines Pad\.cpp:$', r'^1\|#include "Chunk\.h"$'],
 		[r'^2\|#include "Units\.h"$']),
+	('includes-added-tried', dict(MakeIncludeNoiseCopy(), **{
+		#An #include the plan adds is tried, and taken back if the file has an error with it it hasn't without
+		#(IncludesPlan.txt H5): Pairs.h's CPairs would conflict with Mine.cpp's own.
+		'WAIT_INDEX': '1', 'OPEN': 'Mine.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,printdisklines:Mine.cpp'}),
+		[r'^  not added: #include "Pairs\.h", the file doesn\'t compile with it$', r'^Disk lines Mine\.cpp:$', r'^1\|#include "Grid\.h"$',
+		 r'^5\|typedef CGrid<int> CPairs;$'],
+		[r'^  added: #include "Pairs\.h"', r'#include "Pairs\.h"$']),
 	('macro-found', dict(MakeMacrosCopy(), **{
 		#Convert Macro: the macro at the caret, its #define and every place its name is written, and what it would
 		#become or why it can't: one an #if or an #ifdef names, one whose body has no brackets round it, one that
