@@ -20,9 +20,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __IDE_TEMPLATE_VARIABLES_H__
 #define __IDE_TEMPLATE_VARIABLES_H__
-#include "BaseLib/Chars.h"
-#include "TemplateLib/TemplateValues.h"
 #include "IndexLib/ProjectProperties.h"
+
+
+class CTemplateValues;
 
 
 //A project's licence, as its properties have it (<Project>.hcp65project beside the .vcxproj): what the File Header

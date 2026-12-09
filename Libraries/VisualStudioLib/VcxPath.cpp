@@ -19,7 +19,6 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
-#include "BaseLib/WindowsHeaders.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/ArrayChars.h"
 #include "VcxPath.h"

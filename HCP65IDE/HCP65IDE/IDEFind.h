@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_FIND_H__
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/TextSearch.h"
+#include "BaseLib/MarkupTag.h"
 #include "StandardLib/Object.h"
 #include "IDEFeature.h"
 #include "WindowLib/Button.h"

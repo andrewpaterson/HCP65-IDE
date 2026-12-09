@@ -22,7 +22,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_TEXT_H__
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/Chars.h"
-#include "BaseLib/MarkupTag.h"
 #include "IndexLib/SourceText.h"
 #include "CppCompilerLib/CPPHighlighter.h"
 
