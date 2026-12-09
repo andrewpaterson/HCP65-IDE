@@ -975,14 +975,14 @@ void TestBuildCommandLinePlainMissing(void)
 	cCommandLine.Init();
 	AssertTrue(cCommandLine.Parse(17, aszMissing));
 	AssertInt(BUILD_EXIT_FAILED, cCommandLine.Run(NULL));
-	AssertTrue(cCommandLine.HasLine("error: _Elsewhere__Fi.a is used but no unit defines it: the program stops if it gets there."));
+	AssertTrue(cCommandLine.HasLine("error: _Elsewhere__Fi.a is used by Missing.cpp but no unit defines it: the program stops if it gets there."));
 	AssertString("Plain|HCP65C816 build failed.", cCommandLine.GetLastLine());
 	cCommandLine.Kill();
 
 	cCommandLine.Init();
 	AssertTrue(cCommandLine.Parse(18, aszMissing));
 	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
-	AssertTrue(cCommandLine.HasLine("warning: _Elsewhere__Fi.a is used but no unit defines it: the program stops if it gets there."));
+	AssertTrue(cCommandLine.HasLine("warning: _Elsewhere__Fi.a is used by Missing.cpp but no unit defines it: the program stops if it gets there."));
 	AssertString("Plain|HCP65C816 build succeeded.", cCommandLine.GetLastLine());
 	cCommandLine.Kill();
 

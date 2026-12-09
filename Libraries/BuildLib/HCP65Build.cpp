@@ -693,8 +693,10 @@ bool CHCP65Build::Poll(CArrayChars* paszLines)
 //
 // Each function the program calls and no unit defines, which the linker
 // made a stub that stops the program, told in the Build tab: an error, so
-// the build fails, unless the configuration wants stubs (StubMissing).  A
-// module's are its imports, which the kernal's loader finds (CAsm65Module).
+// the build fails, unless the configuration wants stubs (StubMissing),
+// naming the unit that uses it.  A module's are its imports, which the
+// kernal's loader finds (CAsm65Module).  A coprocessor program has no
+// kernal, so a unit calling it (Libc65's stdio) is one of these.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CHCP65Build::CheckMissing(CArrayChars* paszLines)
@@ -711,7 +713,7 @@ bool CHCP65Build::CheckMissing(CArrayChars* paszLines)
 	for (ui = 0; ui < pcLinker->NumMissing(); ui++)
 	{
 		pszLine = paszLines->Add(mpcConfiguration->IsStubMissing() ? "warning: " : "error: ");
-		pszLine->Append(pcLinker->GetMissing(ui))->Append(" is used but no unit defines it: the program stops if it gets there.");
+		pszLine->Append(pcLinker->GetMissing(ui))->Append(" is used by ")->Append(pcLinker->GetMissingUser(ui))->Append(" but no unit defines it: the program stops if it gets there.");
 	}
 	return mpcConfiguration->IsStubMissing() || (pcLinker->NumMissing() == 0);
 }
