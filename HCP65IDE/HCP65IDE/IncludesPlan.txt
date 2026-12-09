@@ -305,6 +305,17 @@ Progress
   design pages refactoring.md (an Optimise #includes section and its limits), analysis.md (IncludeHygiene) and
   architecture.md (the solution's settings file).
 - All of the plan is built.
+- Part H (2026-12-09): H1 dropped (the parser reports the error; printcheckerrors prints the parse's errors now).
+- H4: CommonLibraries' CCPPUnit::Supported leaves out pointers to members (TestCppIndex's
+  TestCppSemanticPassMemberPointers).  The 65 targets' pointers are 4 bytes, their member function pointers 8: no change
+  there, so TestCppCompiler65Lib wasn't run.
+- H3, errors compared: CIDERefactorUnit::FindErrorKeys (an error's file name and message, places taken out; none in a
+  system header), HasIDENewErrors; Optimise #includes' IsFileWorse and IsPlanWorse use them.  The check
+  includes-errors-compared (Input/IncludeNoise).  ScratchPad.cpp replayed after the run's first 41 files keeps
+  Numbers.h; W65InstructionCycleBuilder.h's plan leaves W65C02InstructionCycleFactory.cpp and
+  W65C816InstructionCycleFactory.cpp compiling (27 and 167 errors before).  The other refactorings still count
+  (CIDEFileEdits::CountErrors): question 8.
+- H3, each argument checked: not built, question 9.
 
 Decided 2026-12-08, while planning (not yet a go to build)
 - B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML
@@ -350,3 +361,14 @@ Decided 2026-12-09, while planning (not yet a go to build)
 - 6. Units past the limit: the run checks all of a header's units; the IDE keeps 20 and its status says when fewer
   were checked than reach the header (H8).
 - 7. The other test solutions that use TestLib each get a .hcp65solution exporting TestLib/Assert.h, now (H9).
+
+
+Questions, open (2026-12-09, while building Part H)
+---------------------------------------------------
+
+8. The other refactorings that check what they would leave (Change Signature, Convert Macro, Inline Variable, the
+   conversions; CIDEFileEdits::CountErrors) count errors too, and can be fooled the same way.  Move them to compared
+   errors as well (recommended: the helpers are there, a small change each), or leave them?
+9. H3's second half, a call's other arguments checked when one has an error, is in CCL's overload resolution
+   (CCPPBinder::Resolve, CCPPOverloads), the compiler's riskiest code.  The cases that needed it are put right by H4
+   and the compared errors.  Leave it as a limit on the design page (recommended), or build it?
