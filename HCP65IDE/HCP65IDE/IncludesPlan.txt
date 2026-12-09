@@ -398,6 +398,22 @@ Progress
   (TestCircuitEditor.cpp differs only in the order its template instances' sections come); the suites pass but
   TestHCP65Lib (2) and TestCppCompiler65Lib (1), which fail the same in base: BaseObject.cpp used gpcObjectsOwn,
   which a Libc65 build doesn't declare, put right since by ThreadSafetyPlan step 38.
+- 2026-12-09, H11 built: CIDEFileEdits::FindErrors and CountNewErrors for CountErrors, and every refactoring that
+  checks what it leaves refuses on an error the code hasn't, not on more (Convert Macro its own FindErrors).  An
+  error's key leaves out the macro use it was made in: an error in a macro's body was another key once the macro was
+  a function, and Convert Macro would have refused every macro whose body had one.  Checks for two of the nine, not
+  one each: qualifier-const-hidden-error (the shared CountNewErrors) and macro-convert-hidden-error (Convert Macro's
+  own); each is refused by this build and done by the counting one.  The other seven make the same one call, and a
+  case where each takes an error away and brings one costs several tries a refactoring.
+- 2026-12-09, H12 built: SCPPIndexLocation::uiFlags 16 bits, first (still 24 bytes), CPPIF_TYPEDEF on a typedef's or
+  an alias's declaration; FindNeedsHeld drops a need whose key, or a part before a ::, the file declares so
+  (IsTypedefOf).  TestCppIndexTypedefFlag, TestWorkspaceIndexTypedefNeeds (fails without the fix);
+  includes-added-tried forbids "Pairs.h" at all.  TestCppCompilerLib 12244, TestIndexLib 446, the 223 refactoring and
+  introducing checks pass.  The whole IDE check run: the same failures as H7's (the debugger and profile checks,
+  build-configuration-rules) and testbaselib-run, whose emulator stops at "INIT: the maths tables (\OS\Math)
+  couldn't be loaded" (HCP65's kernel, another session's).
+- 2026-12-09, H13 written: includes.md and design/refactoring.md (question 9's limit under Not done).  H10's run
+  (run4: 157 files merged into a fresh snapshot, none left out) is being built and compared.
 
 Decided 2026-12-08, while planning (not yet a go to build)
 - B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML

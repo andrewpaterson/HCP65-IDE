@@ -30,8 +30,8 @@
 #  IncludesRun.py merge <dir> <from> -checkouts  the same files (merged.txt's, less -skip's) merged into the
 #                                              checkouts, but one with uncommitted changes there (IncludesPlan H10)
 #
-#In that order (merge in place of files and optimise, to bring an earlier run's work up to HEAD).  <dir> is a private build folder (../build/includesRun, say: a snapshot's builds take about 9 GB).  The
-#IDE is HCP65IDERef and hcp65index from ../build/HCP65IDERelease, or -exe and -index.  Then the changed files go back
+#In that order (merge in place of files and optimise, to bring an earlier run's work up to HEAD).  <dir> is a private
+#build folder (../build/includesRun, say: a snapshot's builds take about 9 GB).  The IDE is HCP65IDERef and hcp65index from ../build/HCP65IDERelease, or -exe and -index.  Then the changed files go back
 #into the checkouts with a 3-way merge, a commit per repository.
 import argparse, collections, concurrent.futures, glob, html, json, os, re, shlex, shutil, subprocess, sys, tempfile
 
