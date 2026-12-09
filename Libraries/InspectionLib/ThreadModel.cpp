@@ -1436,7 +1436,7 @@ bool CThreadModel::IsTestFunction(CCPPIndexSymbol* pcFunction)
 			continue;
 		}
 		szFileName = mpcIndex->GetFileName(psLocation->uiFile);
-		if (CAnalysis::IsTestFile(szFileName) || (strncmp(szFileName, "Test", 4) == 0) || (strstr(szFileName, "/Test") != NULL))
+		if (CAnalysis::HasPathPart(szFileName, "Test", false))
 		{
 			return true;
 		}

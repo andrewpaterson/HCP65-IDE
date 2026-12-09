@@ -1115,7 +1115,32 @@ bool CAnalysis::IsOwnSignature(CCPPIndex* pcIndex, CCPPIndexSymbol* pcFunction)
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::IsTestFile(const char* szFileName)
 {
-	return (strncmp(szFileName, "Tests/", 6) == 0) || (strstr(szFileName, "/Tests/") != NULL);
+	return HasPathPart(szFileName, "Tests", true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a part of the path szFileName (its start, or what follows a /
+// or a \) starts with szPart; with bFolder, is the folder szPart (a
+// separator follows it).  The index's names have the platform's
+// separator, a test's may have /.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::HasPathPart(const char* szFileName, const char* szPart, bool bFolder)
+{
+	size		uiLength;
+	const char*	sz;
+
+	uiLength = strlen(szPart);
+	for (sz = szFileName; *sz != '\0'; sz++)
+	{
+		if (((sz == szFileName) || IsPathSeparator(sz[-1])) && (strncmp(sz, szPart, uiLength) == 0) && (!bFolder || IsPathSeparator(sz[uiLength])))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
