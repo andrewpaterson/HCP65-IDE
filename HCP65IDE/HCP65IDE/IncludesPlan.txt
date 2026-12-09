@@ -316,6 +316,16 @@ Progress
   W65C816InstructionCycleFactory.cpp compiling (27 and 167 errors before).  The other refactorings still count
   (CIDEFileEdits::CountErrors): question 8.
 - H3, each argument checked: not built, question 9.
+- H2: CommonLibraries' SMacroPlace::bBody, a use an expansion rescanned, kept by CCPPIndex::GatherMacros though
+  another unit indexed the file (TestCppIndexMacroBodyMacros).  CIncludeGraph::FindUsedThroughMacro keeps the
+  #include a used macro's body needs while no other #include brings it, for Optimise #includes and IncludeHygiene
+  (TestIncludeHygieneMacroBody); CIDEIncludes::AddMacroHeaders gives the macro's header the #include, through
+  CWorkspaceIndex::FindFileMacroNeeds.  Checks includes-macro-body-kept and includes-macro-body-added (Chunk.h,
+  Units.h, Pad.cpp, Alone.cpp).  ScratchPad.h replayed: "added: #include "Numbers.h", its macro MB is used here".
+- H5, added #includes tried: CIDEIncludes::TakeBackAdditions, last first, each against the plan as the later ones
+  left it; one with a new error is "not added", and said so.  The check includes-added-tried (Mine.cpp's typedef
+  CGrid<int> CPairs; and Pairs.h's class CPairs).  The second half, a name the file declares itself never a reason
+  to add: not built, question 10.
 
 Decided 2026-12-08, while planning (not yet a go to build)
 - B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML
@@ -372,3 +382,9 @@ Questions, open (2026-12-09, while building Part H)
 9. H3's second half, a call's other arguments checked when one has an error, is in CCL's overload resolution
    (CCPPBinder::Resolve, CCPPOverloads), the compiler's riskiest code.  The cases that needed it are put right by H4
    and the compared errors.  Leave it as a limit on the design page (recommended), or build it?
+10. H5's second half: a name the file declares itself is never a reason to add an #include.  TestMap.cpp's typedef
+   and MapIntInt.h's class have the same key, so the index makes them one symbol, and a place doesn't say it is a
+   typedef (SCPPIndexLocation's eight flags are all taken): telling "typedef ... CMapIntInt;" from "class CFoo;",
+   a forward declaration the file does need the header for, needs a wider flags field in CCL's index.  The trial
+   (the first half) already takes the #include back.  Leave it at the trial (recommended: it costs one more check
+   of the file, only when something is added), or widen the flags and build it?
