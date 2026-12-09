@@ -24,8 +24,13 @@
 #  IncludesRun.py repair <dir> <errors>        for each error naming something undeclared, the #include Optimise
 #                                              took away that reached its header put back (syntax-src.txt's)
 #  IncludesRun.py test <dir> <tree>            ctest in each of build-<tree>'s suites (not the 65 suites)
+#  IncludesRun.py merge <dir> <from>           the files an earlier run (<from>) optimised, 3-way merged into a
+#                                              fresh snapshot's src (<dir>, after snapshot): those merged in
+#                                              <dir>/merged.txt, those left out and why in <dir>/left.txt
+#  IncludesRun.py merge <dir> <from> -checkouts  the same files (merged.txt's, less -skip's) merged into the
+#                                              checkouts, but one with uncommitted changes there (IncludesPlan H10)
 #
-#In that order.  <dir> is a private build folder (../build/includesRun, say: a snapshot's builds take about 9 GB).  The
+#In that order (merge in place of files and optimise, to bring an earlier run's work up to HEAD).  <dir> is a private build folder (../build/includesRun, say: a snapshot's builds take about 9 GB).  The
 #IDE is HCP65IDERef and hcp65index from ../build/HCP65IDERelease, or -exe and -index.  Then the changed files go back
 #into the checkouts with a 3-way merge, a commit per repository.
 import argparse, collections, concurrent.futures, glob, html, json, os, re, shlex, shutil, subprocess, sys, tempfile
@@ -427,6 +432,58 @@ def Test(cArgs):
 		print(szName + ':', ' '.join(aszTotals[-2:]))
 
 
+#The files a run changed: each path, relative to the tree, whose src differs from its base (not one only src has).
+def FindChanged(szFrom):
+	szSrc, szBase = Tree(szFrom, 'src'), Tree(szFrom, 'base')
+	aszChanged = []
+	for szRoot, aszDirs, aszNames in os.walk(szSrc):
+		for szName in aszNames:
+			szPath = os.path.join(szRoot, szName)
+			szRelative = os.path.relpath(szPath, szSrc)
+			szOld = os.path.join(szBase, szRelative)
+			#Sources only: not what the run made (the workspace, what the tests wrote, their Output folders and logs).
+			if not os.path.exists(szOld) or ('/Output/' in '/' + szRelative.replace(os.sep, '/')) or not szName.lower().endswith(('.h', '.cpp', '.c', '.inl', '.hpp')):
+				continue
+			if open(szPath, 'rb').read() != open(szOld, 'rb').read():
+				aszChanged.append(szRelative)
+	return sorted(aszChanged)
+
+
+#Each file a run changed, 3-way merged into this run's src (or the checkouts): the run's base is the common ancestor.
+def Merge(cArgs):
+	szFrom = os.path.abspath(cArgs.fromdir)
+	szDir = os.path.abspath(cArgs.dir)
+	if cArgs.checkouts:
+		aszFiles = [szLine.strip() for szLine in open(os.path.join(szDir, 'merged.txt')) if szLine.strip() and szLine.strip() not in cArgs.skip]
+		szInto = ROOT
+	else:
+		aszFiles = FindChanged(szFrom)
+		szInto = Tree(szDir, 'src')
+	aszMerged, aszLeft = [], []
+	for szRelative in aszFiles:
+		szTarget = os.path.join(szInto, szRelative)
+		szBase = os.path.join(Tree(szFrom, 'base'), szRelative)
+		if not os.path.exists(szTarget):
+			aszLeft.append(szRelative + ': not there now (moved or deleted)')
+			continue
+		if cArgs.checkouts:
+			szRepository = szRelative.split('/')[0]
+			szStatus = subprocess.run(['git', '-C', os.path.join(ROOT, szRepository), 'status', '--porcelain', '--', os.path.relpath(szTarget, os.path.join(ROOT, szRepository))], capture_output=True, text=True).stdout
+			if szStatus.strip():
+				aszLeft.append(szRelative + ': uncommitted changes in the checkout')
+				continue
+		cMerge = subprocess.run(['git', 'merge-file', '-p', szTarget, szBase, os.path.join(Tree(szFrom, 'src'), szRelative)], capture_output=True)
+		if cMerge.returncode != 0:
+			aszLeft.append(szRelative + ': conflicts')
+			continue
+		open(szTarget, 'wb').write(cMerge.stdout)
+		aszMerged.append(szRelative)
+	szSuffix = '-checkouts' if cArgs.checkouts else ''
+	open(os.path.join(szDir, 'merged%s.txt' % szSuffix), 'w').write(''.join(szFile + '\n' for szFile in aszMerged))
+	open(os.path.join(szDir, 'left%s.txt' % szSuffix), 'w').write(''.join(szFile + '\n' for szFile in aszLeft))
+	print(len(aszMerged), 'merged,', len(aszLeft), 'left out (left%s.txt)' % szSuffix)
+
+
 def Main():
 	cParser = argparse.ArgumentParser(description='Optimise #includes over all the repositories, and the checks that it changed nothing but the #includes.')
 	cParser.add_argument('-exe', default=os.path.join(ROOT, 'build', 'HCP65IDERelease', 'HCP65IDERef'))
@@ -434,7 +491,7 @@ def Main():
 	cCommands = cParser.add_subparsers(dest='command', required=True)
 	for szName, fFunction, aszTree in (('snapshot', Snapshot, False), ('solution', Solution, False), ('files', Files, False), ('optimise', Optimise, False),
 									   ('build', Build, True), ('syntax', Syntax, True), ('mingw', Mingw, True), ('code', Code, False), ('why', Why, False),
-									   ('repair', Repair, False), ('test', Test, True)):
+									   ('repair', Repair, False), ('test', Test, True), ('merge', Merge, False)):
 		cCommand = cCommands.add_parser(szName)
 		cCommand.add_argument('dir')
 		if aszTree:
@@ -448,6 +505,10 @@ def Main():
 			cCommand.add_argument('files', nargs='+')
 		elif szName == 'repair':
 			cCommand.add_argument('errors')
+		elif szName == 'merge':
+			cCommand.add_argument('fromdir')
+			cCommand.add_argument('-checkouts', action='store_true')
+			cCommand.add_argument('-skip', nargs='*', default=[])
 	cArgs = cParser.parse_args()
 	cArgs.function(cArgs)
 
