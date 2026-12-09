@@ -1090,7 +1090,11 @@ int CWorkspaceIndex::FindDeclaringFile(CCPPIndexSymbol* pcSymbol)
 // only its instances resolve isn't a need of the template's file: the
 // #include goes where the instance is (Refactorings.txt, 15).  What a
 // file declares for itself it doesn't need, but a class it declares and
-// doesn't define it does (bDeclaredByUser).  The number added.
+// doesn't define it does (bDeclaredByUser).  A name the file declares
+// with a typedef or an alias (CPPIF_TYPEDEF), or a member of one, is
+// never a need, whatever kind the index made the symbol (a typedef and a
+// class of the same key are one symbol: IncludesPlan.txt H12).  The
+// number added.
 //
 //////////////////////////////////////////////////////////////////////////
 size CWorkspaceIndex::FindNeeds(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest)
@@ -1117,6 +1121,8 @@ size CWorkspaceIndex::FindNeedsHeld(const char* szUser, CArrayChars* paszDeclare
 	SWorkspaceNeed*		psNeed;
 	CArrayInt			aiUsers;
 	CArrayInt			aiDeclarers;
+	CHashSetString<>	cTypedefs;
+	CChars				szTypedef;
 	size				uiAdded;
 	size				i;
 	size				j;
@@ -1140,6 +1146,24 @@ size CWorkspaceIndex::FindNeedsHeld(const char* szUser, CArrayChars* paszDeclare
 	if (szUser && (iUser == -1))
 	{
 		return 0;
+	}
+
+	//Each file's typedefs and aliases, as "<file>|<key>".
+	cTypedefs.Init();
+	szTypedef.Init();
+	for (i = 0; i < mcIndex.NumSymbols(); i++)
+	{
+		pcSymbol = mcIndex.GetSymbol(i);
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if ((psLocation->uiFlags & CPPIF_TYPEDEF) && ((iUser == -1) || ((int)psLocation->uiFile == iUser)))
+			{
+				szTypedef.Clear();
+				szTypedef.Append((int)psLocation->uiFile)->Append('|')->Append(pcSymbol->mszKey.Text());
+				cTypedefs.FindOrAddIndex(szTypedef.Text());
+			}
+		}
 	}
 
 	aiUsers.Init();
@@ -1199,7 +1223,7 @@ size CWorkspaceIndex::FindNeedsHeld(const char* szUser, CArrayChars* paszDeclare
 					bWanted = bClass;
 				}
 			}
-			if (!bWanted)
+			if (!bWanted || ((cTypedefs.NumElements() > 0) && IsTypedefOf(&cTypedefs, iFile, pcSymbol->mszKey.Text(), &szTypedef)))
 			{
 				continue;
 			}
@@ -1218,7 +1242,36 @@ size CWorkspaceIndex::FindNeedsHeld(const char* szUser, CArrayChars* paszDeclare
 	}
 	aiDeclarers.Kill();
 	aiUsers.Kill();
+	szTypedef.Kill();
+	cTypedefs.Kill();
 	return uiAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file iFile declares szKey, or what it is a member of (each
+// part before a "::"), with a typedef or an alias (FindNeedsHeld's
+// pcTypedefs).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWorkspaceIndex::IsTypedefOf(CHashSetString<>* pcTypedefs, int iFile, const char* szKey, CChars* pszScratch)
+{
+	const char*	szAt;
+
+	pszScratch->Clear();
+	pszScratch->Append(iFile)->Append('|');
+	for (szAt = strstr(szKey, "::"); szAt; szAt = strstr(szAt + 2, "::"))
+	{
+		pszScratch->Append(szKey, (size)(szAt - szKey));
+		if (pcTypedefs->HasKey(pszScratch->Text()))
+		{
+			return true;
+		}
+		pszScratch->SetLength(pszScratch->Length() - (size)(szAt - szKey));
+	}
+	pszScratch->Append(szKey);
+	return pcTypedefs->HasKey(pszScratch->Text());
 }
 
 

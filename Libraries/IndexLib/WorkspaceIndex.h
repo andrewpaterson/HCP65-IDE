@@ -264,6 +264,7 @@ public:
 	bool			MakeIncludeName(const char* szIncluder, const char* szTarget, CChars* pszDest);
 	size			FindNeeds(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
 	size			FindNeedsHeld(const char* szUser, CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
+	static bool		IsTypedefOf(CHashSetString<>* pcTypedefs, int iFile, const char* szKey, CChars* pszScratch);
 	void			FindWrittenNames(CWrittenNames* pcDest);
 	size			FindMacroNeeds(CArrayChars* paszDeclared, CArrayWorkspaceNeeds* pasDest);
 	size			FindFileMacroNeeds(const char* szFile, CArrayWorkspaceNeeds* pasDest);

@@ -1195,14 +1195,14 @@ CHECKS = [
 		 r'^Disk lines Chunk\.h:$', r'^\d+\|#include "Units\.h"$', r'^Disk lines Pad\.cpp:$', r'^1\|#include "Chunk\.h"$'],
 		[r'^2\|#include "Units\.h"$']),
 	('includes-added-tried', dict(MakeIncludeNoiseCopy(), **{
-		#An #include the plan adds is tried, and taken back if the file has an error with it it hasn't without
-		#(IncludesPlan.txt H5): Pairs.h's CPairs would conflict with Mine.cpp's own.  The index makes the typedef and
-		#the class one symbol, of the kind of whichever unit it read first: only when that is the class does the plan
-		#want Pairs.h (question 10), so the check is that it is never written, and "not added" isn't required.
+		#A name the file declares itself with a typedef is never a reason to add an #include (IncludesPlan.txt H12):
+		#Pairs.h's CPairs would conflict with Mine.cpp's own.  The index makes the typedef and the class one symbol, of
+		#the kind of whichever unit it read first; the typedef's place is marked, so Pairs.h isn't wanted in either
+		#order, not even to be tried and taken back (H5's trial, which caught it before).
 		'WAIT_INDEX': '1', 'OPEN': 'Mine.cpp', 'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,printdisklines:Mine.cpp'}),
 		[r'^Disk lines Mine\.cpp:$', r'^1\|#include "Grid\.h"$',
 		 r'^5\|typedef CGrid<int> CPairs;$'],
-		[r'^  added: #include "Pairs\.h"', r'#include "Pairs\.h"$']),
+		[r'"Pairs\.h"']),
 	('includes-spelling-dependant', dict(MakeIncludeNoiseCopy(), **{
 		#A header's #include stays when a file that got a name through it couldn't be given its own: its build doesn't
 		#find the header (IncludesPlan.txt H6).

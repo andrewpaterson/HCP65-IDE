@@ -18,6 +18,7 @@
 #define TEST_WORKSPACE_INDEX_RUNTIME		"Input" _FS_ "Runtime" _FS_ "Runtime.sln"
 #define TEST_WORKSPACE_INDEX_NO_RUNTIME	"Input" _FS_ "Runtime" _FS_ "NoRuntime.sln"
 #define TEST_WORKSPACE_INDEX_THREAD_MARKS	"Input" _FS_ "ThreadMarks" _FS_ "ThreadMarks.sln"
+#define TEST_WORKSPACE_INDEX_TYPEDEFS		"Input" _FS_ "Typedefs" _FS_ "Typedefs.sln"
 #define TEST_WORKSPACE_INDEX_SYSTEM_ROOT	"HCP65_IDE_SYSTEM_ROOT"
 
 
@@ -764,6 +765,76 @@ void TestWorkspaceIndexProgressWhileHeld(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name a file declares with a typedef is never a need (HCP65-IDE
+// IncludesPlan.txt H12): Mine.cpp's typedef CGrid<int> CPairs and
+// Pairs.h's class CPairs have the same key, so the index makes them one
+// symbol, of the kind of whichever unit it read first.  The typedef's
+// place is marked CPPIF_TYPEDEF, and Mine.cpp needs Grid.h, not Pairs.h,
+// whichever that was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexTypedefNeeds(void)
+{
+	CBuildWorkspace			cWorkspace;
+	CWorkspaceIndex			cIndex;
+	CCPPIndex*				pcIndex;
+	CCPPIndexSymbol*		pcSymbol;
+	SCPPIndexLocation*		psLocation;
+	CArrayWorkspaceNeeds	asNeeds;
+	SWorkspaceNeed*			psNeed;
+	size					i;
+	bool					bTypedef;
+	bool					bGrid;
+	bool					bPairs;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_TYPEDEFS));
+	cIndex.Init(&cWorkspace);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+
+	pcIndex = cIndex.GetIndex();
+	pcSymbol = pcIndex->FindSymbol("CPairs");
+	AssertNotNull(pcSymbol);
+	bTypedef = false;
+	for (i = 0; i < pcSymbol->NumLocations(); i++)
+	{
+		psLocation = pcSymbol->GetLocation(i);
+		if (TestWorkspaceIndexEndsWith(pcIndex->GetFileName(psLocation->uiFile), "Mine.cpp") && (psLocation->uiFlags & CPPIF_TYPEDEF))
+		{
+			bTypedef = true;
+		}
+		if (TestWorkspaceIndexEndsWith(pcIndex->GetFileName(psLocation->uiFile), "Pairs.h"))
+		{
+			AssertFalse(psLocation->uiFlags & CPPIF_TYPEDEF);
+		}
+	}
+	AssertTrue(bTypedef);
+
+	asNeeds.Init();
+	cIndex.FindNeeds(NULL, NULL, &asNeeds);
+	bGrid = false;
+	bPairs = false;
+	for (i = 0; i < asNeeds.NumElements(); i++)
+	{
+		psNeed = asNeeds.Get(i);
+		if (psNeed->szUser.EndsWith("Mine.cpp"))
+		{
+			bGrid |= psNeed->szDeclared.EndsWith("Grid.h");
+			bPairs |= psNeed->szDeclared.EndsWith("Pairs.h");
+		}
+	}
+	AssertTrue(bGrid);
+	AssertFalse(bPairs);
+	KillWorkspaceNeeds(&asNeeds);
+
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndex(void)
@@ -780,6 +851,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexRuntime();
 	TestWorkspaceIndexProjectOfFile();
 	TestWorkspaceIndexGCCVersions();
+	TestWorkspaceIndexTypedefNeeds();
 
 	TestStatistics();
 }
