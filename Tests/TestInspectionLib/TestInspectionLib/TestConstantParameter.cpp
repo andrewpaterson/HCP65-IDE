@@ -20,7 +20,7 @@ void TestConstantParameterCalls(void)
 	CChars			sz;
 
 	cText.Init(NULL, "ConstantParameter");
-	cText.mcAnalysis.AddProgramFile("Main.cpp");
+	cText.AddProgramFile("Main.cpp");
 	cText.Add("Main.cpp", "\
 enum EMode { MODE_Read, MODE_Write };\n\
 int Scale(int iValue, int iBy);\n\
@@ -98,8 +98,8 @@ void TestConstantParameterConditional(void)
 	CChars			sz;
 
 	cText.Init(NULL, "ConstantParameter");
-	cText.mcAnalysis.AddProgramFile("Output/ConstantParameter/Guarded.h");
-	cText.mcAnalysis.AddProgramFile("Output/ConstantParameter/Configured.cpp");
+	cText.AddProgramFile("Output/ConstantParameter/Guarded.h");
+	cText.AddProgramFile("Output/ConstantParameter/Configured.cpp");
 	cText.AddWritten("Output/ConstantParameter/Guarded.h", "\
 #ifndef __GUARDED_H__\n\
 #define __GUARDED_H__\n\

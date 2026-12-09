@@ -5,9 +5,13 @@
 
 
 void IndexText(CCPPIndex* pcIndex, const char* szFileName, const char* szSource);
+void PrintAnalysis(CAnalysis* pcAnalysis, CChars* pszDest);
+void PortableFindingFiles(CChars* psz);
 
 
-//Indexes each file, adds a check (szOnly; NULL for every one), runs the analysis and prints it.
+//Indexes each file, adds a check (szOnly; NULL for every one), runs the analysis and prints it.  The tests name files
+//with /: each is indexed and written with the platform's separator, and the printed findings' files are given / again
+//(PrintAnalysis), so one expected text holds on Linux and on Windows.
 class CIndexedText
 {
 public:
@@ -18,6 +22,7 @@ public:
 	void	Kill(void);
 	void	Add(const char* szFileName, const char* szSource);
 	void	AddWritten(const char* szFileName, const char* szSource);
+	void	AddProgramFile(const char* szFileName);
 	char*	Run(CChars* pszDest);
 };
 

@@ -51,7 +51,7 @@ void TestVirtualsSingleImplementation(void)
 	CChars			sz;
 
 	cText.Init(NULL, "SingleImplementation");
-	cText.mcAnalysis.AddProgramFile("Shapes.cpp");
+	cText.AddProgramFile("Shapes.cpp");
 	cText.Add("Shapes.cpp", VIRTUALS_SOURCE);
 
 	AssertString("\
@@ -75,7 +75,7 @@ void TestVirtualsNeverOverridden(void)
 	CChars			sz;
 
 	cText.Init(NULL, "NeverOverriddenVirtual");
-	cText.mcAnalysis.AddProgramFile("Shapes.cpp");
+	cText.AddProgramFile("Shapes.cpp");
 	cText.Add("Shapes.cpp", VIRTUALS_SOURCE);
 
 	AssertString("\

@@ -79,7 +79,13 @@ void CIndexedText::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CIndexedText::Add(const char* szFileName, const char* szSource)
 {
-	IndexText(&mcIndex, szFileName, szSource);
+	CFileUtil	cFileUtil;
+	CChars		szName;
+
+	szName.Init(szFileName);
+	cFileUtil.FixSeparators(&szName);
+	IndexText(&mcIndex, szName.Text(), szSource);
+	szName.Kill();
 }
 
 
@@ -93,12 +99,16 @@ void CIndexedText::AddWritten(const char* szFileName, const char* szSource)
 {
 	CFileUtil	cFileUtil;
 	CTextFile	cFile;
+	CChars		szName;
 
-	cFileUtil.TouchDir(szFileName, true);
+	szName.Init(szFileName);
+	cFileUtil.FixSeparators(&szName);
+	cFileUtil.TouchDir(szName.Text(), true);
 	cFile.Init(szSource);
-	AssertTrue(cFile.Write(szFileName));
+	AssertTrue(cFile.Write(szName.Text()));
 	cFile.Kill();
-	IndexText(&mcIndex, szFileName, szSource);
+	IndexText(&mcIndex, szName.Text(), szSource);
+	szName.Kill();
 }
 
 
@@ -110,8 +120,70 @@ void CIndexedText::AddWritten(const char* szFileName, const char* szSource)
 char* CIndexedText::Run(CChars* pszDest)
 {
 	mcAnalysis.Run();
-	pszDest->Init();
-	mcAnalysis.Print(pszDest, true);
+	PrintAnalysis(&mcAnalysis, pszDest);
 	return pszDest->Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file of the program (CAnalysis::AddProgramFile), named as the files
+// are indexed: with the platform's separator.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexedText::AddProgramFile(const char* szFileName)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+
+	szName.Init(szFileName);
+	cFileUtil.FixSeparators(&szName);
+	mcAnalysis.AddProgramFile(szName.Text());
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcAnalysis's run printed into pszDest (initialised here) with its files
+// relative to the root (PortableFindingFiles).
+//
+//////////////////////////////////////////////////////////////////////////
+void PrintAnalysis(CAnalysis* pcAnalysis, CChars* pszDest)
+{
+	pszDest->Init();
+	pcAnalysis->Print(pszDest, true);
+	PortableFindingFiles(pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each finding's file in printed findings (a line's text before its
+// first ':') written with /, as the tests expect it on every platform.
+// A \ in a message is left as it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void PortableFindingFiles(CChars* psz)
+{
+	char*	sz;
+	bool	bFile;
+
+	bFile = true;
+	for (sz = psz->Text(); *sz != '\0'; sz++)
+	{
+		if (*sz == '\n')
+		{
+			bFile = true;
+		}
+		else if (*sz == ':')
+		{
+			bFile = false;
+		}
+		else if (bFile && (*sz == '\\'))
+		{
+			*sz = '/';
+		}
+	}
 }
 

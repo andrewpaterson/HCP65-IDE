@@ -98,6 +98,15 @@ void TestIncludeDirectivesBraces(void)
 }
 
 
+//The folder TestSolutionSettingsFiles' paths are under: one absolute on the platform (a path from / has no drive
+//on Windows, so the solution's folder would be put before it).
+#ifdef _WIN32
+#define TEST_CODE_ROOT	"C:/code"
+#else
+#define TEST_CODE_ROOT	"/code"
+#endif
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A solution's files, as its settings name them (IncludesPlan.txt B3,
@@ -113,31 +122,31 @@ void TestSolutionSettingsFiles(void)
 
 	sSettings.Init();
 	sSettings.szTestData.Set("TestUnit*.cpp; Input\\ ;Data/Head?.h");
-	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/TestUnit1.cpp", false));
-	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Deep/testunit22.CPP", false));
-	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Input/Any/File.h", false));
-	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Data/Head1.h", false));
-	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Data/Head12.h", false));
-	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/Deep/Data/Head1.h", false));
-	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/TestUnit.h", false));
-	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Other/TestUnit1.cpp", false));
-	AssertTrue(sSettings.IsTestData("/code/Test/Test.sln", "/code/Other/TestUnit1.cpp", true));
-	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/InputFile.cpp", false));
-	AssertFalse(sSettings.IsExported("/code/Test/Test.sln", "/code/Test/TestUnit1.cpp", false));
+	AssertTrue(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/TestUnit1.cpp", false));
+	AssertTrue(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Deep/testunit22.CPP", false));
+	AssertTrue(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Input/Any/File.h", false));
+	AssertTrue(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Data/Head1.h", false));
+	AssertFalse(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Data/Head12.h", false));
+	AssertFalse(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Deep/Data/Head1.h", false));
+	AssertFalse(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/TestUnit.h", false));
+	AssertFalse(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Other/TestUnit1.cpp", false));
+	AssertTrue(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Other/TestUnit1.cpp", true));
+	AssertFalse(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/InputFile.cpp", false));
+	AssertFalse(sSettings.IsExported(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/TestUnit1.cpp", false));
 
 	sSettings.szExported.Set("../Lib/TestLib/Assert.h;../Lib/Bundle/");
-	AssertTrue(sSettings.IsExported("/code/Test/Test.sln", "/code/Lib/TestLib/Assert.h", false));
-	AssertTrue(sSettings.IsExported("/code/Test/Test.sln", "/code/Test/../Lib/TestLib/assert.H", false));
-	AssertTrue(sSettings.IsExported("/code/Test/Test.sln", "/code/Lib/Bundle/All.h", false));
-	AssertFalse(sSettings.IsExported("/code/Test/Test.sln", "/code/Lib/TestLib/AssertStatistics.h", true));
-	AssertFalse(sSettings.IsExported("/code/Test/Test.sln", "/code/Test/Lib/TestLib/Assert.h", false));
+	AssertTrue(sSettings.IsExported(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Lib/TestLib/Assert.h", false));
+	AssertTrue(sSettings.IsExported(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/../Lib/TestLib/assert.H", false));
+	AssertTrue(sSettings.IsExported(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Lib/Bundle/All.h", false));
+	AssertFalse(sSettings.IsExported(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Lib/TestLib/AssertStatistics.h", true));
+	AssertFalse(sSettings.IsExported(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Lib/TestLib/Assert.h", false));
 
 	sSettings.szTestData.Set("");
-	AssertFalse(sSettings.IsTestData("/code/Test/Test.sln", "/code/Test/TestUnit1.cpp", false));
+	AssertFalse(sSettings.IsTestData(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/TestUnit1.cpp", false));
 	sSettings.Kill();
 
-	AssertTrue(IsInSolutionFolder("/code/Test/Test.sln", "/code/Test/Deep/A.h"));
-	AssertFalse(IsInSolutionFolder("/code/Test/Test.sln", "/code/TestOther/A.h"));
+	AssertTrue(IsInSolutionFolder(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Deep/A.h"));
+	AssertFalse(IsInSolutionFolder(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/TestOther/A.h"));
 }
 
 

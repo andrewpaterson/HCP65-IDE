@@ -18,7 +18,7 @@ void TestUnusedFunctionProgram(void)
 	CChars			sz;
 
 	cText.Init(NULL, "UnusedFunction");
-	cText.mcAnalysis.AddProgramFile("Main.cpp");
+	cText.AddProgramFile("Main.cpp");
 	cText.Add("Main.cpp", "\
 int LibUsed(void);\n\
 int Helper(void) { return 1; }\n\
@@ -75,7 +75,7 @@ void TestUnusedFunctionLibrary(void)
 	CChars			sz;
 
 	cText.Init(NULL, "UnusedLibraryFunction");
-	cText.mcAnalysis.AddProgramFile("Main.cpp");
+	cText.AddProgramFile("Main.cpp");
 	cText.Add("Main.cpp", "\
 int LibUsed(void);\n\
 int Helper(void) { return 1; }\n\
@@ -133,7 +133,7 @@ void TestUnusedFunctionFamily(void)
 	CChars			sz;
 
 	cText.Init(NULL, "UnusedLibraryFunction");
-	cText.mcAnalysis.AddProgramFile("Main.cpp");
+	cText.AddProgramFile("Main.cpp");
 	cText.Add("Lib.cpp", "\
 class CFile { public: void PutKeyInt(int i); void PutKeyShort(short i); void PutKeyLong(long l); void PutKeyFloat(float f); void ReadVec2(void); void ReadVec3(void); };\n\
 void CFile::PutKeyInt(int i) {}\n\

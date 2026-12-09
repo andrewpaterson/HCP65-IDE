@@ -5,6 +5,7 @@
 #include "IndexLib/WorkspaceIndex.h"
 #include "TestLib/Assert.h"
 #include "InspectionLib/Analysis.h"
+#include "IndexText.h"
 
 
 #define TEST_INCLUDE_CHECKS_FOLDER		"Input" _FS_ "Includes"
@@ -41,8 +42,7 @@ char* AnalyseIncludesSolution(const char* szOnly, CChars* pszDest, const char* s
 	cAnalysis.AddInspections(szOnly);
 	cAnalysis.SetWorkspace(&cIndex, &cTexts);
 	cAnalysis.Run();
-	pszDest->Init();
-	cAnalysis.Print(pszDest, true);
+	PrintAnalysis(&cAnalysis, pszDest);
 	cAnalysis.Kill();
 	szRoot.Kill();
 	cIndex.Kill();

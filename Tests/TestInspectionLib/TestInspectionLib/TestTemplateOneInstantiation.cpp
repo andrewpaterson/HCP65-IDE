@@ -16,7 +16,7 @@ void TestTemplateOneInstantiationPrograms(void)
 	CChars			sz;
 
 	cText.Init(NULL, "TemplateOneInstantiation");
-	cText.mcAnalysis.AddProgramFile("Output/TemplateOneInstantiation/Main.cpp");
+	cText.AddProgramFile("Output/TemplateOneInstantiation/Main.cpp");
 	cText.AddWritten("Output/TemplateOneInstantiation/Main.cpp", "\
 template<class M, int N>\n\
 class CBuffer\n\

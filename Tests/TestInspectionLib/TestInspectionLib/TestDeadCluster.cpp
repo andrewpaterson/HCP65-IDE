@@ -18,7 +18,7 @@ void TestDeadClusterProgram(void)
 	CChars			sz;
 
 	cText.Init(NULL, "DeadCluster");
-	cText.mcAnalysis.AddProgramFile("Main.cpp");
+	cText.AddProgramFile("Main.cpp");
 	cText.Add("Main.cpp", "\
 int Helper(int i);\n\
 int Leaf(void) { return 1; }\n\

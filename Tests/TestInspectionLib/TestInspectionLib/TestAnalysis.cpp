@@ -101,6 +101,7 @@ Not analysed, units that didn't parse: 1\n\
 
 	sz.Init();
 	cText.mcAnalysis.PrintFinding(&sz, cText.mcAnalysis.GetFinding(0), false);
+	PortableFindingFiles(&sz);
 	AssertString("/Repo/Src/A.cpp:1:12: warning: [UnusedStaticFunction] Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n", sz.Text());
 	sz.Kill();
 	cText.Kill();
