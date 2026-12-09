@@ -115,8 +115,9 @@ At each stop [`CIDEDebugStop`] ([`CIDEDebugging`]'s, beside the debugger) walks 
 line, and makes the values each window shows, all read through [`CIDEDebugMemory`], the client's page cache as the walker's memory.  When memory it missed comes,
 it walks and shows again ([`CIDEDebugStop::Update`]).
 
-- **The registers** are matched to the records' by name ([`CIDEDebugger::GetStackRegisters`]), so the walker needs
-  nothing of the emulator's numbering.
+- **The registers** are matched to the records' by name ([`CIDEDebugger::GetStackRegisters`]), the names from the
+  description of the processor the emulator says it is ([`Asm65DebugProcessorNamed`]), so the walker needs nothing
+  of the emulator's numbering.
 - **The walker** is the one for the processor the emulator says it is ([`Asm65NewStackWalker`]), made when it first
   walks one ([`CIDEDebugStop::UseWalker`]).
 - **The records** of every program running there are given to it, each in the memory it runs in

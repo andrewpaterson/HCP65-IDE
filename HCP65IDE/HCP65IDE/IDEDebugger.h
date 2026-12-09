@@ -264,7 +264,7 @@ public:
 	void					AddStackRecords(CAsm65StackWalker* pcWalker);
 	bool					GetStackRegisters(SAsmStackRegisters* psRegisters);
 	bool					WriteStackRegister(size uiRegister, uint64 uiValue);
-	EAsmDebugProcessor		GetStackProcessor(void);
+	const CAsmDebugProcessor*	GetStackProcessor(void);
 	uint32					GetStackSpace(EAsmStackSpace eSpace);
 	bool					FindFrameLine(SAsmStackFrame* psFrame, CChars* pszFile, uint32* puiLine);
 

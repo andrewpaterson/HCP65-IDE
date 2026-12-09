@@ -1327,30 +1327,30 @@ void CIDEDebugger::AddStackRecords(CAsm65StackWalker* pcWalker)
 //////////////////////////////////////////////////////////////////////////
 //
 // The processor's registers at the stop for a stack walk, matched by name
-// to the ones its debug records name (AsmDebugRegisterName), with the
+// to the ones its debug records name (GetRegisterName), with the
 // program address and the memory it was running in.  False if it isn't
 // stopped, or is a processor with no debug records.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::GetStackRegisters(SAsmStackRegisters* psRegisters)
 {
-	EAsmDebugProcessor		eProcessor;
-	size					ui;
-	size					uiClient;
-	EAsmStackSpace			eSpace;
+	const CAsmDebugProcessor*	pcProcessor;
+	size						ui;
+	size						uiClient;
+	EAsmStackSpace				eSpace;
 
-	eProcessor = GetStackProcessor();
-	if (!IsStopped() || (eProcessor == ADP_None))
+	pcProcessor = GetStackProcessor();
+	if (!IsStopped() || !pcProcessor)
 	{
 		return false;
 	}
 	eSpace = ((mcClient.GetStopSpace() != DEBUG_SPACE_ANY) && (mcClient.GetStopSpace() == GetStackSpace(ASS_User))) ? ASS_User : ASS_Kernel;
 	psRegisters->Init(mcClient.GetStopAddress(), eSpace);
-	for (ui = 0; ui < AsmDebugNumRegisters(eProcessor); ui++)
+	for (ui = 0; ui < pcProcessor->NumRegisters(); ui++)
 	{
 		for (uiClient = 0; uiClient < mcClient.NumRegisters(); uiClient++)
 		{
-			if (StringCompare(mcClient.GetRegister(uiClient)->szName, AsmDebugRegisterName(eProcessor, ui)) == 0)
+			if (StringCompare(mcClient.GetRegister(uiClient)->szName, pcProcessor->GetRegisterName(ui)) == 0)
 			{
 				psRegisters->Set(ui, mcClient.GetRegisterValue(uiClient));
 			}
@@ -1369,17 +1369,17 @@ bool CIDEDebugger::GetStackRegisters(SAsmStackRegisters* psRegisters)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::WriteStackRegister(size uiRegister, uint64 uiValue)
 {
-	EAsmDebugProcessor		eProcessor;
-	size					uiClient;
+	const CAsmDebugProcessor*	pcProcessor;
+	size						uiClient;
 
-	eProcessor = GetStackProcessor();
-	if (!IsStopped() || (eProcessor == ADP_None) || (uiRegister >= AsmDebugNumRegisters(eProcessor)))
+	pcProcessor = GetStackProcessor();
+	if (!IsStopped() || !pcProcessor || (uiRegister >= pcProcessor->NumRegisters()))
 	{
 		return false;
 	}
 	for (uiClient = 0; uiClient < mcClient.NumRegisters(); uiClient++)
 	{
-		if (StringCompare(mcClient.GetRegister(uiClient)->szName, AsmDebugRegisterName(eProcessor, uiRegister)) == 0)
+		if (StringCompare(mcClient.GetRegister(uiClient)->szName, pcProcessor->GetRegisterName(uiRegister)) == 0)
 		{
 			return (mcClient.WriteRegister(uiClient, uiValue) != 0) && (mcClient.ReadRegisters() != 0);
 		}
@@ -1390,13 +1390,13 @@ bool CIDEDebugger::WriteStackRegister(size uiRegister, uint64 uiValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The processor the emulator is, as debug records know it (ADP_None for
-// none, or one they don't).
+// The description of the processor the emulator is, as debug records
+// know it (NULL for none, or one they don't).
 //
 //////////////////////////////////////////////////////////////////////////
-EAsmDebugProcessor CIDEDebugger::GetStackProcessor(void)
+const CAsmDebugProcessor* CIDEDebugger::GetStackProcessor(void)
 {
-	return mbClient ? AsmDebugProcessorNamed(mcClient.GetProcessorName()) : ADP_None;
+	return mbClient ? Asm65DebugProcessorNamed(mcClient.GetProcessorName()) : NULL;
 }
 
 

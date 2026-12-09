@@ -139,7 +139,7 @@ public:
 protected:
 	void				Clear(void);
 	void				Walk(SAsmStackRegisters* psRegisters);
-	bool				UseWalker(EAsmDebugProcessor eProcessor);
+	bool				UseWalker(const CAsmDebugProcessor* pcProcessor);
 	void				HideAtCall(void);
 	void				SelectBreakFrame(void);
 	SAsmStackFrame*		GetSelected(void);

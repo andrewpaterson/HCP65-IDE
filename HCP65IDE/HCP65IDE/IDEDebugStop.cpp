@@ -397,13 +397,16 @@ void CIDEDebugStop::HideAtCall(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The walker for eProcessor's stacks, made (and the watches given it) when
-// the processor isn't the one walked last.  False for a processor with no
-// walker.
+// The walker for pcProcessor's stacks, made (and the watches given it)
+// when the processor isn't the one walked last.  False for no processor,
+// or one with no walker.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEDebugStop::UseWalker(EAsmDebugProcessor eProcessor)
+bool CIDEDebugStop::UseWalker(const CAsmDebugProcessor* pcProcessor)
 {
+	EAsm65DebugProcessor	eProcessor;
+
+	eProcessor = pcProcessor ? (EAsm65DebugProcessor)pcProcessor->GetNumber() : ADP_None;
 	if (mpcWalker && (mpcWalker->GetProcessor() == eProcessor))
 	{
 		return true;
