@@ -18,7 +18,7 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 | Stop Debugging | Shift+F5 | Ends the emulator. |
 | Stop Running | | Ends what Ctrl+F5 started. |
 | Restart | Ctrl+Shift+F5 | Starts it again from the beginning. |
-| Break All | Ctrl+Pause | Stops it where it is. |
+| Break All | Ctrl+Alt+Pause | Stops it where it is. |
 | Attach to Emulator... | | Connects to an emulator already running, by the port it printed (started with `--debug-tcp`). |
 | Step Into | F11 | One step, into a call (stopped at an inlined call, into it without running anything).  Not debugging, starts the emulator stopped at its first instruction. |
 | Step Over | F10 | One step, over a call (and over a call the optimiser inlined there; a step that comes to an inlined call stops at the call, before any of it runs).  Not debugging, as F11. |

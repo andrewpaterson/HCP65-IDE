@@ -224,10 +224,11 @@ Alt+Enter.
 | Keys | Command |
 |---|---|
 | Ctrl+F9 | Build |
+| Ctrl+Pause | Cancel the build or Analyse Solution |
 | F5 | Start Debugging, Continue |
 | Ctrl+F5 | Start Without Debugging |
 | Shift+F5 | Stop Debugging |
 | Ctrl+Shift+F5 | Restart |
-| Ctrl+Pause | Break All |
+| Ctrl+Alt+Pause | Break All |
 | F11, F10, Shift+F11 | Step Into, Step Over, Step Out |
 | F9 | Toggle Breakpoint |

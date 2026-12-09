@@ -189,7 +189,7 @@ Build, Build (Ctrl+F9) builds every solution of the workspace in the chosen buil
 order, a solution whose program another loads (a kernal) first.  The IDE goes on working while it builds.
 It builds the files as they are on disk, so save first (Ctrl+Shift+S saves them all).
 
-**Build > Cancel** stops the build, and the Build tab ends `build cancelled.`  An HCP65 build stops at once: the units being compiled finish, no more are started and nothing is
+**Build > Cancel** (Ctrl+Pause, as in Visual Studio) stops the build, and the Build tab ends `build cancelled.`  An HCP65 build stops at once: the units being compiled finish, no more are started and nothing is
 linked, so no program is written.  An MSVC or GCC build is asked to stop as Ctrl+C in a terminal asks it, with every
 program it started: MSBuild cancels its build, and make and the compilers delete what they were half way through
 writing.  What hasn't stopped three seconds later is stopped outright.  It cancels Analyse Solution too ([Analysing a Solution](analysis.md#while-it-runs)).

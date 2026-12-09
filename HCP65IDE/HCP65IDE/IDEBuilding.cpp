@@ -952,7 +952,7 @@ void CIDEBuilding::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Build.Build", "Build", "Control+F9", Ptr<CImageCel>(), this, &CIDEBuilding::Build);
 	pCommands->Add("Build.RebuildAll", "Rebuild All", "", Ptr<CImageCel>(), this, &CIDEBuilding::RebuildAll);
 	pCommands->Add("Build.Analyse", "Analyse Solution", "", Ptr<CImageCel>(), this, &CIDEBuilding::Analyse)->SetEnabledCheck(this, &CIDEBuilding::CanAnalyse);
-	pCommands->Add("Build.Cancel", "Cancel", "", Ptr<CImageCel>(), this, &CIDEBuilding::Cancel)->SetEnabledCheck(this, &CIDEBuilding::CanCancel);
+	pCommands->Add("Build.Cancel", "Cancel", "Control+Pause/Break", Ptr<CImageCel>(), this, &CIDEBuilding::Cancel)->SetEnabledCheck(this, &CIDEBuilding::CanCancel);
 	pCommands->AddPosted("Build.EditConfigurations", "Edit Build Configurations...", "", Ptr<CImageCel>(), this, &CIDEBuilding::ShowEditDialog)->SetEnabledCheck(this, &CIDEBuilding::CanEditConfigurations);
 }
 

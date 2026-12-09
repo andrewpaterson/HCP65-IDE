@@ -34,7 +34,7 @@ The analysis runs on its own thread, and the IDE goes on working beside it: you 
 and go to declarations.  The Build tab's bar shows how many of the checks have finished, and the findings are listed
 once they all have.  An open file is analysed as its editor had it when the analysis started.
 
-**Build > Cancel** stops it within a moment, and the Build tab says
+**Build > Cancel** (Ctrl+Pause) stops it within a moment, and the Build tab says
 `Analyse Solution cancelled.`  A cancelled run's findings aren't listed, and the counts the next run compares with are
 left as they were.  Analyse Solution isn't offered again until the run has ended.
 

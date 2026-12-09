@@ -254,8 +254,8 @@ CHECKS = [
 		 r'^Keys: Navigate\.ShowUsages Control\+Alt\+F7 bound$', r'^Keys: Edit\.Find Control\+F bound$', r'^Keys: Edit\.Replace Control\+R bound$',
 		 r'^Keys: Edit\.FindNext F3 bound$', r'^Keys: Edit\.FindPrevious Shift\+F3 bound$', r'^Keys: Edit\.FindWordAtCaret Control\+F3 bound$',
 		 r'^Keys: Edit\.FindInFiles Control\+Shift\+F bound$', r'^Keys: Edit\.ReplaceInFiles Control\+Shift\+R bound$',
-		 r'^Keys: Build\.Build Control\+F9 bound$', r'^Keys: Run\.Start Control\+F5 bound$', r'^Keys: Debug\.Start F5 bound$',
-		 r'^Keys: Debug\.BreakAll Control\+Pause/Break bound$',
+		 r'^Keys: Build\.Build Control\+F9 bound$', r'^Keys: Build\.Cancel Control\+Pause/Break bound$',
+		 r'^Keys: Run\.Start Control\+F5 bound$', r'^Keys: Debug\.Start F5 bound$', r'^Keys: Debug\.BreakAll Control\+Alt\+Pause/Break bound$',
 		 r'^Buttons: Run \[Run\.Start\] Debug \[Debug\.Start\] Profile \[Run\.Profile\]$'], [r'NOT BOUND', r'\[none\]']),
 	('docs-go-to-source', dict(MakeDocsCopy(), **{
 		#Control+B on a page's reference to code goes where the website's link goes: CShape::Init's declaration in its

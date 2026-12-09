@@ -43,7 +43,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //	Start Debugging (Continue)	F5				Step Into					F11
 //	Stop Debugging				Shift+F5		Step Over					F10
 //	Restart						Ctrl+Shift+F5	Step Out					Shift+F11
-//	Break All					Ctrl+Pause		Toggle Breakpoint			F9
+//	Break All					Ctrl+Alt+Pause	Toggle Breakpoint			F9
 //	Attach to Emulator...						New Breakpoint at Address...
 //												Delete All Breakpoints
 
@@ -174,7 +174,7 @@ void CIDEDebugging::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Debug.Start", "Start Debugging", "F5", CIDEIcons::CreateRunIcon(IRI_Debug, mpcContent->GetTheme()->GetColour(TC_Icon), &cFormat), this, &CIDEDebugging::StartDebugging);
 	pCommands->Add("Debug.Stop", "Stop Debugging", "Shift+F5", pNoIcon, this, &CIDEDebugging::StopDebugging);
 	pCommands->Add("Debug.Restart", "Restart", "Control+Shift+F5", pNoIcon, this, &CIDEDebugging::RestartDebugging);
-	pCommands->Add("Debug.BreakAll", "Break All", "Control+Pause/Break", pNoIcon, this, &CIDEDebugging::BreakAll);
+	pCommands->Add("Debug.BreakAll", "Break All", "Control+Alt+Pause/Break", pNoIcon, this, &CIDEDebugging::BreakAll);
 	pCommands->AddPosted("Debug.Attach", "Attach to Emulator...", "", pNoIcon, this, &CIDEDebugging::ShowAttachDialog);
 	pCommands->Add("Debug.StepInto", "Step Into", "F11", pNoIcon, this, &CIDEDebugging::StepInto);
 	pCommands->Add("Debug.StepOver", "Step Over", "F10", pNoIcon, this, &CIDEDebugging::StepOver);
