@@ -49,7 +49,7 @@ A step the IDE can't read, a name it has no step for or an argument that isn't w
 `Script step <step>: <what is wrong>`, and fails its check unless the check expects that line.
 
 A check waits for what it needs, not for a time: `built` (no build running), `analysed` (no Analyse Solution
-waiting for the index), `stopped` (the debugger stopped),
+waiting for the index or running, its end shown), `stopped` (the debugger stopped),
 `settled` (stopped, with everything the debugger's windows read of the stop come), `ended` (no debugging session),
 `profiling` (the profiled program is being counted: a driver's once the kernal has loaded it),
 `ran` (no run configuration's tool running), `searched` (no Find Duplicates search under way), `indexshown` (the
@@ -63,7 +63,9 @@ is so.  `stopped` and `settled`, and the debugger's steps that wait for a stop (
 IDE's own delays waits it out by name, `waitdelay:<name>` (`tip`, `caretusages`, `userfile`, `recent`, `navigation`,
 `bookmarks`, `doubleclick` (the next press a click of its own), `recolour` (an edited text given to the edits
 thread), or `edits` for `EDITS_DELAY`'s), the IDE's constant and a margin.  `wait:<ms>` is left for what has nothing
-to wait for.  A check whose IDE runs past 300 s fails, timed out.
+to wait for.  What goes on beside a long piece of work is checked by making it longer: `ANALYSIS_DELAY` holds Analyse
+Solution's first run (the index held) and `BUILD_DELAY` an HCP65 build, each that many milliseconds, unless cancelled;
+`printanalysis` says whether a run is going and whether Analyse Solution and Build > Cancel are offered.  A check whose IDE runs past 300 s fails, timed out.
 
 With `HCP65_IDE_VERIFY_REDRAW`, `HCP65_IDE_VERIFY_LAYOUT` or `HCP65_IDE_VERIFY_PRESENT` set, every paint, layout or
 present is checked as well, and one that went wrong fails its check.

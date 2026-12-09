@@ -189,6 +189,10 @@ Build, Build (Ctrl+F9) builds every solution of the workspace in the chosen buil
 order, a solution whose program another loads (a kernal) first.  The IDE goes on working while it builds.
 It builds the files as they are on disk, so save first (Ctrl+Shift+S saves them all).
 
+**Build > Cancel** stops the build, and the Build tab ends `build cancelled.`  An HCP65 build stops at once: the units being compiled finish, no more are started and nothing is
+linked, so no program is written.  An MSVC or GCC build stops MSBuild or make; the compilers they had started finish
+first.  It cancels Analyse Solution too ([Analysing a Solution](analysis.md#while-it-runs)).
+
 A GCC build leaves what is up to date.  A source is compiled again only if it, a header it includes or the
 command line it is compiled with has changed since its object was made; a library is archived and a program
 linked only if something they are made from was.  The Build tab says how much was left (`Up to date: 41 of

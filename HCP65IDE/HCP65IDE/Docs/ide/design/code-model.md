@@ -319,6 +319,19 @@ Linux, asked to let a waiting writer in before later readers, as the SRW lock do
 project items' map ([`CWorkspaceIndex::FindProjectFiles`]) is filled outside the index's lock, and only on threads
 the IDE waits for before it forgets it ([`CIDECodeModel::ForgetProjectFiles`]).
 
+Analyse Solution runs on a thread of its own (part C, [`CIDECodeModel::StartAnalysis`]), holding the index shared
+from start to end, so the index it reads doesn't change under it and the UI's queries go on beside it.  A writer
+waiting for the lock would hold up the readers that come after it, so nothing waits for it: no edit is given to be
+indexed while a run goes ([`CIDEEditedFiles`]; highlighting goes on), what wants the index as the editors have it
+([`CIDEEditedFiles::UpdateEditedTabsNow`]) waits for the run in a dialog with Cancel
+([`CIDEBuilding::WaitForAnalysisOnUIThread`]), and what wants only the text's syntax
+([`CIDEEditedFiles::UpdateEditedSyntaxNow`]: Extend Selection, File Structure) parses without indexing.  The edits
+thread's merge waits on a condition variable for the run to end ([`CIDECodeModel::WaitForAnalysisEnd`]), for an edit
+given just before one started.  What writes into the index or remakes the projects the run reads cancels it first:
+[`CIDECodeModel::Reset`], [`CIDECodeModel::StartIndexing`], [`CIDECodeModel::WaitForProjectUsers`] and
+[`CIDECodeModel::ForgetProjectFiles`].  The run reads the open files' texts as copied when it started
+([`CIDEAnalysisTexts`]), as nothing of the UI's may be read from its thread.
+
 ## Queries
 
 [`CIDECodeModel`] answers the IDE's features from the index, copying places out of it ([`SIDELocation`]) so nothing

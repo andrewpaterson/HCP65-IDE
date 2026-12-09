@@ -28,6 +28,22 @@ compiles them.  Other repositories' files and the compiler's own headers are lef
 being indexed, or an edit hasn't been indexed yet, the Build tab says so and the analysis runs when the index is up
 to date.
 
+## While it runs
+
+The analysis runs on its own thread, and the IDE goes on working beside it: you can type, move about, find usages
+and go to declarations.  The Build tab's bar shows how many of the checks have finished, and the findings are listed
+once they all have.  An open file is analysed as its editor had it when the analysis started.
+
+**Build > Cancel** stops it within a moment, and the Build tab says
+`Analyse Solution cancelled.`  A cancelled run's findings aren't listed, and the counts the next run compares with are
+left as they were.  Analyse Solution isn't offered again until the run has ended.
+
+The index doesn't change while the analysis reads it, so your edits are highlighted as you type but indexed only
+once it has ended.  A command that needs the index to have your latest edits (Rename, a refactoring, or Go to
+Declaration in a file you have just changed) waits for the analysis, in a dialog that says so; its Cancel stops the
+analysis and goes on.  Extend Selection and File Structure don't wait.  Saving a header that sends the whole solution
+to be indexed again, changing the configuration or closing the solution stops the analysis first.
+
 ## The checks
 
 | Check | Finds | Do |
