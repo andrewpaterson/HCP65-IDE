@@ -149,6 +149,84 @@ F1. Docs/ide/refactoring/includes.md: "Left alone" gets code included as text, #
     page for IncludeHygiene's share.
 
 
+Part H: what the run of 2026-12-08 after the plan found (plan, 2026-12-09)
+--------------------------------------------------------------------------
+
+2026-12-09: "Plan the fixes".  G1's tool (Checks/IncludesRun.py) over a snapshot of HEAD, every step of the plan built:
+168 files optimised, 92 changed, 80 dependants given #includes.  The tree doesn't compile: syntax errors 0 before,
+958 lines after; MinGW 9 before, 61 after; the build has 8 errors in every project (ScratchPad.h) and up to 959 in
+MicroprocessorLib's.  Five faults, each with its cause, found by running the IDE's check (edit:printcheckerrors) on
+the snapshots and on small files:
+
+8. ScratchPad.cpp lost #include "Numbers.h".  ScratchPad.h's #define SCRATCH_PAD_CHUNK_SIZE (6 MB) uses MB, a macro
+   Numbers.h defines; ScratchPad.h doesn't #include it, ScratchPad.cpp did.  Two causes:
+   - A macro a macro's body uses isn't a need of anyone: C2 made a body's names references, but MB is a macro, and
+     CIncludeGraph::FindUsedMacro sees only the macros a file uses itself.
+   - The check doesn't see a syntax error in a function's body.  Take((6 MB)); and long long a = 6 7; give no error
+     at all; Take(; gives one ("This declaration is not supported by the compiler yet" at the function) and nothing
+     after it in the file is checked.  So the trial check had nothing to count.
+
+9. W65InstructionCycleBuilder.h's #includes made forward declarations (38 of them) and W65C02InstructionFactory.h's
+   #include of W65C02InstructionCycleFactory.h removed: W65C02InstructionCycleFactory.cpp (27 errors) and
+   W65C816InstructionCycleFactory.cpp (167) don't compile, "cannot convert CW65ReadDataLow* to CW65Operation*".
+   The units were checked (E1, D2), and the type checker does report a pointer converted to an incomplete base's
+   (D1).  But the check compares counts of errors, and errors the unit had already hide the new ones:
+   - W65C02InstructionCycleFactory.cpp's check has 41 errors as it is, false ones.  Each E(fOperation, false) is
+     "Integers wider than 64 bits are not supported": CW65C02Func is a pointer to a member function, 16 bytes on x64, and
+     CCPPUnit::Supported (CCL CPPUnit.cpp) takes it for a scalar.  Others are MSVC's _Interlocked* and _mm_pause
+     not declared, and "operator new's first parameter is a std::size_t" in a header.
+   - A call with one argument in error isn't checked further, so the call's other arguments' conversions, which a
+     forward declaration breaks, aren't reported.  Each forward declaration alone added no error; together, 12 were
+     seen and those were kept.
+
+10. PowerSource.h's #include of PowerInPort.h made a forward declaration: LogiCim's TestSimulationState.cpp and
+    TestKicadSchemPower.cpp use CPowerInPort whole.  PowerSource.h reaches 33 units: TestSimulationState.cpp is
+    about the 12th (checked, its error probably hidden as in 9), TestKicadSchemPower.cpp about the 31st, past the
+    limit of 20 (question 3).
+
+11. TestMap.cpp was given #include "BaseLib/MapIntInt.h" for CMapIntInt, a name it declares itself (typedef
+    CMapTemplateTemplate<int, int> CMapIntInt;): a conflicting declaration.  The index resolved the file's uses to
+    the class MapIntInt.h declares, and an #include added is never tried: IsPlanWorse's putting back covers only
+    the #includes removed or made forward declarations.
+
+12. TestHCP65Video.cpp and TestHCP65UART.cpp were given #include "HCP65/HCP65-Emulator/HCP65Lib/HCP65.h", which the
+    build doesn't find.  TestHCP65Lib's include path is $(SolutionDir), its own solution's folder; in the run's
+    merged All.sln that is the snapshot's root, so the IDE found HCP65Lib/HCP65Video.h nowhere ("left, its file isn't
+    found") and wrote spellings from the root.  The run's fault more than Optimise's, but Optimise writes a spelling
+    without asking whether the file's own build would find it.
+
+H1. Syntax errors in a body (8, CCL parser): a statement that doesn't parse is an error at its first token, and the
+    parse goes on at the next statement, as CCPPParser's RecoverAt means to; find where Take((6 MB)); is taken
+    without one and where Take(; ends the file's checking.  Tests in TestCppCompilerLib.
+
+H2. Macros in macros' bodies (8, CCL CPPIndex and IndexLib CIncludeGraph): a macro a macro's body uses is a need of
+    the file whose #define it is, as C2 made the body's names: ScratchPad.h's Optimise adds #include "Numbers.h",
+    "MB comes from it (SCRATCH_PAD_CHUNK_SIZE's body)".  Until the header has it, a file that expands the macro
+    keeps the #include the inner macro comes from: ScratchPad.cpp's Numbers.h is "kept, MB comes from it, through
+    SCRATCH_PAD_CHUNK_SIZE".  IncludeHygiene the same.
+
+H3. Errors compared, not counted (9, 10; HCP65IDE IDEIncludes.cpp, IDERefactorUnit.cpp): a plan is worse when its
+    check has an error that the file's or unit's check as it is hasn't (the same message at the same place, a
+    place moved by the plan's own lines mapped back), not when there are more.  And the type checker (CCL) checks
+    each argument of a call when another fails, so a new error in a call with an old one is seen.
+
+H4. Pointers to members aren't integers (9, CCL CPPUnit.cpp): CCPPUnit::Supported's test is for integers only; a
+    pointer to a member function of 16 bytes is a value the compiler does.  If the 65 back ends can't do one, their
+    error says so, not this.  Tests in TestCppCompilerLib; TestCppCompiler65Lib run.
+
+H5. An added #include is tried (11; IDEIncludes.cpp): IsPlanWorse's putting back covers the #includes the plan adds,
+    each alone as the removals are; and a name the file declares itself at file or namespace scope is never a
+    reason to add one (FindProvider).
+
+H6. Spellings the build finds (12; IDEIncludes.cpp): an #include is written only with a spelling the file's own
+    include directories (its project's configuration) resolve to the file meant; with none, nothing is added and the
+    status says so.  And the run (question 5).
+
+H7. The run again: IncludesRun.py over a fresh snapshot.  Done when the optimised tree has no more syntax, MinGW or
+    build errors than HEAD's, the code step's differences are all "not compiled", and the suites pass.  Each fault
+    found is a check first (A1's way), then a fix.
+
+
 The order
 ---------
 
@@ -156,6 +234,8 @@ A1 and G1, then B1 to B3 (each a day or less, and they remove the worst faults),
 C3 (the compiler and index changes), G2 and F1.  After each part, Optimise is run over the solutions again with G1's
 tool, as on 2026-12-08: syntax compile of every file from each project's compile_commands.json, the MinGW compile
 compared, generated code compared (-O0, __LINE__ and __FILE__ fixed), the 40 projects built and the suites run.
+
+Part H: H1, H4 and H3 (the check sees errors, so the rest can be judged), then H2, H5, H6 and H7.
 
 
 Progress
@@ -245,3 +325,14 @@ Questions, answered 2026-12-08
 3. E1's limit on the units checked for a header?  A setting, 20 unless changed, 0 for all.
 4. Keep the verification scripts as a tool, and a command Optimise #includes in Project/Solution?  Both, now (G1,
    G2).
+
+
+Questions, open (2026-12-09)
+----------------------------
+
+5. The run's $(SolutionDir) (H6): rewrite it in both trees' project copies to each project's own solution folder
+   before indexing (recommended: cheap, the trees still compare), or optimise solution by solution, one IDE each?
+6. Units past the limit (10): the run checks all of a header's units (limit 0), and the status says when a header's
+   change was checked in fewer units than reach it (recommended), or 0 the default for everyone (slower), or leave?
+7. The other 27 test solutions that use TestLib: each a .hcp65solution exporting TestLib/Assert.h, as
+   TestCppCompilerLib's (recommended), or only when Optimise is run over them?
