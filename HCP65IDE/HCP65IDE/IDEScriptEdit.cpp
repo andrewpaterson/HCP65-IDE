@@ -192,7 +192,8 @@ void CIDEScript::EditRenamefilerelated(const char* szArgument, Ptr<CIDEEditorTab
 //
 // printcheckerrors (with a file open):
 // The active file's unit checked as a refactoring checks it (with its build configuration's compile options), and
-// the check's errors in it printed: its line and message.
+// the check's errors in it printed: its line and message; then the parse's, and the count of all the errors a trial
+// check counts (CIDERefactorUnit::NumErrors: the preprocessing's too).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditPrintcheckerrors(const char*, Ptr<CIDEEditorTab> pTab)
@@ -212,6 +213,14 @@ void CIDEScript::EditPrintcheckerrors(const char*, Ptr<CIDEEditorTab> pTab)
 			szMessage = strstr(pcErrors->Get(i), "): ");
 			printf("  line %d: %s\n", pcErrors->GetLine(i) + 1,szMessage ? szMessage + 3 : pcErrors->Get(i));
 		}
+		pcErrors = cUnit.GetTree()->GetErrors();
+		printf("Parse errors: %d\n", (int)pcErrors->NumErrors());
+		for (i = 0; i < pcErrors->NumErrors(); i++)
+		{
+			szMessage = strstr(pcErrors->Get(i), "): ");
+			printf("  line %d: %s\n", pcErrors->GetLine(i) + 1, szMessage ? szMessage + 3 : pcErrors->Get(i));
+		}
+		printf("All errors: %d\n", (int)cUnit.NumErrors());
 	}
 	else
 	{
