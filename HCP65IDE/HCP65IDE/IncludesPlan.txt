@@ -162,9 +162,13 @@ the snapshots and on small files:
    Numbers.h defines; ScratchPad.h doesn't #include it, ScratchPad.cpp did.  Two causes:
    - A macro a macro's body uses isn't a need of anyone: C2 made a body's names references, but MB is a macro, and
      CIncludeGraph::FindUsedMacro sees only the macros a file uses itself.
-   - The check doesn't see a syntax error in a function's body.  Take((6 MB)); and long long a = 6 7; give no error
-     at all; Take(; gives one ("This declaration is not supported by the compiler yet" at the function) and nothing
-     after it in the file is checked.  So the trial check had nothing to count.
+   - The check counts errors, and the removal took more away than it added.  Numbers.h brings <math.h>, where the
+     type checker gives 17 false errors under the GCC-x64 configuration ("This declaration is not supported by the
+     compiler yet [__extension__]", "The object doesn't convert to a number (in __MATH_EVAL_FMT2 at math.h)").
+     ScratchPad.cpp's check had 39 errors with Numbers.h and 23 without it, one of them the real one (Expected ')'
+     [MB]), so the plan looked better.  Alone, in a fresh IDE (no <math.h> reached), it is kept: "needed, the file
+     doesn't compile without it".  (Found 2026-12-09 by replaying the run's first 42 files; the first reading, that
+     the check misses syntax errors in a body, was wrong: printcheckerrors printed only the type checker's errors.)
 
 9. W65InstructionCycleBuilder.h's #includes made forward declarations (38 of them) and W65C02InstructionFactory.h's
    #include of W65C02InstructionCycleFactory.h removed: W65C02InstructionCycleFactory.cpp (27 errors) and
@@ -195,9 +199,8 @@ the snapshots and on small files:
     found") and wrote spellings from the root.  The run's fault more than Optimise's, but Optimise writes a spelling
     without asking whether the file's own build would find it.
 
-H1. Syntax errors in a body (8, CCL parser): a statement that doesn't parse is an error at its first token, and the
-    parse goes on at the next statement, as CCPPParser's RecoverAt means to; find where Take((6 MB)); is taken
-    without one and where Take(; ends the file's checking.  Tests in TestCppCompilerLib.
+H1. Dropped 2026-12-09: the parser reports a syntax error in a body (Take((6 MB)); is "Expected ')'"), and the trial
+    counts it.  printcheckerrors now prints the parse's errors too.
 
 H2. Macros in macros' bodies (8, CCL CPPIndex and IndexLib CIncludeGraph): a macro a macro's body uses is a need of
     the file whose #define it is, as C2 made the body's names: ScratchPad.h's Optimise adds #include "Numbers.h",
@@ -205,9 +208,10 @@ H2. Macros in macros' bodies (8, CCL CPPIndex and IndexLib CIncludeGraph): a mac
     keeps the #include the inner macro comes from: ScratchPad.cpp's Numbers.h is "kept, MB comes from it, through
     SCRATCH_PAD_CHUNK_SIZE".  IncludeHygiene the same.
 
-H3. Errors compared, not counted (9, 10; HCP65IDE IDEIncludes.cpp, IDERefactorUnit.cpp): a plan is worse when its
+H3. Errors compared, not counted (8, 9, 10; HCP65IDE IDEIncludes.cpp, IDERefactorUnit.cpp): a plan is worse when its
     check has an error that the file's or unit's check as it is hasn't (the same message at the same place, a
-    place moved by the plan's own lines mapped back), not when there are more.  And the type checker (CCL) checks
+    place moved by the plan's own lines mapped back), not when there are more.  Errors placed in a system header
+    aren't counted at all: they are the front end's, not the file's.  And the type checker (CCL) checks
     each argument of a call when another fails, so a new error in a call with an old one is seen.
 
 H4. Pointers to members aren't integers (9, CCL CPPUnit.cpp): CCPPUnit::Supported's test is for integers only; a
@@ -248,7 +252,7 @@ C3 (the compiler and index changes), G2 and F1.  After each part, Optimise is ru
 tool, as on 2026-12-08: syntax compile of every file from each project's compile_commands.json, the MinGW compile
 compared, generated code compared (-O0, __LINE__ and __FILE__ fixed), the 40 projects built and the suites run.
 
-Part H: H1, H4 and H3 (the check sees errors, so the rest can be judged), then H2, H5, H6, H8, H9 and H7.
+Part H: H4 and H3 (the check sees errors, so the rest can be judged), then H2, H5, H6, H8, H9 and H7.
 
 
 Progress
