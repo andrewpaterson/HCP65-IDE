@@ -45,7 +45,7 @@ a reference, and another function's label of the same name, or a lambda's, is an
 ### Places
 
 <!-- tests TestCppIndexUsageTypes TestCppIndexContainers TestCppIndexWriteRead TestCppIndexCLinkage
-TestCppIndexInternalLinkage TestCppIndexPrivateMember TestCppIndexOffsetof -->
+TestCppIndexInternalLinkage TestCppIndexPrivateMember TestCppIndexOffsetof TestCppIndexTypedefFlag -->
 
 Each symbol ([`CCPPIndexSymbol`]) has its places ([`SCPPIndexLocation`]): the file, line, column and length of each
 time its name is written, with
@@ -78,6 +78,10 @@ time its name is written, with
     - [`CPPIF_WRITE_READ`]: a write whose expression's value is used, so a read too (an increment in a condition,
       an assignment compared); not one that is a statement of its own, a `for`'s increment or a comma's left side
       `#!case TestCppIndexWriteRead`;
+    - [`CPPIF_TYPEDEF`]: a typedef's or an alias's declaration.  The index makes a typedef and a class of the same
+      key one symbol, so this flag is how a file that declares a name with a typedef is told apart; not a class's
+      declaration, nor either name's uses.  The flags are 16 bits, and a place is still 24 bytes
+      `#!case TestCppIndexTypedefFlag`;
     - a name in a template's body that an instance resolved (below).
 
 ### The class hierarchy and template families
