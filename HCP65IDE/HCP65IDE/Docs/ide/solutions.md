@@ -49,7 +49,9 @@ once, renamed once.
 
 One configuration name is chosen for the whole workspace ("Release|HCP65C816"), and each solution
 builds its configuration of that name.  Build builds every solution, in an order where a solution
-whose program another loads (a kernal) is built first.
+whose program another loads (a kernal) is built first, and so is one with a project another
+solution's project references (a `<ProjectReference>`): a coprocessor program before the host program
+that loads it ([Coprocessor Programs](../hcp65/coprocessors.md)).
 
 ## Solution Explorer
 

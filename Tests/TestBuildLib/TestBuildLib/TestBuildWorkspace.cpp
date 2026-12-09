@@ -17,6 +17,8 @@
 #define TEST_WORKSPACE_DRIVER		"Input" _FS_ "Workspace" _FS_ "Driver" _FS_ "Driver.sln"
 #define TEST_WORKSPACE_TOOLS		"Input" _FS_ "Workspace" _FS_ "Tools" _FS_ "Tools.sln"
 #define TEST_WORKSPACE_OS			"Input" _FS_ "Workspace" _FS_ "OS" _FS_ "OS.sln"
+#define TEST_WORKSPACE_HOST			"Input" _FS_ "Workspace" _FS_ "Host" _FS_ "Host.sln"
+#define TEST_WORKSPACE_COPROC		"Input" _FS_ "Workspace" _FS_ "Coproc" _FS_ "Coproc.sln"
 #define TEST_WORKSPACE_MODPLAY_RUN	".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "HCP65" _FS_ "ModPlay" _FS_ ".run" _FS_ "ModPlay Debug.hcp65run"
 #define TEST_WORKSPACE_FILE			"Output" _FS_ "Test" BUILD_WORKSPACE_EXTENSION
 
@@ -211,6 +213,46 @@ void TestBuildWorkspaceSolutions(void)
 	AssertSize(3, cWorkspace.NumProjects());
 	AssertString("Kernel", cWorkspace.GetSolutionProject(0)->GetName());
 	AssertFalse(cWorkspace.RemoveSolution(1));
+
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A host program's solution and its coprocessor program's: the host's
+// project references the coprocessor's (a <ProjectReference>), so the
+// coprocessor's solution is built first though it was added after.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildWorkspaceCoprocessor(void)
+{
+	CBuildWorkspace			cWorkspace;
+	CArrayInt				aiOrder;
+	CBuildConfiguration*	pcCoproc;
+	size					uiCoproc;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_HOST));
+	uiCoproc = cWorkspace.AddSolution(TEST_WORKSPACE_COPROC);
+	AssertSize(1, uiCoproc);
+
+	TestBuildWorkspaceDebug(&cWorkspace, "Release|HCP65C816", true);
+	pcCoproc = cWorkspace.FindConfiguration(uiCoproc, "Release|HCP65C816");
+	AssertTrue(pcCoproc->HasCoprocessor());
+	AssertInt(BP_Coprocessor, pcCoproc->GetProgram());
+	AssertString("c.cop", pcCoproc->GetProgramFile());
+
+	AssertTrue(cWorkspace.References(0, uiCoproc));
+	AssertFalse(cWorkspace.References(uiCoproc, 0));
+	AssertFalse(cWorkspace.References(0, 0));
+	AssertFalse(cWorkspace.Loads(0, uiCoproc, "Release|HCP65C816"));
+	aiOrder.Init();
+	cWorkspace.GetBuildOrder("Release|HCP65C816", &aiOrder);
+	AssertSize(2, aiOrder.NumElements());
+	AssertInt((int)uiCoproc, aiOrder.GetValue(0));
+	AssertInt(0, aiOrder.GetValue(1));
+	aiOrder.Kill();
 
 	cWorkspace.Kill();
 }
@@ -1284,6 +1326,7 @@ void TestBuildWorkspace(void)
 	TestBuildWorkspaceRelativePath();
 	TestBuildWorkspaceSolutions();
 	TestBuildWorkspaceModules();
+	TestBuildWorkspaceCoprocessor();
 	TestBuildWorkspaceImages();
 	TestBuildWorkspaceFile();
 	TestBuildWorkspaceRunConfigurations();

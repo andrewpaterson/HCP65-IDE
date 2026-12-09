@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="16.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{9E5F6071-8293-44A5-B6C7-D8E9FA0B1C2D}</ProjectGuid>
+    <RootNamespace>Host</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)'=='HCP65C816'">
+    <HCP65Link>
+      <Executable>h.exe</Executable>
+      <Entry>UserStart</Entry>
+    </HCP65Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Host.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Coproc\Coproc.vcxproj">
+      <Project>{8D4E5F60-7182-4394-A5B6-C7D8E9FA0B1C}</Project>
+    </ProjectReference>
+  </ItemGroup>
+</Project>

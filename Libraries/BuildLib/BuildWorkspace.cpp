@@ -1728,6 +1728,58 @@ void CBuildWorkspace::GetCardPrograms(const char* szConfiguration, EBuildProgram
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a project of uiSolution's names one of uiOther's in a
+// <ProjectReference>: a host program and the coprocessor program it
+// loads, built by a solution of its own (CoprocessorPlan.txt C7), which
+// the host isn't linked with.  Its path is relative to the project.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildWorkspace::References(size uiSolution, size uiOther)
+{
+	CVcxSolution*			pcSolution;
+	CVcxSolution*			pcOther;
+	CVcxSolutionProject*	pcSolutionProject;
+	CVcxSolutionProject*	pcOtherProject;
+	CVcxProject*			pcProject;
+	CChars					szReference;
+	size					i;
+	size					j;
+	size					k;
+	bool					bReferences;
+
+	if (uiSolution == uiOther)
+	{
+		return false;
+	}
+	pcSolution = &GetSolution(uiSolution)->mcSolution;
+	pcOther = &GetSolution(uiOther)->mcSolution;
+	bReferences = false;
+	szReference.Init();
+	for (i = 0; (i < pcSolution->NumProjects()) && !bReferences; i++)
+	{
+		pcSolutionProject = pcSolution->GetProject(i);
+		if (!pcSolutionProject->IsVcxProject() || !pcSolutionProject->IsLoaded())
+		{
+			continue;
+		}
+		pcProject = pcSolutionProject->GetProject();
+		for (j = 0; (j < pcProject->NumReferences()) && !bReferences; j++)
+		{
+			FullPathFrom(pcProject->GetDirectory(), pcProject->GetReference(j)->GetInclude(), &szReference);
+			for (k = 0; (k < pcOther->NumProjects()) && !bReferences; k++)
+			{
+				pcOtherProject = pcOther->GetProject(k);
+				bReferences = pcOtherProject->IsVcxProject() && pcOtherProject->IsLoaded() && szReference.EqualsIgnoreCase(pcOtherProject->GetProject()->GetFileName());
+			}
+		}
+	}
+	szReference.Kill();
+	return bReferences;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether uiSolution's configuration szConfiguration loads (a <Load>)
 // what uiOther's of that name builds.
 //
@@ -1771,8 +1823,9 @@ bool CBuildWorkspace::Loads(size uiSolution, size uiOther, const char* szConfigu
 //////////////////////////////////////////////////////////////////////////
 //
 // The solutions that have the configuration szConfiguration, in the order
-// they are built: each after those whose programs it loads, otherwise in
-// the workspace's order.
+// they are built: each after those whose programs it loads and those
+// with a project one of its projects references, otherwise in the
+// workspace's order.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBuildWorkspace::GetBuildOrder(const char* szConfiguration, CArrayInt* paiDest)
@@ -1801,7 +1854,7 @@ void CBuildWorkspace::GetBuildOrder(const char* szConfiguration, CArrayInt* paiD
 			bReady = true;
 			for (j = 0; (j < aiLeft.NumElements()) && bReady; j++)
 			{
-				bReady = (i == j) || !Loads((size)aiLeft.GetValue(i), (size)aiLeft.GetValue(j), szConfiguration);
+				bReady = (i == j) || (!Loads((size)aiLeft.GetValue(i), (size)aiLeft.GetValue(j), szConfiguration) && !References((size)aiLeft.GetValue(i), (size)aiLeft.GetValue(j)));
 			}
 			if (bReady)
 			{
