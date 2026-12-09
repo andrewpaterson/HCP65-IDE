@@ -348,6 +348,15 @@ Progress
   header, so the rest is some 8 hours.  base: 41 projects built with 0 errors, syntax-base.txt 0 errors over 3193
   files, mingw-base.txt 9 error lines.  To go on: optimise again over the rest of files.txt (the first 27 taken
   out, or left in: done files come out as they are), then build, syntax and mingw of src, code and test.
+- H7 done 2026-12-09 (run3): optimise finished, 175 files, 159 changed in all.  One fault found: the IDE's check
+  didn't know g++'s NULL, __null, so a call passing it wasn't checked past it, and W65InstructionCycleBuilder.h was
+  given 57 forward declarations MicroprocessorLib's factories can't compile with (a pointer to a class only declared
+  passed for its base).  CommonLibraries' tokeniser now takes __null as nullptr (TestCppSemanticPassIncompleteBase);
+  the header optimised again makes 21, and all of MicroprocessorLib compiles.  Then: 41 projects built with 0 errors;
+  syntax-src 0 errors over 3193 files, as base; mingw-src the same 9 lines as base; code: every file's code the same
+  (TestCircuitEditor.cpp differs only in the order its template instances' sections come); the suites pass but
+  TestHCP65Lib (2) and TestCppCompiler65Lib (1), which fail the same in base: BaseObject.cpp used gpcObjectsOwn,
+  which a Libc65 build doesn't declare, put right since by ThreadSafetyPlan step 38.
 
 Decided 2026-12-08, while planning (not yet a go to build)
 - B3: a solution needs a settings file of its own, and it starts now: <solution>.hcp65solution beside the .sln, XML
