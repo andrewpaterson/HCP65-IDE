@@ -209,18 +209,20 @@ H2. Macros in macros' bodies (8, CCL CPPIndex and IndexLib CIncludeGraph): a mac
     SCRATCH_PAD_CHUNK_SIZE".  IncludeHygiene the same.
 
 H3. Errors compared, not counted (8, 9, 10; HCP65IDE IDEIncludes.cpp, IDERefactorUnit.cpp): a plan is worse when its
-    check has an error that the file's or unit's check as it is hasn't (the same message at the same place, a
-    place moved by the plan's own lines mapped back), not when there are more.  Errors placed in a system header
-    aren't counted at all: they are the front end's, not the file's.  And the type checker (CCL) checks
-    each argument of a call when another fails, so a new error in a call with an old one is seen.
+    check has an error that the file's or unit's check as it is hasn't, not when there are more.  An error is the
+    file's name and its message with the places taken out (CIDERefactorUnit::FindErrorKeys), so a plan that moves
+    lines doesn't change it; one more of the same key is worse.  Errors placed in a system header aren't counted
+    at all: they are the front end's, not the file's.  The type checker checking each argument of a call when
+    another fails, so a new error in a call with an old one is seen, isn't built (question 9): a limit, H13.
 
 H4. Pointers to members aren't integers (9, CCL CPPUnit.cpp): CCPPUnit::Supported's test is for integers only; a
     pointer to a member function of 16 bytes is a value the compiler does.  If the 65 back ends can't do one, their
-    error says so, not this.  Tests in TestCppCompilerLib; TestCppCompiler65Lib run.
+    error says so, not this.  Tests in TestCppCompilerLib.  The 65 targets' member function pointers are 8 bytes,
+    so they don't change; TestCppCompiler65Lib ran in H7.
 
-H5. An added #include is tried (11; IDEIncludes.cpp): IsPlanWorse's putting back covers the #includes the plan adds,
-    each alone as the removals are; and a name the file declares itself at file or namespace scope is never a
-    reason to add one (FindProvider).
+H5. An added #include is tried (11; IDEIncludes.cpp): each #include the plan adds is tried, last first, and one
+    the file's check has a new error with isn't added (TakeBackAdditions).  The second half, a name the file
+    declares itself never a reason to add one, is H12 (question 10).
 
 H6. Spellings the build finds (12; IDEIncludes.cpp): an #include is written only with a spelling the file's own
     include directories (its project's configuration) resolve to the file meant; with none, nothing is added and the
@@ -243,6 +245,44 @@ H7. The run again: IncludesRun.py over a fresh snapshot.  Done when the optimise
     build errors than HEAD's, the code step's differences are all "not compiled", and the suites pass.  Each fault
     found is a check first (A1's way), then a fix.
 
+H10. The run's files into the checkouts (answered 2026-12-09): run3's optimised files (159, src against base) go
+    into the five repositories.  HEAD has moved since the snapshot (the 65 suites to HCP65/Tests, ThreadSafetyPlan,
+    the Coprocessor), so the merge is checked before it is committed: a fresh snapshot of HEAD twice (IncludesRun.py
+    snapshot), each changed file 3-way merged into the new src (git merge-file, base the old base, theirs the old
+    src), then the new src built, compiled syntax only and with MinGW, its code compared and its suites run
+    against the new base, as H7.  A file that conflicts, that moved, or that another session has uncommitted
+    changes in at the time is left out and listed in Progress; so is one whose merge adds an error.  Then the same
+    merged files go into the checkouts (git merge-file again, against what is there then) and are committed by
+    path, a commit per repository.  The merge is a new IncludesRun.py step (merge <dir> <old dir>), so it can be
+    done again.  The 65 suites (TestBaseLib65 and the like) aren't run, as in H7; TestCppCompiler65Lib is.
+
+H11. Compared errors in the other refactorings (question 8; IDERefactorUnit.cpp and its users): what
+    CIDEFileEdits::CountErrors gives Convert Enum, Convert Member, Convert Pointer, Inline Variable, Introduce
+    Typedef, Member Qualifier, Template Interface and Template Parameter, and Convert Macro's own CountErrors
+    (IDEConvertMacro.cpp), become FindErrorKeys and HasIDENewErrors as Optimise #includes has them (H3): a
+    refactoring is refused, or a form chosen, when its result has an error the code as it is hasn't, not when it
+    has more.  Change Signature checks nothing this way and isn't changed.  A check for each, where an error that
+    goes away would have hidden one that comes (the IncludeNoise way: a header the IDE's check refuses that g++
+    compiles), and the refactorings' checks run.
+
+H12. A name the file declares itself (11, question 10; CCL CPPIndex, IndexLib WorkspaceIncludes.cpp): the index's
+    place flags (SCPPIndexLocation::uiFlags) grow to 16 bits, put first of the three small fields so the place
+    stays 24 bytes, and the callers' uint8 casts go.  A new flag, CPPIF_TYPEDEF, marks the place of a typedef's or
+    an alias's declaration.  CWorkspaceIndex::FindNeedsHeld then takes a file with such a place of a symbol as its
+    declarer whatever the symbol's kind (the index makes TestMap.cpp's typedef CMapIntInt and MapIntInt.h's class
+    one symbol, of the kind of whichever unit it read first), and a need whose outermost class (CMapIntInt::Put's
+    CMapIntInt) the file declares so isn't a reason to add an #include either.  Tests in TestCppCompilerLib (the
+    flag) and TestIndexLib (the need); the check includes-added-tried then expects Pairs.h never to be wanted, in
+    whichever order the index reads Mine.cpp and PairsUse.cpp.
+
+H13. The record (Part F's way, for Part H): Docs/ide/refactoring/includes.md says what the user sees new ("not
+    added", "checked in N of M files", a macro kept "through" another, a header's #include kept for a file that
+    can't be given its own); Docs/ide/design/refactoring.md says how (compared errors, the trial of additions,
+    spellings, the macro bodies) and the limit of question 9: a call with an error in one argument isn't checked
+    further, so a false error there can hide a real one in the same call (H7's __null was such a case).  The code
+    cites this plan by step (IncludesPlan.txt H2, H5, H6, H8 and more), so it is kept as the record: a note at its
+    end names the pages, CLAUDE.md lists it with the finished plans, and it isn't added to.
+
 
 The order
 ---------
@@ -252,7 +292,8 @@ C3 (the compiler and index changes), G2 and F1.  After each part, Optimise is ru
 tool, as on 2026-12-08: syntax compile of every file from each project's compile_commands.json, the MinGW compile
 compared, generated code compared (-O0, __LINE__ and __FILE__ fixed), the 40 projects built and the suites run.
 
-Part H: H4 and H3 (the check sees errors, so the rest can be judged), then H2, H5, H6, H8, H9 and H7.
+Part H: H4 and H3 (the check sees errors, so the rest can be judged), then H2, H5, H6, H8, H9 and H7 (all built
+2026-12-09).  Then H10 first (the snapshot gets staler), H11, H12, and H13 last.
 
 
 Progress
@@ -408,12 +449,13 @@ Questions, answered 2026-12-09 (while building Part H)
 ------------------------------------------------------
 
 Answers: the H7 run's optimised files are merged into the checkouts (3-way, a commit per repository; a file another
-session has uncommitted changes in, or that conflicts, is left out and listed); 8 compare errors; 9 leave it,
-recorded as a limit on the design page; 10 widen the index's place flags and never add an #include for a name the
-file declares itself.
+session has uncommitted changes in, or that conflicts, is left out and listed: H10); 8 compare errors (H11); 9
+leave it, recorded as a limit on the design page (H13); 10 widen the index's place flags and never add an #include
+for a name the file declares itself (H12).  Answers, not a go to build.
 
-8. The other refactorings that check what they would leave (Change Signature, Convert Macro, Inline Variable, the
-   conversions; CIDEFileEdits::CountErrors) count errors too, and can be fooled the same way.  Move them to compared
+8. The other refactorings that check what they would leave (Convert Macro, Inline Variable, the conversions and
+   the template refactorings; CIDEFileEdits::CountErrors; not Change Signature, as asked) count errors too, and can
+   be fooled the same way.  Move them to compared
    errors as well (recommended: the helpers are there, a small change each), or leave them?
 9. H3's second half, a call's other arguments checked when one has an error, is in CCL's overload resolution
    (CCPPBinder::Resolve, CCPPOverloads), the compiler's riskiest code.  The cases that needed it are put right by H4
@@ -423,4 +465,5 @@ file declares itself.
    typedef (SCPPIndexLocation's eight flags are all taken): telling "typedef ... CMapIntInt;" from "class CFoo;",
    a forward declaration the file does need the header for, needs a wider flags field in CCL's index.  The trial
    (the first half) already takes the #include back.  Leave it at the trial (recommended: it costs one more check
-   of the file, only when something is added), or widen the flags and build it?
+   of the file, only when something is added), or widen the flags and build it?  (The question said the index
+   would grow; put first, a 16-bit field fits in the place's padding, so it doesn't: H12.)
