@@ -106,7 +106,7 @@ member that no instance uses is in no family, nor is the template's own member
 
 ### Macros
 
-<!-- tests TestCppIndexMacroNames TestCppIndexMacroPlaces -->
+<!-- tests TestCppIndexMacroNames TestCppIndexMacroPlaces TestCppIndexMacroBodies TestCppIndexMacroBodyMacros -->
 
 A macro is one symbol for its name, whatever `#define`s it ([`CCPPIndex::GatherMacros`], from the places the
 preprocessor records, [`SMacroPlace`]): each `#define` a definition, and as references each expansion, each name in
@@ -117,7 +117,16 @@ use of the macro that pasted it, flagged as a name a macro made, the use itself 
 declares something the macro is the symbol at that place.  A class whose name a macro makes, as BaseLib's
 `ARRAY_BLOCK` made [`CArrayBlock`] and, included again, [`CArrayLargeBlock`], is defined where the macro was used
 ([`CPPIF_MACRO`]), so Go to Class and Go to Definition find it; the names a macro's body only uses aren't references
-`#!case TestCppIndexMacroNames`.  What only the configuration or the compiler defines has no definition.
+where the macro is used `#!case TestCppIndexMacroNames`.  What only the configuration or the compiler defines has no
+definition.
+
+A name a macro's body gives its expansions is instead one reference at the body's token in the `#define`
+([`CPPIF_MACRO_BODY`]), of what the expansion resolved it to, in whichever unit expands it, once however often it is
+expanded: `COUNT(x)`'s `Count`.  Where expansions resolve it differently they are a family, as a template's names are
+([`CCPPIndex::FindFamily`]): `CLEAR(o)`'s `Init` is `CFoo`'s in one unit and `CBar`'s in another.  A macro no unit
+expands names nothing, nor does a name `##` pasting makes, which is written nowhere `#!case TestCppIndexMacroBodies`.
+A macro a body uses that is defined only after the body's `#define` is placed at the body's token when an expansion
+rescans it, though another unit indexed the body's header first `#!case TestCppIndexMacroBodyMacros`.
 
 ### Gathering and merging
 
@@ -152,7 +161,8 @@ once `#!case TestCppIndexBodies`.
 
 <!-- tests TestCppIndexSemanticPass TestCppSemanticPassQueued TestCppSemanticPassDeclarations
 TestCppSemanticPassExceptionsOff TestCppSemanticPassLambdaBodies TestCppSemanticPassUndeclaredTypes
-TestCppSemanticPassHost TestCppSemanticPassEnumeratorChain TestCppIndexSemanticPassWarnings -->
+TestCppSemanticPassHost TestCppSemanticPassEnumeratorChain TestCppIndexSemanticPassWarnings
+TestCppSemanticPassMemberPointers TestCppSemanticPassIncompleteBase -->
 
 The parser alone can't say what `o.Init()` names or which overload `f(x)` calls.  [`CCPPSemanticPass`] runs the
 compiler's own type checker over the unit, checking only (no code made; for the host, [`GetCPPHostTarget`], unless the
@@ -184,6 +194,13 @@ says of the check.  What it is shown to check as the compiler does:
 - The host's own C++ checks without errors: calling conventions in declarators (`void* __cdecl f()`), its
   compiler's builtins and intrinsics (`__builtin_va_arg(ap, T)` is a `T`), and its 8 byte pointers and `#!text size_t`
   `#!case TestCppSemanticPassHost`.
+- A pointer to a member function, two pointers wide (16 bytes on the host), is a value the compiler does, not an
+  integer too wide for it ([`CCPPUnit::Supported`]); an `__int128` still is one
+  `#!case TestCppSemanticPassMemberPointers`.
+- A pointer to a class only declared isn't a pointer to its base, as an argument, a variable's initialiser or past a
+  `...`: what the class derives from isn't known until it is defined.  Defined, it is, and a pointer to it is still a
+  `void*`.  g++'s `NULL`, `__null`, is a null pointer constant, so a call with one is checked past it to its other
+  arguments `#!case TestCppSemanticPassIncompleteBase`.
 - An enum of chained enumerators is checked in a moment: an enumerator's value doesn't work out those before it
   again, which doubled the work with each `#!case TestCppSemanticPassEnumeratorChain`.
 - What a build would warn of is kept apart from what it can't compile ([`CCPPSemanticPass::GetWarnings`]): an
