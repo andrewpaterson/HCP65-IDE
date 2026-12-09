@@ -404,8 +404,13 @@ Decided 2026-12-09, while planning (not yet a go to build)
 - 7. The other test solutions that use TestLib each get a .hcp65solution exporting TestLib/Assert.h, now (H9).
 
 
-Questions, open (2026-12-09, while building Part H)
----------------------------------------------------
+Questions, answered 2026-12-09 (while building Part H)
+------------------------------------------------------
+
+Answers: the H7 run's optimised files are merged into the checkouts (3-way, a commit per repository; a file another
+session has uncommitted changes in, or that conflicts, is left out and listed); 8 compare errors; 9 leave it,
+recorded as a limit on the design page; 10 widen the index's place flags and never add an #include for a name the
+file declares itself.
 
 8. The other refactorings that check what they would leave (Change Signature, Convert Macro, Inline Variable, the
    conversions; CIDEFileEdits::CountErrors) count errors too, and can be fooled the same way.  Move them to compared
