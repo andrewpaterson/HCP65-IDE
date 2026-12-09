@@ -4,8 +4,8 @@ The IDE's next work (planned 2026-11-17, checked against the code and planned ag
 Ten items, in the order I chose on 2026-11-17, an eleventh added on 2026-11-26, the twelfth to fourteenth planned and
 built on 2026-12-05, a fifteenth added that day and planned on 2026-12-06 (since moved to IDEDocsPlan.txt), a sixteenth planned and built on 2026-12-06,
 a seventeenth added and planned on 2026-12-06 (not built), an eighteenth added, planned and
-built on 2026-12-07, and a nineteenth
-planned and built on 2026-12-08.  The first fourteen, the sixteenth and the eighteenth are built; each item below says what was built, where it differs from
+built on 2026-12-07, a nineteenth
+planned and built on 2026-12-08, and a twentieth added on 2026-12-09 (not planned).  The first fourteen, the sixteenth and the eighteenth are built; each item below says what was built, where it differs from
 what was planned, what was checked and what wasn't, and what is left for me to rule on.  My answers of 2026-11-17 are at the end and still hold.  My rule for the IDE: build the whole
 feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the work by what is cheapest.
 
@@ -28,6 +28,7 @@ feature, as IntelliJ IDEA has it, not a cut-down version, and don't order the wo
   17  Profiles recorded in the emulator, read by builds planned 2026-12-06
   18  Paths shown from the Codaphela root            built 2026-12-07
   19  The freeze when indexing ends: Gather          built 2026-12-08
+  20  File, New, Project from a template folder      added 2026-12-09, not planned
 
 How this was checked (2026-11-26): each item against the IDE's sources, WindowLib's and BaseLib's, the commits since
 2026-11-17 and NavigationPlan.txt's "What is built".  Nothing was built or run for it: "built" below means the code,
@@ -992,6 +993,19 @@ the two tables (99,107 symbols) byte for byte the same.  The IDE on BaseLib.vcxp
 40 s: its longest tick 155 ms, at start (the solution opened), where it was 10.7 to 11.5 s when indexing ended.
 TestIndexLib passes (405).  Not done: a test of Gather with repeated keys; an index can't be made to hold one key
 twice without the compiler, and the identical tables cover the order.
+
+20. File, New, Project from a template folder: added 2026-12-09, not planned
+---------------------------------------------------------------------------
+
+The IDE has no New Project command, only New File's templates (a file added to a project that is there).  HCP65's
+coprocessor programs start from a template folder, HCP65/Templates/Coprocessor (a host solution, a coprocessor
+solution, their shared job block header and a workspace that opens both), which is copied and renamed by hand
+(HCP65's Kernal/CoprocessorPlan.txt C7 and Q16: "do it the folder way until we have a New Project command",
+2026-12-09).  The command, as IntelliJ IDEA's New Project: a dialog listing the template folders (HCP65/Templates,
+each with its README.md's description), a name and a location; it copies the chosen folder, renames its files,
+solutions, projects, project GUIDs and the names inside them, and opens the workspace.  To plan: how a template says
+what is renamed (a marker in its files, or a list beside it), the dialog, and a check that a project made from each
+template builds.
 
 
 My answers (2026-11-17)
