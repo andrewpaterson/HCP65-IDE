@@ -1021,7 +1021,6 @@ bool CIDEInlineVariable::InlineConstant(SIDEConstantInlining* psInlining, bool b
 	size			uiStart;
 	size			uiEnd;
 	size			uiUses;
-	size			uiBefore;
 	size			i;
 	bool			bResult;
 
@@ -1060,8 +1059,7 @@ bool CIDEInlineVariable::InlineConstant(SIDEConstantInlining* psInlining, bool b
 	szMessage.Init();
 	if (bResult)
 	{
-		uiBefore = cFiles.CountErrors(false);
-		if (cFiles.CountErrors(true) > uiBefore)
+		if (cFiles.CountNewErrors() > 0)
 		{
 			bResult = false;
 			szMessage.Append("Can't inline ")->Append(psInlining->szName)->Append(": the code doesn't compile with its value where it is used.");

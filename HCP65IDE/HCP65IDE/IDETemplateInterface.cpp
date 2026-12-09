@@ -846,7 +846,7 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 			{
 				szMessage.Set("Write Template's Interface: the classes it is used with can't be made to derive from it (a class's definition can't be read, or isn't the solution's).");
 			}
-			else if (cFiles.CountErrors(true) > cFiles.CountErrors(false))
+			else if (cFiles.CountNewErrors() > 0)
 			{
 				bResult = false;
 				szMessage.Set("Write Template's Interface: the code doesn't compile with the classes it is used with derived from it.");

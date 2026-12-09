@@ -110,11 +110,11 @@ struct SIDEIncludePlan
 //A header's #include that goes may be what brings a name to the files that #include the header: each that names
 //something it brought, and no longer reaches its header, is given its own #include of that header.
 //
-//Then the file is checked as it would be (CIDERefactorUnit, its text and its unit's as they will be): if it has
-//more errors than it had, the #includes that went are tried one at a time and those it needs are kept (a header
-//that needs another before it).  <> #includes, those inside an #if, code included as text (an #include inside
-//braces, or of a file that isn't a header of declarations: .inl, .inc), and a file's #include of its own header are
-//left as they are.
+//Then the file is checked as it would be (CIDERefactorUnit, its text and its unit's as they will be): if it has an
+//error it hadn't (errors compared, not counted), the #includes that went are tried one at a time and those it needs are
+//kept (a header that needs another before it).  <> #includes, those inside an #if, code included as text (an #include
+//inside braces, or of a file that isn't a header of declarations: .inl, .inc), and a file's #include of its own header
+//are left as they are.
 //
 //
 //And they are put in order (there is no command to sort them alone): the <> ones first, as they are; then each
@@ -122,8 +122,8 @@ struct SIDEIncludePlan
 //up, one that another's headers reach before it (COrderer has them so), a library's own in the order they are
 //with one added after its last; then the headers of the file's own directory, as they are, one added last.  The
 //file's own header stays where it is.  The lines that are sorted are those of the run the file's last #include is
-//in, with nothing between them.  If the file has more errors with them in order (a header needs another before
-//it) they are left in the order they are, and one added goes after the last.
+//in, with nothing between them.  If the file has an error it hadn't with them in order (a header needs another
+//before it) they are left in the order they are, and one added goes after the last.
 //
 //The files that got a name through an #include that goes are other files than the one asked about: what each is
 //given is shown first (as IntelliJ's Problems Detected), and Cancel changes nothing.  Each is given its #include

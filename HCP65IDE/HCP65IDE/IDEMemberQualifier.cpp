@@ -500,8 +500,8 @@ bool CIDEMemberQualifier::Find(bool bStatic, SIDEQualifierChange* psDest)
 //
 // The change made, as one undo.  Without conflicts (which the user has
 // seen, and which don't compile) the files changed are checked as they
-// would be first, and nothing is changed if they would have more errors
-// than they have.
+// would be first, and nothing is changed if they would have an error
+// they haven't.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMemberQualifier::Change(SIDEQualifierChange* psChange, CChars* pszStatus)
@@ -523,7 +523,6 @@ bool CIDEMemberQualifier::Change(SIDEQualifierChange* psChange, CChars* pszStatu
 	size						uiEnd;
 	size						uiLine;
 	size						uiCalls;
-	size						uiBefore;
 	size						i;
 	int32						iToken;
 	bool						bResult;
@@ -616,8 +615,7 @@ bool CIDEMemberQualifier::Change(SIDEQualifierChange* psChange, CChars* pszStatu
 
 	if (bResult && (psChange->aszConflicts.NumElements() == 0))
 	{
-		uiBefore = cFiles.CountErrors(false);
-		if (cFiles.CountErrors(true) > uiBefore)
+		if (cFiles.CountNewErrors() > 0)
 		{
 			bResult = false;
 		}

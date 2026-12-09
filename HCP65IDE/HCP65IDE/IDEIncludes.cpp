@@ -1118,7 +1118,7 @@ bool CIDEIncludes::FindFilePlan(const char* szFileName, SIDEIncludePlan* psDest)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each #include the plan makes a forward declaration tried alone in the
-// file's check (IncludesPlan.txt D2): one it has more errors with is
+// file's check (IncludesPlan.txt D2): one it has a new error with is
 // needed, as the file uses the whole class (converts a pointer to it to
 // a base's, deletes it, names a member or measures it), in a macro's
 // expansion too.  The type checker reports each of those uses of a class
@@ -2375,10 +2375,9 @@ void CIDEIncludes::WriteSettings(CXMLWriter* pcWriter)
 //////////////////////////////////////////////////////////////////////////
 //
 // The plan done, as one undo.  The file is checked as it would be first:
-// if it would have more errors than it has, the #includes that go are
-// tried one at a time, and those it has more errors without are kept.
-// Then its #includes are put in order, unless it would have more errors
-// so.  Where other files are given #includes, what each is given is
+// if it would have an error it hasn't, the #includes that go are tried
+// one at a time, and those it has a new error without are kept.  Then
+// its #includes are put in order, unless it would have a new error so.  Where other files are given #includes, what each is given is
 // shown first (not to a script, which gives pszStatus), and Cancel
 // changes nothing.  False if there was nothing to do.
 //
@@ -2508,7 +2507,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		bTried = true;
 	}
 
-	//In order, unless the file has more errors that way (test data and an exported header are left as they are).
+	//In order, unless the file has a new error that way (test data and an exported header are left as they are).
 	bUnordered = false;
 	if (szText && !psPlan->bTestData && !psPlan->bExported)
 	{

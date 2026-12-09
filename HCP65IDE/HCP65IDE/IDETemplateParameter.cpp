@@ -1012,13 +1012,11 @@ size CIDETemplateParameter::NameCallsType(SIDETemplateExtraction* psExtraction, 
 bool CIDETemplateParameter::ShowExtractStatus(SIDETemplateExtraction* psExtraction, const char* szName, CIDEFileEdits* pcFiles, bool bResult, SIDETemplateMove* psMove, size uiCalls, CChars* pszStatus)
 {
 	CChars	szMessage;
-	size	uiBefore;
 
 	szMessage.Init();
 	if (bResult)
 	{
-		uiBefore = pcFiles->CountErrors(false);
-		bResult = pcFiles->CountErrors(true) <= uiBefore;
+		bResult = pcFiles->CountNewErrors() == 0;
 	}
 	if (bResult && pcFiles->HasOverlap())
 	{
@@ -1428,7 +1426,6 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 	SIDEClassTemplating	sClass;
 	CChars				szClass;
 	CChars				szNameClass;
-	size				uiBefore;
 	bool				bResult;
 
 	if (!psExtraction->bPossible || !psExtraction->bClass || GetClassProblem(psExtraction, szName, szTemplateName))
@@ -1456,8 +1453,7 @@ bool CIDETemplateParameter::ExtractClass(SIDETemplateExtraction* psExtraction, c
 		szClass.Append("\n\n\n")->Append(szNameClass);
 		cFiles.GetEdits(psExtraction->szClassFile.Text())->Replace(FindIDETextOffset(sClass.szText, psExtraction->sClass.iLine, psExtraction->sClass.iColumn),
 																 FindIDETextOffset(sClass.szText, psExtraction->sClass.iEndLine, psExtraction->sClass.iEndColumn), szClass.Text());
-		uiBefore = cFiles.CountErrors(false);
-		if (cFiles.CountErrors(true) > uiBefore)
+		if (cFiles.CountNewErrors() > 0)
 		{
 			sClass.szProblem = "the code doesn't compile with it a template";
 			bResult = false;
@@ -1967,7 +1963,6 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 	size						uiStart;
 	size						uiEnd;
 	size						uiAt;
-	size						uiBefore;
 	size						i;
 	int32						iToken;
 	int32						iLine;
@@ -2080,8 +2075,7 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 	}
 	if (bResult)
 	{
-		uiBefore = cFiles.CountErrors(false);
-		bResult = cFiles.CountErrors(true) <= uiBefore;
+		bResult = cFiles.CountNewErrors() == 0;
 	}
 	if (bResult)
 	{
@@ -2616,7 +2610,6 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 	SIDEOwnTemplate*	psOwn;
 	const char*			szText;
 	size				uiEnd;
-	size				uiBefore;
 	size				i;
 	size				j;
 	size				k;
@@ -2675,8 +2668,7 @@ bool CIDETemplateParameter::MakeRemovalEdits(SIDEParameterRemoval* psRemoval)
 		psRemoval->szProblem.Append('.');
 		return false;
 	}
-	uiBefore = pcFiles->CountErrors(false);
-	if (pcFiles->CountErrors(true) > uiBefore)
+	if (pcFiles->CountNewErrors() > 0)
 	{
 		psRemoval->szProblem.Set("The code doesn't compile without it.");
 		return false;

@@ -814,8 +814,7 @@ bool CIDEConvertEnum::Convert(SIDEEnumConversion* psConversion, CChars* pszStatu
 	CChars			szMessage;
 	CChars			szPrefix;
 	CChars			szAll;
-	size			uiBefore;
-	size			uiAfter;
+	size			uiNew;
 	size			uiUses;
 	size			uiBest;
 	size			i;
@@ -900,13 +899,12 @@ bool CIDEConvertEnum::Convert(SIDEEnumConversion* psConversion, CChars* pszStatu
 	}
 	if (bResult)
 	{
-		uiBefore = cFiles.CountErrors(false);
-		uiAfter = cFiles.CountErrors(true);
-		if (uiAfter > uiBefore)
+		uiNew = cFiles.CountNewErrors();
+		if (uiNew > 0)
 		{
 			bResult = false;
 			szMessage.Append("Can't make ")->Append(psConversion->szName)->Append(" an enum class: the code doesn't compile with it one, even with the casts that could be written (");
-			AppendIDECount(&szMessage, uiAfter - uiBefore, " error", " errors")->Append(").");
+			AppendIDECount(&szMessage, uiNew, " error", " errors")->Append(").");
 		}
 	}
 	if (bResult && !cFiles.Apply())

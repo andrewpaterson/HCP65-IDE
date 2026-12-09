@@ -51,7 +51,7 @@ struct SIDECaretContext;
 //Refused: a function named without being called, a virtual or static one, a constructor, a destructor or an
 //operator, one defined in its class (Move Definition out of Class first) or not defined in the solution, one whose
 //body changes the parameter that is to be its object.  The files changed are checked as they would be, and
-//nothing is changed if they have more errors than they had: a member function that uses what is private can't be
+//nothing is changed if they have an error they hadn't: a member function that uses what is private can't be
 //a function.
 class CIDEConvertMember : public CIDEFeature
 {

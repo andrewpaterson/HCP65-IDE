@@ -1017,7 +1017,6 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 	CChars				szName;
 	const char*			szText;
 	size				uiCalls;
-	size				uiBefore;
 	size				uiLabels;
 	size				uiStart;
 	size				uiEnd;
@@ -1067,8 +1066,7 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 	}
 	if (bResult)
 	{
-		uiBefore = cFiles.CountErrors(false);
-		if (cFiles.CountErrors(true) > uiBefore)
+		if (cFiles.CountNewErrors() > 0)
 		{
 			bResult = Refuse(bToMember ? "the code doesn't compile with it a member function" : "the code doesn't compile with it a function: it uses what only its class's functions may, or what its class names for itself");
 		}

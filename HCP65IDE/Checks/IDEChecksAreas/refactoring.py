@@ -308,6 +308,37 @@ def MakeQualifiersNameCopy():
 	return asCopy
 
 
+def MakeQualifiersHiddenCopy():
+	#A copy of Input/Qualifiers where Meter.cpp has CGauge, whose Ref is called on a const CGauge (an error making it
+	#const takes away) and whose body takes this for a CGauge* (an error making it const brings) (IncludesPlan.txt
+	#H11).
+	asCopy = MakeQualifiersCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Meter.cpp')
+	with open(szPath, 'a', newline='') as cFile:
+		cFile.write('\n\nclass CGauge\n{\npublic:\n\tint\tmiLevel;\n\n\tint&\tRef(void);\n};\n\n'
+					'int& CGauge::Ref(void)\n{\n\tCGauge*\tpcSelf;\n\n\tpcSelf = this;\n\treturn pcSelf->miLevel;\n}\n\n'
+					'int Peek(const CGauge& cGauge)\n{\n\treturn cGauge.Ref();\n}\n')
+	return asCopy
+
+
+def MakeMacrosHiddenCopy():
+	#A copy of Input/Macros where Macros.h #defines READ_DIAL, whose body calls a member that isn't const and Limit,
+	#declared after it, and Use.cpp uses it on a const CDial five times as a statement and once for its value: as a
+	#function its body's error is one, not five, and the use for its value is a new one (IncludesPlan.txt H11).
+	asCopy = MakeMacrosCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szPath = os.path.join(szFolder, 'Macros.h')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('#endif // __MACROS_H__', 'class CDial\n{\npublic:\n\tint\tmiLevel;\n\n\tint\tGet(void) { return miLevel; }\n};\n\n'
+							'#define READ_DIAL(d) (Limit((d).Get()))\n\nint Limit(int i);\n\n\n#endif // __MACROS_H__', 1)
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	with open(os.path.join(szFolder, 'Use.cpp'), 'a', newline='') as cFile:
+		cFile.write('\n\nvoid Many(const CDial& cDial)\n{\n' + '\tREAD_DIAL(cDial);\n' * 5 + '}\n\nint One(const CDial& cDial)\n{\n\treturn READ_DIAL(cDial);\n}\n')
+	return asCopy
+
+
 def MakeQualifiersCopy():
 	#A copy of Input/Qualifiers, to make member functions const and static in: CMeter's functions read its fields,
 	#assign them (one an array's element, one a struct's member), call each other, change what a pointer field
@@ -1220,6 +1251,14 @@ CHECKS = [
 		 r'^  Use\.cpp line 29: used with \[iCount\], \[MAX_UNITS\]$', r'^  Use\.cpp line 30: used with \[fRate\], \[2\.0f\]$', r'^Converted: template<class T>$',
 		 r'^inline T BIGGER\(T a, T b\) \{ return \(\(a\) > \(b\) \? \(a\) : \(b\)\); \}$'],
 		[r'^Status']),
+	('macro-convert-hidden-error', dict(MakeMacrosHiddenCopy(), **{
+		#Convert Macro of READ_DIAL: as a function its body's error is one where it was five, and One's use of its
+		#value is a new error (a void function: Limit is declared after it).  Compared, not counted, it is refused;
+		#the body's error is the same error in the macro and in the function (IncludesPlan.txt H11).
+		'WAIT_INDEX': '1', 'OPEN': 'Macros.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:49:10,edit:macroconvert,printdisklines:Macros.h'}),
+		[r"^Convert Macro: READ_DIAL can't be: the code doesn't compile with it a function", r'^49\|#define READ_DIAL\(d\) \(Limit\(\(d\)\.Get\(\)\)\)$'],
+		[r'^Status: Converted the macro READ_DIAL']),
 	('macro-convert', dict(MakeMacrosCopy(), **{
 		#Convert Macro done: #defines of values become constants of the types the compiler gives them (a string a
 		#char array), a run of #defines of whole numbers one enum, and macros with parameters inline functions with
@@ -1481,6 +1520,14 @@ CHECKS = [
 		 r'^21\|int CMeter::Level\(void\) const$', r'^31\|int CFineMeter::Level\(void\) const$', r'^41\|int CMeter::Raise\(int iBy\)$', r'^64\|int CMeter::Both\(void\)$', r'^74\|int CMeter::Next\(void\) const$',
 		 r'^105\|CMeter\* CMeter::Find\(void\) const$'],
 		[r'^Status: Made CMeter::(Raise|Mark|Both)']),
+	('qualifier-const-hidden-error', dict(MakeQualifiersHiddenCopy(), **{
+		#Make Member Function const where it takes away an error (Peek's call of Ref on a const CGauge) and brings
+		#another (this taken for a CGauge*): the errors are compared, not counted, so it is refused (IncludesPlan.txt
+		#H11; counted, one for one, it was made const).
+		'WAIT_INDEX': '1', 'OPEN': 'Meter.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:138:15,edit:makeconst,printdisklines:Meter.cpp'}),
+		[r"^Status: Can't make CGauge::Ref const: the code doesn't compile with it so\.$", r'^138\|int& CGauge::Ref\(void\)$'],
+		[r'^Status: Made CGauge::Ref const']),
 	('qualifier-static', dict(MakeQualifiersCopy(), **{
 		#Make Member Function static: refused for a function whose body names a field, a virtual one and one static
 		#already.  static goes before it in its class (in the column virtual has), a const after its parameters is

@@ -844,8 +844,7 @@ bool CIDEConvertPointer::ConvertField(CIDERefactorUnit* pcUnit, CCPPSyntax* pcDe
 //
 // The parameter or local variable at the caret made a reference (or a
 // pointer), as one undo.  The files changed are checked as they would be
-// first: nothing is changed if they would have more errors than they
-// have.  The status says what was done, or why nothing was.
+// first: nothing is changed if they would have an error they haven't.  The status says what was done, or why nothing was.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
@@ -864,7 +863,6 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	CChars				szDeclared;
 	size				uiUses;
 	size				uiCalls;
-	size				uiBefore;
 	size				i;
 	int					iLine;
 	int					iColumn;
@@ -945,8 +943,7 @@ bool CIDEConvertPointer::Convert(bool bToReference, CChars* pszStatus)
 	if (bResult)
 	{
 		FlushPending(bToReference, &cFiles);
-		uiBefore = cFiles.CountErrors(false);
-		if (cFiles.CountErrors(true) > uiBefore)
+		if (cFiles.CountNewErrors() > 0)
 		{
 			bResult = Refuse(bToReference ? "the code doesn't compile with it a reference" : "the code doesn't compile with it a pointer");
 		}

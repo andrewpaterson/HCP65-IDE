@@ -377,23 +377,20 @@ size CIDEFileEdits::NumFiles(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // The errors the checks of the files to be changed have, as they are or
-// (bEdited) as they would be with the edits made: a refactoring that
-// can't tell by itself whether what it leaves compiles asks before and
-// after, and does nothing if there would be more.  Each file is checked
-// in its unit; a header's new text is every unit's while they are
+// (bEdited) as they would be with the edits made, as keys
+// (CIDERefactorUnit::FindErrorKeys), sorted, in paszDest.  Each file is
+// checked in its unit; a header's new text is every unit's while they are
 // checked, and a file's unit has its new text too if it is one of the
-// files.  A file that can't be parsed counts nothing.
+// files.  A file that can't be parsed is the key "(not parsed)".
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDEFileEdits::CountErrors(bool bEdited)
+void CIDEFileEdits::FindErrors(bool bEdited, CArrayChars* paszDest)
 {
 	CIDECodeModel*	pcModel;
 	CArrayChars		aszTexts;
 	CChars			szNew;
 	CChars			szUnit;
 	const char*		szText;
-	size			uiErrors;
-	size			uiFile;
 	size			uiProject;
 	size			uiUnit;
 	size			i;
@@ -418,7 +415,6 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 	}
 
 	pcModel->WaitForIndexing();
-	uiErrors = 0;
 	szUnit.Init();
 	for (i = 0; i < maszFiles.NumElements(); i++)
 	{
@@ -442,9 +438,8 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 				}
 			}
 		}
-		uiFile = CountIDETrialErrors(pcModel, &mpcContent->GetDocuments(), maszFiles.GetText(i), bEdited ? aszTexts.GetText(i) : NULL, (uiUnit != MAX_SIZE) ? maszFiles.GetText(uiUnit) : NULL,
-									 (uiUnit != MAX_SIZE) ? aszTexts.GetText(uiUnit) : NULL);
-		uiErrors += (uiFile == MAX_SIZE) ? 0 : uiFile;
+		FindIDETrialErrors(pcModel, &mpcContent->GetDocuments(), maszFiles.GetText(i), bEdited ? aszTexts.GetText(i) : NULL, (uiUnit != MAX_SIZE) ? maszFiles.GetText(uiUnit) : NULL,
+						   (uiUnit != MAX_SIZE) ? aszTexts.GetText(uiUnit) : NULL, paszDest);
 	}
 	szUnit.Kill();
 	for (i = 0; bEdited && (i < maszFiles.NumElements()); i++)
@@ -456,7 +451,33 @@ size CIDEFileEdits::CountErrors(bool bEdited)
 		}
 	}
 	aszTexts.Kill();
-	return uiErrors;
+	paszDest->QuickSort();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The errors the files would have with the edits made that they haven't
+// as they are (IncludesPlan.txt H11): a refactoring that can't tell by
+// itself whether what it leaves compiles does nothing if there are any.
+// Compared, not counted, so a false error the edits take away doesn't
+// hide a real one they bring (H3).
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEFileEdits::CountNewErrors(void)
+{
+	CArrayChars	aszBefore;
+	CArrayChars	aszAfter;
+	size		uiNew;
+
+	aszBefore.Init();
+	FindErrors(false, &aszBefore);
+	aszAfter.Init();
+	FindErrors(true, &aszAfter);
+	uiNew = CountIDENewErrors(&aszBefore, &aszAfter);
+	aszAfter.Kill();
+	aszBefore.Kill();
+	return uiNew;
 }
 
 
@@ -682,7 +703,10 @@ size CIDERefactorUnit::NumErrors(void)
 //
 // An error as a key that stays the same when a refactoring moves lines:
 // the name of its file (without its folder) and its message with the
-// places in it taken out ("(12, 7)", and "(12)").
+// places in it taken out ("(12, 7)", and "(12)"), and the macro use it
+// was made in (" (in READ_DIAL at Use.cpp (49, 11))"), so an error in a
+// macro's body is the same error when Convert Macro makes the macro a
+// function (IncludesPlan.txt H11).
 //
 //////////////////////////////////////////////////////////////////////////
 static void AppendIDEErrorKey(const char* szFile, const char* szMessage, CChars* pszDest)
@@ -690,11 +714,29 @@ static void AppendIDEErrorKey(const char* szFile, const char* szMessage, CChars*
 	const char*	szName;
 	const char*	szAt;
 	const char*	szEnd;
+	int			iDepth;
 
 	szName = szFile ? GetIDEFileNamePart(szFile) : "";
 	pszDest->Append(szName)->Append(": ");
 	for (szAt = szMessage; *szAt; szAt++)
 	{
+		if (strncmp(szAt, " (in ", 5) == 0)
+		{
+			iDepth = 0;
+			for (szEnd = szAt + 1; *szEnd; szEnd++)
+			{
+				iDepth += (*szEnd == '(') ? 1 : ((*szEnd == ')') ? -1 : 0);
+				if (iDepth == 0)
+				{
+					break;
+				}
+			}
+			if ((*szEnd == ')') && (strstr(szAt, " at ") != NULL) && (strstr(szAt, " at ") < szEnd))
+			{
+				szAt = szEnd;
+				continue;
+			}
+		}
 		if (*szAt == '(')
 		{
 			szEnd = szAt + 1;
@@ -847,18 +889,20 @@ void CIDERefactorUnit::FindErrorKeys(CArrayChars* paszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether paszAfter (a trial check's FindErrorKeys) has an error more
-// times than paszBefore (the check as the files are) has it.  Both are
-// sorted.
+// How many of paszAfter's errors (a trial check's FindErrorKeys)
+// paszBefore (the check as the files are) hasn't: each key counted as
+// many times more as it is there.  Both are sorted.
 //
 //////////////////////////////////////////////////////////////////////////
-bool HasIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter)
+size CountIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter)
 {
 	size	i;
 	size	j;
+	size	uiNew;
 	int		iCompare;
 
 	j = 0;
+	uiNew = 0;
 	for (i = 0; i < paszAfter->NumElements(); i++)
 	{
 		iCompare = -1;
@@ -873,11 +917,25 @@ bool HasIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter)
 		}
 		if ((j == paszBefore->NumElements()) || (iCompare != 0))
 		{
-			return true;
+			uiNew++;
 		}
-		j++;
+		else
+		{
+			j++;
+		}
 	}
-	return false;
+	return uiNew;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether paszAfter has an error more times than paszBefore has it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool HasIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter)
+{
+	return CountIDENewErrors(paszBefore, paszAfter) > 0;
 }
 
 
@@ -1302,61 +1360,11 @@ void InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToke
 //
 // The errors a file's check has (its preprocessing's and its parse's
 // too), with szText as its text (as it is, if NULL) and szUnitText as the
-// text of szUnit, the unit it is parsed in.  MAX_SIZE if it can't be
+// text of szUnit, the unit it is parsed in, as keys
+// (CIDERefactorUnit::FindErrorKeys) in paszDest.  False if it can't be
 // parsed.  A header checked with a text is left with that text in the
 // code model: the caller gives it back its own
 // (CWorkspaceIndex::SetHeaderText).
-//
-//////////////////////////////////////////////////////////////////////////
-size CountIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText)
-{
-	CIDETrialTexts		cTexts;
-	CIDERefactorUnit	cUnit;
-	size				uiErrors;
-
-	cTexts.mpcTexts = pcTexts;
-	cTexts.mszFileName = szFileName;
-	cTexts.mszText = szText;
-	cTexts.mszUnit = szUnit;
-	cTexts.mszUnitText = szUnitText;
-	cUnit.Init();
-	uiErrors = cUnit.Parse(pcModel, &cTexts, szFileName, true) ? cUnit.NumErrors() : MAX_SIZE;
-	cUnit.Kill();
-	return uiErrors;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The errors the unit szUnit's check has, with szUnitText as its text (as
-// it is, if NULL) and szHeaderText as the header szHeader's wherever it
-// includes it (CIDERefactorUnit::ParseWithHeader).  MAX_SIZE if it can't
-// be parsed.
-//
-//////////////////////////////////////////////////////////////////////////
-size CountIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText)
-{
-	CIDETrialTexts		cTexts;
-	CIDERefactorUnit	cUnit;
-	size				uiErrors;
-
-	cTexts.mpcTexts = pcTexts;
-	cTexts.mszFileName = szUnit;
-	cTexts.mszText = szUnitText;
-	cTexts.mszUnit = NULL;
-	cTexts.mszUnitText = NULL;
-	cUnit.Init();
-	uiErrors = cUnit.ParseWithHeader(pcModel, &cTexts, szUnit, szHeader, szHeaderText, true) ? cUnit.NumErrors() : MAX_SIZE;
-	cUnit.Kill();
-	return uiErrors;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// CountIDETrialErrors's check, its errors as keys
-// (CIDERefactorUnit::FindErrorKeys) in paszDest.  False if it can't be
-// parsed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest)
@@ -1380,8 +1388,10 @@ bool FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, co
 
 //////////////////////////////////////////////////////////////////////////
 //
-// CountIDEUnitTrialErrors's check, its errors as keys in paszDest.  False
-// if it can't be parsed.
+// The errors the unit szUnit's check has, with szUnitText as its text (as
+// it is, if NULL) and szHeaderText as the header szHeader's wherever it
+// includes it (CIDERefactorUnit::ParseWithHeader), as keys in paszDest.
+// False if it can't be parsed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool FindIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText, CArrayChars* paszDest)

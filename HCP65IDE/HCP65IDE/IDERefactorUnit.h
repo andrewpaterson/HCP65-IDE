@@ -90,7 +90,8 @@ public:
 	const char*		GetText(const char* szFileName);
 	CIDETextEdits*	GetEdits(const char* szFileName);
 	size			NumFiles(void) const;
-	size			CountErrors(bool bEdited);
+	void			FindErrors(bool bEdited, CArrayChars* paszDest);
+	size			CountNewErrors(void);
 	bool			HasOverlap(void);
 	bool			Apply(void);
 	bool			NoteOnce(const char* szNote);
@@ -181,7 +182,7 @@ public:
 
 
 //A file's text, and its unit's, as a refactoring would leave them, for checking the file before they are changed
-//(CountIDETrialErrors).  A text that is NULL is the file's as it is.
+//(FindIDETrialErrors).  A text that is NULL is the file's as it is.
 class CIDETrialTexts : public CWorkspaceFileTexts
 {
 public:
@@ -195,10 +196,9 @@ public:
 };
 
 
-size	CountIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText);
-size	CountIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText);
 bool	FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest);
 bool	FindIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText, CArrayChars* paszDest);
+size	CountIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter);
 bool	HasIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter);
 void	InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToken, const char* szCode, bool bIn);
 

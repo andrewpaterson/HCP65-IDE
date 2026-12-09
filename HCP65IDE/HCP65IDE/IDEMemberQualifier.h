@@ -63,7 +63,7 @@ struct SIDEQualifierChange
 //    the calls that name an object ("cVat.Count()", "pcVat->Count()") name its class instead ("CVat::Count()"),
 //    where what names the object does nothing else.  Refused if it is virtual or overrides, or if a body uses
 //    its object: a field or a member function that isn't static, or this.
-//The files changed are checked as they would be, and nothing is changed if they have more errors than they had.
+//The files changed are checked as they would be, and nothing is changed if they have an error they hadn't.
 class CIDEMemberQualifier : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEMemberQualifier);

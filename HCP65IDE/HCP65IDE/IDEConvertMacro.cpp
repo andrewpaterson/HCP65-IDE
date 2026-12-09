@@ -972,11 +972,11 @@ bool CIDEConvertMacro::AppendValueType(CIDERefactorUnit* pcUnit, CCPPSyntax* pcE
 // The errors of the checks of the macro's file and the files that use it
 // (the first IDE_MACRO_CHECKED_FILES of them) and paszMore's (the files
 // that use the other #defines changed with it), with szNewText as the
-// macro's file's text (as it is, if NULL).  A file that can't be parsed
-// counts nothing.
+// macro's file's text (as it is, if NULL), as keys
+// (CIDERefactorUnit::FindErrorKeys), sorted, in paszDest.
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayChars* paszMore)
+void CIDEConvertMacro::FindErrors(SIDEMacro* psMacro, char* szNewText, CArrayChars* paszMore, CArrayChars* paszDest)
 {
 	CIDECodeModel*			pcModel;
 	CWorkspaceFileTexts*	pcTexts;
@@ -984,8 +984,6 @@ size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayCh
 	CTextFile				cFile;
 	const char*				szText;
 	size					uiLength;
-	size					uiErrors;
-	size					uiFile;
 	size					i;
 	bool					bHeader;
 
@@ -1015,11 +1013,9 @@ size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayCh
 		pcModel->WaitForIndexing();
 		pcModel->SetHeaderText(psMacro->szFileName.Text(), szNewText);
 	}
-	uiErrors = 0;
 	for (i = 0; i < aszFiles.NumElements(); i++)
 	{
-		uiFile = CountIDETrialErrors(pcModel, pcTexts, aszFiles.GetText(i), (i == 0) ? szNewText : NULL, NULL, NULL);
-		uiErrors += (uiFile == MAX_SIZE) ? 0 : uiFile;
+		FindIDETrialErrors(pcModel, pcTexts, aszFiles.GetText(i), (i == 0) ? szNewText : NULL, NULL, NULL, paszDest);
 		if (bHeader && (i > 0))
 		{
 			//The check of a header gives the code model its own text: the macro's file has the new one again.
@@ -1036,7 +1032,7 @@ size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayCh
 		cFile.Kill();
 	}
 	aszFiles.Kill();
-	return uiErrors;
+	paszDest->QuickSort();
 }
 
 
@@ -1044,7 +1040,8 @@ size CIDEConvertMacro::CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayCh
 //
 // Whether the macro's file and the files that use it compile as well
 // with szConverted where the file has uiStart to uiEnd as they do now:
-// their checks have no more errors than they have.
+// their checks have no error they haven't now (IncludesPlan.txt H11:
+// compared, not counted).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEConvertMacro::CheckConverted(SIDEMacro* psMacro, size uiStart, size uiEnd, const char* szConverted, CArrayChars* paszMore)
@@ -1053,7 +1050,8 @@ bool CIDEConvertMacro::CheckConverted(SIDEMacro* psMacro, size uiStart, size uiE
 	CChars		szNew;
 	const char*	szText;
 	size		uiLength;
-	size		uiBefore;
+	CArrayChars	aszBefore;
+	CArrayChars	aszAfter;
 	bool		bResult;
 
 	cFile.Init();
@@ -1064,8 +1062,13 @@ bool CIDEConvertMacro::CheckConverted(SIDEMacro* psMacro, size uiStart, size uiE
 		szNew.AppendSubString(szText, 0, uiStart);
 		szNew.Append(szConverted)->Append('\n');
 		szNew.Append(&szText[uiEnd]);
-		uiBefore = CountErrors(psMacro, NULL, paszMore);
-		bResult = CountErrors(psMacro, szNew.Text(), paszMore) <= uiBefore;
+		aszBefore.Init();
+		FindErrors(psMacro, NULL, paszMore, &aszBefore);
+		aszAfter.Init();
+		FindErrors(psMacro, szNew.Text(), paszMore, &aszAfter);
+		bResult = !HasIDENewErrors(&aszBefore, &aszAfter);
+		aszAfter.Kill();
+		aszBefore.Kill();
 		szNew.Kill();
 	}
 	cFile.Kill();

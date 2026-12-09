@@ -78,7 +78,7 @@ struct SIDEEnumConversion
 //"int i = (int)eLevel;", "eFlags = (EFlags)((int)FLAG_A | (int)FLAG_B)", and "eFlags |= FLAG_B" written out as
 //"eFlags = (EFlags)((int)eFlags | (int)EFlags::FLAG_B)".  The command shows the places first.  ++ and -- on its
 //value have no cast: the enum is refused.  The files are then checked as they would be, and nothing is changed
-//if they have more errors than they had.
+//if they have an error they hadn't.
 //
 //The command's dialog has a tick, "Write casts where its values are used as integers", on until it is taken off
 //(question 58): off, an enum whose values are used as integers is refused, with the places it would need them.

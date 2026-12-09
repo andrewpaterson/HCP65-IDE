@@ -1033,7 +1033,7 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 		{
 			szMessage.Append("Can't introduce typedef ")->Append(szName)->Append(": a file that #includes ")->Append(GetIDEFileNamePart(psTypedef->szFileName.Text()))->Append(" couldn't be opened.");
 		}
-		else if ((uiFiles > 0) && (cFiles.CountErrors(true) > cFiles.CountErrors(false)))
+		else if ((uiFiles > 0) && (cFiles.CountNewErrors() > 0))
 		{
 			bResult = false;
 			szMessage.Append("Can't introduce typedef ")->Append(szName)->Append(" in the files that #include ")->Append(GetIDEFileNamePart(psTypedef->szFileName.Text()));

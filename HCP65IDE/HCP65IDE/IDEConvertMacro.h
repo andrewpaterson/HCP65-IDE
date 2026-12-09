@@ -133,7 +133,7 @@ struct SIDEMacro
 //    #define is taken out.
 //Refused: a macro an #if, #ifdef or #undef names (only a macro can be there), one C code uses, one whose body has #
 //or ##, changes one of its arguments or names something that isn't declared where the macro is (the files are
-//checked as they would be, and must have no more errors than they had).
+//checked as they would be, and must have no error they hadn't).
 //
 //Classes a macro makes from a text included more than once (as ARRAY_BLOCK made BaseLib's arrays) are T6's, and not
 //this; BaseLib's are real templates now (CommonLibraries' ArrayTemplatesPlan.txt).
@@ -192,7 +192,7 @@ protected:
 	void	AppendConvertedBody(SIDEMacro* psMacro, bool bReturns, CChars* pszDest);
 	void	FindRun(SIDEMacro* psMacro);
 	bool	AppendValueType(CIDERefactorUnit* pcUnit, CCPPSyntax* pcExpression, bool bParameter, CChars* pszDest);
-	size	CountErrors(SIDEMacro* psMacro, char* szNewText, CArrayChars* paszMore = NULL);
+	void	FindErrors(SIDEMacro* psMacro, char* szNewText, CArrayChars* paszMore, CArrayChars* paszDest);
 	bool	CheckConverted(SIDEMacro* psMacro, size uiStart, size uiEnd, const char* szConverted, CArrayChars* paszMore = NULL);
 	void	AppendExpansion(SIDEMacro* psMacro, CArrayChars* paszArguments, CChars* pszDest);
 	void	AppendExpanded(SIDEMacro* psMacro, const char* szText, CChars* pszDest);

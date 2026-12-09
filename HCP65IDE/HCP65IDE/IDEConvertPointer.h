@@ -49,7 +49,7 @@ struct SIDECaretContext;
 //never changes what it refers to), used as an array, or deleted; one with a default value; a call that gives it
 //NULL; a local variable with no initialiser.  Either way: a function that is named without being called (a pointer
 //to it wouldn't fit), a use or an argument a macro makes.  The files changed are checked as they would be, and
-//nothing is changed if they have more errors than they had.
+//nothing is changed if they have an error they hadn't.
 class CIDEConvertPointer : public CIDEFeature
 {
 CONSTRUCTABLE(CIDEConvertPointer);
