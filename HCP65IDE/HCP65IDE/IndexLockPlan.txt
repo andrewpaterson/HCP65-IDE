@@ -263,6 +263,11 @@ add tests as needed."
   projects.  TestThreadLib 17996 pass (Release x64 and Win32), 17988 on Linux (WSL, Release 64); TestBuildLib 1393
   (Release x64), 1489 on Linux; the building checks pass (Reference x64).  Both new tests fail with the group taken
   out, on Windows and on Linux.
+- Question 5 built: Build.Cancel is Control+Pause/Break and Debug.BreakAll Control+Alt+Pause/Break (IDEBuilding.cpp,
+  IDEDebugging.cpp); the keys and menus checks expect them, and the keymap, build-cancel and analyse cancel checks
+  pass (Reference x64).  On Linux X11 names a key by its key code, so Pause with Control is Pause/Break already; on
+  Windows the raw keyboard's table reads Ctrl+Pause's VK_CANCEL (CommonLibraries 6068d199c).  Neither key has been
+  pressed on a real keyboard yet.
 
 
 
@@ -273,6 +278,8 @@ Questions, answered 2026-12-09
 4. (a), the whole tree (part D; the user, 2026-12-09, "Write it into the plan and build it").  The question said
    the Build tab waited for the orphans before saying "build cancelled."; it doesn't: Poll ends when the program
    it started exits, and the orphans go on unseen.
+5. (a), as Visual Studio (the user, 2026-12-09): Build > Cancel on Ctrl+Pause/Break, Break All on
+   Ctrl+Alt+Pause/Break.
 
 1. While an analysis runs, what happens to a write into the index (an edited file merged by the edits thread)?
    (a) It waits in the edits thread until the run ends; typing, highlights and problems carry on (they come from
@@ -294,11 +301,6 @@ Questions, answered 2026-12-09
        make first asked to stop (SIGTERM) so it deletes what it was half way through making.  ThreadLib's CProcess
        gains a way to start a program in its own group; nothing else that runs programs changes.
    (b) Leave it: HCP65 builds stop at once, the others when their tools finish.
-
-
-Questions, open
----------------
-
 5. Build > Cancel has no key.  Visual Studio's is Ctrl+Break (Ctrl+Pause), but here that is Debug > Break All's
    (Visual Studio has Break All on Ctrl+Alt+Break).
    (a) Recommended: as Visual Studio, Cancel on Ctrl+Pause/Break and Break All moved to Ctrl+Alt+Pause/Break.
@@ -306,3 +308,10 @@ Questions, open
    Either way Windows' raw input gave Ctrl+Pause as another key (VK_CANCEL) that the keyboard's table
    (WinRawStd104ButtonKeyboard.xml) didn't have, so Break All's Ctrl+Pause/Break may never have fired on Windows; it
    is now read as Pause/Break, not yet tried with a real key press.
+
+
+Finished (2026-12-09): parts A to D and questions 1 to 5 built.  How it works is now on the design pages
+Docs/ide/design/code-model.md (the index's locks and the analysis thread), Docs/ide/design/analysis.md and
+Docs/ide/design/architecture.md (command builds' groups), and the user pages Docs/ide/analysis.md and
+Docs/ide/building.md; this file is kept only as the record the code and tests cite.  Don't add to it: change the
+pages.
