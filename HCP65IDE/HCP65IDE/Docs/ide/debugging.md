@@ -28,7 +28,7 @@ runs the emulator with a shared memory channel to it, or attaches to one already
 | New Data Breakpoint... | | A [data breakpoint](#data-breakpoints) on an expression's value or at an address. |
 | Delete All Breakpoints | | Takes them all away, data breakpoints too. |
 | Edit Configurations... | | The [run configurations](building.md#run-configurations). |
-| Windows > | | Call Stack, Locals, Autos, Watch 1-4, and Hexadecimal Display (see [The debugger's windows](#the-debuggers-windows)). |
+| Windows > | | Call Stack, Processors, Locals, Autos, Watch 1-4, and Hexadecimal Display (see [The debugger's windows](#the-debuggers-windows)). |
 | QuickWatch... | Shift+F9 | The expression at the caret, in a dialog (see [QuickWatch](#quickwatch)). |
 
 A step is one instruction when the disassembly has the keys, and one source line in a source file.
@@ -225,6 +225,33 @@ them (a `<Lines>` says which file on the card with its `CardPath`).  If they dif
 says that the card's `\OS\OS.SYS` isn't the one built and its source lines may be wrong; if the
 card hasn't one, that the source lines aren't of what runs.  Debugging goes on either way.
 Debugging the kernal's own configuration once puts the one built on the card.
+
+## Debugging a coprocessor program
+
+A coprocessor program (a `.cop`, see [Coprocessor Programs](../hcp65/coprocessors.md)) is debugged
+with the host program that loads it: open both solutions in one workspace, the host's the startup,
+and run it on a machine with a Coprocessor Board (the run configuration's Arguments, say
+`--machine Machines/Coprocessor.xml`).  When debugging starts the IDE reads the line table of every
+coprocessor program the workspace builds.  When the host loads one, `COPROC.DRV` tells the emulator,
+which stops before the coprocessor runs so the program's breakpoints can be given; that stop isn't
+shown.  A breakpoint in the program's source is given to every coprocessor running it, and to none
+while none does.
+
+Any stop stops the whole machine: the main processor and every coprocessor.  The **Processors**
+window (Debug > Windows > Processors), shown the first time a session has more than one processor,
+has a row for each: Main, then each coprocessor with the program it runs and where it is, or
+`(idle)`:
+
+    => Coprocessor 0: \squares.cop, squares.cop!main Line 29
+       Coprocessor 1: (idle)
+
+At a stop the processor that stopped is chosen, with the yellow arrow.  Enter or a double click
+on another chooses it.  The Call Stack, Locals, Autos, the Watches, Registers, Disassembly and the
+editor's arrow show the chosen processor: its registers, its memory and its program's lines only.
+Steps step the chosen processor, the others running beside it; Continue runs them all.  A value
+written goes to the chosen processor.  A coprocessor that isn't running can't be stepped.
+
+Data breakpoints and profiling are the main processor's only.
 
 ## Debugging a 65C64 program
 

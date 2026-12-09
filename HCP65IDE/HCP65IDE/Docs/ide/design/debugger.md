@@ -25,7 +25,7 @@ takes data breakpoints or profiles (`DEBUG_CAN_*`); and it disassembles its own 
 Debug tab ([`CIDEDebugView`]) shows what it was told.  So one debugger serves both processors; the only processor
 knowledge on the IDE's side is what the debug records carry.
 
-[`EmulatorDebugLib/DebugProtocol.h`] (version 12) is a request and reply protocol: each request has an ID, and a
+[`EmulatorDebugLib/DebugProtocol.h`] (version 13) is a request and reply protocol: each request has an ID, and a
 request that moves the processor (continue, step, step range, step out, reset) is always answered by a stop or
 running message with its ID, so the debugger knows what the processor is doing without guessing.  The IDE starts
 the emulator itself on a shared memory channel named for it (its name starts with the IDE's thread id, which no
@@ -42,15 +42,23 @@ modules (the kernal's drivers) tells where each went.  Memory is read in a space
 ([`CDebugTarget::PeekSpaceMemory`]): a stop in a kernal call reads the calling process's stack in user mode's
 space, as that process sees it ([`SDebugStopped::uiUserProcess`]).
 
-A computer with more than one processor (a Coprocessor Board's, version 12, `DEBUG_CAN_PROCESSORS`) lists them in
+A computer with more than one processor (a Coprocessor Board's, version 12, [`DEBUG_CAN_PROCESSORS`]) lists them in
 its welcome, the main one first, each with its name and its own breakpoint space, where its breakpoints go and its
 memory is read; a breakpoint in every space is in the main processor's only.  The requests that read or move a
 processor name one ([`SDebugProcessorChoice`], and a field of the others); continuing and pausing are the whole
 computer's, any stop stops them all, and the stop says whose it is.  The target has a chosen processor
 ([`CDebugTarget::SelectProcessor`]) that its registers, memory and steps follow, so the server's stepping serves
 each processor unchanged, and stepping one runs the others alongside.  What each runs is told as it is loaded
-([`EDebugMessage::DM_ProcessorProgram`]), stopping a run as a module does.  The IDE's side is HCP65's
-`Kernal/CoprocessorPlan.txt` D5, not built yet.
+([`EDebugMessage::DM_ProcessorProgram`]), stopping a run as a module does.  A stop gives every processor's program
+address and registers say whose they are (version 13), so the IDE can show any processor, not only the one stopped.
+
+The IDE has a chosen processor ([`CIDEDebugger::ChooseProcessor`], HCP65's `Kernal/CoprocessorPlan.txt` D5): the
+one stopped at each stop, or the one chosen in the Processors window ([`CIDEDebugWindows`], shown once a session
+has more than one).  The windows, the editor's arrow and the steps follow it: its registers are asked for, its
+stack is walked in its space with only its program's line table, and the requests that move or read a processor
+name it.  A coprocessor's program is found among the workspace's solutions by its `<Coprocessor>` output and
+read when the session starts ([`CIDEDebugger::AddCoprocessorLineTable`]); it isn't moved, as a `.cop` runs where it
+was linked.
 
 Memory is read through a page cache ([`CDebugMemoryCache`]): [`CDebugClient::ReadMemory`] answers from the pages
 read since the last stop and is false for the rest, and [`CDebugClient::FetchMemory`] asks for every page anything
@@ -75,6 +83,7 @@ code starts, or the next line with code.  Whose a table's breakpoints are says w
 | Loaded with it (a kernal) | Every space and process. |
 | Another solution's program the kernal runs ([`CIDEDebugger::AddProcessLineTable`]) | In its space, in its process only, unbound while it isn't running. |
 | A driver the kernal loads ([`CIDEDebugger::AddModuleLineTable`]) | Moved to where the module was loaded; unbound until it is. |
+| A coprocessor program ([`CIDEDebugger::AddCoprocessorLineTable`]) | In the space of every coprocessor running it; unbound while none does. |
 
 At a stop the table closest to where it stopped wins ([`CIDEDebugger::GetTableRank`]: the process, then the space,
 then every space), since programs in different processes share addresses.  The kernal is loaded by the boot loader
