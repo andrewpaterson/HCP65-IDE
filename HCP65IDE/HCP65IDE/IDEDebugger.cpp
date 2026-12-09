@@ -66,6 +66,9 @@ void CIDEDebugger::Init(void)
 	mszKeepCard.Init();
 	muiSeenProcessEvents = 0;
 	muiSeenModuleChanges = 0;
+	muiSeenProgramChanges = 0;
+	muiChosenProcessor = DEBUG_PROCESSOR_MAIN;
+	mbChoosing = false;
 	maszMessages.Init();
 	mcProcess.Init();
 	mbLaunched = false;
@@ -401,6 +404,9 @@ bool CIDEDebugger::Connect(CProcessChannel* pcChannel)
 	muiSeenStops = 0;
 	muiSeenProcessEvents = 0;
 	muiSeenModuleChanges = 0;
+	muiSeenProgramChanges = 0;
+	muiChosenProcessor = DEBUG_PROCESSOR_MAIN;
+	mbChoosing = false;
 	muiSeenDisassemblies = 0;
 	muiSeenErrors = 0;
 	mbProfileSent = false;
@@ -527,17 +533,17 @@ bool CIDEDebugger::StepOnInto(uint32 uiAddress)
 
 	for (ui = 0; ui < mcLineTables.NumTables(); ui++)
 	{
-		if (mcLineTables.IsLoaded(ui) && mcLineTables.GetDebugInfo(ui)->GetLines()->FindNextLine(uiAddress, &uiNext) && (uiNext - uiAddress <= IDE_DEBUG_ENTRY_CODE))
+		if ((GetTableRank(ui) < IDE_TABLE_RANK_NONE) && mcLineTables.GetDebugInfo(ui)->GetLines()->FindNextLine(uiAddress, &uiNext) && (uiNext - uiAddress <= IDE_DEBUG_ENTRY_CODE))
 		{
 			sRange.uiStart = uiAddress;
 			sRange.uiEnd = uiNext;
 			mszStatus.Set("Stepping into the function's first line.");
-			mbIntoLine = mcClient.StepRange(&sRange, 1, true) != 0;
+			mbIntoLine = mcClient.StepRange(&sRange, 1, true, muiChosenProcessor) != 0;
 			return mbIntoLine;
 		}
 	}
 	mszStatus.Set("Stepping over a function with no source lines.");
-	mbIntoLine = mcClient.StepOut() != 0;
+	mbIntoLine = mcClient.StepOut(muiChosenProcessor) != 0;
 	return mbIntoLine;
 }
 
@@ -595,7 +601,7 @@ bool CIDEDebugger::StepInto(void)
 	{
 		return false;
 	}
-	return mcClient.Step(1) != 0;
+	return mcClient.Step(1, muiChosenProcessor) != 0;
 }
 
 
@@ -610,7 +616,7 @@ bool CIDEDebugger::StepOver(void)
 	{
 		return false;
 	}
-	return mcClient.StepOver() != 0;
+	return mcClient.StepOver(muiChosenProcessor) != 0;
 }
 
 
@@ -669,23 +675,22 @@ bool CIDEDebugger::StepLine(bool bOver)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// DM_StepRange over the code of the line the program address is on; with
-// bOver, and over the code of the calls inlined at it (AddInlinedCalls).
+// DM_StepRange over the code of the line the program address is on, in
+// the table its stop shows; with bOver, and over the code of the calls
+// inlined at it (AddInlinedCalls).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::StepLineRanges(bool bOver)
 {
 	CArrayUint32	auiRanges;
-	size			ui;
+	size			uiTable;
 	bool			bResult;
 
+	//The table a stop there shows (FindLineTable): programs share addresses, as a coprocessor's and its host's do.
 	auiRanges.Init();
-	for (ui = 0; (ui < mcLineTables.NumTables()) && (auiRanges.NumElements() == 0); ui++)
+	if (FindLineTable(GetProgramAddress(), &uiTable))
 	{
-		if (mcLineTables.IsLoaded(ui))
-		{
-			mcLineTables.GetDebugInfo(ui)->GetLines()->FindLineRanges(GetProgramAddress(), &auiRanges);
-		}
+		mcLineTables.GetDebugInfo(uiTable)->GetLines()->FindLineRanges(GetProgramAddress(), &auiRanges);
 	}
 	if (bOver && (auiRanges.NumElements() > 0))
 	{
@@ -722,7 +727,7 @@ bool CIDEDebugger::StepRanges(CArrayUint32* pauiRanges, bool bOver)
 		asRanges[ui].uiStart = pauiRanges->GetValue(ui * 2);
 		asRanges[ui].uiEnd = pauiRanges->GetValue(ui * 2 + 1);
 	}
-	bResult = mcClient.StepRange(asRanges, uiRanges, bOver) != 0;
+	bResult = mcClient.StepRange(asRanges, uiRanges, bOver, muiChosenProcessor) != 0;
 	free(asRanges);
 	return bResult;
 }
@@ -750,7 +755,7 @@ bool CIDEDebugger::StepOut(void)
 	mbLineStep = false;
 	if (!FindInlineAt(GetProgramAddress(), &pcRecords, &psFunction, &iInline))
 	{
-		return mcClient.StepOut() != 0;
+		return mcClient.StepOut(muiChosenProcessor) != 0;
 	}
 	if (miAtCall >= 0)
 	{
@@ -759,7 +764,7 @@ bool CIDEDebugger::StepOut(void)
 	}
 	if (iInline < 0)
 	{
-		return mcClient.StepOut() != 0;
+		return mcClient.StepOut(muiChosenProcessor) != 0;
 	}
 
 	auiRanges.Init();
@@ -880,7 +885,8 @@ size CIDEDebugger::NumViews(void) const { return muiViews; }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The function of a loaded program's records that uiAddress is in, and
+// The function of the closest loaded program's records (GetTableRank)
+// that uiAddress is in, and
 // the innermost of its inlined calls the code there is of (-1 for none).
 // False if no records have it.
 //
@@ -888,19 +894,24 @@ size CIDEDebugger::NumViews(void) const { return muiViews; }
 bool CIDEDebugger::FindInlineAt(uint32 uiAddress, CAsmDebugRecords** ppcRecords, SAsmDebugFunction** ppsFunction, int32* piInline)
 {
 	size	ui;
+	size	uiRank;
 
-	for (ui = 0; ui < mcLineTables.NumTables(); ui++)
+	//Closest first, as FindLineTable: programs share addresses, as a coprocessor's and its host's do.
+	for (uiRank = 0; uiRank < IDE_TABLE_RANK_NONE; uiRank++)
 	{
-		if (!mcLineTables.IsLoaded(ui))
+		for (ui = 0; ui < mcLineTables.NumTables(); ui++)
 		{
-			continue;
-		}
-		*ppcRecords = mcLineTables.GetDebugInfo(ui)->GetRecords();
-		*ppsFunction = (*ppcRecords)->FindFunction(uiAddress);
-		if (*ppsFunction)
-		{
-			*piInline = (*ppcRecords)->FindInline(*ppsFunction, uiAddress);
-			return true;
+			if (GetTableRank(ui) != uiRank)
+			{
+				continue;
+			}
+			*ppcRecords = mcLineTables.GetDebugInfo(ui)->GetRecords();
+			*ppsFunction = (*ppcRecords)->FindFunction(uiAddress);
+			if (*ppsFunction)
+			{
+				*piInline = (*ppcRecords)->FindInline(*ppsFunction, uiAddress);
+				return true;
+			}
 		}
 	}
 	return false;
@@ -1006,13 +1017,43 @@ uint32 CIDEDebugger::GetSpaceProcess(EAsmStackSpace eSpace)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A breakpoint at uiAddress in uiSpace and uiProcess, unless one is
+// already there: then it is enabled if this one is.
+//
+//////////////////////////////////////////////////////////////////////////
+static void IDEAddBreakpointOnce(CArrayTemplate<SDebugBreakpoint>* pasBreakpoints, uint32 uiAddress, bool bEnabled, uint32 uiSpace, uint32 uiProcess)
+{
+	SDebugBreakpoint*	psBreakpoint;
+	size				k;
+
+	for (k = 0; k < pasBreakpoints->NumElements(); k++)
+	{
+		psBreakpoint = pasBreakpoints->Get(k);
+		if ((psBreakpoint->uiAddress == uiAddress) && (psBreakpoint->uiSpace == uiSpace) && (psBreakpoint->uiProcess == uiProcess))
+		{
+			if (bEnabled)
+			{
+				psBreakpoint->uiEnabled = true;
+			}
+			return;
+		}
+	}
+	pasBreakpoints->Add()->Init(uiAddress, bEnabled, uiSpace, uiProcess);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every breakpoint, where it is now: the own program's in its process,
+// each source breakpoint's places in their tables' spaces (a coprocessor
+// program's in every coprocessor running it), and the data breakpoints.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::SendBreakpoints(void)
 {
 	CArrayTemplate<SDebugBreakpoint>	asBreakpoints;
-	SDebugBreakpoint*					psBreakpoint;
 	SIDESourceBreakpoint*				psSource;
+	SIDELineTableTarget*				psTarget;
 	SIDEDataBreakpoint*					psData;
 	size								i;
 	size								j;
@@ -1030,7 +1071,6 @@ void CIDEDebugger::SendBreakpoints(void)
 	//The own program's breakpoints are its process's, and wait while it isn't running.
 	bOwnRunning = GetOwnProcess(&uiOwnProcess);
 	asBreakpoints.Init();
-	psBreakpoint = NULL;
 	for (i = 0; bOwnRunning && (i < mpcBreakpoints->NumBreakpoints()); i++)
 	{
 		asBreakpoints.Add()->Init(mpcBreakpoints->GetBreakpoint(i)->uiAddress, mpcBreakpoints->GetBreakpoint(i)->bEnabled, muiBreakpointSpace, uiOwnProcess);
@@ -1042,25 +1082,21 @@ void CIDEDebugger::SendBreakpoints(void)
 		psSource = mpcBreakpoints->GetSourceBreakpoint(i);
 		for (j = 0; j < psSource->auiAddresses.NumElements(); j++)
 		{
-			if (!GetTableTarget(psSource->auiTables.GetValue(j), bOwnRunning, uiOwnProcess, &uiSpace, &uiProcess))
+			psTarget = mcLineTables.GetTarget(psSource->auiTables.GetValue(j));
+			if (!psTarget->szCoprocessor.Empty())
 			{
-				continue;
-			}
-			for (k = 0; k < asBreakpoints.NumElements(); k++)
-			{
-				psBreakpoint = asBreakpoints.Get(k);
-				if ((psBreakpoint->uiAddress == psSource->auiAddresses.GetValue(j)) && (psBreakpoint->uiSpace == uiSpace) && (psBreakpoint->uiProcess == uiProcess))
+				//A coprocessor program's, in every coprocessor running it.
+				for (k = 1; mbClient && (k < mcClient.NumProcessors()); k++)
 				{
-					break;
+					if (RunsProgram(k, psTarget->szCoprocessor.Text()))
+					{
+						IDEAddBreakpointOnce(&asBreakpoints, psSource->auiAddresses.GetValue(j), psSource->bEnabled, mcClient.GetProcessorSpace(k), DEBUG_PROCESS_ANY);
+					}
 				}
 			}
-			if (k == asBreakpoints.NumElements())
+			else if (GetTableTarget(psSource->auiTables.GetValue(j), bOwnRunning, uiOwnProcess, &uiSpace, &uiProcess))
 			{
-				asBreakpoints.Add()->Init(psSource->auiAddresses.GetValue(j), psSource->bEnabled, uiSpace, uiProcess);
-			}
-			else if (psSource->bEnabled)
-			{
-				psBreakpoint->uiEnabled = true;
+				IDEAddBreakpointOnce(&asBreakpoints, psSource->auiAddresses.GetValue(j), psSource->bEnabled, uiSpace, uiProcess);
 			}
 		}
 	}
@@ -1169,6 +1205,171 @@ bool CIDEDebugger::AddModuleLineTable(const char* szProgram, const char* szSpace
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A coprocessor program's line table (szProgram, the .cop built), bound
+// in the space of every coprocessor running szCardPath, its file on the
+// card, as the emulator tells (DM_ProcessorProgram).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::AddCoprocessorLineTable(const char* szProgram, const char* szCardPath)
+{
+	if (!mcLineTables.AddCoprocessor(szProgram, szCardPath))
+	{
+		return false;
+	}
+	FindCoprocessorTables();
+	BindSourceBreakpoints();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Processor uiProcessor (a coprocessor) runs the program whose file on
+// the card is szCardPath (FAT's names: case doesn't count); never "".
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::RunsProgram(size uiProcessor, const char* szCardPath)
+{
+	return mbClient && (szCardPath[0] != '\0') && (StringInsensitiveCompare(mcClient.GetProgram(uiProcessor), szCardPath) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The processor the debugger's windows show: the one that stopped, until
+// another is chosen (the Processors window).
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIDEDebugger::GetChosenProcessor(void)
+{
+	return mbClient ? muiChosenProcessor : DEBUG_PROCESSOR_MAIN;
+}
+
+
+size CIDEDebugger::NumProcessors(void)
+{
+	return mbClient ? mcClient.NumProcessors() : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Processor uiProcessor chosen while stopped: the windows show it (its
+// registers are asked for, and its instructions once they come), and steps
+// step it.  False if there is no such processor or it isn't stopped.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::ChooseProcessor(uint32 uiProcessor)
+{
+	if (!IsStopped() || (uiProcessor >= mcClient.NumProcessors()) || (mcClient.ReadRegisters(uiProcessor) == 0))
+	{
+		return false;
+	}
+	muiChosenProcessor = uiProcessor;
+	mbChoosing = true;
+	muiViews++;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A processor as the Processors window shows it: its title, the program
+// a coprocessor runs (or "(idle)"), and where it is stopped, its program
+// and function and line as Call Stack writes them where it has them:
+// "Coprocessor 0: \\squares.cop, squares.cop!main Line 25".
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::AppendProcessor(size uiProcessor, CChars* pszDest)
+{
+	SAsmLineEntry*		psLine;
+	SAsmDebugFunction*	psFunction;
+	uint32				uiChosen;
+	uint32				uiAddress;
+	size				uiTable;
+
+	pszDest->Append(mcClient.GetProcessorTitle(uiProcessor))->Append(": ");
+	if (uiProcessor != DEBUG_PROCESSOR_MAIN)
+	{
+		if (mcClient.GetProgram(uiProcessor)[0] == '\0')
+		{
+			pszDest->Append("(idle)");
+			return;
+		}
+		pszDest->Append(mcClient.GetProgram(uiProcessor))->Append(", ");
+	}
+	if (!IsStopped())
+	{
+		pszDest->Append("running");
+		return;
+	}
+	uiAddress = mcClient.GetProcessorStopAddress(uiProcessor);
+	uiChosen = muiChosenProcessor;
+	muiChosenProcessor = (uint32)uiProcessor;
+	psLine = FindLineTable(uiAddress, &uiTable);
+	muiChosenProcessor = uiChosen;
+	if (!psLine)
+	{
+		mcClient.AppendAddress(pszDest, uiAddress);
+		return;
+	}
+	pszDest->Append(mcLineTables.GetTarget(uiTable)->szProgram.Text())->Append('!');
+	psFunction = mcLineTables.GetDebugInfo(uiTable)->GetRecords()->FindFunction(uiAddress);
+	if (psFunction)
+	{
+		pszDest->Append(psFunction->szName.Text());
+	}
+	else
+	{
+		mcClient.AppendAddress(pszDest, uiAddress);
+	}
+	pszDest->Append(" Line ")->Append((int32)psLine->uiLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each coprocessor program's table loaded while a coprocessor runs it,
+// unloaded while none does.  The source breakpoints are bound again (and
+// sent) if one changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::FindCoprocessorTables(void)
+{
+	SIDELineTableTarget*	psTarget;
+	size					ui;
+	size					uiProcessor;
+	bool					bRunning;
+	bool					bChanged;
+
+	bChanged = false;
+	for (ui = 0; ui < mcLineTables.NumTables(); ui++)
+	{
+		psTarget = mcLineTables.GetTarget(ui);
+		if (psTarget->szCoprocessor.Empty())
+		{
+			continue;
+		}
+		bRunning = false;
+		for (uiProcessor = 1; mbClient && (uiProcessor < mcClient.NumProcessors()); uiProcessor++)
+		{
+			bRunning = bRunning || RunsProgram(uiProcessor, psTarget->szCoprocessor.Text());
+		}
+		if (bRunning != psTarget->bModuleLoaded)
+		{
+			psTarget->bModuleLoaded = bRunning;
+			bChanged = true;
+		}
+	}
+	if (bChanged)
+	{
+		BindSourceBreakpoints();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The space and process a line table's breakpoints are given in.  False
 // while its program isn't running: they wait.
 //
@@ -1176,6 +1377,7 @@ bool CIDEDebugger::AddModuleLineTable(const char* szProgram, const char* szSpace
 bool CIDEDebugger::GetTableTarget(size uiTable, bool bOwnRunning, uint32 uiOwnProcess, uint32* puiSpace, uint32* puiProcess)
 {
 	SIDELineTableTarget*	psTarget;
+	size					ui;
 
 	psTarget = mcLineTables.GetTarget(uiTable);
 	if (psTarget->bOwn)
@@ -1183,6 +1385,20 @@ bool CIDEDebugger::GetTableTarget(size uiTable, bool bOwnRunning, uint32 uiOwnPr
 		*puiSpace = muiBreakpointSpace;
 		*puiProcess = uiOwnProcess;
 		return bOwnRunning;
+	}
+	if (!psTarget->szCoprocessor.Empty())
+	{
+		//The chosen processor's space if it runs the program, else the first running it's.
+		*puiProcess = DEBUG_PROCESS_ANY;
+		*puiSpace = DEBUG_SPACE_ANY;
+		for (ui = 1; mbClient && (ui < mcClient.NumProcessors()); ui++)
+		{
+			if (RunsProgram(ui, psTarget->szCoprocessor.Text()) && ((*puiSpace == DEBUG_SPACE_ANY) || (ui == muiChosenProcessor)))
+			{
+				*puiSpace = mcClient.GetProcessorSpace(ui);
+			}
+		}
+		return *puiSpace != DEBUG_SPACE_ANY;
 	}
 
 	*puiSpace = DEBUG_SPACE_ANY;
@@ -1262,11 +1478,33 @@ void CIDEDebugger::MoveModuleTables(void)
 bool CIDEDebugger::FindSourceLine(uint32 uiAddress, CChars* pszFile, uint32* puiLine)
 {
 	size				ui;
+	SAsmLineEntry*		psLine;
+
+	psLine = FindLineTable(uiAddress, &ui);
+	if (!psLine)
+	{
+		return false;
+	}
+	pszFile->Set(mcLineTables.GetDebugInfo(ui)->GetLines()->GetFile(psLine->uiFile));
+	*puiLine = psLine->uiLine;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line of the code at uiAddress and the table it is in (*puiTable),
+// NULL if none has it.  Programs in different spaces have code at the
+// same addresses: the tables of where it stopped (of the chosen
+// processor) are looked in, the most particular first.
+//
+//////////////////////////////////////////////////////////////////////////
+SAsmLineEntry* CIDEDebugger::FindLineTable(uint32 uiAddress, size* puiTable)
+{
+	size				ui;
 	size				uiRank;
 	SAsmLineEntry*		psLine;
 
-	//Programs in different spaces have code at the same addresses: the tables of where it stopped are looked in, the
-	//most particular first.
 	for (uiRank = 0; uiRank < IDE_TABLE_RANK_NONE; uiRank++)
 	{
 		for (ui = 0; ui < mcLineTables.NumTables(); ui++)
@@ -1278,13 +1516,12 @@ bool CIDEDebugger::FindSourceLine(uint32 uiAddress, CChars* pszFile, uint32* pui
 			psLine = mcLineTables.GetDebugInfo(ui)->GetLines()->FindLine(uiAddress);
 			if (psLine)
 			{
-				pszFile->Set(mcLineTables.GetDebugInfo(ui)->GetLines()->GetFile(psLine->uiFile));
-				*puiLine = psLine->uiLine;
-				return true;
+				*puiTable = ui;
+				return psLine;
 			}
 		}
 	}
-	return false;
+	return NULL;
 }
 
 
@@ -1310,6 +1547,15 @@ void CIDEDebugger::AddStackRecords(CAsm65StackWalker* pcWalker)
 	{
 		if (!mcLineTables.IsLoaded(ui) || !GetTableTarget(ui, bOwnRunning, uiOwnProcess, &uiSpace, &uiProcess))
 		{
+			continue;
+		}
+		if ((muiChosenProcessor != DEBUG_PROCESSOR_MAIN) || !mcLineTables.GetTarget(ui)->szCoprocessor.Empty())
+		{
+			//A coprocessor's walk has the programs it runs only, in its one memory; the main processor's, none of them.
+			if ((muiChosenProcessor != DEBUG_PROCESSOR_MAIN) && RunsProgram(muiChosenProcessor, mcLineTables.GetTarget(ui)->szCoprocessor.Text()))
+			{
+				pcWalker->AddRecords(mcLineTables.GetDebugInfo(ui)->GetRecords(), ASS_Kernel);
+			}
 			continue;
 		}
 		if ((uiSpace == DEBUG_SPACE_ANY) || (uiSpace != GetStackSpace(ASS_User)))
@@ -1340,12 +1586,13 @@ bool CIDEDebugger::GetStackRegisters(SAsmStackRegisters* psRegisters)
 	EAsmStackSpace				eSpace;
 
 	pcProcessor = GetStackProcessor();
-	if (!IsStopped() || !pcProcessor)
+	if (!IsStopped() || !pcProcessor || (mcClient.GetRegistersProcessor() != muiChosenProcessor))
 	{
+		//Not its registers yet: a processor just chosen waits for them.
 		return false;
 	}
-	eSpace = ((mcClient.GetStopSpace() != DEBUG_SPACE_ANY) && (mcClient.GetStopSpace() == GetStackSpace(ASS_User))) ? ASS_User : ASS_Kernel;
-	psRegisters->Init(mcClient.GetStopAddress(), eSpace);
+	eSpace = ((muiChosenProcessor == DEBUG_PROCESSOR_MAIN) && (mcClient.GetStopSpace() != DEBUG_SPACE_ANY) && (mcClient.GetStopSpace() == GetStackSpace(ASS_User))) ? ASS_User : ASS_Kernel;
+	psRegisters->Init(GetProgramAddress(), eSpace);
 	for (ui = 0; ui < pcProcessor->NumRegisters(); ui++)
 	{
 		for (uiClient = 0; uiClient < mcClient.NumRegisters(); uiClient++)
@@ -1381,7 +1628,7 @@ bool CIDEDebugger::WriteStackRegister(size uiRegister, uint64 uiValue)
 	{
 		if (StringCompare(mcClient.GetRegister(uiClient)->szName, pcProcessor->GetRegisterName(uiRegister)) == 0)
 		{
-			return (mcClient.WriteRegister(uiClient, uiValue) != 0) && (mcClient.ReadRegisters() != 0);
+			return (mcClient.WriteRegister(uiClient, uiValue, muiChosenProcessor) != 0) && (mcClient.ReadRegisters(muiChosenProcessor) != 0);
 		}
 	}
 	return false;
@@ -1405,13 +1652,17 @@ const CAsmDebugProcessor* CIDEDebugger::GetStackProcessor(void)
 // The emulator's space (its index plus one) that is a stack walk's
 // kernel or user mode memory: the one named "Kernel" or "User", as the
 // HCP65 names them; DEBUG_SPACE_ANY if it hasn't one (a computer without
-// a user mode).
+// a user mode).  A coprocessor chosen has one memory, its space.
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CIDEDebugger::GetStackSpace(EAsmStackSpace eSpace)
 {
 	uint32	uiSpace;
 
+	if (mbClient && (muiChosenProcessor != DEBUG_PROCESSOR_MAIN))
+	{
+		return mcClient.GetProcessorSpace(muiChosenProcessor);
+	}
 	if (!mbClient || !mcClient.FindBreakpointSpace((eSpace == ASS_User) ? IDE_USER_SPACE : IDE_KERNEL_SPACE, &uiSpace))
 	{
 		return DEBUG_SPACE_ANY;
@@ -1483,6 +1734,11 @@ size CIDEDebugger::GetTableRank(size uiTable)
 	if (!mbClient || (mcClient.NumStops() == 0))
 	{
 		return IDE_TABLE_RANK_ANY;
+	}
+	if ((muiChosenProcessor != DEBUG_PROCESSOR_MAIN) || !mcLineTables.GetTarget(uiTable)->szCoprocessor.Empty())
+	{
+		//A coprocessor chosen: the programs it runs only; the main processor: none of the coprocessors'.
+		return ((muiChosenProcessor != DEBUG_PROCESSOR_MAIN) && RunsProgram(muiChosenProcessor, mcLineTables.GetTarget(uiTable)->szCoprocessor.Text())) ? IDE_TABLE_RANK_SPACE : IDE_TABLE_RANK_NONE;
 	}
 	uiStopSpace = mcClient.GetStopSpace();
 	uiStopProcess = mcClient.GetStopProcess();
@@ -1632,6 +1888,7 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 	{
 		TellProcesses(paszOutput);
 		TellModules(paszOutput);
+		TellPrograms(paszOutput);
 		if (mcClient.NumStops() != muiSeenStops)
 		{
 			if ((mcClient.GetStopReason() == DS_Process) || (mcClient.GetStopReason() == DS_Module) || (mcClient.GetStopReason() == DS_Program))
@@ -1660,6 +1917,16 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 		mszStatus.Set(mcClient.IsStepping() ? "Stepping." : "Running.");
 	}
 
+	if (mbChoosing && mcClient.IsStopped() && (mcClient.GetRegistersProcessor() == muiChosenProcessor))
+	{
+		//The processor chosen's registers have come: its instructions where it is.
+		mbChoosing = false;
+		if (mcClient.CanDecode())
+		{
+			mcClient.Disassemble(mcClient.GetRegistersAddress(), IDE_DEBUG_DISASSEMBLY, mcClient.GetRegistersAddress(), muiChosenProcessor);
+		}
+		muiViews++;
+	}
 	if (mcClient.NumDisassemblies() != muiSeenDisassemblies)
 	{
 		muiSeenDisassemblies = mcClient.NumDisassemblies();
@@ -1776,6 +2043,40 @@ void CIDEDebugger::TellModules(CArrayChars* paszOutput)
 		pszLine->Append(", ")->Append((int32)psModule->uiSize)->Append(" bytes.");
 	}
 	MoveModuleTables();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What each coprocessor runs, in the Build tab, when the emulator says it
+// changed; the coprocessor programs' tables follow.  Their breakpoints are
+// given before the program runs: a program given stops the run
+// (DS_Program), going on once they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::TellPrograms(CArrayChars* paszOutput)
+{
+	CChars*	pszLine;
+	size	ui;
+
+	if (muiSeenProgramChanges == mcClient.NumProgramChanges())
+	{
+		return;
+	}
+	muiSeenProgramChanges = mcClient.NumProgramChanges();
+	for (ui = 1; ui < mcClient.NumProcessors(); ui++)
+	{
+		pszLine = paszOutput->Add(mcClient.GetProcessorTitle(ui));
+		if (mcClient.GetProgram(ui)[0] != '\0')
+		{
+			pszLine->Append(" runs ")->Append(mcClient.GetProgram(ui))->Append('.');
+		}
+		else
+		{
+			pszLine->Append(" is idle.");
+		}
+	}
+	FindCoprocessorTables();
 }
 
 
@@ -1927,6 +2228,8 @@ void CIDEDebugger::Stopped(void)
 	SDebugInstruction*	psLast;
 
 	muiSeenStops = mcClient.NumStops();
+	muiChosenProcessor = mcClient.GetStopProcessor();
+	mbChoosing = false;
 	uiAddress = mcClient.GetStopAddress();
 	if (StepOnInto(uiAddress))
 	{
@@ -1972,7 +2275,7 @@ void CIDEDebugger::Stopped(void)
 			uiStart = mcClient.GetInstruction(0)->uiAddress;
 		}
 	}
-	mcClient.Disassemble(uiStart, IDE_DEBUG_DISASSEMBLY, uiAddress);
+	mcClient.Disassemble(uiStart, IDE_DEBUG_DISASSEMBLY, uiAddress, muiChosenProcessor);
 }
 
 
@@ -2123,7 +2426,15 @@ void CIDEDebugger::AppendAddress(CChars* psz, uint32 uiAddress)
 //////////////////////////////////////////////////////////////////////////
 uint32 CIDEDebugger::GetProgramAddress(void) const
 {
-	return mbClient ? mcClient.GetStopAddress() : 0;
+	if (!mbClient)
+	{
+		return 0;
+	}
+	if (mcClient.GetRegistersProcessor() == muiChosenProcessor)
+	{
+		return mcClient.GetRegistersAddress();
+	}
+	return mcClient.GetProcessorStopAddress(muiChosenProcessor);
 }
 
 

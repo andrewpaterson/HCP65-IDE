@@ -188,12 +188,13 @@ BUILD_NAME_CHARACTERS_REFUSED = r"^Build dialog: refused \[A build configuration
 #shared run configurations, Input/Debugging/.run, are every solution's in their folder) is an image run from reset in the X65C64
 #Emulator, a console program (build/X65C64Emulator).  Each run builds and debugs a copy of its own (CopyDebugging).
 def CopyDebugging():
-	#Input/Debugging, Input/Debugging65C64 and Input/DebuggingDriver copied for this run into Checks/IDEChecks-<random>, which goes when the
+	#Input/Debugging, Input/Debugging65C64, Input/DebuggingDriver and Input/DebuggingCoprocessor copied for this run into Checks/IDEChecks-<random>, which goes when the
 	#run ends: two runs side by side each build, debug and clean their own (CleanupPlan2 K5, question 22).  It is beside
-	#Input, so the projects' paths up to HCP65 and CommonLibraries (..\..\..\..\..\) hold.
+	#Input, so the projects' paths up to HCP65 and CommonLibraries (..\..\..\..\..\, a level more in DebuggingCoprocessor's
+	#Host and Squares) hold.
 	szRoot = tempfile.mkdtemp(prefix='IDEChecks-', dir=HERE)
 	atexit.register(shutil.rmtree, szRoot, True)
-	for szName in ['Debugging', 'Debugging65C64', 'DebuggingDriver']:
+	for szName in ['Debugging', 'Debugging65C64', 'DebuggingDriver', 'DebuggingCoprocessor']:
 		shutil.copytree(os.path.join(HERE, 'Input', szName), os.path.join(szRoot, szName),
 						ignore=shutil.ignore_patterns('Output', 'Listing', '*.hcp65user', '*.layout.user'))
 	return szRoot
@@ -203,6 +204,7 @@ DEBUGGING_COPY = CopyDebugging()
 DEBUGGING = os.path.join(DEBUGGING_COPY, 'Debugging')
 DEBUGGING_65C64_FOLDER = os.path.join(DEBUGGING_COPY, 'Debugging65C64')
 DEBUGGING_DRIVER = os.path.join(DEBUGGING_COPY, 'DebuggingDriver')
+DEBUGGING_COPROCESSOR = os.path.join(DEBUGGING_COPY, 'DebuggingCoprocessor')
 DEBUGGING_CARD = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'TestHCP65Lib', 'TestHCP65Lib', 'Output', 'BootCard.img')
 if os.name == 'nt':
 	REFERENCE_EMULATOR = os.path.join(ROOT, 'HCP65', 'HCP65-Emulator', 'x64', 'Reference', 'HCP65EmulatorRef.exe')
@@ -216,7 +218,7 @@ def CleanDebugging(aszFolders=None):
 	#What building and debugging the run's copy of Input/Debugging leaves: its build, the card, the breakpoints and
 	#watches it saved, and the profile its Profile runs wrote; in aszFolders only (both processors' folders unless given), so one processor's checks can start
 	#from nothing while the other's run beside them (-jobs).
-	for szFolder in (aszFolders or [DEBUGGING, DEBUGGING_65C64_FOLDER, DEBUGGING_DRIVER]):
+	for szFolder in (aszFolders or [DEBUGGING, DEBUGGING_65C64_FOLDER, DEBUGGING_DRIVER, os.path.join(DEBUGGING_COPROCESSOR, 'Host'), os.path.join(DEBUGGING_COPROCESSOR, 'Squares')]):
 		for szName in ['Output', 'Listing']:
 			shutil.rmtree(os.path.join(szFolder, szName), True)
 		for szName in os.listdir(szFolder):

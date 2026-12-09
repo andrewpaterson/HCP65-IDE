@@ -204,6 +204,8 @@ protected:
 	bool				ScriptProfilerjump(const char* szArgument);
 	bool				ScriptPrintstopped(const char* szArgument);
 	bool				ScriptPrintcallstack(const char* szArgument);
+	bool				ScriptPrintprocessors(const char* szArgument);
+	bool				ScriptProcessor(const char* szArgument);
 	bool				ScriptPrint(const char* szArgument);
 	bool				ScriptWatch(const char* szArgument);
 	bool				ScriptFrame(const char* szArgument);

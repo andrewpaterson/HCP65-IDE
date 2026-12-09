@@ -1168,8 +1168,9 @@ void CIDEDebugging::PollDebugger(Ptr<CWindow> pWindow)
 		{
 			mpcContent->GetDock()->Show(mpDebugTool);
 		}
-		ShowStoppedLine(bStopped);
 	}
+	//Also when only the views changed (a processor chosen in Processors, its registers come): it does nothing else.
+	ShowStoppedLine(bStopped);
 	mpWindows->Poll(GetDebugTickCount());
 
 	RunDebugScript();
@@ -1282,7 +1283,8 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // driver's once the kernal has loaded it, or the session gone).  stopped
 // and settled say so and end when there is no session (K6).  wait:<ms> waits a time;
 // waitdelay:<name> waits out one of the IDE's own delays (ScriptWaitdelay).
-// The windows' steps, done at once: printcallstack; print:<window>
+// The windows' steps, done at once: printcallstack; printprocessors;
+// processor:<n> (chosen in Processors, 0 the main one); print:<window>
 // (Locals, Autos, Watch1-4, QuickWatch, DataTip: each value shown,
 // CIDEValuesPane::Print); watch:<n>:<expression> (added to Watch n);
 // frame:<n> (the call chosen in Call Stack, 0 the innermost);
@@ -1326,6 +1328,8 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "profilerjump:", true, IDSW_Any, &CIDEDebugging::ScriptProfilerjump },
 		{ "printstopped", false, IDSW_Any, &CIDEDebugging::ScriptPrintstopped },
 		{ "printcallstack", false, IDSW_Any, &CIDEDebugging::ScriptPrintcallstack },
+		{ "printprocessors", false, IDSW_Any, &CIDEDebugging::ScriptPrintprocessors },
+		{ "processor:", true, IDSW_Stopped, &CIDEDebugging::ScriptProcessor },
 		{ "print:", true, IDSW_Any, &CIDEDebugging::ScriptPrint },
 		{ "watch:", true, IDSW_Any, &CIDEDebugging::ScriptWatch },
 		{ "frame:", true, IDSW_Any, &CIDEDebugging::ScriptFrame },
@@ -1809,6 +1813,34 @@ bool CIDEDebugging::ScriptPrintcallstack(const char* szArgument)
 }
 
 
+bool CIDEDebugging::ScriptPrintprocessors(const char* szArgument)
+{
+	CChars	sz;
+
+	sz.Init();
+	mpWindows->PrintProcessors(&sz);
+	printf("Processors:\n%s", sz.Text());
+	fflush(stdout);
+	sz.Kill();
+	return true;
+}
+
+
+bool CIDEDebugging::ScriptProcessor(const char* szArgument)
+{
+	if (strchr(szArgument, ':'))
+	{
+		return SayMalformedStep("processor:<n>", szArgument);
+	}
+	if (!mcDebugger.ChooseProcessor((uint32)atoi(szArgument)))
+	{
+		printf("Processor %s can't be chosen.\n", szArgument);
+		fflush(stdout);
+	}
+	return true;
+}
+
+
 bool CIDEDebugging::ScriptPrint(const char* szArgument)
 {
 	Ptr<CIDEValuesPane>	pPane;
@@ -2157,9 +2189,9 @@ void CIDEDebugging::CheckCardImages(const char* szCard, CArrayChars* paszLines)
 // (<program>.debug) bind the source breakpoints: its own program's in its
 // breakpoint space, a load's (a kernal) in every space.  The programs of
 // the workspace's other solutions that the kernal runs (on a card) bind
-// theirs too, each in its own space and process, and the drivers it
-// loads (its own, or other solutions') once they are loaded, where they
-// are.  While a session is live they are only marked due, and are read
+// theirs too, each in its own space and process, the drivers it loads
+// (its own, or other solutions') once they are loaded, where they are,
+// and the coprocessor programs in each coprocessor running them.  While a session is live they are only marked due, and are read
 // once it ends (CheckSession): the stopped frames and the inline-call
 // state point into the tables read, and the emulator runs the program
 // they were read for, as Visual Studio keeps them until debugging stops
@@ -2210,6 +2242,7 @@ void CIDEDebugging::ReadLineTables(void)
 
 		ReadCardLineTables(BP_Executable);
 		ReadCardLineTables(BP_Module);
+		ReadCardLineTables(BP_Coprocessor);
 
 		//An image on the card (the kernal, OS.SYS) runs where it is linked, in every process of its space.
 		ReadCardLineTables(BP_Image);
@@ -2223,7 +2256,8 @@ void CIDEDebugging::ReadLineTables(void)
 //
 // The line tables of the workspace's other solutions on the card that
 // link eProgram: an executable's in its own process, a module's where it
-// is loaded, an image's where it is linked (CleanupPlan3 A17:
+// is loaded, a coprocessor program's in each coprocessor running it, an
+// image's where it is linked (CleanupPlan3 A17:
 // ReadLineTables wrote this three times).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2251,6 +2285,10 @@ void CIDEDebugging::ReadCardLineTables(EBuildProgram eProgram)
 			else if (eProgram == BP_Module)
 			{
 				mcDebugger.AddModuleLineTable(szFile.Text(), pcOther->GetBreakpointSpace(), pcOther->GetCardPath());
+			}
+			else if (eProgram == BP_Coprocessor)
+			{
+				mcDebugger.AddCoprocessorLineTable(szFile.Text(), pcOther->GetCardPath());
 			}
 			else
 			{
@@ -2358,6 +2396,11 @@ void CIDEDebugging::ShowStoppedLine(bool bWasStopped)
 	muiStoppedLine = 0;
 	muiShownViews = mcDebugger.NumViews();
 	bShown = mcDebugger.GetStoppedLine(&mszStoppedFile, &uiLine);
+	if (!bShown)
+	{
+		//No line where the chosen processor is (a processor chosen in Processors stopped in code with none).
+		mszStoppedFile.Clear();
+	}
 	if (bShown && mpcContent->GetDocuments()->OpenFile(mszStoppedFile.Text()))
 	{
 		muiStoppedLine = uiLine;

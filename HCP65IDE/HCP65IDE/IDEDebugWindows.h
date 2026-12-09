@@ -43,6 +43,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 #define IDE_DEBUG_WATCHES		4		//Watch 1 to 4.
 #define IDE_CALL_STACK_ID		"CallStack"
+#define IDE_PROCESSORS_ID		"Processors"
 #define IDE_LOCALS_ID			"Locals"
 #define IDE_AUTOS_ID			"Autos"
 #define IDE_WATCH_ID			"Watch"		//Then its number, "Watch1".
@@ -59,6 +60,12 @@ class CIDEContent;
 //yellow arrow.  Enter or a double click on one chooses it: its line is shown in the editor, with a green arrow in the
 //gutter, and Locals, Autos and the Watches show that call.
 //
+//Processors (HCP65's CoprocessorPlan.txt D5, Q21: Visual Studio's Threads window): on a computer with coprocessors, a
+//row per processor, "Coprocessor 0: \\squares.cop, squares.cop!main Line 25" (its program, or "(idle)", and where it
+//is stopped), the chosen one with the yellow arrow; shown the first time a session has more than one.  At each stop the
+//processor that stopped is chosen; Enter or a double click chooses another, and the other windows, the editor's arrow
+//and the steps follow it (CIDEDebugger::ChooseProcessor).
+//
 //Locals: the chosen call's parameters and locals in scope at its line.  Autos: what the line and the one before use, and
 //what a call just stepped out of returned.  Watch 1-4: expressions typed in (or added by Add Watch, from the editor's
 //menu), kept with the breakpoints in the workspace's .hcp65user.  QuickWatch (Shift+F9) evaluates the expression at the
@@ -73,6 +80,9 @@ protected:
 	CIDEDebugStop*			mpcStop;  //CIDEDebugging's, beside its debugger.
 	Ptr<CTreeTable>			mpCallStack;
 	Ptr<CDockPane>			mpCallStackTool;
+	Ptr<CTreeTable>			mpProcessors;
+	Ptr<CDockPane>			mpProcessorsTool;
+	bool					mbProcessorsShown;	//Shown this session (the first stop with more than one processor).
 	Ptr<CIDEValuesPane>		mpLocals;
 	Ptr<CDockPane>			mpLocalsTool;
 	Ptr<CIDEValuesPane>		mpAutos;
@@ -120,6 +130,7 @@ public:
 	bool			IsHexadecimal(void);
 	Ptr<CIDEValuesPane>	GetPane(const char* szName);
 	void			PrintCallStack(CChars* pszDest);
+	void			PrintProcessors(CChars* pszDest);
 
 	void			WriteUser(CXMLWriter* pcWriter) override;
 	void			ReadUser(CMarkupTag* pcRoot) override;
@@ -128,6 +139,9 @@ public:
 
 protected:
 	void			ShowCallStack(void);
+	void			ShowProcessors(void);
+	void			ProcessorActivated(void);
+	bool			ShowProcessorsTool(void);
 	void			ShowLocals(void);
 	void			ShowAutos(void);
 	void			ShowWatch(size uiWatch);

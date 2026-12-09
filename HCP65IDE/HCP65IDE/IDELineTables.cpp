@@ -35,6 +35,7 @@ static void IDEInitTableTarget(SIDELineTableTarget* psTarget)
 	psTarget->szSpace.Init();
 	psTarget->szProcess.Init();
 	psTarget->szModule.Init();
+	psTarget->szCoprocessor.Init();
 	psTarget->uiModuleAddress = 0;
 	psTarget->bModuleLoaded = false;
 }
@@ -51,6 +52,7 @@ static void IDEClearTableTarget(SIDELineTableTarget* psTarget)
 	psTarget->szSpace.Clear();
 	psTarget->szProcess.Clear();
 	psTarget->szModule.Clear();
+	psTarget->szCoprocessor.Clear();
 	psTarget->uiModuleAddress = 0;
 	psTarget->bModuleLoaded = false;
 }
@@ -62,6 +64,7 @@ static void IDEClearTableTarget(SIDELineTableTarget* psTarget)
 //////////////////////////////////////////////////////////////////////////
 static void IDEKillTableTarget(SIDELineTableTarget* psTarget)
 {
+	psTarget->szCoprocessor.Kill();
 	psTarget->szModule.Kill();
 	psTarget->szProcess.Kill();
 	psTarget->szSpace.Kill();
@@ -123,7 +126,8 @@ void CIDELineTables::Clear(void)
 //
 // A program's table, its own space's (bOwnSpace) or every space's; a
 // process's, in its space and only in that process; a module's, in its
-// space, until it is loaded.  False if it can't be read or there are too
+// space, until it is loaded; a coprocessor program's, in each space a
+// coprocessor running it has.  False if it can't be read or there are too
 // many.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -161,6 +165,18 @@ bool CIDELineTables::AddModule(const char* szProgram, const char* szSpace, const
 	}
 	masTableTargets[muiLineTables].szSpace.Set(szSpace ? szSpace : "");
 	masTableTargets[muiLineTables].szModule.Set(szModule);
+	muiLineTables++;
+	return true;
+}
+
+
+bool CIDELineTables::AddCoprocessor(const char* szProgram, const char* szCardPath)
+{
+	if (!Read(szProgram))
+	{
+		return false;
+	}
+	masTableTargets[muiLineTables].szCoprocessor.Set(szCardPath);
 	muiLineTables++;
 	return true;
 }
@@ -219,12 +235,13 @@ bool CIDELineTables::IsProcess(const char* szProcess)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a line table's addresses are where its code is: a module's
-// only while it is loaded.
+// only while it is loaded, a coprocessor program's while a coprocessor
+// runs it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDELineTables::IsLoaded(size uiTable)
 {
-	return masTableTargets[uiTable].szModule.Empty() || masTableTargets[uiTable].bModuleLoaded;
+	return (masTableTargets[uiTable].szModule.Empty() && masTableTargets[uiTable].szCoprocessor.Empty()) || masTableTargets[uiTable].bModuleLoaded;
 }
 
 

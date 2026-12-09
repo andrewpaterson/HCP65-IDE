@@ -172,6 +172,9 @@ protected:
 	CChars					mszKeepCard;			//The file the emulator writes the card to as it closes (IDE_EMULATOR_ARGUMENT_KEEP), empty for none.
 	size					muiSeenProcessEvents;
 	size					muiSeenModuleChanges;
+	size					muiSeenProgramChanges;	//The client's DM_ProcessorProgram count when last told.
+	uint32					muiChosenProcessor;		//The processor the windows show: the one stopped, at each stop.
+	bool					mbChoosing;				//Another was chosen: its registers are asked for.
 	uint32					muiBreakpointSpace;		//Its DEBUG_SPACE_ANY or index plus one, once welcomed.
 	CArrayChars				maszMessages;			//For the Build tab: what was started, what went wrong.
 	CProcess				mcProcess;
@@ -251,6 +254,12 @@ public:
 	bool					AddLineTable(const char* szProgram, bool bOwnSpace);
 	bool					AddProcessLineTable(const char* szProgram, const char* szSpace, const char* szProcess);
 	bool					AddModuleLineTable(const char* szProgram, const char* szSpace, const char* szModule);
+	bool					AddCoprocessorLineTable(const char* szProgram, const char* szCardPath);
+	uint32					GetChosenProcessor(void);
+	bool					ChooseProcessor(uint32 uiProcessor);
+	size					NumProcessors(void);
+	void					AppendProcessor(size uiProcessor, CChars* pszDest);
+	bool					RunsProgram(size uiProcessor, const char* szCardPath);
 	CIDELineTables*			GetLineTables(void);
 	void					SetBreakpoints(CIDEBreakpoints* pcBreakpoints);
 	void					SetPaths(CIDEPaths* pcPaths);
@@ -282,6 +291,8 @@ protected:
 	bool					Connect(CProcessChannel* pcChannel);
 	bool					GetTableTarget(size uiTable, bool bOwnRunning, uint32 uiOwnProcess, uint32* puiSpace, uint32* puiProcess);
 	void					MoveModuleTables(void);
+	void					FindCoprocessorTables(void);
+	SAsmLineEntry*			FindLineTable(uint32 uiAddress, size* puiTable);
 	size					GetTableRank(size uiTable);
 	void					Welcomed(void);
 	bool					LoadFile(const char* szFile, uint32 uiAddress);
@@ -291,6 +302,7 @@ protected:
 	void					SendBreakpoints(void);
 	void					TellProcesses(CArrayChars* paszOutput);
 	void					TellModules(CArrayChars* paszOutput);
+	void					TellPrograms(CArrayChars* paszOutput);
 	void					BindSourceBreakpoints(void);
 	bool					CanMove(void);
 	bool					StepOnInto(uint32 uiAddress);

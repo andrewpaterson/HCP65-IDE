@@ -28,6 +28,8 @@ Log.txt
 /Tests/*/*/Post/
 *.layout.user
 *.hcp65workspace
+# The debug-coprocessor check opens its input as a workspace (two solutions).
+!/HCP65IDE/Checks/Input/DebuggingCoprocessor/Coprocessor.hcp65workspace
 
 # What Python leaves beside the checks
 __pycache__/

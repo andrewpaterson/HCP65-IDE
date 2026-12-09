@@ -30,8 +30,10 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //Whose a line table's breakpoints are: the configuration's own program's (bOwn); or another program's, in its
 //breakpoint space and only in the process running it (szProcess, "\\boot.exe"); or a module's (szModule, a driver
 //"\\OS\\Drivers\\UART.DRV"), in its space and every process, waiting until it is loaded: its table's addresses are
-//moved to where it is (uiModuleAddress, while bModuleLoaded); or, with none, every space and process (a kernal
-//loaded with the program).
+//moved to where it is (uiModuleAddress, while bModuleLoaded); or a coprocessor program's (szCoprocessor, its file on
+//the card, "\\squares.cop"), in the space of every coprocessor running it, waiting while none does (bModuleLoaded):
+//it runs where it was linked (HCP65's CoprocessorPlan.txt D5); or, with none, every space and process (a kernal loaded
+//with the program).
 struct SIDELineTableTarget
 {
 	CChars	szProgram;		//The program's file name ("modplay.exe"), as the Call Stack names it.
@@ -39,6 +41,7 @@ struct SIDELineTableTarget
 	CChars	szSpace;
 	CChars	szProcess;
 	CChars	szModule;
+	CChars	szCoprocessor;
 	uint32	uiModuleAddress;
 	bool	bModuleLoaded;
 };
@@ -63,6 +66,7 @@ public:
 	bool					Add(const char* szProgram, bool bOwnSpace);
 	bool					AddProcess(const char* szProgram, const char* szSpace, const char* szProcess);
 	bool					AddModule(const char* szProgram, const char* szSpace, const char* szModule);
+	bool					AddCoprocessor(const char* szProgram, const char* szCardPath);
 	size					NumTables(void) const;
 	CAsmDebugInfo*			GetDebugInfo(size uiIndex);
 	SIDELineTableTarget*	GetTarget(size uiIndex);

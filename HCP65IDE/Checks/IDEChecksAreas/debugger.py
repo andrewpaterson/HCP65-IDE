@@ -28,6 +28,18 @@ def PrepareDebuggingDriver():
 		subprocess.run(['cp', '--sparse=always', DEBUGGING_CARD, szCard], check=True)
 
 
+def PrepareDebuggingCoprocessor():
+	#Input/DebuggingCoprocessor (HCP65's coprocessor template: Host and Squares, two solutions) as from nothing, its
+	#card a fresh copy of the boot card, which has COPROC.DRV.
+	CleanDebugging([os.path.join(DEBUGGING_COPROCESSOR, 'Host'), os.path.join(DEBUGGING_COPROCESSOR, 'Squares')])
+	os.makedirs(os.path.join(DEBUGGING_COPROCESSOR, 'Host', 'Output'))
+	szCard = os.path.join(DEBUGGING_COPROCESSOR, 'Host', 'Output', 'DebuggingCoprocessor.img')
+	if os.name == 'nt':
+		shutil.copyfile(DEBUGGING_CARD, szCard)
+	else:
+		subprocess.run(['cp', '--sparse=always', DEBUGGING_CARD, szCard], check=True)
+
+
 def PrepareDebugging65C64():
 	#Input/Debugging65C64 as from nothing, before each run; the W65C816's folder is left as it is.
 	CleanDebugging([DEBUGGING_65C64_FOLDER])
@@ -279,6 +291,23 @@ CHECKS = [
 		#Profile builds first, as IntelliJ IDEA's does, and runs nothing when the build fails (NextIDEWork.txt item 17
 		#question 16): the Build tab has the errors and no profile.
 		[r'giMissing', r'build failed'], [r'Profiling into', r'^Stopped: yes', r'Started']),
+	('debug-coprocessor', {'SOLUTION': os.path.join(DEBUGGING_COPROCESSOR, 'Coprocessor.hcp65workspace'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),
+	                       'OPEN': 'Squares.cpp', 'BUILD': '1', 'EMULATOR': REFERENCE_EMULATOR, 'PREPARE': PrepareDebuggingCoprocessor,
+	                       'DEBUG': 'built,line:29,start,stopped,settled,printstopped,printprocessors,printcallstack,print:Locals,over,stopped,settled,printstopped,'
+	                                'printprocessors,processor:0,settled,printprocessors,printstopped,stop,ended,printbuild'},
+		#A coprocessor program debugged (HCP65's CoprocessorPlan.txt D5), on the emulator's Coprocessor machine: host.exe
+		#loads squares.cop on coprocessor 0 (COPROC.DRV tells the debugger, which binds Squares.cpp's breakpoint in its
+		#space before it runs).  The stop is coprocessor 0's: its line, Processors (it chosen, coprocessor 1 idle), its
+		#Call Stack and Locals; Step Over steps its line, to the loop's increment; Main chosen in Processors, the
+		#windows show the CPU where it is, in the host.
+		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Squares\.cpp:29$',
+		 r'^Processors:$', r'^   Main: host\.exe!', r'^=> Coprocessor 0: \\squares\.cop, squares\.cop!main Line 29$', r'^   Coprocessor 1: \(idle\)$',
+		 r'^Call Stack:$', r'^=> squares\.cop!main\(\) Line 29$', r'^Locals:$', r'^i = 0 \[unsigned int\]$',
+		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Squares\.cpp:27$',
+		 r'^=> Main: host\.exe!main Line \d+$', r'^   Coprocessor 0: \\squares\.cop, squares\.cop!main Line 27$',
+		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Host\.cpp:\d+$',
+		 r'^Coprocessor 0 runs \\squares\.cop\.$'],
+		[r'ERROR', r'\?\?\?', r"can't be chosen"]),
 	('profile-driver', {'SOLUTION': os.path.join(DEBUGGING_DRIVER, 'DebuggingDriver.sln'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),
 	                    'EMULATOR': REFERENCE_EMULATOR, 'PREPARE': PrepareDebuggingDriver,
 	                    'DEBUG': 'command:Run.Profile,profiling,wait:1000,command:Debug.Stop,ended,printprofile:_KernalCreateDriver,printprofiler,printbuild'},
