@@ -450,6 +450,9 @@ map and the profile have, and the debug records' names are by address, not label
   reload (HCP65's `Kernal/CoprocessorDebugPlan.txt` Q1, Q4, Q5, 2026-12-10).
 - One Profile counts the host and every coprocessor program on the card, each into its own project's profile file;
   the Profiler has a box of the run's profiles, the startup program's first (Q2, Q3, 2026-12-10).
+- A data breakpoint's first stop says what the value changed from, read when the breakpoint is made; a coprocessor
+  given another program while counted has its first count ended and the new one counted; and a run counts every
+  coprocessor a machine can have (2026-12-10, not built yet: [Not done](#not-done)).
 
 The plans this was built from were `DebuggerPlan.txt` (last changed in HCP65-IDE f8523d8), `Debugger65C64Plan.txt`
 (04f4dfe), `DebuggerGapsPlan.txt` (e4c9499), `DebuggerFPlan.txt` (8788ce5) and `DebuggerFixesPlan.txt` (e874819),
@@ -458,8 +461,9 @@ in `HCP65IDE/HCP65IDE`.
 ## Not done
 
 - Function calls in watch expressions (decided against, 2026-11-23).
-- A data breakpoint on a value no window has read starts unknown: its first stop says what the value is now
-  ("written (now ...)"), not what it was.
+- A data breakpoint on a value no window has read starts unknown: its first stop says only what the value is now.
+  Decided 2026-12-10, not built: the IDE reads the value when the breakpoint is made, or when the session starts if
+  it was made before, so the first stop says what it changed from too.
 - Writes that aren't the processor's in the X65C64 Emulator: its drive and host file commands don't stop a data
   breakpoint (decided, 2026-11-24).  In the HCP65 Emulator the kernal's, a device's DMA and other programs' writes
   do ([Data breakpoints](#data-breakpoints)).
@@ -477,4 +481,7 @@ in `HCP65IDE/HCP65IDE`.
   been tried.
 - A coprocessor given another program while its first is counted goes on counting under the first's ID, against the
   first's map; and a session counts at most seven coprocessor-and-program pairs (the protocol's eight IDs less the
-  host's): the next is said in the Build tab and not counted.
+  host's): the next is said in the Build tab and not counted.  Decided 2026-12-10, not built: protocol 15 ends one
+  ID's count (DM_EndProfile with an ID), the IDE ending the coprocessor's first program's when it is given another,
+  keeping its counts, and counting the new one if it is on the card; and it has IDs enough for every coprocessor a
+  fully fitted machine can have and the host, an ID used again once its counts are taken.
