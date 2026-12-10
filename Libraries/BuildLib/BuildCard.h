@@ -109,6 +109,8 @@ protected:
 void	ResolveBuildPath(const char* szFrom, const char* szPath, CChars* pszDest);
 bool	PutBuildProgramOnCard(const char* szCard, const char* szCardPath, const char* szProgram, CChars* pszLine);
 bool	PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgram, CArrayChars* paszLines, CChars* pszMessage);
+bool	FindBuildingSolution(const char* szFile, CChars* pszSolution);
+void	AppendMissingBuildFile(CChars* pszDest, const char* szFile);
 
 
 #endif // __BUILD_CARD_H__

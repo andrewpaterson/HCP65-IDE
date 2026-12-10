@@ -1268,6 +1268,29 @@ void TestBuildWorkspaceCardCoprocessor(void)
 	TestBuildWorkspaceCardFile(pcHost->GetCard(), "\\OS\\STARTUP.TXT", &szText);
 	AssertString("\\host.exe\r\n", szText.Text());
 
+	//The coprocessor program not built: the run says so, and which solution builds it (NewProjectPlan.txt Q12).
+	AssertTrue(cFileUtil.Delete(szFull.Text()));
+	aszLines.ReInit();
+	AssertFalse(PrepareBuildCard(pcHost, szProgram.Text(), &aszLines, &szError));
+	szText.Set("Output" _FS_ "CardCoproc" _FS_ "Coproc" _FS_ "Coproc.sln");
+	cFileUtil.FullPath(&szText);
+	szText.Insert(0, " isn't there: build ");
+	szText.Insert(0, szFull.Text());
+	szText.Append(" first.");
+	AssertTrue(szError.Contains(szText.Text()));
+	AssertTrue(szError.StartsWith("Could not put a file on "));
+	AssertTrue(FindBuildingSolution(szFull.Text(), &szText));
+	AssertTrue(szText.EndsWith("Coproc.sln"));
+	AssertTrue(FindBuildingSolution(szProgram.Text(), &szText));
+	AssertTrue(szText.EndsWith("Host.sln"));
+	szText.Set("Output" _FS_ "CardCoproc" _FS_ "Loose.txt");
+	cFileUtil.FullPath(&szText);
+	szFull.Set("");
+	AssertFalse(FindBuildingSolution(szText.Text(), &szFull));
+	AppendMissingBuildFile(&szFull, szText.Text());
+	szText.Append(" isn't there.");
+	AssertString(szText.Text(), szFull.Text());
+
 	szText.Kill();
 	aszLines.Kill();
 	szProgram.Kill();

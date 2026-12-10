@@ -394,6 +394,7 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 	CFileUtil	cFileUtil;
 	CChars		szFile;
 	CChars		szCard;
+	CChars		szSolution;
 	size		i;
 	bool		bResult;
 
@@ -412,9 +413,19 @@ bool CIDEDebugging::ChooseDebugLoads(CBuildConfiguration* pcConfiguration, CChar
 		ResolveEmulatorPath(pcConfiguration->GetLoadFile(i), &szFile);
 		if (!cFileUtil.Exists(szFile.Text()))
 		{
-			pszMessage->Set("Could not find ");
+			//Most often Boot.rom, Boot's solution not built yet (NewProjectPlan.txt Q12).
+			pszMessage->Set("Could not load ");
 			mpcContent->GetPaths()->AppendShown(pszMessage, szFile.Text());
-			pszMessage->Append(" to load: build what makes it first.");
+			pszMessage->Append(": it isn't there");
+			szSolution.Init();
+			if (FindBuildingSolution(szFile.Text(), &szSolution))
+			{
+				pszMessage->Append(": build ");
+				mpcContent->GetPaths()->AppendShown(pszMessage, szSolution.Text());
+				pszMessage->Append(" first");
+			}
+			pszMessage->Append('.');
+			szSolution.Kill();
 			szFile.Kill();
 			szCard.Kill();
 			return false;

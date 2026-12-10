@@ -450,6 +450,70 @@ bool PutBuildProgramOnCard(const char* szCard, const char* szCardPath, const cha
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The solution that builds szFile, a file in a project's Output folder
+// (Kernal/Output/HCP65C816/Release/OS.SYS): the .sln beside the folder
+// (Kernal/HCP65Kernal.sln).  False for a file in no Output folder, or
+// one with no solution there (NewProjectPlan.txt Q12).
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindBuildingSolution(const char* szFile, CChars* pszSolution)
+{
+	CFileUtil	cFileUtil;
+	CArrayChars	aszSolutions;
+	CChars		szFolder;
+	const char*	szOutput;
+	const char*	pc;
+
+	szOutput = NULL;
+	for (pc = szFile; *pc != '\0'; pc++)
+	{
+		if (((*pc == '/') || (*pc == '\\')) && (strncmp(pc + 1, "Output", 6) == 0) && ((pc[7] == '/') || (pc[7] == '\\')))
+		{
+			szOutput = pc;
+		}
+	}
+	if (szOutput == NULL)
+	{
+		return false;
+	}
+	szFolder.Init(szFile, 0, (size)(szOutput - szFile));
+	aszSolutions.Init();
+	cFileUtil.FindFilesWithExtension(szFolder.Text(), "sln", &aszSolutions);
+	if (aszSolutions.NumElements() > 0)
+	{
+		aszSolutions.QuickSort();
+		pszSolution->Set(aszSolutions.GetText(0));
+	}
+	aszSolutions.Kill();
+	szFolder.Kill();
+	return !pszSolution->Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Why szFile, which a run needs, isn't there, appended to pszDest: "<file>
+// isn't there: build <solution> first." for one a solution builds
+// (FindBuildingSolution), else "<file> isn't there.".
+//
+//////////////////////////////////////////////////////////////////////////
+void AppendMissingBuildFile(CChars* pszDest, const char* szFile)
+{
+	CChars	szSolution;
+
+	szSolution.Init();
+	pszDest->Append(szFile)->Append(" isn't there");
+	if (FindBuildingSolution(szFile, &szSolution))
+	{
+		pszDest->Append(": build ")->Append(szSolution)->Append(" first");
+	}
+	pszDest->Append('.');
+	szSolution.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The card pcConfiguration runs on (GetCard) made ready for a run, in one
 // read and one write of the image: made a copy of its base, if it has
 // one; its built program szProgram put on it as its card path, if it is
@@ -522,10 +586,19 @@ bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgra
 		{
 			paszLines->Add(szLine.Text());
 		}
+		if (!cFileUtil.Exists(pcConfiguration->GetCardFileSource(i)))
+		{
+			//Most often HCP65's kernal, a driver or a program another solution builds, not built yet (Q12).
+			szLine.Set("Could not put a file on ");
+			szLine.Append(szCard)->Append(": ");
+			AppendMissingBuildFile(&szLine, pcConfiguration->GetCardFileSource(i));
+			bResult = false;
+			break;
+		}
 		bResult = cImage.PutDiskFile(pcConfiguration->GetCardFilePath(i), pcConfiguration->GetCardFileSource(i));
 		szLine.Set(bResult ? "Copied " : "Could not copy ");
 		szLine.Append(pcConfiguration->GetCardFileSource(i))->Append(" onto ")->Append(szCard)->Append(" as ")->Append(pcConfiguration->GetCardFilePath(i));
-		szLine.Append(bResult ? "." : " (is it there?).");
+		szLine.Append(bResult ? "." : " (an SD card image with a FAT volume).");
 	}
 	if (bResult && (pcConfiguration->NumStartUpLines() > 0))
 	{
