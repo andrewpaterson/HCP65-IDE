@@ -1,6 +1,6 @@
-Status: not started 2026-12-10 — planned; Q1 answered (a description file), Q2-Q7 to ask before building
-Next: ask Q2-Q7 one at a time, then step 1
-Waiting on the user: Q2-Q7, then the go-ahead to build
+Status: not started 2026-12-10 — a first sketch, not ready to build: Q1-Q6 answered, but the gaps under "Not planned yet" must be planned first
+Next: plan the gaps (the paths out of the template first), then Q7 and the questions they raise
+Waiting on the user: Q7 and the gaps' questions, then the go-ahead to build
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
 =====================================================================================
@@ -91,15 +91,43 @@ Q2 What the Coprocessor template's name renames.  Recommended: the program, Squa
    squares.cop, SquaresJob.h, the SQUARES_ macros), and the workspace (Coprocessor.hcp65workspace becomes
    <Name>.hcp65workspace); Host stays Host, so a project named Mandel is Host and Mandel, mandel.cop, MandelJob.h.
    The other way: two names asked for (the host's and the program's).
+   Answered 2026-12-10: the program and the workspace; Host stays Host.
 Q3 Where templates are found.  Recommended: HCP65/Templates beside the IDE's checkout (the built-in ones) and a
    projectTemplates folder in the user's settings directory (their own, as IntelliJ's), listed together.  Later, if
    wanted: Save Project as Template.
+   Answered 2026-12-10: HCP65/Templates and the settings directory's projectTemplates, together.
 Q4 What Create opens.  Recommended: the made project in place of the open one, asking first to save changed files
    (as opening a solution does now: the IDE has one window, so IntelliJ's "this window").  The other way: make it
    and only show where it is.
+   Answered 2026-12-10: opened in place of the open one.
 Q5 A card file and a run configuration in the Coprocessor template, so F5 on what is made runs it on the emulator's
    Coprocessor machine (as Input/DebuggingCoprocessor adds them).  Recommended: yes.
+   Answered 2026-12-10: yes.
 Q6 A second template, Program: one solution, a main.cpp printing a line, its card and run configuration, so New
    Project is for any HCP65 program, not only coprocessor ones.  Recommended: yes.
+   Answered 2026-12-10: yes, and "It feels like New project has snuck in without enough planning" (the gaps below).
 Q7 Git.  Recommended: the made files are staged when the location is inside a git working tree (as New File stages
    what it makes), and nothing is done when it isn't (no "Create Git repository" option for now).
+
+
+Not planned yet (2026-12-10)
+----------------------------
+
+The plan above was sketched from item 20's paragraph, not from the code; these were missed and come before building.
+
+G1 Paths out of the template.  Its projects reach HCP65's libraries by relative paths (..\..\..\Libraries\UserLib,
+   ..\..\..\Libraries\Libc65\Libc65.vcxproj, ..\..\..\..\CommonLibraries\Libraries), so a copy anywhere but
+   HCP65/Templates/<Name> doesn't build; the debug-coprocessor check's copy had them moved up by hand.  To plan: how a
+   made project finds HCP65's libraries wherever it is (rewritten relative paths, an absolute path, a variable such as
+   $(HCP65Dir) set by the IDE and hcp65build, or a property sheet), what hcp65build and the IDE's code model do with
+   it, and whether a project made outside the checkouts is supported at all.
+G2 What a "project" is here: a workspace of solutions, one solution, or one project added to the open solution (as
+   IntelliJ's New Module).  The plan assumes a whole folder opened as a workspace.
+G3 The dialog: IntelliJ's actual New Project page (its generators list, the fields, validation, what it remembers),
+   how much of it to copy, and how New File's dialog and the welcome screen (if the IDE has one) fit.
+G4 The renaming rules read against every file in both templates: which files are text, which names are case forms,
+   GUIDs in .sln nesting and ProjectReference, the README and Template.xml themselves (copied or not).
+G5 Failure: a copy that fails halfway (what is left), a target in use, no undo.
+G6 The templates' own upkeep: who checks a made project still builds (TestHCP65Lib builds the folders as they are;
+   a check makes one), and the check_files rule for Template.xml and the new Program template.
+
