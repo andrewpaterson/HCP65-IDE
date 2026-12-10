@@ -1007,7 +1007,7 @@ solution, their shared job block header and a workspace that opens both), which 
 each with its README.md's description), a name and a location; it copies the chosen folder, renames its files,
 solutions, projects, project GUIDs and the names inside them, and opens the workspace.  To plan: how a template says
 what is renamed (a marker in its files, or a list beside it), the dialog, and a check that a project made from each
-template builds.
+template builds.  Planned 2026-12-10: NewProjectPlan.txt.
 
 
 My answers (2026-11-17)

@@ -650,6 +650,7 @@
     <None Include="Navigation.txt" />
     <None Include="NavigationGapsPlan.txt" />
     <None Include="NavigationPlan.txt" />
+    <None Include="NewProjectPlan.txt" />
     <None Include="NextIDEWork.txt" />
     <None Include="RefactoringQuestions.txt" />
     <None Include="Refactorings.txt" />
