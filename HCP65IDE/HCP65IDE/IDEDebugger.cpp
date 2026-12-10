@@ -1017,7 +1017,7 @@ uint32 CIDEDebugger::GetSpaceProcess(EAsmStackSpace eSpace)
 {
 	if ((eSpace == ASS_User) && (GetStackSpace(ASS_User) != GetStackSpace(ASS_Kernel)))
 	{
-		return mcClient.GetStopUserProcess();
+		return GetChosenUserProcess();
 	}
 	return DEBUG_PROCESS_ANY;
 }
@@ -1189,7 +1189,7 @@ bool CIDEDebugger::FillDataValues(void)
 	for (i = 0; i < mpcBreakpoints->NumDataBreakpoints(); i++)
 	{
 		psData = mpcBreakpoints->GetDataBreakpoint(i);
-		if (psData->bKnown || ((psData->uiProcess != DEBUG_PROCESS_ANY) && (psData->uiProcess != mcClient.GetStopUserProcess())))
+		if (psData->bKnown || ((psData->uiProcess != DEBUG_PROCESS_ANY) && !IsStopUserProcess(psData->uiProcess)))
 		{
 			continue;
 		}
@@ -1359,7 +1359,7 @@ bool CIDEDebugger::ChooseProcessor(uint32 uiProcessor)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::IsChosenIdle(void)
 {
-	return IsStopped() && (muiChosenProcessor != DEBUG_PROCESSOR_MAIN) && (muiChosenProcessor < mcClient.NumProcessors()) && (mcClient.GetProgram(muiChosenProcessor)[0] == '\0');
+	return IsStopped() && IsCoprocessor(muiChosenProcessor) && (mcClient.GetProgram(muiChosenProcessor)[0] == '\0');
 }
 
 
@@ -1380,7 +1380,7 @@ void CIDEDebugger::AppendProcessor(size uiProcessor, CChars* pszDest)
 	size				uiTable;
 
 	pszDest->Append(mcClient.GetProcessorTitle(uiProcessor))->Append(": ");
-	if (uiProcessor != DEBUG_PROCESSOR_MAIN)
+	if (IsCoprocessor(uiProcessor))
 	{
 		if (mcClient.GetProgram(uiProcessor)[0] == '\0')
 		{
@@ -1649,20 +1649,20 @@ void CIDEDebugger::AddStackRecords(CAsm65StackWalker* pcWalker)
 		{
 			continue;
 		}
-		if ((muiChosenProcessor != DEBUG_PROCESSOR_MAIN) || !mcLineTables.GetTarget(ui)->szCoprocessor.Empty())
+		if (IsCoprocessor(muiChosenProcessor) || !mcLineTables.GetTarget(ui)->szCoprocessor.Empty())
 		{
-			//A coprocessor's walk has the programs it runs only, in its one memory; the main processor's, none of them.
-			if ((muiChosenProcessor != DEBUG_PROCESSOR_MAIN) && RunsProgram(muiChosenProcessor, mcLineTables.GetTarget(ui)->szCoprocessor.Text()))
+			//A coprocessor's walk has the programs it runs only, in its one memory; an MPU's, none of them.
+			if (IsCoprocessor(muiChosenProcessor) && RunsProgram(muiChosenProcessor, mcLineTables.GetTarget(ui)->szCoprocessor.Text()))
 			{
 				pcWalker->AddRecords(mcLineTables.GetDebugInfo(ui)->GetRecords(), ASS_Kernel);
 			}
 			continue;
 		}
-		if ((uiSpace == DEBUG_SPACE_ANY) || (uiSpace != GetStackSpace(ASS_User)))
+		if ((uiSpace == DEBUG_SPACE_ANY) || (uiSpace != ToMainSpace(GetStackSpace(ASS_User))))
 		{
 			pcWalker->AddRecords(mcLineTables.GetDebugInfo(ui)->GetRecords(), ASS_Kernel);
 		}
-		else if ((uiProcess == DEBUG_PROCESS_ANY) || (mcClient.GetStopUserProcess() == DEBUG_PROCESS_ANY) || (uiProcess == mcClient.GetStopUserProcess()))
+		else if ((uiProcess == DEBUG_PROCESS_ANY) || (GetChosenUserProcess() == DEBUG_PROCESS_ANY) || (uiProcess == GetChosenUserProcess()))
 		{
 			pcWalker->AddRecords(mcLineTables.GetDebugInfo(ui)->GetRecords(), ASS_User);
 		}
@@ -1691,7 +1691,7 @@ bool CIDEDebugger::GetStackRegisters(SAsmStackRegisters* psRegisters)
 		//Not its registers yet: a processor just chosen waits for them.
 		return false;
 	}
-	eSpace = ((muiChosenProcessor == DEBUG_PROCESSOR_MAIN) && (mcClient.GetStopSpace() != DEBUG_SPACE_ANY) && (mcClient.GetStopSpace() == GetStackSpace(ASS_User))) ? ASS_User : ASS_Kernel;
+	eSpace = (!IsCoprocessor(muiChosenProcessor) && (GetChosenSpace() != DEBUG_SPACE_ANY) && (GetChosenSpace() == GetStackSpace(ASS_User))) ? ASS_User : ASS_Kernel;
 	psRegisters->Init(GetProgramAddress(), eSpace);
 	for (ui = 0; ui < pcProcessor->NumRegisters(); ui++)
 	{
@@ -1752,22 +1752,152 @@ const CAsmDebugProcessor* CIDEDebugger::GetStackProcessor(void)
 // The emulator's space (its index plus one) that is a stack walk's
 // kernel or user mode memory: the one named "Kernel" or "User", as the
 // HCP65 names them; DEBUG_SPACE_ANY if it hasn't one (a computer without
-// a user mode).  A coprocessor chosen has one memory, its space.
+// a user mode).  A coprocessor chosen has one memory, its space; another
+// MPU chosen its own ("MPU1 Kernel", "MPU1 User").
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CIDEDebugger::GetStackSpace(EAsmStackSpace eSpace)
 {
-	uint32	uiSpace;
-
-	if (mbClient && (muiChosenProcessor != DEBUG_PROCESSOR_MAIN))
+	if (IsCoprocessor(muiChosenProcessor))
 	{
 		return mcClient.GetProcessorSpace(muiChosenProcessor);
 	}
-	if (!mbClient || !mcClient.FindBreakpointSpace((eSpace == ASS_User) ? IDE_USER_SPACE : IDE_KERNEL_SPACE, &uiSpace))
+	return FindMPUSpace(muiChosenProcessor, (eSpace == ASS_User) ? IDE_USER_SPACE : IDE_KERNEL_SPACE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a processor is a coprocessor: one with a space of its own.  The
+// main processor and the other MPUs of a Mainboard Full (HCP65's
+// Kernal/MultiprocessingPlan.txt D1) are in every space: each runs the
+// kernal and its processes, its spaces named for it ("MPU1 Kernel").
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::IsCoprocessor(size uiProcessor)
+{
+	return mbClient && (uiProcessor != DEBUG_PROCESSOR_MAIN) && (uiProcessor < mcClient.NumProcessors()) && (mcClient.GetProcessorSpace(uiProcessor) != DEBUG_SPACE_ANY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The space (index plus one) of MPU uiProcessor named szName ("Kernel",
+// "User"): the main processor's by that name, another's by its title and
+// that name ("MPU1 User").  DEBUG_SPACE_ANY if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIDEDebugger::FindMPUSpace(size uiProcessor, const char* szName)
+{
+	CChars	szSpace;
+	uint32	uiSpace;
+	bool	bFound;
+
+	if (!mbClient)
 	{
 		return DEBUG_SPACE_ANY;
 	}
-	return uiSpace;
+	szSpace.Init();
+	if ((uiProcessor != DEBUG_PROCESSOR_MAIN) && (uiProcessor < mcClient.NumProcessors()))
+	{
+		szSpace.Append(mcClient.GetProcessorTitle(uiProcessor))->Append(' ');
+	}
+	szSpace.Append(szName);
+	bFound = mcClient.FindBreakpointSpace(szSpace.Text(), &uiSpace);
+	szSpace.Kill();
+	return bFound ? uiSpace : DEBUG_SPACE_ANY;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The main processor's space that is the chosen MPU's uiSpace ("MPU1
+// User" is "User"), as the line tables' spaces are the main processor's
+// (a program's process, wherever it runs, keeps its breakpoints apart).
+// A space of the main processor's, or of no MPU, is itself.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIDEDebugger::ToMainSpace(uint32 uiSpace)
+{
+	const char*	szTitle;
+	const char*	szName;
+	size		uiLength;
+	uint32		uiMain;
+
+	if (!mbClient || (uiSpace == DEBUG_SPACE_ANY) || (muiChosenProcessor == DEBUG_PROCESSOR_MAIN) || IsCoprocessor(muiChosenProcessor))
+	{
+		return uiSpace;
+	}
+	szTitle = mcClient.GetProcessorTitle(muiChosenProcessor);
+	szName = mcClient.GetBreakpointSpaceName(uiSpace - 1);
+	uiLength = strlen(szTitle);
+	if (!szName || (strncmp(szName, szTitle, uiLength) != 0) || (szName[uiLength] != ' ') || !mcClient.FindBreakpointSpace(&szName[uiLength + 1], &uiMain))
+	{
+		return uiSpace;
+	}
+	return uiMain;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the chosen MPU stopped: its space and process (the main
+// processor's the stop gives; another's, the stop's for each processor),
+// and the process whose memory is its user mode's then.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIDEDebugger::GetChosenSpace(void)
+{
+	if (muiChosenProcessor == DEBUG_PROCESSOR_MAIN)
+	{
+		return mcClient.GetStopSpace();
+	}
+	return mcClient.GetProcessorStopSpace(muiChosenProcessor);
+}
+
+
+uint32 CIDEDebugger::GetChosenProcess(void)
+{
+	if (muiChosenProcessor == DEBUG_PROCESSOR_MAIN)
+	{
+		return mcClient.GetStopProcess();
+	}
+	return mcClient.GetProcessorStopProcess(muiChosenProcessor);
+}
+
+
+uint32 CIDEDebugger::GetChosenUserProcess(void)
+{
+	if (muiChosenProcessor == DEBUG_PROCESSOR_MAIN)
+	{
+		return mcClient.GetStopUserProcess();
+	}
+	return mcClient.GetProcessorStopUserProcess(muiChosenProcessor);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether uiProcess's user mode memory is an MPU's at the stop, so a
+// data breakpoint of its can be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::IsStopUserProcess(uint32 uiProcess)
+{
+	size	ui;
+
+	if (uiProcess == mcClient.GetStopUserProcess())
+	{
+		return true;
+	}
+	for (ui = 1; ui < mcClient.NumProcessors(); ui++)
+	{
+		if (!IsCoprocessor(ui) && (uiProcess == mcClient.GetProcessorStopUserProcess(ui)))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -1780,9 +1910,13 @@ uint32 CIDEDebugger::GetStackSpace(EAsmStackSpace eSpace)
 //////////////////////////////////////////////////////////////////////////
 uint32 CIDEDebugger::GetDataBreakpointSpace(void)
 {
-	if (mbClient && (muiChosenProcessor != DEBUG_PROCESSOR_MAIN))
+	if (IsCoprocessor(muiChosenProcessor))
 	{
 		return mcClient.GetProcessorSpace(muiChosenProcessor);
+	}
+	if ((muiChosenProcessor != DEBUG_PROCESSOR_MAIN) && !mszBreakpointSpace.Empty())
+	{
+		return FindMPUSpace(muiChosenProcessor, mszBreakpointSpace.Text());
 	}
 	return muiBreakpointSpace;
 }
@@ -1796,9 +1930,13 @@ uint32 CIDEDebugger::GetDataBreakpointSpace(void)
 //////////////////////////////////////////////////////////////////////////
 uint32 CIDEDebugger::GetStopSpace(void)
 {
-	if (mcClient.GetStopProcessor() != DEBUG_PROCESSOR_MAIN)
+	if (IsCoprocessor(mcClient.GetStopProcessor()))
 	{
 		return mcClient.GetProcessorSpace(mcClient.GetStopProcessor());
+	}
+	if (mcClient.GetStopProcessor() != DEBUG_PROCESSOR_MAIN)
+	{
+		return mcClient.GetProcessorStopSpace(mcClient.GetStopProcessor());
 	}
 	return mcClient.GetStopSpace();
 }
@@ -1868,13 +2006,13 @@ size CIDEDebugger::GetTableRank(size uiTable)
 	{
 		return IDE_TABLE_RANK_ANY;
 	}
-	if ((muiChosenProcessor != DEBUG_PROCESSOR_MAIN) || !mcLineTables.GetTarget(uiTable)->szCoprocessor.Empty())
+	if (IsCoprocessor(muiChosenProcessor) || !mcLineTables.GetTarget(uiTable)->szCoprocessor.Empty())
 	{
-		//A coprocessor chosen: the programs it runs only; the main processor: none of the coprocessors'.
-		return ((muiChosenProcessor != DEBUG_PROCESSOR_MAIN) && RunsProgram(muiChosenProcessor, mcLineTables.GetTarget(uiTable)->szCoprocessor.Text())) ? IDE_TABLE_RANK_SPACE : IDE_TABLE_RANK_NONE;
+		//A coprocessor chosen: the programs it runs only; an MPU: none of the coprocessors'.
+		return (IsCoprocessor(muiChosenProcessor) && RunsProgram(muiChosenProcessor, mcLineTables.GetTarget(uiTable)->szCoprocessor.Text())) ? IDE_TABLE_RANK_SPACE : IDE_TABLE_RANK_NONE;
 	}
-	uiStopSpace = mcClient.GetStopSpace();
-	uiStopProcess = mcClient.GetStopProcess();
+	uiStopSpace = ToMainSpace(GetChosenSpace());
+	uiStopProcess = GetChosenProcess();
 	bOwnRunning = GetOwnProcess(&uiOwnProcess);
 	bRunning = GetTableTarget(uiTable, bOwnRunning, uiOwnProcess, &uiSpace, &uiProcess);
 	if ((uiStopSpace == DEBUG_SPACE_ANY) || (uiSpace == DEBUG_SPACE_ANY))
@@ -2208,6 +2346,11 @@ void CIDEDebugger::TellPrograms(CArrayChars* paszOutput)
 	muiSeenProgramChanges = mcClient.NumProgramChanges();
 	for (ui = 1; ui < mcClient.NumProcessors(); ui++)
 	{
+		if (!IsCoprocessor(ui))
+		{
+			//An MPU runs processes, not a program given.
+			continue;
+		}
 		pszLine = paszOutput->Add(mcClient.GetProcessorTitle(ui));
 		if (mcClient.GetProgram(ui)[0] != '\0')
 		{

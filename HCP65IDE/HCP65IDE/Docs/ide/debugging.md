@@ -258,6 +258,15 @@ the coprocessor writes it, and the status names it ("Data breakpoint: ... on Cop
 stays across the coprocessor's reset or a program loaded again.  Profile counts the coprocessor
 programs on the card too, each into its own project's profile ([Profiling](profiling.md)).
 
+## Debugging on Mainboard Full
+
+On a machine with Mainboard Full (`--machine` with MPU1 and MPU2 fitted) the Processors window has a
+row for each MPU, MPU0, MPU1 and MPU2, then the coprocessors.  Every MPU runs the same kernal, so a
+breakpoint in the kernal's source stops whichever MPU reaches it.  A program's breakpoints stop only
+in its process, on whichever MPU runs it.  Choosing MPU1 or MPU2 shows that MPU's registers, memory and
+call stack; its steps step it, the others running beside it.  A data breakpoint made while MPU1 or
+MPU2 is chosen watches that MPU's memory.
+
 ## Debugging a 65C64 program
 
 A 65C64 program runs from reset in the X65C64 Emulator (`HCP65/X65C64-Emulator`): a 65C64 with 2MB of

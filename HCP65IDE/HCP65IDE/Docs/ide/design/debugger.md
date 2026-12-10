@@ -25,7 +25,7 @@ takes data breakpoints or profiles (`DEBUG_CAN_*`); and it disassembles its own 
 Debug tab ([`CIDEDebugView`]) shows what it was told.  So one debugger serves both processors; the only processor
 knowledge on the IDE's side is what the debug records carry.
 
-[`EmulatorDebugLib/DebugProtocol.h`] (version 13) is a request and reply protocol: each request has an ID, and a
+[`EmulatorDebugLib/DebugProtocol.h`] (version 16) is a request and reply protocol: each request has an ID, and a
 request that moves the processor (continue, step, step range, step out, reset) is always answered by a stop or
 running message with its ID, so the debugger knows what the processor is doing without guessing.  The IDE starts
 the emulator itself on a shared memory channel named for it (its name starts with the IDE's thread id, which no
@@ -52,6 +52,9 @@ computer's, any stop stops them all, and the stop says whose it is.  The target 
 each processor unchanged, and stepping one runs the others alongside.  What each runs is told as it is loaded
 ([`EDebugMessage::DM_ProcessorProgram`]), stopping a run as a module does.  A stop gives every processor's program
 address, and registers say whose they are (version 13), so the IDE can show any processor, not only the one stopped.
+Since version 16 a stop also gives each processor's space and processes, and a computer may have 64 processors and 64
+spaces ([`DEBUG_MAX_PROCESSORS`], [`DEBUG_MAX_SPACES`]), enough to name every processor of an HCP65 Mainboard Full with
+a full set of coprocessors.
 
 The IDE has a chosen processor ([`CIDEDebugger::ChooseProcessor`], HCP65's `Kernal/CoprocessorPlan.txt` D5): the
 one stopped at each stop, or the one chosen in the Processors window ([`CIDEDebugWindows`], shown once a session
@@ -60,6 +63,15 @@ stack is walked in its space with only its program's line table, and the request
 name it.  A coprocessor's program is found among the workspace's solutions by its `<Coprocessor>` output and
 read when the session starts ([`CIDEDebugger::AddCoprocessorLineTable`]); it isn't moved, as a `.cop` runs where it
 was linked.
+
+A processor whose space is every space ([`CDebugClient::GetProcessorSpace`] is [`DEBUG_SPACE_ANY`]) is one like the
+main processor: HCP65 Mainboard Full's MPU1 and MPU2 (HCP65's `Kernal/MultiprocessingPlan.txt` D1), each running
+the kernal and processes in its own Kernel and User spaces ("MPU1 Kernel", "MPU1 User"), not a coprocessor
+([`CIDEDebugger::IsCoprocessor`]).  Its stack is walked in those spaces ([`CIDEDebugger::FindMPUSpace`]), with the
+line tables the main processor's would use: a table's space is the main processor's, so the MPU's is matched to it
+by name ([`CIDEDebugger::ToMainSpace`]), and a program's process, wherever it runs, keeps its lines apart.  Where it
+stopped is the stop's place for each processor (version 16, [`CIDEDebugger::GetChosenSpace`]).  A program run as a
+process breaks only in its process, its ID naming its MPU, so its breakpoints need no space of their own.
 
 Memory is read through a page cache ([`CDebugMemoryCache`]): [`CDebugClient::ReadMemory`] answers from the pages
 read since the last stop and is false for the rest, and [`CDebugClient::FetchMemory`] asks for every page anything

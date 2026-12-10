@@ -284,6 +284,7 @@ public:
 	uint32					GetChosenProcessor(void);
 	bool					ChooseProcessor(uint32 uiProcessor);
 	bool					IsChosenIdle(void);
+	bool					IsCoprocessor(size uiProcessor);
 	size					NumProcessors(void);
 	void					AppendProcessor(size uiProcessor, CChars* pszDest);
 	bool					RunsProgram(size uiProcessor, const char* szCardPath);
@@ -332,6 +333,12 @@ protected:
 	void					TellProcesses(CArrayChars* paszOutput);
 	void					TellModules(CArrayChars* paszOutput);
 	void					TellPrograms(CArrayChars* paszOutput);
+	uint32					FindMPUSpace(size uiProcessor, const char* szName);
+	uint32					ToMainSpace(uint32 uiSpace);
+	uint32					GetChosenSpace(void);
+	uint32					GetChosenProcess(void);
+	uint32					GetChosenUserProcess(void);
+	bool					IsStopUserProcess(uint32 uiProcess);
 	void					BindSourceBreakpoints(void);
 	bool					CanMove(void);
 	bool					StepOnInto(uint32 uiAddress);
