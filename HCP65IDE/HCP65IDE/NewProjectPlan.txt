@@ -1,4 +1,4 @@
-Status: finished 2026-12-10 — steps 1-7 built; Q1-Q12 answered; Q13 (Debug's hoisted line, the compiler's) put to the user
+Status: finished 2026-12-10 — steps 1-7 built; Q1-Q12 answered; Q13 answered (the loop's line; the compiler's work, not built)
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
 =====================================================================================
@@ -324,6 +324,7 @@ Q13 A breakpoint inside the coprocessor template's loop (Squares.cpp line 29) st
    stops only in the loop; the debug-coprocessor check would then stop on line 29 again.  The other way: Debug
    builds don't hoist (slower Debug programs, and Debug further from Release).  Put to the user 2026-12-10, as the plan
    ended; it is CppCompilerLib's work, not this plan's.
+   Answered 2026-12-10: the loop's line.  Recorded in CppCompilerLib's design/ir.md (Decisions, Not done); not built.
 
 
 Choices made here (open to the user)
