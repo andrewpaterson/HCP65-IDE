@@ -1,77 +1,216 @@
-Status: not started 2026-12-10 — a first sketch, not ready to build: Q1-Q6 answered, but the gaps under "Not planned yet" must be planned first
-Next: plan the gaps (the paths out of the template first), then Q7 and the questions they raise
-Waiting on the user: Q7 and the gaps' questions, then the go-ahead to build
+Status: not started 2026-12-10 — planned in full (the first sketch's gaps G1-G6 researched and planned); Q1-Q6 answered, Q7-Q12 open
+Next: ask Q7-Q12 one at a time, then step 1
+Waiting on the user: Q7-Q12, then the go-ahead to build
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
 =====================================================================================
 
-2026-12-10: "Plan the New Project command".  Item 20: the IDE has New File's templates (a file added to a project
-that is there) but no New Project.  HCP65's coprocessor programs start from a template folder,
-HCP65/Templates/Coprocessor, copied and renamed by hand (HCP65's Kernal/CoprocessorPlan.txt Q16, 2026-12-09: "do it
-the folder way until we have a New Project command").
+2026-12-10: "Plan the New Project command".  A first sketch was written from item 20's paragraph; after Q6 the user
+said "It feels like New project has snuck in without enough planning", then "plan out NewProjectPlan thoroughly and
+correctly".  This is that plan: what IntelliJ does (from JetBrains' documentation, read 2026-12-10), what the IDE and
+HCP65 have (from the code), the design, the steps and the questions.
 
-IntelliJ IDEA's New Project, which this copies: File, New, Project... opens a dialog with the generators and
-templates in a list on the left; the chosen one's description and a Name and Location on the right (the folder made
-is Location\Name, shown under them); Create makes it and opens it, asking whether in this window or a new one.  A
-user's own templates (File, Save Project as Template) are listed with the built-in ones.
+Item 20: the IDE has New File's templates (files added to a project that is open) but no New Project.  HCP65's
+coprocessor programs start from HCP65/Templates/Coprocessor, copied and renamed by hand (HCP65's
+Kernal/CoprocessorPlan.txt Q16: "do it the folder way until we have a New Project command").
 
-What there is:
-- CIDENewFile (IDENewFile.cpp): the New menu (Alt+Insert, File, New), its dialog, and Create: files from TemplateLib's
-  Velocity templates, added to the project, its filters and CMakeLists.txt, staged in git, one undo.
-- TemplateLib: CTemplateText (the Velocity subset), CTemplateValues.  VisualStudioLib reads .sln and .vcxproj (project
-  GUIDs, ProjectReference's <Project> GUID).
-- CIDESolutions opens a workspace (.hcp65workspace), a solution or a project; the IDE has one window.
-- HCP65/Templates/Coprocessor: a workspace of two solutions (Host and Squares), SquaresJob.h, built as it is by
-  TestHCP65Lib's TestHCP65KernalCoprocessorTemplate and copied by the IDE check debug-coprocessor, so it must stay a
-  template that builds without being made from.  HCP65/Templates/README.md lists the templates.
+
+What IntelliJ does (JetBrains' help, IntelliJ IDEA and CLion 2026.3)
+--------------------------------------------------------------------
+
+- new-project-wizard.html: File | New Project (and New | Project on the Home screen).  A list on the left (Empty
+  Project, the languages, "Generators", and a "Templates" section of the user's saved templates); on the right, as the
+  type needs: "Name", "Location", "Create Git repository", "Language", "Build system", "JDK", "Add sample code".  "By
+  default, the IDE creates a directory with the same name as the project."  "Create Git repository": "Place the new
+  project under version control. You will be able to do it later at any time."
+- clion/creating-new-project-from-scratch.html: CLion's "C++ Executable": a name and a language standard; it writes a
+  main.cpp and a CMakeLists.txt naming the project (project(...), add_executable(...)).
+- saving-project-as-template.html: File | New Projects Setup | Save Project as Template... (a description; "Replace
+  parameters with placeholders"); saved "to the projectTemplates folder in the IDE configuration directory"; listed in
+  New Project's "Templates" section; removed with Manage Project Templates....  The pages don't say the format or
+  what is replaced in a template.
+- system-settings.html: "Open project in": "New window", "Current window" or "Ask"; and "Default project directory",
+  suggested for New Project and Open.  Not said: whether New Project follows "Open project in".
+- creating-and-managing-modules.html: a module is added to the open project with Add | Module (its own wizard).
+- Not documented anywhere read: what New Project does with a Location that exists and isn't empty, what the dialog
+  remembers, its validation messages.  Where this plan needs those, it asks (Q9, Q10).
+
+
+What there is (2026-12-10)
+--------------------------
+
+The IDE:
+- File's menu (CIDESolutions::AddFileItems): New (New File's templates), Save File as Template, Open
+  Project/Solution..., Add Solution... (a solution added to the open workspace), Close Solution, Recent Solutions.
+  No welcome screen: with no argument the IDE reopens the last solution.  One window.
+- New File (CIDENewFile): a CDialog of text fields; refusals shown in the status bar; the files made as edits with
+  one undo (CIDEMoveClass's BeginCreating, CreateNewFile, FinishCreating), staged in git, opened.
+- WindowLib's CDialog has text fields, check boxes, combo boxes, any component (AddEditor), a body of its own
+  (SetBody), an approver (OK refused while it says no) and a ticker; CFileChooser chooses a folder
+  (SetChoosesFolder).  The Run Configurations dialog (CIDERunConfigurationsDialog) is IntelliJ's list on the left and
+  detail on the right; it also re-bases a run configuration's paths when it moves (RebaseRunPath).
+- Where HCP65 is: nowhere configured.  The IDE assumes HCP65 beside its own checkout, by paths from its run folder
+  HCP65-IDE/HCP65IDE/HCP65IDE: Libc65 "../../../HCP65/Libraries/Libc65" (IDEApp.cpp, SetLibc65Directory) and the
+  emulators (IDE_EMULATOR, IDE_EMULATOR_DIRECTORY).  hcp65build looks up from its own folder, then from the
+  solution's, for HCP65/Libraries/Libc65.
+- GitLib: CGitRepository::Add (stage) and FindRepository; no git init.
+
+Reading a project (VisualStudioLib, used by the IDE, hcp65build and the code model):
+- $(...) is expanded in properties and include folders (AdditionalIncludeDirectories, IncludePath): $(ProjectDir),
+  $(SolutionDir), $(ProjectName), $(Configuration), $(Platform) and properties set in the project or a sheet it imports
+  ($(MSBuildThisFileDirectory) in a sheet is the sheet's folder).  Not environment variables.  Conditions other than
+  on Configuration and Platform aren't understood (so no "default if not set").
+- $(...) is not expanded in a ClCompile/ClInclude Include, a ProjectReference, a .sln's project row, a card's paths or
+  a run configuration's Load and Card.  Items are read only from the .vcxproj, never from a sheet.  Absolute paths work
+  everywhere.  NMakeIncludeSearchPath is not read.
+- A .sln row that can't be read leaves its project unloaded; hcp65build then fails ("builds no Libc65").
+
+HCP65's programs and the template:
+- Every HCP65 program names HCP65's and CommonLibraries' files by relative paths (Shell, Kernal, Boot, ModPlay, the
+  drivers); none uses a macro or an HCP65 property.  HCP65Compile and HCP65Link are metadata only the IDE and
+  hcp65build read; Visual Studio builds none of these projects.
+- HCP65/Templates/Coprocessor (all LF; the .sln and .vcxproj with a BOM):
+    Coprocessor.hcp65workspace  Configuration "Release|HCP65C816"; Host/Host.sln (startup), Squares/Squares.sln
+    SquaresJob.h                __SQUARES_JOB_H__, SQUARES_ID 0x51535153 ("SQSQ"), SQUARES_VERSION, SQUARES_COUNT,
+                                SQUARES_RUN, SQUARES_UNKNOWN, struct SSquaresJob; a comment uses "squares" as a verb
+    Squares/Squares.sln         rows Squares (its GUID) and Libc65 (..\..\..\Libraries\Libc65, GUID CA1B1434-...);
+                                SolutionGuid
+    Squares/Squares.vcxproj     ProjectGuid, RootNamespace Squares, include folders ..\..\..\Libraries and
+                                ..\..\..\..\CommonLibraries\Libraries, CoprocLib's units by ..\..\..\ paths,
+                                <Coprocessor>squares.cop</Coprocessor>, ..\SquaresJob.h
+    Squares/Squares.cpp         SSquaresJob CoprocJob, SQUARES_ macros
+    Host/Host.sln               rows Host and Libc65; SolutionGuid
+    Host/Host.vcxproj           UserLib's units by ..\..\..\ paths, host.exe, ProjectReference ..\Squares\Squares.vcxproj
+                                with Squares's GUID
+    Host/Host.cpp               "\\squares.cop", SSquaresJob, SQUARES_ macros
+  No card or run configuration.  TestHCP65Lib (TestHCP65KernalCoprocessorTemplate) builds it in place, reading only
+  its ClCompile paths; the debug-coprocessor check uses a hand-made copy (Checks/Input/DebuggingCoprocessor) whose
+  paths were rewritten to six levels up, with a card and a run configuration added.  hcp65/coprocessors.md shows the
+  template's code and says to copy the folder.
+- Running a program needs more than its build: a card (.hcp65card) whose image is a FAT image (or made from a Base
+  image) with the program, the kernal's OS.SYS and OS2.SYS and any drivers put on it, and a run configuration that
+  loads Boot.rom.  HCP65's own cards take their images from TestHCP65Lib's Output and the kernal and Boot.rom from
+  the Kernal's and Boot's Output folders, so they run only after those are built.  HCP65 tracks a blank formatted image,
+  HCP65-Emulator/HCP65Emulator/Input/SDCard.img (512 MB, "Freshly formatted; never written").  A run configuration's
+  paths are relative to its solution's folder (not .run's); --machine's is the emulator's folder's.
+- The kernal's FAT takes long names (FAT_MAX_FILENAME 255), so <name>.cop needn't be 8.3.
 
 
 The design
 ----------
 
-A template is a folder with a description file in it (Q1): the template's name and description for the dialog, the
-word its name replaces (the Coprocessor template's "Squares", in its three forms: Squares, squares, SQUARES), and the
-file that is opened (its workspace or solution).  Everything else is copied as it is.  The folder stays a working
-project: no ${...} in its files, so it still builds and its test still runs.
+D1 A template is a folder with a Template.xml in it, which isn't copied:
 
-Making a project from it (a library function, so a test and the IDE share it):
-- the target, Location\Name, must not exist or must be empty; the name must be one a project file can name (New
-  File's rule) and start with a letter;
-- every file is copied; in file and folder names and in the text of source, header, project, solution, workspace,
-  card and run configuration files the word is replaced in each of its forms by the name's (Squares to Mandel,
-  squares to mandel, SQUARES to MANDEL), as a whole word only (an identifier's part split at _ or a capital counts:
-  SquaresJob, SQUARES_JOB, squares.cop), and not in the text the description lists to keep (Q1);
-- each project gets a new GUID, changed everywhere it is written (its .vcxproj's ProjectGuid, every .sln's rows, every
-  ProjectReference's <Project>), so two projects made from one template can be in one workspace;
-- a file it can't read as text (an image) is copied byte for byte; line endings and BOMs are kept as they are.
+     <ProjectTemplate Name="Coprocessor program" Word="Squares" Open="Squares.hcp65workspace">
+       <Description>A program for a Coprocessor Board's processor, and the host that loads it and gives it jobs.</Description>
+       <Keep>...</Keep>   (none, or text the word must not be replaced in; Q1)
+     </ProjectTemplate>
 
-Then the IDE opens the file the description names (Q4), and the files are staged if git has the folder (Q7).
+   Name and Description are what the dialog shows; Word is what the project's name replaces; Open is the file opened
+   after (a workspace or a solution, after the renaming).  The rest of the folder is a project that builds as it is.
+   The Coprocessor template's workspace is renamed Squares.hcp65workspace, so the word renames it as Q2 wants (no
+   separate rule for it), and its comments are reworded so "squares" is only the program's name.
+
+D2 The name's forms.  A name such as Mandel replaces the word in three forms: as given (Squares to Mandel), lower
+   case (squares to mandel) and upper case (SQUARES to MANDEL).  Each only as a whole word or a whole part of an
+   identifier: "Squares" where it isn't next to another lower-case letter or digit (SSquaresJob, SquaresJob.h),
+   "squares" where it isn't next to a letter or digit (squares.cop, squares_), "SQUARES" where it isn't next to another
+   upper-case letter or digit (SQUARES_ID, __SQUARES_JOB_H__); never inside Keep's texts.  The name's rules are Q9's.
+
+D3 What is copied.  From a template in a git working tree (HCP65's), the files git tracks there (git ls-files), so
+   Output, Listing and the IDE's .hcp65user and .layout.user files a build or an open left there aren't copied; from
+   one that isn't (the user's own), every file but Output, Listing, *.hcp65user and *.layout.user.  Template.xml is
+   never copied.  Bytes are kept: line endings, BOMs, a file that isn't text (copied as it is, not renamed in).
+
+D4 What is changed in the copy, file by file:
+   - names of files and folders: the word's forms (D2);
+   - text, in .cpp, .h, .asm, .inc, .vcxproj, .filters, .sln, .hcp65workspace, .hcp65card, .hcp65run, .md, .txt:
+     the word's forms (D2);
+   - GUIDs: each .vcxproj's ProjectGuid in the template gets a new one, changed wherever it is written (the .slns'
+     project rows and configuration rows, ProjectReference's <Project>); each .sln's SolutionGuid gets a new one.  A
+     GUID of a project outside the template (Libc65's) and the project type GUID {8BC9CEB8-...} are kept;
+   - paths that leave the template (D5).
+
+D5 Paths that leave the template (G1).  A relative path in a template file that, resolved from where it is read
+   from, lands outside the template folder (HCP65's libraries, Libc65, CommonLibraries, the kernal's Output, Boot.rom,
+   the blank image) is written again to reach the same file from where the made file is: relative if there is a
+   relative path (same drive), else absolute.  Its separators stay as written (\ in Visual Studio's files).  A path
+   inside the template only has the word renamed.  Which values are paths, by file:
+     .vcxproj, .filters  the Include of ClCompile, ClInclude, None, ProjectReference and Import; each entry of
+                         AdditionalIncludeDirectories, IncludePath and NMakeIncludeSearchPath (not one that starts
+                         $( or %( )
+     .sln                each project row's path
+     .hcp65workspace     each Solution's File
+     .hcp65card          Image, Base, each Program's File and each Folder's Source (relative to the card file)
+     .hcp65run           Card, KeepCard, each Load's File (relative to the solution's folder, not .run's)
+   Why rewriting, not a variable: VisualStudioLib expands no macro in source paths, project references, .sln rows or
+   a run's paths, has no environment variables and no conditional defaults; a variable would mean changing all of
+   those, TestHCP65Lib's own project reader and Visual Studio's view of the files, and the made project would still
+   need to be told where HCP65 is.  Rewritten relative paths are what every HCP65 program has now, and work in the IDE,
+   hcp65build, Visual Studio and the tests unchanged.  The cost: a made project moved, or the checkouts moved, has to
+   have its paths fixed (as every HCP65 program does).
+
+D6 Running what is made (Q5, Q6, Q12).  Each template has a card and a run configuration in its startup solution:
+   the card's Base is HCP65's blank image (so a first run needs no image), and it puts the program (and squares.cop),
+   the kernal's OS.SYS and OS2.SYS and the drivers it needs from their Output folders; the run configuration loads
+   Boot.rom from Boot's Output, and the Coprocessor template's passes --machine Machines/Coprocessor.xml.  Their
+   workspaces' configuration is Debug|HCP65C816, so F5 debugs with line tables.  What happens when the kernal, Boot or a
+   driver hasn't been built is Q12.
+
+D7 The dialog (G3), File, New, Project... (the File menu's New submenu, above New File's templates):
+   - left: the templates (HCP65/Templates's, then the user's projectTemplates folder's under a heading, Q3), each its
+     Template.xml's Name; one without a readable Template.xml isn't listed;
+   - right: the chosen one's Description; Name; Location (a text field and a "..." folder chooser); under them, the
+     folder that will be made (Location/Name, in the IDE's way of showing paths); a "Create Git repository" box (Q7);
+   - Create is refused (the approver) while the name or the location won't do, with why under the fields (Q9, Q10);
+     Cancel;
+   - it remembers the template chosen and the location, in the IDE's settings (Q8 is the first location).
+   Built as a CDialog with a body of its own, as the Run Configurations dialog is.
+
+D8 Create (G5): the project is written into a hidden folder beside the target (Location/.Name.new), checked, then
+   renamed to Location/Name; if anything fails the hidden folder is removed and nothing is left, and why is shown.
+   No undo (the made folder is outside every open solution; it is deleted by hand).  Then, as Q4: changed files are
+   saved or not as opening a solution asks, the open workspace is closed and the made one (Open) opened; git as Q7.
+
+D9 Not in this plan (later items, only if asked): Save Project as Template and Manage Project Templates; a template
+   with ${...} variables; adding a made solution to the open workspace (Add Solution does that after); New Module (a
+   project added to the open solution); templates for other toolchains (GCC, MSVC) — the design doesn't stop them.
 
 
 Steps
 -----
 
-1  TemplateLib: CProjectTemplate (read a template folder's description; Make(name, location, &error): the copy with
-   the renames and new GUIDs above, refusing a target in use, writing nothing if any file fails).  TestTemplateLib:
-   a small template in Input (a workspace of two solutions, one referencing the other, a header named for the word,
-   a binary file): the names, the three forms, the GUIDs new and agreeing, the endings and BOMs kept, the refusals.
-2  HCP65's templates: Coprocessor gets its description (Q1, Q2) and, if Q5, a card file and a run configuration so
-   F5 works on what is made; a Program template if Q6.  HCP65/Templates/README.md says how a template is described.
-   TestHCP65Lib's template test builds it as now.
-3  The IDE: File, New, Project... (in the File menu's New and on the welcome screen's actions if it has them), its
-   dialog: the templates (Q3) in a list with the chosen one's description, Name, Location (the last one used, kept in
-   the settings) and the folder it will make; Create greyed with the reason shown while the name or location is
-   refused.  Create makes it (step 1), then opens it (Q4) and stages it (Q7).  No undo (IntelliJ has none for a
-   project; the folder is removed by hand).
-4  Script steps and checks: a script step to fill the dialog and create (newproject:<template>:<name>:<location>), and
-   the checks: new-project (from Coprocessor into a temporary folder: the files and names, it opens, it builds with
-   the built step); new-project-each (every template found makes a project that builds); new-project-refused (a
-   folder in use, a bad name).  An IDEImages picture of the dialog.
-5  Documents: templates.md (a New Projects section: the dialog, how a template folder is described, where they are
-   found), solutions.md's opening a project, HCP65's hcp65/coprocessors.md "Starting one" (New Project instead of
-   copying the folder), the design page (design/editing.md beside New File), NextIDEWork.txt item 20 marked built.
+Each step is a commit with its tests; the plan's status lines are updated with it.
 
-Order: 1, then 2 (the template described, which 1's test doesn't need), 3, 4, 5.  Steps 1 and 2 touch no IDE code.
+1  BuildLib: CProjectTemplate (reads Template.xml) and MakeProjectFromTemplate(template, name, location, &why) doing
+   D2-D5 and D8's write-then-rename, and a function refusing a name or location (Q9, Q10).  BuildLib because it reads
+   every file kind involved (projects, solutions, workspaces, cards, runs).  TestBuildLib: a small template in its
+   Input (a workspace of two solutions, one referencing the other's project, a project outside the template both
+   name, a header named for the word, a card, a run configuration, a binary file, CRLF and BOM files, a Keep text) made
+   into Output at three depths: the names and the three forms (and what isn't a whole word left alone), new GUIDs that
+   agree everywhere and the outside one kept, every outside path reaching the same file, the inside ones renamed, bytes
+   kept, the refusals, a failure halfway leaving nothing.
+2  HCP65's Coprocessor template: Template.xml; the workspace renamed Squares.hcp65workspace and set to Debug; the
+   comments reworded; a card and a run configuration in Host (D6).  Templates/README.md: what a template is
+   (Template.xml), the table's rows for Template.xml and the new files.  TestHCP65Lib's template test as now; the
+   website's coprocessors.md and the README name the new workspace.
+3  HCP65's Program template (Q6): Templates/Program, word Hello: Hello/Hello.sln, Hello.vcxproj, Hello.cpp (prints a
+   line and returns 0), its card and run configuration, Template.xml.  TestHCP65Lib: builds it in place and runs it as
+   the start up program (its status 0), a group of its own making everything it uses.
+4  The IDE: File, New, Project... and its dialog (D7), Create (D8), opening (Q4), git (Q7), the settings it keeps.
+5  Checks and pictures: a script step making a project (newproject:<template>|<name>|<location>, and one printing the
+   dialog's state); checks new-project (Coprocessor into a scratch folder: the files and names, it opens, builds with
+   the build step and the made host runs), new-project-each (every template in HCP65/Templates makes a project that
+   builds), new-project-refused (each refusal's reason, Create disabled).  The debug-coprocessor check makes its
+   project with New Project instead of copying Checks/Input/DebuggingCoprocessor, which is deleted (its hand-rewritten
+   paths go with it).  IDEImages: the dialog.
+6  Documents: the IDE's templates.md gets a New Projects section (the dialog, what a template folder is, Template.xml,
+   the two places templates are found, paths rewritten), solutions.md (New Project beside Open), the design page
+   design/editing.md (New File's section gets New Project's), HCP65's coprocessors.md "Starting one" (New Project, not
+   copying the folder), NextIDEWork.txt item 20 built, this plan finished.
+
+Order: 1 (the maker, tested alone), 2 and 3 (the templates, tested by TestHCP65Lib alone), then 4-6.  Steps 1-3 touch
+no IDE code; step 2 changes files TestHCP65Lib and the website use, so its tests and the site build run with it.
 
 
 Questions for the user
@@ -91,7 +230,8 @@ Q2 What the Coprocessor template's name renames.  Recommended: the program, Squa
    squares.cop, SquaresJob.h, the SQUARES_ macros), and the workspace (Coprocessor.hcp65workspace becomes
    <Name>.hcp65workspace); Host stays Host, so a project named Mandel is Host and Mandel, mandel.cop, MandelJob.h.
    The other way: two names asked for (the host's and the program's).
-   Answered 2026-12-10: the program and the workspace; Host stays Host.
+   Answered 2026-12-10: the program and the workspace; Host stays Host.  (D1: done by naming the template's workspace
+   Squares.hcp65workspace.)
 Q3 Where templates are found.  Recommended: HCP65/Templates beside the IDE's checkout (the built-in ones) and a
    projectTemplates folder in the user's settings directory (their own, as IntelliJ's), listed together.  Later, if
    wanted: Save Project as Template.
@@ -105,29 +245,40 @@ Q5 A card file and a run configuration in the Coprocessor template, so F5 on wha
    Answered 2026-12-10: yes.
 Q6 A second template, Program: one solution, a main.cpp printing a line, its card and run configuration, so New
    Project is for any HCP65 program, not only coprocessor ones.  Recommended: yes.
-   Answered 2026-12-10: yes, and "It feels like New project has snuck in without enough planning" (the gaps below).
-Q7 Git.  Recommended: the made files are staged when the location is inside a git working tree (as New File stages
-   what it makes), and nothing is done when it isn't (no "Create Git repository" option for now).
+   Answered 2026-12-10: yes, and "It feels like New project has snuck in without enough planning" (this plan).
+Q7 Git.  Recommended: IntelliJ's "Create Git repository" box, shown only when the location isn't inside a git
+   working tree: ticked, the IDE runs git init in the made folder, writes a .gitignore (Output/, Listing/,
+   *.hcp65user, *.layout.user) and stages the files, without committing.  When the location is inside a working tree
+   (beside HCP65, say), the box isn't shown and the made files are staged, as New File stages what it makes.  Costs a
+   git init in GitLib.  The other ways: stage only, never init; or leave git alone.
+Q8 The location the dialog first suggests (after that it remembers the last one used).  Recommended: the folder the
+   checkouts are in (the one holding HCP65 and HCP65-IDE), so a made project sits beside them, outside every
+   repository.  The others: HCP65/Programs (inside HCP65's repository, made projects committed with it); the user's
+   home folder; a "Default project directory" setting as IntelliJ's.
+Q9 The rules for a name.  Recommended: letters and digits only, starting with a capital letter (Mandel, Fft2), since
+   the name becomes a file name, a struct (SMandelJob), macros (MANDEL_ID) and a .cop file; a name that breaks them
+   greys Create with the reason.  The other way: take any identifier and capitalise its first letter (mandel makes
+   Mandel), with _ allowed (MANDEL_BROT_ID).
+Q10 A location folder Location/Name that already exists.  Recommended: refused if it has anything in it; used if it is
+   empty.  IntelliJ's documentation doesn't say what it does.  The other way: refused whenever it exists.
+Q11 The Coprocessor template's job ID, SQUARES_ID 0x51535153 ("SQSQ"), which a host checks when it loads the program
+   (with the version and the job's size).  Recommended: kept in made projects, the template's comment saying to give
+   your program its own four characters; a wrong program would also need the same version and size to pass.  The
+   other way: made from the name (its first four upper-case letters, padded with _), which needs a fourth kind of
+   replacement in Template.xml.
+Q12 Running before HCP65's kernal, Boot and drivers are built.  A made project's card takes OS.SYS, OS2.SYS and
+   COPROC.DRV from HCP65's Kernal and Drivers Output folders and its run configuration Boot.rom from Boot's, as every
+   HCP65 program's do.  Recommended: as now, with the run's message naming the missing file and the solution that
+   builds it ("OS.SYS isn't built: build HCP65/Kernal/HCP65Kernal.sln"), and the templates' page saying to build them
+   once.  The other way: the made workspace lists the Kernal's, Boot's and the drivers' solutions too, so building it
+   builds them (slower builds, and they show in Solution Explorer).
 
 
-Not planned yet (2026-12-10)
-----------------------------
+Choices made here (open to the user)
+------------------------------------
 
-The plan above was sketched from item 20's paragraph, not from the code; these were missed and come before building.
-
-G1 Paths out of the template.  Its projects reach HCP65's libraries by relative paths (..\..\..\Libraries\UserLib,
-   ..\..\..\Libraries\Libc65\Libc65.vcxproj, ..\..\..\..\CommonLibraries\Libraries), so a copy anywhere but
-   HCP65/Templates/<Name> doesn't build; the debug-coprocessor check's copy had them moved up by hand.  To plan: how a
-   made project finds HCP65's libraries wherever it is (rewritten relative paths, an absolute path, a variable such as
-   $(HCP65Dir) set by the IDE and hcp65build, or a property sheet), what hcp65build and the IDE's code model do with
-   it, and whether a project made outside the checkouts is supported at all.
-G2 What a "project" is here: a workspace of solutions, one solution, or one project added to the open solution (as
-   IntelliJ's New Module).  The plan assumes a whole folder opened as a workspace.
-G3 The dialog: IntelliJ's actual New Project page (its generators list, the fields, validation, what it remembers),
-   how much of it to copy, and how New File's dialog and the welcome screen (if the IDE has one) fit.
-G4 The renaming rules read against every file in both templates: which files are text, which names are case forms,
-   GUIDs in .sln nesting and ProjectReference, the README and Template.xml themselves (copied or not).
-G5 Failure: a copy that fails halfway (what is left), a target in use, no undo.
-G6 The templates' own upkeep: who checks a made project still builds (TestHCP65Lib builds the folders as they are;
-   a check makes one), and the check_files rule for Template.xml and the new Program template.
-
+- The maker is in BuildLib, not TemplateLib (D5 needs every project file kind, which BuildLib reads).
+- The Coprocessor template's workspace becomes Squares.hcp65workspace and Debug|HCP65C816 (D1, D6).
+- The debug-coprocessor check makes its project with New Project, and Checks/Input/DebuggingCoprocessor is deleted
+  (step 5).
+- Templates' cards are based on HCP65's tracked blank image, not on TestHCP65Lib's Output (D6).
