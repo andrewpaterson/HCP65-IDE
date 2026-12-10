@@ -322,16 +322,20 @@ by [`CAsm65ProfileRecorder`]; the emulator sends back the counts, and the record
 
 The protocol (since version 11): [`EDebugMessage::DM_Profile`] gives the program and the space and process to count in,
 in parts of a message (a program's lines can be many times a message's size); [`EDebugMessage::DM_EndProfile`]
-asks for the counts; [`EDebugMessage::DM_ProfileCounts`] sends them, in parts.  The server ([`CDebugServer`])
-keeps a [`CDebugProfiler`] and gives it to the target ([`CDebugTarget::SetProfiler`]), which feeds it each
-instruction in the space and process counted ([`CDebugProfiler::IsCountedIn`]) and nothing else, and runs as fast
-as before when there is none.  The counts are sent when the process counted ends (before its end is told), on a
+asks for the counts; [`EDebugMessage::DM_ProfileCounts`] sends them, in parts.  Since version 14 several programs
+are counted at once, each with an ID ([`SDebugProfileData::uiProfile`]), so a coprocessor's program is counted in its
+space beside the host's (HCP65's `Kernal/CoprocessorDebugPlan.txt` P1).  The server ([`CDebugServer`]) keeps a
+[`CDebugProfiler`] for each in a [`CDebugProfilers`] and gives them to the target ([`CDebugTarget::SetProfilers`]),
+which feeds each instruction to the one counting in its space and process ([`CDebugProfilers::Find`]) and nothing
+else, and runs as fast as before when there is none.  The counts are sent when the process counted ends (before its end is told), on a
 reset, or when asked; a detach throws them away.  A profiled session takes no breakpoints: those there are cleared
 when counting starts, and one set while it counts is refused.
 
 On the HCP65 ([`CHCP65::ProfiledStep`]) the program's process is counted in user mode only, so its kernal calls,
 the interrupts (which enter kernel mode) and the other processes aren't in its counts; a kernal is counted in kernel
-mode in every process.  The IDE sends the program when its process starts ([`CIDEDebugger::SendProfile`], at the
+mode in every process.  A coprocessor whose space is counted runs an instruction at a time, each described as the
+CPU's are ([`StepW65C816Profiled`], which the flat W65C816 shares), its cycles its own clock's; the others, and the
+CPU while only coprocessors are counted, run as fast as before ([`CHCP65DebugTarget::SetProfilers`]).  The IDE sends the program when its process starts ([`CIDEDebugger::SendProfile`], at the
 process's stop), or from the reset for a kernal or a bare processor's program.  On the flat W65C816 an interrupt's
 entry isn't counted but its handler is; the 65C64 enters an interrupt in the step of the instruction before it.
 
