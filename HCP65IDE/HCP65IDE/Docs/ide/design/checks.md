@@ -11,8 +11,8 @@ of the user's changed.
 Most of what the IDE does is the meeting of several parts: the index, the editor, the dock, a dialog, the undo log,
 the build, an emulator.  The libraries under it have their own tests (TestWindowLib, TestCppCompilerLib,
 TestCppCompiler65Lib, TestIndexLib, TestBuildLib, TestGitLib and the rest); the checks test the IDE as a whole,
-through what a user does and what the IDE shows.  A check is a name, the `HCP65_IDE_*` variables that set the run
-up, the lines it must print, in order, and lines it mustn't.  Matching printed lines rather than pictures keeps a
+through what a user does and what the IDE shows.  A check is a name; the `HCP65_IDE_*` variables that set the run
+up; the lines it must print, in order; and lines it mustn't.  Matching printed lines rather than pictures keeps a
 check's meaning readable and its failure explained: the last 40 lines of what the IDE printed come with it.
 
 ## HCP65IDERef: the IDE drawn into memory
@@ -119,7 +119,7 @@ did when the command ran from the poll.
 
 `IDEChecks.py` is the runner, its options, the constants and the fixtures several areas use.  The checks are in
 `Checks/IDEChecksAreas`, a module for each area of the IDE (the refactorings that move, rename, introduce and the
-rest, navigation, usages, the editor, building and running, the debugger, and the rest), each with its `CHECKS` and
+rest; navigation; usages; the editor; building and running; the debugger; and the rest), each with its `CHECKS` and
 the `Make...Copy` fixtures only it uses; `IDEChecks.CHECKS` is them joined, so a run goes area by area.  They were one
 list of 7,000 lines, and what a check used was thousands of lines from it (CleanupPlan2 K4, question 18).  The areas
 take the constants and shared fixtures with `from IDEChecks import *`; run as a program, `IDEChecks.py` puts itself
@@ -161,7 +161,7 @@ put back at the end if anything changed them.
 The debugger's checks build `Checks/Input/Debugging` (a class, a recursive function, an array, a `char*`, an enum
 and a float) for each processor and debug it in its emulator, each run on a copy of its own beside `Input` (so two
 runs side by side don't empty each other's build: CleanupPlan2 K5): the W65C816's in `HCP65EmulatorRef`, the HCP65
-Emulator drawn into memory, as the start up program of a sparse copy of TestHCP65Lib's boot card (so TestHCP65Lib
+Emulator drawn into memory, as the startup program of a sparse copy of TestHCP65Lib's boot card (so TestHCP65Lib
 must have run); the 65C64's in the X65C64 Emulator, a console program.  Each run starts from nothing (no build, no
 saved breakpoints or watches: a saved `.hcp65user` would turn a breakpoint the script sets off again).  A scripted
 run writes no `.hcp65user` unless it keeps its settings (`HCP65_IDE_SAVE_LAYOUT`): the checks that read one back set
@@ -197,7 +197,7 @@ scrolling that way (2026-11-12).
   (2026-11-16).
 - The checks that only need BaseLib's calculator files open a solution of just those (2026-11-19, CommonLibraries'
   [`Tests/TestSpeedPlan.txt`] step 2).
-- Real input is tried in Xephyr, with the user's leave each time, never on the user's display (2026-11-08).
+- Real input is tried in Xephyr, with my leave each time, never on my display (2026-11-08).
 - The debugger's checks are written once for both processors (2026-11-24).
 - The checks are split by the IDE's areas, a module each (2026-12-03, CleanupPlan2 question 18).
 - The checks can run side by side, `-jobs N`.  It is 1 unless given, so a run is as before (2026-12-06:

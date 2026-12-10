@@ -78,7 +78,7 @@ undone ([`CGitRepository::Unstage`], [`CIDEMoveClass::RemoveCreatedFile`]).  Not
 ## Tests
 
 TestGitLib parses statuses as git writes them, compares lines, and makes a real repository under its `Output`
-folder to run git on: paths, statuses, the repositories a solution's files are in, commands, and `git mv`.  The IDE
+folder to run git on: paths, statuses, the repositories a solution's files are in, commands, and `git mv`.  The IDE's
 checks `git-and-diffs`, `git-change-popup-closes` and `git-dialogs` drive the statuses, bars, popup and diffs ([The
 IDE Checks](checks.md)).
 
@@ -87,12 +87,12 @@ IDE Checks](checks.md)).
 - GitLib lives in HCP65-IDE/Libraries, and runs the git command line only ([`CProcess`]): no libgit2 and no reader
   of `.git` of its own, for now (2026-11-05).
 - The first features were the status colours with the branch, and the gutter's change bars (2026-11-05);
-  diffs followed the same day, unaligned and read only as IntelliJ's default (see the diff view's page).
+  diffs followed the same day, unaligned and read-only as IntelliJ's default (see the diff view's page).
 - Rename File uses `git mv` for a tracked file (decided with Rename File, 2026-11-13).
 
 ## Not done
 
-- A commit window, history and annotate, branches (checking out, making), fetch, pull and push: none started.
+- A commit window; history and annotate; branches (checking out, making); fetch, pull and push: none started.
   Commands that might ask for a password aren't run at all yet.
 - An editable right side in a diff ([The Diff View](../../libraries/windowlib/diff-view.md#not-done)).
 - [`CProcess`]'s capture on Windows was written with the Linux half but, as of 2026-11-05, never run.

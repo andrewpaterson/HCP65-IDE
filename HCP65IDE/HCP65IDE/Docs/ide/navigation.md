@@ -44,8 +44,8 @@ Exact names come first, then names that start with what you typed, then the clos
 
 ## How paths are shown
 
-Wherever the IDE shows where a file is (the folder after a result in Go to, the Switcher and Find Usages, a
-preview's header, and the paths in its messages), it shows the path from the folder above the file's git
+Wherever the IDE shows where a file is (the folder after a result in Go to, the Switcher and Find Usages; a
+preview's header; and the paths in its messages), it shows the path from the folder above the file's git
 repository.  With CommonLibraries, HCP65 and HCP65-IDE checked out side by side in `/work/Codaphela`,
 `/work/Codaphela/CommonLibraries/Libraries/BaseLib/Calculator.cpp` is shown as
 `CommonLibraries/Libraries/BaseLib/Calculator.cpp`.  Nothing is set up for this: the repository is found from git.
@@ -296,7 +296,7 @@ by itself: see [Always Select Opened File](solutions.md#solution-explorer).
 
 What a file declares is its **outline**: its namespaces, classes, enums, functions, fields, variables
 and typedefs, each inside the one it is written in, with a function's parameters after its name, and its
-`#define`s (but its include guard's), each at the top as a macro has no scope, with its parameters after it.  The
+`#define`s (except its include guard's), each at the top as a macro has no scope, with its parameters after it.  The
 outline is read from the file as it is in the editor, saved or not.
 
 **File Structure** lists the outline in a chooser over the editor, each entry indented under the one it
@@ -546,7 +546,7 @@ Replace Selected on an excluded row replaces nothing and says so on the status l
 | Current File | The file in the editor. |
 | Open Files | The files with a tab. |
 | Directory | The files in a directory, and under it. |
-| This Class | The class the caret is in: its definition and its member functions' definitions, and the classes inside it (only offered with the caret in a class, or on one or one of its members). |
+| This Class | The class the caret is in: its definition and its member functions' definitions, and the classes inside it (only offered with the caret in a class, or on a class or one of its members). |
 
 The class the caret is in is the class of the member function it is in, or the class whose definition
 it is in; outside both, the class named at the caret, or the class of the member named there.  Find
@@ -560,8 +560,8 @@ always shows every usage, and [Rename](refactoring/rename.md) always changes eve
 
 ## Find in Files
 
-Ctrl+Shift+F looks for text in a scope's files.  Its dialog has a tab for each [scope](#scopes), Match
-case, Words (whole words only) and Regex (a [regular expression](#regular-expressions)), a file mask,
+Ctrl+Shift+F looks for text in a scope's files.  Its dialog has a tab for each [scope](#scopes); Match
+case, Words (whole words only) and Regex (a [regular expression](#regular-expressions)); a file mask;
 and a preview of the first results as you type, each with its file's code under it.  Text selected in the editor (on one line) is what it looks for; otherwise what you looked
 for last.  Enter opens the result selected.
 
@@ -667,7 +667,7 @@ It has no key of its own.  The editor colours each item in its own colour over t
 | Ctrl+Shift+F12 | **Hide All Tool Windows**, and again to put them back |
 
 A tool window's key shows the window, brings its tab to the front and puts the keys in it.  Press the
-same key again while the keys are still in it and the window is hidden, and the keys go back to the
+same key again while the keys are still in it, and the window is hidden and the keys go back to the
 editor: so Alt+6 looks at the build's errors and Alt+6 again gets them out of the way.  If the window
 is showing but the keys are elsewhere, its key just moves the keys to it.  Alt+1 is the exception: it
 always shows Solution Explorer with the file you are editing selected, and never hides it.  Duplicates

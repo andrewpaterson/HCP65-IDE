@@ -3,9 +3,9 @@
 ## Rename
 
 **Shift+F6**, or Rename... in the editor's right-click menu: the symbol at the caret, or the name the selection is in, is renamed
-everywhere the index has it.  Any symbol can be: a class, struct, union or enum, an enumerator, a typedef,
-a namespace, a function, a member function, a variable, a field, a parameter, a local variable, a template,
-a template's parameter or a `goto` label.  A label is renamed with its `goto`s, and the dialog refuses a name
+everywhere the index has it.  Any symbol can be: a class, struct, union or enum; an enumerator; a typedef;
+a namespace; a function; a member function; a variable; a field; a parameter; a local variable; a template;
+a template's parameter; or a `goto` label.  A label is renamed with its `goto`s, and the dialog refuses a name
 another label of its function has (a label's scope is its function).  A field named in `offsetof(S, m)` is
 renamed there too.
 
@@ -23,8 +23,8 @@ What it renames with it:
 A macro is renamed too, on its name at a `#define` or a use: every `#define` of the name, its uses, its `#ifdef`,
 `#ifndef` and `defined()` tests and its `#undef`s, as the index has them.  A `#define` in code a configuration
 leaves out is left as it is (it is a text occurrence).  Refused for a macro the project's configuration or the
-compiler defines (it has no `#define` to rename), one a use of which `##` pasting makes (`JOIN(SIZE, _A)` for
-`SIZE_A`: the name isn't written there), and a new name another macro has.
+compiler defines (it has no `#define` to rename); one a use of which `##` pasting makes (`JOIN(SIZE, _A)` for
+`SIZE_A`: the name isn't written there); and a new name another macro has.
 
 The dialog:
 
@@ -104,8 +104,8 @@ The dialog has the new name (its stem selected, not its extension), and:
 | Search for text occurrences | And in the projects' `.txt` and `.md` files. |
 
 It saves the files it changes, and one undo renames everything back.  What the IDE keeps of the file goes with
-it: its open tab, and its places in the navigation history, the recent files and edit locations, its bookmarks and
-breakpoints, and its results in Find Usages, Find in Files, Find Duplicates, Problems and the hierarchies.  The file stays in its directory: to
+it: its open tab; its places in the navigation history, the recent files and edit locations; its bookmarks and
+breakpoints; and its results in Find Usages, Find in Files, Find Duplicates, Problems and the hierarchies.  The file stays in its directory: to
 move a class to other files, see [Move](move.md).
 
 The status line says what it did: "Renamed Preprocessor.h to CPPPreprocessor.h and 3 related files: 14

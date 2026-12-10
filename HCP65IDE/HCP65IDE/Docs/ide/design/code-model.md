@@ -23,8 +23,8 @@ TestCppCompilerLib's TestCppIndex, each written up below under what it shows.
 TestCppIndexVariableTemplateSpecialisation TestCppIndexLabels -->
 
 A symbol is the same symbol in every translation unit that names it, matched by its key ([`CCPPSymbolKey`]): its
-qualified name, a function's with its parameter types (`#!text CChars::Append(char const*)`), and a local's the
-place it is declared (`#!text @File.cpp:12:5`), and a macro's `#` and its name (`#!text #MAX_ITEMS`).  Two units
+qualified name; a function's with its parameter types (`#!text CChars::Append(char const*)`); a local's the place
+it is declared (`#!text @File.cpp:12:5`); and a macro's `#` and its name (`#!text #MAX_ITEMS`).  Two units
 that declare the same class have the same symbols, overloads are kept apart by their parameter types, and a
 definition is found from its declarator, whatever the parser looked its name up as `#!case TestCppIndexUnits`.
 
@@ -114,7 +114,7 @@ member that no instance uses is in no family, nor is the template's own member
 
 A macro is one symbol for its name, whatever `#define`s it ([`CCPPIndex::GatherMacros`], from the places the
 preprocessor records, [`SMacroPlace`]): each `#define` a definition, and as references each expansion, each name in
-another `#define`'s body that is a macro there, each `#ifdef`, `#ifndef` and `defined()` test and each `#undef`, of
+another `#define`'s body that is a macro there, each `#ifdef`, `#ifndef` and `defined()` test, and each `#undef`, of
 usages [`CPPUT_MacroUse`], [`CPPUT_MacroTest`] and [`CPPUT_MacroUndef`].  A name `##` pasting makes is placed at the
 use of the macro that pasted it, flagged as a name a macro made, the use itself first there
 `#!case TestCppIndexMacroPlaces`.  The macros are gathered before the unit's other names, so where a macro's use
@@ -175,7 +175,7 @@ resolved to.  So members named through objects (`pc->Init(1)`, `c.miCount`) are 
 overload its argument types pick, and a statement it can't type doesn't stop the others: the names in it are still
 resolved where they can be `#!case TestCppIndexSemanticPass`.  A name in a template's body can resolve to something
 different in each instance, and each is kept.  The index also checks each template as itself
-([`CCPPSemanticPass::SetTemplatesAsThemselves`]), so what a template nothing instantiates names is in it too.
+([`CCPPSemanticPass::SetTemplatesAsThemselves`]), so the names in a template nothing instantiates are in it too.
 
 It checks every function of the unit, called or not, as [the front end's design](../../compiler/design/front-end.md)
 says of the check.  What it is shown to check as the compiler does:
@@ -343,9 +343,9 @@ the IDE waits for before it forgets it ([`CIDECodeModel::ForgetProjectFiles`]).
 Analyse Solution runs on a thread of its own (part C, [`CIDECodeModel::StartAnalysis`]), holding the index shared
 from start to end, so the index it reads doesn't change under it and the UI's queries go on beside it.  A writer
 waiting for the lock would hold up the readers that come after it, so nothing waits for it: no edit is given to be
-indexed while a run goes ([`CIDEEditedFiles`]; highlighting goes on), what wants the index as the editors have it
+indexed while a run goes ([`CIDEEditedFiles`]; highlighting goes on); what wants the index as the editors have it
 ([`CIDEEditedFiles::UpdateEditedTabsNow`]) waits for the run in a dialog with Cancel
-([`CIDEBuilding::WaitForAnalysisOnUIThread`]), and what wants only the text's syntax
+([`CIDEBuilding::WaitForAnalysisOnUIThread`]); and what wants only the text's syntax
 ([`CIDEEditedFiles::UpdateEditedSyntaxNow`]: Extend Selection, File Structure) parses without indexing.  The edits
 thread's merge waits on a condition variable for the run to end ([`CIDECodeModel::WaitForAnalysisEnd`]), for an edit
 given just before one started.  What writes into the index or remakes the projects the run reads cancels it first:
@@ -401,16 +401,16 @@ runs through `hcp65index -resolve`, and each becomes a place of what it names wi
 ([`CWorkspaceIndex::IndexPages`]).  So Find Usages lists the pages, and Rename changes them, as it changes code.
 
 What the workspace doesn't declare is looked up in the website's symbol table
-([`CWorkspaceIndex::SetSiteSymbols`]):  such a reference links, but is no place in the index.  The website is the
+([`CWorkspaceIndex::SetSiteSymbols`]): such a reference links, but is no place in the index.  The website is the
 `mkdocs.yml` that is an item of a project ([`CWorkspaceIndex::FindDocsSite`]), or else one a project's properties
 name ([`CIDECodeModel::FindDocsSite`]).
 
 [`CMarkdownParser`] reads a page as MkDocs, with the extensions `mkdocs.yml` turns on, does: its blocks (headings,
 paragraphs, lists, tables, code, quotes, admonitions, collapsibles, pictures, rules, the raw HTML the pages use),
 each with its source lines, and its runs and links ([`CMarkdownDocument`]).  A mermaid fence that is a flowchart is
-read too ([`CMermaidFlowchart`]): its nodes, labels and edges.  It is IndexLib's (the user, 2026-12-06), beside the
-site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]), and TestIndexLib parses every page of the
-website's sources with it.
+read too ([`CMermaidFlowchart`]): its nodes, labels and edges.  The parser is IndexLib's (my decision, 2026-12-06),
+beside the site's other Markdown code ([`CDocsSite`], [`CReferenceResolver`]), and TestIndexLib parses every page of
+the website's sources with it.
 
 ## Speed
 

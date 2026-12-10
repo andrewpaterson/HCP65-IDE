@@ -74,8 +74,8 @@ one Ctrl+Z puts it all back, files it made taken away and files it renamed renam
 redo](../editor.md#undo-and-redo).
 
 **The changes are made in the editors.**  Each changed file is opened in an editor (not necessarily shown) and
-changed there, so you can look before saving; Ctrl+Shift+S saves them.  Those that make or rename files (New,
-Rename File, Move Class, Copy Class, Extract Superclass, Interface and Class, and Rename of a class whose files
+changed there, so you can look before saving; Ctrl+Shift+S saves them.  Those that make or rename files (New;
+Rename File; Move Class; Copy Class; Extract Superclass, Interface and Class; and Rename of a class whose files
 are renamed with it) save what they change, since the files on disk move.
 
 **A dialog first, where there is a choice.**  The name, the options, the members to move.  Its OK button is

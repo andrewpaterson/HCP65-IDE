@@ -22,8 +22,8 @@ On a type in a function's declaration or its body, the function becomes a functi
 - the calls stay as they are where the type is among the function's parameters (the compiler works `M` out from the
   arguments); otherwise each names it: `Make<CGauge>()`.
 
-Refused: a virtual function, one overridden or called by a template with other classes' functions, one that is a
-template already or a class template's, one named without being called (a `using` declaration is allowed), a
+Refused: a virtual function; one overridden or called by a template with other classes' functions; one that is a
+template already or a class template's; one named without being called (a `using` declaration is allowed); and a
 constructor or a destructor.
 
 ### In a class
@@ -64,8 +64,8 @@ class CTank : public CTankTemplate<CGauge>
 - its functions' labels in hand written assembly become the template instance's (`_CTank__Level` becomes
   `_CTankTemplate__T_C6CGauge__Level`).
 
-Refused: a class in a class or a namespace, one with a static field defined outside it, a constructor with a parameter
-that has no name, and whatever doesn't compile with its name another type than the template's (a member that returns a
+Refused: a class in a class or a namespace; one with a static field defined outside it; a constructor with a parameter
+that has no name; and whatever doesn't compile with its name another type than the template's (a member that returns a
 pointer to its own class, given to a pointer to the name).
 
 ## Remove Template Parameter

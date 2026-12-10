@@ -84,8 +84,8 @@ Visual Studio's Call Stack, Locals, Autos and Watch windows, docked together bes
 right.  Call Stack and Locals are shown when debugging starts; the others from Debug > Windows.  Each
 shows where the emulator stopped, and is empty while it runs.  They need the program built for the
 debugger (a configuration's Debug, see [Building](building.md)) to show everything.  A Release build shows
-its calls and the variables it keeps in memory (objects, arrays and anything whose address is taken), the
-parameters that stay where they were passed (an object passed by value, a parameter whose address is taken),
+its calls; the variables it keeps in memory (objects, arrays and anything whose address is taken); the
+parameters that stay where they were passed (an object passed by value, a parameter whose address is taken);
 and, wherever the optimiser keeps their values, its other variables, parameters and `this`: in a register,
 a pseudo register or the frame, as Visual Studio shows optimised code, and a value the optimiser knows (a
 constant, the address of a variable in the frame) as that value.  A variable is `(optimised away)`, in the
@@ -137,7 +137,7 @@ has Break When Value Changes, a [data breakpoint](#data-breakpoints) on it.
 
 Watch expressions are evaluated with the program's types (an `int` is 16 bits on the W65C816, 32 on the
 65C64): names (locals, then
-`this`'s members, statics and globals, enumerators), `. -> [] * &`, casts, `sizeof`, and the arithmetic,
+`this`'s members, statics and globals, enumerators); `. -> [] * &`; casts; `sizeof`; and the arithmetic,
 comparison and logical operators.  Functions aren't called and nothing is assigned.  A suffix formats the
 result as Visual Studio's do: `,x` hexadecimal, `,d` decimal, `,s` a string alone, `,10` a pointer as an
 array of 10.
@@ -166,8 +166,8 @@ program (`<program>.debug`), whose line table binds a line's breakpoint to the a
 - in the configuration's own program, in its [breakpoint space](#breakpoint-spaces);
 - in what is loaded with it (the boot loader's ROM), in every space;
 - in the kernal on the card, `OS.SYS`, in its own breakpoint space and every process: from another
-  solution of the workspace that builds an image onto the card, or from a `<Lines>` of the
-  configuration ([Building Programs](../compiler/building.md));
+  solution of the workspace that builds an image onto the card, or from its card file's `<Program>` with
+  `Lines` ([Debugging an HCP65 program](building.md#debugging-an-hcp65-program));
 - in a program of another solution of the workspace that the kernal runs from the card, in that
   program's own process, and only while it runs;
 - in a driver the kernal loads, once it is loaded, wherever it was loaded.
@@ -207,8 +207,8 @@ given, in low banks too) stops it too.
 ### Breakpoint spaces
 
 The HCP65's kernal and the programs it runs share addresses, so the emulator keeps breakpoints in
-**spaces**: "Kernel" and "User".  A build configuration's Breakpoint space says which its program's
-breakpoints go in; empty, they stop in every space.
+**spaces**: "Kernel" and "User".  A run configuration's `BreakpointSpace` says which its program's
+breakpoints go in; left out, an executable's go in User and a module's or an image's in Kernel.
 
 ### A program the kernal runs
 
@@ -221,9 +221,9 @@ can be given, and goes on.  That stop isn't shown.
 
 The kernal isn't loaded by the IDE: the boot loader reads it from the card.  Its line table is only
 right if the card's `OS.SYS` is the one that was built, so when debugging starts the IDE compares
-them (a `<Lines>` says which file on the card with its `CardPath`).  If they differ, the Build tab
-says that the card's `\OS\OS.SYS` isn't the one built and its source lines may be wrong; if the
-card hasn't one, that the source lines aren't of what runs.  Debugging goes on either way.
+them (the card file's `<Program>` says which file on the card with its `Path`).  If they differ, the
+Build tab says that the card's `\OS\OS.SYS` isn't the one built and its source lines may be wrong;
+if the card hasn't one, that the source lines aren't of what runs.  Debugging goes on either way.
 Debugging the kernal's own configuration once puts the one built on the card.
 
 ## Debugging a coprocessor program

@@ -45,7 +45,7 @@ constants and the fixtures several areas use are `IDEChecks.py`'s.  The checks r
 The script's steps (`HCP65_IDE_DEBUG`, [`CIDEScript`] in `IDEScript.cpp`) move the caret, select text, run commands and
 refactorings, press keys, and print the IDE's state: menus, keys, tabs, files on disk, the status line.  A dialog the IDE
 shows is answered with the button named in `DIALOG_ANSWER`, and can be typed into first with `DIALOG_KEYS`.
-A step the IDE can't read, a name it has no step for or an argument that isn't what the step takes, prints
+A step the IDE can't read, a name it has no step for or an argument that isn't what the step takes prints
 `Script step <step>: <what is wrong>`, and fails its check unless the check expects that line.
 
 A check waits for what it needs, not for a time: `built` (no build running), `analysed` (no Analyse Solution
@@ -59,13 +59,14 @@ and taken back), `placesshown` (usages, the Project tab's problems and bookmarks
 are now), `completed` (no completion list waiting for its parse), `claudedone` (no Claude request running)
 and `diskfile:<name>` (the file, named from the first solution's folder, on the disk) each hold the script until that
 is so.  `stopped` and `settled`, and the debugger's steps that wait for a stop (`stop`, `over`, `out`, `continue`, `restart`,
-`toggle`), with no debugging session to stop say so and end at once.  What checks one of the
-IDE's own delays waits it out by name, `waitdelay:<name>` (`tip`, `caretusages`, `userfile`, `recent`, `navigation`,
-`bookmarks`, `doubleclick` (the next press a click of its own), `recolour` (an edited text given to the edits
-thread), or `edits` for `EDITS_DELAY`'s), the IDE's constant and a margin.  `wait:<ms>` is left for what has nothing
-to wait for.  What goes on beside a long piece of work is checked by making it longer: `ANALYSIS_DELAY` holds Analyse
-Solution's first run (the index held) and `BUILD_DELAY` an HCP65 build, each that many milliseconds, unless cancelled;
-`printanalysis` says whether a run is going and whether Analyse Solution and Build > Cancel are offered.  A check whose IDE runs past 300 s fails, timed out.
+`toggle`), with no debugging session to stop say so and end at once.  A check of one of the IDE's own delays waits it
+out by name with `waitdelay:<name>` (`tip`, `caretusages`, `userfile`, `recent`, `navigation`, `bookmarks`,
+`doubleclick` (the next press a click of its own), `recolour` (an edited text given to the edits thread), or `edits` for
+`EDITS_DELAY`'s), which waits the IDE's constant and a margin.  `wait:<ms>` is left for what has nothing to wait
+for.  What goes on beside a long piece of work is checked by making it longer: `ANALYSIS_DELAY` holds Analyse Solution's
+first run (the index held) and `BUILD_DELAY` an HCP65 build, each that many milliseconds, unless cancelled;
+`printanalysis` says whether a run is going and whether Analyse Solution and Build > Cancel are offered.  A check whose
+IDE runs past 300 s fails, timed out.
 
 With `HCP65_IDE_VERIFY_REDRAW`, `HCP65_IDE_VERIFY_LAYOUT` or `HCP65_IDE_VERIFY_PRESENT` set, every paint, layout or
 present is checked as well, and one that went wrong fails its check.
