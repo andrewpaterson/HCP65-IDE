@@ -27,8 +27,8 @@ declaration; an enumerator can leave out its enum; a file is named by the end of
 
 A reference that names nothing is an error, underlined and in the Problems tab, as the website's build fails on
 it.  A plain code span that names a real symbol is a warning: it could be a reference.  A keyword isn't one, even where
-a header `#define`s it (`__cdecl`, `restrict`).  A span that isn't C++ but looks like it is written with a language,
-`` `#!text abs` ``.
+a header `#define`s it (`__cdecl`, `restrict`).  A span that isn't C++ but looks like C++ is written with a
+language, `` `#!text abs` ``.
 
 What the open solutions don't have (a kernal structure named in a compiler page while only the IDE's solution is
 open) is looked up in the website's symbol table, which its build keeps in `.symbols` beside its `mkdocs.yml`:
@@ -91,8 +91,8 @@ on the preview's scroll bar, the current one selected and scrolled to, and Enter
 through them in page order.  The preview can't be edited, so Replace (Ctrl+R) opens Find there, and In Selection isn't
 shown.  Change the layout with the bar open and it searches what is shown.
 
-It shows what the website's pages use: headings, paragraphs with bold, italic and code, lists, tables (the raw HTML
-`<table>` too), code blocks, quotes, admonitions, collapsible blocks, pictures, rules and mermaid flowcharts, drawn
+It shows what the website's pages use: headings; paragraphs with bold, italic and code; lists; tables (the raw HTML
+`<table>` too); code blocks; quotes; admonitions; collapsible blocks; pictures; rules; and mermaid flowcharts, drawn
 as boxes and arrows.  Other raw HTML is shown as its source.  The colours are the IDE's: a ```` ```cpp ```` block is
 coloured as the editor colours C++; a reference is in the colour of what it names, or the error colour when it names
 nothing, as is a link to a page the website hasn't.

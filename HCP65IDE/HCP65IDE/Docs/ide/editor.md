@@ -83,9 +83,9 @@ puts both at the caret and the caret between them.
 
 ### Extend and Shrink Selection
 
-Ctrl+W grows the selection to the smallest piece of code round it that is bigger: the word, then the
-inside of the quotes or brackets, then them with their quotes or brackets, the expression, the
-statement, the line without its indent, whole lines, the block, the function, the whole file.  The
+Ctrl+W grows the selection to the smallest piece of code round it that is bigger: the word; then the
+inside of the quotes or brackets; then that with its quotes or brackets; the expression; the
+statement; the line without its indent; whole lines; the block; the function; the whole file.  The
 pieces come from the C++ parse of the file as well as from its text, so `pcTank->Fill(2)` grows from
 `Fill` to `Fill(2)` to the whole call.  If the file has changed since it was last parsed, Ctrl+W parses
 it there and then.  Ctrl+Shift+W goes back the way it came, until the selection is changed some other
@@ -138,7 +138,7 @@ and C++ file in it; the files it changes are left changed, for Save All.
 |---|---|
 | Indenting | A tab for each brace a line is in.  `case` and `public:` are level with their `switch` and `class`; a `#` line is at the margin. |
 | Braces | A `{` that ends a line of code goes on a line of its own.  A body on one line, `{ return mi; }`, stays. |
-| Spaces | One after a comma and a `for`'s `;`, between `if`, `for`, `while`, `switch` or `return` and its bracket, and each side of `=`, `==`, `!=`, `<=`, `>=`, `||`, `+=` and the like, and of a binary `+ - / % | ^` written with none. |
+| Spaces | One after a comma and a `for`'s `;`; between `if`, `for`, `while`, `switch` or `return` and its bracket; each side of `=`, `==`, `!=`, `<=`, `>=`, `||`, `+=` and the like; and each side of a binary `+ - / % | ^` written with none. |
 | Columns | A run of declarations (a function's locals, a class's fields and member functions) has its names in one column, reached with tabs: the column they share already, or with none the commonest first tab stop after a type.  A declaration on its own is a run of one: its name goes to the first tab stop after its type.  A type too long for the column has one tab after it.  A `*` goes against its type: `char* sz`.  A macro's call with no `;` on a line of its own (`CONSTRUCTABLE(CFoo)`) ends its statement. |
 | Banners | In a source file, a function of several lines with no comment over it gets the [Definition Banner](templates.md) template's, two blank lines above. |
 | Line ends | White space at a line's end goes, but for a line comment's after a backslash, which would otherwise make the next line part of the comment. |
@@ -165,7 +165,7 @@ type wanted where the caret is.
 |---|---|
 | After `x.` or `x->` | The fields and functions of what `x` is, its base classes' after its own. |
 | After `N::` | What the class, enum or namespace `N` declares; after `::` alone, what is outside any scope. |
-| On a name by itself | What is in scope: the function's parameters and local variables, the class's members, what the namespaces round the caret and the scope outside any declare, an enum's enumerators, then the language's words. |
+| On a name by itself | What is in scope: the function's parameters and local variables; the class's members; what the namespaces round the caret and the scope outside any declare; an enum's enumerators; then the language's words. |
 | In an `#include`'s name | The folders and headers of the directories it is looked for in. |
 | After `goto` | The labels of the function. |
 
@@ -254,8 +254,8 @@ for its type.  Where no type is known to be wanted, or nothing has it, the statu
   [The preview](documentation.md#the-preview).
 - **TODO items.**  A comment's part that matches a TODO pattern is coloured, to the comment's end on
   its line.  See [TODO](navigation.md#todo).
-- **Marks on the scroll bar.**  Find's matches, bookmarks, changed lines and usages kept highlighted
-  each mark where they are in the file; press the scroll bar at one to go there.
+- **Marks on the scroll bar.**  Each of Find's matches, bookmarks, changed lines and the usages kept
+  highlighted is marked where it is in the file; press the scroll bar at one to go there.
 
 ![The usages of CPoint::Sum with the caret on its name: its definition and its call in Area highlighted](images/editor-usages.png)
 

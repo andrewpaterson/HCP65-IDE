@@ -3,8 +3,8 @@
 ## Move to Namespace
 
 Refactor, **Move to Namespace...** (and Alt+Enter; it has no key, as IntelliJ's has none): what the caret is on goes to
-another namespace, a new one, or the global namespace.  It takes a class, struct, union or enum, a typedef or alias, a
-function, a variable, a class, function, alias or variable template, or a namespace itself, at namespace scope.
+another namespace, a new one, or the global namespace.  It takes a class, struct, union or enum; a typedef or alias; a
+function; a variable; a class, function, alias or variable template; or a namespace itself, at namespace scope.
 
 ### The dialog
 
@@ -120,8 +120,8 @@ so nothing changes.
 
 ### Refused
 
-What is declared in an unnamed or inline namespace, a class's member, and a function's own declarations; and what a
-declaration of is a friend's, in a class, or in an `extern "C"` block, which would be moved with it.
+What is declared in an unnamed or inline namespace, a class's member, and a function's own declarations; and anything
+one of whose declarations is a friend's, in a class, or in an `extern "C"` block, which would be moved with it.
 
 ## Move to File in a namespace
 

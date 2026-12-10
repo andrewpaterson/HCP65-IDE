@@ -24,7 +24,7 @@ Extracting main's two calls of `Init` as `InitShapes`: before, the dialog, and a
 
 ### What it is given and gives back
 
-It works out from how the selection uses the function's variables and parameters:
+It works out what to pass and return from how the selection uses the function's variables and parameters:
 
 - one the selection reads is a parameter;
 - one it changes that is used afterwards is what it returns (`iSum = Sum(iA, iB);`); if there is more than one of

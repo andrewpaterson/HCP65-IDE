@@ -106,10 +106,10 @@ that use the library can't all be known (question 13).
 
 A `//noinspection Name` comment keeps a finding out of the next run.  It applies to the declaration or statement
 whose first token follows it: a finding anywhere in that span, from its first token to its last, is suppressed.  So
-a comment on its own line covers what comes below it, other comments between them, and a comment at a line's end
-covers the next line's declaration, not its own line's.  Several names are separated by commas (`//noinspection UnusedLocal, UnusedStaticFunction`).  This is
-IntelliJ IDEA's comment (question 3, decided 2026-11-29).  The summary counts the suppressions, so a run shows how
-many findings were silenced.
+a comment on its own line covers what comes below it, even with other comments between them, and a comment at a
+line's end covers the next line's declaration, not its own line's.  Several names are separated by commas
+(`//noinspection UnusedLocal, UnusedStaticFunction`).  This is IntelliJ IDEA's comment (question 3, decided
+2026-11-29).  The summary counts the suppressions, so a run shows how many findings were silenced.
 
 The comments come from the preprocessor's list of them ([`CSourceFile::GetComments`]).  The index keeps only those
 that start `noinspection` ([`SCPPIndexSuppression`]: the file, the names, and the span of the outermost syntax node
@@ -169,7 +169,7 @@ The check:
 Boilerplate is a declaration that sets nothing (`CChars sz;`) or a call with no arguments of a local's function
 (`sz.Init();`, `sz.Kill();`): once locals are renamed every function's is alike.  It doesn't start a run or count
 towards its six statements or a body's 30 tokens.  A literal may be another of its kind, as Find Duplicates' option
-lets it (the user, question 2, 2026-12-07), but a copy with a place in a test must have the same literals (question
+lets it (my decision, question 2, 2026-12-07), but a copy with a place in a test must have the same literals (question
 3, [`CDuplicatedCode::KeepTestsLiterals`]): a test written again with other values is how tests are written.
 [`CDuplicatedCode::SetLiteralsFree`]`(false)` wants them the same everywhere.
 
@@ -205,8 +205,8 @@ file; a name two enums have is neither's.  A macro is one the index has.
 
 The check groups the tests of three or more values with the same set.  A group of two places, or three when they are
 all in one file, is reported at each place.  A helper is a function whose body is the test (`return e == A || ...;`,
-in brackets or not, or a switch with that case group and perhaps a `return` after it).  One other files can call (a
-class's member, or one a header defines) is preferred; the others are told to call it, and another helper of the same
+in brackets or not, or a switch with that case group and perhaps a `return` after it).  A helper other files can call
+(a class's member, or one a header defines) is preferred; the others are told to call it, and another helper of the same
 set is one to keep or remove.  Sets of characters are compared only within one folder (S6: two libraries testing for
 the same punctuation share no knowledge), but a helper other files can call is named to every folder's places: that
 is how BaseLib's [`CTextNavigation::IsWhitespace`] is found written out across the IDE.
@@ -216,7 +216,7 @@ sample of 20 read: 14 real, 4 real but small, 2 matched wrongly (a `//` test, `c
 test of `c`; the rule about the other operator came from them).  None was right as it was.  The most: `' ', '\t',
 '\n', '\r'` written out about 30 times where [`CTextNavigation::IsWhitespace`] is; "a variable, field or
 parameter" ([`CPPSK_Variable`], [`CPPSK_Field`], [`CPPSK_Parameter`]) 7 times; a type checker's error path repeating the
-operators [`CCPP65Types::Operation`] allows.  A Warning since 2026-12-07: the user promoted it after the sample (18 of 20 read real).
+operators [`CCPP65Types::Operation`] allows.  A Warning since 2026-12-07: I promoted it after the sample (18 of 20 read real).
 
 Not done: near sets (one value more or less; S6 found none of those read was drift), tables (array initialisers are
 outside bodies, which the index keeps only for functions), and helpers that skip a set in a loop
@@ -237,7 +237,7 @@ left 19; of the 12 sampled enums still reported, 6 are real (the FAT types' cons
 dock side's geometry, the 65C64's register widths) and 5 small, and the one right as it is is [`TRISTATE`], a result.
 The size of an enum doesn't separate them (enums of 4 values were both).  Review.
 
-A result's type is left out (the user, question 5, 2026-12-07): an enum more functions return than fields, locals,
+A result's type is left out (my decision, question 5, 2026-12-07): an enum more functions return than fields, locals,
 parameters, globals and aliases declare together (the index's [`CPPUT_Function`] places against the others).
 [`TRISTATE`] is returned 533 times against 320; of the other enums listed, the most returned, [`EDockSide`], is 14
 against 63.  Left: 1 and 18.  Its own files stay those of its file's name (question 6: other files count).
@@ -292,12 +292,12 @@ reader found the first version reporting such a counter.
   its name.
 - **UnusedParameter**: a parameter whose container is a function (a parameter of a declaration that isn't a
   definition has its class or none) and that has no reference.  Not when something else sets the signature: a
-  virtual function or an override ([`CCPPIndex::FindOverrides`]), a function whose address is taken (a reference that
-  isn't a call), `main`; an overload with as many parameters (`CObjectsGuard(const void*)` beside
+  virtual function or an override ([`CCPPIndex::FindOverrides`]); a function whose address is taken (a reference that
+  isn't a call); `main`; an overload with as many parameters (`CObjectsGuard(const void*)` beside
   `CObjectsGuard(const CObjects*)`: the type picks it); a member whose name and parameters another class has and
   whose same parameter, by position, that class's definition uses (a template's or a macro's contract,
   `Load(CFileReader*)`); a function type's parameter, `void (M::*)(int x, int y)` (its name is in the function's
-  key).  The shared-signature rule was narrowed to "and uses it" on 2026-12-07 (the user, question 9): a parameter no
+  key).  The shared-signature rule was narrowed to "and uses it" on 2026-12-07 (my decision, question 9): a parameter no
   class with the signature uses is reported in each.  It changed no count (12 and 116): every shared signature it
   hid has a class that uses the parameter, so [`CClasses::Init`] is still hidden, as seven other `Init(CObjects*)`
   use theirs.
@@ -313,7 +313,7 @@ debug overload's parameter, an empty uncalled function's), 5 right as they were 
 overload's type, a `Load` contract) and 1 wrong (the counter read in a test); the rules above remove those 6.  All
 11 private members read were real: a stub class whose functions nothing calls, five fields only ever assigned, an
 uncalled function.  After the rules: 5, 11 and 0 in HCP65-IDE; 56, 100 and 11 in CommonLibraries.
-UnusedPrivateMember and UnusedLocal are Warnings (UnusedLocal since 2026-12-07: the user promoted it, question 8);
+UnusedPrivateMember and UnusedLocal are Warnings (UnusedLocal since 2026-12-07: I promoted it, question 8);
 UnusedParameter is Review.  A reader found one of the parameters
 to be a bug rather than a leftover: [`CTypeParser::Parse`] takes `cOpen`, `cSplit` and `cClose` and passes none of
 them on to the vector parsers.
@@ -325,9 +325,9 @@ solution's to call, so is UnusedLibraryFunction's, said as "nothing in this solu
 are the C and C++ items of the projects that aren't static libraries ([`CWorkspaceIndex::GetProgramFiles`], as
 [`CBuildWorkspaceSolution::IsApplication`] tells them apart); the IDE and `hcp65index` give them to the run
 ([`CAnalysis::AddProgramFile`]).  A function is judged at its first declaration, else its definition.  A static or
-private one is UnusedStaticFunction's or UnusedPrivateMember's; a virtual function or an override, a constructor,
-destructor or operator ([`CAnalysis::IsSpecialMember`]), an `extern "C"` one (assembly may call it), one a macro
-writes and `main` aren't judged.
+private one is UnusedStaticFunction's or UnusedPrivateMember's; a virtual function or an override; a constructor,
+destructor or operator ([`CAnalysis::IsSpecialMember`]); an `extern "C"` one (assembly may call it); one a macro
+writes; and `main` aren't judged.
 
 The index misses calls: through a [`Ptr`] (`pTick->SetSnapshot(...)`), through a getter's result
 (`GetGitStatus()->QueueChange(...)`), and those a macro or an `#include` in a body writes.  The first run listed 36
@@ -344,14 +344,15 @@ where `TestArrayVoidPtr` was meant), 3 kept on purpose (a unit the test compiles
 of a family the others are bound from), 1 called under `#ifndef _DEBUG`, 1 whose address a macro's global
 initialiser takes (the index doesn't see it); of 10 libraries' functions, 3 real and 7 of families whose other
 members are used (the vectors' `Vec2`, `Vec3` and `Vec4` functions, `PutKeyShort` beside `PutKeyInt`, the
-trigonometry).  Searched in HCP65, HCP65-IDE, LogiCim and HCP65-Sculpt too, none of the ten had a caller.  Both
-checks are Review.
+trigonometry).  None of the ten had a caller in HCP65, HCP65-IDE, LogiCim or HCP65-Sculpt either.  Both checks are
+Review.
 
-A family is reported once (the user, question 11, 2026-12-07): UnusedLibraryFunction's functions of one scope whose
+A family is reported once (my decision, question 11, 2026-12-07): UnusedLibraryFunction's functions of one scope whose
 names are the same without their type words (`Int`, `Short`, `Long`, `Float`, `Double`, `Vec`, `Size` and the like) and
 digits are one finding at the first of them, naming each; a family with one unused function is reported as itself.
-The family is the name's alone, not the parameters', so overloads are one too.  CommonLibraries' 826 became 603, 42 of
-them families (the vectors' [`Float64Vec2Lerp`] to [`Float64Vec4Lerp`], [`CIndexAccess`]'s [`CIndexAccess::PutKeyShort`] and
+The family is the name's alone, not the parameters', so overloads are one too.  A later run than the one above found 826
+in CommonLibraries (where that one found 798); by family they became 603, 42 of them families (the vectors'
+[`Float64Vec2Lerp`] to [`Float64Vec4Lerp`], [`CIndexAccess`]'s [`CIndexAccess::PutKeyShort`] and
 [`CIndexAccess::PutKeyLong`]).  A free family can span files: [`SwapInt16`] and [`Float64Vec2Swap`] are one.
 
 Not done: names in global initialisers, and a second configuration's calls.
@@ -562,13 +563,13 @@ action's bool, and 7 the builder families).  Measured 2026-12-07 (Release): 51 i
 
 ## FieldNeverWrittenAfterInit
 
-AnalysisPlan.txt S1 (Cotroneo's ImmutableField): a field that is read but only ever set where its object starts, its
-default initialiser, a constructor or an `Init`, `Clear`, `Reset` or `Zero` member, always to the same constant: a
+AnalysisPlan.txt S1 (Cotroneo's ImmutableField): a field that is read but only ever set where its object starts (its
+default initialiser, a constructor or an `Init`, `Clear`, `Reset` or `Zero` member), always to the same constant: a
 constant kept in every object.  Java's and IntelliJ's form, a field that could be `final`, doesn't fit the house's
-`Init` and `Kill`: a field set from `Init`'s parameters can't be `const` here, and most fields are.  So only the
-constant is reported, and the fix is `static const` or a `#define`.  It is DeadOption's reading of writes with two
-changes ([`CDeadOption::IsOptionType`], [`CDeadOption::IsOnlyInInit`]): any type but `bool` and the enums (those are
-DeadOption's), and every write where the object starts, none after.  Measured 2026-12-07 (Release): none in
+`Init` and `Kill`: a field set from `Init`'s parameters can't be `const` here, and most fields are set so.  So only
+the constant is reported, and the fix is `static const` or a `#define`.  It is DeadOption's reading of writes with
+two changes ([`CDeadOption::IsOptionType`], [`CDeadOption::IsOnlyInInit`]): any type but `bool` and the enums (those
+are DeadOption's), and every write where the object starts, none after.  Measured 2026-12-07 (Release): none in
 HCP65-IDE; 2 in CommonLibraries, both real: [`CNativeSoundMixer`]'s dropped frames, which nothing counts, so
 `NumDroppedFrames` is always 0, and [`CPPBlockSet`]'s `miColumn`, always 0.
 
@@ -579,7 +580,7 @@ AnalysisPlan.txt S3 K4 (Fowler's Long Parameter List): a function of eight param
 there are two or more.  S6's rules: a virtual family is reported once, at its base ([`CLongParameterList::IsOverride`]:
 a member whose class another member of its family has among its derived classes is left out); a function whose
 parameters are all of one type, each name ending in a digit, is one value written out (a matrix's `f11` to `f33`, a
-determinant's `a1` to `c3`) and is left out.  S6's ranking (Init functions that only copy their parameters lower, two
+determinant's `a1` to `c3`) and is left out.  S6's ranking (Init functions that only copy their parameters lower; two
 or more bools or out parameters, or ten or more, higher) isn't built: findings have no rank, so the bools are named
 in the message instead.  Measured 2026-12-07 (Release): 23 in HCP65-IDE, 136 in CommonLibraries (35 in tests).  Of
 20 read, 11 real (parameters a struct already holds, [`SIRInstruction`] and [`STextParserConfig`]; the float printer's
@@ -718,7 +719,7 @@ block is reported once, through its largest repeated part; what is left is repor
 [`REPEATED_EXPRESSION_MOST_PLACES`]. One finding a group, at its first place in file and line order.
 
 Measured 2026-12-08 (Release, as NearDuplicate): 332 and 745 groups at first. Two samples of 20 read: 8, 6, 3, 3
-(TP, weak, idiom, tool) in HCP65-IDE, 7, 4, 9, 0 in CommonLibraries. The tool errors were overlapping places in one
+(TP, weak, idiom, tool) in HCP65-IDE; 7, 4, 9, 0 in CommonLibraries. The tool errors were overlapping places in one
 run of parallel-array writes; the readers saw one copied block (a dialog's list and buttons) reported four times
 through its pairs, and groups of eight places or more as the house's way (Class()'s fields, VisitFields, a status
 message, a matrix's cells). With those three rules: 256 and 574, and of the samples left 9 real, 9 small, 7 idiom
@@ -744,8 +745,8 @@ overlapping a place already reported ([`CRepeatedPattern::FindPatterns`]). One f
 
 Measured 2026-12-08 (Release, as NearDuplicate): 63 and 192 at first. A sample of 20 read: 4, 5, 10, 1 (TP, weak,
 idiom, tool); the idioms were one function called four times and the compiler's builtins. With three names or more
-and no builtins, 49 and 138; a second sample of 20: 6, 4, 9, 1, the idioms an error logged with its ToString calls,
-a loop's NumElements and Get, and a call in another's arguments read as the step after it, and the tool error a
+and no builtins, 49 and 138; a second sample of 20: 6, 4, 9, 1; the idioms an error logged with its ToString calls,
+a loop's NumElements and Get, and a call in another's arguments read as the step after it; and the tool error a
 fourth call far from the other three. With ToString calls left out and the calls in one block, 34 and 85, and of
 that sample 11 left: 5 real, 2 small, 3 idiom, 1 wrong (64%, 45% strictly). What it found includes the test of
 whether the active tab's editor has the focus written out in [`CIDEBreakpoints::FindCaretBreakpoint`] and four
@@ -783,9 +784,9 @@ names for a declaration's parameters ([`CInconsistentDeclarationParameterName::R
 the name to its ), across lines, comments left out). Each parameter's name is its last word, if a word of a type
 comes before it, its default value and array bounds left out, or a function pointer's word after its (*
 ([`CInconsistentDeclarationParameterName::ReadParameterName`]). The names are compared by position: a parameter
-either leaves unnamed, a list whose count differs and a macro's declaration aren't compared, nor names differing only
-in their prefix or case (iLen and uiLen, pcinterruptVector). One finding a declaration, at it, naming the names that
-differ and the definition's.
+one of them leaves unnamed, a list whose count differs and a macro's declaration aren't compared, nor names differing
+only in their prefix or case (iLen and uiLen, pcinterruptVector). One finding a declaration, at it, naming the names
+that differ and the definition's.
 
 Measured 2026-12-08 (Release, as NearDuplicate): 1 and 331. Of 20 read, none misread: 3 real, where the header's name
 is wrong ([`CFileHeader::IsWriterVersion`]'s copied from IsEngineVersion beside it, [`CIndexTreeNode::SetDeletedNode`]'s
@@ -838,11 +839,11 @@ Review.
 
 HeaderIncludeCycle, LayerViolation and IncludeHygiene read the files' #includes as Optimise #includes does, so the
 command and the IDE agree. That reading is IndexLib's ([`IndexLib/WorkspaceIncludes.h`], moved from the IDE's
-[`CIDEIncludes`] and code model, and the text helpers it needs to [`IndexLib/SourceText.h`]): a file's #includes and the
-file each finds, through its project's include directories ([`CWorkspaceIndex::FindIncludesIn`]), what a file needs of
-others ([`CWorkspaceIndex::FindNeeds`]) and which file #includes which ([`CIncludeGraph`]). The checks need the
-workspace the index was made from and the files' texts, which the bare index hasn't: [`CAnalysis::SetWorkspace`] gives
-them (the IDE its code model and its editors' texts, `hcp65index` the disk's, [`CDiskFileTexts`]), and
+[`CIDEIncludes`] and code model, and the text helpers it needs moved to [`IndexLib/SourceText.h`]): a file's #includes
+and the file each finds, through its project's include directories ([`CWorkspaceIndex::FindIncludesIn`]); what a file
+needs of others ([`CWorkspaceIndex::FindNeeds`]); and which file #includes which ([`CIncludeGraph`]). The checks need
+the workspace the index was made from and the files' texts, which the bare index hasn't: [`CAnalysis::SetWorkspace`]
+gives them (the IDE its code model and its editors' texts; `hcp65index` the disk's, [`CDiskFileTexts`]), and
 [`CAnalysis::GetIncludeGraph`] makes the graph they share. Without them the checks find nothing. The command runs with
 the index's mutex held, so they ask [`CWorkspaceIndex::FindNeedsHeld`].
 
@@ -881,9 +882,9 @@ file of the projects', credits each need to the #include that brings it first ([
 for a thing of no project's (the compiler's headers), to each #include that reaches a <> one
 ([`CIncludeGraph::ReachesOpaque`]). An #include with no credit, whose header has no macro the file uses
 ([`CIncludeGraph::FindUsedMacro`]), is reported ([`CIncludeHygiene::InspectIncludes`]): these are Optimise #includes'
-parts, so the command and the check agree. Not a <> one, one inside an #if, one that finds nothing, a source file's of
-its own header, nor any in a header that is only #includes and its guard ([`CIncludeHygiene::IsUmbrellaHeader`]: it
-gathers others for its #includers) or that its solution's settings name an exported header, nor any in the solution's
+parts, so the command and the check agree. Not a <> one; one inside an #if; one that finds nothing; a source file's of
+its own header; any in a header that is only #includes and its guard ([`CIncludeHygiene::IsUmbrellaHeader`]: it
+gathers others for its #includers) or that its solution's settings name an exported header; nor any in the solution's
 test data ([`CWorkspaceIndex::IsExported`], [`CWorkspaceIndex::IsTestData`]; IncludesPlan.txt B3, B4). A name a
 macro's body gives its expansions is a need of the macro's file (C2), and one the file only writes (a macro never
 expanded, code an #if leaves out) keeps the #include that brings it, as in Optimise #includes. An #include in a header that its #includers needed is still reported:
@@ -931,7 +932,7 @@ or LockShared holds it, its Unlock lets it go, unless another Unlock of it comes
 early in a branch).  A field read or written (assigned, or the object of a `.` call not named as a getter's) on two
 threads, written on at least one, with no lock held at both, is reported at its declaration, naming both places
 (RacerD's rule); only for a class that has a lock field, or a base with one, or whose field is used under a lock
-(RacerD's too: the user, 2026-12-08).  A field used on one thread is reported if it is under a lock in three places
+(RacerD's too: my decision, 2026-12-08).  A field used on one thread is reported if it is under a lock in three places
 or more and without it in a third as many or fewer (Engler's N of M).  Init, Kill, constructors and destructors are
 left out.
 
@@ -955,13 +956,13 @@ wait for a thread.
 Measured 2026-12-08 (Release): ThreadRole and SharedPool find nothing at HEAD in the IDE, the emulator, Sculpt or
 LogiCim; daddfae~1 reports F1, CIDEExpressionTyper::Job waiting for Edits through SetHeaderText and
 WaitForEditedFiles.  LockConsistency found 290 in the IDE and 199 in the emulator at first: the template calls left
-63 and 81 (the dialogs had been put on Edits through [`OMalloc`]), the classes without a lock 6 and 24, the early Unlock
-21, a call through a pointer not being a write 19, and the tests 15.  987f092~1 reports F6 (mcProjectFiles and
+63 and 81 (the dialogs had been put on Edits through [`OMalloc`]); the classes without a lock 6 and 24; the early Unlock
+21; a call through a pointer not being a write 19; and the tests 15.  987f092~1 reports F6 (mcProjectFiles and
 mbProjectFiles).  Of the 21 left at HEAD, 18 are kept safe by order, the reader's thread waited for or not yet started
 (W13's shape, suppressed saying why: the IDE's edited files and edits jobs, the emulator's runner settings and the
-video board, changed by the window only in a reset with the runner paused), 2 are real (the emulator's sound mixer
+video board, changed by the window only in a reset with the runner paused); 2 are real (the emulator's sound mixer
 reading the audio board's rate while it is reset, and its screen reading the video board's frame count without the
-frame lock; both fixed since, HCP65 cc57361) and 1 wrong (a query's own field read before the index's lock is
+frame lock; both fixed since, HCP65 cc57361); and 1 wrong (a query's own field read before the index's lock is
 taken).  Review.
 
 Measured again 2026-12-08 with order and the wait under a lock (Release), every LockConsistency suppression taken out
@@ -972,7 +973,7 @@ wrong one.  A device's [`CHCP65Device::mpcHCP65`] came out once [`OMalloc`]'s ca
 ([`CThreadModel::AddInitCalls`]: the call is made from OMalloc's place to the Init of the class in its `<>`), so the
 app's Init is seen to run before the runner starts; nothing else changed.  The video board's nine stay suppressed, for
 another reason: the processor writes the board's registers through [`CHCP65Device::Write`], which has more overrides
-than are followed, so [`CHCP65Registers::Write`] reads as the window's (left so, the user, 2026-12-08).  A race
+than are followed, so [`CHCP65Registers::Write`] reads as the window's (left so: my decision, 2026-12-08).  A race
 planted in the emulator (a key press writing the board's line) was found, after a fix: a wait for Window had read as
 Window quiet.
 987f092~1 still reports F6.  The wait under a lock finds nothing in the four programs; one planted in the IDE (the
@@ -1004,7 +1005,7 @@ the index to be made and for the open files' edits to be in it, and [`CIDECodeMo
 
 TestInspectionLib tests the run and each check on indexed text.  Every check names places alike
 ([`CAnalysis::AppendPlace`], [`CAnalysis::AppendOtherPlaces`], [`CAnalysis::ComparePlaces`]): DuplicatedCode found
-the second check's copy of the first's.  The IDE checks `analyse`, `analyse-last-run`,
+the second check's copy of the first's.  The IDE's checks `analyse`, `analyse-last-run`,
 `analyse-duplicated` and `analyse-edited` (building) run the command on a copy of `Checks/Input/Analysis`: its
 findings, a suppression, a last run's counts read from the file, a copied body and an edit that makes it differ, and a
 comment typed and not yet saved.

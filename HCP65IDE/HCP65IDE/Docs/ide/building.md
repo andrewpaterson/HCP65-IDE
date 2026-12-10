@@ -23,9 +23,9 @@ solution configuration ("Release|MSVC-x86") whose projects' files, include direc
 with.  Its name is its configuration and platform either side of a `|`, as Visual Studio names them:
 `Release|HCP65C816`.  Each toolchain has a platform of its own: `HCP65C816` and `HCP65C64` for the HCP65 compiler,
 `GCC-x64` for GCC; an MSVC configuration has the solution's.  A solution's platforms are names of its own, and
-these solutions call Visual Studio's `MSVC-x86` and `MSVC-x64`, each building its projects' `Win32` or `x64`
-configurations, which keep those names; a solution that calls them `Win32` and `x64`, as Visual Studio does
-itself, is read the same.  A name with a platform these once had (`Release|W65C816`, `Release|65C64`,
+the Codaphela solutions call Visual Studio's `MSVC-x86` and `MSVC-x64`, each building its projects' `Win32` or
+`x64` configurations, which keep those names; a solution that calls them `Win32` and `x64`, as Visual Studio does
+itself, is read the same.  A name with a platform's old name (`Release|W65C816`, `Release|65C64`,
 `Release|GCC`, and `Release|x64` where the solution now says `Release|MSVC-x64`) is still read, as the name it
 has now, in a workspace file and `hcp65build -config`.  A configuration's files are in folders named for it:
 `Output\HCP65C816\Release\`.
@@ -49,7 +49,7 @@ project has it, whichever solution configuration the build configuration names:
   options, and the build says which projects those are.  The Codaphela projects get theirs from a property sheet
   (`CommonLibraries/Common.props`), which CommonLibraries' CMake builds read too.
 
-The HCP65 compiler and GCC compile a project's source files but those excluded from the solution configuration built
+The HCP65 compiler and GCC compile a project's source files except those excluded from the solution configuration built
 (Visual Studio's Excluded From Build, on the file or on every file of a project), as MSBuild does.
 
 A solution can list a toolchain's configurations itself: a solution configuration whose platform is a toolchain's
@@ -99,7 +99,7 @@ An HCP65 configuration's:
 | Warn about overrides not declared override | Ticked to begin with: a function that overrides a base class's virtual function without `override` (or `final`) is a warning in the Build tab. |
 | Warn when a string literal becomes a char* | Each string literal given to a `char*` is a warning in the Build tab. |
 | Warn when a value becomes a narrower integer | Each value that isn't a constant converted to a narrower integer without a cast, a `long` given to an `int`, is a warning in the Build tab. |
-| Accept casts like unsigned int(3) | A cast written as a type of more than one word and brackets is accepted, as the Microsoft compiler accepts it; without it, it is an error. |
+| Accept casts like unsigned int(3) | A cast written as a type of more than one word followed by brackets is accepted, as the Microsoft compiler accepts it; without it, it is an error. |
 | C sources: void* and numbers convert as in C | For a project written in C: a `void*` becomes any object's pointer and a number an enum's value with no cast. |
 | Defines, Additional include directories, Include directories | The project's defines, and its include directories as the compiler's setting and as the project's `IncludePath`, separated by semicolons.  They add up, as g++'s do (below). |
 
@@ -133,7 +133,7 @@ defines, the include and library directories, the libraries, the warnings turned
 up as g++'s do.
 
 The page is in sections, which are the property pages' own, each under a heading that opens it and folds it away
-again.  They start folded, and a heading says how many of its settings something says ("C/C++: Optimization
+again.  They start folded, and a heading says how many of its settings are set ("C/C++: Optimization
 (3 set)"), so what a project sets can be found without opening every one.
 
 | Sections | What they have |

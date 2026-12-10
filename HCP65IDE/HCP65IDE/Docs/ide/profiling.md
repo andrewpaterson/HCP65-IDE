@@ -2,7 +2,7 @@
 
 Profile (in the Debug menu, or the toolbar's stopwatch) runs the chosen run configuration's program in its emulator,
 as Start Debugging does, and the emulator counts where the program spends its time: each function's calls and
-cycles, each source line's cycles and entries, the calls by the path of functions that made them.  Only the
+cycles; each source line's cycles and entries; and the calls by the path of functions that made them.  Only the
 program's own code is counted: on the HCP65 its process, not the kernal it calls or the other programs; a kernal's
 configuration counts the kernal's code wherever it runs, and a driver's the driver's, where the kernal loaded it,
 under whatever the run configuration runs.  The program runs on the whole emulated machine, devices and all, a

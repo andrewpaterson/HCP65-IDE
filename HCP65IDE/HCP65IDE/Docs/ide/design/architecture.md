@@ -39,8 +39,8 @@ Each feature also puts its own items in the menus: the menu bar's menus are made
 ([`CIDEEdit::CreateEditMenu`], [`CIDENavigator::CreateNavigateMenu`], [`CIDEBuilding::CreateBuildMenu`] ...), the
 editor's right-click menu by each feature's `AddEditorItems`, and Show Context Actions by each refactoring's
 `AddContextActions` ([`CIDEContextActions`]).  The other context menus are their owners' too: a results tree's is its
-pane's ([`CIDEResultsPane`], which Find and Bookmarks add commands to), a tab of output's is a [`CIDEOutputMenu`]
-that its owner adds commands to, the diff tabs share one ([`CIDEDiffs::GetDiffMenu`]), and a document tab's is the
+pane's ([`CIDEResultsPane`], which Find and Bookmarks add commands to); a tab of output's is a [`CIDEOutputMenu`]
+that its owner adds commands to; the diff tabs share one ([`CIDEDiffs::GetDiffMenu`]); and a document tab's is the
 dock's with the IDE's items added ([`CIDEContent::DocumentMenuCreated`]).  A menu item has its own click event
 ([`CMenuItem::GetClickEvent`]), so nothing in the content dispatches on which item was clicked.  View is made each
 time it opens, from the dock's tool windows ([`CIDEContent::ViewMenuOpening`]).
@@ -144,7 +144,7 @@ user sees is on [Solutions and Workspaces](../solutions.md); the startup solutio
 An MSVC or GCC build runs programs, MSBuild or g++ and make, a command at a time ([`CCommandBuild`]), each in a group
 of its own with everything it starts ([`CProcess::SetOwnGroup`]: a job object on Windows, a process group on Linux).
 Cancel asks the group to stop, a Ctrl+C on the program's console or SIGTERM, so MSBuild cancels as Visual Studio's
-Cancel does and make deletes the target it was making, then stops what is left outright after three seconds.  A
+Cancel does and make deletes the target it was making; after three seconds it stops what is left outright.  A
 program inherits ignoring Ctrl+C on Windows, so starting a group makes the IDE stop ignoring it first: an IDE (or a
 test) run from a background job, which ignores it, would otherwise start builds that never hear the request.  A build
 that ends by itself leaves what it started running: cl.exe's `mspdbsrv.exe` serves every build on the machine.
@@ -154,7 +154,7 @@ MSBuild is run with `/nr:false`, so no worker process from an earlier build does
 ## The Claude tab
 
 The Claude tab ([The Claude Tab](../claude-tab.md)) sends a request to Claude Code run headless, as GitLib runs
-git:  the user's own `claude`, signed in as they are, with their settings.  ClaudeLib does the running and reading:
+git: the user's own `claude`, signed in as they are, with their settings.  ClaudeLib does the running and reading:
 
 | Class | Does |
 |---|---|

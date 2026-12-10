@@ -59,9 +59,9 @@ works after it is converted, as the pasted name is the constant's or the functio
   macro's body uses more than once, or not at all, is worked out once by a function: a use where that argument does
   something (a call, a `++`) is shown first.
 
-Refused: a macro an `#if`, `#ifdef` or `#undef` names, one C code uses, one whose body has `#` or `##`, changes one of its
-arguments, or names something that isn't declared where the macro is; a name `#define`d more than once.  To expand a
-macro where it is used, see [Inline a macro](inline.md#inline-a-macro).
+Refused: a macro an `#if`, `#ifdef` or `#undef` names; one C code uses; one whose body has `#` or `##`, changes one of
+its arguments, or names something that isn't declared where the macro is; and a name `#define`d more than once.  To
+expand a macro where it is used, see [Inline a macro](inline.md#inline-a-macro).
 
 ## Pointers and references
 
@@ -145,9 +145,9 @@ parameter that points to its class (`CVat* pcVat`, const for a const function). 
 is named through the parameter (`pcVat->miDepth`), and `this` is the parameter; `cVat.Depth(2)` becomes
 `Depth(&cVat, 2)`, and a call from its class's own functions `Depth(this, 2)`.
 
-Refused, either way: a function named without being called, a virtual or static one, a constructor, destructor or
-operator, one defined in its class (Move Definition out of Class first) or not defined in the solution, one whose body
-changes the parameter that is to be its object.  A member function that uses what is private can't be a function: the
-compiler check stops it.
+Refused, either way: a function named without being called; a virtual or static one; a constructor, destructor or
+operator; one defined in its class (Move Definition out of Class first) or not defined in the solution; and one whose
+body changes the parameter that is to be its object.  A member function that uses what is private can't be a function:
+the compiler check stops it.
 
 The function's label in hand written assembly is changed too.

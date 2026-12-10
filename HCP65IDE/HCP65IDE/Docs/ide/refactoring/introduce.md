@@ -17,7 +17,7 @@ Find, Calculate, Create, Make or Read, given the prefix of the expression's type
 the name it shows the type and the expression, `int  =  pcTank->GetLevel()`.  It refuses a name that is taken.
 
 Where the same expression is written more than once in the function, **Replace all N occurrences** replaces
-each (but those that are assigned to).  If something in the expression is changed between the first and the last
+each (except those that are assigned to).  If something in the expression is changed between the first and the last
 of them, or the expression does something (a call, a `++`), that is shown first in Problems Detected, since the
 occurrences may not all be the same value.
 
@@ -125,8 +125,8 @@ token for token, can be given the name too (**Replace all N occurrences**).
   goes before the first of the places it replaces, since a place before it couldn't use it; where the places are in
   different namespaces, before the outermost thing of the file the first is in, where all of them see it.
 - A place where the name would be another type isn't one: a pointer type after `const` or `volatile` (`const char*`
-  is a pointer to const, a `const PChar` a const pointer), a pointer type in a declaration of several names
-  (`int* piA, iB;`), and a part of a longer type (`unsigned` of `unsigned char`).  A selection that is such a place
+  is a pointer to const, a `const PChar` a const pointer); a pointer type in a declaration of several names
+  (`int* piA, iB;`); and a part of a longer type (`unsigned` of `unsigned char`).  A selection that is such a place
   is refused.
 - A type that names a template's parameter can only be named where the parameter is: in a class template, the
   typedef is a member of the class, at the top of the class with its other typedefs (after its opening brace and

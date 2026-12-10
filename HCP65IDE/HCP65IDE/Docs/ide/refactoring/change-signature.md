@@ -23,7 +23,7 @@ Return type  [ int                          ]
 
 The parameters are a table whose cells are edited where they are.  **Add** makes a new parameter's row;
 **Remove** takes the selected one out, and **Up** and **Down** move it.  For a new parameter, **Value in calls** is what the
-calls there already are pass for it.  Under the table is the signature as it would be declared, changing as you
+calls already there pass for it.  Under the table is the signature as it would be declared, changing as you
 type.  **Refactor** isn't allowed while what is written can't be a signature, and the reason is shown.  Cancel
 changes nothing.
 
@@ -80,7 +80,7 @@ What would go wrong is listed first, and **Continue** goes ahead anyway:
 Refactor, Unify Parameter Names: the function's parameters are named in every declaration and definition as they
 are named where the caret is.  On the declaration, the definition takes the declaration's names; on the
 definition, the declaration takes the definition's; on a call, the first declaration's are used.  A definition's
-body uses the new names too.  It is Change Signature with nothing changed but the names, and the status says what
+body uses the new names too.  It is Change Signature with nothing changed but the names, and the status line says what
 was done, or that they are the same already.
 
 ## Not done

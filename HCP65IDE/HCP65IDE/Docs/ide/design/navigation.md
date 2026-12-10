@@ -71,8 +71,8 @@ Go to Source would.
 ## What a name is
 
 What is shown about a name where it is written is four features, one for each popup: [`CIDELinkInfo`] the link and
-declaration with Control held, [`CIDEQuickDefinition`] Quick Definition, [`CIDEParameterInfo`] Parameter Info and Type
-Info (one popup over the caret's line), and [`CIDEQuickDocumentation`] Quick Documentation and the tool tip over a
+declaration with Control held; [`CIDEQuickDefinition`] Quick Definition; [`CIDEParameterInfo`] Parameter Info and Type
+Info (one popup over the caret's line); and [`CIDEQuickDocumentation`] Quick Documentation and the tool tip over a
 name, which write the same text.  None has a hover or caret event to hear: each one's `Poll` ([`CIDELinkInfo::Poll`],
 [`CIDEQuickDocumentation::Poll`] ...), each window tick, asks the focus where the pointer is and whether Control is
 down, and the editor where its caret is.  The link is an underline layer of the editor's
@@ -88,7 +88,7 @@ before it to its body or semicolon; a parameter's is between the commas round it
 and is quick enough to do as the pointer moves.  The comment ([`ReadIDEComment`]) is the `//` lines directly over
 the definition, or a `/* */` comment ending directly over it, or the `//` or `/* */` after it on its line (a Doxygen
 `<` after the marks taken off), else the declaration's, without the marks, a block comment's stars down its side or a
-banner's rules; no markup is read from it (the user, 2026-12-06: no Doxygen, and comments aren't Markdown).  [`ReadIDESymbolDocumentation`] adds the documentation pages that name the symbol, from
+banner's rules; no markup is read from it (my decision, 2026-12-06: no Doxygen, and comments aren't Markdown).  [`ReadIDESymbolDocumentation`] adds the documentation pages that name the symbol, from
 the index's places of usage [`CPPUT_Documentation`], at most eight.  Twenty lookups of three symbols' documentation
 took 3 to 6 ms together (Release x64, the ModPlay workspace, files not open, 2026-11-26), so nothing is cached.
 
@@ -168,7 +168,7 @@ Hide All Tool Windows and Jump to Last Tool Window are [`CIDEToolWindows`]: "has
 window's focus in the pane, and the last tool window is found as the content ticks ([`CIDEToolWindows::Poll`]), not
 from the dock's active pane event, as the tab that comes to the front as a pane is hidden is the active pane for a
 moment.  What Hide All hid is kept, each with its dock restore place ([`SIDEHiddenToolWindow`]), until it is put
-back.  The restore place says what the window was, docked, floating or auto hidden, and WindowLib puts a hidden pane
+back.  The restore place says what the window was (docked, floating or auto hidden), and WindowLib puts a hidden pane
 back as that ([`CDockRestorer::Reopen`]), so Hide All hides floating and auto hidden windows too.  The list is kept
 in the workspace's layout file, a `<HiddenByHideAll>` tag of the IDE's own ([`CIDEToolWindows::WriteHidden`] and
 [`CIDEToolWindows::ReadHidden`], through the dock listener's [`CIDEContent::LayoutWriting`] and
@@ -183,9 +183,9 @@ repository is found with GitLib's [`FindGitRoot`], and the folder each path's fo
 (`mcShownFrom`), so a list of results asks git once a folder; the solutions changing forget them.  It doesn't ask
 [`CGitRepositories::FindRepository`], which would add the repository to the git status polling.
 
-Everything that shows a path calls it: the Go to and chooser previews through [`CIDELocationPreview`], Find in
-Files through its searcher ([`CFindInFilesSearcher::FindPreviewShownTitle`]), the Switcher's, choosers' and Find
-Usages' folders, and the messages.  A [`CCodePreview`]'s title is also the key [`CCodePreview::IsShowing`] compares,
+Everything that shows a path calls it: the Go to and chooser previews through [`CIDELocationPreview`]; Find in
+Files through its searcher ([`CFindInFilesSearcher::FindPreviewShownTitle`]); the Switcher's, choosers' and Find
+Usages' folders; and the messages.  A [`CCodePreview`]'s title is also the key [`CCodePreview::IsShowing`] compares,
 so the header's text is given apart from it ([`CCodePreview::SetCode`]'s third argument).  [`CIDEDebugger`] and
 [`CIDEFileTemplates`] aren't features, so the content gives them the paths ([`CIDEDebugger::SetPaths`],
 [`CIDEFileTemplates::SetPaths`]).  The script step `printpath:` prints how a path is shown.
@@ -411,7 +411,7 @@ can run before the layout settles: print the breadcrumbs first.
   when pressed there, Alt+7 and Alt+8 toggling too, Alt+1 as it was, Hide All on Control+Shift+F12 for the session,
   Jump to Last Tool Window with no key.  Hide All left floating and auto hidden windows then, as a floating one
   hidden would come back docked (told to me); NavigationGapsPlan.txt stage D changed that.
-- Tool windows (the user, 2026-12-06, NavigationGapsPlan.txt stage D): Alt+0 for Claude, View commands with no key
+- Tool windows (my decisions, 2026-12-06, NavigationGapsPlan.txt stage D): Alt+0 for Claude, View commands with no key
   for Duplicates and Indexing, Jump to Last Tool Window still with no key; Hide All hides floating and auto hidden
   windows too and puts them back so; what it hid survives a restart (IntelliJ's), kept with the workspace's layout.
 - Type Info and Go to Type Declaration on an expression parse and check the file each press: 47 ms in BaseLib's
@@ -424,14 +424,14 @@ can run before the layout settles: print the breadcrumbs first.
   for whole, a function's whole body first and then runs of its statements, longest first, the smallest a setting
   (3 statements and 20 tokens to begin with); literals must match unless the dialog's tick, remembered in Settings,
   lets them differ within their kind.
-- NavigationGapsPlan.txt (the user, 2026-12-06): Next and Previous Highlighted Error on F2 and Shift+F2, IntelliJ's,
+- NavigationGapsPlan.txt (my decisions, 2026-12-06): Next and Previous Highlighted Error on F2 and Shift+F2, IntelliJ's;
   Next and Previous Bookmark moving to Alt+F2 and Alt+Shift+F2; errors first, warnings only in a file with none.
-- The TODO window (the user, 2026-12-06, NavigationGapsPlan.txt stage E): the patterns editable on a Settings
+- The TODO window (my decisions, 2026-12-06, NavigationGapsPlan.txt stage E): the patterns editable on a Settings
   page, TODO and FIXME to start with; no key (View opens it); the editor colours the items in a colour of their
   own over the comment's.  The IDE has no colour settings yet, so the colour is fixed, as the other highlight
   colours are.
 
-- How paths are shown (the user, 2026-12-07, [`HCP65IDE/NextIDEWork.txt`] item 18): from the folder above the
+- How paths are shown (my decision, 2026-12-07, [`HCP65IDE/NextIDEWork.txt`] item 18): from the folder above the
   file's repository (`CommonLibraries/Libraries/BaseLib/Calculator.cpp`, not the full path); found from git, not set
   in Settings, so it needs nothing set up and follows any checkout; a file in no repository from its solution's
   folder if it is in it, else in full; everywhere a path is shown but the Find in Files Directory box, Copy Path and
@@ -444,14 +444,14 @@ can run before the layout settles: print the breadcrumbs first.
 From [`HCP65IDE/Navigation.txt`]'s gaps and what building left:
 
 - A navigation bar and Go to Test (ruled out); commands that split the editor and the count of usages over a
-  declaration (won't do, 2026-12-06); Select In doesn't offer the file manager (the user, 2026-12-06: nothing
+  declaration (won't do, 2026-12-06); Select In doesn't offer the file manager (my decision, 2026-12-06: nothing
   outside the IDE is run).
 - A macro has no hierarchy, in CLion either.
 - Type Info on an expression waits for a checked parse (1.7 s in a large file); a parse on a thread would remove
-  it, which is won't do (the user kept the wait, 2026-12-06).
+  it, which is won't do (I kept the wait, 2026-12-06).
 - Quick Documentation reads no markup in a comment (by decision, 2026-12-06).
 - Go to's recent actions are the IDE's and its recent classes and symbols the workspace's, each tab its own, as
-  IntelliJ's (the user checked it, 2026-12-06).
+  IntelliJ's (I checked it, 2026-12-06).
 - The Duplicates window has one results pane, without [`CIDEResultsTabs`]' tabs and pin; Extract Method's
   duplicates are looked for in the selection's file only.
 - Duplicates and Indexing have no tool window keys of their own (their View commands can be given some).  Panes

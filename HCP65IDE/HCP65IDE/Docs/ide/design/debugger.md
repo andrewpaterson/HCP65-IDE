@@ -50,7 +50,7 @@ computer's, any stop stops them all, and the stop says whose it is.  The target 
 ([`CDebugTarget::SelectProcessor`]) that its registers, memory and steps follow, so the server's stepping serves
 each processor unchanged, and stepping one runs the others alongside.  What each runs is told as it is loaded
 ([`EDebugMessage::DM_ProcessorProgram`]), stopping a run as a module does.  A stop gives every processor's program
-address and registers say whose they are (version 13), so the IDE can show any processor, not only the one stopped.
+address, and registers say whose they are (version 13), so the IDE can show any processor, not only the one stopped.
 
 The IDE has a chosen processor ([`CIDEDebugger::ChooseProcessor`], HCP65's `Kernal/CoprocessorPlan.txt` D5): the
 one stopped at each stop, or the one chosen in the Processors window ([`CIDEDebugWindows`], shown once a session
@@ -91,8 +91,8 @@ from the card, not by the IDE, so its table is only right if the card's `OS.SYS`
 [`CIDEDebugging::CheckCardImages`] compares them and says so in the Build tab, and debugging goes on either way.
 Source breakpoints and watches are saved in the workspace's `.hcp65user` ([`CIDEUserFile`]); data breakpoints
 aren't.  Any breakpoint can be disabled and enabled again without being removed, as IntelliJ's can: Alt+click on
-it in the glyph column, Disable or Enable Breakpoint (Alt+Enter on its line, or at the Disassembly's caret for one by
-address; [`CIDEBreakpoints::SetSourceEnabled`]), or a data breakpoint's values window menu.  A disabled source
+it in the glyph column; Disable or Enable Breakpoint (Alt+Enter on its line, or at the Disassembly's caret for one by
+address; [`CIDEBreakpoints::SetSourceEnabled`]); or a data breakpoint's values window menu.  A disabled source
 breakpoint is drawn hollow and saved as `Enabled="false"`; the emulator is given a disabled one marked so, or not
 given a disabled data breakpoint at all.  A source breakpoint follows its file's edits, as the places the open files keep do
 ([`CIDEBreakpoints::AdjustPlaces`], told by [`CIDEDocumentAnchors`]): lines put in or taken out above it move it, a
@@ -147,8 +147,8 @@ it walks and shows again ([`CIDEDebugStop::Update`]).
 ### The frame model
 
 A call's **frame address** is S as its caller had it just before the call: the return address is just below it, and
-it doesn't move while the call runs.  So everything about a call, its variables in memory, the registers it saved
-for its caller, its return address, is a fixed distance from it, whatever the code does with its registers.  What a
+it doesn't move while the call runs.  So everything about a call (its variables in memory, the registers it saved
+for its caller, its return address) is a fixed distance from it, whatever the code does with its registers.  What a
 function's records say is how to find the frame address once its body runs: a register plus an offset (V after
 `#!text cpy V, S`, D after `#!text tcd`, S itself), the address held at a register plus an offset (the W65C816's
 aligned frame, S kept in the frame), or "follow S" (frameless code: the walker follows the instructions from the
@@ -287,7 +287,7 @@ flat 2MB with its console and host file device, what the 65C64's compiler tests 
 timers.  Console input is a register the program writes to take the next byte ([`CAsm65Memory::SetConsoleInput`]),
 so a debugger reading memory changes nothing; the IDE starts it with no input, so [`stdin`] reads end of file.  A
 65C64 program lists Libc65's [`Libc65/Start65C64.asm`] as a source, as a W65C816 program lists
-[`UserLib/UserStart.asm`]; it is the compiler's own start up, and a test keeps the two the same.
+[`UserLib/UserStart.asm`]; it is the compiler's own startup, and a test keeps the two the same.
 
 Each toolchain has a default emulator ([`CIDEDebugging::SetDefaultEmulator`]): the HCP65 Emulator for W65C816
 configurations, the X65C64 Emulator for 65C64 ones, from the shared build folders on Linux.  `HCP65_IDE_EMULATOR`
@@ -367,7 +367,7 @@ map and the profile have, and the debug records' names are by address, not label
 - Visual Studio's windows, not IntelliJ's single Debug window: separate Call Stack, Locals, Autos and Watch 1-4,
   Name | Value | Type, values edited in place, as the Debug menu and keys already were (2026-11-23).
 - No function calls in watches: a call runs the program inside a stop, can hit a breakpoint, change memory or never
-  return, and the kernal's single COP save area makes it unsafe there (2026-11-23; asked again with F in
+  return, and the kernal's single COP save area makes it unsafe there (2026-11-23; asked again with F on
   2026-11-24 and left unbuilt).
 - The W65C816 first, the 65C64 after; data tips as a late step; the call stack through the kernal's COP and IRQ
   stubs in the first version, since the kernal and a program are debugged together (2026-11-23).
@@ -387,7 +387,7 @@ map and the profile have, and the debug records' names are by address, not label
 - The 65C64 is debugged on a flat 65C64 console emulator in the HCP65 repository, X65C64-Emulator; the same day
   HCP65/W65C64 became HCP65/X65C64-Proposal and Kicad/W65C64 Kicad/X65C64, "to keep the 65C64 near the end
   alphabetically" (2026-11-24).
-- A 65C64 program lists its start up, Libc65's `Start65C64.asm`, as a W65C816 program lists `UserStart.asm`;
+- A 65C64 program lists its startup, Libc65's `Start65C64.asm`, as a W65C816 program lists `UserStart.asm`;
   BuildLib adds nothing (2026-11-24).
 - Release describes a parameter where it was passed in memory, which needs no copy ("describe parameters that were
   already passed in memory, which needs no copy", 2026-11-24).

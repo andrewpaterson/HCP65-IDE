@@ -35,9 +35,9 @@ what the Find Duplicates dialog's tick starts as.
 
 ## Refactoring
 
-**Units checked** is how many of the units that include a header [Optimise
-#includes](refactoring/includes.md) checks the header's change in, the nearest first: 20 to begin with, 0 for all of
-them.  More is slower and surer.
+**Units checked** is how many units, of those that include a header, [Optimise
+#includes](refactoring/includes.md) checks the header's change in, the nearest first: 20 to begin with, 0 for all
+of them.  More is slower and surer.
 
 ## Solution
 
@@ -59,8 +59,8 @@ under the code), **Show sticky lines** (the first lines of what the top of the v
 code) and **Show what a name is when the pointer rests on it** (the tool tip over a name).  See
 [Moving in a file](navigation.md#breadcrumbs) and [What a name is](navigation.md#what-a-name-is).
 
-- **Repeat held keys** (on to begin with): a held key repeats its move of the caret, Page Up and Page
-  Down, deleting and typing.  **Held before repeating (milliseconds)** is how long it is held first (500,
+- **Repeat held keys** (on to begin with): a held key repeats its move of the caret; Page Up and Page
+  Down; deleting; and typing.  **Held before repeating (milliseconds)** is how long it is held first (500,
   from 100 to 2000), and **Repeats a second** how fast it then goes (30, from 1 to 60).
 - **Code font size (pixels)** (13, from 8 to 32) and **Change the font size with Control+Mouse Wheel**
   (on to begin with): see [The font size](editor.md#the-font-size).
@@ -79,7 +79,7 @@ line, each a [regular expression](navigation.md#regular-expressions) whatever it
 | File | What is in it |
 |---|---|
 | `Keymap.xml` | The keys you have changed. |
-| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; the template Author; the units Optimise #includes checks; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; and the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last; New Project's template and location. |
+| `Settings.xml` | How you left the IDE: Find Usages' groupings, filters, scope and preview; Find in Files' options and scope; Find Duplicates' scope, tick and minimums; the Call Hierarchy's scope; the template Author; the units Optimise #includes checks; where Claude is started; the Editor page's ticks, key repeat and code font size; the TODO patterns; the Structure tree's sorting and whether it shows fields and macros; Find's Match Case, Words and Regex; Solution Explorer's Always Select Opened File and Open Files with Single Click; the commands Go to Action ran last; and New Project's template and location. |
 | `RecentSolutions.xml` | File, Recent Solutions, and what was open last. |
 | `fileTemplates\` | Your Default scheme's [templates](templates.md#schemes). |
 

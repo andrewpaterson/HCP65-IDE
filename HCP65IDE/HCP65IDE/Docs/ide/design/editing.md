@@ -5,8 +5,8 @@ new files and generated code are written from, the startup project and a page's 
 Editor](../editor.md), [New Files and Templates](../templates.md) and [Solutions and
 Workspaces](../solutions.md#the-startup-project).
 
-The editing itself, the caret, the selection, box selection, Extend Selection, drag and drop, undo of one text and
-the clipboard, isn't the IDE's: it is BaseLib's [`CTextEditing`] and WindowLib's [`CTextEditingInput`], shared by
+The editing itself (the caret, the selection, box selection, Extend Selection, drag and drop, undo of one text and
+the clipboard) isn't the IDE's: it is BaseLib's [`CTextEditing`] and WindowLib's [`CTextEditingInput`], shared by
 every text area and field of every application, and its design is WindowLib's [Text
 Area](../../libraries/windowlib/text-area.md) and [Input](../../libraries/windowlib/input.md).  This page is what
 the IDE adds on top and why.
@@ -186,14 +186,14 @@ kind; NewProjectPlan.txt).
 
 - [`CProjectTemplate::Make`] copies the folder into a temporary folder beside the target and renames that into
   place, so a failure leaves nothing half made.  The word is replaced in three cases, each only where it is a whole
-  part of a name: `Squares` with no small letter or digit against it (so `SSquaresJob` changes), `squares` with no
-  letter or digit, `SQUARES` with no capital or digit; `Squaresque` doesn't change.
+  part of a name: `Squares` with no small letter or digit against it (so `SSquaresJob` changes); `squares` with no
+  letter or digit; and `SQUARES` with no capital or digit.  `Squaresque` doesn't change.
 - A `.sln`, `.vcxproj` or `.filters` keeps its line endings and BOM; each project's and solution's GUID is given a
   new one everywhere it is written.  A relative path in a project, solution, workspace, card or run
   configuration that leads out of the template's folder is written again from the made project's folder; one that
   stays inside is left.
 - [`CIDENewProject`] is the command and what Create does after: it stages the made folder in the working tree it is
-  in, or, outside one and ticked, runs GitLib's [`InitGitRepository`], writes the `.gitignore` and
+  in, or, outside one and ticked, runs GitLib's [`InitGitRepository`], writes the `.gitignore` and calls
   [`CGitRepository::AddAll`].  It keeps the template and location in `Settings.xml`.
   [`CIDENewProjectDialog`] is the dialog; WindowLib can't hide a component, so the git box changes its caption.  A
   label is one line, so the description is a read-only [`CTextArea`] with word wrap, wrapped to the width the form
@@ -286,7 +286,7 @@ answer to it isn't taken as a new scroll and the two don't chase each other.  Th
 the editor's top line; an edit after it keeps the caret's line in view, scrolling as little as it can.  A view that
 isn't laid out yet can't place a line, so those scrolls wait ([`CIDEMarkdownPreview::Poll`], from the content's tick).
 
-Find in Preview Only searches the preview (the user, decision 9 below): [`CIDEFindBar`] keeps whether it is searching
+Find in Preview Only searches the preview (my decision 9 below): [`CIDEFindBar`] keeps whether it is searching
 the preview, and then runs its search over the rich view's text areas in page order ([`CRichView::GetTextArea`]), each
 match a range in its area and its area's index beside it.  Each area that has matches gets its own layer of highlights,
 made the first time; the layers are forgotten when the view makes its components again ([`CRichView::NumBuilds`]), which
@@ -303,7 +303,7 @@ The preview's family is Inter at 14 pixels (its italic `InterVariable-Italic.ttf
 
 ## Checking it
 
-The editor checks drive it through the script ([Checking the IDE](../checks.md)): editor-clicks,
+The editor's checks drive it through the script ([Checking the IDE](../checks.md)): editor-clicks,
 editor-gutter-select, editor-drag-text, editor-occurrences, editor-caret-usages, editor-extend-selection,
 editor-box-selection, editor-paste-history and editor-paste-block, with steps such as `#!text doubleclick:L:C`,
 `#!text gutterclick:L`, `#!text dragtext:`, `#!text printoccurrences`, `#!text printcaretusages`, `#!text extend`,
@@ -341,15 +341,15 @@ copy it is tested in TestWindowLib, not by the checks.
   an application is, the first application as the default, an HCP65 build building only it and GCC running it were
   the session's choices, which I haven't reviewed.
 
-- The Markdown preview (the user, 2026-12-06, `MarkdownPreviewPlan.txt`): the parser is IndexLib's; selection is within
+- The Markdown preview (my decisions, 2026-12-06, `MarkdownPreviewPlan.txt`): the parser is IndexLib's; selection is within
   one block; the raw HTML the pages use is rendered, other HTML shown as its source; the mermaid flowchart is drawn, its
   layout SupportLib's [`CGraphLayout`]; a page opens in Editor and Preview, IntelliJ's default, and keeps the layout it
   was left in, in the workspace's `.hcp65user`; scroll sync both ways; the IDE's dark colours; an external link is
   copied, nothing outside the IDE run.  After it was built: Find in Preview Only searches the preview (decision 9).
   Replace not offered there, and F3 with no bar open opening it on the preview were the session's choices; In Selection
-  shown only where it applies, and always in the editor, selection or not, the user's.
+  shown only where it applies, and always in the editor, selection or not, mine.
 
-- New Project (the user, 2026-12-10): no IDE check makes a project from a template of your own; won't do, as
+- New Project (my decision, 2026-12-10): no IDE check makes a project from a template of your own; won't do, as
   TestBuildLib's tests make one.
 
 ## Not done

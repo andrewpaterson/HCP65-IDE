@@ -43,8 +43,8 @@ doesn't make.
 ## Rename
 
 [`CIDECodeModel::FindRenameTarget`] finds the symbol at the caret (the name the caret is in or just after, or a
-selection inside one name) and every place its name is written: a class's constructors and destructor with it, a
-virtual function with what it overrides and what overrides it, and a member with its family (below), and theirs in
+selection inside one name) and every place its name is written: a class's constructors and destructor with it; a
+virtual function with what it overrides and what overrides it; and a member with its family (below), and theirs in
 turn until nothing new is found.  It refuses an operator, a destructor or a compiler type, and any symbol with a
 place it couldn't change: in a file that isn't in the solution, made by a macro, or a call that can't be told from
 a call to another overload.
@@ -70,9 +70,9 @@ in the index ([`CPPUT_Documentation`]), so they are renamed as code is, ticks or
 
 **Hand written assembly.**  HCP65 programs call compiled C++ from assembly by the compiler's labels, so Rename also
 changes the solution's `.asm` and `.inc` items ([`HCP65IDE/IDERenameAssembly.h`]): the name where a label has it
-(`#!text _CFatVolume__Init`), a type's name and length in a parameter list or template argument
-(`#!text PC17CFatInfoSectorCache`, its length and the lengths of the names round it), generated layout constants
-(`#!text SIZEOF_CFatVolume`, `#!text CFatVolume_muiID`), and the name in `;` comments.  How a symbol is named is
+(`#!text _CFatVolume__Init`); a type's name and length in a parameter list or template argument
+(`#!text PC17CFatInfoSectorCache`, its length and the lengths of the names round it); generated layout constants
+(`#!text SIZEOF_CFatVolume`, `#!text CFatVolume_muiID`); and the name in `;` comments.  How a symbol is named is
 its kind ([`EIDEAssemblyRename`]).  An overloaded function's label is changed only when its mangled parameters fit
 this overload and no other; one that could be another's is left, and counted on the status line.  A function inside
 `extern "C"` is labelled by its name alone (the index flags its declarations).  Rename finds labels as written, for
@@ -154,12 +154,12 @@ shape (`mcArray.Add(x)` where `mcArray` is a `CArrayTemplate<M>`), and one only 
 
 ## Undo
 
-The editors' undo is Logicim's kind: a snapshot of the text after each edit ([`CTextUndo`], on BaseLib's
+The editors' undo is LogiCim's kind: a snapshot of the text after each edit ([`CTextUndo`], on BaseLib's
 [`CUndoStack`], which LogiCim's circuit editor uses too; see [the text area's
 undo](../../libraries/windowlib/text-area.md#undo)).  Across files the IDE keeps [`CUndoLog`] ([`CIDEEdit`]): every
 document's steps in the order they were made, as IntelliJ's global undo.  The edits made between
-[`CUndoLog::BeginGroup`] and [`CUndoLog::EndGroup`] are one group, and undoing any of them, Ctrl+Z in any of the
-files, undoes them all.  A step can also be a file renamed, made or deleted, undone by renaming it back, taking it
+[`CUndoLog::BeginGroup`] and [`CUndoLog::EndGroup`] are one group, and undoing any of them (Ctrl+Z in any of the
+files) undoes them all.  A step can also be a file renamed, made or deleted, undone by renaming it back, taking it
 away or making it again.  The log only records: each editor undoes its own step with its own stack and tells the
 log.
 
@@ -188,7 +188,7 @@ anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (Include
 - **Which `#include` a thing comes from** is [`CIncludeGraph::FindProvider`]: the one of its header, else the first
   exported header that reaches it, else the first that reaches it.
 - **Forward declarations** are tried in the file's check one at a time ([`CIDEIncludes::FindWholeClasses`]): the type
-  checker reports each use of a class not yet defined, a forward declaration's place in the text can't say.
+  checker reports each use of a class not yet defined, which a forward declaration's place in the text can't say.
 - **The check**: the file's unit, and for a header the units that include it, the nearest first, as many as Settings'
   Refactoring page allows ([`CIDEIncludes::FindUnitsChecked`], [`CIDEIncludes::IsPlanWorse`]; it counts the units it
   passed over, and the status says "checked in N of M").  An `#include` whose removal gives any of them an error it
@@ -268,7 +268,7 @@ The refactorings' rulings are mine unless said; most were answers to questions a
 - Introduce Typedef in a header can name the type in the files that include it, a tick, off, the files shown first
   (2026-11-15); a class template's typedefs go together at its top (2026-11-16).
 - A new definition goes after the definition of the function declared before it, under a banner like its
-  (2026-11-16:  no change); Move Definition into Class keeps one statement of up to 60 characters on the
+  (2026-11-16: no change); Move Definition into Class keeps one statement of up to 60 characters on the
   declaration's line (2026-11-16: no change).
 - Extract Method passes what it changes by pointer, a tick on by default (2026-11-15), a plain pointer with no
   `const`, named with a `p` before its name; the new function is protected, with a Static tick where it uses

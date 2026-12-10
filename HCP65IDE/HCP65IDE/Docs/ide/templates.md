@@ -101,8 +101,8 @@ File, Settings, **File and Code Templates** shows them, in three tabs:
 A template has a name, an extension and a file name (Files only), and its text.  A child template (C++
 Class Source) makes another file with its parent.  On the page:
 
-- the list shows each tab's templates, one your scheme has changed in the accent colour, a child under
-  its parent;
+- the list shows each tab's templates, a child under its parent, with one your scheme has changed drawn
+  in the accent colour;
 - **Add** makes a new template, **Remove** takes one you added away, **Copy** copies the one selected,
   and **Reset** gives a changed one back the text it had;
 - the text is edited in a code editor that colours `${...}` and the directives, with any error shown

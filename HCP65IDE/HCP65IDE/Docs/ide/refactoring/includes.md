@@ -23,11 +23,11 @@ says how many changed:
   "a forward declaration doesn't do".
 - **A header that declares something the file names, and that none of its `#include`s reaches, is given an `#include`.**
   (The file compiled only because whoever included it had the header first.)  Only headers of the solution, and only
-  with a spelling the file's own project's include directories find; with none it isn't added, and the status says so
-  ("not given `#include` of X: its project's include directories don't find it").  A name the file declares itself
-  with a `typedef` or an alias, or a member of one, is never a reason to add one, though another header declares a
-  class of that name.  Each `#include` added is tried in the file's check, the last first, and one the file has an
-  error with that it hasn't without isn't added ("not added").
+  with a spelling the file's own project's include directories find; with none it isn't added, and the status line says
+  so ("not given `#include` of X: its project's include directories don't find it").  A name the file declares itself
+  with a `typedef` or an alias, or a member of one, is never a reason to add one, though another header declares a class
+  of that name.  Each `#include` added is tried in the file's check, the last first, and one the file has an error with
+  that it hasn't without isn't added ("not added").
 - **A name the file's check doesn't know, that one header of the solution declares, gets that header's `#include`**: type
   the name, then Ctrl+Alt+O.
 
@@ -39,10 +39,10 @@ build doesn't find it to `#include` it itself").
 
 Then the file is checked as it would be, and a header in the units that include it too, the nearest first (20 of them;
 Settings' [Refactoring](../settings.md#refactoring) page says how many, 0 for all; when fewer were checked than include
-it, the status says so: "checked in 20 of 33 files that `#include` it").  If one has an error it hadn't, the `#include`s
-that went are tried back one at a time, and those it needs are kept (a header that needs another before it), saying
-which file didn't compile without it.  The errors are compared, not counted: an error the change takes away doesn't
-hide one it brings.
+it, the status line says so: "checked in 20 of 33 files that `#include` it").  If one has an error it hadn't, the
+`#include`s that went are tried back one at a time, and those it needs are kept (a header that needs another before it),
+saying which file didn't compile without it.  The errors are compared, not counted: an error the change takes away
+doesn't hide one it brings.
 
 ### The order
 
@@ -72,7 +72,7 @@ Two lists in the solution's settings (Settings' [Solution](../settings.md#soluti
   reaches is credited to it before another `#include` that only reaches it.
 
 Each is a list of files, `;` between, relative to the solution's folder (`../` climbs out of it): a path with `*` and `?`
-in a name, a folder ending in `/` and all that is in it, or a name alone, a file of that name the solution has.  Any
+in a name; a folder ending in `/`, and all that is in it; or a name alone, a file of that name the solution has.  Any
 case, `/` or `\`.  For example `TestUnit*.cpp;Input/` and `../../Libraries/TestLib/Assert.h`.  A file is judged by the
 solution of the project it is an item of.
 

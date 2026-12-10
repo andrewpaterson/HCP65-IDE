@@ -15,9 +15,9 @@ A class that shares a header with other things gets a header of its own and, if 
 source file, a source file of its own, in the directories of the files it leaves.  The dialog asks for the files'
 stem (`Header (.h):` or `Files (.h and .cpp):`), suggested from the class's name without its `C`.
 
-- The new header is written from the [C++ Header template](../templates.md#the-templates): the licence, an include
-  guard, the old header's `#include`s (those it always makes: not one in an `#if`, nor one after its code, a `.inl`
-  at its end), the class with the comment over it, and what the old header defines outside the class (a class
+- The new header is written from the [C++ Header template](../templates.md#the-templates): the licence; an include
+  guard; the old header's `#include`s (those it always makes: not one in an `#if`, nor one after its code, a `.inl`
+  at its end); the class with the comment over it; and what the old header defines outside the class (a class
   template's members, inline ones).
 - The new source file is written from the C++ Source template: the new header's `#include`, the old source's
   `#include`s, and the members' definitions with the comments over them.
@@ -68,7 +68,7 @@ A `static` function is refused: only its own file can use it.
 
 Refactor, Copy Class..., or Alt+Insert on a class: the class under a new name (the dialog's **New name:**), in files of
 its own made as Move Class to Its Own Files makes them (`CBarrel` in `Barrel.h` and `Barrel.cpp`), with the class's
-name changed wherever the copied text names the class: its constructors and destructor, the class's name before its
-members' definitions, and in the copy's comments.  Nothing is taken out of the files it is copied from.  The new header
+name changed wherever the copied text names the class: its constructors and destructor; the class's name before its
+members' definitions; and the copy's comments.  Nothing is taken out of the files it is copied from.  The new header
 `#include`s the old one if the copy names something declared there.  What else is in the class's files (another class
 in its header) isn't copied.

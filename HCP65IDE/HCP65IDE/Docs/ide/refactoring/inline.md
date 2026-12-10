@@ -80,8 +80,8 @@ int CPump::Total(int i)
 }
 ```
 
-Refused: a virtual function, a recursive one, one that returns part of the way through, a constructor, destructor
-or operator, a function template.  In a program built with exceptions also: a function whose body is a
+Refused: a virtual function; a recursive one; one that returns part of the way through; a constructor, destructor
+or operator; and a function template.  In a program built with exceptions also: a function whose body is a
 function-try-block (its handlers can't be written where it is called), and one with an exception specification
 (`noexcept`, `throw()`, `throw(A, B)`) whose body may throw, by a call, a `new` or a `throw`, since inlined the
 exception would no longer stop at it.
