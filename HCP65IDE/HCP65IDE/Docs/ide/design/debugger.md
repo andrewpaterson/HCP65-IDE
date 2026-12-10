@@ -84,7 +84,7 @@ code starts, or the next line with code.  Whose a table's breakpoints are says w
 | Loaded with it (a kernal) | Every space and process. |
 | Another solution's program the kernal runs ([`CIDEDebugger::AddProcessLineTable`]) | In its space, in its process only, unbound while it isn't running. |
 | A driver the kernal loads ([`CIDEDebugger::AddModuleLineTable`]) | Moved to where the module was loaded; unbound until it is. |
-| A coprocessor program ([`CIDEDebugger::AddCoprocessorLineTable`]) | In the space of every coprocessor running it; unbound while none does. |
+| A coprocessor program ([`CIDEDebugger::AddCoprocessorLineTable`]) | In the space of every coprocessor running it, sent again as each is given it, though another already runs it ([`CIDEDebugger::FindCoprocessorTables`]); unbound while none does. |
 
 At a stop the table closest to where it stopped wins ([`CIDEDebugger::GetTableRank`]: the process, then the space,
 then every space), since programs in different processes share addresses.  The kernal is loaded by the boot loader

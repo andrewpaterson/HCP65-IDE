@@ -301,6 +301,28 @@ CHECKS = [
 		 r'^Menu Debug: .*Step Into \[F11\]\(disabled\), Step Over \[F10\]\(disabled\), Step Out \[Shift\+F11\]\(disabled\), ',
 		 r'^Copied .*[/\\]cubes\.cop onto .*[/\\]Host\.img as \\cubes\.cop\.$', r'^Coprocessor 0 runs \\cubes\.cop\.$'],
 		[r'ERROR', r'\?\?\?', r"can't be chosen", r'[Ss]quares']),
+	('debug-coprocessors-two', dict(MakeNewProject('Coprocessor program', 'Cubes', 'edit:open:Host.cpp,edit:replacefile:'
+	                                + os.path.join(HERE, 'Input', 'Coprocessors', 'TwoHost.cpp') + ','
+	                                'command:File.SaveAll,command:Build.Build,built,line:81,edit:open:Cubes.cpp,line:31,start,stopped,settled,'
+	                                'printstopped,printprocessors,print:Locals,continue,stopped,settled,printstopped,printprocessors,'
+	                                'print:Locals,continue,stopped,settled,printstopped,print:Locals,stop,ended,printbuild'), **{'EMULATOR': REFERENCE_EMULATOR}),
+		#A breakpoint in a coprocessor program that two coprocessors run at once (Input/Coprocessors/TwoHost.cpp: cubes.cop
+		#on the first board's coprocessors 0 and 1, each given half the values, both started before either is waited
+		#for).  Cubes.cpp's breakpoint is bound in each coprocessor's space as it is given the program, so it stops each
+		#once, at its job's end: coprocessor 0 first (started first), then, continued, coprocessor 1, each chosen in
+		#Processors with its own Locals (its loop done, i = 32, half the values).  Continued, the host stops at
+		#its end (Host.cpp's line 81), its checks passed.
+		#Coprocessor 1 is given the program coprocessor 0 already runs, so no table is loaded then: the breakpoints are
+		#sent again all the same (CIDEDebugger::FindCoprocessorTables), else coprocessor 1 never stopped.
+		[r'^Dialog \[New Project\] answered OK$',
+		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes[/\\]Cubes[/\\]Cubes\.cpp:31$',
+		 r'^Processors:$', r'^=> Coprocessor 0: \\cubes\.cop, cubes\.cop!main Line 31$', r'^Locals:$', r'^i = 32 \[unsigned int\]$',
+		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes[/\\]Cubes[/\\]Cubes\.cpp:31$',
+		 r'^Processors:$', r'^   Coprocessor 0: \\cubes\.cop, ', r'^=> Coprocessor 1: \\cubes\.cop, cubes\.cop!main Line 31$',
+		 r'^Locals:$', r'^i = 32 \[unsigned int\]$',
+		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes[/\\]Host[/\\]Host\.cpp:81$', r'^iResult = 0 \[int\]$',
+		 r'^Coprocessor 0 runs \\cubes\.cop\.$', r'^Coprocessor 1 runs \\cubes\.cop\.$'],
+		[r'ERROR', r'\?\?\?', r'[Ss]quares', r'replacefile:']),
 	('debug-coprocessor-data-breakpoint', dict(MakeNewProject('Coprocessor program', 'Cubes', 'command:Build.Build,built,edit:open:Cubes.cpp,line:29,start,stopped,settled,'
 	                                      'command:Debug.NewDataBreakpoint,answered:2,line:29,continue,stopped,settled,printstopped,printprocessors,'
 	                                      'continue,stopped,settled,printstopped,stop,ended'),

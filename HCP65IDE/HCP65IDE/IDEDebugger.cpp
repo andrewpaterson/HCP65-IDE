@@ -1422,7 +1422,9 @@ void CIDEDebugger::AppendProcessor(size uiProcessor, CChars* pszDest)
 //
 // Each coprocessor program's table loaded while a coprocessor runs it,
 // unloaded while none does.  The source breakpoints are bound again (and
-// sent) if one changed.
+// sent) if one changed; if none did they are sent again all the same, as
+// another coprocessor may now run a program one already ran, and needs
+// its breakpoints in its space too (SendBreakpoints).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::FindCoprocessorTables(void)
@@ -1432,8 +1434,10 @@ void CIDEDebugger::FindCoprocessorTables(void)
 	size					uiProcessor;
 	bool					bRunning;
 	bool					bChanged;
+	bool					bAny;
 
 	bChanged = false;
+	bAny = false;
 	for (ui = 0; ui < mcLineTables.NumTables(); ui++)
 	{
 		psTarget = mcLineTables.GetTarget(ui);
@@ -1441,6 +1445,7 @@ void CIDEDebugger::FindCoprocessorTables(void)
 		{
 			continue;
 		}
+		bAny = true;
 		bRunning = false;
 		for (uiProcessor = 1; mbClient && (uiProcessor < mcClient.NumProcessors()); uiProcessor++)
 		{
@@ -1455,6 +1460,10 @@ void CIDEDebugger::FindCoprocessorTables(void)
 	if (bChanged)
 	{
 		BindSourceBreakpoints();
+	}
+	else if (bAny && mbClient && (mcClient.GetState() != DCS_Connecting))
+	{
+		SendBreakpoints();
 	}
 }
 
