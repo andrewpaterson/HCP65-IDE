@@ -506,3 +506,19 @@ Questions for me
    - The whole TestBaseLib run from the IDE on the Large machine passes (263,857 asserts, 0 failed, exit code 0),
      TestLayeredConnection, TestMemoryDrive, TestFatCache and TestFat16 among them.  TestHCP65Lib (3,238 passed) and
      the IDE checks pass.
+
+
+The whole run again (2026-12-10)
+--------------------------------
+
+Built 2026-12-10, on Windows (Release x64, HCP65EmulatorRef, the Large machine with --fast): the IDE, hcp65build and
+the emulators rebuilt (MSVC needed this repository's d6a6cb5 and 53dbe8e and HCP65 82eaf59 after the #includes
+run), the kernal and boot rebuilt, TestHCP65Lib's Shell group (2,533 passed) writing the base card and its Boot group
+(2,556 passed).  TESTBASE.EXE didn't link at first: TestSharedMutex.cpp (CommonLibraries eafb33ad4) wasn't in
+TestBaseLibHCP65's project; HCP65 59d336e adds it.  Then TESTBASE.EXE is 4,621,829 bytes and every test passes:
+263,943 asserts, 0 failed, about 16 minutes from its start to the totals (built in 30 s).
+The run never ends, though: TESTBASE.EXE (process $FE) ends with exit code 0 but INIT ($FF) never does, so the
+emulator's --exit-when-done never comes and the Run tab never shows an exit code.  Broken into 20 minutes in under the
+debugger, the processor is at $00:8781, in no kernal section but inside the scheduler's kernal stacks ($0400-$9FFF).
+The one-test copy (the testbaselib-run check) ends as it should.  The kernal was the scheduler's (HCP65 5d317ef),
+before MultiprocessingPlan's A8 (340ff5c); the hang is noted in HCP65's Kernal/MultiprocessingPlan.txt for its owner.
