@@ -1181,6 +1181,104 @@ void TestBuildWorkspaceCardRun(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A host and the coprocessor program it loads, two solutions, on a card
+// made from a base (HCP65's Templates/Coprocessor, NewProjectPlan.txt step
+// 2): the coprocessor program's own build would write it onto a card the
+// host's run hasn't made yet, so the host's configuration has it as a file
+// to put on; prepared, the card has both programs.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildWorkspaceCardCoprocessor(void)
+{
+	CBuildWorkspace			cWorkspace;
+	CBuildConfiguration*	pcHost;
+	CBuildConfiguration*	pcCoproc;
+	CRunConfiguration*		pcRun;
+	CMemoryDrive			cDrive;
+	CDiskFile				cImage;
+	CTextFile				cFile;
+	CFileUtil				cFileUtil;
+	CArrayChars				aszLines;
+	CChars					szFull;
+	CChars					szProgram;
+	CChars					szError;
+	CChars					szText;
+	size					uiCoproc;
+
+	cFileUtil.RemoveDir("Output" _FS_ "CardCoproc");
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "Workspace", "Output" _FS_ "CardCoproc"));
+	AssertTrue(cDrive.Init((uint64)16384 * 512, 512));
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Base", 2, &cDrive));
+	cImage.Init("Output" _FS_ "CardCoproc" _FS_ "Base.img");
+	AssertTrue(cImage.Open(EFM_Write_Create));
+	AssertTrue(cImage.Write(cDrive.GetMemory(), (lsize)16384 * 512, 1) == 1);
+	AssertTrue(cImage.Close());
+	cImage.Kill();
+	cDrive.Kill();
+	AssertTrue(cFileUtil.MakeDirs(false, "Output" _FS_ "CardCoproc" _FS_ "Host" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release", NULL));
+	cFile.Init("The host");
+	AssertTrue(cFile.Write("Output" _FS_ "CardCoproc" _FS_ "Host" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "h.exe"));
+	cFile.Kill();
+	AssertTrue(cFileUtil.MakeDirs(false, "Output" _FS_ "CardCoproc" _FS_ "Coproc" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release", NULL));
+	cFile.Init("The coprocessor program");
+	AssertTrue(cFile.Write("Output" _FS_ "CardCoproc" _FS_ "Coproc" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "c.cop"));
+	cFile.Kill();
+	cFile.Init("<Card Image=\"Host\\Output\\Host.img\" Base=\"Base.img\">\n"
+	           "<Program File=\"Host\\Output\\$(Platform)\\$(Configuration)\\h.exe\" Path=\"\\host.exe\"/>\n"
+	           "<Program File=\"Coproc\\Output\\$(Platform)\\$(Configuration)\\c.cop\" Path=\"\\c.cop\"/>\n"
+	           "</Card>\n");
+	AssertTrue(cFile.Write("Output" _FS_ "CardCoproc" _FS_ "Coproc.hcp65card"));
+	cFile.Kill();
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open("Output" _FS_ "CardCoproc" _FS_ "Host" _FS_ "Host.sln"));
+	uiCoproc = cWorkspace.AddSolution("Output" _FS_ "CardCoproc" _FS_ "Coproc" _FS_ "Coproc.sln");
+	pcRun = cWorkspace.AddRunConfiguration("Squares", "Release|HCP65C816");
+	pcRun->SetShared(cWorkspace.GetSolution(0)->mcSolution.GetDirectory());
+	pcRun->SetCard("..\\Coproc.hcp65card");
+	pcRun->AddStartUpLine("\\host.exe");
+	szError.Init();
+	AssertTrue(cWorkspace.ApplyRunConfiguration(pcRun, &szError));
+
+	//Each is on the card; the host's configuration has the coprocessor program to put on it, but not itself.
+	pcHost = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
+	pcCoproc = cWorkspace.FindConfiguration(uiCoproc, "Release|HCP65C816");
+	AssertTrue(pcHost->IsOnCard());
+	AssertString("\\host.exe", pcHost->GetCardPath());
+	AssertTrue(pcCoproc->IsOnCard());
+	AssertString("\\c.cop", pcCoproc->GetCardPath());
+	AssertSize(1, pcHost->NumCardFiles());
+	AssertString("\\c.cop", pcHost->GetCardFilePath(0));
+	szFull.Init("Output" _FS_ "CardCoproc" _FS_ "Coproc" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "c.cop");
+	cFileUtil.FullPath(&szFull);
+	AssertString(szFull.Text(), pcHost->GetCardFileSource(0));
+	AssertSize(0, pcCoproc->NumCardFiles());
+
+	//Prepared: the base copied, with the host, the coprocessor program and STARTUP.TXT on it.
+	szProgram.Init("Output" _FS_ "CardCoproc" _FS_ "Host" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "h.exe");
+	cFileUtil.FullPath(&szProgram);
+	aszLines.Init();
+	AssertTrue(PrepareBuildCard(pcHost, szProgram.Text(), &aszLines, &szError));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "CardCoproc" _FS_ "Host" _FS_ "Output" _FS_ "Host.img"));
+	szText.Init();
+	TestBuildWorkspaceCardFile(pcHost->GetCard(), "\\host.exe", &szText);
+	AssertString("The host", szText.Text());
+	TestBuildWorkspaceCardFile(pcHost->GetCard(), "\\c.cop", &szText);
+	AssertString("The coprocessor program", szText.Text());
+	TestBuildWorkspaceCardFile(pcHost->GetCard(), "\\OS\\STARTUP.TXT", &szText);
+	AssertString("\\host.exe\r\n", szText.Text());
+
+	szText.Kill();
+	aszLines.Kill();
+	szProgram.Kill();
+	szFull.Kill();
+	szError.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A workspace written while its solution's platforms were Visual Studio's
 // own (Debug|x64, Release|x64), read after they were renamed MSVC-x64
 // (ConfigurationsPlan.txt C11-2, C11-3): the configuration it had chosen,
@@ -1336,6 +1434,7 @@ void TestBuildWorkspace(void)
 	TestBuildWorkspaceProjectLinked();
 	TestBuildWorkspaceSharedRunConfigurations();
 	TestBuildWorkspaceCardRun();
+	TestBuildWorkspaceCardCoprocessor();
 	TestBuildWorkspaceConfigurationsEdited();
 
 	TestStatistics();

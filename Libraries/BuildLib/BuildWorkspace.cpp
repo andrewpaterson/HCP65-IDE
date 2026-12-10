@@ -857,7 +857,10 @@ void CBuildWorkspace::GetRunConfigurationDirectory(CRunConfiguration* pcRun, CCh
 // read it (ConfigurationsPlan.txt C8): each solution whose program is on
 // the run configuration's card is on it at the card's path for it; the
 // startup solution's also has the run configuration's loads and breakpoint
-// space, and reads as they are linked the line tables of the card's
+// space, the other solutions' programs on the card as files to put on it
+// (PrepareBuildCard writes them after copying the card's base, where a
+// solution's own build would write them before), and reads as they are
+// linked the line tables of the card's
 // programs that say so (Lines), but for one no solution here builds, nor
 // builds another file for the same path on the card (the kernal's own
 // solution, building Debug, where the card's line says Release's).
@@ -959,6 +962,17 @@ bool CBuildWorkspace::ApplyRunConfiguration(CRunConfiguration* pcRun, CChars* ps
 		{
 			cCard.GetFileSource(i, &szFile);
 			pcConfiguration->AddCardFile(szFile.Text(), cCard.GetFilePath(i));
+		}
+		//What the other solutions build onto the card (a coprocessor program its host loads), put on after the base is
+		//copied, as the startup program is.
+		for (uiProgram = 0; uiProgram < aiBuilt.NumElements(); uiProgram++)
+		{
+			i = (size)aiBuilt.GetValue(uiProgram);
+			if (!pcConfiguration->IsOnCard() || (StringInsensitiveCompare(cCard.GetProgramPath(i), pcConfiguration->GetCardPath()) != 0))
+			{
+				cCard.GetProgramFile(i, szConfiguration, &szFile);
+				pcConfiguration->AddCardFile(szFile.Text(), cCard.GetProgramPath(i));
+			}
 		}
 		for (i = 0; i < cCard.NumPrograms(); i++)
 		{
