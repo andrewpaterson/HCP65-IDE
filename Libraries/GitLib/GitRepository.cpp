@@ -366,6 +366,32 @@ bool CGitRepository::Unstage(const char* szFullPath) { return RunOnPath(szFullPa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every file of the repository staged (git add -A): new, changed and
+// deleted, but not what .gitignore names.  For a repository just made
+// (InitGitRepository), as IntelliJ IDEA's New Project stages its files.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGitRepository::AddAll(void)
+{
+	CArrayChars	aszArguments;
+	CChars		szOutput;
+	bool		bResult;
+
+	aszArguments.Init();
+	aszArguments.Add("add");
+	aszArguments.Add("-A");
+	aszArguments.Add("--");
+	aszArguments.Add(".");
+	szOutput.Init();
+	bResult = RunGit(&aszArguments, &szOutput);
+	szOutput.Kill();
+	aszArguments.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether git tracks the file (it is in the index).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -459,6 +485,38 @@ bool CGitRepository::ReadBranches(CArrayChars* paszDest)
 		}
 		aszRefs.Kill();
 	}
+	szOutput.Kill();
+	aszArguments.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new repository in szFolder, which must be there (git init: its
+// default branch is the user's git's).  False, with what git said in
+// pszErrors, if it couldn't be made.
+//
+//////////////////////////////////////////////////////////////////////////
+bool InitGitRepository(const char* szFolder, CChars* pszErrors)
+{
+	CFileUtil	cFileUtil;
+	CArrayChars	aszArguments;
+	CChars		szOutput;
+	bool		bResult;
+
+	pszErrors->Clear();
+	if (!cFileUtil.IsDirectory(szFolder))
+	{
+		pszErrors->Set(szFolder);
+		pszErrors->Append(" isn't a folder.");
+		return false;
+	}
+	aszArguments.Init();
+	aszArguments.Add("init");
+	aszArguments.Add("-q");
+	szOutput.Init();
+	bResult = RunGit(szFolder, &aszArguments, &szOutput, pszErrors);
 	szOutput.Kill();
 	aszArguments.Kill();
 	return bResult;

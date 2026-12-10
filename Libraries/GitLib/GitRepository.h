@@ -64,6 +64,7 @@ public:
 	bool			Move(const char* szOldFullPath, const char* szNewFullPath);
 	bool			Add(const char* szFullPath);
 	bool			Unstage(const char* szFullPath);
+	bool			AddAll(void);
 	bool			RunOnPath(const char* szFullPath, const char* szCommand, const char* szOption1, const char* szOption2);
 
 protected:
@@ -75,6 +76,7 @@ protected:
 
 
 bool FindGitRoot(const char* szPath, CChars* pszRoot);
+bool InitGitRepository(const char* szFolder, CChars* pszErrors);
 void NormaliseGitPath(CChars* pszPath);
 void MakeFullGitPath(CChars* pszPath);
 bool IsGitPathIn(const char* szPath, const char* szFolder);

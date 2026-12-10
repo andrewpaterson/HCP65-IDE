@@ -479,6 +479,66 @@ void TestGitRepositoryMove(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A repository made in a folder of files, as New Project's "Create Git
+// repository" makes one (NewProjectPlan.txt Q7): the folder is its root,
+// and staging it all stages every file but what .gitignore names.  A
+// folder that isn't there makes none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGitRepositoryInit(void)
+{
+	CFileUtil		cFileUtil;
+	CChars			szRoot;
+	CChars			szPath;
+	CChars			szFound;
+	CChars			szErrors;
+	CGitRepository	cRepository;
+
+	szRoot.Init(TEST_GIT_REPOSITORY "Init");
+	cFileUtil.FullPath(&szRoot);
+	NormaliseGitPath(&szRoot);
+	cFileUtil.RemoveDir(szRoot.Text());
+	AssertTrue(cFileUtil.MakeDirs(false, szRoot.Text(), NULL));
+	szPath.Init();
+	AssertTrue(cFileUtil.MakeDir(TestGitPath(&szPath, szRoot.Text(), "Sub")));
+	AssertTrue(cFileUtil.MakeDir(TestGitPath(&szPath, szRoot.Text(), "Output")));
+	WriteTestGitFile(szRoot.Text(), ".gitignore", "Output/\n*.user\n");
+	WriteTestGitFile(szRoot.Text(), "Mandel.cpp", "m\n");
+	WriteTestGitFile(szRoot.Text(), "Sub/Mandel.h", "h\n");
+	WriteTestGitFile(szRoot.Text(), "Output/mandel.exe", "x\n");
+	WriteTestGitFile(szRoot.Text(), "Mandel.user", "u\n");
+
+	szErrors.Init();
+	AssertTrue(InitGitRepository(szRoot.Text(), &szErrors));
+	AssertString("", szErrors.Text());
+	szFound.Init();
+	AssertTrue(FindGitRoot(TestGitPath(&szPath, szRoot.Text(), "Sub/Mandel.h"), &szFound));
+	AssertString(szRoot.Text(), szFound.Text());
+
+	cRepository.Init(szRoot.Text());
+	AssertFalse(cRepository.IsTracked(TestGitPath(&szPath, szRoot.Text(), "Mandel.cpp")));
+	AssertTrue(cRepository.AddAll());
+	AssertTrue(cRepository.IsTracked(TestGitPath(&szPath, szRoot.Text(), ".gitignore")));
+	AssertTrue(cRepository.IsTracked(TestGitPath(&szPath, szRoot.Text(), "Mandel.cpp")));
+	AssertTrue(cRepository.IsTracked(TestGitPath(&szPath, szRoot.Text(), "Sub/Mandel.h")));
+	AssertFalse(cRepository.IsTracked(TestGitPath(&szPath, szRoot.Text(), "Output/mandel.exe")));
+	AssertFalse(cRepository.IsTracked(TestGitPath(&szPath, szRoot.Text(), "Mandel.user")));
+	cRepository.Kill();
+
+	AssertFalse(InitGitRepository(TestGitPath(&szPath, szRoot.Text(), "Missing"), &szErrors));
+	AssertTrue(szErrors.Contains("isn't a folder"));
+	AssertFalse(cFileUtil.Exists(TestGitPath(&szPath, szRoot.Text(), "Missing")));
+
+	szErrors.Kill();
+	szFound.Kill();
+	szPath.Kill();
+	cFileUtil.RemoveDir(szRoot.Text());
+	szRoot.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGitRepository(void)
@@ -490,6 +550,7 @@ void TestGitRepository(void)
 	TestGitRepositoryStatus();
 	TestGitRepositories();
 	TestGitRepositoryMove();
+	TestGitRepositoryInit();
 
 	TestStatistics();
 }
