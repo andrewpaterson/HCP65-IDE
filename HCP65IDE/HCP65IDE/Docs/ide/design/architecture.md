@@ -144,7 +144,9 @@ user sees is on [Solutions and Workspaces](../solutions.md); the startup solutio
 An MSVC or GCC build runs programs, MSBuild or g++ and make, a command at a time ([`CCommandBuild`]), each in a group
 of its own with everything it starts ([`CProcess::SetOwnGroup`]: a job object on Windows, a process group on Linux).
 Cancel asks the group to stop, a Ctrl+C on the program's console or SIGTERM, so MSBuild cancels as Visual Studio's
-Cancel does and make deletes the target it was making, then stops what is left outright after three seconds.  A build
+Cancel does and make deletes the target it was making, then stops what is left outright after three seconds.  A
+program inherits ignoring Ctrl+C on Windows, so starting a group makes the IDE stop ignoring it first: an IDE (or a
+test) run from a background job, which ignores it, would otherwise start builds that never hear the request.  A build
 that ends by itself leaves what it started running: cl.exe's `mspdbsrv.exe` serves every build on the machine.
 MSBuild is run with `/nr:false`, so no worker process from an earlier build does this one's work outside its group
 (`IndexLockPlan.txt` part D).
