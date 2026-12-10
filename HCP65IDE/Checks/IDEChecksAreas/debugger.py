@@ -279,24 +279,24 @@ CHECKS = [
 		#Profile builds first, as IntelliJ IDEA's does, and runs nothing when the build fails (NextIDEWork.txt item 17
 		#question 16): the Build tab has the errors and no profile.
 		[r'giMissing', r'build failed'], [r'Profiling into', r'^Stopped: yes', r'Started']),
-	('debug-coprocessor', dict(MakeNewProject('Coprocessor program', 'Cubes', 'command:Build.Build,built,edit:open:Cubes.cpp,line:31,start,stopped,settled,printstopped,printprocessors,'
+	('debug-coprocessor', dict(MakeNewProject('Coprocessor program', 'Cubes', 'command:Build.Build,built,edit:open:Cubes.cpp,line:29,start,stopped,settled,printstopped,printprocessors,'
 	                                      'printcallstack,print:Locals,printmenus,over,stopped,settled,printstopped,printprocessors,processor:0,settled,printprocessors,'
 	                                      'printstopped,processor:2,settled,printprocessors,printmenus,stop,ended,printbuild'), **{'EMULATOR': REFERENCE_EMULATOR}),
 		#A coprocessor program debugged (HCP65's CoprocessorPlan.txt D5), on the emulator's Coprocessor machine, in a
 		#project New Project makes of HCP65's Coprocessor template, as Cubes (NewProjectPlan.txt step 6): its card is
 		#made from the template's base, with the kernal, COPROC.DRV, host.exe and cubes.cop put on it.  host.exe loads
 		#cubes.cop on coprocessor 0 (COPROC.DRV tells the debugger, which binds Cubes.cpp's breakpoint in its space
-		#before it runs).  The stop is coprocessor 0's, after its loop: its line, Processors (it chosen, coprocessor 1
-		#idle), its Call Stack and Locals; Step Over steps its line, back to the job loop; Main chosen in Processors,
-		#the windows show the CPU where it is; idle coprocessor 1 chosen, the steps are greyed (Q22).  The breakpoint
-		#is after the loop, not in it (line 29): Debug's optimiser hoists line 29's address of aiValues out of the loop
-		#to main's start, still marked line 29, so a breakpoint there stops first before i is set.
-		[r'^Dialog \[New Project\] answered OK$', r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes[/\\]Cubes[/\\]Cubes\.cpp:31$',
-		 r'^Processors:$', r'^   Main: ', r'^=> Coprocessor 0: \\cubes\.cop, cubes\.cop!main Line 31$', r'^   Coprocessor 1: \(idle\)$',
-		 r'^Call Stack:$', r'^=> cubes\.cop!main\(\) Line 31$', r'^Locals:$', r'^i = 64 \[unsigned int\]$',
+		#before it runs).  The stop is coprocessor 0's, in its loop: its line, Processors (it chosen, coprocessor 1
+		#idle), its Call Stack and Locals (the first value); Step Over steps its line, to the loop's increment; Main
+		#chosen in Processors, the windows show the CPU where it is; idle coprocessor 1 chosen, the steps are greyed
+		#(Q22).  Debug's optimiser moves line 29's address of aiValues out of the loop, marked with the loop's line
+		#(NewProjectPlan.txt Q13), so the breakpoint stops only in the loop.
+		[r'^Dialog \[New Project\] answered OK$', r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes[/\\]Cubes[/\\]Cubes\.cpp:29$',
+		 r'^Processors:$', r'^   Main: ', r'^=> Coprocessor 0: \\cubes\.cop, cubes\.cop!main Line 29$', r'^   Coprocessor 1: \(idle\)$',
+		 r'^Call Stack:$', r'^=> cubes\.cop!main\(\) Line 29$', r'^Locals:$', r'^i = 0 \[unsigned int\]$',
 		 r'^Menu Debug: .*Step Into \[F11\], Step Over \[F10\], Step Out \[Shift\+F11\], ',
-		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Cubes\.cpp:(20|22)$',
-		 r'^=> Main: ', r'^   Coprocessor 0: \\cubes\.cop, cubes\.cop!main Line (20|22)$',
+		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Cubes\.cpp:27$',
+		 r'^=> Main: ', r'^   Coprocessor 0: \\cubes\.cop, cubes\.cop!main Line 27$',
 		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*:\d+$', r'^=> Coprocessor 1: \(idle\)$',
 		 r'^Menu Debug: .*Step Into \[F11\]\(disabled\), Step Over \[F10\]\(disabled\), Step Out \[Shift\+F11\]\(disabled\), ',
 		 r'^Copied .*[/\\]cubes\.cop onto .*[/\\]Host\.img as \\cubes\.cop\.$', r'^Coprocessor 0 runs \\cubes\.cop\.$'],

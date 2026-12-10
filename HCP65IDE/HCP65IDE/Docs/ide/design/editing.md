@@ -363,8 +363,6 @@ copy it is tested in TestWindowLib, not by the checks.
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
 - The startup project: MSVC has no default run of it.
 - New Project: the description is wrapped to a fixed width, not to the dialog's as it is resized; no check makes a
-  project from a template of your own (TestBuildLib's do); a breakpoint inside a made coprocessor program's loop
-  stops first where Debug's optimiser hoisted part of the line to (NewProjectPlan.txt Q13: to be given the loop's
-  line, CppCompilerLib's design/ir.md).
+  project from a template of your own (TestBuildLib's do).
 - The Markdown preview: ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's
   line in view with scroll sync off isn't checked.
