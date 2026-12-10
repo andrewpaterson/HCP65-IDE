@@ -10,6 +10,7 @@ renamed, a project item moved), so Visual Studio still opens the same solution.
 
 | File menu | What it does |
 |---|---|
+| New, Project... | Makes a project from a template and opens it in place of what is open ([New projects](templates.md#new-projects)). |
 | Open Project/Solution... | Asks for a workspace (`.hcp65workspace`), a solution (`.sln`) or a project (`.vcxproj`) and opens it in place of what is open.  A project on its own is put in a solution of its own, as Visual Studio does. |
 | Add Solution... | Opens another solution beside those that are open, so a program and the kernal it runs on can be worked on together. |
 | Close Solution | Closes everything. |

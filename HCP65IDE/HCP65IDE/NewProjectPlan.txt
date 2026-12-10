@@ -1,6 +1,4 @@
-Status: in progress 2026-12-10 — steps 1-6 built (BuildLib's CProjectTemplate; HCP65's Coprocessor and Program templates; GitLib's init; the run's missing-file message; the IDE's New Project; its checks and picture); Q1-Q12 answered
-Next: step 7, the documents
-Waiting on the user: Q13 (Debug's hoisted line 29)
+Status: finished 2026-12-10 — steps 1-7 built; Q1-Q12 answered; Q13 (Debug's hoisted line, the compiler's) put to the user
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
 =====================================================================================
@@ -243,6 +241,8 @@ Each step is a commit with its tests; the plan's status lines are updated with i
    the two places templates are found, paths rewritten), solutions.md (New Project beside Open), the design page
    design/editing.md (New File's section gets New Project's), HCP65's coprocessors.md "Starting one" (New Project, not
    copying the folder), NextIDEWork.txt item 20 built, this plan finished.
+   Built 2026-12-10: templates.md's New projects (and Your own project templates), solutions.md's File menu row,
+   settings.md's Settings.xml row, design/editing.md's New Project, coprocessors.md's Starting one.
 
 Order: 1 (the maker, tested alone), 2 and 3 (the templates, tested by TestHCP65Lib alone), 4 (the libraries' pieces),
 then 5-7.  Steps 1-4 touch no IDE code; step 2 changes files TestHCP65Lib and the website use, so its tests and the site build run with it.
@@ -322,7 +322,8 @@ Q13 A breakpoint inside the coprocessor template's loop (Squares.cpp line 29) st
    Project's: every HCP65 program built Debug has it.  Recommended: code the optimiser moves out of a loop is marked
    with the loop's line (the for), as the other compilers' debug information does, so a breakpoint in the loop body
    stops only in the loop; the debug-coprocessor check would then stop on line 29 again.  The other way: Debug
-   builds don't hoist (slower Debug programs, and Debug further from Release).  Not asked yet.
+   builds don't hoist (slower Debug programs, and Debug further from Release).  Put to the user 2026-12-10, as the plan
+   ended; it is CppCompilerLib's work, not this plan's.
 
 
 Choices made here (open to the user)
@@ -335,3 +336,8 @@ Choices made here (open to the user)
 - The debug-coprocessor check makes its project with New Project, and Checks/Input/DebuggingCoprocessor is deleted
   (step 6).
 - Templates' cards are based on HCP65's tracked blank image, not on TestHCP65Lib's Output (D6).
+
+
+Finished (2026-12-10).  Its design is the design page Docs/ide/design/editing.md (New Project) and its use
+templates.md's New projects; this file is kept only as the record code, tests and other plans cite.  Don't add to it:
+change the pages.

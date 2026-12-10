@@ -178,6 +178,30 @@ a scheme's away ([`CIDEFileTemplates::Remove`]) gives the one under it back, as 
   CMakeLists.txt that lists the files beside them, staged in git and opened, and one undo takes them away
   ([`CIDEMoveClass::BeginCreating`]'s machinery: the undo log keeps where New put them, for the redo).
 
+### New Project
+
+A project template isn't a TemplateLib template: it is a folder that builds as it is, and making a project is
+copying it and rewriting what names it ([`CProjectTemplate`], BuildLib's, as it reads and writes every project file
+kind; NewProjectPlan.txt).
+
+- [`CProjectTemplate::Make`] copies the folder into a temporary folder beside the target and renames that into
+  place, so a failure leaves nothing half made.  The word is replaced in three cases, each only where it is a whole
+  part of a name: `Squares` with no small letter or digit against it (so `SSquaresJob` changes), `squares` with no
+  letter or digit, `SQUARES` with no capital or digit; `Squaresque` doesn't change.
+- A `.sln`, `.vcxproj` or `.filters` keeps its line endings and BOM; each project's and solution's GUID is given a
+  new one everywhere it is written.  A relative path in a project, solution, workspace, card or run
+  configuration that leads out of the template's folder is written again from the made project's folder; one that
+  stays inside is left.
+- [`CIDENewProject`] is the command and what Create does after: it stages the made folder in the working tree it is
+  in, or, outside one and ticked, runs GitLib's [`InitGitRepository`], writes the `.gitignore` and
+  [`CGitRepository::AddAll`].  It keeps the template and location in `Settings.xml`.
+  [`CIDENewProjectDialog`] is the dialog; WindowLib can't hide a component, so the git box changes its caption, and
+  a label is one line, so the description is a label for each line it is wrapped to.
+- A made coprocessor project's card is made from HCP65's blank image when F5 runs: the other solutions' programs
+  are put on it ([`CBuildWorkspace::ApplyRunConfiguration`]), and a file that isn't built yet is named with the
+  solution that builds it ([`FindBuildingSolution`]).
+- The checks make every template and build it, and debug-coprocessor debugs a made project.
+
 ## Reformat Code
 
 [`CCodeFormatter`] (TemplateLib) lays a text out in the house style and [`CIDEReformat`] is its command.  The
@@ -338,5 +362,8 @@ copy it is tested in TestWindowLib, not by the checks.
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
 - The startup project: MSVC has no default run of it.
+- New Project: the description is wrapped to a fixed width, not to the dialog's as it is resized; no check makes a
+  project from a template of your own (TestBuildLib's do); a breakpoint inside a made coprocessor program's loop
+  stops first where Debug's optimiser hoisted part of the line to (NewProjectPlan.txt Q13, the compiler's).
 - The Markdown preview: ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's
   line in view with scroll sync off isn't checked.

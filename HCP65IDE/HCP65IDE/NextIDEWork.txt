@@ -1,4 +1,4 @@
-Status: finished 2026-12-08 — items 1-14 and 16-19 built (17 on 2026-12-07, 19 on 2026-12-08); item 15 moved to IDEDocsPlan.txt
+Status: finished 2026-12-10 — items 1-14 and 16-20 built (17 on 2026-12-07, 19 on 2026-12-08, 20 on 2026-12-10); item 15 moved to IDEDocsPlan.txt
 
 The IDE's next work (planned 2026-11-17, checked against the code and planned again 2026-11-26)
 ============================================================================================
@@ -1003,8 +1003,8 @@ the two tables (99,107 symbols) byte for byte the same.  The IDE on BaseLib.vcxp
 TestIndexLib passes (405).  Not done: a test of Gather with repeated keys; an index can't be made to hold one key
 twice without the compiler, and the identical tables cover the order.
 
-20. File, New, Project from a template folder: added 2026-12-09, not planned
----------------------------------------------------------------------------
+20. File, New, Project from a template folder: added 2026-12-09, built 2026-12-10
+-------------------------------------------------------------------------------
 
 The IDE has no New Project command, only New File's templates (a file added to a project that is there).  HCP65's
 coprocessor programs start from a template folder, HCP65/Templates/Coprocessor (a host solution, a coprocessor
@@ -1014,7 +1014,8 @@ solution, their shared job block header and a workspace that opens both), which 
 each with its README.md's description), a name and a location; it copies the chosen folder, renames its files,
 solutions, projects, project GUIDs and the names inside them, and opens the workspace.  To plan: how a template says
 what is renamed (a marker in its files, or a list beside it), the dialog, and a check that a project made from each
-template builds.  Planned 2026-12-10: NewProjectPlan.txt.
+template builds.  Planned 2026-12-10: NewProjectPlan.txt.  Built 2026-12-10 (that plan's steps 1-7): the user's page
+is templates.md's New projects, the design design/editing.md's New Project.
 
 
 My answers (2026-11-17)

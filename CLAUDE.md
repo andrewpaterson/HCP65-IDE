@@ -52,7 +52,7 @@ CommonLibraries and HCP65 checked out beside it (`../CommonLibraries`, `../HCP65
   (a note at the end names the page; don't add to them):
   `IncludesPlan.txt`, `IndexLockPlan.txt`, `NavigationPlan.txt`, `CodeTemplates.txt`, `RenameFile.txt`, `RefactoringQuestions.txt`,
   `EndOfPlanTasks.txt`, `DebuggerPlan.txt`, `Debugger65C64Plan.txt`, `DebuggerFPlan.txt`, `DebuggerFixesPlan.txt`,
-  `DebuggerGapsPlan.txt`.
+  `DebuggerGapsPlan.txt`, `NewProjectPlan.txt`.
 
 ## Building and testing
 

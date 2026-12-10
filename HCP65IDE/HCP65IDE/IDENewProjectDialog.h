@@ -48,6 +48,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //won't do (IsProjectNameUsable, IsProjectLocationUsable), and why is shown under them.  Outside a git working tree the
 //box is "Create Git repository"; in one it is "Add the files to Git" (WindowLib can't hide it, as IntelliJ does).
 //The dialog only chooses: CIDENewProject makes the project.
+//Design page: Docs/ide/design/editing.md
 class CIDENewProjectDialog : public CObject
 {
 CONSTRUCTABLE(CIDENewProjectDialog);

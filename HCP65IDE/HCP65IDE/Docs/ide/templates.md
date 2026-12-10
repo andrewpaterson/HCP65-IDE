@@ -32,6 +32,62 @@ in it, which a project file can't name.
 
 On a class in the editor, Alt+Insert also offers [Copy Class...](refactoring/move.md#copy-class).
 
+## New projects
+
+File, New, **Project...** makes a whole project from a **project template**, as IntelliJ IDEA's New Project does:
+a folder of solutions that already build and run, copied and renamed for you.
+
+![The New Project dialog: Coprocessor program and Program on the left; Coprocessor program's description, the name Mandel, the location /tmp, the folder /tmp/Mandel that will be made and Create Git repository ticked on the right](images/new-project.png)
+
+The templates are on the left: HCP65's first (`HCP65/Templates`, beside the IDE's checkout), then yours under
+**Your templates**, from `projectTemplates` in your [settings directory](settings.md#where-settings-are-kept).
+HCP65's are:
+
+| Template | What it makes |
+|---|---|
+| Coprocessor program | A program for a Coprocessor Board's processor and the host program that loads it, gives it a job and checks the result: two solutions in one workspace.  F5 debugs both on the emulator's Coprocessor machine ([Coprocessors](../hcp65/coprocessors.md)). |
+| Program | A program the kernal runs: it prints a line and ends.  F5 debugs it on the emulator. |
+
+The project is made in a folder of its name in the location; the dialog shows that folder under the location.
+**Create** makes it and opens it in place of what is open, as Open Project/Solution does.  It is refused, with the
+reason under the boxes, while the name doesn't start with a capital letter, has anything but letters and digits or
+is longer than 64, while the location is a file, or while the project's folder is a file or has files in it already.
+A location that isn't there is made.
+
+Git: outside a git working tree the box is **Create Git repository**, which runs `git init` in the project's folder,
+writes a `.gitignore` for what building and debugging leave (`Output/`, `Listing/`, `*.hcp65user`,
+`*.layout.user`) and stages every file.  Inside one it is **Add the files to Git**, which stages them there.
+Either way nothing is committed.  The dialog remembers the template you chose and the location.
+
+Making the project:
+
+- copies the template's folder, all but its `Template.xml`;
+- puts the name in place of the template's word, in the names of files and folders and in their text, as the
+  word is written: `Mandel` for `Squares`, `mandel` for `squares`, `MANDEL` for `SQUARES`, and only where it is a
+  whole word or a whole part of a name (`SSquaresJob`, `squares.cop`, `SQUARES_ID`, but not `Squaresque`);
+- gives the projects and solutions new GUIDs;
+- writes the paths that lead out of the template's folder (to HCP65's libraries, its kernal, Boot and drivers)
+  again from where the project is made, so it builds where it is.
+
+A template's programs run on HCP65's kernal, Boot and drivers as they are built in HCP65's checkout: build
+`Boot`, `Kernal` and the drivers (Release) once first.  A run that finds one missing says which file isn't there
+and which solution builds it.
+
+### Your own project templates
+
+Any folder that builds can be a template: put it in `projectTemplates` with a `Template.xml` beside its files:
+
+```xml
+<ProjectTemplate Name="Coprocessor program" Word="Squares" Open="Squares.hcp65workspace">
+  <Description>What New Project shows under the name.</Description>
+  <Keep>text the word is left alone in</Keep>
+</ProjectTemplate>
+```
+
+`Name` is what the list shows, `Word` what the project's name replaces and `Open` the workspace, solution or project
+opened after.  Each `Keep` is text the word is left alone in, such as a four character ID written into the program.
+Write the template's comments so the word is only ever the program's name.
+
 ## The templates
 
 File, Settings, **File and Code Templates** shows them, in three tabs:
