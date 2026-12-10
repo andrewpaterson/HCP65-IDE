@@ -347,6 +347,9 @@ copy it is tested in TestWindowLib, not by the checks.
   Replace not offered there, and F3 with no bar open opening it on the preview were the session's choices; In Selection
   shown only where it applies, and always in the editor, selection or not, the user's.
 
+- New Project (the user, 2026-12-10): no IDE check makes a project from a template of your own; won't do, as
+  TestBuildLib's tests make one.
+
 ## Not done
 
 - Selection: multiple carets (not chosen); the status line doesn't say "Parsing..." before an on-demand parse (it
@@ -362,7 +365,6 @@ copy it is tested in TestWindowLib, not by the checks.
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
 - The startup project: MSVC has no default run of it.
-- New Project: the description is wrapped to a fixed width, not to the dialog's as it is resized; no check makes a
-  project from a template of your own (TestBuildLib's do).
+- New Project: the description is wrapped to a fixed width, not to the dialog's as it is resized.
 - The Markdown preview: ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's
   line in view with scroll sync off isn't checked.
