@@ -195,12 +195,14 @@ kind; NewProjectPlan.txt).
 - [`CIDENewProject`] is the command and what Create does after: it stages the made folder in the working tree it is
   in, or, outside one and ticked, runs GitLib's [`InitGitRepository`], writes the `.gitignore` and
   [`CGitRepository::AddAll`].  It keeps the template and location in `Settings.xml`.
-  [`CIDENewProjectDialog`] is the dialog; WindowLib can't hide a component, so the git box changes its caption, and
-  a label is one line, so the description is a label for each line it is wrapped to.
+  [`CIDENewProjectDialog`] is the dialog; WindowLib can't hide a component, so the git box changes its caption.  A
+  label is one line, so the description is a read-only [`CTextArea`] with word wrap, wrapped to the width the form
+  gives it as the dialog is resized; it takes no focus or selection, as a label doesn't.
 - A made coprocessor project's card is made from HCP65's blank image when F5 runs: the other solutions' programs
   are put on it ([`CBuildWorkspace::ApplyRunConfiguration`]), and a file that isn't built yet is named with the
   solution that builds it ([`FindBuildingSolution`]).
-- The checks make every template and build it, and debug-coprocessor debugs a made project.
+- The checks make every template and build it, and debug-coprocessor debugs a made project.  new-project-wraps
+  resizes the dialog (its scripted edits' `size:`, run once it is drawn) and checks the description's rows.
 
 ## Reformat Code
 
@@ -365,6 +367,5 @@ copy it is tested in TestWindowLib, not by the checks.
   `${BASE_CLASS}`, `${BASE_INCLUDE}` and `${FORWARD_DECLARATIONS}` aren't set (a refactoring hands a template only
   `${INCLUDES}` and `${BODY}`); no Live Templates; no Other tab.
 - The startup project: MSVC has no default run of it.
-- New Project: the description is wrapped to a fixed width, not to the dialog's as it is resized.
 - The Markdown preview: ```` ```asm ```` blocks are plain, as the IDE doesn't colour assembly; keeping the caret's
   line in view with scroll sync off isn't checked.

@@ -54,6 +54,7 @@ protected:
 	CChars						mszTemplatesDirectory;  //HCP65's.
 	CChars						mszTemplate;  //The template's folder chosen last.
 	CChars						mszLocation;  //The location chosen last, or the default.
+	CChars						mszDrawnEdits;  //For checking, the dialog's edits from a size: on, run once it is drawn.
 
 public:
 	void	Init(CIDEContent* pcContent);
@@ -70,6 +71,8 @@ public:
 
 protected:
 	void	ShowDialog(void);
+	void	ApplyEdits(const char* szEdits);
+	void	DialogDrawn(void);
 	bool	AddToGit(const char* szFolder, bool bGit, CChars* pszWhyNot);
 };
 

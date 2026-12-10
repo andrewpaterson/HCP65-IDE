@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
+#include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/TextFile.h"
@@ -27,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BuildLib/ProjectTemplate.h"
 #include "GitLib/GitRepository.h"
 #include "IDEContent.h"
+#include "IDEScript.h"
 #include "IDENewProject.h"
 
 
@@ -41,6 +43,7 @@ void CIDENewProject::Init(CIDEContent* pcContent)
 	mszTemplatesDirectory.Init();
 	mszTemplate.Init();
 	mszLocation.Init();
+	mszDrawnEdits.Init();
 	PostInit();
 }
 
@@ -56,6 +59,7 @@ void CIDENewProject::Class(void)
 	U_Unknown(CChars, mszTemplatesDirectory);
 	U_Unknown(CChars, mszTemplate);
 	U_Unknown(CChars, mszLocation);
+	U_Unknown(CChars, mszDrawnEdits);
 }
 
 
@@ -68,6 +72,7 @@ void CIDENewProject::Free(void)
 	mszTemplatesDirectory.Kill();
 	mszTemplate.Kill();
 	mszLocation.Kill();
+	mszDrawnEdits.Kill();
 	CIDEFeature::Free();
 }
 
@@ -199,6 +204,76 @@ void CIDENewProject::RequestDialog(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// For checking, the dialog's edits (CIDENewProjectDialog::ApplyEdits) up
+// to a size:<width>x<height>, which waits until the dialog is drawn and
+// then resizes it, the edits after it waiting until it is drawn again
+// (DialogDrawn): the description is wrapped to the dialog's width only
+// once it is laid out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENewProject::ApplyEdits(const char* szEdits)
+{
+	const char*	szSize;
+	CChars		szBefore;
+
+	szSize = (strncmp(szEdits, "size:", 5) == 0) ? szEdits : strstr(szEdits, ";size:");
+	if (szSize == NULL)
+	{
+		mpDialog->ApplyEdits(szEdits);
+		return;
+	}
+	if (szSize != szEdits)
+	{
+		szBefore.Init(szEdits, 0, (size)(szSize - szEdits));
+		mpDialog->ApplyEdits(szBefore.Text());
+		szBefore.Kill();
+		szSize++;
+	}
+	mszDrawnEdits.Set(szSize);
+	mpcContent->GetScript()->SetDialogDrawnCall(this, &CIDENewProject::DialogDrawn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The dialog drawn with edits waiting: a size: first resizes it and waits
+// for it to be drawn again, else the edits are run.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENewProject::DialogDrawn(void)
+{
+	CChars		szEdits;
+	const char*	szRest;
+	int32		iWidth;
+	int32		iHeight;
+
+	szEdits.Init(mszDrawnEdits);
+	mszDrawnEdits.Clear();
+	if (mpDialog.IsNotNull())
+	{
+		if (sscanf(szEdits.Text(), "size:%dx%d", &iWidth, &iHeight) == 2)
+		{
+			//Painted now, laid out at its new size as a person's resize lays it out, before the edits after it run.
+			mpDialog->GetDialog()->GetWindow()->ResizeDialog(iWidth, iHeight);
+			mpDialog->GetDialog()->GetWindow()->PaintNow();
+			szRest = strchr(szEdits.Text(), ';');
+			if (szRest != NULL)
+			{
+				mszDrawnEdits.Set(szRest + 1);
+				mpcContent->GetScript()->SetDialogDrawnCall(this, &CIDENewProject::DialogDrawn);
+			}
+		}
+		else
+		{
+			ApplyEdits(szEdits.Text());
+		}
+	}
+	szEdits.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The dialog; Create makes the project and opens it, or says why not.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -222,7 +297,7 @@ void CIDENewProject::ShowDialog(void)
 	aszHCP65.Kill();
 	if (mpcContent->GetScript()->GetVariables()->szNewProjectEdits != NULL)
 	{
-		mpDialog->ApplyEdits(mpcContent->GetScript()->GetVariables()->szNewProjectEdits);
+		ApplyEdits(mpcContent->GetScript()->GetVariables()->szNewProjectEdits);
 	}
 	bCreate = mpDialog->Show();
 	szTemplate.Init(mpDialog->GetTemplateDirectory());

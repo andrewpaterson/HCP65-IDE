@@ -113,6 +113,19 @@ CHECKS = [
 		 r'^New Project form: template \[Program\] name \[Mandel\] git \[Add the files to Git ticked\]$', r'^New Project dialog: OK \[\]$',
 		 r'^Dialog \[New Project\] answered Cancel$'],
 		[r'ERROR', r'Sketch: Debug']),
+	('new-project-wraps', dict(MakeNewProject('Program', 'Sketch', 'printstatus'), **{
+		#The template's description wraps to the dialog's width: on one line before the dialog is laid out; then to its
+		#width shown; wider, fewer rows, and narrower, more, as the dialog is resized; and another template's to the
+		#width it has.
+		'DIALOG_ANSWER': 'Cancel',
+		'NEW_PROJECT_EDITS': 'template:Coprocessor program;printrows;size:760x400;printrows;size:1100x400;printrows;size:560x400;printrows;template:Program;printrows'}),
+		[r"^New Project description rows \(0 wide\): \[A program for a Coprocessor Board's processor, and the host program that loads it into a coprocessor, gives it a job and checks the result\.  F5 debugs both on the emulator's Coprocessor machine\.\]$",
+		 r"^New Project description rows \(496 wide\): \[A program for a Coprocessor Board's processor, and the host program that\] \[loads it into a coprocessor, gives it a job and checks the result\.  F5 debugs\] \[both on the emulator's Coprocessor machine\.\]$",
+		 r"^New Project description rows \(836 wide\): \[A program for a Coprocessor Board's processor, and the host program that loads it into a coprocessor, gives it a job and checks the\] \[result\.  F5 debugs both on the emulator's Coprocessor machine\.\]$",
+		 r"^New Project description rows \(296 wide\): \[A program for a Coprocessor Board's\] \[processor, and the host program that loads it\] \[into a coprocessor, gives it a job and checks\] \[the result\.  F5 debugs both on the emulator's\] \[Coprocessor machine\.\]$",
+		 r"^New Project description rows \(296 wide\): \[A program the HCP65's kernal runs: it prints a\] \[line and ends\.  F5 debugs it on the emulator\.\]$",
+		 r'^Dialog \[New Project\] answered Cancel$'],
+		[r'ERROR', r'Sketch: Debug']),
 	('edit-menu-floated', dict(MakeBrokenKernel(), **{
 		#With the Build tab floated and its text selected by its keys, the main menu's Edit > Copy copies it there: the
 		#Edit commands act on what the keys last went to in a tool window too, and the editor doesn't take the keys.

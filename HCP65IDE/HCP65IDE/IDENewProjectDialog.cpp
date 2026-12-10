@@ -37,7 +37,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_NEW_PROJECT_HEIGHT		400
 #define IDE_NEW_PROJECT_LIST_WIDTH	220
 #define IDE_NEW_PROJECT_GAP			12
-#define IDE_NEW_PROJECT_TEXT_WIDTH	480		//The description is wrapped to this, about the dialog's right side.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -57,7 +56,6 @@ void CIDENewProjectDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CArray
 	maszDirectories.Init();
 	maszNames.Init();
 	maszDescriptions.Init();
-	mszDescription.Init();
 	maiRows.Init();
 	miTemplate = -1;
 	mbInRepository = false;
@@ -155,7 +153,6 @@ void CIDENewProjectDialog::Free(void)
 	}
 	maszDirectories.Kill();
 	maszNames.Kill();
-	mszDescription.Kill();
 	maszDescriptions.Kill();
 	maiRows.Kill();
 }
@@ -199,7 +196,12 @@ Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScrollPane->SetDesiredSize(IDE_NEW_PROJECT_LIST_WIDTH, -1);
 
-	mpDescription = OMalloc<CGridContainer>(pWindow);
+	//Wrapped to the width the form gives it, so as tall as its lines; read like a label: no caret, selection or focus.
+	mpDescription = OMalloc<CTextArea>(pWindow, psLook->pcTheme, psLook->pcTheme->GetFont(), "");
+	mpDescription->SetWordWrap(true);
+	mpDescription->SetEditable(false);
+	mpDescription->SetSelectable(false);
+	mpDescription->SetCanGetFocus(false);
 	mpDescription->SetAlignment(CSH_Stretch, CSV_Top);
 	mpName = mpDialog->CreateField();
 	mpLocation = mpDialog->CreateField();
@@ -303,73 +305,7 @@ void CIDENewProjectDialog::SelectTemplate(int32 iTemplate)
 		}
 	}
 	mbUpdating = false;
-	SetDescription((iTemplate >= 0) ? maszDescriptions.GetText(iTemplate) : "There are no project templates.");
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The description shown, wrapped at spaces to IDE_NEW_PROJECT_TEXT_WIDTH
-// pixels: a label can only draw a line, so a label for each, one under
-// another with no gap.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDENewProjectDialog::SetDescription(const char* szDescription)
-{
-	Ptr<CLabel>	pLabel;
-	CArrayChars	aszWords;
-	CChars		szLine;
-	CChars		szTry;
-	int32		iLines;
-	size		i;
-
-	mszDescription.Set(szDescription);
-	mpDescription->RemoveAllComponents();
-	aszWords.Init();
-	aszWords.Split(szDescription, ' ');
-	szLine.Init();
-	szTry.Init();
-	iLines = 0;
-	pLabel = mpDialog->GetForm()->CreateLabel("", false);
-	for (i = 0; i < aszWords.NumElements(); i++)
-	{
-		//Two spaces after a sentence are an empty word: kept inside a line, dropped at a line's start.
-		if (szLine.Empty() && (aszWords.GetText(i)[0] == '\0'))
-		{
-			continue;
-		}
-		szTry.Set(szLine);
-		if (!szLine.Empty())
-		{
-			szTry.Append(' ');
-		}
-		szTry.Append(aszWords.GetText(i));
-		if (!szLine.Empty() && ((int32)pLabel->GetFont()->CalculateWidth(szTry.Text()) > IDE_NEW_PROJECT_TEXT_WIDTH))
-		{
-			szLine.StripWhitespace();
-			pLabel->SetText(szLine.Text());
-			pLabel->SetAlignment(CSH_Left, CSV_Top);
-			mpDescription->AddComponent(pLabel, 0, iLines, 1, 1, 1, 0);
-			iLines++;
-			pLabel = mpDialog->GetForm()->CreateLabel("", false);
-			szLine.Set(aszWords.GetText(i));
-		}
-		else
-		{
-			szLine.Set(szTry);
-		}
-	}
-	if (!szLine.Empty())
-	{
-		pLabel->SetText(szLine.Text());
-		pLabel->SetAlignment(CSH_Left, CSV_Top);
-		mpDescription->AddComponent(pLabel, 0, iLines, 1, 1, 1, 0);
-	}
-	//Adding to a grid doesn't lay the window out again; a shown dialog's description changes with the template.
-	mpDescription->InvalidateLayout();
-	szTry.Kill();
-	szLine.Kill();
-	aszWords.Kill();
+	mpDescription->SetText((iTemplate >= 0) ? maszDescriptions.GetText(iTemplate) : "There are no project templates.");
 }
 
 
@@ -542,8 +478,9 @@ bool CIDENewProjectDialog::Approve(void)
 //
 // For checking, what a user would do in the dialog, separated by
 // semicolons: template:<name>, name:<text>, location:<folder>, git:<0|1>,
-// print, which prints the form, and check, which prints whether Create
-// would close it and why not.
+// print, which prints the form, printrows, which prints the description's
+// rows as it is wrapped, and check, which prints whether Create would
+// close it and why not.  CIDENewProject::ApplyEdits adds size:.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDENewProjectDialog::ApplyEdits(const char* szEdits)
@@ -593,8 +530,12 @@ void CIDENewProjectDialog::ApplyEdits(const char* szEdits)
 				printf((maiRows.GetValue(j) < 0) ? " [%s]" : " %s", (maiRows.GetValue(j) < 0) ? IDE_NEW_PROJECT_YOURS : maszNames.GetText(maiRows.GetValue(j)));
 			}
 			printf("\nNew Project form: template [%s] name [%s] git [%s %s]\n", (miTemplate >= 0) ? maszNames.GetText(miTemplate) : "", mpName->GetText(), mpGit->GetCaption(), mpGit->IsTicked() ? "ticked" : "not ticked");
-			printf("New Project description: %s\n", mszDescription.Text());
+			printf("New Project description: %s\n", mpDescription->GetText());
 			fflush(stdout);
+		}
+		else if (strcmp(sz, "printrows") == 0)
+		{
+			PrintDescriptionRows();
 		}
 		else if (strcmp(sz, "check") == 0)
 		{
@@ -603,6 +544,36 @@ void CIDENewProjectDialog::ApplyEdits(const char* szEdits)
 		}
 	}
 	aszEdits.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For checking, the description's width and each row it is wrapped to.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENewProjectDialog::PrintDescriptionRows(void)
+{
+	CChars	szRow;
+	size	uiRow;
+	size	uiStart;
+	size	uiEnd;
+	bool	bRowEnd;
+
+	printf("New Project description rows (%d wide):", mpDescription->GetActualSize().x);
+	szRow.Init();
+	for (uiRow = 0; mpDescription->HasRows() && (uiRow < mpDescription->NumRows()); uiRow++)
+	{
+		uiStart = mpDescription->GetRowStart(uiRow);
+		uiEnd = mpDescription->GetRowEnd(uiRow, &bRowEnd);
+		szRow.Clear();
+		szRow.AppendSubString(mpDescription->GetText(), uiStart, uiEnd);
+		szRow.StripWhitespace();
+		printf(" [%s]", szRow.Text());
+	}
+	szRow.Kill();
+	printf("\n");
+	fflush(stdout);
 }
 
 
