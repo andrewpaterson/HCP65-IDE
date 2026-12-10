@@ -172,6 +172,7 @@ protected:
 	bool				RestartDebugging(void);
 	bool				BreakAll(void);
 	bool				StepInto(void);
+	bool				CanStep(void);
 	const SIDEDebugStep*	FindDebugStep(const char* szCommand);
 	bool				ScriptBp(const char* szArgument);
 	bool				ScriptWait(const char* szArgument);

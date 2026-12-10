@@ -176,9 +176,9 @@ void CIDEDebugging::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommands->Add("Debug.Restart", "Restart", "Control+Shift+F5", pNoIcon, this, &CIDEDebugging::RestartDebugging);
 	pCommands->Add("Debug.BreakAll", "Break All", "Control+Alt+Pause/Break", pNoIcon, this, &CIDEDebugging::BreakAll);
 	pCommands->AddPosted("Debug.Attach", "Attach to Emulator...", "", pNoIcon, this, &CIDEDebugging::ShowAttachDialog);
-	pCommands->Add("Debug.StepInto", "Step Into", "F11", pNoIcon, this, &CIDEDebugging::StepInto);
-	pCommands->Add("Debug.StepOver", "Step Over", "F10", pNoIcon, this, &CIDEDebugging::StepOver);
-	pCommands->Add("Debug.StepOut", "Step Out", "Shift+F11", pNoIcon, this, &CIDEDebugging::StepOut);
+	pCommands->Add("Debug.StepInto", "Step Into", "F11", pNoIcon, this, &CIDEDebugging::StepInto)->SetEnabledCheck(this, &CIDEDebugging::CanStep);
+	pCommands->Add("Debug.StepOver", "Step Over", "F10", pNoIcon, this, &CIDEDebugging::StepOver)->SetEnabledCheck(this, &CIDEDebugging::CanStep);
+	pCommands->Add("Debug.StepOut", "Step Out", "Shift+F11", pNoIcon, this, &CIDEDebugging::StepOut)->SetEnabledCheck(this, &CIDEDebugging::CanStep);
 	pCommands->Add("Run.Profile", "Profile", "", CIDEIcons::CreateRunIcon(IRI_Profile, mpcContent->GetTheme()->GetColour(TC_Icon), &cFormat), this, &CIDEDebugging::StartProfiling);
 	pCommands->Add("Run.ShowProfile", "Show Profile", "", pNoIcon, this, &CIDEDebugging::ShowProfile);
 	pCommands->Add("Run.ClearProfile", "Clear Profile", "", pNoIcon, this, &CIDEDebugging::ClearProfile);
@@ -975,6 +975,19 @@ bool CIDEDebugging::RestartDebugging(void)
 bool CIDEDebugging::BreakAll(void)
 {
 	return mcDebugger.Break();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The steps are greyed while the processor chosen in Processors is a
+// coprocessor running nothing, as IntelliJ IDEA greys them for a thread
+// that isn't suspended (CoprocessorPlan.txt Q22); otherwise as they were.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::CanStep(void)
+{
+	return !mcDebugger.IsChosenIdle();
 }
 
 

@@ -257,6 +257,7 @@ public:
 	bool					AddCoprocessorLineTable(const char* szProgram, const char* szCardPath);
 	uint32					GetChosenProcessor(void);
 	bool					ChooseProcessor(uint32 uiProcessor);
+	bool					IsChosenIdle(void);
 	size					NumProcessors(void);
 	void					AppendProcessor(size uiProcessor, CChars* pszDest);
 	bool					RunsProgram(size uiProcessor, const char* szCardPath);

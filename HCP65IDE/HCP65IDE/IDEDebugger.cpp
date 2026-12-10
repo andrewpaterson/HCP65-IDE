@@ -1274,6 +1274,19 @@ bool CIDEDebugger::ChooseProcessor(uint32 uiProcessor)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Stopped with a coprocessor chosen that runs no program ("(idle)" in
+// Processors: reset, closed, or never given one), which can't be stepped
+// (CoprocessorPlan.txt Q22: its steps are greyed).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::IsChosenIdle(void)
+{
+	return IsStopped() && (muiChosenProcessor != DEBUG_PROCESSOR_MAIN) && (muiChosenProcessor < mcClient.NumProcessors()) && (mcClient.GetProgram(muiChosenProcessor)[0] == '\0');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A processor as the Processors window shows it: its title, the program
 // a coprocessor runs (or "(idle)"), and where it is stopped, its program
 // and function and line as Call Stack writes them where it has them:

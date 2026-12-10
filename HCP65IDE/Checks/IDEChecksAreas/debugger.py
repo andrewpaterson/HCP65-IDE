@@ -293,19 +293,22 @@ CHECKS = [
 		[r'giMissing', r'build failed'], [r'Profiling into', r'^Stopped: yes', r'Started']),
 	('debug-coprocessor', {'SOLUTION': os.path.join(DEBUGGING_COPROCESSOR, 'Coprocessor.hcp65workspace'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),
 	                       'OPEN': 'Squares.cpp', 'BUILD': '1', 'EMULATOR': REFERENCE_EMULATOR, 'PREPARE': PrepareDebuggingCoprocessor,
-	                       'DEBUG': 'built,line:29,start,stopped,settled,printstopped,printprocessors,printcallstack,print:Locals,over,stopped,settled,printstopped,'
-	                                'printprocessors,processor:0,settled,printprocessors,printstopped,stop,ended,printbuild'},
+	                       'DEBUG': 'built,line:29,start,stopped,settled,printstopped,printprocessors,printcallstack,print:Locals,printmenus,over,stopped,settled,'
+	                                'printstopped,printprocessors,processor:0,settled,printprocessors,printstopped,processor:2,settled,printprocessors,printmenus,'
+	                                'stop,ended,printbuild'},
 		#A coprocessor program debugged (HCP65's CoprocessorPlan.txt D5), on the emulator's Coprocessor machine: host.exe
 		#loads squares.cop on coprocessor 0 (COPROC.DRV tells the debugger, which binds Squares.cpp's breakpoint in its
 		#space before it runs).  The stop is coprocessor 0's: its line, Processors (it chosen, coprocessor 1 idle), its
 		#Call Stack and Locals; Step Over steps its line, to the loop's increment; Main chosen in Processors, the
-		#windows show the CPU where it is, in the host.
+		#windows show the CPU where it is, in the host; idle coprocessor 1 chosen, the steps are greyed (Q22).
 		[r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Squares\.cpp:29$',
 		 r'^Processors:$', r'^   Main: host\.exe!', r'^=> Coprocessor 0: \\squares\.cop, squares\.cop!main Line 29$', r'^   Coprocessor 1: \(idle\)$',
 		 r'^Call Stack:$', r'^=> squares\.cop!main\(\) Line 29$', r'^Locals:$', r'^i = 0 \[unsigned int\]$',
+		 r'^Menu Debug: .*Step Into \[F11\], Step Over \[F10\], Step Out \[Shift\+F11\], ',
 		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Squares\.cpp:27$',
 		 r'^=> Main: host\.exe!main Line \d+$', r'^   Coprocessor 0: \\squares\.cop, squares\.cop!main Line 27$',
-		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Host\.cpp:\d+$',
+		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*Host\.cpp:\d+$', r'^=> Coprocessor 1: \(idle\)$',
+		 r'^Menu Debug: .*Step Into \[F11\]\(disabled\), Step Over \[F10\]\(disabled\), Step Out \[Shift\+F11\]\(disabled\), ',
 		 r'^Coprocessor 0 runs \\squares\.cop\.$'],
 		[r'ERROR', r'\?\?\?', r"can't be chosen"]),
 	('profile-driver', {'SOLUTION': os.path.join(DEBUGGING_DRIVER, 'DebuggingDriver.sln'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),

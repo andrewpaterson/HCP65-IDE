@@ -249,7 +249,7 @@ At a stop the processor that stopped is chosen, with the yellow arrow.  Enter or
 on another chooses it.  The Call Stack, Locals, Autos, the Watches, Registers, Disassembly and the
 editor's arrow show the chosen processor: its registers, its memory and its program's lines only.
 Steps step the chosen processor, the others running beside it; Continue runs them all.  A value
-written goes to the chosen processor.  A coprocessor that isn't running can't be stepped.
+written goes to the chosen processor.  While a coprocessor running no program, `(idle)`, is chosen, the steps are greyed.
 
 Data breakpoints and profiling are the main processor's only.
 
