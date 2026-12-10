@@ -44,7 +44,8 @@ space, as that process sees it ([`SDebugStopped::uiUserProcess`]).
 
 A computer with more than one processor (a Coprocessor Board's, version 12, [`DEBUG_CAN_PROCESSORS`]) lists them in
 its welcome, the main one first, each with its name and its own breakpoint space, where its breakpoints go and its
-memory is read; a breakpoint in every space is in the main processor's only.  The requests that read or move a
+memory is read, and where a data breakpoint watches its memory; a breakpoint in every space is in the main
+processor's only.  The requests that read or move a
 processor name one ([`SDebugProcessorChoice`], and a field of the others); continuing and pausing are the whole
 computer's, any stop stops them all, and the stop says whose it is.  The target has a chosen processor
 ([`CDebugTarget::SelectProcessor`]) that its registers, memory and steps follow, so the server's stepping serves
@@ -275,6 +276,15 @@ watched access that isn't one of its breakpoints' (another process's, or an alia
 early.  The IDE ([`SIDEDataBreakpoint`]) keeps each one's type and last bytes to say
 what changed.
 
+A coprocessor's memory is watched too (HCP65's `Kernal/CoprocessorDebugPlan.txt` D1-D4).  A data breakpoint made
+while a coprocessor is chosen goes in its space only ([`CIDEDebugger::GetDataBreakpointSpace`]), and its
+[`CFastW65C816`]'s watches are that space's.  Its addresses are aliased in physical main memory where its board's
+window puts its 1MB, so the host writing the coprocessor's memory stops too, as the main processor's stop (found by
+its address in whichever space it is: [`CIDEDebugger::AppendDataStop`]).  A coprocessor's watched access stops the
+whole machine as its stop, named in the status ("... on Coprocessor 0").  A step of one processor that another
+stopped is that one's stop, as a run's is; a watched access of another's that is no data breakpoint's is stepped
+past ([`CDebugServer::IsStrayWatch`]).  With no data breakpoint on a coprocessor the board runs as before.
+
 ## The emulators
 
 The **HCP65 Emulator** is the HCP65's W65C816, memory map, kernal and devices ([`CHCP65DebugTarget`]; see [The
@@ -357,9 +367,9 @@ map and the profile have, and the debug records' names are by address, not label
 |---|---|
 | TestAssembler65Lib | The directives linked and read back; the walker on hand written frames of each shape, every step ([`TestAssembler65Lib/TestAsm65StackWalker.cpp`] and its 65C64, interrupt and inline variants). |
 | TestCppCompiler65Lib ([`TestCppCompiler65Lib/TestCPP65Debug.cpp`]) | On both processors, Release, Debug and unoptimised: frames, the stack in a recursion, values, edits, watches, the windows' text, Release variables, inlined rows, constants, every value Release shows one the Debug run held. |
-| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, a profiled session's counts and their messages in parts. |
+| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, data breakpoints in another processor's space, a profiled session's counts and their messages in parts. |
 | TestMicroprocessorLib | Each simulator's data watches. |
-| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile). |
+| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile); a coprocessor's watched writes, its own and the host's through the window, and a step of one stopped by the CPU's (`TestHCP65CoprocessorDataWatches`). |
 | The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([The IDE Checks](checks.md)). |
 
 ## Decisions
@@ -413,6 +423,9 @@ map and the profile have, and the debug records' names are by address, not label
   (2026-11-24).
 - Debug information never changes code, and a value is never shown where it might be wrong (the rules of the plan
   for the later items, 2026-11-24).
+- A data breakpoint on a coprocessor's memory watches the chosen coprocessor only; one in the main processor's
+  memory stops on the host's accesses only, not a coprocessor's; and a coprocessor's stay across its reset or
+  reload (HCP65's `Kernal/CoprocessorDebugPlan.txt` Q1, Q4, Q5, 2026-12-10).
 
 The plans this was built from were `DebuggerPlan.txt` (last changed in HCP65-IDE f8523d8), `Debugger65C64Plan.txt`
 (04f4dfe), `DebuggerGapsPlan.txt` (e4c9499), `DebuggerFPlan.txt` (8788ce5) and `DebuggerFixesPlan.txt` (e874819),
@@ -421,6 +434,8 @@ in `HCP65IDE/HCP65IDE`.
 ## Not done
 
 - Function calls in watch expressions (decided against, 2026-11-23).
+- A data breakpoint on a value no window has read starts unknown: its first stop says what the value is now
+  ("written (now ...)"), not what it was.
 - Writes that aren't the processor's in the X65C64 Emulator: its drive and host file commands don't stop a data
   breakpoint (decided, 2026-11-24).  In the HCP65 Emulator the kernal's, a device's DMA and other programs' writes
   do ([Data breakpoints](#data-breakpoints)).

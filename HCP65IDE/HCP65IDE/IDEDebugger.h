@@ -276,6 +276,8 @@ public:
 	bool					WriteStackRegister(size uiRegister, uint64 uiValue);
 	const CAsmDebugProcessor*	GetStackProcessor(void);
 	uint32					GetStackSpace(EAsmStackSpace eSpace);
+	uint32					GetDataBreakpointSpace(void);
+	uint32					GetStopSpace(void);
 	bool					FindFrameLine(SAsmStackFrame* psFrame, CChars* pszFile, uint32* puiLine);
 
 	bool					Poll(CArrayChars* paszOutput);

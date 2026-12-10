@@ -874,7 +874,7 @@ bool CIDEBreakpoints::BreakOnData(const char* szWhere, uint32 uiBytes, bool bRea
 		}
 		szName.Init();
 		mpcDebugger->GetClient()->AppendAddress(&szName, uiAddress);
-		AddDataBreakpoint(szName.Text(), uiAddress, uiBytes, mpcDebugger->GetBreakpointSpace(), DEBUG_PROCESS_ANY, bReads);
+		AddDataBreakpoint(szName.Text(), uiAddress, uiBytes, mpcDebugger->GetDataBreakpointSpace(), DEBUG_PROCESS_ANY, bReads);
 		szName.Kill();
 		return true;
 	}

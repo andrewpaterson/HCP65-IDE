@@ -1686,6 +1686,39 @@ uint32 CIDEDebugger::GetStackSpace(EAsmStackSpace eSpace)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The space a data breakpoint at an address goes in: the chosen
+// coprocessor's (HCP65's Kernal/CoprocessorDebugPlan.txt Q1), otherwise
+// the run configuration's (GetBreakpointSpace).
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIDEDebugger::GetDataBreakpointSpace(void)
+{
+	if (mbClient && (muiChosenProcessor != DEBUG_PROCESSOR_MAIN))
+	{
+		return mcClient.GetProcessorSpace(muiChosenProcessor);
+	}
+	return muiBreakpointSpace;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The space the processor that stopped is in: a coprocessor's own, else
+// the main processor's the stop says.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIDEDebugger::GetStopSpace(void)
+{
+	if (mcClient.GetStopProcessor() != DEBUG_PROCESSOR_MAIN)
+	{
+		return mcClient.GetProcessorSpace(mcClient.GetStopProcessor());
+	}
+	return mcClient.GetStopSpace();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The source line a frame of a stack walk is at (the innermost call where
 // it stopped; a caller, its call), from its program's line table; a row
 // with an inlined call inside it, that inline's call.
@@ -2268,6 +2301,10 @@ void CIDEDebugger::Stopped(void)
 	case DS_DataBreakpoint:
 		mszStatus.Set("Data breakpoint: ");
 		AppendDataStop(&mszStatus);
+		if (mcClient.GetStopProcessor() != DEBUG_PROCESSOR_MAIN)
+		{
+			mszStatus.Append(" on ")->Append(mcClient.GetProcessorTitle(mcClient.GetStopProcessor()));
+		}
 		mszStatus.Append(" at ");
 		break;
 	}
@@ -2296,7 +2333,10 @@ void CIDEDebugger::Stopped(void)
 //
 // What a data breakpoint's stop was: "iTotal changed from 3 to 4", "...
 // written (still 4)" or "... read" (as its type shows it, or a number of
-// its bytes), and its bytes kept for the next.
+// its bytes), and its bytes kept for the next.  A coprocessor's is in its
+// space (GetStopSpace); one another bus master reached through an alias
+// (the host writing a coprocessor's memory) is found by its address in
+// whichever space it is.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::AppendDataStop(CChars* pszDest)
@@ -2304,12 +2344,20 @@ void CIDEDebugger::AppendDataStop(CChars* pszDest)
 	SIDEDataBreakpoint*	psBreakpoint;
 	uint8				auiNow[DEBUG_MAX_WATCH_BYTES];
 	size				uiBytes;
+	size				i;
 	bool				bChanged;
 
-	psBreakpoint = mpcBreakpoints ? mpcBreakpoints->FindDataBreakpoint(mcClient.GetStopDataBreakpoint(), mcClient.GetStopSpace()) : NULL;
+	psBreakpoint = mpcBreakpoints ? mpcBreakpoints->FindDataBreakpoint(mcClient.GetStopDataBreakpoint(), GetStopSpace()) : NULL;
 	if ((psBreakpoint == NULL) && mpcBreakpoints)
 	{
 		psBreakpoint = mpcBreakpoints->FindDataBreakpoint(mcClient.GetStopDataBreakpoint(), DEBUG_SPACE_ANY);
+	}
+	for (i = 0; (psBreakpoint == NULL) && mpcBreakpoints && (i < mpcBreakpoints->NumDataBreakpoints()); i++)
+	{
+		if (mpcBreakpoints->GetDataBreakpoint(i)->uiAddress == mcClient.GetStopDataBreakpoint())
+		{
+			psBreakpoint = mpcBreakpoints->GetDataBreakpoint(i);
+		}
 	}
 	if (psBreakpoint == NULL)
 	{

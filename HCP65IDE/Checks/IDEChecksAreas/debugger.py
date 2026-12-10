@@ -301,6 +301,21 @@ CHECKS = [
 		 r'^Menu Debug: .*Step Into \[F11\]\(disabled\), Step Over \[F10\]\(disabled\), Step Out \[Shift\+F11\]\(disabled\), ',
 		 r'^Copied .*[/\\]cubes\.cop onto .*[/\\]Host\.img as \\cubes\.cop\.$', r'^Coprocessor 0 runs \\cubes\.cop\.$'],
 		[r'ERROR', r'\?\?\?', r"can't be chosen", r'[Ss]quares']),
+	('debug-coprocessor-data-breakpoint', dict(MakeNewProject('Coprocessor program', 'Cubes', 'command:Build.Build,built,edit:open:Cubes.cpp,line:29,start,stopped,settled,'
+	                                      'command:Debug.NewDataBreakpoint,answered:2,line:29,continue,stopped,settled,printstopped,printprocessors,'
+	                                      'continue,stopped,settled,printstopped,stop,ended'),
+	                                      **{'EMULATOR': REFERENCE_EMULATOR, 'DIALOG_KEYS': '|type:CoprocJob.aiValues[0]'}),
+		#A data breakpoint in a coprocessor's memory (HCP65's Kernal/CoprocessorDebugPlan.txt D4): stopped in Cubes'
+		#loop on coprocessor 0, New Data Breakpoint on the job block's first value puts it in that coprocessor's space
+		#(Q1); with the line's breakpoint gone the machine runs until coprocessor 0 writes it, the stop its.  The int32
+		#is stored a half at a time: the low half's stop says what it is now (-20's high half and 400's low, the value
+		#not read before: nothing showed it), the high half's what it was and is.
+		[r'^Dialog \[New Project\] answered OK$', r'^Dialog \[New Data Breakpoint\] answered OK$',
+		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes\.cpp:29$',
+		 r'^Debug status: Data breakpoint: CoprocJob\.aiValues\[0\] written \(now -65136\) on Coprocessor 0 at ', r'^=> Coprocessor 0: \\cubes\.cop, ',
+		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes\.cpp:(2[79]|30)$',
+		 r'^Debug status: Data breakpoint: CoprocJob\.aiValues\[0\] changed from -65136 to 400 on Coprocessor 0 at '],
+		[r'ERROR', r'\?\?\?', r'[Ss]quares']),
 	('profile-driver', {'SOLUTION': os.path.join(DEBUGGING_DRIVER, 'DebuggingDriver.sln'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),
 	                    'EMULATOR': REFERENCE_EMULATOR, 'PREPARE': PrepareDebuggingDriver,
 	                    'DEBUG': 'command:Run.Profile,profiling,wait:1000,command:Debug.Stop,ended,printprofile:_KernalCreateDriver,printprofiler,printbuild'},
