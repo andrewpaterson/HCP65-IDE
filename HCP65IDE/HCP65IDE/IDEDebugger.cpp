@@ -53,8 +53,6 @@ static size	guiIDEDebugChannels = 0;
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::Init(void)
 {
-	size	i;
-
 	mszEmulator.Init();
 	mszEmulatorDirectory.Init();
 	mszEmulatorArguments.Init();
@@ -108,12 +106,7 @@ void CIDEDebugger::Init(void)
 	mbProfileCounted = false;
 	muiSeenProfileCounts = 0;
 	maszProcessorPrograms.Init();
-	for (i = 0; i < IDE_MAX_PROCESSOR_PROFILES; i++)
-	{
-		masProcessorProfiles[i].cCounts.Init();
-		masProcessorProfiles[i].bCounted = false;
-	}
-	muiProcessorProfiles = 0;
+	mapsProcessorProfiles.Init();
 }
 
 
@@ -124,13 +117,9 @@ void CIDEDebugger::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::Kill(void)
 {
-	size	i;
-
 	Stop();
-	for (i = 0; i < IDE_MAX_PROCESSOR_PROFILES; i++)
-	{
-		masProcessorProfiles[i].cCounts.Kill();
-	}
+	ClearProcessorProfiles();
+	mapsProcessorProfiles.Kill();
 	maszProcessorPrograms.Kill();
 	mcProfileCounts.Kill();
 	mszStepFile.Kill();
@@ -2221,6 +2210,11 @@ void CIDEDebugger::TellPrograms(CArrayChars* paszOutput)
 		}
 	}
 	FindCoprocessorTables();
+	if (mpcProfile)
+	{
+		//A coprocessor idle (reset or closed) or given another program: what it counted is over.
+		EndProcessorProfiles();
+	}
 }
 
 
@@ -2701,15 +2695,18 @@ bool CIDEDebugger::AddProcessorProfile(CAsmProfileProgram* pcProgram, const char
 // counted apart.
 //
 //////////////////////////////////////////////////////////////////////////
-size CIDEDebugger::NumProcessorProfiles(void) const		{ return muiProcessorProfiles; }
+size CIDEDebugger::NumProcessorProfiles(void) const		{ return mapsProcessorProfiles.NumElements(); }
 CAsmProfileCounts* CIDEDebugger::GetProcessorProfileCounts(size uiIndex, size* puiProgram)
 {
-	if ((uiIndex >= muiProcessorProfiles) || !masProcessorProfiles[uiIndex].bCounted)
+	SIDEProcessorProfile*	psProfile;
+
+	psProfile = mapsProcessorProfiles.SafeGetPtr(uiIndex);
+	if ((psProfile == NULL) || !psProfile->bCounted)
 	{
 		return NULL;
 	}
-	*puiProgram = masProcessorProfiles[uiIndex].uiProgram;
-	return &masProcessorProfiles[uiIndex].cCounts;
+	*puiProgram = psProfile->uiProgram;
+	return &psProfile->cCounts;
 }
 
 
@@ -2720,33 +2717,102 @@ CAsmProfileCounts* CIDEDebugger::GetProcessorProfileCounts(size uiIndex, size* p
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::ClearProcessorProfiles(void)
 {
-	size	i;
+	SIDEProcessorProfile*	psProfile;
+	size					i;
 
-	for (i = 0; i < muiProcessorProfiles; i++)
+	for (i = 0; i < mapsProcessorProfiles.NumElements(); i++)
 	{
-		masProcessorProfiles[i].cCounts.Kill();
-		masProcessorProfiles[i].cCounts.Init();
-		masProcessorProfiles[i].bCounted = false;
+		psProfile = mapsProcessorProfiles.GetPtr(i);
+		psProfile->cCounts.Kill();
+		free(psProfile);
 	}
-	muiProcessorProfiles = 0;
+	mapsProcessorProfiles.ReInit();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A coprocessor was given a program (its stop, DS_Program): each counted
-// one a coprocessor runs is sent to be counted in its space, if it hasn't
-// been, under the next ID.
+// An ID for another coprocessor program's count: one no count uses, or
+// whose counts have come.  DEBUG_PROFILE_ALL if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIDEDebugger::FindFreeProfile(void)
+{
+	SIDEProcessorProfile*	psProfile;
+	uint32					uiProfile;
+	size					i;
+	bool					bUsed;
+
+	for (uiProfile = DEBUG_PROFILE_FIRST + 1; uiProfile < DEBUG_PROFILE_FIRST + DEBUG_MAX_PROFILES; uiProfile++)
+	{
+		bUsed = false;
+		for (i = 0; i < mapsProcessorProfiles.NumElements(); i++)
+		{
+			psProfile = mapsProcessorProfiles.GetPtr(i);
+			bUsed = bUsed || ((psProfile->uiProfile == uiProfile) && !psProfile->bCounted);
+		}
+		if (!bUsed)
+		{
+			return uiProfile;
+		}
+	}
+	return DEBUG_PROFILE_ALL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The counts of the coprocessor programs whose coprocessor has been given
+// a program since (another, the same again, or none: idle) are ended
+// (protocol 15): they come, and are kept, and the ID is free once they
+// have.  Given it again, it is counted again, under a free ID, added to
+// the same file.  Counted by the coprocessor's changes, not its program's
+// name, which an idle between two loads of one program, told together,
+// would leave the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::EndProcessorProfiles(void)
+{
+	SIDEProcessorProfile*	psProfile;
+	CChars*					pszLine;
+	size					i;
+
+	for (i = 0; i < mapsProcessorProfiles.NumElements(); i++)
+	{
+		psProfile = mapsProcessorProfiles.GetPtr(i);
+		if (psProfile->bEnded || (mcClient.NumProgramChanges(psProfile->uiProcessor) == psProfile->uiChanges))
+		{
+			continue;
+		}
+		psProfile->bEnded = true;
+		if (mcClient.EndProfile(psProfile->uiProfile) == 0)
+		{
+			continue;
+		}
+		pszLine = maszMessages.Add(maszProcessorPrograms.GetText(psProfile->uiProgram))->Append(" on ");
+		pszLine->Append(mcClient.GetProcessorTitle(psProfile->uiProcessor))->Append(" is counted until here.");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A coprocessor was given a program (its stop, DS_Program): the count of
+// one it ran before is ended (EndProcessorProfiles), and each counted one
+// a coprocessor runs is sent to be counted in its space, if it isn't
+// counting, under a free ID.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::SendProcessorProfiles(void)
 {
 	SIDEProcessorProfile*	psProfile;
 	uint32					uiProcessor;
+	uint32					uiProfile;
 	size					uiProgram;
 	size					i;
 	bool					bSent;
 
+	EndProcessorProfiles();
 	for (uiProcessor = 1; uiProcessor < mcClient.NumProcessors(); uiProcessor++)
 	{
 		for (uiProgram = 0; uiProgram < maszProcessorPrograms.NumElements(); uiProgram++)
@@ -2756,29 +2822,35 @@ void CIDEDebugger::SendProcessorProfiles(void)
 				continue;
 			}
 			bSent = false;
-			for (i = 0; i < muiProcessorProfiles; i++)
+			for (i = 0; i < mapsProcessorProfiles.NumElements(); i++)
 			{
-				bSent = bSent || ((masProcessorProfiles[i].uiProcessor == uiProcessor) && (masProcessorProfiles[i].uiProgram == uiProgram));
+				psProfile = mapsProcessorProfiles.GetPtr(i);
+				bSent = bSent || ((psProfile->uiProcessor == uiProcessor) && (psProfile->uiProgram == uiProgram) && !psProfile->bEnded);
 			}
 			if (bSent)
 			{
 				continue;
 			}
-			if (muiProcessorProfiles == IDE_MAX_PROCESSOR_PROFILES)
+			uiProfile = FindFreeProfile();
+			if (uiProfile == DEBUG_PROFILE_ALL)
 			{
 				maszMessages.Add(mcClient.GetProcessorTitle(uiProcessor))->Append(" runs ")->Append(maszProcessorPrograms.GetText(uiProgram))->Append(": it isn't counted, as the emulator counts no more programs.");
 				continue;
 			}
-			if (mcClient.Profile(mapcProcessorPrograms[uiProgram], mcClient.GetProcessorSpace(uiProcessor), DEBUG_PROCESS_ANY, DEBUG_PROFILE_FIRST + 1 + (uint32)muiProcessorProfiles) == 0)
+			if (mcClient.Profile(mapcProcessorPrograms[uiProgram], mcClient.GetProcessorSpace(uiProcessor), DEBUG_PROCESS_ANY, uiProfile) == 0)
 			{
 				maszMessages.Add(maszProcessorPrograms.GetText(uiProgram))->Append(" couldn't be sent to the emulator to profile.");
 				continue;
 			}
-			psProfile = &masProcessorProfiles[muiProcessorProfiles];
+			psProfile = NewMalloc<SIDEProcessorProfile>();
 			psProfile->uiProgram = uiProgram;
 			psProfile->uiProcessor = uiProcessor;
+			psProfile->uiProfile = uiProfile;
+			psProfile->uiChanges = mcClient.NumProgramChanges(uiProcessor);
+			psProfile->bEnded = false;
 			psProfile->bCounted = false;
-			muiProcessorProfiles++;
+			psProfile->cCounts.Init();
+			mapsProcessorProfiles.Add(psProfile);
 			maszMessages.Add("Profiling ")->Append(maszProcessorPrograms.GetText(uiProgram))->Append(" on ")->Append(mcClient.GetProcessorTitle(uiProcessor))->Append('.');
 		}
 	}
@@ -2927,10 +2999,10 @@ bool CIDEDebugger::TakeProfileCounts(void)
 		maszMessages.Add(mbProfileCounted ? "The profile's counts came." : "The profile's counts couldn't be read.");
 		bOwn = true;
 	}
-	for (i = 0; i < muiProcessorProfiles; i++)
+	for (i = 0; i < mapsProcessorProfiles.NumElements(); i++)
 	{
-		psProfile = &masProcessorProfiles[i];
-		uiProfile = DEBUG_PROFILE_FIRST + 1 + (uint32)i;
+		psProfile = mapsProcessorProfiles.GetPtr(i);
+		uiProfile = psProfile->uiProfile;
 		if (!psProfile->bCounted && mcClient.HasProfileCounts(uiProfile))
 		{
 			psProfile->cCounts.Kill();
@@ -2951,15 +3023,17 @@ bool CIDEDebugger::TakeProfileCounts(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEDebugger::IsEveryProfileCounted(void)
 {
-	size	i;
+	SIDEProcessorProfile*	psProfile;
+	size					i;
 
 	if (mbProfileSent && !mcClient.HasProfileCounts(DEBUG_PROFILE_FIRST))
 	{
 		return false;
 	}
-	for (i = 0; i < muiProcessorProfiles; i++)
+	for (i = 0; i < mapsProcessorProfiles.NumElements(); i++)
 	{
-		if (!mcClient.HasProfileCounts(DEBUG_PROFILE_FIRST + 1 + (uint32)i))
+		psProfile = mapsProcessorProfiles.GetPtr(i);
+		if (!psProfile->bCounted && !mcClient.HasProfileCounts(psProfile->uiProfile))
 		{
 			return false;
 		}
@@ -2970,9 +3044,35 @@ bool CIDEDebugger::IsEveryProfileCounted(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A program sent is still counting in the emulator: the own program's
+// counts haven't come, or a coprocessor program's count wasn't ended.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::IsAnyCounting(void)
+{
+	size	i;
+
+	if (mbProfileSent && !mcClient.HasProfileCounts(DEBUG_PROFILE_FIRST))
+	{
+		return true;
+	}
+	for (i = 0; i < mapsProcessorProfiles.NumElements(); i++)
+	{
+		if (!mapsProcessorProfiles.GetPtr(i)->bEnded && !mapsProcessorProfiles.GetPtr(i)->bCounted)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A profiled session is stopped before all its counts came (a kernal's, a
-// program stopped part way, the coprocessor programs'): they are asked
-// for, and waited for a while.
+// program stopped part way, the coprocessor programs'): those still
+// counting are ended, and all are waited for a while (a coprocessor
+// program's ended before may still be coming).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::EndProfile(void)
@@ -2984,7 +3084,7 @@ void CIDEDebugger::EndProfile(void)
 	{
 		return;
 	}
-	if (mcClient.EndProfile() == 0)
+	if (IsAnyCounting() && (mcClient.EndProfile() == 0))
 	{
 		return;
 	}

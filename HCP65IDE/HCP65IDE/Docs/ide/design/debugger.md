@@ -363,8 +363,13 @@ The coprocessor programs on the run's card are counted in the same session (HCP6
 table and into its own project's profile file ([`CIDEDebugging::PrepareProcessorProfiles`]).  When a coprocessor is
 given one (its `DS_Program` stop) the IDE sends it to be counted in that coprocessor's space under an ID of its own
 ([`CIDEDebugger::SendProcessorProfiles`]), so two coprocessors running one program are counted apart and their counts
-both added to its file.  They come when the session is stopped, after the host's
-([`CIDEDebugger::EndProfile`] waits for every ID sent, [`CIDEDebugger::IsEveryProfileCounted`]).  The Profiler's box
+both added to its file.  A coprocessor given another program, the same one again, or none, has its count ended alone (version 15:
+[`EDebugMessage::DM_EndProfile`] naming its ID, [`CIDEDebugger::EndProcessorProfiles`], seen by
+[`CDebugClient::NumProgramChanges`]) and its counts kept, the new
+program counted under a free ID ([`CIDEDebugger::FindFreeProfile`]: one whose counts have come); the protocol has 64
+IDs, enough for an HCP65 with a Coprocessor Board in every slot (the user's rulings, 2026-12-10).  The rest come when
+the session is stopped, after the host's ([`CIDEDebugger::EndProfile`] waits for every ID sent,
+[`CIDEDebugger::IsEveryProfileCounted`]).  The Profiler's box
 ([`CIDEProfiler::ShowFiles`]) has the files written, the startup program's first and shown; the tabs and the gutter
 notes are the chosen one's (P4).
 
@@ -392,7 +397,7 @@ map and the profile have, and the debug records' names are by address, not label
 |---|---|
 | TestAssembler65Lib | The directives linked and read back; the walker on hand written frames of each shape, every step ([`TestAssembler65Lib/TestAsm65StackWalker.cpp`] and its 65C64, interrupt and inline variants). |
 | TestCppCompiler65Lib ([`TestCppCompiler65Lib/TestCPP65Debug.cpp`]) | On both processors, Release, Debug and unoptimised: frames, the stack in a recursion, values, edits, watches, the windows' text, Release variables, inlined rows, constants, every value Release shows one the Debug run held. |
-| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, data breakpoints in another processor's space, a profiled session's counts and their messages in parts, two processors' programs counted at once under their IDs (`TestDebugServerProfileProcessors`). |
+| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, data breakpoints in another processor's space, a profiled session's counts and their messages in parts, two processors' programs counted at once under their IDs (`TestDebugServerProfileProcessors`), one ended alone and its ID given again (`TestDebugServerEndOneProfile`). |
 | TestMicroprocessorLib | Each simulator's data watches. |
 | TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile); a coprocessor's watched writes, its own and the host's through the window, and a step of one stopped by the CPU's (`TestHCP65CoprocessorDataWatches`); a coprocessor's program counted in its space and not its neighbour's (`TestHCP65CoprocessorProfile`). |
 | The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([The IDE Checks](checks.md)). |
@@ -479,9 +484,3 @@ in `HCP65IDE/HCP65IDE`.
 - `HCP65EmulatorRef` on Windows: `HCP65Emulator.vcxproj`'s Reference|x64 configuration builds
   `x64/Reference/HCP65EmulatorRef.exe`, where the IDE's debugging checks look for it, but no Windows run of them has
   been tried.
-- A coprocessor given another program while its first is counted goes on counting under the first's ID, against the
-  first's map; and a session counts at most seven coprocessor-and-program pairs (the protocol's eight IDs less the
-  host's): the next is said in the Build tab and not counted.  Decided 2026-12-10, not built: protocol 15 ends one
-  ID's count (DM_EndProfile with an ID), the IDE ending the coprocessor's first program's when it is given another,
-  keeping its counts, and counting the new one if it is on the card; and it has IDs enough for every coprocessor a
-  fully fitted machine can have and the host, an ID used again once its counts are taken.

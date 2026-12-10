@@ -330,6 +330,18 @@ CHECKS = [
 		 r'Profiling into .*Host\.Debug-HCP65C816\.profile, .*Cubes\.Debug-HCP65C816\.profile\.$', r'^Profiling \\cubes\.cop on Coprocessor 0\.$',
 		 r'^Profile written: .*Host\.Debug-HCP65C816\.profile, .*Cubes\.Debug-HCP65C816\.profile\.$'],
 		[r'ERROR', r"can't profile", r"isn't profiled", r'[Ss]quares', r'nothing was written']),
+	('profile-coprocessor-reloaded', dict(MakeNewProject('Coprocessor program', 'Cubes', 'edit:open:Host.cpp,edit:replace:61|cCoprocessor.Kill();|cCoprocessor.Kill(); },'
+	                                      'edit:replace:24|uiCount = CUBES_COUNT;|for (int iRun = 0; iRun < 2; iRun++) { uiCount = CUBES_COUNT;,'
+	                                      'command:File.SaveAll,command:Run.Profile,ended,profilerchoose:1,printprofiler,printbuild'),
+	                                      **{'EMULATOR': REFERENCE_EMULATOR}),
+		#The host made to run its job twice, closing cubes.cop between: the coprocessor's count ends when it is idle and
+		#another starts when it is given the program again (protocol 15, the user's ruling 2026-12-10), under a free ID;
+		#both are added to Cubes' profile, so its job's functions were called twice, and the host's checks pass.
+		[r'^Dialog \[New Project\] answered OK$', r'^Profiler: Cubes\.Debug-HCP65C816\.profile \(shown\), sorted by Own Cycles$',
+		 r'^Function: CoprocFinishJob \d+ \d+ 2$', r'^Profiling \\cubes\.cop on Coprocessor 0\.$', r'^\\cubes\.cop on Coprocessor 0 is counted until here\.$',
+		 r'^Profiling \\cubes\.cop on Coprocessor 0\.$', r'exit code 0\)', r'^\\cubes\.cop on Coprocessor 0 is counted until here\.$',
+		 r'^Profile written: .*Host\.Debug-HCP65C816\.profile, .*Cubes\.Debug-HCP65C816\.profile\.$'],
+		[r'ERROR', r"can't profile", r'Not profiling', r'nothing was written', r'no more programs']),
 	('profile-driver', {'SOLUTION': os.path.join(DEBUGGING_DRIVER, 'DebuggingDriver.sln'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),
 	                    'EMULATOR': REFERENCE_EMULATOR, 'PREPARE': PrepareDebuggingDriver,
 	                    'DEBUG': 'command:Run.Profile,profiling,wait:1000,command:Debug.Stop,ended,printprofile:_KernalCreateDriver,printprofiler,printbuild'},

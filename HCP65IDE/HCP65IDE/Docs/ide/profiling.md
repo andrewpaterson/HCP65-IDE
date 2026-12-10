@@ -20,7 +20,8 @@ measured starts again from that run.  Clear Profile deletes the file.
 A host that loads coprocessor programs is profiled with them: each coprocessor program on the run configuration's
 card (a solution of the workspace) is counted on each coprocessor given it, from when it is given it, and its counts
 are added to its own project's profile (`Cubes.Debug-HCP65C816.profile` beside `Cubes.vcxproj`), the host's to the
-host's.  The Build tab names every file it adds to, and the status line every one written.
+host's.  A program loaded again, or on another coprocessor, adds to the same file.  The Build tab names every file it
+adds to, and the status line every one written.
 
 Profile builds the configuration first, as IntelliJ IDEA's does (Start Debugging doesn't), and runs it only if the
 build succeeds: a profile is always of the code the editors show.  It needs the files the build writes beside the

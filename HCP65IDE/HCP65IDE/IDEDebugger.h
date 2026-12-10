@@ -66,13 +66,17 @@ enum EIDEDebugState
 
 
 //A coprocessor program a profiled session counts (CIDEDebugger::AddProcessorProfile), on each coprocessor that runs it
-//under an ID of its own, after the own program's (HCP65's Kernal/CoprocessorDebugPlan.txt P3).
+//under an ID of its own, after the own program's (HCP65's Kernal/CoprocessorDebugPlan.txt P3).  Its count ends when
+//the coprocessor is given another program (protocol 15), its ID given again once its counts have come.
 #define IDE_MAX_PROCESSOR_PROFILES	(DEBUG_MAX_PROFILES - 1)
 
 struct SIDEProcessorProfile
 {
 	size				uiProgram;		//Which of AddProcessorProfile's it counts,
-	uint32				uiProcessor;	//on which coprocessor.
+	uint32				uiProcessor;	//on which coprocessor,
+	uint32				uiProfile;		//under which ID,
+	size				uiChanges;		//from when it was given it (CDebugClient::NumProgramChanges).
+	bool				bEnded;			//Its count was ended (the coprocessor was given another program).
 	bool				bCounted;		//Its counts have come (cCounts).
 	CAsmProfileCounts	cCounts;
 };
@@ -230,8 +234,7 @@ protected:
 	size					muiSeenProfileCounts;
 	CAsmProfileProgram*		mapcProcessorPrograms[IDE_MAX_PROCESSOR_PROFILES];	//The coprocessor programs counted, not owned,
 	CArrayChars				maszProcessorPrograms;	//and their files on the card.
-	SIDEProcessorProfile	masProcessorProfiles[IDE_MAX_PROCESSOR_PROFILES];	//Those sent, each's ID after the own's.
-	size					muiProcessorProfiles;
+	CArrayTemplatePtr<SIDEProcessorProfile>	mapsProcessorProfiles;	//Those sent, each's ID after the own's.
 
 public:
 	void					Init(void);
@@ -347,6 +350,9 @@ protected:
 	bool					TakeProfileCounts(void);
 	void					SendProcessorProfiles(void);
 	void					ClearProcessorProfiles(void);
+	void					EndProcessorProfiles(void);
+	uint32					FindFreeProfile(void);
+	bool					IsAnyCounting(void);
 	bool					IsEveryProfileCounted(void);
 	void					ReadDataValues(bool bWait);
 	bool					FillDataValues(void);
