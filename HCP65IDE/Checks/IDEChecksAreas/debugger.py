@@ -308,11 +308,12 @@ CHECKS = [
 		#A data breakpoint in a coprocessor's memory (HCP65's Kernal/CoprocessorDebugPlan.txt D4): stopped in Cubes'
 		#loop on coprocessor 0, New Data Breakpoint on the job block's first value puts it in that coprocessor's space
 		#(Q1); with the line's breakpoint gone the machine runs until coprocessor 0 writes it, the stop its.  The int32
-		#is stored a half at a time: the low half's stop says what it is now (-20's high half and 400's low, the value
-		#not read before: nothing showed it), the high half's what it was and is.
+		#is stored a half at a time: the low half's stop says it changed from -20 (read as the breakpoint was made,
+		#though nothing showed it: the user, 2026-12-10) to -65136 (-20's high half and 400's low), the high half's to
+		#400.
 		[r'^Dialog \[New Project\] answered OK$', r'^Dialog \[New Data Breakpoint\] answered OK$',
 		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes\.cpp:29$',
-		 r'^Debug status: Data breakpoint: CoprocJob\.aiValues\[0\] written \(now -65136\) on Coprocessor 0 at ', r'^=> Coprocessor 0: \\cubes\.cop, ',
+		 r'^Debug status: Data breakpoint: CoprocJob\.aiValues\[0\] changed from -20 to -65136 on Coprocessor 0 at ', r'^=> Coprocessor 0: \\cubes\.cop, ',
 		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes\.cpp:(2[79]|30)$',
 		 r'^Debug status: Data breakpoint: CoprocJob\.aiValues\[0\] changed from -65136 to 400 on Coprocessor 0 at '],
 		[r'ERROR', r'\?\?\?', r'[Ss]quares']),

@@ -95,6 +95,7 @@ void CIDEDebugger::Init(void)
 	muiSeenStops = 0;
 	muiSeenDisassemblies = 0;
 	muiSeenErrors = 0;
+	muiSeenDataReplies = 0;
 	mpcBreakpoints = NULL;
 	mpcPaths = NULL;
 	mcLineTables.Init();
@@ -425,6 +426,7 @@ bool CIDEDebugger::Connect(CProcessChannel* pcChannel)
 	mbChoosing = false;
 	muiSeenDisassemblies = 0;
 	muiSeenErrors = 0;
+	muiSeenDataReplies = 0;
 	mbProfileSent = false;
 	muiSeenProfileCounts = 0;
 	ClearProcessorProfiles();
@@ -1141,7 +1143,77 @@ void CIDEDebugger::BreakpointsChanged(void)
 	if (mbClient && (mcClient.GetState() != DCS_Connecting))
 	{
 		SendBreakpoints();
+		ReadDataValues(false);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// While stopped, the data breakpoints whose values aren't known are read
+// from the emulator, so their first stops say what they changed from
+// (the user, 2026-12-10).  Those not read yet are asked for; bWait waits
+// for them, as before the run goes on (a value read after it would be
+// dropped: CDebugClient::ForgetMemory).  The rest are filled when they
+// come (Tick).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugger::ReadDataValues(bool bWait)
+{
+	size	uiReplies;
+	int64	iStart;
+
+	if (!mbClient || !mpcBreakpoints || !mcClient.IsStopped() || FillDataValues())
+	{
+		return;
+	}
+	uiReplies = mcClient.NumMemoryReplies();
+	if ((mcClient.FetchMemory() == 0) || !bWait)
+	{
+		return;
+	}
+	iStart = GetDebugTickCount();
+	while ((mcClient.NumMemoryReplies() == uiReplies) && (mcClient.GetState() != DCS_Closed) && (GetDebugTickCount() - iStart < IDE_DEBUG_QUIT_WAIT))
+	{
+		mcClient.Poll(10);
+	}
+	FillDataValues();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each data breakpoint whose value isn't known, read from what the
+// emulator has sent since it stopped, if it is there: in its space, and
+// in its process if that is the one user mode's memory is.  Those not
+// there are wanted (CDebugClient::FetchMemory asks for them).  True if
+// none is left to read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugger::FillDataValues(void)
+{
+	SIDEDataBreakpoint*	psData;
+	size				i;
+	bool				bAll;
+
+	bAll = true;
+	for (i = 0; i < mpcBreakpoints->NumDataBreakpoints(); i++)
+	{
+		psData = mpcBreakpoints->GetDataBreakpoint(i);
+		if (psData->bKnown || ((psData->uiProcess != DEBUG_PROCESS_ANY) && (psData->uiProcess != mcClient.GetStopUserProcess())))
+		{
+			continue;
+		}
+		if (mcClient.ReadMemory(psData->uiSpace, psData->uiAddress, psData->auiLast, psData->uiBytes))
+		{
+			psData->bKnown = true;
+		}
+		else
+		{
+			bAll = false;
+		}
+	}
+	return bAll;
 }
 
 
@@ -1998,6 +2070,11 @@ bool CIDEDebugger::Poll(CArrayChars* paszOutput)
 	{
 		muiSeenDisassemblies = mcClient.NumDisassemblies();
 	}
+	if (mbClient && mpcBreakpoints && mcClient.IsStopped() && (mcClient.NumMemoryReplies() != muiSeenDataReplies))
+	{
+		muiSeenDataReplies = mcClient.NumMemoryReplies();
+		FillDataValues();
+	}
 	if (mcClient.NumErrors() != muiSeenErrors)
 	{
 		muiSeenErrors = mcClient.NumErrors();
@@ -2158,6 +2235,7 @@ void CIDEDebugger::Welcomed(void)
 {
 	CChars	sz;
 	size	i;
+	bool	bLoads;
 
 	if (!mszProcessor.Empty() && !mszProcessor.Equals(mcClient.GetProcessorName()))
 	{
@@ -2200,8 +2278,14 @@ void CIDEDebugger::Welcomed(void)
 			maszMessages.Add("The emulator has no breakpoint space ")->Append(mszBreakpointSpace)->Append(": breakpoints stop in every one.");
 		}
 	}
+	bLoads = mbLaunched && (maszLoads.NumElements() != 0) && !mcClient.IsRunning() && (mcClient.GetStopReason() == DS_Start);
+	if (!bLoads)
+	{
+		//The data breakpoints' values as the run starts from: what their first stops changed them from.
+		ReadDataValues(true);
+	}
 	SendBreakpoints();
-	if (mbLaunched && (maszLoads.NumElements() != 0) && !mcClient.IsRunning() && (mcClient.GetStopReason() == DS_Start))
+	if (bLoads)
 	{
 		//What is loaded goes in before anything runs, and the reset starts it (or stops at its first instruction).
 		muiSeenStops = mcClient.NumStops();
@@ -2213,6 +2297,7 @@ void CIDEDebugger::Welcomed(void)
 				return;
 			}
 		}
+		ReadDataValues(true);
 		if (mcClient.Reset(!mbBreakAtStart) == 0)
 		{
 			Stop();

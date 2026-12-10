@@ -274,7 +274,10 @@ breakpoint's own byte.  Where an alias is moves as the kernal gives banks and st
 says so ([`CDebugTarget::TakeWatchAliasesChanged`]) and the server fills the watches again after the run or step.  A
 watched access that isn't one of its breakpoints' (another process's, or an alias that has moved) only ends the run
 early.  The IDE ([`SIDEDataBreakpoint`]) keeps each one's type and last bytes to say
-what changed.
+what changed.  A value no window had read is read from the emulator while stopped, as the breakpoint is made or as
+the session starts ([`CIDEDebugger::ReadDataValues`]; the user, 2026-12-10), so its first stop says what it changed
+from too.  At the start it waits for them before the run goes on: memory asked for before a run and sent after it
+is dropped ([`CDebugClient::ForgetMemory`]).
 
 A coprocessor's memory is watched too (HCP65's `Kernal/CoprocessorDebugPlan.txt` D1-D4).  A data breakpoint made
 while a coprocessor is chosen goes in its space only ([`CIDEDebugger::GetDataBreakpointSpace`]), and its
@@ -452,7 +455,7 @@ map and the profile have, and the debug records' names are by address, not label
   the Profiler has a box of the run's profiles, the startup program's first (Q2, Q3, 2026-12-10).
 - A data breakpoint's first stop says what the value changed from, read when the breakpoint is made; a coprocessor
   given another program while counted has its first count ended and the new one counted; and a run counts every
-  coprocessor a machine can have (2026-12-10, not built yet: [Not done](#not-done)).
+  coprocessor a machine can have (2026-12-10).
 
 The plans this was built from were `DebuggerPlan.txt` (last changed in HCP65-IDE f8523d8), `Debugger65C64Plan.txt`
 (04f4dfe), `DebuggerGapsPlan.txt` (e4c9499), `DebuggerFPlan.txt` (8788ce5) and `DebuggerFixesPlan.txt` (e874819),
@@ -461,9 +464,6 @@ in `HCP65IDE/HCP65IDE`.
 ## Not done
 
 - Function calls in watch expressions (decided against, 2026-11-23).
-- A data breakpoint on a value no window has read starts unknown: its first stop says only what the value is now.
-  Decided 2026-12-10, not built: the IDE reads the value when the breakpoint is made, or when the session starts if
-  it was made before, so the first stop says what it changed from too.
 - Writes that aren't the processor's in the X65C64 Emulator: its drive and host file commands don't stop a data
   breakpoint (decided, 2026-11-24).  In the HCP65 Emulator the kernal's, a device's DMA and other programs' writes
   do ([Data breakpoints](#data-breakpoints)).

@@ -93,7 +93,7 @@ typedef CArrayTemplate<SIDEBreakpoint>	CArrayIDEBreakpoints;
 //A data breakpoint (Break When Value Changes, New Data Breakpoint...): bytes the program stops after writing, or
 //reading too (bReads), in one of the emulator's spaces (and a process's there, or every one).  Kept until it is removed
 //or debugging stops.  Its value's type (pcRecords and uiType; NULL for a bare address) and its bytes when last known
-//(set, or at its last stop) say what changed.
+//(set, read when it is made or the session starts, or at its last stop) say what changed.
 struct SIDEDataBreakpoint
 {
 	uint32				uiAddress;
@@ -216,6 +216,7 @@ protected:
 	size					muiSeenStops;
 	size					muiSeenDisassemblies;
 	size					muiSeenErrors;
+	size					muiSeenDataReplies;		//The memory replies when the data breakpoints' values were last looked for.
 	CIDELineTables			mcLineTables;			//The programs' line tables (CleanupPlan3 G5).
 	CIDEBreakpoints*		mpcBreakpoints;			//The breakpoints it sends (CIDEBreakpoints, the content's).
 	CIDEPaths*				mpcPaths;				//How its messages show paths (the content's).
@@ -347,6 +348,8 @@ protected:
 	void					SendProcessorProfiles(void);
 	void					ClearProcessorProfiles(void);
 	bool					IsEveryProfileCounted(void);
+	void					ReadDataValues(bool bWait);
+	bool					FillDataValues(void);
 	void					EndProfile(void);
 	void					Refused(CArrayChars* paszOutput);
 	CChars*					AppendShown(CChars* pszDest, const char* szPath);
