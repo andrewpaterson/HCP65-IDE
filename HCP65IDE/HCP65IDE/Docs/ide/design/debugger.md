@@ -361,7 +361,7 @@ pays about 1.7 more for the question ([`CFastW65C816::IsInstructionNext`], [`CDe
 The coprocessor programs on the run's card are counted in the same session (HCP65's
 `Kernal/CoprocessorDebugPlan.txt` P3): each gets a [`CIDEProfileRun`] of its own, from its `.cop`'s map and line
 table and into its own project's profile file ([`CIDEDebugging::PrepareProcessorProfiles`]).  When a coprocessor is
-given one (its `DS_Program` stop) the IDE sends it to be counted in that coprocessor's space under an ID of its own
+given one (its [`DS_Program`] stop) the IDE sends it to be counted in that coprocessor's space under an ID of its own
 ([`CIDEDebugger::SendProcessorProfiles`]), so two coprocessors running one program are counted apart and their counts
 both added to its file.  A coprocessor given another program, the same one again, or none, has its count ended alone (version 15:
 [`EDebugMessage::DM_EndProfile`] naming its ID, [`CIDEDebugger::EndProcessorProfiles`], seen by
