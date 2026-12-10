@@ -185,6 +185,7 @@ void CIDESettings::ReadSettings(const char* szFile)
 		}
 		mpcContent->GetRename()->ReadSettings(pcRoot);
 		mpcContent->GetFileRename()->ReadSettings(pcRoot);
+		mpcContent->GetNewProject()->ReadSettings(pcRoot);
 		mpcContent->GetFileTemplates()->ReadSettings(pcRoot);
 		mpcContent->GetAskClaude()->ReadSettings(pcRoot);
 		mpcContent->GetEditorSettings()->ReadSettings(pcRoot);
@@ -233,6 +234,7 @@ bool CIDESettings::WriteSettings(void)
 	}
 	mpcContent->GetRename()->WriteSettings(&cWriter);
 	mpcContent->GetFileRename()->WriteSettings(&cWriter);
+	mpcContent->GetNewProject()->WriteSettings(&cWriter);
 	mpcContent->GetFileTemplates()->WriteSettings(&cWriter);
 	mpcContent->GetAskClaude()->WriteSettings(&cWriter);
 	mpcContent->GetEditorSettings()->WriteSettings(&cWriter);

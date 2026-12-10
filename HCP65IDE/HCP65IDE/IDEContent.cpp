@@ -268,6 +268,7 @@ void CIDEContent::Class(void)
 	M_Pointer(mpMoveMembers);
 	M_Pointer(mpMoveClass);
 	M_Pointer(mpNewFile);
+	M_Pointer(mpNewProject);
 	M_Pointer(mpMoveNamespace);
 	M_Pointer(mpInlineVariable);
 	M_Pointer(mpIntroduceTypedef);
@@ -388,6 +389,7 @@ void CIDEContent::Free(void)
 		mpWindow->CancelPosted(&mpBuildConfigurations);
 		mpWindow->CancelPosted(&mpBuilding);
 		mpWindow->CancelPosted(&mpNewFile);
+		mpWindow->CancelPosted(&mpNewProject);
 		mpWindow->CancelPosted(&mpDebugging);
 	}
 
@@ -549,6 +551,7 @@ bool CIDEContent::Setup(Ptr<CWindow> pWindow, const char* szUIFont, const char* 
 	mpMoveMembers = OMalloc<CIDEMoveMembers>(this);
 	mpMoveClass = OMalloc<CIDEMoveClass>(this);
 	mpNewFile = OMalloc<CIDENewFile>(this);
+	mpNewProject = OMalloc<CIDENewProject>(this);
 	mpMoveNamespace = OMalloc<CIDEMoveNamespace>(this);
 	mpInlineVariable = OMalloc<CIDEInlineVariable>(this);
 	mpIntroduceTypedef = OMalloc<CIDEIntroduceTypedef>(this);
@@ -853,6 +856,7 @@ void CIDEContent::AddCommands(void)
 	mpMoveMembers->AddCommands(mpCommands);
 	mpMoveClass->AddCommands(mpCommands);
 	mpNewFile->AddCommands(mpCommands);
+	mpNewProject->AddCommands(mpCommands);
 	mpMoveNamespace->AddCommands(mpCommands);
 	mpInlineVariable->AddCommands(mpCommands);
 	mpIntroduceTypedef->AddCommands(mpCommands);
@@ -1565,6 +1569,7 @@ Ptr<CIDEDefinitions> CIDEContent::GetDefinitions(void) const { return mpDefiniti
 Ptr<CIDEMoveMembers> CIDEContent::GetMoveMembers(void) const { return mpMoveMembers; }
 Ptr<CIDEMoveClass> CIDEContent::GetMoveClass(void) const { return mpMoveClass; }
 Ptr<CIDENewFile> CIDEContent::GetNewFile(void) const { return mpNewFile; }
+Ptr<CIDENewProject> CIDEContent::GetNewProject(void) const { return mpNewProject; }
 Ptr<CIDEMoveNamespace> CIDEContent::GetMoveNamespace(void) const { return mpMoveNamespace; }
 Ptr<CIDEInlineVariable> CIDEContent::GetInlineVariable(void) const { return mpInlineVariable; }
 Ptr<CIDEIntroduceTypedef> CIDEContent::GetIntroduceTypedef(void) const { return mpIntroduceTypedef; }

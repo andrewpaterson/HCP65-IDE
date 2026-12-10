@@ -177,6 +177,8 @@
     <ClCompile Include="IDERename.cpp" />
     <ClCompile Include="IDEMoveNamespace.cpp" />
     <ClCompile Include="IDENewFile.cpp" />
+    <ClCompile Include="IDENewProject.cpp" />
+    <ClCompile Include="IDENewProjectDialog.cpp" />
     <ClCompile Include="IDEFileTemplatesPage.cpp" />
     <ClCompile Include="IDETemplateVariables.cpp" />
     <ClCompile Include="IDEFileTemplates.cpp" />
@@ -325,6 +327,8 @@
     <ClInclude Include="IDERename.h" />
     <ClInclude Include="IDEMoveNamespace.h" />
     <ClInclude Include="IDENewFile.h" />
+    <ClInclude Include="IDENewProject.h" />
+    <ClInclude Include="IDENewProjectDialog.h" />
     <ClInclude Include="IDEFileTemplatesPage.h" />
     <ClInclude Include="IDETemplateVariables.h" />
     <ClInclude Include="IDEFileTemplates.h" />

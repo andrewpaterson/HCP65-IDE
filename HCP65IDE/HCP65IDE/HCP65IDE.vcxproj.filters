@@ -75,6 +75,12 @@
     <ClCompile Include="IDENewFile.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDENewProject.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="IDENewProjectDialog.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEFileTemplatesPage.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -513,6 +519,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDENewFile.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDENewProject.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDENewProjectDialog.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEFileTemplatesPage.h">

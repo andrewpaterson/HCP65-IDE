@@ -52,6 +52,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDECodeModel.h"
 #include "IDEFileTemplates.h"
 #include "IDENewFile.h"
+#include "IDENewProject.h"
 #include "IDEMoveNamespace.h"
 #include "IDEEditorTab.h"
 #include "IDEDiffTab.h"
@@ -244,6 +245,7 @@ protected:
 	Ptr<CIDEMoveMembers>		mpMoveMembers;			//Pull Members Up, Push Members Down.
 	Ptr<CIDEMoveClass>			mpMoveClass;			//Move Class to Its Own Files.
 	Ptr<CIDENewFile>			mpNewFile;				//New, from the Files templates (Alt+Insert).
+	Ptr<CIDENewProject>			mpNewProject;			//File, New, Project..., from the project templates.
 	Ptr<CIDEMoveNamespace>		mpMoveNamespace;		//Move to Namespace.
 	Ptr<CIDEInlineVariable>		mpInlineVariable;		//Inline Variable.
 	Ptr<CIDEIntroduceTypedef>	mpIntroduceTypedef;		//Introduce Typedef.
@@ -433,6 +435,7 @@ public:
 	Ptr<CIDEMoveMembers>		GetMoveMembers(void) const;
 	Ptr<CIDEMoveClass>			GetMoveClass(void) const;
 	Ptr<CIDENewFile>			GetNewFile(void) const;
+	Ptr<CIDENewProject>			GetNewProject(void) const;
 	Ptr<CIDEMoveNamespace>		GetMoveNamespace(void) const;
 	Ptr<CIDEInlineVariable>		GetInlineVariable(void) const;
 	Ptr<CIDEIntroduceTypedef>	GetIntroduceTypedef(void) const;

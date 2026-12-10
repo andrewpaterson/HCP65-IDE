@@ -230,6 +230,10 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		pBackground->SetColour(mpContent->GetTheme()->GetColour(TC_Panel));
 		//The HCP65 repository is beside the IDE's.
 		mpContent->GetBuilding()->SetLibc65Directory("../../../HCP65/Libraries/Libc65");
+		//HCP65's project templates, and the folder holding the checkouts, the first place a project is made
+		//(NewProjectPlan.txt Q3, Q8).
+		mpContent->GetNewProject()->SetTemplatesDirectory("../../../HCP65/Templates");
+		mpContent->GetNewProject()->SetDefaultLocation("../../..");
 		SetDefaultEmulator(BT_W65C816, "HCP65_IDE_EMULATOR", IDE_EMULATOR("HCP65-Emulator", "HCP65Emulator"), IDE_EMULATOR_DIRECTORY("HCP65-Emulator", "HCP65Emulator"));
 		SetDefaultEmulator(BT_65C64, "HCP65_IDE_65C64_EMULATOR", IDE_EMULATOR("X65C64-Emulator", "X65C64Emulator"), IDE_EMULATOR_DIRECTORY("X65C64-Emulator", "X65C64Emulator"));
 		GetIDERecentFile(&szPath);

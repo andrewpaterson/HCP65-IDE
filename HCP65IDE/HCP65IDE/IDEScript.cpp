@@ -100,6 +100,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_REMOVE", true },
 	{ "HCP65_IDE_REOPEN", true },
 	{ "HCP65_IDE_RUN_EDITS", true },
+	{ "HCP65_IDE_NEW_PROJECT_EDITS", true },
 	{ "HCP65_IDE_SAVE", true },
 	{ "HCP65_IDE_SCROLL", true },
 	{ "HCP65_IDE_SNAPSHOT", true },
@@ -240,6 +241,7 @@ void CIDEScript::ReadVariables(void)
 	msVariables.szBuildEdits = getenv("HCP65_IDE_BUILD_EDITS");
 	msVariables.szSignatureEdits = getenv("HCP65_IDE_SIGNATURE_EDITS");
 	msVariables.szRunEdits = getenv("HCP65_IDE_RUN_EDITS");
+	msVariables.szNewProjectEdits = getenv("HCP65_IDE_NEW_PROJECT_EDITS");
 	msVariables.szCleanup = getenv("HCP65_IDE_CLEANUP");
 	msVariables.szRecent = getenv("HCP65_IDE_RECENT");
 	msVariables.szSystemOpen = getenv("HCP65_IDE_SYSTEM_OPEN");

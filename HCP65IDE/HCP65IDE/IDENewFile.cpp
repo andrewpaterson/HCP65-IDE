@@ -158,14 +158,16 @@ bool CIDENewFile::CanCreate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The menu: each Files template that isn't another's child; Alt+Insert's
-// (bRefactorings) then Copy Class, for a class at the caret (question 27).
+// The menu: File's New first has Project...; then each Files template that
+// isn't another's child; Alt+Insert's (bRefactorings) then Copy Class, for
+// a class at the caret (question 27).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDENewFile::FillMenu(Ptr<CMenuContainer> pMenu, bool bRefactorings)
 {
 	CIDEFileTemplates*	pcTemplates;
 	SIDEFileTemplate*	psTemplate;
+	Ptr<CCommand>		pCommand;
 	CArrayChars			aszSeen;
 	CChars				szCaption;
 	size				i;
@@ -173,6 +175,14 @@ void CIDENewFile::FillMenu(Ptr<CMenuContainer> pMenu, bool bRefactorings)
 	pcTemplates = mpcContent->GetFileTemplates();
 	pMenu->RemoveAllItems();
 	maszTemplates.ReInit();
+	pCommand = mpcContent->GetCommands().IsNotNull() ? mpcContent->GetCommands()->Find("File.NewProject") : Ptr<CCommand>();
+	if (!bRefactorings && pCommand.IsNotNull())
+	{
+		//File's New starts with Project... (NewProjectPlan.txt D7), as IntelliJ IDEA's does.  It is filled again as
+		//it opens, so the first fill, before the commands are made, leaves it out.
+		pMenu->AddItem(pCommand);
+		pMenu->AddSeparator();
+	}
 	aszSeen.Init();
 	for (i = 0; i < pcTemplates->NumTemplates(); i++)
 	{
@@ -242,11 +252,14 @@ void CIDENewFile::ItemClicked(CMenuItem* pcItem)
 {
 	Ptr<CMenuItem>	pItem;
 	size			i;
+	size			uiFirst;
 	bool			bFound;
 
 	for (i = 0; i < maszTemplates.NumElements(); i++)
 	{
-		pItem = (mpFileMenu->NumItems() > i) ? mpFileMenu->GetItem(i) : Ptr<CMenuItem>();
+		//File's New has Project... first (FillMenu).
+		uiFirst = ((mpFileMenu->NumItems() > 0) && mpFileMenu->GetItem(0)->GetCommand().IsNotNull()) ? 1 : 0;
+		pItem = (mpFileMenu->NumItems() > i + uiFirst) ? mpFileMenu->GetItem(i + uiFirst) : Ptr<CMenuItem>();
 		bFound = pItem.IsNotNull() && (pcItem == &pItem);
 		pItem = (mpPopupMenu->NumItems() > i) ? mpPopupMenu->GetItem(i) : Ptr<CMenuItem>();
 		bFound = bFound || (pItem.IsNotNull() && (pcItem == &pItem));
