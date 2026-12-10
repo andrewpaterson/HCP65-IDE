@@ -35,9 +35,9 @@ others are, in the View menu and on its side's stripe.  It has two tabs:
   itself is one node, its inner calls counted there.
 
 A double click (or Enter) on a function goes to the first line of it that was measured.  While the Profiler is open,
-each editor shows its lines' cycles in the gutter, after the line numbers (the code of every function on the line
-added up: `1234` as it is, then `34k` from 10,000 and `56M` from 10 million); closed, they go.  A function is named by its label as the C++
-name it is of: `Sum`, `CCounter::Add`.
+each editor shows its lines' cycles in the gutter, after the line numbers (the code of every function on the line added
+up: `1234` as it is, then `34k` from 10,000 and `56M` from 10 million); closed, they go.  A function is shown by the C++
+name its label stands for: `Sum`, `CCounter::Add`.
 
 The profile is the [profile file](../compiler/reference/listings.md#the-profile-file), so the Profiler shows one the
 Lib65 suites' runner wrote just as well.
