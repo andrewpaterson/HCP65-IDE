@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Card Image="Output\Host.img" Base="..\..\..\Shared\Blank.img">
+  <Program File="Output\$(Platform)\$(Configuration)\host.exe" Path="\host.exe"/>
+  <Program File="..\Words\Output\$(Platform)\$(Configuration)\words.cop" Path="\words.cop"/>
+</Card>

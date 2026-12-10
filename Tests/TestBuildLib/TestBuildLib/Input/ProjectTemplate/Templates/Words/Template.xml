@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ProjectTemplate Name="Words program" Word="Words" Open="Words.hcp65workspace">
+  <Description>A program and the host that runs it.</Description>
+  <Keep>words of wisdom</Keep>
+</ProjectTemplate>

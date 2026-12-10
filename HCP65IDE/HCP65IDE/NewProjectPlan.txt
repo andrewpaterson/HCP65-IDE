@@ -1,6 +1,6 @@
-Status: not started 2026-12-10 — planned in full; Q1-Q12 answered
-Next: step 1, at the user's go-ahead
-Waiting on the user: the go-ahead to build
+Status: in progress 2026-12-10 — step 1 built (BuildLib's CProjectTemplate, TestBuildLib 1687/1687 Linux Release x64); Q1-Q12 answered
+Next: steps 2 and 3, HCP65's templates
+Waiting on the user: nothing
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
 =====================================================================================
@@ -117,10 +117,10 @@ D2 The name's forms.  A name such as Mandel replaces the word in three forms: as
    "squares" where it isn't next to a letter or digit (squares.cop, squares_), "SQUARES" where it isn't next to another
    upper-case letter or digit (SQUARES_ID, __SQUARES_JOB_H__); never inside Keep's texts.  The name's rules are Q9's.
 
-D3 What is copied.  From a template in a git working tree (HCP65's), the files git tracks there (git ls-files), so
-   Output, Listing and the IDE's .hcp65user and .layout.user files a build or an open left there aren't copied; from
-   one that isn't (the user's own), every file but Output, Listing, *.hcp65user and *.layout.user.  Template.xml is
-   never copied.  Bytes are kept: line endings, BOMs, a file that isn't text (copied as it is, not renamed in).
+D3 What is copied: every file but Template.xml and what builds and the IDE leave in a template's folder, by the names
+   HCP65's .gitignore gives them: the folders Output, Listing, .vs, .git, x64, Debug and Release, and the files
+   *.hcp65user, *.layout.user, *.suo, *.sdf, *.opensdf, *.VC.db, *.plain, *.units and Log.txt.  (Built 2026-12-10 this
+   way rather than from git ls-files, so BuildLib needn't run git and a user's template outside git is copied alike.)  Bytes are kept: line endings, BOMs, a file that isn't text (copied as it is, not renamed in).
 
 D4 What is changed in the copy, file by file:
    - names of files and folders: the word's forms (D2);
@@ -141,7 +141,8 @@ D5 Paths that leave the template (G1).  A relative path in a template file that,
                          $( or %( )
      .sln                each project row's path
      .hcp65workspace     each Solution's File
-     .hcp65card          Image, Base, each Program's File and each Folder's Source (relative to the card file)
+     .hcp65card          Image, Base, each Program's File and each Folder's and File's Source (relative to the card
+                         file)
      .hcp65run           Card, KeepCard, each Load's File (relative to the solution's folder, not .run's)
    Why rewriting, not a variable: VisualStudioLib expands no macro in source paths, project references, .sln rows or
    a run's paths, has no environment variables and no conditional defaults; a variable would mean changing all of
@@ -190,6 +191,9 @@ Each step is a commit with its tests; the plan's status lines are updated with i
    into Output at three depths: the names and the three forms (and what isn't a whole word left alone), new GUIDs that
    agree everywhere and the outside one kept, every outside path reaching the same file, the inside ones renamed, bytes
    kept, the refusals, a failure halfway leaving nothing.
+   Built 2026-12-10: BuildLib/ProjectTemplate.h, TestBuildLib's TestProjectTemplate.cpp and Input/ProjectTemplate (a
+   Shared project outside the template, and Templates/Words).  The new GUIDs are written in upper case wherever the old
+   one was, in either case (the same GUID to Visual Studio).
 2  HCP65's Coprocessor template: Template.xml; the workspace renamed Squares.hcp65workspace and set to Debug; the
    comments reworded; a card and a run configuration in Host (D6).  Templates/README.md: what a template is
    (Template.xml), the table's rows for Template.xml and the new files.  TestHCP65Lib's template test as now; the

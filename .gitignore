@@ -30,6 +30,8 @@ Log.txt
 *.hcp65workspace
 # The debug-coprocessor check opens its input as a workspace (two solutions).
 !/HCP65IDE/Checks/Input/DebuggingCoprocessor/Coprocessor.hcp65workspace
+# TestBuildLib's project template (NewProjectPlan.txt) has a workspace, as a template's are.
+!/Tests/TestBuildLib/TestBuildLib/Input/ProjectTemplate/Templates/Words/Words.hcp65workspace
 
 # What Python leaves beside the checks
 __pycache__/

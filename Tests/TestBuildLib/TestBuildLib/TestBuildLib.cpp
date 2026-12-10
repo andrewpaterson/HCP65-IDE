@@ -12,6 +12,7 @@ void TestBuildWorkspace(void);
 void TestBuildOptionEdits(void);
 void TestBuild(void);
 void TestBuildCommandLine(void);
+void TestProjectTemplate(void);
 int TestBuildLateMain(int argc, char* argv[]);
 
 
@@ -41,6 +42,7 @@ int __cdecl main(int argc, char* argv[])
 	TestBuildOptionEdits();
 	TestBuild();
 	TestBuildCommandLine();
+	TestProjectTemplate();
 
 	MemoryKill();
 	TypeConverterKill();

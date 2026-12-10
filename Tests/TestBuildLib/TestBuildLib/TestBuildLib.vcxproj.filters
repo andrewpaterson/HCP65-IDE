@@ -18,6 +18,9 @@
     <ClCompile Include="TestBuildOptionEdits.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestProjectTemplate.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestBuild.cpp">
       <Filter>Source</Filter>
     </ClCompile>

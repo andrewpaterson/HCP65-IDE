@@ -1,0 +1,15 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Words", "Words.vcxproj", "{11111111-2222-4333-8444-555555555555}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Shared", "..\..\..\Shared\Shared.vcxproj", "{0F1E2D3C-4B5A-4978-8695-A4B3C2D1E0F9}"
+EndProject
+Global
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{11111111-2222-4333-8444-555555555555}.Debug|HCP65C816.ActiveCfg = Debug|Win32
+		{0F1E2D3C-4B5A-4978-8695-A4B3C2D1E0F9}.Debug|HCP65C816.ActiveCfg = Debug|Win32
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {ABCDEF01-2345-4678-89AB-CDEF01234567}
+	EndGlobalSection
+EndGlobal

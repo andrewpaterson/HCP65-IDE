@@ -1,0 +1,11 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Host", "Host.vcxproj", "{66666666-7777-4888-9999-AAAAAAAAAAAA}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Shared", "..\..\..\Shared\Shared.vcxproj", "{0F1E2D3C-4B5A-4978-8695-A4B3C2D1E0F9}"
+EndProject
+Global
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {76543210-FEDC-4A98-B654-3210FEDCBA98}
+	EndGlobalSection
+EndGlobal

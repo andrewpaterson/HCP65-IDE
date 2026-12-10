@@ -24,6 +24,9 @@
     <ClCompile Include="BuildConfigurations.cpp">
       <Filter>Source\Configuration</Filter>
     </ClCompile>
+    <ClCompile Include="ProjectTemplate.cpp">
+      <Filter>Source\Build</Filter>
+    </ClCompile>
     <ClCompile Include="RunConfiguration.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
@@ -76,6 +79,9 @@
     </ClInclude>
     <ClInclude Include="BuildConfigurations.h">
       <Filter>Source\Configuration</Filter>
+    </ClInclude>
+    <ClInclude Include="ProjectTemplate.h">
+      <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="RunConfiguration.h">
       <Filter>Source\Build</Filter>

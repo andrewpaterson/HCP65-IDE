@@ -26,6 +26,7 @@
     <ClCompile Include="BuildUpToDate.cpp" />
     <ClCompile Include="BuildOptionEdits.cpp" />
     <ClCompile Include="BuildWorkspace.cpp" />
+    <ClCompile Include="ProjectTemplate.cpp" />
     <ClCompile Include="RunConfiguration.cpp" />
     <ClCompile Include="Build.cpp" />
     <ClCompile Include="CommandBuild.cpp" />
@@ -46,6 +47,7 @@
     <ClInclude Include="BuildOptionEdits.h" />
     <ClInclude Include="BuildOptionsMSVC.inc" />
     <ClInclude Include="BuildWorkspace.h" />
+    <ClInclude Include="ProjectTemplate.h" />
     <ClInclude Include="RunConfiguration.h" />
     <ClInclude Include="Build.h" />
     <ClInclude Include="CommandBuild.h" />

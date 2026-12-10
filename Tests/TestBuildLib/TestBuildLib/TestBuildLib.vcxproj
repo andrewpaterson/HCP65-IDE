@@ -74,6 +74,7 @@
     <ClCompile Include="TestBuildConfigurations.cpp" />
     <ClCompile Include="TestBuildWorkspace.cpp" />
     <ClCompile Include="TestBuildOptionEdits.cpp" />
+    <ClCompile Include="TestProjectTemplate.cpp" />
     <ClCompile Include="TestBuild.cpp" />
     <ClCompile Include="TestBuildCommandLine.cpp" />
   </ItemGroup>
