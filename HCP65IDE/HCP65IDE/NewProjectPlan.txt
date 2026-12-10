@@ -1,5 +1,5 @@
-Status: in progress 2026-12-10 — step 1 built (BuildLib's CProjectTemplate, TestBuildLib 1687/1687 Linux Release x64); Q1-Q12 answered
-Next: steps 2 and 3, HCP65's templates
+Status: in progress 2026-12-10 — steps 1-3 built (BuildLib's CProjectTemplate; HCP65's Coprocessor and Program templates, F5 checked by hand on each); Q1-Q12 answered
+Next: step 4, GitLib's Init and the run's missing-file message
 Waiting on the user: nothing
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
@@ -198,9 +198,18 @@ Each step is a commit with its tests; the plan's status lines are updated with i
    comments reworded; a card and a run configuration in Host (D6).  Templates/README.md: what a template is
    (Template.xml), the table's rows for Template.xml and the new files.  TestHCP65Lib's template test as now; the
    website's coprocessors.md and the README name the new workspace.
+   Built 2026-12-10 (HCP65 0fcb717, 43336fe).  Found on the way: debugging put only the startup solution's program on
+   the card, so squares.cop never reached a card made from a base (the debug-coprocessor check passed only because its
+   card was the boot card, which TestHCP65Lib had put the template's squares.cop on).  Fixed in BuildLib
+   (ApplyRunConfiguration gives the other solutions' programs to the startup configuration as card files), with
+   TestBuildWorkspaceCardCoprocessor.  A card's Program that the workspace doesn't build only gives the debugger its
+   lines, so the kernal and COPROC.DRV are the card's Files.
 3  HCP65's Program template (Q6): Templates/Program, word Hello: Hello/Hello.sln, Hello.vcxproj, Hello.cpp (prints a
    line and returns 0), its card and run configuration, Template.xml.  TestHCP65Lib: builds it in place and runs it as
    the start up program (its status 0), a group of its own making everything it uses.
+   Built 2026-12-10: the Program group (TestHCP65KernalProgramTemplate, on the Print test's machine; it reads the line
+   back from the UART).  hello.exe is built with MathTables false, as Shell and Init are: the emulator's blank card has
+   no maths tables, and a program using them would stop at its first table multiply.
 4  GitLib: Init (git init in a folder), with TestGitLib's test.  BuildLib: a run whose card's file or loaded file
    isn't there says which and, for one in an HCP65 program's Output, the solution that builds it (Q12), with
    TestBuildLib's test.
