@@ -1,6 +1,6 @@
-Status: in progress 2026-12-10 — steps 1-5 built (BuildLib's CProjectTemplate; HCP65's Coprocessor and Program templates; GitLib's init; the run's missing-file message; the IDE's New Project); Q1-Q12 answered
-Next: step 6, the checks and the dialog's picture
-Waiting on the user: nothing
+Status: in progress 2026-12-10 — steps 1-6 built (BuildLib's CProjectTemplate; HCP65's Coprocessor and Program templates; GitLib's init; the run's missing-file message; the IDE's New Project; its checks and picture); Q1-Q12 answered
+Next: step 7, the documents
+Waiting on the user: Q13 (Debug's hoisted line 29)
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
 =====================================================================================
@@ -230,6 +230,15 @@ Each step is a commit with its tests; the plan's status lines are updated with i
    builds), new-project-refused (each refusal's reason, Create disabled).  The debug-coprocessor check makes its
    project with New Project instead of copying Checks/Input/DebuggingCoprocessor, which is deleted (its hand-rewritten
    paths go with it).  IDEImages: the dialog.
+   Built 2026-12-10: no newproject: step; the checks run File.NewProject with HCP65_IDE_NEW_PROJECT_EDITS (scratch
+   locations, IDEChecks.py's MakeNewProject) and answer the dialog.  new-project (Coprocessor as Mandel: renamed
+   files, opened, both solutions built), new-project-each (Program as Sketch builds), new-project-refused (each
+   reason, and "Add the files to Git" in a working tree); debug-coprocessor makes Cubes and debugs it, and
+   Checks/Input/DebuggingCoprocessor is deleted.  The picture is ide/images/new-project.png; drawing it showed the
+   description cut off at the dialog's edge, so it is wrapped (a label for each line).
+   Found on the way: the old debug-coprocessor passed while its coprocessor ran TestHCP65Lib's squares.cop from
+   BootCard.img, not the check's own build (nothing put that on the card until b76349a).  On the right program, a
+   breakpoint on Squares.cpp line 29 stops first in main's prologue (Q13), so the check stops on line 31.
 7  Documents: the IDE's templates.md gets a New Projects section (the dialog, what a template folder is, Template.xml,
    the two places templates are found, paths rewritten), solutions.md (New Project beside Open), the design page
    design/editing.md (New File's section gets New Project's), HCP65's coprocessors.md "Starting one" (New Project, not
@@ -304,6 +313,16 @@ Q12 Running before HCP65's kernal, Boot and drivers are built.  A made project's
    once.  The other way: the made workspace lists the Kernal's, Boot's and the drivers' solutions too, so building it
    builds them (slower builds, and they show in Solution Explorer).
    Answered 2026-12-10: the run says what to build.
+
+
+Q13 A breakpoint inside the coprocessor template's loop (Squares.cpp line 29) stops first before the loop, with i not
+   yet set (i = 256), and Step Over then goes to line 22.  The Debug|HCP65C816 build still runs the optimiser, and
+   HoistInvariants moves line 29's address of CoprocJob.aiValues out of the loop to the start of main, still marked
+   line 29; the breakpoint binds to that first place.  It is the compiler's (CommonLibraries' CppCompilerLib), not New
+   Project's: every HCP65 program built Debug has it.  Recommended: code the optimiser moves out of a loop is marked
+   with the loop's line (the for), as the other compilers' debug information does, so a breakpoint in the loop body
+   stops only in the loop; the debug-coprocessor check would then stop on line 29 again.  The other way: Debug
+   builds don't hoist (slower Debug programs, and Debug further from Release).  Not asked yet.
 
 
 Choices made here (open to the user)

@@ -86,6 +86,33 @@ def MakeDocumentationCommentsCopy():
 
 
 CHECKS = [
+	('new-project', MakeNewProject('Coprocessor program', 'Mandel', 'printprojectfiles,command:Build.Build,built,printbuild'),
+		#File, New, Project... (NewProjectPlan.txt): HCP65's Coprocessor template made as Mandel and opened in place of
+		#Enums: its job block and program renamed (MandelJob.h, Mandel/Mandel.cpp), Host kept; both build, mandel.cop
+		#first, from where the project is (the paths to HCP65's libraries written again).
+		[r'^New Project templates: Coprocessor program Program$', r'^New Project form: template \[Coprocessor program\] name \[Mandel\] git \[Create Git repository ticked\]$',
+		 r'^New Project dialog: OK \[\]$', r'^Dialog \[New Project\] answered OK$', r'^Project files: .*[/\\]Mandel[/\\]MandelJob\.h .*[/\\]Mandel[/\\]Mandel[/\\]Mandel\.cpp',
+		 r'^Mandel: Debug\|HCP65C816$', r'^Wrote \d+ bytes to .*[/\\]Mandel[/\\]Mandel[/\\]Output[/\\]HCP65C816[/\\]Debug[/\\]mandel\.cop\.$',
+		 r'^Host: Debug\|HCP65C816$', r'^Wrote \d+ bytes to .*[/\\]Mandel[/\\]Host[/\\]Output[/\\]HCP65C816[/\\]Debug[/\\]host\.exe\.$'],
+		[r'ERROR', r'build failed', r'Squares', r'squares']),
+	('new-project-each', MakeNewProject('Program', 'Sketch', 'command:Build.Build,built,printbuild'),
+		#HCP65's other template, Program, made as Sketch: sketch.exe builds.
+		[r'^New Project form: template \[Program\] name \[Sketch\]', r'^Sketch: Debug\|HCP65C816$',
+		 r'^Wrote \d+ bytes to .*[/\\]Sketch[/\\]Sketch[/\\]Output[/\\]HCP65C816[/\\]Debug[/\\]sketch\.exe\.$'],
+		[r'ERROR', r'build failed', r'Hello', r'hello']),
+	('new-project-refused', dict(MakeNewProject('Program', 'Sketch', 'printstatus'), **{
+		#Create refused, with why: a name that doesn't start with a capital, one with other than letters and digits, an
+		#empty one, a location that is a file, a folder there already with files in it.  In a git working tree the box
+		#adds the files to it instead.  Cancel makes nothing.
+		'DIALOG_ANSWER': 'Cancel',
+		'NEW_PROJECT_EDITS': 'template:Program;name:mandel;check;name:Man-del;check;name:;check;name:Mandel;location:' + os.path.join(HERE, 'Input', 'Enums', 'Use.cpp') + ';check;'
+		                     'location:' + os.path.join(HERE, 'Input') + ';name:Enums;check;location:' + MakeNewProjectRoot(True) + ';name:Mandel;print;check'}),
+		[r'^New Project dialog: refused \[A name starts with a capital letter\.\]$', r'^New Project dialog: refused \[A name has only letters and digits\.\]$',
+		 r'^New Project dialog: refused \[A name is needed\.\]$', r"^New Project dialog: refused \[.*Use\.cpp isn't a folder\.\]$",
+		 r'^New Project dialog: refused \[.*[/\\]Input[/\\]Enums has files in it already\.\]$',
+		 r'^New Project form: template \[Program\] name \[Mandel\] git \[Add the files to Git ticked\]$', r'^New Project dialog: OK \[\]$',
+		 r'^Dialog \[New Project\] answered Cancel$'],
+		[r'ERROR', r'Sketch: Debug']),
 	('edit-menu-floated', dict(MakeBrokenKernel(), **{
 		#With the Build tab floated and its text selected by its keys, the main menu's Edit > Copy copies it there: the
 		#Edit commands act on what the keys last went to in a tool window too, and the editor doesn't take the keys.

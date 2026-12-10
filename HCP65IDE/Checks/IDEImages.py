@@ -251,6 +251,11 @@ IMAGES = [
 		#Settings' File and Code Templates page: the Files templates, C++ Class selected and its text.
 		'OPEN': 'Shapes.cpp', 'SETTINGS_PAGE': 'File and Code Templates', 'TEMPLATE_EDITS': 'select:C++ Class',
 		'DEBUG': 'command:File.Settings'}},
+	{'image': 'ide/images/new-project.png', 'dialog': True, 'variables': {
+		#File, New, Project...: HCP65's templates on the left, Coprocessor program chosen; its description, the name
+		#Mandel, a location that names no one's home folder and the folder that will be made (NewProjectPlan.txt step 6).
+		'OPEN': 'Shapes.cpp', 'NEW_PROJECT_EDITS': 'template:Coprocessor program;name:Mandel;location:' + tempfile.gettempdir(),
+		'DEBUG': 'command:File.NewProject'}},
 	{'image': 'ide/images/documentation.png', 'solution': NAVIGATION, 'part': 'editor@330', 'variables': {
 		#A page in Editor and Preview: its text on the left, its references to code resolved; the page drawn on the right.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.md', 'DEBUG': 'checked'}},

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<Workspace Configuration="Debug|HCP65C816">
-  <Solution File="Host/Host.sln" Startup="true"/>
-  <Solution File="Squares/Squares.sln"/>
-</Workspace>
