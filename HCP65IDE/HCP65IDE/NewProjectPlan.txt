@@ -1,6 +1,6 @@
-Status: not started 2026-12-10 — planned; questions Q1-Q7 to ask before building
-Next: ask Q1-Q7 one at a time, then step 1
-Waiting on the user: Q1-Q7, then the go-ahead to build
+Status: not started 2026-12-10 — planned; Q1 answered (a description file), Q2-Q7 to ask before building
+Next: ask Q2-Q7 one at a time, then step 1
+Waiting on the user: Q2-Q7, then the go-ahead to build
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
 =====================================================================================
@@ -39,7 +39,8 @@ Making a project from it (a library function, so a test and the IDE share it):
   File's rule) and start with a letter;
 - every file is copied; in file and folder names and in the text of source, header, project, solution, workspace,
   card and run configuration files the word is replaced in each of its forms by the name's (Squares to Mandel,
-  squares to mandel, SQUARES to MANDEL);
+  squares to mandel, SQUARES to MANDEL), as a whole word only (an identifier's part split at _ or a capital counts:
+  SquaresJob, SQUARES_JOB, squares.cop), and not in the text the description lists to keep (Q1);
 - each project gets a new GUID, changed everywhere it is written (its .vcxproj's ProjectGuid, every .sln's rows, every
   ProjectReference's <Project>), so two projects made from one template can be in one workspace;
 - a file it can't read as text (an image) is copied byte for byte; line endings and BOMs are kept as they are.
@@ -82,6 +83,10 @@ Q1 How a template says what is renamed.  Recommended: a small description file i
    ways: ${NAME} written into the template's files, as New File's templates are (the folder no longer builds until it
    is made from, and its test would have to make it first); or no description, the folder's name as the word (only
    works where the folder is named for what is renamed: Coprocessor's files are named Squares).
+   Answered 2026-12-10: the description file.  With it: the word is replaced as a whole word only, the description
+   may list text to keep as it is, and the template's comments are reworded so the word is only the program's name
+   (so "squares each value" isn't made "mandels each value").  ${NAME} was turned down because the template must stay
+   a project that builds, opens in the IDE and is shown on the website as it is.
 Q2 What the Coprocessor template's name renames.  Recommended: the program, Squares (its solution, project, files,
    squares.cop, SquaresJob.h, the SQUARES_ macros), and the workspace (Coprocessor.hcp65workspace becomes
    <Name>.hcp65workspace); Host stays Host, so a project named Mandel is Host and Mandel, mandel.cop, MandelJob.h.
