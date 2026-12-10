@@ -95,6 +95,37 @@ void CIDEScript::EditReplace(const char* szArgument, Ptr<CIDEEditorTab> pTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// replacefile:<path> (with a file open):
+// The open file's text made the text of the file at <path> (from the
+// IDE's folder if relative), as one edit: for a check whose code has
+// commas, which a script's steps can't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditReplacefile(const char* szArgument, Ptr<CIDEEditorTab> pTab)
+{
+	Ptr<CTextArea>	pEditor;
+	CTextFile		cFile;
+	STextRange		sRange;
+
+	cFile.Init();
+	if (cFile.Read(szArgument))
+	{
+		pEditor = pTab->GetEditor();
+		sRange.uiStart = 0;
+		sRange.uiEnd = strlen(pEditor->GetText());
+		pEditor->ReplaceRanges(&sRange, 1, cFile.Text());
+	}
+	else
+	{
+		printf("replacefile: can't read %s\n", szArgument);
+		fflush(stdout);
+	}
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // type:<...> (with a file open).
 //
 //////////////////////////////////////////////////////////////////////////

@@ -342,6 +342,20 @@ CHECKS = [
 		 r'^Profiling \\cubes\.cop on Coprocessor 0\.$', r'exit code 0\)', r'^\\cubes\.cop on Coprocessor 0 is counted until here\.$',
 		 r'^Profile written: .*Host\.Debug-HCP65C816\.profile, .*Cubes\.Debug-HCP65C816\.profile\.$'],
 		[r'ERROR', r"can't profile", r'Not profiling', r'nothing was written', r'no more programs']),
+	('profile-coprocessors-two', dict(MakeNewProject('Coprocessor program', 'Cubes', 'edit:open:Host.cpp,edit:replacefile:'
+	                                  + os.path.join(HERE, 'Input', 'Coprocessors', 'TwoHost.cpp') + ','
+	                                  'command:File.SaveAll,command:Run.Profile,ended,profilerchoose:1,printprofiler,printbuild'),
+	                                  **{'EMULATOR': REFERENCE_EMULATOR}),
+		#The host made to use two coprocessors at once (Input/Coprocessors/TwoHost.cpp): cubes.cop on the first board's
+		#coprocessors 0 and 1, each given half the values, both started before either is waited for.  Each is counted
+		#under its own ID (protocol 14), both counts added to Cubes' profile, so its job's functions were called twice,
+		#once on each; the host's checks pass.
+		[r'^Dialog \[New Project\] answered OK$', r'^Profiler: Cubes\.Debug-HCP65C816\.profile \(shown\), sorted by Own Cycles$',
+		 r'^Function: CoprocFinishJob \d+ \d+ 2$', r'^Coprocessor 0 runs \\cubes\.cop\.$', r'^Coprocessor 1 runs \\cubes\.cop\.$',
+		 r'^Profiling \\cubes\.cop on Coprocessor 1\.$', r'exit code 0\)', r'^The counts of \\cubes\.cop on Coprocessor [01] came\.$',
+		 r'^The counts of \\cubes\.cop on Coprocessor [01] came\.$',
+		 r'^Profile written: .*Host\.Debug-HCP65C816\.profile, .*Cubes\.Debug-HCP65C816\.profile\.$'],
+		[r'ERROR', r"can't profile", r'Not profiling', r'nothing was written', r'no more programs', r'replacefile:']),
 	('profile-driver', {'SOLUTION': os.path.join(DEBUGGING_DRIVER, 'DebuggingDriver.sln'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),
 	                    'EMULATOR': REFERENCE_EMULATOR, 'PREPARE': PrepareDebuggingDriver,
 	                    'DEBUG': 'command:Run.Profile,profiling,wait:1000,command:Debug.Stop,ended,printprofile:_KernalCreateDriver,printprofiler,printbuild'},

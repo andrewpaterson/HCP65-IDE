@@ -285,6 +285,7 @@ protected:
 	//IDEScriptEdit.cpp's.
 	void	EditOpen(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditReplace(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditReplacefile(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditType(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditUndo(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditRedo(const char* szArgument, Ptr<CIDEEditorTab> pTab);

@@ -1045,6 +1045,7 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 	{
 		{ "open:", true, false, &CIDEScript::EditOpen },
 		{ "replace:", true, true, &CIDEScript::EditReplace },
+		{ "replacefile:", true, true, &CIDEScript::EditReplacefile },
 		{ "type:", true, true, &CIDEScript::EditType },
 		{ "undo", false, true, &CIDEScript::EditUndo },
 		{ "redo", false, true, &CIDEScript::EditRedo },
