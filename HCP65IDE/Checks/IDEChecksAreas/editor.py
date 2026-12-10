@@ -197,8 +197,8 @@ CHECKS = [
 	('header-edit-in-unit', {
 		#A header opened is coloured a moment later, and its edits are worked out in the unit that includes it: its new
 		#member is indexed as the class's.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:2', 'TYPE': 'int miTypedMember; ',
-		'DEBUG': 'printspans,editsdone,printedits,printspans,edit:caret:38:7,edit:renamable'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:2', 'TYPE': 'int miTypedMember; ',
+		'DEBUG': 'printspans,editsdone,printedits,printspans,edit:caret:39:7,edit:renamable'},
 		[r'^Spans: same$', r'^Edits thread: idle$', r'^Spans: changed$',
 		 r'^Rename: miTypedMember \[CCalcParentheses::miTypedMember\] at 1 places, 0 overrides$'], []),
 	('edits-kept-after-configuration', {
@@ -455,21 +455,21 @@ CHECKS = [
 	('editor-clicks', {
 		#A double click in the editor selects the word under the pointer, a triple click its line with its line feed (the
 		#caret then on the next line).  Real presses through the window, column 10 being the P of IsParentheses.
-		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'edit:doubleclick:38:10,edit:printselection,waitdelay:doubleclick,edit:tripleclick:38:10,edit:printselection'},
-		[r'^Selection: \[IsParentheses\] on line 38, caret line 38$', r'^Selection: \[\tbool\t\tIsParentheses\(void\) const override;$', r'^\] on line 39, caret line 39$'], []),
+		'OPEN': 'CalcParentheses.h', 'CARET': '39:1',
+		'DEBUG': 'edit:doubleclick:39:10,edit:printselection,waitdelay:doubleclick,edit:tripleclick:39:10,edit:printselection'},
+		[r'^Selection: \[IsParentheses\] on line 39, caret line 39$', r'^Selection: \[\tbool\t\tIsParentheses\(void\) const override;$', r'^\] on line 40, caret line 40$'], []),
 	('editor-drag-text', {
 		#Dragging the selected text moves it: IsParentheses, selected by a double click, is pressed on and dropped at
-		#the start of line 39's "void", where it stays selected.  Real presses through the window.
-		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'edit:doubleclick:38:10,waitdelay:doubleclick,edit:dragtext:38:12:39:2,edit:printselection,edit:print'},
-		[r'^Selection: \[IsParentheses\] on line 39, caret line 39$', r'CalcParentheses\.h \* \(focus\) line 39: \[\tIsParenthesesvoid\t\tPrint\(CChars\* psz\) override;\]$'], []),
+		#the start of line 40's "void", where it stays selected.  Real presses through the window.
+		'OPEN': 'CalcParentheses.h', 'CARET': '39:1',
+		'DEBUG': 'edit:doubleclick:39:10,waitdelay:doubleclick,edit:dragtext:39:12:40:2,edit:printselection,edit:print'},
+		[r'^Selection: \[IsParentheses\] on line 40, caret line 40$', r'CalcParentheses\.h \* \(focus\) line 40: \[\tIsParenthesesvoid\t\tPrint\(CChars\* psz\) override;\]$'], []),
 	('editor-occurrences', {
 		#The selected text's other occurrences in the file are highlighted: void, selected by a double click on line
-		#38, is in the header six more times (case and all).  They are found at a tick after the selection changes.
-		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'edit:doubleclick:38:22,edit:printselection,edit:printoccurrences'},
-		[r'^Selection: \[void\] on line 38, caret line 38$', r'^Occurrences: 6 at 34:2 35:2 35:13 36:20 37:2 39:2$'], []),
+		#39, is in the header six more times (case and all).  They are found at a tick after the selection changes.
+		'OPEN': 'CalcParentheses.h', 'CARET': '39:1',
+		'DEBUG': 'edit:doubleclick:39:22,edit:printselection,edit:printoccurrences'},
+		[r'^Selection: \[void\] on line 39, caret line 39$', r'^Occurrences: 6 at 35:2 36:2 36:13 37:20 38:2 40:2$'], []),
 	('editor-caret-usages', {
 		#The caret resting on a symbol (300 ms) highlights its usages in the file, where it is declared marked w: pcChild in
 		#Calculator.cpp's StripParentheses.  Moved within one they stay; moved off, or the file edited, they go at once;
@@ -494,36 +494,36 @@ CHECKS = [
 		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 403', r'^Selection: \[StripParentheses\(&pcBinary->mpcLeft\)\] on line 403',
 		 r'^Selection: \[\(&pcBinary->mpcLeft\)\] on line 403', r'^Selection: \[pcBinary->mpcRight\] on line 404'], []),
 	('editor-box-selection', {
-		#Alt+Shift and the arrows make a box (column) selection, as Visual Studio's: from void on line 37 down two rows and
+		#Alt+Shift and the arrows make a box (column) selection, as Visual Studio's: from void on line 38 down two rows and
 		#right four characters is each row's first word.  Typing replaces each, leaving a caret on each row; undo puts the
 		#text back and ends the box.
-		'OPEN': 'CalcParentheses.h', 'CARET': '37:2',
+		'OPEN': 'CalcParentheses.h', 'CARET': '38:2',
 		'DEBUG': 'edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Right,'
 		         'edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:printbox,'
 		         'edit:key:type:X,edit:printbox,edit:print,command:Edit.Undo,edit:printbox,edit:print'},
-		[r'^Box: \[void\] \[bool\] \[void\]$', r'^Box: \[\] \[\] \[\]$', r'CalcParentheses\.h \* \(focus\) line 39: \[\tX\t\tPrint\(CChars\* psz\) override;\]$',
-		 r'^Box: none$', r'CalcParentheses\.h \(focus\) line 39: \[\tvoid\t\tPrint\(CChars\* psz\) override;\]$'], []),
+		[r'^Box: \[void\] \[bool\] \[void\]$', r'^Box: \[\] \[\] \[\]$', r'CalcParentheses\.h \* \(focus\) line 40: \[\tX\t\tPrint\(CChars\* psz\) override;\]$',
+		 r'^Box: none$', r'CalcParentheses\.h \(focus\) line 40: \[\tvoid\t\tPrint\(CChars\* psz\) override;\]$'], []),
 	('editor-gutter-select', {
-		#Pressing a line's number in the gutter selects the line with its line feed; a shift press on line 36's number
-		#then selects from where that selection started (line 38's start) up to line 36's start.  Real presses through
+		#Pressing a line's number in the gutter selects the line with its line feed; a shift press on line 37's number
+		#then selects from where that selection started (line 39's start) up to line 37's start.  Real presses through
 		#the window.
-		'OPEN': 'CalcParentheses.h', 'CARET': '38:1',
-		'DEBUG': 'edit:gutterclick:38,edit:printselection,waitdelay:doubleclick,edit:shiftgutterclick:36,edit:printselection'},
-		[r'^Selection: \[\tbool\t\tIsParentheses\(void\) const override;$', r'^\] on line 39, caret line 39$', r'^Selection: \[\tCNumber\t\tEvaluate\(void\) override;$', r'^\tvoid\t\tSetExpression\(CCalcExpression\* pcExpression\);$', r'^\] on line 38, caret line 36$'], []),	('editor-paste-history', {
-		#Paste from History (Control+Shift+V), as IntelliJ IDEA's: three words copied from line 38 are the clipboard's
+		'OPEN': 'CalcParentheses.h', 'CARET': '39:1',
+		'DEBUG': 'edit:gutterclick:39,edit:printselection,waitdelay:doubleclick,edit:shiftgutterclick:37,edit:printselection'},
+		[r'^Selection: \[\tbool\t\tIsParentheses\(void\) const override;$', r'^\] on line 40, caret line 40$', r'^Selection: \[\tCNumber\t\tEvaluate\(void\) override;$', r'^\tvoid\t\tSetExpression\(CCalcExpression\* pcExpression\);$', r'^\] on line 39, caret line 37$'], []),	('editor-paste-history', {
+		#Paste from History (Control+Shift+V), as IntelliJ IDEA's: three words copied from line 39 are the clipboard's
 		#history, newest first; Choose Content to Paste lists them, down selects and previews the second, and OK pastes
 		#it at the caret and makes it the newest, so a plain Control+V pastes it again.  The run's clipboard is its own,
 		#not the system's.
-		'OPEN': 'CalcParentheses.h', 'CARET': '38:1', 'DIALOG_KEYS': 'down', 'DIALOG_ANSWER': 'OK',
-		'DEBUG': 'edit:doubleclick:38:2,edit:keys:Control+C,edit:doubleclick:38:10,edit:keys:Control+C,edit:doubleclick:38:22,edit:keys:Control+C,edit:printclipboardhistory,edit:caret:1:1,edit:keys:Control+Shift+V,answered:1,edit:printclipboardhistory,edit:keys:Control+V,edit:print'},
+		'OPEN': 'CalcParentheses.h', 'CARET': '39:1', 'DIALOG_KEYS': 'down', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:doubleclick:39:2,edit:keys:Control+C,edit:doubleclick:39:10,edit:keys:Control+C,edit:doubleclick:39:22,edit:keys:Control+C,edit:printclipboardhistory,edit:caret:1:1,edit:keys:Control+Shift+V,answered:1,edit:printclipboardhistory,edit:keys:Control+V,edit:print'},
 		[r'^Clipboard history: 3 \[void\] \[IsParentheses\] \[bool\]$', r'^Paste history \[\]: void \*IsParentheses bool$', r'^Paste preview: \[IsParentheses\]$',
 		 r'^Dialog \[Choose Content to Paste\] answered OK$', r'^Clipboard history: 3 \[IsParentheses\] \[void\] \[bool\]$',
 		 r'^Edit menu:.* Paste Paste from History\.\.\. Select All', r'CalcParentheses\.h \* \(focus\) line 1: \[IsParenthesesIsParentheses/\*\* -'], []),
 	('editor-paste-block', {
 		#What a box selection copies is a block: pasted at a plain caret it goes in as a column, a row to each line from
-		#the caret down.  "bool" and "void" from lines 38 and 39, pasted at the start of line 1: line 2, which is empty,
+		#the caret down.  "bool" and "void" from lines 39 and 40, pasted at the start of line 1: line 2, which is empty,
 		#gets the second.
-		'OPEN': 'CalcParentheses.h', 'CARET': '38:2',
+		'OPEN': 'CalcParentheses.h', 'CARET': '39:2',
 		'DEBUG': 'edit:keys:Alt+Shift+Cursor Down,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:keys:Alt+Shift+Cursor Right,edit:printbox,edit:keys:Control+C,edit:printclipboardhistory,edit:caret:1:1,edit:keys:Control+V,edit:print'},
 		[r'^Box: \[bool\] \[void\]$', r'^Clipboard history: 1 \[bool$', r'^void\]$', r'CalcParentheses\.h \* \(focus\) line 2: \[void\]$'], []),
 	('editor-document-keys-scroll', {

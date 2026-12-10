@@ -46,16 +46,16 @@ THIS_CLASS_KERNEL = ('class CShape\n'
 
 CHECKS = [
 	('usages-rename', {
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usages,references,renamable'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usages,references,renamable'},
 		[r'^Usages of IsParentheses and 1 override  3 usages$',
 		 r'^  Call  3 usages$', r'^    BaseLib  3 usages$', r'^      Calculator\.cpp  3$', r'^        CCalculator  3$', r'^          370: ',
 		 r'^          394: ', r'^          424: ',
 		 r'^References to IsParentheses and 1 override  7 references$',
-		 r'^  Definition  2 references$', r'^  Declaration  2 references$', r'^      CalcParentheses\.h  1$', r'^          38: ',
+		 r'^  Definition  2 references$', r'^  Declaration  2 references$', r'^      CalcParentheses\.h  1$', r'^          39: ',
 		 r'^  Call  3 references$',
 		 r'^Rename: IsParentheses \[CCalcParentheses::IsParentheses\(\) const\] at 7 places, 1 overrides$'], [r'\[declaration\]']),
 	('usages-files-only', {
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,references,usagegroups:c,usages'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,references,usagegroups:c,usages'},
 		[r'^References to IsParentheses and 1 override  7 references$',
 		 r'^  CalcExpression\.cpp  1$', r'^    60: .*\[definition\]$', r'^  CalcExpression\.h  1$', r'^    36: .*\[declaration\]$',
 		 r'^  CalcParentheses\.cpp  1$', r'^  CalcParentheses\.h  1$', r'^  Calculator\.cpp  3$', r'^    370: ', r'^    394: ', r'^    424: ',
@@ -63,24 +63,24 @@ CHECKS = [
 		[r'BaseLib  ', r'Call  ']),
 	('usages-enter', {
 		#Enter in the Find Usages tree goes to the selected usage, as double clicking it does: the second of Calculator.cpp's.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages,focus:usages,select:3,key:enter'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages,focus:usages,select:3,key:enter'},
 		[r'^  Calculator\.cpp  3$', r'^    394: ', r'Calculator\.cpp \(focus\) line 394: '], []),
 	('usages-jump-to-declaration', {
 		#F4 in the Find Usages tree goes to the symbol's definition, as IntelliJ's goes to the declaration, whichever usage
 		#is selected.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages,focus:usages,select:3,key:f4'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages,focus:usages,select:3,key:f4'},
 		[r'^    394: ', r'CalcParentheses\.cpp \(focus\) line 72: '], [r'Calculator\.cpp \(focus\)']),
 	('usages-first-selected', {
 		#Find Usages selects the first usage and gives the tree the keys, for enter to go to it; grouped again, the usage
 		#selected stays selected.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14',
 		'EDIT': 'usagegroups:,usages,printselected,select:3,usagegroups:c,printselected,usagegroups:,usages,key:enter'},
 		[r'^Selected: 370: ', r'^Selected: 394: ', r'Calculator\.cpp \(focus\) line 370: '], [r'^Selected: none']),
 	('usages-next-occurrence', {
 		#Control+Alt+Down and Up in the Find Usages tree go to the next and previous usage, each opened in its editor with
 		#the tree keeping the keys; past the last nothing moves.  (The editor opened has the keys by the time the script
 		#runs, so the tree is given them again.)
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,command:Navigate.NextOccurrence,edit:printselected,edit:printselection,command:Navigate.NextOccurrence,edit:printselected,'
 		         'command:Navigate.NextOccurrence,printstatus,edit:printselected,command:Navigate.PreviousOccurrence,edit:printselected,edit:print'},
 		[r'^Selected: 394: ', r'^Selection: \[IsParentheses\] on line 394, caret line 394$', r'^Selected: 424: ',
@@ -89,7 +89,7 @@ CHECKS = [
 	('usages-step-from-editor', {
 		#From a source editor, Control+Alt+Down steps through Find Usages, the one tool window seen with something to step
 		#to, from the usage selected; the editor opened has the keys, so it goes on from there.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:editor,command:Navigate.NextOccurrence,edit:printselected,command:Navigate.NextOccurrence,'
 		         'edit:printselected,edit:printselection,command:Navigate.PreviousOccurrence,edit:printselected,edit:print'},
 		[r'^Selected: 394: ', r'^Selected: 424: ', r'^Selection: \[IsParentheses\] on line 424, caret line 424$', r'^Selected: 394: ',
@@ -98,9 +98,9 @@ CHECKS = [
 	('usages-step-behind-build', {
 		#Find Usages behind the Build tab can't be seen, and Build has nothing: from the editor nothing steps.  In the IDE's
 		#own layout, where they are tabbed together, whatever the user's is.
-		'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages',
+		'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'command:Window.ResetLayout,edit:focus:build,edit:focus:editor,command:Navigate.NextOccurrence,printstatus,edit:printselected,edit:print'},
-		[r'^Status line: Nothing to step through: ', r'^Selected: 370: ', r'CalcParentheses\.h \(focus\) line 38: '],
+		[r'^Status line: Nothing to step through: ', r'^Selected: 370: ', r'CalcParentheses\.h \(focus\) line 39: '],
 		[r'Calculator\.cpp.* line \d+: \[']),
 	('usages-step-tree-order', dict(MakeUsagesKernel(), **{
 		#A class's lines are together under its node, so the tree's order isn't the file's: Control+Alt+Down steps down
@@ -186,23 +186,23 @@ CHECKS = [
 		#Space in the Find Usages tree does nothing: it doesn't go to the usage as enter does (the user, 2026-11-12).
 		#A character typed finds a row of the tree (nav-type-to-find-usages); neither is given to the editor, whose file
 		#they were once typed into: the editor doesn't get the keys and its line is as it was.
-		'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages,focus:usages,select:3,key:space,key:type:ab'},
-		[r'^    394: ', r'CalcParentheses\.h line 38: \[\tbool\t\tIsParentheses\(void\) const override;\]$'],
+		'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages,focus:usages,select:3,key:space,key:type:ab'},
+		[r'^    394: ', r'CalcParentheses\.h line 39: \[\tbool\t\tIsParentheses\(void\) const override;\]$'],
 		[r'Calculator\.cpp.* line \d+: \[', r'CalcParentheses\.h.*\(focus\)', r'CalcParentheses\.h \*', r' ab\]']),
 	('usages-single-click', {
 		#With Navigate with Single Click a usage is opened as it is selected, and the tree keeps the keys; without, selecting
 		#one opens nothing.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14',
 		'EDIT': 'usagegroups:,usages,focus:usages,select:3,print,usagesingleclick:on,select:4,print'},
-		[r'CalcParentheses\.h line 38: ', r'Calculator\.cpp line 424: '], [r'line 394: \[', r'Calculator\.cpp \(focus\)']),
+		[r'CalcParentheses\.h line 39: ', r'Calculator\.cpp line 424: '], [r'line 394: \[', r'Calculator\.cpp \(focus\)']),
 	('find-jump-to-source', {
 		#The Find tool window's results are of nothing declared: F4 opens the selected one, as enter does.
 		'WAIT_INDEX': '1', 'DIALOG_ANSWER': 'Open in Find Window', 'DEBUG': 'find:0:calculatorparser,answered:1,edit:key:f4,edit:print'},
 		[r'CalculatorParser\.h \(focus\) line 29: '], [r'ERROR']),
 	('usages-escape', {
 		#Escape in the Find Usages tree gives the keys back to the editor, where they were.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages,focus:usages,select:3,key:escape'},
-		[r'^    394: ', r'CalcParentheses\.h \(focus\) line 38: '], [r'Calculator\.cpp.* line \d+: \[']),
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages,focus:usages,select:3,key:escape'},
+		[r'^    394: ', r'CalcParentheses\.h \(focus\) line 39: '], [r'Calculator\.cpp.* line \d+: \[']),
 	('find-duplicates-function', dict(MakeFindDuplicatesCopy(), **{
 		#With nothing selected, the function the caret is in (CLedger::Add): the places its whole body is written, its
 		#variables and parameters with other names (CBook::Merge).
@@ -276,13 +276,13 @@ CHECKS = [
 	('usages-row-parts', {
 		#A usage's row has its line number dim, the usage's own text in the match font and the rest of its line's
 		#keywords coloured; a group's count is dim, a file has its icon, and what is noted of a usage is dim.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,references,usageparts'},
-		[r'^  CalcParentheses\.h\{d:  1\} \(icon\)$', r'^    \{d:38: \}\{k:bool\}  \{m:IsParentheses\}\(\{k:void\}\) \{k:const\} \{k:override\};\{d:  \[declaration\]\}$',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,references,usageparts'},
+		[r'^  CalcParentheses\.h\{d:  1\} \(icon\)$', r'^    \{d:39: \}\{k:bool\}  \{m:IsParentheses\}\(\{k:void\}\) \{k:const\} \{k:override\};\{d:  \[declaration\]\}$',
 		 r'^  Calculator\.cpp\{d:  3\} \(icon\)$', r'^    \{d:394: \}\{k:if\} \(pcExpression->\{m:IsParentheses\}\(\)\)$'], [r'\{\?:', r'ERROR']),
 	('usages-preview', {
 		#Beside the tree the selected usage's file is shown at its line, coloured as an editor is; stepping to another
 		#usage shows that; with the preview off nothing is shown.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14',
 		'EDIT': 'usagegroups:,usages,usagepreview,focus:usages', 'DEBUG': 'command:Navigate.NextOccurrence,edit:usagepreview,edit:usagepreview:off,edit:usagepreview,edit:usagepreview:on,edit:usagepreview'},
 		[r'^Preview: Calculator\.cpp line 370 of \d+ \[if \(\(\*ppcExpression\)->IsParentheses\(\)\)\] coloured$',
 		 r'^Preview: Calculator\.cpp line 394 of \d+ \[if \(pcExpression->IsParentheses\(\)\)\] coloured$', r'^Preview: hidden$',
@@ -295,7 +295,7 @@ CHECKS = [
 		#The tool window's toolbar: Previous Occurrence is dim on the first usage; Next Occurrence steps and the tree keeps
 		#the keys; a grouping's button turns the group on, and is on while it is; Preview and Navigate with Single Click
 		#turn on and off; Rerun finds the usages again.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14',
 		'EDIT': 'usagegroups:,usages,usagetoolbar,usagetool:Next Occurrence,printselected,usagetoolbar,usagetool:Group by Project,usagetoolbar,printusages,'
 		        'usagetool:Preview,usagetool:Navigate with Single Click,usagetoolbar,usagetool:Collapse All,printrows,usagetool:Expand All,printrows,usagetool:Rerun,printusages'},
 		[r'^Toolbar: Rerun, Previous Occurrence\(disabled\), Next Occurrence, Expand All, Collapse All, Group by Usage Type, Group by Project, Group by Class, Show Read Access\(on\), Show Write Access\(on\), Preview\(on\), Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab, Scope$',
@@ -306,9 +306,9 @@ CHECKS = [
 		#Find Usages shows what it finds in the tab chosen unless it is pinned: then in a new tab, the pinned one kept.  A
 		#tab that isn't pinned is used again, in its place.  A tab chosen shows its own usages; its cross closes it, pinned
 		#or not.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14',
-		'EDIT': 'usagegroups:,usages,usagetabs,usagetool:Pin Tab,usagetoolbar,usagetabs,focus:editor,caret:37:14,usages,usagetabs,usagetoolbar,'
-		        'focus:editor,caret:36:14,usages,usagetabs,usagetab:* IsParentheses,usagetabs,printusages,usageclosetab:* IsParentheses,usagetabs,printusages'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14',
+		'EDIT': 'usagegroups:,usages,usagetabs,usagetool:Pin Tab,usagetoolbar,usagetabs,focus:editor,caret:38:14,usages,usagetabs,usagetoolbar,'
+		        'focus:editor,caret:37:14,usages,usagetabs,usagetab:* IsParentheses,usagetabs,printusages,usageclosetab:* IsParentheses,usagetabs,printusages'},
 		[r'^Usage tabs: >IsParentheses$', r'Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab\(on\), Scope$', r'^Usage tabs: >\* IsParentheses$',
 		 r'^Usages of SetExpression', r'^Usage tabs: \* IsParentheses, >SetExpression$', r'Navigate with Single Click, Autoscroll from Source, Export\.\.\., Pin Tab, Scope$',
 		 r'^Usages of Evaluate', r'^Usage tabs: \* IsParentheses, >Evaluate$',
@@ -317,32 +317,32 @@ CHECKS = [
 	('usages-scope-current-file', {
 		#Find Usages' scope: with Current File the usages in other files aren't in the tree, whose first row says the scope.
 		#The symbol is declared in CalcParentheses.h and only used in Calculator.cpp.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usagescope:4,usages,usagescope:4,references'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usagescope:4,usages,usagescope:4,references'},
 		[r'^No usages of IsParentheses and 1 override in CalcParentheses\.h$',
-		 r'^References to IsParentheses and 1 override in CalcParentheses\.h  1 reference$', r'^    38: bool  IsParentheses\(void\) const override;'],
+		 r'^References to IsParentheses and 1 override in CalcParentheses\.h  1 reference$', r'^    39: bool  IsParentheses\(void\) const override;'],
 		[r'Calculator\.cpp', r'hidden', r'ERROR']),
 	('usages-scope-project', {
 		#The Project scope is the active file's project; Find All References uses the scope too.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usagescope:1,references'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usagescope:1,references'},
 		[r'^References to IsParentheses and 1 override in BaseLib  7 references$', r'^  Calculator\.cpp  3$'], [r'ERROR']),
 	('usages-scope-directory', {
 		#A directory's scope: nothing of the symbol's is in a directory it isn't used in.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'FIND_DIRECTORY': os.path.join(ROOT, 'CommonLibraries', 'Libraries', 'WindowLib'),
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'FIND_DIRECTORY': os.path.join(ROOT, 'CommonLibraries', 'Libraries', 'WindowLib'),
 		'EDIT': 'usagegroups:,usagescope:2,usages'},
 		[r'^No usages of IsParentheses and 1 override in .*WindowLib$'], [r'Calculator\.cpp', r'ERROR']),
 	('usages-settings-declarations', {
 		#Find Usages (Alt+F7) has the declarations with the usages when its settings say so.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usagescope:0:d,usagesonly,printusages'},
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usagescope:0:d,usagesonly,printusages'},
 		[r'^References to IsParentheses and 1 override  7 references$'], [r'ERROR']),
 	('usages-settings-dialog', {
 		#Find Usages Settings: its dialog, answered Find, finds the usages of the symbol at the caret.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'DIALOG_ANSWER': 'OK',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'DIALOG_ANSWER': 'OK',
 		'EDIT': 'usagegroups:', 'DEBUG': 'command:Navigate.FindUsagesSettings,answered:1,edit:printusages'},
 		[r'^Dialog \[Find Usages Settings\] answered OK$', r'^Usages of IsParentheses and 1 override  3 usages$'], [r'ERROR']),
 	('usages-scope-menu', {
 		#The toolbar's Scope: a menu of the scopes (the startup solution's too: with one solution open it is that one), the tab's saying so; one chosen shows the usages already found that are
 		#in it, as the IDE was when they were found, and choosing the solution's shows them all again.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14',
 		'EDIT': 'usagegroups:,references,usagetool:Scope,usagescopemenu,usagescopemenu:3,printusages,usagetool:Scope,usagescopemenu,usagescopemenu:0,printusages'},
 		[r'^References to IsParentheses and 1 override  7 references$', r'^Scope menu \(open\): Solution  \(shown\), Startup Solution, Project, Current File, Open Files, Directory, This Class$',
 		 r'^References to IsParentheses and 1 override in CalcParentheses\.h  1 reference$',
@@ -412,7 +412,7 @@ CHECKS = [
 	('find-in-current-file', {
 		#The Current File scope: only the active file is searched, though others have the text.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'FIND': '4:-:IsParentheses'},
-		[r'^Find \[IsParentheses\]: 1 match in 1 file', r'^  bool  IsParentheses\(void\) const override;  \[CalcParentheses\.h 38\]  match 6\+13$',
+		[r'^Find \[IsParentheses\]: 1 match in 1 file', r'^  bool  IsParentheses\(void\) const override;  \[CalcParentheses\.h 39\]  match 6\+13$',
 		 r"^Occurrences of 'IsParentheses' in CalcParentheses\.h  1 match in 1 file$"], [r'Calculator\.cpp', r'ERROR']),
 	('usages-macro', dict(MakeMacroSymbolsCopy(), **{
 		#A macro is a symbol of the index: Find Usages on a use of one lists its uses (in another macro's body once,
@@ -459,7 +459,7 @@ CHECKS = [
 	('find-in-open-files', {
 		#The Open Files scope: the files with an editor's tab.
 		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'FIND': '5:-:IsParentheses'},
-		[r'^Find \[IsParentheses\]: \d+ match(es)? in \d+ files?', r'\[CalcParentheses\.h 38\]', r"^Occurrences of 'IsParentheses' in the open files  "],
+		[r'^Find \[IsParentheses\]: \d+ match(es)? in \d+ files?', r'\[CalcParentheses\.h 39\]', r"^Occurrences of 'IsParentheses' in the open files  "],
 		[r'\[Calculator\.cpp ', r'ERROR']),
 	('find-dialog-open-in-find-window', {
 		#The dialog shown, and Open in Find Window clicked.

@@ -49,38 +49,38 @@ CHECKS = [
 	('nav-back-forward', {
 		#A jump (enter in Find Usages) puts where it left on Back; Back goes there and puts where it was on Forward; Forward
 		#goes back again.  (The tabs the user's layout opens can be on Back before them.)
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,edit:printhistory,command:Navigate.Back,edit:printhistory,edit:print,'
 		         'command:Navigate.Forward,edit:printhistory,edit:print'},
-		[r'^History: back \[(.*, )?CalcParentheses\.h:38\] forward \[\]$', r'^History: back \[.*\] forward \[Calculator\.cpp:370\]$',
-		 r'CalcParentheses\.h \(focus\) line 38: ', r'^History: back \[(.*, )?CalcParentheses\.h:38\] forward \[\]$',
+		[r'^History: back \[(.*, )?CalcParentheses\.h:39\] forward \[\]$', r'^History: back \[.*\] forward \[Calculator\.cpp:370\]$',
+		 r'CalcParentheses\.h \(focus\) line 39: ', r'^History: back \[(.*, )?CalcParentheses\.h:39\] forward \[\]$',
 		 r'Calculator\.cpp \(focus\) line 370: '], [r'not enabled']),
 	('nav-steps', {
 		#Each Next Occurrence step is a place: Back goes back through them one at a time.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:editor,command:Navigate.NextOccurrence,command:Navigate.NextOccurrence,edit:printhistory,'
 		         'command:Navigate.Back,edit:print,command:Navigate.Back,edit:print'},
-		[r'^History: back \[(.*, )?CalcParentheses\.h:38, Calculator\.cpp:394\] forward \[\]$', r'Calculator\.cpp \(focus\) line 394: ',
-		 r'CalcParentheses\.h \(focus\) line 38: '], [r'not enabled']),
+		[r'^History: back \[(.*, )?CalcParentheses\.h:39, Calculator\.cpp:394\] forward \[\]$', r'Calculator\.cpp \(focus\) line 394: ',
+		 r'CalcParentheses\.h \(focus\) line 39: '], [r'not enabled']),
 	('nav-closed-file', {
 		#Back to a place whose file has been closed opens it again, its caret there.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,closeall,command:Navigate.Back,edit:print'},
-		[r'CalcParentheses\.h \(focus\) line 38: '], [r'not enabled', r'Calculator\.cpp.* line \d+: \[']),
+		[r'CalcParentheses\.h \(focus\) line 39: '], [r'not enabled', r'Calculator\.cpp.* line \d+: \[']),
 	('nav-jump-clears-forward', {
 		#A new jump after Back clears Forward, as a browser's does.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,command:Navigate.Back,edit:printhistory,edit:focus:usages,edit:select:3,edit:key:enter,'
 		         'edit:printhistory,command:Navigate.Forward'},
-		[r'^History: back \[.*\] forward \[Calculator\.cpp:370\]$', r'^History: back \[(.*, )?CalcParentheses\.h:38\] forward \[\]$',
+		[r'^History: back \[.*\] forward \[Calculator\.cpp:370\]$', r'^History: back \[(.*, )?CalcParentheses\.h:39\] forward \[\]$',
 		 r'^Command \[Navigate\.Forward\] not found, not enabled or did nothing\.$'], []),
 	('nav-edit-follows', {
 		#A place in an open file moves with its line: two lines put in above it move it down two.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14', 'EDIT': 'usagegroups:,usages',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14', 'EDIT': 'usagegroups:,usages',
 		'DEBUG': 'edit:focus:usages,edit:key:enter,edit:focus:usages,edit:select:4,edit:key:enter,edit:printhistory,'
 		         'edit:focus:editor,edit:caret:1:1,edit:key:enter,edit:key:enter,edit:printhistory,command:Navigate.Back,edit:print'},
-		[r'^History: back \[(.*, )?CalcParentheses\.h:38, Calculator\.cpp:370\] forward \[\]$',
-		 r'^History: back \[(.*, )?CalcParentheses\.h:38, Calculator\.cpp:372\] forward \[\]$',
+		[r'^History: back \[(.*, )?CalcParentheses\.h:39, Calculator\.cpp:370\] forward \[\]$',
+		 r'^History: back \[(.*, )?CalcParentheses\.h:39, Calculator\.cpp:372\] forward \[\]$',
 		 r'Calculator\.cpp \* \(focus\) line 372: \[\s*if \(\(\*ppcExpression\)->IsParentheses\(\)\)\]'], [r'not enabled']),
 	('nav-far-move', {
 		#The caret moved far from where it stayed (Control+End) is a place to come back to.
@@ -90,7 +90,7 @@ CHECKS = [
 	('gotosource-usages-popup', {
 		#Control+B on a symbol's own declaration shows a chooser of its usages, as IntelliJ's, the first selected; Enter
 		#goes to it and the chooser closes.
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14',
 		'DEBUG': 'gotosource,edit:printpopup,edit:key:enter,edit:printpopup,edit:print'},
 		[r'^Popup: Usages of IsParentheses and 1 override  3 usages \| Calculator\.cpp:370  if \(\(\*ppcExpression\)->IsParentheses\(\)\) \| '
 		 r'Calculator\.cpp:394  if \(pcExpression->IsParentheses\(\)\) \| Calculator\.cpp:424  if \(pcExpression->IsParentheses\(\)\)$',
@@ -149,7 +149,7 @@ CHECKS = [
 		[r'^          12: return 3 \* miRadius \* miRadius;$', r'^          14: return 3 \* miRadius \* miRadius;$', r'^  Shapes\.cpp:25$',
 		 r"^Dialog \[Save Changes\] answered Don't Save$", r'^Tabs:$', r'^          12: return 3 \* miRadius \* miRadius;$', r'^  Shapes\.cpp:23$'], [r'ERROR']),
 	('hierarchy-after-edits', {
-		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '38:14',
+		'RECENT': CALCULATOR_RECENT, 'WAIT_INDEX': '1', 'OPEN': 'CalcParentheses.h', 'CARET': '39:14',
 		'EDIT': 'renamable,replace:29| : public CCalcExpression|,renamable'},
 		[r'^Rename: IsParentheses \[CCalcParentheses::IsParentheses\(\) const\] at 7 places, 1 overrides$',
 		 r'^Rename: IsParentheses \[CCalcParentheses::IsParentheses\(\) const\] at 2 places, 0 overrides$'], []),

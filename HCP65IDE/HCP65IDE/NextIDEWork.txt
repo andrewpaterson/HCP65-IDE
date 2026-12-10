@@ -814,7 +814,8 @@ after every commit.
    passed.  36 of the 38 failures expect CommonLibraries' CalcParentheses.h as it was: the #includes run (0329ff71b)
    added a line above IsParentheses, so the editor, navigation and usages checks that find it at line 38 now miss
    (it is line 39).  debug-coprocessor fails every time on Windows (Processors shows "Main: $01:5C38", without
-   host.exe's function); rename-while-reindexing failed on time beside another run and passes alone.  None is fixed.
+   host.exe's function); rename-while-reindexing failed on time beside another run and passes alone.  The 36 are fixed (2026-12-10: their CalcParentheses.h lines one
+   down, and header-edit-in-unit's with them); debug-coprocessor isn't.
 
 Questions for me while it is built (asked 2026-12-07; each is built as recommended until I answer, the first choice
 the recommendation):
