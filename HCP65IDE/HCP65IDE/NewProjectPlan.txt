@@ -1,6 +1,6 @@
-Status: not started 2026-12-10 — planned in full (the first sketch's gaps G1-G6 researched and planned); Q1-Q6 answered, Q7-Q12 open
-Next: ask Q7-Q12 one at a time, then step 1
-Waiting on the user: Q7-Q12, then the go-ahead to build
+Status: not started 2026-12-10 — planned in full; Q1-Q12 answered
+Next: step 1, at the user's go-ahead
+Waiting on the user: the go-ahead to build
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
 =====================================================================================
@@ -197,20 +197,24 @@ Each step is a commit with its tests; the plan's status lines are updated with i
 3  HCP65's Program template (Q6): Templates/Program, word Hello: Hello/Hello.sln, Hello.vcxproj, Hello.cpp (prints a
    line and returns 0), its card and run configuration, Template.xml.  TestHCP65Lib: builds it in place and runs it as
    the start up program (its status 0), a group of its own making everything it uses.
-4  The IDE: File, New, Project... and its dialog (D7), Create (D8), opening (Q4), git (Q7), the settings it keeps.
-5  Checks and pictures: a script step making a project (newproject:<template>|<name>|<location>, and one printing the
+4  GitLib: Init (git init in a folder), with TestGitLib's test.  BuildLib: a run whose card's file or loaded file
+   isn't there says which and, for one in an HCP65 program's Output, the solution that builds it (Q12), with
+   TestBuildLib's test.
+5  The IDE: File, New, Project... and its dialog (D7), Create (D8), opening (Q4), git (Q7), the settings it keeps (the
+   template chosen, the last location; the first, the folder holding the checkouts, Q8).
+6  Checks and pictures: a script step making a project (newproject:<template>|<name>|<location>, and one printing the
    dialog's state); checks new-project (Coprocessor into a scratch folder: the files and names, it opens, builds with
    the build step and the made host runs), new-project-each (every template in HCP65/Templates makes a project that
    builds), new-project-refused (each refusal's reason, Create disabled).  The debug-coprocessor check makes its
    project with New Project instead of copying Checks/Input/DebuggingCoprocessor, which is deleted (its hand-rewritten
    paths go with it).  IDEImages: the dialog.
-6  Documents: the IDE's templates.md gets a New Projects section (the dialog, what a template folder is, Template.xml,
+7  Documents: the IDE's templates.md gets a New Projects section (the dialog, what a template folder is, Template.xml,
    the two places templates are found, paths rewritten), solutions.md (New Project beside Open), the design page
    design/editing.md (New File's section gets New Project's), HCP65's coprocessors.md "Starting one" (New Project, not
    copying the folder), NextIDEWork.txt item 20 built, this plan finished.
 
-Order: 1 (the maker, tested alone), 2 and 3 (the templates, tested by TestHCP65Lib alone), then 4-6.  Steps 1-3 touch
-no IDE code; step 2 changes files TestHCP65Lib and the website use, so its tests and the site build run with it.
+Order: 1 (the maker, tested alone), 2 and 3 (the templates, tested by TestHCP65Lib alone), 4 (the libraries' pieces),
+then 5-7.  Steps 1-4 touch no IDE code; step 2 changes files TestHCP65Lib and the website use, so its tests and the site build run with it.
 
 
 Questions for the user
@@ -251,27 +255,33 @@ Q7 Git.  Recommended: IntelliJ's "Create Git repository" box, shown only when th
    *.hcp65user, *.layout.user) and stages the files, without committing.  When the location is inside a working tree
    (beside HCP65, say), the box isn't shown and the made files are staged, as New File stages what it makes.  Costs a
    git init in GitLib.  The other ways: stage only, never init; or leave git alone.
+   Answered 2026-12-10: IntelliJ's box, as recommended.
 Q8 The location the dialog first suggests (after that it remembers the last one used).  Recommended: the folder the
    checkouts are in (the one holding HCP65 and HCP65-IDE), so a made project sits beside them, outside every
    repository.  The others: HCP65/Programs (inside HCP65's repository, made projects committed with it); the user's
    home folder; a "Default project directory" setting as IntelliJ's.
+   Answered 2026-12-10: beside the checkouts.
 Q9 The rules for a name.  Recommended: letters and digits only, starting with a capital letter (Mandel, Fft2), since
    the name becomes a file name, a struct (SMandelJob), macros (MANDEL_ID) and a .cop file; a name that breaks them
    greys Create with the reason.  The other way: take any identifier and capitalise its first letter (mandel makes
    Mandel), with _ allowed (MANDEL_BROT_ID).
+   Answered 2026-12-10: letters and digits, starting with a capital.
 Q10 A location folder Location/Name that already exists.  Recommended: refused if it has anything in it; used if it is
    empty.  IntelliJ's documentation doesn't say what it does.  The other way: refused whenever it exists.
+   Answered 2026-12-10: refused unless empty.
 Q11 The Coprocessor template's job ID, SQUARES_ID 0x51535153 ("SQSQ"), which a host checks when it loads the program
    (with the version and the job's size).  Recommended: kept in made projects, the template's comment saying to give
    your program its own four characters; a wrong program would also need the same version and size to pass.  The
    other way: made from the name (its first four upper-case letters, padded with _), which needs a fourth kind of
    replacement in Template.xml.
+   Answered 2026-12-10: kept, with the comment.
 Q12 Running before HCP65's kernal, Boot and drivers are built.  A made project's card takes OS.SYS, OS2.SYS and
    COPROC.DRV from HCP65's Kernal and Drivers Output folders and its run configuration Boot.rom from Boot's, as every
    HCP65 program's do.  Recommended: as now, with the run's message naming the missing file and the solution that
    builds it ("OS.SYS isn't built: build HCP65/Kernal/HCP65Kernal.sln"), and the templates' page saying to build them
    once.  The other way: the made workspace lists the Kernal's, Boot's and the drivers' solutions too, so building it
    builds them (slower builds, and they show in Solution Explorer).
+   Answered 2026-12-10: the run says what to build.
 
 
 Choices made here (open to the user)
@@ -280,5 +290,5 @@ Choices made here (open to the user)
 - The maker is in BuildLib, not TemplateLib (D5 needs every project file kind, which BuildLib reads).
 - The Coprocessor template's workspace becomes Squares.hcp65workspace and Debug|HCP65C816 (D1, D6).
 - The debug-coprocessor check makes its project with New Project, and Checks/Input/DebuggingCoprocessor is deleted
-  (step 5).
+  (step 6).
 - Templates' cards are based on HCP65's tracked blank image, not on TestHCP65Lib's Output (D6).
