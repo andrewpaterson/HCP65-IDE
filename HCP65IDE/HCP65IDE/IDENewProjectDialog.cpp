@@ -37,6 +37,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_NEW_PROJECT_HEIGHT		400
 #define IDE_NEW_PROJECT_LIST_WIDTH	220
 #define IDE_NEW_PROJECT_GAP			12
+#define IDE_NEW_PROJECT_TEXT_WIDTH	480		//The description is wrapped to this, about the dialog's right side.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -56,6 +57,7 @@ void CIDENewProjectDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CArray
 	maszDirectories.Init();
 	maszNames.Init();
 	maszDescriptions.Init();
+	mszDescription.Init();
 	maiRows.Init();
 	miTemplate = -1;
 	mbInRepository = false;
@@ -153,6 +155,7 @@ void CIDENewProjectDialog::Free(void)
 	}
 	maszDirectories.Kill();
 	maszNames.Kill();
+	mszDescription.Kill();
 	maszDescriptions.Kill();
 	maiRows.Kill();
 }
@@ -196,7 +199,8 @@ Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScrollPane->SetDesiredSize(IDE_NEW_PROJECT_LIST_WIDTH, -1);
 
-	mpDescription = mpDialog->GetForm()->CreateLabel("", false);
+	mpDescription = OMalloc<CGridContainer>(pWindow);
+	mpDescription->SetAlignment(CSH_Stretch, CSV_Top);
 	mpName = mpDialog->CreateField();
 	mpLocation = mpDialog->CreateField();
 	mpChoose = OMalloc<CButton>(pWindow, psLook->pcTheme, "...");
@@ -299,7 +303,73 @@ void CIDENewProjectDialog::SelectTemplate(int32 iTemplate)
 		}
 	}
 	mbUpdating = false;
-	mpDescription->SetText((iTemplate >= 0) ? maszDescriptions.GetText(iTemplate) : "There are no project templates.");
+	SetDescription((iTemplate >= 0) ? maszDescriptions.GetText(iTemplate) : "There are no project templates.");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The description shown, wrapped at spaces to IDE_NEW_PROJECT_TEXT_WIDTH
+// pixels: a label can only draw a line, so a label for each, one under
+// another with no gap.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDENewProjectDialog::SetDescription(const char* szDescription)
+{
+	Ptr<CLabel>	pLabel;
+	CArrayChars	aszWords;
+	CChars		szLine;
+	CChars		szTry;
+	int32		iLines;
+	size		i;
+
+	mszDescription.Set(szDescription);
+	mpDescription->RemoveAllComponents();
+	aszWords.Init();
+	aszWords.Split(szDescription, ' ');
+	szLine.Init();
+	szTry.Init();
+	iLines = 0;
+	pLabel = mpDialog->GetForm()->CreateLabel("", false);
+	for (i = 0; i < aszWords.NumElements(); i++)
+	{
+		//Two spaces after a sentence are an empty word: kept inside a line, dropped at a line's start.
+		if (szLine.Empty() && (aszWords.GetText(i)[0] == '\0'))
+		{
+			continue;
+		}
+		szTry.Set(szLine);
+		if (!szLine.Empty())
+		{
+			szTry.Append(' ');
+		}
+		szTry.Append(aszWords.GetText(i));
+		if (!szLine.Empty() && ((int32)pLabel->GetFont()->CalculateWidth(szTry.Text()) > IDE_NEW_PROJECT_TEXT_WIDTH))
+		{
+			szLine.StripWhitespace();
+			pLabel->SetText(szLine.Text());
+			pLabel->SetAlignment(CSH_Left, CSV_Top);
+			mpDescription->AddComponent(pLabel, 0, iLines, 1, 1, 1, 0);
+			iLines++;
+			pLabel = mpDialog->GetForm()->CreateLabel("", false);
+			szLine.Set(aszWords.GetText(i));
+		}
+		else
+		{
+			szLine.Set(szTry);
+		}
+	}
+	if (!szLine.Empty())
+	{
+		pLabel->SetText(szLine.Text());
+		pLabel->SetAlignment(CSH_Left, CSV_Top);
+		mpDescription->AddComponent(pLabel, 0, iLines, 1, 1, 1, 0);
+	}
+	//Adding to a grid doesn't lay the window out again; a shown dialog's description changes with the template.
+	mpDescription->InvalidateLayout();
+	szTry.Kill();
+	szLine.Kill();
+	aszWords.Kill();
 }
 
 
@@ -523,7 +593,7 @@ void CIDENewProjectDialog::ApplyEdits(const char* szEdits)
 				printf((maiRows.GetValue(j) < 0) ? " [%s]" : " %s", (maiRows.GetValue(j) < 0) ? IDE_NEW_PROJECT_YOURS : maszNames.GetText(maiRows.GetValue(j)));
 			}
 			printf("\nNew Project form: template [%s] name [%s] git [%s %s]\n", (miTemplate >= 0) ? maszNames.GetText(miTemplate) : "", mpName->GetText(), mpGit->GetCaption(), mpGit->IsTicked() ? "ticked" : "not ticked");
-			printf("New Project description: %s\n", mpDescription->GetText());
+			printf("New Project description: %s\n", mszDescription.Text());
 			fflush(stdout);
 		}
 		else if (strcmp(sz, "check") == 0)

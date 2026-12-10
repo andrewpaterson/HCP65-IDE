@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/FileChooser.h"
+#include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/ListContainer.h"
 #include "WindowLib/ScrollPane.h"
@@ -55,7 +56,7 @@ protected:
 	Ptr<CDialog>			mpDialog;
 	Ptr<CListContainer>		mpList;
 	Ptr<CScrollPane>		mpScrollPane;
-	Ptr<CLabel>				mpDescription;
+	Ptr<CGridContainer>		mpDescription;  //The chosen template's description, a label for each line it is wrapped to.
 	Ptr<CTextField>			mpName;
 	Ptr<CTextField>			mpLocation;
 	Ptr<CButton>			mpChoose;
@@ -68,6 +69,7 @@ protected:
 	CArrayChars				maszDirectories;  //Each template's folder, full.
 	CArrayChars				maszNames;
 	CArrayChars				maszDescriptions;
+	CChars					mszDescription;  //The one shown.
 	CArrayInt				maiRows;  //Each list row's template, -1 for the heading.
 	int32					miTemplate;  //-1 if there are none.
 	bool					mbInRepository;  //The location is in a git working tree.
@@ -95,6 +97,7 @@ protected:
 	Ptr<CComponent>		CreateBody(void);
 	void				AddTemplates(CArrayChars* paszDirectories, const char* szHeading);
 	void				SelectTemplate(int32 iTemplate);
+	void				SetDescription(const char* szDescription);
 	void				SelectionChanged(void);
 	void				FieldChanged(void);
 	void				ChooseClicked(CButton* pcButton);
