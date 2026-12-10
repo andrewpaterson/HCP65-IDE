@@ -283,7 +283,9 @@ window puts its 1MB, so the host writing the coprocessor's memory stops too, as 
 its address in whichever space it is: [`CIDEDebugger::AppendDataStop`]).  A coprocessor's watched access stops the
 whole machine as its stop, named in the status ("... on Coprocessor 0").  A step of one processor that another
 stopped is that one's stop, as a run's is; a watched access of another's that is no data breakpoint's is stepped
-past ([`CDebugServer::IsStrayWatch`]).  With no data breakpoint on a coprocessor the board runs as before.
+past ([`CDebugServer::IsStrayWatch`]).  With no data breakpoint on a coprocessor the board runs as before:
+TestHCP65Lib's `TestHCP65CoprocessorFour` (four coprocessors, 64-bit Release, callgrind, 2026-12-10) ran
+8,843,079,336 host instructions before D1-D4 and 8,843,954,375 after (0.01% more), 8,835,040,021 with P1-P2 too.
 
 ## The emulators
 
@@ -362,6 +364,12 @@ both added to its file.  They come when the session is stopped, after the host's
 ([`CIDEDebugger::EndProfile`] waits for every ID sent, [`CIDEDebugger::IsEveryProfileCounted`]).  The Profiler's box
 ([`CIDEProfiler::ShowFiles`]) has the files written, the startup program's first and shown; the tabs and the gutter
 notes are the chosen one's (P4).
+
+What counting a coprocessor costs (`TestHCP65CoprocessorProfile`'s 100,000 CPU cycles, coprocessor 0 counted and
+coprocessor 1 not, 64-bit Release, callgrind, 2026-12-10): the run's host instructions go from 21.3 million to 48.2
+million, [`StepW65C816Profiled`] 31.4 million of them for about 94,000 instructions counted: about 330 host
+instructions each, a third the single step and the rest describing and recording it.  Not counted, a coprocessor
+costs what it did (the four-coprocessor measure above, which counts none).
 
 Profile builds first ([`CIDEDebugging::StartProfiling`]): the build's end ([`CIDEBuilding::FinishBuild`]) tells
 debugging ([`CIDEDebugging::BuildFinished`]), which starts the profiled session on the next tick if it succeeded, so
