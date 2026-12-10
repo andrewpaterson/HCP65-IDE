@@ -17,6 +17,11 @@ configuration's profile, the file beside the startup project that a W65C816 buil
 was written.  Each run adds to it, so a profile can hold many runs; a function whose code has changed since it was
 measured starts again from that run.  Clear Profile deletes the file.
 
+A host that loads coprocessor programs is profiled with them: each coprocessor program on the run configuration's
+card (a solution of the workspace) is counted on each coprocessor given it, from when it is given it, and its counts
+are added to its own project's profile (`Cubes.Debug-HCP65C816.profile` beside `Cubes.vcxproj`), the host's to the
+host's.  The Build tab names every file it adds to, and the status line every one written.
+
 Profile builds the configuration first, as IntelliJ IDEA's does (Start Debugging doesn't), and runs it only if the
 build succeeds: a profile is always of the code the editors show.  It needs the files the build writes beside the
 program, its debug info and its map, and a driver must be on the run configuration's card for the kernal to load.
@@ -25,7 +30,8 @@ program, its debug info and its map, and a driver must be on the run configurati
 
 When a profiled run ends, the **Profiler** tool window shows the configuration's profile, as IntelliJ IDEA's opens
 on what its profiler recorded; Show Profile (in the Debug menu) shows it at any time.  It is a tool window as the
-others are, in the View menu and on its side's stripe.  It has two tabs:
+others are, in the View menu and on its side's stripe.  A box above its tabs has the profiles the run wrote, the
+startup program's first and shown; choosing another shows that one, and the gutters follow it.  It has two tabs:
 
 - **Functions**: each function the profile measured, with its own cycles (its lines' code and the runtime routines
   they called), its total cycles (with everything it called) and its calls, the most own cycles first.  Its context

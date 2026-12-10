@@ -255,8 +255,8 @@ A data breakpoint made while a coprocessor is chosen (Break When Value Changes, 
 Breakpoint...) watches that coprocessor's memory, not the others': the whole machine stops after
 the coprocessor writes it, and the status names it ("Data breakpoint: ... on Coprocessor 0 at
 ...").  The host writing that memory through the board's window stops too.  A data breakpoint
-stays across the coprocessor's reset or a program loaded again.  Profiling is the main
-processor's only.
+stays across the coprocessor's reset or a program loaded again.  Profile counts the coprocessor
+programs on the card too, each into its own project's profile ([Profiling](profiling.md)).
 
 ## Debugging a 65C64 program
 

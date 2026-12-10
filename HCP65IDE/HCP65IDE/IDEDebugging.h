@@ -105,6 +105,8 @@ protected:
 	size						muiLineTableReads;	//asked for while it was live (ReadLineTables).  Reads, for checking.
 	bool						mbSessionSeen;		//Debugging when it was last polled (CheckSession).
 	CIDEProfileRun				mcProfileRun;		//The profiled session's profile, while there is one.
+	CArrayTemplatePtr<CIDEProfileRun>	mapcProcessorRuns;	//The coprocessor programs' on its card, each its project's
+	CArrayChars					maszProcessorRunPaths;	//(CoprocessorDebugPlan P3), and each's file on the card.
 	bool						mbProfileAfterBuild;	//Profile is building first: the session starts if it succeeds.
 	Ptr<CButton>				mpDebugButton;		//The toolbar's.
 	Ptr<CButton>				mpProfileButton;	//The toolbar's.
@@ -139,6 +141,7 @@ public:
 	bool				ClearProfile(void);
 	bool				ShowProfile(void);
 	bool				GetProfileFile(CChars* pszDest);
+	bool				GetSolutionProfileFile(CBuildWorkspaceSolution* pcSolution, CBuildConfiguration* pcConfiguration, CChars* pszDest);
 	void				AddCommands(Ptr<CCommandSet> pCommands);
 	void				PollDebugger(Ptr<CWindow> pWindow);
 	void				ShowArrows(Ptr<CIDEEditorTab> pTab);
@@ -166,6 +169,8 @@ protected:
 	void				ResolveRunPath(CRunConfiguration* pcRun, const char* szPath, CChars* pszDest);
 	bool				StartDebugging(void);
 	bool				PrepareProfile(CChars* pszMessage);
+	void				PrepareProcessorProfiles(CChars* pszMessage);
+	void				ClearProcessorRuns(void);
 	void				StartBuiltProfile(void);
 	void				SaveProfile(void);
 	void				ShowBuildLine(const char* szLine);
@@ -203,6 +208,7 @@ protected:
 	bool				ScriptPrintprofiler(const char* szArgument);
 	bool				ScriptProfilersort(const char* szArgument);
 	bool				ScriptProfilerjump(const char* szArgument);
+	bool				ScriptProfilerchoose(const char* szArgument);
 	bool				ScriptPrintstopped(const char* szArgument);
 	bool				ScriptPrintcallstack(const char* szArgument);
 	bool				ScriptPrintprocessors(const char* szArgument);

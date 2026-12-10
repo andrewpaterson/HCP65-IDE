@@ -47,6 +47,7 @@ void CIDEProfiler::Init(CIDEContent* pcContent)
 	mcProfile.Init();
 	mbProfile = false;
 	mszFile.Init();
+	maszFiles.Init();
 	maszLabels.Init();
 	maszTreeLabels.Init();
 	maszNoteFiles.Init();
@@ -71,9 +72,12 @@ void CIDEProfiler::Class(void)
 	M_Pointer(mpCallTreeTab);
 	M_Pointer(mpMenu);
 	M_Pointer(mpTool);
+	M_Pointer(mpChooser);
+	M_Pointer(mpPanel);
 	U_Unknown(CAsmProfile, mcProfile);
 	U_Bool(mbProfile);
 	U_String(mszFile);
+	U_Unknown(CArrayChars, maszFiles);
 	U_Unknown(CArrayChars, maszLabels);
 	U_Unknown(CArrayChars, maszTreeLabels);
 	U_Unknown(CArrayChars, maszNoteFiles);
@@ -94,8 +98,13 @@ void CIDEProfiler::Free(void)
 	maszNoteFiles.Kill();
 	maszTreeLabels.Kill();
 	maszLabels.Kill();
+	maszFiles.Kill();
 	mszFile.Kill();
 	mcProfile.Kill();
+	if (mpChooser.IsNotNull())
+	{
+		mpChooser->GetSelectionEvent()->Remove(this);
+	}
 }
 
 
@@ -131,21 +140,124 @@ void CIDEProfiler::CreatePane(SDockPlace* psPlace)
 	mpFunctionsTab = mpTabs->AddTab("Functions", mpFunctions);
 	mpCallTreeTab = mpTabs->AddTab("Call Tree", mpCallTree);
 	mpTabs->Select(mpFunctionsTab);
-	mpTool = mpcContent->GetDock()->AddPane(IDE_PROFILER_ID, "Profiler", NULL, mpTabs, DPK_Tool, psPlace);
+
+	mpChooser = OMalloc<CComboBox>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	mpChooser->SetAlignment(CSH_Left, CSV_Center);
+	mpChooser->GetSelectionEvent()->Add(this, &CIDEProfiler::FileChosen);
+	mpPanel = OMalloc<CGridContainer>(mpcContent->GetWindow());
+	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpPanel->AddComponent(mpChooser, 0, 0, 1, 1, 1, 0);
+	mpPanel->AddComponent(mpTabs, 0, 1, 1, 1, 1, 1);
+	mpTool = mpcContent->GetDock()->AddPane(IDE_PROFILER_ID, "Profiler", NULL, mpPanel, DPK_Tool, psPlace);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The profile in szFile shown, and the window opened.  False, the status
-// line saying so, if it isn't there or can't be read.
+// The profile in szFile shown, alone in the box, and the window opened.
+// False, the status line saying so, if it isn't there or can't be read.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEProfiler::Show(const char* szFile)
 {
+	CArrayChars	aszFiles;
+	bool		bResult;
+
+	aszFiles.Init();
+	aszFiles.Add(szFile);
+	bResult = ShowFiles(&aszFiles);
+	aszFiles.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The profiles in paszFiles in the box, the first shown (Show), as a
+// profiled run that counted coprocessor programs too wrote them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEProfiler::ShowFiles(CArrayChars* paszFiles)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+	CChars		szDirectory;
+	size		i;
+
+	maszFiles.ReInit();
+	for (i = 0; i < paszFiles->NumElements(); i++)
+	{
+		maszFiles.Add(paszFiles->GetText(i));
+	}
+	if (mpChooser.IsNotNull())
+	{
+		szName.Init();
+		szDirectory.Init();
+		mpChooser->RemoveAllItems();
+		for (i = 0; i < maszFiles.NumElements(); i++)
+		{
+			szName.Clear();
+			szDirectory.Clear();
+			cFileUtil.SplitPath(maszFiles.GetText(i), &szName, &szDirectory);
+			mpChooser->AddItem(szName.Text());
+		}
+		mpChooser->Select(0);
+		szDirectory.Kill();
+		szName.Kill();
+	}
+	return ShowFile(0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Profile uiFile of the box's chosen, as choosing it in the box does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEProfiler::Choose(size uiFile)
+{
+	if (uiFile >= maszFiles.NumElements())
+	{
+		return false;
+	}
+	if (mpChooser.IsNotNull())
+	{
+		mpChooser->Select((int32)uiFile);
+	}
+	return ShowFile(uiFile);
+}
+
+
+size CIDEProfiler::NumFiles(void) const { return maszFiles.NumElements(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box's choice changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEProfiler::FileChosen(void)
+{
+	if ((mpChooser->GetSelected() >= 0) && ((size)mpChooser->GetSelected() < maszFiles.NumElements()))
+	{
+		ShowFile((size)mpChooser->GetSelected());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box's profile uiFile shown, and the window opened.  False, the
+// status line saying so, if it isn't there or can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEProfiler::ShowFile(size uiFile)
+{
 	CFileUtil	cFileUtil;
 	CChars		szStatus;
+	const char*	szFile;
 
+	szFile = maszFiles.GetText(uiFile);
 	ShowNotes(false);
 	mcProfile.Kill();
 	mcProfile.Init();
@@ -769,6 +881,23 @@ void CIDEProfiler::Print(CChars* pszDest)
 	pszDest->Append(IsShowing() ? " (shown), sorted by " : ", sorted by ");
 	pszDest->Append(gaszIDEProfilerSorts[meSort] + strlen("Sort by "));
 	pszDest->AppendNewLine();
+	if (maszFiles.NumElements() > 1)
+	{
+		//The box's, the one chosen marked.
+		pszDest->Append("Profiles:");
+		for (iColumn = 0; iColumn < (int32)maszFiles.NumElements(); iColumn++)
+		{
+			szName.Clear();
+			szDirectory.Clear();
+			cFileUtil.SplitPath(maszFiles.GetText(iColumn), &szName, &szDirectory);
+			pszDest->Append(' ')->Append(szName);
+			if (mszFile.Equals(maszFiles.GetText(iColumn)))
+			{
+				pszDest->Append("(chosen)");
+			}
+		}
+		pszDest->AppendNewLine();
+	}
 	szDirectory.Kill();
 	szName.Kill();
 	for (iNode = FirstChild(mpFunctions, TREE_NO_NODE); iNode >= 0; iNode = NextSibling(mpFunctions, iNode))

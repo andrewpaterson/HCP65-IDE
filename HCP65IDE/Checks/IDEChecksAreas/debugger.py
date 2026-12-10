@@ -316,6 +316,19 @@ CHECKS = [
 		 r'^Stopped: yes, \$[0-9A-F]{2}:[0-9A-F]{4}, .*[/\\]Cubes\.cpp:(2[79]|30)$',
 		 r'^Debug status: Data breakpoint: CoprocJob\.aiValues\[0\] changed from -65136 to 400 on Coprocessor 0 at '],
 		[r'ERROR', r'\?\?\?', r'[Ss]quares']),
+	('profile-coprocessor', dict(MakeNewProject('Coprocessor program', 'Cubes', 'command:Run.Profile,ended,printprofiler,profilerchoose:1,printprofiler,printbuild'),
+	                             **{'EMULATOR': REFERENCE_EMULATOR}),
+		#Profile counts the host and the coprocessor program it loads, each into its own project's profile file (HCP65's
+		#Kernal/CoprocessorDebugPlan.txt P3, Q2): cubes.cop is counted on the coprocessor given it, from its stop, and
+		#its counts asked for when the host's process ends.  The Profiler's box has both, the host's first and shown;
+		#chosen, Cubes' has its job's functions (P4, Q3): one job finished.
+		[r'^Dialog \[New Project\] answered OK$', r'^Profiler: Host\.Debug-HCP65C816\.profile \(shown\), sorted by Own Cycles$',
+		 r'^Profiles: Host\.Debug-HCP65C816\.profile\(chosen\) Cubes\.Debug-HCP65C816\.profile$', r'^Function: main \d+ \d+ 1$',
+		 r'^Profiler: Cubes\.Debug-HCP65C816\.profile \(shown\), sorted by Own Cycles$',
+		 r'^Profiles: Host\.Debug-HCP65C816\.profile Cubes\.Debug-HCP65C816\.profile\(chosen\)$', r'^Function: CoprocFinishJob \d+ \d+ 1$',
+		 r'Profiling into .*Host\.Debug-HCP65C816\.profile, .*Cubes\.Debug-HCP65C816\.profile\.$', r'^Profiling \\cubes\.cop on Coprocessor 0\.$',
+		 r'^Profile written: .*Host\.Debug-HCP65C816\.profile, .*Cubes\.Debug-HCP65C816\.profile\.$'],
+		[r'ERROR', r"can't profile", r"isn't profiled", r'[Ss]quares', r'nothing was written']),
 	('profile-driver', {'SOLUTION': os.path.join(DEBUGGING_DRIVER, 'DebuggingDriver.sln'), 'RECENT': os.path.join(tempfile.mkdtemp(prefix='IDEChecks-'), 'Recent.xml'),
 	                    'EMULATOR': REFERENCE_EMULATOR, 'PREPARE': PrepareDebuggingDriver,
 	                    'DEBUG': 'command:Run.Profile,profiling,wait:1000,command:Debug.Stop,ended,printprofile:_KernalCreateDriver,printprofiler,printbuild'},

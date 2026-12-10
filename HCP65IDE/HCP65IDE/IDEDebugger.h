@@ -65,6 +65,19 @@ enum EIDEDebugState
 };
 
 
+//A coprocessor program a profiled session counts (CIDEDebugger::AddProcessorProfile), on each coprocessor that runs it
+//under an ID of its own, after the own program's (HCP65's Kernal/CoprocessorDebugPlan.txt P3).
+#define IDE_MAX_PROCESSOR_PROFILES	(DEBUG_MAX_PROFILES - 1)
+
+struct SIDEProcessorProfile
+{
+	size				uiProgram;		//Which of AddProcessorProfile's it counts,
+	uint32				uiProcessor;	//on which coprocessor.
+	bool				bCounted;		//Its counts have come (cCounts).
+	CAsmProfileCounts	cCounts;
+};
+
+
 struct SIDEBreakpoint
 {
 	uint32	uiAddress;
@@ -151,7 +164,9 @@ typedef CArrayTemplate<SIDESourceBreakpoint>	CArrayIDESourceBreakpoints;
 //process (a kernal) in the breakpoint space from the start.  The counts come when the process ends, and the session
 //is stopped; Stop asks for them first if they haven't come.  They are kept for the IDE to take (GetProfileCounts).
 //A module's (a driver's, SetProfileModule) is counted in the breakpoint space wherever it runs, from when the kernal
-//loads it (its stop), the program moved there first; it ends when the session is stopped.
+//loads it (its stop), the program moved there first; it ends when the session is stopped.  The coprocessor programs
+//(AddProcessorProfile) are counted in the space of each coprocessor that runs one, from when it is given it (its
+//stop), each under an ID of its own; their counts come when the session is stopped (GetProcessorProfileCounts).
 //Design page: Docs/ide/design/debugger.md
 class CIDEBreakpoints;
 class CIDEPaths;
@@ -212,6 +227,10 @@ protected:
 	CAsmProfileCounts		mcProfileCounts;		//What it counted, once they have come (mbProfileCounted).
 	bool					mbProfileCounted;
 	size					muiSeenProfileCounts;
+	CAsmProfileProgram*		mapcProcessorPrograms[IDE_MAX_PROCESSOR_PROFILES];	//The coprocessor programs counted, not owned,
+	CArrayChars				maszProcessorPrograms;	//and their files on the card.
+	SIDEProcessorProfile	masProcessorProfiles[IDE_MAX_PROCESSOR_PROFILES];	//Those sent, each's ID after the own's.
+	size					muiProcessorProfiles;
 
 public:
 	void					Init(void);
@@ -232,6 +251,9 @@ public:
 	bool					HasProfileCounts(void) const;
 	CAsmProfileCounts*		GetProfileCounts(void);
 	void					ClearProfileCounts(void);
+	bool					AddProcessorProfile(CAsmProfileProgram* pcProgram, const char* szCardPath);
+	size					NumProcessorProfiles(void) const;
+	CAsmProfileCounts*		GetProcessorProfileCounts(size uiIndex, size* puiProgram);
 	bool					GetOwnProcess(uint32* puiProcess);
 	void					TakeMessages(CArrayChars* paszDest);
 
@@ -322,6 +344,9 @@ protected:
 	bool					IsProfiledFromStart(void);
 	void					SendModuleProfile(void);
 	bool					TakeProfileCounts(void);
+	void					SendProcessorProfiles(void);
+	void					ClearProcessorProfiles(void);
+	bool					IsEveryProfileCounted(void);
 	void					EndProfile(void);
 	void					Refused(CArrayChars* paszOutput);
 	CChars*					AppendShown(CChars* pszDest, const char* szPath);

@@ -353,6 +353,16 @@ step of the HCP65 is about 88 host instructions, and a counted instruction about
 [`CAsmProfileCounter::Record`]), so the program's own code runs about 2.7 times slower; every step not counted
 pays about 1.7 more for the question ([`CFastW65C816::IsInstructionNext`], [`CDebugProfiler::IsCountedIn`]), 2%.
 
+The coprocessor programs on the run's card are counted in the same session (HCP65's
+`Kernal/CoprocessorDebugPlan.txt` P3): each gets a [`CIDEProfileRun`] of its own, from its `.cop`'s map and line
+table and into its own project's profile file ([`CIDEDebugging::PrepareProcessorProfiles`]).  When a coprocessor is
+given one (its `DS_Program` stop) the IDE sends it to be counted in that coprocessor's space under an ID of its own
+([`CIDEDebugger::SendProcessorProfiles`]), so two coprocessors running one program are counted apart and their counts
+both added to its file.  They come when the session is stopped, after the host's
+([`CIDEDebugger::EndProfile`] waits for every ID sent, [`CIDEDebugger::IsEveryProfileCounted`]).  The Profiler's box
+([`CIDEProfiler::ShowFiles`]) has the files written, the startup program's first and shown; the tabs and the gutter
+notes are the chosen one's (P4).
+
 Profile builds first ([`CIDEDebugging::StartProfiling`]): the build's end ([`CIDEBuilding::FinishBuild`]) tells
 debugging ([`CIDEDebugging::BuildFinished`]), which starts the profiled session on the next tick if it succeeded, so
 the session's lines follow the build's in the Build tab.  Start Debugging builds nothing first; Profile copies
@@ -371,9 +381,9 @@ map and the profile have, and the debug records' names are by address, not label
 |---|---|
 | TestAssembler65Lib | The directives linked and read back; the walker on hand written frames of each shape, every step ([`TestAssembler65Lib/TestAsm65StackWalker.cpp`] and its 65C64, interrupt and inline variants). |
 | TestCppCompiler65Lib ([`TestCppCompiler65Lib/TestCPP65Debug.cpp`]) | On both processors, Release, Debug and unoptimised: frames, the stack in a recursion, values, edits, watches, the windows' text, Release variables, inlined rows, constants, every value Release shows one the Debug run held. |
-| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, data breakpoints in another processor's space, a profiled session's counts and their messages in parts. |
+| TestEmulatorDebugLib | The protocol on both flat targets: memory pages, steps, step ranges in a recursion, data breakpoints, another bus master's watch space and its aliases moving, data breakpoints in another processor's space, a profiled session's counts and their messages in parts, two processors' programs counted at once under their IDs (`TestDebugServerProfileProcessors`). |
 | TestMicroprocessorLib | Each simulator's data watches. |
-| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile); a coprocessor's watched writes, its own and the host's through the window, and a step of one stopped by the CPU's (`TestHCP65CoprocessorDataWatches`). |
+| TestHCP65Lib | The kernal's Walk (each of a program's kernal calls walked up to `main`), data breakpoints in kernel and user space, and in physical memory: the copier's, the kernal's and the SD card's DMA writes (LowWatch); a card program profiled in its process (Profile); a coprocessor's watched writes, its own and the host's through the window, and a step of one stopped by the CPU's (`TestHCP65CoprocessorDataWatches`); a coprocessor's program counted in its space and not its neighbour's (`TestHCP65CoprocessorProfile`). |
 | The IDE's checks | The `debug-*` and `profile*` checks, written once and run on both processors ([The IDE Checks](checks.md)). |
 
 ## Decisions
@@ -430,6 +440,8 @@ map and the profile have, and the debug records' names are by address, not label
 - A data breakpoint on a coprocessor's memory watches the chosen coprocessor only; one in the main processor's
   memory stops on the host's accesses only, not a coprocessor's; and a coprocessor's stay across its reset or
   reload (HCP65's `Kernal/CoprocessorDebugPlan.txt` Q1, Q4, Q5, 2026-12-10).
+- One Profile counts the host and every coprocessor program on the card, each into its own project's profile file;
+  the Profiler has a box of the run's profiles, the startup program's first (Q2, Q3, 2026-12-10).
 
 The plans this was built from were `DebuggerPlan.txt` (last changed in HCP65-IDE f8523d8), `Debugger65C64Plan.txt`
 (04f4dfe), `DebuggerGapsPlan.txt` (e4c9499), `DebuggerFPlan.txt` (8788ce5) and `DebuggerFixesPlan.txt` (e874819),
@@ -455,3 +467,6 @@ in `HCP65IDE/HCP65IDE`.
 - `HCP65EmulatorRef` on Windows: `HCP65Emulator.vcxproj`'s Reference|x64 configuration builds
   `x64/Reference/HCP65EmulatorRef.exe`, where the IDE's debugging checks look for it, but no Windows run of them has
   been tried.
+- A coprocessor given another program while its first is counted goes on counting under the first's ID, against the
+  first's map; and a session counts at most seven coprocessor-and-program pairs (the protocol's eight IDs less the
+  host's): the next is said in the Build tab and not counted.

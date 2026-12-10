@@ -88,6 +88,8 @@ void CIDEDebugging::Init(CIDEContent* pcContent)
 	mbSessionSeen = false;
 	mbProfileAfterBuild = false;
 	mcProfileRun.Init();
+	mapcProcessorRuns.Init();
+	maszProcessorRunPaths.Init();
 	mpProfileButton = NULL;
 	PostInit();
 }
@@ -123,6 +125,8 @@ void CIDEDebugging::Class(void)
 	U_Size(muiLineTableReads);
 	U_Bool(mbSessionSeen);
 	U_Unknown(CIDEProfileRun, mcProfileRun);
+	U_Unknown(CArrayTemplatePtr<CIDEProfileRun>, mapcProcessorRuns);
+	U_Unknown(CArrayChars, maszProcessorRunPaths);
 	M_Pointer(mpDebugButton);
 	M_Pointer(mpProfileButton);
 }
@@ -145,6 +149,9 @@ void CIDEDebugging::Free(void)
 	mszStoppedFile.Kill();
 	mcStop.Kill();
 	mcDebugger.Kill();
+	ClearProcessorRuns();
+	mapcProcessorRuns.Kill();
+	maszProcessorRunPaths.Kill();
 	mcProfileRun.Kill();
 	maszDefaultEmulatorDirectories.Kill();
 	maszDefaultEmulators.Kill();
@@ -657,6 +664,7 @@ void CIDEDebugging::StartBuiltProfile(void)
 {
 	CBuildConfiguration*	pcConfiguration;
 	CChars					szMessage;
+	size					i;
 	bool					bResult;
 
 	mbProfileAfterBuild = false;
@@ -680,12 +688,17 @@ void CIDEDebugging::StartBuiltProfile(void)
 	{
 		mcDebugger.SetProfileModule(pcConfiguration->GetCardPath(), mcProfileRun.GetModuleBase());
 	}
+	for (i = 0; i < mapcProcessorRuns.NumElements(); i++)
+	{
+		mcDebugger.AddProcessorProfile(mapcProcessorRuns.GetPtr(i)->GetProgram(), maszProcessorRunPaths.GetText(i));
+	}
 	bResult = mcDebugger.Start(false);
 	ShowDebugMessages();
 	if (!bResult)
 	{
 		mcDebugger.SetProfile(NULL);
 		mcProfileRun.Clear();
+		ClearProcessorRuns();
 		return;
 	}
 	ShowDebugging();
@@ -736,12 +749,93 @@ bool CIDEDebugging::PrepareProfile(CChars* pszMessage)
 	{
 		pszMessage->Set("Profiling into ");
 		mpcContent->GetPaths()->AppendShown(pszMessage, szProfile.Text());
-		pszMessage->Append('.');
+		PrepareProcessorProfiles(pszMessage);
 		bResult = true;
 	}
 	szProfile.Kill();
 	szProgram.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The coprocessor programs on the card made ready to profile too, each
+// into its own project's profile file, named after the startup program's
+// in pszMessage, which this ends: "Profiling into Host.profile,
+// Cubes.profile."  One that can't be is said, and isn't counted.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::PrepareProcessorProfiles(CChars* pszMessage)
+{
+	CBuildConfiguration*	pcOther;
+	CIDEProfileRun*			pcRun;
+	CChars					szProgram;
+	CChars					szProfile;
+	CChars					szWhy;
+	CArrayChars				aszRefused;
+	CArrayInt				aiOthers;
+	size					uiOther;
+	size					i;
+
+	ClearProcessorRuns();
+	aiOthers.Init();
+	aszRefused.Init();
+	szProgram.Init();
+	szProfile.Init();
+	szWhy.Init();
+	mpcContent->GetWorkspace()->GetCardPrograms(mpcContent->GetBuildConfigurations()->GetConfigurationName(), BP_Coprocessor, &aiOthers);
+	for (i = 0; (i < aiOthers.NumElements()) && (mapcProcessorRuns.NumElements() < IDE_MAX_PROCESSOR_PROFILES); i++)
+	{
+		uiOther = (size)aiOthers.GetValue(i);
+		pcOther = mpcContent->GetWorkspace()->FindConfiguration(uiOther, mpcContent->GetBuildConfigurations()->GetConfigurationName());
+		if (!pcOther->IsHCP65() || !CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetSolution(uiOther)->mcSolution.GetDirectory(), pcOther, &szProgram) ||
+			!GetSolutionProfileFile(mpcContent->GetWorkspace()->GetSolution(uiOther), pcOther, &szProfile))
+		{
+			continue;
+		}
+		pcRun = NewMalloc<CIDEProfileRun>();
+		pcRun->Init();
+		if (!pcRun->Prepare(szProgram.Text(), false, szProfile.Text(), ASM65_PROFILE_REGISTERS_W65C816, &szWhy))
+		{
+			aszRefused.Add(pcOther->GetCardPath())->Append(" isn't profiled: ")->Append(szWhy);
+			SafeKill(pcRun);
+			continue;
+		}
+		mapcProcessorRuns.Add(pcRun);
+		maszProcessorRunPaths.Add(pcOther->GetCardPath());
+		mpcContent->GetPaths()->AppendShown(pszMessage->Append(", "), szProfile.Text());
+	}
+	pszMessage->Append('.');
+	for (i = 0; i < aszRefused.NumElements(); i++)
+	{
+		pszMessage->Append("  ")->Append(aszRefused.GetText(i));
+	}
+	szWhy.Kill();
+	szProfile.Kill();
+	szProgram.Kill();
+	aszRefused.Kill();
+	aiOthers.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// No coprocessor program is profiled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::ClearProcessorRuns(void)
+{
+	CIDEProfileRun*	pcRun;
+	size			i;
+
+	for (i = 0; i < mapcProcessorRuns.NumElements(); i++)
+	{
+		pcRun = mapcProcessorRuns.GetPtr(i);
+		SafeKill(pcRun);
+	}
+	mapcProcessorRuns.ReInit();
+	maszProcessorRunPaths.ReInit();
 }
 
 
@@ -753,11 +847,20 @@ bool CIDEDebugging::PrepareProfile(CChars* pszMessage)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugging::SaveProfile(void)
 {
-	CChars	szMessage;
-	bool	bWritten;
+	CAsmProfileCounts*	pcCounts;
+	CIDEProfileRun*		pcRun;
+	CChars				szMessage;
+	CChars				szWhy;
+	CArrayInt			aiWritten;
+	CArrayChars			aszWritten;
+	size				uiProgram;
+	size				i;
+	bool				bWritten;
 
 	bWritten = false;
 	szMessage.Init();
+	szWhy.Init();
+	aszWritten.Init();
 	if (!mcDebugger.HasProfileCounts())
 	{
 		szMessage.Set("The profiled run ended without its counts: nothing was written.");
@@ -766,19 +869,59 @@ void CIDEDebugging::SaveProfile(void)
 	{
 		szMessage.Set("Profile written: ");
 		mpcContent->GetPaths()->AppendShown(&szMessage, mcProfileRun.GetFile());
-		szMessage.Append('.');
+		aszWritten.Add(mcProfileRun.GetFile());
 		bWritten = true;
+	}
+
+	//Each coprocessor program's counts, from each coprocessor that ran it, added to its own file.
+	aiWritten.Init();
+	for (i = 0; i < mcDebugger.NumProcessorProfiles(); i++)
+	{
+		pcCounts = mcDebugger.GetProcessorProfileCounts(i, &uiProgram);
+		pcRun = mapcProcessorRuns.SafeGetPtr(uiProgram);
+		if (!pcCounts || !pcRun)
+		{
+			continue;
+		}
+		if (!pcRun->Save(pcCounts, &szWhy))
+		{
+			ShowBuildLine(szWhy.Text());
+		}
+		else if (aiWritten.Find((int)uiProgram) == ARRAY_ELEMENT_NOT_FOUND)
+		{
+			aiWritten.Add((int)uiProgram);
+			if (!bWritten)
+			{
+				szMessage.Set("Profile written: ");
+			}
+			else
+			{
+				szMessage.Append(", ");
+			}
+			mpcContent->GetPaths()->AppendShown(&szMessage, pcRun->GetFile());
+			aszWritten.Add(pcRun->GetFile());
+			bWritten = true;
+		}
+	}
+	aiWritten.Kill();
+	szWhy.Kill();
+	if (bWritten)
+	{
+		szMessage.Append('.');
 	}
 	ShowBuildLine(szMessage.Text());
 	if (bWritten)
 	{
-		//What it measured, in the Profiler, as IntelliJ IDEA's opens when a profiled run ends.
-		mpcContent->GetProfiler()->Show(mcProfileRun.GetFile());
+		//What it measured, in the Profiler, as IntelliJ IDEA's opens when a profiled run ends: the startup program's
+		//first, the coprocessor programs' in its box.
+		mpcContent->GetProfiler()->ShowFiles(&aszWritten);
 	}
 	mpcContent->ShowStatus(szMessage.Text());
+	aszWritten.Kill();
 	szMessage.Kill();
 	mcDebugger.SetProfile(NULL);
 	mcProfileRun.Clear();
+	ClearProcessorRuns();
 }
 
 
@@ -863,7 +1006,6 @@ bool CIDEDebugging::GetProfileFile(CChars* pszDest)
 {
 	CBuildWorkspaceSolution*	pcSolution;
 	CBuildConfiguration*		pcConfiguration;
-	size						uiProject;
 
 	pcSolution = mpcContent->GetWorkspace()->GetStartupSolution();
 	pcConfiguration = mpcContent->GetBuildConfigurations()->GetConfiguration();
@@ -871,6 +1013,20 @@ bool CIDEDebugging::GetProfileFile(CChars* pszDest)
 	{
 		return false;
 	}
+	return GetSolutionProfileFile(pcSolution, pcConfiguration, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcSolution's profile file in pcConfiguration (its configuration): beside
+// its startup project.  False if it has no application.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::GetSolutionProfileFile(CBuildWorkspaceSolution* pcSolution, CBuildConfiguration* pcConfiguration, CChars* pszDest)
+{
+	size	uiProject;
+
 	uiProject = pcSolution->GetStartupProject();
 	if ((uiProject == MAX_SIZE) || (pcSolution->mcSolution.GetProject(uiProject)->GetProject() == NULL))
 	{
@@ -1350,6 +1506,7 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "printprofiler", false, IDSW_Any, &CIDEDebugging::ScriptPrintprofiler },
 		{ "profilersort:", true, IDSW_Any, &CIDEDebugging::ScriptProfilersort },
 		{ "profilerjump:", true, IDSW_Any, &CIDEDebugging::ScriptProfilerjump },
+		{ "profilerchoose:", true, IDSW_Any, &CIDEDebugging::ScriptProfilerchoose },
 		{ "printstopped", false, IDSW_Any, &CIDEDebugging::ScriptPrintstopped },
 		{ "printcallstack", false, IDSW_Any, &CIDEDebugging::ScriptPrintcallstack },
 		{ "printprocessors", false, IDSW_Any, &CIDEDebugging::ScriptPrintprocessors },
@@ -1691,6 +1848,22 @@ bool CIDEDebugging::ScriptProfilersort(const char* szArgument)
 bool CIDEDebugging::ScriptProfilerjump(const char* szArgument)
 {
 	mpcContent->GetProfiler()->JumpToFunction(szArgument);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// profilerchoose:<n>
+// The Profiler's box's profile n (from 0) chosen, as choosing it does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEDebugging::ScriptProfilerchoose(const char* szArgument)
+{
+	if ((szArgument[0] < '0') || (szArgument[0] > '9') || !mpcContent->GetProfiler()->Choose((size)atoi(szArgument)))
+	{
+		return SayMalformedStep("profilerchoose:<n>, n of the Profiler's profiles", szArgument);
+	}
 	return true;
 }
 

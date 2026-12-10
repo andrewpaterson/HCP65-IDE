@@ -26,6 +26,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "WindowLib/DockManager.h"
 #include "WindowLib/TabbedContainer.h"
+#include "WindowLib/GridContainer.h"
+#include "WindowLib/ComboBox.h"
 #include "WindowLib/TreeTable.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/CodeEditor.h"
@@ -55,6 +57,9 @@ class CIDEEditorTab;
 //the window is open each editor's lines have their cycles in the gutter (CCodeEditor::SetLineNote), all the functions'
 //code on the line added; closed, they go.  A function is named by its label, the C++ name read from it
 //("_Sum__FP8CCounteri" is Sum, "_CClass__M" CClass::M).
+//
+//A box above the tabs has the profiles a profiled run wrote (ShowFiles): the startup program's first, then each
+//coprocessor program's (HCP65's Kernal/CoprocessorDebugPlan.txt P4); the tabs and the notes are of the one chosen.
 //Design page: Docs/ide/design/debugger.md
 class CIDEProfiler : public CIDEFeature
 {
@@ -68,9 +73,12 @@ protected:
 	Ptr<CTabComponent>		mpCallTreeTab;
 	Ptr<CMenuContainer>		mpMenu;
 	Ptr<CDockPane>			mpTool;
+	Ptr<CComboBox>			mpChooser;		//The profiles (maszFiles), the one shown chosen.
+	Ptr<CGridContainer>		mpPanel;		//The box over the tabs.
 	CAsmProfile				mcProfile;
 	bool					mbProfile;		//A profile is shown.
-	CChars					mszFile;		//Its file.
+	CChars					mszFile;		//Its file,
+	CArrayChars				maszFiles;		//of these, the box's.
 	CArrayChars				maszLabels;		//The functions, by the Functions tab's node.
 	CArrayChars				maszTreeLabels;	//Each Call Tree node's function's label.
 	CArrayChars				maszNoteFiles;	//The files with lines measured, and each one's
@@ -85,6 +93,9 @@ public:
 
 	void				CreatePane(SDockPlace* psPlace);
 	bool				Show(const char* szFile);
+	bool				ShowFiles(CArrayChars* paszFiles);
+	bool				Choose(size uiFile);
+	size				NumFiles(void) const;
 	bool				Update(void);
 	void				Sort(EIDEProfilerSort eSort);
 	bool				JumpToFunction(const char* szLabel);
@@ -98,6 +109,8 @@ public:
 
 protected:
 	bool				ShowProfile(void);
+	bool				ShowFile(size uiFile);
+	void				FileChosen(void);
 	void				FillFunctions(void);
 	void				FillCallTree(void);
 	void				AddTreeChildren(int32 iNode, uint32 uiProfileNode);
