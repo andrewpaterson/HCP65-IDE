@@ -1,5 +1,5 @@
-Status: in progress 2026-12-10 — steps 1-4 built (BuildLib's CProjectTemplate; HCP65's Coprocessor and Program templates; GitLib's init; the run's missing-file message); Q1-Q12 answered
-Next: step 5, the IDE's File, New, Project... dialog
+Status: in progress 2026-12-10 — steps 1-5 built (BuildLib's CProjectTemplate; HCP65's Coprocessor and Program templates; GitLib's init; the run's missing-file message; the IDE's New Project); Q1-Q12 answered
+Next: step 6, the checks and the dialog's picture
 Waiting on the user: nothing
 
 File, New, Project from a template folder (NextIDEWork.txt item 20; plan, 2026-12-10)
@@ -217,6 +217,13 @@ Each step is a commit with its tests; the plan's status lines are updated with i
    AppendMissingBuildFile, used by PrepareBuildCard for a card's files and by the IDE for loaded files.
 5  The IDE: File, New, Project... and its dialog (D7), Create (D8), opening (Q4), git (Q7), the settings it keeps (the
    template chosen, the last location; the first, the folder holding the checkouts, Q8).
+   Built 2026-12-10: CIDENewProject (the command, File.NewProject, first in File's New; Create, git, the settings) and
+   CIDENewProjectDialog; HCP65_IDE_NEW_PROJECT_EDITS scripts the dialog (template:, name:, location:, git:, print,
+   check).  Checked by hand in a scripted run: Program made as Mandel in a scratch folder, git init with the
+   .gitignore and every file staged, the made workspace opened.  Built differently: WindowLib can't hide a component,
+   so in a git working tree the box stays and reads "Add the files to Git" (ticked, the made folder is staged); the
+   user's templates are under a heading row that can't be chosen; a location that isn't there is made (as IntelliJ
+   IDEA makes it).
 6  Checks and pictures: a script step making a project (newproject:<template>|<name>|<location>, and one printing the
    dialog's state); checks new-project (Coprocessor into a scratch folder: the files and names, it opens, builds with
    the build step and the made host runs), new-project-each (every template in HCP65/Templates makes a project that
@@ -302,6 +309,8 @@ Q12 Running before HCP65's kernal, Boot and drivers are built.  A made project's
 Choices made here (open to the user)
 ------------------------------------
 
+- In a git working tree the git box reads "Add the files to Git" instead of being hidden (WindowLib has no hiding); a
+  user who unticks it gets nothing staged.
 - The maker is in BuildLib, not TemplateLib (D5 needs every project file kind, which BuildLib reads).
 - The Coprocessor template's workspace becomes Squares.hcp65workspace and Debug|HCP65C816 (D1, D6).
 - The debug-coprocessor check makes its project with New Project, and Checks/Input/DebuggingCoprocessor is deleted
