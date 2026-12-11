@@ -754,6 +754,12 @@ void TestBuildWorkspaceProjectLinked(void)
 	AssertInt(0x7F000, pcConfiguration->GetImage()->GetLateEnd());
 	AssertSize(2, pcConfiguration->GetImage()->NumLateEntries());
 	AssertString("Other", pcConfiguration->GetImage()->GetLateEntry(1));
+	AssertTrue(pcConfiguration->GetImage()->HasSeldom());
+	AssertString("l3.rom", pcConfiguration->GetImage()->GetSeldomFile());
+	AssertSize(2, pcConfiguration->GetImage()->NumSeldomEntries());
+	AssertString("Rarer", pcConfiguration->GetImage()->GetSeldomEntry(1));
+	AssertSize(1, pcConfiguration->GetImage()->NumSeldomForbidden());
+	AssertString("Irq", pcConfiguration->GetImage()->GetSeldomForbidden(0));
 	AssertFalse(pcConfiguration->IsNoFloats());
 	AssertTrue(pcConfiguration->IsMathTables());
 	AssertFalse(pcConfiguration->IsPreferSize());

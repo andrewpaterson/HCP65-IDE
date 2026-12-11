@@ -274,6 +274,87 @@ static bool ReadLate(CVcxConfiguration* pcConfiguration, CAsm65Image* pcImage, C
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The names in szNames, separated by semicolons, added to paszNames.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SplitNames(const char* szNames, CArrayChars* paszNames)
+{
+	CChars		szAll;
+	CArrayChars	aszParts;
+	size		i;
+
+	szAll.Init(szNames);
+	aszParts.Init();
+	szAll.Split(&aszParts, ';');
+	for (i = 0; i < aszParts.NumElements(); i++)
+	{
+		if (aszParts.GetText(i)[0] != '\0')
+		{
+			paszNames->Add(aszParts.GetText(i));
+		}
+	}
+	aszParts.Kill();
+	szAll.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An image's seldom code (CAsm65Image::SetSeldom) from HCP65Link's
+// SeldomFile and SeldomEntries (separated by semicolons), which go
+// together, and SeldomForbidden, which needs them.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ReadSeldom(CVcxConfiguration* pcConfiguration, CAsm65Image* pcImage, CChars* pszError)
+{
+	char*		szFile;
+	char*		szEntries;
+	char*		szForbidden;
+	CArrayChars	aszNames;
+	size		i;
+	bool		bResult;
+
+	szFile = GetSetting(pcConfiguration, HCP65_LINK, "SeldomFile");
+	szEntries = GetSetting(pcConfiguration, HCP65_LINK, "SeldomEntries");
+	szForbidden = GetSetting(pcConfiguration, HCP65_LINK, "SeldomForbidden");
+	if (!szFile && !szEntries && !szForbidden)
+	{
+		return true;
+	}
+	aszNames.Init();
+	if (szEntries)
+	{
+		SplitNames(szEntries, &aszNames);
+	}
+	bResult = szFile && (szFile[0] != '\0') && (aszNames.NumElements() > 0);
+	if (!bResult)
+	{
+		aszNames.Kill();
+		pszError->Set("HCP65Link's SeldomFile and SeldomEntries go together, and SeldomForbidden needs them.");
+		return false;
+	}
+	pcImage->SetSeldom(szFile);
+	for (i = 0; i < aszNames.NumElements(); i++)
+	{
+		pcImage->AddSeldomEntry(aszNames.GetText(i));
+	}
+	aszNames.Kill();
+	if (szForbidden)
+	{
+		aszNames.Init();
+		SplitNames(szForbidden, &aszNames);
+		for (i = 0; i < aszNames.NumElements(); i++)
+		{
+			pcImage->AddSeldomForbidden(aszNames.GetText(i));
+		}
+		aszNames.Kill();
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the project's HCP65Link links the program into, in place of what
 // the configuration had; nothing changes if it names no file.
 //
@@ -346,7 +427,7 @@ bool CBuildConfiguration::ReadProjectLink(CVcxConfiguration* pcConfiguration, CC
 		}
 		else
 		{
-			bResult = ReadLate(pcConfiguration, pcImage, pszError);
+			bResult = ReadLate(pcConfiguration, pcImage, pszError) && ReadSeldom(pcConfiguration, pcImage, pszError);
 		}
 	}
 	else if (szEntry == NULL)

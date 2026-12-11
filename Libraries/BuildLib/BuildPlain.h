@@ -72,6 +72,9 @@ bool	BuildParseUint32(const char* szNumber, uint32* puiValue);
 //	-late <file>,<start>,<end> -late-entry <symbol> [-late-entry ...]
 //										The image's late code, as HCP65Link's LateFile, LateRegion and
 //										LateEntries (CAsm65Linker::SetLate).
+//	-seldom <file> -seldom-entry <symbol> [-seldom-entry ...] [-seldom-forbidden <symbol> ...]
+//										The image's seldom code, as HCP65Link's SeldomFile, SeldomEntries and
+//										SeldomForbidden (CAsm65Linker::SetSeldom).
 //	-module <file> -entry <symbol> [-limit <n>]
 //										Link a module (a driver), as HCP65Link's Module.
 //	-coprocessor <file> -entry <symbol> [-limit <n>]
@@ -111,6 +114,9 @@ protected:
 	CArrayChars				maszRegions;		//"Start,End,Offset", checked.
 	CChars					mszLate;			//"File,Start,End", checked.
 	CArrayChars				maszLateEntries;
+	CChars					mszSeldom;			//-seldom's file, empty if none.
+	CArrayChars				maszSeldomEntries;
+	CArrayChars				maszSeldomForbidden;
 	CChars					mszProfile;			//-profile's file, empty if none.
 
 public:
@@ -146,6 +152,7 @@ protected:
 	bool		ParseRegionOption(const char* szOption, const char* szValue, CChars* pszError);
 	static bool	ParseRegion(const char* szRegion, uint32* puiStart, uint32* puiEnd, uint32* puiOffset);
 	bool		ParseLateOption(const char* szOption, const char* szValue, CChars* pszError);
+	bool		ParseSeldomOption(const char* szOption, const char* szValue, CChars* pszError);
 	static bool	ParseLate(const char* szLate, CChars* pszFile, uint32* puiStart, uint32* puiEnd);
 	static void	MakeFullPath(const char* szPath, CChars* pszDest);
 	static void	MakeWrittenPath(const char* szPath, CChars* pszDest);

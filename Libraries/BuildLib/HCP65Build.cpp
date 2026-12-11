@@ -230,6 +230,19 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 				mcBuilder.AddLateEntry(mpcConfiguration->GetImage()->GetLateEntry(i));
 			}
 		}
+		if (mpcConfiguration->HasImage() && mpcConfiguration->GetImage()->HasSeldom())
+		{
+			//Code the image loads itself anywhere, a module (the kernal's OS3.SYS).
+			mcBuilder.SetSeldom();
+			for (i = 0; i < mpcConfiguration->GetImage()->NumSeldomEntries(); i++)
+			{
+				mcBuilder.AddSeldomEntry(mpcConfiguration->GetImage()->GetSeldomEntry(i));
+			}
+			for (i = 0; i < mpcConfiguration->GetImage()->NumSeldomForbidden(); i++)
+			{
+				mcBuilder.AddSeldomForbidden(mpcConfiguration->GetImage()->GetSeldomForbidden(i));
+			}
+		}
 		if (!mszLibc65.Empty())
 		{
 			mcBuilder.AddLibc65(mszLibc65.Text());
@@ -734,7 +747,11 @@ bool CHCP65Build::MakeProgram(CChars* pszErrors)
 	switch (mpcConfiguration->GetProgram())
 	{
 	case BP_Image:
-		return mpcConfiguration->GetImage()->Make(pcOutput, pszErrors);
+		if (!mpcConfiguration->GetImage()->Make(pcOutput, pszErrors))
+		{
+			return false;
+		}
+		return !mpcConfiguration->GetImage()->HasSeldom() || mpcConfiguration->GetImage()->MakeSeldom(mcBuilder.GetLinker(), pszErrors);
 	case BP_Executable:
 		return mpcConfiguration->GetExecutable()->Make(pcOutput, mcBuilder.GetLinker(), pszErrors);
 	case BP_Module:
@@ -792,6 +809,7 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 	CChars			szPath;
 	CFileUtil		cFileUtil;
 	CTextFile		cMap;
+	CChars			szSeldom;
 	char			szLine[128];
 	size			uiSize;
 	size			i;
@@ -842,6 +860,33 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 		szErrors.Append(".");
 		paszLines->Add(szErrors.Text());
 		szErrors.Kill();
+	}
+
+	//An image's seldom code was written beside it (CAsm65Image::Write), and its debug info goes beside that, its
+	//addresses from the module's start, which a debugger adds to where the kernal put it.
+	if (bResult && mpcConfiguration->HasImage() && mpcConfiguration->GetImage()->HasSeldom())
+	{
+		GetProgramPath(&szPath);
+		szSeldom.Init(szPath);
+		szPath.Kill();
+		mpcConfiguration->GetImage()->SeldomPath(szSeldom.Text(), &szPath);
+		szSeldom.Kill();
+		snprintf(szLine, sizeof(szLine), "Wrote its seldom code, %u bytes, to ", (unsigned int)mpcConfiguration->GetImage()->GetSeldom()->GetSize());
+		szErrors.Init(szLine);
+		szErrors.Append(szPath);
+		szErrors.Append(".");
+		paszLines->Add(szErrors.Text());
+		szErrors.Kill();
+		szPath.Append(ASM_DEBUG_INFO_EXTENSION);
+		bResult = mcBuilder.GetLinker()->GetSeldomDebugInfo()->WriteFile(szPath.Text());
+		if (!bResult)
+		{
+			szErrors.Init("Could not write its seldom code's debug info to ");
+			szErrors.Append(szPath);
+			szErrors.Append(".");
+			paszLines->Add(szErrors.Text());
+			szErrors.Kill();
+		}
 	}
 
 	//And the linker's map, where each function's code is: what the IDE's Profile command counts the program by.

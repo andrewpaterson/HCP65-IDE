@@ -100,6 +100,7 @@ a project with none is only compiled.
 | `Executable`, with `Entry`, `Limit` and `Symbols` | A program the HCP65 kernal loads and runs.  `Symbols` are absolute symbols the loader or the program reads, `Name=Value` separated by semicolons, such as `UserHeapSize=0x180000`. |
 | `Image`, with `Size`, `Fill`, `Limit`, `Load`, `Text` and `Regions` | A file of a fixed size, such as a ROM.  `Regions` say where the code linked at each range of addresses goes in the file, `Start-End@Offset` separated by semicolons. |
 | An `Image`'s `LateFile`, `LateRegion` and `LateEntries` | Its late code, which it loads itself, in `LateFile` beside it: what only the `LateEntries` (symbols separated by semicolons) lead to, linked in `LateRegion` (`Start-End`) as far as it holds ([Late code](../65c64/linking.md#late-code)).  The kernal's is `OS2.SYS`. |
+| An `Image`'s `SeldomFile`, `SeldomEntries` and `SeldomForbidden` | Its seldom code, a module it loads itself anywhere, in `SeldomFile` beside it: what only the `SeldomEntries` (symbols separated by semicolons) lead to.  The link fails if a `SeldomForbidden` symbol reaches it ([Seldom code](../65c64/linking.md#seldom-code)).  The kernal's is `OS3.SYS`.  The build writes its debug info beside it (`OS3.SYS.debug`). |
 | `Module`, with `Entry` and `Limit` | A relocatable driver the kernal can load anywhere in a bank. |
 | `Coprocessor`, with `Entry` and `Limit` | A program for one of a Coprocessor Board's processors, which a host program loads into it: linked at the coprocessor's own addresses, `Limit` its 1MB (`0x100000`), and `Entry` CoprocLib's `CoprocStart`.  Every unit is compiled with `__HCP65_COPROCESSOR__`, and Libc65 without its kernal calls: a program that calls the kernal ([`printf`]) fails to link, naming the Libc65 unit whose kernal call nothing defines.  A program built with `MathTables` lists CoprocLib's `CoprocMathTables.asm`, and must end below the tables.  [Coprocessor Programs](../hcp65/coprocessors.md) is how to write one. |
 
@@ -173,6 +174,7 @@ units are linked only when something uses them.  Sources can be `.cpp` or `.asm`
 | `-exe <file> -entry <symbol> [-limit <n>] [-symbol <name>=<n>]...` | Link an executable. |
 | `-image <file> -size <n> [-fill <n>] [-limit <n>] [-load <n>] -region <start>,<end>,<offset>...` | Link an image. |
 | `-late <file>,<start>,<end> -late-entry <symbol>...` | The image's late code. |
+| `-seldom <file> -seldom-entry <symbol>... [-seldom-forbidden <symbol>...]` | The image's seldom code. |
 | `-module <file> -entry <symbol> [-limit <n>]` | Link a module (a driver). |
 | `-coprocessor <file> -entry <symbol> [-limit <n>]` | Link a coprocessor program. |
 | `-profile <file>` | Build the W65C816 code with this [profile](#the-programs-profile).  `-show-plain` writes it when the solution's build would use one. |

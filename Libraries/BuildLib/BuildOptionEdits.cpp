@@ -67,6 +67,9 @@ static const SBuildOption gasBuildOptions[] =
 	{ BUILD_OPTION_LINK, "LateFile", "Image's late code file", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, "LateRegion", "Image's late code region", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 	{ BUILD_OPTION_LINK, "LateEntries", "Image's late code entries", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
+	{ BUILD_OPTION_LINK, "SeldomFile", "Image's seldom code file", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
+	{ BUILD_OPTION_LINK, "SeldomEntries", "Image's seldom code entries", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
+	{ BUILD_OPTION_LINK, "SeldomForbidden", "Roots seldom code is forbidden to", true, false, "", BOK_HCP65, false, '\0', NULL, NULL },
 
 	//The defines and include directories an HCP65 build compiles a project with (CHCP65Build: ClCompile's).
 	{ "ClCompile", "PreprocessorDefinitions", "Defines", false, false, "", BOK_HCP65, true, ';', NULL, NULL },

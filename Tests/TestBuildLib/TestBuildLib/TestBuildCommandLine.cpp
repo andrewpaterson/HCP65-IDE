@@ -571,6 +571,23 @@ void TestBuildCommandLinePlainParse(void)
 	AssertIntHex(0x7F000, cConfiguration.GetImage()->GetLateEnd());
 	AssertSize(2, cConfiguration.GetImage()->NumLateEntries());
 	AssertString("_KernalCopCall", cConfiguration.GetImage()->GetLateEntry(1));
+	AssertFalse(cConfiguration.GetImage()->HasSeldom());
+	cConfiguration.Kill();
+	szError.Kill();
+	cCommandLine.Kill();
+
+	//An image with seldom code (the kernal's OS3.SYS).
+	const char* aszSeldom[] = { "hcp65build", "-program", "OS", "Kernal.cpp", "-image", "OS.SYS", "-size", "0x30100", "-region", "0xFF00,0x40000,0", "-seldom", "OS3.SYS", "-seldom-entry", "_KernalCallProgram", "-seldom-forbidden", "_KernalIrqDispatch", "-seldom-forbidden", "_gauiKernalExports" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(18, aszSeldom));
+	szError.Init();
+	AssertTrue(cCommandLine.GetPlain()->MakeConfiguration(&cConfiguration, &szError));
+	AssertTrue(cConfiguration.GetImage()->HasSeldom());
+	AssertString("OS3.SYS", cConfiguration.GetImage()->GetSeldomFile());
+	AssertSize(1, cConfiguration.GetImage()->NumSeldomEntries());
+	AssertString("_KernalCallProgram", cConfiguration.GetImage()->GetSeldomEntry(0));
+	AssertSize(2, cConfiguration.GetImage()->NumSeldomForbidden());
+	AssertString("_gauiKernalExports", cConfiguration.GetImage()->GetSeldomForbidden(1));
 	cConfiguration.Kill();
 	szError.Kill();
 	cCommandLine.Kill();
@@ -696,7 +713,19 @@ void TestBuildCommandLinePlainParse(void)
 
 	const char* aszLateNoImage[] = { "hcp65build", "-program", "P", "A.cpp", "-late", "p2.rom,0x100,0x200", "-late-entry", "S" };
 	AssertFalse(TestBuildCommandLineParses(8, aszLateNoImage, &szLine));
-	AssertString("-size, -fill, -load, -text, -region and -late are for an image: they need -image.", szLine.Text());
+	AssertString("-size, -fill, -load, -text, -region, -late and -seldom are for an image: they need -image.", szLine.Text());
+
+	const char* aszSeldomNoEntry[] = { "hcp65build", "-program", "P", "A.cpp", "-image", "p.rom", "-size", "16", "-region", "0,16,0", "-seldom", "p3.rom" };
+	AssertFalse(TestBuildCommandLineParses(12, aszSeldomNoEntry, &szLine));
+	AssertString("-seldom needs a -seldom-entry, and -seldom-entry and -seldom-forbidden need -seldom.", szLine.Text());
+
+	const char* aszForbiddenNoSeldom[] = { "hcp65build", "-program", "P", "A.cpp", "-image", "p.rom", "-size", "16", "-region", "0,16,0", "-seldom-forbidden", "Irq" };
+	AssertFalse(TestBuildCommandLineParses(12, aszForbiddenNoSeldom, &szLine));
+	AssertString("-seldom needs a -seldom-entry, and -seldom-entry and -seldom-forbidden need -seldom.", szLine.Text());
+
+	const char* aszSeldomNoImage[] = { "hcp65build", "-program", "P", "A.cpp", "-seldom", "p3.rom", "-seldom-entry", "S" };
+	AssertFalse(TestBuildCommandLineParses(8, aszSeldomNoImage, &szLine));
+	AssertString("-size, -fill, -load, -text, -region, -late and -seldom are for an image: they need -image.", szLine.Text());
 
 	const char* aszBadLate[] = { "hcp65build", "-program", "P", "A.cpp", "-late", "0x100,0x200" };
 	AssertFalse(TestBuildCommandLineParses(6, aszBadLate, &szLine));

@@ -153,6 +153,9 @@ void CBuildPlain::Init(void)
 	maszRegions.Init();
 	mszLate.Init();
 	maszLateEntries.Init();
+	mszSeldom.Init();
+	maszSeldomEntries.Init();
+	maszSeldomForbidden.Init();
 	mszProfile.Init();
 }
 
@@ -164,6 +167,9 @@ void CBuildPlain::Init(void)
 void CBuildPlain::Kill(void)
 {
 	mszProfile.Kill();
+	maszSeldomForbidden.Kill();
+	maszSeldomEntries.Kill();
+	mszSeldom.Kill();
 	maszLateEntries.Kill();
 	mszLate.Kill();
 	maszRegions.Kill();
@@ -331,6 +337,9 @@ int CBuildPlain::ParseValueOption(CArrayChars* paszArguments, size* puiIndex, co
 		{ "region", false, &CBuildPlain::ParseRegionOption },
 		{ "late", false, &CBuildPlain::ParseLateOption },
 		{ "late-entry", false, &CBuildPlain::ParseLateOption },
+		{ "seldom", false, &CBuildPlain::ParseSeldomOption },
+		{ "seldom-entry", false, &CBuildPlain::ParseSeldomOption },
+		{ "seldom-forbidden", false, &CBuildPlain::ParseSeldomOption },
 	};
 	size	i;
 
@@ -617,6 +626,34 @@ bool CBuildPlain::ParseLateOption(const char* szOption, const char* szValue, CCh
 
 //////////////////////////////////////////////////////////////////////////
 //
+// -seldom <file>, -seldom-entry <symbol> and -seldom-forbidden <symbol>.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBuildPlain::ParseSeldomOption(const char* szOption, const char* szValue, CChars* pszError)
+{
+	if (BuildIsOption(szOption, "seldom-entry"))
+	{
+		maszSeldomEntries.Add(szValue);
+	}
+	else if (BuildIsOption(szOption, "seldom-forbidden"))
+	{
+		maszSeldomForbidden.Add(szValue);
+	}
+	else if (szValue[0] == '\0')
+	{
+		pszError->Set("-seldom is given the seldom code's file.");
+		return false;
+	}
+	else
+	{
+		mszSeldom.Set(szValue);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A source of the last -program or -lib, relative to its directory.
 // False, with why in pszError, if there is no project yet.
 //
@@ -698,14 +735,19 @@ bool CBuildPlain::Finish(CChars* pszError)
 		pszError->Set("-coprocessor needs its entry symbol (-entry).");
 		return false;
 	}
-	if (mszImage.Empty() && (mbSize || mbFill || mbLoad || mbText || (maszRegions.NumElements() > 0) || !mszLate.Empty()))
+	if (mszImage.Empty() && (mbSize || mbFill || mbLoad || mbText || (maszRegions.NumElements() > 0) || !mszLate.Empty() || !mszSeldom.Empty()))
 	{
-		pszError->Set("-size, -fill, -load, -text, -region and -late are for an image: they need -image.");
+		pszError->Set("-size, -fill, -load, -text, -region, -late and -seldom are for an image: they need -image.");
 		return false;
 	}
 	if (mszLate.Empty() != (maszLateEntries.NumElements() == 0))
 	{
 		pszError->Set("-late needs a -late-entry, and -late-entry needs -late.");
+		return false;
+	}
+	if ((mszSeldom.Empty() != (maszSeldomEntries.NumElements() == 0)) || (mszSeldom.Empty() && (maszSeldomForbidden.NumElements() > 0)))
+	{
+		pszError->Set("-seldom needs a -seldom-entry, and -seldom-entry and -seldom-forbidden need -seldom.");
 		return false;
 	}
 	if ((NumPrograms() == 0) && mbLimit)
@@ -818,6 +860,18 @@ bool CBuildPlain::MakeConfiguration(CBuildConfiguration* pcConfiguration, CChars
 			for (i = 0; i < maszLateEntries.NumElements(); i++)
 			{
 				pcImage->AddLateEntry(maszLateEntries.GetText(i));
+			}
+		}
+		if (!mszSeldom.Empty())
+		{
+			pcImage->SetSeldom(mszSeldom.Text());
+			for (i = 0; i < maszSeldomEntries.NumElements(); i++)
+			{
+				pcImage->AddSeldomEntry(maszSeldomEntries.GetText(i));
+			}
+			for (i = 0; i < maszSeldomForbidden.NumElements(); i++)
+			{
+				pcImage->AddSeldomForbidden(maszSeldomForbidden.GetText(i));
 			}
 		}
 	}
@@ -1118,6 +1172,21 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 			{
 				paszArguments->Add("-late-entry");
 				paszArguments->Add(pcImage->GetLateEntry(i));
+			}
+		}
+		if (pcImage->HasSeldom())
+		{
+			paszArguments->Add("-seldom");
+			paszArguments->Add(pcImage->GetSeldomFile());
+			for (i = 0; i < pcImage->NumSeldomEntries(); i++)
+			{
+				paszArguments->Add("-seldom-entry");
+				paszArguments->Add(pcImage->GetSeldomEntry(i));
+			}
+			for (i = 0; i < pcImage->NumSeldomForbidden(); i++)
+			{
+				paszArguments->Add("-seldom-forbidden");
+				paszArguments->Add(pcImage->GetSeldomForbidden(i));
 			}
 		}
 	}
