@@ -2335,6 +2335,38 @@ void CIDEDebugging::AddImageLineTable(const char* szFile, const char* szSpace, c
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An image's seldom code (the kernal's OS3.SYS, CAsm65Image::SetSeldom),
+// written beside szImageFile: its line table is a module's, moved to
+// where the kernal put it when the debug port says (HCP65_DEBUG_SELDOM),
+// named by its path on the card, beside the image's.  Nothing if the
+// image has none or isn't on a card.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEDebugging::AddSeldomLineTable(CBuildConfiguration* pcConfiguration, const char* szImageFile)
+{
+	CAsm65Image*	pcImage;
+	CChars			szFile;
+	CChars			szCardPath;
+
+	if (!pcConfiguration->HasImage() || !pcConfiguration->HasCard())
+	{
+		return;
+	}
+	pcImage = pcConfiguration->GetImage();
+	if (!pcImage->HasSeldom())
+	{
+		return;
+	}
+	pcImage->SeldomPath(szImageFile, &szFile);
+	pcImage->SeldomPath(pcConfiguration->GetCardPath(), &szCardPath);
+	mcDebugger.AddModuleLineTable(szFile.Text(), pcConfiguration->GetBreakpointSpace(), szCardPath.Text());
+	szCardPath.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether each image whose line table was read is the one on the card
 // szCard the emulator boots (at its card path there): if it isn't there,
 // or isn't the same, its source lines can't be trusted, which a line in
@@ -2434,6 +2466,7 @@ void CIDEDebugging::ReadLineTables(void)
 			else
 			{
 				mcDebugger.AddLineTable(szFile.Text(), true);
+				AddSeldomLineTable(pcConfiguration, szFile.Text());
 			}
 		}
 
@@ -2490,6 +2523,7 @@ void CIDEDebugging::ReadCardLineTables(EBuildProgram eProgram)
 			else
 			{
 				AddImageLineTable(szFile.Text(), pcOther->GetBreakpointSpace(), pcOther->GetCardPath());
+				AddSeldomLineTable(pcOther, szFile.Text());
 			}
 		}
 	}

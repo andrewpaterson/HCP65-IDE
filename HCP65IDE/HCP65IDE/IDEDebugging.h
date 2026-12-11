@@ -165,6 +165,7 @@ protected:
 	void				ShowDebugMessages(void);
 	void				ResolveEmulatorPath(const char* szPath, CChars* pszDest);
 	void				AddImageLineTable(const char* szFile, const char* szSpace, const char* szCardPath);
+	void				AddSeldomLineTable(CBuildConfiguration* pcConfiguration, const char* szImageFile);
 	void				CheckCardImages(const char* szCard, CArrayChars* paszLines);
 	void				ResolveRunPath(CRunConfiguration* pcRun, const char* szPath, CChars* pszDest);
 	bool				StartDebugging(void);
