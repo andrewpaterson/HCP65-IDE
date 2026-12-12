@@ -35,7 +35,40 @@ ANALYSIS_COPIED = r'Copied\.cpp:%d:1: warning: \[DuplicatedCode\] %s\'s body is 
 ANALYSIS_UNUSED = r'Analysed\.cpp:%d:12: warning: \[UnusedStaticFunction\] %s\(\) is static and nothing in its file calls it, so nothing can\.  Delete it \(Safe Delete\)\.$'
 
 
-def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False):
+ANALYSIS_FIXES = '''
+
+enum EShade
+{
+	SH_Red,
+	SH_Green,
+	SH_Blue,
+};
+
+
+int Scale(int iValue, int iSpare, int iFactor, int iOther);
+
+
+int Scale(int iValue, int iUnused, int iFactor, int iLeft)
+{
+	return iValue * iFactor;
+}
+
+
+static int Count(int iShade)
+{
+	return iShade + 1;
+}
+
+
+int Run(void)
+{
+	Count(SH_Red);
+	return Scale(1, 2, 3, 4);
+}
+'''
+
+
+def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False, bFixes=False):
 	#A copy of Input/Analysis, so the counts a run keeps beside its solution (Analysis.analysis) are its own; szCounts
 	#is a last run's, written there first.  With bUnlistedHeader Analysed.cpp #includes, at its end, a header that isn't
 	#an item of the project (Unlisted.h, which #includes another, Deeper.h).
@@ -49,6 +82,19 @@ def MakeAnalysisCopy(szCounts=None, bUnlistedHeader=False):
 		open(os.path.join(szFolder, 'Unlisted.h'), 'w', newline='\n').write('#ifndef UNLISTED_H\n#define UNLISTED_H\n#include "Deeper.h"\n#endif\n')
 		open(os.path.join(szFolder, 'Deeper.h'), 'w', newline='\n').write('#ifndef DEEPER_H\n#define DEEPER_H\n#endif\n')
 		open(os.path.join(szFolder, 'Analysed.cpp'), 'a', newline='\n').write('#include "Unlisted.h"\n')
+	if bFixes:
+		#Code whose findings have fixes (RefactoringGapsPlan.txt D3): two unused enumerators, two unused parameters of one
+		#function and its declaration's other names, and a result no call reads.
+		open(os.path.join(szFolder, 'Analysed.cpp'), 'a', newline='\n').write(ANALYSIS_FIXES)
+		#And a second configuration, Release|Win32, to choose after the run.
+		szProject = open(os.path.join(szFolder, 'Analysis.vcxproj'), encoding='utf-8-sig').read()
+		iStart = szProject.index('    <ProjectConfiguration Include')
+		iEnd = szProject.index('  </ItemGroup>')
+		szProject = szProject[:iEnd] + szProject[iStart:iEnd].replace('Debug', 'Release') + szProject[iEnd:]
+		iStart = szProject.index('  <PropertyGroup Condition')
+		iEnd = szProject.index('  <Import Project')
+		szProject = szProject[:iEnd] + szProject[iStart:iEnd].replace('Debug', 'Release') + szProject[iEnd:]
+		open(os.path.join(szFolder, 'Analysis.vcxproj'), 'w', encoding='utf-8-sig', newline='\n').write(szProject)
 	return {'SOLUTION': os.path.join(szFolder, 'Analysis.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
@@ -756,6 +802,47 @@ CHECKS = [
 		 r'^Analysed 2 files: 4 warnings, 2 for review, 1 suppressed\.$',
 		 r'^  UnusedStaticFunction \(warning\): 2, 1 suppressed$', r'^  UnusedFunction \(review\): 2$', r'^  UnusedLibraryFunction \(review\): 0$'],
 		[r'Kept\(\)', r'Used\(\)', r'last run', r'ERROR']),
+	('analyse-fix', dict(MakeAnalysisCopy(bFixes=True), **{
+		#A finding's own fix (RefactoringGapsPlan.txt D3), each applied from the last run's findings to its symbol where
+		#it is now: the declaration's names unified; two parameters of one function taken out one after the other (the
+		#function has another key after the first, and the second is then its third parameter); void returned; an
+		#enum's two unused enumerators deleted, the second once the index has the first's edit; a function deleted.
+		#A fix applied is no longer offered.
+		'WAIT_INDEX': '1', 'OPEN': 'Analysed.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:printfixes,'
+		         'edit:fixfinding:[Inconsistent,printstatus,fixed,'
+		         'edit:fixfinding:Parameter iUnused,printstatus,fixed,edit:printfixes,'
+		         'edit:fixfinding:Parameter iLeft,printstatus,fixed,'
+		         'edit:fixfinding:[UnusedResult],printstatus,fixed,'
+		         'edit:fixfinding:[UnusedEnumerator],printstatus,fixed,printstatus,'
+		         'edit:fixfinding:[UnusedStaticFunction] Dead,printstatus,fixed,'
+		         'edit:fixfinding:[UnusedStaticFunction] Dead,edit:printfixes,printdisklines:Analysed.cpp'}),
+		[r'^Fixes: 10$', r'^  Safe Delete EShade::SH_Green, EShade::SH_Blue$', r'^  Remove parameter 4 of Scale\(int, int, int, int\)$',
+		 r'^Fix: Unify Parameter Names of Scale\(int, int, int, int\)$',
+		 r'^Fix: Remove parameter 2 of Scale\(int, int, int, int\)$', r"^Status line: Changed Scale's signature: 2 declarations and definitions, 1 call in 1 file\.$",
+		 r'^Fixes: 8$', r'^Fix: Remove parameter 3 of Scale\(int, int, int\)$',
+		 r'^Fix: Make Count\(int\) return void$', r"^Status line: Changed Count's signature: 1 declaration, 1 call in 1 file\.$",
+		 r'^Status line: Deleted EShade::SH_Green: 1 declaration in 1 file\.$', r'^Status line: Deleted EShade::SH_Blue: 1 declaration in 1 file\.$',
+		 r'^Status line: Deleted Dead: 1 declaration in 1 file\.$', r'^Fix: no finding with a fix has \[UnusedStaticFunction\] Dead$',
+		 r'^Fixes: 4$', r'^\d+\|	SH_Red,$', r'^\d+\|int Scale\(int iValue, int iFactor\);$', r'^\d+\|int Scale\(int iValue, int iFactor\)$',
+		 r'^\d+\|static void Count\(int iShade\)$', r'^\d+\|	return Scale\(1, 3\);$'],
+		[r'Not fixed', r'SH_Green,$', r'SH_Blue,$', r'^\d+\|static int Dead', r'iSpare', r'iLeft\)$']),
+	('analyse-fix-menu', dict(MakeAnalysisCopy(bFixes=True), **{
+		#The Build tab's Apply Fix on a finding's line, and Alt+Enter there (Show Context Actions' key, which is the fix
+		#while the tab has the keys and its caret is on a finding with one): Safe Delete's dialog for the finding's
+		#function, wherever the caret in the editor was.  A line that isn't a finding with a fix has Apply Fix dim.
+		#Once another configuration is chosen the findings are refused (D4).
+		'WAIT_INDEX': '1', 'OPEN': 'Copied.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,edit:outputmenu:build:[DuplicatedCode],edit:key:escape,'
+		         'edit:outputmenu:build:[UnusedStaticFunction] Unused,edit:outputmenuclick:Apply Fix,answered:1,printstatus,fixed,'
+		         'edit:outputmenu:build:[UnusedStaticFunction] Dead,edit:key:escape,edit:focus:build,command:Refactor.ContextActions,answered:2,printstatus,fixed,'
+		         'edit:outputmenu:build:[UnusedStaticFunction] Dead,edit:key:escape,'
+		         'configuration:Release|Win32,edit:fixfinding:Run(),printstatus'}),
+		[r'^Menu Output: .*, Apply Fix \[Alt\+Enter\]\(disabled\)$', r'^Menu Output: .*, Apply Fix \[Alt\+Enter\]$',
+		 r'^Status line: Deleted Unused: 1 declaration in 1 file\.$', r'^Status line: Deleted Dead: 1 declaration in 1 file\.$',
+		 r'^Fix: Safe Delete Run\(\)$', r'^Not fixed$',
+		 r"^Status line: Analyse Solution read Debug\|Win32 and the configuration is now Release\|Win32: run it again for this configuration's findings\.$"],
+		[r'^Fixed$', r'Deleted Run']),
 	('analyse-last-run', dict(MakeAnalysisCopy('UnusedStaticFunction\t5\n'), **{
 		#The last run's counts are read from the file beside the solution, whichever program wrote them.
 		'WAIT_INDEX': '1', 'DEBUG': 'command:Build.Analyse,analysed,printbuild'}),

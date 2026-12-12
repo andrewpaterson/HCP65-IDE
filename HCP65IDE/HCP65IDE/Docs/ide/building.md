@@ -212,7 +212,9 @@ opening each in the editor.  Enter, a double click or F4 on a message's line ope
 ![The Build tab after a build that failed: the compiler's error on Debugging.cpp's line 41 in red among the files it compiled, and the bar red](images/build-error.png)
 
 Right-clicking in the tab gives Copy, Copy All (the whole output, whatever is selected), Select All, Jump
-to Source (what F4 does) and Clear All, which empties the tab.  The Indexing tab has the same menu.
+to Source (what F4 does) and Clear All, which empties the tab.  The Indexing tab has the same menu.  The Build
+tab's also has Apply Fix (Alt+Enter), for a line that is one of Analyse Solution's findings with a
+[fix](analysis.md#applying-a-findings-fix).
 
 ### The Indexing tab
 

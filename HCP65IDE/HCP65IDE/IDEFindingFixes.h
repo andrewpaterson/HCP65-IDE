@@ -1,0 +1,117 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __IDE_FINDING_FIXES_H__
+#define __IDE_FINDING_FIXES_H__
+#include "BaseLib/ArrayChars.h"
+#include "StandardLib/Object.h"
+#include "StandardLib/Pointer.h"
+#include "InspectionLib/Analysis.h"
+#include "IDEFeature.h"
+#include "IDEOutputMenu.h"
+
+
+class CIDEContent;
+
+
+//A finding of the last Analyse Solution that a refactoring fixes, kept after the run has gone.
+struct SIDEFindingFix
+{
+	CChars			szFile;
+	int32			iLine;		//From 0, as the run found it: the Build tab's line says it, and it is not where the fix is made.
+	int32			iColumn;
+	CChars			szCheck;
+	CChars			szMessage;
+	EInspectionFix	eFix;
+	CChars			szSymbol;	//The index's key of what is fixed (several: a line each).
+	int32			iParameter;
+
+	void	Init(SInspectionFinding* psFinding);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SIDEFindingFix>	CArrayIDEFindingFixes;
+
+
+//A finding's own fix, applied from the finding (RefactoringGapsPlan.txt D3), as IntelliJ's quick fix in its
+//inspection results: Alt+Enter on a finding's line in the Build tab (or the tab's menu's Apply Fix) runs the
+//refactoring its message names, on the symbol Analyse found it for.  The unused checks' is Safe Delete, with its
+//dialog; UnusedParameter's and UnusedResult's are Change Signature's change made at once (the parameter taken out,
+//void returned), Problems Detected shown first if anything stands in the way;
+//InconsistentDeclarationParameterName's is Unify Parameter Names; IncludeHygiene's is Optimise #includes of the
+//file.  A finding that takes a person (a field written but never read, a duplicate) has none.
+//
+//The fix is made where the symbol is now, found by its key in the index, not at the line the finding says: an
+//earlier fix above it has moved the lines since.  A symbol no longer in the index was fixed or changed, and the
+//status line says so.  Taking a parameter out changes its function's key, so the findings kept for that function
+//are given the new one.  A finding of several symbols (a library's family, an enum's unused enumerators) is fixed
+//one after another, each once the index has the last one's edit (Continue, on the window's tick).
+//
+//The findings are the IDE's own run's, in the configuration it ran in (D4): once another configuration is chosen
+//they are refused, since what is unused in one may be used in the other.
+//Design page: Docs/ide/design/analysis.md
+class CIDEFindingFixes : public CIDEFeature
+{
+CONSTRUCTABLE(CIDEFindingFixes);
+DESTRUCTABLE(CIDEFindingFixes);
+protected:
+	CArrayIDEFindingFixes	masFixes;			//The last run's findings that have a fix and haven't had it applied.
+	CChars					mszConfiguration;	//The configuration the run read.
+	CArrayChars				maszPending;		//The symbols of the finding being fixed that are still to delete.
+	bool					mbPendingAsk;
+
+public:
+	void	Init(CIDEContent* pcContent);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	void	AddMenuItems(Ptr<CIDEOutputMenu> pMenu);
+	void	Keep(CAnalysis* pcAnalysis);
+	void	Clear(void);
+	size	NumFixes(void) const;
+	int32	FindFixOnLine(const char* szLine);
+	int32	FindFixWith(const char* szText);
+	int32	FindFixAtCaret(void);
+	bool	IsOnFix(void);
+	bool	IsFocusedOnFix(void);
+	void	FixAtCaret(void);
+	bool	Apply(size uiFix, bool bAsk);
+	bool	IsFixing(void) const;
+	void	Continue(void);
+	char*	AppendFixName(size uiFix, CChars* pszDest);
+
+	static bool	RemoveKeyParameter(const char* szKey, size uiParameter, CChars* pszDest);
+
+protected:
+	bool	IsIndexBusy(void);
+	bool	OpenSymbol(const char* szKey);
+	bool	DeleteNext(void);
+	bool	ChangeSignature(SIDEFindingFix* psFix, bool bAsk);
+	bool	UnifyNames(SIDEFindingFix* psFix);
+	bool	OptimiseIncludes(SIDEFindingFix* psFix);
+	void	RemoveFix(size uiFix);
+	void	KeyChanged(const char* szOldKey, const char* szNewKey, int32 iRemoved);
+	void	ShowGone(const char* szKey);
+};
+
+
+#endif // __IDE_FINDING_FIXES_H__
+

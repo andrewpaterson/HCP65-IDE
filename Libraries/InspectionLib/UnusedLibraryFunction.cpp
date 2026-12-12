@@ -112,7 +112,7 @@ void CUnusedLibraryFunction::Report(CAnalysis* pcAnalysis, CArrayInt* paiFound)
 			szMessage.Init();
 			AppendMessage(pcSymbol, &szMessage);
 			CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
-			pcAnalysis->AddFinding(this, pcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, psPlace->iColumn, szMessage.Text());
+			pcAnalysis->AddFinding(this, pcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, psPlace->iColumn, szMessage.Text(), IF_SafeDelete, pcSymbol->mszKey.Text());
 			szMessage.Kill();
 		}
 	}
@@ -136,6 +136,7 @@ void CUnusedLibraryFunction::ReportFamily(CAnalysis* pcAnalysis, CArrayInt* paiF
 	CChars				szFamily;
 	CChars				szOther;
 	CChars				szMessage;
+	CChars				szKeys;
 	size				i;
 	size				uiCount;
 	size				uiNamed;
@@ -148,6 +149,7 @@ void CUnusedLibraryFunction::ReportFamily(CAnalysis* pcAnalysis, CArrayInt* paiF
 	psFirst = NULL;
 	uiNamed = 0;
 	szMessage.Init();
+	szKeys.Init();
 	for (i = uiFirst; i < paiFound->NumElements(); i++)
 	{
 		pcSymbol = pcIndex->GetSymbol((size)paiFound->GetValue(i));
@@ -164,6 +166,11 @@ void CUnusedLibraryFunction::ReportFamily(CAnalysis* pcAnalysis, CArrayInt* paiF
 				szMessage.Append((uiNamed + 1 == uiCount) ? " and " : ", ");
 			}
 			szMessage.Append(pcSymbol->mszKey);
+			if (uiNamed > 0)
+			{
+				szKeys.Append('\n');
+			}
+			szKeys.Append(pcSymbol->mszKey);
 			uiNamed++;
 		}
 		szOther.Kill();
@@ -179,7 +186,8 @@ void CUnusedLibraryFunction::ReportFamily(CAnalysis* pcAnalysis, CArrayInt* paiF
 		}
 		szOther.Kill();
 	}
-	pcAnalysis->AddFinding(this, pcIndex->GetFileName(psFirst->uiFile), psFirst->iLine, psFirst->iColumn, szMessage.Text());
+	pcAnalysis->AddFinding(this, pcIndex->GetFileName(psFirst->uiFile), psFirst->iLine, psFirst->iColumn, szMessage.Text(), IF_SafeDelete, szKeys.Text());
+	szKeys.Kill();
 	szMessage.Kill();
 	szFamily.Kill();
 }

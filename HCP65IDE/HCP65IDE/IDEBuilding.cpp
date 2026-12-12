@@ -86,6 +86,7 @@ void CIDEBuilding::Class(void)
 	U_Unknown(CCPP65ListingIndex, mcListings);
 	M_Pointer(mpBuildPane);
 	M_Pointer(mpMessages);
+	M_Pointer(mpFixes);
 	M_Pointer(mpBuildTool);
 	M_Pointer(mpDialog);
 	M_Pointer(mpCleanUp);
@@ -244,6 +245,7 @@ bool CIDEBuilding::CanAnalyse(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::PollAnalysis(Ptr<CWindow> pWindow)
 {
+	mpFixes->Continue();
 	if (mpcAnalysis)
 	{
 		if (mpcContent->GetCodeModel()->IsAnalysing())
@@ -369,6 +371,7 @@ void CIDEBuilding::FinishAnalysis(void)
 		szOutput.Init();
 		mpcAnalysis->Print(&szOutput, false, bLast ? &cLastCounts : NULL);
 		mpcAnalysis->WriteCounts(szCounts.Text());
+		mpFixes->Keep(mpcAnalysis);
 		cLastCounts.Kill();
 		szCounts.Kill();
 		szSolution.Kill();
@@ -686,6 +689,7 @@ bool CIDEBuilding::StartBuild(bool bRebuild)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuilding::ClearBuildTab(void)
 {
+	mpFixes->Clear();
 	mpBuildPane->Clear();
 	mpMessages->Clear();
 }
@@ -936,6 +940,8 @@ void CIDEBuilding::CreatePane(SDockPlace* psPlace)
 	OMallocHeld<CIDEBuildPane>(mpBuildPane, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text));
 	mpBuildPane->SetMessageColours(mpcContent->GetTheme()->GetColour(TC_Failure), mpcContent->GetTheme()->GetColour(TC_Warning));
 	OMallocHeld<CIDEMessageOutput>(mpMessages, mpcContent, mpBuildPane, "build messages");
+	OMallocHeld<CIDEFindingFixes>(mpFixes, mpcContent);
+	mpFixes->AddMenuItems(mpMessages->GetMenu());
 	mpBuildTool = mpcContent->GetDock()->AddPane(IDE_BUILD_ID, "Build", NULL, mpBuildPane->GetComponent(), DPK_Tool, psPlace);
 }
 
@@ -1351,6 +1357,7 @@ void CIDEBuilding::StopBuild(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CDockPane> CIDEBuilding::GetSteppablePane(void) const { return mpBuildTool; }
 const char* CIDEBuilding::GetSteppableName(void) { return "Build"; }
+Ptr<CIDEFindingFixes> CIDEBuilding::GetFixes(void) const { return mpFixes; }
 bool CIDEBuilding::HasSteps(void) { return mpMessages.IsNotNull() && mpMessages->HasMessages(); }
 bool CIDEBuilding::Step(bool bNext, bool bKeepKeys) { return mpMessages->Step(bNext, bKeepKeys); }
 Ptr<CIDEMessageOutput> CIDEBuilding::GetMessages(void) const { return mpMessages; }

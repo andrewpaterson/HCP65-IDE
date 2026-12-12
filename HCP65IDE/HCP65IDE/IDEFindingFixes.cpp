@@ -1,0 +1,863 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela HCP65IDE
+
+Codaphela HCP65IDE is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela HCP65IDE is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
+#include "WindowLib/TextArea.h"
+#include "IDEContent.h"
+#include "IDEFindingFixes.h"
+
+
+#define IDE_FIX_POLL	50	//Milliseconds between looks at the index while a finding of several symbols is fixed.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEFindingFix::Init(SInspectionFinding* psFinding)
+{
+	szFile.Init(psFinding->szFile);
+	iLine = psFinding->iLine;
+	iColumn = psFinding->iColumn;
+	szCheck.Init(psFinding->szName);
+	szMessage.Init(psFinding->szMessage);
+	eFix = psFinding->eFix;
+	szSymbol.Init(psFinding->szSymbol);
+	iParameter = psFinding->iParameter;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEFindingFix::Kill(void)
+{
+	szSymbol.Kill();
+	szMessage.Kill();
+	szCheck.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::Init(CIDEContent* pcContent)
+{
+	PreInit();
+	mpcContent = pcContent;
+	masFixes.Init();
+	mszConfiguration.Init();
+	maszPending.Init();
+	mbPendingAsk = false;
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::Class(void)
+{
+	CIDEFeature::Class();
+	U_Unknown(CArrayIDEFindingFixes, masFixes);
+	U_String(mszConfiguration);
+	U_Unknown(CArrayChars, maszPending);
+	U_Bool(mbPendingAsk);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::Free(void)
+{
+	Clear();
+	maszPending.Kill();
+	mszConfiguration.Kill();
+	masFixes.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Build tab's menu's Apply Fix, with the key that runs it there
+// (Show Context Actions' Alt+Enter: CIDEContextActions::Show).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::AddMenuItems(Ptr<CIDEOutputMenu> pMenu)
+{
+	pMenu->AddSeparator();
+	pMenu->AddOwnCommand("Output.ApplyFix", "Apply Fix", "Alt+Enter", this, &CIDEFindingFixes::FixAtCaret)->SetEnabledCheck(this, &CIDEFindingFixes::IsOnFix);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A run's findings that have a fix kept in place of the last run's, with
+// the configuration it read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::Keep(CAnalysis* pcAnalysis)
+{
+	SInspectionFinding*	psFinding;
+	size				i;
+
+	Clear();
+	mszConfiguration.Set(mpcContent->GetBuildConfigurations()->GetConfigurationName());
+	for (i = 0; i < pcAnalysis->NumFindings(); i++)
+	{
+		psFinding = pcAnalysis->GetFinding(i);
+		if (psFinding->eFix != IF_None)
+		{
+			masFixes.Add()->Init(psFinding);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::Clear(void)
+{
+	size	i;
+
+	for (i = 0; i < masFixes.NumElements(); i++)
+	{
+		masFixes.Get(i)->Kill();
+	}
+	masFixes.ReInit();
+	maszPending.ReInit();
+}
+
+
+size CIDEFindingFixes::NumFixes(void) const { return masFixes.NumElements(); }
+bool CIDEFindingFixes::IsFixing(void) const { return maszPending.NumElements() > 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The fix of the finding a Build tab's line is, -1 if it isn't one or the
+// finding has none (or has had it): its place and its text are the kept
+// finding's.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEFindingFixes::FindFixOnLine(const char* szLine)
+{
+	SIDEFindingFix*	psFix;
+	CChars			szFile;
+	CChars			szText;
+	const char*		szMessage;
+	int32			iLine;
+	int32			iColumn;
+	EIDEMessageKind	eKind;
+	size			i;
+	int32			iResult;
+
+	iResult = -1;
+	szFile.Init();
+	szMessage = NULL;
+	if (CIDEMessageOutput::ParseMessageLine(szLine, &szFile, &iLine, &iColumn, &eKind, &szMessage) && szMessage)
+	{
+		szFile.Replace('\\', '/');
+		for (i = 0; (i < masFixes.NumElements()) && (iResult == -1); i++)
+		{
+			psFix = masFixes.Get(i);
+			if ((psFix->iLine + 1 != iLine) || (psFix->iColumn + 1 != iColumn))
+			{
+				continue;
+			}
+			szText.Init(psFix->szFile);
+			szText.Replace('\\', '/');
+			if (szText.EqualsIgnoreCase(szFile.Text()))
+			{
+				szText.Set("[");
+				szText.Append(psFix->szCheck);
+				szText.Append("] ");
+				szText.Append(psFix->szMessage);
+				if (szText.Equals(szMessage))
+				{
+					iResult = (int32)i;
+				}
+			}
+			szText.Kill();
+		}
+	}
+	szFile.Kill();
+	return iResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first fix whose finding, "[Check] message", has szText in it; -1
+// if none (the script's fixfinding).
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEFindingFixes::FindFixWith(const char* szText)
+{
+	SIDEFindingFix*	psFix;
+	CChars			szFinding;
+	size			i;
+	int32			iResult;
+
+	iResult = -1;
+	for (i = 0; (i < masFixes.NumElements()) && (iResult == -1); i++)
+	{
+		psFix = masFixes.Get(i);
+		szFinding.Init("[");
+		szFinding.Append(psFix->szCheck);
+		szFinding.Append("] ");
+		szFinding.Append(psFix->szMessage);
+		if (szFinding.Contains(szText))
+		{
+			iResult = (int32)i;
+		}
+		szFinding.Kill();
+	}
+	return iResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The fix of the finding on the line of the Build tab's caret, -1 if
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIDEFindingFixes::FindFixAtCaret(void)
+{
+	Ptr<CTextArea>	pOutput;
+	CChars			szLine;
+	size			uiLine;
+	int32			iResult;
+
+	if (masFixes.NumElements() == 0)
+	{
+		return -1;
+	}
+	pOutput = mpcContent->GetBuilding()->GetBuildPane()->GetOutputArea();
+	uiLine = pOutput->FindLine(pOutput->GetCaretPosition());
+	szLine.Init();
+	szLine.AppendSubString(pOutput->GetText(), pOutput->GetLineStart(uiLine), pOutput->GetLineEnd(uiLine));
+	iResult = FindFixOnLine(szLine.Text());
+	szLine.Kill();
+	return iResult;
+}
+
+
+bool CIDEFindingFixes::IsOnFix(void) { return FindFixAtCaret() != -1; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the Build tab has the keys and its caret is on a finding with
+// a fix: Alt+Enter is then the fix, not the editor's context actions.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::IsFocusedOnFix(void)
+{
+	Ptr<CIDEBuildPane>	pPane;
+
+	pPane = mpcContent->GetBuilding()->GetBuildPane();
+	if (pPane.IsNull() || (mpcContent->GetWindow()->GetFocus()->GetFocussedComponent() != pPane->GetOutputArea()))
+	{
+		return false;
+	}
+	return IsOnFix();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Apply Fix: the fix of the finding the Build tab's caret is on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::FixAtCaret(void)
+{
+	int32	iFix;
+
+	iFix = FindFixAtCaret();
+	if (iFix == -1)
+	{
+		mpcContent->ShowStatus("There is no fix for this line.");
+		return;
+	}
+	Apply((size)iFix, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a fix does, as a menu would say it: "Safe Delete Sum(int*, int)".
+//
+//////////////////////////////////////////////////////////////////////////
+char* CIDEFindingFixes::AppendFixName(size uiFix, CChars* pszDest)
+{
+	SIDEFindingFix*	psFix;
+	CChars			szSymbols;
+	CFileUtil		cFileUtil;
+
+	psFix = masFixes.Get(uiFix);
+	szSymbols.Init(psFix->szSymbol);
+	szSymbols.Replace("\n", ", ");
+	switch (psFix->eFix)
+	{
+	case IF_SafeDelete:
+		pszDest->Append("Safe Delete ")->Append(szSymbols);
+		break;
+	case IF_RemoveParameter:
+		pszDest->Append("Remove parameter ")->Append(psFix->iParameter + 1)->Append(" of ")->Append(szSymbols);
+		break;
+	case IF_ReturnVoid:
+		pszDest->Append("Make ")->Append(szSymbols)->Append(" return void");
+		break;
+	case IF_UnifyNames:
+		pszDest->Append("Unify Parameter Names of ")->Append(szSymbols);
+		break;
+	case IF_OptimiseIncludes:
+		szSymbols.Set(psFix->szFile);
+		cFileUtil.RemovePath(&szSymbols);
+		pszDest->Append("Optimise #includes of ")->Append(szSymbols);
+		break;
+	default:
+		break;
+	}
+	szSymbols.Kill();
+	return pszDest->Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A fix applied: true if its refactoring was made (for a finding of
+// several symbols, the first of them; the rest follow, IsFixing).  bAsk
+// for the refactoring's own dialogs, as a person is asked; without, what
+// would be asked about stops it and the status line says why.  The fix
+// is then forgotten, so its line has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::Apply(size uiFix, bool bAsk)
+{
+	SIDEFindingFix*	psFix;
+	CChars			szMessage;
+	bool			bResult;
+
+	if (!mszConfiguration.Equals(mpcContent->GetBuildConfigurations()->GetConfigurationName()))
+	{
+		szMessage.Init("Analyse Solution read ");
+		szMessage.Append(mszConfiguration);
+		szMessage.Append(" and the configuration is now ");
+		szMessage.Append(mpcContent->GetBuildConfigurations()->GetConfigurationName());
+		szMessage.Append(": run it again for this configuration's findings.");
+		mpcContent->ShowStatus(szMessage.Text());
+		szMessage.Kill();
+		return false;
+	}
+	if (IsFixing() || IsIndexBusy())
+	{
+		mpcContent->ShowStatus("The index is being brought up to date: apply the fix when it is.");
+		return false;
+	}
+
+	psFix = masFixes.Get(uiFix);
+	switch (psFix->eFix)
+	{
+	case IF_SafeDelete:
+		maszPending.ReInit();
+		psFix->szSymbol.Split(&maszPending, '\n');
+		mbPendingAsk = bAsk;
+		bResult = DeleteNext();
+		break;
+	case IF_RemoveParameter:
+	case IF_ReturnVoid:
+		bResult = ChangeSignature(psFix, bAsk);
+		break;
+	case IF_UnifyNames:
+		bResult = UnifyNames(psFix);
+		break;
+	case IF_OptimiseIncludes:
+		bResult = OptimiseIncludes(psFix);
+		break;
+	default:
+		bResult = false;
+		break;
+	}
+	if (bResult)
+	{
+		RemoveFix(uiFix);
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each tick while a finding of several symbols is being fixed: the next
+// is deleted once the index has the last one's edit.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::Continue(void)
+{
+	if (!IsFixing())
+	{
+		return;
+	}
+	if (IsIndexBusy())
+	{
+		mpcContent->GetWindow()->RequestTick(IDE_FIX_POLL);
+		return;
+	}
+	DeleteNext();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::IsIndexBusy(void)
+{
+	return mpcContent->GetCodeModel()->IsIndexing() || !mpcContent->GetEditedFiles()->IsCaughtUp();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A symbol's place now, its definition or else its first declaration,
+// opened in its editor with the caret on its name; false if the index
+// no longer has it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::OpenSymbol(const char* szKey)
+{
+	CArrayIDELocations	asLocations;
+	SIDELocation*		psLocation;
+	SIDELocation*		psChosen;
+	size				i;
+	uint8				uiKind;
+	bool				bResult;
+
+	asLocations.Init();
+	psChosen = NULL;
+	if (mpcContent->GetCodeModel()->GetSymbolLocations(szKey, &asLocations, &uiKind))
+	{
+		for (i = 0; i < asLocations.NumElements(); i++)
+		{
+			psLocation = asLocations.Get(i);
+			if ((psLocation->uiRole == CPPIR_Definition) || ((psLocation->uiRole == CPPIR_Declaration) && (psChosen == NULL)))
+			{
+				psChosen = psLocation;
+				if (psLocation->uiRole == CPPIR_Definition)
+				{
+					break;
+				}
+			}
+		}
+	}
+	bResult = (psChosen != NULL) && mpcContent->GetDocuments()->OpenLocation(psChosen);
+	KillIDELocations(&asLocations);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::ShowGone(const char* szKey)
+{
+	CChars	szMessage;
+
+	szMessage.Init(szKey);
+	szMessage.Append(" is no longer in the code: it was fixed or changed since Analyse Solution ran.");
+	mpcContent->ShowStatus(szMessage.Text());
+	szMessage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next of the symbols to delete that the code still has, deleted by
+// Safe Delete: with its dialog if a person asked; else only if nothing
+// is left using it.  One that isn't deleted ends the fix.  True if it
+// was deleted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::DeleteNext(void)
+{
+	SIDESafeDeletion	sDeletion;
+	CChars				szKey;
+	CChars				szMessage;
+	bool				bResult;
+
+	szKey.Init();
+	while ((maszPending.NumElements() > 0) && szKey.Empty())
+	{
+		szKey.Set(maszPending.GetText(0));
+		maszPending.Remove((size)0);
+		if (!mpcContent->GetCodeModel()->HasSymbol(szKey.Text()))
+		{
+			if (maszPending.NumElements() == 0)
+			{
+				ShowGone(szKey.Text());
+			}
+			szKey.Clear();
+		}
+	}
+	if (szKey.Empty() || !OpenSymbol(szKey.Text()))
+	{
+		szKey.Kill();
+		maszPending.ReInit();
+		return false;
+	}
+	szKey.Kill();
+
+	if (mbPendingAsk)
+	{
+		bResult = mpcContent->GetSafeDelete()->ShowSafeDelete();
+	}
+	else
+	{
+		bResult = false;
+		sDeletion.Init();
+		szMessage.Init();
+		if (!mpcContent->GetSafeDelete()->FindDeletion(&sDeletion))
+		{
+			mpcContent->ShowStatus("Nothing to delete at the caret.");
+		}
+		else if (!sDeletion.bDeletable)
+		{
+			szMessage.Append("Can't delete ")->Append(sDeletion.szName)->Append(": ")->Append(sDeletion.szWhyNot)->Append(".");
+			mpcContent->ShowStatus(szMessage.Text());
+		}
+		else if (sDeletion.NumUsages() > 0)
+		{
+			szMessage.Append(sDeletion.szName)->Append(" is used in ")->Append(sDeletion.NumUsages());
+			szMessage.Append((sDeletion.NumUsages() == 1) ? " place" : " places")->Append(": nothing was deleted (Safe Delete shows them).");
+			mpcContent->ShowStatus(szMessage.Text());
+		}
+		else
+		{
+			bResult = mpcContent->GetSafeDelete()->Delete(&sDeletion);
+		}
+		szMessage.Kill();
+		sDeletion.Kill();
+	}
+	if (!bResult)
+	{
+		maszPending.ReInit();
+	}
+	else if (maszPending.NumElements() > 0)
+	{
+		mpcContent->GetWindow()->RequestTick(IDE_FIX_POLL);
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// UnusedParameter's and UnusedResult's fix: Change Signature's change
+// with the one parameter taken out, or void returned, made at once.
+// What stands in the way is shown as Problems Detected (bAsk), or stops
+// it.  With a parameter gone the function has another key, which the
+// other fixes kept for it are given.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::ChangeSignature(SIDEFindingFix* psFix, bool bAsk)
+{
+	SIDESignature		sSignature;
+	SIDESignatureChange	sChange;
+	CArrayChars			aszConflicts;
+	CChars				szSpec;
+	CChars				szProblem;
+	CChars				szOldKey;
+	CChars				szNewKey;
+	size				i;
+	size				uiParameters;
+	bool				bResult;
+
+	if (!OpenSymbol(psFix->szSymbol.Text()))
+	{
+		ShowGone(psFix->szSymbol.Text());
+		return false;
+	}
+	bResult = false;
+	sSignature.Init();
+	szProblem.Init();
+	if (!mpcContent->GetSignatures()->FindSignature(&sSignature))
+	{
+		mpcContent->ShowStatus("There is no function at the caret.");
+	}
+	else if (!sSignature.bChangeable)
+	{
+		szProblem.Append("Can't change ")->Append(sSignature.szName)->Append(": ")->Append(sSignature.szWhyNot)->Append(".");
+		mpcContent->ShowStatus(szProblem.Text());
+	}
+	else
+	{
+		szSpec.Init();
+		uiParameters = sSignature.aszOldNames.NumElements();
+		if (psFix->eFix == IF_ReturnVoid)
+		{
+			szSpec.Append("return=void");
+		}
+		else if (uiParameters <= 1)
+		{
+			szSpec.Append("-");
+		}
+		else
+		{
+			for (i = 0; i < uiParameters; i++)
+			{
+				if ((int32)i != psFix->iParameter)
+				{
+					szSpec.Append(szSpec.Empty() ? "" : ";")->Append((int32)i);
+				}
+			}
+		}
+		sChange.Init();
+		aszConflicts.Init();
+		if (((psFix->eFix == IF_RemoveParameter) && (psFix->iParameter >= (int32)uiParameters)) || !mpcContent->GetChangeSignature()->ParseChange(&sSignature, szSpec.Text(), &sChange, &szProblem))
+		{
+			ShowGone(psFix->szSymbol.Text());
+		}
+		else
+		{
+			mpcContent->GetChangeSignature()->FindConflicts(&sSignature, &sChange, &aszConflicts);
+			for (i = 0; i < aszConflicts.NumElements(); i++)
+			{
+				mpcContent->GetScript()->PrintConflict(aszConflicts.GetText(i));
+			}
+			if (aszConflicts.NumElements() == 0)
+			{
+				bResult = true;
+			}
+			else if (bAsk)
+			{
+				bResult = mpcContent->GetConflicts()->ShowConflicts(&aszConflicts);
+			}
+			else
+			{
+				szProblem.Append(aszConflicts.GetText(0));
+				szProblem.Append("  Nothing was changed (Change Signature shows what stands in the way).");
+				mpcContent->ShowStatus(szProblem.Text());
+			}
+			if (bResult)
+			{
+				szOldKey.Init(psFix->szSymbol);
+				bResult = mpcContent->GetChangeSignature()->Change(&sSignature, &sChange);
+				szNewKey.Init();
+				if (bResult && (psFix->eFix == IF_RemoveParameter) && RemoveKeyParameter(szOldKey.Text(), (size)psFix->iParameter, &szNewKey))
+				{
+					KeyChanged(szOldKey.Text(), szNewKey.Text(), psFix->iParameter);
+				}
+				szNewKey.Kill();
+				szOldKey.Kill();
+			}
+		}
+		aszConflicts.Kill();
+		sChange.Kill();
+		szSpec.Kill();
+	}
+	szProblem.Kill();
+	sSignature.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function's key without one of its parameters, from 0: "Sum(int*,
+// int)" without the second is "Sum(int*)".  The parameters are the first
+// brackets after its name, split at the commas outside any brackets of
+// their own.  False if it has no such parameter.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::RemoveKeyParameter(const char* szKey, size uiParameter, CChars* pszDest)
+{
+	size	uiOpen;
+	size	uiStart;
+	size	uiEnd;
+	size	uiClose;
+	size	uiFound;
+	size	uiPosition;
+	int		iDepth;
+	char	c;
+
+	CAnalysis::FindFunctionName(szKey, &uiOpen);
+	if (szKey[uiOpen] != '(')
+	{
+		return false;
+	}
+	uiStart = uiOpen + 1;
+	uiEnd = 0;
+	uiClose = 0;
+	uiFound = 0;
+	iDepth = 0;
+	for (uiPosition = uiOpen + 1; (szKey[uiPosition] != '\0') && (uiClose == 0); uiPosition++)
+	{
+		c = szKey[uiPosition];
+		if ((c == '(') || (c == '<') || (c == '['))
+		{
+			iDepth++;
+		}
+		else if ((iDepth > 0) && ((c == ')') || (c == '>') || (c == ']')))
+		{
+			iDepth--;
+		}
+		else if ((iDepth == 0) && ((c == ',') || (c == ')')))
+		{
+			if (uiFound == uiParameter)
+			{
+				uiEnd = uiPosition;
+			}
+			else if (uiFound < uiParameter)
+			{
+				uiStart = uiPosition + 1;
+			}
+			uiFound++;
+			if (c == ')')
+			{
+				uiClose = uiPosition;
+			}
+		}
+	}
+	if ((uiEnd == 0) || (uiClose == 0) || (uiEnd == uiStart))
+	{
+		return false;
+	}
+
+	//The comma that goes with it: the one after it, or for the last parameter the one before it.
+	if (szKey[uiEnd] == ',')
+	{
+		uiEnd++;
+		while (szKey[uiEnd] == ' ')
+		{
+			uiEnd++;
+		}
+		while (szKey[uiStart] == ' ')
+		{
+			uiStart++;
+		}
+	}
+	else if (uiStart > uiOpen + 1)
+	{
+		uiStart--;
+	}
+	pszDest->Clear();
+	pszDest->AppendSubString(szKey, 0, uiStart);
+	pszDest->Append(szKey + uiEnd);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function's key is another now that its parameter iRemoved is gone:
+// the fixes kept for it are for the new key, and those for a parameter
+// after the one removed are for the one before.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::KeyChanged(const char* szOldKey, const char* szNewKey, int32 iRemoved)
+{
+	SIDEFindingFix*	psFix;
+	size			i;
+
+	for (i = 0; i < masFixes.NumElements(); i++)
+	{
+		psFix = masFixes.Get(i);
+		if (psFix->szSymbol.Equals(szOldKey))
+		{
+			psFix->szSymbol.Set(szNewKey);
+			if ((psFix->eFix == IF_RemoveParameter) && (psFix->iParameter > iRemoved))
+			{
+				psFix->iParameter--;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// InconsistentDeclarationParameterName's fix: Unify Parameter Names at
+// the function's definition.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::UnifyNames(SIDEFindingFix* psFix)
+{
+	if (!OpenSymbol(psFix->szSymbol.Text()))
+	{
+		ShowGone(psFix->szSymbol.Text());
+		return false;
+	}
+	//Names that are already the same are the finding gone, as much as names made the same.
+	mpcContent->GetChangeSignature()->UnifyNames();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// IncludeHygiene's fix: Optimise #includes of the finding's file, which
+// takes out every #include of it that isn't needed, not this one alone.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEFindingFixes::OptimiseIncludes(SIDEFindingFix* psFix)
+{
+	SIDELocation	sLocation;
+	SIDEIncludePlan	sPlan;
+	bool			bResult;
+
+	sLocation.Init(psFix->szFile.Text());
+	sLocation.iLine = 0;
+	sLocation.iColumn = 0;
+	bResult = mpcContent->GetDocuments()->OpenLocation(&sLocation);
+	sLocation.Kill();
+	if (!bResult)
+	{
+		mpcContent->ShowStatus("The finding's file can't be opened.");
+		return false;
+	}
+	sPlan.Init();
+	bResult = mpcContent->GetIncludes()->FindPlan(&sPlan) && mpcContent->GetIncludes()->Optimise(&sPlan);
+	sPlan.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEFindingFixes::RemoveFix(size uiFix)
+{
+	masFixes.Get(uiFix)->Kill();
+	masFixes.RemoveAt(uiFix, true);
+}
+

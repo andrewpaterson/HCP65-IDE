@@ -409,6 +409,8 @@ protected:
 	void	SafeDeleteStep(bool bDelete, bool bAnyway);
 	void	EditSafedeletable(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditSafedelete(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditFixfinding(const char* szArgument, Ptr<CIDEEditorTab> pTab);
+	void	EditPrintfixes(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	EditSafedeleteAnyway(const char* szArgument, Ptr<CIDEEditorTab> pTab);
 	void	RenameAtCaret(const char* szNewName);
 	void	EditRenamable(const char* szArgument, Ptr<CIDEEditorTab> pTab);

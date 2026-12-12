@@ -155,6 +155,12 @@ Lib.cpp:8:30: note: [UnusedLibraryFunction] CStream::PutKeyShort(short) is a lib
 Analysed 2 files: 0 warnings, 3 for review, 0 suppressed.\n\
   UnusedLibraryFunction (review): 3\n", cText.Run(&sz));
 	sz.Kill();
+
+	//A family's fix is Safe Delete of each of its functions, a key a line (HCP65IDE's RefactoringGapsPlan.txt D3).
+	AssertInt(IF_SafeDelete, cText.mcAnalysis.GetFinding(0)->eFix);
+	AssertString("CFile::PutKeyShort(short)\nCFile::PutKeyLong(long)\nCFile::PutKeyFloat(float)", cText.mcAnalysis.GetFinding(0)->szSymbol.Text());
+	AssertInt(-1, cText.mcAnalysis.GetFinding(0)->iParameter);
+	AssertString("CFile::ReadVec3()", cText.mcAnalysis.GetFinding(1)->szSymbol.Text());
 	cText.Kill();
 }
 

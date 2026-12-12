@@ -118,7 +118,7 @@ void CUnusedResult::Inspect(CAnalysis* pcAnalysis)
 			szMessage.Append(" in this solution");
 		}
 		szMessage.Append(") reads its result.  Make it return void, or use the result where it is called.");
-		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
+		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), IF_ReturnVoid, pcFunction->mszKey.Text());
 		szMessage.Kill();
 	}
 	mcFamilies.Kill();

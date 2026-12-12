@@ -147,6 +147,7 @@ void CUnusedEnumerator::Report(CAnalysis* pcAnalysis, SUnusedEnum* psEnum)
 	size				i;
 	size				uiUnused;
 	CChars				szMessage;
+	CChars				szKeys;
 
 	pcFirst = mpcIndex->GetSymbol((size)psEnum->aiUnused.GetValue(0));
 	psDeclaration = pcFirst->GetDeclaration() ? pcFirst->GetDeclaration() : pcFirst->GetDefinition();
@@ -193,7 +194,17 @@ void CUnusedEnumerator::Report(CAnalysis* pcAnalysis, SUnusedEnum* psEnum)
 		CAnalysis::AppendPages(mpcIndex, mpcIndex->GetSymbol((size)psEnum->aiUnused.GetValue(i)), (uiUnused == 1) ? "It" : CAnalysis::GetLocalName(mpcIndex->GetSymbol((size)psEnum->aiUnused.GetValue(i))), &szMessage);
 	}
 	AppendSizedArrays(psEnum->iEnum, &szMessage);
-	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
+	szKeys.Init();
+	for (i = 0; i < uiUnused; i++)
+	{
+		if (i > 0)
+		{
+			szKeys.Append('\n');
+		}
+		szKeys.Append(mpcIndex->GetSymbol((size)psEnum->aiUnused.GetValue(i))->mszKey);
+	}
+	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), IF_SafeDelete, szKeys.Text());
+	szKeys.Kill();
 	szMessage.Kill();
 }
 

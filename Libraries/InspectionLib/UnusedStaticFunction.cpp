@@ -103,7 +103,7 @@ void CUnusedStaticFunction::Inspect(CAnalysis* pcAnalysis)
 			szMessage.Init(pcSymbol->mszKey.Text());
 			szMessage.Append(" is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).");
 			CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
-			pcAnalysis->AddFinding(this, szFileName, psLocation->iLine, psLocation->iColumn, szMessage.Text());
+			pcAnalysis->AddFinding(this, szFileName, psLocation->iLine, psLocation->iColumn, szMessage.Text(), IF_SafeDelete, pcSymbol->mszKey.Text());
 			szMessage.Kill();
 		}
 	}

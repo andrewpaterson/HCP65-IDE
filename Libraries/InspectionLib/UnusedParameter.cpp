@@ -123,7 +123,7 @@ void CUnusedParameter::Inspect(CAnalysis* pcAnalysis)
 		szMessage.Append(" of ");
 		szMessage.Append(pcFunction->mszKey);
 		szMessage.Append(" is never used.  Remove it (Change Signature).");
-		pcAnalysis->AddFinding(this, pcIndex->GetFileName(psDeclaration->uiFile), psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
+		pcAnalysis->AddFinding(this, pcIndex->GetFileName(psDeclaration->uiFile), psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), IF_RemoveParameter, pcFunction->mszKey.Text(), psParameter->iPosition);
 		szMessage.Kill();
 	}
 	cUsedPositions.Kill();

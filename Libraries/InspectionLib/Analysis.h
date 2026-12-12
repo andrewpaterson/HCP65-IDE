@@ -95,7 +95,7 @@ public:
 			CIncludeGraph*			GetIncludeGraph(void);
 			CInspection*			GetInspection(const char* szName);
 			bool					IsAnalysed(const char* szFileName);
-			void					AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage);
+			void					AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix = IF_None, const char* szSymbol = NULL, int32 iParameter = -1);
 
 			size					NumFindings(void);
 			SInspectionFinding*		GetFinding(size uiIndex);

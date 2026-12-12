@@ -1453,7 +1453,8 @@ bool CIDEDebugging::IsDebugScriptRunning(void) const
 // windows' a second).  The rows are in the order they are looked for;
 // the IDE's own steps (CIDEScript::IsCommand) are asked before these.
 // Those that wait for what they name: stopped, built (no build
-// running), analysed (no Analyse Solution waiting for the index), ran (no run configuration's tool running), searched (no Find
+// running), analysed (no Analyse Solution waiting for the index), fixed (no finding's fix still being
+// applied, and the index has its edits), ran (no run configuration's tool running), searched (no Find
 // Duplicates search under way), settled (stopped, with everything the
 // windows read of the stop come: CleanupPlan2 K3), indexshown (the
 // Indexing tab shows the last indexing's end), checked (the active
@@ -1487,6 +1488,7 @@ const SIDEDebugStep* CIDEDebugging::FindDebugStep(const char* szCommand)
 		{ "stopped", false, IDSW_Any, &CIDEDebugging::ScriptStopped },
 		{ "built", false, IDSW_Any, &CIDEDebugging::ScriptBuilt },
 		{ "analysed", false, IDSW_Any, &CIDEDebugging::ScriptAnalysed },
+		{ "fixed", false, IDSW_Any, &CIDEDebugging::ScriptFixed },
 		{ "settled", false, IDSW_Any, &CIDEDebugging::ScriptSettled },
 		{ "ran", false, IDSW_Any, &CIDEDebugging::ScriptRan },
 		{ "searched", false, IDSW_Any, &CIDEDebugging::ScriptSearched },
@@ -1741,6 +1743,7 @@ bool CIDEDebugging::ScriptBuilt(const char* szArgument) { return !mpcContent->Ge
 
 
 bool CIDEDebugging::ScriptAnalysed(const char*) { return !mpcContent->GetBuilding()->IsAnalysing(); }
+bool CIDEDebugging::ScriptFixed(const char*) { return !mpcContent->GetBuilding()->GetFixes()->IsFixing() && mpcContent->GetEditedFiles()->IsCaughtUp(); }
 bool CIDEDebugging::ScriptRan(const char*) { return !mpcContent->GetRunning()->IsRunning(); }
 bool CIDEDebugging::ScriptSearched(const char*) { return !mpcContent->GetDuplicates()->IsSearching(); }
 bool CIDEDebugging::ScriptIndexshown(const char*) { return mpcContent->GetIndexing()->IsShown(); }

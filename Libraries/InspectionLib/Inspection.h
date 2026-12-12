@@ -35,6 +35,19 @@ enum EInspectionTier
 
 
 //A place a check found, and what to do about it.
+//The refactoring that does what a finding's message says to (RefactoringGapsPlan.txt D3): the IDE applies it from the
+//finding, to the finding's symbol.
+enum EInspectionFix
+{
+	IF_None,
+	IF_SafeDelete,			//Each of szSymbol's symbols deleted.
+	IF_RemoveParameter,		//The function szSymbol's parameter iParameter taken out (Change Signature).
+	IF_ReturnVoid,			//The function szSymbol made to return void (Change Signature).
+	IF_UnifyNames,			//The function szSymbol's declarations given its definition's parameter names.
+	IF_OptimiseIncludes,	//The finding's file's #includes optimised.
+};
+
+
 struct SInspectionFinding
 {
 	CChars			szFile;
@@ -43,6 +56,9 @@ struct SInspectionFinding
 	EInspectionTier	eTier;
 	const char*		szName;		//The check's name, the one a //noinspection comment gives.
 	CChars			szMessage;	//What is wrong and what to do: "Count() is never called...  Delete it (Safe Delete)."
+	EInspectionFix	eFix;		//What does it, IF_None where it takes a person,
+	CChars			szSymbol;	//to the symbol with this key in the index (several: a line each),
+	int32			iParameter;	//and this parameter of it, from 0.
 };
 
 

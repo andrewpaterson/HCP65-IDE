@@ -1016,6 +1016,43 @@ Window quiet.
 987f092~1 still reports F6.  The wait under a lock finds nothing in the four programs; one planted in the IDE (the
 index's lock held over a wait for the edits thread) was found.  Sculpt and LogiCim report nothing.
 
+## Fixes
+
+IntelliJ's quick fix in its inspection results. A check whose message names a refactoring gives its finding the fix
+too ([`CAnalysis::AddFinding`]): which refactoring ([`EInspectionFix`]), the index's key of the symbol, and for
+UnusedParameter the parameter's place. A finding of several symbols has their keys, a line each. InspectionLib knows
+nothing of the refactorings; it only says which.
+
+The IDE keeps the findings that have one when a run ends ([`CIDEFindingFixes::Keep`]), since the run itself is
+freed once it is printed. The Build tab is text, so a line is matched to its finding by its place and its message
+([`CIDEFindingFixes::FindFixOnLine`]). Alt+Enter there is Show Context Actions' key: [`CIDEContextActions::Show`]
+asks first whether the Build tab has the keys and its caret is on such a line
+([`CIDEFindingFixes::IsFocusedOnFix`]).
+
+[`CIDEFindingFixes::Apply`] opens the symbol where the index has it now, its definition or else its declaration,
+and runs the refactoring there as if the caret had been put on it. The line the finding printed is not used: the
+fixes before this one moved it. That was the cost of the run the plan came from (RefactoringGapsPlan.txt D3), where
+a script outside worked carets out from line numbers and had to go bottom-up through each file.
+
+- Safe Delete is [`CIDESafeDelete::ShowSafeDelete`], its dialog and all. Several symbols are deleted one a tick,
+  each once the index has the last one's edit ([`CIDEFindingFixes::Continue`]), because the next one's place is
+  only right then.
+- Taking a parameter out and returning void are [`CIDEChangeSignature::ParseChange`]'s list made for the one change,
+  then its conflicts and [`CIDEChangeSignature::Change`]; the dialog isn't shown, as IntelliJ's "Remove parameter"
+  fix doesn't show it. A function's key is its name and its parameters' types, so it has another once a parameter
+  is gone: the fixes kept for the old key are moved to the new one, and those for a later parameter down one
+  ([`CIDEFindingFixes::RemoveKeyParameter`]). Without that, the second unused parameter of a function would find
+  nothing.
+- A fix is forgotten once it is applied. One whose symbol the index no longer has says so and does nothing.
+
+Two refusals. While the index is behind the editors, a key's place can be wrong, so the fix isn't made. And a run's
+findings are its configuration's (D4): [`CIDEFindingFixes::Apply`] compares the configuration the run read with the
+one chosen now. `hcp65index`'s findings never reach this code, so a run made outside in another configuration
+can't be applied by mistake; its summary names the configuration it read.
+
+Checks `analyse-fix` (each kind of fix, by the script's `fixfinding:` step, which applies without dialogs) and
+`analyse-fix-menu` (Apply Fix, Alt+Enter, a dim item, another configuration).
+
 ## Threads
 
 The run is made on Analyse Solution's own thread ([`CIDECodeModel::StartAnalysis`]), with the index held shared, so

@@ -48,6 +48,15 @@ A.cpp:14:38: note: [UnusedParameter] Parameter pi of CVoid::Load(int*, int) is n
 Analysed 1 files: 0 warnings, 6 for review, 0 suppressed.\n\
   UnusedParameter (review): 6\n", cText.Run(&sz));
 	sz.Kill();
+
+	//Each carries its fix (HCP65IDE's RefactoringGapsPlan.txt D3): the function's key and the parameter's place, from 0.
+	AssertInt(IF_RemoveParameter, cText.mcAnalysis.GetFinding(0)->eFix);
+	AssertString("Add(int, int)", cText.mcAnalysis.GetFinding(0)->szSymbol.Text());
+	AssertInt(1, cText.mcAnalysis.GetFinding(0)->iParameter);
+	AssertString("SPoint::SPoint(int, int)", cText.mcAnalysis.GetFinding(2)->szSymbol.Text());
+	AssertInt(1, cText.mcAnalysis.GetFinding(2)->iParameter);
+	AssertString("CFloat::Load(int*, int)", cText.mcAnalysis.GetFinding(4)->szSymbol.Text());
+	AssertInt(0, cText.mcAnalysis.GetFinding(4)->iParameter);
 	cText.Kill();
 }
 

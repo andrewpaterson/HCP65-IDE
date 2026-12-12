@@ -237,6 +237,7 @@
     <ClCompile Include="IDEChangeSignature.cpp" />
     <ClCompile Include="IDESignatures.cpp" />
     <ClCompile Include="IDEConflicts.cpp" />
+    <ClCompile Include="IDEFindingFixes.cpp" />
     <ClCompile Include="IDEIntroduceVariable.cpp" />
     <ClCompile Include="IDESafeDelete.cpp" />
     <ClCompile Include="IDEText.cpp" />
@@ -387,6 +388,7 @@
     <ClInclude Include="IDEChangeSignature.h" />
     <ClInclude Include="IDESignatures.h" />
     <ClInclude Include="IDEConflicts.h" />
+    <ClInclude Include="IDEFindingFixes.h" />
     <ClInclude Include="IDEIntroduceVariable.h" />
     <ClInclude Include="IDESafeDelete.h" />
     <ClInclude Include="IDEText.h" />

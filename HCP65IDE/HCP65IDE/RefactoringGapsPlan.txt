@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D2
-Next: D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D2-D4
+Next: D1
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -229,10 +229,19 @@ D3. No way to apply a finding from the finding.  Each fix was a caret worked out
     Alt+Enter on a finding, that applies a finding's own fix: Analyse already knows the symbol, the parameter and
     the tool.  The findings with one are those of the table above.  This is the quick-fix the 2026-12-07 plan put
     under "Later" (AnalysisPlan.txt); listed here as what the run needed, not as a decision to build it.
+    Built 2026-12-12, the step and the Build tab's Alt+Enter both.  A finding carries its fix (EInspectionFix, the
+    symbol's key, the parameter's place: CAnalysis::AddFinding); CIDEFindingFixes keeps the last run's and applies
+    one to the symbol where the index has it now, so fixes can be applied in any order with no run between (a
+    parameter taken out moves the function's other fixes to its new key).  Alt+Enter on a finding's line, or the
+    tab's menu's Apply Fix; script steps edit:fixfinding:<text>, edit:printfixes and fixed.  Checks analyse-fix and
+    analyse-fix-menu; TestInspectionLib asserts the fixes of UnusedParameter and of a family.
 
 D4. Analyse and the refactoring disagree because they read different configurations (C1) and different usages
     (C2).  With D3 the fix runs in the IDE's configuration on the IDE's index, so an Analyse made by hcp65index in
     another configuration should be refused or re-made first.
+    Built 2026-12-12 with D3: the fixes are the IDE's own run's, kept with the configuration it read, and refused
+    once another is chosen ("Analyse Solution read Debug|Win32 and the configuration is now Release|Win32: run it
+    again...").  hcp65index's findings can't be applied at all, and its summary names its configuration (C1).
 
 
 Questions
@@ -287,3 +296,12 @@ Questions kept while building (for the user, when the work is done)
    needed at all.
 10. C3: the Needed list is written when the command runs, saved files or not, and Settings' Solution page doesn't
    show it.  Should the page show it (a third row you can edit)?  Recommended: no; it is the command's own record.
+11. D3: Alt+Enter on a finding applies its fix at once (Safe Delete still shows its dialog).  IntelliJ first shows
+   a popup with the fix's name ("Safe delete 'Sum'") and applies on Enter.  Should there be the popup?  Recommended:
+   no, while each finding has one fix; yes once any has two.
+12. D3: IncludeHygiene's fix is Optimise #includes of the whole file, so it removes the file's other unneeded
+   #includes too (each is its own finding).  Should it remove only the one the finding names?  Recommended: leave
+   it; the others are findings anyway.
+13. D3: a field or private member that is written but never read has no fix, since Safe Delete refuses while the
+   assignments are there.  Should a fix delete the assignments too (keeping any calls in them, as the message
+   says)?  That is a new refactoring.  Recommended: yes, later, as its own item.

@@ -189,6 +189,7 @@ protected:
 	bool				ScriptStopped(const char* szArgument);
 	bool				ScriptBuilt(const char* szArgument);
 	bool				ScriptAnalysed(const char* szArgument);
+	bool				ScriptFixed(const char* szArgument);
 	bool				ScriptSettled(const char* szArgument);
 	bool				ScriptRan(const char* szArgument);
 	bool				ScriptSearched(const char* szArgument);

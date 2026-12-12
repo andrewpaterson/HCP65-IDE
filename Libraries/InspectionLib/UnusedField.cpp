@@ -96,7 +96,7 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 		}
 		szMessage.Append(".  Delete it and its assignments, keeping any calls in them.");
 		CAnalysis::AppendPages(mpcIndex, pcField, "It", &szMessage);
-		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
+		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text(), (iUses & ANALYSIS_USE_WRITE) ? IF_None : IF_SafeDelete, pcField->mszKey.Text());
 		szMessage.Kill();
 	}
 	mcLeftOut.Kill();

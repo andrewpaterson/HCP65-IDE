@@ -105,6 +105,32 @@ to be indexed again, changing the configuration or closing the solution stops th
 | SharedPool (review) | A thread object waited for from two threads, each wait waiting for the other's jobs too, with a path to a wait from each.  Not one only the window waits for. | Give each thread its own thread object, or wait from one. |
 | LockConsistency (review) | A field used on two threads, written on at least one, with no lock (a [`CMutex`], [`CSharedMutex`], [`CSpinLock`] or [`CRecursiveLock`] field, between its Lock and Unlock) held at both, naming both places; only a field of a class that has a lock field, or that is used under a lock somewhere.  Not when one of the two is made where the other thread is quiet: before it is started, or after it is waited for and before it is given work again, as in a pause.  A field used on one thread, under a lock in three places or more and without it in a third as many or fewer, is reported too.  Not in Init, Kill, constructors or destructors.  Also a wait for a thread made while holding a lock a job on that thread takes, with the path to the wait: if the job is waiting for the lock, neither ever ends. | Hold one lock over both, or release the lock before the wait.  If an order the check doesn't see keeps them apart, keep the finding out, saying why. |
 
+## Applying a finding's fix
+
+Where a finding's message names a refactoring, the IDE can run it from the finding.  Put the caret on the finding's
+line in the Build tab and press **Alt+Enter**, or right-click the line and choose **Apply Fix**:
+
+| Check | Fix |
+| --- | --- |
+| UnusedStaticFunction, UnusedFunction, UnusedLibraryFunction, UnusedPrivateMember, UnusedField, UnusedEnumerator | [Safe Delete](refactoring/safe-delete.md), with its dialog.  A finding that names several things (a library's family, an enum's unused enumerators) deletes them one after another. |
+| UnusedParameter | [Change Signature](refactoring/change-signature.md) with that parameter taken out, made at once. |
+| UnusedResult | Change Signature with `void` returned, made at once. |
+| InconsistentDeclarationParameterName | [Unify Parameter Names](refactoring/change-signature.md). |
+| IncludeHygiene (an `#include` to remove) | [Optimise #includes](refactoring/includes.md) of the file: all of its `#include`s, not that one alone. |
+
+A change that something stands in the way of shows Problems Detected first, as the refactoring does.  The other
+checks' findings take a person, and Apply Fix is dim on them; so is a field or private member that is written but
+never read, since its assignments have to go too.
+
+The fix is made where the function or field is now, not at the line the finding printed, so you can apply one after
+another without running Analyse again: an earlier fix that moved the lines, or took a parameter out of the same
+function, doesn't matter.  A finding whose fix has been applied has none left.  If what it named is gone or
+changed, the status line says so.
+
+The findings belong to the configuration Analyse ran in.  After you choose another configuration their fixes are
+refused, and the status line asks you to run Analyse again: what nothing uses in one configuration may be used in
+another.  Fixes also wait for the index: while it is being brought up to date the status line says to try again.
+
 ## Keeping a finding out
 
 When a finding is right as the code stands, a comment naming its check keeps it out of later runs.  It applies to

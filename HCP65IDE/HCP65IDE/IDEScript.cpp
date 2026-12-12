@@ -1139,6 +1139,8 @@ const SIDEScriptStep* CIDEScript::FindEditStep(const char* szStep, bool bFile)
 		{ "introducible", false, false, &CIDEScript::EditIntroducible },
 		{ "introduce:", true, false, &CIDEScript::EditIntroduce },
 		{ "introduceone:", true, false, &CIDEScript::EditIntroduceone },
+		{ "fixfinding:", true, false, &CIDEScript::EditFixfinding },
+		{ "printfixes", false, false, &CIDEScript::EditPrintfixes },
 		{ "safedeletesearch:", true, false, &CIDEScript::EditSafedeletesearch },
 		{ "safedeletable", false, false, &CIDEScript::EditSafedeletable },
 		{ "safedelete", false, false, &CIDEScript::EditSafedelete },

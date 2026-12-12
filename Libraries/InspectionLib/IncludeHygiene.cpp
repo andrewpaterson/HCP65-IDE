@@ -255,7 +255,7 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 				szMessage.Append(", and gives the files that needed it through this one their own");
 			}
 			szMessage.Append(").");
-			mpcAnalysis->AddFinding(this, szFileName, psInclude->iLine, (int32)(psInclude->uiNameStart - psInclude->uiLineStart), szMessage.Text());
+			mpcAnalysis->AddFinding(this, szFileName, psInclude->iLine, (int32)(psInclude->uiNameStart - psInclude->uiLineStart), szMessage.Text(), IF_OptimiseIncludes);
 			szMessage.Kill();
 			szName.Kill();
 		}

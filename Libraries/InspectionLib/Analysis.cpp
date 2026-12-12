@@ -695,10 +695,12 @@ bool CAnalysis::IsAnalysed(const char* szFileName)
 //////////////////////////////////////////////////////////////////////////
 //
 // A finding of pcInspection at a place (from 0), if its file is under
-// the root.
+// the root.  eFix is the refactoring that does what the message says to,
+// to the symbol with the key szSymbol (several keys: a line each) and its
+// parameter iParameter, from 0.
 //
 //////////////////////////////////////////////////////////////////////////
-void CAnalysis::AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage)
+void CAnalysis::AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix, const char* szSymbol, int32 iParameter)
 {
 	SInspectionFinding*	psFinding;
 
@@ -713,6 +715,9 @@ void CAnalysis::AddFinding(CInspection* pcInspection, const char* szFileName, in
 	psFinding->eTier = pcInspection->GetTier();
 	psFinding->szName = pcInspection->GetName();
 	psFinding->szMessage.Init(szMessage);
+	psFinding->eFix = eFix;
+	psFinding->szSymbol.Init(szSymbol ? szSymbol : "");
+	psFinding->iParameter = iParameter;
 }
 
 
@@ -752,6 +757,7 @@ void CAnalysis::Suppress(void)
 			}
 			psFinding->szFile.Kill();
 			psFinding->szMessage.Kill();
+			masFindings.Get(i)->szSymbol.Kill();
 			masFindings.RemoveAt(i, true);
 		}
 		else

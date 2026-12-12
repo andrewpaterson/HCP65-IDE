@@ -2522,6 +2522,59 @@ void CIDEScript::EditSafedeletable(const char*, Ptr<CIDEEditorTab>)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// fixfinding:<text>: the fix of the last Analyse Solution's first finding
+// with <text> in it ("[UnusedFunction] Sum(") applied, without its
+// refactoring's dialogs: "Fix: Safe Delete Sum(int*, int)", then "Fixed"
+// or "Not fixed" (printstatus has why).  A finding of several symbols
+// goes on being fixed after the step: the fixed step waits for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditFixfinding(const char* szArgument, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEFindingFixes>	pFixes;
+	CChars					szName;
+	int32					iFix;
+
+	pFixes = mpcContent->GetBuilding()->GetFixes();
+	iFix = pFixes->FindFixWith(szArgument);
+	if (iFix == -1)
+	{
+		printf("Fix: no finding with a fix has %s\n", szArgument);
+		return;
+	}
+	szName.Init();
+	printf("Fix: %s\n", pFixes->AppendFixName((size)iFix, &szName));
+	szName.Kill();
+	printf("%s\n", pFixes->Apply((size)iFix, false) ? "Fixed" : "Not fixed");
+	SaveScriptedEdits();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// printfixes: the fixes the last Analyse Solution's findings have that
+// haven't been applied, a line each, as "Fixes: 2" then their names.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::EditPrintfixes(const char*, Ptr<CIDEEditorTab>)
+{
+	Ptr<CIDEFindingFixes>	pFixes;
+	CChars					szName;
+	size					i;
+
+	pFixes = mpcContent->GetBuilding()->GetFixes();
+	printf("Fixes: %u\n", (unsigned)pFixes->NumFixes());
+	for (i = 0; i < pFixes->NumFixes(); i++)
+	{
+		szName.Init();
+		printf("  %s\n", pFixes->AppendFixName(i, &szName));
+		szName.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // safedelete: what is at the caret deleted, if nothing uses it.
 //
 //////////////////////////////////////////////////////////////////////////

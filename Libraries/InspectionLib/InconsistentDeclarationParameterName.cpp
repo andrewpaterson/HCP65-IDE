@@ -281,7 +281,7 @@ void CInconsistentDeclarationParameterName::InspectFunction(CCPPIndexSymbol* pcF
 			}
 			szMessage.RemoveFromEnd(2);
 			szMessage.Append(": one was renamed and the other left.  Rename to match.");
-			mpcAnalysis->AddFinding(this, mpcIndex->GetFileName(psLocation->uiFile), psLocation->iLine, psLocation->iColumn, szMessage.Text());
+			mpcAnalysis->AddFinding(this, mpcIndex->GetFileName(psLocation->uiFile), psLocation->iLine, psLocation->iColumn, szMessage.Text(), IF_UnifyNames, pcFunction->mszKey.Text());
 			szMessage.Kill();
 		}
 		aszDeclaration.Kill();

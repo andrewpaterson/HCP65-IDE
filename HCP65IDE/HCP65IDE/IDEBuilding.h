@@ -36,6 +36,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEMessageOutput.h"
 #include "BuildLib/WorkspaceBuild.h"
 #include "InspectionLib/Analysis.h"
+#include "IDEFindingFixes.h"
 #include "IndexLib/WorkspaceIncludes.h"
 #include "IDESteppable.h"
 
@@ -87,6 +88,7 @@ protected:
 	CAnalysis*					mpcAnalysis;		//Analyse Solution's run, on the code model's analysis thread, until it is shown.
 	CIDEAnalysisTexts			mcAnalysisTexts;	//The texts it reads.
 	Ptr<CProgressDialog>		mpAnalysisWait;		//While the UI waits for the run to end (WaitForAnalysisOnUIThread).
+	Ptr<CIDEFindingFixes>		mpFixes;			//The last run's findings' fixes (Alt+Enter on a finding's line).
 public:
 	void	Init(CIDEContent* pcContent);
 	void	Class(void) override;
@@ -124,6 +126,7 @@ public:
 	bool				HasSteps(void) override;
 	bool				Step(bool bNext, bool bKeepKeys) override;
 	Ptr<CIDEMessageOutput>	GetMessages(void) const;
+	Ptr<CIDEFindingFixes>	GetFixes(void) const;
 	size				NumBuilds(void) const;
 	bool				SolutionBuilt(size uiSolution, CBuildConfiguration* pcConfiguration, CArrayChars* paszLines) override;
 

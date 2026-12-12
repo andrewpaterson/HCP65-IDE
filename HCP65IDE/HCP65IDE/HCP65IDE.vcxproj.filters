@@ -258,6 +258,9 @@
     <ClCompile Include="IDEConflicts.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="IDEFindingFixes.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="IDEIntroduceVariable.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -702,6 +705,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEConflicts.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="IDEFindingFixes.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="IDEIntroduceVariable.h">

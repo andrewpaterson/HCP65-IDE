@@ -119,7 +119,7 @@ void CUnusedFunction::Report(CAnalysis* pcAnalysis, CArrayInt* paiFound)
 		szMessage.Init();
 		AppendMessage(pcSymbol, &szMessage);
 		CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
-		pcAnalysis->AddFinding(this, pcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, psPlace->iColumn, szMessage.Text());
+		pcAnalysis->AddFinding(this, pcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, psPlace->iColumn, szMessage.Text(), IF_SafeDelete, pcSymbol->mszKey.Text());
 		szMessage.Kill();
 	}
 }
