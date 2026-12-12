@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1(b), A1(c), B1-B6, B8, D2
-Next: A1(a), A2, A3, C1-C3, D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1, B1-B6, B8, D2
+Next: A2, A3, C1-C3, D1, D3, D4
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -51,6 +51,12 @@ A1. A unit that didn't parse isn't looked in, and nothing says so.  CCPPTokenise
     now has a two-parameter entry macro of its own (CommonLibraries 609c8c6ae; TestCppCompilerLib 12255 of 12255).
     hcp65index -analyse on TestCppCompilerLib.sln no longer has a "Not analysed" line, and the three functions
     aren't reported.  One thing is left, in question 6: the IDE's checked parse of both files still has one error.
+    Built 2026-12-12, (a): CIDEFeature::FindUnparsedOccurrences reads the units that didn't parse as text.  Safe
+    Delete counts the name in their code as usages ("1 usage (1 in Broken.cpp, which didn't parse)") and so refuses;
+    Change Signature lists a conflict; Rename renames what the index has and says "1 place in Broken.cpp, which
+    didn't parse, is left: rename there by hand", unless Search for text occurrences renamed it.  Not for a local,
+    a parameter or a macro.  Checks: safe-delete-unparsed-unit, change-signature-unparsed-unit,
+    rename-unparsed-unit, rename-unparsed-unit-text.
     Built 2026-12-12, (b): CAnalysis::IsNamedUnparsed, asked last by UnusedFunction and UnusedLibraryFunction,
     UnusedPrivateMember (added to the list above: it reports the same thing), UnusedParameter (only when the unit
     has its function's name too), UnusedField, UnusedEnumerator and UnusedResult; the summary ends "Left out of the

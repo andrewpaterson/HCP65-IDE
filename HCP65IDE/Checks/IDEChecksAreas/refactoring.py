@@ -413,6 +413,12 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:28:7,edit:changesignature:0;1;+int|iC|0|,printdisklines:Paint.cpp'}),
 		[r"^Status: Changed Sum's signature: ", r'^114\|\treturn Sum\(Sum\(iA, iB, 0\), iC, 0\);$'],
 		[r'overlap', r'0iA']),
+	('change-signature-unparsed-unit', dict(MakeSafeDeleteUnparsedCopy(), **{
+		#A unit that didn't parse names the function in its code (RefactoringGapsPlan.txt A1): a conflict, as the call
+		#there isn't changed, and nothing is.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'CARET': '26:9', 'DEBUG': 'edit:renamesearch:---s,edit:changesignature:0;+int|iMore|1|,printdisklines:Shape.h'}),
+		[r"^Conflict: Broken\.cpp didn't parse and names it at Broken\.cpp:8: what is there isn't changed\.$", r'^26\|\tint\t\tUnused\(int iScale\);$'],
+		[r'^Status: Changed']),
 	('change-signature-returns-void', dict(MakeReturnsVoidCopy(), **{
 		#To return nothing (RefactoringGapsPlan.txt B1), asked for with "return=void" alone, which keeps the parameters
 		#(B2): the body's returns are written again.  A literal goes ("return;"); a call stays as a statement, in

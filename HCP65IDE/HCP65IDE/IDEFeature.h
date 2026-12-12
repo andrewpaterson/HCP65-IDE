@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __IDE_FEATURE_H__
 #define __IDE_FEATURE_H__
 #include "StandardLib/Object.h"
+#include "IDECodeModel.h"
 
 
 class CIDEContent;
@@ -60,6 +61,7 @@ public:
 	bool	IsSymbolAtCaret(void);
 	bool	FindCaretSymbol(CChars* pszKey, uint8* puiKind, uint8* puiRole = NULL, int* piLine = NULL, int* piColumn = NULL);
 	bool	HasActiveTab(void);
+	size	FindUnparsedOccurrences(const char* szKey, CArrayIDELocations* pasDest, CChars* pszUnits);
 	bool	CanShowRestingTip(bool bOwnShown);
 };
 

@@ -25,6 +25,11 @@ It says what will be deleted, and has:
 | Search for text occurrences | Counts the name as text where the index doesn't have it (code a configuration leaves out, macro bodies, the projects' `.txt` and `.md` files). |
 | Delete files (`Keg.h`, `Keg.cpp`) | Shown for a class whose files would have nothing else left in them: the files are deleted too, and taken out of their projects. |
 
+A file that didn't parse (a bracket left open, say) is read as text, ticks or no ticks: the index has nothing for
+code the parser couldn't read, so the name in that file's code is counted as a use, and the dialog says so
+(`1 usage (1 in Broken.cpp, which didn't parse)`).  Fix the file, or delete anyway if you know the name there is
+something else.
+
 Deleting `Drawing::Clear`, which nothing uses: before, the dialog, and after.
 
 ![Shapes.h with the caret on Clear in extern "C" void Clear(void);](../images/refactor-safe-delete-before.png)

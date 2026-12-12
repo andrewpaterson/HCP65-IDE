@@ -53,6 +53,8 @@ struct SIDESafeDeletion
 	size				uiComments;		//With the searches: its name in comments and strings,
 	size				uiText;			//and as text the index doesn't have (and in the projects' text files).
 	size				uiPasted;		//A macro's usages ## pasting makes (counted in asUsages too).
+	size				uiUnparsed;		//Its name in the code of units that didn't parse (counted in asUsages too), and those
+	CChars				szUnparsed;		//units: "Broken.cpp and Other.cpp" (CIDEFeature::FindUnparsedOccurrences).
 	size				uiInactive;		//A macro's #defines in code the configuration leaves out, which are left.
 	size				uiUndefs;		//A macro's #undefs, of asRanges (the rest are its #defines).
 	bool				bDeletable;
@@ -76,7 +78,8 @@ struct SIDESafeDeletion
 //
 //What counts as a use: a reference left outside what is taken out (a call from a function that is itself taken out
 //doesn't); a function in a derived class overriding it; a label of it in hand written assembly; a template's body
-//naming it through an instance (it is a reference, Refactorings.txt T1).
+//naming it through an instance (it is a reference, Refactorings.txt T1); its name in the code of a unit that didn't
+//parse, whose uses the index doesn't have (RefactoringGapsPlan.txt A1).
 //
 //A whole declaration is taken out with its lines, the comment lines directly above it and the blank lines that
 //were between it and what follows; one declarator of several ("int a, b;") or an enumerator goes with its comma.

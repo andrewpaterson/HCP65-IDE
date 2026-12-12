@@ -771,6 +771,9 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	bool				bFound;
 	bool				bComments;
 	bool				bText;
+	CArrayIDELocations	asUnparsed;
+	CChars				szUnparsed;
+	size				uiUnparsed;
 
 	//Each file's editor, opened (not shown) if it isn't open.
 	aszFiles.Init();
@@ -838,6 +841,13 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 	}
 	else
 	{
+		//Its name in the code of a unit that didn't parse isn't the index's to rename: said on the status line, unless
+		//the search for text occurrences has renamed it.
+		asUnparsed.Init();
+		szUnparsed.Init();
+		uiUnparsed = bText ? 0 : FindUnparsedOccurrences(psTarget->szKey.Text(), &asUnparsed, &szUnparsed);
+		KillIDELocations(&asUnparsed);
+
 		//One edit per file, its places in order, the same place once.
 		auiPlaces[IRP_Index] = 0;
 		auiPlaces[IRP_Text] = 0;
@@ -915,6 +925,13 @@ bool CIDERename::RenameSymbol(SIDERenameTarget* psTarget, const char* szNewName,
 			szMessage.Append("  ");
 			AppendRenamedWith(psTarget, &szMessage);
 		}
+		if (uiUnparsed > 0)
+		{
+			szMessage.Append("  ");
+			AppendIDECount(&szMessage, uiUnparsed, " place", " places");
+			szMessage.Append(" in ")->Append(szUnparsed)->Append(", which didn't parse, ")->Append(uiUnparsed == 1 ? "is" : "are")->Append(" left: rename there by hand.");
+		}
+		szUnparsed.Kill();
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}

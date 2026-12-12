@@ -79,16 +79,6 @@ def MakeRenameAssemblyCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'RenameAssembly.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
-def MakeSafeDeleteCopy():
-	#A copy of Input/SafeDelete (CShape and what uses some of it, CLonely which nothing uses, an enum, a typedef, functions
-	#and a global, and assembly that calls CShape::Kill), to delete in.
-	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
-	atexit.register(shutil.rmtree, szRoot, True)
-	szFolder = os.path.join(szRoot, 'SafeDelete')
-	shutil.copytree(os.path.join(HERE, 'Input', 'SafeDelete'), szFolder)
-	return {'SOLUTION': os.path.join(szFolder, 'SafeDelete.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
-
-
 def MakeSafeDeleteLockedCopy():
 	#MakeSafeDeleteCopy's, its folder locked: a file can't be deleted from it.
 	asCopy = MakeSafeDeleteCopy()
@@ -418,6 +408,26 @@ CHECKS = [
 		 r'^25\|\tint\t\tArea\(void\);$', r'^26\|\tvirtual void\tDraw\(void\);$', r'^27\|\};$', r'^54 lines$',
 		 r'^35\|\}$', r'^36\|$', r'^37\|$', r'^38\|/+$', r'^39\|//$', r'^40\|//$', r'^41\|/+$', r'^42\|void CShape::Draw\(void\)$'],
 		[r'\|.*Unused\(int', r'Safe Delete stopped', r'not deleted']),
+	('safe-delete-unparsed-unit', dict(MakeSafeDeleteUnparsedCopy(), **{
+		#A unit that didn't parse names the function in its code (RefactoringGapsPlan.txt A1): the index has no place
+		#there, so it is found as text and is a usage, said to be one in a unit that didn't parse.  Its name in the
+		#unit's comment and string isn't one.  Nothing is deleted.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'CARET': '26:9', 'DEBUG': 'edit:renamesearch:---s,edit:safedelete,printdisklines:Shape.h'}),
+		[r"^Safe Delete: CShape::Unused \[CShape::Unused\(int\)\], 4 symbols, 1 usage \(1 in Broken\.cpp, which didn't parse\)$", r'^  used at Broken\.cpp 8:18$',
+		 r'^Safe Delete: not deleted, it is used$', r'^26\|\tint\t\tUnused\(int iScale\);$'],
+		[r'^Status: Deleted', r'used at Broken\.cpp [47]:']),
+	('rename-unparsed-unit', dict(MakeSafeDeleteUnparsedCopy(), **{
+		#Rename of it: the index's places are renamed, and the status line says a place is left in the unit that didn't
+		#parse.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'CARET': '26:9', 'DEBUG': 'edit:renamesearch:---s,edit:rename:Spare,edit:saveall,printdisklines:Broken.cpp'}),
+		[r"^Status: Renamed Unused to Spare: 2 places in 2 files\.  1 place in Broken\.cpp, which didn't parse, is left: rename there by hand\.$",
+		 r'^8\|\treturn pcShape->Unused\(3;$'],
+		[]),
+	('rename-unparsed-unit-text', dict(MakeSafeDeleteUnparsedCopy(), **{
+		#With the search for text occurrences that place is renamed as one, and nothing is said to be left.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'CARET': '26:9', 'DEBUG': 'edit:renamesearch:-t-s,edit:rename:Spare,edit:saveall,printdisklines:Broken.cpp'}),
+		[r'^Status: Renamed Unused to Spare: 2 places, 1 text occurrence in 3 files\.$', r'^7\|\tLog\("Unused"\);$', r'^8\|\treturn pcShape->Spare\(3;$'],
+		[r'is left']),
 	('safe-delete-extern-c', dict(MakeNamespacesCopy(), **{
 		#Safe Delete of a function declared extern "C" without braces (only the assembly calls it, so anyway): the
 		#extern "C" goes with it.

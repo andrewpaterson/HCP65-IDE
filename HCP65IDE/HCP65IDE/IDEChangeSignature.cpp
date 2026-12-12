@@ -763,6 +763,26 @@ void CIDEChangeSignature::FindConflicts(SIDESignature* psSignature, SIDESignatur
 		szLine.Kill();
 	}
 
+	//Its name in the code of a unit that didn't parse: a call or a definition there, if it is one, isn't changed.
+	asLocations.Init();
+	szOther.Init();
+	uiUses = FindUnparsedOccurrences(psSignature->szKey.Text(), &asLocations, &szOther);
+	if (uiUses > 0)
+	{
+		szLine.Init(szOther);
+		szLine.Append(" didn't parse and ")->Append((asLocations.NumElements() > 1) && szOther.Contains(" and ") ? "name" : "names")->Append(" it at ");
+		AppendIDEPlace(asLocations.Get(0)->szFileName.Text(), asLocations.Get(0)->iLine, &szLine);
+		if (uiUses > 1)
+		{
+			szLine.Append(" and ")->Append((uint32)(uiUses - 1))->Append(uiUses == 2 ? " more place" : " more places");
+		}
+		szLine.Append(": what is there isn't changed.");
+		paszDest->Add(szLine.Text());
+		szLine.Kill();
+	}
+	szOther.Kill();
+	KillIDELocations(&asLocations);
+
 	//A default value before a parameter without one; a new parameter the calls have no value for.
 	bAfterDefault = false;
 	for (j = 0; j < pasNew->NumElements(); j++)

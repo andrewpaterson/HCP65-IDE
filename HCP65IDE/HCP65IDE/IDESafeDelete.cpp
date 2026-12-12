@@ -49,6 +49,8 @@ void SIDESafeDeletion::Init(void)
 	uiComments = 0;
 	uiText = 0;
 	uiPasted = 0;
+	uiUnparsed = 0;
+	szUnparsed.Init();
 	uiInactive = 0;
 	uiUndefs = 0;
 	bDeletable = false;
@@ -66,6 +68,7 @@ void SIDESafeDeletion::Kill(void)
 {
 	aszFiles.Kill();
 	szWhyNot.Kill();
+	szUnparsed.Kill();
 	KillIDELocations(&asUsages);
 	aiStatements.Kill();
 	KillIDEFileRanges(&asRanges);
@@ -969,6 +972,7 @@ bool CIDESafeDelete::FindDeletion(SIDESafeDeletion* psDest)
 	if (psDest->bDeletable)
 	{
 		FindUsages(psDest);
+		psDest->uiUnparsed = FindUnparsedOccurrences(psDest->szKey.Text(), &psDest->asUsages, &psDest->szUnparsed);
 		SearchFiles(psDest);
 	}
 	mcUnits.Clear();
@@ -1064,7 +1068,8 @@ void CIDESafeDelete::AppendInactive(SIDESafeDeletion* psDeletion, CChars* pszDes
 //
 // "3 usages (1 function overrides it), 2 in assembly, 1 in comments and
 // strings, 1 text occurrence", each part only if there are any, or
-// "no usages".
+// "no usages".  "(1 in Broken.cpp, which didn't parse)" after the usages
+// says how many are its name in a unit the parser didn't read.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDESafeDelete::AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest)
@@ -1087,6 +1092,10 @@ void CIDESafeDelete::AppendUsages(SIDESafeDeletion* psDeletion, CChars* pszDest)
 		if (psDeletion->uiPasted > 0)
 		{
 			pszDest->Append(" (")->Append((uint32)psDeletion->uiPasted)->Append(" made by ## pasting)");
+		}
+		if (psDeletion->uiUnparsed > 0)
+		{
+			pszDest->Append(" (")->Append((uint32)psDeletion->uiUnparsed)->Append(" in ")->Append(psDeletion->szUnparsed)->Append(", which didn't parse)");
 		}
 		szSeparator = ", ";
 	}

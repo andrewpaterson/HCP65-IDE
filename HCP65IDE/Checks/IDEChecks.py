@@ -413,6 +413,33 @@ def MakeReturnsVoidCopy():
 	return asCopy
 
 
+def MakeSafeDeleteCopy():
+	#A copy of Input/SafeDelete (CShape and what uses some of it, CLonely which nothing uses, an enum, a typedef, functions
+	#and a global, and assembly that calls CShape::Kill), to delete in.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'SafeDelete')
+	shutil.copytree(os.path.join(HERE, 'Input', 'SafeDelete'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'SafeDelete.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
+def MakeSafeDeleteUnparsedCopy():
+	#MakeSafeDeleteCopy's with Broken.cpp, a unit that doesn't parse (a call's bracket isn't closed), which calls
+	#CShape::Unused (:6) and names it in a comment and a string: the index has no place in it
+	#(RefactoringGapsPlan.txt A1).
+	asCopy = MakeSafeDeleteCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	with open(os.path.join(szFolder, 'Broken.cpp'), 'w', newline='') as cFile:
+		cFile.write('#include "Shape.h"\n\n\n//Unused is called here.\nint Broken(CShape* pcShape)\n{\n\tLog("Unused");\n\treturn pcShape->Unused(3;\n}\n')
+	with open(asCopy['SOLUTION'], newline='') as cFile:
+		szText = cFile.read()
+	assert '<ClCompile Include="Extra.cpp" />' in szText
+	szText = szText.replace('<ClCompile Include="Extra.cpp" />', '<ClCompile Include="Broken.cpp" />\r\n    <ClCompile Include="Extra.cpp" />')
+	with open(asCopy['SOLUTION'], 'w', newline='') as cFile:
+		cFile.write(szText)
+	return asCopy
+
+
 def WriteSchemeTemplates(szFolder, asTemplates):
 	#A Workspace scheme of file and code templates beside a solution: asTemplates are (tab, name, text), or for a Files
 	#template (tab, name, text, extension, file name), each a .ft in szFolder's fileTemplates and listed in its

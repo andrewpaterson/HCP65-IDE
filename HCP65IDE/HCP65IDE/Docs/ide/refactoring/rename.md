@@ -38,6 +38,11 @@ The dialog:
 The two searches are remembered, separately for types and for everything else.  Nothing is changed if a
 file has changed since it was indexed.  The changes are one undo.
 
+A file that didn't parse has nothing in the index, so the name in its code isn't renamed.  The status line says
+how many places were left and where (`1 place in Broken.cpp, which didn't parse, is left: rename there by hand.`).
+With **Search for text occurrences** ticked they are renamed as text occurrences, and nothing is left.  This
+isn't said for a local, a parameter or a macro.
+
 Renaming `CPoint::Sum` `Total`: before, the dialog, and after.
 
 ![Shapes.cpp with the caret on Sum in CPoint::Sum's definition, and Area calling pcPoint->Sum() below it](../images/refactor-rename-before.png)

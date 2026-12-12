@@ -117,6 +117,17 @@ decision 1).  Safe Delete takes a macro's ranges from the index's places ([`CIDE
 `#define` and `#undef` the whole directive with its continuation lines, then a statement's comment and blank lines
 with it; its text search counts the `#define`s in inactive code, which are left (decision 8).
 
+**Units that didn't parse.**  The index has no place in code the parser didn't read, so a function such a unit
+defines and calls has no usages there: Safe Delete once took `CCPPTokeniser::Floating`'s declaration and left the
+definition (RefactoringGapsPlan.txt A1).  [`CIDEFeature::FindUnparsedOccurrences`] reads each unit whose last parse
+had errors ([`CWorkspaceIndex::GetUnparsedUnits`]) as text and gives the symbol's name where it is in code and the
+index has no place ([`FindIDECppOccurrences`]; a comment's or a string's isn't one).  Safe Delete adds them to its
+usages ([`SIDESafeDeletion`]'s `uiUnparsed`), so it refuses; Change Signature lists a conflict
+([`CIDEChangeSignature::FindConflicts`]); Rename says on the status line how many it left
+([`CIDERename::RenameSymbol`]), unless its search for text occurrences renamed them.  It finds nothing for a local,
+a parameter or a macro, nor a name that isn't one word.  The name is all that is matched: another symbol of the
+same name in such a unit counts too, which errs towards refusing.
+
 ## Refactorings that make and delete files
 
 Move Class, Move to File, Copy Class, Extract Superclass, Interface and Class make files; Safe Delete deletes a

@@ -107,6 +107,7 @@ What would go wrong is listed first, and **Continue** goes ahead anyway:
 
 - a removed parameter that a body still uses;
 - the function named without being called (its address taken: what it is used as there isn't changed);
+- the function's name in the code of a file that didn't parse: a call or a definition there isn't changed;
 - an argument taken out of a call that does something (a call, an assignment), which goes with it;
 - a parameter with a default value before one without;
 - a new parameter with no value for the calls there are;

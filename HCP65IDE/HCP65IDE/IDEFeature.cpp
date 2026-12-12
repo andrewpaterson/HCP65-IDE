@@ -19,6 +19,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "IDEContent.h"
+#include "IDERename.h"
+#include "IDEText.h"
 #include "IDEFeature.h"
 
 
@@ -93,6 +95,103 @@ bool CIDEFeature::FindCaretSymbol(CChars* pszKey, uint8* puiKind, uint8* puiRole
 		*piColumn = iColumn;
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The places the units whose last parse had errors name the symbol in
+// their code, as text: the index has no place for what the parser didn't
+// read, so a function such a unit defines and calls looks unused
+// (RefactoringGapsPlan.txt A1: Safe Delete took CCPPTokeniser::Floating's
+// declaration and left its definition).  Each is added to pasDest, a
+// reference, and counted; the units' names are added to pszUnits
+// ("Broken.cpp and Other.cpp").  A place the index has is left out: it is
+// this symbol's, found already, or another's.  Nothing for a local, a
+// parameter or a macro (a local's name is in every unit; a macro's uses
+// are the preprocessor's), nor for a name that isn't one word (an
+// operator, a destructor).
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDEFeature::FindUnparsedOccurrences(const char* szKey, CArrayIDELocations* pasDest, CChars* pszUnits)
+{
+	CIDECodeModel*				pcModel;
+	CArrayChars					aszUnits;
+	CArrayChars					aszNamed;
+	CArrayIDENameOccurrences	asOccurrences;
+	SIDENameOccurrence*			psOccurrence;
+	SIDELineCounter				sLines;
+	SIDELocation*				psLocation;
+	CTextFile					cFile;
+	CChars						szName;
+	const char*					szFileName;
+	const char*					szText;
+	size						uiLength;
+	size						uiFound;
+	size						uiInUnit;
+	uint8						uiRole;
+	size						i;
+	size						j;
+
+	if ((szKey[0] == '@') || (szKey[0] == '#'))
+	{
+		return 0;
+	}
+	szName.Init();
+	GetIDESymbolName(szKey, &szName);
+	if (!IsIDEIdentifier(szName.Text()))
+	{
+		szName.Kill();
+		return 0;
+	}
+
+	pcModel = mpcContent->GetCodeModel();
+	aszUnits.Init();
+	aszNamed.Init();
+	pcModel->GetUnparsedUnits(&aszUnits);
+	uiFound = 0;
+	for (i = 0; i < aszUnits.NumElements(); i++)
+	{
+		szFileName = aszUnits.GetText(i);
+		cFile.Init();
+		asOccurrences.Init();
+		if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength))
+		{
+			sLines.Init(szText);
+			FindIDECppOccurrences(szText, uiLength, szName.Text(), true, false, &sLines, &asOccurrences);
+		}
+		uiInUnit = 0;
+		for (j = 0; j < asOccurrences.NumElements(); j++)
+		{
+			psOccurrence = asOccurrences.Get(j);
+			if (psOccurrence->bComment || pcModel->FindRoleAt(szFileName, psOccurrence->iLine, psOccurrence->iColumn, &uiRole))
+			{
+				continue;
+			}
+			psLocation = pasDest->Add();
+			psLocation->Init(szFileName);
+			psLocation->iLine = psOccurrence->iLine;
+			psLocation->iColumn = psOccurrence->iColumn;
+			psLocation->iLength = (int32)szName.Length();
+			psLocation->uiRole = CPPIR_Reference;
+			uiInUnit++;
+		}
+		if (uiInUnit > 0)
+		{
+			aszNamed.Add(GetIDEFileNamePart(szFileName));
+		}
+		uiFound += uiInUnit;
+		asOccurrences.Kill();
+		cFile.Kill();
+	}
+	for (i = 0; i < aszNamed.NumElements(); i++)
+	{
+		pszUnits->Append((i == 0) ? "" : ((i + 1 == aszNamed.NumElements()) ? " and " : ", "))->Append(aszNamed.GetText(i));
+	}
+	aszNamed.Kill();
+	aszUnits.Kill();
+	szName.Kill();
+	return uiFound;
 }
 
 
