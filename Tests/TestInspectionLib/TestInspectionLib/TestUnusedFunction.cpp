@@ -1,3 +1,4 @@
+#include <string.h>
 #include "BaseLib/Chars.h"
 #include "TestLib/Assert.h"
 #include "IndexText.h"
@@ -160,6 +161,41 @@ Analysed 2 files: 0 warnings, 3 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A documentation page's reference isn't a use, so the function is still
+// found; the finding says a page names it, as Safe Delete will refuse
+// until the page is changed (HCP65IDE's RefactoringGapsPlan.txt C2).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnusedFunctionPage(void)
+{
+	CIndexedText		cText;
+	CChars				sz;
+	SCPPIndexLocation	sPlace;
+
+	cText.Init(NULL, "UnusedLibraryFunction");
+	cText.Add("Docs/design.md", "\
+int LibUnused(void) { return 2; }\n");
+	memset(&sPlace, 0, sizeof(SCPPIndexLocation));
+	sPlace.iLine = 123;
+	sPlace.iLength = 9;
+	sPlace.uiRole = CPPIR_Reference;
+	sPlace.uiUsage = CPPUT_Documentation;
+	sPlace.iContainer = -1;
+	cText.mcIndex.GetSymbol((size)cText.mcIndex.FindSymbolIndex("LibUnused()"))->masLocations.Add(&sPlace);
+	sPlace.iLine = 130;
+	cText.mcIndex.GetSymbol((size)cText.mcIndex.FindSymbolIndex("LibUnused()"))->masLocations.Add(&sPlace);
+
+	AssertString("\
+Docs/design.md:1:5: note: [UnusedLibraryFunction] LibUnused() is a library's and nothing in this solution calls it.  If no other solution does, delete it (Safe Delete).  It is named only in design.md:124 and 1 more place: change the page with it.\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  UnusedLibraryFunction (review): 1\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnusedFunction(void)
@@ -169,6 +205,8 @@ void TestUnusedFunction(void)
 	TestUnusedFunctionProgram();
 	TestUnusedFunctionLibrary();
 	TestUnusedFunctionFamily();
+
+	TestUnusedFunctionPage();
 
 	TestStatistics();
 }

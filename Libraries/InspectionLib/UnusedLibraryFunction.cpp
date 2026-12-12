@@ -111,6 +111,7 @@ void CUnusedLibraryFunction::Report(CAnalysis* pcAnalysis, CArrayInt* paiFound)
 			IsCandidate(pcIndex, pcSymbol, &psPlace);
 			szMessage.Init();
 			AppendMessage(pcSymbol, &szMessage);
+			CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
 			pcAnalysis->AddFinding(this, pcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, psPlace->iColumn, szMessage.Text());
 			szMessage.Kill();
 		}
@@ -168,6 +169,16 @@ void CUnusedLibraryFunction::ReportFamily(CAnalysis* pcAnalysis, CArrayInt* paiF
 		szOther.Kill();
 	}
 	szMessage.Append(" are a library's family and nothing in this solution calls them.  If no other solution does, delete them (Safe Delete).");
+	for (i = uiFirst; i < paiFound->NumElements(); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol((size)paiFound->GetValue(i));
+		GetFamily(pcSymbol->mszKey.Text(), &szOther);
+		if (szOther.Equals(szFamily.Text()))
+		{
+			CAnalysis::AppendPages(pcIndex, pcSymbol, pcSymbol->mszKey.Text(), &szMessage);
+		}
+		szOther.Kill();
+	}
 	pcAnalysis->AddFinding(this, pcIndex->GetFileName(psFirst->uiFile), psFirst->iLine, psFirst->iColumn, szMessage.Text());
 	szMessage.Kill();
 	szFamily.Kill();

@@ -107,6 +107,7 @@ public:
 	static	bool					NamesInclude(const char* szNames, const char* szName);
 	static	int						GetUses(CCPPIndexSymbol* pcSymbol, int32 iExcept);
 	static	const char*				GetLocalName(CCPPIndexSymbol* pcSymbol);
+	static	void					AppendPages(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, const char* szSubject, CChars* pszDest);
 	static	size					FindFunctionName(const char* szKey, size* puiOpen);
 	static	bool					IsSpecialMember(const char* szKey);
 	static	void					FindNamesInBodies(CCPPIndexBodies* pcBodies, int64 iFile, CMapStringInt* pcDest);

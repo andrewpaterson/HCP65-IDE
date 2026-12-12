@@ -307,6 +307,12 @@ reader found the first version reporting such a counter.
   them), nor a virtual function or an override.  Only the class and its friends can use it, and they are in the
   solution, so it is a Warning.
 
+A documentation page's reference isn't a use, but Safe Delete refuses on it.  So the unused checks' findings
+(the function checks, UnusedPrivateMember, UnusedField and UnusedEnumerator) end with
+[`CAnalysis::AppendPages`]: "It is named only in front-end.md:124 and 1 more place: change the page with it."
+(RefactoringGapsPlan.txt C2, question 1: `InvalidCPPNameCharacter` and `IRI_Memcpy` were reported unused and Safe
+Delete refused both, rightly for the second, which a page says is kept on purpose).
+
 A unit that didn't parse has no places in the index, so what it uses looks unused.  The checks that report a
 symbol unused (UnusedFunction and UnusedLibraryFunction, UnusedPrivateMember, UnusedParameter, UnusedField,
 UnusedEnumerator and UnusedResult) ask [`CAnalysis::IsNamedUnparsed`] last, of what they would report: it is true

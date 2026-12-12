@@ -117,6 +117,7 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 		{
 			szMessage.Append(" is private and never used.  Delete it (Safe Delete).");
 		}
+		CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
 		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
 		szMessage.Kill();
 	}

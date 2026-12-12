@@ -188,6 +188,10 @@ void CUnusedEnumerator::Report(CAnalysis* pcAnalysis, SUnusedEnum* psEnum)
 		}
 	}
 	szMessage.Append(".  Delete what isn't wanted (Safe Delete).");
+	for (i = 0; i < uiUnused; i++)
+	{
+		CAnalysis::AppendPages(mpcIndex, mpcIndex->GetSymbol((size)psEnum->aiUnused.GetValue(i)), (uiUnused == 1) ? "It" : CAnalysis::GetLocalName(mpcIndex->GetSymbol((size)psEnum->aiUnused.GetValue(i))), &szMessage);
+	}
 	AppendSizedArrays(psEnum->iEnum, &szMessage);
 	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
 	szMessage.Kill();

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, D2
-Next: C1-C3, D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C2, D2
+Next: C1, C3, D1, D3, D4
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -176,6 +176,9 @@ C2. A documentation reference isn't a use to Analyse but is to Safe Delete.  Inv
     and IRI_Memcpy (the IDE's own design/analysis.md:542, which says it is kept on purpose).  Safe Delete refused
     both, rightly for IRI_Memcpy.  Should: decide once (question 1); either way the two agree, and UnusedEnumerator
     and UnusedLibraryFunction say "named only in <page>" when that is all there is.
+    Built 2026-12-12: CAnalysis::AppendPages ends the finding "It is named only in front-end.md:124: change the
+    page with it." for UnusedFunction, UnusedLibraryFunction (a family names each), UnusedStaticFunction,
+    UnusedPrivateMember, UnusedField and UnusedEnumerator.  Safe Delete is as it was.  Test: TestUnusedFunctionPage.
 
 C3. IncludeHygiene reports #includes Optimise #includes then keeps.  5 of the 7 files: ASCIIIndex.h's
     "BaseLib/Numbers.h" ("kept, it brings <math.h> to the files that #include this one"); CPPProofDump.cpp's

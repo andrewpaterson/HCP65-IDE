@@ -118,6 +118,7 @@ void CUnusedFunction::Report(CAnalysis* pcAnalysis, CArrayInt* paiFound)
 		IsCandidate(pcIndex, pcSymbol, &psPlace);
 		szMessage.Init();
 		AppendMessage(pcSymbol, &szMessage);
+		CAnalysis::AppendPages(pcIndex, pcSymbol, "It", &szMessage);
 		pcAnalysis->AddFinding(this, pcIndex->GetFileName(psPlace->uiFile), psPlace->iLine, psPlace->iColumn, szMessage.Text());
 		szMessage.Kill();
 	}

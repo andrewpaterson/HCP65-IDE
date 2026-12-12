@@ -666,6 +666,58 @@ int CAnalysis::GetUses(CCPPIndexSymbol* pcSymbol, int32 iExcept)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// "  It is named only in front-end.md:124 and 1 more place: change the
+// page with it.", if a documentation page names pcSymbol (szSubject is
+// "It", or its name where the finding has several).  A page's reference
+// isn't a use to GetUses, so the unused checks report the symbol; it is
+// one to Safe Delete, which refuses: the finding says so, and the page is
+// changed with the code or the symbol kept knowingly (HCP65IDE's
+// RefactoringGapsPlan.txt C2, question 1).
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::AppendPages(CCPPIndex* pcIndex, CCPPIndexSymbol* pcSymbol, const char* szSubject, CChars* pszDest)
+{
+	SCPPIndexLocation*	psLocation;
+	SCPPIndexLocation*	psFirst;
+	const char*			szFileName;
+	const char*			szPart;
+	size				i;
+	size				uiPlaces;
+
+	psFirst = NULL;
+	uiPlaces = 0;
+	for (i = 0; i < pcSymbol->NumLocations(); i++)
+	{
+		psLocation = pcSymbol->GetLocation(i);
+		if ((psLocation->uiRole == CPPIR_Reference) && (psLocation->uiUsage == CPPUT_Documentation))
+		{
+			psFirst = psFirst ? psFirst : psLocation;
+			uiPlaces++;
+		}
+	}
+	if (!psFirst)
+	{
+		return;
+	}
+	szFileName = pcIndex->GetFileName(psFirst->uiFile);
+	for (szPart = szFileName; *szPart != '\0'; szPart++)
+	{
+		if (IsPathSeparator(*szPart))
+		{
+			szFileName = szPart + 1;
+		}
+	}
+	pszDest->Append("  ")->Append(szSubject)->Append(" is named only in ")->Append(szFileName)->Append(':')->Append(psFirst->iLine + 1);
+	if (uiPlaces > 1)
+	{
+		pszDest->Append(" and ")->Append((int32)(uiPlaces - 1))->Append((uiPlaces == 2) ? " more place" : " more places");
+	}
+	pszDest->Append(": change the page with it.");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A local's or a parameter's name: the end of its key, "@A.cpp:3:9:iCount".
 //
 //////////////////////////////////////////////////////////////////////////

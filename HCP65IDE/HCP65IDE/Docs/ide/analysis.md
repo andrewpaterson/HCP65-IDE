@@ -24,6 +24,10 @@ first.  Until you do, the unused checks say nothing of a function, field, enumer
 one of those files, since it may be used there; the summary counts how many were left out
 (`Left out of the unused checks, named in those units: 3`).
 
+A documentation page that names a symbol doesn't make it used: the unused checks still report it, and the finding
+ends `It is named only in front-end.md:124: change the page with it.`  Safe Delete counts the page's reference as
+a usage and refuses, so change the page first, or keep the symbol if the page is right to name it.
+
 ## What is analysed
 
 The open solutions' C++ files under the git repository the first solution is in, as the chosen build configuration
