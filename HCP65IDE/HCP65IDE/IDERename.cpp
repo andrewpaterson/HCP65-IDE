@@ -1438,7 +1438,7 @@ void CIDERename::AddEditorItems(Ptr<CMenuContainer> pMenu)
 
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Refactor.ContextActions"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Refactor.Rename"));
-	pRefactor = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	pRefactor = pMenu->AddSubMenu("Refactor");
 	pRefactor->AddItem(mpcContent->GetCommands()->Find("Refactor.RenameFile"));
 	mpcContent->GetSafeDelete()->AddEditorItems(pRefactor);
 	mpcContent->GetIntroduceVariable()->AddEditorItems(pRefactor);
@@ -1460,7 +1460,6 @@ void CIDERename::AddEditorItems(Ptr<CMenuContainer> pMenu)
 	mpcContent->GetMemberQualifier()->AddEditorItems(pRefactor);
 	mpcContent->GetConvertMember()->AddEditorItems(pRefactor);
 	mpcContent->GetTemplateParameter()->AddEditorItems(pRefactor);
-	pMenu->AddItem("Refactor", NULL, pRefactor);
 }
 
 

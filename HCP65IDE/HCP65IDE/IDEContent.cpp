@@ -708,7 +708,8 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	Ptr<CMenuContainer>	pFile;
 	Ptr<CMenuContainer>	pWindowMenu;
 
-	pFile = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	OMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
+	pFile = mpMenuBar->CreateMenu("File");
 	mpSolutions->AddFileItems(pFile);
 	mpDocuments->AddFileItems(pFile);
 	mpDiffs->AddFileItems(pFile);
@@ -721,22 +722,18 @@ Ptr<CMenuBar> CIDEContent::CreateMenuBar(void)
 	mpViewMenu->GetOpeningEvent()->Add(this, &CIDEContent::ViewMenuOpening);
 	mpViewMenu->GetItemClickEvent()->Add(this, &CIDEContent::ViewItemClicked);
 
-	pWindowMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+	mpMenuBar->AddMenu("Edit", mpEdit->CreateEditMenu());
+	mpMenuBar->AddMenu("Navigate", mpNavigator->CreateNavigateMenu());
+	mpMenuBar->AddMenu("View", mpViewMenu);
+	mpMenuBar->AddMenu("Git", mpDiffs->CreateGitMenu());
+	mpBuilding->AddBuildItems(mpMenuBar->CreateMenu("Build"));
+	mpMenuBar->AddMenu("Debug", mpDebugging->CreateDebugMenu());
+	pWindowMenu = mpMenuBar->CreateMenu("Window");
 	pWindowMenu->AddItem(mpCommands->Find("Window.ResetLayout"));
 	mpDocuments->AddWindowItems(pWindowMenu);
 	pWindowMenu->AddSeparator();
 	mpSwitcher->AddWindowItems(pWindowMenu);
 	mpRecent->AddWindowItems(pWindowMenu);
-
-	OMallocHeld<CMenuBar>(mpMenuBar, mpWindow, mpTheme);
-	mpMenuBar->AddMenu("File", pFile);
-	mpMenuBar->AddMenu("Edit", mpEdit->CreateEditMenu());
-	mpMenuBar->AddMenu("Navigate", mpNavigator->CreateNavigateMenu());
-	mpMenuBar->AddMenu("View", mpViewMenu);
-	mpMenuBar->AddMenu("Git", mpDiffs->CreateGitMenu());
-	mpMenuBar->AddMenu("Build", mpBuilding->CreateBuildMenu());
-	mpMenuBar->AddMenu("Debug", mpDebugging->CreateDebugMenu());
-	mpMenuBar->AddMenu("Window", pWindowMenu);
 	mpMenuBar->SetAlignment(CSH_Stretch, CSV_Stretch);
 	return mpMenuBar;
 }

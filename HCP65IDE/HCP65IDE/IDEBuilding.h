@@ -94,7 +94,7 @@ public:
 
 	void				CreatePane(SDockPlace* psPlace);
 	void				AddCommands(Ptr<CCommandSet> pCommands);
-	Ptr<CMenuContainer>	CreateBuildMenu(void);
+	void				AddBuildItems(Ptr<CMenuContainer> pMenu);
 	Ptr<CDockPane>		GetBuildTool(void) const;
 	Ptr<CIDEBuildPane>	GetBuildPane(void) const;
 	void				SetLibc65Directory(const char* szDirectory);

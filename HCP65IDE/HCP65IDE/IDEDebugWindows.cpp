@@ -264,20 +264,18 @@ void CIDEDebugWindows::AddDebugItems(Ptr<CMenuContainer> pMenu)
 	size				ui;
 
 	pCommands = mpcContent->GetCommands();
-	pWindows = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	pWindows = pMenu->AddSubMenu("Windows");
 	for (ui = 0; gaszIDEDebugWindows[ui]; ui++)
 	{
 		pWindows->AddItem(pCommands->Find(gaszIDEDebugWindows[ui]));
 	}
-	pWatch = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	pWatch = pWindows->AddSubMenu("Watch");
 	for (ui = 0; ui < IDE_DEBUG_WATCHES; ui++)
 	{
 		pWatch->AddItem(pCommands->Find(gaszIDEWatchCommands[ui]));
 	}
-	pWindows->AddItem("Watch", NULL, pWatch);
 	pWindows->AddSeparator();
 	pWindows->AddItem(pCommands->Find("Debug.Hexadecimal"));
-	pMenu->AddItem("Windows", NULL, pWindows);
 	pMenu->AddItem(pCommands->Find("Debug.QuickWatch"));
 }
 

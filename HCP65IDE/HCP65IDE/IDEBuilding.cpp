@@ -959,20 +959,16 @@ void CIDEBuilding::AddCommands(Ptr<CCommandSet> pCommands)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The Build menu.
+// The Build menu's items, in pMenu.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMenuContainer> CIDEBuilding::CreateBuildMenu(void)
+void CIDEBuilding::AddBuildItems(Ptr<CMenuContainer> pMenu)
 {
-	Ptr<CMenuContainer>	pMenu;
-
-	pMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Build"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.RebuildAll"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Analyse"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.Cancel"));
 	pMenu->AddItem(mpcContent->GetCommands()->Find("Build.EditConfigurations"));
-	return pMenu;
 }
 
 
