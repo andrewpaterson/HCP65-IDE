@@ -65,8 +65,8 @@ void CIDENewFile::Init(CIDEContent* pcContent)
 	mpcContent = pcContent;
 	maszTemplates.Init();
 	mszClicked.Init();
-	mpFileMenu = OMalloc<CMenuContainer>(pcContent->GetWindow(), pcContent->GetTheme());
-	mpPopupMenu = OMalloc<CMenuContainer>(pcContent->GetWindow(), pcContent->GetTheme());
+	OMallocHeld<CMenuContainer>(mpFileMenu, pcContent->GetWindow(), pcContent->GetTheme());
+	OMallocHeld<CMenuContainer>(mpPopupMenu, pcContent->GetWindow(), pcContent->GetTheme());
 	mpFileMenu->GetOpeningEvent()->Add(this, &CIDENewFile::FileMenuOpening);
 	mpPopupMenu->GetOpeningEvent()->Add(this, &CIDENewFile::PopupMenuOpening);
 	mpFileMenu->GetItemClickEvent()->Add(this, &CIDENewFile::ItemClicked);

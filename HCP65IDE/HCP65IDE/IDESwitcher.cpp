@@ -131,7 +131,7 @@ bool CIDESwitcher::OpenSwitcher(bool bBackward, bool bHeld, size uiSelected)
 
 	if (mpChooser.IsNull())
 	{
-		mpChooser = OMalloc<CIDEChooser>(mpcContent);
+		OMallocHeld<CIDEChooser>(mpChooser, mpcContent);
 		mpChooser->GetChosenEvent()->Add(this, &CIDESwitcher::Chosen);
 	}
 	maiChoices.ReInit();

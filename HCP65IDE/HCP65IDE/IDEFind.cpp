@@ -180,31 +180,31 @@ void CIDEFindBar::CreateBar(void)
 	pWindow = mpcContent->GetWindow();
 	pTheme = mpcContent->GetTheme();
 
-	mpFindField = OMalloc<CTextField>(pWindow, pTheme, "");
+	OMallocHeld<CTextField>(mpFindField, pWindow, pTheme, "");
 	mpFindField->SetColumns(IDE_FIND_FIELD_COLUMNS);
 	mpFindField->SetAlignment(CSH_Left, CSV_Center);
 	mpFindField->GetChangeEvent()->Add(this, &CIDEFindBar::FieldChanged);
 	mpFindField->AddInputAction(CIC_Enter, this, &CIDEFindBar::NextClicked);
 	mpFindField->AddInputAction(CIC_EndEnter, this, &CIDEFindBar::PreviousClicked);
 	mpFindField->AddInputAction(CIC_ClearSelection, this, &CIDEFindBar::Close);
-	mpCount = OMalloc<CLabel>(pWindow, mpcContent->GetDimFont(), "");
+	OMallocHeld<CLabel>(mpCount, pWindow, mpcContent->GetDimFont(), "");
 	mpCount->SetAlignment(CSH_Left, CSV_Center);
 	mpPrevious = CreateButton("Previous");
 	mpPrevious->GetClickEvent()->Add(this, &CIDEFindBar::PreviousClicked);
 	mpNext = CreateButton("Next");
 	mpNext->GetClickEvent()->Add(this, &CIDEFindBar::NextClicked);
-	mpMatchCase = OMalloc<CCheckBox>(pWindow, pTheme, "Match Case");
+	OMallocHeld<CCheckBox>(mpMatchCase, pWindow, pTheme, "Match Case");
 	mpMatchCase->GetChangeEvent()->Add(this, &CIDEFindBar::TickChanged);
-	mpWords = OMalloc<CCheckBox>(pWindow, pTheme, "Words");
+	OMallocHeld<CCheckBox>(mpWords, pWindow, pTheme, "Words");
 	mpWords->GetChangeEvent()->Add(this, &CIDEFindBar::TickChanged);
-	mpRegex = OMalloc<CCheckBox>(pWindow, pTheme, "Regex");
+	OMallocHeld<CCheckBox>(mpRegex, pWindow, pTheme, "Regex");
 	mpRegex->GetChangeEvent()->Add(this, &CIDEFindBar::TickChanged);
-	mpInSelection = OMalloc<CCheckBox>(pWindow, pTheme, "In Selection");
+	OMallocHeld<CCheckBox>(mpInSelection, pWindow, pTheme, "In Selection");
 	mpInSelection->GetChangeEvent()->Add(this, &CIDEFindBar::ScopeChanged);
 	mpClose = CreateButton("Close");
 	mpClose->GetClickEvent()->Add(this, &CIDEFindBar::Close);
 
-	mpFindRow = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpFindRow, pWindow);
 	mpFindRow->SetAlignment(CSH_Stretch, CSV_Center);
 	iColumn = 0;
 	mpFindRow->AddComponent(mpFindField, iColumn++, 0);
@@ -234,13 +234,13 @@ void CIDEFindBar::CreateBar(void)
 	mpInSelection->SetAlignment(CSH_Left, CSV_Center);
 	miInSelectionColumn = iColumn;
 	mpFindRow->AddComponent(mpInSelection, iColumn++, 0);
-	mpInSelectionGap = OMalloc<CFillContainer>(pWindow);
+	OMallocHeld<CFillContainer>(mpInSelectionGap, pWindow);
 	mpInSelectionGap->SetDesiredSize(IDE_FIND_GAP, 1);
 	mpFindRow->AddComponent(mpInSelectionGap, iColumn++, 0);
 	mpFindRow->AddComponent(mpCount, iColumn++, 0, 1, 1, 1, 0);
 	mpFindRow->AddComponent(mpClose, iColumn++, 0);
 
-	mpReplaceField = OMalloc<CTextField>(pWindow, pTheme, "");
+	OMallocHeld<CTextField>(mpReplaceField, pWindow, pTheme, "");
 	mpReplaceField->SetColumns(IDE_FIND_FIELD_COLUMNS);
 	mpReplaceField->SetAlignment(CSH_Left, CSV_Center);
 	mpReplaceField->AddInputAction(CIC_Enter, this, &CIDEFindBar::ReplaceClicked);
@@ -250,7 +250,7 @@ void CIDEFindBar::CreateBar(void)
 	mpReplaceAll = CreateButton("Replace All");
 	mpReplaceAll->GetClickEvent()->Add(this, &CIDEFindBar::ReplaceAllClicked);
 
-	mpReplaceRow = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpReplaceRow, pWindow);
 	mpReplaceRow->SetAlignment(CSH_Stretch, CSV_Center);
 	mpReplaceRow->AddComponent(mpReplaceField, 0, 0);
 	pGap = OMalloc<CFillContainer>(pWindow);
@@ -265,7 +265,7 @@ void CIDEFindBar::CreateBar(void)
 	pLine->SetDesiredSize(-1, 1);
 	pLine->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpBar = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpBar, pWindow);
 	mpBar->SetAlignment(CSH_Stretch, CSV_Top);
 	mpBar->SetInsets(2, 4, 0, 4);
 	mpBar->AddComponent(mpFindRow, 0, 0, 1, 1, 1, 0);

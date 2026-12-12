@@ -271,7 +271,7 @@ bool CIDEHierarchy::HasEditor(void) { return HasActiveTab(); }
 //////////////////////////////////////////////////////////////////////////
 void CIDEHierarchy::CreatePane(SDockPlace* psPlace)
 {
-	mpTabs = OMalloc<CIDEResultsTabs>(mpcContent, this, "Hierarchy");
+	OMallocHeld<CIDEResultsTabs>(mpTabs, mpcContent, this, "Hierarchy");
 	mpTabs->AddSearch();
 	mpTool = mpcContent->GetDock()->AddPane(IDE_HIERARCHY_ID, "Hierarchy", NULL, mpTabs->GetComponent(), DPK_Tool, psPlace);
 }
@@ -1323,7 +1323,7 @@ void CIDEHierarchy::OpenScopeMenu(void)
 	}
 	if (mpScopeMenu.IsNull())
 	{
-		mpScopeMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+		OMallocHeld<CMenuContainer>(mpScopeMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 		mpScopeMenu->GetItemClickEvent()->Add(this, &CIDEHierarchy::ScopeMenuClicked);
 	}
 	mpScopeMenu->RemoveAllItems();

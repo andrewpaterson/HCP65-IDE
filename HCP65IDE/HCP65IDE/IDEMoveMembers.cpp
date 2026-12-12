@@ -2688,7 +2688,7 @@ bool CIDEMoveMembers::ShowDialog(SIDEMembersMove* psMove)
 
 	szTitle.Init(psMove->bUp ? "Pull Members Up from " : "Push Members Down from ");
 	GetIDEScopedName(psMove->sClass.szKey.Text(), &szTitle);
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
 	szTitle.Kill();
 
 	apcTargets.Init();

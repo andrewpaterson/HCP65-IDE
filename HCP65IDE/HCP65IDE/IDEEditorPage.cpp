@@ -47,23 +47,23 @@ void CIDEEditorPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	pWindow = pDialog->GetWindow();
 	psLook = pDialog->GetLook();
 
-	mpBreadcrumbs = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show breadcrumbs: what the caret is in, under the code", pcContent->GetEditorSettings()->IsBreadcrumbs());
+	OMallocHeld<CCheckBox>(mpBreadcrumbs, pWindow, psLook->pcTheme, "Show breadcrumbs: what the caret is in, under the code", pcContent->GetEditorSettings()->IsBreadcrumbs());
 	mpBreadcrumbs->SetAlignment(CSH_Left, CSV_Center);
-	mpStickyLines = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show sticky lines: the first lines of what the top of the view is in", pcContent->GetEditorSettings()->IsStickyLines());
+	OMallocHeld<CCheckBox>(mpStickyLines, pWindow, psLook->pcTheme, "Show sticky lines: the first lines of what the top of the view is in", pcContent->GetEditorSettings()->IsStickyLines());
 	mpStickyLines->SetAlignment(CSH_Left, CSV_Center);
-	mpToolTips = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Show what a name is when the pointer rests on it", pcContent->GetEditorSettings()->IsNameToolTips());
+	OMallocHeld<CCheckBox>(mpToolTips, pWindow, psLook->pcTheme, "Show what a name is when the pointer rests on it", pcContent->GetEditorSettings()->IsNameToolTips());
 	mpToolTips->SetAlignment(CSH_Left, CSV_Center);
-	mpPreviewScrollSync = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Scroll a page's preview with its editor, and its editor with its preview", pcContent->GetEditorSettings()->IsPreviewScrollSync());
+	OMallocHeld<CCheckBox>(mpPreviewScrollSync, pWindow, psLook->pcTheme, "Scroll a page's preview with its editor, and its editor with its preview", pcContent->GetEditorSettings()->IsPreviewScrollSync());
 	mpPreviewScrollSync->SetAlignment(CSH_Left, CSV_Center);
-	mpKeyRepeat = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Repeat held keys: the caret's moves, Page Up and Down, deleting and typing", pSettings->IsKeyRepeat());
+	OMallocHeld<CCheckBox>(mpKeyRepeat, pWindow, psLook->pcTheme, "Repeat held keys: the caret's moves, Page Up and Down, deleting and typing", pSettings->IsKeyRepeat());
 	mpKeyRepeat->SetAlignment(CSH_Left, CSV_Center);
 	mpRepeatDelay = CreateNumberField(pSettings->GetKeyRepeatDelay());
 	mpRepeatRate = CreateNumberField(pSettings->GetKeyRepeatRate());
 	mpFontSize = CreateNumberField(pSettings->GetCodeFontSize());
-	mpWheelZoom = OMalloc<CCheckBox>(pWindow, psLook->pcTheme, "Change the font size with Control+Mouse Wheel", pSettings->IsWheelZoom());
+	OMallocHeld<CCheckBox>(mpWheelZoom, pWindow, psLook->pcTheme, "Change the font size with Control+Mouse Wheel", pSettings->IsWheelZoom());
 	mpWheelZoom->SetAlignment(CSH_Left, CSV_Center);
 
-	mpBody = OMalloc<CForm>(pWindow, psLook);
+	OMallocHeld<CForm>(mpBody, pWindow, psLook);
 	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
 	mpBody->AddRow(NULL, mpBreadcrumbs);
 	mpBody->AddRow(NULL, mpStickyLines);

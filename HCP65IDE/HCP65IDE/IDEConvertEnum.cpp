@@ -1015,7 +1015,7 @@ bool CIDEConvertEnum::ShowConvert(void)
 	szTitle.Init("Convert ");
 	szTitle.Append(sConversion.szName)->Append(" to Enum Class");
 	sConversion.Kill();
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
 	szTitle.Kill();
 	pCasts = mpDialog->AddCheckBox("Write casts where its values are used as integers", mbWriteCasts);
 	mpDialog->SetOKCaption("Refactor");

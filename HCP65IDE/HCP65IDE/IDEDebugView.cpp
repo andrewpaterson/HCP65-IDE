@@ -63,17 +63,17 @@ void CIDEDebugView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 	mauiLineAddresses.Init();
 
 	mpRegisters = CreateIDEDebugText(pWindow, pTheme, pFamily, sColour);
-	mpRegistersPane = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpRegistersPane, pWindow, pTheme);
 	mpRegistersPane->SetContent(mpRegisters);
 	mpRegistersPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	mpDisassembly = CreateIDEDebugText(pWindow, pTheme, pFamily, sColour);
-	mpDisassemblyPane = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpDisassemblyPane, pWindow, pTheme);
 	mpDisassemblyPane->SetContent(mpDisassembly);
 	mpDisassemblyPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	mpRegistersPane->SetDesiredSize(IDE_DEBUG_REGISTERS_WIDTH, -1);
-	mpPanel = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpPanel, pWindow);
 	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpDisassemblyPane, 0, 0, 1, 1, 1, 1);
 	mpPanel->AddComponent(mpRegistersPane, 1, 0, 1, 1, 0, 1);

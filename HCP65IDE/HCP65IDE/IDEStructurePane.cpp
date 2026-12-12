@@ -46,15 +46,15 @@ void CIDEStructurePane::Init(CIDEContent* pcContent)
 	mbShowMacros = true;
 	mbDirty = false;
 
-	mpTree = OMalloc<CTreeContainer>(pcContent->GetWindow(), pcContent->GetTheme());
+	OMallocHeld<CTreeContainer>(mpTree, pcContent->GetWindow(), pcContent->GetTheme());
 	mpTree->SetAlignment(CSH_Stretch, CSV_Top);
 	mpTree->SetTypeToFind(true);
 	mpTree->GetActivationEvent()->Add(this, &CIDEStructurePane::Activated);
-	mpScrollPane = OMalloc<CScrollPane>(pcContent->GetWindow(), pcContent->GetTheme());
+	OMallocHeld<CScrollPane>(mpScrollPane, pcContent->GetWindow(), pcContent->GetTheme());
 	mpScrollPane->SetContent(mpTree);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpMenu = OMalloc<CMenuContainer>(pcContent->GetWindow(), pcContent->GetTheme());
+	OMallocHeld<CMenuContainer>(mpMenu, pcContent->GetWindow(), pcContent->GetTheme());
 	mpMenu->GetOpeningEvent()->Add(this, &CIDEStructurePane::MenuOpening);
 	mpMenu->GetItemClickEvent()->Add(this, &CIDEStructurePane::MenuItemClicked);
 	mpTree->SetContextMenu(mpMenu);

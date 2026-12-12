@@ -184,7 +184,7 @@ bool CIDEDiffs::ShowCompareWithBranchDialog(void)
 
 	bResult = false;
 	szChosen.Init();
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Branch");
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Branch");
 	pcBox = &mpDialog->AddComboBox("Branch", aszItems, aszBranches.NumElements(), iSelected);
 	if (mpDialog->Show(IDE_DIFF_DIALOG_WIDTH) && (pcBox->GetSelectedText() != NULL))
 	{
@@ -219,7 +219,7 @@ bool CIDEDiffs::ShowCompareWithRevisionDialog(void)
 		return false;
 	}
 	szChosen.Init();
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Revision");
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with Revision");
 	pcField = &mpDialog->AddTextField("Revision", "HEAD~1");
 	if (mpDialog->Show(IDE_DIFF_DIALOG_WIDTH))
 	{
@@ -261,7 +261,7 @@ bool CIDEDiffs::ShowCompareWithFileDialog(void)
 	}
 	bResult = false;
 	szChosen.Init();
-	mpFileChooser = OMalloc<CFileChooser>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with File", false, pTab->GetFileName(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+	OMallocHeld<CFileChooser>(mpFileChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Compare with File", false, pTab->GetFileName(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 	if (mpFileChooser->Show())
 	{
 		szChosen.Append(mpFileChooser->GetChosen());
@@ -326,7 +326,7 @@ Ptr<CMenuContainer> CIDEDiffs::GetDiffMenu(void)
 	if (mpDiffMenu.IsNull())
 	{
 		pCommands = mpcContent->GetCommands();
-		mpDiffMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+		OMallocHeld<CMenuContainer>(mpDiffMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 		mpDiffMenu->AddItem(pCommands->Find("Window.NextDifference"));
 		mpDiffMenu->AddItem(pCommands->Find("Window.PreviousDifference"));
 		mpDiffMenu->AddSeparator();
@@ -817,7 +817,7 @@ Ptr<CMenuContainer> CIDEDiffs::CreateGitMenu(void)
 	Ptr<CCommandSet>	pCommands;
 
 	pCommands = mpcContent->GetCommands();
-	mpGitMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CMenuContainer>(mpGitMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpGitMenu->AddItem(pCommands->Find("Git.CompareWithHead"));
 	mpGitMenu->AddItem(pCommands->Find("Git.CompareWithBranch"));
 	mpGitMenu->AddItem(pCommands->Find("Git.CompareWithRevision"));

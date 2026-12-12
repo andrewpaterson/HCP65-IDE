@@ -58,13 +58,13 @@ void CIDEValuesPane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CF
 	mcWritten.Init();
 	mcRenamed.Init();
 
-	mpTable = OMalloc<CTreeTable>(pWindow, pTheme);
+	OMallocHeld<CTreeTable>(mpTable, pWindow, pTheme);
 	mpTable->AddColumn("Name", IDE_VALUES_NAME_WIDTH, bWatch);
 	mpTable->AddColumn("Value", IDE_VALUES_VALUE_WIDTH, true);
 	mpTable->AddColumn("Type", IDE_VALUES_TYPE_WIDTH);
 	mpTable->GetEditEvent()->Add(this, &CIDEValuesPane::Edited);
 	mpTable->GetTree()->GetExpandedEvent()->Add(this, &CIDEValuesPane::Expanded);
-	mpMenu = OMalloc<CMenuContainer>(pWindow, pTheme);
+	OMallocHeld<CMenuContainer>(mpMenu, pWindow, pTheme);
 	mpMenu->GetOpeningEvent()->Add(this, &CIDEValuesPane::MenuOpening);
 	mpMenu->GetItemClickEvent()->Add(this, &CIDEValuesPane::MenuItemClicked);
 	mpTable->SetContextMenu(mpMenu);

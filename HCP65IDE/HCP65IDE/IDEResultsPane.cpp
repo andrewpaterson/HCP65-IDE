@@ -122,7 +122,7 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	maszRowFiles.Init();
 	muiLastRowFile = MAX_SIZE;
 
-	mpTree = OMalloc<CTreeContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CTreeContainer>(mpTree, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpTree->SetAlignment(CSH_Stretch, CSV_Top);
 	mpTree->GetShowingEvent()->Add(this, &CIDEResultsPane::NodeShowing);
 	mpTree->GetActivationEvent()->Add(this, &CIDEResultsPane::ResultActivated);
@@ -139,14 +139,14 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	//Typing finds a row, as in every tree.  Asked for after the escape action above is added, so that one is called
 	//first and can leave the keys here when escape only ends a find (ReturnToEditor).
 	mpTree->SetTypeToFind(true);
-	mpScrollPane = OMalloc<CScrollPane>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CScrollPane>(mpScrollPane, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpScrollPane->SetContent(mpTree);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	//The selected result's code, right of the tree.
-	mpPreview = OMalloc<CCodePreview>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetDimFont(), mpcContent->GetCodeFamily());
-	mpLocationPreview = OMalloc<CIDELocationPreview>(mpcContent, mpPreview);
-	mpSplit = OMalloc<CSplitContainer>(mpcContent->GetWindow(), mpcContent->GetTheme(), true);
+	OMallocHeld<CCodePreview>(mpPreview, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetDimFont(), mpcContent->GetCodeFamily());
+	OMallocHeld<CIDELocationPreview>(mpLocationPreview, mpcContent, mpPreview);
+	OMallocHeld<CSplitContainer>(mpSplit, mpcContent->GetWindow(), mpcContent->GetTheme(), true);
 	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpSplit->SetComponents(mpScrollPane, mpPreview);
 	mpSplit->SetShare(IDE_RESULTS_TREE_SHARE);
@@ -154,8 +154,8 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	mpTree->GetSelectionEvent()->Add(this, &CIDEResultsPane::ResultSelected);
 
 	//The toolbar, down the left.
-	mpCommands = OMalloc<CCommandSet>();
-	mpToolbar = OMalloc<CToolbar>(mpcContent->GetWindow(), mpcContent->GetTheme(), true);
+	OMallocHeld<CCommandSet>(mpCommands);
+	OMallocHeld<CToolbar>(mpToolbar, mpcContent->GetWindow(), mpcContent->GetTheme(), true);
 	mpToolbar->SetAlignment(CSH_Left, CSV_Stretch);
 	if (mpcSource->RerunsResults())
 	{
@@ -167,7 +167,7 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	AddCommand("Results.CollapseAll", "Collapse All", ITI_CollapseAll, &CIDEResultsPane::CollapseAll, &CIDEResultsPane::HasResults, NULL);
 
 	//The tree's context menu.  Its keys are the tree's own actions above: the commands only show them.
-	mpMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CMenuContainer>(mpMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpMenu->AddItem(CreateCommand("Results.JumpToSource", "Jump to Source", "F4", ITI_Count, &CIDEResultsPane::JumpToSource, &CIDEResultsPane::HasSelectedRow, NULL));
 	mpMenu->AddItem(CreateCommand("Results.Copy", "Copy", "Control+C", ITI_Count, &CIDEResultsPane::CopySelectedRow, &CIDEResultsPane::HasSelectedRow, NULL));
 	if (mpcSource->ExcludesResults())
@@ -188,7 +188,7 @@ void CIDEResultsPane::Init(CIDEContent* pcContent, CIDEResultsSource* pcSource, 
 	mpMenu->AddItem(mpCommands->Find("Results.CollapseAll"));
 	mpTree->SetContextMenu(mpMenu);
 
-	mpPanel = OMalloc<CGridContainer>(mpcContent->GetWindow());
+	OMallocHeld<CGridContainer>(mpPanel, mpcContent->GetWindow());
 	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpToolbar, 0, 0, 1, 1, 0, 1);
 	mpPanel->AddComponent(mpSplit, 1, 0, 1, 1, 1, 1);
@@ -412,7 +412,7 @@ void CIDEResultsPane::UpdateEmpty(void)
 	{
 		if (mpEmptyLabel.IsNull())
 		{
-			mpEmptyLabel = OMalloc<CLabel>(mpcContent->GetWindow(), mpcContent->GetDimFont(), szText.Text());
+			OMallocHeld<CLabel>(mpEmptyLabel, mpcContent->GetWindow(), mpcContent->GetDimFont(), szText.Text());
 			mpEmptyLabel->SetAlignment(CSH_Center, CSV_Center);
 		}
 		else
@@ -1873,7 +1873,7 @@ bool CIDEResultsPane::ShowExport(void)
 
 	szMessage.Init("Export the ");
 	AppendIDECount(&szMessage, uiRows, " row shown, as text.", " rows shown, as text.");
-	mpExportDialog = OMalloc<CMessageDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Export Results", szMessage.Text());
+	OMallocHeld<CMessageDialog>(mpExportDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Export Results", szMessage.Text());
 	mpExportDialog->GetDialog()->SetOKCaption("Save to File...");
 	mpExportDialog->GetDialog()->AddExtraButton("Copy to Clipboard");
 	bSave = mpExportDialog->Show();
@@ -1891,7 +1891,7 @@ bool CIDEResultsPane::ShowExport(void)
 	else if (bSave)
 	{
 		szChosen.Init();
-		mpExportChooser = OMalloc<CFileChooser>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Export to Text File", true, "", asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+		OMallocHeld<CFileChooser>(mpExportChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Export to Text File", true, "", asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 		if (mpExportChooser->Show())
 		{
 			szChosen.Append(mpExportChooser->GetChosen());

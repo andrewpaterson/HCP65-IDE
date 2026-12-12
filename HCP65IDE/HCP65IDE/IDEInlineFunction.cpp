@@ -2282,7 +2282,7 @@ bool CIDEInlineFunction::ShowInline(void)
 
 	szMessage.Init("Inline ");
 	szMessage.Append(sInlining.sSignature.szName);
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	aszModes[0] = "All calls, and take the function out";
 	aszModes[1] = "All calls, and keep the function";

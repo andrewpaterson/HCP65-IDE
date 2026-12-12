@@ -426,7 +426,7 @@ void CIDEConfigurations::ShowEditDialog(void)
 		return;
 	}
 	pcWorkspace = mpcContent->GetWorkspace();
-	mpDialog = OMalloc<CIDERunConfigurationsDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), pcWorkspace, mszRunConfiguration.Text());
+	OMallocHeld<CIDERunConfigurationsDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), pcWorkspace, mszRunConfiguration.Text());
 	if (mpcContent->GetScript()->GetVariables()->szRunEdits != NULL)
 	{
 		mpDialog->ApplyEdits(mpcContent->GetScript()->GetVariables()->szRunEdits);
@@ -501,7 +501,7 @@ char* CIDEConfigurations::GetRunConfigurationName(void) { return mszRunConfigura
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComboBox> CIDEConfigurations::CreateConfigurationBox(void)
 {
-	mpConfigurations = OMalloc<CComboBox>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CComboBox>(mpConfigurations, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpConfigurations->SetAlignment(CSH_Left, CSV_Center);
 	mpConfigurations->SetToolTip("Solution Configurations");
 	mpConfigurations->GetSelectionEvent()->Add(this, &CIDEConfigurations::ConfigurationChosen);
@@ -511,7 +511,7 @@ Ptr<CComboBox> CIDEConfigurations::CreateConfigurationBox(void)
 
 Ptr<CComboBox> CIDEConfigurations::CreatePlatformBox(void)
 {
-	mpPlatforms = OMalloc<CComboBox>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CComboBox>(mpPlatforms, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpPlatforms->SetAlignment(CSH_Left, CSV_Center);
 	mpPlatforms->SetToolTip("Solution Platforms");
 	mpPlatforms->GetSelectionEvent()->Add(this, &CIDEConfigurations::ConfigurationChosen);

@@ -1687,7 +1687,7 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 	szMessage.Init("Delete '");
 	szMessage.Append(sDeletion.szName);
 	szMessage.Append("'?");
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Safe Delete");
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Safe Delete");
 	mpDialog->GetForm()->AddText(szMessage.Text(), false);
 	if (sDeletion.uiInactive > 0)
 	{
@@ -1744,7 +1744,7 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 		szMessage.Append("' has ");
 		AppendUsages(&sDeletion, &szMessage);
 		szMessage.Append(".");
-		mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Usages Detected");
+		OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Usages Detected");
 		mpDialog->GetForm()->AddText(szMessage.Text(), false);
 		mpDialog->AddExtraButton("View Usages");
 		mpDialog->SetOKCaption("Delete Anyway");

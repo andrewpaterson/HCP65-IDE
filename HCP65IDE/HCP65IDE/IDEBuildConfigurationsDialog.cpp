@@ -113,7 +113,7 @@ void CIDEBuildConfigurationsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLoo
 
 	szTitle.Init("Build Configurations: ");
 	szTitle.Append(pcSolution->GetName());
-	mpDialog = OMalloc<CDialog>(pOwner, psLook, szTitle.Text());
+	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle.Text());
 	szTitle.Kill();
 	mpDialog->SetResizable(IDE_BUILD_DIALOG_WIDTH / 2, IDE_BUILD_DIALOG_HEIGHT / 2);
 	//The body is made first: it makes the component that has the keys when the dialog opens.
@@ -310,19 +310,19 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	psLook = mpDialog->GetLook();
 
 	sInsets.Init(0, 0);
-	mpList = OMalloc<CListContainer>(pWindow, psLook->pcTheme);
+	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
 	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
-	mpScrollPane = OMalloc<CScrollPane>(pWindow, psLook->pcTheme);
+	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScrollPane->SetDesiredSize(IDE_BUILD_DIALOG_LIST_WIDTH, -1);
 
-	mpAdd = OMalloc<CButton>(pWindow, psLook->pcTheme, "Add");
+	OMallocHeld<CButton>(mpAdd, pWindow, psLook->pcTheme, "Add");
 	mpAdd->SetAlignment(CSH_Left, CSV_Center);
-	mpRemove = OMalloc<CButton>(pWindow, psLook->pcTheme, "Remove");
+	OMallocHeld<CButton>(mpRemove, pWindow, psLook->pcTheme, "Remove");
 	mpRemove->SetAlignment(CSH_Left, CSV_Center);
-	mpCleanUp = OMalloc<CButton>(pWindow, psLook->pcTheme, IDE_BUILD_DIALOG_CLEAN_UP);
+	OMallocHeld<CButton>(mpCleanUp, pWindow, psLook->pcTheme, IDE_BUILD_DIALOG_CLEAN_UP);
 	mpCleanUp->SetAlignment(CSH_Left, CSV_Center);
 	pButtons = OMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
@@ -347,7 +347,7 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 
 	mpName = mpDialog->CreateField();
 	mpToolchain = mpDialog->GetForm()->CreateLabel("", false);
-	mpProject = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
+	OMallocHeld<CComboBox>(mpProject, pWindow, psLook->pcTheme);
 	mpProject->SetAlignment(CSH_Stretch, CSV_Center);
 	mpNote = mpDialog->GetForm()->CreateLabel("", true);
 	mpError = mpDialog->GetForm()->CreateLabel("", false);
@@ -382,7 +382,7 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 			pForm->SetDesiredSize(-1, pForm->GetRequiredSize().y);
 		}
 	}
-	mpFormPane = OMalloc<CScrollPane>(pWindow, psLook->pcTheme);
+	OMallocHeld<CScrollPane>(mpFormPane, pWindow, psLook->pcTheme);
 	mpFormPane->SetContent(maForms.Get(BOK_NumKinds));
 	mpFormPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpFormPane->SetBesideBar(true);  //Nothing under the vertical bar: it would hide the drop-downs' arrows.

@@ -237,7 +237,7 @@ bool CIDEFindInFiles::CreateFind(bool bReplace)
 	GetInitialDirectory(&szDirectory);
 
 	//A tab for each scope there is to choose, saying what it would look in now.
-	mpDialog = OMalloc<CFindInFilesDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), bReplace ? "Replace in Files" : "Find in Files", this, mpcContent->GetMatchFont(), mpcContent->GetCodeFamily());
+	OMallocHeld<CFindInFilesDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), bReplace ? "Replace in Files" : "Find in Files", this, mpcContent->GetMatchFont(), mpcContent->GetCodeFamily());
 	muiDialogScopes = CIDEScope::ListOffered(mpcContent, maeDialogScopes);
 	cScope.Init();
 	for (i = 0; i < muiDialogScopes; i++)
@@ -395,7 +395,7 @@ bool CIDEFindInFiles::FindChooseDirectory(const char* szDirectory, CChars* pszDe
 	//The chooser starts in the folder of the file it is given.
 	szStart.Init(szDirectory);
 	cFileUtil.AppendToPath(&szStart, "x");
-	mpDirectoryChooser = OMalloc<CFileChooser>(mpDialog->GetDialog()->GetWindow(), mpcContent->GetDialogLook(), "Choose Directory", false, szStart.Text(), (SFileChooserType*)NULL, 0, mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+	OMallocHeld<CFileChooser>(mpDirectoryChooser, mpDialog->GetDialog()->GetWindow(), mpcContent->GetDialogLook(), "Choose Directory", false, szStart.Text(), (SFileChooserType*)NULL, 0, mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 	szStart.Kill();
 	mpDirectoryChooser->SetChoosesFolder();
 	bChosen = mpDirectoryChooser->Show();

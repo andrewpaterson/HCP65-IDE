@@ -58,7 +58,7 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	maszWasExported.Init();
 	miShown = -1;
 
-	mpSolution = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
+	OMallocHeld<CComboBox>(mpSolution, pWindow, psLook->pcTheme);
 	mpSolution->SetAlignment(CSH_Left, CSV_Center);
 	pcWorkspace = pcContent->GetWorkspace();
 	uiNumSolutions = pcWorkspace ? pcWorkspace->NumSolutions() : 0;
@@ -91,9 +91,9 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	}
 	sSettings.Kill();
 
-	mpTestData = OMalloc<CTextField>(pWindow, psLook->pcTheme, "");
+	OMallocHeld<CTextField>(mpTestData, pWindow, psLook->pcTheme, "");
 	mpTestData->SetAlignment(CSH_Stretch, CSV_Center);
-	mpExported = OMalloc<CTextField>(pWindow, psLook->pcTheme, "");
+	OMallocHeld<CTextField>(mpExported, pWindow, psLook->pcTheme, "");
 	mpExported->SetAlignment(CSH_Stretch, CSV_Center);
 	if (maiSolutions.NumElements() > 0)
 	{
@@ -106,7 +106,7 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 		mpSolution->SetEnabled(false);
 	}
 
-	mpBody = OMalloc<CForm>(pWindow, psLook);
+	OMallocHeld<CForm>(mpBody, pWindow, psLook);
 	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
 	mpBody->AddRow("Solution:", mpSolution);
 	mpBody->AddRow(NULL, mpBody->CreateLabel("Files, ; between, relative to the solution's folder (*, ?, a folder ending in /):", true));

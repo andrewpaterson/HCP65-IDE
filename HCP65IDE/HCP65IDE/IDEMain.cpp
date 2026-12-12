@@ -63,8 +63,7 @@ bool RunIDE(CNativeWindowFactory* pcFactory, CNativeInput* pcInput, CArrayChars*
 	gcObjects.DisableValidation();
 
 	//The app (its window, content and input) is held by the root while it runs.
-	pApp = OMalloc<CIDEApp>();
-	ORoot()->Add(pApp);
+	pApp = OMallocHeldByRoot<CIDEApp>();
 	pApp->Setup(pcFactory, pcInput, "../../../CommonLibraries/Libraries/WinInputLib/xml", paszSolutions);
 	bResult = pApp->Run();
 	ORoot()->Remove(pApp);

@@ -1524,7 +1524,7 @@ bool CIDEExtractClass::ShowExtract(int iKind)
 		return false;
 	}
 	szMessage.Insert(0, (iKind == IDE_EXTRACT_SUPERCLASS) ? "Extract Superclass from " : ((iKind == IDE_EXTRACT_INTERFACE) ? "Extract Interface from " : "Extract Class from "));
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	mpsShown = &sMove;
 	miShownKind = iKind;

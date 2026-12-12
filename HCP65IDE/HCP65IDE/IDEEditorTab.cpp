@@ -78,13 +78,13 @@ void CIDEEditorTab::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 
 	mpWindow = pWindow;
 	mcListings.Init();
-	mpCodeEditor = OMalloc<CCodeEditor>(pWindow, pTheme, pFamily, szText);
+	OMallocHeld<CCodeEditor>(mpCodeEditor, pWindow, pTheme, pFamily, szText);
 	mpCodeEditor->SetGlyphColumn(true);
 	mpCodeEditor->SetIconColumns(IDE_GUTTER_ICON_COLUMNS);
 	//The editor fills the view so a press right of the text, or below it, is in the editor: the caret goes to the
 	//nearest text, the end of the line or of the last line, as IntelliJ's.
 	mpCodeEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpZones = OMalloc<CLineZones>(mpCodeEditor, pTheme, pTitleFont, pFamily, IDE_LISTING_BACKGROUND, IDE_LISTING_TEXT);
+	OMallocHeld<CLineZones>(mpZones, mpCodeEditor, pTheme, pTitleFont, pFamily, IDE_LISTING_BACKGROUND, IDE_LISTING_TEXT);
 	mpEditor = mpCodeEditor->GetTextArea();
 	SetIDEEditorCode(mpEditor, szFileName);
 	mpEditor->SetTiledText(true);
@@ -94,19 +94,19 @@ void CIDEEditorTab::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 	//The selected text's other occurrences in the file are highlighted, as IntelliJ's are.
 	mpEditor->SetHighlightOccurrences(true);
 	mpEditor->SetSelectionRanges(this);
-	mpPane = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpPane, pWindow, pTheme);
 	mpPane->SetContent(mpCodeEditor);
 	mpPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	//The page: a strip over the code and one under it, each no height until it is given something.
-	mpTopStrip = OMalloc<CFillContainer>(pWindow);
+	OMallocHeld<CFillContainer>(mpTopStrip, pWindow);
 	mpTopStrip->SetAlignment(CSH_Stretch, CSV_Top);
-	mpView = OMalloc<CFillContainer>(pWindow);
+	OMallocHeld<CFillContainer>(mpView, pWindow);
 	mpView->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpView->AddComponent(mpPane);
-	mpBottomStrip = OMalloc<CFillContainer>(pWindow);
+	OMallocHeld<CFillContainer>(mpBottomStrip, pWindow);
 	mpBottomStrip->SetAlignment(CSH_Stretch, CSV_Bottom);
-	mpHolder = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpHolder, pWindow);
 	mpHolder->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpHolder->AddComponent(mpTopStrip, 0, 0, 1, 1, 1, 0);
 	mpHolder->AddComponent(mpView, 0, 1, 1, 1, 1, 1);
@@ -540,7 +540,7 @@ void CIDEEditorTab::ShowBreadcrumbs(CIDEContent* pcContent, bool bShown)
 {
 	if (bShown && mpBreadcrumbs.IsNull())
 	{
-		mpBreadcrumbs = OMalloc<CIDEBreadcrumbs>(pcContent, this);
+		OMallocHeld<CIDEBreadcrumbs>(mpBreadcrumbs, pcContent, this);
 		SetBottomBar(mpBreadcrumbs->GetComponent());
 	}
 	else if (!bShown && mpBreadcrumbs.IsNotNull())
@@ -555,7 +555,7 @@ void CIDEEditorTab::ShowStickyLines(CIDEContent* pcContent, bool bShown)
 {
 	if (bShown && mpStickyLines.IsNull())
 	{
-		mpStickyLines = OMalloc<CIDEStickyLines>(pcContent, this);
+		OMallocHeld<CIDEStickyLines>(mpStickyLines, pcContent, this);
 	}
 	else if (!bShown && mpStickyLines.IsNotNull())
 	{
@@ -586,7 +586,7 @@ Ptr<CIDEMarkdownPreview> CIDEEditorTab::MakePreview(CIDEContent* pcContent, EIDE
 	if (mpPreview.IsNull())
 	{
 		mpHolder->RemoveComponent(mpView);
-		mpPreview = OMalloc<CIDEMarkdownPreview>(pcContent, mpEditor, mpPane, mpView, eLayout);
+		OMallocHeld<CIDEMarkdownPreview>(mpPreview, pcContent, mpEditor, mpPane, mpView, eLayout);
 		mpHolder->AddComponent(mpPreview->GetHolder(), 0, 1, 1, 1, 1, 1);
 	}
 	return mpPreview;

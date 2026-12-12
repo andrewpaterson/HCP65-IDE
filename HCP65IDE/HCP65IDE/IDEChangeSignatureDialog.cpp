@@ -69,7 +69,7 @@ void CIDEChangeSignatureDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, C
 	}
 	miSelected = (masRows.NumElements() > 0) ? 0 : -1;
 
-	mpDialog = OMalloc<CDialog>(pOwner, psLook, "Change Signature");
+	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Change Signature");
 	mpDialog->SetResizable(IDE_SIGNATURE_DIALOG_WIDTH / 2, IDE_SIGNATURE_DIALOG_HEIGHT / 2);
 	//The body is made first: it makes the component that has the keys when the dialog opens.
 	pBody = CreateBody();
@@ -239,7 +239,7 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 	pTop->AddRow("Return type", mpReturn);
 
 	//The parameters: a row each, edited where they are.
-	mpTable = OMalloc<CTable>(pWindow, psLook->pcTheme);
+	OMallocHeld<CTable>(mpTable, pWindow, psLook->pcTheme);
 	mpTable->AddColumn("Type", TCK_Text, 3);
 	mpTable->AddColumn("Name", TCK_Text, 2);
 	mpTable->AddColumn("Default value", TCK_Text, 2);

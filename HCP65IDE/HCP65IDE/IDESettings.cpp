@@ -507,22 +507,22 @@ void CIDESettings::ShowDialog(void)
 	bool			bOK;
 
 	pWindow = mpcContent->GetWindow();
-	mpDialog = OMalloc<CSettingsDialog>(pWindow, mpcContent->GetDialogLook());
-	mpKeymapPage = OMalloc<CKeymapPage>(mpDialog->GetDialog(), mpcContent->GetCommands(), pWindow->GetComponentInput(), gasIDEKeymapGroups, sizeof(gasIDEKeymapGroups) / sizeof(gasIDEKeymapGroups[0]), this);
+	OMallocHeld<CSettingsDialog>(mpDialog, pWindow, mpcContent->GetDialogLook());
+	OMallocHeld<CKeymapPage>(mpKeymapPage, mpDialog->GetDialog(), mpcContent->GetCommands(), pWindow->GetComponentInput(), gasIDEKeymapGroups, sizeof(gasIDEKeymapGroups) / sizeof(gasIDEKeymapGroups[0]), this);
 	mpDialog->AddPage(mpKeymapPage);
-	mpTemplatesPage = OMalloc<CIDEFileTemplatesPage>(mpcContent, mpDialog->GetDialog());
+	OMallocHeld<CIDEFileTemplatesPage>(mpTemplatesPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpTemplatesPage);
-	mpDuplicatesPage = OMalloc<CIDEDuplicatesPage>(mpcContent, mpDialog->GetDialog());
+	OMallocHeld<CIDEDuplicatesPage>(mpDuplicatesPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpDuplicatesPage);
-	mpRefactoringPage = OMalloc<CIDERefactoringPage>(mpcContent, mpDialog->GetDialog());
+	OMallocHeld<CIDERefactoringPage>(mpRefactoringPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpRefactoringPage);
-	mpSolutionPage = OMalloc<CIDESolutionPage>(mpcContent, mpDialog->GetDialog());
+	OMallocHeld<CIDESolutionPage>(mpSolutionPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpSolutionPage);
-	mpClaudePage = OMalloc<CIDEClaudePage>(mpcContent, mpDialog->GetDialog());
+	OMallocHeld<CIDEClaudePage>(mpClaudePage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpClaudePage);
-	mpEditorPage = OMalloc<CIDEEditorPage>(mpcContent, mpDialog->GetDialog());
+	OMallocHeld<CIDEEditorPage>(mpEditorPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpEditorPage);
-	mpTodoPage = OMalloc<CIDETodoPage>(mpcContent, mpDialog->GetDialog());
+	OMallocHeld<CIDETodoPage>(mpTodoPage, mpcContent, mpDialog->GetDialog());
 	mpDialog->AddPage(mpTodoPage);
 	if (mpcContent->GetScript()->GetVariables()->szKeymapEdits != NULL)
 	{

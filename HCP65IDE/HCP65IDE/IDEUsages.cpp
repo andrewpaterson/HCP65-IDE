@@ -462,7 +462,7 @@ void CIDEUsages::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEUsages::CreatePane(SDockPlace* psPlace)
 {
-	mpTabs = OMalloc<CIDEResultsTabs>(mpcContent, this, "Find Usages");
+	OMallocHeld<CIDEResultsTabs>(mpTabs, mpcContent, this, "Find Usages");
 	mpSearch = AsIDEUsagesSearch(mpTabs->AddSearch());
 	mpUsagesTool = mpcContent->GetDock()->AddPane(IDE_USAGES_ID, "Find Usages", NULL, mpTabs->GetComponent(), DPK_Tool, psPlace);
 }
@@ -659,7 +659,7 @@ bool CIDEUsages::ShowUsagesPopup(void)
 
 	if (mpPopup.IsNull())
 	{
-		mpPopup = OMalloc<CIDEChooser>(mpcContent);
+		OMallocHeld<CIDEChooser>(mpPopup, mpcContent);
 		mpPopup->GetButtonClickEvent()->Add(this, &CIDEUsages::PopupFindWindow);
 	}
 	uiUsages = msPopupFound.asUsages.NumElements();
@@ -1211,7 +1211,7 @@ bool CIDEUsages::ShowSettings(void)
 		cFileUtil.RemoveLastFromPath(&szDirectory);
 	}
 
-	mpSettingsDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Find Usages Settings");
+	OMallocHeld<CDialog>(mpSettingsDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Find Usages Settings");
 	pScope = mpSettingsDialog->AddComboBox("Scope:", aszScopes, uiScopes, iSelected);
 	pDirectory = mpSettingsDialog->AddTextField("Directory:", szDirectory.Text());
 	pDeclarations = mpSettingsDialog->AddCheckBox("Include declarations", mbDeclarations);
@@ -1265,7 +1265,7 @@ void CIDEUsages::OpenScopeMenu(void)
 
 	if (mpScopeMenu.IsNull())
 	{
-		mpScopeMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+		OMallocHeld<CMenuContainer>(mpScopeMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 		mpScopeMenu->GetItemClickEvent()->Add(this, &CIDEUsages::ScopeMenuClicked);
 	}
 	mpScopeMenu->RemoveAllItems();

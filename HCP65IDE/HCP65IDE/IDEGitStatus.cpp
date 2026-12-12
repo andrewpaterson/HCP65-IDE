@@ -490,10 +490,10 @@ bool CIDEGitStatus::ShowChange(Ptr<CIDEEditorTab> pTab, size uiLine)
 	pLabel = OMalloc<CLabel>(pWindow, mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), szSummary.Text());
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	szSummary.Kill();
-	mpShowDiffButton = OMalloc<CButton>(pWindow, mpcContent->GetTheme(), "Show Diff");
+	OMallocHeld<CButton>(mpShowDiffButton, pWindow, mpcContent->GetTheme(), "Show Diff");
 	mpShowDiffButton->SetAlignment(CSH_Right, CSV_Center);
 	mpShowDiffButton->GetClickEvent()->Add(this, &CIDEGitStatus::ShowDiffClicked);
-	mpRollbackButton = OMalloc<CButton>(pWindow, mpcContent->GetTheme(), "Rollback");
+	OMallocHeld<CButton>(mpRollbackButton, pWindow, mpcContent->GetTheme(), "Rollback");
 	mpRollbackButton->SetAlignment(CSH_Right, CSV_Center);
 	mpRollbackButton->GetClickEvent()->Add(this, &CIDEGitStatus::RollbackClicked);
 	pGrid->AddComponent(pLabel, 0, 0, 1, 1, 1, 0);
@@ -792,7 +792,7 @@ void CIDEGitStatus::ShowQueuedChange(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CLabel> CIDEGitStatus::CreateBranchLabel(void)
 {
-	mpBranchLabel = OMalloc<CLabel>(mpcContent->GetWindow(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), "");
+	OMallocHeld<CLabel>(mpBranchLabel, mpcContent->GetWindow(), mpcContent->GetFontColours()->GetFont(mpcContent->GetTheme()->GetColour(TC_Icon)), "");
 	mpBranchLabel->SetAlignment(CSH_Right, CSV_Center);
 	mpBranchLabel->SetToolTip("The Git branch checked out");
 	return mpBranchLabel;

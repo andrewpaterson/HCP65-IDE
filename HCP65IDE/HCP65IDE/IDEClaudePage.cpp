@@ -49,21 +49,21 @@ void CIDEClaudePage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	psLook = pDialog->GetLook();
 	pAskClaude = pcContent->GetAskClaude();
 
-	mpDirectory = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
+	OMallocHeld<CComboBox>(mpDirectory, pWindow, psLook->pcTheme);
 	for (i = 0; i < ICD_NumDirectories; i++)
 	{
 		mpDirectory->AddItem(GetIDEClaudeDirectoryText((EIDEClaudeDirectory)i));
 	}
 	mpDirectory->Select((int32)pAskClaude->GetDirectorySetting());
 	mpDirectory->SetAlignment(CSH_Stretch, CSV_Center);
-	mpFolder = OMalloc<CTextField>(pWindow, psLook->pcTheme, pAskClaude->GetFolderSetting());
+	OMallocHeld<CTextField>(mpFolder, pWindow, psLook->pcTheme, pAskClaude->GetFolderSetting());
 	mpFolder->SetAlignment(CSH_Stretch, CSV_Center);
-	mpBrowse = OMalloc<CButton>(pWindow, psLook->pcTheme, "...");
+	OMallocHeld<CButton>(mpBrowse, pWindow, psLook->pcTheme, "...");
 	mpBrowse->SetAlignment(CSH_Right, CSV_Center);
 	mpBrowse->GetClickEvent()->Add(this, &CIDEClaudePage::BrowseClicked);
 	mpChooser = NULL;
 
-	mpBody = OMalloc<CForm>(pWindow, psLook);
+	OMallocHeld<CForm>(mpBody, pWindow, psLook);
 	mpBody->SetRowGap(SETTINGS_PAGE_ROW_GAP);
 	mpBody->AddRow("Claude Code is started in:", mpDirectory);
 	iFolderRow = mpBody->AddRow("Folder:", mpFolder);
@@ -210,7 +210,7 @@ void CIDEClaudePage::ChooseFolder(void)
 
 	//The chooser starts in the folder of the file it is given.
 	cFileUtil.AppendToPath(&szStart, "x");
-	mpChooser = OMalloc<CFileChooser>(mpDialog->GetWindow(), mpcContent->GetDialogLook(), "Choose Folder", false, szStart.Text(), (SFileChooserType*)NULL, 0, mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+	OMallocHeld<CFileChooser>(mpChooser, mpDialog->GetWindow(), mpcContent->GetDialogLook(), "Choose Folder", false, szStart.Text(), (SFileChooserType*)NULL, 0, mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 	szStart.Kill();
 	mpChooser->SetChoosesFolder();
 	if (mpChooser->Show())

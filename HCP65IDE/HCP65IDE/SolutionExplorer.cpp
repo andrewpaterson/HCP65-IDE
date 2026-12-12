@@ -56,10 +56,10 @@ void CSolutionExplorer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpProjectIcon = CJewelImageGenerator::CreateFolder(pTheme->GetColour(TC_Accent), &cFormat);
 	mpSolutionIcon = CJewelImageGenerator::CreateFile(SOLUTION_EXPLORER_SOLUTION_COLOUR, &cFormat);
 
-	mpTree = OMalloc<CTreeContainer>(pWindow, pTheme);
+	OMallocHeld<CTreeContainer>(mpTree, pWindow, pTheme);
 	mpTree->SetAlignment(CSH_Stretch, CSV_Top);
 	mpTree->SetTypeToFind(true);
-	mpScrollPane = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
 	mpScrollPane->SetContent(mpTree);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 

@@ -135,7 +135,7 @@ bool CIDESolutions::ShowOpenSolutionDialog(void)
 	bool	bResult;
 
 	bResult = false;
-	mpFileChooser = OMalloc<CFileChooser>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Open Project/Solution", false, GetStartupFile(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+	OMallocHeld<CFileChooser>(mpFileChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Open Project/Solution", false, GetStartupFile(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 	if (mpFileChooser->Show())
 	{
 		szChosen.Init(mpFileChooser->GetChosen());
@@ -169,7 +169,7 @@ bool CIDESolutions::ShowAddSolutionDialog(void)
 	bool	bResult;
 
 	bResult = false;
-	mpFileChooser = OMalloc<CFileChooser>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Add Solution", false, GetStartupFile(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
+	OMallocHeld<CFileChooser>(mpFileChooser, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Add Solution", false, GetStartupFile(), asTypes, sizeof(asTypes) / sizeof(SFileChooserType), mpcContent->GetFolderIcon(), mpcContent->GetFileIcon());
 	if (mpFileChooser->Show())
 	{
 		szChosen.Init(mpFileChooser->GetChosen());
@@ -1036,7 +1036,7 @@ void CIDESolutions::OpenQueuedSolution(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutions::CreateExplorerPane(SDockPlace* psPlace)
 {
-	mpExplorer = OMalloc<CSolutionExplorer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CSolutionExplorer>(mpExplorer, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpExplorer->SetBoldColours(mpcContent->GetBoldColours());
 	mpExplorer->GetTree()->GetActivationEvent()->Add(this, &CIDESolutions::ExplorerActivated);
 	mpExplorer->GetTree()->SetContextMenu(CreateExplorerMenu());
@@ -1053,7 +1053,7 @@ void CIDESolutions::CreateExplorerPane(SDockPlace* psPlace)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMenuContainer> CIDESolutions::CreateExplorerMenu(void)
 {
-	mpExplorerMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CMenuContainer>(mpExplorerMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.SetStartupSolution"));
 	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.SetStartupProject"));
 	mpExplorerMenu->AddItem(mpcContent->GetCommands()->Find("Explorer.RemoveSolution"));
@@ -1319,7 +1319,7 @@ void CIDESolutions::AddFileItems(Ptr<CMenuContainer> pFile)
 	pFile->AddItem(pCommands->Find("File.OpenSolution"));
 	pFile->AddItem(pCommands->Find("File.AddSolution"));
 	pFile->AddItem(pCommands->Find("File.CloseSolution"));
-	mpRecentMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CMenuContainer>(mpRecentMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	pFile->AddItem("Recent Solutions", NULL, mpRecentMenu);
 	pFile->AddItem(pCommands->Find("File.ClearRecentSolutions"));
 	ShowRecentMenu();

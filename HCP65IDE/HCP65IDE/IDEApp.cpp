@@ -193,7 +193,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		pTick->SetSnapshot(getenv("HCP65_IDE_SNAPSHOT"), (getenv("HCP65_IDE_SNAPSHOT_TICKS") != NULL) ? atoi(getenv("HCP65_IDE_SNAPSHOT_TICKS")) : 30);
 	}
 	pBackground = OMalloc<CClearCanvasDraw>(0);  //Coloured once the content has made the theme.
-	mpWindow = OMalloc<CWindow>("HCP65 IDE", pcNativeFactory, pTick, pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+	OMallocHeld<CWindow>(mpWindow, "HCP65 IDE", pcNativeFactory, pTick, pBackground, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 
 	//Only what changed is drawn.  HCP65_IDE_VERIFY_REDRAW checks every partial paint against drawing all of the window
 	//and logs where they differ, for finding a component that changes without being invalidated.
@@ -219,7 +219,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		mpWindow->GetClipboard()->SetDetached(true);
 	}
 
-	mpContent = OMalloc<CIDEContent>();
+	OMallocHeld<CIDEContent>(mpContent);
 	//A scripted run doesn't save the window layout (or the open solution) for the next time, unless HCP65_IDE_SAVE_LAYOUT
 	//says to: a check that saves it is checking that.
 	mpContent->SetKeepSettings(!IsIDEScriptedRun() || (getenv("HCP65_IDE_SAVE_LAYOUT") != NULL));
@@ -254,7 +254,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		mpWindow->SetWindowSize(iWidth, iHeight);
 		mpContent->GetScript()->RunStartup(paszSolutions);
 
-		mpInput = OMalloc<CInput>((CNativeInput*)NULL);
+		OMallocHeld<CInput>(mpInput, (CNativeInput*)NULL);
 		mbValid = mpInput->Read((char*)szInputDirectory);
 		//A scripted run has the platform's keyboard and mouse but takes no input from them: what is typed while its window
 		//has the focus would go into the files it edits, and a check saves them.
@@ -266,7 +266,7 @@ bool CIDEApp::Setup(CNativeWindowFactory* pcNativeFactory, CNativeInput* pcNativ
 		{
 			mpInput->AddNativeInput(pcNativeInput);
 		}
-		mpInputSource = OMalloc<CWindowInputSource>(mpInput);
+		OMallocHeld<CWindowInputSource>(mpInputSource, mpInput);
 		mcComponentInput.Init(&mpInputSource, &mpWindow);
 		mbInputs = true;
 		mcComponentInput.AddKeyboards();

@@ -69,14 +69,14 @@ void CIDEMarkdownPreview::Init(CIDEContent* pcContent, Ptr<CTextArea> pEditor, P
 
 	pWindow = pcContent->GetWindow();
 	pTheme = pcContent->GetTheme();
-	mpView = OMalloc<CRichView>(pWindow, pTheme, pcContent->GetPreviewFamily(), pcContent->GetCodeFamily());
+	OMallocHeld<CRichView>(mpView, pWindow, pTheme, pcContent->GetPreviewFamily(), pcContent->GetCodeFamily());
 	mpView->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpSplit = OMalloc<CSplitContainer>(pWindow, pTheme, true);
+	OMallocHeld<CSplitContainer>(mpSplit, pWindow, pTheme, true);
 	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	//The three layouts' buttons, at the right of the bar.
-	mpCommands = OMalloc<CCommandSet>();
-	mpToolbar = OMalloc<CToolbar>(pWindow, pTheme, false);
+	OMallocHeld<CCommandSet>(mpCommands);
+	OMallocHeld<CToolbar>(mpToolbar, pWindow, pTheme, false);
 	mpToolbar->SetAlignment(CSH_Stretch, CSV_Center);
 	mpToolbar->AddStretch();
 	pCommand = mpCommands->Add("Preview.EditorOnly", "Editor Only", "", pcContent->GetToolIcon(ITI_EditorOnly), this, &CIDEMarkdownPreview::ShowEditorOnly);
@@ -89,7 +89,7 @@ void CIDEMarkdownPreview::Init(CIDEContent* pcContent, Ptr<CTextArea> pEditor, P
 	pCommand->SetCheckedCheck(this, &CIDEMarkdownPreview::IsPreviewOnly);
 	mpToolbar->AddCommand(pCommand, pcContent->GetToolIcon(ITI_PreviewOnly, true));
 
-	mpHolder = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpHolder, pWindow);
 	mpHolder->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpHolder->AddComponent(mpToolbar, 0, 0, 1, 1, 1, 0);
 	mpHolder->AddComponent(mpSplit, 0, 1, 1, 1, 1, 1);

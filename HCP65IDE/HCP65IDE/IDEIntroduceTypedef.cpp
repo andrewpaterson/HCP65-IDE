@@ -1182,7 +1182,7 @@ bool CIDEIntroduceTypedef::ShowIntroduce(void)
 	}
 
 	mpsShown = &sTypedef;
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Introduce Typedef");
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Introduce Typedef");
 	mpNameField = mpDialog->AddTextField("Name:", "");
 	pLabel = mpDialog->GetForm()->CreateLabel(sTypedef.szType.Text(), true);
 	mpDialog->AddEditor("Type:", pLabel);

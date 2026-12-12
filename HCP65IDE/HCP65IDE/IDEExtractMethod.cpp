@@ -1531,7 +1531,7 @@ bool CIDEExtractMethod::ChooseDuplicates(CArrayIDEExtractDuplicates* papsDuplica
 	size					i;
 	bool					bOK;
 
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Duplicates Detected");
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Duplicates Detected");
 	szText.Init();
 	szText.Append((uint32)papsDuplicates->NumElements())->Append((papsDuplicates->NumElements() == 1) ? " other place in the file is written the same.  Make it a call too?" :
 																								  " other places in the file are written the same.  Make them calls too?");
@@ -2123,7 +2123,7 @@ bool CIDEExtractMethod::ShowExtract(void)
 	}
 
 	mpsShown = &sExtraction;
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Extract Method");
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Extract Method");
 	mpNameField = mpDialog->AddTextField("Name:", "");
 	szText.Init();
 	AppendSignature(&sExtraction, "...", true, &szText);

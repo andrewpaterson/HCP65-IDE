@@ -1151,7 +1151,7 @@ bool CIDEInlineVariable::ShowInlineConstant(bool* pbConstant)
 	}
 	szMessage.Init("Inline ");
 	szMessage.Append(sInlining.szName);
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szMessage.Text());
 	szMessage.Kill();
 	aszModes[0] = "All uses, and take the constant out";
 	aszModes[1] = "This use only";

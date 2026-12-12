@@ -49,21 +49,21 @@ void CIDEBuildPane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFo
 {
 	PreInit();
 
-	mpOutput = OMalloc<CTextArea>(pWindow, pTheme, pOutputFamily, "");
+	OMallocHeld<CTextArea>(mpOutput, pWindow, pTheme, pOutputFamily, "");
 	mpOutput->SetEditable(false);
 	mpOutput->SetTiledText(true);
 	mpOutput->SetColour(sOutputColour);
 	mpOutput->SetAlignment(CSH_Left, CSV_Top);
-	mpPane = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpPane, pWindow, pTheme);
 	mpPane->SetContent(mpOutput);
 	mpPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	msProgress = pTheme->GetColour(TC_Accent);
 	mbMessageColours = false;
 	msError = 0;
 	msWarning = 0;
-	mpProgress = OMalloc<CProgressBar>(pWindow, pTheme->GetColour(TC_Separator), msProgress, IDE_BUILD_PROGRESS_HEIGHT);
+	OMallocHeld<CProgressBar>(mpProgress, pWindow, pTheme->GetColour(TC_Separator), msProgress, IDE_BUILD_PROGRESS_HEIGHT);
 	mpProgress->SetAlignment(CSH_Stretch, CSV_Bottom);
-	mpPanel = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpPanel, pWindow);
 	mpPanel->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPanel->AddComponent(mpPane, 0, 0, 1, 1, 1, 1);
 	mpPanel->AddComponent(mpProgress, 0, 1, 1, 1, 1, 0);

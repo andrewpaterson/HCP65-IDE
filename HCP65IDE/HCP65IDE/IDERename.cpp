@@ -475,7 +475,7 @@ bool CIDERename::ShowRename(void)
 		szPrompt.Append(sTarget.uiOverrides == 1 ? " override" : " overrides");
 	}
 	szPrompt.Append(" to:");
-	mpRenameDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Rename");
+	OMallocHeld<CDialog>(mpRenameDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Rename");
 	mpRenameField = mpRenameDialog->AddTextField(szPrompt.Text(), sTarget.szName.Text());
 	mpRenameField->SelectAll();
 	if (sTarget.uiFamily > 0)

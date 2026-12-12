@@ -48,7 +48,7 @@ void CIDEBreadcrumbs::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 
 	//The strip is as high as a crumb whether or not it has any, so the code doesn't move as the caret does.
 	pMeasure = OMalloc<CButton>(pcContent->GetWindow(), pcContent->GetTheme(), BL_Flat, Ptr<CImageCel>(), "Crumb");
-	mpRow = OMalloc<CGridContainer>(pcContent->GetWindow());
+	OMallocHeld<CGridContainer>(mpRow, pcContent->GetWindow());
 	mpRow->SetAlignment(CSH_Stretch, CSV_Center);
 	mpRow->SetDesiredSize(-1, pMeasure->GetDesiredSize().y);
 	PostInit();
@@ -270,19 +270,19 @@ void CIDEStickyLines::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 	mbShown = false;
 
 	//The lines, in the code's font over the editor's colour, with a line under them to part them from the code.
-	mpText = OMalloc<CTextArea>(pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily(), "");
+	OMallocHeld<CTextArea>(mpText, pcContent->GetWindow(), pcContent->GetTheme(), pcContent->GetCodeFamily(), "");
 	mpText->SetEditable(false);
 	mpText->SetSelectable(false);
 	mpText->SetTiledText(true);
 	mpText->SetColour(pcContent->GetTheme()->GetColour(TC_Text));
 	mpText->SetAlignment(CSH_Stretch, CSV_Top);
-	mpGap = OMalloc<CFillContainer>(pcContent->GetWindow());
+	OMallocHeld<CFillContainer>(mpGap, pcContent->GetWindow());
 	mpGap->SetDesiredSize(0, 1);
 	pLine = OMalloc<CCanvas>(pcContent->GetWindow(), OMalloc<CClearCanvasDraw>(pcContent->GetTheme()->GetColour(TC_Separator)));
 	pLine->SetDesiredSize(-1, 1);
 	pLine->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpRows = OMalloc<CGridContainer>(pcContent->GetWindow());
+	OMallocHeld<CGridContainer>(mpRows, pcContent->GetWindow());
 	mpRows->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpRows->AddComponent(mpGap, 0, 0);
 	mpRows->AddComponent(mpText, 1, 0, 1, 1, 1, 1);
@@ -291,7 +291,7 @@ void CIDEStickyLines::Init(CIDEContent* pcContent, CIDEEditorTab* pcTab)
 
 	pBackground = OMalloc<CCanvas>(pcContent->GetWindow(), OMalloc<CClearCanvasDraw>(pcContent->GetTheme()->GetColour(TC_Editor)));
 	pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpPanel = OMalloc<CFillContainer>(pcContent->GetWindow());
+	OMallocHeld<CFillContainer>(mpPanel, pcContent->GetWindow());
 	mpPanel->SetAlignment(CSH_Stretch, CSV_Top);
 	mpPanel->AddComponent(pBackground);
 	mpPanel->AddComponent(mpRows);

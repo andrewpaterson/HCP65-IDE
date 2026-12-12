@@ -2588,7 +2588,7 @@ bool CIDEIntroduceVariable::ShowIntroduce(int iKind)
 		{
 			if (mpChooser.IsNull())
 			{
-				mpChooser = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+				OMallocHeld<CMenuContainer>(mpChooser, mpcContent->GetWindow(), mpcContent->GetTheme());
 				mpChooser->GetItemClickEvent()->Add(this, &CIDEIntroduceVariable::ChooserClicked);
 			}
 			mpChooser->RemoveAllItems();

@@ -170,7 +170,7 @@ bool CIDEQuickDefinition::ShowQuickDefinition(void)
 		}
 		if (mpDefinitions.IsNull())
 		{
-			mpDefinitions = OMalloc<CIDEChooser>(mpcContent);
+			OMallocHeld<CIDEChooser>(mpDefinitions, mpcContent);
 		}
 		mpDefinitions->Begin(szTitle.Text(), false, true, NULL);
 		mpDefinitions->SetSelectName(true);

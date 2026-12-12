@@ -147,11 +147,11 @@ void CIDETodo::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDETodo::CreatePane(SDockPlace* psPlace)
 {
-	mpProjectPane = OMalloc<CIDEResultsPane>(mpcContent, this, "TODO items", false);
+	OMallocHeld<CIDEResultsPane>(mpProjectPane, mpcContent, this, "TODO items", false);
 	mpProjectPane->AddViewCommands();
-	mpFilePane = OMalloc<CIDEResultsPane>(mpcContent, this, "TODO items", false);
+	OMallocHeld<CIDEResultsPane>(mpFilePane, mpcContent, this, "TODO items", false);
 	mpFilePane->AddViewCommands();
-	mpTabs = OMalloc<CTabbedContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CTabbedContainer>(mpTabs, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpProjectTab = mpTabs->AddTab("Project", mpProjectPane->GetComponent());
 	mpFileTab = mpTabs->AddTab("Current File", mpFilePane->GetComponent());

@@ -1827,9 +1827,9 @@ void CIDEMoveNamespace::ShowMove(void)
 	szTitle.Init("Move ");
 	GetIDEScopedName(sMove.szKey.Text(), &szTitle);
 	szTitle.Append(" to Namespace");
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
 	szTitle.Kill();
-	mpNamespaceField = OMalloc<CCompletionField>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, sMove.szNamespace.Text());
+	OMallocHeld<CCompletionField>(mpNamespaceField, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, sMove.szNamespace.Text());
 	mpNamespaceField->SetColumns(10);
 	mpNamespaceField->SetAlignment(CSH_Stretch, CSV_Center);
 	mpDialog->AddEditor("Namespace (empty for the global one):", mpNamespaceField);

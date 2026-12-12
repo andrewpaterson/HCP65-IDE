@@ -34,8 +34,8 @@ void CIDEOutputMenu::Init(CIDEContent* pcContent, Ptr<CTextArea> pText)
 	PreInit();
 	mpcContent = pcContent;
 	mpText = pText;
-	mpCommands = OMalloc<CCommandSet>();
-	mpMenu = OMalloc<CMenuContainer>(mpcContent->GetWindow(), mpcContent->GetTheme());
+	OMallocHeld<CCommandSet>(mpCommands);
+	OMallocHeld<CMenuContainer>(mpMenu, mpcContent->GetWindow(), mpcContent->GetTheme());
 	mpMenu->AddItem(mpcContent->GetCommands()->Find("Edit.Copy"));
 	AddOwnCommand("Output.CopyAll", "Copy All", "", this, &CIDEOutputMenu::CopyAllClicked)->SetEnabledCheck(this, &CIDEOutputMenu::HasText);
 	mpMenu->AddItem(mpcContent->GetCommands()->Find("Edit.SelectAll"));

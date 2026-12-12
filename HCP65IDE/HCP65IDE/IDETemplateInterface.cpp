@@ -1088,7 +1088,7 @@ bool CIDETemplateInterface::Show(void)
 	mpsShown = &sInterface;
 	szText.Init("What ");
 	szText.Append(sInterface.szTemplate)->Append(" Needs of Its Parameters");
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szText.Text());
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szText.Text());
 	szText.Kill();
 	for (i = 0; i < sInterface.aszMemberNames.NumElements(); i++)
 	{

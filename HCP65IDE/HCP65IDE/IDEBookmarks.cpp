@@ -181,7 +181,7 @@ void CIDEBookmarks::CreatePane(SDockPlace* psPlace)
 {
 	Ptr<CCommand>	pCommand;
 
-	mpPane = OMalloc<CIDEResultsPane>(mpcContent, this, "bookmarks", false);
+	OMallocHeld<CIDEResultsPane>(mpPane, mpcContent, this, "bookmarks", false);
 	mpPane->AddViewCommands();
 	pCommand = mpPane->GetCommands()->Add("Bookmarks.Remove", "Remove Bookmark", "Delete", Ptr<CImageCel>(), this, &CIDEBookmarks::RemoveSelectedBookmark);
 	pCommand->SetEnabledCheck(this, &CIDEBookmarks::CanRemoveSelectedBookmark);
@@ -344,7 +344,7 @@ bool CIDEBookmarks::ToggleMnemonicBookmark(void)
 	}
 	if (mpPrompt.IsNull())
 	{
-		mpPrompt = OMalloc<CPromptPopup>(mpcContent->GetWindow(), mpcContent->GetDialogLook());
+		OMallocHeld<CPromptPopup>(mpPrompt, mpcContent->GetWindow(), mpcContent->GetDialogLook());
 		mpPrompt->GetAcceptedEvent()->Add(this, &CIDEBookmarks::MnemonicAccepted);
 	}
 	mpPrompt->Open(sPosition, pTab->GetEditor(), "Mnemonic (0-9, A-Z):", "");

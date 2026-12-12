@@ -154,7 +154,7 @@ void CIDEDuplicates::AddEditItems(Ptr<CMenuContainer> pMenu)
 //////////////////////////////////////////////////////////////////////////
 void CIDEDuplicates::CreatePane(SDockPlace* psPlace)
 {
-	mpPane = OMalloc<CIDEResultsPane>(mpcContent, this, "duplicates", true);
+	OMallocHeld<CIDEResultsPane>(mpPane, mpcContent, this, "duplicates", true);
 	mpPane->AddViewCommands();
 	mpTool = mpcContent->GetDock()->AddPane(IDE_DUPLICATES_ID, "Duplicates", NULL, mpPane->GetComponent(), DPK_Tool, psPlace);
 }
@@ -265,7 +265,7 @@ bool CIDEDuplicates::ShowDialog(void)
 		cFileUtil.RemoveLastFromPath(&szDirectory);
 	}
 
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Find Duplicates");
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Find Duplicates");
 	pWhat = mpDialog->GetForm()->CreateLabel(mcSearch.GetWhat(), true);  //The dialog's: one of the main window's isn't drawn in it.
 	mpDialog->AddEditor("Of:", pWhat);
 	pScope = mpDialog->AddComboBox("Scope:", aszScopes, uiScopes, iSelected);

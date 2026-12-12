@@ -79,8 +79,8 @@ void CIDERunning::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDERunning::CreatePane(SDockPlace* psPlace)
 {
-	mpRunPane = OMalloc<CIDEBuildPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text));
-	mpRunMenu = OMalloc<CIDEOutputMenu>(mpcContent, mpRunPane->GetOutputArea());
+	OMallocHeld<CIDEBuildPane>(mpRunPane, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text));
+	OMallocHeld<CIDEOutputMenu>(mpRunMenu, mpcContent, mpRunPane->GetOutputArea());
 	mpRunMenu->AddSeparator();
 	mpRunMenu->AddOwnCommand("Output.ClearAll", "Clear All", "", this, &CIDERunning::ClearOutput);
 	mpRunMenu->AddSeparator();

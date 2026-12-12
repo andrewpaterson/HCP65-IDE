@@ -52,7 +52,7 @@ void CIDEMessageOutput::Init(CIDEContent* pcContent, Ptr<CIDEBuildPane> pPane, c
 	pOutput->GetDoubleClickEvent()->Add(this, &CIDEMessageOutput::DoubleClicked);
 	mpJumpAction = pOutput->AddInputAction(CIC_JumpToSource, this, &CIDEMessageOutput::JumpToSource);
 
-	mpMenu = OMalloc<CIDEOutputMenu>(mpcContent, pOutput);
+	OMallocHeld<CIDEOutputMenu>(mpMenu, mpcContent, pOutput);
 	mpMenu->AddSeparator();
 	mpMenu->AddOwnCommand("Output.JumpToSource", "Jump to Source", "F4", this, &CIDEMessageOutput::JumpToSource)->SetEnabledCheck(this, &CIDEMessageOutput::IsOnMessage);
 	mpMenu->AddSeparator();

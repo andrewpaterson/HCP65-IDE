@@ -398,7 +398,7 @@ bool CIDEChangeSignature::ShowChangeSignature(void)
 	}
 
 	bResult = false;
-	mpSignatureDialog = OMalloc<CIDEChangeSignatureDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), this, &sSignature);
+	OMallocHeld<CIDEChangeSignatureDialog>(mpSignatureDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), this, &sSignature);
 	if (mpcContent->GetScript()->GetVariables()->szSignatureEdits != NULL)
 	{
 		mpSignatureDialog->ApplyEdits(mpcContent->GetScript()->GetVariables()->szSignatureEdits);

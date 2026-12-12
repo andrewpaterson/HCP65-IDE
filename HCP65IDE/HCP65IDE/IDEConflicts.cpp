@@ -71,7 +71,7 @@ bool CIDEConflicts::ShowConflicts(CArrayChars* paszConflicts)
 	size		i;
 	bool		bContinue;
 
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Problems Detected");
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Problems Detected");
 	for (i = 0; (i < paszConflicts->NumElements()) && (i < IDE_SIGNATURE_CONFLICTS_SHOWN); i++)
 	{
 		mpDialog->GetForm()->AddText(paszConflicts->GetText(i), false);

@@ -69,9 +69,9 @@ void CIDEIndexing::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEIndexing::CreatePane(SDockPlace* psPlace)
 {
-	mpPane = OMalloc<CIDEBuildPane>(mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text));
+	OMallocHeld<CIDEBuildPane>(mpPane, mpcContent->GetWindow(), mpcContent->GetTheme(), mpcContent->GetCodeFamily(), mpcContent->GetTheme()->GetColour(TC_Text));
 	mpPane->SetMessageColours(mpcContent->GetTheme()->GetColour(TC_Failure), mpcContent->GetTheme()->GetColour(TC_Warning));
-	mpMessages = OMalloc<CIDEMessageOutput>(mpcContent, mpPane, "indexing problems");
+	OMallocHeld<CIDEMessageOutput>(mpMessages, mpcContent, mpPane, "indexing problems");
 	mpTool = mpcContent->GetDock()->AddPane(IDE_INDEXING_ID, "Indexing", NULL, mpPane->GetComponent(), DPK_Tool, psPlace);
 }
 
