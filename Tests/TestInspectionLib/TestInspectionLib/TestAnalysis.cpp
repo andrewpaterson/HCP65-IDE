@@ -182,6 +182,47 @@ int CTank::Drip(void) { return 2; }\n");
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A symbol an unused check would report is left out when conditional
+// code names it at a place the index has nothing for: code this
+// configuration leaves out (HCP65IDE's RefactoringGapsPlan.txt C1:
+// CCPPPreprocessor::AddNumberDefine's calls were all in a file that is
+// "#ifdef _WIN32" from its first line, read in a GCC configuration).  A
+// name in the comment or the string there doesn't count, nor one outside
+// an #if; the summary counts them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestAnalysisConditionalNames(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "UnusedLibraryFunction");
+	cText.AddWritten("Output/Conditional/Lib.cpp", "\
+#ifndef __LIB_H__\n\
+#define __LIB_H__\n\
+int Floating(void) { return 1; }\n\
+int Sinking(void) { return 2; }\n\
+int Drifting(void) { return 3; }\n\
+#ifdef NOT_DEFINED_HERE\n\
+//Sinking isn't called here.\n\
+int Use(void) { return Floating() + Text(\"Sinking\"); }\n\
+#endif\n\
+#endif\n");
+
+	AssertString("\
+Output/Conditional/Lib.cpp:4:5: note: [UnusedLibraryFunction] Sinking() is a library's and nothing in this solution calls it.  If no other solution does, delete it (Safe Delete).\n\
+Output/Conditional/Lib.cpp:5:5: note: [UnusedLibraryFunction] Drifting() is a library's and nothing in this solution calls it.  If no other solution does, delete it (Safe Delete).\n\
+Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
+  UnusedLibraryFunction (review): 2\n\
+Left out of the unused checks, named in code this configuration leaves out: 1\n", cText.Run(&sz));
+	AssertSize(1, cText.mcAnalysis.NumLeftOutConditional());
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each check's count is kept beside the first solution, its extension
 // replaced by .analysis, and read back by the next run.
 //
@@ -311,6 +352,7 @@ void TestAnalysis(void)
 	TestAnalysisSuppression();
 	TestAnalysisRoot();
 	TestAnalysisUnparsedNames();
+	TestAnalysisConditionalNames();
 	TestAnalysisCounts();
 	TestAnalysisCancel();
 

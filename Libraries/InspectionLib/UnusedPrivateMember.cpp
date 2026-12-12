@@ -99,7 +99,7 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 				continue;
 			}
 		}
-		if (pcAnalysis->IsNamedUnparsed(pcSymbol))
+		if (pcAnalysis->IsNamedUnseen(pcSymbol))
 		{
 			continue;
 		}

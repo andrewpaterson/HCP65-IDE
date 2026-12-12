@@ -90,7 +90,7 @@ void CUnusedEnumerator::Inspect(CAnalysis* pcAnalysis)
 		GetEnumKey(iEnum, &szEnum);
 		iFirst = mcFirsts.Get(szEnum.Text(), -1);
 		szEnum.Kill();
-		if (((iEnum >= 0) && (iFirst == (int32)i)) || pcAnalysis->IsNamedUnparsed(pcEnumerator))
+		if (((iEnum >= 0) && (iFirst == (int32)i)) || pcAnalysis->IsNamedUnseen(pcEnumerator))
 		{
 			continue;
 		}

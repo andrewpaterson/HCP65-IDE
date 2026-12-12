@@ -426,6 +426,14 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 		cLastCounts.Kill();
 		szSolution.Kill();
 		szCounts.Kill();
+		//Which configuration each solution was read in: what one leaves out, another uses (RefactoringGapsPlan.txt C1).
+		for (i = 0; i < paszSolutions->NumElements(); i++)
+		{
+			szSolution.Init();
+			cFileUtil.GetFileName(&szSolution, paszSolutions->GetText(i));
+			szOutput.Append("Read ")->Append(szSolution)->Append(" in ")->Append(cIndex.GetSolutionConfiguration(i) ? cIndex.GetSolutionConfiguration(i) : "no configuration")->AppendNewLine();
+			szSolution.Kill();
+		}
 		fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
 		szOutput.Kill();
 		cAnalysis.Kill();

@@ -54,8 +54,11 @@ protected:
 	CArrayInt					maiSuppressed;		//Each inspection's suppressed findings.
 	CArrayChars					maszUnparsed;		//The units that didn't parse: no check sees their code.
 	CMapStringInt				mcUnparsedNames;	//Every name those units have (FindUnparsedNames), found when first asked for
-	bool						mbUnparsedNames;	//(IsNamedUnparsed).
+	bool						mbUnparsedNames;	//(IsNamedUnseen).
 	CMapStringInt				mcLeftOut;			//The symbols the unused checks left out for being named there, by key.
+	CMapStringInt				mcConditionalNames;	//Every name in conditional code that the index has no place for
+	bool						mbConditionalNames;	//(FindConditionalNames), found when first asked for, and the symbols
+	CMapStringInt				mcLeftOutConditional;	//left out for being named there (IsNamedUnseen).
 	CMapStringInt				mcProgramFiles;		//The files of the solution's programs (AddProgramFile); the rest are libraries'.
 	CWorkspaceIndex*			mpcWorkspace;		//The projects, their include directories and the files' texts (SetWorkspace): the
 	CWorkspaceFileTexts*		mpcTexts;			//includes checks need them, and do nothing without them.
@@ -72,9 +75,11 @@ public:
 			void					AddInspection(CInspection* pcInspection);
 			void					AddUnparsed(const char* szFileName);
 			void					FindUnparsedNames(CMapStringInt* pcDest);
-			bool					IsNamedUnparsed(CCPPIndexSymbol* pcSymbol, CCPPIndexSymbol* pcWith = NULL);
+			void					FindConditionalNames(CMapStringInt* pcDest);
+			bool					IsNamedUnseen(CCPPIndexSymbol* pcSymbol, CCPPIndexSymbol* pcWith = NULL);
 			size					NumLeftOut(void);
-			bool					IsUnparsedName(CCPPIndexSymbol* pcSymbol);
+			size					NumLeftOutConditional(void);
+			bool					IsUnseenName(CMapStringInt* pcNames, CCPPIndexSymbol* pcSymbol);
 			void					AddProgramFile(const char* szFileName);
 			void					SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* pcTexts);
 			bool					IsProgramFile(const char* szFileName);

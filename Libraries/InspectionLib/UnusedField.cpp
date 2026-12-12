@@ -76,7 +76,7 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 			continue;
 		}
 		iUses = CAnalysis::GetUses(pcField, -1);
-		if ((iUses & ANALYSIS_USE_READ) || pcAnalysis->IsNamedUnparsed(pcField))
+		if ((iUses & ANALYSIS_USE_READ) || pcAnalysis->IsNamedUnseen(pcField))
 		{
 			continue;
 		}

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C2, D2
-Next: C1, C3, D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1, C2, D2
+Next: C3, D1, D3, D4
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -171,6 +171,12 @@ C1. Unused in one configuration.  CCPPPreprocessor::AddNumberDefine has 13 calls
     checks count the name as text in the regions the configuration leaves out (CCPPIndex has the inactive regions;
     Safe Delete's "Search for text occurrences" already reads them), as a reason to leave the symbol out;
     (b) hcp65index -analyse says which configuration it read each solution in, in the summary.
+    Built 2026-12-12.  (a) The index doesn't keep the regions left out (I was wrong that it does), so
+    CAnalysis::FindConditionalNames reads the projects' files: a name in the code of a line inside an #if that
+    isn't an include guard, where the index has no place.  The unused checks leave such a symbol out
+    (CAnalysis::IsNamedUnseen, which A1(b)'s IsNamedUnparsed became) and the summary counts them.  On
+    TestCppCompilerLib.sln, read in Debug|GCC-x64: 595 for review became 592, AddNumberDefine among the three.
+    (b) "Read TestCppCompilerLib.sln in Debug|GCC-x64" after the summary.  Test: TestAnalysisConditionalNames.
 
 C2. A documentation reference isn't a use to Analyse but is to Safe Delete.  InvalidCPPNameCharacter (front-end.md:124)
     and IRI_Memcpy (the IDE's own design/analysis.md:542, which says it is kept on purpose).  Safe Delete refused

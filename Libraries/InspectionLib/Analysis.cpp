@@ -125,6 +125,9 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	mcUnparsedNames.Init();
 	mbUnparsedNames = false;
 	mcLeftOut.Init();
+	mcConditionalNames.Init();
+	mbConditionalNames = false;
+	mcLeftOutConditional.Init();
 	mcProgramFiles.Init();
 	mpcWorkspace = NULL;
 	mpcTexts = NULL;
@@ -145,6 +148,8 @@ void CAnalysis::Kill(void)
 
 	SafeKill(mpcIncludeGraph);
 	mcProgramFiles.Kill();
+	mcLeftOutConditional.Kill();
+	mcConditionalNames.Kill();
 	mcLeftOut.Kill();
 	mcUnparsedNames.Kill();
 	maszUnparsed.Kill();
@@ -310,43 +315,55 @@ void CAnalysis::FindUnparsedNames(CMapStringInt* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a symbol a check found unused is named in a unit that didn't
-// parse (and pcWith too, if given: a parameter with its function).  What
-// such a unit does with it isn't in the index, so it may be used there:
-// an unused check asks this last, of what it would report, and leaves
-// the symbol out.  Each one left out is counted for the summary
-// (NumLeftOut; HCP65IDE's RefactoringGapsPlan.txt A1: three functions
-// defined and called in such a unit were reported unused, and deleted).
+// Whether a symbol a check found unused is named where the index doesn't
+// see (and pcWith too, if given: a parameter with its function): in a
+// unit that didn't parse, or in conditional code at a place the index has
+// nothing for, which is code this configuration leaves out
+// (FindConditionalNames).  What is there may use it, so an unused check
+// asks this last, of what it would report, and leaves the symbol out.
+// Each one left out is counted for the summary (NumLeftOut,
+// NumLeftOutConditional; HCP65IDE's RefactoringGapsPlan.txt A1 and C1:
+// three functions defined and called in a unit that didn't parse, and one
+// with its 13 calls inside "#ifdef _WIN32", were reported unused).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CAnalysis::IsNamedUnparsed(CCPPIndexSymbol* pcSymbol, CCPPIndexSymbol* pcWith)
+bool CAnalysis::IsNamedUnseen(CCPPIndexSymbol* pcSymbol, CCPPIndexSymbol* pcWith)
 {
-	if (maszUnparsed.NumElements() == 0)
+	if (maszUnparsed.NumElements() > 0)
 	{
-		return false;
+		if (!mbUnparsedNames)
+		{
+			FindUnparsedNames(&mcUnparsedNames);
+			mbUnparsedNames = true;
+		}
+		if (IsUnseenName(&mcUnparsedNames, pcSymbol) && (!pcWith || IsUnseenName(&mcUnparsedNames, pcWith)))
+		{
+			mcLeftOut.Put(pcSymbol->mszKey.Text(), 1);
+			return true;
+		}
 	}
-	if (!mbUnparsedNames)
+	if (!mbConditionalNames)
 	{
-		FindUnparsedNames(&mcUnparsedNames);
-		mbUnparsedNames = true;
+		FindConditionalNames(&mcConditionalNames);
+		mbConditionalNames = true;
 	}
-	if (!IsUnparsedName(pcSymbol) || (pcWith && !IsUnparsedName(pcWith)))
+	if (IsUnseenName(&mcConditionalNames, pcSymbol) && (!pcWith || IsUnseenName(&mcConditionalNames, pcWith)))
 	{
-		return false;
+		mcLeftOutConditional.Put(pcSymbol->mszKey.Text(), 1);
+		return true;
 	}
-	mcLeftOut.Put(pcSymbol->mszKey.Text(), 1);
-	return true;
+	return false;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the units that didn't parse have the symbol's own name: a
-// function's without its class or its parameters ("Add" of
-// "CList<T>::Add(int)"), another's as GetLocalName gives it.
+// Whether pcNames has the symbol's own name: a function's without its
+// class or its parameters ("Add" of "CList<T>::Add(int)"), another's as
+// GetLocalName gives it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CAnalysis::IsUnparsedName(CCPPIndexSymbol* pcSymbol)
+bool CAnalysis::IsUnseenName(CMapStringInt* pcNames, CCPPIndexSymbol* pcSymbol)
 {
 	CChars	szName;
 	size	uiName;
@@ -355,13 +372,151 @@ bool CAnalysis::IsUnparsedName(CCPPIndexSymbol* pcSymbol)
 
 	if (!IsCPPFunctionKind(pcSymbol->meKind))
 	{
-		return mcUnparsedNames.Get(GetLocalName(pcSymbol), 0) == 1;
+		return pcNames->Get(GetLocalName(pcSymbol), 0) == 1;
 	}
 	uiName = FindFunctionName(pcSymbol->mszKey.Text(), &uiOpen);
 	szName.Init(pcSymbol->mszKey.Text(), uiName, uiOpen);
-	bNamed = mcUnparsedNames.Get(szName.Text(), 0) == 1;
+	bNamed = pcNames->Get(szName.Text(), 0) == 1;
 	szName.Kill();
 	return bNamed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every name in conditional code that the index has no place for, added
+// to pcDest (initialised).  Conditional code is the lines inside an #if,
+// #ifdef or #ifndef that isn't an include guard; where this configuration
+// compiles them the index has their names, so a name it has no place for
+// is, nearly always, in a part the configuration leaves out (the index
+// doesn't keep which lines those were).  Comments and strings aren't
+// read, nor the directives' own lines.  The files are the solution's
+// projects' (SetWorkspace), or without a workspace the index's under the
+// root.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::FindConditionalNames(CMapStringInt* pcDest)
+{
+	CArrayChars		aszLines;
+	CArrayInt		aiGuards;
+	CChars			szWord;
+	const char*		szFileName;
+	const char*		sz;
+	const char*		szLine;
+	const char*		szStart;
+	size			uiFiles;
+	size			uiFile;
+	size			uiLine;
+	size			uiOpen;
+	bool			bComment;
+	bool			bGuard;
+	char			cQuote;
+
+	uiFiles = mpcWorkspace ? mpcWorkspace->NumProjectFiles() : mpcIndex->NumFiles();
+	for (uiFile = 0; uiFile < uiFiles; uiFile++)
+	{
+		if (IsCancelled())
+		{
+			return;
+		}
+		szFileName = mpcWorkspace ? mpcWorkspace->GetProjectFile(uiFile) : mpcIndex->GetFileName(uiFile);
+		aszLines.Init();
+		if ((!mpcWorkspace && !IsAnalysed(szFileName)) || !CSourceLines::Read(szFileName, &aszLines))
+		{
+			aszLines.Kill();
+			continue;
+		}
+		aiGuards.Init();
+		uiOpen = 0;
+		bComment = false;
+		for (uiLine = 0; uiLine < aszLines.NumElements(); uiLine++)
+		{
+			szLine = aszLines.GetText(uiLine);
+			sz = szLine;
+			while ((*sz == ' ') || (*sz == '\t'))
+			{
+				sz++;
+			}
+			if (!bComment && (*sz == '#'))
+			{
+				sz++;
+				while ((*sz == ' ') || (*sz == '\t'))
+				{
+					sz++;
+				}
+				szWord.Init();
+				while (CTextNavigation::IsWordChar(*sz))
+				{
+					szWord.Append(*sz);
+					sz++;
+				}
+				if (szWord.Equals("if") || szWord.Equals("ifdef") || szWord.Equals("ifndef"))
+				{
+					bGuard = szWord.Equals("ifndef") && IsIncludeGuard(&aszLines, uiLine, aiGuards.NumElements() == 0);
+					aiGuards.Add(bGuard ? 1 : 0);
+					uiOpen += bGuard ? 0 : 1;
+				}
+				else if (szWord.Equals("endif") && (aiGuards.NumElements() > 0))
+				{
+					uiOpen -= (aiGuards.GetValue(aiGuards.NumElements() - 1) == 1) ? 0 : 1;
+					aiGuards.RemoveTail();
+				}
+				szWord.Kill();
+				continue;
+			}
+
+			//The line's code: past comments and strings.  Read outside conditional code too, for a /* left open.
+			while (*sz != '\0')
+			{
+				if (bComment)
+				{
+					bComment = !((sz[0] == '*') && (sz[1] == '/'));
+					sz += bComment ? 1 : 2;
+				}
+				else if ((sz[0] == '/') && (sz[1] == '/'))
+				{
+					break;
+				}
+				else if ((sz[0] == '/') && (sz[1] == '*'))
+				{
+					bComment = true;
+					sz += 2;
+				}
+				else if ((*sz == '"') || (*sz == '\''))
+				{
+					cQuote = *sz;
+					for (sz++; (*sz != '\0') && (*sz != cQuote); sz++)
+					{
+						if ((sz[0] == '\\') && (sz[1] != '\0'))
+						{
+							sz++;
+						}
+					}
+					sz += (*sz == cQuote) ? 1 : 0;
+				}
+				else if (CTextNavigation::IsWordChar(*sz))
+				{
+					szStart = sz;
+					while (CTextNavigation::IsWordChar(*sz))
+					{
+						sz++;
+					}
+					if ((uiOpen > 0) && ((*szStart < '0') || (*szStart > '9')) && (mpcIndex->FindSymbolAt(szFileName, (int)uiLine, (int)(szStart - szLine)) == NULL))
+					{
+						szWord.Init(szStart, 0, (size)(sz - szStart));
+						pcDest->Put(szWord.Text(), 1);
+						szWord.Kill();
+					}
+				}
+				else
+				{
+					sz++;
+				}
+			}
+		}
+		aiGuards.Kill();
+		aszLines.Kill();
+	}
 }
 
 
@@ -374,6 +529,18 @@ bool CAnalysis::IsUnparsedName(CCPPIndexSymbol* pcSymbol)
 size CAnalysis::NumLeftOut(void)
 {
 	return mcLeftOut.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many they left out for being named in conditional code the index
+// has no place in.
+//
+//////////////////////////////////////////////////////////////////////////
+size CAnalysis::NumLeftOutConditional(void)
+{
+	return mcLeftOutConditional.NumElements();
 }
 
 
@@ -1729,6 +1896,12 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 			pszDest->Append((int32)NumLeftOut());
 			pszDest->AppendNewLine();
 		}
+	}
+	if (NumLeftOutConditional() > 0)
+	{
+		pszDest->Append("Left out of the unused checks, named in code this configuration leaves out: ");
+		pszDest->Append((int32)NumLeftOutConditional());
+		pszDest->AppendNewLine();
 	}
 }
 

@@ -207,6 +207,7 @@ public:
 	void			SetThreads(int iThreads);
 	virtual void	Reset(void);
 	char*			GetConfiguration(void);
+	const char*		GetSolutionConfiguration(size uiSolution);
 	void			AddDefaultSystemDirectories(void);
 	bool			IsMissingGCCDirectories(void) const;
 	void			SetLibc65Directory(const char* szDirectory);
@@ -281,7 +282,6 @@ protected:
 	CProject*				GetProject(size uiProject);
 	CArrayChars*			FindGCCDirectories(void);
 	CVcxConfiguration*		GetProjectConfiguration(size uiProject);
-	const char*				GetSolutionConfiguration(size uiSolution);
 	CBuildConfiguration*	FindBuildConfiguration(size uiSolution);
 	void					AddCompilerDefines(CVcxConfiguration* pcConfiguration, CConfig* pcConfig);
 	void					AddGCCDefines(CConfig* pcConfig);

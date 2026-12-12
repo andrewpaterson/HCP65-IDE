@@ -315,10 +315,20 @@ Delete refused both, rightly for the second, which a page says is kept on purpos
 
 A unit that didn't parse has no places in the index, so what it uses looks unused.  The checks that report a
 symbol unused (UnusedFunction and UnusedLibraryFunction, UnusedPrivateMember, UnusedParameter, UnusedField,
-UnusedEnumerator and UnusedResult) ask [`CAnalysis::IsNamedUnparsed`] last, of what they would report: it is true
+UnusedEnumerator and UnusedResult) ask [`CAnalysis::IsNamedUnseen`] last, of what they would report: it is true
 when such a unit's text has the symbol's name ([`CAnalysis::FindUnparsedNames`], read once;
-[`CAnalysis::IsUnparsedName`] takes a function's name from its key), the check leaves the symbol out, and the
-summary's count ([`CAnalysis::NumLeftOut`]) says how many were.  A parameter is left out only when the unit has
+[`CAnalysis::IsUnseenName`] takes a function's name from its key), the check leaves the symbol out, and the
+summary's count ([`CAnalysis::NumLeftOut`]) says how many were.
+
+Code the configuration leaves out is the same gap (RefactoringGapsPlan.txt C1: `CCPPPreprocessor::AddNumberDefine`
+has 13 calls, all in a file that is `#ifdef _WIN32` from its first line, and the run read a GCC configuration).
+The index doesn't keep which lines were left out, so [`CAnalysis::FindConditionalNames`] reads the projects' files
+and takes each name in the code of a line inside an `#if` that isn't an include guard, where the index has no
+place for it ([`CCPPIndex::FindSymbolAt`]): compiled conditional code has places, so what is left is nearly all
+left-out code.  [`CAnalysis::IsNamedUnseen`] asks it second and counts apart
+([`CAnalysis::NumLeftOutConditional`]).  It costs a read of every project file, once a run, and only when a check
+has something to report.  `hcp65index -analyse` prints each solution's configuration after the summary
+([`CWorkspaceIndex::GetSolutionConfiguration`]), as the answer depends on it.  A parameter is left out only when the unit has
 its function's name too.  Before 2026-12-12 only the field and enumerator checks did this, without a count:
 `CCPPTokeniser::Floating`, defined and called in `CppTokeniser.cpp`, was reported unused while that unit didn't
 parse, and deleted (RefactoringGapsPlan.txt A1).  UnusedLocal and UnusedStaticFunction don't ask: what they
@@ -534,7 +544,7 @@ doesn't have, so as with UnusedLibraryFunction its finding says "in this solutio
 - a layout's fields: a struct with a field whose name has pad, reserved, unused or spare in it, a file with
   `#pragma pack`, and a hash map's or set's key (hashed and compared whole, [`SCPPHeaderPlace`]).
 - a test's, one a macro declares, and one whose name a unit that didn't parse has
-  ([`CAnalysis::IsNamedUnparsed`]).
+  ([`CAnalysis::IsNamedUnseen`]).
 
 Of 20 read after the first rules, 14 were real and 2 small (a magic number never checked); of the 4 wrong, two gave
 the last two rules, one is read only in HCP65-IDE (right "in this solution"), and one,
