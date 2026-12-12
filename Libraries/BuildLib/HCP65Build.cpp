@@ -879,14 +879,11 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 		szErrors.Kill();
 		szPath.Append(ASM_DEBUG_INFO_EXTENSION);
 		bResult = mcBuilder.GetLinker()->GetSeldomDebugInfo()->WriteFile(szPath.Text());
-		if (!bResult)
-		{
-			szErrors.Init("Could not write its seldom code's debug info to ");
-			szErrors.Append(szPath);
-			szErrors.Append(".");
-			paszLines->Add(szErrors.Text());
-			szErrors.Kill();
-		}
+		szErrors.Init(bResult ? "Wrote its seldom code's debug info to " : "Could not write its seldom code's debug info to ");
+		szErrors.Append(szPath);
+		szErrors.Append(".");
+		paszLines->Add(szErrors.Text());
+		szErrors.Kill();
 	}
 
 	//And the linker's map, where each function's code is: what the IDE's Profile command counts the program by.

@@ -1037,6 +1037,54 @@ void TestBuildCommandLinePlainCoprocessor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An image with seldom code (as the kernal's OS3.SYS): the build writes
+// the seldom code beside the image, says how big it is, and writes its
+// debug info beside it (HCP65's HCP65CleanupPlan1 L11).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLinePlainSeldom(void)
+{
+	CTestBuildCommandLine	cCommandLine;
+	CFileUtil				cFileUtil;
+	CTextFile				cFile;
+	CChars					szStart;
+	CChars					szCode;
+
+	cFileUtil.TouchDir(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom");
+	cFile.Init("\t\t.section rodata.Vectors, at 0xFFFC, keep\n\t\t.word ResetStub\n"
+			   "\t\t.section text.Stubs, at 0xFF00, keep\nResetStub:\n\t\tjml Start\n"
+			   "\t\t.section text.Start, keep\nStart:\n\t\tclc\n\t\txce\n\t\tjsl _Often\n\t\tjsl _Rare\n\t\tstp\n");
+	AssertTrue(cFile.Write(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Start.asm"));
+	cFile.Kill();
+	cFile.Init("static int giCount;\nextern \"C\" int Often(void)\n{\n\treturn ++giCount;\n}\nextern \"C\" int Rare(void)\n{\n\treturn Often() * 3 + giCount;\n}\n");
+	AssertTrue(cFile.Write(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Code.cpp"));
+	cFile.Kill();
+	szStart.Init(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Start.asm");
+	cFileUtil.FullPath(&szStart);
+	szCode.Init(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Code.cpp");
+	cFileUtil.FullPath(&szCode);
+
+	const char* aszSeldom[] = { "hcp65build", "-libc65", TEST_COMMAND_LINE_LIBC65, "-I", TEST_COMMAND_LINE_LIBRARIES, "-program", "Seldom", szStart.Text(), szCode.Text(),
+								"-image", "s.rom", "-size", "0x10100", "-text", "0x10000", "-region", "0xFF00,0x20000,0", "-seldom", "s3.rom", "-seldom-entry", "_Rare",
+								"-nofloats", "-no-mathtables", "-o", TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse((int)(sizeof(aszSeldom) / sizeof(aszSeldom[0])), aszSeldom));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertTrue(cCommandLine.HasLine("Wrote its seldom code, "));
+	AssertTrue(cCommandLine.HasLine("Wrote its seldom code's debug info to "));
+	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out" _FS_ "s.rom"));
+	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out" _FS_ "s.rom.debug"));
+	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out" _FS_ "s3.rom"));
+	AssertTrue(cFileUtil.Exists(TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out" _FS_ "s3.rom.debug"));
+	cCommandLine.Kill();
+
+	szCode.Kill();
+	szStart.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A program that calls a function no unit defines doesn't build: the
 // Build tab names it (CHCP65Build::CheckMissing).  With -stub-missing (a
 // configuration's StubMissing="true") it builds, the function a stub that
@@ -1285,6 +1333,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLinePlainEntry();
 	TestBuildCommandLinePlainMissing();
 	TestBuildCommandLinePlainCoprocessor();
+	TestBuildCommandLinePlainSeldom();
 	TestBuildCommandLineLayouts();
 	TestBuildCommandLineCard();
 	TestBuildCommandLineWorkspace();
