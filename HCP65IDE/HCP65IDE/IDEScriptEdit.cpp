@@ -42,7 +42,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// open:<...>.
+// open:<...>: the solution's file of a name, or of the end of a path
+// (either separator), opened as Solution Explorer opens it; "Open: no
+// file <name>" if the solutions have none.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditOpen(const char* szArgument, Ptr<CIDEEditorTab>)
@@ -54,6 +56,10 @@ void CIDEScript::EditOpen(const char* szArgument, Ptr<CIDEEditorTab>)
 	{
 		mpcContent->GetExplorer()->GetTree()->SelectNode(iNode);
 		mpcContent->GetSolutions()->ExplorerActivated();
+	}
+	else
+	{
+		printf("Open: no file %s\n", szArgument);
 	}
 }
 
@@ -2161,6 +2167,8 @@ void CIDEScript::EditChangeable(const char*, Ptr<CIDEEditorTab>)
 //////////////////////////////////////////////////////////////////////////
 //
 // changesignature:<...>: the function at the caret's signature changed to a list, if nothing stands in the way.
+// The list is CIDEChangeSignature::ParseChange's: parameters kept by their index, new ones with +, "name=",
+// "return="; one that names no parameter keeps them all, and "-" takes them all out.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEScript::EditChangesignature(const char* szArgument, Ptr<CIDEEditorTab>)

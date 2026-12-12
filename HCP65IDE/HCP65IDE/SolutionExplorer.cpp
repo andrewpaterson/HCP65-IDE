@@ -581,8 +581,13 @@ int32 CSolutionExplorer::FindFileNode(const char* szFileName)
 	bool	bFound;
 	bool	bPath;
 	size	uiLength;
+	CChars	szAsked;
 
-	bPath = (strchr(szFileName, '/') != NULL) || (strchr(szFileName, '\\') != NULL);
+	//Either separator, in the name asked for as in the node's path.
+	szAsked.Init(szFileName);
+	szAsked.Replace('\\', '/');
+	szFileName = szAsked.Text();
+	bPath = (strchr(szFileName, '/') != NULL);
 	uiLength = strlen(szFileName);
 	for (iNode = 0; iNode < mpTree->NumNodes(); iNode++)
 	{
@@ -601,9 +606,11 @@ int32 CSolutionExplorer::FindFileNode(const char* szFileName)
 		szName.Kill();
 		if (bFound)
 		{
+			szAsked.Kill();
 			return iNode;
 		}
 	}
+	szAsked.Kill();
 	return TREE_NO_NODE;
 }
 

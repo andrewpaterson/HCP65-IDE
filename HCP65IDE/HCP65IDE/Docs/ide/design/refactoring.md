@@ -286,6 +286,19 @@ The refactorings' rulings are mine unless said; most were answers to questions a
   (2026-11-15).
 - Change Signature leaves a kept parameter one name everywhere, and Unify Parameter Names does only that
   (2026-11-15).
+- Change Signature, making a function return nothing, rewrites its bodies' returns itself
+  ([`CIDESignatures::ReadSiteReturns`] reads them, [`CIDEChangeSignature::EditSiteReturns`] writes them), and only
+  names the variables left assigned and the comments that say what it returned: those are the user's
+  (2026-12-12).  What a return gave stays where it is in the text and only what is around it is edited, so a
+  call's new arguments inside it don't overlap.
+- A call keeps its layout through Change Signature, and one whose arguments come out as they were isn't edited
+  ([`CIDEChangeSignature::AppendCallArguments`]) unless the function is renamed too: its file must be indexed
+  again for Rename to find the call under the declaration's new parameters (2026-12-12).
+- Change Signature takes a caret inside the function's parentheses, a declaration's or a call's
+  ([`CIDESignatures::FindParenthesesName`]), as IntelliJ does (2026-12-12).
+- The script's `changesignature:` list that names no parameter keeps them all (`return=void` changes only what is
+  returned); `-` takes them all out (2026-12-12: an empty list used to, which made every `return=void` a request
+  for `(void)`).
 - Undo takes away the files a refactoring made (2026-11-15), and they are staged in git when made (2026-11-15).
   Safe Delete deletes a class's emptied files outright, not to a recycle bin (2026-11-15).
 - Optimise #includes sorts, and Sort #includes is gone (2026-11-15): `<>` first, then each library's, the lowest

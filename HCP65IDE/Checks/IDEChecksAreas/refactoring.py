@@ -413,6 +413,55 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:28:7,edit:changesignature:0;1;+int|iC|0|,printdisklines:Paint.cpp'}),
 		[r"^Status: Changed Sum's signature: ", r'^114\|\treturn Sum\(Sum\(iA, iB, 0\), iC, 0\);$'],
 		[r'overlap', r'0iA']),
+	('change-signature-returns-void', dict(MakeReturnsVoidCopy(), **{
+		#To return nothing (RefactoringGapsPlan.txt B1), asked for with "return=void" alone, which keeps the parameters
+		#(B2): the body's returns are written again.  A literal goes ("return;"); a call stays as a statement, in
+		#braces where the return was all an if ran, on its line or on lines of their own; "a && F()" and "a || F()" are
+		#ifs; the last statement's return goes with its line and the empty one before it.  It says the variable only
+		#the return read is left assigned, and that the comment says what it returned.
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:27:7,edit:changesignature:return=void,printdisklines:Paint.h,printdisklines:Paint.cpp'}),
+		[r'^New signature: void Settle\(int iLevel\)$',
+		 r"^Status: Changed Settle's signature: 2 declarations and definitions, 1 call in 2 files\.  bResult is now only assigned in Settle\.  "
+		 r'The comment at Paint\.cpp:88 says what it returned\.$',
+		 r'^27\|void\tSettle\(int iLevel\);$', r'^94\|void Settle\(int iLevel\)$',
+		 r'^99\|\tif \(iLevel < 0\)$', r'^100\|\t\{$', r'^101\|\t\treturn;$', r'^102\|\t\}$',
+		 r'^103\|\tif \(iLevel == 1\) \{ Flush\(\); return; \}$',
+		 r'^104\|\tif \(iLevel == 2\)$', r'^105\|\t\{$', r'^106\|\t\tFlush\(\);$', r'^107\|\t\treturn;$', r'^108\|\t\}$',
+		 r'^111\|\t\tif \(iLevel > 0\)$', r'^112\|\t\t\{$', r'^113\|\t\t\tFlush\(\);$', r'^114\|\t\t\}$', r'^115\|\t\treturn;$',
+		 r'^119\|\t\tif \(!\(iLevel > 9\)\)$', r'^120\|\t\t\{$', r'^121\|\t\t\tFlush\(\);$', r'^122\|\t\t\}$', r'^123\|\t\treturn;$',
+		 r'^125\|\tbResult = iLevel > 7;$', r'^126\|\}$', r'^155\|\tSettle\(1\);$'],
+		[r'^Conflict', r'overlap']),
+	('change-signature-call-layout', dict(MakeReturnsVoidCopy(), **{
+		#A call keeps its layout (RefactoringGapsPlan.txt B8): one whose arguments don't change isn't written again (its
+		#arguments stay on lines of their own), and with an argument taken out the others keep what was before them.
+		#"-" takes every parameter out (B2), here refused for the argument that is a call.  The last statement's
+		#"return Flush();" is "Flush();".
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:29:7,edit:changesignature:return=void,printdisklines:Paint.cpp,edit:changesignature:1,printdisklines:Paint.cpp,'
+		         'edit:changesignature:-'}),
+		[r'^New signature: void Pour\(int iAmount, int iTimes\)$', r"^Status: Changed Pour's signature: 2 declarations and definitions, 2 calls in 2 files\.$",
+		 r'^134\|void Pour\(int iAmount, int iTimes\)$', r'^136\|\tFlush\(\);$', r'^137\|\}$',
+		 r'^147\|\tPour\($', r'^148\|\t\t1,$', r'^149\|\t\t2\);$', r'^150\|\tPour\(3, Next\(\)\);$',
+		 r'^New signature: void Pour\(int iTimes\)$', r'^147\|\tPour\($', r'^148\|\t\t2\);$', r'^149\|\tPour\(Next\(\)\);$',
+		 r'^New signature: void Pour\(void\)$', r'^Conflict: The argument taken out of the call at Paint\.cpp:149 does something', r'^Change Signature: not changed$'],
+		[r'overlap']),
+	('change-signature-at-parameter', dict(MakeReturnsVoidCopy(), **{
+		#The caret on a parameter of a definition, or in a call's arguments, finds the function (RefactoringGapsPlan.txt
+		#B3); in an if's brackets, on a variable, there is no function.
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp',
+		'DEBUG': 'edit:caret:94:19,edit:changeable,edit:caret:148:5,edit:changeable,edit:caret:103:8,edit:changeable'}),
+		[r'^Change Signature: Settle \[Settle\(int\)\] bool \(int iLevel\): 2 declarations and definitions, 0 overrides, 0 family, 1 calls, 0 other uses$',
+		 r'^Change Signature: Pour \[Pour\(int, int\)\] bool \(int iAmount, int iTimes\): 2 declarations and definitions, 0 overrides, 0 family, 2 calls, 0 other uses$',
+		 r"^Change Signature: .*iLevel\] can't be changed: it isn't a function$"],
+		[r'nothing at the caret']),
+	('open-step-path', dict(MakeReturnsVoidCopy(), **{
+		#The open step takes the end of a path with either separator, and says when the solutions have no such file
+		#(RefactoringGapsPlan.txt D2: a path with a backslash used to open nothing, silently).
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp',
+		'DEBUG': 'edit:open:ChangeSignature\\Main.cpp,printtabs,edit:open:ChangeSignature/Paint.h,printtabs,edit:open:Nothing.cpp'}),
+		[r'^Tabs: Paint\.cpp >Main\.cpp$', r'^Tabs: Paint\.cpp Main\.cpp >Paint\.h$', r'^Open: no file Nothing\.cpp$'],
+		[]),
 	('unify-parameter-names-definition', dict(MakeChangeSignatureCopy(), **{
 		#From the definition, the declaration takes the definition's names.
 		'WAIT_INDEX': '1', 'OPEN': 'Paint.cpp',
@@ -502,11 +551,11 @@ CHECKS = [
 		[r'^Conflict', r'\|.*Mix\(']),
 	('change-signature-other-conflicts', dict(MakeChangeSignatureCopy(), **{
 		#Another function of its name with the new parameters; a function named without being called (a pointer to it);
-		#a call whose value is used when it is to return nothing.  With none of its parameters left a declaration says
-		#(void) and a call ().
+		#a call whose value is used when it is to return nothing.  With none of its parameters left ("-") a declaration
+		#says (void) and a call ().
 		'WAIT_INDEX': '1', 'OPEN': 'Paint.h',
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:24:7,edit:changesignature:0;1;+int|iExtra|0|,edit:caret:26:7,edit:changesignature:return=void,'
-		         'edit:caret:25:7,edit:changesignatureanyway:,printdisklines:Paint.h,printdisklines:Main.cpp'}),
+		         'edit:caret:25:7,edit:changesignatureanyway:-,printdisklines:Paint.h,printdisklines:Main.cpp'}),
 		[r'^Conflict: There is another Blend with these parameters: Blend\(int, int, int\)\.$', r'^Change Signature: not changed$',
 		 r"^Conflict: It is named without being called at Main\.cpp:4 \(its address, or a pointer to it\): what it is used as there isn't changed\.$",
 		 r'^Conflict: What it returns is used by the call at Main\.cpp:16\.$', r'^Change Signature: not changed$',

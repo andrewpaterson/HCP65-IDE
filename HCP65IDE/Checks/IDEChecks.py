@@ -382,6 +382,33 @@ def MakeRecursiveSignatureCopy():
 	return asCopy
 
 
+def MakeReturnsVoidCopy():
+	#A copy of Input/ChangeSignature with functions that return a bool nothing reads (RefactoringGapsPlan.txt B1, B8):
+	#Settle (Paint.h:27), whose body (Paint.cpp:93) returns a literal part of the way through, a call on an if's line,
+	#a call that is all an if runs, "a && F()", "a || F()" and at its end a variable nothing else reads, under a comment
+	#that says what it returns; Flush (:28); and Pour (:29), which UseSettle calls with its arguments on lines of their
+	#own (Paint.cpp:145).
+	asCopy = MakeChangeSignatureCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szHeader = os.path.join(szFolder, 'Paint.h')
+	with open(szHeader, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('int\t\tNext(void);\n', 'int\t\tNext(void);\nbool\tSettle(int iLevel);\nbool\tFlush(void);\nbool\tPour(int iAmount, int iTimes);\nvoid\tUseSettle(void);\n')
+	with open(szHeader, 'w', newline='') as cFile:
+		cFile.write(szText)
+	szBar = '//////////////////////////////////////////////////////////////////////////\n'
+	szBanner = '\n\n' + szBar + '//\n//\n' + szBar
+	with open(os.path.join(szFolder, 'Paint.cpp'), 'a', newline='') as cFile:
+		cFile.write('\n\n' + szBar + '//\n// Lets the paint settle.  False if the level is\n// below the tin.\n//\n' + szBar +
+			'bool Settle(int iLevel)\n{\n\tbool\tbResult;\n\n\tbResult = true;\n\tif (iLevel < 0)\n\t{\n\t\treturn false;\n\t}\n'
+			'\tif (iLevel == 1) return Flush();\n\tif (iLevel == 2)\n\t\treturn Flush();\n\tif (iLevel == 3)\n\t{\n\t\treturn (iLevel > 0) && Flush();\n\t}\n'
+			'\tif (iLevel == 4)\n\t{\n\t\treturn (iLevel > 9) || Flush();\n\t}\n\tbResult = iLevel > 7;\n\n\treturn bResult;\n}\n' +
+			szBanner + 'bool Flush(void)\n{\n\treturn true;\n}\n' +
+			szBanner + 'bool Pour(int iAmount, int iTimes)\n{\n\treturn Flush();\n}\n' +
+			szBanner + 'void UseSettle(void)\n{\n\tSettle(1);\n\tPour(\n\t\t1,\n\t\t2);\n\tPour(3, Next());\n}\n')
+	return asCopy
+
+
 def WriteSchemeTemplates(szFolder, asTemplates):
 	#A Workspace scheme of file and code templates beside a solution: asTemplates are (tab, name, text), or for a Files
 	#template (tab, name, text, extension, file name), each a .ft in szFolder's fileTemplates and listed in its

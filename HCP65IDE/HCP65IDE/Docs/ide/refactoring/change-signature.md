@@ -5,6 +5,10 @@ renamed, and given other types and default values; what it returns changed; and 
 in every declaration and definition of the function, in the functions that override it and that it overrides,
 in the members a template's body calls with it by one name, and in every call.
 
+The caret can be on the function's name where it is declared, defined or called, or anywhere inside its
+parentheses: on a parameter, or on an argument of a call.  From there the dialog opens with that parameter's row
+selected.
+
 ## The dialog
 
 ```text
@@ -41,12 +45,23 @@ Adding `int iTimes` to `Geometry::Detail::Twice`, passed 2 in its calls: before,
   it: its type as that file names it, its own name (unless it is renamed), its default value where it has one.
   A new parameter is its type and name, with its default value in the first declaration only.
 - **What it returns** is changed where each declaration writes it.
+- **To return nothing** (`void`), each definition's body is written to match: a `return` of a name, a literal or
+  anything else that does nothing becomes `return;`, or goes if it is the body's last statement; what is
+  returned that does something (a call, an assignment) stays as a statement, with `return;` after it; and
+  `return a && F();` becomes an `if`.  Where the `return` was all an `if` or a loop ran, the statements that
+  replace it are put in braces.  A `return` inside a lambda is the lambda's and is left.
+
+  Afterwards the status line names what is left for you: a variable of the body that only the returns read
+  (it is now assigned and never read), and a comment above a declaration or definition that says what it
+  returned.
 - **The name** is changed by [Rename](rename.md), after the rest.
 - **A renamed parameter** is renamed in the body of each definition too, and a parameter ends up with one name
   everywhere.
 - **Each call's arguments** are put in the new order; a removed one is taken out; a new one is the value given
   for it, or nothing if it has a default value and nothing comes after it.  An argument a call left to its
   default value stays left out where it still can be, and is written out where an argument now follows it.
+  A call keeps its layout: an argument that is kept keeps what was written before it (its comma, and a new line
+  where it started one), and a call none of whose arguments change isn't touched.
 - **A constructor's calls** include every place an object of its class is made with arguments: a variable's
   `(` and `{`, `new`, a temporary, a base class's and a member's initialiser.  These are found by how many
   arguments they have.  An object made with no brackets (`CLid cLid;`, `new CLid`) is given them when it gets
@@ -63,6 +78,26 @@ cTank.Fill(3, true);                         cTank.Fill(true, 3, NULL);
 pcTank->Fill(iLevel);                        pcTank->Fill(false, iLevel, NULL);
 ```
 
+```{.cpp .no-check}
+// Before                                    // After: it returns nothing
+bool CTank::Drain(int iLevel)                void CTank::Drain(int iLevel)
+{                                            {
+	if (iLevel < 0)                              	if (iLevel < 0)
+	{                                            	{
+		return false;                            		return;
+	}                                            	}
+	if (iLevel == 0)                             	if (iLevel == 0)
+		return Flush();                          	{
+	return mbOpen && Flush();                    		Flush();
+}                                            		return;
+                                             	}
+                                             	if (mbOpen)
+                                             	{
+                                             		Flush();
+                                             	}
+                                             }
+```
+
 ## Problems Detected
 
 What would go wrong is listed first, and **Continue** goes ahead anyway:
@@ -73,7 +108,8 @@ What would go wrong is listed first, and **Continue** goes ahead anyway:
 - a parameter with a default value before one without;
 - a new parameter with no value for the calls there are;
 - another function of the same name that already has the new parameters;
-- a call whose value is used, when the function is to return nothing.
+- a call whose value is used, when the function is to return nothing;
+- a `return` of its body that a macro makes, when the function is to return nothing: it isn't rewritten.
 
 ## Unify Parameter Names
 

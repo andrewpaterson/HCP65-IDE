@@ -68,6 +68,11 @@ void CIDEChangeSignatureDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, C
 		psRow->szDefault.Set(psSignature->aszOldDefaults.GetText(i));
 	}
 	miSelected = (masRows.NumElements() > 0) ? 0 : -1;
+	if ((psSignature->iCaretParameter >= 0) && ((size)psSignature->iCaretParameter < masRows.NumElements()))
+	{
+		//Opened from a parameter or an argument: its row.
+		miSelected = psSignature->iCaretParameter;
+	}
 
 	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Change Signature");
 	mpDialog->SetResizable(IDE_SIGNATURE_DIALOG_WIDTH / 2, IDE_SIGNATURE_DIALOG_HEIGHT / 2);

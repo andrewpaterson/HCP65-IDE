@@ -446,7 +446,10 @@ bool CIDEChangeSignature::ShowChangeSignature(void)
 //   - a new parameter, "+type|name|call value|default value" (the last
 //     two may be empty);
 //   - the function's new name, "name=Start", or what it is to return,
-//     "return=int".
+//     "return=int";
+//   - "-", for no parameters at all.
+// A list that names no parameter and has no "-" keeps the parameters as
+// they are ("return=void" changes only what is returned).
 // False, with why, if it isn't such a list or can't be the signature
 // (FindProblem).
 //
@@ -463,11 +466,13 @@ bool CIDEChangeSignature::ParseChange(SIDESignature* psSignature, const char* sz
 	size				j;
 	int					iOld;
 	bool				bResult;
+	bool				bParameters;
 
 	szAll.Init(szSpec);
 	aszItems.Init();
 	szAll.Split(&aszItems, ';');
 	bResult = true;
+	bParameters = false;
 	for (i = 0; bResult && (i < aszItems.NumElements()); i++)
 	{
 		pszItem = aszItems.Get(i);
@@ -490,8 +495,13 @@ bool CIDEChangeSignature::ParseChange(SIDESignature* psSignature, const char* sz
 		{
 			psDest->szReturn.Set(&pszItem->Text()[7]);
 		}
+		else if (pszItem->Equals("-"))
+		{
+			bParameters = true;
+		}
 		else if (pszItem->Text()[0] == '+')
 		{
+			bParameters = true;
 			psNew = psDest->asParameters.Add();
 			psNew->Init(-1);
 			psNew->szType.Set(&aszParts.GetText(0)[1]);
@@ -511,6 +521,7 @@ bool CIDEChangeSignature::ParseChange(SIDESignature* psSignature, const char* sz
 		}
 		else
 		{
+			bParameters = true;
 			iOld = atoi(pszItem->Text());
 			szEquals = strchr(pszItem->Text(), '=');
 			if ((pszItem->Text()[0] < '0') || (pszItem->Text()[0] > '9') || (iOld < 0) || ((size)iOld >= psSignature->aszOldTypes.NumElements()))
@@ -544,6 +555,13 @@ bool CIDEChangeSignature::ParseChange(SIDESignature* psSignature, const char* sz
 			}
 		}
 		aszParts.Kill();
+	}
+	if (bResult && !bParameters)
+	{
+		for (i = 0; i < psSignature->aszOldTypes.NumElements(); i++)
+		{
+			psDest->asParameters.Add()->Init((int)i);
+		}
 	}
 	aszItems.Kill();
 	szAll.Kill();
@@ -808,9 +826,21 @@ void CIDEChangeSignature::FindConflicts(SIDESignature* psSignature, SIDESignatur
 	}
 	szNewTypes.Kill();
 
-	//To return nothing, where a call uses what it returns.
+	//To return nothing, where a call uses what it returns, or a macro makes a return of its body.
 	if (psChange->szReturn.Equals("void") && !psSignature->szOldReturn.Equals("void"))
 	{
+		for (j = 0; j < psSignature->apsSites.NumElements(); j++)
+		{
+			psSite = psSignature->apsSites.GetPtr(j);
+			if (!psSite->bReturnsRead)
+			{
+				szLine.Init("A macro makes the return at ");
+				AppendIDEPlace(psSite->szFileName.Text(), psSite->iUnreadReturn, &szLine);
+				szLine.Append(": it still returns something.");
+				paszDest->Add(szLine.Text());
+				szLine.Kill();
+			}
+		}
 		for (j = 0; j < psSignature->apsCalls.NumElements(); j++)
 		{
 			psCall = psSignature->apsCalls.GetPtr(j);
@@ -1204,19 +1234,31 @@ void CIDEChangeSignature::AppendCallValue(SIDESignature* psSignature, SIDESignat
 // value any more.  Arguments past the function's parameters (a variadic
 // function's) stay at the end.
 //
+// The call's layout is kept (RefactoringGapsPlan.txt B8): what was
+// before its first argument and after its last, and before each
+// argument it keeps what was before it (its comma, and a new line if it
+// started one); ", " before the others.  So a call none of whose
+// arguments change is written as it was.
+//
 //////////////////////////////////////////////////////////////////////////
 void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESignatureCall* psCall, CArrayIDENewParameters* pasNew, const char* szText, CArrayIDETextEdits* pasInner, CChars* pszDest)
 {
 	CArrayChars			aszArguments;
 	CArrayInt			aiGiven;
+	CArrayInt			aiWritten;
 	SIDENewParameter*	psNew;
 	CChars				szArgument;
 	size				uiOld;
 	size				uiLast;
+	size				uiWritten;
+	size				uiStart;
+	size				uiEnd;
+	size				uiFrom;
 	size				j;
 
 	aszArguments.Init();
 	aiGiven.Init();
+	aiWritten.Init();
 	uiOld = psSignature->aszOldTypes.NumElements();
 	for (j = 0; j < pasNew->NumElements(); j++)
 	{
@@ -1226,22 +1268,26 @@ void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESi
 		{
 			AppendIDEEditedRangeText(szText, psCall->asArguments.Get((size)psNew->iOld), pasInner, &szArgument);
 			aiGiven.Add(1);
+			aiWritten.Add(psNew->iOld);
 		}
 		else if (psNew->iOld >= 0)
 		{
 			//Left to its default value: it still is, unless the parameter is to have none.
 			szArgument.Append(psSignature->aszOldDefaults.GetText((size)psNew->iOld));
 			aiGiven.Add((psNew->bDefaultChanged && psNew->szDefault.Empty()) ? 1 : 0);
+			aiWritten.Add(-1);
 		}
 		else if (!psNew->szCallValue.Empty())
 		{
 			AppendCallValue(psSignature, psCall, psNew, szText, pasInner, &szArgument);
 			aiGiven.Add(1);
+			aiWritten.Add(-1);
 		}
 		else
 		{
 			szArgument.Append(psNew->szDefault);
 			aiGiven.Add(0);
+			aiWritten.Add(-1);
 		}
 		aszArguments.Add(szArgument.Text());
 		szArgument.Kill();
@@ -1252,6 +1298,7 @@ void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESi
 		AppendIDEEditedRangeText(szText, psCall->asArguments.Get(j), pasInner, &szArgument);
 		aszArguments.Add(szArgument.Text());
 		aiGiven.Add(1);
+		aiWritten.Add((int)j);
 		szArgument.Kill();
 	}
 
@@ -1264,11 +1311,36 @@ void CIDEChangeSignature::AppendCallArguments(SIDESignature* psSignature, SIDESi
 			uiLast = j + 1;
 		}
 	}
+	uiWritten = psCall->asArguments.NumElements();
+	if ((uiLast > 0) && (uiWritten > 0))
+	{
+		//What was before its first argument: a new line, where its arguments start on one.
+		uiFrom = FindIDETextOffset(szText, psCall->sArguments.iLine, psCall->sArguments.iColumn);
+		FindIDERangeOffsets(szText, psCall->asArguments.Get(0), &uiStart, &uiEnd);
+		pszDest->AppendSubString(szText, uiFrom, uiStart);
+	}
 	for (j = 0; j < uiLast; j++)
 	{
-		pszDest->Append((j > 0) ? ", " : "");
+		if ((j > 0) && (aiWritten.GetValue(j) > 0) && ((size)aiWritten.GetValue(j) < uiWritten))
+		{
+			FindIDERangeOffsets(szText, psCall->asArguments.Get((size)aiWritten.GetValue(j) - 1), &uiStart, &uiFrom);
+			FindIDERangeOffsets(szText, psCall->asArguments.Get((size)aiWritten.GetValue(j)), &uiStart, &uiEnd);
+			pszDest->AppendSubString(szText, uiFrom, uiStart);
+		}
+		else if (j > 0)
+		{
+			pszDest->Append(", ");
+		}
 		pszDest->Append(aszArguments.GetText(j));
 	}
+	if ((uiLast > 0) && (uiWritten > 0))
+	{
+		//And after its last: the new line before a ) on a line of its own.
+		FindIDERangeOffsets(szText, psCall->asArguments.Get(uiWritten - 1), &uiStart, &uiFrom);
+		uiEnd = FindIDETextOffset(szText, psCall->sArguments.iEndLine, psCall->sArguments.iEndColumn);
+		pszDest->AppendSubString(szText, uiFrom, uiEnd);
+	}
+	aiWritten.Kill();
 	aiGiven.Kill();
 	aszArguments.Kill();
 }
@@ -1432,6 +1504,7 @@ struct SIDESignatureEditing
 	size					uiLabels;			//The labels changed.
 	size					uiName;				//Where the function's name is once the edits are made, if it is renamed.
 	bool					bNameFound;			//It was found, and then that Rename renamed it.
+	CArrayChars				aszNotes;			//What is left for the user where it now returns nothing (FindReturnNotes).
 
 	void	Init(SIDESignature* psSignature, SIDESignatureChange* psChange);
 	void	Kill(void);
@@ -1449,6 +1522,8 @@ struct SIDESignatureFile
 	CArrayInt			aiOrder;			//and which calls they are (in the signature's apsCalls).
 	CArrayIDETextEdits	asInner;			//Edits inside a call's arguments, made in its new arguments.
 	bool				bInExtra;			//Introduce Parameter's text to replace is in it.
+	CArrayInt			aiGoneStarts;		//What its returns gave that is taken out (EditSiteReturns): a parameter
+	CArrayInt			aiGoneEnds;			//renamed there isn't.
 
 	void	Init(const char* szFileName, const char* szText, CIDETextEdits* pcEdits);
 	void	Kill(void);
@@ -1471,6 +1546,7 @@ void SIDESignatureEditing::Init(SIDESignature* psSignature, SIDESignatureChange*
 	uiLabels = 0;
 	uiName = 0;
 	bNameFound = false;
+	aszNotes.Init();
 }
 
 
@@ -1480,6 +1556,7 @@ void SIDESignatureEditing::Init(SIDESignature* psSignature, SIDESignatureChange*
 //////////////////////////////////////////////////////////////////////////
 void SIDESignatureEditing::Kill(void)
 {
+	aszNotes.Kill();
 	aszOtherOldLabels.Kill();
 	aszOldLabels.Kill();
 	aszFiles.Kill();
@@ -1500,6 +1577,8 @@ void SIDESignatureFile::Init(const char* szFileName, const char* szText, CIDETex
 	aiOrder.Init();
 	asInner.Init();
 	bInExtra = false;
+	aiGoneStarts.Init();
+	aiGoneEnds.Init();
 }
 
 
@@ -1515,6 +1594,8 @@ void SIDESignatureFile::Kill(void)
 	{
 		asInner.Get(i)->szText.Kill();
 	}
+	aiGoneEnds.Kill();
+	aiGoneStarts.Kill();
 	asInner.Kill();
 	aiOrder.Kill();
 	aiCallEnds.Kill();
@@ -1545,6 +1626,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 	bOverlap = false;
 	if (bOpened)
 	{
+		FindReturnNotes(&sEditing);
 		//One undo group, ended on every path below.
 		mpcContent->GetEdit()->BeginUndoGroup();
 		bOverlap = !MakeSignatureEdits(&sEditing);
@@ -1801,8 +1883,415 @@ void CIDEChangeSignature::EditSite(SIDESignatureEditing* psEditing, SIDESignatur
 	if (!psEditing->psChange->szReturn.Empty() && psSite->bReturn)
 	{
 		ChangeSiteReturn(psEditing->psChange, psSite, psFile);
+		if (psEditing->psChange->szReturn.Equals("void") && !psEditing->psSignature->szOldReturn.Equals("void"))
+		{
+			EditSiteReturns(psSite, psFile);
+		}
 	}
 	RenameSiteParameters(psEditing, psSite, psFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the text from uiStart to uiEnd is spaces and tabs only (or
+// nothing).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsAllBlanks(const char* szText, size uiStart, size uiEnd)
+{
+	size	i;
+
+	for (i = uiStart; i < uiEnd; i++)
+	{
+		if ((szText[i] != ' ') && (szText[i] != '\t'))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A definition that is to return nothing: its body's returns of
+// something written again (see the class).  What a return gave stays
+// where it is in the text, so an edit inside it (a call's arguments)
+// is still made; only what is around it is changed.  A return on a line
+// of its own has what replaces it on lines of their own, at its
+// indentation, and braces round them where it was all an if or a loop
+// ran; one that shares its line stays on it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEChangeSignature::EditSiteReturns(SIDESignatureSite* psSite, SIDESignatureFile* psFile)
+{
+	SIDESignatureReturn*	psReturn;
+	const char*				szText;
+	CChars					szIndent;
+	CChars					szOuter;
+	CChars					szOpen;
+	CChars					szMiddle;
+	CChars					szClose;
+	const char*				szUnit;
+	size					uiStart;
+	size					uiEnd;
+	size					uiValue;
+	size					uiValueEnd;
+	size					uiLeft;
+	size					uiLeftEnd;
+	size					uiRight;
+	size					uiRightEnd;
+	size					uiLine;
+	size					uiFrom;
+	size					uiBefore;
+	size					k;
+	size					i;
+	bool					bLines;
+	bool					bWrap;
+
+	szText = psFile->szText;
+	for (i = 0; i < psSite->asReturns.NumElements(); i++)
+	{
+		psReturn = psSite->asReturns.Get(i);
+		FindIDERangeOffsets(szText, &psReturn->sStatement, &uiStart, &uiEnd);
+		FindIDERangeOffsets(szText, &psReturn->sValue, &uiValue, &uiValueEnd);
+		k = SkipIDEWhiteSpace(szText, uiValueEnd);
+		if ((uiEnd <= uiValueEnd) && (szText[k] == ';'))
+		{
+			uiEnd = k + 1;
+		}
+		uiLine = FindIDELineStart(szText, uiStart);
+		bLines = IsAllBlanks(szText, uiLine, uiStart);
+		szIndent.Init();
+		if (bLines)
+		{
+			szIndent.AppendSubString(szText, uiLine, uiStart);
+		}
+		szUnit = (szIndent.Empty() || (szIndent.Text()[szIndent.Length() - 1] == '\t')) ? "\t" : "    ";
+		szOuter.Init(szIndent);
+		if (szOuter.EndsWith(szUnit))
+		{
+			szOuter.RemoveFromEnd(strlen(szUnit));
+		}
+		bWrap = !psReturn->bInBlock && (psReturn->uiShape != IDE_RETURN_PLAIN);
+
+		//What goes before what it gave, and after it.
+		szOpen.Init();
+		szClose.Init(";");
+		uiFrom = uiStart;
+		if (bWrap && bLines)
+		{
+			uiFrom = uiLine;
+			szOpen.Append(szOuter)->Append("{\n")->Append(szIndent);
+		}
+		else if (bWrap)
+		{
+			szOpen.Append("{ ");
+		}
+		if ((psReturn->uiShape == IDE_RETURN_AND) || (psReturn->uiShape == IDE_RETURN_OR))
+		{
+			//"if (a)" and "if (!(a))"; with a in brackets already, "if (a)" and "if (!(a))" of them.
+			if (psReturn->bLeftBracketed)
+			{
+				szOpen.Append((psReturn->uiShape == IDE_RETURN_AND) ? "if " : "if (!");
+				szMiddle.Init((psReturn->uiShape == IDE_RETURN_AND) ? "" : ")");
+			}
+			else
+			{
+				szOpen.Append((psReturn->uiShape == IDE_RETURN_AND) ? "if (" : "if (!(");
+				szMiddle.Init((psReturn->uiShape == IDE_RETURN_AND) ? ")" : "))");
+			}
+			if (bLines)
+			{
+				szMiddle.Append("\n")->Append(szIndent)->Append("{\n")->Append(szIndent)->Append(szUnit);
+				szClose.Append("\n")->Append(szIndent)->Append("}");
+			}
+			else
+			{
+				szMiddle.Append(" { ");
+				szClose.Append(" }");
+			}
+		}
+		if (!psReturn->bLast)
+		{
+			if (bLines)
+			{
+				szClose.Append("\n")->Append(szIndent)->Append("return;");
+			}
+			else
+			{
+				szClose.Append(" return;");
+			}
+		}
+		if (bWrap && bLines)
+		{
+			szClose.Append("\n")->Append(szOuter)->Append("}");
+		}
+		else if (bWrap)
+		{
+			szClose.Append(" }");
+		}
+
+		if (psReturn->uiShape == IDE_RETURN_PLAIN)
+		{
+			psFile->aiGoneStarts.Add((int)uiValue);
+			psFile->aiGoneEnds.Add((int)uiValueEnd);
+			if (!psReturn->bLast)
+			{
+				//"return;"
+				psFile->pcEdits->Replace(uiStart + strlen("return"), uiEnd - 1, "");
+			}
+			else if (bLines && IsAllBlanks(szText, uiEnd, FindIDELineEnd(szText, uiEnd)))
+			{
+				//Its line goes, and the empty lines before it, which would be left before the body's }.
+				uiFrom = uiLine;
+				for (;;)
+				{
+					if (uiFrom == 0)
+					{
+						break;
+					}
+					uiBefore = FindIDELineStart(szText, uiFrom - 1);
+					if (!IsAllBlanks(szText, uiBefore, FindIDELineEnd(szText, uiBefore)))
+					{
+						break;
+					}
+					uiFrom = uiBefore;
+				}
+				psFile->pcEdits->Replace(uiFrom, FindIDENextLine(szText, uiEnd), "");
+			}
+			else
+			{
+				psFile->pcEdits->Replace(uiStart, uiEnd, "");
+			}
+		}
+		else if (psReturn->uiShape == IDE_RETURN_EFFECTS)
+		{
+			psFile->pcEdits->Replace(uiFrom, uiValue, szOpen.Text());
+			psFile->pcEdits->Replace(uiValueEnd, uiEnd, szClose.Text());
+		}
+		else
+		{
+			FindIDERangeOffsets(szText, &psReturn->sLeft, &uiLeft, &uiLeftEnd);
+			FindIDERangeOffsets(szText, &psReturn->sRight, &uiRight, &uiRightEnd);
+			psFile->pcEdits->Replace(uiFrom, uiLeft, szOpen.Text());
+			psFile->pcEdits->Replace(uiLeftEnd, uiRight, szMiddle.Text());
+			psFile->pcEdits->Replace(uiRightEnd, uiEnd, szClose.Text());
+			szMiddle.Kill();
+		}
+		szClose.Kill();
+		szOpen.Kill();
+		szOuter.Kill();
+		szIndent.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is left for the user where the function is to return nothing,
+// found before the edits are made: the variables of each body that its
+// returns alone read, and the comments above its declarations and
+// definitions that say what it returns.  Shown after the change.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEChangeSignature::FindReturnNotes(SIDESignatureEditing* psEditing)
+{
+	SIDESignature*		psSignature;
+	SIDESignatureSite*	psSite;
+	Ptr<CIDEEditorTab>	pTab;
+	size				i;
+
+	psSignature = psEditing->psSignature;
+	if (!psEditing->psChange->szReturn.Equals("void") || psSignature->szOldReturn.Equals("void"))
+	{
+		return;
+	}
+	for (i = 0; i < psSignature->apsSites.NumElements(); i++)
+	{
+		psSite = psSignature->apsSites.GetPtr(i);
+		pTab = mpcContent->GetDocuments()->FindTab(psSite->szFileName.Text());
+		if (pTab.IsNotNull() && psSite->bReturn)
+		{
+			FindLocalsLeftAssigned(psEditing, psSite, pTab->GetEditor()->GetText());
+			FindReturnComment(psEditing, psSite, pTab->GetEditor()->GetText());
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The body's own variables that only what its returns gave read, where
+// that is taken out: each is left assigned and never read, which the
+// Analyse command's UnusedLocal would say next.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEChangeSignature::FindLocalsLeftAssigned(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, const char* szText)
+{
+	CIDECodeModel*			pcModel;
+	SIDESignatureReturn*	psReturn;
+	CArrayIDELocations		asLocations;
+	SIDELocation*			psLocation;
+	CArrayChars				aszKeys;
+	CChars					szKey;
+	CChars					szNote;
+	size					uiBody;
+	size					uiBodyEnd;
+	size					uiValue;
+	size					uiValueEnd;
+	size					uiAt;
+	size					uiName;
+	size					uiPlace;
+	size					i;
+	size					j;
+	size					k;
+	int32					iLine;
+	int32					iColumn;
+	uint8					uiKind;
+	bool					bLocal;
+	bool					bRead;
+	bool					bGone;
+
+	if (!psSite->bDefinition || !psSite->bBody)
+	{
+		return;
+	}
+	pcModel = mpcContent->GetCodeModel();
+	FindIDERangeOffsets(szText, &psSite->sBody, &uiBody, &uiBodyEnd);
+	aszKeys.Init();
+	for (i = 0; i < psSite->asReturns.NumElements(); i++)
+	{
+		psReturn = psSite->asReturns.Get(i);
+		if (psReturn->uiShape != IDE_RETURN_PLAIN)
+		{
+			continue;
+		}
+		FindIDERangeOffsets(szText, &psReturn->sValue, &uiValue, &uiValueEnd);
+		for (uiAt = uiValue; uiAt < uiValueEnd; uiAt = (uiName > uiAt) ? uiName : uiAt + 1)
+		{
+			uiName = FindIDENameEnd(szText, uiAt);
+			if ((uiName == uiAt) || ((szText[uiAt] >= '0') && (szText[uiAt] <= '9')))
+			{
+				continue;
+			}
+			FindIDELineColumn(szText, uiAt, &iLine, &iColumn);
+			szKey.Init();
+			if (pcModel->GetSymbolAt(psSite->szFileName.Text(), iLine, iColumn, &szKey, &uiKind) && (uiKind == CPPSK_Variable) && !aszKeys.Contains(szKey.Text()))
+			{
+				aszKeys.Add(szKey.Text());
+			}
+			szKey.Kill();
+		}
+	}
+
+	for (i = 0; i < aszKeys.NumElements(); i++)
+	{
+		asLocations.Init();
+		pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind);
+		bLocal = false;
+		bRead = false;
+		for (j = 0; j < asLocations.NumElements(); j++)
+		{
+			psLocation = asLocations.Get(j);
+			if (StringInsensitiveCompare(psLocation->szFileName.Text(), psSite->szFileName.Text()) != 0)
+			{
+				bRead = true;
+				continue;
+			}
+			uiPlace = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
+			if (psLocation->uiRole != CPPIR_Reference)
+			{
+				bLocal = bLocal || ((uiPlace >= uiBody) && (uiPlace < uiBodyEnd));
+				continue;
+			}
+			bGone = false;
+			for (k = 0; k < psSite->asReturns.NumElements(); k++)
+			{
+				psReturn = psSite->asReturns.Get(k);
+				FindIDERangeOffsets(szText, &psReturn->sValue, &uiValue, &uiValueEnd);
+				bGone = bGone || ((psReturn->uiShape == IDE_RETURN_PLAIN) && (uiPlace >= uiValue) && (uiPlace < uiValueEnd));
+			}
+			bRead = bRead || (!bGone && ((psLocation->uiUsage != CPPUT_Write) || ((psLocation->uiFlags & CPPIF_WRITE_READ) != 0)));
+		}
+		if (bLocal && !bRead)
+		{
+			szNote.Init();
+			GetIDESymbolName(aszKeys.GetText(i), &szNote);
+			szNote.Append(" is now only assigned in ");
+			GetIDEScopedName(psSite->szKey.Text(), &szNote);
+			szNote.Append(".");
+			psEditing->aszNotes.Add(szNote.Text());
+			szNote.Kill();
+		}
+		KillIDELocations(&asLocations);
+	}
+	aszKeys.Kill();
+}
+
+
+//The words a comment that says what a function returns has in it.
+static const char*	gaszIDEReturnWords[] = { "return", "returns", "returned", "returning", "true", "false", "result" };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The comment above a declaration or a definition (the lines of // just
+// before it), where it says what the function returns: it is the
+// user's to write again, and is only named.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEChangeSignature::FindReturnComment(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, const char* szText)
+{
+	CChars	szComment;
+	CChars	szNote;
+	size	uiStart;
+	size	uiEnd;
+	size	uiLine;
+	size	uiFirst;
+	size	uiBefore;
+	size	uiWord;
+	int32	iLine;
+	int32	iColumn;
+	size	i;
+	bool	bFound;
+
+	FindIDERangeOffsets(szText, &psSite->sAll, &uiStart, &uiEnd);
+	uiLine = FindIDELineStart(szText, uiStart);
+	uiFirst = uiLine;
+	while (uiFirst > 0)
+	{
+		uiBefore = FindIDELineStart(szText, uiFirst - 1);
+		uiWord = SkipIDEWhiteSpace(szText, uiBefore);
+		if ((szText[uiWord] != '/') || (szText[uiWord + 1] != '/') || (uiWord >= uiFirst))
+		{
+			break;
+		}
+		uiFirst = uiBefore;
+	}
+	if (uiFirst == uiLine)
+	{
+		return;
+	}
+	szComment.Init();
+	szComment.AppendSubString(szText, uiFirst, uiLine);
+	szComment.LowerCase();
+	bFound = false;
+	for (i = 0; i < sizeof(gaszIDEReturnWords) / sizeof(char*); i++)
+	{
+		bFound = bFound || ContainsIDEWord(szComment.Text(), gaszIDEReturnWords[i]);
+	}
+	szComment.Kill();
+	if (bFound)
+	{
+		FindIDELineColumn(szText, uiFirst, &iLine, &iColumn);
+		szNote.Init("The comment at ");
+		AppendIDEPlace(psSite->szFileName.Text(), iLine, &szNote);
+		szNote.Append(" says what it returned.");
+		psEditing->aszNotes.Add(szNote.Text());
+		szNote.Kill();
+	}
 }
 
 
@@ -1889,7 +2378,8 @@ void CIDEChangeSignature::RenameSiteParameters(SIDESignatureEditing* psEditing, 
 				psLocation = asLocations.Get(k);
 				uiStart = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
 				if ((psLocation->uiRole == CPPIR_Reference) && (StringInsensitiveCompare(psLocation->szFileName.Text(), psFile->szFileName) == 0) &&
-					(strncmp(&szText[uiStart], szOldName.Text(), szOldName.Length()) == 0) && !IsInExtraOffsets(psFile->bInExtra, uiStart, uiStart + szOldName.Length()))
+					(strncmp(&szText[uiStart], szOldName.Text(), szOldName.Length()) == 0) && !IsInExtraOffsets(psFile->bInExtra, uiStart, uiStart + szOldName.Length()) &&
+					(FindIDEOuterRange(uiStart, uiStart + szOldName.Length(), &psFile->aiGoneStarts, &psFile->aiGoneEnds) == MAX_SIZE))
 				{
 					if (FindIDEOuterRange(uiStart, uiStart + szOldName.Length(), &psFile->aiCallStarts, &psFile->aiCallEnds) != MAX_SIZE)
 					{
@@ -1911,7 +2401,8 @@ void CIDEChangeSignature::RenameSiteParameters(SIDESignatureEditing* psEditing, 
 //////////////////////////////////////////////////////////////////////////
 //
 // The calls innermost first, so a call in another's arguments is in them
-// as it is to be.  Not one in what Introduce Parameter replaces.
+// as it is to be.  Not one in what Introduce Parameter replaces, nor one
+// whose arguments come out as they were.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEChangeSignature::EditCalls(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile)
@@ -1941,7 +2432,12 @@ void CIDEChangeSignature::EditCalls(SIDESignatureEditing* psEditing, SIDESignatu
 			szNew.Append(')');
 		}
 		uiOuter = FindIDEOuterRange(uiStart, uiEnd, &psFile->aiCallStarts, &psFile->aiCallEnds);
-		if (uiOuter != MAX_SIZE)
+		if (psEditing->psChange->szName.Empty() && (szNew.Length() == uiEnd - uiStart) && (strncmp(szNew.Text(), &psFile->szText[uiStart], uiEnd - uiStart) == 0))
+		{
+			//Its arguments are as they were: it isn't edited.  (With a new name it is, though the text is the same: its
+			//file is indexed again for it, with the declaration's new parameters, and Rename then finds the call.)
+		}
+		else if (uiOuter != MAX_SIZE)
 		{
 			AddIDEInnerEdit(&psFile->asInner, uiStart, uiEnd, szNew.Text());
 		}
@@ -2057,6 +2553,7 @@ void CIDEChangeSignature::ShowSignatureChangedStatus(SIDESignatureEditing* psEdi
 {
 	SIDESignature*	psSignature;
 	CChars			szMessage;
+	size			i;
 
 	psSignature = psEditing->psSignature;
 	if (bOverlap)
@@ -2091,6 +2588,10 @@ void CIDEChangeSignature::ShowSignatureChangedStatus(SIDESignatureEditing* psEdi
 		if (psEditing->bNameFound)
 		{
 			szMessage.Append("  It is now ")->Append(psEditing->psChange->szName)->Append(".");
+		}
+		for (i = 0; i < psEditing->aszNotes.NumElements(); i++)
+		{
+			szMessage.Append("  ")->Append(psEditing->aszNotes.GetText(i));
 		}
 	}
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);

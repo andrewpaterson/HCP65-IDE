@@ -49,6 +49,30 @@ typedef CArrayTemplate<SIDEWrittenParameter>	CArrayIDEWrittenParameters;
 typedef CArrayTemplate<SCPPSyntaxRange>			CArrayIDESyntaxRanges;
 
 
+#define IDE_RETURN_PLAIN	0	//What it returns does nothing (a name, a literal, a comparison): it goes.
+#define IDE_RETURN_EFFECTS	1	//It does something (a call, an assignment): it stays, as a statement.
+#define IDE_RETURN_AND		2	//"return a && F();", a doing nothing and F() something: "if (a) { F(); }".
+#define IDE_RETURN_OR		3	//"return a || F();": "if (!(a)) { F(); }".
+
+
+//A return statement of a definition's body that returns something (not a lambda's in it, nor a local class's
+//function's): Change Signature writes it again where the function is to return nothing (RefactoringGapsPlan.txt B1).
+struct SIDESignatureReturn
+{
+	SCPPSyntaxRange	sStatement;	//From its "return" to after its ;.
+	SCPPSyntaxRange	sValue;		//What it returns.
+	SCPPSyntaxRange	sLeft;		//IDE_RETURN_AND's and IDE_RETURN_OR's a,
+	SCPPSyntaxRange	sRight;		//and F().
+	uint8			uiShape;	//IDE_RETURN_...
+	bool			bLast;		//It is its body's last statement: no "return;" need follow.
+	bool			bInBlock;	//It is a statement of a { }, not all of what an if, an else or a loop runs.
+	bool			bLeftBracketed;	//IDE_RETURN_AND's and IDE_RETURN_OR's a is written in brackets: "(i > 0) && F()".
+};
+
+
+typedef CArrayTemplate<SIDESignatureReturn>		CArrayIDESignatureReturns;
+
+
 //A declaration or a definition of the function, or of one changed with it (an override, a member of its family).
 struct SIDESignatureSite
 {
@@ -78,6 +102,9 @@ struct SIDESignatureSite
 	CChars						szClassQualifier;	//In its class: what its name is written after outside it, "NS::CFoo::", "CBox<M, I>::".
 	CChars						szClassTemplate;	//...and the template<...> a class template's member is written under there; empty if it isn't one's.
 	CArrayIDEWrittenParameters	asParameters;
+	CArrayIDESignatureReturns	asReturns;		//A definition's body's returns of something.
+	bool						bReturnsRead;	//All of them could be read: none is made by a macro.
+	int32						iUnreadReturn;	//The line of the first that couldn't, from 0.
 
 	void	Init(void);
 	void	Kill(void);
@@ -126,6 +153,7 @@ struct SIDESignature
 	CChars					szOldReturn;	//What the first declaration says it returns, empty if it says nothing (a constructor).
 	CChars					szOldName;		//Its name alone: "Init".
 	CArrayChars				aszOverloads;	//The functions of its name in its scope, by their keys (its own too).
+	int32					iCaretParameter;	//The parameter or argument the caret was in, when the function was found from inside its parentheses; else -1.
 
 	void	Init(void);
 	void	Kill(void);
@@ -161,10 +189,12 @@ protected:
 	bool	AddInitializer(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, CCPPSyntax* pcInitializer, const char* szFileName);
 	bool	AddBareObject(SIDESignature* psSignature, CIDERefactorUnit* pcUnit, int32 iLastToken, const char* szFileName);
 	bool	TakesArguments(SIDESignature* psSignature, size uiArguments);
+	bool	FindParenthesesName(int* piLine, int* piColumn, int32* piParameter);
 	void	FindOldParameters(SIDESignature* psSignature);
 	CCPPSyntaxDeclarator*	FindSiteDeclarator(CIDERefactorUnit* pcUnit, SIDELocation* psLocation);
 	bool	ReadSiteParentheses(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, const char* szKey, CCPPSyntaxFunctionSuffix* pcSuffix, SIDESignatureSite* psSite);
 	bool	ReadSiteOuter(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarator* pcDeclarator, SIDESignatureSite* psSite, CCPPSyntaxClassSpecifier** ppcClass);
+	void	ReadSiteReturns(CIDERefactorUnit* pcUnit, CCPPSyntax* pcBody, SIDESignatureSite* psSite);
 	void	ReadClassQualifier(CIDERefactorUnit* pcUnit, CCPPSyntaxClassSpecifier* pcClass, SIDESignatureSite* psSite);
 	void	ReadSiteReturn(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarator* pcDeclarator, SIDESignatureSite* psSite);
 	bool	ReadWrittenParameters(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, CCPPSyntaxFunctionSuffix* pcSuffix, SIDESignatureSite* psSite, const char** pszWhyNot);

@@ -94,7 +94,13 @@ struct SIDESignatureChange
 //What stands in the way is found first (FindConflicts): a removed parameter a body still uses; the function named
 //but not called (its address taken); an argument taken out that does something; a parameter with a default value
 //before one without; a new parameter with no value for the calls there are; another function of the same name with
-//the new parameters; a call whose value is used when it is to return nothing.
+//the new parameters; a call whose value is used when it is to return nothing; a return a macro makes then.
+//
+//To return nothing (RefactoringGapsPlan.txt B1), each definition's body's returns are written again: "return bDone;"
+//is "return;", or goes if it is the body's last statement; what is returned that does something stays as a statement
+//("return Flush();" is "Flush();" then "return;"), and "return a && F();" is "if (a) { F(); }" then "return;".
+//Afterwards it says which variables of a body are left only assigned, and which comments above it say what it
+//returned: those are the user's to change.
 //
 //Hand written assembly names a function by the label the compiler gives it, which has its parameters' types in it
 //where it is overloaded or isn't a member.  Where the solution has assembly and builds for a processor, each changed
@@ -147,6 +153,10 @@ protected:
 	void	EditExtraRanges(SIDESignatureFile* psFile);
 	void	EditSite(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, SIDESignatureFile* psFile);
 	void	ChangeSiteReturn(SIDESignatureChange* psChange, SIDESignatureSite* psSite, SIDESignatureFile* psFile);
+	void	EditSiteReturns(SIDESignatureSite* psSite, SIDESignatureFile* psFile);
+	void	FindReturnNotes(SIDESignatureEditing* psEditing);
+	void	FindLocalsLeftAssigned(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, const char* szText);
+	void	FindReturnComment(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, const char* szText);
 	void	RenameSiteParameters(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, SIDESignatureFile* psFile);
 	void	EditCalls(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile);
 	void	FindNewNamePlaces(SIDESignatureEditing* psEditing, const char* szFileName, const char* szText, CIDETextEdits* pcEdits);

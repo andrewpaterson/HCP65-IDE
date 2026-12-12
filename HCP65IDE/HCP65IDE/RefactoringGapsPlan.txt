@@ -1,6 +1,6 @@
-Status: not started 2026-12-12 — the gaps found applying Analyse Solution's mechanical findings to CppCompilerLib with the refactorings; nothing built
-Next: for the user to pick from; A1 and B1 are the two that made code that didn't compile
-Waiting on the user: which of these to build (questions 1-3 answered 2026-12-12)
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: B1, B2, B3, B8, D2
+Next: B5, B6, B4, then A1 (c first), A2, A3, C1-C3, D1, D3, D4
+Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
 ===================================================================================
@@ -72,18 +72,25 @@ B1. A return type made void leaves the body's "return value;" statements.  All 1
     (none here: UnusedResult had checked).  The comment above a definition that says what it returns ("false if
     there is none") is reported, not edited.
     Code: CIDEChangeSignature::Change, FindConflicts.
+    Built 2026-12-12: CIDESignatures::ReadSiteReturns reads each body's returns, CIDEChangeSignature::EditSiteReturns
+    writes them, FindReturnNotes names the variables left assigned and the comments, on the status line; a return a
+    macro makes is a conflict.  The conflict for a call whose result is read was there already.  Checks
+    change-signature-returns-void and change-signature-call-layout.
 
 B2. The scripted step's "return=void" alone takes every parameter out.  edit:changesignature:return=void asked for
     "void F(void)" of every function: 13 of the 16 were refused only because their bodies use their parameters, and
     3 with no parameters went through.  A spec with no parameter list should keep the parameters as they are; taking
     all out should need saying (a "-" item).  Code: CIDEChangeSignature::ParseChange.  (The script's, so a check's
     and an agent's hazard, not the dialog's.)
+    Built 2026-12-12, as written.  Check change-signature-other-conflicts now says "-".
 
 B3. With the caret on a parameter it says "can't be changed: it isn't a function".  UnusedParameter's finding is at
     the parameter (CPPVtable.cpp:608:47), so the place Analyse gives isn't a place Change Signature takes.  IntelliJ
     takes the enclosing function's signature anywhere in the declarator.  Should: a caret on a parameter's name or
     type, or anywhere between the function's name and its closing parenthesis, finds the function, with that
     parameter selected in the dialog.  Code: CIDESignatures::FindSignature.
+    Built 2026-12-12: CIDESignatures::FindParenthesesName; a call's arguments too, as IntelliJ.  Check
+    change-signature-at-parameter.
 
 B4. "A declaration of it has a parameter made by a macro" refuses the whole change.  CCPPClasses::GetClass
     (CPPClasses.h): its unused pcNode couldn't be taken out.  Should: refuse only a change to the parameter the macro
@@ -114,6 +121,9 @@ B8. A call whose arguments don't change is written again, and its layout lost.  
     argument on the line after the parenthesis ("Preprocess(" then the string's lines), came out with it joined to
     the call's line (CommonLibraries 6f75a2849).  Should: a call is edited only when its arguments change, and then
     only the arguments that do, the white space between the others kept.  Code: CIDEChangeSignature::Change.
+    Built 2026-12-12: CIDEChangeSignature::AppendCallArguments keeps what was before each kept argument, and
+    EditCalls leaves a call that comes out the same.  Not when the function is renamed too: the call's file has to
+    be indexed again for Rename to find it.  Check change-signature-call-layout.
 
 
 C. Analyse's findings the tools showed to be wrong
@@ -156,6 +166,7 @@ D2. edit:open:<path> with a backslash finds nothing and prints nothing; every st
     the caret" (the whole first run, 21 minutes).  CSolutionExplorer::FindFileNode turns the node's path to '/' but
     not the name asked for.  Should: both sides compared with '/' ; and edit:open prints "Open: no file <name>" when
     it finds none, as edit:optimiseincludes does.
+    Built 2026-12-12, as written.  Check open-step-path.
 
 D3. No way to apply a finding from the finding.  Each fix was a caret worked out from Analyse's line and column by
     a script outside (the function's name for B3, the parameter's index, the definition's place for Unify Parameter
@@ -184,3 +195,14 @@ Questions
    used in <unit>, which didn't parse"?  Recommended: leave it out and count it in the summary, since the summary
    already tells you to fix the unparsed units first.
    Answered 2026-12-12: "Leave it out and count it".  So A1(b) as written.
+
+
+Questions kept while building (for the user, when the work is done)
+--------------------------------------------------------------------
+
+4. B1: a function that calls itself in its own return ("return Count(pcNext) + 1;") has that call listed as a
+   conflict, "What it returns is used by the call", though the return it is in goes.  Left so: the body would need
+   more than the returns rewritten.  Say if it should be handled.
+5. B1: the variables left assigned and the comments that say what it returned are named on the status line, after
+   the counts.  With several of them the line is long.  Should they go to a tool window (the Build tab, or Find's)
+   as lines you can go to?  Recommended: yes, when D3 puts findings' fixes there.

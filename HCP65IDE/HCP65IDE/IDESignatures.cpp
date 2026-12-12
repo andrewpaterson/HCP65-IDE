@@ -64,6 +64,9 @@ void SIDESignatureSite::Init(void)
 	szClassQualifier.Init();
 	szClassTemplate.Init();
 	asParameters.Init();
+	asReturns.Init();
+	bReturnsRead = true;
+	iUnreadReturn = -1;
 }
 
 
@@ -73,6 +76,7 @@ void SIDESignatureSite::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDESignatureSite::Kill(void)
 {
+	asReturns.Kill();
 	size	i;
 
 	for (i = 0; i < asParameters.NumElements(); i++)
@@ -142,6 +146,7 @@ void SIDESignature::Init(void)
 	szOldReturn.Init();
 	szOldName.Init();
 	aszOverloads.Init();
+	iCaretParameter = -1;
 }
 
 
@@ -439,6 +444,10 @@ bool CIDESignatures::ReadSiteOuter(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarato
 	{
 		pcDefinition = (CCPPSyntaxFunctionDefinition*)pcOuter;
 		psSite->bBody = (pcDefinition->meBody == CPPFB_Body) && pcDefinition->mpcBody && pcUnit->GetRange(pcDefinition->mpcBody, &psSite->sBody);
+		if (psSite->bBody)
+		{
+			ReadSiteReturns(pcUnit, pcDefinition->mpcBody, psSite);
+		}
 	}
 	pcClass = pcOuter ? (CCPPSyntaxClassSpecifier*)pcUnit->FindAncestor(pcOuter, CPPS_ClassSpecifier) : NULL;
 	psSite->bInClass = (pcClass != NULL);
@@ -454,6 +463,96 @@ bool CIDESignatures::ReadSiteOuter(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarato
 	}
 	*ppcClass = pcClass;
 	return pcOuter && pcUnit->GetRange(pcOuter, &psSite->sAll);
+}
+
+
+//Finds the return statements under a node that return something, but not a lambda's, nor those of the functions of
+//a class declared there: they return from something else.
+class CIDEReturnFinder : public CCPPSyntaxChildVisitor
+{
+public:
+	CArrayTemplatePtr<CCPPSyntaxReturnStatement>	mapcReturns;
+
+	void	Look(CCPPSyntax* pcNode)
+	{
+		ECPPSyntax	eKind;
+
+		eKind = pcNode->GetKind();
+		if ((eKind == CPPS_LambdaExpression) || (eKind == CPPS_ClassSpecifier))
+		{
+			return;
+		}
+		if ((eKind == CPPS_ReturnStatement) && ((CCPPSyntaxReturnStatement*)pcNode)->mpcValue)
+		{
+			mapcReturns.Add((CCPPSyntaxReturnStatement*)pcNode);
+		}
+		pcNode->VisitFields(this);
+	}
+
+	void	Visit(CCPPSyntax* pcChild) override	{ Look(pcChild); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A definition's body's returns of something (SIDESignatureReturn): where
+// each is, whether what it returns does something, and where it stands
+// in the body.  One a macro makes can't be read: the site says so
+// (bReturnsRead), with its line.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESignatures::ReadSiteReturns(CIDERefactorUnit* pcUnit, CCPPSyntax* pcBody, SIDESignatureSite* psSite)
+{
+	CIDEReturnFinder				cFinder;
+	CIDEEffectFinder				cEffects;
+	CCPPSyntaxReturnStatement*		pcReturn;
+	CCPPSyntaxBinaryExpression*		pcBinary;
+	CCPPSyntaxCompoundStatement*	pcBlock;
+	SIDESignatureReturn				sReturn;
+	SCPPSyntaxRange					sRange;
+	size							i;
+	bool							bLeft;
+	bool							bRight;
+
+	cFinder.mapcReturns.Init();
+	cFinder.Look(pcBody);
+	pcBlock = (pcBody->GetKind() == CPPS_CompoundStatement) ? (CCPPSyntaxCompoundStatement*)pcBody : NULL;
+	for (i = 0; i < cFinder.mapcReturns.NumElements(); i++)
+	{
+		pcReturn = cFinder.mapcReturns.GetPtr(i);
+		memset(&sReturn, 0, sizeof(SIDESignatureReturn));
+		if (!pcUnit->GetRange(pcReturn, &sReturn.sStatement) || !pcUnit->GetRange(pcReturn->mpcValue, &sReturn.sValue))
+		{
+			if (psSite->bReturnsRead)
+			{
+				psSite->bReturnsRead = false;
+				psSite->iUnreadReturn = pcUnit->GetTokensRange(pcReturn->miFirstToken, pcReturn->miFirstToken, &sRange) ? sRange.iLine : psSite->iLine;
+			}
+			continue;
+		}
+		cEffects.mbEffects = false;
+		cEffects.Look(pcReturn->mpcValue);
+		sReturn.uiShape = cEffects.mbEffects ? IDE_RETURN_EFFECTS : IDE_RETURN_PLAIN;
+		pcBinary = (pcReturn->mpcValue->GetKind() == CPPS_BinaryExpression) ? (CCPPSyntaxBinaryExpression*)pcReturn->mpcValue : NULL;
+		if (cEffects.mbEffects && pcBinary && pcBinary->mpcLeft && pcBinary->mpcRight && ((pcBinary->meOperator == CT_LogicalAnd) || (pcBinary->meOperator == CT_LogicalOr)))
+		{
+			cEffects.mbEffects = false;
+			cEffects.Look(pcBinary->mpcLeft);
+			bLeft = cEffects.mbEffects;
+			cEffects.mbEffects = false;
+			cEffects.Look(pcBinary->mpcRight);
+			bRight = cEffects.mbEffects;
+			if (!bLeft && bRight && pcUnit->GetRange(pcBinary->mpcLeft, &sReturn.sLeft) && pcUnit->GetRange(pcBinary->mpcRight, &sReturn.sRight))
+			{
+				sReturn.uiShape = (pcBinary->meOperator == CT_LogicalAnd) ? IDE_RETURN_AND : IDE_RETURN_OR;
+				sReturn.bLeftBracketed = (pcBinary->mpcLeft->GetKind() == CPPS_ParenthesisedExpression);
+			}
+		}
+		sReturn.bInBlock = pcReturn->mpcParent && (pcReturn->mpcParent->GetKind() == CPPS_CompoundStatement);
+		sReturn.bLast = pcBlock && (pcBlock->macpStatements.NumElements() > 0) && (pcBlock->macpStatements.GetPtr(pcBlock->macpStatements.NumElements() - 1) == pcReturn);
+		psSite->asReturns.Add(&sReturn);
+	}
+	cFinder.mapcReturns.Kill();
 }
 
 
@@ -1213,8 +1312,91 @@ void CIDESignatures::FindOldParameters(SIDESignature* psSignature)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The name before the parentheses the active editor's caret is in, on a
+// parameter of a declaration or an argument of a call: the line and
+// column (0 based) of its last character, and which parameter or argument
+// the caret is in, from 0.  The text is read back from the caret to the
+// parenthesis that opens round it, within its statement (a ; or a brace
+// ends the search).  False if the caret is in no parentheses, or no name
+// comes before them (an if's or a cast's).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDESignatures::FindParenthesesName(int* piLine, int* piColumn, int32* piParameter)
+{
+	Ptr<CTextArea>	pEditor;
+	const char*		szText;
+	size			uiPosition;
+	size			uiLine;
+	int32			iDepth;
+	int32			iCommas;
+	char			c;
+
+	pEditor = mpcContent->GetDocuments()->GetActiveTab()->GetEditor();
+	szText = pEditor->GetText();
+	uiPosition = pEditor->GetCaretPosition();
+	iDepth = 0;
+	iCommas = 0;
+	for (;;)
+	{
+		if (uiPosition == 0)
+		{
+			return false;
+		}
+		uiPosition--;
+		c = szText[uiPosition];
+		if ((c == ')') || (c == ']'))
+		{
+			iDepth++;
+		}
+		else if ((c == '(') || (c == '['))
+		{
+			if (iDepth == 0)
+			{
+				break;
+			}
+			iDepth--;
+		}
+		else if ((c == ';') || (c == '{') || (c == '}'))
+		{
+			return false;
+		}
+		else if ((c == ',') && (iDepth == 0))
+		{
+			iCommas++;
+		}
+	}
+	if (szText[uiPosition] != '(')
+	{
+		return false;
+	}
+	while ((uiPosition > 0) && ((szText[uiPosition - 1] == ' ') || (szText[uiPosition - 1] == '\t')))
+	{
+		uiPosition--;
+	}
+	if (uiPosition == 0)
+	{
+		return false;
+	}
+	uiPosition--;
+	c = szText[uiPosition];
+	if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
+	{
+		return false;
+	}
+	uiLine = pEditor->FindLine(uiPosition);
+	*piLine = (int)uiLine;
+	*piColumn = (int)(uiPosition - pEditor->GetLineStart(uiLine));
+	*piParameter = iCommas;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Change Signature would change for the function at the caret,
-// whether the caret is on a declaration, a definition or a call of it:
+// whether the caret is on a declaration, a definition or a call of it,
+// or inside the parentheses of one (on a parameter or an argument:
+// FindParenthesesName, as IntelliJ takes the function there):
 // its declarations and definitions, those of what is changed with it
 // (CIDECodeModel::FindRenameTarget: its overrides and its family), their
 // calls, and where they are named without being called.  False if no
@@ -1236,27 +1418,48 @@ bool CIDESignatures::FindSignature(SIDESignature* psDest, const char* szFileName
 	size				i;
 	size				j;
 	bool				bFound;
+	bool				bCaret;
+	int					iNameLine;
+	int					iNameColumn;
+	int32				iParameter;
+	CChars				szNameKey;
+	uint8				uiNameKind;
 
 	if (!szFileName && !HasActiveTab())
 	{
 		return false;
 	}
 	mpcContent->GetEditedFiles()->UpdateEditedTabsNow();
+	bCaret = (szFileName == NULL);
 	if (szFileName)
 	{
 		//The function named at a place, not at the caret (Introduce Parameter's).
 		iLine = iAtLine;
 		iColumn = iAtColumn;
+		bFound = true;
 	}
 	else
 	{
 		szFileName = mpcContent->GetDocuments()->GetActiveTab()->GetFileName();
-		if (!mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole))
-		{
-			return false;
-		}
+		bFound = mpcContent->GetDocuments()->FindSymbolPlace(&iLine, &iColumn, &uiRole);
 	}
-	if (!mpcContent->GetCodeModel()->GetSymbolAt(szFileName, iLine, iColumn, &psDest->szKey, &uiKind))
+	bFound = bFound && mpcContent->GetCodeModel()->GetSymbolAt(szFileName, iLine, iColumn, &psDest->szKey, &uiKind);
+	if (bCaret && !(bFound && IsCPPFunctionKind(uiKind)) && FindParenthesesName(&iNameLine, &iNameColumn, &iParameter))
+	{
+		//On a parameter or an argument, or between them: the function whose parentheses they are in.
+		szNameKey.Init();
+		if (mpcContent->GetCodeModel()->GetSymbolAt(szFileName, iNameLine, iNameColumn, &szNameKey, &uiNameKind) && IsCPPFunctionKind(uiNameKind))
+		{
+			psDest->szKey.Set(szNameKey);
+			uiKind = uiNameKind;
+			iLine = iNameLine;
+			iColumn = iNameColumn;
+			psDest->iCaretParameter = iParameter;
+			bFound = true;
+		}
+		szNameKey.Kill();
+	}
+	if (!bFound)
 	{
 		return false;
 	}
