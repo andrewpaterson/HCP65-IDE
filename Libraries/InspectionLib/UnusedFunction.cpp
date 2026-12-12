@@ -86,6 +86,10 @@ void CUnusedFunction::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
+		if (pcAnalysis->IsNamedUnparsed(pcSymbol))
+		{
+			continue;
+		}
 		aiFound.Add((int)i);
 	}
 	cNamed.Kill();

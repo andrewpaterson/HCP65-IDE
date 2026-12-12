@@ -53,6 +53,9 @@ protected:
 	CArrayInspectionFindings	masFindings;		//After Run, in order of file, line and column.
 	CArrayInt					maiSuppressed;		//Each inspection's suppressed findings.
 	CArrayChars					maszUnparsed;		//The units that didn't parse: no check sees their code.
+	CMapStringInt				mcUnparsedNames;	//Every name those units have (FindUnparsedNames), found when first asked for
+	bool						mbUnparsedNames;	//(IsNamedUnparsed).
+	CMapStringInt				mcLeftOut;			//The symbols the unused checks left out for being named there, by key.
 	CMapStringInt				mcProgramFiles;		//The files of the solution's programs (AddProgramFile); the rest are libraries'.
 	CWorkspaceIndex*			mpcWorkspace;		//The projects, their include directories and the files' texts (SetWorkspace): the
 	CWorkspaceFileTexts*		mpcTexts;			//includes checks need them, and do nothing without them.
@@ -69,6 +72,9 @@ public:
 			void					AddInspection(CInspection* pcInspection);
 			void					AddUnparsed(const char* szFileName);
 			void					FindUnparsedNames(CMapStringInt* pcDest);
+			bool					IsNamedUnparsed(CCPPIndexSymbol* pcSymbol, CCPPIndexSymbol* pcWith = NULL);
+			size					NumLeftOut(void);
+			bool					IsUnparsedName(CCPPIndexSymbol* pcSymbol);
 			void					AddProgramFile(const char* szFileName);
 			void					SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* pcTexts);
 			bool					IsProgramFile(const char* szFileName);

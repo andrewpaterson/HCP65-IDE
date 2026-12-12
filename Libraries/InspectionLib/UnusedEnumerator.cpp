@@ -59,7 +59,6 @@ void CUnusedEnumerator::Inspect(CAnalysis* pcAnalysis)
 	CCPPIndexSymbol*	pcEnumerator;
 	SCPPIndexLocation*	psDeclaration;
 	size				i;
-	CMapStringInt		cUnparsedNames;
 	CChars				szEnum;
 	SUnusedEnum*		psEnum;
 	int32				iEnum;
@@ -67,13 +66,11 @@ void CUnusedEnumerator::Inspect(CAnalysis* pcAnalysis)
 
 	mpcIndex = pcAnalysis->GetIndex();
 	FindFirsts();
-	cUnparsedNames.Init();
-	pcAnalysis->FindUnparsedNames(&cUnparsedNames);
 	masEnums.Init();
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
 	{
 		pcEnumerator = mpcIndex->GetSymbol(i);
-		if ((pcEnumerator->meKind != CPPSK_Enumerator) || IsUsed(pcEnumerator) || IsBound(CAnalysis::GetLocalName(pcEnumerator)) || (cUnparsedNames.Get(CAnalysis::GetLocalName(pcEnumerator), 0) == 1))
+		if ((pcEnumerator->meKind != CPPSK_Enumerator) || IsUsed(pcEnumerator) || IsBound(CAnalysis::GetLocalName(pcEnumerator)))
 		{
 			continue;
 		}
@@ -91,7 +88,7 @@ void CUnusedEnumerator::Inspect(CAnalysis* pcAnalysis)
 		GetEnumKey(iEnum, &szEnum);
 		iFirst = mcFirsts.Get(szEnum.Text(), -1);
 		szEnum.Kill();
-		if ((iEnum >= 0) && (iFirst == (int32)i))
+		if (((iEnum >= 0) && (iFirst == (int32)i)) || pcAnalysis->IsNamedUnparsed(pcEnumerator))
 		{
 			continue;
 		}
@@ -104,7 +101,6 @@ void CUnusedEnumerator::Inspect(CAnalysis* pcAnalysis)
 		masEnums.Get(i)->aiUnused.Kill();
 	}
 	masEnums.Kill();
-	cUnparsedNames.Kill();
 	mcFirsts.Kill();
 }
 

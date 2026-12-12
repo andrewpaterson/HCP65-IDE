@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: B1-B6, B8, D2
-Next: A1 (c first), A2, A3, C1-C3, D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1(b), A1(c), B1-B6, B8, D2
+Next: A1(a), A2, A3, C1-C3, D1, D3, D4
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -45,6 +45,16 @@ A1. A unit that didn't parse isn't looked in, and nothing says so.  CCPPTokenise
     symbol whose name is in an unparsed unit's text, and the summary says how many were left out for it.
     Also (c), separately and first: find out why the front end can't parse CppTokeniser.cpp and Punctuators.cpp and
     fix it; they are the compiler's own files.
+    Built 2026-12-12, (c): the cause was CPP_ALTERNATIVE_PUNCTUATORS, a list of two-argument entries
+    (ENTRY("and", CT_...)) handed a one-parameter variadic macro, PUNCTUATOR(sz, ...), so the call had nothing for
+    its "...": the compiler holds to C++14 there on purpose ("Macro ... needs an argument for its ...").  Each file
+    now has a two-parameter entry macro of its own (CommonLibraries 609c8c6ae; TestCppCompilerLib 12255 of 12255).
+    hcp65index -analyse on TestCppCompilerLib.sln no longer has a "Not analysed" line, and the three functions
+    aren't reported.  One thing is left, in question 6: the IDE's checked parse of both files still has one error.
+    Built 2026-12-12, (b): CAnalysis::IsNamedUnparsed, asked last by UnusedFunction and UnusedLibraryFunction,
+    UnusedPrivateMember (added to the list above: it reports the same thing), UnusedParameter (only when the unit
+    has its function's name too), UnusedField, UnusedEnumerator and UnusedResult; the summary ends "Left out of the
+    unused checks, named in those units: N".  Test: TestAnalysisUnparsedNames (TestInspectionLib, 417 of 417).
 
 A2. An enumerator's row in a table sized by the enum's count isn't known.  CPPCC_ReportedAgain was deleted from
     ECPPCompileCount; gaszCPPCompileCounts[CPPCC_NumCounts] (CPPCompileStatistics.cpp) kept its "reported again" row:
@@ -218,3 +228,13 @@ Questions kept while building (for the user, when the work is done)
 5. B1: the variables left assigned and the comments that say what it returned are named on the status line, after
    the counts.  With several of them the line is long.  Should they go to a tool window (the Build tab, or Find's)
    as lines you can go to?  Recommended: yes, when D3 puts findings' fixes there.
+6. A1(c): with the macro fixed, the IDE's checked parse of CppTokeniser.cpp and Punctuators.cpp (the red marks in
+   the editor, "checked,printproblems" in a script) still has one error each, at the table's "{": "This global's
+   construction or destruction uses C++ the IR front end doesn't support yet".  Any global struct, or array of
+   structs, with a const char* member set from a string literal gets it in a native (Debug|Win32) configuration;
+   a struct of ints, an array of const char* and an array of ints don't.  It comes from
+   CCPP65IRFrontEnd::GlobalRoutine by way of CCPPGlobals::StartUpRoutine (CPPGlobals.cpp), and no inner message
+   says what was refused.  It doesn't stop the index (Analyse sees both units), so nothing here waits on it; it is
+   the compiler's, not the refactorings'.  Should it be found and fixed as part of this plan, or noted in the
+   compiler's own list?  Recommended: the compiler's list (CppParserTodo.txt), since it wants someone in the IR
+   front end and the other session works there.

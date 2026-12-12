@@ -99,6 +99,10 @@ void CUnusedPrivateMember::Inspect(CAnalysis* pcAnalysis)
 				continue;
 			}
 		}
+		if (pcAnalysis->IsNamedUnparsed(pcSymbol))
+		{
+			continue;
+		}
 
 		szMessage.Init(pcSymbol->mszKey);
 		if (bFunction)

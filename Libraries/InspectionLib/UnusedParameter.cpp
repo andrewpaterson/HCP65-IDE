@@ -112,8 +112,9 @@ void CUnusedParameter::Inspect(CAnalysis* pcAnalysis)
 		}
 		pcSymbol = pcIndex->GetSymbol((size)psParameter->iSymbol);
 		pcFunction = pcIndex->GetSymbol((size)psParameter->iFunction);
-		if (IsSharedShape(&cShapes, &cUsedPositions, pcFunction, psParameter->iPosition))
+		if (IsSharedShape(&cShapes, &cUsedPositions, pcFunction, psParameter->iPosition) || pcAnalysis->IsNamedUnparsed(pcSymbol, pcFunction))
 		{
+			//(Named in a unit that didn't parse with its function: a definition there may use it.)
 			continue;
 		}
 		psDeclaration = pcSymbol->GetDeclaration();

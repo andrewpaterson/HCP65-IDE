@@ -58,18 +58,15 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 	const char*			szFileName;
 	size				i;
 	int					iUses;
-	CMapStringInt		cUnparsedNames;
 	CChars				szMessage;
 
 	mpcIndex = pcAnalysis->GetIndex();
 	mcLines.Init();
 	FindLeftOutClasses();
-	cUnparsedNames.Init();
-	pcAnalysis->FindUnparsedNames(&cUnparsedNames);
 	for (i = 0; i < mpcIndex->NumSymbols(); i++)
 	{
 		pcField = mpcIndex->GetSymbol(i);
-		if (!IsCandidate(pcField, &psDeclaration) || (cUnparsedNames.Get(CAnalysis::GetLocalName(pcField), 0) == 1))
+		if (!IsCandidate(pcField, &psDeclaration))
 		{
 			continue;
 		}
@@ -79,7 +76,7 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 			continue;
 		}
 		iUses = CAnalysis::GetUses(pcField, -1);
-		if (iUses & ANALYSIS_USE_READ)
+		if ((iUses & ANALYSIS_USE_READ) || pcAnalysis->IsNamedUnparsed(pcField))
 		{
 			continue;
 		}
@@ -101,7 +98,6 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 		pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
 		szMessage.Kill();
 	}
-	cUnparsedNames.Kill();
 	mcLeftOut.Kill();
 	mcLines.Kill();
 }

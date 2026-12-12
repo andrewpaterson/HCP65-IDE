@@ -122,6 +122,9 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	masFindings.Init();
 	maiSuppressed.Init();
 	maszUnparsed.Init();
+	mcUnparsedNames.Init();
+	mbUnparsedNames = false;
+	mcLeftOut.Init();
 	mcProgramFiles.Init();
 	mpcWorkspace = NULL;
 	mpcTexts = NULL;
@@ -142,6 +145,8 @@ void CAnalysis::Kill(void)
 
 	SafeKill(mpcIncludeGraph);
 	mcProgramFiles.Kill();
+	mcLeftOut.Kill();
+	mcUnparsedNames.Kill();
 	maszUnparsed.Kill();
 	maiSuppressed.Kill();
 	KillInspectionFindings(&masFindings);
@@ -300,6 +305,75 @@ void CAnalysis::FindUnparsedNames(CMapStringInt* pcDest)
 		}
 		aszLines.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a symbol a check found unused is named in a unit that didn't
+// parse (and pcWith too, if given: a parameter with its function).  What
+// such a unit does with it isn't in the index, so it may be used there:
+// an unused check asks this last, of what it would report, and leaves
+// the symbol out.  Each one left out is counted for the summary
+// (NumLeftOut; HCP65IDE's RefactoringGapsPlan.txt A1: three functions
+// defined and called in such a unit were reported unused, and deleted).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsNamedUnparsed(CCPPIndexSymbol* pcSymbol, CCPPIndexSymbol* pcWith)
+{
+	if (maszUnparsed.NumElements() == 0)
+	{
+		return false;
+	}
+	if (!mbUnparsedNames)
+	{
+		FindUnparsedNames(&mcUnparsedNames);
+		mbUnparsedNames = true;
+	}
+	if (!IsUnparsedName(pcSymbol) || (pcWith && !IsUnparsedName(pcWith)))
+	{
+		return false;
+	}
+	mcLeftOut.Put(pcSymbol->mszKey.Text(), 1);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the units that didn't parse have the symbol's own name: a
+// function's without its class or its parameters ("Add" of
+// "CList<T>::Add(int)"), another's as GetLocalName gives it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsUnparsedName(CCPPIndexSymbol* pcSymbol)
+{
+	CChars	szName;
+	size	uiName;
+	size	uiOpen;
+	bool	bNamed;
+
+	if (!IsCPPFunctionKind(pcSymbol->meKind))
+	{
+		return mcUnparsedNames.Get(GetLocalName(pcSymbol), 0) == 1;
+	}
+	uiName = FindFunctionName(pcSymbol->mszKey.Text(), &uiOpen);
+	szName.Init(pcSymbol->mszKey.Text(), uiName, uiOpen);
+	bNamed = mcUnparsedNames.Get(szName.Text(), 0) == 1;
+	szName.Kill();
+	return bNamed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many symbols the unused checks left out for being named in a unit
+// that didn't parse.
+//
+//////////////////////////////////////////////////////////////////////////
+size CAnalysis::NumLeftOut(void)
+{
+	return mcLeftOut.NumElements();
 }
 
 
@@ -1595,6 +1669,12 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 		{
 			pszDest->Append("  ");
 			pszDest->Append(Shown(maszUnparsed.GetText(i), bRelative));
+			pszDest->AppendNewLine();
+		}
+		if (NumLeftOut() > 0)
+		{
+			pszDest->Append("Left out of the unused checks, named in those units: ");
+			pszDest->Append((int32)NumLeftOut());
 			pszDest->AppendNewLine();
 		}
 	}

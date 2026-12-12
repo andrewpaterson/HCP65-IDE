@@ -307,6 +307,17 @@ reader found the first version reporting such a counter.
   them), nor a virtual function or an override.  Only the class and its friends can use it, and they are in the
   solution, so it is a Warning.
 
+A unit that didn't parse has no places in the index, so what it uses looks unused.  The checks that report a
+symbol unused (UnusedFunction and UnusedLibraryFunction, UnusedPrivateMember, UnusedParameter, UnusedField,
+UnusedEnumerator and UnusedResult) ask [`CAnalysis::IsNamedUnparsed`] last, of what they would report: it is true
+when such a unit's text has the symbol's name ([`CAnalysis::FindUnparsedNames`], read once;
+[`CAnalysis::IsUnparsedName`] takes a function's name from its key), the check leaves the symbol out, and the
+summary's count ([`CAnalysis::NumLeftOut`]) says how many were.  A parameter is left out only when the unit has
+its function's name too.  Before 2026-12-12 only the field and enumerator checks did this, without a count:
+`CCPPTokeniser::Floating`, defined and called in `CppTokeniser.cpp`, was reported unused while that unit didn't
+parse, and deleted (RefactoringGapsPlan.txt A1).  UnusedLocal and UnusedStaticFunction don't ask: what they
+report is in one unit, and a unit that didn't parse has nothing reported.
+
 Measured 2026-12-07 (Release, hcp65index on HCP65IDE.sln): at first 6 locals, 11 parameters and no private members
 in HCP65-IDE, and 73, 123 and 11 in CommonLibraries.  A sample of 20 locals and parameters read: 12 real, 2 small (a
 debug overload's parameter, an empty uncalled function's), 5 right as they were (three guards and holders, an
@@ -498,7 +509,7 @@ CommonLibraries, and each rule after it came from reading them:
 - `&CBuildPlain::mbSize` in a table of options is written through: a reference with `&` before it, past `.`, `->`
   and `::`, leaves the field out, as does one in a macro's arguments (`U_Enum(meAddressU)` takes its address).
 - [`CCTInt`]'s `mbDecimal` is written in `CppTokeniser.cpp`, a unit that didn't parse, so its writes aren't in the
-  index: a field whose name a unit that didn't parse has is left out.
+  index: a field whose name a unit that didn't parse has is left out (the unit parses since 2026-12-12).
 
 Measured 2026-12-07 (Release): none in HCP65-IDE; 6 in CommonLibraries, all options nothing changes:
 [`CMD5HashFile`]'s two reset flags, `CGerberParser`'s `mbSkipWhitespace`, [`SBC7Settings`]'s least squares and
@@ -517,7 +528,7 @@ doesn't have, so as with UnusedLibraryFunction its finding says "in this solutio
 - a layout's fields: a struct with a field whose name has pad, reserved, unused or spare in it, a file with
   `#pragma pack`, and a hash map's or set's key (hashed and compared whole, [`SCPPHeaderPlace`]).
 - a test's, one a macro declares, and one whose name a unit that didn't parse has
-  ([`CAnalysis::FindUnparsedNames`]).
+  ([`CAnalysis::IsNamedUnparsed`]).
 
 Of 20 read after the first rules, 14 were real and 2 small (a magic number never checked); of the 4 wrong, two gave
 the last two rules, one is read only in HCP65-IDE (right "in this solution"), and one,

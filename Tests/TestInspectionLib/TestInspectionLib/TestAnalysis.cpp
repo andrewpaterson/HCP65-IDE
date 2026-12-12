@@ -1,5 +1,6 @@
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "TestLib/Assert.h"
 #include "IndexText.h"
 
@@ -105,6 +106,77 @@ Not analysed, units that didn't parse: 1\n\
 	AssertString("/Repo/Src/A.cpp:1:12: warning: [UnusedStaticFunction] Unused() is static and nothing in its file calls it, so nothing can.  Delete it (Safe Delete).\n", sz.Text());
 	sz.Kill();
 	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A symbol an unused check would report is left out when a unit that
+// didn't parse has its name: what that unit does with it isn't in the
+// index (HCP65IDE's RefactoringGapsPlan.txt A1: CCPPTokeniser's Floating
+// was reported unused, and deleted, while CppTokeniser.cpp defined and
+// called it).  The summary counts them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestAnalysisUnparsedNames(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+	CFileUtil		cFileUtil;
+	CTextFile		cFile;
+	CChars			szBroken;
+
+	szBroken.Init("Output/Unparsed/Broken.cpp");
+	cFileUtil.FixSeparators(&szBroken);
+	cFileUtil.TouchDir(szBroken.Text(), true);
+	cFile.Init("\
+int Use(CTank* pcTank) { return Floating() + pcTank->Leak(; }\n");
+	AssertTrue(cFile.Write(szBroken.Text()));
+	cFile.Kill();
+
+	cText.Init(NULL, "UnusedLibraryFunction");
+	cText.Add("Lib.cpp", "\
+int Floating(void) { return 1; }\n\
+int Sinking(void) { return 2; }\n\
+class CTank\n\
+{\n\
+private:\n\
+	int	Leak(void);\n\
+	int	Drip(void);\n\
+};\n\
+int CTank::Leak(void) { return 1; }\n\
+int CTank::Drip(void) { return 2; }\n");
+	cText.mcAnalysis.AddUnparsed(szBroken.Text());
+
+	AssertString("\
+Lib.cpp:2:5: note: [UnusedLibraryFunction] Sinking() is a library's and nothing in this solution calls it.  If no other solution does, delete it (Safe Delete).\n\
+Analysed 1 files: 0 warnings, 1 for review, 0 suppressed.\n\
+  UnusedLibraryFunction (review): 1\n\
+Not analysed, units that didn't parse: 1\n\
+  Output/Unparsed/Broken.cpp\n\
+Left out of the unused checks, named in those units: 1\n", cText.Run(&sz));
+	AssertSize(1, cText.mcAnalysis.NumLeftOut());
+	sz.Kill();
+	cText.Kill();
+
+	//A private member too, by its own check.
+	cText.Init(NULL, "UnusedPrivateMember");
+	cText.Add("Lib.cpp", "\
+class CTank\n\
+{\n\
+private:\n\
+	int	Leak(void);\n\
+	int	Drip(void);\n\
+};\n\
+int CTank::Leak(void) { return 1; }\n\
+int CTank::Drip(void) { return 2; }\n");
+	cText.mcAnalysis.AddUnparsed(szBroken.Text());
+	cText.Run(&sz);
+	AssertSize(1, cText.mcAnalysis.NumFindings());
+	AssertSize(1, cText.mcAnalysis.NumLeftOut());
+	sz.Kill();
+	cText.Kill();
+	szBroken.Kill();
 }
 
 
@@ -238,6 +310,7 @@ void TestAnalysis(void)
 	TestAnalysisNamesInclude();
 	TestAnalysisSuppression();
 	TestAnalysisRoot();
+	TestAnalysisUnparsedNames();
 	TestAnalysisCounts();
 	TestAnalysisCancel();
 

@@ -103,7 +103,7 @@ void CUnusedResult::Inspect(CAnalysis* pcAnalysis)
 			continue;
 		}
 		uiCalls = CountCalls(pcFunction);
-		if (uiCalls == 0)
+		if ((uiCalls == 0) || pcAnalysis->IsNamedUnparsed(pcFunction))
 		{
 			continue;
 		}

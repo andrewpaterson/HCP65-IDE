@@ -20,7 +20,9 @@ The counts are kept beside the first solution, in a file named as it is with `.a
 (`Project.analysis` beside `Project.sln`), whether the IDE or `hcp65index` made the run.  The repositories' git
 settings ignore it.
 The summary also lists any files that didn't parse: the checks can't see code the parser couldn't read, so fix those
-first.
+first.  Until you do, the unused checks say nothing of a function, field, enumerator or parameter whose name is in
+one of those files, since it may be used there; the summary counts how many were left out
+(`Left out of the unused checks, named in those units: 3`).
 
 ## What is analysed
 
