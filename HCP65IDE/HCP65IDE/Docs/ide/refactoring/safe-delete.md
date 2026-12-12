@@ -30,6 +30,11 @@ Deleting `SK_Spare` takes `"spare"` out too (`with its row of gaszKindNames`).  
 whose name, after its prefix, starts Num, Max, Count, First, Last or End.  An array with fewer values than the
 enum has enumerators is left alone, and so is every array if the enum gives an enumerator a value.
 
+What only it used.  Once it is deleted, the status line names what nothing uses any more
+(`Nothing else uses gaiLookups and Scale.`): a static function, a class's private member, or a variable declared
+only in the files it was taken out of, that the deleted code named and nothing left does.  They are left for you to
+delete in turn.
+
 ## The dialog
 
 It says what will be deleted, and has:

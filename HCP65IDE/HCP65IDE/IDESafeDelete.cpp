@@ -28,6 +28,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "InspectionLib/UnusedEnumerator.h"
 #include "IDEContent.h"
 #include "IDERename.h"
+#include "IDEText.h"
 #include "IDERenameAssembly.h"
 #include "IDESafeDelete.h"
 #include "IDEContextActions.h"
@@ -56,6 +57,7 @@ void SIDESafeDeletion::Init(void)
 	uiInactive = 0;
 	uiUndefs = 0;
 	aszRowArrays.Init();
+	aszLeftUnused.Init();
 	bDeletable = false;
 	szWhyNot.Init();
 	aszFiles.Init();
@@ -73,6 +75,7 @@ void SIDESafeDeletion::Kill(void)
 	szWhyNot.Kill();
 	szUnparsed.Kill();
 	aszRowArrays.Kill();
+	aszLeftUnused.Kill();
 	KillIDELocations(&asUsages);
 	aiStatements.Kill();
 	KillIDEFileRanges(&asRanges);
@@ -705,6 +708,136 @@ void CIDESafeDelete::AddEnumeratorRow(SIDESafeDeletion* psDeletion, SIDELocation
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the deletion leaves with nothing naming it (the class's comment):
+// each symbol what is taken out names, without declaring it, that
+//   - is a function, a field or a variable, with a name of one word that
+//     isn't its class's (a constructor is made, not named);
+//   - is declared static (a free function), private in its class, or, a
+//     variable, only in files something is taken out of: nothing outside
+//     the solution can name it;
+//   - has no declaration a macro makes or outside the solution, and no
+//     function overriding it;
+//   - has a reference, and every one is in what is taken out.
+// A macro's deletion leaves nothing: what its body names is the index's
+// at its expansions.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::FindLeftUnused(SIDESafeDeletion* psDeletion)
+{
+	CIDECodeModel*		pcModel;
+	CArrayChars			aszUsed;
+	CArrayIDELocations	asLocations;
+	CArrayIDELocations	asOverriders;
+	SIDELocation*		psLocation;
+	CChars				szName;
+	CChars				szScoped;
+	CChars				szTwice;
+	const char*			szKey;
+	size				i;
+	size				j;
+	size				k;
+	size				uiReferences;
+	uint8				uiKind;
+	bool				bOwn;
+	bool				bLeft;
+	bool				bInFiles;
+	bool				bInFile;
+
+	if (psDeletion->uiKind == CPPSK_Macro)
+	{
+		return;
+	}
+	pcModel = mpcContent->GetCodeModel();
+	aszUsed.Init();
+	pcModel->FindSymbolsUsedIn(&psDeletion->asRanges, &aszUsed);
+	for (i = 0; i < aszUsed.NumElements(); i++)
+	{
+		szKey = aszUsed.GetText(i);
+		if ((szKey[0] == '@') || (szKey[0] == '#') || psDeletion->aszKeys.Contains(szKey))
+		{
+			continue;
+		}
+		asLocations.Init();
+		pcModel->GetSymbolLocations(szKey, &asLocations, &uiKind);
+		bLeft = IsCPPFunctionKind((ECPPSymbolKind)uiKind) || (uiKind == CPPSK_Field) || (uiKind == CPPSK_Variable);
+		bOwn = false;
+		bInFiles = true;
+		uiReferences = 0;
+		for (j = 0; bLeft && (j < asLocations.NumElements()); j++)
+		{
+			psLocation = asLocations.Get(j);
+			if (psLocation->uiRole == CPPIR_Reference)
+			{
+				uiReferences++;
+				bLeft = IsInRanges(psDeletion, psLocation);
+				continue;
+			}
+			bLeft = !(psLocation->uiFlags & CPPIF_MACRO) && (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT);
+			bOwn |= ((psLocation->uiFlags & (CPPIF_INTERNAL | CPPIF_PRIVATE)) != 0);
+			bInFile = false;
+			for (k = 0; (k < psDeletion->asRanges.NumElements()) && !bInFile; k++)
+			{
+				bInFile = (StringInsensitiveCompare(psDeletion->asRanges.Get(k)->szFileName.Text(), psLocation->szFileName.Text()) == 0);
+			}
+			bInFiles &= bInFile;
+		}
+		KillIDELocations(&asLocations);
+		bLeft = bLeft && (uiReferences > 0) && (bOwn || ((uiKind == CPPSK_Variable) && bInFiles));
+		if (bLeft && IsCPPFunctionKind((ECPPSymbolKind)uiKind))
+		{
+			asOverriders.Init();
+			bLeft = (pcModel->FindOverriders(szKey, &asOverriders) == 0);
+			KillIDELocations(&asOverriders);
+		}
+		if (bLeft)
+		{
+			//Not a constructor, a destructor or an operator.
+			szName.Init();
+			szScoped.Init();
+			GetIDESymbolName(szKey, &szName);
+			GetIDEScopedName(szKey, &szScoped);
+			szTwice.Init(szName);
+			szTwice.Append("::")->Append(szName);
+			if (IsIDEIdentifier(szName.Text()) && !szScoped.EndsWith(szTwice.Text()))
+			{
+				psDeletion->aszLeftUnused.Add(szScoped.Text());
+			}
+			szTwice.Kill();
+			szScoped.Kill();
+			szName.Kill();
+		}
+	}
+	aszUsed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "Nothing else uses Helper and gaszNames." if the deletion leaves any
+// unused (FindLeftUnused).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::AppendLeftUnused(SIDESafeDeletion* psDeletion, CChars* pszDest)
+{
+	size	i;
+	size	uiLeft;
+
+	uiLeft = psDeletion->aszLeftUnused.NumElements();
+	if (uiLeft == 0)
+	{
+		return;
+	}
+	pszDest->Append("  Nothing else uses ");
+	for (i = 0; i < uiLeft; i++)
+	{
+		pszDest->Append((i == 0) ? "" : ((i + 1 == uiLeft) ? " and " : ", "))->Append(psDeletion->aszLeftUnused.GetText(i));
+	}
+	pszDest->Append(".");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // ", with its row of gaszNames" (or "its rows of gaszNames and
 // gaiSizes"), if an enumerator's rows go with it.
 //
@@ -1160,6 +1293,7 @@ bool CIDESafeDelete::FindDeletion(SIDESafeDeletion* psDest)
 		FindUsages(psDest);
 		psDest->uiUnparsed = FindUnparsedOccurrences(psDest->szKey.Text(), &psDest->asUsages, &psDest->szUnparsed);
 		SearchFiles(psDest);
+		FindLeftUnused(psDest);
 	}
 	mcUnits.Clear();
 	FindEmptiedFiles(psDest);
@@ -1226,6 +1360,10 @@ char* CIDESafeDelete::PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDes
 	for (i = 0; i < psDeletion->aszFiles.NumElements(); i++)
 	{
 		pszDest->Append("  leaves nothing in ")->Append(GetIDEFileNamePart(psDeletion->aszFiles.GetText(i)))->AppendNewLine();
+	}
+	for (i = 0; i < psDeletion->aszLeftUnused.NumElements(); i++)
+	{
+		pszDest->Append("  leaves unused ")->Append(psDeletion->aszLeftUnused.GetText(i))->AppendNewLine();
 	}
 	for (i = 0; i < psDeletion->asUsages.NumElements(); i++)
 	{
@@ -1492,6 +1630,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			AppendInactive(psDeletion, &szMessage);
 			szMessage.Append(".");
 		}
+		AppendLeftUnused(psDeletion, &szMessage);
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
 	}

@@ -79,6 +79,17 @@ def MakeRenameAssemblyCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'RenameAssembly.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeSafeDeleteLeftCopy():
+	#MakeSafeDeleteCopy's with Lookup at the end of Shape.cpp, which nothing calls, and what it uses: a static table
+	#and a static function only it names (gaiLookups, Scale), and a static function Other calls too (Shared)
+	#(RefactoringGapsPlan.txt A3).
+	asCopy = MakeSafeDeleteCopy()
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Shape.cpp'), 'a', newline='') as cFile:
+		cFile.write('\n\nstatic int\tgaiLookups[3] = { 1, 2, 3 };\nstatic int Scale(int i) { return i * 2; }\nstatic int Shared(int i) { return i; }\n'
+			'int Lookup(int iKind) { return Scale(gaiLookups[iKind]) + Shared(1); }\nint Other(void) { return Shared(2); }\n')
+	return asCopy
+
+
 def MakeSafeDeleteLockedCopy():
 	#MakeSafeDeleteCopy's, its folder locked: a file can't be deleted from it.
 	asCopy = MakeSafeDeleteCopy()
@@ -443,6 +454,14 @@ CHECKS = [
 		 r'^111\|const char\*\tgaszKindNames\[SK_NumKinds\] =$', r'^113\|\t"circle",$', r'^114\|\};$',
 		 r'^115\|int\t\t\tgaiKindSides\[SK_NumKinds\] = \{ 0 \};$', r'^116\|int\t\t\tgaiKindFew\[SK_NumKinds\] = \{ 1 \};$'],
 		[r'rows? of .*gaiKindFew']),
+	('safe-delete-leaves-unused', dict(MakeSafeDeleteLeftCopy(), **{
+		#What only the deleted function used is said (RefactoringGapsPlan.txt A3): the static table and the static
+		#function nothing else names, not the one another function calls.  They are left.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.cpp', 'CARET': '114:5', 'DEBUG': 'edit:renamesearch:---s,edit:safedelete,printdisklines:Shape.cpp'}),
+		[r'^Safe Delete: Lookup \[Lookup\(int\)\], 2 symbols, no usages$', r'^  leaves unused gaiLookups$', r'^  leaves unused Scale$',
+		 r'^Status: Deleted Lookup: 1 declaration in 1 file, with 1 thing declared in it\.  Nothing else uses gaiLookups and Scale\.$',
+		 r'^111\|static int\tgaiLookups\[3\] = \{ 1, 2, 3 \};$', r'^112\|static int Scale\(int i\)', r'^114\|int Other\(void\)'],
+		[r'unused Shared', r'uses .*Shared']),
 	('safe-delete-extern-c', dict(MakeNamespacesCopy(), **{
 		#Safe Delete of a function declared extern "C" without braces (only the assembly calls it, so anyway): the
 		#extern "C" goes with it.

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1, A2, B1-B6, B8, D2
-Next: A3, C1-C3, D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, D2
+Next: C1-C3, D1, D3, D4
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -78,6 +78,9 @@ A3. Deleting a function leaves what only it used.  GetPhaseName and GetCountName
     time (Print uses the tables), but Safe Delete doesn't look.  IntelliJ offers to delete what becomes unused.
     Should: after a deletion, say which static functions, private members and file-scope tables of the same files
     now have no usages (a second Analyse finds them today, at six minutes a run).
+    Built 2026-12-12: CIDESafeDelete::FindLeftUnused; the status line ends "Nothing else uses gaiLookups and
+    Scale."  A static function, a private member, or a variable declared only in the files something was taken
+    out of.  They are named, not deleted (question 8).  Check: safe-delete-leaves-unused.
 
 
 B. Change Signature
@@ -253,3 +256,6 @@ Questions kept while building (for the user, when the work is done)
    compile.  Where the array's rows don't match the enum (fewer values, or enumerators given values) nothing is
    said and nothing is taken out.  Should Safe Delete list such an array as a usage instead, so you look at it?
    Recommended: no; a partly filled array compiles either way, and a usage there would stop every delete.
+8. A3: Safe Delete names what the deletion left unused and stops there.  IntelliJ asks, after the delete, whether
+   to delete those too.  Should it ask (a dialog listing them, each ticked, deleting the ticked ones as one undo
+   with the first)?  Recommended: yes.

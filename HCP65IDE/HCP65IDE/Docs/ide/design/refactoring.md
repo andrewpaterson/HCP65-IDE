@@ -137,6 +137,13 @@ enumerator's place is added to what is taken out, as a part with its comma
 value is its place in the enum, so nothing is done if any enumerator is given a value.  [`ExtendIDEDeletion`]
 leaves the blank after the last of a list taken with the comma before it: `{ 0, 4, 9 }` becomes `{ 0, 4 }`.
 
+**What a deletion leaves unused.**  [`CIDESafeDelete::FindLeftUnused`] asks the index what the ranges taken out
+name without declaring ([`CIDECodeModel::FindSymbolsUsedIn`]) and keeps a function, field or variable whose every
+reference is in those ranges, if nothing outside the solution can name it: a declaration flagged
+[`CPPIF_INTERNAL`] or [`CPPIF_PRIVATE`], or a variable declared only in files something is taken out of.  Not one
+a macro declares, one with an overrider, nor a constructor, destructor or operator.  The status line names them
+after the deletion (RefactoringGapsPlan.txt A3); a second Analyse found them before, at minutes a run.
+
 ## Refactorings that make and delete files
 
 Move Class, Move to File, Copy Class, Extract Superclass, Interface and Class make files; Safe Delete deletes a

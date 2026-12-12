@@ -59,6 +59,8 @@ struct SIDESafeDeletion
 	size				uiUndefs;		//A macro's #undefs, of asRanges (the rest are its #defines).
 	CArrayChars			aszRowArrays;	//An enumerator's rows, the last of asRanges: each array a row is taken out of
 										//(CIDESafeDelete::AddEnumeratorRows).
+	CArrayChars			aszLeftUnused;	//What only it used, by name with its scopes: static functions, private members and
+										//the files' own variables that nothing names once it is gone (FindLeftUnused).
 	bool				bDeletable;
 	CChars				szWhyNot;
 	CArrayChars			aszFiles;		//A class's files that are left with nothing in them (comments, an include guard, #includes).
@@ -92,6 +94,10 @@ struct SIDESafeDeletion
 //enum that counts them (CPPCC_NumCounts; the names UnusedEnumerator knows as bounds) and its initialiser has a row
 //for each enumerator before that one, the row at the enumerator's place is taken out, with its comma.  The enum
 //must give no enumerator a value.  Left alone, the array would have a row too many, which doesn't compile.
+//
+//What only it used is said (RefactoringGapsPlan.txt A3), as IntelliJ offers what a deletion leaves unused: a static
+//function, a class's private member, or a variable declared only in the files it is taken out of, that what is
+//taken out names and nothing left does.  The status line names them once it is deleted; they are not deleted.
 //
 //A macro (NavigationGapsPlan.txt L5) is taken out as its #defines and #undefs, each the whole directive with its
 //continuation lines (and the comment lines above it, as a declaration's); what is left using it is its expansions,
@@ -137,6 +143,8 @@ protected:
 	void				AddEnumeratorRows(SIDESafeDeletion* psDeletion);
 	void				AddEnumeratorRow(SIDESafeDeletion* psDeletion, SIDELocation* psBound, size uiRow, size uiRows);
 	void				AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDest);
+	void				FindLeftUnused(SIDESafeDeletion* psDeletion);
+	void				AppendLeftUnused(SIDESafeDeletion* psDeletion, CChars* pszDest);
 	void				FindUsages(SIDESafeDeletion* psDeletion);
 	void				SearchFiles(SIDESafeDeletion* psDeletion);
 	bool				FindDeclarationRange(SIDELocation* psLocation, SIDEFileRange* psDest, bool* pbStatement, bool* pbForward, const char** pszWhyNot);
