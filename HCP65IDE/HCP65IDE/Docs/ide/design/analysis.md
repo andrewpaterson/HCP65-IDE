@@ -920,6 +920,13 @@ macro's body gives its expansions is a need of the macro's file (C2), and one th
 expanded, code an #if leaves out) keeps the #include that brings it, as in Optimise #includes. An #include in a header that its #includers needed is still reported:
 Optimise #includes removes it and gives them their own.
 
+The command and the check part ways at the command's last step: it compiles the file, and the units that include
+it, without the #include, and puts back one that was needed after all.  The check makes no such trial (a compile
+for each finding, in every run).  So the command records what it put back in the solution's settings
+([`CWorkspaceIndex::SetNeededIncludes`]) and the check leaves those out ([`CWorkspaceIndex::IsNeededInclude`]),
+asked only of an #include it would report.  Until the command has been run on a file the check still reports them
+(RefactoringGapsPlan.txt C3: five of seven findings in CppCompilerLib were #includes the command then kept).
+
 The second part ([`CIncludeHygiene::InspectDefinitions`]) takes each function defined in an analysed header, not a
 template's, not static and not in its class ([`CIncludeHygiene::IsDefinedInClass`]: a member whose name isn't
 qualified where it is defined), with no inline, static, constexpr or template before it, a word ending in inline

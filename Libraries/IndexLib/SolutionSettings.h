@@ -20,6 +20,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SOLUTION_SETTINGS_H__
 #define __SOLUTION_SETTINGS_H__
+#include "BaseLib/ArrayChars.h"
 #include "BaseLib/Chars.h"
 
 
@@ -35,6 +36,9 @@ struct SSolutionSettings
 {
 	CChars	szTestData;		//The files Optimise #includes and IncludeHygiene leave as they are: a test reads them as they are.
 	CChars	szExported;		//The headers that bundle others on purpose: their #includes are what they give their includers.
+	CChars	szNeeded;		//The #includes Optimise #includes found a file needs though nothing it names comes from them
+							//(it tried the file without): "Folder/File.h>Other.h", the file as the lists above have one and
+							//the #include as it is written.  Optimise keeps the list; IncludeHygiene doesn't report them.
 
 	void	Init(void);
 	void	Kill(void);
@@ -42,6 +46,8 @@ struct SSolutionSettings
 	bool	Write(const char* szSolutionFile);
 	bool	IsTestData(const char* szSolutionFile, const char* szFileName, bool bHas);
 	bool	IsExported(const char* szSolutionFile, const char* szFileName, bool bHas);
+	bool	IsNeeded(const char* szSolutionFile, const char* szFileName, const char* szInclude);
+	bool	SetNeeded(const char* szSolutionFile, const char* szFileName, CArrayChars* paszIncludes);
 };
 
 

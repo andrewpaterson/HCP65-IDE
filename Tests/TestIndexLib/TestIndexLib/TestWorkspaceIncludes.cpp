@@ -185,6 +185,52 @@ void TestSolutionSettingsFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The #includes a file needs though it names nothing of theirs, as
+// Optimise #includes keeps them: "File>Include" entries, the file from
+// the solution's folder.  A file's are replaced together; another's are
+// left; they are written and read with the rest.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSolutionSettingsNeeded(void)
+{
+	SSolutionSettings	sSettings;
+	CArrayChars			aszIncludes;
+	CFileUtil			cFileUtil;
+
+	sSettings.Init();
+	aszIncludes.Init();
+	aszIncludes.Add("IROpcode.h");
+	aszIncludes.Add("BaseLib/Numbers.h");
+	AssertTrue(sSettings.SetNeeded(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Deep/IRBlock.h", &aszIncludes));
+	AssertString("Deep/IRBlock.h>IROpcode.h;Deep/IRBlock.h>BaseLib/Numbers.h", sSettings.szNeeded.Text());
+	AssertFalse(sSettings.SetNeeded(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Deep/IRBlock.h", &aszIncludes));
+	AssertTrue(sSettings.IsNeeded(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Deep/IRBlock.h", "IROpcode.h"));
+	AssertTrue(sSettings.IsNeeded(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/deep/irblock.H", "BaseLib/Numbers.h"));
+	AssertFalse(sSettings.IsNeeded(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Deep/IRBlock.h", "Other.h"));
+	AssertFalse(sSettings.IsNeeded(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/IRBlock.h", "IROpcode.h"));
+
+	aszIncludes.ReInit();
+	aszIncludes.Add("NameSet.h");
+	AssertTrue(sSettings.SetNeeded(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Lib/PPHeaderCache.h", &aszIncludes));
+	AssertString("Deep/IRBlock.h>IROpcode.h;Deep/IRBlock.h>BaseLib/Numbers.h;../Lib/PPHeaderCache.h>NameSet.h", sSettings.szNeeded.Text());
+	AssertTrue(sSettings.IsNeeded(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Lib/PPHeaderCache.h", "NameSet.h"));
+
+	aszIncludes.ReInit();
+	AssertTrue(sSettings.SetNeeded(TEST_CODE_ROOT "/Test/Test.sln", TEST_CODE_ROOT "/Test/Deep/IRBlock.h", &aszIncludes));
+	AssertString("../Lib/PPHeaderCache.h>NameSet.h", sSettings.szNeeded.Text());
+	aszIncludes.Kill();
+
+	cFileUtil.MakeDir("Output/SolutionSettings");
+	AssertTrue(sSettings.Write("Output/SolutionSettings/Needed.sln"));
+	sSettings.szNeeded.Set("");
+	AssertTrue(sSettings.Read("Output/SolutionSettings/Needed.sln"));
+	AssertString("../Lib/PPHeaderCache.h>NameSet.h", sSettings.szNeeded.Text());
+	sSettings.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIncludes(void)
@@ -195,6 +241,7 @@ void TestWorkspaceIncludes(void)
 	TestIncludeDirectivesBraces();
 	TestSolutionSettingsFiles();
 	TestSolutionSettingsFile();
+	TestSolutionSettingsNeeded();
 
 	TestStatistics();
 }

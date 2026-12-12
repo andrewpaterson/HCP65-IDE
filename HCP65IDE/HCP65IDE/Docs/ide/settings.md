@@ -49,6 +49,9 @@ the open solutions, the startup solution first.
   IncludeHygiene inspection leave alone, as a test reads them.
 - **Exported headers**: the headers whose `#include`s are what they give the files that include them.
 
+The file also has a list the page doesn't show, which [Optimise #includes](refactoring/includes.md#left-alone)
+keeps: the `#include`s it found needed.  The page leaves it as it is.
+
 Each is a list of files, `;` between, relative to the solution's folder; see [Left
 alone](refactoring/includes.md#left-alone).  OK writes the file of each solution whose settings changed.
 

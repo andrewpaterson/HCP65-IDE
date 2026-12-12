@@ -219,6 +219,7 @@ void CIDESolutionPage::Keep(void)
 		}
 		szSolutionFile = pcWorkspace->GetSolution((size)maiSolutions.GetValue(i))->mszFile.Text();
 		sSettings.Init();
+		sSettings.Read(szSolutionFile);  //For what the page doesn't show: the #includes Optimise found needed.
 		sSettings.szTestData.Set(maszTestData.Get(i));
 		sSettings.szTestData.StripWhitespace();
 		sSettings.szExported.Set(maszExported.Get(i));

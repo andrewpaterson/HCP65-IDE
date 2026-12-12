@@ -2391,6 +2391,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	CArrayChars		aszBroken;
 	CArrayChars		aszEdited;
 	CArrayChars		aszAsked;
+	CArrayChars		aszNeeded;
 	SIDEIncludeUse*	psUse;
 	CChars			szMessage;
 	CChars			szName;
@@ -2542,6 +2543,23 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		uiRemoved += (psUse->iWhat == IDE_INCLUDE_REMOVED) ? 1 : 0;
 		uiForward += (psUse->iWhat == IDE_INCLUDE_FORWARD) ? 1 : 0;
 		uiNeeded += aiMade.GetValue(i) ? 1 : 0;
+	}
+	if (szText && !psPlan->bTestData && !psPlan->bExported)
+	{
+		//What the file needs though it names nothing of it, kept for IncludeHygiene (RefactoringGapsPlan.txt C3).
+		aszNeeded.Init();
+		for (i = 0; i < psPlan->asUses.NumElements(); i++)
+		{
+			psUse = psPlan->asUses.Get(i);
+			if ((aiMade.GetValue(i) || psUse->szWhy.StartsWith("it brings <")) && (psUse->szWritten.Length() > 2))
+			{
+				szName.Init(psUse->szWritten.Text(), 1, psUse->szWritten.Length() - 1);
+				aszNeeded.Add(szName.Text());
+				szName.Kill();
+			}
+		}
+		mpcContent->GetCodeModel()->SetNeededIncludes(psPlan->szFileName.Text(), &aszNeeded);
+		aszNeeded.Kill();
 	}
 	bResult = szText && ((uiRemoved + uiForward + psPlan->aszAdded.NumElements() + psPlan->aszDeclared.NumElements() + (bReordered ? 1 : 0)) > 0);
 	bCancelled = false;

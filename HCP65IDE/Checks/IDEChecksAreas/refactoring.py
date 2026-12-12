@@ -1128,6 +1128,16 @@ CHECKS = [
 		 r'^Status: The #includes of Wide\.cpp are as they should be\.$',
 		 r'^1\|#include "Units\.h"$', r'^2\|#include "Order\.h"$', r'^3\|$', r'^1\|#include "Pipe\.h"$', r'^3\|#include "Drum\.h"$'],
 		[]),
+	('includes-needed-kept', dict(MakeIncludesCopy(), **{
+		#The #include Optimise #includes found the file needs, though nothing it names comes from it, is kept in the
+		#solution's settings, and IncludeHygiene, which reported it before, doesn't after (RefactoringGapsPlan.txt C3).
+		'WAIT_INDEX': '1', 'OPEN': 'Sink.cpp',
+		'DEBUG': 'edit:renamesearch:---s,command:Build.Analyse,analysed,printbuild,edit:optimiseincludes,edit:printincludesettings,command:Build.Analyse,analysed,printbuild'}),
+		[r'Sink\.cpp:1:11: note: \[IncludeHygiene\] Nothing this file names comes from "Units\.h"', r'^  IncludeHygiene \(review\): 5$',
+		 r"^  \"Units\.h\" \(line 1\): needed, the file doesn't compile without it$",
+		 r'^Solution Includes\.vcxproj: settings, test data \[\], exported \[\]$', r'^  needed \[Sink\.cpp>Units\.h\]$',
+		 r'^  IncludeHygiene \(review\): 3, last run 5$'],
+		[]),
 	('includes-order', dict(MakeIncludesCopy(), **{
 		#Optimise #includes puts them in order: the <> one first, then each library's (the directory its name is
 		#written with), the library another's headers reach before it, then the file's own directory's; one added

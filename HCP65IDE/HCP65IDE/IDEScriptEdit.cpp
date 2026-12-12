@@ -1463,6 +1463,10 @@ void CIDEScript::EditPrintincludesettings(const char*, Ptr<CIDEEditorTab>)
 		sSettings.Init();
 		bRead = sSettings.Read(szSolutionFile);
 		printf("Solution %s: %s, test data [%s], exported [%s]\n", GetIDEFileNamePart(szSolutionFile), bRead ? "settings" : "no settings", sSettings.szTestData.Text(), sSettings.szExported.Text());
+		if (!sSettings.szNeeded.Empty())
+		{
+			printf("  needed [%s]\n", sSettings.szNeeded.Text());
+		}
 		sSettings.Kill();
 	}
 }

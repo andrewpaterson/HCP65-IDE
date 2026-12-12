@@ -223,6 +223,11 @@ anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (Include
 - **The solution's settings** ([`SSolutionSettings`], `<solution>.hcp65solution`) name its test data and exported
   headers; [`CWorkspaceIndex::FindSolutionOfFile`] gives the solution a file is judged by, its project's, else the first
   whose folder has it.  A per-user file was no place for them: everyone who opens the solution needs the same answer.
+  Its third list, `Needed`, is the command's own ([`CWorkspaceIndex::SetNeededIncludes`], from
+  [`CIDEIncludes::Optimise`]): each #include the trial put back, and each kept for the <> header it brings, as
+  `File>Include`, a file's entries replaced each run.  It is there for IncludeHygiene
+  ([`CWorkspaceIndex::IsNeededInclude`]; RefactoringGapsPlan.txt C3), and the Solution page keeps it when it writes
+  the file.
 - Solution Explorer's command ([`CIDEIncludes::OptimiseExplorerSelection`]) does the headers first, so the files that
   include them see their new `#include`s, and closes again the files it opened and didn't change.
 

@@ -240,6 +240,14 @@ void CIncludeHygiene::InspectIncludes(const char* szFileName, CArrayWorkspaceNee
 		{
 			szName.Init();
 			szName.AppendSubString(szText, psInclude->uiNameStart, psInclude->uiNameEnd);
+			if (mpcWorkspace->IsNeededInclude(szFileName, szName.Text()))
+			{
+				//Optimise #includes tried the file without it, and it didn't compile.
+				szName.Kill();
+				szThrough.Kill();
+				szMacro.Kill();
+				continue;
+			}
 			szMessage.Init();
 			szMessage.Append("Nothing this file names comes from \"")->Append(szName)->Append("\", nor any macro of it: remove the #include (Optimise #includes, Ctrl+Alt+O, does");
 			if (bHeader)

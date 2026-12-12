@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1, C2, D2
-Next: C3, D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D2
+Next: D1, D3, D4
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -196,6 +196,16 @@ C3. IncludeHygiene reports #includes Optimise #includes then keeps.  5 of the 7 
     "needed though nothing is named" and leaves those out; and where "nothing named comes from it" yet the file
     doesn't compile without it, the index is missing a use: each of the four is a case to look at (a macro's use
     inside a macro? a type named only in a template argument?).
+    Built 2026-12-12, the second way: Optimise #includes keeps what its trial put back (and what it keeps for a <>
+    header it brings) in the .hcp65solution's new Needed list, "File>Include", a file's entries replaced each run
+    (CWorkspaceIndex::SetNeededIncludes); IncludeHygiene leaves those out (IsNeededInclude).  On the real code it
+    recorded IRBlock.h>IROpcode.h and PPToken.h>GeneralToken.h (I put that run's change to
+    TestCppCompilerLib.hcp65solution back: running the command over CppCompilerLib and committing the list is
+    yours to ask for).  Check includes-needed-kept; test TestSolutionSettingsNeeded.
+    The cases, looked at: none of the four files names anything its #include declares, so the index isn't missing
+    a use in the file.  IRBlock.h and PPToken.h are headers whose includers get names through them: the plan is
+    "remove, and give 40 files their own #include", and the trial of that plan fails (for PPToken.h in
+    PreprocessorLexer.cpp).  Why a file given its own #include still fails wasn't found (question 9).
 
 
 D. Running it
@@ -268,3 +278,12 @@ Questions kept while building (for the user, when the work is done)
 8. A3: Safe Delete names what the deletion left unused and stops there.  IntelliJ asks, after the delete, whether
    to delete those too.  Should it ask (a dialog listing them, each ticked, deleting the ticked ones as one undo
    with the first)?  Recommended: yes.
+9. C3: Optimise #includes plans "remove IROpcode.h from IRBlock.h and give the 40 files that used it through
+   IRBlock.h their own", then finds that plan doesn't compile and keeps the #include.  The same for PPToken.h and
+   GeneralToken.h (PreprocessorLexer.cpp fails).  Either a file that needs the header isn't found as a dependant
+   (the index misses its use) or the #include it is given lands in the wrong place.  I didn't find which: taking
+   the #include out by hand in the editor showed no error, so it needs the trial's own errors printed.  Should I
+   go on with it here, or note it in IncludesPlan.txt?  Recommended: here, next, as it is the reason the list is
+   needed at all.
+10. C3: the Needed list is written when the command runs, saved files or not, and Settings' Solution page doesn't
+   show it.  Should the page show it (a third row you can edit)?  Recommended: no; it is the command's own record.

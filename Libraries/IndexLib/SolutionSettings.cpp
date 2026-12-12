@@ -29,6 +29,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SOLUTION_SETTINGS_TAG			"HCP65Solution"
 #define SOLUTION_TEST_DATA_ATTRIBUTE	"TestData"
 #define SOLUTION_EXPORTED_ATTRIBUTE		"Exported"
+#define SOLUTION_NEEDED_ATTRIBUTE		"Needed"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -70,11 +71,13 @@ void SSolutionSettings::Init(void)
 {
 	szTestData.Init();
 	szExported.Init();
+	szNeeded.Init();
 }
 
 
 void SSolutionSettings::Kill(void)
 {
+	szNeeded.Kill();
 	szExported.Kill();
 	szTestData.Kill();
 }
@@ -90,6 +93,7 @@ bool SSolutionSettings::Read(const char* szSolutionFile)
 
 	szTestData.Set("");
 	szExported.Set("");
+	szNeeded.Set("");
 	szPath.Init();
 	AppendSolutionSettingsFile(szSolutionFile, &szPath);
 	cFile.Init();
@@ -104,6 +108,8 @@ bool SSolutionSettings::Read(const char* szSolutionFile)
 			szTestData.Set(szValue ? szValue : "");
 			szValue = pcRoot->GetAttribute(SOLUTION_EXPORTED_ATTRIBUTE);
 			szExported.Set(szValue ? szValue : "");
+			szValue = pcRoot->GetAttribute(SOLUTION_NEEDED_ATTRIBUTE);
+			szNeeded.Set(szValue ? szValue : "");
 		}
 	}
 	cFile.Kill();
@@ -135,6 +141,10 @@ bool SSolutionSettings::Write(const char* szSolutionFile)
 	if (!szExported.Empty())
 	{
 		cWriter.Attribute(SOLUTION_EXPORTED_ATTRIBUTE, szExported.Text());
+	}
+	if (!szNeeded.Empty())
+	{
+		cWriter.Attribute(SOLUTION_NEEDED_ATTRIBUTE, szNeeded.Text());
 	}
 	cWriter.End();
 	bResult = cWriter.Write(szPath.Text());
@@ -302,4 +312,112 @@ bool IsInSolutionFolder(const char* szSolutionFile, const char* szFileName)
 	szFile.Kill();
 	szFolder.Kill();
 	return bIn;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szNeeded has the #include szInclude (as written, without its
+// quotes) for the file: an entry "File>Include" whose file names it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SSolutionSettings::IsNeeded(const char* szSolutionFile, const char* szFileName, const char* szInclude)
+{
+	CChars		szEntry;
+	const char*	szStart;
+	const char*	szEnd;
+	const char*	szSplit;
+	bool		bNeeded;
+
+	bNeeded = false;
+	for (szStart = szNeeded.Text(); !bNeeded && (*szStart != '\0'); szStart = (*szEnd == ';') ? szEnd + 1 : szEnd)
+	{
+		szEnd = strchr(szStart, ';');
+		szEnd = szEnd ? szEnd : szStart + strlen(szStart);
+		szEntry.Init();
+		szEntry.AppendSubString(szStart, szEnd);
+		szEntry.StripWhitespace();
+		szSplit = strchr(szEntry.Text(), '>');
+		if (szSplit && (StringCompare(szSplit + 1, szInclude) == 0))
+		{
+			szEntry.SetLength((size)(szSplit - szEntry.Text()));
+			bNeeded = MatchesSolutionFiles(szSolutionFile, szEntry.Text(), szFileName, true);
+		}
+		szEntry.Kill();
+	}
+	return bNeeded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's needed #includes made paszIncludes: its entries that were
+// there go, and one for each of paszIncludes is added, the file written
+// from the solution's folder.  Whether szNeeded changed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SSolutionSettings::SetNeeded(const char* szSolutionFile, const char* szFileName, CArrayChars* paszIncludes)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFolder;
+	CChars		szFile;
+	CChars		szEntry;
+	CChars		szNew;
+	const char*	szStart;
+	const char*	szEnd;
+	const char*	szSplit;
+	size		i;
+	size		uiSame;
+	size		uiPart;
+	bool		bChanged;
+
+	//The file from the solution's folder: past what they share, ../ for each folder left of the solution's.
+	szFolder.Init(szSolutionFile);
+	cFileUtil.FixSeparators(&szFolder);
+	cFileUtil.RemoveLastFromPath(&szFolder);
+	szFolder.Replace('\\', '/');
+	szFolder.Append('/');
+	szFile.Init(szFileName);
+	szFile.Replace('\\', '/');
+	uiSame = 0;
+	for (i = 0; (i < szFolder.Length()) && (i < szFile.Length()) && (ToLower(szFolder.GetChar(i)) == ToLower(szFile.GetChar(i))); i++)
+	{
+		uiSame = (szFolder.GetChar(i) == '/') ? i + 1 : uiSame;
+	}
+	szEntry.Init();
+	for (uiPart = uiSame; uiPart < szFolder.Length(); uiPart++)
+	{
+		if (szFolder.GetChar(uiPart) == '/')
+		{
+			szEntry.Append("../");
+		}
+	}
+	szEntry.Append(szFile.Text() + uiSame);
+	szFile.Kill();
+	szFolder.Kill();
+
+	szNew.Init();
+	for (szStart = szNeeded.Text(); *szStart != '\0'; szStart = (*szEnd == ';') ? szEnd + 1 : szEnd)
+	{
+		szEnd = strchr(szStart, ';');
+		szEnd = szEnd ? szEnd : szStart + strlen(szStart);
+		szFile.Init();
+		szFile.AppendSubString(szStart, szEnd);
+		szFile.StripWhitespace();
+		szSplit = strchr(szFile.Text(), '>');
+		if (!szFile.Empty() && !(szSplit && ((size)(szSplit - szFile.Text()) == szEntry.Length()) && szFile.StartsWithIgnoreCase(szEntry.Text())))
+		{
+			szNew.Append(szNew.Empty() ? "" : ";")->Append(szFile);
+		}
+		szFile.Kill();
+	}
+	for (i = 0; i < paszIncludes->NumElements(); i++)
+	{
+		szNew.Append(szNew.Empty() ? "" : ";")->Append(szEntry)->Append('>')->Append(paszIncludes->GetText(i));
+	}
+	bChanged = !szNew.Equals(szNeeded);
+	szNeeded.Set(szNew);
+	szNew.Kill();
+	szEntry.Kill();
+	return bChanged;
 }

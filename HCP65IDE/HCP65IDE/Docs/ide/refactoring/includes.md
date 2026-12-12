@@ -76,6 +76,13 @@ in a name; a folder ending in `/`, and all that is in it; or a name alone, a fil
 case, `/` or `\`.  For example `TestUnit*.cpp;Input/` and `../../Libraries/TestLib/Assert.h`.  A file is judged by the
 solution of the project it is an item of.
 
+The same file keeps a third list that Optimise #includes writes itself: the `#include`s it found a file needs
+though nothing the file names comes from them, because the file, or one that includes it, didn't compile without
+(`Needed="Deep/IRBlock.h>IROpcode.h"`: the file, then the `#include` as written).  It is brought up to date each
+time the command is run on a file, whether or not the file is then saved.  [Analyse](../analysis.md)'s
+IncludeHygiene reads it and doesn't report those `#include`s: it makes no trial of its own, and would otherwise
+tell you to remove what the command has just kept.  Commit the file with the change.
+
 ### Not done
 
 The compiler's own headers aren't followed, so `<>` `#include`s are never touched, and a header's `#include` that brings one

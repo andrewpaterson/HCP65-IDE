@@ -246,6 +246,8 @@ public:
 	CBuildWorkspaceSolution*	FindSolutionOfFile(const char* szFileName, bool* pbHas);
 	bool			IsTestData(const char* szFileName);
 	bool			IsExported(const char* szFileName);
+	bool			IsNeededInclude(const char* szFileName, const char* szInclude);
+	bool			SetNeededIncludes(const char* szFileName, CArrayChars* paszIncludes);
 	bool			IsSolutionFile(const char* szFileName, bool bExported);
 	size			NumProjects(void);
 	const char*		GetProjectName(size uiProject);

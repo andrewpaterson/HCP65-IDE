@@ -849,6 +849,66 @@ bool CWorkspaceIndex::IsSolutionFile(const char* szFileName, bool bExported)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the file's solution's settings say it needs the #include
+// szInclude (as written, without its quotes) though nothing it names
+// comes from it: Optimise #includes found it didn't compile without
+// (SetNeededIncludes), so IncludeHygiene, which makes no such trial,
+// doesn't report it (HCP65IDE's RefactoringGapsPlan.txt C3).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWorkspaceIndex::IsNeededInclude(const char* szFileName, const char* szInclude)
+{
+	SSolutionSettings			sSettings;
+	CBuildWorkspaceSolution*	pcSolution;
+	bool						bHas;
+	bool						bResult;
+
+	pcSolution = FindSolutionOfFile(szFileName, &bHas);
+	if (pcSolution == NULL)
+	{
+		return false;
+	}
+	sSettings.Init();
+	bResult = sSettings.Read(pcSolution->mszFile.Text()) && sSettings.IsNeeded(pcSolution->mszFile.Text(), szFileName, szInclude);
+	sSettings.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The #includes the file needs though it names nothing of theirs, as
+// Optimise #includes has just found them, kept in its solution's
+// settings in place of those it had for the file.  The settings are
+// written only if they change.  False if they couldn't be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWorkspaceIndex::SetNeededIncludes(const char* szFileName, CArrayChars* paszIncludes)
+{
+	SSolutionSettings			sSettings;
+	CBuildWorkspaceSolution*	pcSolution;
+	bool						bHas;
+	bool						bResult;
+
+	pcSolution = FindSolutionOfFile(szFileName, &bHas);
+	if (pcSolution == NULL)
+	{
+		return false;
+	}
+	sSettings.Init();
+	sSettings.Read(pcSolution->mszFile.Text());
+	bResult = true;
+	if (sSettings.SetNeeded(pcSolution->mszFile.Text(), szFileName, paszIncludes))
+	{
+		bResult = sSettings.Write(pcSolution->mszFile.Text());
+	}
+	sSettings.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each #include a file's text writes (as FindIncludesOf reads them: one
 // an #if leaves out is one too), in the text's order, with the file it
 // finds and whether it is inside an #if.  The #ifndef of an include
