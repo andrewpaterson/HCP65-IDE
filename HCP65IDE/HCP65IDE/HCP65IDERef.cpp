@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
+#include <stdio.h>
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
@@ -106,6 +107,37 @@ static Ptr<CWinRefWindowFactory> CreateReferenceFactory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The heap pointers removed inside objects not attached to the root
+// while the IDE ran, and by the class of the object, if there were any:
+// objects are built attached (CommonLibraries' WindowLib
+// RootedBuildPlan.txt), and the checks fail on this line.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PrintUnrootedRemovals(void)
+{
+	SMapIterator	sIter;
+	char*			szClass;
+	int32*			piCount;
+	bool			bMore;
+	CMapStringInt*	pcClasses;
+
+	if (gcObjects.NumUnrootedRemovals() == 0)
+	{
+		return;
+	}
+	printf("Unrooted removals: %d, objects walked %d\n", (int)gcObjects.NumUnrootedRemovals(), (int)gcObjects.NumUnrootedWalked());
+	pcClasses = gcObjects.GetUnrootedClasses();
+	bMore = pcClasses->StartIteration(&sIter, (void**)&szClass, NULL, (void**)&piCount, NULL);
+	while (bMore)
+	{
+		printf("  %d %s\n", (int)*piCount, szClass);
+		bMore = pcClasses->Iterate(&sIter, (void**)&szClass, NULL, (void**)&piCount, NULL);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The IDE on the reference screen, drawn into memory with nothing on any
 // display, for the checks (Checks/IDEChecks.py) to script.  It takes the
 // same arguments and HCP65_IDE_* variables as on screen, and is run from
@@ -120,6 +152,7 @@ int __cdecl main(int argc, char* argv[])
 	int			i;
 
 	StartIDE();
+	gcObjects.SetCountUnrooted(true);
 
 	aszSolutions.Init();
 	for (i = 1; i < argc; i++)
@@ -159,6 +192,8 @@ int __cdecl main(int argc, char* argv[])
 		}
 	}
 
+	PrintUnrootedRemovals();
+	gcObjects.SetCountUnrooted(false);
 	aszSolutions.Kill();
 	return StopIDE(bResult);
 }

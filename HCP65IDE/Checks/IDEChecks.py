@@ -638,6 +638,9 @@ def CheckReport(szExecutable, szName, asVariables, aszExpected, aszForbidden, sz
 	#check fails on one, but a check of that.
 	if not any('Script step' in szExpected for szExpected in aszExpected):
 		aszForbidden = aszForbidden + [r'^Script step ']
+	#Objects are built attached to the root: HCP65IDERef prints the heap pointers removed inside unattached ones, if any
+	#(CommonLibraries' WindowLib RootedBuildPlan.txt step 6).
+	aszForbidden = aszForbidden + [r'^Unrooted removals: ']
 	if os.environ.get('HCP65_IDE_VERIFY_REDRAW'):
 		#Every partial paint is checked against drawing all of the window; one that differed is logged.
 		aszForbidden = aszForbidden + [r'A partial paint of']

@@ -2625,7 +2625,7 @@ bool CIDEIntroduceVariable::ShowIntroduce(int iKind)
 		return false;
 	}
 
-	mpDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), (miKind == IDE_INTRODUCE_FIELD) ? "Introduce Field" :
+	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), (miKind == IDE_INTRODUCE_FIELD) ? "Introduce Field" :
 						((miKind == IDE_INTRODUCE_CONSTANT) ? "Introduce Constant" : ((miKind == IDE_INTRODUCE_PARAMETER) ? "Introduce Parameter" : "Introduce Variable")));
 	szText.Init();
 	AppendSuggestedName(&msShown, miKind, &szText);

@@ -539,7 +539,7 @@ bool CIDENewFile::ShowNewDialog(const char* szTemplate)
 
 	szTitle.Set("New ");
 	szTitle.Append(szTemplate);
-	pDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
+	pDialog = OMallocHeldByRoot<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), szTitle.Text());
 	szTitle.Kill();
 	pName = pDialog->AddTextField("Name:", "");
 	for (i = 0; (i < aszMissing.NumElements()) && (i < IDE_NEW_MAXIMUM_FIELDS); i++)
@@ -570,6 +570,7 @@ bool CIDENewFile::ShowNewDialog(const char* szTemplate)
 		apFields[i] = NULL;
 	}
 	pName = NULL;
+	ORoot()->Remove(pDialog);
 	pDialog = NULL;
 	cValues.Kill();
 	aszMissing.Kill();
@@ -766,12 +767,13 @@ bool CIDENewFile::SaveAsTemplateCommand(void)
 	{
 		szName.Append(szFile);
 	}
-	pDialog = OMalloc<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Save File as Template");
+	pDialog = OMallocHeldByRoot<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Save File as Template");
 	pName = pDialog->AddTextField("Template name:", szName.Text());
 	pDialog->SetOKCaption("Save");
 	bResult = pDialog->Show(420);
 	szName.Set(pName->GetText());
 	pName = NULL;
+	ORoot()->Remove(pDialog);
 	pDialog = NULL;
 	szStatus.Init();
 	bResult = bResult && SaveAsTemplate(pTab->GetFileName(), pTab->GetEditor()->GetText(), szName.Text(), &szStatus);
