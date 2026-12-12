@@ -34,6 +34,14 @@ def MakeDocsCopy():
 			'SYSTEM_OPEN': os.path.join(szFolder, 'Open.cmd' if os.name == 'nt' else 'Open.sh')}
 
 
+def MakeDocsParametersCopy():
+	#A copy of Input/Docs (MakeDocsCopy) whose page also names CShape::Init with its parameters (shapes.md:5).
+	asCopy = MakeDocsCopy()
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Docs', 'shapes.md'), 'a', newline='') as cFile:
+		cFile.write('With its sides: [`CShape::Init(int)`].\n')
+	return asCopy
+
+
 def MakeDocsPreviewCopy(szUser):
 	#A copy of Input/Docs (MakeDocsCopy) whose workspace's per-user file begins with szUser, between its root's tags,
 	#with {folder} for the copy's folder.
@@ -306,6 +314,15 @@ CHECKS = [
 		#A page's references are usages of what they name, in their own group: CShape is named by three of them.
 		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '5:8', 'EDIT': 'usages'}),
 		[r'^Usages of CShape  5 usages$', r'^  Usage in documentation  3 usages$', r'^      shapes\.md  3$', r'^        3: A \[`CShape`\]'], []),
+	('docs-change-signature', dict(MakeDocsParametersCopy(), **{
+		#A page's reference isn't in Change Signature's way (RefactoringGapsPlan.txt B6: it was "named without being
+		#called ... its address, or a pointer to it"), and one that writes the parameters is written with the new ones.
+		'WAIT_INDEX': '1', 'OPEN': 'Shapes.h', 'CARET': '11:7',
+		'DEBUG': 'edit:renamesearch:---s,edit:changesignature:0;+bool|bRound|false|,printdisklines:Docs/shapes.md,printdisklines:Shapes.h'}),
+		[r'^New signature: void CShape::Init\(int iSides, bool bRound\)$', r"^Status: Changed CShape::Init's signature: .*  1 reference in a page\.$",
+		 r'^3\|A \[`CShape`\] is made by \[`CShape::Init`\] and asked \[`CShape::GetSides`\]\.$', r'^5\|With its sides: \[`CShape::Init\(int, bool\)`\]\.$',
+		 r'^11\|\tvoid\tInit\(int iSides, bool bRound\);$'],
+		[r'^Conflict', r'not changed']),
 	('docs-rename', dict(MakeDocsCopy(), **{
 		#Rename changes a page's references exactly: CShape::Init's, and not CShape::GetSides's.  With the search for
 		#text occurrences on, the page's reference isn't changed twice.

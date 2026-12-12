@@ -748,9 +748,14 @@ void CIDEChangeSignature::FindConflicts(SIDESignature* psSignature, SIDESignatur
 		}
 	}
 
-	//Named but not called.
+	//Named but not called.  Not by a page's reference: it names the function, and is changed with it if it writes
+	//the parameters (EditPageReferences).
 	for (i = 0; i < psSignature->asOtherUses.NumElements(); i++)
 	{
+		if (psSignature->asOtherUses.Get(i)->uiUsage == CPPUT_Documentation)
+		{
+			continue;
+		}
 		szLine.Init("It is named without being called at ");
 		AppendIDEPlace(psSignature->asOtherUses.Get(i)->szFileName.Text(), psSignature->asOtherUses.Get(i)->iLine, &szLine);
 		szLine.Append(" (its address, or a pointer to it): what it is used as there isn't changed.");
@@ -1505,6 +1510,8 @@ struct SIDESignatureEditing
 	size					uiName;				//Where the function's name is once the edits are made, if it is renamed.
 	bool					bNameFound;			//It was found, and then that Rename renamed it.
 	CArrayChars				aszNotes;			//What is left for the user where it now returns nothing (FindReturnNotes).
+	bool					bTypes;				//The parameters' types change: a page's reference that writes them is written again.
+	size					uiPages;			//The pages' references written again.
 
 	void	Init(SIDESignature* psSignature, SIDESignatureChange* psChange);
 	void	Kill(void);
@@ -1547,6 +1554,8 @@ void SIDESignatureEditing::Init(SIDESignature* psSignature, SIDESignatureChange*
 	uiName = 0;
 	bNameFound = false;
 	aszNotes.Init();
+	bTypes = false;
+	uiPages = 0;
 }
 
 
@@ -1620,6 +1629,7 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 	bool					bOverlap;
 
 	sEditing.Init(psSignature, psChange);
+	sEditing.bTypes = ChangesTypes(psSignature, psChange);
 	KeepFirstNames(psSignature, sEditing.pasNew);
 	ReadOldLabels(&sEditing);
 	bOpened = OpenSignatureFiles(&sEditing, pszStatus);
@@ -1699,13 +1709,27 @@ bool CIDEChangeSignature::OpenSignatureFiles(SIDESignatureEditing* psEditing, CC
 	const char*			szFileName;
 	size				i;
 	size				j;
+	size				uiCode;
 	bool				bOpened;
 
 	psSignature = psEditing->psSignature;
 	bOpened = true;
-	for (i = 0; bOpened && (i < psSignature->apsSites.NumElements() + psSignature->apsCalls.NumElements()); i++)
+	uiCode = psSignature->apsSites.NumElements() + psSignature->apsCalls.NumElements();
+	for (i = 0; bOpened && (i < uiCode + psSignature->asOtherUses.NumElements()); i++)
 	{
-		szFileName = (i < psSignature->apsSites.NumElements()) ? psSignature->apsSites.GetPtr(i)->szFileName.Text() : psSignature->apsCalls.GetPtr(i - psSignature->apsSites.NumElements())->szFileName.Text();
+		if (i >= uiCode)
+		{
+			//A page whose reference is to be written again.
+			if (!psEditing->bTypes || (psSignature->asOtherUses.Get(i - uiCode)->uiUsage != CPPUT_Documentation))
+			{
+				continue;
+			}
+			szFileName = psSignature->asOtherUses.Get(i - uiCode)->szFileName.Text();
+		}
+		else
+		{
+			szFileName = (i < psSignature->apsSites.NumElements()) ? psSignature->apsSites.GetPtr(i)->szFileName.Text() : psSignature->apsCalls.GetPtr(i - psSignature->apsSites.NumElements())->szFileName.Text();
+		}
 		for (j = 0; (j < psEditing->aszFiles.NumElements()) && (StringInsensitiveCompare(psEditing->aszFiles.GetText(j), szFileName) != 0); j++)
 		{
 		}
@@ -1718,6 +1742,11 @@ bool CIDEChangeSignature::OpenSignatureFiles(SIDESignatureEditing* psEditing, CC
 		if (bOpened)
 		{
 			psEditing->aszFiles.Add(szFileName);
+		}
+		else if (i >= uiCode)
+		{
+			//A page that can't be opened keeps its reference as it was: the code is still changed.
+			bOpened = true;
 		}
 		else
 		{
@@ -1805,8 +1834,119 @@ void CIDEChangeSignature::EditSignatureFile(SIDESignatureEditing* psEditing, con
 		}
 	}
 	EditCalls(psEditing, &sFile);
+	EditPageReferences(psEditing, &sFile);
 	sFile.Kill();
 	FindNewNamePlaces(psEditing, szFileName, szText, pcEdits);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the change gives the function other parameter types, in order:
+// one taken out, added, moved, or given another type.  Its key in the
+// index changes then, and so does a page's reference that writes them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEChangeSignature::ChangesTypes(SIDESignature* psSignature, SIDESignatureChange* psChange)
+{
+	SIDENewParameter*	psNew;
+	size				i;
+
+	if (psChange->asParameters.NumElements() != psSignature->aszOldTypes.NumElements())
+	{
+		return true;
+	}
+	for (i = 0; i < psChange->asParameters.NumElements(); i++)
+	{
+		psNew = psChange->asParameters.Get(i);
+		if ((psNew->iOld != (int32)i) || !psNew->szType.Empty())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a page's reference writes the function's parameters, if it does:
+// between the ( just after its name (psLocation is the name's place in
+// the page) and the ) that closes it.  [`CShape::Init(int)`] does,
+// [`CShape::Init`] doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEChangeSignature::FindPageParameters(const char* szText, SIDELocation* psLocation, size* puiStart, size* puiEnd)
+{
+	size	uiAt;
+	int32	iDepth;
+
+	uiAt = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn) + (size)psLocation->iLength;
+	if (szText[uiAt] != '(')
+	{
+		return false;
+	}
+	*puiStart = uiAt + 1;
+	iDepth = 0;
+	for (; (szText[uiAt] != '\0') && (szText[uiAt] != '\n') && (szText[uiAt] != '`'); uiAt++)
+	{
+		if (szText[uiAt] == '(')
+		{
+			iDepth++;
+		}
+		else if (szText[uiAt] == ')')
+		{
+			iDepth--;
+			if (iDepth == 0)
+			{
+				*puiEnd = uiAt;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pages' references in this file that write the function's
+// parameters, written with the new ones' types (each kept one's as the
+// first declaration writes it, unless it is given another), where they
+// change.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEChangeSignature::EditPageReferences(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile)
+{
+	SIDESignature*		psSignature;
+	SIDELocation*		psLocation;
+	SIDENewParameter*	psNew;
+	CChars				szTypes;
+	size				uiStart;
+	size				uiEnd;
+	size				i;
+	size				j;
+
+	psSignature = psEditing->psSignature;
+	for (i = 0; psEditing->bTypes && (i < psSignature->asOtherUses.NumElements()); i++)
+	{
+		psLocation = psSignature->asOtherUses.Get(i);
+		if ((psLocation->uiUsage != CPPUT_Documentation) || (StringInsensitiveCompare(psLocation->szFileName.Text(), psFile->szFileName) != 0) ||
+			!FindPageParameters(psFile->szText, psLocation, &uiStart, &uiEnd))
+		{
+			continue;
+		}
+		szTypes.Init();
+		for (j = 0; j < psEditing->pasNew->NumElements(); j++)
+		{
+			psNew = psEditing->pasNew->Get(j);
+			szTypes.Append((j > 0) ? ", " : "");
+			szTypes.Append(((psNew->iOld >= 0) && psNew->szType.Empty()) ? psSignature->aszOldTypes.GetText((size)psNew->iOld) : psNew->szType.Text());
+		}
+		psFile->pcEdits->Replace(uiStart, uiEnd, szTypes.Text());
+		psEditing->uiPages++;
+		szTypes.Kill();
+	}
 }
 
 
@@ -2580,6 +2720,10 @@ void CIDEChangeSignature::ShowSignatureChangedStatus(SIDESignatureEditing* psEdi
 		if (psEditing->uiLabels > 0)
 		{
 			szMessage.Append("  ")->Append((uint32)psEditing->uiLabels)->Append(psEditing->uiLabels == 1 ? " label in assembly." : " labels in assembly.");
+		}
+		if (psEditing->uiPages > 0)
+		{
+			szMessage.Append("  ")->Append((uint32)psEditing->uiPages)->Append(psEditing->uiPages == 1 ? " reference in a page." : " references in pages.");
 		}
 		if (psSignature->uiFamily > 0)
 		{

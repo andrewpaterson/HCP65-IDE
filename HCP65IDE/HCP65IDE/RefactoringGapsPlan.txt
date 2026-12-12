@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: B1, B2, B3, B4, B5, B8, D2
-Next: B6, then A1 (c first), A2, A3, C1-C3, D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: B1-B6, B8, D2
+Next: A1 (c first), A2, A3, C1-C3, D1, D3, D4
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -118,6 +118,10 @@ B6. A documentation reference is a conflict whatever is changed.  CCPPProgramLin
     CPPUT_Documentation place is a conflict only when the reference writes the parameter list ([`CShape::Init(int)`])
     and the parameters' types change, and then the reference is rewritten with the rest; the message for a page
     shouldn't say "its address, or a pointer to it".
+    Built 2026-12-12: a page's reference is no conflict to Change Signature, and one that writes the parameters is
+    written with the new ones' types when they change (CIDEChangeSignature::EditPageReferences; the status line
+    counts them).  Convert Member, Convert Pointer and Inline's delete still take a page's reference as a use, as
+    before.  Check docs-change-signature.
 
 B7. Nothing removes the argument's now-unused workings.  After pcCall, pcNode and the like were taken out, callers
     that computed a value only to pass it keep the computation.  None was seen here (the arguments were all plain

@@ -146,7 +146,8 @@ struct SIDESignature
 	CChars					szFamily;
 	CArrayIDESignatureSites	apsSites;		//The first is the declaration the dialog shows.
 	CArrayIDESignatureCalls	apsCalls;
-	CArrayIDELocations		asOtherUses;	//Where it is named but not called: its address taken, a pointer to it.
+	CArrayIDELocations		asOtherUses;	//Where it is named but not called: its address taken, a pointer to it; and a
+											//documentation page's reference to it (its uiUsage is CPPUT_Documentation).
 	CArrayChars				aszOldTypes;	//The first declaration's parameters, for showing: each one's type,
 	CArrayChars				aszOldNames;	//its name,
 	CArrayChars				aszOldDefaults;	//and its default value.

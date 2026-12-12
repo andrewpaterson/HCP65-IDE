@@ -96,6 +96,10 @@ struct SIDESignatureChange
 //before one without; a new parameter with no value for the calls there are; another function of the same name with
 //the new parameters; a call whose value is used when it is to return nothing; a return a macro makes then.
 //
+//A documentation page's reference to the function ([`CShape::Init`]) names it, not its signature, and stands in
+//the way of nothing.  One that writes its parameters ([`CShape::Init(int)`]) is written again with the new ones'
+//types where they change (RefactoringGapsPlan.txt B6).
+//
 //To return nothing (RefactoringGapsPlan.txt B1), each definition's body's returns are written again: "return bDone;"
 //is "return;", or goes if it is the body's last statement; what is returned that does something stays as a statement
 //("return Flush();" is "Flush();" then "return;"), and "return a && F();" is "if (a) { F(); }" then "return;".
@@ -154,6 +158,9 @@ protected:
 	void	EditSite(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, SIDESignatureFile* psFile);
 	void	ChangeSiteReturn(SIDESignatureChange* psChange, SIDESignatureSite* psSite, SIDESignatureFile* psFile);
 	void	EditSiteReturns(SIDESignatureSite* psSite, SIDESignatureFile* psFile);
+	bool	ChangesTypes(SIDESignature* psSignature, SIDESignatureChange* psChange);
+	bool	FindPageParameters(const char* szText, SIDELocation* psLocation, size* puiStart, size* puiEnd);
+	void	EditPageReferences(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile);
 	void	FindReturnNotes(SIDESignatureEditing* psEditing);
 	void	FindLocalsLeftAssigned(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, const char* szText);
 	void	FindReturnComment(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, const char* szText);

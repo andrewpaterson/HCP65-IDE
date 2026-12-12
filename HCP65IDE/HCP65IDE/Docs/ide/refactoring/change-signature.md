@@ -66,6 +66,9 @@ Adding `int iTimes` to `Geometry::Detail::Twice`, passed 2 in its calls: before,
   `(` and `{`, `new`, a temporary, a base class's and a member's initialiser.  These are found by how many
   arguments they have.  An object made with no brackets (`CLid cLid;`, `new CLid`) is given them when it gets
   an argument.
+- **A documentation page's reference** that writes the parameters, [`CShape::Init(int)`], is written with the
+  new ones' types when they change.  One that names only the function, [`CShape::Init`], still names it and is
+  left; neither stands in the way.
 - **Hand written assembly**: a function's label has its parameters' types in it where it is overloaded or isn't a
   member.  The compiler is asked for each changed function's label before and after, for each processor (an
   `int` is 2 bytes on one and 4 on the other), and the labels are changed from one to the other.

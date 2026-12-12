@@ -299,6 +299,10 @@ The refactorings' rulings are mine unless said; most were answers to questions a
   what is between the tokens either side, when the node's own first or last token isn't written in the file).
   Before, such a declaration refused Change Signature and such a call was "named without being called"
   (2026-12-12).  A parameter's name made by a macro still refuses: its uses in the body can't be found.
+- A page's reference to a function isn't a conflict to Change Signature: it names the function, not its
+  signature.  Where it writes the parameters it is written again with the new types
+  ([`CIDEChangeSignature::EditPageReferences`]); a page that can't be opened keeps its reference and the code is
+  still changed (2026-12-12).
 - Change Signature takes a caret inside the function's parentheses, a declaration's or a call's
   ([`CIDESignatures::FindParenthesesName`]), as IntelliJ does (2026-12-12).
 - The script's `changesignature:` list that names no parameter keeps them all (`return=void` changes only what is
