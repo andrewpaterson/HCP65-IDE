@@ -36,7 +36,7 @@ by its name ([`CCommandSet::Find`]), and the user's keymap names it too, so a co
 code knowing.
 
 Each feature also puts its own items in the menus: the menu bar's menus are made by their owners
-([`CIDEEdit::CreateEditMenu`], [`CIDENavigator::CreateNavigateMenu`], [`CIDEBuilding::CreateBuildMenu`] ...), the
+([`CIDEEdit::CreateEditMenu`], [`CIDENavigator::CreateNavigateMenu`], [`CIDEBuilding::AddBuildItems`] ...), the
 editor's right-click menu by each feature's `AddEditorItems`, and Show Context Actions by each refactoring's
 `AddContextActions` ([`CIDEContextActions`]).  The other context menus are their owners' too: a results tree's is its
 pane's ([`CIDEResultsPane`], which Find and Bookmarks add commands to); a tab of output's is a [`CIDEOutputMenu`]
