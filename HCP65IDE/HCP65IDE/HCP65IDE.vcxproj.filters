@@ -1290,6 +1290,9 @@
     <None Include="RefactoringQuestions.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="RefactoringGapsPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="Refactorings.txt">
       <Filter>Plans</Filter>
     </None>

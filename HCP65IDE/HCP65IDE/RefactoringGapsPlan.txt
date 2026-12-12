@@ -1,0 +1,176 @@
+Status: not started 2026-12-12 — the gaps found applying Analyse Solution's mechanical findings to CppCompilerLib with the refactorings; nothing built
+Next: for the user to pick from; A1 and B1 are the two that made code that didn't compile
+Waiting on the user: which of these to build, and questions 1-3 at the end
+
+Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
+===================================================================================
+
+2026-12-12: "Fix the fully mechanical ones with the refactoring tools.  Note where they fail or are lacking and
+plan fixes for possible improvements."
+
+What was done: Analyse (hcp65index -analyse) over CommonLibraries/Libraries/CppCompilerLib with the nine solutions
+that use it, then the findings of six checks applied by HCP65IDERef's script steps (edit:safedelete,
+edit:changesignature, edit:unifynames, edit:optimiseincludes) in a workspace of those nine solutions,
+Release|MSVC-x64, in a private copy of the repositories.  Of 88 findings the tools fixed 58 whole, 17 needed the
+code repaired by hand after the tool, 3 were done wrongly and undone, and 10 were refused (7 rightly: the finding was
+wrong).
+
+  Check                                   Findings   Tool fixed   By hand after   Undone   Refused
+  UnusedLibraryFunction (Safe Delete)        25          20            0             3 (A1)   2 (C1, C2)
+  UnusedEnumerator (Safe Delete)              2           0            1 (A2)        0        1 (rightly, C2)
+  UnusedParameter (Change Signature)         18          16            0             0        2 (B4, B5)
+  UnusedResult (Change Signature)            16           0           16 (B1)        0        0 (3 only with "anyway": B5, B6)
+  InconsistentDeclarationParameterName        4           4            0             0        0
+  IncludeHygiene (Optimise #includes)        23          18            0             0        5 (rightly, C3)
+
+(One UnusedLibraryFunction finding is a family of two, CIRFunction::AddFloat and AddDouble: 21 functions deleted.)
+
+Nothing here is a go-ahead.  Each item says what happened (with the place in CppCompilerLib as it was at
+CommonLibraries f323f6ea7), what the IDE should do, and where the code is.  Paths are in HCP65-IDE/HCP65IDE/HCP65IDE
+unless they say otherwise.
+
+
+A. Safe Delete
+--------------
+
+A1. A unit that didn't parse isn't looked in, and nothing says so.  CCPPTokeniser::FollowsNumber, Floating and
+    SharedError are defined and called in CppTokeniser.cpp, which the compiler's front end doesn't parse (Analyse's
+    "Not analysed, units that didn't parse: CppTokeniser.cpp, Punctuators.cpp").  The index has no places in it, so
+    Analyse said all three were unused and Safe Delete said "no usages", deleted the three declarations from
+    CppTokeniser.h ("1 declaration in 1 file") and left the definitions: 18 compile errors.
+    Should: (a) Safe Delete, Change Signature and Rename count the name as text in every unit of the solution whose
+    last parse had errors (CWorkspaceIndex::GetUnparsedUnits has them), and report each as a usage that can't be
+    changed, as "Search for text occurrences" does for code a configuration leaves out; (b) Analyse's unused checks
+    (UnusedLibraryFunction, UnusedFunction, UnusedField, UnusedEnumerator, UnusedResult, UnusedParameter) leave out a
+    symbol whose name is in an unparsed unit's text, and the summary says how many were left out for it.
+    Also (c), separately and first: find out why the front end can't parse CppTokeniser.cpp and Punctuators.cpp and
+    fix it; they are the compiler's own files.
+
+A2. An enumerator's row in a table sized by the enum's count isn't known.  CPPCC_ReportedAgain was deleted from
+    ECPPCompileCount; gaszCPPCompileCounts[CPPCC_NumCounts] (CPPCompileStatistics.cpp) kept its "reported again" row:
+    "too many initializers".  Should: Safe Delete of an enumerator finds the arrays whose bound is that enum's count
+    enumerator (the last one, or one named Num/Count/Max as UnusedEnumerator already knows) and whose initialiser
+    has as many rows as the enum has values, and either takes the row at the enumerator's index out with it or
+    lists the array as a usage ("a row of gaszCPPCompileCounts").  UnusedEnumerator's message should name the array.
+
+A3. Deleting a function leaves what only it used.  GetPhaseName and GetCountName went; nothing was left unused that
+    time (Print uses the tables), but Safe Delete doesn't look.  IntelliJ offers to delete what becomes unused.
+    Should: after a deletion, say which static functions, private members and file-scope tables of the same files
+    now have no usages (a second Analyse finds them today, at six minutes a run).
+
+
+B. Change Signature
+-------------------
+
+B1. A return type made void leaves the body's "return value;" statements.  All 16 UnusedResult functions were left
+    not compiling: 32 return statements in 16 bodies, repaired by hand.  Should: when the return type becomes void,
+    in each definition's body "return <name or literal>;" becomes "return;" (or goes, when it is the body's last
+    statement), and "return <call or other expression>;" becomes the expression as a statement then "return;"
+    ("return a && F();" becomes "if (a) { F(); } return;").  A local that is then only assigned is listed
+    afterwards (UnusedLocal's rule): CCPPPreprocessor::Preprocess's bResult, CCPPDiagnostics::EndSilentTrial's
+    bPassed.  The dialog's conflicts should also list a call whose result is read, which then doesn't compile
+    (none here: UnusedResult had checked).  The comment above a definition that says what it returns ("false if
+    there is none") is reported, not edited.
+    Code: CIDEChangeSignature::Change, FindConflicts.
+
+B2. The scripted step's "return=void" alone takes every parameter out.  edit:changesignature:return=void asked for
+    "void F(void)" of every function: 13 of the 16 were refused only because their bodies use their parameters, and
+    3 with no parameters went through.  A spec with no parameter list should keep the parameters as they are; taking
+    all out should need saying (a "-" item).  Code: CIDEChangeSignature::ParseChange.  (The script's, so a check's
+    and an agent's hazard, not the dialog's.)
+
+B3. With the caret on a parameter it says "can't be changed: it isn't a function".  UnusedParameter's finding is at
+    the parameter (CPPVtable.cpp:608:47), so the place Analyse gives isn't a place Change Signature takes.  IntelliJ
+    takes the enclosing function's signature anywhere in the declarator.  Should: a caret on a parameter's name or
+    type, or anywhere between the function's name and its closing parenthesis, finds the function, with that
+    parameter selected in the dialog.  Code: CIDESignatures::FindSignature.
+
+B4. "A declaration of it has a parameter made by a macro" refuses the whole change.  CCPPClasses::GetClass
+    (CPPClasses.h): its unused pcNode couldn't be taken out.  Should: refuse only a change to the parameter the macro
+    makes (or one after it, if the macro makes a variable number); the others are plain text.  Find first which
+    macro it is here.
+
+B5. A plain call is taken as "named without being called".  CCPPVtable::AddSecondary's call at CPPVtable.cpp:261
+    ("AddSecondary(pcClass, psBase->iOffset, psBase->pcClass, &pcBase->mapcFunctions, NULL);") and
+    CCPPOverloads::AddressedInstance's at CPPOverloads.cpp:1405 are calls, yet each was a conflict that stopped the
+    change, and AddressedInstance's unused pcName is still there.  Both have an argument that takes an address
+    ("&pcBase->mapcFunctions", "pcName ? &apcNamespaces : NULL"); that is a guess at the cause, not a finding.
+    Should: found and fixed in the index's roles or in CIDESignatures' reading of the call; a check with each shape.
+
+B6. A documentation reference is a conflict whatever is changed.  CCPPProgramLinker::MakeLinker (assemblerlib.md:51)
+    and CIRBackend::ParallelCopy (65c64.md:67): "It is named without being called ... (its address, or a pointer to
+    it)", for a return type made void.  A page's [`Class::Member`] names the function, not its signature.  Should: a
+    CPPUT_Documentation place is a conflict only when the reference writes the parameter list ([`CShape::Init(int)`])
+    and the parameters' types change, and then the reference is rewritten with the rest; the message for a page
+    shouldn't say "its address, or a pointer to it".
+
+B7. Nothing removes the argument's now-unused workings.  After pcCall, pcNode and the like were taken out, callers
+    that computed a value only to pass it keep the computation.  None was seen here (the arguments were all plain
+    names); "The argument taken out of the call ... does something" is already a conflict.  No change proposed:
+    noted so it isn't found again.
+
+
+C. Analyse's findings the tools showed to be wrong
+--------------------------------------------------
+
+C1. Unused in one configuration.  CCPPPreprocessor::AddNumberDefine has 13 calls in CPPPreprocessor_Windows.cpp,
+    which is "#ifdef _WIN32" from its first line; hcp65index -analyse without -config takes each solution's first
+    configuration, which here is a GCC one.  Safe Delete, run in Release|MSVC-x64, refused.  Should: (a) the unused
+    checks count the name as text in the regions the configuration leaves out (CCPPIndex has the inactive regions;
+    Safe Delete's "Search for text occurrences" already reads them), as a reason to leave the symbol out;
+    (b) hcp65index -analyse says which configuration it read each solution in, in the summary.
+
+C2. A documentation reference isn't a use to Analyse but is to Safe Delete.  InvalidCPPNameCharacter (front-end.md:124)
+    and IRI_Memcpy (the IDE's own design/analysis.md:542, which says it is kept on purpose).  Safe Delete refused
+    both, rightly for IRI_Memcpy.  Should: decide once (question 1); either way the two agree, and UnusedEnumerator
+    and UnusedLibraryFunction say "named only in <page>" when that is all there is.
+
+C3. IncludeHygiene reports #includes Optimise #includes then keeps.  5 of the 7 files: ASCIIIndex.h's
+    "BaseLib/Numbers.h" ("kept, it brings <math.h> to the files that #include this one"); CPPProofDump.cpp's
+    "CPPSyntaxTranslationUnit.h", IRBlock.h's "IROpcode.h", PPHeaderCache.h's "NameSet.h" ("needed, the file doesn't
+    compile without it"); PPToken.h's "GeneralToken.h" ("PreprocessorLexer.cpp, which #includes this file, doesn't
+    compile without it").  The check's page says it decides "as Optimise #includes decides it", but Optimise goes on
+    to compile without the #include and the check doesn't.  Should: either the check makes the same trial (dear:
+    measure it), or it keeps what Optimise found, in the solution's .hcp65solution beside the lists it has, as
+    "needed though nothing is named" and leaves those out; and where "nothing named comes from it" yet the file
+    doesn't compile without it, the index is missing a use: each of the four is a case to look at (a macro's use
+    inside a macro? a type named only in a template argument?).
+
+
+D. Running it
+-------------
+
+D1. Nine solutions in the IDE: 21 minutes to load and index before the first step, 97 minutes for 61 refactorings
+    and 7 Optimise #includes; hcp65index indexed the same nine in 6.  One solution (TestCppCompilerLib.sln): 50
+    seconds, and 2 minutes with 13 Change Signatures.  Not measured further.  Should: profile the nine-solution load
+    (Release, VTune) before guessing; then each step's cost (SaveAllFiles after every step, and the edits thread
+    indexing each changed header's units again before the next step, are the two to look at first).
+
+D2. edit:open:<path> with a backslash finds nothing and prints nothing; every step after it then says "nothing at
+    the caret" (the whole first run, 21 minutes).  CSolutionExplorer::FindFileNode turns the node's path to '/' but
+    not the name asked for.  Should: both sides compared with '/' ; and edit:open prints "Open: no file <name>" when
+    it finds none, as edit:optimiseincludes does.
+
+D3. No way to apply a finding from the finding.  Each fix was a caret worked out from Analyse's line and column by
+    a script outside (the function's name for B3, the parameter's index, the definition's place for Unify Parameter
+    Names, files bottom-up so deletions don't move the carets to come).  Should: a step, and later the Build tab's
+    Alt+Enter on a finding, that applies a finding's own fix: Analyse already knows the symbol, the parameter and
+    the tool.  The findings with one are those of the table above.  This is the quick-fix the 2026-12-07 plan put
+    under "Later" (AnalysisPlan.txt); listed here as what the run needed, not as a decision to build it.
+
+D4. Analyse and the refactoring disagree because they read different configurations (C1) and different usages
+    (C2).  With D3 the fix runs in the IDE's configuration on the IDE's index, so an Analyse made by hcp65index in
+    another configuration should be refused or re-made first.
+
+
+Questions
+---------
+
+1. Is a name in a documentation page a use?  Safe Delete says yes (it refuses); Analyse says no (it reports the
+   symbol unused).  Recommended: yes for both, reported as "named only in <page>", so the page is changed with the
+   code or the symbol is kept knowingly.
+2. B1: should Change Signature rewrite the returns itself (recommended: IntelliJ does), or only refuse to make a
+   return type void while the body returns values?
+3. A1(b): should the unused checks be silent about a symbol named in an unparsed unit, or report it marked "may be
+   used in <unit>, which didn't parse"?  Recommended: leave it out and count it in the summary, since the summary
+   already tells you to fix the unparsed units first.
