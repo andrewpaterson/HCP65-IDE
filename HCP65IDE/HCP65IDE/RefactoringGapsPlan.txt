@@ -1,6 +1,6 @@
 Status: not started 2026-12-12 — the gaps found applying Analyse Solution's mechanical findings to CppCompilerLib with the refactorings; nothing built
 Next: for the user to pick from; A1 and B1 are the two that made code that didn't compile
-Waiting on the user: which of these to build, and questions 1-3 at the end
+Waiting on the user: which of these to build (questions 1-3 answered 2026-12-12)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
 ===================================================================================
@@ -175,8 +175,12 @@ Questions
 1. Is a name in a documentation page a use?  Safe Delete says yes (it refuses); Analyse says no (it reports the
    symbol unused).  Recommended: yes for both, reported as "named only in <page>", so the page is changed with the
    code or the symbol is kept knowingly.
+   Answered 2026-12-12: "Yes for both".  So C2: Analyse's unused checks count a page's reference as a use and say
+   "named only in <page>"; Safe Delete goes on refusing, and Delete Anyway is there for deleting all the same.
 2. B1: should Change Signature rewrite the returns itself (recommended: IntelliJ does), or only refuse to make a
    return type void while the body returns values?
+   Answered 2026-12-12: "Rewrite them itself".  So B1 as written.
 3. A1(b): should the unused checks be silent about a symbol named in an unparsed unit, or report it marked "may be
    used in <unit>, which didn't parse"?  Recommended: leave it out and count it in the summary, since the summary
    already tells you to fix the unparsed units first.
+   Answered 2026-12-12: "Leave it out and count it".  So A1(b) as written.
