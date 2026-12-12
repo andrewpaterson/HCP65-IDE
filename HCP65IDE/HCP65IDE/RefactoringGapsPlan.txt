@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: B1, B2, B3, B8, D2
-Next: B5, B6, B4, then A1 (c first), A2, A3, C1-C3, D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: B1, B2, B3, B4, B5, B8, D2
+Next: B6, then A1 (c first), A2, A3, C1-C3, D1, D3, D4
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -96,6 +96,10 @@ B4. "A declaration of it has a parameter made by a macro" refuses the whole chan
     (CPPClasses.h): its unused pcNode couldn't be taken out.  Should: refuse only a change to the parameter the macro
     makes (or one after it, if the macro makes a variable number); the others are plain text.  Find first which
     macro it is here.
+    Built 2026-12-12.  The macro was NULL: "CCPPClass* pcEnclosing = NULL".  A parameter whose first or last token a
+    macro makes is now read as what is written between its commas (CIDERefactorUnit::GetArgumentRange), and its
+    default value from its = to its end; only a parameter's name made by a macro, or the list's commas, still
+    refuse.  Check change-signature-macro-arguments.
 
 B5. A plain call is taken as "named without being called".  CCPPVtable::AddSecondary's call at CPPVtable.cpp:261
     ("AddSecondary(pcClass, psBase->iOffset, psBase->pcClass, &pcBase->mapcFunctions, NULL);") and
@@ -103,6 +107,10 @@ B5. A plain call is taken as "named without being called".  CCPPVtable::AddSecon
     change, and AddressedInstance's unused pcName is still there.  Both have an argument that takes an address
     ("&pcBase->mapcFunctions", "pcName ? &apcNamespaces : NULL"); that is a guess at the cause, not a finding.
     Should: found and fixed in the index's roles or in CIDESignatures' reading of the call; a check with each shape.
+    Built 2026-12-12.  The guess was wrong: the cause was B4's.  Each call has NULL as an argument or in one, and an
+    argument a macro makes had no range, so the call wasn't read (CIDESignatures::AddCall).  Arguments, an
+    initialiser's elements and "return NULL;" are read by GetArgumentRange and GetEnclosedRange now.  Both real calls
+    read as calls.  Check change-signature-macro-arguments.
 
 B6. A documentation reference is a conflict whatever is changed.  CCPPProgramLinker::MakeLinker (assemblerlib.md:51)
     and CIRBackend::ParallelCopy (65c64.md:67): "It is named without being called ... (its address, or a pointer to

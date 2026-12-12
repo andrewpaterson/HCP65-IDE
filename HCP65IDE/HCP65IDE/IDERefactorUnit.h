@@ -150,6 +150,8 @@ public:
 	CCPPSyntax*		FindNodeAt(int iLine, int iColumn);
 	CCPPSyntax*		FindAncestor(CCPPSyntax* pcNode, ECPPSyntax eKind);
 	bool			GetRange(CCPPSyntax* pcNode, SCPPSyntaxRange* psDest);
+	bool			GetArgumentRange(CCPPSyntax* pcArgument, SCPPSyntaxRange* psDest);
+	bool			GetEnclosedRange(CCPPSyntax* pcNode, SCPPSyntaxRange* psDest);
 	bool			GetTokensRange(int32 iFirstToken, int32 iLastToken, SCPPSyntaxRange* psDest);
 	bool			GetTokensOffsets(const char* szText, int32 iFirstToken, int32 iLastToken, size* puiStart, size* puiEnd);
 	bool			IsToken(int32 iToken, const char* szText);

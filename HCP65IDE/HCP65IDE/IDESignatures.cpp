@@ -76,9 +76,9 @@ void SIDESignatureSite::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDESignatureSite::Kill(void)
 {
-	asReturns.Kill();
 	size	i;
 
+	asReturns.Kill();
 	for (i = 0; i < asParameters.NumElements(); i++)
 	{
 		asParameters.Get(i)->szKey.Kill();
@@ -521,7 +521,7 @@ void CIDESignatures::ReadSiteReturns(CIDERefactorUnit* pcUnit, CCPPSyntax* pcBod
 	{
 		pcReturn = cFinder.mapcReturns.GetPtr(i);
 		memset(&sReturn, 0, sizeof(SIDESignatureReturn));
-		if (!pcUnit->GetRange(pcReturn, &sReturn.sStatement) || !pcUnit->GetRange(pcReturn->mpcValue, &sReturn.sValue))
+		if (!pcUnit->GetRange(pcReturn, &sReturn.sStatement) || !(pcUnit->GetRange(pcReturn->mpcValue, &sReturn.sValue) || pcUnit->GetEnclosedRange(pcReturn->mpcValue, &sReturn.sValue)))
 		{
 			if (psSite->bReturnsRead)
 			{
@@ -699,7 +699,10 @@ void CIDESignatures::ReadSiteReturn(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarat
 //////////////////////////////////////////////////////////////////////////
 //
 // Each parameter as it is written: all of it, its name or where one would
-// go, and its default value.  False, with why, if a macro made one.
+// go, and its default value.  A parameter a macro makes part of
+// ("CFoo* pcFoo = NULL") is what is written between its commas, as text.
+// False, with why, if a macro makes the list's commas or a parameter's
+// name: where its body uses it can't be found then.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDESignatures::ReadWrittenParameters(CIDERefactorUnit* pcUnit, SIDELocation* psLocation, CCPPSyntaxFunctionSuffix* pcSuffix, SIDESignatureSite* psSite, const char** pszWhyNot)
@@ -720,9 +723,9 @@ bool CIDESignatures::ReadWrittenParameters(CIDERefactorUnit* pcUnit, SIDELocatio
 			//(void): no parameters.
 			break;
 		}
-		if ((pcParameter->GetKind() != CPPS_Parameter) || !pcUnit->GetRange(pcParameter, &sRange))
+		if ((pcParameter->GetKind() != CPPS_Parameter) || !pcUnit->GetArgumentRange(pcParameter, &sRange))
 		{
-			*pszWhyNot = "a declaration of it has a parameter made by a macro";
+			*pszWhyNot = "a declaration of it has its parameters made by a macro";
 			return false;
 		}
 		psWritten = psSite->asParameters.Add();
@@ -751,6 +754,15 @@ bool CIDESignatures::ReadWrittenParameters(CIDERefactorUnit* pcUnit, SIDELocatio
 			}
 			psWritten->bDefault = true;
 		}
+		else if (pcParameter->mpcDefault && pcUnit->IsToken(pcParameter->mpcDefault->miFirstToken - 1, "=") &&
+				 pcUnit->GetTokensRange(pcParameter->mpcDefault->miFirstToken - 1, pcParameter->mpcDefault->miFirstToken - 1, &sRange))
+		{
+			//A default value a macro makes (= NULL): from its = to the parameter's end.
+			psWritten->sDefault = psWritten->sAll;
+			psWritten->sDefault.iLine = sRange.iLine;
+			psWritten->sDefault.iColumn = sRange.iColumn;
+			psWritten->bDefault = true;
+		}
 
 		//Its name, or where one would go: before its default value.
 		psWritten->sName.iLine = psWritten->sDefault.iLine;
@@ -763,6 +775,11 @@ bool CIDESignatures::ReadWrittenParameters(CIDERefactorUnit* pcUnit, SIDELocatio
 			psWritten->sName = sRange;
 			psWritten->bName = true;
 			mpcContent->GetCodeModel()->GetSymbolAt(psLocation->szFileName.Text(), sRange.iLine, sRange.iColumn, &psWritten->szKey, &uiKind);
+		}
+		else if (pcName)
+		{
+			*pszWhyNot = "a declaration of it has a parameter's name made by a macro";
+			return false;
 		}
 	}
 	return true;
@@ -951,7 +968,7 @@ bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit
 	psCall->sArguments.iEndColumn = sClose.iColumn;
 	for (i = 0; i < papcElements->NumElements(); i++)
 	{
-		if (!pcUnit->GetRange(papcElements->GetPtr(i), &sRange))
+		if (!pcUnit->GetArgumentRange(papcElements->GetPtr(i), &sRange))
 		{
 			psCall->Kill();
 			free(psCall);
@@ -1217,7 +1234,7 @@ bool CIDESignatures::AddCall(SIDESignature* psSignature, SIDELocation* psLocatio
 	psCall->sArguments.iEndColumn = sClose.iColumn;
 	for (i = 0; i < pcCall->macpArguments.NumElements(); i++)
 	{
-		if (!pcUnit->GetRange(pcCall->macpArguments.GetPtr(i), &sRange))
+		if (!pcUnit->GetArgumentRange(pcCall->macpArguments.GetPtr(i), &sRange))
 		{
 			psCall->Kill();
 			free(psCall);

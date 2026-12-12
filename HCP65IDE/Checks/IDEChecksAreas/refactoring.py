@@ -455,6 +455,17 @@ CHECKS = [
 		 r'^Change Signature: Pour \[Pour\(int, int\)\] bool \(int iAmount, int iTimes\): 2 declarations and definitions, 0 overrides, 0 family, 2 calls, 0 other uses$',
 		 r"^Change Signature: .*iLevel\] can't be changed: it isn't a function$"],
 		[r'nothing at the caret']),
+	('change-signature-macro-arguments', dict(MakeReturnsVoidCopy(), **{
+		#What a macro makes is read as it is written (RefactoringGapsPlan.txt B4, B5): a default value (= NOTHING) no
+		#longer refuses the change, a call with the macro as an argument is a call and not "named without being called",
+		#and "return NOTHING;" is a return that can go.
+		'WAIT_INDEX': '1', 'OPEN': 'Paint.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:32:7,edit:changeable,edit:changesignature:1;return=void,printdisklines:Paint.h,printdisklines:Paint.cpp'}),
+		[r'^Change Signature: Tip \[Tip\(int, char const\*\)\] int \(int iAngle, const char\* szName = NOTHING\): 2 declarations and definitions, 0 overrides, 0 family, 2 calls, 0 other uses$',
+		 r'^New signature: void Tip\(const char\* szName = NOTHING\)$', r"^Status: Changed Tip's signature: 2 declarations and definitions, 2 calls in 2 files\.$",
+		 r'^32\|void\tTip\(const char\* szName = NOTHING\);$', r'^158\|void Tip\(const char\* szName\)$', r'^159\|\{$', r'^160\|\}$',
+		 r'^169\|\tTip\(NOTHING\);$', r'^170\|\tTip\(\);$'],
+		[r'^Conflict', r"can't be changed", r'  named ']),
 	('open-step-path', dict(MakeReturnsVoidCopy(), **{
 		#The open step takes the end of a path with either separator, and says when the solutions have no such file
 		#(RefactoringGapsPlan.txt D2: a path with a backslash used to open nothing, silently).

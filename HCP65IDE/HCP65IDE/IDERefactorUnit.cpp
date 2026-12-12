@@ -1058,6 +1058,79 @@ bool CIDERefactorUnit::GetRange(CCPPSyntax* pcNode, SCPPSyntaxRange* psDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a call's argument, an initialiser's element or a declaration's
+// parameter is written.  One a macro makes its first or last token of
+// (NULL, MAX(a, b), "int* p = NULL") has no range of its own: it is then
+// what is written between the ( or , before it and the , or ) after it
+// (GetEnclosedRange; RefactoringGapsPlan.txt B4, B5: such a call wasn't
+// read as a call, and such a parameter refused the change).  False if
+// those aren't written in the file either: a macro makes the list.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERefactorUnit::GetArgumentRange(CCPPSyntax* pcArgument, SCPPSyntaxRange* psDest)
+{
+	int32	iBefore;
+	int32	iAfter;
+
+	if (GetRange(pcArgument, psDest))
+	{
+		return true;
+	}
+	if (!pcArgument)
+	{
+		return false;
+	}
+	iBefore = pcArgument->miFirstToken - 1;
+	iAfter = pcArgument->miLastToken + 1;
+	return (IsToken(iBefore, "(") || IsToken(iBefore, ",") || IsToken(iBefore, "{")) && (IsToken(iAfter, ")") || IsToken(iAfter, ",") || IsToken(iAfter, "}")) && GetEnclosedRange(pcArgument, psDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is written in the file between the token before a node and the
+// token after it, without the white space at its ends: where the node is
+// written when a macro makes its first or last token, and so it has no
+// range of its own ("return NULL;": NULL).  False if those two tokens
+// aren't written in the file, or nothing is between them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERefactorUnit::GetEnclosedRange(CCPPSyntax* pcNode, SCPPSyntaxRange* psDest)
+{
+	SCPPSyntaxRange	sBefore;
+	SCPPSyntaxRange	sAfter;
+	const char*		szText;
+	size			uiStart;
+	size			uiEnd;
+
+	szText = (mbParsed && mpcFile) ? mpcFile->GetContents() : NULL;
+	if (!szText || !pcNode || (pcNode->miFirstToken < 1) || !GetTokensRange(pcNode->miFirstToken - 1, pcNode->miFirstToken - 1, &sBefore) ||
+		!GetTokensRange(pcNode->miLastToken + 1, pcNode->miLastToken + 1, &sAfter))
+	{
+		return false;
+	}
+	uiStart = FindIDETextOffset(szText, sBefore.iEndLine, sBefore.iEndColumn);
+	uiEnd = FindIDETextOffset(szText, sAfter.iLine, sAfter.iColumn);
+	while ((uiStart < uiEnd) && ((szText[uiStart] == ' ') || (szText[uiStart] == '\t') || (szText[uiStart] == '\r') || (szText[uiStart] == '\n')))
+	{
+		uiStart++;
+	}
+	while ((uiEnd > uiStart) && ((szText[uiEnd - 1] == ' ') || (szText[uiEnd - 1] == '\t') || (szText[uiEnd - 1] == '\r') || (szText[uiEnd - 1] == '\n')))
+	{
+		uiEnd--;
+	}
+	if (uiStart == uiEnd)
+	{
+		return false;
+	}
+	FindIDELineColumn(szText, uiStart, &psDest->iLine, &psDest->iColumn);
+	FindIDELineColumn(szText, uiEnd, &psDest->iEndLine, &psDest->iEndColumn);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDERefactorUnit::GetTokensRange(int32 iFirstToken, int32 iLastToken, SCPPSyntaxRange* psDest)

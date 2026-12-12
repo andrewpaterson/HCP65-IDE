@@ -294,6 +294,11 @@ The refactorings' rulings are mine unless said; most were answers to questions a
 - A call keeps its layout through Change Signature, and one whose arguments come out as they were isn't edited
   ([`CIDEChangeSignature::AppendCallArguments`]) unless the function is renamed too: its file must be indexed
   again for Rename to find the call under the declaration's new parameters (2026-12-12).
+- What a macro makes part of is read as it is written: a parameter with `= NULL`, a call's argument that is a
+  macro's use, a `return NULL;` ([`CIDERefactorUnit::GetArgumentRange`], [`CIDERefactorUnit::GetEnclosedRange`]:
+  what is between the tokens either side, when the node's own first or last token isn't written in the file).
+  Before, such a declaration refused Change Signature and such a call was "named without being called"
+  (2026-12-12).  A parameter's name made by a macro still refuses: its uses in the body can't be found.
 - Change Signature takes a caret inside the function's parentheses, a declaration's or a call's
   ([`CIDESignatures::FindParenthesesName`]), as IntelliJ does (2026-12-12).
 - The script's `changesignature:` list that names no parameter keeps them all (`return=void` changes only what is

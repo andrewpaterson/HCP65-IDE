@@ -387,13 +387,15 @@ def MakeReturnsVoidCopy():
 	#Settle (Paint.h:27), whose body (Paint.cpp:93) returns a literal part of the way through, a call on an if's line,
 	#a call that is all an if runs, "a && F()", "a || F()" and at its end a variable nothing else reads, under a comment
 	#that says what it returns; Flush (:28); and Pour (:29), which UseSettle calls with its arguments on lines of their
-	#own (Paint.cpp:145).
+	#own (Paint.cpp:145).  And Tip (:32), with a default value a macro makes (NOTHING, :31), which returns the macro and
+	#is called with it by UseTip (Paint.cpp:167; B4, B5).
 	asCopy = MakeChangeSignatureCopy()
 	szFolder = os.path.dirname(asCopy['SOLUTION'])
 	szHeader = os.path.join(szFolder, 'Paint.h')
 	with open(szHeader, newline='') as cFile:
 		szText = cFile.read()
-	szText = szText.replace('int\t\tNext(void);\n', 'int\t\tNext(void);\nbool\tSettle(int iLevel);\nbool\tFlush(void);\nbool\tPour(int iAmount, int iTimes);\nvoid\tUseSettle(void);\n')
+	szText = szText.replace('int\t\tNext(void);\n', 'int\t\tNext(void);\nbool\tSettle(int iLevel);\nbool\tFlush(void);\nbool\tPour(int iAmount, int iTimes);\nvoid\tUseSettle(void);\n'
+		'#define NOTHING 0\nint\t\tTip(int iAngle, const char* szName = NOTHING);\nvoid\tUseTip(void);\n')
 	with open(szHeader, 'w', newline='') as cFile:
 		cFile.write(szText)
 	szBar = '//////////////////////////////////////////////////////////////////////////\n'
@@ -405,7 +407,9 @@ def MakeReturnsVoidCopy():
 			'\tif (iLevel == 4)\n\t{\n\t\treturn (iLevel > 9) || Flush();\n\t}\n\tbResult = iLevel > 7;\n\n\treturn bResult;\n}\n' +
 			szBanner + 'bool Flush(void)\n{\n\treturn true;\n}\n' +
 			szBanner + 'bool Pour(int iAmount, int iTimes)\n{\n\treturn Flush();\n}\n' +
-			szBanner + 'void UseSettle(void)\n{\n\tSettle(1);\n\tPour(\n\t\t1,\n\t\t2);\n\tPour(3, Next());\n}\n')
+			szBanner + 'void UseSettle(void)\n{\n\tSettle(1);\n\tPour(\n\t\t1,\n\t\t2);\n\tPour(3, Next());\n}\n' +
+			szBanner + 'int Tip(int iAngle, const char* szName)\n{\n\treturn NOTHING;\n}\n' +
+			szBanner + 'void UseTip(void)\n{\n\tTip(2, NOTHING);\n\tTip(NOTHING);\n}\n')
 	return asCopy
 
 
