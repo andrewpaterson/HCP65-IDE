@@ -109,6 +109,12 @@ B7. Nothing removes the argument's now-unused workings.  After pcCall, pcNode an
     names); "The argument taken out of the call ... does something" is already a conflict.  No change proposed:
     noted so it isn't found again.
 
+B8. A call whose arguments don't change is written again, and its layout lost.  Making CCPPPreprocessor::Preprocess
+    return void changed nothing in its 53 calls, yet 13 of them in TestPreprocessor.cpp, laid out with the first
+    argument on the line after the parenthesis ("Preprocess(" then the string's lines), came out with it joined to
+    the call's line (CommonLibraries 6f75a2849).  Should: a call is edited only when its arguments change, and then
+    only the arguments that do, the white space between the others kept.  Code: CIDEChangeSignature::Change.
+
 
 C. Analyse's findings the tools showed to be wrong
 --------------------------------------------------
