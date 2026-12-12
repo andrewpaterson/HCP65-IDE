@@ -632,6 +632,34 @@ void TestBuildWorkspaceStaleRunConfigurations(void)
 // for; one that has gone is the first again.
 //
 //////////////////////////////////////////////////////////////////////////
+//
+// The project szProject in Input/Workspace/Linked, whose HCP65Link can't
+// be read, gives szError.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildWorkspaceBadLink(const char* szProject, const char* szError)
+{
+	CVcxSolution			cSolution;
+	CBuildConfiguration		cBad;
+	CChars					szPath;
+	CChars					szGiven;
+
+	szPath.Init("Input" _FS_ "Workspace" _FS_ "Linked" _FS_);
+	szPath.Append(szProject);
+	cSolution.Init();
+	AssertTrue(cSolution.ReadProject(szPath.Text()));
+	szGiven.Init();
+	cBad.Init("Release|HCP65C816", BT_W65C816, "Release|Win32");
+	AssertFalse(cBad.ReadProject(cBad.FindProjectConfiguration(cSolution.GetProject(0)->GetProject(), "Release|Win32"), &szGiven));
+	AssertString(szError, szGiven.Text());
+	cBad.Kill();
+	szGiven.Kill();
+	cSolution.Kill();
+	szPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 void TestBuildWorkspaceStartupProject(void)
 {
 	CBuildWorkspace				cWorkspace;
@@ -779,6 +807,10 @@ void TestBuildWorkspaceProjectLinked(void)
 	cBad.Kill();
 	szError.Kill();
 	cSolution.Kill();
+
+	//Entries that are all separators name none.
+	TestBuildWorkspaceBadLink("BadLate.vcxproj", "HCP65Link's LateEntries names no entry.");
+	TestBuildWorkspaceBadLink("BadSeldom.vcxproj", "HCP65Link's SeldomFile and SeldomEntries go together, and SeldomForbidden needs them.");
 }
 
 
