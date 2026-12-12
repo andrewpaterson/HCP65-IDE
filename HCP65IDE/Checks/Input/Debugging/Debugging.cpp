@@ -45,7 +45,7 @@ int Sum(CCounter* pcCounter, int iDepth)
 int main(void)
 {
 	CCounter	cCounter;
-	int			iTotal;
+	int			iTotal = 0;  //Read in Call Stack's frames before Sum returns (debug-frames): never what the start-up left.
 
 	cCounter.miCount = 0;
 	cCounter.meColour = EC_Green;
