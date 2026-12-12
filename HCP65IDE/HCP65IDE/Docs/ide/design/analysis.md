@@ -540,7 +540,10 @@ the last two rules, one is read only in HCP65-IDE (right "in this solution"), an
 AnalysisPlan.txt S1 (the unused checks widened): the enumerators nothing names.  An enum's are one finding, at the
 first, naming them and counting the enum's (as UnusedLibraryFunction reports a family once, question 11); a
 library's says "in this solution".  An enumerator's enum is found from its key (`EMode::M_Fast`): its declaration's
-container isn't the enum.  Left out:
+container isn't the enum.  The finding ends with the arrays a bound of the enum sizes
+([`CUnusedEnumerator::AppendSizedArrays`]: the bound's reference written `Name[Bound]` with `=` or `{` after it,
+read from the file's line), as an enumerator's row there must go with it; Safe Delete takes it
+(RefactoringGapsPlan.txt A2: `CPPCC_ReportedAgain` went and `gaszCPPCompileCounts` kept its row).  Left out:
 
 - an enum something casts a value to ([`CPPUT_TypeInExpression`]): its values come as numbers, from a file, a
   protocol or a table ([`EThemeColour`]'s colours, [`ESoundSpeaker`]'s channels).

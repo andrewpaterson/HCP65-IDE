@@ -57,6 +57,8 @@ struct SIDESafeDeletion
 	CChars				szUnparsed;		//units: "Broken.cpp and Other.cpp" (CIDEFeature::FindUnparsedOccurrences).
 	size				uiInactive;		//A macro's #defines in code the configuration leaves out, which are left.
 	size				uiUndefs;		//A macro's #undefs, of asRanges (the rest are its #defines).
+	CArrayChars			aszRowArrays;	//An enumerator's rows, the last of asRanges: each array a row is taken out of
+										//(CIDESafeDelete::AddEnumeratorRows).
 	bool				bDeletable;
 	CChars				szWhyNot;
 	CArrayChars			aszFiles;		//A class's files that are left with nothing in them (comments, an include guard, #includes).
@@ -85,6 +87,11 @@ struct SIDESafeDeletion
 //were between it and what follows; one declarator of several ("int a, b;") or an enumerator goes with its comma.
 //It can't be deleted (the status line says why) if a declaration of it is made by a macro or left out by the
 //configuration, is in a file that isn't in the solution, or is a parameter (Change Signature's).
+//
+//An enumerator's row goes with it (RefactoringGapsPlan.txt A2): where an array's bound is a later enumerator of its
+//enum that counts them (CPPCC_NumCounts; the names UnusedEnumerator knows as bounds) and its initialiser has a row
+//for each enumerator before that one, the row at the enumerator's place is taken out, with its comma.  The enum
+//must give no enumerator a value.  Left alone, the array would have a row too many, which doesn't compile.
 //
 //A macro (NavigationGapsPlan.txt L5) is taken out as its #defines and #undefs, each the whole directive with its
 //continuation lines (and the comment lines above it, as a declaration's); what is left using it is its expansions,
@@ -127,6 +134,9 @@ protected:
 	bool				Plan(SIDESafeDeletion* psDeletion);
 	bool				PlanMacro(SIDESafeDeletion* psDeletion);
 	bool				AddDeclarations(SIDESafeDeletion* psDeletion, const char* szKey);
+	void				AddEnumeratorRows(SIDESafeDeletion* psDeletion);
+	void				AddEnumeratorRow(SIDESafeDeletion* psDeletion, SIDELocation* psBound, size uiRow, size uiRows);
+	void				AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDest);
 	void				FindUsages(SIDESafeDeletion* psDeletion);
 	void				SearchFiles(SIDESafeDeletion* psDeletion);
 	bool				FindDeclarationRange(SIDELocation* psLocation, SIDEFileRange* psDest, bool* pbStatement, bool* pbForward, const char** pszWhyNot);

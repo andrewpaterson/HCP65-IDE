@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1, B1-B6, B8, D2
-Next: A2, A3, C1-C3, D1, D3, D4
+Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1, A2, B1-B6, B8, D2
+Next: A3, C1-C3, D1, D3, D4
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -68,6 +68,11 @@ A2. An enumerator's row in a table sized by the enum's count isn't known.  CPPCC
     enumerator (the last one, or one named Num/Count/Max as UnusedEnumerator already knows) and whose initialiser
     has as many rows as the enum has values, and either takes the row at the enumerator's index out with it or
     lists the array as a usage ("a row of gaszCPPCompileCounts").  UnusedEnumerator's message should name the array.
+    Built 2026-12-12: Safe Delete takes the row out (CIDESafeDelete::AddEnumeratorRows), with its comma, and says
+    "with its row of gaszKindNames" in the dialog and on the status line; only where the array has a value for each
+    enumerator before the count and the enum gives none a value, else the array is left (question 7).
+    UnusedEnumerator's finding ends "gaszColours is sized by C_NumColours: Safe Delete takes an enumerator's row out
+    of it too."  Check: safe-delete-enumerator-rows; test: TestUnusedEnumeratorFound.
 
 A3. Deleting a function leaves what only it used.  GetPhaseName and GetCountName went; nothing was left unused that
     time (Print uses the tables), but Safe Delete doesn't look.  IntelliJ offers to delete what becomes unused.
@@ -244,3 +249,7 @@ Questions kept while building (for the user, when the work is done)
    the compiler's, not the refactorings'.  Should it be found and fixed as part of this plan, or noted in the
    compiler's own list?  Recommended: the compiler's list (CppParserTodo.txt), since it wants someone in the IR
    front end and the other session works there.
+7. A2: I took "takes the row out" over "lists the array as a usage", since the row has to go for the code to
+   compile.  Where the array's rows don't match the enum (fewer values, or enumerators given values) nothing is
+   said and nothing is taken out.  Should Safe Delete list such an array as a usage instead, so you look at it?
+   Recommended: no; a partly filled array compiles either way, and a usage there would stop every delete.

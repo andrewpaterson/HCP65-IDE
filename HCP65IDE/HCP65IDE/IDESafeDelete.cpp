@@ -24,6 +24,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "CppCompilerLib/CPPSyntaxLinkageSpecification.h"
+#include "CppCompilerLib/CPPSyntaxes.h"
+#include "InspectionLib/UnusedEnumerator.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDERenameAssembly.h"
@@ -53,6 +55,7 @@ void SIDESafeDeletion::Init(void)
 	szUnparsed.Init();
 	uiInactive = 0;
 	uiUndefs = 0;
+	aszRowArrays.Init();
 	bDeletable = false;
 	szWhyNot.Init();
 	aszFiles.Init();
@@ -69,6 +72,7 @@ void SIDESafeDeletion::Kill(void)
 	aszFiles.Kill();
 	szWhyNot.Kill();
 	szUnparsed.Kill();
+	aszRowArrays.Kill();
 	KillIDELocations(&asUsages);
 	aiStatements.Kill();
 	KillIDEFileRanges(&asRanges);
@@ -166,8 +170,9 @@ void ExtendIDEDeletion(const char* szText, size* puiStart, size* puiEnd, bool bS
 
 	if (!bLineStart || !bLineEnd)
 	{
-		//Other things are on its lines: what follows closes up.
-		uiEnd = SkipSourceBlanks(szText, uiEnd);
+		//Other things are on its lines: what follows closes up.  Not after the last of a list, taken out with the
+		//comma before it: "{ 0, 4, 9 }" is left "{ 0, 4 }".
+		uiEnd = (szText[uiStart] == ',') ? uiEnd : SkipSourceBlanks(szText, uiEnd);
 		*puiStart = uiStart;
 		*puiEnd = uiEnd;
 		return;
@@ -542,6 +547,183 @@ bool CIDESafeDelete::AddDeclarations(SIDESafeDeletion* psDeletion, const char* s
 	}
 	KillIDELocations(&asLocations);
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An enumerator's rows, added to what is taken out (the class's comment):
+// for each later enumerator of its enum that is a bound by its name
+// (CUnusedEnumerator::IsBound), each array that has it for its bound.
+// Nothing if an enumerator of the enum is given a value: its place isn't
+// its row then.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::AddEnumeratorRows(SIDESafeDeletion* psDeletion)
+{
+	CIDECodeModel*				pcModel;
+	CIDERefactorUnit*			pcUnit;
+	CArrayIDELocations			asLocations;
+	CArrayIDELocations			asBounds;
+	SIDELocation*				psLocation;
+	CCPPSyntax*					pcNode;
+	CCPPSyntaxEnumSpecifier*	pcEnum;
+	CCPPSyntaxEnumerator*		pcEnumerator;
+	SCPPSyntaxRange				sRange;
+	CChars						szName;
+	CChars						szKey;
+	size						i;
+	size						j;
+	size						uiRow;
+	uint8						uiKind;
+	bool						bBound;
+
+	pcModel = mpcContent->GetCodeModel();
+	asLocations.Init();
+	pcModel->GetSymbolLocations(psDeletion->szKey.Text(), &asLocations, &uiKind);
+	psLocation = NULL;
+	for (i = 0; (i < asLocations.NumElements()) && !psLocation; i++)
+	{
+		psLocation = (asLocations.Get(i)->uiRole != CPPIR_Reference) ? asLocations.Get(i) : NULL;
+	}
+	pcUnit = psLocation ? mcUnits.Get(psLocation->szFileName.Text()) : NULL;
+	pcNode = pcUnit ? pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn) : NULL;
+	pcNode = pcUnit ? pcUnit->FindAncestor(pcNode, CPPS_Enumerator) : NULL;
+	pcEnum = (pcNode && pcNode->mpcParent && (pcNode->mpcParent->GetKind() == CPPS_EnumSpecifier)) ? (CCPPSyntaxEnumSpecifier*)pcNode->mpcParent : NULL;
+	if (!pcEnum)
+	{
+		KillIDELocations(&asLocations);
+		return;
+	}
+
+	uiRow = MAX_SIZE;
+	for (i = 0; i < pcEnum->macpEnumerators.NumElements(); i++)
+	{
+		pcEnumerator = (CCPPSyntaxEnumerator*)pcEnum->macpEnumerators.GetPtr(i);
+		if (pcEnumerator->mpcValue)
+		{
+			KillIDELocations(&asLocations);
+			return;
+		}
+		if (pcEnumerator == pcNode)
+		{
+			uiRow = i;
+		}
+	}
+	for (i = uiRow + 1; (uiRow != MAX_SIZE) && (i < pcEnum->macpEnumerators.NumElements()); i++)
+	{
+		pcEnumerator = (CCPPSyntaxEnumerator*)pcEnum->macpEnumerators.GetPtr(i);
+		szName.Init();
+		pcUnit->AppendTokens(pcEnumerator->miName, pcEnumerator->miName, &szName);
+		bBound = CUnusedEnumerator::IsBound(szName.Text());
+		szName.Kill();
+		szKey.Init();
+		if (bBound && pcUnit->GetTokensRange(pcEnumerator->miName, pcEnumerator->miName, &sRange) &&
+			pcModel->GetSymbolAt(psLocation->szFileName.Text(), sRange.iLine, sRange.iColumn, &szKey, &uiKind))
+		{
+			asBounds.Init();
+			pcModel->GetSymbolLocations(szKey.Text(), &asBounds, &uiKind);
+			for (j = 0; j < asBounds.NumElements(); j++)
+			{
+				if (asBounds.Get(j)->uiRole == CPPIR_Reference)
+				{
+					AddEnumeratorRow(psDeletion, asBounds.Get(j), uiRow, i);
+				}
+			}
+			KillIDELocations(&asBounds);
+		}
+		szKey.Kill();
+	}
+	KillIDELocations(&asLocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row uiRow of the array whose bound is written at psBound, added to
+// what is taken out with its comma (the one after it, or the one before
+// if it is the last): if that place is all of an array's bound, and the
+// array is given a list of uiRows elements.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::AddEnumeratorRow(SIDESafeDeletion* psDeletion, SIDELocation* psBound, size uiRow, size uiRows)
+{
+	CIDERefactorUnit*			pcUnit;
+	CCPPSyntax*					pcNode;
+	CCPPSyntaxArraySuffix*		pcSuffix;
+	CCPPSyntaxInitDeclarator*	pcDeclarator;
+	CCPPSyntaxInitializerList*	pcList;
+	CCPPSyntax*					pcElement;
+	SCPPSyntaxRange				sRange;
+	CChars						szName;
+	int32						iToken;
+	int32						iFirst;
+	int32						iLast;
+
+	pcUnit = (psBound->uiFlags & CPPIF_MACRO) ? NULL : mcUnits.Get(psBound->szFileName.Text());
+	if (!pcUnit)
+	{
+		return;
+	}
+	iToken = pcUnit->FindTokenAt(psBound->iLine, psBound->iColumn);
+	pcNode = pcUnit->FindNodeOfTokens(iToken, iToken);
+	pcSuffix = (CCPPSyntaxArraySuffix*)pcUnit->FindAncestor(pcNode, CPPS_ArraySuffix);
+	if (!pcSuffix || !pcSuffix->mpcSize || (pcSuffix->mpcSize->miFirstToken != iToken) || (pcSuffix->mpcSize->miLastToken != iToken))
+	{
+		return;
+	}
+	pcDeclarator = (CCPPSyntaxInitDeclarator*)pcUnit->FindAncestor(pcSuffix, CPPS_InitDeclarator);
+	pcList = (pcDeclarator && pcDeclarator->mpcInitializer && (pcDeclarator->mpcInitializer->GetKind() == CPPS_InitializerList)) ? (CCPPSyntaxInitializerList*)pcDeclarator->mpcInitializer : NULL;
+	if (!pcList || (pcList->macpElements.NumElements() != uiRows) || !pcDeclarator->mpcDeclarator || !pcDeclarator->mpcDeclarator->mpcName)
+	{
+		return;
+	}
+
+	pcElement = pcList->macpElements.GetPtr(uiRow);
+	iFirst = pcElement->miFirstToken;
+	iLast = pcElement->miLastToken;
+	if (pcUnit->IsToken(iLast + 1, ","))
+	{
+		iLast++;
+	}
+	else if (pcUnit->IsToken(iFirst - 1, ","))
+	{
+		iFirst--;
+	}
+	if (!pcUnit->GetTokensRange(iFirst, iLast, &sRange))
+	{
+		return;
+	}
+	psDeletion->asRanges.Add()->Init(psBound->szFileName.Text(), sRange.iLine, sRange.iColumn, sRange.iEndLine, sRange.iEndColumn);
+	psDeletion->aiStatements.Add(0);
+	szName.Init();
+	pcUnit->AppendTokens(pcDeclarator->mpcDeclarator->mpcName->miFirstToken, pcDeclarator->mpcDeclarator->mpcName->miLastToken, &szName);
+	psDeletion->aszRowArrays.Add(szName.Text());
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// ", with its row of gaszNames" (or "its rows of gaszNames and
+// gaiSizes"), if an enumerator's rows go with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDest)
+{
+	size	i;
+	size	uiArrays;
+
+	uiArrays = psDeletion->aszRowArrays.NumElements();
+	if (uiArrays == 0)
+	{
+		return;
+	}
+	pszDest->Append((uiArrays == 1) ? ", with its row of " : ", with its rows of ");
+	for (i = 0; i < uiArrays; i++)
+	{
+		pszDest->Append((i == 0) ? "" : ((i + 1 == uiArrays) ? " and " : ", "))->Append(psDeletion->aszRowArrays.GetText(i));
+	}
 }
 
 
@@ -969,6 +1151,10 @@ bool CIDESafeDelete::FindDeletion(SIDESafeDeletion* psDest)
 	{
 		psDest->bDeletable = Plan(psDest);
 	}
+	if (psDest->bDeletable && (psDest->uiKind == CPPSK_Enumerator))
+	{
+		AddEnumeratorRows(psDest);
+	}
 	if (psDest->bDeletable)
 	{
 		FindUsages(psDest);
@@ -1010,6 +1196,7 @@ char* CIDESafeDelete::PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDes
 	}
 	pszDest->Append(", ")->Append((uint32)psDeletion->aszKeys.NumElements())->Append(psDeletion->aszKeys.NumElements() == 1 ? " symbol, " : " symbols, ");
 	AppendUsages(psDeletion, pszDest);
+	AppendRowArrays(psDeletion, pszDest);
 	if (psDeletion->uiInactive > 0)
 	{
 		pszDest->Append(", ");
@@ -1254,11 +1441,13 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 		}
 		else
 		{
-			szMessage.Append((uint32)psDeletion->asRanges.NumElements());
-			szMessage.Append(psDeletion->asRanges.NumElements() == 1 ? " declaration in " : " declarations and definitions in ");
+			uiDefines = psDeletion->asRanges.NumElements() - psDeletion->aszRowArrays.NumElements();
+			szMessage.Append((uint32)uiDefines);
+			szMessage.Append(uiDefines == 1 ? " declaration in " : " declarations and definitions in ");
 		}
 		szMessage.Append((uint32)aszFiles.NumElements());
 		szMessage.Append(aszFiles.NumElements() == 1 ? " file" : " files");
+		AppendRowArrays(psDeletion, &szMessage);
 		if (uiDeleted > 0)
 		{
 			szMessage.Clear();
@@ -1702,6 +1891,16 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 	{
 		szMessage.Clear();
 		AppendInactive(&sDeletion, &szMessage);
+		szMessage.Append(".");
+		mpDialog->GetForm()->AddText(szMessage.Text(), false);
+	}
+	if (sDeletion.aszRowArrays.NumElements() > 0)
+	{
+		//", with its row of gaszNames" as a sentence: "With its row of gaszNames."
+		szMessage.Clear();
+		AppendRowArrays(&sDeletion, &szMessage);
+		szMessage.Remove(0, 2);
+		szMessage.SetChar(0, 'W');
 		szMessage.Append(".");
 		mpDialog->GetForm()->AddText(szMessage.Text(), false);
 	}

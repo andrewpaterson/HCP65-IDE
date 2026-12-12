@@ -428,6 +428,21 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'CARET': '26:9', 'DEBUG': 'edit:renamesearch:-t-s,edit:rename:Spare,edit:saveall,printdisklines:Broken.cpp'}),
 		[r'^Status: Renamed Unused to Spare: 2 places, 1 text occurrence in 3 files\.$', r'^7\|\tLog\("Unused"\);$', r'^8\|\treturn pcShape->Spare\(3;$'],
 		[r'is left']),
+	('safe-delete-enumerator-rows', dict(MakeSafeDeleteRowsCopy(), **{
+		#An enumerator's rows go with it (RefactoringGapsPlan.txt A2): the arrays whose bound is the enum's count and
+		#that have a row for each enumerator lose the row at its place, the last with the comma before it, one in the
+		#middle with the comma after it.  An array with fewer rows is left as it is.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.h', 'CARET': '12:2',
+		'DEBUG': 'edit:renamesearch:---s,edit:safedelete,edit:caret:11:2,edit:safedelete:anyway,printdisklines:Shape.h,printdisklines:Shape.cpp'}),
+		[r'^Safe Delete: EShapeKind::SK_Spare \[EShapeKind::SK_Spare\], 1 symbol, no usages, with its rows of gaszKindNames and gaiKindSides$',
+		 r'^  takes out Shape\.h 12:1-13:1$', r'^  takes out Shape\.cpp 115:1-116:1$', r'^  takes out Shape\.cpp 117:41-117:44$',
+		 r'^Status: Deleted EShapeKind::SK_Spare: 1 declaration in 2 files, with its rows of gaszKindNames and gaiKindSides\.$',
+		 r'^  takes out Shape\.cpp 114:1-115:1$', r'^  takes out Shape\.cpp 116:38-116:41$',
+		 r'^Status: Deleted EShapeKind::SK_Square: 1 declaration in 2 files, with its rows of gaszKindNames and gaiKindSides\.  Left using it: 1 usage\.$',
+		 r'^10\|\tSK_Circle,$', r'^11\|\tSK_NumKinds,$', r'^12\|\};$',
+		 r'^111\|const char\*\tgaszKindNames\[SK_NumKinds\] =$', r'^113\|\t"circle",$', r'^114\|\};$',
+		 r'^115\|int\t\t\tgaiKindSides\[SK_NumKinds\] = \{ 0 \};$', r'^116\|int\t\t\tgaiKindFew\[SK_NumKinds\] = \{ 1 \};$'],
+		[r'rows? of .*gaiKindFew']),
 	('safe-delete-extern-c', dict(MakeNamespacesCopy(), **{
 		#Safe Delete of a function declared extern "C" without braces (only the assembly calls it, so anyway): the
 		#extern "C" goes with it.

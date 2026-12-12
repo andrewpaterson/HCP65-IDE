@@ -20,8 +20,10 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/Chars.h"
+#include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPSymbol.h"
 #include "Analysis.h"
+#include "SourceLines.h"
 #include "UnusedEnumerator.h"
 
 
@@ -186,8 +188,97 @@ void CUnusedEnumerator::Report(CAnalysis* pcAnalysis, SUnusedEnum* psEnum)
 		}
 	}
 	szMessage.Append(".  Delete what isn't wanted (Safe Delete).");
+	AppendSizedArrays(psEnum->iEnum, &szMessage);
 	pcAnalysis->AddFinding(this, szFileName, psDeclaration->iLine, psDeclaration->iColumn, szMessage.Text());
 	szMessage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "  gaszNames is sized by C_NumColours: Safe Delete takes an
+// enumerator's row out of it too.", for the arrays that have a bound of
+// the enum iEnum (IsBound) as theirs and are given their values there:
+// the bound's reference is written "Name[Bound]" with = or { after it.
+// Read from the file's line, as the index doesn't keep what a reference
+// is part of.
+//
+//////////////////////////////////////////////////////////////////////////
+void CUnusedEnumerator::AppendSizedArrays(int32 iEnum, CChars* pszDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	CArrayChars			aszLines;
+	CArrayChars			aszArrays;
+	CChars				szArray;
+	const char*			szBound;
+	const char*			szLine;
+	size				i;
+	size				j;
+	size				uiName;
+	size				uiAfter;
+
+	if (iEnum < 0)
+	{
+		return;
+	}
+	aszArrays.Init();
+	szBound = NULL;
+	for (i = 0; i < mpcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = mpcIndex->GetSymbol(i);
+		if ((pcSymbol->meKind != CPPSK_Enumerator) || !IsBound(CAnalysis::GetLocalName(pcSymbol)) || (FindEnumSymbol(pcSymbol) != iEnum))
+		{
+			continue;
+		}
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			if ((psLocation->uiRole != CPPIR_Reference) || (psLocation->uiFlags & CPPIF_MACRO) || (psLocation->iColumn < 2))
+			{
+				continue;
+			}
+			aszLines.Init();
+			if (CSourceLines::Read(mpcIndex->GetFileName(psLocation->uiFile), &aszLines) && ((size)psLocation->iLine < aszLines.NumElements()) &&
+				((size)(psLocation->iColumn + psLocation->iLength) < aszLines.Get((size)psLocation->iLine)->Length()))
+			{
+				szLine = aszLines.GetText((size)psLocation->iLine);
+				uiName = (size)psLocation->iColumn - 1;
+				uiAfter = (size)(psLocation->iColumn + psLocation->iLength);
+				if ((szLine[uiName] == '[') && (szLine[uiAfter] == ']'))
+				{
+					for (uiAfter++; (szLine[uiAfter] == ' ') || (szLine[uiAfter] == '\t'); uiAfter++)
+					{
+					}
+					for (; (uiName > 0) && CTextNavigation::IsWordChar(szLine[uiName - 1]); uiName--)
+					{
+					}
+					if ((uiName < (size)psLocation->iColumn - 1) && ((szLine[uiAfter] == '{') || ((szLine[uiAfter] == '=') && (szLine[uiAfter + 1] != '='))))
+					{
+						szArray.Init(szLine, uiName, (size)psLocation->iColumn - 1);
+						if (!aszArrays.Contains(szArray.Text()))
+						{
+							aszArrays.Add(szArray.Text());
+							szBound = CAnalysis::GetLocalName(pcSymbol);
+						}
+						szArray.Kill();
+					}
+				}
+			}
+			aszLines.Kill();
+		}
+	}
+	if (aszArrays.NumElements() > 0)
+	{
+		pszDest->Append("  ");
+		for (i = 0; i < aszArrays.NumElements(); i++)
+		{
+			pszDest->Append((i == 0) ? "" : ((i + 1 == aszArrays.NumElements()) ? " and " : ", "))->Append(aszArrays.GetText(i));
+		}
+		pszDest->Append((aszArrays.NumElements() == 1) ? " is sized by " : " are sized by ")->Append(szBound);
+		pszDest->Append((aszArrays.NumElements() == 1) ? ": Safe Delete takes an enumerator's row out of it too." : ": Safe Delete takes an enumerator's row out of each too.");
+	}
+	aszArrays.Kill();
 }
 
 

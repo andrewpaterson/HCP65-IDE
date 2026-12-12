@@ -9,11 +9,26 @@ What goes with it:
 - an enum, with its enumerators;
 - a namespace, with what is in it;
 - a function, with its declarations and its definition;
+- an enumerator, with its row in each table the enum's count sizes (below);
 - a macro, with each of its `#define`s, continuation lines and all, and its `#undef`s.
 
 A whole declaration goes with its lines, the comment lines straight above it, and the blank lines that were
 between it and what follows.  One declarator of several (`int a, b;`), or one enumerator, goes with its
 comma.
+
+An enumerator's row.  Where an enum ends with a count and an array has that count for its bound, with a value for
+each enumerator, the array has a row too many once an enumerator is gone, and won't compile.  So the row at the
+enumerator's place goes with it, and the dialog and the status line name the array:
+
+```cpp
+enum EShapeKind { SK_Circle, SK_Square, SK_Spare, SK_NumKinds };
+
+const char* gaszKindNames[SK_NumKinds] = { "circle", "square", "spare" };
+```
+
+Deleting `SK_Spare` takes `"spare"` out too (`with its row of gaszKindNames`).  The count is a later enumerator
+whose name, after its prefix, starts Num, Max, Count, First, Last or End.  An array with fewer values than the
+enum has enumerators is left alone, and so is every array if the enum gives an enumerator a value.
 
 ## The dialog
 

@@ -440,6 +440,24 @@ def MakeSafeDeleteUnparsedCopy():
 	return asCopy
 
 
+def MakeSafeDeleteRowsCopy():
+	#MakeSafeDeleteCopy's with EShapeKind given a count, SK_NumKinds, and Shape.cpp three arrays that have it for
+	#their bound (RefactoringGapsPlan.txt A2): gaszKindNames with a row for each kind on a line of its own,
+	#gaiKindSides with them on one line, and gaiKindFew with one row only.
+	asCopy = MakeSafeDeleteCopy()
+	szFolder = os.path.dirname(asCopy['SOLUTION'])
+	szHeader = os.path.join(szFolder, 'Shape.h')
+	with open(szHeader, newline='') as cFile:
+		szText = cFile.read()
+	assert '\tSK_Spare,\n' in szText
+	with open(szHeader, 'w', newline='') as cFile:
+		cFile.write(szText.replace('\tSK_Spare,\n', '\tSK_Spare,\n\tSK_NumKinds,\n'))
+	with open(os.path.join(szFolder, 'Shape.cpp'), 'a', newline='') as cFile:
+		cFile.write('\n\nconst char*\tgaszKindNames[SK_NumKinds] =\n{\n\t"circle",\n\t"square",\n\t"spare",\n};\n'
+			'int\t\t\tgaiKindSides[SK_NumKinds] = { 0, 4, 9 };\nint\t\t\tgaiKindFew[SK_NumKinds] = { 1 };\n')
+	return asCopy
+
+
 def WriteSchemeTemplates(szFolder, asTemplates):
 	#A Workspace scheme of file and code templates beside a solution: asTemplates are (tab, name, text), or for a Files
 	#template (tab, name, text, extension, file name), each a .ft in szFolder's fileTemplates and listed in its

@@ -43,6 +43,8 @@ typedef CArrayTemplate<SUnusedEnum>	CArrayUnusedEnums;
 //solution".  Not its enum's first (a zeroed object's value), a bound (Num, Max, Count, First, Last or End starting the
 //part after its prefix), one of an enum something casts to (its values come as numbers: a file's, a protocol's), a
 //test's, one a macro declares, nor one whose name a unit that didn't parse has.
+//The finding names the arrays the enum's count sizes ("gaszNames[C_NumColours] ="): an enumerator's row in one must go
+//with it, which Safe Delete does (HCP65IDE's RefactoringGapsPlan.txt A2).
 class CUnusedEnumerator : public CInspection
 {
 protected:
@@ -54,16 +56,17 @@ public:
 	const char*		GetName(void) override;
 	EInspectionTier	GetTier(void) override;
 	void			Inspect(CAnalysis* pcAnalysis) override;
+	static bool		IsBound(const char* szName);
 
 protected:
 	SUnusedEnum*	FindEnum(int32 iEnum);
 	void			Report(CAnalysis* pcAnalysis, SUnusedEnum* psEnum);
 	size			CountEnumerators(int32 iEnum);
+	void			AppendSizedArrays(int32 iEnum, CChars* pszDest);
 	bool			IsUsed(CCPPIndexSymbol* pcEnumerator);
 	void			FindFirsts(void);
 	bool			IsCastTo(int32 iEnum);
 	int32			FindEnumSymbol(CCPPIndexSymbol* pcEnumerator);
-	static bool		IsBound(const char* szName);
 	static void		GetEnumKey(int32 iEnum, CChars* pszDest);
 };
 

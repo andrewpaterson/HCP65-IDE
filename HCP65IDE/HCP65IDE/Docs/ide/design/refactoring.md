@@ -128,6 +128,15 @@ usages ([`SIDESafeDeletion`]'s `uiUnparsed`), so it refuses; Change Signature li
 a parameter or a macro, nor a name that isn't one word.  The name is all that is matched: another symbol of the
 same name in such a unit counts too, which errs towards refusing.
 
+**An enumerator's rows.**  Safe Delete of an enumerator ([`CIDESafeDelete::AddEnumeratorRows`]) looks at each
+later enumerator of its enum that is a bound by its name ([`CUnusedEnumerator::IsBound`], the rule Analyse has),
+and at each reference to it that is all of an array's bound ([`CCPPSyntaxArraySuffix`]) where the array's
+initialiser ([`CCPPSyntaxInitializerList`]) has as many elements as the bound's value.  The element at the
+enumerator's place is added to what is taken out, as a part with its comma
+([`CIDESafeDelete::AddEnumeratorRow`]), so a use of the enumerator inside its own row isn't a usage.  The bound's
+value is its place in the enum, so nothing is done if any enumerator is given a value.  [`ExtendIDEDeletion`]
+leaves the blank after the last of a list taken with the comma before it: `{ 0, 4, 9 }` becomes `{ 0, 4 }`.
+
 ## Refactorings that make and delete files
 
 Move Class, Move to File, Copy Class, Extract Superclass, Interface and Class make files; Safe Delete deletes a
