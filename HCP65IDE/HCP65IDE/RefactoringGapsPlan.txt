@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D2-D4
-Next: D1
+Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
+Next: the questions below, one at a time; then the full check sweep and the site build
 Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -216,6 +216,26 @@ D1. Nine solutions in the IDE: 21 minutes to load and index before the first ste
     seconds, and 2 minutes with 13 Change Signatures.  Not measured further.  Should: profile the nine-solution load
     (Release, VTune) before guessing; then each step's cost (SaveAllFiles after every step, and the edits thread
     indexing each changed header's units again before the next step, are the two to look at first).
+    Measured 2026-12-12 (reference IDE, Release|MSVC-x64, the nine solutions as a workspace, nothing else running):
+    - The load: 2,321 files indexed in 340 s, 359 s from start to exit; hcp65index took 6 minutes for the same.
+      The 21 minutes isn't reproduced: other sessions were building and sweeping when it was measured.
+    - VTune, software sampling, over the load: eight indexing threads, each busy about 300 s of the 340 s (2,445 s
+      of CPU).  28% is the compiler's declaration look-ups (CCPPOverloads::FindFunction 275 s, GetMemberTemplates
+      208 s, CCPPFunctionDeclarer::FindDeclared 146 s, CheckOverloads 48 s); 11% is malloc and free;
+      CCPPSyntaxChildVisitor::NodesField 89 s.  The UI thread used 17 s.  All of it is CppCompilerLib's checking of
+      each unit, the compiler session's ground; nothing of the IDE's own stands out.  The machine has 16 threads
+      and the index uses 8.
+    - A step: six Change Signatures of CIRBlock::HasPredecessor (4 calls in 4 files) added 41 s to the run unsaved
+      and 30 s saved after each, so about 5 to 7 s a step, and saving costs nothing that shows.  The 85 s a step
+      of the first run isn't reproduced either.
+    - Under VTune the IDE ended with an access violation (0xC0000005) after the load; without it, it exits
+      cleanly.  Not looked into (question 14).
+    - The timing run found a fault, fixed here: a parameter given and then taken out again was refused, "There is
+      another CIRBlock::HasPredecessor with these parameters".  The index keeps the symbol of a function whose
+      declarations an edit took away, and it was counted as an overload (CIDECodeModel's aszOverloads): now only a
+      function with a declaration or a definition is one.  Check change-signature-back.
+    Nothing more is proposed for the IDE.  Whether the compiler's look-ups should be made faster, and whether the
+    index should use more than 8 threads, are questions 15 and 16.
 
 D2. edit:open:<path> with a backslash finds nothing and prints nothing; every step after it then says "nothing at
     the caret" (the whole first run, 21 minutes).  CSolutionExplorer::FindFileNode turns the node's path to '/' but
@@ -294,6 +314,11 @@ Questions kept while building (for the user, when the work is done)
    the #include out by hand in the editor showed no error, so it needs the trial's own errors printed.  Should I
    go on with it here, or note it in IncludesPlan.txt?  Recommended: here, next, as it is the reason the list is
    needed at all.
+   Found since, by reading: the trial (CIDEIncludes::IsPlanWorse) compiles a unit with two texts replaced, its own
+   and the header's (FindIDEUnitTrialErrors; CWorkspaceIndex::ParseUnit and CProject::ProcessUnit take one header's
+   text).  The other headers the plan gives their own #include (PPHashes.h, PPWhiteSpace.h...) are compiled as
+   they are, without it, so the unit fails and the #include is kept.  The fix is a list of replaced headers
+   through ParseUnit and ProcessUnit, which is shared library code.
 10. C3: the Needed list is written when the command runs, saved files or not, and Settings' Solution page doesn't
    show it.  Should the page show it (a third row you can edit)?  Recommended: no; it is the command's own record.
 11. D3: Alt+Enter on a finding applies its fix at once (Safe Delete still shows its dialog).  IntelliJ first shows
@@ -305,3 +330,11 @@ Questions kept while building (for the user, when the work is done)
 13. D3: a field or private member that is written but never read has no fix, since Safe Delete refuses while the
    assignments are there.  Should a fix delete the assignments too (keeping any calls in them, as the message
    says)?  That is a new refactoring.  Recommended: yes, later, as its own item.
+14. D1: the reference IDE ends with an access violation when it exits under VTune after the nine-solution load,
+   and not without VTune.  Should I find out whether it is the IDE's (a fault at exit that only shows with the
+   profiler's timing) or the profiler's?  Recommended: yes, a short look with cdb.
+15. D1: 28% of the load is the compiler's overload and declaration look-ups (CCPPOverloads::FindFunction,
+   GetMemberTemplates, CCPPFunctionDeclarer::FindDeclared).  Should that go to the compiler session as work to
+   do?  Recommended: yes, as a note in its plan; not done from here.
+16. D1: the index uses 8 threads on a machine with 16.  Should it use more?  Recommended: measure 12 and 16 before
+   deciding; memory per thread is the likely limit.

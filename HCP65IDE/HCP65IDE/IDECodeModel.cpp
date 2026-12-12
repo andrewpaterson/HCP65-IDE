@@ -1230,7 +1230,9 @@ void CIDECodeModel::FindAssemblyRename(CCPPIndexSymbol* pcSymbol, SIDERenameTarg
 			for (i = 0; i < mcIndex.NumSymbols(); i++)
 			{
 				pcOther = mcIndex.GetSymbol(i);
-				if ((pcOther->meKind == CPPSK_Function) && pcOther->mszKey.StartsWith(szPrefix.Text()))
+				//(One with no declaration left is a function an edit took out or gave other parameters: the index keeps
+				//its symbol, and it is no overload.)
+				if ((pcOther->meKind == CPPSK_Function) && pcOther->mszKey.StartsWith(szPrefix.Text()) && ((pcOther == pcSymbol) || pcOther->GetDeclaration() || pcOther->GetDefinition()))
 				{
 					psDest->aszOverloads.Add(pcOther->mszKey.Text());
 					psDest->bOverloaded |= (pcOther != pcSymbol);

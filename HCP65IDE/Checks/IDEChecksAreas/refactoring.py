@@ -364,6 +364,13 @@ def MakeTemplatesTextCopy():
 
 
 CHECKS = [
+	('change-signature-back', dict(MakeConstructorsCopy(), **{
+		#A parameter given and then taken out again: the function as it was before the first change is no longer in
+		#the code, so it isn't "another with these parameters" (RefactoringGapsPlan.txt D1).
+		'WAIT_INDEX': '1', 'OPEN': 'Box.h', 'CARET': '20:3',
+		'DEBUG': 'edit:renamesearch:---s,edit:changesignature:+int|iSize|7|,editsdone,edit:changesignature:-,printdisklines:Box.h'}),
+		[r'^20\|\tCLid\(void\);$'],
+		[r'^Conflict', r'not changed']),
 	('change-signature-constructor-bare', dict(MakeConstructorsCopy(), **{
 		#A constructor that takes nothing given a parameter: an object made with no brackets (a variable, new) gets
 		#them with the value, as one made with empty brackets does.
