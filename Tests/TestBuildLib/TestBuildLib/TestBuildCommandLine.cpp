@@ -856,6 +856,15 @@ void TestBuildCommandLineOwnOptions(void)
 	AssertTrue(strstr(cCommandLine.GetLastLine(), " -exe l.exe -entry UserStart -limit 0x8000 -symbol UserHeapSize=0x100 -symbol UserStack=0x40") != NULL);
 	cCommandLine.Kill();
 
+	//An image's late and seldom code, as its settings say (HCP65's HCP65CleanupPlan1 L11).
+	const char* aszShowImage[] = { "hcp65build", "Input" _FS_ "Workspace" _FS_ "Linked" _FS_ "Linked.sln", "-config", "Release|HCP65C64", "-libc65", TEST_COMMAND_LINE_LIBC65, "-show-plain", TEST_COMMAND_LINE_OUTPUT _FS_ "Image.plain" };
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.Parse(8, aszShowImage));
+	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
+	AssertTrue(strstr(cCommandLine.GetLastLine(), " -image l.rom -size 0x110 ") != NULL);
+	AssertTrue(strstr(cCommandLine.GetLastLine(), " -late 'l2.rom,0x70000,0x7F000' -late-entry Late -late-entry Other -seldom l3.rom -seldom-entry Rare -seldom-entry Rarer -seldom-forbidden Irq") != NULL);
+	cCommandLine.Kill();
+
 	const char* aszPlain[] = { "hcp65build", "@" TEST_COMMAND_LINE_OUTPUT _FS_ "Own.plain", "-listings", TEST_COMMAND_LINE_OUTPUT _FS_ "OwnPlain" };
 	cCommandLine.Init();
 	AssertTrue(cCommandLine.Parse(4, aszPlain));
