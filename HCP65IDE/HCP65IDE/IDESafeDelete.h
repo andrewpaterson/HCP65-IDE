@@ -60,7 +60,13 @@ struct SIDESafeDeletion
 	CArrayChars			aszRowArrays;	//An enumerator's rows, the last of asRanges: each array a row is taken out of
 										//(CIDESafeDelete::AddEnumeratorRows).
 	CArrayChars			aszLeftUnused;	//What only it used, by name with its scopes: static functions, private members and
-										//the files' own variables that nothing names once it is gone (FindLeftUnused).
+										//the files' own variables that nothing names once it is gone (FindLeftUnused),
+	CArrayChars			aszLeftUnusedKeys;	//and their keys.
+	CArrayChars			aszAlsoDeleted;	//Those of them deleted with it, by name (AddLeftUnused): their keys and ranges are
+										//added to its own,
+	size				uiOwnKeys;		//which were this many keys
+	size				uiOwnRanges;	//and ranges before any was (0 while aszAlsoDeleted is empty).
+	CArrayChars			aszKeptKeys;	//Those the user chose to keep, or that can't be deleted: not asked about again.
 	bool				bDeletable;
 	CChars				szWhyNot;
 	CArrayChars			aszFiles;		//A class's files that are left with nothing in them (comments, an include guard, #includes).
@@ -95,9 +101,12 @@ struct SIDESafeDeletion
 //for each enumerator before that one, the row at the enumerator's place is taken out, with its comma.  The enum
 //must give no enumerator a value.  Left alone, the array would have a row too many, which doesn't compile.
 //
-//What only it used is said (RefactoringGapsPlan.txt A3), as IntelliJ offers what a deletion leaves unused: a static
-//function, a class's private member, or a variable declared only in the files it is taken out of, that what is
-//taken out names and nothing left does.  The status line names them once it is deleted; they are not deleted.
+//What only it used is offered (RefactoringGapsPlan.txt A3 and question 8), as IntelliJ offers what a deletion leaves
+//unused: a static function, a class's private member, or a variable declared only in the files it is taken out of,
+//that what is taken out names and nothing left does.  A dialog lists them, each ticked, before anything is changed:
+//those left ticked are deleted with it, as one undo, and what they in turn leave unused is asked about the same way
+//until nothing more is found.  The status line names what was deleted with it and what was kept.  Without the
+//dialog (a script's step, a fix applied without asking) they are named and left.
 //
 //A macro (NavigationGapsPlan.txt L5) is taken out as its #defines and #undefs, each the whole directive with its
 //continuation lines (and the comment lines above it, as a declaration's); what is left using it is its expansions,
@@ -144,6 +153,9 @@ protected:
 	void				AddEnumeratorRow(SIDESafeDeletion* psDeletion, SIDELocation* psBound, size uiRow, size uiRows);
 	void				AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDest);
 	void				FindLeftUnused(SIDESafeDeletion* psDeletion);
+	void				AskLeftUnused(SIDESafeDeletion* psDeletion);
+	void				AddLeftUnused(SIDESafeDeletion* psDeletion, CArrayChars* paszKeys);
+	void				AppendAlsoDeleted(SIDESafeDeletion* psDeletion, CChars* pszDest);
 	void				AppendLeftUnused(SIDESafeDeletion* psDeletion, CChars* pszDest);
 	void				FindUsages(SIDESafeDeletion* psDeletion);
 	void				SearchFiles(SIDESafeDeletion* psDeletion);

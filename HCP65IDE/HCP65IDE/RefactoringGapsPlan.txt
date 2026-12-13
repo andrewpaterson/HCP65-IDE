@@ -1,5 +1,5 @@
 Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
-Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, and 5, Change Signature's notes as Build tab lines, are built): 8 (Safe Delete asks to delete what was left unused), 10 (the Needed list on the Solution page), 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
+Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, 5, Change Signature's notes as Build tab lines, and 8, Safe Delete asks to delete what was left unused, are built): 10 (the Needed list on the Solution page), 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
 Waiting on the user: nothing; questions 1 to 16 are answered (13 is a later item of its own)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -316,7 +316,13 @@ Questions kept while building (for the user, when the work is done)
 8. A3: Safe Delete names what the deletion left unused and stops there.  IntelliJ asks, after the delete, whether
    to delete those too.  Should it ask (a dialog listing them, each ticked, deleting the ticked ones as one undo
    with the first)?  Recommended: yes.
-   Answered 2026-12-13: "Ask, as IntelliJ does".  To build.
+   Answered 2026-12-13: "Ask, as IntelliJ does".
+   Built 2026-12-13: the Unused Symbols dialog (CIDESafeDelete::AskLeftUnused), each ticked, Delete and Keep; the
+   ticked ones' keys and ranges join the deletion's (AddLeftUnused) before anything is changed, so it is one undo;
+   asked again for what they leave unused in turn.  The status line: "Deleted with it: gaiLookups.  Nothing else
+   uses Scale."  Not re-done for it: a class's files left empty only once the extra symbols go aren't offered for
+   deletion (the Delete files tick is asked before).  Checks safe-delete-asks-unused (all, and one undo),
+   safe-delete-asks-unused-keep, safe-delete-asks-unused-some (a tick taken off).
 9. C3: Optimise #includes plans "remove IROpcode.h from IRBlock.h and give the 40 files that used it through
    IRBlock.h their own", then finds that plan doesn't compile and keeps the #include.  The same for PPToken.h and
    GeneralToken.h (PreprocessorLexer.cpp fails).  Either a file that needs the header isn't found as a dependant

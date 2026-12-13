@@ -145,8 +145,13 @@ leaves the blank after the last of a list taken with the comma before it: `{ 0, 
 name without declaring ([`CIDECodeModel::FindSymbolsUsedIn`]) and keeps a function, field or variable whose every
 reference is in those ranges, if nothing outside the solution can name it: a declaration flagged
 [`CPPIF_INTERNAL`] or [`CPPIF_PRIVATE`], or a variable declared only in files something is taken out of.  Not one
-a macro declares, one with an overrider, nor a constructor, destructor or operator.  The status line names them
-after the deletion (RefactoringGapsPlan.txt A3); a second Analyse found them before, at minutes a run.
+a macro declares, one with an overrider, nor a constructor, destructor or operator.  The command asks about them
+([`CIDESafeDelete::AskLeftUnused`], RefactoringGapsPlan.txt A3 and question 8) before it changes anything: those
+chosen are planned as symbols of their own and their keys and ranges added to the deletion's
+([`CIDESafeDelete::AddLeftUnused`]), so that [`CIDESafeDelete::Delete`] takes all of it out as one edit of each
+file and one undo group, and what is left unused is found again over the larger deletion for the next round.  A
+path with no dialog (a script's step, a finding's fix applied without asking) names them on the status line and
+leaves them; a second Analyse found them before, at minutes a run.
 
 ## Refactorings that make and delete files
 

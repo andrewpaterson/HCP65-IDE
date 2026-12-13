@@ -30,10 +30,14 @@ Deleting `SK_Spare` takes `"spare"` out too (`with its row of gaszKindNames`).  
 whose name, after its prefix, starts Num, Max, Count, First, Last or End.  An array with fewer values than the
 enum has enumerators is left alone, and so is every array if the enum gives an enumerator a value.
 
-What only it used.  Once it is deleted, the status line names what nothing uses any more
-(`Nothing else uses gaiLookups and Scale.`): a static function, a class's private member, or a variable declared
-only in the files it was taken out of, that the deleted code named and nothing left does.  They are left for you to
-delete in turn.
+What only it used.  The deleted code may be all that used something else: a static function, a class's private
+member, or a variable declared only in the files it is taken out of, that it named and nothing left does.  As
+IntelliJ does, Safe Delete asks about them in a dialog, **Unused Symbols**, which lists each with a tick:
+**Delete** takes the ticked ones out with it, and **Keep** (or Escape) leaves them all.  What those in turn were
+alone in using is asked about the same way, until nothing more is found.  It asks before anything is changed, so
+the whole deletion is one undo.  The status line then says what went and what stayed
+(`Deleted with it: gaiLookups.  Nothing else uses Scale.`).  One you keep isn't asked about again in that
+deletion.
 
 ## The dialog
 

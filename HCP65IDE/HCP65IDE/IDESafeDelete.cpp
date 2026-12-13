@@ -58,6 +58,11 @@ void SIDESafeDeletion::Init(void)
 	uiUndefs = 0;
 	aszRowArrays.Init();
 	aszLeftUnused.Init();
+	aszLeftUnusedKeys.Init();
+	aszAlsoDeleted.Init();
+	uiOwnKeys = 0;
+	uiOwnRanges = 0;
+	aszKeptKeys.Init();
 	bDeletable = false;
 	szWhyNot.Init();
 	aszFiles.Init();
@@ -75,6 +80,9 @@ void SIDESafeDeletion::Kill(void)
 	szWhyNot.Kill();
 	szUnparsed.Kill();
 	aszRowArrays.Kill();
+	aszKeptKeys.Kill();
+	aszAlsoDeleted.Kill();
+	aszLeftUnusedKeys.Kill();
 	aszLeftUnused.Kill();
 	KillIDELocations(&asUsages);
 	aiStatements.Kill();
@@ -743,6 +751,8 @@ void CIDESafeDelete::FindLeftUnused(SIDESafeDeletion* psDeletion)
 	bool				bInFiles;
 	bool				bInFile;
 
+	psDeletion->aszLeftUnused.ReInit();
+	psDeletion->aszLeftUnusedKeys.ReInit();
 	if (psDeletion->uiKind == CPPSK_Macro)
 	{
 		return;
@@ -801,6 +811,7 @@ void CIDESafeDelete::FindLeftUnused(SIDESafeDeletion* psDeletion)
 			if (IsIDEIdentifier(szName.Text()) && !szScoped.EndsWith(szTwice.Text()))
 			{
 				psDeletion->aszLeftUnused.Add(szScoped.Text());
+				psDeletion->aszLeftUnusedKeys.Add(szKey);
 			}
 			szTwice.Kill();
 			szScoped.Kill();
@@ -808,6 +819,181 @@ void CIDESafeDelete::FindLeftUnused(SIDESafeDeletion* psDeletion)
 		}
 	}
 	aszUsed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the deletion leaves unused is deleted with it, for the keys given
+// (some of aszLeftUnusedKeys): each one's declarations and definitions,
+// and what is declared in them, are added to the deletion's own (Plan,
+// as for a symbol of its own), so that Delete takes all of it out as one
+// edit of each file and one undo.  One that can't be deleted (Plan says
+// why not for a symbol at the caret; here it is only kept) is left.
+// Then what is left unused is found again: what the added ones alone
+// used.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::AddLeftUnused(SIDESafeDeletion* psDeletion, CArrayChars* paszKeys)
+{
+	SIDESafeDeletion	sOther;
+	CArrayIDELocations	asLocations;
+	SIDEFileRange*		psRange;
+	CChars				szWhyNot;
+	size				i;
+	size				j;
+
+	if (psDeletion->aszAlsoDeleted.NumElements() == 0)
+	{
+		psDeletion->uiOwnKeys = psDeletion->aszKeys.NumElements();
+		psDeletion->uiOwnRanges = psDeletion->asRanges.NumElements();
+	}
+	for (i = 0; i < paszKeys->NumElements(); i++)
+	{
+		if (psDeletion->aszKeys.Contains(paszKeys->GetText(i)))
+		{
+			continue;
+		}
+		sOther.Init();
+		sOther.szKey.Set(paszKeys->GetText(i));
+		GetIDEScopedName(sOther.szKey.Text(), &sOther.szName);
+		asLocations.Init();
+		mpcContent->GetCodeModel()->GetSymbolLocations(sOther.szKey.Text(), &asLocations, &sOther.uiKind);
+		KillIDELocations(&asLocations);
+		if (Plan(&sOther))
+		{
+			for (j = 0; j < sOther.aszKeys.NumElements(); j++)
+			{
+				psDeletion->aszKeys.AddIfUnique(sOther.aszKeys.GetText(j));
+			}
+			for (j = 0; j < sOther.asRanges.NumElements(); j++)
+			{
+				psRange = psDeletion->asRanges.Add();
+				psRange->Init(sOther.asRanges.Get(j)->szFileName.Text(), sOther.asRanges.Get(j)->iLine, sOther.asRanges.Get(j)->iColumn, sOther.asRanges.Get(j)->iEndLine, sOther.asRanges.Get(j)->iEndColumn);
+				psRange->uiStart = sOther.asRanges.Get(j)->uiStart;
+				psRange->uiEnd = sOther.asRanges.Get(j)->uiEnd;
+				psDeletion->aiStatements.Add(sOther.aiStatements.GetValue(j));
+			}
+			psDeletion->aszAlsoDeleted.Add(sOther.szName.Text());
+		}
+		else
+		{
+			psDeletion->aszKeptKeys.AddIfUnique(paszKeys->GetText(i));
+		}
+		sOther.Kill();
+	}
+	//The deletion's own why-not is its own: a kept one's doesn't stop it.
+	szWhyNot.Init(psDeletion->szWhyNot);
+	FindLeftUnused(psDeletion);
+	mcUnits.Clear();
+	psDeletion->szWhyNot.Set(szWhyNot);
+	szWhyNot.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As IntelliJ asks once a deletion leaves something unused: a dialog
+// lists what only the deleted symbol used, each ticked, and those left
+// ticked are deleted with it (AddLeftUnused).  Asked again for what they
+// leave unused in turn, until there is nothing new or the user keeps
+// them (Keep, or every tick taken off).  Asked before anything is
+// changed, so that it is all one undo.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::AskLeftUnused(SIDESafeDeletion* psDeletion)
+{
+	Ptr<CArray<CCheckBox>>	pBoxes;
+	CArrayChars				aszAsked;
+	CArrayChars				aszChosen;
+	CChars					szMessage;
+	size					i;
+	bool					bDelete;
+
+	for (;;)
+	{
+		aszAsked.Init();
+		for (i = 0; i < psDeletion->aszLeftUnusedKeys.NumElements(); i++)
+		{
+			if (!psDeletion->aszKeptKeys.Contains(psDeletion->aszLeftUnusedKeys.GetText(i)))
+			{
+				aszAsked.Add(psDeletion->aszLeftUnusedKeys.GetText(i));
+			}
+		}
+		if (aszAsked.NumElements() == 0)
+		{
+			aszAsked.Kill();
+			return;
+		}
+
+		szMessage.Init("Nothing else uses ");
+		szMessage.Append((aszAsked.NumElements() == 1) ? "this" : "these");
+		szMessage.Append(" once '")->Append(psDeletion->szName)->Append("' is deleted");
+		if (psDeletion->aszAlsoDeleted.NumElements() > 0)
+		{
+			szMessage.Append(" with what was chosen before");
+		}
+		szMessage.Append(".  Delete ")->Append((aszAsked.NumElements() == 1) ? "it" : "them")->Append(" too?");
+		OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Unused Symbols");
+		mpDialog->GetForm()->AddText(szMessage.Text(), false);
+		szMessage.Kill();
+		pBoxes = OMalloc<CArray<CCheckBox>>();
+		for (i = 0; i < aszAsked.NumElements(); i++)
+		{
+			szMessage.Init();
+			GetIDEScopedName(aszAsked.GetText(i), &szMessage);
+			pBoxes->Add(mpDialog->AddCheckBox(szMessage.Text(), true));
+			szMessage.Kill();
+		}
+		mpDialog->SetOKCaption("Delete");
+		mpDialog->SetCancelCaption("Keep");
+		bDelete = mpDialog->Show(480);
+		aszChosen.Init();
+		for (i = 0; i < aszAsked.NumElements(); i++)
+		{
+			if (bDelete && pBoxes->Get(i)->IsTicked())
+			{
+				aszChosen.Add(aszAsked.GetText(i));
+			}
+			else
+			{
+				psDeletion->aszKeptKeys.AddIfUnique(aszAsked.GetText(i));
+			}
+		}
+		pBoxes = NULL;
+		mpDialog = NULL;
+		if (aszChosen.NumElements() > 0)
+		{
+			AddLeftUnused(psDeletion, &aszChosen);
+		}
+		aszChosen.Kill();
+		aszAsked.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "  Deleted with it: Scale and gaiLookups." if what it left unused was
+// deleted too (AddLeftUnused).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDESafeDelete::AppendAlsoDeleted(SIDESafeDeletion* psDeletion, CChars* pszDest)
+{
+	size	i;
+	size	uiAlso;
+
+	uiAlso = psDeletion->aszAlsoDeleted.NumElements();
+	if (uiAlso == 0)
+	{
+		return;
+	}
+	pszDest->Append("  Deleted with it: ");
+	for (i = 0; i < uiAlso; i++)
+	{
+		pszDest->Append((i == 0) ? "" : ((i + 1 == uiAlso) ? " and " : ", "))->Append(psDeletion->aszAlsoDeleted.GetText(i));
+	}
+	pszDest->Append(".");
 }
 
 
@@ -1512,9 +1698,15 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 	size				uiFile;
 	size				uiDeleted;
 	size				uiDefines;
+	size				uiOwnKeys;
+	size				uiOwnRanges;
 	size				i;
 	size				j;
 	bool				bOpened;
+
+	//What it left unused that goes with it is said apart: the counts are its own.
+	uiOwnKeys = (psDeletion->aszAlsoDeleted.NumElements() > 0) ? psDeletion->uiOwnKeys : psDeletion->aszKeys.NumElements();
+	uiOwnRanges = (psDeletion->aszAlsoDeleted.NumElements() > 0) ? psDeletion->uiOwnRanges : psDeletion->asRanges.NumElements();
 
 	//Every file's editor first: nothing is changed unless all can be.
 	aszFiles.Init();
@@ -1569,7 +1761,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 		if (psDeletion->uiKind == CPPSK_Macro)
 		{
 			//"2 #defines and 1 #undef in 2 files".
-			uiDefines = psDeletion->asRanges.NumElements() - psDeletion->uiUndefs;
+			uiDefines = uiOwnRanges - psDeletion->uiUndefs;
 			szMessage.Append((uint32)uiDefines)->Append(uiDefines == 1 ? " #define" : " #defines");
 			if (psDeletion->uiUndefs > 0)
 			{
@@ -1579,7 +1771,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 		}
 		else
 		{
-			uiDefines = psDeletion->asRanges.NumElements() - psDeletion->aszRowArrays.NumElements();
+			uiDefines = uiOwnRanges - psDeletion->aszRowArrays.NumElements();
 			szMessage.Append((uint32)uiDefines);
 			szMessage.Append(uiDefines == 1 ? " declaration in " : " declarations and definitions in ");
 		}
@@ -1600,11 +1792,11 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			}
 			szMessage.Append(", which had nothing else");
 		}
-		if (psDeletion->aszKeys.NumElements() > 1)
+		if (uiOwnKeys > 1)
 		{
 			szMessage.Append(", with ");
-			szMessage.Append((uint32)(psDeletion->aszKeys.NumElements() - 1));
-			szMessage.Append(psDeletion->aszKeys.NumElements() == 2 ? " thing declared in it" : " things declared in it");
+			szMessage.Append((uint32)(uiOwnKeys - 1));
+			szMessage.Append(uiOwnKeys == 2 ? " thing declared in it" : " things declared in it");
 		}
 		szMessage.Append(".");
 		if (aszUndeleted.NumElements() > 0)
@@ -1630,6 +1822,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			AppendInactive(psDeletion, &szMessage);
 			szMessage.Append(".");
 		}
+		AppendAlsoDeleted(psDeletion, &szMessage);
 		AppendLeftUnused(psDeletion, &szMessage);
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
 		szMessage.Kill();
@@ -2104,6 +2297,10 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 		mpDialog = NULL;
 	}
 
+	if (bDelete)
+	{
+		AskLeftUnused(&sDeletion);
+	}
 	bResult = bDelete && Delete(&sDeletion);
 	sDeletion.Kill();
 	return bResult;

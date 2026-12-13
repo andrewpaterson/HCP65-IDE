@@ -90,6 +90,16 @@ def MakeSafeDeleteLeftCopy():
 	return asCopy
 
 
+def MakeSafeDeleteChainCopy():
+	#MakeSafeDeleteLeftCopy's with a link more: Scale, which only Lookup calls, calls Half, which only Scale calls
+	#(RefactoringGapsPlan.txt question 8).
+	asCopy = MakeSafeDeleteCopy()
+	with open(os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Shape.cpp'), 'a', newline='') as cFile:
+		cFile.write('\n\nstatic int\tgaiLookups[3] = { 1, 2, 3 };\nstatic int Half(int i) { return i / 2; }\nstatic int Scale(int i) { return Half(i) * 4; }\n'
+			'static int Shared(int i) { return i; }\nint Lookup(int iKind) { return Scale(gaiLookups[iKind]) + Shared(1); }\nint Other(void) { return Shared(2); }\n')
+	return asCopy
+
+
 def MakeSafeDeleteLockedCopy():
 	#MakeSafeDeleteCopy's, its folder locked: a file can't be deleted from it.
 	asCopy = MakeSafeDeleteCopy()
@@ -462,6 +472,34 @@ CHECKS = [
 		 r'^Status: Deleted Lookup: 1 declaration in 1 file, with 1 thing declared in it\.  Nothing else uses gaiLookups and Scale\.$',
 		 r'^111\|static int\tgaiLookups\[3\] = \{ 1, 2, 3 \};$', r'^112\|static int Scale\(int i\)', r'^114\|int Other\(void\)'],
 		[r'unused Shared', r'uses .*Shared']),
+	('safe-delete-asks-unused', dict(MakeSafeDeleteChainCopy(), **{
+		#The command asks whether what the deletion leaves unused is deleted too, as IntelliJ does (question 8): the
+		#table and the function only Lookup named, each ticked, then the function only that function called.  All are
+		#taken out with it, and one undo puts all of it back.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.cpp', 'CARET': '115:5', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK|OK|OK',
+		'DEBUG': 'command:Refactor.SafeDelete,answered:3,printstatus,edit:saveall,printdisklines:Shape.cpp,command:Edit.Undo,edit:saveall,printdisklines:Shape.cpp'}),
+		[r'^Dialog \[Safe Delete\] answered OK$', r'^Dialog \[Unused Symbols\] answered OK$', r'^Dialog \[Unused Symbols\] answered OK$',
+		 r'^Status: Deleted Lookup: 1 declaration in 1 file, with 1 thing declared in it\.  Deleted with it: gaiLookups, Scale and Half\.$',
+		 r'^111\|static int Shared\(int i\)', r'^112\|int Other\(void\)', r'^112 lines$',
+		 r'^111\|static int\tgaiLookups\[3\] = \{ 1, 2, 3 \};$', r'^112\|static int Half\(int i\)', r'^113\|static int Scale\(int i\)', r'^115\|int Lookup\(int iKind\)', r'^116 lines$'],
+		[r'Nothing else uses']),
+	('safe-delete-asks-unused-keep', dict(MakeSafeDeleteChainCopy(), **{
+		#Keep leaves them: only the function is deleted, and the status line names what nothing else uses.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.cpp', 'CARET': '115:5', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK|Cancel',
+		'DEBUG': 'command:Refactor.SafeDelete,answered:2,printstatus,edit:saveall,printdisklines:Shape.cpp'}),
+		[r'^Dialog \[Safe Delete\] answered OK$', r'^Dialog \[Unused Symbols\] answered Cancel$',
+		 r'^Status: Deleted Lookup: 1 declaration in 1 file, with 1 thing declared in it\.  Nothing else uses gaiLookups and Scale\.$',
+		 r'^111\|static int\tgaiLookups\[3\] = \{ 1, 2, 3 \};$', r'^113\|static int Scale\(int i\)', r'^115\|int Other\(void\)', r'^115 lines$'],
+		[r'Deleted with it', r'int Lookup']),
+	('safe-delete-asks-unused-some', dict(MakeSafeDeleteChainCopy(), **{
+		#A tick taken off keeps that one: the table goes with the function, Scale stays (so Half, which it calls, isn't
+		#asked about), and it isn't asked about again.
+		'WAIT_INDEX': '1', 'OPEN': 'Shape.cpp', 'CARET': '115:5', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK|OK', 'DIALOG_KEYS': '|tab,space',
+		'DEBUG': 'command:Refactor.SafeDelete,answered:2,printstatus,edit:saveall,printdisklines:Shape.cpp'}),
+		[r'^Dialog \[Safe Delete\] answered OK$', r'^Dialog \[Unused Symbols\] answered OK$',
+		 r'^Status: Deleted Lookup: 1 declaration in 1 file, with 1 thing declared in it\.  Deleted with it: gaiLookups\.  Nothing else uses Scale\.$',
+		 r'^111\|static int Half\(int i\)', r'^112\|static int Scale\(int i\)', r'^114\|int Other\(void\)', r'^114 lines$'],
+		[r'gaiLookups\[3\]', r'int Lookup']),
 	('safe-delete-extern-c', dict(MakeNamespacesCopy(), **{
 		#Safe Delete of a function declared extern "C" without braces (only the assembly calls it, so anyway): the
 		#extern "C" goes with it.
