@@ -49,10 +49,14 @@ the open solutions, the startup solution first.
   IncludeHygiene inspection leave alone, as a test reads them.
 - **Exported headers**: the headers whose `#include`s are what they give the files that include them.
 
-The file also has a list the page doesn't show, which [Optimise #includes](refactoring/includes.md#left-alone)
-keeps: the `#include`s it found needed.  The page leaves it as it is.
+- **#includes found needed**: the `#include`s [Optimise #includes](refactoring/includes.md#left-alone) found a
+  file doesn't compile without, though nothing the file names comes from them.  The command writes this list
+  itself, each time it runs on a file, and the IncludeHygiene inspection doesn't report what is in it.  Each entry
+  is `File>Include` (`Sink.cpp>Units.h`: the file, relative to the solution's folder, then the `#include` as the
+  file writes it), `;` between.  It is shown
+  so that you can take an entry out, and have the inspection report that `#include` again, or put one in by hand.
 
-Each is a list of files, `;` between, relative to the solution's folder; see [Left
+The first two are lists of files, `;` between, relative to the solution's folder; see [Left
 alone](refactoring/includes.md#left-alone).  OK writes the file of each solution whose settings changed.
 
 ## Editor

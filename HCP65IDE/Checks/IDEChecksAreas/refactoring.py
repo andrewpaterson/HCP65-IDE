@@ -1232,6 +1232,25 @@ CHECKS = [
 		 r'^Solution IncludeFaults\.vcxproj: settings, test data \[Sample\*\.cpp;Input/\], exported \[Rack\.h\]$',
 		 r'^\d+\|<HCP65Solution TestData="Sample\*\.cpp;Input/" Exported="Rack\.h"/>$'],
 		[]),
+	('solution-settings-needed', dict(MakeIncludesCopy(), **{
+		#Settings' Solution page shows the #includes Optimise #includes found needed, and writes them as edited
+		#(RefactoringGapsPlan.txt question 10): the entry the command wrote for Sink.cpp is taken out, and
+		#IncludeHygiene, which left that #include out, reports it again (4 findings where it had 3).
+		'WAIT_INDEX': '1', 'OPEN': 'Sink.cpp', 'SETTINGS': MakeSettingsFile(), 'SOLUTION_EDITS': 'solution:Includes.vcxproj;needed:', 'DIALOG_ANSWER': 'OK',
+		'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,edit:printincludesettings,command:Build.Analyse,analysed,printbuild,'
+				 'clickmenu:File/Settings...,answered:1,edit:printincludesettings,command:Build.Analyse,analysed,printbuild'}),
+		[r'^  needed \[Sink\.cpp>Units\.h\]$', r'^  IncludeHygiene \(review\): 3', r'^Dialog \[Settings\] answered OK$',
+		 r'^Solution Includes\.vcxproj: settings, test data \[\], exported \[\]$',
+		 r'Sink\.cpp:1:11: note: \[IncludeHygiene\] Nothing this file names comes from "Units\.h"', r'^  IncludeHygiene \(review\): 4, last run 3$'],
+		[]),
+	('solution-settings-needed-kept', dict(MakeIncludesCopy(), **{
+		#The page writes the list as it shows it: another field edited, the entries stay, and one typed in is added.
+		'WAIT_INDEX': '1', 'OPEN': 'Sink.cpp', 'SETTINGS': MakeSettingsFile(), 'DIALOG_ANSWER': 'OK|OK',
+		'SOLUTION_EDITS': 'solution:Includes.vcxproj;testdata:Odd.cpp',
+		'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,clickmenu:File/Settings...,answered:1,edit:printincludesettings,printdisklines:Includes.hcp65solution'}),
+		[r'^Dialog \[Settings\] answered OK$', r'^Solution Includes\.vcxproj: settings, test data \[Odd\.cpp\], exported \[\]$', r'^  needed \[Sink\.cpp>Units\.h\]$',
+		 r'^\d+\|<HCP65Solution TestData="Odd\.cpp" Needed="Sink\.cpp&gt;Units\.h"/>$'],
+		[]),
 	('includes-word-net', dict(MakeIncludeFaultsCopy(), **{
 		#An #include is kept while the file writes the name of something it brings that the index has no use of here:
 		#code an #if leaves out (NativeCall, VcxPath.cpp's Windows code) (IncludesPlan.txt C1).  A name in a macro's

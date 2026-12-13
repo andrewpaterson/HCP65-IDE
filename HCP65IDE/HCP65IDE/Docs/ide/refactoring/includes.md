@@ -83,7 +83,8 @@ though nothing the file names comes from them, because the file, or one that inc
 (`Needed="Deep/IRBlock.h>IROpcode.h"`: the file, then the `#include` as written).  It is brought up to date each
 time the command is run on a file, whether or not the file is then saved.  [Analyse](../analysis.md)'s
 IncludeHygiene reads it and doesn't report those `#include`s: it makes no trial of its own, and would otherwise
-tell you to remove what the command has just kept.  Commit the file with the change.
+tell you to remove what the command has just kept.  Commit the file with the change.  Settings'
+[Solution](../settings.md#solution) page shows the list, where an entry can be taken out or put in by hand.
 
 ### Not done
 

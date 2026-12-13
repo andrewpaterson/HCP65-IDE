@@ -1,5 +1,5 @@
 Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
-Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, 5, Change Signature's notes as Build tab lines, and 8, Safe Delete asks to delete what was left unused, are built): 10 (the Needed list on the Solution page), 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
+Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, 5, Change Signature's notes as Build tab lines, 8, Safe Delete asks to delete what was left unused, and 10, the Needed list on the Solution page, are built): 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
 Waiting on the user: nothing; questions 1 to 16 are answered (13 is a later item of its own)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -346,7 +346,10 @@ Questions kept while building (for the user, when the work is done)
    TestWorkspaceIndexHeaderTexts.
 10. C3: the Needed list is written when the command runs, saved files or not, and Settings' Solution page doesn't
    show it.  Should the page show it (a third row you can edit)?  Recommended: no; it is the command's own record.
-   Answered 2026-12-13: "Show it".  To build: a third row on the Solution page, editable.
+   Answered 2026-12-13: "Show it".
+   Built 2026-12-13: the Solution page's third row, "#includes found needed", the chosen solution's list as its
+   .hcp65solution has it, written by OK when it was edited (CIDESolutionPage).  Checks solution-settings-needed (an
+   entry taken out, and IncludeHygiene reports the #include again) and solution-settings-needed-kept.
 11. D3: Alt+Enter on a finding applies its fix at once (Safe Delete still shows its dialog).  IntelliJ first shows
    a popup with the fix's name ("Safe delete 'Sum'") and applies on Enter.  Should there be the popup?  Recommended:
    no, while each finding has one fix; yes once any has two.

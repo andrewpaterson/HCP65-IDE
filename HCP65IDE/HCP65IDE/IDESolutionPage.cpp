@@ -54,8 +54,10 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	maiSolutions.Init();
 	maszTestData.Init();
 	maszExported.Init();
+	maszNeeded.Init();
 	maszWasTestData.Init();
 	maszWasExported.Init();
+	maszWasNeeded.Init();
 	miShown = -1;
 
 	OMallocHeld<CComboBox>(mpSolution, pWindow, psLook->pcTheme);
@@ -85,6 +87,8 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 		maszExported.Add(sSettings.szExported.Text());
 		maszWasTestData.Add(sSettings.szTestData.Text());
 		maszWasExported.Add(sSettings.szExported.Text());
+		maszNeeded.Add(sSettings.szNeeded.Text());
+		maszWasNeeded.Add(sSettings.szNeeded.Text());
 		szName.Init(GetIDEFileNamePart(pcWorkspace->GetSolution(uiSolution)->mszFile.Text()));
 		mpSolution->AddItem(szName.Text());
 		szName.Kill();
@@ -95,6 +99,8 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpTestData->SetAlignment(CSH_Stretch, CSV_Center);
 	OMallocHeld<CTextField>(mpExported, pWindow, psLook->pcTheme, "");
 	mpExported->SetAlignment(CSH_Stretch, CSV_Center);
+	OMallocHeld<CTextField>(mpNeeded, pWindow, psLook->pcTheme, "");
+	mpNeeded->SetAlignment(CSH_Stretch, CSV_Center);
 	if (maiSolutions.NumElements() > 0)
 	{
 		mpSolution->Select(0);
@@ -113,6 +119,8 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpBody->AddRow("Test data, left as it is:", mpTestData);
 	mpBody->AddRow("Exported headers:", mpExported);
 	mpBody->AddRow(NULL, mpBody->CreateLabel("An exported header's #includes are what it gives the files that #include it.", true));
+	mpBody->AddRow("#includes found needed:", mpNeeded);
+	mpBody->AddRow(NULL, mpBody->CreateLabel("File>Include, ; between: what Optimise #includes found a file doesn't compile without, and writes itself.", true));
 	mpSolution->GetSelectionEvent()->Add(this, &CIDESolutionPage::SolutionChanged);
 	PostInit();
 }
@@ -130,12 +138,15 @@ void CIDESolutionPage::Class(void)
 	M_Pointer(mpSolution);
 	M_Pointer(mpTestData);
 	M_Pointer(mpExported);
+	M_Pointer(mpNeeded);
 	M_Pointer(mpBody);
 	U_Unknown(CArrayInt, maiSolutions);
 	U_Unknown(CArrayChars, maszTestData);
 	U_Unknown(CArrayChars, maszExported);
+	U_Unknown(CArrayChars, maszNeeded);
 	U_Unknown(CArrayChars, maszWasTestData);
 	U_Unknown(CArrayChars, maszWasExported);
+	U_Unknown(CArrayChars, maszWasNeeded);
 	U_Int32(miShown);
 }
 
@@ -152,8 +163,10 @@ void CIDESolutionPage::Free(void)
 	{
 		mpSolution->GetSelectionEvent()->Remove(this);
 	}
+	maszWasNeeded.Kill();
 	maszWasExported.Kill();
 	maszWasTestData.Kill();
+	maszNeeded.Kill();
 	maszExported.Kill();
 	maszTestData.Kill();
 	maiSolutions.Kill();
@@ -181,6 +194,7 @@ void CIDESolutionPage::TakeFields(void)
 	{
 		maszTestData.Get((size)miShown)->Set(mpTestData->GetText());
 		maszExported.Get((size)miShown)->Set(mpExported->GetText());
+		maszNeeded.Get((size)miShown)->Set(mpNeeded->GetText());
 	}
 }
 
@@ -191,6 +205,7 @@ void CIDESolutionPage::ShowFields(void)
 	{
 		mpTestData->SetText(maszTestData.GetText((size)miShown));
 		mpExported->SetText(maszExported.GetText((size)miShown));
+		mpNeeded->SetText(maszNeeded.GetText((size)miShown));
 	}
 }
 
@@ -213,22 +228,25 @@ void CIDESolutionPage::Keep(void)
 	pcWorkspace = mpcContent->GetWorkspace();
 	for (i = 0; i < maiSolutions.NumElements(); i++)
 	{
-		if (maszTestData.Get(i)->Equals(maszWasTestData.Get(i)) && maszExported.Get(i)->Equals(maszWasExported.Get(i)))
+		if (maszTestData.Get(i)->Equals(maszWasTestData.Get(i)) && maszExported.Get(i)->Equals(maszWasExported.Get(i)) && maszNeeded.Get(i)->Equals(maszWasNeeded.Get(i)))
 		{
 			continue;
 		}
 		szSolutionFile = pcWorkspace->GetSolution((size)maiSolutions.GetValue(i))->mszFile.Text();
 		sSettings.Init();
-		sSettings.Read(szSolutionFile);  //For what the page doesn't show: the #includes Optimise found needed.
+		sSettings.Read(szSolutionFile);
 		sSettings.szTestData.Set(maszTestData.Get(i));
 		sSettings.szTestData.StripWhitespace();
 		sSettings.szExported.Set(maszExported.Get(i));
 		sSettings.szExported.StripWhitespace();
+		sSettings.szNeeded.Set(maszNeeded.Get(i));
+		sSettings.szNeeded.StripWhitespace();
 		szStatus.Init(GetIDEFileNamePart(szSolutionFile));
 		if (sSettings.Write(szSolutionFile))
 		{
 			maszWasTestData.Get(i)->Set(maszTestData.Get(i));
 			maszWasExported.Get(i)->Set(maszExported.Get(i));
+			maszWasNeeded.Get(i)->Set(maszNeeded.Get(i));
 			szStatus.Append("'s settings are saved in its .hcp65solution.");
 		}
 		else
@@ -245,9 +263,9 @@ void CIDESolutionPage::Keep(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The IDE's checks' edits, as if typed (HCP65_IDE_SOLUTION_EDITS), in
-// order: "solution:IncludeFaults.sln;testdata:Sample*.cpp;exported:Rack.h".
-// solution: chooses the drop-down's item of that name.  A list's ; is
-// written , here.
+// order: "solution:IncludeFaults.sln;testdata:Sample*.cpp;exported:Rack.h;
+// needed:Sink.cpp>Units.h".  solution: chooses the drop-down's item of
+// that name.  A list's ; is written , here.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutionPage::ApplyEdits(const char* szEdits)
@@ -285,6 +303,13 @@ void CIDESolutionPage::ApplyEdits(const char* szEdits)
 			szList.Init(szArgument);
 			szList.Replace(',', ';');
 			mpExported->SetText(szList.Text());
+			szList.Kill();
+		}
+		else if ((szArgument = FindIDEStepArgument(aszEdits.GetText(i), "needed:")) != NULL)
+		{
+			szList.Init(szArgument);
+			szList.Replace(',', ';');
+			mpNeeded->SetText(szList.Text());
 			szList.Kill();
 		}
 	}
