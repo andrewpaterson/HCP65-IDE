@@ -97,8 +97,8 @@ protected:
 	CArrayChars					maszDebugScript;	//HCP65_IDE_DEBUG's commands still to do, for checking.
 	CChars						mszPostedCommand;	//One of them, the IDE's, posted to run (RunPostedCommand), "" if none is,
 	bool						mbPostedRan;		//and it has run since the last poll: the next step waits for the poll after.
-	CArrayChars					maszImageFiles;		//The images whose line tables were read as they are (the kernal,
-	CArrayChars					maszImageCardPaths;	//OS.SYS), and each one's file on the card, "" if not checked.
+	CArrayChars					maszImageFiles;		//The kernal's files whose line tables were read (OS.SYS as it is,
+	CArrayChars					maszImageCardPaths;	//OS3.SYS moved), and each one's file on the card, "" if not checked.
 	int64						miDebugScriptTime;	//When the debugger was last seen not running, for a scripted break.
 	int64						miDebugScriptWait;	//When a scripted wait started, 0 if none is.
 	bool						mbLineTablesDue;	//The line tables are to be read when the session ends: they were
@@ -164,7 +164,7 @@ protected:
 	void				ReadUser(CMarkupTag* pcRoot) override;
 	void				ShowDebugMessages(void);
 	void				ResolveEmulatorPath(const char* szPath, CChars* pszDest);
-	void				AddImageLineTable(const char* szFile, const char* szSpace, const char* szCardPath);
+	void				AddCardLineTable(const char* szFile, const char* szSpace, const char* szCardPath, bool bModule);
 	void				AddSeldomLineTable(CBuildConfiguration* pcConfiguration, const char* szImageFile);
 	void				CheckCardImages(const char* szCard, CArrayChars* paszLines);
 	void				ResolveRunPath(CRunConfiguration* pcRun, const char* szPath, CChars* pszDest);

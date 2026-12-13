@@ -304,6 +304,8 @@ debugs on it.  This is `HCP65/Cards/VIACard.hcp65card`:
 <Card Image="..\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\VIACard.img">
 	<Program File="..\Drivers\VIABoard\Output\$(Platform)\$(Configuration)\VIA.DRV" Path="\OS\Drivers\VIA.DRV"/>
 	<Program File="..\Kernal\Output\HCP65C816\Release\OS.SYS" Path="\OS\OS.SYS" Lines="Kernel"/>
+	<Program File="..\Kernal\Output\HCP65C816\Release\OS2.SYS" Path="\OS\OS2.SYS"/>
+	<Program File="..\Kernal\Output\HCP65C816\Release\OS3.SYS" Path="\OS\OS3.SYS" Lines="Kernel"/>
 	<Program File="..\VIATest\Output\$(Platform)\$(Configuration)\viatest.exe" Path="\viatest.exe"/>
 </Card>
 ```
@@ -311,10 +313,12 @@ debugs on it.  This is `HCP65/Cards/VIACard.hcp65card`:
 Each `<Program>` is a file a build makes and its path on the card's FAT volume; paths are relative to the card
 file.  `$(Configuration)` and `$(Platform)` are those of the build configuration being debugged, so one line
 serves Debug and Release.  When debugging starts, each solution of the workspace whose program the card lists is
-built and written to the card at its path, and its line table is read as the kernal starts or loads it.  `Lines`
-marks a program that runs where it is linked, the kernal: when the workspace hasn't its solution, its line table
-is read from the file as it is, its breakpoints in that breakpoint space, and the Build tab says if the card's
-copy isn't the one built.
+built and written to the card at its path, and its line table is read as the kernal starts or loads it; an image's
+late and seldom files (the kernal's `OS2.SYS` and `OS3.SYS`) go on with it, beside it.  `Lines` marks a program
+that runs where it is linked, the kernal: when the workspace hasn't its solution, its line table is read from the
+file as it is, its breakpoints in that breakpoint space, and the Build tab says if the card's copy isn't the one
+built.  On a module, the kernal's seldom code `OS3.SYS`, it marks one the kernal loads from its path: its line
+table is moved to where the kernal put it.
 
 ### Running a test suite on the HCP65
 

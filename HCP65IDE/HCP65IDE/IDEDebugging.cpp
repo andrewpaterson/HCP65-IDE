@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/FatImageFile.h"
 #include "EmulatorDebugLib/DebugLaunch.h"
+#include "Assembler65Lib/Asm65Module.h"
 #include "BuildLib/BuildCard.h"
 #include "WindowLib/DoubleClick.h"
 #include "StandardLib/Objects.h"
@@ -2305,14 +2306,17 @@ void CIDEDebugging::AddEditorItems(Ptr<CMenuContainer> pMenu)
 //////////////////////////////////////////////////////////////////////////
 //
 // The line table of an image that runs where it is linked (the kernal the
-// boot loader loads from the card, OS.SYS), its source breakpoints in the
-// space szSpace in every process, unless it was read already (from a
-// <Lines> and the workspace both).  szCardPath is its file on the card,
-// for CheckCardImages ("" for none).
+// boot loader loads from the card, OS.SYS), or with bModule of a module
+// the kernal loads from its file szCardPath and moves (its seldom code,
+// OS3.SYS), its source breakpoints in the space szSpace in every process,
+// unless it was read already (from a card's Lines and the workspace both).
+// szCardPath is its file on the card, for CheckCardImages ("" for none).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEDebugging::AddImageLineTable(const char* szFile, const char* szSpace, const char* szCardPath)
+void CIDEDebugging::AddCardLineTable(const char* szFile, const char* szSpace, const char* szCardPath, bool bModule)
 {
+	bool		bAdded;
+
 	CFileUtil	cFileUtil;
 	CChars		szFull;
 	size		i;
@@ -2327,7 +2331,15 @@ void CIDEDebugging::AddImageLineTable(const char* szFile, const char* szSpace, c
 			return;
 		}
 	}
-	if (mcDebugger.AddProcessLineTable(szFull.Text(), szSpace, ""))
+	if (bModule)
+	{
+		bAdded = mcDebugger.AddModuleLineTable(szFull.Text(), szSpace, szCardPath);
+	}
+	else
+	{
+		bAdded = mcDebugger.AddProcessLineTable(szFull.Text(), szSpace, "");
+	}
+	if (bAdded)
 	{
 		maszImageFiles.Add(szFull.Text());
 		maszImageCardPaths.Add(szCardPath ? szCardPath : "");
@@ -2362,7 +2374,7 @@ void CIDEDebugging::AddSeldomLineTable(CBuildConfiguration* pcConfiguration, con
 	}
 	pcImage->SeldomPath(szImageFile, &szFile);
 	pcImage->SeldomPath(pcConfiguration->GetCardPath(), &szCardPath);
-	mcDebugger.AddModuleLineTable(szFile.Text(), pcConfiguration->GetBreakpointSpace(), szCardPath.Text());
+	AddCardLineTable(szFile.Text(), pcConfiguration->GetBreakpointSpace(), szCardPath.Text(), true);
 	szCardPath.Kill();
 	szFile.Kill();
 }
@@ -2458,7 +2470,7 @@ void CIDEDebugging::ReadLineTables(void)
 		for (i = 0; i < pcConfiguration->NumLines(); i++)
 		{
 			ResolveEmulatorPath(pcConfiguration->GetLinesFile(i), &szFile);
-			AddImageLineTable(szFile.Text(), pcConfiguration->GetLinesSpace(i), pcConfiguration->GetLinesCardPath(i));
+			AddCardLineTable(szFile.Text(), pcConfiguration->GetLinesSpace(i), pcConfiguration->GetLinesCardPath(i), Asm65IsModuleFile(szFile.Text()));
 		}
 		if (CBuild::GetProgramPath(mpcContent->GetWorkspace()->GetStartupSolution()->mcSolution.GetDirectory(), pcConfiguration, &szFile))
 		{
@@ -2525,7 +2537,7 @@ void CIDEDebugging::ReadCardLineTables(EBuildProgram eProgram)
 			}
 			else
 			{
-				AddImageLineTable(szFile.Text(), pcOther->GetBreakpointSpace(), pcOther->GetCardPath());
+				AddCardLineTable(szFile.Text(), pcOther->GetBreakpointSpace(), pcOther->GetCardPath(), false);
 				AddSeldomLineTable(pcOther, szFile.Text());
 			}
 		}

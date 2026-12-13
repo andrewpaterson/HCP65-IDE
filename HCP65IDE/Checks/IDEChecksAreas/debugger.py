@@ -255,7 +255,33 @@ def MakeTestBaseLib(szDebug):
 			'OPEN': 'TestDate.cpp', 'EMULATOR': REFERENCE_EMULATOR, 'DEBUG': 'configuration:TestBaseLib HCP65,command:Build.Build,built,' + szDebug}
 
 
+def KernalSeldomLine():
+	#The line of KernalCallProgram's first test of the call: the kernal's seldom code (OS3.SYS), which every program
+	#call runs (its first statement, the copy, is compiled with its failure's line).
+	aszLines = open(os.path.join(KERNAL, 'KernalProcess.cpp'), newline='').read().split('\n')
+	iStart = next(i for i, szLine in enumerate(aszLines) if szLine.startswith('extern "C" uint16 KernalCallProgram('))
+	return next(i for i in range(iStart, len(aszLines)) if 'sCall.uiCall == KERNAL_PROGRAM_CALL_NEXT' in aszLines[i]) + 1
+
+
+KERNAL_SELDOM_LINE = KernalSeldomLine()
+
+
 CHECKS = [
+	('debug-kernal-seldom', {
+		#A breakpoint in the kernal's seldom code (HCP65's Kernal/HCP65CleanupPlan1.txt L11), in the ModPlay workspace:
+		#ModPlay Release's card has the OS.SYS the kernal's solution builds, and the build writes OS3.SYS's line table
+		#beside it.  It is a module's (AddSeldomLineTable, and the card's Lines on OS3.SYS, read once: three tables with
+		#modplay.exe's and OS.SYS's, four with the boot loader's once running), its breakpoint at an offset in it until
+		#the kernal says where it put OS3.SYS, before any program runs, and then there, in a high bank of main memory;
+		#the first program call stops there.  OS2.SYS and OS3.SYS are put on the card with OS.SYS (AddImageCardFiles).
+		'OPEN': 'KernalProcess.cpp', 'EMULATOR': REFERENCE_EMULATOR,
+		'DEBUG': 'configuration:Release|HCP65C816,command:Build.Build,built,printbuild,line:%d,printbreakpoints,start,stopped,settled,printstopped,printbreakpoints,printlinetables,stop,ended,printbuild' % KERNAL_SELDOM_LINE},
+		[r"Wrote its seldom code's debug info to .*OS3\.SYS\.debug", r'build succeeded',
+		 r'^Breakpoint: KernalProcess\.cpp:%d -> %d at \$00[0-9A-F]{4}$' % (KERNAL_SELDOM_LINE, KERNAL_SELDOM_LINE),
+		 r'^Stopped: yes, \$[4-9A-F][0-9A-F]:[0-9A-F]{4}, .*KernalProcess\.cpp:%d$' % KERNAL_SELDOM_LINE,
+		 r'^Breakpoint: KernalProcess\.cpp:%d -> %d at \$[4-9A-F][0-9A-F]{5}$' % (KERNAL_SELDOM_LINE, KERNAL_SELDOM_LINE), r'^Line tables: read 4, due no$',
+		 r'^Copied .*OS\.SYS onto .* as \\OS\\OS\.SYS\.$', r'^Copied .*OS2\.SYS onto .* as \\OS\\OS2\.SYS\.$', r'^Copied .*OS3\.SYS onto .* as \\OS\\OS3\.SYS\.$'],
+		[r'build failed', r'\?\?\?']),
 	('debug-dialog', {
 		'OPEN': 'Kernal.cpp', 'DIALOG_ANSWER': 'Cancel', 'DEBUG': 'clickmenu:Debug/New Breakpoint at Address...,answered:1,printtabs'},
 		[r'^Tabs: .*>Kernal\.cpp'], [r'not found', r'disabled']),

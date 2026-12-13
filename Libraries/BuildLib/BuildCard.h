@@ -42,7 +42,9 @@ class CBuildConfiguration;
 //Paths are relative to the card file.  $(Configuration) and $(Platform) in a program's file are those of the build
 //configuration being debugged (Release and HCP65C816 of "Release|HCP65C816").  Lines says the program runs where it is
 //linked, as the kernal the boot loader loads does: debugging reads its line table as it is, its breakpoints in that
-//breakpoint space, when the workspace hasn't the solution that builds it.
+//breakpoint space, when the workspace hasn't the solution that builds it.  On a module (Asm65IsModuleFile: the kernal's
+//seldom code, OS3.SYS, or a driver) it says the kernal loads it from its path: its line table is moved to where it put
+//it.
 //
 //A card a test suite runs on (HCP65-IDE's TestBaseLibOnHCP65Plan.txt T6) starts each run as a copy of another, Base
 //(the system card, with the kernal, INIT and the maths tables), and has host folders and files copied onto it, each a
