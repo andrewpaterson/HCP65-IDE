@@ -142,6 +142,14 @@ breakpoints file is tidied once at the end.  The plan also gave each worker its 
 its own settings folder.  That wasn't needed: a scripted run writes none of them (`WATCHED`), and nothing in them
 changed in the trial runs.
 
+An IDE still running after `RUN_LIMIT` seconds (300) is stopped with everything it started (`RunLimited`: `taskkill
+/T` on Windows, its process group on Linux), and what it printed is waited for for ten seconds at most.  Python's own
+time limit killed the IDE alone and then waited for its output pipes without one; an emulator the IDE had started
+had them, inherited, and kept running, so on 13 December 2026 a run waited an hour each on three checks.  The
+emulator also held the lane's card open, so the debugging checks after it found no debugging session, and their
+emulators, never attached to, never closed either.  The IDE now starts its emulator to end with it
+([`CProcess::SetEndsWithThis`]), however it ends; `IDEImages.py` runs its IDEs with `RunLimited` too.
+
 On 6 December 2026 (712 checks, Release x64, with other sessions' runs on the machine), one after another took
 602–712 s and twelve at once about 170 s (sixteen no faster), with the same verdicts in the same order.  The IDEs
 index with threads of their own, so the checks' summed time grows as more run at once (465 s alone, about 1,800 s

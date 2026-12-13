@@ -351,8 +351,11 @@ bool CIDEDebugger::Start(bool bBreakAtStart)
 	}
 	AppendShown(maszMessages.Add("In: "), mszEmulatorDirectory.Text());
 
+	//The emulator closes when this detaches (DEBUG_ARGUMENT_EXIT_ON_DETACH), but an IDE that crashes or is killed never
+	//does: the emulator is made to end with the IDE, or it would run on with nothing attached (and keep the card open).
 	mcProcess.Kill();
 	mcProcess.Init();
+	mcProcess.SetEndsWithThis(true);
 	bResult = mcProcess.Start(mszEmulator.Text(), &aszArguments, mszEmulatorDirectory.Text());
 	aszArguments.Kill();
 	if (!bResult)

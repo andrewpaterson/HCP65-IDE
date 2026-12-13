@@ -630,6 +630,45 @@ def RecentForRun(szRecent):
 	return szCopy, szRoot
 
 
+#Seconds to wait for a killed IDE's pipes to close before its output is taken as it is.
+KILLED_PIPES_LIMIT = 10
+
+
+def StopTree(cProcess):
+	#The IDE and everything it started, an emulator above all: an emulator that outlives its IDE holds the IDE's output
+	#pipes, inherited, and they never close.
+	if os.name == 'nt':
+		subprocess.run(['taskkill', '/T', '/F', '/PID', str(cProcess.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+	else:
+		try:
+			os.killpg(cProcess.pid, 9)
+		except OSError:
+			pass
+	cProcess.kill()
+
+
+def RunLimited(aszCommand, szDirectory, asEnv):
+	#The IDE's code and output, or None and what it printed so far when it is still running after RUN_LIMIT seconds:
+	#then it and all it started are stopped.  subprocess.run's own timeout kills the IDE alone and then waits, without a
+	#limit, for pipes that what it started may hold open for ever.  On Linux the IDE leads a group of its own, so that
+	#what it started can be stopped with it.
+	cProcess = subprocess.Popen(aszCommand, cwd=szDirectory, env=asEnv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=(os.name != 'nt'))
+	try:
+		abOut, abErr = cProcess.communicate(timeout=RUN_LIMIT)
+		return cProcess.returncode, abOut, abErr
+	except subprocess.TimeoutExpired:
+		pass
+	StopTree(cProcess)
+	try:
+		abOut, abErr = cProcess.communicate(timeout=KILLED_PIPES_LIMIT)
+	except subprocess.TimeoutExpired as cTimeout:
+		abOut, abErr = cTimeout.stdout, cTimeout.stderr
+		cProcess.stdout.close()
+		cProcess.stderr.close()
+		cProcess.wait()
+	return None, abOut, abErr
+
+
 def Run(szExecutable, szName, asVariables):
 	asEnv = dict(os.environ)
 	#The IDE sets it for Claude Code itself (claude-request); one inherited from here would hide that it didn't.
@@ -656,13 +695,9 @@ def Run(szExecutable, szName, asVariables):
 			asEnv.pop('HCP65_IDE_' + szKey, None)
 		else:
 			asEnv['HCP65_IDE_' + szKey] = szValue
-	#An IDE still running after RUN_LIMIT seconds is killed (subprocess.run does it) and what it printed so far kept;
-	#its code is None.
-	try:
-		cResult = subprocess.run([szExecutable] + aszArguments, cwd=IDE_DIR, env=asEnv, capture_output=True, timeout=RUN_LIMIT)
-		iCode, abOut, abErr = cResult.returncode, cResult.stdout, cResult.stderr
-	except subprocess.TimeoutExpired as cTimeout:
-		iCode, abOut, abErr = None, cTimeout.stdout, cTimeout.stderr
+	#An IDE still running after RUN_LIMIT seconds is stopped with what it started and what it printed so far kept; its
+	#code is None.
+	iCode, abOut, abErr = RunLimited([szExecutable] + aszArguments, IDE_DIR, asEnv)
 	if os.path.exists(szSnapshot):
 		os.remove(szSnapshot)
 	if szRecentCopy:

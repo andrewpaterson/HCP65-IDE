@@ -148,6 +148,10 @@ Cancel does and make deletes the target it was making; after three seconds it st
 program inherits ignoring Ctrl+C on Windows, so starting a group makes the IDE stop ignoring it first: an IDE (or a
 test) run from a background job, which ignores it, would otherwise start builds that never hear the request.  A build
 that ends by itself leaves what it started running: cl.exe's `mspdbsrv.exe` serves every build on the machine.
+The emulator Start Debugging runs ends with the IDE however the IDE ends ([`CProcess::SetEndsWithThis`]: a job object
+that stops what it holds when the IDE's handle to it closes, or SIGKILL when the starting thread ends on Linux).  It
+closes when the debugger detaches (`--exit-on-detach`), but an IDE that crashed or was killed never detached, and one
+that never attached left it waiting at its first instruction (`--debug-wait`), its card held open.
 MSBuild is run with `/nr:false`, so no worker process from an earlier build does this one's work outside its group
 (`IndexLockPlan.txt` part D).
 

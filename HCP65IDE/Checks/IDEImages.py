@@ -17,6 +17,7 @@
 #solutions.
 import argparse, os, shutil, subprocess, sys, tempfile, threading
 from concurrent.futures import ThreadPoolExecutor
+from IDEChecks import RUN_LIMIT, RunLimited
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDE_DIR = os.path.join(HERE, '..', 'HCP65IDE')
@@ -26,8 +27,6 @@ if os.name == 'nt':
 	REFERENCE_EXECUTABLE = os.path.join(HERE, '..', 'x64', 'Reference', 'HCP65IDERef.exe')
 else:
 	REFERENCE_EXECUTABLE = os.path.join(ROOT, 'build', 'HCP65IDERelease', 'HCP65IDERef')
-#How long a picture's IDE may run, in seconds, as a check's (IDEChecks.RUN_LIMIT).
-RUN_LIMIT = 300
 #The window's size for every picture (HCP65_IDE_WINDOW_SIZE).
 WINDOW_SIZE = '1920x1080'
 #Where a picture that changes its solution (a build's output, an edit git sees) works on a copy of it ('copy'):
@@ -393,14 +392,14 @@ def DrawIn(sImage, szFolder):
 		szDebug = asEnv.get('HCP65_IDE_DEBUG', '')
 		asEnv['HCP65_IDE_DEBUG'] = (szDebug + ',' if szDebug else '') + 'editsdone'
 		aszCommand = [Executable(), szSolution]
-		try:
-			cResult = subprocess.run(aszCommand, cwd=IDE_DIR, env=asEnv, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=RUN_LIMIT)
-		except subprocess.TimeoutExpired:
+		#Stopped with what it started (a debugging picture's emulator) if it runs too long, as a check's IDE is.
+		iCode, abOut, abErr = RunLimited(aszCommand, IDE_DIR, asEnv)
+		if iCode is None:
 			return 'the IDE was still running after %d seconds' % RUN_LIMIT
-		if cResult.returncode != 0:
-			return 'the IDE ended with %d: %s' % (cResult.returncode, cResult.stderr.decode('latin-1').strip()[-300:])
+		if iCode != 0:
+			return 'the IDE ended with %d: %s' % (iCode, (abErr or b'').decode('latin-1').strip()[-300:])
 		if not os.path.isfile(szDrawn):
-			szSaid = cResult.stderr.decode('latin-1').strip()
+			szSaid = (abErr or b'').decode('latin-1').strip()
 			return 'the IDE ended without saving its %s%s' % ('dialog' if szDrawn != szSnapshot else 'window', (': ' + szSaid[-300:]) if szSaid else '')
 		os.makedirs(os.path.dirname(szImage), exist_ok=True)
 		shutil.copyfile(szDrawn, szImage)
