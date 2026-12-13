@@ -492,7 +492,6 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 	CArrayIDEFileRanges			asRanges;
 	CArrayIDELocations			asLocations;
 	CArrayChars					aszKeys;
-	CArrayChars					aszPieces;
 	SIDELocation*				psLocation;
 	CCPPSyntax*					pcNode;
 	CCPPSyntax*					pcUse;
@@ -682,35 +681,8 @@ void CIDEInlineFunction::ReadReplaces(CIDERefactorUnit* pcUnit, SIDESignatureSit
 	szTemplate.Init(psSite->bInClass ? psSite->szClassTemplate.Text() : psSite->szOwnTemplate.Text());
 	if (szTemplate.Contains("<") && !psDest->szClassKey.Empty())
 	{
-		szName.Init();
-		szName.AppendSubString(szTemplate.Text(), szTemplate.Find('<') + 1, szTemplate.Length());
-		while (!szName.Empty() && (szName.Text()[szName.Length() - 1] != '>'))
-		{
-			szName.SetLength(szName.Length() - 1);
-		}
-		szName.SetLength(szName.Empty() ? 0 : szName.Length() - 1);
-		if (szName.Contains("template"))
-		{
-			//A member template's too: the class's are the first template<...>'s.
-			szName.SetLength(szName.Find('>'));
-		}
-		aszPieces.Init();
-		szName.Split(&aszPieces, ',');
-		for (i = 0; i < aszPieces.NumElements(); i++)
-		{
-			//The last name in each piece ("class M", "int N").
-			szScope.Init(aszPieces.GetText(i));
-			if (szScope.Contains("="))
-			{
-				szScope.SetLength(szScope.Find('='));
-			}
-			szScope.StripWhitespace();
-			j = FindSourceNameStart(szScope.Text(), szScope.Length());
-			psDest->aszTemplateParameters.Add(&szScope.Text()[j]);
-			szScope.Kill();
-		}
-		aszPieces.Kill();
-		szName.Kill();
+		//The class's are the first template<...>'s (a member template's follows it).
+		FindSourceTemplateParameterNames(szTemplate.Text(), &psDest->aszTemplateParameters);
 	}
 	szTemplate.Kill();
 	if (pcUnit->FindTokensIn(psSite->sBody.iLine, psSite->sBody.iColumn, psSite->sBody.iEndLine, psSite->sBody.iEndColumn, &iFirst, &iLast))
@@ -1105,10 +1077,8 @@ void CIDEInlineFunction::ReadInstanceArguments(CIDERefactorUnit* pcUnit, CCPPSyn
 {
 	SCPP65Type*	psType;
 	CChars		szText;
-	CChars		szKey;
-	CChars		szScope;
-	size		i;
-	int			iDepth;
+	size		uiOpen;
+	size		uiClose;
 
 	psType = pcUnit->GetPass()->GetType(pcMember->mpcObject);
 	if (psType && pcMember->mbArrow && psType->IsPointer())
@@ -1125,33 +1095,9 @@ void CIDEInlineFunction::ReadInstanceArguments(CIDERefactorUnit* pcUnit, CCPPSyn
 			pcUnit->GetPass()->AppendType(psType->Unqualified(), &szText);
 		}
 	}
-	if (szText.Contains("<"))
+	if (FindSourceAngleBrackets(szText.Text(), szText.Length(), &uiOpen, &uiClose))
 	{
-		szKey.Init();
-		szKey.AppendSubString(szText.Text(), szText.Find('<') + 1, szText.Length());
-		while (!szKey.Empty() && (szKey.Text()[szKey.Length() - 1] != '>'))
-		{
-			szKey.SetLength(szKey.Length() - 1);
-		}
-		szKey.SetLength(szKey.Empty() ? 0 : szKey.Length() - 1);
-		szScope.Init();
-		iDepth = 0;
-		for (i = 0; i <= szKey.Length(); i++)
-		{
-			if ((i == szKey.Length()) || ((szKey.Text()[i] == ',') && (iDepth == 0)))
-			{
-				szScope.StripWhitespace();
-				psInline->aszInstance.Add(szScope.Text());
-				szScope.Clear();
-			}
-			else
-			{
-				iDepth += (szKey.Text()[i] == '<') ? 1 : ((szKey.Text()[i] == '>') ? -1 : 0);
-				szScope.Append(szKey.Text()[i]);
-			}
-		}
-		szScope.Kill();
-		szKey.Kill();
+		SplitSourceTopLevel(&szText.Text()[uiOpen + 1], uiClose - uiOpen - 1, true, &psInline->aszInstance);
 	}
 	szText.Kill();
 }

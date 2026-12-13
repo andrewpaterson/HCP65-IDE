@@ -328,18 +328,12 @@ bool CIDESignatures::ReadSite(CIDERefactorUnit* pcUnit, SIDELocation* psLocation
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxDeclarator* CIDESignatures::FindSiteDeclarator(CIDERefactorUnit* pcUnit, SIDELocation* psLocation)
 {
-	CCPPSyntax*				pcNode;
-	CCPPSyntaxDeclarator*	pcDeclarator;
-	int32					iToken;
+	CCPPSyntax*	pcNode;
+	int32		iToken;
 
 	iToken = pcUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn);
 	pcNode = pcUnit->FindNodeOfTokens(iToken, iToken);
-	pcDeclarator = (CCPPSyntaxDeclarator*)pcUnit->FindAncestor(pcNode, CPPS_Declarator);
-	while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-	{
-		pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-	}
-	return pcDeclarator;
+	return pcUnit->FindOutermostDeclarator(pcNode);
 }
 
 
@@ -432,13 +426,7 @@ bool CIDESignatures::ReadSiteOuter(CIDERefactorUnit* pcUnit, CCPPSyntaxDeclarato
 	CCPPSyntaxFunctionDefinition*	pcDefinition;
 	CChars							szPart;
 
-	pcOuter = pcDeclarator->mpcParent;
-	pcInit = NULL;
-	if (pcOuter && (pcOuter->GetKind() == CPPS_InitDeclarator))
-	{
-		pcInit = (CCPPSyntaxInitDeclarator*)pcOuter;
-		pcOuter = pcOuter->mpcParent;
-	}
+	pcOuter = pcUnit->FindDeclarationOf(pcDeclarator, &pcInit);
 	psSite->bPure = pcInit && (pcInit->meInitializer == CPPI_Equals);
 	if (pcOuter && (pcOuter->GetKind() == CPPS_FunctionDefinition))
 	{

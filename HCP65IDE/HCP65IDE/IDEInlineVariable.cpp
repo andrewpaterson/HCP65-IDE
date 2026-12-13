@@ -448,13 +448,8 @@ bool CIDEInlineVariable::FindInlining(SIDEInlining* psDest)
 		if (psLocation->uiRole != CPPIR_Reference)
 		{
 			//Its declaration, which declares nothing else.
-			pcDeclarator = (CCPPSyntaxDeclarator*)cUnit.FindAncestor(pcNode, CPPS_Declarator);
-			while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-			{
-				pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-			}
-			pcInit = (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_InitDeclarator)) ? (CCPPSyntaxInitDeclarator*)pcDeclarator->mpcParent : NULL;
-			pcParent = pcInit ? pcInit->mpcParent : (pcDeclarator ? pcDeclarator->mpcParent : NULL);
+			pcDeclarator = cUnit.FindOutermostDeclarator(pcNode);
+			pcParent = cUnit.FindDeclarationOf(pcDeclarator, &pcInit);
 			pcDeclaration = (pcParent && (pcParent->GetKind() == CPPS_SimpleDeclaration)) ? (CCPPSyntaxSimpleDeclaration*)pcParent : NULL;
 			if (!pcDeclaration)
 			{
@@ -875,13 +870,9 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 			else if (uiPass == 0)
 			{
 				//A declaration: its own, const, and the one with a value gives the value.
-				pcDeclarator = (CCPPSyntaxDeclarator*)pcUnit->FindAncestor(pcNode, CPPS_Declarator);
-				while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-				{
-					pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-				}
-				pcInit = (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_InitDeclarator)) ? (CCPPSyntaxInitDeclarator*)pcDeclarator->mpcParent : NULL;
-				pcParent = pcInit ? pcInit->mpcParent : NULL;
+				pcDeclarator = pcUnit->FindOutermostDeclarator(pcNode);
+				pcParent = pcUnit->FindDeclarationOf(pcDeclarator, &pcInit);
+				pcParent = pcInit ? pcParent : NULL;
 				pcDeclaration = (pcParent && (pcParent->GetKind() == CPPS_SimpleDeclaration)) ? (CCPPSyntaxSimpleDeclaration*)pcParent : NULL;
 				bConst = false;
 				for (iToken = (pcDeclaration && pcDeclaration->mpcSpecifiers) ? pcDeclaration->mpcSpecifiers->miFirstToken : 0;

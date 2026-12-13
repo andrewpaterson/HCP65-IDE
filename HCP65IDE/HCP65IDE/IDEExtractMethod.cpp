@@ -437,15 +437,9 @@ void CIDEExtractMethod::FindVariables(CIDERefactorUnit* pcUnit, CCPPSyntaxFuncti
 				//Its declaration: what is written before its name and after it, and whether it is an object.
 				sVariable.iDeclaredToken = iToken;
 				sVariable.bDeclaredInside = (iToken >= iFirst) && (iToken <= iLast);
-				pcDeclarator = (CCPPSyntaxDeclarator*)pcUnit->FindAncestor(pcNode, CPPS_Declarator);
-				while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-				{
-					pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-				}
+				pcDeclarator = pcUnit->FindOutermostDeclarator(pcNode);
 				pcName = pcDeclarator ? pcDeclarator->GetName() : NULL;
-				pcParent = pcDeclarator ? pcDeclarator->mpcParent : NULL;
-				pcInit = (pcParent && (pcParent->GetKind() == CPPS_InitDeclarator)) ? (CCPPSyntaxInitDeclarator*)pcParent : NULL;
-				pcParent = pcInit ? pcInit->mpcParent : pcParent;
+				pcParent = pcUnit->FindDeclarationOf(pcDeclarator, &pcInit);
 				pcSpecifiers = NULL;
 				pcDeclaration = NULL;
 				if (pcParent && (pcParent->GetKind() == CPPS_SimpleDeclaration))

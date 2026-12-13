@@ -318,3 +318,153 @@ bool HasSourceWord(const char* szText, const char* szName)
 	}
 	return false;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pieces of szText (uiLength long) between its commas at the top level:
+// not in brackets, parentheses or braces (or with bAngles angle brackets, a
+// template's arguments), nor in a comment or a literal.  Each is added to
+// paszDest without the white space and new lines around it ("a, f(b, c)" is "a" and
+// "f(b, c)"); an empty text has no pieces, and one that ends with a comma an
+// empty last piece.  The number added.
+//
+//////////////////////////////////////////////////////////////////////////
+size SplitSourceTopLevel(const char* szText, size uiLength, bool bAngles, CArrayChars* paszDest)
+{
+	CChars	szPiece;
+	size	i;
+	size	uiStart;
+	size	uiSkipped;
+	size	uiAdded;
+	int		iDepth;
+	char	c;
+
+	uiAdded = 0;
+	uiStart = 0;
+	iDepth = 0;
+	for (i = 0; i <= uiLength; i++)
+	{
+		uiSkipped = i;
+		if ((i < uiLength) && (SkipSourceNonCode(szText, uiLength, &uiSkipped) != SOURCE_SKIPPED_NOTHING))
+		{
+			i = uiSkipped - 1;
+			continue;
+		}
+		c = (i < uiLength) ? szText[i] : '\0';
+		if ((i == uiLength) || ((c == ',') && (iDepth == 0)))
+		{
+			szPiece.Init();
+			szPiece.AppendSubString(szText, uiStart, i);
+			szPiece.StripWhitespace(true);
+			if (!szPiece.Empty() || (i < uiLength) || (uiAdded > 0))
+			{
+				paszDest->Add(szPiece.Text());
+				uiAdded++;
+			}
+			szPiece.Kill();
+			uiStart = i + 1;
+		}
+		else if ((c == '(') || (c == '[') || (c == '{') || (bAngles && (c == '<')))
+		{
+			iDepth++;
+		}
+		else if ((c == ')') || (c == ']') || (c == '}') || (bAngles && (c == '>')))
+		{
+			iDepth--;
+		}
+	}
+	return uiAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first < of szText (uiLength long) and the > that closes it, nested
+// angle brackets and what is in parentheses ("(N > 3)") stepped over, as
+// comments and literals are.  False if there is no < or nothing closes it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindSourceAngleBrackets(const char* szText, size uiLength, size* puiOpen, size* puiClose)
+{
+	size	i;
+	size	uiSkipped;
+	int		iAngles;
+	int		iParentheses;
+
+	iAngles = 0;
+	iParentheses = 0;
+	for (i = 0; i < uiLength; i++)
+	{
+		uiSkipped = i;
+		if (SkipSourceNonCode(szText, uiLength, &uiSkipped) != SOURCE_SKIPPED_NOTHING)
+		{
+			i = uiSkipped - 1;
+		}
+		else if ((szText[i] == '(') && (iAngles > 0))
+		{
+			iParentheses++;
+		}
+		else if ((szText[i] == ')') && (iParentheses > 0))
+		{
+			iParentheses--;
+		}
+		else if ((szText[i] == '<') && (iParentheses == 0))
+		{
+			if (iAngles == 0)
+			{
+				*puiOpen = i;
+			}
+			iAngles++;
+		}
+		else if ((szText[i] == '>') && (iParentheses == 0) && (iAngles > 0))
+		{
+			iAngles--;
+			if (iAngles == 0)
+			{
+				*puiClose = i;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The names the first template<...> of szTemplate declares, in order, added
+// to paszDest: each parameter's last name, its default left out
+// ("template <class M, int N = f(1, 2)>" is M and N).  The number added.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindSourceTemplateParameterNames(const char* szTemplate, CArrayChars* paszDest)
+{
+	CArrayChars	aszPieces;
+	CChars		szPiece;
+	size		uiOpen;
+	size		uiClose;
+	size		i;
+	size		j;
+
+	if (!FindSourceAngleBrackets(szTemplate, strlen(szTemplate), &uiOpen, &uiClose))
+	{
+		return 0;
+	}
+	aszPieces.Init();
+	SplitSourceTopLevel(&szTemplate[uiOpen + 1], uiClose - uiOpen - 1, true, &aszPieces);
+	for (i = 0; i < aszPieces.NumElements(); i++)
+	{
+		szPiece.Init(aszPieces.GetText(i));
+		if (szPiece.Contains("="))
+		{
+			szPiece.SetLength(szPiece.Find('='));
+		}
+		szPiece.StripWhitespace(true);
+		j = FindSourceNameStart(szPiece.Text(), szPiece.Length());
+		paszDest->Add(&szPiece.Text()[j]);
+		szPiece.Kill();
+	}
+	aszPieces.Kill();
+	return i;
+}

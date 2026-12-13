@@ -1188,16 +1188,8 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 		}
 		else
 		{
-			pcDeclarator = (CCPPSyntaxDeclarator*)pcUnit->FindAncestor(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_Declarator);
-			while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-			{
-				pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-			}
-			pcOuter = pcDeclarator ? pcDeclarator->mpcParent : NULL;
-			if (pcOuter && (pcOuter->GetKind() == CPPS_InitDeclarator))
-			{
-				pcOuter = pcOuter->mpcParent;
-			}
+			pcDeclarator = pcUnit->FindOutermostDeclarator(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn));
+			pcOuter = pcUnit->FindDeclarationOf(pcDeclarator);
 			if (!pcOuter || !pcDeclarator->GetName() || !pcUnit->GetRange(pcOuter, bInClass ? &psDest->sDeclared : &psDest->sOutside) ||
 				(!bInClass && !pcUnit->GetRange(pcDeclarator->GetName(), &psDest->sOutsideName)))
 			{

@@ -371,10 +371,7 @@ bool CIDEExtractClass::IsMoved(SIDEMembersMove* psMove, const char* szFileName, 
 bool CIDEExtractClass::NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* pcEdits, const char* szBases, CChars* pszTemplate, CChars* pszArguments)
 {
 	SIDEMovedMember*	psMember;
-	CArrayChars			aszPieces;
 	CArrayChars			aszNames;
-	CChars				szInside;
-	CChars				szPiece;
 	CChars				szMoved;
 	const char*			szFound;
 	const char*			szText;
@@ -407,29 +404,15 @@ bool CIDEExtractClass::NamesParameters(SIDEMembersMove* psMove, CIDEFileEdits* p
 	}
 	pszTemplate->AppendSubString(szText, uiStart, uiEnd);
 
-	szInside.Init();
-	szInside.AppendSubString(szText, uiStart + (size)(strchr(&szText[uiStart], '<') - &szText[uiStart]) + 1, uiEnd - 1);
-	aszPieces.Init();
-	szInside.Split(&aszPieces, ',');
 	aszNames.Init();
+	FindSourceTemplateParameterNames(pszTemplate->Text(), &aszNames);
 	pszArguments->Append('<');
-	for (i = 0; i < aszPieces.NumElements(); i++)
+	for (i = 0; i < aszNames.NumElements(); i++)
 	{
-		szPiece.Init(aszPieces.GetText(i));
-		if (szPiece.Contains("="))
-		{
-			szPiece.SetLength(szPiece.Find('='));
-		}
-		szPiece.StripWhitespace();
-		j = FindSourceNameStart(szPiece.Text(), szPiece.Length());
-		aszNames.Add(&szPiece.Text()[j]);
 		pszArguments->Append((i > 0) ? ", " : "");
-		pszArguments->Append(&szPiece.Text()[j]);
-		szPiece.Kill();
+		pszArguments->Append(aszNames.GetText(i));
 	}
 	pszArguments->Append('>');
-	aszPieces.Kill();
-	szInside.Kill();
 
 	//Does a base the new class takes, or a chosen member's text, name one of them?
 	bNames = false;

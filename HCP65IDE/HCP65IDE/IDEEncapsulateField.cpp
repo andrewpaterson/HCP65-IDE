@@ -444,14 +444,9 @@ bool CIDEEncapsulateField::FindEncapsulation(SIDEEncapsulation* psDest)
 	else
 	{
 		psDest->szFileName.Set(psLocation->szFileName);
-		pcDeclarator = (CCPPSyntaxDeclarator*)cUnit.FindAncestor(cUnit.FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_Declarator);
-		while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-		{
-			pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-		}
+		pcDeclarator = cUnit.FindOutermostDeclarator(cUnit.FindNodeAt(psLocation->iLine, psLocation->iColumn));
 		pcName = pcDeclarator ? pcDeclarator->GetName() : NULL;
-		pcParent = pcDeclarator ? pcDeclarator->mpcParent : NULL;
-		pcParent = (pcParent && (pcParent->GetKind() == CPPS_InitDeclarator)) ? pcParent->mpcParent : pcParent;
+		pcParent = cUnit.FindDeclarationOf(pcDeclarator);
 		pcDeclaration = (pcParent && (pcParent->GetKind() == CPPS_SimpleDeclaration)) ? (CCPPSyntaxSimpleDeclaration*)pcParent : NULL;
 		if (!pcName || !pcDeclaration || !pcDeclaration->mpcSpecifiers || (pcDeclaration->mpcSpecifiers->miFirstToken < 0) || !cUnit.GetRange(pcDeclaration, &sRange))
 		{

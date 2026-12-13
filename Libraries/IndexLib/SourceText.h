@@ -21,6 +21,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __SOURCE_TEXT_H__
 #define __SOURCE_TEXT_H__
 #include "BaseLib/PrimitiveTypes.h"
+#include "BaseLib/ArrayChars.h"
 
 
 //What kind of file a name is, by its extension in any case (CleanupPlan3 A7, question 12: one list, the union of
@@ -57,6 +58,9 @@ bool			IsSourceDeclarationsFile(const char* szName, size uiLength);
 bool			IsSourceUnitFile(const char* szFileName);
 bool			IsSourceOwnHeader(const char* szFileName, const char* szHeader);
 bool			HasSourceWord(const char* szText, const char* szName);
+size			SplitSourceTopLevel(const char* szText, size uiLength, bool bAngles, CArrayChars* paszDest);
+bool			FindSourceAngleBrackets(const char* szText, size uiLength, size* puiOpen, size* puiClose);
+size			FindSourceTemplateParameterNames(const char* szTemplate, CArrayChars* paszDest);
 
 
 #endif // __SOURCE_TEXT_H__

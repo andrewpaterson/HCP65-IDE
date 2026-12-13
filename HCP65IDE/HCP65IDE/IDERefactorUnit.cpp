@@ -1065,6 +1065,50 @@ CCPPSyntax* CIDERefactorUnit::FindAncestor(CCPPSyntax* pcNode, ECPPSyntax eKind)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The declarator pcNode is in (or is), the outermost of those nested in
+// each other ("(*p)[3]" is one in another): the one whose parent is its
+// init declarator or its declaration.  NULL if pcNode is NULL or in none.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxDeclarator* CIDERefactorUnit::FindOutermostDeclarator(CCPPSyntax* pcNode)
+{
+	CCPPSyntaxDeclarator*	pcDeclarator;
+
+	pcDeclarator = (CCPPSyntaxDeclarator*)FindAncestor(pcNode, CPPS_Declarator);
+	while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
+	{
+		pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
+	}
+	return pcDeclarator;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What declares pcDeclarator (an outermost one, FindOutermostDeclarator):
+// its parent, or its init declarator's parent if it has an init declarator
+// (given to ppcInit, NULL if it has none) - a simple declaration, a member
+// declaration, a function definition, a parameter and so on.  NULL if
+// pcDeclarator is NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CIDERefactorUnit::FindDeclarationOf(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntaxInitDeclarator** ppcInit)
+{
+	CCPPSyntax*					pcParent;
+	CCPPSyntaxInitDeclarator*	pcInit;
+
+	pcParent = pcDeclarator ? pcDeclarator->mpcParent : NULL;
+	pcInit = (pcParent && (pcParent->GetKind() == CPPS_InitDeclarator)) ? (CCPPSyntaxInitDeclarator*)pcParent : NULL;
+	if (ppcInit)
+	{
+		*ppcInit = pcInit;
+	}
+	return pcInit ? pcInit->mpcParent : pcParent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What a node, or a run of tokens, was written from in the file: false
 // if its first or last token isn't written there.
 //
@@ -1719,22 +1763,14 @@ bool CIDERefactorUnit::FindDeclaredTypeName(int iLine, int iColumn, SCPPSyntaxRa
 
 	iToken = FindTokenAt(iLine, iColumn);
 	pcNode = (iToken != -1) ? FindNodeOfTokens(iToken, iToken) : NULL;
-	pcDeclarator = pcNode ? (CCPPSyntaxDeclarator*)FindAncestor(pcNode, CPPS_Declarator) : NULL;
-	while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-	{
-		pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-	}
+	pcDeclarator = FindOutermostDeclarator(pcNode);
 	pcName = pcDeclarator ? pcDeclarator->GetName() : NULL;
 	if (!pcName || (iToken < pcName->miFirstToken) || (iToken > pcName->miLastToken))
 	{
 		return false;
 	}
 
-	pcParent = pcDeclarator->mpcParent;
-	if (pcParent && (pcParent->GetKind() == CPPS_InitDeclarator))
-	{
-		pcParent = pcParent->mpcParent;
-	}
+	pcParent = FindDeclarationOf(pcDeclarator);
 	pcSpecifiers = NULL;
 	if (pcParent && (pcParent->GetKind() == CPPS_SimpleDeclaration))
 	{
@@ -1826,11 +1862,7 @@ bool CIDERefactorUnit::AppendDeclaredType(CCPPSyntax* pcExpression, CChars* pszD
 		{
 			return false;
 		}
-		pcParent = pcDeclarator->mpcParent;
-		if (pcParent && (pcParent->GetKind() == CPPS_InitDeclarator))
-		{
-			pcParent = pcParent->mpcParent;
-		}
+		pcParent = FindDeclarationOf(pcDeclarator);
 		if (pcParent && (pcParent->GetKind() == CPPS_SimpleDeclaration))
 		{
 			return AppendDeclaredTypeOf(((CCPPSyntaxSimpleDeclaration*)pcParent)->mpcSpecifiers, pcDeclarator, pszDest);
@@ -1882,11 +1914,7 @@ bool CIDERefactorUnit::AppendFunctionLabel(int iLine, int iColumn, CChars* pszDe
 		return false;
 	}
 	pcNode = FindNodeAt(iLine, iColumn);
-	pcDeclarator = (CCPPSyntaxDeclarator*)FindAncestor(pcNode, CPPS_Declarator);
-	while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-	{
-		pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-	}
+	pcDeclarator = FindOutermostDeclarator(pcNode);
 	return pcDeclarator && mcPass.AppendFunctionLabel(pcDeclarator, pszDest);
 }
 

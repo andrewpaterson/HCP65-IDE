@@ -450,16 +450,8 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 				}
 				else if (pcUnit)
 				{
-					pcDeclarator = (CCPPSyntaxDeclarator*)pcUnit->FindAncestor(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_Declarator);
-					while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-					{
-						pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-					}
-					pcOuter = pcDeclarator ? pcDeclarator->mpcParent : NULL;
-					if (pcOuter && (pcOuter->GetKind() == CPPS_InitDeclarator))
-					{
-						pcOuter = pcOuter->mpcParent;
-					}
+					pcDeclarator = pcUnit->FindOutermostDeclarator(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn));
+					pcOuter = pcUnit->FindDeclarationOf(pcDeclarator);
 					bFound = pcOuter && pcUnit->GetRange(pcOuter, &sRange);
 				}
 				if (!bFound)
@@ -2197,16 +2189,8 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 		}
 		else if (pcUnit)
 		{
-			pcDeclarator = (CCPPSyntaxDeclarator*)pcUnit->FindAncestor(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn), CPPS_Declarator);
-			while (pcDeclarator && pcDeclarator->mpcParent && (pcDeclarator->mpcParent->GetKind() == CPPS_Declarator))
-			{
-				pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclarator->mpcParent;
-			}
-			pcOuter = pcDeclarator ? pcDeclarator->mpcParent : NULL;
-			if (pcOuter && (pcOuter->GetKind() == CPPS_InitDeclarator))
-			{
-				pcOuter = pcOuter->mpcParent;
-			}
+			pcDeclarator = pcUnit->FindOutermostDeclarator(pcUnit->FindNodeAt(psLocation->iLine, psLocation->iColumn));
+			pcOuter = pcUnit->FindDeclarationOf(pcDeclarator);
 			while (pcOuter && pcOuter->mpcParent && (pcOuter->mpcParent->GetKind() == CPPS_TemplateDeclaration))
 			{
 				//A variable template's: with its template<...> (and an explicit specialisation's template<>).
