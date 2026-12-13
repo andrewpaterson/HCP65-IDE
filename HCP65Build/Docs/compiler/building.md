@@ -109,6 +109,12 @@ program the kernal loads can go up to `0xFB0000`, where a process sees the maths
 `0x200000` as a check that they haven't grown by accident, and only one that needs more (TestBaseLib's) is given
 more ([Memory Management](../hcp65/memory.md#a-processs-memory)).
 
+A program that starts threads (the kernal's [`KernalStartThread`]) asks for them by defining `__HCP65_THREADS__` in
+its own project's preprocessor definitions.  The build gives the define to every unit, the libraries' it links as
+well as the program's own, so Libc65 builds in its locks and its per-thread state ([Libc65](libc65.md#threads)),
+which programs without threads leave out.  The build cache keys on a unit's defines, so a library is compiled once
+each way.  A define in a library's own project stays that library's.
+
 The solution says which configurations there are and what each builds: its solution configurations, a row for
 each project.  The runtime, Libc65, is a project the solution lists and builds in its HCP65 configurations and in
 no other; a build takes the system headers and the runtime from it, and says so if a solution's HCP65
@@ -281,6 +287,7 @@ cBuilder.Kill();
 | `AddUnit`, `AddVisualStudioProject`, `AddProjectSources` | The units to compile.  `.asm` units are assembled. |
 | `AddLibc65`, `AddRuntime`, `AddMathTables` | Libc65's units, the W65C816 runtime, and the maths tables, as libraries. |
 | `SetNoFloats`, `SetMathTables`, `SetLimit`, `SetStubMissing`, `SetRemoveUnused` | As the options above. |
+| `SetCoprocessor`, `SetThreads` | A coprocessor's program, or one with threads: every unit, a library's too, gets `__HCP65_COPROCESSOR__` or `__HCP65_THREADS__`.  Called before anything is added. |
 | `SetListingDirectory`, `SetLineTable` | Listings, and the line table a debugger reads. |
 | `SetLayoutsFile` | The file each class's layout is written to (see [Class layouts](#class-layouts)). |
 | `SetJobs`, `SetHeaderCache`, `SetLazyHeaders` | Compile units on several threads; share preprocessed headers between units; parse only the header code a unit uses. |

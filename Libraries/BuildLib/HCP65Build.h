@@ -84,6 +84,7 @@ protected:
 	void		AddDescription(CArrayChars* paszLines);
 	void		SetUnoptimised(void);
 	void		SetOwnOptions(CHCP65BuildProject* pcProject);
+	bool		IsThreadsProgram(void);
 	bool		ReadStartupProject(CArrayChars* paszLines);
 	bool		FindLibc65(CArrayChars* paszLines);
 	bool		ReadProfile(CArrayChars* paszLines);

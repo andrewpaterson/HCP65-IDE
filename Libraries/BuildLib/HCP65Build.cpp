@@ -204,6 +204,7 @@ bool CHCP65Build::Start(CArrayChars* paszLines)
 		Finish(BS_Failed, paszLines);
 		return false;
 	}
+	mcBuilder.SetThreads(IsThreadsProgram());
 	AddDescription(paszLines);
 	if (mpcConfiguration->IsLinked())
 	{
@@ -554,6 +555,42 @@ void CHCP65Build::AddDescription(CArrayChars* paszLines)
 		}
 		SetOwnOptions(pcProject);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A program with threads: one whose own project (not a library) defines
+// CPP65_THREADS_NAME, with or without a value.  The builder then gives the
+// define to every library it links, Libc65 too (Kernal/ThreadsPlan.txt
+// Q9), where a project's other defines are its own.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CHCP65Build::IsThreadsProgram(void)
+{
+	CHCP65BuildProject*	pcProject;
+	const char*			szDefine;
+	size				uiName;
+	size				i;
+	size				j;
+
+	uiName = strlen(CPP65_THREADS_NAME);
+	for (i = 0; i < mcDescription.NumProjects(); i++)
+	{
+		pcProject = mcDescription.GetProject(i);
+		if (!pcProject->mbLibrary)
+		{
+			for (j = 0; j < pcProject->maszDefines.NumElements(); j++)
+			{
+				szDefine = pcProject->maszDefines.GetText(j);
+				if ((strncmp(szDefine, CPP65_THREADS_NAME, uiName) == 0) && ((szDefine[uiName] == '\0') || (szDefine[uiName] == '=')))
+				{
+					return true;
+				}
+			}
+		}
+	}
+	return false;
 }
 
 
