@@ -292,7 +292,7 @@ the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The res
   without which MinGW's `winnt.h` stops with an `#error`.  If they aren't installed, almost nothing parses, and
   [`CWorkspaceIndex::IsMissingSystemDirectories`] says so.
 - **The files.**  Every `ClCompile` item that is C or C++ ([`IsIndexedSourceFile`]; an HCP65 project's `.asm` items
-  aren't), each a job on 8 worker threads.  Headers are indexed through the units that include them, their
+  aren't), each a job on 12 worker threads.  Headers are indexed through the units that include them, their
   preprocessed output kept for all the units in one [`CPPHeaderCache`].  The first unit to index a header is its
   includer ([`CWorkspaceIndex::GetIncluder`]): an edited header is parsed in that unit.
 - **Problems.**  What a unit couldn't include is kept once and shown on the Indexing tab ([`CIDEIndexing`]), with
@@ -429,6 +429,14 @@ instruction counts (other sessions loaded the machine): the startup index went f
 - a header another unit indexed isn't gathered again ([`CCPPIndexedFiles`]), but the semantic pass's names in it
   are.
 
+Measured 2026-12-13 on nine solutions opened as one workspace (2,322 files, Windows Release, 8 cores): more than 8
+indexing threads were slower (8: 318 s, 12: 368 s, 16: 453 s), and stack samples at 16 had 60% of the threads waiting
+for the heap's lock, taking and giving back the 64 KB chunks of each unit's syntax tree.  An indexing thread now
+parses with a workspace of the compiler's ([`CCPP65UnitWorkspace`], [`CWorkspaceIndex::TakeUnitWorkspace`]), which
+keeps a unit's tokens' and tree's memory for the next unit, as the compiler's own parallel builds do; the workspaces
+are freed when the last unit is indexed ([`CWorkspaceIndex::KillUnitWorkspaces`]).  With it 8 threads take 302 s, 12 take 235 s and 16 take 231 s, each
+about 1 GB more at its peak than before (16.1 GB at 12 threads), so the index uses 12.
+
 What is left is structural: every unit parses and type checks all its headers again (parse about 35% of the time,
 the semantic pass about 45%).  Only a cache of headers across units would cut that.  16 threads took 11.6 s against
 8's 13.6 s on the same run, for 700 MB more: not worth it.
@@ -451,7 +459,7 @@ is on.
   and `hcp65index` index a workspace identically (2026-11-24; `HCP65/Website/DocsPlan.txt` decision 20).
 - Templates are checked as themselves in the index: 6% more time (above), turned on (2026-11-15, after I
   asked for it to be measured).
-- 8 indexing threads, not 16 (2026-11-06, above).
+- 12 indexing threads (2026-12-13, above; 8 from 2026-11-06 until the threads stopped waiting for the heap).
 - A 65 configuration is indexed as `hcp65build` compiles it: none of the host's headers or MSVC's defines, the
   target's own defines from the code the build uses (2026-11-26).
 - Claude's tools on the index (find definition, find usages, the pages that cover a symbol) are to be served by the

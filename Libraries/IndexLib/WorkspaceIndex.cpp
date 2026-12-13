@@ -33,8 +33,10 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WorkspaceIndex.h"
 
 
-//Each thread indexing has a whole parsed unit; more than this many is no faster, and uses more memory.
-#define WORKSPACE_INDEX_THREADS	8
+//Each thread indexing has a whole parsed unit, and a workspace its memory is kept in (TakeUnitWorkspace).  Measured
+//2026-12-13 on nine solutions (2,322 files), 8 cores: 8 threads 302 s, 12 threads 235 s, 16 threads 231 s and more
+//memory, so 12 (RefactoringGapsPlan.txt question 16).
+#define WORKSPACE_INDEX_THREADS	12
 
 
 //What g++ defines itself for 64-bit Linux, those code and the system's headers ask about (AddGCCDefines).
@@ -45,10 +47,11 @@ static const char* gaszGCCDefines[] = { "__GNUC__=13", "__GNUC_MINOR__=3", "__GN
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CParsedUnit::Init(void)
+void CParsedUnit::Init(CCPP65UnitWorkspace* pcWorkspace)
 {
 	mpcUnit = NULL;
-	mcTokeniser.Init();
+	mpcWorkspace = pcWorkspace;
+	mcTokeniser.Init(pcWorkspace ? pcWorkspace->GetCPPTokensMallocator() : NULL);
 	mbTree = false;
 	mbContents = false;
 	mcOptions = *GetDefaultCPPCompileOptions();
@@ -377,6 +380,8 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mbJobs = false;
 	miThreads = WORKSPACE_INDEX_THREADS;
 	mapsJobs.Init();
+	mapcUnitWorkspaces.Init();
+	mcUnitWorkspacesMutex.Init();
 	muiIndexings = 0;
 	mcIncluders.Init();
 	maszUnparsed.Init();
@@ -415,6 +420,9 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 void CWorkspaceIndex::Kill(void)
 {
 	StopJobs();
+	KillUnitWorkspaces();
+	mapcUnitWorkspaces.Kill();
+	mcUnitWorkspacesMutex.Kill();
 	mcProjectFiles.Kill();
 	KillPages();
 	mapsPages.Kill();
@@ -506,6 +514,7 @@ void CWorkspaceIndex::StopJobs(void)
 		mcJobs.Wait();
 		mcJobs.Kill();
 		mbJobs = false;
+		KillUnitWorkspaces();
 	}
 	mcCountsMutex.Lock();
 	mbCancelled = false;
@@ -669,7 +678,7 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 	pcProject->ProcessUnit(pcDest->mpcUnit, mszConfiguration.Text(), pszErrors, NULL, &pcDest->masHeaderTexts);
 
 	pcDest->mcTokeniser.Tokenise(pcDest->mpcUnit->GetTokens());
-	pcDest->mcTree.Init(&pcDest->mcTokeniser);
+	pcDest->mcTree.Init(&pcDest->mcTokeniser, pcDest->mpcWorkspace ? pcDest->mpcWorkspace->GetSyntaxTreeMallocators() : NULL);
 	pcDest->mbTree = true;
 	cParser.Init(&pcDest->mcTokeniser, &pcDest->mcTree);
 	cParser.Parse();
@@ -1128,6 +1137,83 @@ bool CWorkspaceIndex::IsIndexedByAnother(const char* szFileName, size uiJob)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A workspace for an index thread to parse a unit with
+// (CCPP65UnitWorkspace, as CCPPUnitSchedule::TakeWorkspace): one another
+// unit has finished with, its memory kept, or a new one.  There are as
+// many as there are threads indexing at once.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPP65UnitWorkspace* CWorkspaceIndex::TakeUnitWorkspace(void)
+{
+	CCPP65UnitWorkspace*	pcWorkspace;
+
+	mcUnitWorkspacesMutex.Lock();
+	pcWorkspace = mapcUnitWorkspaces.IsNotEmpty() ? mapcUnitWorkspaces.Pop() : NULL;
+	mcUnitWorkspacesMutex.Unlock();
+
+	if (!pcWorkspace)
+	{
+		pcWorkspace = NewMalloc<CCPP65UnitWorkspace>();
+		pcWorkspace->Init();
+	}
+	pcWorkspace->Begin();
+	return pcWorkspace;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The unit parsed with pcWorkspace has been killed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::GiveBackUnitWorkspace(CCPP65UnitWorkspace* pcWorkspace)
+{
+	mcUnitWorkspacesMutex.Lock();
+	mapcUnitWorkspaces.Push(pcWorkspace);
+	mcUnitWorkspacesMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The workspaces no thread has are freed, with the memory they kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWorkspaceIndex::KillUnitWorkspaces(void)
+{
+	size					i;
+	CCPP65UnitWorkspace*	pcWorkspace;
+
+	mcUnitWorkspacesMutex.Lock();
+	for (i = 0; i < mapcUnitWorkspaces.NumElements(); i++)
+	{
+		pcWorkspace = *mapcUnitWorkspaces.Get(i);
+		pcWorkspace->Kill();
+		free(pcWorkspace);
+	}
+	mapcUnitWorkspaces.ReInit();
+	mcUnitWorkspacesMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many workspaces are kept, no thread parsing with them.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::NumUnitWorkspaces(void)
+{
+	size	uiWorkspaces;
+
+	mcUnitWorkspacesMutex.Lock();
+	uiWorkspaces = mapcUnitWorkspaces.NumElements();
+	mcUnitWorkspacesMutex.Unlock();
+	return uiWorkspaces;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // On a worker thread: one file parsed, its expressions typed (so names
 // like pc->Init are resolved) and added to the index.
 //
@@ -1148,6 +1234,7 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 	size					uiToIndex;
 	bool					bNoGCCHeaders;
 	CChars					szNoGCCHeaders;
+	CCPP65UnitWorkspace*	pcWorkspace;
 
 	mcCountsMutex.Lock();
 	bCancelled = mbCancelled;
@@ -1157,9 +1244,13 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 		return;
 	}
 
-	//Parsed and gathered on this thread; only the merge waits for the other threads.
+	//Parsed and gathered on this thread; only the merge waits for the other threads.  The unit's tokens and tree are
+	//allocated from a workspace this thread has to itself and the next unit uses again: a tree's memory taken from
+	//the heap chunk by chunk, and given back, for every unit had the threads waiting for the heap's lock more than
+	//they parsed (RefactoringGapsPlan.txt question 16).
 	szErrors.Init();
-	cUnit.Init();
+	pcWorkspace = TakeUnitWorkspace();
+	cUnit.Init(pcWorkspace);
 	cGathered.Init();
 	if (ParseUnit(psJob->uiProject, psJob->szFileName.Text(), NULL, &cUnit, &szErrors))
 	{
@@ -1169,6 +1260,7 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 		cIndexed.Kill();
 	}
 	cUnit.Kill();
+	GiveBackUnitWorkspace(pcWorkspace);
 
 	aszErrors.Init();
 	aszErrors.Split(szErrors.Text(), '\n');
@@ -1231,9 +1323,11 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 
 	UnitIndexed(psJob->szFileName.Text(), uiIndexed, uiToIndex);
 
-	//The last unit's thread resolves the pages' references, with all the C++ indexed.
+	//The last unit's thread resolves the pages' references, with all the C++ indexed.  Every thread has given its
+	//workspace back by now (before it counted its unit), and their memory isn't kept while nothing is indexed.
 	if (bLast)
 	{
+		KillUnitWorkspaces();
 		IndexPages();
 		mcCountsMutex.Lock();
 		mbPagesIndexed = true;

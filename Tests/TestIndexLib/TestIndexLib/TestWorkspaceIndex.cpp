@@ -835,6 +835,80 @@ void TestWorkspaceIndexTypedefNeeds(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A unit parsed with a unit workspace (CWorkspaceIndex::TakeUnitWorkspace,
+// as an index thread parses) is the unit parsed without one, and the
+// workspace given back is the one taken next, with the memory the unit's
+// tree had kept for the next unit's.  None is kept once the indexing
+// has ended, nor after KillUnitWorkspaces.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexUnitWorkspaces(void)
+{
+	CBuildWorkspace			cWorkspace;
+	CWorkspaceIndex			cIndex;
+	CParsedUnit				cUnit;
+	CParsedUnit				cPlain;
+	CChars					szUnit;
+	CChars					szErrors;
+	CFileUtil				cFileUtil;
+	size					uiProject;
+	CCPP65UnitWorkspace*	pcUnitWorkspace;
+	CCPP65UnitWorkspace*	pcAgain;
+	size					uiSyntaxes;
+	size					uiTokens;
+	int						iRound;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_TYPEDEFS));
+	cIndex.Init(&cWorkspace);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+	AssertSize(0, cIndex.NumUnitWorkspaces());
+
+	szUnit.Init("Input" _FS_ "Typedefs" _FS_ "PairsUse.cpp");
+	cFileUtil.FullPath(&szUnit);
+	uiProject = cIndex.FindProjectOfFile(szUnit.Text());
+	AssertTrue(uiProject != WORKSPACE_NO_PROJECT);
+
+	szErrors.Init();
+	cPlain.Init();
+	AssertTrue(cIndex.ParseUnit(uiProject, szUnit.Text(), NULL, &cPlain, &szErrors));
+	uiSyntaxes = cPlain.mcTree.GetMemory()->NumSyntaxes();
+	uiTokens = cPlain.mcTokeniser.NumTokens();
+	AssertTrue(uiSyntaxes > 0);
+	cPlain.Kill();
+
+	pcUnitWorkspace = cIndex.TakeUnitWorkspace();
+	for (iRound = 0; iRound < 3; iRound++)
+	{
+		szErrors.Clear();
+		cUnit.Init(pcUnitWorkspace);
+		AssertTrue(cIndex.ParseUnit(uiProject, szUnit.Text(), NULL, &cUnit, &szErrors));
+		AssertSize(uiSyntaxes, cUnit.mcTree.GetMemory()->NumSyntaxes());
+		AssertSize(uiTokens, cUnit.mcTokeniser.NumTokens());
+		AssertSize(0, cUnit.mcTree.NumErrors());
+		cUnit.Kill();
+
+		cIndex.GiveBackUnitWorkspace(pcUnitWorkspace);
+		AssertSize(1, cIndex.NumUnitWorkspaces());
+		pcAgain = cIndex.TakeUnitWorkspace();
+		AssertPointer(pcUnitWorkspace, pcAgain);
+		AssertTrue(pcAgain->GetKeptMemory() > 0);
+		AssertSize(0, cIndex.NumUnitWorkspaces());
+	}
+	cIndex.GiveBackUnitWorkspace(pcUnitWorkspace);
+	cIndex.KillUnitWorkspaces();
+	AssertSize(0, cIndex.NumUnitWorkspaces());
+
+	szErrors.Kill();
+	szUnit.Kill();
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A unit parsed with texts of their own for several of its headers
 // (CWorkspaceIndex::ParseUnit's paszHeaderFiles): each is preprocessed
 // from its text where the unit includes it, in that parse alone.  With
@@ -953,6 +1027,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexGCCVersions();
 	TestWorkspaceIndexTypedefNeeds();
 	TestWorkspaceIndexHeaderTexts();
+	TestWorkspaceIndexUnitWorkspaces();
 
 	TestStatistics();
 }

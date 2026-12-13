@@ -181,7 +181,7 @@ static void PrintUsage(void)
 	printf("  folders joined by _), and in full those whose names have -dumpsfull's text in them (* for all): a proof that\n");
 	printf("  a change to the preprocessor or the parser\n");
 	printf("  changed nothing (CppCompilerLib's CCPPProofDump), with -threads 1 so that the header cache is filled in the\n");
-	printf("  same order each run (on 8 threads a header included again may or may not show as skipped lines).\n");
+	printf("  same order each run (on its 12 threads a header included again may or may not show as skipped lines).\n");
 	printf("  -threads sets how many threads index the units (8 by default).\n");
 	printf("  A solution whose configuration is the W65C816's or the 65C64's is indexed as hcp65build compiles it, with\n");
 	printf("  Libc65's headers: those of the Libc65 project its configuration builds; if it builds none, -libc65's, or\n");

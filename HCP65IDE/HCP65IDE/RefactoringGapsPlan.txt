@@ -1,6 +1,6 @@
 Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
-Next: nothing until the user says: every answer of 2026-12-13 that added work is built or looked at (5, 6, 8, 9, 10, 14, 15) and 16 is measured; what is owed is a rebuild of the IDE in main and a whole run of the checks, and item 13 (a later item of its own)
-Waiting on the user: question 16: more index threads made the load slower (8: 318 s, 12: 368 s, 16: 453 s), so whether to look for what the threads wait on
+Next: nothing until the user says: every answer of 2026-12-13 is built or looked at, and question 16's follow-on (the index threads keep their memory, 12 threads) is built; owed: the 32 debugger and profiler checks run in main with the IDE rebuilt there (the private copy has no card images of its own), and item 13 (a later item of its own)
+Waiting on the user: nothing
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
 ===================================================================================
@@ -405,3 +405,30 @@ Questions kept while building (for the user, when the work is done)
    are busy only 80% of the time at 8 and 42% at 16, so they also wait on each other (not looked into: the
    allocator and the header cache are the candidates).  Times are only good on an idle machine: with another
    session's tests running, 8 threads took 456 s and 603 s.  Fewer than 8 wasn't measured.
+   Asked next (2026-12-13): "look for what the threads wait on".  Every thread's stack was sampled with cdb every
+   20 s through a load.  At 16 threads, of 595 index thread stacks, 60% were waiting, 34% running and 6% had no job;
+   every wait was the process heap's lock (RtlAllocateHeap, RtlFreeHeap), mostly CMemoryStackExtended::Add taking a
+   64 KB chunk for the syntax tree (CCPPSyntaxMemory) and CMemoryStack::Kill freeing them and the symbol table's.
+   Blocks over 16 KB go through the heap's back end, which holds the lock.  At 8 threads 10% were waiting.  None
+   waited on the header cache or the index's own locks.
+   Answered 2026-12-13: "Keep each index thread's chunks between units", then "go ahead and build it".
+   Built 2026-12-13.  The compiler had this already for its own parallel builds (CCPP65UnitWorkspace: allocators
+   that keep a unit's tokens' and tree's memory for the next unit), and the index never used it; so nothing new was
+   written in BaseLib or the compiler.  An index thread takes a workspace for each unit
+   (CWorkspaceIndex::TakeUnitWorkspace) and gives it back when the unit is killed; they are freed when the last
+   unit is indexed, and when the jobs are stopped.  The same load after it, one run each on an idle machine:
+
+       threads   index up to date   was     peak memory (commit)   was
+          8           302 s          318 s        14.9 GB          14.1 GB
+         12           235 s          368 s        16.1 GB          14.9 GB
+         16           231 s          453 s        16.8 GB          15.6 GB
+
+   The Indexing tab's text is the same line for line but for the time.
+   Answered 2026-12-13: "Raise it to 12".  Done (WORKSPACE_INDEX_THREADS).
+   Test TestWorkspaceIndexUnitWorkspaces (TestIndexLib, 508 passed).  The whole check sweep in the private copy,
+   before the change, with it at 8 threads and with it at 12: the same 32 debugger and profiler checks fail each
+   time (they want TestHCP65Lib's card images, which the copy doesn't have) and nothing else does twice.  Three
+   checks that time a running analysis each failed in one sweep and pass alone (analyse-running,
+   profile-coprocessor, analyse-edit-waits, the last at 12 threads; it passed three times of three alone).
+   Left: the waits in the semantic pass's teardown (CCPPUnit::Kill and its parts, about an eighth of the waits at
+   16 threads) are the compiler's own small frees and weren't touched.

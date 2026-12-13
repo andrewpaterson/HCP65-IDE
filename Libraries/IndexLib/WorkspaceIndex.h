@@ -33,6 +33,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CppCompilerLib/PPHeaderCache.h"
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CPPSyntaxTree.h"
+#include "CppCompilerLib/CPP65UnitWorkspace.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "VisualStudioLib/VcxSolution.h"
 #include "BuildLib/BuildWorkspace.h"
@@ -74,9 +75,10 @@ public:
 	bool				mbContents;	//Its contents were given, not read from its file.
 	CCPPCompileOptions	mcOptions;	//How its project's build configuration compiles it: a check of it is made with them,
 	CCPPTarget*			mpcTarget;	//and for what it compiles it for (the host unless it is an HCP65 configuration).
+	CCPP65UnitWorkspace*	mpcWorkspace;	//What its tokens and its tree are allocated from, kept from unit to unit by its thread (Init); NULL for memory of their own.
 	CArrayHeaderOverrides	masHeaderTexts;	//The headers it was preprocessed with from texts of their own (ParseUnit's szHeaderText and paszHeaderTexts): each pcOverride is its own.
 
-	void	Init(void);
+	void	Init(CCPP65UnitWorkspace* pcWorkspace = NULL);
 	void	Kill(void);
 	void	KillHeaderTexts(void);
 	void	AddHeaderText(CHeaderFile* pcHeader, const char* szText);
@@ -171,6 +173,8 @@ protected:
 	CWorkerThreadJobs			mcJobs;
 	bool						mbJobs;
 	int							miThreads;				//The worker threads StartIndexing runs (SetThreads).
+	CArrayTemplatePtr<CCPP65UnitWorkspace>	mapcUnitWorkspaces;	//Those no index thread is parsing a unit with (TakeUnitWorkspace), with mcUnitWorkspacesMutex.
+	CMutex						mcUnitWorkspacesMutex;
 	CArrayWorkspaceIndexJobs	mapsJobs;				//Made and freed on the thread that starts and stops the indexing, never while a job runs.
 	size						muiIndexings;			//How many times the index has been started (StartIndexing).
 	CHashMapString<int32>		mcIncluders;			//A file to the first indexed unit that included it (the job's index).
@@ -233,6 +237,10 @@ public:
 	CCPPIndex*		GetIndex(void);
 
 	void			IndexUnit(SWorkspaceIndexJob* psJob);
+	CCPP65UnitWorkspace*	TakeUnitWorkspace(void);
+	void					GiveBackUnitWorkspace(CCPP65UnitWorkspace* pcWorkspace);
+	void					KillUnitWorkspaces(void);
+	size					NumUnitWorkspaces(void);
 	bool			IsIndexedByAnother(const char* szFileName, size uiJob);
 
 	bool			SetSiteSymbols(const char* szTable, const char* szFiles, const char* szRoot);
