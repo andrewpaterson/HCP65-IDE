@@ -1066,7 +1066,7 @@ void TestBuildCommandLinePlainSeldom(void)
 
 	const char* aszSeldom[] = { "hcp65build", "-libc65", TEST_COMMAND_LINE_LIBC65, "-I", TEST_COMMAND_LINE_LIBRARIES, "-program", "Seldom", szStart.Text(), szCode.Text(),
 								"-image", "s.rom", "-size", "0x10100", "-text", "0x10000", "-region", "0xFF00,0x20000,0", "-seldom", "s3.rom", "-seldom-entry", "_Rare",
-								"-nofloats", "-no-mathtables", "-o", TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out" };
+								"-nofloats", "-no-mathtables", "-o", TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Out", "-listings", TEST_COMMAND_LINE_OUTPUT _FS_ "Seldom" _FS_ "Listing" };
 	cCommandLine.Init();
 	AssertTrue(cCommandLine.Parse((int)(sizeof(aszSeldom) / sizeof(aszSeldom[0])), aszSeldom));
 	AssertInt(BUILD_EXIT_SUCCEEDED, cCommandLine.Run(NULL));
