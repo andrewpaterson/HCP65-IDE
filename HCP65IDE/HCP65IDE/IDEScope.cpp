@@ -650,15 +650,13 @@ bool CIDEScope::FindScope(const char* szName, EIDEScope* peScope)
 {
 	size	i;
 
-	for (i = 0; i < IS_Count; i++)
+	i = FindStringInListIgnoreCase(szName, gaszIDEScopeNames, IS_Count);
+	if (i == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (szName && (StringInsensitiveCompare(szName, gaszIDEScopeNames[i]) == 0))
-		{
-			*peScope = (EIDEScope)i;
-			return true;
-		}
+		return false;
 	}
-	return false;
+	*peScope = (EIDEScope)i;
+	return true;
 }
 
 

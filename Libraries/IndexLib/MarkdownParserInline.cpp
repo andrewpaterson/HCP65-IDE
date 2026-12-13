@@ -109,6 +109,7 @@ static int FindMarkdownEntity(const char* sz, int iLength, int* piCode)
 	int		iCode;
 	int		iDigit;
 	int		iName;
+	size	uiEntity;
 
 	if ((iLength < 3) || (sz[0] != '&'))
 	{
@@ -148,15 +149,13 @@ static int FindMarkdownEntity(const char* sz, int iLength, int* piCode)
 	{
 		return 0;
 	}
-	for (iName = 0; gasMarkdownEntities[iName].szName != NULL; iName++)
+	uiEntity = FindStringInTable(&sz[1], (size)(i - 1), &gasMarkdownEntities[0].szName, sizeof(SMarkdownEntity));
+	if (uiEntity == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (((int)strlen(gasMarkdownEntities[iName].szName) == i - 1) && (memcmp(&sz[1], gasMarkdownEntities[iName].szName, i - 1) == 0))
-		{
-			*piCode = gasMarkdownEntities[iName].iCode;
-			return i + 1;
-		}
+		return 0;
 	}
-	return 0;
+	*piCode = gasMarkdownEntities[uiEntity].iCode;
+	return i + 1;
 }
 
 

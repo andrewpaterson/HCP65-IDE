@@ -619,11 +619,8 @@ bool CIDESolutions::ShowProjectProperties(void)
 	sProperties.Read(szFile.Text());
 	szLicence.Init(sProperties.szLicence);
 	szDocsSite.Init(sProperties.szDocsSite);
-	iSelected = 0;
-	for (i = 0; i < 3; i++)
-	{
-		iSelected = szLicence.Equals(aszLicences[i]) ? (int32)i : iSelected;
-	}
+	i = FindStringInList(szLicence.Text(), aszLicences, 3);
+	iSelected = (i != ARRAY_ELEMENT_NOT_FOUND) ? (int32)i : 0;
 
 	szText.Init(pcProject->GetName());
 	szText.Append(" Properties");

@@ -726,19 +726,13 @@ bool FindIDEClaudeDirectory(const char* szName, EIDEClaudeDirectory* peDirectory
 {
 	size	i;
 
-	if (szName == NULL)
+	i = FindStringInList(szName, gaszIDEClaudeDirectoryNames, ICD_NumDirectories);
+	if (i == ARRAY_ELEMENT_NOT_FOUND)
 	{
 		return false;
 	}
-	for (i = 0; i < ICD_NumDirectories; i++)
-	{
-		if (StringCompare(szName, gaszIDEClaudeDirectoryNames[i]) == 0)
-		{
-			*peDirectory = (EIDEClaudeDirectory)i;
-			return true;
-		}
-	}
-	return false;
+	*peDirectory = (EIDEClaudeDirectory)i;
+	return true;
 }
 
 

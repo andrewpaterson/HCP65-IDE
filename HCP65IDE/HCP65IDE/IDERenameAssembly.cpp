@@ -693,13 +693,10 @@ static bool MatchIDEMangledType(const char* szMangled, size uiLength, size* puiA
 	else if (strchr("vbchstijxyfde", c))
 	{
 		bResult = !szKey.Contains('*') && !szKey.Contains('&');
-		for (i = 0; bResult && gasIDEKeyScalars[i].szName; i++)
+		i = FindStringInTable(szKey.Text(), &gasIDEKeyScalars[0].szName, sizeof(gasIDEKeyScalars[0]));
+		if (bResult && (i != ARRAY_ELEMENT_NOT_FOUND))
 		{
-			if (szKey.Equals(gasIDEKeyScalars[i].szName))
-			{
-				bResult = (strchr(gasIDEKeyScalars[i].szCodes, c) != NULL);
-				break;
-			}
+			bResult = (strchr(gasIDEKeyScalars[i].szCodes, c) != NULL);
 		}
 	}
 	else

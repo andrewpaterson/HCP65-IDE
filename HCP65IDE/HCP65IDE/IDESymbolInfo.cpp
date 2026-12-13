@@ -1168,11 +1168,9 @@ bool FindIDECall(const char* szText, size uiCaret, size* puiNameStart, size* pui
 	size				uiLines;
 	size				uiEnd;
 	size				uiName;
-	size				uiLength;
 	size				i;
 	size				j;
 	int32				iAngle;
-	bool				bWord;
 	char				c;
 
 	uiStart = uiCaret;
@@ -1275,13 +1273,7 @@ bool FindIDECall(const char* szText, size uiCaret, size* puiNameStart, size* pui
 		{
 			continue;
 		}
-		bWord = false;
-		for (j = 0; j < 11; j++)
-		{
-			uiLength = strlen(aszWords[j]);
-			bWord = bWord || ((uiEnd - uiName == uiLength) && (memcmp(&szText[uiName], aszWords[j], uiLength) == 0));
-		}
-		if (bWord)
+		if (FindStringInList(&szText[uiName], uiEnd - uiName, aszWords, sizeof(aszWords) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND)
 		{
 			continue;
 		}

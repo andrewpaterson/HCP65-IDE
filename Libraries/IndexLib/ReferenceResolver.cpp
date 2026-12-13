@@ -583,20 +583,12 @@ bool CReferenceResolver::CouldBeReference(const char* szText)
 bool CReferenceResolver::IsKeyword(const char* szText)
 {
 	static const char*	aszCKeywords[] = { "restrict", "_Alignas", "_Alignof", "_Atomic", "_Bool", "_Complex", "_Generic", "_Imaginary", "_Noreturn", "_Static_assert", "_Thread_local" };
-	size				i;
 
 	if (IsCPPKeyword(szText, strlen(szText), false))
 	{
 		return true;
 	}
-	for (i = 0; i < sizeof(aszCKeywords) / sizeof(const char*); i++)
-	{
-		if (strcmp(aszCKeywords[i], szText) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindStringInList(szText, aszCKeywords, sizeof(aszCKeywords) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 

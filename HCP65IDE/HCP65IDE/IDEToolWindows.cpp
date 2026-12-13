@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/XMLWriter.h"
 #include "StandardLib/ClassDefines.h"
@@ -153,17 +154,15 @@ const char* CIDEToolWindows::GetPaneKeys(const char* szID)
 	Ptr<CCommand>	pCommand;
 	size			i;
 
-	for (i = 0; i < sizeof(gasIDEToolWindowCommands) / sizeof(gasIDEToolWindowCommands[0]); i++)
+	i = FindStringInTable(szID, &gasIDEToolWindowCommands[0].szID, sizeof(gasIDEToolWindowCommands[0]), sizeof(gasIDEToolWindowCommands) / sizeof(gasIDEToolWindowCommands[0]));
+	if (i == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (strcmp(gasIDEToolWindowCommands[i].szID, szID) == 0)
-		{
-			pCommand = mpcContent->GetCommands()->Find(gasIDEToolWindowCommands[i].szCommand);
-			if (pCommand.IsNotNull() && (pCommand->GetKeys() != NULL) && (pCommand->GetKeys()[0] != '\0'))
-			{
-				return pCommand->GetKeys();
-			}
-			return NULL;
-		}
+		return NULL;
+	}
+	pCommand = mpcContent->GetCommands()->Find(gasIDEToolWindowCommands[i].szCommand);
+	if (pCommand.IsNotNull() && (pCommand->GetKeys() != NULL) && (pCommand->GetKeys()[0] != '\0'))
+	{
+		return pCommand->GetKeys();
 	}
 	return NULL;
 }

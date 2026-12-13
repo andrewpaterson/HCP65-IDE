@@ -1443,7 +1443,7 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 	char*		sz;
 	const char*	szArgument;
 	char*		szEquals;
-	int			iPlace;
+	size		uiPlace;
 	bool		bApproved;
 
 	aszEdits.Init();
@@ -1486,12 +1486,10 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 		}
 		else if (FindIDEStepArgument(sz, "place:") && (uiOption != MAX_SIZE))
 		{
-			for (iPlace = 0; iPlace < BOP_NumPlaces; iPlace++)
+			uiPlace = FindStringInList(szEquals + 1, gaszIDEBuildPlaces, BOP_NumPlaces);
+			if (uiPlace != ARRAY_ELEMENT_NOT_FOUND)
 			{
-				if (strcmp(gaszIDEBuildPlaces[iPlace], szEquals + 1) == 0)
-				{
-					SetOptionPlace(uiOption, (EBuildOptionPlace)iPlace);
-				}
+				SetOptionPlace(uiOption, (EBuildOptionPlace)uiPlace);
 			}
 		}
 		else if ((szArgument = FindIDEStepArgument(sz, "fold:")) != NULL)

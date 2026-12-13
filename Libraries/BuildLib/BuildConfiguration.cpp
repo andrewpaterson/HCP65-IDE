@@ -278,17 +278,15 @@ const char* CBuildConfiguration::GetToolchainPlatform(EBuildToolchain eToolchain
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::FindToolchainOfPlatform(const char* szPlatform, EBuildToolchain* peToolchain)
 {
-	int	i;
+	size	i;
 
-	for (i = 0; i < BT_NumToolchains; i++)
+	i = FindStringInList(szPlatform, gaszBuildToolchainPlatforms, BT_NumToolchains);
+	if (i == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (gaszBuildToolchainPlatforms[i] && (StringCompare(szPlatform, gaszBuildToolchainPlatforms[i]) == 0))
-		{
-			*peToolchain = (EBuildToolchain)i;
-			return true;
-		}
+		return false;
 	}
-	return false;
+	*peToolchain = (EBuildToolchain)i;
+	return true;
 }
 
 
@@ -303,20 +301,18 @@ bool CBuildConfiguration::FindToolchainOfPlatform(const char* szPlatform, EBuild
 //////////////////////////////////////////////////////////////////////////
 void CBuildConfiguration::CurrentName(const char* szName, CChars* pszDest)
 {
-	int			i;
+	size		i;
 	const char*	szPlatform;
 
 	szPlatform = szName ? FindVcxPlatform(szName) : NULL;
 	if (szPlatform)
 	{
-		for (i = 0; i < BT_NumToolchains; i++)
+		i = FindStringInListIgnoreCase(szPlatform, gaszBuildToolchainNames, BT_NumToolchains);
+		if ((i != ARRAY_ELEMENT_NOT_FOUND) && gaszBuildToolchainPlatforms[i])
 		{
-			if (gaszBuildToolchainPlatforms[i] && (StringInsensitiveCompare(szPlatform, gaszBuildToolchainNames[i]) == 0))
-			{
-				pszDest->Append(szName, (size)(szPlatform - szName));
-				pszDest->Append(gaszBuildToolchainPlatforms[i]);
-				return;
-			}
+			pszDest->Append(szName, (size)(szPlatform - szName));
+			pszDest->Append(gaszBuildToolchainPlatforms[i]);
+			return;
 		}
 	}
 	pszDest->Append(szName ? szName : "");
@@ -330,17 +326,15 @@ void CBuildConfiguration::CurrentName(const char* szName, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 bool CBuildConfiguration::FindToolchain(const char* szName, EBuildToolchain* peToolchain)
 {
-	int	i;
+	size	i;
 
-	for (i = 0; i < BT_NumToolchains; i++)
+	i = FindStringInListIgnoreCase(szName, gaszBuildToolchainNames, BT_NumToolchains);
+	if (i == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringInsensitiveCompare(szName, gaszBuildToolchainNames[i]) == 0)
-		{
-			*peToolchain = (EBuildToolchain)i;
-			return true;
-		}
+		return false;
 	}
-	return false;
+	*peToolchain = (EBuildToolchain)i;
+	return true;
 }
 
 

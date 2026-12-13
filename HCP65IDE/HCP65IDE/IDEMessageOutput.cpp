@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/ArrayChars.h"
 #include "StandardLib/Objects.h"
@@ -489,14 +490,8 @@ const char* CIDEMessageOutput::SkipKind(const char* szMessage)
 	static const char*	aszKinds[] = { "fatal error: ", "error: ", "Error: ", "warning: ", "Warning: ", "note: " };
 	size				i;
 
-	for (i = 0; i < sizeof(aszKinds) / sizeof(aszKinds[0]); i++)
-	{
-		if (strncmp(szMessage, aszKinds[i], strlen(aszKinds[i])) == 0)
-		{
-			return szMessage + strlen(aszKinds[i]);
-		}
-	}
-	return szMessage;
+	i = FindPrefixInList(szMessage, aszKinds, sizeof(aszKinds) / sizeof(aszKinds[0]));
+	return (i != ARRAY_ELEMENT_NOT_FOUND) ? szMessage + strlen(aszKinds[i]) : szMessage;
 }
 
 
@@ -575,7 +570,6 @@ bool CIDEMessageOutput::ParseColonPlace(const char* szLine, CChars* pszFile, int
 	const char*	sz;
 	int32		iLine;
 	int32		iColumn;
-	size		i;
 
 	for (szColon = strchr(szLine, ':'); szColon != NULL; szColon = strchr(szColon + 1, ':'))
 	{
@@ -603,18 +597,15 @@ bool CIDEMessageOutput::ParseColonPlace(const char* szLine, CChars* pszFile, int
 			continue;
 		}
 		sz++;
-		for (i = 0; aszKinds[i] != NULL; i++)
+		if (FindPrefixInList(sz, aszKinds) == ARRAY_ELEMENT_NOT_FOUND)
 		{
-			if (strncmp(sz, aszKinds[i], strlen(aszKinds[i])) == 0)
-			{
-				pszFile->AppendSubString(szLine, 0, (size)(szColon - szLine));
-				*piLine = iLine;
-				*piColumn = (iColumn > 0) ? iColumn : 1;
-				*pszMessage = sz;
-				return true;
-			}
+			return false;
 		}
-		return false;
+		pszFile->AppendSubString(szLine, 0, (size)(szColon - szLine));
+		*piLine = iLine;
+		*piColumn = (iColumn > 0) ? iColumn : 1;
+		*pszMessage = sz;
+		return true;
 	}
 	return false;
 }

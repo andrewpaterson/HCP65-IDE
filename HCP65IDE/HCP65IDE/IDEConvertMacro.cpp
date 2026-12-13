@@ -1241,13 +1241,10 @@ static bool NextIDEBodyToken(const char* szBody, size* puiAt, CChars* pszToken)
 	}
 	else
 	{
-		for (i = 0; i < sizeof(aszOperators) / sizeof(aszOperators[0]); i++)
+		i = FindPrefixInList(&szBody[p], aszOperators, sizeof(aszOperators) / sizeof(aszOperators[0]));
+		if (i != ARRAY_ELEMENT_NOT_FOUND)
 		{
-			if (strncmp(&szBody[p], aszOperators[i], strlen(aszOperators[i])) == 0)
-			{
-				uiEnd = p + strlen(aszOperators[i]);
-				break;
-			}
+			uiEnd = p + strlen(aszOperators[i]);
 		}
 	}
 	pszToken->AppendSubString(szBody, p, uiEnd);

@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/FatImageFile.h"
@@ -1690,12 +1691,10 @@ bool CIDEDebugging::ScriptWaitdelay(const char* szArgument)
 	{
 		return WaitScriptTime((getenv("HCP65_IDE_EDITS_DELAY") ? atoi(getenv("HCP65_IDE_EDITS_DELAY")) : 0) + IDE_DELAY_MARGIN);
 	}
-	for (i = 0; i < sizeof(asDelays) / sizeof(SDelay); i++)
+	i = FindStringInTable(szArgument, &asDelays[0].szName, sizeof(SDelay), sizeof(asDelays) / sizeof(SDelay));
+	if (i != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (strcmp(szArgument, asDelays[i].szName) == 0)
-		{
-			return WaitScriptTime(asDelays[i].iMilliseconds + IDE_DELAY_MARGIN);
-		}
+		return WaitScriptTime(asDelays[i].iMilliseconds + IDE_DELAY_MARGIN);
 	}
 	return SayMalformedStep("waitdelay:<tip|caretusages|userfile|recent|navigation|bookmarks|doubleclick|recolour|edits>", szArgument);
 }
@@ -1831,13 +1830,11 @@ bool CIDEDebugging::ScriptProfilersort(const char* szArgument)
 	static const char*	aszSorts[IPS_NumSorts] = { "name", "own", "total", "calls" };
 	size				i;
 
-	for (i = 0; i < IPS_NumSorts; i++)
+	i = FindStringInList(szArgument, aszSorts, IPS_NumSorts);
+	if (i != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringCompare(szArgument, aszSorts[i]) == 0)
-		{
-			mpcContent->GetProfiler()->Sort((EIDEProfilerSort)i);
-			return true;
-		}
+		mpcContent->GetProfiler()->Sort((EIDEProfilerSort)i);
+		return true;
 	}
 	return SayMalformedStep("profilersort:<name|own|total|calls>", szArgument);
 }

@@ -817,16 +817,10 @@ const char* CIDEMarkdownPreview::GetLayoutName(EIDEPreviewLayout eLayout)
 //////////////////////////////////////////////////////////////////////////
 EIDEPreviewLayout CIDEMarkdownPreview::FindLayout(const char* szName)
 {
-	int	i;
+	size	i;
 
-	for (i = 0; i < IPL_Count; i++)
-	{
-		if (szName && (StringCompare(szName, gaszPreviewLayoutNames[i]) == 0))
-		{
-			return (EIDEPreviewLayout)i;
-		}
-	}
-	return IPL_Count;
+	i = FindStringInList(szName, gaszPreviewLayoutNames, IPL_Count);
+	return (i != ARRAY_ELEMENT_NOT_FOUND) ? (EIDEPreviewLayout)i : IPL_Count;
 }
 
 
