@@ -39,6 +39,51 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two step places by line.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDEStepPlaceLines(const void* pvLeft, const void* pvRight)
+{
+	int32	iLeft;
+	int32	iRight;
+
+	iLeft = ((SIDEStepPlace*)pvLeft)->iLine;
+	iRight = ((SIDEStepPlace*)pvRight)->iLine;
+	return (iLeft < iRight) ? -1 : ((iLeft > iRight) ? 1 : 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two bookmarks, by their indices, in the list's order: by file (its name,
+// then all of its path), then by line (pvContext is the bookmarks).
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDEBookmarksListed(const void* pvLeft, const void* pvRight, void* pvContext)
+{
+	CArrayIDEBookmarks*	pasBookmarks;
+	SIDEBookmark*		psLeft;
+	SIDEBookmark*		psRight;
+	int					iCompare;
+
+	pasBookmarks = (CArrayIDEBookmarks*)pvContext;
+	psLeft = pasBookmarks->Get((size)*((int*)pvLeft));
+	psRight = pasBookmarks->Get((size)*((int*)pvRight));
+	iCompare = StringInsensitiveCompare(FindPathFileName(psLeft->szFile.Text()), FindPathFileName(psRight->szFile.Text()));
+	if (iCompare == 0)
+	{
+		iCompare = StringCompare(psLeft->szFile.Text(), psRight->szFile.Text());
+	}
+	if (iCompare == 0)
+	{
+		iCompare = (psLeft->iLine < psRight->iLine) ? -1 : ((psLeft->iLine > psRight->iLine) ? 1 : 0);
+	}
+	return iCompare;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEBookmarks::Init(CIDEContent* pcContent)
@@ -450,7 +495,6 @@ bool CIDEBookmarks::Step(bool bNext)
 	SIDEStepPlace		sPlace;
 	SIDELocation		sLocation;
 	size				i;
-	size				j;
 	int32				iFound;
 	int					iLine;
 	int					iColumn;
@@ -471,12 +515,10 @@ bool CIDEBookmarks::Step(bool bNext)
 			sPlace.iLine = masBookmarks.Get(i)->iLine;
 			sPlace.iColumn = 0;
 			sPlace.iEndColumn = MAX_INT32;
-			for (j = 0; (j < asPlaces.NumElements()) && (asPlaces.Get(j)->iLine < sPlace.iLine); j++)
-			{
-			}
-			asPlaces.InsertAt(&sPlace, j);
+			asPlaces.Add(&sPlace);
 		}
 	}
+	asPlaces.QuickSort(&CompareIDEStepPlaceLines);
 	iFound = FindIDEStepPlace(&asPlaces, iLine, iColumn, bNext, true);
 	psPlace = (iFound >= 0) ? asPlaces.Get((size)iFound) : NULL;
 	bResult = false;
@@ -803,7 +845,6 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 	Ptr<CTreeContainer>	pTree;
 	CIDEFileLines		cLines;
 	SIDEBookmark*		psBookmark;
-	SIDEBookmark*		psOther;
 	CChars				szText;
 	CChars				szListed;
 	size				i;
@@ -813,33 +854,19 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 	int64				iSelectedData;
 	int32				iRoot;
 	int32				iFile;
-	int					iCompare;
 
 	if (mpPane.IsNull())
 	{
 		return;
 	}
 
-	//By file (its name, then all of its path), then by line: before the first already listed that is after it.
+	//By file (its name, then all of its path), then by line; those alike in the order they were made.
 	maiListed.ReInit();
 	for (i = 0; i < masBookmarks.NumElements(); i++)
 	{
-		psBookmark = masBookmarks.Get(i);
-		for (j = 0; j < maiListed.NumElements(); j++)
-		{
-			psOther = masBookmarks.Get((size)maiListed.GetValue(j));
-			iCompare = StringInsensitiveCompare(FindPathFileName(psBookmark->szFile.Text()), FindPathFileName(psOther->szFile.Text()));
-			if (iCompare == 0)
-			{
-				iCompare = StringCompare(psBookmark->szFile.Text(), psOther->szFile.Text());
-			}
-			if ((iCompare < 0) || ((iCompare == 0) && (psBookmark->iLine < psOther->iLine)))
-			{
-				break;
-			}
-		}
-		maiListed.InsertAt((int)i, j);
+		maiListed.Add((int)i);
 	}
+	maiListed.TimSort(&CompareIDEBookmarksListed, &masBookmarks);
 
 	//A bookmark added, removed or moved: what was excluded or removed is listed again.
 	szListed.Init();

@@ -2080,7 +2080,6 @@ void SIDEFunctionMove::Kill(void)
 
 
 #define IDE_MOVE_COMPLETIONS			12
-#define IDE_MOVE_COMPLETION_TAKEN	(-2147483647 - 1)
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -3062,6 +3061,31 @@ void CIDEMoveClass::AppendHeaderText(const char* szPath, CChars* pszDest)
 }
 
 
+//A header Move to File's field could mean: its path's index and how well it matches.
+struct SIDEHeaderMatch
+{
+	size	uiPath;
+	int32	iScore;
+};
+typedef CArrayTemplate<SIDEHeaderMatch>	CArrayIDEHeaderMatches;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two header matches, the better first.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDEHeaderMatches(const void* pvLeft, const void* pvRight)
+{
+	int32	iLeft;
+	int32	iRight;
+
+	iLeft = ((SIDEHeaderMatch*)pvLeft)->iScore;
+	iRight = ((SIDEHeaderMatch*)pvRight)->iScore;
+	return (iLeft > iRight) ? -1 : ((iLeft < iRight) ? 1 : 0);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Move to File's field was typed in: the solution's headers that what is
@@ -3074,15 +3098,15 @@ void CIDEMoveClass::HeaderTyped(CTextField* pcField)
 	CIDECodeModel*	pcModel;
 	CNameMatcher	cMatcher;
 	SNameMatch		sMatch;
-	CArrayChars		aszPaths;
-	CArrayInt		aiScores;
+	CArrayChars				aszPaths;
+	CArrayIDEHeaderMatches	asMatches;
+	SIDEHeaderMatch*		psMatch;
 	CArrayChars		aszTexts;
 	CArrayChars		aszNotes;
 	CFileUtil		cFileUtil;
 	CChars			szName;
 	CChars			szFolder;
 	const char*		szPath;
-	size			uiBest;
 	size			i;
 
 	aszTexts.Init();
@@ -3092,42 +3116,34 @@ void CIDEMoveClass::HeaderTyped(CTextField* pcField)
 		pcModel = mpcContent->GetCodeModel();
 		cMatcher.Init(pcField->GetText());
 		aszPaths.Init();
-		aiScores.Init();
+		asMatches.Init();
 		for (i = 0; i < pcModel->NumProjectFiles(); i++)
 		{
 			szPath = pcModel->GetProjectFile(i);
 			if (IsSourceHeaderFile(szPath) && !aszPaths.Contains(szPath) && cMatcher.MatchPath(szPath, &sMatch))
 			{
 				aszPaths.Add(szPath);
-				aiScores.Add((int)sMatch.iScore);
+				psMatch = asMatches.Add();
+				psMatch->uiPath = aszPaths.NumElements() - 1;
+				psMatch->iScore = (int32)sMatch.iScore;
 			}
 		}
-		while (aszTexts.NumElements() < IDE_MOVE_COMPLETIONS)
+		//The best first; those that match alike in the solution's order.
+		asMatches.TimSort(&CompareIDEHeaderMatches);
+		for (i = 0; (i < asMatches.NumElements()) && (i < IDE_MOVE_COMPLETIONS); i++)
 		{
-			uiBest = MAX_SIZE;
-			for (i = 0; i < aiScores.NumElements(); i++)
-			{
-				if ((aiScores.GetValue(i) != IDE_MOVE_COMPLETION_TAKEN) && ((uiBest == MAX_SIZE) || (aiScores.GetValue(i) > aiScores.GetValue(uiBest))))
-				{
-					uiBest = i;
-				}
-			}
-			if (uiBest == MAX_SIZE)
-			{
-				break;
-			}
-			*aiScores.Get(uiBest) = IDE_MOVE_COMPLETION_TAKEN;
+			szPath = aszPaths.GetText(asMatches.Get(i)->uiPath);
 			szName.Init();
-			AppendHeaderText(aszPaths.GetText(uiBest), &szName);
+			AppendHeaderText(szPath, &szName);
 			aszTexts.Add(szName.Text());
 			szName.Clear();
 			szFolder.Init();
-			cFileUtil.SplitPath(aszPaths.GetText(uiBest), &szName, &szFolder);
+			cFileUtil.SplitPath(szPath, &szName, &szFolder);
 			aszNotes.Add(szFolder.Text());
 			szFolder.Kill();
 			szName.Kill();
 		}
-		aiScores.Kill();
+		asMatches.Kill();
 		aszPaths.Kill();
 		cMatcher.Kill();
 		if ((aszTexts.NumElements() == 1) && aszTexts.Get(0)->EqualsIgnoreCase(pcField->GetText()))

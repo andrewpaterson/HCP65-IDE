@@ -27,6 +27,24 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two bodies by where they are (pvContext is the index).
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareEnumFactBodies(const void* pvLeft, const void* pvRight, void* pvContext)
+{
+	CCPPIndex*		pcIndex;
+	SCPPIndexBody*	psLeft;
+	SCPPIndexBody*	psRight;
+
+	pcIndex = (CCPPIndex*)pvContext;
+	psLeft = pcIndex->GetBodies()->GetBody((size)*((int*)pvLeft));
+	psRight = pcIndex->GetBodies()->GetBody((size)*((int*)pvRight));
+	return CAnalysis::ComparePlaces(pcIndex->GetFileName(psLeft->uiFile), psLeft->iLine, psLeft->iColumn, pcIndex->GetFileName(psRight->uiFile), psRight->iLine, psRight->iColumn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CEnumFactScatter::GetName(void)
@@ -203,11 +221,8 @@ void CEnumFactScatter::Report(int32 iEnum, CArrayInt* paiBodies)
 	CCPPIndexSymbol*	pcEnum;
 	SCPPIndexLocation*	psDefinition;
 	SCPPIndexBody*		psBody;
-	SCPPIndexBody*		psOther;
 	CChars				szMessage;
 	size				i;
-	size				j;
-	int32				iBody;
 
 	if ((paiBodies->NumElements() < ENUM_FACT_SCATTER_MINIMUM_FUNCTIONS))
 	{
@@ -225,21 +240,7 @@ void CEnumFactScatter::Report(int32 iEnum, CArrayInt* paiBodies)
 		return;
 	}
 
-	for (i = 1; i < paiBodies->NumElements(); i++)
-	{
-		iBody = paiBodies->GetValue(i);
-		psBody = pcIndex->GetBodies()->GetBody((size)iBody);
-		for (j = i; j > 0; j--)
-		{
-			psOther = pcIndex->GetBodies()->GetBody((size)paiBodies->GetValue(j - 1));
-			if (CAnalysis::ComparePlaces(pcIndex->GetFileName(psBody->uiFile), psBody->iLine, psBody->iColumn, pcIndex->GetFileName(psOther->uiFile), psOther->iLine, psOther->iColumn) >= 0)
-			{
-				break;
-			}
-			paiBodies->SetValue(j, paiBodies->GetValue(j - 1));
-		}
-		paiBodies->SetValue(j, iBody);
-	}
+	paiBodies->TimSort(&CompareEnumFactBodies, pcIndex);
 
 	szMessage.Init(pcEnum->mszKey.Text());
 	szMessage.Append(" has facts of its values written in ");

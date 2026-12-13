@@ -27,6 +27,24 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Groups by score, most first (pvContext is the scores, by group).
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareDuplicateGroupScores(const void* pvLeft, const void* pvRight, void* pvContext)
+{
+	int*	aiScores;
+	int		iLeft;
+	int		iRight;
+
+	aiScores = (int*)pvContext;
+	iLeft = aiScores[*((int*)pvLeft)];
+	iRight = aiScores[*((int*)pvRight)];
+	return (iLeft > iRight) ? -1 : ((iLeft < iRight) ? 1 : 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 static int CompareDuplicateWindows(const void* pvLeft, const void* pvRight)
@@ -652,8 +670,6 @@ void CDuplicatedCode::DropOverlapping(void)
 	int32				iFirst;
 	int32				iLast;
 	int32				iTokens;
-	int					iGroup;
-	int					iMoved;
 	bool				bOverlaps;
 
 	aiOrder.Init();
@@ -668,16 +684,10 @@ void CDuplicatedCode::DropOverlapping(void)
 		{
 			continue;
 		}
-		//Insertion by score, most first; groups of one score kept in their order.
-		iGroup = (int)i;
-		aiOrder.Add(iGroup);
-		for (j = aiOrder.NumElements() - 1; (j > 0) && (aiScores.GetValue((size)aiOrder.GetValue(j - 1)) < aiScores.GetValue(i)); j--)
-		{
-			iMoved = aiOrder.GetValue(j - 1);
-			aiOrder.SetValue(j, iMoved);
-			aiOrder.SetValue(j - 1, iGroup);
-		}
+		aiOrder.Add((int)i);
 	}
+	//By score, most first; groups of one score kept in their order.
+	aiOrder.TimSort(&CompareDuplicateGroupScores, aiScores.GetData());
 
 	aaiTaken.Init();
 	aaiTaken.GrowToAtLeastNumElements(mpcBodies->NumBodies(), false);

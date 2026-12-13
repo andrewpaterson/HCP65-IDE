@@ -36,6 +36,54 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 static const char* gaszIDEProfilerSorts[IPS_NumSorts] = { "Sort by Name", "Sort by Own Cycles", "Sort by Total Cycles", "Sort by Calls" };
 
 
+//A row of the functions' tab as FillFunctions sorts them: its label and the number it is sorted by.
+struct SIDEProfileRow
+{
+	const char*	szLabel;
+	uint64		ulliKey;
+};
+typedef CArrayTemplate<SIDEProfileRow>	CArrayIDEProfileRows;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two rows of the functions' tab: the greater number first, a tie by name.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDEProfileRows(const void* pvLeft, const void* pvRight)
+{
+	SIDEProfileRow*	psLeft;
+	SIDEProfileRow*	psRight;
+
+	psLeft = (SIDEProfileRow*)pvLeft;
+	psRight = (SIDEProfileRow*)pvRight;
+	if (psLeft->ulliKey != psRight->ulliKey)
+	{
+		return (psLeft->ulliKey > psRight->ulliKey) ? -1 : 1;
+	}
+	return StringCompare(psLeft->szLabel, psRight->szLabel);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two call tree nodes, by their numbers: the most cycles first (pvContext is
+// the profile).
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDEProfileTreeNodes(const void* pvLeft, const void* pvRight, void* pvContext)
+{
+	CAsmProfile*	pcProfile;
+	uint64			ulliLeft;
+	uint64			ulliRight;
+
+	pcProfile = (CAsmProfile*)pvContext;
+	ulliLeft = pcProfile->GetTreeNode((uint32)*((int*)pvLeft))->ulliCycles;
+	ulliRight = pcProfile->GetTreeNode((uint32)*((int*)pvRight))->ulliCycles;
+	return (ulliLeft > ulliRight) ? -1 : ((ulliLeft < ulliRight) ? 1 : 0);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -319,16 +367,12 @@ bool CIDEProfiler::ShowProfile(void)
 void CIDEProfiler::FillFunctions(void)
 {
 	CArrayChars				aszLabels;
-	CArrayInt				aiOrder;
+	CArrayIDEProfileRows	asRows;
+	SIDEProfileRow*			psRow;
 	SAsmFunctionProfile*	psA;
-	SAsmFunctionProfile*	psB;
 	CChars					sz;
 	size					i;
-	size					j;
 	int32					iNode;
-	uint64					ulliA;
-	uint64					ulliB;
-	bool					bBefore;
 
 	mpFunctions->GetTree()->RemoveAllNodes();
 	maszLabels.ReInit();
@@ -339,38 +383,27 @@ void CIDEProfiler::FillFunctions(void)
 	aszLabels.Init();
 	mcProfile.GetLabels(&aszLabels);
 
-	//An insertion sort: profiles have hundreds of functions, not millions.
-	aiOrder.Init();
+	//Each function's number looked up once, then sorted.
+	asRows.Init();
 	for (i = 0; i < aszLabels.NumElements(); i++)
 	{
 		psA = mcProfile.Get(aszLabels.GetText(i));
-		for (j = 0; j < aiOrder.NumElements(); j++)
+		psRow = asRows.Add();
+		psRow->szLabel = aszLabels.GetText(i);
+		switch (meSort)
 		{
-			psB = mcProfile.Get(aszLabels.GetText((size)aiOrder.GetValue(j)));
-			switch (meSort)
-			{
-			case IPS_OwnCycles:		ulliA = psA->ulliCycles;		ulliB = psB->ulliCycles;		break;
-			case IPS_TotalCycles:	ulliA = psA->ulliTotalCycles;	ulliB = psB->ulliTotalCycles;	break;
-			case IPS_Calls:			ulliA = psA->ulliCalls;			ulliB = psB->ulliCalls;			break;
-			default:				ulliA = 0;						ulliB = 0;						break;
-			}
-			bBefore = (ulliA > ulliB);
-			if ((ulliA == ulliB) && (StringCompare(aszLabels.GetText(i), aszLabels.GetText((size)aiOrder.GetValue(j))) < 0))
-			{
-				bBefore = true;
-			}
-			if (bBefore)
-			{
-				break;
-			}
+		case IPS_OwnCycles:		psRow->ulliKey = psA->ulliCycles;		break;
+		case IPS_TotalCycles:	psRow->ulliKey = psA->ulliTotalCycles;	break;
+		case IPS_Calls:			psRow->ulliKey = psA->ulliCalls;		break;
+		default:				psRow->ulliKey = 0;						break;
 		}
-		aiOrder.InsertAt((int)i, j);
 	}
-	for (i = 0; i < aiOrder.NumElements(); i++)
+	asRows.QuickSort(&CompareIDEProfileRows);
+	for (i = 0; i < asRows.NumElements(); i++)
 	{
-		maszLabels.Add(aszLabels.GetText((size)aiOrder.GetValue(i)));
+		maszLabels.Add(asRows.Get(i)->szLabel);
 	}
-	aiOrder.Kill();
+	asRows.Kill();
 	aszLabels.Kill();
 
 	sz.Init();
@@ -434,10 +467,8 @@ void CIDEProfiler::AddTreeChildren(int32 iNode, uint32 uiProfileNode)
 {
 	CArrayInt				aiChildren;
 	SAsmCallTreeNode*		psChild;
-	SAsmCallTreeNode*		psOther;
 	int32					iChild;
 	size					i;
-	size					j;
 	int32					iAdded;
 	CChars					sz;
 	const char*				szLabel;
@@ -450,16 +481,10 @@ void CIDEProfiler::AddTreeChildren(int32 iNode, uint32 uiProfileNode)
 		{
 			continue;
 		}
-		for (j = 0; j < aiChildren.NumElements(); j++)
-		{
-			psOther = mcProfile.GetTreeNode((uint32)aiChildren.GetValue(j));
-			if (psChild->ulliCycles > psOther->ulliCycles)
-			{
-				break;
-			}
-		}
-		aiChildren.InsertAt(iChild, j);
+		aiChildren.Add(iChild);
 	}
+	//Stable: children of one number keep the profile's order.
+	aiChildren.TimSort(&CompareIDEProfileTreeNodes, &mcProfile);
 
 	sz.Init();
 	for (i = 0; i < aiChildren.NumElements(); i++)

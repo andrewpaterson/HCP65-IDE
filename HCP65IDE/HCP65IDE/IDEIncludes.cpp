@@ -700,6 +700,37 @@ void CIDEIncludes::AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, 
 }
 
 
+//What CompareIDEDependants is given: each dependant's place in the solution's files, and its header.
+struct SIDEDependantsOrder
+{
+	CArrayInt*		paiFiles;
+	CArrayChars*	paszHeaders;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two dependants, by their indices: by where the solution lists their files,
+// then by their headers' names (pvContext is an SIDEDependantsOrder).
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDEDependants(const void* pvLeft, const void* pvRight, void* pvContext)
+{
+	SIDEDependantsOrder*	psOrder;
+	int						iLeft;
+	int						iRight;
+
+	psOrder = (SIDEDependantsOrder*)pvContext;
+	iLeft = *((int*)pvLeft);
+	iRight = *((int*)pvRight);
+	if (psOrder->paiFiles->GetValue(iLeft) != psOrder->paiFiles->GetValue(iRight))
+	{
+		return (psOrder->paiFiles->GetValue(iLeft) < psOrder->paiFiles->GetValue(iRight)) ? -1 : 1;
+	}
+	return StringInsensitiveCompare(psOrder->paszHeaders->GetText(iLeft), psOrder->paszHeaders->GetText(iRight));
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The files given #includes, in an order that is always the same: as
@@ -709,46 +740,46 @@ void CIDEIncludes::AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, 
 //////////////////////////////////////////////////////////////////////////
 void CIDEIncludes::SortDependants(SIDEIncludePlan* psPlan)
 {
-	CIDECodeModel*	pcModel;
-	CArrayInt		aiOrder;
-	CChars			szSwap;
-	size			uiFile;
-	size			i;
-	size			j;
-	int				iSwap;
-	bool			bAfter;
+	CIDECodeModel*			pcModel;
+	CArrayInt				aiFiles;
+	CArrayInt				aiOrder;
+	CArrayChars				aszDependants;
+	CArrayChars				aszHeaders;
+	SIDEDependantsOrder		sOrder;
+	size					uiFile;
+	size					i;
 
 	pcModel = mpcContent->GetCodeModel();
+	aiFiles.Init();
 	aiOrder.Init();
 	for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
 	{
-		for (uiFile = 0; (uiFile < pcModel->NumProjectFiles()) && (StringInsensitiveCompare(pcModel->GetProjectFile(uiFile), psPlan->aszDependants.GetText(i)) != 0); uiFile++)
-		{
-		}
-		aiOrder.Add((int)uiFile);
+		//One no project has after all those they have.
+		uiFile = pcModel->FindProjectFileIndex(psPlan->aszDependants.GetText(i));
+		aiFiles.Add((int)((uiFile == MAX_SIZE) ? pcModel->NumProjectFiles() : uiFile));
+		aiOrder.Add((int)i);
 	}
-	for (i = 1; i < aiOrder.NumElements(); i++)
+	//Stable: a file's two needs of one header keep their order.
+	sOrder.paiFiles = &aiFiles;
+	sOrder.paszHeaders = &psPlan->aszDependantHeaders;
+	aiOrder.TimSort(&CompareIDEDependants, &sOrder);
+	aszDependants.Init();
+	aszHeaders.Init();
+	for (i = 0; i < aiOrder.NumElements(); i++)
 	{
-		for (j = i; j > 0; j--)
-		{
-			bAfter = (aiOrder.GetValue(j - 1) > aiOrder.GetValue(j)) ||
-					 ((aiOrder.GetValue(j - 1) == aiOrder.GetValue(j)) && (StringInsensitiveCompare(psPlan->aszDependantHeaders.GetText(j - 1), psPlan->aszDependantHeaders.GetText(j)) > 0));
-			if (!bAfter)
-			{
-				break;
-			}
-			iSwap = aiOrder.GetValue(j - 1);
-			*aiOrder.Get(j - 1) = aiOrder.GetValue(j);
-			*aiOrder.Get(j) = iSwap;
-			szSwap.Init(psPlan->aszDependants.GetText(j - 1));
-			psPlan->aszDependants.Get(j - 1)->Set(psPlan->aszDependants.GetText(j));
-			psPlan->aszDependants.Get(j)->Set(szSwap);
-			szSwap.Set(psPlan->aszDependantHeaders.GetText(j - 1));
-			psPlan->aszDependantHeaders.Get(j - 1)->Set(psPlan->aszDependantHeaders.GetText(j));
-			psPlan->aszDependantHeaders.Get(j)->Set(szSwap);
-			szSwap.Kill();
-		}
+		aszDependants.Add(psPlan->aszDependants.GetText((size)aiOrder.GetValue(i)));
+		aszHeaders.Add(psPlan->aszDependantHeaders.GetText((size)aiOrder.GetValue(i)));
 	}
+	psPlan->aszDependants.ReInit();
+	psPlan->aszDependantHeaders.ReInit();
+	for (i = 0; i < aiOrder.NumElements(); i++)
+	{
+		psPlan->aszDependants.Add(aszDependants.GetText(i));
+		psPlan->aszDependantHeaders.Add(aszHeaders.GetText(i));
+	}
+	aszHeaders.Kill();
+	aszDependants.Kill();
+	aiFiles.Kill();
 	aiOrder.Kill();
 }
 

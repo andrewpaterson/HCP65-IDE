@@ -143,7 +143,7 @@ static const SIDEUsageType* GetIDEUsageType(SIDELocation* psLocation)
 // then by line and column.
 //
 //////////////////////////////////////////////////////////////////////////
-static int __cdecl CompareIDEUsages(const void* pv1, const void* pv2)
+static int CompareIDEUsages(const void* pv1, const void* pv2)
 {
 	SIDELocation*	ps1;
 	SIDELocation*	ps2;
@@ -174,7 +174,7 @@ static int __cdecl CompareIDEUsages(const void* pv1, const void* pv2)
 // on, then as the usages were found.
 //
 //////////////////////////////////////////////////////////////////////////
-static int __cdecl CompareIDEUsageRows(const void* pv1, const void* pv2)
+static int CompareIDEUsageRows(const void* pv1, const void* pv2)
 {
 	SIDEUsageRow*	ps1;
 	SIDEUsageRow*	ps2;
@@ -559,7 +559,7 @@ bool CIDEUsages::FindAt(const char* szFileName, int iLine, int iColumn, bool bDe
 		}
 	}
 	KillIDELocations(&asLocations);
-	qsort(psDest->asUsages.GetData(), psDest->asUsages.NumElements(), sizeof(SIDEUsage), CompareIDEUsages);
+	psDest->asUsages.QuickSort(&CompareIDEUsages);
 	return true;
 }
 
@@ -793,7 +793,7 @@ void CIDEUsages::ShowUsages(bool bKeepSelected)
 		psRow->bShown = false;
 	}
 	uiRows = asRows.NumElements();
-	qsort(asRows.GetData(), uiRows, sizeof(SIDEUsageRow), CompareIDEUsageRows);
+	asRows.QuickSort(&CompareIDEUsageRows);
 
 	//Until every file is indexed some may be missing.
 	szText.Init();

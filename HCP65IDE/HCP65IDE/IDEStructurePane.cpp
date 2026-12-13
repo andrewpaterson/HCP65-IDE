@@ -188,6 +188,21 @@ void CIDEStructurePane::Rebuild(CIDEOutline* pcOutline)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two outline entries, by their indices, by name without case (pvContext is
+// the outline).
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDEOutlineEntryNames(const void* pvLeft, const void* pvRight, void* pvContext)
+{
+	CIDEOutline*	pcOutline;
+
+	pcOutline = (CIDEOutline*)pvContext;
+	return StringInsensitiveCompare(pcOutline->Get((size)*((int*)pvLeft))->szName.Text(), pcOutline->Get((size)*((int*)pvRight))->szName.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A node under iParentNode for each entry that is in entry iParentEntry
 // (-1 for those in nothing), in the file's order or by name, and under
 // each the entries in it.  The entries in an entry follow it, deeper than
@@ -201,7 +216,6 @@ void CIDEStructurePane::AddEntries(CIDEOutline* pcOutline, int32 iParentEntry, i
 	CArrayInt			aiChildren;
 	CChars				szText;
 	size				i;
-	size				j;
 	int32				iDepth;
 	int32				iNode;
 	int					iChild;
@@ -221,19 +235,12 @@ void CIDEStructurePane::AddEntries(CIDEOutline* pcOutline, int32 iParentEntry, i
 			continue;
 		}
 
-		//By name: before the first already there whose name is after its own.
-		j = aiChildren.NumElements();
-		if (mbSortByName)
-		{
-			for (j = 0; j < aiChildren.NumElements(); j++)
-			{
-				if (StringInsensitiveCompare(psEntry->szName.Text(), pcOutline->Get((size)aiChildren.GetValue(j))->szName.Text()) < 0)
-				{
-					break;
-				}
-			}
-		}
-		aiChildren.InsertAt((int)i, j);
+		aiChildren.Add((int)i);
+	}
+	if (mbSortByName)
+	{
+		//Stable: entries of one name (overloads) keep the file's order.
+		aiChildren.TimSort(&CompareIDEOutlineEntryNames, pcOutline);
 	}
 
 	for (i = 0; i < aiChildren.NumElements(); i++)

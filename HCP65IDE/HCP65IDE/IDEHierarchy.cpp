@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/TimSort.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
@@ -966,6 +967,21 @@ static bool IsIDECallBefore(SIDECallRelation* psLeft, SIDECallRelation* psRight)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two functions, each with a call, by their first calls (IsIDECallBefore).
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDECallRelations(const void* pvLeft, const void* pvRight)
+{
+	if (IsIDECallBefore((SIDECallRelation*)pvLeft, (SIDECallRelation*)pvRight))
+	{
+		return -1;
+	}
+	return IsIDECallBefore((SIDECallRelation*)pvRight, (SIDECallRelation*)pvLeft) ? 1 : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Call Hierarchy: the rows under the function of the row iNode, found
 // now: the functions that call it (or that it calls), each with how many
 // calls after its name, and the first of them to go to.  Their own rows
@@ -1133,15 +1149,22 @@ void CIDEHierarchy::AddCallRows(Ptr<CIDEHierarchySearch> pSearch, int32 iNode, C
 	SIDEHierarchyNode*	psNode;
 	SIDELocation*		psCall;
 	size				i;
-	size				j;
+	size				uiRun;
 	int32				iAncestor;
 	bool				bOver;
 
-	for (i = 1; i < pasRelations->NumElements(); i++)
+	//By first call, those alike in the order they are.  One without a call stays where it is, and the others aren't
+	//moved past it: each run between them is sorted.
+	uiRun = 0;
+	for (i = 0; i <= pasRelations->NumElements(); i++)
 	{
-		for (j = i; (j > 0) && IsIDECallBefore(pasRelations->Get(j), pasRelations->Get(j - 1)); j--)
+		if ((i == pasRelations->NumElements()) || (pasRelations->Get(i)->asCalls.NumElements() == 0))
 		{
-			pasRelations->Swap(j, j - 1);
+			if (i > uiRun + 1)
+			{
+				TimSort(&CompareIDECallRelations, pasRelations->Get(uiRun), sizeof(SIDECallRelation), i - uiRun);
+			}
+			uiRun = i + 1;
 		}
 	}
 	for (i = 0; (i < pasRelations->NumElements()) && (pSearch->masNodes.NumElements() < IDE_HIERARCHY_NODES); i++)
