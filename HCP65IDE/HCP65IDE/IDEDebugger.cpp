@@ -2272,15 +2272,14 @@ void CIDEDebugger::TellProcesses(CArrayChars* paszOutput)
 	SDebugProcessEvent*	psEvent;
 	CChars*				pszLine;
 	bool				bOwn;
-	char				szID[16];
 
 	bOwn = false;
 	while (muiSeenProcessEvents < mcClient.NumProcessEvents())
 	{
 		psEvent = mcClient.GetProcessEvent(muiSeenProcessEvents);
 		muiSeenProcessEvents++;
-		snprintf(szID, sizeof(szID), "Process $%02X ", (unsigned int)psEvent->sProcess.uiProcess);
-		pszLine = paszOutput->Add(szID);
+		pszLine = paszOutput->Add("Process $");
+		pszLine->AppendHex((uint32)psEvent->sProcess.uiProcess, 2)->Append(' ');
 		pszLine->Append(psEvent->bStarted ? "started: " : "ended: ")->Append(psEvent->sProcess.szName);
 		if (!psEvent->bStarted)
 		{
@@ -2488,7 +2487,7 @@ bool CIDEDebugger::LoadFile(const char* szFile, uint32 uiAddress)
 	void*		pvData;
 	size		uiSize;
 	bool		bResult;
-	char		szLine[64];
+	CChars*		pszLine;
 
 	pvData = cFileUtil.ReadAll(szFile, &uiSize);
 	if (!pvData)
@@ -2506,8 +2505,9 @@ bool CIDEDebugger::LoadFile(const char* szFile, uint32 uiAddress)
 		return false;
 	}
 
-	snprintf(szLine, sizeof(szLine), "Loaded %u bytes at $%06X from ", (unsigned int)uiSize, (unsigned int)uiAddress);
-	AppendShown(maszMessages.Add(szLine), szFile)->Append('.');
+	pszLine = maszMessages.Add("Loaded ");
+	pszLine->Append((uint32)uiSize)->Append(" bytes at $")->AppendHex((uint32)uiAddress, 6)->Append(" from ");
+	AppendShown(pszLine, szFile)->Append('.');
 	return true;
 }
 
@@ -2719,16 +2719,13 @@ EIDEDebugState CIDEDebugger::GetState(void) const
 //////////////////////////////////////////////////////////////////////////
 void CIDEDebugger::AppendAddress(CChars* psz, uint32 uiAddress)
 {
-	char	sz[16];
-
 	if (mbClient && (mcClient.GetState() != DCS_Connecting))
 	{
 		mcClient.AppendAddress(psz, uiAddress);
 	}
 	else
 	{
-		sprintf(sz, "$%X", uiAddress);
-		psz->Append(sz);
+		psz->Append('$')->AppendHex(uiAddress);
 	}
 }
 

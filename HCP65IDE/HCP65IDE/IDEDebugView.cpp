@@ -230,7 +230,6 @@ void CIDEDebugView::UpdateDisassembly(CIDEDebugger* pcDebugger)
 	ARGB32				sColour;
 	size				i;
 	size				j;
-	char				szByte[8];
 	CChars				sz;
 
 	mauiLineAddresses.Kill();
@@ -265,8 +264,7 @@ void CIDEDebugView::UpdateDisassembly(CIDEDebugger* pcDebugger)
 		{
 			if (j < psInstruction->uiLength)
 			{
-				sprintf(szByte, "%02X ", psInstruction->auiBytes[j]);
-				sz.Append(szByte);
+				sz.AppendHex(psInstruction->auiBytes[j], 2)->Append(' ');
 			}
 			else
 			{

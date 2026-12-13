@@ -856,8 +856,7 @@ bool CHCP65Build::WriteProgram(CArrayChars* paszLines)
 	for (i = 0; i < pcOutput->NumSegments(); i++)
 	{
 		psSegment = pcOutput->GetSegment(i);
-		snprintf(szLine, sizeof(szLine), "Segment $%06X, %u bytes.", (unsigned int)psSegment->uiAddress, (unsigned int)psSegment->cBytes.NumElements());
-		paszLines->Add(szLine);
+		paszLines->Add("Segment $")->AppendHex((uint32)psSegment->uiAddress, 6)->Append(", ")->Append((uint32)psSegment->cBytes.NumElements())->Append(" bytes.");
 	}
 
 	szErrors.Init();

@@ -351,7 +351,6 @@ void CIDERunConfigurationsDialog::ShowSelected(void)
 	CRunConfiguration*	pcRun;
 	CChars				szText;
 	CChars				szDirectory;
-	char				szAddress[16];
 	size				i;
 
 	mbUpdating = true;
@@ -367,8 +366,7 @@ void CIDERunConfigurationsDialog::ShowSelected(void)
 	szText.Init();
 	if (pcRun && (pcRun->NumLoads() > 0))
 	{
-		snprintf(szAddress, sizeof(szAddress), "0x%X", (unsigned int)pcRun->GetLoadAddress(0));
-		szText.Set(szAddress);
+		szText.Append("0x")->AppendHex((uint32)pcRun->GetLoadAddress(0));
 	}
 	mpLoadFile->SetText((pcRun && (pcRun->NumLoads() > 0)) ? pcRun->GetLoadFile(0) : "");
 	mpLoadAddress->SetText(szText.Text());

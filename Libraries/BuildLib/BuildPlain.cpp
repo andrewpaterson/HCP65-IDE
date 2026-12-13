@@ -949,7 +949,6 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 	CAsm65Coprocessor*		pcCoprocessor;
 	SAsm65ImageRegion*		psRegion;
 	CChars					szLate;
-	char					szNumber[64];
 	size					i;
 	size					j;
 	bool					bResult;
@@ -1085,15 +1084,13 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 		paszArguments->Add(pcExecutable->GetEntry());
 		if (pcExecutable->GetLimit() != 0)
 		{
-			snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcExecutable->GetLimit());
 			paszArguments->Add("-limit");
-			paszArguments->Add(szNumber);
+			paszArguments->Add("0x")->AppendHex((uint32)pcExecutable->GetLimit());
 		}
 		for (i = 0; i < pcExecutable->NumSymbols(); i++)
 		{
-			snprintf(szNumber, sizeof(szNumber), "=0x%llX", (unsigned long long)pcExecutable->GetSymbolValue(i));
 			szArgument.Init(pcExecutable->GetSymbolName(i));
-			szArgument.Append(szNumber);
+			szArgument.Append("=0x")->AppendHex(pcExecutable->GetSymbolValue(i));
 			paszArguments->Add("-symbol");
 			paszArguments->Add(szArgument.Text());
 			szArgument.Kill();
@@ -1108,9 +1105,8 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 		paszArguments->Add(pcModule->GetEntry());
 		if (pcModule->GetLimit() != 0)
 		{
-			snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcModule->GetLimit());
 			paszArguments->Add("-limit");
-			paszArguments->Add(szNumber);
+			paszArguments->Add("0x")->AppendHex((uint32)pcModule->GetLimit());
 		}
 	}
 	else if (pcConfiguration->HasCoprocessor())
@@ -1122,9 +1118,8 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 		paszArguments->Add(pcCoprocessor->GetEntry());
 		if (pcCoprocessor->GetLimit() != 0)
 		{
-			snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcCoprocessor->GetLimit());
 			paszArguments->Add("-limit");
-			paszArguments->Add(szNumber);
+			paszArguments->Add("0x")->AppendHex((uint32)pcCoprocessor->GetLimit());
 		}
 	}
 	else if (pcConfiguration->HasImage())
@@ -1132,39 +1127,32 @@ bool CBuildPlain::Describe(CArrayChars* paszArguments, const char* szUnitsDirect
 		pcImage = pcConfiguration->GetImage();
 		paszArguments->Add("-image");
 		paszArguments->Add(pcImage->GetFile());
-		snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcImage->GetSize());
 		paszArguments->Add("-size");
-		paszArguments->Add(szNumber);
-		snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcImage->GetFill());
+		paszArguments->Add("0x")->AppendHex((uint32)pcImage->GetSize());
 		paszArguments->Add("-fill");
-		paszArguments->Add(szNumber);
+		paszArguments->Add("0x")->AppendHex((uint32)pcImage->GetFill());
 		if (pcImage->GetLimit() != 0)
 		{
-			snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcImage->GetLimit());
 			paszArguments->Add("-limit");
-			paszArguments->Add(szNumber);
+			paszArguments->Add("0x")->AppendHex((uint32)pcImage->GetLimit());
 		}
-		snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcImage->GetLoad());
 		paszArguments->Add("-load");
-		paszArguments->Add(szNumber);
+		paszArguments->Add("0x")->AppendHex((uint32)pcImage->GetLoad());
 		if (pcImage->GetText() != 0)
 		{
-			snprintf(szNumber, sizeof(szNumber), "0x%X", (unsigned int)pcImage->GetText());
 			paszArguments->Add("-text");
-			paszArguments->Add(szNumber);
+			paszArguments->Add("0x")->AppendHex((uint32)pcImage->GetText());
 		}
 		for (i = 0; i < pcImage->NumRegions(); i++)
 		{
 			psRegion = pcImage->GetRegion(i);
-			snprintf(szNumber, sizeof(szNumber), "0x%X,0x%X,0x%X", (unsigned int)psRegion->uiStart, (unsigned int)psRegion->uiEnd, (unsigned int)psRegion->uiOffset);
 			paszArguments->Add("-region");
-			paszArguments->Add(szNumber);
+			paszArguments->Add("0x")->AppendHex((uint32)psRegion->uiStart)->Append(",0x")->AppendHex((uint32)psRegion->uiEnd)->Append(",0x")->AppendHex((uint32)psRegion->uiOffset);
 		}
 		if (pcImage->HasLate())
 		{
 			szLate.Init(pcImage->GetLateFile());
-			snprintf(szNumber, sizeof(szNumber), ",0x%X,0x%X", (unsigned int)pcImage->GetLateStart(), (unsigned int)pcImage->GetLateEnd());
-			szLate.Append(szNumber);
+			szLate.Append(",0x")->AppendHex((uint32)pcImage->GetLateStart())->Append(",0x")->AppendHex((uint32)pcImage->GetLateEnd());
 			paszArguments->Add("-late");
 			paszArguments->Add(szLate.Text());
 			szLate.Kill();
