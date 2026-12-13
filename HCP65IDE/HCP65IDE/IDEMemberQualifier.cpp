@@ -409,7 +409,6 @@ void CIDEMemberQualifier::FindBodyUses(SIDEQualifierChange* psDest, SIDESignatur
 bool CIDEMemberQualifier::Find(bool bStatic, SIDEQualifierChange* psDest)
 {
 	CIDECodeModel*		pcModel;
-	CArrayIDELocations	asLocations;
 	SIDESignatureSite*	psSite;
 	CTextFile			cFile;
 	CChars				szName;
@@ -434,9 +433,7 @@ bool CIDEMemberQualifier::Find(bool bStatic, SIDEQualifierChange* psDest)
 		return true;
 	}
 	GetIDESymbolScope(psDest->sSignature.szKey.Text(), &psDest->szClassKey);
-	asLocations.Init();
-	bClass = !psDest->szClassKey.Empty() && pcModel->GetSymbolLocations(psDest->szClassKey.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind));
-	KillIDELocations(&asLocations);
+	bClass = !psDest->szClassKey.Empty() && pcModel->GetSymbolKind(psDest->szClassKey.Text(), &uiKind) && (IsCPPClassKind(uiKind));
 	if (!bClass)
 	{
 		Refuse(psDest, "it isn't a member function");

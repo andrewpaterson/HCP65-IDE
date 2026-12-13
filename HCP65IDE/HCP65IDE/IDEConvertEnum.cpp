@@ -317,6 +317,7 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 	CIDERefactorUnit			cUnit;
 	CArrayIDELocations			asLocations;
 	SIDELocation*				psLocation;
+	SIDELocation				sDefined;
 	SIDELocation*				psDefined;
 	CCPPSyntax*					pcNode;
 	CCPPSyntaxEnumSpecifier*	pcSpecifier;
@@ -354,21 +355,7 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 	psDest->bPossible = true;
 
 	//Where it (or the enumerator) is defined, and the enum's syntax there.
-	asLocations.Init();
-	pcModel->GetSymbolLocations(szKey.Text(), &asLocations, &uiKind);
-	psDefined = NULL;
-	for (i = 0; i < asLocations.NumElements(); i++)
-	{
-		psLocation = asLocations.Get(i);
-		if ((psLocation->uiRole == CPPIR_Definition) || ((psLocation->uiRole == CPPIR_Declaration) && !psDefined))
-		{
-			psDefined = psLocation;
-			if (psLocation->uiRole == CPPIR_Definition)
-			{
-				break;
-			}
-		}
-	}
+	psDefined = pcModel->FindDefinition(szKey.Text(), &sDefined, true) ? &sDefined : NULL;
 	szEnumFile.Init(psDefined ? psDefined->szFileName.Text() : "");
 	cUnit.Init();
 	cFile.Init();
@@ -379,7 +366,10 @@ bool CIDEConvertEnum::FindConversion(SIDEEnumConversion* psDest)
 		pcNode = cUnit.FindNodeAt(psDefined->iLine, psDefined->iColumn);
 		pcSpecifier = pcNode ? (CCPPSyntaxEnumSpecifier*)cUnit.FindAncestor(pcNode, CPPS_EnumSpecifier) : NULL;
 	}
-	KillIDELocations(&asLocations);
+	if (psDefined)
+	{
+		sDefined.Kill();
+	}
 	uiListStart = 0;
 	uiListEnd = 0;
 	if (!pcSpecifier || !pcSpecifier->mbBody || !cUnit.GetRange(pcSpecifier, &sRange))

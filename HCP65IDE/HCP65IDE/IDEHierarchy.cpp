@@ -402,7 +402,6 @@ void CIDEHierarchy::Detach(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEHierarchy::FindCaretClass(CChars* pszKey)
 {
-	CArrayIDELocations	asLocations;
 	CChars				szKey;
 	CChars				szScope;
 	uint8				uiKind;
@@ -424,23 +423,19 @@ bool CIDEHierarchy::FindCaretClass(CChars* pszKey)
 			//A member's class.
 			szScope.Init();
 			AppendIDEKeyScope(szKey.Text(), &szScope);
-			asLocations.Init();
 			uiScopeKind = 0;
-			if (!szScope.Empty() && mpcContent->GetCodeModel()->GetSymbolLocations(szScope.Text(), &asLocations, &uiScopeKind) && IsCPPClassKind(uiScopeKind) &&
+			if (!szScope.Empty() && mpcContent->GetCodeModel()->GetSymbolKind(szScope.Text(), &uiScopeKind) && IsCPPClassKind(uiScopeKind) &&
 				((uiKind == CPPSK_Field) || IsCPPFunctionKind(uiKind)))
 			{
 				pszKey->Set(szScope);
 				bFound = true;
 			}
-			KillIDELocations(&asLocations);
 			szScope.Kill();
 
 			//What a variable is declared with.
 			if (!bFound && mpcContent->GetNavigator()->FindTypeOf(szKey.Text(), uiKind, pszKey))
 			{
-				asLocations.Init();
-				bFound = mpcContent->GetCodeModel()->GetSymbolLocations(pszKey->Text(), &asLocations, &uiScopeKind) && IsCPPClassKind(uiScopeKind);
-				KillIDELocations(&asLocations);
+				bFound = mpcContent->GetCodeModel()->GetSymbolKind(pszKey->Text(), &uiScopeKind) && IsCPPClassKind(uiScopeKind);
 			}
 		}
 	}
@@ -488,7 +483,6 @@ bool CIDEHierarchy::ShowTypeHierarchy(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEHierarchy::ShowMethodHierarchy(void)
 {
-	CArrayIDELocations	asLocations;
 	CChars				szKey;
 	CChars				szClass;
 	uint8				uiKind;
@@ -507,10 +501,8 @@ bool CIDEHierarchy::ShowMethodHierarchy(void)
 	if (bResult)
 	{
 		AppendIDEKeyScope(szKey.Text(), &szClass);
-		asLocations.Init();
 		uiClassKind = 0;
-		bResult = !szClass.Empty() && mpcContent->GetCodeModel()->GetSymbolLocations(szClass.Text(), &asLocations, &uiClassKind) && IsCPPClassKind(uiClassKind);
-		KillIDELocations(&asLocations);
+		bResult = !szClass.Empty() && mpcContent->GetCodeModel()->GetSymbolKind(szClass.Text(), &uiClassKind) && IsCPPClassKind(uiClassKind);
 	}
 	if (bResult)
 	{

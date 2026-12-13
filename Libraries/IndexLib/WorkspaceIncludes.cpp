@@ -1194,15 +1194,7 @@ size CWorkspaceIndex::FindNeedsHeld(const char* szUser, CArrayChars* paszDeclare
 	bool				bWanted;
 
 	uiAdded = 0;
-	iUser = -1;
-	for (i = 0; szUser && (i < mcIndex.NumFiles()); i++)
-	{
-		if (StringInsensitiveCompare(mcIndex.GetFileName(i), szUser) == 0)
-		{
-			iUser = (int)i;
-			break;
-		}
-	}
+	iUser = szUser ? mcIndex.FindFileIndex(szUser) : -1;
 	if (szUser && (iUser == -1))
 	{
 		return 0;

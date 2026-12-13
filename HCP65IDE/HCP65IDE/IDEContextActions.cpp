@@ -326,9 +326,7 @@ void CIDEContextActions::FindSymbol(SIDECaretContext* psDest)
 
 	szScope.Init();
 	GetIDESymbolScope(psDest->szKey.Text(), &szScope);
-	asLocations.Init();
-	bScopeClass = !szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind));
-	KillIDELocations(&asLocations);
+	bScopeClass = !szScope.Empty() && pcModel->GetSymbolKind(szScope.Text(), &uiKind) && (IsCPPClassKind(uiKind));
 	if (IsCPPClassKind(psDest->uiKind))
 	{
 		psDest->bClass = true;

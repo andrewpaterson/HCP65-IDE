@@ -499,7 +499,6 @@ void CIDEExtractClass::AddInitCalls(SIDEMembersMove* psMove, const char* szField
 	CCPPSyntax*						pcNode;
 	CCPPSyntax*						pcStatement;
 	SCPPSyntaxRange					sRange;
-	CChars							szScope;
 	CChars							szName;
 	CChars							szLine;
 	CChars							szStatement;
@@ -515,15 +514,13 @@ void CIDEExtractClass::AddInitCalls(SIDEMembersMove* psMove, const char* szField
 	asRanges.Init();
 	asRanges.Add()->Init(psMove->sClass.szFileName.Text(), psMove->sClass.sRange.iLine, psMove->sClass.sRange.iColumn, psMove->sClass.sRange.iEndLine, psMove->sClass.sRange.iEndColumn);
 	aszKeys.Init();
-	pcModel->FindSymbolsDeclaredIn(&asRanges, &aszKeys);
+	pcModel->FindMembersOf(psMove->sClass.szKey.Text(), &asRanges, &aszKeys);
 	for (i = 0; i < aszKeys.NumElements(); i++)
 	{
-		szScope.Init();
 		szName.Init();
-		GetIDESymbolScope(aszKeys.GetText(i), &szScope);
 		GetIDESymbolName(aszKeys.GetText(i), &szName);
 		asLocations.Init();
-		if (szScope.Equals(psMove->sClass.szKey.Text()) && szName.Equals("Init") && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && (uiKind == CPPSK_Function))
+		if (szName.Equals("Init") && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && (uiKind == CPPSK_Function))
 		{
 			for (j = 0; j < asLocations.NumElements(); j++)
 			{
@@ -571,7 +568,6 @@ void CIDEExtractClass::AddInitCalls(SIDEMembersMove* psMove, const char* szField
 		}
 		KillIDELocations(&asLocations);
 		szName.Kill();
-		szScope.Kill();
 	}
 	aszKeys.Kill();
 	KillIDEFileRanges(&asRanges);

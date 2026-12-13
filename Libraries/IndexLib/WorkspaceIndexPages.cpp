@@ -237,6 +237,22 @@ const char* CWorkspaceIndex::GetProjectFile(size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The index of the file szFileName among the projects' files (GetProjectFile),
+// whatever its case, MAX_SIZE if no project has it.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::FindProjectFileIndex(const char* szFileName)
+{
+	size	uiIndex;
+
+	FindProjectFiles();
+	uiIndex = mcProjectFiles.Find(szFileName);
+	return (uiIndex == ARRAY_ELEMENT_NOT_FOUND) ? MAX_SIZE : uiIndex;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every item of the workspace's projects by its full path, to the first
 // project that has it, found if they haven't been since the workspace
 // changed (ForgetProjectFiles).

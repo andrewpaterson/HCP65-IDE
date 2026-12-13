@@ -454,32 +454,15 @@ bool CIDEFindingFixes::IsIndexBusy(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFindingFixes::OpenSymbol(const char* szKey)
 {
-	CArrayIDELocations	asLocations;
-	SIDELocation*		psLocation;
-	SIDELocation*		psChosen;
-	size				i;
-	uint8				uiKind;
-	bool				bResult;
+	SIDELocation	sChosen;
+	bool			bResult;
 
-	asLocations.Init();
-	psChosen = NULL;
-	if (mpcContent->GetCodeModel()->GetSymbolLocations(szKey, &asLocations, &uiKind))
+	bResult = mpcContent->GetCodeModel()->FindDefinition(szKey, &sChosen, true);
+	if (bResult)
 	{
-		for (i = 0; i < asLocations.NumElements(); i++)
-		{
-			psLocation = asLocations.Get(i);
-			if ((psLocation->uiRole == CPPIR_Definition) || ((psLocation->uiRole == CPPIR_Declaration) && (psChosen == NULL)))
-			{
-				psChosen = psLocation;
-				if (psLocation->uiRole == CPPIR_Definition)
-				{
-					break;
-				}
-			}
-		}
+		bResult = mpcContent->GetDocuments()->OpenLocation(&sChosen);
+		sChosen.Kill();
 	}
-	bResult = (psChosen != NULL) && mpcContent->GetDocuments()->OpenLocation(psChosen);
-	KillIDELocations(&asLocations);
 	return bResult;
 }
 

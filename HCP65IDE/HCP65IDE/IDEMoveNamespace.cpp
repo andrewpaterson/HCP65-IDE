@@ -253,13 +253,10 @@ void CIDEMoveNamespace::KillUnits(void) { mcUnits.Clear(); }
 //////////////////////////////////////////////////////////////////////////
 bool CIDEMoveNamespace::IsNamespace(const char* szKey)
 {
-	CArrayIDELocations	asLocations;
 	uint8				uiKind;
 	bool				bNamespace;
 
-	asLocations.Init();
-	bNamespace = mpcContent->GetCodeModel()->GetSymbolLocations(szKey, &asLocations, &uiKind) && (uiKind == CPPSK_Namespace);
-	KillIDELocations(&asLocations);
+	bNamespace = mpcContent->GetCodeModel()->GetSymbolKind(szKey, &uiKind) && (uiKind == CPPSK_Namespace);
 	return bNamespace;
 }
 

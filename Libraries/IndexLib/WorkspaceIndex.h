@@ -263,6 +263,7 @@ public:
 	const char*		GetProjectName(size uiProject);
 	size			NumProjectFiles(void);
 	const char*		GetProjectFile(size uiIndex);
+	size			FindProjectFileIndex(const char* szFileName);
 	virtual void	ForgetProjectFiles(void);
 	bool			ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors, const char* szHeaderFile = NULL, const char* szHeaderText = NULL, CArrayChars* paszHeaderFiles = NULL, CArrayChars* paszHeaderTexts = NULL);
 	void			GetPageFiles(CArrayChars* paszDest);

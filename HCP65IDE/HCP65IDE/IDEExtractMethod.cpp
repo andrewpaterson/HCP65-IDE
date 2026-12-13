@@ -244,7 +244,6 @@ bool CIDEExtractMethod::Refuse(SIDEExtraction* psDest, const char* szWhyNot)
 bool CIDEExtractMethod::FindFunction(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctionDefinition* pcFunction, const char* szText, SIDEExtraction* psDest)
 {
 	CIDECodeModel*					pcModel;
-	CArrayIDELocations				asLocations;
 	CCPPSyntaxName*					pcName;
 	CCPPSyntaxTemplateDeclaration*	pcTemplate;
 	CCPPSyntax*						pcParent;
@@ -288,12 +287,10 @@ bool CIDEExtractMethod::FindFunction(CIDERefactorUnit* pcUnit, CCPPSyntaxFunctio
 	}
 	szScope.Init();
 	GetIDESymbolScope(szKey.Text(), &szScope);
-	asLocations.Init();
-	if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
+	if (!szScope.Empty() && pcModel->GetSymbolKind(szScope.Text(), &uiKind) && (IsCPPClassKind(uiKind)))
 	{
 		psDest->szClassKey.Set(szScope);
 	}
-	KillIDELocations(&asLocations);
 	szScope.Kill();
 	szKey.Kill();
 
@@ -889,7 +886,6 @@ bool CIDEExtractMethod::FindObjectUse(SIDEExtraction* psDest, const char* szText
 {
 	CIDECodeModel*		pcModel;
 	CArrayIDEFileRanges	asRanges;
-	CArrayIDELocations	asLocations;
 	CArrayChars			aszKeys;
 	CArrayChars			aszClasses;
 	CChars				szScope;
@@ -963,13 +959,11 @@ bool CIDEExtractMethod::FindObjectUse(SIDEExtraction* psDest, const char* szText
 		GetIDESymbolScope(aszKeys.GetText(i), &szScope);
 		GetIDESymbolName(aszKeys.GetText(i), &szName);
 		GetIDESymbolName(szScope.Text(), &szScopeName);
-		asLocations.Init();
-		if ((aszClasses.GetIndex(szScope.Text()) != ARRAY_ELEMENT_NOT_FOUND) && !szName.Equals(szScopeName.Text()) && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) &&
+		if ((aszClasses.GetIndex(szScope.Text()) != ARRAY_ELEMENT_NOT_FOUND) && !szName.Equals(szScopeName.Text()) && pcModel->GetSymbolKind(aszKeys.GetText(i), &uiKind) &&
 			((uiKind == CPPSK_Field) || IsCPPFunctionKind(uiKind)))
 		{
 			bUses = !mpcContent->GetMemberQualifier()->IsDeclaredWith(aszKeys.GetText(i), "static");
 		}
-		KillIDELocations(&asLocations);
 		szScopeName.Kill();
 		szName.Kill();
 		szScope.Kill();

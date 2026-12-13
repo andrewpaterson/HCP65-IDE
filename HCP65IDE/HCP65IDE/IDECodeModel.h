@@ -300,6 +300,7 @@ public:
 	void	WaitForAnalysis(void);
 	void	SetAnalysisDelay(int iMilliseconds);
 	bool	FindDefinition(const char* szFileName, int iLine, int iColumn, SIDELocation* psDest);
+	bool	FindDefinition(const char* szKey, SIDELocation* psDest, bool bOrDeclaration);
 	bool	FindSymbolKindAt(const char* szFileName, int iLine, int iColumn, ECPPSymbolKind* peKind);
 	bool	FindReferences(const char* szFileName, int iLine, int iColumn, CArrayIDELocations* pasDest, CChars* pszKey);
 	bool	FindRoleAt(const char* szFileName, int iLine, int iColumn, uint8* puiRole);
@@ -314,7 +315,9 @@ public:
 	bool	HasOtherLabel(const char* szKey, const char* szName);
 	bool	GetSymbolAt(const char* szFileName, int iLine, int iColumn, CChars* pszKey, uint8* puiKind);
 	bool	GetSymbolLocations(const char* szKey, CArrayIDELocations* pasDest, uint8* puiKind);
+	bool	GetSymbolKind(const char* szKey, uint8* puiKind);
 	size	FindSymbolsDeclaredIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);
+	size	FindMembersOf(const char* szClassKey, CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);
 	size	FindSymbolsUsedIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys);
 	size	FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys, bool bUsed);
 	size	FindClassBases(const char* szKey, bool bAll, CArrayChars* paszKeys);

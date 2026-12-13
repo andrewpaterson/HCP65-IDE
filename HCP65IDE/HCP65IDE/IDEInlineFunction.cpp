@@ -1170,7 +1170,6 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 	CIDERefactorUnit	cUnit;
 	CTextFile			cFile;
 	CTextFile			cSiteFile;
-	CArrayIDELocations	asLocations;
 	SIDESignature*		psSignature;
 	SIDESignatureSite*	psSite;
 	SIDESignatureSite*	psDefinition;
@@ -1255,24 +1254,20 @@ bool CIDEInlineFunction::FindInlining(SIDEFunctionInlining* psDest)
 			}
 			cSiteFile.Kill();
 		}
-		asLocations.Init();
-		if (pcModel->GetSymbolLocations(psSignature->szKey.Text(), &asLocations, &uiKind) && (uiKind == CPPSK_FunctionTemplate))
+		if (pcModel->GetSymbolKind(psSignature->szKey.Text(), &uiKind) && (uiKind == CPPSK_FunctionTemplate))
 		{
 			Refuse(psDest, "it is a function template");
 		}
-		KillIDELocations(&asLocations);
 	}
 	if (psDest->bPossible)
 	{
 		szScope.Init();
 		GetIDESymbolScope(psSignature->szKey.Text(), &szScope);
-		asLocations.Init();
-		if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
+		if (!szScope.Empty() && pcModel->GetSymbolKind(szScope.Text(), &uiKind) && (IsCPPClassKind(uiKind)))
 		{
 			psDest->szClassKey.Set(szScope);
 			psDest->szClassName.Set(szScope);
 		}
-		KillIDELocations(&asLocations);
 		szScope.Kill();
 	}
 	pcValue = NULL;

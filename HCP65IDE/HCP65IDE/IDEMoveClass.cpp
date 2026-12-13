@@ -406,14 +406,12 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 	//A class declared in another moves with it.
 	szScope.Init();
 	GetIDESymbolScope(psDest->szKey.Text(), &szScope);
-	asLocations.Init();
-	if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
+	if (!szScope.Empty() && pcModel->GetSymbolKind(szScope.Text(), &uiKind) && (IsCPPClassKind(uiKind)))
 	{
 		psDest->bMovable = false;
 		psDest->szWhyNot.Set("it is declared in ");
 		psDest->szWhyNot.Append(szScope);
 	}
-	KillIDELocations(&asLocations);
 	szScope.Kill();
 
 	//Its members' definitions outside it.
@@ -515,14 +513,12 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 			}
 			szScope.Init();
 			GetIDESymbolScope(aszKeys.GetText(i), &szScope);
-			asLocations.Init();
-			if (pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && !szScope.Contains("(") &&
+			if (pcModel->GetSymbolKind(aszKeys.GetText(i), &uiKind) && !szScope.Contains("(") &&
 				(IsCPPClassKind(uiKind) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef) || (uiKind == CPPSK_Function) ||
 				 (uiKind == CPPSK_FunctionTemplate) || (uiKind == CPPSK_Variable)))
 			{
 				uiOthers++;
 			}
-			KillIDELocations(&asLocations);
 			szScope.Kill();
 		}
 		aszKeys.Kill();

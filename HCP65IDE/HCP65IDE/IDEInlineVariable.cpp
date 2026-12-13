@@ -796,10 +796,9 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 {
 	CIDECodeModel*							pcModel;
 	Ptr<CIDEEditorTab>						pTab;
-	CArrayTemplatePtr<CIDERefactorUnit>		apcUnits;
+	CIDERefactorUnits						cUnits;
 	CIDERefactorUnit*						pcUnit;
 	CArrayIDELocations						asLocations;
-	CArrayChars								aszFiles;
 	CTextFile								cFile;
 	SIDELocation*							psLocation;
 	CCPPSyntax*								pcNode;
@@ -818,7 +817,6 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 	size									uiLength;
 	size									uiPass;
 	size									i;
-	size									j;
 	int										iLine;
 	int										iColumn;
 	int32									iToken;
@@ -843,8 +841,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 	//The files that name it, each parsed once; the declarations first, for its value.
 	asLocations.Init();
 	pcModel->GetSymbolLocations(psDest->szKey.Text(), &asLocations, &uiKind);
-	aszFiles.Init();
-	apcUnits.Init();
+	cUnits.Init(mpcContent, true);
 	pcValue = NULL;
 	for (uiPass = 0; psDest->bPossible && (uiPass < 2); uiPass++)
 	{
@@ -855,26 +852,16 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 			{
 				continue;
 			}
-			for (j = 0; (j < aszFiles.NumElements()) && (StringInsensitiveCompare(aszFiles.GetText(j), psLocation->szFileName.Text()) != 0); j++)
+			pcUnit = (pcModel->FindProjectOfFile(psLocation->szFileName.Text()) != WORKSPACE_NO_PROJECT) ? cUnits.Get(psLocation->szFileName.Text()) : NULL;
+			if (!pcUnit)
 			{
+				szWhy.Init(FindPathFileName(psLocation->szFileName.Text()));
+				szWhy.Append(", which names it, isn't the solution's or doesn't compile as it is");
+				psDest->bPossible = false;
+				psDest->szWhyNot.Set(szWhy);
+				szWhy.Kill();
+				break;
 			}
-			if (j == aszFiles.NumElements())
-			{
-				pcUnit = NewMalloc<CIDERefactorUnit>();
-				pcUnit->Init();
-				apcUnits.Add(pcUnit);
-				aszFiles.Add(psLocation->szFileName.Text());
-				if ((pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT) || !pcUnit->Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), true) || !pcUnit->IsChecked())
-				{
-					szWhy.Init(FindPathFileName(psLocation->szFileName.Text()));
-					szWhy.Append(", which names it, isn't the solution's or doesn't compile as it is");
-					psDest->bPossible = false;
-					psDest->szWhyNot.Set(szWhy);
-					szWhy.Kill();
-					break;
-				}
-			}
-			pcUnit = apcUnits.GetPtr(j);
 			cFile.Init();
 			szText = NULL;
 			mpcContent->GetDocuments()->GetFileText(psLocation->szFileName.Text(), &cFile, &szText, &uiLength);
@@ -993,13 +980,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 			psDest->szWhyNot.Set("it isn't given a value where it is declared");
 		}
 	}
-	for (i = 0; i < apcUnits.NumElements(); i++)
-	{
-		apcUnits.GetPtr(i)->Kill();
-		free(apcUnits.GetPtr(i));
-	}
-	apcUnits.Kill();
-	aszFiles.Kill();
+	cUnits.Kill();
 	KillIDELocations(&asLocations);
 	return true;
 }

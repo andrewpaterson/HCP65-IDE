@@ -175,15 +175,12 @@ void CIDENavigator::GoToSearch(size uiTab, CNameMatcher* pcMatcher, CGoToItems* 
 		{
 			szPath = mpcContent->GetRecent()->GetFile(i)->szFile.Text();
 			bIsActive = pActive.IsNotNull() && (StringCompare(szPath, pActive->GetFileName()) == 0);
-			for (j = 0; j < pcCodeModel->NumProjectFiles(); j++)
+			j = pcCodeModel->FindProjectFileIndex(szPath);
+			if (j != MAX_SIZE)
 			{
-				if (StringCompare(pcCodeModel->GetProjectFile(j), szPath) == 0)
-				{
-					PutGoToFirst(pcDest, j, bIsActive ? 0 : uiRank);
-					uiRank += bIsActive ? 0 : 1;
-					bActive |= bIsActive;
-					break;
-				}
+				PutGoToFirst(pcDest, j, bIsActive ? 0 : uiRank);
+				uiRank += bIsActive ? 0 : 1;
+				bActive |= bIsActive;
 			}
 		}
 		if (bActive && (uiRank > 1))

@@ -1776,7 +1776,6 @@ bool CIDETemplateParameter::AppendNameConstructor(SIDEClassTemplating* psClass, 
 void CIDETemplateParameter::MoveClassLabels(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles)
 {
 	SIDETemplateExtraction*	psExtraction;
-	CArrayIDELocations		asLocations;
 	CChars					szScope;
 	CChars					szPiece;
 	size					uiUnsure;
@@ -1797,12 +1796,10 @@ void CIDETemplateParameter::MoveClassLabels(SIDEClassTemplating* psClass, CIDEFi
 	{
 		szScope.Clear();
 		GetIDESymbolScope(psClass->aszKeys.GetText(i), &szScope);
-		asLocations.Init();
-		if (szScope.Equals(psExtraction->szClassKey.Text()) && mpcContent->GetCodeModel()->GetSymbolLocations(psClass->aszKeys.GetText(i), &asLocations, &uiKind) && ((uiKind == CPPSK_Function) || (uiKind == CPPSK_Variable)))
+		if (szScope.Equals(psExtraction->szClassKey.Text()) && mpcContent->GetCodeModel()->GetSymbolKind(psClass->aszKeys.GetText(i), &uiKind) && ((uiKind == CPPSK_Function) || (uiKind == CPPSK_Variable)))
 		{
 			psClass->uiLabels += mpcContent->GetRename()->MoveAssembly(psClass->aszKeys.GetText(i), szPiece.Text(), pcFiles, &uiUnsure);
 		}
-		KillIDELocations(&asLocations);
 	}
 	szPiece.Kill();
 	szScope.Kill();
@@ -1947,6 +1944,7 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 	CArrayChars					aszDerived;
 	CArrayIDELocations			asLocations;
 	SIDERenameTarget			sTarget;
+	SIDELocation				sDefinition;
 	SIDELocation*				psLocation;
 	CCPPSyntaxClassSpecifier*	pcClass;
 	CCPPSyntaxDeclarator*		pcDeclarator;
@@ -1982,21 +1980,14 @@ bool CIDETemplateParameter::FoldNameClass(const char* szClassKey, CChars* pszNam
 	if (aszDerived.NumElements() == 1)
 	{
 		GetIDESymbolName(aszDerived.GetText(0), &szName);
-		asLocations.Init();
-		if (pcModel->GetSymbolLocations(aszDerived.GetText(0), &asLocations, &uiKind) && (uiKind == CPPSK_Class))
+		if (pcModel->GetSymbolKind(aszDerived.GetText(0), &uiKind) && (uiKind == CPPSK_Class) && pcModel->FindDefinition(aszDerived.GetText(0), &sDefinition, false))
 		{
-			for (i = 0; !bResult && (i < asLocations.NumElements()); i++)
-			{
-				if (asLocations.Get(i)->uiRole == CPPIR_Definition)
-				{
-					szFileName.Set(asLocations.Get(i)->szFileName);
-					iLine = asLocations.Get(i)->iLine;
-					iColumn = asLocations.Get(i)->iColumn;
-					bResult = true;
-				}
-			}
+			szFileName.Set(sDefinition.szFileName);
+			iLine = sDefinition.iLine;
+			iColumn = sDefinition.iColumn;
+			sDefinition.Kill();
+			bResult = true;
 		}
-		KillIDELocations(&asLocations);
 	}
 	aszDerived.Kill();
 
@@ -2342,7 +2333,6 @@ void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
 	CCPPSyntaxTypeParameter*		pcParameter;
 	SCPPSyntaxRange					sRange;
 	SCPPSyntaxRange					sToken;
-	CChars							szScope;
 	const char*						szText;
 	size							uiStart;
 	size							uiParameter;
@@ -2376,20 +2366,14 @@ void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
 			asRanges.Init();
 			asRanges.Add()->Init(psLocation->szFileName.Text(), psLocation->iLine, 0, 0x7fffffff, 0);
 			aszKeys.Init();
-			pcModel->FindSymbolsDeclaredIn(&asRanges, &aszKeys);
+			pcModel->FindMembersOf(psRemoval->szClassKey.Text(), &asRanges, &aszKeys);
 			for (j = 0; j < aszKeys.NumElements(); j++)
 			{
-				szScope.Init();
-				GetIDESymbolScope(aszKeys.GetText(j), &szScope);
-				if (szScope.Equals(psRemoval->szClassKey.Text()))
+				pcModel->GetSymbolLocations(aszKeys.GetText(j), &psRemoval->asDeclared, &uiKind);
+				if ((uiKind == CPPSK_Function) || (uiKind == CPPSK_Variable))
 				{
-					pcModel->GetSymbolLocations(aszKeys.GetText(j), &psRemoval->asDeclared, &uiKind);
-					if ((uiKind == CPPSK_Function) || (uiKind == CPPSK_Variable))
-					{
-						psRemoval->aszMemberKeys.AddIfUnique(aszKeys.GetText(j));
-					}
+					psRemoval->aszMemberKeys.AddIfUnique(aszKeys.GetText(j));
 				}
-				szScope.Kill();
 			}
 			aszKeys.Kill();
 			KillIDEFileRanges(&asRanges);
@@ -2406,8 +2390,7 @@ void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
 			continue;
 		}
 		szText = psRemoval->cFiles.GetText(psLocation->szFileName.Text());
-		pcOther = NewMalloc<CIDERefactorUnit>();
-		pcOther->Init();
+		pcOther = szText ? cUnits.Get(psLocation->szFileName.Text()) : NULL;
 		pcTemplate = NULL;
 		if (pcOther)
 		{

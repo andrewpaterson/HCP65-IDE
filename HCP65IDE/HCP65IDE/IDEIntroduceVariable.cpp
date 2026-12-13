@@ -1469,7 +1469,6 @@ void CIDEIntroduceVariable::FindContext(CIDERefactorUnit* pcUnit, CCPPSyntaxFunc
 {
 	CIDECodeModel*		pcModel;
 	CArrayIDEFileRanges	asRanges;
-	CArrayIDELocations	asLocations;
 	CArrayChars			aszKeys;
 	CCPPSyntaxName*		pcName;
 	CIDEEffectFinder	cEffects;
@@ -1488,12 +1487,10 @@ void CIDEIntroduceVariable::FindContext(CIDERefactorUnit* pcUnit, CCPPSyntaxFunc
 		psDest->iFunctionColumn = sRange.iColumn;
 		szScope.Init();
 		GetIDESymbolScope(psDest->szFunctionKey.Text(), &szScope);
-		asLocations.Init();
-		if (!szScope.Empty() && pcModel->GetSymbolLocations(szScope.Text(), &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
+		if (!szScope.Empty() && pcModel->GetSymbolKind(szScope.Text(), &uiKind) && (IsCPPClassKind(uiKind)))
 		{
 			psDest->szClassKey.Set(szScope);
 		}
-		KillIDELocations(&asLocations);
 		szScope.Kill();
 	}
 
@@ -1516,10 +1513,8 @@ void CIDEIntroduceVariable::FindContext(CIDERefactorUnit* pcUnit, CCPPSyntaxFunc
 		pcModel->FindSymbolsUsedIn(&asRanges, &aszKeys);
 		for (i = 0; i < aszKeys.NumElements(); i++)
 		{
-			asLocations.Init();
 			uiKind = CPPSK_Variable;
-			pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind);
-			KillIDELocations(&asLocations);
+			pcModel->GetSymbolKind(aszKeys.GetText(i), &uiKind);
 			if (aszKeys.GetText(i)[0] == '@')
 			{
 				psDest->bUsesLocals = true;
@@ -2738,7 +2733,6 @@ size CIDEIntroduceVariable::AddInitAssignments(const char* szClassKey, const cha
 	CCPPSyntax*						pcNode;
 	CCPPSyntax*						pcLast;
 	SCPPSyntaxRange					sRange;
-	CChars							szScope;
 	CChars							szName;
 	CChars							szLast;
 	const char*						szText;
@@ -2764,15 +2758,13 @@ size CIDEIntroduceVariable::AddInitAssignments(const char* szClassKey, const cha
 	asRanges.Add()->Init(sClass.szFileName.Text(), sClass.sRange.iLine, sClass.sRange.iColumn, sClass.sRange.iEndLine, sClass.sRange.iEndColumn);
 	sClass.Kill();
 	aszKeys.Init();
-	pcModel->FindSymbolsDeclaredIn(&asRanges, &aszKeys);
+	pcModel->FindMembersOf(szClassKey, &asRanges, &aszKeys);
 	for (i = 0; i < aszKeys.NumElements(); i++)
 	{
-		szScope.Init();
 		szName.Init();
-		GetIDESymbolScope(aszKeys.GetText(i), &szScope);
 		GetIDESymbolName(aszKeys.GetText(i), &szName);
 		asLocations.Init();
-		if (szScope.Equals(szClassKey) && szName.Equals("Init") && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && (uiKind == CPPSK_Function))
+		if (szName.Equals("Init") && pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind) && (uiKind == CPPSK_Function))
 		{
 			for (j = 0; j < asLocations.NumElements(); j++)
 			{
@@ -2811,7 +2803,6 @@ size CIDEIntroduceVariable::AddInitAssignments(const char* szClassKey, const cha
 		}
 		KillIDELocations(&asLocations);
 		szName.Kill();
-		szScope.Kill();
 	}
 	aszKeys.Kill();
 	KillIDEFileRanges(&asRanges);

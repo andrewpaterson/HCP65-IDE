@@ -79,7 +79,7 @@ static bool IsIDEWordBefore(const char* szText, size uiEnd, const char* szWord)
 bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 {
 	static const char*	aszAccess[] = { "public", "protected", "private" };
-	CArrayIDELocations	asLocations;
+	SIDELocation		sDefinition;
 	SIDELocation*		psDefinition;
 	SIDEAccessChange*	psChange;
 	CTextFile			cFile;
@@ -97,18 +97,11 @@ bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 	mszFileName.Set("");
 	masChanges.ReInit();
 	maiLineStarts.ReInit();
-	asLocations.Init();
 	psDefinition = NULL;
 	szText = NULL;
-	if (pcContent->GetCodeModel()->GetSymbolLocations(szClass, &asLocations, &uiKind) && (IsCPPClassKind(uiKind)))
+	if (pcContent->GetCodeModel()->GetSymbolKind(szClass, &uiKind) && IsCPPClassKind(uiKind) && pcContent->GetCodeModel()->FindDefinition(szClass, &sDefinition, false))
 	{
-		for (i = 0; (psDefinition == NULL) && (i < asLocations.NumElements()); i++)
-		{
-			if (asLocations.Get(i)->uiRole == CPPIR_Definition)
-			{
-				psDefinition = asLocations.Get(i);
-			}
-		}
+		psDefinition = &sDefinition;
 	}
 	cFile.Init();
 	if (psDefinition && pcContent->GetDocuments()->GetFileText(psDefinition->szFileName.Text(), &cFile, &szText, &uiLength))
@@ -173,7 +166,10 @@ bool CIDEClassAccess::Read(CIDEContent* pcContent, const char* szClass)
 		}
 	}
 	cFile.Kill();
-	KillIDELocations(&asLocations);
+	if (psDefinition)
+	{
+		sDefinition.Kill();
+	}
 	return !mszFileName.Empty();
 }
 

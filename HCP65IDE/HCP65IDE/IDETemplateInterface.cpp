@@ -907,8 +907,7 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 {
 	CIDECodeModel*			pcModel;
 	CIncludeGraph			cGraph;
-	CArrayIDELocations		asLocations;
-	SIDELocation*			psLocation;
+	SIDELocation			sDefinition;
 	SIDELocation*			psDefinition;
 	CArrayIDEFileRanges		asInserts;
 	CArrayChars				aszInsertTexts;
@@ -919,8 +918,6 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 	size					uiBrace;
 	size					uiColon;
 	size					i;
-	size					j;
-	uint8					uiKind;
 	bool					bResult;
 
 	pcModel = mpcContent->GetCodeModel();
@@ -941,17 +938,7 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 	for (i = 0; bResult && (i < paszClasses->NumElements()); i++)
 	{
 		//Its definition: the name, then its bases or its brace.
-		asLocations.Init();
-		psDefinition = NULL;
-		pcModel->GetSymbolLocations(paszClasses->GetText(i), &asLocations, &uiKind);
-		for (j = 0; j < asLocations.NumElements(); j++)
-		{
-			psLocation = asLocations.Get(j);
-			if (psLocation->uiRole == CPPIR_Definition)
-			{
-				psDefinition = psLocation;
-			}
-		}
+		psDefinition = pcModel->FindDefinition(paszClasses->GetText(i), &sDefinition, false) ? &sDefinition : NULL;
 		szText = (psDefinition && (pcModel->FindProjectOfFile(psDefinition->szFileName.Text()) != WORKSPACE_NO_PROJECT)) ? pcFiles->GetText(psDefinition->szFileName.Text()) : NULL;
 		bResult = (szText != NULL);
 		if (bResult)
@@ -987,7 +974,10 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 				mpcContent->GetMoveClass()->AddInclude(psDefinition->szFileName.Text(), "", psInterface->szFileName.Text(), pcFiles, &asInserts, &aszInsertTexts);
 			}
 		}
-		KillIDELocations(&asLocations);
+		if (psDefinition)
+		{
+			sDefinition.Kill();
+		}
 	}
 	for (i = 0; bResult && (i < asInserts.NumElements()); i++)
 	{

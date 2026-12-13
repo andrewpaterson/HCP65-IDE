@@ -383,6 +383,35 @@ bool CIDECodeModel::FindDefinition(const char* szFileName, int iLine, int iColum
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where the symbol szKey is defined (its first definition), or with
+// bOrDeclaration its first declaration if nothing indexed defines it, given
+// to psDest (not initialised: Kill it after a true).  False if there is no
+// such place.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::FindDefinition(const char* szKey, SIDELocation* psDest, bool bOrDeclaration)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+
+	mcIndexMutex.LockShared();
+	pcSymbol = mcIndex.FindSymbol(szKey);
+	psLocation = NULL;
+	if (pcSymbol)
+	{
+		psLocation = bOrDeclaration ? GetIDESymbolPlace(pcSymbol) : pcSymbol->GetDefinition();
+	}
+	if (psLocation)
+	{
+		CopyLocation(psLocation, psDest);
+	}
+	mcIndexMutex.UnlockShared();
+	return psLocation != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The kind of what the index has named at a place (0 based): false if
 // nothing is.
 //
@@ -1537,6 +1566,28 @@ bool CIDECodeModel::GetSymbolLocations(const char* szKey, CArrayIDELocations* pa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The kind (ECPPSymbolKind) of the symbol szKey, given to puiKind; false,
+// and puiKind not changed, if the index has no symbol of that key.  Not its
+// locations: GetSymbolLocations for those.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::GetSymbolKind(const char* szKey, uint8* puiKind)
+{
+	CCPPIndexSymbol*	pcSymbol;
+
+	mcIndexMutex.LockShared();
+	pcSymbol = mcIndex.FindSymbol(szKey);
+	if (pcSymbol)
+	{
+		*puiKind = (uint8)pcSymbol->meKind;
+	}
+	mcIndexMutex.UnlockShared();
+	return pcSymbol != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The symbols with a declaration or a definition in one of the ranges,
 // what is taken out with them: a class's members, an enum's enumerators,
 // a function's parameters and locals.  Their keys are added to paszKeys,
@@ -1546,6 +1597,42 @@ bool CIDECodeModel::GetSymbolLocations(const char* szKey, CArrayIDELocations* pa
 size CIDECodeModel::FindSymbolsDeclaredIn(CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys)
 {
 	return FindSymbolsIn(pasRanges, paszKeys, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The members of the class szClassKey declared in the ranges (its
+// definition's, usually): of what FindSymbolsDeclaredIn finds there, those
+// whose scope is the class itself, not a member's parameters and locals or
+// a nested class's members.  Their keys are added to paszKeys, those not
+// there already, in the index's order; the number added.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIDECodeModel::FindMembersOf(const char* szClassKey, CArrayIDEFileRanges* pasRanges, CArrayChars* paszKeys)
+{
+	CArrayChars	aszFound;
+	CChars		szScope;
+	size		uiAdded;
+	size		i;
+
+	aszFound.Init();
+	FindSymbolsIn(pasRanges, &aszFound, false);
+	uiAdded = 0;
+	szScope.Init();
+	for (i = 0; i < aszFound.NumElements(); i++)
+	{
+		szScope.Clear();
+		GetIDESymbolScope(aszFound.GetText(i), &szScope);
+		if (szScope.Equals(szClassKey) && (paszKeys->GetIndex(aszFound.GetText(i)) == ARRAY_ELEMENT_NOT_FOUND))
+		{
+			paszKeys->Add(aszFound.GetText(i));
+			uiAdded++;
+		}
+	}
+	szScope.Kill();
+	aszFound.Kill();
+	return uiAdded;
 }
 
 
@@ -1706,7 +1793,6 @@ size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* p
 	size				j;
 	size				k;
 	size				uiAdded;
-	int					iFile;
 	bool				bIn;
 	bool				bAdded;
 
@@ -1721,16 +1807,7 @@ size CIDECodeModel::FindSymbolsIn(CArrayIDEFileRanges* pasRanges, CArrayChars* p
 	aiRangeFiles.Init();
 	for (i = 0; i < pasRanges->NumElements(); i++)
 	{
-		iFile = -1;
-		for (j = 0; j < mcIndex.NumFiles(); j++)
-		{
-			if (StringInsensitiveCompare(mcIndex.GetFileName(j), pasRanges->Get(i)->szFileName.Text()) == 0)
-			{
-				iFile = (int)j;
-				break;
-			}
-		}
-		aiRangeFiles.Add(iFile);
+		aiRangeFiles.Add(mcIndex.FindFileIndex(pasRanges->Get(i)->szFileName.Text()));
 	}
 
 	uiAdded = 0;
@@ -2417,6 +2494,69 @@ size CIDECodeModel::FindSuperMethods(const char* szKey, CArrayIDETargets* pasDes
 }
 
 
+//A function FindSiblingFunctions gives: where the file declares it and where it is defined.
+struct SIDESiblingFunction
+{
+	SIDELocation	sDeclared;
+	SIDELocation	sDefined;
+};
+typedef CArrayTemplate<SIDESiblingFunction>	CArrayIDESiblingFunctions;
+
+
+//A function FindUsingFunctions gives: the symbol and its first declaration.
+struct SIDEUsingFunction
+{
+	SCPPIndexLocation*	psFirst;
+	int32				iSymbol;
+};
+typedef CArrayTemplate<SIDEUsingFunction>	CArrayIDEUsingFunctions;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two sibling functions by where the file declares them.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDESiblingFunctions(const void* pvLeft, const void* pvRight)
+{
+	SIDELocation*	psLeft;
+	SIDELocation*	psRight;
+
+	psLeft = &((SIDESiblingFunction*)pvLeft)->sDeclared;
+	psRight = &((SIDESiblingFunction*)pvRight)->sDeclared;
+	if (ComesBeforeIDEPlace(psLeft->iLine, psLeft->iColumn, psRight->iLine, psRight->iColumn))
+	{
+		return -1;
+	}
+	return ComesBeforeIDEPlace(psRight->iLine, psRight->iColumn, psLeft->iLine, psLeft->iColumn) ? 1 : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two functions by where they are first declared: by file (the index's
+// order), then place.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDEUsingFunctions(const void* pvLeft, const void* pvRight)
+{
+	SCPPIndexLocation*	psLeft;
+	SCPPIndexLocation*	psRight;
+
+	psLeft = ((SIDEUsingFunction*)pvLeft)->psFirst;
+	psRight = ((SIDEUsingFunction*)pvRight)->psFirst;
+	if (psLeft->uiFile != psRight->uiFile)
+	{
+		return (psLeft->uiFile < psRight->uiFile) ? -1 : 1;
+	}
+	if (ComesBeforeIDEPlace(psLeft->iLine, psLeft->iColumn, psRight->iLine, psRight->iColumn))
+	{
+		return -1;
+	}
+	return ComesBeforeIDEPlace(psRight->iLine, psRight->iColumn, psLeft->iLine, psLeft->iColumn) ? 1 : 0;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The functions declared beside the function szKey in szFileName: those
@@ -2435,9 +2575,8 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 	SCPPIndexLocation*	psLocation;
 	SCPPIndexLocation*	psDeclared;
 	SCPPIndexLocation*	psDefined;
-	SIDELocation		sDeclared;
-	SIDELocation		sDefined;
-	SIDELocation*		psOther;
+	CArrayIDESiblingFunctions	asFound;
+	SIDESiblingFunction*		psFound;
 	CChars				szScope;
 	CChars				szName;
 	CChars				szParameters;
@@ -2445,8 +2584,8 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 	size				i;
 	size				j;
 	size				uiFile;
-	size				uiAt;
 	size				uiFirst;
+	int					iFile;
 	bool				bSame;
 	bool				bInClass;
 
@@ -2454,19 +2593,13 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 	szName.Kill();
 	szParameters.Kill();
 	uiFirst = pasDeclared->NumElements();
+	asFound.Init();
 
 	mcIndexMutex.LockShared();
 	pcScope = szScope.Empty() ? NULL : mcIndex.FindSymbol(szScope.Text());
 	bInClass = pcScope && (IsCPPClassKind(pcScope->meKind));
-	uiFile = MAX_SIZE;
-	for (i = 0; i < mcIndex.NumFiles(); i++)
-	{
-		if (StringInsensitiveCompare(mcIndex.GetFileName(i), szFileName) == 0)
-		{
-			uiFile = i;
-			break;
-		}
-	}
+	iFile = mcIndex.FindFileIndex(szFileName);
+	uiFile = (iFile < 0) ? MAX_SIZE : (size)iFile;
 	for (i = 0; (uiFile != MAX_SIZE) && (i < mcIndex.NumSymbols()); i++)
 	{
 		pcSymbol = mcIndex.GetSymbol(i);
@@ -2510,30 +2643,28 @@ size CIDECodeModel::FindSiblingFunctions(const char* szKey, const char* szFileNa
 			continue;
 		}
 
-		CopyLocation(psDeclared, &sDeclared);
+		psFound = asFound.Add();
+		CopyLocation(psDeclared, &psFound->sDeclared);
 		if (psDefined)
 		{
-			CopyLocation(psDefined, &sDefined);
+			CopyLocation(psDefined, &psFound->sDefined);
 		}
 		else
 		{
-			sDefined = sDeclared;
-			sDefined.szFileName.Init();
-			sDefined.iLine = -1;
+			psFound->sDefined = psFound->sDeclared;
+			psFound->sDefined.szFileName.Init();
+			psFound->sDefined.iLine = -1;
 		}
-		//In the file's order.
-		for (uiAt = uiFirst; uiAt < pasDeclared->NumElements(); uiAt++)
-		{
-			psOther = pasDeclared->Get(uiAt);
-			if (ComesBeforeIDEPlace(sDeclared.iLine, sDeclared.iColumn, psOther->iLine, psOther->iColumn))
-			{
-				break;
-			}
-		}
-		pasDeclared->InsertAt(&sDeclared, uiAt);
-		pasDefined->InsertAt(&sDefined, uiAt);
 	}
 	mcIndexMutex.UnlockShared();
+	//In the file's order; those at one place in the order found.  Each one's locations are moved to the two arrays.
+	asFound.TimSort(&CompareIDESiblingFunctions);
+	for (i = 0; i < asFound.NumElements(); i++)
+	{
+		pasDeclared->Add(&asFound.Get(i)->sDeclared);
+		pasDefined->Add(&asFound.Get(i)->sDefined);
+	}
+	asFound.Kill();
 	szScope.Kill();
 	return pasDeclared->NumElements() - uiFirst;
 }
@@ -2555,8 +2686,8 @@ size CIDECodeModel::FindUsingFunctions(const char* szKey, CArrayChars* paszDest)
 	SCPPIndexLocation*		psLocation;
 	SCPPIndexLocation*		psFirst;
 	CArrayChars				aszScopes;
-	CArrayIndexLocations	asFirsts;
-	CArrayInt				aiSymbols;
+	CArrayIDEUsingFunctions	asFunctions;
+	SIDEUsingFunction*		psFunction;
 	CChars					szScope;
 	CChars					szName;
 	CChars					szParameters;
@@ -2565,7 +2696,6 @@ size CIDECodeModel::FindUsingFunctions(const char* szKey, CArrayChars* paszDest)
 	int32					iClass;
 	size					i;
 	size					j;
-	size					uiAt;
 	size					uiFirst;
 	bool					bUsed;
 
@@ -2610,8 +2740,7 @@ size CIDECodeModel::FindUsingFunctions(const char* szKey, CArrayChars* paszDest)
 	}
 
 	//Every function of the name in those scopes, in the order they are declared.
-	asFirsts.Init();
-	aiSymbols.Init();
+	asFunctions.Init();
 	for (i = 0; (aszScopes.NumElements() > 0) && (i < mcIndex.NumSymbols()); i++)
 	{
 		pcOther = mcIndex.GetSymbol(i);
@@ -2641,26 +2770,19 @@ size CIDECodeModel::FindUsingFunctions(const char* szKey, CArrayChars* paszDest)
 		{
 			continue;
 		}
-		for (uiAt = 0; uiAt < asFirsts.NumElements(); uiAt++)
-		{
-			psLocation = asFirsts.Get(uiAt);
-			if ((psFirst->uiFile < psLocation->uiFile) ||
-				((psFirst->uiFile == psLocation->uiFile) && ComesBeforeIDEPlace(psFirst->iLine, psFirst->iColumn, psLocation->iLine, psLocation->iColumn)))
-			{
-				break;
-			}
-		}
-		asFirsts.InsertAt(psFirst, uiAt);
-		aiSymbols.InsertAt((int)i, uiAt);
+		psFunction = asFunctions.Add();
+		psFunction->psFirst = psFirst;
+		psFunction->iSymbol = (int32)i;
 	}
-	for (i = 0; i < aiSymbols.NumElements(); i++)
+	//Those declared at one place in the index's order.
+	asFunctions.TimSort(&CompareIDEUsingFunctions);
+	for (i = 0; i < asFunctions.NumElements(); i++)
 	{
-		paszDest->Add(mcIndex.GetSymbol(aiSymbols.GetValue(i))->mszKey.Text());
+		paszDest->Add(mcIndex.GetSymbol(asFunctions.Get(i)->iSymbol)->mszKey.Text());
 	}
 	mcIndexMutex.UnlockShared();
 
-	aiSymbols.Kill();
-	asFirsts.Kill();
+	asFunctions.Kill();
 	aszScopes.Kill();
 	szName.Kill();
 	szScope.Kill();

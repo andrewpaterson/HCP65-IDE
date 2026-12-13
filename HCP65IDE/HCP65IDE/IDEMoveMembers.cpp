@@ -1240,7 +1240,6 @@ void CIDEMoveMembers::ReadMembers(SIDEMembersMove* psMove, const char* szCaretKe
 	CArrayChars				aszKeys;
 	SIDEMovedMember*		psMember;
 	SIDEMovedMember*		psOther;
-	CChars					szScope;
 	size					uiAt;
 	size					i;
 	size					j;
@@ -1249,35 +1248,29 @@ void CIDEMoveMembers::ReadMembers(SIDEMembersMove* psMove, const char* szCaretKe
 	asRanges.Init();
 	asRanges.Add()->Init(psMove->sClass.szFileName.Text(), psMove->sClass.sRange.iLine, psMove->sClass.sRange.iColumn, psMove->sClass.sRange.iEndLine, psMove->sClass.sRange.iEndColumn);
 	aszKeys.Init();
-	pcModel->FindSymbolsDeclaredIn(&asRanges, &aszKeys);
+	pcModel->FindMembersOf(psMove->sClass.szKey.Text(), &asRanges, &aszKeys);
 	for (i = 0; i < aszKeys.NumElements(); i++)
 	{
-		szScope.Init();
-		GetIDESymbolScope(aszKeys.GetText(i), &szScope);
-		if (szScope.Equals(psMove->sClass.szKey.Text()))
+		psMember = NewMalloc<SIDEMovedMember>();
+		psMember->Init();
+		if (ReadMember(psMove, aszKeys.GetText(i), psMember))
 		{
-			psMember = NewMalloc<SIDEMovedMember>();
-			psMember->Init();
-			if (ReadMember(psMove, aszKeys.GetText(i), psMember))
+			psMember->bChosen = psMember->szKey.Equals(szCaretKey);
+			for (uiAt = 0; uiAt < psMove->apsMembers.NumElements(); uiAt++)
 			{
-				psMember->bChosen = psMember->szKey.Equals(szCaretKey);
-				for (uiAt = 0; uiAt < psMove->apsMembers.NumElements(); uiAt++)
+				psOther = psMove->apsMembers.GetPtr(uiAt);
+				if (ComesBeforeIDEPlace(psMember->sDeclared.iLine, psMember->sDeclared.iColumn, psOther->sDeclared.iLine, psOther->sDeclared.iColumn))
 				{
-					psOther = psMove->apsMembers.GetPtr(uiAt);
-					if (ComesBeforeIDEPlace(psMember->sDeclared.iLine, psMember->sDeclared.iColumn, psOther->sDeclared.iLine, psOther->sDeclared.iColumn))
-					{
-						break;
-					}
+					break;
 				}
-				psMove->apsMembers.InsertAt(&psMember, uiAt);
 			}
-			else
-			{
-				psMember->Kill();
-				free(psMember);
-			}
+			psMove->apsMembers.InsertAt(&psMember, uiAt);
 		}
-		szScope.Kill();
+		else
+		{
+			psMember->Kill();
+			free(psMember);
+		}
 	}
 	aszKeys.Kill();
 	KillIDEFileRanges(&asRanges);
