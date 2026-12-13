@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Mid.cpp" />
+    <ClCompile Include="Table.cpp" />
     <ClCompile Include="Use.cpp" />
   </ItemGroup>
   <ItemGroup>

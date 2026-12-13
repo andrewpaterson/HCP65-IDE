@@ -141,16 +141,6 @@ def MakeIncludeNoiseCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'IncludeNoise.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
-def MakeIncludeChainCopy():
-	#A copy of Input/IncludeChain: Mid.h #includes Base.h and names nothing of it; Top.h #includes Mid.h and has an
-	#SBase in a struct, so it gets Base.h through Mid.h; Use.cpp #includes only Top.h.
-	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
-	atexit.register(shutil.rmtree, szRoot, True)
-	szFolder = os.path.join(szRoot, 'IncludeChain')
-	shutil.copytree(os.path.join(HERE, 'Input', 'IncludeChain'), szFolder)
-	return {'SOLUTION': os.path.join(szFolder, 'IncludeChain.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
-
-
 def MakeIncludeFaultsCopy():
 	#A copy of Input/IncludeFaults, one or two files for each fault Optimise #includes had when it was run over the
 	#repositories (IncludesPlan.txt): code included as text (Table.cpp), #include lines in strings (Text.cpp), test

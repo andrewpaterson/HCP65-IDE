@@ -1,5 +1,5 @@
 Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
-Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, 5, Change Signature's notes as Build tab lines, 8, Safe Delete asks to delete what was left unused, and 10, the Needed list on the Solution page, are built): 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
+Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, 5, Change Signature's notes as Build tab lines, 8, Safe Delete asks to delete what was left unused, 10, the Needed list on the Solution page, and 6, the false error at a global struct holding an address, are built): 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
 Waiting on the user: nothing; questions 1 to 16 are answered (13 is a later item of its own)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -307,7 +307,18 @@ Questions kept while building (for the user, when the work is done)
    the compiler's, not the refactorings'.  Should it be found and fixed as part of this plan, or noted in the
    compiler's own list?  Recommended: the compiler's list (CppParserTodo.txt), since it wants someone in the IR
    front end and the other session works there.
-   Answered 2026-12-13: fix it here, as part of this plan.  To build (telling the compiler session first).
+   Answered 2026-12-13: fix it here, as part of this plan.
+   Fixed 2026-12-13.  The cause: a global that isn't constant data has a start up routine the IR front end writes
+   (CCPPGlobals::StartUpRoutine), in a unit that is only checked too, and the host's target has no back end, so
+   generating the routine failed (CCPP65IRFrontEnd::GenerateCode, "unsupported" with no message) and the routine's
+   failure was reported as the global's.  It was every global struct holding an address (a string's or a
+   variable's), and nothing about strings.  CCPP65IRFrontEnd::FinishWriting now ends a function there once its IR
+   verifies: written and verified is all it can be for a target nothing is generated for.  What is wrong in such
+   an initialiser is still an error.  CppTokeniser.cpp and Punctuators.cpp check with no problems.  Test
+   TestCppSemanticPassHostGlobals (TestCppCompilerLib, 12,276 passed); check problems-host-globals (3 errors with
+   the IDE as it was).  Seen and left: for the host these structs aren't written as constant data
+   (CCPPConstants::AppendConstantInitialisation says no), which is why a routine was wanted at all; whether the
+   W65C816 gets data or a routine for such a table wasn't looked at, and belongs with the compiler's work.
 7. A2: I took "takes the row out" over "lists the array as a usage", since the row has to go for the code to
    compile.  Where the array's rows don't match the enum (fewer values, or enumerators given values) nothing is
    said and nothing is taken out.  Should Safe Delete list such an array as a usage instead, so you look at it?

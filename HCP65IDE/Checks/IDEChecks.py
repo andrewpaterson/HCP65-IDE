@@ -507,6 +507,17 @@ def MakeMoveMembersOneLineCopy():
 	return asCopy
 
 
+def MakeIncludeChainCopy():
+	#A copy of Input/IncludeChain: Mid.h #includes Base.h and names nothing of it; Top.h #includes Mid.h and has an
+	#SBase in a struct, so it gets Base.h through Mid.h; Use.cpp #includes only Top.h.  Table.cpp, which #includes
+	#nothing, has globals whose start up the compiler writes a routine for: structs holding addresses.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'IncludeChain')
+	shutil.copytree(os.path.join(HERE, 'Input', 'IncludeChain'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'IncludeChain.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeMoveMembersCopy(szLicence=None, asTemplates=[]):
 	#A copy of Input/MoveMembers (CVessel and the CDrum and CKeg that derive from it, with functions defined in and
 	#outside their classes, fields, and what uses what; CBox and CCrate, class templates), to move members in.  Its

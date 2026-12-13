@@ -340,6 +340,13 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Docs/shapes.md', 'DEBUG': 'checked,printproblems'}),
 		[r'^Problems: shapes\.md 1 errors, 1 warnings$', r'^  4:9 error: \[`CShape::Kill`\] names nothing the indexed solutions declare$',
 		 r'^  4:35 warning: `CShape` names class CShape \(\S*Shapes\.h:5\): write \[`CShape`\] to link to it$'], []),
+	('problems-host-globals', dict(MakeIncludeChainCopy(), **{
+		#A native configuration's check has no error at a global the compiler would write a start up routine for (a
+		#struct, or a table of them, holding a string's or a variable's address): the host has no back end, and each was
+		#"This global's construction or destruction uses C++ the IR front end doesn't support yet", a red mark on
+		#CppTokeniser.cpp's and Punctuators.cpp's tables (RefactoringGapsPlan.txt question 6).
+		'WAIT_INDEX': '1', 'OPEN': 'Table.cpp', 'DEBUG': 'checked,printproblems'}),
+		[r'^Problems: Table\.cpp 0 errors, 0 warnings$'], [r"doesn't support yet"]),
 	('docs-colours', dict(MakeDocsCopy(), **{
 		#A page is coloured as Markdown (CMarkdownHighlighter), its references as what they name; it was plain before.
 		'WAIT_INDEX': '1', 'OPEN': 'Docs/shapes.md', 'DEBUG': 'checked,printspans'}),
