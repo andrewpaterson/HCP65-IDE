@@ -106,6 +106,7 @@ public:
 	bool				Analyse(void);
 	void				PollAnalysis(Ptr<CWindow> pWindow);
 	bool				IsAnalysing(void);
+	void				ShowNotes(CArrayChars* paszLines);
 	bool				CanAnalyse(void);
 	bool				Cancel(void);
 	bool				CanCancel(void);

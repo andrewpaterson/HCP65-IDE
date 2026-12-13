@@ -74,7 +74,11 @@ changes the solution's `.asm` and `.inc` items ([`HCP65IDE/IDERenameAssembly.h`]
 (`#!text PC17CFatInfoSectorCache`, its length and the lengths of the names round it); generated layout constants
 (`#!text SIZEOF_CFatVolume`, `#!text CFatVolume_muiID`); and the name in `;` comments.  How a symbol is named is
 its kind ([`EIDEAssemblyRename`]).  An overloaded function's label is changed only when its mangled parameters fit
-this overload and no other; one that could be another's is left, and counted on the status line.  A function inside
+this overload and no other; one that could be another's is left, and counted on the status line.  What a return
+type made `void` leaves for the user (a variable now only assigned, a comment that says what it returned) is found
+before the edits and placed through them ([`CIDEChangeSignature::PlaceNotes`]), then shown as lines of the Build tab
+([`CIDEBuilding::ShowNotes`]), which adds them after what is there: the change may be a finding's fix applied from that
+tab, whose other findings must stay.  A function inside
 `extern "C"` is labelled by its name alone (the index flags its declarations).  Rename finds labels as written, for
 either processor.  Change Signature, and Convert Function to Member Function and back, ask the compiler for a
 function's label before and after ([`CIDERefactorUnit::AppendFunctionLabel`], [`CIDERenameAssembly::FindLabels`]),

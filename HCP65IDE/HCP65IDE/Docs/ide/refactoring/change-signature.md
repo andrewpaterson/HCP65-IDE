@@ -51,9 +51,16 @@ Adding `int iTimes` to `Geometry::Detail::Twice`, passed 2 in its calls: before,
   `return a && F();` becomes an `if`.  Where the `return` was all an `if` or a loop ran, the statements that
   replace it are put in braces.  A `return` inside a lambda is the lambda's and is left.
 
-  Afterwards the status line names what is left for you: a variable of the body that only the returns read
-  (it is now assigned and never read), and a comment above a declaration or definition that says what it
-  returned.
+  Afterwards what is left for you is listed in the [Build tab](../building.md#the-build-tab), after whatever it
+  already shows, and counted on the status line ("2 things left to look at, in the Build tab."): a variable of
+  the body that only the returns read (it is now assigned and never read), and a comment above a declaration or
+  definition that says what it returned.  Each is a line with its place as the change left it, and a double
+  click goes there, as it does to a build's message:
+
+  ```text
+  Paint.cpp:96:7: note: [ChangeSignature] bResult is now only assigned in Settle.
+  Paint.cpp:88:1: note: [ChangeSignature] This comment says what Settle returned.
+  ```
 - **The name** is changed by [Rename](rename.md), after the rest.
 - **A renamed parameter** is renamed in the body of each definition too, and a parameter ends up with one name
   everywhere.

@@ -1,5 +1,5 @@
 Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
-Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, is built): 5 (Change Signature's notes as Build tab lines), 8 (Safe Delete asks to delete what was left unused), 10 (the Needed list on the Solution page), 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
+Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, and 5, Change Signature's notes as Build tab lines, are built): 8 (Safe Delete asks to delete what was left unused), 10 (the Needed list on the Solution page), 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
 Waiting on the user: nothing; questions 1 to 16 are answered (13 is a later item of its own)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -291,7 +291,12 @@ Questions kept while building (for the user, when the work is done)
 5. B1: the variables left assigned and the comments that say what it returned are named on the status line, after
    the counts.  With several of them the line is long.  Should they go to a tool window (the Build tab, or Find's)
    as lines you can go to?  Recommended: yes, when D3 puts findings' fixes there.
-   Answered 2026-12-13: "Go to the Build tab".  To build: the notes as Build tab lines you can go to.
+   Answered 2026-12-13: "Go to the Build tab".
+   Built 2026-12-13: each note is a line of the Build tab, "file:line:column: note: [ChangeSignature] ...", with
+   its place as the edits left it (CIDEChangeSignature::PlaceNotes), added after what the tab has
+   (CIDEBuilding::ShowNotes: a finding's fix applied from the tab mustn't clear the other findings); the status
+   line counts them.  Check change-signature-returns-void (the lines, and a double click on one going to the
+   variable).
 6. A1(c): with the macro fixed, the IDE's checked parse of CppTokeniser.cpp and Punctuators.cpp (the red marks in
    the editor, "checked,printproblems" in a script) still has one error each, at the table's "{": "This global's
    construction or destruction uses C++ the IR front end doesn't support yet".  Any global struct, or array of

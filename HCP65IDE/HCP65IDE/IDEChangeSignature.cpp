@@ -1529,12 +1529,17 @@ struct SIDESignatureEditing
 	size					uiLabels;			//The labels changed.
 	size					uiName;				//Where the function's name is once the edits are made, if it is renamed.
 	bool					bNameFound;			//It was found, and then that Rename renamed it.
-	CArrayChars				aszNotes;			//What is left for the user where it now returns nothing (FindReturnNotes).
+	CArrayChars				aszNotes;			//What is left for the user where it now returns nothing (FindReturnNotes),
+	CArrayChars				aszNoteFiles;		//the file each is about,
+	CArrayInt				aiNotePlaces;		//where in the file's text as it was,
+	CArrayInt				aiNoteLines;		//and its line
+	CArrayInt				aiNoteColumns;		//and column (from 0) once the edits are made (PlaceNotes): -1 until then.
 	bool					bTypes;				//The parameters' types change: a page's reference that writes them is written again.
 	size					uiPages;			//The pages' references written again.
 
 	void	Init(SIDESignature* psSignature, SIDESignatureChange* psChange);
 	void	Kill(void);
+	void	AddNote(const char* szFileName, size uiPlace, const char* szNote);
 };
 
 
@@ -1574,6 +1579,10 @@ void SIDESignatureEditing::Init(SIDESignature* psSignature, SIDESignatureChange*
 	uiName = 0;
 	bNameFound = false;
 	aszNotes.Init();
+	aszNoteFiles.Init();
+	aiNotePlaces.Init();
+	aiNoteLines.Init();
+	aiNoteColumns.Init();
 	bTypes = false;
 	uiPages = 0;
 }
@@ -1585,10 +1594,29 @@ void SIDESignatureEditing::Init(SIDESignature* psSignature, SIDESignatureChange*
 //////////////////////////////////////////////////////////////////////////
 void SIDESignatureEditing::Kill(void)
 {
+	aiNoteColumns.Kill();
+	aiNoteLines.Kill();
+	aiNotePlaces.Kill();
+	aszNoteFiles.Kill();
 	aszNotes.Kill();
 	aszOtherOldLabels.Kill();
 	aszOldLabels.Kill();
 	aszFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A note about uiPlace of a file's text as it is before the edits.
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDESignatureEditing::AddNote(const char* szFileName, size uiPlace, const char* szNote)
+{
+	aszNotes.Add(szNote);
+	aszNoteFiles.Add(szFileName);
+	aiNotePlaces.Add((int)uiPlace);
+	aiNoteLines.Add(-1);
+	aiNoteColumns.Add(-1);
 }
 
 
@@ -1666,6 +1694,10 @@ bool CIDEChangeSignature::Change(SIDESignature* psSignature, SIDESignatureChange
 			RenameChanged(&sEditing);
 		}
 		mpcContent->GetEdit()->EndUndoGroup();
+		if (!bOverlap)
+		{
+			ShowNotes(&sEditing);
+		}
 		ShowSignatureChangedStatus(&sEditing, bOverlap, pszStatus);
 	}
 	sEditing.Kill();
@@ -1857,6 +1889,7 @@ void CIDEChangeSignature::EditSignatureFile(SIDESignatureEditing* psEditing, con
 	EditPageReferences(psEditing, &sFile);
 	sFile.Kill();
 	FindNewNamePlaces(psEditing, szFileName, szText, pcEdits);
+	PlaceNotes(psEditing, szFileName, szText, pcEdits);
 }
 
 
@@ -2304,6 +2337,7 @@ void CIDEChangeSignature::FindLocalsLeftAssigned(SIDESignatureEditing* psEditing
 	size					uiAt;
 	size					uiName;
 	size					uiPlace;
+	size					uiDeclared;
 	size					i;
 	size					j;
 	size					k;
@@ -2352,6 +2386,7 @@ void CIDEChangeSignature::FindLocalsLeftAssigned(SIDESignatureEditing* psEditing
 		pcModel->GetSymbolLocations(aszKeys.GetText(i), &asLocations, &uiKind);
 		bLocal = false;
 		bRead = false;
+		uiDeclared = uiBody;
 		for (j = 0; j < asLocations.NumElements(); j++)
 		{
 			psLocation = asLocations.Get(j);
@@ -2363,7 +2398,11 @@ void CIDEChangeSignature::FindLocalsLeftAssigned(SIDESignatureEditing* psEditing
 			uiPlace = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
 			if (psLocation->uiRole != CPPIR_Reference)
 			{
-				bLocal = bLocal || ((uiPlace >= uiBody) && (uiPlace < uiBodyEnd));
+				if (!bLocal && (uiPlace >= uiBody) && (uiPlace < uiBodyEnd))
+				{
+					bLocal = true;
+					uiDeclared = uiPlace;
+				}
 				continue;
 			}
 			bGone = false;
@@ -2382,7 +2421,7 @@ void CIDEChangeSignature::FindLocalsLeftAssigned(SIDESignatureEditing* psEditing
 			szNote.Append(" is now only assigned in ");
 			GetIDEScopedName(psSite->szKey.Text(), &szNote);
 			szNote.Append(".");
-			psEditing->aszNotes.Add(szNote.Text());
+			psEditing->AddNote(psSite->szFileName.Text(), uiDeclared, szNote.Text());
 			szNote.Kill();
 		}
 		KillIDELocations(&asLocations);
@@ -2412,8 +2451,6 @@ void CIDEChangeSignature::FindReturnComment(SIDESignatureEditing* psEditing, SID
 	size	uiFirst;
 	size	uiBefore;
 	size	uiWord;
-	int32	iLine;
-	int32	iColumn;
 	size	i;
 	bool	bFound;
 
@@ -2445,11 +2482,10 @@ void CIDEChangeSignature::FindReturnComment(SIDESignatureEditing* psEditing, SID
 	szComment.Kill();
 	if (bFound)
 	{
-		FindIDELineColumn(szText, uiFirst, &iLine, &iColumn);
-		szNote.Init("The comment at ");
-		AppendIDEPlace(psSite->szFileName.Text(), iLine, &szNote);
-		szNote.Append(" says what it returned.");
-		psEditing->aszNotes.Add(szNote.Text());
+		szNote.Init("This comment says what ");
+		szNote.Append(psEditing->psSignature->szName);
+		szNote.Append(" returned.");
+		psEditing->AddNote(psSite->szFileName.Text(), SkipIDEWhiteSpace(szText, uiFirst), szNote.Text());
 		szNote.Kill();
 	}
 }
@@ -2612,6 +2648,79 @@ void CIDEChangeSignature::EditCalls(SIDESignatureEditing* psEditing, SIDESignatu
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where each note about the file is once its edits are made: the line and
+// column the Build tab's line of it goes to (ShowNotes).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEChangeSignature::PlaceNotes(SIDESignatureEditing* psEditing, const char* szFileName, const char* szText, CIDETextEdits* pcEdits)
+{
+	CChars	szNew;
+	size	i;
+	int32	iLine;
+	int32	iColumn;
+	bool	bApplied;
+
+	bApplied = false;
+	for (i = 0; i < psEditing->aszNotes.NumElements(); i++)
+	{
+		if (StringInsensitiveCompare(psEditing->aszNoteFiles.GetText(i), szFileName) != 0)
+		{
+			continue;
+		}
+		if (!bApplied)
+		{
+			szNew.Init();
+			pcEdits->ApplyTo(szText, &szNew);
+			bApplied = true;
+		}
+		FindIDELineColumn(szNew.Text(), pcEdits->AdjustPosition((size)psEditing->aiNotePlaces.GetValue(i)), &iLine, &iColumn);
+		psEditing->aiNoteLines.SetValue(i, iLine);
+		psEditing->aiNoteColumns.SetValue(i, iColumn);
+	}
+	if (bApplied)
+	{
+		szNew.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The notes as lines of the Build tab, after what it has (an Analyse
+// Solution's findings stay, with their fixes): "file:line:column: note:
+// [ChangeSignature] ...", which go to their places as a build's messages
+// do.  The status line only counts them (ShowSignatureChangedStatus).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEChangeSignature::ShowNotes(SIDESignatureEditing* psEditing)
+{
+	CArrayChars	aszLines;
+	CChars		szLine;
+	size		i;
+
+	if (psEditing->aszNotes.NumElements() == 0)
+	{
+		return;
+	}
+	aszLines.Init();
+	for (i = 0; i < psEditing->aszNotes.NumElements(); i++)
+	{
+		szLine.Init(psEditing->aszNoteFiles.GetText(i));
+		if (psEditing->aiNoteLines.GetValue(i) >= 0)
+		{
+			szLine.Append(':')->Append(psEditing->aiNoteLines.GetValue(i) + 1)->Append(':')->Append(psEditing->aiNoteColumns.GetValue(i) + 1);
+		}
+		szLine.Append(": note: [ChangeSignature] ")->Append(psEditing->aszNotes.GetText(i));
+		aszLines.Add(szLine.Text());
+		szLine.Kill();
+	}
+	mpcContent->GetBuilding()->ShowNotes(&aszLines);
+	aszLines.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where each one's name in the file is once the edits are made: for its
 // new label, and for renaming the function.
 //
@@ -2713,7 +2822,6 @@ void CIDEChangeSignature::ShowSignatureChangedStatus(SIDESignatureEditing* psEdi
 {
 	SIDESignature*	psSignature;
 	CChars			szMessage;
-	size			i;
 
 	psSignature = psEditing->psSignature;
 	if (bOverlap)
@@ -2753,9 +2861,10 @@ void CIDEChangeSignature::ShowSignatureChangedStatus(SIDESignatureEditing* psEdi
 		{
 			szMessage.Append("  It is now ")->Append(psEditing->psChange->szName)->Append(".");
 		}
-		for (i = 0; i < psEditing->aszNotes.NumElements(); i++)
+		if (psEditing->aszNotes.NumElements() > 0)
 		{
-			szMessage.Append("  ")->Append(psEditing->aszNotes.GetText(i));
+			szMessage.Append("  ")->Append((uint32)psEditing->aszNotes.NumElements());
+			szMessage.Append(psEditing->aszNotes.NumElements() == 1 ? " thing left to look at, in the Build tab." : " things left to look at, in the Build tab.");
 		}
 	}
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);

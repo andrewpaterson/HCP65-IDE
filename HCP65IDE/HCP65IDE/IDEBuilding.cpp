@@ -132,6 +132,22 @@ void CIDEBuilding::ShowBuildTab(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A refactoring's notes of what it left for the user, each a line with a
+// place ("file:line:column: note: ..."), added after what the Build tab
+// has and the tab shown: they are gone to as a build's messages are.
+// What was there stays (an Analyse Solution's findings and their fixes:
+// the refactoring may be one of them, applied from this tab).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEBuilding::ShowNotes(CArrayChars* paszLines)
+{
+	mpBuildPane->AppendLines(paszLines);
+	ShowBuildTab();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where the HCP65 compiler's system headers (<stdint.h>) are: Libc65.
 // The code model is told too, which indexes what an HCP65 configuration
 // builds with them (CWorkspaceIndex::SetLibc65Directory).

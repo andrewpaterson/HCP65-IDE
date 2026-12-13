@@ -440,20 +440,24 @@ CHECKS = [
 		#To return nothing (RefactoringGapsPlan.txt B1), asked for with "return=void" alone, which keeps the parameters
 		#(B2): the body's returns are written again.  A literal goes ("return;"); a call stays as a statement, in
 		#braces where the return was all an if ran, on its line or on lines of their own; "a && F()" and "a || F()" are
-		#ifs; the last statement's return goes with its line and the empty one before it.  It says the variable only
-		#the return read is left assigned, and that the comment says what it returned.
+		#ifs; the last statement's return goes with its line and the empty one before it.  The variable only the return
+		#read, left assigned, and the comment that says what it returned are lines of the Build tab, counted on the
+		#status line (question 5): each has its place as the edits left it, and a double click goes there.
 		'WAIT_INDEX': '1', 'OPEN': 'Paint.h',
-		'DEBUG': 'edit:renamesearch:---s,edit:caret:27:7,edit:changesignature:return=void,printdisklines:Paint.h,printdisklines:Paint.cpp'}),
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:27:7,edit:changesignature:return=void,printbuild,printdisklines:Paint.h,printdisklines:Paint.cpp,'
+				 'edit:outputdoubleclick:build:bResult is now,edit:printselection,edit:print'}),
 		[r'^New signature: void Settle\(int iLevel\)$',
-		 r"^Status: Changed Settle's signature: 2 declarations and definitions, 1 call in 2 files\.  bResult is now only assigned in Settle\.  "
-		 r'The comment at Paint\.cpp:88 says what it returned\.$',
+		 r"^Status: Changed Settle's signature: 2 declarations and definitions, 1 call in 2 files\.  2 things left to look at, in the Build tab\.$",
+		 r'Paint\.cpp:96:\d+: note: \[ChangeSignature\] bResult is now only assigned in Settle\.$',
+		 r'Paint\.cpp:88:1: note: \[ChangeSignature\] This comment says what Settle returned\.$',
 		 r'^27\|void\tSettle\(int iLevel\);$', r'^94\|void Settle\(int iLevel\)$',
 		 r'^99\|\tif \(iLevel < 0\)$', r'^100\|\t\{$', r'^101\|\t\treturn;$', r'^102\|\t\}$',
 		 r'^103\|\tif \(iLevel == 1\) \{ Flush\(\); return; \}$',
 		 r'^104\|\tif \(iLevel == 2\)$', r'^105\|\t\{$', r'^106\|\t\tFlush\(\);$', r'^107\|\t\treturn;$', r'^108\|\t\}$',
 		 r'^111\|\t\tif \(iLevel > 0\)$', r'^112\|\t\t\{$', r'^113\|\t\t\tFlush\(\);$', r'^114\|\t\t\}$', r'^115\|\t\treturn;$',
 		 r'^119\|\t\tif \(!\(iLevel > 9\)\)$', r'^120\|\t\t\{$', r'^121\|\t\t\tFlush\(\);$', r'^122\|\t\t\}$', r'^123\|\t\treturn;$',
-		 r'^125\|\tbResult = iLevel > 7;$', r'^126\|\}$', r'^155\|\tSettle\(1\);$'],
+		 r'^125\|\tbResult = iLevel > 7;$', r'^126\|\}$', r'^155\|\tSettle\(1\);$',
+		 r'^Selection: \[bResult\] on line 96, caret line 96$', r'Paint\.cpp \(focus\) line 96: \[\tbool\tbResult;\]$'],
 		[r'^Conflict', r'overlap']),
 	('change-signature-call-layout', dict(MakeReturnsVoidCopy(), **{
 		#A call keeps its layout (RefactoringGapsPlan.txt B8): one whose arguments don't change isn't written again (its

@@ -167,6 +167,8 @@ protected:
 	void	RenameSiteParameters(SIDESignatureEditing* psEditing, SIDESignatureSite* psSite, SIDESignatureFile* psFile);
 	void	EditCalls(SIDESignatureEditing* psEditing, SIDESignatureFile* psFile);
 	void	FindNewNamePlaces(SIDESignatureEditing* psEditing, const char* szFileName, const char* szText, CIDETextEdits* pcEdits);
+	void	PlaceNotes(SIDESignatureEditing* psEditing, const char* szFileName, const char* szText, CIDETextEdits* pcEdits);
+	void	ShowNotes(SIDESignatureEditing* psEditing);
 	void	ChangeSignatureLabels(SIDESignatureEditing* psEditing);
 	void	RenameChanged(SIDESignatureEditing* psEditing);
 	void	ShowSignatureChangedStatus(SIDESignatureEditing* psEditing, bool bOverlap, CChars* pszStatus);
