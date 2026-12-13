@@ -1904,12 +1904,59 @@ bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFil
 //
 // The errors a file's check has (its parse's too), as keys
 // (CIDERefactorUnit::FindErrorKeys), with szText as its text (as it is, if
-// NULL) and szUnitText as its unit's.
+// NULL) and szUnitText as its unit's, and each of paszHeaderFiles with
+// its text of paszHeaderTexts.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEIncludes::FindErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest)
+void CIDEIncludes::FindErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest, CArrayChars* paszHeaderFiles, CArrayChars* paszHeaderTexts)
 {
-	FindIDETrialErrors(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, szText, szUnit, szUnitText, paszDest);
+	FindIDETrialErrors(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), szFileName, szText, szUnit, szUnitText, paszDest, paszHeaderFiles, paszHeaderTexts);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The plan's dependants as it would leave them: each file that is given
+// an #include, and its text with it (MakeDependantEdits).  A unit the
+// plan is tried in includes some of them, and compiles only if they have
+// their #includes too: a trial that gave only the unit its own would
+// fail on the headers', and the #include would be kept for nothing
+// (RefactoringGapsPlan.txt, question 9).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEIncludes::MakeDependantTexts(SIDEIncludePlan* psPlan, CArrayChars* paszFiles, CArrayChars* paszTexts)
+{
+	CIDETextEdits	cEdits;
+	CTextFile		cFile;
+	CChars			szNew;
+	const char*		szFile;
+	const char*		szText;
+	size			uiLength;
+	size			i;
+
+	for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
+	{
+		szFile = psPlan->aszDependants.GetText(i);
+		if (paszFiles->GetIndex(szFile) != ARRAY_ELEMENT_NOT_FOUND)
+		{
+			continue;
+		}
+		cFile.Init();
+		if (mpcContent->GetDocuments()->GetFileText(szFile, &cFile, &szText, &uiLength))
+		{
+			cEdits.Init();
+			if (MakeDependantEdits(psPlan, szFile, szText, &cEdits))
+			{
+				szNew.Init();
+				cEdits.ApplyTo(szText, &szNew);
+				paszFiles->Add(szFile);
+				paszTexts->Add(szNew.Text());
+				szNew.Kill();
+			}
+			cEdits.Kill();
+		}
+		cFile.Kill();
+	}
 }
 
 
@@ -1928,6 +1975,8 @@ void CIDEIncludes::FindPlanErrors(SIDEIncludePlan* psPlan, const char* szText, C
 	CChars			szNew;
 	CChars			szUnitNew;
 	CChars			szUnit;
+	CArrayChars		aszFiles;
+	CArrayChars		aszTexts;
 	const char*		szUnitText;
 	size			uiLength;
 	size			uiProject;
@@ -1939,6 +1988,9 @@ void CIDEIncludes::FindPlanErrors(SIDEIncludePlan* psPlan, const char* szText, C
 	szNew.Init();
 	cEdits.ApplyTo(szText, &szNew);
 	cEdits.Kill();
+	aszFiles.Init();
+	aszTexts.Init();
+	MakeDependantTexts(psPlan, &aszFiles, &aszTexts);
 
 	szUnit.Init();
 	szUnitNew.Init();
@@ -1958,7 +2010,9 @@ void CIDEIncludes::FindPlanErrors(SIDEIncludePlan* psPlan, const char* szText, C
 		}
 		cFile.Kill();
 	}
-	FindErrors(psPlan->szFileName.Text(), szNew.Text(), szUnit.Text(), bUnit ? szUnitNew.Text() : NULL, paszDest);
+	FindErrors(psPlan->szFileName.Text(), szNew.Text(), szUnit.Text(), bUnit ? szUnitNew.Text() : NULL, paszDest, &aszFiles, &aszTexts);
+	aszTexts.Kill();
+	aszFiles.Kill();
 	szUnitNew.Kill();
 	szUnit.Kill();
 	szNew.Kill();
@@ -2180,6 +2234,8 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 	const char*		szUnitText;
 	CArrayChars		aszErrors;
 	CArrayChars		aszBefore;
+	CArrayChars		aszFiles;
+	CArrayChars		aszTexts;
 	size			uiLength;
 	size			i;
 	bool			bWorse;
@@ -2201,6 +2257,9 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 	cEdits.ApplyTo(szText, &szNew);
 	cEdits.Kill();
 	szOld.Init(szText);
+	aszFiles.Init();
+	aszTexts.Init();
+	MakeDependantTexts(psPlan, &aszFiles, &aszTexts);
 	bWorse = false;
 	for (i = 0; (i < psPlan->aszUnits.NumElements()) && !bWorse; i++)
 	{
@@ -2220,7 +2279,7 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 		}
 		cFile.Kill();
 		aszErrors.Init();
-		FindIDEUnitTrialErrors(pcModel, &mpcContent->GetDocuments(), szUnit, bEdited ? szUnitNew.Text() : NULL, psPlan->szFileName.Text(), szNew.Text(), &aszErrors);
+		FindIDEUnitTrialErrors(pcModel, &mpcContent->GetDocuments(), szUnit, bEdited ? szUnitNew.Text() : NULL, psPlan->szFileName.Text(), szNew.Text(), &aszErrors, &aszFiles, &aszTexts);
 		if (aszErrors.NumElements() > 0)
 		{
 			aszBefore.Init();
@@ -2244,6 +2303,8 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 		aszErrors.Kill();
 		szUnitNew.Kill();
 	}
+	aszTexts.Kill();
+	aszFiles.Kill();
 	szOld.Kill();
 	szNew.Kill();
 	return bWorse;

@@ -217,7 +217,9 @@ anything changes, and [`CIDEIncludes::Optimise`] makes it and checks it (Include
 - **Forward declarations** are tried in the file's check one at a time ([`CIDEIncludes::FindWholeClasses`]): the type
   checker reports each use of a class not yet defined, which a forward declaration's place in the text can't say.
 - **The check**: the file's unit, and for a header the units that include it, the nearest first, as many as Settings'
-  Refactoring page allows ([`CIDEIncludes::FindUnitsChecked`], [`CIDEIncludes::IsPlanWorse`]; it counts the units it
+  Refactoring page allows ([`CIDEIncludes::FindUnitsChecked`], [`CIDEIncludes::IsPlanWorse`]; each trial compiles the unit with the header's new text and the new text of every
+  dependant that is given an #include, [`CIDEIncludes::MakeDependantTexts`], since a unit reaches dependant headers
+  too and one left as it is on disk failed the trial for nothing; it counts the units it
   passed over, and the status says "checked in N of M").  An `#include` whose removal gives any of them an error it
   hadn't is put back.  Errors placed in a system header aren't counted: they are the front end's, not the file's.
 - **The solution's settings** ([`SSolutionSettings`], `<solution>.hcp65solution`) name its test data and exported

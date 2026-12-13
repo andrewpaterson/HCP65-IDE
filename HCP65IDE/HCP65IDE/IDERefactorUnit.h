@@ -118,6 +118,8 @@ protected:
 	CChars				mszErrors;
 	bool				mbParsed;
 	bool				mbChecked;
+	CArrayChars*		mpaszHeaderFiles;	//More headers given texts of their own in its parse (SetHeaderTexts), NULL for none,
+	CArrayChars*		mpaszHeaderTexts;	//and the text of each.
 
 public:
 	void			Init(void);
@@ -125,6 +127,7 @@ public:
 
 	bool			Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, bool bCheck, CCPPTarget* pcTarget = NULL);
 	bool			ParseWithHeader(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, const char* szHeader, const char* szHeaderText, bool bCheck);
+	void			SetHeaderTexts(CArrayChars* paszFiles, CArrayChars* paszTexts);
 	void			SetRecordedEnum(const char* szQualifiedName) { mcPass.SetRecordedEnum(szQualifiedName); }  //Before Parse: see CCPPSemanticPass.
 	bool			IsParsed(void) const;
 	bool			IsChecked(void) const;
@@ -198,8 +201,8 @@ public:
 };
 
 
-bool	FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest);
-bool	FindIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText, CArrayChars* paszDest);
+bool	FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest, CArrayChars* paszHeaderFiles = NULL, CArrayChars* paszHeaderTexts = NULL);
+bool	FindIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText, CArrayChars* paszDest, CArrayChars* paszHeaderFiles = NULL, CArrayChars* paszHeaderTexts = NULL);
 size	CountIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter);
 bool	HasIDENewErrors(CArrayChars* paszBefore, CArrayChars* paszAfter);
 void	InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToken, const char* szCode, bool bIn);

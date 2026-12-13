@@ -53,7 +53,7 @@ void CParsedUnit::Init(void)
 	mbContents = false;
 	mcOptions = *GetDefaultCPPCompileOptions();
 	mpcTarget = GetCPPHostTarget();
-	mpcHeaderText = NULL;
+	masHeaderTexts.Init();
 }
 
 
@@ -245,13 +245,49 @@ void CParsedUnit::Kill(void)
 		mpcUnit->Unload();
 		mpcUnit = NULL;
 	}
-	if (mpcHeaderText)
+	//After the tokens, which point into them.
+	KillHeaderTexts();
+	masHeaderTexts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The headers given texts of their own for a parse: each is a file of
+// the unit's alone, freed with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CParsedUnit::KillHeaderTexts(void)
+{
+	size	i;
+
+	for (i = 0; i < masHeaderTexts.NumElements(); i++)
 	{
-		//After the tokens, which point into it.
-		mpcHeaderText->Kill();
-		free(mpcHeaderText);
-		mpcHeaderText = NULL;
+		masHeaderTexts.Get(i)->pcOverride->Kill();
+		free(masHeaderTexts.Get(i)->pcOverride);
 	}
+	masHeaderTexts.ReInit();
+}
+
+
+void CParsedUnit::AddHeaderText(CHeaderFile* pcHeader, const char* szText)
+{
+	SHeaderOverride*	psOverride;
+	size				i;
+
+	//The first text given for a header is the one it has.
+	for (i = 0; i < masHeaderTexts.NumElements(); i++)
+	{
+		if (masHeaderTexts.Get(i)->pcOverridden == pcHeader)
+		{
+			return;
+		}
+	}
+	psOverride = masHeaderTexts.Add();
+	psOverride->pcOverridden = pcHeader;
+	psOverride->pcOverride = NewMalloc<CHeaderFile>();
+	psOverride->pcOverride->Init(pcHeader->FullName(), pcHeader->IsSystemFile());
+	psOverride->pcOverride->SetContents(szText);
 }
 
 
@@ -576,16 +612,21 @@ void CWorkspaceIndex::SetLibc65Directory(const char* szDirectory)
 // for checking it.  With szHeaderFile, the header of that name is
 // preprocessed from szHeaderText wherever the unit includes it, in this
 // parse alone (pcDest keeps the text): an editor's text of a header, which
-// the index and other parses don't see.  False if the project isn't
-// loaded.
+// the index and other parses don't see.  paszHeaderFiles and
+// paszHeaderTexts give more headers their own texts the same way, one of
+// each for each: a change to several headers tried in one parse (Optimise
+// #includes gives the files that lose a name their own #include).  One
+// that isn't a header of the project is passed over.  False if the
+// project isn't loaded.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors, const char* szHeaderFile, const char* szHeaderText)
+bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors, const char* szHeaderFile, const char* szHeaderText, CArrayChars* paszHeaderFiles, CArrayChars* paszHeaderTexts)
 {
 	CProject*				pcProject;
 	CCPPParser				cParser;
 	CBuildConfiguration*	pcConfiguration;
 	CHeaderFile*			pcHeader;
+	size					i;
 
 	pcDest->mpcUnit = AddUnit(uiProject, szFileName);
 	if (pcDest->mpcUnit == NULL)
@@ -610,21 +651,22 @@ bool CWorkspaceIndex::ParseUnit(size uiProject, const char* szFileName, const ch
 			SetOwnOptions(uiProject, &pcDest->mcOptions);
 		}
 	}
+	pcDest->KillHeaderTexts();
 	pcHeader = (szHeaderFile && szHeaderText) ? pcProject->GetIncludeFile((char*)szHeaderFile) : NULL;
-	mcProjectsMutex.Unlock();
-	if (pcDest->mpcHeaderText)
-	{
-		pcDest->mpcHeaderText->Kill();
-		free(pcDest->mpcHeaderText);
-		pcDest->mpcHeaderText = NULL;
-	}
 	if (pcHeader)
 	{
-		pcDest->mpcHeaderText = NewMalloc<CHeaderFile>();
-		pcDest->mpcHeaderText->Init(pcHeader->FullName(), pcHeader->IsSystemFile());
-		pcDest->mpcHeaderText->SetContents(szHeaderText);
+		pcDest->AddHeaderText(pcHeader, szHeaderText);
 	}
-	pcProject->ProcessUnit(pcDest->mpcUnit, mszConfiguration.Text(), pszErrors, NULL, pcHeader, pcDest->mpcHeaderText);
+	for (i = 0; paszHeaderFiles && paszHeaderTexts && (i < paszHeaderFiles->NumElements()); i++)
+	{
+		pcHeader = pcProject->GetIncludeFile(paszHeaderFiles->GetText(i));
+		if (pcHeader)
+		{
+			pcDest->AddHeaderText(pcHeader, paszHeaderTexts->GetText(i));
+		}
+	}
+	mcProjectsMutex.Unlock();
+	pcProject->ProcessUnit(pcDest->mpcUnit, mszConfiguration.Text(), pszErrors, NULL, &pcDest->masHeaderTexts);
 
 	pcDest->mcTokeniser.Tokenise(pcDest->mpcUnit->GetTokens());
 	pcDest->mcTree.Init(&pcDest->mcTokeniser);

@@ -74,10 +74,12 @@ public:
 	bool				mbContents;	//Its contents were given, not read from its file.
 	CCPPCompileOptions	mcOptions;	//How its project's build configuration compiles it: a check of it is made with them,
 	CCPPTarget*			mpcTarget;	//and for what it compiles it for (the host unless it is an HCP65 configuration).
-	CHeaderFile*		mpcHeaderText;	//A header it was preprocessed with from text of its own (ParseUnit's szHeaderText), NULL for none.
+	CArrayHeaderOverrides	masHeaderTexts;	//The headers it was preprocessed with from texts of their own (ParseUnit's szHeaderText and paszHeaderTexts): each pcOverride is its own.
 
 	void	Init(void);
 	void	Kill(void);
+	void	KillHeaderTexts(void);
+	void	AddHeaderText(CHeaderFile* pcHeader, const char* szText);
 
 	bool	Check(CCPPSemanticPass* pcPass, bool bKeep, CCPPTarget* pcTarget = NULL);
 	void	FindProblems(const char* szMessages, const char* szFileName, bool bWarnings, CArrayUnitProblems* pasDest);
@@ -254,7 +256,7 @@ public:
 	size			NumProjectFiles(void);
 	const char*		GetProjectFile(size uiIndex);
 	virtual void	ForgetProjectFiles(void);
-	bool			ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors, const char* szHeaderFile = NULL, const char* szHeaderText = NULL);
+	bool			ParseUnit(size uiProject, const char* szFileName, const char* szContents, CParsedUnit* pcDest, CChars* pszErrors, const char* szHeaderFile = NULL, const char* szHeaderText = NULL, CArrayChars* paszHeaderFiles = NULL, CArrayChars* paszHeaderTexts = NULL);
 	void			GetPageFiles(CArrayChars* paszDest);
 	bool			IsPage(const char* szFileName);
 	size			GetPageReferences(const char* szFileName, CArrayPageReferences* pasDest);

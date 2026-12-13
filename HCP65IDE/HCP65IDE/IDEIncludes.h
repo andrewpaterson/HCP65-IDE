@@ -170,7 +170,8 @@ protected:
 	bool	MakeOrderedEdits(const char* szFileName, const char* szText, CArrayWorkspaceIncludes* pasIncludes, CArrayInt* paiGone, CArrayChars* paszAdded, bool bSort, CIDETextEdits* pcEdits, size* puiFirst, size* puiLast, bool* pbReordered);
 	void	OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszLibraryFiles, CArrayChars* paszFileLibraries, CArrayChars* paszDest);
 	bool	MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFileName, const char* szText, CIDETextEdits* pcEdits);
-	void	FindErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest);
+	void	FindErrors(const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest, CArrayChars* paszHeaderFiles = NULL, CArrayChars* paszHeaderTexts = NULL);
+	void	MakeDependantTexts(SIDEIncludePlan* psPlan, CArrayChars* paszFiles, CArrayChars* paszTexts);
 	void	FindPlanErrors(SIDEIncludePlan* psPlan, const char* szText, CArrayChars* paszDest);
 	bool	IsFileWorse(SIDEIncludePlan* psPlan, const char* szText);
 	bool	TakeBackAdditions(SIDEIncludePlan* psPlan, const char* szText);

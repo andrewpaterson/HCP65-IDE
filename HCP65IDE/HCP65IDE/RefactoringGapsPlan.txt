@@ -1,5 +1,5 @@
 Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
-Next: what the answers of 2026-12-13 added, in this order: 9 (the trial compile takes every replaced header), 5 (Change Signature's notes as Build tab lines), 8 (Safe Delete asks to delete what was left unused), 10 (the Needed list on the Solution page), 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
+Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, is built): 5 (Change Signature's notes as Build tab lines), 8 (Safe Delete asks to delete what was left unused), 10 (the Needed list on the Solution page), 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
 Waiting on the user: nothing; questions 1 to 16 are answered (13 is a later item of its own)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
@@ -324,7 +324,15 @@ Questions kept while building (for the user, when the work is done)
    text).  The other headers the plan gives their own #include (PPHashes.h, PPWhiteSpace.h...) are compiled as
    they are, without it, so the unit fails and the #include is kept.  The fix is a list of replaced headers
    through ParseUnit and ProcessUnit, which is shared library code.
-   Answered 2026-12-13: "Fix it here, next".  To build first (telling the compiler session first).
+   Answered 2026-12-13: "Fix it here, next".
+   Built 2026-12-13: the preprocessor takes any number of overridden headers (CCPPPreprocessor::AddFileOverride,
+   CProject::ProcessUnit's pasOverrides), CWorkspaceIndex::ParseUnit takes a list of headers and their texts besides
+   the one, and Optimise #includes' trials give every dependant its text as the plan leaves it
+   (CIDEIncludes::MakeDependantTexts), in the file's own check and in the units'.  On the real code IRBlock.h's
+   #include of IROpcode.h now goes, with 42 files given their own (not saved: running the command over
+   CppCompilerLib and committing what it does is yours to ask for).  Check includes-dependant-header (it fails
+   with the IDE as it was: "needed, Use.cpp, which #includes this file, doesn't compile without it"); test
+   TestWorkspaceIndexHeaderTexts.
 10. C3: the Needed list is written when the command runs, saved files or not, and Settings' Solution page doesn't
    show it.  Should the page show it (a third row you can edit)?  Recommended: no; it is the command's own record.
    Answered 2026-12-13: "Show it".  To build: a third row on the Solution page, editable.

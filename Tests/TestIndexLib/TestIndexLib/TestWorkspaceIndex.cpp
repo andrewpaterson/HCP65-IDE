@@ -835,6 +835,106 @@ void TestWorkspaceIndexTypedefNeeds(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A unit parsed with texts of their own for several of its headers
+// (CWorkspaceIndex::ParseUnit's paszHeaderFiles): each is preprocessed
+// from its text where the unit includes it, in that parse alone.  With
+// one header's text only, the other is read as it is on disk, which is
+// how Optimise #includes' trial of a change to several headers failed
+// (HCP65-IDE RefactoringGapsPlan.txt, question 9).  A file in the list
+// that isn't a header of the project is passed over.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexHeaderTexts(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CParsedUnit			cUnit;
+	CChars				szUnit;
+	CChars				szPairs;
+	CChars				szGrid;
+	CChars				szErrors;
+	CArrayChars			aszFiles;
+	CArrayChars			aszTexts;
+	CFileUtil			cFileUtil;
+	size				uiProject;
+	const char*			szContents;
+
+	szContents = "#include \"Pairs.h\"\n#include \"Grid.h\"\n#ifndef PAIRS_NEW\n#error no pairs\n#endif\n#ifndef GRID_NEW\n#error no grid\n#endif\nint Both(void) { return PAIRS_NEW + GRID_NEW; }\n";
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_TYPEDEFS));
+	cIndex.Init(&cWorkspace);
+	cIndex.StartIndexing();
+	cIndex.WaitForIndexing();
+
+	szUnit.Init("Input" _FS_ "Typedefs" _FS_ "PairsUse.cpp");
+	cFileUtil.FullPath(&szUnit);
+	szPairs.Init("Input" _FS_ "Typedefs" _FS_ "Pairs.h");
+	cFileUtil.FullPath(&szPairs);
+	szGrid.Init("Input" _FS_ "Typedefs" _FS_ "Grid.h");
+	cFileUtil.FullPath(&szGrid);
+	uiProject = cIndex.FindProjectOfFile(szUnit.Text());
+	AssertTrue(uiProject != WORKSPACE_NO_PROJECT);
+
+	//One header's text: the other is the file's, which has no GRID_NEW.
+	szErrors.Init();
+	cUnit.Init();
+	AssertTrue(cIndex.ParseUnit(uiProject, szUnit.Text(), szContents, &cUnit, &szErrors, szPairs.Text(), "#define PAIRS_NEW 1\n"));
+	AssertFalse(szErrors.Contains("no pairs"));
+	AssertTrue(szErrors.Contains("no grid"));
+	AssertSize(1, cUnit.masHeaderTexts.NumElements());
+	cUnit.Kill();
+	szErrors.Kill();
+
+	//Both, one as the header and one in the list, with a file that is no header of the project in the list too.
+	aszFiles.Init();
+	aszTexts.Init();
+	aszFiles.Add("NoSuchHeader.h");
+	aszTexts.Add("#error never read\n");
+	aszFiles.Add(szGrid.Text());
+	aszTexts.Add("#define GRID_NEW 2\n");
+	szErrors.Init();
+	cUnit.Init();
+	AssertTrue(cIndex.ParseUnit(uiProject, szUnit.Text(), szContents, &cUnit, &szErrors, szPairs.Text(), "#define PAIRS_NEW 1\n", &aszFiles, &aszTexts));
+	AssertString("", szErrors.Text());
+	AssertSize(2, cUnit.masHeaderTexts.NumElements());
+	AssertSize(0, cUnit.mcTree.NumErrors());
+	cUnit.Kill();
+	szErrors.Kill();
+
+	//Both in the list, and the same unit parsed again in the same CParsedUnit: the texts of the parse before are gone.
+	aszFiles.Add(szPairs.Text());
+	aszTexts.Add("#define PAIRS_NEW 1\n");
+	szErrors.Init();
+	cUnit.Init();
+	AssertTrue(cIndex.ParseUnit(uiProject, szUnit.Text(), szContents, &cUnit, &szErrors, NULL, NULL, &aszFiles, &aszTexts));
+	AssertString("", szErrors.Text());
+	AssertSize(2, cUnit.masHeaderTexts.NumElements());
+	cUnit.Kill();
+	szErrors.Kill();
+
+	//And none: the files as they are.
+	szErrors.Init();
+	cUnit.Init();
+	AssertTrue(cIndex.ParseUnit(uiProject, szUnit.Text(), szContents, &cUnit, &szErrors));
+	AssertTrue(szErrors.Contains("no pairs"));
+	AssertTrue(szErrors.Contains("no grid"));
+	AssertSize(0, cUnit.masHeaderTexts.NumElements());
+	cUnit.Kill();
+	szErrors.Kill();
+
+	aszTexts.Kill();
+	aszFiles.Kill();
+	szGrid.Kill();
+	szPairs.Kill();
+	szUnit.Kill();
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWorkspaceIndex(void)
@@ -852,6 +952,7 @@ void TestWorkspaceIndex(void)
 	TestWorkspaceIndexProjectOfFile();
 	TestWorkspaceIndexGCCVersions();
 	TestWorkspaceIndexTypedefNeeds();
+	TestWorkspaceIndexHeaderTexts();
 
 	TestStatistics();
 }

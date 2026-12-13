@@ -546,6 +546,8 @@ void CIDERefactorUnit::Init(void)
 	mszErrors.Init();
 	mbParsed = false;
 	mbChecked = false;
+	mpaszHeaderFiles = NULL;
+	mpaszHeaderTexts = NULL;
 }
 
 
@@ -612,12 +614,12 @@ bool CIDERefactorUnit::Parse(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcText
 		//The header's text is given to this parse alone: the index and other parses keep theirs, and this can run on the
 		//edits thread (code completion's checked parse), which mustn't wait for the projects' other users as setting a
 		//header's text for everyone does (CWorkspaceIndex::SetHeaderText).
-		bResult = pcTexts->GetFileText(szUnit.Text(), &cUnitFile, &szUnitText, &uiLength) && pcModel->ParseUnit(uiUnitProject, szUnit.Text(), szUnitText, &mcUnit, &mszErrors, szFileName, szText);
+		bResult = pcTexts->GetFileText(szUnit.Text(), &cUnitFile, &szUnitText, &uiLength) && pcModel->ParseUnit(uiUnitProject, szUnit.Text(), szUnitText, &mcUnit, &mszErrors, szFileName, szText, mpaszHeaderFiles, mpaszHeaderTexts);
 		mpcFile = bResult ? pcModel->FindFileInUnit(&mcUnit, szFileName) : NULL;
 	}
 	else if (bResult)
 	{
-		bResult = pcModel->ParseUnit(uiProject, szFileName, szText, &mcUnit, &mszErrors);
+		bResult = pcModel->ParseUnit(uiProject, szFileName, szText, &mcUnit, &mszErrors, NULL, NULL, mpaszHeaderFiles, mpaszHeaderTexts);
 		mpcFile = bResult ? mcUnit.mpcUnit : NULL;
 	}
 	szUnit.Kill();
@@ -661,7 +663,7 @@ bool CIDERefactorUnit::ParseWithHeader(CIDECodeModel* pcModel, CWorkspaceFileTex
 	}
 	pcModel->WaitForIndexing();
 	cFile.Init();
-	bResult = pcTexts->GetFileText(szUnit, &cFile, &szText, &uiLength) && pcModel->ParseUnit(uiProject, szUnit, szText, &mcUnit, &mszErrors, szHeader, szHeaderText);
+	bResult = pcTexts->GetFileText(szUnit, &cFile, &szText, &uiLength) && pcModel->ParseUnit(uiProject, szUnit, szText, &mcUnit, &mszErrors, szHeader, szHeaderText, mpaszHeaderFiles, mpaszHeaderTexts);
 	cFile.Kill();
 	mpcFile = bResult ? mcUnit.mpcUnit : NULL;
 	mbParsed = bResult && (mpcFile != NULL);
@@ -671,6 +673,22 @@ bool CIDERefactorUnit::ParseWithHeader(CIDECodeModel* pcModel, CWorkspaceFileTex
 		mbChecked = true;
 	}
 	return mbParsed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// More headers given texts of their own in the parses that follow (Parse
+// and ParseWithHeader), one text for each file: the other headers a
+// change edits, so that the unit is parsed as all of it would leave it
+// (CWorkspaceIndex::ParseUnit's paszHeaderFiles).  The caller's lists,
+// kept by it while the unit is; NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDERefactorUnit::SetHeaderTexts(CArrayChars* paszFiles, CArrayChars* paszTexts)
+{
+	mpaszHeaderFiles = paszFiles;
+	mpaszHeaderTexts = paszTexts;
 }
 
 
@@ -1437,10 +1455,12 @@ void InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToke
 // (CIDERefactorUnit::FindErrorKeys) in paszDest.  False if it can't be
 // parsed.  A header checked with a text is left with that text in the
 // code model: the caller gives it back its own
-// (CWorkspaceIndex::SetHeaderText).
+// (CWorkspaceIndex::SetHeaderText).  paszHeaderFiles and paszHeaderTexts
+// are other headers and the texts they have in this check
+// (CIDERefactorUnit::SetHeaderTexts).
 //
 //////////////////////////////////////////////////////////////////////////
-bool FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest)
+bool FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szFileName, char* szText, const char* szUnit, char* szUnitText, CArrayChars* paszDest, CArrayChars* paszHeaderFiles, CArrayChars* paszHeaderTexts)
 {
 	CIDETrialTexts		cTexts;
 	CIDERefactorUnit	cUnit;
@@ -1452,6 +1472,7 @@ bool FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, co
 	cTexts.mszUnit = szUnit;
 	cTexts.mszUnitText = szUnitText;
 	cUnit.Init();
+	cUnit.SetHeaderTexts(paszHeaderFiles, paszHeaderTexts);
 	bParsed = cUnit.Parse(pcModel, &cTexts, szFileName, true);
 	cUnit.FindErrorKeys(paszDest);
 	cUnit.Kill();
@@ -1464,10 +1485,11 @@ bool FindIDETrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, co
 // The errors the unit szUnit's check has, with szUnitText as its text (as
 // it is, if NULL) and szHeaderText as the header szHeader's wherever it
 // includes it (CIDERefactorUnit::ParseWithHeader), as keys in paszDest.
-// False if it can't be parsed.
+// paszHeaderFiles and paszHeaderTexts are other headers and the texts
+// they have in this check.  False if it can't be parsed.
 //
 //////////////////////////////////////////////////////////////////////////
-bool FindIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText, CArrayChars* paszDest)
+bool FindIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts, const char* szUnit, char* szUnitText, const char* szHeader, const char* szHeaderText, CArrayChars* paszDest, CArrayChars* paszHeaderFiles, CArrayChars* paszHeaderTexts)
 {
 	CIDETrialTexts		cTexts;
 	CIDERefactorUnit	cUnit;
@@ -1479,6 +1501,7 @@ bool FindIDEUnitTrialErrors(CIDECodeModel* pcModel, CWorkspaceFileTexts* pcTexts
 	cTexts.mszUnit = NULL;
 	cTexts.mszUnitText = NULL;
 	cUnit.Init();
+	cUnit.SetHeaderTexts(paszHeaderFiles, paszHeaderTexts);
 	bParsed = cUnit.ParseWithHeader(pcModel, &cTexts, szUnit, szHeader, szHeaderText, true);
 	cUnit.FindErrorKeys(paszDest);
 	cUnit.Kill();

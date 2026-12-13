@@ -141,6 +141,16 @@ def MakeIncludeNoiseCopy():
 	return {'SOLUTION': os.path.join(szFolder, 'IncludeNoise.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
 
 
+def MakeIncludeChainCopy():
+	#A copy of Input/IncludeChain: Mid.h #includes Base.h and names nothing of it; Top.h #includes Mid.h and has an
+	#SBase in a struct, so it gets Base.h through Mid.h; Use.cpp #includes only Top.h.
+	szRoot = tempfile.mkdtemp(prefix='IDEChecks-')
+	atexit.register(shutil.rmtree, szRoot, True)
+	szFolder = os.path.join(szRoot, 'IncludeChain')
+	shutil.copytree(os.path.join(HERE, 'Input', 'IncludeChain'), szFolder)
+	return {'SOLUTION': os.path.join(szFolder, 'IncludeChain.vcxproj'), 'RECENT': os.path.join(szRoot, 'Recent.xml')}
+
+
 def MakeIncludeFaultsCopy():
 	#A copy of Input/IncludeFaults, one or two files for each fault Optimise #includes had when it was run over the
 	#repositories (IncludesPlan.txt): code included as text (Table.cpp), #include lines in strings (Text.cpp), test
@@ -1145,6 +1155,17 @@ CHECKS = [
 		 r'^Solution Includes\.vcxproj: settings, test data \[\], exported \[\]$', r'^  needed \[Sink\.cpp>Units\.h\]$',
 		 r'^  IncludeHygiene \(review\): 3, last run 5$'],
 		[]),
+	('includes-dependant-header', dict(MakeIncludeChainCopy(), **{
+		#A header's #include that goes is given to a header that got a name through it, and the plan is tried in a unit
+		#that reaches both: the trial compiles the unit with both headers as the plan leaves them, so the #include
+		#goes.  With only the changed header's text in the trial, Top.h had no SBase there and the #include was kept
+		#as needed (RefactoringGapsPlan.txt, question 9).
+		'WAIT_INDEX': '1', 'OPEN': 'Mid.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:optimiseincludes,edit:printincludesettings,printdisklines:Mid.h,printdisklines:Top.h'}),
+		[r'^Status: Optimised the #includes of Mid\.h: 1 removed; 1 file that got a name through it given its own #include\.$',
+		 r'^  "Base\.h" \(line 3\): removed, nothing named here comes from it$', r'^  Top\.h is given #include "Base\.h"$',
+		 r'^3\|#include "Mid\.h"$', r'^4\|#include "Base\.h"$'],
+		[r'needed', r"doesn't compile"]),
 	('includes-order', dict(MakeIncludesCopy(), **{
 		#Optimise #includes puts them in order: the <> one first, then each library's (the directory its name is
 		#written with), the library another's headers reach before it, then the file's own directory's; one added
