@@ -40,16 +40,7 @@ static const char* gaszTypeWords[] =
 //////////////////////////////////////////////////////////////////////////
 static bool IsParameterTypeWord(const char* szWord, size uiLength)
 {
-	size	i;
-
-	for (i = 0; gaszTypeWords[i] != NULL; i++)
-	{
-		if ((strlen(gaszTypeWords[i]) == uiLength) && (memcmp(gaszTypeWords[i], szWord, uiLength) == 0))
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindStringInList(szWord, uiLength, gaszTypeWords) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 
@@ -62,16 +53,8 @@ static bool IsParameterTypeWord(const char* szWord, size uiLength)
 static bool IsParameterQualifier(const char* szWord, size uiLength)
 {
 	static const char*	aszQualifiers[] = {"const", "volatile", "struct", "class", "enum", "typename", "register", NULL};
-	size				i;
 
-	for (i = 0; aszQualifiers[i] != NULL; i++)
-	{
-		if ((strlen(aszQualifiers[i]) == uiLength) && (memcmp(aszQualifiers[i], szWord, uiLength) == 0))
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindStringInList(szWord, uiLength, aszQualifiers) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 

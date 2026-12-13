@@ -19,6 +19,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayChars.h"
 #include "CppCompilerLib/CPPIndexBodies.h"
 #include "Analysis.h"
@@ -402,7 +403,6 @@ bool CHiddenArgumentMember::IsMemberName(const char* szName)
 bool CHiddenArgumentMember::HasCall(SCPPIndexBody* psBody, int32 iFirst, int32 iLast)
 {
 	int32		i;
-	size		j;
 	const char*	szToken;
 	bool		bKeyword;
 
@@ -413,14 +413,7 @@ bool CHiddenArgumentMember::HasCall(SCPPIndexBody* psBody, int32 iFirst, int32 i
 		{
 			continue;
 		}
-		bKeyword = false;
-		for (j = 0; gaszHiddenArgumentNotCalls[j] != NULL; j++)
-		{
-			if (strcmp(szToken, gaszHiddenArgumentNotCalls[j]) == 0)
-			{
-				bKeyword = true;
-			}
-		}
+		bKeyword = FindStringInList(szToken, gaszHiddenArgumentNotCalls) != ARRAY_ELEMENT_NOT_FOUND;
 		if (!bKeyword)
 		{
 			return true;

@@ -19,6 +19,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/TextNavigation.h"
 #include "CppCompilerLib/CPPSymbol.h"
@@ -426,18 +427,10 @@ bool CUnusedEnumerator::IsCastTo(int32 iEnum)
 bool CUnusedEnumerator::IsBound(const char* szName)
 {
 	const char*	szPart;
-	size		i;
 
 	szPart = strrchr(szName, '_');
 	szPart = szPart ? szPart + 1 : szName;
-	for (i = 0; gaszBoundNames[i] != NULL; i++)
-	{
-		if (strncmp(szPart, gaszBoundNames[i], strlen(gaszBoundNames[i])) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindPrefixInList(szPart, gaszBoundNames) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 

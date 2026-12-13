@@ -632,22 +632,7 @@ void CDataClump::GetIdentity(CCPPIndexSymbol* pcFunction, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 bool CDataClump::IsPlumbing(const char* szParameter)
 {
-	const char*	szStem;
-	size		i;
-	size		uiStem;
-	size		uiWord;
-
-	szStem = GetStem(szParameter);
-	uiStem = strlen(szStem);
-	for (i = 0; gaszDataClumpPlumbing[i] != NULL; i++)
-	{
-		uiWord = strlen(gaszDataClumpPlumbing[i]);
-		if ((uiStem >= uiWord) && (strcmp(&szStem[uiStem - uiWord], gaszDataClumpPlumbing[i]) == 0))
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindSuffixInList(GetStem(szParameter), gaszDataClumpPlumbing) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 
@@ -662,23 +647,13 @@ bool CDataClump::IsPlumbing(const char* szParameter)
 bool CDataClump::IsOutput(const char* szParameter)
 {
 	const char*	szName;
-	const char*	szStem;
-	size		i;
 
 	szName = strrchr(szParameter, ' ');
 	if ((szName == NULL) || (strncmp(szParameter, "const ", 6) == 0) || (strstr(szParameter, " const") != NULL) || ((szName[-1] != '*') && (szName[-1] != '&')))
 	{
 		return false;
 	}
-	szStem = GetStem(szParameter);
-	for (i = 0; gaszDataClumpOutputs[i] != NULL; i++)
-	{
-		if (strncmp(szStem, gaszDataClumpOutputs[i], strlen(gaszDataClumpOutputs[i])) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindPrefixInList(GetStem(szParameter), gaszDataClumpOutputs) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 

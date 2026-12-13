@@ -19,6 +19,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Chars.h"
 #include "Analysis.h"
 #include "UnusedLibraryFunction.h"
@@ -206,8 +207,6 @@ void CUnusedLibraryFunction::GetFamily(const char* szKey, CChars* pszDest)
 	size	uiOpen;
 	size	uiStart;
 	size	uiEnd;
-	size	i;
-	bool	bType;
 
 	uiName = CAnalysis::FindFunctionName(szKey, &uiOpen);
 	pszDest->Init();
@@ -229,16 +228,7 @@ void CUnusedLibraryFunction::GetFamily(const char* szKey, CChars* pszDest)
 		{
 			uiEnd++;
 		}
-		bType = false;
-		for (i = 0; gaszFamilyTypeWords[i] != NULL; i++)
-		{
-			if ((strlen(gaszFamilyTypeWords[i]) == uiEnd - uiStart) && (strncmp(&szKey[uiStart], gaszFamilyTypeWords[i], uiEnd - uiStart) == 0))
-			{
-				bType = true;
-				break;
-			}
-		}
-		if (!bType)
+		if (FindStringInList(&szKey[uiStart], uiEnd - uiStart, gaszFamilyTypeWords) == ARRAY_ELEMENT_NOT_FOUND)
 		{
 			pszDest->Append(&szKey[uiStart], (int)(uiEnd - uiStart));
 		}

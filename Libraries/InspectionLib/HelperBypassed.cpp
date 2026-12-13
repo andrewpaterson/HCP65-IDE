@@ -33,16 +33,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 static bool IsHelperText(const char* szText, const char** aszTexts)
 {
-	size	i;
-
-	for (i = 0; aszTexts[i]; i++)
-	{
-		if (StringCompare(szText, aszTexts[i]) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindStringInList(szText, aszTexts) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 
@@ -1467,14 +1458,8 @@ int32 CHelperBypassed::GetRank(SCPPIndexBody* psBody, int32 iToken)
 		return 0;
 	}
 	szText = GetText(psBody, iToken);
-	for (i = 0; aszRanks[i]; i++)
-	{
-		if (StringCompare(szText, aszRanks[i]) == 0)
-		{
-			return aiRanks[i];
-		}
-	}
-	return 0;
+	i = FindStringInList(szText, aszRanks);
+	return (i != ARRAY_ELEMENT_NOT_FOUND) ? aiRanks[i] : 0;
 }
 
 

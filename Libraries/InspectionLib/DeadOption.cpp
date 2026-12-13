@@ -374,7 +374,6 @@ bool CDeadOption::IsInInit(CCPPIndexSymbol* pcField, int32 iContainer)
 	size				uiName;
 	size				uiScope;
 	size				uiClass;
-	size				i;
 
 	if (iContainer < 0)
 	{
@@ -393,12 +392,9 @@ bool CDeadOption::IsInInit(CCPPIndexSymbol* pcField, int32 iContainer)
 	{
 		return false;
 	}
-	for (i = 0; gaszInitNames[i] != NULL; i++)
+	if (FindPrefixInList(szKey + uiName, gaszInitNames) != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (strncmp(szKey + uiName, gaszInitNames[i], strlen(gaszInitNames[i])) == 0)
-		{
-			return true;
-		}
+		return true;
 	}
 	uiClass = uiScope - 2;
 	while ((uiClass > 0) && (szField[uiClass - 1] != ':'))

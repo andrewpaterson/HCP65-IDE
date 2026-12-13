@@ -624,8 +624,6 @@ int32 CValueTests::FindExpressionStart(SCPPIndexBody* psBody, int32 iOperator)
 	int32				i;
 	int32				iDepth;
 	const char*			szText;
-	int32				j;
-	bool				bBoundary;
 
 	iDepth = 0;
 	for (i = iOperator - 1; i >= 0; i--)
@@ -645,16 +643,7 @@ int32 CValueTests::FindExpressionStart(SCPPIndexBody* psBody, int32 iOperator)
 		}
 		else if (iDepth == 0)
 		{
-			bBoundary = false;
-			for (j = 0; aszBoundaries[j]; j++)
-			{
-				if (StringCompare(szText, aszBoundaries[j]) == 0)
-				{
-					bBoundary = true;
-					break;
-				}
-			}
-			if (bBoundary)
+			if (FindStringInList(szText, aszBoundaries) != ARRAY_ELEMENT_NOT_FOUND)
 			{
 				break;
 			}
