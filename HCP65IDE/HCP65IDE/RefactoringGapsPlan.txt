@@ -1,6 +1,6 @@
 Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
-Next: the questions below, one at a time; then the full check sweep and the site build
-Waiting on the user: nothing stops the work; questions 4 on are kept at the end for when it is done
+Next: what the answers of 2026-12-13 added, in this order: 9 (the trial compile takes every replaced header), 5 (Change Signature's notes as Build tab lines), 8 (Safe Delete asks to delete what was left unused), 10 (the Needed list on the Solution page), 6 (the IR front end's global struct with a string pointer), 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
+Waiting on the user: nothing; questions 1 to 16 are answered (13 is a later item of its own)
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
 ===================================================================================
@@ -287,9 +287,11 @@ Questions kept while building (for the user, when the work is done)
 4. B1: a function that calls itself in its own return ("return Count(pcNext) + 1;") has that call listed as a
    conflict, "What it returns is used by the call", though the return it is in goes.  Left so: the body would need
    more than the returns rewritten.  Say if it should be handled.
+   Answered 2026-12-13: "Stay as it is".  The conflict stays listed.
 5. B1: the variables left assigned and the comments that say what it returned are named on the status line, after
    the counts.  With several of them the line is long.  Should they go to a tool window (the Build tab, or Find's)
    as lines you can go to?  Recommended: yes, when D3 puts findings' fixes there.
+   Answered 2026-12-13: "Go to the Build tab".  To build: the notes as Build tab lines you can go to.
 6. A1(c): with the macro fixed, the IDE's checked parse of CppTokeniser.cpp and Punctuators.cpp (the red marks in
    the editor, "checked,printproblems" in a script) still has one error each, at the table's "{": "This global's
    construction or destruction uses C++ the IR front end doesn't support yet".  Any global struct, or array of
@@ -300,13 +302,16 @@ Questions kept while building (for the user, when the work is done)
    the compiler's, not the refactorings'.  Should it be found and fixed as part of this plan, or noted in the
    compiler's own list?  Recommended: the compiler's list (CppParserTodo.txt), since it wants someone in the IR
    front end and the other session works there.
+   Answered 2026-12-13: fix it here, as part of this plan.  To build (telling the compiler session first).
 7. A2: I took "takes the row out" over "lists the array as a usage", since the row has to go for the code to
    compile.  Where the array's rows don't match the enum (fewer values, or enumerators given values) nothing is
    said and nothing is taken out.  Should Safe Delete list such an array as a usage instead, so you look at it?
    Recommended: no; a partly filled array compiles either way, and a usage there would stop every delete.
+   Answered 2026-12-13: "Leave it alone silently".  As built.
 8. A3: Safe Delete names what the deletion left unused and stops there.  IntelliJ asks, after the delete, whether
    to delete those too.  Should it ask (a dialog listing them, each ticked, deleting the ticked ones as one undo
    with the first)?  Recommended: yes.
+   Answered 2026-12-13: "Ask, as IntelliJ does".  To build.
 9. C3: Optimise #includes plans "remove IROpcode.h from IRBlock.h and give the 40 files that used it through
    IRBlock.h their own", then finds that plan doesn't compile and keeps the #include.  The same for PPToken.h and
    GeneralToken.h (PreprocessorLexer.cpp fails).  Either a file that needs the header isn't found as a dependant
@@ -319,22 +324,30 @@ Questions kept while building (for the user, when the work is done)
    text).  The other headers the plan gives their own #include (PPHashes.h, PPWhiteSpace.h...) are compiled as
    they are, without it, so the unit fails and the #include is kept.  The fix is a list of replaced headers
    through ParseUnit and ProcessUnit, which is shared library code.
+   Answered 2026-12-13: "Fix it here, next".  To build first (telling the compiler session first).
 10. C3: the Needed list is written when the command runs, saved files or not, and Settings' Solution page doesn't
    show it.  Should the page show it (a third row you can edit)?  Recommended: no; it is the command's own record.
+   Answered 2026-12-13: "Show it".  To build: a third row on the Solution page, editable.
 11. D3: Alt+Enter on a finding applies its fix at once (Safe Delete still shows its dialog).  IntelliJ first shows
    a popup with the fix's name ("Safe delete 'Sum'") and applies on Enter.  Should there be the popup?  Recommended:
    no, while each finding has one fix; yes once any has two.
+   Answered 2026-12-13: "No popup for now".  As built.
 12. D3: IncludeHygiene's fix is Optimise #includes of the whole file, so it removes the file's other unneeded
    #includes too (each is its own finding).  Should it remove only the one the finding names?  Recommended: leave
    it; the others are findings anyway.
+   Answered 2026-12-13: "Stay whole-file".  As built.
 13. D3: a field or private member that is written but never read has no fix, since Safe Delete refuses while the
    assignments are there.  Should a fix delete the assignments too (keeping any calls in them, as the message
    says)?  That is a new refactoring.  Recommended: yes, later, as its own item.
+   Answered 2026-12-13: "Built later, as its own plan item".  Not built in this round; kept as a later item.
 14. D1: the reference IDE ends with an access violation when it exits under VTune after the nine-solution load,
    and not without VTune.  Should I find out whether it is the IDE's (a fault at exit that only shows with the
    profiler's timing) or the profiler's?  Recommended: yes, a short look with cdb.
+   Answered 2026-12-13: "Take a short look with cdb".  To do.
 15. D1: 28% of the load is the compiler's overload and declaration look-ups (CCPPOverloads::FindFunction,
    GetMemberTemplates, CCPPFunctionDeclarer::FindDeclared).  Should that go to the compiler session as work to
    do?  Recommended: yes, as a note in its plan; not done from here.
+   Answered 2026-12-13: "Pass it to the compiler session".  To do: the note, with the measurements.
 16. D1: the index uses 8 threads on a machine with 16.  Should it use more?  Recommended: measure 12 and 16 before
    deciding; memory per thread is the likely limit.
+   Answered 2026-12-13: "Measure the load at 12 and 16 threads first".  To do; the numbers go to the user.
