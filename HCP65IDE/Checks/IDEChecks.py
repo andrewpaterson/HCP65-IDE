@@ -630,15 +630,56 @@ def RecentForRun(szRecent):
 	return szCopy, szRoot
 
 
-#Seconds to wait for a killed IDE's pipes to close before its output is taken as it is.
-KILLED_PIPES_LIMIT = 10
+#Seconds to wait for an IDE's output once it and all it started are stopped.
+STOPPED_PIPES_LIMIT = 10
 
 
-def StopTree(cProcess):
-	#The IDE and everything it started, an emulator above all: an emulator that outlives its IDE holds the IDE's output
-	#pipes, inherited, and they never close.
+if os.name == 'nt':
+	import ctypes
+	from ctypes import wintypes
+
+	class JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
+		_fields_ = [('PerProcessUserTimeLimit', ctypes.c_int64), ('PerJobUserTimeLimit', ctypes.c_int64), ('LimitFlags', wintypes.DWORD),
+		            ('MinimumWorkingSetSize', ctypes.c_size_t), ('MaximumWorkingSetSize', ctypes.c_size_t), ('ActiveProcessLimit', wintypes.DWORD),
+		            ('Affinity', ctypes.c_size_t), ('PriorityClass', wintypes.DWORD), ('SchedulingClass', wintypes.DWORD)]
+
+	class JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
+		_fields_ = [('BasicLimitInformation', JOBOBJECT_BASIC_LIMIT_INFORMATION), ('IoInfo', ctypes.c_uint64 * 6),
+		            ('ProcessMemoryLimit', ctypes.c_size_t), ('JobMemoryLimit', ctypes.c_size_t), ('PeakProcessMemoryUsed', ctypes.c_size_t),
+		            ('PeakJobMemoryUsed', ctypes.c_size_t)]
+
+	KERNEL32 = ctypes.WinDLL('kernel32', use_last_error=True)
+	KERNEL32.CreateJobObjectW.restype = wintypes.HANDLE
+	KERNEL32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+	KERNEL32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+	KERNEL32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+	KERNEL32.CloseHandle.argtypes = [wintypes.HANDLE]
+
+
+def StartGroup(aszCommand, szDirectory, asEnv):
+	#The IDE started with whatever it starts kept with it, so that StopGroup can stop the lot even once the IDE has
+	#gone and what it started has no parent: a job object that stops what it holds when closed on Windows (the IDE is
+	#put in it as it starts, before it can start anything), a process group of its own on Linux.  The job, or None.
+	cProcess = subprocess.Popen(aszCommand, cwd=szDirectory, env=asEnv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=(os.name != 'nt'))
+	hJob = None
 	if os.name == 'nt':
-		subprocess.run(['taskkill', '/T', '/F', '/PID', str(cProcess.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+		hJob = KERNEL32.CreateJobObjectW(None, None)
+		if hJob:
+			sLimits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
+			sLimits.BasicLimitInformation.LimitFlags = 0x2000  #JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+			if not (KERNEL32.SetInformationJobObject(hJob, 9, ctypes.byref(sLimits), ctypes.sizeof(sLimits)) and KERNEL32.AssignProcessToJobObject(hJob, int(cProcess._handle))):
+				KERNEL32.CloseHandle(hJob)
+				hJob = None
+	return cProcess, hJob
+
+
+def StopGroup(cProcess, hJob):
+	#The IDE, if it is still running, and everything it started, whether or not the IDE is still there.
+	if os.name == 'nt':
+		if hJob:
+			KERNEL32.CloseHandle(hJob)
+		else:
+			subprocess.run(['taskkill', '/T', '/F', '/PID', str(cProcess.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 	else:
 		try:
 			os.killpg(cProcess.pid, 9)
@@ -648,25 +689,31 @@ def StopTree(cProcess):
 
 
 def RunLimited(aszCommand, szDirectory, asEnv):
-	#The IDE's code and output, or None and what it printed so far when it is still running after RUN_LIMIT seconds:
-	#then it and all it started are stopped.  subprocess.run's own timeout kills the IDE alone and then waits, without a
-	#limit, for pipes that what it started may hold open for ever.  On Linux the IDE leads a group of its own, so that
-	#what it started can be stopped with it.
-	cProcess = subprocess.Popen(aszCommand, cwd=szDirectory, env=asEnv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=(os.name != 'nt'))
+	#The IDE's code and output, or None for its code and what it printed so far when it is still running after RUN_LIMIT
+	#seconds.  Either way what it started is stopped when it ends, and its output waited for STOPPED_PIPES_LIMIT seconds
+	#at most.  subprocess.run's time limit killed the IDE alone and then waited without one for its output pipes, which
+	#an emulator the IDE started had, inherited, and kept open; and an IDE that ended by itself left that emulator
+	#running.
+	cProcess, hJob = StartGroup(aszCommand, szDirectory, asEnv)
+	aabOut = [[], []]
+
+	def Read(cPipe, abDest):
+		for abChunk in iter(lambda: cPipe.read1(65536), b''):
+			abDest.append(abChunk)
+
+	acReaders = [threading.Thread(target=Read, args=(cPipe, abDest), daemon=True) for cPipe, abDest in zip((cProcess.stdout, cProcess.stderr), aabOut)]
+	for cReader in acReaders:
+		cReader.start()
 	try:
-		abOut, abErr = cProcess.communicate(timeout=RUN_LIMIT)
-		return cProcess.returncode, abOut, abErr
+		iCode = cProcess.wait(timeout=RUN_LIMIT)
 	except subprocess.TimeoutExpired:
-		pass
-	StopTree(cProcess)
-	try:
-		abOut, abErr = cProcess.communicate(timeout=KILLED_PIPES_LIMIT)
-	except subprocess.TimeoutExpired as cTimeout:
-		abOut, abErr = cTimeout.stdout, cTimeout.stderr
-		cProcess.stdout.close()
-		cProcess.stderr.close()
-		cProcess.wait()
-	return None, abOut, abErr
+		iCode = None
+	StopGroup(cProcess, hJob)
+	cProcess.wait()
+	fUntil = time.time() + STOPPED_PIPES_LIMIT
+	for cReader in acReaders:
+		cReader.join(max(0, fUntil - time.time()))
+	return iCode, b''.join(aabOut[0]), b''.join(aabOut[1])
 
 
 def Run(szExecutable, szName, asVariables):

@@ -142,8 +142,9 @@ breakpoints file is tidied once at the end.  The plan also gave each worker its 
 its own settings folder.  That wasn't needed: a scripted run writes none of them (`WATCHED`), and nothing in them
 changed in the trial runs.
 
-An IDE still running after `RUN_LIMIT` seconds (300) is stopped with everything it started (`RunLimited`: `taskkill
-/T` on Windows, its process group on Linux), and what it printed is waited for for ten seconds at most.  Python's own
+An IDE still running after `RUN_LIMIT` seconds (300) is stopped, and when it ends, by itself or so, everything it
+started is stopped too (`RunLimited`: a job object on Windows that the IDE is put in as it starts, its process group
+on Linux), and what it printed is waited for for ten seconds at most.  Python's own
 time limit killed the IDE alone and then waited for its output pipes without one; an emulator the IDE had started
 had them, inherited, and kept running, so on 13 December 2026 a run waited an hour each on three checks.  The
 emulator also held the lane's card open, so the debugging checks after it found no debugging session, and their
