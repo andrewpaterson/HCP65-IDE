@@ -45,10 +45,11 @@ it reporting 0 by 0 there.
 ## A scripted run
 
 A variable the IDE's table of script variables (`gasIDEScriptVariables` in [`HCP65IDE/IDEScript.cpp`], asked by
-[`IsIDEScriptedRun`]) marks as scripting a run makes it scripted.  Its other 18 don't: `HCP65_IDE_EMULATOR`, the
-`VERIFY` variables and the reference screen's own options change how a run is checked, and the settings and keymap
-files, the system program, saving the layout and four that only change a script step (Clean Up's, two settings
-pages' edits, Find in Files' directory) don't drive a run alone.  The variables the features read (a dialog's
+[`IsIDEScriptedRun`]) marks as scripting a run makes it scripted.  Its other 24 don't: the two emulators, the debug
+protocol's version, the `VERIFY` variables and the reference screen's own options change how a run is checked, and
+the settings and keymap files, the window's size, the system program, saving the layout, timing the edit steps and
+the seven that only change a script step (Clean Up's, four settings pages' edits, the page Settings opens on, Find in
+Files' directory) don't drive a run alone.  The variables the features read (a dialog's
 edits, Clean Up's, the recent file's, the system program) are read once by the script, [`SIDEScriptVariables`]
 ([`CIDEScript::GetVariables`]).  A scripted run:
 
@@ -94,6 +95,8 @@ never the whole step: the names a feature has share a worker (`EditPullup` and `
 [`CIDEScript::MoveMembersStep`]), so no function tells names apart by reading the step's letters.  The debugger's
 commands are [`CIDEDebugging::SetDebugScript`]'s, a table of steps with a function each, its windows' among them
 ([`CIDEDebugging::FindDebugStep`]), given their argument the same way, so each part's script lives beside the part.
+With `HCP65_IDE_STEP_TIMES` each `HCP65_IDE_EDIT` step prints how long it took (`Step time: <microseconds> <step>`),
+to measure a feature before and after a change to it.
 A step that no table has, or whose argument isn't what it takes (a place that isn't `<line>:<column>`), prints
 `Script step <step>: <what is wrong>` ([`CIDEScript::SayScriptStepProblem`]), and a check fails on that line unless
 it expects it: a mistyped step was passed over in silence, or waited for a stop that never came (CleanupPlan2

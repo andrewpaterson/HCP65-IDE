@@ -2330,6 +2330,7 @@ bool CIDETemplateParameter::FindRemovedParameter(SIDEParameterRemoval* psRemoval
 void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
 {
 	CIDECodeModel*					pcModel;
+	CIDERefactorUnits				cUnits;	//Each file parsed once, however many of its places are declared ones.
 	CIDERefactorUnit*				pcOther;
 	CArrayIDEFileRanges				asRanges;
 	CArrayIDELocations				asLocations;
@@ -2396,6 +2397,7 @@ void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
 	}
 	KillIDELocations(&asLocations);
 
+	cUnits.Init(mpcContent);
 	for (i = 0; i < psRemoval->asDeclared.NumElements(); i++)
 	{
 		psLocation = psRemoval->asDeclared.Get(i);
@@ -2407,7 +2409,7 @@ void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
 		pcOther = NewMalloc<CIDERefactorUnit>();
 		pcOther->Init();
 		pcTemplate = NULL;
-		if (szText && pcOther->Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), false))
+		if (pcOther)
 		{
 			iToken = pcOther->FindTokenAt(psLocation->iLine, psLocation->iColumn);
 			pcNode = (iToken != -1) ? pcOther->FindNodeOfTokens(iToken, iToken) : NULL;
@@ -2468,9 +2470,8 @@ void CIDETemplateParameter::FindOwnTemplates(SIDEParameterRemoval* psRemoval)
 				}
 			}
 		}
-		pcOther->Kill();
-		free(pcOther);
 	}
+	cUnits.Kill();
 }
 
 

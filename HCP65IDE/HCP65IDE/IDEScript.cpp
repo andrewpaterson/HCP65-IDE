@@ -120,6 +120,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_WINDOW_SIZE", false },		//the window's size, "1920x1080" (the pictures'), 1280 by 800 unset
 	{ "HCP65_IDE_SAVE_LAYOUT", false },			//a scripted run saves its layout after all
 	{ "HCP65_IDE_SYSTEM_OPEN", false },			//the program Open with System Program runs
+	{ "HCP65_IDE_STEP_TIMES", false },			//each edit step prints how long it took
 	{ "HCP65_IDE_CLEANUP", false },				//Clean Up's boxes printed, and all ticked: a script step's
 	{ "HCP65_IDE_DUPLICATES_EDITS", false },	//the Duplicates page's edits: a script step's
 	{ "HCP65_IDE_REFACTORING_EDITS", false },	//the Refactoring page's edits: a script step's
@@ -246,6 +247,7 @@ void CIDEScript::ReadVariables(void)
 	msVariables.szCleanup = getenv("HCP65_IDE_CLEANUP");
 	msVariables.szRecent = getenv("HCP65_IDE_RECENT");
 	msVariables.szSystemOpen = getenv("HCP65_IDE_SYSTEM_OPEN");
+	msVariables.szStepTimes = getenv("HCP65_IDE_STEP_TIMES");
 }
 
 
@@ -2384,6 +2386,7 @@ void CIDEScript::RunEditStep(const char* szStep)
 	const SIDEScriptStep*	psStep;
 	Ptr<CIDEEditorTab>		pTab;
 	const char*				szOuterStep;
+	int64					iStarted;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
 	psStep = FindEditStep(szStep, pTab.IsNotNull());
@@ -2398,7 +2401,13 @@ void CIDEScript::RunEditStep(const char* szStep)
 	}
 	szOuterStep = mszRunningStep;
 	mszRunningStep = szStep;
+	iStarted = GetDebugMicroseconds();
 	(this->*psStep->fStep)(GetIDEScriptStepArgument(szStep, psStep->szName, psStep->bPrefix), pTab);
+	if (msVariables.szStepTimes)
+	{
+		printf("Step time: %lld %s\n", (long long)(GetDebugMicroseconds() - iStarted), szStep);
+		fflush(stdout);
+	}
 	mszRunningStep = szOuterStep;
 }
 

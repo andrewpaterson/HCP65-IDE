@@ -42,7 +42,8 @@ class CComponentInput;
 //What a scripted run's environment tells the IDE's features, read once by the script (CIDEScript::ReadVariables), each
 //NULL if it isn't set: the edits each dialog or settings page makes as it is shown (ApplyEdits), Clean Up's boxes
 //printed and with "all" ticked, a file of the run's own for the recent solutions, and the program Open with System
-//Program runs.
+//Program runs, and whether each of HCP65_IDE_EDIT's steps prints how long it took ("Step time: <microseconds> <step>",
+//to measure a feature before and after a change to it).
 struct SIDEScriptVariables
 {
 	const char*	szKeymapEdits;		//HCP65_IDE_KEYMAP_EDITS
@@ -61,6 +62,7 @@ struct SIDEScriptVariables
 	const char*	szCleanup;			//HCP65_IDE_CLEANUP
 	const char*	szRecent;			//HCP65_IDE_RECENT
 	const char*	szSystemOpen;		//HCP65_IDE_SYSTEM_OPEN
+	const char*	szStepTimes;		//HCP65_IDE_STEP_TIMES
 };
 
 
