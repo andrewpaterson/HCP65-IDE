@@ -166,7 +166,7 @@ once `#!case TestCppIndexBodies`.
 <!-- tests TestCppIndexSemanticPass TestCppSemanticPassQueued TestCppSemanticPassDeclarations
 TestCppSemanticPassExceptionsOff TestCppSemanticPassLambdaBodies TestCppSemanticPassUndeclaredTypes
 TestCppSemanticPassHost TestCppSemanticPassEnumeratorChain TestCppIndexSemanticPassWarnings
-TestCppSemanticPassMemberPointers TestCppSemanticPassIncompleteBase -->
+TestCppSemanticPassMemberPointers TestCppSemanticPassIncompleteBase TestCppSemanticPassHostGlobals -->
 
 The parser alone can't say what `o.Init()` names or which overload `f(x)` calls.  [`CCPPSemanticPass`] runs the
 compiler's own type checker over the unit, checking only (no code made; for the host, [`GetCPPHostTarget`], unless the
@@ -198,6 +198,10 @@ says of the check.  What it is shown to check as the compiler does:
 - The host's own C++ checks without errors: calling conventions in declarators (`void* __cdecl f()`), its
   compiler's builtins and intrinsics (`__builtin_va_arg(ap, T)` is a `T`), and its 8 byte pointers and `#!text size_t`
   `#!case TestCppSemanticPassHost`.
+- A global the compiler writes a start up routine for is no error for the host, which has no back end to generate
+  the routine with: a struct, or a table of them, holding a string's or a variable's address, and one made by a
+  call.  The routine is written and verified, and that is all ([`CCPP65IRFrontEnd::FinishWriting`]); what is wrong in
+  such an initialiser is still an error `#!case TestCppSemanticPassHostGlobals`.
 - A pointer to a member function, two pointers wide (16 bytes on the host), is a value the compiler does, not an
   integer too wide for it ([`CCPPUnit::Supported`]); an `__int128` still is one
   `#!case TestCppSemanticPassMemberPointers`.
