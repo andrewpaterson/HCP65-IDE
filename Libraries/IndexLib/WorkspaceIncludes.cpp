@@ -1062,7 +1062,7 @@ bool CWorkspaceIndex::MakeIncludeName(const char* szIncluder, const char* szTarg
 		cFileUtil.FixSeparators(&szDirectory);
 		cFileUtil.FullPath(&szDirectory);
 		uiLength = szDirectory.Length();
-		if ((uiLength > 0) && (strlen(szTarget) > uiLength + 1) && (MemICmp(szDirectory.Text(), szTarget, uiLength) == 0) && ((szTarget[uiLength] == '/') || (szTarget[uiLength] == '\\')))
+		if ((uiLength > 0) && (strlen(szTarget) > uiLength + 1) && (MemICmp(szDirectory.Text(), szTarget, uiLength) == 0) && IsPathSeparator(szTarget[uiLength]))
 		{
 			szName.Init(&szTarget[uiLength + 1]);
 			szName.Replace('\\', '/');

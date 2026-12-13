@@ -1083,7 +1083,7 @@ bool CIDEDefinitions::GenerateDefinition(void)
 				szMessage.Init("Changed ");
 				szMessage.Append(sFunction.szName);
 				szMessage.Append("'s definition in ");
-				szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
+				szMessage.Append(FindPathFileName(szFileName.Text()));
 				szMessage.Append(" to match its declaration.");
 				mpcContent->ShowStatus(szMessage.Text());
 				szMessage.Kill();
@@ -1110,7 +1110,7 @@ bool CIDEDefinitions::GenerateDefinition(void)
 				szMessage.Init("Defined ");
 				szMessage.Append(sFunction.szName);
 				szMessage.Append(" in ");
-				szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
+				szMessage.Append(FindPathFileName(szFileName.Text()));
 				szMessage.Append(".");
 				mpcContent->ShowStatus(szMessage.Text());
 				szMessage.Kill();
@@ -1587,7 +1587,7 @@ bool CIDEDefinitions::ApplyDeclaration(SIDEDeclarationPlace* psPlace, const char
 	szMessage.Init(szDone);
 	szMessage.Append(psPlace->psFunction->szName);
 	szMessage.Append(szIn);
-	szMessage.Append(GetIDEFileNamePart(psPlace->szHeader.Text()));
+	szMessage.Append(FindPathFileName(psPlace->szHeader.Text()));
 	szMessage.Append(szEnd);
 	mpcContent->ShowStatus(szMessage.Text());
 	szMessage.Kill();
@@ -2180,7 +2180,7 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 					szMessage.Init("Moved ");
 					szMessage.Append(sFunction.szName);
 					szMessage.Append("'s definition out of its header, to ");
-					szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
+					szMessage.Append(FindPathFileName(szFileName.Text()));
 					szMessage.Append(".");
 					mpcContent->ShowStatus(szMessage.Text());
 					szMessage.Kill();
@@ -2241,7 +2241,7 @@ bool CIDEDefinitions::MoveDefinitionOut(void)
 				szMessage.Init("Moved ");
 				szMessage.Append(sFunction.szName);
 				szMessage.Append("'s definition out of its class, to ");
-				szMessage.Append(GetIDEFileNamePart(szFileName.Text()));
+				szMessage.Append(FindPathFileName(szFileName.Text()));
 				szMessage.Append(".");
 				mpcContent->ShowStatus(szMessage.Text());
 				szMessage.Kill();
@@ -2324,9 +2324,9 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 					szMessage.Init("Moved ");
 					szMessage.Append(sFunction.szName);
 					szMessage.Append("'s definition into its header, ");
-					szMessage.Append(GetIDEFileNamePart(szName.Text()));
+					szMessage.Append(FindPathFileName(szName.Text()));
 					szMessage.Append(", from ");
-					szMessage.Append(GetIDEFileNamePart(psDefinition->szFileName.Text()));
+					szMessage.Append(FindPathFileName(psDefinition->szFileName.Text()));
 					szMessage.Append(".");
 					mpcContent->ShowStatus(szMessage.Text());
 					szMessage.Kill();
@@ -2436,7 +2436,7 @@ bool CIDEDefinitions::MoveDefinitionIn(void)
 				szMessage.Init("Moved ");
 				szMessage.Append(sFunction.szName);
 				szMessage.Append("'s definition into its class, from ");
-				szMessage.Append(GetIDEFileNamePart(psDefinition->szFileName.Text()));
+				szMessage.Append(FindPathFileName(psDefinition->szFileName.Text()));
 				szMessage.Append(".");
 				mpcContent->ShowStatus(szMessage.Text());
 				szMessage.Kill();

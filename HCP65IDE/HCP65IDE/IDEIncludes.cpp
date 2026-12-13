@@ -290,7 +290,7 @@ size CIDEIncludes::OptimiseExplorerSelection(void)
 	szStatus.Init();
 	if (aszOrdered.NumElements() == 1)
 	{
-		szStatus.Append("Optimise #includes: ")->Append(GetIDEFileNamePart(aszOrdered.GetText(0)))->Append((uiChanged > 0) ? " changed." : " is as it should be.");
+		szStatus.Append("Optimise #includes: ")->Append(FindPathFileName(aszOrdered.GetText(0)))->Append((uiChanged > 0) ? " changed." : " is as it should be.");
 	}
 	else
 	{
@@ -788,7 +788,7 @@ void CIDEIncludes::FindUnknownNames(SIDEIncludePlan* psPlan, CIDERefactorUnit* p
 		pcErrors = (uiList == 0) ? pcUnit->GetTree()->GetErrors() : pcUnit->GetPass()->GetErrors();
 		for (i = 0; i < pcErrors->NumErrors(); i++)
 		{
-			if (pcErrors->GetFile(i) && (StringInsensitiveCompare(GetIDEFileNamePart(pcErrors->GetFile(i)), GetIDEFileNamePart(psPlan->szFileName.Text())) == 0))
+			if (pcErrors->GetFile(i) && (StringInsensitiveCompare(FindPathFileName(pcErrors->GetFile(i)), FindPathFileName(psPlan->szFileName.Text())) == 0))
 			{
 				aiLines.AddIfUnique(pcErrors->GetLine(i));
 			}
@@ -1252,7 +1252,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 				{
 					psUse->iWhat = IDE_INCLUDE_KEPT;
 					psUse->szWhy.Set("it brings <");
-					psUse->szWhy.Append(GetIDEFileNamePart(cGraph.GetFileName(iLost)))->Append("> to the files that #include this one");
+					psUse->szWhy.Append(FindPathFileName(cGraph.GetFileName(iLost)))->Append("> to the files that #include this one");
 					bAgain = true;
 				}
 				else
@@ -1361,7 +1361,7 @@ bool CIDEIncludes::KeepBringing(SIDEIncludePlan* psPlan, CIncludeGraph* pcGraph,
 			psUse->iWhat = IDE_INCLUDE_KEPT;
 			psUse->aszClasses.ReInit();
 			psUse->szWhy.Set("it brings ");
-			psUse->szWhy.Append(GetIDEFileNamePart(pcGraph->GetFileName(iHeader)))->Append(" to ")->Append(GetIDEFileNamePart(szUser));
+			psUse->szWhy.Append(FindPathFileName(pcGraph->GetFileName(iHeader)))->Append(" to ")->Append(FindPathFileName(szUser));
 			psUse->szWhy.Append(", whose build doesn't find it to #include it itself");
 			bKept = true;
 		}
@@ -1427,7 +1427,7 @@ void CIDEIncludes::OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszL
 	for (i = 0; i < paszLibraryFiles->NumElements(); i++)
 	{
 		szDirectory.Init(paszLibraryFiles->GetText(i));
-		szDirectory.RemoveEnd((size)(GetIDEFileNamePart(szDirectory.Text()) - szDirectory.Text()));
+		szDirectory.RemoveEnd((size)(FindPathFileName(szDirectory.Text()) - szDirectory.Text()));
 		aszDirectories.Add(szDirectory.Text());
 		szDirectory.Kill();
 	}
@@ -1450,7 +1450,7 @@ void CIDEIncludes::OrderLibraries(CArrayChars* paszLibraries, CArrayChars* paszL
 			szReached = cGraph.GetFileName(aiReached.GetValue(j));
 			for (k = 0; k < aszDirectories.NumElements(); k++)
 			{
-				if (!paszFileLibraries->Get(k)->Equals(paszFileLibraries->GetText(i)) && ((size)(GetIDEFileNamePart(szReached) - szReached) == aszDirectories.Get(k)->Length()) &&
+				if (!paszFileLibraries->Get(k)->Equals(paszFileLibraries->GetText(i)) && ((size)(FindPathFileName(szReached) - szReached) == aszDirectories.Get(k)->Length()) &&
 					(MemICmp(szReached, aszDirectories.GetText(k), aszDirectories.Get(k)->Length()) == 0))
 				{
 					pOrderer->AddRequirement(pLibraries->Get((size)paszLibraries->GetIndex(paszFileLibraries->GetText(i))), paszFileLibraries->GetText(k));
@@ -2553,7 +2553,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 				}
 				else
 				{
-					psPlan->asUses.Get(i)->szWhy.Set(GetIDEFileNamePart(aszBroken.GetText(i)));
+					psPlan->asUses.Get(i)->szWhy.Set(FindPathFileName(aszBroken.GetText(i)));
 					psPlan->asUses.Get(i)->szWhy.Append(", which #includes this file, doesn't compile without it");
 				}
 			}
@@ -2651,7 +2651,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 				{
 					szName.Init();
 					mpcContent->GetCodeModel()->MakeIncludeName(psPlan->aszDependants.GetText(i), psPlan->aszDependantHeaders.GetText(i), &szName);
-					szLine.Init(GetIDEFileNamePart(psPlan->aszDependants.GetText(i)));
+					szLine.Init(FindPathFileName(psPlan->aszDependants.GetText(i)));
 					szLine.Append(" is given #include \"")->Append(szName)->Append("\": it got a name through an #include that goes.");
 					aszAsked.AddIfUnique(szLine.Text());
 					szLine.Kill();
@@ -2672,15 +2672,15 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	szMessage.Init();
 	if (bOverlap)
 	{
-		szMessage.Append("Can't optimise the #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(": ")->Append(IDE_EDITS_OVERLAP);
+		szMessage.Append("Can't optimise the #includes of ")->Append(FindPathFileName(psPlan->szFileName.Text()))->Append(": ")->Append(IDE_EDITS_OVERLAP);
 	}
 	else if (bCancelled)
 	{
-		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are left as they were");
+		szMessage.Append("The #includes of ")->Append(FindPathFileName(psPlan->szFileName.Text()))->Append(" are left as they were");
 	}
 	else if (bResult)
 	{
-		szMessage.Append("Optimised the #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(": ");
+		szMessage.Append("Optimised the #includes of ")->Append(FindPathFileName(psPlan->szFileName.Text()))->Append(": ");
 		uiParts = 0;
 		if (uiRemoved > 0)
 		{
@@ -2713,15 +2713,15 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	}
 	else if (psPlan->bTestData)
 	{
-		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are left as they are: it is its solution's test data (its .hcp65solution says)");
+		szMessage.Append("The #includes of ")->Append(FindPathFileName(psPlan->szFileName.Text()))->Append(" are left as they are: it is its solution's test data (its .hcp65solution says)");
 	}
 	else if (psPlan->bExported)
 	{
-		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are left as they are: it is an exported header (its .hcp65solution says)");
+		szMessage.Append("The #includes of ")->Append(FindPathFileName(psPlan->szFileName.Text()))->Append(" are left as they are: it is an exported header (its .hcp65solution says)");
 	}
 	else
 	{
-		szMessage.Append("The #includes of ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->Append(" are as they should be");
+		szMessage.Append("The #includes of ")->Append(FindPathFileName(psPlan->szFileName.Text()))->Append(" are as they should be");
 	}
 	if (bUnordered)
 	{
@@ -2733,7 +2733,7 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	}
 	for (i = 0; i < psPlan->aszNotAdded.NumElements(); i++)
 	{
-		szMessage.Append("; not given #include of ")->Append(GetIDEFileNamePart(psPlan->aszNotAdded.GetText(i)))->Append(": ")->Append(psPlan->aszNotAddedWhy.GetText(i));
+		szMessage.Append("; not given #include of ")->Append(FindPathFileName(psPlan->aszNotAdded.GetText(i)))->Append(": ")->Append(psPlan->aszNotAddedWhy.GetText(i));
 	}
 	if (uiNeeded > 0)
 	{
@@ -2775,7 +2775,7 @@ char* CIDEIncludes::PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest)
 	size				j;
 
 	pcModel = mpcContent->GetCodeModel();
-	pszDest->Append("Optimise #includes: ")->Append(GetIDEFileNamePart(psPlan->szFileName.Text()))->AppendNewLine();
+	pszDest->Append("Optimise #includes: ")->Append(FindPathFileName(psPlan->szFileName.Text()))->AppendNewLine();
 	{
 		for (i = 0; i < psPlan->asIncludes.NumElements(); i++)
 		{
@@ -2830,7 +2830,7 @@ char* CIDEIncludes::PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest)
 	{
 		szName.Init();
 		pcModel->MakeIncludeName(psPlan->aszDependants.GetText(i), psPlan->aszDependantHeaders.GetText(i), &szName);
-		pszDest->Append("  ")->Append(GetIDEFileNamePart(psPlan->aszDependants.GetText(i)))->Append(" is given #include \"")->Append(szName)->Append("\"")->AppendNewLine();
+		pszDest->Append("  ")->Append(FindPathFileName(psPlan->aszDependants.GetText(i)))->Append(" is given #include \"")->Append(szName)->Append("\"")->AppendNewLine();
 		szName.Kill();
 	}
 	return pszDest->Text();

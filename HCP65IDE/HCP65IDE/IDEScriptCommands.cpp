@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/PNGWriter.h"
@@ -160,7 +161,7 @@ void CIDEScript::CommandFinddialogclose(const char*, Ptr<CIDEEditorTab>)
 	}
 	if (pFind->Approve() && pFindInFiles->OpenFindChoice() && mpcContent->GetDocuments()->GetCaretPlace(&iLine, &iColumn))
 	{
-		printf("Opened %s %d:%d\n", GetIDEFileNamePart(mpcContent->GetDocuments()->GetActiveTab()->GetFileName()), iLine + 1, iColumn + 1);
+		printf("Opened %s %d:%d\n", FindPathFileName(mpcContent->GetDocuments()->GetActiveTab()->GetFileName()), iLine + 1, iColumn + 1);
 	}
 	pFindInFiles->mpDialog = NULL;
 }
@@ -1263,7 +1264,7 @@ void CIDEScript::CommandPrintproblems(const char*, Ptr<CIDEEditorTab>)
 	else
 	{
 		pcProblems = pProblemsTab->GetProblems();
-		printf("Problems: %s %d errors, %d warnings\n", GetIDEFileNamePart(pProblemsTab->GetFileName()), (int)pcProblems->NumErrors(), (int)pcProblems->NumWarnings());
+		printf("Problems: %s %d errors, %d warnings\n", FindPathFileName(pProblemsTab->GetFileName()), (int)pcProblems->NumErrors(), (int)pcProblems->NumWarnings());
 		for (i = 0; i < pcProblems->NumProblems(); i++)
 		{
 			psProblem = pcProblems->Get(i);
@@ -1496,7 +1497,7 @@ void CIDEScript::CommandPrinttabs(const char*, Ptr<CIDEEditorTab>)
 	printf("Tabs:");
 	for (i = 0; i < mpcContent->GetDocuments()->NumTabs(); i++)
 	{
-		printf(" %s%s%s", (mpcContent->GetDocuments()->GetTab(i) == mpcContent->GetDocuments()->GetActiveTab()) ? ">" : "", GetIDEFileNamePart(mpcContent->GetDocuments()->GetTab(i)->GetFileName()), mpcContent->GetDocuments()->GetTab(i)->IsModified() ? "*" : "");
+		printf(" %s%s%s", (mpcContent->GetDocuments()->GetTab(i) == mpcContent->GetDocuments()->GetActiveTab()) ? ">" : "", FindPathFileName(mpcContent->GetDocuments()->GetTab(i)->GetFileName()), mpcContent->GetDocuments()->GetTab(i)->IsModified() ? "*" : "");
 	}
 	printf("\n");
 	fflush(stdout);

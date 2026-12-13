@@ -159,8 +159,8 @@ void SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName,
 	const char*			szDot;
 	const char*			szUser;
 
-	szName = GetIDEFileNamePart(szFileName);
-	szDot = strrchr(szName, '.');
+	szName = FindPathFileName(szFileName);
+	szDot = FindPathExtension(szName);
 	szStem.Init();
 	if (szDot)
 	{

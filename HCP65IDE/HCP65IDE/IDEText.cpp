@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CPPHighlighter.h"
 #include "BaseLib/MarkupTag.h"
@@ -697,18 +698,7 @@ bool IsIDEName(const char* szName)
 //////////////////////////////////////////////////////////////////////////
 bool HasIDEUnsafeFileChar(const char* szFileName)
 {
-	const char*	szName;
-	const char*	szAt;
-
-	szName = szFileName;
-	for (szAt = szFileName; *szAt != '\0'; szAt++)
-	{
-		if ((*szAt == '/') || (*szAt == '\\'))
-		{
-			szName = szAt + 1;
-		}
-	}
-	return strpbrk(szName, "&<>\";%$@'?*") != NULL;
+	return strpbrk(FindPathFileName(szFileName), "&<>\";%$@'?*") != NULL;
 }
 
 

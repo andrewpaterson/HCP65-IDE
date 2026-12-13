@@ -696,7 +696,7 @@ bool CProjectTemplate::IsInTemplate(const char* szFullPath)
 
 	uiLength = mszDirectory.Length();
 	return (StringInsensitiveCompare(szFullPath, mszDirectory.Text()) == 0) ||
-		   ((strlen(szFullPath) > uiLength) && (MemICmp(szFullPath, mszDirectory.Text(), uiLength) == 0) && ((szFullPath[uiLength] == '/') || (szFullPath[uiLength] == '\\')));
+		   ((strlen(szFullPath) > uiLength) && (MemICmp(szFullPath, mszDirectory.Text(), uiLength) == 0) && IsPathSeparator(szFullPath[uiLength]));
 }
 
 
@@ -735,7 +735,7 @@ void CProjectTemplate::ChangePath(const char* szPath, const char* szName, const 
 	else
 	{
 		cSeparator = (strchr(szPath, '\\') != NULL) ? '\\' : '/';
-		bTrailing = (szPath[uiLength - 1] == '\\') || (szPath[uiLength - 1] == '/');
+		bTrailing = IsPathSeparator(szPath[uiLength - 1]);
 		szRelative.Init();
 		MakeRelativePath(szNewBase, szFull.Text(), &szRelative);
 		if (!cFileUtil.IsAbsolutePath(szRelative.Text()))

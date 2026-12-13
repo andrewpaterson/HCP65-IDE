@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/PointerFunctions.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
@@ -1026,7 +1027,7 @@ bool CIDETemplateParameter::ShowExtractStatus(SIDETemplateExtraction* psExtracti
 		szMessage.Append("Extracted the template parameter ")->Append(szName)->Append(" from ")->Append(psExtraction->szType)->Append(" in ")->Append(psExtraction->sSignature.szName);
 		if (psMove->bMove)
 		{
-			szMessage.Append(": its definition is in ")->Append(GetIDEFileNamePart(psMove->psHeader->szFileName.Text()))->Append(" now");
+			szMessage.Append(": its definition is in ")->Append(FindPathFileName(psMove->psHeader->szFileName.Text()))->Append(" now");
 		}
 		if (uiCalls > 0)
 		{
@@ -1833,7 +1834,7 @@ bool CIDETemplateParameter::ShowExtractClassStatus(SIDEClassTemplating* psClass,
 		szMessage.Append(" is a class that derives from ")->Append(psClass->szTemplateName)->Append('<')->Append(psExtraction->szType)->Append('>');
 		if (psClass->uiMoved > 0)
 		{
-			AppendIDECount(szMessage.Append(", and "), psClass->uiMoved, " definition is in ", " definitions are in ")->Append(GetIDEFileNamePart(psExtraction->szClassFile.Text()))->Append(" now");
+			AppendIDECount(szMessage.Append(", and "), psClass->uiMoved, " definition is in ", " definitions are in ")->Append(FindPathFileName(psExtraction->szClassFile.Text()))->Append(" now");
 		}
 		if (psClass->uiLabels > 0)
 		{
@@ -2533,7 +2534,7 @@ bool CIDETemplateParameter::FindRemovedArguments(SIDEParameterRemoval* psRemoval
 			if (!bOwn)
 			{
 				psRemoval->szProblem.Set("It is named without its arguments in ");
-				psRemoval->szProblem.Append(GetIDEFileNamePart(psLocation->szFileName.Text()))->Append(" at line ")->Append((int32)(psLocation->iLine + 1))->Append('.');
+				psRemoval->szProblem.Append(FindPathFileName(psLocation->szFileName.Text()))->Append(" at line ")->Append((int32)(psLocation->iLine + 1))->Append('.');
 				bResult = false;
 			}
 			aiEnds.Kill();
@@ -2552,7 +2553,7 @@ bool CIDETemplateParameter::FindRemovedArguments(SIDEParameterRemoval* psRemoval
 			else if (!psRemoval->szArgument.Equals(szKey.Text()))
 			{
 				psRemoval->szProblem.Set("It isn't given one argument everywhere: ");
-				psRemoval->szProblem.Append(psRemoval->szArgument)->Append(" and ")->Append(szKey)->Append(" (")->Append(GetIDEFileNamePart(psLocation->szFileName.Text()))->Append(" line ")->Append((int32)(psLocation->iLine + 1))->Append(").");
+				psRemoval->szProblem.Append(psRemoval->szArgument)->Append(" and ")->Append(szKey)->Append(" (")->Append(FindPathFileName(psLocation->szFileName.Text()))->Append(" line ")->Append((int32)(psLocation->iLine + 1))->Append(").");
 				bResult = false;
 			}
 			szKey.Kill();

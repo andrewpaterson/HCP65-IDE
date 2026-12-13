@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/PNGWriter.h"
@@ -1462,7 +1463,7 @@ void CIDEScript::EditPrintincludesettings(const char*, Ptr<CIDEEditorTab>)
 		szSolutionFile = pcWorkspace->GetSolution(i)->mszFile.Text();
 		sSettings.Init();
 		bRead = sSettings.Read(szSolutionFile);
-		printf("Solution %s: %s, test data [%s], exported [%s]\n", GetIDEFileNamePart(szSolutionFile), bRead ? "settings" : "no settings", sSettings.szTestData.Text(), sSettings.szExported.Text());
+		printf("Solution %s: %s, test data [%s], exported [%s]\n", FindPathFileName(szSolutionFile), bRead ? "settings" : "no settings", sSettings.szTestData.Text(), sSettings.szExported.Text());
 		if (!sSettings.szNeeded.Empty())
 		{
 			printf("  needed [%s]\n", sSettings.szNeeded.Text());

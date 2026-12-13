@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/PointerFunctions.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
@@ -162,7 +163,7 @@ bool CIDEMemberQualifier::Refuse(SIDEQualifierChange* psDest, const char* szWhyN
 		psDest->szWhyNot.Set(szWhyNot);
 		if (szFileName)
 		{
-			psDest->szWhyNot.Append(" (")->Append(GetIDEFileNamePart(szFileName))->Append(" line ")->Append((int32)(iLine + 1))->Append(")");
+			psDest->szWhyNot.Append(" (")->Append(FindPathFileName(szFileName))->Append(" line ")->Append((int32)(iLine + 1))->Append(")");
 		}
 	}
 	return false;
@@ -230,7 +231,7 @@ void CIDEMemberQualifier::AddConflict(SIDEQualifierChange* psDest, const char* s
 	szName.Init();
 	GetIDESymbolName(szKey, &szName);
 	szConflict.Init(szWhat);
-	szConflict.Append(szName)->Append(szAfter)->Append(", in ")->Append(GetIDEFileNamePart(szFileName))->Append(" at line ")->Append((int32)(iLine + 1))->Append('.');
+	szConflict.Append(szName)->Append(szAfter)->Append(", in ")->Append(FindPathFileName(szFileName))->Append(" at line ")->Append((int32)(iLine + 1))->Append('.');
 	psDest->aszConflicts.AddIfUnique(szConflict.Text());
 	szConflict.Kill();
 	szName.Kill();

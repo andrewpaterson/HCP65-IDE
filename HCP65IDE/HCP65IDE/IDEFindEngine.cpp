@@ -221,7 +221,7 @@ void CIDEFindEngine::SearchFile(size uiFile, CFindInFilesItems* pcDest)
 	bool					bClass;
 
 	//Only the files the mask lets through.
-	if (!IsIDEFileMaskMatch(mszMask.Text(), GetIDEFileNamePart(maszFiles.GetText(uiFile))))
+	if (!IsIDEFileMaskMatch(mszMask.Text(), FindPathFileName(maszFiles.GetText(uiFile))))
 	{
 		return;
 	}
@@ -332,7 +332,7 @@ void CIDEFindEngine::AddItem(CFindInFilesItems* pcDest, size uiFile, SIDEFindPla
 		}
 	}
 
-	szLocation.Init(GetIDEFileNamePart(maszFiles.GetText(uiFile)));
+	szLocation.Init(FindPathFileName(maszFiles.GetText(uiFile)));
 	szLocation.Append(' ');
 	szLocation.Append(psPlace->iLine + 1);
 	pcDest->Add(szShown.Text(), uiMatchStart, (size)psPlace->iLength, szLocation.Text(), uiFile, uiPlace);

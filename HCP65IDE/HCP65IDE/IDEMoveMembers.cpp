@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/ConstructorCall.h"
 #include "CppCompilerLib/CPP65Type.h"
 #include "CppCompilerLib/CPPIndex.h"
@@ -1714,13 +1715,13 @@ void CIDEMoveMembers::FindConflicts(SIDEMembersMove* psMove, CArrayChars* paszDe
 					if (!bInside && !szKey.Empty())
 					{
 						GetIDEScopedName(szKey.Text(), &szLine);
-						szLine.Append(" uses ")->Append(psMember->szName)->Append(" (")->Append(GetIDEFileNamePart(psLocation->szFileName.Text()))->Append(" line ");
+						szLine.Append(" uses ")->Append(psMember->szName)->Append(" (")->Append(FindPathFileName(psLocation->szFileName.Text()))->Append(" line ");
 						szLine.Append((int32)(psLocation->iLine + 1));
 						szLine.Append("), which ")->Append(szClassName)->Append(" won't have.");
 					}
 					else if (!bInside)
 					{
-						szLine.Append(psMember->szName)->Append(" is used in ")->Append(GetIDEFileNamePart(psLocation->szFileName.Text()))->Append(" at line ");
+						szLine.Append(psMember->szName)->Append(" is used in ")->Append(FindPathFileName(psLocation->szFileName.Text()))->Append(" at line ");
 						szLine.Append((int32)(psLocation->iLine + 1));
 						szLine.Append(", and ")->Append(szClassName)->Append(" won't have it.");
 					}
@@ -2650,7 +2651,7 @@ char* CIDEMoveMembers::PrintMove(SIDEMembersMove* psMove, CChars* pszDest)
 		pszDest->Append("  ")->Append(gaszIDEAccess[psMember->iAccess])->Append(psMember->bFunction ? " function " : " field ")->Append(psMember->szName);
 		if (psMember->bOutside)
 		{
-			pszDest->Append(", defined in ")->Append(GetIDEFileNamePart(psMember->szOutsideFile.Text()));
+			pszDest->Append(", defined in ")->Append(FindPathFileName(psMember->szOutsideFile.Text()));
 		}
 		pszDest->Append(psMember->bChosen ? ", chosen" : "");
 		if (!psMember->szWhyNot.Empty())

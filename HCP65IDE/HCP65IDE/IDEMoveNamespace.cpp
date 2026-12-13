@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/NameMatcher.h"
 #include "CppCompilerLib/CPPIndex.h"
@@ -969,7 +970,7 @@ char* CIDEMoveNamespace::PrintMove(SIDENamespaceMove* psMove, CChars* pszDest)
 	for (i = 0; i < psMove->asSites.NumElements(); i++)
 	{
 		psSite = psMove->asSites.Get(i);
-		pszDest->Append(' ')->Append(GetIDEFileNamePart(psSite->szFileName.Text()))->Append(psSite->bQualified ? "(qualified)" : "")->Append('[')->Append((uint32)psSite->asBlocks.NumElements())->Append(']');
+		pszDest->Append(' ')->Append(FindPathFileName(psSite->szFileName.Text()))->Append(psSite->bQualified ? "(qualified)" : "")->Append('[')->Append((uint32)psSite->asBlocks.NumElements())->Append(']');
 	}
 	for (i = 0; i < psMove->aszTakers.NumElements(); i++)
 	{

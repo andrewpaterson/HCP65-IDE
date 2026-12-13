@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/PNGWriter.h"
@@ -990,7 +991,7 @@ void CIDEScript::ViewPrintpreview(const char*, Ptr<CIDEEditorTab> pTab)
 		}
 		else if ((psLink->eKind == MLK_Reference) || (psLink->eKind == MLK_Page) || (psLink->eKind == MLK_Image))
 		{
-			printf(" -> %s", psLink->bFound ? GetIDEFileNamePart(psLink->szFile.Text()) : "not found");
+			printf(" -> %s", psLink->bFound ? FindPathFileName(psLink->szFile.Text()) : "not found");
 			if (psLink->eKind == MLK_Reference)
 			{
 				printf(":%d", psLink->iTargetLine);

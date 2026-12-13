@@ -395,7 +395,7 @@ size CIDECodeModel::FindIncludeNames(const char* szIncluder, const char* szFolde
 			}
 			for (j = 0; j < aszFound.NumElements(); j++)
 			{
-				szName = GetIDEFileNamePart(aszFound.GetText(j));
+				szName = FindPathFileName(aszFound.GetText(j));
 				if ((szName[0] == '\0') || (szName[0] == '.'))
 				{
 					continue;

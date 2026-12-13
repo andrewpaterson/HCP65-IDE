@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileUtil.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
 #include "IDEEdit.h"
@@ -288,25 +289,14 @@ bool CIDEEdit::DoUndo(bool bRedo)
 void CIDEEdit::AppendUndoWhere(bool bRedo, CChars* pszDest)
 {
 	Ptr<CIDEEditorTab>	pTab;
-	char*				szFile;
-	char*				szLeaf;
 
 	pTab = FindGroupTab(bRedo);
 	if (pTab.IsNull())
 	{
 		return;
 	}
-	szFile = pTab->GetFileName();
-	szLeaf = szFile;
-	for (; *szFile != '\0'; szFile++)
-	{
-		if ((*szFile == '/') || (*szFile == '\\'))
-		{
-			szLeaf = szFile + 1;
-		}
-	}
 	pszDest->Append("in ");
-	pszDest->Append(szLeaf);
+	pszDest->Append(FindPathFileName(pTab->GetFileName()));
 	pszDest->Append(' ');
 	pTab->GetEditor()->AppendUndoWhere(bRedo, pszDest);
 }

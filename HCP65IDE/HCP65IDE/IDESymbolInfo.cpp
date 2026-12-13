@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <ctype.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPIndex.h"
@@ -691,7 +692,7 @@ static bool ReadIDESymbolInfoAt(CIDEContent* pcContent, const char* szKey, CArra
 			}
 		}
 		szScope.Kill();
-		psDest->szWhere.Append(GetIDEFileNamePart(psBest->szFileName.Text()));
+		psDest->szWhere.Append(FindPathFileName(psBest->szFileName.Text()));
 		psDest->szWhere.Append(':');
 		psDest->szWhere.Append((int32)(psBest->iLine + 1));
 	}

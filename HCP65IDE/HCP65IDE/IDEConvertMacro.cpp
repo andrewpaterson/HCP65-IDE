@@ -250,7 +250,7 @@ bool CIDEConvertMacro::Refuse(SIDEMacro* psMacro, const char* szWhyNot, SIDEMacr
 	psMacro->szWhyNot.Set(szWhyNot);
 	if (psUse)
 	{
-		psMacro->szWhyNot.Append(" (")->Append(GetIDEFileNamePart(psUse->szFileName.Text()))->Append(" line ")->Append((int32)(psUse->iLine + 1))->Append(")");
+		psMacro->szWhyNot.Append(" (")->Append(FindPathFileName(psUse->szFileName.Text()))->Append(" line ")->Append((int32)(psUse->iLine + 1))->Append(")");
 	}
 	return false;
 }
@@ -1555,7 +1555,7 @@ void CIDEConvertMacro::ReadUseArgument(SIDEMacro* psMacro, CIDERefactorUnit* pcU
 		if (cEffects.mbEffects)
 		{
 			szConflict.Init();
-			szConflict.Append(psUse->aszArguments.GetText(k))->Append(", in ")->Append(GetIDEFileNamePart(psUse->szFileName.Text()))->Append(" at line ")->Append((int32)(psUse->iLine + 1));
+			szConflict.Append(psUse->aszArguments.GetText(k))->Append(", in ")->Append(FindPathFileName(psUse->szFileName.Text()))->Append(" at line ")->Append((int32)(psUse->iLine + 1));
 			szConflict.Append(", is worked out ")->Append((int32)uiCount)->Append(" times by the macro and would be once by a function.");
 			psMacro->aszConflicts.Add(szConflict.Text());
 			szConflict.Kill();
@@ -2315,7 +2315,7 @@ const char* CIDEConvertMacro::GetInlineProblem(SIDEMacro* psMacro, int iMode)
 		}
 		if (!psMacro->szWhyNot.Empty())
 		{
-			psMacro->szWhyNot.Append(" (")->Append(GetIDEFileNamePart(psUse->szFileName.Text()))->Append(" line ")->Append((int32)(psUse->iLine + 1))->Append(").");
+			psMacro->szWhyNot.Append(" (")->Append(FindPathFileName(psUse->szFileName.Text()))->Append(" line ")->Append((int32)(psUse->iLine + 1))->Append(").");
 			return psMacro->szWhyNot.Text();
 		}
 	}
@@ -2453,7 +2453,7 @@ char* CIDEConvertMacro::PrintMacro(SIDEMacro* psMacro, CChars* pszDest)
 		}
 		pszDest->Append(')');
 	}
-	pszDest->Append(" [")->Append(psMacro->szBody)->Append("], ")->Append(GetIDEFileNamePart(psMacro->szFileName.Text()))->Append(" line ")->Append((int32)(psMacro->iLine + 1));
+	pszDest->Append(" [")->Append(psMacro->szBody)->Append("], ")->Append(FindPathFileName(psMacro->szFileName.Text()))->Append(" line ")->Append((int32)(psMacro->iLine + 1));
 	if (psMacro->uiDefines > 1)
 	{
 		pszDest->Append(", #defined ")->Append((uint32)psMacro->uiDefines)->Append(" times");
@@ -2470,7 +2470,7 @@ char* CIDEConvertMacro::PrintMacro(SIDEMacro* psMacro, CChars* pszDest)
 	for (i = 0; i < psMacro->asUses.NumElements(); i++)
 	{
 		psUse = psMacro->asUses.Get(i);
-		pszDest->Append("  ")->Append(GetIDEFileNamePart(psUse->szFileName.Text()))->Append(" line ")->Append((int32)(psUse->iLine + 1))->Append(": ");
+		pszDest->Append("  ")->Append(FindPathFileName(psUse->szFileName.Text()))->Append(" line ")->Append((int32)(psUse->iLine + 1))->Append(": ");
 		switch (psUse->iKind)
 		{
 		case IDE_MACRO_USE_DIRECTIVE:

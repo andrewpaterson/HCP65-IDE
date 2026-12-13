@@ -573,7 +573,7 @@ bool CIDEMessageOutput::ParseColonPlace(const char* szLine, CChars* pszFile, int
 
 	for (szColon = strchr(szLine, ':'); szColon != NULL; szColon = strchr(szColon + 1, ':'))
 	{
-		if ((szColon == szLine) || ((szColon == szLine + 1) && ((szColon[1] == '\\') || (szColon[1] == '/'))))
+		if ((szColon == szLine) || ((szColon == szLine + 1) && IsPathSeparator(szColon[1])))
 		{
 			continue;
 		}

@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "CppCompilerLib/CPPSyntaxEnumSpecifier.h"
@@ -184,7 +185,7 @@ bool CIDEConvertEnum::Refuse(SIDEEnumConversion* psDest, const char* szWhyNot, c
 		psDest->szWhyNot.Set(szWhyNot);
 		if (szFileName)
 		{
-			psDest->szWhyNot.Append(" (")->Append(GetIDEFileNamePart(szFileName));
+			psDest->szWhyNot.Append(" (")->Append(FindPathFileName(szFileName));
 			if (iLine >= 0)
 			{
 				psDest->szWhyNot.Append(" line ")->Append((int32)(iLine + 1));
@@ -536,7 +537,7 @@ bool CIDEConvertEnum::AddCast(CIDERefactorUnit* pcUnit, const char* szText, cons
 	AddInsert(psDest, szFileName, uiStart, uiEnd - uiStart, false, szBefore.Text());
 	szBefore.Kill();
 
-	szPlace.Init(GetIDEFileNamePart(szFileName));
+	szPlace.Init(FindPathFileName(szFileName));
 	szPlace.Append(" line ")->Append((int32)(sRange.iLine + 1));
 	psDest->aszCastPlaces.AddIfUnique(szPlace.Text());
 	szPlace.Kill();
@@ -689,7 +690,7 @@ void CIDEConvertEnum::FindFileCasts(const char* szFileName, SIDEEnumConversion* 
 				{
 					AddCast(&cUnit, szText, szFileName, pcBinary->mpcRight, "(int)", psDest);
 				}
-				szCast.Init(GetIDEFileNamePart(szFileName));
+				szCast.Init(FindPathFileName(szFileName));
 				szCast.Append(" line ")->Append((int32)(sLeft.iLine + 1));
 				psDest->aszCastPlaces.AddIfUnique(szCast.Text());
 				szCast.Kill();

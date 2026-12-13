@@ -828,7 +828,7 @@ void CIDEBookmarks::ShowList(bool bKeepSelected)
 		for (j = 0; j < maiListed.NumElements(); j++)
 		{
 			psOther = masBookmarks.Get((size)maiListed.GetValue(j));
-			iCompare = StringInsensitiveCompare(GetIDEFileNamePart(psBookmark->szFile.Text()), GetIDEFileNamePart(psOther->szFile.Text()));
+			iCompare = StringInsensitiveCompare(FindPathFileName(psBookmark->szFile.Text()), FindPathFileName(psOther->szFile.Text()));
 			if (iCompare == 0)
 			{
 				iCompare = StringCompare(psBookmark->szFile.Text(), psOther->szFile.Text());
@@ -1049,7 +1049,7 @@ void CIDEBookmarks::Print(CChars* pszDest)
 	{
 		psBookmark = masBookmarks.Get((size)maiListed.GetValue(i));
 		pszDest->Append("  ");
-		pszDest->Append(GetIDEFileNamePart(psBookmark->szFile.Text()));
+		pszDest->Append(FindPathFileName(psBookmark->szFile.Text()));
 		pszDest->Append(':');
 		pszDest->Append((int32)(psBookmark->iLine + 1));
 		if (psBookmark->cMnemonic != '\0')

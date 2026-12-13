@@ -433,7 +433,7 @@ size CIDEFindWindow::GetCommonDirectoryLength(void)
 		return 0;
 	}
 	szFirst = mpSearch->maszFoundFiles.GetText(0);
-	uiCommon = (size)(GetIDEFileNamePart(szFirst) - szFirst);
+	uiCommon = (size)(FindPathFileName(szFirst) - szFirst);
 	for (i = 1; i < mpSearch->maszFoundFiles.NumElements(); i++)
 	{
 		szFile = mpSearch->maszFoundFiles.GetText(i);
@@ -542,7 +542,7 @@ void CIDEFindWindow::ShowResults(bool bKeepSelected)
 			continue;
 		}
 		szFile = mpSearch->maszFoundFiles.GetText(psPlace->uiFile);
-		szName = GetIDEFileNamePart(szFile);
+		szName = FindPathFileName(szFile);
 		szText.Init("  ");
 		AppendIDECount(&szText, uiShown, " match", " matches");
 		if ((size)(szName - szFile) > uiCommon + 1)

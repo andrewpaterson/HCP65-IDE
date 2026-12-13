@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/XMLWriter.h"
@@ -261,7 +262,7 @@ bool CIDEStructure::ShowFileStructure(void)
 	}
 
 	szTitle.Init("Structure of ");
-	szTitle.Append(GetIDEFileNamePart(pTab->GetFileName()));
+	szTitle.Append(FindPathFileName(pTab->GetFileName()));
 	iAtCaret = pTab->GetCaretPlace(&iLine, &iColumn) ? pcOutline->FindEntryAt(iLine, iColumn, true) : -1;
 	pTab->GetPane()->GetActualBounds(&cBounds);
 	sPosition.Init(cBounds.GetLeft() + cBounds.GetWidth() / 4, cBounds.GetTop() + 24);
@@ -309,7 +310,7 @@ bool CIDEStructure::ShowSiblings(Ptr<CIDEEditorTab> pTab, int32 iEntry, SInt32Ve
 	}
 
 	szTitle.Init("In ");
-	szTitle.Append((iParent >= 0) ? pcOutline->Get((size)iParent)->szName.Text() : GetIDEFileNamePart(pTab->GetFileName()));
+	szTitle.Append((iParent >= 0) ? pcOutline->Get((size)iParent)->szName.Text() : FindPathFileName(pTab->GetFileName()));
 	bResult = OpenOutlineChooser(pTab, pcOutline, szTitle.Text(), iEntry, iEntry, sPosition, true);
 	szTitle.Kill();
 	return bResult;

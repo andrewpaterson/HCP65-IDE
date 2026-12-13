@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "StandardLib/ClassDefines.h"
 #include "IDEContent.h"
 #include "IDEChooser.h"
@@ -264,7 +265,7 @@ size CIDEChooser::AddTarget(SIDETarget* psTarget)
 //////////////////////////////////////////////////////////////////////////
 void AppendIDEPlaceName(SIDELocation* psLocation, CChars* pszDest)
 {
-	pszDest->Append(GetIDEFileNamePart(psLocation->szFileName.Text()));
+	pszDest->Append(FindPathFileName(psLocation->szFileName.Text()));
 	pszDest->Append(':');
 	pszDest->Append(psLocation->iLine + 1);
 }
@@ -328,7 +329,7 @@ size CIDEChooser::AddFilePlace(const char* szFile, int32 iLine, int32 iColumn)
 	const char*		szName;
 	size			uiPlace;
 
-	szName = GetIDEFileNamePart(szFile);
+	szName = FindPathFileName(szFile);
 	szWhere.Init();
 	if (szName > szFile + 1)
 	{

@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/StringHelper.h"
 #include "CppCompilerLib/CPPSymbol.h"
@@ -410,7 +411,7 @@ void CStaleCommentName::InspectComment(const char* szFileName, int32 iLine, int3
 			uiLastEnd = i;
 		}
 
-		if ((cBefore == '.') || (cBefore == '/') || (cBefore == '\\') || (cBefore == '#') || (cBefore == '-') || ((i < uiLength) && (szComment[i] == '.') && (i + 1 < uiLength) && IsCommentNameStart(szComment[i + 1])))
+		if ((cBefore == '.') || IsPathSeparator(cBefore) || (cBefore == '#') || (cBefore == '-') || ((i < uiLength) && (szComment[i] == '.') && (i + 1 < uiLength) && IsCommentNameStart(szComment[i + 1])))
 		{
 			continue;
 		}

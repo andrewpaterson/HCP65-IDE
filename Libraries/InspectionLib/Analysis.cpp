@@ -659,17 +659,6 @@ CIncludeGraph* CAnalysis::GetIncludeGraph(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether c separates a path's folders, '/' or '\'.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsPathSeparator(char c)
-{
-	return (c == '/') || (c == '\\');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether szFileName is under the root.  '/' and '\' are the same
 // separator: on Windows the index's files have '\' and a repository's
 // root (FindGitRoot) and the root's last separator '/'.
@@ -1696,26 +1685,12 @@ const char* CAnalysis::Shown(const char* szFileName, bool bRelative)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::GetCountsFile(const char* szSolution, CChars* pszDest)
 {
-	size	uiDot;
-	size	uiSlash;
-	size	i;
+	const char*	szDot;
 
-	uiDot = MAX_SIZE;
-	uiSlash = MAX_SIZE;
-	for (i = 0; szSolution[i] != '\0'; i++)
+	szDot = FindPathExtension(szSolution);
+	if (szDot)
 	{
-		if (szSolution[i] == '.')
-		{
-			uiDot = i;
-		}
-		else if ((szSolution[i] == '/') || (szSolution[i] == '\\'))
-		{
-			uiSlash = i;
-		}
-	}
-	if ((uiDot != MAX_SIZE) && ((uiSlash == MAX_SIZE) || (uiDot > uiSlash)))
-	{
-		pszDest->Append(szSolution, uiDot);
+		pszDest->Append(szSolution, (size)(szDot - szSolution));
 	}
 	else
 	{

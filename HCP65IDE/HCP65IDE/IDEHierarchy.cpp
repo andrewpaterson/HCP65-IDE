@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
@@ -712,7 +713,7 @@ int32 CIDEHierarchy::AddClass(Ptr<CIDEHierarchySearch> pSearch, int32 iParent, c
 		psNode->sPlace.iColumn = asTargets.Get(0)->sLocation.iColumn;
 		psNode->sPlace.iLength = asTargets.Get(0)->sLocation.iLength;
 		psNode->szDetail.Append("  ");
-		psNode->szDetail.Append(GetIDEFileNamePart(asTargets.Get(0)->sLocation.szFileName.Text()));
+		psNode->szDetail.Append(FindPathFileName(asTargets.Get(0)->sLocation.szFileName.Text()));
 	}
 	KillIDETargets(&asTargets);
 	return (int32)pSearch->masNodes.NumElements() - 1;
@@ -1182,7 +1183,7 @@ void CIDEHierarchy::AddCallRows(Ptr<CIDEHierarchySearch> pSearch, int32 iNode, C
 				psNode->szDetail.Append(" calls");
 			}
 			psNode->szDetail.Append("  ");
-			psNode->szDetail.Append(GetIDEFileNamePart(psCall->szFileName.Text()));
+			psNode->szDetail.Append(FindPathFileName(psCall->szFileName.Text()));
 			psNode->szDetail.Append(':');
 			psNode->szDetail.Append((int32)(psCall->iLine + 1));
 		}

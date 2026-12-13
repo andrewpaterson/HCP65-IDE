@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileUtil.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDEText.h"
@@ -178,7 +179,7 @@ size CIDEFeature::FindUnparsedOccurrences(const char* szKey, CArrayIDELocations*
 		}
 		if (uiInUnit > 0)
 		{
-			aszNamed.Add(GetIDEFileNamePart(szFileName));
+			aszNamed.Add(FindPathFileName(szFileName));
 		}
 		uiFound += uiInUnit;
 		asOccurrences.Kill();

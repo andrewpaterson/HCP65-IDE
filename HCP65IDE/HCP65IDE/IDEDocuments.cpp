@@ -602,7 +602,7 @@ bool CIDEDocuments::OpenLocation(SIDELocation* psLocation, bool bSelectName)
 	{
 		mpcContent->GetNavigationHistory()->EndJump(&sFrom, false);
 		szStatus.Init("Couldn't go to ");
-		szStatus.Append(GetIDEFileNamePart(psLocation->szFileName.Text()));
+		szStatus.Append(FindPathFileName(psLocation->szFileName.Text()));
 		szStatus.Append(':');
 		szStatus.Append(psLocation->iLine + 1);
 		szStatus.Append(": the file can't be opened or no longer has that line.");

@@ -21,6 +21,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/PNGWriter.h"
@@ -1714,12 +1715,12 @@ void CIDEScript::RunFind(const char* szFind)
 		printf("  %s  [%s]  match %d+%d\n", psItem->szText.Text(), psItem->szLocation.Text(), (int)psItem->uiMatchStart, (int)psItem->uiMatchLength);
 	}
 	pPreview = pFind->GetPreview()->GetTextArea();
-	printf("Preview: %s line %d of %d\n", GetIDEFileNamePart(pFind->GetPreviewTitle()), (int)pPreview->FindLine(pPreview->GetCaretPosition()) + 1, (int)pPreview->NumLines());
+	printf("Preview: %s line %d of %d\n", FindPathFileName(pFind->GetPreviewTitle()), (int)pPreview->FindLine(pPreview->GetCaretPosition()) + 1, (int)pPreview->NumLines());
 	printf("Preview header: %s\n", pFind->GetCodePreview()->GetShownTitle());
 
 	if (pFind->Approve() && pFindInFiles->OpenFindChoice() && mpcContent->GetDocuments()->GetCaretPlace(&iLine, &iColumn))
 	{
-		printf("Opened %s %d:%d\n", GetIDEFileNamePart(mpcContent->GetDocuments()->GetActiveTab()->GetFileName()), iLine + 1, iColumn + 1);
+		printf("Opened %s %d:%d\n", FindPathFileName(mpcContent->GetDocuments()->GetActiveTab()->GetFileName()), iLine + 1, iColumn + 1);
 	}
 	pFindInFiles->mpDialog = NULL;
 	pFind = NULL;
@@ -1812,7 +1813,7 @@ void CIDEScript::PrintPanePreview(Ptr<CIDEResultsPane> pPane)
 	szLine.Init();
 	szLine.AppendSubString(pCode->GetText(), pCode->GetLineStart(uiLine), pCode->GetLineEnd(uiLine));
 	szLine.StripWhitespace();
-	printf("Preview: %s line %d of %d [%s] %s\n", GetIDEFileNamePart(pPane->GetPreview()->GetTitle()), (int)uiLine + 1, (int)pCode->NumLines(), szLine.Text(), (pCode->NumSpans() > 0) ? "coloured" : "plain");
+	printf("Preview: %s line %d of %d [%s] %s\n", FindPathFileName(pPane->GetPreview()->GetTitle()), (int)uiLine + 1, (int)pCode->NumLines(), szLine.Text(), (pCode->NumSpans() > 0) ? "coloured" : "plain");
 	szLine.Kill();
 }
 
@@ -1992,7 +1993,7 @@ void CIDEScript::RunGoTo(const char* szGoTo)
 	if (pGoTo->GetPreview().IsNotNull())
 	{
 		//The selected (the first) result's preview: its file, "none" if it has no place.
-		printf("Go to preview: %s\n", (pGoTo->GetPreview()->GetTitle() && pGoTo->GetPreview()->GetTitle()[0]) ? GetIDEFileNamePart(pGoTo->GetPreview()->GetTitle()) : "none");
+		printf("Go to preview: %s\n", (pGoTo->GetPreview()->GetTitle() && pGoTo->GetPreview()->GetTitle()[0]) ? FindPathFileName(pGoTo->GetPreview()->GetTitle()) : "none");
 	}
 	if (pGoTo->Approve())
 	{
@@ -2077,7 +2078,7 @@ void CIDEScript::PrintChooser(void)
 	}
 	if (pPopup->GetPreview().IsNotNull())
 	{
-		printf("Chooser preview: %s\n", GetIDEFileNamePart(pPopup->GetPreview()->GetTitle()));
+		printf("Chooser preview: %s\n", FindPathFileName(pPopup->GetPreview()->GetTitle()));
 		printf("Chooser preview header: %s\n", pPopup->GetPreview()->GetShownTitle());
 	}
 	fflush(stdout);

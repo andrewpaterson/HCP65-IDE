@@ -41,15 +41,9 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 char* AppendSolutionSettingsFile(const char* szSolutionFile, CChars* pszDest)
 {
 	const char*	szDot;
-	const char*	szSlash;
 
-	szDot = strrchr(szSolutionFile, '.');
-	szSlash = strrchr(szSolutionFile, '/');
-	if (!szSlash || (strrchr(szSolutionFile, '\\') > szSlash))
-	{
-		szSlash = strrchr(szSolutionFile, '\\');
-	}
-	if (szDot && (!szSlash || (szDot > szSlash)))
+	szDot = FindPathExtension(szSolutionFile);
+	if (szDot)
 	{
 		pszDest->AppendSubString(szSolutionFile, szDot);
 	}
@@ -248,8 +242,7 @@ bool MatchesSolutionFiles(const char* szSolutionFile, const char* szFiles, const
 	MakeSolutionPath(szFolder.Text(), szFileName, &szFile);
 	szFolder.LowerCase();
 	bHas = bHas || szFile.StartsWith(szFolder.Text());
-	szName = strrchr(szFile.Text(), '/');
-	szName = szName ? szName + 1 : szFile.Text();
+	szName = FindPathFileName(szFile.Text());
 	bMatch = false;
 	for (szStart = szFiles; !bMatch && (*szStart != '\0'); szStart = (*szEnd == ';') ? szEnd + 1 : szEnd)
 	{

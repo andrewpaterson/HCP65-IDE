@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPIndex.h"
@@ -615,7 +616,7 @@ void CIDEEncapsulateField::FindConflicts(SIDEEncapsulation* psEncapsulation, CAr
 		}
 		szLine.Init(psEncapsulation->szName);
 		szLine.Append(" is used in ");
-		szLine.Append(GetIDEFileNamePart(psUse->szFileName.Text()));
+		szLine.Append(FindPathFileName(psUse->szFileName.Text()));
 		szLine.Append(" at line ");
 		szLine.Append((int32)(psUse->iLine + 1));
 		szLine.Append((psUse->iKind == IDE_FIELD_UNCHANGEABLE) ? " in a way a getter or a setter can't stand for" : " and the function that would stand for it isn't asked for");
@@ -893,7 +894,7 @@ char* CIDEEncapsulateField::PrintEncapsulation(SIDEEncapsulation* psEncapsulatio
 	for (i = 0; i < psEncapsulation->asUses.NumElements(); i++)
 	{
 		psUse = psEncapsulation->asUses.Get(i);
-		pszDest->Append("  ")->Append(GetIDEFileNamePart(psUse->szFileName.Text()))->Append(" line ");
+		pszDest->Append("  ")->Append(FindPathFileName(psUse->szFileName.Text()))->Append(" line ");
 		pszDest->Append((int32)(psUse->iLine + 1));
 		pszDest->Append(": ")->Append(aszKinds[psUse->iKind])->Append(psUse->bInside ? ", in the class\n" : "\n");
 	}

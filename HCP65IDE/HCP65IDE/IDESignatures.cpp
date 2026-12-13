@@ -209,7 +209,7 @@ void AppendIDERangeText(const char* szText, SCPPSyntaxRange* psRange, CChars* ps
 //////////////////////////////////////////////////////////////////////////
 void AppendIDEPlace(const char* szFileName, int32 iLine, CChars* pszDest)
 {
-	pszDest->Append(GetIDEFileNamePart(szFileName))->Append(':')->Append(iLine + 1);
+	pszDest->Append(FindPathFileName(szFileName))->Append(':')->Append(iLine + 1);
 }
 
 

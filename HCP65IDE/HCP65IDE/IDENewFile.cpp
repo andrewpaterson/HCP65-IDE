@@ -440,7 +440,7 @@ bool CIDENewFile::FindPlace(SIDENewPlace* psDest, const char** pszWhyNot)
 	//The directory and filter: the file's, if there is one.
 	if (!szFile.Empty())
 	{
-		szInFile = GetIDEFileNamePart(szFile.Text());
+		szInFile = FindPathFileName(szFile.Text());
 		psDest->szDirectory.AppendSubString(szFile.Text(), szInFile);
 		psDest->szListBeside.Set(szFile);
 		for (i = 0; !szFilter && (i < psDest->pcProject->NumItems()); i++)
@@ -705,7 +705,7 @@ bool CIDENewFile::Create(const char* szTemplate, const char* szName, CTemplateVa
 			pszStatus->Set("Made ");
 			for (i = 0; i < aszPaths.NumElements(); i++)
 			{
-				pszStatus->Append((i == 0) ? "" : ((i + 1 == aszPaths.NumElements()) ? " and " : ", "))->Append(GetIDEFileNamePart(aszPaths.GetText(i)));
+				pszStatus->Append((i == 0) ? "" : ((i + 1 == aszPaths.NumElements()) ? " and " : ", "))->Append(FindPathFileName(aszPaths.GetText(i)));
 			}
 			pszStatus->Append(" from the ")->Append(szTemplate)->Append(" template.");
 		}
@@ -756,8 +756,8 @@ bool CIDENewFile::SaveAsTemplateCommand(void)
 		mpcContent->ShowStatus("Open a file to save it as a template.");
 		return false;
 	}
-	szFile = GetIDEFileNamePart(pTab->GetFileName());
-	szDot = strrchr(szFile, '.');
+	szFile = FindPathFileName(pTab->GetFileName());
+	szDot = FindPathExtension(szFile);
 	szName.Init();
 	if (szDot)
 	{
@@ -830,8 +830,8 @@ bool CIDENewFile::SaveAsTemplate(const char* szFileName, const char* szText, con
 		return false;
 	}
 
-	szFile = GetIDEFileNamePart(szFileName);
-	szDot = strrchr(szFile, '.');
+	szFile = FindPathFileName(szFileName);
+	szDot = FindPathExtension(szFile);
 	szStem.Init();
 	szExtension.Init();
 	if (szDot)

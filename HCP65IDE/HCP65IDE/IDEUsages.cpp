@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/XMLWriter.h"
@@ -150,7 +151,7 @@ static int __cdecl CompareIDEUsages(const void* pv1, const void* pv2)
 
 	ps1 = &((SIDEUsage*)pv1)->sLocation;
 	ps2 = &((SIDEUsage*)pv2)->sLocation;
-	iResult = StringInsensitiveCompare(GetIDEFileNamePart(ps1->szFileName.Text()), GetIDEFileNamePart(ps2->szFileName.Text()));
+	iResult = StringInsensitiveCompare(FindPathFileName(ps1->szFileName.Text()), FindPathFileName(ps2->szFileName.Text()));
 	if (iResult == 0)
 	{
 		iResult = StringInsensitiveCompare(ps1->szFileName.Text(), ps2->szFileName.Text());
@@ -240,7 +241,7 @@ static size CountIDEUsageGroup(SIDEUsageRow* pasRows, size uiRows, EIDEUsageLeve
 static bool IsSameIDEUsageFileName(SIDEUsageRow* ps1, SIDEUsageRow* ps2)
 {
 	return IsSameIDEUsageGroup(ps1, ps2, IUL_Project) && !IsSameIDEUsageGroup(ps1, ps2, IUL_File) &&
-		(StringInsensitiveCompare(GetIDEFileNamePart(ps1->psUsage->sLocation.szFileName.Text()), GetIDEFileNamePart(ps2->psUsage->sLocation.szFileName.Text())) == 0);
+		(StringInsensitiveCompare(FindPathFileName(ps1->psUsage->sLocation.szFileName.Text()), FindPathFileName(ps2->psUsage->sLocation.szFileName.Text())) == 0);
 }
 
 
@@ -888,7 +889,7 @@ int32 CIDEUsages::AddFileNode(int32 iParent, SIDEUsageRow* pasRows, size uiRows,
 	bool		bShared;
 
 	szFile = pasRows[uiFirst].psUsage->sLocation.szFileName.Text();
-	szName = GetIDEFileNamePart(szFile);
+	szName = FindPathFileName(szFile);
 	szDetail.Init();
 	AppendIDEUsageCount(&szDetail, uiCount, NULL);
 	bShared = (uiFirst > 0) && IsSameIDEUsageFileName(&pasRows[uiFirst], &pasRows[uiFirst - 1]);

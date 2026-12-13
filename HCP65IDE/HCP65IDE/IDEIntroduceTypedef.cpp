@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/ConstructorCall.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "IDEContent.h"
@@ -1031,12 +1032,12 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 		}
 		if (!bResult)
 		{
-			szMessage.Append("Can't introduce typedef ")->Append(szName)->Append(": a file that #includes ")->Append(GetIDEFileNamePart(psTypedef->szFileName.Text()))->Append(" couldn't be opened.");
+			szMessage.Append("Can't introduce typedef ")->Append(szName)->Append(": a file that #includes ")->Append(FindPathFileName(psTypedef->szFileName.Text()))->Append(" couldn't be opened.");
 		}
 		else if ((uiFiles > 0) && (cFiles.CountNewErrors() > 0))
 		{
 			bResult = false;
-			szMessage.Append("Can't introduce typedef ")->Append(szName)->Append(" in the files that #include ")->Append(GetIDEFileNamePart(psTypedef->szFileName.Text()));
+			szMessage.Append("Can't introduce typedef ")->Append(szName)->Append(" in the files that #include ")->Append(FindPathFileName(psTypedef->szFileName.Text()));
 			szMessage.Append(": they don't compile with it (a place is before the #include, or the words are another type there).");
 		}
 	}
@@ -1100,7 +1101,7 @@ void CIDEIntroduceTypedef::ListIncluders(SIDETypedef* psTypedef, CArrayChars* pa
 		uiPlaces++;
 		if ((i + 1 == psTypedef->aszOtherFiles.NumElements()) || (StringInsensitiveCompare(psTypedef->aszOtherFiles.GetText(i), psTypedef->aszOtherFiles.GetText(i + 1)) != 0))
 		{
-			szLine.Init(GetIDEFileNamePart(psTypedef->aszOtherFiles.GetText(i)));
+			szLine.Init(FindPathFileName(psTypedef->aszOtherFiles.GetText(i)));
 			AppendIDECount(szLine.Append(": "), uiPlaces, " place", " places");
 			paszDest->Add(szLine.Text());
 			szLine.Kill();

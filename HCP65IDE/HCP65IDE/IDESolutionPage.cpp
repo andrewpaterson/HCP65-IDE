@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BuildLib/BuildWorkspace.h"
 #include "IndexLib/SolutionSettings.h"
@@ -89,7 +90,7 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 		maszWasExported.Add(sSettings.szExported.Text());
 		maszNeeded.Add(sSettings.szNeeded.Text());
 		maszWasNeeded.Add(sSettings.szNeeded.Text());
-		szName.Init(GetIDEFileNamePart(pcWorkspace->GetSolution(uiSolution)->mszFile.Text()));
+		szName.Init(FindPathFileName(pcWorkspace->GetSolution(uiSolution)->mszFile.Text()));
 		mpSolution->AddItem(szName.Text());
 		szName.Kill();
 	}
@@ -241,7 +242,7 @@ void CIDESolutionPage::Keep(void)
 		sSettings.szExported.StripWhitespace();
 		sSettings.szNeeded.Set(maszNeeded.Get(i));
 		sSettings.szNeeded.StripWhitespace();
-		szStatus.Init(GetIDEFileNamePart(szSolutionFile));
+		szStatus.Init(FindPathFileName(szSolutionFile));
 		if (sSettings.Write(szSolutionFile))
 		{
 			maszWasTestData.Get(i)->Set(maszTestData.Get(i));

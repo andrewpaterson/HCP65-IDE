@@ -703,7 +703,7 @@ is only which function is called or which field is set (the Codabase's session w
 the script steps, the scene writer's chunks), a merge needs a callback and isn't worth it; the real ones differ in
 literals, arguments or a few statements.  Families left out (step 3): 172 and 1,091, and the samples' 24 left are 6
 real and 16 small (92%, 25% strictly).  What it found includes [`CIDEConvertEnum::Refuse`] building again the
-refusal text [`KeepIDERefusal`] builds, a file name's characters checked in a copy of [`GetIDEFileNamePart`]'s loop,
+refusal text [`KeepIDERefusal`] builds, a file name's characters checked in a copy of the IDE's file-name loop (both call BaseLib's [`FindPathFileName`] now),
 InputLib's chord criteria printed by two copies of one switch, and the assembler's number attribute reading written
 again from [`CMarkupTag::GetInt64Attribute`].  Its time is lost in the indexing's: hcp65index over CommonLibraries'
 solutions takes 67 s with it alone, as with DuplicatedCode alone.  Review.

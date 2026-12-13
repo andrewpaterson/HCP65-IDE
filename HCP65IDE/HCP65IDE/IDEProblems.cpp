@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
 #include "StandardLib/ClassDefines.h"
@@ -339,7 +340,7 @@ void CIDEProblems::UpdateFile(void)
 	}
 	else if (!bChecked)
 	{
-		szNone.Append(GetIDEFileNamePart(szFileName))->Append(" hasn't been checked yet");
+		szNone.Append(FindPathFileName(szFileName))->Append(" hasn't been checked yet");
 	}
 	else
 	{
@@ -349,7 +350,7 @@ void CIDEProblems::UpdateFile(void)
 			psProblem = pTab->GetProblems()->Get(i);
 			mcShown.Add(psProblem->iLine, psProblem->iColumn, psProblem->bWarning, psProblem->szMessage.Text());
 		}
-		szNone.Append("No problems in ")->Append(GetIDEFileNamePart(szFileName));
+		szNone.Append("No problems in ")->Append(FindPathFileName(szFileName));
 	}
 	ShowProblems(mpFilePane, &mcShown, NULL, szFileName, szNone.Text());
 	szNone.Kill();

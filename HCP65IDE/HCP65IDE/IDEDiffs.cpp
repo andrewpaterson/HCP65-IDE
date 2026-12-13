@@ -446,7 +446,7 @@ bool CIDEDiffs::CompareWithClipboard(void)
 		szText.Clear();
 		szText.AppendSubString(pTab->GetEditor()->GetText(), uiStart, uiEnd);
 		szName.Init("Selection from ");
-		szName.Append(GetIDEFileNamePart(pTab->GetFileName()));
+		szName.Append(FindPathFileName(pTab->GetFileName()));
 		pDiff->GetSide(TDS_Right)->SetFixed(szName.Text(), szText.Text());
 		szName.Kill();
 	}

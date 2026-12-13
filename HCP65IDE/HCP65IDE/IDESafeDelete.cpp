@@ -1545,7 +1545,7 @@ char* CIDESafeDelete::PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDes
 	}
 	for (i = 0; i < psDeletion->aszFiles.NumElements(); i++)
 	{
-		pszDest->Append("  leaves nothing in ")->Append(GetIDEFileNamePart(psDeletion->aszFiles.GetText(i)))->AppendNewLine();
+		pszDest->Append("  leaves nothing in ")->Append(FindPathFileName(psDeletion->aszFiles.GetText(i)))->AppendNewLine();
 	}
 	for (i = 0; i < psDeletion->aszLeftUnused.NumElements(); i++)
 	{
@@ -1786,7 +1786,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			{
 				if (aszUndeleted.GetIndex(psDeletion->aszFiles.GetText(i)) == ARRAY_ELEMENT_NOT_FOUND)
 				{
-					szMessage.Append((j == 0) ? "" : ((j + 1 == uiDeleted) ? " and " : ", "))->Append(GetIDEFileNamePart(psDeletion->aszFiles.GetText(i)));
+					szMessage.Append((j == 0) ? "" : ((j + 1 == uiDeleted) ? " and " : ", "))->Append(FindPathFileName(psDeletion->aszFiles.GetText(i)));
 					j++;
 				}
 			}
@@ -1805,7 +1805,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 			szMessage.Append("  ");
 			for (i = 0; i < aszUndeleted.NumElements(); i++)
 			{
-				szMessage.Append((i == 0) ? "" : ((i + 1 == aszUndeleted.NumElements()) ? " and " : ", "))->Append(GetIDEFileNamePart(aszUndeleted.GetText(i)));
+				szMessage.Append((i == 0) ? "" : ((i + 1 == aszUndeleted.NumElements()) ? " and " : ", "))->Append(FindPathFileName(aszUndeleted.GetText(i)));
 			}
 			szMessage.Append(" couldn't be deleted.");
 		}
@@ -1995,18 +1995,18 @@ bool CIDESafeDelete::FindFileBeside(SIDESafeDeletion* psDeletion, const char* sz
 	bool			bSame;
 
 	pcModel = mpcContent->GetCodeModel();
-	uiDirectory = (size)(GetIDEFileNamePart(szFileName) - szFileName);
-	szExtension = strrchr(szFileName, '.');
+	uiDirectory = (size)(FindPathFileName(szFileName) - szFileName);
+	szExtension = FindPathExtension(szFileName);
 	pszDest->Clear();
 	for (i = 0; i < pcModel->NumProjectFiles(); i++)
 	{
 		szFile = pcModel->GetProjectFile(i);
-		if (((size)(GetIDEFileNamePart(szFile) - szFile) != uiDirectory) || (MemICmp(szFile, szFileName, uiDirectory) != 0) || (psDeletion->aszFiles.GetIndex(szFile) != ARRAY_ELEMENT_NOT_FOUND) ||
+		if (((size)(FindPathFileName(szFile) - szFile) != uiDirectory) || (MemICmp(szFile, szFileName, uiDirectory) != 0) || (psDeletion->aszFiles.GetIndex(szFile) != ARRAY_ELEMENT_NOT_FOUND) ||
 			(StringInsensitiveCompare(szFile, szFileName) == 0))
 		{
 			continue;
 		}
-		szOther = strrchr(szFile, '.');
+		szOther = FindPathExtension(szFile);
 		bSame = szExtension && szOther && (StringInsensitiveCompare(szExtension, szOther) == 0);
 		if (pszDest->Empty() || bSame)
 		{
@@ -2245,7 +2245,7 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 		szFiles.Init("Delete files (");
 		for (i = 0; i < sDeletion.aszFiles.NumElements(); i++)
 		{
-			szFiles.Append((i > 0) ? ", " : "")->Append(GetIDEFileNamePart(sDeletion.aszFiles.GetText(i)));
+			szFiles.Append((i > 0) ? ", " : "")->Append(FindPathFileName(sDeletion.aszFiles.GetText(i)));
 		}
 		szFiles.Append(")");
 		mpFilesBox = mpDialog->AddCheckBox(szFiles.Text(), true);

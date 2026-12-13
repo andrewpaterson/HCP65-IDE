@@ -144,29 +144,6 @@ void MoveIDELocation(SIDELocation* psDest, SIDELocation* psSource)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file's name in its path: what is after the last separator, of
-// either kind.
-//
-//////////////////////////////////////////////////////////////////////////
-const char* GetIDEFileNamePart(const char* szPath)
-{
-	const char*	szName;
-	const char*	szPosition;
-
-	szName = szPath;
-	for (szPosition = szPath; *szPosition != '\0'; szPosition++)
-	{
-		if ((*szPosition == '/') || (*szPosition == '\\'))
-		{
-			szName = szPosition + 1;
-		}
-	}
-	return szName;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Why a refactoring can't be done, kept in *pszProblem unless it has one
 // already (the first found is said), with where if a file is given.
 // Always false (CleanupPlan3 A17: Convert Member's and Convert Pointer's
@@ -180,7 +157,7 @@ bool KeepIDERefusal(CChars* pszProblem, const char* szWhyNot, const char* szFile
 		pszProblem->Set(szWhyNot);
 		if (szFileName)
 		{
-			pszProblem->Append(" (")->Append(GetIDEFileNamePart(szFileName))->Append(" line ")->Append((int32)(iLine + 1))->Append(")");
+			pszProblem->Append(" (")->Append(FindPathFileName(szFileName))->Append(" line ")->Append((int32)(iLine + 1))->Append(")");
 		}
 	}
 	return false;
@@ -945,7 +922,7 @@ void CIDECodeModel::FindGoToSymbols(CNameMatcher* pcMatcher, bool bClasses, int3
 			{
 				szLocation.Append("  ");
 			}
-			szLocation.Append(GetIDEFileNamePart(szFile));
+			szLocation.Append(FindPathFileName(szFile));
 			szLocation.Append(":");
 			szLocation.Append(psLocation->iLine + 1);
 			pcDest->Add(szName.Text(), szLocation.Text(), aiIcons[eType], i, &sMatch);

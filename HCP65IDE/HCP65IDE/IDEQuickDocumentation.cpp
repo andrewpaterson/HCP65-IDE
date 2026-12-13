@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/Timer.h"
@@ -322,7 +323,7 @@ void CIDEQuickDocumentation::WriteDocumented(SIDESymbolDocumentation* psDocument
 			szText.Append("\n  ");
 			psLink = masDocumentationLinks.Add();
 			psLink->uiStart = szText.Length();
-			szText.Append(GetIDEFileNamePart(psPage->szFileName.Text()));
+			szText.Append(FindPathFileName(psPage->szFileName.Text()));
 			szText.Append(':');
 			szText.Append((int32)(psPage->iLine + 1));
 			psLink->uiLength = szText.Length() - psLink->uiStart;

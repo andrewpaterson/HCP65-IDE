@@ -395,12 +395,8 @@ void CDocsSite::GetSnippetPath(const char* szTarget, CChars* pszDest)
 {
 	const char*	szName;
 	const char*	szColon;
-	const char*	szBack;
 
-	szName = strrchr(szTarget, '/');
-	szBack = strrchr(szTarget, '\\');
-	szName = (szBack && (!szName || (szBack > szName))) ? szBack : szName;
-	szName = szName ? szName + 1 : szTarget;
+	szName = FindPathFileName(szTarget);
 	if ((szName == szTarget) && (szTarget[0] != '\0') && (szTarget[1] == ':'))
 	{
 		szName += 2;

@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/FileUtil.h"
 #include "CppCompilerLib/CppTokeniser.h"
 #include "StandardLib/ClassDefines.h"
 #include "BaseLib/TextFile.h"
@@ -463,7 +464,7 @@ int32 CIDEResultsPane::AddFileGroup(int32 iParent, const char* szFileName, const
 {
 	int32	iNode;
 
-	iNode = AddGroup(iParent, GetIDEFileNamePart(szFileName), szDetail, szFileName);
+	iNode = AddGroup(iParent, FindPathFileName(szFileName), szDetail, szFileName);
 	mpTree->SetExpanded(iNode, true);
 	return iNode;
 }

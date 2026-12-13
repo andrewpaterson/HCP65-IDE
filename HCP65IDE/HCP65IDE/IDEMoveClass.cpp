@@ -494,7 +494,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 		{
 			psDest->bMovable = false;
 			psDest->szWhyNot.Set("its members are defined in more than one file (");
-			psDest->szWhyNot.Append(GetIDEFileNamePart(psDest->szSource.Text()))->Append(", ")->Append(GetIDEFileNamePart(psDest->asOutside.Get(i)->szFileName.Text()))->Append(")");
+			psDest->szWhyNot.Append(FindPathFileName(psDest->szSource.Text()))->Append(", ")->Append(FindPathFileName(psDest->asOutside.Get(i)->szFileName.Text()))->Append(")");
 		}
 	}
 
@@ -531,7 +531,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 		{
 			psDest->bMovable = false;
 			psDest->szWhyNot.Set("it is the only thing ");
-			psDest->szWhyNot.Append(GetIDEFileNamePart(psDest->szHeader.Text()));
+			psDest->szWhyNot.Append(FindPathFileName(psDest->szHeader.Text()));
 			psDest->szWhyNot.Append(" declares: Rename File renames its files");
 		}
 	}
@@ -543,7 +543,7 @@ bool CIDEMoveClass::FindMove(SIDEClassMove* psDest, bool bCopy)
 		{
 			psDest->bMovable = false;
 			psDest->szWhyNot.Set("it and what stays in ");
-			psDest->szWhyNot.Append(GetIDEFileNamePart(psDest->szHeader.Text()));
+			psDest->szWhyNot.Append(FindPathFileName(psDest->szHeader.Text()));
 			psDest->szWhyNot.Append(" each name the other: their headers would each have to #include the other");
 		}
 	}
@@ -651,7 +651,7 @@ void CIDEMoveClass::FindUsers(SIDEClassMove* psMove)
 //////////////////////////////////////////////////////////////////////////
 void CIDEMoveClass::AppendNewPath(const char* szBeside, const char* szStem, const char* szExtension, CChars* pszDest)
 {
-	pszDest->AppendSubString(szBeside, 0, (size)(GetIDEFileNamePart(szBeside) - szBeside));
+	pszDest->AppendSubString(szBeside, 0, (size)(FindPathFileName(szBeside) - szBeside));
 	pszDest->Append(szStem);
 	pszDest->Append(szExtension);
 }
@@ -683,7 +683,7 @@ bool CIDEMoveClass::FindProblem(SIDEClassMove* psMove, const char* szStem, CChar
 	if (HasIDEUnsafeFileChar(psMove->szHeader.Text()) || HasIDEUnsafeFileChar(psMove->szSource.Text()))
 	{
 		//The new files go in the projects beside the class's, whose items can't be found (CleanupPlan3 P1).
-		pszDest->Set(GetIDEFileNamePart(HasIDEUnsafeFileChar(psMove->szHeader.Text()) ? psMove->szHeader.Text() : psMove->szSource.Text()));
+		pszDest->Set(FindPathFileName(HasIDEUnsafeFileChar(psMove->szHeader.Text()) ? psMove->szHeader.Text() : psMove->szSource.Text()));
 		pszDest->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
 		return true;
 	}
@@ -698,7 +698,7 @@ bool CIDEMoveClass::FindProblem(SIDEClassMove* psMove, const char* szStem, CChar
 	}
 	if (bProblem)
 	{
-		pszDest->Set(GetIDEFileNamePart(szPath.Text()));
+		pszDest->Set(FindPathFileName(szPath.Text()));
 		pszDest->Append(" is there already");
 	}
 	szPath.Kill();
@@ -939,7 +939,7 @@ bool CIDEMoveClass::FindIncludePlace(const char* szText, const char* szIncluded,
 	size		uiOldLength;
 	bool		bFound;
 
-	szOldName = GetIDEFileNamePart(szIncluded);
+	szOldName = FindPathFileName(szIncluded);
 	uiOldLength = strlen(szOldName);
 	uiLast = MAX_SIZE;
 	bFound = false;
@@ -1030,10 +1030,10 @@ bool CIDEMoveClass::CreateFile(const char* szPath, const char* szBeside)
 		pcProject = pcWorkspace->GetSolutionProject(i)->GetProject();
 		if (pcProject)
 		{
-			pcProject->AddItemBeside(szBeside, GetIDEFileNamePart(szPath));
+			pcProject->AddItemBeside(szBeside, FindPathFileName(szPath));
 		}
 	}
-	AddToListFiles(szBeside, GetIDEFileNamePart(szPath));
+	AddToListFiles(szBeside, FindPathFileName(szPath));
 	mpcContent->GetEdit()->LogFileCreated((char*)szPath, (char*)szBeside);
 	maszCreated.Add(szPath);
 	return true;
@@ -1237,7 +1237,7 @@ bool CIDEMoveClass::CreateNewFile(const char* szPath, CVcxProject* pcProject, co
 	}
 	if (szListBeside && (szListBeside[0] != '\0'))
 	{
-		AddToListFiles(szListBeside, GetIDEFileNamePart(szPath));
+		AddToListFiles(szListBeside, FindPathFileName(szPath));
 	}
 	szPlace.Init(pcProject->GetFileName());
 	szPlace.Append('\n')->Append(szFilter ? szFilter : "")->Append('\n')->Append(szListBeside ? szListBeside : "");
@@ -1271,10 +1271,10 @@ void CIDEMoveClass::PlaceFile(const char* szPath, const char* szBeside)
 			pcProject = pcWorkspace->GetSolutionProject(i)->GetProject();
 			if (pcProject)
 			{
-				pcProject->AddItemBeside(szBeside, GetIDEFileNamePart(szPath));
+				pcProject->AddItemBeside(szBeside, FindPathFileName(szPath));
 			}
 		}
-		AddToListFiles(szBeside, GetIDEFileNamePart(szPath));
+		AddToListFiles(szBeside, FindPathFileName(szPath));
 		return;
 	}
 
@@ -1290,7 +1290,7 @@ void CIDEMoveClass::PlaceFile(const char* szPath, const char* szBeside)
 	}
 	if ((aszPlace.NumElements() > 2) && !aszPlace.Get(2)->Empty())
 	{
-		AddToListFiles(aszPlace.GetText(2), GetIDEFileNamePart(szPath));
+		AddToListFiles(aszPlace.GetText(2), FindPathFileName(szPath));
 	}
 	aszPlace.Kill();
 }
@@ -1349,7 +1349,7 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 	size				j;
 	bool				bChanged;
 
-	szOldName = GetIDEFileNamePart(szBeside);
+	szOldName = FindPathFileName(szBeside);
 	uiOldLength = strlen(szOldName);
 	aszLists.Init();
 	pcWorkspace = mpcContent->GetWorkspace();
@@ -1613,7 +1613,7 @@ bool CIDEMoveClass::Move(SIDEClassMove* psMove, const char* szStem, CChars* pszS
 	{
 		AppendNewPath(psMove->szSource.Text(), szStem, ".cpp", &sMoving.szNewSource);
 	}
-	sMoving.szNewName.Append(GetIDEFileNamePart(sMoving.szNewHeader.Text()));
+	sMoving.szNewName.Append(FindPathFileName(sMoving.szNewHeader.Text()));
 	bResult = sMoving.szText && (psMove->szSource.Empty() || sMoving.szOldSource);
 	bResult = bResult && (!szCopyName || FindCopyTarget(&sMoving));
 
@@ -1694,7 +1694,7 @@ void CIDEMoveClass::MakeNewFileTexts(SIDEClassMoving* psMoving)
 	AppendIncludes(psMoving->szText, &szHeaderIncludes);
 	if (psMove->bNeedsHeader)
 	{
-		szHeaderIncludes.Append("#include \"")->Append(GetIDEFileNamePart(psMove->szHeader.Text()))->Append("\"\n");
+		szHeaderIncludes.Append("#include \"")->Append(FindPathFileName(psMove->szHeader.Text()))->Append("\"\n");
 	}
 	szSourceIncludes.Init();
 	if (psMoving->szOldSource)
@@ -1918,7 +1918,7 @@ void CIDEMoveClass::ShowClassMovedStatus(SIDEClassMoving* psMoving, bool bResult
 		if (!psMoving->szNewSource.Empty())
 		{
 			szMessage.Append(" and ");
-			szMessage.Append(GetIDEFileNamePart(psMoving->szNewSource.Text()));
+			szMessage.Append(FindPathFileName(psMoving->szNewSource.Text()));
 		}
 		szMessage.Append(": ");
 		AppendIDECount(&szMessage, psMoving->uiOutside, " definition outside it", " definitions outside it");
@@ -1970,13 +1970,13 @@ char* CIDEMoveClass::PrintMove(SIDEClassMove* psMove, CChars* pszDest)
 		pszDest->Append(" can't be moved: ")->Append(psMove->szWhyNot)->Append('\n');
 		return pszDest->Text();
 	}
-	pszDest->Append(" from ")->Append(GetIDEFileNamePart(psMove->szHeader.Text()));
+	pszDest->Append(" from ")->Append(FindPathFileName(psMove->szHeader.Text()));
 	pszDest->Append(", ");
 	pszDest->Append((uint32)psMove->asOutside.NumElements());
 	pszDest->Append(" outside");
 	if (!psMove->szSource.Empty())
 	{
-		pszDest->Append(" (")->Append(GetIDEFileNamePart(psMove->szSource.Text()))->Append(")");
+		pszDest->Append(" (")->Append(FindPathFileName(psMove->szSource.Text()))->Append(")");
 	}
 	pszDest->Append(", to ")->Append(psMove->szStem)->Append('\n');
 	return pszDest->Text();
@@ -2250,7 +2250,7 @@ bool CIDEMoveClass::FindFunctionMove(SIDEFunctionMove* psDest)
 		{
 			psDest->bMovable = false;
 			psDest->szWhyNot.Set("it is static: only ");
-			psDest->szWhyNot.Append(GetIDEFileNamePart(psLocation->szFileName.Text()));
+			psDest->szWhyNot.Append(FindPathFileName(psLocation->szFileName.Text()));
 			psDest->szWhyNot.Append(" can use it");
 			break;
 		}
@@ -2368,7 +2368,7 @@ bool CIDEMoveClass::FindFunctionProblem(SIDEFunctionMove* psMove, const char* sz
 			else if (StringInsensitiveCompare(pszSource->Text(), psMove->sDefinition.szFileName.Text()) == 0)
 			{
 				pszDest->Set("it is defined in ");
-				pszDest->Append(GetIDEFileNamePart(pszSource->Text()));
+				pszDest->Append(FindPathFileName(pszSource->Text()));
 				pszDest->Append(" already");
 			}
 		}
@@ -2427,8 +2427,8 @@ static bool IsInSameFolder(const char* szPath, const char* szOther)
 {
 	size	uiFolder;
 
-	uiFolder = GetIDEFileNamePart(szPath) - szPath;
-	return (szPath[0] != '\0') && (uiFolder == (size)(GetIDEFileNamePart(szOther) - szOther)) && (MemICmp(szPath, szOther, uiFolder) == 0);
+	uiFolder = FindPathFileName(szPath) - szPath;
+	return (szPath[0] != '\0') && (uiFolder == (size)(FindPathFileName(szOther) - szOther)) && (MemICmp(szPath, szOther, uiFolder) == 0);
 }
 
 
@@ -2454,16 +2454,16 @@ void CIDEMoveClass::AddInclude(const char* szFileName, const char* szBeside, con
 	szLine.Init();
 	if (IsInSameFolder(szBeside, szIncluded))
 	{
-		FindIncludePlace(szText, szBeside, GetIDEFileNamePart(szIncluded), &uiAt, &szLine);
+		FindIncludePlace(szText, szBeside, FindPathFileName(szIncluded), &uiAt, &szLine);
 	}
 	else
 	{
 		//In another folder than szBeside: the path from the file's folder, not szBeside's #include's (CleanupPlan3 R11).
-		FindIncludePlace(szText, "", GetIDEFileNamePart(szIncluded), &uiAt, &szLine);
+		FindIncludePlace(szText, "", FindPathFileName(szIncluded), &uiAt, &szLine);
 		if (!szLine.Empty())
 		{
 			szFolder.Init(szFileName);
-			szFolder.SetLength((GetIDEFileNamePart(szFileName) > szFileName) ? GetIDEFileNamePart(szFileName) - szFileName - 1 : 0);
+			szFolder.SetLength((FindPathFileName(szFileName) > szFileName) ? FindPathFileName(szFileName) - szFileName - 1 : 0);
 			szRelative.Init();
 			MakeRelativePath(szFolder.Text(), szIncluded, &szRelative);
 			szRelative.Replace('\\', '/');
@@ -2872,11 +2872,11 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		szMessage.Init("Moved ");
 		szMessage.Append(psMove->szName);
 		szMessage.Append(" to ");
-		szMessage.Append(GetIDEFileNamePart(szHeader));
+		szMessage.Append(FindPathFileName(szHeader));
 		if (szSource && (szSource[0] != '\0'))
 		{
 			szMessage.Append(" and ");
-			szMessage.Append(GetIDEFileNamePart(szSource));
+			szMessage.Append(FindPathFileName(szSource));
 		}
 		szMessage.Append(": ");
 		AppendIDECount(&szMessage, cEdits.NumFiles(), " file changed.", " files changed.");
@@ -2991,15 +2991,15 @@ char* CIDEMoveClass::PrintFunctionMove(SIDEFunctionMove* psMove, CChars* pszDest
 	}
 	for (i = 0; i < psMove->asDeclarations.NumElements(); i++)
 	{
-		pszDest->Append(", declared in ")->Append(GetIDEFileNamePart(psMove->asDeclarations.Get(i)->szFileName.Text()));
+		pszDest->Append(", declared in ")->Append(FindPathFileName(psMove->asDeclarations.Get(i)->szFileName.Text()));
 	}
 	if (psMove->bDefinition)
 	{
-		pszDest->Append(", defined in ")->Append(GetIDEFileNamePart(psMove->sDefinition.szFileName.Text()));
+		pszDest->Append(", defined in ")->Append(FindPathFileName(psMove->sDefinition.szFileName.Text()));
 	}
 	for (i = 0; i < psMove->asSpecialisations.NumElements(); i++)
 	{
-		pszDest->Append(", specialised in ")->Append(GetIDEFileNamePart(psMove->asSpecialisations.Get(i)->szFileName.Text()));
+		pszDest->Append(", specialised in ")->Append(FindPathFileName(psMove->asSpecialisations.Get(i)->szFileName.Text()));
 	}
 	pszDest->Append(", ");
 	AppendIDECount(pszDest, psMove->aszUsers.NumElements(), " file names it\n", " files name it\n");
@@ -3051,7 +3051,7 @@ void CIDEMoveClass::AppendHeaderText(const char* szPath, CChars* pszDest)
 	CChars		szText;
 
 	aszFound.Init();
-	if (mpcContent->GetCodeModel()->FindFilesNamed(GetIDEFileNamePart(szPath), &aszFound) > 1)
+	if (mpcContent->GetCodeModel()->FindFilesNamed(FindPathFileName(szPath), &aszFound) > 1)
 	{
 		szText.Init(szPath);
 		szText.Replace('\\', '/');
@@ -3060,7 +3060,7 @@ void CIDEMoveClass::AppendHeaderText(const char* szPath, CChars* pszDest)
 	}
 	else
 	{
-		pszDest->Append(GetIDEFileNamePart(szPath));
+		pszDest->Append(FindPathFileName(szPath));
 	}
 	aszFound.Kill();
 }

@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/XMLWriter.h"
@@ -544,7 +545,7 @@ void CIDETodo::UpdateFile(void)
 		{
 			FindTodos(pTab->GetEditor()->GetText(), strlen(pTab->GetEditor()->GetText()), 0, &masShown);
 		}
-		szNone.Append("No TODO items in ")->Append(GetIDEFileNamePart(szFileName));
+		szNone.Append("No TODO items in ")->Append(FindPathFileName(szFileName));
 	}
 	ShowItems(mpFilePane, &masShown, &maszShownFile, szNone.Text());
 	szNone.Kill();

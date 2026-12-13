@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPP65Type.h"
@@ -1460,7 +1461,7 @@ void CIDEInlineFunction::ComposeNestedCalls(SIDEFunctionInlining* psInlining, in
 //////////////////////////////////////////////////////////////////////////
 void CIDEInlineFunction::AppendPlace(SIDEInlineCall* psCall, CChars* pszDest)
 {
-	pszDest->Append(GetIDEFileNamePart(psCall->szFileName.Text()));
+	pszDest->Append(FindPathFileName(psCall->szFileName.Text()));
 	pszDest->Append(" line ");
 	pszDest->Append((int32)(psCall->iLine + 1));
 }
@@ -1562,7 +1563,7 @@ void CIDEInlineFunction::FindConflicts(SIDEFunctionInlining* psInlining, int iMo
 		for (i = 0; i < psInlining->sSignature.asOtherUses.NumElements(); i++)
 		{
 			szLine.Init("It is named without being called in ");
-			szLine.Append(GetIDEFileNamePart(psInlining->sSignature.asOtherUses.Get(i)->szFileName.Text()))->Append(" at line ");
+			szLine.Append(FindPathFileName(psInlining->sSignature.asOtherUses.Get(i)->szFileName.Text()))->Append(" at line ");
 			szLine.Append((int32)(psInlining->sSignature.asOtherUses.Get(i)->iLine + 1));
 			szLine.Append(": it isn't taken out.");
 			paszDest->Add(szLine.Text());

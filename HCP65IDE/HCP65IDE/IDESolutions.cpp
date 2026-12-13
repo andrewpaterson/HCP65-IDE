@@ -1432,7 +1432,7 @@ bool CIDESolutions::OpenWithSystemProgram(void)
 #endif
 
 	szStatus.Init(bStarted ? "Opened " : "Couldn't open ");
-	szStatus.Append(GetIDEFileNamePart(szFile.Text()));
+	szStatus.Append(FindPathFileName(szFile.Text()));
 	szStatus.Append(" with the system's program.");
 	mpcContent->ShowStatus(szStatus.Text());
 	szStatus.Kill();

@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "CppCompilerLib/SourceFile.h"
 #include "CppCompilerLib/TranslationUnit.h"
 #include "CppCompilerLib/CPPScope.h"
@@ -734,7 +735,7 @@ static void AppendIDEErrorKey(const char* szFile, const char* szMessage, CChars*
 	const char*	szEnd;
 	int			iDepth;
 
-	szName = szFile ? GetIDEFileNamePart(szFile) : "";
+	szName = szFile ? FindPathFileName(szFile) : "";
 	pszDest->Append(szName)->Append(": ");
 	for (szAt = szMessage; *szAt; szAt++)
 	{
@@ -863,7 +864,7 @@ void CIDERefactorUnit::FindErrorKeys(CArrayChars* paszDest)
 		{
 			szKey.Append(aszLines.GetText(i), szName - aszLines.GetText(i));
 		}
-		if (aszSystem.Contains(GetIDEFileNamePart(szKey.Text())))
+		if (aszSystem.Contains(FindPathFileName(szKey.Text())))
 		{
 			szKey.Kill();
 			continue;
@@ -892,7 +893,7 @@ void CIDERefactorUnit::FindErrorKeys(CArrayChars* paszDest)
 			}
 			else
 			{
-				bSystem = szFile && aszSystem.Contains(GetIDEFileNamePart(szFile));
+				bSystem = szFile && aszSystem.Contains(FindPathFileName(szFile));
 			}
 			if (!bSystem)
 			{

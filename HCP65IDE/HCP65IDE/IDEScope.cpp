@@ -129,7 +129,7 @@ void CIDEScope::Capture(CIDEContent* pcContent, EIDEScope eScope, const char* sz
 
 	mszDirectory.Set(szDirectory ? szDirectory : "");
 	mszDirectory.StripWhitespace();
-	while ((mszDirectory.Length() > 1) && ((mszDirectory.Text()[mszDirectory.Length() - 1] == '/') || (mszDirectory.Text()[mszDirectory.Length() - 1] == '\\')))
+	while ((mszDirectory.Length() > 1) && IsPathSeparator(mszDirectory.Text()[mszDirectory.Length() - 1]))
 	{
 		mszDirectory.SetLength(mszDirectory.Length() - 1);
 	}
@@ -181,7 +181,7 @@ static bool IsInIDEDirectory(const char* szDirectory, const char* szFileName)
 			return false;
 		}
 	}
-	return (szFileName[uiLength] == '/') || (szFileName[uiLength] == '\\') || (uiLength == 1);
+	return IsPathSeparator(szFileName[uiLength]) || (uiLength == 1);
 }
 
 
@@ -545,7 +545,7 @@ void CIDEScope::AppendName(CIDEContent* pcContent, CChars* pszDest)
 		pszDest->Append((muiProject < pcWorkspace->NumProjects()) ? pcWorkspace->GetSolutionProject(muiProject)->GetName() : "no project");
 		break;
 	case IS_CurrentFile:
-		pszDest->Append(mszFile.Empty() ? "no file" : GetIDEFileNamePart(mszFile.Text()));
+		pszDest->Append(mszFile.Empty() ? "no file" : FindPathFileName(mszFile.Text()));
 		break;
 	case IS_OpenFiles:
 		pszDest->Append("the open files");

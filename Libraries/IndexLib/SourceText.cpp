@@ -19,6 +19,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/StringHelper.h"
 #include "SourceText.h"
@@ -274,28 +275,6 @@ bool IsSourceUnitFile(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The name of a path's file, after its last / or \.
-//
-//////////////////////////////////////////////////////////////////////////
-static const char* FindSourceFileNamePart(const char* szPath)
-{
-	const char*	szName;
-	const char*	szPosition;
-
-	szName = szPath;
-	for (szPosition = szPath; *szPosition != '\0'; szPosition++)
-	{
-		if ((*szPosition == '/') || (*szPosition == '\\'))
-		{
-			szName = szPosition + 1;
-		}
-	}
-	return szName;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether two files are one thing's source and header: the same name
 // before their extensions.
 //
@@ -307,10 +286,10 @@ bool IsSourceOwnHeader(const char* szFileName, const char* szHeader)
 	const char*	szDot;
 	const char*	szHeaderDot;
 
-	szName = FindSourceFileNamePart(szFileName);
-	szHeaderName = FindSourceFileNamePart(szHeader);
-	szDot = strrchr(szName, '.');
-	szHeaderDot = strrchr(szHeaderName, '.');
+	szName = FindPathFileName(szFileName);
+	szHeaderName = FindPathFileName(szHeader);
+	szDot = FindPathExtension(szName);
+	szHeaderDot = FindPathExtension(szHeaderName);
 	if (!szDot || !szHeaderDot || ((szDot - szName) != (szHeaderDot - szHeaderName)))
 	{
 		return false;

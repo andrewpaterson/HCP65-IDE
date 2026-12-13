@@ -19,6 +19,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/StringHelper.h"
 #include "Analysis.h"
@@ -533,18 +534,10 @@ void CRepeatedValueSet::GetFolder(SValueTest* psTest, CChars* pszDest)
 {
 	const char*	szFile;
 	const char*	szSlash;
-	const char*	sz;
 
 	szFile = GetFileName(psTest);
-	szSlash = szFile;
-	for (sz = szFile; *sz; sz++)
-	{
-		if ((*sz == '/') || (*sz == '\\'))
-		{
-			szSlash = sz;
-		}
-	}
-	pszDest->Append(szFile, (size)(szSlash - szFile));
+	szSlash = FindLastPathSeparator(szFile);
+	pszDest->Append(szFile, szSlash ? (size)(szSlash - szFile) : 0);
 }
 
 

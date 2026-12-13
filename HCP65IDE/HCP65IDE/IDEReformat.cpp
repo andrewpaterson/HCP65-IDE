@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ClassDefines.h"
@@ -262,7 +263,7 @@ bool CIDEReformat::ReformatActiveFile(void)
 
 	szStatus.Init(bChanged ? "Reformatted " : "");
 	szStatus.Append(bSelection ? "the selected lines of " : "");
-	szStatus.Append(GetIDEFileNamePart(pTab->GetFileName()));
+	szStatus.Append(FindPathFileName(pTab->GetFileName()));
 	if (bChanged)
 	{
 		AppendCounts(&szStatus);
@@ -377,7 +378,7 @@ size CIDEReformat::ReformatExplorerSelection(void)
 	szStatus.Init();
 	if (uiChanged == 0)
 	{
-		szStatus.Append((aszFiles.NumElements() == 1) ? GetIDEFileNamePart(aszFiles.GetText(0)) : "Every file there");
+		szStatus.Append((aszFiles.NumElements() == 1) ? FindPathFileName(aszFiles.GetText(0)) : "Every file there");
 		szStatus.Append(" is in the house style already.");
 	}
 	else
@@ -385,7 +386,7 @@ size CIDEReformat::ReformatExplorerSelection(void)
 		szStatus.Append("Reformatted ");
 		if (aszFiles.NumElements() == 1)
 		{
-			szStatus.Append(GetIDEFileNamePart(aszFiles.GetText(0)));
+			szStatus.Append(FindPathFileName(aszFiles.GetText(0)));
 		}
 		else
 		{

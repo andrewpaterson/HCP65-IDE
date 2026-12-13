@@ -20,6 +20,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/ConstructorCall.h"
 #include "CppCompilerLib/CPPIndex.h"
 #include "CppCompilerLib/CPPSyntaxEnums.h"
@@ -865,7 +866,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 				aszFiles.Add(psLocation->szFileName.Text());
 				if ((pcModel->FindProjectOfFile(psLocation->szFileName.Text()) == WORKSPACE_NO_PROJECT) || !pcUnit->Parse(pcModel, &mpcContent->GetDocuments(), psLocation->szFileName.Text(), true) || !pcUnit->IsChecked())
 				{
-					szWhy.Init(GetIDEFileNamePart(psLocation->szFileName.Text()));
+					szWhy.Init(FindPathFileName(psLocation->szFileName.Text()));
 					szWhy.Append(", which names it, isn't the solution's or doesn't compile as it is");
 					psDest->bPossible = false;
 					psDest->szWhyNot.Set(szWhy);
@@ -981,7 +982,7 @@ bool CIDEInlineVariable::FindConstantInlining(SIDEConstantInlining* psDest)
 			{
 				psDest->bPossible = false;
 				psDest->szWhyNot.Set(szWhy);
-				psDest->szWhyNot.Append(" (")->Append(GetIDEFileNamePart(psLocation->szFileName.Text()))->Append(" line ")->Append((int32)(psLocation->iLine + 1))->Append(")");
+				psDest->szWhyNot.Append(" (")->Append(FindPathFileName(psLocation->szFileName.Text()))->Append(" line ")->Append((int32)(psLocation->iLine + 1))->Append(")");
 			}
 			szWhy.Kill();
 			cFile.Kill();

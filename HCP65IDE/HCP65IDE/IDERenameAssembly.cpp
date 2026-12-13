@@ -154,7 +154,7 @@ bool IsIDEAssemblyFile(const char* szFileName)
 {
 	const char*	szDot;
 
-	szDot = strrchr(szFileName, '.');
+	szDot = FindPathExtension(szFileName);
 	return szDot && ((StringInsensitiveCompare(szDot, ".asm") == 0) || (StringInsensitiveCompare(szDot, ".inc") == 0));
 }
 
@@ -1013,7 +1013,7 @@ CCPPTarget* CIDERenameAssembly::FindAssemblyFileTarget(const char* szFileName, c
 	bool		bSmall;
 	bool		bLarge;
 
-	szName.Init(GetIDEFileNamePart(szFileName));
+	szName.Init(FindPathFileName(szFileName));
 	szName.UpperCase();
 	bSmall = szName.Contains("65C64") || szName.Contains("6502") || szName.Contains("65C02");
 	bLarge = szName.Contains("816");

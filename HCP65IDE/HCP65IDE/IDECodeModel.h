@@ -377,7 +377,6 @@ void SplitIDESymbolKey(const char* szKey, CChars* pszScope, CChars* pszName, CCh
 SCPPIndexLocation* GetIDESymbolPlace(CCPPIndexSymbol* pcSymbol);
 bool FindIDEKeyName(const char* szKey, const char* szScope, size uiScopeLength, size* puiName);
 void MoveIDELocation(SIDELocation* psDest, SIDELocation* psSource);
-const char* GetIDEFileNamePart(const char* szPath);
 bool KeepIDERefusal(CChars* pszProblem, const char* szWhyNot, const char* szFileName, int32 iLine);
 void KillIDEEditedFiles(CArrayIDEEditedFiles* papsFiles);
 void GetIDESymbolName(const char* szKey, CChars* pszDest);

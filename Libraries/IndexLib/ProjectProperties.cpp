@@ -19,6 +19,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/XMLFile.h"
 #include "BaseLib/XMLWriter.h"
 #include "VisualStudioLib/VcxProject.h"
@@ -39,15 +40,9 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 char* AppendProjectPropertiesFile(const char* szProjectFile, CChars* pszDest)
 {
 	const char*	szDot;
-	const char*	szSlash;
 
-	szDot = strrchr(szProjectFile, '.');
-	szSlash = strrchr(szProjectFile, '/');
-	if (!szSlash || (strrchr(szProjectFile, '\\') > szSlash))
-	{
-		szSlash = strrchr(szProjectFile, '\\');
-	}
-	if (szDot && (!szSlash || (szDot > szSlash)))
+	szDot = FindPathExtension(szProjectFile);
+	if (szDot)
 	{
 		pszDest->AppendSubString(szProjectFile, szDot);
 	}

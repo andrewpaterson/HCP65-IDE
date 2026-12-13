@@ -19,6 +19,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Chars.h"
 #include "Analysis.h"
 #include "EnumFactScatter.h"
@@ -333,25 +334,8 @@ void CEnumFactScatter::GetBaseName(const char* szFile, CChars* pszDest)
 {
 	const char*	szStart;
 	const char*	szDot;
-	const char*	sz;
 
-	szStart = szFile;
-	szDot = NULL;
-	for (sz = szFile; *sz; sz++)
-	{
-		if ((*sz == '/') || (*sz == '\\'))
-		{
-			szStart = sz + 1;
-			szDot = NULL;
-		}
-		else if (*sz == '.')
-		{
-			szDot = sz;
-		}
-	}
-	if (szDot == NULL)
-	{
-		szDot = sz;
-	}
-	pszDest->Append(szStart, (size)(szDot - szStart));
+	szStart = FindPathFileName(szFile);
+	szDot = FindPathExtension(szStart);
+	pszDest->Append(szStart, szDot ? (size)(szDot - szStart) : strlen(szStart));
 }

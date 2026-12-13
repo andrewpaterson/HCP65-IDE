@@ -471,7 +471,7 @@ bool CIDERecent::ShowRecentLocations(void)
 		{
 			szName.Append("(an empty line)");
 		}
-		szWhere.Init(GetIDEFileNamePart(psPlace->szFile.Text()));
+		szWhere.Init(FindPathFileName(psPlace->szFile.Text()));
 		szWhere.Append(':');
 		szWhere.Append((int32)(psPlace->iLine + 1));
 		sLocation.Init(psPlace->szFile.Text());
@@ -751,7 +751,7 @@ void CIDERecent::Print(CChars* pszDest)
 	{
 		psFile = masFiles.Get(i);
 		pszDest->Append((i > 0) ? ", " : " ");
-		pszDest->Append(GetIDEFileNamePart(psFile->szFile.Text()));
+		pszDest->Append(FindPathFileName(psFile->szFile.Text()));
 		if (mpcContent->GetDocuments()->FindTab(psFile->szFile.Text()).IsNull())
 		{
 			pszDest->Append(':');

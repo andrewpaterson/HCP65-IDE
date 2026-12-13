@@ -254,7 +254,7 @@ bool CIDEExtractClass::FindProblem(SIDEMembersMove* psMove, int iKind, const cha
 	else if (HasIDEUnsafeFileChar(psMove->sClass.szFileName.Text()))
 	{
 		//Its files go in the projects beside the class's header, whose item can't be found (CleanupPlan3 P1).
-		pszDest->Set(GetIDEFileNamePart(psMove->sClass.szFileName.Text()));
+		pszDest->Set(FindPathFileName(psMove->sClass.szFileName.Text()));
 		pszDest->Append(": ")->Append(IDE_UNSAFE_FILE_NAME);
 	}
 	else if (!IsIDEName(szName))
@@ -291,7 +291,7 @@ bool CIDEExtractClass::FindProblem(SIDEMembersMove* psMove, int iKind, const cha
 		mpcContent->GetMoveClass()->AppendNewPath(psMove->sClass.szFileName.Text(), &szName[((szName[0] == 'C') && (szName[1] >= 'A') && (szName[1] <= 'Z')) ? 1 : 0], ".h", &szPath);
 		if (cFileUtil.Exists(szPath.Text()))
 		{
-			pszDest->Set(GetIDEFileNamePart(szPath.Text()));
+			pszDest->Set(FindPathFileName(szPath.Text()));
 			pszDest->Append(" is there already");
 		}
 		szPath.Kill();
@@ -910,7 +910,7 @@ bool CIDEExtractClass::Extract(SIDEMembersMove* psMove, int iKind, const char* s
 			pcMoveClass->AppendNewPath(sExtraction.szSourceFile.Text(), szStem, ".cpp", &szNewSource);
 		}
 		szLine.Init();
-		pcMoveClass->FindIncludePlace(szText, "", GetIDEFileNamePart(szNewHeader.Text()), &uiAt, &szLine);
+		pcMoveClass->FindIncludePlace(szText, "", FindPathFileName(szNewHeader.Text()), &uiAt, &szLine);
 		if (!szLine.Empty())
 		{
 			cFiles.GetEdits(psMove->sClass.szFileName.Text())->Insert(uiAt, szLine.Text());
@@ -1407,11 +1407,11 @@ void CIDEExtractClass::ShowExtractedStatus(SIDEClassExtraction* psExtraction, bo
 		GetIDEScopedName(psExtraction->psMove->sClass.szKey.Text(), &szMessage);
 		szMessage.Append(": ");
 		AppendIDECount(&szMessage, psExtraction->uiMoved, " member, in ", " members, in ");
-		szMessage.Append(GetIDEFileNamePart(szNewHeader));
+		szMessage.Append(FindPathFileName(szNewHeader));
 		if (szNewSource[0] != '\0')
 		{
 			szMessage.Append(" and ");
-			szMessage.Append(GetIDEFileNamePart(szNewSource));
+			szMessage.Append(FindPathFileName(szNewSource));
 		}
 		if (psExtraction->uiLabels > 0)
 		{

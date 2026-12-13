@@ -1610,14 +1610,14 @@ bool CIDENavigator::GoToRelatedSymbol(void)
 		{
 			OMallocHeld<CIDEChooser>(mpTargets, mpcContent);
 		}
-		mpTargets->Begin(bSymbol ? szName.Text() : GetIDEFileNamePart(pTab->GetFileName()), true, true, NULL);
+		mpTargets->Begin(bSymbol ? szName.Text() : FindPathFileName(pTab->GetFileName()), true, true, NULL);
 		mpTargets->SetSelectName(true);
 		if (bOther)
 		{
 			mpTargets->AddHeading((FindSourceFileKind(szOther.Text()) == SFK_Header) ? "Header" : "Source");
 			sFile.Init(szOther.Text());
 			sFile.uiRole = CPPIR_Declaration;
-			mpTargets->AddPlace(GetIDEFileNamePart(szOther.Text()), "", mpTargets->GetFileIcon(szOther.Text()), &sFile);
+			mpTargets->AddPlace(FindPathFileName(szOther.Text()), "", mpTargets->GetFileIcon(szOther.Text()), &sFile);
 			sFile.szFileName.Kill();
 		}
 		if (uiDeclarations > 0)

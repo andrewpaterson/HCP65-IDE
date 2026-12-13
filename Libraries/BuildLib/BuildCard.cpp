@@ -467,7 +467,7 @@ bool FindBuildingSolution(const char* szFile, CChars* pszSolution)
 	szOutput = NULL;
 	for (pc = szFile; *pc != '\0'; pc++)
 	{
-		if (((*pc == '/') || (*pc == '\\')) && (strncmp(pc + 1, "Output", 6) == 0) && ((pc[7] == '/') || (pc[7] == '\\')))
+		if (IsPathSeparator(*pc) && (strncmp(pc + 1, "Output", 6) == 0) && IsPathSeparator(pc[7]))
 		{
 			szOutput = pc;
 		}
