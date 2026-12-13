@@ -1,6 +1,6 @@
 Status: built 2026-12-12 — being built, all of it ("Build all of the plan's items", 2026-12-12); built: A1-A3, B1-B6, B8, C1-C3, D1-D4 (B7 proposed no change)
-Next: what the answers of 2026-12-13 added, in this order (9, the trial compile takes every replaced header, 5, Change Signature's notes as Build tab lines, 8, Safe Delete asks to delete what was left unused, 10, the Needed list on the Solution page, and 6, the false error at a global struct holding an address, are built): 14 (the exit fault under VTune), 15 (the note to the compiler session), 16 (the load at 12 and 16 threads)
-Waiting on the user: nothing; questions 1 to 16 are answered (13 is a later item of its own)
+Next: nothing until the user says: every answer of 2026-12-13 that added work is built or looked at (5, 6, 8, 9, 10, 14, 15) and 16 is measured; what is owed is a rebuild of the IDE in main and a whole run of the checks, and item 13 (a later item of its own)
+Waiting on the user: question 16: more index threads made the load slower (8: 318 s, 12: 368 s, 16: 453 s), so whether to look for what the threads wait on
 
 Where the refactorings and Analyse fell short on CppCompilerLib (plan, 2026-12-12)
 ===================================================================================
@@ -376,11 +376,32 @@ Questions kept while building (for the user, when the work is done)
 14. D1: the reference IDE ends with an access violation when it exits under VTune after the nine-solution load,
    and not without VTune.  Should I find out whether it is the IDE's (a fault at exit that only shows with the
    profiler's timing) or the profiler's?  Recommended: yes, a short look with cdb.
-   Answered 2026-12-13: "Take a short look with cdb".  To do.
+   Answered 2026-12-13: "Take a short look with cdb".
+   Looked at 2026-12-13: the same nine-solution load under cdb, stopping at any access violation, ran to the end
+   (2,322 files, 376 s) and the IDE left with exit code 0: no fault.  Five more loads without a debugger the same
+   day all left with 0 as well.  So the fault is seen only with VTune's collector in the process, and nothing of
+   the IDE's was found to fix.  Not done: a load under VTune again with a dump taken at the fault.
 15. D1: 28% of the load is the compiler's overload and declaration look-ups (CCPPOverloads::FindFunction,
    GetMemberTemplates, CCPPFunctionDeclarer::FindDeclared).  Should that go to the compiler session as work to
    do?  Recommended: yes, as a note in its plan; not done from here.
-   Answered 2026-12-13: "Pass it to the compiler session".  To do: the note, with the measurements.
+   Answered 2026-12-13: "Pass it to the compiler session".
+   Done 2026-12-13: the session asked said the compiler's look-ups aren't its work, so the measurements are an item
+   of the compiler front end page's "Not done" list (CommonLibraries, CppCompilerLib/Docs/compiler/design/
+   front-end.md, 70e52ad57), where that work is taken from.
 16. D1: the index uses 8 threads on a machine with 16.  Should it use more?  Recommended: measure 12 and 16 before
    deciding; memory per thread is the likely limit.
-   Answered 2026-12-13: "Measure the load at 12 and 16 threads first".  To do; the numbers go to the user.
+   Answered 2026-12-13: "Measure the load at 12 and 16 threads first".
+   Measured 2026-12-13, nothing changed (the thread count was set by a line in the measuring build, taken out
+   again).  The nine-solution load, reference build, Release x64, 2,322 files, the machine otherwise idle, one run
+   each:
+
+       threads   index up to date   processor time   peak memory (commit)
+          8           318 s             2,036 s            14.1 GB
+         12           368 s             2,505 s            14.9 GB
+         16           453 s             3,034 s            15.6 GB
+
+   More threads are slower: 16 take 42% longer than 8 and half as much processor time again, for about 1.5 GB
+   more memory.  The machine has 8 cores (16 hardware threads), so past 8 the threads share cores; and the threads
+   are busy only 80% of the time at 8 and 42% at 16, so they also wait on each other (not looked into: the
+   allocator and the header cache are the candidates).  Times are only good on an idle machine: with another
+   session's tests running, 8 threads took 456 s and 603 s.  Fewer than 8 wasn't measured.
