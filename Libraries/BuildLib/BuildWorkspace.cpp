@@ -852,6 +852,44 @@ void CBuildWorkspace::GetRunConfigurationDirectory(CRunConfiguration* pcRun, CCh
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The late and seldom files an image pcImage's configuration builds beside
+// its program szProgram (CAsm65Image::LatePath, SeldomPath), as card files
+// of pcDest beside szCardPath, the image's place on the card: the kernal
+// loads them from there.  Nothing for a program that isn't an image.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBuildWorkspace::AddImageCardFiles(CBuildConfiguration* pcDest, CBuildConfiguration* pcImage, const char* szProgram, const char* szCardPath)
+{
+	CAsm65Image*	pcLinked;
+	CChars			szFile;
+	CChars			szPath;
+
+	if (!pcImage->HasImage())
+	{
+		return;
+	}
+	pcLinked = pcImage->GetImage();
+	if (pcLinked->HasLate())
+	{
+		pcLinked->LatePath(szProgram, &szFile);
+		pcLinked->LatePath(szCardPath, &szPath);
+		pcDest->AddCardFile(szFile.Text(), szPath.Text());
+		szPath.Kill();
+		szFile.Kill();
+	}
+	if (pcLinked->HasSeldom())
+	{
+		pcLinked->SeldomPath(szProgram, &szFile);
+		pcLinked->SeldomPath(szCardPath, &szPath);
+		pcDest->AddCardFile(szFile.Text(), szPath.Text());
+		szPath.Kill();
+		szFile.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How pcRun says its build configuration is debugged, given to that build
 // configuration of every solution, where debugging and hcp65build -card
 // read it (ConfigurationsPlan.txt C8): each solution whose program is on
@@ -859,7 +897,8 @@ void CBuildWorkspace::GetRunConfigurationDirectory(CRunConfiguration* pcRun, CCh
 // startup solution's also has the run configuration's loads and breakpoint
 // space, the other solutions' programs on the card as files to put on it
 // (PrepareBuildCard writes them after copying the card's base, where a
-// solution's own build would write them before), and reads as they are
+// solution's own build would write them before), with an image's late
+// and seldom files, its own's too (AddImageCardFiles), and reads as they are
 // linked the line tables of the card's
 // programs that say so (Lines), but for one no solution here builds, nor
 // builds another file for the same path on the card (the kernal's own
@@ -877,6 +916,7 @@ bool CBuildWorkspace::ApplyRunConfiguration(CRunConfiguration* pcRun, CChars* ps
 	CBuildConfiguration*	pcConfiguration;
 	CBuildCard				cCard;
 	CArrayInt				aiBuilt;
+	CArrayInt				aiBuiltSolutions;
 	CChars					szDirectory;
 	CChars					szFile;
 	CChars					szImage;
@@ -914,6 +954,7 @@ bool CBuildWorkspace::ApplyRunConfiguration(CRunConfiguration* pcRun, CChars* ps
 	}
 
 	aiBuilt.Init();
+	aiBuiltSolutions.Init();
 	for (i = 0; i < mapcSolutions.NumElements(); i++)
 	{
 		pcConfiguration = FindConfiguration(i, szConfiguration);
@@ -929,6 +970,7 @@ bool CBuildWorkspace::ApplyRunConfiguration(CRunConfiguration* pcRun, CChars* ps
 			{
 				pcConfiguration->SetCard(szImage.Text(), cCard.GetProgramPath(uiProgram));
 				aiBuilt.Add((int)uiProgram);
+				aiBuiltSolutions.Add((int)i);
 			}
 		}
 	}
@@ -964,15 +1006,17 @@ bool CBuildWorkspace::ApplyRunConfiguration(CRunConfiguration* pcRun, CChars* ps
 			pcConfiguration->AddCardFile(szFile.Text(), cCard.GetFilePath(i));
 		}
 		//What the other solutions build onto the card (a coprocessor program its host loads), put on after the base is
-		//copied, as the startup program is.
+		//copied, as the startup program is.  An image's late and seldom files, which the kernal loads from beside it, go
+		//with it, the startup program's too.
 		for (uiProgram = 0; uiProgram < aiBuilt.NumElements(); uiProgram++)
 		{
 			i = (size)aiBuilt.GetValue(uiProgram);
+			cCard.GetProgramFile(i, szConfiguration, &szFile);
 			if (!pcConfiguration->IsOnCard() || (StringInsensitiveCompare(cCard.GetProgramPath(i), pcConfiguration->GetCardPath()) != 0))
 			{
-				cCard.GetProgramFile(i, szConfiguration, &szFile);
 				pcConfiguration->AddCardFile(szFile.Text(), cCard.GetProgramPath(i));
 			}
+			AddImageCardFiles(pcConfiguration, FindConfiguration((size)aiBuiltSolutions.GetValue(uiProgram), szConfiguration), szFile.Text(), cCard.GetProgramPath(i));
 		}
 		for (i = 0; i < cCard.NumPrograms(); i++)
 		{
@@ -989,6 +1033,7 @@ bool CBuildWorkspace::ApplyRunConfiguration(CRunConfiguration* pcRun, CChars* ps
 			}
 		}
 	}
+	aiBuiltSolutions.Kill();
 	aiBuilt.Kill();
 	cCard.Kill();
 	szImage.Kill();

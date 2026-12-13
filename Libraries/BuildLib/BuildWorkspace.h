@@ -172,6 +172,7 @@ protected:
 	bool					WriteSharedRunConfigurations(void);
 	void					RemoveSupersededRunConfigurations(void);
 	void					RemoveStaleRunConfigurations(void);
+	void					AddImageCardFiles(CBuildConfiguration* pcDest, CBuildConfiguration* pcImage, const char* szProgram, const char* szCardPath);
 };
 
 

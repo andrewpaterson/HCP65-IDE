@@ -358,6 +358,9 @@ void TestBuildWorkspaceImages(void)
 	CBuildWorkspace			cWorkspace;
 	CArrayInt				aiImages;
 	CBuildConfiguration*	pcOS;
+	CBuildConfiguration*	pcProgram;
+	CFileUtil				cFileUtil;
+	CChars					szFull;
 	size					uiKernel;
 	size					uiOS;
 
@@ -374,6 +377,24 @@ void TestBuildWorkspaceImages(void)
 	AssertString("\\OS\\OS.SYS", pcOS->GetCardPath());
 	AssertTrue(pcOS->IsOnCard());
 	AssertFalse(cWorkspace.FindConfiguration(uiOS, "Debug|HCP65C816")->IsOnCard());
+	pcProgram = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
+	AssertSize(1, pcProgram->NumCardFiles());
+	AssertString("\\OS\\OS.SYS", pcProgram->GetCardFilePath(0));
+
+	//With late and seldom code, the image's files beside it go on the card beside it too (the kernal loads them from
+	//there), from beside the image its solution builds.
+	pcOS->GetImage()->SetLate("os2.sys", 0x70000, 0x7F000);
+	pcOS->GetImage()->SetSeldom("os3.sys");
+	TestBuildWorkspaceDebug(&cWorkspace, "Release|HCP65C816", true);
+	pcProgram = cWorkspace.FindConfiguration(0, "Release|HCP65C816");
+	AssertSize(3, pcProgram->NumCardFiles());
+	AssertString("\\OS\\OS.SYS", pcProgram->GetCardFilePath(0));
+	AssertString("\\OS\\os2.sys", pcProgram->GetCardFilePath(1));
+	AssertString("\\OS\\os3.sys", pcProgram->GetCardFilePath(2));
+	szFull.Init("Input" _FS_ "Workspace" _FS_ "OS" _FS_ "Output" _FS_ "HCP65C816" _FS_ "Release" _FS_ "os3.sys");
+	cFileUtil.FullPath(&szFull);
+	AssertString(szFull.Text(), pcProgram->GetCardFileSource(2));
+	szFull.Kill();
 
 	//Debugging the program: OS.SYS is an image, not a module; the ROM isn't on a card.
 	aiImages.Init();
@@ -400,6 +421,14 @@ void TestBuildWorkspaceImages(void)
 	cWorkspace.GetCardPrograms("Release|HCP65C816", BP_Image, &aiImages);
 	AssertSize(0, aiImages.NumElements());
 	aiImages.Kill();
+
+	//Debugging OS.SYS itself, it is put on the card as the startup program is, the program as a file, and its late and
+	//seldom files as files.
+	AssertTrue(pcOS->IsOnCard());
+	AssertSize(3, pcOS->NumCardFiles());
+	AssertString("\\p.exe", pcOS->GetCardFilePath(0));
+	AssertString("\\OS\\os2.sys", pcOS->GetCardFilePath(1));
+	AssertString("\\OS\\os3.sys", pcOS->GetCardFilePath(2));
 
 	cWorkspace.Kill();
 }
