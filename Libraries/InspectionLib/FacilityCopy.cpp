@@ -330,6 +330,7 @@ bool CFacilityCopy::IsSameFolder(const char* szFirst, const char* szSecond)
 // every platform: an index's names may have either), 0 if it has none.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: CountBitsSingly is alike only in the shape of a loop that keeps a value when a test holds; nothing in it to share.
 size CFacilityCopy::GetFolderLength(const char* szFileName)
 {
 	size	i;
