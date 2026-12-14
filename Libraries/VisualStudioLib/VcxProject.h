@@ -72,6 +72,7 @@ protected:
 	CArrayChars					maszScope;			//The conditions of the imports being read.
 	const char*					mszReadingDirectory;	//The directory of the file being read.
 	const char*					mszReadingFile;			//A property sheet being read; NULL while it is the project.
+	CArrayVcxItem*				mpasReadBefore;			//Its items as they were, while it is read again (ReadAgain).
 
 public:
 	void					Init(void);
@@ -141,6 +142,7 @@ protected:
 	void					SetToolchainBases(void);
 	bool					IsConditionFor(const char* szCondition, CVcxConfiguration* pcConfiguration);
 	void					ReadItemGroup(CMarkupTag* pcItemGroup);
+	CVcxItem*				FindItemReadBefore(const char* szInclude, size uiIndex);
 	void					ReadItemExclusions(CMarkupTag* pcItemTag, CVcxItem* pcItem);
 	void					ReadPropertyGroup(CMarkupTag* pcPropertyGroup);
 	void					ReadItemDefinitionGroup(CMarkupTag* pcItemDefinitionGroup);

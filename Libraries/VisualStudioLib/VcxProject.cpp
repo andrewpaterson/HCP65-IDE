@@ -283,6 +283,7 @@ void CVcxProject::Init(void)
 	maszSheets.Init();
 	mszReadingDirectory = NULL;
 	mszReadingFile = NULL;
+	mpasReadBefore = NULL;
 }
 
 
@@ -827,7 +828,7 @@ void CVcxProject::ReadItemGroup(CMarkupTag* pcItemGroup)
 			else
 			{
 				pcItem = masItems.Add();
-				pcItem->Init(pcTag->GetName(), szInclude, mszDirectory.Text());
+				pcItem->Init(pcTag->GetName(), szInclude, mszDirectory.Text(), FindItemReadBefore(szInclude, masItems.NumElements() - 1));
 				ReadItemExclusions(pcTag, pcItem);
 			}
 		}
@@ -1507,20 +1508,71 @@ bool CVcxProject::HasItem(const char* szPath)
 //////////////////////////////////////////////////////////////////////////
 //
 // The project read again from its file, after an edit to it.  False if
-// it can't be.
+// it can't be.  An item whose Include is as it was keeps the full path
+// found for it (FindItemReadBefore): finding it asks the disk.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVcxProject::ReadAgain(void)
 {
-	CChars	szFileName;
-	bool	bResult;
+	CChars			szFileName;
+	CArrayVcxItem	asBefore;
+	size			i;
+	bool			bResult;
 
 	szFileName.Init(mszFileName);
+	asBefore.TakeFrom(&masItems);
 	Kill();
 	Init();
+	mpasReadBefore = &asBefore;
 	bResult = Read(szFileName.Text());
+	mpasReadBefore = NULL;
+	for (i = 0; i < asBefore.NumElements(); i++)
+	{
+		asBefore.Get(i)->Kill();
+	}
+	asBefore.Kill();
 	szFileName.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// While the project is read again, the item it had whose Include is
+// szInclude (as written), looked for first where the item being read,
+// item uiIndex, was (an edit adds, takes out or renames one, so the rest
+// are where they were or one away); NULL if none, or if it isn't being
+// read again.
+//
+//////////////////////////////////////////////////////////////////////////
+CVcxItem* CVcxProject::FindItemReadBefore(const char* szInclude, size uiIndex)
+{
+	CVcxItem*	pcItem;
+	size		uiItems;
+	size		i;
+
+	if (mpasReadBefore == NULL)
+	{
+		return NULL;
+	}
+	uiItems = mpasReadBefore->NumElements();
+	for (i = (uiIndex > 0) ? uiIndex - 1 : 0; (i <= uiIndex + 1) && (i < uiItems); i++)
+	{
+		pcItem = mpasReadBefore->Get(i);
+		if (StringCompare(pcItem->GetInclude(), szInclude) == 0)
+		{
+			return pcItem;
+		}
+	}
+	for (i = 0; i < uiItems; i++)
+	{
+		pcItem = mpasReadBefore->Get(i);
+		if (StringCompare(pcItem->GetInclude(), szInclude) == 0)
+		{
+			return pcItem;
+		}
+	}
+	return NULL;
 }
 
 

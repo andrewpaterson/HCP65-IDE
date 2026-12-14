@@ -410,7 +410,11 @@ void TestVcxProjectRenameItem(void)
 	pcItem = cProject.FindItem("ClCompile", "Source\\Engine\\CPPEngine_Linux.cpp");
 	AssertNotNull(pcItem);
 	AssertString("Source Files", pcItem->GetFilter());
-	AssertNotNull(cProject.FindItem("ClCompile", "EngineCache.cpp"));
+	pcItem = cProject.FindItem("ClCompile", "EngineCache.cpp");
+	AssertNotNull(pcItem);
+	ProjectPath(&cProject, "EngineCache.cpp", &szPath);
+	AssertString(szPath.Text(), pcItem->GetFullPath());
+	szPath.Kill();
 
 	//Another project's item of the same file.
 	cOther.Init();

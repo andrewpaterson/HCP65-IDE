@@ -25,16 +25,25 @@ along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An item of a project in szDirectory: its full path is found now.
+// An item of a project in szDirectory: its full path is found now, or
+// is pcBefore's, the same item as it was before the project was read
+// again (CVcxProject::ReadAgain).
 //
 //////////////////////////////////////////////////////////////////////////
-void CVcxItem::Init(const char* szElement, const char* szInclude, const char* szDirectory)
+void CVcxItem::Init(const char* szElement, const char* szInclude, const char* szDirectory, CVcxItem* pcBefore)
 {
 	meType = TypeOf(szElement);
 	mszElement.Init(szElement);
 	mszInclude.Init(szInclude);
 	mszFullPath.Init();
-	ResolveVcxPath(szDirectory, szInclude, &mszFullPath);
+	if (pcBefore)
+	{
+		mszFullPath.Append(pcBefore->GetFullPath());
+	}
+	else
+	{
+		ResolveVcxPath(szDirectory, szInclude, &mszFullPath);
+	}
 	mszFilter.Init();
 	maszExcluded.Init();
 	maszNotExcluded.Init();
