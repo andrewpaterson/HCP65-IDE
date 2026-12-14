@@ -180,3 +180,32 @@ hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-th
 
 `-root` is the folder whose files are analysed; by default it is the git repository the first solution is in.  The
 last run's counts are read from, and written to, the same file the IDE uses.  The exit code is 0 whatever is found, and 1 only if a solution couldn't be read.
+
+## Finding a class that already exists
+
+Before a new class or struct is declared that holds other things or hands out memory, `hcp65index -classes` lists
+the classes the solutions already have that might be it ([`CClassQuery`]; CommonLibraries'
+`ExistingFacilitiesPlan.txt` step 3):
+
+```text
+hcp65index -classes <words> [-holds <shapes>] [-root <folder>] [-config <name>] [-libc65 <directory>] <solution.sln>...
+```
+
+A class is listed if one of the words (separated by commas, letters' case aside; `-` for none) is in its name, its
+header comment, or one of its fields' names or types, and if its fields have each of `-holds`' shapes: `pointer` (a
+pointer, a [`Ptr`] or a [`CPointer`]), `count` (an integer) and `self` (a pointer to its own class, a list or a tree
+written by hand).  Only the classes defined in the solutions' files are asked, not the system headers', and a
+template's instances aren't, as the template is.  Each is a line, `<file>:<line>: <key> (what matched)`, the file
+relative to the root as `-analyse`'s are, then its header comment, which is what decides whether it will do, or
+`(no comment)`:
+
+```text
+hcp65index -classes pool,chunk,reuse Tests/TestBaseLib/TestBaseLib.sln
+Libraries\BaseLib\ReuseAllocator.h:37: CReuseAllocator (name "reuse")
+    ...
+hcp65index -classes - -holds pointer,count,self Tests/TestBaseLib/TestBaseLib.sln
+Libraries\BaseLib\RedBlackTree.h:34: SRedBlackNode (holds a pointer psParent, a count iColour, a self psParent)
+```
+
+The [Existing Facilities](../libraries/facilities.md) page is the other thing to read first: it is an index by what
+a facility does, where the query finds what the classes say of themselves.

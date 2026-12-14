@@ -30,6 +30,7 @@ along with Codaphela HCP65Index.  If not, see <http://www.gnu.org/licenses/>.
 #include "IndexLib/SymbolTable.h"
 #include "IndexLib/ReferenceResolver.h"
 #include "IndexLib/PageExamples.h"
+#include "IndexLib/ClassQuery.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPProofDump.h"
@@ -57,9 +58,9 @@ protected:
 public:
 	void			SetProgress(const char* szRoot, bool bProgress);
 	void			SetDumps(const char* szDumps, const char* szFull);
+	const char*		Shown(const char* szFileName);
 
 protected:
-	const char*		Shown(const char* szFileName);
 	void			UnitIndexed(const char* szFileName, size uiIndexed, size uiToIndex) override;
 	void			UnitParsed(const char* szFileName, CParsedUnit* pcUnit) override;
 };
@@ -193,6 +194,13 @@ static void PrintUsage(void)
 	printf("  //noinspection Check comment suppresses its findings in the declaration or statement after it.  Each\n");
 	printf("  check's count is compared with the last run's, kept in <first solution>.analysis beside it.  The exit\n");
 	printf("  code is 0 whatever is found, unless the solutions couldn't be read.\n");
+	printf("hcp65index -classes <words> [-holds <shapes>] [-root <folder>] [-config <name>] [-libc65 <directory>] <solution.sln>...\n");
+	printf("  Indexes the solutions as above and lists the classes defined in their files (not the system headers') that\n");
+	printf("  might already be what is about to be written (CClassQuery; CommonLibraries' ExistingFacilitiesPlan.txt step\n");
+	printf("  3): those whose name, header comment, or fields' names and types have one of the words (\"pool,chunk,reuse\",\n");
+	printf("  letters' case aside; - for any), and whose fields have each of -holds' shapes: pointer, count (an integer),\n");
+	printf("  self (a pointer to its own class).  Each class a line, <file>:<line>: <key> (what matched), the file relative\n");
+	printf("  to -root (as -analyse's), then its header comment, or \"(no comment)\".\n");
 	printf("hcp65index -resolve <table> -files <list> <page.md>...\n");
 	printf("  Resolves the pages' references to code ([`Name`]) against a written table and a list of files (one a line,\n");
 	printf("  relative to the table's root), and prints each reference's link or error and each plain span's warning\n");
@@ -335,6 +343,122 @@ static int IndexSolutions(const char* szRoot, const char* szOut, const char* szC
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The folder the files are shown relative to: szRoot, or if it is NULL
+// the git repository the first solution is in, or its folder if it isn't
+// in one; a full path, its separators the index's (CHCP65Index::Shown
+// compares them as they are).
+//
+//////////////////////////////////////////////////////////////////////////
+static void FindRootFolder(const char* szRoot, CArrayChars* paszSolutions, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFound;
+
+	pszDest->Init(szRoot ? szRoot : paszSolutions->GetText(0));
+	cFileUtil.FullPath(pszDest);
+	if (szRoot == NULL)
+	{
+		cFileUtil.RemoveLastFromPath(pszDest);
+		szFound.Init();
+		if (FindGitRoot(pszDest->Text(), &szFound))
+		{
+			pszDest->Kill();
+			pszDest->Init(szFound);
+			cFileUtil.FixSeparators(pszDest);
+		}
+		szFound.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The solutions indexed and the classes CClassQuery finds by the words
+// (separated by commas, "-" for none) and the shapes (NULL for none)
+// listed, each with its header comment.
+//
+//////////////////////////////////////////////////////////////////////////
+static int FindClasses(const char* szWords, const char* szShapes, const char* szRoot, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, int iThreads)
+{
+	CBuildWorkspace			cWorkspace;
+	CHCP65Index				cIndex;
+	CClassQuery				cQuery;
+	CArrayClassQueryMatches	asMatches;
+	SClassQueryMatch*		psMatch;
+	CArrayChars				aszProblems;
+	CChars					szFolder;
+	CChars					szOutput;
+	const char*				szLine;
+	const char*				szEnd;
+	size					i;
+	int						iResult;
+
+	cQuery.Init();
+	if (StringCompare(szWords, "-") != 0)
+	{
+		cQuery.AddWords(szWords);
+	}
+	if (szShapes && !cQuery.AddShapes(szShapes))
+	{
+		fprintf(stderr, "hcp65index: -holds takes pointer, count and self, separated by commas: %s\n", szShapes);
+		cQuery.Kill();
+		return HCP65_INDEX_EXIT_USAGE;
+	}
+	if ((cQuery.NumWords() == 0) && (cQuery.GetShapes() == 0))
+	{
+		fprintf(stderr, "hcp65index: -classes needs words or -holds shapes, or it would list every class.\n");
+		cQuery.Kill();
+		return HCP65_INDEX_EXIT_USAGE;
+	}
+
+	FindRootFolder(szRoot, paszSolutions, &szFolder);
+	iResult = OpenSolutions(&cWorkspace, paszSolutions);
+	if (iResult == HCP65_INDEX_EXIT_OK)
+	{
+		InitIndex(&cIndex, &cWorkspace, szConfiguration, szLibc65, paszSolutions);
+		cIndex.SetProgress(szFolder.Text(), false);
+		cIndex.SetDumps(NULL, NULL);
+		cIndex.SetThreads(iThreads);
+		cIndex.StartIndexing();
+		cIndex.WaitForIndexing();
+		aszProblems.Init();
+		cIndex.TakeIndexingProblems(&aszProblems);
+		aszProblems.Kill();
+
+		asMatches.Init();
+		cQuery.Run(&cIndex, &asMatches);
+		szOutput.Init();
+		for (i = 0; i < asMatches.NumElements(); i++)
+		{
+			psMatch = asMatches.Get(i);
+			szOutput.Append(cIndex.Shown(psMatch->szFile.Text()))->Append(':')->Append(psMatch->iLine + 1)->Append(": ")->Append(psMatch->szKey);
+			szOutput.Append(" (")->Append(psMatch->szWhy)->Append(')')->AppendNewLine();
+			if (psMatch->szComment.Empty())
+			{
+				szOutput.Append("    (no comment)")->AppendNewLine();
+			}
+			for (szLine = psMatch->szComment.Text(); *szLine != '\0'; szLine = (*szEnd == '\0') ? szEnd : szEnd + 1)
+			{
+				szEnd = strchr(szLine, '\n');
+				szEnd = szEnd ? szEnd : szLine + strlen(szLine);
+				szOutput.Append("    ")->AppendSubString(szLine, szEnd - szLine)->AppendNewLine();
+			}
+		}
+		szOutput.Append((uint32)asMatches.NumElements())->Append((asMatches.NumElements() == 1) ? " class." : " classes.")->AppendNewLine();
+		fwrite(szOutput.Text(), 1, szOutput.Length(), stdout);
+		szOutput.Kill();
+		CClassQuery::KillMatches(&asMatches);
+		cIndex.Kill();
+	}
+	cWorkspace.Kill();
+	szFolder.Kill();
+	cQuery.Kill();
+	return iResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The solutions indexed and the Analyse command's checks run over the
 // files under szRoot (NULL for the repository the first solution is in,
 // or its folder if it isn't in one): the findings and the summary
@@ -352,7 +476,6 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 	CArrayChars			aszPrograms;
 	CFileUtil			cFileUtil;
 	CChars				szFolder;
-	CChars				szFound;
 	CChars				szOutput;
 	CChars				szSolution;
 	CChars				szCounts;
@@ -361,20 +484,7 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 	size				i;
 	int					iResult;
 
-	szFolder.Init(szRoot ? szRoot : paszSolutions->GetText(0));
-	cFileUtil.FullPath(&szFolder);
-	if (szRoot == NULL)
-	{
-		cFileUtil.RemoveLastFromPath(&szFolder);
-		szFound.Init();
-		if (FindGitRoot(szFolder.Text(), &szFound))
-		{
-			szFolder.Kill();
-			szFolder.Init(szFound);
-		}
-		szFound.Kill();
-	}
-
+	FindRootFolder(szRoot, paszSolutions, &szFolder);
 	iResult = OpenSolutions(&cWorkspace, paszSolutions);
 	if (iResult == HCP65_INDEX_EXIT_OK)
 	{
@@ -595,6 +705,8 @@ int __cdecl main(int argc, char* argv[])
 	const char*		szConfiguration;
 	const char*		szDumps;
 	const char*		szDumpsFull;
+	const char*		szClasses;
+	const char*		szHolds;
 	int				iThreads;
 	bool			bProblems;
 	bool			bProgress;
@@ -614,6 +726,8 @@ int __cdecl main(int argc, char* argv[])
 	szConfiguration = NULL;
 	szDumps = NULL;
 	szDumpsFull = NULL;
+	szClasses = NULL;
+	szHolds = NULL;
 	iThreads = 0;
 	bProblems = false;
 	bProgress = false;
@@ -681,6 +795,14 @@ int __cdecl main(int argc, char* argv[])
 		{
 			bAnalyse = true;
 		}
+		else if ((StringCompare(argv[i], "-classes") == 0) && (i + 1 < argc))
+		{
+			szClasses = argv[++i];
+		}
+		else if ((StringCompare(argv[i], "-holds") == 0) && (i + 1 < argc))
+		{
+			szHolds = argv[++i];
+		}
 		else if (argv[i][0] == '-')
 		{
 			bUsage = true;
@@ -695,7 +817,11 @@ int __cdecl main(int argc, char* argv[])
 		}
 	}
 
-	if (!bUsage && bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+	if (!bUsage && (szClasses != NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+	{
+		iResult = FindClasses(szClasses, szHolds, szRoot, szConfiguration, szLibc65, &aszArguments, iThreads);
+	}
+	else if (!bUsage && (szClasses == NULL) && (szHolds == NULL) && bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
 	{
 		iResult = AnalyseSolutions(szRoot, szConfiguration, szLibc65, &aszArguments, bProgress, iThreads);
 	}

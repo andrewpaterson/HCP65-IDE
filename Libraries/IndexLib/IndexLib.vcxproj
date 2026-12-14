@@ -29,6 +29,7 @@
     <ClCompile Include="SymbolTable.cpp" />
     <ClCompile Include="MarkdownSpans.cpp" />
     <ClCompile Include="ReferenceResolver.cpp" />
+    <ClCompile Include="ClassQuery.cpp" />
     <ClCompile Include="DocsSite.cpp" />
     <ClCompile Include="MarkdownHighlighter.cpp" />
     <ClCompile Include="PageExamples.cpp" />
@@ -47,6 +48,7 @@
     <ClInclude Include="SymbolTable.h" />
     <ClInclude Include="MarkdownSpans.h" />
     <ClInclude Include="ReferenceResolver.h" />
+    <ClInclude Include="ClassQuery.h" />
     <ClInclude Include="DocsSite.h" />
     <ClInclude Include="MarkdownHighlighter.h" />
     <ClInclude Include="PageExamples.h" />

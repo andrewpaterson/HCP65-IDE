@@ -36,6 +36,9 @@
     <ClCompile Include="ReferenceResolver.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ClassQuery.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="DocsSite.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -84,6 +87,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ReferenceResolver.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ClassQuery.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="DocsSite.h">
