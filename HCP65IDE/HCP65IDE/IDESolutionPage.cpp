@@ -30,6 +30,49 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The workspace's solution uiWorkspaceSolution, its settings as psRead has
+// them, shown and as they were.
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDESolutionPageItem::Init(size uiWorkspaceSolution, SSolutionSettings* psRead)
+{
+	uiSolution = uiWorkspaceSolution;
+	sShown.Init();
+	sShown.szTestData.Set(&psRead->szTestData);
+	sShown.szExported.Set(&psRead->szExported);
+	sShown.szNeeded.Set(&psRead->szNeeded);
+	sWas.Init();
+	sWas.szTestData.Set(&psRead->szTestData);
+	sWas.szExported.Set(&psRead->szExported);
+	sWas.szNeeded.Set(&psRead->szNeeded);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDESolutionPageItem::Kill(void)
+{
+	sWas.Kill();
+	sShown.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the page has the solution's settings other than its
+// .hcp65solution has them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SIDESolutionPageItem::IsChanged(void)
+{
+	return !sShown.szTestData.Equals(&sWas.szTestData) || !sShown.szExported.Equals(&sWas.szExported) || !sShown.szNeeded.Equals(&sWas.szNeeded);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The page shows the open solutions' settings as their .hcp65solution
 // files have them, the startup solution's first.
 //
@@ -52,13 +95,7 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpDialog = pDialog;
 	pWindow = pDialog->GetWindow();
 	psLook = pDialog->GetLook();
-	maiSolutions.Init();
-	maszTestData.Init();
-	maszExported.Init();
-	maszNeeded.Init();
-	maszWasTestData.Init();
-	maszWasExported.Init();
-	maszWasNeeded.Init();
+	masItems.Init();
 	miShown = -1;
 
 	OMallocHeld<CComboBox>(mpSolution, pWindow, psLook->pcTheme);
@@ -83,13 +120,7 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 			uiSolution = (i <= uiStartup) ? i - 1 : i;
 		}
 		sSettings.Read(pcWorkspace->GetSolution(uiSolution)->mszFile.Text());
-		maiSolutions.Add((int)uiSolution);
-		maszTestData.Add(sSettings.szTestData.Text());
-		maszExported.Add(sSettings.szExported.Text());
-		maszWasTestData.Add(sSettings.szTestData.Text());
-		maszWasExported.Add(sSettings.szExported.Text());
-		maszNeeded.Add(sSettings.szNeeded.Text());
-		maszWasNeeded.Add(sSettings.szNeeded.Text());
+		masItems.Add()->Init(uiSolution, &sSettings);
 		szName.Init(FindPathFileName(pcWorkspace->GetSolution(uiSolution)->mszFile.Text()));
 		mpSolution->AddItem(szName.Text());
 		szName.Kill();
@@ -102,7 +133,7 @@ void CIDESolutionPage::Init(CIDEContent* pcContent, Ptr<CDialog> pDialog)
 	mpExported->SetAlignment(CSH_Stretch, CSV_Center);
 	OMallocHeld<CTextField>(mpNeeded, pWindow, psLook->pcTheme, "");
 	mpNeeded->SetAlignment(CSH_Stretch, CSV_Center);
-	if (maiSolutions.NumElements() > 0)
+	if (masItems.NumElements() > 0)
 	{
 		mpSolution->Select(0);
 		miShown = 0;
@@ -141,13 +172,7 @@ void CIDESolutionPage::Class(void)
 	M_Pointer(mpExported);
 	M_Pointer(mpNeeded);
 	M_Pointer(mpBody);
-	U_Unknown(CArrayInt, maiSolutions);
-	U_Unknown(CArrayChars, maszTestData);
-	U_Unknown(CArrayChars, maszExported);
-	U_Unknown(CArrayChars, maszNeeded);
-	U_Unknown(CArrayChars, maszWasTestData);
-	U_Unknown(CArrayChars, maszWasExported);
-	U_Unknown(CArrayChars, maszWasNeeded);
+	U_Unknown(CArrayIDESolutionPageItems, masItems);
 	U_Int32(miShown);
 }
 
@@ -160,17 +185,17 @@ void CIDESolutionPage::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutionPage::Free(void)
 {
+	size	i;
+
 	if (mpSolution.IsNotNull())
 	{
 		mpSolution->GetSelectionEvent()->Remove(this);
 	}
-	maszWasNeeded.Kill();
-	maszWasExported.Kill();
-	maszWasTestData.Kill();
-	maszNeeded.Kill();
-	maszExported.Kill();
-	maszTestData.Kill();
-	maiSolutions.Kill();
+	for (i = 0; i < masItems.NumElements(); i++)
+	{
+		masItems.Get(i)->Kill();
+	}
+	masItems.Kill();
 	CSettingsPage::Free();
 }
 
@@ -191,22 +216,28 @@ void CIDESolutionPage::SolutionChanged(void)
 
 void CIDESolutionPage::TakeFields(void)
 {
-	if ((miShown >= 0) && ((size)miShown < maiSolutions.NumElements()))
+	SIDESolutionPageItem*	psItem;
+
+	if ((miShown >= 0) && ((size)miShown < masItems.NumElements()))
 	{
-		maszTestData.Get((size)miShown)->Set(mpTestData->GetText());
-		maszExported.Get((size)miShown)->Set(mpExported->GetText());
-		maszNeeded.Get((size)miShown)->Set(mpNeeded->GetText());
+		psItem = masItems.Get((size)miShown);
+		psItem->sShown.szTestData.Set(mpTestData->GetText());
+		psItem->sShown.szExported.Set(mpExported->GetText());
+		psItem->sShown.szNeeded.Set(mpNeeded->GetText());
 	}
 }
 
 
 void CIDESolutionPage::ShowFields(void)
 {
-	if ((miShown >= 0) && ((size)miShown < maiSolutions.NumElements()))
+	SIDESolutionPageItem*	psItem;
+
+	if ((miShown >= 0) && ((size)miShown < masItems.NumElements()))
 	{
-		mpTestData->SetText(maszTestData.GetText((size)miShown));
-		mpExported->SetText(maszExported.GetText((size)miShown));
-		mpNeeded->SetText(maszNeeded.GetText((size)miShown));
+		psItem = masItems.Get((size)miShown);
+		mpTestData->SetText(psItem->sShown.szTestData.Text());
+		mpExported->SetText(psItem->sShown.szExported.Text());
+		mpNeeded->SetText(psItem->sShown.szNeeded.Text());
 	}
 }
 
@@ -219,35 +250,37 @@ void CIDESolutionPage::ShowFields(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDESolutionPage::Keep(void)
 {
-	SSolutionSettings	sSettings;
-	CBuildWorkspace*	pcWorkspace;
-	const char*			szSolutionFile;
-	CChars				szStatus;
-	size				i;
+	SSolutionSettings		sSettings;
+	SIDESolutionPageItem*	psItem;
+	CBuildWorkspace*		pcWorkspace;
+	const char*				szSolutionFile;
+	CChars					szStatus;
+	size					i;
 
 	TakeFields();
 	pcWorkspace = mpcContent->GetWorkspace();
-	for (i = 0; i < maiSolutions.NumElements(); i++)
+	for (i = 0; i < masItems.NumElements(); i++)
 	{
-		if (maszTestData.Get(i)->Equals(maszWasTestData.Get(i)) && maszExported.Get(i)->Equals(maszWasExported.Get(i)) && maszNeeded.Get(i)->Equals(maszWasNeeded.Get(i)))
+		psItem = masItems.Get(i);
+		if (!psItem->IsChanged())
 		{
 			continue;
 		}
-		szSolutionFile = pcWorkspace->GetSolution((size)maiSolutions.GetValue(i))->mszFile.Text();
+		szSolutionFile = pcWorkspace->GetSolution(psItem->uiSolution)->mszFile.Text();
 		sSettings.Init();
 		sSettings.Read(szSolutionFile);
-		sSettings.szTestData.Set(maszTestData.Get(i));
+		sSettings.szTestData.Set(&psItem->sShown.szTestData);
 		sSettings.szTestData.StripWhitespace();
-		sSettings.szExported.Set(maszExported.Get(i));
+		sSettings.szExported.Set(&psItem->sShown.szExported);
 		sSettings.szExported.StripWhitespace();
-		sSettings.szNeeded.Set(maszNeeded.Get(i));
+		sSettings.szNeeded.Set(&psItem->sShown.szNeeded);
 		sSettings.szNeeded.StripWhitespace();
 		szStatus.Init(FindPathFileName(szSolutionFile));
 		if (sSettings.Write(szSolutionFile))
 		{
-			maszWasTestData.Get(i)->Set(maszTestData.Get(i));
-			maszWasExported.Get(i)->Set(maszExported.Get(i));
-			maszWasNeeded.Get(i)->Set(maszNeeded.Get(i));
+			psItem->sWas.szTestData.Set(&psItem->sShown.szTestData);
+			psItem->sWas.szExported.Set(&psItem->sShown.szExported);
+			psItem->sWas.szNeeded.Set(&psItem->sShown.szNeeded);
 			szStatus.Append("'s settings are saved in its .hcp65solution.");
 		}
 		else

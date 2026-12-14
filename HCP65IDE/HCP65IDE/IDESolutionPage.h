@@ -20,8 +20,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __IDE_SOLUTION_PAGE_H__
 #define __IDE_SOLUTION_PAGE_H__
-#include "BaseLib/ArrayChars.h"
-#include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "IndexLib/SolutionSettings.h"
 #include "WindowLib/ComboBox.h"
 #include "WindowLib/Dialog.h"
 #include "WindowLib/SettingsDialog.h"
@@ -29,6 +29,23 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CIDEContent;
+
+
+//An item of the page's drop-down: the workspace's solution it is, and its settings as the page has them and as its
+//.hcp65solution has them.
+struct SIDESolutionPageItem
+{
+	size				uiSolution;
+	SSolutionSettings	sShown;
+	SSolutionSettings	sWas;
+
+	void	Init(size uiWorkspaceSolution, SSolutionSettings* psRead);
+	void	Kill(void);
+	bool	IsChanged(void);
+};
+
+
+typedef CArrayTemplate<SIDESolutionPageItem>	CArrayIDESolutionPageItems;
 
 
 //Settings' Solution page: a solution's settings, kept in its .hcp65solution beside its .sln and committed with it
@@ -44,21 +61,15 @@ class CIDESolutionPage : public CSettingsPage
 CONSTRUCTABLE(CIDESolutionPage);
 DESTRUCTABLE(CIDESolutionPage);
 protected:
-	CIDEContent*		mpcContent;  //Not held.
-	Ptr<CDialog>		mpDialog;  //The settings dialog's.
-	Ptr<CComboBox>		mpSolution;
-	Ptr<CTextField>		mpTestData;
-	Ptr<CTextField>		mpExported;
-	Ptr<CTextField>		mpNeeded;
-	Ptr<CForm>			mpBody;
-	CArrayInt			maiSolutions;	//The workspace's solution each item of the drop-down is,
-	CArrayChars			maszTestData;	//its test data and exported headers as the page has them,
-	CArrayChars			maszExported;
-	CArrayChars			maszNeeded;		//and the #includes found needed;
-	CArrayChars			maszWasTestData;	//and as its .hcp65solution has them.
-	CArrayChars			maszWasExported;
-	CArrayChars			maszWasNeeded;
-	int32				miShown;		//The item whose settings the fields show, -1 for none.
+	CIDEContent*				mpcContent;  //Not held.
+	Ptr<CDialog>				mpDialog;  //The settings dialog's.
+	Ptr<CComboBox>				mpSolution;
+	Ptr<CTextField>				mpTestData;
+	Ptr<CTextField>				mpExported;
+	Ptr<CTextField>				mpNeeded;
+	Ptr<CForm>					mpBody;
+	CArrayIDESolutionPageItems	masItems;	//The drop-down's items: each a solution, its test data, exported headers and #includes found needed.
+	int32						miShown;	//The item whose settings the fields show, -1 for none.
 
 public:
 	void			Init(CIDEContent* pcContent, Ptr<CDialog> pDialog);
