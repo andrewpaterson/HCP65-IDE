@@ -53,9 +53,7 @@ void CIDENewProjectDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CArray
 
 	PreInit();
 
-	maszDirectories.Init();
-	maszNames.Init();
-	maszDescriptions.Init();
+	macTemplates.Init();
 	maiRows.Init();
 	miTemplate = -1;
 	mbInRepository = false;
@@ -75,9 +73,9 @@ void CIDENewProjectDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CArray
 	AddTemplates(paszYours, IDE_NEW_PROJECT_YOURS);
 	mpLocation->SetText(szLocation);
 	mbUpdating = false;
-	for (i = 0; i < maszDirectories.NumElements(); i++)
+	for (i = 0; i < macTemplates.NumElements(); i++)
 	{
-		if ((miTemplate == -1) || (StringCompare(maszDirectories.GetText(i), szTemplate) == 0))
+		if ((miTemplate == -1) || (StringCompare(macTemplates.Get(i)->GetDirectory(), szTemplate) == 0))
 		{
 			miTemplate = (int32)i;
 		}
@@ -114,9 +112,7 @@ void CIDENewProjectDialog::Class(void)
 	M_Pointer(mpChooser);
 	M_Pointer(mpFolderIcon);
 	M_Pointer(mpFileIcon);
-	U_Unknown(CArrayChars, maszDirectories);
-	U_Unknown(CArrayChars, maszNames);
-	U_Unknown(CArrayChars, maszDescriptions);
+	U_Unknown(CArrayIDEProjectTemplates, macTemplates);
 	U_Unknown(CArrayInt, maiRows);
 	U_Int32(miTemplate);
 	U_Bool(mbInRepository);
@@ -131,6 +127,8 @@ void CIDENewProjectDialog::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDENewProjectDialog::Free(void)
 {
+	size	i;
+
 	if (mpDialog.IsNotNull())
 	{
 		mpDialog->ClearApprover();
@@ -151,9 +149,11 @@ void CIDENewProjectDialog::Free(void)
 	{
 		mpChoose->GetClickEvent()->Remove(this);
 	}
-	maszDirectories.Kill();
-	maszNames.Kill();
-	maszDescriptions.Kill();
+	for (i = 0; i < macTemplates.NumElements(); i++)
+	{
+		macTemplates.Get(i)->Kill();
+	}
+	macTemplates.Kill();
 	maiRows.Kill();
 }
 
@@ -250,7 +250,7 @@ Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDENewProjectDialog::AddTemplates(CArrayChars* paszDirectories, const char* szHeading)
 {
-	CProjectTemplate	cTemplate;
+	CProjectTemplate*	pcTemplate;
 	CChars				szWhyNot;
 	Ptr<CLabel>			pLabel;
 	size				i;
@@ -260,8 +260,14 @@ void CIDENewProjectDialog::AddTemplates(CArrayChars* paszDirectories, const char
 	szWhyNot.Init();
 	for (i = 0; i < paszDirectories->NumElements(); i++)
 	{
-		cTemplate.Init();
-		if (cTemplate.Read(paszDirectories->GetText(i), &szWhyNot))
+		pcTemplate = macTemplates.Add();
+		pcTemplate->Init();
+		if (!pcTemplate->Read(paszDirectories->GetText(i), &szWhyNot))
+		{
+			pcTemplate->Kill();
+			macTemplates.Pop();
+		}
+		else
 		{
 			if (bHeading)
 			{
@@ -271,15 +277,11 @@ void CIDENewProjectDialog::AddTemplates(CArrayChars* paszDirectories, const char
 				maiRows.Add(-1);
 				bHeading = false;
 			}
-			maiRows.Add((int)maszDirectories.NumElements());
-			maszDirectories.Add(cTemplate.GetDirectory());
-			maszNames.Add(cTemplate.GetName());
-			maszDescriptions.Add(cTemplate.GetDescription());
-			pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), cTemplate.GetName());
+			maiRows.Add((int)macTemplates.NumElements() - 1);
+			pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), pcTemplate->GetName());
 			pLabel->SetAlignment(CSH_Left, CSV_Center);
 			mpList->AddItem(pLabel);
 		}
-		cTemplate.Kill();
 	}
 	szWhyNot.Kill();
 }
@@ -305,7 +307,7 @@ void CIDENewProjectDialog::SelectTemplate(int32 iTemplate)
 		}
 	}
 	mbUpdating = false;
-	mpDescription->SetText((iTemplate >= 0) ? maszDescriptions.GetText(iTemplate) : "There are no project templates.");
+	mpDescription->SetText((iTemplate >= 0) ? macTemplates.Get(iTemplate)->GetDescription() : "There are no project templates.");
 }
 
 
@@ -499,9 +501,9 @@ void CIDENewProjectDialog::ApplyEdits(const char* szEdits)
 		sz = aszEdits.GetText(i);
 		if ((szArgument = FindIDEStepArgument(sz, "template:")) != NULL)
 		{
-			for (j = 0; j < maszNames.NumElements(); j++)
+			for (j = 0; j < macTemplates.NumElements(); j++)
 			{
-				if (StringCompare(maszNames.GetText(j), szArgument) == 0)
+				if (StringCompare(macTemplates.Get(j)->GetName(), szArgument) == 0)
 				{
 					SelectTemplate((int32)j);
 				}
@@ -527,9 +529,9 @@ void CIDENewProjectDialog::ApplyEdits(const char* szEdits)
 			printf("New Project templates:");
 			for (j = 0; j < maiRows.NumElements(); j++)
 			{
-				printf((maiRows.GetValue(j) < 0) ? " [%s]" : " %s", (maiRows.GetValue(j) < 0) ? IDE_NEW_PROJECT_YOURS : maszNames.GetText(maiRows.GetValue(j)));
+				printf((maiRows.GetValue(j) < 0) ? " [%s]" : " %s", (maiRows.GetValue(j) < 0) ? IDE_NEW_PROJECT_YOURS : macTemplates.Get(maiRows.GetValue(j))->GetName());
 			}
-			printf("\nNew Project form: template [%s] name [%s] git [%s %s]\n", (miTemplate >= 0) ? maszNames.GetText(miTemplate) : "", mpName->GetText(), mpGit->GetCaption(), mpGit->IsTicked() ? "ticked" : "not ticked");
+			printf("\nNew Project form: template [%s] name [%s] git [%s %s]\n", (miTemplate >= 0) ? macTemplates.Get(miTemplate)->GetName() : "", mpName->GetText(), mpGit->GetCaption(), mpGit->IsTicked() ? "ticked" : "not ticked");
 			printf("New Project description: %s\n", mpDescription->GetText());
 			fflush(stdout);
 		}
@@ -593,7 +595,7 @@ bool CIDENewProjectDialog::Show(void)
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CDialog> CIDENewProjectDialog::GetDialog(void) const { return mpDialog; }
-const char* CIDENewProjectDialog::GetTemplateDirectory(void) { return (miTemplate >= 0) ? maszDirectories.GetText(miTemplate) : ""; }
+const char* CIDENewProjectDialog::GetTemplateDirectory(void) { return (miTemplate >= 0) ? macTemplates.Get(miTemplate)->GetDirectory() : ""; }
 const char* CIDENewProjectDialog::GetName(void) { return mpName->GetText(); }
 const char* CIDENewProjectDialog::GetLocation(void) { return mpLocation->GetText(); }
 bool CIDENewProjectDialog::IsGit(void) { return mpGit->IsTicked(); }

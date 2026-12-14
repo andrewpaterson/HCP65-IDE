@@ -24,6 +24,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "BuildLib/ProjectTemplate.h"
 #include "WindowLib/Button.h"
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/Dialog.h"
@@ -43,6 +45,9 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define IDE_NEW_PROJECT_DEFAULT_NAME	"Untitled"
 
 
+typedef CArrayTemplate<CProjectTemplate>	CArrayIDEProjectTemplates;
+
+
 //File, New, Project... (HCP65-IDE's NewProjectPlan.txt D7), as IntelliJ IDEA's New Project: the project templates on
 //the left (HCP65's, then the user's under a heading), and on the right the chosen one's description, the new project's
 //name and location, the folder that will be made, and the git box.  Create isn't allowed while the name or the location
@@ -55,26 +60,24 @@ class CIDENewProjectDialog : public CObject
 CONSTRUCTABLE(CIDENewProjectDialog);
 DESTRUCTABLE(CIDENewProjectDialog);
 protected:
-	Ptr<CDialog>			mpDialog;
-	Ptr<CListContainer>		mpList;
-	Ptr<CScrollPane>		mpScrollPane;
-	Ptr<CTextArea>			mpDescription;  //The chosen template's description, read-only, wrapped to the dialog's width.
-	Ptr<CTextField>			mpName;
-	Ptr<CTextField>			mpLocation;
-	Ptr<CButton>			mpChoose;
-	Ptr<CLabel>				mpFolder;
-	Ptr<CCheckBox>			mpGit;
-	Ptr<CLabel>				mpError;
-	Ptr<CFileChooser>		mpChooser;  //While the location is being chosen.
-	Ptr<CImageCel>			mpFolderIcon;
-	Ptr<CImageCel>			mpFileIcon;
-	CArrayChars				maszDirectories;  //Each template's folder, full.
-	CArrayChars				maszNames;
-	CArrayChars				maszDescriptions;
-	CArrayInt				maiRows;  //Each list row's template, -1 for the heading.
-	int32					miTemplate;  //-1 if there are none.
-	bool					mbInRepository;  //The location is in a git working tree.
-	bool					mbUpdating;
+	Ptr<CDialog>				mpDialog;
+	Ptr<CListContainer>			mpList;
+	Ptr<CScrollPane>			mpScrollPane;
+	Ptr<CTextArea>				mpDescription;  //The chosen template's description, read-only, wrapped to the dialog's width.
+	Ptr<CTextField>				mpName;
+	Ptr<CTextField>				mpLocation;
+	Ptr<CButton>				mpChoose;
+	Ptr<CLabel>					mpFolder;
+	Ptr<CCheckBox>				mpGit;
+	Ptr<CLabel>					mpError;
+	Ptr<CFileChooser>			mpChooser;  //While the location is being chosen.
+	Ptr<CImageCel>				mpFolderIcon;
+	Ptr<CImageCel>				mpFileIcon;
+	CArrayIDEProjectTemplates	macTemplates;  //Each template, read.
+	CArrayInt					maiRows;  //Each list row's template, -1 for the heading.
+	int32						miTemplate;  //-1 if there are none.
+	bool						mbInRepository;  //The location is in a git working tree.
+	bool						mbUpdating;
 
 public:
 	void				Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CArrayChars* paszHCP65, CArrayChars* paszYours, const char* szTemplate, const char* szLocation, Ptr<CImageCel> pFolderIcon, Ptr<CImageCel> pFileIcon);
