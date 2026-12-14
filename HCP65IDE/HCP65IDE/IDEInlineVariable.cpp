@@ -684,10 +684,7 @@ bool CIDEInlineVariable::Inline(SIDEInlining* psInlining, CChars* pszStatus)
 	{
 		cEdits.Kill();
 		szWrapped.Kill();
-		szMessage.Init("Can't inline ");
-		szMessage.Append(psInlining->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
-		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-		szMessage.Kill();
+		mpcContent->ShowCannot("inline ", psInlining->szName.Text(), IDE_EDITS_OVERLAP, pszStatus);
 		return false;
 	}
 	cEdits.Apply(pTab->GetEditor());
@@ -1044,7 +1041,7 @@ bool CIDEInlineVariable::InlineConstant(SIDEConstantInlining* psInlining, bool b
 	}
 	if (bResult && cFiles.HasOverlap())
 	{
-		szMessage.Append("Can't inline ")->Append(psInlining->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		AppendIDECannot(&szMessage, "inline ", psInlining->szName.Text(), IDE_EDITS_OVERLAP);
 		bResult = false;
 	}
 	if (bResult)
@@ -1115,10 +1112,7 @@ bool CIDEInlineVariable::ShowInlineConstant(bool* pbConstant)
 	}
 	if (!sInlining.bPossible)
 	{
-		szMessage.Init("Can't inline ");
-		szMessage.Append(sInlining.szName)->Append(": ")->Append(sInlining.szWhyNot)->Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
-		szMessage.Kill();
+		mpcContent->ShowCannot("inline ", sInlining.szName.Text(), sInlining.szWhyNot.Text());
 		sInlining.Kill();
 		return false;
 	}
@@ -1150,7 +1144,6 @@ bool CIDEInlineVariable::ShowInlineConstant(bool* pbConstant)
 bool CIDEInlineVariable::ShowInline(void)
 {
 	SIDEInlining	sInlining;
-	CChars			szMessage;
 	bool			bResult;
 	bool			bMacro;
 	bool			bConstant;
@@ -1171,13 +1164,7 @@ bool CIDEInlineVariable::ShowInline(void)
 	}
 	if (!sInlining.bPossible)
 	{
-		szMessage.Init("Can't inline ");
-		szMessage.Append(sInlining.szName);
-		szMessage.Append(": ");
-		szMessage.Append(sInlining.szWhyNot);
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
-		szMessage.Kill();
+		mpcContent->ShowCannot("inline ", sInlining.szName.Text(), sInlining.szWhyNot.Text());
 		sInlining.Kill();
 		return false;
 	}

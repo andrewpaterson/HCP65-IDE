@@ -2496,10 +2496,7 @@ bool CIDEIntroduceVariable::Introduce(SIDEIntroduction* psIntroduction, const ch
 	if (cEdits.HasOverlap())
 	{
 		cEdits.Kill();
-		szMessage.Init("Can't introduce ");
-		szMessage.Append(szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
-		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-		szMessage.Kill();
+		mpcContent->ShowCannot("introduce ", szName, IDE_EDITS_OVERLAP, pszStatus);
 		return false;
 	}
 	cEdits.Apply(pEditor);

@@ -2795,10 +2795,7 @@ bool CIDEMoveClass::MoveFunction(SIDEFunctionMove* psMove, const char* szHeader,
 		}
 		if (cEdits.HasOverlap())
 		{
-			szMessage.Init("Can't move ");
-			szMessage.Append(psMove->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
-			mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-			szMessage.Kill();
+			mpcContent->ShowCannot("move ", psMove->szName.Text(), IDE_EDITS_OVERLAP, pszStatus);
 			aszTexts.Kill();
 			KillIDEFileRanges(&asTaken);
 			KillIDEFileRanges(&asInserts);
@@ -3477,13 +3474,7 @@ bool CIDEMoveClass::ShowCopy(void)
 	}
 	if (!sMove.bMovable)
 	{
-		szMessage.Init("Can't copy ");
-		szMessage.Append(sMove.szName);
-		szMessage.Append(": ");
-		szMessage.Append(sMove.szWhyNot);
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
-		szMessage.Kill();
+		mpcContent->ShowCannot("copy ", sMove.szName.Text(), sMove.szWhyNot.Text());
 		sMove.Kill();
 		return false;
 	}

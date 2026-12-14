@@ -2119,8 +2119,8 @@ void CIDEInlineFunction::ShowInlinedStatus(SIDEInlineEditing* psEditing, bool bD
 	psInlining = psEditing->psInlining;
 	if (bOverlap)
 	{
-		szMessage.Init("Can't inline ");
-		szMessage.Append(psInlining->sSignature.szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		szMessage.Init();
+		AppendIDECannot(&szMessage, "inline ", psInlining->sSignature.szName.Text(), IDE_EDITS_OVERLAP);
 	}
 	else
 	{
@@ -2211,13 +2211,7 @@ bool CIDEInlineFunction::ShowInline(void)
 	}
 	if (!sInlining.bPossible)
 	{
-		szMessage.Init("Can't inline ");
-		szMessage.Append(sInlining.sSignature.szName);
-		szMessage.Append(": ");
-		szMessage.Append(sInlining.szWhyNot);
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
-		szMessage.Kill();
+		mpcContent->ShowCannot("inline ", sInlining.sSignature.szName.Text(), sInlining.szWhyNot.Text());
 		sInlining.Kill();
 		return false;
 	}

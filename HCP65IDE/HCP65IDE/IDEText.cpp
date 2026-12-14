@@ -721,6 +721,19 @@ CChars* AppendIDECount(CChars* pszDest, size uiCount, const char* szOne, const c
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Why a refactoring didn't, appended as every one says it: "Can't",
+// szDoing ("inline ", with its space), szName, ": ", szWhyNot and a full
+// stop ("Can't inline gi: it is assigned to.").
+//
+//////////////////////////////////////////////////////////////////////////
+CChars* AppendIDECannot(CChars* pszDest, const char* szDoing, const char* szName, const char* szWhyNot)
+{
+	return pszDest->Append("Can't ")->Append(szDoing)->Append(szName)->Append(": ")->Append(szWhyNot)->Append('.');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether szName can be a new name: an identifier, and not a keyword
 // (CleanupPlan3 R17: only Rename refused one).
 //

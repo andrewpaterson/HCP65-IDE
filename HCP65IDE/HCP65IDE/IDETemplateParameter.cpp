@@ -1075,7 +1075,7 @@ bool CIDETemplateParameter::ShowExtract(void)
 	szMessage.Init();
 	if (!sExtraction.bPossible)
 	{
-		szMessage.Append("Can't extract a template parameter from ")->Append(sExtraction.szType)->Append(": ")->Append(sExtraction.szWhyNot)->Append('.');
+		AppendIDECannot(&szMessage, "extract a template parameter from ", sExtraction.szType.Text(), sExtraction.szWhyNot.Text());
 		mpcContent->ShowStatus(szMessage.Text());
 		szMessage.Kill();
 		sExtraction.Kill();

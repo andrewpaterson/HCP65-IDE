@@ -1043,7 +1043,7 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 	}
 	if (bResult && cFiles.HasOverlap())
 	{
-		szMessage.Append("Can't introduce typedef ")->Append(szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+		AppendIDECannot(&szMessage, "introduce typedef ", szName, IDE_EDITS_OVERLAP);
 		bResult = false;
 	}
 	if (bResult)

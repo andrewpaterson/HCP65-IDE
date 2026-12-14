@@ -1913,8 +1913,8 @@ bool CIDEConvertMacro::Convert(SIDEMacro* psMacro, CChars* pszStatus)
 		}
 		else
 		{
-			szMessage.Init("Can't convert the macro ");
-			szMessage.Append(psMacro->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
+			szMessage.Init();
+			AppendIDECannot(&szMessage, "convert the macro ", psMacro->szName.Text(), IDE_EDITS_OVERLAP);
 			bResult = false;
 		}
 		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
@@ -2402,10 +2402,7 @@ bool CIDEConvertMacro::Inline(SIDEMacro* psMacro, int iMode, CChars* pszStatus)
 	if (!cFiles.Apply())
 	{
 		cFiles.Kill();
-		szMessage.Init("Can't inline the macro ");
-		szMessage.Append(psMacro->szName)->Append(": ")->Append(IDE_EDITS_OVERLAP)->Append('.');
-		mpcContent->ShowStatus(szMessage.Text(), pszStatus);
-		szMessage.Kill();
+		mpcContent->ShowCannot("inline the macro ", psMacro->szName.Text(), IDE_EDITS_OVERLAP, pszStatus);
 		return false;
 	}
 	cFiles.Kill();
@@ -2539,10 +2536,7 @@ bool CIDEConvertMacro::ShowConvert(void)
 	FindConversion(&sMacro);
 	if (!sMacro.bPossible && ((sMacro.asRun.NumElements() == 0) || (sMacro.uiDefines > 1)))
 	{
-		szMessage.Init("Can't convert the macro ");
-		szMessage.Append(sMacro.szName)->Append(": ")->Append(sMacro.szWhyNot)->Append('.');
-		mpcContent->ShowStatus(szMessage.Text());
-		szMessage.Kill();
+		mpcContent->ShowCannot("convert the macro ", sMacro.szName.Text(), sMacro.szWhyNot.Text());
 		sMacro.Kill();
 		return false;
 	}

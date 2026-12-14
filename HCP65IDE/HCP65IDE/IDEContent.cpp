@@ -38,6 +38,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/JewelImageGenerator.h"
 #include "WindowLib/ToolTips.h"
 #include "IDEGit.h"
+#include "IDEText.h"
 #include "IDEContent.h"
 #include "IDERenameAssembly.h"
 
@@ -970,6 +971,23 @@ void CIDEContent::ShowStatus(const char* szText, CChars* pszStatus)
 	{
 		ShowStatus(szText);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Why a refactoring didn't (AppendIDECannot's "Can't inline gi: it is
+// assigned to."), shown as ShowStatus shows it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEContent::ShowCannot(const char* szDoing, const char* szName, const char* szWhyNot, CChars* pszStatus)
+{
+	CChars	szMessage;
+
+	szMessage.Init();
+	AppendIDECannot(&szMessage, szDoing, szName, szWhyNot);
+	ShowStatus(szMessage.Text(), pszStatus);
+	szMessage.Kill();
 }
 
 

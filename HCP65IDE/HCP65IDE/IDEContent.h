@@ -332,6 +332,7 @@ public:
 	bool				FindReferences(void);
 	void				ShowStatus(const char* szText);
 	void				ShowStatus(const char* szText, CChars* pszStatus);
+	void				ShowCannot(const char* szDoing, const char* szName, const char* szWhyNot, CChars* pszStatus = NULL);
 	void				AppendStatus(const char* szText, CChars* pszStatus);
 	const char*			GetStatus(void);
 	int64				UpdateStatusLine(int64 iNow);

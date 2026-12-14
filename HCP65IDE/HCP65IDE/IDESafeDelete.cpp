@@ -2189,13 +2189,7 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 	}
 	if (!sDeletion.bDeletable)
 	{
-		szMessage.Init("Can't delete ");
-		szMessage.Append(sDeletion.szName);
-		szMessage.Append(": ");
-		szMessage.Append(sDeletion.szWhyNot);
-		szMessage.Append(".");
-		mpcContent->ShowStatus(szMessage.Text());
-		szMessage.Kill();
+		mpcContent->ShowCannot("delete ", sDeletion.szName.Text(), sDeletion.szWhyNot.Text());
 		sDeletion.Kill();
 		return false;
 	}

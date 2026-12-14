@@ -534,7 +534,7 @@ bool CIDEFindingFixes::DeleteNext(void)
 		}
 		else if (!sDeletion.bDeletable)
 		{
-			szMessage.Append("Can't delete ")->Append(sDeletion.szName)->Append(": ")->Append(sDeletion.szWhyNot)->Append(".");
+			AppendIDECannot(&szMessage, "delete ", sDeletion.szName.Text(), sDeletion.szWhyNot.Text());
 			mpcContent->ShowStatus(szMessage.Text());
 		}
 		else if (sDeletion.NumUsages() > 0)
@@ -597,7 +597,7 @@ bool CIDEFindingFixes::ChangeSignature(SIDEFindingFix* psFix, bool bAsk)
 	}
 	else if (!sSignature.bChangeable)
 	{
-		szProblem.Append("Can't change ")->Append(sSignature.szName)->Append(": ")->Append(sSignature.szWhyNot)->Append(".");
+		AppendIDECannot(&szProblem, "change ", sSignature.szName.Text(), sSignature.szWhyNot.Text());
 		mpcContent->ShowStatus(szProblem.Text());
 	}
 	else

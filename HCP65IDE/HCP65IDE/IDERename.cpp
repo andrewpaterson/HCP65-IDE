@@ -448,13 +448,7 @@ bool CIDERename::ShowRename(void)
 	}
 	if (!sTarget.bRenamable)
 	{
-		szPrompt.Init("Can't rename ");
-		szPrompt.Append(sTarget.szName);
-		szPrompt.Append(": ");
-		szPrompt.Append(sTarget.szWhyNot);
-		szPrompt.Append(".");
-		mpcContent->ShowStatus(szPrompt.Text());
-		szPrompt.Kill();
+		mpcContent->ShowCannot("rename ", sTarget.szName.Text(), sTarget.szWhyNot.Text());
 		sTarget.Kill();
 		return false;
 	}
