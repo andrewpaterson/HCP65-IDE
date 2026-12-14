@@ -42,16 +42,6 @@ static bool IsReferenceWordChar(char c)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsReferenceSpace(char c)
-{
-	return (c == ' ') || (c == '\t') || (c == '\r') || (c == '\n') || (c == '\f') || (c == '\v');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // szText[0, uiLength) without the white space around it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -59,10 +49,10 @@ static void SetStripped(CChars* pszDest, const char* szText, size uiLength)
 {
 	size	uiStart;
 
-	for (uiStart = 0; (uiStart < uiLength) && IsReferenceSpace(szText[uiStart]); uiStart++)
+	for (uiStart = 0; (uiStart < uiLength) && IsAsciiSpace(szText[uiStart]); uiStart++)
 	{
 	}
-	while ((uiLength > uiStart) && IsReferenceSpace(szText[uiLength - 1]))
+	while ((uiLength > uiStart) && IsAsciiSpace(szText[uiLength - 1]))
 	{
 		uiLength--;
 	}
@@ -757,14 +747,14 @@ void CReferenceResolver::SplitName(const char* szKey, CChars* pszName, CChars* p
 		{
 			continue;
 		}
-		for (sz = szOperator + 8; IsReferenceSpace(*sz); sz++)
+		for (sz = szOperator + 8; IsAsciiSpace(*sz); sz++)
 		{
 		}
 		if (*sz != '(')
 		{
 			continue;
 		}
-		for (sz++; IsReferenceSpace(*sz); sz++)
+		for (sz++; IsAsciiSpace(*sz); sz++)
 		{
 		}
 		if (*sz == ')')
@@ -880,9 +870,9 @@ void CReferenceResolver::NormaliseType(const char* szText, size uiLength, CChars
 	SetStripped(&szStripped, szText, uiLength);
 	szMoved.Init();
 	sz = szStripped.Text();
-	if ((strncmp(sz, "const", 5) == 0) && IsReferenceSpace(sz[5]))
+	if ((strncmp(sz, "const", 5) == 0) && IsAsciiSpace(sz[5]))
 	{
-		for (szWord = &sz[5]; IsReferenceSpace(*szWord); szWord++)
+		for (szWord = &sz[5]; IsAsciiSpace(*szWord); szWord++)
 		{
 		}
 		for (szAfter = szWord; IsReferenceWordChar(*szAfter) || (*szAfter == ':'); szAfter++)
@@ -908,7 +898,7 @@ void CReferenceResolver::NormaliseType(const char* szText, size uiLength, CChars
 	pszDest->Clear();
 	for (i = 0; sz[i] != '\0'; i++)
 	{
-		if (!IsReferenceSpace(sz[i]))
+		if (!IsAsciiSpace(sz[i]))
 		{
 			pszDest->Append(sz[i]);
 		}

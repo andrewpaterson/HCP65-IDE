@@ -19,18 +19,8 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "MarkdownSpans.h"
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// White space as Python's \s has it.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool IsMarkdownSpace(char c)
-{
-	return (c == ' ') || (c == '\t') || (c == '\r') || (c == '\n') || (c == '\f') || (c == '\v');
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -44,7 +34,7 @@ static bool IsMarkdownBlank(const char* szText, int iStart, int iEnd)
 
 	for (i = iStart; i < iEnd; i++)
 	{
-		if (!IsMarkdownSpace(szText[i]))
+		if (!IsAsciiSpace(szText[i]))
 		{
 			return false;
 		}
@@ -256,10 +246,10 @@ void CMarkdownSpans::ScanLine(int iLine, const char* szLine, const char* szVisib
 			continue;
 		}
 
-		for (iFirst = i + iRun; (iFirst < iClose) && IsMarkdownSpace(szVisible[iFirst]); iFirst++)
+		for (iFirst = i + iRun; (iFirst < iClose) && IsAsciiSpace(szVisible[iFirst]); iFirst++)
 		{
 		}
-		for (iLast = iClose; (iLast > iFirst) && IsMarkdownSpace(szVisible[iLast - 1]); iLast--)
+		for (iLast = iClose; (iLast > iFirst) && IsAsciiSpace(szVisible[iLast - 1]); iLast--)
 		{
 		}
 		psSpan = masSpans.Add();
@@ -323,7 +313,7 @@ int CMarkdownSpans::FindFence(const char* szLine, int iLength, char* pcFence, in
 	int		j;
 	int		iStart;
 
-	for (i = 0; (i < iLength) && IsMarkdownSpace(szLine[i]); i++)
+	for (i = 0; (i < iLength) && IsAsciiSpace(szLine[i]); i++)
 	{
 	}
 	if ((i >= iLength) || ((szLine[i] != '`') && (szLine[i] != '~')))
@@ -455,7 +445,7 @@ void CMarkdownSpans::ScanLinks(int iLine, const char* szVisible, int iLength, si
 		{
 			continue;
 		}
-		for (iEnd = i + 2; (iEnd < iLength) && (szVisible[iEnd] != ')') && !IsMarkdownSpace(szVisible[iEnd]); iEnd++)
+		for (iEnd = i + 2; (iEnd < iLength) && (szVisible[iEnd] != ')') && !IsAsciiSpace(szVisible[iEnd]); iEnd++)
 		{
 		}
 		if ((iEnd < iLength) && (iEnd > i + 2))
@@ -478,14 +468,14 @@ void CMarkdownSpans::ScanSnippet(int iLine, const char* szLine, int iLength)
 	int		iEnd;
 	char	cQuote;
 
-	for (i = 0; (i < iLength) && IsMarkdownSpace(szLine[i]); i++)
+	for (i = 0; (i < iLength) && IsAsciiSpace(szLine[i]); i++)
 	{
 	}
 	if ((i + 6 > iLength) || (memcmp(&szLine[i], "--8<--", 6) != 0))
 	{
 		return;
 	}
-	for (i += 6; (i < iLength) && IsMarkdownSpace(szLine[i]); i++)
+	for (i += 6; (i < iLength) && IsAsciiSpace(szLine[i]); i++)
 	{
 	}
 	if ((i >= iLength) || ((szLine[i] != '"') && (szLine[i] != '\'')))
