@@ -1090,7 +1090,9 @@ void CDuplicatedCode::GetPlace(SDuplicatePlace* psPlace, int32* piLine, int32* p
 // A declaration that initialises nothing ("CChars sz;"), or a call with
 // no arguments of a local's function ("sz.Init();", "sz.Kill();"): once
 // the locals are renamed, every function's are alike, so they say
-// nothing about whether two runs are a copy.
+// nothing about whether two runs are a copy.  While literals are free, a
+// call given literals only ("printf("...\n");") too: a usage text's lines
+// are each other's then (ExistingFacilitiesPlan.txt step 6).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDuplicatedCode::IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
@@ -1100,6 +1102,10 @@ bool CDuplicatedCode::IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* p
 	int32				iToken;
 
 	if (psStatement->iFlags & CPPIS_DECLARES_ONLY)
+	{
+		return true;
+	}
+	if (mbLiteralsFree && IsLiteralCall(psBody, psStatement))
 	{
 		return true;
 	}
@@ -1123,6 +1129,48 @@ bool CDuplicatedCode::IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* p
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the statement is a call of a function given literals only:
+// "f(" then literals between commas, then ");".
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::IsLiteralCall(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
+{
+	int32	i;
+	int32	iToken;
+	int32	iKind;
+
+	if ((psStatement->iLast - psStatement->iFirst + 1 < 5) || ((psBody->maiTokens.GetValue((size)psStatement->iFirst) & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Fixed))
+	{
+		return false;
+	}
+	if ((StringCompare(mpcBodies->GetText(psBody->maiTokens.GetValue((size)(psStatement->iFirst + 1))), "(") != 0) ||
+		(StringCompare(mpcBodies->GetText(psBody->maiTokens.GetValue((size)(psStatement->iLast - 1))), ")") != 0) ||
+		(StringCompare(mpcBodies->GetText(psBody->maiTokens.GetValue((size)psStatement->iLast)), ";") != 0))
+	{
+		return false;
+	}
+	for (i = psStatement->iFirst + 2; i < psStatement->iLast - 1; i++)
+	{
+		iToken = psBody->maiTokens.GetValue((size)i);
+		iKind = iToken & CPP_BODY_TOKEN_KIND_MASK;
+		if (((i - psStatement->iFirst) % 2) == 0)
+		{
+			if ((iKind != CPPBT_String) && (iKind != CPPBT_Number) && (iKind != CPPBT_Character))
+			{
+				return false;
+			}
+		}
+		else if ((iKind != CPPBT_Fixed) || (StringCompare(mpcBodies->GetText(iToken), ",") != 0))
+		{
+			return false;
+		}
+	}
+	return ((psStatement->iLast - 1 - psStatement->iFirst) % 2) == 1;
 }
 
 

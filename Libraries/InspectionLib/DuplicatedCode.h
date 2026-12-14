@@ -108,6 +108,7 @@ protected:
 	void			AppendPlace(CAnalysis* pcAnalysis, SDuplicatePlace* psPlace, CChars* pszDest);
 	int32			CountStatements(SDuplicatePlace* psPlace);
 	bool			IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
+	bool			IsLiteralCall(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
 	int32			CountMeaningfulTokens(SCPPIndexBody* psBody);
 	void			SortPlaces(CAnalysis* pcAnalysis, CArrayDuplicatePlaces* pasPlaces);
 	int				ComparePlaces(CAnalysis* pcAnalysis, SDuplicatePlace* psLeft, SDuplicatePlace* psRight);

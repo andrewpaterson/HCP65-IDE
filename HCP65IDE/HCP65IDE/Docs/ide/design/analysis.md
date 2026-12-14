@@ -176,8 +176,10 @@ The check:
 5. A finding at each place names the first other place in order of file and line, and how many more there are.
 
 Boilerplate is a declaration that sets nothing (`CChars sz;`) or a call with no arguments of a local's function
-(`sz.Init();`, `sz.Kill();`): once locals are renamed every function's is alike.  It doesn't start a run or count
-towards its six statements or a body's 30 tokens.  A literal may be another of its kind, as Find Duplicates' option
+(`sz.Init();`, `sz.Kill();`): once locals are renamed every function's is alike.  While literals are free, so is a call
+given literals only ([`CDuplicatedCode::IsLiteralCall`]: `printf("...\n");`): a usage text's lines are then any usage
+text's (ExistingFacilitiesPlan.txt step 6, the commit hook's first runs).  It doesn't start a run or count towards its
+six statements or a body's 30 tokens.  A literal may be another of its kind, as Find Duplicates' option
 lets it (my decision, question 2, 2026-12-07), but a copy with a place in a test must have the same literals (question
 3, [`CDuplicatedCode::KeepTestsLiterals`]): a test written again with other values is how tests are written.
 [`CDuplicatedCode::SetLiteralsFree`]`(false)` wants them the same everywhere.

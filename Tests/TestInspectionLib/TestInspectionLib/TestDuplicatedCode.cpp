@@ -239,6 +239,70 @@ Analysed 1 files: 2 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A usage text's lines, calls given literals only: while literals are
+// free they are any text's, so two usages aren't copies; with literals
+// that must be the same, the same text written twice is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeLiteralCalls(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+	const char*		szSource;
+
+	szSource = "\
+int printf(const char* szFormat, ...);\n\
+void Usage(void)\n\
+{\n\
+	printf(\"tool -a <file>\\n\");\n\
+	printf(\"  Reads the file.\\n\");\n\
+	printf(\"  Writes it again.\\n\");\n\
+	printf(\"tool -b <file> <n>\\n\");\n\
+	printf(\"  Reads the file %d times.\\n\", 2);\n\
+	printf(\"  Writes nothing.\\n\");\n\
+}\n\
+void OtherUsage(void)\n\
+{\n\
+	printf(\"other -c\\n\");\n\
+	printf(\"  Counts.\\n\");\n\
+	printf(\"  Prints the count.\\n\");\n\
+	printf(\"other -d <name>\\n\");\n\
+	printf(\"  Deletes %s.\\n\", \"name\");\n\
+	printf(\"  Says so.\\n\");\n\
+}\n\
+void SameUsage(void)\n\
+{\n\
+	printf(\"tool -a <file>\\n\");\n\
+	printf(\"  Reads the file.\\n\");\n\
+	printf(\"  Writes it again.\\n\");\n\
+	printf(\"tool -b <file> <n>\\n\");\n\
+	printf(\"  Reads the file %d times.\\n\", 2);\n\
+	printf(\"  Writes nothing.\\n\");\n\
+}\n";
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", szSource);
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
+	((CDuplicatedCode*)cText.mcAnalysis.GetInspection("DuplicatedCode"))->SetLiteralsFree(false);
+	cText.Add("A.cpp", szSource);
+	AssertString("\
+A.cpp:2:1: warning: [DuplicatedCode] Usage's body is the same as SameUsage (A.cpp:20).  Keep one and call it from the others.\n\
+A.cpp:20:1: warning: [DuplicatedCode] SameUsage's body is the same as Usage (A.cpp:2).  Keep one and call it from the others.\n\
+Analysed 1 files: 2 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A //noinspection DuplicatedCode comment above one copy keeps its
 // finding out; the other's stays.
 //
@@ -290,6 +354,7 @@ void TestDuplicatedCode(void)
 	TestDuplicatedCodeWholeBodies();
 	TestDuplicatedCodeRuns();
 	TestDuplicatedCodeLiterals();
+	TestDuplicatedCodeLiteralCalls();
 	TestDuplicatedCodeSuppressed();
 
 	TestStatistics();
