@@ -19,6 +19,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/HashSetTemplate.h"
 #include "Analysis.h"
 #include "FacilityCopy.h"
@@ -316,25 +317,31 @@ const char* CFacilityCopy::FindLastScope(const char* szName)
 //////////////////////////////////////////////////////////////////////////
 bool CFacilityCopy::IsSameFolder(const char* szFirst, const char* szSecond)
 {
-	const char*	szFirstEnd;
-	const char*	szSecondEnd;
-	const char*	sz;
+	size	uiLength;
 
-	szFirstEnd = szFirst;
-	for (sz = szFirst; *sz != '\0'; sz++)
+	uiLength = GetFolderLength(szFirst);
+	return (uiLength == GetFolderLength(szSecond)) && (strncmp(szFirst, szSecond, uiLength) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The length of szFileName up to its last separator ('/' or '\\', on
+// every platform: an index's names may have either), 0 if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CFacilityCopy::GetFolderLength(const char* szFileName)
+{
+	size	i;
+	size	uiLength;
+
+	uiLength = 0;
+	for (i = 0; szFileName[i] != '\0'; i++)
 	{
-		if ((*sz == '/') || (*sz == '\\'))
+		if (IsPathSeparator(szFileName[i]))
 		{
-			szFirstEnd = sz;
+			uiLength = i;
 		}
 	}
-	szSecondEnd = szSecond;
-	for (sz = szSecond; *sz != '\0'; sz++)
-	{
-		if ((*sz == '/') || (*sz == '\\'))
-		{
-			szSecondEnd = sz;
-		}
-	}
-	return ((szFirstEnd - szFirst) == (szSecondEnd - szSecond)) && (strncmp(szFirst, szSecond, (size)(szFirstEnd - szFirst)) == 0);
+	return uiLength;
 }

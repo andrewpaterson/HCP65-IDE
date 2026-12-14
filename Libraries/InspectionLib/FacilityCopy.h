@@ -45,6 +45,7 @@ public:
 	static void		GetPlainName(const char* szName, CChars* pszDest);
 	static bool		IsSibling(CCPPIndex* pcIndex, SCPPIndexBody* psBody, SCPPIndexBody* psFacility);
 	static bool		IsSameFolder(const char* szFirst, const char* szSecond);
+	static size		GetFolderLength(const char* szFileName);
 	static const char*	FindLastScope(const char* szName);
 
 protected:
