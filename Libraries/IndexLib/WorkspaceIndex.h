@@ -144,7 +144,9 @@ struct SWorkspaceResolvers
 
 //The C++ of a workspace's solutions as their build configuration compiles it: each file preprocessed and parsed with
 //its project's include directories and defines, as MSVC would see them, and an index (CCPPIndex) of every name the
-//projects' .cpp and .c files declare and use, built on worker threads (StartIndexing).  Projects are the workspace's,
+//projects' .cpp and .c files declare and use, built on worker threads (StartIndexing), and then of each header a project
+//lists that none of them included, read as a unit of its own (a class nothing uses yet is still in the index, and on the
+//website a reference can name it).  Projects are the workspace's,
 //each once however many solutions have it.  The HCP65 IDE's code model is one (CIDECodeModel); a program without a
 //window can index a workspace with one too, the same way.
 //The projects' Markdown items are its documentation pages: once the C++ is indexed each page's references to code
@@ -175,7 +177,8 @@ protected:
 	int							miThreads;				//The worker threads StartIndexing runs (SetThreads).
 	CArrayTemplatePtr<CCPP65UnitWorkspace>	mapcUnitWorkspaces;	//Those no index thread is parsing a unit with (TakeUnitWorkspace), with mcUnitWorkspacesMutex.
 	CMutex						mcUnitWorkspacesMutex;
-	CArrayWorkspaceIndexJobs	mapsJobs;				//Made and freed on the thread that starts and stops the indexing, never while a job runs.
+	CArrayWorkspaceIndexJobs	mapsJobs;				//Made and freed on the thread that starts and stops the indexing, but the headers' jobs added
+	bool						mbHeadersQueued;		//by the last unit's thread (AddUnincludedHeaders, with mcIndexMutex held alone; mbHeadersQueued).
 	size						muiIndexings;			//How many times the index has been started (StartIndexing).
 	CHashMapString<int32>		mcIncluders;			//A file to the first indexed unit that included it (the job's index).
 	CArrayChars					maszUnparsed;			//The units whose last parse had errors, by full path (with mcUnparsedMutex): no
@@ -321,10 +324,13 @@ protected:
 	void					StopResolving(SWorkspaceResolvers* psResolvers);
 	void					AddPagePlaces(CCPPIndexUnit* pcUnit, const char* szPage, SPageReference* psReference, CReferenceResolver* pcLive);
 	void					AddPagePlace(CCPPIndexUnit* pcUnit, SSymbolTableEntry* psEntry, const char* szPage, int iLine, int iColumn, int iLength);
+	size					AddHeaderJobs(void);
+	bool					AddUnincludedHeaders(void);
 };
 
 
 bool IsIndexedSourceFile(const char* szFileName);
+bool IsIndexedHeaderFile(const char* szFileName);
 bool IsSameWorkspaceFile(const char* szFileName, const char* szOther);
 
 

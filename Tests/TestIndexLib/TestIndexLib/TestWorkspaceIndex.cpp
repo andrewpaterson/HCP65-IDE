@@ -19,6 +19,7 @@
 #define TEST_WORKSPACE_INDEX_NO_RUNTIME	"Input" _FS_ "Runtime" _FS_ "NoRuntime.sln"
 #define TEST_WORKSPACE_INDEX_THREAD_MARKS	"Input" _FS_ "ThreadMarks" _FS_ "ThreadMarks.sln"
 #define TEST_WORKSPACE_INDEX_TYPEDEFS		"Input" _FS_ "Typedefs" _FS_ "Typedefs.sln"
+#define TEST_WORKSPACE_INDEX_UNINCLUDED	"Input" _FS_ "Unincluded" _FS_ "Unincluded.sln"
 #define TEST_WORKSPACE_INDEX_SYSTEM_ROOT	"HCP65_IDE_SYSTEM_ROOT"
 
 
@@ -512,6 +513,7 @@ void TestWorkspaceIndexRuntime(void)
 	AssertNotNull(cIndex.GetIndex()->FindSymbol("SFromRows"));
 	AssertNotNull(cIndex.GetIndex()->FindSymbol("SSharedByRuntime"));
 	AssertNotNull(cIndex.GetIndex()->FindSymbol("UsesRows(SFromRows*, SSharedByRuntime*)"));
+	AssertTrue(TestWorkspaceIndexHasPlaceIn(cIndex.GetIndex(), "SFromRows", "Program.cpp"));
 
 	AssertFalse(TestWorkspaceIndexWarnsStringToPointer(&cIndex, "Program.cpp"));
 	AssertTrue(TestWorkspaceIndexWarnsStringToPointer(&cIndex, "Own.cpp"));
@@ -529,7 +531,66 @@ void TestWorkspaceIndexRuntime(void)
 	cIndex.TakeIndexingProblems(&aszProblems);
 	AssertTrue(aszProblems.NumElements() > 0);
 	aszProblems.Kill();
-	AssertNull(cIndex.GetIndex()->FindSymbol("SFromRows"));
+	//Libc65's header is indexed as its project's own (no unit included it), but Program.cpp's use isn't a place of it.
+	AssertNotNull(cIndex.GetIndex()->FindSymbol("SFromRows"));
+	AssertFalse(TestWorkspaceIndexHasPlaceIn(cIndex.GetIndex(), "SFromRows", "Program.cpp"));
+	cIndex.Kill();
+	cWorkspace.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A header the project lists that no unit includes is indexed as a unit
+// of its own once the units are: Used.cpp, then Unused.h (Used.h, which
+// Used.cpp includes, isn't one).  Unused.h is its own includer, and what
+// it includes is still Used.cpp's.  Indexed again, the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWorkspaceIndexUnincluded(void)
+{
+	CBuildWorkspace		cWorkspace;
+	CWorkspaceIndex		cIndex;
+	CCPPIndex*			pcIndex;
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psDefinition;
+	CChars				szUnit;
+	size				uiIndexed;
+	size				uiToIndex;
+	size				uiProject;
+	int					iRound;
+
+	cWorkspace.Init();
+	AssertTrue(cWorkspace.Open(TEST_WORKSPACE_INDEX_UNINCLUDED));
+	cIndex.Init(&cWorkspace);
+	for (iRound = 0; iRound < 2; iRound++)
+	{
+		cIndex.StartIndexing();
+		cIndex.WaitForIndexing();
+
+		cIndex.GetIndexingProgress(&uiIndexed, &uiToIndex);
+		AssertSize(2, uiToIndex);
+		AssertSize(2, uiIndexed);
+		AssertFalse(cIndex.IsIndexing());
+
+		pcIndex = cIndex.GetIndex();
+		AssertNotNull(pcIndex->FindSymbol("CUnused"));
+		AssertNotNull(pcIndex->FindSymbol("CUnused::Count()"));
+		AssertNotNull(pcIndex->FindSymbol("CUnused::mcUsed"));
+		AssertTrue(TestWorkspaceIndexHasPlaceIn(pcIndex, "CUsed", "Unused.h"));
+
+		szUnit.Init();
+		pcSymbol = pcIndex->FindSymbol("CUnused");
+		psDefinition = pcSymbol ? pcSymbol->GetDefinition() : NULL;
+		AssertNotNull(psDefinition);
+		AssertTrue(psDefinition && cIndex.GetIncluder(pcIndex->GetFileName(psDefinition->uiFile), &uiProject, &szUnit));
+		AssertTrue(szUnit.EndsWith("Unused.h"));
+		psDefinition = pcIndex->FindSymbol("CUsed")->GetDefinition();
+		AssertNotNull(psDefinition);
+		AssertTrue(cIndex.GetIncluder(pcIndex->GetFileName(psDefinition->uiFile), &uiProject, &szUnit));
+		AssertTrue(szUnit.EndsWith("Used.cpp"));
+		szUnit.Kill();
+	}
 	cIndex.Kill();
 	cWorkspace.Kill();
 }
@@ -1017,6 +1078,7 @@ void TestWorkspaceIndex(void)
 
 	TestWorkspaceIndexSourceFiles();
 	TestWorkspaceIndexSample();
+	TestWorkspaceIndexUnincluded();
 	TestWorkspaceIndexThreadMarks();
 	TestWorkspaceIndexProgressWhileHeld();
 	TestWorkspaceIndexConfiguration();

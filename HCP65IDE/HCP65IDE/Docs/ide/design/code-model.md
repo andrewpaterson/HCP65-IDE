@@ -294,7 +294,10 @@ the skipped text as it was written `#!case TestCppParserErrorRecovery`.  The res
 - **The files.**  Every `ClCompile` item that is C or C++ ([`IsIndexedSourceFile`]; an HCP65 project's `.asm` items
   aren't), each a job on 12 worker threads.  Headers are indexed through the units that include them, their
   preprocessed output kept for all the units in one [`CPPHeaderCache`].  The first unit to index a header is its
-  includer ([`CWorkspaceIndex::GetIncluder`]): an edited header is parsed in that unit.
+  includer ([`CWorkspaceIndex::GetIncluder`]): an edited header is parsed in that unit.  Once every unit is indexed,
+  each `ClInclude` header that none included is indexed as a unit of its own, and is its own includer
+  ([`CWorkspaceIndex::AddUnincludedHeaders`], [`IsIndexedHeaderFile`]): a class nothing uses yet, a template only
+  a test instantiates, is still in the index, so Navigate, Find Usages and the website's references to code see it.
 - **Problems.**  What a unit couldn't include is kept once and shown on the Indexing tab ([`CIDEIndexing`]), with
   the time the whole index took.
 

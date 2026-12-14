@@ -298,7 +298,8 @@ void CParsedUnit::AddHeaderText(CHeaderFile* pcHeader, const char* szText)
 //
 // Whether a file is C or C++ to be indexed, by its extension whatever its
 // case: a project's .asm files are compiled too, its headers come in
-// through the units that include them.
+// through the units that include them (or as units of their own when
+// none does: IsIndexedHeaderFile).
 //
 //////////////////////////////////////////////////////////////////////////
 bool IsIndexedSourceFile(const char* szFileName)
@@ -307,6 +308,21 @@ bool IsIndexedSourceFile(const char* szFileName)
 
 	szName.Fake(szFileName);
 	return szName.EndsWithIgnoreCase(".cpp") || szName.EndsWithIgnoreCase(".cc") || szName.EndsWithIgnoreCase(".cxx") || szName.EndsWithIgnoreCase(".c");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file is a header to be indexed as a unit of its own when no
+// unit includes it, by its extension whatever its case.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsIndexedHeaderFile(const char* szFileName)
+{
+	CChars	szName;
+
+	szName.Fake(szFileName);
+	return szName.EndsWithIgnoreCase(".h") || szName.EndsWithIgnoreCase(".hpp") || szName.EndsWithIgnoreCase(".hxx") || szName.EndsWithIgnoreCase(".hh");
 }
 
 
@@ -380,6 +396,7 @@ void CWorkspaceIndex::Init(CBuildWorkspace* pcWorkspace)
 	mbJobs = false;
 	miThreads = WORKSPACE_INDEX_THREADS;
 	mapsJobs.Init();
+	mbHeadersQueued = false;
 	mapcUnitWorkspaces.Init();
 	mcUnitWorkspacesMutex.Init();
 	muiIndexings = 0;
@@ -995,6 +1012,7 @@ void CWorkspaceIndex::StartIndexing(void)
 	CVcxItem*			pcItem;
 	SWorkspaceIndexJob*	psJob;
 	CChars				szMkdocsFile;
+	size				uiJobs;
 
 	KillJobs();
 	mcIndexMutex.Lock();
@@ -1057,6 +1075,15 @@ void CWorkspaceIndex::StartIndexing(void)
 		}
 	}
 
+	//With no unit nothing includes the projects' headers: they are the units.  Otherwise the last unit indexed adds the
+	//headers none included (AddUnincludedHeaders).
+	mbHeadersQueued = false;
+	if (mapsJobs.NumElements() == 0)
+	{
+		AddHeaderJobs();
+		mbHeadersQueued = true;
+	}
+
 	//With no C++ to index only the pages are.
 	if (mapsJobs.NumElements() == 0)
 	{
@@ -1067,15 +1094,112 @@ void CWorkspaceIndex::StartIndexing(void)
 		mcCountsMutex.Unlock();
 	}
 
+	//The jobs made here: the last of them to finish may add the headers' to mapsJobs, and runs those itself.
+	uiJobs = mapsJobs.NumElements();
 	mcCountsMutex.Lock();
-	muiToIndex = mapsJobs.NumElements();
+	muiToIndex = uiJobs;
 	mcCountsMutex.Unlock();
 	mcJobs.Init(miThreads);
 	mbJobs = true;
-	for (i = 0; i < mapsJobs.NumElements(); i++)
+	for (i = 0; i < uiJobs; i++)
 	{
 		mcJobs.Run(&WorkspaceIndexJob, mapsJobs.GetPtr(i));
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds a job for each header a project lists (its ClInclude items) that
+// no indexed unit included, to mapsJobs; how many.  Call it with
+// mcIndexMutex held alone, or before any job runs.
+//
+//////////////////////////////////////////////////////////////////////////
+size CWorkspaceIndex::AddHeaderJobs(void)
+{
+	size				i;
+	size				j;
+	size				uiAdded;
+	CVcxProject*		pcProject;
+	CVcxItem*			pcItem;
+	SWorkspaceIndexJob*	psJob;
+	bool				bAdded;
+
+	uiAdded = 0;
+	for (i = 0; i < mpcWorkspace->NumProjects(); i++)
+	{
+		pcProject = mpcWorkspace->GetSolutionProject(i)->GetProject();
+		if (pcProject == NULL)
+		{
+			continue;
+		}
+		for (j = 0; j < pcProject->NumItems(); j++)
+		{
+			pcItem = pcProject->GetItem(j);
+			if (pcItem->GetType() != VIT_ClInclude)
+			{
+				continue;
+			}
+			psJob = NewMalloc<SWorkspaceIndexJob>();
+			psJob->szFileName.Init();
+			pcProject->GetFullPath(pcItem, &psJob->szFileName);
+
+			//Included by a unit (its names are in the index), or listed by two projects: the first's job is the one.
+			if (!IsIndexedHeaderFile(psJob->szFileName.Text()) || (mcIncluders.Get(psJob->szFileName.Text()) != NULL))
+			{
+				psJob->szFileName.Kill();
+				SafeFree(psJob);
+				continue;
+			}
+			psJob->pcIndex = this;
+			psJob->uiIndex = mapsJobs.NumElements();
+			psJob->uiProject = i;
+			mapsJobs.Add(psJob);
+			*mcIncluders.FindOrAdd(psJob->szFileName.Text(), psJob->szFileName.Length(), &bAdded) = (int32)psJob->uiIndex;
+			uiAdded++;
+		}
+	}
+	return uiAdded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On the last unit's thread, once every unit is indexed: the headers no
+// unit included are added as units of their own and run (the last of
+// them resolves the pages).  False if there are none, or they were added
+// already: then the pages are this thread's to resolve.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWorkspaceIndex::AddUnincludedHeaders(void)
+{
+	size	uiFirst;
+	size	uiAdded;
+	size	i;
+
+	if (mbHeadersQueued)
+	{
+		return false;
+	}
+	mbHeadersQueued = true;
+
+	mcIndexMutex.Lock();
+	uiFirst = mapsJobs.NumElements();
+	uiAdded = AddHeaderJobs();
+	mcIndexMutex.Unlock();
+	if (uiAdded == 0)
+	{
+		return false;
+	}
+
+	mcCountsMutex.Lock();
+	muiToIndex += uiAdded;
+	mcCountsMutex.Unlock();
+	for (i = uiFirst; i < uiFirst + uiAdded; i++)
+	{
+		mcJobs.Run(&WorkspaceIndexJob, mapsJobs.GetPtr(i));
+	}
+	return true;
 }
 
 
@@ -1325,7 +1449,8 @@ void CWorkspaceIndex::IndexUnit(SWorkspaceIndexJob* psJob)
 
 	//The last unit's thread resolves the pages' references, with all the C++ indexed.  Every thread has given its
 	//workspace back by now (before it counted its unit), and their memory isn't kept while nothing is indexed.
-	if (bLast)
+	//The last unit's thread first adds the headers no unit included; then the last of those resolves the pages.
+	if (bLast && !AddUnincludedHeaders())
 	{
 		KillUnitWorkspaces();
 		IndexPages();
