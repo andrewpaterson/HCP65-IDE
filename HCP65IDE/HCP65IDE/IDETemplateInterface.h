@@ -45,26 +45,39 @@ struct SIDECaretContext;
 #define IDE_INTERFACE_CLASS		1	//An abstract class before the template, the members pure virtual.
 
 
+//A member a template needs of one of its type parameters.
+struct SIDETemplateMember
+{
+	CChars	szParameter;	//The parameter it is needed of.
+	CChars	szName;
+	int		iCalled;		//Whether it is called (a function), and with how many arguments plus one, 0 if it isn't.
+	CChars	szDeclaration;	//How one of the classes the template is used with declares it ("void	Init(void);"); empty
+							//where no instance of the template says.
+	bool	bFunction;		//Whether that declaration is a function's.
+	CChars	szKey;			//The symbol that declaration is of (empty where there is none): its class is one the template
+							//is used with.
+
+	void	Init(const char* szNeededOf, const char* szMember, int iCalls, const char* szDeclared, bool bIsFunction, const char* szSymbol);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SIDETemplateMember>	CArrayIDETemplateMembers;
+
+
 //What a template's body needs of its arguments: for the template the caret is in, each member it names through a
 //value whose type is one of its type parameters (mp->Init(), cItem.miCount) or by the parameter's own name
-//(M::Count).  The parallel arrays have one entry for each member, in the order the template first names them.
+//(M::Count), in the order the template first names them.
 struct SIDETemplateInterface
 {
 	bool		bPossible;
 	CChars		szWhyNot;
 	CChars		szFileName;			//The file the template is in.
 	CChars		szTemplate;			//Its name: "CHolder".
-	CArrayChars	aszParameters;		//Its type parameters' names.
-	CArrayChars	aszMemberParameters;	//The parameter each member is needed of,
-	CArrayChars	aszMemberNames;		//its name,
-	CArrayInt	aiMemberCalled;		//whether it is called (a function), and with how many arguments plus one, 0 if it isn't,
-	CArrayChars	aszMemberDeclarations;	//and how one of the classes the template is used with declares it ("void	Init(void);");
-										//empty where no instance of the template says.
-	CArrayInt	aiMemberFunctions;	//Whether that declaration is a function's.
-	CArrayChars	aszMemberKeys;		//The symbol that declaration is of (empty where there is none): its class is one the
-									//template is used with.
-	size		uiAt;				//Where the template's line starts, in the file's text.
-	CChars		szIndent;			//Its indentation.
+	CArrayChars					aszParameters;	//Its type parameters' names.
+	CArrayIDETemplateMembers	asMembers;		//The members it needs of them.
+	size						uiAt;			//Where the template's line starts, in the file's text.
+	CChars						szIndent;		//Its indentation.
 
 	void	Init(void);
 	void	Kill(void);

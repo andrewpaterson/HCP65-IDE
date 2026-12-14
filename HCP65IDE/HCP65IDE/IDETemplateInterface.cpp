@@ -39,6 +39,34 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SIDETemplateMember::Init(const char* szNeededOf, const char* szMember, int iCalls, const char* szDeclared, bool bIsFunction, const char* szSymbol)
+{
+	szParameter.Init(szNeededOf);
+	szName.Init(szMember);
+	iCalled = iCalls;
+	szDeclaration.Init(szDeclared);
+	bFunction = bIsFunction;
+	szKey.Init(szSymbol);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDETemplateMember::Kill(void)
+{
+	szKey.Kill();
+	szDeclaration.Kill();
+	szName.Kill();
+	szParameter.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void SIDETemplateInterface::Init(void)
 {
 	bPossible = false;
@@ -46,12 +74,7 @@ void SIDETemplateInterface::Init(void)
 	szFileName.Init();
 	szTemplate.Init();
 	aszParameters.Init();
-	aszMemberParameters.Init();
-	aszMemberNames.Init();
-	aiMemberCalled.Init();
-	aszMemberDeclarations.Init();
-	aiMemberFunctions.Init();
-	aszMemberKeys.Init();
+	asMembers.Init();
 	uiAt = 0;
 	szIndent.Init();
 }
@@ -63,13 +86,14 @@ void SIDETemplateInterface::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDETemplateInterface::Kill(void)
 {
+	size	i;
+
 	szIndent.Kill();
-	aszMemberKeys.Kill();
-	aiMemberFunctions.Kill();
-	aszMemberDeclarations.Kill();
-	aiMemberCalled.Kill();
-	aszMemberNames.Kill();
-	aszMemberParameters.Kill();
+	for (i = 0; i < asMembers.NumElements(); i++)
+	{
+		asMembers.Get(i)->Kill();
+	}
+	asMembers.Kill();
 	aszParameters.Kill();
 	szTemplate.Kill();
 	szFileName.Kill();
@@ -435,9 +459,9 @@ void CIDETemplateInterface::AddMember(SIDETemplateInterface* psDest, const char*
 	size	i;
 	bool	bFunction;
 
-	for (i = 0; i < psDest->aszMemberNames.NumElements(); i++)
+	for (i = 0; i < psDest->asMembers.NumElements(); i++)
 	{
-		if (psDest->aszMemberNames.Get(i)->Equals(szName) && psDest->aszMemberParameters.Get(i)->Equals(szParameter) && (psDest->aiMemberCalled.GetValue(i) == iCalled))
+		if (psDest->asMembers.Get(i)->szName.Equals(szName) && psDest->asMembers.Get(i)->szParameter.Equals(szParameter) && (psDest->asMembers.Get(i)->iCalled == iCalled))
 		{
 			return;
 		}
@@ -450,12 +474,7 @@ void CIDETemplateInterface::AddMember(SIDETemplateInterface* psDest, const char*
 		szDeclaration.Clear();
 		szKey.Clear();
 	}
-	psDest->aszMemberParameters.Add(szParameter);
-	psDest->aszMemberNames.Add(szName);
-	psDest->aiMemberCalled.Add(iCalled);
-	psDest->aszMemberDeclarations.Add(szDeclaration.Text());
-	psDest->aiMemberFunctions.Add(bFunction ? 1 : 0);
-	psDest->aszMemberKeys.Add(szKey.Text());
+	psDest->asMembers.Add()->Init(szParameter, szName, iCalled, szDeclaration.Text(), bFunction, szKey.Text());
 	szKey.Kill();
 	szDeclaration.Kill();
 }
@@ -628,7 +647,7 @@ bool CIDETemplateInterface::FindInterface(SIDETemplateInterface* psDest)
 		aszLocal.Kill();
 	}
 	cUnit.Kill();
-	if (psDest->aszMemberNames.NumElements() == 0)
+	if (psDest->asMembers.NumElements() == 0)
 	{
 		Refuse(psDest, "its body names no member of its parameters");
 	}
@@ -646,16 +665,16 @@ void CIDETemplateInterface::AppendMember(SIDETemplateInterface* psInterface, siz
 {
 	int	i;
 
-	if (!psInterface->aszMemberDeclarations.Get(uiMember)->Empty())
+	if (!psInterface->asMembers.Get(uiMember)->szDeclaration.Empty())
 	{
-		pszDest->Append(psInterface->aszMemberDeclarations.GetText(uiMember));
+		pszDest->Append(psInterface->asMembers.Get(uiMember)->szDeclaration.Text());
 		return;
 	}
-	pszDest->Append(psInterface->aszMemberNames.GetText(uiMember));
-	if (psInterface->aiMemberCalled.GetValue(uiMember) > 0)
+	pszDest->Append(psInterface->asMembers.Get(uiMember)->szName.Text());
+	if (psInterface->asMembers.Get(uiMember)->iCalled > 0)
 	{
 		pszDest->Append('(');
-		for (i = 1; i < psInterface->aiMemberCalled.GetValue(uiMember); i++)
+		for (i = 1; i < psInterface->asMembers.Get(uiMember)->iCalled; i++)
 		{
 			pszDest->Append((i > 1) ? ", ?" : "?");
 		}
@@ -680,9 +699,9 @@ void CIDETemplateInterface::AppendAligned(SIDETemplateInterface* psInterface, si
 
 	//The column: past the longest type, at the next tab stop.
 	uiColumn = 0;
-	for (i = 0; i < psInterface->aszMemberNames.NumElements(); i++)
+	for (i = 0; i < psInterface->asMembers.NumElements(); i++)
 	{
-		uiTab = psInterface->aszMemberDeclarations.Get(i)->Find('\t');
+		uiTab = psInterface->asMembers.Get(i)->szDeclaration.Find('\t');
 		if (uiTab != ARRAY_ELEMENT_NOT_FOUND)
 		{
 			uiLength = strlen(szBefore) + uiTab;
@@ -693,7 +712,7 @@ void CIDETemplateInterface::AppendAligned(SIDETemplateInterface* psInterface, si
 	AppendMember(psInterface, uiMember, &szMember);
 	uiTab = szMember.Find('\t');
 	pszDest->Append(szBefore);
-	if ((uiTab == ARRAY_ELEMENT_NOT_FOUND) || psInterface->aszMemberDeclarations.Get(uiMember)->Empty())
+	if ((uiTab == ARRAY_ELEMENT_NOT_FOUND) || psInterface->asMembers.Get(uiMember)->szDeclaration.Empty())
 	{
 		pszDest->Append(szMember);
 	}
@@ -727,17 +746,17 @@ const char* CIDETemplateInterface::GetProblem(SIDETemplateInterface* psInterface
 	{
 		return NULL;
 	}
-	for (i = 0; i < psInterface->aszMemberNames.NumElements(); i++)
+	for (i = 0; i < psInterface->asMembers.NumElements(); i++)
 	{
-		if (!psInterface->aszMemberParameters.Get(i)->Equals(psInterface->aszMemberParameters.GetText(0)))
+		if (!psInterface->asMembers.Get(i)->szParameter.Equals(psInterface->asMembers.Get(0)->szParameter.Text()))
 		{
 			return "A class is one parameter's: the template needs members of more than one.";
 		}
-		if (psInterface->aszMemberDeclarations.Get(i)->Empty())
+		if (psInterface->asMembers.Get(i)->szDeclaration.Empty())
 		{
 			return "A class needs each member's declaration: no class the template is used with says how one is declared.";
 		}
-		if (psInterface->aiMemberFunctions.GetValue(i) == 0)
+		if (!psInterface->asMembers.Get(i)->bFunction)
 		{
 			return "A class can ask for functions only: the template needs a data member.";
 		}
@@ -793,9 +812,9 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 		for (i = 0; bResult && (i < psInterface->aszParameters.NumElements()); i++)
 		{
 			aszMembers.Init();
-			for (j = 0; j < psInterface->aszMemberNames.NumElements(); j++)
+			for (j = 0; j < psInterface->asMembers.NumElements(); j++)
 			{
-				if (psInterface->aszMemberParameters.Get(j)->Equals(psInterface->aszParameters.GetText(i)))
+				if (psInterface->asMembers.Get(j)->szParameter.Equals(psInterface->aszParameters.GetText(i)))
 				{
 					szMember.Init();
 					AppendAligned(psInterface, j, "", &szMember);
@@ -829,7 +848,7 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 	{
 		szBlock.Init(psInterface->szIndent);
 		szBlock.Append("class ")->Append(szName)->Append('\n')->Append(psInterface->szIndent)->Append("{\n")->Append(psInterface->szIndent)->Append("public:\n");
-		for (j = 0; j < psInterface->aszMemberNames.NumElements(); j++)
+		for (j = 0; j < psInterface->asMembers.NumElements(); j++)
 		{
 			szBlock.Append(psInterface->szIndent)->Append('\t');
 			AppendAligned(psInterface, j, "virtual ", &szBlock);
@@ -838,7 +857,7 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 		szBlock.Append(psInterface->szIndent)->Append("};\n\n\n");
 		cFiles.GetEdits(psInterface->szFileName.Text())->Insert(FindIDECommentStart(szText, psInterface->uiAt), szBlock.Text());
 		szBlock.Kill();
-		szMessage.Append("Wrote what ")->Append(psInterface->szTemplate)->Append(" needs of ")->Append(psInterface->aszMemberParameters.GetText(0))->Append(" as the class ")->Append(szName)->Append(": ");
+		szMessage.Append("Wrote what ")->Append(psInterface->szTemplate)->Append(" needs of ")->Append(psInterface->asMembers.Get(0)->szParameter.Text())->Append(" as the class ")->Append(szName)->Append(": ");
 		if (bDerive)
 		{
 			aszClasses.Init();
@@ -873,7 +892,7 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 	if (bResult)
 	{
 		cFiles.Apply();
-		i = psInterface->aszMemberNames.NumElements();
+		i = psInterface->asMembers.NumElements();
 		AppendIDECount(&szMessage, i, " member", " members");
 		if (!szDerived.Empty())
 		{
@@ -917,10 +936,10 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 	bool					bBases;
 
 	pcModel = mpcContent->GetCodeModel();
-	for (i = 0; i < psInterface->aszMemberKeys.NumElements(); i++)
+	for (i = 0; i < psInterface->asMembers.NumElements(); i++)
 	{
 		szScope.Init();
-		GetIDESymbolScope(psInterface->aszMemberKeys.GetText(i), &szScope);
+		GetIDESymbolScope(psInterface->asMembers.Get(i)->szKey.Text(), &szScope);
 		if (!szScope.Empty())
 		{
 			paszClasses->AddIfUnique(szScope.Text());
@@ -973,11 +992,11 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 	}
 
 	//Its functions in each class, marked override.
-	for (i = 0; bResult && (i < psInterface->aszMemberKeys.NumElements()); i++)
+	for (i = 0; bResult && (i < psInterface->asMembers.NumElements()); i++)
 	{
-		if (!psInterface->aszMemberKeys.Get(i)->Empty())
+		if (!psInterface->asMembers.Get(i)->szKey.Empty())
 		{
-			mpcContent->GetMoveMembers()->MarkOverride(psInterface->aszMemberKeys.GetText(i), pcFiles);
+			mpcContent->GetMoveMembers()->MarkOverride(psInterface->asMembers.Get(i)->szKey.Text(), pcFiles);
 		}
 	}
 	mpcContent->GetMoveMembers()->KillUnits();
@@ -1003,10 +1022,10 @@ char* CIDETemplateInterface::PrintInterface(SIDETemplateInterface* psInterface, 
 		pszDest->Append(" has none: ")->Append(psInterface->szWhyNot)->Append('\n');
 		return pszDest->Text();
 	}
-	AppendIDECount(pszDest->Append(", "), psInterface->aszMemberNames.NumElements(), " member\n", " members\n");
-	for (i = 0; i < psInterface->aszMemberNames.NumElements(); i++)
+	AppendIDECount(pszDest->Append(", "), psInterface->asMembers.NumElements(), " member\n", " members\n");
+	for (i = 0; i < psInterface->asMembers.NumElements(); i++)
 	{
-		pszDest->Append("  ")->Append(psInterface->aszMemberParameters.GetText(i))->Append(": ");
+		pszDest->Append("  ")->Append(psInterface->asMembers.Get(i)->szParameter.Text())->Append(": ");
 		AppendMember(psInterface, i, pszDest);
 		pszDest->Append('\n');
 	}
@@ -1068,13 +1087,13 @@ bool CIDETemplateInterface::Show(void)
 	szText.Append(sInterface.szTemplate)->Append(" Needs of Its Parameters");
 	OMallocHeld<CDialog>(mpDialog, mpcContent->GetWindow(), mpcContent->GetDialogLook(), szText.Text());
 	szText.Kill();
-	for (i = 0; i < sInterface.aszMemberNames.NumElements(); i++)
+	for (i = 0; i < sInterface.asMembers.NumElements(); i++)
 	{
 		szText.Init();
 		AppendMember(&sInterface, i, &szText);
 		szText.Replace("\t", " ");
 		pLabel = mpDialog->GetForm()->CreateLabel(szText.Text(), false);
-		szText.Set(sInterface.aszMemberParameters.GetText(i));
+		szText.Set(sInterface.asMembers.Get(i)->szParameter.Text());
 		szText.Append(":");
 		mpDialog->AddEditor(szText.Text(), pLabel);
 		szText.Kill();
