@@ -1876,8 +1876,8 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 	SIDEIncludeUse*	psUse;
 	CChars			szAdded;
 	CChars			szName;
-	const			char*		szSemicolon;
-	const			char*		szLineEnd;
+	const char*		szSemicolon;
+	const char*		szLineEnd;
 	size			uiPlace;
 	size			uiAfter;
 	size			uiWord;
@@ -2361,8 +2361,8 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 	CChars				szNew;
 	CChars				szUnitNew;
 	CChars				szOld;
-	const				char*		szUnit;
-	const				char*		szUnitText;
+	const char*			szUnit;
+	const char*			szUnitText;
 	CArrayChars			aszErrors;
 	CArrayChars			aszBefore;
 	CArrayChars			aszFiles;
@@ -2568,9 +2568,9 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	CChars					szMessage;
 	CChars					szName;
 	CChars					szLine;
-	const					char*		szText;
-	const					char*		szOther;
-	const					char*		szDependant;
+	const char*				szText;
+	const char*				szOther;
+	const char*				szDependant;
 	size					uiRemoved;
 	size					uiForward;
 	size					uiNeeded;
