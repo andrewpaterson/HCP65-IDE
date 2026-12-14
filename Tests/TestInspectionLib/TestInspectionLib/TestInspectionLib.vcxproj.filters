@@ -105,6 +105,9 @@
     <ClCompile Include="TestHandLoop.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestWordInList.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestInconsistentDeclarationParameterName.cpp">
       <Filter>Source</Filter>
     </ClCompile>

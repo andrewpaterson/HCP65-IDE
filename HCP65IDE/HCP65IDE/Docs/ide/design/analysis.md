@@ -44,6 +44,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CRepeatedExpression`] | A statement, or two, written the same in several places. |
 | [`CRepeatedPattern`] | The same four calls one after another in several functions. |
 | [`CHandLoop`] | A loop written by hand where a helper does it. |
+| [`CWordInList`] | A loop looking for a text in a list of texts. |
+| [`CStatementTokens`] | A statement's tokens, its grouping parentheses left out, as the shape checks read them. |
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
@@ -790,7 +792,7 @@ The plan's loop where a project helper does it (Tran: agents write twice the loo
 [`CHandLoop`] matches each body's for and while statements of [`HAND_LOOP_MOST_TOKENS`] tokens or fewer against a
 table of shapes, each a helper's: the loop's tokens with their grouping parentheses left out (a ( after a name or a
 keyword is kept), $0 to $3 a name the same each time, ... a run of tokens with its brackets balanced
-([`CHandLoop::GatherTokens`], [`CHandLoop::Matches`]). Not tests', nor the helper's own body
+([`CStatementTokens::Gather`], [`CHandLoop::Matches`]). Not tests', nor the helper's own body
 ([`CHandLoop::IsHelper`]). One finding a loop, at it, naming the helper and its header.
 
 The table was mined first (2026-12-08, 5,475 loops of 80 tokens or fewer in HCP65-IDE and CommonLibraries, not
@@ -804,6 +806,30 @@ elements. A loop skipping spaces only, or other characters with the blanks, isn'
 Measured 2026-12-08 (Release, as NearDuplicate): 26 and 14. Of 20 read, 18 real and 2 small (an int index the
 helper's size would need casts for); the four reading digits read into int32s (one real, three small). What it found
 includes the IDE's own [`SkipIDEBlanksBack`], SkipBlanksBack written again. Review.
+
+## WordInList
+
+CommonLibraries' `ExistingFacilitiesPlan.txt` step 4a's first finding, the survey's b1: a loop looking for a text in
+a fixed list of texts, the commonest shape the survey found written again (39 in the IDE and the compiler). Its
+variants (a list ended by a NULL or counted, the index declared in the loop or not, compares written three ways, a
+return or a break, braces or none, a row's field) are too many for [`CHandLoop`]'s table, so [`CWordInList`] reads
+the loop's structure instead. Each body's for statements of 80 tokens or fewer are gathered by
+[`CStatementTokens::Gather`] with their grouping parentheses and braces left out, then [`CWordInList::MatchLoop`]
+wants `for ( i = ... ; ... ; i ++ )` (or `++ i`, or `int i =`), then one `if`, its condition a compare and nothing
+after its leaving. [`CWordInList::MatchCompare`] takes `compare ( a , b ) == 0`, `0 == compare ( a , b )` and `!
+compare ( a , b )`, the compare `StringCompare` or `strcmp`, or one ignoring letters' case; one side must be the list's
+text at the index ([`CWordInList::IsIndexed`]: `list [ i ]`, or `rows [ i ] . name` for a table) and the other must not
+use the index (two lists compared side by side aren't a look-up). Not tests', nor the helpers' own bodies. The finding
+names the helper: [`FindStringInListIgnoreCase`] for a compare ignoring case, [`FindStringInTable`] for a row's field,
+else [`FindStringInList`].
+
+The tokens can't say a row's field is a pointer: VulkanLib's HasVulkanValidation compares a layer's name, an array in
+Vulkan's struct, which [`FindStringInTable`] can't read, and is kept out with `//noinspection WordInList`.
+
+Measured 2026-12-14 (Release x64, HCP65IDE.sln and LogiCim.sln under D:/gameengine, after question 6 had changed the
+IDE's and the compiler's 45): 17 found, all real, 16 changed to the helpers (BaseLib, EmulatorDebugLib, KicadLib,
+MicroprocessorLib, WindowLib, Assembler65Lib, KicadImporterLib, LogicimLib and LogiCim) and the one above kept out.
+Review.
 
 ## InconsistentDeclarationParameterName
 

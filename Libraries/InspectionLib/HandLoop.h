@@ -23,6 +23,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "CppCompilerLib/CPPIndexBodies.h"
 #include "Inspection.h"
+#include "StatementTokens.h"
 
 
 #define HAND_LOOP_MOST_TOKENS	80	//A loop longer than this is no helper's shape.
@@ -71,7 +72,7 @@ protected:
 	CCPPIndexBodies*		mpcBodies;
 	CArrayHandLoopTokens*	mpasShapes;
 	size					muiShapes;
-	CArrayInt				maiTokens;		//The loop's, grouping parentheses left out.
+	CStatementTokens		mcTokens;		//The loop's, grouping parentheses left out.
 	int32					maiBound[HAND_LOOP_BINDINGS];
 
 public:
@@ -82,7 +83,6 @@ public:
 protected:
 	void			ReadShape(const char* szShape, CArrayHandLoopTokens* pasDest);
 	void			InspectBody(size uiBody);
-	void			GatherTokens(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
 	bool			Matches(CArrayHandLoopTokens* pasShape, size uiShape, size uiToken);
 	bool			IsHelper(SCPPIndexBody* psBody, size uiShape);
 };

@@ -91,8 +91,8 @@ EKind Arguments(const char* szArg)\n\
 }\n");
 
 	AssertString("\
-Output/StringDispatch/Kinds.cpp:7:2: note: [StringDispatch] An if-else ladder compares szName with 4 strings, each branch returning a constant: put the strings and their values in a table (a CMapStringInt, or an array of pairs) and look the value up.\n\
-Output/StringDispatch/Kinds.cpp:27:2: note: [StringDispatch] An if-else ladder compares pcName with 4 strings, each branch setting eKind to a constant: put the strings and their values in a table (a CMapStringInt, or an array of pairs) and look the value up.\n\
+Output/StringDispatch/Kinds.cpp:7:2: note: [StringDispatch] An if-else ladder compares szName with 4 strings, each branch returning a constant: put the strings and their values in a table (an array of pairs, looked up with FindStringInTable, or a CHashMapString) and look the value up.\n\
+Output/StringDispatch/Kinds.cpp:27:2: note: [StringDispatch] An if-else ladder compares pcName with 4 strings, each branch setting eKind to a constant: put the strings and their values in a table (an array of pairs, looked up with FindStringInTable, or a CHashMapString) and look the value up.\n\
 Analysed 1 files: 0 warnings, 2 for review, 0 suppressed.\n\
   StringDispatch (review): 2\n", cText.Run(&sz));
 	sz.Kill();

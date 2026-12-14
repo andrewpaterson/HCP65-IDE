@@ -20,6 +20,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
 #include "BaseLib/StringHelper.h"
+#include "CppCompilerLib/CPPNameCharacters.h"
 #include "Analysis.h"
 #include "HandLoop.h"
 
@@ -86,7 +87,7 @@ void CHandLoop::Inspect(CAnalysis* pcAnalysis)
 	{
 		ReadShape(gasHandLoopShapes[i].szShape, &mpasShapes[i]);
 	}
-	maiTokens.Init();
+	mcTokens.Init(mpcBodies);
 
 	for (i = 0; i < mpcBodies->NumBodies(); i++)
 	{
@@ -96,7 +97,7 @@ void CHandLoop::Inspect(CAnalysis* pcAnalysis)
 		}
 	}
 
-	maiTokens.Kill();
+	mcTokens.Kill();
 	for (i = 0; i < muiShapes; i++)
 	{
 		for (j = 0; j < mpasShapes[i].NumElements(); j++)
@@ -190,7 +191,7 @@ void CHandLoop::InspectBody(size uiBody)
 		{
 			continue;
 		}
-		GatherTokens(psBody, psStatement);
+		mcTokens.Gather(psBody, psStatement, true);
 		for (j = 0; j < muiShapes; j++)
 		{
 			for (k = 0; k < HAND_LOOP_BINDINGS; k++)
@@ -223,64 +224,6 @@ void CHandLoop::InspectBody(size uiBody)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The statement's tokens but its grouping parentheses: a ( after a name
-// or a keyword is kept, with its ), any other dropped with its ).
-//
-//////////////////////////////////////////////////////////////////////////
-void CHandLoop::GatherTokens(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
-{
-	CArrayInt	aiKept;
-	int32		i;
-	int32		iToken;
-	int32		iPrevious;
-	const char*	szText;
-	const char*	szPrevious;
-	char		c;
-	bool		bKept;
-
-	maiTokens.ReInit();
-	aiKept.Init();
-	iPrevious = -1;
-	for (i = psStatement->iFirst; i <= psStatement->iLast; i++)
-	{
-		iToken = psBody->maiTokens.GetValue((size)i);
-		szText = mpcBodies->GetText(iToken);
-		if (StringCompare(szText, "(") == 0)
-		{
-			bKept = false;
-			if (iPrevious != -1)
-			{
-				szPrevious = mpcBodies->GetText(iPrevious);
-				c = szPrevious[0];
-				bKept = ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_');
-				bKept = bKept && ((iPrevious & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_String) && ((iPrevious & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Character);
-			}
-			aiKept.Add(bKept ? 1 : 0);
-			if (!bKept)
-			{
-				iPrevious = iToken;
-				continue;
-			}
-		}
-		else if ((StringCompare(szText, ")") == 0) && (aiKept.NumElements() > 0))
-		{
-			bKept = aiKept.GetValue(aiKept.NumElements() - 1) != 0;
-			aiKept.RemoveTail();
-			if (!bKept)
-			{
-				iPrevious = iToken;
-				continue;
-			}
-		}
-		maiTokens.Add(iToken);
-		iPrevious = iToken;
-	}
-	aiKept.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether the shape from its token uiShape matches the loop's tokens
 // from uiToken to their end, binding its names as it goes (and undoing
 // a binding it backs out of).
@@ -297,15 +240,15 @@ bool CHandLoop::Matches(CArrayHandLoopTokens* pasShape, size uiShape, size uiTok
 
 	if (uiShape == pasShape->NumElements())
 	{
-		return uiToken == maiTokens.NumElements();
+		return uiToken == mcTokens.NumTokens();
 	}
-	if (uiToken == maiTokens.NumElements())
+	if (uiToken == mcTokens.NumTokens())
 	{
 		return false;
 	}
 
 	psShape = pasShape->Get(uiShape);
-	iToken = maiTokens.GetValue(uiToken);
+	iToken = mcTokens.GetToken(uiToken);
 	iKind = iToken & CPP_BODY_TOKEN_KIND_MASK;
 	szText = mpcBodies->GetText(iToken);
 	if (psShape->eKind == HLT_Text)
@@ -326,7 +269,7 @@ bool CHandLoop::Matches(CArrayHandLoopTokens* pasShape, size uiShape, size uiTok
 		{
 			return (maiBound[psShape->iName] == iToken) && Matches(pasShape, uiShape + 1, uiToken + 1);
 		}
-		if (!(((szText[0] >= 'a') && (szText[0] <= 'z')) || ((szText[0] >= 'A') && (szText[0] <= 'Z')) || (szText[0] == '_')))
+		if (!IsCPPNameStart(szText[0]))
 		{
 			return false;
 		}
@@ -341,9 +284,9 @@ bool CHandLoop::Matches(CArrayHandLoopTokens* pasShape, size uiShape, size uiTok
 
 	//HLT_Any: one token or more, their brackets balanced, not past a ; or a brace.
 	iDepth = 0;
-	for (uiEnd = uiToken; uiEnd < maiTokens.NumElements(); uiEnd++)
+	for (uiEnd = uiToken; uiEnd < mcTokens.NumTokens(); uiEnd++)
 	{
-		szText = mpcBodies->GetText(maiTokens.GetValue(uiEnd));
+		szText = mcTokens.GetText(uiEnd);
 		if ((StringCompare(szText, ";") == 0) || (StringCompare(szText, "{") == 0) || (StringCompare(szText, "}") == 0))
 		{
 			return false;

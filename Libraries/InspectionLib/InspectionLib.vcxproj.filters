@@ -48,6 +48,12 @@
     <ClCompile Include="HandLoop.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="StatementTokens.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="WordInList.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="InconsistentDeclarationParameterName.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -195,6 +201,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="HandLoop.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="StatementTokens.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="WordInList.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="InconsistentDeclarationParameterName.h">

@@ -39,6 +39,7 @@ void TestCloneInconsistency(void);
 void TestRepeatedExpression(void);
 void TestRepeatedPattern(void);
 void TestHandLoop(void);
+void TestWordInList(void);
 void TestInconsistentDeclarationParameterName(void);
 void TestVirtualNearMiss(void);
 void TestStaleCommentName(void);
@@ -93,6 +94,7 @@ int __cdecl main(void)
 	TestRepeatedExpression();
 	TestRepeatedPattern();
 	TestHandLoop();
+	TestWordInList();
 	TestInconsistentDeclarationParameterName();
 	TestVirtualNearMiss();
 	TestStaleCommentName();

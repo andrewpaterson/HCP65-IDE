@@ -179,7 +179,7 @@ void CStringDispatch::InspectStatement(SCPPIndexStatement* psStatement)
 			szMessage.Append(szTarget);
 			szMessage.Append(" to a constant");
 		}
-		szMessage.Append(": put the strings and their values in a table (a CMapStringInt, or an array of pairs) and look the value up.");
+		szMessage.Append(": put the strings and their values in a table (an array of pairs, looked up with FindStringInTable, or a CHashMapString) and look the value up.");
 		mpcAnalysis->AddFinding(this, mpcAnalysis->GetIndex()->GetFileName(mpsBody->uiFile), psStatement->iLine, psStatement->iColumn, szMessage.Text());
 		szMessage.Kill();
 	}
