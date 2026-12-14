@@ -747,7 +747,6 @@ bool CIDENewFile::SaveAsTemplateCommand(void)
 	CChars				szName;
 	CChars				szStatus;
 	const char*			szFile;
-	const char*			szDot;
 	bool				bResult;
 
 	pTab = mpcContent->GetDocuments()->GetActiveTab();
@@ -757,16 +756,8 @@ bool CIDENewFile::SaveAsTemplateCommand(void)
 		return false;
 	}
 	szFile = FindPathFileName(pTab->GetFileName());
-	szDot = FindPathExtension(szFile);
 	szName.Init();
-	if (szDot)
-	{
-		szName.AppendSubString(szFile, szDot);
-	}
-	else
-	{
-		szName.Append(szFile);
-	}
+	szName.AppendSubString(szFile, FindPathStemEnd(szFile));
 	pDialog = OMallocHeldByRoot<CDialog>(mpcContent->GetWindow(), mpcContent->GetDialogLook(), "Save File as Template");
 	pName = pDialog->AddTextField("Template name:", szName.Text());
 	pDialog->SetOKCaption("Save");
@@ -833,16 +824,8 @@ bool CIDENewFile::SaveAsTemplate(const char* szFileName, const char* szText, con
 	szFile = FindPathFileName(szFileName);
 	szDot = FindPathExtension(szFile);
 	szStem.Init();
-	szExtension.Init();
-	if (szDot)
-	{
-		szStem.AppendSubString(szFile, szDot);
-		szExtension.Append(szDot + 1);
-	}
-	else
-	{
-		szStem.Append(szFile);
-	}
+	szStem.AppendSubString(szFile, FindPathStemEnd(szFile));
+	szExtension.Init(szDot ? szDot + 1 : "");
 	szTemplate.Init();
 	MakeTemplateText(szText, szStem.Text(), &szTemplate, &bClass);
 	pcTemplates->Set(eScheme, ITT_Files, szName, szExtension.Text(), bClass ? "${CLASS_STEM}" : "${NAME}", "", szTemplate.Text());

@@ -154,22 +154,13 @@ void SetIDETemplateFileVariables(CIDEContent* pcContent, const char* szFileName,
 	CChars				szStem;
 	CChars				szDirectory;
 	CChars				sz;
-	SProjectProperties		sProperties;
+	SProjectProperties	sProperties;
 	const char*			szName;
-	const char*			szDot;
 	const char*			szUser;
 
 	szName = FindPathFileName(szFileName);
-	szDot = FindPathExtension(szName);
 	szStem.Init();
-	if (szDot)
-	{
-		szStem.AppendSubString(szName, szDot);
-	}
-	else
-	{
-		szStem.Append(szName);
-	}
+	szStem.AppendSubString(szName, FindPathStemEnd(szName));
 	pcDest->Set("NAME", szStem.Text());
 	pcDest->Set("FILE_NAME", szName);
 	sz.Init(szStem);

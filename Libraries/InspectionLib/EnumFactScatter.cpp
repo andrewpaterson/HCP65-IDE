@@ -334,9 +334,7 @@ bool CEnumFactScatter::IsOwnFile(const char* szEnumFile, const char* szFile)
 void CEnumFactScatter::GetBaseName(const char* szFile, CChars* pszDest)
 {
 	const char*	szStart;
-	const char*	szDot;
 
 	szStart = FindPathFileName(szFile);
-	szDot = FindPathExtension(szStart);
-	pszDest->Append(szStart, szDot ? (size)(szDot - szStart) : strlen(szStart));
+	pszDest->AppendSubString(szStart, FindPathStemEnd(szStart));
 }
