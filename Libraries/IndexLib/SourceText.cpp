@@ -421,28 +421,6 @@ bool IsSourceOwnHeader(const char* szFileName, const char* szHeader)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a text has szName as a whole word.
-//
-//////////////////////////////////////////////////////////////////////////
-bool HasSourceWord(const char* szText, const char* szName)
-{
-	const char*	szFound;
-	size		uiLength;
-
-	uiLength = strlen(szName);
-	for (szFound = strstr(szText, szName); szFound; szFound = strstr(szFound + 1, szName))
-	{
-		if (((szFound == szText) || !IsAsciiNameCharacter(szFound[-1])) && !IsAsciiNameCharacter(szFound[uiLength]))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The pieces of szText (uiLength long) between its commas at the top level:
 // not in brackets, parentheses or braces (or with bAngles angle brackets, a
 // template's arguments), nor in a comment or a literal.  Each is added to

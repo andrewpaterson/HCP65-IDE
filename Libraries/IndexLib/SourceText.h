@@ -71,7 +71,6 @@ bool			IsSourceHeaderFile(const char* szFileName);
 bool			IsSourceDeclarationsFile(const char* szName, size uiLength);
 bool			IsSourceUnitFile(const char* szFileName);
 bool			IsSourceOwnHeader(const char* szFileName, const char* szHeader);
-bool			HasSourceWord(const char* szText, const char* szName);
 size			SplitSourceTopLevel(const char* szText, size uiLength, bool bAngles, CArrayChars* paszDest);
 bool			FindSourceAngleBrackets(const char* szText, size uiLength, size* puiOpen, size* puiClose);
 size			FindSourceTemplateParameterNames(const char* szTemplate, CArrayChars* paszDest);

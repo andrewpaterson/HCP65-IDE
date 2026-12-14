@@ -183,7 +183,7 @@ bool IsClassQueryPointerType(const char* szType)
 			return true;
 		}
 	}
-	return HasSourceWord(szType, "Ptr") || HasSourceWord(szType, "CPointer");
+	return ContainsWholeWord(szType, "Ptr") || ContainsWholeWord(szType, "CPointer");
 }
 
 
@@ -669,7 +669,7 @@ bool CClassQuery::MatchShapes(const char* szName, CArrayClassQueryFields* pasFie
 			}
 			else
 			{
-				bHas = IsClassQueryPointerType(psField->szType.Text()) && HasSourceWord(psField->szType.Text(), szName);
+				bHas = IsClassQueryPointerType(psField->szType.Text()) && ContainsWholeWord(psField->szType.Text(), szName);
 			}
 			if (bHas)
 			{

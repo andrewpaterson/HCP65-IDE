@@ -1687,7 +1687,7 @@ bool CIncludeGraph::FindUsedMacro(int iInclude, const char* szText, CChars* pszD
 				{
 					szName.Append(szFile[j]);
 				}
-				if (!szName.Empty() && HasSourceWord(szText, szName.Text()))
+				if (!szName.Empty() && ContainsWholeWord(szText, szName.Text()))
 				{
 					pszDest->Set(szName);
 					bFound = true;
@@ -1752,10 +1752,10 @@ void CIncludeGraph::FindUsedMacroBodies(CArrayInt* paiFiles, const char* szText,
 					{
 						szName.Append(szFile[j]);
 					}
-					bUsed = !szName.Empty() && (paszNames->GetIndex(szName.Text()) == ARRAY_ELEMENT_NOT_FOUND) && HasSourceWord(szText, szName.Text());
+					bUsed = !szName.Empty() && (paszNames->GetIndex(szName.Text()) == ARRAY_ELEMENT_NOT_FOUND) && ContainsWholeWord(szText, szName.Text());
 					for (j = 0; (j < paszBodies->NumElements()) && !bUsed && !szName.Empty() && (paszNames->GetIndex(szName.Text()) == ARRAY_ELEMENT_NOT_FOUND); j++)
 					{
-						bUsed = HasSourceWord(paszBodies->GetText(j), szName.Text());
+						bUsed = ContainsWholeWord(paszBodies->GetText(j), szName.Text());
 					}
 					if (bUsed)
 					{
