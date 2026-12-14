@@ -114,10 +114,10 @@ void CRepeatedPattern::Inspect(CAnalysis* pcAnalysis)
 	uiBodies = mpcBodies->NumBodies();
 	maiFrequencies.Init();
 	maiFrequencies.GrowToAtLeastNumElements(mpcBodies->NumTexts() + 1, true, 0);
-	mpasCalls = (CArrayPatternCalls*)malloc(sizeof(CArrayPatternCalls) * (uiBodies + 1));
+	masCalls.Init();
 	for (i = 0; i < uiBodies; i++)
 	{
-		mpasCalls[i].Init();
+		masCalls.Add()->Init();
 		if (!CAnalysis::IsTestFile(pcAnalysis->GetIndex()->GetFileName(mpcBodies->GetBody(i)->uiFile)))
 		{
 			AddCalls(i);
@@ -131,9 +131,9 @@ void CRepeatedPattern::Inspect(CAnalysis* pcAnalysis)
 	masPlaces.Kill();
 	for (i = 0; i < uiBodies; i++)
 	{
-		mpasCalls[i].Kill();
+		masCalls.Get(i)->Kill();
 	}
-	free(mpasCalls);
+	masCalls.Kill();
 	maiFrequencies.Kill();
 }
 
@@ -178,7 +178,7 @@ void CRepeatedPattern::AddCalls(size uiBody)
 		{
 			continue;
 		}
-		psCall = mpasCalls[uiBody].Add();
+		psCall = masCalls.Get(uiBody)->Add();
 		psCall->iName = iToken >> CPP_BODY_TOKEN_KIND_BITS;
 		psCall->iToken = (int32)i;
 		psCall->iStatement = aiStatements.GetValue(i);
@@ -244,8 +244,8 @@ bool CRepeatedPattern::AreClose(size uiBody, size uiCall)
 	int32			iBlock;
 
 	psBody = mpcBodies->GetBody(uiBody);
-	psFirst = mpasCalls[uiBody].Get(uiCall);
-	psLast = mpasCalls[uiBody].Get(uiCall + REPEATED_PATTERN_CALLS - 1);
+	psFirst = masCalls.Get(uiBody)->Get(uiCall);
+	psLast = masCalls.Get(uiBody)->Get(uiCall + REPEATED_PATTERN_CALLS - 1);
 	if ((psFirst->iStatement < 0) || (psLast->iStatement - psFirst->iStatement > REPEATED_PATTERN_MOST_STATEMENTS))
 	{
 		return false;
@@ -253,7 +253,7 @@ bool CRepeatedPattern::AreClose(size uiBody, size uiCall)
 	iBlock = psBody->masStatements.Get((size)psFirst->iStatement)->iBlock;
 	for (k = 1; k < REPEATED_PATTERN_CALLS; k++)
 	{
-		psLast = mpasCalls[uiBody].Get(uiCall + (size)k);
+		psLast = masCalls.Get(uiBody)->Get(uiCall + (size)k);
 		if ((psLast->iStatement < 0) || (psBody->masStatements.Get((size)psLast->iStatement)->iBlock != iBlock))
 		{
 			return false;
@@ -282,13 +282,13 @@ void CRepeatedPattern::AddPlaces(void)
 
 	for (i = 0; i < mpcBodies->NumBodies(); i++)
 	{
-		for (j = 0; j + REPEATED_PATTERN_CALLS <= mpasCalls[i].NumElements(); j++)
+		for (j = 0; j + REPEATED_PATTERN_CALLS <= masCalls.Get(i)->NumElements(); j++)
 		{
 			ulHash = 0xCBF29CE484222325ULL;
 			iRare = 0;
 			for (k = 0; k < REPEATED_PATTERN_CALLS; k++)
 			{
-				psCall = mpasCalls[i].Get(j + (size)k);
+				psCall = masCalls.Get(i)->Get(j + (size)k);
 				ulHash = MixPatternHash(ulHash, (uint64)(uint32)psCall->iName);
 				if (!IsCommon(psCall->iName))
 				{
@@ -326,7 +326,7 @@ int32 CRepeatedPattern::CountNames(size uiBody, size uiCall)
 		bSeen = false;
 		for (j = 0; j < k; j++)
 		{
-			if (mpasCalls[uiBody].Get(uiCall + (size)j)->iName == mpasCalls[uiBody].Get(uiCall + (size)k)->iName)
+			if (masCalls.Get(uiBody)->Get(uiCall + (size)j)->iName == masCalls.Get(uiBody)->Get(uiCall + (size)k)->iName)
 			{
 				bSeen = true;
 				break;
@@ -465,7 +465,7 @@ bool CRepeatedPattern::AreSame(SPatternPlace* psLeft, SPatternPlace* psRight)
 
 	for (k = 0; k < REPEATED_PATTERN_CALLS; k++)
 	{
-		if (mpasCalls[psLeft->iBody].Get((size)(psLeft->iCall + k))->iName != mpasCalls[psRight->iBody].Get((size)(psRight->iCall + k))->iName)
+		if (masCalls.Get(psLeft->iBody)->Get((size)(psLeft->iCall + k))->iName != masCalls.Get(psRight->iBody)->Get((size)(psRight->iCall + k))->iName)
 		{
 			return false;
 		}
@@ -547,7 +547,7 @@ void CRepeatedPattern::Report(CArrayInt* paiPlaces)
 		{
 			szMessage.Append((k == REPEATED_PATTERN_CALLS - 1) ? " and " : ", ");
 		}
-		szMessage.Append(mpcBodies->GetText((mpasCalls[psFirst->iBody].Get((size)(psFirst->iCall + k))->iName << CPP_BODY_TOKEN_KIND_BITS) | CPPBT_Fixed));
+		szMessage.Append(mpcBodies->GetText((masCalls.Get(psFirst->iBody)->Get((size)(psFirst->iCall + k))->iName << CPP_BODY_TOKEN_KIND_BITS) | CPPBT_Fixed));
 	}
 	szMessage.Append(" one after another, as ");
 	szMessage.Append((int32)(paiPlaces->NumElements() - 1));

@@ -104,6 +104,10 @@
     <ClCompile Include="TestRepeatedPattern.cpp" />
     <ClCompile Include="TestHandLoop.cpp" />
     <ClCompile Include="TestWordInList.cpp" />
+    <ClCompile Include="TestCharacterTest.cpp" />
+    <ClCompile Include="TestMallocObject.cpp" />
+    <ClCompile Include="TestScratchArray.cpp" />
+    <ClCompile Include="TestListByHand.cpp" />
     <ClCompile Include="TestInconsistentDeclarationParameterName.cpp" />
     <ClCompile Include="TestVirtualNearMiss.cpp" />
     <ClCompile Include="TestStaleCommentName.cpp" />

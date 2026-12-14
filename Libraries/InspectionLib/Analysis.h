@@ -95,7 +95,11 @@ public:
 			CIncludeGraph*			GetIncludeGraph(void);
 			CInspection*			GetInspection(const char* szName);
 			bool					IsAnalysed(const char* szFileName);
+			bool					IsAnalysedCode(const char* szFileName);
+			bool					IsAnalysedBody(SCPPIndexBody* psBody);
 			void					AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix = IF_None, const char* szSymbol = NULL, int32 iParameter = -1);
+			void					AddBodyFinding(CInspection* pcInspection, SCPPIndexBody* psBody, int32 iLine, int32 iColumn, const char* szMessage);
+			void					AddStatementFinding(CInspection* pcInspection, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, const char* szMessage);
 
 			size					NumFindings(void);
 			SInspectionFinding*		GetFinding(size uiIndex);
@@ -108,6 +112,7 @@ public:
 	static	void					AppendPlace(const char* szFunction, const char* szFileName, int32 iLine, CChars* pszDest);
 	static	void					AppendOtherPlaces(size uiOthers, CChars* pszDest);
 	static	int						ComparePlaces(const char* szLeftFile, int32 iLeftLine, int32 iLeftColumn, const char* szRightFile, int32 iRightLine, int32 iRightColumn);
+	static	SCPPIndexStatement*		FindInnermostStatement(SCPPIndexBody* psBody, int32 iToken);
 
 	static	bool					NamesInclude(const char* szNames, const char* szName);
 	static	int						GetUses(CCPPIndexSymbol* pcSymbol, int32 iExcept);

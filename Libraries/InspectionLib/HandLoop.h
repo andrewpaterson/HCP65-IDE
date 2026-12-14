@@ -60,6 +60,7 @@ struct SHandLoopToken
 
 
 typedef CArrayTemplate<SHandLoopToken>	CArrayHandLoopTokens;
+typedef CArrayTemplate<CArrayHandLoopTokens>	CArrayHandLoopShapes;
 
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
@@ -70,8 +71,7 @@ class CHandLoop : public CInspection
 protected:
 	CAnalysis*				mpcAnalysis;
 	CCPPIndexBodies*		mpcBodies;
-	CArrayHandLoopTokens*	mpasShapes;
-	size					muiShapes;
+	CArrayHandLoopShapes	masShapes;		//gasHandLoopShapes' tokens, in its order.
 	CStatementTokens		mcTokens;		//The loop's, grouping parentheses left out.
 	int32					maiBound[HAND_LOOP_BINDINGS];
 

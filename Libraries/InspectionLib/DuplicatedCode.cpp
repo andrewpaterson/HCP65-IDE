@@ -797,7 +797,7 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 				szMessage.Append(".  Extract them into a function and call it in each place (Extract Method).");
 			}
 			GetPlace(psPlace, &iLine, &iColumn);
-			pcAnalysis->AddFinding(this, pcAnalysis->GetIndex()->GetFileName(psBody->uiFile), iLine, iColumn, szMessage.Text());
+			pcAnalysis->AddBodyFinding(this, psBody, iLine, iColumn, szMessage.Text());
 			szMessage.Kill();
 		}
 	}

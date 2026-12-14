@@ -119,7 +119,7 @@ bool CUnreachableCode::IsJump(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, 
 	const char*			szFirst;
 
 	szFirst = pcBodies->GetText(psBody->maiTokens.GetValue((size)psStatement->iFirst));
-	return FindStringInList(szFirst, aszJumps) != ARRAY_ELEMENT_NOT_FOUND;
+	return IsStringInList(szFirst, aszJumps);
 }
 
 

@@ -45,7 +45,11 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CRepeatedPattern`] | The same four calls one after another in several functions. |
 | [`CHandLoop`] | A loop written by hand where a helper does it. |
 | [`CWordInList`] | A loop looking for a text in a list of texts. |
-| [`CStatementTokens`] | A statement's tokens, its grouping parentheses left out, as the shape checks read them. |
+| [`CCharacterTest`] | A test for a letter or `_` (and a digit) written out with its ranges. |
+| [`CMallocObject`] | One object allocated with a cast and its size, where `NewMalloc<T>()` does it. |
+| [`CScratchArray`] | An array allocated and freed in one function by hand, where a local [`CArrayTemplate`] does it. |
+| [`CListByHand`] | A linked list walked by hand along a next or previous field. |
+| [`CStatementTokens`] | A statement's tokens, its grouping parentheses (and its braces, if asked) left out, each with its index in the body, as the shape checks read them. |
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
 | [`CStaleCommentName`] | A name in a comment that nothing in the solution is called. |
@@ -830,6 +834,80 @@ Measured 2026-12-14 (Release x64, HCP65IDE.sln and LogiCim.sln under D:/gameengi
 IDE's and the compiler's 45): 17 found, all real, 16 changed to the helpers (BaseLib, EmulatorDebugLib, KicadLib,
 MicroprocessorLib, WindowLib, Assembler65Lib, KicadImporterLib, LogicimLib and LogiCim) and the one above kept out.
 Review.
+
+## CharacterTest
+
+Step 4a's second finding, the survey's b2: a test for a name's character with its ranges written out, `(c >= 'a') &&
+(c <= 'z') || (c >= 'A') && (c <= 'Z') || (c == '_')`, the digits' range with them or not. The survey found it 24
+times, and two helpers both libraries could reach (IndexLib's IsSourceNameChar and the compiler's
+[`IsIdentifierCharacter`], which takes `$` too), so question 21 gave BaseLib [`IsAsciiNameStart`] and
+[`IsAsciiNameCharacter`] in [`BaseLib/StringHelper.h`], deleted the copies and changed the places to call them; the
+finding names them. [`CCharacterTest`] gathers each statement of [`CHARACTER_TEST_MOST_TOKENS`] tokens or fewer with
+its braces ([`CStatementTokens::Gather`]), finds `S >= 'a' && S <= 'z'`, walks back to where S starts (a stop token or
+an unmatched bracket, [`CCharacterTest::FindSubjectStart`]), then wants the same S tested for `'A'` to `'Z'` and for
+`'_'`, and for the digits' range if it is there ([`CCharacterTest::FindTerm`]). Each term must be joined to the others
+by `||` ([`CCharacterTest::IsJoined`]) and all of them be in one condition, no `{`, `}` or `;` between them
+([`CCharacterTest::IsOneCondition`]): two ifs testing the letters and the `_` apart aren't one test. Reported once, at
+the innermost statement holding it ([`CCharacterTest::AddFound`]). Not tests', nor the helpers' own bodies.
+
+A `(` after `return`, `case`, `else`, `do` or `throw` groups, as one after an operator does, so
+[`CStatementTokens::Gather`] leaves it out: before that a `return` of the test wasn't found.
+
+Measured 2026-12-14 (Release x64, HCP65IDE.sln and LogiCim.sln, after question 21 had changed 31 places): 9 found, 8
+real and changed (BaseLib's [`CTextNavigation`], the compiler's [`IsCPPNameStart`], its IR parser and source files,
+StandardLib's text comparison, TemplateLib's formatter, HCP65's assembler tokeniser and IR65 places), and
+XMLIdentifier's, whose letters and `_` are tested in two ifs, which made [`CCharacterTest::IsOneCondition`]. Review.
+
+## MallocObject
+
+Step 4a's third finding, the survey's b3: one object allocated by hand with a cast and its size,
+`#!text (T*)malloc(sizeof(T))` or `#!text (T*)calloc(1, sizeof(T))`, where [`NewMalloc`]`<T>()`
+([`BaseLib/ConstructorCall.h`]) allocates it, zeroes it and runs its constructor (the house's way of making a heap
+object, CommonLibraries' CLAUDE.md). [`CMallocObject`] reads each body's raw tokens: a cast to one type's pointer of
+[`MALLOC_OBJECT_MOST_TYPE_TOKENS`] tokens or fewer ([`CMallocObject::MatchCast`]), then the allocation with the same
+type's tokens in its sizeof ([`CMallocObject::MatchAllocation`]). Reported at the innermost statement holding it
+([`CMallocObject::Report`], through [`CAnalysis::FindInnermostStatement`], which CloneInconsistency uses too). Not
+tests', nor NewMalloc's and New's own bodies.
+
+Measured 2026-12-14 (Release x64, the two solutions): 31 found (the survey's 15 in its seven libraries; the rest in
+BaseLib, SupportLib, MicroprocessorLib, ThreadLib, VisualStudioLib and LogicimLib), all real, all changed to
+[`NewMalloc`]. None of the types declares a constructor, so what changed is the zeroing. Review.
+
+## ScratchArray
+
+Step 4a's fourth finding: an array a function allocates and frees by hand, `#!text p = (T*)malloc(n * sizeof(T))` or
+`#!text (T*)calloc(n, sizeof(T))`, n not 1, then `#!text free(p)` or [`SafeFree`]`(p)` later in the same body, where a
+local [`CArrayTemplate`] counts its elements and frees itself (Choosing a Container's row). [`CScratchArray`] is a
+[`CMallocObject`] reading the same tokens: the name before the `=` must be one name, not a field reached through `.` or
+`->`, nor through `*`; the size must have the sizeof beside a `*` at its own level ([`CScratchArray::IsCounted`]); the
+name must be freed after it ([`CScratchArray::IsFreedHere`]) and not handed on, returned or copied into something else
+([`CScratchArray::IsHandedOn`]), as an array given to its caller is.
+
+Measured 2026-12-14 (Release x64, the two solutions): 58 found, against the survey's 11: 49 are in libraries the survey
+didn't read, mostly SupportLib's image resamplers, sound, TrueType and mesh editors, buffers of a size known before the
+loop that fills them. InspectionLib's own two, HandLoop's shapes and RepeatedPattern's calls by body, were fields kept
+across a check's functions and are CArrayTemplates now. Whether the rest are changed is `ExistingFacilitiesPlan.txt`'s
+question 22. Review.
+
+## ListByHand
+
+Step 4a's fifth finding, the survey's a1: a linked list walked by hand, a for or while loop stepping a pointer along a
+field of what it points at (`#!text p = p->psNext`), where a [`CArrayTemplatePtr`] does it if the list is only added
+to and a [`CLinkedListTemplate`] if elements leave its middle. [`CListByHand`] reads each body's raw tokens for
+`p = p -> f`, not itself after a `.` or `->` and not followed by `(`, `->`, `.` or `[` ([`CListByHand::InspectBody`]),
+inside a for or while statement ([`CListByHand::FindLoop`]). The field's name must say it is the next or previous
+element, Next or Prev in it ([`CListByHand::IsSiblingField`]): the first run found 18, 11 of them climbing a parent
+chain (mpcParent in 110 loops, mpcOuter, mpOwner, mpParentMenu) or stepping into an array, and a parent chain is a
+tree's, which no list replaces. Fields are told apart by name only (the body index interns a token by its text), so
+one finding covers every field of that name, at its first walk in the files' order ([`CListByHand::IsEarlier`]), with
+how many loops walk it. Not tests', nor BaseLib's own containers.
+
+Measured 2026-12-14 (Release x64, the two solutions), after the name rule: 7 found. Six are chains hanging off a map's
+entry, the next of the same key: the compiler's functions of one name, types of one kind and base, an enum's types, a
+name's other declarations in a scope, header declarations starting at one place and a lazy class's outside members.
+A map of chains needs no array for each key, so they are kept out, each with its reason. LogicimLib's
+[`CViewPath::GetTop`] climbs mpcPrevious, which is the path's parent in CViewPaths' tree despite its name, and is kept
+out too. Review.
 
 ## InconsistentDeclarationParameterName
 

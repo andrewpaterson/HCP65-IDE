@@ -68,7 +68,6 @@ protected:
 	bool			IsMirrored(int32 iFrom, int32 iTo, CArrayCloneRenames* pasRenames);
 	bool			IsRenameable(int* piTokens, int32 iIndex);
 	void			Report(int32 iBody, int32 iToken, int32 iOther, const char* szName, const char* szRenamed, int32 iRenames);
-	SCPPIndexStatement*	FindStatement(SCPPIndexBody* psBody, int32 iBodyToken);
 };
 
 

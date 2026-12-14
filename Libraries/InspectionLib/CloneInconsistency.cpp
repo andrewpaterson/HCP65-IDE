@@ -359,7 +359,7 @@ void CCloneInconsistency::Report(int32 iBody, int32 iToken, int32 iOther, const 
 	pcIndex = mpcAnalysis->GetIndex();
 	psBody = mcNear.GetBody(iBody);
 	psOther = mcNear.GetBody(iOther);
-	psInnermost = FindStatement(psBody, iToken + 1);
+	psInnermost = CAnalysis::FindInnermostStatement(psBody, iToken + 1);
 
 	szMessage.Init();
 	szMessage.Append(psBody->szName.Text());
@@ -385,31 +385,4 @@ void CCloneInconsistency::Report(int32 iBody, int32 iToken, int32 iOther, const 
 	szMessage.Kill();
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The innermost statement holding a token (its index in the body's
-// tokens, the { being 0), or NULL.
-//
-//////////////////////////////////////////////////////////////////////////
-SCPPIndexStatement* CCloneInconsistency::FindStatement(SCPPIndexBody* psBody, int32 iBodyToken)
-{
-	size					i;
-	SCPPIndexStatement*		psStatement;
-	SCPPIndexStatement*		psInnermost;
-
-	psInnermost = NULL;
-	for (i = 0; i < psBody->masStatements.NumElements(); i++)
-	{
-		psStatement = psBody->masStatements.Get(i);
-		if ((psStatement->iFirst <= iBodyToken) && (iBodyToken <= psStatement->iLast))
-		{
-			if ((psInnermost == NULL) || (psStatement->iLast - psStatement->iFirst < psInnermost->iLast - psInnermost->iFirst))
-			{
-				psInnermost = psStatement;
-			}
-		}
-	}
-	return psInnermost;
-}
 

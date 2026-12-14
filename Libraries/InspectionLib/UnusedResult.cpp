@@ -98,7 +98,7 @@ void CUnusedResult::Inspect(CAnalysis* pcAnalysis)
 			psDeclaration = pcFunction->GetDefinition();
 		}
 		szFileName = psDeclaration ? mpcIndex->GetFileName(psDeclaration->uiFile) : NULL;
-		if ((szFileName == NULL) || !pcAnalysis->IsAnalysed(szFileName) || CAnalysis::IsTestFile(szFileName) || !ReturnsValue(pcFunction, psDeclaration, &bPointer) || (bPointer && IsInReadFamily(pcFunction)))
+		if ((szFileName == NULL) || !pcAnalysis->IsAnalysedCode(szFileName) || !ReturnsValue(pcFunction, psDeclaration, &bPointer) || (bPointer && IsInReadFamily(pcFunction)))
 		{
 			continue;
 		}

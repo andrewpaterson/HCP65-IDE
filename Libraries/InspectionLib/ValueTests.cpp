@@ -643,7 +643,7 @@ int32 CValueTests::FindExpressionStart(SCPPIndexBody* psBody, int32 iOperator)
 		}
 		else if (iDepth == 0)
 		{
-			if (FindStringInList(szText, aszBoundaries) != ARRAY_ELEMENT_NOT_FOUND)
+			if (IsStringInList(szText, aszBoundaries))
 			{
 				break;
 			}

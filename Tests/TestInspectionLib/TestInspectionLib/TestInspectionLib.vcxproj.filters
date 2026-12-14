@@ -108,6 +108,18 @@
     <ClCompile Include="TestWordInList.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestCharacterTest.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestMallocObject.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestScratchArray.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestListByHand.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestInconsistentDeclarationParameterName.cpp">
       <Filter>Source</Filter>
     </ClCompile>

@@ -23,6 +23,10 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StatementTokens.h"
 
 
+//The keywords a ( after only groups: it isn't a call's, a condition's or a cast's.
+static const char* gaszStatementTokensGroupingKeywords[] = { "return", "case", "else", "do", "throw", NULL };
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -31,6 +35,7 @@ void CStatementTokens::Init(CCPPIndexBodies* pcBodies)
 {
 	mpcBodies = pcBodies;
 	maiTokens.Init();
+	maiIndices.Init();
 }
 
 
@@ -40,6 +45,7 @@ void CStatementTokens::Init(CCPPIndexBodies* pcBodies)
 //////////////////////////////////////////////////////////////////////////
 void CStatementTokens::Kill(void)
 {
+	maiIndices.Kill();
 	maiTokens.Kill();
 }
 
@@ -47,8 +53,9 @@ void CStatementTokens::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The statement's tokens but its grouping parentheses: a ( after a name
-// or a keyword is kept, with its ), any other dropped with its ).  With
-// bBraces false its braces are dropped too.
+// or a keyword is kept, with its ), any other dropped with its ), and
+// one after return, case, else, do or throw too.  With bBraces false its
+// braces are dropped too.
 //
 //////////////////////////////////////////////////////////////////////////
 void CStatementTokens::Gather(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, bool bBraces)
@@ -62,6 +69,7 @@ void CStatementTokens::Gather(SCPPIndexBody* psBody, SCPPIndexStatement* psState
 	bool		bKept;
 
 	maiTokens.ReInit();
+	maiIndices.ReInit();
 	aiKept.Init();
 	iPrevious = -1;
 	for (i = psStatement->iFirst; i <= psStatement->iLast; i++)
@@ -74,7 +82,8 @@ void CStatementTokens::Gather(SCPPIndexBody* psBody, SCPPIndexStatement* psState
 			if (iPrevious != -1)
 			{
 				iPreviousKind = iPrevious & CPP_BODY_TOKEN_KIND_MASK;
-				bKept = IsCPPNameStart(mpcBodies->GetText(iPrevious)[0]) && (iPreviousKind != CPPBT_String) && (iPreviousKind != CPPBT_Character);
+				bKept = IsCPPNameStart(mpcBodies->GetText(iPrevious)[0]) && (iPreviousKind != CPPBT_String) && (iPreviousKind != CPPBT_Character) &&
+						!IsStringInList(mpcBodies->GetText(iPrevious), gaszStatementTokensGroupingKeywords);
 			}
 			aiKept.Add(bKept ? 1 : 0);
 			if (!bKept)
@@ -99,6 +108,7 @@ void CStatementTokens::Gather(SCPPIndexBody* psBody, SCPPIndexStatement* psState
 			continue;
 		}
 		maiTokens.Add(iToken);
+		maiIndices.Add(i);
 		iPrevious = iToken;
 	}
 	aiKept.Kill();
@@ -107,6 +117,7 @@ void CStatementTokens::Gather(SCPPIndexBody* psBody, SCPPIndexStatement* psState
 
 size CStatementTokens::NumTokens(void) { return maiTokens.NumElements(); }
 int32 CStatementTokens::GetToken(size uiIndex) { return maiTokens.GetValue(uiIndex); }
+int32 CStatementTokens::GetBodyIndex(size uiIndex) { return maiIndices.GetValue(uiIndex); }
 const char* CStatementTokens::GetText(size uiIndex) { return mpcBodies->GetText(maiTokens.GetValue(uiIndex)); }
 int32 CStatementTokens::GetKind(size uiIndex) { return maiTokens.GetValue(uiIndex) & CPP_BODY_TOKEN_KIND_MASK; }
 

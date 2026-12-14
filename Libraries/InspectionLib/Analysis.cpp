@@ -62,6 +62,10 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RepeatedPattern.h"
 #include "HandLoop.h"
 #include "WordInList.h"
+#include "CharacterTest.h"
+#include "MallocObject.h"
+#include "ScratchArray.h"
+#include "ListByHand.h"
 #include "InconsistentDeclarationParameterName.h"
 #include "VirtualNearMiss.h"
 #include "StaleCommentName.h"
@@ -173,7 +177,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[44];
+	CInspection*	apcInspections[48];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -220,7 +224,11 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[41] = NewMalloc<CLayerViolation>();
 	apcInspections[42] = NewMalloc<CIncludeHygiene>();
 	apcInspections[43] = NewMalloc<CWordInList>();
-	for (i = 0; i < 44; i++)
+	apcInspections[44] = NewMalloc<CCharacterTest>();
+	apcInspections[45] = NewMalloc<CMallocObject>();
+	apcInspections[46] = NewMalloc<CScratchArray>();
+	apcInspections[47] = NewMalloc<CListByHand>();
+	for (i = 0; i < 48; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -1965,6 +1973,79 @@ void CAnalysis::AppendOtherPlaces(size uiOthers, CChars* pszDest)
 		pszDest->Append((int)uiOthers);
 		pszDest->Append(" other places");
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding at iLine and iColumn of the file the body is in.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::AddBodyFinding(CInspection* pcInspection, SCPPIndexBody* psBody, int32 iLine, int32 iColumn, const char* szMessage)
+{
+	AddFinding(pcInspection, mpcIndex->GetFileName(psBody->uiFile), iLine, iColumn, szMessage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding at a statement of the body.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::AddStatementFinding(CInspection* pcInspection, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, const char* szMessage)
+{
+	AddFinding(pcInspection, mpcIndex->GetFileName(psBody->uiFile), psStatement->iLine, psStatement->iColumn, szMessage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file is analysed and isn't a test's: the code most checks
+// read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsAnalysedCode(const char* szFileName)
+{
+	return IsAnalysed(szFileName) && !IsTestFile(szFileName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the body's file is analysed and isn't a test's (IsAnalysedCode).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsAnalysedBody(SCPPIndexBody* psBody)
+{
+	return IsAnalysedCode(mpcIndex->GetFileName(psBody->uiFile));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The fewest-token statement of the body holding its token iToken (the {
+// being 0), or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexStatement* CAnalysis::FindInnermostStatement(SCPPIndexBody* psBody, int32 iToken)
+{
+	size					i;
+	SCPPIndexStatement*		psStatement;
+	SCPPIndexStatement*		psInnermost;
+
+	psInnermost = NULL;
+	for (i = 0; i < psBody->masStatements.NumElements(); i++)
+	{
+		psStatement = psBody->masStatements.Get(i);
+		if ((psStatement->iFirst <= iToken) && (iToken <= psStatement->iLast))
+		{
+			if ((psInnermost == NULL) || (psStatement->iLast - psStatement->iFirst < psInnermost->iLast - psInnermost->iFirst))
+			{
+				psInnermost = psStatement;
+			}
+		}
+	}
+	return psInnermost;
 }
 
 

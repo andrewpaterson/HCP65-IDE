@@ -271,7 +271,7 @@ void CVirtualNearMiss::InspectMember(int32 iClass, int32 iFunction)
 		return;
 	}
 	szFileName = mpcIndex->GetFileName(psPlace->uiFile);
-	if (!mpcAnalysis->IsAnalysed(szFileName) || CAnalysis::IsTestFile(szFileName))
+	if (!mpcAnalysis->IsAnalysedCode(szFileName))
 	{
 		return;
 	}

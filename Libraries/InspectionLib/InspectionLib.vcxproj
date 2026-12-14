@@ -35,6 +35,10 @@
     <ClCompile Include="HandLoop.cpp" />
     <ClCompile Include="StatementTokens.cpp" />
     <ClCompile Include="WordInList.cpp" />
+    <ClCompile Include="CharacterTest.cpp" />
+    <ClCompile Include="MallocObject.cpp" />
+    <ClCompile Include="ScratchArray.cpp" />
+    <ClCompile Include="ListByHand.cpp" />
     <ClCompile Include="InconsistentDeclarationParameterName.cpp" />
     <ClCompile Include="VirtualNearMiss.cpp" />
     <ClCompile Include="StaleCommentName.cpp" />
@@ -88,6 +92,10 @@
     <ClInclude Include="HandLoop.h" />
     <ClInclude Include="StatementTokens.h" />
     <ClInclude Include="WordInList.h" />
+    <ClInclude Include="CharacterTest.h" />
+    <ClInclude Include="MallocObject.h" />
+    <ClInclude Include="ScratchArray.h" />
+    <ClInclude Include="ListByHand.h" />
     <ClInclude Include="InconsistentDeclarationParameterName.h" />
     <ClInclude Include="VirtualNearMiss.h" />
     <ClInclude Include="StaleCommentName.h" />

@@ -63,7 +63,6 @@ void CWordInList::Inspect(CAnalysis* pcAnalysis)
 {
 	SCPPIndexBody*		psBody;
 	SCPPIndexStatement*	psStatement;
-	const char*			szFileName;
 	size				i;
 	size				j;
 
@@ -73,8 +72,7 @@ void CWordInList::Inspect(CAnalysis* pcAnalysis)
 	for (i = 0; i < mpcBodies->NumBodies(); i++)
 	{
 		psBody = mpcBodies->GetBody(i);
-		szFileName = pcAnalysis->GetIndex()->GetFileName(psBody->uiFile);
-		if (!pcAnalysis->IsAnalysed(szFileName) || CAnalysis::IsTestFile(szFileName) || (FindStringInList(psBody->szName.Text(), gaszWordInListHelpers) != ARRAY_ELEMENT_NOT_FOUND))
+		if (!pcAnalysis->IsAnalysedBody(psBody) || IsStringInList(psBody->szName.Text(), gaszWordInListHelpers))
 		{
 			continue;
 		}
@@ -113,7 +111,7 @@ void CWordInList::InspectStatement(SCPPIndexBody* psBody, SCPPIndexStatement* ps
 	szMessage.Append("'s loop looks for a text in a list of texts by hand, as ");
 	szMessage.Append(szHelper);
 	szMessage.Append(" (BaseLib/StringHelper.h) does.  Call it.");
-	mpcAnalysis->AddFinding(this, mpcAnalysis->GetIndex()->GetFileName(psBody->uiFile), psStatement->iLine, psStatement->iColumn, szMessage.Text());
+	mpcAnalysis->AddStatementFinding(this, psBody, psStatement, szMessage.Text());
 	szMessage.Kill();
 }
 
@@ -226,11 +224,11 @@ size CWordInList::MatchCompare(size uiFirst, size uiEnd, int32 iIndex, bool* pbI
 	{
 		return ARRAY_ELEMENT_NOT_FOUND;
 	}
-	if (FindStringInList(mcTokens.GetText(uiCall), gaszWordInListCompares) != ARRAY_ELEMENT_NOT_FOUND)
+	if (IsStringInList(mcTokens.GetText(uiCall), gaszWordInListCompares))
 	{
 		*pbIgnoreCase = false;
 	}
-	else if (FindStringInList(mcTokens.GetText(uiCall), gaszWordInListCaseCompares) != ARRAY_ELEMENT_NOT_FOUND)
+	else if (IsStringInList(mcTokens.GetText(uiCall), gaszWordInListCaseCompares))
 	{
 		*pbIgnoreCase = true;
 	}

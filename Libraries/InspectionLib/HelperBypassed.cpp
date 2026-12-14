@@ -31,16 +31,6 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsHelperText(const char* szText, const char** aszTexts)
-{
-	return FindStringInList(szText, aszTexts) != ARRAY_ELEMENT_NOT_FOUND;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 static bool IsHelperName(const char* szText)
 {
 	static const char*	aszKeywords[] = { "return", "case", "else", "do", "throw", "new", "delete", "sizeof", "true", "false", "this", "const",
@@ -53,7 +43,7 @@ static bool IsHelperName(const char* szText)
 	{
 		return false;
 	}
-	return !IsHelperText(szText, aszKeywords);
+	return !IsStringInList(szText, aszKeywords);
 }
 
 
@@ -347,7 +337,7 @@ bool CHelperBypassed::MakeHelper(int32 iBody, SHelper* psHelper)
 			continue;
 		}
 
-		if ((iKind == CPPBT_Fixed) && IsHelperText(szText, aszOperators))
+		if ((iKind == CPPBT_Fixed) && IsStringInList(szText, aszOperators))
 		{
 			iOperators++;
 			if ((StringCompare(szText, "==") == 0) || (StringCompare(szText, "!=") == 0))
@@ -363,7 +353,7 @@ bool CHelperBypassed::MakeHelper(int32 iBody, SHelper* psHelper)
 				iRank = GetRank(psBody, i);
 			}
 		}
-		if (!IsHelperText(szText, aszBrackets) || (iKind != CPPBT_Fixed))
+		if (!IsStringInList(szText, aszBrackets) || (iKind != CPPBT_Fixed))
 		{
 			iFixed++;
 		}
@@ -1037,12 +1027,12 @@ bool CHelperBypassed::IsBoundary(SHelper* psHelper, SCPPIndexBody* psBody, int32
 	}
 	if (psHelper->iRank == HELPER_BYPASSED_PRIMARY)
 	{
-		return !IsHelperText(szAfter, aszPostfix);
+		return !IsStringInList(szAfter, aszPostfix);
 	}
-	bBefore = IsHelperText(szBefore, aszBefore) ||
+	bBefore = IsStringInList(szBefore, aszBefore) ||
 			  (((StringCompare(szBefore, "?") == 0) || (StringCompare(szBefore, ":") == 0)) && (psHelper->iRank > 1)) ||
 			  ((GetRank(psBody, iStart - 1) > 0) && IsOperandEnd(psBody, iStart - 2) && (GetRank(psBody, iStart - 1) < psHelper->iRank));
-	bAfter = IsHelperText(szAfter, aszAfter) ||
+	bAfter = IsStringInList(szAfter, aszAfter) ||
 			 (((StringCompare(szAfter, "?") == 0) || (StringCompare(szAfter, ":") == 0)) && (psHelper->iRank > 1)) ||
 			 ((GetRank(psBody, iEnd) > 0) && (GetRank(psBody, iEnd) < psHelper->iRank));
 	return bBefore && bAfter;
@@ -1546,22 +1536,9 @@ const char* CHelperBypassed::GetText(SCPPIndexBody* psBody, int32 iToken)
 //////////////////////////////////////////////////////////////////////////
 void CHelperBypassed::GetStatement(SCPPIndexBody* psBody, int32 iToken, int32* piLine, int32* piColumn, int32* piLastLine)
 {
-	SCPPIndexStatement*	psStatement;
 	SCPPIndexStatement*	psInnermost;
-	size				i;
 
-	psInnermost = NULL;
-	for (i = 0; i < psBody->masStatements.NumElements(); i++)
-	{
-		psStatement = psBody->masStatements.Get(i);
-		if ((psStatement->iFirst <= iToken) && (iToken <= psStatement->iLast))
-		{
-			if ((psInnermost == NULL) || (psStatement->iLast - psStatement->iFirst < psInnermost->iLast - psInnermost->iFirst))
-			{
-				psInnermost = psStatement;
-			}
-		}
-	}
+	psInnermost = CAnalysis::FindInnermostStatement(psBody, iToken);
 	if (psInnermost)
 	{
 		*piLine = psInnermost->iLine;

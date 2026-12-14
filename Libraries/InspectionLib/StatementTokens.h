@@ -26,13 +26,14 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Design page: HCP65IDE/HCP65IDE/Docs/ide/design/analysis.md
 //The tokens of one statement of a body, as the shape checks (HandLoop, WordInList, CharacterTest) read them: its
-//grouping parentheses (a ( not after a name or a keyword, with its )) left out, so (a) && (b) reads as a && b, and its
-//braces too if asked, so a block of one statement reads as the statement.
+//grouping parentheses (a ( not after a name or a keyword, or after return, case, else, do or throw, with its )) left
+//out, so (a) && (b) reads as a && b, and its braces too if asked, so a block of one statement reads as the statement.
 class CStatementTokens
 {
 protected:
 	CCPPIndexBodies*	mpcBodies;
 	CArrayInt			maiTokens;
+	CArrayInt			maiIndices;		//Each token's index in the body's tokens.
 
 public:
 	void		Init(CCPPIndexBodies* pcBodies);
@@ -42,6 +43,7 @@ public:
 
 	size		NumTokens(void);
 	int32		GetToken(size uiIndex);
+	int32		GetBodyIndex(size uiIndex);
 	const char*	GetText(size uiIndex);
 	int32		GetKind(size uiIndex);
 	bool		Is(size uiIndex, const char* szText);

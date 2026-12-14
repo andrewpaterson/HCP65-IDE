@@ -149,7 +149,7 @@ void CHiddenArgumentMember::Report(void)
 			szMessage.Append((uiMembers == 1) ? "a hidden argument" : "hidden arguments");
 			szMessage.Append(" to the code those calls run.  Pass ");
 			szMessage.Append((uiMembers == 1) ? "it as a parameter instead." : "them as parameters, or a small struct of them, instead.");
-			mpcAnalysis->AddFinding(this, mpcAnalysis->GetIndex()->GetFileName(psBody->uiFile), maiFoundPlaces.GetValue(uiPlace * 2), maiFoundPlaces.GetValue(uiPlace * 2 + 1), szMessage.Text());
+			mpcAnalysis->AddBodyFinding(this, psBody, maiFoundPlaces.GetValue(uiPlace * 2), maiFoundPlaces.GetValue(uiPlace * 2 + 1), szMessage.Text());
 			szMessage.Kill();
 		}
 		aszMembers.Kill();
@@ -413,7 +413,7 @@ bool CHiddenArgumentMember::HasCall(SCPPIndexBody* psBody, int32 iFirst, int32 i
 		{
 			continue;
 		}
-		bKeyword = FindStringInList(szToken, gaszHiddenArgumentNotCalls) != ARRAY_ELEMENT_NOT_FOUND;
+		bKeyword = IsStringInList(szToken, gaszHiddenArgumentNotCalls);
 		if (!bKeyword)
 		{
 			return true;

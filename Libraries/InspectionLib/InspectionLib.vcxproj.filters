@@ -54,6 +54,18 @@
     <ClCompile Include="WordInList.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="CharacterTest.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="MallocObject.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="ScratchArray.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="ListByHand.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="InconsistentDeclarationParameterName.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -207,6 +219,18 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="WordInList.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="CharacterTest.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="MallocObject.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ScratchArray.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ListByHand.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="InconsistentDeclarationParameterName.h">

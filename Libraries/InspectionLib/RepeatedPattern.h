@@ -45,6 +45,7 @@ struct SPatternCall
 
 
 typedef CArrayTemplate<SPatternCall>	CArrayPatternCalls;
+typedef CArrayTemplate<CArrayPatternCalls>	CArrayPatternBodyCalls;
 
 
 //REPEATED_PATTERN_CALLS calls one after another in a body: the hash of their names, the body and the first call's
@@ -69,7 +70,7 @@ class CRepeatedPattern : public CInspection
 protected:
 	CAnalysis*				mpcAnalysis;
 	CCPPIndexBodies*		mpcBodies;
-	CArrayPatternCalls*		mpasCalls;		//By body.
+	CArrayPatternBodyCalls	masCalls;		//By body.
 	CArrayInt				maiFrequencies;	//How many bodies call each name, by its text's index.
 	CArrayPatternPlaces		masPlaces;
 	CArrayPatternPlaces		masTaken;		//The places reported.

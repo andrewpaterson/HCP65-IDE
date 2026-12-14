@@ -80,7 +80,7 @@ void CNeverOverriddenVirtual::Inspect(CAnalysis* pcAnalysis)
 			continue;
 		}
 		szFileName = pcIndex->GetFileName(psPlace->uiFile);
-		if (!pcAnalysis->IsAnalysed(szFileName) || CAnalysis::IsTestFile(szFileName))
+		if (!pcAnalysis->IsAnalysedCode(szFileName))
 		{
 			continue;
 		}

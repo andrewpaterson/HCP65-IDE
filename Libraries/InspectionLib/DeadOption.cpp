@@ -102,7 +102,7 @@ void CDeadOption::Inspect(CAnalysis* pcAnalysis)
 			psDeclaration = pcSymbol->GetDefinition();
 		}
 		szFileName = psDeclaration ? mpcIndex->GetFileName(psDeclaration->uiFile) : NULL;
-		if ((szFileName == NULL) || !pcAnalysis->IsAnalysed(szFileName) || CAnalysis::IsTestFile(szFileName) || !IsOption(psDeclaration) || IsZeroed(pcSymbol))
+		if ((szFileName == NULL) || !pcAnalysis->IsAnalysedCode(szFileName) || !IsOption(psDeclaration) || IsZeroed(pcSymbol))
 		{
 			continue;
 		}

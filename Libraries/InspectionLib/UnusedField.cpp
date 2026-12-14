@@ -71,7 +71,7 @@ void CUnusedField::Inspect(CAnalysis* pcAnalysis)
 			continue;
 		}
 		szFileName = mpcIndex->GetFileName(psDeclaration->uiFile);
-		if (!pcAnalysis->IsAnalysed(szFileName) || CAnalysis::IsTestFile(szFileName) || IsLeftOut(pcField, psDeclaration))
+		if (!pcAnalysis->IsAnalysedCode(szFileName) || IsLeftOut(pcField, psDeclaration))
 		{
 			continue;
 		}

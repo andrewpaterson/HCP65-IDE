@@ -228,7 +228,7 @@ void CUnusedLibraryFunction::GetFamily(const char* szKey, CChars* pszDest)
 		{
 			uiEnd++;
 		}
-		if (FindStringInList(&szKey[uiStart], uiEnd - uiStart, gaszFamilyTypeWords) == ARRAY_ELEMENT_NOT_FOUND)
+		if (!IsStringInList(&szKey[uiStart], uiEnd - uiStart, gaszFamilyTypeWords))
 		{
 			pszDest->Append(&szKey[uiStart], (int)(uiEnd - uiStart));
 		}

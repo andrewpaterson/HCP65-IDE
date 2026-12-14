@@ -81,11 +81,10 @@ void CHandLoop::Inspect(CAnalysis* pcAnalysis)
 
 	mpcAnalysis = pcAnalysis;
 	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
-	muiShapes = sizeof(gasHandLoopShapes) / sizeof(SHandLoopShape);
-	mpasShapes = (CArrayHandLoopTokens*)malloc(sizeof(CArrayHandLoopTokens) * muiShapes);
-	for (i = 0; i < muiShapes; i++)
+	masShapes.Init();
+	for (i = 0; i < sizeof(gasHandLoopShapes) / sizeof(SHandLoopShape); i++)
 	{
-		ReadShape(gasHandLoopShapes[i].szShape, &mpasShapes[i]);
+		ReadShape(gasHandLoopShapes[i].szShape, masShapes.Add());
 	}
 	mcTokens.Init(mpcBodies);
 
@@ -98,15 +97,15 @@ void CHandLoop::Inspect(CAnalysis* pcAnalysis)
 	}
 
 	mcTokens.Kill();
-	for (i = 0; i < muiShapes; i++)
+	for (i = 0; i < masShapes.NumElements(); i++)
 	{
-		for (j = 0; j < mpasShapes[i].NumElements(); j++)
+		for (j = 0; j < masShapes.Get(i)->NumElements(); j++)
 		{
-			mpasShapes[i].Get(j)->szText.Kill();
+			masShapes.Get(i)->Get(j)->szText.Kill();
 		}
-		mpasShapes[i].Kill();
+		masShapes.Get(i)->Kill();
 	}
-	free(mpasShapes);
+	masShapes.Kill();
 }
 
 
@@ -192,13 +191,13 @@ void CHandLoop::InspectBody(size uiBody)
 			continue;
 		}
 		mcTokens.Gather(psBody, psStatement, true);
-		for (j = 0; j < muiShapes; j++)
+		for (j = 0; j < masShapes.NumElements(); j++)
 		{
 			for (k = 0; k < HAND_LOOP_BINDINGS; k++)
 			{
 				maiBound[k] = -1;
 			}
-			if (Matches(&mpasShapes[j], 0, 0))
+			if (Matches(masShapes.Get(j), 0, 0))
 			{
 				if (!IsHelper(psBody, j))
 				{
@@ -212,7 +211,7 @@ void CHandLoop::InspectBody(size uiBody)
 					szMessage.Append(" (");
 					szMessage.Append(psShape->szHeader);
 					szMessage.Append(") does.  Call it.");
-					mpcAnalysis->AddFinding(this, mpcAnalysis->GetIndex()->GetFileName(psBody->uiFile), psStatement->iLine, psStatement->iColumn, szMessage.Text());
+					mpcAnalysis->AddStatementFinding(this, psBody, psStatement, szMessage.Text());
 					szMessage.Kill();
 				}
 				break;

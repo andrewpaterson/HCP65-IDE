@@ -40,7 +40,7 @@ static const char* gaszTypeWords[] =
 //////////////////////////////////////////////////////////////////////////
 static bool IsParameterTypeWord(const char* szWord, size uiLength)
 {
-	return FindStringInList(szWord, uiLength, gaszTypeWords) != ARRAY_ELEMENT_NOT_FOUND;
+	return IsStringInList(szWord, uiLength, gaszTypeWords);
 }
 
 
@@ -54,7 +54,7 @@ static bool IsParameterQualifier(const char* szWord, size uiLength)
 {
 	static const char*	aszQualifiers[] = {"const", "volatile", "struct", "class", "enum", "typename", "register", NULL};
 
-	return FindStringInList(szWord, uiLength, aszQualifiers) != ARRAY_ELEMENT_NOT_FOUND;
+	return IsStringInList(szWord, uiLength, aszQualifiers);
 }
 
 
