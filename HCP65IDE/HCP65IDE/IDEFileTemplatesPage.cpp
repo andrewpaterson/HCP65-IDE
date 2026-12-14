@@ -868,11 +868,8 @@ void CIDEFileTemplatesPage::ApplyEdits(const char* szEdits)
 			mpFileName->SetText(szArgument);
 			FileNameChanged();
 		}
-		else if ((szArgument = FindIDEStepArgument(sz, "author:")) != NULL)
-		{
-			mpAuthor->SetText(szArgument);
-		}
-		else if (strcmp(sz, "add") == 0)
+		ApplyIDETextEdit(sz, "author:", mpAuthor);
+		if (strcmp(sz, "add") == 0)
 		{
 			AddClicked(NULL);
 		}

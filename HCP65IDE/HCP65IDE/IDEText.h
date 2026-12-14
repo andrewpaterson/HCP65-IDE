@@ -75,5 +75,65 @@ bool	IsIDEConstructorName(const char* szScope, const char* szName);
 size	FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChars* pszSuffix);
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A scripted answer to a dialog ("name:value", ApplyEdits) given to a
+// text field if it is szName's ("name:"): true if it was.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class P>
+bool ApplyIDETextEdit(const char* szEdit, const char* szName, P pField)
+{
+	const char*	szArgument;
+
+	szArgument = FindIDEStepArgument(szEdit, szName);
+	if (szArgument)
+	{
+		pField->SetText(szArgument);
+	}
+	return szArgument != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As ApplyIDETextEdit, to a check box: "true" ticks it, anything else
+// clears it.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class P>
+bool ApplyIDETickEdit(const char* szEdit, const char* szName, P pBox)
+{
+	const char*	szArgument;
+
+	szArgument = FindIDEStepArgument(szEdit, szName);
+	if (szArgument)
+	{
+		pBox->SetTicked(StringCompare(szArgument, "true") == 0);
+	}
+	return szArgument != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As ApplyIDETextEdit, to a list or a combo box: the argument is the
+// index of the item chosen.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class P>
+bool ApplyIDEChoiceEdit(const char* szEdit, const char* szName, P pChoice)
+{
+	const char*	szArgument;
+
+	szArgument = FindIDEStepArgument(szEdit, szName);
+	if (szArgument)
+	{
+		pChoice->Select(atoi(szArgument));
+	}
+	return szArgument != NULL;
+}
+
+
 #endif // __IDE_TEXT_H__
 

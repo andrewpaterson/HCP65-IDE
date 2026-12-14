@@ -1445,15 +1445,9 @@ void CIDEBuildConfigurationsDialog::ApplyEdits(const char* szEdits)
 		{
 			RemoveConfiguration();
 		}
-		else if ((szArgument = FindIDEStepArgument(sz, "select:")) != NULL)
-		{
-			mpList->Select(atoi(szArgument));
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "name:")) != NULL)
-		{
-			mpName->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "project:")) != NULL)
+		ApplyIDEChoiceEdit(sz, "select:", mpList);
+		ApplyIDETextEdit(sz, "name:", mpName);
+		if ((szArgument = FindIDEStepArgument(sz, "project:")) != NULL)
 		{
 			SelectProject(szArgument);
 		}

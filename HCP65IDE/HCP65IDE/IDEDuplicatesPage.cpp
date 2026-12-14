@@ -135,15 +135,9 @@ void CIDEDuplicatesPage::ApplyEdits(const char* szEdits)
 	for (i = 0; i < aszEdits.NumElements(); i++)
 	{
 		sz = aszEdits.GetText(i);
-		if ((szArgument = FindIDEStepArgument(sz, "statements:")) != NULL)
-		{
-			mpStatements->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "tokens:")) != NULL)
-		{
-			mpTokens->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "literals:")) != NULL)
+		ApplyIDETextEdit(sz, "statements:", mpStatements);
+		ApplyIDETextEdit(sz, "tokens:", mpTokens);
+		if ((szArgument = FindIDEStepArgument(sz, "literals:")) != NULL)
 		{
 			mpLiterals->SetTicked(strcmp(szArgument, "on") == 0);
 		}

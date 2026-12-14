@@ -176,49 +176,21 @@ void CIDEEditorPage::ApplyEdits(const char* szEdits)
 	CArrayChars	aszEdits;
 	size		i;
 	char*		sz;
-	const char*	szArgument;
 
 	aszEdits.Init();
 	aszEdits.Split(szEdits, ';');
 	for (i = 0; i < aszEdits.NumElements(); i++)
 	{
 		sz = aszEdits.GetText(i);
-		if ((szArgument = FindIDEStepArgument(sz, "breadcrumbs:")) != NULL)
-		{
-			mpBreadcrumbs->SetTicked(strcmp(szArgument, "true") == 0);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "sticky:")) != NULL)
-		{
-			mpStickyLines->SetTicked(strcmp(szArgument, "true") == 0);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "tooltips:")) != NULL)
-		{
-			mpToolTips->SetTicked(strcmp(szArgument, "true") == 0);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "previewsync:")) != NULL)
-		{
-			mpPreviewScrollSync->SetTicked(strcmp(szArgument, "true") == 0);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "repeat:")) != NULL)
-		{
-			mpKeyRepeat->SetTicked(strcmp(szArgument, "true") == 0);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "delay:")) != NULL)
-		{
-			mpRepeatDelay->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "rate:")) != NULL)
-		{
-			mpRepeatRate->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "fontsize:")) != NULL)
-		{
-			mpFontSize->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "wheelzoom:")) != NULL)
-		{
-			mpWheelZoom->SetTicked(strcmp(szArgument, "true") == 0);
-		}
+		ApplyIDETickEdit(sz, "breadcrumbs:", mpBreadcrumbs);
+		ApplyIDETickEdit(sz, "sticky:", mpStickyLines);
+		ApplyIDETickEdit(sz, "tooltips:", mpToolTips);
+		ApplyIDETickEdit(sz, "previewsync:", mpPreviewScrollSync);
+		ApplyIDETickEdit(sz, "repeat:", mpKeyRepeat);
+		ApplyIDETextEdit(sz, "delay:", mpRepeatDelay);
+		ApplyIDETextEdit(sz, "rate:", mpRepeatRate);
+		ApplyIDETextEdit(sz, "fontsize:", mpFontSize);
+		ApplyIDETickEdit(sz, "wheelzoom:", mpWheelZoom);
 	}
 	aszEdits.Kill();
 }

@@ -956,28 +956,24 @@ void CIDERunConfigurationsDialog::ApplyEdits(const char* szEdits)
 		{
 			RemoveConfiguration();
 		}
-		else if ((szArgument = FindIDEStepArgument(sz, "select:")) != NULL)
-		{
-			mpList->Select(atoi(szArgument));
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "name:")) != NULL)
-		{
-			mpName->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "build:")) != NULL)
+		ApplyIDEChoiceEdit(sz, "select:", mpList);
+		ApplyIDETextEdit(sz, "name:", mpName);
+		if ((szArgument = FindIDEStepArgument(sz, "build:")) != NULL)
 		{
 			SelectBuildConfiguration(szArgument);
 		}
-		else if ((szArgument = FindIDEStepArgument(sz, "tool:")) != NULL)
+		ApplyIDETextEdit(sz, "tool:", mpTool);
+		ApplyIDETextEdit(sz, "directory:", mpDirectory);
+		ApplyIDETextEdit(sz, "arguments:", mpArguments);
+		ApplyIDETextEdit(sz, "load:", mpLoadFile);
+		ApplyIDETextEdit(sz, "at:", mpLoadAddress);
+		if ((szArgument = FindIDEStepArgument(sz, "card:")) != NULL)
 		{
 			mpCard->SelectText(szArgument);
 			ShowCard();
 		}
-		else if ((szArgument = FindIDEStepArgument(sz, "stored:")) != NULL)
-		{
-			mpStored->Select(atoi(szArgument));
-		}
-		else if (strcmp(sz, "print") == 0)
+		ApplyIDEChoiceEdit(sz, "stored:", mpStored);
+		if (strcmp(sz, "print") == 0)
 		{
 			printf("Run form: [%s] load [%s] at [%s] card [%s] stored in [%s] cards:", mpName->GetText(), mpLoadFile->GetText(), mpLoadAddress->GetText(), mpCard->GetSelectedText(), mpStored->GetSelectedText());
 			for (j = 1; j < mpCard->NumItems(); j++)

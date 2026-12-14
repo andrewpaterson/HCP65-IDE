@@ -719,15 +719,9 @@ void CIDEChangeSignatureDialog::ApplyEdits(const char* szEdits)
 		{
 			SetField(IDE_SIGNATURE_COLUMN_VALUE, szArgument);
 		}
-		else if ((szArgument = FindIDEStepArgument(sz, "function:")) != NULL)
-		{
-			mpFunction->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "return:")) != NULL)
-		{
-			mpReturn->SetText(szArgument);
-		}
-		else if (strcmp(sz, "print") == 0)
+		ApplyIDETextEdit(sz, "function:", mpFunction);
+		ApplyIDETextEdit(sz, "return:", mpReturn);
+		if (strcmp(sz, "print") == 0)
 		{
 			printf("Signature dialog:");
 			for (j = 0; j < masRows.NumElements(); j++)

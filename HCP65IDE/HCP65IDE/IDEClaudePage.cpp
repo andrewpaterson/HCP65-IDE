@@ -150,10 +150,7 @@ void CIDEClaudePage::ApplyEdits(const char* szEdits)
 				mpDirectory->Select((int32)eDirectory);
 			}
 		}
-		else if ((szArgument = FindIDEStepArgument(sz, "folder:")) != NULL)
-		{
-			mpFolder->SetText(szArgument);
-		}
+		ApplyIDETextEdit(sz, "folder:", mpFolder);
 	}
 	aszEdits.Kill();
 }
