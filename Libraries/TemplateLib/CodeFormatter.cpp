@@ -151,7 +151,7 @@ void CCodeFormatter::Format(const char* szSource, bool bSourceFile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsCodeNameStart(char c) { return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_') || (c == '$') || ((uint8)c >= 128); }
+static bool IsCodeNameStart(char c) { return IsAsciiNameStart(c) || (c == '$') || ((uint8)c >= 128); }
 static bool IsCodeDigit(char c) { return (c >= '0') && (c <= '9'); }
 static bool IsCodeNameChar(char c) { return IsCodeNameStart(c) || IsCodeDigit(c); }
 static bool IsCodeLineEnd(const char* sz) { return (sz[0] == '\n') || ((sz[0] == '\r') && (sz[1] == '\n')); }
