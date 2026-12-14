@@ -20,19 +20,13 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include <stdlib.h>
-#ifdef _WIN32
-#include "BaseLib/WindowsHeaders.h"
-#include <shellapi.h>
-#else
-#include <unistd.h>
-#include <sys/wait.h>
-#endif
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "IDETemplateVariables.h"
+#include "ThreadLib/ProcessFork.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
@@ -1386,8 +1380,9 @@ bool CIDESolutions::CanOpenWithSystemProgram(void)
 //
 // Solution Explorer's selected file opened in the program the system has
 // for it, a PDF's, a spreadsheet's, a KiCad board's (HCP65/Website/
-// DocsPlan.txt E6): xdg-open on Linux, ShellExecute on Windows, or the
-// program HCP65_IDE_SYSTEM_OPEN names (the checks' stand-in).  It runs on
+// DocsPlan.txt E6, ThreadLib's OpenFileWithSystemProgram): xdg-open on
+// Linux, ShellExecute on Windows, or the program HCP65_IDE_SYSTEM_OPEN
+// names (the checks' stand-in).  It runs on
 // its own; the IDE doesn't wait for it.  False if it couldn't be started.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1406,30 +1401,7 @@ bool CIDESolutions::OpenWithSystemProgram(void)
 		return false;
 	}
 	szProgram = mpcContent->GetScript()->GetVariables()->szSystemOpen;
-#ifdef _WIN32
-	bStarted = (INT_PTR)ShellExecuteA(NULL, "open", szProgram ? szProgram : szFile.Text(), szProgram ? szFile.Text() : NULL, NULL, SW_SHOWNORMAL) > 32;
-#else
-	pid_t	iChild;
-	int		iStatus;
-
-	//Started from a child that ends at once, so it is no child of the IDE's left to wait for.
-	if (szProgram == NULL)
-	{
-		szProgram = "xdg-open";
-	}
-	iChild = fork();
-	if (iChild == 0)
-	{
-		if (fork() == 0)
-		{
-			setsid();
-			execlp(szProgram, szProgram, szFile.Text(), (char*)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	bStarted = (iChild > 0) && (waitpid(iChild, &iStatus, 0) == iChild) && WIFEXITED(iStatus) && (WEXITSTATUS(iStatus) == 0);
-#endif
+	bStarted = OpenFileWithSystemProgram(szFile.Text(), szProgram);
 
 	szStatus.Init(bStarted ? "Opened " : "Couldn't open ");
 	szStatus.Append(FindPathFileName(szFile.Text()));
