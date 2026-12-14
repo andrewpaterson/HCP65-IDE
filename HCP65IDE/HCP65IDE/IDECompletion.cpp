@@ -303,7 +303,7 @@ bool CIDECompletion::Open(bool bAutomatic, bool bByType)
 		return false;
 	}
 	pEditor = pTab->GetEditor();
-	if (!FindIDECompletionContext(pEditor->GetText(), strlen(pEditor->GetText()), pEditor->GetCaretPosition(), &msContext))
+	if (!FindIDECompletionContext(pEditor->GetText(), pEditor->GetTextLength(), pEditor->GetCaretPosition(), &msContext))
 	{
 		return false;
 	}
@@ -866,7 +866,7 @@ void CIDECompletion::EntryChosen(void)
 
 	sRange.uiStart = msContext.uiPrefixStart;
 	sRange.uiEnd = pEditor->GetCaretPosition();
-	if (bReplaceWord && FindIDECompletionContext(pEditor->GetText(), strlen(pEditor->GetText()), pEditor->GetCaretPosition(), &sNow))
+	if (bReplaceWord && FindIDECompletionContext(pEditor->GetText(), pEditor->GetTextLength(), pEditor->GetCaretPosition(), &sNow))
 	{
 		sRange.uiEnd = sNow.uiWordEnd;
 	}

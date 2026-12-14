@@ -185,9 +185,9 @@ void CIDEBuildPane::AppendLines(CArrayChars* paszLines)
 	{
 		return;
 	}
-	bFollow = (mpOutput->GetCaretPosition() == strlen(mpOutput->GetText())) && !mpOutput->GetSelection(&uiStart, &uiEnd);
+	bFollow = (mpOutput->GetCaretPosition() == mpOutput->GetTextLength()) && !mpOutput->GetSelection(&uiStart, &uiEnd);
 
-	uiOutput = strlen(mpOutput->GetText());
+	uiOutput = mpOutput->GetTextLength();
 	szText.Init();
 	asSpans.Init();
 	for (i = 0; i < paszLines->NumElements(); i++)

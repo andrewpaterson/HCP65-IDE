@@ -571,7 +571,7 @@ bool CIDEGitStatus::RollbackChange(void)
 	}
 	pEditor = pTab->GetEditor();
 	uiLines = pEditor->NumLines();
-	uiLength = strlen(pEditor->GetText());
+	uiLength = pEditor->GetTextLength();
 
 	//The last commit's lines, each with a line feed.
 	szLines.Init();

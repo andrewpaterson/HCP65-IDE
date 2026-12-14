@@ -1224,7 +1224,7 @@ size CIDERename::RenameAssemblyOf(SIDERenameTarget* psTarget, const char* szNewN
 
 		pEditor = mpcContent->GetDocuments()->FindTab(paszFiles->GetText(uiFile))->GetEditor();
 		asEdits.Init();
-		FindIDEAssemblyEdits(pEditor->GetText(), strlen(pEditor->GetText()), &sRename, bComments, &asEdits);
+		FindIDEAssemblyEdits(pEditor->GetText(), pEditor->GetTextLength(), &sRename, bComments, &asEdits);
 		for (j = asEdits.NumElements(); j > 0; j--)
 		{
 			psEdit = asEdits.Get(j - 1);

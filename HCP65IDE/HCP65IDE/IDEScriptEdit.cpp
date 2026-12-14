@@ -119,7 +119,7 @@ void CIDEScript::EditReplacefile(const char* szArgument, Ptr<CIDEEditorTab> pTab
 	{
 		pEditor = pTab->GetEditor();
 		sRange.uiStart = 0;
-		sRange.uiEnd = strlen(pEditor->GetText());
+		sRange.uiEnd = pEditor->GetTextLength();
 		pEditor->ReplaceRanges(&sRange, 1, cFile.Text());
 	}
 	else

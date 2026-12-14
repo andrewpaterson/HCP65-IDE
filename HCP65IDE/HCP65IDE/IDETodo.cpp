@@ -543,7 +543,7 @@ void CIDETodo::UpdateFile(void)
 	{
 		if (bCode)
 		{
-			FindTodos(pTab->GetEditor()->GetText(), strlen(pTab->GetEditor()->GetText()), 0, &masShown);
+			FindTodos(pTab->GetEditor()->GetText(), pTab->GetEditor()->GetTextLength(), 0, &masShown);
 		}
 		szNone.Append("No TODO items in ")->Append(FindPathFileName(szFileName));
 	}

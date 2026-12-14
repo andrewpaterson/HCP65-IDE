@@ -169,7 +169,7 @@ bool CIDEMessageOutput::Step(bool bNext, bool bKeepKeys)
 
 	//A caret put somewhere (not left following the output at its end) says where the current message is.
 	uiCurrent = muiStepLine;
-	if (pOutput->GetCaretPosition() < strlen(pOutput->GetText()))
+	if (pOutput->GetCaretPosition() < pOutput->GetTextLength())
 	{
 		uiCurrent = pOutput->FindLine(pOutput->GetCaretPosition());
 	}
