@@ -189,19 +189,45 @@ bool CIDETemplateParameter::Refuse(SIDETemplateExtraction* psDest, const char* s
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What a place FindTypePlaces gives is: whether typename goes before it,
-// and how long the type's name is there with its qualifier.
+// How long the type's name is at a place FindTypePlaces gives, with its
+// qualifier.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsIDETypenamePlace(int iForm)
+static size GetIDETypePlaceLength(SIDETemplateExtraction* psExtraction, SIDETypePlace* psPlace)
 {
-	return (iForm & 1) != 0;
+	return psExtraction->szType.Length() + psPlace->uiQualifier;
 }
 
 
-static size GetIDETypePlaceLength(SIDETemplateExtraction* psExtraction, int iForm)
+//////////////////////////////////////////////////////////////////////////
+//
+// A place of the type added to pasDest.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddIDETypePlace(CArrayIDETypePlaces* pasDest, size uiStart, size uiQualifier, bool bTypename)
 {
-	return psExtraction->szType.Length() + (size)(iForm >> 1);
+	SIDETypePlace*	psPlace;
+
+	psPlace = pasDest->Add();
+	psPlace->uiStart = uiStart;
+	psPlace->uiQualifier = uiQualifier;
+	psPlace->bTypename = bTypename;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two places of the type (SIDETypePlace), by where they start.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDETypePlaces(const void* pvLeft, const void* pvRight)
+{
+	size	uiLeft;
+	size	uiRight;
+
+	uiLeft = ((SIDETypePlace*)pvLeft)->uiStart;
+	uiRight = ((SIDETypePlace*)pvRight)->uiStart;
+	return (uiLeft < uiRight) ? -1 : ((uiLeft > uiRight) ? 1 : 0);
 }
 
 
@@ -209,15 +235,15 @@ static size GetIDETypePlaceLength(SIDETemplateExtraction* psExtraction, int iFor
 //
 // Where a range of a file names the type, in the file's text and in
 // order, from the namespaces it is written with ("Geometry::CPoint");
-// with each, its form: whether typename must go before it there (a type
-// of its own is named through it: "CGauge::SMark" is "typename M::SMark")
-// and its qualifier's length (IsIDETypenamePlace, GetIDETypePlaceLength).
+// with each, whether typename must go before it there (a type of its own
+// is named through it: "CGauge::SMark" is "typename M::SMark") and its
+// qualifier's length (SIDETypePlace, GetIDETypePlaceLength).
 // A type of the solution's is found by the index; one of the language's
 // own by its word, where it is the whole of a type ("int", not "unsigned
 // int").
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDETemplateParameter::FindTypePlaces(SIDETemplateExtraction* psExtraction, CIDERefactorUnit* pcUnit, const char* szFileName, const char* szText, SCPPSyntaxRange* psRange, CArrayInt* paiStarts, CArrayInt* paiTypenames)
+void CIDETemplateParameter::FindTypePlaces(SIDETemplateExtraction* psExtraction, CIDERefactorUnit* pcUnit, const char* szFileName, const char* szText, SCPPSyntaxRange* psRange, CArrayIDETypePlaces* pasDest)
 {
 	CIDECodeModel*		pcModel;
 	CArrayIDELocations	asLocations;
@@ -225,13 +251,11 @@ void CIDETemplateParameter::FindTypePlaces(SIDETemplateExtraction* psExtraction,
 	SCPPSyntaxRange		sToken;
 	CChars				szKey;
 	size				i;
-	size				j;
 	size				k;
 	int32				iToken;
 	int32				iFirst;
 	int32				iLast;
-	int					iStart;
-	int					iTypename;
+	bool				bTypename;
 	int32				iQualifier;
 	size				uiName;
 	size				uiPlace;
@@ -253,12 +277,12 @@ void CIDETemplateParameter::FindTypePlaces(SIDETemplateExtraction* psExtraction,
 				continue;
 			}
 			iToken = pcUnit->FindTokenAt(psLocation->iLine, psLocation->iColumn);
-			iTypename = 0;
+			bTypename = false;
 			szKey.Init();
 			if ((iToken != -1) && pcUnit->IsToken(iToken + 1, "::") && pcUnit->GetTokensRange(iToken + 2, iToken + 2, &sToken) &&
 				pcModel->GetSymbolAt(szFileName, sToken.iLine, sToken.iColumn, &szKey, &uiKind) && ((uiKind == CPPSK_Class) || (uiKind == CPPSK_Enum) || (uiKind == CPPSK_Typedef)))
 			{
-				iTypename = 1;
+				bTypename = true;
 			}
 			szKey.Kill();
 			uiName = FindIDETextOffset(szText, psLocation->iLine, psLocation->iColumn);
@@ -268,8 +292,7 @@ void CIDETemplateParameter::FindTypePlaces(SIDETemplateExtraction* psExtraction,
 			{
 				uiPlace = FindIDETextOffset(szText, sToken.iLine, sToken.iColumn);
 			}
-			paiStarts->Add((int)uiPlace);
-			paiTypenames->Add(iTypename | (int)((uiName - uiPlace) << 1));
+			AddIDETypePlace(pasDest, uiPlace, uiName - uiPlace, bTypename);
 		}
 		KillIDELocations(&asLocations);
 	}
@@ -288,25 +311,13 @@ void CIDETemplateParameter::FindTypePlaces(SIDETemplateExtraction* psExtraction,
 			}
 			if (!bPart)
 			{
-				paiStarts->Add((int)FindIDETextOffset(szText, sToken.iLine, sToken.iColumn));
-				paiTypenames->Add(0);
+				AddIDETypePlace(pasDest, FindIDETextOffset(szText, sToken.iLine, sToken.iColumn), 0, false);
 			}
 		}
 	}
 
 	//In the text's order.
-	for (i = 1; i < paiStarts->NumElements(); i++)
-	{
-		iStart = paiStarts->GetValue(i);
-		iTypename = paiTypenames->GetValue(i);
-		for (j = i; (j > 0) && (paiStarts->GetValue(j - 1) > iStart); j--)
-		{
-			paiStarts->SetValue(j, paiStarts->GetValue(j - 1));
-			paiTypenames->SetValue(j, paiTypenames->GetValue(j - 1));
-		}
-		paiStarts->SetValue(j, iStart);
-		paiTypenames->SetValue(j, iTypename);
-	}
+	pasDest->TimSort(&CompareIDETypePlaces);
 }
 
 
@@ -316,23 +327,23 @@ void CIDETemplateParameter::FindTypePlaces(SIDETemplateExtraction* psExtraction,
 // its places in the piece, added to pszDest.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDETemplateParameter::AppendReplaced(SIDETemplateExtraction* psExtraction, const char* szName, const char* szText, size uiStart, size uiEnd, CArrayInt* paiStarts, CArrayInt* paiTypenames, CChars* pszDest)
+void CIDETemplateParameter::AppendReplaced(SIDETemplateExtraction* psExtraction, const char* szName, const char* szText, size uiStart, size uiEnd, CArrayIDETypePlaces* pasPlaces, CChars* pszDest)
 {
-	size	uiAt;
-	size	uiPlace;
-	size	i;
+	SIDETypePlace*	psPlace;
+	size			uiAt;
+	size			i;
 
 	uiAt = uiStart;
-	for (i = 0; i < paiStarts->NumElements(); i++)
+	for (i = 0; i < pasPlaces->NumElements(); i++)
 	{
-		uiPlace = (size)paiStarts->GetValue(i);
-		if ((uiPlace < uiAt) || (uiPlace >= uiEnd))
+		psPlace = pasPlaces->Get(i);
+		if ((psPlace->uiStart < uiAt) || (psPlace->uiStart >= uiEnd))
 		{
 			continue;
 		}
-		pszDest->AppendSubString(szText, uiAt, uiPlace);
-		pszDest->Append(IsIDETypenamePlace(paiTypenames->GetValue(i)) ? "typename " : "")->Append(szName);
-		uiAt = uiPlace + GetIDETypePlaceLength(psExtraction, paiTypenames->GetValue(i));
+		pszDest->AppendSubString(szText, uiAt, psPlace->uiStart);
+		pszDest->Append(psPlace->bTypename ? "typename " : "")->Append(szName);
+		uiAt = psPlace->uiStart + GetIDETypePlaceLength(psExtraction, psPlace);
 	}
 	pszDest->AppendSubString(szText, uiAt, uiEnd);
 }
@@ -375,8 +386,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	CIDECodeModel*					pcModel;
 	CIDERefactorUnit				cUnit;
 	Ptr<CTextArea>					pEditor;
-	CArrayInt						aiStarts;
-	CArrayInt						aiTypenames;
+	CArrayIDETypePlaces				asPlaces;
 	SIDESignatureSite*				psSite;
 	CCPPSyntax*						pcNode;
 	CCPPSyntax*						pcWalk;
@@ -518,17 +528,15 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	{
 		psSite = psDest->sSignature.apsSites.GetPtr(0);
 		cUnit.Init();
-		aiStarts.Init();
-		aiTypenames.Init();
+		asPlaces.Init();
 		cFile.Init();
 		if (mpcContent->GetDocuments()->GetFileText(psSite->szFileName.Text(), &cFile, &szText, &uiLength) && cUnit.Parse(pcModel, &mpcContent->GetDocuments(), psSite->szFileName.Text(), false))
 		{
-			FindTypePlaces(psDest, &cUnit, psSite->szFileName.Text(), szText, &psSite->sParameters, &aiStarts, &aiTypenames);
+			FindTypePlaces(psDest, &cUnit, psSite->szFileName.Text(), szText, &psSite->sParameters, &asPlaces);
 		}
-		psDest->bDeduced = aiStarts.NumElements() > 0;
+		psDest->bDeduced = asPlaces.NumElements() > 0;
 		cFile.Kill();
-		aiTypenames.Kill();
-		aiStarts.Kill();
+		asPlaces.Kill();
 		cUnit.Kill();
 	}
 	psDest->szSuggested.Set("M");
@@ -737,8 +745,7 @@ void CIDETemplateParameter::FindTemplateMove(SIDETemplateExtraction* psExtractio
 bool CIDETemplateParameter::TakeDefinition(SIDETemplateExtraction* psExtraction, const char* szName, CIDEFileEdits* pcFiles, SIDETemplateMove* psMove)
 {
 	CIDERefactorUnit	cUnit;
-	CArrayInt			aiStarts;
-	CArrayInt			aiTypenames;
+	CArrayIDETypePlaces	asPlaces;
 	SIDESignatureSite*	psDefinition;
 	const char*			szText;
 	size				uiStart;
@@ -750,14 +757,13 @@ bool CIDETemplateParameter::TakeDefinition(SIDETemplateExtraction* psExtraction,
 	psDefinition = psMove->psDefinition;
 	szText = pcFiles->GetText(psDefinition->szFileName.Text());
 	cUnit.Init();
-	aiStarts.Init();
-	aiTypenames.Init();
+	asPlaces.Init();
 	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psDefinition->szFileName.Text(), false);
 	if (bResult)
 	{
-		FindTypePlaces(psExtraction, &cUnit, psDefinition->szFileName.Text(), szText, &psDefinition->sAll, &aiStarts, &aiTypenames);
+		FindTypePlaces(psExtraction, &cUnit, psDefinition->szFileName.Text(), szText, &psDefinition->sAll, &asPlaces);
 		FindIDERangeOffsets(szText, &psDefinition->sAll, &uiAllStart, &uiAllEnd);
-		AppendReplaced(psExtraction, szName, szText, uiAllStart, uiAllEnd, &aiStarts, &aiTypenames, &psMove->szMoved);
+		AppendReplaced(psExtraction, szName, szText, uiAllStart, uiAllEnd, &asPlaces, &psMove->szMoved);
 		uiStart = uiAllStart;
 		uiEnd = uiAllEnd;
 		ExtendIDEDeletion(szText, &uiStart, &uiEnd, true);
@@ -768,8 +774,7 @@ bool CIDETemplateParameter::TakeDefinition(SIDETemplateExtraction* psExtraction,
 		}
 		pcFiles->GetEdits(psDefinition->szFileName.Text())->Replace(uiStart, uiEnd, "");
 	}
-	aiTypenames.Kill();
-	aiStarts.Kill();
+	asPlaces.Kill();
 	cUnit.Kill();
 	return bResult;
 }
@@ -785,8 +790,8 @@ bool CIDETemplateParameter::TakeDefinition(SIDETemplateExtraction* psExtraction,
 bool CIDETemplateParameter::MakeSiteTemplate(SIDETemplateExtraction* psExtraction, const char* szName, SIDESignatureSite* psSite, CIDEFileEdits* pcFiles, SIDETemplateMove* psMove)
 {
 	CIDERefactorUnit	cUnit;
-	CArrayInt			aiStarts;
-	CArrayInt			aiTypenames;
+	CArrayIDETypePlaces	asPlaces;
+	SIDETypePlace*		psPlace;
 	CChars				szArgument;
 	const char*			szText;
 	size				uiAllStart;
@@ -797,12 +802,11 @@ bool CIDETemplateParameter::MakeSiteTemplate(SIDETemplateExtraction* psExtractio
 
 	szText = pcFiles->GetText(psSite->szFileName.Text());
 	cUnit.Init();
-	aiStarts.Init();
-	aiTypenames.Init();
+	asPlaces.Init();
 	bResult = szText && cUnit.Parse(mpcContent->GetCodeModel(), &mpcContent->GetDocuments(), psSite->szFileName.Text(), false);
 	if (bResult)
 	{
-		FindTypePlaces(psExtraction, &cUnit, psSite->szFileName.Text(), szText, &psSite->sAll, &aiStarts, &aiTypenames);
+		FindTypePlaces(psExtraction, &cUnit, psSite->szFileName.Text(), szText, &psSite->sAll, &asPlaces);
 		FindIDERangeOffsets(szText, &psSite->sAll, &uiAllStart, &uiAllEnd);
 		if (psMove->bMove && (psSite == psMove->psHeader) && !psSite->bInClass && !psMove->bInBlocks)
 		{
@@ -841,17 +845,17 @@ bool CIDETemplateParameter::MakeSiteTemplate(SIDETemplateExtraction* psExtractio
 			}
 			pcFiles->GetEdits(psSite->szFileName.Text())->Insert(uiAllStart, szArgument.Text());
 			szArgument.Kill();
-			for (j = 0; j < aiStarts.NumElements(); j++)
+			for (j = 0; j < asPlaces.NumElements(); j++)
 			{
-				szArgument.Init(IsIDETypenamePlace(aiTypenames.GetValue(j)) ? "typename " : "");
+				psPlace = asPlaces.Get(j);
+				szArgument.Init(psPlace->bTypename ? "typename " : "");
 				szArgument.Append(szName);
-				pcFiles->GetEdits(psSite->szFileName.Text())->Replace((size)aiStarts.GetValue(j), (size)aiStarts.GetValue(j) + GetIDETypePlaceLength(psExtraction, aiTypenames.GetValue(j)), szArgument.Text());
+				pcFiles->GetEdits(psSite->szFileName.Text())->Replace(psPlace->uiStart, psPlace->uiStart + GetIDETypePlaceLength(psExtraction, psPlace), szArgument.Text());
 				szArgument.Kill();
 			}
 		}
 	}
-	aiTypenames.Kill();
-	aiStarts.Kill();
+	asPlaces.Kill();
 	cUnit.Kill();
 	return bResult;
 }
@@ -1205,31 +1209,29 @@ void CIDETemplateParameter::FindNamePlaces(CIDERefactorUnit* pcUnit, const char*
 void CIDETemplateParameter::AppendClassText(SIDETemplateExtraction* psExtraction, CIDERefactorUnit* pcUnit, const char* szFileName, const char* szText, SCPPSyntaxRange* psRange, SCPPSyntaxRange* psQualified,
 											 const char* szOwnName, const char* szName, const char* szTemplateName, CChars* pszDest)
 {
-	CArrayInt	aiTypes;
-	CArrayInt	aiTypenames;
-	CArrayInt	aiNames;
-	CChars		szClassName;
-	CChars		szQualified;
-	size		uiStart;
-	size		uiEnd;
-	size		uiQualified;
-	size		uiQualifiedEnd;
-	size		uiAt;
-	size		uiType;
-	size		uiNamePlace;
-	size		uiNext;
-	size		i;
-	size		j;
+	CArrayIDETypePlaces	asTypes;
+	CArrayInt			aiNames;
+	CChars				szClassName;
+	CChars				szQualified;
+	size				uiStart;
+	size				uiEnd;
+	size				uiQualified;
+	size				uiQualifiedEnd;
+	size				uiAt;
+	size				uiType;
+	size				uiNamePlace;
+	size				uiNext;
+	size				i;
+	size				j;
 
 	szClassName.Init();
 	GetIDESymbolName(psExtraction->szClassKey.Text(), &szClassName);
 	FindIDERangeOffsets(szText, psRange, &uiStart, &uiEnd);
 	uiQualified = psQualified ? FindIDETextOffset(szText, psQualified->iLine, psQualified->iColumn) : MAX_SIZE;
 	uiQualifiedEnd = psQualified ? FindIDETextOffset(szText, psQualified->iEndLine, psQualified->iEndColumn) : MAX_SIZE;
-	aiTypes.Init();
-	aiTypenames.Init();
+	asTypes.Init();
 	aiNames.Init();
-	FindTypePlaces(psExtraction, pcUnit, szFileName, szText, psRange, &aiTypes, &aiTypenames);
+	FindTypePlaces(psExtraction, pcUnit, szFileName, szText, psRange, &asTypes);
 	FindNamePlaces(pcUnit, szText, psRange, szClassName.Text(), &aiNames);
 
 	//Whichever comes next: the type, the class's name, or the name the member is defined by.
@@ -1238,13 +1240,13 @@ void CIDETemplateParameter::AppendClassText(SIDETemplateExtraction* psExtraction
 	j = 0;
 	while (uiAt < uiEnd)
 	{
-		for (; (i < aiTypes.NumElements()) && ((size)aiTypes.GetValue(i) < uiAt); i++)
+		for (; (i < asTypes.NumElements()) && (asTypes.Get(i)->uiStart < uiAt); i++)
 		{
 		}
 		for (; (j < aiNames.NumElements()) && ((size)aiNames.GetValue(j) < uiAt); j++)
 		{
 		}
-		uiType = (i < aiTypes.NumElements()) ? (size)aiTypes.GetValue(i) : MAX_SIZE;
+		uiType = (i < asTypes.NumElements()) ? asTypes.Get(i)->uiStart : MAX_SIZE;
 		uiNamePlace = (j < aiNames.NumElements()) ? (size)aiNames.GetValue(j) : MAX_SIZE;
 		uiNext = (uiType < uiNamePlace) ? uiType : uiNamePlace;
 		if ((uiQualified != MAX_SIZE) && (uiQualified >= uiAt) && (uiQualified <= uiNext))
@@ -1272,8 +1274,8 @@ void CIDETemplateParameter::AppendClassText(SIDETemplateExtraction* psExtraction
 		else if (uiNext == uiType)
 		{
 			pszDest->AppendSubString(szText, uiAt, uiType);
-			pszDest->Append(IsIDETypenamePlace(aiTypenames.GetValue(i)) ? "typename " : "")->Append(szName);
-			uiAt = uiType + GetIDETypePlaceLength(psExtraction, aiTypenames.GetValue(i));
+			pszDest->Append(asTypes.Get(i)->bTypename ? "typename " : "")->Append(szName);
+			uiAt = uiType + GetIDETypePlaceLength(psExtraction, asTypes.Get(i));
 		}
 		else
 		{
@@ -1284,8 +1286,7 @@ void CIDETemplateParameter::AppendClassText(SIDETemplateExtraction* psExtraction
 	}
 	pszDest->AppendSubString(szText, uiAt, uiEnd);
 	aiNames.Kill();
-	aiTypenames.Kill();
-	aiTypes.Kill();
+	asTypes.Kill();
 	szClassName.Kill();
 }
 

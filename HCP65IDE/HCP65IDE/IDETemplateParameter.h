@@ -40,6 +40,18 @@ struct SIDETemplateMove;
 struct SIDEClassTemplating;
 
 
+//A place CIDETemplateParameter::FindTypePlaces finds the type named at.
+struct SIDETypePlace
+{
+	size	uiStart;		//Where it starts in the text: at its qualifier if it has one ("Geometry::CPoint").
+	size	uiQualifier;	//How long its qualifier is, 0 for none.
+	bool	bTypename;		//typename must go before it there: a type of its own is named through it ("CGauge::SMark").
+};
+
+
+typedef CArrayTemplate<SIDETypePlace>	CArrayIDETypePlaces;
+
+
 //What Extract Template Parameter found at the caret: a type named in a function, or in a class outside its
 //functions' declarations.
 struct SIDETemplateExtraction
@@ -140,8 +152,8 @@ protected:
 	bool	AppendNameConstructor(SIDEClassTemplating* psClass, SIDELocation* psLocation, const char* szKey, int32* piLastAccess, CChars* pszDest);
 	void	MoveClassLabels(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles);
 	bool	ShowExtractClassStatus(SIDEClassTemplating* psClass, CIDEFileEdits* pcFiles, bool bResult, CChars* pszStatus);
-	void	FindTypePlaces(SIDETemplateExtraction* psExtraction, CIDERefactorUnit* pcUnit, const char* szFileName, const char* szText, SCPPSyntaxRange* psRange, CArrayInt* paiStarts, CArrayInt* paiTypenames);
-	void	AppendReplaced(SIDETemplateExtraction* psExtraction, const char* szName, const char* szText, size uiStart, size uiEnd, CArrayInt* paiStarts, CArrayInt* paiTypenames, CChars* pszDest);
+	void	FindTypePlaces(SIDETemplateExtraction* psExtraction, CIDERefactorUnit* pcUnit, const char* szFileName, const char* szText, SCPPSyntaxRange* psRange, CArrayIDETypePlaces* pasDest);
+	void	AppendReplaced(SIDETemplateExtraction* psExtraction, const char* szName, const char* szText, size uiStart, size uiEnd, CArrayIDETypePlaces* pasPlaces, CChars* pszDest);
 	void	FindClass(SIDETemplateExtraction* psDest, CIDERefactorUnit* pcUnit, CCPPSyntax* pcNode, const char* szFileName);
 	void	FindNamePlaces(CIDERefactorUnit* pcUnit, const char* szText, SCPPSyntaxRange* psRange, const char* szName, CArrayInt* paiStarts);
 	void	AppendClassText(SIDETemplateExtraction* psExtraction, CIDERefactorUnit* pcUnit, const char* szFileName, const char* szText, SCPPSyntaxRange* psRange, SCPPSyntaxRange* psQualified, const char* szOwnName,
