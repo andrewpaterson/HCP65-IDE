@@ -20,6 +20,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __DUPLICATED_CODE_H__
 #define __DUPLICATED_CODE_H__
+#include "BaseLib/ArrayBit.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "CppCompilerLib/CPPIndex.h"
@@ -78,6 +79,8 @@ protected:
 	bool					mbLiteralsFree;
 	CArrayInt				maiWholeClass;	//Each body's group of whole bodies, -1 for none.
 	CArrayDuplicateGroups	masGroups;
+	CArrayInt				maiBoilerplateStart;	//Each body's first bit in mabBoilerplate.
+	CArrayBit				mabBoilerplate;			//Each body's statements: whether it is boilerplate, found once (FindBoilerplate).
 
 public:
 	void			Init(void) override;
@@ -108,7 +111,14 @@ protected:
 	void			AppendPlace(CAnalysis* pcAnalysis, SDuplicatePlace* psPlace, CChars* pszDest);
 	int32			CountStatements(SDuplicatePlace* psPlace);
 	bool			IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
+	void			FindBoilerplate(void);
+	bool			FindsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
 	bool			IsLiteralCall(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
+	bool			IsTableStatement(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
+	int32			NextCounted(SCPPIndexBody* psBody, int32 iStatement);
+	bool			IsTableSwitch(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement);
+	bool			IsTableLine(SCPPIndexBody* psBody, int32 iFirst, int32 iLast, bool bReturns);
+	int32			SkipCaseLabels(SCPPIndexBody* psBody, int32 iFirst, int32 iLast);
 	int32			CountMeaningfulTokens(SCPPIndexBody* psBody);
 	void			SortPlaces(CAnalysis* pcAnalysis, CArrayDuplicatePlaces* pasPlaces);
 	int				ComparePlaces(CAnalysis* pcAnalysis, SDuplicatePlace* psLeft, SDuplicatePlace* psRight);

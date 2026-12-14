@@ -101,8 +101,9 @@ public:
 			bool					IsAnalysed(const char* szFileName);
 			bool					IsAnalysedCode(const char* szFileName);
 			bool					IsAnalysedBody(SCPPIndexBody* psBody);
-			void					AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix = IF_None, const char* szSymbol = NULL, int32 iParameter = -1);
-			void					AddBodyFinding(CInspection* pcInspection, SCPPIndexBody* psBody, int32 iLine, int32 iColumn, const char* szMessage);
+			SInspectionFinding*		AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix = IF_None, const char* szSymbol = NULL, int32 iParameter = -1);
+			SInspectionFinding*		AddBodyFinding(CInspection* pcInspection, SCPPIndexBody* psBody, int32 iLine, int32 iColumn, const char* szMessage);
+	static	void					SetFindingPair(SInspectionFinding* psFinding, SCPPIndexBody* psPair, int32 iPairLine, int32 iPairColumn);
 			void					AddStatementFinding(CInspection* pcInspection, SCPPIndexBody* psBody, SCPPIndexStatement* psStatement, const char* szMessage);
 
 			size					NumFindings(void);
@@ -145,6 +146,7 @@ public:
 protected:
 			void					Suppress(void);
 			bool					IsSuppressed(SInspectionFinding* psFinding, int32 iFile);
+			bool					IsPlaceSuppressed(const char* szName, int32 iFile, int32 iLine, int32 iColumn);
 			size					FindInspection(const char* szName);
 			const char*				Shown(const char* szFileName, bool bRelative);
 	static	bool					IsIncludeGuard(CArrayChars* paszLines, size uiLine, bool bOutermost);

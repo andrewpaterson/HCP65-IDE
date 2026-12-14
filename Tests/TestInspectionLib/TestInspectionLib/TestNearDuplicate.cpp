@@ -76,6 +76,57 @@ Analysed 2 files: 0 warnings, 3 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A //noinspection NearDuplicate comment above one of a pair keeps both
+// findings out (CAnalysis::SetFindingPair): the one in the other file
+// names only it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNearDuplicateSuppressed(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "NearDuplicate");
+	cText.Add("A.cpp", "\
+//noinspection NearDuplicate\n\
+int Sum(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	int i;\n\
+	for (i = 0; i < iCount; i++)\n\
+	{\n\
+		if (aiValues[i] > 0)\n\
+		{\n\
+			iSum += aiValues[i] * 2;\n\
+		}\n\
+	}\n\
+	return iSum;\n\
+}\n");
+	cText.Add("B.cpp", "\
+int Total(int* piData, int n)\n\
+{\n\
+	int iResult = 0;\n\
+	int j;\n\
+	for (j = 0; j < n; j++)\n\
+	{\n\
+		if ((piData[j] > 0) && (piData[j] < 100))\n\
+		{\n\
+			iResult += piData[j] * 2;\n\
+		}\n\
+	}\n\
+	return iResult;\n\
+}\n");
+
+	AssertString("\
+Analysed 2 files: 0 warnings, 0 for review, 2 suppressed.\n\
+  NearDuplicate (review): 0, 2 suppressed\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A family: functions of one shape, each calling another function.  The
 // pair is found, but differs only in the names it uses, so isn't
 // reported.
@@ -149,6 +200,7 @@ void TestNearDuplicate(void)
 	BeginTests();
 
 	TestNearDuplicateChanged();
+	TestNearDuplicateSuppressed();
 	TestNearDuplicateFamily();
 
 	TestStatistics();

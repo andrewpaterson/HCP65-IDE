@@ -303,8 +303,207 @@ Analysed 1 files: 2 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A //noinspection DuplicatedCode comment above one copy keeps its
-// finding out; the other's stays.
+// Two switches, each a table setting a local to a value by case: while
+// literals are free every such table is any other (the switch, and its
+// lines, are boilerplate then), so they aren't a copy
+// (CIRDivisionPasses::LeavesRemainder and PNGReadHeader, 2026-12-15).
+// With literals that must be the same, the same table twice still is.
+// A switch that does more than set a local by case is a copy as before,
+// its break;s counted (TestDuplicatedCodeSwitchCopy).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeTables(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+	const char*		szSource;
+
+	szSource = "\
+bool Width(int iBits)\n\
+{\n\
+	int iWidth;\n\
+	switch (iBits)\n\
+	{\n\
+	case 8:		iWidth = 1;		break;\n\
+	case 16:	iWidth = 2;		break;\n\
+	case 32:	iWidth = 4;		break;\n\
+	case 64:	iWidth = 8;		break;\n\
+	case 128:	iWidth = 16;	break;\n\
+	default:	return false;\n\
+	}\n\
+	return iWidth > 2;\n\
+}\n\
+bool Samples(int iColour)\n\
+{\n\
+	int iSamples;\n\
+	switch (iColour)\n\
+	{\n\
+	case 0:		iSamples = 1;	break;\n\
+	case 2:		iSamples = 3;	break;\n\
+	case 3:		iSamples = 1;	break;\n\
+	case 4:		iSamples = 2;	break;\n\
+	case 6:		iSamples = 4;	break;\n\
+	default:	return false;\n\
+	}\n\
+	return iSamples != 3;\n\
+}\n\
+bool SameWidth(int iSize)\n\
+{\n\
+	int iBytes;\n\
+	switch (iSize)\n\
+	{\n\
+	case 8:		iBytes = 1;		break;\n\
+	case 16:	iBytes = 2;		break;\n\
+	case 32:	iBytes = 4;		break;\n\
+	case 64:	iBytes = 8;		break;\n\
+	case 128:	iBytes = 16;	break;\n\
+	default:	return false;\n\
+	}\n\
+	return iBytes > 2;\n\
+}\n";
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", szSource);
+	AssertString("\
+Analysed 1 files: 0 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 0\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
+	((CDuplicatedCode*)cText.mcAnalysis.GetInspection("DuplicatedCode"))->SetLiteralsFree(false);
+	cText.Add("A.cpp", szSource);
+	AssertString("\
+A.cpp:1:1: warning: [DuplicatedCode] Width's body is the same as SameWidth (A.cpp:29).  Keep one and call it from the others.\n\
+A.cpp:29:1: warning: [DuplicatedCode] SameWidth's body is the same as Width (A.cpp:1).  Keep one and call it from the others.\n\
+Analysed 1 files: 2 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two switches that write a value through a pointer by case, copied: not
+// tables (they do more than set a local), so their break;s count and
+// they are a copy (Sound.cpp's ConvertSampleFromFloat and the image
+// resampler's FromFloat).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeSwitchCopy(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", "\
+void Write(void* pv, int eType, double f)\n\
+{\n\
+	switch (eType)\n\
+	{\n\
+	case 1:\n\
+		*((char*)pv) = (char)f;\n\
+		break;\n\
+	case 2:\n\
+		*((short*)pv) = (short)f;\n\
+		break;\n\
+	case 3:\n\
+		*((int*)pv) = (int)f;\n\
+		break;\n\
+	case 4:\n\
+		*((float*)pv) = (float)f;\n\
+		break;\n\
+	}\n\
+}\n");
+	cText.Add("B.cpp", "\
+void Put(void* pvDest, int iKind, double fValue)\n\
+{\n\
+	switch (iKind)\n\
+	{\n\
+	case 1:\n\
+		*((char*)pvDest) = (char)fValue;\n\
+		break;\n\
+	case 2:\n\
+		*((short*)pvDest) = (short)fValue;\n\
+		break;\n\
+	case 3:\n\
+		*((int*)pvDest) = (int)fValue;\n\
+		break;\n\
+	case 4:\n\
+		*((float*)pvDest) = (float)fValue;\n\
+		break;\n\
+	}\n\
+}\n");
+
+	AssertString("\
+A.cpp:1:1: warning: [DuplicatedCode] Write's body is the same as Put (B.cpp:1).  Keep one and call it from the others.\n\
+B.cpp:1:1: warning: [DuplicatedCode] Put's body is the same as Write (A.cpp:1).  Keep one and call it from the others.\n\
+Analysed 2 files: 2 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A run with boilerplate in it (a declaration that sets nothing) is one
+// run: the chain of windows steps over it, as no window starts there
+// (CDuplicatedCode::NextCounted).  Its count leaves the boilerplate out.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDuplicatedCodeRunOverBoilerplate(void)
+{
+	CIndexedText	cText;
+	CChars			sz;
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", "\
+int Sum(int* aiValues, int iCount, int iScale)\n\
+{\n\
+	int iFirst = aiValues[0] * iScale;\n\
+	int iSecond = aiValues[1] * iScale;\n\
+	int iThird = aiValues[2] * iScale;\n\
+	int iFourth = aiValues[3] * iScale;\n\
+	int iTotal;\n\
+	iTotal = iFirst + iSecond;\n\
+	iTotal += iThird * iFourth;\n\
+	iTotal -= iCount * iScale;\n\
+	iTotal ^= iFirst - iFourth;\n\
+	return iTotal + iSecond;\n\
+}\n");
+	cText.Add("B.cpp", "\
+int Mix(int* piData, int n, int iFactor)\n\
+{\n\
+	int iA = piData[0] * iFactor;\n\
+	int iB = piData[1] * iFactor;\n\
+	int iC = piData[2] * iFactor;\n\
+	int iD = piData[3] * iFactor;\n\
+	int iAll;\n\
+	iAll = iA + iB;\n\
+	iAll += iC * iD;\n\
+	iAll -= n * iFactor;\n\
+	iAll ^= iA - iD;\n\
+	printf(\"%d\", iAll);\n\
+	return iAll - iB;\n\
+}\n");
+
+	AssertString("\
+A.cpp:3:2: warning: [DuplicatedCode] These 8 statements of Sum are also in Mix (B.cpp:3).  Extract them into a function and call it in each place (Extract Method).\n\
+B.cpp:3:2: warning: [DuplicatedCode] These 8 statements of Mix are also in Sum (A.cpp:3).  Extract them into a function and call it in each place (Extract Method).\n\
+Analysed 2 files: 2 warnings, 0 for review, 0 suppressed.\n\
+  DuplicatedCode (warning): 2\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A //noinspection DuplicatedCode comment above one of two copies keeps
+// both findings out: what isn't a copy one way isn't the other way.  With
+// three copies, the other two are still each other's.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDuplicatedCodeSuppressed(void)
@@ -335,9 +534,47 @@ int Add(int* piData, int n)\n\
 }\n");
 
 	AssertString("\
-A.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Add (A.cpp:11).  Keep one and call it from the others.\n\
-Analysed 1 files: 1 warnings, 0 for review, 1 suppressed.\n\
-  DuplicatedCode (warning): 1, 1 suppressed\n", cText.Run(&sz));
+Analysed 1 files: 0 warnings, 0 for review, 2 suppressed.\n\
+  DuplicatedCode (warning): 0, 2 suppressed\n", cText.Run(&sz));
+	sz.Kill();
+	cText.Kill();
+
+	cText.Init(NULL, "DuplicatedCode");
+	cText.Add("A.cpp", "\
+int Total(int* aiValues, int iCount)\n\
+{\n\
+	int iSum = 0;\n\
+	for (int i = 0; i < iCount; i++)\n\
+	{\n\
+		iSum += aiValues[i] * 2;\n\
+	}\n\
+	return iSum;\n\
+}\n\
+//noinspection DuplicatedCode\n\
+int Add(int* piData, int n)\n\
+{\n\
+	int iResult = 0;\n\
+	for (int j = 0; j < n; j++)\n\
+	{\n\
+		iResult += piData[j] * 2;\n\
+	}\n\
+	return iResult;\n\
+}\n\
+int Sum(int* piItems, int iItems)\n\
+{\n\
+	int iAll = 0;\n\
+	for (int k = 0; k < iItems; k++)\n\
+	{\n\
+		iAll += piItems[k] * 2;\n\
+	}\n\
+	return iAll;\n\
+}\n");
+
+	AssertString("\
+A.cpp:1:1: warning: [DuplicatedCode] Total's body is the same as Add (A.cpp:11) and 1 other place.  Keep one and call it from the others.\n\
+A.cpp:20:1: warning: [DuplicatedCode] Sum's body is the same as Total (A.cpp:1) and 1 other place.  Keep one and call it from the others.\n\
+Analysed 1 files: 2 warnings, 0 for review, 1 suppressed.\n\
+  DuplicatedCode (warning): 2, 1 suppressed\n", cText.Run(&sz));
 	sz.Kill();
 	cText.Kill();
 }
@@ -355,6 +592,9 @@ void TestDuplicatedCode(void)
 	TestDuplicatedCodeRuns();
 	TestDuplicatedCodeLiterals();
 	TestDuplicatedCodeLiteralCalls();
+	TestDuplicatedCodeTables();
+	TestDuplicatedCodeSwitchCopy();
+	TestDuplicatedCodeRunOverBoilerplate();
 	TestDuplicatedCodeSuppressed();
 
 	TestStatistics();

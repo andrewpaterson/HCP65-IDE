@@ -59,6 +59,9 @@ struct SInspectionFinding
 	EInspectionFix	eFix;		//What does it, IF_None where it takes a person,
 	CChars			szSymbol;	//to the symbol with this key in the index (several: a line each),
 	int32			iParameter;	//and this parameter of it, from 0.
+	int32			iPairFile;	//A pair's other place (the index's file, -1 for none; CAnalysis::SetFindingPair), the only other copy named:
+	int32			iPairLine;	//a //noinspection comment keeping that place's finding out keeps this one out too.
+	int32			iPairColumn;
 };
 
 

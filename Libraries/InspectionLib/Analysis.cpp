@@ -716,16 +716,17 @@ bool CAnalysis::IsAnalysed(const char* szFileName)
 // A finding of pcInspection at a place (from 0), if its file is under
 // the root.  eFix is the refactoring that does what the message says to,
 // to the symbol with the key szSymbol (several keys: a line each) and its
-// parameter iParameter, from 0.
+// parameter iParameter, from 0.  Returns it, NULL if its file isn't
+// analysed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CAnalysis::AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix, const char* szSymbol, int32 iParameter)
+SInspectionFinding* CAnalysis::AddFinding(CInspection* pcInspection, const char* szFileName, int32 iLine, int32 iColumn, const char* szMessage, EInspectionFix eFix, const char* szSymbol, int32 iParameter)
 {
 	SInspectionFinding*	psFinding;
 
 	if (!IsAnalysed(szFileName))
 	{
-		return;
+		return NULL;
 	}
 	psFinding = masFindings.Add();
 	psFinding->szFile.Init(szFileName);
@@ -737,6 +738,10 @@ void CAnalysis::AddFinding(CInspection* pcInspection, const char* szFileName, in
 	psFinding->eFix = eFix;
 	psFinding->szSymbol.Init(szSymbol ? szSymbol : "");
 	psFinding->iParameter = iParameter;
+	psFinding->iPairFile = -1;
+	psFinding->iPairLine = 0;
+	psFinding->iPairColumn = 0;
+	return psFinding;
 }
 
 
@@ -790,12 +795,29 @@ void CAnalysis::Suppress(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a //noinspection comment in the finding's file (iFile, the
-// index's, -1 if the index hasn't it) names its check and applies to
-// the declaration or statement its place is in.
+// Whether a //noinspection comment keeps the finding out: one at its
+// place (in iFile, the index's, -1 if the index hasn't it), or one at
+// its pair's other place (SetFindingPair).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CAnalysis::IsSuppressed(SInspectionFinding* psFinding, int32 iFile)
+{
+	if (IsPlaceSuppressed(psFinding->szName, iFile, psFinding->iLine, psFinding->iColumn))
+	{
+		return true;
+	}
+	return IsPlaceSuppressed(psFinding->szName, psFinding->iPairFile, psFinding->iPairLine, psFinding->iPairColumn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a //noinspection comment in iFile (the index's, -1 for none)
+// names the check szName and applies to the declaration or statement
+// the place iLine, iColumn is in.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CAnalysis::IsPlaceSuppressed(const char* szName, int32 iFile, int32 iLine, int32 iColumn)
 {
 	size					i;
 	SCPPIndexSuppression*	psSuppression;
@@ -807,12 +829,12 @@ bool CAnalysis::IsSuppressed(SInspectionFinding* psFinding, int32 iFile)
 	for (i = 0; i < mpcIndex->NumSuppressions(); i++)
 	{
 		psSuppression = mpcIndex->GetSuppression(i);
-		if ((psSuppression->uiFile != (uint32)iFile) || !NamesInclude(psSuppression->szNames.Text(), psFinding->szName))
+		if ((psSuppression->uiFile != (uint32)iFile) || !NamesInclude(psSuppression->szNames.Text(), szName))
 		{
 			continue;
 		}
-		if (((psFinding->iLine > psSuppression->iFirstLine) || ((psFinding->iLine == psSuppression->iFirstLine) && (psFinding->iColumn >= psSuppression->iFirstColumn))) &&
-			((psFinding->iLine < psSuppression->iLastLine) || ((psFinding->iLine == psSuppression->iLastLine) && (psFinding->iColumn <= psSuppression->iLastColumn))))
+		if (((iLine > psSuppression->iFirstLine) || ((iLine == psSuppression->iFirstLine) && (iColumn >= psSuppression->iFirstColumn))) &&
+			((iLine < psSuppression->iLastLine) || ((iLine == psSuppression->iLastLine) && (iColumn <= psSuppression->iLastColumn))))
 		{
 			return true;
 		}
@@ -2015,9 +2037,29 @@ void CAnalysis::AppendOtherPlaces(size uiOthers, CChars* pszDest)
 // A finding at iLine and iColumn of the file the body is in.
 //
 //////////////////////////////////////////////////////////////////////////
-void CAnalysis::AddBodyFinding(CInspection* pcInspection, SCPPIndexBody* psBody, int32 iLine, int32 iColumn, const char* szMessage)
+SInspectionFinding* CAnalysis::AddBodyFinding(CInspection* pcInspection, SCPPIndexBody* psBody, int32 iLine, int32 iColumn, const char* szMessage)
 {
-	AddFinding(pcInspection, mpcIndex->GetFileName(psBody->uiFile), iLine, iColumn, szMessage);
+	return AddFinding(pcInspection, mpcIndex->GetFileName(psBody->uiFile), iLine, iColumn, szMessage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The finding (from AddBodyFinding; NULL for none) is one of a pair:
+// psPair's place (iPairLine, iPairColumn) is the only other copy it
+// names.  A //noinspection comment at either place keeps both out, as
+// what one says isn't a copy, the other isn't either.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::SetFindingPair(SInspectionFinding* psFinding, SCPPIndexBody* psPair, int32 iPairLine, int32 iPairColumn)
+{
+	if (psFinding == NULL)
+	{
+		return;
+	}
+	psFinding->iPairFile = (int32)psPair->uiFile;
+	psFinding->iPairLine = iPairLine;
+	psFinding->iPairColumn = iPairColumn;
 }
 
 

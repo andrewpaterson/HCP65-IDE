@@ -86,7 +86,7 @@ static uint64 MixDuplicateHash(uint64 ulHash, uint64 ulValue)
 // The places' key: equal for groups of the same places.
 //
 //////////////////////////////////////////////////////////////////////////
-static int64 GetDuplicatePlacesKey(CArrayDuplicatePlaces* pasPlaces, int32 iShift)
+static int64 GetDuplicatePlacesKey(CArrayDuplicatePlaces* pasPlaces, CArrayInt* paiStatements)
 {
 	uint64				ulHash;
 	size				i;
@@ -97,7 +97,7 @@ static int64 GetDuplicatePlacesKey(CArrayDuplicatePlaces* pasPlaces, int32 iShif
 	{
 		psPlace = pasPlaces->Get(i);
 		ulHash = MixDuplicateHash(ulHash, (uint64)(uint32)psPlace->iBody);
-		ulHash = MixDuplicateHash(ulHash, (uint64)(uint32)(psPlace->iStatement + iShift));
+		ulHash = MixDuplicateHash(ulHash, (uint64)(uint32)(paiStatements ? paiStatements->GetValue(i) : psPlace->iStatement));
 	}
 	return (int64)ulHash;
 }
@@ -114,6 +114,8 @@ void CDuplicatedCode::Init(void)
 	mbLiteralsFree = true;
 	maiWholeClass.Init();
 	masGroups.Init();
+	maiBoilerplateStart.Init();
+	mabBoilerplate.Init();
 }
 
 
@@ -124,6 +126,8 @@ void CDuplicatedCode::Init(void)
 void CDuplicatedCode::Kill(void)
 {
 	KillGroups(&masGroups);
+	mabBoilerplate.Kill();
+	maiBoilerplateStart.Kill();
 	maiWholeClass.Kill();
 	CInspection::Kill();
 }
@@ -182,6 +186,7 @@ void CDuplicatedCode::Inspect(CAnalysis* pcAnalysis)
 	maiWholeClass.ReInit();
 	mpcBodies = pcAnalysis->GetIndex()->GetBodies();
 
+	FindBoilerplate();
 	FindWholeBodies();
 	FindRuns();
 	KeepTestsLiterals(pcAnalysis);
@@ -415,6 +420,8 @@ void CDuplicatedCode::GroupWindows(CArrayDuplicateWindows* pasWindows, CArrayDup
 // Each group of windows whose places, a statement on, are another
 // group's (in the same blocks) goes on into it: a chain of them is one
 // run at each of its places, from its first group's window to its last's.
+// A statement on is the next that isn't boilerplate (NextCounted), as no
+// window starts at boilerplate: a run doesn't end at a "break;".
 //
 //////////////////////////////////////////////////////////////////////////
 void CDuplicatedCode::ChainGroups(CArrayDuplicateGroups* pasWindowGroups)
@@ -432,15 +439,16 @@ void CDuplicatedCode::ChainGroups(CArrayDuplicateGroups* pasWindowGroups)
 	SDuplicateGroup*			psRun;
 	SDuplicatePlace*			psPlace;
 	SDuplicatePlace*			psNextPlace;
-	SCPPIndexBody*				psBody;
 	bool						bSame;
+	CArrayInt					aiNextStatements;
 
 	cKeys.Init();
 	for (i = 0; i < pasWindowGroups->NumElements(); i++)
 	{
 		iGroup = (int32)i;
-		cKeys.Put(GetDuplicatePlacesKey(&pasWindowGroups->Get(i)->masPlaces, 0), &iGroup);
+		cKeys.Put(GetDuplicatePlacesKey(&pasWindowGroups->Get(i)->masPlaces, NULL), &iGroup);
 	}
+	aiNextStatements.Init();
 	aiNext.Init();
 	aiHasPrevious.Init();
 	for (i = 0; i < pasWindowGroups->NumElements(); i++)
@@ -451,7 +459,13 @@ void CDuplicatedCode::ChainGroups(CArrayDuplicateGroups* pasWindowGroups)
 	for (i = 0; i < pasWindowGroups->NumElements(); i++)
 	{
 		psGroup = pasWindowGroups->Get(i);
-		piGroup = cKeys.Get(GetDuplicatePlacesKey(&psGroup->masPlaces, 1));
+		aiNextStatements.ReInit();
+		for (j = 0; j < psGroup->masPlaces.NumElements(); j++)
+		{
+			psPlace = psGroup->masPlaces.Get(j);
+			aiNextStatements.Add(NextCounted(mpcBodies->GetBody((size)psPlace->iBody), psPlace->iStatement));
+		}
+		piGroup = cKeys.Get(GetDuplicatePlacesKey(&psGroup->masPlaces, &aiNextStatements));
 		if ((piGroup == NULL) || (*piGroup == (int32)i))
 		{
 			continue;
@@ -466,9 +480,7 @@ void CDuplicatedCode::ChainGroups(CArrayDuplicateGroups* pasWindowGroups)
 		{
 			psPlace = psGroup->masPlaces.Get(j);
 			psNextPlace = psNext->masPlaces.Get(j);
-			psBody = mpcBodies->GetBody((size)psPlace->iBody);
-			if ((psNextPlace->iBody != psPlace->iBody) || (psNextPlace->iStatement != psPlace->iStatement + 1) ||
-				(psBody->masStatements.Get((size)psNextPlace->iStatement)->iBlock != psBody->masStatements.Get((size)psPlace->iStatement)->iBlock))
+			if ((psNextPlace->iBody != psPlace->iBody) || (psNextPlace->iStatement != aiNextStatements.GetValue(j)))
 			{
 				bSame = false;
 				break;
@@ -505,9 +517,39 @@ void CDuplicatedCode::ChainGroups(CArrayDuplicateGroups* pasWindowGroups)
 		}
 		VerifyGroup(psRun);
 	}
+	aiNextStatements.Kill();
 	aiHasPrevious.Kill();
 	aiNext.Kill();
 	cKeys.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next statement after iStatement in its block that isn't
+// boilerplate, -1 if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CDuplicatedCode::NextCounted(SCPPIndexBody* psBody, int32 iStatement)
+{
+	size				i;
+	SCPPIndexStatement*	psFrom;
+	SCPPIndexStatement*	psStatement;
+
+	psFrom = psBody->masStatements.Get((size)iStatement);
+	for (i = (size)iStatement + 1; i < psBody->masStatements.NumElements(); i++)
+	{
+		psStatement = psBody->masStatements.Get(i);
+		if (psStatement->iBlock != psFrom->iBlock)
+		{
+			return -1;
+		}
+		if (!IsBoilerplate(psBody, psStatement))
+		{
+			return (int32)i;
+		}
+	}
+	return -1;
 }
 
 
@@ -755,6 +797,9 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 	size				uiOthers;
 	int32				iLine;
 	int32				iColumn;
+	int32				iOtherLine;
+	int32				iOtherColumn;
+	SInspectionFinding*	psFinding;
 
 	for (i = 0; i < masGroups.NumElements(); i++)
 	{
@@ -797,7 +842,12 @@ void CDuplicatedCode::Report(CAnalysis* pcAnalysis)
 				szMessage.Append(".  Extract them into a function and call it in each place (Extract Method).");
 			}
 			GetPlace(psPlace, &iLine, &iColumn);
-			pcAnalysis->AddBodyFinding(this, psBody, iLine, iColumn, szMessage.Text());
+			psFinding = pcAnalysis->AddBodyFinding(this, psBody, iLine, iColumn, szMessage.Text());
+			if (uiOthers == 0)
+			{
+				GetPlace(psOther, &iOtherLine, &iOtherColumn);
+				CAnalysis::SetFindingPair(psFinding, mpcBodies->GetBody((size)psOther->iBody), iOtherLine, iOtherColumn);
+			}
 			szMessage.Kill();
 		}
 	}
@@ -1092,10 +1142,67 @@ void CDuplicatedCode::GetPlace(SDuplicatePlace* psPlace, int32* piLine, int32* p
 // the locals are renamed, every function's are alike, so they say
 // nothing about whether two runs are a copy.  While literals are free, a
 // call given literals only ("printf("...\n");") too: a usage text's lines
-// are each other's then (ExistingFacilitiesPlan.txt step 6).
+// are each other's then (ExistingFacilitiesPlan.txt step 6).  So is a
+// switch of nothing but a local set to a literal ("iWidth = 4;") and
+// "break;" by case, and its lines: a table of values by case is any
+// other's (IsTableSwitch, IsTableStatement).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDuplicatedCode::IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
+{
+	size	uiBody;
+
+	uiBody = (size)(psBody - mpcBodies->GetBody(0));
+	return mabBoilerplate.Get((size)maiBoilerplateStart.GetValue(uiBody) + (size)(psStatement - psBody->masStatements.Get(0)));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether each body's statements are boilerplate (FindsBoilerplate), kept
+// in mabBoilerplate: a table's lines look at the switch they are in, so
+// each is found once, not at each window.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDuplicatedCode::FindBoilerplate(void)
+{
+	size			i;
+	size			j;
+	size			uiStart;
+	SCPPIndexBody*	psBody;
+
+	maiBoilerplateStart.ReInit();
+	uiStart = 0;
+	for (i = 0; i < mpcBodies->NumBodies(); i++)
+	{
+		maiBoilerplateStart.Add((int)uiStart);
+		uiStart += mpcBodies->GetBody(i)->masStatements.NumElements();
+	}
+	mabBoilerplate.ReInit();
+	mabBoilerplate.GrowTo(uiStart);
+	mabBoilerplate.Zero();
+	for (i = 0; i < mpcBodies->NumBodies(); i++)
+	{
+		psBody = mpcBodies->GetBody(i);
+		uiStart = (size)maiBoilerplateStart.GetValue(i);
+		for (j = 0; j < psBody->masStatements.NumElements(); j++)
+		{
+			if (FindsBoilerplate(psBody, psBody->masStatements.Get(j)))
+			{
+				mabBoilerplate.Set(uiStart + j, true);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the statement is boilerplate, worked out (IsBoilerplate reads
+// what FindBoilerplate kept of it).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::FindsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
 {
 	static const char*	aszCall[] = { NULL, ".", NULL, "(", ")", ";" };
 	int32				i;
@@ -1105,7 +1212,7 @@ bool CDuplicatedCode::IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* p
 	{
 		return true;
 	}
-	if (mbLiteralsFree && IsLiteralCall(psBody, psStatement))
+	if (mbLiteralsFree && (IsLiteralCall(psBody, psStatement) || IsTableStatement(psBody, psStatement) || IsTableSwitch(psBody, psStatement)))
 	{
 		return true;
 	}
@@ -1129,6 +1236,162 @@ bool CDuplicatedCode::IsBoilerplate(SCPPIndexBody* psBody, SCPPIndexStatement* p
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the statement is a line of a table of values by case (its case
+// labels skipped), a local set to a literal ("iWidth = 4;", "iWidth =
+// -1;") or "break;", in a switch of nothing else (IsTableSwitch).  Outside
+// one, "iCount = 0;" opens a run as much as any statement does, and in a
+// switch that does more, its "break;"s are part of the copy.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::IsTableStatement(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
+{
+	size				i;
+	SCPPIndexStatement*	psSwitch;
+	SCPPIndexStatement*	psInnermost;
+
+	if (!IsTableLine(psBody, psStatement->iFirst, psStatement->iLast, false))
+	{
+		return false;
+	}
+	psInnermost = NULL;
+	for (i = 0; i < psBody->masStatements.NumElements(); i++)
+	{
+		psSwitch = psBody->masStatements.Get(i);
+		if ((psSwitch->iFirst < psStatement->iFirst) && (psStatement->iLast <= psSwitch->iLast) && (StringCompare(mpcBodies->GetTokenText(psBody, psSwitch->iFirst), "switch") == 0))
+		{
+			if ((psInnermost == NULL) || (psSwitch->iFirst > psInnermost->iFirst))
+			{
+				psInnermost = psSwitch;
+			}
+		}
+	}
+	return (psInnermost != NULL) && IsTableSwitch(psBody, psInnermost);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the statement is a switch whose statements are all lines of a
+// table (IsTableLine), its default's "return false;" among them: as a
+// whole, any table is any other while literals are free.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::IsTableSwitch(SCPPIndexBody* psBody, SCPPIndexStatement* psStatement)
+{
+	size				i;
+	SCPPIndexStatement*	psInner;
+	bool				bAny;
+
+	if (StringCompare(mpcBodies->GetTokenText(psBody, psStatement->iFirst), "switch") != 0)
+	{
+		return false;
+	}
+	bAny = false;
+	for (i = 0; i < psBody->masStatements.NumElements(); i++)
+	{
+		psInner = psBody->masStatements.Get(i);
+		if ((psInner->iFirst <= psStatement->iFirst) || (psInner->iLast > psStatement->iLast))
+		{
+			continue;
+		}
+		if (!IsTableLine(psBody, psInner->iFirst, psInner->iLast, true))
+		{
+			return false;
+		}
+		bAny = true;
+	}
+	return bAny;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the tokens iFirst to iLast, past their case labels ("case 8:",
+// "default:"), are a local set to a literal, "break;", or with bReturns
+// a literal returned ("return false;").
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDuplicatedCode::IsTableLine(SCPPIndexBody* psBody, int32 iFirst, int32 iLast, bool bReturns)
+{
+	int32	iCount;
+	int32	iValue;
+
+	iFirst = SkipCaseLabels(psBody, iFirst, iLast);
+	iCount = iLast - iFirst + 1;
+	if (StringCompare(mpcBodies->GetTokenText(psBody, iLast), ";") != 0)
+	{
+		return false;
+	}
+	if (iCount == 2)
+	{
+		return StringCompare(mpcBodies->GetTokenText(psBody, iFirst), "break") == 0;
+	}
+	if (bReturns && (StringCompare(mpcBodies->GetTokenText(psBody, iFirst), "return") == 0))
+	{
+		if ((iCount != 3) && ((iCount != 4) || (StringCompare(mpcBodies->GetTokenText(psBody, iFirst + 1), "-") != 0)))
+		{
+			return false;
+		}
+	}
+	else
+	{
+		if ((iCount != 4) && (iCount != 5))
+		{
+			return false;
+		}
+		if (((psBody->maiTokens.GetValue((size)iFirst) & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Local) || (StringCompare(mpcBodies->GetTokenText(psBody, iFirst + 1), "=") != 0))
+		{
+			return false;
+		}
+		if ((iCount == 5) && (StringCompare(mpcBodies->GetTokenText(psBody, iFirst + 2), "-") != 0))
+		{
+			return false;
+		}
+	}
+	iValue = psBody->maiTokens.GetValue((size)(iLast - 1));
+	if (IsCPPBodyLiteral(iValue & CPP_BODY_TOKEN_KIND_MASK))
+	{
+		return true;
+	}
+	return (StringCompare(mpcBodies->GetTokenText(psBody, iLast - 1), "true") == 0) || (StringCompare(mpcBodies->GetTokenText(psBody, iLast - 1), "false") == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first token from iFirst past its case labels: "case" to its ":",
+// and "default" ":", as many as there are before iLast.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CDuplicatedCode::SkipCaseLabels(SCPPIndexBody* psBody, int32 iFirst, int32 iLast)
+{
+	int32	i;
+
+	for (;;)
+	{
+		if ((StringCompare(mpcBodies->GetTokenText(psBody, iFirst), "default") == 0) && (iFirst + 1 < iLast) && (StringCompare(mpcBodies->GetTokenText(psBody, iFirst + 1), ":") == 0))
+		{
+			iFirst += 2;
+			continue;
+		}
+		if (StringCompare(mpcBodies->GetTokenText(psBody, iFirst), "case") != 0)
+		{
+			return iFirst;
+		}
+		for (i = iFirst + 1; (i < iLast) && (StringCompare(mpcBodies->GetTokenText(psBody, i), ":") != 0); i++)
+		{
+		}
+		if (i >= iLast)
+		{
+			return iFirst;
+		}
+		iFirst = i + 1;
+	}
 }
 
 

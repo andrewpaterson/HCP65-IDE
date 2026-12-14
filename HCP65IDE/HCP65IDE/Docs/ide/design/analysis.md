@@ -120,6 +120,12 @@ line's end covers the next line's declaration, not its own line's.  Several name
 (`//noinspection UnusedLocal, UnusedStaticFunction`).  This is IntelliJ IDEA's comment (question 3, decided
 2026-11-29).  The summary counts the suppressions, so a run shows how many findings were silenced.
 
+A finding of a pair, DuplicatedCode's or NearDuplicate's naming the only other copy, keeps that copy's place
+([`CAnalysis::SetFindingPair`]), and a comment at either place keeps both out: what isn't a copy one way isn't the other
+way, and a comment on code just written needn't go into the library it resembles as well
+([`CAnalysis::IsSuppressed`]; ExistingFacilitiesPlan.txt step 6, 2026-12-15).  With more copies, the others are still
+each other's, and stay.
+
 The comments come from the preprocessor's list of them ([`CSourceFile::GetComments`]).  The index keeps only those
 that start `noinspection` ([`SCPPIndexSuppression`]: the file, the names, and the span of the outermost syntax node
 whose first token is the first after the comment; [`CCPPIndex::GatherSuppressions`], CommonLibraries commit
@@ -178,8 +184,17 @@ The check:
 Boilerplate is a declaration that sets nothing (`CChars sz;`) or a call with no arguments of a local's function
 (`sz.Init();`, `sz.Kill();`): once locals are renamed every function's is alike.  While literals are free, so is a call
 given literals only ([`CDuplicatedCode::IsLiteralCall`]: `printf("...\n");`): a usage text's lines are then any usage
-text's (ExistingFacilitiesPlan.txt step 6, the commit hook's first runs).  It doesn't start a run or count towards its
-six statements or a body's 30 tokens.  A literal may be another of its kind, as Find Duplicates' option
+text's (ExistingFacilitiesPlan.txt step 6, the commit hook's first runs).  So is a table of values by case: a switch of
+nothing but a local set to a literal (`iWidth = 4;`) and `break;` past their case labels, its default's `return false;`
+among them ([`CDuplicatedCode::IsTableSwitch`]), and each of its lines ([`CDuplicatedCode::IsTableStatement`]).  Every
+such table is any other then.  Only a table's: outside a switch `iCount = 0;` opens a run as much as any statement does,
+and in a switch that does more its `break;`s are part of the copy, as Sound.cpp's sample conversion is the image
+resampler's (2026-12-15: the optimiser's table of remainder widths had been the PNG reader's of samples).  Boilerplate
+doesn't start a run or count towards its
+six statements or a body's 30 tokens, but a run goes on over it: chaining windows into a run steps to the next statement
+that isn't boilerplate ([`CDuplicatedCode::NextCounted`]), so a `break;` in a copied switch doesn't cut the copy in
+two.  Whether each statement is boilerplate is found once per run of the check ([`CDuplicatedCode::FindBoilerplate`]),
+as a table's lines look at the switch they are in.  A literal may be another of its kind, as Find Duplicates' option
 lets it (my decision, question 2, 2026-12-07), but a copy with a place in a test must have the same literals (question
 3, [`CDuplicatedCode::KeepTestsLiterals`]): a test written again with other values is how tests are written.
 [`CDuplicatedCode::SetLiteralsFree`]`(false)` wants them the same everywhere.

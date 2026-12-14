@@ -153,7 +153,8 @@ static int KeptForTheDebugger(void)
 ```
 
 Name several checks with commas: `//noinspection UnusedLocal, UnusedStaticFunction`.  The summary counts the
-findings kept out.
+findings kept out.  A copy that names only one other (DuplicatedCode, NearDuplicate) is kept out at both places by a
+comment at either.
 
 ## Marking threads
 
