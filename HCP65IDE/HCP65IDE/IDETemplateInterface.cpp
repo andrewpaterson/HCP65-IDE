@@ -29,6 +29,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDERefactorUnit.h"
 #include "IDEMoveMembers.h"
 #include "IDEMoveClass.h"
+#include "IDEIntroduceVariable.h"
 #include "IDEIncludes.h"
 #include "IDEScript.h"
 #include "IDEContextActions.h"
@@ -686,7 +687,7 @@ void CIDETemplateInterface::AppendMember(SIDETemplateInterface* psInterface, siz
 //////////////////////////////////////////////////////////////////////////
 //
 // A member after szBefore ("virtual " or nothing), its name in the
-// column the longest type of them all puts the names in (tabs of four).
+// column the longest type of them all puts the names in (IDE_TAB_WIDTH).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDETemplateInterface::AppendAligned(SIDETemplateInterface* psInterface, size uiMember, const char* szBefore, CChars* pszDest)
@@ -705,7 +706,7 @@ void CIDETemplateInterface::AppendAligned(SIDETemplateInterface* psInterface, si
 		if (uiTab != ARRAY_ELEMENT_NOT_FOUND)
 		{
 			uiLength = strlen(szBefore) + uiTab;
-			uiColumn = ((uiLength / 4 + 1) * 4 > uiColumn) ? (uiLength / 4 + 1) * 4 : uiColumn;
+			uiColumn = ((uiLength / IDE_TAB_WIDTH + 1) * IDE_TAB_WIDTH > uiColumn) ? (uiLength / IDE_TAB_WIDTH + 1) * IDE_TAB_WIDTH : uiColumn;
 		}
 	}
 	szMember.Init();
@@ -719,10 +720,7 @@ void CIDETemplateInterface::AppendAligned(SIDETemplateInterface* psInterface, si
 	else
 	{
 		pszDest->AppendSubString(szMember.Text(), 0, uiTab);
-		for (uiLength = strlen(szBefore) + uiTab; uiLength < uiColumn; uiLength = (uiLength / 4 + 1) * 4)
-		{
-			pszDest->Append('\t');
-		}
+		AppendIDETabsTo(pszDest, strlen(szBefore) + uiTab, uiColumn, IDE_TAB_WIDTH);
 		pszDest->Append(&szMember.Text()[uiTab + 1]);
 	}
 	szMember.Kill();

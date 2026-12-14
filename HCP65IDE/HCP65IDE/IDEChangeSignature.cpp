@@ -2520,7 +2520,7 @@ void CIDEChangeSignature::ChangeSiteReturn(SIDESignatureChange* psChange, SIDESi
 	{
 		//Lined up with tabs, as a class's functions are: its name stays in its column if the type allows.
 		uiLine = FindIDELineStart(szText, uiStart);
-		AppendIDETabsTo(&szReturn, FindIDEVisualColumn(szText, uiLine, uiStart, 4) + psChange->szReturn.Length(), FindIDEVisualColumn(szText, uiLine, uiEnd, 4), 4);
+		AppendIDETabsTo(&szReturn, FindIDEVisualColumn(szText, uiLine, uiStart, IDE_TAB_WIDTH) + psChange->szReturn.Length(), FindIDEVisualColumn(szText, uiLine, uiEnd, IDE_TAB_WIDTH), IDE_TAB_WIDTH);
 	}
 	else
 	{

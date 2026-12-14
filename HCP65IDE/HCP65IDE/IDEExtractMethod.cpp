@@ -1830,11 +1830,11 @@ void CIDEExtractMethod::AppendDefinitionInClass(SIDEExtraction* psExtraction, co
 	pszDest->Append(szMemberIndent);
 	szLine.Init(bStatic ? "static " : "");
 	AppendReturnType(psExtraction, &szLine);
-	uiColumn = FindIDEVisualColumn(szMemberIndent.Text(), 0, szMemberIndent.Length(), 4) + szLine.Length();
-	uiNameColumn = FindIDEVisualColumn(szText, uiAt, FindIDETextOffset(szText, psExtraction->sFunction.sName.iLine, psExtraction->sFunction.sName.iColumn), 4);
+	uiColumn = FindIDEVisualColumn(szMemberIndent.Text(), 0, szMemberIndent.Length(), IDE_TAB_WIDTH) + szLine.Length();
+	uiNameColumn = FindIDEVisualColumn(szText, uiAt, FindIDETextOffset(szText, psExtraction->sFunction.sName.iLine, psExtraction->sFunction.sName.iColumn), IDE_TAB_WIDTH);
 	if (uiNameColumn > uiColumn)
 	{
-		AppendIDETabsTo(&szLine, uiColumn, uiNameColumn, 4);
+		AppendIDETabsTo(&szLine, uiColumn, uiNameColumn, IDE_TAB_WIDTH);
 	}
 	else
 	{

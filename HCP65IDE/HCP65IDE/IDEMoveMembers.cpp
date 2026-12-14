@@ -189,7 +189,7 @@ size FindIDENameColumn(const char* szText, size uiAt)
 			break;
 		}
 	}
-	return (uiRunEnd > 0) ? FindIDEVisualColumn(szText, uiLineStart, uiRunEnd, 4) : 0;
+	return (uiRunEnd > 0) ? FindIDEVisualColumn(szText, uiLineStart, uiRunEnd, IDE_TAB_WIDTH) : 0;
 }
 
 
@@ -247,12 +247,12 @@ void RealignIDEDeclaration(CChars* pszLines, size uiNameColumn)
 	{
 		return;
 	}
-	uiColumn = FindIDEVisualColumn(szText, uiLineStart, uiRunStart, 4);
+	uiColumn = FindIDEVisualColumn(szText, uiLineStart, uiRunStart, IDE_TAB_WIDTH);
 	szNew.Init();
 	szNew.AppendSubString(szText, 0, uiRunStart);
 	if (uiNameColumn > uiColumn)
 	{
-		AppendIDETabsTo(&szNew, uiColumn, uiNameColumn, 4);
+		AppendIDETabsTo(&szNew, uiColumn, uiNameColumn, IDE_TAB_WIDTH);
 	}
 	else
 	{
@@ -321,7 +321,7 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 	for (i += uiWord; (uiWord > 0) && ((szText[i] == ' ') || (szText[i] == '\t')); i++)
 	{
 	}
-	uiTypeColumn = FindIDEVisualColumn(szText, uiLineStart, i, 4);
+	uiTypeColumn = FindIDEVisualColumn(szText, uiLineStart, i, IDE_TAB_WIDTH);
 	for (; (i < uiAt) && (szText[i] != '(') && (szText[i] != ';'); i++)
 	{
 	}
@@ -364,7 +364,7 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 	i = FindIDELineStart(szLines, uiDeclaration);
 	szNew.Init();
 	szNew.AppendSubString(szLines, 0, uiDeclaration);
-	AppendIDETabsTo(&szNew, FindIDEVisualColumn(szLines, i, uiDeclaration, 4), uiTypeColumn, 4);
+	AppendIDETabsTo(&szNew, FindIDEVisualColumn(szLines, i, uiDeclaration, IDE_TAB_WIDTH), uiTypeColumn, IDE_TAB_WIDTH);
 	szNew.Append(&szLines[uiType]);
 	pszLines->Set(szNew.Text());
 	szNew.Kill();

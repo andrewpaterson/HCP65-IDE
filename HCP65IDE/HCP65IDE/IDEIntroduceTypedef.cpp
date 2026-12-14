@@ -921,11 +921,11 @@ void CIDEIntroduceTypedef::AddReplacement(CIDETextEdits* pcEdits, const char* sz
 		//With the * or & after it, which the tabs follow.
 		szLine.AppendSubString(szText, uiEnd, uiStars);
 		uiLineStart = FindIDELineStart(szText, uiStart);
-		uiColumn = FindIDEVisualColumn(szText, uiLineStart, uiStart, 4) + szLine.Length();
-		uiNextColumn = FindIDEVisualColumn(szText, uiLineStart, uiRunEnd, 4);
+		uiColumn = FindIDEVisualColumn(szText, uiLineStart, uiStart, IDE_TAB_WIDTH) + szLine.Length();
+		uiNextColumn = FindIDEVisualColumn(szText, uiLineStart, uiRunEnd, IDE_TAB_WIDTH);
 		if (uiNextColumn > uiColumn)
 		{
-			AppendIDETabsTo(&szLine, uiColumn, uiNextColumn, 4);
+			AppendIDETabsTo(&szLine, uiColumn, uiNextColumn, IDE_TAB_WIDTH);
 		}
 		else
 		{

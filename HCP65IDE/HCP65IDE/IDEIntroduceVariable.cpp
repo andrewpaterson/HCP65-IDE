@@ -32,9 +32,6 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "IDEContextActions.h"
 
 
-#define IDE_TAB_WIDTH	4	//The editors' tabs, for lining names up.
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //

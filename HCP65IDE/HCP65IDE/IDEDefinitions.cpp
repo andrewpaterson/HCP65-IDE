@@ -1532,7 +1532,7 @@ void CIDEDefinitions::MakeDeclarationLine(SIDEDeclarationPlace* psPlace, CChars*
 		uiLineStart = FindIDETextOffset(szText, psPlace->sLast.sAll.iLine, 0);
 		uiIndentEnd = SkipSourceBlanks(szText, uiLineStart);
 		pszLine->AppendSubString(szText, uiLineStart, uiIndentEnd);
-		uiNameColumn = FindIDEVisualColumn(szText, FindIDETextOffset(szText, psPlace->sLast.sName.iLine, 0), FindIDETextOffset(szText, psPlace->sLast.sName.iLine, psPlace->sLast.sName.iColumn), 4);
+		uiNameColumn = FindIDEVisualColumn(szText, FindIDETextOffset(szText, psPlace->sLast.sName.iLine, 0), FindIDETextOffset(szText, psPlace->sLast.sName.iLine, psPlace->sLast.sName.iColumn), IDE_TAB_WIDTH);
 		psPlace->uiAt = FindIDELineEnd(szText, FindIDETextOffset(szText, psPlace->sLast.sAll.iEndLine, psPlace->sLast.sAll.iEndColumn));
 		psPlace->uiAt = (szText[psPlace->uiAt] == '\n') ? psPlace->uiAt + 1 : psPlace->uiAt;
 	}
@@ -1544,13 +1544,13 @@ void CIDEDefinitions::MakeDeclarationLine(SIDEDeclarationPlace* psPlace, CChars*
 	{
 		pszLine->Append('\t');
 	}
-	uiReturnEnd = FindIDEVisualColumn(pszLine->Text(), 0, pszLine->Length(), 4) + szReturn.Length();
+	uiReturnEnd = FindIDEVisualColumn(pszLine->Text(), 0, pszLine->Length(), IDE_TAB_WIDTH) + szReturn.Length();
 	pszLine->Append(szReturn);
 	if (!szReturn.Empty())
 	{
 		if (uiNameColumn > uiReturnEnd)
 		{
-			AppendIDETabsTo(pszLine, uiReturnEnd, uiNameColumn, 4);
+			AppendIDETabsTo(pszLine, uiReturnEnd, uiNameColumn, IDE_TAB_WIDTH);
 		}
 		else
 		{
@@ -1941,11 +1941,11 @@ void CIDEDefinitions::MatchSite(SIDESignatureSite* psChanged, const char* szChan
 			if (bTabs)
 			{
 				uiLineStart = FindIDETextOffset(szChangedText, psChanged->sReturn.iLine, 0);
-				uiNameColumn = FindIDEVisualColumn(szChangedText, uiLineStart, uiName, 4);
-				uiReturnEnd = FindIDEVisualColumn(szChangedText, uiLineStart, uiStart, 4) + szNew.Length();
+				uiNameColumn = FindIDEVisualColumn(szChangedText, uiLineStart, uiName, IDE_TAB_WIDTH);
+				uiReturnEnd = FindIDEVisualColumn(szChangedText, uiLineStart, uiStart, IDE_TAB_WIDTH) + szNew.Length();
 				if (uiNameColumn > uiReturnEnd)
 				{
-					AppendIDETabsTo(&szNew, uiReturnEnd, uiNameColumn, 4);
+					AppendIDETabsTo(&szNew, uiReturnEnd, uiNameColumn, IDE_TAB_WIDTH);
 				}
 				else
 				{

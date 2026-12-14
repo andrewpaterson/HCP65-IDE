@@ -203,6 +203,9 @@ protected:
 };
 
 
+#define IDE_TAB_WIDTH	4	//The editors' tabs (CTextArea's own), for lining names up.
+
+
 size	FindIDEVisualColumn(const char* szText, size uiLineStart, size uiPosition, size uiTabWidth);
 void	AppendIDETabsTo(CChars* pszDest, size uiFromColumn, size uiToColumn, size uiTabWidth);
 
