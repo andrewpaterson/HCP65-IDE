@@ -95,8 +95,8 @@ never the whole step: the names a feature has share a worker (`EditPullup` and `
 [`CIDEScript::MoveMembersStep`]), so no function tells names apart by reading the step's letters.  The debugger's
 commands are [`CIDEDebugging::SetDebugScript`]'s, a table of steps with a function each, its windows' among them
 ([`CIDEDebugging::FindDebugStep`]), given their argument the same way, so each part's script lives beside the part.
-With `HCP65_IDE_STEP_TIMES` each `HCP65_IDE_EDIT` step prints how long it took (`Step time: <microseconds> <step>`),
-to measure a feature before and after a change to it.
+With `HCP65_IDE_STEP_TIMES` each step of `HCP65_IDE_EDIT` and each command prints how long it took (`Step time:
+<microseconds> <step>`, [`CIDEScript::PrintStepTime`]), to measure a feature before and after a change to it.
 A step that no table has, or whose argument isn't what it takes (a place that isn't `<line>:<column>`), prints
 `Script step <step>: <what is wrong>` ([`CIDEScript::SayScriptStepProblem`]), and a check fails on that line unless
 it expects it: a mistyped step was passed over in silence, or waited for a stop that never came (CleanupPlan2

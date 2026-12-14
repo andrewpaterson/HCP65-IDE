@@ -831,6 +831,7 @@ void CIDEScript::RunCommand(const char* szCommand)
 {
 	const SIDEScriptStep*	psStep;
 	const char*				szOuterStep;
+	int64					iStarted;
 
 	psStep = FindCommandStep(szCommand);
 	if (psStep == NULL)
@@ -840,7 +841,9 @@ void CIDEScript::RunCommand(const char* szCommand)
 	}
 	szOuterStep = mszRunningStep;
 	mszRunningStep = szCommand;
+	iStarted = GetDebugMicroseconds();
 	(this->*psStep->fStep)(GetIDEScriptStepArgument(szCommand, psStep->szName, psStep->bPrefix), mpcContent->GetDocuments()->GetActiveTab());
+	PrintStepTime(szCommand, iStarted);
 	mszRunningStep = szOuterStep;
 }
 
@@ -2403,12 +2406,24 @@ void CIDEScript::RunEditStep(const char* szStep)
 	mszRunningStep = szStep;
 	iStarted = GetDebugMicroseconds();
 	(this->*psStep->fStep)(GetIDEScriptStepArgument(szStep, psStep->szName, psStep->bPrefix), pTab);
+	PrintStepTime(szStep, iStarted);
+	mszRunningStep = szOuterStep;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With HCP65_IDE_STEP_TIMES, how long a step that began at iStarted
+// took, in microseconds.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDEScript::PrintStepTime(const char* szStep, int64 iStarted)
+{
 	if (msVariables.szStepTimes)
 	{
 		printf("Step time: %lld %s\n", (long long)(GetDebugMicroseconds() - iStarted), szStep);
 		fflush(stdout);
 	}
-	mszRunningStep = szOuterStep;
 }
 
 

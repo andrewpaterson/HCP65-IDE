@@ -150,6 +150,7 @@ public:
 	const char*	GetCommandName(Ptr<CButton> pButton);
 	void		ClickMenu(const char* szPath);
 	void		RunEditStep(const char* szStep);
+	void		PrintStepTime(const char* szStep, int64 iStarted);
 	void		SayScriptStepProblem(const char* szStep, const char* szWhat);
 	bool		ReadScriptPlace(const char* szArgument, size* puiLine, size* puiColumn);
 	void		ClickEditor(int32 iClicks, const char* szPlace);
