@@ -1187,8 +1187,6 @@ void CIDEExtractClass::DeriveFromExtracted(SIDEClassExtraction* psExtraction, CI
 	CChars		szLine;
 	const char*	szText;
 	size		uiAt;
-	size		uiBrace;
-	size		i;
 	bool		bBases;
 
 	if (!psExtraction->szBases.Empty())
@@ -1202,15 +1200,7 @@ void CIDEExtractClass::DeriveFromExtracted(SIDEClassExtraction* psExtraction, CI
 
 	szText = psExtraction->szText;
 	uiAt = FindIDETextOffset(szText, psExtraction->psMove->sClass.sRange.iLine, psExtraction->psMove->sClass.sRange.iColumn);
-	for (uiBrace = uiAt; (szText[uiBrace] != '\0') && (szText[uiBrace] != '{'); uiBrace++)
-	{
-	}
-	bBases = false;
-	for (i = uiAt; i < uiBrace; i++)
-	{
-		bBases = bBases || ((szText[i] == ':') && (szText[i + 1] != ':') && (szText[i - 1] != ':'));
-	}
-	uiAt = SkipIDEWhiteSpaceBack(szText, uiBrace);
+	FindIDEClassHead(szText, uiAt, &bBases, &uiAt);
 	szLine.Init(bBases ? ", public " : " : public ");
 	szLine.Append(psExtraction->szUsed);
 	pcFiles->GetEdits(psExtraction->psMove->sClass.szFileName.Text())->Insert(uiAt, szLine.Text());

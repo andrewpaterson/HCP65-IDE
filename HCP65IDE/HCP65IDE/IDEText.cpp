@@ -389,6 +389,50 @@ bool StartsWithIDEWord(const char* szText, const char* szWord)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class's head, from uiAt (its class or the end of its name) to its
+// brace: whether it has bases (*pbBases: a ':' that isn't half of a
+// '::'), and where the last of its code before the brace ends
+// (*puiLast), so a base added there goes after its last base and before
+// a comment after it.  What is in a comment or a literal is stepped
+// over.  False if a ';' or the text's end comes before a brace.
+//
+//////////////////////////////////////////////////////////////////////////
+bool FindIDEClassHead(const char* szText, size uiAt, bool* pbBases, size* puiLast)
+{
+	size	uiLength;
+	size	i;
+	char	c;
+
+	uiLength = uiAt + strlen(&szText[uiAt]);
+	*pbBases = false;
+	*puiLast = uiAt;
+	for (i = uiAt; i < uiLength;)
+	{
+		if (SkipSourceNonCode(szText, uiLength, &i) == SOURCE_SKIPPED_NOTHING)
+		{
+			c = szText[i];
+			if ((c == '{') || (c == ';'))
+			{
+				return c == '{';
+			}
+			if ((c == ':') && (szText[i + 1] == ':'))
+			{
+				i++;
+			}
+			else
+			{
+				*pbBases = *pbBases || (c == ':');
+			}
+			i++;
+			*puiLast = ((c != ' ') && (c != '\t') && (c != '\r') && (c != '\n')) ? i : *puiLast;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether what is written is more than one thing: it has an operator
 // outside any brackets ("iA + 1", "-iA", "a ? b : c"; not "pc->mi",
 // "Get(1, 2)", "asz[i]").

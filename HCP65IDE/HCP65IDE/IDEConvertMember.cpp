@@ -889,7 +889,7 @@ bool CIDEConvertMember::ToFunction(SIDESignature* psSignature, CIDEFileEdits* pc
 			szLine.Kill();
 		}
 		aszLocals.Kill();
-		bConst = strstr(psDefinition->szQualifiers.Text(), "const") != NULL;
+		bConst = ContainsIDEWord(psDefinition->szQualifiers.Text(), "const");
 		szFirst.Append(bConst ? "const " : "")->Append(szClassName)->Append("* ")->Append(szParameter);
 	}
 

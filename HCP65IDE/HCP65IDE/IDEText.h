@@ -65,6 +65,7 @@ size	FindIDENameEnd(const char* szText, size uiAt);
 size	SkipIDEBlanksBack(const char* szText, size uiAt);
 bool	ContainsIDEWord(const char* szText, const char* szWord);
 bool	StartsWithIDEWord(const char* szText, const char* szWord);
+bool	FindIDEClassHead(const char* szText, size uiAt, bool* pbBases, size* puiLast);
 bool	IsIDECompoundText(const char* szText);
 size	SkipIDEByteOrderMark(const char* szText);
 bool	ContainsIDEScopedName(const char* szText, const char* szName);

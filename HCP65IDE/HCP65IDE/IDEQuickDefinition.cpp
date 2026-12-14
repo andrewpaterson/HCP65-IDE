@@ -158,9 +158,9 @@ bool CIDEQuickDefinition::ShowQuickDefinition(void)
 		}
 	}
 
-	szTitle.Init("Definition of ");
-	GetIDEScopedName(szKey.Text(), &szTitle);
 	bResult = asTargets.NumElements() > 0;
+	szTitle.Init(bResult ? "Definition of " : "No definition of ");
+	GetIDEScopedName(szKey.Text(), &szTitle);
 	if (bResult)
 	{
 		if (asTargets.NumElements() > 1)
@@ -182,8 +182,6 @@ bool CIDEQuickDefinition::ShowQuickDefinition(void)
 	}
 	else
 	{
-		szTitle.Insert(0, "No ");
-		szTitle.SetChar(3, 'd');
 		szTitle.Append(" is known to the index.");
 		mpcContent->ShowStatus(szTitle.Text());
 	}

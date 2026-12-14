@@ -839,6 +839,9 @@ void CIDEMoveClass::AppendIncludes(const char* szText, CChars* pszDest)
 	size	uiName;
 	size	uiNameEnd;
 	size	uiAt;
+	size	uiDirective;
+	size	uiDirectiveName;
+	size	uiAfter;
 	int		iDepth;
 	int		iGuard;
 	bool	bCode;
@@ -854,12 +857,14 @@ void CIDEMoveClass::AppendIncludes(const char* szText, CChars* pszDest)
 		uiAt = SkipSourceBlanks(szText, (uiLine == 0) ? SkipIDEByteOrderMark(szText) : uiLine);
 		if (szText[uiAt] == '#')
 		{
-			uiAt = SkipSourceBlanks(szText, uiAt + 1);
-			if (strncmp(&szText[uiAt], "if", 2) == 0)
+			//#if, #ifdef and #ifndef as whole words.
+			uiDirective = FindSourceDirective(szText, uiAt, &uiDirectiveName, &uiAfter);
+			if (((uiDirective == 2) && (strncmp(&szText[uiDirectiveName], "if", 2) == 0)) || ((uiDirective == 5) && (strncmp(&szText[uiDirectiveName], "ifdef", 5) == 0)) ||
+				((uiDirective == 6) && (strncmp(&szText[uiDirectiveName], "ifndef", 6) == 0)))
 			{
 				iDepth++;
 			}
-			else if (strncmp(&szText[uiAt], "endif", 5) == 0)
+			else if ((uiDirective == 5) && (strncmp(&szText[uiDirectiveName], "endif", 5) == 0))
 			{
 				iDepth--;
 			}

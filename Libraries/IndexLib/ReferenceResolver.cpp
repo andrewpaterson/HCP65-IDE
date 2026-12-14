@@ -957,6 +957,32 @@ bool CReferenceResolver::ReadFiles(const char* szFileName, CArrayChars* paszDest
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A copy of another reference, its texts its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void SPageReference::Init(SPageReference* psSource)
+{
+	memcpy(this, psSource, sizeof(SPageReference));
+	szText.Init(psSource->szText.Text());
+	szFile.Init(psSource->szFile.Text());
+	szMessage.Init(psSource->szMessage.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SPageReference::Kill(void)
+{
+	szMessage.Kill();
+	szFile.Kill();
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CReferenceResolver::KillPageReferences(CArrayPageReferences* pasReferences)
@@ -965,9 +991,7 @@ void CReferenceResolver::KillPageReferences(CArrayPageReferences* pasReferences)
 
 	for (i = 0; i < pasReferences->NumElements(); i++)
 	{
-		pasReferences->Get(i)->szMessage.Kill();
-		pasReferences->Get(i)->szFile.Kill();
-		pasReferences->Get(i)->szText.Kill();
+		pasReferences->Get(i)->Kill();
 	}
 	pasReferences->Kill();
 }

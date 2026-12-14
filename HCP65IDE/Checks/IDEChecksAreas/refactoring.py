@@ -363,6 +363,19 @@ def MakeTemplatesTextCopy():
 	return asCopy
 
 
+def MakeTemplatesCommentCopy():
+	#A copy of Input/Templates where both uses of CPair have a comment with a comma in their arguments (Pair.cpp:10,
+	#11) (CommonLibraries ExistingFacilitiesPlan question 11).
+	asCopy = MakeTemplatesCopy()
+	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'Pair.cpp')
+	with open(szPath, newline='') as cFile:
+		szText = cFile.read()
+	szText = szText.replace('CPair<CGauge, ', 'CPair<CGauge /* a gauge, read */, ')
+	with open(szPath, 'w', newline='') as cFile:
+		cFile.write(szText)
+	return asCopy
+
+
 CHECKS = [
 	('change-signature-back', dict(MakeConstructorsCopy(), **{
 		#A parameter given and then taken out again: the function as it was before the first change is no longer in
@@ -1645,6 +1658,14 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:138:15,edit:makeconst,printdisklines:Meter.cpp'}),
 		[r"^Status: Can't make CGauge::Ref const: the code doesn't compile with it so\.$", r'^138\|int& CGauge::Ref\(void\)$'],
 		[r'^Status: Made CGauge::Ref const']),
+	('qualifier-const-in-a-word', dict(MakeQualifiersCopy(), **{
+		#A function whose noexcept names gbNonconst isn't const: const is a word of what follows its parameters, not
+		#a part of one (CommonLibraries ExistingFacilitiesPlan question 11: it was looked for with strstr).
+		'WAIT_INDEX': '1', 'OPEN': 'Meter.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:replace:14|int		miLevel;|static constexpr bool gbNonconst = true; int miLevel;,'
+		         'edit:replace:21|Top(void)|Top(void) noexcept(gbNonconst),edit:caret:21:10,edit:makeconst,printdisklines:Meter.h'}),
+		[r'^Status: Made CMeter::Top const\.$', r'^21\|\t\t\tint\t\tTop\(void\) const noexcept\(gbNonconst\) \{ return maiMarks\[3\]; \}$'],
+		[r'it is const already']),
 	('qualifier-static', dict(MakeQualifiersCopy(), **{
 		#Make Member Function static: refused for a function whose body names a field, a virtual one and one static
 		#already.  static goes before it in its class (in the column virtual has), a const after its parameters is
@@ -1748,6 +1769,14 @@ CHECKS = [
 		'DEBUG': 'edit:renamesearch:---s,edit:caret:45:22,edit:removetemplateparameter,printdisklines:Pair.h'}),
 		[r'^Status: Removed the template parameter M from CLone', r'^\d+\|\tmp = p;\t//M is held$', r'^\d+\|\tconst char\*\tszName = "M";$'],
 		[r'CGauge is held', r'"CGauge"']),
+	('template-remove-comment-in-arguments', dict(MakeTemplatesCommentCopy(), **{
+		#Remove Template Parameter where a use's arguments have a comment with a comma in it: the comma isn't one
+		#between arguments (CommonLibraries ExistingFacilitiesPlan question 11: comments and literals weren't stepped
+		#over).
+		'WAIT_INDEX': '1', 'OPEN': 'Pair.h',
+		'DEBUG': 'edit:renamesearch:---s,edit:caret:6:17,edit:removetemplateparameter,printdisklines:Pair.cpp'}),
+		[r'^Status: Removed the template parameter A from CPair', r'^10\|\tCPair<int>\t\tcPair;$'],
+		[r"^Status: Can't remove"]),
 	('template-remove', dict(MakeTemplatesCopy(), **{
 		#Remove Template Parameter: a class template's parameter that every use gives one argument.  The only
 		#parameter of a template: the class is a template no longer, its member defined outside it is inline, and

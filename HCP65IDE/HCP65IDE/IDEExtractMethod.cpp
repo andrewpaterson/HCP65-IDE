@@ -900,7 +900,7 @@ bool CIDEExtractMethod::FindObjectUse(SIDEExtraction* psDest, const char* szText
 	bUses = false;
 	for (szFound = strstr(&szText[psDest->uiStart], "this"); szFound && ((size)(szFound - szText) + 4 <= psDest->uiEnd) && !bUses; szFound = strstr(szFound + 1, "this"))
 	{
-		bUses = !IsSourceNameChar(szFound[-1]) && !IsSourceNameChar(szFound[4]);
+		bUses = ((szFound == szText) || !IsSourceNameChar(szFound[-1])) && !IsSourceNameChar(szFound[4]);
 	}
 	if (bUses)
 	{
@@ -1403,7 +1403,7 @@ bool CIDEExtractMethod::IsDuplicate(SIDEExtraction* psExtraction, SIDEExtractDup
 	{
 		return false;
 	}
-	if (!(psExtraction->bStatic && psExtraction->bCanBeStatic) && psOther->sFunction.szQualifiers.Contains("const") && !psExtraction->sFunction.szQualifiers.Contains("const"))
+	if (!(psExtraction->bStatic && psExtraction->bCanBeStatic) && ContainsIDEWord(psOther->sFunction.szQualifiers.Text(), "const") && !ContainsIDEWord(psExtraction->sFunction.szQualifiers.Text(), "const"))
 	{
 		return false;
 	}

@@ -1025,10 +1025,11 @@ void CIDESafeDelete::AppendLeftUnused(SIDESafeDeletion* psDeletion, CChars* pszD
 //////////////////////////////////////////////////////////////////////////
 //
 // ", with its row of gaszNames" (or "its rows of gaszNames and
-// gaiSizes"), if an enumerator's rows go with it.
+// gaiSizes"), if an enumerator's rows go with it; "With its row of
+// gaszNames" to start a sentence (bSentence).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDESafeDelete::AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDest)
+void CIDESafeDelete::AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDest, bool bSentence)
 {
 	size	i;
 	size	uiArrays;
@@ -1038,7 +1039,7 @@ void CIDESafeDelete::AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDe
 	{
 		return;
 	}
-	pszDest->Append((uiArrays == 1) ? ", with its row of " : ", with its rows of ");
+	pszDest->Append(bSentence ? "With" : ", with")->Append((uiArrays == 1) ? " its row of " : " its rows of ");
 	for (i = 0; i < uiArrays; i++)
 	{
 		pszDest->Append((i == 0) ? "" : ((i + 1 == uiArrays) ? " and " : ", "))->Append(psDeletion->aszRowArrays.GetText(i));
@@ -1516,7 +1517,7 @@ char* CIDESafeDelete::PrintDeletion(SIDESafeDeletion* psDeletion, CChars* pszDes
 	}
 	pszDest->Append(", ")->Append((uint32)psDeletion->aszKeys.NumElements())->Append(psDeletion->aszKeys.NumElements() == 1 ? " symbol, " : " symbols, ");
 	AppendUsages(psDeletion, pszDest);
-	AppendRowArrays(psDeletion, pszDest);
+	AppendRowArrays(psDeletion, pszDest, false);
 	if (psDeletion->uiInactive > 0)
 	{
 		pszDest->Append(", ");
@@ -1777,7 +1778,7 @@ bool CIDESafeDelete::Delete(SIDESafeDeletion* psDeletion, CChars* pszStatus)
 		}
 		szMessage.Append((uint32)aszFiles.NumElements());
 		szMessage.Append(aszFiles.NumElements() == 1 ? " file" : " files");
-		AppendRowArrays(psDeletion, &szMessage);
+		AppendRowArrays(psDeletion, &szMessage, false);
 		if (uiDeleted > 0)
 		{
 			szMessage.Clear();
@@ -2228,11 +2229,9 @@ bool CIDESafeDelete::ShowSafeDelete(void)
 	}
 	if (sDeletion.aszRowArrays.NumElements() > 0)
 	{
-		//", with its row of gaszNames" as a sentence: "With its row of gaszNames."
+		//As a sentence: "With its row of gaszNames."
 		szMessage.Clear();
-		AppendRowArrays(&sDeletion, &szMessage);
-		szMessage.Remove(0, 2);
-		szMessage.SetChar(0, 'W');
+		AppendRowArrays(&sDeletion, &szMessage, true);
 		szMessage.Append(".");
 		mpDialog->GetForm()->AddText(szMessage.Text(), false);
 	}

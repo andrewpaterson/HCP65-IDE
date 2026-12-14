@@ -598,7 +598,7 @@ void CIDESignatures::ReadClassQualifier(CIDERefactorUnit* pcUnit, CCPPSyntaxClas
 			szArguments.Append(">");
 			//After the class's name, which is the qualifier's first part so far.
 			iToken = (int32)psSite->szClassQualifier.Find("::");
-			psSite->szClassQualifier.Insert((size)iToken, &szArguments);
+			psSite->szClassQualifier.Insert((iToken >= 0) ? (size)iToken : psSite->szClassQualifier.Length(), &szArguments);
 			szArguments.Kill();
 			if (pcTemplate->mpcDeclaration)
 			{

@@ -151,7 +151,7 @@ protected:
 	bool				AddDeclarations(SIDESafeDeletion* psDeletion, const char* szKey);
 	void				AddEnumeratorRows(SIDESafeDeletion* psDeletion);
 	void				AddEnumeratorRow(SIDESafeDeletion* psDeletion, SIDELocation* psBound, size uiRow, size uiRows);
-	void				AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDest);
+	void				AppendRowArrays(SIDESafeDeletion* psDeletion, CChars* pszDest, bool bSentence);
 	void				FindLeftUnused(SIDESafeDeletion* psDeletion);
 	void				AskLeftUnused(SIDESafeDeletion* psDeletion);
 	void				AddLeftUnused(SIDESafeDeletion* psDeletion, CArrayChars* paszKeys);

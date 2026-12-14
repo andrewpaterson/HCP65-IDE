@@ -470,7 +470,7 @@ bool CIDEMemberQualifier::Find(bool bStatic, SIDEQualifierChange* psDest)
 		{
 			szAfter.Init();
 			szAfter.AppendSubString(szText, FindIDETextOffset(szText, psSite->sAfter.iLine, psSite->sAfter.iColumn), FindIDETextOffset(szText, psSite->sAfter.iEndLine, psSite->sAfter.iEndColumn));
-			if (!bStatic && strstr(psSite->szQualifiers.Text(), "const"))
+			if (!bStatic && ContainsIDEWord(psSite->szQualifiers.Text(), "const"))
 			{
 				Refuse(psDest, "it is const already");
 			}

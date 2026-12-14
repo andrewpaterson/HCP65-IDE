@@ -744,8 +744,6 @@ bool CWorkspaceIndex::IsPage(const char* szFileName)
 size CWorkspaceIndex::GetPageReferences(const char* szFileName, CArrayPageReferences* pasDest)
 {
 	SWorkspacePage*	psPage;
-	SPageReference*	psFrom;
-	SPageReference*	psTo;
 	size			i;
 	size			uiCopied;
 
@@ -754,12 +752,7 @@ size CWorkspaceIndex::GetPageReferences(const char* szFileName, CArrayPageRefere
 	psPage = FindPage(szFileName);
 	for (i = 0; (psPage != NULL) && (i < psPage->asReferences.NumElements()); i++)
 	{
-		psFrom = psPage->asReferences.Get(i);
-		psTo = pasDest->Add();
-		memcpy(psTo, psFrom, sizeof(SPageReference));
-		psTo->szText.Init(psFrom->szText.Text());
-		psTo->szFile.Init(psFrom->szFile.Text());
-		psTo->szMessage.Init(psFrom->szMessage.Text());
+		pasDest->Add()->Init(psPage->asReferences.Get(i));
 		uiCopied++;
 	}
 	mcIndexMutex.UnlockShared();

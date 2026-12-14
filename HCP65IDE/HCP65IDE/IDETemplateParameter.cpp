@@ -1869,13 +1869,15 @@ typedef CArrayTemplate<SIDEOwnTemplate>	CArrayIDEOwnTemplates;
 //////////////////////////////////////////////////////////////////////////
 //
 // The template arguments written after a name that ends at uiAt in a
-// text: where each starts and ends, and where the > that closes them is.
-// False if no < follows the name.
+// text: where each starts and ends, and where the > that closes them is,
+// what is in a comment or a literal stepped over.  False if no < follows
+// the name.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool FindIDETemplateArguments(const char* szText, size uiAt, CArrayInt* paiStarts, CArrayInt* paiEnds, size* puiOpen, size* puiClose)
 {
 	size	uiStart;
+	size	uiLength;
 	int		iDepth;
 	int		iBrackets;
 
@@ -1888,8 +1890,16 @@ static bool FindIDETemplateArguments(const char* szText, size uiAt, CArrayInt* p
 	iDepth = 1;
 	iBrackets = 0;
 	uiStart = uiAt + 1;
-	for (uiAt++; (szText[uiAt] != '\0') && (iDepth > 0); uiAt++)
+	uiLength = uiAt + strlen(&szText[uiAt]);
+	for (uiAt++; (uiAt < uiLength) && (iDepth > 0); uiAt++)
 	{
+		while ((uiAt < uiLength) && (SkipSourceNonCode(szText, uiLength, &uiAt) != SOURCE_SKIPPED_NOTHING))
+		{
+		}
+		if (uiAt >= uiLength)
+		{
+			break;
+		}
 		if (szText[uiAt] == '(')
 		{
 			iBrackets++;

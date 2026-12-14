@@ -59,6 +59,9 @@ struct SPageReference
 	CChars				szFile;		//A link's file, relative to the table's root.
 	int					iTargetLine;	//1 based, 0 for a file.
 	CChars				szMessage;	//An error's or a warning's.
+
+	void	Init(SPageReference* psSource);
+	void	Kill(void);
 };
 
 

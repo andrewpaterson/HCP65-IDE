@@ -781,6 +781,7 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 	szText = szProblem ? NULL : cFiles.GetText(psInterface->szFileName.Text());
 	bResult = (szText != NULL);
 	szMessage.Init();
+	szDerived.Init();
 	if (!bResult)
 	{
 		szMessage.Append("Write Template's Interface: ")->Append(szProblem ? szProblem : "The file couldn't be opened.");
@@ -853,7 +854,6 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 			}
 			else
 			{
-				szDerived.Init();
 				for (i = 0; i < aszClasses.NumElements(); i++)
 				{
 					szDerived.Append((i == 0) ? "" : ((i + 1 == aszClasses.NumElements()) ? " and " : ", "));
@@ -868,10 +868,6 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 	{
 		szMessage.Set("Can't write the interface: ");
 		szMessage.Append(IDE_EDITS_OVERLAP)->Append('.');
-		if (bDerive && (iKind == IDE_INTERFACE_CLASS))
-		{
-			szDerived.Kill();
-		}
 		bResult = false;
 	}
 	if (bResult)
@@ -879,14 +875,14 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 		cFiles.Apply();
 		i = psInterface->aszMemberNames.NumElements();
 		AppendIDECount(&szMessage, i, " member", " members");
-		if (bDerive && (iKind == IDE_INTERFACE_CLASS))
+		if (!szDerived.Empty())
 		{
 			szMessage.Append("; ")->Append(szDerived);
-			szDerived.Kill();
 		}
 		szMessage.Append('.');
 	}
 	mpcContent->ShowStatus(szMessage.Text(), pszStatus);
+	szDerived.Kill();
 	szMessage.Kill();
 	cFiles.Kill();
 	return bResult;
@@ -915,10 +911,10 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 	CChars					szBase;
 	const char*				szText;
 	size					uiAt;
-	size					uiBrace;
-	size					uiColon;
+	size					uiLast;
 	size					i;
 	bool					bResult;
+	bool					bBases;
 
 	pcModel = mpcContent->GetCodeModel();
 	for (i = 0; i < psInterface->aszMemberKeys.NumElements(); i++)
@@ -944,24 +940,16 @@ bool CIDETemplateInterface::Derive(SIDETemplateInterface* psInterface, const cha
 		if (bResult)
 		{
 			uiAt = FindIDETextOffset(szText, psDefinition->iLine, psDefinition->iColumn) + (size)psDefinition->iLength;
-			uiColon = MAX_SIZE;
-			for (uiBrace = uiAt; (szText[uiBrace] != '\0') && (szText[uiBrace] != '{') && (szText[uiBrace] != ';'); uiBrace++)
-			{
-				uiColon = ((szText[uiBrace] == ':') && (uiColon == MAX_SIZE)) ? uiBrace : uiColon;
-			}
-			bResult = (szText[uiBrace] == '{');
+			bResult = FindIDEClassHead(szText, uiAt, &bBases, &uiLast);
 		}
 		if (bResult)
 		{
 			szBase.Init();
-			if (uiColon != MAX_SIZE)
+			if (bBases)
 			{
-				//After the last base, before the space and line the brace is on.
-				for (; (uiBrace > uiAt) && ((szText[uiBrace - 1] == ' ') || (szText[uiBrace - 1] == '\t') || (szText[uiBrace - 1] == '\r') || (szText[uiBrace - 1] == '\n')); uiBrace--)
-				{
-				}
+				//After the last base, before a comment after it and the space and line the brace is on.
 				szBase.Append(", public ")->Append(szName);
-				pcFiles->GetEdits(psDefinition->szFileName.Text())->Insert(uiBrace, szBase.Text());
+				pcFiles->GetEdits(psDefinition->szFileName.Text())->Insert(uiLast, szBase.Text());
 			}
 			else
 			{

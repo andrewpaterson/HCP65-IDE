@@ -1802,6 +1802,7 @@ void CIDEMoveNamespace::ShowMove(void)
 	SIDENamespaceMove	sMove;
 	CChars				szTitle;
 	CChars				szStatus;
+	const char*			szParameters;
 	bool				bShown;
 
 	sMove.Init();
@@ -1848,7 +1849,8 @@ void CIDEMoveNamespace::ShowMove(void)
 		{
 			szTitle.Init();
 			GetIDEScopedName(sMove.aszTakers.GetText(i), &szTitle);
-			szTitle.Append(&strchr(sMove.aszTakers.GetText(i), '(')[0]);
+			szParameters = strchr(sMove.aszTakers.GetText(i), '(');
+			szTitle.Append(szParameters ? szParameters : "");
 			pTakers->AddRow();
 			pTakers->SetCellTicked((int32)i, IDE_NAMESPACE_COLUMN_MOVE, true);
 			pTakers->SetCellText((int32)i, IDE_NAMESPACE_COLUMN_NAME, szTitle.Text());

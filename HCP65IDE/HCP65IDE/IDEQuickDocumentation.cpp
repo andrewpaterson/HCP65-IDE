@@ -327,8 +327,7 @@ void CIDEQuickDocumentation::WriteDocumented(SIDESymbolDocumentation* psDocument
 			szText.Append(':');
 			szText.Append((int32)(psPage->iLine + 1));
 			psLink->uiLength = szText.Length() - psLink->uiStart;
-			psLink->sPlace = *psPage;
-			psLink->sPlace.szFileName.Init(psPage->szFileName);
+			psLink->sPlace.Init(psPage);
 		}
 	}
 

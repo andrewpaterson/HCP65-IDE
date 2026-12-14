@@ -977,6 +977,20 @@ CHECKS = [
 		 r'^4\|#include "Fillable\.h"$', r'^7\|class CDrum : public CVessel, public CFillable$', r'^13\|\tint\t\tmiLevel;$', r'^20\|\tvoid\tFill\(int iAmount\) override;$', r'^22\|\tvoid\tRoll\(void\) override;$', r'^36 lines$',
 		 r'^19\|void CDrum::Fill\(int iAmount\)$', r'^82 lines$'],
 		[r'^Conflict']),
+	('extract-interface-comment-after-bases', dict(MakeMoveMembersCopy(), **{
+		#A comment after the class's bases: the interface goes after the last base, before the comment (CommonLibraries
+		#ExistingFacilitiesPlan question 11: the bases' end was found by stepping back from the brace over blanks only).
+		'WAIT_INDEX': '1', 'OPEN': 'Drum.h', 'CARET': '20:8',
+		'DEBUG': 'edit:renamesearch:---s,edit:replace:6|class CDrum : public CVessel|class CDrum : public CVessel // a drum: it rolls,edit:extractinterface:CFillable|Fill(int);Roll(),printdisklines:Drum.h'}),
+		[r'^Extract Class: extracted$', r'^7\|class CDrum : public CVessel, public CFillable // a drum: it rolls$'],
+		[r'rolls, public']),
+	('extract-interface-comment-colon', dict(MakeMoveMembersCopy(), **{
+		#A class with no bases and a colon in a comment after its name: the colon isn't the start of its bases
+		#(CommonLibraries ExistingFacilitiesPlan question 11: the bases were found by scanning the text for ':').
+		'WAIT_INDEX': '1', 'OPEN': 'Vessel.h', 'CARET': '14:10',
+		'DEBUG': 'edit:renamesearch:---s,edit:replace:5|class CVessel|class CVessel // see: Drum.h,edit:extractinterface:CSealed|Seal(),printdisklines:Vessel.h'}),
+		[r'^Extract Class: extracted$', r'^\d+\|class CVessel : public CSealed // see: Drum\.h$'],
+		[r'Drum\.h, public']),
 	('extract-class', dict(MakeMoveMembersCopy(), **{
 		#Extract Class: the members become CGauge, all public, and CDrum has a field of it where the first of them
 		#was; what CDrum still does with them goes through the field (mcGauge.miLevel, mcGauge.Fill(1)).  CGauge has
