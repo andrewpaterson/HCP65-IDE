@@ -47,6 +47,7 @@ class CAnalysis;
 
 
 THREAD_NAME(Edits);		//The IDE's edits thread, CIDECodeModel::mcEdits.
+THREAD_NAME(EditsWorkers);	//Many edited files parsed side by side, CIDECodeModel::mcEditsWorkers.
 THREAD_NAME(Analysis);	//Analyse Solution's thread, CIDECodeModel::mcAnalysisThread.
 
 
@@ -239,6 +240,30 @@ struct SIDEEditedFile
 typedef CArrayTemplatePtr<SIDEEditedFile>	CArrayIDEEditedFiles;
 
 
+//More edited files than this, a refactoring's edit of many, are parsed side by side on worker threads, as the
+//workspace is when it is opened, and merged into the index in their order (ProcessEditedFilesOnWorkers).  The
+//default of CIDECodeModel::SetEditsOnWorkers.
+#define IDE_EDITS_ON_WORKERS	8
+
+
+class CIDECodeModel;
+
+
+//One of many edited files, parsed on a worker thread: what it gathered for the index is kept until the files before
+//it are merged.
+struct SIDEEditsWork
+{
+	CIDECodeModel*		pcModel;
+	SIDEEditedFile*		psFile;
+	CCPPIndexUnit		cGathered;
+	bool				bParsed;
+	bool				bDone;		//With the model's mcEditsWorkMutex.
+};
+
+
+typedef CArrayTemplate<SIDEEditsWork>	CArrayIDEEditsWork;
+
+
 //What the IDE knows of the workspace's code: the workspace's index (CWorkspaceIndex: each file preprocessed and parsed as
 //its solution's configuration builds it, and an index of every name the solutions' .cpp files declare and use), and
 //what the IDE asks of it: highlights, edited files worked out on the edits thread, and the queries its features make.
@@ -259,6 +284,13 @@ protected:
 	void*				mpvEditsJobData;
 	size				muiEditsJobs;			//how many such it has been given, and how many it has finished: with mcEditsMutex.
 	size				muiEditsJobsDone;
+
+	size				muiEditsOnWorkers;		//More edited files than this are parsed side by side (IDE_EDITS_ON_WORKERS).
+	THREAD_ROLE(EditsWorkers);
+	CWorkerThreadJobs	mcEditsWorkers;			//More than muiEditsOnWorkers edited files parsed side by side, for the edits
+	bool				mbEditsWorkers;			//thread, or for the UI thread once the edits thread is idle.  Started.
+	CMutex				mcEditsWorkMutex;		//Which of them are parsed (SIDEEditsWork::bDone), signalled to the thread
+	CConditionVariable	mcEditsWorkDone;		//merging them in order.
 
 	THREAD_ROLE(Analysis);
 	//noinspection SharedPool: only the UI thread Waits on the pool; the edits thread waits for the run's end on mcAnalysisEnded.
@@ -286,12 +318,14 @@ public:
 	bool	IsProcessingEditedFiles(void);
 	bool	HasEditedFiles(void);
 	void	RunEditsThread(void);
+	void	ParseEditedWork(SIDEEditsWork* psWork);
 	THREAD_RUNS(Edits);
 	size	RunEditsJob(JobFunction fJob, void* pvData);
 	bool	IsEditsJobDone(size uiJob);
 	void	RunEditsThreadJob(void);
 	void	WaitForEditsThread(void);
 	void	SetEditsDelay(int iMilliseconds);
+	void	SetEditsOnWorkers(size uiFiles);
 	THREAD_RUNS(Analysis);
 	void	StartAnalysis(CAnalysis* pcAnalysis);
 	void	RunAnalysisThread(void);
@@ -351,6 +385,12 @@ protected:
 	THREAD_WAITS(Analysis);
 	void				WaitForAnalysisEnd(void);
 	void				ProcessEditedFile(SIDEEditedFile* psFile);
+	THREAD_RUNS(EditsWorkers);
+	void				ProcessEditedFilesOnWorkers(void);
+	THREAD_WAITS(EditsWorkers);
+	void				WaitForEditedWork(SIDEEditsWork* psWork);
+	bool				ParseEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGathered, CCPP65UnitWorkspace* pcWorkspace);
+	void				MergeEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGathered);
 	void				ProcessEditedPage(SIDEEditedFile* psFile);
 	CMarkdownDocument*	ParsePage(const char* szFileName, const char* szText, CArrayPageReferences* pasReferences);
 	void				CheckEditedFile(CParsedUnit* pcUnit, const char* szErrors, SIDEEditedFile* psFile);

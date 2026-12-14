@@ -155,6 +155,11 @@ void CIDECodeModel::ProcessEditedFiles(CArrayIDEEditedFiles* papsFiles, bool bNo
 
 	if (bNow)
 	{
+		if (mapsEdited.NumElements() > muiEditsOnWorkers)
+		{
+			ProcessEditedFilesOnWorkers();
+			return;
+		}
 		for (i = 0; i < mapsEdited.NumElements(); i++)
 		{
 			ProcessEditedFile(mapsEdited.GetPtr(i));
@@ -176,7 +181,8 @@ void CIDECodeModel::ProcessEditedFiles(CArrayIDEEditedFiles* papsFiles, bool bNo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// On the edits thread: each file given to ProcessEditedFiles.
+// On the edits thread: each file given to ProcessEditedFiles; more than
+// muiEditsOnWorkers side by side (ProcessEditedFilesOnWorkers).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::RunEditsThread(void)
@@ -187,9 +193,16 @@ void CIDECodeModel::RunEditsThread(void)
 	{
 		ThreadSleep(miEditsDelay);
 	}
-	for (i = 0; i < mapsEdited.NumElements(); i++)
+	if (mapsEdited.NumElements() > muiEditsOnWorkers)
 	{
-		ProcessEditedFile(mapsEdited.GetPtr(i));
+		ProcessEditedFilesOnWorkers();
+	}
+	else
+	{
+		for (i = 0; i < mapsEdited.NumElements(); i++)
+		{
+			ProcessEditedFile(mapsEdited.GetPtr(i));
+		}
 	}
 	mcEditsMutex.Lock();
 	mbEditsBusy = false;
@@ -487,20 +500,13 @@ void CIDECodeModel::CheckEditedFile(CParsedUnit* pcUnit, const char* szErrors, S
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One edited file parsed once, then highlighted and indexed again from
-// that parse.  A header is parsed in its unit, with what comes before it
-// there, and the unit's and the header's old places are forgotten; one
-// its unit no longer includes is highlighted on its own.
+// One edited file parsed once, then highlighted, checked and indexed
+// again from that parse (ParseEditedFile, MergeEditedFile).
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDECodeModel::ProcessEditedFile(SIDEEditedFile* psFile)
 {
-	CParsedUnit		cUnit;
 	CCPPIndexUnit	cGathered;
-	CChars			szErrors;
-	CSourceFile*	pcFile;
-	const char*		szText;
-	bool			bParsed;
 
 	if (IsPageFile(psFile->szFileName.Text()))
 	{
@@ -508,10 +514,159 @@ void CIDECodeModel::ProcessEditedFile(SIDEEditedFile* psFile)
 		return;
 	}
 
+	cGathered.Init();
+	if (ParseEditedFile(psFile, &cGathered, NULL) && psFile->bIndex)
+	{
+		MergeEditedFile(psFile, &cGathered);
+	}
+	cGathered.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void IDEEditsWorkerJob(void* pvData)
+{
+	SIDEEditsWork*	psWork;
+
+	psWork = (SIDEEditsWork*)pvData;
+	psWork->pcModel->ParseEditedWork(psWork);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The many files given to ProcessEditedFiles (a refactoring's edit) are
+// parsed side by side on worker threads, as the workspace is when it is
+// opened: one at a time on the edits thread took 45 s after Move to
+// Namespace of CChars, where opening indexes the whole workspace in 8 s
+// (ExistingFacilitiesPlan question 20).  They are merged into the index
+// here, each once the files before it are, in the order given, so the
+// index ends as it would one at a time; a page is worked out here in its
+// place.  Called on the edits thread, or on the UI thread with it idle
+// (ProcessEditedFiles' bNow).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::ProcessEditedFilesOnWorkers(void)
+{
+	CArrayIDEEditsWork	asWork;
+	SIDEEditsWork*		psWork;
+	SIDEEditedFile*		psFile;
+	size				uiFiles;
+	size				i;
+
+	if (!mbEditsWorkers)
+	{
+		mcEditsWorkers.Init(miThreads);
+		mbEditsWorkers = true;
+	}
+
+	//Each file's work is made before any is started: the workers have pointers into the array.
+	uiFiles = mapsEdited.NumElements();
+	asWork.Init();
+	asWork.Resize(uiFiles);
+	for (i = 0; i < uiFiles; i++)
+	{
+		psWork = asWork.Get(i);
+		psWork->pcModel = this;
+		psWork->psFile = mapsEdited.GetPtr(i);
+		psWork->cGathered.Init();
+		psWork->bParsed = false;
+		psWork->bDone = IsPageFile(psWork->psFile->szFileName.Text());
+	}
+	for (i = 0; i < uiFiles; i++)
+	{
+		psWork = asWork.Get(i);
+		if (!psWork->bDone)
+		{
+			mcEditsWorkers.Run(&IDEEditsWorkerJob, psWork);
+		}
+	}
+
+	for (i = 0; i < uiFiles; i++)
+	{
+		psWork = asWork.Get(i);
+		psFile = psWork->psFile;
+		WaitForEditedWork(psWork);
+		if (IsPageFile(psFile->szFileName.Text()))
+		{
+			ProcessEditedPage(psFile);
+		}
+		else if (psWork->bParsed && psFile->bIndex)
+		{
+			MergeEditedFile(psFile, &psWork->cGathered);
+		}
+		psWork->cGathered.Kill();
+	}
+	mcEditsWorkers.Wait();
+	asWork.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On a worker thread: one of many edited files parsed, highlighted,
+// checked and gathered for the index, with a unit workspace of its own
+// (the heap's lock held the indexing threads up more than they parsed).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::ParseEditedWork(SIDEEditsWork* psWork)
+{
+	CCPP65UnitWorkspace*	pcWorkspace;
+	bool					bParsed;
+
+	pcWorkspace = TakeUnitWorkspace();
+	bParsed = ParseEditedFile(psWork->psFile, &psWork->cGathered, pcWorkspace);
+	GiveBackUnitWorkspace(pcWorkspace);
+
+	mcEditsWorkMutex.Lock();
+	psWork->bParsed = bParsed;
+	psWork->bDone = true;
+	mcEditsWorkMutex.Unlock();
+	mcEditsWorkDone.WakeAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Returns once a worker has parsed psWork's file (ParseEditedWork).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::WaitForEditedWork(SIDEEditsWork* psWork)
+{
+	mcEditsWorkMutex.Lock();
+	while (!psWork->bDone)
+	{
+		mcEditsWorkDone.Wait(&mcEditsWorkMutex);
+	}
+	mcEditsWorkMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One edited file parsed once, then highlighted, checked and gathered
+// for the index (into pcGathered, if it is to be indexed) from that
+// parse.  A header is parsed in its unit, with what comes before it
+// there; one its unit no longer includes is highlighted on its own.
+// pcWorkspace is what the unit's tokens and tree are made in, or NULL
+// for the heap.  It reads nothing of the index: many are parsed side by
+// side.  False if the file wasn't parsed (its project isn't loaded).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDECodeModel::ParseEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGathered, CCPP65UnitWorkspace* pcWorkspace)
+{
+	CParsedUnit		cUnit;
+	CChars			szErrors;
+	CSourceFile*	pcFile;
+	const char*		szText;
+	bool			bParsed;
+
 	szText = psFile->bText ? psFile->szText.Text() : NULL;
 	szErrors.Init();
-	cGathered.Init();
-	cUnit.Init();
+	cUnit.Init(pcWorkspace);
 	if (psFile->bUnit)
 	{
 		bParsed = ParseUnit(psFile->uiUnitProject, psFile->szUnit.Text(), psFile->bUnitText ? psFile->szUnitText.Text() : NULL, &cUnit, &szErrors);
@@ -533,17 +688,7 @@ void CIDECodeModel::ProcessEditedFile(SIDEEditedFile* psFile)
 	}
 	if (bParsed && psFile->bIndex)
 	{
-		GatherUnit(&cUnit, &cGathered, NULL);
-		WaitForAnalysisEnd();
-		mcIndexMutex.Lock();
-		mcIndex.RemoveFile(psFile->bUnit ? psFile->szUnit.Text() : psFile->szFileName.Text());
-		if (psFile->bUnit)
-		{
-			mcIndex.RemoveFile(psFile->szFileName.Text());
-		}
-		mcIndex.Merge(&cGathered);
-		mcIndexMutex.Unlock();
-		psFile->bIndexed = true;
+		GatherUnit(&cUnit, pcGathered, NULL);
 	}
 	if (bParsed && psFile->bCheck)
 	{
@@ -553,7 +698,7 @@ void CIDECodeModel::ProcessEditedFile(SIDEEditedFile* psFile)
 
 	if (psFile->bHighlight && !psFile->bHighlighted && psFile->bUnit)
 	{
-		cUnit.Init();
+		cUnit.Init(pcWorkspace);
 		if (ParseUnit(psFile->uiProject, psFile->szFileName.Text(), szText, &cUnit, &szErrors))
 		{
 			HighlightFile(&cUnit, cUnit.mpcUnit, &psFile->acHighlights, &psFile->asSyntaxRanges);
@@ -562,6 +707,28 @@ void CIDECodeModel::ProcessEditedFile(SIDEEditedFile* psFile)
 		}
 		cUnit.Kill();
 	}
-	cGathered.Kill();
 	szErrors.Kill();
+	return bParsed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an edited file gathered (ParseEditedFile) put in the index in
+// place of its old places: a header's unit's and the header's are
+// forgotten.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIDECodeModel::MergeEditedFile(SIDEEditedFile* psFile, CCPPIndexUnit* pcGathered)
+{
+	WaitForAnalysisEnd();
+	mcIndexMutex.Lock();
+	mcIndex.RemoveFile(psFile->bUnit ? psFile->szUnit.Text() : psFile->szFileName.Text());
+	if (psFile->bUnit)
+	{
+		mcIndex.RemoveFile(psFile->szFileName.Text());
+	}
+	mcIndex.Merge(pcGathered);
+	mcIndexMutex.Unlock();
+	psFile->bIndexed = true;
 }

@@ -183,6 +183,10 @@ void CIDECodeModel::Init(CBuildWorkspace* pcWorkspace)
 	muiEditsJobs = 0;
 	muiEditsJobsDone = 0;
 	miEditsDelay = 0;
+	muiEditsOnWorkers = IDE_EDITS_ON_WORKERS;
+	mbEditsWorkers = false;
+	mcEditsWorkMutex.Init();
+	mcEditsWorkDone.Init();
 
 	mbAnalysisThread = false;
 	mpcAnalysis = NULL;
@@ -215,6 +219,13 @@ void CIDECodeModel::Kill(void)
 		mcEdits.Kill();
 		mbEdits = false;
 	}
+	if (mbEditsWorkers)
+	{
+		mcEditsWorkers.Kill();
+		mbEditsWorkers = false;
+	}
+	mcEditsWorkDone.Kill();
+	mcEditsWorkMutex.Kill();
 	mapsEdited.Kill();
 	mcEditsMutex.Kill();
 	CWorkspaceIndex::Kill();
@@ -755,6 +766,7 @@ bool CIDECodeModel::FindDocsSite(CChars* pszMkdocsFile)
 
 
 void CIDECodeModel::SetEditsDelay(int iMilliseconds) { miEditsDelay = iMilliseconds; }
+void CIDECodeModel::SetEditsOnWorkers(size uiFiles) { muiEditsOnWorkers = uiFiles; }  //More edited files than this are parsed side by side; 0 for any, to check that path.
 
 
 //////////////////////////////////////////////////////////////////////////

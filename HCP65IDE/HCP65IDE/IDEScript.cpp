@@ -96,6 +96,7 @@ static const SIDEScriptVariable	gasIDEScriptVariables[] =
 	{ "HCP65_IDE_RECENT_OPEN", true },
 	{ "HCP65_IDE_REFERENCES", true },
 	{ "HCP65_IDE_EDITS_DELAY", true },
+	{ "HCP65_IDE_EDITS_ON_WORKERS", true },
 	{ "HCP65_IDE_ANALYSIS_DELAY", true },
 	{ "HCP65_IDE_BUILD_DELAY", true },
 	{ "HCP65_IDE_REMOVE", true },
@@ -276,7 +277,9 @@ bool CIDEScript::IsCommand(const char* szCommand)
 // (a solution made the startup one, or removed, by its place),
 // HCP65_IDE_STARTUP_PROJECT, HCP65_IDE_CONFIGURATION,
 // HCP65_IDE_EDITS_DELAY (milliseconds the thread working out edits waits
-// before each start, to check what waits for it), HCP65_IDE_ANALYSIS_DELAY
+// before each start, to check what waits for it), HCP65_IDE_EDITS_ON_WORKERS
+// (more edited files than this are parsed on worker threads; 0 to check
+// that path with a few), HCP65_IDE_ANALYSIS_DELAY
 // (milliseconds Analyse Solution's first run waits, the index held, before its
 // checks, to check what goes on beside it), HCP65_IDE_BUILD_DELAY
 // (milliseconds an HCP65 build waits before it compiles, unless
@@ -346,6 +349,10 @@ void CIDEScript::RunStartup(CArrayChars* paszSolutions)
 		if (getenv("HCP65_IDE_EDITS_DELAY") != NULL)
 		{
 			mpcContent->GetCodeModel()->SetEditsDelay(atoi(getenv("HCP65_IDE_EDITS_DELAY")));
+		}
+		if (getenv("HCP65_IDE_EDITS_ON_WORKERS") != NULL)
+		{
+			mpcContent->GetCodeModel()->SetEditsOnWorkers((size)atoi(getenv("HCP65_IDE_EDITS_ON_WORKERS")));
 		}
 		if (getenv("HCP65_IDE_ANALYSIS_DELAY") != NULL)
 		{

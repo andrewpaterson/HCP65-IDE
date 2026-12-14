@@ -344,6 +344,16 @@ CHECKS = [
 		[r'^Indexing: \d+ ms, 0 units with problems$', r'^Status: Renamed C65CoreCycles to C65C64CoreCycles: .*  Renamed 65CoreCycles\.h to 65C64CoreCycles\.h',
 		 r'^Indexing: \d+ ms, 0 units with problems$', r'^Project files: 65C64Core\.cpp Main\.cpp 65C64Core\.h 65C64CoreCycles\.h$'],
 		[r'Could not include', r"can't be renamed", r'Rename stopped']),
+	('rename-file-then-class-workers', dict(MakeRenameDigitCopy(), **{
+		#As rename-file-then-class, the edited files indexed again on worker threads and merged in order, as more than
+		#IDE_EDITS_ON_WORKERS are (a refactoring's edit of many; ExistingFacilitiesPlan question 20): the second rename
+		#needs the first's files indexed again.
+		'WAIT_INDEX': '1', 'OPEN': '65Core.h', 'CARET': '5:8', 'EDITS_ON_WORKERS': '0',
+		'DEBUG': 'edit:renamesearch:ctf,edit:rename:C65C64Core,waitindex,indexshown,printindexing,edit:open:65CoreCycles.h,edit:caret:6:8,'
+		         'edit:rename:C65C64CoreCycles,waitindex,indexshown,printindexing,printprojectfiles'}),
+		[r'^Indexing: \d+ ms, 0 units with problems$', r'^Status: Renamed C65CoreCycles to C65C64CoreCycles: .*  Renamed 65CoreCycles\.h to 65C64CoreCycles\.h',
+		 r'^Indexing: \d+ ms, 0 units with problems$', r'^Project files: 65C64Core\.cpp Main\.cpp 65C64Core\.h 65C64CoreCycles\.h$'],
+		[r'Could not include', r"can't be renamed", r'Rename stopped']),
 	('rename-unsaved-warning', dict(MakeRenameDigitCopy(), **{
 		#A scripted rename of a symbol alone leaves its edits unsaved, and the run says so as it ends.
 		'WAIT_INDEX': '1', 'OPEN': '65Core.h', 'CARET': '5:8', 'DEBUG': 'edit:renamesearch:ct,edit:rename:C65Kernel,printdiskfile:Main.cpp'}),

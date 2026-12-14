@@ -321,6 +321,21 @@ The index is built from the files on disk; an open file with edits is indexed ag
 3. The UI thread takes the results ([`CIDECodeModel::TakeEditedFiles`]) and applies the highlights, outline and
    problems only if the editor hasn't changed since its text was copied.
 
+More than [`IDE_EDITS_ON_WORKERS`] (8) files at once, a refactoring's edit of many, are parsed side by side on worker
+threads of their own, as the workspace is when it is opened
+([`CIDECodeModel::ProcessEditedFilesOnWorkers`]): each file's parse, highlights, problems and gathered places
+([`CIDECodeModel::ParseEditedFile`]) read nothing of the index, and each parse makes its own unit.  The merges are the
+edits thread's, each file's once every file before it is merged, in the order given
+([`CIDECodeModel::MergeEditedFile`]), so the index ends as it would one file at a time (a merge keeps a place two
+units share once, so the order could show); a page is worked out in its place.  A Find Usages straight after
+Move to Namespace of `CChars` (906 uses), which first indexes again every tab the move edited, took 44.4-44.8 s one
+file at a time and takes 7.2 s on the workers, its results the same (TestBaseLib's solution, Release x64, two runs
+each, 2026-12-14; opening indexes the whole workspace in 8 s; CommonLibraries' `ExistingFacilitiesPlan.txt` question
+20).  Edits worked out at once before a query ([`CIDECodeModel::ProcessEditedFiles`] with `bNow`) use the workers
+too, from the UI thread, the edits thread idle.  Each file is still checked twice, once as the index reads
+it (templates as themselves) and once as a build does, since the two check different things.  The checks set the
+number with `HCP65_IDE_EDITS_ON_WORKERS` (`rename-file-then-class-workers` sends every edit to the workers).
+
 An edited tab is indexed again only once the workspace's indexing has finished, and again whenever the index is
 built afresh from the files.  A documentation page edited is resolved again the same way, and parsed for its
 preview ([`CIDECodeModel::ParsePage`]): IndexLib's [`CMarkdownParser`] reads it against the website's map of pages
