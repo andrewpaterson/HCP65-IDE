@@ -964,6 +964,84 @@ bool CIDERenameAssembly::HasAssembly(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szLabel (uiLength long) is written in szText as a whole label,
+// as ChangeLabels finds it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsIDELabelWritten(const char* szText, const char* szLabel, size uiLength)
+{
+	const char*	szFound;
+	size		uiAt;
+
+	if (uiLength == 0)
+	{
+		return false;
+	}
+	for (szFound = strstr(szText, szLabel); szFound; szFound = strstr(szFound + 1, szLabel))
+	{
+		uiAt = (size)(szFound - szText);
+		if (((uiAt == 0) || !IsSourceNameChar(szText[uiAt - 1])) && !IsSourceNameChar(szText[uiAt + uiLength]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether any of the labels (paszLabels', and paszOtherLabels', the other
+// processor's) is written in the solution's assembly, in an editor or on
+// disk.  If none is, ChangeLabels has nothing to change, and the labels
+// the functions get after a change needn't be found: finding them brings
+// the index up to date with every file changed first (a Change Signature
+// of CChars::Length took 7 of its 10 seconds so, in a solution whose
+// assembly names none of its labels; ExistingFacilitiesPlan question 10).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDERenameAssembly::IsAnyLabelWritten(CArrayChars* paszLabels, CArrayChars* paszOtherLabels)
+{
+	CIDECodeModel*	pcModel;
+	CTextFile		cFile;
+	CArrayChars*	paszFrom;
+	const char*		szFileName;
+	const char*		szText;
+	size			uiLength;
+	size			i;
+	size			j;
+	int				iList;
+	bool			bWritten;
+
+	pcModel = mpcContent->GetCodeModel();
+	bWritten = false;
+	for (i = 0; !bWritten && (i < pcModel->NumProjectFiles()); i++)
+	{
+		szFileName = pcModel->GetProjectFile(i);
+		if (!IsIDEAssemblyFile(szFileName))
+		{
+			continue;
+		}
+		cFile.Init();
+		if (mpcContent->GetDocuments()->GetFileText(szFileName, &cFile, &szText, &uiLength) && szText)
+		{
+			for (iList = 0; !bWritten && (iList < 2); iList++)
+			{
+				paszFrom = (iList == 0) ? paszLabels : paszOtherLabels;
+				for (j = 0; !bWritten && (j < paszFrom->NumElements()); j++)
+				{
+					bWritten = IsIDELabelWritten(szText, paszFrom->GetText(j), paszFrom->Get(j)->Length());
+				}
+			}
+		}
+		cFile.Kill();
+	}
+	return bWritten;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The processor an assembly file is written for, where a label is
 // spelled one way for both and becomes two: by its name ("65C64",
 // "W65C816"), or by what only the W65C816 has in its text; else the

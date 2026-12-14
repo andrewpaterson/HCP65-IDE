@@ -106,6 +106,7 @@ public:
 	void		Init(CIDEContent* pcContent);
 
 	bool		HasAssembly(void) const;
+	bool		IsAnyLabelWritten(CArrayChars* paszLabels, CArrayChars* paszOtherLabels);
 	bool		AppendCaretLabel(CChars* pszDest);
 	void		FindLabels(SIDESignature* psSignature, CCPPTarget* pcTarget, bool bNew, CArrayChars* paszDest, bool bDefinitions = false);
 	size		ChangeLabels(SIDESignature* psSignature, CArrayChars* paszOld, CArrayChars* paszNew, CArrayChars* paszOtherOld, CArrayChars* paszOtherNew);

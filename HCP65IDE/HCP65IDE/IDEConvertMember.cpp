@@ -1093,6 +1093,8 @@ bool CIDEConvertMember::Convert(bool bToMember, CChars* pszStatus)
 					psSite->uiNewName = cFiles.GetEdits(psSite->szFileName.Text())->AdjustPosition(FindIDETextOffset(szText, psSite->iLine, psSite->iColumn));
 				}
 			}
+			//The new labels only if the assembly writes an old one (CIDERenameAssembly::IsAnyLabelWritten).
+			bLabels = mpcContent->GetRenameAssembly()->IsAnyLabelWritten(&aszOldLabels, &aszOtherOldLabels);
 		}
 		cFiles.Apply();
 		uiLabels = 0;

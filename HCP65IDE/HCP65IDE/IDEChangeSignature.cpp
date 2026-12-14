@@ -1733,7 +1733,8 @@ void CIDEChangeSignature::KeepFirstNames(SIDESignature* psSignature, CArrayIDENe
 //////////////////////////////////////////////////////////////////////////
 //
 // The labels the assembly names them by, as they are now: both
-// processors', whatever is selected.
+// processors', whatever is selected.  bLabels only if the assembly
+// writes one of them, as only then are their new ones found.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIDEChangeSignature::ReadOldLabels(SIDESignatureEditing* psEditing)
@@ -1743,6 +1744,7 @@ void CIDEChangeSignature::ReadOldLabels(SIDESignatureEditing* psEditing)
 	{
 		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CBuildConfiguration::GetToolchainTarget(BT_W65C816), false, &psEditing->aszOldLabels);
 		mpcContent->GetRenameAssembly()->FindLabels(psEditing->psSignature, CBuildConfiguration::GetToolchainTarget(BT_65C64), false, &psEditing->aszOtherOldLabels);
+		psEditing->bLabels = mpcContent->GetRenameAssembly()->IsAnyLabelWritten(&psEditing->aszOldLabels, &psEditing->aszOtherOldLabels);
 	}
 }
 
