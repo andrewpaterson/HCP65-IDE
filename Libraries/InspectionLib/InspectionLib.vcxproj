@@ -41,6 +41,7 @@
     <ClCompile Include="ListByHand.cpp" />
     <ClCompile Include="ChangedLines.cpp" />
     <ClCompile Include="NotForNewCode.cpp" />
+    <ClCompile Include="FacilityCopy.cpp" />
     <ClCompile Include="InconsistentDeclarationParameterName.cpp" />
     <ClCompile Include="VirtualNearMiss.cpp" />
     <ClCompile Include="StaleCommentName.cpp" />
@@ -100,6 +101,7 @@
     <ClInclude Include="ListByHand.h" />
     <ClInclude Include="ChangedLines.h" />
     <ClInclude Include="NotForNewCode.h" />
+    <ClInclude Include="FacilityCopy.h" />
     <ClInclude Include="InconsistentDeclarationParameterName.h" />
     <ClInclude Include="VirtualNearMiss.h" />
     <ClInclude Include="StaleCommentName.h" />

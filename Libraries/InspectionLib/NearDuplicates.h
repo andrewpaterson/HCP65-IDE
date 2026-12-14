@@ -21,6 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __NEAR_DUPLICATES_H__
 #define __NEAR_DUPLICATES_H__
 #include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayBit.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "CppCompilerLib/CPPIndexBodies.h"
 #include "CppCompilerLib/CPPIndex.h"
@@ -34,14 +35,15 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A body compared: its index in the bodies, its names (Fixed identifier and keyword tokens) sorted by value, the
-//same names rarest first (its prefix finds candidates), and its tokens as compared (a local any local, a literal
-//any of its kind).
+//same names rarest first (its prefix finds candidates), its tokens as compared (a local any local, a literal any of
+//its kind), and with SetAgainst whether it is one of the bodies the others are compared with.
 struct SNearBody
 {
 	int32		iBody;
 	CArrayInt	aiNames;
 	CArrayInt	aiRarest;
 	CArrayInt	aiTokens;
+	bool		bAgainst;
 };
 
 
@@ -71,6 +73,9 @@ typedef CArrayTemplate<SNearPair>	CArrayNearPairs;
 //NEAR_DUPLICATES_PERCENT of their names (SourcererCC's bag of tokens, its prefix filter finding them without
 //comparing every pair); a candidate is near when its tokens in order are (NiCad's measure).  Bodies the same but for
 //their locals and literals are R1's (DuplicatedCode), not near.  NearDuplicate and CloneInconsistency use it.
+//With SetAgainst (CommonLibraries' ExistingFacilitiesPlan.txt step 4b) the bodies it marks are compared with the
+//others only, never among themselves, and a copy the same but for its locals is kept: a pair's left is a marked one.
+//FacilityCopy uses it.
 class CNearDuplicates
 {
 protected:
@@ -79,11 +84,13 @@ protected:
 	CArrayNearBodies	masBodies;
 	CArrayNearPairs		masPairs;
 	CArrayInt			maiFrequencies;	//How many bodies' names hold each name, by its text's index.
+	CArrayBit*			mpabAgainst;	//SetAgainst's bodies, by body: those the others are compared with; NULL if not set.
 
 public:
 	void			Init(CCPPIndex* pcIndex);
 	void			Kill(void);
 
+	void			SetAgainst(CArrayBit* pabAgainst);
 	void			Find(void);
 	size			NumPairs(void);
 	SNearPair*		GetPair(size uiIndex);

@@ -46,6 +46,7 @@ void TestScratchArray(void);
 void TestListByHand(void);
 void TestChangedLines(void);
 void TestNotForNewCode(void);
+void TestFacilityCopy(void);
 void TestInconsistentDeclarationParameterName(void);
 void TestVirtualNearMiss(void);
 void TestStaleCommentName(void);
@@ -107,6 +108,7 @@ int __cdecl main(void)
 	TestListByHand();
 	TestChangedLines();
 	TestNotForNewCode();
+	TestFacilityCopy();
 	TestInconsistentDeclarationParameterName();
 	TestVirtualNearMiss();
 	TestStaleCommentName();

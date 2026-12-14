@@ -50,6 +50,7 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CScratchArray`] | An array allocated and freed in one function by hand, where a local [`CArrayTemplate`] does it. |
 | [`CListByHand`] | A linked list walked by hand along a next or previous field. |
 | [`CNotForNewCode`] | A class Choosing a Container marks "not for new code" used on a changed line. |
+| [`CFacilityCopy`] | A function body near a facility's the facility pages name (step 4b). |
 | [`CChangedLines`] | The lines a change touches, from `git diff -U0` and the files git doesn't track: Print shows only the findings on them ([`CAnalysis::SetChanged`]). |
 | [`CStatementTokens`] | A statement's tokens, its grouping parentheses (and its braces, if asked) left out, each with its index in the body, as the shape checks read them. |
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
@@ -1168,6 +1169,24 @@ until it is changed for a reason, so [`CNotForNewCode`] reports only in a run wi
 ([`CAnalysis::GetChanged`]), and only the uses on them: each reference to a class of its table
 (`gasNotForNewCodeClasses`, the page's rows), from the symbol's places in the index, in an analysed file outside
 BaseLib. A run without changed lines, the IDE's Analyse Solution among them, counts 0. Review.
+
+## FacilityCopy
+
+Step 4b ([`CFacilityCopy`]): a body that is a facility written again. The facilities are what the Existing Facilities
+page and Choosing a Container name, read from the index: a symbol with a place of usage `CPPUT_Documentation` in one of
+the two pages ([`CFacilityCopy::IsFacilityPage`]) is named, but a class's place that is only the first name of a
+member's reference ([`CShape::Init`] makes one for CShape) isn't: the place after it on its line, past the `::`, says
+so. A function named is a facility; a class named makes all its members facilities. [`CNearDuplicates::SetAgainst`]
+marks their bodies, and [`CNearDuplicates`] then compares every other body with them only, never two others, and
+keeps a copy the same but for its locals, which NearDuplicate leaves to DuplicatedCode. A family's pair is kept too:
+a copy calling its own helpers where the facility calls its own differs only in names. A body in the facility's file
+or class ([`CFacilityCopy::IsSibling`]) is the library's own sibling (FindFirstClearBit beside FindFirstSetBit), not a
+copy. Each body reports the facility's most like it, and how many others are near.
+
+Names are compared as written. The plan first made every field name any field and every type any type, so a copy
+over other fields would still be found; over both solutions that gave 494 findings, nearly all a loop searching an
+array beside [`CArrayChars::GetIndex`], because a facility is such a loop and the types were what said it could be
+called instead. As written it gave 66, the true ones first (ExistingFacilitiesPlan.txt question 25). Review.
 
 ## On a change's lines
 

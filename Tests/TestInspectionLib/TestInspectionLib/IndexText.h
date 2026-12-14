@@ -23,6 +23,7 @@ public:
 	void	Add(const char* szFileName, const char* szSource);
 	void	AddWritten(const char* szFileName, const char* szSource);
 	void	AddProgramFile(const char* szFileName);
+	void	AddPageReference(const char* szPage, const char* szKey, ECPPSymbolKind eKind, int iColumn = 0, int iLength = 1);
 	void	SetChanged(CChangedLines* pcChanged);
 	char*	Run(CChars* pszDest);
 };

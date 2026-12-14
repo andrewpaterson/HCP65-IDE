@@ -67,6 +67,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ScratchArray.h"
 #include "ListByHand.h"
 #include "NotForNewCode.h"
+#include "FacilityCopy.h"
 #include "InconsistentDeclarationParameterName.h"
 #include "VirtualNearMiss.h"
 #include "StaleCommentName.h"
@@ -180,7 +181,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[49];
+	CInspection*	apcInspections[50];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -232,7 +233,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[46] = NewMalloc<CScratchArray>();
 	apcInspections[47] = NewMalloc<CListByHand>();
 	apcInspections[48] = NewMalloc<CNotForNewCode>();
-	for (i = 0; i < 49; i++)
+	apcInspections[49] = NewMalloc<CFacilityCopy>();
+	for (i = 0; i < 50; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))

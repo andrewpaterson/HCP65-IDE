@@ -68,6 +68,7 @@ void CNearDuplicates::Init(CCPPIndex* pcIndex)
 	masBodies.Init();
 	masPairs.Init();
 	maiFrequencies.Init();
+	mpabAgainst = NULL;
 }
 
 
@@ -90,6 +91,18 @@ void CNearDuplicates::Kill(void)
 	masBodies.Kill();
 	masPairs.Kill();
 	maiFrequencies.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Find compares the bodies pabAgainst has set (by body index) with the
+// others, and makes no other pairs.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNearDuplicates::SetAgainst(CArrayBit* pabAgainst)
+{
+	mpabAgainst = pabAgainst;
 }
 
 
@@ -164,11 +177,12 @@ void CNearDuplicates::AddBodies(void)
 		psNear->aiNames.Init();
 		psNear->aiRarest.Init();
 		psNear->aiTokens.Init();
+		psNear->bAgainst = (mpabAgainst != NULL) && mpabAgainst->Get(i);
 		iLast = (int32)psBody->maiTokens.NumElements() - 2;
 		for (j = 1; j <= iLast; j++)
 		{
-			iToken = psBody->maiTokens.GetValue((size)j);
-			psNear->aiTokens.Add(GetToken(iToken));
+			iToken = GetToken(psBody->maiTokens.GetValue((size)j));
+			psNear->aiTokens.Add(iToken);
 			if (IsName(iToken))
 			{
 				psNear->aiNames.Add(iToken >> CPP_BODY_TOKEN_KIND_BITS);
@@ -258,7 +272,9 @@ void CNearDuplicates::OrderRarest(SNearBody* psBody)
 // SourcererCC's prefix filter: two bodies sharing NEAR_DUPLICATES_PERCENT
 // of the larger's names share a name among each one's first
 // n - ceil(n * percent) + 1 rarest.  Each body is compared with the
-// bodies before it holding one of its prefix's names in theirs.
+// bodies before it holding one of its prefix's names in theirs.  With
+// SetAgainst, its bodies are held first and only the others compared
+// with them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CNearDuplicates::FindCandidates(void)
@@ -273,8 +289,11 @@ void CNearDuplicates::FindCandidates(void)
 	size						k;
 	size						uiPrefix;
 	size						uiNames;
+	size						uiPass;
 	int32						iName;
 	int32						iOther;
+	bool						bCompare;
+	bool						bHold;
 
 	aaiHolders.Init();
 	aaiHolders.GrowToAtLeastNumElements(maiFrequencies.NumElements(), false);
@@ -284,38 +303,43 @@ void CNearDuplicates::FindCandidates(void)
 	}
 	aiSeen.Init();
 	aiSeen.GrowToAtLeastNumElements(masBodies.NumElements(), true, 0);
-	for (i = 0; i < masBodies.NumElements(); i++)
+	for (uiPass = 0; uiPass < ((mpabAgainst != NULL) ? 2 : 1); uiPass++)
 	{
-		psBody = masBodies.Get(i);
-		uiNames = psBody->aiRarest.NumElements();
-		if (uiNames == 0)
+		for (i = 0; i < masBodies.NumElements(); i++)
 		{
-			continue;
-		}
-		uiPrefix = uiNames - (uiNames * NEAR_DUPLICATES_PERCENT + 99) / 100 + 1;
-		for (j = 0; (j < uiPrefix) && (j < uiNames); j++)
-		{
-			iName = psBody->aiRarest.GetValue(j);
-			paiHolders = aaiHolders.Get((size)iName);
-			for (k = 0; k < paiHolders->NumElements(); k++)
+			psBody = masBodies.Get(i);
+			uiNames = psBody->aiRarest.NumElements();
+			bCompare = (mpabAgainst == NULL) || ((uiPass == 1) && !psBody->bAgainst);
+			bHold = (mpabAgainst == NULL) || ((uiPass == 0) && psBody->bAgainst);
+			if ((uiNames == 0) || (!bCompare && !bHold))
 			{
-				iOther = paiHolders->GetValue(k);
-				if (aiSeen.GetValue((size)iOther) == (int)i + 1)
-				{
-					continue;
-				}
-				aiSeen.SetValue((size)iOther, (int)i + 1);
-				psOther = masBodies.Get((size)iOther);
-				Compare(psOther, psBody);
+				continue;
 			}
-		}
-		for (j = 0; (j < uiPrefix) && (j < uiNames); j++)
-		{
-			iName = psBody->aiRarest.GetValue(j);
-			paiHolders = aaiHolders.Get((size)iName);
-			if ((paiHolders->NumElements() == 0) || (paiHolders->GetValue(paiHolders->NumElements() - 1) != (int)i))
+			uiPrefix = uiNames - (uiNames * NEAR_DUPLICATES_PERCENT + 99) / 100 + 1;
+			for (j = 0; bCompare && (j < uiPrefix) && (j < uiNames); j++)
 			{
-				paiHolders->Add((int)i);
+				iName = psBody->aiRarest.GetValue(j);
+				paiHolders = aaiHolders.Get((size)iName);
+				for (k = 0; k < paiHolders->NumElements(); k++)
+				{
+					iOther = paiHolders->GetValue(k);
+					if (aiSeen.GetValue((size)iOther) == (int)i + 1)
+					{
+						continue;
+					}
+					aiSeen.SetValue((size)iOther, (int)i + 1);
+					psOther = masBodies.Get((size)iOther);
+					Compare(psOther, psBody);
+				}
+			}
+			for (j = 0; bHold && (j < uiPrefix) && (j < uiNames); j++)
+			{
+				iName = psBody->aiRarest.GetValue(j);
+				paiHolders = aaiHolders.Get((size)iName);
+				if ((paiHolders->NumElements() == 0) || (paiHolders->GetValue(paiHolders->NumElements() - 1) != (int)i))
+				{
+					paiHolders->Add((int)i);
+				}
 			}
 		}
 	}
@@ -332,7 +356,8 @@ void CNearDuplicates::FindCandidates(void)
 //
 // A pair kept when their names, then their tokens in order, share
 // NEAR_DUPLICATES_PERCENT of the larger's, and their tokens aren't all
-// the same (R1's).
+// the same (R1's), but with SetAgainst: a copy of the library's own is
+// what is looked for.
 //
 //////////////////////////////////////////////////////////////////////////
 void CNearDuplicates::Compare(SNearBody* psLeft, SNearBody* psRight)
@@ -364,7 +389,7 @@ void CNearDuplicates::Compare(SNearBody* psLeft, SNearBody* psRight)
 		return;
 	}
 	iShared = CountCommonSubsequence(&psLeft->aiTokens, &psRight->aiTokens);
-	if (((size)iShared * 100 < uiLarger * NEAR_DUPLICATES_PERCENT) || ((uiLeft == uiRight) && ((size)iShared == uiLeft)))
+	if (((size)iShared * 100 < uiLarger * NEAR_DUPLICATES_PERCENT) || ((mpabAgainst == NULL) && (uiLeft == uiRight) && ((size)iShared == uiLeft)))
 	{
 		return;
 	}
