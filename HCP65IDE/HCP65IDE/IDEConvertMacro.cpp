@@ -993,17 +993,11 @@ void CIDEConvertMacro::FindErrors(SIDEMacro* psMacro, char* szNewText, CArrayCha
 	aszFiles.Add(psMacro->szFileName.Text());
 	for (i = 0; (i < psMacro->asUses.NumElements()) && (aszFiles.NumElements() < IDE_MACRO_CHECKED_FILES); i++)
 	{
-		if (aszFiles.GetIndex(psMacro->asUses.Get(i)->szFileName.Text()) == ARRAY_ELEMENT_NOT_FOUND)
-		{
-			aszFiles.Add(psMacro->asUses.Get(i)->szFileName.Text());
-		}
+		aszFiles.AddIfUnique(psMacro->asUses.Get(i)->szFileName.Text());
 	}
 	for (i = 0; paszMore && (i < paszMore->NumElements()) && (aszFiles.NumElements() < IDE_MACRO_CHECKED_FILES); i++)
 	{
-		if (aszFiles.GetIndex(paszMore->GetText(i)) == ARRAY_ELEMENT_NOT_FOUND)
-		{
-			aszFiles.Add(paszMore->GetText(i));
-		}
+		aszFiles.AddIfUnique(paszMore->GetText(i));
 	}
 
 	//A header's text is the code model's for every unit: the files that use the macro are checked with it.

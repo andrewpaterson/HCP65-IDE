@@ -64,10 +64,7 @@ void SIDECaretContext::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void SIDECaretContext::Offer(const char* szCommand)
 {
-	if (aszCommands.GetIndex(szCommand) == ARRAY_ELEMENT_NOT_FOUND)
-	{
-		aszCommands.Add(szCommand);
-	}
+	aszCommands.AddIfUnique(szCommand);
 }
 
 

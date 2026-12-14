@@ -111,10 +111,7 @@ void CIDELightTyper::AddScopesOf(const char* szScope, CArrayChars* paszDest)
 	szOuter.Init(szScope);
 	while (!szOuter.Empty())
 	{
-		if (paszDest->GetIndex(szOuter.Text()) == ARRAY_ELEMENT_NOT_FOUND)
-		{
-			paszDest->Add(szOuter.Text());
-		}
+		paszDest->AddIfUnique(szOuter.Text());
 		//Less its last name: after the last "::" outside a template's arguments.
 		uiEnd = 0;
 		iAngles = 0;
@@ -525,10 +522,7 @@ bool CIDELightTyper::TypeOfText(const char* szType, const char* szDeclaredIn, SI
 	AddScopesOf(szDeclaredIn, &aszScopes);
 	for (i = 0; i < maszScopes.NumElements(); i++)
 	{
-		if (aszScopes.GetIndex(maszScopes.GetText(i)) == ARRAY_ELEMENT_NOT_FOUND)
-		{
-			aszScopes.Add(maszScopes.GetText(i));
-		}
+		aszScopes.AddIfUnique(maszScopes.GetText(i));
 	}
 	bResult = !szName.Empty() && mpcContent->GetCodeModel()->FindTypeSymbol(szName.Text(), &aszScopes, &szKey, &uiKind);
 	aszScopes.Kill();

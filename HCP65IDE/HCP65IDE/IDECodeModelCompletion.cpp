@@ -402,14 +402,11 @@ size CIDECodeModel::FindIncludeNames(const char* szIncluder, const char* szFolde
 				}
 				if (iKind == 0)
 				{
-					if (paszFolders->GetIndex(szName) == ARRAY_ELEMENT_NOT_FOUND)
-					{
-						paszFolders->Add(szName);
-					}
+					paszFolders->AddIfUnique(szName);
 				}
-				else if ((FindSourceFileKind(szName) == SFK_Header) && (paszFiles->GetIndex(szName) == ARRAY_ELEMENT_NOT_FOUND))
+				else if (FindSourceFileKind(szName) == SFK_Header)
 				{
-					paszFiles->Add(szName);
+					paszFiles->AddIfUnique(szName);
 				}
 			}
 			aszFound.Kill();

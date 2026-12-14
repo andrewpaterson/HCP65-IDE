@@ -1975,10 +1975,7 @@ void CVcxProject::GetIncludeDirectories(CVcxConfiguration* pcConfiguration, cons
 		{
 			szDirectory.RemoveFromEnd(1);
 		}
-		if (!paszDirectories->Contains(&szDirectory))
-		{
-			paszDirectories->Add(&szDirectory);
-		}
+		paszDirectories->AddIfUnique(szDirectory.Text());
 		szDirectory.Kill();
 	}
 	aszParts.Kill();
