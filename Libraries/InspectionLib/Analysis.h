@@ -32,6 +32,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 class CWorkspaceIndex;
 class CWorkspaceFileTexts;
 class CIncludeGraph;
+class CChangedLines;
 
 
 //What CAnalysis::GetUses finds of a symbol.
@@ -63,6 +64,7 @@ protected:
 	CWorkspaceIndex*			mpcWorkspace;		//The projects, their include directories and the files' texts (SetWorkspace): the
 	CWorkspaceFileTexts*		mpcTexts;			//includes checks need them, and do nothing without them.
 	CIncludeGraph*				mpcIncludeGraph;	//Made as a check first asks for it (GetIncludeGraph).
+	CChangedLines*				mpcChanged;			//Print shows only the findings on these lines, if set (SetChanged).
 	int32						miCancelled;		//1 once Cancel is called (AtomicStore): Run stops at the next check, the long
 													//checks inside their loops (IsCancelled).
 	int32						miInspected;		//The checks Run has finished (AtomicStore).
@@ -82,6 +84,8 @@ public:
 			bool					IsUnseenName(CMapStringInt* pcNames, CCPPIndexSymbol* pcSymbol);
 			void					AddProgramFile(const char* szFileName);
 			void					SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* pcTexts);
+			void					SetChanged(CChangedLines* pcChanged);
+			CChangedLines*			GetChanged(void);
 			bool					IsProgramFile(const char* szFileName);
 			void					Run(void);
 			void					Cancel(void);

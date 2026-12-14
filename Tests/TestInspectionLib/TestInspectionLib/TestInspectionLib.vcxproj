@@ -108,6 +108,8 @@
     <ClCompile Include="TestMallocObject.cpp" />
     <ClCompile Include="TestScratchArray.cpp" />
     <ClCompile Include="TestListByHand.cpp" />
+    <ClCompile Include="TestChangedLines.cpp" />
+    <ClCompile Include="TestNotForNewCode.cpp" />
     <ClCompile Include="TestInconsistentDeclarationParameterName.cpp" />
     <ClCompile Include="TestVirtualNearMiss.cpp" />
     <ClCompile Include="TestStaleCommentName.cpp" />

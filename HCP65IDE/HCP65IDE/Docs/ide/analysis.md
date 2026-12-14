@@ -99,6 +99,7 @@ to be indexed again, changing the configuration or closing the solution stops th
 | MallocObject (review) | One object allocated with a cast and its size: `#!text (T*)malloc(sizeof(T))` or `#!text (T*)calloc(1, sizeof(T))`.  Not a test's, nor NewMalloc's own. | Call [`NewMalloc`]`<T>()`, which zeroes it and runs its constructor too. |
 | ScratchArray (review) | An array allocated by hand and freed in the same function: a name (a local or a field) given `#!text (T*)malloc(n * sizeof(T))` or `#!text (T*)calloc(n, sizeof(T))` and freed with `#!text free` or [`SafeFree`] after it, and neither returned nor copied into anything else.  Not a test's. | Use a [`CArrayTemplate`] local: Init, Resize to the count, Kill. |
 | ListByHand (review) | A for or while loop stepping a pointer along a field of what it points at (`#!text p = p->psNext`), the field's name saying it is the next or previous element (Next or Prev in it; a parent's, an owner's or an outer scope's is a tree's): once a field name, at its first walk in the files' order, with how many loops walk it.  Not a test's, nor BaseLib's own containers. | A [`CArrayTemplatePtr`] if the list is only added to, a [`CLinkedListTemplate`] if elements leave its middle; keep the finding out if it is a chain hanging off a map's entry (the next of the same key), saying so. |
+| NotForNewCode (review) | A class Choosing a Container marks "not for new code" (CMapStringInt and the other sorted maps of texts, CSetString) used on a line a change touches.  Only in a run with changed lines (`hcp65index -analyse -changed`): code that has one keeps it until it is changed for a reason.  Not BaseLib's own. | Use the class the finding names: a [`CHashMapString`] or a [`CHashSetString`]. |
 | HandLoop (review) | A for or while loop shaped as a BaseLib helper's: skipping spaces and tabs (SkipBlanks), stepping back over them (SkipBlanksBack), reading decimal digits (ReadDecimal), finding a string's end (StrLen).  Not a test's, nor the helper's own. | Call the helper. |
 | InconsistentDeclarationParameterName (review) | A function's declaration that names a parameter otherwise than its definition does, by position.  Not a parameter one of them leaves unnamed, nor names differing only in their prefix or case (iLen and uiLen). | Rename the parameter where it is wrong, usually in the header. |
 | VirtualNearMiss (review) | A member function that overrides nothing, a letter from a virtual of a base class with the same parameters (a letter added, dropped, changed or two swapped) or the same but for its letters' case, where the class doesn't override that virtual.  Names of five letters or more. | Rename it to the virtual's name if it was meant to override it (add `override`), else further from it. |
@@ -180,11 +181,22 @@ as `#!text //noinspection LockConsistency: set before the file is given to the e
 relative to the root.  This is the form Claude Code in a terminal works through.
 
 ```text
-hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] <solution.sln>...
+hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-changed <commit>] <solution.sln>...
 ```
 
 `-root` is the folder whose files are analysed; by default it is the git repository the first solution is in.  The
 last run's counts are read from, and written to, the same file the IDE uses.  The exit code is 0 whatever is found, and 1 only if a solution couldn't be read.
+
+`-changed <commit>` prints only the findings on the lines a change touches: those the working tree's diff against
+`<commit>` adds or changes (`git diff -U0`, in the git repository the first solution is in; a hunk that only removes
+lines touches the line above it), and every line of a file git doesn't track.  After the summary's first line it says
+how many those are (`On the changed lines: 3 findings, shown above.`); the counts per check are still the whole run's.
+Every check still runs over every file, as some (the unused checks, the duplicates) need the whole solution to judge
+one line, so the run takes as long as one without it.  The exit code is 1 if git can't give the diff.
+
+```text
+hcp65index -analyse -changed HEAD HCP65IDE.sln
+```
 
 ## Finding a class that already exists
 

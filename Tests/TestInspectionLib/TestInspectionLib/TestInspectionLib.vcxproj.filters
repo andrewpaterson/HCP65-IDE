@@ -120,6 +120,12 @@
     <ClCompile Include="TestListByHand.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestChangedLines.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestNotForNewCode.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestInconsistentDeclarationParameterName.cpp">
       <Filter>Source</Filter>
     </ClCompile>

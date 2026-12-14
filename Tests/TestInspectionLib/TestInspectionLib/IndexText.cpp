@@ -145,6 +145,17 @@ void CIndexedText::AddProgramFile(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Run prints only the findings on pcChanged's lines (CAnalysis::SetChanged).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexedText::SetChanged(CChangedLines* pcChanged)
+{
+	mcAnalysis.SetChanged(pcChanged);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pcAnalysis's run printed into pszDest (initialised here) with its files
 // relative to the root (PortableFindingFiles).
 //

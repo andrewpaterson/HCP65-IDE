@@ -66,6 +66,12 @@
     <ClCompile Include="ListByHand.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ChangedLines.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="NotForNewCode.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="InconsistentDeclarationParameterName.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -231,6 +237,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ListByHand.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ChangedLines.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="NotForNewCode.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="InconsistentDeclarationParameterName.h">

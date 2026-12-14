@@ -66,6 +66,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MallocObject.h"
 #include "ScratchArray.h"
 #include "ListByHand.h"
+#include "NotForNewCode.h"
 #include "InconsistentDeclarationParameterName.h"
 #include "VirtualNearMiss.h"
 #include "StaleCommentName.h"
@@ -76,6 +77,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SharedPool.h"
 #include "LockConsistency.h"
 #include "SourceLines.h"
+#include "ChangedLines.h"
 #include "Analysis.h"
 
 
@@ -137,6 +139,7 @@ void CAnalysis::Init(CCPPIndex* pcIndex, const char* szRoot)
 	mpcWorkspace = NULL;
 	mpcTexts = NULL;
 	mpcIncludeGraph = NULL;
+	mpcChanged = NULL;
 	miCancelled = 0;
 	miInspected = 0;
 }
@@ -177,7 +180,7 @@ void CAnalysis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::AddInspections(const char* szOnly)
 {
-	CInspection*	apcInspections[48];
+	CInspection*	apcInspections[49];
 	size			i;
 
 	apcInspections[0] = NewMalloc<CUnusedStaticFunction>();
@@ -228,7 +231,8 @@ void CAnalysis::AddInspections(const char* szOnly)
 	apcInspections[45] = NewMalloc<CMallocObject>();
 	apcInspections[46] = NewMalloc<CScratchArray>();
 	apcInspections[47] = NewMalloc<CListByHand>();
-	for (i = 0; i < 48; i++)
+	apcInspections[48] = NewMalloc<CNotForNewCode>();
+	for (i = 0; i < 49; i++)
 	{
 		apcInspections[i]->Init();
 		if ((szOnly == NULL) || (StringCompare(szOnly, apcInspections[i]->GetName()) == 0))
@@ -642,6 +646,20 @@ void CAnalysis::SetWorkspace(CWorkspaceIndex* pcWorkspace, CWorkspaceFileTexts* 
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Print shows only the findings on pcChanged's lines (NULL for all), and
+// says how many those are; the summary's counts are still the whole
+// run's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CAnalysis::SetChanged(CChangedLines* pcChanged)
+{
+	mpcChanged = pcChanged;
+}
+
+
+CChangedLines* CAnalysis::GetChanged(void) { return mpcChanged; }
 CWorkspaceIndex* CAnalysis::GetWorkspace(void) { return mpcWorkspace; }
 CWorkspaceFileTexts* CAnalysis::GetFileTexts(void) { return mpcTexts; }
 
@@ -1843,25 +1861,32 @@ void CAnalysis::PrintFinding(CChars* pszDest, SInspectionFinding* psFinding, boo
 //
 // The Warnings, then the Review findings, then the summary: each check's
 // count (against pcLastCounts, the last run's, if given), the
-// suppressions, and the units that didn't parse.
+// suppressions, and the units that didn't parse.  With SetChanged's
+// lines only the findings on them are shown, and counted after the
+// summary's first line.
 //
 //////////////////////////////////////////////////////////////////////////
 void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCounts)
 {
-	size			i;
-	size			uiTier;
-	CMapStringInt	cCounts;
-	CInspection*	pcInspection;
-	int32			iCount;
-	int32			iLast;
+	size					i;
+	size					uiTier;
+	CMapStringInt			cCounts;
+	CInspection*			pcInspection;
+	int32					iCount;
+	int32					iLast;
+	int32					iChanged;
+	SInspectionFinding*		psFinding;
 
+	iChanged = 0;
 	for (uiTier = IT_Warning; uiTier <= IT_Review; uiTier++)
 	{
 		for (i = 0; i < masFindings.NumElements(); i++)
 		{
-			if (masFindings.Get(i)->eTier == (EInspectionTier)uiTier)
+			psFinding = masFindings.Get(i);
+			if ((psFinding->eTier == (EInspectionTier)uiTier) && ((mpcChanged == NULL) || mpcChanged->IsChanged(psFinding->szFile.Text(), psFinding->iLine)))
 			{
-				PrintFinding(pszDest, masFindings.Get(i), bRelative);
+				PrintFinding(pszDest, psFinding, bRelative);
+				iChanged++;
 			}
 		}
 	}
@@ -1876,6 +1901,13 @@ void CAnalysis::Print(CChars* pszDest, bool bRelative, CMapStringInt* pcLastCoun
 	pszDest->Append((int32)NumSuppressed());
 	pszDest->Append(" suppressed.");
 	pszDest->AppendNewLine();
+	if (mpcChanged != NULL)
+	{
+		pszDest->Append("On the changed lines: ");
+		pszDest->Append(iChanged);
+		pszDest->Append((iChanged == 1) ? " finding, shown above." : " findings, shown above.");
+		pszDest->AppendNewLine();
+	}
 
 	cCounts.Init();
 	GetCounts(&cCounts);

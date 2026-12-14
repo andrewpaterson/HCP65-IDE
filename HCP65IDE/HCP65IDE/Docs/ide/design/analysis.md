@@ -49,6 +49,8 @@ measurements, its questions and the order the checks come in, is [`HCP65IDE/Anal
 | [`CMallocObject`] | One object allocated with a cast and its size, where `NewMalloc<T>()` does it. |
 | [`CScratchArray`] | An array allocated and freed in one function by hand, where a local [`CArrayTemplate`] does it. |
 | [`CListByHand`] | A linked list walked by hand along a next or previous field. |
+| [`CNotForNewCode`] | A class Choosing a Container marks "not for new code" used on a changed line. |
+| [`CChangedLines`] | The lines a change touches, from `git diff -U0` and the files git doesn't track: Print shows only the findings on them ([`CAnalysis::SetChanged`]). |
 | [`CStatementTokens`] | A statement's tokens, its grouping parentheses (and its braces, if asked) left out, each with its index in the body, as the shape checks read them. |
 | [`CInconsistentDeclarationParameterName`] | A declaration whose parameters are named otherwise than its definition's. |
 | [`CVirtualNearMiss`] | A member function a letter from a base's virtual it doesn't override. |
@@ -1156,6 +1158,35 @@ can't be applied by mistake; its summary names the configuration it read.
 
 Checks `analyse-fix` (each kind of fix, by the script's `fixfinding:` step, which applies without dialogs) and
 `analyse-fix-menu` (Apply Fix, Alt+Enter, a dim item, another configuration).
+
+## NotForNewCode
+
+Step 4a's sixth finding, the survey's c1 (InspectionLib took CMapStringInt once and used it 52 times): a class
+Choosing a Container marks "not for new code" used where a change is, CMapStringInt and the other sorted maps of texts
+where [`CHashMapString`] does it, CSetString where [`CHashSetString`] does. The page lets code that has one keep it
+until it is changed for a reason, so [`CNotForNewCode`] reports only in a run with changed lines
+([`CAnalysis::GetChanged`]), and only the uses on them: each reference to a class of its table
+(`gasNotForNewCodeClasses`, the page's rows), from the symbol's places in the index, in an analysed file outside
+BaseLib. A run without changed lines, the IDE's Analyse Solution among them, counts 0. Review.
+
+## On a change's lines
+
+CommonLibraries' `ExistingFacilitiesPlan.txt` step 5: the findings a change must answer, a handful, not the thousands
+a whole run lists. [`CChangedLines`] reads `git diff -U0` (each file's `+++ b/` path and its hunks' new lines; a hunk
+that only removes touches the line above it, a deleted file none) and the files `git ls-files --others
+--exclude-standard` lists, which are changed whole. Paths are made absolute with the platform's separators and compared
+with letters' case aside on Windows, so a finding's file, relative or absolute, finds its lines.
+[`CAnalysis::SetChanged`] gives them to the run: every check still runs over every file (the unused checks and the
+duplicates need the whole solution to judge one line), and [`CAnalysis::Print`] shows only the findings on changed
+lines, then says how many. `hcp65index -analyse -changed <commit>` takes the diff of the working tree against the
+commit in the repository the first solution is in.
+
+Measured 2026-12-14 (Release x64): `-changed HEAD` over HCP65IDE.sln and LogiCim.sln, step 4a uncommitted, took 6 min
+7 s and 7.7 GB, as a whole run does, and gave 20 findings on the changed lines, which the commits answered (a third copy
+of [`CAnalysis::FindInnermostStatement`], messages built twice, a FindStringInList test written out 22 times that
+became [`IsStringInList`]). One wasn't the change's: DuplicatedCode counts a usage text's printf lines as copies, and
+a line added inside such a run is shown. The git hook that runs it on each commit waits on the plan's question 23
+(whether a commit waits six minutes for it).
 
 ## Threads
 

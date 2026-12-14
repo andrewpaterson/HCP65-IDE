@@ -44,6 +44,8 @@ void TestCharacterTest(void);
 void TestMallocObject(void);
 void TestScratchArray(void);
 void TestListByHand(void);
+void TestChangedLines(void);
+void TestNotForNewCode(void);
 void TestInconsistentDeclarationParameterName(void);
 void TestVirtualNearMiss(void);
 void TestStaleCommentName(void);
@@ -103,6 +105,8 @@ int __cdecl main(void)
 	TestMallocObject();
 	TestScratchArray();
 	TestListByHand();
+	TestChangedLines();
+	TestNotForNewCode();
 	TestInconsistentDeclarationParameterName();
 	TestVirtualNearMiss();
 	TestStaleCommentName();
