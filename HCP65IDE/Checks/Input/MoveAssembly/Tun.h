@@ -1,6 +1,6 @@
 #ifndef __TUN_H__
 #define __TUN_H__
-
+typedef long int32;
 
 class CVat
 {
@@ -18,7 +18,7 @@ public:
 
 	void	Fill(void);
 	void	Drain(int iBy);
-	void	Drain(long lBy);
+	void	Drain(int32 iBy);
 	void	Drain(char cBy);
 	void	Stir(void);
 };

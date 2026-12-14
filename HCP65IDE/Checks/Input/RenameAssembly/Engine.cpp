@@ -49,3 +49,13 @@ int EngineCount(CEngine* pcEngine)
 {
 	return pcEngine->miSpeed;
 }
+
+
+void CTuner::Tune(int iPace)
+{
+}
+
+
+void CTuner::Tune(TPace iPace)
+{
+}

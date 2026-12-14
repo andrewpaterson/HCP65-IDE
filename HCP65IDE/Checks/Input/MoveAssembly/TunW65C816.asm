@@ -7,7 +7,7 @@ UseTun:
 		jsr _CTun__Fill
 		jsr _CTun__Stir
 		jsr _CTun__Drain__Fi
-		jsr _CTun__Drain__Fx
+		jsr _CTun__Drain__Fl
 		jsr _CTun__Drain__Fc
 		jsr _CVat__Init
 		jsr _CTun__Fill

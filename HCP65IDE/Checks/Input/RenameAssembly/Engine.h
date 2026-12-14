@@ -32,4 +32,14 @@ public:
 int EngineCount(CEngine* pcEngine);
 
 
+class CTuner
+{
+public:
+	typedef long	TPace;
+
+	void	Tune(int iPace);
+	void	Tune(TPace iPace);
+};
+
+
 #endif // __ENGINE_H__

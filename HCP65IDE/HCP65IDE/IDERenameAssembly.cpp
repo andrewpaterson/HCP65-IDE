@@ -25,6 +25,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CPPIndex.h"
+#include "CppCompilerLib/CPPMangler.h"
 #include "IDEContent.h"
 #include "IDERename.h"
 #include "IDESafeDelete.h"
@@ -246,7 +247,7 @@ static bool IsIDELengthName(const char* szToken, size uiAt, size uiEnd, size uiF
 	{
 		uiCount = (uiCount * 10) + (size)(szToken[m] - '0');
 	}
-	if ((m + uiCount > uiEnd) || ((m + uiCount < uiEnd) && !strchr("vbchstijxyfdePRKVAFCNMEz_", szToken[m + uiCount])))
+	if ((m + uiCount > uiEnd) || ((m + uiCount < uiEnd) && !strchr("vbcahwstijlmxyfdeDPROKVAFCNMEz_", szToken[m + uiCount])))
 	{
 		return false;
 	}
@@ -260,36 +261,25 @@ static bool IsIDELengthName(const char* szToken, size uiAt, size uiEnd, size uiF
 //
 // If szToken has template arguments at uiAt ("T_i__", "T_C12NGear__CGear__"
 // and "T_JicE__" for a pack), where the part after them starts (past
-// their "__"), else uiAt.  Their length-prefixed names can have "__" in
-// them.
+// their "__"), else uiAt.  The compiler's reader passes over them
+// (CCPPMangler::SkipTemplateArguments): their length-prefixed names can
+// have "__" in them.
 //
 //////////////////////////////////////////////////////////////////////////
 static size SkipIDETemplateArguments(const char* szToken, size uiLength, size uiAt)
 {
 	size	i;
-	size	uiName;
-	size	uiNameEnd;
 
 	if ((uiAt + 2 > uiLength) || (szToken[uiAt] != 'T') || (szToken[uiAt + 1] != '_'))
 	{
 		return uiAt;
 	}
-	for (i = uiAt + 1; i + 1 < uiLength; )
+	i = uiAt + 1;
+	if (!CCPPMangler::SkipTemplateArguments(szToken, uiLength, &i) || (i == uiLength))
 	{
-		if (IsIDELengthName(szToken, i, uiLength, uiAt, &uiName, &uiNameEnd))
-		{
-			i = uiNameEnd;
-		}
-		else if ((szToken[i] == '_') && (szToken[i + 1] == '_'))
-		{
-			return i + 2;
-		}
-		else
-		{
-			i++;
-		}
+		return uiAt;
 	}
-	return uiAt;
+	return i + 2;
 }
 
 
@@ -408,32 +398,65 @@ static bool FindIDETypeLabelEdits(const char* szToken, size uiStart, size uiLeng
 }
 
 
-//A scalar type a key names, and the sizes and signs the compiler can give it on the 65C64 and the W65C816.
+//A scalar type a key names, and the codes the compiler labels it with (CCPPMangler::AppendType): a fundamental type
+//has one code on both processors; a BaseLib typedef the code of each processor's type (Libc65's stdint.h: int32 is
+//int on the 65C64 and long on the W65C816).
 struct SIDEKeyScalar
 {
 	const char*	szName;
-	const char*	szCodes;	//The mangled codes it can be (c h s t i j x y b f d e v).
+	const char*	szCodes;	//Its codes, each one or two letters, a space between two.
 };
 
 
 static const SIDEKeyScalar gasIDEKeyScalars[] =
 {
 	{ "void", "v" },					{ "bool", "b" },
-	{ "char", "ch" },					{ "signed char", "c" },				{ "unsigned char", "h" },
+	{ "char", "c" },					{ "signed char", "a" },				{ "unsigned char", "h" },
 	{ "short", "s" },					{ "short int", "s" },				{ "signed short", "s" },
 	{ "unsigned short", "t" },			{ "unsigned short int", "t" },
-	{ "int", "si" },					{ "signed", "si" },					{ "signed int", "si" },
-	{ "unsigned", "tj" },				{ "unsigned int", "tj" },
-	{ "long", "ix" },					{ "long int", "ix" },				{ "unsigned long", "jy" },
-	{ "unsigned long int", "jy" },		{ "long long", "x" },				{ "unsigned long long", "y" },
-	{ "int8", "c" },					{ "uint8", "h" },					{ "int16", "s" },
-	{ "uint16", "t" },					{ "int32", "i" },					{ "uint32", "j" },
-	{ "int64", "x" },					{ "uint64", "y" },					{ "size", "tjy" },
-	{ "lsize", "jy" },					{ "wchar_t", "stij" },				{ "char16_t", "t" },
-	{ "char32_t", "j" },				{ "float", "f" },					{ "double", "df" },
-	{ "long double", "ed" },
+	{ "int", "i" },						{ "signed", "i" },					{ "signed int", "i" },
+	{ "unsigned", "j" },				{ "unsigned int", "j" },
+	{ "long", "l" },					{ "long int", "l" },				{ "unsigned long", "m" },
+	{ "unsigned long int", "m" },		{ "long long", "x" },				{ "unsigned long long", "y" },
+	{ "int8", "a" },					{ "uint8", "h" },					{ "int16", "s i" },
+	{ "uint16", "t j" },				{ "int32", "i l" },					{ "uint32", "j m" },
+	{ "int64", "x" },					{ "uint64", "y" },					{ "size", "j" },
+	{ "lsize", "j m" },					{ "wchar_t", "w" },					{ "char16_t", "Ds" },
+	{ "char32_t", "Di" },				{ "float", "f" },					{ "double", "d" },
+	{ "long double", "e" },				{ "float32", "f" },					{ "float64", "d" },
+	{ "std::nullptr_t", "Dn" },			{ "nullptr_t", "Dn" },
 	{ NULL, NULL },
 };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szCodes (a SIDEKeyScalar's) has the code szCode, uiCode letters
+// long, as one of its codes.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool HasIDEScalarCode(const char* szCodes, const char* szCode, size uiCode)
+{
+	const char*	szAt;
+	size		uiPart;
+
+	for (szAt = szCodes; *szAt != '\0'; )
+	{
+		for (uiPart = 0; (szAt[uiPart] != '\0') && (szAt[uiPart] != ' '); uiPart++)
+		{
+		}
+		if ((uiPart == uiCode) && (memcmp(szAt, szCode, uiCode) == 0))
+		{
+			return true;
+		}
+		szAt += uiPart;
+		while (*szAt == ' ')
+		{
+			szAt++;
+		}
+	}
+	return false;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -459,12 +482,14 @@ static void TrimIDEKeyPart(const char* szText, size uiStart, size uiEnd, CChars*
 //////////////////////////////////////////////////////////////////////////
 //
 // A function's key split into its parameters' types ("char const*"),
-// whether it takes "..." and whether it is a const member.  False if it
-// has no parameter list.
+// whether it takes "...", and its this qualifiers: a const and volatile
+// member, and its ref-qualifier ('R' for &, 'O' for &&, else 0).  False if
+// it has no parameter list.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool SplitIDEKeyParameters(const char* szKey, CArrayChars* paszDest, bool* pbVariadic, bool* pbConst)
+static bool SplitIDEKeyParameters(const char* szKey, CArrayChars* paszDest, bool* pbVariadic, bool* pbConst, bool* pbVolatile, char* pcReference)
 {
+	const char*	szQualifiers;
 	const char*	szOpen;
 	size		uiStart;
 	size		uiPart;
@@ -518,78 +543,11 @@ static bool SplitIDEKeyParameters(const char* szKey, CArrayChars* paszDest, bool
 		paszDest->RemoveTail();
 		*pbVariadic = true;
 	}
-	*pbConst = (szKey[i] == ')') && (strstr(&szKey[i], " const") != NULL);
+	szQualifiers = (szKey[i] == ')') ? &szKey[i + 1] : "";
+	*pbConst = (strstr(szQualifiers, "const") != NULL);
+	*pbVolatile = (strstr(szQualifiers, "volatile") != NULL);
+	*pcReference = (strstr(szQualifiers, "&&") != NULL) ? 'O' : ((strchr(szQualifiers, '&') != NULL) ? 'R' : 0);
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The mangled type at *puiAt passed over (an array's, a function's or a
-// member pointer's, which keys aren't compared with).
-//
-//////////////////////////////////////////////////////////////////////////
-static bool SkipIDEMangledType(const char* szMangled, size uiLength, size* puiAt)
-{
-	size	uiCount;
-	char	c;
-
-	while ((*puiAt < uiLength) && ((szMangled[*puiAt] == 'V') || (szMangled[*puiAt] == 'K')))
-	{
-		(*puiAt)++;
-	}
-	if (*puiAt >= uiLength)
-	{
-		return false;
-	}
-	c = szMangled[(*puiAt)++];
-	if (strchr("vbchstijxyfde", c))
-	{
-		return true;
-	}
-	if ((c == 'P') || (c == 'R'))
-	{
-		return SkipIDEMangledType(szMangled, uiLength, puiAt);
-	}
-	if ((c == 'C') || (c == 'N'))
-	{
-		for (uiCount = 0; (*puiAt < uiLength) && (szMangled[*puiAt] >= '0') && (szMangled[*puiAt] <= '9'); (*puiAt)++)
-		{
-			uiCount = (uiCount * 10) + (size)(szMangled[*puiAt] - '0');
-		}
-		*puiAt += uiCount;
-		return *puiAt <= uiLength;
-	}
-	if (c == 'A')
-	{
-		while ((*puiAt < uiLength) && (szMangled[*puiAt] != '_'))
-		{
-			(*puiAt)++;
-		}
-		(*puiAt)++;
-		return SkipIDEMangledType(szMangled, uiLength, puiAt);
-	}
-	if (c == 'M')
-	{
-		return SkipIDEMangledType(szMangled, uiLength, puiAt) && SkipIDEMangledType(szMangled, uiLength, puiAt);
-	}
-	if (c == 'F')
-	{
-		while ((*puiAt < uiLength) && (szMangled[*puiAt] != 'E'))
-		{
-			if (szMangled[*puiAt] == 'z')
-			{
-				(*puiAt)++;
-			}
-			else if (!SkipIDEMangledType(szMangled, uiLength, puiAt))
-			{
-				return false;
-			}
-		}
-		(*puiAt)++;
-		return *puiAt <= uiLength;
-	}
-	return false;
 }
 
 
@@ -614,6 +572,9 @@ static bool MatchIDEMangledType(const char* szMangled, size uiLength, size* puiA
 	size		uiCount;
 	size		i;
 	char		c;
+	const char*	szMark;
+	const char*	szCode;
+	size		uiCode;
 
 	szKey.Init(szKeyType);
 	szKey.StripWhitespace();
@@ -639,7 +600,7 @@ static bool MatchIDEMangledType(const char* szMangled, size uiLength, size* puiA
 	if ((szKey.Contains('(') || szKey.Contains('[')))
 	{
 		szKey.Kill();
-		return SkipIDEMangledType(szMangled, uiLength, puiAt);
+		return CCPPMangler::SkipTypeCode(szMangled, uiLength, puiAt);
 	}
 
 	bVolatile = (*puiAt < uiLength) && (szMangled[*puiAt] == 'V');
@@ -660,18 +621,19 @@ static bool MatchIDEMangledType(const char* szMangled, size uiLength, size* puiA
 
 	c = szMangled[(*puiAt)++];
 	bResult = false;
-	if ((c == 'P') || (c == 'R'))
+	if ((c == 'P') || (c == 'R') || (c == 'O'))
 	{
-		if (szKey.EndsWith((c == 'P') ? "*" : "&"))
+		szMark = (c == 'P') ? "*" : ((c == 'R') ? "&" : "&&");
+		if (szKey.EndsWith(szMark) && ((c != 'R') || !szKey.EndsWith("&&")))
 		{
 			szInner.Init(szKey);
-			szInner.SetLength(szKey.Length() - 1);
-			if ((c == 'R') && szInner.EndsWith("&"))
-			{
-				szInner.SetLength(szInner.Length() - 1);
-			}
+			szInner.SetLength(szKey.Length() - strlen(szMark));
 			bResult = MatchIDEMangledType(szMangled, uiLength, puiAt, szInner.Text());
 			szInner.Kill();
+		}
+		else
+		{
+			CCPPMangler::SkipTypeCode(szMangled, uiLength, puiAt);
 		}
 	}
 	else if ((c == 'C') || (c == 'N'))
@@ -690,19 +652,32 @@ static bool MatchIDEMangledType(const char* szMangled, size uiLength, size* puiA
 		}
 		*puiAt += uiCount;
 	}
-	else if (strchr("vbchstijxyfde", c))
+	else if (strchr("vbcahwstijlmxyfdeD", c))
 	{
+		//A fundamental type: a letter, or D and a letter.
+		szCode = &szMangled[*puiAt - 1];
+		uiCode = 1;
+		if (c == 'D')
+		{
+			if ((*puiAt >= uiLength) || !strchr("sin", szMangled[*puiAt]))
+			{
+				szKey.Kill();
+				return false;
+			}
+			(*puiAt)++;
+			uiCode = 2;
+		}
 		bResult = !szKey.Contains('*') && !szKey.Contains('&');
 		i = FindStringInTable(szKey.Text(), &gasIDEKeyScalars[0].szName, sizeof(gasIDEKeyScalars[0]));
 		if (bResult && (i != ARRAY_ELEMENT_NOT_FOUND))
 		{
-			bResult = (strchr(gasIDEKeyScalars[i].szCodes, c) != NULL);
+			bResult = HasIDEScalarCode(gasIDEKeyScalars[i].szCodes, szCode, uiCode);
 		}
 	}
 	else
 	{
 		(*puiAt)--;
-		bResult = SkipIDEMangledType(szMangled, uiLength, puiAt);
+		bResult = CCPPMangler::SkipTypeCode(szMangled, uiLength, puiAt);
 	}
 	szKey.Kill();
 	return bResult;
@@ -711,62 +686,37 @@ static bool MatchIDEMangledType(const char* szMangled, size uiLength, size* puiA
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a label's parameter part (after the name: "", "__K",
-// "__F<types>", "__K__F<types>") can be the key's function.
+// Whether a function's label (szLabel, its parts psLabel as the compiler's
+// reader reads them, CCPPMangler::ReadFunctionLabel) can be the key's
+// function: its this qualifiers, and its parameters (none when it has no
+// __F, or __Fv) each the key's type.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool FitsIDEOverload(const char* szRest, size uiLength, const char* szKey)
+static bool FitsIDEOverload(const char* szLabel, SCPPFunctionLabel* psLabel, const char* szKey)
 {
 	CArrayChars	aszParameters;
 	bool		bVariadic;
 	bool		bConst;
-	bool		bLabelConst;
+	bool		bVolatile;
+	char		cReference;
 	bool		bFits;
 	size		uiAt;
 	size		i;
 
 	aszParameters.Init();
-	if (!SplitIDEKeyParameters(szKey, &aszParameters, &bVariadic, &bConst))
+	if (!SplitIDEKeyParameters(szKey, &aszParameters, &bVariadic, &bConst, &bVolatile, &cReference))
 	{
 		aszParameters.Kill();
 		return false;
 	}
-	uiAt = 0;
-	if ((uiLength >= 4) && (memcmp(szRest, "__T_", 4) == 0))
+	bFits = (psLabel->bConst == bConst) && (psLabel->bVolatile == bVolatile) && (psLabel->cReference == cReference) && (psLabel->bVariadic == bVariadic);
+	uiAt = psLabel->uiParameters;
+	for (i = 0; bFits && (i < aszParameters.NumElements()); i++)
 	{
-		//An instance of a function template: its arguments, then its parameters.
-		uiAt = SkipIDETemplateArguments(szRest, uiLength, 2) - 2;
-		szRest = &szRest[uiAt];
-		uiLength -= uiAt;
-		uiAt = 0;
-	}
-	bLabelConst = (uiLength >= 3) && (memcmp(szRest, "__K", 3) == 0);
-	if (bLabelConst)
-	{
-		uiAt = 3;
-	}
-	bFits = (bLabelConst == bConst);
-	if (bFits && (uiAt == uiLength))
-	{
-		bFits = (aszParameters.NumElements() == 0) && !bVariadic;
-	}
-	else if (bFits)
-	{
-		bFits = (uiLength >= uiAt + 3) && (memcmp(&szRest[uiAt], "__F", 3) == 0);
-		uiAt += 3;
-		for (i = 0; bFits && (i < aszParameters.NumElements()); i++)
-		{
-			bFits = MatchIDEMangledType(szRest, uiLength, &uiAt, aszParameters.GetText(i));
-		}
-		if (bFits && bVariadic)
-		{
-			bFits = (uiAt < uiLength) && (szRest[uiAt] == 'z');
-			uiAt++;
-		}
-		bFits = bFits && (uiAt == uiLength);
+		bFits = MatchIDEMangledType(szLabel, psLabel->uiParametersEnd, &uiAt, aszParameters.GetText(i));
 	}
 	aszParameters.Kill();
-	return bFits;
+	return bFits && (uiAt == psLabel->uiParametersEnd);
 }
 
 
@@ -775,21 +725,23 @@ static bool FitsIDEOverload(const char* szRest, size uiLength, const char* szKey
 // A member's or function's own label: "_" and its scopes ("Scope__", none
 // for a function outside every scope) then its name, ending there or
 // before "__" (its parameters).  An overloaded function's is changed only
-// when its parameters fit it and no other overload (FitsIDEOverload); one
-// that fits it and another too is counted (uiUnsure) and left.  True if
-// the token is one.
+// when its parameters fit it and no other overload (FitsIDEOverload, the
+// label read by the compiler's reader, which must find the name where
+// this does); one that fits it and another too is counted (uiUnsure) and
+// left.  True if the token is one.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool FindIDENamedLabelEdit(const char* szToken, size uiStart, size uiLength, SIDEAssemblyRename* psRename, bool bComment, CArrayIDEAssemblyEdits* pasDest)
 {
-	CChars	szScopes;
-	size	uiName;
-	size	uiOld;
-	size	uiEnd;
-	size	uiFits;
-	size	uiScopeEnd;
-	size	i;
-	bool	bOwn;
+	CChars				szScopes;
+	size				uiName;
+	size				uiOld;
+	size				uiEnd;
+	size				uiFits;
+	size				uiScopeEnd;
+	size				i;
+	bool				bOwn;
+	SCPPFunctionLabel	sLabel;
 
 	if (szToken[0] != '_')
 	{
@@ -821,11 +773,23 @@ static bool FindIDENamedLabelEdit(const char* szToken, size uiStart, size uiLeng
 	//An overload's label is its own when it fits it and no other overload; one that fits it and others is left.
 	if (psRename->aszOverloads.NumElements() > 0)
 	{
-		bOwn = FitsIDEOverload(&szToken[uiEnd], uiLength - uiEnd, psRename->szKey.Text());
+		if (!CCPPMangler::ReadFunctionLabel(szToken, uiLength, &sLabel) || (sLabel.uiNameEnd != uiEnd))
+		{
+			//A name the reader takes for parameters, as the writer writes both the same ("_CBox__T_i__Fill" is a
+			//function template's CBox<int>(int, long, long) to it): the label ends at the name, so it has none.
+			if (uiEnd != uiLength)
+			{
+				return true;
+			}
+			memset(&sLabel, 0, sizeof(SCPPFunctionLabel));
+			sLabel.uiParameters = uiEnd;
+			sLabel.uiParametersEnd = uiEnd;
+		}
+		bOwn = FitsIDEOverload(szToken, &sLabel, psRename->szKey.Text());
 		uiFits = 0;
 		for (i = 0; i < psRename->aszOverloads.NumElements(); i++)
 		{
-			if (FitsIDEOverload(&szToken[uiEnd], uiLength - uiEnd, psRename->aszOverloads.GetText(i)))
+			if (FitsIDEOverload(szToken, &sLabel, psRename->aszOverloads.GetText(i)))
 			{
 				uiFits++;
 			}

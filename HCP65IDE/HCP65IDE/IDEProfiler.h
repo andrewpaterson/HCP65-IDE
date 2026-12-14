@@ -103,7 +103,6 @@ public:
 	Ptr<CDockPane>		GetTool(void) const;
 	bool				IsShowing(void);
 
-	static bool			IsParameters(const char* sz);
 	static void			GetFunctionName(const char* szLabel, CChars* pszDest);
 	static void			AppendCycles(CChars* pszDest, uint64 ulliCycles);
 

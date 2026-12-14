@@ -74,7 +74,10 @@ changes the solution's `.asm` and `.inc` items ([`HCP65IDE/IDERenameAssembly.h`]
 (`#!text PC17CFatInfoSectorCache`, its length and the lengths of the names round it); generated layout constants
 (`#!text SIZEOF_CFatVolume`, `#!text CFatVolume_muiID`); and the name in `;` comments.  How a symbol is named is
 its kind ([`EIDEAssemblyRename`]).  An overloaded function's label is changed only when its mangled parameters fit
-this overload and no other; one that could be another's is left, and counted on the status line.  What a return
+this overload and no other; one that could be another's (a parameter the key names by a typedef the IDE doesn't know
+fits any scalar) is left, and counted on the status line.  The label is read by the compiler's own reader, beside the
+code that writes it ([`CCPPMangler::ReadFunctionLabel`], [`CCPPMangler::SkipTypeCode`]), as the profiler's function
+names are ([`CIDEProfiler::GetFunctionName`]), so every code the compiler writes is read as it means it.  What a return
 type made `void` leaves for the user (a variable now only assigned, a comment that says what it returned) is found
 before the edits and placed through them ([`CIDEChangeSignature::PlaceNotes`]), then shown as lines of the Build tab
 ([`CIDEBuilding::ShowNotes`]), which adds them after what is there: the change may be a finding's fix applied from that

@@ -22,6 +22,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include <ctype.h>
 #include "BaseLib/FileUtil.h"
+#include "CppCompilerLib/CPPMangler.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "IDEContent.h"
@@ -1005,37 +1006,41 @@ int32 CIDEProfiler::NextSibling(Ptr<CTreeTable> pTable, int32 iNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The C++ name a label is of, without its parameters: the label's
-// qualified name is its parts joined by "__" after a leading _, then
-// "__F" and the parameters' types if it has them ("_Sum__FP8CCounteri" is
-// Sum, "_CCounter__Add" CCounter::Add, "_std__opEqual__FRKC18std__ex..."
-// std::opEqual).
+// szLabel's scopes from uiStart to uiEnd, as C++ writes them: each part
+// after the first with "::" before it, and a class template instance's
+// arguments ("__T_i") after its name between < and > as the compiler
+// codes them ("CBox<i>"), into pszDest.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIDEProfiler::GetFunctionName(const char* szLabel, CChars* pszDest)
+static void AppendIDEProfiledScopes(const char* szLabel, size uiStart, size uiEnd, CChars* pszDest)
 {
-	const char*	szName;
-	const char*	szEnd;
-	const char*	sz;
+	size	i;
+	size	uiArguments;
 
-	szName = (szLabel[0] == '_') ? szLabel + 1 : szLabel;
-	for (szEnd = strstr(szName + 1, "__F"); szEnd && !IsParameters(szEnd + 3); szEnd = strstr(szEnd + 1, "__F"))
+	i = uiStart;
+	while (i < uiEnd)
 	{
-	}
-	if (szEnd == NULL)
-	{
-		szEnd = szName + strlen(szName);
-	}
-	for (sz = szName; sz < szEnd; sz++)
-	{
-		if ((sz[0] == '_') && (sz[1] == '_') && (sz > szName) && (sz + 2 < szEnd))
+		if ((i + 3 < uiEnd) && (szLabel[i] == '_') && (szLabel[i + 1] == '_') && (szLabel[i + 2] == 'T') && (szLabel[i + 3] == '_'))
+		{
+			uiArguments = i + 3;
+			if (CCPPMangler::SkipTemplateArguments(szLabel, uiEnd, &uiArguments))
+			{
+				pszDest->Append('<');
+				pszDest->AppendSubString(&szLabel[i + 4], uiArguments - (i + 4));
+				pszDest->Append('>');
+				i = uiArguments;
+				continue;
+			}
+		}
+		if ((i + 1 < uiEnd) && (i > uiStart) && (szLabel[i] == '_') && (szLabel[i + 1] == '_'))
 		{
 			pszDest->Append("::");
-			sz++;
+			i += 2;
 		}
 		else
 		{
-			pszDest->Append(*sz);
+			pszDest->Append(szLabel[i]);
+			i++;
 		}
 	}
 }
@@ -1043,57 +1048,35 @@ void CIDEProfiler::GetFunctionName(const char* szLabel, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether sz, all of what follows a label's "__F", is its parameters'
-// types: letters for the built in types and their qualifiers, a class's
-// name after its length ("8CCounter", which may hold "__"), an array's
-// size after A.  A function named "F..." isn't (its name has lower case
-// letters only where a type would, so a few could be mistaken).
+// The C++ name a label is of, without its parameters and this qualifiers,
+// read by the compiler's reader (CCPPMangler::ReadFunctionLabel): its
+// scopes and its name joined by "::", a template instance's arguments
+// between < and > ("_Sum__FP8CCounteri" is Sum, "_CCounter__Add"
+// CCounter::Add, "_CCounter__Get__K__Fi" CCounter::Get, "_Add__T_l__Fll"
+// Add<l>).  A label it can't read is itself without its "_".
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIDEProfiler::IsParameters(const char* sz)
+void CIDEProfiler::GetFunctionName(const char* szLabel, CChars* pszDest)
 {
-	int		iLength;
+	SCPPFunctionLabel	sLabel;
 
-	if (*sz == '\0')
+	if (!CCPPMangler::ReadFunctionLabel(szLabel, strlen(szLabel), &sLabel))
 	{
-		return false;
+		pszDest->Append((szLabel[0] == '_') ? &szLabel[1] : szLabel);
+		return;
 	}
-	while (*sz != '\0')
+	if (sLabel.uiScopesEnd > sLabel.uiScopes)
 	{
-		if (isdigit((unsigned char)*sz))
-		{
-			iLength = atoi(sz);
-			while (isdigit((unsigned char)*sz))
-			{
-				sz++;
-			}
-			if ((iLength <= 0) || ((int)strlen(sz) < iLength))
-			{
-				return false;
-			}
-			sz += iLength;
-		}
-		else if ((*sz == 'A') && isdigit((unsigned char)sz[1]))
-		{
-			for (sz++; isdigit((unsigned char)*sz); sz++)
-			{
-			}
-			if (*sz != '_')
-			{
-				return false;
-			}
-			sz++;
-		}
-		else if (strchr("PRKCVUSF", *sz) || islower((unsigned char)*sz))
-		{
-			sz++;
-		}
-		else
-		{
-			return false;
-		}
+		AppendIDEProfiledScopes(szLabel, sLabel.uiScopes, sLabel.uiScopesEnd, pszDest);
+		pszDest->Append("::");
 	}
-	return true;
+	pszDest->AppendSubString(&szLabel[sLabel.uiName], sLabel.uiNameEnd - sLabel.uiName);
+	if (sLabel.uiArgumentsEnd > sLabel.uiArguments)
+	{
+		pszDest->Append('<');
+		pszDest->AppendSubString(&szLabel[sLabel.uiArguments + 1], sLabel.uiArgumentsEnd - (sLabel.uiArguments + 1));
+		pszDest->Append('>');
+	}
 }
 
 

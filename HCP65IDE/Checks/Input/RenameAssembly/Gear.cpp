@@ -32,3 +32,13 @@ int NGear::GearCount(int iGears)
 {
 	return iGears;
 }
+
+
+void NGear::Fix(void)
+{
+}
+
+
+void NGear::Fix(int iTeeth)
+{
+}

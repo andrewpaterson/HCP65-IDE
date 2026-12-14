@@ -23,3 +23,7 @@ _GearCount:
 _NGear__GearCount__Fi:
 		jsr _GearCount
 		rtl
+_NGear__Fix:
+		rtl
+_NGear__Fix__Fi:
+		rtl

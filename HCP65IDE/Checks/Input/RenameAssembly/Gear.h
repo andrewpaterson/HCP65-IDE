@@ -39,4 +39,11 @@ namespace NGear
 }
 
 
+namespace NGear
+{
+	void	Fix(void);
+	void	Fix(int iTeeth);
+}
+
+
 #endif // __GEAR_H__

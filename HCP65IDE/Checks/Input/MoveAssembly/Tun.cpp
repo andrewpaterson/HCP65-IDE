@@ -35,9 +35,9 @@ void CTun::Drain(int iBy)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTun::Drain(long lBy)
+void CTun::Drain(int32 iBy)
 {
-	miLevel -= (int)lBy;
+	miLevel -= (int)iBy;
 }
 
 

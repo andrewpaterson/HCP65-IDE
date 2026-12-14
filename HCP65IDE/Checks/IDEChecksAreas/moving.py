@@ -89,12 +89,12 @@ CHECKS = [
 	('pull-up-assembly', dict(MakeMoveAssemblyCopy(), **{
 		#Pull Members Up where hand written assembly names the members by the compiler's labels: a field's layout
 		#constant, a function's label (twice) and an overload's that is told by its parameters get the class they
-		#went to.  The overload whose label fits another overload too (an int's and a long's are written alike on
-		#one processor or the other) is left, and said; what stayed in the class keeps its labels.
+		#went to.  The overload whose label fits another overload too (Drain(int)'s Fi could be Drain(int32)'s, as
+		#BaseLib's int32 is int on the 65C64) is left, and said; what stayed in the class keeps its labels.
 		'WAIT_INDEX': '1', 'OPEN': 'Tun.h', 'CARET': '14:7',
 		'DEBUG': 'edit:renamesearch:---s,edit:pullup:CVat|miLevel;Fill();Drain(int);Drain(char),printdisklines:TunW65C816.asm,printdisklines:Tun.h,edit:undoall,edit:undoall,edit:saveall,printdisklines:TunW65C816.asm'}),
 		[r"^Status: Pulled 4 members up from CTun to CVat; 4 labels in assembly changed; 1 label that may be an overload's left\.$",
-		 r'^6\|\t\tlda CVat_miLevel,x$', r'^7\|\t\tjsr _CVat__Fill$', r'^8\|\t\tjsr _CTun__Stir$', r'^9\|\t\tjsr _CTun__Drain__Fi$', r'^10\|\t\tjsr _CTun__Drain__Fx$',
+		 r'^6\|\t\tlda CVat_miLevel,x$', r'^7\|\t\tjsr _CVat__Fill$', r'^8\|\t\tjsr _CTun__Stir$', r'^9\|\t\tjsr _CTun__Drain__Fi$', r'^10\|\t\tjsr _CTun__Drain__Fl$',
 		 r'^11\|\t\tjsr _CVat__Drain__Fc$', r'^12\|\t\tjsr _CVat__Init$', r'^13\|\t\tjsr _CVat__Fill$', r'^14 lines$',
 		 r'^12\|\tvoid\tFill\(void\);$', r'^6\|\t\tlda CTun_miLevel,x$', r'^11\|\t\tjsr _CTun__Drain__Fc$'],
 		[]),

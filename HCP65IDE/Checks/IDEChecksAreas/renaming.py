@@ -59,12 +59,12 @@ def MakeRenameDigitCopy():
 
 
 def MakeRenameAssemblyCommentCopy():
-	#A copy of Input/RenameAssembly whose EngineW65C816.asm has a comment that names Mix (CleanupPlan3 R18).
+	#A copy of Input/RenameAssembly whose EngineW65C816.asm has a comment that names Tune (CleanupPlan3 R18).
 	asCopy = MakeRenameAssemblyCopy()
 	szPath = os.path.join(os.path.dirname(asCopy['SOLUTION']), 'EngineW65C816.asm')
 	with open(szPath, newline='') as cFile:
 		szText = cFile.read()
-	szText = szText.replace('_CEngine__Mix__Fi:', '; Mix mixes the fuel.\n_CEngine__Mix__Fi:', 1)
+	szText = szText.replace('_CTuner__Tune__Fi:', '; Tune tunes it.\n_CTuner__Tune__Fi:', 1)
 	with open(szPath, 'w', newline='') as cFile:
 		cFile.write(szText)
 	return asCopy
@@ -673,8 +673,8 @@ CHECKS = [
 		#.inc and a C++ string) and in comments; not CEngineCache's labels or constants, or an assembly string.
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '5:8',
 		'DEBUG': 'edit:renamesearch:ct-s,edit:rename:CMotor,printdiskfile:EngineW65C816.asm,printdiskfile:EngineLayout.inc,printdiskfile:Engine.cpp'}),
-		[r'^Status: Renamed CEngine to CMotor: .*, 15 in assembly in 4 files\.$', r"^; CMotor's functions in assembly", r'^_CMotor__0:$', r'^_CMotor__Init:$',
-		 r'^\t\tjsr _CEngineCache__Init$', r'^_CMotor__Run__Fi:$', r'^_CMotor__Mix__Fi:$', r'^\t\tlda CMotor_miSpeed,x$', r'^\t\tldy #SIZEOF_CMotor$', r'^_CPart__Attach__FPC6CMotor:$', r'^_EngineCount__FPC6CMotor:$', r'^\t\tlda #<_CMotor__2$',
+		[r'^Status: Renamed CEngine to CMotor: .*, 16 in assembly in 4 files\.$', r"^; CMotor's functions in assembly", r'^_CMotor__0:$', r'^_CMotor__Init:$',
+		 r'^\t\tjsr _CEngineCache__Init$', r'^_CMotor__Run__Fi:$', r'^_CMotor__Mix__Fi:$', r'^\t\tlda CMotor_miSpeed,x$', r'^\t\tldy #SIZEOF_CMotor$', r'^_CMotor__Mix__Fl:$', r'^_CPart__Attach__FPC6CMotor:$', r'^_EngineCount__FPC6CMotor:$', r'^\t\tlda #<_CMotor__2$',
 		 r'^_CEngineCache__Init:$', r'^\t\t\.byte "CEngine", 0$',
 		 r'^CMotor_miSpeed = 0x0$', r'^SIZEOF_CMotor = 0x2$', r'^CEngineCache_miSpeed = 0x0$', r'^SIZEOF_CEngineCache = 0x2$',
 		 r'^const char\* gszEngineSpeed = "CMotor_miSpeed";$'],
@@ -693,16 +693,28 @@ CHECKS = [
 		#An overloaded member: the label whose parameters are Run(int)'s (Fi) and no other overload's, not Run(char)'s (Fc).
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '11:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Go,printdiskfile:EngineW65C816.asm'}),
 		[r'^Status: Renamed Run to Go: .*, 1 in assembly in 3 files\.$', r'^_CEngine__Go__Fi:$', r'^_CEngine__Run__Fc:$'], [r'_CEngine__Go__Fc', r'check by hand']),
-	('rename-assembly-overload-unsure', dict(MakeRenameAssemblyCopy(), **{
-		#A label that fits two overloads (Fi is Mix(int)'s and Mix(long)'s, both 4 bytes) is left, and the status line says so.
+	('rename-assembly-overload-int', dict(MakeRenameAssemblyCopy(), **{
+		#Mix(int) beside Mix(long): its label (Fi) and not Mix(long)'s (Fl), as the compiler codes every int i and every
+		#long l (ExistingFacilitiesPlan question 14: the IDE's own reader had long as i or x, and left Fi as both's).
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '13:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Blend,printdiskfile:EngineW65C816.asm'}),
-		[r'^Status: Renamed Mix to Blend: .*1 assembly label fits this overload and another: left, check by hand\.$', r'^_CEngine__Mix__Fi:$'],
-		[r'_CEngine__Blend']),
+		[r'^Status: Renamed Mix to Blend: .*, 1 in assembly in 3 files\.$', r'^_CEngine__Blend__Fi:$', r'^_CEngine__Mix__Fl:$'],
+		[r'_CEngine__Blend__Fl', r'check by hand']),
+	('rename-assembly-overload-long', dict(MakeRenameAssemblyCopy(), **{
+		#Mix(long): its label (Fl), which the IDE's own reader couldn't read (it had no l, m, a, w, D or O: question 14).
+		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '14:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Blend,printdiskfile:EngineW65C816.asm'}),
+		[r'^Status: Renamed Mix to Blend: .*, 1 in assembly in 3 files\.$', r'^_CEngine__Mix__Fi:$', r'^_CEngine__Blend__Fl:$'],
+		[r'_CEngine__Blend__Fi', r'check by hand']),
+	('rename-assembly-overload-unsure', dict(MakeRenameAssemblyCopy(), **{
+		#A label that fits two overloads (Fi is Tune(int)'s, and could be Tune(TPace)'s: a typedef the IDE doesn't know
+		#fits any scalar) is left, and the status line says so.
+		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '40:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Adjust,printdiskfile:EngineW65C816.asm'}),
+		[r'^Status: Renamed Tune to Adjust: .*1 assembly label fits this overload and another: left, check by hand\.$', r'^_CTuner__Tune__Fi:$'],
+		[r'_CTuner__Adjust']),
 	('rename-assembly-unsure-once', dict(MakeRenameAssemblyCommentCopy(), **{
 		#A label that fits two overloads, in a file with something else of the rename to change (a comment that names
 		#it): counted once, not by both looks at the file (CleanupPlan3 R18: said 2).
-		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '13:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Blend,printdiskfile:EngineW65C816.asm'}),
-		[r'^Status: Renamed Mix to Blend: .*1 assembly label fits this overload and another: left, check by hand\.$'],
+		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'CARET': '40:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Adjust,printdiskfile:EngineW65C816.asm'}),
+		[r'^Status: Renamed Tune to Adjust: .*1 assembly label fits this overload and another: left, check by hand\.$'],
 		[r'2 assembly labels fit']),
 	('rename-assembly-function', dict(MakeRenameAssemblyCopy(), **{
 		#A function outside a class: its label, its parameter list as it was.
@@ -712,7 +724,7 @@ CHECKS = [
 		#A namespace: a part of labels (_NGear__Spin) and of length-prefixed names, the lengths of the names they are in
 		#with them (C23CBox__T_C12NGear__CGear to C22CBox__T_C11NCog__CGear).
 		'WAIT_INDEX': '1', 'OPEN': 'Gear.h', 'CARET': '5:12', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:NCog,printdiskfile:GearW65C816.asm'}),
-		[r'^Status: Renamed NGear to NCog: .*, 9 in assembly in \d+ files\.$', r"^; NCog's and CBox's functions", r'^_NCog__CGear__Turn:$', r'^_NCog__Spin__FPC11NCog__CGear:$',
+		[r'^Status: Renamed NGear to NCog: .*, 11 in assembly in \d+ files\.$', r"^; NCog's and CBox's functions", r'^_NCog__CGear__Turn:$', r'^_NCog__Spin__FPC11NCog__CGear:$',
 		 r'^\t\tjsr _NCog__CGear__Turn$', r'^_CBox__T_C11NCog__CGear__Fill:$', r'^_CBox__T_i__Fill:$', r'^_Pack__FPC22CBox__T_C11NCog__CGear:$',
 		 r'^\t\tjsr _CBox__T_C11NCog__CGear__Fill$', r'^_Load__FPC9CBox__T_i:$'],
 		[r'_NGear', r'NGear__']),
@@ -744,6 +756,18 @@ CHECKS = [
 		'WAIT_INDEX': '1', 'OPEN': 'Gear.h', 'CARET': '37:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:CogCount,printdiskfile:GearW65C816.asm'}),
 		[r'^Status: Renamed GearCount to CogCount: .*, 2 in assembly in \d+ files\.$', r'^_CogCount:$', r'^_NGear__GearCount__Fi:$', r'^\t\tjsr _CogCount$'],
 		[r'^_GearCount:', r'_NGear__CogCount']),
+	('rename-assembly-namespace-overload-none', dict(MakeRenameAssemblyCopy(), **{
+		#NGear::Fix() beside NGear::Fix(int): its label is its name alone (_NGear__Fix), which the compiler's reader takes
+		#for NGear's parameters (int, long long), as the writer writes both so; it ends at the name, so it has none
+		#(ExistingFacilitiesPlan question 14).
+		'WAIT_INDEX': '1', 'OPEN': 'Gear.h', 'CARET': '44:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Mend,printdiskfile:GearW65C816.asm'}),
+		[r'^Status: Renamed Fix to Mend: .*, 1 in assembly in \d+ files\.$', r'^_NGear__Mend:$', r'^_NGear__Fix__Fi:$'],
+		[r'_NGear__Mend__Fi', r'check by hand']),
+	('rename-assembly-namespace-overload-int', dict(MakeRenameAssemblyCopy(), **{
+		#NGear::Fix(int) beside NGear::Fix(): _NGear__Fix__Fi, not _NGear__Fix.
+		'WAIT_INDEX': '1', 'OPEN': 'Gear.h', 'CARET': '45:8', 'DEBUG': 'edit:renamesearch:ct-s,edit:rename:Mend,printdiskfile:GearW65C816.asm'}),
+		[r'^Status: Renamed Fix to Mend: .*, 1 in assembly in \d+ files\.$', r'^_NGear__Fix:$', r'^_NGear__Mend__Fi:$'],
+		[r'^_NGear__Mend:', r'check by hand']),
 	('rename-file-refused', dict(MakeRenameFileCopy(), **{
 		#A name that is taken, one with a directory, and the same name: nothing is renamed.
 		'WAIT_INDEX': '1', 'OPEN': 'Engine.h', 'DEBUG': 'edit:renamefile:EngineCache.h,edit:renamefile:Sub/Engine.h,edit:renamefile:Engine.h,printprojectfiles'}),
