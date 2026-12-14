@@ -155,15 +155,12 @@ Ptr<CComponent> CIDEFileTemplatesPage::GetFirstEditor(void) const { return mpLis
 //////////////////////////////////////////////////////////////////////////
 Ptr<CButton> CIDEFileTemplatesPage::CreateButton(Ptr<CGridContainer> pButtons, int32 iColumn, const char* szCaption)
 {
-	Ptr<CButton>		pButton;
-	Ptr<CFillContainer>	pGap;
+	Ptr<CButton>	pButton;
 
 	pButton = OMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
 	pButton->SetAlignment(CSH_Left, CSV_Center);
 	pButtons->AddComponent(pButton, iColumn, 0);
-	pGap = OMalloc<CFillContainer>(mpDialog->GetWindow());
-	pGap->SetDesiredSize(IDE_TEMPLATES_PAGE_GAP, 1);
-	pButtons->AddComponent(pGap, iColumn + 1, 0);
+	pButtons->AddGap(iColumn + 1, 0, IDE_TEMPLATES_PAGE_GAP, 1);
 	return pButton;
 }
 
@@ -238,9 +235,7 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	pLeft = OMalloc<CGridContainer>(pWindow);
 	pLeft->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pLeft->AddComponent(mpScrollPane, 0, 0, 1, 1, 1, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_TEMPLATES_PAGE_GAP);
-	pLeft->AddComponent(pGap, 0, 1);
+	pLeft->AddGap(0, 1, 1, IDE_TEMPLATES_PAGE_GAP);
 	pLeft->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
 	//The template chosen.
@@ -261,9 +256,7 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	pRows->AddRow("Extension:", mpExtension);
 	pRows->AddRow("File name:", mpFileName);
 	pRight->AddComponent(pRows, 0, 0, 1, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_TEMPLATES_PAGE_GAP);
-	pRight->AddComponent(pGap, 0, 1);
+	pRight->AddGap(0, 1, 1, IDE_TEMPLATES_PAGE_GAP);
 	pRight->AddComponent(mpEditor, 0, 2, 1, 1, 1, 1);
 	pRight->AddComponent(mpError, 0, 3, 1, 1, 1, 0);
 	pRight->AddComponent(mpVariables, 0, 4, 1, 1, 1, 0);
@@ -272,14 +265,10 @@ Ptr<CComponent> CIDEFileTemplatesPage::CreateBody(void)
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(pTop, 0, 0, 3, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_TEMPLATES_PAGE_GAP);
-	pBody->AddComponent(pGap, 0, 1);
+	pBody->AddGap(0, 1, 1, IDE_TEMPLATES_PAGE_GAP);
 	pBody->AddComponent(mpTabs, 0, 2, 3, 1, 1, 0);
 	pBody->AddComponent(pLeft, 0, 3, 1, 1, 0, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_TEMPLATES_PAGE_GAP * 2, 1);
-	pBody->AddComponent(pGap, 1, 3);
+	pBody->AddGap(1, 3, IDE_TEMPLATES_PAGE_GAP * 2, 1);
 	pBody->AddComponent(pRight, 2, 3, 1, 1, 1, 1);
 	pBody->AddComponent(mpStatus, 0, 4, 3, 1, 1, 0);
 	return pBody;

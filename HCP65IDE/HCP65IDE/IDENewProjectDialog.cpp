@@ -175,14 +175,13 @@ bool CIDENewProjectDialog::Load(CObjectReader* pcFile) { return false; }
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 {
-	Ptr<CWindow>			pWindow;
-	SDialogLook*			psLook;
-	Ptr<CGridContainer>		pBody;
-	Ptr<CGridContainer>		pLocation;
-	Ptr<CGridContainer>		pRight;
-	Ptr<CForm>				pForm;
-	Ptr<CFillContainer>		pGap;
-	SInsets					sInsets;
+	Ptr<CWindow>		pWindow;
+	SDialogLook*		psLook;
+	Ptr<CGridContainer>	pBody;
+	Ptr<CGridContainer>	pLocation;
+	Ptr<CGridContainer>	pRight;
+	Ptr<CForm>			pForm;
+	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -210,9 +209,7 @@ Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 	pLocation = OMalloc<CGridContainer>(pWindow);
 	pLocation->SetAlignment(CSH_Stretch, CSV_Center);
 	pLocation->AddComponent(mpLocation, 0, 0, 1, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_NEW_PROJECT_GAP / 2, 1);
-	pLocation->AddComponent(pGap, 1, 0);
+	pLocation->AddGap(1, 0, IDE_NEW_PROJECT_GAP / 2, 1);
 	pLocation->AddComponent(mpChoose, 2, 0);
 	mpFolder = mpDialog->GetForm()->CreateLabel("", true);
 	OMallocHeld<CCheckBox>(mpGit, pWindow, psLook->pcTheme, IDE_NEW_PROJECT_GIT_CREATE, true);
@@ -234,9 +231,7 @@ Ptr<CComponent> CIDENewProjectDialog::CreateBody(void)
 
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(mpScrollPane, 0, 0, 1, 1, 0, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_NEW_PROJECT_GAP, 1);
-	pBody->AddComponent(pGap, 1, 0);
+	pBody->AddGap(1, 0, IDE_NEW_PROJECT_GAP, 1);
 	pBody->AddComponent(pRight, 2, 0, 1, 1, 1, 1);
 	return pBody;
 }

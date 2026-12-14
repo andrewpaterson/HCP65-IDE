@@ -207,18 +207,17 @@ void CIDERunConfigurationsDialog::KillEdited(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 {
-	Ptr<CWindow>			pWindow;
-	SDialogLook*			psLook;
-	Ptr<CGridContainer>		pBody;
-	Ptr<CGridContainer>		pLeft;
-	Ptr<CGridContainer>		pButtons;
-	Ptr<CForm>				pForm;
-	Ptr<CGridContainer>		pRight;
-	Ptr<CGridContainer>		pLoad;
-	Ptr<CLabel>				pAt;
-	Ptr<CFillContainer>		pGap;
-	SInsets					sInsets;
-	size					i;
+	Ptr<CWindow>		pWindow;
+	SDialogLook*		psLook;
+	Ptr<CGridContainer>	pBody;
+	Ptr<CGridContainer>	pLeft;
+	Ptr<CGridContainer>	pButtons;
+	Ptr<CForm>			pForm;
+	Ptr<CGridContainer>	pRight;
+	Ptr<CGridContainer>	pLoad;
+	Ptr<CLabel>			pAt;
+	Ptr<CFillContainer>	pGap;
+	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -239,18 +238,14 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	pButtons = OMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
 	pButtons->AddComponent(mpAdd, 0, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_RUN_DIALOG_GAP / 2, 1);
-	pButtons->AddComponent(pGap, 1, 0);
+	pButtons->AddGap(1, 0, IDE_RUN_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpRemove, 2, 0);
 	pButtons->AddComponent(OMalloc<CFillContainer>(pWindow), 3, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
 
 	pLeft = OMalloc<CGridContainer>(pWindow);
 	pLeft->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pLeft->AddComponent(mpScrollPane, 0, 0, 1, 1, 1, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_RUN_DIALOG_GAP / 2);
-	pLeft->AddComponent(pGap, 0, 1);
+	pLeft->AddGap(0, 1, 1, IDE_RUN_DIALOG_GAP / 2);
 	pLeft->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
 	mpName = mpDialog->CreateField();
@@ -305,9 +300,7 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(pLeft, 0, 0, 1, 1, 0, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_RUN_DIALOG_GAP, 1);
-	pBody->AddComponent(pGap, 1, 0);
+	pBody->AddGap(1, 0, IDE_RUN_DIALOG_GAP, 1);
 	pBody->AddComponent(pRight, 2, 0, 1, 1, 1, 1);
 	return pBody;
 }

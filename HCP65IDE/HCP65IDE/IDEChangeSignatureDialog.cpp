@@ -203,21 +203,6 @@ Ptr<CButton> CIDEChangeSignatureDialog::CreateButton(const char* szCaption)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The space between two of the list's buttons.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CComponent> CIDEChangeSignatureDialog::CreateButtonGap(void)
-{
-	Ptr<CFillContainer>	pGap;
-
-	pGap = OMalloc<CFillContainer>(mpDialog->GetWindow());
-	pGap->SetDesiredSize(IDE_SIGNATURE_DIALOG_GAP / 2, 1);
-	return pGap;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The function's name and what it returns across the top; the
 // parameters' table with its buttons under it; the signature as it would
 // be, and what is wrong with it, across the bottom.
@@ -225,14 +210,13 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateButtonGap(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 {
-	Ptr<CWindow>			pWindow;
-	SDialogLook*			psLook;
-	Ptr<CGridContainer>		pBody;
-	Ptr<CForm>				pTop;
-	Ptr<CGridContainer>		pMiddle;
-	Ptr<CGridContainer>		pButtons;
-	Ptr<CForm>				pBottom;
-	Ptr<CFillContainer>		pGap;
+	Ptr<CWindow>		pWindow;
+	SDialogLook*		psLook;
+	Ptr<CGridContainer>	pBody;
+	Ptr<CForm>			pTop;
+	Ptr<CGridContainer>	pMiddle;
+	Ptr<CGridContainer>	pButtons;
+	Ptr<CForm>			pBottom;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -258,20 +242,18 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 	pButtons = OMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
 	pButtons->AddComponent(mpAdd, 0, 0);
-	pButtons->AddComponent(CreateButtonGap(), 1, 0);
+	pButtons->AddGap(1, 0, IDE_SIGNATURE_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpRemove, 2, 0);
-	pButtons->AddComponent(CreateButtonGap(), 3, 0);
+	pButtons->AddGap(3, 0, IDE_SIGNATURE_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpUp, 4, 0);
-	pButtons->AddComponent(CreateButtonGap(), 5, 0);
+	pButtons->AddGap(5, 0, IDE_SIGNATURE_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpDown, 6, 0);
 	pButtons->AddComponent(OMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
 
 	pMiddle = OMalloc<CGridContainer>(pWindow);
 	pMiddle->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pMiddle->AddComponent(mpTable, 0, 0, 1, 1, 1, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_SIGNATURE_DIALOG_GAP / 2);
-	pMiddle->AddComponent(pGap, 0, 1);
+	pMiddle->AddGap(0, 1, 1, IDE_SIGNATURE_DIALOG_GAP / 2);
 	pMiddle->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
 	mpPreview = mpDialog->GetForm()->CreateLabel("", true);
@@ -282,13 +264,9 @@ Ptr<CComponent> CIDEChangeSignatureDialog::CreateBody(void)
 
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(pTop, 0, 0, 1, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_SIGNATURE_DIALOG_GAP);
-	pBody->AddComponent(pGap, 0, 1);
+	pBody->AddGap(0, 1, 1, IDE_SIGNATURE_DIALOG_GAP);
 	pBody->AddComponent(pMiddle, 0, 2, 1, 1, 1, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_SIGNATURE_DIALOG_GAP);
-	pBody->AddComponent(pGap, 0, 3);
+	pBody->AddGap(0, 3, 1, IDE_SIGNATURE_DIALOG_GAP);
 	pBody->AddComponent(pBottom, 0, 4, 1, 1, 1, 0);
 	return pBody;
 }

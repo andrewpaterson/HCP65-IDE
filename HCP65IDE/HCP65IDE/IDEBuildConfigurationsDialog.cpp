@@ -292,19 +292,18 @@ bool CIDEBuildConfigurationsDialog::Load(CObjectReader* pcFile) { return false; 
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 {
-	Ptr<CWindow>			pWindow;
-	SDialogLook*			psLook;
-	Ptr<CGridContainer>		pBody;
-	Ptr<CGridContainer>		pLeft;
-	Ptr<CGridContainer>		pButtons;
-	Ptr<CGridContainer>		pForm;
-	Ptr<CForm>				pHead;
-	Ptr<CGridContainer>		pRight;
-	Ptr<CLabel>				pLabel;
-	Ptr<CFillContainer>		pGap;
-	SInsets					sInsets;
-	int32					iRow;
-	int						iKind;
+	Ptr<CWindow>		pWindow;
+	SDialogLook*		psLook;
+	Ptr<CGridContainer>	pBody;
+	Ptr<CGridContainer>	pLeft;
+	Ptr<CGridContainer>	pButtons;
+	Ptr<CGridContainer>	pForm;
+	Ptr<CForm>			pHead;
+	Ptr<CGridContainer>	pRight;
+	Ptr<CLabel>			pLabel;
+	SInsets				sInsets;
+	int32				iRow;
+	int					iKind;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -327,22 +326,16 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	pButtons = OMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
 	pButtons->AddComponent(mpAdd, 0, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_BUILD_DIALOG_GAP / 2, 1);
-	pButtons->AddComponent(pGap, 1, 0);
+	pButtons->AddGap(1, 0, IDE_BUILD_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpRemove, 2, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_BUILD_DIALOG_GAP / 2, 1);
-	pButtons->AddComponent(pGap, 3, 0);
+	pButtons->AddGap(3, 0, IDE_BUILD_DIALOG_GAP / 2, 1);
 	pButtons->AddComponent(mpCleanUp, 4, 0);
 	pButtons->AddComponent(OMalloc<CFillContainer>(pWindow), 5, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
 
 	pLeft = OMalloc<CGridContainer>(pWindow);
 	pLeft->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pLeft->AddComponent(mpScrollPane, 0, 0, 1, 1, 1, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_BUILD_DIALOG_GAP / 2);
-	pLeft->AddComponent(pGap, 0, 1);
+	pLeft->AddGap(0, 1, 1, IDE_BUILD_DIALOG_GAP / 2);
 	pLeft->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 
 	mpName = mpDialog->CreateField();
@@ -390,21 +383,15 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 	pRight = OMalloc<CGridContainer>(pWindow);
 	pRight->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pRight->AddComponent(pHead, 0, 0, 1, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_BUILD_DIALOG_GAP);
-	pRight->AddComponent(pGap, 0, 1);
+	pRight->AddGap(0, 1, 1, IDE_BUILD_DIALOG_GAP);
 	pRight->AddComponent(mpFormPane, 0, 2, 1, 1, 1, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, IDE_BUILD_DIALOG_GAP / 2);
-	pRight->AddComponent(pGap, 0, 3);
+	pRight->AddGap(0, 3, 1, IDE_BUILD_DIALOG_GAP / 2);
 	pRight->AddComponent(mpNote, 0, 4, 1, 1, 1, 0);
 	pRight->AddComponent(mpError, 0, 5, 1, 1, 1, 0);
 
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(pLeft, 0, 0, 1, 1, 0, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(IDE_BUILD_DIALOG_GAP, 1);
-	pBody->AddComponent(pGap, 1, 0);
+	pBody->AddGap(1, 0, IDE_BUILD_DIALOG_GAP, 1);
 	pBody->AddComponent(pRight, 2, 0, 1, 1, 1, 1);
 	return pBody;
 }
@@ -418,13 +405,9 @@ Ptr<CComponent> CIDEBuildConfigurationsDialog::CreateBody(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEBuildConfigurationsDialog::AddPageRow(Ptr<CGridContainer> pPage, int32* piPageRow, Ptr<CComponent> pComponent, int32 iGap)
 {
-	Ptr<CFillContainer>	pGap;
-
 	if (iGap > 0)
 	{
-		pGap = OMalloc<CFillContainer>(mpDialog->GetWindow());
-		pGap->SetDesiredSize(1, iGap);
-		pPage->AddComponent(pGap, 0, *piPageRow);
+		pPage->AddGap(0, *piPageRow, 1, iGap);
 		(*piPageRow)++;
 	}
 	pPage->AddComponent(pComponent, 0, *piPageRow, 1, 1, 1, 0);
