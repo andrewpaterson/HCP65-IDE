@@ -719,7 +719,7 @@ bool CReferenceResolver::IsKeyword(const char* szText)
 	{
 		return true;
 	}
-	return FindStringInList(szText, aszCKeywords, sizeof(aszCKeywords) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND;
+	return IsStringInList(szText, aszCKeywords, sizeof(aszCKeywords) / sizeof(const char*));
 }
 
 

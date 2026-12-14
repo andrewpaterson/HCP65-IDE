@@ -61,7 +61,7 @@ static bool IsSourceLiteralPrefix(const char* szText, size uiAt, bool bRaw)
 	uiLength = uiAt - uiStart;
 	aszList = bRaw ? aszRawPrefixes : aszPrefixes;
 	uiNum = bRaw ? 5 : 4;
-	return FindStringInList(&szText[uiStart], uiLength, aszList, uiNum) != ARRAY_ELEMENT_NOT_FOUND;
+	return IsStringInList(&szText[uiStart], uiLength, aszList, uiNum);
 }
 
 

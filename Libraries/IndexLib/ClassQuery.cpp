@@ -152,7 +152,7 @@ bool IsClassQueryIntegerType(const char* szType)
 	{
 		uiStart--;
 	}
-	return (uiEnd > uiStart) && (FindStringInList(&szType[uiStart], uiEnd - uiStart, gaszClassQueryIntegers) != ARRAY_ELEMENT_NOT_FOUND);
+	return (uiEnd > uiStart) && IsStringInList(&szType[uiStart], uiEnd - uiStart, gaszClassQueryIntegers);
 }
 
 

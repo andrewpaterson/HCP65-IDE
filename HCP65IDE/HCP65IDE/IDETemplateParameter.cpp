@@ -434,7 +434,7 @@ bool CIDETemplateParameter::FindExtraction(SIDETemplateExtraction* psDest)
 	if (!bFound)
 	{
 		psDest->szTypeKey.Clear();
-		bFound = FindStringInList(psDest->szType.Text(), gaszIDEOwnTypes, sizeof(gaszIDEOwnTypes) / sizeof(char*)) != ARRAY_ELEMENT_NOT_FOUND;
+		bFound = IsStringInList(psDest->szType.Text(), gaszIDEOwnTypes, sizeof(gaszIDEOwnTypes) / sizeof(char*));
 	}
 	if (!bFound)
 	{

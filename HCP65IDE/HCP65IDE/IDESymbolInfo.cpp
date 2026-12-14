@@ -1274,7 +1274,7 @@ bool FindIDECall(const char* szText, size uiCaret, size* puiNameStart, size* pui
 		{
 			continue;
 		}
-		if (FindStringInList(&szText[uiName], uiEnd - uiName, aszWords, sizeof(aszWords) / sizeof(const char*)) != ARRAY_ELEMENT_NOT_FOUND)
+		if (IsStringInList(&szText[uiName], uiEnd - uiName, aszWords, sizeof(aszWords) / sizeof(const char*)))
 		{
 			continue;
 		}
