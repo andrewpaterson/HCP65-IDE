@@ -428,28 +428,6 @@ void ResolveBuildPath(const char* szFrom, const char* szPath, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The built program szProgram written onto the SD card image szCard (a
-// full path) as szCardPath ("\boot.exe") on its FAT volume, as debugging
-// does before it starts the emulator and hcp65build's -card does after a
-// build.  pszLine says what was done: "Wrote <program> onto <card> as
-// <path>." or "Could not write <program> onto <card> as <path> (an SD card
-// image with a FAT volume).".
-//
-//////////////////////////////////////////////////////////////////////////
-bool PutBuildProgramOnCard(const char* szCard, const char* szCardPath, const char* szProgram, CChars* pszLine)
-{
-	bool	bResult;
-
-	bResult = FatPutDiskFileOnImage(szCard, szCardPath, szProgram);
-	pszLine->Set(bResult ? "Wrote " : "Could not write ");
-	pszLine->Append(szProgram)->Append(" onto ")->Append(szCard)->Append(" as ")->Append(szCardPath);
-	pszLine->Append(bResult ? "." : " (an SD card image with a FAT volume).");
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The solution that builds szFile, a file in a project's Output folder
 // (Kernal/Output/HCP65C816/Release/OS.SYS): the .sln beside the folder
 // (Kernal/HCP65Kernal.sln).  False for a file in no Output folder, or
@@ -514,17 +492,19 @@ void AppendMissingBuildFile(CChars* pszDest, const char* szFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The card pcConfiguration runs on (GetCard) made ready for a run, in one
-// read and one write of the image: made a copy of its base, if it has
-// one; its built program szProgram put on it as its card path, if it is
-// on the card (IsOnCard); its folders and files put on it; and its \OS\STARTUP.TXT
-// written, if it has start up lines.  Nothing is done without a card.
-// What was done goes in paszLines, a line each; false, with why in
-// pszMessage, if the base or the card isn't a FAT image, or a file or
-// folder couldn't be put on it.
+// The card pcConfiguration runs on (GetCard, or szCardImage, its path made
+// full, if given) made ready for a run, in one read and one write of the
+// image: made a copy of its base, if it has one; its built program
+// szProgram put on it as its card path, if it is on the card (IsOnCard);
+// its folders and files put on it; and its \OS\STARTUP.TXT written, if it
+// has start up lines.  Debugging and Start Without Debugging do it before
+// they start the emulator, hcp65build's -card after each solution's
+// build.  Nothing is done without a card.  What was done goes in
+// paszLines, a line each; false, with why in pszMessage, if the base or
+// the card isn't a FAT image, or a file or folder couldn't be put on it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgram, CArrayChars* paszLines, CChars* pszMessage)
+bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgram, CArrayChars* paszLines, CChars* pszMessage, const char* szCardImage)
 {
 	CFatImage	cImage;
 	CFileUtil	cFileUtil;
@@ -536,7 +516,7 @@ bool PrepareBuildCard(CBuildConfiguration* pcConfiguration, const char* szProgra
 	bool		bResult;
 	size		i;
 
-	szCard = pcConfiguration->GetCard();
+	szCard = szCardImage ? szCardImage : pcConfiguration->GetCard();
 	szBase = pcConfiguration->GetCardBase();
 	bOnCard = pcConfiguration->IsOnCard();
 	if ((szCard[0] == '\0') || (!bOnCard && (szBase[0] == '\0') && (pcConfiguration->NumCardFolders() == 0) && (pcConfiguration->NumCardFiles() == 0) && (pcConfiguration->NumStartUpLines() == 0)))

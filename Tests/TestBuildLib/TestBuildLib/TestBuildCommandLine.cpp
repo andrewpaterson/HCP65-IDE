@@ -1190,8 +1190,107 @@ void TestBuildCommandLineLayouts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// szImage made a blank 8MB SD card image with a FAT16 volume.
 //
 //////////////////////////////////////////////////////////////////////////
+static void TestBuildCommandLineBlankCard(const char* szImage)
+{
+	CMemoryDrive	cDrive;
+	CDiskFile		cFile;
+
+	AssertTrue(cDrive.Init((uint64)16384 * 512, 512));
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Card", 2, &cDrive));
+	cFile.Init(szImage);
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cFile.Write(cDrive.GetMemory(), (lsize)16384 * 512, 1) == 1);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szText written to the file szFile.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBuildCommandLineWriteText(const char* szFile, const char* szText)
+{
+	CTextFile	cFile;
+
+	cFile.Init(szText);
+	AssertTrue(cFile.Write(szFile));
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szName on the card szImage holds szExpected, and only that.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBuildCommandLineCardHolds(const char* szImage, const char* szName, const char* szExpected)
+{
+	void*	pvRead;
+	size	uiRead;
+
+	pvRead = NULL;
+	uiRead = 0;
+	AssertTrue(FatGetFileFromImage(szImage, szName, &pvRead, &uiRead));
+	AssertSize(strlen(szExpected), uiRead);
+	if (pvRead)
+	{
+		AssertMemory(szExpected, pvRead, uiRead);
+		free(pvRead);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Tiny project copied to TEST_COMMAND_LINE_OUTPUT\<szName>\Tiny, a
+// blank card in its Cards folder as Test.img, and pcConfiguration's
+// built program, 300 bytes from auiProgram, where it is built.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBuildCommandLineCardProject(const char* szName, CBuildConfiguration* pcConfiguration, uint8* auiProgram, size uiProgram)
+{
+	CFileUtil	cFileUtil;
+	CDiskFile	cFile;
+	CChars		szFolder;
+	CChars		szProgram;
+	CChars		szCard;
+	size		i;
+
+	szFolder.Init(TEST_COMMAND_LINE_OUTPUT _FS_);
+	szFolder.Append(szName)->Append(_FS_ "Tiny");
+	cFileUtil.RemoveDir(szFolder.Text());
+	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "Tiny", szFolder.Text()));
+	szCard.Init(szFolder);
+	szCard.Append(_FS_ "Cards");
+	AssertTrue(cFileUtil.TouchDir(szCard.Text()));
+	szCard.Append(_FS_ "Test.img");
+	TestBuildCommandLineBlankCard(szCard.Text());
+
+	cFileUtil.FullPath(&szFolder);
+	szProgram.Init();
+	AssertTrue(CBuild::GetProgramPath(szFolder.Text(), pcConfiguration, &szProgram));
+	for (i = 0; i < uiProgram; i++)
+	{
+		auiProgram[i] = (uint8)(i * 3 + 1);
+	}
+	AssertTrue(cFileUtil.TouchDir(szProgram.Text(), true));
+	cFile.Init(szProgram.Text());
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cFile.Write(auiProgram, uiProgram, 1) == 1);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	szProgram.Kill();
+	szCard.Kill();
+	szFolder.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // -card writes the built program onto the configuration's card, whose
@@ -1205,44 +1304,14 @@ void TestBuildCommandLineCard(void)
 {
 	CTestBuildCommandLine	cCommandLine;
 	CBuildConfiguration		cConfiguration;
-	CFileUtil				cFileUtil;
-	CMemoryDrive			cDrive;
-	CDiskFile				cFile;
-	CChars					szProgram;
-	CChars					szDirectory;
 	uint8					auiProgram[300];
 	void*					pvRead;
 	size					uiRead;
-	size					i;
-
-	AssertTrue(cFileUtil.CopyDir("Input" _FS_ "Tiny", TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny"));
-	AssertTrue(cFileUtil.TouchDir(TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny" _FS_ "Cards"));
-	AssertTrue(cDrive.Init((uint64)16384 * 512, 512));
-	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Card", 2, &cDrive));
-	cFile.Init(TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny" _FS_ "Cards" _FS_ "Test.img");
-	AssertTrue(cFile.Open(EFM_Write_Create));
-	AssertTrue(cFile.Write(cDrive.GetMemory(), (lsize)16384 * 512, 1) == 1);
-	AssertTrue(cFile.Close());
-	cFile.Kill();
-	cDrive.Kill();
 
 	cConfiguration.Init("Debug|HCP65C816", BT_W65C816, "Debug|Win32");
 	cConfiguration.SetExecutable("tiny.exe", "main", 0);
 	cConfiguration.SetCard("Cards\\Test.img", "\\tiny.exe");
-	szDirectory.Init(TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny");
-	cFileUtil.FullPath(&szDirectory);
-	szProgram.Init();
-	AssertTrue(CBuild::GetProgramPath(szDirectory.Text(), &cConfiguration, &szProgram));
-	for (i = 0; i < sizeof(auiProgram); i++)
-	{
-		auiProgram[i] = (uint8)(i * 3 + 1);
-	}
-	AssertTrue(cFileUtil.TouchDir(szProgram.Text(), true));
-	cFile.Init(szProgram.Text());
-	AssertTrue(cFile.Open(EFM_Write_Create));
-	AssertTrue(cFile.Write(auiProgram, sizeof(auiProgram), 1) == 1);
-	AssertTrue(cFile.Close());
-	cFile.Kill();
+	TestBuildCommandLineCardProject("Card", &cConfiguration, auiProgram, sizeof(auiProgram));
 
 	cCommandLine.Init();
 	AssertTrue(cCommandLine.OpenAndPutOnCard(TEST_COMMAND_LINE_OUTPUT _FS_ "Card" _FS_ "Tiny" _FS_ "Tiny.vcxproj", &cConfiguration));
@@ -1257,8 +1326,88 @@ void TestBuildCommandLineCard(void)
 		AssertMemory(auiProgram, pvRead, sizeof(auiProgram));
 		free(pvRead);
 	}
-	szProgram.Kill();
-	szDirectory.Kill();
+	cConfiguration.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -card makes the whole card a run makes (PrepareBuildCard), not only
+// the program on it: a copy of the run configuration's card base (what
+// was on the card before is gone), its files and folders put on it, its
+// start up lines written as \OS\STARTUP.TXT, and the program as its
+// CardPath (ThreadsPlan.txt E1a: test cards were made through the IDE
+// because hcp65build wrote only the program).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBuildCommandLineCardWhole(void)
+{
+	CTestBuildCommandLine	cCommandLine;
+	CBuildConfiguration		cConfiguration;
+	CFileUtil				cFileUtil;
+	CChars					szBase;
+	CChars					szSource;
+	uint8					auiProgram[300];
+	void*					pvRead;
+	size					uiRead;
+
+#define TEST_CARD_WHOLE_TINY	TEST_COMMAND_LINE_OUTPUT _FS_ "CardWhole" _FS_ "Tiny"
+#define TEST_CARD_WHOLE_IMAGE	TEST_CARD_WHOLE_TINY _FS_ "Cards" _FS_ "Test.img"
+
+	cConfiguration.Init("Debug|HCP65C816", BT_W65C816, "Debug|Win32");
+	cConfiguration.SetExecutable("tiny.exe", "main", 0);
+	cConfiguration.SetCard("Cards\\Test.img", "\\tiny.exe");
+	TestBuildCommandLineCardProject("CardWhole", &cConfiguration, auiProgram, sizeof(auiProgram));
+	AssertTrue(FatPutFileOnImage(TEST_CARD_WHOLE_IMAGE, "\\OLD.TXT", (void*)"old", 3));
+
+	//The base, a file and a folder to put on the card, given as ApplyRunConfiguration gives them: full paths.
+	szBase.Init(TEST_CARD_WHOLE_TINY _FS_ "Cards" _FS_ "Base.img");
+	cFileUtil.FullPath(&szBase);
+	TestBuildCommandLineBlankCard(szBase.Text());
+	AssertTrue(FatPutFileOnImage(szBase.Text(), "\\OS\\OS.SYS", (void*)"kernal", 6));
+	AssertTrue(FatPutFileOnImage(szBase.Text(), "\\BASE.TXT", (void*)"base", 4));
+	cConfiguration.SetCardBase(szBase.Text());
+	AssertTrue(cFileUtil.TouchDir(TEST_CARD_WHOLE_TINY _FS_ "Folder"));
+	TestBuildCommandLineWriteText(TEST_CARD_WHOLE_TINY _FS_ "Folder" _FS_ "INNER.TXT", "inner");
+	TestBuildCommandLineWriteText(TEST_CARD_WHOLE_TINY _FS_ "Extra.txt", "extra");
+	szSource.Init(TEST_CARD_WHOLE_TINY _FS_ "Folder");
+	cFileUtil.FullPath(&szSource);
+	cConfiguration.AddCardFolder(szSource.Text(), "\\FOLDER");
+	szSource.Set(TEST_CARD_WHOLE_TINY _FS_ "Extra.txt");
+	cFileUtil.FullPath(&szSource);
+	cConfiguration.AddCardFile(szSource.Text(), "\\EXTRA.TXT");
+	cConfiguration.AddStartUpLine("console uart");
+	cConfiguration.AddStartUpLine("run \\tiny.exe");
+
+	cCommandLine.Init();
+	AssertTrue(cCommandLine.OpenAndPutOnCard(TEST_CARD_WHOLE_TINY _FS_ "Tiny.vcxproj", &cConfiguration));
+	AssertTrue(cCommandLine.HasLine("Copied "));
+	AssertTrue(cCommandLine.HasLine("Wrote "));
+	AssertTrue(cCommandLine.HasLine("Copied the folder "));
+	cCommandLine.Kill();
+
+	pvRead = NULL;
+	uiRead = 0;
+	AssertTrue(FatGetFileFromImage(TEST_CARD_WHOLE_IMAGE, "\\tiny.exe", &pvRead, &uiRead));
+	AssertSize(sizeof(auiProgram), uiRead);
+	if (pvRead)
+	{
+		AssertMemory(auiProgram, pvRead, sizeof(auiProgram));
+		free(pvRead);
+	}
+	TestBuildCommandLineCardHolds(TEST_CARD_WHOLE_IMAGE, "\\OS\\OS.SYS", "kernal");
+	TestBuildCommandLineCardHolds(TEST_CARD_WHOLE_IMAGE, "\\BASE.TXT", "base");
+	TestBuildCommandLineCardHolds(TEST_CARD_WHOLE_IMAGE, "\\EXTRA.TXT", "extra");
+	TestBuildCommandLineCardHolds(TEST_CARD_WHOLE_IMAGE, "\\FOLDER\\INNER.TXT", "inner");
+	TestBuildCommandLineCardHolds(TEST_CARD_WHOLE_IMAGE, "\\OS\\STARTUP.TXT", "console uart\r\nrun \\tiny.exe\r\n");
+	pvRead = NULL;
+	AssertFalse(FatGetFileFromImage(TEST_CARD_WHOLE_IMAGE, "\\OLD.TXT", &pvRead, &uiRead));
+	free(pvRead);
+
+#undef TEST_CARD_WHOLE_IMAGE
+#undef TEST_CARD_WHOLE_TINY
+	szSource.Kill();
+	szBase.Kill();
 	cConfiguration.Kill();
 }
 
@@ -1336,6 +1485,7 @@ void TestBuildCommandLine(void)
 	TestBuildCommandLinePlainSeldom();
 	TestBuildCommandLineLayouts();
 	TestBuildCommandLineCard();
+	TestBuildCommandLineCardWhole();
 	TestBuildCommandLineWorkspace();
 
 	TestStatistics();

@@ -878,17 +878,22 @@ bool CBuildCommandLine::SolutionBuilt(size uiSolution, CBuildConfiguration* pcCo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The built executable or module onto the configuration's card (an SD
-// card image, relative to the solution's folder) as its CardPath, as
-// the IDE does before debugging.
+// The configuration's card (an SD card image, relative to the solution's
+// folder) made ready as a run makes it (PrepareBuildCard): the built
+// executable or module on it as its CardPath, and the run
+// configuration's card base, files, folders and \OS\STARTUP.TXT
+// (CBuildWorkspace::ApplyRunConfiguration gave them to the
+// configuration), so the card the build leaves is the one the IDE would
+// run.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBuildCommandLine::PutOnCard(size uiSolution, CBuildConfiguration* pcConfiguration)
 {
 	CBuildWorkspaceSolution*	pcSolution;
+	CArrayChars					aszLines;
 	CChars						szProgram;
 	CChars						szCard;
-	CChars						szLine;
+	CChars						szMessage;
 	bool						bResult;
 
 	pcSolution = mcWorkspace.GetSolution(uiSolution);
@@ -896,10 +901,16 @@ bool CBuildCommandLine::PutOnCard(size uiSolution, CBuildConfiguration* pcConfig
 	CBuild::GetProgramPath(pcSolution->mcSolution.GetDirectory(), pcConfiguration, &szProgram);
 	szCard.Init();
 	ResolveBuildPath(pcSolution->mszFile.Text(), pcConfiguration->GetCard(), &szCard);
-	szLine.Init();
-	bResult = PutBuildProgramOnCard(szCard.Text(), pcConfiguration->GetCardPath(), szProgram.Text(), &szLine);
-	WriteLine(szLine.Text());
-	szLine.Kill();
+	aszLines.Init();
+	szMessage.Init();
+	bResult = PrepareBuildCard(pcConfiguration, szProgram.Text(), &aszLines, &szMessage, szCard.Text());
+	WriteLines(&aszLines);
+	if (!bResult)
+	{
+		WriteLine(szMessage.Text());
+	}
+	szMessage.Kill();
+	aszLines.Kill();
 	szCard.Kill();
 	szProgram.Kill();
 	return bResult;
@@ -1024,8 +1035,9 @@ void CBuildCommandLine::WriteUsage(void)
 	WriteLine("  -no-profile                A W65C816 build without the profile beside its startup project");
 	WriteLine("                             (<project>.<configuration>-<platform>.profile), which it is otherwise given");
 	WriteLine("                             when it is there and the project's UseProfile isn't false.");
-	WriteLine("  -card                      Also put each executable and module on its configuration's card (Card,");
-	WriteLine("                             CardPath).");
+	WriteLine("  -card                      Also make each configuration's card (Card) as a run makes it: the run");
+	WriteLine("                             configuration's card base, files, folders and STARTUP.TXT, and each");
+	WriteLine("                             executable and module at its CardPath.");
 	WriteLine("  -show-plain <file>         Write the build as a plain command line (and a .units file per project)");
 	WriteLine("                             instead of building: hcp65build @<file> builds the same.");
 	WriteLine("");
