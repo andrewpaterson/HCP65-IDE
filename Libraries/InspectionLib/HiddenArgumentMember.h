@@ -74,7 +74,6 @@ protected:
 	CCPPIndexSymbol*	FindField(SCPPIndexBody* psBody, const char* szMember);
 	bool			IsFewReaders(SCPPIndexBody* psBody, const char* szMember);
 	bool			IsInClassList(CCPPIndex* pcIndex, SCPPIndexLocation* psLocation);
-	const char*		GetToken(SCPPIndexBody* psBody, int32 iToken);
 };
 
 

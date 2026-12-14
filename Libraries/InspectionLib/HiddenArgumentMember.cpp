@@ -271,20 +271,20 @@ bool CHiddenArgumentMember::IsSaved(SCPPIndexBody* psBody, SCPPIndexStatement* p
 	int32	iEnd;
 	CChars	szMember;
 
-	if ((psStatement->iLast - psStatement->iFirst < 3) || ((psBody->maiTokens.GetValue((size)psStatement->iFirst) & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Local) || (strcmp(GetToken(psBody, psStatement->iFirst + 1), "=") != 0))
+	if ((psStatement->iLast - psStatement->iFirst < 3) || ((psBody->maiTokens.GetValue((size)psStatement->iFirst) & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Local) || (strcmp(mpcBodies->GetTokenText(psBody, psStatement->iFirst + 1), "=") != 0))
 	{
 		return false;
 	}
 	szMember.Init();
 	iEnd = MatchMember(psBody, psStatement->iFirst + 2, psStatement->iLast, &szMember);
-	if ((iEnd != psStatement->iLast) || (strcmp(GetToken(psBody, iEnd), ";") != 0))
+	if ((iEnd != psStatement->iLast) || (strcmp(mpcBodies->GetTokenText(psBody, iEnd), ";") != 0))
 	{
 		szMember.Kill();
 		return false;
 	}
 	pszMember->Init(szMember.Text());
 	szMember.Kill();
-	pszLocal->Init(GetToken(psBody, psStatement->iFirst));
+	pszLocal->Init(mpcBodies->GetTokenText(psBody, psStatement->iFirst));
 	return true;
 }
 
@@ -303,12 +303,12 @@ bool CHiddenArgumentMember::IsSet(SCPPIndexBody* psBody, SCPPIndexStatement* psS
 
 	szMember.Init();
 	iEnd = MatchMember(psBody, psStatement->iFirst, psStatement->iLast, &szMember);
-	if ((iEnd < 0) || (iEnd + 2 != psStatement->iLast) || (strcmp(GetToken(psBody, iEnd), "=") != 0) || (strcmp(GetToken(psBody, iEnd + 2), ";") != 0))
+	if ((iEnd < 0) || (iEnd + 2 != psStatement->iLast) || (strcmp(mpcBodies->GetTokenText(psBody, iEnd), "=") != 0) || (strcmp(mpcBodies->GetTokenText(psBody, iEnd + 2), ";") != 0))
 	{
 		szMember.Kill();
 		return false;
 	}
-	szValue = GetToken(psBody, iEnd + 1);
+	szValue = mpcBodies->GetTokenText(psBody, iEnd + 1);
 	if ((strcmp(szValue, "true") != 0) && (strcmp(szValue, "false") != 0) && (strcmp(szValue, "1") != 0) && (strcmp(szValue, "0") != 0))
 	{
 		szMember.Kill();
@@ -334,7 +334,7 @@ bool CHiddenArgumentMember::IsRestored(SCPPIndexBody* psBody, SCPPIndexStatement
 
 	szFound.Init();
 	iEnd = MatchMember(psBody, psStatement->iFirst, psStatement->iLast, &szFound);
-	bRestored = (iEnd >= 0) && (iEnd + 2 == psStatement->iLast) && szFound.Equals(szMember) && (strcmp(GetToken(psBody, iEnd), "=") == 0) && (strcmp(GetToken(psBody, iEnd + 1), szLocal) == 0) && (strcmp(GetToken(psBody, iEnd + 2), ";") == 0);
+	bRestored = (iEnd >= 0) && (iEnd + 2 == psStatement->iLast) && szFound.Equals(szMember) && (strcmp(mpcBodies->GetTokenText(psBody, iEnd), "=") == 0) && (strcmp(mpcBodies->GetTokenText(psBody, iEnd + 1), szLocal) == 0) && (strcmp(mpcBodies->GetTokenText(psBody, iEnd + 2), ";") == 0);
 	szFound.Kill();
 	return bRestored;
 }
@@ -356,18 +356,18 @@ int32 CHiddenArgumentMember::MatchMember(SCPPIndexBody* psBody, int32 iFirst, in
 	szLast = NULL;
 	for (i = iFirst; i < iLast; i += 2)
 	{
-		szToken = GetToken(psBody, i);
+		szToken = mpcBodies->GetTokenText(psBody, i);
 		if (!IsAsciiNameStart(szToken[0]))
 		{
 			return -1;
 		}
 		pszDest->Append(szToken);
 		szLast = szToken;
-		if ((strcmp(GetToken(psBody, i + 1), "->") != 0) && (strcmp(GetToken(psBody, i + 1), ".") != 0))
+		if ((strcmp(mpcBodies->GetTokenText(psBody, i + 1), "->") != 0) && (strcmp(mpcBodies->GetTokenText(psBody, i + 1), ".") != 0))
 		{
 			return IsMemberName(szLast) ? i + 1 : -1;
 		}
-		pszDest->Append(GetToken(psBody, i + 1));
+		pszDest->Append(mpcBodies->GetTokenText(psBody, i + 1));
 	}
 	return -1;
 }
@@ -408,8 +408,8 @@ bool CHiddenArgumentMember::HasCall(SCPPIndexBody* psBody, int32 iFirst, int32 i
 
 	for (i = iFirst; i < iLast; i++)
 	{
-		szToken = GetToken(psBody, i);
-		if ((strcmp(GetToken(psBody, i + 1), "(") != 0) || !IsAsciiNameStart(szToken[0]))
+		szToken = mpcBodies->GetTokenText(psBody, i);
+		if ((strcmp(mpcBodies->GetTokenText(psBody, i + 1), "(") != 0) || !IsAsciiNameStart(szToken[0]))
 		{
 			continue;
 		}
@@ -441,9 +441,9 @@ bool CHiddenArgumentMember::HasWrite(SCPPIndexBody* psBody, int32 iFirst, int32 
 	{
 		szFound.Init();
 		iEnd = MatchMember(psBody, i, iLast, &szFound);
-		if ((iEnd > 0) && szFound.Equals(szMember) && (strcmp(GetToken(psBody, iEnd), "=") == 0))
+		if ((iEnd > 0) && szFound.Equals(szMember) && (strcmp(mpcBodies->GetTokenText(psBody, iEnd), "=") == 0))
 		{
-			bWrite = (szExcept == NULL) || (iEnd + 1 > iLast) || (strcmp(GetToken(psBody, iEnd + 1), szExcept) != 0);
+			bWrite = (szExcept == NULL) || (iEnd + 1 > iLast) || (strcmp(mpcBodies->GetTokenText(psBody, iEnd + 1), szExcept) != 0);
 		}
 		szFound.Kill();
 	}
@@ -623,14 +623,4 @@ bool CHiddenArgumentMember::IsInClassList(CCPPIndex* pcIndex, SCPPIndexLocation*
 	return (szClass != NULL) && ((szClass[7] == '\0') || (szClass[7] == '('));
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A body's token's text.
-//
-//////////////////////////////////////////////////////////////////////////
-const char* CHiddenArgumentMember::GetToken(SCPPIndexBody* psBody, int32 iToken)
-{
-	return mpcBodies->GetText(psBody->maiTokens.GetValue((size)iToken));
-}
 

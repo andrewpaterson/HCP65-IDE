@@ -488,7 +488,7 @@ void CValueTests::ScanCompares(SCPPIndexBody* psBody, int32 iBody)
 		{
 			continue;
 		}
-		szText = GetTokenText(psBody, iEnd);
+		szText = mpcBodies->GetTokenText(psBody, iEnd);
 		if ((StringCompare(szText, "||") != 0) && (StringCompare(szText, "&&") != 0) && (StringCompare(szText, ")") != 0) &&
 			(StringCompare(szText, ";") != 0) && (StringCompare(szText, "?") != 0) && (StringCompare(szText, ",") != 0))
 		{
@@ -628,7 +628,7 @@ int32 CValueTests::FindExpressionStart(SCPPIndexBody* psBody, int32 iOperator)
 	iDepth = 0;
 	for (i = iOperator - 1; i >= 0; i--)
 	{
-		szText = GetTokenText(psBody, i);
+		szText = mpcBodies->GetTokenText(psBody, i);
 		if ((StringCompare(szText, ")") == 0) || (StringCompare(szText, "]") == 0))
 		{
 			iDepth++;
@@ -788,20 +788,6 @@ bool CValueTests::IsText(SCPPIndexBody* psBody, int32 iToken, const char* szText
 		return false;
 	}
 	return StringCompare(mpcBodies->GetText(iValue), szText) == 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-const char* CValueTests::GetTokenText(SCPPIndexBody* psBody, int32 iToken)
-{
-	if ((iToken < 0) || (iToken >= (int32)psBody->maiTokens.NumElements()))
-	{
-		return "";
-	}
-	return mpcBodies->GetText(psBody->maiTokens.GetValue((size)iToken));
 }
 
 

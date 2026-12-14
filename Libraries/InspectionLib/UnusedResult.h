@@ -59,7 +59,6 @@ protected:
 	bool			ReturnsValue(CCPPIndexSymbol* pcFunction, SCPPIndexLocation* psDeclaration, bool* pbPointer);
 	static bool		IsParameterReturned(const char* szParameters, CChars* pszType);
 	size			CountCalls(CCPPIndexSymbol* pcFunction);
-	const char*		GetText(SCPPIndexBody* psBody, int32 iToken);
 };
 
 

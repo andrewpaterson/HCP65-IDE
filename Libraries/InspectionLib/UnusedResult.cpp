@@ -152,8 +152,8 @@ void CUnusedResult::FindCalls(void)
 		iTokens = (int32)psBody->maiTokens.NumElements();
 		for (j = 0; j + 1 < iTokens; j++)
 		{
-			szText = GetText(psBody, j);
-			if (!CTextNavigation::IsWordChar(szText[0]) || ((szText[0] >= '0') && (szText[0] <= '9')) || (StringCompare(GetText(psBody, j + 1), "(") != 0))
+			szText = mpcBodies->GetTokenText(psBody, j);
+			if (!CTextNavigation::IsWordChar(szText[0]) || ((szText[0] >= '0') && (szText[0] <= '9')) || (StringCompare(mpcBodies->GetTokenText(psBody, j + 1), "(") != 0))
 			{
 				continue;
 			}
@@ -297,7 +297,7 @@ void CUnusedResult::FindDiscarded(SCPPIndexBody* psBody, CArrayInt* paiDest)
 	for (i = 0; i < psBody->masStatements.NumElements(); i++)
 	{
 		psStatement = psBody->masStatements.Get(i);
-		if ((psStatement->iLast - psStatement->iFirst < 3) || (StringCompare(GetText(psBody, psStatement->iLast), ";") != 0) || (StringCompare(GetText(psBody, psStatement->iLast - 1), ")") != 0))
+		if ((psStatement->iLast - psStatement->iFirst < 3) || (StringCompare(mpcBodies->GetTokenText(psBody, psStatement->iLast), ";") != 0) || (StringCompare(mpcBodies->GetTokenText(psBody, psStatement->iLast - 1), ")") != 0))
 		{
 			continue;
 		}
@@ -305,7 +305,7 @@ void CUnusedResult::FindDiscarded(SCPPIndexBody* psBody, CArrayInt* paiDest)
 		iName = -1;
 		for (j = psStatement->iFirst; j < psStatement->iLast; j++)
 		{
-			szText = GetText(psBody, j);
+			szText = mpcBodies->GetTokenText(psBody, j);
 			if (!bName && CTextNavigation::IsWordChar(szText[0]) && !((szText[0] >= '0') && (szText[0] <= '9')))
 			{
 				bName = true;
@@ -320,14 +320,14 @@ void CUnusedResult::FindDiscarded(SCPPIndexBody* psBody, CArrayInt* paiDest)
 				break;
 			}
 		}
-		if (!bName || (StringCompare(GetText(psBody, j), "(") != 0))
+		if (!bName || (StringCompare(mpcBodies->GetTokenText(psBody, j), "(") != 0))
 		{
 			continue;
 		}
 		iDepth = 0;
 		for (; j < psStatement->iLast; j++)
 		{
-			szText = GetText(psBody, j);
+			szText = mpcBodies->GetTokenText(psBody, j);
 			if (StringCompare(szText, "(") == 0)
 			{
 				iDepth++;
@@ -486,11 +486,3 @@ size CUnusedResult::CountCalls(CCPPIndexSymbol* pcFunction)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-const char* CUnusedResult::GetText(SCPPIndexBody* psBody, int32 iToken)
-{
-	return mpcBodies->GetText(psBody->maiTokens.GetValue((size)iToken));
-}

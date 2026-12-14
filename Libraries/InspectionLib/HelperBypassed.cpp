@@ -1019,8 +1019,8 @@ bool CHelperBypassed::IsBoundary(SHelper* psHelper, SCPPIndexBody* psBody, int32
 	bool				bBefore;
 	bool				bAfter;
 
-	szBefore = GetText(psBody, iStart - 1);
-	szAfter = GetText(psBody, iEnd);
+	szBefore = mpcBodies->GetTokenText(psBody, iStart - 1);
+	szAfter = mpcBodies->GetTokenText(psBody, iEnd);
 	if ((StringCompare(szBefore, ".") == 0) || (StringCompare(szBefore, "->") == 0) || (StringCompare(szBefore, "::") == 0))
 	{
 		return false;
@@ -1080,7 +1080,7 @@ bool CHelperBypassed::CheckMembers(SHelper* psHelper, int32 iBody, int32 iStart,
 		{
 			continue;
 		}
-		iSymbol = FindMember(psHelper->iClass, GetText(psHelperBody, psHelper->iFirst + i));
+		iSymbol = FindMember(psHelper->iClass, mpcBodies->GetTokenText(psHelperBody, psHelper->iFirst + i));
 		pcSymbol = mpcIndex->GetSymbol((size)iSymbol);
 		bFound = false;
 		for (j = 0; j < pcSymbol->NumLocations(); j++)
@@ -1239,7 +1239,7 @@ int32 CHelperBypassed::ParseOperand(SCPPIndexBody* psBody, int32 iToken, int32 i
 			return -1;
 		}
 	}
-	else if ((iKind != CPPBT_Fixed) || IsHelperName(GetText(psBody, i)) || IsText(psBody, i, "this"))
+	else if ((iKind != CPPBT_Fixed) || IsHelperName(mpcBodies->GetTokenText(psBody, i)) || IsText(psBody, i, "this"))
 	{
 		i++;
 		while (IsText(psBody, i, "::") && IsIdentifier(psBody, i + 1))
@@ -1447,7 +1447,7 @@ int32 CHelperBypassed::GetRank(SCPPIndexBody* psBody, int32 iToken)
 	{
 		return 0;
 	}
-	szText = GetText(psBody, iToken);
+	szText = mpcBodies->GetTokenText(psBody, iToken);
 	i = FindStringInList(szText, aszRanks);
 	return (i != ARRAY_ELEMENT_NOT_FOUND) ? aiRanks[i] : 0;
 }
@@ -1472,7 +1472,7 @@ bool CHelperBypassed::IsOperandEnd(SCPPIndexBody* psBody, int32 iToken)
 	{
 		return true;
 	}
-	return IsHelperName(GetText(psBody, iToken)) || IsText(psBody, iToken, ")") || IsText(psBody, iToken, "]") || IsText(psBody, iToken, "this");
+	return IsHelperName(mpcBodies->GetTokenText(psBody, iToken)) || IsText(psBody, iToken, ")") || IsText(psBody, iToken, "]") || IsText(psBody, iToken, "this");
 }
 
 
@@ -1489,7 +1489,7 @@ bool CHelperBypassed::IsIdentifier(SCPPIndexBody* psBody, int32 iToken)
 		return false;
 	}
 	iKind = psBody->maiTokens.GetValue((size)iToken) & CPP_BODY_TOKEN_KIND_MASK;
-	return (iKind == CPPBT_Local) || ((iKind == CPPBT_Fixed) && IsHelperName(GetText(psBody, iToken)));
+	return (iKind == CPPBT_Local) || ((iKind == CPPBT_Fixed) && IsHelperName(mpcBodies->GetTokenText(psBody, iToken)));
 }
 
 
@@ -1511,20 +1511,6 @@ bool CHelperBypassed::IsText(SCPPIndexBody* psBody, int32 iToken, const char* sz
 		return false;
 	}
 	return StringCompare(mpcBodies->GetText(iValue), szText) == 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-const char* CHelperBypassed::GetText(SCPPIndexBody* psBody, int32 iToken)
-{
-	if ((iToken < 0) || (iToken >= (int32)psBody->maiTokens.NumElements()))
-	{
-		return "";
-	}
-	return mpcBodies->GetText(psBody->maiTokens.GetValue((size)iToken));
 }
 
 
@@ -1582,6 +1568,6 @@ void CHelperBypassed::AppendTokens(SCPPIndexBody* psBody, int32 iFirst, int32 iC
 		{
 			pszDest->Append(' ');
 		}
-		pszDest->Append(GetText(psBody, iFirst + i));
+		pszDest->Append(mpcBodies->GetTokenText(psBody, iFirst + i));
 	}
 }
