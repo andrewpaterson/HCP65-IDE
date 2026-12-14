@@ -71,21 +71,157 @@ void SIDEIncludeUse::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SIDEIncludeHeader::Init(const char* szHeaderFile, const char* szReason)
+{
+	szHeader.Init(szHeaderFile);
+	szWhy.Init(szReason);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEIncludeHeader::Kill(void)
+{
+	szWhy.Kill();
+	szHeader.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEIncludeDependant::Init(const char* szDependant, const char* szHeaderFile)
+{
+	szFile.Init(szDependant);
+	szHeader.Init(szHeaderFile);
+	uiOrder = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEIncludeDependant::Kill(void)
+{
+	szHeader.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEIncludeUnit::Init(const char* szUnit)
+{
+	szFile.Init(szUnit);
+	szErrors.Init();
+	bFound = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SIDEIncludeUnit::Kill(void)
+{
+	szErrors.Kill();
+	szFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The records of pasRecords (SIDEIncludeHeader, SIDEIncludeDependant,
+// SIDEIncludeUnit) killed, and the array left empty.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+static void ClearIDEIncludeRecords(CArrayTemplate<M>* pasRecords)
+{
+	size	i;
+
+	for (i = 0; i < pasRecords->NumElements(); i++)
+	{
+		pasRecords->Get(i)->Kill();
+	}
+	pasRecords->ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A header added to pasDest, with why.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddIDEIncludeHeader(CArrayIDEIncludeHeaders* pasDest, const char* szHeader, const char* szWhy)
+{
+	pasDest->Add()->Init(szHeader, szWhy);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pasSource's headers but those paiTaken marks (none if it is NULL),
+// copied to pasDest, which is emptied first.
+//
+//////////////////////////////////////////////////////////////////////////
+static void CopyIDEIncludeHeaders(CArrayIDEIncludeHeaders* pasDest, CArrayIDEIncludeHeaders* pasSource, CArrayInt* paiTaken)
+{
+	size				i;
+	SIDEIncludeHeader*	psHeader;
+
+	ClearIDEIncludeRecords(pasDest);
+	for (i = 0; i < pasSource->NumElements(); i++)
+	{
+		if (!paiTaken || !paiTaken->GetValue(i))
+		{
+			psHeader = pasSource->Get(i);
+			AddIDEIncludeHeader(pasDest, psHeader->szHeader.Text(), psHeader->szWhy.Text());
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The unit szFile of pasUnits, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+static SIDEIncludeUnit* FindIDEIncludeUnit(CArrayIDEIncludeUnits* pasUnits, const char* szFile)
+{
+	size	i;
+
+	for (i = 0; i < pasUnits->NumElements(); i++)
+	{
+		if (StringCompare(pasUnits->Get(i)->szFile.Text(), szFile) == 0)
+		{
+			return pasUnits->Get(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void SIDEIncludePlan::Init(void)
 {
 	szFileName.Init();
 	asIncludes.Init();
 	asUses.Init();
-	aszAdded.Init();
-	aszAddedWhy.Init();
-	aszNotAdded.Init();
-	aszNotAddedWhy.Init();
+	asAdded.Init();
+	asNotAdded.Init();
 	aszDeclared.Init();
-	aszDependants.Init();
-	aszDependantHeaders.Init();
-	aszUnits.Init();
-	aszUnitErrors.Init();
-	aiUnitFound.Init();
+	asDependants.Init();
+	asUnits.Init();
 	szBroken.Init();
 	uiUnitsWalked = 0;
 	uiUnitsReaching = 0;
@@ -107,16 +243,15 @@ void SIDEIncludePlan::Kill(void)
 
 	aszErrors.Kill();
 	szBroken.Kill();
-	aiUnitFound.Kill();
-	aszUnitErrors.Kill();
-	aszUnits.Kill();
-	aszDependantHeaders.Kill();
-	aszDependants.Kill();
+	ClearIDEIncludeRecords(&asUnits);
+	asUnits.Kill();
+	ClearIDEIncludeRecords(&asDependants);
+	asDependants.Kill();
 	aszDeclared.Kill();
-	aszNotAddedWhy.Kill();
-	aszNotAdded.Kill();
-	aszAddedWhy.Kill();
-	aszAdded.Kill();
+	ClearIDEIncludeRecords(&asNotAdded);
+	asNotAdded.Kill();
+	ClearIDEIncludeRecords(&asAdded);
+	asAdded.Kill();
 	for (i = 0; i < asUses.NumElements(); i++)
 	{
 		asUses.Get(i)->Kill();
@@ -673,16 +808,19 @@ void CIDEIncludes::AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, 
 	size	i;
 	bool	bFound;
 
-	for (i = 0; i < psPlan->aszAdded.NumElements(); i++)
+	for (i = 0; i < psPlan->asAdded.NumElements(); i++)
 	{
-		if (StringInsensitiveCompare(psPlan->aszAdded.GetText(i), szHeader) == 0)
+		if (StringInsensitiveCompare(psPlan->asAdded.Get(i)->szHeader.Text(), szHeader) == 0)
 		{
 			return;
 		}
 	}
-	if (psPlan->aszNotAdded.GetIndex(szHeader) != ARRAY_ELEMENT_NOT_FOUND)
+	for (i = 0; i < psPlan->asNotAdded.NumElements(); i++)
 	{
-		return;
+		if (StringCompare(psPlan->asNotAdded.Get(i)->szHeader.Text(), szHeader) == 0)
+		{
+			return;
+		}
 	}
 
 	//Only with a name the file's own build finds it by (IncludesPlan.txt H6).
@@ -691,43 +829,31 @@ void CIDEIncludes::AddPlannedWhy(SIDEIncludePlan* psPlan, const char* szHeader, 
 	szName.Kill();
 	if (!bFound)
 	{
-		psPlan->aszNotAdded.Add(szHeader);
-		psPlan->aszNotAddedWhy.Add("its project's include directories don't find it");
+		AddIDEIncludeHeader(&psPlan->asNotAdded, szHeader, "its project's include directories don't find it");
 		return;
 	}
-	psPlan->aszAdded.Add(szHeader);
-	psPlan->aszAddedWhy.Add(szWhy);
+	AddIDEIncludeHeader(&psPlan->asAdded, szHeader, szWhy);
 }
 
 
-//What CompareIDEDependants is given: each dependant's place in the solution's files, and its header.
-struct SIDEDependantsOrder
-{
-	CArrayInt*		paiFiles;
-	CArrayChars*	paszHeaders;
-};
-
-
 //////////////////////////////////////////////////////////////////////////
 //
-// Two dependants, by their indices: by where the solution lists their files,
-// then by their headers' names (pvContext is an SIDEDependantsOrder).
+// Two dependants (SIDEIncludeDependant): by where the solution lists their
+// files, then by their headers' names.
 //
 //////////////////////////////////////////////////////////////////////////
-static int CompareIDEDependants(const void* pvLeft, const void* pvRight, void* pvContext)
+static int CompareIDEDependants(const void* pvLeft, const void* pvRight)
 {
-	SIDEDependantsOrder*	psOrder;
-	int						iLeft;
-	int						iRight;
+	SIDEIncludeDependant*	psLeft;
+	SIDEIncludeDependant*	psRight;
 
-	psOrder = (SIDEDependantsOrder*)pvContext;
-	iLeft = *((int*)pvLeft);
-	iRight = *((int*)pvRight);
-	if (psOrder->paiFiles->GetValue(iLeft) != psOrder->paiFiles->GetValue(iRight))
+	psLeft = (SIDEIncludeDependant*)pvLeft;
+	psRight = (SIDEIncludeDependant*)pvRight;
+	if (psLeft->uiOrder != psRight->uiOrder)
 	{
-		return (psOrder->paiFiles->GetValue(iLeft) < psOrder->paiFiles->GetValue(iRight)) ? -1 : 1;
+		return (psLeft->uiOrder < psRight->uiOrder) ? -1 : 1;
 	}
-	return StringInsensitiveCompare(psOrder->paszHeaders->GetText(iLeft), psOrder->paszHeaders->GetText(iRight));
+	return StringInsensitiveCompare(psLeft->szHeader.Text(), psRight->szHeader.Text());
 }
 
 
@@ -741,46 +867,20 @@ static int CompareIDEDependants(const void* pvLeft, const void* pvRight, void* p
 void CIDEIncludes::SortDependants(SIDEIncludePlan* psPlan)
 {
 	CIDECodeModel*			pcModel;
-	CArrayInt				aiFiles;
-	CArrayInt				aiOrder;
-	CArrayChars				aszDependants;
-	CArrayChars				aszHeaders;
-	SIDEDependantsOrder		sOrder;
+	SIDEIncludeDependant*	psDependant;
 	size					uiFile;
 	size					i;
 
 	pcModel = mpcContent->GetCodeModel();
-	aiFiles.Init();
-	aiOrder.Init();
-	for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
+	for (i = 0; i < psPlan->asDependants.NumElements(); i++)
 	{
 		//One no project has after all those they have.
-		uiFile = pcModel->FindProjectFileIndex(psPlan->aszDependants.GetText(i));
-		aiFiles.Add((int)((uiFile == MAX_SIZE) ? pcModel->NumProjectFiles() : uiFile));
-		aiOrder.Add((int)i);
+		psDependant = psPlan->asDependants.Get(i);
+		uiFile = pcModel->FindProjectFileIndex(psDependant->szFile.Text());
+		psDependant->uiOrder = (uiFile == MAX_SIZE) ? pcModel->NumProjectFiles() : uiFile;
 	}
 	//Stable: a file's two needs of one header keep their order.
-	sOrder.paiFiles = &aiFiles;
-	sOrder.paszHeaders = &psPlan->aszDependantHeaders;
-	aiOrder.TimSort(&CompareIDEDependants, &sOrder);
-	aszDependants.Init();
-	aszHeaders.Init();
-	for (i = 0; i < aiOrder.NumElements(); i++)
-	{
-		aszDependants.Add(psPlan->aszDependants.GetText((size)aiOrder.GetValue(i)));
-		aszHeaders.Add(psPlan->aszDependantHeaders.GetText((size)aiOrder.GetValue(i)));
-	}
-	psPlan->aszDependants.ReInit();
-	psPlan->aszDependantHeaders.ReInit();
-	for (i = 0; i < aiOrder.NumElements(); i++)
-	{
-		psPlan->aszDependants.Add(aszDependants.GetText(i));
-		psPlan->aszDependantHeaders.Add(aszHeaders.GetText(i));
-	}
-	aszHeaders.Kill();
-	aszDependants.Kill();
-	aiFiles.Kill();
-	aiOrder.Kill();
+	psPlan->asDependants.TimSort(&CompareIDEDependants);
 }
 
 
@@ -1228,8 +1328,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 	bool					bAgain;
 	CChars					szName;
 
-	psPlan->aszDependants.ReInit();
-	psPlan->aszDependantHeaders.ReInit();
+	ClearIDEIncludeRecords(&psPlan->asDependants);
 	if (FindSourceFileKind(psPlan->szFileName.Text()) != SFK_Header)
 	{
 		return;
@@ -1314,10 +1413,10 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 				continue;
 			}
 			bHas = false;
-			for (j = 0; (j < psPlan->aszDependants.NumElements()) && !bHas; j++)
+			for (j = 0; (j < psPlan->asDependants.NumElements()) && !bHas; j++)
 			{
-				bHas = (StringInsensitiveCompare(psPlan->aszDependants.GetText(j), psNeed->szUser.Text()) == 0) &&
-					   (StringInsensitiveCompare(psPlan->aszDependantHeaders.GetText(j), psNeed->szDeclared.Text()) == 0);
+				bHas = (StringInsensitiveCompare(psPlan->asDependants.Get(j)->szFile.Text(), psNeed->szUser.Text()) == 0) &&
+					   (StringInsensitiveCompare(psPlan->asDependants.Get(j)->szHeader.Text(), psNeed->szDeclared.Text()) == 0);
 			}
 			if (bHas)
 			{
@@ -1329,8 +1428,7 @@ void CIDEIncludes::FindDependants(SIDEIncludePlan* psPlan)
 				szName.Init();
 				if (pcModel->MakeIncludeName(psNeed->szUser.Text(), psNeed->szDeclared.Text(), &szName))
 				{
-					psPlan->aszDependants.Add(psNeed->szUser.Text());
-					psPlan->aszDependantHeaders.Add(psNeed->szDeclared.Text());
+					psPlan->asDependants.Add()->Init(psNeed->szUser.Text(), psNeed->szDeclared.Text());
 				}
 				else
 				{
@@ -1773,12 +1871,13 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 {
 	CIDECodeModel*	pcModel;
 	CArrayChars		aszDeclared;
+	CArrayChars		aszAdded;
 	CArrayInt		aiGone;
 	SIDEIncludeUse*	psUse;
 	CChars			szAdded;
 	CChars			szName;
-	const char*		szSemicolon;
-	const char*		szLineEnd;
+	const			char*		szSemicolon;
+	const			char*		szLineEnd;
 	size			uiPlace;
 	size			uiAfter;
 	size			uiWord;
@@ -1798,7 +1897,13 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 	uiFirst = 0;
 	uiLast = 0;
 	psPlan->bReordered = false;
-	bOrdered = psPlan->bOrder && MakeOrderedEdits(psPlan->szFileName.Text(), szText, &psPlan->asIncludes, &aiGone, &psPlan->aszAdded, true, pcEdits, &uiFirst, &uiLast, &psPlan->bReordered);
+	aszAdded.Init();
+	for (i = 0; i < psPlan->asAdded.NumElements(); i++)
+	{
+		aszAdded.Add(psPlan->asAdded.Get(i)->szHeader.Text());
+	}
+	bOrdered = psPlan->bOrder && MakeOrderedEdits(psPlan->szFileName.Text(), szText, &psPlan->asIncludes, &aiGone, &aszAdded, true, pcEdits, &uiFirst, &uiLast, &psPlan->bReordered);
+	aszAdded.Kill();
 	aiGone.Kill();
 
 	aszDeclared.Init();
@@ -1821,10 +1926,10 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 
 	uiPlace = FindIDEIncludePlace(&psPlan->asIncludes, szText);
 	szAdded.Init();
-	for (i = 0; !bOrdered && (i < psPlan->aszAdded.NumElements()); i++)
+	for (i = 0; !bOrdered && (i < psPlan->asAdded.NumElements()); i++)
 	{
 		szName.Init();
-		pcModel->MakeIncludeName(psPlan->szFileName.Text(), psPlan->aszAdded.GetText(i), &szName);
+		pcModel->MakeIncludeName(psPlan->szFileName.Text(), psPlan->asAdded.Get(i)->szHeader.Text(), &szName);
 		szAdded.Append("#include \"")->Append(szName)->Append("\"\n");
 		szName.Kill();
 	}
@@ -1883,6 +1988,7 @@ void CIDEIncludes::MakeEdits(SIDEIncludePlan* psPlan, const char* szText, CIDETe
 bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFileName, const char* szText, CIDETextEdits* pcEdits)
 {
 	CIDECodeModel*			pcModel;
+	SIDEIncludeDependant*	psDependant;
 	CArrayWorkspaceIncludes	asIncludes;
 	CArrayChars				aszAdded;
 	CChars					szAdded;
@@ -1899,24 +2005,25 @@ bool CIDEIncludes::MakeDependantEdits(SIDEIncludePlan* psPlan, const char* szFil
 	pcModel->FindIncludesIn(szFileName, szText, &asIncludes);
 	aszAdded.Init();
 	szAdded.Init();
-	for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
+	for (i = 0; i < psPlan->asDependants.NumElements(); i++)
 	{
-		if (StringInsensitiveCompare(psPlan->aszDependants.GetText(i), szFileName) != 0)
+		psDependant = psPlan->asDependants.Get(i);
+		if (StringInsensitiveCompare(psDependant->szFile.Text(), szFileName) != 0)
 		{
 			continue;
 		}
 		bHas = false;
 		for (j = 0; (j < asIncludes.NumElements()) && !bHas; j++)
 		{
-			bHas = !asIncludes.Get(j)->bConditional && (StringInsensitiveCompare(asIncludes.Get(j)->szFileName.Text(), psPlan->aszDependantHeaders.GetText(i)) == 0);
+			bHas = !asIncludes.Get(j)->bConditional && (StringInsensitiveCompare(asIncludes.Get(j)->szFileName.Text(), psDependant->szHeader.Text()) == 0);
 		}
 		if (!bHas)
 		{
 			szName.Init();
-			pcModel->MakeIncludeName(szFileName, psPlan->aszDependantHeaders.GetText(i), &szName);
+			pcModel->MakeIncludeName(szFileName, psDependant->szHeader.Text(), &szName);
 			szAdded.Append("#include \"")->Append(szName)->Append("\"\n");
 			szName.Kill();
-			aszAdded.AddIfUnique(psPlan->aszDependantHeaders.GetText(i));
+			aszAdded.AddIfUnique(psDependant->szHeader.Text());
 		}
 	}
 	bHas = !szAdded.Empty();
@@ -1965,9 +2072,9 @@ void CIDEIncludes::MakeDependantTexts(SIDEIncludePlan* psPlan, CArrayChars* pasz
 	size			uiLength;
 	size			i;
 
-	for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
+	for (i = 0; i < psPlan->asDependants.NumElements(); i++)
 	{
-		szFile = psPlan->aszDependants.GetText(i);
+		szFile = psPlan->asDependants.Get(i)->szFile.Text();
 		if (paszFiles->GetIndex(szFile) != ARRAY_ELEMENT_NOT_FOUND)
 		{
 			continue;
@@ -2101,9 +2208,7 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 	int				iFrom;
 	bool			bFull;
 
-	psPlan->aszUnits.ReInit();
-	psPlan->aszUnitErrors.ReInit();
-	psPlan->aiUnitFound.ReInit();
+	ClearIDEIncludeRecords(&psPlan->asUnits);
 	psPlan->szBroken.Clear();
 	psPlan->uiUnitsReaching = 0;
 	psPlan->uiUnitsWalked = 0;
@@ -2169,13 +2274,13 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 		for (i = 0; i < aszOwn.NumElements() + aszOthers.NumElements(); i++)
 		{
 			psPlan->uiUnitsReaching++;
-			bFull = (muiUnitsChecked != 0) && (psPlan->aszUnits.NumElements() >= muiUnitsChecked);
+			bFull = (muiUnitsChecked != 0) && (psPlan->asUnits.NumElements() >= muiUnitsChecked);
 			if (!bFull)
 			{
-				psPlan->aszUnits.Add((i < aszOwn.NumElements()) ? aszOwn.GetText(i) : aszOthers.GetText(i - aszOwn.NumElements()));
+				psPlan->asUnits.Add()->Init((i < aszOwn.NumElements()) ? aszOwn.GetText(i) : aszOthers.GetText(i - aszOwn.NumElements()));
 			}
 		}
-		psPlan->uiUnitsWalked = psPlan->aszUnits.NumElements();
+		psPlan->uiUnitsWalked = psPlan->asUnits.NumElements();
 		aszOthers.Kill();
 		aszOwn.Kill();
 		aiLevel.ReInit();
@@ -2184,18 +2289,13 @@ void CIDEIncludes::FindUnitsChecked(SIDEIncludePlan* psPlan)
 			aiLevel.Add(aiNextLevel.GetValue(i));
 		}
 	}
-	for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
+	for (i = 0; i < psPlan->asDependants.NumElements(); i++)
 	{
-		szFile = psPlan->aszDependants.GetText(i);
-		if (IsSourceUnitFile(szFile) && (StringInsensitiveCompare(szFile, szIndexed.Text()) != 0) && (psPlan->aszUnits.GetIndex(szFile) == ARRAY_ELEMENT_NOT_FOUND))
+		szFile = psPlan->asDependants.Get(i)->szFile.Text();
+		if (IsSourceUnitFile(szFile) && (StringInsensitiveCompare(szFile, szIndexed.Text()) != 0) && !FindIDEIncludeUnit(&psPlan->asUnits, szFile))
 		{
-			psPlan->aszUnits.Add(szFile);
+			psPlan->asUnits.Add()->Init(szFile);
 		}
-	}
-	for (i = 0; i < psPlan->aszUnits.NumElements(); i++)
-	{
-		psPlan->aszUnitErrors.Add("");
-		psPlan->aiUnitFound.Add(0);
 	}
 	aiNextLevel.Kill();
 	aiLevel.Kill();
@@ -2254,30 +2354,31 @@ static void SplitIDELines(const char* szText, CArrayChars* paszDest)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 {
-	CIDECodeModel*	pcModel;
-	CIDETextEdits	cEdits;
-	CIDETextEdits	cUnitEdits;
-	CTextFile		cFile;
-	CChars			szNew;
-	CChars			szUnitNew;
-	CChars			szOld;
-	const char*		szUnit;
-	const char*		szUnitText;
-	CArrayChars		aszErrors;
-	CArrayChars		aszBefore;
-	CArrayChars		aszFiles;
-	CArrayChars		aszTexts;
-	size			uiLength;
-	size			i;
-	bool			bWorse;
-	bool			bEdited;
+	CIDECodeModel*		pcModel;
+	CIDETextEdits		cEdits;
+	CIDETextEdits		cUnitEdits;
+	CTextFile			cFile;
+	CChars				szNew;
+	CChars				szUnitNew;
+	CChars				szOld;
+	const				char*		szUnit;
+	const				char*		szUnitText;
+	CArrayChars			aszErrors;
+	CArrayChars			aszBefore;
+	CArrayChars			aszFiles;
+	CArrayChars			aszTexts;
+	SIDEIncludeUnit*	psUnit;
+	size				uiLength;
+	size				i;
+	bool				bWorse;
+	bool				bEdited;
 
 	psPlan->szBroken.Clear();
 	if (IsFileWorse(psPlan, szText))
 	{
 		return true;
 	}
-	if (psPlan->aszUnits.NumElements() == 0)
+	if (psPlan->asUnits.NumElements() == 0)
 	{
 		return false;
 	}
@@ -2292,9 +2393,10 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 	aszTexts.Init();
 	MakeDependantTexts(psPlan, &aszFiles, &aszTexts);
 	bWorse = false;
-	for (i = 0; (i < psPlan->aszUnits.NumElements()) && !bWorse; i++)
+	for (i = 0; (i < psPlan->asUnits.NumElements()) && !bWorse; i++)
 	{
-		szUnit = psPlan->aszUnits.GetText(i);
+		psUnit = psPlan->asUnits.Get(i);
+		szUnit = psUnit->szFile.Text();
 		szUnitNew.Init();
 		bEdited = false;
 		cFile.Init();
@@ -2314,15 +2416,15 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 		if (aszErrors.NumElements() > 0)
 		{
 			aszBefore.Init();
-			if (psPlan->aiUnitFound.GetValue(i) == 0)
+			if (!psUnit->bFound)
 			{
 				FindIDEUnitTrialErrors(pcModel, &mpcContent->GetDocuments(), szUnit, NULL, psPlan->szFileName.Text(), szOld.Text(), &aszBefore);
-				JoinIDELines(&aszBefore, psPlan->aszUnitErrors.Get(i));
-				psPlan->aiUnitFound.SetValue(i, 1);
+				JoinIDELines(&aszBefore, &psUnit->szErrors);
+				psUnit->bFound = true;
 			}
 			else
 			{
-				SplitIDELines(psPlan->aszUnitErrors.GetText(i), &aszBefore);
+				SplitIDELines(psUnit->szErrors.Text(), &aszBefore);
 			}
 			bWorse = HasIDENewErrors(&aszBefore, &aszErrors);
 			if (bWorse)
@@ -2353,49 +2455,35 @@ bool CIDEIncludes::IsPlanWorse(SIDEIncludePlan* psPlan, const char* szText)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::TakeBackAdditions(SIDEIncludePlan* psPlan, const char* szText)
 {
-	CArrayChars	aszAll;
-	CArrayChars	aszAllWhy;
-	CArrayChars	aszWith;
-	CArrayChars	aszWithout;
-	CArrayInt	aiTaken;
-	size		i;
-	size		j;
+	CArrayIDEIncludeHeaders	asAll;
+	CArrayChars				aszWith;
+	CArrayChars				aszWithout;
+	CArrayInt				aiTaken;
+	size					i;
 
-	if (psPlan->aszAdded.NumElements() == 0)
+	if (psPlan->asAdded.NumElements() == 0)
 	{
 		return false;
 	}
-	aszAll.Init();
-	aszAll.Copy(&psPlan->aszAdded);
-	aszAllWhy.Init();
-	aszAllWhy.Copy(&psPlan->aszAddedWhy);
+	asAll.Init();
+	CopyIDEIncludeHeaders(&asAll, &psPlan->asAdded, NULL);
 	aiTaken.Init();
-	for (i = 0; i < aszAll.NumElements(); i++)
+	for (i = 0; i < asAll.NumElements(); i++)
 	{
 		aiTaken.Add(0);
 	}
 	aszWith.Init();
 	FindPlanErrors(psPlan, szText, &aszWith);
-	for (i = aszAll.NumElements(); i > 0; i--)
+	for (i = asAll.NumElements(); i > 0; i--)
 	{
 		//The plan without this one, and without those taken back already.
 		aiTaken.SetValue(i - 1, 1);
-		psPlan->aszAdded.ReInit();
-		psPlan->aszAddedWhy.ReInit();
-		for (j = 0; j < aszAll.NumElements(); j++)
-		{
-			if (!aiTaken.GetValue(j))
-			{
-				psPlan->aszAdded.Add(aszAll.GetText(j));
-				psPlan->aszAddedWhy.Add(aszAllWhy.GetText(j));
-			}
-		}
+		CopyIDEIncludeHeaders(&psPlan->asAdded, &asAll, &aiTaken);
 		aszWithout.Init();
 		FindPlanErrors(psPlan, szText, &aszWithout);
 		if (HasIDENewErrors(&aszWithout, &aszWith))
 		{
-			psPlan->aszNotAdded.Add(aszAll.GetText(i - 1));
-			psPlan->aszNotAddedWhy.Add("the file doesn't compile with it");
+			AddIDEIncludeHeader(&psPlan->asNotAdded, asAll.Get(i - 1)->szHeader.Text(), "the file doesn't compile with it");
 			aszWith.ReInit();
 			aszWith.Copy(&aszWithout);
 		}
@@ -2405,20 +2493,11 @@ bool CIDEIncludes::TakeBackAdditions(SIDEIncludePlan* psPlan, const char* szText
 		}
 		aszWithout.Kill();
 	}
-	psPlan->aszAdded.ReInit();
-	psPlan->aszAddedWhy.ReInit();
-	for (j = 0; j < aszAll.NumElements(); j++)
-	{
-		if (!aiTaken.GetValue(j))
-		{
-			psPlan->aszAdded.Add(aszAll.GetText(j));
-			psPlan->aszAddedWhy.Add(aszAllWhy.GetText(j));
-		}
-	}
+	CopyIDEIncludeHeaders(&psPlan->asAdded, &asAll, &aiTaken);
 	aszWith.Kill();
 	aiTaken.Kill();
-	aszAllWhy.Kill();
-	aszAll.Kill();
+	ClearIDEIncludeRecords(&asAll);
+	asAll.Kill();
 	return true;
 }
 
@@ -2476,31 +2555,33 @@ void CIDEIncludes::WriteSettings(CXMLWriter* pcWriter)
 //////////////////////////////////////////////////////////////////////////
 bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 {
-	CIDEFileEdits	cFiles;
-	CIDETextEdits	cTrial;
-	CArrayInt		aiWhats;
-	CArrayInt		aiMade;
-	CArrayChars		aszBroken;
-	CArrayChars		aszEdited;
-	CArrayChars		aszAsked;
-	CArrayChars		aszNeeded;
-	SIDEIncludeUse*	psUse;
-	CChars			szMessage;
-	CChars			szName;
-	CChars			szLine;
-	const char*		szText;
-	const char*		szOther;
-	size			uiRemoved;
-	size			uiForward;
-	size			uiNeeded;
-	size			uiParts;
-	size			i;
-	bool			bResult;
-	bool			bTried;
-	bool			bUnordered;
-	bool			bReordered;
-	bool			bCancelled;
-	bool			bOverlap;
+	CIDEFileEdits			cFiles;
+	CIDETextEdits			cTrial;
+	CArrayInt				aiWhats;
+	CArrayInt				aiMade;
+	CArrayChars				aszBroken;
+	CArrayChars				aszEdited;
+	CArrayChars				aszAsked;
+	CArrayChars				aszNeeded;
+	SIDEIncludeUse*			psUse;
+	SIDEIncludeDependant*	psDependant;
+	CChars					szMessage;
+	CChars					szName;
+	CChars					szLine;
+	const					char*		szText;
+	const					char*		szOther;
+	const					char*		szDependant;
+	size					uiRemoved;
+	size					uiForward;
+	size					uiNeeded;
+	size					uiParts;
+	size					i;
+	bool					bResult;
+	bool					bTried;
+	bool					bUnordered;
+	bool					bReordered;
+	bool					bCancelled;
+	bool					bOverlap;
 
 	cFiles.Init(mpcContent);
 	szText = cFiles.GetText(psPlan->szFileName.Text());
@@ -2653,36 +2734,38 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 		mpcContent->GetCodeModel()->SetNeededIncludes(psPlan->szFileName.Text(), &aszNeeded);
 		aszNeeded.Kill();
 	}
-	bResult = szText && ((uiRemoved + uiForward + psPlan->aszAdded.NumElements() + psPlan->aszDeclared.NumElements() + (bReordered ? 1 : 0)) > 0);
+	bResult = szText && ((uiRemoved + uiForward + psPlan->asAdded.NumElements() + psPlan->aszDeclared.NumElements() + (bReordered ? 1 : 0)) > 0);
 	bCancelled = false;
 	bOverlap = false;
 	aszEdited.Init();
 	if (bResult)
 	{
 		MakeEdits(psPlan, szText, cFiles.GetEdits(psPlan->szFileName.Text()));
-		for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
+		for (i = 0; i < psPlan->asDependants.NumElements(); i++)
 		{
-			if (aszEdited.GetIndex(psPlan->aszDependants.GetText(i)) != ARRAY_ELEMENT_NOT_FOUND)
+			szDependant = psPlan->asDependants.Get(i)->szFile.Text();
+			if (aszEdited.GetIndex(szDependant) != ARRAY_ELEMENT_NOT_FOUND)
 			{
 				continue;
 			}
-			szOther = cFiles.GetText(psPlan->aszDependants.GetText(i));
-			if (szOther && MakeDependantEdits(psPlan, psPlan->aszDependants.GetText(i), szOther, cFiles.GetEdits(psPlan->aszDependants.GetText(i))))
+			szOther = cFiles.GetText(szDependant);
+			if (szOther && MakeDependantEdits(psPlan, szDependant, szOther, cFiles.GetEdits(szDependant)))
 			{
-				aszEdited.Add(psPlan->aszDependants.GetText(i));
+				aszEdited.Add(szDependant);
 			}
 		}
 		if (!pszStatus && (aszEdited.NumElements() > 0))
 		{
 			//Other files than the one asked about: what each is given, first.
 			aszAsked.Init();
-			for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
+			for (i = 0; i < psPlan->asDependants.NumElements(); i++)
 			{
-				if (aszEdited.GetIndex(psPlan->aszDependants.GetText(i)) != ARRAY_ELEMENT_NOT_FOUND)
+				psDependant = psPlan->asDependants.Get(i);
+				if (aszEdited.GetIndex(psDependant->szFile.Text()) != ARRAY_ELEMENT_NOT_FOUND)
 				{
 					szName.Init();
-					mpcContent->GetCodeModel()->MakeIncludeName(psPlan->aszDependants.GetText(i), psPlan->aszDependantHeaders.GetText(i), &szName);
-					szLine.Init(FindPathFileName(psPlan->aszDependants.GetText(i)));
+					mpcContent->GetCodeModel()->MakeIncludeName(psDependant->szFile.Text(), psDependant->szHeader.Text(), &szName);
+					szLine.Init(FindPathFileName(psDependant->szFile.Text()));
 					szLine.Append(" is given #include \"")->Append(szName)->Append("\": it got a name through an #include that goes.");
 					aszAsked.AddIfUnique(szLine.Text());
 					szLine.Kill();
@@ -2723,9 +2806,9 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 			AppendIDECount(szMessage.Append((uiParts > 0) ? ", " : ""), uiForward, " made a forward declaration", " made forward declarations");
 			uiParts++;
 		}
-		if (psPlan->aszAdded.NumElements() > 0)
+		if (psPlan->asAdded.NumElements() > 0)
 		{
-			szMessage.Append((uiParts > 0) ? ", " : "")->Append((uint32)psPlan->aszAdded.NumElements())->Append(" added");
+			szMessage.Append((uiParts > 0) ? ", " : "")->Append((uint32)psPlan->asAdded.NumElements())->Append(" added");
 			uiParts++;
 		}
 		if (psPlan->aszDeclared.NumElements() > 0)
@@ -2762,9 +2845,9 @@ bool CIDEIncludes::Optimise(SIDEIncludePlan* psPlan, CChars* pszStatus)
 	{
 		szMessage.Append("; checked in ")->Append((uint32)psPlan->uiUnitsWalked)->Append(" of ")->Append((uint32)psPlan->uiUnitsReaching)->Append(" files that #include it (Settings, Refactoring)");
 	}
-	for (i = 0; i < psPlan->aszNotAdded.NumElements(); i++)
+	for (i = 0; i < psPlan->asNotAdded.NumElements(); i++)
 	{
-		szMessage.Append("; not given #include of ")->Append(FindPathFileName(psPlan->aszNotAdded.GetText(i)))->Append(": ")->Append(psPlan->aszNotAddedWhy.GetText(i));
+		szMessage.Append("; not given #include of ")->Append(FindPathFileName(psPlan->asNotAdded.Get(i)->szHeader.Text()))->Append(": ")->Append(psPlan->asNotAdded.Get(i)->szWhy);
 	}
 	if (uiNeeded > 0)
 	{
@@ -2839,29 +2922,29 @@ char* CIDEIncludes::PrintPlan(SIDEIncludePlan* psPlan, CChars* pszDest)
 			pszDest->Append(psUse->szWhy)->AppendNewLine();
 		}
 	}
-	for (i = 0; i < psPlan->aszAdded.NumElements(); i++)
+	for (i = 0; i < psPlan->asAdded.NumElements(); i++)
 	{
 		szName.Init();
-		pcModel->MakeIncludeName(psPlan->szFileName.Text(), psPlan->aszAdded.GetText(i), &szName);
-		pszDest->Append("  added: #include \"")->Append(szName)->Append("\", ")->Append(psPlan->aszAddedWhy.GetText(i))->AppendNewLine();
+		pcModel->MakeIncludeName(psPlan->szFileName.Text(), psPlan->asAdded.Get(i)->szHeader.Text(), &szName);
+		pszDest->Append("  added: #include \"")->Append(szName)->Append("\", ")->Append(psPlan->asAdded.Get(i)->szWhy)->AppendNewLine();
 		szName.Kill();
 	}
-	for (i = 0; i < psPlan->aszNotAdded.NumElements(); i++)
+	for (i = 0; i < psPlan->asNotAdded.NumElements(); i++)
 	{
 		szName.Init();
-		pcModel->MakeIncludeName(psPlan->szFileName.Text(), psPlan->aszNotAdded.GetText(i), &szName);
-		pszDest->Append("  not added: #include \"")->Append(szName)->Append("\", ")->Append(psPlan->aszNotAddedWhy.GetText(i))->AppendNewLine();
+		pcModel->MakeIncludeName(psPlan->szFileName.Text(), psPlan->asNotAdded.Get(i)->szHeader.Text(), &szName);
+		pszDest->Append("  not added: #include \"")->Append(szName)->Append("\", ")->Append(psPlan->asNotAdded.Get(i)->szWhy)->AppendNewLine();
 		szName.Kill();
 	}
 	for (i = 0; i < psPlan->aszDeclared.NumElements(); i++)
 	{
 		pszDest->Append("  added: ")->Append(psPlan->aszDeclared.GetText(i))->AppendNewLine();
 	}
-	for (i = 0; i < psPlan->aszDependants.NumElements(); i++)
+	for (i = 0; i < psPlan->asDependants.NumElements(); i++)
 	{
 		szName.Init();
-		pcModel->MakeIncludeName(psPlan->aszDependants.GetText(i), psPlan->aszDependantHeaders.GetText(i), &szName);
-		pszDest->Append("  ")->Append(FindPathFileName(psPlan->aszDependants.GetText(i)))->Append(" is given #include \"")->Append(szName)->Append("\"")->AppendNewLine();
+		pcModel->MakeIncludeName(psPlan->asDependants.Get(i)->szFile.Text(), psPlan->asDependants.Get(i)->szHeader.Text(), &szName);
+		pszDest->Append("  ")->Append(FindPathFileName(psPlan->asDependants.Get(i)->szFile.Text()))->Append(" is given #include \"")->Append(szName)->Append("\"")->AppendNewLine();
 		szName.Kill();
 	}
 	return pszDest->Text();

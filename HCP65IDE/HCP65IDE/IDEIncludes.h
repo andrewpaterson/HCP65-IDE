@@ -65,30 +65,69 @@ struct SIDEIncludeUse
 typedef CArrayTemplate<SIDEIncludeUse>	CArrayIDEIncludeUses;
 
 
+//A header a file is given an #include of, or isn't, and why.
+struct SIDEIncludeHeader
+{
+	CChars	szHeader;		//Its file.
+	CChars	szWhy;			//What comes from it ("CGauge comes from it"), or why it isn't added.
+
+	void	Init(const char* szHeaderFile, const char* szReason);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SIDEIncludeHeader>	CArrayIDEIncludeHeaders;
+
+
+//A file that got a name through an #include that goes, and the header it is given an #include of for it.
+struct SIDEIncludeDependant
+{
+	CChars	szFile;
+	CChars	szHeader;
+	size	uiOrder;		//Where the solution lists the file (SortDependants).
+
+	void	Init(const char* szDependant, const char* szHeaderFile);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SIDEIncludeDependant>	CArrayIDEIncludeDependants;
+
+
+//A unit that #includes a header, that the header's change is checked in too.
+struct SIDEIncludeUnit
+{
+	CChars	szFile;
+	CChars	szErrors;		//The errors it has as it is (FindErrorKeys's, a line each), once bFound.
+	bool	bFound;
+
+	void	Init(const char* szUnit);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SIDEIncludeUnit>	CArrayIDEIncludeUnits;
+
+
 //What Optimise #includes found for a file.
 struct SIDEIncludePlan
 {
-	CChars					szFileName;
-	CArrayWorkspaceIncludes	asIncludes;		//Its #includes, as it writes them,
-	CArrayIDEIncludeUses	asUses;			//and what becomes of each.
-	CArrayChars				aszAdded;		//The headers it is given an #include of (their files),
-	CArrayChars				aszAddedWhy;	//and what comes from each.
-	CArrayChars				aszNotAdded;	//The headers it would have been given an #include of that its check has an error with (H5), or its build doesn't find (H6),
-	CArrayChars				aszNotAddedWhy;	//and why each isn't.
-	CArrayChars				aszDeclared;	//The forward declarations it is given besides: "class CPipe;".
-	CArrayChars				aszDependants;	//The files that got a name through an #include that goes,
-	CArrayChars				aszDependantHeaders;	//and the header each is given an #include of for it.
-	CArrayChars				aszUnits;		//A header's: the units that #include it its change is checked in too,
-	CArrayChars				aszUnitErrors;	//the errors each has as it is (FindErrorKeys's, a line each; found when needed),
-	CArrayInt				aiUnitFound;	//whether they were found yet,
-	CChars					szBroken;		//and the last of them that had an error more with the plan done (empty for none).
-	size					uiUnitsWalked;	//The units found from the header that are checked (the limit's), of
-	size					uiUnitsReaching;	//all the units that #include it (H8).
-	CArrayChars				aszErrors;		//The errors the file's check has as it is (CIDERefactorUnit::FindErrorKeys).
-	bool					bOrder;			//Its #includes are put in order too, and those added go where they belong.
-	bool					bReordered;		//Made with its edits: those it had change their order.
-	bool					bTestData;		//Its solution's test data (its .hcp65solution says): left as it is.
-	bool					bExported;		//An exported header (its .hcp65solution says, B4): its #includes are left as they are.
+	CChars						szFileName;
+	CArrayWorkspaceIncludes		asIncludes;		//Its #includes, as it writes them,
+	CArrayIDEIncludeUses		asUses;			//and what becomes of each.
+	CArrayIDEIncludeHeaders		asAdded;			//The headers it is given an #include of, and what comes from each.
+	CArrayIDEIncludeHeaders		asNotAdded;		//The headers it would have been given an #include of that its check has an error with (H5), or its build doesn't find (H6), and why each isn't.
+	CArrayChars					aszDeclared;		//The forward declarations it is given besides: "class CPipe;".
+	CArrayIDEIncludeDependants	asDependants;		//The files that got a name through an #include that goes, each with its header.
+	CArrayIDEIncludeUnits		asUnits;			//A header's: the units that #include it its change is checked in too, their errors found when needed,
+	CChars						szBroken;			//and the last of them that had an error more with the plan done (empty for none).
+	size						uiUnitsWalked;		//The units found from the header that are checked (the limit's), of
+	size						uiUnitsReaching;	//all the units that #include it (H8).
+	CArrayChars					aszErrors;			//The errors the file's check has as it is (CIDERefactorUnit::FindErrorKeys).
+	bool						bOrder;			//Its #includes are put in order too, and those added go where they belong.
+	bool						bReordered;		//Made with its edits: those it had change their order.
+	bool						bTestData;			//Its solution's test data (its .hcp65solution says): left as it is.
+	bool						bExported;			//An exported header (its .hcp65solution says, B4): its #includes are left as they are.
 
 	void	Init(void);
 	void	Kill(void);
