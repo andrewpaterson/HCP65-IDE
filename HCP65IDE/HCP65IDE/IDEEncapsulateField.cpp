@@ -753,7 +753,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 		for (uiEnd = strlen(szFile); (uiEnd > 0) && ((szFile[uiEnd - 1] == '\n') || (szFile[uiEnd - 1] == '\r') || (szFile[uiEnd - 1] == ' ') || (szFile[uiEnd - 1] == '\t')); uiEnd--)
 		{
 		}
-		uiStart = FindIDELineStart(szFile, uiEnd);
+		uiStart = FindSourceLineStart(szFile, uiEnd);
 		szBody.Init();
 		szBody.AppendSubString(szFile, uiStart, uiEnd);
 		szLine.Insert(0, (szBody.EndsWith("}") && szBody.Contains("{") && szBody.Contains("::") && (szFile[uiStart] != '\t') && (szFile[uiStart] != '{')) ? "\n" : "\n\n\n");
@@ -770,7 +770,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 	if (bResult && psEncapsulation->bProtect && psEncapsulation->bPublic && szFile)
 	{
 		//Its declaration's line, as it is written.
-		uiStart = FindIDELineStart(szFile, psEncapsulation->uiDeclaration);
+		uiStart = FindSourceLineStart(szFile, psEncapsulation->uiDeclaration);
 		uiEnd = FindIDELineEnd(szFile, psEncapsulation->uiDeclarationEnd);
 		szLine.Init();
 		szLine.AppendSubString(szFile, uiStart, uiEnd);
@@ -797,7 +797,7 @@ bool CIDEEncapsulateField::Encapsulate(SIDEEncapsulation* psEncapsulation, CChar
 				if (pcUnit->GetTokensRange(iFirst, iFirst, &sRange))
 				{
 					//The labels are indented as the { is (a class in a namespace).
-					uiAt = FindIDELineStart(szFile, FindIDETextOffset(szFile, sRange.iLine, sRange.iColumn));
+					uiAt = FindSourceLineStart(szFile, FindIDETextOffset(szFile, sRange.iLine, sRange.iColumn));
 					for (; (szFile[uiAt] == '\t') || (szFile[uiAt] == ' '); uiAt++)
 					{
 						szIndent.Append(szFile[uiAt]);

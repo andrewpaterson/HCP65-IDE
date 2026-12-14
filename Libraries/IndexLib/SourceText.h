@@ -62,6 +62,8 @@ size			FindSourceNameStart(const char* szText, size uiAt);
 bool			IsSourceCharacterStart(const char* szText, size uiAt);
 int				SkipSourceNonCode(const char* szText, size uiLength, size* pui);
 size			SkipSourceBlanks(const char* szText, size uiAt);
+size			FindSourceLineStart(const char* szText, size uiAt);
+size			FindSourceCommentStart(const char* szText, size uiAt);
 size			FindSourceDirective(const char* szText, size uiLineStart, size* puiName, size* puiAfter);
 size			SkipSourceOpening(const char* szText);
 bool			FindSourceIncludeGuard(const char* szText, size uiAt, SSourceIncludeGuard* psDest);

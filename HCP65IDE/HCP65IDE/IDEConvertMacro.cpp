@@ -346,7 +346,7 @@ static size FindIDELogicalLine(const char* szText, size uiAt)
 	size	uiLine;
 	size	uiBefore;
 
-	uiLine = FindIDELineStart(szText, uiAt);
+	uiLine = FindSourceLineStart(szText, uiAt);
 	while (uiLine >= 2)
 	{
 		uiBefore = uiLine - 1;
@@ -358,7 +358,7 @@ static size FindIDELogicalLine(const char* szText, size uiAt)
 		{
 			break;
 		}
-		uiLine = FindIDELineStart(szText, uiBefore - 1);
+		uiLine = FindSourceLineStart(szText, uiBefore - 1);
 	}
 	return uiLine;
 }
@@ -1809,7 +1809,7 @@ void CIDEConvertMacro::FindRun(SIDEMacro* psMacro)
 		uiFirst = psMacro->uiStart;
 		while (uiFirst > 0)
 		{
-			uiLine = FindIDELineStart(szText, uiFirst - 1);
+			uiLine = FindSourceLineStart(szText, uiFirst - 1);
 			uiDirective = FindSourceDirective(szText, uiLine, &uiName, &uiAfter);
 			bConstant = (uiDirective == 6) && (strncmp(&szText[uiName], "define", 6) == 0);
 			if (bConstant)

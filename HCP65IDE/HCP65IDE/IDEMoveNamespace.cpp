@@ -353,10 +353,10 @@ void CIDEMoveNamespace::FindBlocks(CIDERefactorUnit* pcUnit, const char* szText,
 		psBlock = pasDest->InsertAt(0);
 		psBlock->Init();
 		pcUnit->AppendTokens(pcNamespace->miName, pcNamespace->miName, &psBlock->szName);
-		psBlock->uiStart = FindIDELineStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
+		psBlock->uiStart = FindSourceLineStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
 		psBlock->uiOpenEnd = FindIDENextLine(szText, FindIDETextOffset(szText, sOpen.iLine, sOpen.iColumn));
 		uiAt = FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn);
-		psBlock->uiCloseStart = FindIDELineStart(szText, (uiAt > 0) ? uiAt - 1 : 0);
+		psBlock->uiCloseStart = FindSourceLineStart(szText, (uiAt > 0) ? uiAt - 1 : 0);
 		psBlock->uiEnd = FindIDENextLine(szText, (uiAt > 0) ? uiAt - 1 : 0);
 	}
 }
@@ -710,7 +710,7 @@ bool CIDEMoveNamespace::FindSite(const char* szFileName, int32 iLine, int32 iCol
 		return false;
 	}
 	psDest->szFileName.Set(szFileName);
-	psDest->uiStart = FindIDECommentStart(szText, FindIDELineStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn)));
+	psDest->uiStart = FindSourceCommentStart(szText, FindSourceLineStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn)));
 	psDest->uiEnd = FindIDENextLine(szText, FindIDETextOffset(szText, sRange.iEndLine, sRange.iEndColumn));
 	bUnnamed = false;
 	FindBlocks(pcUnit, szText, pcDeclaration->mpcParent, &psDest->asBlocks, &bUnnamed);
@@ -1307,9 +1307,9 @@ void CIDEMoveNamespace::MoveSite(SIDENamespaceSite* psSite, const char* szOld, c
 
 	if (bSplit)
 	{
-		while ((uiDeleteStart > 0) && IsIDEBlank(szFile, FindIDELineStart(szFile, uiDeleteStart - 1), uiDeleteStart))
+		while ((uiDeleteStart > 0) && IsIDEBlank(szFile, FindSourceLineStart(szFile, uiDeleteStart - 1), uiDeleteStart))
 		{
-			uiDeleteStart = FindIDELineStart(szFile, uiDeleteStart - 1);
+			uiDeleteStart = FindSourceLineStart(szFile, uiDeleteStart - 1);
 		}
 		while ((szFile[uiDeleteEnd] != '\0') && IsIDEBlank(szFile, uiDeleteEnd, FindIDENextLine(szFile, uiDeleteEnd)))
 		{
@@ -1319,9 +1319,9 @@ void CIDEMoveNamespace::MoveSite(SIDENamespaceSite* psSite, const char* szOld, c
 	if (bAnchored && bAfter)
 	{
 		//The block's last: the blank lines before it go, so what stays ends at the block's closing brace.
-		while ((uiDeleteStart > 0) && IsIDEBlank(szFile, FindIDELineStart(szFile, uiDeleteStart - 1), uiDeleteStart))
+		while ((uiDeleteStart > 0) && IsIDEBlank(szFile, FindSourceLineStart(szFile, uiDeleteStart - 1), uiDeleteStart))
 		{
-			uiDeleteStart = FindIDELineStart(szFile, uiDeleteStart - 1);
+			uiDeleteStart = FindSourceLineStart(szFile, uiDeleteStart - 1);
 		}
 	}
 	else if (bAnchored)
@@ -1339,9 +1339,9 @@ void CIDEMoveNamespace::MoveSite(SIDENamespaceSite* psSite, const char* szOld, c
 		{
 			//A block of the new namespace is before it: it goes in at that block's end, a blank line from what is
 			//there, and the blank lines between them go.
-			while ((uiDeleteStart > uiInto) && IsIDEBlank(szFile, FindIDELineStart(szFile, uiDeleteStart - 1), uiDeleteStart) && (FindIDELineStart(szFile, uiDeleteStart - 1) >= FindIDENextLine(szFile, uiInto)))
+			while ((uiDeleteStart > uiInto) && IsIDEBlank(szFile, FindSourceLineStart(szFile, uiDeleteStart - 1), uiDeleteStart) && (FindSourceLineStart(szFile, uiDeleteStart - 1) >= FindIDENextLine(szFile, uiInto)))
 			{
-				uiDeleteStart = FindIDELineStart(szFile, uiDeleteStart - 1);
+				uiDeleteStart = FindSourceLineStart(szFile, uiDeleteStart - 1);
 			}
 			szText.Insert(0, "\n");
 		}
@@ -1349,7 +1349,7 @@ void CIDEMoveNamespace::MoveSite(SIDENamespaceSite* psSite, const char* szOld, c
 		{
 			//A block of the new namespace is after it: it goes in at that block's start.  The blank lines after it go
 			//with it only where there are some before it too, so what was on either side stays apart.
-			if ((uiDeleteStart > 0) && IsIDEBlank(szFile, FindIDELineStart(szFile, uiDeleteStart - 1), uiDeleteStart))
+			if ((uiDeleteStart > 0) && IsIDEBlank(szFile, FindSourceLineStart(szFile, uiDeleteStart - 1), uiDeleteStart))
 			{
 				while ((szFile[uiDeleteEnd] != '\0') && IsIDEBlank(szFile, uiDeleteEnd, FindIDENextLine(szFile, uiDeleteEnd)) && (uiDeleteEnd < uiInto))
 				{
@@ -1973,13 +1973,13 @@ size CIDEMoveNamespace::FindNeighbourBlock(const char* szText, size uiStart, siz
 
 	//The one before: its closing brace's line, back to its namespace line.
 	uiLine = uiStart;
-	while ((uiLine > 0) && IsIDEBlank(szText, FindIDELineStart(szText, uiLine - 1), uiLine))
+	while ((uiLine > 0) && IsIDEBlank(szText, FindSourceLineStart(szText, uiLine - 1), uiLine))
 	{
-		uiLine = FindIDELineStart(szText, uiLine - 1);
+		uiLine = FindSourceLineStart(szText, uiLine - 1);
 	}
 	if (uiLine > 0)
 	{
-		uiBrace = FindIDELineStart(szText, uiLine - 1);
+		uiBrace = FindSourceLineStart(szText, uiLine - 1);
 		if (szText[uiBrace + FindIndent(szText, uiBrace)] == '}')
 		{
 			iDepth = 0;
@@ -1991,10 +1991,10 @@ size CIDEMoveNamespace::FindNeighbourBlock(const char* szText, size uiStart, siz
 					break;
 				}
 			}
-			if ((iDepth == 0) && (uiAt > 0) && (FindIDELineStart(szText, uiAt) > 0))
+			if ((iDepth == 0) && (uiAt > 0) && (FindSourceLineStart(szText, uiAt) > 0))
 			{
 				//The namespace's line, before its { line: none if the { is on the file's first line (CleanupPlan3 R10).
-				uiAt = FindIDELineStart(szText, FindIDELineStart(szText, uiAt) - 1);
+				uiAt = FindSourceLineStart(szText, FindSourceLineStart(szText, uiAt) - 1);
 				uiAt += FindIndent(szText, uiAt);
 				if ((strncmp(&szText[uiAt], szOpen.Text(), szOpen.Length()) == 0) && !IsSourceNameChar(szText[uiAt + szOpen.Length()]))
 				{
@@ -2262,7 +2262,7 @@ void CIDEMoveNamespace::MoveUses(SIDENamespaceMove* psMove, const char* szKey, c
 			if (szQualifier.Empty() && (szNew[0] != '\0'))
 			{
 				pcUnit->GetTokensRange(iQualifier - 1, iName, &sRange);
-				uiAt = FindIDELineStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
+				uiAt = FindSourceLineStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
 				pasDest->Add()->Init(psLocation->szFileName.Text(), uiAt, FindIDENextLine(szText, uiAt), "");
 			}
 			else

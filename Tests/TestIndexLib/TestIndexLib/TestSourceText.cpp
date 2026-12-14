@@ -158,6 +158,26 @@ void TestSourceTextIncludeGuard(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The start of a line, and of the // lines directly over it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSourceTextCommentStart(void)
+{
+	const char*	szText;
+
+	szText = "int i;\n//One\n\t// two\nclass C;\n";
+	AssertSize(0, FindSourceLineStart(szText, 3));
+	AssertSize(7, FindSourceLineStart(szText, 7));
+	AssertSize(21, FindSourceLineStart(szText, 26));
+	AssertSize(7, FindSourceCommentStart(szText, 26));
+	AssertSize(7, FindSourceCommentStart(szText, 21));
+	AssertSize(0, FindSourceCommentStart(szText, 4));
+	AssertSize(0, FindSourceCommentStart("//Only\nx", 7));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSourceText(void)
@@ -168,6 +188,7 @@ void TestSourceText(void)
 	TestSourceTextAngleBrackets();
 	TestSourceTextTemplateParameterNames();
 	TestSourceTextIncludeGuard();
+	TestSourceTextCommentStart();
 
 	TestStatistics();
 }

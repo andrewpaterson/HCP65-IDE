@@ -128,7 +128,7 @@ static size FindIDEPreviousLine(const char* szText, size uiLine)
 {
 	size	i;
 
-	i = FindIDELineStart(szText, uiLine - 1);
+	i = FindSourceLineStart(szText, uiLine - 1);
 	return i;
 }
 

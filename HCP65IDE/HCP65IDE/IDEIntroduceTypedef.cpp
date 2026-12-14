@@ -666,7 +666,7 @@ bool CIDEIntroduceTypedef::FindTypedefPlaces(CIDERefactorUnit* pcUnit, const cha
 		for (pcTop = pcParent; pcTop->mpcParent && (pcTop->mpcParent->GetKind() != CPPS_TranslationUnit); pcTop = pcTop->mpcParent)
 		{
 		}
-		aiTopAt.Add(pcUnit->GetRange(pcTop, &sRange) ? (int)FindIDECommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn)) : (int)uiAt);
+		aiTopAt.Add(pcUnit->GetRange(pcTop, &sRange) ? (int)FindSourceCommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn)) : (int)uiAt);
 
 		pcUnit->GetTokensRange(iToken, iToken + (iLast - iFirst), &sRange);
 		if (iToken == iFirst)
@@ -720,7 +720,7 @@ bool CIDEIntroduceTypedef::FindTypedefAt(CIDERefactorUnit* pcUnit, const char* s
 	{
 		return false;
 	}
-	*puiAt = FindIDECommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
+	*puiAt = FindSourceCommentStart(szText, FindIDETextOffset(szText, sRange.iLine, sRange.iColumn));
 	return true;
 }
 
@@ -920,7 +920,7 @@ void CIDEIntroduceTypedef::AddReplacement(CIDETextEdits* pcEdits, const char* sz
 	{
 		//With the * or & after it, which the tabs follow.
 		szLine.AppendSubString(szText, uiEnd, uiStars);
-		uiLineStart = FindIDELineStart(szText, uiStart);
+		uiLineStart = FindSourceLineStart(szText, uiStart);
 		uiColumn = FindIDEVisualColumn(szText, uiLineStart, uiStart, IDE_TAB_WIDTH) + szLine.Length();
 		uiNextColumn = FindIDEVisualColumn(szText, uiLineStart, uiRunEnd, IDE_TAB_WIDTH);
 		if (uiNextColumn > uiColumn)
@@ -994,7 +994,7 @@ bool CIDEIntroduceTypedef::Introduce(SIDETypedef* psTypedef, const char* szName,
 			{
 				//A place in the typedefs at a class's top that it goes after: it goes before that typedef, which is
 				//written with it now (CleanupPlan3 R7).
-				uiTypedefAt = FindIDELineStart(szText, (size)psTypedef->aiStarts.GetValue(i));
+				uiTypedefAt = FindSourceLineStart(szText, (size)psTypedef->aiStarts.GetValue(i));
 			}
 		}
 		if ((psTypedef->iPlace != IDE_TYPEDEF_FILE) && !psTypedef->szBreak.Empty() && (uiTypedefAt == (size)psTypedef->aiTypedefAt.GetValue(uiFirst)))

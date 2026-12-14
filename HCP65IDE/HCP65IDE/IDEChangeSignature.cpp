@@ -2152,7 +2152,7 @@ void CIDEChangeSignature::EditSiteReturns(SIDESignatureSite* psSite, SIDESignatu
 		{
 			uiEnd = k + 1;
 		}
-		uiLine = FindIDELineStart(szText, uiStart);
+		uiLine = FindSourceLineStart(szText, uiStart);
 		bLines = IsAllBlanks(szText, uiLine, uiStart);
 		szIndent.Init();
 		if (bLines)
@@ -2243,7 +2243,7 @@ void CIDEChangeSignature::EditSiteReturns(SIDESignatureSite* psSite, SIDESignatu
 					{
 						break;
 					}
-					uiBefore = FindIDELineStart(szText, uiFrom - 1);
+					uiBefore = FindSourceLineStart(szText, uiFrom - 1);
 					if (!IsAllBlanks(szText, uiBefore, FindIDELineEnd(szText, uiBefore)))
 					{
 						break;
@@ -2453,11 +2453,11 @@ void CIDEChangeSignature::FindReturnComment(SIDESignatureEditing* psEditing, SID
 	bool	bFound;
 
 	FindIDERangeOffsets(szText, &psSite->sAll, &uiStart, &uiEnd);
-	uiLine = FindIDELineStart(szText, uiStart);
+	uiLine = FindSourceLineStart(szText, uiStart);
 	uiFirst = uiLine;
 	while (uiFirst > 0)
 	{
-		uiBefore = FindIDELineStart(szText, uiFirst - 1);
+		uiBefore = FindSourceLineStart(szText, uiFirst - 1);
 		uiWord = SkipIDEWhiteSpace(szText, uiBefore);
 		if ((szText[uiWord] != '/') || (szText[uiWord + 1] != '/') || (uiWord >= uiFirst))
 		{
@@ -2517,7 +2517,7 @@ void CIDEChangeSignature::ChangeSiteReturn(SIDESignatureChange* psChange, SIDESi
 	else if (IsAllTabs(szText, k, uiEnd))
 	{
 		//Lined up with tabs, as a class's functions are: its name stays in its column if the type allows.
-		uiLine = FindIDELineStart(szText, uiStart);
+		uiLine = FindSourceLineStart(szText, uiStart);
 		AppendIDETabsTo(&szReturn, FindIDEVisualColumn(szText, uiLine, uiStart, IDE_TAB_WIDTH) + psChange->szReturn.Length(), FindIDEVisualColumn(szText, uiLine, uiEnd, IDE_TAB_WIDTH), IDE_TAB_WIDTH);
 	}
 	else

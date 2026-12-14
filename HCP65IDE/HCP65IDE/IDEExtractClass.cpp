@@ -1330,7 +1330,7 @@ void CIDEExtractClass::PutExtractedInHeader(SIDEClassExtraction* psExtraction, C
 		szClass.Append('\n');
 	}
 	szClass.Append("\n\n");
-	pcFiles->GetEdits(psClass->szFileName.Text())->Insert(FindIDECommentStart(szText, uiAt), szClass.Text());
+	pcFiles->GetEdits(psClass->szFileName.Text())->Insert(FindSourceCommentStart(szText, uiAt), szClass.Text());
 	szClass.Kill();
 
 	szSource = psExtraction->szSourceBlocks.Empty() ? NULL : pcFiles->GetText(psExtraction->szSourceFile.Text());

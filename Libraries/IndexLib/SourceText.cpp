@@ -184,6 +184,49 @@ size SkipSourceBlanks(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The start of the line uiAt is on.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindSourceLineStart(const char* szText, size uiAt)
+{
+	while ((uiAt > 0) && (szText[uiAt - 1] != '\n'))
+	{
+		uiAt--;
+	}
+	return uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the comment over what is at uiAt starts: the start of the first
+// of the // lines directly above the line it is on; that line's start if
+// there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindSourceCommentStart(const char* szText, size uiAt)
+{
+	size	uiStart;
+	size	uiPrevious;
+	size	i;
+
+	uiStart = FindSourceLineStart(szText, uiAt);
+	while (uiStart > 0)
+	{
+		uiPrevious = FindSourceLineStart(szText, uiStart - 1);
+		i = SkipSourceBlanks(szText, uiPrevious);
+		if ((szText[i] != '/') || (szText[i + 1] != '/'))
+		{
+			break;
+		}
+		uiStart = uiPrevious;
+	}
+	return uiStart;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The directive a line of a text starts with ("if", "include", "endif"),
 // its length; 0 if the line isn't a directive's.  *puiAfter is where what
 // follows the directive's name starts (CleanupPlan3 A17: the code

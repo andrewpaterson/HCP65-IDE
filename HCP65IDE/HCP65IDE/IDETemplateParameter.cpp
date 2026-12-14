@@ -811,7 +811,7 @@ bool CIDETemplateParameter::MakeSiteTemplate(SIDETemplateExtraction* psExtractio
 		if (psMove->bMove && (psSite == psMove->psHeader) && !psSite->bInClass && !psMove->bInBlocks)
 		{
 			//The definition, in the declaration's place, two lines from what is above and below it.
-			uiLine = FindIDELineStart(szText, uiAllStart);
+			uiLine = FindSourceLineStart(szText, uiAllStart);
 			szArgument.Init();
 			if ((uiLine >= 1) && !((uiLine >= 2) && (szText[uiLine - 2] == '\n')))
 			{
@@ -837,7 +837,7 @@ bool CIDETemplateParameter::MakeSiteTemplate(SIDETemplateExtraction* psExtractio
 		else
 		{
 			//template<class M> over it, at its own indent, and the type made M.
-			uiLine = FindIDELineStart(szText, uiAllStart);
+			uiLine = FindSourceLineStart(szText, uiAllStart);
 			szArgument.Init(psMove->szTemplate);
 			for (j = uiLine; (j < uiAllStart) && ((szText[j] == '\t') || (szText[j] == ' ')); j++)
 			{

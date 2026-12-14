@@ -69,21 +69,6 @@ size FindIDENextLine(const char* szText, size uiAt)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The start of the line uiAt is on.
-//
-//////////////////////////////////////////////////////////////////////////
-size FindIDELineStart(const char* szText, size uiAt)
-{
-	while ((uiAt > 0) && (szText[uiAt - 1] != '\n'))
-	{
-		uiAt--;
-	}
-	return uiAt;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Where a line and column (from 0) are in szText, from uiFrom, the start
 // of line iFromLine: the end of the line if it is shorter than the
 // column, the end of the text if it has fewer lines.  *puiLineStart, if
@@ -231,34 +216,6 @@ bool FindIDEWordAt(const char* szText, size uiPosition, size* puiStart, size* pu
 	*puiStart = uiStart;
 	*puiEnd = uiEnd;
 	return uiEnd > uiStart;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Where the comment over what is at uiAt starts: the start of the first
-// of the // lines directly above the line it is on; that line's start if
-// there are none.
-//
-//////////////////////////////////////////////////////////////////////////
-size FindIDECommentStart(const char* szText, size uiAt)
-{
-	size	uiStart;
-	size	uiPrevious;
-	size	i;
-
-	uiStart = FindIDELineStart(szText, uiAt);
-	while (uiStart > 0)
-	{
-		uiPrevious = FindIDELineStart(szText, uiStart - 1);
-		i = SkipSourceBlanks(szText, uiPrevious);
-		if ((szText[i] != '/') || (szText[i + 1] != '/'))
-		{
-			break;
-		}
-		uiStart = uiPrevious;
-	}
-	return uiStart;
 }
 
 
@@ -536,7 +493,7 @@ size FindIDELineBefore(const char* szText, size uiToken, CChars* pszPrefix, CCha
 {
 	size	uiLine;
 
-	uiLine = FindIDELineStart(szText, uiToken);
+	uiLine = FindSourceLineStart(szText, uiToken);
 	pszPrefix->Clear();
 	pszSuffix->Clear();
 	if (SkipSourceBlanks(szText, uiLine) >= uiToken)
@@ -571,7 +528,7 @@ size FindIDELineAfter(const char* szText, size uiToken, CChars* pszPrefix, CChar
 	{
 		return FindIDENextLine(szText, uiToken);
 	}
-	uiLine = FindIDELineStart(szText, uiToken);
+	uiLine = FindSourceLineStart(szText, uiToken);
 	pszPrefix->Append('\n');
 	pszSuffix->AppendSubString(szText, uiLine, SkipSourceBlanks(szText, uiLine));
 	pszSuffix->Append('\t');

@@ -431,7 +431,7 @@ bool FindIDECompletionContext(const char* szText, size uiLength, size uiCaret, S
 		return false;
 	}
 	psDest->uiCaret = uiCaret;
-	uiLineStart = FindIDELineStart(szText, uiCaret);
+	uiLineStart = FindSourceLineStart(szText, uiCaret);
 
 	if (FindIDEIncludeName(szText, uiLineStart, uiCaret, &psDest->uiIncludeStart, &psDest->bSystemInclude, &bInclude))
 	{

@@ -719,7 +719,7 @@ static size FindIDEBlockCommentAbove(const char* szText, size uiLineStart, size*
 		return MAX_SIZE;
 	}
 	uiEnd = SkipIDEWhiteSpaceBack(szText, uiLineStart);
-	if ((uiEnd < 2) || (szText[uiEnd - 1] != '/') || (szText[uiEnd - 2] != '*') || (FindIDELineStart(szText, uiEnd - 1) != FindIDELineStart(szText, uiLineStart - 1)))
+	if ((uiEnd < 2) || (szText[uiEnd - 1] != '/') || (szText[uiEnd - 2] != '*') || (FindSourceLineStart(szText, uiEnd - 1) != FindSourceLineStart(szText, uiLineStart - 1)))
 	{
 		//The line before doesn't end with */ (a blank line between them parts them).
 		return MAX_SIZE;
@@ -736,7 +736,7 @@ static size FindIDEBlockCommentAbove(const char* szText, size uiLineStart, size*
 		return MAX_SIZE;
 	}
 	uiOpen--;
-	uiOpenLine = FindIDELineStart(szText, uiOpen);
+	uiOpenLine = FindSourceLineStart(szText, uiOpen);
 	if (SkipSourceBlanks(szText, uiOpenLine) != uiOpen)
 	{
 		return MAX_SIZE;
@@ -749,7 +749,7 @@ static size FindIDEBlockCommentAbove(const char* szText, size uiLineStart, size*
 //////////////////////////////////////////////////////////////////////////
 //
 // The comment over what is named at uiName of szText, appended: the //
-// lines directly over its line (FindIDECommentStart), or a /* */ or /**
+// lines directly over its line (FindSourceCommentStart), or a /* */ or /**
 // */ comment that ends directly over it, or with neither the // (or ///<)
 // or /* */ (or /**<) comment after it on its line.  It is plain text:
 // each line is given without its slashes, its comment's opening and
@@ -776,8 +776,8 @@ void ReadIDEComment(const char* szText, size uiLength, size uiName, CChars* pszD
 	{
 		return;
 	}
-	uiLineStart = FindIDELineStart(szText, uiName);
-	uiStart = FindIDECommentStart(szText, uiName);
+	uiLineStart = FindSourceLineStart(szText, uiName);
+	uiStart = FindSourceCommentStart(szText, uiName);
 	uiEnd = uiLineStart;
 	bBlock = false;
 	if (uiStart == uiLineStart)

@@ -830,7 +830,7 @@ static bool IsIDEBlankBefore(const char* szText, size uiAt)
 {
 	size	uiLine;
 
-	uiLine = FindIDELineStart(szText, uiAt);
+	uiLine = FindSourceLineStart(szText, uiAt);
 	return SkipSourceBlanks(szText, uiLine) >= uiAt;
 }
 
@@ -1956,7 +1956,7 @@ void CIDEIntroduceVariable::MakeDefineEdit(SIDEElsewhere* psRun, CIDETextEdits* 
 	if (bAfter)
 	{
 		//After an #include: two blank lines between them.
-		i = FindIDELineStart(szText, uiAt - 1);
+		i = FindSourceLineStart(szText, uiAt - 1);
 		for (; (szText[i] == ' ') || (szText[i] == '\t') || (szText[i] == '#'); i++)
 		{
 		}

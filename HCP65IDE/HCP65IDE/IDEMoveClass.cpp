@@ -99,7 +99,7 @@ static void ExtendIDEDeletionAtEnd(const char* szText, size* puiStart, size uiEn
 	uiStart = *puiStart;
 	while (uiStart > 0)
 	{
-		uiPrevious = FindIDELineStart(szText, uiStart - 1);
+		uiPrevious = FindSourceLineStart(szText, uiStart - 1);
 		bBlank = true;
 		for (i = uiPrevious; i < uiStart; i++)
 		{
@@ -745,7 +745,7 @@ void CIDEMoveClass::AppendBlock(const char* szText, int32 iLine, int32 iColumn, 
 	size	uiStart;
 	size	uiEnd;
 
-	uiStart = FindIDECommentStart(szText, FindIDETextOffset(szText, iLine, iColumn));
+	uiStart = FindSourceCommentStart(szText, FindIDETextOffset(szText, iLine, iColumn));
 	uiEnd = FindIDENextLine(szText, FindIDETextOffset(szText, iEndLine, iEndColumn));
 	pszDest->AppendSubString(szText, uiStart, uiEnd);
 	if (!pszDest->EndsWith("\n"))
@@ -1350,7 +1350,7 @@ void CIDEMoveClass::AddToListFiles(const char* szBeside, const char* szNewName)
 				uiAt += uiOldLength;
 				continue;
 			}
-			uiLineStart = FindIDELineStart(szText.Text(), uiAt);
+			uiLineStart = FindSourceLineStart(szText.Text(), uiAt);
 			uiNext = FindIDENextLine(szText.Text(), uiAt);
 
 			//The name as the list writes it (with its folder, in its quotes), and whether the line has anything else: a
@@ -2556,7 +2556,7 @@ size CIDEMoveClass::FindEndPlace(const char* szText)
 	}
 	while (uiAt > 0)
 	{
-		uiPrevious = FindIDELineStart(szText, uiAt - 1);
+		uiPrevious = FindSourceLineStart(szText, uiAt - 1);
 		bBlank = true;
 		for (i = uiPrevious; i < uiAt; i++)
 		{
@@ -2617,7 +2617,7 @@ static void TrimIDEBlockEdges(const char* szText, size* puiStart, size* puiEnd)
 	uiLine = *puiStart;
 	while ((uiLine > 0) && IsIDEBlankLineBefore(szText, uiLine))
 	{
-		uiLine = FindIDELineStart(szText, uiLine - 1);
+		uiLine = FindSourceLineStart(szText, uiLine - 1);
 	}
 	if (uiLine > 0)
 	{
@@ -2855,7 +2855,7 @@ void CIDEMoveClass::AppendNamespacedBlock(const char* szNamespace, const char* s
 
 	szMoved.Init();
 	AppendBlock(szText, psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, &szMoved);
-	uiLine = FindIDELineStart(szText, FindIDETextOffset(szText, psRange->iLine, psRange->iColumn));
+	uiLine = FindSourceLineStart(szText, FindIDETextOffset(szText, psRange->iLine, psRange->iColumn));
 	for (uiStrip = 0; (szText[uiLine + uiStrip] == '\t') || (szText[uiLine + uiStrip] == ' '); uiStrip++)
 	{
 	}
@@ -3333,7 +3333,7 @@ void CIDEMoveClass::AppendMovedBlock(const char* szText, const char* szFileName,
 		AppendBlock(szText, psRange->iLine, psRange->iColumn, psRange->iEndLine, psRange->iEndColumn, pszDest);
 		return;
 	}
-	uiStart = FindIDECommentStart(szText, FindIDETextOffset(szText, psRange->iLine, psRange->iColumn));
+	uiStart = FindSourceCommentStart(szText, FindIDETextOffset(szText, psRange->iLine, psRange->iColumn));
 	uiEnd = FindIDENextLine(szText, FindIDETextOffset(szText, psRange->iEndLine, psRange->iEndColumn));
 	uiOldLength = strlen(szOldName);
 

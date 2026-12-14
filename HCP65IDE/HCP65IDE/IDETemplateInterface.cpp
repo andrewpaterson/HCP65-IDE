@@ -853,7 +853,7 @@ bool CIDETemplateInterface::Write(SIDETemplateInterface* psInterface, int iKind,
 			szBlock.Append(" =0;\n");
 		}
 		szBlock.Append(psInterface->szIndent)->Append("};\n\n\n");
-		cFiles.GetEdits(psInterface->szFileName.Text())->Insert(FindIDECommentStart(szText, psInterface->uiAt), szBlock.Text());
+		cFiles.GetEdits(psInterface->szFileName.Text())->Insert(FindSourceCommentStart(szText, psInterface->uiAt), szBlock.Text());
 		szBlock.Kill();
 		szMessage.Append("Wrote what ")->Append(psInterface->szTemplate)->Append(" needs of ")->Append(psInterface->asMembers.Get(0)->szParameter.Text())->Append(" as the class ")->Append(szName)->Append(": ");
 		if (bDerive)

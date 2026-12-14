@@ -474,7 +474,7 @@ static bool IsIDEIncludeLine(const char* szText, size uiOffset)
 {
 	size	uiStart;
 
-	uiStart = FindIDELineStart(szText, uiOffset);
+	uiStart = FindSourceLineStart(szText, uiOffset);
 	while ((szText[uiStart] == ' ') || (szText[uiStart] == '\t'))
 	{
 		uiStart++;

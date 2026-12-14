@@ -1878,7 +1878,7 @@ void CIDEExtractMethod::InsertMethodDefinition(SIDEExtraction* psExtraction, con
 	else if (psExtraction->bBefore)
 	{
 		pszDefinition->Append("\n\n");
-		pcEdits->Insert(FindIDECommentStart(szText, uiStart), pszDefinition->Text());
+		pcEdits->Insert(FindSourceCommentStart(szText, uiStart), pszDefinition->Text());
 	}
 	else
 	{

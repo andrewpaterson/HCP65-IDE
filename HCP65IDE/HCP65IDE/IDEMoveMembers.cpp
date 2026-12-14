@@ -171,7 +171,7 @@ size FindIDENameColumn(const char* szText, size uiAt)
 	{
 		return 0;
 	}
-	uiLineStart = FindIDELineStart(szText, uiAt - 1);
+	uiLineStart = FindSourceLineStart(szText, uiAt - 1);
 	i = SkipSourceBlanks(szText, uiLineStart);
 	if ((szText[i] == '/') || (szText[i] == '{') || (szText[i] == '}'))
 	{
@@ -311,7 +311,7 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 	{
 		return;
 	}
-	uiLineStart = FindIDELineStart(szText, uiAt - 1);
+	uiLineStart = FindSourceLineStart(szText, uiAt - 1);
 	i = SkipSourceBlanks(szText, uiLineStart);
 	if ((szText[i] == '/') || (szText[i] == '{') || (szText[i] == '}'))
 	{
@@ -361,7 +361,7 @@ void RetypeIDEDeclaration(CChars* pszLines, const char* szText, size uiAt)
 	}
 
 	//To the end of its virtual or static, or of the lines before it; then tabs to the column.
-	i = FindIDELineStart(szLines, uiDeclaration);
+	i = FindSourceLineStart(szLines, uiDeclaration);
 	szNew.Init();
 	szNew.AppendSubString(szLines, 0, uiDeclaration);
 	AppendIDETabsTo(&szNew, FindIDEVisualColumn(szLines, i, uiDeclaration, IDE_TAB_WIDTH), uiTypeColumn, IDE_TAB_WIDTH);
@@ -771,7 +771,7 @@ bool CIDEMoveMembers::FindInsertPlace(SIDEMoveClass* psClass, const char* szText
 	{
 		while (uiAt > 0)
 		{
-			uiPrevious = FindIDELineStart(szText, uiAt - 1);
+			uiPrevious = FindSourceLineStart(szText, uiAt - 1);
 			bBlank = true;
 			for (i = uiPrevious; i < uiAt; i++)
 			{
@@ -881,7 +881,7 @@ void CIDEMoveMembers::AddForwardDeclarations(SIDEMoveClass* psClass, const char*
 				uiLine = FindIDETextOffset(szText, psClass->sRange.iLine, 0);
 				while (uiLine > 0)
 				{
-					uiPrevious = FindIDELineStart(szText, uiLine - 1);
+					uiPrevious = FindSourceLineStart(szText, uiLine - 1);
 					uiAt = SkipSourceBlanks(szText, uiPrevious);
 					if ((strncmp(&szText[uiAt], "//", 2) != 0) && (strncmp(&szText[uiAt], "template", 8) != 0))
 					{
@@ -894,7 +894,7 @@ void CIDEMoveMembers::AddForwardDeclarations(SIDEMoveClass* psClass, const char*
 				for (uiAt = uiLine; (uiAt > 0) && ((szText[uiAt - 1] == '\n') || (szText[uiAt - 1] == '\r') || (szText[uiAt - 1] == ' ') || (szText[uiAt - 1] == '\t')); uiAt--)
 				{
 				}
-				uiPrevious = FindIDELineStart(szText, uiAt);
+				uiPrevious = FindSourceLineStart(szText, uiAt);
 				bDeclarations = (uiAt > uiPrevious) && (szText[uiAt - 1] == ';') && ((strncmp(&szText[uiPrevious], "class ", 6) == 0) || (strncmp(&szText[uiPrevious], "struct ", 7) == 0)) &&
 								(memchr(&szText[uiPrevious], '{', uiAt - uiPrevious) == NULL) && (memchr(&szText[uiPrevious], ':', uiAt - uiPrevious) == NULL);
 				szForward.Init(bStruct ? "struct " : "class ");
@@ -1836,7 +1836,7 @@ void CIDEMoveMembers::AppendDeclarationText(SIDEMembersMove* psMove, SIDEMovedMe
 	}
 	if (!szOutsideText)
 	{
-		pszDest->AppendSubString(szText, FindIDECommentStart(szText, uiStart), uiAfter);
+		pszDest->AppendSubString(szText, FindSourceCommentStart(szText, uiStart), uiAfter);
 		pszDest->Append(szOverride);
 		pszDest->AppendSubString(szText, uiAfter, uiEnd);
 		if (!pszDest->EndsWith("\n"))
@@ -1854,7 +1854,7 @@ void CIDEMoveMembers::AppendDeclarationText(SIDEMembersMove* psMove, SIDEMovedMe
 	szOutside.Init();
 	AppendIDERangeText(szOutsideText, &psMember->sDefinition.sBody, &szBody);
 	mpcContent->GetDefinitions()->AppendBodyOutside(szBody.Text(), &szOutside);
-	pszDest->AppendSubString(szText, FindIDECommentStart(szText, uiStart), uiAfter);
+	pszDest->AppendSubString(szText, FindSourceCommentStart(szText, uiStart), uiAfter);
 	pszDest->Append(szOverride);
 	mpcContent->GetDefinitions()->AppendBodyInClass(szOutside.Text(), szIndent.Text(), pszDest);
 	pszDest->Append('\n');
@@ -2159,7 +2159,7 @@ void CIDEMoveMembers::AppendOutsideText(SIDEMovedMember* psMember, SIDEMoveClass
 			break;
 		}
 	}
-	pszDest->AppendSubString(szText, FindIDECommentStart(szText, uiStart), uiName);
+	pszDest->AppendSubString(szText, FindSourceCommentStart(szText, uiStart), uiName);
 	pszDest->Append(psTo->szKey);
 	pszDest->Append("::");
 	pszDest->AppendSubString(szText, uiOwn, uiEnd);
@@ -2525,7 +2525,7 @@ void CIDEMoveMembers::TakeOutMember(SIDEMembersMoving* psMoving, SIDEMovedMember
 			for (; (szOutsideText[uiEnd] == ' ') || (szOutsideText[uiEnd] == '\t') || (szOutsideText[uiEnd] == ';'); uiEnd++)
 			{
 			}
-			psMoving->cEdits.GetEdits(psMember->szOutsideFile.Text())->Replace(FindIDECommentStart(szOutsideText, uiStart), FindIDENextLine(szOutsideText, uiEnd), szCopies);
+			psMoving->cEdits.GetEdits(psMember->szOutsideFile.Text())->Replace(FindSourceCommentStart(szOutsideText, uiStart), FindIDENextLine(szOutsideText, uiEnd), szCopies);
 		}
 	}
 }

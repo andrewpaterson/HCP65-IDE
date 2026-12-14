@@ -468,8 +468,8 @@ void CIDEDefinitions::AppendBanner(const char* szText, size uiDefinition, CChars
 	uiEnd = 0;
 	if (szText)
 	{
-		uiEnd = FindIDELineStart(szText, uiDefinition);
-		uiStart = FindIDECommentStart(szText, uiDefinition);
+		uiEnd = FindSourceLineStart(szText, uiDefinition);
+		uiStart = FindSourceCommentStart(szText, uiDefinition);
 		bSaysNothing = (uiEnd > uiStart);
 		for (i = uiStart; bSaysNothing && (i < uiEnd); i++)
 		{
@@ -709,7 +709,7 @@ bool CIDEDefinitions::FindDefinitionPlace(SIDEFunction* psFunction, CIDEFileEdit
 		else
 		{
 			AppendBanner(szText, FindIDETextOffset(szText, sSibling.sAll.iLine, sSibling.sAll.iColumn), pszBanner, pszWhyNot);
-			*puiAt = FindIDECommentStart(szText, FindIDETextOffset(szText, sSibling.sAll.iLine, sSibling.sAll.iColumn));
+			*puiAt = FindSourceCommentStart(szText, FindIDETextOffset(szText, sSibling.sAll.iLine, sSibling.sAll.iColumn));
 		}
 		sSibling.Kill();
 	}
@@ -2049,7 +2049,7 @@ bool CIDEDefinitions::MoveFunctionToSource(SIDEFunction* psFunction, CIDEFileEdi
 			szDeclaration.Append(')');
 			szDeclaration.Append(psDefinition->szQualifiers);
 			szDeclaration.Append(';');
-			pcEdits->GetEdits(psDefinition->szFileName.Text())->Replace(FindIDECommentStart(szText, uiStart), uiEnd, szDeclaration.Text());
+			pcEdits->GetEdits(psDefinition->szFileName.Text())->Replace(FindSourceCommentStart(szText, uiStart), uiEnd, szDeclaration.Text());
 			szDeclaration.Kill();
 		}
 	}
