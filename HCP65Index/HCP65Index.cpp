@@ -189,7 +189,7 @@ static void PrintUsage(void)
 	printf("  A solution whose configuration is the W65C816's or the 65C64's is indexed as hcp65build compiles it, with\n");
 	printf("  Libc65's headers: those of the Libc65 project its configuration builds; if it builds none, -libc65's, or\n");
 	printf("  HCP65\\Libraries\\Libc65 found above the first solution.\n");
-	printf("hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] [-changed <commit>] <solution.sln>...\n");
+	printf("hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-progress] [-changed <commit>] [-repository <folder>] <solution.sln>...\n");
 	printf("  Indexes the solutions as above and runs the IDE's Analyse Solution checks over the files under -root (by\n");
 	printf("  default the git repository the first solution is in): each finding a line, <file>:<line>:<column>:\n");
 	printf("  warning: [Check] <message> (a Review finding's \"note\"), the file relative to -root, then a summary.  A\n");
@@ -197,9 +197,14 @@ static void PrintUsage(void)
 	printf("  check's count is compared with the last run's, kept in <first solution>.analysis beside it.  The exit\n");
 	printf("  code is 0 whatever is found, unless the solutions couldn't be read.\n");
 	printf("  -changed prints only the findings on the lines the working tree's diff against <commit> touches (git diff\n");
-	printf("  -U0, in the repository the first solution is in; a hunk that only removes touches the line above it), and on\n");
-	printf("  the files git doesn't track, then how many those are; the summary's counts are still the whole run's\n");
+	printf("  -U0 -b, in the repository the first solution is in: a line only realigned isn't changed, and a hunk that only\n");
+	printf("  removes touches the line above it), and on the files git doesn't track, then how many those are; the\n");
+	printf("  summary's counts are still the whole run's\n");
 	printf("  (CommonLibraries' ExistingFacilitiesPlan.txt step 5).  The exit code is 1 if git can't give the diff.\n");
+	printf("  -changed <a>..<b> takes the lines the commits after <a> up to <b> touch, and no untracked files (the git\n");
+	printf("  hook's run of one commit, <commit>~1..<commit>).  -repository reads the diff in the git repository <folder>\n");
+	printf("  is in, not the first solution's (a commit to CommonLibraries, analysed through another repository's\n");
+	printf("  solutions with a -root above both).\n");
 	printf("hcp65index -classes <words> [-holds <shapes>] [-root <folder>] [-config <name>] [-libc65 <directory>] <solution.sln>...\n");
 	printf("  Indexes the solutions as above and lists the classes defined in their files (not the system headers') that\n");
 	printf("  might already be what is about to be written (CClassQuery; CommonLibraries' ExistingFacilitiesPlan.txt step\n");
@@ -466,11 +471,14 @@ static int FindClasses(const char* szWords, const char* szShapes, const char* sz
 //////////////////////////////////////////////////////////////////////////
 //
 // The lines the working tree's diff against szCommit touches, in the
-// repository the first solution is in, and the files git doesn't track
-// there: false, said on stderr, if git can't give them.
+// repository szRepositoryFolder is in (NULL for the first solution's),
+// and the files git doesn't track there: false, said on stderr, if git
+// can't give them.  A range, <a>..<b>, is the lines its commits touch,
+// without the untracked files.  A change only of how much white space
+// there is (a declaration realigned) isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ReadChangedLines(const char* szCommit, CArrayChars* paszSolutions, CChangedLines* pcChanged)
+static bool ReadChangedLines(const char* szCommit, const char* szRepositoryFolder, CArrayChars* paszSolutions, CChangedLines* pcChanged)
 {
 	CFileUtil	cFileUtil;
 	CChars		szFolder;
@@ -482,9 +490,17 @@ static bool ReadChangedLines(const char* szCommit, CArrayChars* paszSolutions, C
 	bool		bResult;
 	size		i;
 
-	szFolder.Init(paszSolutions->GetText(0));
-	cFileUtil.FullPath(&szFolder);
-	cFileUtil.RemoveLastFromPath(&szFolder);
+	if (szRepositoryFolder != NULL)
+	{
+		szFolder.Init(szRepositoryFolder);
+		cFileUtil.FullPath(&szFolder);
+	}
+	else
+	{
+		szFolder.Init(paszSolutions->GetText(0));
+		cFileUtil.FullPath(&szFolder);
+		cFileUtil.RemoveLastFromPath(&szFolder);
+	}
 	szRepository.Init();
 	if (!FindGitRoot(szFolder.Text(), &szRepository))
 	{
@@ -497,6 +513,7 @@ static bool ReadChangedLines(const char* szCommit, CArrayChars* paszSolutions, C
 	aszArguments.Init();
 	aszArguments.Add("diff");
 	aszArguments.Add("-U0");
+	aszArguments.Add("--ignore-space-change");
 	aszArguments.Add("--no-color");
 	aszArguments.Add("--no-ext-diff");
 	aszArguments.Add(szCommit);
@@ -507,27 +524,30 @@ static bool ReadChangedLines(const char* szCommit, CArrayChars* paszSolutions, C
 	if (bResult)
 	{
 		pcChanged->AddDiff(szRepository.Text(), szOutput.Text());
+	}
+	if (bResult && (strstr(szCommit, "..") == NULL))
+	{
 		aszArguments.ReInit();
 		aszArguments.Add("ls-files");
 		aszArguments.Add("--others");
 		aszArguments.Add("--exclude-standard");
 		szOutput.Clear();
 		bResult = RunGit(szRepository.Text(), &aszArguments, &szOutput, &szErrors);
-	}
-	if (bResult)
-	{
-		aszUntracked.Init();
-		aszUntracked.Split(szOutput.Text(), '\n');
-		for (i = 0; i < aszUntracked.NumElements(); i++)
+		if (bResult)
 		{
-			if (aszUntracked.GetText(i)[0] != '\0')
+			aszUntracked.Init();
+			aszUntracked.Split(szOutput.Text(), '\n');
+			for (i = 0; i < aszUntracked.NumElements(); i++)
 			{
-				pcChanged->AddWholeFile(szRepository.Text(), aszUntracked.GetText(i));
+				if (aszUntracked.GetText(i)[0] != '\0')
+				{
+					pcChanged->AddWholeFile(szRepository.Text(), aszUntracked.GetText(i));
+				}
 			}
+			aszUntracked.Kill();
 		}
-		aszUntracked.Kill();
 	}
-	else
+	if (!bResult)
 	{
 		fprintf(stderr, "hcp65index: error: -changed %s: %s\n", szCommit, szErrors.Text());
 	}
@@ -547,10 +567,11 @@ static bool ReadChangedLines(const char* szCommit, CArrayChars* paszSolutions, C
 // or its folder if it isn't in one): the findings and the summary
 // printed (CAnalysis::Print), the files relative to the root.  With
 // szChanged only the findings on the lines changed since that commit
-// are printed (ReadChangedLines).
+// are printed (ReadChangedLines), the diff read in the repository
+// szRepository is in (NULL for the first solution's).
 //
 //////////////////////////////////////////////////////////////////////////
-static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, bool bProgress, int iThreads, const char* szChanged)
+static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, const char* szLibc65, CArrayChars* paszSolutions, bool bProgress, int iThreads, const char* szChanged, const char* szRepository)
 {
 	CBuildWorkspace		cWorkspace;
 	CHCP65Index			cIndex;
@@ -571,7 +592,7 @@ static int AnalyseSolutions(const char* szRoot, const char* szConfiguration, con
 	int					iResult;
 
 	cChanged.Init();
-	if ((szChanged != NULL) && !ReadChangedLines(szChanged, paszSolutions, &cChanged))
+	if ((szChanged != NULL) && !ReadChangedLines(szChanged, szRepository, paszSolutions, &cChanged))
 	{
 		cChanged.Kill();
 		return HCP65_INDEX_EXIT_FAILED;
@@ -805,6 +826,7 @@ int __cdecl main(int argc, char* argv[])
 	const char*		szClasses;
 	const char*		szHolds;
 	const char*		szChanged;
+	const char*		szRepository;
 	int				iThreads;
 	bool			bProblems;
 	bool			bProgress;
@@ -827,6 +849,7 @@ int __cdecl main(int argc, char* argv[])
 	szClasses = NULL;
 	szHolds = NULL;
 	szChanged = NULL;
+	szRepository = NULL;
 	iThreads = 0;
 	bProblems = false;
 	bProgress = false;
@@ -906,6 +929,10 @@ int __cdecl main(int argc, char* argv[])
 		{
 			szChanged = argv[++i];
 		}
+		else if ((StringCompare(argv[i], "-repository") == 0) && (i + 1 < argc))
+		{
+			szRepository = argv[++i];
+		}
 		else if (argv[i][0] == '-')
 		{
 			bUsage = true;
@@ -920,13 +947,13 @@ int __cdecl main(int argc, char* argv[])
 		}
 	}
 
-	if (!bUsage && (szClasses != NULL) && (szChanged == NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+	if (!bUsage && (szClasses != NULL) && (szChanged == NULL) && (szRepository == NULL) && !bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
 	{
 		iResult = FindClasses(szClasses, szHolds, szRoot, szConfiguration, szLibc65, &aszArguments, iThreads);
 	}
-	else if (!bUsage && (szClasses == NULL) && (szHolds == NULL) && bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0))
+	else if (!bUsage && (szClasses == NULL) && (szHolds == NULL) && bAnalyse && !bExamples && !bPages && (szTable == NULL) && (szFiles == NULL) && (szOut == NULL) && (szDumps == NULL) && (aszArguments.NumElements() > 0) && ((szRepository == NULL) || (szChanged != NULL)))
 	{
-		iResult = AnalyseSolutions(szRoot, szConfiguration, szLibc65, &aszArguments, bProgress, iThreads, szChanged);
+		iResult = AnalyseSolutions(szRoot, szConfiguration, szLibc65, &aszArguments, bProgress, iThreads, szChanged, szRepository);
 	}
 	else if (!bUsage && !bAnalyse && bExamples && bPages && (szTable == NULL) && (szFiles == NULL) && (szRoot == NULL) && (szOut == NULL) && (aszArguments.NumElements() > 0))
 	{

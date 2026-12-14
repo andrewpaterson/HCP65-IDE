@@ -181,15 +181,16 @@ as `#!text //noinspection LockConsistency: set before the file is given to the e
 relative to the root.  This is the form Claude Code in a terminal works through.
 
 ```text
-hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-changed <commit>] <solution.sln>...
+hcp65index -analyse [-root <folder>] [-config <name>] [-libc65 <directory>] [-threads <n>] [-changed <commit>] [-repository <folder>] <solution.sln>...
 ```
 
 `-root` is the folder whose files are analysed; by default it is the git repository the first solution is in.  The
 last run's counts are read from, and written to, the same file the IDE uses.  The exit code is 0 whatever is found, and 1 only if a solution couldn't be read.
 
 `-changed <commit>` prints only the findings on the lines a change touches: those the working tree's diff against
-`<commit>` adds or changes (`git diff -U0`, in the git repository the first solution is in; a hunk that only removes
-lines touches the line above it), and every line of a file git doesn't track.  After the summary's first line it says
+`<commit>` adds or changes (`git diff -U0 -b`, in the git repository the first solution is in; a hunk that only removes
+lines touches the line above it), and every line of a file git doesn't track.  A line whose only change is how much
+white space it has, a declaration realigned with its block, isn't changed: its findings were there before.  After the summary's first line it says
 how many those are (`On the changed lines: 3 findings, shown above.`); the counts per check are still the whole run's.
 Every check still runs over every file, as some (the unused checks, the duplicates) need the whole solution to judge
 one line, so the run takes as long as one without it.  The exit code is 1 if git can't give the diff.
@@ -197,6 +198,25 @@ one line, so the run takes as long as one without it.  The exit code is 1 if git
 ```text
 hcp65index -analyse -changed HEAD HCP65IDE.sln
 ```
+
+`-changed <a>..<b>` takes the lines the commits after `<a>`, up to and including `<b>`, touch, and no untracked files:
+`-changed abc123~1..abc123` is one commit's.  `-repository <folder>` reads the diff in the git repository `<folder>`
+is in rather than the first solution's, for a repository with no solution of its own, its code analysed through
+another's (with a `-root` above both):
+
+```text
+hcp65index -analyse -root D:/gameengine -repository D:/gameengine/CommonLibraries -changed HEAD~1..HEAD HCP65-IDE/HCP65IDE/HCP65IDE.sln
+```
+
+### On each commit
+
+CommonLibraries' `analysis_hook.py install` puts a git hook in each repository that starts this run on every commit,
+in the background: the commit returns at once, saying where the findings will be
+(`.git/analysis/<commit>.txt` in the repository) and what the last finished run found.  The run takes as long as any
+(about six minutes over the IDE's and LogiCim's solutions, which take in CommonLibraries' libraries and HCP65's
+assembler and compiler), so runs go one at a time on the machine, and a run takes the other commits of its repository
+waiting for it with it, as one range.  `analysis_hook.py status` lists each repository's runs and what they found;
+`analysis_hook.py show [<commit>]` prints a run's findings.  `ANALYSIS_HOOK=0` in the environment skips the run.
 
 ## Finding a class that already exists
 

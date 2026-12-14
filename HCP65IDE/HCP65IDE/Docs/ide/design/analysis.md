@@ -1172,21 +1172,33 @@ BaseLib. A run without changed lines, the IDE's Analyse Solution among them, cou
 ## On a change's lines
 
 CommonLibraries' `ExistingFacilitiesPlan.txt` step 5: the findings a change must answer, a handful, not the thousands
-a whole run lists. [`CChangedLines`] reads `git diff -U0` (each file's `+++ b/` path and its hunks' new lines; a hunk
+a whole run lists. [`CChangedLines`] reads `git diff -U0 -b` (each file's `+++ b/` path and its hunks' new lines; a hunk
 that only removes touches the line above it, a deleted file none) and the files `git ls-files --others
 --exclude-standard` lists, which are changed whole. Paths are made absolute with the platform's separators and compared
 with letters' case aside on Windows, so a finding's file, relative or absolute, finds its lines.
 [`CAnalysis::SetChanged`] gives them to the run: every check still runs over every file (the unused checks and the
 duplicates need the whole solution to judge one line), and [`CAnalysis::Print`] shows only the findings on changed
-lines, then says how many. `hcp65index -analyse -changed <commit>` takes the diff of the working tree against the
+lines, then says how many. The diff ignores changes in the amount of white space (`-b`): house style aligns a block's
+declarations in one tab column, so a longer type added to a block realigns every line of it, and without `-b` the
+first background run showed an old CMapStringInt in such a block as new code. `hcp65index -analyse -changed <commit>` takes the diff of the working tree against the
 commit in the repository the first solution is in.
 
 Measured 2026-12-14 (Release x64): `-changed HEAD` over HCP65IDE.sln and LogiCim.sln, step 4a uncommitted, took 6 min
 7 s and 7.7 GB, as a whole run does, and gave 20 findings on the changed lines, which the commits answered (a third copy
 of [`CAnalysis::FindInnermostStatement`], messages built twice, a FindStringInList test written out 22 times that
 became [`IsStringInList`]). One wasn't the change's: DuplicatedCode counts a usage text's printf lines as copies, and
-a line added inside such a run is shown. The git hook that runs it on each commit waits on the plan's question 23
-(whether a commit waits six minutes for it).
+a line added inside such a run is shown.
+
+The git hook (CommonLibraries' `analysis_hook.py`, the plan's question 23) runs it on each commit in the background, so
+a commit doesn't wait six minutes: `-changed <commit>~1..<commit>` (a range: the commit's lines, no untracked files)
+with `-repository` the committing repository and `-root` the folder above the checkouts, over the IDE's and LogiCim's
+solutions, for every repository (CommonLibraries has no solution of its own; those two take in all but a few of its
+libraries, and HCP65's assembler and compiler). Runs take a lock in `../build/Analysis` and run a copy of
+`hcp65index` there, so the next build of it isn't blocked; a run that gets the lock takes every commit of its
+repository waiting with it, from the earliest's parent to the latest, and the others' files point to its. The files
+read are the working tree's, not the commit's: a line another session has changed since is a few out, which a reader
+sees at once. The findings are in `.git/analysis`, the last 20 kept, and the next commit prints the last finished
+run's count, which is how the committing session hears of them.
 
 ## Threads
 
