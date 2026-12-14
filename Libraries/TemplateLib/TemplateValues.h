@@ -66,6 +66,7 @@ typedef CArrayTemplate<STemplateValue>	CArrayTemplateValues;
 //The variables a template is applied with, by name: those its caller sets (Set, SetList) and those its #set sets.
 //A #foreach's variable is pushed over any of its name (Push) and taken off when the #foreach ends (Release to the
 //Mark before it), so the newest of a name is the one found.
+//Facility: In the IDE
 class CTemplateValues
 {
 protected:

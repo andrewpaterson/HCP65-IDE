@@ -44,6 +44,7 @@ class CIDEDocuments;
 //The text of files' lines, for a list of places to show (Find Usages' tree, Control+B's popup): as its editor has it if
 //the file is open, else as it is on the disk.  A file that isn't open is read, and its lines found, once for all the
 //lines asked of it in a row: places come a file at a time, and reading the file for each made thousands of them slow.
+//Facility: In the IDE
 class CIDEFileLines
 {
 protected:

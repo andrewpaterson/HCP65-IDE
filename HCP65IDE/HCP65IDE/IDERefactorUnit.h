@@ -74,6 +74,7 @@ public:
 //The edits a refactoring makes to several files' editors, each file's as one edit (CIDETextEdits) and all of them
 //as one undo group.  A file's editor is opened, not shown, when it is first asked for, so positions are the
 //editor's text's.
+//Facility: In the IDE
 class CIDEFileEdits
 {
 protected:
@@ -172,6 +173,7 @@ protected:
 //The files a refactoring parses while it works (Refactorings.txt, F1): each parsed once, when it is first asked for
 //(Get), and kept until the refactoring is done with them (Clear).  A member of each refactoring that has them.  Made
 //checked (Init's bChecked), each is checked too, for its expressions' types, and is NULL where it couldn't be.
+//Facility: In the IDE
 class CIDERefactorUnits
 {
 protected:
@@ -211,6 +213,7 @@ void	InsertIDELineBefore(CIDETextEdits* pcEdits, const char* szText, size uiToke
 
 
 //Finds whether an expression does something: a call, new, delete, throw, ++, --, an assignment.
+//Facility: In the IDE
 class CIDEEffectFinder : public CCPPSyntaxChildVisitor
 {
 public:

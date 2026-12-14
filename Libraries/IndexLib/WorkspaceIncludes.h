@@ -133,6 +133,7 @@ typedef CArrayTemplate<SIncludeGraphFile>	CArrayIncludeGraphFiles;
 //Which file #includes which, read from the files' texts as it is asked (every #include a text writes, whatever #if
 //it is in).  A file a <> #include finds is a leaf: the compiler's own headers aren't followed.  One made with InitHeld
 //is read with the index's mutex held (the Analyse command's checks).
+//Facility: In the IDE
 class CIncludeGraph
 {
 protected:
