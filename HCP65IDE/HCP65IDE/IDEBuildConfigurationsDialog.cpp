@@ -869,14 +869,8 @@ void CIDEBuildConfigurationsDialog::ShowOptions(void)
 				aszChoices.Add(szValue);
 			}
 			pChoice->Select(0);
-			for (j = 0; j < aszChoices.NumElements(); j++)
-			{
-				pChoice->AddItem(aszChoices.GetText(j));
-				if (strcmp(aszChoices.GetText(j), szValue) == 0)
-				{
-					pChoice->Select((int32)j + 1);
-				}
-			}
+			pChoice->AddItems(&aszChoices);
+			pChoice->SelectText(szValue);
 			aszChoices.Kill();
 		}
 		else if (strcmp(maFields.Get(maiEditors.GetValue(i))->GetText(), szValue) != 0)

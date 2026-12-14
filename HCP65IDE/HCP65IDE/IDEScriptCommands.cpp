@@ -1155,7 +1155,6 @@ void CIDEScript::CommandToolbarchoose(const char* szArgument, Ptr<CIDEEditorTab>
 {
 	Ptr<CComboBox>	pBox;
 	const char*		szItem;
-	size			i;
 
 	szItem = strchr(szArgument, ':');
 	if (szItem == NULL)
@@ -1166,14 +1165,10 @@ void CIDEScript::CommandToolbarchoose(const char* szArgument, Ptr<CIDEEditorTab>
 	}
 	pBox = (strncmp(szArgument, "platform:", 9) == 0) ? mpcContent->GetBuildConfigurations()->GetPlatformBox() : mpcContent->GetBuildConfigurations()->GetConfigurationBox();
 	szItem++;
-	for (i = 0; i < pBox->NumItems(); i++)
+	if (pBox->SelectText(szItem))
 	{
-		if (StringCompare(pBox->GetItemText(i), szItem) == 0)
-		{
-			pBox->Select((int32)i);
-			pBox->GetSelectionEvent()->Call(pBox.operator->());
-			return;
-		}
+		pBox->GetSelectionEvent()->Call(pBox.operator->());
+		return;
 	}
 	printf("The toolbar has no item [%s]\n", szItem);
 	fflush(stdout);

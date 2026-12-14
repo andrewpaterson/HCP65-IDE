@@ -163,16 +163,12 @@ void CIDEConfigurations::ShowConfigurations(void)
 //////////////////////////////////////////////////////////////////////////
 void CIDEConfigurations::SetComboBoxItems(Ptr<CComboBox> pComboBox, bool bPlatforms)
 {
-	CArrayChars		aszNames;
-	size			i;
+	CArrayChars	aszNames;
 
 	aszNames.Init();
 	mpcContent->GetWorkspace()->GetConfigurationNames(&aszNames, bPlatforms);
 	pComboBox->RemoveAllItems();
-	for (i = 0; i < aszNames.NumElements(); i++)
-	{
-		pComboBox->AddItem(aszNames.GetText(i));
-	}
+	pComboBox->AddItems(&aszNames);
 	aszNames.Kill();
 	if (mpcContent->GetSolutions()->IsSolutionOpen())
 	{
@@ -266,32 +262,12 @@ void CIDEConfigurations::ShowConfiguration(void)
 	}
 	szName.Init();
 	pcConfiguration->GetConfigurationName(&szName);
-	SelectComboBoxItem(mpConfigurations, szName.Text());
+	mpConfigurations->SelectText(szName.Text());
 	szName.Clear();
 	pcConfiguration->GetPlatformName(&szName);
-	SelectComboBoxItem(mpPlatforms, szName.Text());
+	mpPlatforms->SelectText(szName.Text());
 	szName.Kill();
 	mpcContent->GetDebugging()->ReadLineTables();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pComboBox's item szText selected (selecting doesn't tell the listeners).
-//
-//////////////////////////////////////////////////////////////////////////
-void CIDEConfigurations::SelectComboBoxItem(Ptr<CComboBox> pComboBox, const char* szText)
-{
-	size	i;
-
-	for (i = 0; i < pComboBox->NumItems(); i++)
-	{
-		if (StringCompare(pComboBox->GetItemText(i), szText) == 0)
-		{
-			pComboBox->Select((int32)i);
-			return;
-		}
-	}
 }
 
 

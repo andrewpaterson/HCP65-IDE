@@ -77,7 +77,6 @@ protected:
 	void			ConfigurationChosen(void);
 	void			Choose(CRunConfiguration* pcRun, const char* szConfiguration);
 	void			SetComboBoxItems(Ptr<CComboBox> pComboBox, bool bPlatforms);
-	void			SelectComboBoxItem(Ptr<CComboBox> pComboBox, const char* szText);
 	void			ShowConfiguration(void);
 	void			RequestBuildEditDialog(void);
 	void			RequestEditDialog(void);

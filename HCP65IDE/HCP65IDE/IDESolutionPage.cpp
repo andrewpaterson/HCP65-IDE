@@ -307,7 +307,6 @@ void CIDESolutionPage::ApplyEdits(const char* szEdits)
 	CArrayChars	aszEdits;
 	CChars		szList;
 	size		i;
-	size		j;
 	const char*	szArgument;
 
 	aszEdits.Init();
@@ -316,13 +315,9 @@ void CIDESolutionPage::ApplyEdits(const char* szEdits)
 	{
 		if ((szArgument = FindIDEStepArgument(aszEdits.GetText(i), "solution:")) != NULL)
 		{
-			for (j = 0; j < mpSolution->NumItems(); j++)
+			if (mpSolution->SelectText(szArgument, false))
 			{
-				if (StringInsensitiveCompare(mpSolution->GetItemText(j), szArgument) == 0)
-				{
-					mpSolution->Select((int32)j);
-					SolutionChanged();
-				}
+				SolutionChanged();
 			}
 		}
 		else if ((szArgument = FindIDEStepArgument(aszEdits.GetText(i), "testdata:")) != NULL)

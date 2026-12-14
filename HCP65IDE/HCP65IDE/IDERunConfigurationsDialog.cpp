@@ -256,10 +256,7 @@ Ptr<CComponent> CIDERunConfigurationsDialog::CreateBody(void)
 	mpName = mpDialog->CreateField();
 	OMallocHeld<CComboBox>(mpBuildConfiguration, pWindow, psLook->pcTheme);
 	mpBuildConfiguration->SetAlignment(CSH_Stretch, CSV_Center);
-	for (i = 0; i < maszBuildConfigurations.NumElements(); i++)
-	{
-		mpBuildConfiguration->AddItem(maszBuildConfigurations.GetText(i));
-	}
+	mpBuildConfiguration->AddItems(&maszBuildConfigurations);
 	mpTool = mpDialog->CreateField();
 	mpDirectory = mpDialog->CreateField();
 	mpArguments = mpDialog->CreateField();
@@ -664,15 +661,9 @@ void CIDERunConfigurationsDialog::Store(CRunConfiguration* pcRun, const char* sz
 //////////////////////////////////////////////////////////////////////////
 void CIDERunConfigurationsDialog::SelectBuildConfiguration(const char* szConfiguration)
 {
-	size	i;
-
-	for (i = 0; i < mpBuildConfiguration->NumItems(); i++)
+	if (mpBuildConfiguration->SelectText(szConfiguration))
 	{
-		if (StringCompare(mpBuildConfiguration->GetItemText(i), szConfiguration) == 0)
-		{
-			mpBuildConfiguration->Select((int32)i);
-			return;
-		}
+		return;
 	}
 	if (szConfiguration[0] != '\0')
 	{
@@ -986,33 +977,7 @@ void CIDERunConfigurationsDialog::ApplyEdits(const char* szEdits)
 		}
 		else if ((szArgument = FindIDEStepArgument(sz, "tool:")) != NULL)
 		{
-			mpTool->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "directory:")) != NULL)
-		{
-			mpDirectory->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "arguments:")) != NULL)
-		{
-			mpArguments->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "load:")) != NULL)
-		{
-			mpLoadFile->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "at:")) != NULL)
-		{
-			mpLoadAddress->SetText(szArgument);
-		}
-		else if ((szArgument = FindIDEStepArgument(sz, "card:")) != NULL)
-		{
-			for (j = 0; j < mpCard->NumItems(); j++)
-			{
-				if (StringCompare(mpCard->GetItemText(j), szArgument) == 0)
-				{
-					mpCard->Select((int32)j);
-				}
-			}
+			mpCard->SelectText(szArgument);
 			ShowCard();
 		}
 		else if ((szArgument = FindIDEStepArgument(sz, "stored:")) != NULL)
