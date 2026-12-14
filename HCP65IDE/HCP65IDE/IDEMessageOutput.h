@@ -22,6 +22,8 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 #define __IDE_MESSAGE_OUTPUT_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayChars.h"
+#include "BaseLib/HashMapString.h"
 #include "StandardLib/Object.h"
 #include "IDEFeature.h"
 #include "StandardLib/Pointer.h"
@@ -95,6 +97,7 @@ public:
 protected:
 	void			Open(SIDEOutputMessage* psMessage, bool bKeepKeys);
 	bool			FindMessageFile(const char* szName, const char* szUnit, CChars* pszDest);
+	bool			FindKnownMessageFile(const char* szName, const char* szUnit, CHashMapString<int32>* pcKnown, CArrayChars* paszKnown, CChars* pszDest);
 	void			JumpToSource(void);
 	bool			IsOnMessage(void);
 	void			ClearOutput(void);

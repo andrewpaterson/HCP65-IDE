@@ -340,25 +340,30 @@ Ptr<CIDEOutputMenu> CIDEMessageOutput::GetMenu(void) const { return mpMenu; }
 // order it has them, appended to pasDest.  Each file is found by its name
 // (CIDECodeModel::FindFilesNamed), the one next to the unit being
 // compiled ("Kernel.cpp (1/12)") if more than one has it.  How many there
-// are.
+// are.  Each name is looked for once (a build's messages name a few files
+// many times, and a look walks the workspace's files).
 //
 //////////////////////////////////////////////////////////////////////////
 size CIDEMessageOutput::FindMessages(CArrayIDEOutputMessages* pasDest)
 {
-	CArrayChars			aszLines;
-	CChars				szUnit;
-	CChars				szName;
-	CChars				szPath;
-	SIDEOutputMessage*	psMessage;
-	int32				iLine;
-	int32				iColumn;
-	EIDEMessageKind		eKind;
-	const char*			szText;
-	size				i;
-	size				uiFound;
+	CArrayChars				aszLines;
+	CHashMapString<int32>	cKnown;
+	CArrayChars				aszKnown;
+	CChars					szUnit;
+	CChars					szName;
+	CChars					szPath;
+	SIDEOutputMessage*		psMessage;
+	int32					iLine;
+	int32					iColumn;
+	EIDEMessageKind			eKind;
+	const char*				szText;
+	size					i;
+	size					uiFound;
 
 	aszLines.Init();
 	aszLines.Split(mpPane->GetOutput(), '\n');
+	cKnown.Init();
+	aszKnown.Init();
 	szUnit.Init();
 	uiFound = 0;
 	for (i = 0; i < aszLines.NumElements(); i++)
@@ -368,9 +373,9 @@ size CIDEMessageOutput::FindMessages(CArrayIDEOutputMessages* pasDest)
 		if (ParseUnitLine(aszLines.GetText(i), &szName))
 		{
 			szUnit.Clear();
-			FindMessageFile(szName.Text(), NULL, &szUnit);
+			FindKnownMessageFile(szName.Text(), NULL, &cKnown, &aszKnown, &szUnit);
 		}
-		else if (ParseMessageLine(aszLines.GetText(i), &szName, &iLine, &iColumn, &eKind, &szText) && FindMessageFile(szName.Text(), szUnit.Text(), &szPath))
+		else if (ParseMessageLine(aszLines.GetText(i), &szName, &iLine, &iColumn, &eKind, &szText) && FindKnownMessageFile(szName.Text(), szUnit.Text(), &cKnown, &aszKnown, &szPath))
 		{
 			psMessage = pasDest->Add();
 			psMessage->uiOutputLine = i;
@@ -385,8 +390,52 @@ size CIDEMessageOutput::FindMessages(CArrayIDEOutputMessages* pasDest)
 		szName.Kill();
 	}
 	szUnit.Kill();
+	aszKnown.Kill();
+	cKnown.Kill();
 	aszLines.Kill();
 	return uiFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindMessageFile's answer for szName in szUnit, found once: pcKnown
+// holds each name and unit asked for, and the index in paszKnown of the
+// path found for it (-1 for none).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIDEMessageOutput::FindKnownMessageFile(const char* szName, const char* szUnit, CHashMapString<int32>* pcKnown, CArrayChars* paszKnown, CChars* pszDest)
+{
+	CChars	szKey;
+	CChars	szPath;
+	int32*	piKnown;
+	bool	bAdded;
+
+	szKey.Init((szUnit != NULL) ? szUnit : "");
+	szKey.Append('\n');
+	szKey.Append(szName);
+	piKnown = pcKnown->FindOrAdd(szKey.Text(), szKey.Length(), &bAdded);
+	szKey.Kill();
+	if (piKnown == NULL)
+	{
+		return FindMessageFile(szName, szUnit, pszDest);
+	}
+	if (bAdded)
+	{
+		szPath.Init();
+		*piKnown = FindMessageFile(szName, szUnit, &szPath) ? (int32)paszKnown->NumElements() : -1;
+		if (*piKnown != -1)
+		{
+			paszKnown->Add(szPath.Text());
+		}
+		szPath.Kill();
+	}
+	if (*piKnown == -1)
+	{
+		return false;
+	}
+	pszDest->Append(paszKnown->GetText(*piKnown));
+	return true;
 }
 
 
