@@ -140,6 +140,52 @@ SNearPair* CNearDuplicates::GetPair(size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The pair uiPair counted for iBody, one of its two (a check's report of
+// each body): paiCount's count of its pairs one more, and paiBest's pair
+// most like it (-1 for none yet) this one if it is closer.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNearDuplicates::CountPair(size uiPair, int32 iBody, CArrayInt* paiBest, CArrayInt* paiCount)
+{
+	int32	iBest;
+
+	paiCount->SetValue((size)iBody, paiCount->GetValue((size)iBody) + 1);
+	iBest = paiBest->GetValue((size)iBody);
+	if ((iBest < 0) || (GetPair((size)iBest)->iPercent < GetPair(uiPair)->iPercent))
+	{
+		paiBest->SetValue((size)iBody, (int)uiPair);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A finding's start for iBody and the pair uiPair, the other of its two
+// named: "F's body is 85%" szBetween "G (File.cpp:12)", and " and 3 other
+// places" for uiOthers.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNearDuplicates::AppendBodyNear(int32 iBody, size uiPair, const char* szBetween, size uiOthers, CChars* pszDest)
+{
+	SNearPair*		psPair;
+	SCPPIndexBody*	psBody;
+	SCPPIndexBody*	psOther;
+
+	psPair = GetPair(uiPair);
+	psBody = GetBody(iBody);
+	psOther = GetBody((psPair->iLeft == iBody) ? psPair->iRight : psPair->iLeft);
+	pszDest->Append(psBody->szName.Text());
+	pszDest->Append("'s body is ");
+	pszDest->Append(psPair->iPercent);
+	pszDest->Append("%");
+	pszDest->Append(szBetween);
+	CAnalysis::AppendPlace(psOther->szName.Text(), mpcIndex->GetFileName(psOther->uiFile), psOther->iLine, pszDest);
+	CAnalysis::AppendOtherPlaces(uiOthers, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 SCPPIndexBody* CNearDuplicates::GetBody(int32 iBody)

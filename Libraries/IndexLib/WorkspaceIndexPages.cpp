@@ -689,19 +689,7 @@ void CWorkspaceIndex::AddPagePlaces(CCPPIndexUnit* pcUnit, const char* szPage, S
 //////////////////////////////////////////////////////////////////////////
 void CWorkspaceIndex::AddPagePlace(CCPPIndexUnit* pcUnit, SSymbolTableEntry* psEntry, const char* szPage, int iLine, int iColumn, int iLength)
 {
-	SCPPIndexEntry*	psPlace;
-	bool			bAdded;
-
-	psPlace = pcUnit->masEntries.Add();
-	psPlace->uiKey = (uint32)pcUnit->AddKey(psEntry->szKey.Text(), psEntry->eKind);
-	psPlace->uiFile = (uint32)pcUnit->mcFiles.FindOrAddIndex(szPage, &bAdded);
-	psPlace->iLine = iLine;
-	psPlace->iColumn = iColumn;
-	psPlace->iLength = iLength;
-	psPlace->uiRole = CPPIR_Reference;
-	psPlace->uiFlags = 0;
-	psPlace->uiUsage = CPPUT_Documentation;
-	psPlace->iContainer = -1;
+	pcUnit->AddDocumentationPlace(psEntry->szKey.Text(), psEntry->eKind, szPage, iLine, iColumn, iLength);
 }
 
 

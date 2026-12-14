@@ -21,6 +21,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __FACILITY_COPY_H__
 #define __FACILITY_COPY_H__
 #include "BaseLib/HashSetString.h"
+#include "BaseLib/HashSetTemplate.h"
 #include "Inspection.h"
 #include "NearDuplicates.h"
 
@@ -49,7 +50,7 @@ public:
 protected:
 	void			FindFacilities(CCPPIndex* pcIndex, CHashSetString<>* pcDest);
 	bool			IsFacilityBody(SCPPIndexBody* psBody, CHashSetString<>* pcFacilities);
-	void			AppendPageStart(uint32 uiFile, int32 iLine, int32 iColumn, CChars* pszDest);
+	static int64	GetPageStart(uint32 uiFile, int32 iLine, int32 iColumn);
 };
 
 

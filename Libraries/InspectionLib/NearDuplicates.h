@@ -20,6 +20,7 @@ along with Codaphela InspectionLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __NEAR_DUPLICATES_H__
 #define __NEAR_DUPLICATES_H__
+#include "BaseLib/Chars.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayBit.h"
 #include "BaseLib/ArrayTemplate.h"
@@ -94,6 +95,8 @@ public:
 	void			Find(void);
 	size			NumPairs(void);
 	SNearPair*		GetPair(size uiIndex);
+	void			CountPair(size uiPair, int32 iBody, CArrayInt* paiBest, CArrayInt* paiCount);
+	void			AppendBodyNear(int32 iBody, size uiPair, const char* szBetween, size uiOthers, CChars* pszDest);
 	SCPPIndexBody*	GetBody(int32 iBody);
 	void			Align(int32 iLeft, int32 iRight, CArrayInt* paiMatched);
 

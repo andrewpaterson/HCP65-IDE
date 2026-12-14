@@ -62,13 +62,8 @@ void CNearDuplicate::Inspect(CAnalysis* pcAnalysis)
 	size			i;
 	size			uiBodies;
 	SNearPair*		psPair;
-	SNearPair*		psBest;
 	SCPPIndexBody*	psBody;
-	SCPPIndexBody*	psOther;
 	int32			iBest;
-	int32			iBody;
-	int32			iOther;
-	int32			iSide;
 	CChars			szMessage;
 	CCPPIndex*		pcIndex;
 
@@ -96,16 +91,8 @@ void CNearDuplicate::Inspect(CAnalysis* pcAnalysis)
 			abFamily.Set((size)psPair->iRight, true);
 			continue;
 		}
-		for (iSide = 0; iSide < 2; iSide++)
-		{
-			iBody = (iSide == 0) ? psPair->iLeft : psPair->iRight;
-			aiCount.SetValue((size)iBody, aiCount.GetValue((size)iBody) + 1);
-			iBest = aiBest.GetValue((size)iBody);
-			if ((iBest < 0) || (cNear.GetPair((size)iBest)->iPercent < psPair->iPercent))
-			{
-				aiBest.SetValue((size)iBody, (int)i);
-			}
-		}
+		cNear.CountPair(i, psPair->iLeft, &aiBest, &aiCount);
+		cNear.CountPair(i, psPair->iRight, &aiBest, &aiCount);
 	}
 
 	for (i = 0; i < uiBodies; i++)
@@ -115,18 +102,9 @@ void CNearDuplicate::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		psBest = cNear.GetPair((size)iBest);
-		iOther = (psBest->iLeft == (int32)i) ? psBest->iRight : psBest->iLeft;
 		psBody = cNear.GetBody((int32)i);
-		psOther = cNear.GetBody(iOther);
-
 		szMessage.Init();
-		szMessage.Append(psBody->szName.Text());
-		szMessage.Append("'s body is ");
-		szMessage.Append(psBest->iPercent);
-		szMessage.Append("% the same as ");
-		CAnalysis::AppendPlace(psOther->szName.Text(), pcIndex->GetFileName(psOther->uiFile), psOther->iLine, &szMessage);
-		CAnalysis::AppendOtherPlaces((size)(aiCount.GetValue(i) - 1), &szMessage);
+		cNear.AppendBodyNear((int32)i, (size)iBest, " the same as ", (size)(aiCount.GetValue(i) - 1), &szMessage);
 		szMessage.Append(": copied and changed.  Keep one, what differs passed to it.");
 		pcAnalysis->AddFinding(this, pcIndex->GetFileName(psBody->uiFile), psBody->iLine, psBody->iColumn, szMessage.Text());
 		szMessage.Kill();

@@ -126,7 +126,7 @@ char* CArrayLike::InsertBefore(int iIndex)\n\
 //////////////////////////////////////////////////////////////////////////
 //
 // The same body in another class with the same fields and grow, its
-// locals named otherwise, CArrayLike named by the facilities page:
+// locals named otherwise, the array class named by the facilities page:
 // reported at it, naming the facility's.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -175,7 +175,7 @@ Analysed 3 files: 0 warnings, 1 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A page naming CArrayLike::GetSize only: CArrayLike's place in it (its
+// A page naming the array's GetSize only: the array class's place in it (its
 // first name's) doesn't make its other members facilities.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -225,7 +225,7 @@ Analysed 3 files: 0 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A copy of InsertAt in CArrayLike itself, the page naming InsertAt only:
+// A copy of InsertAt in the array class itself, the page naming InsertAt only:
 // the library's own sibling, not a copy to report.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -249,7 +249,7 @@ Analysed 3 files: 0 warnings, 0 for review, 0 suppressed.\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
-// No page naming CArrayLike, so its copies elsewhere are NearDuplicate's,
+// No page naming the array class, so its copies elsewhere are NearDuplicate's,
 // not this check's; and Sum, named, has no copy: nothing reported.
 //
 //////////////////////////////////////////////////////////////////////////

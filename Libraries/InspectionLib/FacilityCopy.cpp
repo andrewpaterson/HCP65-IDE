@@ -62,9 +62,7 @@ void CFacilityCopy::Inspect(CAnalysis* pcAnalysis)
 	size				i;
 	size				uiBodies;
 	SNearPair*			psPair;
-	SNearPair*			psBest;
 	SCPPIndexBody*		psBody;
-	SCPPIndexBody*		psFacility;
 	int32				iBest;
 	CChars				szMessage;
 	CCPPIndex*			pcIndex;
@@ -97,12 +95,7 @@ void CFacilityCopy::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		aiCount.SetValue((size)psPair->iRight, aiCount.GetValue((size)psPair->iRight) + 1);
-		iBest = aiBest.GetValue((size)psPair->iRight);
-		if ((iBest < 0) || (cNear.GetPair((size)iBest)->iPercent < psPair->iPercent))
-		{
-			aiBest.SetValue((size)psPair->iRight, (int)i);
-		}
+		cNear.CountPair(i, psPair->iRight, &aiBest, &aiCount);
 	}
 
 	for (i = 0; i < uiBodies; i++)
@@ -113,16 +106,8 @@ void CFacilityCopy::Inspect(CAnalysis* pcAnalysis)
 		{
 			continue;
 		}
-		psBest = cNear.GetPair((size)iBest);
-		psFacility = cNear.GetBody(psBest->iLeft);
-
 		szMessage.Init();
-		szMessage.Append(psBody->szName.Text());
-		szMessage.Append("'s body is ");
-		szMessage.Append(psBest->iPercent);
-		szMessage.Append("% ");
-		CAnalysis::AppendPlace(psFacility->szName.Text(), pcIndex->GetFileName(psFacility->uiFile), psFacility->iLine, &szMessage);
-		CAnalysis::AppendOtherPlaces((size)(aiCount.GetValue(i) - 1), &szMessage);
+		cNear.AppendBodyNear((int32)i, (size)iBest, " ", (size)(aiCount.GetValue(i) - 1), &szMessage);
 		szMessage.Append(": a facility written again (Existing Facilities).  Call it, or use what it is part of.");
 		pcAnalysis->AddBodyFinding(this, psBody, psBody->iLine, psBody->iColumn, szMessage.Text());
 		szMessage.Kill();
@@ -146,13 +131,14 @@ void CFacilityCopy::Inspect(CAnalysis* pcAnalysis)
 //////////////////////////////////////////////////////////////////////////
 void CFacilityCopy::FindFacilities(CCPPIndex* pcIndex, CHashSetString<>* pcDest)
 {
-	CHashSetString<>	cStarts;	//"file:line:column" of each page place.
-	CCPPIndexSymbol*	pcSymbol;
-	SCPPIndexLocation*	psLocation;
-	CChars				szName;
-	size				i;
-	size				j;
-	size				uiPass;
+	CHashSetTemplate<int64>	cStarts;	//Each page place's start (GetPageStart).
+	CCPPIndexSymbol*		pcSymbol;
+	SCPPIndexLocation*		psLocation;
+	CChars					szName;
+	int64					lliStart;
+	size					i;
+	size					j;
+	size					uiPass;
 
 	cStarts.Init();
 	for (uiPass = 0; uiPass < 2; uiPass++)
@@ -169,20 +155,19 @@ void CFacilityCopy::FindFacilities(CCPPIndex* pcIndex, CHashSetString<>* pcDest)
 				}
 				if (uiPass == 0)
 				{
-					AppendPageStart(psLocation->uiFile, psLocation->iLine, psLocation->iColumn, &szName);
-					cStarts.FindOrAddIndex(szName.Text());
-					szName.Kill();
+					lliStart = GetPageStart(psLocation->uiFile, psLocation->iLine, psLocation->iColumn);
+					cStarts.Add(&lliStart);
 				}
 				else
 				{
-					AppendPageStart(psLocation->uiFile, psLocation->iLine, psLocation->iColumn + psLocation->iLength + 2, &szName);
-					if (!cStarts.HasKey(szName.Text()))
+					lliStart = GetPageStart(psLocation->uiFile, psLocation->iLine, psLocation->iColumn + psLocation->iLength + 2);
+					if (!cStarts.HasKey(&lliStart))
 					{
-						szName.Clear();
+						szName.Init();
 						GetPlainName(pcSymbol->mszKey.Text(), &szName);
 						pcDest->FindOrAddIndex(szName.Text());
+						szName.Kill();
 					}
-					szName.Kill();
 				}
 			}
 		}
@@ -193,17 +178,12 @@ void CFacilityCopy::FindFacilities(CCPPIndex* pcIndex, CHashSetString<>* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pszDest initialised to "file:line:column", a page place's start.
+// A page place's start as one key: its file, line and column packed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CFacilityCopy::AppendPageStart(uint32 uiFile, int32 iLine, int32 iColumn, CChars* pszDest)
+int64 CFacilityCopy::GetPageStart(uint32 uiFile, int32 iLine, int32 iColumn)
 {
-	pszDest->Init();
-	pszDest->Append(uiFile);
-	pszDest->Append(':');
-	pszDest->Append(iLine);
-	pszDest->Append(':');
-	pszDest->Append(iColumn);
+	return ((int64)uiFile << 40) | ((int64)(iLine & 0xFFFFF) << 20) | (int64)(iColumn & 0xFFFFF);
 }
 
 
@@ -287,6 +267,7 @@ bool CFacilityCopy::IsSibling(SCPPIndexBody* psBody, SCPPIndexBody* psFacility)
 // parameters: "CArrayTemplate<M>::Add(M*)" is "CArrayTemplate::Add".
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: FindMarkdownParenthesisClose counts brackets as this does, for a link's ')' in Markdown.
 void CFacilityCopy::GetPlainName(const char* szName, CChars* pszDest)
 {
 	int		iDepth;
