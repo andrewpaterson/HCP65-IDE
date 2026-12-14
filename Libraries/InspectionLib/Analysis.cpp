@@ -1035,6 +1035,42 @@ size CAnalysis::CountParameters(const char* szKey, size uiOpen)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The ) that closes a function's key's bracket, uiOpen, angle brackets
+// and brackets of its own stepped over as CountParameters steps over
+// them.  0 if uiOpen isn't a ( or nothing closes it.
+//
+//////////////////////////////////////////////////////////////////////////
+size CAnalysis::FindParametersClose(const char* szKey, size uiOpen)
+{
+	size	ui;
+	int		iDepth;
+
+	if (szKey[uiOpen] != '(')
+	{
+		return 0;
+	}
+	iDepth = 0;
+	for (ui = uiOpen + 1; szKey[ui] != '\0'; ui++)
+	{
+		if ((szKey[ui] == '<') || (szKey[ui] == '('))
+		{
+			iDepth++;
+		}
+		else if ((szKey[ui] == '>') || (szKey[ui] == ')'))
+		{
+			if (iDepth == 0)
+			{
+				return (szKey[ui] == ')') ? ui : 0;
+			}
+			iDepth--;
+		}
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The names the bodies have (their CPPBT_Fixed tokens, macros expanded),
 // each with the one body that has it, or -1 if more than one has.  Only
 // the bodies in the file iFile, if it isn't -1.

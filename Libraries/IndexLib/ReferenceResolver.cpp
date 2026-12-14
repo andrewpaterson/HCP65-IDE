@@ -20,6 +20,7 @@ along with Codaphela IndexLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include <ctype.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "CppCompilerLib/CppTokeniser.h"
@@ -656,7 +657,7 @@ bool CReferenceResolver::IsFileReference(const char* szText)
 	{
 		return true;
 	}
-	szDot = strrchr(szText, '.');
+	szDot = FindPathExtension(szText);
 	if ((szDot == NULL) || !isalpha((unsigned char)szDot[1]) || ((unsigned char)szDot[1] >= 0x80))
 	{
 		return false;

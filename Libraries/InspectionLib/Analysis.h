@@ -128,6 +128,7 @@ public:
 	static	int32					FindConstant(CCPPIndexBodies* pcBodies, SCPPIndexBody* psBody, int32 iFirst, int32 iEnd, CMapStringInt* pcEnumerators);
 	static	bool					IsNamedElsewhere(CCPPIndexBodies* pcBodies, CMapStringInt* pcNamed, CCPPIndexSymbol* pcFunction);
 	static	size					CountParameters(const char* szKey, size uiOpen);
+	static	size					FindParametersClose(const char* szKey, size uiOpen);
 	static	void					GetCountsFile(const char* szSolution, CChars* pszDest);
 	static	bool					ReadCounts(const char* szFileName, CMapStringInt* pcDest);
 			bool					WriteCounts(const char* szFileName);

@@ -425,13 +425,14 @@ bool CIDELightTyper::TypeOfText(const char* szType, const char* szDeclaredIn, SI
 	CChars				szName;
 	CChars				szKey;
 	CChars				szNamed;
+	CArrayChars			aszArguments;
 	const char*			szEquals;
 	size				uiLength;
-	size				uiEnd;
+	size				uiOpen;
+	size				uiClose;
 	size				i;
 	size				j;
 	int32				iPointers;
-	int					iAngles;
 	uint8				uiKind;
 	bool				bFound;
 	bool				bResult;
@@ -476,35 +477,19 @@ bool CIDELightTyper::TypeOfText(const char* szType, const char* szDeclaredIn, SI
 	}
 	if (szType[i] == '<')
 	{
-		iAngles = 0;
-		uiEnd = 0;
-		for (j = i; szType[j] != '\0'; j++)
-		{
-			if (szType[j] == '<')
-			{
-				iAngles++;
-			}
-			else if (szType[j] == '>')
-			{
-				iAngles--;
-				if (iAngles == 0)
-				{
-					break;
-				}
-			}
-			else if ((szType[j] == ',') && (iAngles == 1) && (uiEnd == 0))
-			{
-				uiEnd = j;
-			}
-		}
-		if (szType[j] != '>')
+		//Its first template argument (FindSourceAngleBrackets' uiOpen is the < at i).
+		if (!FindSourceAngleBrackets(&szType[i], strlen(&szType[i]), &uiOpen, &uiClose))
 		{
 			szName.Kill();
 			return false;
 		}
-		psDest->szArgument.Append(&szType[i + 1], ((uiEnd != 0) ? uiEnd : j) - (i + 1));
-		psDest->szArgument.StripWhitespace();
-		i = j + 1;
+		aszArguments.Init();
+		if (SplitSourceTopLevel(&szType[i + 1], uiClose - 1, true, &aszArguments) > 0)
+		{
+			psDest->szArgument.Append(aszArguments.GetText(0));
+		}
+		aszArguments.Kill();
+		i += uiClose + 1;
 	}
 
 	//After it: a level for each pointer and each array bound; a reference is what it refers to.

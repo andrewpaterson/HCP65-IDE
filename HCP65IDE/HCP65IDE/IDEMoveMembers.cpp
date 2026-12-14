@@ -1220,7 +1220,29 @@ bool CIDEMoveMembers::ReadMember(SIDEMembersMove* psMove, const char* szKey, SID
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The class's members, in the order it declares them; the one named at
+// Two moved members by where they are declared (pvLeft and pvRight point
+// at their pointers).
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareIDEMovedMembers(const void* pvLeft, const void* pvRight)
+{
+	SCPPSyntaxRange*	psLeft;
+	SCPPSyntaxRange*	psRight;
+
+	psLeft = &(*(SIDEMovedMember**)pvLeft)->sDeclared;
+	psRight = &(*(SIDEMovedMember**)pvRight)->sDeclared;
+	if (ComesBeforeIDEPlace(psLeft->iLine, psLeft->iColumn, psRight->iLine, psRight->iColumn))
+	{
+		return -1;
+	}
+	return ComesBeforeIDEPlace(psRight->iLine, psRight->iColumn, psLeft->iLine, psLeft->iColumn) ? 1 : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class's members, in the order it declares them (a stable sort, so
+// those declared together keep the index's order); the one named at
 // the caret is chosen.  Those one declaration declares together
 // ("int x, y;") can't be moved apart.
 //
@@ -1232,7 +1254,6 @@ void CIDEMoveMembers::ReadMembers(SIDEMembersMove* psMove, const char* szCaretKe
 	CArrayChars				aszKeys;
 	SIDEMovedMember*		psMember;
 	SIDEMovedMember*		psOther;
-	size					uiAt;
 	size					i;
 	size					j;
 
@@ -1248,15 +1269,7 @@ void CIDEMoveMembers::ReadMembers(SIDEMembersMove* psMove, const char* szCaretKe
 		if (ReadMember(psMove, aszKeys.GetText(i), psMember))
 		{
 			psMember->bChosen = psMember->szKey.Equals(szCaretKey);
-			for (uiAt = 0; uiAt < psMove->apsMembers.NumElements(); uiAt++)
-			{
-				psOther = psMove->apsMembers.GetPtr(uiAt);
-				if (ComesBeforeIDEPlace(psMember->sDeclared.iLine, psMember->sDeclared.iColumn, psOther->sDeclared.iLine, psOther->sDeclared.iColumn))
-				{
-					break;
-				}
-			}
-			psMove->apsMembers.InsertAt(&psMember, uiAt);
+			psMove->apsMembers.Add(psMember);
 		}
 		else
 		{
@@ -1266,6 +1279,7 @@ void CIDEMoveMembers::ReadMembers(SIDEMembersMove* psMove, const char* szCaretKe
 	}
 	aszKeys.Kill();
 	KillIDEFileRanges(&asRanges);
+	psMove->apsMembers.TimSort(&CompareIDEMovedMembers);
 
 	for (i = 0; i < psMove->apsMembers.NumElements(); i++)
 	{

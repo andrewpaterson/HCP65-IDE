@@ -676,85 +676,38 @@ bool CIDEFindingFixes::ChangeSignature(SIDEFindingFix* psFix, bool bAsk)
 //
 // A function's key without one of its parameters, from 0: "Sum(int*,
 // int)" without the second is "Sum(int*)".  The parameters are the first
-// brackets after its name, split at the commas outside any brackets of
-// their own.  False if it has no such parameter.
+// brackets after its name (CAnalysis::FindParametersClose), split at
+// the commas outside any brackets of their own (SplitSourceTopLevel),
+// the others joined again with ", " as the compiler writes them.  False
+// if it has no such parameter.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIDEFindingFixes::RemoveKeyParameter(const char* szKey, size uiParameter, CChars* pszDest)
 {
-	size	uiOpen;
-	size	uiStart;
-	size	uiEnd;
-	size	uiClose;
-	size	uiFound;
-	size	uiPosition;
-	int		iDepth;
-	char	c;
+	CArrayChars	aszParameters;
+	size		uiOpen;
+	size		uiClose;
+	bool		bResult;
 
 	CAnalysis::FindFunctionName(szKey, &uiOpen);
-	if (szKey[uiOpen] != '(')
+	uiClose = CAnalysis::FindParametersClose(szKey, uiOpen);
+	if (uiClose == 0)
 	{
 		return false;
 	}
-	uiStart = uiOpen + 1;
-	uiEnd = 0;
-	uiClose = 0;
-	uiFound = 0;
-	iDepth = 0;
-	for (uiPosition = uiOpen + 1; (szKey[uiPosition] != '\0') && (uiClose == 0); uiPosition++)
+	aszParameters.Init();
+	SplitSourceTopLevel(&szKey[uiOpen + 1], uiClose - uiOpen - 1, true, &aszParameters);
+	bResult = (uiParameter < aszParameters.NumElements()) && !aszParameters.Get(uiParameter)->Empty();
+	if (bResult)
 	{
-		c = szKey[uiPosition];
-		if ((c == '(') || (c == '<') || (c == '['))
-		{
-			iDepth++;
-		}
-		else if ((iDepth > 0) && ((c == ')') || (c == '>') || (c == ']')))
-		{
-			iDepth--;
-		}
-		else if ((iDepth == 0) && ((c == ',') || (c == ')')))
-		{
-			if (uiFound == uiParameter)
-			{
-				uiEnd = uiPosition;
-			}
-			else if (uiFound < uiParameter)
-			{
-				uiStart = uiPosition + 1;
-			}
-			uiFound++;
-			if (c == ')')
-			{
-				uiClose = uiPosition;
-			}
-		}
+		aszParameters.Remove(uiParameter);
+		pszDest->Clear();
+		pszDest->AppendSubString(szKey, 0, uiOpen + 1);
+		aszParameters.Join(pszDest, ", ");
+		pszDest->Append(&szKey[uiClose]);
 	}
-	if ((uiEnd == 0) || (uiClose == 0) || (uiEnd == uiStart))
-	{
-		return false;
-	}
-
-	//The comma that goes with it: the one after it, or for the last parameter the one before it.
-	if (szKey[uiEnd] == ',')
-	{
-		uiEnd++;
-		while (szKey[uiEnd] == ' ')
-		{
-			uiEnd++;
-		}
-		while (szKey[uiStart] == ' ')
-		{
-			uiStart++;
-		}
-	}
-	else if (uiStart > uiOpen + 1)
-	{
-		uiStart--;
-	}
-	pszDest->Clear();
-	pszDest->AppendSubString(szKey, 0, uiStart);
-	pszDest->Append(szKey + uiEnd);
-	return true;
+	aszParameters.Kill();
+	return bResult;
 }
 
 
