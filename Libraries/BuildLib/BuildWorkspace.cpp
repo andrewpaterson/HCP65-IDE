@@ -20,6 +20,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/XMLFile.h"
@@ -1405,7 +1406,7 @@ size CBuildWorkspace::AddSolution(const char* szFile)
 		return MAX_SIZE;
 	}
 
-	pcSolution = (CBuildWorkspaceSolution*)malloc(sizeof(CBuildWorkspaceSolution));
+	pcSolution = NewMalloc<CBuildWorkspaceSolution>();
 	pcSolution->Init();
 	pcSolution->Open(szFull.Text());
 	szFull.Kill();

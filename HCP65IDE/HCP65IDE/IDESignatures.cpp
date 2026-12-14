@@ -267,7 +267,7 @@ bool CIDESignatures::AddSite(SIDESignature* psSignature, SIDELocation* psLocatio
 		*pszWhyNot = "a file it is declared in couldn't be parsed";
 		return false;
 	}
-	psSite = (SIDESignatureSite*)malloc(sizeof(SIDESignatureSite));
+	psSite = NewMalloc<SIDESignatureSite>();
 	psSite->Init();
 	if (!ReadSite(pcUnit, psLocation, szKey, psSite, pszWhyNot))
 	{
@@ -875,7 +875,7 @@ bool CIDESignatures::AddBareObject(SIDESignature* psSignature, CIDERefactorUnit*
 			return true;
 		}
 	}
-	psCall = (SIDESignatureCall*)malloc(sizeof(SIDESignatureCall));
+	psCall = NewMalloc<SIDESignatureCall>();
 	psCall->Init();
 	psCall->szFileName.Set(szFileName);
 	psCall->iLine = sRange.iLine;
@@ -945,7 +945,7 @@ bool CIDESignatures::AddInitializer(SIDESignature* psSignature, CIDERefactorUnit
 		}
 	}
 
-	psCall = (SIDESignatureCall*)malloc(sizeof(SIDESignatureCall));
+	psCall = NewMalloc<SIDESignatureCall>();
 	psCall->Init();
 	psCall->szFileName.Set(szFileName);
 	psCall->iLine = sOpen.iLine;
@@ -1211,7 +1211,7 @@ bool CIDESignatures::AddCall(SIDESignature* psSignature, SIDELocation* psLocatio
 		return false;
 	}
 
-	psCall = (SIDESignatureCall*)malloc(sizeof(SIDESignatureCall));
+	psCall = NewMalloc<SIDESignatureCall>();
 	psCall->Init();
 	psCall->szFileName.Set(psLocation->szFileName);
 	psCall->iLine = psLocation->iLine;

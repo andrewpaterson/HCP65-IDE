@@ -1411,7 +1411,7 @@ bool CIDECodeModel::FindRenameTarget(const char* szFileName, int iLine, int iCol
 			}
 			CopyLocations(pcMember, &psDest->asLocations);
 
-			psWith = (SIDERenameTarget*)malloc(sizeof(SIDERenameTarget));
+			psWith = NewMalloc<SIDERenameTarget>();
 			psWith->Init();
 			psWith->szKey.Set(pcMember->mszKey);
 			GetIDESymbolName(pcMember->mszKey.Text(), &psWith->szName);

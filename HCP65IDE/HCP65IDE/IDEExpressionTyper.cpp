@@ -19,6 +19,7 @@ along with Codaphela HCP65IDE.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "IDEContent.h"
@@ -142,7 +143,7 @@ size CIDEExpressionTyper::Ask(Ptr<CIDEEditorTab> pTab, size uiStart, size uiEnd,
 		return 0;
 	}
 	szText = pTab->GetEditor()->GetText();
-	psQuestion = (SIDETypeQuestion*)malloc(sizeof(SIDETypeQuestion));
+	psQuestion = NewMalloc<SIDETypeQuestion>();
 	psQuestion->Init(mpcContent->GetCodeModel());
 	muiAsked++;
 	psQuestion->uiNumber = muiAsked;

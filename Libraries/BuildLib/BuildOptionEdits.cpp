@@ -19,6 +19,7 @@ along with Codaphela BuildLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "VisualStudioLib/VcxProjectConfigurations.h"
@@ -391,7 +392,7 @@ size CBuildOptionEdits::Add(const char* szName, const char* szSource)
 	size								i;
 	const char*							szPlatform;
 
-	pcConfiguration = (CBuildConfigurationOptionEdits*)malloc(sizeof(CBuildConfigurationOptionEdits));
+	pcConfiguration = NewMalloc<CBuildConfigurationOptionEdits>();
 	new(pcConfiguration) CBuildConfigurationOptionEdits();
 	pcConfiguration->Init();
 	pcConfiguration->mszName.Set(szName);

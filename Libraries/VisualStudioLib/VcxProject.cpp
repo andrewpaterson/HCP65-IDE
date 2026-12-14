@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela VisualStudioLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
@@ -607,7 +608,7 @@ CXMLFile* CVcxProject::GetSheetFile(const char* szFileName)
 	{
 		return mapcSheetFiles.GetPtr(uiIndex);
 	}
-	pcFile = (CXMLFile*)malloc(sizeof(CXMLFile));
+	pcFile = NewMalloc<CXMLFile>();
 	new(pcFile) CXMLFile();
 	pcFile->Init();
 	if (!ReadVcxXMLFile(pcFile, szFileName))
